@@ -40,7 +40,7 @@
     if (mobject.getLatex) { try { return mobject.getLatex(); } catch (e) { /* not rendered */ } }
     if (mobject.text) { return String(mobject.text); }
     if (mobject.__kitName) { return mobject.__kitName; }
-    return mobject.constructor && mobject.constructor.name || "shape";
+    return "a shape";
   }
 
   // opts: { stage, caption, lesson, colors, core, lang, onState(state) }
@@ -128,9 +128,13 @@
 
   // Look at what is on the stage: text on top of other text, or anything running off the frame.
   Player.prototype.layoutCheck = function () {
-    var self = this, items = [];
+    var self = this, items = [], inside = new Set();
+    // Animating a part of a group (Indicate on one ball, say) can list that part on the stage as well.
+    // A part sits inside its group by design, so anything inside another object on the stage is skipped.
+    function collect(m) { (m.submobjects || []).forEach(function (child) { inside.add(child); collect(child); }); }
+    this.scene.mobjects.forEach(collect);
     this.scene.mobjects.forEach(function (m) {
-      if (m.__kitDecoration || m.opacity === 0) { return; }
+      if (m.__kitDecoration || m.opacity === 0 || inside.has(m)) { return; }
       var b;
       try { b = m.getBounds(); } catch (e) { return; }
       if (!b || !isFinite(b.min.x) || (b.max.x - b.min.x) < 1e-3 && (b.max.y - b.min.y) < 1e-3) { return; }
