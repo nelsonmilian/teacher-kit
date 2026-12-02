@@ -24,6 +24,7 @@ NEEDS = {
     "lesson-pack": (PAGE, ["topics", "best-math-3-8.json", "NOTICE.md", "pack-format.md", "themes.md", "animation-guide.md"]),
     "challenge-set": (PAGE, ["best-math-3-8.json", "NOTICE.md", "pack-format.md", "themes.md"]),
     "learner-plan": (["learner_plan.py", "lookup.py"], ["topics", "graph.json", "best-math-3-8.json", "NOTICE.md"]),
+    "standards-map": (["build_map.py", "web/map.js", "web/map.css"], ["topics", "best-math-3-8.json", "best-topics.json", "NOTICE.md"]),
 }
 
 
@@ -31,7 +32,9 @@ def pairs():
     """Every (source file, copy) there should be."""
     for skill, (scripts, reference) in NEEDS.items():
         for name in scripts:
-            if name == "web":
+            if name.startswith("web/"):
+                yield ROOT / name, SKILLS / skill / "scripts" / name
+            elif name == "web":
                 for file in sorted((ROOT / "web").rglob("*")):
                     if file.is_file() and "test" not in file.relative_to(ROOT / "web").parts:
                         yield file, SKILLS / skill / "scripts" / "web" / file.relative_to(ROOT / "web")
@@ -39,6 +42,8 @@ def pairs():
                 yield ROOT / "src" / name, SKILLS / skill / "scripts" / name
         for name in reference:
             source = ROOT / "reference" / name
+            if not source.exists():
+                continue
             for file in ([source] if source.is_file() else sorted(source.rglob("*"))):
                 if file.is_file():
                     yield file, SKILLS / skill / "reference" / file.relative_to(ROOT / "reference")

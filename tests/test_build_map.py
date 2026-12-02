@@ -1,0 +1,68 @@
+"""The standards map: every Florida benchmark for grades 3 to 8, laid out by strand and grade, with lesson ideas."""
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+import build_map
+
+ROOT = Path(__file__).parent.parent
+SCRIPT = Path(build_map.__file__)
+REFERENCE = json.loads((ROOT / "reference" / "best-math-3-8.json").read_text(encoding="utf-8"))
+
+
+def data(html):
+    raw = re.search(r'<script type="application/json" id="map-data">(.*?)</script>', html, re.S).group(1)
+    return json.loads(raw.replace("<\\/", "</"))
+
+
+def test_the_map_holds_every_benchmark_and_standard():
+    found = data(build_map.build({}))
+    assert len(found["benchmarks"]) == len(REFERENCE["benchmarks"]) == 223
+    assert set(found["standards"]) == set(REFERENCE["standards"])
+    assert found["grades"] == [3, 4, 5, 6, 7, 8]
+
+
+def test_a_benchmark_carries_the_mistakes_of_the_topics_it_is_mapped_to():
+    topics = {t["id"]: t for path in (ROOT / "reference" / "topics").glob("*.json") for t in json.loads(path.read_text(encoding="utf-8"))}
+    ratio = next(t for t in topics.values() if t["name"] == "Ratio Problems")
+    found = data(build_map.build({"MA.6.AR.3.3": [ratio["id"]]}))
+    entry = next(b for b in found["benchmarks"] if b["code"] == "MA.6.AR.3.3")
+    assert entry["topics"] == [ratio["id"]]
+    idea = found["topics"][ratio["id"]]
+    assert idea["name"] == "Ratio Problems" and idea["mistakes"] and all(m["pattern"] for m in idea["mistakes"])
+
+
+def test_only_topics_that_are_used_are_carried():
+    found = data(build_map.build({}))
+    assert found["topics"] == {}
+
+
+def test_an_unknown_topic_in_the_mapping_is_refused():
+    try:
+        build_map.build({"MA.6.AR.3.3": ["mt_does_not_exist"]})
+    except build_map.MapError as error:
+        assert "mt_does_not_exist" in str(error)
+    else:
+        raise AssertionError("an unknown topic was accepted")
+
+
+def test_a_full_page_and_an_artifact_page():
+    full = build_map.build({})
+    part = build_map.build({}, fragment=True)
+    assert full.startswith("<!doctype html>")
+    assert not re.search(r"<!doctype|<html[\s>]|<head[\s>]|<body[\s>]", part, re.I)
+    assert part.startswith("<title>")
+
+
+def test_the_page_says_where_the_ideas_come_from():
+    page = build_map.build({})
+    assert "Marble" in page and "CC BY-SA" in page and "fldoe.org" in page
+
+
+def test_command_line_uses_the_mapping_in_the_reference_folder(tmp_path):
+    out = tmp_path / "map.html"
+    done = subprocess.run([sys.executable, str(SCRIPT), "--out", str(out)], capture_output=True, text=True)
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert 'id="map-data"' in out.read_text(encoding="utf-8")

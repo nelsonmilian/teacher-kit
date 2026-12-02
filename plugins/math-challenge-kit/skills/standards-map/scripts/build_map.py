@@ -1,0 +1,128 @@
+"""Build the standards map: every Florida B.E.S.T. math benchmark for grades 3 to 8, by strand and grade,
+with the mistakes students commonly make on each as lesson ideas a teacher can turn into a request.
+
+    python3 build_map.py [--out standards-map.html] [--fragment]
+
+The page needs nothing installed and loads nothing but fonts. With --fragment it is written as an
+artifact for claude.ai or Claude Code. It uses only what ships with Python 3.11 or newer.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+WEB = HERE / "web" if (HERE / "web").exists() else HERE.parent / "web"
+REFERENCE = HERE.parent / "reference"
+STRAND_ORDER = ("NSO", "FR", "AR", "F", "M", "GR", "DP")
+MISTAKES_PER_TOPIC = 4
+FONTS = "https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&display=swap"
+
+
+class MapError(Exception):
+    """The reference data cannot be put together into a map."""
+
+
+def _topics():
+    found = {}
+    for path in sorted((REFERENCE / "topics").glob("*.json")):
+        for topic in json.loads(path.read_text(encoding="utf-8")):
+            found[topic["id"]] = topic
+    return found
+
+
+def mapping_on_disk():
+    """The reviewed benchmark-to-topic mapping, if the reference folder has one."""
+    path = REFERENCE / "best-topics.json"
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+
+
+def data(mapping):
+    reference = json.loads((REFERENCE / "best-math-3-8.json").read_text(encoding="utf-8"))
+    topics = _topics()
+    used = {}
+    benchmarks = []
+    for benchmark in reference["benchmarks"]:
+        ids = list(mapping.get(benchmark["code"], []))
+        for topic_id in ids:
+            if topic_id not in topics:
+                raise MapError(f"{benchmark['code']} is mapped to {topic_id}, which is not a topic in the reference.")
+            topic = topics[topic_id]
+            used[topic_id] = {
+                "name": topic["name"], "ages": topic["ages"],
+                "mistakes": [{"pattern": m["pattern"], "shows_as": m.get("shows_as"), "next_move": m.get("next_move")}
+                             for m in topic["mistakes"][:MISTAKES_PER_TOPIC]],
+            }
+        benchmarks.append({**benchmark, "topics": ids})
+    strands = {code: reference["strands"][code] for code in STRAND_ORDER if code in reference["strands"]}
+    return {
+        "grades": sorted({b["grade"] for b in benchmarks}),
+        "strands": strands,
+        "standards": reference["standards"],
+        "benchmarks": benchmarks,
+        "topics": used,
+        "source": reference["source"],
+    }
+
+
+def _safe_json(value):
+    return json.dumps(value, ensure_ascii=False).replace("</", "<\\/").replace("<!--", "<\\u0021--")
+
+
+BODY = """<div class="map-wrap">
+  <header class="map-head">
+    <p class="eyebrow">Florida B.E.S.T. Mathematics · grades 3 to 8</p>
+    <h1>Standards Map</h1>
+    <p class="lede">Choose what to teach. Open a standard to see its benchmarks and the mistakes students commonly
+    make with them. Each mistake can become a lesson pack: copy the request and give it to the Math Challenge Kit.</p>
+  </header>
+  <div class="map-tools">
+    <label class="search"><span>Find</span><input id="map-search" type="search" placeholder="ratio, fractions, area, MA.6.AR.3" autocomplete="off"></label>
+    <div class="seg" role="group" aria-label="Grades" id="map-grades"></div>
+  </div>
+  <div class="matrix-wrap" tabindex="0" aria-label="Standards by strand and grade"><div class="matrix" id="map-matrix"></div></div>
+  <section class="detail" id="map-detail" aria-live="polite"></section>
+  <footer class="map-foot" id="map-foot"></footer>
+</div>"""
+
+
+def build(mapping=None, fragment=False):
+    """Return the map page as text."""
+    payload = data(mapping if mapping is not None else mapping_on_disk())
+    css = (WEB / "map.css").read_text(encoding="utf-8")
+    script = (WEB / "map.js").read_text(encoding="utf-8").replace("</script", "<\\/script")
+    head = "\n".join([
+        "<title>Standards Map</title>",
+        '<meta name="claude:viewport-fit-sides" content="cover">',
+        '<link rel="preconnect" href="https://fonts.googleapis.com">',
+        '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>',
+        f'<link rel="stylesheet" href="{FONTS}">',
+        f"<style>{css}</style>",
+    ])
+    body = "\n".join([BODY, f'<script type="application/json" id="map-data">{_safe_json(payload)}</script>', f"<script>{script}</script>"])
+    if fragment:
+        return head + "\n" + body + "\n"
+    return ('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
+            '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
+            f"{head}\n</head>\n<body>\n{body}\n</body>\n</html>\n")
+
+
+def main(arguments):
+    parser = argparse.ArgumentParser(description="Build the standards map.")
+    parser.add_argument("--out", default="standards-map.html")
+    parser.add_argument("--fragment", action="store_true", help="write the page as an artifact: no <html>, <head> or <body>")
+    options = parser.parse_args(arguments)
+    try:
+        page = build(fragment=options.fragment)
+    except (MapError, OSError, KeyError) as error:
+        print(f"MAP NOT BUILT. {error}")
+        return 1
+    Path(options.out).write_text(page, encoding="utf-8")
+    print(f"{options.out}  ({len(page.encode('utf-8')) // 1024} KB)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

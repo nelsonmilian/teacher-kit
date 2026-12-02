@@ -34,3 +34,11 @@ of Education's "Florida's B.E.S.T. Standards: Mathematics"
 are the Department's. Each one-line description was written for this project in our own words
 and is under the repository's MIT licence. A description is a pointer, not the standard: read
 the official document for the full benchmark and its clarifications.
+
+## Benchmarks matched to topics
+
+`best-topics.json` matches each Florida benchmark to up to three topics from the extract above,
+so the standards map can show each benchmark's common mistakes as lesson ideas. The matches were
+made for this project by reading each benchmark against the topics in its strand and age range;
+six benchmarks have no good match and are left empty. Because it is built on Marble's topics, it
+is shared under the same ODbL 1.0 terms. A match is a judgement, not an official alignment.

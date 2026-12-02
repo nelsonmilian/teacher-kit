@@ -10,6 +10,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
+import build_map  # noqa: E402
 import build_page  # noqa: E402
 import pack_file  # noqa: E402
 
@@ -33,6 +34,7 @@ def build(samples, out, repo=None):
     """Write the site into out. Return how many answers the samples hold."""
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
+    (out / "standards-map.html").write_text(build_map.build(), encoding="utf-8")
     cards, answers = [], 0
     for sample in sorted(path.parent for path in Path(samples).glob("*/pack.toml")):
         lesson = sample / "lesson.js"
@@ -57,7 +59,9 @@ def build(samples, out, repo=None):
         f"<style>{STYLE}</style>\n</head>\n<body>\n<main>\n<h1>Math Challenge Kit: samples</h1>\n"
         '<p class="lede">A plugin for Claude that reads a student\'s math work, then makes one page for the gap: an animated '
         "lesson that shows the algebra step by step, a worksheet and an answer key, in English and Spanish, themed on what "
-        "the student loves. Each sample below is such a page.</p>\n" + "\n".join(cards) +
+        "the student loves. Each sample below is such a page.</p>\n"
+        '<p class="lede"><a href="standards-map.html">Open the Standards Map</a> to choose what to teach: every Florida '
+        "benchmark for grades 3 to 8, with the mistakes students commonly make on each.</p>\n" + "\n".join(cards) +
         f"\n<footer><p>{answers} answers across {len(cards)} samples. Each page works out every answer and matches it to "
         "its key every time it opens; a wrong one hides the key. The wording is checked by people, not by a program."
         f"{source}</p></footer>\n</main>\n</body>\n</html>\n")

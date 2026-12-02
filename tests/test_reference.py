@@ -100,3 +100,17 @@ def test_the_example_lesson_in_the_guide_is_valid_javascript_that_builds_into_a_
     pack = tmp_path / "pack.toml"
     pack.write_text(fenced("pack-format.md", "toml"), encoding="utf-8")
     assert "window.KIT_LESSON = async function lesson(k, M)" in build_page.build(pack, lesson)
+
+
+def test_every_benchmark_is_mapped_to_at_most_three_real_topics():
+    mapping = json.loads((REFERENCE / "best-topics.json").read_text(encoding="utf-8"))
+    codes = [benchmark["code"] for benchmark in best()["benchmarks"]]
+    assert list(mapping) == codes
+    for code, ids in mapping.items():
+        assert len(ids) <= 3 and len(set(ids)) == len(ids), code
+        assert all(i in graph() for i in ids), code
+
+
+def test_most_benchmarks_have_lesson_ideas():
+    mapping = json.loads((REFERENCE / "best-topics.json").read_text(encoding="utf-8"))
+    assert sum(1 for ids in mapping.values() if ids) >= 200

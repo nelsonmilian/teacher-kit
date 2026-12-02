@@ -21,6 +21,7 @@ installed: the page does its work in the browser that opens it.
 | "She loves soccer. Make it about soccer." | The same pack written in her world, drawn in a soccer look. |
 | "Write six challenge problems on grade 6 ratios for a strong 4th grader." | Original contest-style problems, each answer checked two different ways. |
 | "This student has multi-digit multiplication secure. What are they ready for?" | Topics whose requirements are met, including ones above their grade, from a map of what builds on what. |
+| "Show me the standards so I can pick what to teach." | The Standards Map: every Florida benchmark for grades 3 to 8 by strand and grade, with the mistakes students commonly make on each, and a button that copies a request for a lesson pack. |
 | "Is the kit working here?" | A check of what can run on your computer or in your claude.ai conversation. |
 
 The content runs from grade 3 to grade 8 because the students this was built for are often
@@ -123,7 +124,7 @@ What it needs:
 ## How it is built
 
 ```
-plugins/math-challenge-kit/   what teachers install: five skills, each with its own copy of what it runs
+plugins/math-challenge-kit/   what teachers install: six skills, each with its own copy of what it runs
 web/                          the page kit, in plain JavaScript: answers, themes, sheets, lesson player
 src/                          Python scripts: build a page, check a pack file, lookups, privacy scan, plans
 reference/                    benchmark map, topics and common mistakes, the writing guides
@@ -142,6 +143,7 @@ tools/                        build the reference data, copy scripts into skills
 | Page builder | `src/build_page.py` | Puts a pack, its lesson and the kit into one HTML file. |
 | Pack checker | `src/pack_file.py` | Checks a pack file's structure before anything is built. |
 | Answer checker for Node | `src/check_answers.mjs` | Runs every answer check outside the browser, for CI and for Claude Code. |
+| Standards map | `src/build_map.py`, `web/map.js` | Builds the map page from the benchmark map, the topics and `reference/best-topics.json`, which matches each benchmark to up to three topics. |
 | Lookup, privacy scan, plans | `src/lookup.py`, `src/privacy_scan.py`, `src/learner_plan.py` | Read-only tools the skills use. |
 
 Choices worth knowing about:
