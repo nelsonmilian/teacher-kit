@@ -35,7 +35,7 @@ def test_no_skill_uses_a_field_that_claude_ai_refuses():
 
 def test_every_script_a_skill_tells_claude_to_run_is_in_that_skill():
     for skill in SKILLS:
-        for script in set(re.findall(r"scripts/(\w+\.py)", (skill / "SKILL.md").read_text(encoding="utf-8"))):
+        for script in set(re.findall(r"scripts/(\w+\.(?:py|mjs))", (skill / "SKILL.md").read_text(encoding="utf-8"))):
             assert (skill / "scripts" / script).exists(), f"{skill.name} mentions {script}"
 
 
@@ -60,10 +60,12 @@ def test_plugin_and_marketplace_agree_on_the_name():
     assert [entry["name"] for entry in market["plugins"]] == [plugin["name"]]
 
 
-def test_a_skill_copy_of_the_checker_runs_from_inside_the_skill(tmp_path):
-    pack = tmp_path / "pack.toml"
-    pack.write_text('benchmarks = ["MA.4.FR.2.2"]\n[[problem]]\nid = "p1"\nlevel = "practice"\nanswer = "7/5"\n'
-                    'check = "answer = Fraction(3, 5) + Fraction(4, 5)"\n', encoding="utf-8")
-    script = PLUGIN / "skills" / "lesson-pack" / "scripts" / "check_pack.py"
-    done = subprocess.run([sys.executable, str(script), str(pack)], capture_output=True, text=True)
-    assert done.returncode == 0, done.stdout + done.stderr
+def test_the_skill_copies_build_a_page_from_inside_the_skill(tmp_path):
+    for skill in ("lesson-pack", "challenge-set"):
+        script = PLUGIN / "skills" / skill / "scripts" / "build_page.py"
+        sample = ROOT / "samples" / "football-game-plan"
+        out = tmp_path / f"{skill}.html"
+        done = subprocess.run([sys.executable, str(script), str(sample / "pack.toml"), "--lesson", str(sample / "lesson.js"),
+                               "--out", str(out)], capture_output=True, text=True)
+        assert done.returncode == 0, done.stdout + done.stderr
+        assert "KitLesson" in out.read_text(encoding="utf-8")

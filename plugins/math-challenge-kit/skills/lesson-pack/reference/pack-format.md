@@ -1,14 +1,15 @@
 # How to write a pack
 
-A pack is one TOML file holding a set of problems. `scripts/check_pack.py` checks it and
-`scripts/make_worksheet.py` turns it into a worksheet and an answer key.
+A pack is one TOML file holding a set of problems. `scripts/pack_file.py` checks its structure,
+and `scripts/build_page.py` turns it, with its lesson, into one page: animation, worksheet,
+answer key and checks. The page runs every answer check each time it opens.
 
 ## A complete small pack
 
 ```toml
 grade = 6                          # the grade level of the content, not the student's own grade
 benchmarks = ["MA.6.AR.3.3"]       # only codes that scripts/lookup.py returned
-theme = "classic"                  # how the pages look: classic, football or soccer. See reference/themes.md
+theme = "football"                 # how the page looks: classic, football or soccer. See reference/themes.md
 
 [title]
 en = "Scaling a recipe"
@@ -23,10 +24,12 @@ id = "p1"
 level = "practice"                 # practice, stretch or challenge
 answer = "6"                       # a whole number, a/b, a mixed number "1 2/5", a decimal "0.75", or words
 show_as = "integer"                # optional: integer, fraction, mixed, decimal, money, percent, text
-check = "answer = 2 * (9 // 3)"    # Python that works the answer out and stores it in answer
+check = 'return F(9, 3).mul(2);'   # JavaScript that works the answer out and returns it
 cross_check = '''
-batches = sum(1 for eggs in range(3, 10, 3))
-answer = batches * 2
+// A second way: count batches of 3 eggs until there are 9.
+var cups = 0;
+for (var eggs = 3; eggs <= 9; eggs += 3) { cups += 2; }
+return cups;
 '''
 
 [problem.unit]                     # optional; printed after the answer
@@ -42,23 +45,50 @@ en = ["How many groups of 3 eggs are in 9 eggs?", "Each group of 3 eggs needs it
 es = ["¿Cuántos grupos de 3 huevos hay en 9 huevos?", "Cada grupo de 3 huevos necesita sus propias 2 tazas de harina.", "Hay 3 grupos. ¿Cuánto son 3 grupos de 2 tazas?"]
 
 [problem.solution]                 # optional: one way to solve it, for the key
-en = "9 eggs is 3 groups of 3 eggs. Each group takes 2 cups, so 3 x 2 = 6 cups."
-es = "9 huevos son 3 grupos de 3 huevos. Cada grupo lleva 2 tazas, así que 3 x 2 = 6 tazas."
+en = '9 eggs is 3 groups of 3 eggs. Each group takes 2 cups, so \(3 \times 2 = 6\) cups.'
+es = '9 huevos son 3 grupos de 3 huevos. Cada grupo lleva 2 tazas, así que \(3 \times 2 = 6\) tazas.'
 ```
 
-## Rules the checker enforces
+## Math in the text
+
+- Write math between `\(` and `\)`: `\(3 \times 2 = 6\)`, `\(\frac{3}{4} = \frac{n}{20}\)`, `\(x^2 = 49\)`.
+  It is typeset as proper math on the page.
+- A plain fraction such as `3/5` or `1 2/5` is typeset on its own. Use `\(\times\)` and `\(\div\)`
+  for times and divide, never the letter x.
+- **Any text with a backslash goes in single quotes**, `'...'`, or triple single quotes for several
+  lines. In double quotes TOML reads `\f`, `\t` and `\b` as control characters, so `"\frac"` would
+  silently become nonsense. `pack_file.py` refuses a pack where that has happened.
+- Do not use `p` as a letter in an equation. The animation engine draws the italic p wrongly.
+
+## The checks
+
+A check is JavaScript that **works the answer out** from the numbers in the problem and returns it.
+
+| You can use | For |
+| --- | --- |
+| `F(3, 5)` | the fraction 3/5, exact. `F(7)` is 7. |
+| `.add(x)` `.sub(x)` `.mul(x)` `.div(x)` | arithmetic on fractions, giving a new fraction |
+| `.eq(x)` `.lt(x)` `.gt(x)` `.le(x)` `.ge(x)` | comparing exactly |
+| `range(a, b)` | the whole numbers a, a+1, ... b-1, for counting every case |
+| `sum(list)` | adding a list |
+| loops, `if`, plain whole-number arithmetic | anything else |
+
+- A check must `return` the answer: a whole number, a fraction made with `F`, or a word.
+  `return 7 / 5` is refused, because 1.4 is not exact. Write `return F(7, 5)`.
+- `return 6` and `return F(7, 5)` are refused: a check has to work the answer out, not write it down.
+- A `challenge` problem needs a `cross_check` that reaches the answer a different way: count every
+  case, work backwards, or use the inverse operation. A copy of `check` is refused.
+- A check cannot fetch anything or touch the page. It runs in a worker and is stopped after 5 seconds.
+
+## Rules the page and the scripts enforce
 
 - Every problem needs `id`, `level`, `answer` and `check`. Ids must differ.
-- A check must **work the answer out** from the numbers in the problem. `answer = 6` is refused.
-- A check may use `Fraction`, `Decimal`, `math`, `itertools` and ordinary arithmetic. It may not
-  import anything, open files, or use the network.
-- Answers are compared exactly. Use `Fraction(3, 5)`, never `3 / 5`: a rounded number is refused.
-- A `challenge` problem must have a `cross_check` that reaches the answer a different way:
-  count every case, work backwards, or use the inverse operation. A copy of `check` is refused.
+- Every problem has text and exactly three hints in English and in Spanish.
 - `benchmarks` may only hold codes from the kit's map.
 - `theme` must be a built-in theme, or a `[theme]` table as `reference/themes.md` shows.
 - The key prints the answer from the checked value in the form `show_as` asks for. If the value
-  cannot take that form (1/3 as a decimal), the pack is refused.
+  cannot take that form (1/3 as a decimal), the check fails.
+- If any answer is not confirmed, the page hides the worksheet and the key and says which one failed.
 
 ## Rules only you can keep
 
@@ -73,6 +103,6 @@ es = "9 huevos son 3 grupos de 3 huevos. Cada grupo lleva 2 tazas, así que 3 x 
 - **A theme is a world, not a costume.** If the pack has a theme, every problem happens in that
   world and every fact in it is true. `reference/themes.md` has the facts for each built-in theme.
 - **Both languages say the same thing.** Write the Spanish as natural classroom Spanish, with the
-  same numbers and units. Use the same numerals and decimal point in both.
+  same numbers and units.
 - When a check and the stated answer disagree, find out which one is wrong by solving the problem
   a third way. Do not simply change the answer to match the check.

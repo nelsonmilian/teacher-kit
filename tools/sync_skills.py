@@ -16,13 +16,13 @@ ROOT = Path(__file__).resolve().parent.parent
 SKILLS = ROOT / "plugins" / "math-challenge-kit" / "skills"
 
 # skill: (scripts from src/, files and folders from reference/)
+# "web" means the page kit in web/ (its tests stay behind); it lands in the skill's scripts/web/.
+PAGE = ["pack_file.py", "build_page.py", "check_answers.mjs", "lookup.py", "web"]
 NEEDS = {
-    "kit-check": (["env_check.py", "manim_env.py"], []),
+    "kit-check": (["env_check.py"], []),
     "spot-the-thinking": (["privacy_scan.py", "lookup.py"], ["topics", "best-math-3-8.json", "NOTICE.md"]),
-    "lesson-pack": (["check_pack.py", "make_worksheet.py", "themes.py", "lookup.py", "kit_scene.py", "render_lesson.py", "manim_env.py"],
-                    ["topics", "best-math-3-8.json", "NOTICE.md", "pack-format.md", "themes.md", "animation-guide.md"]),
-    "challenge-set": (["check_pack.py", "make_worksheet.py", "themes.py", "lookup.py"],
-                      ["best-math-3-8.json", "NOTICE.md", "pack-format.md", "themes.md"]),
+    "lesson-pack": (PAGE, ["topics", "best-math-3-8.json", "NOTICE.md", "pack-format.md", "themes.md", "animation-guide.md"]),
+    "challenge-set": (PAGE, ["best-math-3-8.json", "NOTICE.md", "pack-format.md", "themes.md"]),
     "learner-plan": (["learner_plan.py", "lookup.py"], ["topics", "graph.json", "best-math-3-8.json", "NOTICE.md"]),
 }
 
@@ -31,7 +31,12 @@ def pairs():
     """Every (source file, copy) there should be."""
     for skill, (scripts, reference) in NEEDS.items():
         for name in scripts:
-            yield ROOT / "src" / name, SKILLS / skill / "scripts" / name
+            if name == "web":
+                for file in sorted((ROOT / "web").rglob("*")):
+                    if file.is_file() and "test" not in file.relative_to(ROOT / "web").parts:
+                        yield file, SKILLS / skill / "scripts" / "web" / file.relative_to(ROOT / "web")
+            else:
+                yield ROOT / "src" / name, SKILLS / skill / "scripts" / name
         for name in reference:
             source = ROOT / "reference" / name
             for file in ([source] if source.is_file() else sorted(source.rglob("*"))):

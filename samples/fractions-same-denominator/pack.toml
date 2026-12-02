@@ -19,7 +19,7 @@ id = "p1"
 level = "practice"
 answer = "1 2/5"
 show_as = "mixed"
-check = "answer = Fraction(3, 5) + Fraction(4, 5)"
+check = 'return F(3, 5).add(F(4, 5));'
 
 [problem.unit]
 en = "miles"
@@ -46,11 +46,11 @@ id = "p2"
 level = "stretch"
 answer = "1 1/2"
 show_as = "mixed"
-check = "answer = 2 + Fraction(3, 8) - Fraction(7, 8)"
-# A second way: turn everything into eighths and count them.
+check = 'return F(2).add(F(3, 8)).sub(F(7, 8));'
 cross_check = '''
-eighths = 2 * 8 + 3 - 7
-answer = Fraction(eighths, 8)
+// A second way: turn everything into eighths and count them.
+var eighths = 2 * 8 + 3 - 7;
+return F(eighths, 8);
 '''
 
 [problem.unit]
@@ -77,16 +77,16 @@ es = [
 id = "p3"
 level = "challenge"
 answer = "4"
-# First way: try every pair of numerators and keep the pairs that work.
 check = '''
-target = 1 + Fraction(1, 9)
-answer = sum(1 for a in range(1, 9) for b in range(a, 9) if Fraction(a, 9) + Fraction(b, 9) == target)
+// First way: try every pair of numerators and keep the pairs that work.
+var target = F(1).add(F(1, 9)), count = 0;
+for (var a = 1; a < 9; a++) { for (var b = a; b < 9; b++) { if (F(a, 9).add(F(b, 9)).eq(target)) { count++; } } }
+return count;
 '''
-# Second way: the numerators must add to 10, so the smaller one runs from 10 - 8 up to 10 / 2.
 cross_check = '''
-smallest = 10 - 8
-largest = 10 // 2
-answer = largest - smallest + 1
+// Second way: the numerators must add to 10, so the smaller one runs from 10 - 8 up to 10 / 2.
+var smallest = 10 - 8, largest = Math.floor(10 / 2);
+return largest - smallest + 1;
 '''
 
 [problem.text]

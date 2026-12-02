@@ -75,22 +75,28 @@ def fenced(name, language):
     return text.split(f"```{language}\n", 1)[1].split("```", 1)[0]
 
 
-def test_the_example_pack_in_the_guide_really_passes_the_checker(tmp_path):
-    import check_pack
+def test_the_example_pack_in_the_guide_is_well_formed_and_its_answers_check(tmp_path):
+    import shutil
+    import subprocess
+    import pack_file
     example = tmp_path / "example.toml"
     example.write_text(fenced("pack-format.md", "toml"), encoding="utf-8")
-    assert all(result.ok for result in check_pack.check_file(example))
+    assert pack_file.load(example)["problem"][0]["id"] == "p1"
+    if shutil.which("node"):
+        script = Path(pack_file.__file__).with_name("check_answers.mjs")
+        done = subprocess.run(["node", str(script), str(example)], capture_output=True, text=True)
+        assert done.returncode == 0, done.stdout
 
 
-def test_the_example_lesson_in_the_guide_really_runs_with_a_clean_layout(tmp_path, monkeypatch):
-    import pytest
-    manim = pytest.importorskip("manim")
-    monkeypatch.setenv("KIT_LANG", "both")
-    monkeypatch.delenv("KIT_LAYOUT_REPORT", raising=False)
-    space = {}
-    exec(fenced("animation-guide.md", "python"), space)
-    with manim.tempconfig({"dry_run": True, "media_dir": str(tmp_path), "verbosity": "ERROR", "progress_bar": "none"}):
-        scene = space["ScalingARecipe"]()
-        scene.render()
-    assert scene.layout_problems == []
-    assert scene.confirmed == ["9 eggs need 6 cups of flour"]
+def test_the_example_lesson_in_the_guide_is_valid_javascript_that_builds_into_a_page(tmp_path):
+    import shutil
+    import subprocess
+    import build_page
+    lesson = tmp_path / "lesson.mjs"
+    lesson.write_text(fenced("animation-guide.md", "js"), encoding="utf-8")
+    if shutil.which("node"):
+        done = subprocess.run(["node", "--check", str(lesson)], capture_output=True, text=True)
+        assert done.returncode == 0, done.stderr
+    pack = tmp_path / "pack.toml"
+    pack.write_text(fenced("pack-format.md", "toml"), encoding="utf-8")
+    assert "window.KIT_LESSON = async function lesson(k, M)" in build_page.build(pack, lesson)

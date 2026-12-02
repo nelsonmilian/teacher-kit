@@ -1,0 +1,91 @@
+"""Every sample page runs in a real browser, under the same limits an artifact has.
+
+The page reports on itself in attributes on <html>: data-kit-checks, data-kit-typeset, data-kit-lesson, data-kit-layout.
+These tests need Google Chrome and the network (the page loads manim-web from jsdelivr). They skip without Chrome.
+"""
+import functools
+import os
+import http.server
+import re
+import shutil
+import socketserver
+import subprocess
+import threading
+from pathlib import Path
+
+import pytest
+
+import build_page
+
+ROOT = Path(__file__).parent.parent
+SAMPLES = sorted(path.parent for path in (ROOT / "samples").glob("*/pack.toml"))
+CHROME = next((c for c in (os.environ.get("KIT_CHROME"), "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+                            shutil.which("chrome"), shutil.which("google-chrome"),
+                            shutil.which("google-chrome-stable"), shutil.which("chromium")) if c and Path(c).exists()), None)
+# The limits an artifact page runs under: scripts only from a few CDNs, no data fetched from anywhere else.
+CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net/npm/ "
+       "https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; "
+       "img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:")
+
+pytestmark = [pytest.mark.browser, pytest.mark.skipif(CHROME is None, reason="needs Google Chrome")]
+
+
+@pytest.fixture(scope="module")
+def server(tmp_path_factory):
+    folder = tmp_path_factory.mktemp("pages")
+    for sample in SAMPLES:
+        lesson = sample / "lesson.js"
+        page = build_page.build(sample / "pack.toml", lesson if lesson.exists() else None)
+        (folder / f"{sample.name}.html").write_text(page, encoding="utf-8")
+    # The examples in the two guides, put together: what Claude copies from must itself play cleanly.
+    guide = folder / "guide"
+    guide.mkdir()
+    (guide / "pack.toml").write_text(fenced("pack-format.md", "toml"), encoding="utf-8")
+    (guide / "lesson.js").write_text(fenced("animation-guide.md", "js"), encoding="utf-8")
+    (folder / "guide-example.html").write_text(build_page.build(guide / "pack.toml", guide / "lesson.js"), encoding="utf-8")
+
+    class Handler(http.server.SimpleHTTPRequestHandler):
+        def end_headers(self):
+            self.send_header("Content-Security-Policy", CSP)
+            super().end_headers()
+
+        def log_message(self, *args):
+            pass
+
+    httpd = socketserver.TCPServer(("127.0.0.1", 0), functools.partial(Handler, directory=str(folder)))
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{httpd.server_address[1]}"
+    httpd.shutdown()
+
+
+def fenced(name, language):
+    text = (ROOT / "reference" / name).read_text(encoding="utf-8")
+    return text.split(f"```{language}\n", 1)[1].split("```", 1)[0]
+
+
+def open_page(url):
+    done = subprocess.run([CHROME, "--headless=new", "--enable-logging=stderr", "--v=0", "--virtual-time-budget=240000",
+                           "--dump-dom", url], capture_output=True, text=True, timeout=600)
+    attributes = dict(re.findall(r'data-kit-([\w-]+)="([^"]*)"', re.search(r"<html[^>]*>", done.stdout).group(0)))
+    errors = [line for line in done.stderr.splitlines() if "CONSOLE" in line and re.search(r"Uncaught|Refused|Error", line)]
+    return attributes, errors, done.stdout
+
+
+@pytest.mark.parametrize("sample", SAMPLES, ids=lambda sample: sample.name)
+def test_the_page_confirms_every_answer_typesets_its_math_and_runs_its_lesson(server, sample):
+    attributes, errors, dom = open_page(f"{server}/{sample.name}.html#checks")
+    assert errors == [], errors
+    assert attributes.get("checks") == "ok", attributes
+    # The artifact-like rules above forbid eval, so the checks must have run in the sval interpreter.
+    assert attributes.get("checked-with") == "sval", attributes
+    assert attributes.get("typeset") == "done", attributes
+    if (sample / "lesson.js").exists():
+        assert attributes.get("lesson") == "done", (attributes, re.search(r'id="kit-lesson-status"[^>]*>([^<]*)', dom).group(1))
+        assert attributes.get("layout") == "ok", re.findall(r'<li class="bad">(Step \d+[^<]*)', dom)
+
+
+def test_the_guides_example_pack_and_lesson_play_cleanly(server):
+    attributes, errors, dom = open_page(f"{server}/guide-example.html#checks")
+    assert errors == [], errors
+    assert attributes.get("checks") == "ok" and attributes.get("lesson") == "done", attributes
+    assert attributes.get("layout") == "ok", re.findall(r'<li class="bad">(Step \d+[^<]*)', dom)

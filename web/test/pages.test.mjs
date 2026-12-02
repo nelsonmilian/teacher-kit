@@ -1,0 +1,93 @@
+// A confirmed pack becomes a worksheet and an answer key, drawn in the pack's theme.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+const require = createRequire(import.meta.url);
+require("../core.js"); require("../themes.js");
+const P = require("../pages.js");
+
+const PACK = {
+  grade: 4, benchmarks: ["MA.4.FR.2.2"],
+  title: { en: "Adding fifths", es: "Sumar quintos" },
+  focus: { en: "Adds the denominators too.", es: "Suma tambien los denominadores." },
+  problem: [
+    { id: "p1", level: "practice", answer: "7/5", show_as: "mixed", check: "return F(3,5).add(F(4,5));",
+      unit: { en: "miles", es: "millas" },
+      text: { en: "Maya ran 3/5 of a mile, then 4/5 of a mile. How far in all? <b>", es: "Maya corrio 3/5 de milla y luego 4/5. Cuanto en total?" },
+      hints: { en: ["First hint.", "Second hint.", "Third hint."], es: ["Primera pista.", "Segunda pista.", "Tercera pista."] } },
+    { id: "p2", level: "challenge", answer: "777", check: "return 7 * 111;", cross_check: "return 700 + 70 + 7;",
+      text: { en: "What is seven times one hundred eleven?", es: "Cuanto es siete por ciento once?" },
+      hints: { en: ["A.", "B.", "C."], es: ["A.", "B.", "C."] } }
+  ]
+};
+const sheet = (lang = "en", pack = PACK) => P.worksheet(pack, lang);
+const key = (lang = "en", pack = PACK) => P.answerKey(pack, lang);
+const tex = (source) => 'data-tex="' + source.replace(/&/g, "&amp;").replace(/"/g, "&quot;") + '"';
+
+test("a fraction in the text becomes LaTeX for the page to typeset", () => assert.ok(sheet().includes(tex("\\frac{3}{5}"))));
+test("text from the pack cannot inject HTML", () => assert.ok(sheet().includes("&lt;b&gt;") && !sheet().includes(" <b>")));
+test("the worksheet has the problems but no answers, hints or focus", () => {
+  const page = sheet();
+  assert.ok(page.includes("seven times one hundred eleven"));
+  for (const hidden of ["777", "First hint.", "Adds the denominators"]) assert.ok(!page.includes(hidden), hidden);
+});
+test("the key shows the answer in the form asked for, with its unit", () => {
+  const page = key();
+  assert.ok(page.includes(tex("1\\frac{2}{5}") ) && page.includes("miles"));
+  assert.ok(page.includes("777"));
+});
+test("the key has all three hints and the gap the pack targets", () => {
+  const page = key();
+  for (const text of ["First hint.", "Second hint.", "Third hint.", "Adds the denominators too."]) assert.ok(page.includes(text), text);
+});
+test("the key names the benchmarks and says what was checked by a program", () => {
+  const page = key();
+  assert.ok(page.includes("MA.4.FR.2.2") && page.includes("worked out by a program"));
+});
+test("Spanish pages use the Spanish text", () => {
+  const page = sheet("es");
+  assert.ok(page.includes("Sumar quintos") && page.includes("Maya corrio") && !page.includes("Maya ran"));
+  assert.ok(key("es").includes("millas"));
+});
+test("side-by-side pages carry both languages", () => {
+  const page = sheet("both");
+  assert.ok(page.includes("Maya ran") && page.includes("Maya corrio"));
+});
+test("a pack with no theme is drawn in the classic look", () => assert.ok(sheet().includes("theme-classic") && sheet().includes("Practice")));
+test("football level names appear, in Spanish on Spanish pages", () => {
+  const pack = { ...PACK, theme: "football" };
+  assert.ok(sheet("en", pack).includes("Warm-up") && sheet("en", pack).includes("Overtime"));
+  assert.ok(sheet("es", pack).includes("Tiempo extra"));
+});
+test("the worksheet answer line carries the unit", () => assert.ok(sheet().includes("miles")));
+test("the worksheet has a score box out of the number of problems", () => assert.ok(sheet().includes("/ 2")));
+test("the key lists every answer at a glance, in order", () => {
+  const glance = key().split('class="glance"')[1].split("</section>")[0];
+  const first = glance.indexOf(tex("1\\frac{2}{5}")), second = glance.indexOf("777");
+  assert.ok(first >= 0 && second > first);
+});
+test("challenge problems get more room to work than practice", () => {
+  const page = sheet();
+  assert.ok(page.includes("--space: 1.5in") && page.includes("--space: 2.5in"));
+});
+test("the sheet styles print their colours and fit letter paper", () => {
+  const css = P.sheetCss(P.themeOf(PACK));
+  assert.ok(css.includes("print-color-adjust: exact") && css.includes("size: letter"));
+});
+test("a theme's own colour reaches the page", () =>
+  assert.ok(P.sheetCss(P.themeOf({ ...PACK, theme: { base: "classic", accent: "#AA3300" } })).includes("#AA3300")));
+test("a problem with no text in the language asked for is refused", () => {
+  const pack = { ...PACK, problem: [{ ...PACK.problem[1], text: { en: "Only English" } }] };
+  assert.throws(() => sheet("es", pack), /p2/);
+});
+
+test("a plain number on the key stays plain text; only real math is typeset", () => {
+  const page = key();
+  const glance = page.split('class="glance"')[1].split("</section>")[0];
+  assert.ok(glance.includes("777") && !glance.includes(tex("777")));
+  assert.ok(glance.includes(tex("1\\frac{2}{5}")));
+});
+test("a word answer stays plain text", () => {
+  const pack = { ...PACK, problem: [{ ...PACK.problem[1], answer: "Lila", check: 'return "Li" + "la";' }] };
+  assert.ok(!P.answerKey(pack, "en").includes(tex("\\text{Lila}")));
+});

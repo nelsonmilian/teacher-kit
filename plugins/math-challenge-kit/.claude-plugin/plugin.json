@@ -1,15 +1,16 @@
 {
   "name": "math-challenge-kit",
   "displayName": "Math Challenge Kit",
-  "version": "0.3.0",
-  "description": "For teachers of grades 3 to 8 math. Read the thinking in a student's work, then make a short teaching animation, a worksheet and a checked answer key for the gap, in English and Spanish. Includes challenge sets and a teacher-held learner plan.",
+  "version": "0.4.0",
+  "description": "For teachers of grades 3 to 8 math. Read the thinking in a student's work, then make one page for the gap: an animated lesson that shows the algebra step by step, a worksheet and a checked answer key, in English and Spanish, themed on what the student loves. Nothing to install.",
   "author": {
     "name": "Nelson Milian"
   },
   "license": "MIT",
   "keywords": [
+    "animation",
     "education",
-    "manim",
+    "manim-web",
     "math",
     "teachers",
     "themes",
