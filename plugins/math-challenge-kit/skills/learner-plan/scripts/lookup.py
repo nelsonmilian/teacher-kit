@@ -26,7 +26,7 @@ def load_topics(folder=REFERENCE):
 
 
 def load_benchmarks(folder=REFERENCE):
-    return json.loads((Path(folder) / "best-math-3-8.json").read_text(encoding="utf-8"))
+    return json.loads((Path(folder) / "best-math.json").read_text(encoding="utf-8"))
 
 
 def _words(text):
@@ -93,7 +93,7 @@ def main(arguments):
     parser = argparse.ArgumentParser(description="Find a topic or a benchmark in the reference.")
     parser.add_argument("kind", choices=("topic", "benchmark"))
     parser.add_argument("words", nargs="+")
-    parser.add_argument("--grade", type=int, help="benchmarks only: keep one grade, 3 to 8")
+    parser.add_argument("--grade", type=int, help="benchmarks only: keep one grade, 3 to 8, or 912 for high school")
     parser.add_argument("--limit", type=int)
     options = parser.parse_args(arguments)
     query = " ".join(options.words)

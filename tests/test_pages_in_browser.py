@@ -103,6 +103,6 @@ def test_the_standards_map_draws_every_standard_and_opens_one_from_its_address(s
     assert errors == [], errors
     html_tag = re.search(r"<html[^>]*>", dom).group(0)
     assert 'data-map="ready"' in html_tag
-    standards = json.loads((ROOT / "reference" / "best-math-3-8.json").read_text(encoding="utf-8"))["standards"]
+    standards = json.loads((ROOT / "reference" / "best-math.json").read_text(encoding="utf-8"))["standards"]
     assert f'data-map-standards="{len(standards)}"' in html_tag
     assert "Ratios and unit rates" in dom.split('id="map-detail"')[1][:4000]

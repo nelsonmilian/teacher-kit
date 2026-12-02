@@ -2,24 +2,27 @@
 :root {
   --bg: #F3F5F4; --surface: #FFFFFF; --fg: #17201B; --muted: #57645C; --line: #D6DED9; --focus: #2C64A8;
   --nso: #2C64A8; --fr: #B5541C; --ar: #2F7A3A; --f: #0E7C7B; --m: #6B4FA3; --gr: #A23B4E; --dp: #8A6A00;
+  --t: #1F6FA8; --fl: #4C7A12; --lt: #6E5B3B; --c: #9C2F7A;
   --chip: color-mix(in srgb, var(--strand, var(--focus)) 10%, var(--surface));
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #0E1311; --surface: #161D19; --fg: #E4EBE6; --muted: #9DAAA2; --line: #2A352F; --focus: #8CB8F0;
     --nso: #8CB8F0; --fr: #F2A272; --ar: #7CC383; --f: #5FD0C8; --m: #B9A2EA; --gr: #F08A9C; --dp: #E6C35C;
+    --t: #7FC4F0; --fl: #A9D46B; --lt: #D6BE92; --c: #F08AD0;
     --chip: color-mix(in srgb, var(--strand, var(--focus)) 16%, var(--surface)); color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --bg: #0E1311; --surface: #161D19; --fg: #E4EBE6; --muted: #9DAAA2; --line: #2A352F; --focus: #8CB8F0;
   --nso: #8CB8F0; --fr: #F2A272; --ar: #7CC383; --f: #5FD0C8; --m: #B9A2EA; --gr: #F08A9C; --dp: #E6C35C;
+    --t: #7FC4F0; --fl: #A9D46B; --lt: #D6BE92; --c: #F08AD0;
   --chip: color-mix(in srgb, var(--strand, var(--focus)) 16%, var(--surface)); color-scheme: dark;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.55 "Lexend", system-ui, -apple-system, "Segoe UI", sans-serif; }
-.map-wrap { max-width: 78rem; margin: 0 auto; padding-block: 1.8rem 3rem;
+.map-wrap { max-width: 92rem; margin: 0 auto; padding-block: 1.8rem 3rem;
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
   display: flex; flex-direction: column; gap: 1.1rem; }
 .map-head { display: flex; flex-direction: column; gap: .35rem; }
@@ -39,7 +42,7 @@ h1 { margin: 0; font-size: clamp(1.8rem, 4.5vw, 2.6rem); line-height: 1.1; font-
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 
 .matrix-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
-.matrix { display: grid; grid-template-columns: 8.5rem repeat(var(--cols), minmax(0, 1fr)); min-width: calc(8.5rem + var(--cols) * 10.5rem); }
+.matrix { display: grid; grid-template-columns: 8.5rem repeat(var(--cols), minmax(0, 1fr)); min-width: calc(8.5rem + var(--cols) * 9.5rem); }
 .matrix .corner, .matrix .gh, .matrix .sh, .matrix .cell { border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); padding: .55rem .6rem; }
 .matrix .gh { font-weight: 700; text-align: center; position: sticky; top: 0; background: var(--surface); }
 .matrix .sh { font-weight: 600; font-size: .88rem; display: flex; flex-direction: column; gap: .1rem; border-left: 4px solid var(--strand); }

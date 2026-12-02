@@ -1,11 +1,11 @@
 ---
 name: standards-map
-description: Show a teacher the map of Florida B.E.S.T. math standards for grades 3 to 8, by strand and grade, with the mistakes students commonly make on each benchmark as lesson ideas they can turn into a lesson pack. Use when a teacher wants to see or browse the standards, choose what to teach, find a lesson idea, or asks what topics or benchmarks there are.
+description: Show a teacher the map of Florida B.E.S.T. math standards from grade 3 through high school, by strand and grade, with the mistakes students commonly make on each benchmark as lesson ideas they can turn into a lesson pack. Use when a teacher wants to see or browse the standards, choose what to teach, find a lesson idea, or asks what topics or benchmarks there are.
 ---
 
 # Standards map
 
-One page that lays out every Florida B.E.S.T. math benchmark for grades 3 to 8. Strands run down the side and grades across the top, so the teacher can see where an idea starts and where it goes. Opening a standard shows its benchmarks and, under each, the mistakes students commonly make with it. Each mistake has a button that copies a ready-made request for a lesson pack, with the theme and language the teacher picks.
+One page that lays out every Florida B.E.S.T. math benchmark from grade 3 through high school. Strands run down the side and grades across the top, so the teacher can see where an idea starts and where it goes. Opening a standard shows its benchmarks and, under each, the mistakes students commonly make with it. Each mistake has a button that copies a ready-made request for a lesson pack, with the theme and language the teacher picks.
 
 The script is `scripts/build_map.py`, next to this file. `${CLAUDE_SKILL_DIR}` stands for this skill's folder.
 

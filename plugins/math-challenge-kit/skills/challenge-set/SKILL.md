@@ -1,6 +1,6 @@
 ---
 name: challenge-set
-description: Write an original set of competition-style math problems for strong students on content from grades 3 to 8, themed on what the student loves, tied to Florida B.E.S.T. benchmarks, with three hints per problem and an answer key whose every answer is checked two different ways by running code, in English, Spanish or both. Use when a teacher asks for challenge, enrichment, extension or contest-style problems, or for problems for an advanced or math-talented student.
+description: Write an original set of competition-style math problems for strong students on content from grade 3 through high school, themed on what the student loves, tied to Florida B.E.S.T. benchmarks, with three hints per problem and an answer key whose every answer is checked two different ways by running code, in English, Spanish or both. Use when a teacher asks for challenge, enrichment, extension or contest-style problems, or for problems for an advanced or math-talented student.
 ---
 
 # Challenge set

@@ -20,11 +20,11 @@ SKILLS = ROOT / "plugins" / "math-challenge-kit" / "skills"
 PAGE = ["pack_file.py", "build_page.py", "check_answers.mjs", "lookup.py", "web"]
 NEEDS = {
     "kit-check": (["env_check.py"], []),
-    "spot-the-thinking": (["privacy_scan.py", "lookup.py"], ["topics", "best-math-3-8.json", "NOTICE.md"]),
-    "lesson-pack": (PAGE, ["topics", "best-math-3-8.json", "NOTICE.md", "pack-format.md", "themes.md", "animation-guide.md"]),
-    "challenge-set": (PAGE, ["best-math-3-8.json", "NOTICE.md", "pack-format.md", "themes.md"]),
-    "learner-plan": (["learner_plan.py", "lookup.py"], ["topics", "graph.json", "best-math-3-8.json", "NOTICE.md"]),
-    "standards-map": (["build_map.py", "web/map.js", "web/map.css"], ["topics", "best-math-3-8.json", "best-topics.json", "NOTICE.md"]),
+    "spot-the-thinking": (["privacy_scan.py", "lookup.py"], ["topics", "best-math.json", "NOTICE.md"]),
+    "lesson-pack": (PAGE, ["topics", "best-math.json", "NOTICE.md", "pack-format.md", "themes.md", "animation-guide.md"]),
+    "challenge-set": (PAGE, ["best-math.json", "NOTICE.md", "pack-format.md", "themes.md"]),
+    "learner-plan": (["learner_plan.py", "lookup.py"], ["topics", "graph.json", "best-math.json", "NOTICE.md"]),
+    "standards-map": (["build_map.py", "web/map.js", "web/map.css"], ["topics", "best-math.json", "best-topics.json", "NOTICE.md"]),
 }
 
 

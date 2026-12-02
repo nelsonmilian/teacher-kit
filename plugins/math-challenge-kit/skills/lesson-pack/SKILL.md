@@ -1,6 +1,6 @@
 ---
 name: lesson-pack
-description: Make a lesson pack for one gap in a student's math, themed on what the student loves (football, soccer or anything else), as one page with an animated lesson that shows the algebra step by step, a printable worksheet, and an answer key whose every answer is checked by running code, in English, Spanish or both. Use when a teacher names a misconception or a skill to work on in grades 3 to 8 content, asks for practice problems, a worksheet with an answer key or an animated explanation, or wants material to follow a spot-the-thinking report.
+description: Make a lesson pack for one gap in a student's math, themed on what the student loves (football, soccer or anything else), as one page with an animated lesson that shows the algebra step by step, a printable worksheet, and an answer key whose every answer is checked by running code, in English, Spanish or both. Use when a teacher names a misconception or a skill to work on in content from grade 3 through high school, asks for practice problems, a worksheet with an answer key or an animated explanation, or wants material to follow a spot-the-thinking report.
 ---
 
 # Lesson pack
