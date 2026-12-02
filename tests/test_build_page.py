@@ -19,6 +19,15 @@ theme = "football"
 [title]
 en = "Game plan"
 es = "Plan de juego"
+[example]
+answer = "10"
+check = "return F(15, 3).mul(2);"
+[example.text]
+en = "2 passing plays for every 3 running plays. How many with 15 running plays?"
+es = "2 de pase por cada 3 de carrera. ¿Cuántas con 15 de carrera?"
+[example.steps]
+en = ["15 is 5 sets of 3.", "5 sets of 2 is 10."]
+es = ["15 son 5 grupos de 3.", "5 grupos de 2 son 10."]
 [[problem]]
 id = "p1"
 level = "practice"
@@ -30,6 +39,9 @@ es = "Con 20 jugadas de carrera, ¿cuántas de pase?"
 [problem.hints]
 en = ["A.", "B.", "C."]
 es = ["A.", "B.", "C."]
+[problem.work]
+en = "Make a ratio table."
+es = "Haz una tabla de razones."
 '''
 LESSON = '''export default async function lesson(k, M) {
   const eq = await k.tex("\\\\frac{3}{4}");

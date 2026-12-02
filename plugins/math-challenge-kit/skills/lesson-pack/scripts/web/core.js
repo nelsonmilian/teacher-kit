@@ -232,8 +232,16 @@
     return { id: problem.id, ok: notes.length === 0, notes: notes };
   }
 
+  // Every problem, and the worked example at the top of the worksheet, which is checked like the rest.
   function checkPack(pack, run) {
-    return (pack.problem || []).map(function (problem) { return checkProblem(problem, run); });
+    var all = (pack.problem || []).slice();
+    if (pack.example) {
+      var example = { id: "example", level: "practice" };
+      Object.keys(pack.example).forEach(function (key) { example[key] = pack.example[key]; });
+      example.id = "example"; example.level = "practice";
+      all.unshift(example);
+    }
+    return all.map(function (problem) { return checkProblem(problem, run); });
   }
 
   return {

@@ -14,6 +14,30 @@ es = "Plan de juego: mantén la razón"
 en = "Adds the same amount to both quantities when a ratio has to stay the same: with 3 passing plays for every 4 running plays, plans 19 passing plays for 20 running plays because both went up by 16."
 es = "Suma la misma cantidad a las dos cantidades cuando la razón debe mantenerse: con 3 jugadas de pase por cada 4 jugadas de carrera, planea 19 jugadas de pase para 20 de carrera porque las dos subieron 16."
 
+[example]
+answer = "10"
+check = 'return F(15, 3).mul(2);'
+
+[example.unit]
+en = "passing plays"
+es = "jugadas de pase"
+
+[example.text]
+en = "A team calls 2 passing plays for every 3 running plays. In a game with 15 running plays, how many passing plays keep the same ratio?"
+es = "Un equipo usa 2 jugadas de pase por cada 3 de carrera. En un partido con 15 jugadas de carrera, ¿cuántas de pase mantienen la misma razón?"
+
+[example.steps]
+en = [
+  '''Write the ratio as a fraction and put the unknown in: \(\frac{2}{3} = \frac{n}{15}\).''',
+  '''Find what turns 3 into 15: \(3 \times 5 = 15\). That is 5 sets of plays.''',
+  '''Multiply the top by the same number: \(2 \times 5 = 10\).''',
+]
+es = [
+  '''Escribe la razón como fracción con la incógnita: \(\frac{2}{3} = \frac{n}{15}\).''',
+  '''Busca qué convierte 3 en 15: \(3 \times 5 = 15\). Son 5 grupos de jugadas.''',
+  '''Multiplica arriba por el mismo número: \(2 \times 5 = 10\).''',
+]
+
 [[problem]]
 id = "p1"
 level = "practice"
@@ -50,6 +74,10 @@ es = [
 en = '''20 runs is 5 sets of 4, so \(5 \times 3 = 15\) passes. Adding 16 to both would give 19 passes, a different game plan.'''
 es = '''20 carreras son 5 grupos de 4, así que \(5 \times 3 = 15\) pases. Sumar 16 a las dos daría 19 pases, otro plan de juego.'''
 
+[problem.work]
+en = "Write the ratio as a fraction with n for the unknown, then find the multiplier."
+es = "Escribe la razón como fracción con n para la incógnita y busca el multiplicador."
+
 [[problem]]
 id = "p2"
 level = "practice"
@@ -81,6 +109,10 @@ es = [
   "18 es 6 veces 3, así que las carreras son 6 veces 2.",
 ]
 
+[problem.work]
+en = "Make a ratio table and write the multiplier you used."
+es = "Haz una tabla de razones y escribe el multiplicador que usaste."
+
 [[problem]]
 id = "p3"
 level = "practice"
@@ -107,6 +139,10 @@ es = [
   "16 intentos pasaron a ser 4. ¿Entre cuánto se dividió el 16?",
   "Los intentos se dividieron entre 4, así que divide también los 12 goles de campo entre 4.",
 ]
+
+[problem.work]
+en = "Write the division you used to scale the tries down."
+es = "Escribe la división que usaste para reducir los intentos."
 
 [[problem]]
 id = "p4"
@@ -144,6 +180,10 @@ es = [
 en = '''42 yards on 6 carries is 7 yards per carry. 10 carries x 7 yards = 70 yards. Adding 4 carries and 4 yards would give 46, far too few.'''
 es = '''42 yardas en 6 acarreos son 7 yardas por acarreo. 10 acarreos x 7 yardas = 70 yardas. Sumar 4 acarreos y 4 yardas daría 46, muy pocas.'''
 
+[problem.work]
+en = "Find the yards for one carry first, then for 10 carries."
+es = "Primero calcula las yardas de un acarreo y luego las de 10."
+
 [[problem]]
 id = "p5"
 level = "stretch"
@@ -174,6 +214,10 @@ es = [
 [problem.solution]
 en = "18/30 = 6/10 and 20/35 = 4/7. Scaled to 210 passes: Lila 126, Omar 120, so Lila's rate is better even though Omar completed more passes."
 es = "18/30 = 6/10 y 20/35 = 4/7. Llevados a 210 pases: Lila 126 y Omar 120, así que el porcentaje de Lila es mejor aunque Omar completó más pases."
+
+[problem.work]
+en = "Compare both quarterbacks out of the same number of passes."
+es = "Compara a los dos mariscales con el mismo número de pases."
 
 [[problem]]
 id = "p6"
@@ -212,3 +256,7 @@ es = [
 [problem.solution]
 en = '''2 boxes = 24 plays, so 1 box = 12. All 8 boxes: \(8 \times 12 = 96\) plays (60 running, 36 passing).'''
 es = '''2 cajas = 24 jugadas, así que 1 caja = 12. Las 8 cajas: \(8 \times 12 = 96\) jugadas (60 de carrera y 36 de pase).'''
+
+[problem.work]
+en = "Draw a tape diagram: 5 equal boxes for running plays and 3 for passing plays."
+es = "Dibuja un diagrama de cinta: 5 cajas iguales para carrera y 3 para pase."

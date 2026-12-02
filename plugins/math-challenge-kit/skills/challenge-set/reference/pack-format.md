@@ -19,6 +19,19 @@ es = "Aumentar una receta"
 en = "Adds the same amount to both quantities when a ratio must stay the same."
 es = "Suma la misma cantidad a las dos cantidades cuando la razón debe mantenerse."
 
+[example]                          # the worked example at the top of the worksheet: shows what is wanted
+answer = "10"
+check = 'return F(15, 3).mul(2);'      # checked like every problem
+[example.unit]
+en = "cups"
+es = "tazas"
+[example.text]
+en = "A recipe uses 2 cups of flour for every 3 eggs. How many cups of flour go with 15 eggs?"
+es = "Una receta usa 2 tazas de harina por cada 3 huevos. ¿Cuántas tazas de harina van con 15 huevos?"
+[example.steps]                    # two to five steps, the same method the lesson teaches
+en = ['Write the ratio as a fraction: \(\frac{2}{3} = \frac{c}{15}\).', 'Find what turns 3 into 15: \(3 \times 5 = 15\).', 'Multiply the top by the same number: \(2 \times 5 = 10\).']
+es = ['Escribe la razón como fracción: \(\frac{2}{3} = \frac{c}{15}\).', 'Busca qué convierte 3 en 15: \(3 \times 5 = 15\).', 'Multiplica arriba por el mismo número: \(2 \times 5 = 10\).']
+
 [[problem]]
 id = "p1"
 level = "practice"                 # practice, stretch or challenge
@@ -44,10 +57,26 @@ es = "Una receta usa 2 tazas de harina por cada 3 huevos. ¿Cuántas tazas de ha
 en = ["How many groups of 3 eggs are in 9 eggs?", "Each group of 3 eggs needs its own 2 cups of flour.", "There are 3 groups. What is 3 groups of 2 cups?"]
 es = ["¿Cuántos grupos de 3 huevos hay en 9 huevos?", "Cada grupo de 3 huevos necesita sus propias 2 tazas de harina.", "Hay 3 grupos. ¿Cuánto son 3 grupos de 2 tazas?"]
 
+[problem.work]                     # what work to show, printed above the grid
+en = "Make a ratio table and write the multiplier you used."
+es = "Haz una tabla de razones y escribe el multiplicador que usaste."
+
 [problem.solution]                 # optional: one way to solve it, for the key
 en = '9 eggs is 3 groups of 3 eggs. Each group takes 2 cups, so \(3 \times 2 = 6\) cups.'
 es = '9 huevos son 3 grupos de 3 huevos. Cada grupo lleva 2 tazas, así que \(3 \times 2 = 6\) tazas.'
 ```
+
+## Show what is wanted
+
+The worksheet always shows students what work is wanted. Two parts of every pack do that:
+
+- **`[example]`, the worked example** at the top of the worksheet: a problem like the others, solved
+  step by step with the method the lesson teaches, two to five steps, ending in its answer. Its
+  answer is checked by code like every problem's. Make it easier than the practice problems, and
+  never the same numbers as any of them.
+- **`work` on every problem:** one short line saying what to show in the grid, such as "Make a
+  ratio table", "Draw a tape diagram" or "Write the percent as a fraction first". Ask for the work
+  that shows whether the gap has closed.
 
 ## Math in the text
 
@@ -83,7 +112,8 @@ A check is JavaScript that **works the answer out** from the numbers in the prob
 ## Rules the page and the scripts enforce
 
 - Every problem needs `id`, `level`, `answer` and `check`. Ids must differ.
-- Every problem has text and exactly three hints in English and in Spanish.
+- Every problem has text, a `work` line and exactly three hints in English and in Spanish.
+- The pack has a worked example with text and two to five steps in both languages, and its answer checks.
 - `benchmarks` may only hold codes from the kit's map.
 - `theme` must be a built-in theme, or a `[theme]` table as `reference/themes.md` shows.
 - The key prints the answer from the checked value in the form `show_as` asks for. If the value

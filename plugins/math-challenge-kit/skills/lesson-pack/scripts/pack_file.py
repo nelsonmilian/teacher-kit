@@ -76,6 +76,25 @@ def check(pack, name="pack"):
                 raise PackError(f"Problem {pid} has no text in {language}.")
             if len(problem.get("hints", {}).get(language, [])) != 3:
                 raise PackError(f"Problem {pid} needs three hints in {language}.")
+        work = problem.get("work", {})
+        for language in LANGUAGES:
+            if not isinstance(work.get(language), str) or not work[language].strip():
+                raise PackError(f"Problem {pid} needs a work line in {language}: what work to show, such as \"Make a ratio table.\"")
+    example = pack.get("example")
+    if not isinstance(example, dict) or not example.get("text") or not example.get("steps"):
+        raise PackError("The pack needs a worked example: an [example] table with answer, check, text and steps, "
+                        "so the worksheet shows what is wanted.")
+    for key in ("answer", "check"):
+        if key not in example:
+            raise PackError(f"The worked example has no {key}.")
+    if isinstance(example["answer"], float):
+        raise PackError(f"The worked example: write the answer in quotes, \"{example['answer']}\", so it is read exactly.")
+    example["answer"] = str(example["answer"])
+    for language in LANGUAGES:
+        if not example["text"].get(language):
+            raise PackError(f"The worked example has no text in {language}.")
+        if not 2 <= len(example["steps"].get(language, [])) <= 5:
+            raise PackError(f"The worked example needs two to five steps in {language}.")
     known = _known_benchmarks()
     unknown = [code for code in pack.get("benchmarks", []) if known is not None and code not in known]
     if unknown:

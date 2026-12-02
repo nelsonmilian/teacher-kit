@@ -6,16 +6,23 @@ const require = createRequire(import.meta.url);
 require("../core.js"); require("../themes.js");
 const P = require("../pages.js");
 
+const EXAMPLE = {
+  answer: "1", unit: { en: "mile", es: "milla" }, check: "return F(2, 5).add(F(3, 5));",
+  text: { en: "Ana walked 2/5 of a mile, then 3/5 of a mile. How far in all?", es: "Ana caminó 2/5 de milla y luego 3/5. ¿Cuánto en total?" },
+  steps: { en: ["Both are fifths, so count the fifths: 2 + 3 = 5 fifths.", "5 fifths make one whole."],
+           es: ["Los dos son quintos: 2 + 3 = 5 quintos.", "5 quintos forman un entero."] }
+};
 const PACK = {
-  grade: 4, benchmarks: ["MA.4.FR.2.2"],
+  grade: 4, benchmarks: ["MA.4.FR.2.2"], example: EXAMPLE,
   title: { en: "Adding fifths", es: "Sumar quintos" },
   focus: { en: "Adds the denominators too.", es: "Suma tambien los denominadores." },
   problem: [
     { id: "p1", level: "practice", answer: "7/5", show_as: "mixed", check: "return F(3,5).add(F(4,5));",
-      unit: { en: "miles", es: "millas" },
+      unit: { en: "miles", es: "millas" }, work: { en: "Draw both distances on one bar of fifths.", es: "Dibuja las dos distancias en una barra de quintos." },
       text: { en: "Maya ran 3/5 of a mile, then 4/5 of a mile. How far in all? <b>", es: "Maya corrio 3/5 de milla y luego 4/5. Cuanto en total?" },
       hints: { en: ["First hint.", "Second hint.", "Third hint."], es: ["Primera pista.", "Segunda pista.", "Tercera pista."] } },
     { id: "p2", level: "challenge", answer: "777", check: "return 7 * 111;", cross_check: "return 700 + 70 + 7;",
+      work: { en: "Break 111 into 100 + 10 + 1.", es: "Separa 111 en 100 + 10 + 1." },
       text: { en: "What is seven times one hundred eleven?", es: "Cuanto es siete por ciento once?" },
       hints: { en: ["A.", "B.", "C."], es: ["A.", "B.", "C."] } }
   ]
@@ -90,4 +97,30 @@ test("a plain number on the key stays plain text; only real math is typeset", ()
 test("a word answer stays plain text", () => {
   const pack = { ...PACK, problem: [{ ...PACK.problem[1], answer: "Lila", check: 'return "Li" + "la";' }] };
   assert.ok(!P.answerKey(pack, "en").includes(tex("\\text{Lila}")));
+});
+
+
+test("the worksheet opens with a worked example: the problem, every step, and its answer", () => {
+  const page = sheet();
+  const example = page.split('class="example"')[1].split("</section>")[0];
+  assert.ok(example.includes("Here's how"));
+  assert.ok(example.includes("Ana walked") && example.includes("count the fifths") && example.includes("5 fifths make one whole"));
+  assert.ok(example.includes("1 mile"));
+});
+test("the worked example is in Spanish on Spanish pages", () => {
+  const example = sheet("es").split('class="example"')[1].split("</section>")[0];
+  assert.ok(example.includes("Así se hace") && example.includes("Los dos son quintos") && example.includes("milla"));
+});
+test("every problem on the worksheet says what work to show", () => {
+  const page = sheet();
+  assert.ok(page.includes("Show your work:") && page.includes("Draw both distances on one bar of fifths.") && page.includes("Break 111 into"));
+});
+test("the key repeats what work was asked for", () => assert.ok(key().includes("Draw both distances on one bar of fifths.")));
+test("a pack with no worked example is refused", () => {
+  const pack = { ...PACK, example: undefined };
+  assert.throws(() => sheet("en", pack), /worked example/);
+});
+test("a problem that does not say what work to show is refused", () => {
+  const pack = { ...PACK, problem: [{ ...PACK.problem[1], work: undefined }] };
+  assert.throws(() => sheet("en", pack), /p2.*work/);
 });
