@@ -1,6 +1,6 @@
 ---
 name: lesson-pack
-description: Make a lesson pack for one gap in a student's math, with a short teaching animation made with Manim, a printable worksheet, and an answer key whose every answer is checked by running code, in English, Spanish or both. Use when a teacher names a misconception or a skill to work on in grades 3 to 8 content, asks for practice problems, a worksheet with an answer key or an animated explanation, or wants material to follow a spot-the-thinking report.
+description: Make a lesson pack for one gap in a student's math, themed on what the student loves (football, soccer or anything else), with a short teaching animation made with Manim, a printable worksheet, and an answer key whose every answer is checked by running code, in English, Spanish or both. Use when a teacher names a misconception or a skill to work on in grades 3 to 8 content, asks for practice problems, a worksheet with an answer key or an animated explanation, or wants material to follow a spot-the-thinking report.
 ---
 
 # Lesson pack
@@ -16,6 +16,7 @@ Ask only for what you do not already know, in one message:
 - **The gap:** the misconception or skill to work on. The more exact the better: "adds the denominators" beats "fractions".
 - **The grade level of the content.** This is not the student's own grade. An advanced 4th grader may be working on grade 6 ratios.
 - **Language:** English, Spanish, or both side by side.
+- **What the student loves,** if anything: football, soccer, space, horses. The problems will be written in that world and the pages drawn in its look. If the teacher has a learner plan file, read its likes instead of asking. When the teacher says "football", ask whether they mean American football or soccer: in Spanish, fútbol means soccer.
 - **Which parts:** animation, worksheet, or both. Default: both.
 
 Default set: six problems, three `practice`, two `stretch`, one `challenge`.
@@ -33,7 +34,7 @@ The first prints the common mistakes for the topic and what it builds on. The se
 
 ## 3. Write the pack
 
-Read `reference/pack-format.md` first. It has the file format, a complete example and the rules. Work in a new folder named for the topic, in a place where the teacher can open or download the files.
+Read `reference/pack-format.md` first. It has the file format, a complete example and the rules. If there is a theme, read `reference/themes.md` too: it says how to set the look and has the facts each world's problems must get right. Work in a new folder named for the topic, in a place where the teacher can open or download the files.
 
 Aim the problems at the gap:
 

@@ -100,3 +100,34 @@ def test_command_line_keeps_the_plan_in_a_file_the_teacher_holds(tmp_path):
     done = run("next", str(plan_file))
     assert done.returncode == 0 and "Multiplying" in done.stdout and "Estimating" in done.stdout
     assert json.loads(plan_file.read_text(encoding="utf-8"))["topics"]["a"]["status"] == "secure"
+
+
+def test_teacher_records_what_the_learner_likes_once():
+    plan = learner_plan.new_plan("S07")
+    learner_plan.like(plan, "Football")
+    learner_plan.like(plan, "football")
+    assert plan["likes"] == ["football"]
+
+
+def test_a_like_must_be_a_few_words_so_nothing_identifying_creeps_in():
+    plan = learner_plan.new_plan("S07")
+    for bad in ("305-555-0142", "plays for the Hurricanes youth team every Saturday at nine"):
+        with pytest.raises(learner_plan.PlanError, match="few words"):
+            learner_plan.like(plan, bad)
+
+
+def test_an_older_plan_without_likes_can_take_one():
+    plan = {"schema": 1, "learner": "S07", "topics": {}, "log": []}
+    learner_plan.like(plan, "space")
+    assert plan["likes"] == ["space"]
+
+
+def test_command_line_records_a_like_and_shows_it(tmp_path):
+    plan_file = tmp_path / "plan-S07.json"
+    graph_file = tmp_path / "graph.json"
+    graph_file.write_text(json.dumps({"topics": GRAPH}), encoding="utf-8")
+    def run(*arguments):
+        return subprocess.run([sys.executable, str(SCRIPT), "--graph", str(graph_file), *arguments], capture_output=True, text=True)
+    run("new", "S07", str(plan_file))
+    assert run("likes", str(plan_file), "football").returncode == 0
+    assert "Likes: football" in run("show", str(plan_file)).stdout

@@ -5,6 +5,7 @@
     python3 learner_plan.py next plan-S07.json
     python3 learner_plan.py before TOPIC_ID
     python3 learner_plan.py show plan-S07.json
+    python3 learner_plan.py likes plan-S07.json football
 
 The plan is one small file that the teacher keeps. It is named by a code the teacher chooses,
 never by the student's name. The kit suggests what could come next. It never changes a status itself.
@@ -32,6 +33,20 @@ def new_plan(code):
     if not _CODE.match(code):
         raise PlanError("Name the plan with a short code that has a digit in it, such as S07. Never use a student's name.")
     return {"schema": 1, "learner": code, "topics": {}, "log": []}
+
+
+_LIKE = re.compile(r"^[^\W\d_]+(?:[ '-][^\W\d_]+){0,2}$")
+
+
+def like(plan, thing):
+    """Record something the learner likes, such as football or space, so packs can be written about it."""
+    thing = " ".join(str(thing).split()).lower()
+    if len(thing) > 30 or not _LIKE.match(thing):
+        raise PlanError("Write what the learner likes in a few words, such as football or space.")
+    likes = plan.setdefault("likes", [])
+    if thing not in likes:
+        likes.append(thing)
+    return plan
 
 
 def _must_come_before(topic, graph):
@@ -117,6 +132,7 @@ def main(arguments):
     following = commands.add_parser("next"); following.add_argument("file"); following.add_argument("--limit", type=int, default=8)
     earlier = commands.add_parser("before"); earlier.add_argument("topic")
     showing = commands.add_parser("show"); showing.add_argument("file")
+    liking = commands.add_parser("likes"); liking.add_argument("file"); liking.add_argument("thing", nargs="+")
     options = parser.parse_args(arguments)
     graph = _read(options.graph)["topics"]
     try:
@@ -134,6 +150,10 @@ def main(arguments):
             print("Ready for next:" if ready else "Nothing to suggest yet. Mark what the learner already has secure first.")
             for topic in ready:
                 print(_line(topic, "  in progress" if topic["status"] == "working" else ""))
+        elif options.command == "likes":
+            plan = like(_read(options.file), " ".join(options.thing))
+            _write(options.file, plan)
+            print("Likes: " + ", ".join(plan["likes"]))
         elif options.command == "before":
             print(f"{graph[options.topic]['name'] if options.topic in graph else options.topic} builds on:")
             for topic in before(options.topic, graph):
@@ -141,6 +161,8 @@ def main(arguments):
         else:
             plan = _read(options.file)
             print(f"Plan {plan['learner']}")
+            if plan.get("likes"):
+                print("Likes: " + ", ".join(plan["likes"]))
             for status in ("working", "secure"):
                 for topic, entry in plan["topics"].items():
                     if entry["status"] == status and topic in graph:

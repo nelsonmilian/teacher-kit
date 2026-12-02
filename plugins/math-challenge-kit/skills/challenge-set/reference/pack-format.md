@@ -8,6 +8,7 @@ A pack is one TOML file holding a set of problems. `scripts/check_pack.py` check
 ```toml
 grade = 6                          # the grade level of the content, not the student's own grade
 benchmarks = ["MA.6.AR.3.3"]       # only codes that scripts/lookup.py returned
+theme = "classic"                  # how the pages look: classic, football or soccer. See reference/themes.md
 
 [title]
 en = "Scaling a recipe"
@@ -55,6 +56,7 @@ es = "9 huevos son 3 grupos de 3 huevos. Cada grupo lleva 2 tazas, así que 3 x 
 - A `challenge` problem must have a `cross_check` that reaches the answer a different way:
   count every case, work backwards, or use the inverse operation. A copy of `check` is refused.
 - `benchmarks` may only hold codes from the kit's map.
+- `theme` must be a built-in theme, or a `[theme]` table as `reference/themes.md` shows.
 - The key prints the answer from the checked value in the form `show_as` asks for. If the value
   cannot take that form (1/3 as a decimal), the pack is refused.
 
@@ -68,6 +70,8 @@ es = "9 huevos son 3 grupos de 3 huevos. Cada grupo lleva 2 tazas, así que 3 x 
 - **Hints never give the answer.** Hint 1 points at what to notice. Hint 2 names a first step.
   Hint 3 leaves only the last step.
 - **No real people.** Use invented first names, varied, with no stereotypes. Never a student's name.
+- **A theme is a world, not a costume.** If the pack has a theme, every problem happens in that
+  world and every fact in it is true. `reference/themes.md` has the facts for each built-in theme.
 - **Both languages say the same thing.** Write the Spanish as natural classroom Spanish, with the
   same numbers and units. Use the same numerals and decimal point in both.
 - When a check and the stated answer disagree, find out which one is wrong by solving the problem

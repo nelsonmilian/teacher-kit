@@ -1,0 +1,214 @@
+# Sample pack in the football theme: keeping a ratio the same (grade 6 content).
+# Made for a student who loves football. The math is the same gap as the paint lesson: adding
+# the same amount to both parts of a ratio. The problems are original. Teams and players are invented.
+# The Spanish has not yet been read by a fluent speaker.
+grade = 6
+benchmarks = ["MA.6.AR.3.2", "MA.6.AR.3.3", "MA.6.AR.3.5"]
+theme = "football"
+
+[title]
+en = "Game plan: keep the ratio"
+es = "Plan de juego: mantén la razón"
+
+[focus]
+en = "Adds the same amount to both quantities when a ratio has to stay the same: with 3 passing plays for every 4 running plays, plans 19 passing plays for 20 running plays because both went up by 16."
+es = "Suma la misma cantidad a las dos cantidades cuando la razón debe mantenerse: con 3 jugadas de pase por cada 4 jugadas de carrera, planea 19 jugadas de pase para 20 de carrera porque las dos subieron 16."
+
+[[problem]]
+id = "p1"
+level = "practice"
+answer = "15"
+check = "answer = Fraction(20, 4) * 3"
+# A second way: build the game plan up 4 running plays at a time.
+cross_check = '''
+passing, running = 0, 0
+while running < 20:
+    passing, running = passing + 3, running + 4
+answer = passing
+'''
+
+[problem.unit]
+en = "passing plays"
+es = "jugadas de pase"
+
+[problem.text]
+en = "The Pelicans flag football team calls 3 passing plays for every 4 running plays. In Saturday's game they plan 20 running plays. How many passing plays keep the same ratio?"
+es = "El equipo de flag football de los Pelícanos usa 3 jugadas de pase por cada 4 jugadas de carrera. Para el partido del sábado planean 20 jugadas de carrera. ¿Cuántas jugadas de pase mantienen la misma razón?"
+
+[problem.hints]
+en = [
+  "Think of 3 passes and 4 runs as one set of plays. How many sets make 20 running plays?",
+  "20 running plays is 5 sets of 4. Every set brings its own 3 passing plays.",
+  "5 sets, each with 3 passing plays. What is 5 groups of 3?",
+]
+es = [
+  "Piensa en 3 pases y 4 carreras como un grupo de jugadas. ¿Cuántos grupos forman 20 jugadas de carrera?",
+  "20 jugadas de carrera son 5 grupos de 4. Cada grupo trae sus 3 jugadas de pase.",
+  "5 grupos, cada uno con 3 jugadas de pase. ¿Cuánto son 5 grupos de 3?",
+]
+
+[problem.solution]
+en = "20 runs is 5 sets of 4, so 5 x 3 = 15 passes. Adding 16 to both would give 19 passes, a different game plan."
+es = "20 carreras son 5 grupos de 4, así que 5 x 3 = 15 pases. Sumar 16 a las dos daría 19 pases, otro plan de juego."
+
+[[problem]]
+id = "p2"
+level = "practice"
+answer = "12"
+check = "answer = Fraction(18, 3) * 2"
+cross_check = '''
+sprints, drills = 0, 0
+while drills < 18:
+    sprints, drills = sprints + 2, drills + 3
+answer = sprints
+'''
+
+[problem.unit]
+en = "sprints"
+es = "carreras cortas"
+
+[problem.text]
+en = "At practice, Coach Ana has the team run 2 sprints for every 3 catching drills. Today they do 18 catching drills. How many sprints do they run?"
+es = "En el entrenamiento, la entrenadora Ana pone al equipo a hacer 2 carreras cortas por cada 3 ejercicios de recepción. Hoy hacen 18 ejercicios de recepción. ¿Cuántas carreras cortas hacen?"
+
+[problem.hints]
+en = [
+  "Make a table with two rows, sprints and drills. Start with 2 and 3.",
+  "What do you multiply 3 by to get 18? Multiply the sprints by the same number.",
+  "18 is 6 times 3, so the sprints are 6 times 2.",
+]
+es = [
+  "Haz una tabla con dos filas, carreras y ejercicios. Empieza con 2 y 3.",
+  "¿Por cuánto multiplicas 3 para llegar a 18? Multiplica las carreras por el mismo número.",
+  "18 es 6 veces 3, así que las carreras son 6 veces 2.",
+]
+
+[[problem]]
+id = "p3"
+level = "practice"
+answer = "3"
+check = "answer = 12 / Fraction(16, 4)"
+cross_check = "answer = next(made for made in range(0, 5) if Fraction(made, 4) == Fraction(12, 16))"
+
+[problem.unit]
+en = "field goals"
+es = "goles de campo"
+
+[problem.text]
+en = "In practice, the school's kicker makes 12 field goals for every 16 tries. At the same rate, how many field goals does she make in 4 tries?"
+es = "En el entrenamiento, la pateadora de la escuela anota 12 goles de campo por cada 16 intentos. Al mismo ritmo, ¿cuántos goles de campo anota en 4 intentos?"
+
+[problem.hints]
+en = [
+  "This time the number of tries gets smaller. Are you multiplying or dividing?",
+  "16 tries became 4 tries. What was 16 divided by?",
+  "The tries were divided by 4, so divide the 12 field goals by 4 too.",
+]
+es = [
+  "Esta vez el número de intentos se hace más pequeño. ¿Vas a multiplicar o a dividir?",
+  "16 intentos pasaron a ser 4. ¿Entre cuánto se dividió el 16?",
+  "Los intentos se dividieron entre 4, así que divide también los 12 goles de campo entre 4.",
+]
+
+[[problem]]
+id = "p4"
+level = "stretch"
+answer = "70"
+check = "answer = Fraction(42, 6) * 10"
+# A second way: find the yards for one carry, then add up ten carries.
+cross_check = '''
+each = Fraction(42, 6)
+answer = sum(each for carry in range(10))
+'''
+
+[problem.unit]
+en = "yards"
+es = "yardas"
+
+[problem.text]
+en = "Running back Malik gains 42 yards on 6 carries. If he keeps gaining yards at that rate, how many yards will he gain on 10 carries?"
+es = "El corredor Malik gana 42 yardas en 6 acarreos. Si sigue ganando yardas a ese ritmo, ¿cuántas yardas ganará en 10 acarreos?"
+
+[problem.hints]
+en = [
+  "10 is not a whole number of groups of 6. Is there a smaller group that makes it easier?",
+  "Find how many yards Malik gains on 1 carry.",
+  "He gains 7 yards on each carry. How many yards is that for 10 carries?",
+]
+es = [
+  "10 no es un número entero de grupos de 6. ¿Hay un grupo más pequeño que lo haga más fácil?",
+  "Calcula cuántas yardas gana Malik en 1 acarreo.",
+  "Gana 7 yardas en cada acarreo. ¿Cuántas yardas son en 10 acarreos?",
+]
+
+[problem.solution]
+en = "42 yards on 6 carries is 7 yards per carry. 10 carries x 7 yards = 70 yards. Adding 4 carries and 4 yards would give 46, far too few."
+es = "42 yardas en 6 acarreos son 7 yardas por acarreo. 10 acarreos x 7 yardas = 70 yardas. Sumar 4 acarreos y 4 yardas daría 46, muy pocas."
+
+[[problem]]
+id = "p5"
+level = "stretch"
+answer = "Lila"
+check = 'answer = "Lila" if Fraction(18, 30) > Fraction(20, 35) else "Omar"'
+# A second way: imagine both throwing 210 passes, a number both 30 and 35 go into.
+cross_check = '''
+lila = 18 * (210 // 30)
+omar = 20 * (210 // 35)
+answer = "Lila" if lila > omar else "Omar"
+'''
+
+[problem.text]
+en = "Quarterback Lila completes 18 of her 30 passes. Quarterback Omar completes 20 of his 35 passes. Who has the better completion rate?"
+es = "La mariscal de campo Lila completa 18 de sus 30 pases. El mariscal de campo Omar completa 20 de sus 35 pases. ¿Quién tiene mejor porcentaje de pases completos?"
+
+[problem.hints]
+en = [
+  "Omar completed more passes, but he also threw more. How can you compare fairly?",
+  "Find a number of passes that both 30 and 35 go into, and scale each quarterback up to it.",
+  "Out of 210 passes, Lila would complete 126 and Omar 120.",
+]
+es = [
+  "Omar completó más pases, pero también lanzó más. ¿Cómo puedes comparar de forma justa?",
+  "Busca un número de pases que sea múltiplo de 30 y de 35, y lleva a cada mariscal hasta ese número.",
+  "De 210 pases, Lila completaría 126 y Omar 120.",
+]
+
+[problem.solution]
+en = "18/30 = 6/10 and 20/35 = 4/7. Scaled to 210 passes: Lila 126, Omar 120, so Lila's rate is better even though Omar completed more passes."
+es = "18/30 = 6/10 y 20/35 = 4/7. Llevados a 210 pases: Lila 126 y Omar 120, así que el porcentaje de Lila es mejor aunque Omar completó más pases."
+
+[[problem]]
+id = "p6"
+level = "challenge"
+answer = "96"
+# Running and passing differ by 5 - 3 = 2 parts, and those 2 parts are 24 plays.
+check = '''
+part = Fraction(24, 5 - 3)
+answer = part * (5 + 3)
+'''
+# A second way: try every size of season until running plays beat passing plays by exactly 24.
+cross_check = "answer = next(5 * k + 3 * k for k in range(1, 100) if 5 * k - 3 * k == 24)"
+
+[problem.unit]
+en = "plays"
+es = "jugadas"
+
+[problem.text]
+en = "Over the whole season, the Pelicans' ratio of running plays to passing plays was 5 : 3. They ran 24 more running plays than passing plays. How many plays did they run in all?"
+es = "En toda la temporada, la razón entre las jugadas de carrera y las de pase de los Pelícanos fue 5 : 3. Hicieron 24 jugadas de carrera más que de pase. ¿Cuántas jugadas hicieron en total?"
+
+[problem.hints]
+en = [
+  "Draw 5 equal boxes for running plays and 3 boxes of the same size for passing plays.",
+  "The running bar is 2 boxes longer than the passing bar. Those 2 boxes are the 24 extra plays.",
+  "Each box is 12 plays. How many boxes are there in all?",
+]
+es = [
+  "Dibuja 5 cajas iguales para las jugadas de carrera y 3 cajas del mismo tamaño para las de pase.",
+  "La barra de carrera tiene 2 cajas más que la de pase. Esas 2 cajas son las 24 jugadas de más.",
+  "Cada caja vale 12 jugadas. ¿Cuántas cajas hay en total?",
+]
+
+[problem.solution]
+en = "2 boxes = 24 plays, so 1 box = 12. All 8 boxes: 8 x 12 = 96 plays (60 running, 36 passing)."
+es = "2 cajas = 24 jugadas, así que 1 caja = 12. Las 8 cajas: 8 x 12 = 96 jugadas (60 de carrera y 36 de pase)."

@@ -17,6 +17,7 @@ Every answer on a key has been worked out by a program and matched before you se
 | "Here is a student's answer. What were they thinking?" | A plain reading of the work: what the student did, what they understand, the likely gap with the line that shows it, any sign of advanced thinking, and two questions to ask the student. |
 | "Make a lesson pack for a student who adds the same amount to both parts of a ratio." | A 60-second animation aimed at that mistake, a worksheet that rises from practice to challenge, and an answer key with three hints per problem. |
 | "Write six challenge problems on grade 6 ratios for a strong 4th grader." | Original contest-style problems, each answer checked two different ways. |
+| "She loves soccer. Make it about soccer." | The same pack written in her world, on pages drawn in a soccer look. |
 | "This student has multi-digit multiplication secure. What are they ready for?" | Topics whose requirements are met, including ones above their grade, from a map of what builds on what. |
 | "Is the kit working here?" | A check of what can run on your computer or in your claude.ai conversation. |
 
@@ -39,6 +40,26 @@ The sample in [`samples/ratios-same-mix`](samples/ratios-same-mix) is the lesson
   that looks reasonable, so the teacher can see whether the gap has closed.
 - **The answer key** gives each answer, three hints that never give it away, and the Florida
   B.E.S.T. benchmarks the set covers.
+
+## Themes: pages about what the student loves
+
+A student who loves football works harder on a page about football. A theme does two things:
+
+- **The problems happen in that world.** Claude writes them about the sport or interest, with its
+  real rules and measures: yards and carries, minutes and penalty kicks. The math is unchanged.
+- **The pages take its look:** colours, type, a picture at the top, a strip under it (a field with
+  yard lines, a pitch, a ruler), and the three levels renamed. In the football look they are
+  Warm-up, Game time and Overtime.
+
+Built-in looks: `classic`, `football` and `soccer`. When a teacher says "football", the kit asks
+which one they mean, because in Spanish *fútbol* is soccer. For any other interest it starts
+from `classic` with its own colours and level names. A learner plan can remember what a student
+likes, so the next pack is themed without asking.
+
+Samples: [`football-game-plan`](samples/football-game-plan) (grade 6 ratios) and
+[`soccer-percent-of-the-whole`](samples/soccer-percent-of-the-whole) (grade 6 percents).
+
+![The first page of the football worksheet: a field strip with yard lines, a scoreboard for the score, and numbered problems with a grid to work in.](docs/football-worksheet.png)
 
 ## What is checked, and what you must still check
 
@@ -118,6 +139,7 @@ tools/                        build the reference data, copy scripts into skills
 | --- | --- | --- |
 | Answer checker | `src/check_pack.py` | Runs each problem's check in a separate, short-lived Python and compares exactly. |
 | Worksheet and key | `src/make_worksheet.py` | Turns a confirmed pack into two printable pages. Writes nothing if an answer fails. |
+| Themes | `src/themes.py` | The look of each theme, and the checks on a custom one. |
 | Privacy scan | `src/privacy_scan.py` | Finds things that could identify a student. Reports the line, never the value. |
 | Lookup | `src/lookup.py` | Finds a topic, its common mistakes, or a benchmark by a few words. |
 | Learner plan | `src/learner_plan.py` | Records where a learner is and lists what they are ready for. |
