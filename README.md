@@ -47,18 +47,18 @@ The sample in [`samples/football-game-plan`](samples/football-game-plan) is the 
 
 ## Themes: pages about what the student loves
 
-A theme does two things:
+A theme can be anything a teacher or student chooses: dinosaurs, baking, basketball, music, space.
+It does two things:
 
-- **The problems happen in that world.** Claude writes them with the sport's real rules and
-  measures: yards and carries, minutes and penalty kicks. The math is unchanged.
-- **The page takes its look:** colours, type, a picture at the top, a strip under it (a field with
-  yard lines, a pitch, a ruler), and the three levels renamed. In the football look they are
-  Warm-up, Game time and Overtime.
+- **The problems happen in that world.** Claude writes them with the world's real facts and
+  measures: cups and batches, yards and carries, beats and measures. The math is unchanged.
+- **The page takes a look made for it:** its own name, colours, title font, a small picture at the
+  top, a strip under the title, and the three levels renamed (Mix, Bake, Decorate for baking).
 
-Built-in looks: `classic`, `football` and `soccer`. When a teacher says "football", the kit asks
-which one they mean, because in Spanish *fútbol* is soccer. For any other interest it starts
-from `classic` with its own colours and level names. A learner plan can remember what a student
-likes, so the next pack is themed without asking.
+American football and soccer have ready-made looks, as examples. For anything else Claude makes the
+look, including the picture, drawn in simple shapes. When a teacher says "football", the kit asks
+which one they mean, because in Spanish *fútbol* is soccer. A learner plan can remember what a
+student likes, so the next pack is themed without asking.
 
 ## What is checked, and what you must still check
 

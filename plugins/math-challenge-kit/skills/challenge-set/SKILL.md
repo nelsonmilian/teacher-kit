@@ -15,7 +15,7 @@ Ask only for what you do not already know, in one message:
 
 - **The content:** a topic or a benchmark, and its grade level. This is the grade level of the content, not the student's own grade. A strong 4th grader may be ready for grade 6 to 8 content.
 - **Language:** English, Spanish, or both side by side.
-- **What the student loves,** if anything: football, soccer, space, horses. The problems will be written in that world and the pages drawn in its look. If the teacher has a learner plan file, read its likes instead of asking. When the teacher says "football", ask whether they mean American football or soccer: in Spanish, fútbol means soccer.
+- **What the student loves,** if anything: anything at all, such as dinosaurs, baking, basketball or music. The problems will be written in that world and the pages drawn in a look made for it (football and soccer have ready-made looks; for anything else, make one as `reference/themes.md` shows). If the teacher has a learner plan file, read its likes instead of asking. When the teacher says "football", ask whether they mean American football or soccer: in Spanish, fútbol means soccer.
 - **How many problems.** Default: six.
 
 Never ask for, use or write a student's name.

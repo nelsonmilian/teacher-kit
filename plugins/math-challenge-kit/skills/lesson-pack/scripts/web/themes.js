@@ -11,7 +11,33 @@
   var LEVELS = ["practice", "stretch", "challenge"];
   var BODY_FONT = '"Lexend", "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif';
   var HEX = /^#[0-9A-Fa-f]{6}$/;
-  var CHANGEABLE = ["base", "accent", "accent2", "tint", "levels"];
+  var CHANGEABLE = ["base", "name", "accent", "accent2", "tint", "font", "emblem", "strip", "levels"];
+  var FONT = /^[A-Za-z0-9][A-Za-z0-9 ]{1,39}$/;
+
+  // A theme's picture is a small drawing in simple shapes. Nothing else is allowed into the page:
+  // no scripts, no links, no images, no styles, no event handlers.
+  var SHAPES = ["svg", "g", "path", "circle", "ellipse", "rect", "line", "polyline", "polygon"];
+  var ATTRIBUTES = ["xmlns", "viewbox", "d", "cx", "cy", "r", "rx", "ry", "x", "y", "width", "height", "x1", "y1", "x2", "y2",
+    "points", "fill", "stroke", "stroke-width", "stroke-linecap", "stroke-linejoin", "fill-rule", "opacity", "fill-opacity",
+    "stroke-opacity", "transform", "aria-hidden"];
+  function checkPicture(svg) {
+    var refuse = function (why) { throw new Error("The theme's picture " + why + " It may only use svg, g, path, circle, ellipse, rect, line, polyline and polygon, with plain attributes."); };
+    if (typeof svg !== "string" || !/^\s*<svg[\s>]/.test(svg) || !/<\/svg>\s*$/.test(svg)) { refuse("must be one <svg> drawing."); }
+    if (svg.length > 12000) { refuse("is too long."); }
+    var tag = /<\s*(\/?)\s*([a-zA-Z][\w:-]*)([^>]*)>/g, m;
+    var rest = svg.replace(tag, "");
+    if (rest.trim()) { refuse("has text or markup outside its shapes."); }
+    while ((m = tag.exec(svg)) !== null) {
+      if (SHAPES.indexOf(m[2].toLowerCase()) < 0) { refuse("uses <" + m[2] + ">."); }
+      var attrs = m[3].replace(/\/\s*$/, ""), a, attr = /([a-zA-Z][\w:-]*)\s*=\s*"([^"]*)"/g, seen = attrs.replace(attr, "");
+      if (seen.trim()) { refuse("has an attribute it cannot read."); }
+      while ((a = attr.exec(attrs)) !== null) {
+        if (ATTRIBUTES.indexOf(a[1].toLowerCase()) < 0) { refuse("uses the attribute " + a[1] + "."); }
+        if (/url\(|javascript:|[<>&]/i.test(a[2])) { refuse("has a value that points elsewhere."); }
+      }
+    }
+    return svg;
+  }
 
   function footballPicture() {
     return '<svg viewBox="0 0 120 80" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
@@ -65,6 +91,9 @@
     var marks = [10, 20, 30, 40, 50, 40, 30, 20, 10].map(function (y) { return "<span>" + y + "</span>"; }).join("");
     return '<div class="strip strip-field" aria-hidden="true"><span class="end"></span>' + marks + '<span class="end"></span></div>';
   }
+  function band() { return '<div class="strip strip-band" aria-hidden="true"></div>'; }
+  var BAND_CSS = ".strip-band { background: repeating-linear-gradient(135deg, var(--accent) 0 14px, color-mix(in srgb, var(--accent) 78%, #FFFFFF) 14px 28px); }";
+
   function pitch() { return '<div class="strip strip-pitch" aria-hidden="true"><span class="half"></span><span class="half"></span></div>'; }
   function ruler() {
     var marks = "";
@@ -154,6 +183,27 @@
     var base = String(spec.base || "classic").trim().toLowerCase();
     if (!THEMES[base]) { throw new Error("There is no theme '" + base + "'. Choose one of: " + Object.keys(THEMES).join(", ") + "."); }
     var theme = copy(THEMES[base]);
+    if ("name" in spec) {
+      var nm = spec.name || {};
+      if (typeof nm.en !== "string" || typeof nm.es !== "string" || !nm.en.trim() || !nm.es.trim() || nm.en.length > 40 || nm.es.length > 40) {
+        throw new Error("The theme's name needs en and es, each up to 40 letters.");
+      }
+      theme.label = { en: nm.en, es: nm.es };
+      theme.name = "custom";
+    }
+    if ("font" in spec) {
+      if (typeof spec.font !== "string" || !FONT.test(spec.font)) { throw new Error("The theme's font must be the plain name of a Google font, such as Baloo 2."); }
+      theme.display = '"' + spec.font + '", "Trebuchet MS", system-ui, sans-serif';
+      theme.displayWeight = 400; theme.displayTracking = "0";
+      theme.fontQuery = spec.font.replace(/ /g, "+");
+    }
+    if ("emblem" in spec) { theme.emblem = checkPicture(spec.emblem); }
+    if ("strip" in spec) {
+      var strips = { ruler: [ruler, RULER_CSS], field: [yardLines, FIELD_CSS], pitch: [pitch, PITCH_CSS], band: [band, BAND_CSS] };
+      if (!strips[spec.strip]) { throw new Error("The theme's strip must be one of: " + Object.keys(strips).join(", ") + "."); }
+      theme.strip = strips[spec.strip][0]();
+      theme.css = strips[spec.strip][1];
+    }
     ["accent", "accent2", "tint"].forEach(function (key) {
       if (key in spec) {
         if (typeof spec[key] !== "string" || !HEX.test(spec[key])) { throw new Error("The theme's " + key + " must be a colour written like #2C64A8."); }
