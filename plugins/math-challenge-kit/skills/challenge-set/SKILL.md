@@ -51,19 +51,20 @@ Hints matter here more than anywhere. Hint 1 points at what to notice. Hint 2 su
 Every `challenge` problem needs a `check` and a `cross_check` that reach the answer by different methods. The most trustworthy second method is to have code try every case.
 
 ```
-python3 ${CLAUDE_SKILL_DIR}/scripts/check_pack.py pack.toml
+python3 ${CLAUDE_SKILL_DIR}/scripts/pack_file.py pack.toml
+node ${CLAUDE_SKILL_DIR}/scripts/check_answers.mjs pack.toml
 ```
 
-Every line must say `ok`. If the two checks disagree, the problem is probably unclear or wrong. Solve it a third way before you change anything.
+Every line must say `ok`. Skip the second command if `node` is missing: the page runs the same checks when it opens. If the two checks disagree, the problem is probably unclear or wrong. Solve it a third way before you change anything.
 
-## 5. Make the worksheet and the key
+## 5. Build the page
 
 ```
-python3 ${CLAUDE_SKILL_DIR}/scripts/make_worksheet.py pack.toml --out FOLDER --lang en
+python3 ${CLAUDE_SKILL_DIR}/scripts/build_page.py pack.toml --out page.html --lang en
 ```
 
-`--lang` is `en`, `es` or `both`. It writes `worksheet.html` and `answer-key.html`.
+The page holds the worksheet, the answer key and a Checks tab, and prints from any browser. In Claude Code with the Artifact tool, also build `--fragment --out page-artifact.html` and publish that as an artifact. In claude.ai, save `page.html` where the teacher can download it.
 
 ## 6. Hand over
 
-List the files. Then say what code checked (every answer, two ways) and what it did not (the wording, the Spanish, and whether a problem happens to resemble a published one). Ask the teacher to read each problem before using it. If the Spanish was written by you and not read by a fluent speaker, say so.
+List the files. Then say what code checked (every answer, two ways, each time the page opens) and what it did not (the wording, the Spanish, and whether a problem happens to resemble a published one). Ask the teacher to read each problem before using it. If the Spanish was written by you and not read by a fluent speaker, say so.

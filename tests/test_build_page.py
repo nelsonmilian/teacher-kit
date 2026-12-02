@@ -1,0 +1,102 @@
+"""A pack and its lesson become one HTML page that needs nothing installed."""
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+import build_page
+import pack_file
+
+SCRIPT = Path(build_page.__file__)
+
+PACK = '''
+grade = 6
+benchmarks = ["MA.6.AR.3.3"]
+theme = "football"
+[title]
+en = "Game plan"
+es = "Plan de juego"
+[[problem]]
+id = "p1"
+level = "practice"
+answer = "15"
+check = "return F(20, 4).mul(3);"
+[problem.text]
+en = 'With 20 running plays, how many passing plays? \\(\\frac{3}{4} = \\frac{p}{20}\\) </script>'
+es = "Con 20 jugadas de carrera, ¿cuántas de pase?"
+[problem.hints]
+en = ["A.", "B.", "C."]
+es = ["A.", "B.", "C."]
+'''
+LESSON = '''export default async function lesson(k, M) {
+  const eq = await k.tex("\\\\frac{3}{4}");
+  await k.show(eq);
+  await k.say("Three quarters.", "Tres cuartos.");
+}
+'''
+
+
+@pytest.fixture
+def files(tmp_path):
+    (tmp_path / "pack.toml").write_text(PACK, encoding="utf-8")
+    (tmp_path / "lesson.js").write_text(LESSON, encoding="utf-8")
+    return tmp_path
+
+
+def test_the_page_carries_the_pack_and_the_kit(files):
+    html = build_page.build(files / "pack.toml", files / "lesson.js")
+    data = re.search(r'<script type="application/json" id="kit-pack">(.*?)</script>', html, re.S).group(1)
+    assert json.loads(data.replace("<\\/", "</"))["problem"][0]["answer"] == "15"
+    for part in ("KitCore", "KitThemes", "KitPages", "KitLesson", "window.KIT_LESSON = async function lesson(k, M)"):
+        assert part in html
+
+
+def test_text_that_looks_like_a_closing_script_tag_cannot_break_the_page(files):
+    html = build_page.build(files / "pack.toml", files / "lesson.js")
+    assert html.count("</script>") == html.count("<script")
+
+
+def test_the_page_loads_scripts_only_from_jsdelivr(files):
+    html = build_page.build(files / "pack.toml", files / "lesson.js")
+    addresses = set(re.findall(r"https://[^\s\"'`)<>]+", html))
+    allowed = ("https://cdn.jsdelivr.net/npm/", "https://fonts.googleapis.com", "https://fonts.gstatic.com")
+    assert any(a.startswith("https://cdn.jsdelivr.net/npm/manim-web@") for a in addresses)
+    assert all(a.startswith(allowed) for a in addresses), sorted(a for a in addresses if not a.startswith(allowed))
+
+
+def test_a_full_page_and_an_artifact_page(files):
+    full = build_page.build(files / "pack.toml", files / "lesson.js")
+    part = build_page.build(files / "pack.toml", files / "lesson.js", fragment=True)
+    assert full.startswith("<!doctype html>") and "<body" in full
+    assert not re.search(r"<!doctype|<html[\s>]|<head[\s>]|<body[\s>]", part, re.I)
+    assert part.startswith("<title>Game plan")
+
+
+def test_a_pack_without_a_lesson_still_makes_a_page(files):
+    html = build_page.build(files / "pack.toml", None)
+    assert "window.KIT_LESSON = async function" not in html and "KitPages" in html
+
+
+def test_a_lesson_must_be_one_default_function(files):
+    (files / "lesson.js").write_text("const x = 1;\n", encoding="utf-8")
+    with pytest.raises(pack_file.PackError, match="export default async function"):
+        build_page.build(files / "pack.toml", files / "lesson.js")
+
+
+def test_command_line_writes_the_page(files):
+    out = files / "out" / "page.html"
+    done = subprocess.run([sys.executable, str(SCRIPT), str(files / "pack.toml"), "--lesson", str(files / "lesson.js"),
+                           "--out", str(out)], capture_output=True, text=True)
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert out.read_text(encoding="utf-8").startswith("<!doctype html>")
+
+
+def test_command_line_exits_1_and_writes_nothing_for_a_broken_pack(files):
+    (files / "pack.toml").write_text(PACK.replace('check = "return F(20, 4).mul(3);"\n', ""), encoding="utf-8")
+    out = files / "page.html"
+    done = subprocess.run([sys.executable, str(SCRIPT), str(files / "pack.toml"), "--out", str(out)], capture_output=True, text=True)
+    assert done.returncode == 1 and "check" in done.stdout
+    assert not out.exists()

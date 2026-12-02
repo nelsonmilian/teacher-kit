@@ -16,13 +16,12 @@ es = "Suma la misma cantidad a las dos cantidades cuando la razón debe mantener
 id = "p1"
 level = "practice"
 answer = "15"
-check = "answer = Fraction(20, 4) * 3"
-# A second way: build the table up one batch at a time until the white reaches 20.
+check = 'return F(20, 4).mul(3);'
 cross_check = '''
-blue, white = 0, 0
-while white < 20:
-    blue, white = blue + 3, white + 4
-answer = blue
+// A second way: build the table up one batch at a time until the white reaches 20.
+var blue = 0, white = 0;
+while (white < 20) { blue += 3; white += 4; }
+return blue;
 '''
 
 [problem.unit]
@@ -46,19 +45,18 @@ es = [
 ]
 
 [problem.solution]
-en = "20 white is 5 batches of 4. Each batch takes 3 blue, so 5 x 3 = 15. Adding 16 to both would give 19, a much bluer paint."
-es = "20 de blanco son 5 tandas de 4. Cada tanda lleva 3 de azul, así que 5 x 3 = 15. Sumar 16 a las dos daría 19, una pintura mucho más azul."
+en = '''20 white is 5 batches of 4. Each batch takes 3 blue, so \(5 \times 3 = 15\). Adding 16 to both would give 19, a much bluer paint.'''
+es = '''20 de blanco son 5 tandas de 4. Cada tanda lleva 3 de azul, así que \(5 \times 3 = 15\). Sumar 16 a las dos daría 19, una pintura mucho más azul.'''
 
 [[problem]]
 id = "p2"
 level = "practice"
 answer = "12"
-check = "answer = Fraction(18, 3) * 2"
+check = 'return F(18, 3).mul(2);'
 cross_check = '''
-raisins, oats = 0, 0
-while oats < 18:
-    raisins, oats = raisins + 2, oats + 3
-answer = raisins
+var raisins = 0, oats = 0;
+while (oats < 18) { raisins += 2; oats += 3; }
+return raisins;
 '''
 
 [problem.unit]
@@ -85,9 +83,11 @@ es = [
 id = "p3"
 level = "practice"
 answer = "2"
-check = "answer = 8 / Fraction(20, 5)"
-# A second way: find the number of bananas whose ratio to 5 strawberries equals 8 to 20.
-cross_check = "answer = next(bananas for bananas in range(1, 21) if Fraction(bananas, 5) == Fraction(8, 20))"
+check = 'return F(8).div(F(20, 5));'
+cross_check = '''
+// A second way: find the number of bananas whose ratio to 5 strawberries equals 8 to 20.
+for (var bananas = 1; bananas < 21; bananas++) { if (F(bananas, 5).eq(F(8, 20))) { return bananas; } }
+'''
 
 [problem.unit]
 en = "bananas"
@@ -113,11 +113,11 @@ es = [
 id = "p4"
 level = "stretch"
 answer = "6"
-check = "answer = Fraction(9, 6) * 4"
-# A second way: the ratio 4 to 6 is the same as 2 to 3, and 9 is 3 groups of 3.
+check = 'return F(9, 6).mul(4);'
 cross_check = '''
-groups = 9 // 3
-answer = groups * 2
+// A second way: 4 to 6 is the same as 2 to 3, and 9 is 3 groups of 3.
+var groups = Math.floor(9 / 3);
+return groups * 2;
 '''
 
 [problem.unit]
@@ -144,13 +144,14 @@ es = [
 id = "p5"
 level = "stretch"
 answer = "Omar"
-# Compare the share of blue in each whole mix.
-check = 'answer = "Omar" if Fraction(4, 4 + 9) > Fraction(3, 3 + 7) else "Lila"'
-# A second way: give both the same amount of white (63 scoops) and compare the blue.
+check = '''
+// Compare the share of blue in each whole mix.
+return F(4, 4 + 9).gt(F(3, 3 + 7)) ? "Omar" : "Lila";
+'''
 cross_check = '''
-lila_blue = 3 * 9
-omar_blue = 4 * 7
-answer = "Omar" if omar_blue > lila_blue else "Lila"
+// A second way: give both the same amount of white (63 scoops) and compare the blue.
+var lila = 3 * 9, omar = 4 * 7;
+return omar > lila ? "Omar" : "Lila";
 '''
 
 [problem.text]
@@ -177,19 +178,20 @@ es = "Lleva las dos mezclas a 63 de blanco: Lila tiene 27 de azul y Omar 28, as�
 id = "p6"
 level = "challenge"
 answer = "49"
-# The ingredient that runs out first decides how many batches there can be.
 check = '''
-batches = min(Fraction(14, 2), Fraction(40, 5))
-answer = batches * (2 + 5)
+// The colour that runs out first decides how many batches there can be.
+var byBlue = F(14, 2), byWhite = F(40, 5);
+var batches = byBlue.lt(byWhite) ? byBlue : byWhite;
+return batches.mul(2 + 5);
 '''
-# A second way: try every whole number of blue scoops, keep the mixes that fit, and take the biggest.
 cross_check = '''
-biggest = 0
-for blue in range(0, 15):
-    white = Fraction(5, 2) * blue
-    if white <= 40:
-        biggest = max(biggest, blue + white)
-answer = biggest
+// A second way: try every whole number of blue scoops, keep the mixes that fit, and take the biggest.
+var biggest = F(0);
+for (var blue = 0; blue < 15; blue++) {
+  var white = F(5, 2).mul(blue);
+  if (white.le(40) && white.add(blue).gt(biggest)) { biggest = white.add(blue); }
+}
+return biggest;
 '''
 
 [problem.unit]

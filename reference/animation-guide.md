@@ -1,89 +1,89 @@
 # How to write a teaching animation
 
-A lesson is one Python file with one class built on `KitScene`. `scripts/render_lesson.py` renders
-it with Manim, saves a still picture for each caption, and reports what the layout check found.
+A lesson is one JavaScript file, `lesson.js`, with one function. It runs in the page, in the
+viewer's browser, with [manim-web](https://github.com/maloyan/manim-web): the Manim API in
+JavaScript. Nothing is installed and no video is rendered. `scripts/build_page.py` puts the lesson
+into the page with the worksheet and the key.
 
 ## Shape of a lesson
 
-Keep it to one idea and 30 to 90 seconds. A good shape for a misconception:
+Keep it to one idea and 6 to 12 steps. A good shape for a misconception:
 
 1. The situation, shown as a picture.
-2. The student's own wrong step, shown respectfully as "one idea".
-3. Why it breaks: a picture in which the wrong step visibly fails.
-4. The idea that works, built from the picture.
+2. The question, as an equation.
+3. The student's own wrong step, shown respectfully as "one idea", and why it breaks.
+4. The idea that works, built from the picture, one equation step at a time.
 5. The same idea once more with new numbers, for the viewer to try.
 
 ## A complete small lesson
 
-```python
-from fractions import Fraction
+```js
+export default async function lesson(k, M) {
+  const { F, colors } = k;
 
-from manim import DOWN, UP, Circle, Create, FadeIn, FadeOut, Indicate, Square, VGroup
+  // A picture: 2 cups of flour for every 3 eggs.
+  const row = new M.VGroup();
+  for (let i = 0; i < 5; i++) {
+    const block = new M.Square({ sideLength: 0.45, color: "#FFFFFF", strokeWidth: 2 });
+    block.setFill(i < 2 ? colors.accent2 : colors.accent, 1);
+    row.add(block);
+  }
+  row.arrange(M.RIGHT, 0.08).moveTo([0, 2.6, 0]);
+  const label = (await k.label("flour : eggs", "harina : huevos", { size: 26 })).nextTo(row, M.DOWN, 0.25);
+  await k.play(new M.Create(row), new M.FadeIn(label));
+  await k.say("2 cups of flour for every 3 eggs.", "2 tazas de harina por cada 3 huevos.");
 
-from kit_scene import KitScene, table, value
+  // The question.
+  let eq = (await k.tex("\\frac{2}{3} = \\frac{c}{9}", { size: 1.5 })).moveTo([0, -0.6, 0]);
+  await k.show(eq);
+  await k.say("How many cups go with 9 eggs?", "¿Cuántas tazas van con 9 huevos?");
 
+  // Each step is confirmed by code, then the equation morphs into the next one.
+  k.confirm(F(3).mul(3).eq(9), "3 x 3 = 9");
+  eq = await k.morph(eq, (await k.tex("\\frac{2 \\times 3}{3 \\times 3} = \\frac{c}{9}", { size: 1.5 })).moveTo([0, -0.6, 0]));
+  await k.say("9 eggs is 3 times 3 eggs, so multiply the top by 3 too.", "9 huevos son 3 veces 3, así que multiplica arriba por 3.");
 
-class ScalingARecipe(KitScene):
-    def construct(self):
-        flour, eggs, wanted_eggs = 2, 3, 9
-        batches = Fraction(wanted_eggs, eggs)
-        answer = batches * flour
-        self.confirm(answer == 6, "9 eggs need 6 cups of flour")
-
-        batch = VGroup(*[Square(0.4) for _ in range(flour)], *[Circle(0.2) for _ in range(eggs)]).arrange(buff=0.15)
-        batch.move_to(UP * 2)
-        self.play(Create(batch))
-        self.say("One batch: 2 cups of flour for every 3 eggs.", "Una tanda: 2 tazas de harina por cada 3 huevos.")
-
-        rows = [[self.label("Flour", "Harina"), flour, "?"], [self.label("Eggs", "Huevos"), eggs, wanted_eggs]]
-        grid = table(rows).move_to(DOWN * 0.3)
-        self.play(FadeIn(grid))
-        self.say("How much flour goes with 9 eggs?", "¿Cuánta harina va con 9 huevos?")
-
-        self.play(Indicate(grid.cells[1][2]))
-        self.say("9 eggs is 3 batches, so we need 3 times the flour.", "9 huevos son 3 tandas: hace falta 3 veces la harina.")
-
-        result = value(answer, font_size=36).move_to(grid.cells[0][2])
-        self.play(FadeOut(grid.cells[0][2]), FadeIn(result))
-        self.say("3 times 2 cups is 6 cups.", "3 veces 2 tazas son 6 tazas.")
+  k.confirm(F(2, 3).eq(F(6, 9)), "2/3 = 6/9");
+  eq = await k.morph(eq, (await k.tex("c = 6", { size: 1.5 })).moveTo([0, -0.6, 0]));
+  await k.say("6 cups of flour.", "6 tazas de harina.");
+}
 ```
 
-## What KitScene gives you
+## What the kit gives you
+
+`M` is manim-web: `Square`, `Circle`, `Rectangle`, `Line`, `Arrow`, `Brace`, `VGroup`, `MathTex`,
+`Text`, `Write`, `Create`, `FadeIn`, `FadeOut`, `Transform`, `Indicate`, `LaggedStart`, the directions
+`UP`, `DOWN`, `LEFT`, `RIGHT`, and the rest of the Manim API. `k` is the kit:
 
 | Use | For |
 | --- | --- |
-| `self.say(english, spanish)` | A caption at the bottom. It replaces the last one and waits long enough to be read. Always give both languages; the render decides which is shown. |
-| `self.label(english, spanish)` | Every word inside the picture that is not a caption: a row heading, a name on a shape. It comes out in the language of the render. |
-| `self.confirm(comparison, "words")` | Every equation or result the animation shows. Pass a comparison that code works out. An untrue one stops the render. |
-| `value(number, form)` | Drawing a number that code worked out. `form` may be `"mixed"`, `"decimal"`, `"money"`, `"percent"`. Never type a result as text. |
-| `frac(top, bottom)` | A fraction, one number over the other. |
-| `table(rows)` | A grid such as a ratio table. `table(...).cells[row][column]` is one entry. |
-| Anything in Manim | Shapes, arrows, colours, movement: `Square`, `Circle`, `Arrow`, `Brace`, `NumberLine`, `Create`, `FadeIn`, `Transform`, `Indicate`. |
+| `await k.tex(latex, {size, color})` | An equation. `size` 1 is ordinary text; 1.5 suits a main equation. Place it with `.moveTo([x, y, 0])`. |
+| `await k.label(english, spanish, {size, color})` | A word or two inside the picture. It comes out in the language being shown. |
+| `await k.show(mobject, "write" \| "fade" \| "create")` | Put something on the stage. |
+| `await k.morph(from, to)` | Turn one equation into the next, piece by piece. Returns `to`; keep it: `eq = await k.morph(eq, next)`. |
+| `await k.play(...animations)` | Any manim-web animations, played together. |
+| `await k.say(english, spanish)` | The caption for this step. **Every `say` is one step**: the viewer can pause, go back and go forward by steps. |
+| `k.confirm(trueOrFalse, "words")` | Every result the lesson shows. An untrue one stops the lesson before it is shown. |
+| `k.value(F(7, 5), "mixed")` | A checked value written as LaTeX, to put in `k.tex`. |
+| `k.decorate(mobject)` | Something that is meant to sit near or over other things, such as a picture beside an equation. |
+| `k.F`, `k.colors` | Exact fractions; the theme's colours (`ink`, `accent`, `accent2`, `good`, `bad`, `muted`). |
 
 ## Rules
 
-- **Never use `Tex`, `MathTex` or anything that needs LaTeX.** Teachers do not have LaTeX. That
-  includes `Brace(...).get_tex`, `DecimalNumber`, `Integer`, `MathTable` and axis numbers on
-  `NumberLine` or `Axes` (use `include_numbers=False` and add `Text` labels yourself).
-- **Work every number out in code**, then draw it with `value()`. Call `confirm()` for each result
-  before it appears.
-- **Keep the bottom of the screen for captions.** Put content above y = -2. The screen is about
-  14 units wide and 8 tall, centred on 0.
-- **One caption, at most 14 words, per step.** If a caption needs more, it is two steps.
-- **Take things off the screen** when you are done with them (`FadeOut`), so the next step has room.
-- **Text no smaller than font size 24.** It has to be read from the back of a classroom.
+- **Work every number out in code**, and `k.confirm` each result before it appears.
+- **Use `k.morph` for every step of algebra**, so the student sees which piece moved where. Give
+  the equation the same place on the stage each time.
+- **The stage is 14 units wide and 8 tall**, centred on 0: x from -7 to 7, y from -4 to 4. Captions
+  sit under the stage, not on it, so the whole stage is yours.
+- **Text no smaller than `size` 0.8**, and every word in the picture through `k.label`, in both languages.
+- **Take things off the stage** with `FadeOut` when you are done with them, so the next step has room.
+- **Do not use `p` in an equation.** manim-web draws the italic p wrongly. Use another letter.
 - Colour may help, but never let colour alone carry the meaning: also use position, shape or a label.
 - Be kind about the mistake. Show it as a reasonable idea that does not quite work, and show why.
 
-## Render, then look
+## Check it, then look
 
-```
-python3 scripts/render_lesson.py lesson.py --out FOLDER --lang both
-```
-
-`--lang` is `en`, `es` or `both`. `--quality l` is quick for drafts; the default `m` is for handing over.
-
-The command exits with 1 and lists what it found when text overlaps other text, runs off the
-screen or is too small. Fix the scene and render again. Then open every still picture it lists
-and look: the layout check cannot tell whether a picture is clear, whether shapes collide, or
-whether the picture teaches the idea. Do not hand over a video whose stills you have not looked at.
+The page checks the lesson as it plays. Its Checks tab lists every statement confirmed by code and
+anything the layout check found after each step: text on top of text, text too small to read, or
+anything off the stage. Where you can open the page in a browser (Claude Code can), play it through
+and look at each step. The layout check cannot tell whether a picture teaches the idea.

@@ -18,13 +18,12 @@ es = "Suma la misma cantidad a las dos cantidades cuando la razón debe mantener
 id = "p1"
 level = "practice"
 answer = "15"
-check = "answer = Fraction(20, 4) * 3"
-# A second way: build the game plan up 4 running plays at a time.
+check = 'return F(20, 4).mul(3);'
 cross_check = '''
-passing, running = 0, 0
-while running < 20:
-    passing, running = passing + 3, running + 4
-answer = passing
+// A second way: build the game plan up 4 running plays at a time.
+var passing = 0, running = 0;
+while (running < 20) { passing += 3; running += 4; }
+return passing;
 '''
 
 [problem.unit]
@@ -48,19 +47,18 @@ es = [
 ]
 
 [problem.solution]
-en = "20 runs is 5 sets of 4, so 5 x 3 = 15 passes. Adding 16 to both would give 19 passes, a different game plan."
-es = "20 carreras son 5 grupos de 4, así que 5 x 3 = 15 pases. Sumar 16 a las dos daría 19 pases, otro plan de juego."
+en = '''20 runs is 5 sets of 4, so \(5 \times 3 = 15\) passes. Adding 16 to both would give 19 passes, a different game plan.'''
+es = '''20 carreras son 5 grupos de 4, así que \(5 \times 3 = 15\) pases. Sumar 16 a las dos daría 19 pases, otro plan de juego.'''
 
 [[problem]]
 id = "p2"
 level = "practice"
 answer = "12"
-check = "answer = Fraction(18, 3) * 2"
+check = 'return F(18, 3).mul(2);'
 cross_check = '''
-sprints, drills = 0, 0
-while drills < 18:
-    sprints, drills = sprints + 2, drills + 3
-answer = sprints
+var sprints = 0, drills = 0;
+while (drills < 18) { sprints += 2; drills += 3; }
+return sprints;
 '''
 
 [problem.unit]
@@ -87,8 +85,8 @@ es = [
 id = "p3"
 level = "practice"
 answer = "3"
-check = "answer = 12 / Fraction(16, 4)"
-cross_check = "answer = next(made for made in range(0, 5) if Fraction(made, 4) == Fraction(12, 16))"
+check = 'return F(12).div(F(16, 4));'
+cross_check = 'for (var made = 0; made < 5; made++) { if (F(made, 4).eq(F(12, 16))) { return made; } }'
 
 [problem.unit]
 en = "field goals"
@@ -114,11 +112,12 @@ es = [
 id = "p4"
 level = "stretch"
 answer = "70"
-check = "answer = Fraction(42, 6) * 10"
-# A second way: find the yards for one carry, then add up ten carries.
+check = 'return F(42, 6).mul(10);'
 cross_check = '''
-each = Fraction(42, 6)
-answer = sum(each for carry in range(10))
+// A second way: find the yards for one carry, then add up ten carries.
+var each = F(42, 6), total = F(0);
+for (var carry = 0; carry < 10; carry++) { total = total.add(each); }
+return total;
 '''
 
 [problem.unit]
@@ -142,19 +141,18 @@ es = [
 ]
 
 [problem.solution]
-en = "42 yards on 6 carries is 7 yards per carry. 10 carries x 7 yards = 70 yards. Adding 4 carries and 4 yards would give 46, far too few."
-es = "42 yardas en 6 acarreos son 7 yardas por acarreo. 10 acarreos x 7 yardas = 70 yardas. Sumar 4 acarreos y 4 yardas daría 46, muy pocas."
+en = '''42 yards on 6 carries is 7 yards per carry. 10 carries x 7 yards = 70 yards. Adding 4 carries and 4 yards would give 46, far too few.'''
+es = '''42 yardas en 6 acarreos son 7 yardas por acarreo. 10 acarreos x 7 yardas = 70 yardas. Sumar 4 acarreos y 4 yardas daría 46, muy pocas.'''
 
 [[problem]]
 id = "p5"
 level = "stretch"
 answer = "Lila"
-check = 'answer = "Lila" if Fraction(18, 30) > Fraction(20, 35) else "Omar"'
-# A second way: imagine both throwing 210 passes, a number both 30 and 35 go into.
+check = 'return F(18, 30).gt(F(20, 35)) ? "Lila" : "Omar";'
 cross_check = '''
-lila = 18 * (210 // 30)
-omar = 20 * (210 // 35)
-answer = "Lila" if lila > omar else "Omar"
+// A second way: imagine both throwing 210 passes, a number both 30 and 35 go into.
+var lila = 18 * (210 / 30), omar = 20 * (210 / 35);
+return lila > omar ? "Lila" : "Omar";
 '''
 
 [problem.text]
@@ -181,13 +179,15 @@ es = "18/30 = 6/10 y 20/35 = 4/7. Llevados a 210 pases: Lila 126 y Omar 120, as�
 id = "p6"
 level = "challenge"
 answer = "96"
-# Running and passing differ by 5 - 3 = 2 parts, and those 2 parts are 24 plays.
 check = '''
-part = Fraction(24, 5 - 3)
-answer = part * (5 + 3)
+// Running and passing differ by 5 - 3 = 2 parts, and those 2 parts are 24 plays.
+var part = F(24, 5 - 3);
+return part.mul(5 + 3);
 '''
-# A second way: try every size of season until running plays beat passing plays by exactly 24.
-cross_check = "answer = next(5 * k + 3 * k for k in range(1, 100) if 5 * k - 3 * k == 24)"
+cross_check = '''
+// A second way: try every size of season until running plays beat passing plays by exactly 24.
+for (var k = 1; k < 100; k++) { if (5 * k - 3 * k === 24) { return 5 * k + 3 * k; } }
+'''
 
 [problem.unit]
 en = "plays"
@@ -210,5 +210,5 @@ es = [
 ]
 
 [problem.solution]
-en = "2 boxes = 24 plays, so 1 box = 12. All 8 boxes: 8 x 12 = 96 plays (60 running, 36 passing)."
-es = "2 cajas = 24 jugadas, así que 1 caja = 12. Las 8 cajas: 8 x 12 = 96 jugadas (60 de carrera y 36 de pase)."
+en = '''2 boxes = 24 plays, so 1 box = 12. All 8 boxes: \(8 \times 12 = 96\) plays (60 running, 36 passing).'''
+es = '''2 cajas = 24 jugadas, así que 1 caja = 12. Las 8 cajas: \(8 \times 12 = 96\) jugadas (60 de carrera y 36 de pase).'''
