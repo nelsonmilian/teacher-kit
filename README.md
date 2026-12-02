@@ -144,7 +144,7 @@ tools/                        build the reference data, copy scripts into skills
 | Page builder | `src/build_page.py` | Puts a pack, its lesson and the kit into one HTML file. |
 | Pack checker | `src/pack_file.py` | Checks a pack file's structure before anything is built. |
 | Answer checker for Node | `src/check_answers.mjs` | Runs every answer check outside the browser, for CI and for Claude Code. |
-| Standards map | `src/build_map.py`, `web/map.js` | Builds the map page from the benchmark map, the topics and `reference/best-topics.json`, which matches each benchmark to up to three topics. Links between standards come from the topics' prerequisite graph: A leads to B when a topic of A is needed for a topic of B. Florida publishes no prerequisites, so the map says these are a guide to order. |
+| Standards map | `src/build_map.py`, `web/map.js` | Builds the map page from the benchmark map, the topics and `reference/best-topics.json`, which matches each benchmark to up to three topics. Links between standards come from Florida's own B.E.S.T. Instructional Guides, which list each benchmark's previous and next benchmarks; `tools/find_alignment.py` reads them into `reference/best-alignment.json`. |
 | Lookup, privacy scan, plans | `src/lookup.py`, `src/privacy_scan.py`, `src/learner_plan.py` | Read-only tools the skills use. |
 
 Choices worth knowing about:
@@ -186,7 +186,8 @@ per sample and the Standards Map, run `python3 tools/build_site.py --out _site`.
 - Topics, the links between them, and common mistakes: an extract of
   [Marble's os-taxonomy](https://github.com/withmarbleapp/os-taxonomy), under ODbL 1.0 and
   CC BY-SA 4.0. See `reference/NOTICE.md`.
-- Benchmark codes: Florida Department of Education, B.E.S.T. Standards for Mathematics.
+- Benchmark codes: Florida Department of Education, B.E.S.T. Standards for Mathematics. Links between
+  benchmarks: the Vertical Alignment lists in its B.E.S.T. Instructional Guides for Mathematics.
 - Lessons run on [manim-web](https://github.com/maloyan/manim-web) (MIT). Answer checks fall back to
   [sval](https://github.com/Siubaak/sval) (MIT) where eval is not allowed.
 - Built by Nelson Milian with Claude Code.
