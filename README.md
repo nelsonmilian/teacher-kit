@@ -177,7 +177,8 @@ node --test web/test/*.test.mjs    # JavaScript: answers, themes, worksheets and
 uv run pytest -m browser           # every sample page in Google Chrome, under artifact rules
 ```
 
-GitHub Actions runs all three on every change, then builds the sample site.
+Run all three before every commit. The project uses no hosted CI. To build the sample site, one page
+per sample and the Standards Map, run `python3 tools/build_site.py --out _site`.
 
 ## Credits and licences
 
