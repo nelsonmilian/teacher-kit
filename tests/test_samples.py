@@ -19,9 +19,10 @@ def test_there_are_samples_for_grade_4_content_and_for_middle_school_content():
     assert 4 in grades and grades & {6, 7, 8}
 
 
-def test_there_are_football_and_soccer_samples():
-    themes = {pack_file.load(sample / "pack.toml").get("theme") for sample in SAMPLES}
-    assert {"football", "soccer"} <= themes
+def test_there_are_football_and_soccer_samples_and_one_with_a_theme_of_its_own():
+    themes = [pack_file.load(sample / "pack.toml").get("theme") for sample in SAMPLES]
+    names = {theme if isinstance(theme, str) else "custom" for theme in themes if theme}
+    assert {"football", "soccer", "custom"} <= names
 
 
 def test_at_least_one_sample_has_a_lesson_with_symbolic_steps():
@@ -42,9 +43,14 @@ def test_every_answer_in_every_sample_is_confirmed():
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="needs Node")
-@pytest.mark.parametrize("sample", [s for s in SAMPLES if (s / "lesson.js").exists()], ids=lambda s: s.name)
-def test_the_lesson_is_valid_javascript(sample, tmp_path):
+def test_at_least_one_sample_tells_its_lesson_as_a_story():
+    assert any((sample / "story.js").exists() for sample in SAMPLES)
+
+
+@pytest.mark.parametrize("script", [s / name for s in SAMPLES for name in ("lesson.js", "story.js") if (s / name).exists()],
+                         ids=lambda path: f"{path.parent.name}/{path.name}")
+def test_the_lesson_is_valid_javascript(script, tmp_path):
     copy = tmp_path / "lesson.mjs"
-    copy.write_text((sample / "lesson.js").read_text(encoding="utf-8"), encoding="utf-8")
+    copy.write_text(script.read_text(encoding="utf-8"), encoding="utf-8")
     done = subprocess.run(["node", "--check", str(copy)], capture_output=True, text=True)
     assert done.returncode == 0, done.stderr

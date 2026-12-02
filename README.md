@@ -19,6 +19,7 @@ installed: the page does its work in the browser that opens it.
 | "Here is a student's answer. What were they thinking?" | A plain reading of the work: what the student did, what they understand, the likely gap with the line that shows it, any sign of advanced thinking, and two questions to ask the student. |
 | "Make a lesson pack for a student who adds the same amount to both parts of a ratio." | One page: an animated lesson aimed at that mistake, a worksheet that rises from practice to challenge, and an answer key with three hints per problem. |
 | "She loves soccer. Make it about soccer." | The same pack written in her world, drawn in a soccer look. |
+| "Tell it as a story in her world." | A story lesson: a living scene in the student's world (a dinosaur dig, a kitchen) with a moving camera, where the math happens on things in the world and every number is checked first. It plays on the same page as the worksheet and key. |
 | "Write six challenge problems on grade 6 ratios for a strong 4th grader." | Original contest-style problems, each answer checked two different ways. |
 | "This student has multi-digit multiplication secure. What are they ready for?" | Topics whose requirements are met, including ones above their grade, from a map of what builds on what. |
 | "Show me the standards so I can pick what to teach." | The Standards Map: a card for every Florida standard from grade 3 through high school, each with a short description and a link to its page in the official document. A Connections view lays every standard out by grade and strand with the links between them; choosing one lights up everything it rests on and everything it opens up, through high school. Open a standard to see what it builds on and leads to, its benchmarks, the mistakes students commonly make on each, and a button that copies a request for a lesson pack. High school has fewer ready lesson ideas: the topic dataset stops around algebra 1, so for most high school benchmarks the teacher describes the gap. |
@@ -125,7 +126,7 @@ What it needs:
 ## How it is built
 
 ```
-plugins/math-challenge-kit/   what teachers install: six skills, each with its own copy of what it runs
+plugins/math-challenge-kit/   what teachers install: seven skills, each with its own copy of what it runs
 web/                          the page kit, in plain JavaScript: answers, themes, sheets, lesson player
 src/                          Python scripts: build a page, check a pack file, lookups, privacy scan, plans
 reference/                    benchmark map, topics and common mistakes, the writing guides
@@ -140,6 +141,7 @@ tools/                        build the reference data, copy scripts into skills
 | Themes | `web/themes.js` | The look of each theme, and the checks on a custom one. |
 | Worksheet and key | `web/pages.js` | Builds the two sheets from a pack, with math typeset. |
 | Lesson player | `web/lesson.js` | Runs a lesson written with manim-web: captions in two languages, confirmed results, morphing equations, steps, and the layout check. |
+| Story stage | `web/stage.js` | Plays a story lesson on a canvas: a world drawn from the story clock (so Back, Next and scrubbing land anywhere), a camera, math typeset by manim-web, and checks that no step stands still and no word overlaps another or is cut by the edge. |
 | The page | `web/app.js` | Tabs, language, and the answer checks, run in a worker. |
 | Page builder | `src/build_page.py` | Puts a pack, its lesson and the kit into one HTML file. |
 | Pack checker | `src/pack_file.py` | Checks a pack file's structure before anything is built. |
@@ -188,6 +190,9 @@ per sample and the Standards Map, run `python3 tools/build_site.py --out _site`.
   CC BY-SA 4.0. See `reference/NOTICE.md`.
 - Benchmark codes: Florida Department of Education, B.E.S.T. Standards for Mathematics. Links between
   benchmarks: the Vertical Alignment lists in its B.E.S.T. Instructional Guides for Mathematics.
+- Story lessons follow methods from [huashu-art-motion](https://github.com/alchaincyf/huashu-art-motion) (MIT): a
+  world that never stands still, a camera that moves for a reason, one colour per idea, and a check for steps that
+  do not move. The stage is written for this kit; no code was copied.
 - Lessons run on [manim-web](https://github.com/maloyan/manim-web) (MIT). Answer checks fall back to
   [sval](https://github.com/Siubaak/sval) (MIT) where eval is not allowed.
 - Built by Nelson Milian with Claude Code.

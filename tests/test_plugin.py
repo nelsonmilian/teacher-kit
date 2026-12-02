@@ -17,8 +17,9 @@ def fields(skill):
     return dict(line.split(":", 1) for line in top.strip().splitlines())
 
 
-def test_the_plugin_has_its_six_skills():
-    assert [skill.name for skill in SKILLS] == ["challenge-set", "kit-check", "learner-plan", "lesson-pack", "spot-the-thinking", "standards-map"]
+def test_the_plugin_has_its_seven_skills():
+    assert [skill.name for skill in SKILLS] == ["challenge-set", "kit-check", "learner-plan", "lesson-pack", "spot-the-thinking", "standards-map",
+                                                "story-lesson"]
 
 
 def test_each_skill_is_named_after_its_folder_and_says_when_to_use_it():
@@ -69,6 +70,17 @@ def test_the_skill_copies_build_a_page_from_inside_the_skill(tmp_path):
                                "--out", str(out)], capture_output=True, text=True)
         assert done.returncode == 0, done.stdout + done.stderr
         assert "KitLesson" in out.read_text(encoding="utf-8")
+
+
+def test_the_story_skill_builds_a_story_page_from_inside_the_skill(tmp_path):
+    script = PLUGIN / "skills" / "story-lesson" / "scripts" / "build_page.py"
+    sample = ROOT / "samples" / "fractions-dino-dig"
+    out = tmp_path / "story.html"
+    done = subprocess.run([sys.executable, str(script), str(sample / "pack.toml"), "--story", str(sample / "story.js"), "--out", str(out)],
+                          capture_output=True, text=True)
+    assert done.returncode == 0, done.stdout + done.stderr
+    page = out.read_text(encoding="utf-8")
+    assert "KitStage" in page and "window.KIT_STORY = function story(S)" in page
 
 
 def test_the_map_skill_builds_its_page_from_inside_the_skill(tmp_path):

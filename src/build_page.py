@@ -1,6 +1,6 @@
 """Build one page from a pack and its lesson: the animation, the worksheet, the answer key and the checks.
 
-    python3 build_page.py PACK.toml [--lesson LESSON.js] [--out PAGE.html] [--fragment] [--lang en|es|both]
+    python3 build_page.py PACK.toml [--lesson LESSON.js | --story STORY.js] [--out PAGE.html] [--fragment] [--lang en|es|both]
 
 The page needs nothing installed. Everything the kit does is inside it; it loads manim-web and fonts
 from the web when it opens. It works as a file opened in any browser (which can print it), and,
@@ -22,9 +22,10 @@ from pack_file import PackError
 HERE = Path(__file__).resolve().parent
 # Inside the plugin the web files sit next to this script; in the repository they are in web/.
 WEB = HERE / "web" if (HERE / "web").exists() else HERE.parent / "web"
-PARTS = ("core.js", "themes.js", "pages.js", "lesson.js")
+PARTS = ("core.js", "themes.js", "pages.js", "lesson.js", "stage.js")
 FONTS = "https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600&display=swap"
 _LESSON = re.compile(r"^\s*export\s+default\s+async\s+function\s+lesson\s*\(\s*k\s*,\s*M\s*\)", re.M)
+_STORY = re.compile(r"^\s*export\s+default\s+function\s+story\s*\(\s*S\s*\)", re.M)
 
 BODY = """<div class="kit-wrap">
   <header class="kit-head"><div><h1 id="kit-title"></h1><p class="sub" id="kit-subtitle"></p><p class="meta" id="kit-meta"></p></div><div id="kit-emblem"></div></header>
@@ -67,8 +68,19 @@ def _lesson_script(path):
     return _LESSON.sub("window.KIT_LESSON = async function lesson(k, M)", source, count=1)
 
 
-def build(pack_path, lesson_path=None, fragment=False, lang=None):
-    """Return the page as text. Raise PackError if the pack or the lesson is not usable."""
+def _story_script(path):
+    source = Path(path).read_text(encoding="utf-8")
+    if not _STORY.search(source):
+        raise PackError("A story file must define one function: export default function story(S) { ... }")
+    return _STORY.sub("window.KIT_STORY = function story(S)", source, count=1)
+
+
+def build(pack_path, lesson_path=None, fragment=False, lang=None, story_path=None):
+    """Return the page as text. Raise PackError if the pack, the lesson or the story is not usable.
+
+    A page plays either a lesson (manim-web, lesson.js) or a story (the story stage, story.js), not both."""
+    if lesson_path and story_path:
+        raise PackError("A page plays a lesson or a story: give one or the other.")
     pack = pack_file.load(pack_path)
     if lang:
         pack["default_lang"] = lang
@@ -77,6 +89,8 @@ def build(pack_path, lesson_path=None, fragment=False, lang=None):
     scripts += [f"<script>{_code_safe((WEB / name).read_text(encoding='utf-8'))}</script>" for name in PARTS[1:]]
     if lesson_path:
         scripts.append(f"<script>{_code_safe(_lesson_script(lesson_path))}</script>")
+    if story_path:
+        scripts.append(f"<script>{_code_safe(_story_script(story_path))}</script>")
     scripts.append(f"<script>{_code_safe((WEB / 'app.js').read_text(encoding='utf-8'))}</script>")
     head = "\n".join([
         f"<title>{html.escape(title)}</title>",
@@ -100,12 +114,13 @@ def main(arguments):
     parser = argparse.ArgumentParser(description="Build one page from a pack and its lesson.")
     parser.add_argument("pack")
     parser.add_argument("--lesson", help="the lesson file, lesson.js")
+    parser.add_argument("--story", help="a story lesson instead, story.js")
     parser.add_argument("--out", help="where to write the page (default: next to the pack, as page.html)")
     parser.add_argument("--fragment", action="store_true", help="write the page as an artifact: no <html>, <head> or <body>")
     parser.add_argument("--lang", choices=("en", "es", "both"), help="the language the page opens in")
     options = parser.parse_args(arguments)
     try:
-        page = build(options.pack, options.lesson, options.fragment, options.lang)
+        page = build(options.pack, options.lesson, options.fragment, options.lang, options.story)
     except (PackError, OSError) as error:
         print(f"PAGE NOT BUILT. {error}")
         return 1

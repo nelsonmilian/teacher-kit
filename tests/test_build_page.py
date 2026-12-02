@@ -112,3 +112,43 @@ def test_command_line_exits_1_and_writes_nothing_for_a_broken_pack(files):
     done = subprocess.run([sys.executable, str(SCRIPT), str(files / "pack.toml"), "--out", str(out)], capture_output=True, text=True)
     assert done.returncode == 1 and "check" in done.stdout
     assert not out.exists()
+
+
+STORY = '''export default function story(S) {
+  S.confirm(S.F(1, 2).add(S.F(1, 3)).eq(S.F(5, 6)), "1/2 + 1/3 = 5/6");
+  return {
+    beats: [{ dur: 3, en: "Half and a third.", es: "Un medio y un tercio." }],
+    camera: [[0, 640, 360, 1]],
+    math: { half: ["\\\\frac{1}{2}", "#1F8A7A"] },
+    draw(g, t, a) { g.fillStyle = "#FBE3B6"; g.fillRect(0, 0, 1280, 720); S.math(g, "half", 600, 360, 80); },
+  };
+}
+'''
+
+
+def test_a_story_lesson_plays_on_the_story_stage(files):
+    (files / "story.js").write_text(STORY, encoding="utf-8")
+    html = build_page.build(files / "pack.toml", story_path=files / "story.js")
+    assert "window.KIT_STORY = function story(S)" in html and "KitStage" in html
+    assert "window.KIT_LESSON = async function" not in html
+
+
+def test_a_story_must_be_one_default_function(files):
+    (files / "story.js").write_text("const x = 1;\n", encoding="utf-8")
+    with pytest.raises(pack_file.PackError, match="export default function story"):
+        build_page.build(files / "pack.toml", story_path=files / "story.js")
+
+
+def test_a_page_has_a_lesson_or_a_story_not_both(files):
+    (files / "story.js").write_text(STORY, encoding="utf-8")
+    with pytest.raises(pack_file.PackError, match="one or the other"):
+        build_page.build(files / "pack.toml", files / "lesson.js", story_path=files / "story.js")
+
+
+def test_command_line_builds_a_story_page(files):
+    (files / "story.js").write_text(STORY, encoding="utf-8")
+    out = files / "page.html"
+    result = subprocess.run([sys.executable, str(SCRIPT), str(files / "pack.toml"), "--story", str(files / "story.js"), "--out", str(out)],
+                            capture_output=True, text=True)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "window.KIT_STORY" in out.read_text(encoding="utf-8")

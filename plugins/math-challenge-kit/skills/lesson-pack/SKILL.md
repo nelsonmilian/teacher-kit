@@ -50,6 +50,9 @@ Read `reference/animation-guide.md` first: a complete example, what the kit give
 
 Writing a clear animation is the hardest step. If the teacher can choose the model, suggest Opus for it.
 
+When the pack has a theme and the teacher wants something more engaging, offer a story lesson instead: the
+`story-lesson` skill tells the same idea as a living scene in the student's world, on the same page.
+
 ## 5. Check it
 
 ```

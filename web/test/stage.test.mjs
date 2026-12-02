@@ -1,0 +1,56 @@
+// The story stage's pure parts: the camera, the steps, and the layout check.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+
+const Stage = createRequire(import.meta.url)("../stage.js");
+
+test("the camera holds before its first key and after its last", () => {
+  const keys = [[0, 100, 200, 1], [2, 300, 200, 2]];
+  assert.deepEqual(Stage.cameraAt(keys, -1), { x: 100, y: 200, z: 1 });
+  assert.deepEqual(Stage.cameraAt(keys, 5), { x: 300, y: 200, z: 2 });
+});
+
+test("the camera zooms evenly: halfway through a zoom from 1 to 4 it is at 2, not 2.5", () => {
+  // Each frame enlarges by the same factor, so a zoom feels steady instead of slow and then sudden.
+  const cam = Stage.cameraAt([[0, 0, 0, 1], [1, 0, 0, 4, "linear"]], 0.5);
+  assert.ok(Math.abs(cam.z - 2) < 1e-9, `z was ${cam.z}`);
+});
+
+test("a camera key can name its ease", () => {
+  const smooth = Stage.cameraAt([[0, 0, 0, 1], [1, 100, 0, 1, "sineInOut"]], 0.25).x;
+  const linear = Stage.cameraAt([[0, 0, 0, 1], [1, 100, 0, 1, "linear"]], 0.25).x;
+  assert.ok(smooth < linear);
+});
+
+test("each moment belongs to one step", () => {
+  const starts = Stage.starts([{ dur: 5 }, { dur: 3 }, { dur: 4 }]);
+  assert.deepEqual(starts, [0, 5, 8]);
+  assert.equal(Stage.beatAt(starts, 0), 0);
+  assert.equal(Stage.beatAt(starts, 5), 1);
+  assert.equal(Stage.beatAt(starts, 11.9), 2);
+});
+
+test("the layout check finds words on top of words, and words cut by the edge of the stage", () => {
+  const boxes = [
+    { what: "Monday", x0: 100, y0: 100, x1: 200, y1: 130 },
+    { what: "1/2", x0: 190, y0: 95, x1: 230, y1: 140 },
+    { what: "Tuesday", x0: 1250, y0: 300, x1: 1350, y1: 330 },
+    { what: "far away", x0: 2000, y0: 300, x1: 2100, y1: 330 },
+  ];
+  const found = Stage.layoutProblems(boxes, { w: 1280, h: 720 });
+  assert.deepEqual(found.map((p) => p.kind).sort(), ["cut by the edge", "overlap"]);
+  assert.deepEqual(found.find((p) => p.kind === "overlap").what, ["Monday", "1/2"]);
+  assert.deepEqual(found.find((p) => p.kind === "cut by the edge").what, ["Tuesday"]);
+});
+
+test("words that only touch are not an overlap", () => {
+  const boxes = [{ what: "a", x0: 0, y0: 0, x1: 100, y1: 30 }, { what: "b", x0: 98, y0: 0, x1: 200, y1: 30 }];
+  assert.deepEqual(Stage.layoutProblems(boxes, { w: 1280, h: 720 }), []);
+});
+
+test("only words at rest are judged: a word still moving 0.3 seconds later is passing through", () => {
+  const now = [{ what: "Monday", x0: 10, y0: 10, x1: 90, y1: 40 }, { what: "1/2", x0: 1250, y0: 10, x1: 1300, y1: 40 }];
+  const later = [{ what: "Monday", x0: 10.4, y0: 10, x1: 90.4, y1: 40 }, { what: "1/2", x0: 1200, y0: 10, x1: 1250, y1: 40 }];
+  assert.deepEqual(Stage.resting(now, later).map((b) => b.what), ["Monday"]);
+});

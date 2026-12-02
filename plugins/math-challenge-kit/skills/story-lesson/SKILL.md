@@ -1,0 +1,82 @@
+---
+name: story-lesson
+description: Make a story lesson for one gap in a student's math, told in the world the student loves (a dinosaur dig, a kitchen, a stadium) as a living animated scene with a moving camera, where every number is checked by code before it is shown; it plays in the Lesson tab of a page with the worksheet and the answer key, in English, Spanish or both. Use when a teacher asks for a story, a more engaging or cinematic animation, a lesson set in the student's interest, or a story version of an existing lesson pack, for content from grade 3 through high school.
+---
+
+# Story lesson
+
+Tell the idea as a short story in the student's world. The world stays alive the whole time, a camera moves
+through it, and the math happens on things in the world. It plays on one page with the worksheet and the
+answer key, like any lesson pack.
+
+Scripts are in the `scripts` folder next to this file, and the guides are in `reference`. `${CLAUDE_SKILL_DIR}`
+stands for this skill's folder.
+
+## 1. Settle what is wanted
+
+You need a pack: the gap, the grade level of the content, the language and the world. If the teacher already
+has a `pack.toml` (from the lesson-pack skill, say), use it. Otherwise ask, in one message, only for what you do
+not know:
+
+- **The gap:** the misconception or skill. "Adds the tops and the bottoms" beats "fractions".
+- **The grade level of the content,** not the student's own grade.
+- **Language:** English, Spanish, or both side by side.
+- **The world:** what the student loves. Anything works. When the teacher says "football", ask whether they mean
+  American football or soccer.
+
+Never ask for, use or write a student's name.
+
+## 2. Write the pack, if there is none
+
+Read `reference/pack-format.md` (and `reference/themes.md` for the look). Look up the benchmark codes:
+
+```
+python3 ${CLAUDE_SKILL_DIR}/scripts/lookup.py benchmark WORDS --grade N
+python3 ${CLAUDE_SKILL_DIR}/scripts/lookup.py topic WORDS
+```
+
+Use only codes the lookup returned. Write the worked example, a work line on every problem, and at least two
+problems where the misconception gives a believable wrong answer.
+
+## 3. Find the thing in the world that is the math
+
+Before writing any code, decide what in the world *is* the idea. A tail of 6 equal bones makes sixths the
+natural piece, so counting bones is the common denominator. Trays of 3 eggs and 2 cups make a ratio something
+you can lay out. Then decide where the tempting wrong idea is written in the world (a notebook, a recipe card, a
+scoreboard) and how the world shows it cannot be right (a tape that falls short, a batch that does not fit).
+
+## 4. Write the story
+
+Read `reference/story-guide.md` first: the shape of a story, the rules, what the kit gives you, and a complete
+example. Write `story.js` in the pack's folder. Check every number with `S.confirm` before returning. Keep the
+world moving, give the camera a reason for every move, give every idea one colour, and land numbers on things.
+
+Writing a good story is the hardest step. If the teacher can choose the model, suggest Opus for it.
+
+## 5. Check it and build the page
+
+```
+python3 ${CLAUDE_SKILL_DIR}/scripts/pack_file.py pack.toml
+node ${CLAUDE_SKILL_DIR}/scripts/check_answers.mjs pack.toml
+python3 ${CLAUDE_SKILL_DIR}/scripts/build_page.py pack.toml --story story.js --out page.html --lang en
+```
+
+The second command runs every answer check if Node is here (skip it if `node` is missing: the page runs the same
+checks when it opens). Every line must say `ok`. Never change an answer just to match a check.
+
+## 6. Look at it
+
+- **In Claude Code, with the Artifact tool:** also build `--fragment --out page-artifact.html` and publish that,
+  so the teacher can open it from a link. If you can open pages in a browser, open the **Checks** tab: it must
+  say every answer is confirmed and list no story problems (`too still`, `overlap`, `cut by the edge`). Fix any
+  and build again. Then watch the story at normal speed from the start.
+- **In claude.ai:** save `page.html` where the teacher can download it, and tell them to open it in a browser.
+
+## 7. Hand over
+
+List the files. Then say, in a few lines:
+
+- **Checked by code:** every answer on the key, each time the page opens; every number the story shows, through
+  `S.confirm`; and that the words in the story do not overlap or run off the picture, and that no step stands still.
+- **Not checked by code:** whether the story teaches well, the wording, and the Spanish. Ask the teacher to watch
+  it through before showing it. If the Spanish was written by you and not read by a fluent speaker, say so.
