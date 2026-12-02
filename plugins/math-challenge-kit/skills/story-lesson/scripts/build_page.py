@@ -1,0 +1,135 @@
+"""Build one page from a pack and its lesson: the animation, the worksheet, the answer key and the checks.
+
+    python3 build_page.py PACK.toml [--lesson LESSON.js | --story STORY.js] [--out PAGE.html] [--fragment] [--lang en|es|both]
+
+The page needs nothing installed. Everything the kit does is inside it; it loads manim-web and fonts
+from the web when it opens. It works as a file opened in any browser (which can print it), and,
+with --fragment, as an artifact in claude.ai or Claude Code.
+This script only puts the page together. It uses only what ships with Python 3.11 or newer.
+"""
+from __future__ import annotations
+
+import argparse
+import html
+import json
+import re
+import sys
+from pathlib import Path
+
+import pack_file
+from pack_file import PackError
+
+HERE = Path(__file__).resolve().parent
+# Inside the plugin the web files sit next to this script; in the repository they are in web/.
+WEB = HERE / "web" if (HERE / "web").exists() else HERE.parent / "web"
+PARTS = ("core.js", "themes.js", "pages.js", "lesson.js", "stage.js")
+FONTS = "https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600&display=swap"
+_LESSON = re.compile(r"^\s*export\s+default\s+async\s+function\s+lesson\s*\(\s*k\s*,\s*M\s*\)", re.M)
+_STORY = re.compile(r"^\s*export\s+default\s+function\s+story\s*\(\s*S\s*\)", re.M)
+
+BODY = """<div class="kit-wrap">
+  <header class="kit-head"><div><h1 id="kit-title"></h1><p class="sub" id="kit-subtitle"></p><p class="meta" id="kit-meta"></p></div><div id="kit-emblem"></div></header>
+  <section class="kit-guide" id="kit-guide" aria-label="How to use these materials"></section>
+  <div class="kit-bar">
+    <div class="kit-seg" role="tablist" id="kit-tabs"></div>
+    <div class="kit-seg" role="group" aria-label="Language">
+      <button type="button" data-lang="en" aria-pressed="false">English</button>
+      <button type="button" data-lang="es" aria-pressed="false">Español</button>
+      <button type="button" data-lang="both" aria-pressed="false">EN + ES</button>
+    </div>
+  </div>
+  <section class="kit-panel" id="kit-panel-lesson" hidden>
+    <div id="kit-stage"></div>
+    <div id="kit-caption" aria-live="polite"></div>
+    <div class="kit-controls"><button type="button" id="kit-play">Play</button><button type="button" id="kit-back">Back</button><button type="button" id="kit-next">Next</button><span id="kit-step"></span></div>
+    <p id="kit-lesson-status"></p>
+  </section>
+  <section class="kit-panel" id="kit-panel-worksheet" hidden><div id="kit-worksheet"></div></section>
+  <section class="kit-panel" id="kit-panel-key" hidden><div id="kit-key"></div></section>
+  <section class="kit-panel" id="kit-panel-checks" hidden><div id="kit-checks"></div></section>
+</div>"""
+
+
+def _json_safe(text):
+    """JSON inside a <script> element: escape every "</" (a valid JSON escape), so nothing can close the element."""
+    return text.replace("</", "<\\/").replace("<!--", "<\\u0021--")
+
+
+def _code_safe(text):
+    """JavaScript inside a <script> element: only the sequences that would close or comment it are escaped.
+    A blanket "</" escape would change regular expressions such as /</g."""
+    return re.sub(r"</(script)", r"<\\/\1", text, flags=re.I).replace("<!--", "<\\!--")
+
+
+def _lesson_script(path):
+    source = Path(path).read_text(encoding="utf-8")
+    if not _LESSON.search(source):
+        raise PackError("A lesson file must define one function: export default async function lesson(k, M) { ... }")
+    return _LESSON.sub("window.KIT_LESSON = async function lesson(k, M)", source, count=1)
+
+
+def _story_script(path):
+    source = Path(path).read_text(encoding="utf-8")
+    if not _STORY.search(source):
+        raise PackError("A story file must define one function: export default function story(S) { ... }")
+    return _STORY.sub("window.KIT_STORY = function story(S)", source, count=1)
+
+
+def build(pack_path, lesson_path=None, fragment=False, lang=None, story_path=None):
+    """Return the page as text. Raise PackError if the pack, the lesson or the story is not usable.
+
+    A page plays either a lesson (manim-web, lesson.js) or a story (the story stage, story.js), not both."""
+    if lesson_path and story_path:
+        raise PackError("A page plays a lesson or a story: give one or the other.")
+    pack = pack_file.load(pack_path)
+    if lang:
+        pack["default_lang"] = lang
+    title = (pack.get("title") or {}).get("en") or Path(pack_path).parent.name.replace("-", " ").capitalize()
+    scripts = [f'<script id="kit-core">{_code_safe((WEB / "core.js").read_text(encoding="utf-8"))}</script>']
+    scripts += [f"<script>{_code_safe((WEB / name).read_text(encoding='utf-8'))}</script>" for name in PARTS[1:]]
+    if lesson_path:
+        scripts.append(f"<script>{_code_safe(_lesson_script(lesson_path))}</script>")
+    if story_path:
+        scripts.append(f"<script>{_code_safe(_story_script(story_path))}</script>")
+    scripts.append(f"<script>{_code_safe((WEB / 'app.js').read_text(encoding='utf-8'))}</script>")
+    head = "\n".join([
+        f"<title>{html.escape(title)}</title>",
+        '<meta name="claude:viewport-fit-sides" content="cover">',
+        '<link rel="preconnect" href="https://fonts.googleapis.com">',
+        '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>',
+        f'<link rel="stylesheet" href="{FONTS}">',
+        f"<style>{(WEB / 'app.css').read_text(encoding='utf-8')}</style>",
+        '<style id="kit-sheet-css"></style>',
+    ])
+    data = f'<script type="application/json" id="kit-pack">{_json_safe(json.dumps(pack, ensure_ascii=False))}</script>'
+    body = "\n".join([BODY, data, *scripts])
+    if fragment:
+        return head + "\n" + body + "\n"
+    return ('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
+            '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
+            f"{head}\n</head>\n<body>\n{body}\n</body>\n</html>\n")
+
+
+def main(arguments):
+    parser = argparse.ArgumentParser(description="Build one page from a pack and its lesson.")
+    parser.add_argument("pack")
+    parser.add_argument("--lesson", help="the lesson file, lesson.js")
+    parser.add_argument("--story", help="a story lesson instead, story.js")
+    parser.add_argument("--out", help="where to write the page (default: next to the pack, as page.html)")
+    parser.add_argument("--fragment", action="store_true", help="write the page as an artifact: no <html>, <head> or <body>")
+    parser.add_argument("--lang", choices=("en", "es", "both"), help="the language the page opens in")
+    options = parser.parse_args(arguments)
+    try:
+        page = build(options.pack, options.lesson, options.fragment, options.lang, options.story)
+    except (PackError, OSError) as error:
+        print(f"PAGE NOT BUILT. {error}")
+        return 1
+    out = Path(options.out) if options.out else Path(options.pack).with_name("page.html")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(page, encoding="utf-8")
+    print(f"{out}  ({len(page.encode('utf-8')) // 1024} KB)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

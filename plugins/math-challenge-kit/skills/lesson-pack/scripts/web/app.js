@@ -1,11 +1,13 @@
 // The page: header, tabs (lesson, worksheet, answer key, checks), language, and the answer checks.
-// Data comes from the page itself: the pack in the kit-pack script element, the lesson (if any) in window.KIT_LESSON.
+// Data comes from the page itself: the pack in the kit-pack script element, the lesson (if any) in window.KIT_LESSON,
+// or a story lesson in window.KIT_STORY, played on the story stage (web/stage.js), which has the same interface.
 (function () {
   "use strict";
 
   var Core = window.KitCore, Themes = window.KitThemes, Pages = window.KitPages, Lesson = window.KitLesson;
   var pack = JSON.parse(document.getElementById("kit-pack").textContent);
-  var lessonFn = typeof window.KIT_LESSON === "function" ? window.KIT_LESSON : null;
+  var isStory = typeof window.KIT_STORY === "function";
+  var lessonFn = isStory ? window.KIT_STORY : typeof window.KIT_LESSON === "function" ? window.KIT_LESSON : null;
   var root = document.documentElement;
   var $ = function (id) { return document.getElementById(id); };
   var theme, checks = null, checkedWith = null, renderLatex = null, player = null;
@@ -188,7 +190,7 @@
 
   function startLesson() {
     if (!lessonFn) { return; }
-    player = new Lesson.Player({
+    player = new (isStory ? window.KitStage : Lesson).Player({
       stage: $("kit-stage"), caption: $("kit-caption"), lesson: lessonFn, core: Core, lang: state.lang,
       colors: Themes.lessonColors(theme),
       onState: function (s) { player.lastState = s; controls(s); if (state.tab === "checks") { checkReport(); } }

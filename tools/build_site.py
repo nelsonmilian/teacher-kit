@@ -37,13 +37,14 @@ def build(samples, out, repo=None):
     (out / "standards-map.html").write_text(build_map.build(), encoding="utf-8")
     cards, answers = [], 0
     for sample in sorted(path.parent for path in Path(samples).glob("*/pack.toml")):
-        lesson = sample / "lesson.js"
+        lesson, story = sample / "lesson.js", sample / "story.js"
         (out / f"{sample.name}.html").write_text(
-            build_page.build(sample / "pack.toml", lesson if lesson.exists() else None), encoding="utf-8")
+            build_page.build(sample / "pack.toml", lesson if lesson.exists() else None, story_path=story if story.exists() else None),
+            encoding="utf-8")
         pack = pack_file.load(sample / "pack.toml")
         answers += len(pack["problem"])
-        tabs = (["lesson"] if lesson.exists() else []) + ["worksheet", "key", "checks"]
-        names = {"lesson": "Animated lesson", "worksheet": "Worksheet", "key": "Answer key", "checks": "Checks"}
+        tabs = (["lesson"] if lesson.exists() or story.exists() else []) + ["worksheet", "key", "checks"]
+        names = {"lesson": "Story lesson" if story.exists() else "Animated lesson", "worksheet": "Worksheet", "key": "Answer key", "checks": "Checks"}
         links = "".join(f'<a href="{sample.name}.html#{tab}">{names[tab]}</a>' for tab in tabs)
         cards.append(
             f'<article><h2>{html.escape(pack["title"]["en"])}</h2>'

@@ -1,0 +1,44 @@
+# Where the reference data comes from
+
+This folder is data, not code. It has its own licences, which are different from the MIT
+licence on the rest of the repository.
+
+## Topics, what they build on, and common mistakes
+
+`topics/*.json` and `graph.json` are an extract of
+[Marble's os-taxonomy](https://github.com/withmarbleapp/os-taxonomy), commit
+`acac33d2a23bef7d60c462da2cd8ef124c7faa2a` (19 November 2026).
+
+- The topics and the links between them are under the
+  [Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
+- The text (names, descriptions, mastery evidence, common mistakes) is under
+  [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+
+Both licences are share-alike. If you pass this folder on, changed or not, keep it under the
+same licences and keep this credit to Marble.
+
+What was changed: only mathematics topics that reach age 8 or older were kept, and only these
+fields: name, age range, description, mastery evidence, prerequisite links and common mistakes.
+Some field names were shortened. No wording was changed. `tools/build_reference.py` is the
+whole process and can be run again on a newer copy.
+
+How far to trust it: Marble says the common mistakes and teaching moves were written by AI
+models and reviewed by another model. Marble calls them "not empirically validated". The kit
+treats them as suggestions for a teacher to weigh, never as a verdict on a child.
+
+## Florida B.E.S.T. benchmarks
+
+`best-math.json` lists the benchmark codes for grades 3 to 8 and high school (MA.912) from the Florida Department
+of Education's "Florida's B.E.S.T. Standards: Mathematics"
+(https://www.fldoe.org/academics/standards/subject-areas/math-science/mathematics). The codes
+are the Department's. Each one-line description was written for this project in our own words
+and is under the repository's MIT licence. A description is a pointer, not the standard: read
+the official document for the full benchmark and its clarifications.
+
+## Benchmarks matched to topics
+
+`best-topics.json` matches each Florida benchmark to up to three topics from the extract above,
+so the standards map can show each benchmark's common mistakes as lesson ideas. The matches were
+made for this project by reading each benchmark against the topics in its strand and age range;
+six benchmarks have no good match and are left empty. Because it is built on Marble's topics, it
+is shared under the same ODbL 1.0 terms. A match is a judgement, not an official alignment.

@@ -34,8 +34,9 @@ pytestmark = [pytest.mark.browser, pytest.mark.skipif(CHROME is None, reason="ne
 def server(tmp_path_factory):
     folder = tmp_path_factory.mktemp("pages")
     for sample in SAMPLES:
-        lesson = sample / "lesson.js"
-        page = build_page.build(sample / "pack.toml", lesson if lesson.exists() else None)
+        lesson, story = sample / "lesson.js", sample / "story.js"
+        page = build_page.build(sample / "pack.toml", lesson if lesson.exists() else None,
+                                story_path=story if story.exists() else None)
         (folder / f"{sample.name}.html").write_text(page, encoding="utf-8")
     # The examples in the two guides, put together: what Claude copies from must itself play cleanly.
     guide = folder / "guide"
@@ -43,6 +44,8 @@ def server(tmp_path_factory):
     (guide / "pack.toml").write_text(fenced("pack-format.md", "toml"), encoding="utf-8")
     (guide / "lesson.js").write_text(fenced("animation-guide.md", "js"), encoding="utf-8")
     (folder / "guide-example.html").write_text(build_page.build(guide / "pack.toml", guide / "lesson.js"), encoding="utf-8")
+    (guide / "story.js").write_text(fenced("story-guide.md", "js"), encoding="utf-8")
+    (folder / "guide-story.html").write_text(build_page.build(guide / "pack.toml", story_path=guide / "story.js"), encoding="utf-8")
     import build_map
     (folder / "standards-map.html").write_text(build_map.build(), encoding="utf-8")
 
@@ -88,6 +91,24 @@ def test_the_page_confirms_every_answer_typesets_its_math_and_runs_its_lesson(se
     if (sample / "lesson.js").exists():
         assert attributes.get("lesson") == "done", (attributes, re.search(r'id="kit-lesson-status"[^>]*>([^<]*)', dom).group(1))
         assert attributes.get("layout") == "ok", re.findall(r'<li class="bad">(Step \d+[^<]*)', dom)
+
+
+@pytest.mark.parametrize("sample", [s for s in SAMPLES if (s / "story.js").exists()], ids=lambda sample: sample.name)
+def test_a_story_plays_to_the_end_with_clean_words_and_never_stands_still(server, sample):
+    attributes, errors, dom = open_page(f"{server}/{sample.name}.html#checks")
+    assert errors == [], errors
+    assert attributes.get("lesson") == "done", (attributes, re.search(r'id="kit-lesson-status"[^>]*>([^<]*)', dom).group(1))
+    assert attributes.get("layout") == "ok", re.findall(r'<li class="bad">(Step \d+[^<]*)', dom)
+    motion = [float(m) for m in attributes["motion"].split(",")]
+    assert min(motion) >= 0.3, motion
+
+
+def test_the_story_guides_example_plays_cleanly(server):
+    attributes, errors, dom = open_page(f"{server}/guide-story.html#checks")
+    assert errors == [], errors
+    assert attributes.get("lesson") == "done", (attributes, re.search(r'id="kit-lesson-status"[^>]*>([^<]*)', dom).group(1))
+    assert attributes.get("layout") == "ok", re.findall(r'<li class="bad">(Step \d+[^<]*)', dom)
+    assert min(float(m) for m in attributes["motion"].split(",")) >= 0.3, attributes["motion"]
 
 
 def test_the_guides_example_pack_and_lesson_play_cleanly(server):

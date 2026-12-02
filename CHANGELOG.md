@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.7.0
+
+- **Story lessons,** a new skill (`story-lesson`). The lesson is told in the student's world as a living scene:
+  ambient motion that never stops, a camera that pushes, glides and pulls out, one colour per idea, and the math
+  landing on things in the world. Every number is checked before it is shown. It plays in the Lesson tab of the
+  usual page, beside the worksheet and the key.
+- The story stage checks every story before it plays: no step may stand still, and no word or piece of math may
+  sit on top of another or be cut by the edge of the picture while at rest.
+- A new sample, *Dino dig* (grade 5, adding fractions with different denominators), with a story lesson.
+- Lesson labels measure the room below their letters in the browser drawing them, so no browser cuts the bottoms
+  off g, j, p, q and y.
+
 ## 0.6.0
 
 The first version packaged for use.

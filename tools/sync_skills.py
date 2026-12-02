@@ -23,6 +23,7 @@ NEEDS = {
     "spot-the-thinking": (["privacy_scan.py", "lookup.py"], ["topics", "best-math.json", "NOTICE.md"]),
     "lesson-pack": (PAGE, ["topics", "best-math.json", "NOTICE.md", "pack-format.md", "themes.md", "animation-guide.md"]),
     "challenge-set": (PAGE, ["best-math.json", "NOTICE.md", "pack-format.md", "themes.md"]),
+    "story-lesson": (PAGE, ["topics", "best-math.json", "NOTICE.md", "pack-format.md", "themes.md", "story-guide.md"]),
     "learner-plan": (["learner_plan.py", "lookup.py"], ["topics", "graph.json", "best-math.json", "NOTICE.md"]),
     "standards-map": (["build_map.py", "web/map.js", "web/map.css"], ["topics", "best-math.json", "best-topics.json", "best-alignment.json", "NOTICE.md"]),
 }
