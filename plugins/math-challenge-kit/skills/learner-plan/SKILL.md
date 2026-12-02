@@ -1,6 +1,6 @@
 ---
 name: learner-plan
-description: Keep a teacher-held plan of where one learner is in math, and suggest what they are ready for next, including content above their grade. Use when a teacher asks what to teach next, what a topic builds on, wants to record that a student has a topic secure or is working on it, or wants to pace an advanced student through grades 3 to 8 content.
+description: Keep a teacher-held plan of where one learner is in math and what they love, and suggest what they are ready for next, including content above their grade. Use when a teacher asks what to teach next, what a topic builds on, wants to record that a student has a topic secure or is working on it, or wants to pace an advanced student through grades 3 to 8 content.
 ---
 
 # Learner plan
@@ -27,6 +27,7 @@ python3 ${CLAUDE_SKILL_DIR}/scripts/learner_plan.py mark plan-S07.json TOPIC_ID 
 python3 ${CLAUDE_SKILL_DIR}/scripts/learner_plan.py next plan-S07.json
 python3 ${CLAUDE_SKILL_DIR}/scripts/learner_plan.py before TOPIC_ID
 python3 ${CLAUDE_SKILL_DIR}/scripts/learner_plan.py show plan-S07.json
+python3 ${CLAUDE_SKILL_DIR}/scripts/learner_plan.py likes plan-S07.json football
 ```
 
 Find a topic's id with `python3 ${CLAUDE_SKILL_DIR}/scripts/lookup.py topic WORDS`.
@@ -35,6 +36,7 @@ Find a topic's id with `python3 ${CLAUDE_SKILL_DIR}/scripts/lookup.py topic WORD
 - `next` lists topics whose requirements are all secure. Topics marked `working` come first.
 - `before` lists what a topic builds on, nearest first. Use it when a topic is shaky and the cause may lie further back.
 - Statuses are `not-started`, `working` and `secure`.
+- `likes` records something the learner loves, in a few words, such as `football` or `space`. Lesson packs and challenge sets are then written about it. Record only interests the teacher states, never anything about the learner's family, health or home.
 
 ## Rules
 

@@ -19,10 +19,10 @@ SKILLS = ROOT / "plugins" / "math-challenge-kit" / "skills"
 NEEDS = {
     "kit-check": (["env_check.py", "manim_env.py"], []),
     "spot-the-thinking": (["privacy_scan.py", "lookup.py"], ["topics", "best-math-3-8.json", "NOTICE.md"]),
-    "lesson-pack": (["check_pack.py", "make_worksheet.py", "lookup.py", "kit_scene.py", "render_lesson.py", "manim_env.py"],
-                    ["topics", "best-math-3-8.json", "NOTICE.md", "pack-format.md", "animation-guide.md"]),
-    "challenge-set": (["check_pack.py", "make_worksheet.py", "lookup.py"],
-                      ["best-math-3-8.json", "NOTICE.md", "pack-format.md"]),
+    "lesson-pack": (["check_pack.py", "make_worksheet.py", "themes.py", "lookup.py", "kit_scene.py", "render_lesson.py", "manim_env.py"],
+                    ["topics", "best-math-3-8.json", "NOTICE.md", "pack-format.md", "themes.md", "animation-guide.md"]),
+    "challenge-set": (["check_pack.py", "make_worksheet.py", "themes.py", "lookup.py"],
+                      ["best-math-3-8.json", "NOTICE.md", "pack-format.md", "themes.md"]),
     "learner-plan": (["learner_plan.py", "lookup.py"], ["topics", "graph.json", "best-math-3-8.json", "NOTICE.md"]),
 }
 

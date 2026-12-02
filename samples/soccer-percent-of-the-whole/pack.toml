@@ -1,0 +1,206 @@
+# Sample pack in the soccer theme: percents of a whole (grade 6 content).
+# Made for a student who loves soccer (fútbol). The problems are original. Teams and players are invented.
+# The Spanish has not yet been read by a fluent speaker.
+grade = 6
+benchmarks = ["MA.6.AR.3.4", "MA.6.NSO.3.5"]
+theme = "soccer"
+
+[title]
+en = "Match stats: percents"
+es = "Estadísticas del partido: porcentajes"
+
+[focus]
+en = "Reads a percent as a count instead of a part of a whole: says 25% of 40 shots is 25 shots, or that 15 saves out of 20 shots is 15%."
+es = "Lee un porcentaje como una cantidad y no como una parte de un todo: dice que el 25% de 40 tiros son 25 tiros, o que 15 atajadas de 20 tiros son el 15%."
+
+[[problem]]
+id = "p1"
+level = "practice"
+answer = "10"
+check = "answer = Fraction(25, 100) * 40"
+# A second way: 25% is 1 out of every 4, so count the groups of 4 shots.
+cross_check = "answer = sum(1 for shot in range(1, 41) if shot % 4 == 0)"
+
+[problem.unit]
+en = "goals"
+es = "goles"
+
+[problem.text]
+en = "The Miami Flamingos took 40 shots this month. 25% of their shots were goals. How many goals did they score?"
+es = "Los Flamencos de Miami hicieron 40 tiros este mes. El 25% de sus tiros fueron gol. ¿Cuántos goles anotaron?"
+
+[problem.hints]
+en = [
+  "25% means 25 out of every 100. Is there a simpler way to say that?",
+  "25 out of 100 is the same as 1 out of 4.",
+  "40 shots make 10 groups of 4. One shot in each group is a goal.",
+]
+es = [
+  "25% significa 25 de cada 100. ¿Hay una manera más sencilla de decirlo?",
+  "25 de cada 100 es lo mismo que 1 de cada 4.",
+  "40 tiros forman 10 grupos de 4. Un tiro de cada grupo es gol.",
+]
+
+[problem.solution]
+en = "25% = 1/4, and 1/4 of 40 is 10 goals. Answering 25 treats the percent as a number of shots."
+es = "25% = 1/4, y 1/4 de 40 son 10 goles. Responder 25 trata el porcentaje como un número de tiros."
+
+[[problem]]
+id = "p2"
+level = "practice"
+answer = "3/4"
+show_as = "percent"
+check = "answer = 15 / Fraction(20)  # saves divided by shots"
+# A second way: scale 20 shots up to 100 shots and count the saves.
+cross_check = '''
+times = 100 // 20
+answer = Fraction(15 * times, 100)
+'''
+
+[problem.text]
+en = "Goalkeeper Valentina faced 20 shots and saved 15 of them. What percent of the shots did she save?"
+es = "La portera Valentina enfrentó 20 tiros y atajó 15. ¿Qué porcentaje de los tiros atajó?"
+
+[problem.hints]
+en = [
+  "A percent tells how many out of 100. She faced 20 shots, not 100.",
+  "What do you multiply 20 by to get 100? Do the same to her 15 saves.",
+  "20 x 5 = 100, so 15 x 5 saves out of 100 shots.",
+]
+es = [
+  "Un porcentaje dice cuántos de cada 100. Ella enfrentó 20 tiros, no 100.",
+  "¿Por cuánto multiplicas 20 para llegar a 100? Haz lo mismo con sus 15 atajadas.",
+  "20 x 5 = 100, así que 15 x 5 atajadas de cada 100 tiros.",
+]
+
+[[problem]]
+id = "p3"
+level = "practice"
+answer = "54"
+check = "answer = Fraction(60, 100) * 90"
+cross_check = '''
+ten_percent = Fraction(90, 10)
+answer = 6 * ten_percent
+'''
+
+[problem.unit]
+en = "minutes"
+es = "minutos"
+
+[problem.text]
+en = "A soccer match lasts 90 minutes. Leo was on the field for 60% of the match. How many minutes did he play?"
+es = "Un partido de fútbol dura 90 minutos. Leo estuvo en la cancha el 60% del partido. ¿Cuántos minutos jugó?"
+
+[problem.hints]
+en = [
+  "Start with 10%. What is 10% of 90 minutes?",
+  "10% of 90 is 9 minutes. How many groups of 10% make 60%?",
+  "60% is 6 groups of 10%, so 6 x 9 minutes.",
+]
+es = [
+  "Empieza por el 10%. ¿Cuánto es el 10% de 90 minutos?",
+  "El 10% de 90 son 9 minutos. ¿Cuántos grupos de 10% forman el 60%?",
+  "El 60% son 6 grupos de 10%, así que 6 x 9 minutos.",
+]
+
+[[problem]]
+id = "p4"
+level = "stretch"
+answer = "Ana"
+check = 'answer = "Ana" if Fraction(7, 10) > Fraction(10, 15) else "Leo"'
+# A second way: write both as percents of 30 kicks, a number both 10 and 15 go into.
+cross_check = '''
+ana = 7 * (30 // 10)
+leo = 10 * (30 // 15)
+answer = "Ana" if ana > leo else "Leo"
+'''
+
+[problem.text]
+en = "In practice, Ana scored on 7 of her 10 penalty kicks. Leo scored on 10 of his 15 penalty kicks. Who has the higher percent of penalty kicks scored?"
+es = "En el entrenamiento, Ana anotó 7 de sus 10 penales. Leo anotó 10 de sus 15 penales. ¿Quién tiene el porcentaje más alto de penales anotados?"
+
+[problem.hints]
+en = [
+  "Leo scored more penalty kicks, but he also took more. How can you compare fairly?",
+  "Write each as a percent, or compare them out of the same number of kicks.",
+  "Out of 30 kicks, Ana would score 21 and Leo 20.",
+]
+es = [
+  "Leo anotó más penales, pero también tiró más. ¿Cómo puedes comparar de forma justa?",
+  "Escribe cada uno como porcentaje, o compáralos con el mismo número de tiros.",
+  "De 30 tiros, Ana anotaría 21 y Leo 20.",
+]
+
+[problem.solution]
+en = "Ana: 7/10 = 70%. Leo: 10/15 = 2/3, about 67%. Ana's percent is higher even though Leo scored more."
+es = "Ana: 7/10 = 70%. Leo: 10/15 = 2/3, cerca del 67%. El porcentaje de Ana es más alto aunque Leo anotó más."
+
+[[problem]]
+id = "p5"
+level = "stretch"
+answer = "20"
+check = "answer = 12 / Fraction(60, 100)"
+# A second way: try each number of games until 60% of it is 12.
+cross_check = "answer = next(games for games in range(1, 100) if Fraction(60, 100) * games == 12)"
+
+[problem.unit]
+en = "games"
+es = "partidos"
+
+[problem.text]
+en = "The Flamingos won 12 games this season. That was 60% of the games they played. How many games did they play?"
+es = "Los Flamencos ganaron 12 partidos esta temporada. Eso fue el 60% de los partidos que jugaron. ¿Cuántos partidos jugaron?"
+
+[problem.hints]
+en = [
+  "This time you know the part, 12 games, and the percent. You are looking for the whole.",
+  "60% is 6 groups of 10%. If 6 groups are 12 games, how many games is one group?",
+  "10% is 2 games. The whole is 100%, which is 10 groups of 10%.",
+]
+es = [
+  "Esta vez conoces la parte, 12 partidos, y el porcentaje. Buscas el total.",
+  "El 60% son 6 grupos de 10%. Si 6 grupos son 12 partidos, ¿cuántos partidos son un grupo?",
+  "El 10% son 2 partidos. El total es el 100%, que son 10 grupos de 10%.",
+]
+
+[[problem]]
+id = "p6"
+level = "challenge"
+answer = "29"
+# A league gives 3 points for a win, 1 for a draw and 0 for a loss.
+check = '''
+wins = Fraction(40, 100) * 20
+draws = Fraction(25, 100) * 20
+answer = 3 * wins + 1 * draws
+'''
+# A second way: write out all 20 results one by one and add up the points.
+cross_check = '''
+results = ["win"] * 8 + ["draw"] * 5
+results = results + ["loss"] * (20 - len(results))
+points = {"win": 3, "draw": 1, "loss": 0}
+answer = sum(points[result] for result in results)
+'''
+
+[problem.unit]
+en = "points"
+es = "puntos"
+
+[problem.text]
+en = "In their league, a win is worth 3 points, a draw 1 point and a loss 0 points. The Flamingos played 20 games. They won 40% of them and drew 25% of them. How many points did they earn?"
+es = "En su liga, un partido ganado vale 3 puntos, un empate 1 punto y una derrota 0 puntos. Los Flamencos jugaron 20 partidos. Ganaron el 40% y empataron el 25%. ¿Cuántos puntos sumaron?"
+
+[problem.hints]
+en = [
+  "First find how many games they won and how many they drew.",
+  "40% of 20 is 8 wins. 25% of 20 is 5 draws.",
+  "8 wins are worth 3 points each and 5 draws are worth 1 point each. Add them up.",
+]
+es = [
+  "Primero calcula cuántos partidos ganaron y cuántos empataron.",
+  "El 40% de 20 son 8 victorias. El 25% de 20 son 5 empates.",
+  "8 victorias valen 3 puntos cada una y 5 empates valen 1 punto cada uno. Súmalos.",
+]
+
+[problem.solution]
+en = "8 wins x 3 = 24 points, 5 draws x 1 = 5 points, so 29 points. The other 7 games were losses."
+es = "8 victorias x 3 = 24 puntos, 5 empates x 1 = 5 puntos, así que 29 puntos. Los otros 7 partidos fueron derrotas."

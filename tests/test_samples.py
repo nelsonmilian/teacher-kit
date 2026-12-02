@@ -49,3 +49,8 @@ def test_the_sample_lesson_lays_out_cleanly_in_each_language(sample, lang, tmp_p
 
 def test_at_least_one_sample_has_a_lesson():
     assert any((sample / "lesson.py").exists() for sample in SAMPLES)
+
+
+def test_there_is_a_sample_drawn_in_a_theme_other_than_classic():
+    import themes
+    assert any(themes.resolve(check_pack.load_pack(sample / "pack.toml").get("theme"))["name"] != "classic" for sample in SAMPLES)

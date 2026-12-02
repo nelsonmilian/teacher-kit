@@ -149,3 +149,70 @@ def test_command_line_exits_1_and_writes_nothing_for_a_wrong_answer(pack, tmp_pa
                           capture_output=True, text=True)
     assert done.returncode == 1
     assert not (tmp_path / "out").exists()
+
+
+def themed(pack, text):
+    """Put a top-level line at the start of the test pack."""
+    pack.write_text(text + "\n" + PACK, encoding="utf-8")
+
+
+def test_a_pack_with_no_theme_is_drawn_in_the_classic_look(pack, tmp_path):
+    make_worksheet.build(pack, tmp_path / "out")
+    sheet = read(tmp_path / "out", "worksheet.html")
+    assert "theme-classic" in sheet and "Practice" in sheet
+
+
+def test_football_level_names_appear_on_the_worksheet(pack, tmp_path):
+    themed(pack, 'theme = "football"')
+    make_worksheet.build(pack, tmp_path / "out")
+    sheet = read(tmp_path / "out", "worksheet.html")
+    assert "theme-football" in sheet and "Warm-up" in sheet and "Overtime" in sheet
+
+
+def test_spanish_pages_use_the_themes_spanish_level_names(pack, tmp_path):
+    themed(pack, 'theme = "football"')
+    make_worksheet.build(pack, tmp_path / "out", lang="es")
+    assert "Tiempo extra" in read(tmp_path / "out", "worksheet.html")
+
+
+def test_a_pack_that_names_an_unknown_theme_makes_no_pages(pack, tmp_path):
+    themed(pack, 'theme = "dinosaurs"')
+    with pytest.raises(check_pack.PackError, match="dinosaurs"):
+        make_worksheet.build(pack, tmp_path / "out")
+    assert not (tmp_path / "out").exists()
+
+
+def test_a_themes_own_colour_reaches_the_page(pack, tmp_path):
+    pack.write_text(PACK + '\n[theme]\nbase = "classic"\naccent = "#AA3300"\n', encoding="utf-8")
+    make_worksheet.build(pack, tmp_path / "out")
+    assert "#AA3300" in read(tmp_path / "out", "worksheet.html")
+
+
+def test_the_worksheet_answer_line_carries_the_unit(pack, tmp_path):
+    make_worksheet.build(pack, tmp_path / "out")
+    assert "miles" in read(tmp_path / "out", "worksheet.html")
+
+
+def test_the_worksheet_has_a_score_box_out_of_the_number_of_problems(pack, tmp_path):
+    make_worksheet.build(pack, tmp_path / "out")
+    assert "/ 2" in read(tmp_path / "out", "worksheet.html")
+
+
+def test_the_key_lists_every_answer_at_a_glance_in_order(pack, tmp_path):
+    make_worksheet.build(pack, tmp_path / "out")
+    key = read(tmp_path / "out", "answer-key.html")
+    glance = key.split('class="glance"', 1)[1].split("</section>", 1)[0]
+    first, second = make_worksheet.stack_fractions("1 2/5"), "777"
+    assert first in glance and second in glance and glance.index(first) < glance.index(second)
+
+
+def test_colours_and_grids_print_instead_of_being_dropped_by_the_browser(pack, tmp_path):
+    make_worksheet.build(pack, tmp_path / "out")
+    sheet = read(tmp_path / "out", "worksheet.html")
+    assert "print-color-adjust: exact" in sheet and "size: letter" in sheet
+
+
+def test_challenge_problems_get_more_room_to_work_than_practice(pack, tmp_path):
+    make_worksheet.build(pack, tmp_path / "out")
+    sheet = read(tmp_path / "out", "worksheet.html")
+    assert "--space: 1.5in" in sheet and "--space: 2.5in" in sheet

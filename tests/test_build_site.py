@@ -23,8 +23,10 @@ def test_each_sample_gets_a_worksheet_and_key_in_english_spanish_and_both(tmp_pa
 
 
 def test_front_page_says_how_many_answers_were_confirmed(tmp_path):
-    build_site.build(ROOT / "samples", tmp_path)
-    assert "9 answers" in (tmp_path / "index.html").read_text(encoding="utf-8")
+    import check_pack
+    total = sum(len(check_pack.load_pack(path)["problem"]) for path in (ROOT / "samples").glob("*/pack.toml"))
+    assert build_site.build(ROOT / "samples", tmp_path) == total
+    assert f"{total} answers" in (tmp_path / "index.html").read_text(encoding="utf-8")
 
 
 def test_a_rendered_video_is_published_and_linked_when_there_is_one(tmp_path):

@@ -1,6 +1,6 @@
 ---
 name: challenge-set
-description: Write an original set of competition-style math problems for strong students on content from grades 3 to 8, tied to Florida B.E.S.T. benchmarks, with three hints per problem and an answer key whose every answer is checked two different ways by running code, in English, Spanish or both. Use when a teacher asks for challenge, enrichment, extension or contest-style problems, or for problems for an advanced or math-talented student.
+description: Write an original set of competition-style math problems for strong students on content from grades 3 to 8, themed on what the student loves, tied to Florida B.E.S.T. benchmarks, with three hints per problem and an answer key whose every answer is checked two different ways by running code, in English, Spanish or both. Use when a teacher asks for challenge, enrichment, extension or contest-style problems, or for problems for an advanced or math-talented student.
 ---
 
 # Challenge set
@@ -15,6 +15,7 @@ Ask only for what you do not already know, in one message:
 
 - **The content:** a topic or a benchmark, and its grade level. This is the grade level of the content, not the student's own grade. A strong 4th grader may be ready for grade 6 to 8 content.
 - **Language:** English, Spanish, or both side by side.
+- **What the student loves,** if anything: football, soccer, space, horses. The problems will be written in that world and the pages drawn in its look. If the teacher has a learner plan file, read its likes instead of asking. When the teacher says "football", ask whether they mean American football or soccer: in Spanish, fútbol means soccer.
 - **How many problems.** Default: six.
 
 Never ask for, use or write a student's name.
@@ -29,7 +30,7 @@ Use only codes it returned.
 
 ## 3. Write original problems
 
-Read `reference/pack-format.md` first. It has the file format, a complete example and the rules.
+Read `reference/pack-format.md` first. It has the file format, a complete example and the rules. If there is a theme, read `reference/themes.md` too: it says how to set the look and has the facts each world's problems must get right.
 
 **Every problem must be your own.** Never reproduce, translate or lightly reword a problem from MATHCOUNTS, AMC 8, Math Kangaroo, Math Olympiad, Noetic, any other competition, a textbook or a website. If a problem you are writing reminds you of a known one, drop it and start from a different situation. Never say or suggest that the set comes from, or is endorsed by, any competition.
 
