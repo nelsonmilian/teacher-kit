@@ -92,22 +92,34 @@ def links():
     return data(build_map.build())["links"]
 
 
-def rank(standard):
-    grade = int(standard.split(".")[1])
-    return 9 if grade == 912 else grade
+def order():
+    return data(build_map.build())["order"]
 
 
-def test_links_between_standards_come_from_the_topic_prerequisites():
-    found = {(a, b): kind for a, b, kind in links()}
-    assert found.get(("MA.3.FR.1", "MA.4.FR.2")) == "required"
-    assert ("MA.4.FR.2", "MA.5.FR.2") in found
+def test_links_between_standards_come_from_floridas_vertical_alignment():
+    # The Grade 6 guide lists MA.5.NSO.1.4 as a previous benchmark of MA.6.NSO.1.1; Algebra 2 leads into calculus.
+    found = {tuple(link) for link in links()}
+    assert ("MA.5.NSO.1", "MA.6.NSO.1") in found
+    assert ("MA.912.AR.5", "MA.912.C.2") in found
 
 
-def test_every_link_goes_forward_through_the_grades():
-    assert all(rank(a) < rank(b) for a, b, _ in links())
+def test_every_calculus_standard_is_connected():
+    linked = {code for link in links() for code in link}
+    assert {"MA.912.C.1", "MA.912.C.2", "MA.912.C.3", "MA.912.C.4", "MA.912.C.5"} <= linked
 
 
-def test_a_link_is_listed_once_and_required_wins_over_helps():
-    pairs = [(a, b) for a, b, _ in links()]
+def test_every_link_goes_forward_through_the_columns():
+    place = order()
+    assert all(place[a] < place[b] for a, b in links())
+
+
+def test_grades_3_to_8_take_one_column_each_and_high_school_follows():
+    place = order()
+    assert place["MA.3.FR.1"] == 0 and place["MA.8.AR.2"] == 5
+    assert min(v for k, v in place.items() if ".912." in k) == 6
+
+
+def test_a_link_is_listed_once_and_never_both_ways():
+    pairs = [tuple(link) for link in links()]
     assert len(pairs) == len(set(pairs))
-    assert {kind for _, _, kind in links()} <= {"required", "helps"}
+    assert not any((b, a) in set(pairs) for a, b in pairs)

@@ -109,7 +109,6 @@ h1 { margin: 0; font-size: clamp(1.8rem, 4.5vw, 2.6rem); line-height: 1.1; font-
 .pw .ph { font: 600 11px "Lexend", system-ui, sans-serif; fill: var(--muted); letter-spacing: .04em; }
 .pw .pm { font: 500 11px "Lexend", system-ui, sans-serif; fill: var(--muted); }
 .pw .pe { fill: none; stroke: currentColor; stroke-opacity: .5; stroke-width: 1.5; }
-.pw .pe.helps { stroke-dasharray: 4 4; stroke-opacity: .4; }
 .pw .pn { cursor: pointer; }
 .pw .pn rect { fill: var(--surface); stroke: color-mix(in srgb, var(--strand) 55%, var(--line)); stroke-width: 1.5; }
 .pw .pn:hover rect, .pw .pn:focus rect { stroke: var(--strand); stroke-width: 2.5; }
@@ -132,14 +131,15 @@ h1 { margin: 0; font-size: clamp(1.8rem, 4.5vw, 2.6rem); line-height: 1.1; font-
 .chain-bar .copy { align-self: center; }
 .graph { margin: 0; display: flex; flex-direction: column; gap: .5rem; }
 .graph-scroll { overflow-x: auto; }
-.gr { display: block; width: 100%; min-width: 60rem; height: auto; color: var(--fg); }
+.gr { display: block; max-width: none; color: var(--fg); }
+.gr .gbracket { fill: none; stroke: var(--muted); stroke-width: 1; }
 .gr .gband { fill: var(--strand); fill-opacity: .05; }
 .gr .glabel { font: 600 11px "Lexend", system-ui, sans-serif; fill: var(--strand); letter-spacing: .03em; }
 .gr .ghead { font: 600 12px "Lexend", system-ui, sans-serif; fill: var(--muted); }
 .gr .ge { fill: none; stroke: currentColor; stroke-opacity: .13; stroke-width: 1; }
-.gr .ge.helps { stroke-dasharray: 3 4; }
 .gr.chosen .ge { stroke-opacity: .04; }
-.gr.chosen .ge.on { stroke-opacity: .8; stroke-width: 1.7; }
+.gr.chosen .ge.on { stroke-opacity: .32; stroke-width: 1.2; }
+.gr.chosen .ge.direct { stroke-opacity: .95; stroke-width: 2.2; }
 .gr .gn { cursor: pointer; }
 .gr .gn rect { fill: var(--surface); stroke: color-mix(in srgb, var(--strand) 50%, var(--line)); stroke-width: 1.2; }
 .gr .gn:hover rect, .gr .gn:focus rect { stroke: var(--strand); stroke-width: 2.4; }
@@ -147,8 +147,8 @@ h1 { margin: 0; font-size: clamp(1.8rem, 4.5vw, 2.6rem); line-height: 1.1; font-
 .gr .gc { font: 700 10.5px "Lexend", system-ui, sans-serif; fill: var(--strand); }
 .gr .gt { font: 500 10.5px "Lexend", system-ui, sans-serif; fill: currentColor; }
 /* A faded box stays solid, so lines pass under it rather than through its words. */
-.gr .gn.dim text, .gr.chosen .gn:not(.sel):not(.up):not(.down):not(.near) text { opacity: .3; }
-.gr .gn.dim rect, .gr.chosen .gn:not(.sel):not(.up):not(.down):not(.near) rect { stroke-opacity: .3; }
-.gr .gn.up rect, .gr .gn.down rect { fill: color-mix(in srgb, var(--strand) 16%, var(--surface)); stroke: var(--strand); }
-.gr .gn.near rect { stroke: var(--strand); stroke-dasharray: 3 3; }
+.gr .gn.dim text, .gr.chosen .gn:not(.sel):not(.up):not(.down) text { opacity: .3; }
+.gr .gn.dim rect, .gr.chosen .gn:not(.sel):not(.up):not(.down) rect { stroke-opacity: .3; }
+.gr .gn.up rect, .gr .gn.down rect { fill: color-mix(in srgb, var(--strand) 10%, var(--surface)); stroke: color-mix(in srgb, var(--strand) 70%, var(--line)); }
+.gr .gn.next rect { fill: color-mix(in srgb, var(--strand) 24%, var(--surface)); stroke: var(--strand); stroke-width: 2.2; }
 .gr .gn.sel rect { fill: color-mix(in srgb, var(--strand) 34%, var(--surface)); stroke: var(--strand); stroke-width: 2.6; }

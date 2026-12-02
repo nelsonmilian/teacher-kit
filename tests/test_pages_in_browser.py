@@ -147,7 +147,8 @@ def test_choosing_a_standard_lights_its_whole_chain_back_and_forward(server):
     _, errors, dom = open_page(f"{server}/standards-map.html#connections-MA-6-AR-3")
     assert errors == [], errors
     graph = graph_of(dom)
-    assert 'data-chain-up="6"' in graph and 'data-chain-down="20"' in graph
-    assert re.search(r'class="gn[^"]*\bup\b[^"]*" data-gnode="MA\.3\.AR\.1"', graph)
+    # From Florida's guides: 6.AR.3 rests on 19 standards and opens up 53; 5.FR.1 comes directly before it.
+    assert 'data-chain-up="19"' in graph and 'data-chain-down="53"' in graph
+    assert re.search(r'class="gn[^"]*\bup\b[^"]*\bnext\b[^"]*" data-gnode="MA\.5\.FR\.1"', graph)
     assert re.search(r'class="gn[^"]*\bdown\b[^"]*" data-gnode="MA\.7\.AR\.3"', graph)
     assert re.search(r'class="gn[^"]*\bsel\b[^"]*" data-gnode="MA\.6\.AR\.3"', graph)

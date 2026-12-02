@@ -31,17 +31,21 @@
 
   /* ---------- how standards connect ---------- */
 
-  // Links come from the topic prerequisite graph: [before, after, "required" | "helps"], always forward in grade.
+  // Links are [before, after], from Florida's vertical alignment. D.order gives each standard's column:
+  // grades 3 to 8 one each, then high school in the order the links give.
   var BEFORE = {}, AFTER = {};
   (D.links || []).forEach(function (l) {
     (AFTER[l[0]] = AFTER[l[0]] || []).push(l);
     (BEFORE[l[1]] = BEFORE[l[1]] || []).push(l);
   });
   function rank(s) { var g = gradeOf(s); return g === 912 ? 9 : g; }
+  function column(s) { return D.order[s]; }
   function shortCode(s) { return s.replace("MA.", ""); }
   function clip(text, n) { return text.length > n ? text.slice(0, n - 1).trim() + "…" : text; }
+  var SOURCE_NOTE = "Links come from Florida's B.E.S.T. Instructional Guides, which list each benchmark's previous and next benchmarks. " +
+    "Florida says the lists are not comprehensive.";
 
-  // The standards one and two steps before and after this one. Two steps follow required links only.
+  // The standards one and two steps before and after this one.
   function neighbourhood(s) {
     var place = {}, cols = { "-2": [], "-1": [], "0": [s], "1": [], "2": [] };
     place[s] = 0;
@@ -50,24 +54,19 @@
     add((AFTER[s] || []).map(function (l) { return l[1]; }), 1);
     // A second step is drawn only beside a short first step: more arrows than that crowd the gap into a tangle.
     var back = [], on = [], ROOM = 4;
-    if (cols["-1"].length <= ROOM) {
-      cols["-1"].forEach(function (x) { (BEFORE[x] || []).forEach(function (l) { if (l[2] === "required") { back.push(l[0]); } }); });
-    }
-    if (cols["1"].length <= ROOM) {
-      cols["1"].forEach(function (x) { (AFTER[x] || []).forEach(function (l) { if (l[2] === "required") { on.push(l[1]); } }); });
-    }
+    if (cols["-1"].length <= ROOM) { cols["-1"].forEach(function (x) { (BEFORE[x] || []).forEach(function (l) { back.push(l[0]); }); }); }
+    if (cols["1"].length <= ROOM) { cols["1"].forEach(function (x) { (AFTER[x] || []).forEach(function (l) { on.push(l[1]); }); }); }
     add(back, -2); add(on, 2);
-    // Required links first, so a column cut short keeps the strongest ones; then in grade order.
-    var strength = {};
-    (BEFORE[s] || []).forEach(function (l) { strength[l[0]] = l[2] === "required" ? 0 : 1; });
-    (AFTER[s] || []).forEach(function (l) { strength[l[1]] = l[2] === "required" ? 0 : 1; });
-    Object.keys(cols).forEach(function (k) {
-      cols[k].sort(function (a, b) { return (strength[a] || 0) - (strength[b] || 0) || rank(a) - rank(b) || a.localeCompare(b); });
-    });
+    Object.keys(cols).forEach(function (k) { cols[k].sort(function (a, b) { return column(a) - column(b) || a.localeCompare(b); }); });
     return { place: place, cols: cols };
   }
 
   function pathway(s) {
+    var before = (BEFORE[s] || []).length, after = (AFTER[s] || []).length;
+    if (!before && !after) {
+      return '<section class="pathway"><h3>How it connects</h3><p class="none">Florida\'s guides list no previous or next ' +
+        "benchmarks for this standard.</p></section>";
+    }
     var n = neighbourhood(s), CAP = 6, W = 780, NW = 136, NH = 46, GAP = 12, TOP = 26;
     var used = [-2, -1, 0, 1, 2].filter(function (d) { return n.cols[d].length; });
     var step = used.length > 1 ? (W - NW) / (used.length - 1) : 0;
@@ -88,7 +87,7 @@
       var a = pos[l[0]], b = pos[l[1]];
       if (!a || !b || n.place[l[1]] !== n.place[l[0]] + 1) { return; }
       var x1 = a.x + NW, y1 = a.y + NH / 2, x2 = b.x - 4, y2 = b.y + NH / 2, mid = (x1 + x2) / 2;
-      edges.push('<path class="pe ' + l[2] + '" d="M' + x1 + " " + y1 + " C" + mid + " " + y1 + " " + mid + " " + y2 + " " + x2 + " " + y2 +
+      edges.push('<path class="pe" d="M' + x1 + " " + y1 + " C" + mid + " " + y1 + " " + mid + " " + y2 + " " + x2 + " " + y2 +
         '" marker-end="url(#pw-arrow)"/>');
     });
     var nodes = Object.keys(pos).map(function (std) {
@@ -98,30 +97,19 @@
         '<text class="pc" x="' + (p.x + 9) + '" y="' + (p.y + 18) + '">' + shortCode(std) + "</text>" +
         '<text class="pt" x="' + (p.x + 9) + '" y="' + (p.y + 35) + '">' + esc(clip(D.standards[std], 21)) + "</text></g>";
     });
-    var before = (BEFORE[s] || []).length, after = (AFTER[s] || []).length;
-    var claim = before || after
-      ? D.standards[s] + " builds on " + before + " standard" + (before === 1 ? "" : "s") + " and leads to " + after + "."
-      : "No links are known for " + D.standards[s] + ".";
+    var claim = D.standards[s] + " builds on " + before + " standard" + (before === 1 ? "" : "s") + " and leads to " + after + ".";
     var svg = '<svg class="pw" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + esc(claim) + '">' +
       '<defs><marker id="pw-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">' +
       '<path d="M0 0 L8 4 L0 8 Z" fill="currentColor"/></marker></defs>' + edges.join("") + parts.join("") + nodes.join("") + "</svg>";
     function list(title, items, side) {
       if (!items.length) { return ""; }
       return '<p class="pl"><b>' + title + ":</b> " + items.map(function (l) {
-        var other = l[side];
-        return '<button type="button" class="pl-std" data-std="' + other + '">' + shortCode(other) + " " + esc(D.standards[other]) +
-          (l[2] === "helps" ? " (helps)" : "") + "</button>";
+        return '<button type="button" class="pl-std" data-std="' + l[side] + '">' + shortCode(l[side]) + " " + esc(D.standards[l[side]]) + "</button>";
       }).join(" ") + "</p>";
     }
-    if (!before && !after) {
-      return '<section class="pathway"><h3>How it connects</h3><p class="none">No links are known for this standard: none of its ' +
-        "benchmarks is matched to a topic with prerequisites in the topic graph.</p></section>";
-    }
-    return '<section class="pathway"><h3>How it connects</h3><figure>' + '<div class="pw-scroll">' + svg + "</div>" +
-      "<figcaption>Read left to right. A solid arrow means the earlier standard's skills are needed for the later one; a dashed arrow means " +
-      "they help. Click a standard to open it. Links come from the prerequisite graph between the topics each standard is matched to; " +
-      "Florida does not publish prerequisites, so treat them as a guide to order.</figcaption></figure>" +
-      list("Builds on", BEFORE[s] || [], 0) + list("Leads to", AFTER[s] || [], 1) + "</section>";
+    return '<section class="pathway"><h3>How it connects</h3><figure><div class="pw-scroll">' + svg + "</div>" +
+      "<figcaption>Read left to right: each arrow runs from a standard to one that builds on it. Click a standard to open it. " +
+      SOURCE_NOTE + "</figcaption></figure>" + list("Builds on", BEFORE[s] || [], 0) + list("Leads to", AFTER[s] || [], 1) + "</section>";
   }
 
   function matches(standard) {
@@ -177,13 +165,13 @@
 
   /* ---------- connections across the grades ---------- */
 
-  // Everything a standard rests on (back) or opens up (forward), following required links all the way.
+  // Everything a standard rests on (back) or opens up (forward), following links all the way.
   function chain(s, forward) {
     var seen = {}, todo = [s];
     while (todo.length) {
       ((forward ? AFTER : BEFORE)[todo.pop()] || []).forEach(function (l) {
         var next = forward ? l[1] : l[0];
-        if (l[2] === "required" && !seen[next]) { seen[next] = true; todo.push(next); }
+        if (!seen[next]) { seen[next] = true; todo.push(next); }
       });
     }
     return seen;
@@ -199,61 +187,59 @@
     return ranks[0] === ranks[ranks.length - 1] ? ", all in " + name(ranks[0]) : ", from " + name(ranks[0]) + " to " + name(ranks[ranks.length - 1]);
   }
 
-  // Grades run left to right, strands top to bottom. High school has many standards, so it gets two columns.
+  // Columns left to right: grades 3 to 8, then high school in the order its links give. Strands run top to bottom.
   function drawGraph() {
-    var NW = 128, NH = 34, VG = 6, CG = 44, HSGAP = 10, TOP = 30, BANDHEAD = 20, BANDGAP = 12;
-    var grades = D.grades, x0 = {}, W = 0;
-    grades.forEach(function (g, i) { x0[g] = i * (NW + CG); });
-    var hs = grades.indexOf(912) >= 0;
-    W = (grades.length - 1) * (NW + CG) + (hs ? 2 * NW + HSGAP : NW);
-    var cells = {};
-    Object.keys(D.standards).forEach(function (s) { var k = strandOf(s) + "|" + gradeOf(s); (cells[k] = cells[k] || []).push(s); });
+    var NW = 128, NH = 34, VG = 6, CG = 40, TOP = 40, BANDHEAD = 20, BANDGAP = 12, STEP = NW + CG;
+    var cols = 0, firstHs = Infinity;
+    Object.keys(D.order).forEach(function (s) { cols = Math.max(cols, D.order[s] + 1); if (rank(s) === 9) { firstHs = Math.min(firstHs, D.order[s]); } });
+    var W = cols * STEP - CG, cells = {};
+    Object.keys(D.standards).forEach(function (s) { var k = strandOf(s) + "|" + column(s); (cells[k] = cells[k] || []).push(s); });
     Object.keys(cells).forEach(function (k) { cells[k].sort(function (a, b) { return Number(a.split(".")[3]) - Number(b.split(".")[3]); }); });
     var pos = {}, bands = [], y = TOP;
     Object.keys(D.strands).forEach(function (st) {
       var rows = 0;
-      grades.forEach(function (g) { var n = (cells[st + "|" + g] || []).length; rows = Math.max(rows, g === 912 ? Math.ceil(n / 2) : n); });
+      for (var c = 0; c < cols; c++) { rows = Math.max(rows, (cells[st + "|" + c] || []).length); }
       if (!rows) { return; }
-      var top = y + BANDHEAD;
-      grades.forEach(function (g) {
-        (cells[st + "|" + g] || []).forEach(function (s, i) {
-          var col = g === 912 ? i % 2 : 0, row = g === 912 ? Math.floor(i / 2) : i;
-          pos[s] = { x: x0[g] + col * (NW + HSGAP), y: top + row * (NH + VG) };
-        });
-      });
+      for (var c2 = 0; c2 < cols; c2++) {
+        (cells[st + "|" + c2] || []).forEach(function (s, i) { pos[s] = { x: c2 * STEP, y: y + BANDHEAD + i * (NH + VG) }; });
+      }
       var h = BANDHEAD + rows * (NH + VG) + 4;
       bands.push({ strand: st, y: y, h: h });
       y += h + BANDGAP;
     });
     var H = y;
-    var c = state.chosen && D.standards[state.chosen] ? state.chosen : null, up = {}, down = {}, near = {};
-    if (c) {
-      up = chain(c, false); down = chain(c, true);
-      (BEFORE[c] || []).forEach(function (l) { if (!up[l[0]]) { near[l[0]] = true; } });
-      (AFTER[c] || []).forEach(function (l) { if (!down[l[1]]) { near[l[1]] = true; } });
-    }
+    var c = state.chosen && D.standards[state.chosen] ? state.chosen : null, up = {}, down = {};
+    if (c) { up = chain(c, false); down = chain(c, true); }
     var dimming = filtering(), shown = 0;
-    var parts = ['<svg class="gr' + (c ? " chosen" : "") + '" viewBox="-6 0 ' + (W + 12) + " " + H + '" role="group" aria-label="' +
-      esc("Standards by grade, left to right, and by strand, top to bottom, with lines from each standard to the ones it leads to.") + '">'];
+    var parts = ['<svg class="gr' + (c ? " chosen" : "") + '" viewBox="-6 0 ' + (W + 12) + " " + H + '" width="' + (W + 12) + '" height="' + H +
+      '" role="group" aria-label="' + esc("Standards by grade, left to right, and by strand, top to bottom, with lines from each standard to the ones it leads to.") + '">'];
     bands.forEach(function (b) {
       parts.push('<rect class="gband" x="-6" y="' + b.y + '" width="' + (W + 12) + '" height="' + b.h + '" rx="8" style="--strand:' + strandColor(b.strand) + '"/>' +
         '<text class="glabel" x="2" y="' + (b.y + 14) + '" style="--strand:' + strandColor(b.strand) + '">' + esc(D.strands[b.strand]) + "</text>");
+      if (firstHs < cols) {
+        parts.push('<text class="glabel" x="' + (firstHs * STEP + 2) + '" y="' + (b.y + 14) + '" style="--strand:' + strandColor(b.strand) + '">' + esc(D.strands[b.strand]) + "</text>");
+      }
     });
-    grades.forEach(function (g) {
-      var mid = g === 912 ? x0[g] + NW + HSGAP / 2 : x0[g] + NW / 2;
-      parts.push('<text class="ghead" x="' + mid + '" y="16" text-anchor="middle">' + (g === 912 ? "High school" : "Grade " + g) + "</text>");
-    });
+    for (var g = 0; g < Math.min(cols, firstHs); g++) {
+      parts.push('<text class="ghead" x="' + (g * STEP + NW / 2) + '" y="26" text-anchor="middle">Grade ' + (g + 3) + "</text>");
+    }
+    if (firstHs < cols) {
+      var x1 = firstHs * STEP, x2 = W;
+      parts.push('<text class="ghead" x="' + ((x1 + x2) / 2) + '" y="14" text-anchor="middle">High school, in the order Florida\'s links give</text>' +
+        '<path class="gbracket" d="M' + x1 + " 30 V24 H" + x2 + ' V30"/>');
+    }
     (D.links || []).forEach(function (l) {
       var a = pos[l[0]], b = pos[l[1]];
       if (!a || !b) { return; }
-      var on = c && ((l[2] === "required" && ((up[l[0]] && (up[l[1]] || l[1] === c)) || ((l[0] === c || down[l[0]]) && down[l[1]]))) ||
-                     (l[0] === c || l[1] === c));
-      var x1 = a.x + NW, y1 = a.y + NH / 2, x2 = b.x, y2 = b.y + NH / 2, bend = Math.max(28, (x2 - x1) / 2);
-      parts.push('<path class="ge ' + l[2] + (on ? " on" : "") + '" d="M' + x1 + " " + y1 + " C" + (x1 + bend) + " " + y1 + " " + (x2 - bend) + " " + y2 + " " + x2 + " " + y2 + '"/>');
+      var on = c && ((up[l[0]] && (up[l[1]] || l[1] === c)) || ((l[0] === c || down[l[0]]) && down[l[1]]));
+      var direct = c && (l[0] === c || l[1] === c);
+      var xa = a.x + NW, ya = a.y + NH / 2, xb = b.x, yb = b.y + NH / 2, bend = Math.max(28, (xb - xa) / 2);
+      parts.push('<path class="ge ' + (direct ? "on direct" : on ? "on" : "") + '" d="M' + xa + " " + ya + " C" + (xa + bend) + " " + ya + " " + (xb - bend) + " " + yb + " " + xb + " " + yb + '"/>');
     });
     Object.keys(pos).forEach(function (s) {
       var p = pos[s], cls = "gn";
-      if (s === c) { cls += " sel"; } else if (up[s]) { cls += " up"; } else if (down[s]) { cls += " down"; } else if (near[s]) { cls += " near"; }
+      if (s === c) { cls += " sel"; } else if (up[s]) { cls += " up"; } else if (down[s]) { cls += " down"; }
+      if (c && s !== c && ((BEFORE[c] || []).some(function (l) { return l[0] === s; }) || (AFTER[c] || []).some(function (l) { return l[1] === s; }))) { cls += " next"; }
       if (dimming && !passes(s)) { cls += " dim"; } else { shown++; }
       parts.push('<g class="' + cls + '" data-gnode="' + s + '" tabindex="0" role="button" style="--strand:' + strandColor(strandOf(s)) + '" aria-label="' +
         esc(s + ", " + D.standards[s]) + '"><rect x="' + p.x + '" y="' + p.y + '" width="' + NW + '" height="' + NH + '" rx="6"/>' +
@@ -263,20 +249,29 @@
     parts.push("</svg>");
     var nUp = Object.keys(up).length, nDown = Object.keys(down).length, bar;
     if (c) {
-      var rests = nUp ? "rests on " + nUp + " standard" + (nUp === 1 ? "" : "s") + spanOf(up) : "is a starting point: nothing earlier is required for it";
-      var opens = nDown ? "opens up " + nDown + spanOf(down) : "nothing later requires it";
-      bar = '<p><b>' + shortCode(c) + " " + esc(D.standards[c]) + "</b> " + rests + ", and " + opens + "." +
-        (Object.keys(near).length ? " Dashed outlines help but are not required." : "") +
-        (!nUp && !nDown && !Object.keys(near).length ? " No links are known for it." : "") + "</p>" +
+      var rests = nUp ? "rests on " + nUp + " standard" + (nUp === 1 ? "" : "s") + spanOf(up) : "is a starting point: Florida lists nothing before it";
+      var opens = nDown ? "opens up " + nDown + spanOf(down) : "Florida lists nothing after it";
+      bar = '<p><b>' + shortCode(c) + " " + esc(D.standards[c]) + "</b> " + rests + ", and " + opens + ". Its direct links are drawn strongest.</p>" +
         '<button type="button" class="copy" data-std="' + c + '">Open ' + shortCode(c) + '</button><button type="button" class="copy plain" data-clear="1">Clear</button>';
     } else {
       bar = "<p>Choose a standard to light up everything it rests on, back to grade 3, and everything it opens up, through high school. Choose it again to open it.</p>";
     }
+    var dropped = (D.alignment || {}).dropped || 0;
     $("map-graph").innerHTML = '<div class="chain-bar" data-chain-up="' + nUp + '" data-chain-down="' + nDown + '">' + bar + "</div>" +
-      '<figure class="graph"><div class="graph-scroll">' + parts.join("") + "</div><figcaption>Each line runs from a standard to one it leads to, always toward " +
-      "later grades. Solid lines are required, dashed lines help. Links come from the prerequisite graph between the topics each standard is matched to; " +
-      "Florida does not publish prerequisites, so treat them as a guide to order. Standards with no matched topics have no lines.</figcaption></figure>";
+      '<figure class="graph"><div class="graph-scroll">' + parts.join("") + "</div><figcaption>Each line runs from a standard to one that builds on it, " +
+      "left to right. " + SOURCE_NOTE + " Grades 3 to 8 have a column each; high school standards are spread over columns in the order the links " +
+      "give. " + dropped + " of Florida's links between standards are left out because they ran backward, stayed within one grade, or contradicted another link." +
+      "</figcaption></figure>";
     document.documentElement.dataset.mapStandards = String(shown);
+  }
+  // Scroll the map sideways so the chosen standard is in the middle; the page itself does not move.
+  function reveal(s) {
+    var node = document.querySelector('[data-gnode="' + s + '"]'), box = document.querySelector(".graph-scroll");
+    if (node && box && node.getBBox) {
+      var b = node.getBBox();
+      box.scrollLeft = Math.max(0, b.x + b.width / 2 - box.clientWidth / 2);
+    }
+    return node;
   }
 
   function drawView() {
@@ -295,8 +290,8 @@
   function choose(s) {
     if (state.chosen === s) { open(s); return; }
     state.chosen = s; drawGraph(); remember();
-    var again = document.querySelector('[data-gnode="' + s + '"]');
-    if (again) { again.focus(); }
+    var again = reveal(s);
+    if (again) { again.focus({ preventScroll: true }); }
   }
 
   function request(benchmark, gap) {
@@ -349,7 +344,9 @@
     $("map-foot").innerHTML = "<p>" + D.benchmarks.length + " benchmarks in " + Object.keys(D.standards).length + " standards. " +
       "Codes and page numbers point to the Florida Department of Education's <a href=\"" + esc(D.source.pdf) + "\" target=\"_blank\" rel=\"noopener\">" +
       "B.E.S.T. Standards for Mathematics</a>. The descriptions on this page are this project's own short wording; the official " +
-      "text is the standard. Lesson ideas come from <a href=\"https://github.com/withmarbleapp/os-taxonomy\" target=\"_blank\" rel=\"noopener\">" +
+      "text is the standard. Links between standards come from the Vertical Alignment lists in Florida's <a href=\"" +
+      esc((D.alignment || {}).url || "") + "\" target=\"_blank\" rel=\"noopener\">B.E.S.T. Instructional Guides for Mathematics</a>, " +
+      "from the " + ((D.alignment || {}).guides || []).length + " guides published as Word files. Lesson ideas come from <a href=\"https://github.com/withmarbleapp/os-taxonomy\" target=\"_blank\" rel=\"noopener\">" +
       "Marble's os-taxonomy</a> (CC BY-SA 4.0), matched to " + mapped + " of the benchmarks. They were written by AI models and are " +
       "suggestions, not findings about any student.</p>";
   }
@@ -422,6 +419,7 @@
     if (D.standards[picked]) { state.chosen = picked; }
   }
   drawFilters(); drawView(); drawFoot();
+  if (state.view === "connections" && state.chosen) { reveal(state.chosen); }
   var asked = fromHash(hash);
   if (D.standards[asked]) { state.open = asked; drawPanel(); }
   document.documentElement.dataset.map = "ready";

@@ -45,28 +45,85 @@ def _rank(standard):
     return 9 if grade == 912 else grade
 
 
-def links(benchmarks):
-    """Links between standards: A leads to B when a topic of A is a prerequisite of a topic of B in the topic graph.
+def _alignment():
+    path = REFERENCE / "best-alignment.json"
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"benchmarks": {}, "source": {}}
 
-    Florida does not publish prerequisites, so this is the only source. Only links that go forward through the
-    grades are kept: a topic matched to standards in two grades would otherwise make links run backwards.
-    "required" (a hard prerequisite somewhere between them) wins over "helps" (only soft ones).
+
+def _cycle(edges):
+    """One cycle in a set of links, as a list of standards, or None."""
+    after = {}
+    for a, b in sorted(edges):
+        after.setdefault(a, []).append(b)
+    state, path = {}, []
+
+    def visit(node):
+        state[node] = "open"
+        path.append(node)
+        for nxt in after.get(node, ()):
+            if state.get(nxt) == "open":
+                return path[path.index(nxt):] + [nxt]
+            if nxt not in state:
+                found = visit(nxt)
+                if found:
+                    return found
+        state[node] = "done"
+        path.pop()
+        return None
+
+    for node in sorted(after):
+        if node not in state:
+            found = visit(node)
+            if found:
+                return found
+    return None
+
+
+def links(benchmarks, alignment):
+    """Links between standards from Florida's vertical alignment, and the column each standard sits in.
+
+    Benchmark A leads to benchmark B when a guide lists A among B's previous benchmarks or B among A's next ones;
+    their standards are then linked. Grades 3 to 8 take a column each, so links within a grade, or backward in
+    grade, are dropped. High school is one band of courses, so its standards are put in order by the links
+    themselves: where two standards point both ways, the direction more benchmark links support wins (a tie drops
+    both), any cycle loses its weakest link, and each standard's column is the longest chain of links before it.
+    Returns (links, order, dropped).
     """
-    graph = json.loads((REFERENCE / "graph.json").read_text(encoding="utf-8"))["topics"]
-    standards_of = {}
-    for benchmark in benchmarks:
-        for topic in benchmark["topics"]:
-            standards_of.setdefault(topic, set()).add(benchmark["standard"])
-    found = {}
-    for topic, info in graph.items():
-        for needed, strength in info["needs"]:
-            for before in standards_of.get(needed, ()):
-                for after in standards_of.get(topic, ()):
-                    if _rank(before) < _rank(after):
-                        kind = "required" if strength == "hard" else "helps"
-                        if found.get((before, after)) != "required":
-                            found[(before, after)] = kind
-    return [[before, after, kind] for (before, after), kind in sorted(found.items())]
+    standard = {b["code"]: b["standard"] for b in benchmarks}
+    support = {}
+    for focus, lists in alignment.items():
+        for before in lists["previous"]:
+            pair = (standard[before], standard[focus])
+            support[pair] = support.get(pair, 0) + 1
+        for after in lists["next"]:
+            pair = (standard[focus], standard[after])
+            support[pair] = support.get(pair, 0) + 1
+    kept, dropped = {}, 0
+    for (a, b), n in support.items():
+        if a == b:
+            continue
+        if _rank(a) < _rank(b) or (_rank(a) == _rank(b) == 9 and n > support.get((b, a), 0)):
+            kept[(a, b)] = n
+        else:
+            dropped += 1
+    while True:
+        cycle = _cycle(kept)
+        if not cycle:
+            break
+        weakest = min(zip(cycle, cycle[1:]), key=lambda pair: (kept[pair], pair))
+        del kept[weakest]
+        dropped += 1
+    level = {}
+
+    def depth(code):
+        if code not in level:
+            level[code] = max((depth(a) + 1 for (a, b) in kept if b == code and _rank(a) == 9), default=0)
+        return level[code]
+
+    order = {}
+    for code in sorted({b["standard"] for b in benchmarks}):
+        order[code] = _rank(code) - 3 if _rank(code) < 9 else 6 + depth(code)
+    return [[a, b] for a, b in sorted(kept)], order, dropped
 
 
 def data(mapping):
@@ -90,6 +147,8 @@ def data(mapping):
     descriptions = reference.get("standard_descriptions", {})
     pages = reference.get("standard_pages", {})
     details = {code: {"description": descriptions.get(code, ""), "page": pages.get(code)} for code in reference["standards"]}
+    alignment = _alignment()
+    linked, order, dropped = links(benchmarks, alignment["benchmarks"])
     return {
         "grades": sorted({b["grade"] for b in benchmarks}),
         "strands": strands,
@@ -97,7 +156,9 @@ def data(mapping):
         "benchmarks": benchmarks,
         "topics": used,
         "details": details,
-        "links": links(benchmarks),
+        "links": linked,
+        "order": order,
+        "alignment": {**alignment["source"], "dropped": dropped},
         "source": reference["source"],
     }
 
