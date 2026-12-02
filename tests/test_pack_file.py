@@ -78,3 +78,31 @@ def test_python_and_the_page_agree_on_the_themes():
     if done.returncode != 0:
         pytest.skip("node is not installed")
     assert json.loads(done.stdout) == list(pack_file.THEMES)
+
+
+CUSTOM = """
+[theme]
+base = "classic"
+accent = "#8E3B5E"
+font = "Baloo 2"
+strip = "band"
+emblem = '<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="30" fill="#F7B6C8"/></svg>'
+[theme.name]
+en = "Baking"
+es = "Repostería"
+"""
+
+
+def test_a_teachers_own_theme_is_accepted(tmp_path):
+    assert pack_file.load(write(tmp_path, GOOD + CUSTOM))["theme"]["font"] == "Baloo 2"
+
+
+@pytest.mark.parametrize("change, message", [
+    (lambda s: s.replace('strip = "band"', 'strip = "lasers"'), "strip"),
+    (lambda s: s.replace('font = "Baloo 2"', 'font = "Baloo<script>"'), "font"),
+    (lambda s: s.replace('<circle cx="50" cy="50" r="30" fill="#F7B6C8"/>', "<script>alert(1)</script>"), "picture"),
+    (lambda s: s.replace('accent = "#8E3B5E"', 'sparkle = "yes"'), "sparkle"),
+])
+def test_a_broken_theme_is_refused_with_a_reason(tmp_path, change, message):
+    with pytest.raises(pack_file.PackError, match=message):
+        pack_file.load(write(tmp_path, GOOD + change(CUSTOM)))

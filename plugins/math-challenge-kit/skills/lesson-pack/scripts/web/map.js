@@ -5,9 +5,8 @@
   var D = JSON.parse(document.getElementById("map-data").textContent);
   var $ = function (id) { return document.getElementById(id); };
   var STRAND_VAR = { NSO: "--nso", FR: "--fr", AR: "--ar", F: "--f", M: "--m", GR: "--gr", DP: "--dp" };
-  var THEMES = { classic: "no theme", football: "American football", soccer: "soccer" };
   var LANGS = { en: "English", es: "Spanish", both: "English and Spanish side by side" };
-  var state = { grade: "all", query: "", open: null, theme: "classic", lang: "both" };
+  var state = { grade: "all", query: "", open: null, theme: "", lang: "both" };
 
   function esc(text) { return String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
   function strandColor(code) { return "var(" + STRAND_VAR[code] + ")"; }
@@ -60,7 +59,8 @@
   }
 
   function request(benchmark, gap) {
-    var theme = state.theme === "classic" ? "" : " Theme: " + THEMES[state.theme] + ".";
+    var love = state.theme.trim().replace(/[.\s]+$/, "");
+    var theme = love ? " Theme: " + love + ". Set the problems in that world and make the pages look like it." : "";
     return "Make a lesson pack for grade " + benchmark.grade + " content, Florida benchmark " + benchmark.code + ": " +
       benchmark.summary + " The gap: " + (gap || "[describe what your student does]") + "." + theme +
       " Language: " + LANGS[state.lang] + ".";
@@ -81,8 +81,8 @@
     }
     box.style.setProperty("--strand", strandColor(strandOf(s)));
     var parts = ['<div class="detail-head"><div><p class="code">' + s + " · Grade " + gradeOf(s) + " · " + esc(D.strands[strandOf(s)]) +
-      "</p><h2>" + esc(D.standards[s]) + '</h2></div><div class="ask"><div class="row">Requests ask for: ' +
-      choice("theme", { classic: "No theme", football: "Football", soccer: "Soccer" }, state.theme) + "</div>" +
+      "</p><h2>" + esc(D.standards[s]) + '</h2></div><div class="ask"><label class="row love">What does your student love? ' +
+      '<input id="map-theme" type="text" maxlength="60" placeholder="optional: dinosaurs, baking, basketball, music" value="' + esc(state.theme) + '"></label>' +
       '<div class="row">In: ' + choice("lang", { en: "English", es: "Spanish", both: "Both" }, state.lang) + "</div></div></div>"];
     benchmarksOf(s).forEach(function (b) {
       var ideas = [];
@@ -139,7 +139,6 @@
     if (!t) { return; }
     if (t.dataset.grade) { state.grade = t.dataset.grade; drawGrades(); drawMatrix(); return; }
     if (t.dataset.std) { open(t.dataset.std); $("map-detail").scrollIntoView({ block: "start", behavior: "smooth" }); return; }
-    if (t.dataset.theme) { state.theme = t.dataset.theme; drawDetail(); return; }
     if (t.dataset.lang) { state.lang = t.dataset.lang; drawDetail(); return; }
     if (t.dataset.copy !== undefined) {
       var parts = t.dataset.copy.split("|"), b = D.benchmarks.find(function (x) { return x.code === parts[0]; });
@@ -148,6 +147,8 @@
     }
   });
   $("map-search").addEventListener("input", function (e) { state.query = e.target.value; drawMatrix(); });
+  // The theme box is redrawn with the detail panel, so its typing is caught on the document.
+  document.addEventListener("input", function (e) { if (e.target.id === "map-theme") { state.theme = e.target.value; } });
 
   var asked = fromHash(location.hash || "");
   if (D.standards[asked]) { state.open = asked; }

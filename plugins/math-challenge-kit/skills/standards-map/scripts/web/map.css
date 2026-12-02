@@ -62,6 +62,9 @@ h1 { margin: 0; font-size: clamp(1.8rem, 4.5vw, 2.6rem); line-height: 1.1; font-
 .detail-head .code { margin: 0 0 .15rem; font-weight: 700; color: var(--strand); letter-spacing: .03em; }
 .ask { display: flex; flex-direction: column; gap: .35rem; }
 .ask .row { display: flex; flex-wrap: wrap; gap: .4rem .8rem; align-items: center; font-size: .85rem; color: var(--muted); }
+.love { gap: .5rem; }
+.love input { font: inherit; font-size: .9rem; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 8px;
+  padding: .35rem .6rem; min-width: 0; width: 18rem; max-width: 100%; }
 .bench { border-top: 1px solid var(--line); padding-top: .9rem; display: flex; flex-direction: column; gap: .55rem; }
 .bench:first-of-type { border-top: 0; padding-top: 0; }
 .bench h3 { margin: 0; font-size: 1rem; line-height: 1.4; font-weight: 500; }

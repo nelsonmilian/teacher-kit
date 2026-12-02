@@ -19,6 +19,60 @@ REFERENCE = Path(__file__).resolve().parent.parent / "reference"
 LEVELS = ("practice", "stretch", "challenge")
 # The built-in themes. web/themes.js defines them; a test keeps the two lists the same.
 THEMES = ("classic", "football", "soccer")
+THEME_SETTINGS = ("base", "name", "accent", "accent2", "tint", "font", "emblem", "strip", "levels")
+STRIPS = ("ruler", "field", "pitch", "band")
+_HEX = re.compile(r"^#[0-9A-Fa-f]{6}$")
+_FONT = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 ]{1,39}$")
+# A theme's picture may only use simple shapes with plain attributes. The page checks it again.
+_SHAPES = {"svg", "g", "path", "circle", "ellipse", "rect", "line", "polyline", "polygon"}
+_PICTURE_ATTRIBUTES = {"xmlns", "viewbox", "d", "cx", "cy", "r", "rx", "ry", "x", "y", "width", "height", "x1", "y1", "x2", "y2",
+                       "points", "fill", "stroke", "stroke-width", "stroke-linecap", "stroke-linejoin", "fill-rule", "opacity",
+                       "fill-opacity", "stroke-opacity", "transform", "aria-hidden"}
+
+
+def _check_picture(svg):
+    def refuse(why):
+        raise PackError(f"The theme's picture {why} It may only use svg, g, path, circle, ellipse, rect, line, polyline and polygon.")
+    if not isinstance(svg, str) or not re.match(r"^\s*<svg[\s>]", svg) or not re.search(r"</svg>\s*$", svg):
+        refuse("must be one <svg> drawing.")
+    tags = re.findall(r"<\s*/?\s*([a-zA-Z][\w:-]*)([^>]*)>", svg)
+    if re.sub(r"<[^>]*>", "", svg).strip():
+        refuse("has text or markup outside its shapes.")
+    for name, attrs in tags:
+        if name.lower() not in _SHAPES:
+            refuse(f"uses <{name}>.")
+        for attr, value in re.findall(r'([a-zA-Z][\w:-]*)\s*=\s*"([^"]*)"', attrs):
+            if attr.lower() not in _PICTURE_ATTRIBUTES:
+                refuse(f"uses the attribute {attr}.")
+            if re.search(r"url\(|javascript:|[<>&]", value, re.I):
+                refuse("has a value that points elsewhere.")
+
+
+def _check_theme(theme):
+    if theme is None or isinstance(theme, str):
+        base = theme or "classic"
+    elif isinstance(theme, dict):
+        unknown = sorted(set(theme) - set(THEME_SETTINGS))
+        if unknown:
+            raise PackError(f"The theme has settings the kit does not know: {', '.join(unknown)}. It can set: {', '.join(THEME_SETTINGS)}.")
+        base = theme.get("base", "classic")
+        for key in ("accent", "accent2", "tint"):
+            if key in theme and not (isinstance(theme[key], str) and _HEX.match(theme[key])):
+                raise PackError(f"The theme's {key} must be a colour written like #2C64A8.")
+        if "font" in theme and not (isinstance(theme["font"], str) and _FONT.match(theme["font"])):
+            raise PackError("The theme's font must be the plain name of a Google font, such as Baloo 2.")
+        if "strip" in theme and theme["strip"] not in STRIPS:
+            raise PackError(f"The theme's strip must be one of: {', '.join(STRIPS)}.")
+        if "emblem" in theme:
+            _check_picture(theme["emblem"])
+        if "name" in theme:
+            name = theme["name"]
+            if not isinstance(name, dict) or not all(isinstance(name.get(l), str) and name[l].strip() for l in LANGUAGES):
+                raise PackError("The theme's name needs en and es.")
+    else:
+        raise PackError('theme must be a name such as "classic", or a [theme] table.')
+    if str(base).strip().lower() not in THEMES:
+        raise PackError(f"There is no theme {base!r} to start from. Choose one of: {', '.join(THEMES)}.")
 LANGUAGES = ("en", "es")
 # TOML turns \f, \b and \t in a double-quoted string into control characters, so "\frac" would silently become
 # a form feed followed by "rac". Any of these in a pack's text means LaTeX was written in the wrong kind of string.
@@ -99,10 +153,7 @@ def check(pack, name="pack"):
     unknown = [code for code in pack.get("benchmarks", []) if known is not None and code not in known]
     if unknown:
         raise PackError(f"Not a Florida B.E.S.T. math benchmark for grades 3 to 8: {', '.join(unknown)}.")
-    theme = pack.get("theme")
-    base = theme if isinstance(theme, str) else (theme or {}).get("base", "classic")
-    if str(base).strip().lower() not in THEMES:
-        raise PackError(f"There is no theme {base!r}. Choose one of: {', '.join(THEMES)}.")
+    _check_theme(pack.get("theme"))
     return pack
 
 

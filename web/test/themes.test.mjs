@@ -29,7 +29,7 @@ test("level names can be changed one at a time", () => {
   assert.equal(theme.levels.challenge.en, "Boss level");
   assert.equal(theme.levels.practice.en, "Practice");
 });
-test("a setting the kit does not know is refused", () => assert.throws(() => T.resolve({ base: "classic", font: "Comic Sans" }), /font/));
+test("a setting the kit does not know is refused", () => assert.throws(() => T.resolve({ base: "classic", sparkle: "yes" }), /sparkle/));
 test("changing one pack's theme does not change the built-in theme", () => {
   T.resolve({ base: "classic", accent: "#123456" });
   assert.notEqual(T.THEMES.classic.palette.accent, "#123456");
@@ -53,3 +53,38 @@ test("the lesson gets colours that read on its dark stage", () => {
   const colors = T.lessonColors(T.resolve("soccer"));
   for (const key of ["ink", "accent", "accent2", "muted", "good", "bad", "background"]) assert.match(colors[key], /^#[0-9A-F]{6}$/i);
 });
+
+const CUPCAKE = '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><polygon points="25,55 75,55 68,92 32,92" fill="#C98B4E"/>' +
+  '<ellipse cx="50" cy="48" rx="30" ry="18" fill="#F7B6C8"/><circle cx="50" cy="26" r="7" fill="#C62828"/></svg>';
+const BAKING = { base: "classic", name: { en: "Baking", es: "Repostería" }, accent: "#8E3B5E", accent2: "#B5541C", tint: "#FBEFF3",
+  font: "Baloo 2", emblem: CUPCAKE, strip: "band",
+  levels: { practice: { en: "Mix", es: "Mezclar" }, stretch: { en: "Bake", es: "Hornear" }, challenge: { en: "Decorate", es: "Decorar" } } };
+
+test("a teacher's own theme sets its name, colours, font, picture, strip and level names", () => {
+  const theme = T.resolve(BAKING);
+  assert.deepEqual(theme.label, { en: "Baking", es: "Repostería" });
+  assert.equal(theme.palette.accent, "#8E3B5E");
+  assert.match(theme.display, /"Baloo 2"/);
+  assert.match(T.fontLink(theme), /family=Baloo\+2/);
+  assert.equal(theme.emblem, CUPCAKE);
+  assert.match(theme.strip, /strip-band/);
+  assert.equal(theme.levels.challenge.en, "Decorate");
+});
+test("any built-in strip can be used, and an unknown one is refused", () => {
+  assert.match(T.resolve({ strip: "field" }).strip, /strip-field/);
+  assert.throws(() => T.resolve({ strip: "lasers" }), /strip/);
+});
+test("a font name that is not a plain font name is refused", () =>
+  assert.throws(() => T.resolve({ font: "Roboto&display=swap&x=<script>" }), /font/));
+test("a picture may only use simple shapes", () => {
+  for (const bad of ['<svg viewBox="0 0 10 10"><script>alert(1)</script></svg>',
+                     '<svg viewBox="0 0 10 10"><circle r="3" onload="alert(1)"/></svg>',
+                     '<svg viewBox="0 0 10 10"><image href="https://x.example/a.png"/></svg>',
+                     '<svg viewBox="0 0 10 10"><rect width="5" height="5" fill="url(https://x.example)"/></svg>',
+                     '<svg viewBox="0 0 10 10"><rect width="5" height="5" style="fill:red"/></svg>',
+                     "<div>not a picture</div>"]) {
+    assert.throws(() => T.resolve({ emblem: bad }), /picture/, bad);
+  }
+});
+test("a theme name in each language is needed when a theme is given a name", () =>
+  assert.throws(() => T.resolve({ name: { en: "Baking" } }), /name/));

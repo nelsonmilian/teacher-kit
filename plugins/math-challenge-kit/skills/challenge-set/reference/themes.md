@@ -1,65 +1,74 @@
 # Themes: writing a pack around what a student loves
 
-A student who loves football will work harder on a page about football. A theme has two halves:
+A student who loves something works harder on a page about it. A theme can be anything the teacher
+or the student chooses: dinosaurs, baking, basketball, music, horses, space, a video game world.
+A theme has two halves:
 
-1. **The look.** One line in the pack, `theme = "football"`, changes the colours, the type, the
-   picture at the top, the strip under it and the names of the three levels.
-2. **The world.** The problems themselves are about the thing the student loves. This half is
-   yours to write, and it matters more than the look.
+1. **The world.** The problems happen in it. This half matters most, and it is all writing.
+2. **The look.** A `[theme]` table sets the page's name, colours, title font, picture, strip and the
+   names of the three levels.
 
-## The built-in looks
+The kit has two ready-made looks, `football` (American football) and `soccer`. They are examples of
+what a theme can be, not a menu. For anything else, make the theme for it.
 
-| `theme =` | For | The three levels |
-| --- | --- | --- |
-| `"classic"` | anything; the default | Practice, Stretch, Challenge |
-| `"football"` | American football, flag football | Warm-up, Game time, Overtime |
-| `"soccer"` | soccer, fútbol | Warm-up, Second half, Penalty kicks |
-
-**"Football" means two sports.** In the United States it means American football. For many
-families, and always in Spanish, *fútbol* means soccer. When a teacher says "football", ask
-which one, unless the conversation already makes it clear.
-
-For any other interest (dinosaurs, music, space, horses, video games, cooking), start from
-`classic` and change its colours and level names in a `[theme]` table:
+## Making a theme for any interest
 
 ```toml
 [theme]
-base = "classic"
-accent = "#6A3FB5"      # headings, number badges, level tags
-accent2 = "#9C2F5E"     # the Spanish title, and Spanish text beside English
-tint = "#F1ECFA"        # light backgrounds
+base = "classic"                 # start from classic; football and soccer can be a base too
+accent = "#8E3B5E"               # headings, number badges, level tags. Dark enough to read as text on white
+accent2 = "#B5541C"              # the Spanish title, and Spanish text beside English
+tint = "#FBEFF3"                 # light backgrounds: the worked example, level tags
+font = "Baloo 2"                 # any Google font, by its plain name, for the title and badges
+strip = "band"                   # the strip under the title: band, ruler, field or pitch
+emblem = '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><polygon points="25,55 75,55 68,92 32,92" fill="#C98B4E"/><ellipse cx="50" cy="48" rx="30" ry="18" fill="#F7B6C8"/><circle cx="50" cy="26" r="7" fill="#C62828"/></svg>'
+
+[theme.name]
+en = "Baking"
+es = "Repostería"
+
 [theme.levels.practice]
-en = "Launch"
-es = "Despegue"
+en = "Mix"
+es = "Mezclar"
 [theme.levels.stretch]
-en = "Orbit"
-es = "Órbita"
+en = "Bake"
+es = "Hornear"
 [theme.levels.challenge]
-en = "Deep space"
-es = "Espacio profundo"
+en = "Decorate"
+es = "Decorar"
 ```
 
-Colours are written `#RRGGBB`. Keep `accent` dark enough to read as text on white. A level
-name is at most 30 letters, in both languages.
+- **The picture** (`emblem`) is a small drawing you write in SVG, about 100 by 100, in a few flat
+  shapes: a cupcake, a dinosaur's head, a basketball, a guitar, a rocket. It may only use `svg`, `g`,
+  `path`, `circle`, `ellipse`, `rect`, `line`, `polyline` and `polygon`, with plain attributes such as
+  `fill`, `stroke`, `points`, `d` and `transform`. No text, images, links, styles or scripts. Keep
+  it simple and recognisable at the size of a thumb. Write it in single quotes.
+- **The font** is any Google font. Pick one that suits the world (a rounded one for baking, a blocky
+  one for video games) and is easy for children to read. If a font cannot load, the page falls back
+  to a plain one.
+- **Level names** are three short steps that feel like the world: Mix, Bake, Decorate; Warm-up,
+  Game time, Overtime; Launch, Orbit, Deep space. Up to 30 letters each, in both languages.
+- **Colours** are `#RRGGBB`. Keep `accent` dark enough to read as text on white.
+- Leave out anything you do not want to change: it keeps the base theme's choice.
 
 ## Writing the world
 
 **The math stays the point.** Pick the gap and the benchmark first, exactly as for any pack.
 The theme supplies the situation, never the difficulty. A student who knows nothing about the
-sport must still be able to solve every problem from what the problem says.
+interest must still be able to solve every problem from what the problem says.
 
-**Every number must be true to the world.** A student who loves a sport knows its rules, and
-one wrong fact loses them. Use the facts below. When you are not sure of one, leave it out.
+**Every fact must be true to the world.** A student who loves a subject knows it, and one wrong fact
+loses them. If you are not sure of a fact, leave it out. For the ready-made sports, the facts are below.
 
-**No real people, teams, leagues or brands.** Invent teams with a local flavour (the Miami
-Pelicans, the Flamingos) and give players varied first names, girls and boys, on every team.
-Never use a student's own name.
+**No real people, teams, brands or characters.** Invent names and places with a local flavour (the
+Miami Pelicans, the Flamingos, Abuela's bakery). Give people varied first names. Never use a
+student's own name. A video game or film world gets its own invented version, not its real names.
 
-**Use the world's own measures.** Football has yards, downs, carries, completions and points.
-Soccer has minutes, shots, saves, goals and league points. These make natural rates, ratios
-and percents, which is why they suit grades 5 to 8.
+**Use the world's own measures.** Baking has cups, batches, oven minutes and dozens. Sports have
+points, minutes and percentages. Music has beats, measures and tempo. These make natural rates,
+ratios, fractions and percents.
 
-**One theme per pack.** Do not mix a football problem into a soccer pack.
+**One theme per pack.** Every problem, the worked example and the lesson live in the same world.
 
 ### American football facts
 
@@ -68,7 +77,6 @@ and percents, which is why they suit grades 5 to 8.
 - A team has 4 downs to gain 10 yards. Gaining them earns a new first down.
 - 11 players per side on the field. Flag football is usually played 5 or 7 a side, with no tackling.
 - Professional and college games have four 15-minute quarters. High school quarters are usually 12 minutes.
-- Words: passing play, running play, carry, completion, quarterback, running back, kicker, playbook, drive.
 - In Spanish: fútbol americano, anotación (touchdown), gol de campo, yarda, mariscal de campo, corredor, pateador or pateadora, pase completo, acarreo, jugada de pase, jugada de carrera.
 
 ### Soccer facts
@@ -77,8 +85,10 @@ and percents, which is why they suit grades 5 to 8.
 - 11 players per side, one of them the goalkeeper. Youth games are often smaller, such as 7 or 9 a side.
 - A penalty kick is taken from 11 meters (12 yards). A shootout is 5 kicks each, then one at a time.
 - League tables usually give 3 points for a win, 1 for a draw and 0 for a loss.
-- Words: shot, shot on target, save, assist, possession, corner kick, penalty kick, clean sheet.
 - In Spanish: fútbol, gol, tiro, tiro a puerta, atajada, portero or portera, asistencia, posesión, saque de esquina, penal, cancha, partido, empate.
+
+**"Football" means two sports.** In the United States it means American football. For many
+families, and always in Spanish, *fútbol* means soccer. Ask which one when it is not clear.
 
 ## Ask, or use what the plan says
 

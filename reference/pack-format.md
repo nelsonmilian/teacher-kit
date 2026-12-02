@@ -9,7 +9,27 @@ answer key and checks. The page runs every answer check each time it opens.
 ```toml
 grade = 6                          # the grade level of the content, not the student's own grade
 benchmarks = ["MA.6.AR.3.3"]       # only codes that scripts/lookup.py returned
-theme = "football"                 # how the page looks: classic, football or soccer. See reference/themes.md
+
+[theme]                            # any interest: here, baking. See reference/themes.md
+base = "classic"
+accent = "#8E3B5E"
+accent2 = "#B5541C"
+tint = "#FBEFF3"
+font = "Baloo 2"
+strip = "band"
+emblem = '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><polygon points="25,55 75,55 68,92 32,92" fill="#C98B4E"/><ellipse cx="50" cy="48" rx="30" ry="18" fill="#F7B6C8"/><circle cx="50" cy="26" r="7" fill="#C62828"/></svg>'
+[theme.name]
+en = "Baking"
+es = "Repostería"
+[theme.levels.practice]
+en = "Mix"
+es = "Mezclar"
+[theme.levels.stretch]
+en = "Bake"
+es = "Hornear"
+[theme.levels.challenge]
+en = "Decorate"
+es = "Decorar"
 
 [title]
 en = "Scaling a recipe"
@@ -115,7 +135,8 @@ A check is JavaScript that **works the answer out** from the numbers in the prob
 - Every problem has text, a `work` line and exactly three hints in English and in Spanish.
 - The pack has a worked example with text and two to five steps in both languages, and its answer checks.
 - `benchmarks` may only hold codes from the kit's map.
-- `theme` must be a built-in theme, or a `[theme]` table as `reference/themes.md` shows.
+- `theme` is one of the ready-made looks (`classic`, `football`, `soccer`), or a `[theme]` table for
+  any interest, as `reference/themes.md` shows. Its picture may only use simple shapes.
 - The key prints the answer from the checked value in the form `show_as` asks for. If the value
   cannot take that form (1/3 as a decimal), the check fails.
 - If any answer is not confirmed, the page hides the worksheet and the key and says which one failed.
