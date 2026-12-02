@@ -29,6 +29,101 @@
       esc(words || "Official text") + ", p. " + page + "</a>";
   }
 
+  /* ---------- how standards connect ---------- */
+
+  // Links come from the topic prerequisite graph: [before, after, "required" | "helps"], always forward in grade.
+  var BEFORE = {}, AFTER = {};
+  (D.links || []).forEach(function (l) {
+    (AFTER[l[0]] = AFTER[l[0]] || []).push(l);
+    (BEFORE[l[1]] = BEFORE[l[1]] || []).push(l);
+  });
+  function rank(s) { var g = gradeOf(s); return g === 912 ? 9 : g; }
+  function shortCode(s) { return s.replace("MA.", ""); }
+  function clip(text, n) { return text.length > n ? text.slice(0, n - 1).trim() + "…" : text; }
+
+  // The standards one and two steps before and after this one. Two steps follow required links only.
+  function neighbourhood(s) {
+    var place = {}, cols = { "-2": [], "-1": [], "0": [s], "1": [], "2": [] };
+    place[s] = 0;
+    function add(list, at) { list.forEach(function (x) { if (!(x in place)) { place[x] = at; cols[at].push(x); } }); }
+    add((BEFORE[s] || []).map(function (l) { return l[0]; }), -1);
+    add((AFTER[s] || []).map(function (l) { return l[1]; }), 1);
+    // A second step is drawn only beside a short first step: more arrows than that crowd the gap into a tangle.
+    var back = [], on = [], ROOM = 4;
+    if (cols["-1"].length <= ROOM) {
+      cols["-1"].forEach(function (x) { (BEFORE[x] || []).forEach(function (l) { if (l[2] === "required") { back.push(l[0]); } }); });
+    }
+    if (cols["1"].length <= ROOM) {
+      cols["1"].forEach(function (x) { (AFTER[x] || []).forEach(function (l) { if (l[2] === "required") { on.push(l[1]); } }); });
+    }
+    add(back, -2); add(on, 2);
+    // Required links first, so a column cut short keeps the strongest ones; then in grade order.
+    var strength = {};
+    (BEFORE[s] || []).forEach(function (l) { strength[l[0]] = l[2] === "required" ? 0 : 1; });
+    (AFTER[s] || []).forEach(function (l) { strength[l[1]] = l[2] === "required" ? 0 : 1; });
+    Object.keys(cols).forEach(function (k) {
+      cols[k].sort(function (a, b) { return (strength[a] || 0) - (strength[b] || 0) || rank(a) - rank(b) || a.localeCompare(b); });
+    });
+    return { place: place, cols: cols };
+  }
+
+  function pathway(s) {
+    var n = neighbourhood(s), CAP = 6, W = 780, NW = 136, NH = 46, GAP = 12, TOP = 26;
+    var used = [-2, -1, 0, 1, 2].filter(function (d) { return n.cols[d].length; });
+    var step = used.length > 1 ? (W - NW) / (used.length - 1) : 0;
+    var heads = { "-2": "Two steps back", "-1": "Builds on", "0": "This standard", "1": "Leads to", "2": "Two steps on" };
+    var pos = {}, tallest = 0, parts = [];
+    used.forEach(function (d, i) {
+      var x = used.length > 1 ? i * step : (W - NW) / 2, shown = n.cols[d].slice(0, CAP);
+      tallest = Math.max(tallest, shown.length + (n.cols[d].length > CAP ? 1 : 0));
+      parts.push('<text class="ph" x="' + (x + NW / 2) + '" y="14" text-anchor="middle">' + heads[d] + "</text>");
+      shown.forEach(function (std, r) { pos[std] = { x: x, y: TOP + r * (NH + GAP) }; });
+      if (n.cols[d].length > CAP) {
+        parts.push('<text class="pm" x="' + (x + NW / 2) + '" y="' + (TOP + CAP * (NH + GAP) + 16) + '" text-anchor="middle">+' +
+          (n.cols[d].length - CAP) + " more</text>");
+      }
+    });
+    var H = TOP + Math.max(1, tallest) * (NH + GAP) + 8, edges = [];
+    (D.links || []).forEach(function (l) {
+      var a = pos[l[0]], b = pos[l[1]];
+      if (!a || !b || n.place[l[1]] !== n.place[l[0]] + 1) { return; }
+      var x1 = a.x + NW, y1 = a.y + NH / 2, x2 = b.x - 4, y2 = b.y + NH / 2, mid = (x1 + x2) / 2;
+      edges.push('<path class="pe ' + l[2] + '" d="M' + x1 + " " + y1 + " C" + mid + " " + y1 + " " + mid + " " + y2 + " " + x2 + " " + y2 +
+        '" marker-end="url(#pw-arrow)"/>');
+    });
+    var nodes = Object.keys(pos).map(function (std) {
+      var p = pos[std];
+      return '<g class="pn' + (std === s ? " sel" : "") + '" data-node="' + std + '" tabindex="0" role="button" style="--strand:' + strandColor(strandOf(std)) +
+        '" aria-label="' + esc(std + ", " + D.standards[std]) + '"><rect x="' + p.x + '" y="' + p.y + '" width="' + NW + '" height="' + NH + '" rx="8"/>' +
+        '<text class="pc" x="' + (p.x + 9) + '" y="' + (p.y + 18) + '">' + shortCode(std) + "</text>" +
+        '<text class="pt" x="' + (p.x + 9) + '" y="' + (p.y + 35) + '">' + esc(clip(D.standards[std], 21)) + "</text></g>";
+    });
+    var before = (BEFORE[s] || []).length, after = (AFTER[s] || []).length;
+    var claim = before || after
+      ? D.standards[s] + " builds on " + before + " standard" + (before === 1 ? "" : "s") + " and leads to " + after + "."
+      : "No links are known for " + D.standards[s] + ".";
+    var svg = '<svg class="pw" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + esc(claim) + '">' +
+      '<defs><marker id="pw-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">' +
+      '<path d="M0 0 L8 4 L0 8 Z" fill="currentColor"/></marker></defs>' + edges.join("") + parts.join("") + nodes.join("") + "</svg>";
+    function list(title, items, side) {
+      if (!items.length) { return ""; }
+      return '<p class="pl"><b>' + title + ":</b> " + items.map(function (l) {
+        var other = l[side];
+        return '<button type="button" class="pl-std" data-std="' + other + '">' + shortCode(other) + " " + esc(D.standards[other]) +
+          (l[2] === "helps" ? " (helps)" : "") + "</button>";
+      }).join(" ") + "</p>";
+    }
+    if (!before && !after) {
+      return '<section class="pathway"><h3>How it connects</h3><p class="none">No links are known for this standard: none of its ' +
+        "benchmarks is matched to a topic with prerequisites in the topic graph.</p></section>";
+    }
+    return '<section class="pathway"><h3>How it connects</h3><figure>' + '<div class="pw-scroll">' + svg + "</div>" +
+      "<figcaption>Read left to right. A solid arrow means the earlier standard's skills are needed for the later one; a dashed arrow means " +
+      "they help. Click a standard to open it. Links come from the prerequisite graph between the topics each standard is matched to; " +
+      "Florida does not publish prerequisites, so treat them as a guide to order.</figcaption></figure>" +
+      list("Builds on", BEFORE[s] || [], 0) + list("Leads to", AFTER[s] || [], 1) + "</section>";
+  }
+
   function matches(standard) {
     var q = state.query.trim().toLowerCase();
     if (!q) { return true; }
@@ -102,7 +197,7 @@
       'placeholder="optional: dinosaurs, baking, basketball, music" value="' + esc(state.theme) + '"></label>' +
       '<div class="seg" role="group" aria-label="Language">' + ["en", "es", "both"].map(function (k) {
         return '<button type="button" data-lang="' + k + '" aria-pressed="' + (state.lang === k) + '">' + { en: "English", es: "Spanish", both: "Both" }[k] + "</button>";
-      }).join("") + "</div></div>"];
+      }).join("") + "</div></div>" + pathway(s)];
     benchmarksOf(s).forEach(function (b) {
       var ideas = [];
       b.topics.forEach(function (id) {
@@ -165,12 +260,14 @@
 
   document.addEventListener("click", function (event) {
     if (event.target.id === "map-backdrop") { close(); return; }
+    var node = event.target.closest && event.target.closest("[data-node]");
+    if (node) { open(node.getAttribute("data-node")); $("map-detail").scrollTop = 0; return; }
     var t = event.target.closest("button");
     if (!t) { return; }
     if (t.id === "map-close") { close(); return; }
     if (t.dataset.grade) { state.grade = t.dataset.grade; drawFilters(); drawCards(); return; }
     if (t.dataset.strand) { state.strand = t.dataset.strand; drawFilters(); drawCards(); return; }
-    if (t.dataset.std) { open(t.dataset.std); return; }
+    if (t.dataset.std) { open(t.dataset.std); $("map-detail").scrollTop = 0; return; }
     if (t.dataset.lang) { state.lang = t.dataset.lang; drawPanel(); return; }
     if (t.dataset.copy !== undefined) {
       var parts = t.dataset.copy.split("|"), b = D.benchmarks.find(function (x) { return x.code === parts[0]; });
@@ -178,7 +275,11 @@
       copy(request(b, gap), t);
     }
   });
-  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && state.open) { close(); } });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && state.open) { close(); return; }
+    var node = e.target.closest && e.target.closest("[data-node]");
+    if (node && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); open(node.getAttribute("data-node")); $("map-detail").scrollTop = 0; }
+  });
   $("map-search").addEventListener("input", function (e) { state.query = e.target.value; drawCards(); });
   document.addEventListener("input", function (e) { if (e.target.id === "map-theme") { state.theme = e.target.value; } });
 

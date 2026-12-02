@@ -21,7 +21,7 @@ installed: the page does its work in the browser that opens it.
 | "She loves soccer. Make it about soccer." | The same pack written in her world, drawn in a soccer look. |
 | "Write six challenge problems on grade 6 ratios for a strong 4th grader." | Original contest-style problems, each answer checked two different ways. |
 | "This student has multi-digit multiplication secure. What are they ready for?" | Topics whose requirements are met, including ones above their grade, from a map of what builds on what. |
-| "Show me the standards so I can pick what to teach." | The Standards Map: every Florida benchmark from grade 3 through high school by strand and grade, with the mistakes students commonly make on each, and a button that copies a request for a lesson pack. High school has fewer ready lesson ideas: the topic dataset stops around algebra 1, so for most high school benchmarks the teacher describes the gap. |
+| "Show me the standards so I can pick what to teach." | The Standards Map: a card for every Florida standard from grade 3 through high school, each with a short description and a link to its page in the official document. Open one to see what it builds on and leads to, its benchmarks, the mistakes students commonly make on each, and a button that copies a request for a lesson pack. High school has fewer ready lesson ideas: the topic dataset stops around algebra 1, so for most high school benchmarks the teacher describes the gap. |
 | "Is the kit working here?" | A check of what can run on your computer or in your claude.ai conversation. |
 
 The content runs from grade 3 through high school, because the students this was built for are often
@@ -144,7 +144,7 @@ tools/                        build the reference data, copy scripts into skills
 | Page builder | `src/build_page.py` | Puts a pack, its lesson and the kit into one HTML file. |
 | Pack checker | `src/pack_file.py` | Checks a pack file's structure before anything is built. |
 | Answer checker for Node | `src/check_answers.mjs` | Runs every answer check outside the browser, for CI and for Claude Code. |
-| Standards map | `src/build_map.py`, `web/map.js` | Builds the map page from the benchmark map, the topics and `reference/best-topics.json`, which matches each benchmark to up to three topics. |
+| Standards map | `src/build_map.py`, `web/map.js` | Builds the map page from the benchmark map, the topics and `reference/best-topics.json`, which matches each benchmark to up to three topics. Links between standards come from the topics' prerequisite graph: A leads to B when a topic of A is needed for a topic of B. Florida publishes no prerequisites, so the map says these are a guide to order. |
 | Lookup, privacy scan, plans | `src/lookup.py`, `src/privacy_scan.py`, `src/learner_plan.py` | Read-only tools the skills use. |
 
 Choices worth knowing about:

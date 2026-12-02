@@ -106,3 +106,20 @@ def test_the_standards_map_draws_every_standard_and_opens_one_from_its_address(s
     standards = json.loads((ROOT / "reference" / "best-math.json").read_text(encoding="utf-8"))["standards"]
     assert f'data-map-standards="{len(standards)}"' in html_tag
     assert "Ratios and unit rates" in dom.split('id="map-detail"')[1][:4000]
+
+
+def test_an_open_standard_draws_how_it_connects(server):
+    _, errors, dom = open_page(f"{server}/standards-map.html#MA-4-FR-2")
+    assert errors == [], errors
+    panel = dom.split('id="map-detail"')[1].split("</aside>")[0]
+    assert 'class="pn sel" data-node="MA.4.FR.2"' in panel
+    assert 'data-node="MA.3.FR.1"' in panel and 'data-node="MA.5.FR.2"' in panel
+    assert "Two steps on" in panel
+
+
+def test_a_crowded_standard_keeps_its_diagram_to_one_step_each_way(server):
+    _, errors, dom = open_page(f"{server}/standards-map.html#MA-6-AR-3")
+    assert errors == [], errors
+    panel = dom.split('id="map-detail"')[1].split("</aside>")[0]
+    assert 'class="pn sel" data-node="MA.6.AR.3"' in panel
+    assert "Two steps" not in panel
