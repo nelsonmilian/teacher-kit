@@ -72,3 +72,17 @@ def test_command_line_uses_the_mapping_in_the_reference_folder(tmp_path):
     done = subprocess.run([sys.executable, str(SCRIPT), "--out", str(out)], capture_output=True, text=True)
     assert done.returncode == 0, done.stdout + done.stderr
     assert 'id="map-data"' in out.read_text(encoding="utf-8")
+
+
+def test_every_benchmark_and_standard_cites_its_page_in_the_official_document():
+    found = data(build_map.build({}))
+    assert found["source"]["pdf"].startswith("https://") and found["source"]["pdf"].endswith(".pdf")
+    assert all(isinstance(b["page"], int) and 1 <= b["page"] <= 216 for b in found["benchmarks"])
+    assert all(isinstance(d["page"], int) for d in found["details"].values())
+    assert next(b for b in found["benchmarks"] if b["code"] == "MA.6.AR.3.1")["page"] == 78
+
+
+def test_every_standard_has_a_one_sentence_description():
+    found = data(build_map.build({}))
+    assert set(found["details"]) == set(found["standards"])
+    assert all(d["description"].startswith("Students") for d in found["details"].values())

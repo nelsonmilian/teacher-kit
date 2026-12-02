@@ -57,12 +57,16 @@ def data(mapping):
             }
         benchmarks.append({**benchmark, "topics": ids})
     strands = {code: reference["strands"][code] for code in STRAND_ORDER if code in reference["strands"]}
+    descriptions = reference.get("standard_descriptions", {})
+    pages = reference.get("standard_pages", {})
+    details = {code: {"description": descriptions.get(code, ""), "page": pages.get(code)} for code in reference["standards"]}
     return {
         "grades": sorted({b["grade"] for b in benchmarks}),
         "strands": strands,
         "standards": reference["standards"],
         "benchmarks": benchmarks,
         "topics": used,
+        "details": details,
         "source": reference["source"],
     }
 
@@ -75,17 +79,23 @@ BODY = """<div class="map-wrap">
   <header class="map-head">
     <p class="eyebrow">Florida B.E.S.T. Mathematics · grade 3 to high school</p>
     <h1>Standards Map</h1>
-    <p class="lede">Choose what to teach. Open a standard to see its benchmarks and the mistakes students commonly
-    make with them. Each mistake can become a lesson pack: copy the request and give it to the Math Challenge Kit.</p>
+    <p class="lede">Choose what to teach. Each card is a standard, with a link to its page in Florida's official document.
+    Open one to see its benchmarks and the mistakes students commonly make with them. Each mistake can become a lesson pack:
+    copy the request and give it to the Math Challenge Kit.</p>
   </header>
   <div class="map-tools">
     <label class="search"><span>Find</span><input id="map-search" type="search" placeholder="ratio, fractions, area, MA.6.AR.3" autocomplete="off"></label>
-    <div class="seg" role="group" aria-label="Grades" id="map-grades"></div>
+    <div class="chips" role="group" aria-label="Grades" id="map-grades"></div>
+    <div class="chips" role="group" aria-label="Strands" id="map-strands"></div>
   </div>
-  <div class="matrix-wrap" tabindex="0" aria-label="Standards by strand and grade"><div class="matrix" id="map-matrix"></div></div>
-  <section class="detail" id="map-detail" aria-live="polite"></section>
+  <div id="map-cards"></div>
   <footer class="map-foot" id="map-foot"></footer>
-</div>"""
+</div>
+<div id="map-backdrop" hidden></div>
+<aside class="panel" id="map-panel" role="dialog" aria-modal="true" aria-labelledby="map-panel-title" hidden>
+  <div class="panel-bar"><button type="button" id="map-close">Close</button></div>
+  <div id="map-detail"></div>
+</aside>"""
 
 
 def build(mapping=None, fragment=False):
