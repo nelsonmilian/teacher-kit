@@ -16,7 +16,7 @@
     en: {
       worksheet: "Worksheet", key: "Answer key", name: "Name", date: "Date", answer: "Answer", hint: "Hint",
       gap: "What this set works on", grade: "Grade {} content", benchmarks: "Florida B.E.S.T. benchmarks",
-      solution: "One way to solve it", glance: "Answers at a glance",
+      solution: "One way to solve it", glance: "Answers at a glance", example: "Here's how", showWork: "Show your work:",
       directions: "Show your work in the grid under each problem.",
       confirmed: "Every answer on this key was worked out by a program and matched when this page opened. " +
         "The wording of the problems was not checked by a program. Read each one before you hand it out."
@@ -25,7 +25,7 @@
       worksheet: "Hoja de trabajo", key: "Clave de respuestas", name: "Nombre", date: "Fecha", answer: "Respuesta",
       hint: "Pista", gap: "Lo que se practica en este conjunto", grade: "Contenido de grado {}",
       benchmarks: "Puntos de referencia B.E.S.T. de Florida", solution: "Una manera de resolverlo",
-      glance: "Respuestas de un vistazo", directions: "Muestra tu trabajo en la cuadrícula debajo de cada problema.",
+      glance: "Respuestas de un vistazo", example: "Así se hace", showWork: "Muestra tu trabajo:", directions: "Muestra tu trabajo en la cuadrícula debajo de cada problema.",
       confirmed: "Un programa calculó y comprobó cada respuesta de esta clave al abrir esta página. " +
         "Ningún programa revisó la redacción de los problemas. Lea cada uno antes de entregarlo."
     }
@@ -91,12 +91,38 @@
   }
 
   function requireWords(pack, languages) {
+    var example = pack.example;
+    if (!example || !example.text || !example.steps) {
+      throw new Error("The pack needs a worked example: [example] with text and steps, so the worksheet shows what is wanted.");
+    }
+    languages.forEach(function (l) {
+      if (!example.text[l]) { throw new Error("The worked example has no text in " + l + "."); }
+      var steps = example.steps[l] || [];
+      if (steps.length < 2 || steps.length > 5) { throw new Error("The worked example needs two to five steps in " + l + "."); }
+    });
     (pack.problem || []).forEach(function (problem) {
       languages.forEach(function (l) {
+        if (!(problem.work || {})[l]) { throw new Error("Problem " + problem.id + " needs a work line in " + l + ": what work to show."); }
         if (!(problem.text || {})[l]) { throw new Error("Problem " + problem.id + " has no text in " + l + "."); }
         if (((problem.hints || {})[l] || []).length !== 3) { throw new Error("Problem " + problem.id + " needs three hints in " + l + "."); }
       });
     });
+  }
+
+  // What work to show, under each problem's level tag.
+  function workLine(problem, languages) {
+    return inEach(languages, function (l) { return "<b>" + esc(WORDS[l].showWork) + "</b> " + rich(problem.work[l]); }, "p", "todo");
+  }
+
+  // The worked example: a problem like the ones below, solved step by step, with its checked answer.
+  function workedExample(pack, languages) {
+    var ex = pack.example;
+    var body = inEach(languages, function (l) {
+      var steps = ex.steps[l].map(function (step) { return "<li>" + rich(step) + "</li>"; }).join("");
+      return '<span class="ex-text">' + rich(ex.text[l]) + '</span><ol class="ex-steps">' + steps + "</ol>" +
+        '<span class="ex-answer">' + esc(WORDS[l].answer) + ": " + answerHtml(ex, l) + "</span>";
+    }, "div");
+    return '<section class="example"><p class="label">' + both(languages, function (l) { return WORDS[l].example; }) + "</p>" + body + "</section>";
   }
 
   function page(theme, languages, kind, body) {
@@ -119,10 +145,10 @@
       var answer = '<div class="answer-line">' + both(languages, function (l) { return WORDS[l].answer; }) +
         '<span class="blank"></span>' + (unit ? '<span class="unit">' + unit + "</span>" : "") + "</div>";
       return '<li class="problem"><span class="num">' + (index + 1) + '</span><div class="body">' +
-        level(theme, problem.level, languages) + text + '<div class="work" style="--space: ' + SPACE[problem.level] + 'in"></div>' +
-        answer + "</div></li>";
+        level(theme, problem.level, languages) + text + workLine(problem, languages) +
+        '<div class="work" style="--space: ' + SPACE[problem.level] + 'in"></div>' + answer + "</div></li>";
     }).join("\n");
-    return page(theme, languages, "worksheet", masthead(pack, theme, languages, "worksheet") + who + directions +
+    return page(theme, languages, "worksheet", masthead(pack, theme, languages, "worksheet") + who + directions + workedExample(pack, languages) +
       '<ol class="problems">\n' + items + "\n</ol>" + footer(pack, theme, languages));
   }
 
@@ -150,7 +176,7 @@
         return esc(WORDS[l].solution) + ": " + rich((problem.solution || {})[l] || "");
       }, "p", "solution") : "";
       return '<li class="problem"><span class="num">' + (index + 1) + '</span><div class="body">' +
-        level(theme, problem.level, languages) + text + answer + hints + solution + "</div></li>";
+        level(theme, problem.level, languages) + text + workLine(problem, languages) + answer + hints + solution + "</div></li>";
     }).join("\n");
     parts.push('<ol class="problems key">\n' + items + "\n</ol>");
     if ((pack.benchmarks || []).length) {
@@ -201,6 +227,14 @@
       ".kit-sheet .pips i.on { background: var(--accent); }",
       ".kit-sheet .cols { display: grid; grid-template-columns: repeat(var(--languages), minmax(0, 1fr)); gap: .04in .3in; }",
       '.kit-sheet.langs-2 .cols > [lang="es"] { color: color-mix(in srgb, var(--accent2) 62%, var(--ink)); }',
+      ".kit-sheet .example { background: var(--tint); border-radius: 10px; padding: .14in .18in; margin: .1in 0 .06in; break-inside: avoid; }",
+      ".kit-sheet .example .cols > * { display: flex; flex-direction: column; gap: .05in; }",
+      ".kit-sheet .ex-text { font-weight: 600; }",
+      ".kit-sheet .ex-steps { margin: 0; padding-left: .25in; display: flex; flex-direction: column; gap: .03in; }",
+      ".kit-sheet .ex-steps li::marker { color: var(--accent); font-weight: 600; }",
+      ".kit-sheet .ex-answer { font-weight: 600; color: var(--accent); }",
+      ".kit-sheet .cols.todo p { font-size: 10pt; color: var(--ink); }",
+      ".kit-sheet .cols.todo b { color: var(--accent); font-weight: 600; }",
       ".kit-sheet .work { height: var(--space); border: 1.5px solid var(--grid-strong); border-radius: 8px; background-color: #FFFFFF;",
       "  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);",
       "  background-size: .25in .25in; background-position: -1px -1px; }",
@@ -246,7 +280,8 @@
     return Promise.all(spans.map(function (span) {
       var source = span.getAttribute("data-tex");
       // manim-web 0.42.0 keeps only the first item of an inline expression unless it is wrapped in braces.
-      return renderLatexToSVG("{" + source + "}", { displayMode: false, color: color || "currentColor" }).then(function (result) {
+      // \displaystyle keeps fractions in a sentence full size, so a child can read them on paper.
+      return renderLatexToSVG("{\\displaystyle " + source + "}", { displayMode: false, color: color || "currentColor" }).then(function (result) {
         var svg = result.svgElement;
         if (!svg.getAttribute("width") && result.width) { svg.setAttribute("width", result.width + "ex"); }
         if (!svg.getAttribute("height") && result.height) { svg.setAttribute("height", result.height + "ex"); }

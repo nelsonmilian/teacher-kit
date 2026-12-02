@@ -5,6 +5,17 @@ import pack_file
 
 GOOD = '''
 benchmarks = ["MA.4.FR.2.2"]
+
+[example]
+answer = "1"
+check = "return F(2, 5).add(F(3, 5));"
+[example.text]
+en = "Ana walked 2/5 of a mile, then 3/5 of a mile. How far in all?"
+es = "Ana caminó 2/5 de milla y luego 3/5. ¿Cuánto en total?"
+[example.steps]
+en = ["Count the fifths: 2 + 3 = 5 fifths.", "5 fifths make one whole."]
+es = ["Cuenta los quintos: 2 + 3 = 5 quintos.", "5 quintos forman un entero."]
+
 [[problem]]
 id = "p1"
 level = "practice"
@@ -16,6 +27,9 @@ es = "Maya corrió 3/5 de milla y luego 4/5."
 [problem.hints]
 en = ["A.", "B.", "C."]
 es = ["A.", "B.", "C."]
+[problem.work]
+en = "Draw both distances on one bar of fifths."
+es = "Dibuja las dos distancias en una barra de quintos."
 '''
 
 
@@ -39,6 +53,9 @@ def test_a_good_pack_loads(tmp_path):
     (lambda s: s.replace('es = "Maya corrió 3/5 de milla y luego 4/5."\n', ""), "es"),
     (lambda s: s.replace('en = ["A.", "B.", "C."]', 'en = ["A.", "B."]', 1), "three hints"),
     (lambda s: 'title = "no problems"\n', "no problems"),
+    (lambda s: s.replace(s[s.index("[example]"):s.index("[[problem]]")], ""), "worked example"),
+    (lambda s: s.replace('en = ["Count the fifths: 2 + 3 = 5 fifths.", "5 fifths make one whole."]', 'en = ["Just one step."]'), "two to five steps"),
+    (lambda s: s.replace('es = "Dibuja las dos distancias en una barra de quintos."\n', ""), "work"),
 ])
 def test_a_broken_pack_is_refused_with_a_reason(tmp_path, change, message):
     with pytest.raises(pack_file.PackError, match=message):

@@ -36,6 +36,8 @@ The first prints the common mistakes for the topic and what it builds on. The se
 
 Read `reference/pack-format.md` first: the file format, a complete example and the rules. If there is a theme, read `reference/themes.md` too. Work in a new folder named for the topic, in a place the teacher can open or download files from.
 
+The worksheet must always show what is wanted: write the worked example (`[example]`, solved step by step with the method the lesson teaches) and a `work` line on every problem saying what to show in the grid.
+
 Aim the problems at the gap:
 
 - In at least two problems, the misconception must lead to a different, believable wrong answer. Those problems show the teacher whether the gap has closed.

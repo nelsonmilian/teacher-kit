@@ -112,3 +112,11 @@ test("judge applies the same answer rules to a value worked out anywhere", () =>
   assert.match(K.judge(1.5).error, /exact/);
   assert.match(K.judge(undefined).error, /return/);
 });
+
+
+test("the worked example's answer is checked like every problem's", () => {
+  const pack = { example: { answer: "1", check: "return F(2, 5).add(F(3, 5));" }, problem: [RIGHT] };
+  assert.deepEqual(K.checkPack(pack).map((r) => [r.id, r.ok]), [["example", true], ["p1", true]]);
+  const wrong = { example: { answer: "5/10", check: "return F(2, 5).add(F(3, 5));" }, problem: [RIGHT] };
+  assert.ok(!K.checkPack(wrong)[0].ok);
+});

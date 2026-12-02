@@ -32,6 +32,8 @@ Use only codes it returned.
 
 Read `reference/pack-format.md` first. It has the file format, a complete example and the rules. If there is a theme, read `reference/themes.md` too: it says how to set the look and has the facts each world's problems must get right.
 
+The worksheet must always show what is wanted: write the worked example (`[example]`, solved step by step with the method the lesson teaches) and a `work` line on every problem saying what to show in the grid.
+
 **Every problem must be your own.** Never reproduce, translate or lightly reword a problem from MATHCOUNTS, AMC 8, Math Kangaroo, Math Olympiad, Noetic, any other competition, a textbook or a website. If a problem you are writing reminds you of a known one, drop it and start from a different situation. Never say or suggest that the set comes from, or is endorsed by, any competition.
 
 A way to build one:

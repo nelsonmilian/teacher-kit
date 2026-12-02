@@ -13,6 +13,30 @@ es = "Estadísticas del partido: porcentajes"
 en = "Reads a percent as a count instead of a part of a whole: says 25% of 40 shots is 25 shots, or that 15 saves out of 20 shots is 15%."
 es = "Lee un porcentaje como una cantidad y no como una parte de un todo: dice que el 25% de 40 tiros son 25 tiros, o que 15 atajadas de 20 tiros son el 15%."
 
+[example]
+answer = "6"
+check = 'return F(20, 100).mul(30);'
+
+[example.unit]
+en = "goals"
+es = "goles"
+
+[example.text]
+en = "The Flamingos took 30 shots. 20% of them were goals. How many goals did they score?"
+es = "Los Flamencos hicieron 30 tiros. El 20% fueron gol. ¿Cuántos goles anotaron?"
+
+[example.steps]
+en = [
+  '''Percent means out of 100. Write it as a fraction: \(20\% = \frac{20}{100} = \frac{1}{5}\).''',
+  '''1 out of every 5 shots was a goal. 30 shots make \(30 \div 5 = 6\) groups of 5.''',
+  "One goal in each group: 6 goals. Not 20: 20% is a part of the 30 shots, not a number of shots.",
+]
+es = [
+  '''Por ciento significa de cada 100. Escríbelo como fracción: \(20\% = \frac{20}{100} = \frac{1}{5}\).''',
+  '''1 de cada 5 tiros fue gol. 30 tiros forman \(30 \div 5 = 6\) grupos de 5.''',
+  "Un gol en cada grupo: 6 goles. No 20: el 20% es una parte de los 30 tiros, no un número de tiros.",
+]
+
 [[problem]]
 id = "p1"
 level = "practice"
@@ -47,6 +71,10 @@ es = [
 en = "25% = 1/4, and 1/4 of 40 is 10 goals. Answering 25 treats the percent as a number of shots."
 es = "25% = 1/4, y 1/4 de 40 son 10 goles. Responder 25 trata el porcentaje como un número de tiros."
 
+[problem.work]
+en = "Write the percent as a fraction first, then find that part of 40."
+es = "Primero escribe el porcentaje como fracción y luego calcula esa parte de 40."
+
 [[problem]]
 id = "p2"
 level = "practice"
@@ -78,6 +106,10 @@ es = [
   '''\(20 \times 5 = 100\), así que \(15 \times 5\) atajadas de cada 100 tiros.''',
 ]
 
+[problem.work]
+en = "Write the saves as a fraction of the shots, then make the bottom 100."
+es = "Escribe las atajadas como fracción de los tiros y haz que abajo sea 100."
+
 [[problem]]
 id = "p3"
 level = "practice"
@@ -107,6 +139,10 @@ es = [
   "El 10% de 90 son 9 minutos. ¿Cuántos grupos de 10% forman el 60%?",
   '''El 60% son 6 grupos de 10%, así que \(6 \times 9\) minutos.''',
 ]
+
+[problem.work]
+en = "Find 10% of 90 first, then build up to 60%."
+es = "Primero calcula el 10% de 90 y luego llega al 60%."
 
 [[problem]]
 id = "p4"
@@ -139,6 +175,10 @@ es = [
 en = "Ana: 7/10 = 70%. Leo: 10/15 = 2/3, about 67%. Ana's percent is higher even though Leo scored more."
 es = "Ana: 7/10 = 70%. Leo: 10/15 = 2/3, cerca del 67%. El porcentaje de Ana es más alto aunque Leo anotó más."
 
+[problem.work]
+en = "Write each player's kicks as a percent, or compare them out of the same number of kicks."
+es = "Escribe los penales de cada uno como porcentaje, o compáralos con el mismo número de tiros."
+
 [[problem]]
 id = "p5"
 level = "stretch"
@@ -168,6 +208,10 @@ es = [
   "El 60% son 6 grupos de 10%. Si 6 grupos son 12 partidos, ¿cuántos partidos son un grupo?",
   "El 10% son 2 partidos. El total es el 100%, que son 10 grupos de 10%.",
 ]
+
+[problem.work]
+en = "Find how many games 10% is, then the whole 100%."
+es = "Calcula cuántos partidos son el 10% y luego el 100%."
 
 [[problem]]
 id = "p6"
@@ -211,3 +255,7 @@ es = [
 [problem.solution]
 en = '''8 wins x 3 = 24 points, 5 draws x 1 = 5 points, so 29 points. The other 7 games were losses.'''
 es = '''8 victorias x 3 = 24 puntos, 5 empates x 1 = 5 puntos, así que 29 puntos. Los otros 7 partidos fueron derrotas.'''
+
+[problem.work]
+en = "Find the number of wins and draws first, then add up the points."
+es = "Primero calcula las victorias y los empates y luego suma los puntos."

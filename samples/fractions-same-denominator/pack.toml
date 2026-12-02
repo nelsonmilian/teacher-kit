@@ -14,6 +14,30 @@ es = "Sumar y restar con el mismo denominador"
 en = "Adds the denominators as well as the numerators: 3/5 + 4/5 = 7/10."
 es = "Suma los denominadores además de los numeradores: 3/5 + 4/5 = 7/10."
 
+[example]
+answer = "1"
+check = 'return F(2, 5).add(F(3, 5));'
+
+[example.unit]
+en = "mile"
+es = "milla"
+
+[example.text]
+en = "Ana walked 2/5 of a mile to the park and 3/5 of a mile home. How far did she walk in all?"
+es = "Ana caminó 2/5 de milla hasta el parque y 3/5 de milla de vuelta. ¿Cuánto caminó en total?"
+
+[example.steps]
+en = [
+  '''Both distances are fifths of a mile, so count the fifths: \(2 + 3 = 5\) fifths.''',
+  '''The bottom number stays 5, because the pieces are still fifths: \(\frac{2}{5} + \frac{3}{5} = \frac{5}{5}\).''',
+  '''5 fifths make one whole: \(\frac{5}{5} = 1\).''',
+]
+es = [
+  '''Las dos distancias son quintos de milla, así que cuenta los quintos: \(2 + 3 = 5\) quintos.''',
+  '''El número de abajo sigue siendo 5, porque las piezas siguen siendo quintos: \(\frac{2}{5} + \frac{3}{5} = \frac{5}{5}\).''',
+  '''5 quintos forman un entero: \(\frac{5}{5} = 1\).''',
+]
+
 [[problem]]
 id = "p1"
 level = "practice"
@@ -40,6 +64,10 @@ es = [
   "Cuenta los quintos: 3 quintos y 4 quintos más.",
   "7 quintos es más de una milla entera. 5 quintos forman 1 milla. ¿Cuántos quintos sobran?",
 ]
+
+[problem.work]
+en = "Draw both distances on bars cut into fifths, then count the fifths."
+es = "Dibuja las dos distancias en barras partidas en quintos y cuenta los quintos."
 
 [[problem]]
 id = "p2"
@@ -73,6 +101,10 @@ es = [
   "19 octavos menos 7 octavos son 12 octavos. Escríbelo como número mixto en su forma más simple.",
 ]
 
+[problem.work]
+en = "Change 2 3/8 into eighths first, then take away."
+es = "Primero convierte 2 3/8 en octavos y luego resta."
+
 [[problem]]
 id = "p3"
 level = "challenge"
@@ -104,3 +136,7 @@ es = [
   "Los dos numeradores deben sumar 10. Ninguno puede ser mayor que 8.",
   "Haz una lista ordenada de los pares, empezando por el numerador más pequeño que sirve: 2 y 8, luego 3 y 7. Sigue hasta que los pares se repitan.",
 ]
+
+[problem.work]
+en = "Make an organized list of every pair of numerators that works."
+es = "Haz una lista ordenada de todos los pares de numeradores que sirven."
