@@ -1,92 +1,108 @@
-// Standards Map: draws the strand-by-grade grid, opens a standard, and writes requests for the Math Challenge Kit.
+// Standards Map: a card for every standard, grouped by grade. A card opens a panel with its benchmarks,
+// the mistakes students commonly make on each, and a request for the Math Challenge Kit.
 (function () {
   "use strict";
 
   var D = JSON.parse(document.getElementById("map-data").textContent);
   var $ = function (id) { return document.getElementById(id); };
   var STRAND_VAR = { NSO: "--nso", FR: "--fr", AR: "--ar", F: "--f", M: "--m", GR: "--gr", T: "--t", DP: "--dp", FL: "--fl", LT: "--lt", C: "--c" };
-  // High school benchmarks are coded MA.912: one band for grades 9 to 12.
-  function gradeName(g) { return Number(g) === 912 ? "Grades 9 to 12" : "Grade " + g; }
-  function contentName(g) { return Number(g) === 912 ? "high school" : "grade " + g; }
   var LANGS = { en: "English", es: "Spanish", both: "English and Spanish side by side" };
-  var state = { grade: "all", query: "", open: null, theme: "", lang: "both" };
+  var state = { grade: "all", strand: "all", query: "", open: null, theme: "", lang: "both" };
+  var lastFocus = null;
 
   function esc(text) { return String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
-  function strandColor(code) { return "var(" + STRAND_VAR[code] + ")"; }
+  function strandColor(code) { return "var(" + (STRAND_VAR[code] || "--focus") + ")"; }
   function gradeOf(standard) { return Number(standard.split(".")[1]); }
   function strandOf(standard) { return standard.split(".")[2]; }
+  // High school benchmarks are coded MA.912: one band for grades 9 to 12.
+  function gradeName(g) { return Number(g) === 912 ? "High school, grades 9 to 12" : "Grade " + g; }
+  function contentName(g) { return Number(g) === 912 ? "high school" : "grade " + g; }
   function benchmarksOf(standard) { return D.benchmarks.filter(function (b) { return b.standard === standard; }); }
+  function ideasOf(benchmark) {
+    return benchmark.topics.reduce(function (n, id) { return n + (D.topics[id] ? D.topics[id].mistakes.length : 0); }, 0);
+  }
   // Hash names may only use letters, digits and hyphens, so MA.6.AR.3 is written MA-6-AR-3.
   function toHash(standard) { return standard.replace(/\./g, "-"); }
   function fromHash(hash) { return hash.replace(/^#/, "").replace(/-/g, "."); }
+  function cite(page, words) {
+    return '<a class="cite" href="' + esc(D.source.pdf) + "#page=" + page + '" target="_blank" rel="noopener">' +
+      esc(words || "Official text") + ", p. " + page + "</a>";
+  }
 
-  function matches(benchmark) {
+  function matches(standard) {
     var q = state.query.trim().toLowerCase();
     if (!q) { return true; }
-    var text = [benchmark.code, benchmark.summary, D.standards[benchmark.standard]].concat(benchmark.topics.map(function (id) {
-      var t = D.topics[id]; return t ? t.name + " " + t.mistakes.map(function (m) { return m.pattern; }).join(" ") : "";
-    })).join(" ").toLowerCase();
+    var parts = [standard, D.standards[standard], (D.details[standard] || {}).description || ""];
+    benchmarksOf(standard).forEach(function (b) {
+      parts.push(b.code, b.summary);
+      b.topics.forEach(function (id) { var t = D.topics[id]; if (t) { parts.push(t.name); t.mistakes.forEach(function (m) { parts.push(m.pattern); }); } });
+    });
+    var text = parts.join(" ").toLowerCase();
     return q.split(/\s+/).every(function (word) { return text.indexOf(word) >= 0; });
   }
 
-  function gradesShown() { return state.grade === "all" ? D.grades : [Number(state.grade)]; }
-
-  function drawGrades() {
-    var options = [["all", "All grades"]].concat(D.grades.map(function (g) { return [String(g), Number(g) === 912 ? "High school" : "Grade " + g]; }));
-    $("map-grades").innerHTML = options.map(function (o) {
-      return '<button type="button" data-grade="' + o[0] + '" aria-pressed="' + (state.grade === o[0]) + '">' + o[1] + "</button>";
+  function chips(id, options, current, attr) {
+    $(id).innerHTML = options.map(function (o) {
+      var style = o[2] ? ' style="--strand:' + o[2] + '"' : "";
+      return '<button type="button" data-' + attr + '="' + o[0] + '" aria-pressed="' + (current === o[0]) + '"' + style + ">" + esc(o[1]) + "</button>";
     }).join("");
   }
+  function drawFilters() {
+    chips("map-grades", [["all", "All grades"]].concat(D.grades.map(function (g) { return [String(g), Number(g) === 912 ? "High school" : "Grade " + g]; })), state.grade, "grade");
+    chips("map-strands", [["all", "All strands"]].concat(Object.keys(D.strands).map(function (s) { return [s, D.strands[s], strandColor(s)]; })), state.strand, "strand");
+  }
 
-  function drawMatrix() {
-    var grades = gradesShown(), cells = [];
-    $("map-matrix").style.setProperty("--cols", grades.length);
-    cells.push('<div class="corner"></div>');
-    grades.forEach(function (g) { cells.push('<div class="gh">' + gradeName(g) + "</div>"); });
-    Object.keys(D.strands).forEach(function (strand) {
-      var color = strandColor(strand);
-      cells.push('<div class="sh" style="--strand:' + color + '">' + esc(D.strands[strand]) + "<small>" + strand + "</small></div>");
-      grades.forEach(function (g) {
-        var standards = Object.keys(D.standards).filter(function (s) { return gradeOf(s) === g && strandOf(s) === strand; });
-        var buttons = standards.map(function (s) {
-          var hit = benchmarksOf(s).some(matches);
-          var count = benchmarksOf(s).length;
-          return '<button type="button" class="std' + (hit ? "" : " dim") + '" style="--strand:' + color + '" data-std="' + s +
-            '" aria-pressed="' + (state.open === s) + '"><b>' + s.replace("MA.", "") + "</b>" + esc(D.standards[s]) +
-            ' <span class="count">· ' + count + " benchmark" + (count === 1 ? "" : "s") + "</span></button>";
-        }).join("");
-        cells.push('<div class="cell">' + (buttons || '<span class="empty">None at this grade</span>') + "</div>");
+  function card(standard) {
+    var benchmarks = benchmarksOf(standard), ideas = benchmarks.reduce(function (n, b) { return n + ideasOf(b); }, 0);
+    var detail = D.details[standard] || {}, strand = strandOf(standard);
+    return '<article class="card" style="--strand:' + strandColor(strand) + '">' +
+      '<button type="button" class="card-open" data-std="' + standard + '" aria-haspopup="dialog">' +
+      '<span class="card-code">' + standard.replace("MA.", "") + " · " + esc(D.strands[strand]) + "</span>" +
+      '<span class="card-title">' + esc(D.standards[standard]) + "</span>" +
+      '<span class="card-text">' + esc(detail.description || "") + "</span>" +
+      '<span class="card-meta">' + benchmarks.length + " benchmark" + (benchmarks.length === 1 ? "" : "s") + " · " +
+      (ideas ? ideas + " lesson idea" + (ideas === 1 ? "" : "s") : "describe your own gap") + "</span></button>" +
+      (detail.page ? '<p class="card-cite">' + cite(detail.page) + "</p>" : "") + "</article>";
+  }
+
+  function drawCards() {
+    var grades = state.grade === "all" ? D.grades : [Number(state.grade)], parts = [], shown = 0;
+    grades.forEach(function (g) {
+      var standards = Object.keys(D.standards).filter(function (s) {
+        return gradeOf(s) === g && (state.strand === "all" || strandOf(s) === state.strand) && matches(s);
       });
+      if (!standards.length) { return; }
+      shown += standards.length;
+      parts.push('<section class="grade"><h2>' + gradeName(g) + " <span>" + standards.length + " standard" + (standards.length === 1 ? "" : "s") +
+        '</span></h2><div class="cards">' + standards.map(card).join("") + "</div></section>");
     });
-    $("map-matrix").innerHTML = cells.join("");
+    $("map-cards").innerHTML = parts.join("") || '<p class="empty">Nothing matches. Try fewer words, or all grades and strands.</p>';
+    document.documentElement.dataset.mapStandards = String(shown);
   }
 
   function request(benchmark, gap) {
     var love = state.theme.trim().replace(/[.\s]+$/, "");
     var theme = love ? " Theme: " + love + ". Set the problems in that world and make the pages look like it." : "";
     return "Make a lesson pack for " + contentName(benchmark.grade) + " content, Florida benchmark " + benchmark.code + ": " +
-      benchmark.summary + " The gap: " + (gap || "[describe what your student does]") + "." + theme +
-      " Language: " + LANGS[state.lang] + ".";
+      benchmark.summary + " The gap: " + (gap || "[describe what your student does]") + "." + theme + " Language: " + LANGS[state.lang] + ".";
   }
 
-  function choice(name, options, current) {
-    return '<span class="seg" role="group" aria-label="' + name + '">' + Object.keys(options).map(function (key) {
-      return '<button type="button" data-' + name + '="' + key + '" aria-pressed="' + (current === key) + '">' + esc(options[key]) + "</button>";
-    }).join("") + "</span>";
-  }
-
-  function drawDetail() {
-    var box = $("map-detail"), s = state.open;
+  function drawPanel() {
+    var s = state.open, panel = $("map-panel"), body = $("map-detail");
     if (!s || !D.standards[s]) {
-      box.style.removeProperty("--strand");
-      box.innerHTML = '<p class="hint">Open a standard in the map to see its benchmarks and lesson ideas.</p>';
+      panel.hidden = true; $("map-backdrop").hidden = true; document.body.classList.remove("panel-open");
       return;
     }
-    box.style.setProperty("--strand", strandColor(strandOf(s)));
-    var parts = ['<div class="detail-head"><div><p class="code">' + s + " · " + gradeName(gradeOf(s)) + " · " + esc(D.strands[strandOf(s)]) +
-      "</p><h2>" + esc(D.standards[s]) + '</h2></div><div class="ask"><label class="row love">What does your student love? ' +
-      '<input id="map-theme" type="text" maxlength="60" placeholder="optional: dinosaurs, baking, basketball, music" value="' + esc(state.theme) + '"></label>' +
-      '<div class="row">In: ' + choice("lang", { en: "English", es: "Spanish", both: "Both" }, state.lang) + "</div></div></div>"];
+    var detail = D.details[s] || {};
+    panel.style.setProperty("--strand", strandColor(strandOf(s)));
+    var parts = ['<header class="panel-head"><p class="code">' + s + " · " + gradeName(gradeOf(s)) + " · " + esc(D.strands[strandOf(s)]) + "</p>" +
+      '<h2 id="map-panel-title">' + esc(D.standards[s]) + "</h2>" + (detail.description ? "<p>" + esc(detail.description) + "</p>" : "") +
+      (detail.page ? "<p>" + cite(detail.page, "Read the official standard") + "</p>" : "") + "</header>" +
+      '<div class="ask"><label class="love">What does your student love? <input id="map-theme" type="text" maxlength="60" ' +
+      'placeholder="optional: dinosaurs, baking, basketball, music" value="' + esc(state.theme) + '"></label>' +
+      '<div class="seg" role="group" aria-label="Language">' + ["en", "es", "both"].map(function (k) {
+        return '<button type="button" data-lang="' + k + '" aria-pressed="' + (state.lang === k) + '">' + { en: "English", es: "Spanish", both: "Both" }[k] + "</button>";
+      }).join("") + "</div></div>"];
     benchmarksOf(s).forEach(function (b) {
       var ideas = [];
       b.topics.forEach(function (id) {
@@ -98,21 +114,25 @@
             '<button type="button" class="copy" data-copy="' + b.code + "|" + id + "|" + i + '">Copy request for this gap</button></li>');
         });
       });
-      parts.push('<section class="bench"><h3><b>' + b.code + "</b>" + esc(b.summary) + "</h3>" +
+      parts.push('<section class="bench"><div class="bench-head"><b>' + b.code + "</b>" + (b.page ? cite(b.page) : "") + "</div>" +
+        '<p class="bench-text">' + esc(b.summary) + "</p>" +
         (ideas.length ? '<ul class="ideas">' + ideas.join("") + "</ul>"
-                      : '<p class="none">No common mistakes are listed for this benchmark yet. Describe the gap you see in your own words.</p>') +
-        '<button type="button" class="copy plain" data-copy="' + b.code + '||">Copy a request for this benchmark, with your own gap</button></section>');
+                      : '<p class="none">No common mistakes are listed for this benchmark. Describe the gap you see in your own words.</p>') +
+        '<button type="button" class="copy plain" data-copy="' + b.code + '||">Copy a request with your own gap</button></section>');
     });
-    box.innerHTML = parts.join("");
+    body.innerHTML = parts.join("");
+    panel.hidden = false; $("map-backdrop").hidden = false;
+    document.body.classList.add("panel-open");
   }
 
   function drawFoot() {
     var mapped = D.benchmarks.filter(function (b) { return b.topics.length; }).length;
     $("map-foot").innerHTML = "<p>" + D.benchmarks.length + " benchmarks in " + Object.keys(D.standards).length + " standards. " +
-      "Benchmark codes are the Florida Department of Education's (<a href=\"" + esc(D.source.url) + "\">B.E.S.T. Standards for Mathematics</a>); " +
-      "each one-line description is this project's own wording, so read the official document for the full benchmark. " +
-      "Lesson ideas come from <a href=\"https://github.com/withmarbleapp/os-taxonomy\">Marble's os-taxonomy</a> (CC BY-SA 4.0), matched to " +
-      mapped + " of the benchmarks. They were written by AI models and are suggestions, not findings about any student.</p>";
+      "Codes and page numbers point to the Florida Department of Education's <a href=\"" + esc(D.source.pdf) + "\" target=\"_blank\" rel=\"noopener\">" +
+      "B.E.S.T. Standards for Mathematics</a>. The descriptions on this page are this project's own short wording; the official " +
+      "text is the standard. Lesson ideas come from <a href=\"https://github.com/withmarbleapp/os-taxonomy\" target=\"_blank\" rel=\"noopener\">" +
+      "Marble's os-taxonomy</a> (CC BY-SA 4.0), matched to " + mapped + " of the benchmarks. They were written by AI models and are " +
+      "suggestions, not findings about any student.</p>";
   }
 
   function copy(text, button) {
@@ -132,30 +152,38 @@
   }
 
   function open(standard) {
-    state.open = standard;
-    drawMatrix(); drawDetail();
+    lastFocus = document.activeElement;
+    state.open = standard; drawPanel();
+    $("map-close").focus();
     try { history.replaceState(null, "", "#" + toHash(standard)); } catch (e) { /* not allowed here */ }
+  }
+  function close() {
+    state.open = null; drawPanel();
+    try { history.replaceState(null, "", location.pathname + location.search); } catch (e) { /* not allowed here */ }
+    if (lastFocus && lastFocus.focus) { lastFocus.focus(); }
   }
 
   document.addEventListener("click", function (event) {
+    if (event.target.id === "map-backdrop") { close(); return; }
     var t = event.target.closest("button");
     if (!t) { return; }
-    if (t.dataset.grade) { state.grade = t.dataset.grade; drawGrades(); drawMatrix(); return; }
-    if (t.dataset.std) { open(t.dataset.std); $("map-detail").scrollIntoView({ block: "start", behavior: "smooth" }); return; }
-    if (t.dataset.lang) { state.lang = t.dataset.lang; drawDetail(); return; }
+    if (t.id === "map-close") { close(); return; }
+    if (t.dataset.grade) { state.grade = t.dataset.grade; drawFilters(); drawCards(); return; }
+    if (t.dataset.strand) { state.strand = t.dataset.strand; drawFilters(); drawCards(); return; }
+    if (t.dataset.std) { open(t.dataset.std); return; }
+    if (t.dataset.lang) { state.lang = t.dataset.lang; drawPanel(); return; }
     if (t.dataset.copy !== undefined) {
       var parts = t.dataset.copy.split("|"), b = D.benchmarks.find(function (x) { return x.code === parts[0]; });
       var gap = parts[1] ? D.topics[parts[1]].mistakes[Number(parts[2])].pattern.replace(/[.\s]+$/, "") : "";
       copy(request(b, gap), t);
     }
   });
-  $("map-search").addEventListener("input", function (e) { state.query = e.target.value; drawMatrix(); });
-  // The theme box is redrawn with the detail panel, so its typing is caught on the document.
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && state.open) { close(); } });
+  $("map-search").addEventListener("input", function (e) { state.query = e.target.value; drawCards(); });
   document.addEventListener("input", function (e) { if (e.target.id === "map-theme") { state.theme = e.target.value; } });
 
+  drawFilters(); drawCards(); drawFoot();
   var asked = fromHash(location.hash || "");
-  if (D.standards[asked]) { state.open = asked; }
-  drawGrades(); drawMatrix(); drawDetail(); drawFoot();
+  if (D.standards[asked]) { state.open = asked; drawPanel(); }
   document.documentElement.dataset.map = "ready";
-  document.documentElement.dataset.mapStandards = String(document.querySelectorAll(".std").length);
 })();
