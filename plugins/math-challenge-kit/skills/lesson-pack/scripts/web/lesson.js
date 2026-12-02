@@ -36,6 +36,27 @@
     return Math.max(2.2, words * 0.42);
   }
 
+  // Room below a word. manim-web 0.42.0 sizes a word's image as (lineHeight + 0.4) x its drawing size and draws the
+  // letters from 0.2 x that size down. Browsers set letters at slightly different heights, and in some the bottoms of
+  // g, j, p, q and y fall outside the image and are cut flat. Given the image height, its line height and where the ink
+  // ends (measured in the browser drawing it), this returns the line height that holds the ink, or null if it fits.
+  function roomBelow(o) {
+    var size = o.height / (o.lineHeight + 0.4), need = o.inkBottom + 0.08 * size;
+    if (o.height >= need) { return null; }
+    return Math.ceil((need / size - 0.4) * 100) / 100 + 0.05;
+  }
+  // Where a manim-web word's ink ends, measured with the same font in this browser; null if it cannot be measured.
+  function inkOf(m) {
+    var canvas = m && m._canvas, ctx = canvas && canvas.getContext && canvas.getContext("2d");
+    if (!ctx || !m._buildFontString || !ctx.measureText) { return null; }
+    var lineHeight = m._lineHeight || 1.2, size = canvas.height / (lineHeight + 0.4);
+    ctx.save(); ctx.font = m._buildFontString(); ctx.textBaseline = "top";
+    var metrics = ctx.measureText(String(m.text !== undefined ? m.text : m._text || ""));
+    ctx.restore();
+    if (!metrics || !isFinite(metrics.actualBoundingBoxDescent)) { return null; }
+    return { height: canvas.height, lineHeight: lineHeight, inkBottom: 0.2 * size + metrics.actualBoundingBoxDescent };
+  }
+
   function describe(mobject) {
     if (mobject.getLatex) { try { return mobject.getLatex(); } catch (e) { /* not rendered */ } }
     if (mobject.text) { return String(mobject.text); }
@@ -142,6 +163,10 @@
     });
     items.forEach(function (one, i) {
       var isWords = one.m.getLatex || one.m.text !== undefined;
+      var ink = isWords && inkOf(one.m);
+      if (ink && roomBelow(ink)) {
+        self.problems.push({ step: self.step, kind: "cut off", what: [describe(one.m)] });
+      }
       if (isWords && (one.b.max.y - one.b.min.y) < SMALLEST) {
         self.problems.push({ step: self.step, kind: "too small", what: [describe(one.m)] });
       }
@@ -186,7 +211,11 @@
         o = o || {};
         var words = self.lang === "en" ? english : self.lang === "es" ? spanish : english + " / " + spanish;
         // Semibold: at the medium weight the thin tails of g, j, p, q and y fade on a projected stage ("Monday" reads "Mondav").
-        var m = new M.Text({ text: words, fontSize: o.size || 30, color: o.color || self.opts.colors.ink, fontFamily: "Lexend", fontWeight: "600" });
+        function draw(lineHeight) {
+          return new M.Text({ text: words, fontSize: o.size || 30, color: o.color || self.opts.colors.ink, fontFamily: "Lexend", fontWeight: "600", lineHeight: lineHeight });
+        }
+        var m = draw(1.2), ink = inkOf(m), taller = ink && roomBelow(ink);
+        if (taller) { m = draw(taller); }
         m.__kitName = words;
         return Promise.resolve(m.waitForRender && m.waitForRender()).then(function () { live(); return m; });
       },
@@ -262,5 +291,5 @@
     if (this.scene && this.step > 0) { return this.run(this.step, this.paused || this.state === "paused" || this.state === "done"); }
   };
 
-  window.KitLesson = { Player: Player, loadManim: loadManim, MANIM_WEB: MANIM_WEB };
+  window.KitLesson = { Player: Player, loadManim: loadManim, MANIM_WEB: MANIM_WEB, roomBelow: roomBelow };
 })();
