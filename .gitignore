@@ -1,0 +1,14 @@
+# Built files
+dist/
+media/
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+
+# A teacher's own work never belongs in the repository
+packs/
+students/
+
+.DS_Store
+_site/

@@ -1,0 +1,69 @@
+"""The plugin folder is what teachers install. These tests hold it to the rules of both claude.ai and Claude Code."""
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).parent.parent
+PLUGIN = ROOT / "plugins" / "math-challenge-kit"
+SKILLS = sorted(path for path in (PLUGIN / "skills").iterdir() if path.is_dir())
+# claude.ai refuses a skill whose SKILL.md has any other field at the top.
+ALLOWED_FIELDS = {"name", "description", "license", "compatibility", "metadata", "allowed-tools"}
+
+
+def fields(skill):
+    top = (skill / "SKILL.md").read_text(encoding="utf-8").split("---")[1]
+    return dict(line.split(":", 1) for line in top.strip().splitlines())
+
+
+def test_the_plugin_has_its_five_skills():
+    assert [skill.name for skill in SKILLS] == ["challenge-set", "kit-check", "learner-plan", "lesson-pack", "spot-the-thinking"]
+
+
+def test_each_skill_is_named_after_its_folder_and_says_when_to_use_it():
+    for skill in SKILLS:
+        found = fields(skill)
+        assert found["name"].strip() == skill.name
+        assert "Use when" in found["description"] and len(found["description"]) <= 1024
+
+
+def test_no_skill_uses_a_field_that_claude_ai_refuses():
+    for skill in SKILLS:
+        assert set(fields(skill)) <= ALLOWED_FIELDS, skill.name
+
+
+def test_every_script_a_skill_tells_claude_to_run_is_in_that_skill():
+    for skill in SKILLS:
+        for script in set(re.findall(r"scripts/(\w+\.py)", (skill / "SKILL.md").read_text(encoding="utf-8"))):
+            assert (skill / "scripts" / script).exists(), f"{skill.name} mentions {script}"
+
+
+def test_every_reference_file_a_skill_points_to_is_in_that_skill():
+    for skill in SKILLS:
+        for name in set(re.findall(r"reference/([\w.-]+\.(?:md|json))", (skill / "SKILL.md").read_text(encoding="utf-8"))):
+            assert (skill / "reference" / name).exists(), f"{skill.name} mentions {name}"
+
+
+def test_copies_inside_the_skills_match_the_tested_source():
+    done = subprocess.run([sys.executable, str(ROOT / "tools" / "sync_skills.py"), "--check"], capture_output=True, text=True)
+    assert done.returncode == 0, done.stdout
+
+
+def test_there_is_no_bin_folder_because_claude_ai_would_refuse_the_plugin():
+    assert not (PLUGIN / "bin").exists()
+
+
+def test_plugin_and_marketplace_agree_on_the_name():
+    plugin = json.loads((PLUGIN / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
+    market = json.loads((ROOT / ".claude-plugin" / "marketplace.json").read_text(encoding="utf-8"))
+    assert [entry["name"] for entry in market["plugins"]] == [plugin["name"]]
+
+
+def test_a_skill_copy_of_the_checker_runs_from_inside_the_skill(tmp_path):
+    pack = tmp_path / "pack.toml"
+    pack.write_text('benchmarks = ["MA.4.FR.2.2"]\n[[problem]]\nid = "p1"\nlevel = "practice"\nanswer = "7/5"\n'
+                    'check = "answer = Fraction(3, 5) + Fraction(4, 5)"\n', encoding="utf-8")
+    script = PLUGIN / "skills" / "lesson-pack" / "scripts" / "check_pack.py"
+    done = subprocess.run([sys.executable, str(script), str(pack)], capture_output=True, text=True)
+    assert done.returncode == 0, done.stdout + done.stderr

@@ -1,0 +1,71 @@
+"""Copy the tested scripts and the reference data into each skill that uses them.
+
+    python3 tools/sync_skills.py           copy
+    python3 tools/sync_skills.py --check   change nothing; exit 1 if any copy differs from its source
+
+Why copies: claude.ai puts one skill folder at a time into its sandbox, so a skill can only count
+on files inside its own folder. The source of truth stays in src/ and reference/, where the tests
+run. The test suite runs --check, so a copy can never drift from what was tested.
+"""
+import filecmp
+import shutil
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SKILLS = ROOT / "plugins" / "math-challenge-kit" / "skills"
+
+# skill: (scripts from src/, files and folders from reference/)
+NEEDS = {
+    "kit-check": (["env_check.py", "manim_env.py"], []),
+    "spot-the-thinking": (["privacy_scan.py", "lookup.py"], ["topics", "best-math-3-8.json", "NOTICE.md"]),
+    "lesson-pack": (["check_pack.py", "make_worksheet.py", "lookup.py", "kit_scene.py", "render_lesson.py", "manim_env.py"],
+                    ["topics", "best-math-3-8.json", "NOTICE.md", "pack-format.md", "animation-guide.md"]),
+    "challenge-set": (["check_pack.py", "make_worksheet.py", "lookup.py"],
+                      ["best-math-3-8.json", "NOTICE.md", "pack-format.md"]),
+    "learner-plan": (["learner_plan.py", "lookup.py"], ["topics", "graph.json", "best-math-3-8.json", "NOTICE.md"]),
+}
+
+
+def pairs():
+    """Every (source file, copy) there should be."""
+    for skill, (scripts, reference) in NEEDS.items():
+        for name in scripts:
+            yield ROOT / "src" / name, SKILLS / skill / "scripts" / name
+        for name in reference:
+            source = ROOT / "reference" / name
+            for file in ([source] if source.is_file() else sorted(source.rglob("*"))):
+                if file.is_file():
+                    yield file, SKILLS / skill / "reference" / file.relative_to(ROOT / "reference")
+
+
+def strays(expected):
+    """Files in a skill's scripts or reference folder that have no source."""
+    for skill in NEEDS:
+        for folder in ("scripts", "reference"):
+            for file in sorted((SKILLS / skill / folder).rglob("*")) if (SKILLS / skill / folder).exists() else []:
+                if file.is_file() and "__pycache__" not in file.parts and file not in expected:
+                    yield file
+
+
+def main(check):
+    wanted = list(pairs())
+    wrong = [copy for source, copy in wanted if not (copy.exists() and filecmp.cmp(source, copy, shallow=False))]
+    extra = list(strays({copy for _, copy in wanted}))
+    if check:
+        for file in wrong:
+            print(f"differs from its source or is missing: {file.relative_to(ROOT)}")
+        for file in extra:
+            print(f"has no source: {file.relative_to(ROOT)}")
+        return 1 if wrong or extra else 0
+    for source, copy in wanted:
+        copy.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source, copy)
+    for file in extra:
+        file.unlink()
+    print(f"{len(wanted)} files in place, {len(wrong)} of them changed, {len(extra)} removed")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main("--check" in sys.argv[1:]))

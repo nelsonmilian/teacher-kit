@@ -1,0 +1,53 @@
+name: CI
+
+# Every change is tested. Changes on main also rebuild the sample site, and publish it once the
+# repository is public (GitHub Pages needs a paid plan for a private repository).
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checker:
+    name: Checker, worksheets, privacy scan (Python ${{ matrix.python }}, nothing else installed)
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+      # Without Manim the animation tests skip themselves. Everything else must pass on plain Python.
+      - run: uv run --python ${{ matrix.python }} pytest
+
+  animation:
+    name: Animations and the sample site (with Manim)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+      - name: Install what Manim is built from on Linux, and a font
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends pkg-config libcairo2-dev libpango1.0-dev fonts-dejavu-core
+      - run: uv run --python 3.13 --group anim pytest
+      - name: Build the site, rendering every sample animation
+        run: uv run --python 3.13 --group anim python tools/build_site.py --out _site --render --repo "${{ github.server_url }}/${{ github.repository }}"
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  publish:
+    name: Publish the sample site
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push' && !github.event.repository.private
+    needs: [checker, animation]
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5

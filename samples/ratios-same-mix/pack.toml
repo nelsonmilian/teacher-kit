@@ -1,0 +1,213 @@
+# Sample pack: keeping a mix the same when the amounts change (grade 6 ratios).
+# Written as the kind of content an advanced 4th grader might be working on.
+# The problems are original. The Spanish has not yet been read by a fluent speaker.
+grade = 6
+benchmarks = ["MA.6.AR.3.3", "MA.6.AR.3.5"]
+
+[title]
+en = "Keeping the same mix"
+es = "Mantener la misma mezcla"
+
+[focus]
+en = "Adds the same amount to both quantities when a ratio has to stay the same: with 2 blue for every 5 white, uses 12 blue for 15 white because both went up by 10."
+es = "Suma la misma cantidad a las dos cantidades cuando la razón debe mantenerse: con 2 de azul por cada 5 de blanco, usa 12 de azul para 15 de blanco porque las dos subieron 10."
+
+[[problem]]
+id = "p1"
+level = "practice"
+answer = "15"
+check = "answer = Fraction(20, 4) * 3"
+# A second way: build the table up one batch at a time until the white reaches 20.
+cross_check = '''
+blue, white = 0, 0
+while white < 20:
+    blue, white = blue + 3, white + 4
+answer = blue
+'''
+
+[problem.unit]
+en = "scoops of blue"
+es = "cucharadas de azul"
+
+[problem.text]
+en = "A sky-blue paint uses 3 scoops of blue for every 4 scoops of white. Noa has 20 scoops of white. How many scoops of blue does she need to make the same shade?"
+es = "Una pintura azul cielo usa 3 cucharadas de azul por cada 4 cucharadas de blanco. Noa tiene 20 cucharadas de blanco. ¿Cuántas cucharadas de azul necesita para lograr el mismo tono?"
+
+[problem.hints]
+en = [
+  "Think of the recipe as one batch: 3 blue and 4 white together. How many batches use up 20 scoops of white?",
+  "20 scoops of white is 5 batches of 4. Every batch needs its own blue.",
+  "5 batches, each with 3 scoops of blue. What is 5 groups of 3?",
+]
+es = [
+  "Piensa en la receta como una tanda: 3 de azul y 4 de blanco juntas. ¿Cuántas tandas usan 20 cucharadas de blanco?",
+  "20 cucharadas de blanco son 5 tandas de 4. Cada tanda necesita su propio azul.",
+  "5 tandas, cada una con 3 cucharadas de azul. ¿Cuánto son 5 grupos de 3?",
+]
+
+[problem.solution]
+en = "20 white is 5 batches of 4. Each batch takes 3 blue, so 5 x 3 = 15. Adding 16 to both would give 19, a much bluer paint."
+es = "20 de blanco son 5 tandas de 4. Cada tanda lleva 3 de azul, así que 5 x 3 = 15. Sumar 16 a las dos daría 19, una pintura mucho más azul."
+
+[[problem]]
+id = "p2"
+level = "practice"
+answer = "12"
+check = "answer = Fraction(18, 3) * 2"
+cross_check = '''
+raisins, oats = 0, 0
+while oats < 18:
+    raisins, oats = raisins + 2, oats + 3
+answer = raisins
+'''
+
+[problem.unit]
+en = "cups of raisins"
+es = "tazas de pasas"
+
+[problem.text]
+en = "A trail mix uses 2 cups of raisins for every 3 cups of oats. A big bag is made with 18 cups of oats. How many cups of raisins go in?"
+es = "Una mezcla de frutos secos usa 2 tazas de pasas por cada 3 tazas de avena. Se prepara una bolsa grande con 18 tazas de avena. ¿Cuántas tazas de pasas lleva?"
+
+[problem.hints]
+en = [
+  "Make a table with two rows, raisins and oats. Start with 2 and 3.",
+  "What do you multiply 3 by to get 18? The raisins must be multiplied by the same number.",
+  "18 is 6 times 3. So the raisins are 6 times 2.",
+]
+es = [
+  "Haz una tabla con dos filas, pasas y avena. Empieza con 2 y 3.",
+  "¿Por cuánto multiplicas 3 para llegar a 18? Las pasas deben multiplicarse por el mismo número.",
+  "18 es 6 veces 3. Entonces las pasas son 6 veces 2.",
+]
+
+[[problem]]
+id = "p3"
+level = "practice"
+answer = "2"
+check = "answer = 8 / Fraction(20, 5)"
+# A second way: find the number of bananas whose ratio to 5 strawberries equals 8 to 20.
+cross_check = "answer = next(bananas for bananas in range(1, 21) if Fraction(bananas, 5) == Fraction(8, 20))"
+
+[problem.unit]
+en = "bananas"
+es = "plátanos"
+
+[problem.text]
+en = "A smoothie for the whole class uses 8 bananas for every 20 strawberries. Ines makes a small one with only 5 strawberries. How many bananas should she use so it tastes the same?"
+es = "Un batido para toda la clase usa 8 plátanos por cada 20 fresas. Inés prepara uno pequeño con solo 5 fresas. ¿Cuántos plátanos debe usar para que sepa igual?"
+
+[problem.hints]
+en = [
+  "This time the recipe gets smaller. Are you multiplying or dividing?",
+  "20 strawberries became 5. What did the 20 get divided by?",
+  "The strawberries were divided by 4, so divide the 8 bananas by 4 too.",
+]
+es = [
+  "Esta vez la receta se hace más pequeña. ¿Vas a multiplicar o a dividir?",
+  "20 fresas pasaron a ser 5. ¿Entre cuánto se dividió el 20?",
+  "Las fresas se dividieron entre 4, así que divide también los 8 plátanos entre 4.",
+]
+
+[[problem]]
+id = "p4"
+level = "stretch"
+answer = "6"
+check = "answer = Fraction(9, 6) * 4"
+# A second way: the ratio 4 to 6 is the same as 2 to 3, and 9 is 3 groups of 3.
+cross_check = '''
+groups = 9 // 3
+answer = groups * 2
+'''
+
+[problem.unit]
+en = "scoops of blue"
+es = "cucharadas de azul"
+
+[problem.text]
+en = "A paint recipe uses 4 scoops of blue for every 6 scoops of white. Dario has 9 scoops of white. How many scoops of blue give him the same shade?"
+es = "Una receta de pintura usa 4 cucharadas de azul por cada 6 cucharadas de blanco. Darío tiene 9 cucharadas de blanco. ¿Cuántas cucharadas de azul le dan el mismo tono?"
+
+[problem.hints]
+en = [
+  "9 is not a whole number of batches of 6. Can you find a smaller batch with the same shade?",
+  "Half the recipe is 2 blue for every 3 white. That is the same shade.",
+  "9 white is 3 small batches of 3. Each small batch has 2 blue.",
+]
+es = [
+  "9 no es un número entero de tandas de 6. ¿Puedes encontrar una tanda más pequeña con el mismo tono?",
+  "La mitad de la receta es 2 de azul por cada 3 de blanco. Es el mismo tono.",
+  "9 de blanco son 3 tandas pequeñas de 3. Cada tanda pequeña tiene 2 de azul.",
+]
+
+[[problem]]
+id = "p5"
+level = "stretch"
+answer = "Omar"
+# Compare the share of blue in each whole mix.
+check = 'answer = "Omar" if Fraction(4, 4 + 9) > Fraction(3, 3 + 7) else "Lila"'
+# A second way: give both the same amount of white (63 scoops) and compare the blue.
+cross_check = '''
+lila_blue = 3 * 9
+omar_blue = 4 * 7
+answer = "Omar" if omar_blue > lila_blue else "Lila"
+'''
+
+[problem.text]
+en = "Lila mixes 3 scoops of blue with 7 scoops of white. Omar mixes 4 scoops of blue with 9 scoops of white. Whose paint is the darker blue?"
+es = "Lila mezcla 3 cucharadas de azul con 7 cucharadas de blanco. Omar mezcla 4 cucharadas de azul con 9 cucharadas de blanco. ¿Quién obtiene el azul más oscuro?"
+
+[problem.hints]
+en = [
+  "It is hard to compare when the amounts of white are different. What if both used the same amount of white?",
+  "Find a number that both 7 and 9 go into, and scale each mix up to that much white.",
+  "With 63 scoops of white, Lila would use 27 blue and Omar 28 blue.",
+]
+es = [
+  "Es difícil comparar cuando las cantidades de blanco son distintas. ¿Y si los dos usaran la misma cantidad de blanco?",
+  "Busca un número que sea múltiplo de 7 y de 9, y aumenta cada mezcla hasta esa cantidad de blanco.",
+  "Con 63 cucharadas de blanco, Lila usaría 27 de azul y Omar 28 de azul.",
+]
+
+[problem.solution]
+en = "Scale both to 63 white: Lila has 27 blue, Omar has 28 blue, so Omar's is darker. Comparing how far apart the two numbers are (4 apart and 5 apart) gives the wrong answer."
+es = "Lleva las dos mezclas a 63 de blanco: Lila tiene 27 de azul y Omar 28, así que la de Omar es más oscura. Comparar la diferencia entre los dos números (4 y 5) da la respuesta equivocada."
+
+[[problem]]
+id = "p6"
+level = "challenge"
+answer = "49"
+# The ingredient that runs out first decides how many batches there can be.
+check = '''
+batches = min(Fraction(14, 2), Fraction(40, 5))
+answer = batches * (2 + 5)
+'''
+# A second way: try every whole number of blue scoops, keep the mixes that fit, and take the biggest.
+cross_check = '''
+biggest = 0
+for blue in range(0, 15):
+    white = Fraction(5, 2) * blue
+    if white <= 40:
+        biggest = max(biggest, blue + white)
+answer = biggest
+'''
+
+[problem.unit]
+en = "scoops of paint"
+es = "cucharadas de pintura"
+
+[problem.text]
+en = "A shade of paint uses 2 scoops of blue for every 5 scoops of white. Kai has 14 scoops of blue and 40 scoops of white. What is the most paint he can mix in exactly that shade?"
+es = "Un tono de pintura usa 2 cucharadas de azul por cada 5 cucharadas de blanco. Kai tiene 14 cucharadas de azul y 40 cucharadas de blanco. ¿Cuál es la mayor cantidad de pintura que puede mezclar exactamente en ese tono?"
+
+[problem.hints]
+en = [
+  "He may not be able to use all of both colours. Which one will run out first?",
+  "How many batches does the blue allow? How many does the white allow? He can only make the smaller number.",
+  "One batch is 2 blue and 5 white, which is 7 scoops of paint. Count the paint in all the batches he can make.",
+]
+es = [
+  "Quizá no pueda usar todo de los dos colores. ¿Cuál se acabará primero?",
+  "¿Cuántas tandas permite el azul? ¿Cuántas permite el blanco? Solo puede hacer el número menor.",
+  "Una tanda son 2 de azul y 5 de blanco, es decir, 7 cucharadas de pintura. Cuenta la pintura de todas las tandas que puede hacer.",
+]
