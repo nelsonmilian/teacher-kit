@@ -18,7 +18,7 @@ jobs:
         python: ["3.11", "3.13"]
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.3.3
       # Without Manim the animation tests skip themselves. Everything else must pass on plain Python.
       - run: uv run --python ${{ matrix.python }} pytest
 
@@ -27,7 +27,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.3.3
       - name: Install what Manim is built from on Linux, and a font
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends pkg-config libcairo2-dev libpango1.0-dev fonts-dejavu-core
       - run: uv run --python 3.13 --group anim pytest
