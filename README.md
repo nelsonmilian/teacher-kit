@@ -1,6 +1,6 @@
 # Math Challenge Kit
 
-A plugin for Claude, made for teachers of grades 3 to 8 math. It runs in claude.ai and in Claude Code.
+A plugin for Claude, made for teachers of math from grade 3 through high school. It runs in claude.ai and in Claude Code.
 
 You show it where a student is stuck. It explains the thinking behind the work, then makes one
 page for the gap: an animated lesson that shows the algebra step by step, a worksheet and an answer
@@ -21,12 +21,13 @@ installed: the page does its work in the browser that opens it.
 | "She loves soccer. Make it about soccer." | The same pack written in her world, drawn in a soccer look. |
 | "Write six challenge problems on grade 6 ratios for a strong 4th grader." | Original contest-style problems, each answer checked two different ways. |
 | "This student has multi-digit multiplication secure. What are they ready for?" | Topics whose requirements are met, including ones above their grade, from a map of what builds on what. |
-| "Show me the standards so I can pick what to teach." | The Standards Map: every Florida benchmark for grades 3 to 8 by strand and grade, with the mistakes students commonly make on each, and a button that copies a request for a lesson pack. |
+| "Show me the standards so I can pick what to teach." | The Standards Map: every Florida benchmark from grade 3 through high school by strand and grade, with the mistakes students commonly make on each, and a button that copies a request for a lesson pack. High school has fewer ready lesson ideas: the topic dataset stops around algebra 1, so for most high school benchmarks the teacher describes the gap. |
 | "Is the kit working here?" | A check of what can run on your computer or in your claude.ai conversation. |
 
-The content runs from grade 3 to grade 8 because the students this was built for are often
-ahead. A strong 4th grader may be working on grade 6 ratios or grade 7 equations. The kit
-always asks for the grade level of the content, not the grade the student is in.
+The content runs from grade 3 through high school, because the students this was built for are often
+ahead. A strong 4th grader may be working on grade 6 ratios or grade 7 equations, and a strong 7th
+grader on algebra 1. The kit always asks for the grade level of the content, not the grade the
+student is in.
 
 ## A worked example
 
@@ -165,7 +166,7 @@ Choices worth knowing about:
 - **A check has to work the answer out.** `return 6` is refused. Checks run in a worker and are
   stopped after 5 seconds, so one that never ends cannot freeze the page.
 - **The benchmark map is in our own words.** The official Florida document states no reuse
-  terms, so the map holds the 223 official codes for grades 3 to 8 with one-line descriptions
+  terms, so the map holds the 223 official codes from grade 3 through high school with one-line descriptions
   written for this project, and points to the official text.
 
 ## Run the tests

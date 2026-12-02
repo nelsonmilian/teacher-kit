@@ -61,7 +61,7 @@ def build(samples, out, repo=None):
         "lesson that shows the algebra step by step, a worksheet and an answer key, in English and Spanish, themed on what "
         "the student loves. Each sample below is such a page.</p>\n"
         '<p class="lede"><a href="standards-map.html">Open the Standards Map</a> to choose what to teach: every Florida '
-        "benchmark for grades 3 to 8, with the mistakes students commonly make on each.</p>\n" + "\n".join(cards) +
+        "benchmark from grade 3 through high school, with the mistakes students commonly make on each.</p>\n" + "\n".join(cards) +
         f"\n<footer><p>{answers} answers across {len(cards)} samples. Each page works out every answer and matches it to "
         "its key every time it opens; a wrong one hides the key. The wording is checked by people, not by a program."
         f"{source}</p></footer>\n</main>\n</body>\n</html>\n")

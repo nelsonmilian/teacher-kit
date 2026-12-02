@@ -28,7 +28,7 @@ treats them as suggestions for a teacher to weigh, never as a verdict on a child
 
 ## Florida B.E.S.T. benchmarks
 
-`best-math-3-8.json` lists the benchmark codes for grades 3 to 8 from the Florida Department
+`best-math.json` lists the benchmark codes for grades 3 to 8 and high school (MA.912) from the Florida Department
 of Education's "Florida's B.E.S.T. Standards: Mathematics"
 (https://www.fldoe.org/academics/standards/subject-areas/math-science/mathematics). The codes
 are the Department's. Each one-line description was written for this project in our own words

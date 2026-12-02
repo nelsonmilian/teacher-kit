@@ -45,20 +45,20 @@ def test_notice_credits_the_source_and_names_both_licences():
 
 
 def best():
-    return json.loads((REFERENCE / "best-math-3-8.json").read_text(encoding="utf-8"))
+    return json.loads((REFERENCE / "best-math.json").read_text(encoding="utf-8"))
 
 
-def test_best_map_has_every_benchmark_the_official_document_defines_for_grades_3_to_8():
+def test_best_map_has_every_benchmark_the_official_document_defines_from_grade_3_to_high_school():
     per_grade = {}
     for benchmark in best()["benchmarks"]:
         per_grade[benchmark["grade"]] = per_grade.get(benchmark["grade"], 0) + 1
-    assert per_grade == {3: 34, 4: 39, 5: 36, 6: 40, 7: 34, 8: 40}
+    assert per_grade == {3: 34, 4: 39, 5: 36, 6: 40, 7: 34, 8: 40, 912: 342}
 
 
 def test_every_benchmark_entry_is_consistent_with_its_own_code():
     reference = best()
     for benchmark in reference["benchmarks"]:
-        _, grade, strand, *_ = benchmark["code"].split(".")
+        _, grade, strand, *_ = benchmark["code"].split(".")  # high school codes are MA.912
         assert int(grade) == benchmark["grade"] and strand == benchmark["strand"]
         assert strand in reference["strands"] and benchmark["standard"] in reference["standards"]
         assert benchmark["code"].startswith(benchmark["standard"] + ".")

@@ -9,7 +9,7 @@ import build_map
 
 ROOT = Path(__file__).parent.parent
 SCRIPT = Path(build_map.__file__)
-REFERENCE = json.loads((ROOT / "reference" / "best-math-3-8.json").read_text(encoding="utf-8"))
+REFERENCE = json.loads((ROOT / "reference" / "best-math.json").read_text(encoding="utf-8"))
 
 
 def data(html):
@@ -19,9 +19,15 @@ def data(html):
 
 def test_the_map_holds_every_benchmark_and_standard():
     found = data(build_map.build({}))
-    assert len(found["benchmarks"]) == len(REFERENCE["benchmarks"]) == 223
+    assert len(found["benchmarks"]) == len(REFERENCE["benchmarks"]) == 565
     assert set(found["standards"]) == set(REFERENCE["standards"])
-    assert found["grades"] == [3, 4, 5, 6, 7, 8]
+    assert found["grades"] == [3, 4, 5, 6, 7, 8, 912]
+
+
+def test_the_map_reaches_high_school_with_its_own_strands():
+    found = data(build_map.build({}))
+    assert {"T", "FL", "LT", "C"} <= set(found["strands"])
+    assert sum(1 for b in found["benchmarks"] if b["grade"] == 912) == 342
 
 
 def test_a_benchmark_carries_the_mistakes_of_the_topics_it_is_mapped_to():

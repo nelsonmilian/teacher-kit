@@ -1,4 +1,4 @@
-"""Build the standards map: every Florida B.E.S.T. math benchmark for grades 3 to 8, by strand and grade,
+"""Build the standards map: every Florida B.E.S.T. math benchmark from grade 3 through high school, by strand and grade,
 with the mistakes students commonly make on each as lesson ideas a teacher can turn into a request.
 
     python3 build_map.py [--out standards-map.html] [--fragment]
@@ -16,7 +16,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 WEB = HERE / "web" if (HERE / "web").exists() else HERE.parent / "web"
 REFERENCE = HERE.parent / "reference"
-STRAND_ORDER = ("NSO", "FR", "AR", "F", "M", "GR", "DP")
+STRAND_ORDER = ("NSO", "FR", "AR", "F", "M", "GR", "T", "DP", "FL", "LT", "C")
 MISTAKES_PER_TOPIC = 4
 FONTS = "https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&display=swap"
 
@@ -40,7 +40,7 @@ def mapping_on_disk():
 
 
 def data(mapping):
-    reference = json.loads((REFERENCE / "best-math-3-8.json").read_text(encoding="utf-8"))
+    reference = json.loads((REFERENCE / "best-math.json").read_text(encoding="utf-8"))
     topics = _topics()
     used = {}
     benchmarks = []
@@ -73,7 +73,7 @@ def _safe_json(value):
 
 BODY = """<div class="map-wrap">
   <header class="map-head">
-    <p class="eyebrow">Florida B.E.S.T. Mathematics · grades 3 to 8</p>
+    <p class="eyebrow">Florida B.E.S.T. Mathematics · grade 3 to high school</p>
     <h1>Standards Map</h1>
     <p class="lede">Choose what to teach. Open a standard to see its benchmarks and the mistakes students commonly
     make with them. Each mistake can become a lesson pack: copy the request and give it to the Math Challenge Kit.</p>

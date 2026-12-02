@@ -84,7 +84,7 @@ class PackError(Exception):
 
 
 def _known_benchmarks():
-    map_file = REFERENCE / "best-math-3-8.json"
+    map_file = REFERENCE / "best-math.json"
     if not map_file.exists():
         return None
     return {benchmark["code"] for benchmark in json.loads(map_file.read_text(encoding="utf-8"))["benchmarks"]}
@@ -152,7 +152,7 @@ def check(pack, name="pack"):
     known = _known_benchmarks()
     unknown = [code for code in pack.get("benchmarks", []) if known is not None and code not in known]
     if unknown:
-        raise PackError(f"Not a Florida B.E.S.T. math benchmark for grades 3 to 8: {', '.join(unknown)}.")
+        raise PackError(f"Not a Florida B.E.S.T. math benchmark from grade 3 to high school: {', '.join(unknown)}.")
     _check_theme(pack.get("theme"))
     return pack
 
