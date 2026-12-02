@@ -7,7 +7,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var STRAND_VAR = { NSO: "--nso", FR: "--fr", AR: "--ar", F: "--f", M: "--m", GR: "--gr", T: "--t", DP: "--dp", FL: "--fl", LT: "--lt", C: "--c" };
   var LANGS = { en: "English", es: "Spanish", both: "English and Spanish side by side" };
-  var state = { grade: "all", strand: "all", query: "", open: null, theme: "", lang: "both" };
+  var state = { grade: "all", strand: "all", query: "", open: null, theme: "", lang: "both", view: "cards", chosen: null };
   var lastFocus = null;
 
   function esc(text) { return String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
@@ -175,6 +175,130 @@
     document.documentElement.dataset.mapStandards = String(shown);
   }
 
+  /* ---------- connections across the grades ---------- */
+
+  // Everything a standard rests on (back) or opens up (forward), following required links all the way.
+  function chain(s, forward) {
+    var seen = {}, todo = [s];
+    while (todo.length) {
+      ((forward ? AFTER : BEFORE)[todo.pop()] || []).forEach(function (l) {
+        var next = forward ? l[1] : l[0];
+        if (l[2] === "required" && !seen[next]) { seen[next] = true; todo.push(next); }
+      });
+    }
+    return seen;
+  }
+  function filtering() { return state.grade !== "all" || state.strand !== "all" || state.query.trim() !== ""; }
+  function passes(s) {
+    return (state.grade === "all" || gradeOf(s) === Number(state.grade)) && (state.strand === "all" || strandOf(s) === state.strand) && matches(s);
+  }
+  function spanOf(set) {
+    var ranks = Object.keys(set).map(rank).sort(function (a, b) { return a - b; });
+    if (!ranks.length) { return ""; }
+    function name(r) { return r === 9 ? "high school" : "grade " + r; }
+    return ranks[0] === ranks[ranks.length - 1] ? ", all in " + name(ranks[0]) : ", from " + name(ranks[0]) + " to " + name(ranks[ranks.length - 1]);
+  }
+
+  // Grades run left to right, strands top to bottom. High school has many standards, so it gets two columns.
+  function drawGraph() {
+    var NW = 128, NH = 34, VG = 6, CG = 44, HSGAP = 10, TOP = 30, BANDHEAD = 20, BANDGAP = 12;
+    var grades = D.grades, x0 = {}, W = 0;
+    grades.forEach(function (g, i) { x0[g] = i * (NW + CG); });
+    var hs = grades.indexOf(912) >= 0;
+    W = (grades.length - 1) * (NW + CG) + (hs ? 2 * NW + HSGAP : NW);
+    var cells = {};
+    Object.keys(D.standards).forEach(function (s) { var k = strandOf(s) + "|" + gradeOf(s); (cells[k] = cells[k] || []).push(s); });
+    Object.keys(cells).forEach(function (k) { cells[k].sort(function (a, b) { return Number(a.split(".")[3]) - Number(b.split(".")[3]); }); });
+    var pos = {}, bands = [], y = TOP;
+    Object.keys(D.strands).forEach(function (st) {
+      var rows = 0;
+      grades.forEach(function (g) { var n = (cells[st + "|" + g] || []).length; rows = Math.max(rows, g === 912 ? Math.ceil(n / 2) : n); });
+      if (!rows) { return; }
+      var top = y + BANDHEAD;
+      grades.forEach(function (g) {
+        (cells[st + "|" + g] || []).forEach(function (s, i) {
+          var col = g === 912 ? i % 2 : 0, row = g === 912 ? Math.floor(i / 2) : i;
+          pos[s] = { x: x0[g] + col * (NW + HSGAP), y: top + row * (NH + VG) };
+        });
+      });
+      var h = BANDHEAD + rows * (NH + VG) + 4;
+      bands.push({ strand: st, y: y, h: h });
+      y += h + BANDGAP;
+    });
+    var H = y;
+    var c = state.chosen && D.standards[state.chosen] ? state.chosen : null, up = {}, down = {}, near = {};
+    if (c) {
+      up = chain(c, false); down = chain(c, true);
+      (BEFORE[c] || []).forEach(function (l) { if (!up[l[0]]) { near[l[0]] = true; } });
+      (AFTER[c] || []).forEach(function (l) { if (!down[l[1]]) { near[l[1]] = true; } });
+    }
+    var dimming = filtering(), shown = 0;
+    var parts = ['<svg class="gr' + (c ? " chosen" : "") + '" viewBox="-6 0 ' + (W + 12) + " " + H + '" role="group" aria-label="' +
+      esc("Standards by grade, left to right, and by strand, top to bottom, with lines from each standard to the ones it leads to.") + '">'];
+    bands.forEach(function (b) {
+      parts.push('<rect class="gband" x="-6" y="' + b.y + '" width="' + (W + 12) + '" height="' + b.h + '" rx="8" style="--strand:' + strandColor(b.strand) + '"/>' +
+        '<text class="glabel" x="2" y="' + (b.y + 14) + '" style="--strand:' + strandColor(b.strand) + '">' + esc(D.strands[b.strand]) + "</text>");
+    });
+    grades.forEach(function (g) {
+      var mid = g === 912 ? x0[g] + NW + HSGAP / 2 : x0[g] + NW / 2;
+      parts.push('<text class="ghead" x="' + mid + '" y="16" text-anchor="middle">' + (g === 912 ? "High school" : "Grade " + g) + "</text>");
+    });
+    (D.links || []).forEach(function (l) {
+      var a = pos[l[0]], b = pos[l[1]];
+      if (!a || !b) { return; }
+      var on = c && ((l[2] === "required" && ((up[l[0]] && (up[l[1]] || l[1] === c)) || ((l[0] === c || down[l[0]]) && down[l[1]]))) ||
+                     (l[0] === c || l[1] === c));
+      var x1 = a.x + NW, y1 = a.y + NH / 2, x2 = b.x, y2 = b.y + NH / 2, bend = Math.max(28, (x2 - x1) / 2);
+      parts.push('<path class="ge ' + l[2] + (on ? " on" : "") + '" d="M' + x1 + " " + y1 + " C" + (x1 + bend) + " " + y1 + " " + (x2 - bend) + " " + y2 + " " + x2 + " " + y2 + '"/>');
+    });
+    Object.keys(pos).forEach(function (s) {
+      var p = pos[s], cls = "gn";
+      if (s === c) { cls += " sel"; } else if (up[s]) { cls += " up"; } else if (down[s]) { cls += " down"; } else if (near[s]) { cls += " near"; }
+      if (dimming && !passes(s)) { cls += " dim"; } else { shown++; }
+      parts.push('<g class="' + cls + '" data-gnode="' + s + '" tabindex="0" role="button" style="--strand:' + strandColor(strandOf(s)) + '" aria-label="' +
+        esc(s + ", " + D.standards[s]) + '"><rect x="' + p.x + '" y="' + p.y + '" width="' + NW + '" height="' + NH + '" rx="6"/>' +
+        '<text class="gc" x="' + (p.x + 7) + '" y="' + (p.y + 14) + '">' + shortCode(s) + "</text>" +
+        '<text class="gt" x="' + (p.x + 7) + '" y="' + (p.y + 27) + '">' + esc(clip(D.standards[s], 19)) + "</text></g>");
+    });
+    parts.push("</svg>");
+    var nUp = Object.keys(up).length, nDown = Object.keys(down).length, bar;
+    if (c) {
+      var rests = nUp ? "rests on " + nUp + " standard" + (nUp === 1 ? "" : "s") + spanOf(up) : "is a starting point: nothing earlier is required for it";
+      var opens = nDown ? "opens up " + nDown + spanOf(down) : "nothing later requires it";
+      bar = '<p><b>' + shortCode(c) + " " + esc(D.standards[c]) + "</b> " + rests + ", and " + opens + "." +
+        (Object.keys(near).length ? " Dashed outlines help but are not required." : "") +
+        (!nUp && !nDown && !Object.keys(near).length ? " No links are known for it." : "") + "</p>" +
+        '<button type="button" class="copy" data-std="' + c + '">Open ' + shortCode(c) + '</button><button type="button" class="copy plain" data-clear="1">Clear</button>';
+    } else {
+      bar = "<p>Choose a standard to light up everything it rests on, back to grade 3, and everything it opens up, through high school. Choose it again to open it.</p>";
+    }
+    $("map-graph").innerHTML = '<div class="chain-bar" data-chain-up="' + nUp + '" data-chain-down="' + nDown + '">' + bar + "</div>" +
+      '<figure class="graph"><div class="graph-scroll">' + parts.join("") + "</div><figcaption>Each line runs from a standard to one it leads to, always toward " +
+      "later grades. Solid lines are required, dashed lines help. Links come from the prerequisite graph between the topics each standard is matched to; " +
+      "Florida does not publish prerequisites, so treat them as a guide to order. Standards with no matched topics have no lines.</figcaption></figure>";
+    document.documentElement.dataset.mapStandards = String(shown);
+  }
+
+  function drawView() {
+    var graph = state.view === "connections";
+    document.querySelectorAll("[data-view]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.view === state.view)); });
+    $("map-cards").hidden = graph; $("map-graph").hidden = !graph;
+    document.documentElement.dataset.mapView = state.view;
+    if (graph) { drawGraph(); } else { drawCards(); }
+  }
+  function where() {
+    if (state.open) { return "#" + toHash(state.open); }
+    if (state.view === "connections") { return "#connections" + (state.chosen ? "-" + toHash(state.chosen) : ""); }
+    return location.pathname + location.search;
+  }
+  function remember() { try { history.replaceState(null, "", where()); } catch (e) { /* not allowed here */ } }
+  function choose(s) {
+    if (state.chosen === s) { open(s); return; }
+    state.chosen = s; drawGraph(); remember();
+    var again = document.querySelector('[data-gnode="' + s + '"]');
+    if (again) { again.focus(); }
+  }
+
   function request(benchmark, gap) {
     var love = state.theme.trim().replace(/[.\s]+$/, "");
     var theme = love ? " Theme: " + love + ". Set the problems in that world and make the pages look like it." : "";
@@ -250,23 +374,27 @@
     lastFocus = document.activeElement;
     state.open = standard; drawPanel();
     $("map-close").focus();
-    try { history.replaceState(null, "", "#" + toHash(standard)); } catch (e) { /* not allowed here */ }
+    remember();
   }
   function close() {
     state.open = null; drawPanel();
-    try { history.replaceState(null, "", location.pathname + location.search); } catch (e) { /* not allowed here */ }
+    remember();
     if (lastFocus && lastFocus.focus) { lastFocus.focus(); }
   }
 
   document.addEventListener("click", function (event) {
     if (event.target.id === "map-backdrop") { close(); return; }
+    var gnode = event.target.closest && event.target.closest("[data-gnode]");
+    if (gnode) { choose(gnode.getAttribute("data-gnode")); return; }
     var node = event.target.closest && event.target.closest("[data-node]");
     if (node) { open(node.getAttribute("data-node")); $("map-detail").scrollTop = 0; return; }
     var t = event.target.closest("button");
     if (!t) { return; }
     if (t.id === "map-close") { close(); return; }
-    if (t.dataset.grade) { state.grade = t.dataset.grade; drawFilters(); drawCards(); return; }
-    if (t.dataset.strand) { state.strand = t.dataset.strand; drawFilters(); drawCards(); return; }
+    if (t.dataset.view) { state.view = t.dataset.view; drawView(); remember(); return; }
+    if (t.dataset.clear) { state.chosen = null; drawGraph(); remember(); return; }
+    if (t.dataset.grade) { state.grade = t.dataset.grade; drawFilters(); drawView(); return; }
+    if (t.dataset.strand) { state.strand = t.dataset.strand; drawFilters(); drawView(); return; }
     if (t.dataset.std) { open(t.dataset.std); $("map-detail").scrollTop = 0; return; }
     if (t.dataset.lang) { state.lang = t.dataset.lang; drawPanel(); return; }
     if (t.dataset.copy !== undefined) {
@@ -277,14 +405,24 @@
   });
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape" && state.open) { close(); return; }
+    if (e.key === "Escape" && state.view === "connections" && state.chosen) { state.chosen = null; drawGraph(); remember(); return; }
+    var gnode = e.target.closest && e.target.closest("[data-gnode]");
+    if (gnode && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); choose(gnode.getAttribute("data-gnode")); return; }
     var node = e.target.closest && e.target.closest("[data-node]");
     if (node && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); open(node.getAttribute("data-node")); $("map-detail").scrollTop = 0; }
   });
-  $("map-search").addEventListener("input", function (e) { state.query = e.target.value; drawCards(); });
+  $("map-search").addEventListener("input", function (e) { state.query = e.target.value; drawView(); });
   document.addEventListener("input", function (e) { if (e.target.id === "map-theme") { state.theme = e.target.value; } });
 
-  drawFilters(); drawCards(); drawFoot();
-  var asked = fromHash(location.hash || "");
+  // The address can ask for a standard (#MA-6-AR-3), the connections (#connections) or a chain (#connections-MA-6-AR-3).
+  var hash = (location.hash || "").replace(/^#/, "");
+  if (hash.indexOf("connections") === 0) {
+    state.view = "connections";
+    var picked = fromHash(hash.slice("connections-".length));
+    if (D.standards[picked]) { state.chosen = picked; }
+  }
+  drawFilters(); drawView(); drawFoot();
+  var asked = fromHash(hash);
   if (D.standards[asked]) { state.open = asked; drawPanel(); }
   document.documentElement.dataset.map = "ready";
 })();
