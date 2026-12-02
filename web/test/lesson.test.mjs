@@ -20,3 +20,27 @@ test("a label is drawn semibold, so the thin tails of g, j, p, q and y stay visi
   await kit.label("Monday", "lunes", { size: 26 });
   assert.equal(made[0].fontWeight, "600");
 });
+
+function lessonModule() {
+  const context = { window: {}, console };
+  vm.createContext(context);
+  vm.runInContext(readFileSync(new URL("../lesson.js", import.meta.url), "utf8"), context);
+  return context.window.KitLesson;
+}
+
+test("a word whose ink reaches past the bottom of its image needs a taller image", () => {
+  // manim-web sizes a word's image as (lineHeight + 0.4) x the drawing size and draws from 0.2 x that size down.
+  // Some browsers set the letters lower than others, so the bottoms of g, j, p, q and y can fall outside it.
+  const { roomBelow } = lessonModule();
+  // An image 128 tall at line height 1.2 has a drawing size of 80. Ink to 126 leaves 2 of the 6.4 needed.
+  const taller = roomBelow({ height: 128, lineHeight: 1.2, inkBottom: 126 });
+  assert.ok(taller > 1.2, `asked for ${taller}`);
+  // With the taller line height the image holds the ink with room to spare.
+  const size = 128 / 1.6;
+  assert.ok((taller + 0.4) * size >= 126 + 0.08 * size);
+});
+
+test("a word that already fits keeps its line height", () => {
+  const { roomBelow } = lessonModule();
+  assert.equal(roomBelow({ height: 128, lineHeight: 1.2, inkBottom: 110 }), null);
+});
