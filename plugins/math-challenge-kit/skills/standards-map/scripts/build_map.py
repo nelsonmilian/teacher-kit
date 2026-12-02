@@ -39,6 +39,36 @@ def mapping_on_disk():
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
 
 
+def _rank(standard):
+    """Where a standard sits in Florida's order: its grade, with high school (MA.912) after grade 8."""
+    grade = int(standard.split(".")[1])
+    return 9 if grade == 912 else grade
+
+
+def links(benchmarks):
+    """Links between standards: A leads to B when a topic of A is a prerequisite of a topic of B in the topic graph.
+
+    Florida does not publish prerequisites, so this is the only source. Only links that go forward through the
+    grades are kept: a topic matched to standards in two grades would otherwise make links run backwards.
+    "required" (a hard prerequisite somewhere between them) wins over "helps" (only soft ones).
+    """
+    graph = json.loads((REFERENCE / "graph.json").read_text(encoding="utf-8"))["topics"]
+    standards_of = {}
+    for benchmark in benchmarks:
+        for topic in benchmark["topics"]:
+            standards_of.setdefault(topic, set()).add(benchmark["standard"])
+    found = {}
+    for topic, info in graph.items():
+        for needed, strength in info["needs"]:
+            for before in standards_of.get(needed, ()):
+                for after in standards_of.get(topic, ()):
+                    if _rank(before) < _rank(after):
+                        kind = "required" if strength == "hard" else "helps"
+                        if found.get((before, after)) != "required":
+                            found[(before, after)] = kind
+    return [[before, after, kind] for (before, after), kind in sorted(found.items())]
+
+
 def data(mapping):
     reference = json.loads((REFERENCE / "best-math.json").read_text(encoding="utf-8"))
     topics = _topics()
@@ -67,6 +97,7 @@ def data(mapping):
         "benchmarks": benchmarks,
         "topics": used,
         "details": details,
+        "links": links(benchmarks),
         "source": reference["source"],
     }
 

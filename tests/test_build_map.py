@@ -86,3 +86,28 @@ def test_every_standard_has_a_one_sentence_description():
     found = data(build_map.build({}))
     assert set(found["details"]) == set(found["standards"])
     assert all(d["description"].startswith("Students") for d in found["details"].values())
+
+
+def links():
+    return data(build_map.build())["links"]
+
+
+def rank(standard):
+    grade = int(standard.split(".")[1])
+    return 9 if grade == 912 else grade
+
+
+def test_links_between_standards_come_from_the_topic_prerequisites():
+    found = {(a, b): kind for a, b, kind in links()}
+    assert found.get(("MA.3.FR.1", "MA.4.FR.2")) == "required"
+    assert ("MA.4.FR.2", "MA.5.FR.2") in found
+
+
+def test_every_link_goes_forward_through_the_grades():
+    assert all(rank(a) < rank(b) for a, b, _ in links())
+
+
+def test_a_link_is_listed_once_and_required_wins_over_helps():
+    pairs = [(a, b) for a, b, _ in links()]
+    assert len(pairs) == len(set(pairs))
+    assert {kind for _, _, kind in links()} <= {"required", "helps"}

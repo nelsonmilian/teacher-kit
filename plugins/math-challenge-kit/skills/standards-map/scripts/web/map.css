@@ -99,3 +99,25 @@ h1 { margin: 0; font-size: clamp(1.8rem, 4.5vw, 2.6rem); line-height: 1.1; font-
 .map-foot { color: var(--muted); font-size: .85rem; max-width: 56rem; }
 @media (prefers-reduced-motion: no-preference) { .panel { animation: slide-in .18s ease-out; } }
 @keyframes slide-in { from { transform: translateX(24px); opacity: .6; } to { transform: none; opacity: 1; } }
+
+/* How it connects: the pathway diagram in a standard's panel. */
+.pathway { display: flex; flex-direction: column; gap: .5rem; }
+.pathway h3 { margin: 0; font-size: 1.05rem; }
+.pathway figure { margin: 0; display: flex; flex-direction: column; gap: .4rem; }
+.pw-scroll { overflow-x: auto; }
+.pw { display: block; width: 100%; min-width: 34rem; height: auto; color: var(--fg); }
+.pw .ph { font: 600 11px "Lexend", system-ui, sans-serif; fill: var(--muted); letter-spacing: .04em; }
+.pw .pm { font: 500 11px "Lexend", system-ui, sans-serif; fill: var(--muted); }
+.pw .pe { fill: none; stroke: currentColor; stroke-opacity: .5; stroke-width: 1.5; }
+.pw .pe.helps { stroke-dasharray: 4 4; stroke-opacity: .4; }
+.pw .pn { cursor: pointer; }
+.pw .pn rect { fill: var(--surface); stroke: color-mix(in srgb, var(--strand) 55%, var(--line)); stroke-width: 1.5; }
+.pw .pn:hover rect, .pw .pn:focus rect { stroke: var(--strand); stroke-width: 2.5; }
+.pw .pn:focus { outline: none; }
+.pw .pn.sel rect { fill: color-mix(in srgb, var(--strand) 22%, var(--surface)); stroke: var(--strand); stroke-width: 2.5; }
+.pw .pc { font: 700 11px "Lexend", system-ui, sans-serif; fill: var(--strand); }
+.pw .pt { font: 500 11px "Lexend", system-ui, sans-serif; fill: currentColor; }
+.pathway figcaption { font-size: .82rem; color: var(--muted); }
+.pl { margin: 0; font-size: .88rem; display: flex; flex-wrap: wrap; gap: .3rem .4rem; align-items: baseline; }
+.pl-std { font: 500 .8rem "Lexend", system-ui, sans-serif; color: var(--fg); background: var(--bg); border: 1px solid var(--line);
+  border-radius: 999px; padding: .2rem .6rem; cursor: pointer; }
