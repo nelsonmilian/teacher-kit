@@ -1,0 +1,14 @@
+{
+  "name": "math-challenge-kit",
+  "description": "The Math Challenge Kit plugin for teachers of grades 3 to 8 math.",
+  "owner": {
+    "name": "Nelson Milian"
+  },
+  "plugins": [
+    {
+      "name": "math-challenge-kit",
+      "source": "./plugins/math-challenge-kit",
+      "description": "For teachers of grades 3 to 8 math. Read the thinking in a student's work, then make a short teaching animation, a worksheet and a checked answer key for the gap, in English and Spanish. Includes challenge sets and a teacher-held learner plan."
+    }
+  ]
+}

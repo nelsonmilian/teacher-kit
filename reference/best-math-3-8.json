@@ -1,0 +1,1650 @@
+{
+ "source": {
+  "document": "Florida's B.E.S.T. Standards: Mathematics, Florida Department of Education",
+  "url": "https://www.fldoe.org/academics/standards/subject-areas/math-science/mathematics",
+  "read_on": "2026-12-02",
+  "note": "Codes are the Department's. Each summary is this project's own one-line wording of the benchmark statement. Limits given only in a benchmark's clarifications are not in the summary. Read the official document for the full benchmark."
+ },
+ "strands": {
+  "NSO": "Number Sense and Operations",
+  "FR": "Fractions",
+  "AR": "Algebraic Reasoning",
+  "F": "Functions",
+  "M": "Measurement",
+  "GR": "Geometric Reasoning",
+  "DP": "Data Analysis and Probability"
+ },
+ "standards": {
+  "MA.3.NSO.1": "Four-digit place value",
+  "MA.3.NSO.2": "Adding, subtracting, starting multiplication and division",
+  "MA.3.FR.1": "Fractions as numbers",
+  "MA.3.FR.2": "Comparing and equivalent fractions",
+  "MA.3.AR.1": "Multiplication and division problems",
+  "MA.3.AR.2": "Equality in multiplication and division",
+  "MA.3.AR.3": "Number patterns and multiples",
+  "MA.3.M.1": "Measuring and measurement problems",
+  "MA.3.M.2": "Telling time and elapsed time",
+  "MA.3.GR.1": "Lines and quadrilaterals",
+  "MA.3.GR.2": "Rectangle perimeter and area",
+  "MA.3.DP.1": "Collecting and reading data",
+  "MA.4.NSO.1": "Multi-digit place value",
+  "MA.4.NSO.2": "Multi-digit and decimal operations",
+  "MA.4.FR.1": "Equivalent fractions and decimals",
+  "MA.4.FR.2": "First operations with fractions",
+  "MA.4.AR.1": "Whole-number and fraction problems",
+  "MA.4.AR.2": "Equality with whole-number operations",
+  "MA.4.AR.3": "Factors, primes and rule patterns",
+  "MA.4.M.1": "Measuring and converting units",
+  "MA.4.M.2": "Time and money problems",
+  "MA.4.GR.1": "Classifying and measuring angles",
+  "MA.4.GR.2": "Rectangle perimeter and area",
+  "MA.4.DP.1": "Data, mode, median and range",
+  "MA.5.NSO.1": "Decimal place value to thousandths",
+  "MA.5.NSO.2": "Four operations, multi-digit numbers",
+  "MA.5.FR.1": "Fractions as division",
+  "MA.5.FR.2": "Operations with fractions",
+  "MA.5.AR.1": "Whole-number and fraction problems",
+  "MA.5.AR.2": "Order of operations and expressions",
+  "MA.5.AR.3": "Patterns, inputs and outputs",
+  "MA.5.M.1": "Unit conversion problems",
+  "MA.5.M.2": "Money problems",
+  "MA.5.GR.1": "Classifying 2D and 3D figures",
+  "MA.5.GR.2": "Rectangles with fraction or decimal sides",
+  "MA.5.GR.3": "Volume of rectangular prisms",
+  "MA.5.GR.4": "Coordinate plane, first quadrant",
+  "MA.5.DP.1": "Data, mean, median, mode, range",
+  "MA.6.NSO.1": "Negative numbers and absolute value",
+  "MA.6.NSO.2": "Operations with positive rational numbers",
+  "MA.6.NSO.3": "Equivalent forms of numbers",
+  "MA.6.NSO.4": "Operations with integers",
+  "MA.6.AR.1": "Algebraic expressions",
+  "MA.6.AR.2": "One-step equations and inequalities",
+  "MA.6.AR.3": "Ratios and unit rates",
+  "MA.6.GR.1": "Coordinate plane, four quadrants",
+  "MA.6.GR.2": "Area, volume and surface area",
+  "MA.6.DP.1": "Statistics, center and variability",
+  "MA.7.NSO.1": "Equivalent forms and exponents",
+  "MA.7.NSO.2": "Operations with rational numbers",
+  "MA.7.AR.1": "Equivalent linear expressions",
+  "MA.7.AR.2": "Equations and inequalities, one variable",
+  "MA.7.AR.3": "Percentages and proportional reasoning",
+  "MA.7.AR.4": "Two-variable proportional relationships",
+  "MA.7.GR.1": "Flat figures and circles",
+  "MA.7.GR.2": "Solid figures and cylinders",
+  "MA.7.DP.1": "Numerical and categorical data",
+  "MA.7.DP.2": "Experimental and theoretical probability",
+  "MA.8.NSO.1": "Irrational numbers and scientific notation",
+  "MA.8.AR.1": "Equivalent algebraic expressions",
+  "MA.8.AR.2": "Multi-step equations and inequalities",
+  "MA.8.AR.3": "Two-variable linear equations",
+  "MA.8.AR.4": "Systems of two linear equations",
+  "MA.8.F.1": "Defining and comparing functions",
+  "MA.8.GR.1": "Pythagorean theorem and angle relationships",
+  "MA.8.GR.2": "Similarity, congruence and transformations",
+  "MA.8.DP.1": "Scatter plots and paired data",
+  "MA.8.DP.2": "Probability of repeated experiments"
+ },
+ "benchmarks": [
+  {
+   "code": "MA.3.NSO.1.1",
+   "grade": 3,
+   "strand": "NSO",
+   "standard": "MA.3.NSO.1",
+   "summary": "Read and write whole numbers up to 10,000 as digits, as a sum of place values and in words."
+  },
+  {
+   "code": "MA.3.NSO.1.2",
+   "grade": 3,
+   "strand": "NSO",
+   "standard": "MA.3.NSO.1",
+   "summary": "Build and break apart four-digit numbers in several ways by thousands, hundreds, tens and ones, showing each with objects, drawings and equations."
+  },
+  {
+   "code": "MA.3.NSO.1.3",
+   "grade": 3,
+   "strand": "NSO",
+   "standard": "MA.3.NSO.1",
+   "summary": "Place whole numbers up to 10,000 on a number line, put them in order and compare them."
+  },
+  {
+   "code": "MA.3.NSO.1.4",
+   "grade": 3,
+   "strand": "NSO",
+   "standard": "MA.3.NSO.1",
+   "summary": "Round whole numbers up to 1,000 to the nearest ten or hundred."
+  },
+  {
+   "code": "MA.3.NSO.2.1",
+   "grade": 3,
+   "strand": "NSO",
+   "standard": "MA.3.NSO.2",
+   "summary": "Add and subtract whole numbers of several digits fluently, including with a standard written method."
+  },
+  {
+   "code": "MA.3.NSO.2.2",
+   "grade": 3,
+   "strand": "NSO",
+   "standard": "MA.3.NSO.2",
+   "summary": "Explore multiplying two whole numbers with products up to 144, and the division facts that go with them."
+  },
+  {
+   "code": "MA.3.NSO.2.3",
+   "grade": 3,
+   "strand": "NSO",
+   "standard": "MA.3.NSO.2",
+   "summary": "Multiply a single-digit whole number by any ten from 10 to 90 or any hundred from 100 to 900, reliably."
+  },
+  {
+   "code": "MA.3.NSO.2.4",
+   "grade": 3,
+   "strand": "NSO",
+   "standard": "MA.3.NSO.2",
+   "summary": "Multiply any two whole numbers up to 12 and divide with the matching facts, reliably."
+  },
+  {
+   "code": "MA.3.FR.1.1",
+   "grade": 3,
+   "strand": "FR",
+   "standard": "MA.3.FR.1",
+   "summary": "Show and explain a unit fraction 1/n as one part of a whole split into n equal parts."
+  },
+  {
+   "code": "MA.3.FR.1.2",
+   "grade": 3,
+   "strand": "FR",
+   "standard": "MA.3.FR.1",
+   "summary": "Show and explain a fraction m/n, including ones greater than one, as m copies of the unit fraction 1/n added together."
+  },
+  {
+   "code": "MA.3.FR.1.3",
+   "grade": 3,
+   "strand": "FR",
+   "standard": "MA.3.FR.1",
+   "summary": "Read and write fractions, including ones greater than one, in numbers, in words and in a mix of numerals and words."
+  },
+  {
+   "code": "MA.3.FR.2.1",
+   "grade": 3,
+   "strand": "FR",
+   "standard": "MA.3.FR.2",
+   "summary": "Place on a number line, order and compare fractions that share a numerator or share a denominator."
+  },
+  {
+   "code": "MA.3.FR.2.2",
+   "grade": 3,
+   "strand": "FR",
+   "standard": "MA.3.FR.2",
+   "summary": "Identify fractions that are equal in value and explain why they are equal."
+  },
+  {
+   "code": "MA.3.AR.1.1",
+   "grade": 3,
+   "strand": "AR",
+   "standard": "MA.3.AR.1",
+   "summary": "Multiply a one-digit number by a two-digit number using the distributive property, and multiply one-digit numbers using the properties of multiplication."
+  },
+  {
+   "code": "MA.3.AR.1.2",
+   "grade": 3,
+   "strand": "AR",
+   "standard": "MA.3.AR.1",
+   "summary": "Solve real-life problems of one or two steps using any of the four operations on whole numbers."
+  },
+  {
+   "code": "MA.3.AR.2.1",
+   "grade": 3,
+   "strand": "AR",
+   "standard": "MA.3.AR.2",
+   "summary": "Rewrite a division problem as a multiplication with a missing factor, using the link between multiplying and dividing."
+  },
+  {
+   "code": "MA.3.AR.2.2",
+   "grade": 3,
+   "strand": "AR",
+   "standard": "MA.3.AR.2",
+   "summary": "Decide whether a multiplication or division equation is true or false, and explain why."
+  },
+  {
+   "code": "MA.3.AR.2.3",
+   "grade": 3,
+   "strand": "AR",
+   "standard": "MA.3.AR.2",
+   "summary": "Find the missing whole number, in any position, in an equation where multiplying or dividing links three whole numbers."
+  },
+  {
+   "code": "MA.3.AR.3.1",
+   "grade": 3,
+   "strand": "AR",
+   "standard": "MA.3.AR.3",
+   "summary": "Decide whether a whole number up to 1,000 is even or odd, and explain how you know."
+  },
+  {
+   "code": "MA.3.AR.3.2",
+   "grade": 3,
+   "strand": "AR",
+   "standard": "MA.3.AR.3",
+   "summary": "Tell whether a whole number up to 144 is a multiple of a one-digit number you are given."
+  },
+  {
+   "code": "MA.3.AR.3.3",
+   "grade": 3,
+   "strand": "AR",
+   "standard": "MA.3.AR.3",
+   "summary": "Identify, make and continue number patterns."
+  },
+  {
+   "code": "MA.3.M.1.1",
+   "grade": 3,
+   "strand": "M",
+   "standard": "MA.3.M.1",
+   "summary": "Choose and use the right tools to measure an object's length, the amount of liquid in a beaker, and temperature."
+  },
+  {
+   "code": "MA.3.M.1.2",
+   "grade": 3,
+   "strand": "M",
+   "standard": "MA.3.M.1",
+   "summary": "Solve real-life problems using any of the four operations on whole-number measures of length, mass, weight, temperature or liquid volume."
+  },
+  {
+   "code": "MA.3.M.2.1",
+   "grade": 3,
+   "strand": "M",
+   "standard": "MA.3.M.2",
+   "summary": "Tell and write the time to the nearest minute from analog and digital clocks, using a.m. and p.m. correctly."
+  },
+  {
+   "code": "MA.3.M.2.2",
+   "grade": 3,
+   "strand": "M",
+   "standard": "MA.3.M.2",
+   "summary": "Solve real-life problems of one or two steps about how much time has passed."
+  },
+  {
+   "code": "MA.3.GR.1.1",
+   "grade": 3,
+   "strand": "GR",
+   "standard": "MA.3.GR.1",
+   "summary": "Draw and describe points, lines, line segments and rays, and lines that cross, are perpendicular or are parallel, and find these in flat shapes."
+  },
+  {
+   "code": "MA.3.GR.1.2",
+   "grade": 3,
+   "strand": "GR",
+   "standard": "MA.3.GR.1",
+   "summary": "Identify and draw quadrilaterals from their defining features, including parallelograms, rhombuses, rectangles, squares and trapezoids."
+  },
+  {
+   "code": "MA.3.GR.1.3",
+   "grade": 3,
+   "strand": "GR",
+   "standard": "MA.3.GR.1",
+   "summary": "Draw the lines of symmetry of a flat shape and pick out flat shapes that have line symmetry."
+  },
+  {
+   "code": "MA.3.GR.2.1",
+   "grade": 3,
+   "strand": "GR",
+   "standard": "MA.3.GR.2",
+   "summary": "Explore area by covering a flat shape with unit squares, leaving no gaps or overlaps, and find rectangle areas by counting the squares."
+  },
+  {
+   "code": "MA.3.GR.2.2",
+   "grade": 3,
+   "strand": "GR",
+   "standard": "MA.3.GR.2",
+   "summary": "Work out a rectangle's area when its sides are whole numbers, using a picture model and a multiplication formula."
+  },
+  {
+   "code": "MA.3.GR.2.3",
+   "grade": 3,
+   "strand": "GR",
+   "standard": "MA.3.GR.2",
+   "summary": "Solve math and real-life problems about rectangle perimeter and area, with whole-number sides, using a picture model and a formula."
+  },
+  {
+   "code": "MA.3.GR.2.4",
+   "grade": 3,
+   "strand": "GR",
+   "standard": "MA.3.GR.2",
+   "summary": "Solve math and real-life problems about the perimeter and area of shapes built from rectangles that do not overlap, with whole-number sides."
+  },
+  {
+   "code": "MA.3.DP.1.1",
+   "grade": 3,
+   "strand": "DP",
+   "standard": "MA.3.DP.1",
+   "summary": "Collect whole-number data, in numbers or categories, and show it in tables, line plots, scaled bar graphs or scaled pictographs with titles, labels and units."
+  },
+  {
+   "code": "MA.3.DP.1.2",
+   "grade": 3,
+   "strand": "DP",
+   "standard": "MA.3.DP.1",
+   "summary": "Use whole-number data shown in tables, line plots, circle graphs, scaled bar graphs or scaled pictographs to solve problems of one or two steps."
+  },
+  {
+   "code": "MA.4.NSO.1.1",
+   "grade": 4,
+   "strand": "NSO",
+   "standard": "MA.4.NSO.1",
+   "summary": "Explain how a digit's value in a whole number changes when the digit moves one place left or right."
+  },
+  {
+   "code": "MA.4.NSO.1.2",
+   "grade": 4,
+   "strand": "NSO",
+   "standard": "MA.4.NSO.1",
+   "summary": "Read and write whole numbers up to 1,000,000 as digits, as a sum of place values and in words."
+  },
+  {
+   "code": "MA.4.NSO.1.3",
+   "grade": 4,
+   "strand": "NSO",
+   "standard": "MA.4.NSO.1",
+   "summary": "Place whole numbers up to 1,000,000 on a number line, put them in order and compare them."
+  },
+  {
+   "code": "MA.4.NSO.1.4",
+   "grade": 4,
+   "strand": "NSO",
+   "standard": "MA.4.NSO.1",
+   "summary": "Round whole numbers up to 10,000 to the nearest ten, hundred or thousand."
+  },
+  {
+   "code": "MA.4.NSO.1.5",
+   "grade": 4,
+   "strand": "NSO",
+   "standard": "MA.4.NSO.1",
+   "summary": "Place decimals down to hundredths on a number line, put them in order and compare them."
+  },
+  {
+   "code": "MA.4.NSO.2.1",
+   "grade": 4,
+   "strand": "NSO",
+   "standard": "MA.4.NSO.2",
+   "summary": "Recall instantly, from memory, multiplication facts up to 12 times 12 and the division facts that match them."
+  },
+  {
+   "code": "MA.4.NSO.2.2",
+   "grade": 4,
+   "strand": "NSO",
+   "standard": "MA.4.NSO.2",
+   "summary": "Multiply a whole number of up to three digits by one of up to two digits, reliably."
+  },
+  {
+   "code": "MA.4.NSO.2.3",
+   "grade": 4,
+   "strand": "NSO",
+   "standard": "MA.4.NSO.2",
+   "summary": "Multiply two whole numbers of up to two digits each fluently, including with a standard written method."
+  },
+  {
+   "code": "MA.4.NSO.2.4",
+   "grade": 4,
+   "strand": "NSO",
+   "standard": "MA.4.NSO.2",
+   "summary": "Divide a whole number with as many as four digits by a single-digit number reliably, writing any remainder as a fraction of the divisor."
+  },
+  {
+   "code": "MA.4.NSO.2.5",
+   "grade": 4,
+   "strand": "NSO",
+   "standard": "MA.4.NSO.2",
+   "summary": "Explore multiplying and dividing whole numbers of several digits by estimating, rounding and using place value."
+  },
+  {
+   "code": "MA.4.NSO.2.6",
+   "grade": 4,
+   "strand": "NSO",
+   "standard": "MA.4.NSO.2",
+   "summary": "Find the number that is one tenth or one hundredth more or less than a given number."
+  },
+  {
+   "code": "MA.4.NSO.2.7",
+   "grade": 4,
+   "strand": "NSO",
+   "standard": "MA.4.NSO.2",
+   "summary": "Explore adding and subtracting numbers of several digits that have decimals down to hundredths."
+  },
+  {
+   "code": "MA.4.FR.1.1",
+   "grade": 4,
+   "strand": "FR",
+   "standard": "MA.4.FR.1",
+   "summary": "Show and write a fraction with denominator 10, including mixed numbers and fractions above one, as an equal fraction with denominator 100."
+  },
+  {
+   "code": "MA.4.FR.1.2",
+   "grade": 4,
+   "strand": "FR",
+   "standard": "MA.4.FR.1",
+   "summary": "Write fractions with denominator 10 or 100 as decimals and such decimals as fractions, including mixed numbers and fractions above 1."
+  },
+  {
+   "code": "MA.4.FR.1.3",
+   "grade": 4,
+   "strand": "FR",
+   "standard": "MA.4.FR.1",
+   "summary": "Find and make equivalent fractions, including ones above one, and describe what happens to the numerator and denominator."
+  },
+  {
+   "code": "MA.4.FR.1.4",
+   "grade": 4,
+   "strand": "FR",
+   "standard": "MA.4.FR.1",
+   "summary": "Place on a number line, order and compare fractions whose numerators and denominators both differ, mixed numbers and fractions above one included."
+  },
+  {
+   "code": "MA.4.FR.2.1",
+   "grade": 4,
+   "strand": "FR",
+   "standard": "MA.4.FR.2",
+   "summary": "Break any fraction, including mixed numbers and fractions above one, into sums of same-denominator fractions in several ways, shown with objects, drawings and equations."
+  },
+  {
+   "code": "MA.4.FR.2.2",
+   "grade": 4,
+   "strand": "FR",
+   "standard": "MA.4.FR.2",
+   "summary": "Add and subtract fractions that share a denominator, including mixed numbers and fractions above one, reliably."
+  },
+  {
+   "code": "MA.4.FR.2.3",
+   "grade": 4,
+   "strand": "FR",
+   "standard": "MA.4.FR.2",
+   "summary": "Explore adding a fraction in tenths to a fraction in hundredths by using equivalent fractions."
+  },
+  {
+   "code": "MA.4.FR.2.4",
+   "grade": 4,
+   "strand": "FR",
+   "standard": "MA.4.FR.2",
+   "summary": "Explore multiplying a whole number and a fraction in either order, building on what is already known about multiplication."
+  },
+  {
+   "code": "MA.4.AR.1.1",
+   "grade": 4,
+   "strand": "AR",
+   "standard": "MA.4.AR.1",
+   "summary": "Solve real-life problems that multiply and divide whole numbers, including ones where the remainder must be made sense of in the situation."
+  },
+  {
+   "code": "MA.4.AR.1.2",
+   "grade": 4,
+   "strand": "AR",
+   "standard": "MA.4.AR.1",
+   "summary": "Solve real-life problems that add and subtract fractions sharing a denominator, including mixed numbers and fractions above one."
+  },
+  {
+   "code": "MA.4.AR.1.3",
+   "grade": 4,
+   "strand": "AR",
+   "standard": "MA.4.AR.1",
+   "summary": "Solve real-life problems that multiply a whole number and a fraction, in either order."
+  },
+  {
+   "code": "MA.4.AR.2.1",
+   "grade": 4,
+   "strand": "AR",
+   "standard": "MA.4.AR.2",
+   "summary": "Decide whether an equation using any of the four operations on whole numbers is true or false, and explain why."
+  },
+  {
+   "code": "MA.4.AR.2.2",
+   "grade": 4,
+   "strand": "AR",
+   "standard": "MA.4.AR.2",
+   "summary": "Write a multiplication or division equation for a math or real-life situation to find an unknown whole number in any position."
+  },
+  {
+   "code": "MA.4.AR.3.1",
+   "grade": 4,
+   "strand": "AR",
+   "standard": "MA.4.AR.3",
+   "summary": "Find the factor pairs of a whole number up to 144 and decide whether it is prime, composite or neither."
+  },
+  {
+   "code": "MA.4.AR.3.2",
+   "grade": 4,
+   "strand": "AR",
+   "standard": "MA.4.AR.3",
+   "summary": "Make, describe and continue a number pattern that follows a rule you are given."
+  },
+  {
+   "code": "MA.4.M.1.1",
+   "grade": 4,
+   "strand": "M",
+   "standard": "MA.4.M.1",
+   "summary": "Choose and use suitable tools to measure different features of objects."
+  },
+  {
+   "code": "MA.4.M.1.2",
+   "grade": 4,
+   "strand": "M",
+   "standard": "MA.4.M.1",
+   "summary": "Convert between units inside one measurement system, covering common customary and metric units of length, weight, mass and liquid volume, and units of time."
+  },
+  {
+   "code": "MA.4.M.2.1",
+   "grade": 4,
+   "strand": "M",
+   "standard": "MA.4.M.2",
+   "summary": "Solve two-step real-life problems about distances and stretches of time using any mix of the four operations."
+  },
+  {
+   "code": "MA.4.M.2.2",
+   "grade": 4,
+   "strand": "M",
+   "standard": "MA.4.M.2",
+   "summary": "Solve real-life money problems of one or two steps by adding and subtracting amounts written as decimals."
+  },
+  {
+   "code": "MA.4.GR.1.1",
+   "grade": 4,
+   "strand": "GR",
+   "standard": "MA.4.GR.1",
+   "summary": "Explore angles informally as a feature of flat shapes, and identify and classify angles as right, acute, obtuse, straight or reflex."
+  },
+  {
+   "code": "MA.4.GR.1.2",
+   "grade": 4,
+   "strand": "GR",
+   "standard": "MA.4.GR.1",
+   "summary": "Estimate angle sizes, measure and draw angles in whole degrees with a protractor, and show that angle measures add together."
+  },
+  {
+   "code": "MA.4.GR.1.3",
+   "grade": 4,
+   "strand": "GR",
+   "standard": "MA.4.GR.1",
+   "summary": "Solve math and real-life problems with an unknown whole-number angle measure, writing an equation for the unknown."
+  },
+  {
+   "code": "MA.4.GR.2.1",
+   "grade": 4,
+   "strand": "GR",
+   "standard": "MA.4.GR.2",
+   "summary": "Solve math and real-life perimeter and area problems for rectangles with whole-number sides, including finding an unknown side."
+  },
+  {
+   "code": "MA.4.GR.2.2",
+   "grade": 4,
+   "strand": "GR",
+   "standard": "MA.4.GR.2",
+   "summary": "Solve problems about rectangles that have equal perimeters but unequal areas, or equal areas but unequal perimeters."
+  },
+  {
+   "code": "MA.4.DP.1.1",
+   "grade": 4,
+   "strand": "DP",
+   "standard": "MA.4.DP.1",
+   "summary": "Collect number data, including fractions, and show it in tables, line plots or stem-and-leaf plots."
+  },
+  {
+   "code": "MA.4.DP.1.2",
+   "grade": 4,
+   "strand": "DP",
+   "standard": "MA.4.DP.1",
+   "summary": "Find the mode, median or range to make sense of number data, including fractions, shown in tables, line plots or stem-and-leaf plots."
+  },
+  {
+   "code": "MA.4.DP.1.3",
+   "grade": 4,
+   "strand": "DP",
+   "standard": "MA.4.DP.1",
+   "summary": "Solve real-life problems that use number data."
+  },
+  {
+   "code": "MA.5.NSO.1.1",
+   "grade": 5,
+   "strand": "NSO",
+   "standard": "MA.5.NSO.1",
+   "summary": "Explain how a digit's value changes when it moves one or more places left or right, in numbers with decimals down to thousandths."
+  },
+  {
+   "code": "MA.5.NSO.1.2",
+   "grade": 5,
+   "strand": "NSO",
+   "standard": "MA.5.NSO.1",
+   "summary": "Read and write numbers with decimals down to thousandths as digits, in words and as a sum of place values."
+  },
+  {
+   "code": "MA.5.NSO.1.3",
+   "grade": 5,
+   "strand": "NSO",
+   "standard": "MA.5.NSO.1",
+   "summary": "Build and break apart numbers with decimals down to thousandths in several ways by digit values, showing each with objects, drawings and equations."
+  },
+  {
+   "code": "MA.5.NSO.1.4",
+   "grade": 5,
+   "strand": "NSO",
+   "standard": "MA.5.NSO.1",
+   "summary": "Place numbers with decimals down to thousandths on a number line, put them in order and compare them."
+  },
+  {
+   "code": "MA.5.NSO.1.5",
+   "grade": 5,
+   "strand": "NSO",
+   "standard": "MA.5.NSO.1",
+   "summary": "Round numbers with decimals down to thousandths to the nearest whole number, tenth or hundredth."
+  },
+  {
+   "code": "MA.5.NSO.2.1",
+   "grade": 5,
+   "strand": "NSO",
+   "standard": "MA.5.NSO.2",
+   "summary": "Multiply whole numbers of several digits fluently, including with a standard written method."
+  },
+  {
+   "code": "MA.5.NSO.2.2",
+   "grade": 5,
+   "strand": "NSO",
+   "standard": "MA.5.NSO.2",
+   "summary": "Divide whole numbers of up to five digits by up to two digits fluently, including by a standard method, writing remainders as fractions."
+  },
+  {
+   "code": "MA.5.NSO.2.3",
+   "grade": 5,
+   "strand": "NSO",
+   "standard": "MA.5.NSO.2",
+   "summary": "Add and subtract numbers with decimals down to thousandths fluently, including with a standard written method."
+  },
+  {
+   "code": "MA.5.NSO.2.4",
+   "grade": 5,
+   "strand": "NSO",
+   "standard": "MA.5.NSO.2",
+   "summary": "Explore multiplying and dividing numbers with decimals down to hundredths by estimating, rounding and using place value."
+  },
+  {
+   "code": "MA.5.NSO.2.5",
+   "grade": 5,
+   "strand": "NSO",
+   "standard": "MA.5.NSO.2",
+   "summary": "Multiply and divide a number with decimals down to tenths by one tenth and by one hundredth, reliably."
+  },
+  {
+   "code": "MA.5.FR.1.1",
+   "grade": 5,
+   "strand": "FR",
+   "standard": "MA.5.FR.1",
+   "summary": "Write the division of one whole number by another as a fraction, in a math or real-life problem."
+  },
+  {
+   "code": "MA.5.FR.2.1",
+   "grade": 5,
+   "strand": "FR",
+   "standard": "MA.5.FR.2",
+   "summary": "Add and subtract fractions with different denominators, including mixed numbers and fractions above 1, reliably."
+  },
+  {
+   "code": "MA.5.FR.2.2",
+   "grade": 5,
+   "strand": "FR",
+   "standard": "MA.5.FR.2",
+   "summary": "Multiply two fractions reliably, mixed numbers and fractions above 1 included, building on earlier work with multiplication."
+  },
+  {
+   "code": "MA.5.FR.2.3",
+   "grade": 5,
+   "strand": "FR",
+   "standard": "MA.5.FR.2",
+   "summary": "Predict and explain, without calculating, whether multiplying a number by a fraction below 1 or above 1 makes it smaller or larger."
+  },
+  {
+   "code": "MA.5.FR.2.4",
+   "grade": 5,
+   "strand": "FR",
+   "standard": "MA.5.FR.2",
+   "summary": "Explore dividing unit fractions by whole numbers and whole numbers by unit fractions, building on earlier division."
+  },
+  {
+   "code": "MA.5.AR.1.1",
+   "grade": 5,
+   "strand": "AR",
+   "standard": "MA.5.AR.1",
+   "summary": "Solve multi-step real-life problems using any mix of the four operations on whole numbers, including ones where a remainder must be made sense of."
+  },
+  {
+   "code": "MA.5.AR.1.2",
+   "grade": 5,
+   "strand": "AR",
+   "standard": "MA.5.AR.1",
+   "summary": "Solve real-life problems that add, subtract or multiply fractions, including mixed numbers and fractions above 1."
+  },
+  {
+   "code": "MA.5.AR.1.3",
+   "grade": 5,
+   "strand": "AR",
+   "standard": "MA.5.AR.1",
+   "summary": "Solve real-life problems that divide unit fractions by whole numbers or whole numbers by unit fractions."
+  },
+  {
+   "code": "MA.5.AR.2.1",
+   "grade": 5,
+   "strand": "AR",
+   "standard": "MA.5.AR.2",
+   "summary": "Turn written math and real-life descriptions into number expressions, and number expressions back into written descriptions."
+  },
+  {
+   "code": "MA.5.AR.2.2",
+   "grade": 5,
+   "strand": "AR",
+   "standard": "MA.5.AR.2",
+   "summary": "Work out the value of multi-step number expressions by following the order of operations."
+  },
+  {
+   "code": "MA.5.AR.2.3",
+   "grade": 5,
+   "strand": "AR",
+   "standard": "MA.5.AR.2",
+   "summary": "Decide, and explain, whether an equation is true or false when it uses any of the four operations."
+  },
+  {
+   "code": "MA.5.AR.2.4",
+   "grade": 5,
+   "strand": "AR",
+   "standard": "MA.5.AR.2",
+   "summary": "Write an equation using any of the four operations for a math or real-life situation to find an unknown whole number in any position."
+  },
+  {
+   "code": "MA.5.AR.3.1",
+   "grade": 5,
+   "strand": "AR",
+   "standard": "MA.5.AR.3",
+   "summary": "Find the rule behind a number pattern and write that rule as an expression."
+  },
+  {
+   "code": "MA.5.AR.3.2",
+   "grade": 5,
+   "strand": "AR",
+   "standard": "MA.5.AR.3",
+   "summary": "Record the inputs and outputs of a number pattern's rule in a two-column table."
+  },
+  {
+   "code": "MA.5.M.1.1",
+   "grade": 5,
+   "strand": "M",
+   "standard": "MA.5.M.1",
+   "summary": "Solve multi-step real-life problems that need measurements converted to equal amounts in other units of the same measurement system."
+  },
+  {
+   "code": "MA.5.M.2.1",
+   "grade": 5,
+   "strand": "M",
+   "standard": "MA.5.M.2",
+   "summary": "Solve multi-step real-life money problems with amounts written as decimals."
+  },
+  {
+   "code": "MA.5.GR.1.1",
+   "grade": 5,
+   "strand": "GR",
+   "standard": "MA.5.GR.1",
+   "summary": "Sort triangles or quadrilaterals into categories by the defining features they share, and explain why a shape does or does not belong."
+  },
+  {
+   "code": "MA.5.GR.1.2",
+   "grade": 5,
+   "strand": "GR",
+   "standard": "MA.5.GR.1",
+   "summary": "Identify and sort solid shapes by their defining features, limited to spheres and to right prisms, pyramids, circular cylinders and circular cones."
+  },
+  {
+   "code": "MA.5.GR.2.1",
+   "grade": 5,
+   "strand": "GR",
+   "standard": "MA.5.GR.2",
+   "summary": "Work out the perimeter and area of rectangles whose sides are fractions or decimals, using picture models and formulas."
+  },
+  {
+   "code": "MA.5.GR.3.1",
+   "grade": 5,
+   "strand": "GR",
+   "standard": "MA.5.GR.3",
+   "summary": "Explore volume by packing solids with unit cubes without gaps, and count cubes to find a right rectangular prism's volume, for whole-number sides."
+  },
+  {
+   "code": "MA.5.GR.3.2",
+   "grade": 5,
+   "strand": "GR",
+   "standard": "MA.5.GR.3",
+   "summary": "Work out a right rectangular prism's volume from its whole-number edge lengths, using a picture model and a formula."
+  },
+  {
+   "code": "MA.5.GR.3.3",
+   "grade": 5,
+   "strand": "GR",
+   "standard": "MA.5.GR.3",
+   "summary": "Solve real-life volume problems for right rectangular prisms with whole-number edges, including an unknown edge, writing an equation that uses a variable for the unknown."
+  },
+  {
+   "code": "MA.5.GR.4.1",
+   "grade": 5,
+   "strand": "GR",
+   "standard": "MA.5.GR.4",
+   "summary": "Identify the origin and both axes of a coordinate grid, and plot and label points for ordered pairs in the first quadrant."
+  },
+  {
+   "code": "MA.5.GR.4.2",
+   "grade": 5,
+   "strand": "GR",
+   "standard": "MA.5.GR.4",
+   "summary": "Show math and real-life problems by plotting first-quadrant points on the coordinate plane, and explain what the coordinates mean in the situation."
+  },
+  {
+   "code": "MA.5.DP.1.1",
+   "grade": 5,
+   "strand": "DP",
+   "standard": "MA.5.DP.1",
+   "summary": "Collect number data, including fractions and decimals, and show it in tables, line plots or line graphs."
+  },
+  {
+   "code": "MA.5.DP.1.2",
+   "grade": 5,
+   "strand": "DP",
+   "standard": "MA.5.DP.1",
+   "summary": "Interpret whole-number data shown in tables or line plots by finding the mean, median, mode or range."
+  },
+  {
+   "code": "MA.6.NSO.1.1",
+   "grade": 6,
+   "strand": "NSO",
+   "standard": "MA.6.NSO.1",
+   "summary": "Define rational numbers, then plot them on a number line, order them and compare them."
+  },
+  {
+   "code": "MA.6.NSO.1.2",
+   "grade": 6,
+   "strand": "NSO",
+   "standard": "MA.6.NSO.1",
+   "summary": "Use rational numbers for amounts that go in opposite directions, compare them using a number line and say what zero means there."
+  },
+  {
+   "code": "MA.6.NSO.1.3",
+   "grade": 6,
+   "strand": "NSO",
+   "standard": "MA.6.NSO.1",
+   "summary": "Explain a number's absolute value as how far it is from zero on a number line, and find absolute values of rational numbers."
+  },
+  {
+   "code": "MA.6.NSO.1.4",
+   "grade": 6,
+   "strand": "NSO",
+   "standard": "MA.6.NSO.1",
+   "summary": "Solve math and real-life problems that use absolute value, including comparing absolute values."
+  },
+  {
+   "code": "MA.6.NSO.2.1",
+   "grade": 6,
+   "strand": "NSO",
+   "standard": "MA.6.NSO.2",
+   "summary": "Multiply and divide positive numbers with decimals down to thousandths fluently, including with a standard written method."
+  },
+  {
+   "code": "MA.6.NSO.2.2",
+   "grade": 6,
+   "strand": "NSO",
+   "standard": "MA.6.NSO.2",
+   "summary": "Multiply and divide two positive fractions fluently, mixed numbers included, building on earlier multiplication and division."
+  },
+  {
+   "code": "MA.6.NSO.2.3",
+   "grade": 6,
+   "strand": "NSO",
+   "standard": "MA.6.NSO.2",
+   "summary": "Solve multi-step real-life problems using any of the four operations on positive decimals, or on positive fractions and mixed numbers."
+  },
+  {
+   "code": "MA.6.NSO.3.1",
+   "grade": 6,
+   "strand": "NSO",
+   "standard": "MA.6.NSO.3",
+   "summary": "Find the greatest common factor of two whole numbers, and their least common multiple, in a math or real-life setting."
+  },
+  {
+   "code": "MA.6.NSO.3.2",
+   "grade": 6,
+   "strand": "NSO",
+   "standard": "MA.6.NSO.3",
+   "summary": "Rewrite a sum of two composite whole numbers that share a factor as that factor times a sum of two whole numbers."
+  },
+  {
+   "code": "MA.6.NSO.3.3",
+   "grade": 6,
+   "strand": "NSO",
+   "standard": "MA.6.NSO.3",
+   "summary": "Work out the value of positive rational numbers and integers raised to natural-number exponents."
+  },
+  {
+   "code": "MA.6.NSO.3.4",
+   "grade": 6,
+   "strand": "NSO",
+   "standard": "MA.6.NSO.3",
+   "summary": "Write a composite whole number as its prime factors multiplied together, using natural-number exponents."
+  },
+  {
+   "code": "MA.6.NSO.3.5",
+   "grade": 6,
+   "strand": "NSO",
+   "standard": "MA.6.NSO.3",
+   "summary": "Rewrite positive rational numbers in other forms of equal value, including percentages, fractions and terminating decimals."
+  },
+  {
+   "code": "MA.6.NSO.4.1",
+   "grade": 6,
+   "strand": "NSO",
+   "standard": "MA.6.NSO.4",
+   "summary": "Add and subtract integers fluently, building on what is known about operations with whole numbers."
+  },
+  {
+   "code": "MA.6.NSO.4.2",
+   "grade": 6,
+   "strand": "NSO",
+   "standard": "MA.6.NSO.4",
+   "summary": "Multiply and divide integers fluently, building on what is known about operations with whole numbers."
+  },
+  {
+   "code": "MA.6.AR.1.1",
+   "grade": 6,
+   "strand": "AR",
+   "standard": "MA.6.AR.1",
+   "summary": "Turn written descriptions into algebraic expressions and algebraic expressions into written descriptions, in a math or real-life setting."
+  },
+  {
+   "code": "MA.6.AR.1.2",
+   "grade": 6,
+   "strand": "AR",
+   "standard": "MA.6.AR.1",
+   "summary": "Turn a real-life description into an inequality comparing a variable with a single number, and show it on a number line."
+  },
+  {
+   "code": "MA.6.AR.1.3",
+   "grade": 6,
+   "strand": "AR",
+   "standard": "MA.6.AR.1",
+   "summary": "Find the value of algebraic expressions by substituting numbers and following the order of operations."
+  },
+  {
+   "code": "MA.6.AR.1.4",
+   "grade": 6,
+   "strand": "AR",
+   "standard": "MA.6.AR.1",
+   "summary": "Use the properties of operations to write equivalent algebraic expressions that have integer coefficients."
+  },
+  {
+   "code": "MA.6.AR.2.1",
+   "grade": 6,
+   "strand": "AR",
+   "standard": "MA.6.AR.2",
+   "summary": "Test a given set of integers to see which ones make an equation or inequality true and which make it false."
+  },
+  {
+   "code": "MA.6.AR.2.2",
+   "grade": 6,
+   "strand": "AR",
+   "standard": "MA.6.AR.2",
+   "summary": "Write and solve one-step, one-variable addition and subtraction equations whose terms and solutions are all integers, in a math or real-life setting."
+  },
+  {
+   "code": "MA.6.AR.2.3",
+   "grade": 6,
+   "strand": "AR",
+   "standard": "MA.6.AR.2",
+   "summary": "Write and solve one-step, one-variable multiplication and division equations whose terms and solutions are all integers, in a math or real-life setting."
+  },
+  {
+   "code": "MA.6.AR.2.4",
+   "grade": 6,
+   "strand": "AR",
+   "standard": "MA.6.AR.2",
+   "summary": "Find an unknown decimal or fraction, wherever it sits, in an equation that links three numbers with any of the four operations."
+  },
+  {
+   "code": "MA.6.AR.3.1",
+   "grade": 6,
+   "strand": "AR",
+   "standard": "MA.6.AR.3",
+   "summary": "Write and explain ratios that compare the sizes of two real-life quantities, using the notation a/b, a to b or a:b."
+  },
+  {
+   "code": "MA.6.AR.3.2",
+   "grade": 6,
+   "strand": "AR",
+   "standard": "MA.6.AR.3",
+   "summary": "Find a rate for a real-life ratio of quantities in different units, then calculate the unit rate and explain what it means."
+  },
+  {
+   "code": "MA.6.AR.3.3",
+   "grade": 6,
+   "strand": "AR",
+   "standard": "MA.6.AR.3",
+   "summary": "Make or complete tables of two or three columns that show equivalent part-to-part and part-to-part-to-whole ratios, building on fractions and number patterns."
+  },
+  {
+   "code": "MA.6.AR.3.4",
+   "grade": 6,
+   "strand": "AR",
+   "standard": "MA.6.AR.3",
+   "summary": "Use ratio relationships between two quantities to solve math and real-life percentage problems."
+  },
+  {
+   "code": "MA.6.AR.3.5",
+   "grade": 6,
+   "strand": "AR",
+   "standard": "MA.6.AR.3",
+   "summary": "Solve math and real-life problems with ratios, rates and unit rates, such as mixtures, comparisons, length ratios and unit conversions inside one measurement system."
+  },
+  {
+   "code": "MA.6.GR.1.1",
+   "grade": 6,
+   "strand": "GR",
+   "standard": "MA.6.GR.1",
+   "summary": "Plot points with rational coordinates in any quadrant or on an axis, and name the axis two points reflect across when one coordinate is opposite."
+  },
+  {
+   "code": "MA.6.GR.1.2",
+   "grade": 6,
+   "strand": "GR",
+   "standard": "MA.6.GR.1",
+   "summary": "Find the distance between two points on the coordinate plane that share an x-coordinate or share a y-coordinate."
+  },
+  {
+   "code": "MA.6.GR.1.3",
+   "grade": 6,
+   "strand": "GR",
+   "standard": "MA.6.GR.1",
+   "summary": "Plot points on a coordinate plane to solve math and real-life problems, such as finding a rectangle's perimeter or area."
+  },
+  {
+   "code": "MA.6.GR.2.1",
+   "grade": 6,
+   "strand": "GR",
+   "standard": "MA.6.GR.2",
+   "summary": "Derive the area formula for a right triangle from a rectangle, and use a formula to find a triangle's area."
+  },
+  {
+   "code": "MA.6.GR.2.2",
+   "grade": 6,
+   "strand": "GR",
+   "standard": "MA.6.GR.2",
+   "summary": "Solve math and real-life area problems for quadrilaterals and combined shapes by splitting them into triangles or rectangles."
+  },
+  {
+   "code": "MA.6.GR.2.3",
+   "grade": 6,
+   "strand": "GR",
+   "standard": "MA.6.GR.2",
+   "summary": "Solve math and real-life volume problems for right rectangular prisms with positive rational edge lengths, using a picture model and a formula."
+  },
+  {
+   "code": "MA.6.GR.2.4",
+   "grade": 6,
+   "strand": "GR",
+   "standard": "MA.6.GR.2",
+   "summary": "Use a net to work out the surface area of a right rectangular prism or right rectangular pyramid, in math or real-life settings."
+  },
+  {
+   "code": "MA.6.DP.1.1",
+   "grade": 6,
+   "strand": "DP",
+   "standard": "MA.6.DP.1",
+   "summary": "Recognize and write a statistical question, one whose answers would produce number data."
+  },
+  {
+   "code": "MA.6.DP.1.2",
+   "grade": 6,
+   "strand": "DP",
+   "standard": "MA.6.DP.1",
+   "summary": "Find the mean, median, mode and range of a real-life set of number data and explain what they show."
+  },
+  {
+   "code": "MA.6.DP.1.3",
+   "grade": 6,
+   "strand": "DP",
+   "standard": "MA.6.DP.1",
+   "summary": "Read the minimum, maximum, median and both quartiles from a real-life box plot, and use them to describe the data's spread and distribution."
+  },
+  {
+   "code": "MA.6.DP.1.4",
+   "grade": 6,
+   "strand": "DP",
+   "standard": "MA.6.DP.1",
+   "summary": "Describe in words the spread and shape of real-life data in a histogram or line plot, including symmetry, skew, gaps, clusters, outliers and range."
+  },
+  {
+   "code": "MA.6.DP.1.5",
+   "grade": 6,
+   "strand": "DP",
+   "standard": "MA.6.DP.1",
+   "summary": "Draw box plots and histograms to show sets of real-life number data."
+  },
+  {
+   "code": "MA.6.DP.1.6",
+   "grade": 6,
+   "strand": "DP",
+   "standard": "MA.6.DP.1",
+   "summary": "Work out and describe how changing data values in a real-life case affects measures of center and of variation."
+  },
+  {
+   "code": "MA.7.NSO.1.1",
+   "grade": 7,
+   "strand": "NSO",
+   "standard": "MA.7.NSO.1",
+   "summary": "Know and use the laws of exponents to evaluate and rewrite number expressions that have rational bases and whole-number exponents."
+  },
+  {
+   "code": "MA.7.NSO.1.2",
+   "grade": 7,
+   "strand": "NSO",
+   "standard": "MA.7.NSO.1",
+   "summary": "Rewrite rational numbers in other equal forms, such as percentages, repeating decimals, fractions and mixed numbers, to solve math and real-life problems."
+  },
+  {
+   "code": "MA.7.NSO.2.1",
+   "grade": 7,
+   "strand": "NSO",
+   "standard": "MA.7.NSO.2",
+   "summary": "Follow the order of operations through several steps with rational numbers, handling grouping symbols, absolute value and whole-number exponents, to solve math problems."
+  },
+  {
+   "code": "MA.7.NSO.2.2",
+   "grade": 7,
+   "strand": "NSO",
+   "standard": "MA.7.NSO.2",
+   "summary": "Carry out all four operations on rational numbers fluently."
+  },
+  {
+   "code": "MA.7.NSO.2.3",
+   "grade": 7,
+   "strand": "NSO",
+   "standard": "MA.7.NSO.2",
+   "summary": "Solve real-life problems using any of the four operations on rational numbers."
+  },
+  {
+   "code": "MA.7.AR.1.1",
+   "grade": 7,
+   "strand": "AR",
+   "standard": "MA.7.AR.1",
+   "summary": "Add and subtract linear expressions that have rational coefficients, using the properties of operations."
+  },
+  {
+   "code": "MA.7.AR.1.2",
+   "grade": 7,
+   "strand": "AR",
+   "standard": "MA.7.AR.1",
+   "summary": "Decide whether two linear expressions are equivalent."
+  },
+  {
+   "code": "MA.7.AR.2.1",
+   "grade": 7,
+   "strand": "AR",
+   "standard": "MA.7.AR.2",
+   "summary": "Write one-step, one-variable inequalities in a math setting, solve them, and show the solutions with symbols or on a graph."
+  },
+  {
+   "code": "MA.7.AR.2.2",
+   "grade": 7,
+   "strand": "AR",
+   "standard": "MA.7.AR.2",
+   "summary": "Write and solve two-step, one-variable equations whose terms are all rational numbers, in a math or real-life setting."
+  },
+  {
+   "code": "MA.7.AR.3.1",
+   "grade": 7,
+   "strand": "AR",
+   "standard": "MA.7.AR.3",
+   "summary": "Solve multi-step real-life percent problems, building on earlier work with percentages and ratios."
+  },
+  {
+   "code": "MA.7.AR.3.2",
+   "grade": 7,
+   "strand": "AR",
+   "standard": "MA.7.AR.3",
+   "summary": "Solve real-life proportion problems, building on earlier work with ratios."
+  },
+  {
+   "code": "MA.7.AR.3.3",
+   "grade": 7,
+   "strand": "AR",
+   "standard": "MA.7.AR.3",
+   "summary": "Solve math and real-life problems that convert units from one measurement system to another."
+  },
+  {
+   "code": "MA.7.AR.4.1",
+   "grade": 7,
+   "strand": "AR",
+   "standard": "MA.7.AR.4",
+   "summary": "Decide whether two quantities are in a proportional relationship by studying a table, a graph or a written description."
+  },
+  {
+   "code": "MA.7.AR.4.2",
+   "grade": 7,
+   "strand": "AR",
+   "standard": "MA.7.AR.4",
+   "summary": "Find the constant of proportionality for a proportional relationship shown as a table, a graph or a description in words."
+  },
+  {
+   "code": "MA.7.AR.4.3",
+   "grade": 7,
+   "strand": "AR",
+   "standard": "MA.7.AR.4",
+   "summary": "Graph a proportional relationship from a table, an equation or a description in words, in a math or real-life setting."
+  },
+  {
+   "code": "MA.7.AR.4.4",
+   "grade": 7,
+   "strand": "AR",
+   "standard": "MA.7.AR.4",
+   "summary": "Turn any form of a proportional relationship into a description in words, a table or an equation."
+  },
+  {
+   "code": "MA.7.AR.4.5",
+   "grade": 7,
+   "strand": "AR",
+   "standard": "MA.7.AR.4",
+   "summary": "Solve real-life problems that involve proportional relationships."
+  },
+  {
+   "code": "MA.7.GR.1.1",
+   "grade": 7,
+   "strand": "GR",
+   "standard": "MA.7.GR.1",
+   "summary": "Use formulas to work out the area of a parallelogram, a trapezoid or a rhombus."
+  },
+  {
+   "code": "MA.7.GR.1.2",
+   "grade": 7,
+   "strand": "GR",
+   "standard": "MA.7.GR.1",
+   "summary": "Solve math or real-life area problems for polygons or combined shapes by splitting them into triangles or quadrilaterals."
+  },
+  {
+   "code": "MA.7.GR.1.3",
+   "grade": 7,
+   "strand": "GR",
+   "standard": "MA.7.GR.1",
+   "summary": "Explore how a circle's circumference is proportional to its diameter, and use a circumference formula to solve math and real-life problems."
+  },
+  {
+   "code": "MA.7.GR.1.4",
+   "grade": 7,
+   "strand": "GR",
+   "standard": "MA.7.GR.1",
+   "summary": "Explore a formula for a circle's area and use it to solve math and real-life problems."
+  },
+  {
+   "code": "MA.7.GR.1.5",
+   "grade": 7,
+   "strand": "GR",
+   "standard": "MA.7.GR.1",
+   "summary": "Solve math and real-life problems about the dimensions and areas of geometric shapes, including scale drawings and scale factors."
+  },
+  {
+   "code": "MA.7.GR.2.1",
+   "grade": 7,
+   "strand": "GR",
+   "standard": "MA.7.GR.2",
+   "summary": "Use a net to work out a right circular cylinder's surface area, in a math or real-life setting."
+  },
+  {
+   "code": "MA.7.GR.2.2",
+   "grade": 7,
+   "strand": "GR",
+   "standard": "MA.7.GR.2",
+   "summary": "Solve real-life problems about the surface area of right circular cylinders."
+  },
+  {
+   "code": "MA.7.GR.2.3",
+   "grade": 7,
+   "strand": "GR",
+   "standard": "MA.7.GR.2",
+   "summary": "Solve math and real-life problems about the volume of right circular cylinders."
+  },
+  {
+   "code": "MA.7.DP.1.1",
+   "grade": 7,
+   "strand": "DP",
+   "standard": "MA.7.DP.1",
+   "summary": "Choose a fitting measure of center or variation to sum up number data given as numbers or graphs, weighing the context and any outliers."
+  },
+  {
+   "code": "MA.7.DP.1.2",
+   "grade": 7,
+   "strand": "DP",
+   "standard": "MA.7.DP.1",
+   "summary": "Compare two data sets, given as numbers or graphs, using measures of center and variability, and conclude what the results say about the two populations."
+  },
+  {
+   "code": "MA.7.DP.1.3",
+   "grade": 7,
+   "strand": "DP",
+   "standard": "MA.7.DP.1",
+   "summary": "Use proportional relationships to predict facts about a whole population from category data in a random sample."
+  },
+  {
+   "code": "MA.7.DP.1.4",
+   "grade": 7,
+   "strand": "DP",
+   "standard": "MA.7.DP.1",
+   "summary": "Make, show and read circle graphs of data by using proportional reasoning."
+  },
+  {
+   "code": "MA.7.DP.1.5",
+   "grade": 7,
+   "strand": "DP",
+   "standard": "MA.7.DP.1",
+   "summary": "Choose and make a suitable graph for a real-life set of number or category data."
+  },
+  {
+   "code": "MA.7.DP.2.1",
+   "grade": 7,
+   "strand": "DP",
+   "standard": "MA.7.DP.2",
+   "summary": "Work out the sample space, meaning every possible outcome, for a simple experiment."
+  },
+  {
+   "code": "MA.7.DP.2.2",
+   "grade": 7,
+   "strand": "DP",
+   "standard": "MA.7.DP.2",
+   "summary": "Explain how likely a chance event is from its probability, and compare the probabilities of chance events."
+  },
+  {
+   "code": "MA.7.DP.2.3",
+   "grade": 7,
+   "strand": "DP",
+   "standard": "MA.7.DP.2",
+   "summary": "Work out the theoretical probability that an event happens in a simple experiment."
+  },
+  {
+   "code": "MA.7.DP.2.4",
+   "grade": 7,
+   "strand": "DP",
+   "standard": "MA.7.DP.2",
+   "summary": "Simulate a simple experiment to get experimental probabilities, and compare these with the theoretical probabilities."
+  },
+  {
+   "code": "MA.8.NSO.1.1",
+   "grade": 8,
+   "strand": "NSO",
+   "standard": "MA.8.NSO.1",
+   "summary": "Define irrational numbers as part of the real numbers, and mark the rough value of an expression containing them on a number line."
+  },
+  {
+   "code": "MA.8.NSO.1.2",
+   "grade": 8,
+   "strand": "NSO",
+   "standard": "MA.8.NSO.1",
+   "summary": "Place rational and irrational numbers, written in different forms, on a number line, and order and compare them."
+  },
+  {
+   "code": "MA.8.NSO.1.3",
+   "grade": 8,
+   "strand": "NSO",
+   "standard": "MA.8.NSO.1",
+   "summary": "Extend the laws of exponents to integer exponents, and use them fluently to evaluate and rewrite number expressions with rational bases."
+  },
+  {
+   "code": "MA.8.NSO.1.4",
+   "grade": 8,
+   "strand": "NSO",
+   "standard": "MA.8.NSO.1",
+   "summary": "Use scientific notation to write and estimate very large or very small quantities, and find how many times bigger or smaller one is than another."
+  },
+  {
+   "code": "MA.8.NSO.1.5",
+   "grade": 8,
+   "strand": "NSO",
+   "standard": "MA.8.NSO.1",
+   "summary": "Add, subtract, multiply and divide numbers written in scientific notation fluently."
+  },
+  {
+   "code": "MA.8.NSO.1.6",
+   "grade": 8,
+   "strand": "NSO",
+   "standard": "MA.8.NSO.1",
+   "summary": "Solve real-life problems that need operations on numbers written in scientific notation."
+  },
+  {
+   "code": "MA.8.NSO.1.7",
+   "grade": 8,
+   "strand": "NSO",
+   "standard": "MA.8.NSO.1",
+   "summary": "Solve multi-step math and real-life problems using the order of operations on rational numbers, including exponents and radicals."
+  },
+  {
+   "code": "MA.8.AR.1.1",
+   "grade": 8,
+   "strand": "AR",
+   "standard": "MA.8.AR.1",
+   "summary": "Use the laws of exponents to rewrite algebraic expressions in equivalent forms, where bases are monomials and exponents are integers."
+  },
+  {
+   "code": "MA.8.AR.1.2",
+   "grade": 8,
+   "strand": "AR",
+   "standard": "MA.8.AR.1",
+   "summary": "Multiply two linear expressions that have rational coefficients, using the properties of operations."
+  },
+  {
+   "code": "MA.8.AR.1.3",
+   "grade": 8,
+   "strand": "AR",
+   "standard": "MA.8.AR.1",
+   "summary": "Rewrite a sum of two algebraic expressions that share a monomial factor as that factor times a sum of two algebraic expressions."
+  },
+  {
+   "code": "MA.8.AR.2.1",
+   "grade": 8,
+   "strand": "AR",
+   "standard": "MA.8.AR.2",
+   "summary": "Solve one-variable linear equations that take several steps and have rational coefficients, including ones with the variable on both sides."
+  },
+  {
+   "code": "MA.8.AR.2.2",
+   "grade": 8,
+   "strand": "AR",
+   "standard": "MA.8.AR.2",
+   "summary": "Solve one-variable linear inequalities that take two steps, and show the solutions both with symbols and on a graph."
+  },
+  {
+   "code": "MA.8.AR.2.3",
+   "grade": 8,
+   "strand": "AR",
+   "standard": "MA.8.AR.2",
+   "summary": "Find the real solutions of equations where x squared equals a whole number or x cubed equals an integer."
+  },
+  {
+   "code": "MA.8.AR.3.1",
+   "grade": 8,
+   "strand": "AR",
+   "standard": "MA.8.AR.3",
+   "summary": "Decide whether a linear relationship is also proportional."
+  },
+  {
+   "code": "MA.8.AR.3.2",
+   "grade": 8,
+   "strand": "AR",
+   "standard": "MA.8.AR.3",
+   "summary": "Find the slope of a linear relationship given as a table, a graph or a description in words."
+  },
+  {
+   "code": "MA.8.AR.3.3",
+   "grade": 8,
+   "strand": "AR",
+   "standard": "MA.8.AR.3",
+   "summary": "Write the slope-intercept equation of a linear relationship given as a table, a graph or a description in words."
+  },
+  {
+   "code": "MA.8.AR.3.4",
+   "grade": 8,
+   "strand": "AR",
+   "standard": "MA.8.AR.3",
+   "summary": "Draw the graph of a linear equation in two variables, starting from a description in words, a table or its slope-intercept form."
+  },
+  {
+   "code": "MA.8.AR.3.5",
+   "grade": 8,
+   "strand": "AR",
+   "standard": "MA.8.AR.3",
+   "summary": "Find the slope and y-intercept of a real-life two-variable linear equation, and explain what they mean, from a description, table, graph or slope-intercept equation."
+  },
+  {
+   "code": "MA.8.AR.4.1",
+   "grade": 8,
+   "strand": "AR",
+   "standard": "MA.8.AR.4",
+   "summary": "Check which ordered pairs from a given set of possible solutions satisfy both equations in a system of two linear equations."
+  },
+  {
+   "code": "MA.8.AR.4.2",
+   "grade": 8,
+   "strand": "AR",
+   "standard": "MA.8.AR.4",
+   "summary": "Decide from the graphs of two linear equations on one coordinate plane whether the system has one solution, none or infinitely many."
+  },
+  {
+   "code": "MA.8.AR.4.3",
+   "grade": 8,
+   "strand": "AR",
+   "standard": "MA.8.AR.4",
+   "summary": "Graph a pair of linear equations to solve the system they form, in a math or real-life setting."
+  },
+  {
+   "code": "MA.8.F.1.1",
+   "grade": 8,
+   "strand": "F",
+   "standard": "MA.8.F.1",
+   "summary": "Decide whether a relation given as a table, a graph, ordered pairs or a mapping diagram is a function, and name its domain and range."
+  },
+  {
+   "code": "MA.8.F.1.2",
+   "grade": 8,
+   "strand": "F",
+   "standard": "MA.8.F.1",
+   "summary": "Decide whether a function given by a graph or an equation is linear, and whether an input-output table could represent a linear function."
+  },
+  {
+   "code": "MA.8.F.1.3",
+   "grade": 8,
+   "strand": "F",
+   "standard": "MA.8.F.1",
+   "summary": "Study a real-life description or graph of how two quantities are related by a function, and say where it is increasing, decreasing or constant."
+  },
+  {
+   "code": "MA.8.GR.1.1",
+   "grade": 8,
+   "strand": "GR",
+   "standard": "MA.8.GR.1",
+   "summary": "Use the Pythagorean theorem to solve math and real-life problems about unknown side lengths in right triangles."
+  },
+  {
+   "code": "MA.8.GR.1.2",
+   "grade": 8,
+   "strand": "GR",
+   "standard": "MA.8.GR.1",
+   "summary": "Use the Pythagorean theorem to solve math and real-life problems about the distance between two points on a coordinate plane."
+  },
+  {
+   "code": "MA.8.GR.1.3",
+   "grade": 8,
+   "strand": "GR",
+   "standard": "MA.8.GR.1",
+   "summary": "Test whether given side lengths can form a triangle using the triangle inequality theorem, and a right triangle using the converse of the Pythagorean theorem."
+  },
+  {
+   "code": "MA.8.GR.1.4",
+   "grade": 8,
+   "strand": "GR",
+   "standard": "MA.8.GR.1",
+   "summary": "Solve math problems that use how supplementary, complementary, vertical or adjacent angles are related."
+  },
+  {
+   "code": "MA.8.GR.1.5",
+   "grade": 8,
+   "strand": "GR",
+   "standard": "MA.8.GR.1",
+   "summary": "Solve problems that use how a triangle's interior and exterior angles are related."
+  },
+  {
+   "code": "MA.8.GR.1.6",
+   "grade": 8,
+   "strand": "GR",
+   "standard": "MA.8.GR.1",
+   "summary": "Split regular polygons into triangles to develop formulas for their interior angle sums, and use those formulas."
+  },
+  {
+   "code": "MA.8.GR.2.1",
+   "grade": 8,
+   "strand": "GR",
+   "standard": "MA.8.GR.2",
+   "summary": "Name the single transformation that turns a given original figure into its image."
+  },
+  {
+   "code": "MA.8.GR.2.2",
+   "grade": 8,
+   "strand": "GR",
+   "standard": "MA.8.GR.2",
+   "summary": "Find the scale factor of the single dilation that turns a given original figure into its image."
+  },
+  {
+   "code": "MA.8.GR.2.3",
+   "grade": 8,
+   "strand": "GR",
+   "standard": "MA.8.GR.2",
+   "summary": "Describe and apply what a single transformation does to a flat figure, using coordinates and the coordinate plane."
+  },
+  {
+   "code": "MA.8.GR.2.4",
+   "grade": 8,
+   "strand": "GR",
+   "standard": "MA.8.GR.2",
+   "summary": "Solve math and real-life problems that use proportional relationships between similar triangles."
+  },
+  {
+   "code": "MA.8.DP.1.1",
+   "grade": 8,
+   "strand": "DP",
+   "standard": "MA.8.DP.1",
+   "summary": "Draw a line graph or a scatter plot, whichever suits the context, for a real-life set of paired number data."
+  },
+  {
+   "code": "MA.8.DP.1.2",
+   "grade": 8,
+   "strand": "DP",
+   "standard": "MA.8.DP.1",
+   "summary": "Describe the patterns of association seen in a real-life scatter plot."
+  },
+  {
+   "code": "MA.8.DP.1.3",
+   "grade": 8,
+   "strand": "DP",
+   "standard": "MA.8.DP.1",
+   "summary": "Fit a straight line by eye to a scatter plot that shows a linear association."
+  },
+  {
+   "code": "MA.8.DP.2.1",
+   "grade": 8,
+   "strand": "DP",
+   "standard": "MA.8.DP.2",
+   "summary": "Work out the sample space, meaning every possible outcome, for a repeated experiment."
+  },
+  {
+   "code": "MA.8.DP.2.2",
+   "grade": 8,
+   "strand": "DP",
+   "standard": "MA.8.DP.2",
+   "summary": "Work out the theoretical probability that an event happens in a repeated experiment."
+  },
+  {
+   "code": "MA.8.DP.2.3",
+   "grade": 8,
+   "strand": "DP",
+   "standard": "MA.8.DP.2",
+   "summary": "Solve real-life probability problems about single or repeated experiments, such as predicting results from theoretical probability."
+  }
+ ]
+}

@@ -1,0 +1,1042 @@
+[
+ {
+  "id": "mt_ESgc4YBw-a",
+  "name": "Percentages (age 9+)",
+  "domain": "Ratio & Proportion",
+  "ages": [
+   9,
+   11
+  ],
+  "description": "Know and use the vocabulary of ratio and proportion — ratio, proportion, percentage, scale, equivalent, unequal, relative size, part-to-part, part-to-whole, and out of — and understand the difference between ratio (comparing parts to parts) and proportion (comparing a part to the whole)",
+  "evidence": [
+   "Explain the difference between a 'ratio' and a 'proportion' using a concrete example like mixing paint",
+   "Use 'per cent' correctly and convert between fractions, decimals, and percentages in context",
+   "Define 'scale factor' and use it to describe how a shape has been enlarged or reduced"
+  ],
+  "needs": [],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Uses 'ratio' and 'proportion' as if identical: 'the proportion of concentrate to water is 1:4' — applies part-to-part language to a part-to-whole comparison and vice versa",
+    "shows_as": "Child swaps the terms freely, or uses only one of them for both comparisons; the everyday blurred usage carries over",
+    "next_move": "Confront with the twin picture: 'ratio compares these two bars; proportion compares this part to the whole bar' — have the child re-describe each from its own picture, using the matching word."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Reads the part-to-part ratio as a part-to-whole fraction: gives the proportion as '1 out of 4' (using the water count as the whole) instead of 1 out of 5",
+    "shows_as": "Child keeps the 4 as the denominator for the proportion, not seeing that the whole is 1+4=5 parts",
+    "next_move": "Return to the single whole-bar: count all the parts in the whole drink (5) before naming the proportion. Reinforce 'out of' = out of the whole."
+   },
+   {
+    "kind": "interference",
+    "pattern": "Treats 'proportion' only in its vague everyday sense ('a big proportion is water') rather than as a numerical part-to-whole comparison",
+    "shows_as": "Child gives a qualitative amount ('mostly water') and cannot attach a number-out-of-the-whole to 'proportion'",
+    "next_move": "Scaffold the precise sense: 'proportion means how many parts out of the whole — how many of the 5 parts are water?' Bridge to fraction/percentage (4/5, 80%)."
+   }
+  ]
+ },
+ {
+  "id": "mt_ePXg_XyCKU",
+  "name": "Bar Models for Ratios",
+  "domain": "Ratio & Proportion",
+  "ages": [
+   9,
+   12
+  ],
+  "description": "Represent ratio and proportion problems using bar models (rectangular strips divided into equal parts labelled with quantities) and tape diagrams (segmented strips showing part-to-part and part-to-whole relationships); use these visual models to set up and solve unequal sharing, scaling, and percentage problems — drawing the diagram first, then reading off the answer",
+  "evidence": [
+   "Draw a bar model to represent a ratio problem — e.g. sharing £20 in the ratio 3:2 by drawing 5 equal blocks",
+   "Use a bar model to solve a proportion problem and explain each step",
+   "Compare bar models with other representations (tables, double number lines) and explain when each is most useful"
+  ],
+  "needs": [],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Draws unequal blocks: makes the 5-bar blocks a different size from the 1-bar block, so the blocks no longer represent equal units",
+    "shows_as": "The new diagram has mismatched block sizes; the child cannot then say 'one block = £3' because the blocks aren't equal",
+    "next_move": "Return to cubes: every block is one identical cube. Rebuild the given diagram with physical equal units before drawing again."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Maps the total to one bar instead of the whole: reads '£20' as belonging to the 3-block bar (or draws the £18 over only the 5-bar)",
+    "shows_as": "Child says the 3 blocks are worth £20 (so one block = £20÷3), ignoring that the brace spans all 5 blocks",
+    "next_move": "Point to the brace: it spans the WHOLE — count every block under it (5) before dividing. Distinguish part-to-part bars from the part-to-whole brace."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Treats the diagram as decorative: draws bars but never finds the value of one block, guessing shares from the numbers in the problem",
+    "shows_as": "Child produces a reasonable-looking diagram but reads no value off it — the picture and the answer are disconnected",
+    "next_move": "Do not reteach drawing — scaffold the pivotal move only: 'what is one block worth?' (total ÷ number of blocks), then read the shares from that."
+   }
+  ]
+ },
+ {
+  "id": "mt_PNSyfH56eQ",
+  "name": "Calculating Percentages",
+  "domain": "Ratio & Proportion",
+  "ages": [
+   10,
+   13
+  ],
+  "description": "Solve problems involving the calculation of percentages of amounts (e.g. 15% of 360) and the use of percentages for comparison",
+  "evidence": [
+   "Calculate 15% of 360 by finding 10% and 5% and combining",
+   "Compare two discounts given as percentages of different original prices",
+   "Explain a strategy for finding any percentage of an amount using known percentage facts"
+  ],
+  "needs": [
+   {
+    "id": "mt_4K1dr204Hi",
+    "name": "Decimals and fractions (age 10+)",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_ePXg_XyCKU",
+    "name": "Bar Models for Ratios",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_ESgc4YBw-a",
+    "name": "Percentages (age 9+)",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_SoDP1fSQEB",
+    "name": "Multiplying decimals by whole numbers",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Compares the percentages and ignores the different bases: 'the jacket, because 30% is more than 25%' — without working out the actual savings",
+    "shows_as": "Child picks the bigger percentage as the bigger saving with no calculation, or calculates one base and assumes it applies to both",
+    "next_move": "Force 'percent of WHAT?' — compute both actual amounts on two labelled bars of different heights; show the smaller percentage taking the bigger slice. Reinforce percentage as relative to its own base."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Misplaces the decimal / mis-converts the percentage: takes 10% of 360 as 3.6 or 360, or treats 15% as 1.5, giving a tenfold error",
+    "shows_as": "The percentage-of-amount answer is out by a factor of ten (e.g. 15% of 360 given as 5.4 or 540)",
+    "next_move": "Return to the 100-grid / 'parts per hundred': 10% means ÷10 (one whole chunk of the ten), 1% means ÷100; check 15% = 0.15 not 1.5. Rebuild the equivalence triple."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Cannot assemble the percentage from benchmarks, or takes 5% as 10% ÷ 5 instead of half of 10%",
+    "shows_as": "Child finds 10% correctly but computes 5% as 360÷5 = 72, or cannot combine 10% and 5% into 15%",
+    "next_move": "Do not reteach percentages — scaffold the benchmark relationships: 5% is HALF of 10%; 15% = 10% + 5%. A lapse in assembling, not a conceptual gap."
+   }
+  ]
+ },
+ {
+  "id": "mt_h0gJcSuwdL",
+  "name": "Ratio Problems",
+  "domain": "Ratio & Proportion",
+  "ages": [
+   10,
+   13
+  ],
+  "description": "Solve problems involving the relative sizes of two quantities where missing values can be found by using integer multiplication and division facts",
+  "evidence": [
+   "If the ratio of red to blue beads is 3:5 and there are 15 blue beads, find the number of red beads",
+   "Use multiplication facts to find the missing value: 'For every 2 apples there are 5 oranges; if there are 20 oranges, how many apples?'",
+   "Explain the multiplicative relationship between two quantities in a ratio context"
+  ],
+  "needs": [
+   {
+    "id": "mt_AabJisinfi",
+    "name": "Multiplying fractions (age 10+)",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_ePXg_XyCKU",
+    "name": "Bar Models for Ratios",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_ESgc4YBw-a",
+    "name": "Percentages (age 9+)",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_U4cIBXVug4",
+    "name": "Multiplicative Comparison",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Additive / constant-difference reasoning: 'oranges went up by 15, so apples go up by 15' (→ 17), or 'the difference stays 3' — uses a constant difference instead of a constant multiplier",
+    "shows_as": "Child computes 20−5 = 15 (or the 3 gap) and adds it to the apples rather than finding ×4; answer 17 (or a gap-preserving value)",
+    "next_move": "Confront additively vs multiplicatively on a perceptible mixture: show 'add the difference' makes a different mixture, while scaling keeps it. Rebuild via 'what do we multiply 5 by to get 20?' and a bar model. This is documented additive-strategy interference, not carelessness."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Scales only one quantity, or adds the multiplier instead of multiplying: finds ×4 for oranges but leaves apples at 2, or does 2+4",
+    "shows_as": "Child finds the multiplier but applies it to one part only, or treats ×4 as +4 (giving 6)",
+    "next_move": "Reinforce that the SAME multiplier acts on both parts (the ratio table columns move together); use the bar model where every block scales identically."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Wrong direction of scaling: divides when should multiply (or vice versa), e.g. treats 20 as the small amount",
+    "shows_as": "Child sets up 5 ÷ 20 or scales apples down; the multiplier is inverted",
+    "next_move": "Do not reteach ratio — scaffold 'which is bigger, 5 or 20? so are we scaling up or down?' before choosing the operation. A set-up lapse."
+   },
+   {
+    "kind": "developmental",
+    "pattern": "Build-up that only works for whole-number multipliers: repeatedly adds the ratio unit (2,5 → 4,10 → ...) but cannot cope when the multiplier is non-integer",
+    "shows_as": "Child successfully counts up in 2s-and-5s to reach 20 oranges but is stuck if asked about, say, 12 oranges",
+    "next_move": "Do NOT discourage build-up — it is a sound stepping stone; extend it toward the multiplier by asking 'how many groups of 5 is 20?' so counting-in-groups becomes ×4. It matures into multiplicative reasoning."
+   }
+  ]
+ },
+ {
+  "id": "mt_2OtRUM_0zW",
+  "name": "Scale and similar shapes",
+  "domain": "Ratio & Proportion",
+  "ages": [
+   10,
+   13
+  ],
+  "description": "Solve problems involving similar shapes where the scale factor is known or can be found",
+  "evidence": [
+   "Find the missing side of a similar rectangle given a scale factor of 3",
+   "Determine the scale factor between two similar triangles from given side lengths",
+   "Use a scale factor to enlarge or reduce a shape and verify that all sides are in the same ratio"
+  ],
+  "needs": [
+   {
+    "id": "mt_eiB3-6pu6a",
+    "name": "Area and perimeter of rectangles",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_ePXg_XyCKU",
+    "name": "Bar Models for Ratios",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_ESgc4YBw-a",
+    "name": "Percentages (age 9+)",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_h0gJcSuwdL",
+    "name": "Ratio Problems",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_liIW336odh",
+    "name": "Classifying shapes by properties",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Additive enlargement — adds the constant difference (here +12) to each side instead of multiplying by the scale factor",
+    "shows_as": "Writes 9 + 12 = 21, having taken the 18−6 = 12 increase from the known side and added it to the other; no scale factor computed",
+    "next_move": "Ask 'is the new rectangle the SAME shape as the old one?' Draw both and overlay — the additive version is distorted. Rebuild on a ratio table: every side ×3. Reteach multiplicative missing-value ratio."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Treats 'similar' as 'roughly the same shape' or 'congruent', not checking that all sides share one ratio",
+    "shows_as": "When judging whether two given shapes are similar, decides on appearance ('they both look like rectangles') without comparing side ratios, or assumes similar means identical",
+    "next_move": "Restate the definition: same shape, equal angles, ALL sides in the same ratio. Test each side pair — one mismatched ratio means not similar. Reteach the vocabulary of ratio/proportion/scale."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Believes doubling the lengths doubles the area (ignores that area scales by the square of the scale factor)",
+    "shows_as": "On an area follow-up, says the enlarged rectangle's area is 3× (or 2×) the original instead of 3² = 9×; treats area like a length",
+    "next_move": "Tile the enlarged rectangle with copies of the original on a grid — a scale factor of 3 fits 9 copies. Establish length ×k → area ×k². Reteach area of rectangles."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Finds the scale factor correctly but applies it in the wrong direction (multiplies when reducing, or divides when enlarging)",
+    "shows_as": "Computes the factor as 3 but on a REDUCTION problem multiplies anyway, giving a bigger shape when it should be smaller",
+    "next_move": "Scaffold, don't reteach: ask 'is the answer meant to be bigger or smaller than the side you started from?' before computing, as a sense-check on the direction."
+   }
+  ]
+ },
+ {
+  "id": "mt_FnUJMXPUZX",
+  "name": "Understanding fractions",
+  "domain": "Ratio & Proportion",
+  "ages": [
+   10,
+   13
+  ],
+  "description": "Solve problems involving unequal sharing and grouping using knowledge of fractions and multiples",
+  "evidence": [
+   "Share 40 sweets between two children in the ratio 3:5",
+   "Solve: 'Tom gets twice as many as Sam and Sam gets three times as many as Jo. If there are 30 altogether, how many does each get?'",
+   "Use fraction knowledge to explain why sharing in ratio 2:3 means one person gets 2/5 of the total"
+  ],
+  "needs": [
+   {
+    "id": "mt_b7T-CjOYUR",
+    "name": "Simplifying Fractions",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_ePXg_XyCKU",
+    "name": "Bar Models for Ratios",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_ESgc4YBw-a",
+    "name": "Percentages (age 9+)",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_h0gJcSuwdL",
+    "name": "Ratio Problems",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Reads 3:5 as the fraction 3/5 of the whole — uses one part as the denominator instead of the sum of parts",
+    "shows_as": "Says the 3-part child gets 3/5 of the sweets (or works 3/5 of 40 = 24), never forming the total of 8 parts",
+    "next_move": "Draw the bar cut into 3+5 = 8 equal segments; count them. The denominator is the TOTAL parts, so it's 3/8. Contrast 3/8 with 3/5 explicitly. Reteach part-to-part vs part-to-whole vocabulary."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Shares equally, ignoring the ratio",
+    "shows_as": "Writes 40 ÷ 2 = 20 each, disregarding that 3:5 means unequal shares",
+    "next_move": "Return to the bar: 3:5 means the second child's part is bigger — the segments are not equal in NUMBER between children. Reteach relative-size ratio reasoning."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Finds one part but forgets to multiply each share back (reports the parts count or the one-part value as the answer)",
+    "shows_as": "Computes 40 ÷ 8 = 5 and answers '5 and 5', or gives '3 and 5' as the numbers of sweets",
+    "next_move": "Scaffold: 'that's the value of ONE part — how many parts does each child have?' Prompt the final multiply and the add-back check (15 + 25 = 40)."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Cannot combine chained comparisons into a single ratio",
+    "shows_as": "On 'Tom twice Sam, Sam three times Jo, 30 altogether', treats the multipliers separately and cannot state Jo:Sam:Tom = 1:3:6",
+    "next_move": "Make Jo one part; Sam is 3 parts, Tom is 6; total 10 parts, one part = 3. Build the 1:3:6 bar before sharing. Reteach missing-value ratio reasoning."
+   }
+  ]
+ },
+ {
+  "id": "mt_tpT9brpI6D",
+  "name": "Area and volume unit conversions",
+  "domain": "Ratio & Proportion",
+  "ages": [
+   11,
+   13
+  ],
+  "description": "Convert between related area and volume units by deriving and applying the square or cube of the linear conversion factor, including the relationship between cubic centimetres and litres. Use decimal notation up to three decimal places where appropriate; general linear-unit and time conversions are covered in Converting measurement units.",
+  "evidence": [
+   "Explain from a 100-by-100 cm square why 1 m² = 10,000 cm², and use that factor in both directions",
+   "Explain from a cube why 1 m³ = 1,000,000 cm³ rather than 100 cm³, and convert using the cubic factor",
+   "Use 1000 cm³ = 1 litre to express 2500 cm³ as 2.5 litres, tracking the kind of unit"
+  ],
+  "needs": [
+   {
+    "id": "mt_d8al9JcajP",
+    "name": "Converting measurement units",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_ATYLKt0je-",
+    "name": "Proportional Reasoning Vocabulary",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Converts area (or volume) using the LINEAR factor — 1 m² = 100 cm² instead of 100² = 10 000",
+    "shows_as": "Writes 3 × 100 = 300 cm² (or for volume ×100 instead of ×100³); the squared/cubed factor never appears",
+    "next_move": "Tile a 1 m square with cm squares on a grid — 100 along each side, 10 000 in total. Establish area → k², volume → k³ from the picture. Reteach the underlying metric conversion."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Goes the wrong direction — multiplies when converting to a bigger unit (or divides to a smaller one), so the number moves the wrong way",
+    "shows_as": "Converts 3 m² to a number SMALLER than 3, or on cm→m makes the number bigger; no sense-check on magnitude",
+    "next_move": "Sense-check first: cm² are tiny, so there are MANY in a m² — the number must grow. Estimate the answer's size before computing. Reteach direction of conversion."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Decimal place-value slip when moving between units",
+    "shows_as": "Writes 2500 cm³ as 0.25 litres rather than 2.5 litres, or misplaces a decimal in the conversion.",
+    "next_move": "Scaffold: use a place-value chart and check by converting back. Not a conceptual reteach — a precision prompt."
+   }
+  ]
+ },
+ {
+  "id": "mt_nOCPx5qw0Z",
+  "name": "Dividing Quantities by Ratio",
+  "domain": "Ratio & Proportion",
+  "ages": [
+   11,
+   13
+  ],
+  "description": "Divide a given quantity into two parts in a given part:part or part:whole ratio, and express the division as a fraction of the whole",
+  "evidence": [
+   "Share £60 between two people in the ratio 2:3 by finding the value of one part",
+   "Express the result of sharing 24 sweets as 10 and 14 in ratio form as 5:7",
+   "Solve problems involving three-part ratios (e.g. divide 180 in the ratio 1:2:3)"
+  ],
+  "needs": [
+   {
+    "id": "mt_ATYLKt0je-",
+    "name": "Proportional Reasoning Vocabulary",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_ePXg_XyCKU",
+    "name": "Bar Models for Ratios",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_FnUJMXPUZX",
+    "name": "Understanding fractions",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_XWSGuFW7It",
+    "name": "Ratio Notation",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Divides by a single part or by the number of terms rather than the SUM of all parts",
+    "shows_as": "Writes 180 ÷ 3 = 60 and gives 60, 60, 60 (equal), or 180 ÷ 1 / ÷2 / ÷3 separately; total parts of 6 never formed",
+    "next_move": "Draw the bar cut into 1+2+3 = 6 equal segments and count them; one part = 180 ÷ 6. Check the shares add back to 180. Reteach ratio notation and the total-parts idea."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "When reversing, writes the shares as a ratio without simplifying (or reverses the order)",
+    "shows_as": "Gives 10:14 as the final answer, or writes 14:10, not dividing by the HCF to 5:7",
+    "next_move": "Treat it like simplifying a fraction: divide both by the common factor (2). Keep the order matching the shares as stated. Reteach ratio simplification."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Confuses part-to-part with part-to-whole — states a share as a/b of the whole rather than a/(a+b+c)",
+    "shows_as": "On a follow-up, says the middle share of 1:2:3 is 2/3 of the whole rather than 2/6 = 1/3",
+    "next_move": "Point to the six segments: the denominator is the TOTAL parts. Contrast 2/6 with 2/3 explicitly. Reteach the vocabulary of part-to-part vs part-to-whole."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Finds one part correctly but forgets to multiply each term back",
+    "shows_as": "Computes 180 ÷ 6 = 30 and answers '30' or '1, 2, 3' rather than 30, 60, 90",
+    "next_move": "Scaffold: 'that's ONE part — how many parts does each share have?' Prompt the multiply and the add-back check."
+   }
+  ]
+ },
+ {
+  "id": "mt_xAf2bu9wYK",
+  "name": "One Quantity as a Fraction",
+  "domain": "Ratio & Proportion",
+  "ages": [
+   11,
+   13
+  ],
+  "description": "Express one quantity as a fraction of another where the result may be less than 1 or greater than 1, and interpret the meaning in context",
+  "evidence": [
+   "Express 45 minutes as a fraction of 2 hours (= 3/8)",
+   "Express a larger quantity as a fraction of a smaller one and explain why the result exceeds 1",
+   "Simplify the resulting fraction and interpret its meaning in the original context"
+  ],
+  "needs": [
+   {
+    "id": "mt_14T5yPXUq_",
+    "name": "Adding Fractions (Unlike Denominators)",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_4K1dr204Hi",
+    "name": "Decimals and fractions (age 10+)",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_ATYLKt0je-",
+    "name": "Proportional Reasoning Vocabulary",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Does not convert to a common unit — writes 45/2 straight from the numbers as they appear",
+    "shows_as": "Answer is 45/2 or 22.5, and the explanation is 'the 45 goes over the 2' with no mention of minutes vs hours",
+    "next_move": "Ask 'are minutes and hours the same unit?' Convert 2 hours to 120 minutes on a bar, then re-form 45/120. Make 'same units first' a fixed checkpoint."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Puts the quantities the wrong way round — ignores that the amount after 'of' is the denominator",
+    "shows_as": "Writes 120/45 (or 8/3), treating the first-mentioned or larger quantity as the whole",
+    "next_move": "Rehearse the sentence frame: 'a as a fraction of b' → b (after 'of') is the whole/denominator. Check with an obvious case: 1 hour as a fraction of 2 hours must be 1/2, not 2."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Believes a fraction must be less than 1, so cannot accept or interpret a result greater than one whole",
+    "shows_as": "On a case like 3 hours as a fraction of 2 hours, refuses 3/2, flips it to 2/3, or says 'that can't be a fraction'",
+    "next_move": "Use the overflowing bar: 3 hours shaded past the 2-hour whole gives 3/2 = 1½ wholes. Name it an improper fraction and interpret it as 'more than the whole amount'."
+   }
+  ]
+ },
+ {
+  "id": "mt_ALUrJpY0cZ",
+  "name": "Percentages as Fractions",
+  "domain": "Ratio & Proportion",
+  "ages": [
+   11,
+   13
+  ],
+  "description": "Define percentage as 'number of parts per hundred'; interpret percentages and percentage changes as a fraction or a decimal; express one quantity as a percentage of another; compare quantities using percentages; work with percentages greater than 100%",
+  "evidence": [
+   "Convert fluently between percentages, fractions, and decimals",
+   "Express one quantity as a percentage of another",
+   "Calculate percentage increases and decreases and interpret percentages greater than 100%"
+  ],
+  "needs": [
+   {
+    "id": "mt_ATYLKt0je-",
+    "name": "Proportional Reasoning Vocabulary",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_PNSyfH56eQ",
+    "name": "Calculating Percentages",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Percentage-as-absolute: 'Yes, 50% is 50%, so you get the same number of sweets from each bag' — treats the percentage as a fixed amount, not a proportion of the whole",
+    "shows_as": "Child answers 'yes, the same', or computes only one bag and assumes it holds for both; the percentage is treated as an absolute quantity",
+    "next_move": "Confront with the two bags: compute 50% of each (10 and 20) and shade half of each on a grid; a percentage is half of ITS whole, and the wholes differ. Rebuild percentage as a proportion of the base."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Reaches 'no' by the raw difference in totals rather than by proportion: 'bag B gives 20 more, because it has 20 more sweets'",
+    "shows_as": "Child says the halves differ by 20 (the difference in the bags) instead of 10; reasons from the absolute gap, not 50% of each whole",
+    "next_move": "Compute both halves (10 and 20, a gap of 10, not 20): the percentage acts on each whole, so the difference in the results is 50% of the difference in the wholes. Anchor to 'half of each'."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Believes percentages cannot exceed 100% (100% is a maximum, so 150% is impossible or meaningless)",
+    "shows_as": "When asked (probe) about 150%, child says 'you can't have more than 100%' or caps it at 100",
+    "next_move": "Show 100% = one whole (the full grid); 150% = one and a half wholes on a grid-plus-half-grid. Percentages describe proportions that can exceed the whole (e.g. prices rising to 150% of the original)."
+   }
+  ]
+ },
+ {
+  "id": "mt_XWSGuFW7It",
+  "name": "Ratio Notation",
+  "domain": "Ratio & Proportion",
+  "ages": [
+   11,
+   13
+  ],
+  "description": "Use ratio notation to describe the relationship between two or more quantities, simplify ratios to their simplest form, and convert between ratio and fraction representations",
+  "evidence": [
+   "Write a ratio from a word problem and simplify it (e.g. 12:8 = 3:2)",
+   "Convert a ratio to equivalent fractions of a whole (e.g. 3:2 means 3/5 and 2/5)",
+   "Simplify ratios involving decimals or fractions by finding a common multiplier"
+  ],
+  "needs": [
+   {
+    "id": "mt_ATYLKt0je-",
+    "name": "Proportional Reasoning Vocabulary",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_FHIAv6dfhU",
+    "name": "Factors, multiples, and primes",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_FnUJMXPUZX",
+    "name": "Understanding fractions",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_FspV_imUGK",
+    "name": "Proportion Graphs",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Stops before simplest form: divides by a common factor but not the HCF (12:8 → 6:4 and leaves it), thinking it is simplified",
+    "shows_as": "Child writes 6:4 (or 12:8 ÷2) and moves on; both parts still share a factor of 2",
+    "next_move": "Ask 'is there a number that divides BOTH again?' and rebuild the highest-common-factor idea; check simplest form by confirming no common factor remains."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Converts the ratio to a fraction using the other part as the denominator: gives boys as 3/2 (out of the girls) instead of 3/5 (of the whole)",
+    "shows_as": "Child writes 3/2, or uses 2 or the un-simplified 8 as the denominator, not the total number of parts (5)",
+    "next_move": "Return to the bar: count ALL the parts in the whole class (3+2 = 5) to set the denominator; distinguish part-to-part (ratio) from part-to-whole (fraction)."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Reverses the order: writes 8:12 / 2:3 for boys-to-girls, not matching the wording",
+    "shows_as": "The ratio is correct in value but the parts are the wrong way round relative to 'boys to girls'",
+    "next_move": "Do not reteach ratio — scaffold careful mapping: underline the order in the question ('boys : girls') and write the parts in that order. A lapse, not a gap."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Simplifies by subtracting rather than dividing (12:8 → 4:0, or takes a constant off both parts)",
+    "shows_as": "Child subtracts from both parts; the resulting 'ratio' no longer preserves the relationship",
+    "next_move": "Show that 4:0 means 'no girls', which is false — simplifying must keep the same 'for every'. Rebuild simplifying as dividing both parts by the same factor."
+   }
+  ]
+ },
+ {
+  "id": "mt_1badik7iKJ",
+  "name": "Scale drawings and maps",
+  "domain": "Ratio & Proportion",
+  "ages": [
+   11,
+   13
+  ],
+  "description": "Use a scale, given as a ratio (e.g. 1:50), as a statement such as '1 cm represents 2 m', or as a scale factor, to work out actual lengths from a scale drawing or map and drawing lengths from actual lengths; reproduce a scale drawing at a different scale by finding each new drawing length, either through the actual length or from the ratio of the two scales; and solve map, room-plan and design problems with consistent units, converting between mm, cm, m and km before or after scaling. Areas from scale drawings and the area factor are developed in the follow-on topic Area from scale drawings",
+  "evidence": [
+   "On a 1:50 room plan, find that a 9 cm wall is 450 cm = 4.5 m long, and that a 1.2 m doorway should be drawn 2.4 cm wide",
+   "Redraw a 1:50 plan at 1:100 by halving every drawing length (the 9 cm wall becomes 4.5 cm), and check one length by converting it back to the actual 4.5 m",
+   "Find the real distance between two towns 6.5 cm apart on a 1:25,000 map and give it in kilometres (162,500 cm = 1.625 km)"
+  ],
+  "needs": [
+   {
+    "id": "mt_2OtRUM_0zW",
+    "name": "Scale and similar shapes",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_ATYLKt0je-",
+    "name": "Proportional Reasoning Vocabulary",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_FspV_imUGK",
+    "name": "Proportion Graphs",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_Jf8xcX4UTq",
+    "name": "Drawing triangles accurately",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_tpT9brpI6D",
+    "name": "Area and volume unit conversions",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_VKW8lOcFaw",
+    "name": "Multiplication as scaling",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_XWSGuFW7It",
+    "name": "Ratio Notation",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Forgets the unit conversion — leaves the answer as 200000 (cm) or fails to reach km, or converts with the wrong factor",
+    "shows_as": "Writes 8 × 25000 = 200000 and stops, or gives '200000 km' / '2000 km' having muddled the cm→m→km chain",
+    "next_move": "Do the conversion as an explicit final step with units tracked: cm ÷100 → m ÷1000 → km. Sense-check: 2 km between villages is reasonable; 200000 km is not. Reteach unit conversion."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Goes the wrong direction — divides the map measurement by 25000 instead of multiplying (treats the map as bigger than reality)",
+    "shows_as": "Writes 8 ÷ 25000 (≈ 0.00032) and reports a tiny real distance, or on a draw-to-scale task multiplies when they should divide",
+    "next_move": "Anchor the sense-check first: real life is far bigger than the map, so map→real MUST multiply. Estimate the answer's size before calculating. Reteach the scale-factor direction from similar shapes."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Misreads the ratio 1:25000 — reads it additively, or as '1 cm = 25000 km', or ignores that both sides share a unit",
+    "shows_as": "Adds 25000, or converts 8 cm to 200000 km directly, treating the 25000 as already in kilometres",
+    "next_move": "Read the ratio aloud: '1 cm on the map = 25000 cm in real life' — SAME unit both sides. Only after multiplying do you convert. Reteach the precise meaning of scale factor / ratio notation."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Correct method but a place-value / arithmetic slip in the ×25000 or the conversion",
+    "shows_as": "Sets up 8 × 25000 correctly but writes 20000 or 2000000, or divides by 10 instead of 100 in the cm→m step",
+    "next_move": "Scaffold, don't reteach: have them estimate the order of magnitude first (≈ hundreds of thousands of cm ≈ a couple of km) and check the answer against it."
+   }
+  ]
+ },
+ {
+  "id": "mt_kLQOzZYrd5",
+  "name": "Compound Units",
+  "domain": "Ratio & Proportion",
+  "ages": [
+   11,
+   14
+  ],
+  "description": "Use compound units such as speed (distance ÷ time), unit pricing (cost ÷ quantity), and density (mass ÷ volume); solve problems involving compound units",
+  "evidence": [
+   "Calculate average speed given distance and time, converting between km/h and m/s if needed",
+   "Compare unit prices of two products sold in different quantities to find the better deal",
+   "Use the density formula to find mass, volume, or density given the other two values"
+  ],
+  "needs": [
+   {
+    "id": "mt_3qrCtdoVAU",
+    "name": "Simple formulae",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_5mIcmKRCgA",
+    "name": "Proportion",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_ATYLKt0je-",
+    "name": "Proportional Reasoning Vocabulary",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_FspV_imUGK",
+    "name": "Proportion Graphs",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_tpT9brpI6D",
+    "name": "Area and volume unit conversions",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Averages the two speeds directly — (60+40)÷2 = 50 km/h — instead of total distance ÷ total time",
+    "shows_as": "Writes (60+40)÷2 or otherwise combines the speeds without ever computing the two times; answer is 50",
+    "next_move": "Have them find the TIME for each leg first (1 h and 1.5 h). Ask 'which speed did the cyclist spend more time at?' — more time at 40 pulls the average below 50. Rebuild on a double number line, total over total."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Divides the wrong way round when forming a rate (time÷distance for speed, or inverts a unit price)",
+    "shows_as": "Computes 60÷60 correctly by luck but on a leg like 60 km at 40 km/h writes 40÷60, or forms cost-per-pound as size÷price",
+    "next_move": "Anchor 'per one': speed is 'km for ONE hour', so distance goes on top. Track units through the division so km/h falls out, not h/km."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Mishandles the km/h↔m/s conversion, using a single wrong factor (×60 or ÷60) instead of the ×1000 then ÷3600 chain",
+    "shows_as": "On a follow-up conversion, multiplies or divides by 60 once, or forgets one of the two steps, giving an answer out by a factor of 60 or 1000",
+    "next_move": "Do the chain as two labelled steps with units cancelling: km→m (×1000), then per hour → per second (÷3600). Check magnitude: 36 km/h should be a walking-fast 10 m/s, not 0.6 or 600."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Compares best-buys on different bases — assumes the bigger pack or the lower total price is automatically better value",
+    "shows_as": "On a best-buy task picks the cheaper total or the bigger pack without reducing both to a common per-unit basis",
+    "next_move": "Insist both are expressed as cost per 100 g (or per item) before deciding; only same-basis figures are comparable."
+   }
+  ]
+ },
+ {
+  "id": "mt_FspV_imUGK",
+  "name": "Proportion Graphs",
+  "domain": "Ratio & Proportion",
+  "ages": [
+   11,
+   14
+  ],
+  "description": "Represent proportional relationships using double number lines (two parallel number lines aligned at 0) and ratio tables; recognise that equivalent ratios generate straight lines through the origin when graphed",
+  "evidence": [
+   "Plot pairs of proportional values on a coordinate grid and draw the straight line through the origin",
+   "Explain why a directly proportional relationship always passes through (0,0)",
+   "Read a proportion graph to find an unknown value — e.g. 'If 3 kg costs £6, how much does 5 kg cost?'"
+  ],
+  "needs": [],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Thinks any straight (or rising) line shows proportion; draws or accepts a line that misses the origin",
+    "shows_as": "In (c) draws a line not through (0,0), or when shown a not-through-origin line calls it proportional",
+    "next_move": "Ask 'what does this fruit cost for 0 kg?' — it must be £0, so the line has to start at the origin. Contrast with a fixed-charge line that misses it. Rehearse the origin test."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Reads the graph as isolated points and cannot interpolate an unknown, or swaps the axes",
+    "shows_as": "For 5 kg, only answers if 5 is a plotted point, or reads across-then-up the wrong way giving the wrong coordinate",
+    "next_move": "Model reading up from the x-value to the line and across to the y-axis; the line gives a value for EVERY weight, not just plotted ones. Label axes before reading."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Does not connect the graph to the double number line / ratio table — treats them as unrelated",
+    "shows_as": "Can read the graph but cannot say how the same relationship looks as a ratio table, or does not align the double number line at 0",
+    "next_move": "Put the three side by side for the same example; show the gradient, the column multiplier, and the number-line gap are the same number. Align the number line at 0."
+   }
+  ]
+ },
+ {
+  "id": "mt_ATYLKt0je-",
+  "name": "Proportional Reasoning Vocabulary",
+  "domain": "Ratio & Proportion",
+  "ages": [
+   11,
+   14
+  ],
+  "description": "Know and use advanced vocabulary of multiplicative reasoning — direct proportion, inverse proportion, ratio, rate, unit rate, compound unit, scale factor — accurately in problem-solving contexts",
+  "evidence": [
+   "Distinguish between 'direct proportion' and 'inverse proportion' with real-world examples",
+   "Use 'rate', 'speed', and 'density' correctly and explain what units they are measured in",
+   "Calculate using compound measures — e.g. work out the speed of a car that travels 120 miles in 2 hours"
+  ],
+  "needs": [],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Labels any 'more → more/less' situation 'direct proportion', missing inverse",
+    "shows_as": "Calls the workers-and-time situation 'direct' because there are 'more workers', without noticing the time goes DOWN",
+    "next_move": "Have them say which way EACH quantity moves; if they move oppositely it is inverse. Give more example/non-example pairs to sort, rehearsing the sentence 'as … up, … down, so inverse'."
+   },
+   {
+    "kind": "interference",
+    "pattern": "Uses 'proportion' in its everyday sense rather than the mathematical multiplicative meaning",
+    "shows_as": "Says things like 'a large proportion of workers' or uses 'proportion' to mean 'amount', not a relationship between two quantities",
+    "next_move": "Contrast the two senses explicitly; keep the mathematical meaning tied to 'as one changes, the other changes in a constant ratio'. Rehearse in full sentences about specific situations."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Uses 'rate', 'speed' or 'density' without units, or treats 'ratio' and 'rate' as the same word",
+    "shows_as": "Names 60 mph 'a ratio', or calls it a rate but cannot say the units are miles per hour",
+    "next_move": "Insist a rate carries its units (X PER Y); a rate is a ratio of two DIFFERENT quantities with units, distinct from a plain ratio. Tag several rates with their units."
+   }
+  ]
+ },
+ {
+  "id": "mt_CUJr8L5_Wn",
+  "name": "Area from scale drawings",
+  "domain": "Ratio & Proportion",
+  "ages": [
+   12,
+   13
+  ],
+  "description": "Find actual areas from a scale drawing or map, either by converting each drawing length to an actual length before multiplying or by using the area factor; explain why, when every length is multiplied by a scale factor k, areas are multiplied by k² (both dimensions are scaled), and avoid the mistake of applying the length factor to an area; convert between square units consistently (e.g. 1 m² = 10,000 cm²); and apply this to map, room-plan and design problems such as flooring, turf, paint or land area",
+  "evidence": [
+   "Find the actual floor area of a room drawn 6 cm × 4 cm on a 1:50 plan by converting to 3 m × 2 m (6 m²), and check it with the area factor 50² = 2,500 (24 cm² × 2,500 = 60,000 cm² = 6 m²)",
+   "Show by drawing that enlarging a 2 cm × 1 cm rectangle by scale factor 3 gives a 6 cm × 3 cm rectangle containing 9 copies of the original, so the area factor is 3² = 9, not 3",
+   "Find the real area of a park shown as 8 cm² on a 1:10,000 map (8 × 10,000² cm² = 80,000 m²), giving the answer in square metres"
+  ],
+  "needs": [
+   {
+    "id": "mt_1badik7iKJ",
+    "name": "Scale drawings and maps",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_eiB3-6pu6a",
+    "name": "Area and perimeter of rectangles",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_i2-QaXbyzB",
+    "name": "Area by splitting shapes",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_tpT9brpI6D",
+    "name": "Area and volume unit conversions",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "'The length scale is 200, so I multiply the area by 200.'",
+    "shows_as": "Uses a linear factor for a two-dimensional quantity. Source basis: NCETM, KS3 6.2 Perimeter, area and volume, overview and representations. The child-voice wording is an authored diagnostic adaptation, not a study quotation.",
+    "next_move": "Tile an enlargement or convert each side independently before multiplying."
+   }
+  ]
+ },
+ {
+  "id": "mt_iEXqN48w3x",
+  "name": "Percentages (age 12+)",
+  "domain": "Ratio & Proportion",
+  "ages": [
+   12,
+   14
+  ],
+  "description": "Solve problems involving percentage increase, percentage decrease, finding the original value after a percentage change, and calculating simple interest",
+  "evidence": [
+   "Calculate a 15% increase on £240 using a decimal multiplier (× 1.15)",
+   "Find the original price before a 20% discount resulted in a sale price of £64",
+   "Calculate simple interest on £500 at 3% per annum for 4 years"
+  ],
+  "needs": [
+   {
+    "id": "mt_4K1dr204Hi",
+    "name": "Decimals and fractions (age 10+)",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_ATYLKt0je-",
+    "name": "Proportional Reasoning Vocabulary",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_PNSyfH56eQ",
+    "name": "Calculating Percentages",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Reverse-percentage error: to undo a 20% discount, adds 20% of the SALE price back (64 + 20% of 64 = £76.80), treating the new value as the base",
+    "shows_as": "Child computes 20% of £64 and adds it, or otherwise works from £64 as the original; answer £76.80 rather than £80",
+    "next_move": "Reframe as a multiplier: sale price = original ×0.8, so original = £64 ÷0.8. Show 20% of £80 (the true original) is £16, confirming £80 → £64; the percentage is of the ORIGINAL, not the sale price."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Add/subtract instead of multiply, or wrong multiplier: does 240 + 15, or ×1.5, or ×0.15, instead of ×1.15",
+    "shows_as": "The increase answer is £255 (+15 flat), £360 (×1.5), or £36 (×0.15) rather than £276",
+    "next_move": "Build the multiplier explicitly: +15% means 100% + 15% = 115% = ×1.15; contrast ×1.15 with ×1.5. Check the decimal (15% = 0.15)."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Believes an increase then a decrease by the same percentage returns to the original (subtracts percents / 'it cancels out')",
+    "shows_as": "When asked (probe), child says a price up 20% then down 20% is back to the start; does not see the base changed",
+    "next_move": "Compute it: ×1.2 then ×0.8 = ×0.96, a 4% net fall; show the second percentage acts on the larger base. Use the £20 blouse (+50% then must fall 33⅓% to return)."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Simple interest computed on a growing balance (compound) or without multiplying by the number of years",
+    "shows_as": "For £500 at 3% for 4 years, child gives one year's interest (£15), or compounds the balance, instead of £15 × 4 = £60",
+    "next_move": "Do not reteach percentages — clarify simple interest is r% of the ORIGINAL each year, kept constant: interest = £500 × 0.03 × 4. Contrast briefly with compound."
+   }
+  ]
+ },
+ {
+  "id": "mt_5mIcmKRCgA",
+  "name": "Proportion",
+  "domain": "Ratio & Proportion",
+  "ages": [
+   12,
+   14
+  ],
+  "description": "Recognise and solve problems involving direct proportion (as one quantity increases, the other increases at a constant rate) and inverse proportion (as one increases, the other decreases), including graphical and algebraic representations",
+  "evidence": [
+   "Identify whether a real-world relationship is direct or inverse proportion and justify the choice",
+   "Set up and solve a direct-proportion equation (e.g. if 4 pens cost £6, find the cost of 10)",
+   "Sketch graphs showing direct proportion (straight line through origin) and inverse proportion (curve)"
+  ],
+  "needs": [
+   {
+    "id": "mt_ATYLKt0je-",
+    "name": "Proportional Reasoning Vocabulary",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_FspV_imUGK",
+    "name": "Proportion Graphs",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_nOCPx5qw0Z",
+    "name": "Dividing Quantities by Ratio",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_WBdHkc2HTf",
+    "name": "Linear Function Graphs",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_yK51ZnKA8m",
+    "name": "Ratio Notation and Relationships",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Illusion of proportionality — 'twice the minutes, twice the bill', treating every relationship as directly proportional and ignoring the fixed £15 charge",
+    "shows_as": "Answers 'Sam is right' and, when asked, says 'because double is double' without ever considering the cost at zero minutes",
+    "next_move": "Ask 'what does Sam pay if he makes NO calls this month?' — the £15 at zero minutes exposes that the line misses the origin, so doubling can't apply to the whole bill. Sort more situations by the zero test."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Confusing inverse with direct — thinking 'twice as many minutes' might HALVE something, misreading which quantity grows",
+    "shows_as": "Talks about the bill going down or getting smaller when minutes increase, conflating this with a 'twice as fast, half the time' situation",
+    "next_move": "Separate the two families explicitly: here more minutes means MORE cost (both rise), so it is not inverse; inverse is when one rises as the other falls. Contrast with a taps-filling-a-bucket case."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Additive scaling — adds a fixed amount to the bill for the extra minutes rather than reasoning multiplicatively about the per-minute rate",
+    "shows_as": "When asked to find the bill for 200 minutes having been told 100 minutes, adds the same £20 gap again instead of recomputing 200×£0.20+£15",
+    "next_move": "Return to a ratio table for the per-minute part only; show the variable part scales multiplicatively while the £15 stays put. Reteach unit-rate scaling on the pens&cost case."
+   }
+  ]
+ },
+ {
+  "id": "mt_yK51ZnKA8m",
+  "name": "Ratio Notation and Relationships",
+  "domain": "Ratio & Proportion",
+  "ages": [
+   12,
+   14
+  ],
+  "description": "Understand that a multiplicative relationship between two quantities can be expressed as a ratio; use ratio notation; simplify ratios",
+  "evidence": [
+   "Explain why 'for every 2 red beads there are 5 blue beads' can be written as 2:5 or as 2/5 of the blue count",
+   "Identify the multiplicative relationship in a table of values (e.g. y is always 3 times x)",
+   "Connect the ratio a:b to the fraction a/b and to the linear function y = (a/b)x"
+  ],
+  "needs": [
+   {
+    "id": "mt_ATYLKt0je-",
+    "name": "Proportional Reasoning Vocabulary",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_FspV_imUGK",
+    "name": "Proportion Graphs",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_WBdHkc2HTf",
+    "name": "Linear Function Graphs",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_xAf2bu9wYK",
+    "name": "One Quantity as a Fraction",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_XWSGuFW7It",
+    "name": "Ratio Notation",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Additive: fixes on the difference in the first pair ('y is 4 more than x, because 2 and 6') and treats the relationship as constant addition",
+    "shows_as": "Child gives '+4' (or another single-row difference) and does not check it against the other rows, where it fails",
+    "next_move": "Have the child test '+4' on every row (9 would need to be 7; 15 would need to be 9) — the difference is not constant. Then find y÷x for each row (all 3) to surface the constant multiple. Documented additive-strategy interference."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Confuses the part-to-part ratio with a part-to-whole fraction: reads x:y = 2:6 and says 'so x is 2/6... 1/3 of the whole' misapplying the fraction",
+    "shows_as": "Child mixes up 'x is 1/3 OF y' (correct multiplicative reading) with 'x is 1/3 of the whole' (part-to-whole), or writes the fraction with the total 8 as denominator",
+    "next_move": "Separate the two readings: the ratio compares x to y (x is 1/3 of y); part-to-whole would compare x to x+y. Anchor each to its own picture."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Sees the ×3 for the whole-number rows but cannot express the relationship as a ratio, a fraction, or y = 3x",
+    "shows_as": "Child says 'times 3' correctly but cannot write it as 1:3 or y = 3x when asked",
+    "next_move": "Do not reteach the concept — scaffold the notation link: 'times 3' = ratio 1:3 = y = 3x; connect to the straight-line-through-origin graph. The idea is present; the representations need joining."
+   }
+  ]
+ }
+]

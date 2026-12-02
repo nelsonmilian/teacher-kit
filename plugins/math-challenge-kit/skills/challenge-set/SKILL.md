@@ -1,0 +1,68 @@
+---
+name: challenge-set
+description: Write an original set of competition-style math problems for strong students on content from grades 3 to 8, tied to Florida B.E.S.T. benchmarks, with three hints per problem and an answer key whose every answer is checked two different ways by running code, in English, Spanish or both. Use when a teacher asks for challenge, enrichment, extension or contest-style problems, or for problems for an advanced or math-talented student.
+---
+
+# Challenge set
+
+Write problems that make a strong student think, and a key the teacher can trust.
+
+Scripts are in the `scripts` folder next to this file, and the guide is in `reference`. `${CLAUDE_SKILL_DIR}` stands for this skill's folder.
+
+## 1. Settle what is wanted
+
+Ask only for what you do not already know, in one message:
+
+- **The content:** a topic or a benchmark, and its grade level. This is the grade level of the content, not the student's own grade. A strong 4th grader may be ready for grade 6 to 8 content.
+- **Language:** English, Spanish, or both side by side.
+- **How many problems.** Default: six.
+
+Never ask for, use or write a student's name.
+
+## 2. Find the benchmarks
+
+```
+python3 ${CLAUDE_SKILL_DIR}/scripts/lookup.py benchmark WORDS --grade N
+```
+
+Use only codes it returned.
+
+## 3. Write original problems
+
+Read `reference/pack-format.md` first. It has the file format, a complete example and the rules.
+
+**Every problem must be your own.** Never reproduce, translate or lightly reword a problem from MATHCOUNTS, AMC 8, Math Kangaroo, Math Olympiad, Noetic, any other competition, a textbook or a website. If a problem you are writing reminds you of a known one, drop it and start from a different situation. Never say or suggest that the set comes from, or is endorsed by, any competition.
+
+A way to build one:
+
+1. Start from one benchmark.
+2. Add one twist that makes it a thinking problem: work backwards, count every case, find all the answers, find the largest or smallest, spot a hidden pattern, or ask whether something is always true.
+3. Keep the arithmetic inside the content's grade level. The thinking is the hard part, not the calculation.
+4. Make the first step reachable for every student in the group, and the last step hard.
+5. Give it one answer that can be stated as a number or a word.
+
+Set `level = "challenge"` on every problem, or use `stretch` for one or two to warm up.
+
+Hints matter here more than anywhere. Hint 1 points at what to notice. Hint 2 suggests a way to organise the work. Hint 3 leaves the last step. None gives the answer.
+
+## 4. Check it two ways
+
+Every `challenge` problem needs a `check` and a `cross_check` that reach the answer by different methods. The most trustworthy second method is to have code try every case.
+
+```
+python3 ${CLAUDE_SKILL_DIR}/scripts/check_pack.py pack.toml
+```
+
+Every line must say `ok`. If the two checks disagree, the problem is probably unclear or wrong. Solve it a third way before you change anything.
+
+## 5. Make the worksheet and the key
+
+```
+python3 ${CLAUDE_SKILL_DIR}/scripts/make_worksheet.py pack.toml --out FOLDER --lang en
+```
+
+`--lang` is `en`, `es` or `both`. It writes `worksheet.html` and `answer-key.html`.
+
+## 6. Hand over
+
+List the files. Then say what code checked (every answer, two ways) and what it did not (the wording, the Spanish, and whether a problem happens to resemble a published one). Ask the teacher to read each problem before using it. If the Spanish was written by you and not read by a fluent speaker, say so.

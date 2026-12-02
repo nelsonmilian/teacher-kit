@@ -1,0 +1,2219 @@
+[
+ {
+  "id": "mt_xppl18avyY",
+  "name": "Sorting into categories",
+  "domain": "Data & Statistics",
+  "ages": [
+   3,
+   8
+  ],
+  "description": "Classify objects into given categories, count the number in each category, and sort the categories by count",
+  "evidence": [
+   "Sort a set of shapes by colour and count how many in each group",
+   "Sort objects by size (big/small) and state how many in each category",
+   "Identify which category has the most/fewest after sorting and counting"
+  ],
+  "needs": [
+   {
+    "id": "mt__h7hvT4tEb",
+    "name": "Comparing groups: more or fewer",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Shifts the sorting criterion partway — begins by colour then starts grouping by size or shape, ending with mixed piles",
+    "shows_as": "The finished groups contain more than one colour, or the child hesitates over where a big red counter goes",
+    "next_move": "Name the one attribute aloud ('everything sorted by COLOUR') and re-sort together; hold up a counter and ask 'what colour — so which pile?' to fix the single rule"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Judges 'most' by the space a group occupies rather than its count — a spread-out or larger-object group looks like more even when it has fewer",
+    "shows_as": "Child names the group that fills more table as 'most' when a tighter group actually has more counters",
+    "next_move": "Line both groups up one-to-one and count; show the shorter-but-denser line actually has more — rebuild the more/fewer comparison"
+   },
+   {
+    "kind": "performance",
+    "pattern": "Loses track when counting a scattered group, so category totals are wrong",
+    "shows_as": "Child double-counts or skips counters in a jumbled pile and gives an unstable total on recount",
+    "next_move": "Scaffold the count — slide each counter aside as it is counted, or line the group up first; this is a counting lapse, not a sorting error, so steady the count rather than reteach sorting"
+   }
+  ]
+ },
+ {
+  "id": "mt_JEtvvsAQjQ",
+  "name": "Sorting data by two attributes",
+  "domain": "Data & Statistics",
+  "ages": [
+   3,
+   9
+  ],
+  "description": "Sort and organise data about people or things according to two attributes at the same time using a Venn diagram (with an overlap), a Carroll diagram or two-way table, or a two-way tally table, and read and answer questions from these logic diagrams and tables",
+  "evidence": [
+   "Sort a set of pictures or shapes into a Venn diagram for two attributes (e.g. 'has stripes' and 'has four legs'), placing items with both in the overlap and items with neither outside",
+   "Record a class survey with two pieces of information (e.g. pet type and whether they walk to school) in a two-way tally table or Carroll diagram and give the total in each cell",
+   "Answer questions from a Venn diagram, Carroll diagram or two-way table (e.g. 'How many have stripes but not four legs?') and draw a simple conclusion"
+  ],
+  "needs": [
+   {
+    "id": "mt_c29FaCTNsx",
+    "name": "Pictograms and tally charts",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_fEuoBYw6bU",
+    "name": "Sorting 2-D and 3-D shapes",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_ylXdiVRAYv",
+    "name": "Sorting Data into Categories",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "performance",
+    "pattern": "'A badge that fits both has to be counted twice.'",
+    "shows_as": "Duplicates a single case in a mutually exclusive four-cell record. Source basis: NCETM, KS3 Mastery Professional Development 5.3 Probability (2019), overview pp.2 and sections on theoretical/experimental probability. The child-voice wording is an authored diagnostic adaptation, not a study quotation. This is a proposed observable reasoning/performance check; the cited material does not establish it as a documented learner misconception.",
+    "next_move": "Use one physical card per case, label the intersection as both, and reconcile the total."
+   }
+  ]
+ },
+ {
+  "id": "mt_c29FaCTNsx",
+  "name": "Pictograms and tally charts",
+  "domain": "Data & Statistics",
+  "ages": [
+   5,
+   13
+  ],
+  "description": "Interpret and construct simple pictograms, tally charts, block diagrams, and simple tables, including giving displays a title, labels and the source of the data",
+  "evidence": [
+   "Read a pictogram where each symbol represents one item",
+   "Construct a tally chart from collected data",
+   "Draw a block diagram, or build a concrete graph with one real object per data value, and give it a title, category labels and the data source (e.g. 'Our class survey, Monday')"
+  ],
+  "needs": [
+   {
+    "id": "mt_xppl18avyY",
+    "name": "Sorting into categories",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Ignores the key and reads each symbol as one, so a many-to-one pictogram is read at half its value (and constructed with one symbol per item)",
+    "shows_as": "Child says the number of dog symbols as the answer, and draws 6 symbols for 6 fish rather than 3",
+    "next_move": "Read the key aloud first every time; overlay the pictogram on a one-to-one version to show each symbol 'carries' 2; rebuild the fish row from the key"
+   },
+   {
+    "kind": "performance",
+    "pattern": "Counts tally marks one-by-one and miscounts, or draws the fifth mark as a fifth upright rather than the diagonal gate",
+    "shows_as": "Child counts tallies slowly in ones and slips, or produces ungated groups of five",
+    "next_move": "Model gated fives and counting in fives; treat as a recording/counting lapse to steady, not a conceptual reteach"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Misreads or constructs a block diagram/pictogram by length when blocks or symbols are unequal or off the baseline",
+    "shows_as": "Child calls the row that reaches furthest 'most' though its symbols are bigger/fewer, or draws blocks of differing size",
+    "next_move": "Return to equal blocks on a common baseline; recount to show height means count only when units are equal — link back to one-to-one sorting/counting"
+   }
+  ]
+ },
+ {
+  "id": "mt_VhBH8wrFC6",
+  "name": "Picture & Bar Graphs",
+  "domain": "Data & Statistics",
+  "ages": [
+   6,
+   8
+  ],
+  "description": "Draw a picture graph and a bar graph (with single-unit scale) to represent a data set with up to four categories; solve put-together, take-apart, and compare problems using information presented in a bar graph",
+  "evidence": [
+   "Draw a picture graph with a symbol representing one unit for each data point",
+   "Draw a bar graph with labelled axes and a single-unit scale",
+   "Use a bar graph to answer comparison questions (e.g. 'How many more votes did cats get than dogs?')"
+  ],
+  "needs": [
+   {
+    "id": "mt_ylXdiVRAYv",
+    "name": "Sorting Data into Categories",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Answers 'how many more' with the taller bar's value instead of the difference between the two bars",
+    "shows_as": "Child gives the cats value (9) rather than 9 − 6 = 3",
+    "next_move": "Align the two bars and count the squares the taller one sticks up by; name 'how many more' as that gap, then re-ask"
+   },
+   {
+    "kind": "performance",
+    "pattern": "Reads a bar's value off by one — counts gridlines rather than the value the top reaches, or reads a bar not starting at zero",
+    "shows_as": "Child's read value is consistently one out, or they count lines including the baseline",
+    "next_move": "Track the bar top straight across to the scale number; check bars start at zero — a reading lapse to steady"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Draws bars of unequal width, floating off the baseline, or unevenly spaced, so height no longer represents count",
+    "shows_as": "New bars don't start at the baseline, differ in width, or the picture-graph symbols vary in size",
+    "next_move": "Re-establish the grammar: equal-width bars from a common baseline, one square per unit; connect back to one unit = one item"
+   }
+  ]
+ },
+ {
+  "id": "mt_ylXdiVRAYv",
+  "name": "Sorting Data into Categories",
+  "domain": "Data & Statistics",
+  "ages": [
+   6,
+   8
+  ],
+  "description": "Organise and represent data with up to three categories by counting objects in each category and sorting categories by quantity",
+  "evidence": [
+   "Sort a set of objects into 2-3 given categories and count each group",
+   "Create a simple table or list showing category names and counts",
+   "Order categories from most to fewest or fewest to most"
+  ],
+  "needs": [
+   {
+    "id": "mt_c29FaCTNsx",
+    "name": "Pictograms and tally charts",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_u5HkSxZECM",
+    "name": "Pictograms and tally charts (age 6+)",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_xppl18avyY",
+    "name": "Sorting into categories",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "performance",
+    "pattern": "Records counts that don't line up with their categories — the table's numbers and labels are mismatched",
+    "shows_as": "The count written for a fruit doesn't match the pile the child actually made for it",
+    "next_move": "Scaffold the transfer — point to each pile and its row together as the number is written; a recording slip, so steady the pipeline rather than reteach sorting"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Organises the data but cannot read it back to answer the original question (table as decoration)",
+    "shows_as": "Asked 'so which fruit does the class like best?' the child re-counts cards or shrugs instead of reading the table",
+    "next_move": "Model reading a table to answer a question ('the biggest number is beside…'); keep returning to the question so the table becomes a tool"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Miscounts a category or the totals don't reconcile with the full set (insecure cardinality)",
+    "shows_as": "Row counts don't sum to the number of cards, and a recount gives a different figure",
+    "next_move": "Rebuild cardinality — move each card aside as counted and check the parts sum to the whole"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Forces cards that fit no category into a group, or double-places ambiguous ones, because the categorisation isn't kept clean",
+    "shows_as": "A 'neither' card is jammed into a pile, or an item appears counted twice",
+    "next_move": "Revisit clean, non-overlapping sorting from the earlier skill; allow an 'other' category if genuinely needed"
+   }
+  ]
+ },
+ {
+  "id": "mt_u5HkSxZECM",
+  "name": "Pictograms and tally charts (age 6+)",
+  "domain": "Data & Statistics",
+  "ages": [
+   6,
+   9
+  ],
+  "description": "Read, write, and use the vocabulary of data collection and display — data, tally, tally chart, frequency, frequency table, survey, pictogram, bar chart, axis/axes, scale, label, category, discrete data, continuous data, line graph, pie chart — and apply these terms when collecting, organising, and presenting data",
+  "evidence": [
+   "Correctly label the axes of a bar chart including a title, axis labels, and scale",
+   "Distinguish between discrete data (counted) and continuous data (measured) with an example of each",
+   "Use 'tally', 'frequency', and 'pictogram' correctly when describing how to record and display data"
+  ],
+  "needs": [
+   {
+    "id": "mt_c29FaCTNsx",
+    "name": "Pictograms and tally charts",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Confuses discrete and continuous — calls height discrete because it's recorded as a whole number, or thinks 'continuous' just means 'lots of data'",
+    "shows_as": "Child tags height 'discrete' citing the written figure, or can't apply the counted-vs-measured distinction",
+    "next_move": "Apply the 'could there be a value in between?' test — someone can be 125.5 cm but not have 2.5 pets; contrast the pair explicitly"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Uses 'frequency' for the category name, or treats the tally marks and the frequency total as the same thing",
+    "shows_as": "Child labels the category column 'frequency', or calls the marks the frequency",
+    "next_move": "Separate the roles in the activity: category = the group, tally = the marks you make, frequency = the count you end with"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Muddles 'label' and 'scale' — calls the category names the scale, or numbers an axis in uneven steps yet still calls it a scale",
+    "shows_as": "Child places the 'scale' tag on the labels, or draws unequal number steps",
+    "next_move": "Define by use in the chart: the scale is the equal number steps up the axis; the labels say what each axis shows"
+   }
+  ]
+ },
+ {
+  "id": "mt_kxeuXm6EyC",
+  "name": "Carrying out a statistical investigation",
+  "domain": "Data & Statistics",
+  "ages": [
+   6,
+   13
+  ],
+  "description": "Carry out a statistical investigation for a given question of interest: collect categorical or discrete numerical data (for example by observation or survey), record and represent it in a suitable display (by hand or with digital tools) and interpret the results in terms of the question",
+  "evidence": [
+   "Investigate 'Which playground equipment is used most at lunch?' by tallying observations over three days or by collecting survey responses",
+   "Represent the results in a bar graph with a title and labelled axes, by hand or with a digital tool",
+   "Write two sentences answering the investigation question using the data"
+  ],
+  "needs": [
+   {
+    "id": "mt_c29FaCTNsx",
+    "name": "Pictograms and tally charts",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_ebQURBOsM5",
+    "name": "Collecting data for a question",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_r8XnXwRA6g",
+    "name": "Scaled picture and bar graphs",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "'As long as my chart is neat, it tells us what everyone does all week.'",
+    "shows_as": "Generalises beyond the defined observations without discussing representativeness. Source basis: AAMT Top Drawer Teachers, Misunderstanding samples and sampling, introductory discussion and bias in sampling methods. The child-voice wording is an authored diagnostic adaptation, not a study quotation.",
+    "next_move": "Compare who and when were observed with the claim; revise the sampling window or narrow the conclusion."
+   }
+  ]
+ },
+ {
+  "id": "mt_ebQURBOsM5",
+  "name": "Collecting data for a question",
+  "domain": "Data & Statistics",
+  "ages": [
+   6,
+   13
+  ],
+  "description": "Acquire categorical and discrete numerical data to address a question of interest by observing, collecting or accessing a data set, and record it using appropriate methods including frequency tables and spreadsheets",
+  "evidence": [
+   "Collect data on how students travel to school to answer 'What is the most common way to get to school?', e.g. by observation, a class survey or an online form",
+   "Record the number of siblings each classmate has in a frequency table with tallies and totals",
+   "Enter the same data into a spreadsheet with one column for the category and one for the count"
+  ],
+  "needs": [
+   {
+    "id": "mt_c29FaCTNsx",
+    "name": "Pictograms and tally charts",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "'I will only ask people who like the new playground.'",
+    "shows_as": "Chooses respondents by the preferred answer when asked to generalise to the class. Source basis: AAMT Top Drawer Teachers, Misunderstanding samples and sampling, introductory discussion and bias in sampling methods. The child-voice wording is an authored diagnostic adaptation, not a study quotation.",
+    "next_move": "Map the selected group against the population and use all cases or a defensible selection method."
+   }
+  ]
+ },
+ {
+  "id": "mt_gTI7MuS-y8",
+  "name": "Comparing results from two groups",
+  "domain": "Data & Statistics",
+  "ages": [
+   6,
+   13
+  ],
+  "description": "Predict whether the category counts from one group (e.g. a class tally of favourite fruit) will be the same in a different group of the same size, collect or check the second group's counts, compare the two tallies or pictographs category by category, and explain why equal-size groups can still give different counts",
+  "evidence": [
+   "Predict before collecting whether another class of the same size will choose favourite fruits in the same numbers as their own class, and give a reason",
+   "Collect or check the second group's tallies and compare them with the first group's category by category (e.g. 'apples: 8 in ours, 5 in theirs')",
+   "Say whether their prediction was right and explain that groups of the same size can like different things, so their counts need not match"
+  ],
+  "needs": [
+   {
+    "id": "mt_1VSfm9yiLn",
+    "name": "Sorting into categories (age 6+)",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_c29FaCTNsx",
+    "name": "Pictograms and tally charts",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_ylXdiVRAYv",
+    "name": "Sorting Data into Categories",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "'The groups have the same number of people, so every count has to match.'",
+    "shows_as": "Insists identical totals force identical category frequencies despite a counterexample. Source basis: AAMT Top Drawer Teachers, Misunderstanding samples and sampling, introductory discussion and bias in sampling methods. The child-voice wording is an authored diagnostic adaptation, not a study quotation.",
+    "next_move": "Build two equal-size response collections with different category mixes and reconcile both totals."
+   }
+  ]
+ },
+ {
+  "id": "mt_1VSfm9yiLn",
+  "name": "Sorting into categories (age 6+)",
+  "domain": "Data & Statistics",
+  "ages": [
+   6,
+   13
+  ],
+  "description": "Interpret categorical data by asking and answering questions about totals, how many in each category, and how many more or less one category has than another",
+  "evidence": [
+   "Answer 'how many?' for each category in a data set",
+   "Calculate the total number of data points across all categories",
+   "Compare two categories using 'how many more/fewer' language"
+  ],
+  "needs": [
+   {
+    "id": "mt_ylXdiVRAYv",
+    "name": "Sorting Data into Categories",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Answers 'how many more chose dogs than cats' with the dogs value (8) instead of the difference (3)",
+    "shows_as": "Child gives the taller category's count as the comparison answer with no subtraction",
+    "next_move": "Line the two categories up one-to-one and count the unmatched part; name that 'how many more' means the gap/difference, then re-ask"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Finds the total by counting the number of categories rather than summing the frequencies",
+    "shows_as": "Child answers 'how many altogether' with the count of category types (e.g. 4) instead of the sum",
+    "next_move": "Return to the organised data: add the category counts and check the sum equals the number of children surveyed"
+   },
+   {
+    "kind": "performance",
+    "pattern": "Reads the wrong value by misaligning a row/column or miscounting symbols",
+    "shows_as": "Child reads a neighbouring category's count or is off by one",
+    "next_move": "Scaffold with a finger/ruler to track the row across to its count; a reading lapse to steady, not a concept to reteach"
+   }
+  ]
+ },
+ {
+  "id": "mt_QpJydot2Kh",
+  "name": "Choosing displays for a purpose",
+  "domain": "Data & Statistics",
+  "ages": [
+   7,
+   13
+  ],
+  "description": "Compare different displays of the same data set (for example a tally chart and a picture graph, or a table and a bar graph), describe what is common and what each display makes easy to see, and choose the display that best suits a question or purpose",
+  "evidence": [
+   "Show the same pet survey as a tally chart and as a picture graph and say what is the same in both and what each makes easier to see",
+   "Answer the same question (e.g. 'How many chose dogs?') from two different displays of the same data and say which display made it quicker",
+   "Choose a table to read an exact count and a bar graph to compare categories at a glance for a given purpose, and explain the choice"
+  ],
+  "needs": [
+   {
+    "id": "mt_VhBH8wrFC6",
+    "name": "Picture & Bar Graphs",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "'Three pictures means three readers, whatever the key says.'",
+    "shows_as": "Counts symbols as observations despite a non-unit key. Source basis: Kim, Nabors Oláh and Peters (2020), A Learning Progression for Constructing and Interpreting Data Display, ETS RR–20-03, pp.4–5 and Appendix A. The child-voice wording is an authored diagnostic adaptation, not a study quotation.",
+    "next_move": "Rebuild one symbol as a group of three response cards, then recover each category count."
+   }
+  ]
+ },
+ {
+  "id": "mt_ryyJWULiP5",
+  "name": "Finding the mode",
+  "domain": "Data & Statistics",
+  "ages": [
+   7,
+   13
+  ],
+  "description": "Identify the mode of a data set shown in a tally, pictograph, concrete graph, bar graph, line plot or table: every value or category that occurs most often, so a data set can have one mode or several tied modes; use the convention that there is no mode when every value occurs exactly once; explain what the mode tells about the data; and compare the modes of two data sets",
+  "evidence": [
+   "Point to the mode on a pictograph or bar graph of favourite fruits and on a line plot of shoe sizes, and say it is the most common response",
+   "Name every mode when two or more categories tie for the most (e.g. apples, bananas and grapes each chosen 6 times), and say there is no mode when every value occurs exactly once",
+   "Find the modes of two classes' favourite-fruit tallies and say whether the modes are the same, even when the counts in each category are different"
+  ],
+  "needs": [
+   {
+    "id": "mt_c29FaCTNsx",
+    "name": "Pictograms and tally charts",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_mayItsxMUu",
+    "name": "Measuring & Plotting Lengths",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_VhBH8wrFC6",
+    "name": "Picture & Bar Graphs",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_ylXdiVRAYv",
+    "name": "Sorting Data into Categories",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "'We should put the pet names in order and pick the middle one as the average.'",
+    "shows_as": "Applies a numerical median procedure to unordered nominal categories. Source basis: AAMT Top Drawer Teachers, Misunderstandings of averages, main discussion. The child-voice wording is an authored diagnostic adaptation, not a study quotation.",
+    "next_move": "Compare what the category labels mean with the meaning of numerical order, then use category frequencies to identify the mode."
+   }
+  ]
+ },
+ {
+  "id": "mt_ChjMU2GDJa",
+  "name": "Bar graphs",
+  "domain": "Data & Statistics",
+  "ages": [
+   8,
+   13
+  ],
+  "description": "Interpret and present discrete and continuous data using appropriate graphical methods, including bar charts and time graphs",
+  "evidence": [
+   "Read a time graph showing temperature changes over a day",
+   "Present data about plant growth over weeks as a time graph",
+   "Explain the difference between a bar chart (discrete) and a time graph (continuous)"
+  ],
+  "needs": [
+   {
+    "id": "mt_r8XnXwRA6g",
+    "name": "Scaled picture and bar graphs",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_u5HkSxZECM",
+    "name": "Pictograms and tally charts (age 6+)",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Chooses the wrong representation for the data type — draws a joined line for discrete categories, or separated bars for continuous time data",
+    "shows_as": "Child draws a line through the four fruit values, or plots plant-growth-over-weeks as unconnected bars",
+    "next_move": "Sort the data as counted-categories vs measured-over-time first; counted → bars with gaps, measured-over-time → joined line; reconnect to the discrete/continuous vocabulary"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Believes a time graph only tells the values at the plotted points, not between them (misses continuity)",
+    "shows_as": "Asked the temperature at 10:30 (between marks) the child says it can't be known",
+    "next_move": "Trace the line between two points and read the value there; name that the line shows the value changing continuously"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Reads a steep line as a big change without checking the vertical scale",
+    "shows_as": "Child calls a change 'huge' from steepness while the axis spans only a few degrees",
+    "next_move": "Read the vertical scale first; compare the same data drawn on a stretched vs compressed axis"
+   }
+  ]
+ },
+ {
+  "id": "mt_Cg8VPguS_V",
+  "name": "Calculating the Mean",
+  "domain": "Data & Statistics",
+  "ages": [
+   8,
+   13
+  ],
+  "description": "Calculate and interpret the mean as an average of a data set",
+  "evidence": [
+   "Calculate the mean of five test scores: 72, 85, 90, 68, 95",
+   "Explain what the mean represents and how it differs from individual data values",
+   "Find a missing data value given the mean and all other values"
+  ],
+  "needs": [
+   {
+    "id": "mt_fmm-P17Vka",
+    "name": "Statistical Analysis Vocabulary",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_JH_6RpNWjr",
+    "name": "Adding and subtracting decimals",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_LpSuPgL31x",
+    "name": "Division as equal sharing",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_lU-2aTRB9f",
+    "name": "Division with Decimals",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Mean as bare rule: computes add-and-divide but cannot say what the mean represents, treating it as just the answer to a calculation",
+    "shows_as": "On task (1) the child gets 82 but, asked what it tells us, restates 'you add them and divide' rather than describing a typical / fair-share score",
+    "next_move": "Reteach meaning via the vocabulary/fair-share prerequisite: level cube towers to a common height and ask 'if everyone scored the same, what would each score be?' so the mean carries a meaning, not just a rule"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Cannot reverse: given the mean and all-but-one values, re-averages the known values or divides by the wrong count instead of using total = mean × count",
+    "shows_as": "On task (2) the child adds 7+9+6+10 and divides by 4 (getting 8) or by 5, rather than computing the total (8×5=40) and subtracting 32 to get 8",
+    "next_move": "Reteach the mean as the total shared equally: establish total = mean × count on a levelling model, then subtract the known values to recover the missing one"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Zero doesn't count: believes adding a data value of 0 leaves the mean unchanged, not seeing that the mean is influenced by every value and that the count rises too",
+    "shows_as": "On task (3) the child says the mean stays the same because 'you're only adding a zero', rather than recomputing to see it fall",
+    "next_move": "Confront by recomputing with and without the 0 (and note the count changed from 5 to 6); every value, including 0, is part of the fair share"
+   },
+   {
+    "kind": "performance",
+    "pattern": "Arithmetic slip: uses the right method but makes a decimal addition or division error, or miscounts the data points, giving a wrong mean",
+    "shows_as": "The method is sound (sum then divide by the correct count) but the total or the quotient is wrong",
+    "next_move": "Scaffold, do not reteach: have the child count the data points first and recheck the addition/division; the concept is intact, only the calculation slipped"
+   }
+  ]
+ },
+ {
+  "id": "mt_Cqm8iy48UI",
+  "name": "Reading tables",
+  "domain": "Data & Statistics",
+  "ages": [
+   8,
+   13
+  ],
+  "description": "Complete, read, and interpret information in tables, including timetables",
+  "evidence": [
+   "Read a bus timetable to find the departure time for a particular stop",
+   "Complete a two-way table from given data about favourite sports by gender",
+   "Calculate how long a train journey takes using a timetable"
+  ],
+  "needs": [
+   {
+    "id": "mt_d8al9JcajP",
+    "name": "Converting measurement units",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_JEtvvsAQjQ",
+    "name": "Sorting data by two attributes",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_r8XnXwRA6g",
+    "name": "Scaled picture and bar graphs",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Time-as-decimal: computes a duration by subtracting or reading clock times as base-10 numbers — giving 0.70 for 10:50 to 11:20, or calling a journey '2.23 hours' — because minutes are treated as tenths rather than sixtieths",
+    "shows_as": "On task (2) the child subtracts the digits (11:20 − 10:50 → '70' or '0.70'/'0.30') or reports the duration as a decimal number of hours, rather than counting minutes across the hour",
+    "next_move": "Reteach duration on the time-conversion prerequisite: use an analogue clock and empty number line, establish 60 minutes in an hour, and count on 10:50→11:00→11:20 so the child sees the answer as minutes, not tenths"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Read-off-instead-of-difference: when asked 'how many more' or 'how much longer', reads a single value straight off the table rather than computing the difference between two",
+    "shows_as": "On the 'how many more girls than boys' part of task (3), the child states the number of girls who chose football (a single cell) instead of subtracting the boys' value",
+    "next_move": "Confront in place: underline the question words 'how many MORE', and have the child point to BOTH values and show the subtraction; contrast with a plain 'how many' question to make the difference explicit"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Off-by-one-row/column reading: in a dense grid, takes the value from an adjacent service or stop — the correct kind of value but from the wrong intersection",
+    "shows_as": "On task (1) the child gives a plausible but wrong time that belongs to the neighbouring column/row, without tracking row and column to their meeting point",
+    "next_move": "Reteach careful grid reading on the tables prerequisite: track the row with one finger and the column with the other and meet at the intersection; use a ruler/edge to isolate the row in a crowded timetable"
+   },
+   {
+    "kind": "performance",
+    "pattern": "Counting-on slip: uses the right count-on method for a duration but miscounts the minutes (e.g. counts the hour boundary twice), giving an answer a few minutes out",
+    "shows_as": "On task (2) the child's method is sound — counting on across the hour — but the total is off by a few minutes",
+    "next_move": "Scaffold, do not reteach: have them re-mark the jumps on the number line (to the o'clock, then past it) and re-add; the concept is intact, only the count slipped"
+   }
+  ]
+ },
+ {
+  "id": "mt_r8XnXwRA6g",
+  "name": "Scaled picture and bar graphs",
+  "domain": "Data & Statistics",
+  "ages": [
+   8,
+   13
+  ],
+  "description": "Draw a scaled picture graph and a scaled bar graph to represent a data set; solve one- and two-step comparison, sum, and difference problems using bar charts, pictograms, and tables",
+  "evidence": [
+   "Draw a bar graph where each square represents 5 pets",
+   "From a scaled pictogram, answer: how many more children chose football than tennis?",
+   "Solve a two-step problem: how many votes in total for the top two choices?"
+  ],
+  "needs": [
+   {
+    "id": "mt_c29FaCTNsx",
+    "name": "Pictograms and tally charts",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_u5HkSxZECM",
+    "name": "Pictograms and tally charts (age 6+)",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_VhBH8wrFC6",
+    "name": "Picture & Bar Graphs",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Ignores the scale/key and reads each symbol or square as one unit",
+    "shows_as": "Child reads 3 football symbols as 3 rather than 15",
+    "next_move": "Read the key aloud first; overlay the count each symbol carries; re-read via multiplication by the scale"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Cannot read an intermediate value — rounds a mid-interval bar to a gridline or ignores a part-symbol",
+    "shows_as": "Child reads a half-symbol as a whole, or a bar halfway between 10 and 15 as 10 or 15",
+    "next_move": "Show half a symbol = half the key; count the sub-intervals of the scale to read between gridlines"
+   },
+   {
+    "kind": "performance",
+    "pattern": "Collapses a two-step problem to one step — reads the values but doesn't combine, or applies the wrong operation",
+    "shows_as": "Child gives a single value for 'total of the top two', or subtracts when a sum is needed",
+    "next_move": "Scaffold the two steps explicitly: read each value, then decide sum or difference and do it"
+   }
+  ]
+ },
+ {
+  "id": "mt_talf-sLn9a",
+  "name": "Stem-and-leaf plots",
+  "domain": "Data & Statistics",
+  "ages": [
+   9,
+   10
+  ],
+  "description": "Organise a data set into a stem-and-leaf plot by splitting each value by place value into a stem (e.g. the tens, or the hundreds and tens for larger values) and a leaf (the next digit), listing the stems in order and every leaf in order on its row, including repeated values, with a key that states the place value (e.g. 4 | 7 = 47); read a stem-and-leaf plot to find values, the least and greatest values, how many values there are, and where values cluster or leave gaps; and compare two data sets shown in separate plots that use the same key",
+  "evidence": [
+   "Make a stem-and-leaf plot of scores such as 38, 41, 47, 47, 52, 59, 63 with the stems in order, the leaves in order on each row (writing a repeated value such as 47 twice) and a key such as 4 | 7 = 47",
+   "Read a given stem-and-leaf plot to state the smallest and largest values, how many values there are, and where the values cluster or leave gaps",
+   "Compare two data sets shown in separate stem-and-leaf plots with the same key (e.g. the jump distances of two groups) and say, using the plots, which set has more high values"
+  ],
+  "needs": [
+   {
+    "id": "mt_1VSfm9yiLn",
+    "name": "Sorting into categories (age 6+)",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_aPBzD28_mT",
+    "name": "The three digits of a three-digit number",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_AQcVRBddko",
+    "name": "Ordering Numbers to 1000",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_c29FaCTNsx",
+    "name": "Pictograms and tally charts",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_ebQURBOsM5",
+    "name": "Collecting data for a question",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "performance",
+    "pattern": "'I only need to write 58 once because we already have that value.'",
+    "shows_as": "Reduces repeated observations to distinct values, changing the data frequencies. Source basis: Kim, Nabors Oláh and Peters (2020), A Learning Progression for Constructing and Interpreting Data Display, ETS RR–20-03, pp.4–5 and Appendix A. The child-voice wording is an authored diagnostic adaptation, not a study quotation. This is a proposed observable reasoning/performance check; the cited material does not establish it as a documented learner misconception.",
+    "next_move": "Match one original observation card to each leaf and restore omitted duplicates."
+   }
+  ]
+ },
+ {
+  "id": "mt_RX7PZgjX9q",
+  "name": "Multiple-bar graphs",
+  "domain": "Data & Statistics",
+  "ages": [
+   9,
+   11
+  ],
+  "description": "Construct and read a multiple-bar (grouped) bar graph that shows two or more data sets side by side for the same categories, using a key that maps each colour or pattern to its data set, a title, axis labels and an appropriate scale; compare the data sets within each category and across categories, recognising that bar heights show counts, so when the groups are different sizes a taller bar does not by itself mean a larger share of that group",
+  "evidence": [
+   "Draw a multiple-bar graph of favourite sports for two classes, with each class's bar beside the other for every sport, a key, a title, labelled axes and a suitable scale",
+   "Read a given multiple-bar graph, using the key, to compare the data sets for one category and to find the category where they differ most",
+   "Explain, using the group sizes, why the group with more votes for a sport is not necessarily the group in which that sport is more popular when the groups are different sizes"
+  ],
+  "needs": [
+   {
+    "id": "mt_gTI7MuS-y8",
+    "name": "Comparing results from two groups",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_QpJydot2Kh",
+    "name": "Choosing displays for a purpose",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_r8XnXwRA6g",
+    "name": "Scaled picture and bar graphs",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "'My axis goes 0, 3, 4, 8 in equal spaces because those are the counts I need.'",
+    "shows_as": "On the library graph, deliberately gives equal drawn intervals unequal numerical steps and explains the labels as a list of observed counts. This is an authored example of the unconventional scaling documented in the ETS report, not a verbatim study response.",
+    "next_move": "Compare the numerical change represented by each equal grid interval. Rebuild a constant-step scale and replot a bar together; then ask for another independently. If the learner reads and explains a correct scale after a reminder, do not infer an established false belief from the first drawing alone."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "'Pine has the larger share walking because twelve is more than nine.'",
+    "shows_as": "Uses the higher walking count alone to justify a share comparison despite different group totals. The ETS report describes the broader unequal-group difficulty; the wording here is authored.",
+    "next_move": "Acknowledge that Pine has more walking pupils. Compare each count with its whole group: 9/18 is one half while 12/48 is one quarter. Ask which question count bars answer directly, then check a fresh count/share case. Reteach this boundary in place."
+   }
+  ]
+ },
+ {
+  "id": "mt_fmm-P17Vka",
+  "name": "Statistical Analysis Vocabulary",
+  "domain": "Data & Statistics",
+  "ages": [
+   9,
+   11
+  ],
+  "description": "Read, write, and use the vocabulary of statistical analysis — mean, median, mode, range, frequency, data, sample, average, chart, table, graph, pie chart, scatter graph, correlation — with understanding of what each term describes",
+  "evidence": [
+   "Correctly define and calculate the mean, median, mode, and range of a small data set",
+   "Use 'outlier' correctly to identify a value that doesn't fit the pattern, and explain its effect on the mean",
+   "Use 'correlation' correctly when describing the relationship shown in a scatter graph"
+  ],
+  "needs": [
+   {
+    "id": "mt_qwFJvRRucu",
+    "name": "Finding the median",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_ryyJWULiP5",
+    "name": "Finding the mode",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "'Average' as bare procedure: uses 'average'/'mean' only for the add-and-divide calculation and cannot say what the resulting number represents about the data",
+    "shows_as": "The child computes the mean but, asked what it tells us, restates the calculation ('you add them and divide') rather than what it says about the team's scoring",
+    "next_move": "Confront by pressing for meaning: 'if the team scored this average every match, how many is that?' — tie the mean to a fair-share / typical value on the actual data, so the word carries a meaning, not just a rule"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Swapping the measures of centre: calls the most frequent value the 'average'/'mean', or gives the median without ordering (or from the frequency column) — the three terms collapse into one",
+    "shows_as": "The child labels the mode as the 'average', or names a 'median' that is the middle of the UNORDERED list, using the wrong word for the value they found",
+    "next_move": "Contrast all three on this same data set, saying each word aloud as its value is found (order the list first for the median), so mean, median and mode attach to three distinct things"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "'Range' as the extremes, not their difference: gives the range as the two end values ('0 and 8') rather than the single number 8",
+    "shows_as": "Asked for the range, the child says two numbers (the lowest and highest) instead of computing and stating their difference",
+    "next_move": "Establish that 'range' names ONE number — the distance from lowest to highest — by marking both ends on a number line and showing the gap; contrast 'what are the extremes?' with 'what is the range?'"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Outlier disconnected from its effect: names the 8 as odd but does not connect it to the mean, assuming the mean sits in the middle regardless of an extreme value",
+    "shows_as": "The child spots the 8 as unusual but, asked what it does to the mean, says it makes no difference or that the mean is 'in the middle' — not that it drags the mean up",
+    "next_move": "Show the mean is influenced by every value: recompute the mean with and without the 8 (and compare to the median, which barely moves), so 'outlier' is tied to its pull on the mean"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "'Correlation' used loosely or as causation: applies 'correlation' to any relationship, calls a patternless scatter 'correlated', or reads it as one variable causing the other",
+    "shows_as": "On the scatter the child says 'being tall makes your feet bigger', or uses 'correlation' for a scatter with no trend, rather than naming the direction of the trend as a link",
+    "next_move": "Separate correlation from cause explicitly: describe the trend's DIRECTION (positive/negative/none) and offer a link-not-cause counterexample (ice-cream sales and sunburn both rise in summer) so 'correlation' names co-variation, not causation"
+   }
+  ]
+ },
+ {
+  "id": "mt_H6LlpWgEYS",
+  "name": "Line graph problems",
+  "domain": "Data & Statistics",
+  "ages": [
+   9,
+   12
+  ],
+  "description": "Solve comparison, sum, and difference problems using information presented in a line graph",
+  "evidence": [
+   "Read a line graph of temperature over a week and identify the warmest day",
+   "Find the difference in rainfall between two months from a line graph",
+   "Explain what a rising/falling line means on a time-series graph"
+  ],
+  "needs": [
+   {
+    "id": "mt_ChjMU2GDJa",
+    "name": "Bar graphs",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Graph-as-picture: reads the line's shape as a literal picture of the situation rather than a quantity over time ('it goes up like a hill then down the other side', or describes it as a route/mountain) instead of talking about temperature values on days",
+    "shows_as": "On task (6), or whenever asked to explain the line, the child narrates the silhouette ('it went up and over') and gestures the shape, rather than tying height at each day to a temperature value",
+    "next_move": "Confront directly: cover the whole line and expose one point at a time, asking 'what does THIS point tell us?' and tracing it to both axes, until the child re-reads the line as a set of day/temperature pairs rather than a picture"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Height-for-difference (slope-height confusion): when asked how much the quantity CHANGED, names the highest point rather than the steepest segment; treats a higher point as 'more increase' or 'faster'",
+    "shows_as": "On task (3) the child points to the warmest day (same point as task 1) and says 'that one, it's the highest', instead of the day with the biggest jump from the day before",
+    "next_move": "Confront by putting 'highest point' and 'biggest jump' side by side on the same graph: mark the change between each pair of consecutive days with a little vertical arrow, and compare arrow lengths so the steepest rise is seen to differ from the tallest point"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Confuses observed values with line-based estimates: either asserts an exact unmeasured temperature or cannot make an estimate even when the straight-line assumption is explicitly supplied.",
+    "shows_as": "Claims 17°C is a known observation, or refuses a line-based estimate after the interpolation assumption is made explicit.",
+    "next_move": "Separate plotted observations from model estimates; mark the halfway position, read 17°C on the straight segment and explain that real temperatures could have varied differently."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Scale mis-read: on task (1) or (2) counts grid squares as if each were one unit instead of reading the scale interval, giving a value or difference that is off by the scale factor",
+    "shows_as": "The child locates the correct point and the correct pair, but the number they report is wrong by the scale factor (e.g. says 6 where each square is 2 degrees and the answer is 12)",
+    "next_move": "Scaffold, do not reteach the graph idea: ask 'how much is each square worth here?' and have them label the scale interval before re-reading; the interpretation is sound, only the counting slipped"
+   }
+  ]
+ },
+ {
+  "id": "mt_TiFjjvBMaY",
+  "name": "Comparing displays and distributions",
+  "domain": "Data & Statistics",
+  "ages": [
+   9,
+   13
+  ],
+  "description": "Analyse how effectively different displays or visualisations show and compare data distributions, and describe the shape of a distribution and the variation in the data",
+  "evidence": [
+   "Compare a column graph and a pictograph of the same data and explain which shows the differences between categories more clearly",
+   "Describe a dot plot of hand spans as 'most values cluster around 16 cm with a few much larger'",
+   "Explain which display best compares the heights of two classes and why"
+  ],
+  "needs": [
+   {
+    "id": "mt_ChjMU2GDJa",
+    "name": "Bar graphs",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_QpJydot2Kh",
+    "name": "Choosing displays for a purpose",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "'The two gaps on the second axis mean the same distance because they look equal.'",
+    "shows_as": "Treats equal drawing gaps with unequal value changes as a valid number scale. Source basis: AAMT Top Drawer Teachers, Misleading graphs, main discussion and teaching scales. The child-voice wording is an authored diagnostic adaptation, not a study quotation.",
+    "next_move": "Compare 10-to 11 with 11-to 15, then redraw with equal units."
+   }
+  ]
+ },
+ {
+  "id": "mt_qwFJvRRucu",
+  "name": "Finding the median",
+  "domain": "Data & Statistics",
+  "ages": [
+   9,
+   13
+  ],
+  "description": "Find the median of a data set by putting the values in order and taking the middle value when there is an odd number of values, or the value halfway between the two middle values when there is an even number (so the median need not be one of the data values and need not be a whole number), and explain that the median is a central value of the ordered data: at least half of the values are at or below it and at least half are at or above it",
+  "evidence": [
+   "Put five values such as 12, 7, 15, 9 and 10 in order and state that the median is 10, the middle value",
+   "Find the median of an even number of values such as 4, 6, 7, 8, 10, 12 by finding the value halfway between the two middle values 7 and 8 (7.5, or 7½)",
+   "Find the median of a data set with repeated values, such as 1, 2, 2, 2, 9 (median 2), and explain that at least half of the values are at or below 2 and at least half are at or above 2"
+  ],
+  "needs": [
+   {
+    "id": "mt_AQcVRBddko",
+    "name": "Ordering Numbers to 1000",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_cFltwUQi-d",
+    "name": "Fractions of amounts",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_F_zEAJ8VIo",
+    "name": "Representing numbers to 1000",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_ryyJWULiP5",
+    "name": "Finding the mode",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "'It is 40 because that is the one written in the middle.'",
+    "shows_as": "Selects the third original entry and explains that the writing order determines the middle; persists when the identical observations are shuffled. Documented in the CCSSO upper-elementary median vignette.",
+    "next_move": "Ask whether shuffling observations changes the children or their times. Have the learner order the cards and pair positions from the ends. If it was only an omitted step and they can explain the invariant, give a reminder rather than diagnosing a stable belief."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "'It cannot be 23½ because none of the seedlings is that tall.'",
+    "shows_as": "Finds the central pair correctly but rejects their unlisted midpoint. The difficulty with an unrecorded even-count median is documented in the Minnesota guidance.",
+    "next_move": "Place 22 and 25 on a number line and find the point halfway between them. Explain that the median summarizes the measured heights rather than describing an additional seedling. Check another fresh even-count set after teaching."
+   }
+  ]
+ },
+ {
+  "id": "mt_IHipFGTFEY",
+  "name": "Line plots with fractions",
+  "domain": "Data & Statistics",
+  "ages": [
+   10,
+   11
+  ],
+  "description": "Make a line plot to display a data set of measurements in fractions of a unit (1/2, 1/4, 1/8); use operations on fractions to solve problems involving data in line plots (e.g. redistribute total equally)",
+  "evidence": [
+   "Create a line plot showing lengths measured to the nearest 1/8 inch",
+   "Use the line plot to find the total of all measurements by adding fractions",
+   "Solve: 'If the total liquid were redistributed equally among all beakers, how much would each have?'"
+  ],
+  "needs": [
+   {
+    "id": "mt_14T5yPXUq_",
+    "name": "Adding Fractions (Unlike Denominators)",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_42QD6nYjiZ",
+    "name": "Measurement Line Plots",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Line-plot-as-bar-graph: treats the distinct measurement values as categories — shows only the values that occur, side by side, with no continuous scale and no gaps for unobserved values",
+    "shows_as": "On task (1) the child draws the observed lengths as separate adjacent bars/columns with no evenly-spaced number-line scale, omitting the empty positions between values",
+    "next_move": "Reteach on the line-plot prerequisite: the axis is a measurement scale like a ruler — every eighth-position exists and must be shown, even where no pencil falls, because a measurement value is not a category"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Adds fractions by combining numerators and denominators instead of finding a common denominator",
+    "shows_as": "On task (2) or (3) the child writes something like ½ + ¾ = 2/6 (or 2/4), adding tops and bottoms rather than re-expressing over eighths first",
+    "next_move": "Reteach on the unlike-denominators prerequisite: re-label all the measurements in a common unit (eighths) before adding, and check the result against the scale"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Redistribute-not-as-fair-share: does not read 'share the total equally' as total ÷ count — gives a middle value, one of the amounts, or leaves the data unchanged",
+    "shows_as": "On task (3) the child reports ½ because it is the most common amount, or picks a beaker's value, rather than totalling to 2 cups and dividing by 4",
+    "next_move": "Confront by pouring together and sharing out: combine all the liquid (the total), then share it among the four beakers; 'equally' means total ÷ count — the fair share"
+   },
+   {
+    "kind": "performance",
+    "pattern": "Placement/interval slip: places a mark at the wrong fractional interval or miscounts eighths, though the plot's form is right",
+    "shows_as": "The line plot is structurally correct but a mark sits at ⅜ where the value is ½, or an eighth is read as a quarter",
+    "next_move": "Scaffold, do not reteach: have the child re-read the scale mark and count the eighths from a labelled point; the understanding of the plot is intact, only the placement slipped"
+   }
+  ]
+ },
+ {
+  "id": "mt_QHT16CrFO-",
+  "name": "Validating and describing categorical data",
+  "domain": "Data & Statistics",
+  "ages": [
+   10,
+   11
+  ],
+  "description": "Acquire, validate and represent nominal and ordinal categorical and discrete numerical data using software including spreadsheets, process it (totals, differences), and report on the distribution by its mode and shape in context",
+  "evidence": [
+   "Check a spreadsheet of survey responses for missing or impossible entries and correct or remove them",
+   "Classify 'favourite colour' as nominal and 'rating from 1 to 5' as ordinal and explain the difference",
+   "Use spreadsheet formulas to total each category, then report the mode and describe the shape of the column graph"
+  ],
+  "needs": [
+   {
+    "id": "mt_fmm-P17Vka",
+    "name": "Statistical Analysis Vocabulary",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_ryyJWULiP5",
+    "name": "Finding the mode",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_TiFjjvBMaY",
+    "name": "Comparing displays and distributions",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "performance",
+    "pattern": "'A blank response means zero, so I can include it in the same calculation.'",
+    "shows_as": "Converts missing responses into measured zero values. Source basis: Bargagliotti et al. (2020), Pre-K–12 GAISE II, Framework and Levels A/B; official ASA report. The child-voice wording is an authored diagnostic adaptation, not a study quotation. This is a proposed observable reasoning/performance check; the cited material does not establish it as a documented learner misconception.",
+    "next_move": "Check what was actually recorded and report missingness separately; do not infer an answer that was not given."
+   }
+  ]
+ },
+ {
+  "id": "mt_SHVyE1CLUa",
+  "name": "Planning a statistical investigation",
+  "domain": "Data & Statistics",
+  "ages": [
+   10,
+   12
+  ],
+  "description": "Plan and conduct a statistical investigation by posing a question or identifying a problem, collecting relevant data, choosing appropriate displays, interpreting the data and communicating findings in context",
+  "evidence": [
+   "Pose an investigation question such as 'Do Year 5 students sleep less on school nights?', refining a vague question (e.g. 'Do kids like sport?') into one that data can answer, and plan how to collect the data",
+   "Choose and justify a display (column graph, dot plot or table) for the collected data",
+   "Write a short report that answers the question and states one limitation of the data"
+  ],
+  "needs": [
+   {
+    "id": "mt_kxeuXm6EyC",
+    "name": "Carrying out a statistical investigation",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_QHT16CrFO-",
+    "name": "Validating and describing categorical data",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "'I will collect whichever data are easy and decide the question afterwards.'",
+    "shows_as": "Cannot connect the planned variable or cases to the question being answered. Source basis: Bargagliotti et al. (2020), Pre-K–12 GAISE II, Framework and Levels A/B; official ASA report. The child-voice wording is an authored diagnostic adaptation, not a study quotation.",
+    "next_move": "Return to the question, define the observation and choose a method that can answer it; discuss exploratory work separately."
+   }
+  ]
+ },
+ {
+  "id": "mt_8IsaoMPvod",
+  "name": "Critiquing statistics in the media",
+  "domain": "Data & Statistics",
+  "ages": [
+   10,
+   13
+  ],
+  "description": "Identify statistically informed arguments in traditional and digital media and critique their methods, data representations (e.g. truncated axes, distorted pictographs, selective data) and conclusions",
+  "evidence": [
+   "Explain how a bar graph whose vertical axis starts at 90 exaggerates a small difference",
+   "Identify the sample size and who was surveyed in a news claim such as '9 out of 10 kids prefer Brand X' and judge whether the conclusion is justified",
+   "Rewrite a misleading online headline so that it matches what the data actually show"
+  ],
+  "needs": [
+   {
+    "id": "mt_4zgPzc6yu5",
+    "name": "Populations, samples and fair sampling",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_TiFjjvBMaY",
+    "name": "Comparing displays and distributions",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "'If the headline has a graph, it must be proved.'",
+    "shows_as": "Accepts the headline without reconciling numbers, baseline or selection method. Source basis: AAMT Top Drawer Teachers, Belief in the media, critical statistical literacy discussion. The child-voice wording is an authored diagnostic adaptation, not a study quotation.",
+    "next_move": "Trace each part of the claim to its actual evidence, recompute the difference and qualify the conclusion."
+   }
+  ]
+ },
+ {
+  "id": "mt_HlNSurPVDp",
+  "name": "Line graphs",
+  "domain": "Data & Statistics",
+  "ages": [
+   10,
+   13
+  ],
+  "description": "Construct and interpret line graphs for continuous data (e.g. temperature over time, plant growth); read intermediate values, identify trends, and solve comparison and difference problems",
+  "evidence": [
+   "Read values from a line graph showing temperature over a day, including estimating between plotted points",
+   "Construct a line graph from a table of continuous data, choosing an appropriate scale and labelling axes correctly",
+   "Use a line graph to solve a two-step problem, such as finding the time period with the greatest rate of change"
+  ],
+  "needs": [
+   {
+    "id": "mt_H6LlpWgEYS",
+    "name": "Line graph problems",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_u5HkSxZECM",
+    "name": "Pictograms and tally charts (age 6+)",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Treats table row order as equal elapsed time even when time gaps differ.",
+    "shows_as": "Places 09:00, 10:00 and 12:00 at equal horizontal distances.",
+    "next_move": "Mark clock intervals on a number line and make two hours occupy twice the space of one hour."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Substitutes the highest point for the largest increase.",
+    "shows_as": "Names 13:00 rather than 09:00–10:00 for the largest hourly rise.",
+    "next_move": "Compare consecutive values on the earlier line-graph problem-solving topic, marking changes over equal intervals."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Misplots a coordinate or omits a scale label despite explaining the graph correctly.",
+    "shows_as": "One point disagrees with the table or an axis lacks units.",
+    "next_move": "Use a two-coordinate checking routine and ask the learner to correct the point or label without reteaching the whole concept."
+   }
+  ]
+ },
+ {
+  "id": "mt_bESTSBB0wK",
+  "name": "Pie charts",
+  "domain": "Data & Statistics",
+  "ages": [
+   10,
+   13
+  ],
+  "description": "Interpret and construct pie charts: calculate sector angles from data, draw sectors accurately, and read values from pie charts to solve problems",
+  "evidence": [
+   "Read a pie chart and determine what fraction or percentage of the total each sector represents",
+   "Construct a pie chart from given data by calculating sector angles",
+   "Use a pie chart to determine the actual quantity represented by each sector given the total"
+  ],
+  "needs": [
+   {
+    "id": "mt_4K1dr204Hi",
+    "name": "Decimals and fractions (age 10+)",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_4MFUAsbx_6",
+    "name": "Measuring angles",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_oqziWKry-L",
+    "name": "Angle Sum Rules",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_PNSyfH56eQ",
+    "name": "Calculating Percentages",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_u5HkSxZECM",
+    "name": "Pictograms and tally charts (age 6+)",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Sector-as-quantity: reads a pie sector's angle as a raw count, or tries to read an actual number off the chart without using the total — not treating the sector as a proportion of the whole",
+    "shows_as": "On interpret (a) the child answers '90 children walk' (reading the angle as a count) or says you cannot tell, rather than a quarter of 60 = 15",
+    "next_move": "Confront in place: the whole circle is all 60 children; a right angle is a quarter of the circle, so a quarter of 60; the sector shows a share, and the count needs the total"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Angle = 360 ÷ frequency: computes each sector angle by dividing 360° by the category's frequency, instead of taking the frequency as a fraction of the total, of 360°",
+    "shows_as": "On construction the child writes 360 ÷ 10 = 36° for apple (or multiplies frequency by the total); the sectors do not fill or sum to 360°",
+    "next_move": "Reteach the proportion via the percentages/proportion prerequisite: the angle is the category's SHARE of the whole — (frequency ÷ total) × 360° — and the shares must add up to the full circle"
+   },
+   {
+    "kind": "performance",
+    "pattern": "No 360° check: constructs sectors without verifying they sum to a whole turn, so errors go unnoticed",
+    "shows_as": "The child's method is broadly right but the drawn/calculated sectors sum to more or less than 360° and they do not notice",
+    "next_move": "Scaffold, do not reteach: add the checking habit — total the sector angles and confirm 360° before drawing; the proportional idea is intact"
+   }
+  ]
+ },
+ {
+  "id": "mt_4zgPzc6yu5",
+  "name": "Populations, samples and fair sampling",
+  "domain": "Data & Statistics",
+  "ages": [
+   10,
+   13
+  ],
+  "description": "Distinguish a population from a sample drawn from it; explain why a convenient or biased sample (choosing whoever is easiest to reach, volunteers, or a group linked to the answer) can misrepresent the population; explain that random selection gives every member of the population an equal chance of being chosen, which tends to produce representative samples — while recognising that any single random sample can still, by chance, be unrepresentative",
+  "evidence": [
+   "In a described survey (e.g. a school asks 40 of its 800 pupils about the lunch menu), identify the population and the sample, and explain why a sample is used instead of asking everyone",
+   "Identify the selection bias in a sampling method (e.g. asking people leaving a gym how often they exercise, or surveying only the lunch queue on pizza day), explain the direction in which it would likely distort the result, and propose a better method using random selection from the whole population (e.g. drawing names from the full school register)",
+   "Explain the difference between random selection and simply choosing whoever is easiest to reach, and explain — with an example such as a random sample of 10 pupils that happens to contain mostly Year 7s — why random sampling makes a representative sample likely but does not guarantee it"
+  ],
+  "needs": [
+   {
+    "id": "mt_iykH2P5oFq",
+    "name": "Statistical questions",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_xSgAgg9Ej_",
+    "name": "Equally Likely Outcomes",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "'Random means my sample must have exactly the school’s mix.'",
+    "shows_as": "Treats random selection as a guarantee of a balanced realised sample. Source basis: AAMT Top Drawer Teachers, Misunderstanding samples and sampling, introductory discussion and bias in sampling methods. The child-voice wording is an authored diagnostic adaptation, not a study quotation.",
+    "next_move": "Repeat draws from a visible population and compare the resulting compositions; distinguish selection probabilities from one realised draw."
+   }
+  ]
+ },
+ {
+  "id": "mt_Y3ZnDGGmln",
+  "name": "Stacked-bar graphs",
+  "domain": "Data & Statistics",
+  "ages": [
+   10,
+   13
+  ],
+  "description": "Construct and read stacked-bar graphs (vertical or horizontal) in which each bar is divided into segments for the categories of a data set, building each bar by placing every segment on top of the previous one and using a key, title, labels, source and an appropriate scale; read a segment's size as the difference between its top and bottom edges (not the value at its top) and read each bar's total; and compare the make-up of different groups, using bars that show each part as a share of its group's total (a relative-frequency or 100% scale) when the groups are different sizes",
+  "evidence": [
+   "Build a stacked-bar graph from given counts (e.g. how students in three classes travel to school: walk, bus, car), stacking the segments in the same order in every bar, with a key, title, labels, source and a suitable scale",
+   "Read a stacked bar to find one segment's value by subtracting the value at its bottom edge from the value at its top edge, and read the total for the whole bar",
+   "Explain why a stacked bar that shows each segment as a share of its group's total is better for comparing two groups of different sizes than counts alone, and use such bars to compare the groups' make-up"
+  ],
+  "needs": [
+   {
+    "id": "mt_bESTSBB0wK",
+    "name": "Pie charts",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_ePXg_XyCKU",
+    "name": "Bar Models for Ratios",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_ndGqFPWyen",
+    "name": "Fractions of a whole",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_r8XnXwRA6g",
+    "name": "Scaled picture and bar graphs",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_RX7PZgjX9q",
+    "name": "Multiple-bar graphs",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_ZM9mhHsyYZ",
+    "name": "Understanding Percentages",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "performance",
+    "pattern": "'The pears count is the number at the top of that segment.'",
+    "shows_as": "Reads a cumulative boundary as a component frequency. Source basis: Kim, Nabors Oláh and Peters (2020), A Learning Progression for Constructing and Interpreting Data Display, ETS RR–20-03, pp.4–5 and Appendix A. The child-voice wording is an authored diagnostic adaptation, not a study quotation. This is a proposed observable reasoning/performance check; the cited material does not establish it as a documented learner misconception.",
+    "next_move": "Place the component cards alongside the bar, mark both segment edges and subtract."
+   }
+  ]
+ },
+ {
+  "id": "mt_ZfpeI1CFyP",
+  "name": "Average distance from the mean",
+  "domain": "Data & Statistics",
+  "ages": [
+   11,
+   12
+  ],
+  "description": "Calculate the mean absolute deviation (MAD) of a small numerical data set — find the mean, find each value's distance from the mean (a non-negative number: a value equal to the mean has distance 0), then find the mean of those distances; interpret the MAD as the average distance of the values from the mean, stated in the original units of the data (e.g. minutes, cm, points); and use MADs to compare the spread or consistency of two data sets, recognising that a larger MAD means values typically sit further from the mean and that the MAD is 0 only when every value equals the mean",
+  "evidence": [
+   "Calculate the MAD of 4, 6, 8, 9, 13 (mean 8; distances 4, 2, 0, 1, 5; MAD 2.4), counting the value equal to the mean as a distance of 0",
+   "Explain that a MAD of 3 cm for a set of plant heights means the heights are, on average, 3 cm away from the mean height",
+   "Decide which of two bowlers, both with a mean score of 120, is more consistent when their MADs are 8 and 21 points, and justify the choice"
+  ],
+  "needs": [
+   {
+    "id": "mt_Cg8VPguS_V",
+    "name": "Calculating the Mean",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_OwYms2tB1L",
+    "name": "Describing distributions",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_RWUY7_IXvw",
+    "name": "Absolute value as distance",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_XSXnTQoQ4l",
+    "name": "Averages and range",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "'The positive and negative differences cancel, so the spread is zero.'",
+    "shows_as": "Averages signed deviations instead of distances. Source basis: Bargagliotti et al. (2020), Pre-K–12 GAISE II, Level B summary and printed pp.77–78 revisiting MAD. The child-voice wording is an authored diagnostic adaptation, not a study quotation.",
+    "next_move": "Draw each distance as a non-negative length from the mean and then average, keeping every observation."
+   }
+  ]
+ },
+ {
+  "id": "mt_mn765HbXi1",
+  "name": "Comparing data sets digitally",
+  "domain": "Data & Statistics",
+  "ages": [
+   11,
+   12
+  ],
+  "description": "Interpret and compare data sets for nominal and ordinal categorical and discrete and continuous numerical variables using comparative displays (side-by-side column graphs with ordinal categories in a common order, back-to-back dot plots) made with digital tools, processing the data (percentages, ranges) and comparing distributions by mode, range and shape",
+  "evidence": [
+   "Make a side-by-side column graph in a spreadsheet comparing the favourite sports (nominal) of Year 3 and Year 6 students and state the mode for each group",
+   "Compare two classes' ratings of 'How much do you enjoy reading?' (never, sometimes, often, always) as percentages on side-by-side graphs with the categories in the same order, and say which class's ratings sit higher on the scale",
+   "Compare two classes' jump distances by mode, range and shape using back-to-back dot plots made with a digital tool"
+  ],
+  "needs": [
+   {
+    "id": "mt_QHT16CrFO-",
+    "name": "Validating and describing categorical data",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_RX7PZgjX9q",
+    "name": "Multiple-bar graphs",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_ryyJWULiP5",
+    "name": "Finding the mode",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_XSXnTQoQ4l",
+    "name": "Averages and range",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "'The software drew it, so its scale and conclusion must be right.'",
+    "shows_as": "Accepts incompatible axes or omitted denominators without checking cells. Source basis: AAMT Top Drawer Teachers, Misleading graphs, main discussion and teaching scales. The child-voice wording is an authored diagnostic adaptation, not a study quotation.",
+    "next_move": "Read the chart settings and compare with source cells; revise the display before drawing a conclusion."
+   }
+  ]
+ },
+ {
+  "id": "mt_JRzXQl9M7c",
+  "name": "Dot plots",
+  "domain": "Data & Statistics",
+  "ages": [
+   11,
+   12
+  ],
+  "description": "Construct and interpret dot plots for numerical data sets of any kind (counts, scores, times or measurements), extending earlier measurement line plots: draw a number-line scale with equal intervals that runs from at least the minimum to the maximum value, including values nobody recorded so that gaps stay visible; place one dot per observation, stacking repeated values in evenly spaced columns; label the scale with the attribute and its units; and read the plot to find how often a value occurs, the minimum, maximum and most common values, and the total number of observations, recognising that the height of a stack is a count of observations, not a data value",
+  "evidence": [
+   "Draw a dot plot of 20 pupils' numbers of books read last month (values 0 to 12) on a scale marked 0, 1, 2, …, 12, leaving the empty value 7 visible as a gap and stacking the four 3s evenly",
+   "Read from a dot plot that the value 5 occurs 6 times, the minimum is 0, the maximum is 12 and the most common value is 5",
+   "Explain that a stack of 6 dots above 5 means six pupils each read 5 books, not that someone read 6 books, and count all the dots to give the number of pupils"
+  ],
+  "needs": [
+   {
+    "id": "mt_IHipFGTFEY",
+    "name": "Line plots with fractions",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_mayItsxMUu",
+    "name": "Measuring & Plotting Lengths",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_ryyJWULiP5",
+    "name": "Finding the mode",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "'That stack is three high, so the pebble weighs 3 grams.'",
+    "shows_as": "Uses frequency as the horizontal measurement. Source basis: Kim, Nabors Oláh and Peters (2020), A Learning Progression for Constructing and Interpreting Data Display, ETS RR–20-03, pp.4–5 and Appendix A. The child-voice wording is an authored diagnostic adaptation, not a study quotation.",
+    "next_move": "Trace one dot to its axis value, then count the observations at that value."
+   }
+  ]
+ },
+ {
+  "id": "mt_tuEnyrp5Ia",
+  "name": "Writing a data summary",
+  "domain": "Data & Statistics",
+  "ages": [
+   11,
+   12
+  ],
+  "description": "Write a complete summary of a numerical data set in relation to its context, bringing together: the number of observations; the attribute, how it was measured and its units; a measure of centre with a matching measure of variability, each with units, chosen between median with IQR and mean with MAD; the overall pattern and any striking deviations, interpreted in context; and a justification of that choice by the shape of the distribution and the context (e.g. median and IQR for skewed data or data with extreme values, mean and MAD for roughly symmetric data without extreme values)",
+  "evidence": [
+   "Write a summary of 25 pupils' reaction times that states n, the attribute, how it was measured and the units, a centre and a matching measure of spread with units, and any unusual value",
+   "Choose the median and IQR rather than the mean and MAD for a set of journey times with a long tail of slow journeys, and justify the choice by that tail",
+   "Rewrite the summary 'the average is 14' as 'the 30 pupils' median journey time is 14 minutes, with the middle half of times between 9 and 22 minutes'"
+  ],
+  "needs": [
+   {
+    "id": "mt_6gpryAnpoZ",
+    "name": "What was measured, and how",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_KCS9GbZgU_",
+    "name": "Quartiles and interquartile range",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_OwYms2tB1L",
+    "name": "Describing distributions",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_XSXnTQoQ4l",
+    "name": "Averages and range",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_ZfpeI1CFyP",
+    "name": "Average distance from the mean",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "'The average is enough; the spread and unusual value do not matter.'",
+    "shows_as": "Reports a centre alone despite a long tail that changes interpretation. Source basis: NCETM, KS3 Mastery 5.2 Statistical analysis (2019), overview, definitions and common difficulties. The child-voice wording is an authored diagnostic adaptation, not a study quotation.",
+    "next_move": "Compare plots with the same centre and differing spreads, then revise the report to include the tail and a matched spread."
+   }
+  ]
+ },
+ {
+  "id": "mt_XSXnTQoQ4l",
+  "name": "Averages and range",
+  "domain": "Data & Statistics",
+  "ages": [
+   11,
+   13
+  ],
+  "description": "Describe, interpret, and compare observed distributions of a single variable using measures of central tendency (mean, median, mode) and spread (range), including choosing a suitable average and the effect of outliers; comparisons describe the observed data sets themselves and do not yet scale the difference in centres by a measure of variability or generalise from samples to wider populations",
+  "evidence": [
+   "Find the mean, median and mode of 3, 5, 5, 6, 11 (6, 5 and 5) and say which average best represents a typical value",
+   "Find the range of 12, 14, 15, 15, 48 and explain why the outlier 48 pulls the mean (20.8) well above the median (15)",
+   "Compare two classes' spelling scores using their medians and ranges and write one conclusion about which class did better and one about which was more consistent"
+  ],
+  "needs": [
+   {
+    "id": "mt_Cg8VPguS_V",
+    "name": "Calculating the Mean",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_fmm-P17Vka",
+    "name": "Statistical Analysis Vocabulary",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_qwFJvRRucu",
+    "name": "Finding the median",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_ryyJWULiP5",
+    "name": "Finding the mode",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Outlier treated as affecting all averages equally, or reported mean regardless of the outlier — not seeing the mean is dragged while the median is robust",
+    "shows_as": "On tasks (1)-(2) the child reports the mean as the typical value despite the 2 pulling it below the cluster, or claims the median is affected as much as the mean, or deletes the 2 without justification",
+    "next_move": "Reteach on the mean prerequisite: recompute mean and median with and without the outlier so the child sees the mean chase it while the median holds; the mean is influenced by every value, the median is not"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Compares two data sets on the average alone, ignoring the spread — concludes two sets with similar means are 'the same'",
+    "shows_as": "On task (3) the child bases the conclusion only on the means and does not mention the range/spread, missing that one class is far more variable",
+    "next_move": "Confront in place: show two sets with equal means but very different ranges and ask 'are these really the same?'; describing a distribution needs centre AND spread"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Chooses the wrong average for the data's shape — uses the mean for skewed data (or thinks the mean always sits in the middle of the range) rather than the more representative median/mode",
+    "shows_as": "On task (2) the child defaults to the mean without considering that the skew/outlier makes the median more representative, or expects the mean to be central regardless of shape",
+    "next_move": "Tie the choice to the shape: for skewed data or data with an outlier the median represents a typical value better; for most-common/categorical questions the mode; reteach the meaning of the measures via the vocabulary prerequisite"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Range as the extremes, not their difference: gives the range as the two end values rather than the single number highest − lowest",
+    "shows_as": "On task (1) the child states the range as '2 to 9' (or names lowest and highest) instead of 7",
+    "next_move": "Establish the range as one number — a distance/spread from lowest to highest — by marking both ends and computing the difference; reteach the term via the vocabulary prerequisite"
+   }
+  ]
+ },
+ {
+  "id": "mt_OwYms2tB1L",
+  "name": "Describing distributions",
+  "domain": "Data & Statistics",
+  "ages": [
+   11,
+   13
+  ],
+  "description": "Describe the distribution of a numerical data set by its centre, spread and overall shape — recognising clusters, gaps, peaks, symmetry or skew (a longer tail on one side) and unusual values — and interpret each feature in the context in which the data were collected, recognising that distributions with similar centres can differ greatly in spread and shape",
+  "evidence": [
+   "Describe a dot plot of 25 pupils' reaction times by its centre (a typical value), its spread (where most values lie and how far they extend) and its shape — naming any cluster, gap, symmetry or skew and unusual value — and link each feature to the context (e.g. a gap between two groups of times might reflect pupils who had practised and pupils who had not)",
+   "Compare two distributions with the same mean — e.g. two classes both averaging 60% on a test, one with scores clustered between 52% and 68%, the other spread from 20% to 95% in two separate clusters — and explain what the shared mean hides and why the difference matters in context",
+   "Use the context to judge whether an unusual value is more likely a recording error or a genuine extreme (e.g. a reaction time of 4.2 s among times near 0.3 s), and identify claims the display alone cannot support, such as the reason for a skew or that the same pattern would hold for a different group"
+  ],
+  "needs": [
+   {
+    "id": "mt_6gpryAnpoZ",
+    "name": "What was measured, and how",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_Cg8VPguS_V",
+    "name": "Calculating the Mean",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_ChjMU2GDJa",
+    "name": "Bar graphs",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_iykH2P5oFq",
+    "name": "Statistical questions",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_JRzXQl9M7c",
+    "name": "Dot plots",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "'They have the same average, so the distributions are the same.'",
+    "shows_as": "Ignores visible variation or shape when a summary matches. Source basis: NCETM, KS3 Mastery 5.2 Statistical analysis (2019), overview, definitions and common difficulties. The child-voice wording is an authored diagnostic adaptation, not a study quotation.",
+    "next_move": "Align the complete plots and compare distances, clusters and tails as well as centres."
+   }
+  ]
+ },
+ {
+  "id": "mt_oderfUBZPw",
+  "name": "Histograms",
+  "domain": "Data & Statistics",
+  "ages": [
+   11,
+   13
+  ],
+  "description": "Construct and interpret histograms for continuous or numerical data grouped into equal-width class intervals on a continuous number-line scale, with no gaps between bars; state the interval-boundary convention used (e.g. 140 ≤ h < 150, so a value of exactly 150 belongs to the next interval); read frequencies from bar heights; describe the distribution shown; and explain how a histogram differs from a bar chart of categories. Unequal-width intervals and frequency density are not included.",
+  "evidence": [
+   "Group 30 pupils' heights into equal-width 10 cm intervals (130 ≤ h < 140, 140 ≤ h < 150, …), stating that a height of exactly 150 cm is counted in the 150 ≤ h < 160 interval, and draw the histogram with a continuous horizontal scale, touching bars and labelled axes",
+   "Read frequencies accurately from a histogram (e.g. how many pupils are at least 150 cm but less than 160 cm, and how many are shorter than 150 cm in total) and describe the distribution's centre, spread and shape in context",
+   "Explain why a histogram's bars touch and sit on a numerical scale while a bar chart of categories (e.g. favourite sport) has gaps and an order that could be rearranged — and identify claims the histogram cannot support, such as the exact height of the tallest pupil or how many pupils are exactly 145 cm tall"
+  ],
+  "needs": [
+   {
+    "id": "mt_ChjMU2GDJa",
+    "name": "Bar graphs",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_JRzXQl9M7c",
+    "name": "Dot plots",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_OwYms2tB1L",
+    "name": "Describing distributions",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_r8XnXwRA6g",
+    "name": "Scaled picture and bar graphs",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_u5HkSxZECM",
+    "name": "Pictograms and tally charts (age 6+)",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "performance",
+    "pattern": "'A value on a boundary goes into both bars.'",
+    "shows_as": "Counts one observation in two half-open intervals. Source basis: Kim, Nabors Oláh and Peters (2020), A Learning Progression for Constructing and Interpreting Data Display, ETS RR–20-03, pp.4–5 and Appendix A. The child-voice wording is an authored diagnostic adaptation, not a study quotation. This is a proposed observable reasoning/performance check; the cited material does not establish it as a documented learner misconception.",
+    "next_move": "Place the raw observation once using the stated inclusive/exclusive endpoints and reconcile total frequency."
+   }
+  ]
+ },
+ {
+  "id": "mt_eKJG-0eC6D",
+  "name": "Pictograms and tally charts (age 11+)",
+  "domain": "Data & Statistics",
+  "ages": [
+   11,
+   13
+  ],
+  "description": "Construct and interpret frequency tables, bar charts, pie charts, pictograms, and vertical line charts for both categorical and grouped numerical data, choosing appropriate representations for the data type",
+  "evidence": [
+   "Construct a grouped frequency table from raw continuous data, choosing appropriate class intervals",
+   "Draw a pie chart by calculating the angle for each category",
+   "Interpret a bar chart comparing two data sets and draw a conclusion about the difference"
+  ],
+  "needs": [
+   {
+    "id": "mt_bESTSBB0wK",
+    "name": "Pie charts",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_ChjMU2GDJa",
+    "name": "Bar graphs",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_Cqm8iy48UI",
+    "name": "Reading tables",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_fmm-P17Vka",
+    "name": "Statistical Analysis Vocabulary",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_iEXqN48w3x",
+    "name": "Percentages (age 12+)",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Overlapping or ambiguous class intervals: writes classes like 0-10, 10-20 (or leaves gaps) so a boundary value could belong to either class, or some values fall in none",
+    "shows_as": "On construction the child's intervals share endpoints without inequality notation (unsure where a value of exactly 10 goes) or leave gaps that omit values",
+    "next_move": "Reteach on the tables prerequisite: use inequality notation (0≤t<10, 10≤t<20) so each value — especially a boundary — belongs to exactly one class, and check the intervals cover the whole range without gaps"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Wrong representation for the data type: chooses a chart unsuited to the data — e.g. a line graph joining categorical bars, or a pie chart where the whole is not meaningful, or draws continuous grouped data as a bar chart with gaps like discrete categories",
+    "shows_as": "On the choose-and-draw step the child selects a line graph for categorical data, or otherwise picks a display that doesn't match whether the data is categorical, grouped continuous, a proportion, or a time-series",
+    "next_move": "Reteach representation choice on the data-presentation prerequisite: match bars to categories, pie sectors to a meaningful whole, and joined lines to appropriately ordered measurements. Address grouped continuous displays here using clearly specified class intervals; do not send all chart-choice errors to the now pie-only topic."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Pie angle = 360 ÷ frequency: computes each sector angle by dividing 360° by the frequency instead of taking the frequency as a fraction of the total, of 360°",
+    "shows_as": "If a pie chart is chosen, the child writes 360 ÷ frequency for a sector and the sectors do not sum to 360°",
+    "next_move": "Reteach the proportion on the pie-chart prerequisite: the angle is (frequency ÷ total) × 360°. Check each sector against its category share, then check that the angles total a full turn; the sum alone does not establish that the shares are correct."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Read-off instead of conclusion: on a comparative chart reads a single class/bar value where a conclusion about the difference between data sets is asked",
+    "shows_as": "On interpret (b) the child states one class's or one bar's value rather than comparing the two data sets and concluding about the difference",
+    "next_move": "Scaffold, do not reteach: underline the comparison in the question and have the child cite BOTH data sets before concluding; the reading skill is intact"
+   }
+  ]
+ },
+ {
+  "id": "mt_iykH2P5oFq",
+  "name": "Statistical questions",
+  "domain": "Data & Statistics",
+  "ages": [
+   11,
+   13
+  ],
+  "description": "Distinguish a statistical question — one that anticipates variability in the data collected to answer it, so its answer must account for that variability (even when it is reported as a single summary value such as a mean or median) — from a question answered by a single fixed fact; for a statistical question, identify the population (who or what is being asked about), the attribute being investigated, and the variation expected in the answers",
+  "evidence": [
+   "Sort questions such as 'How tall am I?', 'How tall are the pupils in my class?', 'How many days are in March?' and 'How many hours of sleep do 12-year-olds usually get?' into statistical and non-statistical, explaining each choice by whether the answers are expected to vary",
+   "For a given statistical question, name the population and the attribute being measured, describe the variation they expect (e.g. 'sleep times will differ from person to person, perhaps from 7 to 11 hours'), and explain that a good answer must account for that variability in the data — even a single-number summary such as 'a typical 12-year-old sleeps about 9 hours' stands for many differing values, unlike the one fixed answer to 'How many days are in March?'",
+   "Explain why a question about a group can still be non-statistical (e.g. 'How many pupils are in my class?' has one fixed answer), and rewrite a non-statistical question as a statistical one (e.g. 'How long is my journey to school?' becomes 'How long are journeys to school for pupils in my year?')"
+  ],
+  "needs": [
+   {
+    "id": "mt_1VSfm9yiLn",
+    "name": "Sorting into categories (age 6+)",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_fmm-P17Vka",
+    "name": "Statistical Analysis Vocabulary",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "'Any question about lots of people is statistical.'",
+    "shows_as": "Calls a fixed group membership count statistical without identifying varying response data. Source basis: Bargagliotti et al. (2020), Pre-K–12 GAISE II, Framework and Levels A/B; official ASA report. The child-voice wording is an authored diagnostic adaptation, not a study quotation.",
+    "next_move": "Contrast group size with a variable measured for each member and identify the actual observations."
+   }
+  ]
+ },
+ {
+  "id": "mt_6gpryAnpoZ",
+  "name": "What was measured, and how",
+  "domain": "Data & Statistics",
+  "ages": [
+   11,
+   13
+  ],
+  "description": "Before summarising a numerical data set, state its context precisely: report the number of observations (n) by counting the values in a list or the dots on a dot plot, or by adding the frequencies in a table or histogram (not by counting rows or bars); describe the attribute investigated (what was measured or counted, and for whom or what), how it was measured (the instrument or method and the precision or rounding used, e.g. measured with a tape to the nearest cm versus self-reported) and its units; and use these details to give every summary value with its units and to judge what the data can show, for example recognising when values bunch at round numbers because of how they were recorded",
+  "evidence": [
+   "Report that a frequency table with frequencies 3, 7, 6 and 4 records 20 observations, not 4 (the number of rows) or 7 (the largest frequency)",
+   "Write a context statement such as 'hand spans of 28 pupils, measured with a ruler from thumb tip to little-finger tip, to the nearest 0.5 cm'",
+   "Explain that a pile-up of self-reported bedtimes at exactly 9:00 and 9:30 may come from people rounding their answers rather than from real bedtimes"
+  ],
+  "needs": [
+   {
+    "id": "mt_IHipFGTFEY",
+    "name": "Line plots with fractions",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_iykH2P5oFq",
+    "name": "Statistical questions",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_JRzXQl9M7c",
+    "name": "Dot plots",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "'There are four rows, so there are four observations.'",
+    "shows_as": "Counts display groups instead of summing their frequencies. Source basis: Kim, Nabors Oláh and Peters (2020), A Learning Progression for Constructing and Interpreting Data Display, ETS RR–20-03, pp.4–5 and Appendix A. The child-voice wording is an authored diagnostic adaptation, not a study quotation.",
+    "next_move": "Expand one row into its observation marks, then sum all frequencies and identify the case unit."
+   }
+  ]
+ },
+ {
+  "id": "mt_8VjmxR1yfw",
+  "name": "Box plots",
+  "domain": "Data & Statistics",
+  "ages": [
+   11,
+   14
+  ],
+  "description": "Construct and interpret a box plot on a numerical scale from a five-number summary (minimum, lower quartile, median, upper quartile, maximum), using the stated convention that the whiskers extend to the minimum and maximum values; interpret the median, quartiles, IQR and range, recognising that each whisker and each half of the box represents roughly a quarter of the data however long or short it is drawn; explain what a box plot does not show (individual values, clusters, gaps, the number of values, or the mean); and compare two distributions using their box plots",
+  "evidence": [
+   "Draw a box plot for the five-number summary 3, 6, 9, 14, 21 on a labelled scale, stating that the whiskers run from the minimum to the maximum, and read the median, quartiles, IQR (8) and range (18) back from a given box plot",
+   "Explain that the longer upper whisker (from 14 to 21) shows the top quarter of values is more spread out — not that it contains more values — and reject claims a box plot cannot support, such as 'the mean is 9', 'most values are close to 9' or the exact number of data values",
+   "Explain with an example how two data sets can have the same box plot but different shapes (e.g. one with values spread evenly, the other with two clusters separated by a gap), and compare two classes' box plots using their medians and IQRs in context"
+  ],
+  "needs": [
+   {
+    "id": "mt_KCS9GbZgU_",
+    "name": "Quartiles and interquartile range",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_oderfUBZPw",
+    "name": "Histograms",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_OwYms2tB1L",
+    "name": "Describing distributions",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "'The longer whisker must contain more of the people.'",
+    "shows_as": "Treats plotted numerical length as frequency. Source basis: AAMT Top Drawer Teachers, Features of box plots, five-number summary and linked display discussion. The child-voice wording is an authored diagnostic adaptation, not a study quotation.",
+    "next_move": "Align the box plot with original ranked observations and count cases within each quarter."
+   }
+  ]
+ },
+ {
+  "id": "mt_KCS9GbZgU_",
+  "name": "Quartiles and interquartile range",
+  "domain": "Data & Statistics",
+  "ages": [
+   11,
+   14
+  ],
+  "description": "Find the median, lower quartile and upper quartile of a data set using one explicit convention — order the data, find the median, split the data into a lower and an upper half (leaving out the median itself when there is an odd number of values), and take the median of each half as the lower and upper quartile — while recognising that other textbooks, calculators and software may use slightly different conventions; calculate the interquartile range (IQR = upper quartile − lower quartile) and interpret it as the spread of the middle half of the data; and compare what the range and the IQR reveal, including their different sensitivity to extreme values",
+  "evidence": [
+   "Using the stated convention, find the median (9), lower quartile (6, the median of 3, 5, 6, 7, 8) and upper quartile (14, the median of 11, 12, 14, 15, 21) of the 11 values 3, 5, 6, 7, 8, 9, 11, 12, 14, 15, 21, giving IQR = 8; and for the 10 values 2, 4, 4, 5, 7, 8, 9, 10, 12, 15, find median 7.5, lower quartile 4 and upper quartile 10, giving IQR = 6",
+   "Interpret an IQR in context (e.g. 'the middle half of the puzzle times lie between 6 and 14 minutes, a spread of 8 minutes') and explain that about half of the values lie between the quartiles, with about a quarter below the lower quartile and about a quarter above the upper quartile",
+   "Show that changing the largest value from 21 to 40 increases the range from 18 to 37 but leaves the IQR at 8, and use this to decide — and justify — whether the range or the IQR gives the better summary of spread for a data set with an extreme value or a long tail"
+  ],
+  "needs": [
+   {
+    "id": "mt_OwYms2tB1L",
+    "name": "Describing distributions",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_qwFJvRRucu",
+    "name": "Finding the median",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_XSXnTQoQ4l",
+    "name": "Averages and range",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "'The IQR is just biggest minus smallest.'",
+    "shows_as": "Calculates the full range instead of spread between quartiles. Source basis: NCETM, KS3 Mastery 5.2 Statistical analysis (2019), overview, definitions and common difficulties. The child-voice wording is an authored diagnostic adaptation, not a study quotation.",
+    "next_move": "Mark which observations determine the quartiles and compare the middle-half span with the full span."
+   }
+  ]
+ },
+ {
+  "id": "mt_km4V6d5IAh",
+  "name": "Comparing two populations",
+  "domain": "Data & Statistics",
+  "ages": [
+   12,
+   13
+  ],
+  "description": "Use measures of centre and variability calculated from random samples of two populations to make informal comparative inferences about those populations (e.g. whether words in a Grade 7 science book are generally longer than words in a Grade 4 science book): check that each sample was randomly drawn from the population it is meant to describe and is reasonably representative; weigh the difference between the sample centres against the variability within the samples and against how much centres vary from one random sample to another; and state qualified conclusions ('generally', 'on average', 'probably') rather than claiming every member of one population exceeds every member of the other — recognising that a small difference between two samples may be due to chance alone",
+  "evidence": [
+   "Compare random samples of 20 word lengths from two books (means 6.2 and 4.4 letters, both MADs about 0.9) and conclude that the first book probably uses longer words on average",
+   "Explain why surveying volunteers at one school's sports club cannot support a conclusion that all pupils at that school are fitter than pupils at another school",
+   "Judge that a 1-point difference between two sample medians is not convincing when repeated random samples from one population give medians that vary by about 3 points"
+  ],
+  "needs": [
+   {
+    "id": "mt_4zgPzc6yu5",
+    "name": "Populations, samples and fair sampling",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_A2hKhHXgL5",
+    "name": "How far apart two groups are",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_x7V1qrkiqH",
+    "name": "How samples vary",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "'The first sample average is higher, so every member of that population is higher.'",
+    "shows_as": "Converts a sample-centre comparison into a universal individual claim. Source basis: AAMT Top Drawer Teachers, Difficulties with informal inference, main discussion. The child-voice wording is an authored diagnostic adaptation, not a study quotation.",
+    "next_move": "Locate counterexample values in overlapping plots and distinguish a typical tendency from every case."
+   }
+  ]
+ },
+ {
+  "id": "mt_fQ9Rw10fss",
+  "name": "Estimating from a sample",
+  "domain": "Data & Statistics",
+  "ages": [
+   12,
+   13
+  ],
+  "description": "Use data from a random sample to estimate a characteristic of the population, such as a proportion, total count, or mean; present the result as an estimate rather than an exact population measurement; state the assumptions the inference relies on (the sample was randomly drawn from the population being described and is reasonably representative) and explain how the conclusion is limited or invalid when those assumptions fail",
+  "evidence": [
+   "Use a sample proportion to estimate a population count — e.g. 18 of a random sample of 60 pupils walk to school, so estimate about 270 of the school's 900 pupils walk — and state the answer as an approximate estimate rather than an exact count",
+   "Use the mean of a random sample (e.g. the mean weekly reading time of 25 randomly chosen pupils) to estimate the population mean, and explain why the true population mean is likely to be close to, but probably not exactly equal to, the sample mean",
+   "State the assumptions behind an estimate and explain why it becomes unreliable or invalid when they fail — e.g. using a sample of only Year 7 pupils to estimate for the whole school, or using a volunteer online poll — and identify what can and cannot be concluded from the data"
+  ],
+  "needs": [
+   {
+    "id": "mt_4zgPzc6yu5",
+    "name": "Populations, samples and fair sampling",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_Cg8VPguS_V",
+    "name": "Calculating the Mean",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_xAf2bu9wYK",
+    "name": "One Quantity as a Fraction",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "'Exactly 180 pupils walk; the sample proves the total.'",
+    "shows_as": "Presents an extrapolated sample estimate as an exact population measurement. Source basis: AAMT Top Drawer Teachers, Misunderstanding samples and sampling, introductory discussion and bias in sampling methods. The child-voice wording is an authored diagnostic adaptation, not a study quotation.",
+    "next_move": "Compare results from several random samples and distinguish observed counts from estimated totals."
+   }
+  ]
+ },
+ {
+  "id": "mt_A2hKhHXgL5",
+  "name": "How far apart two groups are",
+  "domain": "Data & Statistics",
+  "ages": [
+   12,
+   13
+  ],
+  "description": "Compare two numerical distributions with similar variability shown on a shared scale (e.g. dot plots) in two distinct ways: (1) judge their actual visual overlap directly from the displays — how much of each group's data lies among the other group's values; and (2) separately, find the difference between their centres and express it as a multiple of a clearly named measure of variability of either group, using matching measures (difference in means ÷ MAD, or difference in medians ÷ IQR), interpreting a larger multiple as centres that are further apart relative to the typical spread. Recognise that the same difference in centres means more when the variability is small, and that for similarly shaped, roughly symmetric, single-peaked distributions a larger multiple usually goes with less overlap — but that the ratio alone does not determine overlap: skew, clusters, gaps or outliers can make the visible overlap greater or smaller than the ratio suggests, so overlap is always checked on the display; and this simple ratio is only appropriate when the two variabilities are similar",
+  "evidence": [
+   "Describe two dot plots of team heights drawn on the same scale as overlapping a lot, a little, or hardly at all, pointing to the range of heights the two teams share",
+   "Express a 10 cm difference in mean heights as about 2 MADs when each team's MAD is about 5 cm, naming MAD as the measure used",
+   "Use two dot plots whose means are 2 MADs apart, one with a long tail towards the other group, to explain why they overlap more than the 2-MAD gap alone would suggest"
+  ],
+  "needs": [
+   {
+    "id": "mt_6-j1NO2ZUH",
+    "name": "Multiplicative Comparison",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_8VjmxR1yfw",
+    "name": "Box plots",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_KCS9GbZgU_",
+    "name": "Quartiles and interquartile range",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_OwYms2tB1L",
+    "name": "Describing distributions",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_ZfpeI1CFyP",
+    "name": "Average distance from the mean",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "'Two MADs apart means a fixed amount of overlap for every shape.'",
+    "shows_as": "Uses a centre/spread ratio as a universal overlap formula. Source basis: AAMT Top Drawer Teachers, Difficulties with informal inference, main discussion. The child-voice wording is an authored diagnostic adaptation, not a study quotation.",
+    "next_move": "Compare common-scale plots with a tail or cluster while retaining comparable spreads; read overlap directly."
+   }
+  ]
+ },
+ {
+  "id": "mt_x7V1qrkiqH",
+  "name": "How samples vary",
+  "domain": "Data & Statistics",
+  "ages": [
+   12,
+   14
+  ],
+  "description": "Generate or compare several random samples of the same size from the same population (by drawing physically — returning and remixing the items before each new sample — from a list, or by simulation), observe that their estimates differ by chance, and use the spread of those estimates to judge how uncertain a single estimate or prediction is — distinguishing chance variation between random samples from the consistent error caused by a biased sampling method, and distinguishing variation between sample estimates from the variation among individual observations within a sample",
+  "evidence": [
+   "Take or are given several random samples of the same size from one population (e.g. draw 20 counters from a bag without looking, record them, return all 20 and mix thoroughly, then draw the next 20 — five times; or five random samples of 20 names from a list), calculate each sample's proportion or mean, and show that the estimates differ",
+   "Explain that equal-sized random samples give different estimates because of chance in which individuals are selected, so a different result does not mean a sample was wrong — and contrast this with a biased method whose estimates are consistently too high or too low",
+   "Use the spread of several sample estimates (e.g. 'the estimates ranged from 25% to 40%') to say how far off a single estimate might be, and explain why one sample cannot make a prediction certain and why larger samples tend to give estimates that vary less",
+   "Distinguish the variation among individual observations within one sample (e.g. pupils' sleep times in one sample range from 6 to 11 hours) from the variation between sample estimates (e.g. the means of five samples of 20 pupils range from 8.6 to 9.3 hours), and explain why sample means usually vary much less than the individual values they are calculated from"
+  ],
+  "needs": [
+   {
+    "id": "mt_fQ9Rw10fss",
+    "name": "Estimating from a sample",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_OwYms2tB1L",
+    "name": "Describing distributions",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_sHJqh6UUya",
+    "name": "Experimental probability",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_XSXnTQoQ4l",
+    "name": "Averages and range",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "'If two random samples disagree, one must have been sampled wrongly.'",
+    "shows_as": "Treats ordinary sampling variation as evidence of a faulty procedure. Source basis: AAMT Top Drawer Teachers, Misunderstanding samples and sampling, introductory discussion and bias in sampling methods. The child-voice wording is an authored diagnostic adaptation, not a study quotation.",
+    "next_move": "Repeat a visible random draw from a fixed population and separate chance imbalance from systematic exclusion."
+   }
+  ]
+ },
+ {
+  "id": "mt_BdAeZJUOir",
+  "name": "Scatter Graphs",
+  "domain": "Data & Statistics",
+  "ages": [
+   13,
+   14
+  ],
+  "description": "Plot bivariate data on a scatter graph with correctly labelled axes and appropriate scales; describe the correlation (positive, negative, none) and draw an estimated line of best fit where appropriate",
+  "evidence": [
+   "Plot 10 data points on a scatter graph with correct axis labels and a consistent scale",
+   "Draw a line of best fit by eye, ensuring roughly equal numbers of points above and below",
+   "Use the line of best fit to estimate a y-value for a given x-value within the data range"
+  ],
+  "needs": [
+   {
+    "id": "mt_8atyuvPUZc",
+    "name": "Scatter Graphs & Correlation",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Dot-to-dot: joins consecutive points with line segments instead of drawing a single straight trend line summarising the whole cloud",
+    "shows_as": "On construction the child connects the plotted points into a zig-zag rather than drawing one straight line of best fit",
+    "next_move": "Reteach what the line represents via the correlation prerequisite: the line of best fit is a single straight summary of the trend across ALL points, not a path connecting them; draw one line in the direction of the correlation"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Extrapolation treated as reliable: extends the line well beyond the data range and reads off a prediction as if it were dependable",
+    "shows_as": "Asked for a value far outside the plotted range (or on the follow-up) the child reads it off the extended line and states it confidently, without noting the trend may not continue",
+    "next_move": "Confront in place: estimates within the data range (interpolation) are reasonable, but beyond it the trend is unknown, so extrapolated values are unreliable and should be treated with caution"
+   },
+   {
+    "kind": "performance",
+    "pattern": "Unbalanced / anchored line: draws a single straight line but with most points on one side, or forces it through the origin or a particular point",
+    "shows_as": "The child draws one straight line (right idea) but it is poorly positioned — points not balanced either side, or pinned to the origin",
+    "next_move": "Scaffold, do not reteach: have the child count points above and below and adjust the line until they are roughly equal along its length; the concept of a trend line is intact"
+   },
+   {
+    "kind": "performance",
+    "pattern": "Plotting/scale slip: uses an inconsistent or non-linear scale, leaves axes unlabelled, or swaps the x- and y-values so points are misplaced",
+    "shows_as": "Points are misplaced because the scale is uneven or the axes are unlabelled/swapped, though the child understands what a scatter is",
+    "next_move": "Scaffold: fix a consistent scale (with an axis break if needed) and label both axes before plotting; re-plot a couple of points to check; the understanding is intact, only the setup slipped"
+   }
+  ]
+ },
+ {
+  "id": "mt_8atyuvPUZc",
+  "name": "Scatter Graphs & Correlation",
+  "domain": "Data & Statistics",
+  "ages": [
+   13,
+   14
+  ],
+  "description": "Describe simple mathematical relationships between two variables using scatter graphs, identify positive, negative, or no correlation, and use a line of best fit to make predictions",
+  "evidence": [
+   "Plot bivariate data on a scatter graph and describe the type of correlation observed",
+   "Draw a line of best fit by eye and use it to estimate a value within the data range",
+   "Explain what positive, negative, and no correlation mean in the context of real data (e.g., temperature vs. ice-cream sales)"
+  ],
+  "needs": [
+   {
+    "id": "mt_fmm-P17Vka",
+    "name": "Statistical Analysis Vocabulary",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_hVpGOEz2kG",
+    "name": "Coordinates (age 11+)",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_WBdHkc2HTf",
+    "name": "Linear Function Graphs",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_XSXnTQoQ4l",
+    "name": "Averages and range",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Correlation implies causation: because the two variables move together, concludes that one must cause the other",
+    "shows_as": "At tier 1 the child says 'yes, more ice cream causes more drownings' (or that the correlation proves a causal link), rather than looking for another explanation",
+    "next_move": "Introduce the confounder explicitly — hot weather drives both — and name the four possible explanations for a correlation (direct cause, common cause, reverse cause, coincidence); a link is not a cause; reteach the meaning of 'correlation' via the vocabulary prerequisite"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Shallow 'no': denies causation but by claiming the variables are unrelated, missing that they ARE genuinely correlated (just not causally)",
+    "shows_as": "At tier 2 the child says 'they have nothing to do with each other', failing to explain the real co-variation via a common cause",
+    "next_move": "Affirm the correlation is real, then supply the common cause: the job is to explain WHY correlated things needn't be causally linked, not to deny the link"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Strength confused with steepness: judges the strength of a correlation by how steep the line is rather than how closely the points cluster around it",
+    "shows_as": "On a follow-up comparing two scatters the child calls the one with the steeper line 'more correlated' even though its points are more scattered",
+    "next_move": "Separate the two: strength is how tightly points hug the line; show two scatters with the same gradient but different scatter, and a shallow line with tight points"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Negative correlation read as 'no correlation': treats a downward relationship as the absence of correlation (or as 'bad'), not as a genuine negative relationship",
+    "shows_as": "Shown a clear downward trend the child says 'there's no correlation' because the points go down, reserving 'correlation' for upward trends",
+    "next_move": "Contrast the three cases — positive (up together), negative (one up as the other down), none (no trend) — so 'negative' is a real relationship and 'none' means no trend at all"
+   }
+  ]
+ }
+]

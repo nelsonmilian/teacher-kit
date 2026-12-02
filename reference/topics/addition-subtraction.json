@@ -1,0 +1,1804 @@
+[
+ {
+  "id": "mt_UQnAFPs83F",
+  "name": "Adding two two-digit numbers",
+  "domain": "Addition & Subtraction",
+  "ages": [
+   3,
+   8
+  ],
+  "description": "Add and subtract two two-digit numbers using concrete objects, pictorial representations, and mental methods",
+  "evidence": [
+   "Calculate 34 + 27 using base-ten blocks or column addition",
+   "Calculate 63 − 28 using a number line or partitioning",
+   "Explain a strategy for adding or subtracting two two-digit numbers"
+  ],
+  "needs": [
+   {
+    "id": "mt_AKAtWEwpcj",
+    "name": "Mental addition and subtraction (age 6+)",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_I5j1ZWo2cn",
+    "name": "Adding and subtracting tens mentally",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Doesn't compose the ten — 'thirty and twenty is fifty, four and seven is eleven, so five hundred and eleven' (or keeps 51)",
+    "shows_as": "The child records 50 and 11 but never exchanges the eleven ones for a ten; writes 511 or 51",
+    "next_move": "Have the child physically swap ten of the eleven ones for one ten-rod on the mat, then read the result. Name it: ten ones is the same as one ten."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Smaller-from-larger in subtraction — '63 take 28: eight take three is five', answering 45",
+    "shows_as": "The ones column of 63−28 is done as 8−3 with no decomposition; answer 45",
+    "next_move": "On the mat, show 63 cannot give 8 ones from only 3, so a ten must be broken open first (63 = 50+13). Check by adding 45+28."
+   },
+   {
+    "kind": "developmental",
+    "pattern": "Counts every cube in ones and loses the ten-structure — treats a ten-rod as ten separate things to recount rather than one ten",
+    "shows_as": "The child breaks rods apart to count all in ones, or recounts the whole set, rather than operating with rods as tens",
+    "next_move": "Do NOT stop them handling the blocks or drill exchange in isolation — treating a rod as one 'ten' is a maturing shift. Keep pairing the two readings aloud ('that's ten ones AND one ten') each time they exchange, so unitising develops."
+   }
+  ]
+ },
+ {
+  "id": "mt_cChv2j_-Da",
+  "name": "Fluent adding and subtracting within 100",
+  "domain": "Addition & Subtraction",
+  "ages": [
+   3,
+   8
+  ],
+  "description": "Fluently add and subtract within 100 using strategies based on place value, properties of operations, and the relationship between addition and subtraction",
+  "evidence": [
+   "Add two-digit numbers within 100 efficiently (e.g. 46 + 37 using place-value partitioning)",
+   "Subtract two-digit numbers within 100 fluently (e.g. 83 − 25)",
+   "Choose between strategies (decomposing, compensating, using known facts) based on the numbers involved"
+  ],
+  "needs": [
+   {
+    "id": "mt_glPPG-kTQY",
+    "name": "Adding within 100",
+    "strength": "hard"
+   },
+   {
+    "id": "mt__t4afSyZRm",
+    "name": "Fluent adding and subtracting within 20",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Smaller-from-larger subtraction bug — 'eighty-three take twenty-five: five take three is two', answering 62 regardless of column order",
+    "shows_as": "The ones column of 83−25 is done as 5−3 with no decomposition of a ten; answer 62",
+    "next_move": "Go back to place-value regrouping with base-ten blocks: 83 must give up a ten to make enough ones (as 70+13) before the ones can be taken. Confront by checking 62+25."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Partitions correctly but loses the regrouped ten — '46 and 37: seventy and thirteen… seventy-three'",
+    "shows_as": "Correct partial sums (70 and 13) but the final recombination drops the extra ten, giving 73 instead of 83",
+    "next_move": "Scaffold the recombination, don't reteach the method: have the child compose the 13 into 'one ten and three' and add that ten to the seventy. This is a lapse, not a missing concept."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Reaches for the same written method regardless of the numbers — column-subtracts 71−68 with full borrowing instead of counting up",
+    "shows_as": "Works 71−68 with a multi-step borrow, showing no sensitivity to how close the numbers are",
+    "next_move": "Don't reteach the algorithm; put the count-up and the borrow side by side on the same pair and ask which was quicker and why, building the habit of looking at the numbers first."
+   }
+  ]
+ },
+ {
+  "id": "mt_PgsHGYJMH-",
+  "name": "Representing Addition and Subtraction",
+  "domain": "Addition & Subtraction",
+  "ages": [
+   4,
+   13
+  ],
+  "description": "Represent addition and subtraction using objects, drawings, and mental images",
+  "evidence": [
+   "Use cubes, counters or on-screen counters to show 3 + 2",
+   "Draw a picture to represent a subtraction situation",
+   "Use fingers to model an addition problem"
+  ],
+  "needs": [],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "For 5 − 1 builds two groups (5 and 1) and combines them — treats any two numbers as 'put together', not enacting removal.",
+    "shows_as": "Child makes a pile of 5 and a pile of 1 for 5 − 1 rather than removing one from five.",
+    "next_move": "Re-link the minus symbol to the take-away action on the cubes; narrate 'start with 5, take 1 away, how many left'."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Represents only the numbers, not the operation — lays out 3 and 2 but cannot say the model means 3 + 2 = 5.",
+    "shows_as": "Child describes the cubes as '3 and 2' with no combining or total.",
+    "next_move": "Model the joining action and attach the sentence; move deliberately between story → cubes → number sentence."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Correct representation but miscounts when reading it off (says 3 + 2 = 6).",
+    "shows_as": "Structure is right, but the count of the combined cubes slips.",
+    "next_move": "Scaffold a one-to-one recount; the representation concept is intact, so do not reteach it."
+   }
+  ]
+ },
+ {
+  "id": "mt_s2mfRBoTal",
+  "name": "Number bonds",
+  "domain": "Addition & Subtraction",
+  "ages": [
+   5,
+   8
+  ],
+  "description": "Recall number bonds (addition facts and related subtraction facts): within 10 at the first stage (as in Ontario Grade 1), extending to within 20 (as in England Year 1 and Australian Year 2)",
+  "evidence": [
+   "Recall addition facts within 10 and the related subtraction facts (e.g. 7 + 3 = 10, so 10 − 3 = 7)",
+   "Recall addition facts within 20 and use a related addition fact to subtract (e.g. 8 + 5 = 13, so 13 − 5 = 8)",
+   "Know all pairs of single-digit numbers that sum to numbers up to 20"
+  ],
+  "needs": [],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "No bridging strategy — counts on by ones for teen sums (8+5 counted 9,10,11,12,13 on fingers), so it is not a recalled bond.",
+    "shows_as": "Visible finger-counting, slow, especially on facts that cross ten.",
+    "next_move": "Teach make-ten (8+2+3) so crossing-ten sums become derived facts; re-secure bonds to 10 as the foundation."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Treats subtraction as unrelated to addition — re-counts 13−5 from scratch rather than using 8+5=13.",
+    "shows_as": "Fluent on the additions but slow / counting on the subtractions.",
+    "next_move": "Make fact families explicit with part-whole (8+5=13 ↔ 13−5=8, 13−8=5); prompt 'think of the addition'."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Small bonds secure but teen / crossing-ten facts shaky — fast under 10, hesitant over 10.",
+    "shows_as": "Instant recall below ten, hesitation on the bridging facts only.",
+    "next_move": "Targeted practice on the crossing-ten facts alone; do not re-drill the already-secure small facts."
+   }
+  ]
+ },
+ {
+  "id": "mt_glPPG-kTQY",
+  "name": "Adding within 100",
+  "domain": "Addition & Subtraction",
+  "ages": [
+   6,
+   8
+  ],
+  "description": "Add within 100 using strategies based on place value, including adding a two-digit and one-digit number, and a two-digit and a multiple of 10",
+  "evidence": [
+   "Calculate 46 + 7 using place value (46 + 4 + 3 = 53)",
+   "Calculate 38 + 40 = 78 using tens understanding",
+   "Relate the strategy to a written method and explain the reasoning"
+  ],
+  "needs": [
+   {
+    "id": "mt_m1W6nTQJ2b",
+    "name": "Addition and subtraction within 20",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_THl9GLxwoL",
+    "name": "The two digits of a two-digit number",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Treats a multiple of ten as ones — 'thirty-eight plus forty is forty-two' (adds the 4, not 40)",
+    "shows_as": "For 38+40 the child adds 4 to the ones rather than 40 to the tens, giving 42; explains 'four tens is a four'",
+    "next_move": "Rebuild with ten-rods: forty is four tens, and it joins the three tens already there. Confront the size mismatch — 42 is barely more than 38."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Doesn't bridge the ten — '46 plus 7: six and seven is thirteen, so forty-three' (keeps the 3, loses the extra ten) or concatenates to 413",
+    "shows_as": "For 46+7 the child computes the ones as 13 but writes only the 3, or strings digits together; the crossed ten disappears",
+    "next_move": "Return to make-ten within 20 on a bead string so the extra ten is seen composing, then carry that exact move up to 46+7."
+   },
+   {
+    "kind": "developmental",
+    "pattern": "Counts on in ones by finger or tally rather than using place value — accurate but slow, and fragile when the count is long",
+    "shows_as": "For 53+9 the child counts 54,55,…62 one by one instead of jumping to 60 then +2",
+    "next_move": "Do NOT ban the counting or penalise the slowness — it is a valid strategy that matures as make-ten becomes automatic. Model the make-ten jump alongside their count so the two line up and the efficient move becomes the natural one."
+   }
+  ]
+ },
+ {
+  "id": "mt_PpWSHA-0kv",
+  "name": "Addition and subtraction strategies",
+  "domain": "Addition & Subtraction",
+  "ages": [
+   6,
+   8
+  ],
+  "description": "Use counting on and counting back as strategies for addition and subtraction",
+  "evidence": [
+   "Add 8 + 3 by starting at 8 and counting on 3 (9, 10, 11)",
+   "Subtract 12 − 3 by counting back 3 from 12 (11, 10, 9)",
+   "Explain that counting on is a way to add"
+  ],
+  "needs": [],
+  "mistakes": [
+   {
+    "kind": "developmental",
+    "pattern": "Counts all from one rather than counting on from a number.",
+    "shows_as": "For 8 + 3, starts at 1 and counts out all eight then all three.",
+    "next_move": "Do NOT drill or correct as an error — this stage self-resolves with number sense; gently model covering the first set, saying '8', and counting on, and let it mature."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Counts the starting number as the first step (8 + 3 → '8, 9, 10' = 10).",
+    "shows_as": "Answers 10; observed saying the start number as step one.",
+    "next_move": "Start the count on the NEXT number; use a number line and fingers so the start isn't a step. Not a concept reteach."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Counts back unreliably or in the wrong direction for subtraction.",
+    "shows_as": "For 12 − 3 counts up, or miscounts the backward steps.",
+    "next_move": "Model back-counting on a number line and link to 'one less each time'; track steps with fingers."
+   }
+  ]
+ },
+ {
+  "id": "mt_m1W6nTQJ2b",
+  "name": "Addition and subtraction within 20",
+  "domain": "Addition & Subtraction",
+  "ages": [
+   6,
+   8
+  ],
+  "description": "Add and subtract within 20 using strategies such as making ten, decomposing a number leading to ten, and using known facts",
+  "evidence": [
+   "Solve 8 + 6 using making ten, e.g. on a real or on-screen double ten frame: 8 + 2 + 4 = 14",
+   "Solve 13 − 4 by decomposing: 13 − 3 − 1 = 9",
+   "Use a known fact (8 + 4 = 12) to derive 12 − 8 = 4"
+  ],
+  "needs": [],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Partitions the wrong amount when bridging — e.g. 8 + 6: takes 2 to make ten but then adds 6 again, or miscombines 8 + 2 + 4.",
+    "shows_as": "Make-ten attempted but the leftover is wrong (answer 12 or 16).",
+    "next_move": "Use a ten-frame to see exactly how many spill past ten; rehearse partitioning the second addend (6 = 2 + 4)."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "No bridging — counts on or all by ones; the make-ten strategy is absent.",
+    "shows_as": "Fingers and no use of a ten landmark.",
+    "next_move": "Model make-ten explicitly with two ten-frames; here counting-all is not the target, so make the strategy the focus."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Decomposes subtraction the wrong way — 13 − 4 as 13 − 3 = 10 then + 1 → 11, losing track of how much is left to subtract.",
+    "shows_as": "13 − 4 answered 11.",
+    "next_move": "Track the 4 as 3-then-1 both subtracted, using number-line jumps back to and past ten."
+   }
+  ]
+ },
+ {
+  "id": "mt_T76hKqXf0z",
+  "name": "Grouping numbers to add",
+  "domain": "Addition & Subtraction",
+  "ages": [
+   6,
+   8
+  ],
+  "description": "Understand and apply the associative property of addition: when adding three numbers, any two can be added first",
+  "evidence": [
+   "Solve 2 + 6 + 4 by first adding 6 + 4 = 10, then 2 + 10 = 12",
+   "Explain that grouping addends differently gives the same total",
+   "Choose which two numbers to add first to make the calculation easier"
+  ],
+  "needs": [
+   {
+    "id": "mt_QCgbiVrwnp",
+    "name": "Addition in any order",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "'You have to add them in the order they're written' — adds strictly left-to-right and resists regrouping to make a ten.",
+    "shows_as": "Insists on 2+8 then +5 only because that is the written order; will not try 8+5 or 2+... to make ten.",
+    "next_move": "Build (2+8)+5 and 2+(8+5) with cubes side by side; both reach 15. Establish that you may choose any pair to combine first."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Thinks a different grouping changes the total.",
+    "shows_as": "Predicts a different answer if the numbers are grouped another way.",
+    "next_move": "Compute two groupings of the same triple side by side and compare the equal totals; stress the amounts are unchanged."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Loses or double-counts the third addend after making a ten.",
+    "shows_as": "Makes ten with two numbers then forgets to add the third, or adds it twice.",
+    "next_move": "Don't reteach the concept — physically set the third tile aside and bring it in last; check the count."
+   }
+  ]
+ },
+ {
+  "id": "mt_I5j1ZWo2cn",
+  "name": "Adding and subtracting tens mentally",
+  "domain": "Addition & Subtraction",
+  "ages": [
+   6,
+   9
+  ],
+  "description": "Add and subtract a two-digit number and tens mentally and using concrete/pictorial representations",
+  "evidence": [
+   "Calculate 45 + 30 = 75 mentally",
+   "Calculate 82 − 40 = 42 mentally",
+   "Explain that only the tens digit changes when adding/subtracting tens"
+  ],
+  "needs": [
+   {
+    "id": "mt_kw7xmp68rU",
+    "name": "10 More or 10 Less",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_THl9GLxwoL",
+    "name": "The two digits of a two-digit number",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Treats the added tens as ones — 45 + 30 handled as 45 + 3, giving 48.",
+    "shows_as": "Answers 48 for 45 + 30; adds to the ones place.",
+    "next_move": "Base-ten blocks: 30 is three ten-sticks, not three ones; add them to the tens while the ones pile is untouched."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Changes the ones digit as well as the tens when adding/subtracting tens.",
+    "shows_as": "Ones digit differs from the start number after adding tens (e.g. 45 + 30 → 70 or 78).",
+    "next_move": "Highlight the invariant ones digit; use the hundred square vertical move where the ones column stays constant."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Miscounts the number of tens jumps (adds 20 or 40 instead of 30).",
+    "shows_as": "Tens digit off by one ten (65 or 85 for 45 + 30).",
+    "next_move": "Count the ten-jumps aloud with the blocks or hundred square; track with fingers."
+   }
+  ]
+ },
+ {
+  "id": "mt_3e_PQxwC12",
+  "name": "Fluent addition and subtraction",
+  "domain": "Addition & Subtraction",
+  "ages": [
+   6,
+   9
+  ],
+  "description": "Recall and use addition and subtraction facts to 20 fluently, and derive and use related facts up to 100",
+  "evidence": [
+   "Rapidly recall 7 + 8 = 15 and 15 − 8 = 7",
+   "Use 6 + 4 = 10 to derive 60 + 40 = 100",
+   "Derive 35 + 5 = 40 from knowledge that 5 + 5 = 10"
+  ],
+  "needs": [
+   {
+    "id": "mt_m1W6nTQJ2b",
+    "name": "Addition and subtraction within 20",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_THl9GLxwoL",
+    "name": "The two digits of a two-digit number",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "developmental",
+    "pattern": "Recall not yet automatic — counts on fingers for 7+8 and 15−8 every time, no faster on a second asking",
+    "shows_as": "Correct answers but visible counting each time; no drop in effort when the same fact recurs",
+    "next_move": "Do NOT impose timed drills or penalise finger use — automaticity grows from spaced, low-stakes retrieval built on a secure make-ten strategy, not speed pressure. Keep practising strategy and recall without the clock."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Fails to scale the bond — 'six and four is ten, so sixty and forty is ten' (or 70, or 700)",
+    "shows_as": "For 60+40 the answer ignores that each number is a group of tens; the bond isn't reused at the ten-scale",
+    "next_move": "Show 6+4 and 60+40 with the same picture at two scales (counters then ten-rods); name that six tens plus four tens is ten tens, which is 100."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Inverse not linked — answers 7+8=15 instantly but re-counts 15−8 as if it were a separate, unknown fact",
+    "shows_as": "No drop in effort on 15−8 despite having just given 7+8=15",
+    "next_move": "Lay out the fact family 7, 8, 15 and show the same three numbers make both facts, so knowing one hands you the other."
+   }
+  ]
+ },
+ {
+  "id": "mt_AKAtWEwpcj",
+  "name": "Mental addition and subtraction (age 6+)",
+  "domain": "Addition & Subtraction",
+  "ages": [
+   6,
+   10
+  ],
+  "description": "Add and subtract a two-digit number and ones mentally and using concrete/pictorial representations",
+  "evidence": [
+   "Calculate 36 + 7 = 43 using objects or mentally",
+   "Calculate 52 − 4 = 48 using a number line or mentally",
+   "Explain bridging through 10 when adding ones to a two-digit number"
+  ],
+  "needs": [
+   {
+    "id": "mt_THl9GLxwoL",
+    "name": "The two digits of a two-digit number",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Adds the ones and ignores the new ten — 36 + 7 becomes 33 (keeps the 3 tens) or '313'.",
+    "shows_as": "Answer keeps the original tens digit; ones handled as if isolated.",
+    "next_move": "Base-ten blocks: ten ones regroup into a new ten; bridge via 40 and watch the tens digit change."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Counts on/back in ones and slips by one crossing the tens boundary (36 + 7 → 42 or 44).",
+    "shows_as": "Answer is one off; observed counting single steps through the decade.",
+    "next_move": "Partition the ones to land on the decade first, then add the rest; track on the number line."
+   },
+   {
+    "kind": "performance",
+    "pattern": "For subtraction, stops at the decade or miscounts past it (52 − 4 → 50 or 49/47).",
+    "shows_as": "Answer is 50, 49 or 47.",
+    "next_move": "Bridge back to 50 first (− 2), then take the remaining 2; model on the number line."
+   }
+  ]
+ },
+ {
+  "id": "mt_3JgrHY221M",
+  "name": "Unknown in Addition & Subtraction",
+  "domain": "Addition & Subtraction",
+  "ages": [
+   6,
+   11
+  ],
+  "description": "Determine the unknown whole number in an addition or subtraction equation relating three whole numbers",
+  "evidence": [
+   "Solve 8 + ? = 11 and write 3",
+   "Solve 5 = □ − 3 and write 8",
+   "Solve 6 + 6 = □ and write 12"
+  ],
+  "needs": [
+   {
+    "id": "mt_ehGS_uVSJv",
+    "name": "Inverse: addition undoes subtraction",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_H4BfdHIdhD",
+    "name": "What a symbol stands for",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_oIzycTBeE4",
+    "name": "What the equals sign means",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Adds the two visible numbers regardless of the box's position — 8 + ? = 11 becomes 8 + 11 = 19 in the box.",
+    "shows_as": "Writes 19 (or otherwise combines the two shown numbers) for a change-unknown item.",
+    "next_move": "Model on a bar: 11 is the whole, 8 a part; the box is the missing part, found by 11 − 8. Re-establish what '=' constrains."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Reads the answer-left form as backwards — 5 = □ − 3 solved as 5 − 3 = 2.",
+    "shows_as": "Writes 2 in the box for 5 = □ − 3.",
+    "next_move": "Balance model: □ − 3 must weigh the same as 5, so □ = 8; practise more answer-left forms."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Solves only by slow trial-and-error / counting, never using the inverse to go straight to the answer.",
+    "shows_as": "Guesses values and checks repeatedly rather than computing 11 − 8 directly.",
+    "next_move": "Don't reteach the concept — prompt the inverse move via the fact-family triangle; build efficiency."
+   }
+  ]
+ },
+ {
+  "id": "mt_QCgbiVrwnp",
+  "name": "Addition in any order",
+  "domain": "Addition & Subtraction",
+  "ages": [
+   6,
+   12
+  ],
+  "description": "Understand and apply the commutative property of addition: addends can be added in any order",
+  "evidence": [
+   "Explain that 3 + 8 gives the same answer as 8 + 3",
+   "Use commutativity to choose the larger number to count on from",
+   "Demonstrate that subtraction is not commutative (5 − 3 ≠ 3 − 5)"
+  ],
+  "needs": [],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "'You can do any sum in any order' — over-applies commutativity to subtraction, claiming 5 − 8 = 8 − 5 = 3.",
+    "shows_as": "Second tier: asserts subtraction gives the same answer whichever way round.",
+    "next_move": "Model 8−5 and 5−8 with counters — you cannot take 8 from a pile of 5; order matters. Name addition as the only one of the two that is commutative."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "'I'd better count it again' — does not trust that swapping preserves the total, so recomputes 5 + 8 from one instead of using the known fact.",
+    "shows_as": "Counts all / counts on from scratch rather than stating 13 immediately.",
+    "next_move": "Show both orders built on the SAME set of counters or the same bar; the total is one unchanging quantity. Practise stating the swapped fact instantly."
+   }
+  ]
+ },
+ {
+  "id": "mt_QaYfeVL-0C",
+  "name": "Estimating by rounding",
+  "domain": "Addition & Subtraction",
+  "ages": [
+   6,
+   12
+  ],
+  "description": "Estimate the answer to a calculation and use inverse operations to check answers; apply to increasingly large numbers using rounding and inverse reasoning",
+  "evidence": [
+   "Round numbers to the nearest 10 or 100 (or money amounts to the nearest dollar or pound) to estimate a sum or difference before calculating, e.g. $4.95 + $2.10 + $7.85 is about $15",
+   "Use addition to check a subtraction answer, or vice versa",
+   "Identify when a calculated answer, such as an amount of change, is unreasonable based on the estimate"
+  ],
+  "needs": [
+   {
+    "id": "mt_ehGS_uVSJv",
+    "name": "Inverse: addition undoes subtraction",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_ewmuMMPAzP",
+    "name": "Addition and subtraction within 1000",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "'You can't know until you do the real sum' — estimation dismissed as guessing with no value",
+    "shows_as": "The child refuses to judge without computing exactly, or treats the estimate as just another guess",
+    "next_move": "In discussion, surface that a rounded ballpark is enough to catch a wildly wrong answer; play 'sensible or silly?' so estimation demonstrably earns its keep. Do not score — draw out the reasoning."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Estimates AFTER calculating, bending the estimate to fit the answer already found",
+    "shows_as": "The child produces an 'estimate' that conveniently matches their exact answer, or only estimates once prompted after the fact",
+    "next_move": "Discuss why the estimate must come FIRST to be a check; revisit a case where their exact answer was wrong but they had already 'confirmed' it. Not scored."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Checks by repeating the identical operation rather than using the inverse",
+    "shows_as": "Asked how to check a subtraction, the child just subtracts again — reproducing any original error",
+    "next_move": "Discuss why adding the answer back is an independent check while redoing the same subtraction is not; link to the fact family. Reteach the inverse relationship if it's shaky."
+   }
+  ]
+ },
+ {
+  "id": "mt_ehGS_uVSJv",
+  "name": "Inverse: addition undoes subtraction",
+  "domain": "Addition & Subtraction",
+  "ages": [
+   6,
+   13
+  ],
+  "description": "Recognise and use the inverse relationship between addition and subtraction to check calculations and solve missing-number problems",
+  "evidence": [
+   "Check 15 + 7 = 22 by calculating 22 − 7 = 15",
+   "Use the inverse to solve: □ + 9 = 14, so □ = 14 − 9 = 5",
+   "Explain that addition and subtraction 'undo' each other"
+  ],
+  "needs": [],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Treats the facts as separate — recomputes a subtraction from scratch rather than reading it off the relationship.",
+    "shows_as": "Starts counting/calculating a subtraction instead of deriving it from 15 + 7 = 22.",
+    "next_move": "Use the fact-family triangle: one whole and two parts generate all four facts; practise reading them off without recalculating."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "'Subtraction undoes too, so 15 − 7 also works' — over-extends reversal and offers an invalid subtraction from the wrong pair.",
+    "shows_as": "Gives 15 − 7 = 22 or similar, subtracting a part from a part or expecting the whole as the answer.",
+    "next_move": "On the bar model, mark which number is the whole (22) — you can only take a part FROM the whole; 15 and 7 are both parts."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "'To check it, do 15 + 7 again' — checks by repeating the same operation rather than the inverse.",
+    "shows_as": "When asked to check, re-adds the two numbers instead of subtracting.",
+    "next_move": "Contrast repeating (same errors reappear) with reversing; establish adding-back as the check."
+   }
+  ]
+ },
+ {
+  "id": "mt_oIzycTBeE4",
+  "name": "What the equals sign means",
+  "domain": "Addition & Subtraction",
+  "ages": [
+   6,
+   13
+  ],
+  "description": "Understand the meaning of the equal sign as 'is the same as' and determine if equations are true or false",
+  "evidence": [
+   "Explain that 6 = 6 is true because both sides are the same",
+   "Determine that 4 + 1 = 5 + 2 is false",
+   "Understand that = does not mean 'the answer comes next' — it means balance"
+  ],
+  "needs": [],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "'= means work out the answer, and the answer goes after it' — so 8 = 8 looks unfinished or wrong.",
+    "shows_as": "Calls 8 = 8 false/incomplete, or wants to write a single number after 5 + 2 =.",
+    "next_move": "Read '=' aloud as 'is the same value as'; use a pan balance and present answer-left and identity forms until they stop expecting an answer to follow."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "'Both sides must look the same' — judges 5 + 2 = 4 + 3 false because the numbers are different.",
+    "shows_as": "Says false and points to the different digits rather than comparing values.",
+    "next_move": "Compute the value of each side and show equal VALUE is what matters, not identical appearance; introduce compensation (one more here, one less there)."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Running-total error: in a + b = □ + c the child puts the left-hand total in the box.",
+    "shows_as": "Given 5 + 2 = □ + 3, writes 7 (the left total) in the box.",
+    "next_move": "Use the balance to name the box as 'what makes this side the same value as the other'; solve by balancing, not by totalling the left."
+   }
+  ]
+ },
+ {
+  "id": "mt_TiQbi027PE",
+  "name": "Adding numbers",
+  "domain": "Addition & Subtraction",
+  "ages": [
+   7,
+   8
+  ],
+  "description": "Add up to four two-digit numbers using strategies based on place value and properties of operations",
+  "evidence": [
+   "Add three or four two-digit numbers by grouping tens and ones",
+   "Look for pairs that make multiples of 10 to simplify addition",
+   "Explain the strategy used to combine multiple addends"
+  ],
+  "needs": [
+   {
+    "id": "mt_cChv2j_-Da",
+    "name": "Fluent adding and subtracting within 100",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "performance",
+    "pattern": "Adds strictly left-to-right, never scanning for pairs that make ten — '15 and 8 is 23, and 25 is 48…'",
+    "shows_as": "The child works in given order with no pause to look for bonds; the skill of pairing is available but not deployed",
+    "next_move": "Don't reteach addition; prompt 'before you start, can you see any two that make a tidy number?' and let them re-experience the shortcut. Build the looking-first habit."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Loses a composed ten when combining many ones — ones total 23 but only one ten is carried, or the running total drifts",
+    "shows_as": "The tens are right but the answer is off by ten; the child composed one ten from the ones and dropped the second",
+    "next_move": "Have the child pool ALL the ones first and exchange as many tens as possible before recombining; use base-ten so multiple composed tens are visible."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Believes the numbers must be added in the order written — resists reordering",
+    "shows_as": "When invited to reorder, the child says you can't, or that it would change the answer",
+    "next_move": "Demonstrate with counters that the total is the same in any order; connect to adding three one-digit numbers where pairing to ten was allowed."
+   }
+  ]
+ },
+ {
+  "id": "mt_19j_5AuuQI",
+  "name": "Numbers on a number line",
+  "domain": "Addition & Subtraction",
+  "ages": [
+   7,
+   8
+  ],
+  "description": "Represent whole numbers as lengths on a number line and represent sums and differences within 100 on a number line diagram",
+  "evidence": [
+   "Place whole numbers on a number line with equally spaced points",
+   "Show an addition as a jump forward on the number line (e.g. 38 + 27 shown as jumps)",
+   "Show a subtraction as a jump backward on the number line"
+  ],
+  "needs": [
+   {
+    "id": "mt_9L3NQqgqRd",
+    "name": "Representing numbers to 120",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_cChv2j_-Da",
+    "name": "Fluent adding and subtracting within 100",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Counts the tick marks (points) instead of the intervals — a jump of 20 read/drawn as passing 21 marks, landing one off",
+    "shows_as": "Off-by-one endpoints; the child counts the first mark as 'one' of the jump",
+    "next_move": "Have the child label the SPACES between marks, not the marks; physically step the jumps counting gaps. Reteach number-line representation if points-vs-intervals is shaky."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Non-proportional spacing — draws a jump of 20 the same length as a jump of 7 (or ticks at irregular intervals)",
+    "shows_as": "In the drawn line, distance doesn't match magnitude; big and small jumps look alike",
+    "next_move": "Compare their jumps against a ruler/scaled line so magnitude maps to length; contrast a +20 and a +7 side by side."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Direction or anchor error — draws the subtraction as a forward jump, or starts the addition jump from 0 instead of from 38, or reads a jump as its endpoint (the +20 arrow read as '58')",
+    "shows_as": "Subtraction shown going right, the first jump anchored at 0, or the amount and the landing point confused",
+    "next_move": "Re-establish that subtraction moves left (gets smaller) and that a jump STARTS from the current number and its length is the amount, not where it lands."
+   }
+  ]
+ },
+ {
+  "id": "mt_SrrsLiJkr3",
+  "name": "Adding and subtracting (age 7+)",
+  "domain": "Addition & Subtraction",
+  "ages": [
+   7,
+   9
+  ],
+  "description": "Add and subtract numbers with up to three digits using formal written methods of columnar addition and subtraction",
+  "evidence": [
+   "Set out a columnar addition correctly with digits aligned by place value",
+   "Carry out columnar subtraction with exchange (borrowing) when needed",
+   "Check the answer using the inverse operation or estimation"
+  ],
+  "needs": [
+   {
+    "id": "mt_cChv2j_-Da",
+    "name": "Fluent adding and subtracting within 100",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_ewmuMMPAzP",
+    "name": "Addition and subtraction within 1000",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Place-value misalignment — writes the digits ragged so, say, the 5 of 185 lines up under the 4 of 347",
+    "shows_as": "Digits not aligned by place value on the page; unlike columns added together",
+    "next_move": "Provide a column grid/headed H-T-O paper and rebuild; connect each column to its place-value counter so alignment has a reason, not just a rule."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Smaller-from-larger — in 502−276 does 6−2 in the ones ('six take two is four') rather than exchanging",
+    "shows_as": "Ones column done as larger-minus-smaller with no exchange; often a suspiciously 'clean' subtraction",
+    "next_move": "Return to concrete decomposition; show 2 ones cannot give 6, so a ten (here, via the hundred) must be broken open first. Check by adding the answer back."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Carry omitted or misplaced — in 347+185 forgets to add the carried ten/hundred to the next column",
+    "shows_as": "Column sums correct but the carried digit is dropped or added to the wrong column; answer off by 10 or 100",
+    "next_move": "Scaffold, don't reteach: have the child write the small carried digit explicitly and say what it is ('one ten') before adding the next column. This is a tracking lapse."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Borrow-across-zero — in 502−276 tries to take a ten from the empty tens column, fabricating a digit instead of decomposing the hundred first",
+    "shows_as": "The child stalls at the zero or writes 9/0 there without decomposing a hundred to feed it",
+    "next_move": "Model the cascade with counters: a hundred becomes ten tens, then a ten becomes ten ones. Rehearse several across-zero cases slowly with narration."
+   }
+  ]
+ },
+ {
+  "id": "mt_zxST3MarI9",
+  "name": "Addition and subtraction strategies (age 7+)",
+  "domain": "Addition & Subtraction",
+  "ages": [
+   7,
+   9
+  ],
+  "description": "Explain why addition and subtraction strategies work, using place value and the properties of operations",
+  "evidence": [
+   "Explain why adding tens and ones separately gives the correct total",
+   "Describe why a compensation strategy works (e.g. 'I added 1 too many, so I subtract 1')",
+   "Use place-value language to justify a written method step by step"
+  ],
+  "needs": [
+   {
+    "id": "mt_aPBzD28_mT",
+    "name": "The three digits of a three-digit number",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_cChv2j_-Da",
+    "name": "Fluent adding and subtracting within 100",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Restates the procedure or appeals to authority ('that's how you do it', 'the teacher said') with no reason",
+    "shows_as": "The child describes the steps again when asked WHY, or defers to a rule without explaining",
+    "next_move": "In discussion, press 'but why doesn't splitting change the total?'; revoice any seed of a reason and build on it. Do not score — keep drawing out the justification."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Doubts that splitting/reordering preserves the total — worries breaking the number up loses something",
+    "shows_as": "The child is unsure the partitioned method must give the same answer, or thinks order could matter",
+    "next_move": "Discuss with base-ten showing the whole is conserved under partitioning and that any order/grouping of addends gives the same total; reteach three-digit place value if the composition idea is shaky."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Compensation direction error — says add 100 for 99 then ADD 1, or can't justify the 'take 1 away'",
+    "shows_as": "The child adjusts the wrong way, or cannot say how much too much was added",
+    "next_move": "Discuss on a number line: 100 is one MORE than 99, so one step must come back off; track the surplus explicitly. Reteach the strategy if the compensation logic is absent."
+   }
+  ]
+ },
+ {
+  "id": "mt_ewmuMMPAzP",
+  "name": "Addition and subtraction within 1000",
+  "domain": "Addition & Subtraction",
+  "ages": [
+   7,
+   9
+  ],
+  "description": "Add and subtract within 1000 using concrete models, drawings, and strategies based on place value; understand composing and decomposing tens and hundreds",
+  "evidence": [
+   "Add two three-digit numbers using base-ten blocks or drawings, composing a ten or hundred when necessary",
+   "Subtract three-digit numbers, decomposing a ten or hundred when necessary",
+   "Relate the concrete/drawn strategy to a written method and explain why it works"
+  ],
+  "needs": [
+   {
+    "id": "mt_aPBzD28_mT",
+    "name": "The three digits of a three-digit number",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_Bt-iORUzdO",
+    "name": "Renaming two-digit numbers",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_cChv2j_-Da",
+    "name": "Fluent adding and subtracting within 100",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Smaller-from-larger across a column — in 402−137 does 7−2 in the ones ('seven take two is five') rather than exchanging",
+    "shows_as": "The ones (or tens) column is done as larger-digit-minus-smaller regardless of which is on top; no decomposition attempted",
+    "next_move": "Return to concrete decomposition within 100 first (this exchange is the same move one column up), then rebuild 402−137 with blocks so the child must break a unit open before subtracting."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Fails to compose a hundred — leaves ten or more tens in the tens place (records '12' in the tens column of 256+167)",
+    "shows_as": "The tens total reaches twelve but no hundred is composed; the written answer has a two-digit entry in one column",
+    "next_move": "On the mat, physically swap ten ten-rods for one hundred-flat and watch it move into the hundreds column; name that ten tens is one hundred, exactly as ten ones is one ten."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Borrow-across-zero error — in 402−137 tries to take a ten from the empty tens column, so writes 9 or 0 there without first decomposing a hundred",
+    "shows_as": "The child stalls or fabricates a digit at the zero column; the hundred is never decomposed to feed the tens",
+    "next_move": "Model the two-step cascade with blocks: a hundred becomes ten tens, THEN a ten becomes ten ones. Slow it down and have the child narrate each exchange before recording."
+   }
+  ]
+ },
+ {
+  "id": "mt_oDU_8zMZjp",
+  "name": "Mental addition and subtraction (age 7+)",
+  "domain": "Addition & Subtraction",
+  "ages": [
+   7,
+   9
+  ],
+  "description": "Mentally add and subtract a three-digit number and ones",
+  "evidence": [
+   "Calculate 345 + 7 mentally",
+   "Calculate 462 − 5 mentally",
+   "Explain that only the ones digit changes (unless bridging through a ten)"
+  ],
+  "needs": [
+   {
+    "id": "mt_aPBzD28_mT",
+    "name": "The three digits of a three-digit number",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_cChv2j_-Da",
+    "name": "Fluent adding and subtracting within 100",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Changes the wrong digit — adds the ones amount to the tens or hundreds ('345 + 3 is 375')",
+    "shows_as": "The altered digit is not the ones; the child adds to the wrong column",
+    "next_move": "Re-anchor with the place-value chart: the 3 is three ones, so it joins the ones. Name the value of each digit before adding."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Fails to bridge — '345 + 7: five and seven is twelve, so 342' (keeps the 2, drops the extra ten) or 3412",
+    "shows_as": "For 345+7 the answer keeps 2 in the ones but the tens digit is unchanged, or digits are strung together",
+    "next_move": "Rebuild with make-ten on the number line (345+5 to 350, then +2); connect to the within-20 bond they already know."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Smaller-from-larger when subtracting bridges down — '462 − 5: five take two is three, so 463'",
+    "shows_as": "For 462−5 the child does 5−2 and the answer is larger than the start, or the tens digit doesn't drop",
+    "next_move": "Show on the number line that 462−5 must move DOWN past 460; take 2 to reach 460, then 3 more. Sanity-check direction: subtracting makes it smaller."
+   }
+  ]
+ },
+ {
+  "id": "mt_xPqczp7zPX",
+  "name": "Mentally adding hundreds to 3-digit numbers",
+  "domain": "Addition & Subtraction",
+  "ages": [
+   7,
+   9
+  ],
+  "description": "Mentally add and subtract a three-digit number and hundreds",
+  "evidence": [
+   "Calculate 345 + 200 mentally",
+   "Calculate 762 − 400 mentally",
+   "Explain that only the hundreds digit changes"
+  ],
+  "needs": [
+   {
+    "id": "mt_aPBzD28_mT",
+    "name": "The three digits of a three-digit number",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_izien3ZX51",
+    "name": "10 or 100 More or Less",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Changes the wrong digit — adds the hundreds amount to the tens or ones ('345 + 200' altering the 45)",
+    "shows_as": "The tens or ones change; the hundreds addition lands in the wrong column",
+    "next_move": "Re-anchor with the chart: 200 is two hundreds, joining the hundreds; grey out the 45 to show it cannot change."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Miscounts the hundreds — '762 − 400 is 462' (a single-digit subtraction slip at the hundreds scale)",
+    "shows_as": "The tens and ones are correct but the hundreds digit is off by one; underlying 7−4 done as 7−3 or similar",
+    "next_move": "Scaffold, don't reteach place value: rehearse the single-digit hundreds fact (7−4=3) then reapply. This is a fact slip, not a place-value gap."
+   }
+  ]
+ },
+ {
+  "id": "mt_aHQ9kNt3is",
+  "name": "Mentally adding tens to 3-digit numbers",
+  "domain": "Addition & Subtraction",
+  "ages": [
+   7,
+   9
+  ],
+  "description": "Mentally add and subtract a three-digit number and tens",
+  "evidence": [
+   "Calculate 345 + 40 mentally",
+   "Calculate 462 − 30 mentally",
+   "Explain that only the tens digit changes (unless bridging through a hundred)"
+  ],
+  "needs": [
+   {
+    "id": "mt_aPBzD28_mT",
+    "name": "The three digits of a three-digit number",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_izien3ZX51",
+    "name": "10 or 100 More or Less",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Changes the ones digit instead of the tens — '345 + 40 is 349' (adds 4 to the ones)",
+    "shows_as": "The ones digit changes rather than the tens; the child treated 40 as 4",
+    "next_move": "Re-anchor with the chart: 40 is four tens, joining the tens. Connect to '10 more' repeated four times."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Fails to bridge a hundred — '372 + 40' leaves eleven tens (3(11)2 / 3112) or keeps the hundreds unchanged",
+    "shows_as": "For 372+40 the tens total reaches eleven but no hundred is composed; hundreds digit unchanged",
+    "next_move": "Show on the tens number line that 372+40 crosses 400; make-ten at the scale of tens (add 28 to reach 400, then 12). Exchange ten tens for a hundred with blocks."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Subtraction bridging down not handled — '431 − 50' keeps the hundreds at 4 or does smaller-from-larger in the tens",
+    "shows_as": "For 431−50 the hundreds digit doesn't drop, or the tens are done as 5−3",
+    "next_move": "On the tens number line show 431−50 must cross below 400; decompose a hundred into ten tens if using blocks. Sanity-check that subtracting makes it smaller."
+   }
+  ]
+ },
+ {
+  "id": "mt_XuHmIn2xje",
+  "name": "Missing number problems (age 7+)",
+  "domain": "Addition & Subtraction",
+  "ages": [
+   7,
+   10
+  ],
+  "description": "Solve addition and subtraction problems including missing-number problems, using number facts, place value, and more complex methods",
+  "evidence": [
+   "Solve a missing-number problem such as 245 + ? = 380",
+   "Choose an appropriate method (mental, written, or combination) based on the numbers",
+   "Solve multi-step problems combining addition and subtraction of three-digit numbers"
+  ],
+  "needs": [
+   {
+    "id": "mt_SrrsLiJkr3",
+    "name": "Adding and subtracting (age 7+)",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_yTWxkzzoOZ",
+    "name": "Two-Step Word Problems",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Operator view of '=' — 'the answer comes after the equals', so 245 + □ = 380 is done as 245 + 380 = 625",
+    "shows_as": "The child adds the two visible numbers regardless of the box's position; answer far exceeds 380",
+    "next_move": "Use a balance/bar model to re-establish '=' as 'the same as'; both sides must match. Sort true/false equations to break the 'answer next' habit."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Doesn't use the inverse — guesses or trials numbers instead of 380−245 or counting on",
+    "shows_as": "The child tries random values or stalls, showing no inverse/count-on strategy",
+    "next_move": "Model finding a missing addend by counting on and by subtracting; connect to fact families (245+135=380 ⇔ 380−245=135)."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Position confusion — treats □ − 120 = 250 as 250 − 120 (=130) because the box is where an answer usually is",
+    "shows_as": "The child subtracts when the unknown is the whole/minuend; answer smaller than 250 rather than larger",
+    "next_move": "Represent with a part-whole bar: here the box is the WHOLE, and we know a part (120) and the result (250), so we add. Sanity-check that the start must be bigger than what's left."
+   }
+  ]
+ },
+ {
+  "id": "mt__t4afSyZRm",
+  "name": "Fluent adding and subtracting within 20",
+  "domain": "Addition & Subtraction",
+  "ages": [
+   7,
+   11
+  ],
+  "description": "Fluently add and subtract within 20 using mental strategies; know from memory all sums of two one-digit numbers",
+  "evidence": [
+   "Answer any single-digit addition fact within 3 seconds",
+   "Recall subtraction facts within 20 from memory (e.g. 15 − 8 = 7)",
+   "Use known addition facts to derive related subtraction facts rapidly"
+  ],
+  "needs": [
+   {
+    "id": "mt_m1W6nTQJ2b",
+    "name": "Addition and subtraction within 20",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "No make-ten or derivation for crossing-ten sums — counts on by ones (8 + 7 → 9…10…15).",
+    "shows_as": "Slow finger-counting on the teen sums.",
+    "next_move": "Rehearse make-ten and near-doubles as bridges so crossing-ten facts become fast derived facts."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Subtraction across ten re-counted from scratch, not taken from the addition fact (15 − 8 not linked to 8 + 7 = 15).",
+    "shows_as": "Additions fluent, subtractions slow / counted.",
+    "next_move": "Make fact families explicit and prompt 'think of the addition' for each subtraction."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Within-10 secure but the specific crossing-ten facts (8 + 7, 6 + 9) shaky.",
+    "shows_as": "Hesitation isolated to the bridging facts.",
+    "next_move": "Target just the crossing-ten set; do not re-drill secure within-10 facts."
+   }
+  ]
+ },
+ {
+  "id": "mt_yTWxkzzoOZ",
+  "name": "Two-Step Word Problems",
+  "domain": "Addition & Subtraction",
+  "ages": [
+   7,
+   12
+  ],
+  "description": "Solve one- and two-step word problems within 100 using addition and subtraction, with unknowns in all positions",
+  "evidence": [
+   "Solve a two-step word problem involving adding to and taking from",
+   "Represent a word problem with an equation using a symbol for the unknown",
+   "Solve comparison problems (how many more/fewer) within 100"
+  ],
+  "needs": [
+   {
+    "id": "mt_cChv2j_-Da",
+    "name": "Fluent adding and subtracting within 100",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_H4BfdHIdhD",
+    "name": "What a symbol stands for",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Keyword strategy — picks the operation from a cue word rather than the situation ('eaten'/'fewer'→subtract)",
+    "shows_as": "In the start-unknown problem the child does 28−15; in the compare problem they wait for a keyword that never comes",
+    "next_move": "Require a bar model first so the structure, not the word, drives the operation; use start-unknown and compare problems where the keyword misleads to discredit the shortcut."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Start-unknown solved as result-unknown — performs the stated operation forwards instead of its inverse",
+    "shows_as": "For problem (3) the child subtracts the change from the current amount rather than recognising the start is the whole",
+    "next_move": "Model with a part-whole bar: the START is the whole here, and we know a part and the result, so we add back. Act it out in reverse with counters."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Stops after the first step of a two-step problem — answers (1) with 52",
+    "shows_as": "The child computes 34+18 and gives 52, ignoring 'then lost 9'",
+    "next_move": "Scaffold, don't reteach: underline both actions and use a bar model where the intermediate result is visibly not the final answer. This is a tracking lapse."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Compare problem subtracted the wrong way, or 'difference' not seen as subtraction",
+    "shows_as": "For (2) the child adds, or subtracts the larger from... gives a nonsensical value, or cannot start",
+    "next_move": "Use a comparison bar model showing the two quantities side by side; the extra length IS the difference, found by subtraction."
+   }
+  ]
+ },
+ {
+  "id": "mt_HFRYjTb-Z5",
+  "name": "Fluent adding and subtracting within 1000",
+  "domain": "Addition & Subtraction",
+  "ages": [
+   8,
+   9
+  ],
+  "description": "Fluently add and subtract within 1000 using strategies and algorithms based on place value, properties of operations, and the relationship between addition and subtraction",
+  "evidence": [
+   "Add two three-digit numbers fluently using an efficient method",
+   "Subtract three-digit numbers fluently, including with regrouping",
+   "Choose the most efficient strategy based on the numbers involved"
+  ],
+  "needs": [
+   {
+    "id": "mt_ewmuMMPAzP",
+    "name": "Addition and subtraction within 1000",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_SrrsLiJkr3",
+    "name": "Adding and subtracting (age 7+)",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Sets up 300-298 in columns and grinds a borrow-across-zero instead of noticing the two numbers are almost the same ('you just do the column method for take-aways')",
+    "shows_as": "Reaches for the algorithm on 300-298 and 525+199 and never counts up or compensates, even when prompted to find a quicker way",
+    "next_move": "Put the two numbers on an empty number line and ask 'how far apart are they?'; contrast the time each method took. Build the habit of glancing at the numbers before choosing."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "In 703-568 subtracts the smaller digit from the larger in each column regardless of which is on top (smaller-from-larger bug)",
+    "shows_as": "Writes an answer like 265; the tens/ones are 'flipped' where the top digit is smaller",
+    "next_move": "Return to concrete base-ten exchange on the specific failing column; show that you cannot take 8 from 3 without exchanging."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Cannot decompose to subtract in 703-568 because the tens column is 0 (borrow-across-zero)",
+    "shows_as": "Stalls at the zero, writes 0 in the tens, or borrows incorrectly",
+    "next_move": "Model exchanging one hundred into ten tens first (703 = 6 hundreds, 9 tens, 13 ones) with base-ten blocks before the digits."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Having answered, re-counts the subtraction to check instead of adding the answer back (inverse not linked)",
+    "shows_as": "When asked to check, redoes the same subtraction rather than using addition",
+    "next_move": "Scaffold, do not reteach: 'add your answer to 568 - do you get back to 703?' Make the inverse-check routine."
+   }
+  ]
+ },
+ {
+  "id": "mt_mpS-JK_p_m",
+  "name": "Adding and subtracting (age 8+)",
+  "domain": "Addition & Subtraction",
+  "ages": [
+   8,
+   10
+  ],
+  "description": "Add and subtract numbers with up to four digits using formal written methods of columnar addition and subtraction",
+  "evidence": [
+   "Set out and solve a columnar addition with up to four-digit numbers",
+   "Set out and solve a columnar subtraction with exchange across multiple columns",
+   "Check the answer using estimation or inverse operations"
+  ],
+  "needs": [
+   {
+    "id": "mt_jY7uf0Cb7o",
+    "name": "Place value of each digit",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_SrrsLiJkr3",
+    "name": "Adding and subtracting (age 7+)",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Cannot decompose to subtract in 4002-1367 because the hundreds and tens are 0 (borrow-across-zero) - writes a garbled answer or stalls at the zeros",
+    "shows_as": "Answer wrong in the middle columns (e.g. 3745, 2735), or the child freezes / puts 0s where a borrow was needed",
+    "next_move": "Model exchanging one thousand downward through the columns with base-ten blocks (thousand to ten hundreds to ten tens to ten ones) BEFORE touching the digits."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Subtracts the smaller digit from the larger regardless of which is on top (smaller-from-larger bug), e.g. in 6250-483 does 3-0 or 0-3 as 3",
+    "shows_as": "Column results are 'flipped' wherever the top digit is smaller than the bottom",
+    "next_move": "Concrete exchange on the failing column; 'you cannot take 8 from 5 tens without exchanging a hundred'."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Misaligns digits when the numbers are different lengths - lines 878 under the left of 3456, or 483 under the wrong columns of 6250",
+    "shows_as": "Column setup on paper - the ones do not sit under the ones",
+    "next_move": "Use place-value headers or grid paper; anchor from the ones column on the right."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Leaves a two-digit result in a column instead of carrying (fails to compose), e.g. writes 12 in the ones of 3456+878",
+    "shows_as": "An un-carried two-digit entry in the written work",
+    "next_move": "Show ten ones = one ten carried to the next column; base-ten regroup."
+   },
+   {
+    "kind": "performance",
+    "pattern": "When asked to check, simply redoes the same sum rather than estimating or using the inverse",
+    "shows_as": "The check step reproduces the original method instead of an independent estimate/inverse",
+    "next_move": "Scaffold the estimate (round both numbers) and the inverse addition; do not reteach the algorithm."
+   }
+  ]
+ },
+ {
+  "id": "mt_CDa5AVakLE",
+  "name": "Two-step addition and subtraction problems",
+  "domain": "Addition & Subtraction",
+  "ages": [
+   8,
+   10
+  ],
+  "description": "Solve addition and subtraction two-step problems in contexts, deciding which operations and methods to use and why",
+  "evidence": [
+   "Identify the two steps needed to solve a contextual problem",
+   "Choose between mental and written methods for each step based on the numbers",
+   "Explain why the chosen operations and methods are appropriate"
+  ],
+  "needs": [
+   {
+    "id": "mt_mpS-JK_p_m",
+    "name": "Adding and subtracting (age 8+)",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_XuHmIn2xje",
+    "name": "Missing number problems (age 7+)",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Word-spots: 'more than means add, altogether means add everything' - does 340 + 85, or adds all the numbers, and stops",
+    "shows_as": "Problem 2 answer of 425 (340+85) or an all-numbers sum; no comparison is modelled",
+    "next_move": "Draw the bar - who has MORE, Sam or Kim? Build the comparison model so the child sees Kim must be found by subtraction. Attack keyword reliance directly."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Solves only the first step and gives the intermediate quantity as the final answer (e.g. 247 apples, forgetting the delivery)",
+    "shows_as": "Problem 1 answer of 247",
+    "next_move": "Re-read and underline what is actually asked; mark BOTH steps on the bar so the second is not dropped."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Picks operations from the numbers present or in the wrong order rather than from the story sequence",
+    "shows_as": "Computes 415 + 168 first, or an arbitrary order",
+    "next_move": "Act out or narrate the story in order; each event maps to one operation."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Accepts an implausible answer without checking it against the story",
+    "shows_as": "Reports a magnitude that cannot be right (e.g. more apples than started, after a net change) without pause",
+    "next_move": "Ask 'does that make sense - more or fewer than we started with?' Build a reasonableness pause; do not reteach the arithmetic."
+   }
+  ]
+ },
+ {
+  "id": "mt_anAe11HAEH",
+  "name": "Two-Step Equations",
+  "domain": "Addition & Subtraction",
+  "ages": [
+   8,
+   13
+  ],
+  "description": "Solve two-step word problems using the four operations; represent problems using equations with a letter standing for the unknown quantity",
+  "evidence": [
+   "Solve a two-step problem that combines addition/subtraction with multiplication/division",
+   "Write an equation using a letter for the unknown (e.g. 3 × n + 5 = 26)",
+   "Assess the reasonableness of the answer using estimation and mental computation"
+  ],
+  "needs": [
+   {
+    "id": "mt_H4BfdHIdhD",
+    "name": "What a symbol stands for",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_HFRYjTb-Z5",
+    "name": "Fluent adding and subtracting within 1000",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_NLSfvB9vUl",
+    "name": "Rounding to 10, 100, 1000",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_yTWxkzzoOZ",
+    "name": "Two-Step Word Problems",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Treats the letter as the object: 'n stands for pencils / packs' rather than for a number we do not yet know",
+    "shows_as": "When asked 'what does n mean?' answers 'pencils', or attaches units to the letter",
+    "next_move": "'n is HOW MANY are in a pack - a number we haven't found yet.' Use the bar/box to show a numeric slot; contrast with 7."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Reads '=' as 'work it out, the answer comes next' - cannot undo the equation backwards; writes running strings like 3×n = ...+5 = 26",
+    "shows_as": "The equation form or the solving process shows a left-to-right 'answer chain' rather than a balanced relation",
+    "next_move": "Balance model: both sides hold the same value; whatever you do to one side you do to the other. Undo to keep it level."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Undoes the steps in the wrong order - divides by 3 before subtracting the 5, or adds 5 before multiplying when building",
+    "shows_as": "Solution does 26 ÷ 3 first, or an answer that does not satisfy the equation",
+    "next_move": "Reverse the build: the last thing done (the +5) is undone first. Show on the bar that the 5 sits outside the 3 equal groups."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Accepts the answer without substituting back to check its reasonableness",
+    "shows_as": "Skips the check; does not test that the value satisfies the equation or estimate",
+    "next_move": "Substitute back and/or estimate; make 'put it back in' routine. Do not reteach the method."
+   }
+  ]
+ },
+ {
+  "id": "mt_MWXPiaTnEu",
+  "name": "Mental addition and subtraction (age 9+)",
+  "domain": "Addition & Subtraction",
+  "ages": [
+   9,
+   10
+  ],
+  "description": "Add and subtract numbers mentally with increasingly large numbers, using place-value knowledge and derived facts",
+  "evidence": [
+   "Mentally calculate 45,000 + 8,000",
+   "Mentally subtract 3,200 from 10,000 by counting up",
+   "Use near-doubles: 2,500 + 2,600 = 5,100"
+  ],
+  "needs": [
+   {
+    "id": "mt_oDU_8zMZjp",
+    "name": "Mental addition and subtraction (age 7+)",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_QqG6IdmTSE",
+    "name": "Place Value × 10 Pattern",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Misplaces the zeros when scaling a bond - '45,000 + 8,000' given as 125,000, 5,300, or 53,00",
+    "shows_as": "Answer has the right digits but wrong magnitude",
+    "next_move": "Slide the fact up the place-value chart (45 + 8 = 53, so 45 thousand + 8 thousand = 53 thousand); make the unit explicit."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Tries to picture the full column algorithm in the head for 10,000 - 3,200 and loses track of the exchanges across the zeros",
+    "shows_as": "Long pause then a wrong answer; describes 'borrowing' rather than counting up",
+    "next_move": "Model counting up on an empty number line; frame subtraction from a round number as measuring the gap."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Ignores the efficient strategy - grinds digit by digit or counts in small steps instead of using near-doubles / counting up",
+    "shows_as": "Gets there slowly by an inefficient route; cannot name a strategy",
+    "next_move": "Compare strategies side by side; ask 'what do you notice about these two numbers?' to prompt near-doubles."
+   },
+   {
+    "kind": "developmental",
+    "pattern": "Still counts on in ones for parts of the calculation rather than using place value",
+    "shows_as": "Whispered counting; slow single-unit steps",
+    "next_move": "Do NOT ban or time-pressure the counting - it matures with derived-fact fluency; keep modelling place-value jumps and let it recede."
+   }
+  ]
+ },
+ {
+  "id": "mt_-F_Lv_apzH",
+  "name": "Adding and subtracting (age 9+)",
+  "domain": "Addition & Subtraction",
+  "ages": [
+   9,
+   11
+  ],
+  "description": "Solve addition and subtraction multi-step problems in contexts, deciding which operations and methods to use and why",
+  "evidence": [
+   "A school collects 12,450 bottles in Week 1 and 8,372 in Week 2; their target is 25,000 — how many more do they need?",
+   "Choose between mental and written methods for each step and explain why",
+   "Solve a three-step problem involving addition and subtraction of five-digit numbers"
+  ],
+  "needs": [
+   {
+    "id": "mt_CDa5AVakLE",
+    "name": "Two-step addition and subtraction problems",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_MWXPiaTnEu",
+    "name": "Mental addition and subtraction (age 9+)",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_Yw1_4Nfsql",
+    "name": "Fluent addition and subtraction (age 9+)",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Gives the running total (20,822) as the answer, forgetting the question asked how many MORE are needed",
+    "shows_as": "Problem 1 answer of 20,822",
+    "next_move": "Re-read and underline the actual question; mark all three steps on the bar so the final subtraction is not dropped."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Word-spots the operations or applies them in the wrong order rather than modelling the story sequence",
+    "shows_as": "Adds when the story removes, or does the steps out of order",
+    "next_move": "Narrate/act the story in sequence; each event maps to one operation on the bar."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Uses a laborious written method where counting up is far quicker (columnar-borrows 25,000 - 20,822 across the zeros), or vice versa",
+    "shows_as": "Chooses the algorithm for a near-numbers subtraction and often errs at the zeros",
+    "next_move": "Compare method costs; put 25,000 - 20,822 on a number line to show the short count-up."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Does not estimate first, so a dropped step or a magnitude error goes unnoticed",
+    "shows_as": "Accepts an implausible total without pause",
+    "next_move": "Build an up-front estimate and an end reasonableness check; do not reteach the arithmetic."
+   }
+  ]
+ },
+ {
+  "id": "mt_G3sVFQNCme",
+  "name": "Checking Answers by Rounding",
+  "domain": "Addition & Subtraction",
+  "ages": [
+   9,
+   11
+  ],
+  "description": "Use rounding to check answers to calculations and determine appropriate levels of accuracy in context",
+  "evidence": [
+   "Check 47,832 + 23,156 ≈ 48,000 + 23,000 = 71,000 to verify the exact answer 70,988",
+   "Decide whether to round to the nearest 100 or 1,000 for a given estimation context",
+   "Identify that a calculated answer of 3,421 cannot be correct because the estimate gives approximately 50,000"
+  ],
+  "needs": [
+   {
+    "id": "mt_5NwqN6pf_A",
+    "name": "Rounding Large Numbers",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_QaYfeVL-0C",
+    "name": "Estimating by rounding",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Thinks a good estimate should equal the exact answer, so calls 71,000 'wrong' because the real answer is 70,988",
+    "shows_as": "Objects that the estimate 'doesn't match'; treats the estimate as a failed exact calculation",
+    "next_move": "Discuss: an estimate is a deliberate ballpark, not a rival answer; its job is to catch big errors, and being near (not equal) is exactly right."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Insists on recomputing the sum exactly to check it, rather than estimating",
+    "shows_as": "Reaches for the full algorithm again when asked how to tell the answer is wrong",
+    "next_move": "Discuss why an independent quick estimate catches errors that redoing the same method would just repeat; contrast the two as checks."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Believes exact is always better - insists the newspaper print 51,847 and cannot see when rounding is appropriate",
+    "shows_as": "Rejects '52,000' as 'not accurate enough' regardless of purpose",
+    "next_move": "Discuss audience and purpose; surface spurious precision (nobody counted every head); contrast with a shop bill where exactness matters."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Rounds to an unhelpful level - checks a five-digit sum to the nearest 10,000 (losing all discrimination) or rounds a crowd to the nearest 10",
+    "shows_as": "Chooses a rounding grain that is far too coarse or too fine for the question",
+    "next_move": "Discuss matching the rounding grain to the question: coarse enough to be quick, fine enough to still tell a right answer from a wrong one."
+   }
+  ]
+ },
+ {
+  "id": "mt_Yw1_4Nfsql",
+  "name": "Fluent addition and subtraction (age 9+)",
+  "domain": "Addition & Subtraction",
+  "ages": [
+   9,
+   12
+  ],
+  "description": "Fluently add and subtract whole numbers with more than four digits using the standard columnar algorithm",
+  "evidence": [
+   "Calculate 34,567 + 28,945 using columnar addition",
+   "Calculate 500,000 − 234,178 using columnar subtraction with multiple exchanges",
+   "Add three five-digit numbers in a single column layout"
+  ],
+  "needs": [
+   {
+    "id": "mt_mpS-JK_p_m",
+    "name": "Adding and subtracting (age 8+)",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Cannot cascade an exchange through several zeros in 500,000 - 234,178 - stalls, or borrows only one column and leaves the rest as 0/9 wrongly",
+    "shows_as": "Wrong middle digits (e.g. 265,882, 275,822) or the child freezes at the wall of zeros",
+    "next_move": "Model with place-value counters: exchange one hundred-thousand and walk it down column by column so each 0 becomes 9 with a ten passed on."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Subtracts the smaller digit from the larger regardless of position (smaller-from-larger bug) at five-digit scale",
+    "shows_as": "Columns 'flipped' wherever the top digit is smaller",
+    "next_move": "Concrete exchange on the failing column; reassert you cannot take more than is there without borrowing."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "When the three-addend column totals 20 or more, carries only 1 instead of 2",
+    "shows_as": "The three-number sum is out by a multiple of ten in the next column up",
+    "next_move": "Total the column aloud (13 + 8 + 6 = 24), separate into 4 ones and 2 tens; make the size of the carry explicit."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Misaligns digits when the numbers differ in length, so place values do not line up",
+    "shows_as": "Column setup on paper",
+    "next_move": "Squared paper / place-value headers, anchored from the ones on the right."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Checks by redoing the same subtraction rather than estimating or using the inverse",
+    "shows_as": "The check reproduces the original method",
+    "next_move": "Scaffold the estimate (round both) and the inverse addition; do not reteach the algorithm."
+   }
+  ]
+ },
+ {
+  "id": "mt_JH_6RpNWjr",
+  "name": "Adding and subtracting decimals",
+  "domain": "Addition & Subtraction",
+  "ages": [
+   9,
+   13
+  ],
+  "description": "Add and subtract decimals to hundredths using strategies based on place value, properties of operations, and the relationship between addition and subtraction; relate strategies to written methods and explain reasoning",
+  "evidence": [
+   "Correctly compute 3.45 + 2.78 and explain regrouping across decimal places",
+   "Use a number line or base-ten blocks to model 5.03 − 2.67",
+   "Explain why the standard algorithm works for decimal addition by connecting to place-value understanding"
+  ],
+  "needs": [
+   {
+    "id": "mt_Ac7oMWhyPw",
+    "name": "Reading, writing and comparing decimals to thousandths",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_EDgw64OmfA",
+    "name": "Place Value × 10 and ÷ 10",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_mpS-JK_p_m",
+    "name": "Adding and subtracting (age 8+)",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_TqDq6jyOmL",
+    "name": "Decimal equivalents of tenths and hundredths",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_Yw1_4Nfsql",
+    "name": "Fluent addition and subtraction (age 9+)",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Aligns the numbers by their right-hand digits instead of by the decimal point, so 3.4 + 2.78 lines the 4 under the 8",
+    "shows_as": "The written setup - columns do not share a vertical decimal point; answer like 3.4+2.78 = 6.22 or 0.622",
+    "next_move": "Insist on lining up the points and adding a placeholder zero (3.40); use the re-scaled base-ten bench so tenths sit under tenths."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Treats the decimal part as a separate whole number ('longer is bigger'), mis-ordering or mis-setting the numbers",
+    "shows_as": "Reasoning that 2.78 is 'bigger after the point' than 3.4, or handling .45 and .4 as 45 and 4",
+    "next_move": "Compare on a number line / with hundredths blocks; 0.4 = 0.40 = forty hundredths, larger than 0.45? No - build the direct comparison with equal places."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Cannot decompose across the tenths to subtract, especially with a zero, in 5.03 - 2.67",
+    "shows_as": "Wrong tenths/hundredths digits, or smaller-from-larger within the decimal places",
+    "next_move": "Model exchanging one whole -> ten tenths, one tenth -> ten hundredths with re-scaled blocks before the digits."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Loses or misplaces the decimal point in the answer, or thinks adding/dropping a trailing zero changes the value",
+    "shows_as": "Answer with the point in the wrong place, or 6.18 written as 6.180 believed to be different/larger",
+    "next_move": "Anchor the point with the estimate ('about 6, so it's 6.18 not 61.8'); establish 6.18 = 6.180."
+   }
+  ]
+ },
+ {
+  "id": "mt_M1tnXqmYbn",
+  "name": "Adding and subtracting (age 10+)",
+  "domain": "Addition & Subtraction",
+  "ages": [
+   10,
+   12
+  ],
+  "description": "Solve addition and subtraction multi-step problems in contexts, deciding which operations and methods to use and why, with numbers up to 10,000,000 and decimals",
+  "evidence": [
+   "Solve a two-step word problem involving addition and subtraction of numbers beyond 1,000,000",
+   "Choose between mental, written, and calculator methods for a multi-step problem and justify the choice",
+   "Interpret a real-life context to identify which addition/subtraction operations are needed across multiple steps"
+  ],
+  "needs": [
+   {
+    "id": "mt_-F_Lv_apzH",
+    "name": "Adding and subtracting (age 9+)",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_Gag_h98jWP",
+    "name": "Reading and writing numbers to 10,000,000",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_JH_6RpNWjr",
+    "name": "Adding and subtracting decimals",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Gives a running total (e.g. the post-March figure) as the final answer, or drops the April-costs step",
+    "shows_as": "Final answer equals an intermediate; a step is missing from the working",
+    "next_move": "Re-read the question; mark all steps on the bar so the last subtraction is not dropped."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Word-spots operations or applies them in the wrong order rather than modelling the situation",
+    "shows_as": "Adds a cost or subtracts a donation; steps out of order",
+    "next_move": "Narrate the story in sequence; each event maps to one signed change on the bar."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Trusts the calculator display without an estimate, so a keying or place-value slip (missed digit, misplaced point) goes unnoticed",
+    "shows_as": "Accepts an answer an order of magnitude off (e.g. 349,455 or 34,945,500) without pause",
+    "next_move": "Build the estimate FIRST; teach the display is only trustworthy if it matches the ballpark."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Over-relies on the calculator for steps doable mentally, or grinds by hand an awkward computation a calculator suits - no reasoned method choice",
+    "shows_as": "Keys in +2,000,000, or laboriously hand-computes the pence figure, without justifying",
+    "next_move": "Discuss method fit step by step; scaffold 'could you do this one in your head?' Do not reteach the arithmetic."
+   }
+  ]
+ },
+ {
+  "id": "mt_9QzSnn8m80",
+  "name": "Positive and Negative Numbers",
+  "domain": "Addition & Subtraction",
+  "ages": [
+   11,
+   13
+  ],
+  "description": "Understand positive and negative numbers as describing quantities with opposite directions or values; use them in context such as temperature, floors in a building, and bank balances",
+  "evidence": [
+   "Represent positive and negative numbers on a number line and explain what zero means in context",
+   "Add a positive or negative number to any integer using number line reasoning",
+   "Subtract a positive or negative number from any integer, understanding that subtracting a negative is equivalent to adding"
+  ],
+  "needs": [
+   {
+    "id": "mt_RVK655t391",
+    "name": "Measuring temperature",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "'Subtracting a negative just makes it more negative' - draws 1 - (-3) moving LEFT, landing on -2",
+    "shows_as": "The translate step: the 1 - (-3) arrow points the wrong way",
+    "next_move": "Model on the line/with debt: subtracting a negative reverses the direction (removing a -3 is the same as adding 3); walk the arrow flip physically."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Conflates the negative sign with the subtraction operation - reads 4 + (-7) as 4 - 7 done arbitrarily, or as 4 + 7, unsure which minus is which",
+    "shows_as": "Misreads the calculation the given arrow shows, or draws 4 + (-7) rightward",
+    "next_move": "Explicitly separate 'negative seven' (a directed quantity) from 'subtract' (a move); use brackets, colour, and gesture for the two roles."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Orders negatives by magnitude, so places -7 to the RIGHT of -3 on the line",
+    "shows_as": "Endpoints placed wrongly; -7 treated as greater than -3",
+    "next_move": "Thermometer / left-of-zero-is-less; the further left, the smaller; contrast -7 and -3 directly."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Believes numbers 'stop' at zero, so an arrow crossing zero confuses or is halted there",
+    "shows_as": "Arrow stops at 0, or the child cannot continue a move through zero",
+    "next_move": "Use a thermometer/lift that continues below zero; count aloud through zero (2, 1, 0, -1, -2)."
+   }
+  ]
+ }
+]

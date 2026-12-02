@@ -1,0 +1,106 @@
+# Sample pack: adding and subtracting fractions that share a denominator.
+# The problems are original. The Spanish has not yet been read by a fluent speaker.
+#
+# Each problem states its answer and carries a check: a few lines of Python that work the
+# answer out. The kit refuses to hand out a pack until every check agrees with its answer.
+grade = 4
+benchmarks = ["MA.4.FR.2.2"]
+
+[title]
+en = "Adding and subtracting with the same denominator"
+es = "Sumar y restar con el mismo denominador"
+
+[focus]
+en = "Adds the denominators as well as the numerators: 3/5 + 4/5 = 7/10."
+es = "Suma los denominadores además de los numeradores: 3/5 + 4/5 = 7/10."
+
+[[problem]]
+id = "p1"
+level = "practice"
+answer = "1 2/5"
+show_as = "mixed"
+check = "answer = Fraction(3, 5) + Fraction(4, 5)"
+
+[problem.unit]
+en = "miles"
+es = "millas"
+
+[problem.text]
+en = "Maya ran 3/5 of a mile before school and 4/5 of a mile after school. How far did she run in all?"
+es = "Maya corrió 3/5 de milla antes de la escuela y 4/5 de milla después de la escuela. ¿Cuánto corrió en total?"
+
+[problem.hints]
+en = [
+  "Both distances are measured in fifths of a mile. What stays the same when you put fifths together?",
+  "Count the fifths: 3 fifths and 4 more fifths.",
+  "7 fifths is more than one whole mile. 5 fifths make 1 mile. How many fifths are left over?",
+]
+es = [
+  "Las dos distancias se miden en quintos de milla. ¿Qué no cambia cuando juntas quintos?",
+  "Cuenta los quintos: 3 quintos y 4 quintos más.",
+  "7 quintos es más de una milla entera. 5 quintos forman 1 milla. ¿Cuántos quintos sobran?",
+]
+
+[[problem]]
+id = "p2"
+level = "stretch"
+answer = "1 1/2"
+show_as = "mixed"
+check = "answer = 2 + Fraction(3, 8) - Fraction(7, 8)"
+# A second way: turn everything into eighths and count them.
+cross_check = '''
+eighths = 2 * 8 + 3 - 7
+answer = Fraction(eighths, 8)
+'''
+
+[problem.unit]
+en = "feet"
+es = "pies"
+
+[problem.text]
+en = "A ribbon is 2 3/8 feet long. Ana cuts off 7/8 of a foot. How long is the ribbon now?"
+es = "Una cinta mide 2 3/8 pies de largo. Ana corta 7/8 de pie. ¿Cuánto mide la cinta ahora?"
+
+[problem.hints]
+en = [
+  "You cannot take 7 eighths from 3 eighths. Where could more eighths come from?",
+  "Trade one whole foot for 8 eighths. How many eighths does the ribbon have in all?",
+  "19 eighths take away 7 eighths leaves 12 eighths. Write that as a mixed number in simplest form.",
+]
+es = [
+  "No puedes quitar 7 octavos de 3 octavos. ¿De dónde podrían salir más octavos?",
+  "Cambia un pie entero por 8 octavos. ¿Cuántos octavos tiene la cinta en total?",
+  "19 octavos menos 7 octavos son 12 octavos. Escríbelo como número mixto en su forma más simple.",
+]
+
+[[problem]]
+id = "p3"
+level = "challenge"
+answer = "4"
+# First way: try every pair of numerators and keep the pairs that work.
+check = '''
+target = 1 + Fraction(1, 9)
+answer = sum(1 for a in range(1, 9) for b in range(a, 9) if Fraction(a, 9) + Fraction(b, 9) == target)
+'''
+# Second way: the numerators must add to 10, so the smaller one runs from 10 - 8 up to 10 / 2.
+cross_check = '''
+smallest = 10 - 8
+largest = 10 // 2
+answer = largest - smallest + 1
+'''
+
+[problem.text]
+en = "Two fractions each have a denominator of 9. Each numerator is a whole number from 1 to 8. Their sum is exactly 1 1/9. How many different pairs of fractions are there? (4/9 with 6/9 is the same pair as 6/9 with 4/9.)"
+es = "Dos fracciones tienen denominador 9. Cada numerador es un número entero del 1 al 8. Su suma es exactamente 1 1/9. ¿Cuántos pares distintos de fracciones hay? (4/9 con 6/9 es el mismo par que 6/9 con 4/9.)"
+
+[problem.hints]
+en = [
+  "Write 1 1/9 as a number of ninths.",
+  "The two numerators must add up to 10. Neither can be bigger than 8.",
+  "List the pairs in order, starting with the smallest numerator that works: 2 and 8, then 3 and 7. Keep going until the pairs would repeat.",
+]
+es = [
+  "Escribe 1 1/9 como una cantidad de novenos.",
+  "Los dos numeradores deben sumar 10. Ninguno puede ser mayor que 8.",
+  "Haz una lista ordenada de los pares, empezando por el numerador más pequeño que sirve: 2 y 8, luego 3 y 7. Sigue hasta que los pares se repitan.",
+]

@@ -1,0 +1,10011 @@
+{
+ "source": "Marble os-taxonomy, ODbL 1.0. See NOTICE.md.",
+ "topics": {
+  "mt_KJeEeTutJI": {
+   "name": "2-D shapes",
+   "domain": "Geometry",
+   "ages": [
+    3,
+    8
+   ],
+   "needs": []
+  },
+  "mt_UQnAFPs83F": {
+   "name": "Adding two two-digit numbers",
+   "domain": "Addition & Subtraction",
+   "ages": [
+    3,
+    8
+   ],
+   "needs": [
+    [
+     "mt_AKAtWEwpcj",
+     "hard"
+    ],
+    [
+     "mt_I5j1ZWo2cn",
+     "hard"
+    ]
+   ]
+  },
+  "mt_DLcEzmmj2r": {
+   "name": "Addition and subtraction word problems",
+   "domain": "Measurement",
+   "ages": [
+    3,
+    8
+   ],
+   "needs": [
+    [
+     "mt_cChv2j_-Da",
+     "soft"
+    ],
+    [
+     "mt_xWg0lI_gG4",
+     "hard"
+    ]
+   ]
+  },
+  "mt_2VR963szuk": {
+   "name": "Building & Drawing Shapes",
+   "domain": "Geometry",
+   "ages": [
+    3,
+    8
+   ],
+   "needs": [
+    [
+     "mt_yGv8doDAmp",
+     "hard"
+    ]
+   ]
+  },
+  "mt_U0waNfD8PB": {
+   "name": "Comparing and ordering numbers",
+   "domain": "Number Representation & Place Value",
+   "ages": [
+    3,
+    8
+   ],
+   "needs": [
+    [
+     "mt_THl9GLxwoL",
+     "hard"
+    ]
+   ]
+  },
+  "mt_0ZDouU664X": {
+   "name": "Counting big collections in groups",
+   "domain": "Counting & Cardinality",
+   "ages": [
+    3,
+    8
+   ],
+   "needs": [
+    [
+     "mt_nvdpxAJTBG",
+     "hard"
+    ],
+    [
+     "mt_PZ909yPrEC",
+     "soft"
+    ],
+    [
+     "mt_t9BICauBSI",
+     "soft"
+    ]
+   ]
+  },
+  "mt_nvdpxAJTBG": {
+   "name": "Counting in 2s",
+   "domain": "Counting & Cardinality",
+   "ages": [
+    3,
+    8
+   ],
+   "needs": [
+    [
+     "mt_M5PPDJStGm",
+     "hard"
+    ]
+   ]
+  },
+  "mt_lMz9nAs7VO": {
+   "name": "Early Maths Vocabulary",
+   "domain": "Mathematical Thinking",
+   "ages": [
+    3,
+    8
+   ],
+   "needs": [
+    [
+     "mt__h7hvT4tEb",
+     "soft"
+    ],
+    [
+     "mt_qeZYF6HZ4o",
+     "soft"
+    ]
+   ]
+  },
+  "mt_cChv2j_-Da": {
+   "name": "Fluent adding and subtracting within 100",
+   "domain": "Addition & Subtraction",
+   "ages": [
+    3,
+    8
+   ],
+   "needs": [
+    [
+     "mt_glPPG-kTQY",
+     "hard"
+    ],
+    [
+     "mt__t4afSyZRm",
+     "hard"
+    ]
+   ]
+  },
+  "mt_rCy4qtUwuT": {
+   "name": "Formulating mathematical problems",
+   "domain": "Mathematical Thinking",
+   "ages": [
+    3,
+    8
+   ],
+   "needs": [
+    [
+     "mt_fLOkq-HfPB",
+     "soft"
+    ],
+    [
+     "mt_lMz9nAs7VO",
+     "soft"
+    ]
+   ]
+  },
+  "mt_6J1wmCWf41": {
+   "name": "Money Addition & Subtraction",
+   "domain": "Measurement",
+   "ages": [
+    3,
+    8
+   ],
+   "needs": [
+    [
+     "mt_AF2BeFQwfX",
+     "hard"
+    ]
+   ]
+  },
+  "mt_qeZYF6HZ4o": {
+   "name": "Positional Language",
+   "domain": "Geometry",
+   "ages": [
+    3,
+    8
+   ],
+   "needs": []
+  },
+  "mt_M5PPDJStGm": {
+   "name": "Rote counting to 100",
+   "domain": "Counting & Cardinality",
+   "ages": [
+    3,
+    8
+   ],
+   "needs": []
+  },
+  "mt_xppl18avyY": {
+   "name": "Sorting into categories",
+   "domain": "Data & Statistics",
+   "ages": [
+    3,
+    8
+   ],
+   "needs": [
+    [
+     "mt__h7hvT4tEb",
+     "soft"
+    ]
+   ]
+  },
+  "mt_THl9GLxwoL": {
+   "name": "The two digits of a two-digit number",
+   "domain": "Number Representation & Place Value",
+   "ages": [
+    3,
+    8
+   ],
+   "needs": []
+  },
+  "mt_tVvZVWO5d6": {
+   "name": "Using a calendar",
+   "domain": "Measurement",
+   "ages": [
+    3,
+    8
+   ],
+   "needs": [
+    [
+     "mt_bj1YCgNWUx",
+     "hard"
+    ],
+    [
+     "mt_EXlmTURK_o",
+     "soft"
+    ]
+   ]
+  },
+  "mt_Qcp2d_kuta": {
+   "name": "3-D shapes",
+   "domain": "Geometry",
+   "ages": [
+    3,
+    9
+   ],
+   "needs": []
+  },
+  "mt_pbuhUQJjtt": {
+   "name": "Money notation and units",
+   "domain": "Measurement",
+   "ages": [
+    3,
+    9
+   ],
+   "needs": [
+    [
+     "mt_cPZwlUk8Nd",
+     "soft"
+    ]
+   ]
+  },
+  "mt_JEtvvsAQjQ": {
+   "name": "Sorting data by two attributes",
+   "domain": "Data & Statistics",
+   "ages": [
+    3,
+    9
+   ],
+   "needs": [
+    [
+     "mt_c29FaCTNsx",
+     "soft"
+    ],
+    [
+     "mt_fEuoBYw6bU",
+     "soft"
+    ],
+    [
+     "mt_ylXdiVRAYv",
+     "hard"
+    ]
+   ]
+  },
+  "mt_LpSuPgL31x": {
+   "name": "Division as equal sharing",
+   "domain": "Multiplication & Division",
+   "ages": [
+    3,
+    10
+   ],
+   "needs": []
+  },
+  "mt_PZ909yPrEC": {
+   "name": "Multiplication as repeated addition",
+   "domain": "Multiplication & Division",
+   "ages": [
+    3,
+    10
+   ],
+   "needs": [
+    [
+     "mt_nvdpxAJTBG",
+     "soft"
+    ]
+   ]
+  },
+  "mt_mQcWGh02no": {
+   "name": "Choosing the right strategy",
+   "domain": "Mathematical Thinking",
+   "ages": [
+    3,
+    11
+   ],
+   "needs": [
+    [
+     "mt_e4x3l2JeLI",
+     "soft"
+    ],
+    [
+     "mt_SrrsLiJkr3",
+     "soft"
+    ]
+   ]
+  },
+  "mt__N55B7u7HD": {
+   "name": "Measuring and recording durations",
+   "domain": "Measurement",
+   "ages": [
+    3,
+    11
+   ],
+   "needs": [
+    [
+     "mt_TcG90kS8nu",
+     "soft"
+    ]
+   ]
+  },
+  "mt_e4x3l2JeLI": {
+   "name": "Measuring length (age 7+)",
+   "domain": "Measurement",
+   "ages": [
+    3,
+    11
+   ],
+   "needs": [
+    [
+     "mt_cqSf213hSa",
+     "hard"
+    ],
+    [
+     "mt_DOe893F6gN",
+     "soft"
+    ]
+   ]
+  },
+  "mt_WXW0hjNhph": {
+   "name": "Patterns & Sequences",
+   "domain": "Geometry",
+   "ages": [
+    3,
+    11
+   ],
+   "needs": [
+    [
+     "mt_M5PPDJStGm",
+     "soft"
+    ],
+    [
+     "mt_nvdpxAJTBG",
+     "soft"
+    ]
+   ]
+  },
+  "mt_fEuoBYw6bU": {
+   "name": "Sorting 2-D and 3-D shapes",
+   "domain": "Geometry",
+   "ages": [
+    3,
+    11
+   ],
+   "needs": [
+    [
+     "mt_Mnodea7mG_",
+     "soft"
+    ],
+    [
+     "mt_Qcp2d_kuta",
+     "hard"
+    ],
+    [
+     "mt_sBcRdUfAzV",
+     "hard"
+    ],
+    [
+     "mt_yGv8doDAmp",
+     "soft"
+    ]
+   ]
+  },
+  "mt_DOe893F6gN": {
+   "name": "Choosing measurement units",
+   "domain": "Measurement",
+   "ages": [
+    3,
+    12
+   ],
+   "needs": [
+    [
+     "mt_4lp_b5Pzik",
+     "hard"
+    ],
+    [
+     "mt_KaF0SQvaiu",
+     "hard"
+    ],
+    [
+     "mt_zd0YkB3xNj",
+     "hard"
+    ]
+   ]
+  },
+  "mt_f67qGDhyfi": {
+   "name": "Connecting maths to real life",
+   "domain": "Mathematical Thinking",
+   "ages": [
+    3,
+    13
+   ],
+   "needs": [
+    [
+     "mt_1VSfm9yiLn",
+     "soft"
+    ],
+    [
+     "mt_3JgrHY221M",
+     "soft"
+    ],
+    [
+     "mt_fLOkq-HfPB",
+     "hard"
+    ]
+   ]
+  },
+  "mt_W3VOAuFwVw": {
+   "name": "Describing growing number patterns",
+   "domain": "Algebra",
+   "ages": [
+    3,
+    13
+   ],
+   "needs": [
+    [
+     "mt_aHAM29nidj",
+     "soft"
+    ],
+    [
+     "mt_nvdpxAJTBG",
+     "hard"
+    ],
+    [
+     "mt_ZjIFGc6zPW",
+     "soft"
+    ]
+   ]
+  },
+  "mt_ZjIFGc6zPW": {
+   "name": "Finding the repeating unit",
+   "domain": "Algebra",
+   "ages": [
+    3,
+    13
+   ],
+   "needs": [
+    [
+     "mt_WXW0hjNhph",
+     "hard"
+    ]
+   ]
+  },
+  "mt_TMoHjMhRS2": {
+   "name": "Precise Maths Communication",
+   "domain": "Mathematical Thinking",
+   "ages": [
+    3,
+    13
+   ],
+   "needs": [
+    [
+     "mt_lMz9nAs7VO",
+     "hard"
+    ],
+    [
+     "mt_oIzycTBeE4",
+     "soft"
+    ],
+    [
+     "mt_U0waNfD8PB",
+     "soft"
+    ]
+   ]
+  },
+  "mt_x8TshvbbQT": {
+   "name": "Reading and writing numbers to 100",
+   "domain": "Number Representation & Place Value",
+   "ages": [
+    3,
+    13
+   ],
+   "needs": [
+    [
+     "mt_fR0UtsSREU",
+     "hard"
+    ],
+    [
+     "mt_M5PPDJStGm",
+     "hard"
+    ]
+   ]
+  },
+  "mt_fLOkq-HfPB": {
+   "name": "Using objects to model real problems",
+   "domain": "Mathematical Thinking",
+   "ages": [
+    3,
+    13
+   ],
+   "needs": [
+    [
+     "mt_xppl18avyY",
+     "soft"
+    ]
+   ]
+  },
+  "mt_uhuxX8sg9f": {
+   "name": "Comparing Lengths & Heights",
+   "domain": "Measurement",
+   "ages": [
+    4,
+    8
+   ],
+   "needs": []
+  },
+  "mt__h7hvT4tEb": {
+   "name": "Comparing groups: more or fewer",
+   "domain": "Counting & Cardinality",
+   "ages": [
+    4,
+    8
+   ],
+   "needs": []
+  },
+  "mt_-vvVxpOHG2": {
+   "name": "Ordering Events in Time",
+   "domain": "Measurement",
+   "ages": [
+    4,
+    8
+   ],
+   "needs": []
+  },
+  "mt_nyK25mNOeR": {
+   "name": "Showing Your Working",
+   "domain": "Mathematical Thinking",
+   "ages": [
+    4,
+    8
+   ],
+   "needs": []
+  },
+  "mt_TcG90kS8nu": {
+   "name": "Time comparison words",
+   "domain": "Measurement",
+   "ages": [
+    4,
+    8
+   ],
+   "needs": []
+  },
+  "mt_zkFbMLpu3U": {
+   "name": "Comparing Capacity",
+   "domain": "Measurement",
+   "ages": [
+    4,
+    9
+   ],
+   "needs": []
+  },
+  "mt_-P1kdZhHbL": {
+   "name": "Measuring mass and weight (age 4+)",
+   "domain": "Measurement",
+   "ages": [
+    4,
+    9
+   ],
+   "needs": []
+  },
+  "mt_yGv8doDAmp": {
+   "name": "3-D shapes (age 5+)",
+   "domain": "Geometry",
+   "ages": [
+    4,
+    11
+   ],
+   "needs": [
+    [
+     "mt_KJeEeTutJI",
+     "hard"
+    ],
+    [
+     "mt_Qcp2d_kuta",
+     "hard"
+    ]
+   ]
+  },
+  "mt_PgsHGYJMH-": {
+   "name": "Representing Addition and Subtraction",
+   "domain": "Addition & Subtraction",
+   "ages": [
+    4,
+    13
+   ],
+   "needs": []
+  },
+  "mt_bj1YCgNWUx": {
+   "name": "Days, Weeks, Months & Years",
+   "domain": "Measurement",
+   "ages": [
+    5,
+    8
+   ],
+   "needs": [
+    [
+     "mt_-vvVxpOHG2",
+     "hard"
+    ]
+   ]
+  },
+  "mt_g3W0mdADVu": {
+   "name": "Finding halves and quarters (age 5+)",
+   "domain": "Fractions",
+   "ages": [
+    5,
+    8
+   ],
+   "needs": [
+    [
+     "mt_-hTTat0mBR",
+     "hard"
+    ]
+   ]
+  },
+  "mt_9IzhGUZ30z": {
+   "name": "Number Words to Twenty",
+   "domain": "Number Representation & Place Value",
+   "ages": [
+    5,
+    8
+   ],
+   "needs": [
+    [
+     "mt_fR0UtsSREU",
+     "hard"
+    ]
+   ]
+  },
+  "mt_s2mfRBoTal": {
+   "name": "Number bonds",
+   "domain": "Addition & Subtraction",
+   "ages": [
+    5,
+    8
+   ],
+   "needs": []
+  },
+  "mt_fR0UtsSREU": {
+   "name": "Reading and writing numbers to 20",
+   "domain": "Number Representation & Place Value",
+   "ages": [
+    5,
+    8
+   ],
+   "needs": []
+  },
+  "mt_t9BICauBSI": {
+   "name": "Subitising to 5",
+   "domain": "Counting & Cardinality",
+   "ages": [
+    5,
+    8
+   ],
+   "needs": []
+  },
+  "mt_-hTTat0mBR": {
+   "name": "What Is a Half?",
+   "domain": "Fractions",
+   "ages": [
+    5,
+    8
+   ],
+   "needs": [
+    [
+     "mt_LpSuPgL31x",
+     "hard"
+    ]
+   ]
+  },
+  "mt_RFeVlw0QvX": {
+   "name": "Finding efficient methods",
+   "domain": "Mathematical Thinking",
+   "ages": [
+    5,
+    9
+   ],
+   "needs": [
+    [
+     "mt_nvdpxAJTBG",
+     "soft"
+    ]
+   ]
+  },
+  "mt_xACS3rWWDp": {
+   "name": "Halves & Quarters of Shapes",
+   "domain": "Fractions",
+   "ages": [
+    5,
+    9
+   ],
+   "needs": [
+    [
+     "mt_g3W0mdADVu",
+     "hard"
+    ],
+    [
+     "mt_-hTTat0mBR",
+     "hard"
+    ],
+    [
+     "mt_PZ909yPrEC",
+     "soft"
+    ]
+   ]
+  },
+  "mt_uG2mjHFOlO": {
+   "name": "Spotting mathematical patterns",
+   "domain": "Mathematical Thinking",
+   "ages": [
+    5,
+    9
+   ],
+   "needs": []
+  },
+  "mt_0XxyaQLRhn": {
+   "name": "Telling Time: Hours and Half Hours",
+   "domain": "Measurement",
+   "ages": [
+    5,
+    9
+   ],
+   "needs": [
+    [
+     "mt_fR0UtsSREU",
+     "hard"
+    ],
+    [
+     "mt_-hTTat0mBR",
+     "soft"
+    ],
+    [
+     "mt__N55B7u7HD",
+     "soft"
+    ]
+   ]
+  },
+  "mt_GRWwTDZ3wD": {
+   "name": "Arrays for multiplication",
+   "domain": "Multiplication & Division",
+   "ages": [
+    5,
+    10
+   ],
+   "needs": [
+    [
+     "mt_LpSuPgL31x",
+     "hard"
+    ],
+    [
+     "mt_PZ909yPrEC",
+     "hard"
+    ]
+   ]
+  },
+  "mt_cPZwlUk8Nd": {
+   "name": "Coin Values",
+   "domain": "Measurement",
+   "ages": [
+    5,
+    10
+   ],
+   "needs": [
+    [
+     "mt_fR0UtsSREU",
+     "hard"
+    ]
+   ]
+  },
+  "mt_KaF0SQvaiu": {
+   "name": "Measuring length and height (age 5+)",
+   "domain": "Measurement",
+   "ages": [
+    5,
+    11
+   ],
+   "needs": [
+    [
+     "mt_uhuxX8sg9f",
+     "hard"
+    ]
+   ]
+  },
+  "mt_zd0YkB3xNj": {
+   "name": "Measuring mass and weight",
+   "domain": "Measurement",
+   "ages": [
+    5,
+    11
+   ],
+   "needs": [
+    [
+     "mt_-P1kdZhHbL",
+     "hard"
+    ]
+   ]
+  },
+  "mt_Y9XKzLrUAZ": {
+   "name": "Turns & Directions",
+   "domain": "Geometry",
+   "ages": [
+    5,
+    11
+   ],
+   "needs": [
+    [
+     "mt_-hTTat0mBR",
+     "soft"
+    ],
+    [
+     "mt_qeZYF6HZ4o",
+     "hard"
+    ]
+   ]
+  },
+  "mt_4lp_b5Pzik": {
+   "name": "Capacity and volume",
+   "domain": "Measurement",
+   "ages": [
+    5,
+    13
+   ],
+   "needs": [
+    [
+     "mt_zkFbMLpu3U",
+     "hard"
+    ]
+   ]
+  },
+  "mt_20WfHhnL39": {
+   "name": "Hands-On Problem Solving",
+   "domain": "Mathematical Thinking",
+   "ages": [
+    5,
+    13
+   ],
+   "needs": []
+  },
+  "mt_WkKkb7W9Qd": {
+   "name": "Making Sense of Problems",
+   "domain": "Mathematical Thinking",
+   "ages": [
+    5,
+    13
+   ],
+   "needs": []
+  },
+  "mt_c29FaCTNsx": {
+   "name": "Pictograms and tally charts",
+   "domain": "Data & Statistics",
+   "ages": [
+    5,
+    13
+   ],
+   "needs": [
+    [
+     "mt_xppl18avyY",
+     "hard"
+    ]
+   ]
+  },
+  "mt_IM1G_7QzTa": {
+   "name": "Real-World to Maths Connections",
+   "domain": "Mathematical Thinking",
+   "ages": [
+    5,
+    13
+   ],
+   "needs": [
+    [
+     "mt_PgsHGYJMH-",
+     "soft"
+    ]
+   ]
+  },
+  "mt_kw7xmp68rU": {
+   "name": "10 More or 10 Less",
+   "domain": "Number Representation & Place Value",
+   "ages": [
+    6,
+    8
+   ],
+   "needs": [
+    [
+     "mt_THl9GLxwoL",
+     "hard"
+    ]
+   ]
+  },
+  "mt_glPPG-kTQY": {
+   "name": "Adding within 100",
+   "domain": "Addition & Subtraction",
+   "ages": [
+    6,
+    8
+   ],
+   "needs": [
+    [
+     "mt_m1W6nTQJ2b",
+     "hard"
+    ],
+    [
+     "mt_THl9GLxwoL",
+     "hard"
+    ]
+   ]
+  },
+  "mt_PpWSHA-0kv": {
+   "name": "Addition and subtraction strategies",
+   "domain": "Addition & Subtraction",
+   "ages": [
+    6,
+    8
+   ],
+   "needs": []
+  },
+  "mt_m1W6nTQJ2b": {
+   "name": "Addition and subtraction within 20",
+   "domain": "Addition & Subtraction",
+   "ages": [
+    6,
+    8
+   ],
+   "needs": []
+  },
+  "mt_bnwHo5wfCD": {
+   "name": "Comparing mass and capacity indirectly",
+   "domain": "Measurement",
+   "ages": [
+    6,
+    8
+   ],
+   "needs": [
+    [
+     "mt_-P1kdZhHbL",
+     "hard"
+    ],
+    [
+     "mt_zkFbMLpu3U",
+     "hard"
+    ]
+   ]
+  },
+  "mt_aHAM29nidj": {
+   "name": "Counting forwards and backwards",
+   "domain": "Counting & Cardinality",
+   "ages": [
+    6,
+    8
+   ],
+   "needs": [
+    [
+     "mt_nvdpxAJTBG",
+     "hard"
+    ]
+   ]
+  },
+  "mt_OkSJfrmFb_": {
+   "name": "Counting forwards and backwards (age 6+)",
+   "domain": "Counting & Cardinality",
+   "ages": [
+    6,
+    8
+   ],
+   "needs": [
+    [
+     "mt_nvdpxAJTBG",
+     "hard"
+    ],
+    [
+     "mt_THl9GLxwoL",
+     "hard"
+    ]
+   ]
+  },
+  "mt_hyvHv2BCwb": {
+   "name": "Decomposing a shape into more equal shares",
+   "domain": "Fractions",
+   "ages": [
+    6,
+    8
+   ],
+   "needs": [
+    [
+     "mt_xACS3rWWDp",
+     "hard"
+    ]
+   ]
+  },
+  "mt_T76hKqXf0z": {
+   "name": "Grouping numbers to add",
+   "domain": "Addition & Subtraction",
+   "ages": [
+    6,
+    8
+   ],
+   "needs": [
+    [
+     "mt_QCgbiVrwnp",
+     "hard"
+    ]
+   ]
+  },
+  "mt_skYly2Qm01": {
+   "name": "Measuring length",
+   "domain": "Measurement",
+   "ages": [
+    6,
+    8
+   ],
+   "needs": [
+    [
+     "mt_uhuxX8sg9f",
+     "hard"
+    ]
+   ]
+  },
+  "mt_VhBH8wrFC6": {
+   "name": "Picture & Bar Graphs",
+   "domain": "Data & Statistics",
+   "ages": [
+    6,
+    8
+   ],
+   "needs": [
+    [
+     "mt_ylXdiVRAYv",
+     "hard"
+    ]
+   ]
+  },
+  "mt_ylXdiVRAYv": {
+   "name": "Sorting Data into Categories",
+   "domain": "Data & Statistics",
+   "ages": [
+    6,
+    8
+   ],
+   "needs": [
+    [
+     "mt_c29FaCTNsx",
+     "soft"
+    ],
+    [
+     "mt_u5HkSxZECM",
+     "soft"
+    ],
+    [
+     "mt_xppl18avyY",
+     "hard"
+    ]
+   ]
+  },
+  "mt_HNOPGJYiRK": {
+   "name": "Telling time to 5 minutes",
+   "domain": "Measurement",
+   "ages": [
+    6,
+    8
+   ],
+   "needs": [
+    [
+     "mt_0XxyaQLRhn",
+     "hard"
+    ],
+    [
+     "mt_nvdpxAJTBG",
+     "soft"
+    ]
+   ]
+  },
+  "mt_UooUHC_V7U": {
+   "name": "2-D faces on 3-D shapes",
+   "domain": "Geometry",
+   "ages": [
+    6,
+    9
+   ],
+   "needs": [
+    [
+     "mt_KJeEeTutJI",
+     "hard"
+    ],
+    [
+     "mt_Qcp2d_kuta",
+     "hard"
+    ]
+   ]
+  },
+  "mt_8gy7uxRlF6": {
+   "name": "A Hundred Is Ten Tens",
+   "domain": "Number Representation & Place Value",
+   "ages": [
+    6,
+    9
+   ],
+   "needs": [
+    [
+     "mt_THl9GLxwoL",
+     "hard"
+    ]
+   ]
+  },
+  "mt_I5j1ZWo2cn": {
+   "name": "Adding and subtracting tens mentally",
+   "domain": "Addition & Subtraction",
+   "ages": [
+    6,
+    9
+   ],
+   "needs": [
+    [
+     "mt_kw7xmp68rU",
+     "hard"
+    ],
+    [
+     "mt_THl9GLxwoL",
+     "hard"
+    ]
+   ]
+  },
+  "mt_AF2BeFQwfX": {
+   "name": "Adding money and giving change",
+   "domain": "Measurement",
+   "ages": [
+    6,
+    9
+   ],
+   "needs": [
+    [
+     "mt_pbuhUQJjtt",
+     "hard"
+    ]
+   ]
+  },
+  "mt_C9ZfT-4cgn": {
+   "name": "Commutative Multiplication",
+   "domain": "Multiplication & Division",
+   "ages": [
+    6,
+    9
+   ],
+   "needs": [
+    [
+     "mt_GRWwTDZ3wD",
+     "soft"
+    ],
+    [
+     "mt_PZ909yPrEC",
+     "hard"
+    ]
+   ]
+  },
+  "mt_3e_PQxwC12": {
+   "name": "Fluent addition and subtraction",
+   "domain": "Addition & Subtraction",
+   "ages": [
+    6,
+    9
+   ],
+   "needs": [
+    [
+     "mt_m1W6nTQJ2b",
+     "hard"
+    ],
+    [
+     "mt_THl9GLxwoL",
+     "soft"
+    ]
+   ]
+  },
+  "mt_vKcxX6iNOA": {
+   "name": "Fraction Notation",
+   "domain": "Fractions",
+   "ages": [
+    6,
+    9
+   ],
+   "needs": []
+  },
+  "mt_cFltwUQi-d": {
+   "name": "Fractions of amounts",
+   "domain": "Fractions",
+   "ages": [
+    6,
+    9
+   ],
+   "needs": [
+    [
+     "mt_g3W0mdADVu",
+     "hard"
+    ],
+    [
+     "mt_-hTTat0mBR",
+     "hard"
+    ],
+    [
+     "mt_LpSuPgL31x",
+     "soft"
+    ],
+    [
+     "mt_vKcxX6iNOA",
+     "hard"
+    ]
+   ]
+  },
+  "mt_gC-6JXAG5S": {
+   "name": "Halves, quarters and eighths",
+   "domain": "Fractions",
+   "ages": [
+    6,
+    9
+   ],
+   "needs": [
+    [
+     "mt_hyvHv2BCwb",
+     "soft"
+    ],
+    [
+     "mt_xACS3rWWDp",
+     "hard"
+    ]
+   ]
+  },
+  "mt_cqSf213hSa": {
+   "name": "Measuring length (age 6+)",
+   "domain": "Measurement",
+   "ages": [
+    6,
+    9
+   ],
+   "needs": [
+    [
+     "mt_KaF0SQvaiu",
+     "soft"
+    ],
+    [
+     "mt_skYly2Qm01",
+     "soft"
+    ],
+    [
+     "mt_uhuxX8sg9f",
+     "hard"
+    ]
+   ]
+  },
+  "mt_2XDGT5tei1": {
+   "name": "Number of minutes in an hour",
+   "domain": "Measurement",
+   "ages": [
+    6,
+    9
+   ],
+   "needs": [
+    [
+     "mt__N55B7u7HD",
+     "soft"
+    ]
+   ]
+  },
+  "mt_u5HkSxZECM": {
+   "name": "Pictograms and tally charts (age 6+)",
+   "domain": "Data & Statistics",
+   "ages": [
+    6,
+    9
+   ],
+   "needs": [
+    [
+     "mt_c29FaCTNsx",
+     "hard"
+    ]
+   ]
+  },
+  "mt_zOWwLxa77y": {
+   "name": "Reading ×, ÷, and = Symbols",
+   "domain": "Multiplication & Division",
+   "ages": [
+    6,
+    9
+   ],
+   "needs": [
+    [
+     "mt_LpSuPgL31x",
+     "hard"
+    ],
+    [
+     "mt_PZ909yPrEC",
+     "hard"
+    ]
+   ]
+  },
+  "mt_Bt-iORUzdO": {
+   "name": "Renaming two-digit numbers",
+   "domain": "Number Representation & Place Value",
+   "ages": [
+    6,
+    9
+   ],
+   "needs": [
+    [
+     "mt_THl9GLxwoL",
+     "hard"
+    ]
+   ]
+  },
+  "mt_9L3NQqgqRd": {
+   "name": "Representing numbers to 120",
+   "domain": "Number Representation & Place Value",
+   "ages": [
+    6,
+    9
+   ],
+   "needs": [
+    [
+     "mt_8gy7uxRlF6",
+     "soft"
+    ],
+    [
+     "mt_THl9GLxwoL",
+     "hard"
+    ]
+   ]
+  },
+  "mt_8OAGVdeTJ_": {
+   "name": "Understanding angles",
+   "domain": "Geometry",
+   "ages": [
+    6,
+    9
+   ],
+   "needs": [
+    [
+     "mt_sBcRdUfAzV",
+     "soft"
+    ],
+    [
+     "mt_TdV9YGJEoY",
+     "hard"
+    ]
+   ]
+  },
+  "mt_sBcRdUfAzV": {
+   "name": "2-D shapes (age 6+)",
+   "domain": "Geometry",
+   "ages": [
+    6,
+    10
+   ],
+   "needs": [
+    [
+     "mt_KJeEeTutJI",
+     "hard"
+    ],
+    [
+     "mt_yGv8doDAmp",
+     "hard"
+    ]
+   ]
+  },
+  "mt_IfEgu0X449": {
+   "name": "Comparing fractions",
+   "domain": "Fractions",
+   "ages": [
+    6,
+    10
+   ],
+   "needs": [
+    [
+     "mt_g3W0mdADVu",
+     "hard"
+    ],
+    [
+     "mt_hyvHv2BCwb",
+     "soft"
+    ],
+    [
+     "mt_Kr3IyA6m-O",
+     "soft"
+    ]
+   ]
+  },
+  "mt_iFFKZd-Vgv": {
+   "name": "Likelihood Language",
+   "domain": "Probability",
+   "ages": [
+    6,
+    10
+   ],
+   "needs": []
+  },
+  "mt_AKAtWEwpcj": {
+   "name": "Mental addition and subtraction (age 6+)",
+   "domain": "Addition & Subtraction",
+   "ages": [
+    6,
+    10
+   ],
+   "needs": [
+    [
+     "mt_THl9GLxwoL",
+     "hard"
+    ]
+   ]
+  },
+  "mt_0u4KLbvBa1": {
+   "name": "Odd and even numbers",
+   "domain": "Multiplication & Division",
+   "ages": [
+    6,
+    10
+   ],
+   "needs": [
+    [
+     "mt_LpSuPgL31x",
+     "hard"
+    ],
+    [
+     "mt_nvdpxAJTBG",
+     "soft"
+    ]
+   ]
+  },
+  "mt_Xp-rj46S2w": {
+   "name": "Partitioning shapes into equal shares",
+   "domain": "Fractions",
+   "ages": [
+    6,
+    10
+   ],
+   "needs": [
+    [
+     "mt_hyvHv2BCwb",
+     "soft"
+    ],
+    [
+     "mt_xACS3rWWDp",
+     "hard"
+    ]
+   ]
+  },
+  "mt_HhuSDxwDNM": {
+   "name": "Times tables",
+   "domain": "Multiplication & Division",
+   "ages": [
+    6,
+    10
+   ],
+   "needs": [
+    [
+     "mt_nvdpxAJTBG",
+     "hard"
+    ],
+    [
+     "mt_PZ909yPrEC",
+     "hard"
+    ]
+   ]
+  },
+  "mt_vJUa62bxeR": {
+   "name": "2-D shapes (age 7+)",
+   "domain": "Geometry",
+   "ages": [
+    6,
+    11
+   ],
+   "needs": [
+    [
+     "mt_Mnodea7mG_",
+     "hard"
+    ],
+    [
+     "mt_sBcRdUfAzV",
+     "hard"
+    ]
+   ]
+  },
+  "mt_QNxFnxikCN": {
+   "name": "Building with 3-D Shapes",
+   "domain": "Geometry",
+   "ages": [
+    6,
+    11
+   ],
+   "needs": [
+    [
+     "mt_2VR963szuk",
+     "soft"
+    ],
+    [
+     "mt_Qcp2d_kuta",
+     "hard"
+    ]
+   ]
+  },
+  "mt_6XCURuNwPw": {
+   "name": "Comparing and ordering durations",
+   "domain": "Measurement",
+   "ages": [
+    6,
+    11
+   ],
+   "needs": [
+    [
+     "mt__N55B7u7HD",
+     "soft"
+    ],
+    [
+     "mt_TcG90kS8nu",
+     "hard"
+    ]
+   ]
+  },
+  "mt_MqqR7VUoz1": {
+   "name": "Composing Shapes",
+   "domain": "Geometry",
+   "ages": [
+    6,
+    11
+   ],
+   "needs": [
+    [
+     "mt_KJeEeTutJI",
+     "hard"
+    ]
+   ]
+  },
+  "mt_B1lPmwJz0h": {
+   "name": "Congruent shapes and objects by matching",
+   "domain": "Geometry",
+   "ages": [
+    6,
+    11
+   ],
+   "needs": [
+    [
+     "mt_8OAGVdeTJ_",
+     "hard"
+    ],
+    [
+     "mt_Mnodea7mG_",
+     "soft"
+    ],
+    [
+     "mt_Qcp2d_kuta",
+     "hard"
+    ],
+    [
+     "mt_sBcRdUfAzV",
+     "hard"
+    ]
+   ]
+  },
+  "mt_OzRZ89GrQW": {
+   "name": "Estimating Lengths",
+   "domain": "Measurement",
+   "ages": [
+    6,
+    11
+   ],
+   "needs": [
+    [
+     "mt_cqSf213hSa",
+     "hard"
+    ],
+    [
+     "mt_e4x3l2JeLI",
+     "soft"
+    ]
+   ]
+  },
+  "mt_NSC3LT_-ch": {
+   "name": "Estimating capacity",
+   "domain": "Measurement",
+   "ages": [
+    6,
+    11
+   ],
+   "needs": [
+    [
+     "mt_4lp_b5Pzik",
+     "soft"
+    ],
+    [
+     "mt_6oxQPNLHNv",
+     "soft"
+    ],
+    [
+     "mt_mFJ-2ZF6Tk",
+     "soft"
+    ],
+    [
+     "mt_zkFbMLpu3U",
+     "hard"
+    ]
+   ]
+  },
+  "mt_hR2Y7NhMSY": {
+   "name": "Lines of symmetry",
+   "domain": "Geometry",
+   "ages": [
+    6,
+    11
+   ],
+   "needs": [
+    [
+     "mt_hRZyKvz1KN",
+     "soft"
+    ],
+    [
+     "mt_sBcRdUfAzV",
+     "hard"
+    ],
+    [
+     "mt_SH7QgFl8-v",
+     "soft"
+    ]
+   ]
+  },
+  "mt_jHv4BgRK8B": {
+   "name": "Measuring with different units",
+   "domain": "Measurement",
+   "ages": [
+    6,
+    11
+   ],
+   "needs": [
+    [
+     "mt_e4x3l2JeLI",
+     "soft"
+    ]
+   ]
+  },
+  "mt_6xNmQLzuqm": {
+   "name": "Understanding Area",
+   "domain": "Measurement",
+   "ages": [
+    6,
+    11
+   ],
+   "needs": [
+    [
+     "mt_e4x3l2JeLI",
+     "soft"
+    ]
+   ]
+  },
+  "mt_3JgrHY221M": {
+   "name": "Unknown in Addition & Subtraction",
+   "domain": "Addition & Subtraction",
+   "ages": [
+    6,
+    11
+   ],
+   "needs": [
+    [
+     "mt_ehGS_uVSJv",
+     "soft"
+    ],
+    [
+     "mt_H4BfdHIdhD",
+     "soft"
+    ],
+    [
+     "mt_oIzycTBeE4",
+     "hard"
+    ]
+   ]
+  },
+  "mt_gtTl3R5buH": {
+   "name": "What Multiplication Means",
+   "domain": "Multiplication & Division",
+   "ages": [
+    6,
+    11
+   ],
+   "needs": [
+    [
+     "mt_B1zj1RwQ3a",
+     "hard"
+    ],
+    [
+     "mt_PZ909yPrEC",
+     "hard"
+    ]
+   ]
+  },
+  "mt_QCgbiVrwnp": {
+   "name": "Addition in any order",
+   "domain": "Addition & Subtraction",
+   "ages": [
+    6,
+    12
+   ],
+   "needs": []
+  },
+  "mt_y1n0Zwhoca": {
+   "name": "Area (age 8+)",
+   "domain": "Measurement",
+   "ages": [
+    6,
+    12
+   ],
+   "needs": [
+    [
+     "mt_6xNmQLzuqm",
+     "hard"
+    ]
+   ]
+  },
+  "mt_QaYfeVL-0C": {
+   "name": "Estimating by rounding",
+   "domain": "Addition & Subtraction",
+   "ages": [
+    6,
+    12
+   ],
+   "needs": [
+    [
+     "mt_ehGS_uVSJv",
+     "hard"
+    ],
+    [
+     "mt_ewmuMMPAzP",
+     "soft"
+    ]
+   ]
+  },
+  "mt_wh3UqnWsa7": {
+   "name": "Multiplication as repeated addition (age 6+)",
+   "domain": "Multiplication & Division",
+   "ages": [
+    6,
+    12
+   ],
+   "needs": [
+    [
+     "mt_GRWwTDZ3wD",
+     "soft"
+    ],
+    [
+     "mt_HhuSDxwDNM",
+     "hard"
+    ]
+   ]
+  },
+  "mt_TdV9YGJEoY": {
+   "name": "Position, direction, and movement",
+   "domain": "Geometry",
+   "ages": [
+    6,
+    12
+   ],
+   "needs": [
+    [
+     "mt_qeZYF6HZ4o",
+     "hard"
+    ],
+    [
+     "mt_Y9XKzLrUAZ",
+     "hard"
+    ]
+   ]
+  },
+  "mt_kxeuXm6EyC": {
+   "name": "Carrying out a statistical investigation",
+   "domain": "Data & Statistics",
+   "ages": [
+    6,
+    13
+   ],
+   "needs": [
+    [
+     "mt_c29FaCTNsx",
+     "hard"
+    ],
+    [
+     "mt_ebQURBOsM5",
+     "soft"
+    ],
+    [
+     "mt_r8XnXwRA6g",
+     "soft"
+    ]
+   ]
+  },
+  "mt_ebQURBOsM5": {
+   "name": "Collecting data for a question",
+   "domain": "Data & Statistics",
+   "ages": [
+    6,
+    13
+   ],
+   "needs": [
+    [
+     "mt_c29FaCTNsx",
+     "hard"
+    ]
+   ]
+  },
+  "mt_gTI7MuS-y8": {
+   "name": "Comparing results from two groups",
+   "domain": "Data & Statistics",
+   "ages": [
+    6,
+    13
+   ],
+   "needs": [
+    [
+     "mt_1VSfm9yiLn",
+     "soft"
+    ],
+    [
+     "mt_c29FaCTNsx",
+     "hard"
+    ],
+    [
+     "mt_ylXdiVRAYv",
+     "soft"
+    ]
+   ]
+  },
+  "mt_EBYGhd8X3x": {
+   "name": "Connecting Representations",
+   "domain": "Mathematical Thinking",
+   "ages": [
+    6,
+    13
+   ],
+   "needs": [
+    [
+     "mt_ehGS_uVSJv",
+     "soft"
+    ],
+    [
+     "mt_IM1G_7QzTa",
+     "hard"
+    ]
+   ]
+  },
+  "mt_Mnodea7mG_": {
+   "name": "Edges, vertices, and faces",
+   "domain": "Geometry",
+   "ages": [
+    6,
+    13
+   ],
+   "needs": [
+    [
+     "mt_Qcp2d_kuta",
+     "hard"
+    ],
+    [
+     "mt_yGv8doDAmp",
+     "hard"
+    ]
+   ]
+  },
+  "mt_kJ5wYzO8qC": {
+   "name": "Explaining Mathematical Reasoning",
+   "domain": "Mathematical Thinking",
+   "ages": [
+    6,
+    13
+   ],
+   "needs": [
+    [
+     "mt_nyK25mNOeR",
+     "hard"
+    ],
+    [
+     "mt_oIzycTBeE4",
+     "soft"
+    ],
+    [
+     "mt_QCgbiVrwnp",
+     "soft"
+    ]
+   ]
+  },
+  "mt_fZTn0W_iZR": {
+   "name": "Generalising Patterns",
+   "domain": "Mathematical Thinking",
+   "ages": [
+    6,
+    13
+   ],
+   "needs": [
+    [
+     "mt_kw7xmp68rU",
+     "soft"
+    ],
+    [
+     "mt_m1W6nTQJ2b",
+     "soft"
+    ],
+    [
+     "mt_RFeVlw0QvX",
+     "hard"
+    ]
+   ]
+  },
+  "mt_ehGS_uVSJv": {
+   "name": "Inverse: addition undoes subtraction",
+   "domain": "Addition & Subtraction",
+   "ages": [
+    6,
+    13
+   ],
+   "needs": []
+  },
+  "mt_1VSfm9yiLn": {
+   "name": "Sorting into categories (age 6+)",
+   "domain": "Data & Statistics",
+   "ages": [
+    6,
+    13
+   ],
+   "needs": [
+    [
+     "mt_ylXdiVRAYv",
+     "hard"
+    ]
+   ]
+  },
+  "mt_oIzycTBeE4": {
+   "name": "What the equals sign means",
+   "domain": "Addition & Subtraction",
+   "ages": [
+    6,
+    13
+   ],
+   "needs": []
+  },
+  "mt_iQYPw8bMfN": {
+   "name": "Working with money",
+   "domain": "Mathematical Thinking",
+   "ages": [
+    6,
+    13
+   ],
+   "needs": [
+    [
+     "mt_DLcEzmmj2r",
+     "soft"
+    ],
+    [
+     "mt_f67qGDhyfi",
+     "hard"
+    ],
+    [
+     "mt_mayItsxMUu",
+     "soft"
+    ]
+   ]
+  },
+  "mt_TiQbi027PE": {
+   "name": "Adding numbers",
+   "domain": "Addition & Subtraction",
+   "ages": [
+    7,
+    8
+   ],
+   "needs": [
+    [
+     "mt_cChv2j_-Da",
+     "hard"
+    ]
+   ]
+  },
+  "mt_SsLWS_APM7": {
+   "name": "Comparing fractions (age 7+)",
+   "domain": "Fractions",
+   "ages": [
+    7,
+    8
+   ],
+   "needs": [
+    [
+     "mt_a1FdAsRKOF",
+     "hard"
+    ],
+    [
+     "mt_IfEgu0X449",
+     "soft"
+    ],
+    [
+     "mt_k2WE0-22-4",
+     "hard"
+    ]
+   ]
+  },
+  "mt_xWg0lI_gG4": {
+   "name": "Comparing lengths by measuring",
+   "domain": "Measurement",
+   "ages": [
+    7,
+    8
+   ],
+   "needs": [
+    [
+     "mt_e4x3l2JeLI",
+     "hard"
+    ],
+    [
+     "mt_skYly2Qm01",
+     "hard"
+    ]
+   ]
+  },
+  "mt_2jbUekyTu4": {
+   "name": "Extending Table Patterns",
+   "domain": "Mathematical Thinking",
+   "ages": [
+    7,
+    8
+   ],
+   "needs": [
+    [
+     "mt_fZTn0W_iZR",
+     "hard"
+    ],
+    [
+     "mt_IzQvs7k_sE",
+     "soft"
+    ],
+    [
+     "mt_wQ89AEXhz3",
+     "soft"
+    ]
+   ]
+  },
+  "mt_6_O6THdEDK": {
+   "name": "Giving Change",
+   "domain": "Measurement",
+   "ages": [
+    7,
+    8
+   ],
+   "needs": [
+    [
+     "mt_6J1wmCWf41",
+     "hard"
+    ],
+    [
+     "mt_pbuhUQJjtt",
+     "hard"
+    ]
+   ]
+  },
+  "mt_pyMD_SIiYO": {
+   "name": "Justifying mathematical reasoning",
+   "domain": "Mathematical Thinking",
+   "ages": [
+    7,
+    8
+   ],
+   "needs": [
+    [
+     "mt_kJ5wYzO8qC",
+     "hard"
+    ],
+    [
+     "mt_SrrsLiJkr3",
+     "soft"
+    ],
+    [
+     "mt_zxST3MarI9",
+     "soft"
+    ]
+   ]
+  },
+  "mt_mayItsxMUu": {
+   "name": "Measuring & Plotting Lengths",
+   "domain": "Measurement",
+   "ages": [
+    7,
+    8
+   ],
+   "needs": [
+    [
+     "mt_1VSfm9yiLn",
+     "soft"
+    ],
+    [
+     "mt_e4x3l2JeLI",
+     "hard"
+    ]
+   ]
+  },
+  "mt_3tz3Otap5j": {
+   "name": "Money word problems",
+   "domain": "Measurement",
+   "ages": [
+    7,
+    8
+   ],
+   "needs": [
+    [
+     "mt_cChv2j_-Da",
+     "hard"
+    ]
+   ]
+  },
+  "mt_RKeheOL9uo": {
+   "name": "Multi-Step Problem Solving",
+   "domain": "Mathematical Thinking",
+   "ages": [
+    7,
+    8
+   ],
+   "needs": [
+    [
+     "mt_QaYfeVL-0C",
+     "soft"
+    ],
+    [
+     "mt_XuHmIn2xje",
+     "soft"
+    ]
+   ]
+  },
+  "mt_19j_5AuuQI": {
+   "name": "Numbers on a number line",
+   "domain": "Addition & Subtraction",
+   "ages": [
+    7,
+    8
+   ],
+   "needs": [
+    [
+     "mt_9L3NQqgqRd",
+     "soft"
+    ],
+    [
+     "mt_cChv2j_-Da",
+     "soft"
+    ]
+   ]
+  },
+  "mt_hniI4E-OCE": {
+   "name": "Odd or Even",
+   "domain": "Number Representation & Place Value",
+   "ages": [
+    7,
+    8
+   ],
+   "needs": [
+    [
+     "mt_nvdpxAJTBG",
+     "hard"
+    ]
+   ]
+  },
+  "mt_98c2qwEF7Q": {
+   "name": "Place Value to 1000",
+   "domain": "Number Representation & Place Value",
+   "ages": [
+    7,
+    8
+   ],
+   "needs": [
+    [
+     "mt_aPBzD28_mT",
+     "hard"
+    ],
+    [
+     "mt_izien3ZX51",
+     "soft"
+    ]
+   ]
+  },
+  "mt_MgsDabdnr1": {
+   "name": "Quarter past and quarter to",
+   "domain": "Measurement",
+   "ages": [
+    7,
+    8
+   ],
+   "needs": [
+    [
+     "mt_0XxyaQLRhn",
+     "hard"
+    ],
+    [
+     "mt_gC-6JXAG5S",
+     "soft"
+    ],
+    [
+     "mt_Y9XKzLrUAZ",
+     "soft"
+    ]
+   ]
+  },
+  "mt_VFsuftfvYM": {
+   "name": "Reading and writing numbers to 1000",
+   "domain": "Number Representation & Place Value",
+   "ages": [
+    7,
+    8
+   ],
+   "needs": [
+    [
+     "mt_aPBzD28_mT",
+     "hard"
+    ]
+   ]
+  },
+  "mt_zuOGOGFAKb": {
+   "name": "Recognising and drawing shapes by attributes",
+   "domain": "Geometry",
+   "ages": [
+    7,
+    8
+   ],
+   "needs": [
+    [
+     "mt_sBcRdUfAzV",
+     "hard"
+    ]
+   ]
+  },
+  "mt_5J2quSTspi": {
+   "name": "Roman-numeral clock faces",
+   "domain": "Measurement",
+   "ages": [
+    7,
+    8
+   ],
+   "needs": [
+    [
+     "mt_HNOPGJYiRK",
+     "hard"
+    ]
+   ]
+  },
+  "mt_UTnDKQkVX5": {
+   "name": "Rows & Columns in Rectangles",
+   "domain": "Multiplication & Division",
+   "ages": [
+    7,
+    8
+   ],
+   "needs": [
+    [
+     "mt_B1zj1RwQ3a",
+     "hard"
+    ]
+   ]
+  },
+  "mt_FAXjFkgG6X": {
+   "name": "Shape patterns (age 7+)",
+   "domain": "Mathematical Thinking",
+   "ages": [
+    7,
+    8
+   ],
+   "needs": [
+    [
+     "mt_aPBzD28_mT",
+     "soft"
+    ],
+    [
+     "mt_u23IGDxOpk",
+     "soft"
+    ]
+   ]
+  },
+  "mt_R2ccrI-nKD": {
+   "name": "The multiples of 100",
+   "domain": "Number Representation & Place Value",
+   "ages": [
+    7,
+    8
+   ],
+   "needs": [
+    [
+     "mt_8gy7uxRlF6",
+     "hard"
+    ]
+   ]
+  },
+  "mt_dXq9VWm31W": {
+   "name": "Understanding fractions",
+   "domain": "Mathematical Thinking",
+   "ages": [
+    7,
+    8
+   ],
+   "needs": [
+    [
+     "mt_19j_5AuuQI",
+     "soft"
+    ],
+    [
+     "mt_EBYGhd8X3x",
+     "hard"
+    ],
+    [
+     "mt_Kr3IyA6m-O",
+     "soft"
+    ]
+   ]
+  },
+  "mt_HY8Yycu_rz": {
+   "name": "Understanding fractions (age 7+)",
+   "domain": "Mathematical Thinking",
+   "ages": [
+    7,
+    8
+   ],
+   "needs": [
+    [
+     "mt_6oxQPNLHNv",
+     "soft"
+    ],
+    [
+     "mt_a1FdAsRKOF",
+     "soft"
+    ],
+    [
+     "mt_TMoHjMhRS2",
+     "hard"
+    ]
+   ]
+  },
+  "mt_izien3ZX51": {
+   "name": "10 or 100 More or Less",
+   "domain": "Number Representation & Place Value",
+   "ages": [
+    7,
+    9
+   ],
+   "needs": [
+    [
+     "mt_aPBzD28_mT",
+     "hard"
+    ],
+    [
+     "mt_kw7xmp68rU",
+     "hard"
+    ]
+   ]
+  },
+  "mt_SrrsLiJkr3": {
+   "name": "Adding and subtracting (age 7+)",
+   "domain": "Addition & Subtraction",
+   "ages": [
+    7,
+    9
+   ],
+   "needs": [
+    [
+     "mt_cChv2j_-Da",
+     "hard"
+    ],
+    [
+     "mt_ewmuMMPAzP",
+     "hard"
+    ]
+   ]
+  },
+  "mt_zxST3MarI9": {
+   "name": "Addition and subtraction strategies (age 7+)",
+   "domain": "Addition & Subtraction",
+   "ages": [
+    7,
+    9
+   ],
+   "needs": [
+    [
+     "mt_aPBzD28_mT",
+     "hard"
+    ],
+    [
+     "mt_cChv2j_-Da",
+     "hard"
+    ]
+   ]
+  },
+  "mt_ewmuMMPAzP": {
+   "name": "Addition and subtraction within 1000",
+   "domain": "Addition & Subtraction",
+   "ages": [
+    7,
+    9
+   ],
+   "needs": [
+    [
+     "mt_aPBzD28_mT",
+     "hard"
+    ],
+    [
+     "mt_Bt-iORUzdO",
+     "soft"
+    ],
+    [
+     "mt_cChv2j_-Da",
+     "hard"
+    ]
+   ]
+  },
+  "mt_B1zj1RwQ3a": {
+   "name": "Arrays for multiplication (age 7+)",
+   "domain": "Multiplication & Division",
+   "ages": [
+    7,
+    9
+   ],
+   "needs": [
+    [
+     "mt_GRWwTDZ3wD",
+     "hard"
+    ],
+    [
+     "mt_PZ909yPrEC",
+     "hard"
+    ]
+   ]
+  },
+  "mt_4emC463IyW": {
+   "name": "Calculating elapsed duration",
+   "domain": "Measurement",
+   "ages": [
+    7,
+    9
+   ],
+   "needs": [
+    [
+     "mt_EXlmTURK_o",
+     "soft"
+    ],
+    [
+     "mt_UNzojLkNdm",
+     "soft"
+    ]
+   ]
+  },
+  "mt_M2v1A9OEuM": {
+   "name": "Counting Within 1,000",
+   "domain": "Counting & Cardinality",
+   "ages": [
+    7,
+    9
+   ],
+   "needs": [
+    [
+     "mt_nvdpxAJTBG",
+     "hard"
+    ],
+    [
+     "mt_R2ccrI-nKD",
+     "soft"
+    ]
+   ]
+  },
+  "mt_oDU_8zMZjp": {
+   "name": "Mental addition and subtraction (age 7+)",
+   "domain": "Addition & Subtraction",
+   "ages": [
+    7,
+    9
+   ],
+   "needs": [
+    [
+     "mt_aPBzD28_mT",
+     "hard"
+    ],
+    [
+     "mt_cChv2j_-Da",
+     "soft"
+    ]
+   ]
+  },
+  "mt_xPqczp7zPX": {
+   "name": "Mentally adding hundreds to 3-digit numbers",
+   "domain": "Addition & Subtraction",
+   "ages": [
+    7,
+    9
+   ],
+   "needs": [
+    [
+     "mt_aPBzD28_mT",
+     "hard"
+    ],
+    [
+     "mt_izien3ZX51",
+     "hard"
+    ]
+   ]
+  },
+  "mt_aHQ9kNt3is": {
+   "name": "Mentally adding tens to 3-digit numbers",
+   "domain": "Addition & Subtraction",
+   "ages": [
+    7,
+    9
+   ],
+   "needs": [
+    [
+     "mt_aPBzD28_mT",
+     "hard"
+    ],
+    [
+     "mt_izien3ZX51",
+     "hard"
+    ]
+   ]
+  },
+  "mt_AQcVRBddko": {
+   "name": "Ordering Numbers to 1000",
+   "domain": "Number Representation & Place Value",
+   "ages": [
+    7,
+    9
+   ],
+   "needs": [
+    [
+     "mt_aPBzD28_mT",
+     "hard"
+    ],
+    [
+     "mt_U0waNfD8PB",
+     "hard"
+    ]
+   ]
+  },
+  "mt_F_zEAJ8VIo": {
+   "name": "Representing numbers to 1000",
+   "domain": "Number Representation & Place Value",
+   "ages": [
+    7,
+    9
+   ],
+   "needs": [
+    [
+     "mt_9L3NQqgqRd",
+     "hard"
+    ],
+    [
+     "mt_aPBzD28_mT",
+     "hard"
+    ]
+   ]
+  },
+  "mt_IzQvs7k_sE": {
+   "name": "Skip Counting (4s, 8s, 50s, 100s)",
+   "domain": "Counting & Cardinality",
+   "ages": [
+    7,
+    9
+   ],
+   "needs": [
+    [
+     "mt_nvdpxAJTBG",
+     "hard"
+    ]
+   ]
+  },
+  "mt_e7tLi9SCIE": {
+   "name": "Smaller units for accuracy",
+   "domain": "Measurement",
+   "ages": [
+    7,
+    9
+   ],
+   "needs": [
+    [
+     "mt_4lp_b5Pzik",
+     "soft"
+    ],
+    [
+     "mt_cqSf213hSa",
+     "hard"
+    ],
+    [
+     "mt_zd0YkB3xNj",
+     "soft"
+    ]
+   ]
+  },
+  "mt_aPBzD28_mT": {
+   "name": "The three digits of a three-digit number",
+   "domain": "Number Representation & Place Value",
+   "ages": [
+    7,
+    9
+   ],
+   "needs": [
+    [
+     "mt_8gy7uxRlF6",
+     "hard"
+    ],
+    [
+     "mt_THl9GLxwoL",
+     "hard"
+    ]
+   ]
+  },
+  "mt_UNzojLkNdm": {
+   "name": "Time to the nearest minute",
+   "domain": "Measurement",
+   "ages": [
+    7,
+    9
+   ],
+   "needs": [
+    [
+     "mt_0XxyaQLRhn",
+     "hard"
+    ],
+    [
+     "mt_4m8BimI4G5",
+     "soft"
+    ],
+    [
+     "mt_HNOPGJYiRK",
+     "soft"
+    ],
+    [
+     "mt_MgsDabdnr1",
+     "soft"
+    ]
+   ]
+  },
+  "mt_6oxQPNLHNv": {
+   "name": "Calculating with measurements",
+   "domain": "Measurement",
+   "ages": [
+    7,
+    10
+   ],
+   "needs": [
+    [
+     "mt_AQcVRBddko",
+     "hard"
+    ],
+    [
+     "mt_DOe893F6gN",
+     "hard"
+    ]
+   ]
+  },
+  "mt_FbDKeLfBCo": {
+   "name": "Equivalent fractions",
+   "domain": "Fractions",
+   "ages": [
+    7,
+    10
+   ],
+   "needs": [
+    [
+     "mt_g3W0mdADVu",
+     "hard"
+    ],
+    [
+     "mt_Kr3IyA6m-O",
+     "soft"
+    ],
+    [
+     "mt_vKcxX6iNOA",
+     "hard"
+    ]
+   ]
+  },
+  "mt_Kr3IyA6m-O": {
+   "name": "Fractions on a number line",
+   "domain": "Fractions",
+   "ages": [
+    7,
+    10
+   ],
+   "needs": [
+    [
+     "mt_cFltwUQi-d",
+     "hard"
+    ],
+    [
+     "mt_YzM5goBctT",
+     "soft"
+    ]
+   ]
+  },
+  "mt_wE7-Gs9ENL": {
+   "name": "Measuring Perimeters",
+   "domain": "Measurement",
+   "ages": [
+    7,
+    10
+   ],
+   "needs": [
+    [
+     "mt_6oxQPNLHNv",
+     "soft"
+    ],
+    [
+     "mt_KaF0SQvaiu",
+     "hard"
+    ],
+    [
+     "mt_sBcRdUfAzV",
+     "soft"
+    ]
+   ]
+  },
+  "mt_XuHmIn2xje": {
+   "name": "Missing number problems (age 7+)",
+   "domain": "Addition & Subtraction",
+   "ages": [
+    7,
+    10
+   ],
+   "needs": [
+    [
+     "mt_SrrsLiJkr3",
+     "soft"
+    ],
+    [
+     "mt_yTWxkzzoOZ",
+     "hard"
+    ]
+   ]
+  },
+  "mt_u23IGDxOpk": {
+   "name": "Parallel and perpendicular lines",
+   "domain": "Geometry",
+   "ages": [
+    7,
+    10
+   ],
+   "needs": [
+    [
+     "mt_MFfYcnv6Tv",
+     "hard"
+    ],
+    [
+     "mt_qeZYF6HZ4o",
+     "soft"
+    ]
+   ]
+  },
+  "mt_MFfYcnv6Tv": {
+   "name": "Right Angles & Turns",
+   "domain": "Geometry",
+   "ages": [
+    7,
+    10
+   ],
+   "needs": [
+    [
+     "mt_8OAGVdeTJ_",
+     "hard"
+    ],
+    [
+     "mt_e4V6hvcuEJ",
+     "soft"
+    ],
+    [
+     "mt_TdV9YGJEoY",
+     "hard"
+    ]
+   ]
+  },
+  "mt_EXlmTURK_o": {
+   "name": "Time Units and Calendar Facts",
+   "domain": "Measurement",
+   "ages": [
+    7,
+    10
+   ],
+   "needs": [
+    [
+     "mt_2XDGT5tei1",
+     "soft"
+    ]
+   ]
+  },
+  "mt_wQ89AEXhz3": {
+   "name": "Times tables (age 7+)",
+   "domain": "Multiplication & Division",
+   "ages": [
+    7,
+    10
+   ],
+   "needs": [
+    [
+     "mt_HhuSDxwDNM",
+     "hard"
+    ],
+    [
+     "mt_IzQvs7k_sE",
+     "soft"
+    ]
+   ]
+  },
+  "mt_H4BfdHIdhD": {
+   "name": "What a symbol stands for",
+   "domain": "Algebra",
+   "ages": [
+    7,
+    10
+   ],
+   "needs": [
+    [
+     "mt_oIzycTBeE4",
+     "soft"
+    ]
+   ]
+  },
+  "mt_DyGBW3ZHh3": {
+   "name": "Written Multiplication & Division",
+   "domain": "Multiplication & Division",
+   "ages": [
+    7,
+    10
+   ],
+   "needs": [
+    [
+     "mt_aPBzD28_mT",
+     "soft"
+    ],
+    [
+     "mt_wQ89AEXhz3",
+     "hard"
+    ],
+    [
+     "mt_zOWwLxa77y",
+     "hard"
+    ]
+   ]
+  },
+  "mt_4m8BimI4G5": {
+   "name": "a.m. and p.m. times",
+   "domain": "Measurement",
+   "ages": [
+    7,
+    10
+   ],
+   "needs": [
+    [
+     "mt_HNOPGJYiRK",
+     "hard"
+    ]
+   ]
+  },
+  "mt__t4afSyZRm": {
+   "name": "Fluent adding and subtracting within 20",
+   "domain": "Addition & Subtraction",
+   "ages": [
+    7,
+    11
+   ],
+   "needs": [
+    [
+     "mt_m1W6nTQJ2b",
+     "hard"
+    ]
+   ]
+  },
+  "mt_ndGqFPWyen": {
+   "name": "Fractions of a whole",
+   "domain": "Fractions",
+   "ages": [
+    7,
+    11
+   ],
+   "needs": [
+    [
+     "mt_cFltwUQi-d",
+     "hard"
+    ],
+    [
+     "mt_vKcxX6iNOA",
+     "hard"
+    ],
+    [
+     "mt_Xp-rj46S2w",
+     "hard"
+    ]
+   ]
+  },
+  "mt_a1FdAsRKOF": {
+   "name": "Simple Fraction Sums",
+   "domain": "Fractions",
+   "ages": [
+    7,
+    11
+   ],
+   "needs": [
+    [
+     "mt_Kr3IyA6m-O",
+     "hard"
+    ]
+   ]
+  },
+  "mt_k2WE0-22-4": {
+   "name": "Unit fractions",
+   "domain": "Fractions",
+   "ages": [
+    7,
+    11
+   ],
+   "needs": [
+    [
+     "mt_cFltwUQi-d",
+     "hard"
+    ],
+    [
+     "mt_gC-6JXAG5S",
+     "soft"
+    ],
+    [
+     "mt_LpSuPgL31x",
+     "soft"
+    ]
+   ]
+  },
+  "mt_hRZyKvz1KN": {
+   "name": "2-D shapes (age 8+)",
+   "domain": "Geometry",
+   "ages": [
+    7,
+    12
+   ],
+   "needs": [
+    [
+     "mt_sBcRdUfAzV",
+     "hard"
+    ],
+    [
+     "mt_SH7QgFl8-v",
+     "soft"
+    ]
+   ]
+  },
+  "mt_YzM5goBctT": {
+   "name": "Tenths",
+   "domain": "Fractions",
+   "ages": [
+    7,
+    12
+   ],
+   "needs": [
+    [
+     "mt_cFltwUQi-d",
+     "hard"
+    ],
+    [
+     "mt_nvdpxAJTBG",
+     "soft"
+    ]
+   ]
+  },
+  "mt_yTWxkzzoOZ": {
+   "name": "Two-Step Word Problems",
+   "domain": "Addition & Subtraction",
+   "ages": [
+    7,
+    12
+   ],
+   "needs": [
+    [
+     "mt_cChv2j_-Da",
+     "hard"
+    ],
+    [
+     "mt_H4BfdHIdhD",
+     "soft"
+    ]
+   ]
+  },
+  "mt_QpJydot2Kh": {
+   "name": "Choosing displays for a purpose",
+   "domain": "Data & Statistics",
+   "ages": [
+    7,
+    13
+   ],
+   "needs": [
+    [
+     "mt_VhBH8wrFC6",
+     "hard"
+    ]
+   ]
+  },
+  "mt_ryyJWULiP5": {
+   "name": "Finding the mode",
+   "domain": "Data & Statistics",
+   "ages": [
+    7,
+    13
+   ],
+   "needs": [
+    [
+     "mt_c29FaCTNsx",
+     "soft"
+    ],
+    [
+     "mt_mayItsxMUu",
+     "soft"
+    ],
+    [
+     "mt_VhBH8wrFC6",
+     "soft"
+    ],
+    [
+     "mt_ylXdiVRAYv",
+     "hard"
+    ]
+   ]
+  },
+  "mt_EmR5n58jZt": {
+   "name": "Multi-Step Multiply & Divide",
+   "domain": "Multiplication & Division",
+   "ages": [
+    7,
+    13
+   ],
+   "needs": [
+    [
+     "mt_DyGBW3ZHh3",
+     "hard"
+    ],
+    [
+     "mt_wh3UqnWsa7",
+     "soft"
+    ]
+   ]
+  },
+  "mt_9XVFje6Tyr": {
+   "name": "1000 More or Less",
+   "domain": "Number Representation & Place Value",
+   "ages": [
+    8,
+    9
+   ],
+   "needs": [
+    [
+     "mt_izien3ZX51",
+     "hard"
+    ],
+    [
+     "mt_jY7uf0Cb7o",
+     "hard"
+    ]
+   ]
+  },
+  "mt_d-WZC2OyMB": {
+   "name": "Choosing mathematical tools",
+   "domain": "Mathematical Thinking",
+   "ages": [
+    8,
+    9
+   ],
+   "needs": [
+    [
+     "mt_Ep7TDFuYUa",
+     "soft"
+    ],
+    [
+     "mt_mQcWGh02no",
+     "hard"
+    ]
+   ]
+  },
+  "mt_3VmBdlAeOZ": {
+   "name": "Connecting multiplication, fraction and decimal representations",
+   "domain": "Mathematical Thinking",
+   "ages": [
+    8,
+    9
+   ],
+   "needs": [
+    [
+     "mt_AQo4u7O4sM",
+     "soft"
+    ],
+    [
+     "mt_dXq9VWm31W",
+     "hard"
+    ],
+    [
+     "mt_TqDq6jyOmL",
+     "soft"
+    ]
+   ]
+  },
+  "mt_7rJM8eWUfw": {
+   "name": "Counting in 6s",
+   "domain": "Counting & Cardinality",
+   "ages": [
+    8,
+    9
+   ],
+   "needs": [
+    [
+     "mt_IzQvs7k_sE",
+     "hard"
+    ]
+   ]
+  },
+  "mt_wB-GBDkoNr": {
+   "name": "Decimals and fractions",
+   "domain": "Fractions",
+   "ages": [
+    8,
+    9
+   ],
+   "needs": [
+    [
+     "mt_3y7xKP9MjU",
+     "soft"
+    ],
+    [
+     "mt_CBHwluE6Lp",
+     "soft"
+    ],
+    [
+     "mt_TqDq6jyOmL",
+     "hard"
+    ]
+   ]
+  },
+  "mt_HFRYjTb-Z5": {
+   "name": "Fluent adding and subtracting within 1000",
+   "domain": "Addition & Subtraction",
+   "ages": [
+    8,
+    9
+   ],
+   "needs": [
+    [
+     "mt_ewmuMMPAzP",
+     "hard"
+    ],
+    [
+     "mt_SrrsLiJkr3",
+     "hard"
+    ]
+   ]
+  },
+  "mt_idbKDrf9qZ": {
+   "name": "Fractions as parts of shapes",
+   "domain": "Fractions",
+   "ages": [
+    8,
+    9
+   ],
+   "needs": [
+    [
+     "mt_ndGqFPWyen",
+     "hard"
+    ],
+    [
+     "mt_Xp-rj46S2w",
+     "hard"
+    ]
+   ]
+  },
+  "mt_ghK1mnEstc": {
+   "name": "Halves and quarters (age 8+)",
+   "domain": "Measurement",
+   "ages": [
+    8,
+    9
+   ],
+   "needs": [
+    [
+     "mt_mayItsxMUu",
+     "hard"
+    ],
+    [
+     "mt_ndGqFPWyen",
+     "soft"
+    ]
+   ]
+  },
+  "mt_a3dov8CZkq": {
+   "name": "Justifying mathematical reasoning (age 8+)",
+   "domain": "Mathematical Thinking",
+   "ages": [
+    8,
+    9
+   ],
+   "needs": [
+    [
+     "mt_FP-mjXaq3B",
+     "soft"
+    ],
+    [
+     "mt_HnKbuCliNS",
+     "soft"
+    ],
+    [
+     "mt_pyMD_SIiYO",
+     "hard"
+    ]
+   ]
+  },
+  "mt_mywsN77hGZ": {
+   "name": "Mathematical Precision",
+   "domain": "Mathematical Thinking",
+   "ages": [
+    8,
+    9
+   ],
+   "needs": [
+    [
+     "mt_h0CVtqI2xo",
+     "soft"
+    ],
+    [
+     "mt_HY8Yycu_rz",
+     "hard"
+    ],
+    [
+     "mt_y1n0Zwhoca",
+     "soft"
+    ]
+   ]
+  },
+  "mt_K3R0yaHVcx": {
+   "name": "Modelling with multiplication and fractions",
+   "domain": "Mathematical Thinking",
+   "ages": [
+    8,
+    9
+   ],
+   "needs": [
+    [
+     "mt_d8al9JcajP",
+     "soft"
+    ],
+    [
+     "mt_GzcJEVkNRn",
+     "soft"
+    ],
+    [
+     "mt_iQYPw8bMfN",
+     "hard"
+    ]
+   ]
+  },
+  "mt_SmghasIvbT": {
+   "name": "Multi-Step Problem Solving",
+   "domain": "Mathematical Thinking",
+   "ages": [
+    8,
+    9
+   ],
+   "needs": [
+    [
+     "mt_3y7xKP9MjU",
+     "soft"
+    ],
+    [
+     "mt_RKeheOL9uo",
+     "hard"
+    ],
+    [
+     "mt_WtcFrxGOgw",
+     "soft"
+    ]
+   ]
+  },
+  "mt_Zdv-b-iW5K": {
+   "name": "Multiplication and Division Word Problems",
+   "domain": "Multiplication & Division",
+   "ages": [
+    8,
+    9
+   ],
+   "needs": [
+    [
+     "mt_gtTl3R5buH",
+     "hard"
+    ],
+    [
+     "mt_iNdrM2-oJf",
+     "hard"
+    ]
+   ]
+  },
+  "mt__sMrmOv3bx": {
+   "name": "Place Value Problem-Solving",
+   "domain": "Number Representation & Place Value",
+   "ages": [
+    8,
+    9
+   ],
+   "needs": [
+    [
+     "mt_jY7uf0Cb7o",
+     "hard"
+    ],
+    [
+     "mt_NLSfvB9vUl",
+     "soft"
+    ]
+   ]
+  },
+  "mt_MewIRdzpzz": {
+   "name": "Roman numerals to 100",
+   "domain": "Number Representation & Place Value",
+   "ages": [
+    8,
+    9
+   ],
+   "needs": [
+    [
+     "mt_5J2quSTspi",
+     "soft"
+    ],
+    [
+     "mt_jY7uf0Cb7o",
+     "soft"
+    ]
+   ]
+  },
+  "mt_aivrWs6jrS": {
+   "name": "Times tables (age 8+)",
+   "domain": "Mathematical Thinking",
+   "ages": [
+    8,
+    9
+   ],
+   "needs": [
+    [
+     "mt_2jbUekyTu4",
+     "hard"
+    ],
+    [
+     "mt_Ep7TDFuYUa",
+     "soft"
+    ],
+    [
+     "mt_GzcJEVkNRn",
+     "soft"
+    ]
+   ]
+  },
+  "mt__Itf4aQZUj": {
+   "name": "Using Mathematical Structure",
+   "domain": "Mathematical Thinking",
+   "ages": [
+    8,
+    9
+   ],
+   "needs": [
+    [
+     "mt_FAXjFkgG6X",
+     "hard"
+    ],
+    [
+     "mt_kDMKJ5Ztt6",
+     "soft"
+    ],
+    [
+     "mt_Xt1cRqaBOW",
+     "soft"
+    ]
+   ]
+  },
+  "mt_mN4Ye_vtR7": {
+   "name": "Why objects suit their uses",
+   "domain": "Geometry",
+   "ages": [
+    8,
+    9
+   ],
+   "needs": [
+    [
+     "mt_Mnodea7mG_",
+     "hard"
+    ]
+   ]
+  },
+  "mt_mpS-JK_p_m": {
+   "name": "Adding and subtracting (age 8+)",
+   "domain": "Addition & Subtraction",
+   "ages": [
+    8,
+    10
+   ],
+   "needs": [
+    [
+     "mt_jY7uf0Cb7o",
+     "hard"
+    ],
+    [
+     "mt_SrrsLiJkr3",
+     "hard"
+    ]
+   ]
+  },
+  "mt_HnKbuCliNS": {
+   "name": "Comparing fractions (age 8+)",
+   "domain": "Fractions",
+   "ages": [
+    8,
+    10
+   ],
+   "needs": [
+    [
+     "mt_IfEgu0X449",
+     "hard"
+    ],
+    [
+     "mt_ndGqFPWyen",
+     "hard"
+    ]
+   ]
+  },
+  "mt_DRlbMok2lT": {
+   "name": "Fraction-Decimal Equivalents",
+   "domain": "Fractions",
+   "ages": [
+    8,
+    10
+   ],
+   "needs": [
+    [
+     "mt_Ep7TDFuYUa",
+     "soft"
+    ],
+    [
+     "mt_TqDq6jyOmL",
+     "hard"
+    ]
+   ]
+  },
+  "mt_09sySPqM9Z": {
+   "name": "Fractions as sums of unit fractions",
+   "domain": "Fractions",
+   "ages": [
+    8,
+    10
+   ],
+   "needs": [
+    [
+     "mt_ndGqFPWyen",
+     "hard"
+    ]
+   ]
+  },
+  "mt_U4cIBXVug4": {
+   "name": "Multiplicative Comparison",
+   "domain": "Multiplication & Division",
+   "ages": [
+    8,
+    10
+   ],
+   "needs": [
+    [
+     "mt_gtTl3R5buH",
+     "hard"
+    ]
+   ]
+  },
+  "mt_isojCL9yy-": {
+   "name": "Multiplying by Tens",
+   "domain": "Multiplication & Division",
+   "ages": [
+    8,
+    10
+   ],
+   "needs": [
+    [
+     "mt_aPBzD28_mT",
+     "soft"
+    ],
+    [
+     "mt_WX30dzi4dt",
+     "hard"
+    ]
+   ]
+  },
+  "mt_lC_Q5mSL_I": {
+   "name": "Numbers to 10,000",
+   "domain": "Number Representation & Place Value",
+   "ages": [
+    8,
+    10
+   ],
+   "needs": [
+    [
+     "mt_F_zEAJ8VIo",
+     "hard"
+    ],
+    [
+     "mt_jY7uf0Cb7o",
+     "hard"
+    ]
+   ]
+  },
+  "mt_jY7uf0Cb7o": {
+   "name": "Place value of each digit",
+   "domain": "Number Representation & Place Value",
+   "ages": [
+    8,
+    10
+   ],
+   "needs": [
+    [
+     "mt_aPBzD28_mT",
+     "hard"
+    ]
+   ]
+  },
+  "mt_Fl7b8q9pI1": {
+   "name": "Rounding tenths to whole numbers",
+   "domain": "Fractions",
+   "ages": [
+    8,
+    10
+   ],
+   "needs": [
+    [
+     "mt_TqDq6jyOmL",
+     "hard"
+    ]
+   ]
+  },
+  "mt_NLSfvB9vUl": {
+   "name": "Rounding to 10, 100, 1000",
+   "domain": "Number Representation & Place Value",
+   "ages": [
+    8,
+    10
+   ],
+   "needs": [
+    [
+     "mt_AQcVRBddko",
+     "soft"
+    ],
+    [
+     "mt_jY7uf0Cb7o",
+     "hard"
+    ],
+    [
+     "mt_QaYfeVL-0C",
+     "soft"
+    ]
+   ]
+  },
+  "mt_CDa5AVakLE": {
+   "name": "Two-step addition and subtraction problems",
+   "domain": "Addition & Subtraction",
+   "ages": [
+    8,
+    10
+   ],
+   "needs": [
+    [
+     "mt_mpS-JK_p_m",
+     "hard"
+    ],
+    [
+     "mt_XuHmIn2xje",
+     "hard"
+    ]
+   ]
+  },
+  "mt_18fK9sQdIz": {
+   "name": "Written Multiplication",
+   "domain": "Multiplication & Division",
+   "ages": [
+    8,
+    10
+   ],
+   "needs": [
+    [
+     "mt_DyGBW3ZHh3",
+     "hard"
+    ],
+    [
+     "mt_K5jM7vlVhA",
+     "soft"
+    ],
+    [
+     "mt_WX30dzi4dt",
+     "soft"
+    ]
+   ]
+  },
+  "mt_WfrE_4r-kY": {
+   "name": "12-hour and 24-hour time",
+   "domain": "Measurement",
+   "ages": [
+    8,
+    11
+   ],
+   "needs": []
+  },
+  "mt_K5jM7vlVhA": {
+   "name": "All times tables to 12×12",
+   "domain": "Multiplication & Division",
+   "ages": [
+    8,
+    11
+   ],
+   "needs": [
+    [
+     "mt_7rJM8eWUfw",
+     "soft"
+    ],
+    [
+     "mt_wQ89AEXhz3",
+     "hard"
+    ]
+   ]
+  },
+  "mt_eMtV6tBSJm": {
+   "name": "Area of compound shapes",
+   "domain": "Measurement",
+   "ages": [
+    8,
+    11
+   ],
+   "needs": [
+    [
+     "mt_GzcJEVkNRn",
+     "hard"
+    ]
+   ]
+  },
+  "mt_IegHBHERVa": {
+   "name": "Comparing decimals with matching precision (up to two places)",
+   "domain": "Fractions",
+   "ages": [
+    8,
+    11
+   ],
+   "needs": [
+    [
+     "mt_TqDq6jyOmL",
+     "hard"
+    ]
+   ]
+  },
+  "mt_xSgAgg9Ej_": {
+   "name": "Equally Likely Outcomes",
+   "domain": "Probability",
+   "ages": [
+    8,
+    11
+   ],
+   "needs": [
+    [
+     "mt_UcGn2hjhYU",
+     "hard"
+    ]
+   ]
+  },
+  "mt_FP-mjXaq3B": {
+   "name": "Equivalent fractions (age 8+)",
+   "domain": "Fractions",
+   "ages": [
+    8,
+    11
+   ],
+   "needs": [
+    [
+     "mt_Ep7TDFuYUa",
+     "hard"
+    ]
+   ]
+  },
+  "mt_mFJ-2ZF6Tk": {
+   "name": "Estimating, comparing and calculating measures and money",
+   "domain": "Measurement",
+   "ages": [
+    8,
+    11
+   ],
+   "needs": [
+    [
+     "mt_6_O6THdEDK",
+     "hard"
+    ],
+    [
+     "mt_6oxQPNLHNv",
+     "hard"
+    ]
+   ]
+  },
+  "mt_jBQS-CicNn": {
+   "name": "First Quadrant Coordinates",
+   "domain": "Geometry",
+   "ages": [
+    8,
+    11
+   ],
+   "needs": [
+    [
+     "mt_TdV9YGJEoY",
+     "soft"
+    ]
+   ]
+  },
+  "mt_WX30dzi4dt": {
+   "name": "Fluent multiplication and division facts",
+   "domain": "Multiplication & Division",
+   "ages": [
+    8,
+    11
+   ],
+   "needs": [
+    [
+     "mt_GDG9_SZmsO",
+     "soft"
+    ],
+    [
+     "mt_HhuSDxwDNM",
+     "hard"
+    ],
+    [
+     "mt_wQ89AEXhz3",
+     "hard"
+    ]
+   ]
+  },
+  "mt_zQfWqImxva": {
+   "name": "Following number algorithms",
+   "domain": "Algebra",
+   "ages": [
+    8,
+    11
+   ],
+   "needs": [
+    [
+     "mt_W3VOAuFwVw",
+     "soft"
+    ],
+    [
+     "mt_w6MxaaoMXZ",
+     "soft"
+    ]
+   ]
+  },
+  "mt_AYzE1EAvI0": {
+   "name": "Fractions of a whole (age 8+)",
+   "domain": "Fractions",
+   "ages": [
+    8,
+    11
+   ],
+   "needs": [
+    [
+     "mt_ndGqFPWyen",
+     "hard"
+    ]
+   ]
+  },
+  "mt_ZtACVRIqmM": {
+   "name": "Length stays the same when an object is moved or bent",
+   "domain": "Measurement",
+   "ages": [
+    8,
+    11
+   ],
+   "needs": [
+    [
+     "mt_KaF0SQvaiu",
+     "soft"
+    ]
+   ]
+  },
+  "mt_dLJu-KoJAM": {
+   "name": "Liquid volume stays the same during ordinary pouring",
+   "domain": "Measurement",
+   "ages": [
+    8,
+    11
+   ],
+   "needs": [
+    [
+     "mt_4lp_b5Pzik",
+     "soft"
+    ],
+    [
+     "mt_zkFbMLpu3U",
+     "soft"
+    ]
+   ]
+  },
+  "mt_-af65bxfdp": {
+   "name": "Measuring Liquids & Masses",
+   "domain": "Measurement",
+   "ages": [
+    8,
+    11
+   ],
+   "needs": [
+    [
+     "mt_6oxQPNLHNv",
+     "hard"
+    ],
+    [
+     "mt_bnwHo5wfCD",
+     "soft"
+    ],
+    [
+     "mt_e7tLi9SCIE",
+     "soft"
+    ]
+   ]
+  },
+  "mt_pjfmCMMPjO": {
+   "name": "Mental multiplication and division",
+   "domain": "Multiplication & Division",
+   "ages": [
+    8,
+    11
+   ],
+   "needs": [
+    [
+     "mt_DyGBW3ZHh3",
+     "hard"
+    ],
+    [
+     "mt_jY7uf0Cb7o",
+     "soft"
+    ],
+    [
+     "mt_K5jM7vlVhA",
+     "soft"
+    ],
+    [
+     "mt_WX30dzi4dt",
+     "soft"
+    ]
+   ]
+  },
+  "mt_vnJEztczji": {
+   "name": "Nets of 3-D Shapes",
+   "domain": "Geometry",
+   "ages": [
+    8,
+    11
+   ],
+   "needs": [
+    [
+     "mt_Mnodea7mG_",
+     "hard"
+    ],
+    [
+     "mt_vJUa62bxeR",
+     "soft"
+    ]
+   ]
+  },
+  "mt_MJZA90uc6H": {
+   "name": "Perimeter (age 10+)",
+   "domain": "Measurement",
+   "ages": [
+    8,
+    11
+   ],
+   "needs": [
+    [
+     "mt_eiB3-6pu6a",
+     "hard"
+    ]
+   ]
+  },
+  "mt_WtcFrxGOgw": {
+   "name": "Perimeters of polygons",
+   "domain": "Measurement",
+   "ages": [
+    8,
+    11
+   ],
+   "needs": [
+    [
+     "mt_GzcJEVkNRn",
+     "soft"
+    ],
+    [
+     "mt_wE7-Gs9ENL",
+     "hard"
+    ]
+   ]
+  },
+  "mt_h0CVtqI2xo": {
+   "name": "Types of angles",
+   "domain": "Geometry",
+   "ages": [
+    8,
+    11
+   ],
+   "needs": [
+    [
+     "mt_MFfYcnv6Tv",
+     "hard"
+    ]
+   ]
+  },
+  "mt_xZvDCYA5Ae": {
+   "name": "Unknown in Multiplication & Division",
+   "domain": "Multiplication & Division",
+   "ages": [
+    8,
+    11
+   ],
+   "needs": [
+    [
+     "mt_GDG9_SZmsO",
+     "hard"
+    ]
+   ]
+  },
+  "mt_ish_uH8vZe": {
+   "name": "Using a calculator well",
+   "domain": "Mathematical Thinking",
+   "ages": [
+    8,
+    11
+   ],
+   "needs": [
+    [
+     "mt_ewmuMMPAzP",
+     "hard"
+    ],
+    [
+     "mt_mpS-JK_p_m",
+     "soft"
+    ],
+    [
+     "mt_QaYfeVL-0C",
+     "soft"
+    ]
+   ]
+  },
+  "mt_Jvvh5P06NV": {
+   "name": "Area by Tiling",
+   "domain": "Measurement",
+   "ages": [
+    8,
+    12
+   ],
+   "needs": [
+    [
+     "mt_y1n0Zwhoca",
+     "hard"
+    ]
+   ]
+  },
+  "mt_GzcJEVkNRn": {
+   "name": "Area of rectangles by multiplication",
+   "domain": "Measurement",
+   "ages": [
+    8,
+    12
+   ],
+   "needs": [
+    [
+     "mt_Jvvh5P06NV",
+     "hard"
+    ]
+   ]
+  },
+  "mt_Xt1cRqaBOW": {
+   "name": "Classifying quadrilaterals",
+   "domain": "Geometry",
+   "ages": [
+    8,
+    12
+   ],
+   "needs": [
+    [
+     "mt_JEtvvsAQjQ",
+     "soft"
+    ],
+    [
+     "mt_sBcRdUfAzV",
+     "hard"
+    ],
+    [
+     "mt_zuOGOGFAKb",
+     "hard"
+    ]
+   ]
+  },
+  "mt_SXbZ3bC9z7": {
+   "name": "Comparing fractions (age 9+)",
+   "domain": "Fractions",
+   "ages": [
+    8,
+    12
+   ],
+   "needs": [
+    [
+     "mt_ebPelt-qAl",
+     "soft"
+    ],
+    [
+     "mt_HnKbuCliNS",
+     "hard"
+    ]
+   ]
+  },
+  "mt_Uq5vYqboCR": {
+   "name": "Describing Movements",
+   "domain": "Geometry",
+   "ages": [
+    8,
+    12
+   ],
+   "needs": [
+    [
+     "mt_jBQS-CicNn",
+     "hard"
+    ],
+    [
+     "mt_SH7QgFl8-v",
+     "soft"
+    ]
+   ]
+  },
+  "mt_kDMKJ5Ztt6": {
+   "name": "Dividing by 10 and 100",
+   "domain": "Fractions",
+   "ages": [
+    8,
+    12
+   ],
+   "needs": [
+    [
+     "mt_doX1BhmFgk",
+     "soft"
+    ],
+    [
+     "mt_TqDq6jyOmL",
+     "hard"
+    ]
+   ]
+  },
+  "mt_Ep7TDFuYUa": {
+   "name": "Equivalent fractions on a number line",
+   "domain": "Fractions",
+   "ages": [
+    8,
+    12
+   ],
+   "needs": [
+    [
+     "mt_FbDKeLfBCo",
+     "hard"
+    ],
+    [
+     "mt_ndGqFPWyen",
+     "hard"
+    ],
+    [
+     "mt_NoB20kVa4w",
+     "hard"
+    ]
+   ]
+  },
+  "mt_nZkL5-XjRX": {
+   "name": "Factor Pairs & Commutativity",
+   "domain": "Multiplication & Division",
+   "ages": [
+    8,
+    12
+   ],
+   "needs": [
+    [
+     "mt_K5jM7vlVhA",
+     "hard"
+    ],
+    [
+     "mt_Lb2ZnMdkYR",
+     "soft"
+    ]
+   ]
+  },
+  "mt_IL86kadLSS": {
+   "name": "Finding start or finish times",
+   "domain": "Measurement",
+   "ages": [
+    8,
+    12
+   ],
+   "needs": [
+    [
+     "mt_UNzojLkNdm",
+     "soft"
+    ]
+   ]
+  },
+  "mt_3y7xKP9MjU": {
+   "name": "Fractions of amounts (harder)",
+   "domain": "Fractions",
+   "ages": [
+    8,
+    12
+   ],
+   "needs": [
+    [
+     "mt_CBHwluE6Lp",
+     "soft"
+    ],
+    [
+     "mt_k2WE0-22-4",
+     "hard"
+    ]
+   ]
+  },
+  "mt_NoB20kVa4w": {
+   "name": "Fractions on a number line (age 8+)",
+   "domain": "Fractions",
+   "ages": [
+    8,
+    12
+   ],
+   "needs": [
+    [
+     "mt_Kr3IyA6m-O",
+     "hard"
+    ],
+    [
+     "mt_ndGqFPWyen",
+     "hard"
+    ]
+   ]
+  },
+  "mt_RXnyhCRYXA": {
+   "name": "Multi-step problems: choosing operations",
+   "domain": "Multiplication & Division",
+   "ages": [
+    8,
+    12
+   ],
+   "needs": [
+    [
+     "mt_jHgRQ4hR0g",
+     "soft"
+    ],
+    [
+     "mt_p-nbe0w_lf",
+     "hard"
+    ],
+    [
+     "mt_WsM4EmdOLe",
+     "hard"
+    ]
+   ]
+  },
+  "mt_vXRzMbiPff": {
+   "name": "Negative Numbers",
+   "domain": "Number Representation & Place Value",
+   "ages": [
+    8,
+    12
+   ],
+   "needs": [
+    [
+     "mt_M2v1A9OEuM",
+     "hard"
+    ]
+   ]
+  },
+  "mt_UcGn2hjhYU": {
+   "name": "Ordering Likelihoods",
+   "domain": "Probability",
+   "ages": [
+    8,
+    12
+   ],
+   "needs": [
+    [
+     "mt_iFFKZd-Vgv",
+     "hard"
+    ]
+   ]
+  },
+  "mt_w6MxaaoMXZ": {
+   "name": "Patterns in Times Tables",
+   "domain": "Multiplication & Division",
+   "ages": [
+    8,
+    12
+   ],
+   "needs": [
+    [
+     "mt_Lb2ZnMdkYR",
+     "hard"
+    ],
+    [
+     "mt_WX30dzi4dt",
+     "hard"
+    ]
+   ]
+  },
+  "mt_Gag_h98jWP": {
+   "name": "Reading and writing numbers to 10,000,000",
+   "domain": "Number Representation & Place Value",
+   "ages": [
+    8,
+    12
+   ],
+   "needs": [
+    [
+     "mt_EDgw64OmfA",
+     "soft"
+    ],
+    [
+     "mt_JwP9QFv6gQ",
+     "hard"
+    ]
+   ]
+  },
+  "mt_NM5I3yN-Q6": {
+   "name": "Rotational symmetry",
+   "domain": "Geometry",
+   "ages": [
+    8,
+    12
+   ],
+   "needs": [
+    [
+     "mt_hR2Y7NhMSY",
+     "hard"
+    ],
+    [
+     "mt_MFfYcnv6Tv",
+     "hard"
+    ]
+   ]
+  },
+  "mt_A-FyLLLLzy": {
+   "name": "Shape patterns",
+   "domain": "Multiplication & Division",
+   "ages": [
+    8,
+    12
+   ],
+   "needs": [
+    [
+     "mt_w6MxaaoMXZ",
+     "hard"
+    ]
+   ]
+  },
+  "mt_J4j7d3iAfg": {
+   "name": "Simple Chance Experiments",
+   "domain": "Probability",
+   "ages": [
+    8,
+    12
+   ],
+   "needs": [
+    [
+     "mt_c29FaCTNsx",
+     "soft"
+    ],
+    [
+     "mt_iFFKZd-Vgv",
+     "hard"
+    ]
+   ]
+  },
+  "mt_doX1BhmFgk": {
+   "name": "Tenths (age 8+)",
+   "domain": "Fractions",
+   "ages": [
+    8,
+    12
+   ],
+   "needs": [
+    [
+     "mt_YzM5goBctT",
+     "hard"
+    ]
+   ]
+  },
+  "mt_e4V6hvcuEJ": {
+   "name": "Types of angles (age 8+)",
+   "domain": "Geometry",
+   "ages": [
+    8,
+    12
+   ],
+   "needs": []
+  },
+  "mt_CBHwluE6Lp": {
+   "name": "Adding Fractions (Same Denominator)",
+   "domain": "Fractions",
+   "ages": [
+    8,
+    13
+   ],
+   "needs": [
+    [
+     "mt_a1FdAsRKOF",
+     "hard"
+    ]
+   ]
+  },
+  "mt_eiB3-6pu6a": {
+   "name": "Area and perimeter of rectangles",
+   "domain": "Measurement",
+   "ages": [
+    8,
+    13
+   ],
+   "needs": [
+    [
+     "mt_GzcJEVkNRn",
+     "hard"
+    ],
+    [
+     "mt_WtcFrxGOgw",
+     "hard"
+    ]
+   ]
+  },
+  "mt_AQo4u7O4sM": {
+   "name": "Area and the distributive property",
+   "domain": "Measurement",
+   "ages": [
+    8,
+    13
+   ],
+   "needs": [
+    [
+     "mt_GzcJEVkNRn",
+     "hard"
+    ]
+   ]
+  },
+  "mt_ChjMU2GDJa": {
+   "name": "Bar graphs",
+   "domain": "Data & Statistics",
+   "ages": [
+    8,
+    13
+   ],
+   "needs": [
+    [
+     "mt_r8XnXwRA6g",
+     "hard"
+    ],
+    [
+     "mt_u5HkSxZECM",
+     "hard"
+    ]
+   ]
+  },
+  "mt_Cg8VPguS_V": {
+   "name": "Calculating the Mean",
+   "domain": "Data & Statistics",
+   "ages": [
+    8,
+    13
+   ],
+   "needs": [
+    [
+     "mt_fmm-P17Vka",
+     "soft"
+    ],
+    [
+     "mt_JH_6RpNWjr",
+     "soft"
+    ],
+    [
+     "mt_LpSuPgL31x",
+     "hard"
+    ],
+    [
+     "mt_lU-2aTRB9f",
+     "soft"
+    ]
+   ]
+  },
+  "mt_MHaiUd2FLA": {
+   "name": "Comparing Large Numbers",
+   "domain": "Number Representation & Place Value",
+   "ages": [
+    8,
+    13
+   ],
+   "needs": [
+    [
+     "mt_AQcVRBddko",
+     "hard"
+    ],
+    [
+     "mt_jY7uf0Cb7o",
+     "hard"
+    ],
+    [
+     "mt_lC_Q5mSL_I",
+     "hard"
+    ]
+   ]
+  },
+  "mt_d8al9JcajP": {
+   "name": "Converting measurement units",
+   "domain": "Measurement",
+   "ages": [
+    8,
+    13
+   ],
+   "needs": [
+    [
+     "mt_wPgpMJ0-PA",
+     "soft"
+    ],
+    [
+     "mt_6oxQPNLHNv",
+     "soft"
+    ],
+    [
+     "mt_EXlmTURK_o",
+     "soft"
+    ],
+    [
+     "mt_KaF0SQvaiu",
+     "soft"
+    ],
+    [
+     "mt_PZ909yPrEC",
+     "hard"
+    ],
+    [
+     "mt_LlMl2PbaZe",
+     "soft"
+    ]
+   ]
+  },
+  "mt_i5_HnoFOYw": {
+   "name": "Coordinates (age 8+)",
+   "domain": "Geometry",
+   "ages": [
+    8,
+    13
+   ],
+   "needs": [
+    [
+     "mt_jBQS-CicNn",
+     "hard"
+    ],
+    [
+     "mt_Xt1cRqaBOW",
+     "soft"
+    ]
+   ]
+  },
+  "mt_W17Kbwm0-u": {
+   "name": "Decimal & Percent Notation",
+   "domain": "Fractions",
+   "ages": [
+    8,
+    13
+   ],
+   "needs": []
+  },
+  "mt_TqDq6jyOmL": {
+   "name": "Decimal equivalents of tenths and hundredths",
+   "domain": "Fractions",
+   "ages": [
+    8,
+    13
+   ],
+   "needs": [
+    [
+     "mt_aPBzD28_mT",
+     "hard"
+    ],
+    [
+     "mt_doX1BhmFgk",
+     "soft"
+    ],
+    [
+     "mt_ndGqFPWyen",
+     "hard"
+    ],
+    [
+     "mt_W17Kbwm0-u",
+     "soft"
+    ]
+   ]
+  },
+  "mt_GDG9_SZmsO": {
+   "name": "Division as Unknown Factor",
+   "domain": "Multiplication & Division",
+   "ages": [
+    8,
+    13
+   ],
+   "needs": [
+    [
+     "mt_gtTl3R5buH",
+     "hard"
+    ],
+    [
+     "mt_iNdrM2-oJf",
+     "hard"
+    ]
+   ]
+  },
+  "mt_4Km38F4L-6": {
+   "name": "Fractions of a whole (age 10+)",
+   "domain": "Fractions",
+   "ages": [
+    8,
+    13
+   ],
+   "needs": [
+    [
+     "mt_TgHxujL81r",
+     "hard"
+    ],
+    [
+     "mt_WsM4EmdOLe",
+     "soft"
+    ]
+   ]
+  },
+  "mt_AR-K72OIIO": {
+   "name": "Multiply & Add Problems",
+   "domain": "Multiplication & Division",
+   "ages": [
+    8,
+    13
+   ],
+   "needs": [
+    [
+     "mt_18fK9sQdIz",
+     "hard"
+    ],
+    [
+     "mt_EmR5n58jZt",
+     "hard"
+    ],
+    [
+     "mt_Lb2ZnMdkYR",
+     "soft"
+    ]
+   ]
+  },
+  "mt_HLUqHJ9Y7n": {
+   "name": "Patterns with Powers of Ten",
+   "domain": "Number Representation & Place Value",
+   "ages": [
+    8,
+    13
+   ],
+   "needs": [
+    [
+     "mt_EDgw64OmfA",
+     "hard"
+    ],
+    [
+     "mt_LlMl2PbaZe",
+     "hard"
+    ]
+   ]
+  },
+  "mt_Lb2ZnMdkYR": {
+   "name": "Properties of Operations",
+   "domain": "Multiplication & Division",
+   "ages": [
+    8,
+    13
+   ],
+   "needs": [
+    [
+     "mt_C9ZfT-4cgn",
+     "hard"
+    ],
+    [
+     "mt_gtTl3R5buH",
+     "hard"
+    ]
+   ]
+  },
+  "mt_JwP9QFv6gQ": {
+   "name": "Reading and writing numbers (age 9+)",
+   "domain": "Number Representation & Place Value",
+   "ages": [
+    8,
+    13
+   ],
+   "needs": [
+    [
+     "mt_MHaiUd2FLA",
+     "hard"
+    ],
+    [
+     "mt_QqG6IdmTSE",
+     "hard"
+    ]
+   ]
+  },
+  "mt_Cqm8iy48UI": {
+   "name": "Reading tables",
+   "domain": "Data & Statistics",
+   "ages": [
+    8,
+    13
+   ],
+   "needs": [
+    [
+     "mt_d8al9JcajP",
+     "soft"
+    ],
+    [
+     "mt_JEtvvsAQjQ",
+     "soft"
+    ],
+    [
+     "mt_r8XnXwRA6g",
+     "hard"
+    ]
+   ]
+  },
+  "mt_r8XnXwRA6g": {
+   "name": "Scaled picture and bar graphs",
+   "domain": "Data & Statistics",
+   "ages": [
+    8,
+    13
+   ],
+   "needs": [
+    [
+     "mt_c29FaCTNsx",
+     "hard"
+    ],
+    [
+     "mt_u5HkSxZECM",
+     "hard"
+    ],
+    [
+     "mt_VhBH8wrFC6",
+     "hard"
+    ]
+   ]
+  },
+  "mt_gxCIASSezX": {
+   "name": "Square and cube numbers",
+   "domain": "Multiplication & Division",
+   "ages": [
+    8,
+    13
+   ],
+   "needs": [
+    [
+     "mt_K5jM7vlVhA",
+     "hard"
+    ]
+   ]
+  },
+  "mt_qMu1oc7ZHd": {
+   "name": "Symmetry of 3-D solids",
+   "domain": "Geometry",
+   "ages": [
+    8,
+    13
+   ],
+   "needs": [
+    [
+     "mt_hRZyKvz1KN",
+     "hard"
+    ],
+    [
+     "mt_Mnodea7mG_",
+     "hard"
+    ],
+    [
+     "mt_NM5I3yN-Q6",
+     "hard"
+    ],
+    [
+     "mt_nRksLqt-iR",
+     "soft"
+    ],
+    [
+     "mt_REwgr0d_ss",
+     "soft"
+    ]
+   ]
+  },
+  "mt_gu0NPDvlhY": {
+   "name": "Systematic Listing",
+   "domain": "Algebra",
+   "ages": [
+    8,
+    13
+   ],
+   "needs": [
+    [
+     "mt_XLP1IM3Qbb",
+     "soft"
+    ]
+   ]
+  },
+  "mt_SH7QgFl8-v": {
+   "name": "Transformations on a grid",
+   "domain": "Geometry",
+   "ages": [
+    8,
+    13
+   ],
+   "needs": [
+    [
+     "mt_B1lPmwJz0h",
+     "soft"
+    ]
+   ]
+  },
+  "mt_anAe11HAEH": {
+   "name": "Two-Step Equations",
+   "domain": "Addition & Subtraction",
+   "ages": [
+    8,
+    13
+   ],
+   "needs": [
+    [
+     "mt_H4BfdHIdhD",
+     "soft"
+    ],
+    [
+     "mt_HFRYjTb-Z5",
+     "soft"
+    ],
+    [
+     "mt_NLSfvB9vUl",
+     "soft"
+    ],
+    [
+     "mt_yTWxkzzoOZ",
+     "hard"
+    ]
+   ]
+  },
+  "mt_nTL-owFJTF": {
+   "name": "Volume of cuboids",
+   "domain": "Measurement",
+   "ages": [
+    8,
+    13
+   ],
+   "needs": [
+    [
+     "mt_d7XktBQPxm",
+     "hard"
+    ],
+    [
+     "mt_XLP1IM3Qbb",
+     "soft"
+    ]
+   ]
+  },
+  "mt_iNdrM2-oJf": {
+   "name": "What Division Means",
+   "domain": "Multiplication & Division",
+   "ages": [
+    8,
+    13
+   ],
+   "needs": [
+    [
+     "mt_LpSuPgL31x",
+     "hard"
+    ]
+   ]
+  },
+  "mt_SK7WntVZ6y": {
+   "name": "Approximating objects with shapes",
+   "domain": "Geometry",
+   "ages": [
+    9,
+    10
+   ],
+   "needs": [
+    [
+     "mt_MqqR7VUoz1",
+     "hard"
+    ],
+    [
+     "mt_QNxFnxikCN",
+     "soft"
+    ]
+   ]
+  },
+  "mt_IwEOCN6bL1": {
+   "name": "Choosing representations strategically",
+   "domain": "Mathematical Thinking",
+   "ages": [
+    9,
+    10
+   ],
+   "needs": [
+    [
+     "mt_4MFUAsbx_6",
+     "soft"
+    ],
+    [
+     "mt_d-WZC2OyMB",
+     "hard"
+    ],
+    [
+     "mt_-V7EnqU7gG",
+     "soft"
+    ]
+   ]
+  },
+  "mt_GpltXPoaoc": {
+   "name": "Complex Multi-Step Problems",
+   "domain": "Mathematical Thinking",
+   "ages": [
+    9,
+    10
+   ],
+   "needs": [
+    [
+     "mt_4ubP_RMg9o",
+     "soft"
+    ],
+    [
+     "mt_p-nbe0w_lf",
+     "soft"
+    ],
+    [
+     "mt_SmghasIvbT",
+     "hard"
+    ]
+   ]
+  },
+  "mt_CUmjcE7W6c": {
+   "name": "Connecting multiplication, fraction, decimal and percentage representations",
+   "domain": "Mathematical Thinking",
+   "ages": [
+    9,
+    10
+   ],
+   "needs": [
+    [
+     "mt_3VmBdlAeOZ",
+     "hard"
+    ],
+    [
+     "mt_q9EaJc2FP8",
+     "soft"
+    ],
+    [
+     "mt_ZM9mhHsyYZ",
+     "soft"
+    ]
+   ]
+  },
+  "mt_tAtMET4EIU": {
+   "name": "Counting forwards and backwards (age 9+)",
+   "domain": "Number Representation & Place Value",
+   "ages": [
+    9,
+    10
+   ],
+   "needs": [
+    [
+     "mt_9XVFje6Tyr",
+     "hard"
+    ],
+    [
+     "mt_QqG6IdmTSE",
+     "hard"
+    ]
+   ]
+  },
+  "mt_hlGKg5M7qJ": {
+   "name": "Fractions, Decimals & Percentages",
+   "domain": "Mathematical Thinking",
+   "ages": [
+    9,
+    10
+   ],
+   "needs": [
+    [
+     "mt_FHIAv6dfhU",
+     "soft"
+    ],
+    [
+     "mt__Itf4aQZUj",
+     "hard"
+    ],
+    [
+     "mt_oqziWKry-L",
+     "soft"
+    ]
+   ]
+  },
+  "mt_42QD6nYjiZ": {
+   "name": "Measurement Line Plots",
+   "domain": "Measurement",
+   "ages": [
+    9,
+    10
+   ],
+   "needs": [
+    [
+     "mt_ghK1mnEstc",
+     "hard"
+    ],
+    [
+     "mt_VgOePicFYK",
+     "soft"
+    ]
+   ]
+  },
+  "mt_5HV4mbgSGH": {
+   "name": "Measurement word problems with fractions and decimals",
+   "domain": "Measurement",
+   "ages": [
+    9,
+    10
+   ],
+   "needs": [
+    [
+     "mt_mFJ-2ZF6Tk",
+     "hard"
+    ],
+    [
+     "mt_Vi4Vo5xs_g",
+     "soft"
+    ],
+    [
+     "mt_d8al9JcajP",
+     "hard"
+    ]
+   ]
+  },
+  "mt_MWXPiaTnEu": {
+   "name": "Mental addition and subtraction (age 9+)",
+   "domain": "Addition & Subtraction",
+   "ages": [
+    9,
+    10
+   ],
+   "needs": [
+    [
+     "mt_oDU_8zMZjp",
+     "hard"
+    ],
+    [
+     "mt_QqG6IdmTSE",
+     "soft"
+    ]
+   ]
+  },
+  "mt_8A3pZNOp7Z": {
+   "name": "Mental multiplication and division (age 9+)",
+   "domain": "Multiplication & Division",
+   "ages": [
+    9,
+    10
+   ],
+   "needs": [
+    [
+     "mt_pjfmCMMPjO",
+     "hard"
+    ]
+   ]
+  },
+  "mt_p6MhZJYYPN": {
+   "name": "Metric & Imperial Conversion",
+   "domain": "Measurement",
+   "ages": [
+    9,
+    10
+   ],
+   "needs": [
+    [
+     "mt_d8al9JcajP",
+     "hard"
+    ]
+   ]
+  },
+  "mt_6-j1NO2ZUH": {
+   "name": "Multiplicative Comparison",
+   "domain": "Multiplication & Division",
+   "ages": [
+    9,
+    10
+   ],
+   "needs": [
+    [
+     "mt_U4cIBXVug4",
+     "hard"
+    ],
+    [
+     "mt_Zdv-b-iW5K",
+     "hard"
+    ]
+   ]
+  },
+  "mt_QqG6IdmTSE": {
+   "name": "Place Value × 10 Pattern",
+   "domain": "Number Representation & Place Value",
+   "ages": [
+    9,
+    10
+   ],
+   "needs": [
+    [
+     "mt_jY7uf0Cb7o",
+     "hard"
+    ]
+   ]
+  },
+  "mt_xfwv0M83mJ": {
+   "name": "Precise Maths Vocabulary",
+   "domain": "Mathematical Thinking",
+   "ages": [
+    9,
+    10
+   ],
+   "needs": [
+    [
+     "mt_8H2kO4k2B9",
+     "soft"
+    ],
+    [
+     "mt_gxCIASSezX",
+     "soft"
+    ],
+    [
+     "mt_mywsN77hGZ",
+     "hard"
+    ]
+   ]
+  },
+  "mt_SOM6Imm2sO": {
+   "name": "Reading between scale marks",
+   "domain": "Measurement",
+   "ages": [
+    9,
+    10
+   ],
+   "needs": [
+    [
+     "mt_-af65bxfdp",
+     "hard"
+    ],
+    [
+     "mt_DOe893F6gN",
+     "hard"
+    ]
+   ]
+  },
+  "mt_8xVHooT4aI": {
+   "name": "Real-World Maths Modelling",
+   "domain": "Mathematical Thinking",
+   "ages": [
+    9,
+    10
+   ],
+   "needs": [
+    [
+     "mt_eiB3-6pu6a",
+     "soft"
+    ],
+    [
+     "mt_K3R0yaHVcx",
+     "hard"
+    ],
+    [
+     "mt_ZOJ6EbdPOb",
+     "soft"
+    ]
+   ]
+  },
+  "mt_jCy07DyBNU": {
+   "name": "Reasoning with Equivalences",
+   "domain": "Mathematical Thinking",
+   "ages": [
+    9,
+    10
+   ],
+   "needs": [
+    [
+     "mt_A-FyLLLLzy",
+     "soft"
+    ],
+    [
+     "mt_aivrWs6jrS",
+     "hard"
+    ],
+    [
+     "mt_ebPelt-qAl",
+     "soft"
+    ]
+   ]
+  },
+  "mt_To9HdLy8vq": {
+   "name": "Roman numerals to 1000",
+   "domain": "Number Representation & Place Value",
+   "ages": [
+    9,
+    10
+   ],
+   "needs": [
+    [
+     "mt_MewIRdzpzz",
+     "hard"
+    ]
+   ]
+  },
+  "mt_5NwqN6pf_A": {
+   "name": "Rounding Large Numbers",
+   "domain": "Number Representation & Place Value",
+   "ages": [
+    9,
+    10
+   ],
+   "needs": [
+    [
+     "mt_NLSfvB9vUl",
+     "hard"
+    ],
+    [
+     "mt_QqG6IdmTSE",
+     "hard"
+    ]
+   ]
+  },
+  "mt_talf-sLn9a": {
+   "name": "Stem-and-leaf plots",
+   "domain": "Data & Statistics",
+   "ages": [
+    9,
+    10
+   ],
+   "needs": [
+    [
+     "mt_1VSfm9yiLn",
+     "soft"
+    ],
+    [
+     "mt_aPBzD28_mT",
+     "hard"
+    ],
+    [
+     "mt_AQcVRBddko",
+     "hard"
+    ],
+    [
+     "mt_c29FaCTNsx",
+     "soft"
+    ],
+    [
+     "mt_ebQURBOsM5",
+     "soft"
+    ]
+   ]
+  },
+  "mt_KFKUR_gBg_": {
+   "name": "Understanding angles (age 9+)",
+   "domain": "Geometry",
+   "ages": [
+    9,
+    10
+   ],
+   "needs": [
+    [
+     "mt_eiB3-6pu6a",
+     "soft"
+    ],
+    [
+     "mt_Xt1cRqaBOW",
+     "hard"
+    ]
+   ]
+  },
+  "mt_ZOJ6EbdPOb": {
+   "name": "Understanding fractions",
+   "domain": "Multiplication & Division",
+   "ages": [
+    9,
+    10
+   ],
+   "needs": [
+    [
+     "mt_3y7xKP9MjU",
+     "soft"
+    ],
+    [
+     "mt_6-j1NO2ZUH",
+     "hard"
+    ]
+   ]
+  },
+  "mt_2ESZh70NyS": {
+   "name": "Understanding fractions (age 9+)",
+   "domain": "Mathematical Thinking",
+   "ages": [
+    9,
+    10
+   ],
+   "needs": [
+    [
+     "mt_89riIKwGYp",
+     "soft"
+    ],
+    [
+     "mt_a3dov8CZkq",
+     "hard"
+    ],
+    [
+     "mt_SXbZ3bC9z7",
+     "soft"
+    ]
+   ]
+  },
+  "mt_xMt1TLTs--": {
+   "name": "Working with Large Numbers",
+   "domain": "Number Representation & Place Value",
+   "ages": [
+    9,
+    10
+   ],
+   "needs": [
+    [
+     "mt_5NwqN6pf_A",
+     "hard"
+    ],
+    [
+     "mt_JwP9QFv6gQ",
+     "hard"
+    ]
+   ]
+  },
+  "mt_wUSbRt3-qw": {
+   "name": "3-D shapes (age 9+)",
+   "domain": "Geometry",
+   "ages": [
+    9,
+    11
+   ],
+   "needs": [
+    [
+     "mt_vJUa62bxeR",
+     "hard"
+    ],
+    [
+     "mt_vnJEztczji",
+     "hard"
+    ]
+   ]
+  },
+  "mt_-F_Lv_apzH": {
+   "name": "Adding and subtracting (age 9+)",
+   "domain": "Addition & Subtraction",
+   "ages": [
+    9,
+    11
+   ],
+   "needs": [
+    [
+     "mt_CDa5AVakLE",
+     "hard"
+    ],
+    [
+     "mt_MWXPiaTnEu",
+     "soft"
+    ],
+    [
+     "mt_Yw1_4Nfsql",
+     "hard"
+    ]
+   ]
+  },
+  "mt_70qDTI14td": {
+   "name": "Adding and subtracting mixed numbers",
+   "domain": "Fractions",
+   "ages": [
+    9,
+    11
+   ],
+   "needs": [
+    [
+     "mt_o_p-3tCxiM",
+     "hard"
+    ],
+    [
+     "mt_VgOePicFYK",
+     "hard"
+    ]
+   ]
+  },
+  "mt_ZLqYE7la4Z": {
+   "name": "Addition and subtraction word problems",
+   "domain": "Fractions",
+   "ages": [
+    9,
+    11
+   ],
+   "needs": [
+    [
+     "mt_70qDTI14td",
+     "hard"
+    ]
+   ]
+  },
+  "mt_G3sVFQNCme": {
+   "name": "Checking Answers by Rounding",
+   "domain": "Addition & Subtraction",
+   "ages": [
+    9,
+    11
+   ],
+   "needs": [
+    [
+     "mt_5NwqN6pf_A",
+     "hard"
+    ],
+    [
+     "mt_QaYfeVL-0C",
+     "hard"
+    ]
+   ]
+  },
+  "mt_r8c43QB6wx": {
+   "name": "Classifying shapes by line properties",
+   "domain": "Geometry",
+   "ages": [
+    9,
+    11
+   ],
+   "needs": [
+    [
+     "mt_QysgF57dxh",
+     "hard"
+    ],
+    [
+     "mt_Xt1cRqaBOW",
+     "soft"
+    ]
+   ]
+  },
+  "mt_Vi4Vo5xs_g": {
+   "name": "Decimals for Tenths & Hundredths",
+   "domain": "Fractions",
+   "ages": [
+    9,
+    11
+   ],
+   "needs": [
+    [
+     "mt_NaqEP8xDhZ",
+     "hard"
+    ],
+    [
+     "mt_TqDq6jyOmL",
+     "hard"
+    ],
+    [
+     "mt_W17Kbwm0-u",
+     "hard"
+    ]
+   ]
+  },
+  "mt_YUJ5pwalqL": {
+   "name": "Estimating Angles",
+   "domain": "Geometry",
+   "ages": [
+    9,
+    11
+   ],
+   "needs": [
+    [
+     "mt_LBT-9jz7kR",
+     "soft"
+    ],
+    [
+     "mt_qUGMyMYn9m",
+     "hard"
+    ]
+   ]
+  },
+  "mt_q9EaJc2FP8": {
+   "name": "Long multiplication",
+   "domain": "Multiplication & Division",
+   "ages": [
+    9,
+    11
+   ],
+   "needs": [
+    [
+     "mt_18fK9sQdIz",
+     "hard"
+    ],
+    [
+     "mt_AQo4u7O4sM",
+     "soft"
+    ]
+   ]
+  },
+  "mt_o_p-3tCxiM": {
+   "name": "Mixed numbers and improper fractions",
+   "domain": "Fractions",
+   "ages": [
+    9,
+    11
+   ],
+   "needs": [
+    [
+     "mt_09sySPqM9Z",
+     "hard"
+    ],
+    [
+     "mt_AYzE1EAvI0",
+     "hard"
+    ],
+    [
+     "mt_vKcxX6iNOA",
+     "hard"
+    ]
+   ]
+  },
+  "mt_RX7PZgjX9q": {
+   "name": "Multiple-bar graphs",
+   "domain": "Data & Statistics",
+   "ages": [
+    9,
+    11
+   ],
+   "needs": [
+    [
+     "mt_gTI7MuS-y8",
+     "soft"
+    ],
+    [
+     "mt_QpJydot2Kh",
+     "soft"
+    ],
+    [
+     "mt_r8XnXwRA6g",
+     "hard"
+    ]
+   ]
+  },
+  "mt_ESgc4YBw-a": {
+   "name": "Percentages (age 9+)",
+   "domain": "Ratio & Proportion",
+   "ages": [
+    9,
+    11
+   ],
+   "needs": []
+  },
+  "mt_n0AlyLQwC9": {
+   "name": "Perimeter of Compound Shapes",
+   "domain": "Measurement",
+   "ages": [
+    9,
+    11
+   ],
+   "needs": [
+    [
+     "mt_eMtV6tBSJm",
+     "soft"
+    ],
+    [
+     "mt_WtcFrxGOgw",
+     "hard"
+    ]
+   ]
+  },
+  "mt_MCu_SNg_OW": {
+   "name": "Short division with remainders",
+   "domain": "Multiplication & Division",
+   "ages": [
+    9,
+    11
+   ],
+   "needs": [
+    [
+     "mt_GDG9_SZmsO",
+     "hard"
+    ],
+    [
+     "mt_WX30dzi4dt",
+     "hard"
+    ]
+   ]
+  },
+  "mt_fmm-P17Vka": {
+   "name": "Statistical Analysis Vocabulary",
+   "domain": "Data & Statistics",
+   "ages": [
+    9,
+    11
+   ],
+   "needs": [
+    [
+     "mt_qwFJvRRucu",
+     "soft"
+    ],
+    [
+     "mt_ryyJWULiP5",
+     "soft"
+    ]
+   ]
+  },
+  "mt_3S10OOGPqu": {
+   "name": "What Is an Angle?",
+   "domain": "Geometry",
+   "ages": [
+    9,
+    11
+   ],
+   "needs": [
+    [
+     "mt_h0CVtqI2xo",
+     "hard"
+    ],
+    [
+     "mt_MFfYcnv6Tv",
+     "hard"
+    ]
+   ]
+  },
+  "mt_oqziWKry-L": {
+   "name": "Angle Sum Rules",
+   "domain": "Geometry",
+   "ages": [
+    9,
+    12
+   ],
+   "needs": [
+    [
+     "mt_e4V6hvcuEJ",
+     "hard"
+    ],
+    [
+     "mt_qUGMyMYn9m",
+     "hard"
+    ]
+   ]
+  },
+  "mt_ePXg_XyCKU": {
+   "name": "Bar Models for Ratios",
+   "domain": "Ratio & Proportion",
+   "ages": [
+    9,
+    12
+   ],
+   "needs": []
+  },
+  "mt_NaqEP8xDhZ": {
+   "name": "Converting tenths to hundredths",
+   "domain": "Fractions",
+   "ages": [
+    9,
+    12
+   ],
+   "needs": [
+    [
+     "mt_doX1BhmFgk",
+     "hard"
+    ],
+    [
+     "mt_ebPelt-qAl",
+     "hard"
+    ]
+   ]
+  },
+  "mt_sA2OvTiech": {
+   "name": "Decimals to three places",
+   "domain": "Fractions",
+   "ages": [
+    9,
+    12
+   ],
+   "needs": [
+    [
+     "mt_933BohS9BH",
+     "hard"
+    ],
+    [
+     "mt_Ii1hV4V5ql",
+     "soft"
+    ]
+   ]
+  },
+  "mt_qUGMyMYn9m": {
+   "name": "Degrees and turns",
+   "domain": "Geometry",
+   "ages": [
+    9,
+    12
+   ],
+   "needs": [
+    [
+     "mt_3S10OOGPqu",
+     "hard"
+    ]
+   ]
+  },
+  "mt_0Wg5F97osg": {
+   "name": "Factors, multiples, and primes (age 9+)",
+   "domain": "Multiplication & Division",
+   "ages": [
+    9,
+    12
+   ],
+   "needs": [
+    [
+     "mt_FHIAv6dfhU",
+     "hard"
+    ],
+    [
+     "mt_gxCIASSezX",
+     "hard"
+    ]
+   ]
+  },
+  "mt_Yw1_4Nfsql": {
+   "name": "Fluent addition and subtraction (age 9+)",
+   "domain": "Addition & Subtraction",
+   "ages": [
+    9,
+    12
+   ],
+   "needs": [
+    [
+     "mt_mpS-JK_p_m",
+     "hard"
+    ]
+   ]
+  },
+  "mt_HJA2Oz-Zh1": {
+   "name": "Fractions of a whole (age 9+)",
+   "domain": "Fractions",
+   "ages": [
+    9,
+    12
+   ],
+   "needs": [
+    [
+     "mt_TgHxujL81r",
+     "hard"
+    ]
+   ]
+  },
+  "mt_H6LlpWgEYS": {
+   "name": "Line graph problems",
+   "domain": "Data & Statistics",
+   "ages": [
+    9,
+    12
+   ],
+   "needs": [
+    [
+     "mt_ChjMU2GDJa",
+     "hard"
+    ]
+   ]
+  },
+  "mt_QysgF57dxh": {
+   "name": "Lines, Rays & Angles",
+   "domain": "Geometry",
+   "ages": [
+    9,
+    12
+   ],
+   "needs": [
+    [
+     "mt_h0CVtqI2xo",
+     "hard"
+    ],
+    [
+     "mt_u23IGDxOpk",
+     "hard"
+    ]
+   ]
+  },
+  "mt_4MFUAsbx_6": {
+   "name": "Measuring angles",
+   "domain": "Geometry",
+   "ages": [
+    9,
+    12
+   ],
+   "needs": [
+    [
+     "mt_e4V6hvcuEJ",
+     "hard"
+    ],
+    [
+     "mt_LBT-9jz7kR",
+     "soft"
+    ],
+    [
+     "mt_qUGMyMYn9m",
+     "hard"
+    ]
+   ]
+  },
+  "mt_89riIKwGYp": {
+   "name": "Measuring angles (age 9+)",
+   "domain": "Geometry",
+   "ages": [
+    9,
+    12
+   ],
+   "needs": [
+    [
+     "mt_4MFUAsbx_6",
+     "hard"
+    ],
+    [
+     "mt_e4V6hvcuEJ",
+     "hard"
+    ],
+    [
+     "mt_oqziWKry-L",
+     "hard"
+    ]
+   ]
+  },
+  "mt_TgHxujL81r": {
+   "name": "Multiplying fractions",
+   "domain": "Fractions",
+   "ages": [
+    9,
+    12
+   ],
+   "needs": [
+    [
+     "mt_09sySPqM9Z",
+     "hard"
+    ]
+   ]
+  },
+  "mt_oxfxzbat3k": {
+   "name": "Odd and even number rules",
+   "domain": "Multiplication & Division",
+   "ages": [
+    9,
+    12
+   ],
+   "needs": [
+    [
+     "mt_0u4KLbvBa1",
+     "hard"
+    ]
+   ]
+  },
+  "mt_y1XCVsIelg": {
+   "name": "Prime numbers",
+   "domain": "Multiplication & Division",
+   "ages": [
+    9,
+    12
+   ],
+   "needs": [
+    [
+     "mt_FHIAv6dfhU",
+     "hard"
+    ]
+   ]
+  },
+  "mt_-c4Ca_nBzX": {
+   "name": "Probability as a Fraction",
+   "domain": "Probability",
+   "ages": [
+    9,
+    12
+   ],
+   "needs": [
+    [
+     "mt_J4j7d3iAfg",
+     "soft"
+    ],
+    [
+     "mt_k2WE0-22-4",
+     "soft"
+    ],
+    [
+     "mt_ndGqFPWyen",
+     "hard"
+    ],
+    [
+     "mt_xSgAgg9Ej_",
+     "hard"
+    ]
+   ]
+  },
+  "mt_8H2kO4k2B9": {
+   "name": "Regular and irregular polygons",
+   "domain": "Geometry",
+   "ages": [
+    9,
+    12
+   ],
+   "needs": [
+    [
+     "mt_B1lPmwJz0h",
+     "soft"
+    ],
+    [
+     "mt_e4V6hvcuEJ",
+     "soft"
+    ],
+    [
+     "mt_h0CVtqI2xo",
+     "soft"
+    ],
+    [
+     "mt_KaF0SQvaiu",
+     "soft"
+    ],
+    [
+     "mt_sBcRdUfAzV",
+     "hard"
+    ],
+    [
+     "mt_Xt1cRqaBOW",
+     "soft"
+    ],
+    [
+     "mt_YUJ5pwalqL",
+     "soft"
+    ]
+   ]
+  },
+  "mt_LBT-9jz7kR": {
+   "name": "Straight, reflex and revolution angles",
+   "domain": "Geometry",
+   "ages": [
+    9,
+    12
+   ],
+   "needs": [
+    [
+     "mt_h0CVtqI2xo",
+     "hard"
+    ],
+    [
+     "mt_MFfYcnv6Tv",
+     "hard"
+    ]
+   ]
+  },
+  "mt_JH_6RpNWjr": {
+   "name": "Adding and subtracting decimals",
+   "domain": "Addition & Subtraction",
+   "ages": [
+    9,
+    13
+   ],
+   "needs": [
+    [
+     "mt_Ac7oMWhyPw",
+     "soft"
+    ],
+    [
+     "mt_EDgw64OmfA",
+     "soft"
+    ],
+    [
+     "mt_mpS-JK_p_m",
+     "hard"
+    ],
+    [
+     "mt_TqDq6jyOmL",
+     "hard"
+    ],
+    [
+     "mt_Yw1_4Nfsql",
+     "soft"
+    ]
+   ]
+  },
+  "mt_-V7EnqU7gG": {
+   "name": "Adding fractions (different denominators)",
+   "domain": "Fractions",
+   "ages": [
+    9,
+    13
+   ],
+   "needs": [
+    [
+     "mt_ebPelt-qAl",
+     "hard"
+    ],
+    [
+     "mt_VgOePicFYK",
+     "hard"
+    ]
+   ]
+  },
+  "mt_933BohS9BH": {
+   "name": "Comparing Decimals",
+   "domain": "Fractions",
+   "ages": [
+    9,
+    13
+   ],
+   "needs": [
+    [
+     "mt_IegHBHERVa",
+     "hard"
+    ],
+    [
+     "mt_kdWoAel3Zl",
+     "soft"
+    ]
+   ]
+  },
+  "mt_Qe2PsFmSAH": {
+   "name": "Comparing best buys",
+   "domain": "Measurement",
+   "ages": [
+    9,
+    13
+   ],
+   "needs": [
+    [
+     "mt_ish_uH8vZe",
+     "soft"
+    ],
+    [
+     "mt_MCu_SNg_OW",
+     "soft"
+    ],
+    [
+     "mt_q9EaJc2FP8",
+     "soft"
+    ]
+   ]
+  },
+  "mt_TiFjjvBMaY": {
+   "name": "Comparing displays and distributions",
+   "domain": "Data & Statistics",
+   "ages": [
+    9,
+    13
+   ],
+   "needs": [
+    [
+     "mt_ChjMU2GDJa",
+     "soft"
+    ],
+    [
+     "mt_QpJydot2Kh",
+     "hard"
+    ]
+   ]
+  },
+  "mt_d7XktBQPxm": {
+   "name": "Counting Unit Cubes",
+   "domain": "Measurement",
+   "ages": [
+    9,
+    13
+   ],
+   "needs": [
+    [
+     "mt_IuHa5UI5od",
+     "hard"
+    ]
+   ]
+  },
+  "mt_p-nbe0w_lf": {
+   "name": "Division with remainders",
+   "domain": "Multiplication & Division",
+   "ages": [
+    9,
+    13
+   ],
+   "needs": [
+    [
+     "mt_AR-K72OIIO",
+     "hard"
+    ],
+    [
+     "mt_MCu_SNg_OW",
+     "hard"
+    ],
+    [
+     "mt_q9EaJc2FP8",
+     "hard"
+    ]
+   ]
+  },
+  "mt_ebPelt-qAl": {
+   "name": "Equivalent fractions (age 9+)",
+   "domain": "Fractions",
+   "ages": [
+    9,
+    13
+   ],
+   "needs": [
+    [
+     "mt_Ep7TDFuYUa",
+     "hard"
+    ],
+    [
+     "mt_FP-mjXaq3B",
+     "hard"
+    ]
+   ]
+  },
+  "mt_-bMnJcPJy8": {
+   "name": "Experimental vs Theoretical",
+   "domain": "Probability",
+   "ages": [
+    9,
+    13
+   ],
+   "needs": [
+    [
+     "mt_J4j7d3iAfg",
+     "hard"
+    ],
+    [
+     "mt_Zt30Gxi-qp",
+     "hard"
+    ]
+   ]
+  },
+  "mt_FHIAv6dfhU": {
+   "name": "Factors, multiples, and primes",
+   "domain": "Multiplication & Division",
+   "ages": [
+    9,
+    13
+   ],
+   "needs": [
+    [
+     "mt_K5jM7vlVhA",
+     "hard"
+    ],
+    [
+     "mt_nZkL5-XjRX",
+     "hard"
+    ]
+   ]
+  },
+  "mt_qwFJvRRucu": {
+   "name": "Finding the median",
+   "domain": "Data & Statistics",
+   "ages": [
+    9,
+    13
+   ],
+   "needs": [
+    [
+     "mt_AQcVRBddko",
+     "hard"
+    ],
+    [
+     "mt_cFltwUQi-d",
+     "soft"
+    ],
+    [
+     "mt_F_zEAJ8VIo",
+     "soft"
+    ],
+    [
+     "mt_ryyJWULiP5",
+     "soft"
+    ]
+   ]
+  },
+  "mt_VgOePicFYK": {
+   "name": "Fraction Addition Concepts",
+   "domain": "Fractions",
+   "ages": [
+    9,
+    13
+   ],
+   "needs": [
+    [
+     "mt_09sySPqM9Z",
+     "hard"
+    ],
+    [
+     "mt_CBHwluE6Lp",
+     "hard"
+    ]
+   ]
+  },
+  "mt_dlg6i-Lw0I": {
+   "name": "Independent and dependent events",
+   "domain": "Probability",
+   "ages": [
+    9,
+    13
+   ],
+   "needs": [
+    [
+     "mt_J4j7d3iAfg",
+     "soft"
+    ],
+    [
+     "mt_UcGn2hjhYU",
+     "hard"
+    ]
+   ]
+  },
+  "mt_LlMl2PbaZe": {
+   "name": "Multiplying and dividing",
+   "domain": "Multiplication & Division",
+   "ages": [
+    9,
+    13
+   ],
+   "needs": [
+    [
+     "mt_kDMKJ5Ztt6",
+     "hard"
+    ],
+    [
+     "mt_QqG6IdmTSE",
+     "hard"
+    ]
+   ]
+  },
+  "mt_1KkvzwYxbR": {
+   "name": "Negative numbers in context",
+   "domain": "Number Representation & Place Value",
+   "ages": [
+    9,
+    13
+   ],
+   "needs": [
+    [
+     "mt_vXRzMbiPff",
+     "hard"
+    ]
+   ]
+  },
+  "mt_4ubP_RMg9o": {
+   "name": "Percentage and decimal equivalents",
+   "domain": "Fractions",
+   "ages": [
+    9,
+    13
+   ],
+   "needs": [
+    [
+     "mt_DRlbMok2lT",
+     "soft"
+    ],
+    [
+     "mt_ZM9mhHsyYZ",
+     "hard"
+    ]
+   ]
+  },
+  "mt_Ii1hV4V5ql": {
+   "name": "Rounding hundredths to whole numbers or tenths",
+   "domain": "Fractions",
+   "ages": [
+    9,
+    13
+   ],
+   "needs": [
+    [
+     "mt_Fl7b8q9pI1",
+     "hard"
+    ]
+   ]
+  },
+  "mt_kdWoAel3Zl": {
+   "name": "Thousandths and their decimal equivalents",
+   "domain": "Fractions",
+   "ages": [
+    9,
+    13
+   ],
+   "needs": [
+    [
+     "mt_Vi4Vo5xs_g",
+     "hard"
+    ]
+   ]
+  },
+  "mt_efOeaGFyGM": {
+   "name": "Transformations on a Grid",
+   "domain": "Geometry",
+   "ages": [
+    9,
+    13
+   ],
+   "needs": [
+    [
+     "mt_hR2Y7NhMSY",
+     "hard"
+    ],
+    [
+     "mt_i5_HnoFOYw",
+     "hard"
+    ],
+    [
+     "mt_SH7QgFl8-v",
+     "soft"
+    ],
+    [
+     "mt_Uq5vYqboCR",
+     "hard"
+    ]
+   ]
+  },
+  "mt_ZM9mhHsyYZ": {
+   "name": "Understanding Percentages",
+   "domain": "Fractions",
+   "ages": [
+    9,
+    13
+   ],
+   "needs": [
+    [
+     "mt_Vi4Vo5xs_g",
+     "hard"
+    ],
+    [
+     "mt_W17Kbwm0-u",
+     "hard"
+    ]
+   ]
+  },
+  "mt_IuHa5UI5od": {
+   "name": "What volume means",
+   "domain": "Measurement",
+   "ages": [
+    9,
+    13
+   ],
+   "needs": [
+    [
+     "mt_NSC3LT_-ch",
+     "soft"
+    ],
+    [
+     "mt_y1n0Zwhoca",
+     "hard"
+    ]
+   ]
+  },
+  "mt_i2F1nWxJjv": {
+   "name": "Numbers on a number line",
+   "domain": "Algebra",
+   "ages": [
+    9,
+    14
+   ],
+   "needs": [
+    [
+     "mt_AQcVRBddko",
+     "hard"
+    ],
+    [
+     "mt_ehGS_uVSJv",
+     "hard"
+    ],
+    [
+     "mt_GDG9_SZmsO",
+     "soft"
+    ],
+    [
+     "mt_LpSuPgL31x",
+     "hard"
+    ],
+    [
+     "mt_QhFEDyIwSO",
+     "soft"
+    ],
+    [
+     "mt_uDJY0X0hgo",
+     "soft"
+    ]
+   ]
+  },
+  "mt_hdrMoiTgqu": {
+   "name": "2-D shapes (age 10+)",
+   "domain": "Geometry",
+   "ages": [
+    10,
+    11
+   ],
+   "needs": [
+    [
+     "mt_4MFUAsbx_6",
+     "hard"
+    ],
+    [
+     "mt_8H2kO4k2B9",
+     "soft"
+    ]
+   ]
+  },
+  "mt_3rTIyJDw7-": {
+   "name": "Advanced Maths Vocabulary",
+   "domain": "Mathematical Thinking",
+   "ages": [
+    10,
+    11
+   ],
+   "needs": [
+    [
+     "mt_i9rJbuFO3p",
+     "soft"
+    ],
+    [
+     "mt_xfwv0M83mJ",
+     "hard"
+    ],
+    [
+     "mt_xq3YHZ2zeR",
+     "soft"
+    ]
+   ]
+  },
+  "mt_FieL-vVTI_": {
+   "name": "Advanced Multi-Step Problems",
+   "domain": "Mathematical Thinking",
+   "ages": [
+    10,
+    11
+   ],
+   "needs": [
+    [
+     "mt_FnUJMXPUZX",
+     "soft"
+    ],
+    [
+     "mt_GpltXPoaoc",
+     "hard"
+    ],
+    [
+     "mt_RXnyhCRYXA",
+     "soft"
+    ]
+   ]
+  },
+  "mt_gx6KQK5-Kx": {
+   "name": "Area with Fractions",
+   "domain": "Fractions",
+   "ages": [
+    10,
+    11
+   ],
+   "needs": [
+    [
+     "mt_AabJisinfi",
+     "hard"
+    ],
+    [
+     "mt_eiB3-6pu6a",
+     "hard"
+    ]
+   ]
+  },
+  "mt_ZJC7JnnPCu": {
+   "name": "Choosing Maths Tools",
+   "domain": "Mathematical Thinking",
+   "ages": [
+    10,
+    11
+   ],
+   "needs": [
+    [
+     "mt_IwEOCN6bL1",
+     "hard"
+    ],
+    [
+     "mt_snlqRCiA1R",
+     "soft"
+    ],
+    [
+     "mt_WsM4EmdOLe",
+     "soft"
+    ]
+   ]
+  },
+  "mt_7pFq2NwV8s": {
+   "name": "Constructing cylinders and cones from flat patterns",
+   "domain": "Geometry",
+   "ages": [
+    10,
+    11
+   ],
+   "needs": []
+  },
+  "mt_j5YqQnN6xe": {
+   "name": "Constructing mathematical arguments",
+   "domain": "Mathematical Thinking",
+   "ages": [
+    10,
+    11
+   ],
+   "needs": [
+    [
+     "mt_2ESZh70NyS",
+     "hard"
+    ],
+    [
+     "mt_cdMlC7EpTJ",
+     "soft"
+    ],
+    [
+     "mt_VKW8lOcFaw",
+     "soft"
+    ]
+   ]
+  },
+  "mt_FvEq4heNBx": {
+   "name": "Dividing by two-digit numbers",
+   "domain": "Multiplication & Division",
+   "ages": [
+    10,
+    11
+   ],
+   "needs": [
+    [
+     "mt_MCu_SNg_OW",
+     "hard"
+    ],
+    [
+     "mt_WsM4EmdOLe",
+     "soft"
+    ]
+   ]
+  },
+  "mt_rCMdwG-YOE": {
+   "name": "Dividing unit fractions and whole numbers",
+   "domain": "Fractions",
+   "ages": [
+    10,
+    11
+   ],
+   "needs": [
+    [
+     "mt_1PAWhRhpdg",
+     "hard"
+    ],
+    [
+     "mt_HJA2Oz-Zh1",
+     "soft"
+    ],
+    [
+     "mt_ifPDOYvUqm",
+     "hard"
+    ]
+   ]
+  },
+  "mt_YFS7JFk64p": {
+   "name": "Equations with Two Unknowns",
+   "domain": "Algebra",
+   "ages": [
+    10,
+    11
+   ],
+   "needs": [
+    [
+     "mt_i9rJbuFO3p",
+     "hard"
+    ]
+   ]
+  },
+  "mt_bZC-wqWX7Y": {
+   "name": "Factor algorithms and spreadsheets",
+   "domain": "Multiplication & Division",
+   "ages": [
+    10,
+    11
+   ],
+   "needs": [
+    [
+     "mt_FHIAv6dfhU",
+     "hard"
+    ],
+    [
+     "mt_zQfWqImxva",
+     "hard"
+    ]
+   ]
+  },
+  "mt_iyovKgZC1q": {
+   "name": "Generalising with repeated reasoning",
+   "domain": "Mathematical Thinking",
+   "ages": [
+    10,
+    11
+   ],
+   "needs": [
+    [
+     "mt_cdMlC7EpTJ",
+     "soft"
+    ],
+    [
+     "mt_hBZwbst0ow",
+     "soft"
+    ],
+    [
+     "mt_jCy07DyBNU",
+     "hard"
+    ]
+   ]
+  },
+  "mt_IHipFGTFEY": {
+   "name": "Line plots with fractions",
+   "domain": "Data & Statistics",
+   "ages": [
+    10,
+    11
+   ],
+   "needs": [
+    [
+     "mt_14T5yPXUq_",
+     "hard"
+    ],
+    [
+     "mt_42QD6nYjiZ",
+     "hard"
+    ]
+   ]
+  },
+  "mt_vmW2cb5c7A": {
+   "name": "Mental calculation strategies",
+   "domain": "Multiplication & Division",
+   "ages": [
+    10,
+    11
+   ],
+   "needs": [
+    [
+     "mt_MWXPiaTnEu",
+     "hard"
+    ],
+    [
+     "mt_XLP1IM3Qbb",
+     "soft"
+    ]
+   ]
+  },
+  "mt_3tPI0HqqcN": {
+   "name": "Miles & Kilometres",
+   "domain": "Measurement",
+   "ages": [
+    10,
+    11
+   ],
+   "needs": [
+    [
+     "mt_p6MhZJYYPN",
+     "hard"
+    ],
+    [
+     "mt_SoDP1fSQEB",
+     "soft"
+    ]
+   ]
+  },
+  "mt_VKW8lOcFaw": {
+   "name": "Multiplication as scaling",
+   "domain": "Fractions",
+   "ages": [
+    10,
+    11
+   ],
+   "needs": [
+    [
+     "mt_AabJisinfi",
+     "hard"
+    ],
+    [
+     "mt_ebPelt-qAl",
+     "soft"
+    ],
+    [
+     "mt_gx6KQK5-Kx",
+     "soft"
+    ]
+   ]
+  },
+  "mt_XNmGwNggdU": {
+   "name": "Numbers to Ten Million",
+   "domain": "Number Representation & Place Value",
+   "ages": [
+    10,
+    11
+   ],
+   "needs": [
+    [
+     "mt__casygEB85",
+     "hard"
+    ],
+    [
+     "mt_Gag_h98jWP",
+     "hard"
+    ],
+    [
+     "mt_RVK655t391",
+     "soft"
+    ]
+   ]
+  },
+  "mt_hImiKNiaNh": {
+   "name": "Order of operations (age 10+)",
+   "domain": "Mathematical Thinking",
+   "ages": [
+    10,
+    11
+   ],
+   "needs": [
+    [
+     "mt_4K1dr204Hi",
+     "soft"
+    ],
+    [
+     "mt_hlGKg5M7qJ",
+     "hard"
+    ],
+    [
+     "mt_liIW336odh",
+     "soft"
+    ]
+   ]
+  },
+  "mt_EDgw64OmfA": {
+   "name": "Place Value × 10 and ÷ 10",
+   "domain": "Number Representation & Place Value",
+   "ages": [
+    10,
+    11
+   ],
+   "needs": [
+    [
+     "mt_kdWoAel3Zl",
+     "soft"
+    ],
+    [
+     "mt_QqG6IdmTSE",
+     "hard"
+    ]
+   ]
+  },
+  "mt_snlqRCiA1R": {
+   "name": "Plotting points in the first quadrant",
+   "domain": "Geometry",
+   "ages": [
+    10,
+    11
+   ],
+   "needs": [
+    [
+     "mt_oDlduFnemk",
+     "hard"
+    ]
+   ]
+  },
+  "mt_3fwYu7imd4": {
+   "name": "Probabilities Sum to One",
+   "domain": "Probability",
+   "ages": [
+    10,
+    11
+   ],
+   "needs": [
+    [
+     "mt_t0g2SlP404",
+     "hard"
+    ],
+    [
+     "mt_Zt30Gxi-qp",
+     "soft"
+    ]
+   ]
+  },
+  "mt_oDlduFnemk": {
+   "name": "The coordinate grid",
+   "domain": "Geometry",
+   "ages": [
+    10,
+    11
+   ],
+   "needs": [
+    [
+     "mt_QysgF57dxh",
+     "hard"
+    ]
+   ]
+  },
+  "mt_9KmVWCuh5_": {
+   "name": "Understanding fractions (age 10+)",
+   "domain": "Mathematical Thinking",
+   "ages": [
+    10,
+    11
+   ],
+   "needs": [
+    [
+     "mt_bESTSBB0wK",
+     "soft"
+    ],
+    [
+     "mt_CUmjcE7W6c",
+     "hard"
+    ],
+    [
+     "mt_fxPtngwUfz",
+     "soft"
+    ],
+    [
+     "mt_HlNSurPVDp",
+     "soft"
+    ]
+   ]
+  },
+  "mt_QHT16CrFO-": {
+   "name": "Validating and describing categorical data",
+   "domain": "Data & Statistics",
+   "ages": [
+    10,
+    11
+   ],
+   "needs": [
+    [
+     "mt_fmm-P17Vka",
+     "soft"
+    ],
+    [
+     "mt_ryyJWULiP5",
+     "soft"
+    ],
+    [
+     "mt_TiFjjvBMaY",
+     "hard"
+    ]
+   ]
+  },
+  "mt_5TBUFnCy5-": {
+   "name": "Volume as additive",
+   "domain": "Measurement",
+   "ages": [
+    10,
+    11
+   ],
+   "needs": [
+    [
+     "mt_JH_6RpNWjr",
+     "soft"
+    ],
+    [
+     "mt_nTL-owFJTF",
+     "hard"
+    ]
+   ]
+  },
+  "mt_M1tnXqmYbn": {
+   "name": "Adding and subtracting (age 10+)",
+   "domain": "Addition & Subtraction",
+   "ages": [
+    10,
+    12
+   ],
+   "needs": [
+    [
+     "mt_-F_Lv_apzH",
+     "hard"
+    ],
+    [
+     "mt_Gag_h98jWP",
+     "hard"
+    ],
+    [
+     "mt_JH_6RpNWjr",
+     "soft"
+    ]
+   ]
+  },
+  "mt_cdMlC7EpTJ": {
+   "name": "Angles in triangles (age 10+)",
+   "domain": "Geometry",
+   "ages": [
+    10,
+    12
+   ],
+   "needs": [
+    [
+     "mt_e4V6hvcuEJ",
+     "hard"
+    ],
+    [
+     "mt_liIW336odh",
+     "hard"
+    ],
+    [
+     "mt_oqziWKry-L",
+     "hard"
+    ]
+   ]
+  },
+  "mt_liIW336odh": {
+   "name": "Classifying shapes by properties",
+   "domain": "Geometry",
+   "ages": [
+    10,
+    12
+   ],
+   "needs": [
+    [
+     "mt_8H2kO4k2B9",
+     "hard"
+    ],
+    [
+     "mt_r8c43QB6wx",
+     "hard"
+    ]
+   ]
+  },
+  "mt_lNGpnILM5C": {
+   "name": "Decimal place value to thousandths",
+   "domain": "Number Representation & Place Value",
+   "ages": [
+    10,
+    12
+   ],
+   "needs": [
+    [
+     "mt_Ac7oMWhyPw",
+     "hard"
+    ]
+   ]
+  },
+  "mt_nx4a3kH-59": {
+   "name": "Designing number algorithms",
+   "domain": "Algebra",
+   "ages": [
+    10,
+    12
+   ],
+   "needs": [
+    [
+     "mt_bZC-wqWX7Y",
+     "hard"
+    ]
+   ]
+  },
+  "mt_1PAWhRhpdg": {
+   "name": "Dividing by Fractions",
+   "domain": "Fractions",
+   "ages": [
+    10,
+    12
+   ],
+   "needs": [
+    [
+     "mt_4Km38F4L-6",
+     "soft"
+    ],
+    [
+     "mt_AabJisinfi",
+     "soft"
+    ],
+    [
+     "mt_ifPDOYvUqm",
+     "soft"
+    ],
+    [
+     "mt_TgHxujL81r",
+     "hard"
+    ]
+   ]
+  },
+  "mt_lU-2aTRB9f": {
+   "name": "Division with Decimals",
+   "domain": "Multiplication & Division",
+   "ages": [
+    10,
+    12
+   ],
+   "needs": [
+    [
+     "mt_wPgpMJ0-PA",
+     "hard"
+    ],
+    [
+     "mt_WsM4EmdOLe",
+     "hard"
+    ]
+   ]
+  },
+  "mt_ilPrU0cbtT": {
+   "name": "Estimation to check answers to calculations",
+   "domain": "Multiplication & Division",
+   "ages": [
+    10,
+    12
+   ],
+   "needs": [
+    [
+     "mt__casygEB85",
+     "soft"
+    ],
+    [
+     "mt_G3sVFQNCme",
+     "hard"
+    ]
+   ]
+  },
+  "mt_XLP1IM3Qbb": {
+   "name": "Long multiplication (age 10+)",
+   "domain": "Multiplication & Division",
+   "ages": [
+    10,
+    12
+   ],
+   "needs": [
+    [
+     "mt_q9EaJc2FP8",
+     "hard"
+    ]
+   ]
+  },
+  "mt_RVK655t391": {
+   "name": "Measuring temperature",
+   "domain": "Number Representation & Place Value",
+   "ages": [
+    10,
+    12
+   ],
+   "needs": [
+    [
+     "mt_1KkvzwYxbR",
+     "hard"
+    ]
+   ]
+  },
+  "mt_fxPtngwUfz": {
+   "name": "Number Pattern Relationships",
+   "domain": "Algebra",
+   "ages": [
+    10,
+    12
+   ],
+   "needs": [
+    [
+     "mt_A-FyLLLLzy",
+     "hard"
+    ],
+    [
+     "mt_h0gJcSuwdL",
+     "soft"
+    ],
+    [
+     "mt_i5_HnoFOYw",
+     "hard"
+    ]
+   ]
+  },
+  "mt_SHVyE1CLUa": {
+   "name": "Planning a statistical investigation",
+   "domain": "Data & Statistics",
+   "ages": [
+    10,
+    12
+   ],
+   "needs": [
+    [
+     "mt_kxeuXm6EyC",
+     "hard"
+    ],
+    [
+     "mt_QHT16CrFO-",
+     "hard"
+    ]
+   ]
+  },
+  "mt_yqZiX6vS7D": {
+   "name": "Real-World Mathematical Modelling",
+   "domain": "Mathematical Thinking",
+   "ages": [
+    10,
+    12
+   ],
+   "needs": [
+    [
+     "mt_2OtRUM_0zW",
+     "soft"
+    ],
+    [
+     "mt_8xVHooT4aI",
+     "hard"
+    ],
+    [
+     "mt_nTL-owFJTF",
+     "soft"
+    ]
+   ]
+  },
+  "mt_lvaSGHwvQ5": {
+   "name": "Real-world fraction multiplication",
+   "domain": "Fractions",
+   "ages": [
+    10,
+    12
+   ],
+   "needs": [
+    [
+     "mt_AabJisinfi",
+     "hard"
+    ],
+    [
+     "mt_gx6KQK5-Kx",
+     "soft"
+    ],
+    [
+     "mt_VKW8lOcFaw",
+     "soft"
+    ]
+   ]
+  },
+  "mt_QU5R7Aajy9": {
+   "name": "Rounding Answers",
+   "domain": "Multiplication & Division",
+   "ages": [
+    10,
+    12
+   ],
+   "needs": [
+    [
+     "mt__casygEB85",
+     "hard"
+    ],
+    [
+     "mt_ilPrU0cbtT",
+     "soft"
+    ],
+    [
+     "mt_lU-2aTRB9f",
+     "hard"
+    ]
+   ]
+  },
+  "mt_SqhXQhAEUf": {
+   "name": "Solving problems with measurement conversions",
+   "domain": "Measurement",
+   "ages": [
+    10,
+    12
+   ],
+   "needs": [
+    [
+     "mt_d8al9JcajP",
+     "hard"
+    ],
+    [
+     "mt_5HV4mbgSGH",
+     "soft"
+    ]
+   ]
+  },
+  "mt_t0g2SlP404": {
+   "name": "The 0-to-1 Probability Scale",
+   "domain": "Probability",
+   "ages": [
+    10,
+    12
+   ],
+   "needs": [
+    [
+     "mt_-c4Ca_nBzX",
+     "hard"
+    ],
+    [
+     "mt_IfEgu0X449",
+     "soft"
+    ]
+   ]
+  },
+  "mt_QDTO3GAgcq": {
+   "name": "Understanding angles (age 10+)",
+   "domain": "Geometry",
+   "ages": [
+    10,
+    12
+   ],
+   "needs": [
+    [
+     "mt_89riIKwGYp",
+     "hard"
+    ],
+    [
+     "mt_e4V6hvcuEJ",
+     "hard"
+    ],
+    [
+     "mt_oqziWKry-L",
+     "hard"
+    ]
+   ]
+  },
+  "mt_i9rJbuFO3p": {
+   "name": "Writing Algebraic Equations",
+   "domain": "Algebra",
+   "ages": [
+    10,
+    12
+   ],
+   "needs": [
+    [
+     "mt_4WaKWECpcv",
+     "hard"
+    ],
+    [
+     "mt_H4BfdHIdhD",
+     "soft"
+    ],
+    [
+     "mt_jHgRQ4hR0g",
+     "soft"
+    ]
+   ]
+  },
+  "mt_4WaKWECpcv": {
+   "name": "Writing Number Sentences",
+   "domain": "Multiplication & Division",
+   "ages": [
+    10,
+    12
+   ],
+   "needs": [
+    [
+     "mt_8jFSnXxqQD",
+     "hard"
+    ]
+   ]
+  },
+  "mt_REwgr0d_ss": {
+   "name": "3-D shapes (age 10+)",
+   "domain": "Geometry",
+   "ages": [
+    10,
+    13
+   ],
+   "needs": [
+    [
+     "mt_vnJEztczji",
+     "hard"
+    ],
+    [
+     "mt_wUSbRt3-qw",
+     "hard"
+    ]
+   ]
+  },
+  "mt_14T5yPXUq_": {
+   "name": "Adding Fractions (Unlike Denominators)",
+   "domain": "Fractions",
+   "ages": [
+    10,
+    13
+   ],
+   "needs": [
+    [
+     "mt_b7T-CjOYUR",
+     "soft"
+    ],
+    [
+     "mt_FHIAv6dfhU",
+     "hard"
+    ],
+    [
+     "mt_o_p-3tCxiM",
+     "soft"
+    ],
+    [
+     "mt_-V7EnqU7gG",
+     "hard"
+    ]
+   ]
+  },
+  "mt_ML5t7n2-U8": {
+   "name": "Area of Triangles & Parallelograms",
+   "domain": "Measurement",
+   "ages": [
+    10,
+    13
+   ],
+   "needs": [
+    [
+     "mt_AabJisinfi",
+     "soft"
+    ],
+    [
+     "mt_eiB3-6pu6a",
+     "hard"
+    ],
+    [
+     "mt_Jvg8X0N5u0",
+     "soft"
+    ],
+    [
+     "mt_liIW336odh",
+     "soft"
+    ]
+   ]
+  },
+  "mt_8jFSnXxqQD": {
+   "name": "Brackets in Expressions",
+   "domain": "Multiplication & Division",
+   "ages": [
+    10,
+    13
+   ],
+   "needs": [
+    [
+     "mt_p-nbe0w_lf",
+     "hard"
+    ],
+    [
+     "mt_XLP1IM3Qbb",
+     "soft"
+    ]
+   ]
+  },
+  "mt_PNSyfH56eQ": {
+   "name": "Calculating Percentages",
+   "domain": "Ratio & Proportion",
+   "ages": [
+    10,
+    13
+   ],
+   "needs": [
+    [
+     "mt_4K1dr204Hi",
+     "hard"
+    ],
+    [
+     "mt_ePXg_XyCKU",
+     "soft"
+    ],
+    [
+     "mt_ESgc4YBw-a",
+     "hard"
+    ],
+    [
+     "mt_SoDP1fSQEB",
+     "soft"
+    ]
+   ]
+  },
+  "mt_Zt30Gxi-qp": {
+   "name": "Calculating Simple Probability",
+   "domain": "Probability",
+   "ages": [
+    10,
+    13
+   ],
+   "needs": [
+    [
+     "mt_t0g2SlP404",
+     "hard"
+    ],
+    [
+     "mt_xSgAgg9Ej_",
+     "hard"
+    ]
+   ]
+  },
+  "mt_PL9VkDwXfh": {
+   "name": "Comparing fractions (age 10+)",
+   "domain": "Fractions",
+   "ages": [
+    10,
+    13
+   ],
+   "needs": [
+    [
+     "mt_b7T-CjOYUR",
+     "soft"
+    ],
+    [
+     "mt_SXbZ3bC9z7",
+     "hard"
+    ]
+   ]
+  },
+  "mt_R4AY0LKxfl": {
+   "name": "Coordinates (age 10+)",
+   "domain": "Geometry",
+   "ages": [
+    10,
+    13
+   ],
+   "needs": [
+    [
+     "mt_i5_HnoFOYw",
+     "hard"
+    ],
+    [
+     "mt_RVK655t391",
+     "hard"
+    ],
+    [
+     "mt_SH7QgFl8-v",
+     "soft"
+    ],
+    [
+     "mt_snlqRCiA1R",
+     "hard"
+    ]
+   ]
+  },
+  "mt_8IsaoMPvod": {
+   "name": "Critiquing statistics in the media",
+   "domain": "Data & Statistics",
+   "ages": [
+    10,
+    13
+   ],
+   "needs": [
+    [
+     "mt_4zgPzc6yu5",
+     "soft"
+    ],
+    [
+     "mt_TiFjjvBMaY",
+     "hard"
+    ]
+   ]
+  },
+  "mt_4K1dr204Hi": {
+   "name": "Decimals and fractions (age 10+)",
+   "domain": "Fractions",
+   "ages": [
+    10,
+    13
+   ],
+   "needs": [
+    [
+     "mt_4Km38F4L-6",
+     "hard"
+    ],
+    [
+     "mt_4ubP_RMg9o",
+     "hard"
+    ],
+    [
+     "mt_W17Kbwm0-u",
+     "hard"
+    ],
+    [
+     "mt_ZM9mhHsyYZ",
+     "soft"
+    ]
+   ]
+  },
+  "mt_ifPDOYvUqm": {
+   "name": "Dividing fractions (unit fractions)",
+   "domain": "Fractions",
+   "ages": [
+    10,
+    13
+   ],
+   "needs": [
+    [
+     "mt_4Km38F4L-6",
+     "hard"
+    ],
+    [
+     "mt_AabJisinfi",
+     "hard"
+    ]
+   ]
+  },
+  "mt_WsM4EmdOLe": {
+   "name": "Division with remainders (age 10+)",
+   "domain": "Multiplication & Division",
+   "ages": [
+    10,
+    13
+   ],
+   "needs": [
+    [
+     "mt_MCu_SNg_OW",
+     "hard"
+    ],
+    [
+     "mt_XLP1IM3Qbb",
+     "soft"
+    ]
+   ]
+  },
+  "mt_sHJqh6UUya": {
+   "name": "Experimental probability",
+   "domain": "Probability",
+   "ages": [
+    10,
+    13
+   ],
+   "needs": [
+    [
+     "mt_-bMnJcPJy8",
+     "hard"
+    ],
+    [
+     "mt_t0g2SlP404",
+     "hard"
+    ],
+    [
+     "mt_vmQJAtAFuy",
+     "soft"
+    ]
+   ]
+  },
+  "mt_e7filQgayF": {
+   "name": "Fraction Word Problems",
+   "domain": "Fractions",
+   "ages": [
+    10,
+    13
+   ],
+   "needs": [
+    [
+     "mt_14T5yPXUq_",
+     "hard"
+    ],
+    [
+     "mt_ZLqYE7la4Z",
+     "soft"
+    ]
+   ]
+  },
+  "mt_HlNSurPVDp": {
+   "name": "Line graphs",
+   "domain": "Data & Statistics",
+   "ages": [
+    10,
+    13
+   ],
+   "needs": [
+    [
+     "mt_H6LlpWgEYS",
+     "hard"
+    ],
+    [
+     "mt_u5HkSxZECM",
+     "hard"
+    ]
+   ]
+  },
+  "mt_hBZwbst0ow": {
+   "name": "Linear number sequences",
+   "domain": "Algebra",
+   "ages": [
+    10,
+    13
+   ],
+   "needs": [
+    [
+     "mt_A-FyLLLLzy",
+     "soft"
+    ],
+    [
+     "mt_RVK655t391",
+     "soft"
+    ],
+    [
+     "mt_Vi4Vo5xs_g",
+     "hard"
+    ],
+    [
+     "mt_vXRzMbiPff",
+     "hard"
+    ],
+    [
+     "mt_W3VOAuFwVw",
+     "hard"
+    ]
+   ]
+  },
+  "mt_wPgpMJ0-PA": {
+   "name": "Multiplying and dividing by 10, 100 and 1,000",
+   "domain": "Multiplication & Division",
+   "ages": [
+    10,
+    13
+   ],
+   "needs": [
+    [
+     "mt_LlMl2PbaZe",
+     "hard"
+    ],
+    [
+     "mt_lNGpnILM5C",
+     "hard"
+    ]
+   ]
+  },
+  "mt_SoDP1fSQEB": {
+   "name": "Multiplying decimals by whole numbers",
+   "domain": "Multiplication & Division",
+   "ages": [
+    10,
+    13
+   ],
+   "needs": [
+    [
+     "mt_wPgpMJ0-PA",
+     "hard"
+    ],
+    [
+     "mt_XLP1IM3Qbb",
+     "hard"
+    ]
+   ]
+  },
+  "mt_AabJisinfi": {
+   "name": "Multiplying fractions (age 10+)",
+   "domain": "Fractions",
+   "ages": [
+    10,
+    13
+   ],
+   "needs": [
+    [
+     "mt_b7T-CjOYUR",
+     "hard"
+    ],
+    [
+     "mt_TgHxujL81r",
+     "hard"
+    ]
+   ]
+  },
+  "mt_jHgRQ4hR0g": {
+   "name": "Order of operations",
+   "domain": "Multiplication & Division",
+   "ages": [
+    10,
+    13
+   ],
+   "needs": [
+    [
+     "mt_8jFSnXxqQD",
+     "hard"
+    ]
+   ]
+  },
+  "mt_xq3YHZ2zeR": {
+   "name": "Parts of a circle",
+   "domain": "Geometry",
+   "ages": [
+    10,
+    13
+   ],
+   "needs": []
+  },
+  "mt_bESTSBB0wK": {
+   "name": "Pie charts",
+   "domain": "Data & Statistics",
+   "ages": [
+    10,
+    13
+   ],
+   "needs": [
+    [
+     "mt_4K1dr204Hi",
+     "soft"
+    ],
+    [
+     "mt_4MFUAsbx_6",
+     "soft"
+    ],
+    [
+     "mt_oqziWKry-L",
+     "hard"
+    ],
+    [
+     "mt_PNSyfH56eQ",
+     "hard"
+    ],
+    [
+     "mt_u5HkSxZECM",
+     "hard"
+    ]
+   ]
+  },
+  "mt_4zgPzc6yu5": {
+   "name": "Populations, samples and fair sampling",
+   "domain": "Data & Statistics",
+   "ages": [
+    10,
+    13
+   ],
+   "needs": [
+    [
+     "mt_iykH2P5oFq",
+     "soft"
+    ],
+    [
+     "mt_xSgAgg9Ej_",
+     "hard"
+    ]
+   ]
+  },
+  "mt_h0gJcSuwdL": {
+   "name": "Ratio Problems",
+   "domain": "Ratio & Proportion",
+   "ages": [
+    10,
+    13
+   ],
+   "needs": [
+    [
+     "mt_AabJisinfi",
+     "soft"
+    ],
+    [
+     "mt_ePXg_XyCKU",
+     "hard"
+    ],
+    [
+     "mt_ESgc4YBw-a",
+     "hard"
+    ],
+    [
+     "mt_U4cIBXVug4",
+     "hard"
+    ]
+   ]
+  },
+  "mt_Ac7oMWhyPw": {
+   "name": "Reading, writing and comparing decimals to thousandths",
+   "domain": "Number Representation & Place Value",
+   "ages": [
+    10,
+    13
+   ],
+   "needs": [
+    [
+     "mt_933BohS9BH",
+     "hard"
+    ],
+    [
+     "mt_EDgw64OmfA",
+     "soft"
+    ],
+    [
+     "mt_kdWoAel3Zl",
+     "hard"
+    ]
+   ]
+  },
+  "mt__casygEB85": {
+   "name": "Rounding whole numbers and decimals",
+   "domain": "Number Representation & Place Value",
+   "ages": [
+    10,
+    13
+   ],
+   "needs": [
+    [
+     "mt_5NwqN6pf_A",
+     "soft"
+    ],
+    [
+     "mt_Ac7oMWhyPw",
+     "hard"
+    ],
+    [
+     "mt_NLSfvB9vUl",
+     "hard"
+    ]
+   ]
+  },
+  "mt_2OtRUM_0zW": {
+   "name": "Scale and similar shapes",
+   "domain": "Ratio & Proportion",
+   "ages": [
+    10,
+    13
+   ],
+   "needs": [
+    [
+     "mt_eiB3-6pu6a",
+     "soft"
+    ],
+    [
+     "mt_ePXg_XyCKU",
+     "soft"
+    ],
+    [
+     "mt_ESgc4YBw-a",
+     "hard"
+    ],
+    [
+     "mt_h0gJcSuwdL",
+     "hard"
+    ],
+    [
+     "mt_liIW336odh",
+     "hard"
+    ]
+   ]
+  },
+  "mt_b7T-CjOYUR": {
+   "name": "Simplifying Fractions",
+   "domain": "Fractions",
+   "ages": [
+    10,
+    13
+   ],
+   "needs": [
+    [
+     "mt_ebPelt-qAl",
+     "hard"
+    ],
+    [
+     "mt_FHIAv6dfhU",
+     "hard"
+    ],
+    [
+     "mt_vKcxX6iNOA",
+     "hard"
+    ]
+   ]
+  },
+  "mt_Y3ZnDGGmln": {
+   "name": "Stacked-bar graphs",
+   "domain": "Data & Statistics",
+   "ages": [
+    10,
+    13
+   ],
+   "needs": [
+    [
+     "mt_bESTSBB0wK",
+     "soft"
+    ],
+    [
+     "mt_ePXg_XyCKU",
+     "soft"
+    ],
+    [
+     "mt_ndGqFPWyen",
+     "hard"
+    ],
+    [
+     "mt_r8XnXwRA6g",
+     "hard"
+    ],
+    [
+     "mt_RX7PZgjX9q",
+     "soft"
+    ],
+    [
+     "mt_ZM9mhHsyYZ",
+     "hard"
+    ]
+   ]
+  },
+  "mt_r8bOJtofM7": {
+   "name": "Top, front and side views of objects",
+   "domain": "Geometry",
+   "ages": [
+    10,
+    13
+   ],
+   "needs": [
+    [
+     "mt_Mnodea7mG_",
+     "soft"
+    ],
+    [
+     "mt_Qcp2d_kuta",
+     "hard"
+    ],
+    [
+     "mt_vJUa62bxeR",
+     "soft"
+    ],
+    [
+     "mt_wUSbRt3-qw",
+     "soft"
+    ],
+    [
+     "mt_zuOGOGFAKb",
+     "hard"
+    ]
+   ]
+  },
+  "mt_lxaM6iVpdr": {
+   "name": "Translating and reflecting shapes",
+   "domain": "Geometry",
+   "ages": [
+    10,
+    13
+   ],
+   "needs": [
+    [
+     "mt_efOeaGFyGM",
+     "hard"
+    ],
+    [
+     "mt_R4AY0LKxfl",
+     "hard"
+    ],
+    [
+     "mt_SH7QgFl8-v",
+     "hard"
+    ]
+   ]
+  },
+  "mt_FnUJMXPUZX": {
+   "name": "Understanding fractions",
+   "domain": "Ratio & Proportion",
+   "ages": [
+    10,
+    13
+   ],
+   "needs": [
+    [
+     "mt_b7T-CjOYUR",
+     "hard"
+    ],
+    [
+     "mt_ePXg_XyCKU",
+     "hard"
+    ],
+    [
+     "mt_ESgc4YBw-a",
+     "hard"
+    ],
+    [
+     "mt_h0gJcSuwdL",
+     "hard"
+    ]
+   ]
+  },
+  "mt_Jvg8X0N5u0": {
+   "name": "Using Simple Formulae",
+   "domain": "Algebra",
+   "ages": [
+    10,
+    13
+   ],
+   "needs": [
+    [
+     "mt_4WaKWECpcv",
+     "soft"
+    ],
+    [
+     "mt_jHgRQ4hR0g",
+     "hard"
+    ]
+   ]
+  },
+  "mt_RWUY7_IXvw": {
+   "name": "Absolute value as distance",
+   "domain": "Number Representation & Place Value",
+   "ages": [
+    11,
+    12
+   ],
+   "needs": [
+    [
+     "mt_9QzSnn8m80",
+     "hard"
+    ]
+   ]
+  },
+  "mt_i2-QaXbyzB": {
+   "name": "Area by splitting shapes",
+   "domain": "Measurement",
+   "ages": [
+    11,
+    12
+   ],
+   "needs": [
+    [
+     "mt_eMtV6tBSJm",
+     "soft"
+    ],
+    [
+     "mt_ML5t7n2-U8",
+     "hard"
+    ]
+   ]
+  },
+  "mt_ZfpeI1CFyP": {
+   "name": "Average distance from the mean",
+   "domain": "Data & Statistics",
+   "ages": [
+    11,
+    12
+   ],
+   "needs": [
+    [
+     "mt_Cg8VPguS_V",
+     "hard"
+    ],
+    [
+     "mt_OwYms2tB1L",
+     "soft"
+    ],
+    [
+     "mt_RWUY7_IXvw",
+     "soft"
+    ],
+    [
+     "mt_XSXnTQoQ4l",
+     "hard"
+    ]
+   ]
+  },
+  "mt_jsXoDOyiSv": {
+   "name": "Building objects from views",
+   "domain": "Geometry",
+   "ages": [
+    11,
+    12
+   ],
+   "needs": [
+    [
+     "mt_Mnodea7mG_",
+     "soft"
+    ],
+    [
+     "mt_QNxFnxikCN",
+     "hard"
+    ],
+    [
+     "mt_r8bOJtofM7",
+     "hard"
+    ],
+    [
+     "mt_vJUa62bxeR",
+     "soft"
+    ]
+   ]
+  },
+  "mt_mn765HbXi1": {
+   "name": "Comparing data sets digitally",
+   "domain": "Data & Statistics",
+   "ages": [
+    11,
+    12
+   ],
+   "needs": [
+    [
+     "mt_QHT16CrFO-",
+     "hard"
+    ],
+    [
+     "mt_RX7PZgjX9q",
+     "soft"
+    ],
+    [
+     "mt_ryyJWULiP5",
+     "soft"
+    ],
+    [
+     "mt_XSXnTQoQ4l",
+     "hard"
+    ]
+   ]
+  },
+  "mt_h02-C8PRrj": {
+   "name": "Cross-sections of prisms",
+   "domain": "Geometry",
+   "ages": [
+    11,
+    12
+   ],
+   "needs": [
+    [
+     "mt_nRksLqt-iR",
+     "hard"
+    ]
+   ]
+  },
+  "mt_3sE6fcAvkl": {
+   "name": "Diagonals of quadrilaterals",
+   "domain": "Geometry",
+   "ages": [
+    11,
+    12
+   ],
+   "needs": [
+    [
+     "mt_hRZyKvz1KN",
+     "soft"
+    ],
+    [
+     "mt_liIW336odh",
+     "soft"
+    ],
+    [
+     "mt_NM5I3yN-Q6",
+     "soft"
+    ],
+    [
+     "mt_QysgF57dxh",
+     "hard"
+    ],
+    [
+     "mt_Xt1cRqaBOW",
+     "soft"
+    ]
+   ]
+  },
+  "mt_oMkQQ2O-ML": {
+   "name": "Discounts and GST",
+   "domain": "Measurement",
+   "ages": [
+    11,
+    12
+   ],
+   "needs": [
+    [
+     "mt_1KkvzwYxbR",
+     "soft"
+    ],
+    [
+     "mt_PNSyfH56eQ",
+     "hard"
+    ],
+    [
+     "mt_Qe2PsFmSAH",
+     "hard"
+    ]
+   ]
+  },
+  "mt_48Bjqr7j04": {
+   "name": "Divisibility rules",
+   "domain": "Multiplication & Division",
+   "ages": [
+    11,
+    12
+   ],
+   "needs": [
+    [
+     "mt_FHIAv6dfhU",
+     "hard"
+    ],
+    [
+     "mt_JwP9QFv6gQ",
+     "soft"
+    ],
+    [
+     "mt_jY7uf0Cb7o",
+     "hard"
+    ],
+    [
+     "mt_oxfxzbat3k",
+     "soft"
+    ],
+    [
+     "mt_w6MxaaoMXZ",
+     "soft"
+    ]
+   ]
+  },
+  "mt_JRzXQl9M7c": {
+   "name": "Dot plots",
+   "domain": "Data & Statistics",
+   "ages": [
+    11,
+    12
+   ],
+   "needs": [
+    [
+     "mt_IHipFGTFEY",
+     "soft"
+    ],
+    [
+     "mt_mayItsxMUu",
+     "hard"
+    ],
+    [
+     "mt_ryyJWULiP5",
+     "soft"
+    ]
+   ]
+  },
+  "mt_3m0pA-aeat": {
+   "name": "Estimating to check decimals",
+   "domain": "Multiplication & Division",
+   "ages": [
+    11,
+    12
+   ],
+   "needs": [
+    [
+     "mt_LlMl2PbaZe",
+     "hard"
+    ],
+    [
+     "mt_QU5R7Aajy9",
+     "soft"
+    ],
+    [
+     "mt_SoDP1fSQEB",
+     "hard"
+    ]
+   ]
+  },
+  "mt_J339bO7qLe": {
+   "name": "Multiplying fractions (age 11+)",
+   "domain": "Fractions",
+   "ages": [
+    11,
+    12
+   ],
+   "needs": [
+    [
+     "mt_ALUrJpY0cZ",
+     "hard"
+    ]
+   ]
+  },
+  "mt_h7zVgCDVmx": {
+   "name": "Shapes on a coordinate grid",
+   "domain": "Geometry",
+   "ages": [
+    11,
+    12
+   ],
+   "needs": [
+    [
+     "mt_eiB3-6pu6a",
+     "hard"
+    ],
+    [
+     "mt_hVpGOEz2kG",
+     "hard"
+    ],
+    [
+     "mt_i5_HnoFOYw",
+     "soft"
+    ],
+    [
+     "mt_RWUY7_IXvw",
+     "hard"
+    ]
+   ]
+  },
+  "mt_vHzVa3SURC": {
+   "name": "Substituting into Formulae",
+   "domain": "Algebra",
+   "ages": [
+    11,
+    12
+   ],
+   "needs": [
+    [
+     "mt_KwdjWEmMNo",
+     "hard"
+    ]
+   ]
+  },
+  "mt_61Nhj8W78f": {
+   "name": "Tessellations and transformation patterns",
+   "domain": "Geometry",
+   "ages": [
+    11,
+    12
+   ],
+   "needs": [
+    [
+     "mt_NM5I3yN-Q6",
+     "soft"
+    ],
+    [
+     "mt_SH7QgFl8-v",
+     "hard"
+    ]
+   ]
+  },
+  "mt_VUQNveSYjQ": {
+   "name": "Using inverse operations",
+   "domain": "Multiplication & Division",
+   "ages": [
+    11,
+    12
+   ],
+   "needs": [
+    [
+     "mt_jHgRQ4hR0g",
+     "hard"
+    ],
+    [
+     "mt_RXnyhCRYXA",
+     "hard"
+    ]
+   ]
+  },
+  "mt_IlDaxVr60U": {
+   "name": "Volume with fraction lengths",
+   "domain": "Measurement",
+   "ages": [
+    11,
+    12
+   ],
+   "needs": [
+    [
+     "mt_gx6KQK5-Kx",
+     "hard"
+    ],
+    [
+     "mt_nTL-owFJTF",
+     "hard"
+    ],
+    [
+     "mt_vHzVa3SURC",
+     "soft"
+    ]
+   ]
+  },
+  "mt_tuEnyrp5Ia": {
+   "name": "Writing a data summary",
+   "domain": "Data & Statistics",
+   "ages": [
+    11,
+    12
+   ],
+   "needs": [
+    [
+     "mt_6gpryAnpoZ",
+     "hard"
+    ],
+    [
+     "mt_KCS9GbZgU_",
+     "hard"
+    ],
+    [
+     "mt_OwYms2tB1L",
+     "hard"
+    ],
+    [
+     "mt_XSXnTQoQ4l",
+     "hard"
+    ],
+    [
+     "mt_ZfpeI1CFyP",
+     "hard"
+    ]
+   ]
+  },
+  "mt_nRksLqt-iR": {
+   "name": "3-D shapes (age 11+)",
+   "domain": "Geometry",
+   "ages": [
+    11,
+    13
+   ],
+   "needs": [
+    [
+     "mt_REwgr0d_ss",
+     "hard"
+    ],
+    [
+     "mt_wUSbRt3-qw",
+     "hard"
+    ]
+   ]
+  },
+  "mt_KwdjWEmMNo": {
+   "name": "Algebraic Notation",
+   "domain": "Algebra",
+   "ages": [
+    11,
+    13
+   ],
+   "needs": [
+    [
+     "mt_i9rJbuFO3p",
+     "hard"
+    ],
+    [
+     "mt_Jvg8X0N5u0",
+     "hard"
+    ]
+   ]
+  },
+  "mt_z5iwdZyeDr": {
+   "name": "Algebraic Transformations",
+   "domain": "Algebra",
+   "ages": [
+    11,
+    13
+   ],
+   "needs": [
+    [
+     "mt_KwdjWEmMNo",
+     "hard"
+    ],
+    [
+     "mt_QhFEDyIwSO",
+     "hard"
+    ]
+   ]
+  },
+  "mt_tpT9brpI6D": {
+   "name": "Area and volume unit conversions",
+   "domain": "Ratio & Proportion",
+   "ages": [
+    11,
+    13
+   ],
+   "needs": [
+    [
+     "mt_d8al9JcajP",
+     "hard"
+    ],
+    [
+     "mt_ATYLKt0je-",
+     "soft"
+    ]
+   ]
+  },
+  "mt_XSXnTQoQ4l": {
+   "name": "Averages and range",
+   "domain": "Data & Statistics",
+   "ages": [
+    11,
+    13
+   ],
+   "needs": [
+    [
+     "mt_Cg8VPguS_V",
+     "hard"
+    ],
+    [
+     "mt_fmm-P17Vka",
+     "hard"
+    ],
+    [
+     "mt_qwFJvRRucu",
+     "soft"
+    ],
+    [
+     "mt_ryyJWULiP5",
+     "soft"
+    ]
+   ]
+  },
+  "mt_nNNVrLqPW3": {
+   "name": "Collecting Like Terms",
+   "domain": "Algebra",
+   "ages": [
+    11,
+    13
+   ],
+   "needs": [
+    [
+     "mt_g_fkAqmz72",
+     "hard"
+    ]
+   ]
+  },
+  "mt_XfyqXLqzpx": {
+   "name": "Complementary events",
+   "domain": "Probability",
+   "ages": [
+    11,
+    13
+   ],
+   "needs": [
+    [
+     "mt_3fwYu7imd4",
+     "hard"
+    ],
+    [
+     "mt_vmQJAtAFuy",
+     "hard"
+    ]
+   ]
+  },
+  "mt_hVpGOEz2kG": {
+   "name": "Coordinates (age 11+)",
+   "domain": "Algebra",
+   "ages": [
+    11,
+    13
+   ],
+   "needs": [
+    [
+     "mt_i5_HnoFOYw",
+     "soft"
+    ],
+    [
+     "mt_R4AY0LKxfl",
+     "soft"
+    ],
+    [
+     "mt_snlqRCiA1R",
+     "soft"
+    ],
+    [
+     "mt_uDJY0X0hgo",
+     "hard"
+    ]
+   ]
+  },
+  "mt_SBkTGjiZjZ": {
+   "name": "Decimals and fractions (age 11+)",
+   "domain": "Fractions",
+   "ages": [
+    11,
+    13
+   ],
+   "needs": [
+    [
+     "mt_4K1dr204Hi",
+     "hard"
+    ],
+    [
+     "mt_W17Kbwm0-u",
+     "hard"
+    ]
+   ]
+  },
+  "mt_OwYms2tB1L": {
+   "name": "Describing distributions",
+   "domain": "Data & Statistics",
+   "ages": [
+    11,
+    13
+   ],
+   "needs": [
+    [
+     "mt_6gpryAnpoZ",
+     "hard"
+    ],
+    [
+     "mt_Cg8VPguS_V",
+     "soft"
+    ],
+    [
+     "mt_ChjMU2GDJa",
+     "soft"
+    ],
+    [
+     "mt_iykH2P5oFq",
+     "soft"
+    ],
+    [
+     "mt_JRzXQl9M7c",
+     "soft"
+    ]
+   ]
+  },
+  "mt_nOCPx5qw0Z": {
+   "name": "Dividing Quantities by Ratio",
+   "domain": "Ratio & Proportion",
+   "ages": [
+    11,
+    13
+   ],
+   "needs": [
+    [
+     "mt_ATYLKt0je-",
+     "hard"
+    ],
+    [
+     "mt_ePXg_XyCKU",
+     "hard"
+    ],
+    [
+     "mt_FnUJMXPUZX",
+     "hard"
+    ],
+    [
+     "mt_XWSGuFW7It",
+     "hard"
+    ]
+   ]
+  },
+  "mt_9Y96vxG_LH": {
+   "name": "Dividing fractions",
+   "domain": "Fractions",
+   "ages": [
+    11,
+    13
+   ],
+   "needs": [
+    [
+     "mt_AabJisinfi",
+     "hard"
+    ],
+    [
+     "mt_ifPDOYvUqm",
+     "hard"
+    ]
+   ]
+  },
+  "mt_Jf8xcX4UTq": {
+   "name": "Drawing triangles accurately",
+   "domain": "Geometry",
+   "ages": [
+    11,
+    13
+   ],
+   "needs": [
+    [
+     "mt_4MFUAsbx_6",
+     "hard"
+    ],
+    [
+     "mt_hdrMoiTgqu",
+     "soft"
+    ]
+   ]
+  },
+  "mt_FX4a2Q8XXN": {
+   "name": "Expanding Single Brackets",
+   "domain": "Algebra",
+   "ages": [
+    11,
+    13
+   ],
+   "needs": [
+    [
+     "mt_nNNVrLqPW3",
+     "hard"
+    ]
+   ]
+  },
+  "mt_g_fkAqmz72": {
+   "name": "Expressions & Equations Vocabulary",
+   "domain": "Algebra",
+   "ages": [
+    11,
+    13
+   ],
+   "needs": [
+    [
+     "mt_KwdjWEmMNo",
+     "hard"
+    ]
+   ]
+  },
+  "mt_xhoOWnhtHq": {
+   "name": "Factors, multiples, and primes (age 11+)",
+   "domain": "Multiplication & Division",
+   "ages": [
+    11,
+    13
+   ],
+   "needs": [
+    [
+     "mt_FHIAv6dfhU",
+     "hard"
+    ]
+   ]
+  },
+  "mt_WtIFJSCQIT": {
+   "name": "Geometry notation and sketching",
+   "domain": "Geometry",
+   "ages": [
+    11,
+    13
+   ],
+   "needs": [
+    [
+     "mt_8H2kO4k2B9",
+     "soft"
+    ],
+    [
+     "mt_liIW336odh",
+     "hard"
+    ]
+   ]
+  },
+  "mt_oderfUBZPw": {
+   "name": "Histograms",
+   "domain": "Data & Statistics",
+   "ages": [
+    11,
+    13
+   ],
+   "needs": [
+    [
+     "mt_ChjMU2GDJa",
+     "soft"
+    ],
+    [
+     "mt_JRzXQl9M7c",
+     "soft"
+    ],
+    [
+     "mt_OwYms2tB1L",
+     "hard"
+    ],
+    [
+     "mt_r8XnXwRA6g",
+     "hard"
+    ],
+    [
+     "mt_u5HkSxZECM",
+     "soft"
+    ]
+   ]
+  },
+  "mt_gNUE4B3vuk": {
+   "name": "Mixed & Improper Fractions",
+   "domain": "Fractions",
+   "ages": [
+    11,
+    13
+   ],
+   "needs": [
+    [
+     "mt_14T5yPXUq_",
+     "hard"
+    ],
+    [
+     "mt_AabJisinfi",
+     "hard"
+    ],
+    [
+     "mt_ifPDOYvUqm",
+     "hard"
+    ]
+   ]
+  },
+  "mt_xAf2bu9wYK": {
+   "name": "One Quantity as a Fraction",
+   "domain": "Ratio & Proportion",
+   "ages": [
+    11,
+    13
+   ],
+   "needs": [
+    [
+     "mt_14T5yPXUq_",
+     "hard"
+    ],
+    [
+     "mt_4K1dr204Hi",
+     "hard"
+    ],
+    [
+     "mt_ATYLKt0je-",
+     "soft"
+    ]
+   ]
+  },
+  "mt_uDJY0X0hgo": {
+   "name": "Ordering and comparing signed integers, decimals and fractions",
+   "domain": "Number Representation & Place Value",
+   "ages": [
+    11,
+    13
+   ],
+   "needs": [
+    [
+     "mt_9QzSnn8m80",
+     "soft"
+    ],
+    [
+     "mt_PsylzZ9lHW",
+     "hard"
+    ],
+    [
+     "mt_RVK655t391",
+     "hard"
+    ]
+   ]
+  },
+  "mt_ALUrJpY0cZ": {
+   "name": "Percentages as Fractions",
+   "domain": "Ratio & Proportion",
+   "ages": [
+    11,
+    13
+   ],
+   "needs": [
+    [
+     "mt_ATYLKt0je-",
+     "soft"
+    ],
+    [
+     "mt_PNSyfH56eQ",
+     "hard"
+    ]
+   ]
+  },
+  "mt_eKJG-0eC6D": {
+   "name": "Pictograms and tally charts (age 11+)",
+   "domain": "Data & Statistics",
+   "ages": [
+    11,
+    13
+   ],
+   "needs": [
+    [
+     "mt_bESTSBB0wK",
+     "hard"
+    ],
+    [
+     "mt_ChjMU2GDJa",
+     "hard"
+    ],
+    [
+     "mt_Cqm8iy48UI",
+     "hard"
+    ],
+    [
+     "mt_fmm-P17Vka",
+     "soft"
+    ],
+    [
+     "mt_iEXqN48w3x",
+     "soft"
+    ]
+   ]
+  },
+  "mt_PsylzZ9lHW": {
+   "name": "Place value and number-line representation",
+   "domain": "Number Representation & Place Value",
+   "ages": [
+    11,
+    13
+   ],
+   "needs": [
+    [
+     "mt_Gag_h98jWP",
+     "hard"
+    ]
+   ]
+  },
+  "mt_9QzSnn8m80": {
+   "name": "Positive and Negative Numbers",
+   "domain": "Addition & Subtraction",
+   "ages": [
+    11,
+    13
+   ],
+   "needs": [
+    [
+     "mt_RVK655t391",
+     "hard"
+    ]
+   ]
+  },
+  "mt_X5cypSGoGU": {
+   "name": "Priority of operations",
+   "domain": "Multiplication & Division",
+   "ages": [
+    11,
+    13
+   ],
+   "needs": [
+    [
+     "mt_jHgRQ4hR0g",
+     "hard"
+    ]
+   ]
+  },
+  "mt_DNYQLahbfa": {
+   "name": "Properties of triangles and quadrilaterals",
+   "domain": "Geometry",
+   "ages": [
+    11,
+    13
+   ],
+   "needs": [
+    [
+     "mt_3sE6fcAvkl",
+     "soft"
+    ],
+    [
+     "mt_liIW336odh",
+     "hard"
+    ],
+    [
+     "mt_WtIFJSCQIT",
+     "hard"
+    ]
+   ]
+  },
+  "mt_XWSGuFW7It": {
+   "name": "Ratio Notation",
+   "domain": "Ratio & Proportion",
+   "ages": [
+    11,
+    13
+   ],
+   "needs": [
+    [
+     "mt_ATYLKt0je-",
+     "hard"
+    ],
+    [
+     "mt_FHIAv6dfhU",
+     "hard"
+    ],
+    [
+     "mt_FnUJMXPUZX",
+     "hard"
+    ],
+    [
+     "mt_FspV_imUGK",
+     "soft"
+    ]
+   ]
+  },
+  "mt_U9sme87C32": {
+   "name": "Rounding to decimal places or significant figures",
+   "domain": "Number Representation & Place Value",
+   "ages": [
+    11,
+    13
+   ],
+   "needs": [
+    [
+     "mt__casygEB85",
+     "hard"
+    ]
+   ]
+  },
+  "mt_1badik7iKJ": {
+   "name": "Scale drawings and maps",
+   "domain": "Ratio & Proportion",
+   "ages": [
+    11,
+    13
+   ],
+   "needs": [
+    [
+     "mt_2OtRUM_0zW",
+     "soft"
+    ],
+    [
+     "mt_ATYLKt0je-",
+     "hard"
+    ],
+    [
+     "mt_FspV_imUGK",
+     "soft"
+    ],
+    [
+     "mt_Jf8xcX4UTq",
+     "soft"
+    ],
+    [
+     "mt_tpT9brpI6D",
+     "hard"
+    ],
+    [
+     "mt_VKW8lOcFaw",
+     "soft"
+    ],
+    [
+     "mt_XWSGuFW7It",
+     "hard"
+    ]
+   ]
+  },
+  "mt_rxInpOQ74w": {
+   "name": "Sign Rules for Multiplication",
+   "domain": "Multiplication & Division",
+   "ages": [
+    11,
+    13
+   ],
+   "needs": [
+    [
+     "mt_9QzSnn8m80",
+     "hard"
+    ]
+   ]
+  },
+  "mt_iykH2P5oFq": {
+   "name": "Statistical questions",
+   "domain": "Data & Statistics",
+   "ages": [
+    11,
+    13
+   ],
+   "needs": [
+    [
+     "mt_1VSfm9yiLn",
+     "soft"
+    ],
+    [
+     "mt_fmm-P17Vka",
+     "soft"
+    ]
+   ]
+  },
+  "mt_tegkuJA5gM": {
+   "name": "Surface area using nets",
+   "domain": "Measurement",
+   "ages": [
+    11,
+    13
+   ],
+   "needs": [
+    [
+     "mt_ML5t7n2-U8",
+     "hard"
+    ],
+    [
+     "mt_nTL-owFJTF",
+     "soft"
+    ],
+    [
+     "mt_vnJEztczji",
+     "hard"
+    ]
+   ]
+  },
+  "mt_vmQJAtAFuy": {
+   "name": "The Probability Scale",
+   "domain": "Probability",
+   "ages": [
+    11,
+    13
+   ],
+   "needs": [
+    [
+     "mt_xAf2bu9wYK",
+     "soft"
+    ],
+    [
+     "mt_Zt30Gxi-qp",
+     "hard"
+    ]
+   ]
+  },
+  "mt_tedML_iu4Y": {
+   "name": "Understanding angles (age 11+)",
+   "domain": "Geometry",
+   "ages": [
+    11,
+    13
+   ],
+   "needs": [
+    [
+     "mt_oqziWKry-L",
+     "hard"
+    ],
+    [
+     "mt_QDTO3GAgcq",
+     "hard"
+    ]
+   ]
+  },
+  "mt_6gpryAnpoZ": {
+   "name": "What was measured, and how",
+   "domain": "Data & Statistics",
+   "ages": [
+    11,
+    13
+   ],
+   "needs": [
+    [
+     "mt_IHipFGTFEY",
+     "soft"
+    ],
+    [
+     "mt_iykH2P5oFq",
+     "hard"
+    ],
+    [
+     "mt_JRzXQl9M7c",
+     "soft"
+    ]
+   ]
+  },
+  "mt_J03RFlVdas": {
+   "name": "Angle sums in triangles and polygons",
+   "domain": "Geometry",
+   "ages": [
+    11,
+    14
+   ],
+   "needs": [
+    [
+     "mt_cdMlC7EpTJ",
+     "hard"
+    ],
+    [
+     "mt_KwdjWEmMNo",
+     "soft"
+    ],
+    [
+     "mt_tedML_iu4Y",
+     "hard"
+    ]
+   ]
+  },
+  "mt_tAJH5BrpOx": {
+   "name": "Area and volume formulae",
+   "domain": "Geometry",
+   "ages": [
+    11,
+    14
+   ],
+   "needs": [
+    [
+     "mt_eiB3-6pu6a",
+     "hard"
+    ],
+    [
+     "mt_ML5t7n2-U8",
+     "hard"
+    ],
+    [
+     "mt_nTL-owFJTF",
+     "hard"
+    ]
+   ]
+  },
+  "mt_8VjmxR1yfw": {
+   "name": "Box plots",
+   "domain": "Data & Statistics",
+   "ages": [
+    11,
+    14
+   ],
+   "needs": [
+    [
+     "mt_KCS9GbZgU_",
+     "hard"
+    ],
+    [
+     "mt_oderfUBZPw",
+     "soft"
+    ],
+    [
+     "mt_OwYms2tB1L",
+     "hard"
+    ]
+   ]
+  },
+  "mt_kLQOzZYrd5": {
+   "name": "Compound Units",
+   "domain": "Ratio & Proportion",
+   "ages": [
+    11,
+    14
+   ],
+   "needs": [
+    [
+     "mt_3qrCtdoVAU",
+     "soft"
+    ],
+    [
+     "mt_5mIcmKRCgA",
+     "hard"
+    ],
+    [
+     "mt_ATYLKt0je-",
+     "hard"
+    ],
+    [
+     "mt_FspV_imUGK",
+     "soft"
+    ],
+    [
+     "mt_tpT9brpI6D",
+     "hard"
+    ]
+   ]
+  },
+  "mt_K0Y15w48SY": {
+   "name": "Coordinate Transformations",
+   "domain": "Geometry",
+   "ages": [
+    11,
+    14
+   ],
+   "needs": [
+    [
+     "mt_B1lPmwJz0h",
+     "soft"
+    ],
+    [
+     "mt_hVpGOEz2kG",
+     "hard"
+    ],
+    [
+     "mt_lxaM6iVpdr",
+     "hard"
+    ]
+   ]
+  },
+  "mt_yXO7lQ9Yn7": {
+   "name": "Generating Sequences",
+   "domain": "Algebra",
+   "ages": [
+    11,
+    14
+   ],
+   "needs": [
+    [
+     "mt_hBZwbst0ow",
+     "hard"
+    ],
+    [
+     "mt_vHzVa3SURC",
+     "soft"
+    ]
+   ]
+  },
+  "mt_HRKzwEQJgO": {
+   "name": "Nth-Term Rules",
+   "domain": "Algebra",
+   "ages": [
+    11,
+    14
+   ],
+   "needs": [
+    [
+     "mt_QhFEDyIwSO",
+     "soft"
+    ],
+    [
+     "mt_yXO7lQ9Yn7",
+     "hard"
+    ]
+   ]
+  },
+  "mt_FspV_imUGK": {
+   "name": "Proportion Graphs",
+   "domain": "Ratio & Proportion",
+   "ages": [
+    11,
+    14
+   ],
+   "needs": []
+  },
+  "mt_ATYLKt0je-": {
+   "name": "Proportional Reasoning Vocabulary",
+   "domain": "Ratio & Proportion",
+   "ages": [
+    11,
+    14
+   ],
+   "needs": []
+  },
+  "mt_KCS9GbZgU_": {
+   "name": "Quartiles and interquartile range",
+   "domain": "Data & Statistics",
+   "ages": [
+    11,
+    14
+   ],
+   "needs": [
+    [
+     "mt_OwYms2tB1L",
+     "soft"
+    ],
+    [
+     "mt_qwFJvRRucu",
+     "soft"
+    ],
+    [
+     "mt_XSXnTQoQ4l",
+     "hard"
+    ]
+   ]
+  },
+  "mt_QhFEDyIwSO": {
+   "name": "Solving Linear Equations",
+   "domain": "Algebra",
+   "ages": [
+    11,
+    14
+   ],
+   "needs": [
+    [
+     "mt_FX4a2Q8XXN",
+     "soft"
+    ],
+    [
+     "mt_i9rJbuFO3p",
+     "hard"
+    ],
+    [
+     "mt_vHzVa3SURC",
+     "hard"
+    ],
+    [
+     "mt_VUQNveSYjQ",
+     "hard"
+    ]
+   ]
+  },
+  "mt_hCVPYlF-7Y": {
+   "name": "Square and cube numbers",
+   "domain": "Number Representation & Place Value",
+   "ages": [
+    11,
+    14
+   ],
+   "needs": [
+    [
+     "mt_X5cypSGoGU",
+     "hard"
+    ]
+   ]
+  },
+  "mt_CUJr8L5_Wn": {
+   "name": "Area from scale drawings",
+   "domain": "Ratio & Proportion",
+   "ages": [
+    12,
+    13
+   ],
+   "needs": [
+    [
+     "mt_1badik7iKJ",
+     "hard"
+    ],
+    [
+     "mt_eiB3-6pu6a",
+     "hard"
+    ],
+    [
+     "mt_i2-QaXbyzB",
+     "soft"
+    ],
+    [
+     "mt_tpT9brpI6D",
+     "hard"
+    ]
+   ]
+  },
+  "mt_km4V6d5IAh": {
+   "name": "Comparing two populations",
+   "domain": "Data & Statistics",
+   "ages": [
+    12,
+    13
+   ],
+   "needs": [
+    [
+     "mt_4zgPzc6yu5",
+     "hard"
+    ],
+    [
+     "mt_A2hKhHXgL5",
+     "hard"
+    ],
+    [
+     "mt_x7V1qrkiqH",
+     "hard"
+    ]
+   ]
+  },
+  "mt_T3bTU2aet-": {
+   "name": "Drawing perspective views",
+   "domain": "Geometry",
+   "ages": [
+    12,
+    13
+   ],
+   "needs": [
+    [
+     "mt_1badik7iKJ",
+     "soft"
+    ],
+    [
+     "mt_QNxFnxikCN",
+     "soft"
+    ],
+    [
+     "mt_r8bOJtofM7",
+     "soft"
+    ],
+    [
+     "mt_wUSbRt3-qw",
+     "hard"
+    ]
+   ]
+  },
+  "mt_fQ9Rw10fss": {
+   "name": "Estimating from a sample",
+   "domain": "Data & Statistics",
+   "ages": [
+    12,
+    13
+   ],
+   "needs": [
+    [
+     "mt_4zgPzc6yu5",
+     "hard"
+    ],
+    [
+     "mt_Cg8VPguS_V",
+     "hard"
+    ],
+    [
+     "mt_xAf2bu9wYK",
+     "hard"
+    ]
+   ]
+  },
+  "mt_uESbzWCZIq": {
+   "name": "Factorising Expressions",
+   "domain": "Algebra",
+   "ages": [
+    12,
+    13
+   ],
+   "needs": [
+    [
+     "mt_FX4a2Q8XXN",
+     "hard"
+    ]
+   ]
+  },
+  "mt_A2hKhHXgL5": {
+   "name": "How far apart two groups are",
+   "domain": "Data & Statistics",
+   "ages": [
+    12,
+    13
+   ],
+   "needs": [
+    [
+     "mt_6-j1NO2ZUH",
+     "soft"
+    ],
+    [
+     "mt_8VjmxR1yfw",
+     "soft"
+    ],
+    [
+     "mt_KCS9GbZgU_",
+     "soft"
+    ],
+    [
+     "mt_OwYms2tB1L",
+     "hard"
+    ],
+    [
+     "mt_ZfpeI1CFyP",
+     "hard"
+    ]
+   ]
+  },
+  "mt_aCwj2PCoRV": {
+   "name": "Probability models",
+   "domain": "Probability",
+   "ages": [
+    12,
+    13
+   ],
+   "needs": [
+    [
+     "mt_sHJqh6UUya",
+     "hard"
+    ],
+    [
+     "mt_XfyqXLqzpx",
+     "hard"
+    ],
+    [
+     "mt_Zt30Gxi-qp",
+     "hard"
+    ]
+   ]
+  },
+  "mt_nzdtOLXWWa": {
+   "name": "Simulating chance events",
+   "domain": "Probability",
+   "ages": [
+    12,
+    13
+   ],
+   "needs": [
+    [
+     "mt_aCwj2PCoRV",
+     "hard"
+    ],
+    [
+     "mt_ALUrJpY0cZ",
+     "soft"
+    ],
+    [
+     "mt_GDtFU5fyUv",
+     "soft"
+    ],
+    [
+     "mt_sHJqh6UUya",
+     "hard"
+    ],
+    [
+     "mt_x7V1qrkiqH",
+     "soft"
+    ]
+   ]
+  },
+  "mt_Sij9ByyHq6": {
+   "name": "Surface area and volume of solids",
+   "domain": "Geometry",
+   "ages": [
+    12,
+    13
+   ],
+   "needs": [
+    [
+     "mt_5TBUFnCy5-",
+     "hard"
+    ],
+    [
+     "mt_i2-QaXbyzB",
+     "hard"
+    ],
+    [
+     "mt_tAJH5BrpOx",
+     "hard"
+    ],
+    [
+     "mt_tegkuJA5gM",
+     "hard"
+    ]
+   ]
+  },
+  "mt_eSv_w46u6H": {
+   "name": "Venn Diagrams and Counting Outcomes",
+   "domain": "Probability",
+   "ages": [
+    12,
+    13
+   ],
+   "needs": [
+    [
+     "mt_1YwOCMMwD8",
+     "hard"
+    ]
+   ]
+  },
+  "mt_4bc3EAxhlY": {
+   "name": "Which triangles are possible",
+   "domain": "Geometry",
+   "ages": [
+    12,
+    13
+   ],
+   "needs": [
+    [
+     "mt_cdMlC7EpTJ",
+     "soft"
+    ],
+    [
+     "mt_Jf8xcX4UTq",
+     "hard"
+    ],
+    [
+     "mt_WtIFJSCQIT",
+     "soft"
+    ]
+   ]
+  },
+  "mt_H_pNJ3ZI_S": {
+   "name": "Angles with parallel lines",
+   "domain": "Geometry",
+   "ages": [
+    12,
+    14
+   ],
+   "needs": [
+    [
+     "mt_tedML_iu4Y",
+     "hard"
+    ]
+   ]
+  },
+  "mt_svFa6_mjO_": {
+   "name": "Circles: Circumference & Area",
+   "domain": "Geometry",
+   "ages": [
+    12,
+    14
+   ],
+   "needs": [
+    [
+     "mt_tAJH5BrpOx",
+     "hard"
+    ],
+    [
+     "mt_xq3YHZ2zeR",
+     "hard"
+    ]
+   ]
+  },
+  "mt_167X6Ax8P7": {
+   "name": "Congruent triangles",
+   "domain": "Geometry",
+   "ages": [
+    12,
+    14
+   ],
+   "needs": [
+    [
+     "mt_4bc3EAxhlY",
+     "hard"
+    ],
+    [
+     "mt_B1lPmwJz0h",
+     "soft"
+    ],
+    [
+     "mt_Jf8xcX4UTq",
+     "hard"
+    ],
+    [
+     "mt_WtIFJSCQIT",
+     "hard"
+    ]
+   ]
+  },
+  "mt_VVn1IXjkzn": {
+   "name": "Estimating by rounding",
+   "domain": "Number Representation & Place Value",
+   "ages": [
+    12,
+    14
+   ],
+   "needs": [
+    [
+     "mt_U9sme87C32",
+     "hard"
+    ]
+   ]
+  },
+  "mt_x7V1qrkiqH": {
+   "name": "How samples vary",
+   "domain": "Data & Statistics",
+   "ages": [
+    12,
+    14
+   ],
+   "needs": [
+    [
+     "mt_fQ9Rw10fss",
+     "hard"
+    ],
+    [
+     "mt_OwYms2tB1L",
+     "soft"
+    ],
+    [
+     "mt_sHJqh6UUya",
+     "soft"
+    ],
+    [
+     "mt_XSXnTQoQ4l",
+     "soft"
+    ]
+   ]
+  },
+  "mt_WBdHkc2HTf": {
+   "name": "Linear Function Graphs",
+   "domain": "Algebra",
+   "ages": [
+    12,
+    14
+   ],
+   "needs": [
+    [
+     "mt_hVpGOEz2kG",
+     "hard"
+    ],
+    [
+     "mt_vHzVa3SURC",
+     "hard"
+    ],
+    [
+     "mt_z5iwdZyeDr",
+     "hard"
+    ]
+   ]
+  },
+  "mt_iEXqN48w3x": {
+   "name": "Percentages (age 12+)",
+   "domain": "Ratio & Proportion",
+   "ages": [
+    12,
+    14
+   ],
+   "needs": [
+    [
+     "mt_4K1dr204Hi",
+     "hard"
+    ],
+    [
+     "mt_ATYLKt0je-",
+     "soft"
+    ],
+    [
+     "mt_PNSyfH56eQ",
+     "hard"
+    ]
+   ]
+  },
+  "mt_-3udyo6VyB": {
+   "name": "Plotting Linear Graphs",
+   "domain": "Algebra",
+   "ages": [
+    12,
+    14
+   ],
+   "needs": [
+    [
+     "mt_3qrCtdoVAU",
+     "soft"
+    ],
+    [
+     "mt_WBdHkc2HTf",
+     "hard"
+    ]
+   ]
+  },
+  "mt_bO-njVOige": {
+   "name": "Powers of Ten Notation",
+   "domain": "Number Representation & Place Value",
+   "ages": [
+    12,
+    14
+   ],
+   "needs": [
+    [
+     "mt_hCVPYlF-7Y",
+     "hard"
+    ]
+   ]
+  },
+  "mt_5mIcmKRCgA": {
+   "name": "Proportion",
+   "domain": "Ratio & Proportion",
+   "ages": [
+    12,
+    14
+   ],
+   "needs": [
+    [
+     "mt_ATYLKt0je-",
+     "hard"
+    ],
+    [
+     "mt_FspV_imUGK",
+     "hard"
+    ],
+    [
+     "mt_nOCPx5qw0Z",
+     "hard"
+    ],
+    [
+     "mt_WBdHkc2HTf",
+     "soft"
+    ],
+    [
+     "mt_yK51ZnKA8m",
+     "hard"
+    ]
+   ]
+  },
+  "mt_yK51ZnKA8m": {
+   "name": "Ratio Notation and Relationships",
+   "domain": "Ratio & Proportion",
+   "ages": [
+    12,
+    14
+   ],
+   "needs": [
+    [
+     "mt_ATYLKt0je-",
+     "hard"
+    ],
+    [
+     "mt_FspV_imUGK",
+     "hard"
+    ],
+    [
+     "mt_WBdHkc2HTf",
+     "soft"
+    ],
+    [
+     "mt_xAf2bu9wYK",
+     "hard"
+    ],
+    [
+     "mt_XWSGuFW7It",
+     "hard"
+    ]
+   ]
+  },
+  "mt_ZrsqGVG-Wt": {
+   "name": "Ruler and compass constructions",
+   "domain": "Geometry",
+   "ages": [
+    12,
+    14
+   ],
+   "needs": [
+    [
+     "mt_Jf8xcX4UTq",
+     "hard"
+    ]
+   ]
+  },
+  "mt_1YwOCMMwD8": {
+   "name": "Sets & Venn Diagrams",
+   "domain": "Probability",
+   "ages": [
+    12,
+    14
+   ],
+   "needs": [
+    [
+     "mt_JEtvvsAQjQ",
+     "soft"
+    ],
+    [
+     "mt_XfyqXLqzpx",
+     "hard"
+    ]
+   ]
+  },
+  "mt_y-BuQAfw4B": {
+   "name": "Similarity and enlargement",
+   "domain": "Geometry",
+   "ages": [
+    12,
+    14
+   ],
+   "needs": [
+    [
+     "mt_1badik7iKJ",
+     "hard"
+    ],
+    [
+     "mt_2OtRUM_0zW",
+     "soft"
+    ],
+    [
+     "mt_K0Y15w48SY",
+     "hard"
+    ],
+    [
+     "mt_XWSGuFW7It",
+     "soft"
+    ]
+   ]
+  },
+  "mt_3qrCtdoVAU": {
+   "name": "Simple formulae",
+   "domain": "Algebra",
+   "ages": [
+    12,
+    14
+   ],
+   "needs": [
+    [
+     "mt_QhFEDyIwSO",
+     "hard"
+    ],
+    [
+     "mt_vHzVa3SURC",
+     "hard"
+    ],
+    [
+     "mt_VUQNveSYjQ",
+     "hard"
+    ]
+   ]
+  },
+  "mt_GDtFU5fyUv": {
+   "name": "Tree diagrams",
+   "domain": "Probability",
+   "ages": [
+    12,
+    14
+   ],
+   "needs": [
+    [
+     "mt_1YwOCMMwD8",
+     "soft"
+    ],
+    [
+     "mt_AabJisinfi",
+     "soft"
+    ],
+    [
+     "mt_sHJqh6UUya",
+     "hard"
+    ],
+    [
+     "mt_Zt30Gxi-qp",
+     "hard"
+    ]
+   ]
+  },
+  "mt_1VmTUxBrNd": {
+   "name": "Applying Pythagoras' theorem",
+   "domain": "Geometry",
+   "ages": [
+    13,
+    14
+   ],
+   "needs": [
+    [
+     "mt_3qrCtdoVAU",
+     "soft"
+    ],
+    [
+     "mt_J03RFlVdas",
+     "hard"
+    ]
+   ]
+  },
+  "mt_Yw27nweoTj": {
+   "name": "Estimating answers (age 13+)",
+   "domain": "Algebra",
+   "ages": [
+    13,
+    14
+   ],
+   "needs": [
+    [
+     "mt_-3udyo6VyB",
+     "hard"
+    ],
+    [
+     "mt_GZuoYaDdWd",
+     "soft"
+    ]
+   ]
+  },
+  "mt_KhS7K1Mgrw": {
+   "name": "Expanding Double Brackets",
+   "domain": "Algebra",
+   "ages": [
+    13,
+    14
+   ],
+   "needs": [
+    [
+     "mt_FX4a2Q8XXN",
+     "hard"
+    ],
+    [
+     "mt_nNNVrLqPW3",
+     "hard"
+    ]
+   ]
+  },
+  "mt_b4lbTOJYwI": {
+   "name": "Number Sets & Infinity",
+   "domain": "Number Representation & Place Value",
+   "ages": [
+    13,
+    14
+   ],
+   "needs": [
+    [
+     "mt_hCVPYlF-7Y",
+     "hard"
+    ],
+    [
+     "mt_SBkTGjiZjZ",
+     "hard"
+    ]
+   ]
+  },
+  "mt_GZuoYaDdWd": {
+   "name": "Quadratic Graphs",
+   "domain": "Algebra",
+   "ages": [
+    13,
+    14
+   ],
+   "needs": [
+    [
+     "mt_-3udyo6VyB",
+     "hard"
+    ]
+   ]
+  },
+  "mt_BdAeZJUOir": {
+   "name": "Scatter Graphs",
+   "domain": "Data & Statistics",
+   "ages": [
+    13,
+    14
+   ],
+   "needs": [
+    [
+     "mt_8atyuvPUZc",
+     "hard"
+    ]
+   ]
+  },
+  "mt_8atyuvPUZc": {
+   "name": "Scatter Graphs & Correlation",
+   "domain": "Data & Statistics",
+   "ages": [
+    13,
+    14
+   ],
+   "needs": [
+    [
+     "mt_fmm-P17Vka",
+     "hard"
+    ],
+    [
+     "mt_hVpGOEz2kG",
+     "hard"
+    ],
+    [
+     "mt_WBdHkc2HTf",
+     "soft"
+    ],
+    [
+     "mt_XSXnTQoQ4l",
+     "hard"
+    ]
+   ]
+  },
+  "mt_mqgu72aCMz": {
+   "name": "Simultaneous Equations",
+   "domain": "Algebra",
+   "ages": [
+    13,
+    14
+   ],
+   "needs": [
+    [
+     "mt_-3udyo6VyB",
+     "hard"
+    ],
+    [
+     "mt_QhFEDyIwSO",
+     "hard"
+    ],
+    [
+     "mt_YFS7JFk64p",
+     "soft"
+    ]
+   ]
+  },
+  "mt_KB_Czd7RQH": {
+   "name": "Trigonometry basics",
+   "domain": "Geometry",
+   "ages": [
+    13,
+    15
+   ],
+   "needs": [
+    [
+     "mt_1VmTUxBrNd",
+     "hard"
+    ],
+    [
+     "mt_3qrCtdoVAU",
+     "hard"
+    ]
+   ]
+  }
+ }
+}
