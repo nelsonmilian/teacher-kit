@@ -64,7 +64,9 @@ def fenced(name, language):
 
 
 def open_page(url):
-    done = subprocess.run([CHROME, "--headless=new", "--enable-logging=stderr", "--v=0", "--virtual-time-budget=240000",
+    # --no-sandbox: on CI's Linux machines Chrome cannot start its own sandbox and would draw nothing.
+    done = subprocess.run([CHROME, "--headless=new", "--no-sandbox", "--disable-dev-shm-usage", "--enable-logging=stderr", "--v=0",
+                           "--virtual-time-budget=240000",
                            "--dump-dom", url], capture_output=True, text=True, timeout=600)
     attributes = dict(re.findall(r'data-kit-([\w-]+)="([^"]*)"', re.search(r"<html[^>]*>", done.stdout).group(0)))
     errors = [line for line in done.stderr.splitlines() if "CONSOLE" in line and re.search(r"Uncaught|Refused|Error", line)]
@@ -79,6 +81,8 @@ def test_the_page_confirms_every_answer_typesets_its_math_and_runs_its_lesson(se
     # The artifact-like rules above forbid eval, so the checks must have run in the sval interpreter.
     assert attributes.get("checked-with") == "sval", attributes
     assert attributes.get("typeset") == "done", attributes
+    # The page tells the teacher what the materials are for and where students show their work.
+    assert "Students show their work in the grid under each problem" in dom
     if (sample / "lesson.js").exists():
         assert attributes.get("lesson") == "done", (attributes, re.search(r'id="kit-lesson-status"[^>]*>([^<]*)', dom).group(1))
         assert attributes.get("layout") == "ok", re.findall(r'<li class="bad">(Step \d+[^<]*)', dom)

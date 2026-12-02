@@ -29,6 +29,14 @@ body { margin: 0; background: var(--kit-bg); color: var(--kit-fg); font: 16px/1.
 .kit-head .meta { margin: 0; font-size: .85rem; color: var(--kit-muted); }
 #kit-emblem { flex: none; width: clamp(56px, 10vw, 92px); }
 #kit-emblem svg { width: 100%; height: auto; display: block; }
+.kit-guide { background: var(--kit-surface); border: 1px solid var(--kit-line); border-radius: 12px; padding: .8rem 1.1rem; }
+.kit-guide .gap { margin: 0 0 .4rem; }
+.kit-guide ol { margin: 0; padding-left: 1.3rem; display: flex; flex-direction: column; gap: .25rem; }
+.kit-link { font: 600 1em "Lexend", system-ui, sans-serif; color: var(--accent, var(--kit-focus)); background: none; border: 0; padding: 0;
+  cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+:root[data-theme="dark"] .kit-link { color: var(--kit-focus); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .kit-link { color: var(--kit-focus); } }
+.kit-sheet-note { margin: 0; color: var(--kit-muted); font-size: .95rem; }
 .kit-bar { display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: center; justify-content: space-between; }
 .kit-seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--kit-line); border-radius: 9px; overflow: hidden; background: var(--kit-surface); }
 .kit-seg button { font: 600 .9rem "Lexend", system-ui, sans-serif; color: var(--kit-fg); background: transparent; border: 0;
@@ -62,7 +70,7 @@ body { margin: 0; background: var(--kit-bg); color: var(--kit-fg); font: 16px/1.
 .kit-sheet { border-radius: 12px; }
 @media print {
   body { background: #FFFFFF; }
-  .kit-head, .kit-bar, #kit-panel-lesson, #kit-panel-checks { display: none !important; }
+  .kit-head, .kit-guide, .kit-bar, .kit-sheet-note, #kit-panel-lesson, #kit-panel-checks { display: none !important; }
   .kit-wrap { padding: 0; max-width: none; }
   :root[data-kit-tab="lesson"] #kit-panel-worksheet, :root[data-kit-tab="checks"] #kit-panel-worksheet { display: flex !important; }
 }

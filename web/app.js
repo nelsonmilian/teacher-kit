@@ -8,7 +8,7 @@
   var lessonFn = typeof window.KIT_LESSON === "function" ? window.KIT_LESSON : null;
   var root = document.documentElement;
   var $ = function (id) { return document.getElementById(id); };
-  var theme, checks = null, renderLatex = null, player = null;
+  var theme, checks = null, checkedWith = null, renderLatex = null, player = null;
   var TABS = (lessonFn ? ["lesson"] : []).concat(["worksheet", "key", "checks"]);
   var asked = (location.hash || "").replace("#", "");
   var state = { tab: TABS.indexOf(asked) >= 0 ? asked : TABS[0], lang: pack.default_lang || "en" };
@@ -17,11 +17,23 @@
     en: { lesson: "Lesson", worksheet: "Worksheet", key: "Answer key", checks: "Checks", play: "Play", pause: "Pause",
       back: "Back", next: "Next", restart: "Restart", step: "Step", of: "of", checking: "Checking every answer.",
       allOk: "Every answer was worked out by code and matched.", notOk: "Some answers were not confirmed. The worksheet and key are hidden until they are fixed.",
-      print: "To print, use your browser's Print command. Inside Claude, open the file in a browser tab first." },
+      print: "To print, use your browser's Print command. Inside Claude, open the file in a browser tab first.",
+      forGap: "Materials for this gap:", steps: ["Present the lesson to the class or the student.",
+        "Print the worksheet. Students show their work in the grid under each problem.", "Mark it with the answer key."],
+      stepsNoLesson: ["Print the worksheet. Students show their work in the grid under each problem.", "Mark it with the answer key."],
+      sheetNote: "Print one for each student. They show their work in the grid under each problem and write the answer on the line.",
+      keyNote: "For the teacher. Every answer here was worked out by code and matched when this page opened.",
+      cannotCheck: "The answers could not be checked in this viewer, so the key is hidden. Open the page file in a browser to see it. The worksheet has no answers on it." },
     es: { lesson: "Lección", worksheet: "Hoja de trabajo", key: "Clave", checks: "Comprobaciones", play: "Reproducir", pause: "Pausa",
       back: "Atrás", next: "Siguiente", restart: "Reiniciar", step: "Paso", of: "de", checking: "Comprobando cada respuesta.",
       allOk: "Un programa calculó y comprobó cada respuesta.", notOk: "Algunas respuestas no se comprobaron. La hoja y la clave se ocultan hasta corregirlas.",
-      print: "Para imprimir, use el comando Imprimir del navegador. Dentro de Claude, abra antes el archivo en una pestaña." }
+      print: "Para imprimir, use el comando Imprimir del navegador. Dentro de Claude, abra antes el archivo en una pestaña.",
+      forGap: "Materiales para esta dificultad:", steps: ["Presente la lección a la clase o al estudiante.",
+        "Imprima la hoja de trabajo. Los estudiantes muestran su trabajo en la cuadrícula debajo de cada problema.", "Corríjala con la clave de respuestas."],
+      stepsNoLesson: ["Imprima la hoja de trabajo. Los estudiantes muestran su trabajo en la cuadrícula debajo de cada problema.", "Corríjala con la clave de respuestas."],
+      sheetNote: "Imprima una para cada estudiante. Muestran su trabajo en la cuadrícula debajo de cada problema y escriben la respuesta en la línea.",
+      keyNote: "Para el maestro. Un programa calculó y comprobó cada respuesta al abrir esta página.",
+      cannotCheck: "No se pudieron comprobar las respuestas en este visor, así que la clave está oculta. Abra el archivo en un navegador para verla. La hoja de trabajo no tiene respuestas." }
   };
   function ui(key) { return UI[state.lang === "es" ? "es" : "en"][key]; }
 
@@ -92,6 +104,15 @@
     $("kit-meta").textContent = bits.join(" · ");
   }
 
+  function guide() {
+    var steps = lessonFn ? ui("steps") : ui("stepsNoLesson"), tabsFor = lessonFn ? ["lesson", "worksheet", "key"] : ["worksheet", "key"];
+    var focus = pack.focus ? Pages.rich(pack.focus[state.lang === "es" ? "es" : "en"] || pack.focus.en || "") : "";
+    $("kit-guide").innerHTML = (focus ? '<p class="gap"><b>' + ui("forGap") + "</b> " + focus + "</p>" : "") +
+      "<ol>" + steps.map(function (text, i) {
+        return '<li><button type="button" class="kit-link" data-tab="' + tabsFor[i] + '">' + ui(tabsFor[i]) + "</button> " + Pages.esc(text) + "</li>";
+      }).join("") + "</ol>";
+  }
+
   function tabs() {
     var names = TABS;
     $("kit-tabs").innerHTML = names.map(function (name) {
@@ -113,11 +134,15 @@
 
   function sheets() {
     var ok = checks && checks.every(function (r) { return r.ok; });
+    var unchecked = checkedWith === "error";
     ["worksheet", "key"].forEach(function (kind) {
       var box = $("kit-" + kind);
       if (!checks) { box.innerHTML = '<p class="kit-wait">' + ui("checking") + "</p>"; return; }
-      if (!ok) { box.innerHTML = '<p class="kit-bad">' + ui("notOk") + "</p>"; return; }
-      try { box.innerHTML = kind === "worksheet" ? Pages.worksheet(pack, state.lang) : Pages.answerKey(pack, state.lang); }
+      if (unchecked && kind === "key") { box.innerHTML = '<p class="kit-bad">' + ui("cannotCheck") + "</p>"; return; }
+      if (!ok && !unchecked) { box.innerHTML = '<p class="kit-bad">' + ui("notOk") + "</p>"; return; }
+      var note = '<p class="kit-sheet-note">' + ui(kind === "worksheet" ? "sheetNote" : "keyNote") + "</p>";
+      if (unchecked && kind === "worksheet") { note += '<p class="kit-sheet-note kit-bad">' + ui("cannotCheck") + "</p>"; }
+      try { box.innerHTML = note + (kind === "worksheet" ? Pages.worksheet(pack, state.lang) : Pages.answerKey(pack, state.lang)); }
       catch (error) { box.innerHTML = '<p class="kit-bad">' + Pages.esc(error.message) + "</p>"; return; }
       typesetIn(box).then(function () { box.dataset.typeset = "done"; root.dataset.kitTypeset = "done"; });
     });
@@ -175,7 +200,7 @@
     });
   }
 
-  function redraw() { header(); tabs(); langButtons(); sheets(); checkReport(); }
+  function redraw() { header(); guide(); tabs(); langButtons(); sheets(); checkReport(); }
 
   /* ---------- events ---------- */
 
@@ -211,6 +236,7 @@
     var results = outcome.results;
     checks = results;
     root.dataset.kitCheckedWith = outcome.how;
+    checkedWith = outcome.how;
     root.dataset.kitChecks = results.every(function (r) { return r.ok; }) ? "ok" : "failed";
     sheets(); checkReport();
   });

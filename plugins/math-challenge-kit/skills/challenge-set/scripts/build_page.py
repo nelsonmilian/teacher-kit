@@ -28,6 +28,7 @@ _LESSON = re.compile(r"^\s*export\s+default\s+async\s+function\s+lesson\s*\(\s*k
 
 BODY = """<div class="kit-wrap">
   <header class="kit-head"><div><h1 id="kit-title"></h1><p class="sub" id="kit-subtitle"></p><p class="meta" id="kit-meta"></p></div><div id="kit-emblem"></div></header>
+  <section class="kit-guide" id="kit-guide" aria-label="How to use these materials"></section>
   <div class="kit-bar">
     <div class="kit-seg" role="tablist" id="kit-tabs"></div>
     <div class="kit-seg" role="group" aria-label="Language">
