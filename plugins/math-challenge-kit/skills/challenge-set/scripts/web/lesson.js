@@ -74,7 +74,7 @@
       var stage = self.opts.stage, width = stage.clientWidth || 960;
       self.scene = new M.Scene(stage, { width: width, height: Math.round(width * 9 / 16), backgroundColor: self.opts.colors.background });
       self.fitObserver();
-      return document.fonts && document.fonts.load ? document.fonts.load('500 32px "Lexend"').catch(function () {}) : null;
+      return document.fonts && document.fonts.load ? Promise.all([document.fonts.load('500 32px "Lexend"'), document.fonts.load('600 32px "Lexend"')]).catch(function () {}) : null;
     }).then(function () { return self.run(0, false); });
   };
 
@@ -185,7 +185,8 @@
       label: function (english, spanish, o) {
         o = o || {};
         var words = self.lang === "en" ? english : self.lang === "es" ? spanish : english + " / " + spanish;
-        var m = new M.Text({ text: words, fontSize: o.size || 30, color: o.color || self.opts.colors.ink, fontFamily: "Lexend" });
+        // Semibold: at the medium weight the thin tails of g, j, p, q and y fade on a projected stage ("Monday" reads "Mondav").
+        var m = new M.Text({ text: words, fontSize: o.size || 30, color: o.color || self.opts.colors.ink, fontFamily: "Lexend", fontWeight: "600" });
         m.__kitName = words;
         return Promise.resolve(m.waitForRender && m.waitForRender()).then(function () { live(); return m; });
       },
