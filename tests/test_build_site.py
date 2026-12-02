@@ -35,3 +35,9 @@ def test_the_front_page_counts_the_answers(tmp_path):
     total = sum(len(pack_file.load(sample / "pack.toml")["problem"]) for sample in SAMPLES)
     assert build_site.build(ROOT / "samples", tmp_path) == total
     assert f"{total} answers" in (tmp_path / "index.html").read_text(encoding="utf-8")
+
+
+def test_the_site_has_the_standards_map_and_links_it(tmp_path):
+    build_site.build(ROOT / "samples", tmp_path)
+    assert 'id="map-data"' in (tmp_path / "standards-map.html").read_text(encoding="utf-8")
+    assert 'href="standards-map.html"' in (tmp_path / "index.html").read_text(encoding="utf-8")

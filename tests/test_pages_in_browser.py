@@ -43,6 +43,8 @@ def server(tmp_path_factory):
     (guide / "pack.toml").write_text(fenced("pack-format.md", "toml"), encoding="utf-8")
     (guide / "lesson.js").write_text(fenced("animation-guide.md", "js"), encoding="utf-8")
     (folder / "guide-example.html").write_text(build_page.build(guide / "pack.toml", guide / "lesson.js"), encoding="utf-8")
+    import build_map
+    (folder / "standards-map.html").write_text(build_map.build(), encoding="utf-8")
 
     class Handler(http.server.SimpleHTTPRequestHandler):
         def end_headers(self):
@@ -93,3 +95,14 @@ def test_the_guides_example_pack_and_lesson_play_cleanly(server):
     assert errors == [], errors
     assert attributes.get("checks") == "ok" and attributes.get("lesson") == "done", attributes
     assert attributes.get("layout") == "ok", re.findall(r'<li class="bad">(Step \d+[^<]*)', dom)
+
+
+def test_the_standards_map_draws_every_standard_and_opens_one_from_its_address(server):
+    import json
+    attributes, errors, dom = open_page(f"{server}/standards-map.html#MA-6-AR-3")
+    assert errors == [], errors
+    html_tag = re.search(r"<html[^>]*>", dom).group(0)
+    assert 'data-map="ready"' in html_tag
+    standards = json.loads((ROOT / "reference" / "best-math-3-8.json").read_text(encoding="utf-8"))["standards"]
+    assert f'data-map-standards="{len(standards)}"' in html_tag
+    assert "Ratios and unit rates" in dom.split('id="map-detail"')[1][:4000]

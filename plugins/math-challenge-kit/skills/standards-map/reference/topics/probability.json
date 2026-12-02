@@ -1,0 +1,837 @@
+[
+ {
+  "id": "mt_iFFKZd-Vgv",
+  "name": "Likelihood Language",
+  "domain": "Probability",
+  "ages": [
+   6,
+   10
+  ],
+  "description": "Use probability language to describe and compare the likelihood of everyday events using words such as certain, likely, even chance, unlikely, impossible",
+  "evidence": [
+   "Place five everyday events (e.g. 'the sun will rise tomorrow', 'it will snow in July', 'I'll flip heads'; for example an event and its opposite, such as 'it will rain today' and 'it will not rain today') on a scale from impossible to certain",
+   "Use 'likely', 'unlikely', 'certain', 'impossible', and 'even chance' correctly to describe different events",
+   "Explain why pulling a red ball from a bag of mostly red balls is 'likely' but not 'certain'"
+  ],
+  "needs": [],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Uses 'even chance' for any situation with two outcomes ('it's 50-50, there's red and blue') regardless of how many of each there are",
+    "shows_as": "Calls the 7-red/3-blue draw 'even chance' or '50-50' because two colours are present, without comparing the counts",
+    "next_move": "Confront directly: count them together — 7 red vs 3 blue is not equal, so it is not an even chance; ask what the bag would need for 'even chance' to be true (equal numbers)"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Collapses graded words into guarantees — 'likely' means it will happen, 'unlikely' means it won't",
+    "shows_as": "Says a red draw is 'certain' or 'will happen' because most are red, and treats blue as effectively impossible",
+    "next_move": "Draw the rare blue in front of them to show likely is not certain and unlikely is not impossible; contrast 'most of the time' with 'always/never'"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Confuses 'impossible' (cannot happen, 0) with 'very unlikely' (rare but possible)",
+    "shows_as": "Calls the green draw 'very unlikely' rather than impossible, or calls a rare-but-present outcome 'impossible'",
+    "next_move": "Ask 'could it EVER happen?' to separate the endpoints (impossible/certain) from the graded middle (how often); show there is no green counter at all, so it truly cannot happen"
+   }
+  ]
+ },
+ {
+  "id": "mt_xSgAgg9Ej_",
+  "name": "Equally Likely Outcomes",
+  "domain": "Probability",
+  "ages": [
+   8,
+   11
+  ],
+  "description": "Understand that 'equally likely' means every outcome has exactly the same chance of occurring; identify whether a given situation has equally likely outcomes (a fair coin, a fair die, a spinner with equal sections) or unequally likely outcomes (a bag with more of one colour, a spinner with unequal sections)",
+  "evidence": [
+   "Explain that a fair coin has equally likely outcomes because heads and tails each have the same chance",
+   "Identify whether a spinner with unequal sections has equally likely outcomes or not, and explain why",
+   "Give an example of a situation with equally likely outcomes and one without, explaining the difference"
+  ],
+  "needs": [
+   {
+    "id": "mt_UcGn2hjhYU",
+    "name": "Ordering Likelihoods",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Number of outcome types implies equal likelihood — 'both spinners are fair because each has three colours'",
+    "shows_as": "Picks 'both' and reasons from the count of colours, ignoring that Y's red section is larger",
+    "next_move": "Overlay the sections: red on Y covers as much as blue and green together, so it cannot have the same chance; ask what would make Y fair (three equal sections)"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Equiprobability bias — 'both, it's random so every colour has an equal chance'",
+    "shows_as": "Says both spinners give equal chances and appeals to randomness/luck rather than section size",
+    "next_move": "Spin Y many times and tally; red lands far more often even though each spin is random — separating 'random' from 'equally likely'"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Judges fairness by the physical act or the make of the device rather than its structure (Watson & Moritz)",
+    "shows_as": "When asked why a fair die's faces are equally likely, cites how it is thrown or how well it is made rather than the six identical faces",
+    "next_move": "Separate structure from execution: a balanced die has six identical faces, so no face is favoured; how hard you throw does not change which faces exist"
+   }
+  ]
+ },
+ {
+  "id": "mt_UcGn2hjhYU",
+  "name": "Ordering Likelihoods",
+  "domain": "Probability",
+  "ages": [
+   8,
+   12
+  ],
+  "description": "Compare the likelihood of different events and order them from least to most likely — including situations with unequal outcomes such as a bag with more of one colour than another, or a spinner with sections of different sizes — and explain reasoning using informal language",
+  "evidence": [
+   "Order four or more events from least likely to most likely and justify each placement",
+   "Compare likelihoods when outcomes are not equally likely — e.g. 'Drawing red from a bag with 7 red and 3 blue is more likely than drawing blue'",
+   "Explain why some events are closer to 'even chance' and others are closer to 'certain' or 'impossible'"
+  ],
+  "needs": [
+   {
+    "id": "mt_iFFKZd-Vgv",
+    "name": "Likelihood Language",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Compares by absolute count of favourable outcomes — 'Bag B, it has more red counters (6 beats 3)'",
+    "shows_as": "Picks Bag B and reasons from the raw number of reds, ignoring how many counters there are altogether",
+    "next_move": "Direct attention to the whole: cover the blues and ask 'out of ALL the counters, how much of each bag is red?'; shade three-quarters of A and one-half of B side by side"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Equiprobability bias — 'it's the same, pulling a counter is random so you can't say which bag is better'",
+    "shows_as": "Says both bags are equally good and appeals to randomness/luck rather than composition",
+    "next_move": "Sample many draws from each bag and tally; the long-run difference is visible even though each single draw is unpredictable, separating 'random' from 'equally likely'"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "'Difference' strategy — compares by the gap between the colours (reds minus blues) rather than the proportion of the whole",
+    "shows_as": "Reason cites the surplus of reds over blues ('A has 2 more reds than blues; B has none more'); gives the wrong answer when shown a bag like 20 red / 18 blue (gap of 2 but nearly even)",
+    "next_move": "Offer the 20-red/18-blue counterexample: a difference of 2 but almost an even chance; force the comparison onto the fraction of the whole, not the gap"
+   }
+  ]
+ },
+ {
+  "id": "mt_J4j7d3iAfg",
+  "name": "Simple Chance Experiments",
+  "domain": "Probability",
+  "ages": [
+   8,
+   12
+  ],
+  "description": "Conduct simple probability experiments — flipping a coin, rolling a die, pulling coloured counters from a bag — record results, and compare experimental outcomes with expected theoretical outcomes",
+  "evidence": [
+   "Flip a coin 20 times, record heads and tails in a tally chart, and describe what they notice about the results",
+   "Roll a die 30 times and compare how often each number came up with what they expected",
+   "Pull counters from a bag, record results, and explain whether the outcomes matched their prediction"
+  ],
+  "needs": [
+   {
+    "id": "mt_c29FaCTNsx",
+    "name": "Pictograms and tally charts",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_iFFKZd-Vgv",
+    "name": "Likelihood Language",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Expects the small experiment to match the theoretical split exactly and concludes the coin is biased when it does not",
+    "shows_as": "On getting 13 heads and 7 tails, declares the coin unfair or that they 'did it wrong'",
+    "next_move": "Do not reteach the mechanics — pool their flips with others' to reach 100+ and show the proportion settling near half; name that 20 trials is too few to judge fairness (the seed of the experimental-vs-theoretical topic)"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Recency thinking — predicts the next trial from the recent run ('it's been heads four times, tails is due', or 'heads is hot')",
+    "shows_as": "Announces a prediction for the next flip based on the previous outcomes, or seems surprised the streak 'kept going'",
+    "next_move": "State plainly that the coin has no memory — each flip is independent and stays 50-50 regardless of what came before; test it by predicting-then-flipping several times"
+   },
+   {
+    "kind": "performance",
+    "pattern": "Records carelessly — backfills tallies or loses count so the total does not match the number of trials",
+    "shows_as": "Tally total ≠ 20, or the child reconstructs marks from memory after flipping rather than marking each in turn",
+    "next_move": "Scaffold a one-mark-immediately-per-flip routine and a running count; this is an execution lapse, so support the recording habit rather than reteaching the concept"
+   }
+  ]
+ },
+ {
+  "id": "mt_-c4Ca_nBzX",
+  "name": "Probability as a Fraction",
+  "domain": "Probability",
+  "ages": [
+   9,
+   12
+  ],
+  "description": "Describe the probability of simple equally-likely outcomes using unit fractions: the probability of rolling a 6 on a fair die is 1/6, flipping heads is 1/2, picking one specific colour from three equally represented colours is 1/3; place these fractional probabilities on a 0-to-1 probability scale",
+  "evidence": [
+   "State that the probability of rolling a 6 on a fair die is 1/6 and explain why",
+   "Express the probability of picking a red card from a standard deck as 26/52 or 1/2",
+   "Write the probability of a simple event as a fraction: favourable outcomes over total outcomes"
+  ],
+  "needs": [
+   {
+    "id": "mt_J4j7d3iAfg",
+    "name": "Simple Chance Experiments",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_k2WE0-22-4",
+    "name": "Unit fractions",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_ndGqFPWyen",
+    "name": "Fractions of a whole",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_xSgAgg9Ej_",
+    "name": "Equally Likely Outcomes",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Writes the probability as a part-part ratio/odds (favourable to unfavourable) instead of the part-whole fraction — e.g. 3/2 or 3:2 for 3 red among 5",
+    "shows_as": "On the construct step writes red-to-others (3/2, or 1/5 for one red of six) rather than favourable-over-total",
+    "next_move": "Recount the WHOLE set aloud including the reds; the denominator is every counter that could be drawn, so the total (5), not the leftovers (2), goes on the bottom"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Gives a raw frequency or whole number rather than a fraction ('3', or three-out-of-five spoken but written as an integer)",
+    "shows_as": "Answers with a count or a non-fraction; cannot express favourable-over-total as a single fraction",
+    "next_move": "Model that a probability is always a part of the whole, written as a fraction (or decimal/percent) between 0 and 1, never a plain count"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Applies favourable/total to a situation whose outcomes are not equally likely",
+    "shows_as": "Writes a simple fraction for an uneven spinner or weighted situation as if the regions were equal",
+    "next_move": "Check first that the outcomes are equally likely; if not, the counts of colours are not the counts of equally likely outcomes and favourable/total does not apply directly"
+   }
+  ]
+ },
+ {
+  "id": "mt_-bMnJcPJy8",
+  "name": "Experimental vs Theoretical",
+  "domain": "Probability",
+  "ages": [
+   9,
+   13
+  ],
+  "description": "Run repeated probability experiments and compare experimental (relative frequency) results with theoretical predictions; understand and demonstrate that as the number of trials increases, the experimental probability tends towards the theoretical probability — and that short runs can give very different results",
+  "evidence": [
+   "Roll a die 60 times and compare experimental frequencies with the expected 10 per number",
+   "Explain why experimental results don't exactly match theoretical predictions but get closer with more trials",
+   "Predict what would happen if the experiment were repeated 600 times instead of 60, and check the prediction with a digital simulation of many more trials"
+  ],
+  "needs": [
+   {
+    "id": "mt_J4j7d3iAfg",
+    "name": "Simple Chance Experiments",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_Zt30Gxi-qp",
+    "name": "Calculating Simple Probability",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Expects experimental results to equal the theoretical value and concludes bias from a short run",
+    "shows_as": "Calls the die loaded because a number came up 14 rather than 10 times in 60 rolls",
+    "next_move": "Do not reteach the mechanics — extend the run (or pool data) so the relative frequency settles nearer 1/6; a deviation over few trials is expected, bias needs many trials to judge"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Thinks absolute counts 'catch up' to become exactly equal with more trials (the 'due' / gambler's fallacy of convergence)",
+    "shows_as": "Predicts exactly 100 of each number in 600 rolls, or says a rarely-rolled number is 'due' to appear",
+    "next_move": "Distinguish relative frequency (approaches 1/6) from raw counts (need NOT equalise); show a long simulation where proportions converge but counts stay unequal, and each roll remains independent"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Reports the theoretical probability when asked for the experimental one (or vice versa)",
+    "shows_as": "When asked for the experimental probability from their tally, answers 1/6 instead of computing frequency ÷ 60",
+    "next_move": "Re-establish the two meanings: experimental = from the data you collected (f ÷ n); theoretical = from the equally-likely outcomes; the task asked for the one from the rolls"
+   }
+  ]
+ },
+ {
+  "id": "mt_dlg6i-Lw0I",
+  "name": "Independent and dependent events",
+  "domain": "Probability",
+  "ages": [
+   9,
+   13
+  ],
+  "description": "Identify whether events in chance experiments and everyday situations are independent (one does not affect the other) or dependent (the first outcome changes the chances of the next)",
+  "evidence": [
+   "Explain that getting heads on one coin flip does not change the chance of heads on the next flip",
+   "Explain why taking a red marble out of a bag and not putting it back changes the chance of drawing red next",
+   "Sort five described pairs of events into independent and dependent"
+  ],
+  "needs": [
+   {
+    "id": "mt_J4j7d3iAfg",
+    "name": "Simple Chance Experiments",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_UcGn2hjhYU",
+    "name": "Ordering Likelihoods",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "'After several heads, tails is due.'",
+    "shows_as": "Changes the next fair independent coin probability to compensate for the streak. Source basis: NCETM, KS3 Mastery Professional Development 5.3 Probability (2019), overview pp.2 and sections on theoretical/experimental probability. The child-voice wording is an authored diagnostic adaptation, not a study quotation.",
+    "next_move": "Separate the long-run proportion from each new independent trial; compare sequences without demanding immediate balancing."
+   }
+  ]
+ },
+ {
+  "id": "mt_3fwYu7imd4",
+  "name": "Probabilities Sum to One",
+  "domain": "Probability",
+  "ages": [
+   10,
+   11
+  ],
+  "description": "Understand that when all possible outcomes of a trial are listed, their probabilities must add up to 1; use this to find the probability of an event NOT happening: P(not A) = 1 − P(A); apply this shortcut to avoid counting all unfavourable outcomes directly",
+  "evidence": [
+   "List all outcomes of spinning a 4-colour spinner and verify their probabilities add up to 1",
+   "Calculate P(not rolling a 3) as 1 − 1/6 = 5/6 using the complement rule",
+   "Spot an error in a probability table where the values don't sum to 1 and explain what's wrong"
+  ],
+  "needs": [
+   {
+    "id": "mt_t0g2SlP404",
+    "name": "The 0-to-1 Probability Scale",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_Zt30Gxi-qp",
+    "name": "Calculating Simple Probability",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Ignores the sum-to-1 constraint and assigns the missing outcome an arbitrary or 'equal' value by analogy ('green is 1/6, the same as blue')",
+    "shows_as": "Gives P(green) = 1/6 or reasons that the colours must be equally likely, without checking the total",
+    "next_move": "Add the given probabilities and show they don't yet reach 1; the missing value is whatever completes the whole, so subtract from 1 rather than copy another outcome"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Treats 'not A' as a single other outcome, or thinks P(not A) equals P(A), rather than everything except A",
+    "shows_as": "On a follow-up 'what is P(not red)?' names just one colour, or gives 1/2 as if 'not red' mirrors red",
+    "next_move": "Show P(not red) as the whole rest of the bar (blue and green together) = 1 − P(red); 'not red' is every outcome except red, not a single one"
+   },
+   {
+    "kind": "performance",
+    "pattern": "Adds the fractions without a common denominator when totalling",
+    "shows_as": "Computes 1/2 + 1/6 as 2/8 or similar, then subtracts wrongly",
+    "next_move": "Scaffold the common-denominator step (1/2 = 3/6, so 3/6 + 1/6 = 4/6); this is an arithmetic lapse, not a probability misconception"
+   }
+  ]
+ },
+ {
+  "id": "mt_t0g2SlP404",
+  "name": "The 0-to-1 Probability Scale",
+  "domain": "Probability",
+  "ages": [
+   10,
+   12
+  ],
+  "description": "Understand probability as a measure expressed as a number between 0 (impossible) and 1 (certain); place events on the probability scale; express probabilities as fractions, decimals, and percentages",
+  "evidence": [
+   "Place events on a number line from 0 (impossible) to 1 (certain), expressing positions as fractions or decimals",
+   "Explain that a probability of 0.5 means 'even chance' and connect this to the informal word 'likely'",
+   "Convert between informal language ('very unlikely') and a numerical position on the 0-to-1 scale"
+  ],
+  "needs": [
+   {
+    "id": "mt_-c4Ca_nBzX",
+    "name": "Probability as a Fraction",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_IfEgu0X449",
+    "name": "Comparing fractions",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Compares mixed notations by their surface digits without converting ('40 is biggest, then 4, then 0.3')",
+    "shows_as": "Orders by the raw numbers seen rather than their true magnitudes; may rank 1/4 above 0.3 by reading '4' as four",
+    "next_move": "Convert all three to a common form (decimals, or positions on the line) before comparing; show 1/4 = 0.25 sitting below 0.3"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Fraction interference — a bigger denominator is read as a bigger probability (1/4 > 1/2 because 4 > 2)",
+    "shows_as": "Places 1/4 high on the scale or calls it the most likely because of the 4 in the denominator",
+    "next_move": "Return to the meaning: one part out of four is a smaller share than one out of two; mark quarters and halves on the same line to compare their sizes"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Believes a probability can exceed 1 or gives it as a raw count (e.g. '6' for a die)",
+    "shows_as": "Places a mark beyond the 'certain' end, or states a probability greater than 1 or as a whole number of outcomes",
+    "next_move": "Re-anchor the bounds: nothing is more likely than certain, so probability tops out at 1; a probability is favourable-over-total, always at most the total, so never more than 1"
+   }
+  ]
+ },
+ {
+  "id": "mt_Zt30Gxi-qp",
+  "name": "Calculating Simple Probability",
+  "domain": "Probability",
+  "ages": [
+   10,
+   13
+  ],
+  "description": "Calculate the probability of a simple event with equally likely outcomes using the formula: probability = number of favourable outcomes ÷ total number of possible outcomes; express the result as a fraction in its simplest form; apply to rolling dice, drawing from bags, and other simple chance situations",
+  "evidence": [
+   "Calculate the probability of drawing a blue marble from a bag of 3 blue and 7 red as 3/10",
+   "Use the formula P(event) = favourable outcomes ÷ total outcomes to solve at least three different problems",
+   "Explain why increasing the number of favourable outcomes increases the probability"
+  ],
+  "needs": [
+   {
+    "id": "mt_t0g2SlP404",
+    "name": "The 0-to-1 Probability Scale",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_xSgAgg9Ej_",
+    "name": "Equally Likely Outcomes",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Writes favourable-to-unfavourable (part-part) instead of favourable-over-total — e.g. 3/7 for 3 blue among 10",
+    "shows_as": "The denominator is the count of the OTHER outcomes rather than the whole set",
+    "next_move": "Recount the whole set aloud including the favourable outcomes; the total is everything that could be drawn, so 10 not 7 goes on the bottom"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Applies favourable/total to a situation whose outcomes are not equally likely",
+    "shows_as": "Uses the formula straight onto an uneven spinner or weighted device without checking the sections/outcomes are equal",
+    "next_move": "Insist on the equally-likely check first; if sections are unequal the colour counts are not counts of equally likely outcomes and the simple formula does not apply"
+   },
+   {
+    "kind": "performance",
+    "pattern": "Fails to simplify, or simplifies incorrectly",
+    "shows_as": "Leaves 2/8 unsimplified or reduces it wrongly",
+    "next_move": "Scaffold the simplifying step and confirm the simplified fraction sits at the same point on the scale; this is an execution lapse, not a conceptual gap"
+   }
+  ]
+ },
+ {
+  "id": "mt_sHJqh6UUya",
+  "name": "Experimental probability",
+  "domain": "Probability",
+  "ages": [
+   10,
+   13
+  ],
+  "description": "Record, describe, and analyse the frequency of outcomes from probability experiments to develop an understanding of relative frequency as an estimate of probability",
+  "evidence": [
+   "Conduct a coin-toss experiment, record results in a frequency table, and calculate relative frequencies",
+   "Compare experimental results with theoretical probability and explain discrepancies",
+   "Predict that relative frequency approaches theoretical probability as the number of trials increases"
+  ],
+  "needs": [
+   {
+    "id": "mt_-bMnJcPJy8",
+    "name": "Experimental vs Theoretical",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_t0g2SlP404",
+    "name": "The 0-to-1 Probability Scale",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_vmQJAtAFuy",
+    "name": "The Probability Scale",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Reports a theoretical value for a device that has none (says P(point-up) = 1/2 for a drawing pin)",
+    "shows_as": "Gives 1/2 (or another symmetry-based value) instead of computing relative frequency from the drops",
+    "next_move": "Point out the pin is not symmetric, so there is nothing to calculate; the probability must be estimated from the data — relative frequency is the only route"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Concludes the probability confidently from too few trials (law of small numbers)",
+    "shows_as": "Declares the estimate settled after 50 drops with no caveat, or would judge fairness from a short run",
+    "next_move": "Show the relative frequency still shifting; extend trials or pool data so the estimate stabilises, and state that more trials give a more reliable estimate"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Thinks absolute counts must even out exactly with more trials (the 'due' fallacy) rather than relative frequency converging",
+    "shows_as": "Expects point-up and point-down counts to become equal, or says a result is 'due'",
+    "next_move": "Distinguish relative frequency (stabilises toward the true probability) from raw counts (need not equalise); each drop is independent"
+   }
+  ]
+ },
+ {
+  "id": "mt_XfyqXLqzpx",
+  "name": "Complementary events",
+  "domain": "Probability",
+  "ages": [
+   11,
+   13
+  ],
+  "description": "Understand and apply the rule that probabilities of all mutually exclusive outcomes sum to one; use this to find the probability of a complementary event (P(not A) = 1 − P(A))",
+  "evidence": [
+   "Verify that probabilities of all outcomes listed for a spinner sum to 1",
+   "Calculate the probability of NOT rolling a 6 as 1 − 1/6 = 5/6",
+   "Identify an error in a probability distribution where the values do not sum to 1"
+  ],
+  "needs": [
+   {
+    "id": "mt_3fwYu7imd4",
+    "name": "Probabilities Sum to One",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_vmQJAtAFuy",
+    "name": "The Probability Scale",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Adds probabilities of events that are not mutually exclusive as though they were",
+    "shows_as": "Gives P(even or prime) = 1/2 + 1/2 = 1 and calls it certain, without noticing 2 is in both sets",
+    "next_move": "List the actual outcomes for 'even or prime' and mark any counted twice; the shared 2 means the events overlap, so P(A)+P(B) over-counts — count the distinct favourable outcomes instead"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Computes P(not A) by something other than 1 − P(A), or thinks P(not A) = P(A)",
+    "shows_as": "On a follow-up 'P(not 6)?' gives 1/6 (mirroring P(6)) or tries to list and mis-count the other faces",
+    "next_move": "Use the complement: P(not 6) = 1 − 1/6 = 5/6; 'not 6' is every other outcome, found by taking P(6) from the whole 1"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Assumes any list of events must sum to 1 even when it is not exhaustive",
+    "shows_as": "Treats a partial list of outcomes as if it covered everything and forces it to total 1",
+    "next_move": "Check the list is exhaustive AND mutually exclusive before applying sum-to-1; if outcomes are missing the given probabilities need not total 1"
+   }
+  ]
+ },
+ {
+  "id": "mt_vmQJAtAFuy",
+  "name": "The Probability Scale",
+  "domain": "Probability",
+  "ages": [
+   11,
+   13
+  ],
+  "description": "Understand probability as a measure on a scale from 0 (impossible) to 1 (certain); use the language of probability including likely, unlikely, certain, and impossible",
+  "evidence": [
+   "Place everyday events on a 0-to-1 probability scale with justification",
+   "Explain why a fair six-sided die gives each number a probability of 1/6",
+   "Distinguish between equally likely outcomes (fair coin) and unequally likely outcomes (biased spinner)"
+  ],
+  "needs": [
+   {
+    "id": "mt_xAf2bu9wYK",
+    "name": "One Quantity as a Fraction",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_Zt30Gxi-qp",
+    "name": "Calculating Simple Probability",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Equiprobability bias — assumes n outcomes means 1/n each even for a biased device ('three colours, so 1/3 each')",
+    "shows_as": "Assigns every colour 1/3 despite being told red is 70%",
+    "next_move": "Point back to the stated 70% and the unequal sections; equal probabilities require equal sections/outcomes, which this spinner does not have"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Believes a probability can exceed 1 or be given as a raw count",
+    "shows_as": "Places a marker beyond the certain end, or states a probability above 1 / as a whole number of outcomes",
+    "next_move": "Re-anchor the bounds — nothing is more likely than certain, so probability tops out at 1; unlike a general fraction of a quantity, a probability cannot exceed 1"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Compares probabilities written in different notations by their surface digits",
+    "shows_as": "Orders 70%, 1/4 and 0.3 by the visible numbers rather than converting to a common form",
+    "next_move": "Convert all to decimals (or scale positions) before comparing; 1/4 = 0.25 sits below 0.3"
+   }
+  ]
+ },
+ {
+  "id": "mt_aCwj2PCoRV",
+  "name": "Probability models",
+  "domain": "Probability",
+  "ages": [
+   12,
+   13
+  ],
+  "description": "Develop a probability model (a list of all the outcomes of a chance process with a probability for each, adding to 1) and use it to find probabilities of events: a uniform model gives every outcome the same probability (e.g. selecting a student at random from a class); a non-uniform model uses probabilities estimated from the observed frequencies of a chance process (e.g. how a tossed paper cup lands); compare a model's probabilities with observed frequencies and, when they disagree, explain whether the difference is plausibly chance variation or a sign that the model does not fit (e.g. a biased die or unequal spinner sections)",
+  "evidence": [
+   "Use a uniform model to find that a randomly chosen student from a class of 25 with 12 girls is Jane with probability 1/25 and is a girl with probability 12/25",
+   "Toss a paper cup 50 times (e.g. 31 on its side, 13 open end up, 6 open end down), write a model with probabilities 0.62, 0.26 and 0.12, and explain why the three outcomes are not equally likely",
+   "Compare 600 rolls of a die that showed 160 sixes with the 100 sixes a fair-die model predicts, and argue that a difference this large suggests the die is biased rather than just chance"
+  ],
+  "needs": [
+   {
+    "id": "mt_sHJqh6UUya",
+    "name": "Experimental probability",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_XfyqXLqzpx",
+    "name": "Complementary events",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_Zt30Gxi-qp",
+    "name": "Calculating Simple Probability",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "'There are two labels, so each must have probability one half.'",
+    "shows_as": "Assigns equal probability to aggregated categories of unequal weight. Source basis: NCETM, KS3 Mastery Professional Development 5.3 Probability (2019), overview pp.2 and sections on theoretical/experimental probability. The child-voice wording is an authored diagnostic adaptation, not a study quotation.",
+    "next_move": "List equally likely sectors and combine their probabilities by label."
+   }
+  ]
+ },
+ {
+  "id": "mt_nzdtOLXWWa",
+  "name": "Simulating chance events",
+  "domain": "Probability",
+  "ages": [
+   12,
+   13
+  ],
+  "description": "Design and use a simulation to estimate the probability of a compound event: choose a random device (coins, dice, spinners, counters drawn with replacement, random-digit tables, or calculator or software random numbers) and a mapping whose probabilities match the situation; define one complete trial (what is generated and when the trial stops) and the event being counted; run many trials; and estimate the probability as the event's relative frequency. Explain why the model fits (each simulated outcome has the same probability as the real one, and successive outcomes are independent when the real ones are), and why different runs give different estimates that become more consistent as the number of trials grows; where a theoretical value can be found (e.g. with a tree diagram), compare it with the estimate",
+  "evidence": [
+   "Map random digits 0–3 to 'type A' and 4–9 to 'not type A' to model donors who are type A with probability 40%, and explain why the mapping fits (4 of the 10 equally likely digits)",
+   "Define one trial as reading digits until the first 0–3 appears, count it as a success if at least four digits were needed, run 50 trials and report the relative frequency as the estimated probability that at least four donors are needed",
+   "Explain why two groups who each ran 50 trials estimated 0.18 and 0.26, and why pooling their trials (or running 500) gives a more reliable estimate"
+  ],
+  "needs": [
+   {
+    "id": "mt_aCwj2PCoRV",
+    "name": "Probability models",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_ALUrJpY0cZ",
+    "name": "Percentages as Fractions",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_GDtFU5fyUv",
+    "name": "Tree diagrams",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_sHJqh6UUya",
+    "name": "Experimental probability",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_x7V1qrkiqH",
+    "name": "How samples vary",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "performance",
+    "pattern": "'I divide successes by the total number of flips instead of the number of three-flip trials.'",
+    "shows_as": "Uses elementary draws rather than compound trials as denominator. Source basis: NCETM, KS3 Mastery Professional Development 5.3 Probability (2019), overview pp.2 and sections on theoretical/experimental probability. The child-voice wording is an authored diagnostic adaptation, not a study quotation.",
+    "next_move": "Group outputs into complete trials and mark one event result per group; do not reteach coin probability when trial bookkeeping is the issue."
+   }
+  ]
+ },
+ {
+  "id": "mt_eSv_w46u6H",
+  "name": "Venn Diagrams and Counting Outcomes",
+  "domain": "Probability",
+  "ages": [
+   12,
+   13
+  ],
+  "description": "Construct and interpret Venn diagrams with two or three sets to organise and count outcomes; use systematic listing and the product rule for counting to enumerate all possible outcomes of combined events",
+  "evidence": [
+   "Draw a two-circle Venn diagram to sort 30 students by whether they like football, like cricket, or like both",
+   "Shade the intersection A ∩ B and the union A ∪ B on a Venn diagram and explain what each region represents",
+   "Use a completed Venn diagram to calculate P(A), P(B), P(A ∩ B), and P(A ∪ B)"
+  ],
+  "needs": [
+   {
+    "id": "mt_1YwOCMMwD8",
+    "name": "Sets & Venn Diagrams",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Confuses intersection and union when shading — shades the whole cricket circle (overlap included) for 'cricket but NOT football', or the reverse",
+    "shows_as": "On the construct move, shades the entire cricket circle (14) rather than the cricket-only crescent (8), or shades the overlap when 'only' was asked",
+    "next_move": "Return to region-by-region naming: the overlap is 'both'; 'cricket but not football' is the cricket circle MINUS the overlap — shade the crescent only"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Uses a wrong denominator — divides by a circle total (or, for a conditional, by the whole universal set) instead of the total in the correct set",
+    "shows_as": "Writes P(cricket only) = 8/14 (cricket-circle denominator) instead of 8/30, or on a conditional keeps 30 as the denominator",
+    "next_move": "Ask 'out of how many?' — an unconditional probability is over the whole 30; only a conditional ('among cricket-lovers') restricts the denominator to that subset"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Reports a region frequency as the probability — writes P = 8 or P = 6, not a fraction of the total",
+    "shows_as": "Answers 'the probability is 8' or 'the probability is 6', giving a count rather than count/total",
+    "next_move": "A probability is a part of the whole between 0 and 1 — the region count over the universal-set total; 8 students out of 30 means 8/30"
+   }
+  ]
+ },
+ {
+  "id": "mt_1YwOCMMwD8",
+  "name": "Sets & Venn Diagrams",
+  "domain": "Probability",
+  "ages": [
+   12,
+   14
+  ],
+  "description": "Enumerate sets and their unions and intersections systematically using tables, grids, and Venn diagrams to organise and count outcomes",
+  "evidence": [
+   "List the elements in the union and intersection of two sets using a Venn diagram",
+   "Use a two-way table to enumerate all possible outcomes of two combined events",
+   "Shade regions of a Venn diagram to represent A ∪ B, A ∩ B, and A′ (complement)"
+  ],
+  "needs": [
+   {
+    "id": "mt_JEtvvsAQjQ",
+    "name": "Sorting data by two attributes",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_XfyqXLqzpx",
+    "name": "Complementary events",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Double-counts the intersection when finding the union (|A ∪ B| = 18 + 14 = 32)",
+    "shows_as": "Gives the union as 32 by adding the two set totals without removing the shared 6",
+    "next_move": "Highlight the 6 who sit in both circles; adding 18 and 14 counts them twice, so subtract one copy — 12 + 6 + 8 = 26"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Writes each set's full total inside its circle without subtracting the overlap, so the diagram over-counts",
+    "shows_as": "Puts 18 and 14 in the whole circles and 6 in the overlap, giving more tokens than the 30 students",
+    "next_move": "Fill the intersection first, then subtract it from each total to get the circle-only regions (12 and 8) before anything else"
+   },
+   {
+    "kind": "performance",
+    "pattern": "Forgets the 'neither' region so the regions don't total the population",
+    "shows_as": "The placed counts add to 26, and the 4 students who like neither are never located",
+    "next_move": "Reconcile against the total: 30 − (region counts) = the 'neither' region inside the universal rectangle; a quick lapse to scaffold, not a conceptual gap"
+   }
+  ]
+ },
+ {
+  "id": "mt_GDtFU5fyUv",
+  "name": "Tree diagrams",
+  "domain": "Probability",
+  "ages": [
+   12,
+   14
+  ],
+  "description": "Generate theoretical sample spaces for single and combined events using listing, tables, and tree diagrams, and calculate theoretical probabilities as the number of favourable outcomes divided by the total number of equally likely outcomes",
+  "evidence": [
+   "List all 36 outcomes when rolling two dice and find P(total = 7)",
+   "Draw a tree diagram for two successive events and multiply along branches for combined probabilities",
+   "Calculate the probability of a combined event using a sample space diagram and simplify the fraction"
+  ],
+  "needs": [
+   {
+    "id": "mt_1YwOCMMwD8",
+    "name": "Sets & Venn Diagrams",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_AabJisinfi",
+    "name": "Multiplying fractions (age 10+)",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_sHJqh6UUya",
+    "name": "Experimental probability",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_Zt30Gxi-qp",
+    "name": "Calculating Simple Probability",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Assumes aggregated outcomes are equally likely — treats the eleven totals 2–12 as each 1/11",
+    "shows_as": "Gives P(7) = 1/11 (or P(2) = 1/11) without building the sample space of ordered outcomes",
+    "next_move": "Build the 6×6 grid of the 36 equally-likely ordered outcomes; count how many make each total — seven has six ways, two has one — so the totals are not equally likely"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Ignores order when listing, undercounting the sample space",
+    "shows_as": "Counts 3+4 and 4+3 as one outcome, giving 21 outcomes or only three ways to make 7",
+    "next_move": "Treat (die1, die2) as ordered pairs — 3+4 and 4+3 are different cells on the grid; there are 36 outcomes, six of which total 7"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Adds probabilities along a branch instead of multiplying (misapplies the AND rule)",
+    "shows_as": "On a follow-up combined event computes P(A and B) as P(A) + P(B) — e.g. P(tail and 6) = 1/2 + 1/6",
+    "next_move": "Along a single path use the AND rule: multiply (1/2 × 1/6 = 1/12); adding is for OR across separate paths"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Reuses the first-event probabilities on the second branch of a without-replacement (dependent) event",
+    "shows_as": "On a 'draw two without replacing' probe, keeps the original probabilities on the second set of branches",
+    "next_move": "For dependent events recompute the second branch from the reduced situation — one fewer item, and one fewer of whatever was drawn"
+   }
+  ]
+ }
+]

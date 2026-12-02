@@ -1,0 +1,406 @@
+[
+ {
+  "id": "mt_0ZDouU664X",
+  "name": "Counting big collections in groups",
+  "domain": "Counting & Cardinality",
+  "ages": [
+   3,
+   8
+  ],
+  "description": "Quantify collections of up to 120 objects by partitioning them into equal groups (twos, fives or tens) and skip counting, explaining why grouping makes counting faster and more reliable",
+  "evidence": [
+   "Count 85 pegs by sorting them into groups of ten and counting on 10, 20, ... 80, 85",
+   "Count 46 shoes by pairing them and skip counting by twos",
+   "Explain why counting 120 straws in bundles of ten is easier than counting one by one"
+  ],
+  "needs": [
+   {
+    "id": "mt_nvdpxAJTBG",
+    "name": "Counting in 2s",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_PZ909yPrEC",
+    "name": "Multiplication as repeated addition",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_t9BICauBSI",
+    "name": "Subitising to 5",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "'Eight groups and six loose objects makes fourteen objects.'",
+    "shows_as": "Adds group count and single-object count without converting units. Source basis: NCETM, Counting, unitising and coins, teaching points 1–3. The child-voice wording is an authored diagnostic adaptation, not a study quotation.",
+    "next_move": "Expand one group, write its object value and connect group count×group size with the leftovers."
+   }
+  ]
+ },
+ {
+  "id": "mt_nvdpxAJTBG",
+  "name": "Counting in 2s",
+  "domain": "Counting & Cardinality",
+  "ages": [
+   3,
+   8
+  ],
+  "description": "Count in multiples of 2, 5, and 10 (skip counting)",
+  "evidence": [
+   "Count 2, 4, 6, 8 … up to at least 20",
+   "Count 5, 10, 15, 20 … up to at least 50",
+   "Count 10, 20, 30 … up to 100"
+  ],
+  "needs": [
+   {
+    "id": "mt_M5PPDJStGm",
+    "name": "Rote counting to 100",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "skip-counting-as-chant — recites the sequence as a memorised rhyme but can't say what comes after a given multiple without restarting, and can't map it to the numbers",
+    "shows_as": "fluent from 0 yet stuck on 'what's after 40 in 10s?' or unable to point the sequence out on the hundred square",
+    "next_move": "link each step to a group — a jump of 2 on the number line, a column of 10 on the square — saying 'each hop adds two' so the sequence carries meaning"
+   },
+   {
+    "kind": "developmental",
+    "pattern": "reverts to counting by ones — gets the next multiple by counting the ones in between under their breath rather than stepping by the group size",
+    "shows_as": "pauses and sub-counts between multiples",
+    "next_move": "do NOT treat as an error — the group-step speeds up with practice; use number-line equal jumps and hundred-square patterns to make the step feel like one move"
+   },
+   {
+    "kind": "developmental",
+    "pattern": "can't start from a non-zero multiple — counts in 10s only from 0; asked to start at 30, restarts at 0 or 10",
+    "shows_as": "restarts rather than continuing from 30",
+    "next_move": "do NOT correct as a mistake — practise 'start here and keep hopping' from various multiples on a number line; entering mid-sequence develops with exposure"
+   }
+  ]
+ },
+ {
+  "id": "mt_M5PPDJStGm",
+  "name": "Rote counting to 100",
+  "domain": "Counting & Cardinality",
+  "ages": [
+   3,
+   8
+  ],
+  "description": "Rote count forwards and backwards from 0 to 100, beginning from 0, 1, or any given number, by ones",
+  "evidence": [
+   "Recite the number sequence 1–100 without skipping or repeating",
+   "Count backward from 20 to 0",
+   "Count forward starting from a number other than 1 (e.g. 'start at 23')"
+  ],
+  "needs": [],
+  "mistakes": [
+   {
+    "kind": "developmental",
+    "pattern": "decade-boundary breakdown — stalls or errs at the ten-crossing ('…29, twenty-ten', or jumps '…39, 50') because the -ty transition isn't fluent",
+    "shows_as": "hesitation or error specifically at 29→30, 39→40, etc., while within-decade counting is fine",
+    "next_move": "do NOT re-drill the whole 1–100 sequence — target just the seams: rehearse 28,29,30 / 38,39,40 with a hundred square until the bridges are automatic"
+   },
+   {
+    "kind": "developmental",
+    "pattern": "can't enter mid-sequence — asked to start at 23, goes back to 1 and counts up to reach it; the number-word list is only accessible from the start",
+    "shows_as": "restarts at 1 rather than beginning at 23",
+    "next_move": "do NOT treat as an error to correct — it matures with practice; play 'start here and keep going' from many points using a visible number track"
+   },
+   {
+    "kind": "developmental",
+    "pattern": "backward counting collapses — counts up fluently but counting back is halting, skips, or reverts to forward",
+    "shows_as": "errors or reversion when counting back from 20",
+    "next_move": "do NOT expect backward to arrive with forward — it develops separately; practise short backward runs (5→0) with a number line and a physical step-down"
+   },
+   {
+    "kind": "developmental",
+    "pattern": "omits or repeats a number in an otherwise ordered recite (…14, 15, 17…) — the number-name string itself is insecure",
+    "shows_as": "an isolated missing or doubled word within the sequence",
+    "next_move": "do NOT drill at speed — slow the pace and anchor on a hundred square, pointing to each; if the word string is broken, rebuild it gently rather than penalising"
+   }
+  ]
+ },
+ {
+  "id": "mt__h7hvT4tEb",
+  "name": "Comparing groups: more or fewer",
+  "domain": "Counting & Cardinality",
+  "ages": [
+   4,
+   8
+  ],
+  "description": "Compare two groups of objects to determine which has more, fewer, or whether they are equal, using matching and counting strategies",
+  "evidence": [
+   "Use one-to-one matching to compare two groups",
+   "State which group has more/fewer after counting both",
+   "Use the language 'equal to', 'more than', 'less than', 'fewer', 'most', 'least'"
+  ],
+  "needs": [],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "length stands in for number — judges the longer or more spread-out row as 'more' regardless of count ('this one has more, it's longer')",
+    "shows_as": "picks the visually longer Row A and, asked how, points to its length rather than a count",
+    "next_move": "line the two rows up end-to-end and match one-to-one so the leftover counter is visible; count both aloud; then squeeze/spread a row to show number doesn't change with length"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "'more' taken as bigger or longer objects rather than more items",
+    "shows_as": "chooses the row with larger counters or the longer line even when items are identical",
+    "next_move": "use identical objects and stress 'more' = greater number, established by matching one-to-one"
+   },
+   {
+    "kind": "performance",
+    "pattern": "counts both correctly but names the wrong one as 'more', or cannot yet use 'fewer'/'equal' precisely",
+    "shows_as": "accurate counts (6 and 7) but the comparison word is wrong or missing",
+    "next_move": "scaffold comparison language on a number track (the later number is more); rehearse 'fewer' and 'equal' explicitly — do not reteach the counting itself"
+   }
+  ]
+ },
+ {
+  "id": "mt_t9BICauBSI",
+  "name": "Subitising to 5",
+  "domain": "Counting & Cardinality",
+  "ages": [
+   5,
+   8
+  ],
+  "description": "Recognise and name the number of objects in a collection of up to 5 instantly, without counting one by one (subitising), using dot patterns, dice faces, fingers and small groups of objects",
+  "evidence": [
+   "Say how many dots are on a dice face showing 4 after a one-second glimpse, without counting",
+   "Show 3 fingers quickly without counting them up one at a time",
+   "Name the number in a flashed group of 2 or 5 counters arranged in different layouts"
+  ],
+  "needs": [],
+  "mistakes": [
+   {
+    "kind": "performance",
+    "pattern": "'That cannot be four because it does not look like the dice four.'",
+    "shows_as": "Recognizes only one familiar layout while rejecting an equal-size alternative. Source basis: NCETM, Early Years: Cardinality and Counting, typical progression. The child-voice wording is an authored diagnostic adaptation, not a study quotation.",
+    "next_move": "Match objects across layouts and offer varied representations; do not reteach the counting sequence solely because a layout is unfamiliar."
+   }
+  ]
+ },
+ {
+  "id": "mt_aHAM29nidj",
+  "name": "Counting forwards and backwards",
+  "domain": "Counting & Cardinality",
+  "ages": [
+   6,
+   8
+  ],
+  "description": "Count forwards and backwards in steps of 3 from 0",
+  "evidence": [
+   "Count 3, 6, 9, 12, 15 … up to at least 30",
+   "Count backwards in 3s from 30",
+   "Identify the next number in a sequence of multiples of 3"
+  ],
+  "needs": [
+   {
+    "id": "mt_nvdpxAJTBG",
+    "name": "Counting in 2s",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "developmental",
+    "pattern": "sub-counts the interval by ones — gets each next multiple of 3 by counting up three ones under the breath rather than knowing the step; slow and error-prone backward",
+    "shows_as": "audible or finger sub-counting between terms; noticeably slower on 3s than on 5s",
+    "next_move": "do NOT drill for speed — fluency grows with exposure; use number-line jumps of 3 and the diagonal 3s stripes on a hundred square to make the step visible"
+   },
+   {
+    "kind": "developmental",
+    "pattern": "forward-only — counts up in 3s but backward counting breaks down or reverts to forward",
+    "shows_as": "errors when counting back from 30",
+    "next_move": "do NOT expect backward to come free with forward — practise short backward runs (12→0) with physical hops on a number line as its own skill"
+   },
+   {
+    "kind": "developmental",
+    "pattern": "can't enter mid-sequence — given 12, 15, 18 can't find the next without restarting from 3",
+    "shows_as": "restarts at 3 to work up to the continuation point",
+    "next_move": "do NOT mark wrong — model 'the step is always +3, so add 3 to the last one' and practise continuing from various points; this matures with practice"
+   }
+  ]
+ },
+ {
+  "id": "mt_OkSJfrmFb_",
+  "name": "Counting forwards and backwards (age 6+)",
+  "domain": "Counting & Cardinality",
+  "ages": [
+   6,
+   8
+  ],
+  "description": "Count forwards and backwards in tens from any number (not just multiples of 10)",
+  "evidence": [
+   "Count 7, 17, 27, 37 … from a non-multiple starting point",
+   "Count backwards in tens from 83",
+   "Explain the pattern of adding/subtracting 10"
+  ],
+  "needs": [
+   {
+    "id": "mt_nvdpxAJTBG",
+    "name": "Counting in 2s",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_THl9GLxwoL",
+    "name": "The two digits of a two-digit number",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "snaps to multiples of ten — asked to count in tens from 7, produces 10, 20, 30, ignoring the ones digit and reciting the decade names instead",
+    "shows_as": "drops the 7 and recites 10, 20, 30…",
+    "next_move": "on a hundred square move straight DOWN the column from 7 to show 7, 17, 27 keep the ones digit; name aloud what stays (the 7) and what changes (the tens)"
+   },
+   {
+    "kind": "developmental",
+    "pattern": "ones digit drifts — changes the ones as well ('7, 17, 28, 38'), not holding the +10-only rule",
+    "shows_as": "the ones digit wanders across steps",
+    "next_move": "do NOT reteach counting — highlight that the ones column stays the same, using place-value arrow cards or adding one ten-rod (Dienes) each time so the +10-only structure is felt"
+   },
+   {
+    "kind": "developmental",
+    "pattern": "hundred-boundary break — fine to 97 then stalls or says '100, 110' wrongly, or can't pass 100",
+    "shows_as": "breakdown specifically at 97→107",
+    "next_move": "do NOT treat as a place-value failure — extend the hundred square past 100 and rehearse just the 97, 107, 117 bridge; it comes with exposure"
+   }
+  ]
+ },
+ {
+  "id": "mt_M2v1A9OEuM",
+  "name": "Counting Within 1,000",
+  "domain": "Counting & Cardinality",
+  "ages": [
+   7,
+   9
+  ],
+  "description": "Count within 1000, including skip-counting by 5s, 10s, and 100s",
+  "evidence": [
+   "Count forwards and backwards within 1000 from any starting number",
+   "Skip-count by 5s from any multiple of 5 to 1000",
+   "Skip-count by 100s from any number (e.g. 150, 250, 350 …)"
+  ],
+  "needs": [
+   {
+    "id": "mt_nvdpxAJTBG",
+    "name": "Counting in 2s",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_R2ccrI-nKD",
+    "name": "The multiples of 100",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "snaps to pure multiples — counting in 100s from 150 drops the 50 and gives 100, 200, 300",
+    "shows_as": "loses the tens/ones and recites round hundreds",
+    "next_move": "use a place-value chart or bead string so only the hundreds digit ticks while the 50 stays fixed; name what stays and what changes"
+   },
+   {
+    "kind": "developmental",
+    "pattern": "hundred/thousand boundary break — 5s or 10s stall or err when crossing 500 or 1000 (e.g. 495→'400', or can't pass 1000)",
+    "shows_as": "an error precisely at the boundary while mid-run counting is fine",
+    "next_move": "do NOT re-drill the whole sequence — rehearse just the bridges (490, 495, 500, 505; 980, 990, 1000, 1010) on a number line, naming the regrouping"
+   },
+   {
+    "kind": "developmental",
+    "pattern": "backward collapse over boundaries — counts back in 10s fine until a hundred or the thousand, then errs",
+    "shows_as": "backward errors that appear only at boundaries",
+    "next_move": "do NOT expect backward to arrive with forward — practise short backward runs across each boundary on a number line as its own skill"
+   }
+  ]
+ },
+ {
+  "id": "mt_IzQvs7k_sE",
+  "name": "Skip Counting (4s, 8s, 50s, 100s)",
+  "domain": "Counting & Cardinality",
+  "ages": [
+   7,
+   9
+  ],
+  "description": "Count from 0 in multiples of 4, 8, 50, and 100",
+  "evidence": [
+   "Recite the multiples of 4 from 0 to at least 48",
+   "Recite the multiples of 8 from 0 to at least 96",
+   "Count in steps of 50 and 100 from 0 to 1000"
+  ],
+  "needs": [
+   {
+    "id": "mt_nvdpxAJTBG",
+    "name": "Counting in 2s",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "developmental",
+    "pattern": "sub-counts by smaller steps — builds the 8s by counting on in 4s (or ones) each time rather than stepping by 8; slow and breaks under load",
+    "shows_as": "audible intermediate counting between the multiples of 8",
+    "next_move": "do NOT drill for speed — use number-line jumps of 8 and connect to the known 4s ('double it'); fluency grows with practice and retrieval"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "no link between 4s and 8s — treats them as two separate lists, doesn't see 8s as doubled 4s",
+    "shows_as": "says the sequences are unrelated, or can't use the 4s to get the 8s",
+    "next_move": "write out the 4s and ring every other one to reveal the 8s — 'a jump twice as big' — making the doubling relationship explicit"
+   },
+   {
+    "kind": "developmental",
+    "pattern": "50s/100s digit slip — loses place in the 50s (…, 450, 500, 550) or miscounts at boundaries",
+    "shows_as": "boundary errors within the 50s sequence",
+    "next_move": "do NOT reteach the whole sequence — pair 50s with money (£50 notes) or a number line and rehearse the …950, 1000 bridge specifically"
+   }
+  ]
+ },
+ {
+  "id": "mt_7rJM8eWUfw",
+  "name": "Counting in 6s",
+  "domain": "Counting & Cardinality",
+  "ages": [
+   8,
+   9
+  ],
+  "description": "Count in multiples of 6, 7, 9, 25, and 1000",
+  "evidence": [
+   "Recite the multiples of 6 from 0 to at least 72",
+   "Recite the multiples of 7 from 0 to at least 84",
+   "Count in steps of 25 from 0 to 1000 and in steps of 1000 up to 10,000"
+  ],
+  "needs": [
+   {
+    "id": "mt_IzQvs7k_sE",
+    "name": "Skip Counting (4s, 8s, 50s, 100s)",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "developmental",
+    "pattern": "sub-counts by ones — adds the group in single steps each time, most visibly on 7s: long pauses, finger counting, errors past 49",
+    "shows_as": "slow, audible sub-counting; 7s markedly weaker than 6s",
+    "next_move": "do NOT just demand more chanting — fluency comes from retrieval: derive from known facts (7×6 from 7×5+7), use number-line jumps, and keep practice short and daily"
+   },
+   {
+    "kind": "performance",
+    "pattern": "misses the 9s pattern — counts the 9s laboriously without noticing the tens-up/ones-down structure (digits sum to 9)",
+    "shows_as": "no pattern-spotting even when prompted to watch the digits",
+    "next_move": "list the 9s and ring the tens and ones digits to show the mirror pattern and digit-sum; hand it back as a self-check — the counting is there, the structure is the add-on"
+   },
+   {
+    "kind": "developmental",
+    "pattern": "boundary/large-step slips — loses place in the 25s at hundred boundaries (75, 100) or miscounts the 1000s toward 10,000",
+    "shows_as": "boundary errors in the 25s or 1000s runs",
+    "next_move": "do NOT reteach the whole sequence — link 25s to money/quarters and the hundred square, and rehearse the 75→100 and thousands bridges specifically"
+   }
+  ]
+ }
+]

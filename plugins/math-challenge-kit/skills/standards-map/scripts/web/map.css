@@ -1,0 +1,81 @@
+/* Standards Map. Layout: a strand-by-grade grid you can scan across grades, and below it the open standard. */
+:root {
+  --bg: #F3F5F4; --surface: #FFFFFF; --fg: #17201B; --muted: #57645C; --line: #D6DED9; --focus: #2C64A8;
+  --nso: #2C64A8; --fr: #B5541C; --ar: #2F7A3A; --f: #0E7C7B; --m: #6B4FA3; --gr: #A23B4E; --dp: #8A6A00;
+  --chip: color-mix(in srgb, var(--strand, var(--focus)) 10%, var(--surface));
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0E1311; --surface: #161D19; --fg: #E4EBE6; --muted: #9DAAA2; --line: #2A352F; --focus: #8CB8F0;
+    --nso: #8CB8F0; --fr: #F2A272; --ar: #7CC383; --f: #5FD0C8; --m: #B9A2EA; --gr: #F08A9C; --dp: #E6C35C;
+    --chip: color-mix(in srgb, var(--strand, var(--focus)) 16%, var(--surface)); color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0E1311; --surface: #161D19; --fg: #E4EBE6; --muted: #9DAAA2; --line: #2A352F; --focus: #8CB8F0;
+  --nso: #8CB8F0; --fr: #F2A272; --ar: #7CC383; --f: #5FD0C8; --m: #B9A2EA; --gr: #F08A9C; --dp: #E6C35C;
+  --chip: color-mix(in srgb, var(--strand, var(--focus)) 16%, var(--surface)); color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.55 "Lexend", system-ui, -apple-system, "Segoe UI", sans-serif; }
+.map-wrap { max-width: 78rem; margin: 0 auto; padding-block: 1.8rem 3rem;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 1.1rem; }
+.map-head { display: flex; flex-direction: column; gap: .35rem; }
+.eyebrow { margin: 0; font-size: .78rem; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
+h1 { margin: 0; font-size: clamp(1.8rem, 4.5vw, 2.6rem); line-height: 1.1; font-weight: 700; text-wrap: balance; }
+.lede { margin: 0; max-width: 46rem; color: var(--muted); }
+.map-tools { display: flex; flex-wrap: wrap; gap: .7rem 1rem; align-items: center; justify-content: space-between; }
+.search { display: flex; align-items: center; gap: .5rem; flex: 1 1 18rem; max-width: 30rem; }
+.search span { font-weight: 600; font-size: .9rem; }
+.search input { flex: 1; min-width: 0; font: inherit; color: var(--fg); background: var(--surface); border: 1px solid var(--line);
+  border-radius: 9px; padding: .5rem .75rem; }
+.seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; background: var(--surface); }
+.seg button { font: 600 .88rem "Lexend", system-ui, sans-serif; color: var(--fg); background: transparent; border: 0;
+  border-right: 1px solid var(--line); padding: .45rem .75rem; cursor: pointer; }
+.seg button:last-child { border-right: 0; }
+.seg button[aria-pressed="true"] { background: var(--fg); color: var(--surface); }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+.matrix-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.matrix { display: grid; grid-template-columns: 8.5rem repeat(var(--cols), minmax(0, 1fr)); min-width: calc(8.5rem + var(--cols) * 10.5rem); }
+.matrix .corner, .matrix .gh, .matrix .sh, .matrix .cell { border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); padding: .55rem .6rem; }
+.matrix .gh { font-weight: 700; text-align: center; position: sticky; top: 0; background: var(--surface); }
+.matrix .sh { font-weight: 600; font-size: .88rem; display: flex; flex-direction: column; gap: .1rem; border-left: 4px solid var(--strand); }
+.matrix .sh small { color: var(--muted); font-weight: 500; font-size: .75rem; }
+.matrix .cell { display: flex; flex-direction: column; gap: .35rem; min-width: 0; }
+.matrix .empty { color: var(--muted); font-size: .85rem; }
+.std { text-align: left; font: 500 .84rem/1.3 "Lexend", system-ui, sans-serif; color: var(--fg); background: var(--chip);
+  border: 1px solid color-mix(in srgb, var(--strand) 35%, transparent); border-radius: 8px; padding: .4rem .5rem; cursor: pointer; }
+.std b { display: block; font-size: .74rem; letter-spacing: .03em; color: var(--strand); font-weight: 700; }
+.std:hover { border-color: var(--strand); }
+.std[aria-pressed="true"] { outline: 2px solid var(--strand); outline-offset: 1px; }
+.std.dim { opacity: .28; }
+.std .count { color: var(--muted); font-size: .72rem; }
+
+.detail { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 1.1rem 1.25rem;
+  display: flex; flex-direction: column; gap: 1rem; border-top: 5px solid var(--strand, var(--line)); }
+.detail .hint { margin: 0; color: var(--muted); }
+.detail-head { display: flex; flex-wrap: wrap; gap: .6rem 1.2rem; justify-content: space-between; align-items: flex-start; }
+.detail-head h2 { margin: 0; font-size: 1.35rem; line-height: 1.2; }
+.detail-head .code { margin: 0 0 .15rem; font-weight: 700; color: var(--strand); letter-spacing: .03em; }
+.ask { display: flex; flex-direction: column; gap: .35rem; }
+.ask .row { display: flex; flex-wrap: wrap; gap: .4rem .8rem; align-items: center; font-size: .85rem; color: var(--muted); }
+.bench { border-top: 1px solid var(--line); padding-top: .9rem; display: flex; flex-direction: column; gap: .55rem; }
+.bench:first-of-type { border-top: 0; padding-top: 0; }
+.bench h3 { margin: 0; font-size: 1rem; line-height: 1.4; font-weight: 500; }
+.bench h3 b { color: var(--strand); margin-right: .45rem; }
+.ideas { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: .5rem; }
+.idea { background: var(--chip); border-radius: 9px; padding: .6rem .75rem; display: flex; flex-direction: column; gap: .3rem; }
+.idea .topic { font-size: .75rem; color: var(--muted); font-weight: 600; letter-spacing: .03em; text-transform: uppercase; }
+.idea p { margin: 0; }
+.idea .shows { font-size: .88rem; color: var(--muted); }
+.copy { align-self: flex-start; font: 600 .85rem "Lexend", system-ui, sans-serif; color: var(--surface); background: var(--fg);
+  border: 0; border-radius: 7px; padding: .4rem .75rem; cursor: pointer; }
+.copy.plain { background: transparent; color: var(--fg); border: 1px solid var(--line); }
+.none { margin: 0; color: var(--muted); font-size: .9rem; }
+.copied-text { width: 100%; min-height: 5.5rem; font: .85rem/1.45 ui-monospace, Menlo, monospace; color: var(--fg); background: var(--bg);
+  border: 1px solid var(--line); border-radius: 8px; padding: .5rem; }
+.map-foot { color: var(--muted); font-size: .85rem; max-width: 52rem; }
+.map-foot a { color: var(--focus); }

@@ -1,0 +1,3307 @@
+[
+ {
+  "id": "mt_DLcEzmmj2r",
+  "name": "Addition and subtraction word problems",
+  "domain": "Measurement",
+  "ages": [
+   3,
+   8
+  ],
+  "description": "Solve word problems involving lengths within 100, using addition and subtraction with drawings and equations",
+  "evidence": [
+   "Solve 'The rope is 45 cm long. I cut off 18 cm. How long is it now?'",
+   "Draw a diagram (e.g. a ruler drawing) to represent a length word problem",
+   "Write an equation with a symbol for the unknown to represent the problem"
+  ],
+  "needs": [
+   {
+    "id": "mt_cChv2j_-Da",
+    "name": "Fluent adding and subtracting within 100",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_xWg0lI_gG4",
+    "name": "Comparing lengths by measuring",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Keyword-driven operation choice — picks the operation from a surface word ('cut off' → subtract, 'longer'/'more' → add) without modelling, so a comparison or missing-addend problem gets the wrong operation.",
+    "shows_as": "Applies an operation that matches a word but not the situation (e.g. 45 + 18 because a number 'sounds like adding', or can't handle 'how much was cut off?').",
+    "next_move": "Draw the structure first — bar model of whole and parts, or stacked comparison bars — and read the operation off the picture; contrast two problems with the same keyword but different structures."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Operational view of '=' — writes the answer where the unknown symbol should go and reads '=' as 'the answer is', so cannot represent 18 + □ = 45 before solving.",
+    "shows_as": "Refuses or fails to write an equation with the unknown as a symbol; only writes a completed 'sum = answer' string after solving mentally.",
+    "next_move": "Build meaning for '=' as 'has the same value as' using a balance and true/false number sentences; model the unknown as a box in the picture first, then transcribe the equation."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Ruler-representation error — when drawing or using a ruler to model the length, counts the marks or starts at 1 instead of 0, so the represented/measured length is off by one.",
+    "shows_as": "A ruler drawing whose count of marks (not intervals) gives the length, or a measurement that begins at the '1' or the ruler's edge rather than 0.",
+    "next_move": "Re-establish that length accumulates from 0 and that it is the INTERVALS (spaces), not the marks, that count; represent the story on a number line starting at 0."
+   }
+  ]
+ },
+ {
+  "id": "mt_6J1wmCWf41",
+  "name": "Money Addition & Subtraction",
+  "domain": "Measurement",
+  "ages": [
+   3,
+   8
+  ],
+  "description": "Solve simple money problems involving addition and subtraction, including giving change",
+  "evidence": [
+   "Calculate the total cost of two items priced in pence",
+   "Work out change from 50p after buying an item costing 35p",
+   "Solve 'How much more money do I need?' problems"
+  ],
+  "needs": [
+   {
+    "id": "mt_AF2BeFQwfX",
+    "name": "Adding money and giving change",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "'More coins means more money' — hands back a fistful of small coins and treats having given MANY coins as having given enough, judging by count not value ('I gave you loads, so that's enough').",
+    "shows_as": "Gives too many low-value coins for the change, or is satisfied by the NUMBER of coins rather than checking their total value against the 15p gap.",
+    "next_move": "Return to value: line up the child's handful against a single 10p+5p and count both totals; show that ten 1p is worth less than one 20p. Rehearse making the SAME value with different coin combinations."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Adds the two numbers instead of finding the difference — computes 35 + 50 = 85 (or grabs 85p) because 'take away' is the only subtraction they recognise and change isn't seen as subtraction.",
+    "shows_as": "Combines the price and the amount paid; hands over far too much, or writes 35+50.",
+    "next_move": "Act it out as a shopkeeper: physically count coins UP from 35p into the customer's hand to 50p, and name the total handed over as the change. Contrast 'the shop keeps 35p, you get the rest' with adding."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Counting up but losing the running total when bridging a ten — reaches 40p, then miscounts the second jump (e.g. calls the change 10p or 25p).",
+    "shows_as": "Starts a correct counting-on path but the total of the jumps is wrong at the multiple-of-ten boundary.",
+    "next_move": "Scaffold, don't reteach: record each jump on an empty number line so the two jumps (+5, +10) are visible and can be added deliberately; keep amounts bridging a single ten until secure."
+   }
+  ]
+ },
+ {
+  "id": "mt_tVvZVWO5d6",
+  "name": "Using a calendar",
+  "domain": "Measurement",
+  "ages": [
+   3,
+   8
+  ],
+  "description": "Read a calendar to identify today's date and the day of the week for a given date, determine the number of days between two events, and use a supplied local calendar to find the holidays and season changes it marks. On a supplied calendar, count intervals between explicitly marked whole-month boundaries, including across a year boundary.",
+  "evidence": [
+   "Find 15 March on a calendar page, say which day of the week it is, and write today's date from the classroom calendar in day-month form",
+   "Count how many days from 3 June to a birthday on 17 June",
+   "Use a supplied local calendar (e.g. an Ontario school-year calendar in Canada) to name the holidays it marks and the month in which each marked season begins, and say how many weeks until one of them",
+   "On a supplied calendar with the first of March and the first of June marked, count three whole-month intervals rather than four month names, checking by the month-boundary changes",
+   "Use the marked first of December and first of February in the following year to count two whole-month intervals; explain that this does not mean every month has 30 days and that other end-of-month conventions must be supplied rather than invented"
+  ],
+  "needs": [
+   {
+    "id": "mt_bj1YCgNWUx",
+    "name": "Days, Weeks, Months & Years",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_EXlmTURK_o",
+    "name": "Time Units and Calendar Facts",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "performance",
+    "pattern": "'I count both dates, so the duration is the number of date labels I touch.'",
+    "shows_as": "Returns 10 for elapsed 2 March to 11 March. Source basis: NCETM, Early Years:Measures, progression and common errors. The child-voice wording is an authored diagnostic adaptation, not a study quotation.",
+    "next_move": "Mark transitions between dates and contrast a same-date interval of 0; do not reteach weekday names for an interval-counting lapse."
+   }
+  ]
+ },
+ {
+  "id": "mt_pbuhUQJjtt",
+  "name": "Money notation and units",
+  "domain": "Measurement",
+  "ages": [
+   3,
+   9
+  ],
+  "description": "Recognise and use the symbols and notation for the main and smaller units of the local currency (for example £ and p, or $ and c), knowing that 100 of the smaller unit make 1 of the main unit, and combine amounts to make a particular value",
+  "evidence": [
+   "Write £1.50 as 150p, or $2.70 as 270c and 450c as $4.50",
+   "Combine coins to make a given total, e.g. 50p + 20p + 5p = 75p, or show $3.60 in two different ways",
+   "Read prices written with currency symbols, e.g. £3.45 or $3.45, as main units and smaller units"
+  ],
+  "needs": [
+   {
+    "id": "mt_cPZwlUk8Nd",
+    "name": "Coin Values",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Writes or accepts £ and p together (£1.50p, £50p)",
+    "shows_as": "Writes £1.50p, or reads it as fine when asked if it looks right",
+    "next_move": "State and rehearse the rule in context — pounds and pence are recorded separately (150p, or £1 and 50p, or £1.50), never £ and p together; correct it at the point of writing."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Reads 150p and '£1 and 50p' as different amounts — doesn't hold the equivalence",
+    "shows_as": "Says 150p and £1 and 50p are not the same money",
+    "next_move": "Pair the two forms with the same coins in front of the child; count 150 pennies as one pound and fifty pence."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "When combining coins, tracks the NUMBER of coins rather than their value toward the target",
+    "shows_as": "Says 'I've got three coins, so that's enough' regardless of the coins' values",
+    "next_move": "Count the VALUE onto the total each time a coin is added ('50... 70... 75'), not the number of coins."
+   }
+  ]
+ },
+ {
+  "id": "mt__N55B7u7HD",
+  "name": "Measuring and recording durations",
+  "domain": "Measurement",
+  "ages": [
+   3,
+   11
+  ],
+  "description": "Measure and begin to record time in hours, minutes, and seconds",
+  "evidence": [
+   "Use a sand timer or stopwatch to time an activity",
+   "Begin to understand that 1 minute = 60 seconds",
+   "Record a duration in simple terms (e.g. 'it took about 2 minutes')",
+   "Estimate whether brushing teeth takes about 2 seconds, 2 minutes or 2 hours, then use a supplied suitable timer to measure the event and record its duration"
+  ],
+  "needs": [
+   {
+    "id": "mt_TcG90kS8nu",
+    "name": "Time comparison words",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Reports how long by how fast or how much happened rather than elapsed time — says the tidy-up 'took ages' because it was effortful, contradicting what the timer showed",
+    "shows_as": "The spoken duration tracks effort/speed and disagrees with the tool reading",
+    "next_move": "Bring attention back to the tool — read the bar/sand — and time two equally-effortful tasks that take different amounts, so duration is separated from effort and speed."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Starts or stops the timer out of step with the activity — begins timing late, or lets it run on after finishing",
+    "shows_as": "Watch the start/stop taps lag or lead the true start and end of the event",
+    "next_move": "Scaffold the procedure only — count '3-2-1 start' together and stop on the last action; do not reteach the concept of duration, just tighten the timing action."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Reads the number currently on the stopwatch as the duration, ignoring where timing began",
+    "shows_as": "On a stopwatch not started from zero, reports the end reading as 'how long it took'",
+    "next_move": "Always zero (or note) the start; use a bar that grows FROM the start so the duration is its length, not the end number."
+   }
+  ]
+ },
+ {
+  "id": "mt_e4x3l2JeLI",
+  "name": "Measuring length (age 7+)",
+  "domain": "Measurement",
+  "ages": [
+   3,
+   11
+  ],
+  "description": "Measure the length of an object by selecting and using appropriate tools such as rulers, yardsticks, metre sticks, and measuring tapes",
+  "evidence": [
+   "Choose the most appropriate tool for measuring a given object",
+   "Align the zero mark of a ruler with the end of the object and read the measurement; for an offset or broken ruler, count the unit spaces or subtract the starting reading from the ending reading (e.g. 3 cm to 10 cm is 7 cm)",
+   "Measure lengths in inches, feet, centimetres, and metres using the correct tool. For example, use the centimetre marks on a metre stick to explain that 1 m is 100 cm, or mark off and check a line of a given length with a ruler."
+  ],
+  "needs": [
+   {
+    "id": "mt_cqSf213hSa",
+    "name": "Measuring length (age 6+)",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_DOe893F6gN",
+    "name": "Choosing measurement units",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Reads from '1' — numerals as start-signal: aligns the object's end with the '1' mark, or reports the last numeral crossed, so the count is off by one.",
+    "shows_as": "Object lined up at '1' rather than 0, or the final numeral touched read off directly as the length.",
+    "next_move": "Reteach that 0 is the start and that a numeral names the units of space already covered (the space up to the mark, not the mark); build or annotate a unit ruler to reconnect the numerals to iterated units."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Cannot handle an offset / broken ruler: with the scale starting at 3, reads the final numeral directly (ignoring the offset) or declares the ruler unusable.",
+    "shows_as": "Given the broken ruler, reports the end numeral as the length, or refuses to measure because 'it doesn't start at 0'.",
+    "next_move": "Discuss that the zero-point can sit anywhere and the length is end-numeral minus start-numeral; practise deliberately offset starting points."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Counts the marks, not the spaces: counts tick lines (including both endpoints) rather than the unit-lengths between them, a fencepost error giving one too many.",
+    "shows_as": "Points to and counts the hash marks; answer exceeds the true length by one unit.",
+    "next_move": "Have them finger-sweep and count the spaces / unit-lengths between marks, not the marks; relate back to iterating physical units where each unit is a length, not a point."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Inappropriate tool choice: uses one instrument regardless of object — e.g. a 30 cm ruler flipped repeatedly to measure the room, accumulating error.",
+    "shows_as": "Reaches for the same tool for pencil, table and room; laborious repeated flipping or an oversized tool for a tiny object.",
+    "next_move": "Scaffold 'which tool fits this length?' — the reading skill itself is intact, so do not reteach ruler mechanics; build the habit of matching tool to scale."
+   }
+  ]
+ },
+ {
+  "id": "mt_DOe893F6gN",
+  "name": "Choosing measurement units",
+  "domain": "Measurement",
+  "ages": [
+   3,
+   12
+  ],
+  "description": "Choose and use appropriate standard units to measure length (m/cm), mass (kg/g), temperature (°C), and capacity (litres/ml) to the nearest appropriate unit",
+  "evidence": [
+   "Measure the length of a table in centimetres using a ruler",
+   "Weigh an object in grams using a scale",
+   "Measure the capacity of a container in millilitres using a measuring jug"
+  ],
+  "needs": [
+   {
+    "id": "mt_4lp_b5Pzik",
+    "name": "Capacity and volume",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_KaF0SQvaiu",
+    "name": "Measuring length and height (age 5+)",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_zd0YkB3xNj",
+    "name": "Measuring mass and weight",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Attribute–unit mismatch: uses a tool or unit from the wrong attribute — reaches for a ruler to find 'how much water', or reports grams for a length — not first asking what kind of quantity this is.",
+    "shows_as": "Picks up the ruler for the jug of juice, or answers a 'how heavy?' question in centimetres.",
+    "next_move": "Name the attribute first (how long? how heavy? how much fills it? how hot?), then match the unit family; return to hands-on experience with the weak attribute (e.g. filling and pouring for capacity)."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Wrong grain for the stated purpose/precision: chooses a unit/resolution that cannot supply the requested useful measurement, for example reporting a pencil only to the nearest whole metre as 0 m. Measuring a room in centimetres is valid, especially when centimetre precision is needed; do not mark it wrong merely for its unit.",
+    "shows_as": "Reports 0 m for a pencil when its useful length is requested and does not notice that the resolution is inadequate. A correctly measured room length in centimetres is not evidence of this error.",
+    "next_move": "Discuss which unit gives a sensible, readable number; anchor each unit to a benchmark size and sanity-check the result."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Doesn't see the need for standard units: offers a non-standard count ('6 cubes', 'a jug-full') when a standard measurement is asked for, or invents a personal unit.",
+    "shows_as": "Gives a non-standard answer to 'how many centimetres/grams/millilitres?'; untroubled that another child's count would differ.",
+    "next_move": "Contrast two children's hand-spans giving different numbers for the same object; establish that standard units let everyone agree and compare."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Careless reading — not to the nearest unit: chooses the right tool and unit but misreads the scale or jug (ignores the meniscus, doesn't round to the nearest mark).",
+    "shows_as": "Right instrument and unit, but the number is read off imprecisely or from the wrong line.",
+    "next_move": "Scaffold reading to the nearest mark and reading the jug at eye level; the choosing skill itself is intact, so do not reteach unit choice."
+   }
+  ]
+ },
+ {
+  "id": "mt_uhuxX8sg9f",
+  "name": "Comparing Lengths & Heights",
+  "domain": "Measurement",
+  "ages": [
+   4,
+   8
+  ],
+  "description": "Compare two objects directly by length or height and describe the difference using language such as long, short, tall, longer, shorter, taller, double, half",
+  "evidence": [
+   "Stand two children back-to-back and say who is taller/shorter",
+   "Directly compare the heights of two towers and describe one as taller",
+   "Use 'longer' and 'shorter' to compare two ribbons placed side by side"
+  ],
+  "needs": [],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Judges by one endpoint — picks whichever object 'sticks out farthest' at one end without lining up the starting ends",
+    "shows_as": "On task 1 chooses the shorter ribbon because its far end protrudes; does not move the ribbons to a common start",
+    "next_move": "Line up both objects at one end first, then compare the other ends; use the mixed-up puppet who forgets to align so the child spots and fixes the error; ask 'where does each one START?'"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Ignores the baseline for height — calls the tower with the higher top 'taller' regardless of the raised base",
+    "shows_as": "On task 2 says the tower on the book is taller because its top is higher, even though it has fewer blocks and starts raised",
+    "next_move": "Bring both towers to the same surface before comparing tops; discuss that height is measured from a common base, not from wherever the object happens to stand."
+   },
+   {
+    "kind": "developmental",
+    "pattern": "Non-conservation — believes length changes when an object is rotated or bent (a curved ribbon is 'shorter' because its ends are closer; a vertical stick is 'longer' than the same stick horizontal)",
+    "shows_as": "On task 3 says the straight ribbon is now longer than the curved one; judges length by how far apart the endpoints look",
+    "next_move": "Do NOT mark it wrong or drill it — conservation emerges with maturation and experience. Provide repeated bend-and-straighten and rotate-and-restore demonstrations, narrating 'it looks longer, but it really isn't', and let the child predict then check."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Uses undifferentiated 'bigger' instead of the specific comparative word, signalling the length attribute is not yet separated from global size",
+    "shows_as": "Correctly points to the longer object but calls it 'bigger', or mixes longer/shorter/taller loosely",
+    "next_move": "Reteach the underlying attribute distinction: name the specific attribute and its comparative word ('longer', 'taller') tied to the length question, before precise-vocabulary practice."
+   }
+  ]
+ },
+ {
+  "id": "mt_-vvVxpOHG2",
+  "name": "Ordering Events in Time",
+  "domain": "Measurement",
+  "ages": [
+   4,
+   8
+  ],
+  "description": "Sequence events in chronological order using language such as before, after, next, first, today, yesterday, tomorrow, morning, afternoon, evening",
+  "evidence": [
+   "Order three daily events using 'first', 'next', 'last'",
+   "Use 'yesterday', 'today', 'tomorrow' correctly",
+   "Describe an event as happening in the 'morning' or 'afternoon'"
+  ],
+  "needs": [],
+  "mistakes": [
+   {
+    "kind": "developmental",
+    "pattern": "Swaps yesterday and tomorrow, using either loosely for 'a day that isn't today'",
+    "shows_as": "Says 'yesterday' when meaning tomorrow (or the reverse), or uses them at random",
+    "next_move": "Do not reteach or correct this with a rule — deictic time words (yesterday/today/tomorrow) resolve with age and exposure, so treat slips as expected, not as an error. Instead, anchor each word to a concrete event ('yesterday we had PE; tomorrow we go to the park') and use them daily in routine talk."
+   },
+   {
+    "kind": "developmental",
+    "pattern": "Reverses before/after, or uses 'next' to mean the last thing",
+    "shows_as": "Says 'we brush teeth after we go to bed', or picks the wrong relatum when ordering",
+    "next_move": "Do not confront this as an error or drill a rule — sequence ordering firms up with maturation. Instead, narrate the real sequence while pointing along a timeline strip ('this comes BEFORE this') and rehearse it in context."
+   },
+   {
+    "kind": "developmental",
+    "pattern": "Sequences by salience or interest rather than chronology (puts the exciting event first)",
+    "shows_as": "On the shuffled pictures orders them by preference, then narrates out of true order",
+    "next_move": "Do not treat this as a misunderstanding to correct — it self-corrects with exposure. Instead, re-walk the actual order against the daily timeline, asking 'what happened right before / right after this?', grounding it in the concrete routine."
+   }
+  ]
+ },
+ {
+  "id": "mt_TcG90kS8nu",
+  "name": "Time comparison words",
+  "domain": "Measurement",
+  "ages": [
+   4,
+   8
+  ],
+  "description": "Use comparative language for time: quicker, slower, earlier, later",
+  "evidence": [
+   "Compare two events and say which was quicker/slower",
+   "Use 'earlier' and 'later' correctly to describe daily events",
+   "Solve practical problems like 'Who finished first?'"
+  ],
+  "needs": [],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Judges duration by speed or distance, not elapsed time — the faster/further event 'took longer', or slower means less time",
+    "shows_as": "On the walking item says walking more slowly takes LESS time, or picks the faster/further event as the one that took longer",
+    "next_move": "Compare same-distance events with a shared start and a visible timer so duration is separated from speed; narrate 'slower over the same way means MORE time'."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Equates 'finished later / stopped last' with 'took longer', ignoring when each started",
+    "shows_as": "When start times differ, says whoever stopped last 'took the most time' without considering the start",
+    "next_move": "Use a shared start line so finishing order really does show duration; then contrast a different-start case explicitly so the child sees start time matters."
+   },
+   {
+    "kind": "developmental",
+    "pattern": "Confuses earlier/later (position in time) with quicker/slower (duration)",
+    "shows_as": "Answers 'who was quicker?' with 'he came later', or uses 'earlier' to mean 'slower'",
+    "next_move": "Do not reteach or treat this as a misconception — the earlier/later vs quicker/slower distinction self-corrects with maturation. Instead, separate the two in their own contexts — earlier/later = WHERE on the day's timeline, quicker/slower = HOW LONG on a timer."
+   }
+  ]
+ },
+ {
+  "id": "mt_zkFbMLpu3U",
+  "name": "Comparing Capacity",
+  "domain": "Measurement",
+  "ages": [
+   4,
+   9
+  ],
+  "description": "Compare and describe capacity and volume using language such as full, empty, more than, less than, half full",
+  "evidence": [
+   "Compare two containers and say which holds more/less",
+   "Use 'half full' and 'quarter full' to describe a container",
+   "Solve practical problems like 'Which cup has more water?'"
+  ],
+  "needs": [],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Height = amount — the taller liquid level (or taller glass) must have more, judged without pouring",
+    "shows_as": "On task 1 says the tall thin glass has more 'because the water is higher', declining to pour",
+    "next_move": "Pour both into identical beakers so the levels match — the amount didn't change with the shape; repeat with tall-thin vs short-wide until height stops being trusted."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Bigger / wider container = more — judges the container rather than what it holds",
+    "shows_as": "On task 2 picks the physically bigger container as holding more regardless of the actual pour",
+    "next_move": "Pour to test capacity directly; contrast a wide-short container with a narrow-tall one that actually holds more."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Guesses from looking instead of pouring to test when pouring is available",
+    "shows_as": "Gives an answer without using the pour-and-compare strategy",
+    "next_move": "Prompt 'how could you check?' and model pouring into a common container — a strategy prompt, not a reteach."
+   }
+  ]
+ },
+ {
+  "id": "mt_-P1kdZhHbL",
+  "name": "Measuring mass and weight (age 4+)",
+  "domain": "Measurement",
+  "ages": [
+   4,
+   9
+  ],
+  "description": "Compare two objects directly by mass or weight and describe the difference using language such as heavy, light, heavier than, lighter than",
+  "evidence": [
+   "Heft two objects and say which is heavier/lighter",
+   "Use a simple balance to compare the weight of two objects",
+   "Describe one object as 'heavier than' another"
+  ],
+  "needs": [],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Judges the heavier object by size or appearance — 'the big box must be heavier because it's bigger'",
+    "shows_as": "On task 1 picks the larger object before or against hefting; discounts the balance when it contradicts size",
+    "next_move": "Have them heft the pair with eyes shut, then let the balance settle it — evidence over appearance; repeat with several small-heavy / big-light pairs so size is repeatedly wrong."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Misreads the balance — thinks the RAISED pan holds the heavier object",
+    "shows_as": "On task 2 points to the higher side as heavier",
+    "next_move": "Model with a known heavy vs light pair so they watch the heavy side drop; 'the heavier side pushes DOWN'; let them press a pan to feel it fall."
+   },
+   {
+    "kind": "developmental",
+    "pattern": "Orders three objects by grabbing / by size rather than by systematic pairwise comparison",
+    "shows_as": "On task 3 arranges by look or trial-and-error, not by comparing pairs on the balance",
+    "next_move": "Don't expect systematic seriation at this age; scaffold with pairwise balance comparisons ('heavier than this? lighter than that?') — it consolidates with practice, so don't drill an ordering rule."
+   }
+  ]
+ },
+ {
+  "id": "mt_bj1YCgNWUx",
+  "name": "Days, Weeks, Months & Years",
+  "domain": "Measurement",
+  "ages": [
+   5,
+   8
+  ],
+  "description": "Recognise and use language relating to dates, including days of the week, weeks, months, and years",
+  "evidence": [
+   "Name the seven days of the week in order",
+   "Name the twelve months of the year in order",
+   "Understand that a year is made up of months and weeks"
+  ],
+  "needs": [
+   {
+    "id": "mt_-vvVxpOHG2",
+    "name": "Ordering Events in Time",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "developmental",
+    "pattern": "Rote recitation without random access — can chant all the days/months but must restart from the beginning to find 'what comes after Thursday', and can't go backwards",
+    "shows_as": "Sings the whole sequence to answer 'what's after Thursday'; cannot name the day before a given day",
+    "next_move": "Do not re-drill the chant or treat this as an error — random access develops with maturation and practice. Instead, practise starting from any day and moving both directions using the days-wheel/calendar, with daily 'what's after / before' questions."
+   },
+   {
+    "kind": "developmental",
+    "pattern": "Doesn't grasp the nesting — treats week, month and year as unrelated, or a year as vaguely 'a long time'",
+    "shows_as": "Can't locate a birthday month within the year, or says a week is longer than a month",
+    "next_move": "Practise the related units visually: days in a week-row and calendar month, months along a year-strip. Show a week spanning two month pages; weeks are not required to fit exactly inside months. Compare durations with concrete dates rather than re-drilling the chant."
+   },
+   {
+    "kind": "developmental",
+    "pattern": "Treats the cycle as linear — thinks nothing comes after Sunday or December",
+    "shows_as": "Says 'there's no day after Sunday' or 'December is the end, then nothing'",
+    "next_move": "Do not correct this with a rule — the cyclic sense of the week/year matures with exposure. Instead, use the days-wheel or a calendar page-turn to show the week/year loops back; show the cycle rather than stating it."
+   }
+  ]
+ },
+ {
+  "id": "mt_0XxyaQLRhn",
+  "name": "Telling Time: Hours and Half Hours",
+  "domain": "Measurement",
+  "ages": [
+   5,
+   9
+  ],
+  "description": "Tell and write the time to the hour and half past the hour on analogue clocks and digital displays (e.g. 3 o'clock = 3:00, half past 7 = 7:30), and draw clock hands to show these times, placing the hour hand halfway between two numbers for half past",
+  "evidence": [
+   "Read an analogue clock showing 3 o'clock and one showing half past 7",
+   "Write half past 7 as 7:30 and match the digital times 3:00 and 7:30 to the right analogue clocks",
+   "Draw the hands on a blank clock face for half past 2, with the minute hand on 6 and the hour hand halfway between 2 and 3"
+  ],
+  "needs": [
+   {
+    "id": "mt_fR0UtsSREU",
+    "name": "Reading and writing numbers to 20",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_-hTTat0mBR",
+    "name": "What Is a Half?",
+    "strength": "soft"
+   },
+   {
+    "id": "mt__N55B7u7HD",
+    "name": "Measuring and recording durations",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "At half past, expects or draws the hour hand pointing straight at a number instead of halfway between two — 'it is half past 11, so the hour hand should point to 11'",
+    "shows_as": "Draws half past 7 with the hour hand on the 7 (or 8); agrees with 'half past 11 → hour hand on 11'",
+    "next_move": "On a geared clock, wind from 7 o'clock to half past and watch the hour hand travel to the midpoint; state and show 'half past = hour hand halfway between the numbers'."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Confuses the minute and hour hands — reads or draws their roles swapped",
+    "shows_as": "Reads half past 3 as roughly '6 o'clock' (reading the minute hand as the hour), or draws a long hour hand / short minute hand",
+    "next_move": "Colour-code and name each hand's job (short = hour, long = minutes) and read several times naming the hand first."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Reads half past by the number the hour hand is CLOSEST to rather than the one it has passed (half past 3 read as half past 4)",
+    "shows_as": "For a between-position, names the number ahead rather than the one behind",
+    "next_move": "Teach 'half past the LAST number the hour hand has gone past' and trace, on a geared clock, which number it left."
+   }
+  ]
+ },
+ {
+  "id": "mt_cPZwlUk8Nd",
+  "name": "Coin Values",
+  "domain": "Measurement",
+  "ages": [
+   5,
+   10
+  ],
+  "description": "Recognise and know the value of different coins and notes",
+  "evidence": [
+   "Identify 1p, 2p, 5p, 10p, 20p, 50p, £1 and £2 coins",
+   "Know that a £2 coin is worth more than a 50p coin",
+   "Recognise £5 and £10 notes"
+  ],
+  "needs": [
+   {
+    "id": "mt_fR0UtsSREU",
+    "name": "Reading and writing numbers to 20",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Judges value by physical size or colour — a bigger coin is 'worth more' (the 2p is bigger than the 5p)",
+    "shows_as": "On the reason tier says the 2p is worth more 'because it is bigger'",
+    "next_move": "Confront directly — compare the printed values; handle a small high-value coin against a big low-value one repeatedly, always asking 'what does it say it is WORTH?'."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Thinks more coins means more money — a pile of pennies beats a single higher-value coin",
+    "shows_as": "Picks the ten 1p coins over the 50p 'because there are more'",
+    "next_move": "Confront by counting the VALUE of each set (ten 1p = 10p vs 50p); show that one coin can be worth more than many."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Confuses one penny and one pound",
+    "shows_as": "Treats a 1p and a £1 as the same, or says £1 is 'one'",
+    "next_move": "Distinguish the two explicitly with real coins; say a pound is WORTH a hundred pennies rather than 'a hundred times bigger', which invites the size confusion."
+   }
+  ]
+ },
+ {
+  "id": "mt_KaF0SQvaiu",
+  "name": "Measuring length and height (age 5+)",
+  "domain": "Measurement",
+  "ages": [
+   5,
+   11
+  ],
+  "description": "Measure and begin to record lengths and heights using non-standard and standard units",
+  "evidence": [
+   "Measure the length of a table using cubes and record the result",
+   "Begin to use a ruler to measure in centimetres",
+   "Record a measurement as a number with a unit"
+  ],
+  "needs": [
+   {
+    "id": "mt_uhuxX8sg9f",
+    "name": "Comparing Lengths & Heights",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Gaps or overlaps: lays units with spaces between them or overlapping, as if measuring is 'putting things along' the object rather than covering its whole length with no holes.",
+    "shows_as": "Cubes placed with visible gaps or overlapping; the child still counts them and offers a number.",
+    "next_move": "Reteach in place: have them run a finger along the object to feel the uncovered length between cubes; use abutting, self-checking units and re-count."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Mixed-size units counted as equal: combines cubes and larger blocks and reports one total, not noticing the units differ.",
+    "shows_as": "A row of different-sized objects counted as a single number.",
+    "next_move": "Pose the '3 large blocks and 4 small blocks — is it 7 blocks long?' challenge; establish that measuring units must all be the same size, then re-measure with one size."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Counts discrete objects, not length (cardinality): judges length by how many pieces there are, so a row of more, smaller units is called 'longer' than an equal-length row of fewer, larger units.",
+    "shows_as": "Shown two equal-length rows, the child says the one with more items is longer; answers 'what are you counting?' with 'the cubes' not 'the length'.",
+    "next_move": "Return to the matches-experiment discussion and to direct length comparison so length is re-anchored as extent independent of the number of pieces."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Ruler read from '1': treats the numerals as signals for where to start counting, so lines the book up with the '1' mark or reports the last numeral touched.",
+    "shows_as": "Object aligned to the '1' on the ruler, or the final numeral crossed read off as the length; answer off by one.",
+    "next_move": "Show that 0 is the start and that a numeral names the units of space already covered; keep ruler work light at this age and build a paper ruler by iterating a single unit."
+   }
+  ]
+ },
+ {
+  "id": "mt_zd0YkB3xNj",
+  "name": "Measuring mass and weight",
+  "domain": "Measurement",
+  "ages": [
+   5,
+   11
+  ],
+  "description": "Measure and begin to record mass/weight using non-standard and standard units",
+  "evidence": [
+   "Use a balance to compare masses of two objects",
+   "Measure mass using non-standard units (e.g. 'this book weighs 5 cubes')",
+   "Begin to read a simple scale for mass"
+  ],
+  "needs": [
+   {
+    "id": "mt_-P1kdZhHbL",
+    "name": "Measuring mass and weight (age 4+)",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Unit-size ignorance — counts units without regard to their size ('15 small cubes is heavier than 10 big cubes because 15 > 10')",
+    "shows_as": "On task 2 claims the bigger-cube count means a heavier/different book, or compares objects using different-sized cubes",
+    "next_move": "Balance one big cube against several small cubes so the child sees one big = many small; insist on identical units; connect to 'larger unit → fewer units'."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Reads a scale by counting marks rather than valuing intervals; can't read a pointer that falls between graduations",
+    "shows_as": "On task 3 counts the lines to get the number, or is stuck when the pointer is between marks",
+    "next_move": "Establish what ONE interval is worth first, then count intervals (spaces) not marks to the pointer — exactly as with a ruler; read to the nearest graduation."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Doesn't balance cleanly — reads before the beam settles, or unwittingly mixes unit sizes",
+    "shows_as": "Reports a count while the balance is still tipping, or grabs a mix of cube sizes without noticing",
+    "next_move": "Wait for the beam to level; check every unit is the same before counting — a procedural prompt, not a concept reteach."
+   }
+  ]
+ },
+ {
+  "id": "mt_4lp_b5Pzik",
+  "name": "Capacity and volume",
+  "domain": "Measurement",
+  "ages": [
+   5,
+   13
+  ],
+  "description": "Measure and begin to record capacity and volume using non-standard and standard units",
+  "evidence": [
+   "Measure capacity by counting how many cups fill a container",
+   "Begin to use litres as a unit of capacity",
+   "Record capacity measurements with a number and unit"
+  ],
+  "needs": [
+   {
+    "id": "mt_zkFbMLpu3U",
+    "name": "Comparing Capacity",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Unit-size ignorance — 'a bigger cup means MORE cupfuls', or compares containers by cupful-count using different cups",
+    "shows_as": "On task 2 says Priya needs more cupfuls with a bigger cup; or judges 'holds more' by a count taken with different-sized cups",
+    "next_move": "Fill the jug with a big cup and a small cup and count both — bigger cup, fewer cupfuls; insist on identical units and connect to 'larger unit → fewer units'."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Reads a measuring jug by counting marks rather than valuing intervals, or misjudges a level between graduations",
+    "shows_as": "On task 3 counts the lines to get the number, or can't read a level that falls between marks",
+    "next_move": "Establish what one interval is worth first, then read the level to the nearest graduation — as with a ruler or dial."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Inconsistent filling — pours part-full or overfilled cups but counts them as equal",
+    "shows_as": "Fills cups to different levels, or spills, and reports the count anyway",
+    "next_move": "Fill every cup to the same mark or brim before pouring, and re-count — a procedural prompt, not a concept reteach."
+   }
+  ]
+ },
+ {
+  "id": "mt_bnwHo5wfCD",
+  "name": "Comparing mass and capacity indirectly",
+  "domain": "Measurement",
+  "ages": [
+   6,
+   8
+  ],
+  "description": "Compare and order the mass and capacity of objects indirectly, using a balance or a third object or container as a go-between, and explain the reasoning",
+  "evidence": [
+   "Use a balance to show the apple is heavier than a block and the block is heavier than the egg, so the apple is heavier than the egg",
+   "Pour water from two bottles into the same jug to find which bottle holds more",
+   "Order three containers by capacity using cups of rice and explain the order"
+  ],
+  "needs": [
+   {
+    "id": "mt_-P1kdZhHbL",
+    "name": "Measuring mass and weight (age 4+)",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_zkFbMLpu3U",
+    "name": "Comparing Capacity",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "'The taller container must hold more.'",
+    "shows_as": "Uses height alone without considering shape or a common measure. Source basis: OpenStax, Lifespan Development, 7.2 Cognition in Middle Childhood, conservation and reversibility discussion. The child-voice wording is an authored diagnostic adaptation, not a study quotation.",
+    "next_move": "Compare full contents through the same receiver; ask what stays fixed and what changes."
+   }
+  ]
+ },
+ {
+  "id": "mt_skYly2Qm01",
+  "name": "Measuring length",
+  "domain": "Measurement",
+  "ages": [
+   6,
+   8
+  ],
+  "description": "Order three objects by length and compare the lengths of two objects indirectly using a third object",
+  "evidence": [
+   "Put three ribbons in order from shortest to longest",
+   "Use a piece of string to compare the heights of two objects that cannot be placed side by side",
+   "Explain that if A is longer than B and B is longer than C, then A is longer than C"
+  ],
+  "needs": [
+   {
+    "id": "mt_uhuxX8sg9f",
+    "name": "Comparing Lengths & Heights",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "No transitive inference — pairwise only: sees the two far-apart objects as simply not comparable, or insists on carrying one object to the other, never using the string as a proxy for a length.",
+    "shows_as": "Says the objects 'can't be compared, they're too far apart', or tries to move one object across; ignores the string as a stand-in.",
+    "next_move": "Model matching the string to A, then to B, and voice the chain 'A vs string, string vs B, so A vs B'; secure direct comparison first so the intermediary has something to stand for."
+   },
+   {
+    "kind": "developmental",
+    "pattern": "Trial-and-error seriation with no series image: orders three by random swapping, succeeds by luck, and cannot say where a new ribbon would be inserted.",
+    "shows_as": "Reorders by trial and error, no shortest-first strategy; stuck when asked to insert a fourth ribbon.",
+    "next_move": "Do NOT drill formal ordering rules or push insertion logic prematurely; give more compare-two experience and 'pick the shortest each time' prompts — a mental image of the series consolidates with working memory and age."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Does not keep the intermediary constant: re-cuts, stretches, or re-aligns the string between the two comparisons, so it no longer copies one fixed length.",
+    "shows_as": "String is stretched taut for one object and slack for the other, cut shorter, or measured from a different end each time.",
+    "next_move": "Emphasise the string is a fixed copy of exactly one length; mark its end and align the same starting point for both objects before comparing."
+   },
+   {
+    "kind": "developmental",
+    "pattern": "Non-conservation of the intermediary: believes the string's length changed when it was bent or moved.",
+    "shows_as": "After the string is curved or repositioned, the child says 'it got shorter/longer' and re-judges.",
+    "next_move": "Do NOT treat as carelessness — it is a conservation stage; straighten-and-compare so the child sees the length is preserved, and revisit later rather than correcting hard."
+   }
+  ]
+ },
+ {
+  "id": "mt_HNOPGJYiRK",
+  "name": "Telling time to 5 minutes",
+  "domain": "Measurement",
+  "ages": [
+   6,
+   8
+  ],
+  "description": "Tell and write the time to five minutes on analogue clocks, including quarter past and quarter to the hour, write these times in digital form, and draw clock hands to show them",
+  "evidence": [
+   "Read an analogue clock showing 3:25 and write the time in digital form as 3:25",
+   "Write 'quarter past 9' as 9:15 and 'twenty to four' as 3:40",
+   "Draw clock hands to show twenty to four, with the minute hand on 8 and the hour hand just before 4"
+  ],
+  "needs": [
+   {
+    "id": "mt_0XxyaQLRhn",
+    "name": "Telling Time: Hours and Half Hours",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_nvdpxAJTBG",
+    "name": "Counting in 2s",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Reads the number the minute hand points to as the minutes — minute hand on 5 → 'five past' instead of twenty-five past; on 2 → 'two past' instead of ten past",
+    "shows_as": "Reads 3:25 as 'five past three'",
+    "next_move": "Count the intervals in fives round the clock and mark each number with its 5-count before reading real times."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Cannot express a correct after-half-hour reading in the requested next-hour to-form. Thirty-five minutes past three correctly names the same time as twenty-five to four; assess whether the learner can translate between them when asked.",
+    "shows_as": "When explicitly asked how many minutes remain until four at 3:35, cannot determine 25 minutes or names the wrong next hour. A valid 35 past reading alone is not an error.",
+    "next_move": "Split the clock right = 'past' / left = 'to'; after the 6, count the minutes back to the next hour."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Confuses 'quarter to' with 'quarter past' and/or draws the hour hand on a number rather than over halfway toward the next for a 'to' time",
+    "shows_as": "Draws twenty to four with the hour hand on the 3 (or reads quarter to 4 as quarter past 4), or muddles which quarter is which",
+    "next_move": "On a geared clock contrast quarter past (hour hand just past the number) with quarter to (over halfway to the next), and name the next hour for 'to' times."
+   }
+  ]
+ },
+ {
+  "id": "mt_AF2BeFQwfX",
+  "name": "Adding money and giving change",
+  "domain": "Measurement",
+  "ages": [
+   6,
+   9
+  ],
+  "description": "Find different combinations of coins that equal the same amount of money",
+  "evidence": [
+   "Show that 50p can be made with 2×20p + 1×10p, or 5×10p, or 1×50p",
+   "Systematically find multiple coin combinations for a given total",
+   "Explain why different coin sets give the same total"
+  ],
+  "needs": [
+   {
+    "id": "mt_pbuhUQJjtt",
+    "name": "Money notation and units",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Uses a non-existent coin (e.g. an '8p' or '3p') to make a total",
+    "shows_as": "Builds a total using a coin that doesn't exist as a real denomination",
+    "next_move": "Keep only real coins available; check each combination is payable with actual denominations, noting that any total can still be made from the coins that exist."
+   },
+   {
+    "kind": "developmental",
+    "pattern": "Works unsystematically — repeats a combination or gives up after one, with no order to the search",
+    "shows_as": "Repeats the same combination, or stops after one way, with no system",
+    "next_move": "Do not treat random searching as an error to correct — systematic enumeration develops with age and practice. Instead, model one system (start from the largest coin, then swap down) and record each way on an organised list so the child sees the pattern."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Tracks the number of coins rather than total value — thinks a set with more coins is worth more, so two ways can't be equal",
+    "shows_as": "Says the five-10p set is 'more' than the single 50p because it has more coins",
+    "next_move": "Count the VALUE of each set to the same total; show that more coins can equal fewer coins in value."
+   }
+  ]
+ },
+ {
+  "id": "mt_cqSf213hSa",
+  "name": "Measuring length (age 6+)",
+  "domain": "Measurement",
+  "ages": [
+   6,
+   9
+  ],
+  "description": "Measure the length of an object using same-size length units laid end to end with no gaps or overlaps",
+  "evidence": [
+   "Measure a book by laying paper clips end to end and counting them",
+   "Understand that the length measurement is the number of units that span the object",
+   "Avoid gaps and overlaps when placing units"
+  ],
+  "needs": [
+   {
+    "id": "mt_KaF0SQvaiu",
+    "name": "Measuring length and height (age 5+)",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_skYly2Qm01",
+    "name": "Measuring length",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_uhuxX8sg9f",
+    "name": "Comparing Lengths & Heights",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Leaves gaps or overlaps between units but still counts them and reports a length",
+    "shows_as": "On task 1 spaces clips out with gaps or overlaps them, then counts and gives a number; on task 3 accepts the gappy '6'",
+    "next_move": "Use the mixed-up puppet who leaves gaps for the child to fix; make 'fill the whole length, no gaps, no overlaps' the explicit rule; have the child run a finger along to check for uncovered bits."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Uses different-sized units and treats the counts as comparable — more units is taken to mean longer regardless of unit size",
+    "shows_as": "On task 2 mixes big and small clips; or judges the object measured with more (smaller) units to be longer; untroubled by unequal units",
+    "next_move": "Run the matches/mixed-clip demonstration — measure one object with big then small units and contrast; establish that units must be the same size for counts to mean anything. Reteach measuring with consistent units."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Does not span the whole object — starts the first unit inset from the edge, or stops before the far end, then counts",
+    "shows_as": "Begins clips partway in or leaves the last stretch uncovered, then reports the count as the length",
+    "next_move": "Start flush at one endpoint and continue to the other; the length is the number of units that SPAN the object end to end — mark the two endpoints first."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Counts the marks/junctions or endpoints rather than the units, giving an off-by-one length",
+    "shows_as": "Counts the points where clips meet (or the clip ends) instead of the clips, arriving one too many or too few",
+    "next_move": "Scaffold, do not reteach: ask 'what are you counting?' — the units, not the joins; touch each unit once as it is counted. This is a counting-slip to tighten, not a conceptual gap."
+   }
+  ]
+ },
+ {
+  "id": "mt_2XDGT5tei1",
+  "name": "Number of minutes in an hour",
+  "domain": "Measurement",
+  "ages": [
+   6,
+   9
+  ],
+  "description": "Know the number of minutes in an hour and the number of hours in a day",
+  "evidence": [
+   "State that there are 60 minutes in an hour",
+   "State that there are 24 hours in a day",
+   "Use these facts to solve simple time problems"
+  ],
+  "needs": [
+   {
+    "id": "mt__N55B7u7HD",
+    "name": "Measuring and recording durations",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Thinks a whole day is 12 hours because the clock face 'stops at 12' — doesn't realise the hour hand goes round twice",
+    "shows_as": "Answers 12 to the whole-day question, reasoning that the clock only goes up to 12",
+    "next_move": "Confront it directly: track the hour hand through a full day, naming am then pm as two 12-hour sweeps, and line the 12-hour clock up against a 24-hour clock so 13:00 = 1pm."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Treats hours and minutes as if they don't group at 60 — applies discrete whole-number/base-10 reasoning, so 90 minutes is read as 9 hours (or 0.9 of an hour) rather than regrouped into 1 hour 30",
+    "shows_as": "On the 90-minute item gives 9 hours, 0.9, or otherwise fails to regroup 60 minutes into an hour",
+    "next_move": "Count minutes in 60s on a number line or clock so a full 60 closes into one hour; make the non-standard grouping concrete before applying it to durations."
+   }
+  ]
+ },
+ {
+  "id": "mt_6XCURuNwPw",
+  "name": "Comparing and ordering durations",
+  "domain": "Measurement",
+  "ages": [
+   6,
+   11
+  ],
+  "description": "Compare and sequence intervals of time",
+  "evidence": [
+   "Order three events by how long they took",
+   "Compare the duration of two activities (e.g. 'the race took longer than the walk')",
+   "Sequence intervals on a timeline",
+   "Compare a 35-minute bus journey with a 40-minute walk and say which takes longer and by how much",
+   "Compare 1 minute 20 seconds with 75 seconds by expressing them in a common unit"
+  ],
+  "needs": [
+   {
+    "id": "mt__N55B7u7HD",
+    "name": "Measuring and recording durations",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_TcG90kS8nu",
+    "name": "Time comparison words",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Judges duration by speed or distance rather than elapsed time — the faster or further event 'took longer'",
+    "shows_as": "On the common-start pair picks the faster or further event as the longer one",
+    "next_move": "Compare same-start, same-route events with a visible timer so duration is separated from speed; narrate 'we both started together, so whoever stopped first took less time'."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Equates 'finished later / stopped last' with 'took longer', ignoring when each started",
+    "shows_as": "On the different-start case picks whoever stopped last as the one that ran longest",
+    "next_move": "Use a shared start so finishing order really does show duration, then contrast a different-start case explicitly so the child sees that the start time matters."
+   },
+   {
+    "kind": "developmental",
+    "pattern": "Orders by how memorable or exciting an event was rather than its measured length",
+    "shows_as": "On the three-event ordering puts the exciting event as 'longest' regardless of its timer",
+    "next_move": "Do not treat this as a misconception to correct — ordering by salience rather than duration self-corrects with exposure. Instead, re-line-up the measured durations (bars or timers) side by side and read the order off the lengths."
+   }
+  ]
+ },
+ {
+  "id": "mt_OzRZ89GrQW",
+  "name": "Estimating Lengths",
+  "domain": "Measurement",
+  "ages": [
+   6,
+   11
+  ],
+  "description": "Estimate lengths by comparing with a known reference unit and check by measuring: informal units (e.g. paper clips, cubes, hand spans) at an early stage, and standard units (inches, feet, centimetres and metres, as in US Grade 2) when those units are known",
+  "evidence": [
+   "Estimate the length of a classroom object before measuring it, using a known unit (e.g. 'about 8 paper clips long', or in standard units 'about 30 cm')",
+   "Use a known reference to make reasonable estimates (e.g. the length of one cube or paper clip, or the width of a finger ≈ 1 cm for standard units)",
+   "Check estimates by measuring (laying same-size units end to end, or with a ruler for standard units) and evaluate how close they were"
+  ],
+  "needs": [
+   {
+    "id": "mt_cqSf213hSa",
+    "name": "Measuring length (age 6+)",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_e4x3l2JeLI",
+    "name": "Measuring length (age 7+)",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "performance",
+    "pattern": "Wild guess with no referent: produces a number untethered to any known length, often off by an order of magnitude, and cannot say how they got it.",
+    "shows_as": "Blurts an estimate with no basis ('a hundred?'), wildly off; when asked how, has no referent to name.",
+    "next_move": "Teach and rehearse checked personal benchmarks against an actual ruler/metre stick. Compare the learner's own finger width/stride with known units rather than assume a child's stride is1m; then mentally iterate a suitable reference and measure to check."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Unit/scale confusion: attaches a clearly inappropriate magnitude to the actual object, for example estimating an ordinary book at20m rather than about20cm. A room measurement of300cm can be valid and is not an error simply because metres might be convenient.",
+    "shows_as": "Estimate is a reasonable figure attached to the wrong-sized unit for the object.",
+    "next_move": "Use an actual1cm/1m reference and calibrate any personal benchmark against it. Sanity-check the estimate against the real object; accept equivalent sensible units such as300cm or3m for the same length."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Doesn't recalibrate: measures but never compares the result with the estimate, or says 'close' regardless, so the mental ruler never improves.",
+    "shows_as": "Treats estimate and measurement as unrelated; no reflection on over/under; next estimate no better.",
+    "next_move": "Build the compare-and-revise habit — 'were you over or under? by how much? what will you change next time?' — across several objects."
+   }
+  ]
+ },
+ {
+  "id": "mt_NSC3LT_-ch",
+  "name": "Estimating capacity",
+  "domain": "Measurement",
+  "ages": [
+   6,
+   11
+  ],
+  "description": "Estimate the capacity of containers by comparing them with a known measure and check by filling: informal units (e.g. cups or scoops) at an early stage, and litres and millilitres (e.g. against a 1-litre bottle, as in England Key Stage 2) when standard units are known; at the standard-unit stage, distinguish a container's capacity (how much it can hold) from the volume of liquid in it. Estimating the volume of solids with 1 cm³ cubes is covered in Counting Unit Cubes",
+  "evidence": [
+   "Estimate how many cups of water a jug holds by comparing it with a container they know, then fill it to check (informal units)",
+   "Estimate whether a mug holds about 30 ml, 300 ml or 3 litres, or compare a jug with a 1-litre bottle, then check with a measuring jug (standard units)",
+   "Explain that a 1-litre jug half full of water has a capacity of 1 litre but holds 500 ml of water (standard-unit stage)"
+  ],
+  "needs": [
+   {
+    "id": "mt_4lp_b5Pzik",
+    "name": "Capacity and volume",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_6oxQPNLHNv",
+    "name": "Calculating with measurements",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_mFJ-2ZF6Tk",
+    "name": "Estimating, comparing and calculating measures and money",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_zkFbMLpu3U",
+    "name": "Comparing Capacity",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "performance",
+    "pattern": "'The amount in the jug now is always its capacity.'",
+    "shows_as": "Calls 750 mL the capacity despite an explicit 2 litre full measure. Source basis: NCETM, Early Years:Measures, progression and common errors. The child-voice wording is an authored diagnostic adaptation, not a study quotation. This is a proposed observable reasoning/performance check; the cited material does not establish it as a documented learner misconception.",
+    "next_move": "Contrast the current level with the defined full level and label both quantities."
+   }
+  ]
+ },
+ {
+  "id": "mt_jHv4BgRK8B",
+  "name": "Measuring with different units",
+  "domain": "Measurement",
+  "ages": [
+   6,
+   11
+  ],
+  "description": "Measure the length of an object using two different length units and describe how the measurements relate to the size of the unit chosen",
+  "evidence": [
+   "Measure a desk in both centimetres and inches and compare the two numbers",
+   "Explain that measuring with a smaller unit gives a larger number",
+   "Predict whether a measurement in centimetres will be greater or less than in inches"
+  ],
+  "needs": [
+   {
+    "id": "mt_e4x3l2JeLI",
+    "name": "Measuring length (age 7+)",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Bigger-unit-bigger-number (direct relation): matches the size of the number to the size of the unit, so says inches give the bigger number because an inch is bigger.",
+    "shows_as": "Chooses inches and justifies it with 'inches are bigger, so a bigger number'.",
+    "next_move": "Re-measure one object with different-sized units and count aloud, watching the smaller unit produce more; make the inverse relation explicit."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Object-changed / more-units-means-longer: reads the bigger number as meaning the desk itself is longer in centimetres, applying discrete counting to a fixed length.",
+    "shows_as": "Says the desk is longer when measured in centimetres because 'the number is bigger'.",
+    "next_move": "Stress the desk never changed — only the unit did; lay both counts against the one unchanged edge and discuss what actually changed."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Smaller-unit-smaller-number: reasons that because a centimetre is small it must give a small number, so lands on inches for the bigger number.",
+    "shows_as": "Chooses inches with the reasoning 'a centimetre is smaller, so it gives a smaller number'.",
+    "next_move": "Confront with the actual counts (120 cm vs 47 in) and count small units aloud to feel that smaller units pile up to MORE, not fewer."
+   }
+  ]
+ },
+ {
+  "id": "mt_6xNmQLzuqm",
+  "name": "Understanding Area",
+  "domain": "Measurement",
+  "ages": [
+   6,
+   11
+  ],
+  "description": "Understand that a unit square has one square unit of area and that the area of a plane figure is the number of unit squares that cover it without gaps or overlaps",
+  "evidence": [
+   "Identify a unit square and state its area is 1 square unit",
+   "Explain why a figure covered by 12 unit squares has area 12 square units",
+   "Distinguish between area and perimeter as different measurements"
+  ],
+  "needs": [
+   {
+    "id": "mt_e4x3l2JeLI",
+    "name": "Measuring length (age 7+)",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Area/perimeter confusion: judges 'bigger' by how far the shape stretches or the distance around its edge, so chooses the long strip.",
+    "shows_as": "Picks Shape B and justifies with 'it stretches further' or 'it has a longer edge/goes further round'.",
+    "next_move": "On congruent rectangles, mark the unit lengths around the perimeter of one and draw the square units inside the other, so the child sees area (surface covered) and perimeter (distance around) are different measures; then count squares to compare."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Undifferentiated 'bigger' by one dimension: calls the longer shape bigger from a single dimension without coordinating the two-dimensional covering.",
+    "shows_as": "Chooses Shape B 'because it is longer than A', attending only to length.",
+    "next_move": "Compare a single object's several attributes (how long? how much surface?) to distinguish them; count the covering squares to decide area."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Non-conservation of area: believes rearranging the same squares into a different shape changes the amount of area.",
+    "shows_as": "In the rearrangement probe, says the spread-out shape has more (or less) area than the compact one made from the same squares.",
+    "next_move": "Recompose the identical tiles and re-count — the number of covering squares is unchanged; area is preserved under rearrangement (area is additive)."
+   }
+  ]
+ },
+ {
+  "id": "mt_y1n0Zwhoca",
+  "name": "Area (age 8+)",
+  "domain": "Measurement",
+  "ages": [
+   6,
+   12
+  ],
+  "description": "Measure areas by counting unit squares (square cm, square m, square in, square ft)",
+  "evidence": [
+   "Count unit squares to find the area of an L-shaped figure",
+   "Measure the area of a book cover using square-centimetre tiles",
+   "Compare areas of two shapes by counting their unit squares"
+  ],
+  "needs": [
+   {
+    "id": "mt_6xNmQLzuqm",
+    "name": "Understanding Area",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Counts the boundary, not the interior: counts squares around the edge (perimeter) rather than the squares covering the surface.",
+    "shows_as": "Points to and counts the squares along the border; the total matches the perimeter, not the area.",
+    "next_move": "Return to what area means — the surface covered; shade the interior and count only covering squares, contrasting with the distance around."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Gaps/overlaps or unsystematic counting: covers with gaps or overlaps, or counts without a system so squares are missed or double-counted, especially on the L-shape.",
+    "shows_as": "Tiles don't fully cover or overlap; recounting gives a different total; loses track in the L's notch.",
+    "next_move": "Cover fully with no gaps/overlaps and count row by row or by decomposing into rectangles, marking each square as counted."
+   },
+   {
+    "kind": "developmental",
+    "pattern": "Part-squares counted as whole: counts each partly-covered edge square as a full square, overestimating the area.",
+    "shows_as": "Every touched square counted as one; total inflated on the irregular figure.",
+    "next_move": "Do NOT drill a part-square formula at this stage — Grade-3 area focuses on whole unit squares; use whole-square shapes and treat part-squares informally (pair two halves) until later."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Drops the square unit: gives the count as a bare number ('18') without 'square cm'.",
+    "shows_as": "Correct count, no unit; supplies it only when asked.",
+    "next_move": "Treat an area answer without a square unit as incomplete; build the habit of naming the unit; the counting is sound."
+   }
+  ]
+ },
+ {
+  "id": "mt_xWg0lI_gG4",
+  "name": "Comparing lengths by measuring",
+  "domain": "Measurement",
+  "ages": [
+   7,
+   8
+  ],
+  "description": "Measure to determine how much longer one object is than another, expressing the length difference in terms of a standard length unit",
+  "evidence": [
+   "Measure two objects and calculate the difference in length",
+   "Express the difference using the correct unit (e.g. '7 cm longer')",
+   "Solve a comparison problem: 'How much taller is the bookshelf than the desk?'"
+  ],
+  "needs": [
+   {
+    "id": "mt_e4x3l2JeLI",
+    "name": "Measuring length (age 7+)",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_skYly2Qm01",
+    "name": "Measuring length",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Comparison, not difference: reports which is longer/taller but not by how much.",
+    "shows_as": "Answers 'the bookshelf is taller' or 'that one', with no number, when asked how much taller.",
+    "next_move": "Reframe with a bar model — align both at a baseline and point to the overhang; ask 'how much is the extra bit?' so the difference becomes a measurable quantity."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Subtracts the wrong way or mis-subtracts / mismatched endpoints: subtracts larger-from-smaller, miscomputes, or lines the objects up with unequal starting points before comparing.",
+    "shows_as": "Gives a nonsensical or negative-feeling difference, or eyeballs a difference from objects not aligned at the same baseline.",
+    "next_move": "Scaffold subtracting smaller from larger and aligning both at a common baseline/zero before reading the gap; the measuring skill itself is intact."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Bare-number subtraction across different units: subtracts the numbers when the two measures are in different units (e.g. shelf 1 m, desk 80 cm -> '1 - 80').",
+    "shows_as": "Subtracts across the mixed-unit pair without converting; keeps the numbers, drops the unit mismatch.",
+    "next_move": "Re-express both in one unit before subtracting; return to attending to the unit when measuring and choosing units."
+   }
+  ]
+ },
+ {
+  "id": "mt_6_O6THdEDK",
+  "name": "Giving Change",
+  "domain": "Measurement",
+  "ages": [
+   7,
+   8
+  ],
+  "description": "Add and subtract amounts of money to give change, using both £ and p in practical contexts",
+  "evidence": [
+   "Calculate the total cost of two or three items priced in pounds and pence",
+   "Work out the change from £5 or £10",
+   "Record money calculations using £ and p notation correctly (e.g. £3.47)"
+  ],
+  "needs": [
+   {
+    "id": "mt_6J1wmCWf41",
+    "name": "Money Addition & Subtraction",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_pbuhUQJjtt",
+    "name": "Money notation and units",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "'String-length thinking' — treats £ and p as two separate whole numbers: adds the pence beyond 100 without exchanging (£2.60 + £1.85 → £3.145 or £3.45), or subtracts pounds and pence columns independently.",
+    "shows_as": "Column work where the pence exceed 99 without carrying a pound, or a total/answer with three digits after the point, or pence treated as their own number.",
+    "next_move": "Enact 100p = £1 with coins: build up the pence, physically exchange ten 10p (or 100 pennies) for a £1 coin, and re-read the amount as one quantity. Say amounts place-value-honestly, not as two separate numbers."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Notation error — omits the decimal point or mixes units: records the change as £347, £55, 55p written inside pounds, or £0.55p (£ and p together).",
+    "shows_as": "The written amount doesn't match its value, or combines £ and p symbols, or drops/misplaces the decimal point.",
+    "next_move": "Show correct and incorrect side by side (£0.55 vs £0.55p vs £55) and ask which matches the coins in the tray; rehearse see–say–record and never writing £ and p together."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Column-subtracts change from a whole note and makes take-smaller-from-larger / subtract-across-zeros errors (£5.00 − £3.47 treated as 00 − 47 = 47, giving £1.47 or £2.53) instead of counting up.",
+    "shows_as": "A written vertical subtraction from £5.00/£10.00 with digits taken the wrong way across the zeros; an answer that doesn't survive a counting-back check.",
+    "next_move": "Redirect to the efficient strategy: find change from a note by counting UP from the total to the note on a number line, and reserve column methods for cases without the zeros trap."
+   }
+  ]
+ },
+ {
+  "id": "mt_mayItsxMUu",
+  "name": "Measuring & Plotting Lengths",
+  "domain": "Measurement",
+  "ages": [
+   7,
+   8
+  ],
+  "description": "Generate measurement data by measuring lengths to the nearest whole unit and display the data on a line plot",
+  "evidence": [
+   "Measure the lengths of several objects and record the data",
+   "Create a line plot with a horizontal scale marked in whole-number units",
+   "Interpret a line plot to answer questions about the data"
+  ],
+  "needs": [
+   {
+    "id": "mt_1VSfm9yiLn",
+    "name": "Sorting into categories (age 6+)",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_e4x3l2JeLI",
+    "name": "Measuring length (age 7+)",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Reads the height of a stack as the length — 'this object is 3 long' because three Xs sit above it",
+    "shows_as": "Asked 'how long is the longest object?', answers with the tallest stack's count; or builds the plot treating bar height as length",
+    "next_move": "Slide the actual ruler under the plot and ask them to point to where an object of that length would sit; hold the two questions apart — 'how many objects' vs 'how long is one'"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Draws only the values that occurred, spaced evenly, so a value nothing measured is left off and the intervals become unequal",
+    "shows_as": "Axis reads e.g. 3, 4, 6, 7 with 5 missing and equal gaps between the marks",
+    "next_move": "Reteach the axis as a ruler — every unit is present whether or not data lands on it; overlay a real ruler and mark the empty value together"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Measures from the 1 mark or the ruler's end instead of zero, so every recorded length is off by a unit",
+    "shows_as": "A systematic +1 or -1 error across all measurements before the plot is even built",
+    "next_move": "Reteach zero-point, gap-free unit iteration with the ruler before returning to the plot"
+   }
+  ]
+ },
+ {
+  "id": "mt_3tz3Otap5j",
+  "name": "Money word problems",
+  "domain": "Measurement",
+  "ages": [
+   7,
+   8
+  ],
+  "description": "Solve word problems involving dollar bills, quarters, dimes, nickels, and pennies, using $ and ¢ symbols appropriately",
+  "evidence": [
+   "Determine the total value of a collection of coins",
+   "Solve a word problem about making change with US currency",
+   "Use $ and ¢ symbols correctly in answers"
+  ],
+  "needs": [
+   {
+    "id": "mt_cChv2j_-Da",
+    "name": "Fluent adding and subtracting within 100",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Value = size: a physically bigger coin is worth more — nickel beats dime, or five pennies beat three dimes because the coins are bigger or more numerous",
+    "shows_as": "Chooses the bigger or more-numerous set as 'worth more'; on a total, treats the nickel as greater than the dime",
+    "next_move": "Lay each coin over its proportional value (dime = 10 unit-squares) so worth is seen apart from size; confront this preoperational value-equals-size heuristic directly"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Value = count (unitary thinking): counts each coin as one, or counts all coins by ones regardless of denomination",
+    "shows_as": "Says 2 dimes + 3 pennies is '5', or counts 1,2,3,4,5 touching each coin rather than counting on by value",
+    "next_move": "Reteach that a coin's value is a number of cents you count on, using proportional manipulatives; start from one denomination before mixing"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Cannot switch counting patterns across denominations — skip-counts one coin but stalls moving from 25s to 10s to 1s when coins are mixed",
+    "shows_as": "Counts 25, 50, 75 then adds a dime as '76' or restarts the count; overrelies on dimes to avoid switching",
+    "next_move": "Practise counting on from the largest coin, scaffolding the switch with a number line; reteach place-value-based counting"
+   }
+  ]
+ },
+ {
+  "id": "mt_MgsDabdnr1",
+  "name": "Quarter past and quarter to",
+  "domain": "Measurement",
+  "ages": [
+   7,
+   8
+  ],
+  "description": "Recognise, read and show quarter past and quarter to the hour on an analog clock, linking each to a quarter turn of the minute hand",
+  "evidence": [
+   "Read a clock showing 3:15 as 'quarter past three'",
+   "Set the hands of a clock to quarter to seven",
+   "Explain that the minute hand has turned a quarter of the way round at quarter past"
+  ],
+  "needs": [
+   {
+    "id": "mt_0XxyaQLRhn",
+    "name": "Telling Time: Hours and Half Hours",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_gC-6JXAG5S",
+    "name": "Halves, quarters and eighths",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_Y9XKzLrUAZ",
+    "name": "Turns & Directions",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "performance",
+    "pattern": "'Quarter to two means the hour hand must still be on two already.'",
+    "shows_as": "Sets the hour hand exactly on the upcoming hour at:45. Source basis: The Bell Foundation, Telling the time, resource description and vocabulary sets. The child-voice wording is an authored diagnostic adaptation, not a study quotation.",
+    "next_move": "Move a geared clock from 1:00 to 2:00 and observe continuous hour-hand progress; do not assume vocabulary alone is the issue."
+   }
+  ]
+ },
+ {
+  "id": "mt_5J2quSTspi",
+  "name": "Roman-numeral clock faces",
+  "domain": "Measurement",
+  "ages": [
+   7,
+   8
+  ],
+  "description": "Tell and write the time from analogue clocks with Roman-numeral faces I to XII, including IV (also shown as IIII on some clocks) and IX. Interpret the numeral positions and hands as on an ordinary numbered clock face.",
+  "evidence": [
+   "Read a Roman-numeral clock with the minute hand on IX and the hour hand between IV and V as quarter to five (4:45)",
+   "Match I to XII to hour positions on a clock face, including IV or IIII, IX and XII",
+   "Read the same hand positions on Roman and ordinary numbered clock faces, explaining that changing numeral labels does not change the time"
+  ],
+  "needs": [
+   {
+    "id": "mt_HNOPGJYiRK",
+    "name": "Telling time to 5 minutes",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "performance",
+    "pattern": "'Changing the numerals changes where the hands mean the hours are.'",
+    "shows_as": "Gives different times to identical hand positions on the paired faces. Source basis: The Bell Foundation, Telling the time, resource description and vocabulary sets. The child-voice wording is an authored diagnostic adaptation, not a study quotation.",
+    "next_move": "Overlay the faces and map each numeral to its fixed position before reading the hands."
+   }
+  ]
+ },
+ {
+  "id": "mt_4emC463IyW",
+  "name": "Calculating elapsed duration",
+  "domain": "Measurement",
+  "ages": [
+   7,
+   9
+  ],
+  "description": "Calculate the duration between a known start time and a known finish time, including across an hour boundary; distinguish the interval length from either clock reading.",
+  "evidence": [
+   "Work out that a TV show from 5:17 p.m. to 5:43 p.m. lasted 26 minutes",
+   "Find that an activity from 2:50 p.m. to 4:10 p.m. lasts 1 hour 20 minutes, explaining the regrouping at 60 minutes",
+   "Solve a lesson from 10:15 to 11:00 as a duration of 45 minutes, using a number line or another valid method"
+  ],
+  "needs": [
+   {
+    "id": "mt_EXlmTURK_o",
+    "name": "Time Units and Calendar Facts",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_UNzojLkNdm",
+    "name": "Time to the nearest minute",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Treats clock instants as decimal numbers. Accept correct base 60 regrouping, including valid subtraction; do not reject all column methods.",
+    "shows_as": "Returns a clock reading instead of a duration, or borrows as though an hour contains 100 minutes.",
+    "next_move": "Restate the given values and the unknown quantity, model the relevant relationship, then retry a new case without supplying the answer."
+   }
+  ]
+ },
+ {
+  "id": "mt_e7tLi9SCIE",
+  "name": "Smaller units for accuracy",
+  "domain": "Measurement",
+  "ages": [
+   7,
+   9
+  ],
+  "description": "Choose a smaller uniform informal unit when a measurement needs to be more accurate, recognising that a smaller unit gives a larger count, for length, mass and capacity",
+  "evidence": [
+   "Measure a book with pencils (about 2) and then with paperclips (about 9) and explain why the paperclip count is bigger",
+   "Choose teaspoons instead of cups to measure how much a small glass holds and explain why",
+   "Explain why '3 and a bit hand spans' is less accurate than measuring the same table in counting cubes"
+  ],
+  "needs": [
+   {
+    "id": "mt_4lp_b5Pzik",
+    "name": "Capacity and volume",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_cqSf213hSa",
+    "name": "Measuring length (age 6+)",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_zd0YkB3xNj",
+    "name": "Measuring mass and weight",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "'I just count the blocks, even if there are gaps between them.'",
+    "shows_as": "Treats unit count as measurement without continuous coverage. Source basis: NCETM, Early Years:Measures, progression and common errors. The child-voice wording is an authored diagnostic adaptation, not a study quotation.",
+    "next_move": "Align equal units end-to-end and include the whole measured span; contrast the gapped arrangement."
+   }
+  ]
+ },
+ {
+  "id": "mt_UNzojLkNdm",
+  "name": "Time to the nearest minute",
+  "domain": "Measurement",
+  "ages": [
+   7,
+   9
+  ],
+  "description": "Read and write time to the nearest minute on analogue and digital clocks. Coordinate the minute scale with the hour hand, and express equivalent minutes-past and minutes-to readings.",
+  "evidence": [
+   "Read 7:43 from an analogue clock face and write it on a digital display, keeping the hour as 7 although the hour hand is near 8",
+   "Read an analogue clock showing 11:06, explaining why the hour hand is just past 11 and the minute hand is six minutes past the hour",
+   "Express 9:57 as three minutes to ten and explain the hour-hand position"
+  ],
+  "needs": [
+   {
+    "id": "mt_0XxyaQLRhn",
+    "name": "Telling Time: Hours and Half Hours",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_4m8BimI4G5",
+    "name": "a.m. and p.m. times",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_HNOPGJYiRK",
+    "name": "Telling time to 5 minutes",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_MgsDabdnr1",
+    "name": "Quarter past and quarter to",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Uses the nearest hour numeral rather than the hour last passed.",
+    "shows_as": "Reads 7:43 as 8:43 because the hour hand is near 8.",
+    "next_move": "Restate the given values and the unknown quantity, model the relevant relationship, then retry a new case without supplying the answer."
+   }
+  ]
+ },
+ {
+  "id": "mt_6oxQPNLHNv",
+  "name": "Calculating with measurements",
+  "domain": "Measurement",
+  "ages": [
+   7,
+   10
+  ],
+  "description": "Measure, compare, add, and subtract lengths (m/cm/mm), mass (kg/g), and volume/capacity (l/ml) using standard units",
+  "evidence": [
+   "Measure a length in centimetres and millimetres",
+   "Weigh an object using grams and kilograms",
+   "Add two measurements in the same unit (e.g. 250 ml + 400 ml = 650 ml)"
+  ],
+  "needs": [
+   {
+    "id": "mt_AQcVRBddko",
+    "name": "Ordering Numbers to 1000",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_DOe893F6gN",
+    "name": "Choosing measurement units",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Adds/subtracts across different units as bare numbers: treats unlike units as like, e.g. 2 m + 30 cm = 32, or 1 kg + 200 g = 201.",
+    "shows_as": "Combines the digits of measures in different units without matching them; answer has no coherent unit.",
+    "next_move": "Insist on a common unit before calculating; show both quantities on one scale so the mismatch is visible; return to attending to the unit when measuring."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Drops the unit from the answer: computes correctly but writes a bare number (250 ml + 400 ml = 650).",
+    "shows_as": "Right arithmetic, no unit on the result; supplies it only when asked.",
+    "next_move": "Treat a measurement answer without a unit as incomplete; build the habit of writing the unit every time; the calculation itself is sound."
+   },
+   {
+    "kind": "developmental",
+    "pattern": "Compound-unit muddle: reads or combines mixed compound units wrongly, e.g. writes 3 cm 5 mm as 35 or adds 3 + 5, not yet knowing 10 mm = 1 cm.",
+    "shows_as": "Treats the two parts of a compound measure as one number, or adds them; expected before unit conversion is taught.",
+    "next_move": "Do NOT drill mm–cm conversion now — systematic conversion belongs to a later stage; keep calculations within a single unit and let compound-unit fluency come with the conversion topic."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Wrong operation: adds when the problem asks for a difference, or subtracts when it asks for a total.",
+    "shows_as": "Correct arithmetic but the operation does not match the question's structure.",
+    "next_move": "Represent the problem on a number line/tape (combine = stack, difference = gap) so the operation follows the model; comprehension, not calculation, is the issue."
+   }
+  ]
+ },
+ {
+  "id": "mt_wE7-Gs9ENL",
+  "name": "Measuring Perimeters",
+  "domain": "Measurement",
+  "ages": [
+   7,
+   10
+  ],
+  "description": "Measure the perimeter of simple 2-D shapes",
+  "evidence": [
+   "Measure each side of a rectangle and add the lengths to find the perimeter",
+   "Calculate the perimeter of a regular shape given the side length",
+   "Explain that perimeter is the total distance around a shape"
+  ],
+  "needs": [
+   {
+    "id": "mt_6oxQPNLHNv",
+    "name": "Calculating with measurements",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_KaF0SQvaiu",
+    "name": "Measuring length and height (age 5+)",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_sBcRdUfAzV",
+    "name": "2-D shapes (age 6+)",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Adds only the two given sides of a rectangle, forgetting the opposite two.",
+    "shows_as": "For a rectangle with only length and width shown, gives length + width as the perimeter.",
+    "next_move": "Have the child label the lengths of the other two sides first (opposite sides equal), then add all four; trace the full boundary to check."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Confuses perimeter with area: counts the squares inside the shape instead of the distance around it.",
+    "shows_as": "Reports the number of interior squares, or an area figure, when asked for perimeter.",
+    "next_move": "Contrast the two on one shape — trace the boundary for perimeter, shade the interior for area; name which measure the question asks for."
+   },
+   {
+    "kind": "performance",
+    "pattern": "For a regular shape, doesn't account for all the equal sides — measures/uses one side but doesn't multiply by the number of sides.",
+    "shows_as": "Gives the single side length, or a partial sum, for the regular polygon's perimeter.",
+    "next_move": "Establish the shape has n equal sides, so perimeter = side × n; check the number of sides of the shape."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Drops the length unit: gives the perimeter as a bare number.",
+    "shows_as": "Correct total, no unit; supplies it only when asked.",
+    "next_move": "Treat a perimeter without a unit as incomplete; build the habit of writing cm/m; the summing is sound."
+   }
+  ]
+ },
+ {
+  "id": "mt_EXlmTURK_o",
+  "name": "Time Units and Calendar Facts",
+  "domain": "Measurement",
+  "ages": [
+   7,
+   10
+  ],
+  "description": "Know the number of seconds in a minute and the number of days in each month, year, and leap year",
+  "evidence": [
+   "State that there are 60 seconds in a minute",
+   "Name the months and state the number of days in each",
+   "Explain that a leap year has 366 days; leap years usually follow a four-year pattern, with calendar exceptions, so check a calendar for a particular year"
+  ],
+  "needs": [
+   {
+    "id": "mt_2XDGT5tei1",
+    "name": "Number of minutes in an hour",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "All months have 30 days, and every fourth year must be a leap year.",
+    "shows_as": "Ignores calendar evidence for February or states a universal four-year rule.",
+    "next_move": "Check month lengths and the supplied year calendar; qualify the regular pattern without adding century calculation."
+   }
+  ]
+ },
+ {
+  "id": "mt_4m8BimI4G5",
+  "name": "a.m. and p.m. times",
+  "domain": "Measurement",
+  "ages": [
+   7,
+   10
+  ],
+  "description": "Tell and write times to five minutes on analogue and digital clocks with a.m. or p.m. (before or after midday), relating times to daily events and using the words morning, afternoon, evening, noon and midnight. Roman-numeral clock faces and the 24-hour clock are covered in Roman numeral and 24-hour clocks",
+  "evidence": [
+   "Say whether school starts at 8:45 a.m. or 8:45 p.m., and whether bedtime is 7:30 a.m. or 7:30 p.m.",
+   "Write 'twenty-five past four in the afternoon' as 4:25 p.m.",
+   "Explain that 12 noon is midday, so times just after it are p.m., while times just after midnight are a.m."
+  ],
+  "needs": [
+   {
+    "id": "mt_HNOPGJYiRK",
+    "name": "Telling time to 5 minutes",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Reads the numeral the minute hand points to as the number of minutes (minute hand on 4 -> '4 minutes past')",
+    "shows_as": "Says/writes 3:04 when the minute hand points to the 4 rather than 3:20",
+    "next_move": "Recount the rim in fives aloud, pairing each numeral with x5 on a moveable-hands clock so the numeral-to-minutes link (4 -> 20) is rehearsed until fluent."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Cannot convert a correct elapsed-minutes reading to the next-hour to-form when explicitly asked, or names the wrong next hour. Forty minutes past three is itself equivalent to 3:40, not a numerical misconception.",
+    "shows_as": "When asked for minutes remaining until the next hour at 3:40, cannot find 20 minutes to four or instead says twenty to three. Merely saying forty minutes past three does not establish a wrong time reading.",
+    "next_move": "Use the vertical 12-6 partition (right=past, left=to) and a number line showing 40 past = 20 to; stress that 'to' times relate to the NEXT hour."
+   },
+   {
+    "kind": "interference",
+    "pattern": "Interprets the time separator as a decimal fraction or assumes 100 minutes per hour, for example saying 50 past 3 is 50 to 4. A full-stop time separator used conventionally is not itself this error; practise the requested colon format separately.",
+    "shows_as": "Explains the minutes as hundredths of an hour or says 50 past 3 is 50 to 4. Writing 3.25 alone can be a conventional time notation and does not diagnose base-ten reasoning.",
+    "next_move": "Model the colon convention and count the real 60 minutes on the clock face so the child sees the hour is 60, not 100 — ground it on the dial, not on the base-10 number system or 100-pence-in-a-pound."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Confuses a.m. and p.m. — assigns p.m. by how late it 'feels' and doesn't grasp that each clock time occurs twice a day, split at noon/midnight",
+    "shows_as": "Calls 1 a.m. '1 p.m. because it's late'; can't place noon or midnight",
+    "next_move": "Anchor a.m./p.m. to concrete daily events on a day-timeline split at noon and midnight, showing the same clock time appears once in the morning and once after noon."
+   }
+  ]
+ },
+ {
+  "id": "mt_ghK1mnEstc",
+  "name": "Halves and quarters (age 8+)",
+  "domain": "Measurement",
+  "ages": [
+   8,
+   9
+  ],
+  "description": "Generate measurement data by measuring lengths to the nearest half and quarter inch; display the data on a line plot with a scale marked in whole numbers, halves, and quarters",
+  "evidence": [
+   "Measure five objects to the nearest 1/4 inch",
+   "Create a line plot showing the lengths of classmates' pencils in half-inches",
+   "Read a line plot and answer questions about the data"
+  ],
+  "needs": [
+   {
+    "id": "mt_mayItsxMUu",
+    "name": "Measuring & Plotting Lengths",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_ndGqFPWyen",
+    "name": "Fractions of a whole",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Spaces the fraction marks unequally or out of order — puts ½ midway but crowds ¼ and ¾, or orders 2¼, 2¾, 2½",
+    "shows_as": "The quarter ticks on their axis are not evenly spaced, or the fractions run out of order",
+    "next_move": "Reteach partitioning one unit into equal parts with a fraction strip; align each ¼ tick under the ruler and check order 2¼ < 2½ < 2¾"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Measures 'to the nearest line' on the ruler but cannot say the fraction that line represents, recording a tick position rather than a measured value",
+    "shows_as": "Records marks like 'the third line' or mis-names the quarter it rounded to",
+    "next_move": "Label the quarter ticks with their fraction values; practise naming ¼, ½, ¾ on the ruler before plotting"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Reads the height of a stack as the length, carrying the bar-graph habit over to the fractional plot",
+    "shows_as": "Answers 'how long?' with a stack's count rather than its position",
+    "next_move": "Align the ruler under the plot and separate 'how many objects' from 'how long is one'"
+   }
+  ]
+ },
+ {
+  "id": "mt_WfrE_4r-kY",
+  "name": "12-hour and 24-hour time",
+  "domain": "Measurement",
+  "ages": [
+   8,
+   11
+  ],
+  "description": "Read, write and convert time between ordinary analogue and digital 12-hour and 24-hour clocks. Morning hours 1–11 keep their hour (7:05 a.m. = 07:05); afternoon/evening hours 1–11 add 12 (3:20 p.m. = 15:20). The 12 o’clock hour has separate noon and midnight cases: 12:20 p.m. = 12:20 and 12:20 a.m. = 00:20. Convert in both directions without requiring Roman-numeral clock faces.",
+  "evidence": [
+   "Convert 3:45 pm to 15:45 in 24-hour time",
+   "Read 19:30 and state the 12-hour equivalent as 7:30 pm",
+   "Match a set of 12-hour and 24-hour times",
+   "Convert 12:20 a.m. to 00:20 and 12:20 p.m. to 12:20, explaining the midnight and noon cases",
+   "Read an ordinary analogue clock with a stated afternoon context and write the equivalent 24-hour digital time; translate back to a 12-hour display"
+  ],
+  "needs": [],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "All a.m. hours keep their number, and all p.m. hours add 12.",
+    "shows_as": "Writes 12:20 a.m. as 12:20 or 12:20 p.m. as 24:20.",
+    "next_move": "For 1:00–11:59 a.m., keep the hour and use a leading zero for a single digit. For 1:00–11:59 p.m., add 12. For 12:00–12:59 a.m., use 00:00–00:59; for 12:00–12:59 p.m., keep 12. Reverse these branches when converting from 24-hour notation; minutes do not change."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Adds or subtracts 10, omits a leading zero, or leaves a.m./p.m. unspecified.",
+    "shows_as": "Converts 6 p.m. to 16:00 or 19:30 to 9:30, or writes an ambiguous 12-hour answer.",
+    "next_move": "Use the day-line to check the 12-hour offset; rehearse display conventions without reteaching an unrelated time operation."
+   }
+  ]
+ },
+ {
+  "id": "mt_eMtV6tBSJm",
+  "name": "Area of compound shapes",
+  "domain": "Measurement",
+  "ages": [
+   8,
+   11
+  ],
+  "description": "Recognise area as additive; find areas of rectilinear figures by decomposing into non-overlapping rectangles and summing their areas",
+  "evidence": [
+   "Decompose an L-shape into two rectangles, find each area, and add them",
+   "Find the area of a floor plan shaped like a T by splitting into rectangles",
+   "Solve: A room is L-shaped (3m×5m plus 2m×4m) — what is the total area?"
+  ],
+  "needs": [
+   {
+    "id": "mt_GzcJEVkNRn",
+    "name": "Area of rectangles by multiplication",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Treats the whole figure as one rectangle — multiplies the outer bounding dimensions (e.g. 5×7) as if the notch weren't there, or multiplies all the given numbers together",
+    "shows_as": "Gives 35 m² (5×7) for the L-shape, or multiplies every printed number",
+    "next_move": "Overlay a grid and count — the tiles in the missing corner aren't there; then cut the figure into rectangles before multiplying."
+   },
+   {
+    "kind": "developmental",
+    "pattern": "Overlaps the two sub-rectangles and double-counts the shared corner, so the total comes out too big",
+    "shows_as": "The two rectangles the child draws share a strip or corner, and that region gets counted in both areas",
+    "next_move": "Don't just correct the number — have them shade the two pieces in different colours and check that no tile is both colours; non-overlapping IS what makes the areas add. This coordinates with spatial-structuring practice and self-corrects."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Cannot find a sub-rectangle's side when it isn't printed — guesses or freezes rather than deriving it from the outer lengths",
+    "shows_as": "Stalls at the blank internal side, or invents a number instead of computing (e.g. 5 − 3)",
+    "next_move": "Scaffold: 'Which outer measurements tell you this hidden length?' and mark the derived length on the figure — a strategy prompt, not a concept reteach."
+   },
+   {
+    "kind": "interference",
+    "pattern": "Adds side lengths / gives a perimeter-like total instead of areas, or drops the square unit (answers in m not m²)",
+    "shows_as": "Sums the edges around the figure, or writes the total as '23 m' rather than '23 m²'",
+    "next_move": "Contrast covering (tiles inside) with going around (edges); tile one sub-rectangle so the child counts square units and re-labels the answer."
+   }
+  ]
+ },
+ {
+  "id": "mt_mFJ-2ZF6Tk",
+  "name": "Estimating, comparing and calculating measures and money",
+  "domain": "Measurement",
+  "ages": [
+   8,
+   11
+  ],
+  "description": "Estimate, compare, and calculate different measures including money in pounds and pence",
+  "evidence": [
+   "Estimate the length of the classroom in metres",
+   "Compare 1.5 kg and 1200 g and identify which is heavier",
+   "Calculate the total cost of 3 items at £2.45, £1.30, and £0.75"
+  ],
+  "needs": [
+   {
+    "id": "mt_6_O6THdEDK",
+    "name": "Giving Change",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_6oxQPNLHNv",
+    "name": "Calculating with measurements",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Compares across units by the digits, ignoring the unit — 'the 1200 g is heavier because 1200 is bigger than 1.5' (or bigger than 15).",
+    "shows_as": "Picks the item with the larger NUMBER regardless of unit; does not convert 1.5 kg to 1500 g before deciding.",
+    "next_move": "Make units common first, every time: convert 1.5 kg → 1500 g (or 1200 g → 1.2 kg) on a double number line or balance, then compare; rehearse that you can only compare like with like."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Skips estimation and cannot judge reasonableness — goes straight to an exact calculation, produces an unreasonable total (e.g. £45 or £0.45 for the three items) and doesn't notice it's wrong.",
+    "shows_as": "No rough answer offered before calculating; an out-of-range exact answer accepted without comment.",
+    "next_move": "Reteach in place: build the habit of rounding each amount and adding for a ballpark BEFORE calculating, then checking the exact answer against it — an exact answer far from the estimate flags an error to find."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "'String-length thinking' in the money total — treats £2.45, £1.30, £0.75 as separate whole-number columns, adding pence past 100 without exchanging (e.g. £3.150) or misaligning the decimal points.",
+    "shows_as": "A total with three digits after the point, or pounds and pence added independently, or amounts not lined up by the decimal point.",
+    "next_move": "Return to £.p as one quantity: align by the decimal point, exchange 100p for £1, and read the total place-value-honestly; connect to metric decimals (2.30 m)."
+   }
+  ]
+ },
+ {
+  "id": "mt_ZtACVRIqmM",
+  "name": "Length stays the same when an object is moved or bent",
+  "domain": "Measurement",
+  "ages": [
+   8,
+   11
+  ],
+  "description": "Recognise and explain that moving or bending an object preserves its length when it is not stretched, cut or joined to another piece. Distinguish length along a cord or ribbon from the straight-line distance between its ends, and use this reasoning in everyday measurement problems.",
+  "evidence": [
+   "Predict that the same ribbon has the same length when straight, curved or looped; explain why and check by straightening it beside a ruler",
+   "Explain why a bent cord can have closer endpoints without becoming a shorter cord, and distinguish bending from stretching or cutting",
+   "Decide whether an unchanged ribbon moved around a parcel still has enough length for a planned use, checking the length along the ribbon rather than its apparent endpoint separation"
+  ],
+  "needs": [
+   {
+    "id": "mt_KaF0SQvaiu",
+    "name": "Measuring length and height (age 5+)",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "performance",
+    "pattern": "'The ends are closer, so the cord itself is shorter.'",
+    "shows_as": "Uses endpoint separation in place of length along the material. Source basis: NCETM, Early Years:Measures, progression and common errors. The child-voice wording is an authored diagnostic adaptation, not a study quotation. This is a proposed observable reasoning/performance check; the cited material does not establish it as a documented learner misconception.",
+    "next_move": "Mark the endpoints, straighten without stretching and compare the same entire cord against the same reference."
+   }
+  ]
+ },
+ {
+  "id": "mt_dLJu-KoJAM",
+  "name": "Liquid volume stays the same during ordinary pouring",
+  "domain": "Measurement",
+  "ages": [
+   8,
+   11
+  ],
+  "description": "Recognise and explain that ordinary pouring between containers preserves the volume of the same liquid when none is added, removed or spilled and there are no other changes to the liquid or conditions. Distinguish liquid volume from liquid height and container capacity, and apply this reasoning in everyday pouring problems.",
+  "evidence": [
+   "Predict that juice poured without loss from a wide cup into a tall narrow glass has the same volume despite a higher liquid level, and check with the same measuring jug",
+   "Explain that a larger-capacity container does not create more liquid; distinguish an unchanged pour from spilling, adding or removing some",
+   "Decide whether pouring the same juice into a differently shaped serving vessel changes the amount available for equal servings, then verify using equal-sized cups"
+  ],
+  "needs": [
+   {
+    "id": "mt_4lp_b5Pzik",
+    "name": "Capacity and volume",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_zkFbMLpu3U",
+    "name": "Comparing Capacity",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "'The taller water level means more water was made by pouring.'",
+    "shows_as": "Infers volume increase from height alone. Source basis: OpenStax, Lifespan Development, 7.2 Cognition in Middle Childhood, conservation and reversibility discussion. The child-voice wording is an authored diagnostic adaptation, not a study quotation.",
+    "next_move": "Compare height and width, reverse the loss-free pour and check with the same measuring unit."
+   }
+  ]
+ },
+ {
+  "id": "mt_-af65bxfdp",
+  "name": "Measuring Liquids & Masses",
+  "domain": "Measurement",
+  "ages": [
+   8,
+   11
+  ],
+  "description": "Measure and estimate liquid volumes and masses of objects using grams, kilograms, and litres; solve one-step word problems involving mass or volume",
+  "evidence": [
+   "Estimate the mass of a textbook in grams or kilograms",
+   "Read a scale to measure liquid volume in litres",
+   "Solve: 3 bags weigh 250 g each — what is the total mass?"
+  ],
+  "needs": [
+   {
+    "id": "mt_6oxQPNLHNv",
+    "name": "Calculating with measurements",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_bnwHo5wfCD",
+    "name": "Comparing mass and capacity indirectly",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_e7tLi9SCIE",
+    "name": "Smaller units for accuracy",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Counting marks as units — believes measuring is counting, so reads the jug by the number of small lines (calls 340 ml 'about 3' or reads the 3rd big mark as '3'), giving each mark the status of a unit.",
+    "shows_as": "Reads a value equal to the COUNT of marks rather than the accumulated quantity; cannot say what one small space is worth.",
+    "next_move": "Decode the interval first: find two labelled numbers, count the gaps, divide (100 ÷ 5 = 20), and read the accumulated amount; rehearse with the interval size varied so counting lines never works."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Assumes each interval equals 1 (or 10) — reads the labelled numbers correctly but treats the small steps as ones when the scale steps in 20s, so 340 ml is read as 305, 320-as-'the-second-line', or similar.",
+    "shows_as": "A reading that is right at the labelled marks but wrong between them; the step size was never checked.",
+    "next_move": "Ask 'what is one small step worth?' every time before reading; derive it from labelled numbers ÷ number of gaps, and vary the interval across examples so the check becomes habit."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Estimates with no sense of the unit / wrong unit — offers an implausible estimate (a textbook '5 kg' or '20 g') or picks the wrong unit (grams for a heavy object, litres for a spoonful).",
+    "shows_as": "An estimate orders of magnitude off, or a unit choice that doesn't fit the object; no comparison to a known referent.",
+    "next_move": "Reteach in place: build referents — hold a 1 kg bag, a 100 g weight, a 1-litre bottle — and estimate by comparison ('heavier or lighter than the sugar bag?'); estimate-then-measure to calibrate."
+   }
+  ]
+ },
+ {
+  "id": "mt_MJZA90uc6H",
+  "name": "Perimeter (age 10+)",
+  "domain": "Measurement",
+  "ages": [
+   8,
+   11
+  ],
+  "description": "Recognise that shapes with the same area can have different perimeters and vice versa; explore this relationship systematically",
+  "evidence": [
+   "Draw two rectangles with area 24 cm² but different perimeters",
+   "Find two shapes with perimeter 20 cm but different areas",
+   "Explain why a long thin rectangle and a square can have the same area but different perimeters"
+  ],
+  "needs": [
+   {
+    "id": "mt_eiB3-6pu6a",
+    "name": "Area and perimeter of rectangles",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "'Same A – Same B': because the areas are equal, concludes the perimeters must be equal too.",
+    "shows_as": "Says the perimeters are the same 'because the areas are the same'.",
+    "next_move": "Count the edge units of each on squared paper; tabulate several equal-area rectangles and their differing perimeters so the independence is seen, then re-ask."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "'It balances out': reasons that shrinking one side and growing another leaves both area and perimeter unchanged.",
+    "shows_as": "Argues going from 3×4 to 2×6 'takes off one and adds on, so it evens out' and both stay equal.",
+    "next_move": "Compute both quantities for each rectangle explicitly and show the perimeter changed even though the area did not; stress the changes do not cancel."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Conflates area and perimeter, computing one and reporting it as both.",
+    "shows_as": "Gives a single number for 'area and perimeter', or measures the distance around when asked about area.",
+    "next_move": "Re-separate the meanings — area as covered squares, perimeter as distance around — before comparing the two rectangles."
+   }
+  ]
+ },
+ {
+  "id": "mt_WtcFrxGOgw",
+  "name": "Perimeters of polygons",
+  "domain": "Measurement",
+  "ages": [
+   8,
+   11
+  ],
+  "description": "Solve problems involving perimeters of polygons: find perimeter from side lengths, find an unknown side length, and explore rectangles with same perimeter but different areas (or vice versa)",
+  "evidence": [
+   "Calculate the perimeter of a rectangle with sides 8 cm and 5 cm",
+   "Find the missing side of a pentagon with perimeter 30 cm and four known sides",
+   "Draw two rectangles both with perimeter 24 cm but different areas"
+  ],
+  "needs": [
+   {
+    "id": "mt_GzcJEVkNRn",
+    "name": "Area of rectangles by multiplication",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_wE7-Gs9ENL",
+    "name": "Measuring Perimeters",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Adds only the two given adjacent sides — 'it's 8 and 5, so the perimeter is 13' — forgetting the opposite pair",
+    "shows_as": "On task 1 writes 8+5=13, or on the pentagon adds only the sides that happen to be printed",
+    "next_move": "Have the child first LABEL every side (each unmarked side equals its opposite) before adding — the documented remedy; then re-add."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Confuses perimeter with area — multiplies the sides (8×5=40) or counts interior squares when asked for the distance around",
+    "shows_as": "Gives 40 for task 1, or on task 3 insists both rectangles must have the same area because their perimeters match",
+    "next_move": "Use the congruent-rectangles remedy: on one rectangle mark and count the unit lengths all around the edge (perimeter); on an identical one draw the square units inside (area) — so the child sees the two measure different things."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Cannot reverse the procedure to find an unknown side — adds all the given numbers (including the total) or freezes rather than subtracting",
+    "shows_as": "On task 2 adds 5+6+7+4+30, or stalls with no strategy for the missing side",
+    "next_move": "Scaffold with a total-minus-parts bar: 'What must all the sides add to? How much do we already have? So the last piece is…' — a strategy prompt, not a reteach."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Believes a fixed perimeter forces a fixed area — can't generate a genuinely different second rectangle",
+    "shows_as": "On task 3 draws two congruent rectangles, or produces only one and claims any other 'must have the same area'",
+    "next_move": "Run the grid-paper 'robot' activity: sketch several rectangles all of perimeter 24 and tabulate their areas so the child watches the area change while the perimeter stays put."
+   }
+  ]
+ },
+ {
+  "id": "mt_Jvvh5P06NV",
+  "name": "Area by Tiling",
+  "domain": "Measurement",
+  "ages": [
+   8,
+   12
+  ],
+  "description": "Find the area of a rectangle by tiling it with unit squares and show that the result equals the product of the side lengths",
+  "evidence": [
+   "Tile a 4×6 rectangle and count 24 squares, then verify 4×6=24",
+   "Explain why the number of rows times the number in each row gives the area",
+   "Draw a rectangle on squared paper, tile it, and write the multiplication"
+  ],
+  "needs": [
+   {
+    "id": "mt_y1n0Zwhoca",
+    "name": "Area (age 8+)",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Adds two adjacent side lengths instead of multiplying: gives 4 + 6 = 10 as area. This is only two side lengths, not the full perimeter; the 4-by-6 rectangle has perimeter 20 linear units and area 24 square units.",
+    "shows_as": "Writes 4 + 6, or answers 10 or 20; treats area like the distance around.",
+    "next_move": "Re-establish area as the covering squares by counting the tiles; contrast with the once-around edge; then rebuild the array and connect the count to multiplication."
+   },
+   {
+    "kind": "developmental",
+    "pattern": "Cannot structure the array: counts squares one by one with no sense of rows and columns, so never connects the count to multiplication.",
+    "shows_as": "Counts every tile individually, often miscounting; shows no rows×columns structure and does not offer a multiplication.",
+    "next_move": "Do NOT impose the length×width formula yet — spatial structuring develops with practice; use row-strip cut-outs, draw the rows and columns, and skip-count by rows before multiplying."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Rote multiplication without understanding: multiplies the sides and gets 24 but cannot explain why it matches counting the tiles.",
+    "shows_as": "Gives 4 × 6 = 24 but, asked why, cannot point to 'squares in a row' and 'number of rows'.",
+    "next_move": "Return to the array — have the child show which side is the number in a row and which is the number of rows, and skip-count the rows to see the product build."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Miscounts rows or columns: correct multiplicative method but an off-count, especially when the grid is only partly drawn.",
+    "shows_as": "Right approach, wrong factor — e.g. counts 5 rows on a 4-row grid because the array isn't fully drawn.",
+    "next_move": "Draw the unit marks on opposite sides and join them to complete the grid; recount rows and columns carefully."
+   }
+  ]
+ },
+ {
+  "id": "mt_GzcJEVkNRn",
+  "name": "Area of rectangles by multiplication",
+  "domain": "Measurement",
+  "ages": [
+   8,
+   12
+  ],
+  "description": "Multiply side lengths to find areas of rectangles and represent whole-number products as rectangular areas",
+  "evidence": [
+   "Calculate the area of a 7 cm × 9 cm rectangle as 63 cm²",
+   "Draw a rectangle with area 36 square units and label its side lengths",
+   "Solve: A garden is 8 m by 5 m — what is its area?"
+  ],
+  "needs": [
+   {
+    "id": "mt_Jvvh5P06NV",
+    "name": "Area by Tiling",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Adds the side lengths instead of multiplying: gives 7 + 9 = 16 (or a perimeter) as the area.",
+    "shows_as": "Writes 7 + 9, or answers 16 or 32; treats area like distance around.",
+    "next_move": "Return to the tiled array — the area is rows of squares, so it is squares-in-a-row × rows; re-derive 7×9 from tiling before using the formula."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Linear units instead of square units: computes 63 but labels it '63 cm' rather than '63 cm²'.",
+    "shows_as": "Correct number, wrong unit — no 'square' in the unit for an area.",
+    "next_move": "Tie the unit to the unit square — each tile is 1 cm², so the count is in square centimetres; always write the squared unit."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Cannot reverse: struggles to draw a rectangle of a given area or to find factor-pair sides, giving a shape whose sides don't multiply to the target.",
+    "shows_as": "For 'area 36', draws a rectangle that isn't 36, or can only think of one option and gets stuck.",
+    "next_move": "Find factor pairs of the area together (2×18, 3×12, 4×9, 6×6) and match each to a rectangle; use the grid to check."
+   }
+  ]
+ },
+ {
+  "id": "mt_IL86kadLSS",
+  "name": "Finding start or finish times",
+  "domain": "Measurement",
+  "ages": [
+   8,
+   12
+  ],
+  "description": "Find an unknown start or finish time from a given duration and the other clock time. Choose whether to move forwards or backwards, regrouping minutes at 60 when crossing an hour; a number line is one useful representation.",
+  "evidence": [
+   "A film starts at 2:15 p.m. and lasts 47 minutes: find its finish time of 3:02 p.m.",
+   "A show ends at 10:05 a.m. and lasts 45 minutes: find its start time of 9:20 a.m.",
+   "Explain why a known start and duration require moving forwards, while a known finish and duration require moving backwards; check the result against the story"
+  ],
+  "needs": [
+   {
+    "id": "mt_UNzojLkNdm",
+    "name": "Time to the nearest minute",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Chooses direction without identifying whether start or finish is missing.",
+    "shows_as": "Finds a gap between two displayed numbers instead of the requested instant, or always moves forwards.",
+    "next_move": "Restate the given values and the unknown quantity, model the relevant relationship, then retry a new case without supplying the answer."
+   }
+  ]
+ },
+ {
+  "id": "mt_eiB3-6pu6a",
+  "name": "Area and perimeter of rectangles",
+  "domain": "Measurement",
+  "ages": [
+   8,
+   13
+  ],
+  "description": "Apply the area formula (l × w) and perimeter formula (2l + 2w) for rectangles including squares in real-world and mathematical problems; calculate and compare areas using standard units (cm², m²) and estimate areas of irregular shapes",
+  "evidence": [
+   "Find the width of a room given area = 48 m² and length = 8 m",
+   "Calculate the area of a square with side 7.5 cm",
+   "Estimate the area of an irregular pond drawn on a cm² grid"
+  ],
+  "needs": [
+   {
+    "id": "mt_GzcJEVkNRn",
+    "name": "Area of rectangles by multiplication",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_WtcFrxGOgw",
+    "name": "Perimeters of polygons",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Confuses area and perimeter — uses the wrong formula, or reports the same number for both.",
+    "shows_as": "Computes 2×(8+3) when asked for area, or 8×3 when asked for perimeter, or gives one figure for both.",
+    "next_move": "Separate the meanings physically: shade the surface (area = squares) versus run a finger around the edge (perimeter = length). Rebuild area as covering unit squares before returning to the formula."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Reports area in linear units (overgeneralising 'length × breadth' without the square-unit meaning).",
+    "shows_as": "Labels the area '24 cm' or omits units / mislabels perimeter as cm².",
+    "next_move": "Connect cm² to one covering square: area counts squares, so it is measured in square units. Do not reteach the multiplication itself — only the unit meaning."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Mishandles part-squares when estimating irregular area — counts only whole squares, or counts every touched square as a whole.",
+    "shows_as": "Ignores part-squares (answer too small) or counts each touched square fully (answer too large), and does not present it as an estimate.",
+    "next_move": "Agree a rule (a part square counts if it is at least half) and pair up part-squares into wholes; frame the result explicitly as an estimate."
+   }
+  ]
+ },
+ {
+  "id": "mt_AQo4u7O4sM",
+  "name": "Area and the distributive property",
+  "domain": "Measurement",
+  "ages": [
+   8,
+   13
+  ],
+  "description": "Use tiling to demonstrate the distributive property: the area of a rectangle with sides a and (b+c) equals a×b + a×c; use area models to represent the distributive property",
+  "evidence": [
+   "Tile a 3×(4+2) rectangle and show it decomposes into 3×4 and 3×2",
+   "Use an area model to compute 6×13 as 6×10 + 6×3",
+   "Draw an area model showing 5×(7+3) = 5×7 + 5×3"
+  ],
+  "needs": [
+   {
+    "id": "mt_GzcJEVkNRn",
+    "name": "Area of rectangles by multiplication",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Distributes to only one addend — reads or writes 6×13 = 6×10 + 3, labelling the second region just '3' instead of '6×3' (drops the repeated factor)",
+    "shows_as": "In the produce tier writes 5×12 = 5×10 + 2, or in the interpret tier names the second part '3' rather than '6×3'",
+    "next_move": "Return to tiles: show the second sub-rectangle is still 6 (or 5) rows tall, so its area is 6×3 not 3; label the repeated side on BOTH regions."
+   },
+   {
+    "kind": "interference",
+    "pattern": "Adds the side lengths instead of the region areas — reads the whole as 6 + 13, or the parts as 10 + 3",
+    "shows_as": "Sums edge numbers rather than the shaded areas; answer looks like a perimeter or a length total",
+    "next_move": "Contrast a length (an edge) with a region (the tiles inside); tile one sub-rectangle so the child counts area, not edges."
+   },
+   {
+    "kind": "developmental",
+    "pattern": "Cannot place a split that recomposes to the whole — the drawn split line doesn't correspond to 10+2, fragments the repeated factor, or they can't partition at all",
+    "shows_as": "In the produce tier draws overlapping/unequal regions, a split that doesn't total 12, or a horizontal cut that breaks the ×5",
+    "next_move": "Do NOT impose the equation on top of a partition they can't yet see; give row-strip cutouts or a pre-drawn grid and let them find where 12 = 10 + 2 falls — this coordinates with array practice and self-corrects."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Splits correctly but forgets to recompose — computes the two sub-products and stops, offering one region as 'the answer'",
+    "shows_as": "Finds 5×10 = 50 and 5×2 = 10 but doesn't add them, or gives 50 as the answer to 5×12",
+    "next_move": "Scaffold: 'You found the two parts — now what is the WHOLE rectangle worth?' — a prompt to complete, not a reteach."
+   }
+  ]
+ },
+ {
+  "id": "mt_d8al9JcajP",
+  "name": "Converting measurement units",
+  "domain": "Measurement",
+  "ages": [
+   8,
+   13
+  ],
+  "description": "Convert between related measurement units using their unit relationship and the relative sizes of the units to choose multiplication or division. Handle whole-number and decimal measurements at the task’s specified precision, including three-decimal-place examples, compound measures and reverse conversions with remainders; explain equivalents and record them in conversion tables. Include metric length, mass and capacity, and time relationships (hours/minutes, minutes/seconds, years/months and weeks/days), distinguishing fixed rates from variable month lengths.",
+  "evidence": [
+   "Convert 3.25 kg to 3250 g and 45 cm to 0.45 m, explaining why the count grows or shrinks; convert 5 g to 0.005 kg without adding or deleting zeros mechanically",
+   "Convert 2 hours 35 minutes to 155 minutes and 150 seconds to 2 minutes 30 seconds, preserving the mixed part or remainder and explaining why the rate is 60 rather than 100",
+   "Convert 8 weeks 3 days to 59 days and 2 years 3 months to 27 months; explain why an unspecified month cannot be converted to one fixed number of days",
+   "Build and interpret a two-column equivalence table for cm and mm, explain the factor, and use the same relationship to convert in either direction",
+   "Convert 2.5 hours to 9000 seconds through minutes, tracking the unit at each step and checking by reversing the conversion"
+  ],
+  "needs": [
+   {
+    "id": "mt_wPgpMJ0-PA",
+    "name": "Multiplying and dividing by 10, 100 and 1,000",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_6oxQPNLHNv",
+    "name": "Calculating with measurements",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_EXlmTURK_o",
+    "name": "Time Units and Calendar Facts",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_KaF0SQvaiu",
+    "name": "Measuring length and height (age 5+)",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_PZ909yPrEC",
+    "name": "Multiplication as repeated addition",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_LlMl2PbaZe",
+    "name": "Multiplying and dividing",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Chooses the wrong conversion direction or factor",
+    "shows_as": "Divides kilograms to grams or uses 100 seconds per minute",
+    "next_move": "Compare unit sizes and state how many smaller units fit in one larger unit before calculating."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Manipulates decimal zeros without place-value reasoning",
+    "shows_as": "Writes 45 cm as 0.045 m or 3.25 kg as 325 g",
+    "next_move": "Use a place-value chart to explain each digit value before and after the powers-of-ten scaling."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Drops the compound part or reverse-conversion remainder",
+    "shows_as": "Gives 120 min for 2 h 35 min or 2 min for 150 s",
+    "next_move": "Separate the whole-unit contribution and leftover, then check by converting back."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Uses one fixed month-length conversion",
+    "shows_as": "Uses 28 days or four weeks for every unspecified month",
+    "next_move": "Inspect a calendar and distinguish exact week/year relationships from variable month lengths."
+   }
+  ]
+ },
+ {
+  "id": "mt_nTL-owFJTF",
+  "name": "Volume of cuboids",
+  "domain": "Measurement",
+  "ages": [
+   8,
+   13
+  ],
+  "description": "Find the volume of right rectangular prisms by packing with unit cubes and show it equals l × w × h (or base area × height); apply V = l × w × h and V = B × h to solve real-world problems; calculate, estimate, and compare volumes of cubes and cuboids in standard units (cm³, m³); and recognise that the formula applies to cuboids, while an irregular solid built from cubes must be counted or split into cuboids",
+  "evidence": [
+   "Use V = l × w × h to find the volume of a cuboid 4 cm × 3 cm × 5 cm = 60 cm³",
+   "Explain why packing a prism with unit cubes gives the same result as multiplying edge lengths",
+   "Compare the 60 cm³ cuboid with an irregular model built from 58 centimetre cubes, explaining that the formula works for the cuboid but the model's cubes must be counted"
+  ],
+  "needs": [
+   {
+    "id": "mt_d7XktBQPxm",
+    "name": "Counting Unit Cubes",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_XLP1IM3Qbb",
+    "name": "Long multiplication (age 10+)",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Applies V = l×w×h rotely with no sense of layers (Strategy D).",
+    "shows_as": "Gets 60 but cannot say why, or is stuck when asked for B×h or given the base area and height instead of three edges.",
+    "next_move": "Rebuild from layers with cubes — base area × height — so the formula means 'one layer, so many times high'."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Adds the dimensions or multiplies only two of the three.",
+    "shows_as": "Computes 4+3+5 = 12, or 4×3 = 12 and stops, forgetting the height.",
+    "next_move": "Return to packing cubes: one layer is 4×3, and there are 5 layers, so all three dimensions are needed."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Records the wrong unit or computes surface area instead of volume.",
+    "shows_as": "Writes 60 cm², or works out the area of the faces.",
+    "next_move": "Link cm³ to a filling cube and distinguish filling (volume) from covering (surface); do not reteach the multiplication."
+   }
+  ]
+ },
+ {
+  "id": "mt_42QD6nYjiZ",
+  "name": "Measurement Line Plots",
+  "domain": "Measurement",
+  "ages": [
+   9,
+   10
+  ],
+  "description": "Make a line plot to display measurement data in fractions of a unit (1/2, 1/4, 1/8); solve problems involving addition and subtraction of fractions using line plot data",
+  "evidence": [
+   "Create a line plot of seed growth measurements in 1/8-inch increments",
+   "Use a line plot to find the difference between the longest and shortest specimens",
+   "Calculate the total length of all items in a line plot by adding the fractional measurements"
+  ],
+  "needs": [
+   {
+    "id": "mt_ghK1mnEstc",
+    "name": "Halves and quarters (age 8+)",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_VgOePicFYK",
+    "name": "Fraction Addition Concepts",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "When asked for total length, adds or counts the Xs (frequency) instead of summing the measured values",
+    "shows_as": "Gives the number of objects as the 'total', or adds each distinct axis value once while ignoring stack height",
+    "next_move": "Point to a stack of three at 3/8 and ask 'how much length is here?'; hold apart 'how many objects' from 'how much length'"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Adds fractions by adding numerators and denominators (3/8 + 3/8 = 6/16)",
+    "shows_as": "Non-standard sums when totalling or differencing the measurements",
+    "next_move": "Reteach fraction addition as joining same-size parts using fraction bars, denominator unchanged"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Spaces eighths unequally or doesn't see 2/8 = ¼ and 4/8 = ½, so scales don't line up and common denominators are missed",
+    "shows_as": "Mis-spaced ticks, or subtracting ½ − 3/8 without converting to a common denominator",
+    "next_move": "Overlay quarter and half ticks on the eighth scale to show equivalence; use a fraction strip to find the common denominator"
+   }
+  ]
+ },
+ {
+  "id": "mt_5HV4mbgSGH",
+  "name": "Measurement word problems with fractions and decimals",
+  "domain": "Measurement",
+  "ages": [
+   9,
+   10
+  ],
+  "description": "Solve word problems involving distances, time intervals, liquid volumes, masses, and money using the four operations with fractions or decimals; represent with diagrams including number lines",
+  "evidence": [
+   "A 2.5 kg bag of flour is split equally into 4 portions — what does each weigh?",
+   "A journey takes 1 hr 45 min; what time do you arrive if you leave at 09:20?",
+   "Three ribbons of 0.75 m, 1.2 m, and 0.95 m — what is the total length?"
+  ],
+  "needs": [
+   {
+    "id": "mt_mFJ-2ZF6Tk",
+    "name": "Estimating, comparing and calculating measures and money",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_Vi4Vo5xs_g",
+    "name": "Decimals for Tenths & Hundredths",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_d8al9JcajP",
+    "name": "Converting measurement units",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Keyword plucking — writes an equation straight from a number-plus-keyword cue ('shared → divide everything', 'left → subtract the two numbers') with no model of the situation",
+    "shows_as": "Produces a bare equation using all the numbers once in the keyword-cued operation, with no diagram and often the wrong structure for a multi-step problem",
+    "next_move": "Cover the numbers and ask them to retell the situation in their own words and draw it first; require a model before any calculation"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Operates across mixed units without converting — combines quantities in different units as if the same",
+    "shows_as": "Writes e.g. 2.5 − 150, or adds 0.75 m + 95 cm as 95.75, ignoring that kg≠g and m≠cm",
+    "next_move": "Reteach relative unit sizes and convert to a common unit before operating, using a conversion table"
+   },
+   {
+    "kind": "performance",
+    "pattern": "Computes without checking reasonableness — can do the arithmetic but omits estimating or sense-checking, so an off-scale answer stands",
+    "shows_as": "Produces an answer wildly off-scale (each tub 0.006 kg, or 6000 kg) with no estimate and no diagram to check it against, and does not flag it",
+    "next_move": "Scaffold an estimate-first and a 'does this make sense?' step; do not reteach the arithmetic — the computation is held, the monitoring lapses"
+   }
+  ]
+ },
+ {
+  "id": "mt_p6MhZJYYPN",
+  "name": "Metric & Imperial Conversion",
+  "domain": "Measurement",
+  "ages": [
+   9,
+   10
+  ],
+  "description": "Understand and use approximate equivalences between metric units and common imperial units (inches, pounds, pints)",
+  "evidence": [
+   "State that 1 inch ≈ 2.5 cm and use this to estimate length in inches",
+   "Know that 1 kg ≈ 2.2 pounds and estimate a person's weight in pounds",
+   "Convert approximately between litres and pints (1 litre ≈ 1.75 pints)"
+  ],
+  "needs": [
+   {
+    "id": "mt_d8al9JcajP",
+    "name": "Converting measurement units",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Confuses which unit is larger and converts the wrong way ('a cm is bigger, so there must be more inches') — multiplies by 2.5 instead of dividing.",
+    "shows_as": "Answers about 37 inches (15 × 2.5), giving MORE inches than cm.",
+    "next_move": "Put a dual-scale ruler in their hands and mark 1 inch against the cm side: one inch spans about two-and-a-half cm, so an inch is longer and there must be fewer inches than cm. Re-establish relative unit size before converting."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Treats the approximate equivalence as exact — reads ≈ as = and cannot say the answer is only roughly right.",
+    "shows_as": "Writes '15 cm = 6 inches' and, when asked if it is exactly 6, insists it is exact; unable to explain ≈.",
+    "next_move": "Show ≈ means 'about'; measure a real 6-inch length against a cm ruler and note it is a little over 15 cm, so 1 inch is a bit more than 2.5 cm. Contrast an exact metric conversion (100 cm = 1 m) with this approximate one."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Unfamiliar with imperial units and their names, so hesitates or misuses vocabulary rather than holding a wrong belief.",
+    "shows_as": "Knows inches measure length but is unsure how big an inch is, or confuses inches/feet; stalls for lack of exposure, not because of a false idea.",
+    "next_move": "Scaffold with real objects and referents (thumb-width ≈ 1 inch, foot-long ruler = 12 inches) rather than reteaching; build familiarity, then re-ask."
+   }
+  ]
+ },
+ {
+  "id": "mt_SOM6Imm2sO",
+  "name": "Reading between scale marks",
+  "domain": "Measurement",
+  "ages": [
+   9,
+   10
+  ],
+  "description": "Interpret unmarked and partial units on scaled instruments and read digital instruments when measuring length, mass, capacity, duration and temperature, using appropriate units",
+  "evidence": [
+   "Read 500 g on kitchen scales numbered every 200 g where the pointer sits halfway between 400 g and 600 g",
+   "Read 175 ml on a jug marked every 50 ml and 23 degrees on a thermometer marked every 2 degrees",
+   "Read and record a time of 1 minute 26.4 seconds from a digital stopwatch and a length of 12.7 cm on a ruler"
+  ],
+  "needs": [
+   {
+    "id": "mt_-af65bxfdp",
+    "name": "Measuring Liquids & Masses",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_DOe893F6gN",
+    "name": "Choosing measurement units",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "performance",
+    "pattern": "'I divide by the number of little lines instead of the gaps.'",
+    "shows_as": "Uses mark count rather than equal intervals between labels. Source basis: NCETM, Early Years:Measures, progression and common errors. The child-voice wording is an authored diagnostic adaptation, not a study quotation.",
+    "next_move": "Trace each adjacent gap and label its value; do not reteach multiplication if the interval count is the source of error."
+   }
+  ]
+ },
+ {
+  "id": "mt_n0AlyLQwC9",
+  "name": "Perimeter of Compound Shapes",
+  "domain": "Measurement",
+  "ages": [
+   9,
+   11
+  ],
+  "description": "Measure and calculate the perimeter of composite rectilinear shapes in centimetres and metres",
+  "evidence": [
+   "Find the perimeter of an L-shaped figure by identifying all side lengths",
+   "Calculate the perimeter of a composite shape where some sides must be deduced",
+   "Draw a composite rectilinear shape with a perimeter of 40 cm"
+  ],
+  "needs": [
+   {
+    "id": "mt_eMtV6tBSJm",
+    "name": "Area of compound shapes",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_WtcFrxGOgw",
+    "name": "Perimeters of polygons",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Adds only the labelled numbers and forgets to find the unmarked sides.",
+    "shows_as": "Sums the given lengths and stops, omitting the two unmarked sides.",
+    "next_move": "Mark every side of the shape; deduce each unmarked side from the opposite labelled sides before adding anything."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Mis-deduces a missing side — does not see that the two shorter sides equal the opposite longer side.",
+    "shows_as": "Guesses or mislabels an unmarked side rather than adding/subtracting the known lengths.",
+    "next_move": "Line up the shape's opposite sides and add or subtract the known lengths to find the missing one; use the decomposition into rectangles to see the relationship."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Includes an internal split-line, double-counts a side, or confuses perimeter with area.",
+    "shows_as": "Adds a line inside the shape, counts a side twice, or multiplies to give an area instead.",
+    "next_move": "Trace the boundary with a finger (perimeter is the distance around) and tick each side once; contrast cm (length) with cm² (area)."
+   }
+  ]
+ },
+ {
+  "id": "mt_Qe2PsFmSAH",
+  "name": "Comparing best buys",
+  "domain": "Measurement",
+  "ages": [
+   9,
+   13
+  ],
+  "description": "Compare the value of products sold in different quantities or prices by working out and comparing unit prices (price per item or per unit of mass or volume), using a calculator where appropriate, and explain which is the better buy",
+  "evidence": [
+   "Decide whether a 2 kg bag of rice for $5.80 or a 500 g bag for $1.60 is better value and explain why",
+   "Work out the price per 100 g of two pack sizes of cereal and say which is cheaper per 100 g",
+   "Explain why the bigger pack is not always the better buy (e.g. when the unit price is higher or the food would be wasted)"
+  ],
+  "needs": [
+   {
+    "id": "mt_ish_uH8vZe",
+    "name": "Using a calculator well",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_MCu_SNg_OW",
+    "name": "Short division with remainders",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_q9EaJc2FP8",
+    "name": "Long multiplication",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "'The bigger pack is always the better buy.'",
+    "shows_as": "Chooses size without calculating comparable units. Source basis: ACCC, Unit prices for groceries, consumer guidance. The child-voice wording is an authored diagnostic adaptation, not a study quotation.",
+    "next_move": "Write both prices per 100 g or kg and separate unit value from practical quantity needed."
+   }
+  ]
+ },
+ {
+  "id": "mt_d7XktBQPxm",
+  "name": "Counting Unit Cubes",
+  "domain": "Measurement",
+  "ages": [
+   9,
+   13
+  ],
+  "description": "Measure and estimate the volume of solids by counting unit cubes: build cuboids from 1 cm³ cubes and count them, count the cubes in models and drawings (including hidden cubes), estimate how many cubes will fill a box and check by filling it, and record volumes in cubic units (cm³, in³, ft³ or improvised units)",
+  "evidence": [
+   "Build a 3 × 2 × 2 cuboid from 1 cm³ cubes and state its volume as 12 cm³",
+   "Count the cubes in a drawing of a solid built from cubes, including the hidden ones at the back, and give the volume in cubic units",
+   "Estimate how many centimetre cubes will fill a small box, then fill it to check"
+  ],
+  "needs": [
+   {
+    "id": "mt_IuHa5UI5od",
+    "name": "What volume means",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Counts only the visible cubes on the shown faces and misses hidden ones, undercounting.",
+    "shows_as": "Adds the cubes showing on the three visible faces and stops, giving fewer than 24.",
+    "next_move": "Structure into layers and predict-then-unpack real cubes to reveal the hidden ones; count one layer, then iterate."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Double-counts cubes on shared edges and corners.",
+    "shows_as": "Over-counts because edge cubes are counted for two faces, giving more than 24.",
+    "next_move": "Count by non-overlapping layers so each cube is counted exactly once; shade each layer as it is counted."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Records volume in square units instead of cubic units.",
+    "shows_as": "Writes '24 cm²', or omits or mislabels the unit.",
+    "next_move": "Link cm³ to one filling cube: volume counts cubes, so it is measured in cubic units. Do not reteach the counting itself."
+   }
+  ]
+ },
+ {
+  "id": "mt_IuHa5UI5od",
+  "name": "What volume means",
+  "domain": "Measurement",
+  "ages": [
+   9,
+   13
+  ],
+  "description": "Recognise volume as an attribute of solid figures; understand that a unit cube (side length 1 unit) has 'one cubic unit' of volume and can be used to measure volume; a solid packed with n unit cubes has volume n cubic units",
+  "evidence": [
+   "Explain what 'volume' means for a 3D shape and how it differs from area",
+   "Identify a unit cube and explain that it represents one cubic unit of volume",
+   "Determine the volume of a small solid by counting the unit cubes that fill it"
+  ],
+  "needs": [
+   {
+    "id": "mt_NSC3LT_-ch",
+    "name": "Estimating capacity",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_y1n0Zwhoca",
+    "name": "Area (age 8+)",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Counts only the visible outside cubes on the faces shown, missing hidden cubes (and often double-counting edges).",
+    "shows_as": "Gives about 21, adding up the cubes showing on the front, top and side.",
+    "next_move": "Structure the solid into layers and predict-then-unpack real cubes so the hidden cubes are physically revealed; count one layer, then iterate."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Misses the fully interior cube(s) — counts all surface cubes but forgets the buried one.",
+    "shows_as": "Gives 26, having counted every visible and back cube but not the one hidden in the middle.",
+    "next_move": "Ask whether any cube is touched by no face; unpack to expose the centre cube, then rebuild by layers so the interior is accounted for."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Confuses volume with surface area — counts the squares on the outside faces.",
+    "shows_as": "Gives 54, counting 9 squares on each of the 6 faces.",
+    "next_move": "Contrast covering (squares on the surface = area) with filling (cubes inside = volume); pack the solid with cubes to show volume counts the inside."
+   }
+  ]
+ },
+ {
+  "id": "mt_3tPI0HqqcN",
+  "name": "Miles & Kilometres",
+  "domain": "Measurement",
+  "ages": [
+   10,
+   11
+  ],
+  "description": "Convert between miles and kilometres using the approximate relationship (5 miles ≈ 8 km)",
+  "evidence": [
+   "Convert 40 miles to approximately 64 km",
+   "Explain why the conversion factor between miles and km is approximately 1.6",
+   "Use the miles↔km relationship to compare a 10 km race with a 6-mile run"
+  ],
+  "needs": [
+   {
+    "id": "mt_p6MhZJYYPN",
+    "name": "Metric & Imperial Conversion",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_SoDP1fSQEB",
+    "name": "Multiplying decimals by whole numbers",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Additive rather than multiplicative reasoning — 'two more miles means two more km', or adds a constant to both quantities instead of scaling the ratio.",
+    "shows_as": "Answers about 18 km, e.g. starts from 5 mi ≈ 8 km and adds ~1 km per extra mile, or from 10 mi ≈ 16 km subtracts/adds 5 to both; explains by adding, not multiplying.",
+    "next_move": "On a double number line show that 15 miles = 3 × 5 miles, so the km must also triple (8 → 24); run a spot-the-mistake where adding a constant is shown to break the pattern. Reteach multiplication as scaling, not repeated addition."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Thinks a kilometre is longer than a mile (because a distance is a bigger number in km), so converts the wrong way and divides.",
+    "shows_as": "Answers about 9 km (≈ 15 ÷ 1.6), giving FEWER km than miles, and justifies it by treating a km as the larger unit.",
+    "next_move": "Establish that a mile is the longer unit: 5 miles needs 8 km to cover the same distance, so a given distance is always a bigger number of km than of miles. Use the double number line to show km outrunning miles."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Treats 5 miles = 8 km as exact rather than approximate, ignoring ≈.",
+    "shows_as": "Gives 24 km but insists it is exact, or is thrown when told the true value is ~24.14 km; knows the fact but drops the approximation.",
+    "next_move": "Reinforce that ≈ means 'about' and that the point of the fact is a sensible estimate; do not reteach the conversion — the method is sound."
+   }
+  ]
+ },
+ {
+  "id": "mt_5TBUFnCy5-",
+  "name": "Volume as additive",
+  "domain": "Measurement",
+  "ages": [
+   10,
+   11
+  ],
+  "description": "Recognise volume as additive; find volumes of composite solid figures made of two or more non-overlapping right rectangular prisms",
+  "evidence": [
+   "Decompose an L-shaped solid into two cuboids and calculate total volume",
+   "Solve a real-world problem requiring the volume of a composite figure (e.g. a step-shaped structure)",
+   "Explain why splitting a composite solid into rectangular prisms allows calculation of total volume"
+  ],
+  "needs": [
+   {
+    "id": "mt_JH_6RpNWjr",
+    "name": "Adding and subtracting decimals",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_nTL-owFJTF",
+    "name": "Volume of cuboids",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Chooses overlapping pieces and double-counts the shared region.",
+    "shows_as": "The two cuboids share a block that is counted twice, giving a total that is too large.",
+    "next_move": "Shade the two parts to show they must not overlap; assign the shared region to exactly one piece and recount."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Mis-deduces a hidden dimension — uses an overall length for a sub-part or forgets to subtract.",
+    "shows_as": "One cuboid's volume is wrong because an unlabelled edge was taken as a whole-figure measurement.",
+    "next_move": "Mark the full length and subtract the known part to find the missing piece before calculating any volume."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Adds the part-volumes incorrectly or omits a part (a lapse, not a misunderstanding of the method).",
+    "shows_as": "Each part's volume is correct but the sum is wrong or a piece is dropped.",
+    "next_move": "Scaffold the addition — list each part-volume, then sum; the decomposition method itself is sound."
+   }
+  ]
+ },
+ {
+  "id": "mt_SqhXQhAEUf",
+  "name": "Solving problems with measurement conversions",
+  "domain": "Measurement",
+  "ages": [
+   10,
+   12
+  ],
+  "description": "Choose and sequence unit conversion and calculation in multi-step real-world measurement problems using decimals. Decide when quantities need a common unit, carry out the operations and interpret and check the result; the conversion procedure itself is covered in Converting measurement units.",
+  "evidence": [
+   "Solve: 'A recipe uses 0.75 kg of flour. How many grams are needed for 3 batches?'",
+   "Compare 2.5 litres and 2,450 ml by converting to the same unit",
+   "Solve a multi-step problem involving time, distance, and unit conversion"
+  ],
+  "needs": [
+   {
+    "id": "mt_d8al9JcajP",
+    "name": "Converting measurement units",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_5HV4mbgSGH",
+    "name": "Measurement word problems with fractions and decimals",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Compares without a common unit — decides 2450 ml is more than 2.5 l because 2450 > 2.5, treating the two measures as bare numbers.",
+    "shows_as": "A comparison made on the digits with the units ignored; no conversion performed before deciding.",
+    "next_move": "Always convert to one unit first: put both on a common-unit number line (2500 ml vs 2450 ml) and compare then; rehearse 'you can only compare like with like'."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Drops or reverses the conversion step in a multi-step chain — computes 0.75 × 3 = 2.25 and reports '2.25 g' (no kg→g conversion), or converts the wrong way.",
+    "shows_as": "A final answer with the wrong unit or magnitude because the conversion was omitted or reversed mid-solution.",
+    "next_move": "Plan the steps explicitly on a bar model and label the unit at every line; decide up front which quantities need converting and in which direction."
+   },
+   {
+    "kind": "performance",
+    "pattern": "No estimate / loses track across steps — accepts an unreasonable result (2250 kg of flour) because working memory was overloaded and nothing was sense-checked.",
+    "shows_as": "An out-of-range final answer left unchallenged; steps done but not monitored.",
+    "next_move": "Scaffold, don't reteach: estimate before calculating and check the answer's size and unit against it; break the chain into recorded steps to reduce load."
+   }
+  ]
+ },
+ {
+  "id": "mt_ML5t7n2-U8",
+  "name": "Area of Triangles & Parallelograms",
+  "domain": "Measurement",
+  "ages": [
+   10,
+   13
+  ],
+  "description": "Find the area of parallelograms and triangles by relating them to rectangles: rearrange a parallelogram (cut off a triangle and move it) into a rectangle with the same base and perpendicular height; see a right triangle as half of a rectangle and any triangle as half of a parallelogram (or as two right triangles); use the resulting formulae A = b × h for parallelograms and A = ½ × b × h for triangles, always using the perpendicular height rather than a slanted side, including when the height falls outside an obtuse triangle; and recognise when an area formula can be used (rectangles, parallelograms, triangles) and when another method is needed, such as counting or estimating squares for an irregular shape",
+  "evidence": [
+   "Cut a right-angled triangle off one end of a parallelogram with base 8 cm and perpendicular height 5 cm, move it to the other end to make an 8 cm × 5 cm rectangle, and state the area as 40 cm²",
+   "Show that a right triangle with legs 6 cm and 4 cm is half of a 6 cm × 4 cm rectangle (12 cm²), and that an obtuse triangle with base 12 cm and perpendicular height 7 cm, drawn outside the triangle, is half of a parallelogram (42 cm²)",
+   "Decide that a formula gives the area of a parallelogram with base 10 cm and perpendicular height 5 cm (50 cm², not the 60 cm² from its slanted 6 cm side) but not of an irregular leaf shape, whose area must be estimated by counting squares"
+  ],
+  "needs": [
+   {
+    "id": "mt_AabJisinfi",
+    "name": "Multiplying fractions (age 10+)",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_eiB3-6pu6a",
+    "name": "Area and perimeter of rectangles",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_Jvg8X0N5u0",
+    "name": "Using Simple Formulae",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_liIW336odh",
+    "name": "Classifying shapes by properties",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Uses the slant side instead of the perpendicular height, believing every number given must be used.",
+    "shows_as": "Computes 7×8÷2 or 8×5, reaching for the 8 cm slant rather than the marked perpendicular height.",
+    "next_move": "Mark the right angle and show the height must meet the base at 90°; give tasks with unnecessary numbers so 'given' does not mean 'needed'. Re-secure rectangle/parallelogram area first."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Forgets to halve for the triangle.",
+    "shows_as": "Gives 7 × 6 = 42 cm² for the triangle, with no ÷2.",
+    "next_move": "Return to two-congruent-triangles-make-a-parallelogram so the child sees the triangle is half; do not simply tell them to divide — make the halving mean something."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Thinks the base must be horizontal/bottom, so cannot identify base and height in a rotated or obtuse triangle.",
+    "shows_as": "On a rotated shape, measures a slanted side as the height, or is stuck because the base is not at the bottom.",
+    "next_move": "Rotate the shape physically; show any side can be the base and the height is the perpendicular distance to the opposite vertex from THAT base."
+   }
+  ]
+ },
+ {
+  "id": "mt_i2-QaXbyzB",
+  "name": "Area by splitting shapes",
+  "domain": "Measurement",
+  "ages": [
+   11,
+   12
+  ],
+  "description": "Find the area of polygons such as trapezoids, kites, rhombuses, irregular quadrilaterals and other rectilinear or non-rectilinear polygons by decomposition or composition: decompose the shape into rectangles and triangles and add the parts, or compose it into an enclosing rectangle and subtract the pieces outside; record the dimensions used for each piece, check that the pieces neither overlap nor leave gaps, and apply this to real-world problems such as floor plans, gardens and signs, giving answers in square units. The focus is the decomposition and composition strategy, which works for any polygon whether or not a dedicated formula is known",
+  "evidence": [
+   "Find the area of a trapezoid with parallel sides 6 cm and 10 cm and height 4 cm by splitting it into a 6 cm × 4 cm rectangle and two triangles with a combined base of 4 cm (24 + 8 = 32 cm²)",
+   "Find the area of a kite with diagonals 8 cm and 6 cm by enclosing it in an 8 cm × 6 cm rectangle and subtracting the four corner triangles (48 − 24 = 24 cm²)",
+   "Work out the turf needed for a garden shaped like a 12 m × 8 m rectangle with a right triangle (legs 8 m and 3 m) attached to one end (96 + 12 = 108 m²)"
+  ],
+  "needs": [
+   {
+    "id": "mt_eMtV6tBSJm",
+    "name": "Area of compound shapes",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_ML5t7n2-U8",
+    "name": "Area of Triangles & Parallelograms",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "'Every four-sided shape has area length times width.'",
+    "shows_as": "Applies a rectangle formula without checking shape or perpendicular dimensions. Source basis: NCETM, KS3 6.2 Perimeter, area and volume, overview and representations. The child-voice wording is an authored diagnostic adaptation, not a study quotation.",
+    "next_move": "Decompose into justified rectangles/triangles and mark coverage; compare a non-rectangular counterexample."
+   }
+  ]
+ },
+ {
+  "id": "mt_oMkQQ2O-ML",
+  "name": "Discounts and GST",
+  "domain": "Measurement",
+  "ages": [
+   11,
+   12
+  ],
+  "description": "Solve and estimate financial problems in Australian dollars involving percentage discounts and adding the 10% GST to prices given before GST (recognising that GST-inclusive prices already contain it), using a calculator or spreadsheet where appropriate",
+  "evidence": [
+   "Work out the sale price of an $80 jacket with a 25% discount and estimate it first as about $60",
+   "For a $45 price given before GST, find the 10% GST of $4.50 and the GST-inclusive price of $49.50, and explain why a price already marked 'GST inclusive' does not get another 10% added",
+   "Use a spreadsheet or calculator formula to apply a 15% discount to a list of prices and check one result by estimation"
+  ],
+  "needs": [
+   {
+    "id": "mt_1KkvzwYxbR",
+    "name": "Negative numbers in context",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_PNSyfH56eQ",
+    "name": "Calculating Percentages",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_Qe2PsFmSAH",
+    "name": "Comparing best buys",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "'GST-inclusive means I still add another 10%.'",
+    "shows_as": "Double-adds tax to a clearly inclusive quote. Source basis: ASIC Moneysmart, GST calculator, Assumptions; updated 27 October 2026. The child-voice wording is an authored diagnostic adaptation, not a study quotation.",
+    "next_move": "Label exclusive base, tax component and inclusive total; compare equivalent quotes before calculating again."
+   }
+  ]
+ },
+ {
+  "id": "mt_IlDaxVr60U",
+  "name": "Volume with fraction lengths",
+  "domain": "Measurement",
+  "ages": [
+   11,
+   12
+  ],
+  "description": "Find the volume of a right rectangular prism with fractional edge lengths by packing it with cubes whose edge is a suitable unit fraction of a unit (e.g. 1/2 or 1/4), working out the volume of one such cube (a cube with 1/2-unit edges has volume 1/8 cubic unit), counting the cubes and multiplying; show that this gives the same result as multiplying the edge lengths; and apply V = l × w × h and V = B × h with fractional or mixed-number edge lengths in real-world and mathematical problems",
+  "evidence": [
+   "Show that 8 cubes with 1/2 cm edges fit exactly into a 1 cm cube, so each has a volume of 1/8 cm³",
+   "Pack a 1½ cm × 1 cm × 2½ cm prism with 1/2 cm cubes (3 × 2 × 5 = 30 cubes), find its volume as 30 × 1/8 = 3¾ cm³, and check that 1½ × 1 × 2½ gives the same answer",
+   "Find how much sand fills a box 2¼ ft long, 1½ ft wide and 2/3 ft deep using V = l × w × h (2¼ ft³)"
+  ],
+  "needs": [
+   {
+    "id": "mt_gx6KQK5-Kx",
+    "name": "Area with Fractions",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_nTL-owFJTF",
+    "name": "Volume of cuboids",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_vHzVa3SURC",
+    "name": "Substituting into Formulae",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "'Each half-centimetre cube has volume half a cubic centimetre.'",
+    "shows_as": "Applies the edge factor only once instead of three times. Source basis: NCETM, KS3 6.2 Perimeter, area and volume, overview and representations. The child-voice wording is an authored diagnostic adaptation, not a study quotation.",
+    "next_move": "Pack a 1 cm cube with eight half-centimetre cubes and connect the three axes to 1/2×1/2×1/2."
+   }
+  ]
+ },
+ {
+  "id": "mt_tegkuJA5gM",
+  "name": "Surface area using nets",
+  "domain": "Measurement",
+  "ages": [
+   11,
+   13
+  ],
+  "description": "Represent right rectangular prisms, triangular prisms and pyramids with rectangular or triangular bases using nets made of rectangles and triangles; use the solid's dimensions to label every face on the net; find the surface area as the sum of the face areas, in square units; distinguish surface area (the area covering the outside) from volume (the space inside); and apply this to real-world problems such as wrapping, painting or making boxes, including deciding which faces to include (e.g. an open-topped box)",
+  "evidence": [
+   "Draw the net of a 5 cm × 4 cm × 3 cm cuboid, label each rectangle's dimensions, and find the surface area as 2 × (20 + 15 + 12) = 94 cm²",
+   "Use the net of a square-based pyramid with 6 cm base edges and triangular faces of height 5 cm to find its surface area (36 + 4 × 15 = 96 cm²)",
+   "Find the card needed for an open-topped box 30 cm × 20 cm × 10 cm, leaving out the top (600 + 2 × 300 + 2 × 200 = 1,600 cm²), and explain why the answer is in cm² rather than cm³"
+  ],
+  "needs": [
+   {
+    "id": "mt_ML5t7n2-U8",
+    "name": "Area of Triangles & Parallelograms",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_nTL-owFJTF",
+    "name": "Volume of cuboids",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_vnJEztczji",
+    "name": "Nets of 3-D Shapes",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "'Surface area is length times width times height.'",
+    "shows_as": "Uses a cubic-volume product for a covering task. Source basis: NCETM, KS3 6.2 Perimeter, area and volume, overview and representations. The child-voice wording is an authored diagnostic adaptation, not a study quotation.",
+    "next_move": "Label face areas on the net and sum them; contrast square covering with cubic packing."
+   }
+  ]
+ }
+]

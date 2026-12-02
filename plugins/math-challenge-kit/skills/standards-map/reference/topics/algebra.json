@@ -1,0 +1,1478 @@
+[
+ {
+  "id": "mt_W3VOAuFwVw",
+  "name": "Describing growing number patterns",
+  "domain": "Algebra",
+  "ages": [
+   3,
+   13
+  ],
+  "description": "Recognise, describe and create additive patterns that increase or decrease by a constant amount using numbers, shapes and objects, state the rule, and find missing elements",
+  "evidence": [
+   "Describe 5, 8, 11, 14 as 'start at 5 and add 3 each time'",
+   "Find the missing numbers in 40, 35, __, 25, __, 15",
+   "Build a tower pattern that grows by 2 blocks each step and predict the 6th tower"
+  ],
+  "needs": [
+   {
+    "id": "mt_aHAM29nidj",
+    "name": "Counting forwards and backwards",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_nvdpxAJTBG",
+    "name": "Counting in 2s",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_ZjIFGc6zPW",
+    "name": "Finding the repeating unit",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "'I can describe the whole list, but I cannot say what changes each time.'",
+    "shows_as": "Lists terms without identifying a repeatable relation. Source basis: NCETM, Early Years: Pattern, typical progression and common errors. The child-voice wording is an authored diagnostic adaptation, not a study quotation.",
+    "next_move": "Compare adjacent concrete models and mark the added or removed amount."
+   }
+  ]
+ },
+ {
+  "id": "mt_ZjIFGc6zPW",
+  "name": "Finding the repeating unit",
+  "domain": "Algebra",
+  "ages": [
+   3,
+   13
+  ],
+  "description": "Identify and describe the repeating unit (core) of a repeating pattern made with numbers, symbols, shapes or objects, and use it to continue, create, compare and translate patterns from one form (movements, sounds) into another (objects, shapes, letters or numbers)",
+  "evidence": [
+   "Circle the part that repeats in red, blue, blue, red, blue, blue and describe it as an ABB pattern",
+   "Build a new pattern with the unit 1, 2, 2, 3 and repeat it three times",
+   "Translate clap, stamp, stamp, clap, stamp, stamp into a shape pattern (circle, square, square) and into letters (ABB), and explain why they have the same repeating unit"
+  ],
+  "needs": [
+   {
+    "id": "mt_WXW0hjNhph",
+    "name": "Patterns & Sequences",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "'The repeating part is the whole strip I can see.'",
+    "shows_as": "Describes all repeats without isolating a unit. Source basis: NCETM, Early Years: Pattern, typical progression and common errors. The child-voice wording is an authored diagnostic adaptation, not a study quotation.",
+    "next_move": "Bracket a proposed core and tile copies to reconstruct the strip; test whether a smaller core works."
+   }
+  ]
+ },
+ {
+  "id": "mt_H4BfdHIdhD",
+  "name": "What a symbol stands for",
+  "domain": "Algebra",
+  "ages": [
+   7,
+   10
+  ],
+  "description": "Recognise when a symbol (a box, shape, question mark or letter) is being used to stand for a number, and describe how it is being used: as an unknown number to be found, or as a quantity that can change",
+  "evidence": [
+   "In 7 + □ = 12, say that the box stands for a number we do not know yet",
+   "Look at several number sentences and pattern rules and say which symbols stand for numbers and which are operation or equals signs",
+   "Describe how a symbol is being used in a real situation (e.g. in 'n children each bring 2 apples', n can change from day to day, while in 4 + ? = 9 the ? is one unknown number)"
+  ],
+  "needs": [
+   {
+    "id": "mt_oIzycTBeE4",
+    "name": "What the equals sign means",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "'A letter always stands for the name of an object, not a number.'",
+    "shows_as": "Reads m as a label for boxes without allowing it to quantify the box count. Source basis: NCETM, KS3 1.4 Simplifying and manipulating expressions, equations and formulae. The child-voice wording is an authored diagnostic adaptation, not a study quotation.",
+    "next_move": "Replace the count with concrete values, then connect each to the same symbolic sentence."
+   }
+  ]
+ },
+ {
+  "id": "mt_zQfWqImxva",
+  "name": "Following number algorithms",
+  "domain": "Algebra",
+  "ages": [
+   8,
+   11
+  ],
+  "description": "Follow and create algorithms (flowcharts or written step lists) with a sequence of steps, decisions using comparisons (e.g. 'Is the number greater than 20?', 'Is it even?') and repetition until a stop condition, to investigate numbers and describe the patterns that emerge",
+  "evidence": [
+   "Follow a flowchart: start at 7; if the number is even halve it, otherwise add 1; repeat until you reach 1, and record each number",
+   "Describe what a flowchart with the decision 'Is the number greater than 50?' does to the numbers 34, 51 and 80",
+   "Write a step-by-step algorithm with a decision and a stop condition (e.g. add 7 repeatedly from 0 and stop before 80) and describe the pattern in the numbers it makes"
+  ],
+  "needs": [
+   {
+    "id": "mt_W3VOAuFwVw",
+    "name": "Describing growing number patterns",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_w6MxaaoMXZ",
+    "name": "Patterns in Times Tables",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "performance",
+    "pattern": "'I used the first decision for every step, even after the number changed.'",
+    "shows_as": "Trace no longer follows the stated current-value condition. Source basis: Raspberry Pi Foundation, Our computing pedagogy, program comprehension, modelling and read/explore sections. The child-voice wording is an authored diagnostic adaptation, not a study quotation.",
+    "next_move": "Mark current value before each decision and trace one cycle at a time; do not reteach arithmetic when the branch tracking is the difficulty."
+   }
+  ]
+ },
+ {
+  "id": "mt_gu0NPDvlhY",
+  "name": "Systematic Listing",
+  "domain": "Algebra",
+  "ages": [
+   8,
+   13
+  ],
+  "description": "Enumerate possibilities of combinations of two variables systematically (e.g. all ways to choose from a set of options)",
+  "evidence": [
+   "List all possible meal combinations from 3 starters and 4 mains",
+   "Organise combinations into a systematic table to ensure none are missed",
+   "Explain why the total number of combinations equals the product of the options in each category"
+  ],
+  "needs": [
+   {
+    "id": "mt_XLP1IM3Qbb",
+    "name": "Long multiplication (age 10+)",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Lists haphazardly — random pairings, so meals are missed or duplicated and completeness cannot be judged",
+    "shows_as": "An unordered list with gaps or repeats; cannot answer 'have you found them all?'",
+    "next_move": "Hold one category fixed and run through the other in order; record in a grid so gaps show — 'found them all because I worked systematically'"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Predicts the total by ADDING the options — 3 + 4 = 7 — rather than multiplying, 3 × 4 = 12",
+    "shows_as": "Gives the total as 7 and does not connect it to the rows × columns of the grid",
+    "next_move": "Each of the 3 starters generates 4 meals, so 4 + 4 + 4 = 3 × 4 = 12; the filled grid's area is the count"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Changes both choices at once (e.g. only the diagonal S1M1, S2M2, S3M3), losing track of the remaining pairings",
+    "shows_as": "Produces one combination per starter and stops, missing the other pairings",
+    "next_move": "Fix one choice and vary the other FULLY before changing the fixed one; the grid shows the whole row must be filled"
+   }
+  ]
+ },
+ {
+  "id": "mt_i2F1nWxJjv",
+  "name": "Numbers on a number line",
+  "domain": "Algebra",
+  "ages": [
+   9,
+   14
+  ],
+  "description": "Understand inequalities as statements comparing expressions, represent solutions on a number line, and solve simple linear inequalities using the same inverse-operation methods as equations",
+  "evidence": [
+   "Write an inequality from a worded constraint (e.g., 'must be at least 12' → x ≥ 12)",
+   "Represent the solution set of an inequality on a number line with open or closed circles",
+   "Solve a one-step or two-step inequality such as 3x + 1 < 10"
+  ],
+  "needs": [
+   {
+    "id": "mt_AQcVRBddko",
+    "name": "Ordering Numbers to 1000",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_ehGS_uVSJv",
+    "name": "Inverse: addition undoes subtraction",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_GDG9_SZmsO",
+    "name": "Division as Unknown Factor",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_LpSuPgL31x",
+    "name": "Division as equal sharing",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_QhFEDyIwSO",
+    "name": "Solving Linear Equations",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_uDJY0X0hgo",
+    "name": "Ordering and comparing signed integers, decimals and fractions",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Confuses strict with inclusive circle style — reads the filled circle as x > −2, or draws an OPEN circle at 1 for 'at least 1' / a closed circle at 4 for 'less than 4'",
+    "shows_as": "The wrong circle style appears on read or draw; the boundary's inclusion does not match the symbol/words.",
+    "next_move": "Ask 'does −2 itself count as a solution?' — if yes, fill the circle; translate the symbol into words to separate > from ≥."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Reads the direction backwards — takes a closed circle with a right arrow as x ≤ −2, or shades the wrong side of the boundary",
+    "shows_as": "The arrow/shading covers the values that do NOT satisfy the inequality.",
+    "next_move": "Test a value on each side (is −5 ≥ −2? is 0 ≥ −2?) to fix which side belongs to the solution."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Treats the solution as a single value, not a set — marks only a dot at the boundary, or gives one number for x ≥ −2",
+    "shows_as": "Draws a point with no arrow/segment, or answers 'x = 1'.",
+    "next_move": "An inequality's solution is EVERY value in the range — mark several, then the arrow/segment; contrast with an equation's single answer."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Worded-boundary translation error — renders 'at least 1' as x > 1 (strict) rather than x ≥ 1, or 'less than 4' as ≤ 4",
+    "shows_as": "Uses strict symbols/open circles for 'at least/at most', or inclusive for 'more/less than'.",
+    "next_move": "Build a phrase→symbol table ('at least'→≥, 'at most'→≤, 'more/less than'→ strict) and test the boundary value against the words."
+   }
+  ]
+ },
+ {
+  "id": "mt_YFS7JFk64p",
+  "name": "Equations with Two Unknowns",
+  "domain": "Algebra",
+  "ages": [
+   10,
+   11
+  ],
+  "description": "Find pairs of numbers that satisfy an equation with two unknowns (e.g. find pairs (a, b) where a + b = 10 or 2a + b = 15)",
+  "evidence": [
+   "List all whole-number pairs (a, b) where a + b = 12 with a, b > 0",
+   "Find three pairs that satisfy 2x + y = 20",
+   "Explain systematically how to generate all integer solutions to a two-variable equation within a given range"
+  ],
+  "needs": [
+   {
+    "id": "mt_i9rJbuFO3p",
+    "name": "Writing Algebraic Equations",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Treats it like a single-answer equation — finds ONE pair and stops, as if a and b are unique unknowns to be solved for",
+    "shows_as": "Offers one pair as 'the answer' and is surprised that others also work",
+    "next_move": "Show it is a whole family of solutions — 'is there another pair? and another?'; fix a and step it through its values to reveal them all"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Searches unsystematically — jumps around, so pairs are missed or duplicated and completeness cannot be judged",
+    "shows_as": "Random order with gaps or repeats; cannot answer 'have you found them all?'",
+    "next_move": "Step one unknown through its values in order and record in a table; 'I know I have them all because I worked systematically'"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Ignores the constraints — includes 0, negatives, or non-whole values when only positive whole numbers are allowed",
+    "shows_as": "Lists pairs such as (0, 12) or (13, −1) or decimals despite the 'whole, greater than 0' condition",
+    "next_move": "Reread the constraint; it fixes which values of a are allowed and therefore how many pairs there are"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Mishandles the coefficient in 2x + y = 20, treating it as x + y = 20",
+    "shows_as": "Offers (3, 17) for 2x + y = 20 (which satisfies x + y = 20, not 2x + y = 20)",
+    "next_move": "Substitute the chosen x and compute y = 20 − 2x explicitly; the 2 doubles x before y is added"
+   }
+  ]
+ },
+ {
+  "id": "mt_nx4a3kH-59",
+  "name": "Designing number algorithms",
+  "domain": "Algebra",
+  "ages": [
+   10,
+   12
+  ],
+  "description": "Design and use algorithms with a sequence of steps, decisions with several alternatives (if / else-if / else) and repetition that apply rules to generate sets of numbers, implementing them in a flowchart, spreadsheet or visual program, and explain the patterns produced",
+  "evidence": [
+   "Design a flowchart that classifies each number from 1 to 30 as 'multiple of 3', 'multiple of 5', 'both' or 'neither' and repeats for every number",
+   "Implement 'start at 1; repeat 10 times: multiply by 2 and add 1' in a spreadsheet or block program and list the numbers made",
+   "Explain why every number generated by the 'multiply by 2 and add 1' algorithm is odd"
+  ],
+  "needs": [
+   {
+    "id": "mt_bZC-wqWX7Y",
+    "name": "Factor algorithms and spreadsheets",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "performance",
+    "pattern": "'Once a number matches the first if, I do not need to check whether both are true.'",
+    "shows_as": "Classifies 20 as only a multiple of 4 or 5. Source basis: Raspberry Pi Foundation, Our computing pedagogy, program comprehension, modelling and read/explore sections. The child-voice wording is an authored diagnostic adaptation, not a study quotation.",
+    "next_move": "Trace the overlap case and reorder conditions or record both truth values; do not confuse branch-order failure with lack of factor knowledge."
+   }
+  ]
+ },
+ {
+  "id": "mt_fxPtngwUfz",
+  "name": "Number Pattern Relationships",
+  "domain": "Algebra",
+  "ages": [
+   10,
+   12
+  ],
+  "description": "Generate two numerical patterns using two given rules; identify relationships between corresponding terms; form ordered pairs and graph them on a coordinate plane",
+  "evidence": [
+   "Generate sequences starting at 0 with rules 'add 3' and 'add 6'; observe terms in one are twice the other",
+   "Form ordered pairs from corresponding terms and plot them on a coordinate grid",
+   "Explain informally why the relationship between the two sequences holds"
+  ],
+  "needs": [
+   {
+    "id": "mt_A-FyLLLLzy",
+    "name": "Shape patterns",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_h0gJcSuwdL",
+    "name": "Ratio Problems",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_i5_HnoFOYw",
+    "name": "Coordinates (age 8+)",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Compares the two sequences additively — 'Rule B is 6 more than Rule A' — instead of multiplicatively ('twice')",
+    "shows_as": "Describes the relationship as an added amount, usually read off the first pair; it fails later because the gap grows (3, 6, 9, 12)",
+    "next_move": "Line up several corresponding pairs and ask 'is the gap the same or growing?'; the ×2 ratio is constant while the difference grows — compare 'how many times' not 'how many more', supported by a tape diagram"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Compares WITHIN one sequence (the +3 or +6 step) rather than between the corresponding terms of the two sequences",
+    "shows_as": "The answer is about how one sequence grows down its own row, not how B relates to A at the same position",
+    "next_move": "Point to a single column (say position 3): 'what is B here, what is A here, how do they compare?' — the comparison is vertical across the two rows, not horizontal"
+   },
+   {
+    "kind": "interference",
+    "pattern": "Reverses the ordered pair — plots (6, 3) instead of (3, 6), or counts up-then-across",
+    "shows_as": "Points sit on the wrong side of / below the intended line; the (x, y) order is not respected",
+    "next_move": "Re-establish the convention: the first number moves you ACROSS (Rule A, x), the second moves you UP (Rule B, y); re-plot one pair together"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Hunts for a single hidden rule connecting both sequences instead of generating each from its given rule",
+    "shows_as": "Invents a rule or looks for 'the pattern' rather than applying the two rules as given, then comparing",
+    "next_move": "The rules are GIVEN — generate each sequence directly from its own rule, THEN look for the relationship between them; you are not hunting a secret rule"
+   }
+  ]
+ },
+ {
+  "id": "mt_i9rJbuFO3p",
+  "name": "Writing Algebraic Equations",
+  "domain": "Algebra",
+  "ages": [
+   10,
+   12
+  ],
+  "description": "Express missing number problems algebraically using letters for unknowns; translate word problems into equations",
+  "evidence": [
+   "Write 'I think of a number, double it, and add 5 to get 17' as 2n + 5 = 17",
+   "Solve a one-step equation such as 3x = 24 and explain the reasoning",
+   "Express a word problem as an algebraic equation and find the unknown value"
+  ],
+  "needs": [
+   {
+    "id": "mt_4WaKWECpcv",
+    "name": "Writing Number Sentences",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_H4BfdHIdhD",
+    "name": "What a symbol stands for",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_jHgRQ4hR0g",
+    "name": "Order of operations",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Reversal error by word-order matching — writes 4c = d for '4 times as many cats as dogs', mapping the words straight onto symbols left-to-right.",
+    "shows_as": "For 'four times as many cats as dogs' the child writes 4c = d, and reads it back as 'four cats for every dog'; the equation fails a numerical test.",
+    "next_move": "Anchor to quantities: 'if there are 3 dogs, how many cats?' (12). Does 4c = d give that? Build a small table of values BEFORE writing the equation, then read the equation aloud to check it matches."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Letter-as-object / static comparison — treats c as 'cats' and the equals sign as correspondence, not the NUMBER of cats and equality.",
+    "shows_as": "Interprets 2n+5=17 as involving a thing called n rather than an unknown number; in translation uses letters as units/labels ('c cats').",
+    "next_move": "Restate every letter as 'the number of ___'; substitute a value to show the letter behaves like a number, not a name."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Mis-orders operations when translating a process — 'double it and add 5' written with the operations in the wrong order or notation reversed.",
+    "shows_as": "Writes something like n2+5, or applies the operations in reading order regardless of the process described.",
+    "next_move": "Rebuild the expression one step at a time with a function machine, capturing each operation in turn; connect to order of operations."
+   }
+  ]
+ },
+ {
+  "id": "mt_hBZwbst0ow",
+  "name": "Linear number sequences",
+  "domain": "Algebra",
+  "ages": [
+   10,
+   13
+  ],
+  "description": "Generate and describe constant-step (linear) number sequences whose terms include negative values (counting through and past zero) or whose step is a decimal, using signed-number and decimal addition and subtraction; state the term-to-term rule, continue the sequence and use the rule to find a later term",
+  "evidence": [
+   "Continue the sequence 2.5, 4.0, 5.5, ... and state the rule as 'add 1.5', calculating each decimal term",
+   "Continue the sequence 5, 2, −1, −4, ... past zero into negative values and state its rule as 'subtract 3'",
+   "Use the rule to find a later term of a sequence with negative values or a decimal step, e.g. the 6th term of 4, 1.5, −1, −3.5, ..."
+  ],
+  "needs": [
+   {
+    "id": "mt_A-FyLLLLzy",
+    "name": "Shape patterns",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_RVK655t391",
+    "name": "Measuring temperature",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_Vi4Vo5xs_g",
+    "name": "Decimals for Tenths & Hundredths",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_vXRzMbiPff",
+    "name": "Negative Numbers",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_W3VOAuFwVw",
+    "name": "Describing growing number patterns",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Thinks the sequence 'stops' at zero — that you cannot go below zero or that negative numbers are not real, so 5, 3, 1 halts or ends at 0",
+    "shows_as": "Refuses or fails to produce −1, −3; may say 'you can't go below zero' or write … 1, 0 and stop",
+    "next_move": "Confront with a temperature scale / number line with zero central and keep the equal hop going; below-zero numbers are real positions to the left of zero"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Reads or writes the negative sign wrongly — records the term as 1 instead of −1, or reads −13 as 13",
+    "shows_as": "The continued terms lose their minus signs even when the direction is right",
+    "next_move": "Show the raised minus for a negative number versus the subtraction sign, and place each term to the left of zero on the line"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "States the rule vaguely — 'it goes down' — dropping the amount, or gives the amount but not the starting number",
+    "shows_as": "Their stated rule cannot uniquely rebuild the sequence (many sequences 'go down')",
+    "next_move": "Require the form 'start at ___, add/subtract ___ each time' and test it by regenerating the given terms"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Fixates on the last term and imposes a familiar pattern instead of the constant step, e.g. 4, 7, 10, 13, 16 → 18 because 'they're even-ish'",
+    "shows_as": "The next term breaks the constant step and the justification cites a surface feature of the last number rather than the step between terms",
+    "next_move": "Check the step between EVERY pair, not just the last two; distinguish a miscount (a slip) from a misread rule (a misconception)"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Treats a decreasing sequence as a different kind, continuing it upward or getting the direction confused because they expect sequences to increase",
+    "shows_as": "Continues a decreasing sequence in the wrong direction, or can only describe increasing sequences confidently",
+    "next_move": "Frame decreasing as 'adding a negative each time' — the same structure; vary increasing and decreasing sequences side by side"
+   }
+  ]
+ },
+ {
+  "id": "mt_Jvg8X0N5u0",
+  "name": "Using Simple Formulae",
+  "domain": "Algebra",
+  "ages": [
+   10,
+   13
+  ],
+  "description": "Use simple formulae expressed in words or symbols to calculate values (e.g. perimeter = 2 × (length + width))",
+  "evidence": [
+   "Substitute values into P = 2(l + w) to find the perimeter of a rectangle",
+   "Use the formula for area of a triangle (A = 1/2 × b × h) given base and height values",
+   "Interpret a formula expressed in words and use it to compute an output"
+  ],
+  "needs": [
+   {
+    "id": "mt_4WaKWECpcv",
+    "name": "Writing Number Sentences",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_jHgRQ4hR0g",
+    "name": "Order of operations",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "interference",
+    "pattern": "Ignores the bracket / order of operations — computes 2(l + w) as 2×l + w, doubling only the length.",
+    "shows_as": "Writes 2×5 + 3 = 13 (or similar); only one dimension is doubled before the other is added.",
+    "next_move": "Bracket first — add length and width, THEN double; connect to perimeter as two lengths plus two widths traced round the shape."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Omits the ½ in a triangle's area — computes base × height and stops, giving the rectangle's area.",
+    "shows_as": "Answer is 24 (6×4) rather than 12; the ½ in the formula is not applied.",
+    "next_move": "Show the triangle as exactly half its enclosing rectangle by cutting/folding; stress that every operation written in the formula must be carried out."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Confuses perimeter and area, or the units — uses the wrong formula/quantity, or labels perimeter in cm².",
+    "shows_as": "Adds where the formula multiplies (or vice versa), or gives area with no square units / perimeter with cm².",
+    "next_move": "Separate the two ideas — perimeter is the distance round (cm), area is the space inside (cm²); read what the formula computes before using it."
+   }
+  ]
+ },
+ {
+  "id": "mt_vHzVa3SURC",
+  "name": "Substituting into Formulae",
+  "domain": "Algebra",
+  "ages": [
+   11,
+   12
+  ],
+  "description": "Substitute numerical values into formulae and expressions including scientific formulae; evaluate expressions by replacing variables with given values and computing the result using correct order of operations",
+  "evidence": [
+   "Substitute positive and negative values into algebraic expressions and evaluate",
+   "Substitute values into formulae involving multiple operations and powers",
+   "Use correct order of operations when evaluating expressions after substitution"
+  ],
+  "needs": [
+   {
+    "id": "mt_KwdjWEmMNo",
+    "name": "Algebraic Notation",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Concatenation — substitutes to form digits rather than multiply, e.g. treats 3a as '34' when a=4, or writes the coefficient beside the value.",
+    "shows_as": "Writes the coefficient and the substituted value side by side as a multi-digit number instead of multiplying (e.g. 3a² with a=5 becomes 3 then 25 written as '325' or similar).",
+    "next_move": "Return to notation: 3a means 3×a. Re-establish by expanding 3a as a+a+a for a small value, then rewrite the expression with explicit × signs before substituting."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Reads a² as a×2, e.g. a² with a=5 evaluated as 10 rather than 25.",
+    "shows_as": "Computes 5×2=10 (or 3×10) where the square is required; treats the exponent as a coefficient.",
+    "next_move": "Contrast a² and 2a with a=5 (25 vs 10) using an area square (5 by 5) beside a bar of length 10; rewrite a² as a×a explicitly before substituting."
+   },
+   {
+    "kind": "interference",
+    "pattern": "Ignores order of operations after substituting — works left-to-right, e.g. does the subtraction or the multiplication before the power.",
+    "shows_as": "Squares last, or evaluates 2+3a as (2+3)×4; the written steps show operations taken in reading order rather than powers→×÷→+−.",
+    "next_move": "Do NOT reteach substitution — the substitution was fine. Reteach order of operations on the resulting numerical expression: box each term first, resolve powers, then ×÷, then ±."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Mishandles a negative value — (−2)² evaluated as −4, or the bracket is dropped giving −2² = −4 (−x² vs (−x)² confusion).",
+    "shows_as": "For a=−2 writes (−2)²=−4, or drops the bracket entirely; the a=−2 answer comes out negative or otherwise wrong while a=5 was right.",
+    "next_move": "Insist on substituting inside brackets always; write (−2)×(−2) in full and connect to two-negatives-make-a-positive; contrast −2² with (−2)² explicitly."
+   }
+  ]
+ },
+ {
+  "id": "mt_KwdjWEmMNo",
+  "name": "Algebraic Notation",
+  "domain": "Algebra",
+  "ages": [
+   11,
+   13
+  ],
+  "description": "Use and interpret algebraic notation including: ab for a × b, 3y for y + y + y, a² for a × a, a/b for a ÷ b, coefficients as fractions, and brackets for grouping; read and write algebraic expressions fluently",
+  "evidence": [
+   "Read and interpret expressions using standard algebraic conventions for multiplication, division, and powers",
+   "Write algebraic expressions from word descriptions using correct notation",
+   "Understand that juxtaposition means multiplication and that a/b means a divided by b"
+  ],
+  "needs": [
+   {
+    "id": "mt_i9rJbuFO3p",
+    "name": "Writing Algebraic Equations",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_Jvg8X0N5u0",
+    "name": "Using Simple Formulae",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Writes/reads expressions left-to-right, ignoring order of operations (‘add 4 then multiply by 5’ written as 4 + n × 5 rather than 5(n+4))",
+    "shows_as": "For (b) writes 4 + n × 5 (or n + 4 × 5) and treats it as the same as (a); cannot say the two need different bracketing",
+    "next_move": "Substitute n = 5 into both readings and compare the values (45 vs 29). Show word ORDER doesn't set the order of operations — brackets do. Contrast 5(n+4) with 5n+4 explicitly."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Misreads the symbols: 3y as 3+y (or a two-digit number), a² as 2a or a×2",
+    "shows_as": "Reads 3y as 'three plus y' or 'thirty-y'; reads y² as 'two y' or 'y times two'",
+    "next_move": "Unfold each: 3y = y+y+y, y² = y×y; check by substituting y = 4 (3y = 12, y² = 16, NOT 7 or 8). Separate coefficient (multiplies) from power (repeated multiply)."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Treats the letter as an object/label ('n' = a name or thing) rather than a number, so cannot operate on it",
+    "shows_as": "Talks about n as 'the letter' or a label and is unsure it can be added/multiplied like a number; writes answers that keep the letter as a tag",
+    "next_move": "Reassert 'the letter is a hidden NUMBER'; substitute a value to make the operations concrete. Reteach letters-for-unknowns from KS2."
+   }
+  ]
+ },
+ {
+  "id": "mt_z5iwdZyeDr",
+  "name": "Algebraic Transformations",
+  "domain": "Algebra",
+  "ages": [
+   11,
+   13
+  ],
+  "description": "Model situations or procedures by translating them into algebraic expressions or formulae and by using graphs; move between word problems, algebraic representations, tables, and graphical representations",
+  "evidence": [
+   "Translate a word problem or real-world situation into an algebraic expression or formula",
+   "Construct a table of values from an algebraic rule",
+   "Plot the corresponding graph and interpret it in the context of the problem"
+  ],
+  "needs": [
+   {
+    "id": "mt_KwdjWEmMNo",
+    "name": "Algebraic Notation",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_QhFEDyIwSO",
+    "name": "Solving Linear Equations",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Reversal error (word-order mirroring) — writes 6S = T, placing the multiplier on the wrong variable so the words' order is copied rather than the relationship",
+    "shows_as": "The equation is 6S = T (or 6S = P); the table then gives fractional or shrinking student numbers.",
+    "next_move": "Test with numbers — 'if there are 2 teachers, how many students? Does your equation give 12?' — the contradiction drives the flip to S = 6T."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Letter-as-label — treats S as 'students' and T as 'teachers' (objects) rather than the NUMBER of each, so cannot substitute a value",
+    "shows_as": "Says 'S stands for students' and stalls when asked to put a number in; cannot fill the table.",
+    "next_move": "Redefine as 'S = the NUMBER of students' and substitute a value to make the letter a quantity."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Mirrors word order over structure — builds the expression in the order the words appear regardless of meaning (e.g. 'add 5 then double' → 2n + 5 instead of 2(n + 5))",
+    "shows_as": "Missing or misplaced brackets; the structure follows the sentence, not the operations' order.",
+    "next_move": "Parse the relationship's structure and bracket accordingly; check the result with a number."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Reads the table/graph as isolated points, not a relationship — fills values but cannot describe the line or its meaning",
+    "shows_as": "Completes the table but cannot say the graph is a straight line through the origin or what its steepness means.",
+    "next_move": "Join consecutive points, describe the constant rate, and interpret the gradient in context (students per teacher)."
+   }
+  ]
+ },
+ {
+  "id": "mt_nNNVrLqPW3",
+  "name": "Collecting Like Terms",
+  "domain": "Algebra",
+  "ages": [
+   11,
+   13
+  ],
+  "description": "Simplify algebraic expressions by collecting like terms — combine terms with the same variable and power (e.g., 3a + 2b + 5a = 8a + 2b) while maintaining equivalence",
+  "evidence": [
+   "Identify like terms in an algebraic expression",
+   "Combine like terms involving positive and negative coefficients",
+   "Simplify expressions involving multiple variables and constant terms"
+  ],
+  "needs": [
+   {
+    "id": "mt_g_fkAqmz72",
+    "name": "Expressions & Equations Vocabulary",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Conjoins unlike terms to force closure — '3a + 2b must make 5ab' or 'there has to be a proper answer' — because an open expression feels unfinished (documented: only ~41% of Year 9 accept e+f+g = 8+g; 'ab feels finished, a+b feels like an unfinished sum').",
+    "shows_as": "Merges a-terms and b-terms into a single term (5ab), or insists on reducing to one number; says the expression 'isn't finished' until it is one item.",
+    "next_move": "Use a quantities context (4 apples + 3 bananas is not '7 abananas') and tiles that refuse to merge; establish explicitly that 6a + 2b + 5 IS the answer — an expression can be an object, not an instruction."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Combines same-letter, different-power terms — treats 3a and 2a² as like, giving 5a² or 5a³.",
+    "shows_as": "Adds coefficients of a and a² together; groups a with a² when sorting.",
+    "next_move": "Like terms need the SAME letter AND the same power; contrast a (a bar) with a² (a square) so they are visibly different objects that cannot pool."
+   },
+   {
+    "kind": "interference",
+    "pattern": "Loses a sign when collecting — reads −b as +b, or mishandles a negative coefficient, e.g. 3b − b → 4b.",
+    "shows_as": "The sign attached to a term is dropped or flipped in the working; b-total comes out too large.",
+    "next_move": "Do not reteach collecting — attach each sign to its own term first (the − belongs to the b), then combine signed coefficients; rehearse directed-number addition in place."
+   }
+  ]
+ },
+ {
+  "id": "mt_hVpGOEz2kG",
+  "name": "Coordinates (age 11+)",
+  "domain": "Algebra",
+  "ages": [
+   11,
+   13
+  ],
+  "description": "Plot and read coordinates in all four quadrants of the Cartesian plane, using positive and negative x- and y-values to describe positions precisely",
+  "evidence": [
+   "Plot points with negative coordinates accurately in all four quadrants",
+   "Identify the quadrant a point belongs to from its coordinate signs",
+   "Read coordinates from a graph including fractional and negative values"
+  ],
+  "needs": [
+   {
+    "id": "mt_i5_HnoFOYw",
+    "name": "Coordinates (age 8+)",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_R4AY0LKxfl",
+    "name": "Coordinates (age 10+)",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_snlqRCiA1R",
+    "name": "Plotting points in the first quadrant",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_uDJY0X0hgo",
+    "name": "Ordering and comparing signed integers, decimals and fractions",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Reverses the ordered pair, plotting (y, x): counts the vertical value first, so A(3,-2) lands where (-2,3) belongs — second quadrant instead of fourth",
+    "shows_as": "Watch the order of counting: A and B land in the wrong quadrants, mirrored across the diagonal from where they belong.",
+    "next_move": "Reteach the convention against the origin — 'x is the corridor, count that first, then y up or down the stairs' — using the horizontal number line the child already orders."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Sign/direction error for negatives: right-count is correct but counts up instead of down for a negative y (or left/right wrong for negative x), landing the point in the wrong side",
+    "shows_as": "B(-4,1) or C(-2,-3) lands in an adjacent quadrant; the negative is counted in the positive direction.",
+    "next_move": "Rebuild the axes as two number lines through zero and count the negative on the line first, then transfer that direction onto the grid."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Misreads the scale: on the read-back, states (3, 2) for a point that is 3 and 2 grid-lines along axes that go up in 2s (true value (6, 4)) — treats each line as one unit",
+    "shows_as": "Read-back value is exactly half (or a fraction) of the true value; child ignores the axis interval.",
+    "next_move": "Before reading, ask 'what is one grid line worth on this axis?' Scaffold the count in the correct units; the concept is intact, only the scale was overlooked."
+   }
+  ]
+ },
+ {
+  "id": "mt_FX4a2Q8XXN",
+  "name": "Expanding Single Brackets",
+  "domain": "Algebra",
+  "ages": [
+   11,
+   13
+  ],
+  "description": "Expand (multiply out) a single term over a bracket using the distributive property, e.g., 3(2x + 5) = 6x + 15; expand expressions involving negative multipliers",
+  "evidence": [
+   "Multiply a single positive term over a bracket to expand the expression",
+   "Multiply a negative term over a bracket, correctly handling signs",
+   "Combine expanding brackets with collecting like terms to simplify fully"
+  ],
+  "needs": [
+   {
+    "id": "mt_nNNVrLqPW3",
+    "name": "Collecting Like Terms",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Distributes over the first term only — 3(2x+5) → 6x+5 — the second inside term is copied across unchanged (documented: students judge 2(n+3)=2n+3 to be correct).",
+    "shows_as": "Only the first inside term is multiplied; the constant (or second term) appears unchanged in the answer.",
+    "next_move": "Draw the rectangle: the multiplier is one side and covers BOTH regions; draw an arrow from the 3 to each inside term. Show 3(2x+5) = 3×2x + 3×5."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Sign error with a negative multiplier — −2(x−4) → −2x−8 — the sign of the second term is not flipped.",
+    "shows_as": "Second term keeps its inside sign, or a negative multiplier is applied to only the first term's sign; −2×−4 is written as −8.",
+    "next_move": "Write the multiplication with brackets and signs shown: (−2)×(−4) = +8; connect to two-negatives-make-a-positive; check by substituting x=0."
+   },
+   {
+    "kind": "interference",
+    "pattern": "Confuses multiplication with addition — 3(2x+5) → 3+2x+5, or folds the multiplier into the coefficient as 3×2x = 5x.",
+    "shows_as": "The outside number is added to inside terms, or coefficients are added rather than multiplied.",
+    "next_move": "Re-establish that a number against a bracket means multiply; rewrite 3(2x+5) as 3×(2x+5); check by substitution."
+   }
+  ]
+ },
+ {
+  "id": "mt_g_fkAqmz72",
+  "name": "Expressions & Equations Vocabulary",
+  "domain": "Algebra",
+  "ages": [
+   11,
+   13
+  ],
+  "description": "Understand and use the concepts and vocabulary of expressions, equations, inequalities, terms, and factors; distinguish between an expression (no equals sign), an equation (equals sign), and an inequality (inequality sign)",
+  "evidence": [
+   "Define and distinguish between expression, equation, and inequality",
+   "Identify terms, coefficients, and factors in algebraic expressions",
+   "Use the vocabulary of algebra precisely in mathematical discussions"
+  ],
+  "needs": [
+   {
+    "id": "mt_KwdjWEmMNo",
+    "name": "Algebraic Notation",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Calls an expression an equation and expects to 'solve' it — 'it's an equation, so a = something' — cannot say what is missing (documented as students writing expressions when asked for equations).",
+    "shows_as": "Labels the bare 2a+3 an equation and starts trying to find a value of a, or cannot point to the equals sign as what an equation must have.",
+    "next_move": "Put the matched pair 2a+3 and 2a+3=11 side by side; ask what changed and what you can now do that you could not before. Establish that the '=' is what turns a value into a statement to test."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Operational reading of the equals sign — '= means work out the answer' — so treats an equation as an instruction and is uneasy with 8 = 3 + 5 or 3 + 4 = _ + 2.",
+    "shows_as": "Describes 2a+3=11 as 'do 2a+3 and the answer is 11' rather than 'the two sides are the same'; rejects a reversed or two-sided equality as 'backwards' or 'wrong way round'.",
+    "next_move": "Use a balance scale: both sides name the same amount. Deliberately present 7 = 3 + 4 and 3 + 4 = _ + 2 and discuss why they are legitimate."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Conjoins terms / treats letters as objects, so miscounts terms or reads 3a + 2b as one quantity (or '5ab').",
+    "shows_as": "When asked how many terms are in 5x − 2y + 7, gives one or two, or merges 3a+2b; misreads the coefficient of y as 2 rather than −2 (drops the sign).",
+    "next_move": "Box each term WITH its sign; count the boxes. Contrast 3a+2b (two terms, cannot combine) with 3a+2a (like terms). Re-establish that a letter stands for a number, not a labelled object."
+   }
+  ]
+ },
+ {
+  "id": "mt_yXO7lQ9Yn7",
+  "name": "Generating Sequences",
+  "domain": "Algebra",
+  "ages": [
+   11,
+   14
+  ],
+  "description": "Generate terms of a sequence from a term-to-term rule (e.g., 'add 3 each time') or a position-to-term rule (e.g., '2n + 1'), and identify whether a sequence is arithmetic, geometric, or neither",
+  "evidence": [
+   "Continue a sequence given a term-to-term rule involving addition, subtraction, or multiplication",
+   "Generate the first five terms from a position-to-term formula such as 3n − 2",
+   "Classify sequences as arithmetic (constant difference), geometric (constant ratio), or other"
+  ],
+  "needs": [
+   {
+    "id": "mt_hBZwbst0ow",
+    "name": "Linear number sequences",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_vHzVa3SURC",
+    "name": "Substituting into Formulae",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Applies the position rule as a term-to-term instruction — reads 3n−2 as 'start at 3, subtract 2' and writes 3, 1, −1, … instead of substituting n.",
+    "shows_as": "The first term is not 1; the terms do not match a substitution check for n = 1, 2, 3.",
+    "next_move": "Write n = 1, 2, 3 explicitly and substitute each into 3n−2 under its position; use a position→term table so the formula is read as 'multiply the position by 3, then subtract 2'."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Classifies by 'it goes up' alone — calls 1, 4, 9, 16 arithmetic because it increases, or cannot tell geometric from arithmetic.",
+    "shows_as": "Sorts by direction rather than by a constant difference vs a constant ratio; misses that 1, 4, 9, 16 has a changing difference (3, 5, 7).",
+    "next_move": "Have the child write the differences row and the ratios row under each sequence; the row that stays constant names the type, and if neither is constant it is 'other'."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Confuses 'multiples of 3' with 'increases by 3' — expects 3n−2 to produce multiples of 3, or expects any '+3' sequence to be the 3-times table.",
+    "shows_as": "Checks terms against the 3-times table, or is surprised that 1, 4, 7, 10 increases by 3 yet contains no multiples of 3.",
+    "next_move": "Generate 3n (3, 6, 9, …) and 3n−2 (1, 4, 7, …) side by side; both increase by 3 but only one is the multiples sequence."
+   }
+  ]
+ },
+ {
+  "id": "mt_HRKzwEQJgO",
+  "name": "Nth-Term Rules",
+  "domain": "Algebra",
+  "ages": [
+   11,
+   14
+  ],
+  "description": "Find the nth-term expression for an arithmetic sequence by identifying the common difference and the zero-term, and use it to determine any term in the sequence or test whether a given number belongs to the sequence",
+  "evidence": [
+   "Derive the nth-term rule for an arithmetic sequence such as 3, 7, 11, 15, … as 4n − 1",
+   "Use an nth-term formula to find the 50th or 100th term without listing all preceding terms",
+   "Determine whether a given number (e.g., 99) is a term in a specified arithmetic sequence"
+  ],
+  "needs": [
+   {
+    "id": "mt_QhFEDyIwSO",
+    "name": "Solving Linear Equations",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_yXO7lQ9Yn7",
+    "name": "Generating Sequences",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Uses the common difference as the whole rule: writes n + 4 (or 'add 4') for the nth term because each term goes up by 4",
+    "shows_as": "Their rule gives 5, 6, 7, … at n = 1, 2, 3 rather than 3, 7, 11 — but they typically do not substitute to check",
+    "next_move": "Have them substitute n = 1, 2, 3 into n+4 and see it starts at 5 and steps by 1; contrast with 4n (right step, wrong start) then adjust the constant to −1"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Right coefficient, wrong constant: writes 4n (forgets the −1) or 4n + 3 (uses the FIRST term as the constant instead of the zeroth term)",
+    "shows_as": "4n gives 4, 8, 12; 4n+3 gives 7, 11, 15 (off by one position) — they never step back to the zeroth term",
+    "next_move": "Find the zeroth term by going back one step before the first (3 − 4 = −1); the constant is the term at n = 0, not the first term"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Whole-object / multiply-a-term: finds the 100th term by taking the 10th term and multiplying by ten, or claims the 10th term is twice the 5th",
+    "shows_as": "Their 100th term does not match the rule's value; the method only works when the line passes through the origin (0,0)",
+    "next_move": "Plot the terms — doubling the position does not double the term unless the graph passes through (0,0); use the position rule and substitute"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Wrong sign for a decreasing sequence: for 10, 6, 2, −2 writes 4n + 6 (difference read as +4) instead of −4n + 14",
+    "shows_as": "The rule generates the first term correctly but not subsequent terms; they treat the difference as positive because they see '4' between terms",
+    "next_move": "The coefficient of n is the SIGNED difference; a decreasing sequence has a negative coefficient; verify by substituting n = 1, 2, 3"
+   },
+   {
+    "kind": "performance",
+    "pattern": "Decides membership by how the number looks (it is odd, or 'looks like the others') instead of solving the rule = target equation",
+    "shows_as": "Says 101 is in the sequence without solving; performs no whole-number-position check",
+    "next_move": "Scaffold, do not reteach the concept: set the rule equal to the target and solve; a term exists only when n comes out a whole number"
+   }
+  ]
+ },
+ {
+  "id": "mt_QhFEDyIwSO",
+  "name": "Solving Linear Equations",
+  "domain": "Algebra",
+  "ages": [
+   11,
+   14
+  ],
+  "description": "Use algebraic methods to solve linear equations in one variable, including equations that require rearrangement, expanding brackets, and collecting terms on both sides; solve equations with rational number coefficients",
+  "evidence": [
+   "Solve one-step and two-step linear equations in one variable",
+   "Solve equations requiring expansion of brackets and collection of like terms",
+   "Solve equations with the unknown on both sides and with fractional or negative coefficients"
+  ],
+  "needs": [
+   {
+    "id": "mt_FX4a2Q8XXN",
+    "name": "Expanding Single Brackets",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_i9rJbuFO3p",
+    "name": "Writing Algebraic Equations",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_vHzVa3SURC",
+    "name": "Substituting into Formulae",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_VUQNveSYjQ",
+    "name": "Using inverse operations",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Treats subtraction as commutative / rejects negatives — solves 5−x=6 as if it were x−5=6 to get x=11, or insists 'you can't take x from 5 to make 6' and stops.",
+    "shows_as": "Writes x=11, or abandons the problem as impossible; does not consider a negative solution.",
+    "next_move": "Substitute x=11 to show 5−11=−6≠6; rewrite as −x=1 and use a number line to reach x=−1; establish that 5−x is not x−5."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Run-on / operational equals sign — writes 5−x=6=x=−1 or 3x−5=2x=x=5, using '=' to mean 'and then' rather than 'is equal to'.",
+    "shows_as": "A single strung-together line whose equalities are not actually true when read left to right.",
+    "next_move": "One equation per line; read the written maths aloud left-to-right — 'does 6 really equal x?'; rewrite as a vertical chain of true equalities."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Mishandles the unknown on both sides — for 8x−6=2x either stops at 'these aren't like terms' or subtracts wrongly (e.g. treats 8x−6 as 2x).",
+    "shows_as": "Does not subtract 2x from both sides; leaves the unknown on both sides or mis-collects.",
+    "next_move": "Use the balance model to remove 2x from each side, reaching 6x−6=0; then isolate x; check by substitution."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Operates on one side only — changes one side without doing the same to the other, unbalancing the equation.",
+    "shows_as": "A line where one side has been altered (a term added/removed) but the other has not, yet an '=' is kept.",
+    "next_move": "Balance-scale model — every operation must act on both pans or the scale tips; redo the step on both sides."
+   }
+  ]
+ },
+ {
+  "id": "mt_uESbzWCZIq",
+  "name": "Factorising Expressions",
+  "domain": "Algebra",
+  "ages": [
+   12,
+   13
+  ],
+  "description": "Factorise algebraic expressions by taking out common factors — identify the highest common factor of all terms and write the expression as a product, e.g., 6x + 9 = 3(2x + 3)",
+  "evidence": [
+   "Identify the highest common factor of all terms in an expression",
+   "Write the factorised form as a product of the HCF and a bracket",
+   "Check factorisation by expanding the brackets back out"
+  ],
+  "needs": [
+   {
+    "id": "mt_FX4a2Q8XXN",
+    "name": "Expanding Single Brackets",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Takes a common factor that is not the highest — 12x+8 → 2(6x+4) — stopping before it is fully factorised.",
+    "shows_as": "The bracket still contains terms with a common factor (6x+4 both divide by 2); the pulled-out number is smaller than the HCF.",
+    "next_move": "Ask 'is there still a number that divides everything inside the bracket?'; find the HCF of the coefficients first (prime factors), then factorise in one step."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Drops or fails to divide a term — 6x+9 → 3(2x) losing the 9, or 3(2x+9) with the 9 not divided.",
+    "shows_as": "A term is missing from the bracket, or a term inside was not divided by the factor; expanding back does not give the original.",
+    "next_move": "Reteach via the inverse: EVERY original term must be the factor times its bracket entry; divide each term and check by expanding the answer back to 6x+9."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Gives a factorisation but never checks, so an error stands — does not expand the product back to test it.",
+    "shows_as": "Presents an answer that does not expand to 12x+8 with no attempt to verify; the method is known but the check is skipped.",
+    "next_move": "Scaffold the expand-back habit (don't reteach factorising): 'multiply your answer out — do you get what you started with?' Make the check a routine final step."
+   }
+  ]
+ },
+ {
+  "id": "mt_WBdHkc2HTf",
+  "name": "Linear Function Graphs",
+  "domain": "Algebra",
+  "ages": [
+   12,
+   14
+  ],
+  "description": "Recognise that a linear function produces a straight-line graph, understand the relationship between an equation of the form y = mx + c and its graphical representation, and interpret gradient and y-intercept in context",
+  "evidence": [
+   "Explain that changing m in y = mx + c alters the steepness and direction of the line",
+   "Identify the y-intercept of a line from its equation and from its graph",
+   "Determine whether a given equation will produce a straight line or a curve"
+  ],
+  "needs": [
+   {
+    "id": "mt_hVpGOEz2kG",
+    "name": "Coordinates (age 11+)",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_vHzVa3SURC",
+    "name": "Substituting into Formulae",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_z5iwdZyeDr",
+    "name": "Algebraic Transformations",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Slope-height confusion: 'Maggie is faster because her line is higher up the graph at 5 seconds' — reads vertical position as speed rather than steepness",
+    "shows_as": "Chooses Maggie and justifies by how high her line sits, not by how steep it is.",
+    "next_move": "Take two points on each line and compute distance-per-second together; show that the steeper line overtakes, so steepness (not height) is speed."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Graph-as-picture / iconic: reads the line as a literal picture of the route (a rising line means the runner went uphill; a steeper line means a steeper hill)",
+    "shows_as": "Talks about hills, going up, or the shape of the track rather than distance-over-time; may pick the 'steeper hill' reading.",
+    "next_move": "Ask the classic MAP prompt: 'If someone walked in a circle around their home, what would the graph look like?' Contrast a picture of the route with a record of distance over time."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Gradient/intercept swap: when reading an equation like d = 6t + 10, names c (the 10) as the speed or m (the 6) as the starting distance",
+    "shows_as": "Surfaces on the follow-up equation probe, not the runners graph: the child attaches 'speed' to the wrong number.",
+    "next_move": "Bind each parameter with the slider — change c only and the steepness is untouched; change m only and the line pivots — then re-read the equation."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Believes all equations give straight lines: expects y = x^2 to be straight and is surprised by the curve",
+    "shows_as": "Surfaces on the POE / follow-up, not the runners graph: predicts 'straight' for y = x^2 because 'it's an equation like the others'.",
+    "next_move": "Build a table for y = x^2 alongside y = 2x + 1 and plot both; the curvature is discovered, and 'straight' becomes a property that depends on the equation."
+   }
+  ]
+ },
+ {
+  "id": "mt_-3udyo6VyB",
+  "name": "Plotting Linear Graphs",
+  "domain": "Algebra",
+  "ages": [
+   12,
+   14
+  ],
+  "description": "Plot linear graphs by generating a table of values, reduce a two-variable linear equation to the form y = mx + c, and calculate gradients from two points on a line",
+  "evidence": [
+   "Generate a table of (x, y) values for a linear equation and plot the points accurately",
+   "Rearrange an equation such as 2x + 3y = 12 into the form y = mx + c",
+   "Calculate the gradient between two coordinate points using rise over run"
+  ],
+  "needs": [
+   {
+    "id": "mt_3qrCtdoVAU",
+    "name": "Simple formulae",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_WBdHkc2HTf",
+    "name": "Linear Function Graphs",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Rise/run inverted: computes run-over-rise, giving gradient 2/4 = 1/2 by dividing the horizontal change by the vertical",
+    "shows_as": "States a gradient that is the reciprocal of the true value (1/2 instead of 2).",
+    "next_move": "Label the triangle 'rise' (up) and 'run' (across) and rehearse the phrasing 'how much UP for each one ACROSS' so the numerator is fixed as the vertical change."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Gradient sign error: gives +2 for a falling line, or draws a line rising to the right when asked for gradient -2",
+    "shows_as": "The drawn 'gradient -2' line climbs left-to-right, or a falling line is reported with a positive gradient.",
+    "next_move": "Tie sign to direction explicitly — negative gradient means downhill left-to-right — and check the drawn line against a known falling example."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Scale-dependence: judges gradient from the line's visual angle, and changes the answer when the same line is redrawn on a stretched or squashed scale",
+    "shows_as": "Gradient answer shifts when the axis scale changes, or is estimated 'by eye' rather than counted in units.",
+    "next_move": "Insist on counting rise and run in axis units, not degrees; place the same line on two scales and show the counted ratio is unchanged."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Rearrangement error to y = mx + c: given 2x + 3y = 12 writes y = 12 - 2x (failing to divide every term by 3) or slips a sign, then reads the wrong gradient",
+    "shows_as": "On the equation follow-up, extracts a gradient inconsistent with the plotted line because the rearrangement dropped the ÷3 or flipped a sign.",
+    "next_move": "Scaffold the inverse operations one at a time — subtract 2x from both sides, then divide EVERY term by 3 — treating this as an algebra lapse, not a graph misconception."
+   }
+  ]
+ },
+ {
+  "id": "mt_3qrCtdoVAU",
+  "name": "Simple formulae",
+  "domain": "Algebra",
+  "ages": [
+   12,
+   14
+  ],
+  "description": "Understand and use standard mathematical formulae; rearrange formulae to change the subject, performing inverse operations to isolate a different variable",
+  "evidence": [
+   "Identify the subject of a given formula",
+   "Use inverse operations to rearrange a formula to make a different variable the subject",
+   "Rearrange formulae involving multiple steps including fractions and powers"
+  ],
+  "needs": [
+   {
+    "id": "mt_QhFEDyIwSO",
+    "name": "Solving Linear Equations",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_vHzVa3SURC",
+    "name": "Substituting into Formulae",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_VUQNveSYjQ",
+    "name": "Using inverse operations",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Applies the inverse to only part of the side — writes x = y − c/m, dividing only the last term by m instead of the whole (y − c)",
+    "shows_as": "The rearranged form has m under only the c-term; the numeric check returns the wrong x.",
+    "next_move": "Bracket the whole side before dividing: (y − c) ÷ m; the numeric check fails on the flawed version, forcing the correction."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "'Swap side, swap sign' over-generalised — moves a MULTIPLIED term by changing its sign (y = mx → x = y − m) instead of dividing",
+    "shows_as": "A factor is subtracted rather than divided when moved across.",
+    "next_move": "Name the operation attaching m to x (multiplication) and undo it with its true inverse (division), not a sign change."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Sign error moving a term — y = mx + c → x = (y + c)/m, adding c instead of subtracting it",
+    "shows_as": "The constant's sign is wrong in the rearranged form; the numeric check is off by 2c/m.",
+    "next_move": "Undo +c with −c on both sides and confirm with the substitution check."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Mishandles the subject when it is in a denominator or appears twice — fails to multiply up to clear the fraction or to factor the subject out",
+    "shows_as": "Given a formula with the subject in a denominator or on both sides, the child cannot isolate it and abandons or mis-cancels.",
+    "next_move": "Multiply through to clear the denominator, or collect the subject's terms and factor it out; scaffold the harder structure."
+   }
+  ]
+ },
+ {
+  "id": "mt_Yw27nweoTj",
+  "name": "Estimating answers (age 13+)",
+  "domain": "Algebra",
+  "ages": [
+   13,
+   14
+  ],
+  "description": "Use graphs of linear and quadratic functions to estimate output values for given inputs, find approximate solutions to equations, and interpret graphical information in real-world contexts",
+  "evidence": [
+   "Read off an approximate y-value for a given x from a plotted curve",
+   "Find approximate solutions to an equation by identifying where a graph crosses the x-axis or another line",
+   "Interpret a real-world graph (e.g., distance–time) to answer contextual questions"
+  ],
+  "needs": [
+   {
+    "id": "mt_-3udyo6VyB",
+    "name": "Plotting Linear Graphs",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_GZuoYaDdWd",
+    "name": "Quadratic Graphs",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "performance",
+    "pattern": "Stops at the first crossing, missing the second root ('y = 0 when x = 2')",
+    "shows_as": "Gives only x = 2 for part (b), or only one x for part (c), ignoring the symmetric partner.",
+    "next_move": "Point to the other branch — 'does the curve sit on the x-axis anywhere else?' — and use the symmetry; scaffold rather than reteach."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Reads against the wrong scale, treating each square as one unit when the axis says otherwise",
+    "shows_as": "Read-off values are inconsistent with the labelled axis — e.g. halved or doubled.",
+    "next_move": "State the scale aloud before each read and count grid units deliberately."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Insists on a single exact value, refusing to give an estimate or a range for a point between grid lines",
+    "shows_as": "Writes 'y = 2' as if exact, or an over-precise 'y = 2.247', ignoring that the reading lies between grid lines.",
+    "next_move": "Model reading a band ('between 2 and 2.5, so about 2.25'); the goal is a sensible estimate."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Reads off the wrong axis / crossing: for 'y = 0' gives the y-intercept (−4, where the curve meets the y-axis) instead of the x-axis crossings",
+    "shows_as": "Answers part (b) with −4 or (0, −4) rather than x = ±2.",
+    "next_move": "Clarify 'y = 0 means the height is zero — where does the curve actually sit ON the x-axis?'; mark that axis."
+   }
+  ]
+ },
+ {
+  "id": "mt_KhS7K1Mgrw",
+  "name": "Expanding Double Brackets",
+  "domain": "Algebra",
+  "ages": [
+   13,
+   14
+  ],
+  "description": "Expand products of two or more binomials, e.g., (x + 3)(x - 2) = x² + x - 6, using the grid method or FOIL; simplify the result by collecting like terms",
+  "evidence": [
+   "Expand the product of two binomials using a systematic method (grid or FOIL)",
+   "Collect like terms after expansion to simplify the result",
+   "Expand products involving negative terms correctly"
+  ],
+  "needs": [
+   {
+    "id": "mt_FX4a2Q8XXN",
+    "name": "Expanding Single Brackets",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_nNNVrLqPW3",
+    "name": "Collecting Like Terms",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Multiplies only the first terms and the last terms, missing the two middle cross-products — (x + 3)(x − 2) → x² − 6",
+    "shows_as": "The answer has no x term; only two of the four products are present",
+    "next_move": "Use the grid: a product of two binomials has FOUR cells — show the two empty middle cells (−2x and +3x); every term must multiply every term"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Squares each term of a squared bracket: (a + 3)² → a² + 9, forgetting the 2ab middle term",
+    "shows_as": "A squared bracket produces only two terms with no middle term",
+    "next_move": "Rewrite (a + 3)² as (a + 3)(a + 3) and grid it — the two identical middle cells give 3a + 3a = 6a; verify with a = 2 (25, not 13)"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Sign error with a negative term — uses a false 'keep the same sign in the middle' rule or drops the minus on a cross-product",
+    "shows_as": "A cross-product or the constant carries the wrong sign (e.g. +6 instead of −6, or wrong middle sign)",
+    "next_move": "Multiply the signed terms explicitly (+3 × −2 = −6); there is no shortcut rule for the middle sign — shore up directed-number fluency"
+   },
+   {
+    "kind": "performance",
+    "pattern": "Gets all four products but leaves them uncollected (x² + 3x − 2x − 6) or miscollects the middle like-terms",
+    "shows_as": "Four terms remain, or the middle coefficient is wrong after collecting",
+    "next_move": "Scaffold the final step, do not reteach expanding: collect the two middle like-terms (−2x + 3x = +x); simplifying is a required last step"
+   }
+  ]
+ },
+ {
+  "id": "mt_GZuoYaDdWd",
+  "name": "Quadratic Graphs",
+  "domain": "Algebra",
+  "ages": [
+   13,
+   14
+  ],
+  "description": "Recognise that quadratic functions produce curved (parabolic) graphs, distinguish them from linear graphs, and use plotted quadratic graphs to estimate values and find approximate solutions",
+  "evidence": [
+   "Explain why x² produces a U-shaped curve rather than a straight line",
+   "Plot a simple quadratic such as y = x² − 4 from a table of values",
+   "Read approximate solutions from a quadratic graph (e.g., where y = 0)"
+  ],
+  "needs": [
+   {
+    "id": "mt_-3udyo6VyB",
+    "name": "Plotting Linear Graphs",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Squares negatives wrongly — '(−3)² is −9' — so draws the left branch descending below the axis and loses the symmetry",
+    "shows_as": "Sketches the left half going down into negative y, or a straight diagonal through the origin; says 'minus three squared is minus nine'.",
+    "next_move": "Rehearse (−3)×(−3) = +9 on two or three values, replot those points at equal height to their positive partners, and fold the paper to reveal the symmetry."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Expects a straight line, conflating a quadratic with a linear function ('it's an equation, so it's a line')",
+    "shows_as": "Draws a straight line for y = x² and treats it like y = x; the sketch has no curvature.",
+    "next_move": "Plot y = x and y = x² from the same table side by side; the x² column does not go up in constant steps, so its graph cannot be straight."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Joins the plotted points with straight line segments, making a jagged V or zig-zag instead of a smooth curve",
+    "shows_as": "Connects the points with a ruler; the 'curve' is a sequence of straight chords.",
+    "next_move": "Add intermediate x-values (0.5, 1.5, 2.5) so the bending between points is forced; this is a drawing habit to scaffold, not a concept to reteach."
+   }
+  ]
+ },
+ {
+  "id": "mt_mqgu72aCMz",
+  "name": "Simultaneous Equations",
+  "domain": "Algebra",
+  "ages": [
+   13,
+   14
+  ],
+  "description": "Understand that two linear equations can be solved simultaneously by finding the point where their graphs intersect, and interpret this graphically and algebraically as the pair of values satisfying both equations",
+  "evidence": [
+   "Explain that the intersection of two lines represents values satisfying both equations",
+   "Find the approximate solution to a pair of simultaneous equations by reading a graph",
+   "Verify a proposed solution by substituting into both equations"
+  ],
+  "needs": [
+   {
+    "id": "mt_-3udyo6VyB",
+    "name": "Plotting Linear Graphs",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_QhFEDyIwSO",
+    "name": "Solving Linear Equations",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_YFS7JFk64p",
+    "name": "Equations with Two Unknowns",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Uses only one equation — accepts any pair that fits one equation as the solution, without testing the other",
+    "shows_as": "Says the pupil is right, or offers a pair satisfying just one equation; never substitutes into the second.",
+    "next_move": "Force the contradiction: 'Put x = 4 into the SECOND equation — what y does it demand? It wants 7, but the first wanted 5. Both cannot be true, so x = 4 is not the solution.'"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Treats the solution as where a single line crosses an axis, rather than where the two lines cross each other",
+    "shows_as": "Reads an intercept — e.g. where y = x + 1 meets the y-axis, (0, 1) — as 'the solution'.",
+    "next_move": "Distinguish 'a line crossing the axis' (one equation) from 'the two lines crossing each other' (both equations); mark the meeting point of the two lines."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Gives only one value instead of the pair — answers 'x = 2' and stops",
+    "shows_as": "States a single number and omits the matching y.",
+    "next_move": "A solution to a two-variable system is a PAIR; ask 'and what is y at that point?' — scaffold, do not reteach."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Trusts an inaccurately plotted intersection without checking by substitution",
+    "shows_as": "Reads the crossing off a rough graph as, say, (2.2, 3.1) and does not verify it in either equation.",
+    "next_move": "Always substitute the read-off pair into both equations; if it doesn't fit exactly, refine the reading."
+   }
+  ]
+ }
+]
