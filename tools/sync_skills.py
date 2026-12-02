@@ -36,7 +36,8 @@ def pairs():
                 yield ROOT / name, SKILLS / skill / "scripts" / name
             elif name == "web":
                 for file in sorted((ROOT / "web").rglob("*")):
-                    if file.is_file() and "test" not in file.relative_to(ROOT / "web").parts:
+                    # The map's own script and styles go only to the standards-map skill.
+                    if file.is_file() and "test" not in file.relative_to(ROOT / "web").parts and not file.name.startswith("map."):
                         yield file, SKILLS / skill / "scripts" / "web" / file.relative_to(ROOT / "web")
             else:
                 yield ROOT / "src" / name, SKILLS / skill / "scripts" / name
