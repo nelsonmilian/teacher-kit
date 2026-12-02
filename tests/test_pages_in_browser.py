@@ -123,3 +123,31 @@ def test_a_crowded_standard_keeps_its_diagram_to_one_step_each_way(server):
     panel = dom.split('id="map-detail"')[1].split("</aside>")[0]
     assert 'class="pn sel" data-node="MA.6.AR.3"' in panel
     assert "Two steps" not in panel
+
+
+def graph_of(dom):
+    return dom.split('id="map-graph"')[1].split('id="map-foot"')[0]
+
+
+def test_the_connections_view_draws_every_standard_and_every_link(server):
+    import json
+    import sys
+    sys.path.insert(0, str(ROOT / "src"))
+    import build_map
+    _, errors, dom = open_page(f"{server}/standards-map.html#connections")
+    assert errors == [], errors
+    assert 'data-map-view="connections"' in re.search(r"<html[^>]*>", dom).group(0)
+    graph = graph_of(dom)
+    standards = json.loads((ROOT / "reference" / "best-math.json").read_text(encoding="utf-8"))["standards"]
+    assert graph.count("data-gnode=") == len(standards)
+    assert graph.count('class="ge ') == len(build_map.data(build_map.mapping_on_disk())["links"])
+
+
+def test_choosing_a_standard_lights_its_whole_chain_back_and_forward(server):
+    _, errors, dom = open_page(f"{server}/standards-map.html#connections-MA-6-AR-3")
+    assert errors == [], errors
+    graph = graph_of(dom)
+    assert 'data-chain-up="6"' in graph and 'data-chain-down="20"' in graph
+    assert re.search(r'class="gn[^"]*\bup\b[^"]*" data-gnode="MA\.3\.AR\.1"', graph)
+    assert re.search(r'class="gn[^"]*\bdown\b[^"]*" data-gnode="MA\.7\.AR\.3"', graph)
+    assert re.search(r'class="gn[^"]*\bsel\b[^"]*" data-gnode="MA\.6\.AR\.3"', graph)

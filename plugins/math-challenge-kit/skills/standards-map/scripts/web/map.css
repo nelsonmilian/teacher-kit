@@ -121,3 +121,34 @@ h1 { margin: 0; font-size: clamp(1.8rem, 4.5vw, 2.6rem); line-height: 1.1; font-
 .pl { margin: 0; font-size: .88rem; display: flex; flex-wrap: wrap; gap: .3rem .4rem; align-items: baseline; }
 .pl-std { font: 500 .8rem "Lexend", system-ui, sans-serif; color: var(--fg); background: var(--bg); border: 1px solid var(--line);
   border-radius: 999px; padding: .2rem .6rem; cursor: pointer; }
+
+/* Connections: every standard by grade and strand, with the links between them. */
+.views { align-self: flex-start; }
+.views button { font-size: .88rem; padding: .4rem .9rem; }
+#map-graph { display: flex; flex-direction: column; gap: .6rem; }
+.chain-bar { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .7rem;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: .6rem .8rem; min-height: 3.2rem; }
+.chain-bar p { margin: 0; flex: 1 1 24rem; font-size: .92rem; }
+.chain-bar .copy { align-self: center; }
+.graph { margin: 0; display: flex; flex-direction: column; gap: .5rem; }
+.graph-scroll { overflow-x: auto; }
+.gr { display: block; width: 100%; min-width: 60rem; height: auto; color: var(--fg); }
+.gr .gband { fill: var(--strand); fill-opacity: .05; }
+.gr .glabel { font: 600 11px "Lexend", system-ui, sans-serif; fill: var(--strand); letter-spacing: .03em; }
+.gr .ghead { font: 600 12px "Lexend", system-ui, sans-serif; fill: var(--muted); }
+.gr .ge { fill: none; stroke: currentColor; stroke-opacity: .13; stroke-width: 1; }
+.gr .ge.helps { stroke-dasharray: 3 4; }
+.gr.chosen .ge { stroke-opacity: .04; }
+.gr.chosen .ge.on { stroke-opacity: .8; stroke-width: 1.7; }
+.gr .gn { cursor: pointer; }
+.gr .gn rect { fill: var(--surface); stroke: color-mix(in srgb, var(--strand) 50%, var(--line)); stroke-width: 1.2; }
+.gr .gn:hover rect, .gr .gn:focus rect { stroke: var(--strand); stroke-width: 2.4; }
+.gr .gn:focus { outline: none; }
+.gr .gc { font: 700 10.5px "Lexend", system-ui, sans-serif; fill: var(--strand); }
+.gr .gt { font: 500 10.5px "Lexend", system-ui, sans-serif; fill: currentColor; }
+/* A faded box stays solid, so lines pass under it rather than through its words. */
+.gr .gn.dim text, .gr.chosen .gn:not(.sel):not(.up):not(.down):not(.near) text { opacity: .3; }
+.gr .gn.dim rect, .gr.chosen .gn:not(.sel):not(.up):not(.down):not(.near) rect { stroke-opacity: .3; }
+.gr .gn.up rect, .gr .gn.down rect { fill: color-mix(in srgb, var(--strand) 16%, var(--surface)); stroke: var(--strand); }
+.gr .gn.near rect { stroke: var(--strand); stroke-dasharray: 3 3; }
+.gr .gn.sel rect { fill: color-mix(in srgb, var(--strand) 34%, var(--surface)); stroke: var(--strand); stroke-width: 2.6; }

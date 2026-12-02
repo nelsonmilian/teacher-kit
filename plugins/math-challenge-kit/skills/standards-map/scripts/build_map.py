@@ -110,16 +110,22 @@ BODY = """<div class="map-wrap">
   <header class="map-head">
     <p class="eyebrow">Florida B.E.S.T. Mathematics · grade 3 to high school</p>
     <h1>Standards Map</h1>
-    <p class="lede">Choose what to teach. Each card is a standard, with a link to its page in Florida's official document.
-    Open one to see its benchmarks and the mistakes students commonly make with them. Each mistake can become a lesson pack:
-    copy the request and give it to the Math Challenge Kit.</p>
+    <p class="lede">Choose what to teach. Cards shows each standard with a link to its page in Florida's official document;
+    Connections shows how the standards build on one another from grade 3 to high school. Open a standard to see its benchmarks
+    and the mistakes students commonly make with them. Each mistake can become a lesson pack: copy the request and give it to
+    the Math Challenge Kit.</p>
   </header>
   <div class="map-tools">
+    <div class="seg views" role="group" aria-label="View">
+      <button type="button" data-view="cards" aria-pressed="true">Cards</button>
+      <button type="button" data-view="connections" aria-pressed="false">Connections</button>
+    </div>
     <label class="search"><span>Find</span><input id="map-search" type="search" placeholder="ratio, fractions, area, MA.6.AR.3" autocomplete="off"></label>
     <div class="chips" role="group" aria-label="Grades" id="map-grades"></div>
     <div class="chips" role="group" aria-label="Strands" id="map-strands"></div>
   </div>
   <div id="map-cards"></div>
+  <section id="map-graph" aria-label="How the standards connect across the grades" hidden></section>
   <footer class="map-foot" id="map-foot"></footer>
 </div>
 <div id="map-backdrop" hidden></div>
