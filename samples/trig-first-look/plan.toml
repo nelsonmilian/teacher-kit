@@ -24,9 +24,9 @@ en = "Uses the Pythagorean Theorem (MA.8.GR.1.1) and similar triangles (MA.8.GR.
 
 [materials]
 en = [
-  "The animated lesson in this pack, A first look at trigonometry, paused at each step",
-  "Its worksheet: problems 1 to 4 for the independent part",
-  "Paper, a ruler, and three cut-out right triangles of different sizes with the same angles",
+  "Paper, a ruler and a pencil",
+  "Three cut-out right triangles with sides 3-4-5, 6-8-10 and 9-12-15 (in cm), so they share their angles",
+  "Four practice triangles drawn on a sheet, each turned a different way, for the part on their own",
 ]
 
 [[subskill]]
@@ -69,11 +69,11 @@ listen.en = "Questions 2 and 4 show whether similar triangles and solving a prop
 [[step]]
 phase = "questions"
 minutes = 22
-do.en = 'Play the animation one step at a time. Before each step, pause and ask for a prediction; after it, ask why. When an answer is wrong, ask a narrower question rather than giving the answer. Explain directly only after two or three tries, then come back to the same idea another way. Around minute 15, come back to the hypotenuse on a turned triangle without warning.'
+do.en = 'Work with the cut-out triangles. Have them mark \(\theta\) on the 3-4-5 triangle and name its sides; then stack the three triangles on that corner so the angle lines up. Before each move, ask for a prediction; after it, ask why. When an answer is wrong, ask a narrower question rather than giving the answer. Explain directly only after two or three tries, then come back to the same idea another way. Around minute 15, come back to the hypotenuse on a turned triangle without warning.'
 ask.en = [
   'I have marked \(\theta\). Which side does not touch \(\theta\) at all?',
   'If I move \(\theta\) to the other corner, which names change, and which stays the same?',
-  "Before step 7: the triangle doubles, the angle stays. Will opposite over hypotenuse be bigger, smaller, or the same? Why?",
+  "Before you measure the 6-8-10 triangle: it is twice as big, with the same angle. Will opposite over hypotenuse be bigger, smaller, or the same? Why?",
   "Sam says the side next to the square corner is always the adjacent side. Draw a triangle that shows Sam is wrong.",
   "Why would mathematicians give opposite over hypotenuse a name of its own?",
   'You know the side next to \(\theta\) and want the side across from it. Which ratio has exactly those two sides?',
@@ -83,7 +83,7 @@ listen.en = "A right answer is backed by a reason that mentions the angle. Push 
 [[step]]
 phase = "independent"
 minutes = 8
-do.en = "Worksheet problems 1 to 4, alone. Watch without helping. Afterwards, ask them to explain one answer, and update the skill map."
+do.en = 'The four practice triangles, alone: mark \(\theta\), label H, O and A, and write \(\sin\theta\), \(\cos\theta\) and \(\tan\theta\) for each. Watch without helping. Afterwards, ask them to explain one answer, and update the skill map.'
 
 [[step]]
 phase = "check"

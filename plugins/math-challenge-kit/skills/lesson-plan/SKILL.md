@@ -74,7 +74,7 @@ If the teacher has a learner plan file, read it instead of asking where the stud
 
 **Last:**
 
-13. **Support and stretch,** what the next lesson takes up, and **materials**. Offer the kit's own here: a lesson pack (worksheet and key), an animated or story lesson, or a challenge set.
+13. **Support and stretch,** what the next lesson takes up, and **materials**. Recommend what the lesson itself needs: the board, paper, objects to handle, mini whiteboards. A plan must work with those alone. Then mention once that the kit can also make a worksheet and key, a challenge set, or an animated or story lesson to present, and put one in the plan only if the teacher says yes.
 
 ## Write the plan
 
@@ -98,4 +98,5 @@ Then offer to make the materials the plan names, using what was already decided:
 
 - Never ask for, use or write a student's name, or anything about a student's family, health or home. Call a student "the student" or by the code in their learner plan.
 - Every problem in a plan is your own. Never reproduce a problem from a competition, a textbook or a website.
+- The kit is a toolkit. Never build a step around an animation, a story or any kit page the teacher did not ask for.
 - Research says what tends to work for whom. It does not overrule a teacher who knows the students. When the teacher chooses differently from your recommendation, write their choice without arguing.

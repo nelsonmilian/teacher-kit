@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.13.1
+
+- The kit is a toolkit: an animated lesson is made only when the teacher wants one. The lesson-pack skill now makes a
+  worksheet and key by default and asks once whether to add an animated lesson. The lesson-plan skill recommends
+  materials the lesson needs on its own (the board, paper, objects) and adds a kit page only if the teacher says yes.
+- The sample trigonometry plan no longer depends on the animation: it uses cut-out 3-4-5, 6-8-10 and 9-12-15
+  triangles.
+- A browser test for the default pack page: worksheet and key, no lesson.
+
 ## 0.13.0
 
 - A new skill, **lesson-plan**. It interviews the teacher in rounds: each round asks every decision that is ready

@@ -1,11 +1,11 @@
 ---
 name: lesson-pack
-description: Make a lesson pack for one gap in a student's math, themed on what the student loves (football, soccer or anything else), as one page with an animated lesson that shows the algebra step by step, a printable worksheet, and an answer key whose every answer is checked by running code, in English, Spanish or both. Use when a teacher names a misconception or a skill to work on in content from grade 3 through high school, asks for practice problems, a worksheet with an answer key or an animated explanation, or wants material to follow a spot-the-thinking report.
+description: Make a lesson pack for one gap in a student's math, themed on what the student loves (football, soccer or anything else), as one page with a printable worksheet and an answer key whose every answer is checked by running code, plus an animated lesson only if the teacher wants one, in English, Spanish or both. Use when a teacher names a misconception or a skill to work on in content from grade 3 through high school, asks for practice problems, a worksheet with an answer key or an animated explanation, or wants material to follow a spot-the-thinking report.
 ---
 
 # Lesson pack
 
-Make three things for one gap: a short animation that teaches the idea, a worksheet to practise it, and an answer key the teacher can trust.
+Make a worksheet to practise one gap and an answer key the teacher can trust. The worksheet opens with a worked example, so it shows what is wanted on its own. The kit is a toolkit: an animated lesson is one more tool, made only when the teacher wants it.
 
 Scripts are in the `scripts` folder next to this file, and the guides are in `reference`. `${CLAUDE_SKILL_DIR}` stands for this skill's folder.
 
@@ -17,7 +17,7 @@ Ask only for what you do not already know, in one message:
 - **The grade level of the content.** This is not the student's own grade. An advanced 4th grader may be working on grade 6 ratios.
 - **Language:** English, Spanish, or both side by side.
 - **What the student loves,** if anything: anything at all, such as dinosaurs, baking, basketball or music. The problems will be written in that world and the pages drawn in a look made for it (football and soccer have ready-made looks; for anything else, make one as `reference/themes.md` shows). If the teacher has a learner plan file, read its likes instead of asking. When the teacher says "football", ask whether they mean American football or soccer: in Spanish, fútbol means soccer.
-- **Which parts:** animation, worksheet, or both. Default: both.
+- **An animated lesson?** Ask once: "Would you like an animated lesson to present as well?" Default: no. Make one only if the teacher says yes or asked for it.
 
 Default set: six problems, three `practice`, two `stretch`, one `challenge`.
 
@@ -44,13 +44,13 @@ Aim the problems at the gap:
 - Rise gently: `practice` uses the idea directly, `stretch` adds a step or an awkward number, `challenge` asks the student to reason about the idea itself.
 - Keep the arithmetic inside the grade level of the content, so the idea is the hard part.
 
-## 4. Write the lesson
+## 4. Write the lesson, if the teacher wants one
 
-Read `reference/animation-guide.md` first: a complete example, what the kit gives you, and the rules. Write the lesson as `lesson.js` in the same folder. Show the student's wrong step kindly, then build the idea that works, and use `k.morph` for every step of algebra so the student sees each piece move. Confirm every result with `k.confirm`.
+Skip this step unless the teacher asked for an animated lesson. Read `reference/animation-guide.md` first: a complete example, what the kit gives you, and the rules. Write the lesson as `lesson.js` in the same folder. Show the student's wrong step kindly, then build the idea that works, and use `k.morph` for every step of algebra so the student sees each piece move. Confirm every result with `k.confirm`.
 
 Writing a clear animation is the hardest step. If the teacher can choose the model, suggest Opus for it.
 
-When the pack has a theme and the teacher wants something more engaging, offer a story lesson instead: the
+When the teacher wants a lesson to present and the pack has a theme, a story lesson is another choice: the
 `story-lesson` skill tells the same idea as a living scene in the student's world, on the same page.
 
 ## 5. Check it
@@ -65,20 +65,20 @@ The first checks the pack's structure. The second runs every answer check, if No
 ## 6. Build the page
 
 ```
-python3 ${CLAUDE_SKILL_DIR}/scripts/build_page.py pack.toml --lesson lesson.js --out page.html --lang en
+python3 ${CLAUDE_SKILL_DIR}/scripts/build_page.py pack.toml --out page.html --lang en
 ```
 
-`--lang` is the language the page opens in: `en`, `es` or `both`. The teacher can switch it on the page. The page holds the lesson, the worksheet, the answer key and a Checks tab. It works in any browser with internet, and prints from there.
+Add `--lesson lesson.js` only if you wrote a lesson. `--lang` is the language the page opens in: `en`, `es` or `both`. The teacher can switch it on the page. The page holds the worksheet, the answer key and a Checks tab, and the lesson if there is one. It works in any browser with internet, and prints from there.
 
 ## 7. Show it
 
-- **In Claude Code, with the Artifact tool:** also build `--fragment --out page-artifact.html` and publish that file as an artifact, so the teacher can open it from a link. If you can open pages in a browser, play the lesson through and look at every step, and look at the worksheet and key.
+- **In Claude Code, with the Artifact tool:** also build `--fragment --out page-artifact.html` and publish that file as an artifact, so the teacher can open it from a link. If you can open pages in a browser, look at the worksheet and key, and play any lesson through, looking at every step.
 - **In claude.ai:** save `page.html` where the teacher can download it, and tell them to open it in a browser. Inside the chat it cannot print.
-- In either place, ask the teacher to open the **Checks** tab. It must say that every answer was confirmed and that the layout check found nothing. If it lists a layout problem, fix the lesson and build again.
+- In either place, ask the teacher to open the **Checks** tab. It must say that every answer was confirmed, and for a page with a lesson, that the layout check found nothing. If it lists a layout problem, fix the lesson and build again.
 
 ## 8. Hand over
 
 List the files. Then say, in a few lines:
 
-- **Checked by code:** every answer on the key, each time the page opens, and every statement the lesson shows through `k.confirm`.
-- **Not checked by code:** the wording of the problems, the Spanish, and whether the animation teaches well. Ask the teacher to read the problems and watch the lesson before using them. If the Spanish was written by you and not read by a fluent speaker, say so.
+- **Checked by code:** every answer on the key, each time the page opens, and every statement a lesson shows through `k.confirm`.
+- **Not checked by code:** the wording of the problems, the Spanish, and whether a lesson teaches well. Ask the teacher to read the problems, and watch any lesson, before using them. If the Spanish was written by you and not read by a fluent speaker, say so.

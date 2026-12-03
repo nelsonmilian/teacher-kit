@@ -44,6 +44,8 @@ def server(tmp_path_factory):
     (guide / "pack.toml").write_text(fenced("pack-format.md", "toml"), encoding="utf-8")
     (guide / "lesson.js").write_text(fenced("animation-guide.md", "js"), encoding="utf-8")
     (folder / "guide-example.html").write_text(build_page.build(guide / "pack.toml", guide / "lesson.js"), encoding="utf-8")
+    # The default pack: a worksheet and a key, with no lesson. The kit is a toolkit; a lesson is made only when wanted.
+    (folder / "guide-plain.html").write_text(build_page.build(guide / "pack.toml"), encoding="utf-8")
     (guide / "story.js").write_text(fenced("story-guide.md", "js"), encoding="utf-8")
     (folder / "guide-story.html").write_text(build_page.build(guide / "pack.toml", story_path=guide / "story.js"), encoding="utf-8")
     # A story with chalk math cut by the edge of the picture: the layout check must see it.
@@ -225,3 +227,11 @@ def test_a_plan_page_works_out_its_quick_check_and_typesets_its_math(server, nam
     assert not errors, errors
     answer = re.search(r'<p id="kit-plan-answer"[^>]*>(.*?)</p>', dom, re.S)
     assert answer and "hidden" not in re.search(r'<p id="kit-plan-answer"[^>]*>', dom).group(0)
+
+
+def test_a_pack_with_no_lesson_opens_on_its_worksheet_with_every_answer_confirmed(server):
+    attributes, errors, dom = open_page(f"{server}/guide-plain.html")
+    assert attributes.get("tab") == "worksheet", attributes
+    assert attributes.get("checks") == "ok" and attributes.get("typeset") == "done", attributes
+    assert not errors, errors
+    assert 'data-tab="lesson"' not in re.search(r'<div class="kit-seg" role="tablist" id="kit-tabs">(.*?)</div>', dom, re.S).group(1)
