@@ -1,0 +1,142 @@
+"""Find a topic or a benchmark in the reference by a few words.
+
+    python3 lookup.py topic adding fractions
+    python3 lookup.py benchmark ratio --grade 6
+    python3 lookup.py benchmark MA.6.AR.3
+    python3 lookup.py links MA.912.T.1.1
+
+A topic comes with what it builds on and the mistakes children commonly make with it.
+links gives the benchmarks Florida's instructional guides list before and after a benchmark.
+Ages are the usual ages for the topic: grade 3 is about ages 8 to 9, grade 8 about 13 to 14.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from pathlib import Path
+
+REFERENCE = Path(__file__).resolve().parent.parent / "reference"
+
+
+def load_topics(folder=REFERENCE):
+    topics = []
+    for path in sorted((Path(folder) / "topics").glob("*.json")):
+        topics += json.loads(path.read_text(encoding="utf-8"))
+    return topics
+
+
+def load_benchmarks(folder=REFERENCE):
+    return json.loads((Path(folder) / "best-math.json").read_text(encoding="utf-8"))
+
+
+def load_alignment(folder=REFERENCE):
+    path = Path(folder) / "best-alignment.json"
+    return json.loads(path.read_text(encoding="utf-8"))["benchmarks"] if path.exists() else {}
+
+
+def links(code, alignment, benchmarks):
+    """What a benchmark builds on and what it leads to, as Florida's guides list them: (before, after)."""
+    known = {benchmark["code"]: benchmark for benchmark in benchmarks}
+    lists = alignment.get(code, {"previous": [], "next": []})
+    named = lambda codes: [known.get(c, {"code": c, "summary": ""}) for c in codes]
+    return named(lists["previous"]), named(lists["next"])
+
+
+def _words(text):
+    return re.findall(r"[a-z0-9]+", text.casefold())
+
+
+def _strength(words, wanted):
+    """2 when the word itself or its plural is there, 1 when a longer word starts with it, 0 otherwise.
+
+    So "fraction" finds "fractions", "ratio" finds "ratios" ahead of "rational", and never finds "operations".
+    """
+    if any(word in (wanted, wanted + "s", wanted + "es") for word in words):
+        return 2
+    return 1 if any(word.startswith(wanted) for word in words) else 0
+
+
+def _rank(query, entries, name_of, rest_of):
+    """Entries that have every word come first. If none has them all, any word will do. A word in the name counts double."""
+    wanted = _words(query)
+    scored = []
+    for position, entry in enumerate(entries):
+        name, rest = _words(name_of(entry)), _words(rest_of(entry))
+        in_name = [_strength(name, word) for word in wanted]
+        in_rest = [_strength(rest, word) for word in wanted]
+        found = sum(1 for first, second in zip(in_name, in_rest) if first or second)
+        if found:
+            scored.append((found, 2 * sum(in_name) + sum(in_rest), -position, entry))
+    if any(found == len(wanted) for found, *_ in scored):
+        scored = [item for item in scored if item[0] == len(wanted)]
+    scored.sort(key=lambda item: item[:3], reverse=True)
+    return [entry for *_, entry in scored]
+
+
+def find_topics(query, topics, limit=5):
+    return _rank(query, topics, lambda topic: topic["name"], lambda topic: topic["description"] + " " + topic["domain"])[:limit]
+
+
+def find_benchmarks(query, benchmarks, grade=None, limit=12):
+    if grade is not None:
+        benchmarks = [benchmark for benchmark in benchmarks if benchmark["grade"] == grade]
+    if query.upper().startswith("MA."):
+        return [benchmark for benchmark in benchmarks if benchmark["code"].startswith(query.upper())][:limit]
+    return _rank(query, benchmarks, lambda benchmark: benchmark["summary"], lambda benchmark: benchmark["code"])[:limit]
+
+
+def _print_topic(topic):
+    print(f"{topic['id']}  {topic['name']}  (ages {topic['ages'][0]} to {topic['ages'][1]}, {topic['domain']})")
+    print(f"  What it is: {topic['description']}")
+    for line in topic["evidence"]:
+        print(f"  Shows they have it: {line}")
+    if topic["needs"]:
+        print("  Builds on: " + "; ".join(f"{need['name']} [{need['id']}, {need['strength']}]" for need in topic["needs"]))
+    print("  Common mistakes:" + ("" if topic["mistakes"] else " none recorded"))
+    for mistake in topic["mistakes"]:
+        print(f"   - {mistake['pattern']}")
+        if mistake.get("shows_as"):
+            print(f"     Shows up as: {mistake['shows_as']}")
+        if mistake.get("next_move"):
+            print(f"     A next move: {mistake['next_move']}")
+    print()
+
+
+def main(arguments):
+    parser = argparse.ArgumentParser(description="Find a topic or a benchmark in the reference.")
+    parser.add_argument("kind", choices=("topic", "benchmark", "links"))
+    parser.add_argument("words", nargs="+")
+    parser.add_argument("--grade", type=int, help="benchmarks only: keep one grade, 3 to 8, or 912 for high school")
+    parser.add_argument("--limit", type=int)
+    options = parser.parse_args(arguments)
+    query = " ".join(options.words)
+    if options.kind == "links":
+        code = options.words[0].upper()
+        before, after = links(code, load_alignment(), load_benchmarks()["benchmarks"])
+        if not before and not after:
+            print(f"Florida's guides list no benchmarks before or after {code}.")
+        for heading, found in (("Builds on:", before), ("Leads to:", after)):
+            if found:
+                print(heading)
+                for benchmark in found:
+                    print(f"  {benchmark['code']}  {benchmark['summary']}".rstrip())
+        print("From Florida's B.E.S.T. instructional guides (B1G-M). Florida says these lists are not complete.")
+        return 0
+    if options.kind == "topic":
+        found = find_topics(query, load_topics(), options.limit or 3)
+        for topic in found:
+            _print_topic(topic)
+    else:
+        reference = load_benchmarks()
+        found = find_benchmarks(query, reference["benchmarks"], options.grade, options.limit or 12)
+        for benchmark in found:
+            print(f"{benchmark['code']}  {benchmark['summary']}  ({reference['standards'].get(benchmark['standard'], '')})")
+    if not found:
+        print(f"Nothing found for {query!r}. Try fewer or different words.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

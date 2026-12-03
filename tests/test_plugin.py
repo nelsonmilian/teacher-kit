@@ -17,9 +17,9 @@ def fields(skill):
     return dict(line.split(":", 1) for line in top.strip().splitlines())
 
 
-def test_the_plugin_has_its_seven_skills():
-    assert [skill.name for skill in SKILLS] == ["challenge-set", "kit-check", "learner-plan", "lesson-pack", "spot-the-thinking", "standards-map",
-                                                "story-lesson"]
+def test_the_plugin_has_its_eight_skills():
+    assert [skill.name for skill in SKILLS] == ["challenge-set", "kit-check", "learner-plan", "lesson-pack", "lesson-plan", "spot-the-thinking",
+                                                "standards-map", "story-lesson"]
 
 
 def test_each_skill_is_named_after_its_folder_and_says_when_to_use_it():
@@ -81,6 +81,18 @@ def test_the_story_skill_builds_a_story_page_from_inside_the_skill(tmp_path):
     assert done.returncode == 0, done.stdout + done.stderr
     page = out.read_text(encoding="utf-8")
     assert "KitStage" in page and "window.KIT_STORY = function story(S)" in page
+
+
+def test_the_plan_skill_checks_and_builds_a_plan_from_inside_the_skill(tmp_path):
+    scripts = PLUGIN / "skills" / "lesson-plan" / "scripts"
+    plan = ROOT / "samples" / "trig-first-look" / "plan.toml"
+    done = subprocess.run([sys.executable, str(scripts / "lesson_plan.py"), "check", str(plan)], capture_output=True, text=True)
+    assert done.returncode == 0, done.stdout + done.stderr
+    out = tmp_path / "plan.html"
+    done = subprocess.run([sys.executable, str(scripts / "lesson_plan.py"), "build", str(plan), "--out", str(out)], capture_output=True, text=True)
+    assert done.returncode == 0, done.stdout + done.stderr
+    page = out.read_text(encoding="utf-8")
+    assert "KitChecks" in page and "MA.912.T.1.1" in page and "Skill map" in page
 
 
 def test_the_map_skill_builds_its_page_from_inside_the_skill(tmp_path):

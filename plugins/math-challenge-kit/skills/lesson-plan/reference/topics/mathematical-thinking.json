@@ -1,0 +1,2304 @@
+[
+ {
+  "id": "mt_lMz9nAs7VO",
+  "name": "Early Maths Vocabulary",
+  "domain": "Mathematical Thinking",
+  "ages": [
+   3,
+   8
+  ],
+  "description": "Use mathematical words carefully when counting, comparing, and describing shapes and positions",
+  "evidence": [
+   "Use 'more than', 'fewer than', and 'the same as' correctly when comparing groups",
+   "Name shapes correctly and describe their features using words like 'sides' and 'corners'",
+   "Use positional words (above, below, next to) precisely to describe where objects are"
+  ],
+  "needs": [
+   {
+    "id": "mt__h7hvT4tEb",
+    "name": "Comparing groups: more or fewer",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_qeZYF6HZ4o",
+    "name": "Positional Language",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Uses an ambiguous everyday word where a precise one exists — 'big' for tall or for 'more', 'by' for a definite position — and does not notice the ambiguity",
+    "shows_as": "Repeats 'by'/'big' contentedly and cannot say what else it might mean when shown alternatives",
+    "next_move": "Model refining in the moment ('do you mean taller, or more blocks?') and have the CHILD choose the precise word; build informal→formal, don't just supply the answer."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Recognises only prototype shapes — rejects a long or upside-down triangle as 'not a triangle', or calls a tilted square a 'diamond'",
+    "shows_as": "On the triangle counterexample the child denies it is a triangle, or renames a rotated square",
+    "next_move": "Show a wide variety of examples and non-examples and focus on defining properties (three straight sides) rather than the look or orientation."
+   },
+   {
+    "kind": "developmental",
+    "pattern": "Uses 'sides' and 'corners' interchangeably while the vocabulary is still forming",
+    "shows_as": "Counts corners when asked for sides, or swaps the words, but self-corrects with modelling",
+    "next_move": "Do NOT drill definitions or treat it as an error to mark wrong; keep pairing each word with the action (trace a side, point to a corner) in play — it resolves with exposure."
+   }
+  ]
+ },
+ {
+  "id": "mt_rCy4qtUwuT",
+  "name": "Formulating mathematical problems",
+  "domain": "Mathematical Thinking",
+  "ages": [
+   3,
+   8
+  ],
+  "description": "Formulate a mathematically answerable question from an observed or given situation involving quantities, shapes, positions or measures. Choose what to find out, identify relevant available or needed information, and state a suitable mathematical criterion or method. Express the problem through speech, pointing, drawings or a model.",
+  "evidence": [
+   "From a neutral scene of objects, choose a quantity to find out and formulate a question without the adult supplying the unknown; identify which information is available and which would need to be counted or measured",
+   "Distinguish a preference question from one with a mathematical criterion, or refine it into an answerable one; explain when missing information or an unrestricted question prevents an answer from the available situation",
+   "Transfer the operation to a shape, fit / position or measurement situation, stating a suitable comparison, model or measure rather than merely repeating a familiar addition question"
+  ],
+  "needs": [
+   {
+    "id": "mt_fLOkq-HfPB",
+    "name": "Using objects to model real problems",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_lMz9nAs7VO",
+    "name": "Early Maths Vocabulary",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "performance",
+    "pattern": "'It is a maths question only if the adult gives me numbers and tells me to add.'",
+    "shows_as": "Cannot propose an unknown or criterion without an operation cue. Source basis: Pashler et al. (2007), IES/WWC, Organizing Instruction and Study to Improve Student Learning, recommendations 2 and 7. The child-voice wording is an authored diagnostic adaptation, not a study quotation.",
+    "next_move": "Return to a neutral scene, invite noticing and allow a drawing or gesture; do not substitute an adult-generated question and then score its solution."
+   }
+  ]
+ },
+ {
+  "id": "mt_mQcWGh02no",
+  "name": "Choosing the right strategy",
+  "domain": "Mathematical Thinking",
+  "ages": [
+   3,
+   11
+  ],
+  "description": "Select and use appropriate tools and representations strategically, including choosing between mental methods, jottings, formal algorithms, and calculators for arithmetic with multi-digit numbers, decimals, and fractions",
+  "evidence": [
+   "Choose a mental method for 345 + 200 but a written method for 345 + 278",
+   "Select a ruler vs a metre stick based on the object being measured",
+   "Decide when a number line is more useful than base-ten blocks for a given problem"
+  ],
+  "needs": [
+   {
+    "id": "mt_e4x3l2JeLI",
+    "name": "Measuring length (age 7+)",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_SrrsLiJkr3",
+    "name": "Adding and subtracting (age 7+)",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Applies the formal written method to everything, even 345+200 or 300+300, because it is the 'proper' way",
+    "shows_as": "Sets out columns for 345+200 and treats a mental method as not allowed or not trustworthy",
+    "next_move": "Sort a mixed set into 'do in your head' vs 'worth writing down'; ask what the numbers let you SEE (the +200). Build the habit of reading before routing — reteach in place, this is a strategy-selection issue not a gap in the algorithm."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Overreaches mentally on a regrouping calculation — tries 345+278 in the head and drops a carry",
+    "shows_as": "Attempts the hard one mentally and errs at the regroup, having a working written method available but misjudging when to use it",
+    "next_move": "Scaffold the meta-question 'is this one to hold in your head, or one to write down?'; do NOT reteach the algorithm — tune the judgement of when to deploy it."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Chooses a measuring tool that doesn't fit the object — a 30 cm ruler for measuring a room",
+    "shows_as": "Picks a tool whose range or precision doesn't suit the object, ignoring cumulative error from repeated placement",
+    "next_move": "Match tool to the object's size and precision; name the short ruler's limitation (many placements, accumulating error). Reteach selecting measuring tools."
+   }
+  ]
+ },
+ {
+  "id": "mt_f67qGDhyfi",
+  "name": "Connecting maths to real life",
+  "domain": "Mathematical Thinking",
+  "ages": [
+   3,
+   13
+  ],
+  "description": "Represent real-world problems with number sentences, bar models, or diagrams, and interpret the mathematical result back in context; use the model to make a prediction, check it against the real situation and revise the model if it does not fit (early modelling cycle)",
+  "evidence": [
+   "Choose and write a number sentence, bar model or diagram for a measurement, money, two-step or comparison word problem",
+   "Interpret the numerical answer in context (e.g. '15 cm means the ribbon is 15 centimetres long')",
+   "Use the model to predict something about the situation (e.g. how many cups the class needs), check against what really happens and change the model if it does not fit"
+  ],
+  "needs": [
+   {
+    "id": "mt_1VSfm9yiLn",
+    "name": "Sorting into categories (age 6+)",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_3JgrHY221M",
+    "name": "Unknown in Addition & Subtraction",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_fLOkq-HfPB",
+    "name": "Using objects to model real problems",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "interference",
+    "pattern": "Number-grabbing / keyword operation: adds the two numbers (or applies the operation a word suggests) without modelling the situation — gets 35.",
+    "shows_as": "Child endorses 35, justifying it by 'there's a 20 and a 15'; cannot say why change should be less than 20.",
+    "next_move": "Model the situation on a bar (20 as the whole, 15 as a part) before any operation; reteach representing the real situation rather than grabbing numbers/keywords (CDE)."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Suspension of sense-making: doesn't check the answer against the situation — accepts a number that can't be true (change bigger than the money paid).",
+    "shows_as": "Reaches 35 (or any impossible value) and is untroubled; no reasonableness check.",
+    "next_move": "Build the habit of asking 'could this be true here?'; use contrasting/impossible answers to provoke checking (CDE problem-specific supports)."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Bare number, no interpretation: finds 5 but doesn't say it is 5p of change.",
+    "shows_as": "Answers '5' and stops; asked what it means, restates '5'.",
+    "next_move": "Scaffold the return trip: 'five what? what is that for Sam?'; the calculation is right, the interpretation needs prompting."
+   }
+  ]
+ },
+ {
+  "id": "mt_TMoHjMhRS2",
+  "name": "Precise Maths Communication",
+  "domain": "Mathematical Thinking",
+  "ages": [
+   3,
+   13
+  ],
+  "description": "Communicate with mathematical precision: use correct vocabulary, specify units, and use symbols accurately",
+  "evidence": [
+   "Use the = sign correctly to mean 'is the same as' rather than 'the answer is'",
+   "Include units when giving a measurement answer (e.g. '12 cm' not just '12')",
+   "Use precise terms such as 'edge', 'vertex', 'face' when describing 3-D shapes, and 'greater than', 'less than' when comparing numbers"
+  ],
+  "needs": [
+   {
+    "id": "mt_lMz9nAs7VO",
+    "name": "Early Maths Vocabulary",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_oIzycTBeE4",
+    "name": "What the equals sign means",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_U0waNfD8PB",
+    "name": "Comparing and ordering numbers",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Reads '=' operationally as 'the answer is / and then', so a running chain 7+5=12+3=15 looks correct",
+    "shows_as": "Says the sentence is fine, or when given 8+4=□+5 fills 12 (the running total) or 17 (all added)",
+    "next_move": "Confront with true/false and open number sentences and a balance image so '=' means 'the same as'; reteach the meaning of the equal sign."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Omits the unit, giving '12' for a length that is 12 cm, treating the unit as optional",
+    "shows_as": "Offers bare numbers for measurements and is untroubled when asked '12 what?'",
+    "next_move": "Insist the unit is part of the answer — a number alone doesn't say how much; contrast 12 cm with 12 m to show it matters."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Describes 3-D shapes with 2-D or loose words — 'corner' for vertex, 'side' for face, or calls a cube a 'square'",
+    "shows_as": "Uses 2-D or everyday words for a solid's parts, or names a solid by one of its faces",
+    "next_move": "Name and touch each feature — face (flat surface), edge (where two faces meet), vertex (corner point) — pairing the term to the feature."
+   }
+  ]
+ },
+ {
+  "id": "mt_fLOkq-HfPB",
+  "name": "Using objects to model real problems",
+  "domain": "Mathematical Thinking",
+  "ages": [
+   3,
+   13
+  ],
+  "description": "Use objects, drawings, or simple number sentences to represent a real-world situation (early mathematical modelling)",
+  "evidence": [
+   "Draw a picture or use objects to represent a simple real-world situation involving counting or comparing",
+   "Write or dictate a number sentence to describe a real-world situation (e.g. 'I had 5 apples and ate 2')",
+   "Use the model to answer a question about the situation"
+  ],
+  "needs": [
+   {
+    "id": "mt_xppl18avyY",
+    "name": "Sorting into categories",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Models the numbers but not the action: accepts or draws 5 and 2 more (adding) when the story is taking away — maps the digits, not what happened.",
+    "shows_as": "Child says the friend's drawing is fine, or draws a joining situation; ends up with 7 rather than showing removal.",
+    "next_move": "Act the eating out with real objects so the taking-away is physical; reteach representing subtraction word problems with objects/drawings that show the action."
+   },
+   {
+    "kind": "developmental",
+    "pattern": "Gives a bare number with no interpretation — says 'three' but not what the three refers to in the story.",
+    "shows_as": "Answers the number correctly but, asked 'three what?', shrugs or repeats 'three'.",
+    "next_move": "Do NOT mark wrong — interpreting-back is just emerging. Model the sentence for them ('three apples left') and invite them to say it; the habit grows with repetition."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Doesn't check the model against the story — accepts an answer that contradicts the situation (e.g. more apples after eating some).",
+    "shows_as": "Reaches an answer bigger than 5 for apples eaten, and is untroubled by it.",
+    "next_move": "Ask 'can you have MORE apples after eating some?'; build the habit of checking the answer against what happened (early sense-making)."
+   }
+  ]
+ },
+ {
+  "id": "mt_nyK25mNOeR",
+  "name": "Showing Your Working",
+  "domain": "Mathematical Thinking",
+  "ages": [
+   4,
+   8
+  ],
+  "description": "Show and tell how a mathematical answer was found using objects, drawings, and spoken words",
+  "evidence": [
+   "Use objects or drawings to demonstrate how an addition or subtraction was solved",
+   "Respond to 'how do you know?' by pointing to objects or a drawing and describing what was done",
+   "Listen to a peer's explanation and say whether they agree or disagree"
+  ],
+  "needs": [],
+  "mistakes": [
+   {
+    "kind": "developmental",
+    "pattern": "Reasoning runs ahead of communication — the child clearly used a sound method but 'just tells the answer' or cannot yet put the how into words.",
+    "shows_as": "Asked 'how do you know?', the child gives the correct answer and a shrug or a single word, yet can correctly re-do the problem when watched — the thinking is there, the language is not.",
+    "next_move": "Do NOT conclude the child cannot reason, and do not drill vocabulary in isolation. Ask them to SHOW with counters and narrate alongside; decide whether it is the reasoning or the communication that needs developing, and support that one."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Restates the answer when asked 'how do you know?' ('because it's 8') instead of showing the method.",
+    "shows_as": "Child repeats the result rather than demonstrating; the show-and-tell habit is not yet triggered by the prompt.",
+    "next_move": "Scaffold the move explicitly: 'show me with your counters', 'point to where the 3 went'; model narrating a method so the child hears what 'how' sounds like."
+   },
+   {
+    "kind": "developmental",
+    "pattern": "Judges a peer's (or teacher's) method only by whether the answer matches, not by whether the steps make sense.",
+    "shows_as": "Shown a method that reaches the right answer by a muddled route, the child agrees simply because the answer is right; evaluating the reasoning itself is only emerging.",
+    "next_move": "Do not expect full critique yet; ask 'can you show what I did?' so the child attends to the steps, and use agree/disagree talk with clear listening turns."
+   }
+  ]
+ },
+ {
+  "id": "mt_RFeVlw0QvX",
+  "name": "Finding efficient methods",
+  "domain": "Mathematical Thinking",
+  "ages": [
+   5,
+   9
+  ],
+  "description": "Notice when a calculation or pattern repeats and use this to count more efficiently or predict results",
+  "evidence": [
+   "Notice that skip counting by 2s follows a repeating odd/even pattern",
+   "Recognise that adding 1 to any number always gives the next counting number",
+   "Use a repeated pattern (e.g. +10 on a hundred chart always moves down one row) to predict answers"
+  ],
+  "needs": [
+   {
+    "id": "mt_nvdpxAJTBG",
+    "name": "Counting in 2s",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "developmental",
+    "pattern": "Counts on in ones (or counts ten cells) each time instead of reusing the 'down one row' move",
+    "shows_as": "Child recounts squares for 34 and again for 44 rather than jumping straight down",
+    "next_move": "Do NOT drill the rule; keep asking them to predict the next jump before checking on the hundred square until they stop recounting — the shortcut abstracts with repetition"
+   },
+   {
+    "kind": "developmental",
+    "pattern": "Sees +10 land one row down once but does not expect it to happen again, so won't predict 44",
+    "shows_as": "Child gets 34 by the move but re-counts for 44 as if it might be different",
+    "next_move": "Ask 'will it happen again? shall we test it?' and confirm together across several jumps so the child builds the expectation that the pattern repeats — do not simply assert the rule"
+   },
+   {
+    "kind": "developmental",
+    "pattern": "Loses the skip-count structure partway (2,4,6,8,9) by slipping back to counting in ones",
+    "shows_as": "Child breaks the 2s rhythm and inserts a one-step",
+    "next_move": "Re-anchor the rhythm with a beat/steps and rebuild the count; do not treat as a fact error — the skip-count structure is still consolidating"
+   }
+  ]
+ },
+ {
+  "id": "mt_uG2mjHFOlO",
+  "name": "Spotting mathematical patterns",
+  "domain": "Mathematical Thinking",
+  "ages": [
+   5,
+   9
+  ],
+  "description": "Notice simple patterns and structures: spot that changing order doesn't change the total, and recognise how numbers relate to each other",
+  "evidence": [
+   "Notice that 3 + 2 gives the same answer as 2 + 3 (early commutativity)",
+   "Recognise that teen numbers are 'ten and some more' (e.g. 14 is 10 and 4)",
+   "Spot a pattern in a sequence of objects or numbers and predict what comes next"
+  ],
+  "needs": [],
+  "mistakes": [
+   {
+    "kind": "developmental",
+    "pattern": "Treats 2+3 as a fresh problem and recounts from the start, showing the order-swap has not been noticed as meaningful ('I have to check')",
+    "shows_as": "Child re-counts all the counters for 2+3 immediately after finding 3+2, rather than reusing the answer",
+    "next_move": "Do NOT drill commutativity as a rule to memorise; keep pairing swapped facts side by side with counters they can physically flip and ask 'what do you notice?' until the child spontaneously stops recounting. This noticing matures with exposure."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Over-extends 'order doesn't matter' to subtraction, saying 5 take away 3 is the same as 3 take away 5",
+    "shows_as": "When asked 'does swapping always work?' the child applies it to a take-away story and gets a nonsense answer",
+    "next_move": "Act out a subtraction story with objects (you can't take 5 sweets from a pile of 3) so the child sees the swap fails here; name that the pattern holds for adding, not taking away"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Hears 'fourteen' as one indivisible word with no ten inside it",
+    "shows_as": "Asked 'how many tens in 14?' the child cannot find the ten, or says none",
+    "next_move": "Return to the ten-frame so the full ten is physically visible inside the teen quantity before re-asking"
+   }
+  ]
+ },
+ {
+  "id": "mt_20WfHhnL39",
+  "name": "Hands-On Problem Solving",
+  "domain": "Mathematical Thinking",
+  "ages": [
+   5,
+   13
+  ],
+  "description": "Select and use familiar tools (concrete objects, fingers, ten frames) to help solve a mathematical problem",
+  "evidence": [
+   "Choose cubes, counters, or fingers to help solve an addition or subtraction problem",
+   "Use a ten frame to organise objects for counting or comparing",
+   "Explain why a particular tool (e.g. cubes rather than fingers) was chosen for a given problem"
+  ],
+  "needs": [],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Reaches for the same familiar tool every time by comfort, not fit — 'I always use my fingers' — even when the numbers cross ten",
+    "shows_as": "Names the same tool for every problem including 8+7 and cannot say why it suits this one",
+    "next_move": "Compare 3 + 2 and 8 + 7 and ask how the chosen tool and strategy helps each. Directly showing every object on a finger runs out above ten; counting-on can still work. Discuss a real limitation of the attempted strategy rather than require a valid tool to fail."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Uses the tool as a ritual — fills the ten frame correctly but says only 'because you're meant to', with no link to what it shows",
+    "shows_as": "Solves with the frame but the justification is procedural, not about the gap to ten",
+    "next_move": "Ask what the frame SHOWS ('how many empty spaces to ten?'); link the action to the structure rather than accepting the correct answer."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Cannot attempt even a small, known fact without a tool — reaches for counters for 2+1",
+    "shows_as": "Insists on a tool for facts already known, showing reliance rather than a conceptual gap",
+    "next_move": "This is a scaffolding lapse, not a gap: briefly withhold the tool for facts they know to build confidence — do NOT reteach counting or the tool."
+   }
+  ]
+ },
+ {
+  "id": "mt_WkKkb7W9Qd",
+  "name": "Making Sense of Problems",
+  "domain": "Mathematical Thinking",
+  "ages": [
+   5,
+   13
+  ],
+  "description": "Make sense of a problem by identifying what is being asked, choosing concrete objects or pictures to represent the situation, and explaining a pathway to the solution",
+  "evidence": [
+   "When given a word problem within 10, explain what the problem is asking before attempting to solve",
+   "Choose objects, fingers, or drawings to represent a problem situation",
+   "After finding an answer, check it makes sense (e.g. re-count objects to verify a total)"
+  ],
+  "needs": [],
+  "mistakes": [
+   {
+    "kind": "interference",
+    "pattern": "Compulsion to calculate with no real-world check: 'every problem is a sum you do with the numbers' — the child computes and stops, and will produce a number even for a story that can't be answered.",
+    "shows_as": "When told a nonsensical story ('5 red apples and 3 green apples — how old is the girl?'), the child confidently gives a number (usually 8) rather than saying it can't be worked out.",
+    "next_move": "Use numberless / progressively-revealed stories and occasional unanswerable ones; make 'does this make sense in real life?' a routine closing question. Confront the specific case: 'could we really know her age from the apples?'"
+   },
+   {
+    "kind": "interference",
+    "pattern": "Keyword operation-mapping: picks the operation from a cue word ('altogether' = add, 'gave away' = subtract) before reading or understanding the whole story.",
+    "shows_as": "Child names an operation from one word and misfires when the word points the wrong way (e.g. a 'more' comparison story where the answer is found by subtracting).",
+    "next_move": "Never use keyword posters; have the child retell the story and model it with objects so the structure, not the word, drives the choice."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Treats being stuck as 'I can't do it' and abandons, rather than trying to represent the story another way.",
+    "shows_as": "Child stops and says 'I don't get it' without attempting to act it out or draw; has the general persistence habit but doesn't yet apply it in maths.",
+    "next_move": "Scaffold, don't reteach the concept: offer a representation ('let's put out the counters') and name the move — 'when it's tricky, we show it a different way'."
+   }
+  ]
+ },
+ {
+  "id": "mt_IM1G_7QzTa",
+  "name": "Real-World to Maths Connections",
+  "domain": "Mathematical Thinking",
+  "ages": [
+   5,
+   13
+  ],
+  "description": "Move between a real-world situation and a mathematical representation using concrete objects, drawings, diagrams, tables, number sentences, or bar models",
+  "evidence": [
+   "Given a story about combining groups, represent it with counters or cubes and find the total",
+   "Given a set of objects, tell a simple addition or subtraction story to match",
+   "Connect a physical action (putting together, taking away) to the matching operation"
+  ],
+  "needs": [
+   {
+    "id": "mt_PgsHGYJMH-",
+    "name": "Representing Addition and Subtraction",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Treats the model as two separate amounts, not a relationship: builds 5 and 2 but cannot identify the whole or show that joining them makes it — sees a picture, not a part-part-whole.",
+    "shows_as": "Child lays out or counts the cubes but, asked to show the whole group or the joining, either recounts from 1 or treats the two piles as unrelated; cannot say which is a part and which is the whole.",
+    "next_move": "Rebuild the part-whole physically: push the two groups together under one drawn bar and ask 'what's the same, what's different?'; reteach representing the situation with objects so the relationship, not just the amounts, is modelled."
+   },
+   {
+    "kind": "developmental",
+    "pattern": "Loses the exact quantities when going model→story: given cubes, tells a vague story ('some ducks and some more') that doesn't preserve the 5 and the 2 or their referents.",
+    "shows_as": "Reverses the translation but the story drops the precise numbers or what they stand for; the child clearly has the idea but the language of quantity is still forming.",
+    "next_move": "Do NOT mark wrong. Scribe/revoice: 'you said some ducks — exactly how many? show me on the cubes.' Let the child re-tell with the numbers in; the reasoning is present, only the telling lags."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Produces the total but not the structure: jumps to 'seven' and counts all, unable to point to the parts or the action inside the model.",
+    "shows_as": "Answers the number quickly but stalls or shrugs when asked to locate the 5, the 2, or the joining; can compute but hasn't attended to meaning this time.",
+    "next_move": "Scaffold, don't reteach: 'you found seven — now show me where the 5 hides in your seven, and where the 2 is.' Slow the child from answer-getting to meaning-mapping."
+   }
+  ]
+ },
+ {
+  "id": "mt_EBYGhd8X3x",
+  "name": "Connecting Representations",
+  "domain": "Mathematical Thinking",
+  "ages": [
+   6,
+   13
+  ],
+  "description": "Move between real-world situations, drawings, and number sentences, explaining how each representation connects to the others (quantitative reasoning)",
+  "evidence": [
+   "Write a number sentence (e.g. 14 + 5 = 19) to match a word problem and explain the connection",
+   "Draw a bar model or part-whole diagram to represent a problem, then solve using the diagram",
+   "Translate between a concrete model and a symbolic equation, describing what each number represents"
+  ],
+  "needs": [
+   {
+    "id": "mt_ehGS_uVSJv",
+    "name": "Inverse: addition undoes subtraction",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_IM1G_7QzTa",
+    "name": "Real-World to Maths Connections",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Operational equals sign: reads '=' as 'carry out the calculation, answer follows', so accepts/writes left-to-right computes regardless of structure (the 8+4=□+5⇒12 pattern).",
+    "shows_as": "Child endorses 6 + 10 = 16, or when asked to fix it writes another 'compute-then-answer' sentence; on 8+4=□+5 puts 12 or 17 in the box.",
+    "next_move": "This is a documented, entrenched false belief about the symbol — confront with true/false sentences (8 = 8; 7 = 3 + 4) and a balance model until '=' is felt as 'same as'; reteach reading the +, −, = symbols relationally."
+   },
+   {
+    "kind": "interference",
+    "pattern": "Number-grabbing with no situation model: pulls the two numbers from the story and combines them without asking which is whole and which is part.",
+    "shows_as": "Justifies 6 + 10 by 'the story has a 6 and a 10'; cannot say which quantity is the total; ignores the word 'altogether'.",
+    "next_move": "Rebuild the situation on a part-whole bar — label the whole first, then the known part, then the '?'; reteach moving between the real situation and a representation before writing any symbols."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Gets a correct sentence but cannot explain what each number represents or why the sides match — the mapping is implicit, the reasoning unsaid.",
+    "shows_as": "Writes 6 + □ = 10 correctly but, asked 'what does each number stand for?', restates the sentence or goes quiet.",
+    "next_move": "Scaffold, don't reteach: point at each numeral and ask 'this one is… in the story?'; have the child narrate the bar. The structure is there; the articulation needs drawing out."
+   }
+  ]
+ },
+ {
+  "id": "mt_kJ5wYzO8qC",
+  "name": "Explaining Mathematical Reasoning",
+  "domain": "Mathematical Thinking",
+  "ages": [
+   6,
+   13
+  ],
+  "description": "With teacher prompting, explain and justify mathematical reasoning using drawings, number sentences, or words",
+  "evidence": [
+   "Explain a solution strategy using a drawing or number sentence (e.g. 'I made ten first, then added the rest')",
+   "Justify why an answer is correct by showing an alternative method that gives the same result",
+   "Identify and explain an error in a worked example or a peer's solution"
+  ],
+  "needs": [
+   {
+    "id": "mt_nyK25mNOeR",
+    "name": "Showing Your Working",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_oIzycTBeE4",
+    "name": "What the equals sign means",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_QCgbiVrwnp",
+    "name": "Addition in any order",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "developmental",
+    "pattern": "Convincing mistaken for justifying — confident assertion ('I reckon it's right', 'definitely') with an incomplete or incoherent chain of reasoning.",
+    "shows_as": "Child is sure and fluent but the argument skips steps or does not actually establish the claim; confidence outruns the logic.",
+    "next_move": "Do not treat confident-but-vague as wrong reasoning; hand over connectives ('because… so…') and ask for the missing link. This is a normal rung below justifying and firms up with modelling."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Describes the method but stops short of WHY it works, unless heavily prompted.",
+    "shows_as": "Child narrates 'I made ten first' but, asked why that gives the right answer, restates the steps rather than giving a reason.",
+    "next_move": "Prompt 'why does making ten work?' and use the alternative-method check ('the other way also gives 13 — what does that tell us?') to surface a reason."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Spots that a worked example is wrong but cannot explain the flaw.",
+    "shows_as": "Child says 'that's wrong' because the answer looks off, but cannot identify the faulty step or say why it is faulty.",
+    "next_move": "Point to the step and ask 'what should have happened here?'; anchor on the meaning of equality (is each side really the same?) and model naming the flaw."
+   }
+  ]
+ },
+ {
+  "id": "mt_fZTn0W_iZR",
+  "name": "Generalising Patterns",
+  "domain": "Mathematical Thinking",
+  "ages": [
+   6,
+   13
+  ],
+  "description": "Recognise and use repeated reasoning to generalise: spot calculation patterns, describe rules for sequences, and predict results using known mathematical facts",
+  "evidence": [
+   "Use a known doubles fact to derive a near-doubles answer (e.g. 6 + 7 = 6 + 6 + 1 = 13)",
+   "Notice that subtracting 10 from any two-digit number always reduces the tens digit by 1",
+   "Describe a rule for a pattern and use it to extend or predict (e.g. 'each time we add 5, the ones digit alternates between 0 and 5')"
+  ],
+  "needs": [
+   {
+    "id": "mt_kw7xmp68rU",
+    "name": "10 More or 10 Less",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_m1W6nTQJ2b",
+    "name": "Addition and subtraction within 20",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_RFeVlw0QvX",
+    "name": "Finding efficient methods",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Recomputes 6+7 from one instead of seeing it as the known double 6+6 plus 1",
+    "shows_as": "Child counts up from 6 (or from 1) rather than referring to 6+6",
+    "next_move": "Put 6+6 and 6+7 side by side on ten-frames so the single extra cube is visible; name 6+7 as 'the double and one more'"
+   },
+   {
+    "kind": "performance",
+    "pattern": "Applies the near-double adjustment wrongly — adds two, or doubles the 7 instead of the 6",
+    "shows_as": "Child says 6+7 = 14 (added 2) or 6+7 = 6+7+7",
+    "next_move": "Scaffold with the two ten-frames to see exactly ONE cube was added; do not reteach doubles, just steady the adjustment"
+   },
+   {
+    "kind": "developmental",
+    "pattern": "States a sequence rule from one or two cases and assumes it holds without testing further",
+    "shows_as": "Child announces 'it's add 5' after two terms and won't check, or is surprised when a later term breaks their rule",
+    "next_move": "Do NOT simply confirm or correct the rule; ask 'how could we be sure? test the next one' so the habit of checking a generalisation forms"
+   }
+  ]
+ },
+ {
+  "id": "mt_iQYPw8bMfN",
+  "name": "Working with money",
+  "domain": "Mathematical Thinking",
+  "ages": [
+   6,
+   13
+  ],
+  "description": "Model real-world problems involving measurement, money, and time by choosing appropriate representations and interpreting results in context",
+  "evidence": [
+   "Choose whether to use a bar model, number line, or equation for a measurement problem",
+   "Model a multi-step money problem with equations and interpret the final answer as change or total cost",
+   "Create a line plot from measurement data and use it to answer questions about the real-world situation"
+  ],
+  "needs": [
+   {
+    "id": "mt_DLcEzmmj2r",
+    "name": "Addition and subtraction word problems",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_f67qGDhyfi",
+    "name": "Connecting maths to real life",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_mayItsxMUu",
+    "name": "Measuring & Plotting Lengths",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Reports the wrong quantity: gives the total cost (85p) as if it were the change — confuses which quantity the question asks for.",
+    "shows_as": "Child says the change is 85p; treats the subtotal as the final answer.",
+    "next_move": "Separate the quantities on a bar (the £1 whole; the 85p cost part; the change part) and label each; reteach interpreting which quantity the answer names."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Stops after the first step: computes the total cost and doesn't carry on to the change.",
+    "shows_as": "Reaches 85 and stops, as if the problem is done; no second operation.",
+    "next_move": "Scaffold the step structure: 'you found the cost — what does the question still want?'; the child can do both steps but didn't monitor the goal."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Suspension of sense-making: doesn't check the final answer against the situation (change ought to be less than the £1 paid, and 85p change from spending 85p is suspicious).",
+    "shows_as": "Accepts 85p change without noticing it equals the spend and leaves nothing sensible; no reasonableness check.",
+    "next_move": "Prompt 'could your change be 85p if you spent 85p from a pound?'; build the habit of sense-checking against the context (CDE)."
+   }
+  ]
+ },
+ {
+  "id": "mt_2jbUekyTu4",
+  "name": "Extending Table Patterns",
+  "domain": "Mathematical Thinking",
+  "ages": [
+   7,
+   8
+  ],
+  "description": "Recognise and use repeated reasoning to generalise: extend multiplication table patterns, derive unknown facts from known ones, and describe rules for sequences",
+  "evidence": [
+   "Notice that all multiples of 4 are even and use this to check answers",
+   "Derive 8 × 7 from 8 × 5 + 8 × 2 by spotting the pattern",
+   "Describe a rule for a growing pattern (e.g. 'add 50 each time') and use it to predict the next terms"
+  ],
+  "needs": [
+   {
+    "id": "mt_fZTn0W_iZR",
+    "name": "Generalising Patterns",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_IzQvs7k_sE",
+    "name": "Skip Counting (4s, 8s, 50s, 100s)",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_wQ89AEXhz3",
+    "name": "Times tables (age 7+)",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Skip-counts or guesses 8×7 rather than deriving it from the known 8×5 and 8×2",
+    "shows_as": "Child counts 8, 16, 24… or recalls insecurely rather than combining the two anchor facts",
+    "next_move": "Split an array into 8×5 and 8×2 so the derivation is visible; connect it to the distributive idea they can see"
+   },
+   {
+    "kind": "performance",
+    "pattern": "Splits the derivation wrongly — computes 8×5 + 2 (forgets to multiply the 2 by 8)",
+    "shows_as": "Child gives 42, having added 2 rather than 8×2",
+    "next_move": "Return to the array: the second block is 8 tall too, so it is 8×2=16, not 2; a scaffold not a reteach"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Does not apply a pattern as a reasonableness check, accepting an odd or wildly-off product; or over-generalises (thinks every even number is a multiple of 4)",
+    "shows_as": "Asked to check, the child has no test, or claims 18 is a multiple of 4 because it is even",
+    "next_move": "Practise pattern-as-check ('multiples of 4/8 are even; is yours?') and test the reverse claim with counterexamples (6 is even but not a multiple of 4) so the rule's limits are clear"
+   }
+  ]
+ },
+ {
+  "id": "mt_pyMD_SIiYO",
+  "name": "Justifying mathematical reasoning",
+  "domain": "Mathematical Thinking",
+  "ages": [
+   7,
+   8
+  ],
+  "description": "Construct and follow multi-step mathematical arguments; identify errors in reasoning and explain why a method works or does not work",
+  "evidence": [
+   "Explain step by step why a columnar addition method gives the correct answer",
+   "Find and explain an error in a worked example (e.g. incorrect regrouping)",
+   "Construct a simple argument for why a general statement is true (e.g. 'adding two even numbers always gives an even number')"
+  ],
+  "needs": [
+   {
+    "id": "mt_kJ5wYzO8qC",
+    "name": "Explaining Mathematical Reasoning",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_SrrsLiJkr3",
+    "name": "Adding and subtracting (age 7+)",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_zxST3MarI9",
+    "name": "Addition and subtraction strategies (age 7+)",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Empirical proof scheme — treats a few confirming examples as proof that a general statement holds for all cases.",
+    "shows_as": "Asked how they know it is always true, the child gives examples ('4+6=10, 2+8=10, see?') and, pressed for certainty about every case, offers more examples rather than a reason.",
+    "next_move": "Accept examples as illustration, then explicitly model the move to a general/generic argument ('how do we know for a pair we haven't tried?'); use the pairs structure of even numbers. Name that examples illustrate but do not prove — a key development, not a failing."
+   },
+   {
+    "kind": "developmental",
+    "pattern": "Convincing-not-justifying — a confident multi-step argument with missing links, close to but not a complete chain.",
+    "shows_as": "Child has the right idea (pairs) but skips steps, so the chain does not quite establish the claim; sure of the conclusion but the logic has gaps.",
+    "next_move": "Do not dismiss it — it is almost proof; ask 'what's the missing step between here and here?' and supply because/therefore stems to complete the chain."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Identifies an error only as 'the answer is different', not by naming the faulty step and why.",
+    "shows_as": "On the flawed columnar example the child senses it is wrong but cannot point to the incorrect regrouping or say what place-value rule it breaks.",
+    "next_move": "Point to the step and ask 'what should have happened in the tens column?'; anchor the explanation in place value; do not reteach addition itself."
+   }
+  ]
+ },
+ {
+  "id": "mt_RKeheOL9uo",
+  "name": "Multi-Step Problem Solving",
+  "domain": "Mathematical Thinking",
+  "ages": [
+   7,
+   8
+  ],
+  "description": "With teacher support, make sense of multi-step problems involving larger numbers or mixed operations by breaking them into parts, choosing strategies, and checking answers for reasonableness — children at this stage are developing the habit with guidance; independent strategy evaluation comes later",
+  "evidence": [
+   "Break a two-step word problem within 1000 into sub-problems and solve each part",
+   "Estimate an answer before calculating to set a reasonableness benchmark",
+   "Check an answer using a different method or inverse operation and revise if needed"
+  ],
+  "needs": [
+   {
+    "id": "mt_QaYfeVL-0C",
+    "name": "Estimating by rounding",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_XuHmIn2xje",
+    "name": "Missing number problems (age 7+)",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "interference",
+    "pattern": "Keyword strategy on a multi-step problem — tying a word to an operation and applying operations in the wrong order or using an irrelevant one.",
+    "shows_as": "Child seizes on a word ('left' → subtract) and subtracts 50 from 320 immediately, never forming the 4×50 sub-step; keyword-operation matching is known to succeed under 10% of the time on multi-step problems.",
+    "next_move": "Teach structure over words: have the child retell and represent the problem as ordered sub-problems on a strip diagram; discuss why the cue word misleads here."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Compulsion to calculate: produces an answer with no estimate and no check, accepting results that are clearly unreasonable.",
+    "shows_as": "Child gives an answer (e.g. 'more left than it started with') and is untroubled; offers no estimate and does not check by inverse when asked what they could do to be sure.",
+    "next_move": "Scaffold the routine the child already half-knows: require an estimate benchmark before computing and an inverse/alternative check after; do not reteach the arithmetic."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Believes that if the first method doesn't work, you're stuck — does not switch strategy or representation.",
+    "shows_as": "When the first approach stalls the child stops rather than trying a different representation; treats a stall as failure, not as a cue to change course.",
+    "next_move": "Model 'change course if necessary' — show two ways to represent the same problem and name switching as a normal part of solving; prompt 'what's another way we could show this?'."
+   }
+  ]
+ },
+ {
+  "id": "mt_FAXjFkgG6X",
+  "name": "Shape patterns (age 7+)",
+  "domain": "Mathematical Thinking",
+  "ages": [
+   7,
+   8
+  ],
+  "description": "Look for and use mathematical structure: apply place-value patterns to three-digit operations, use multiplication/division relationships, and exploit shape properties to classify",
+  "evidence": [
+   "Use the structure of place value to explain why adding hundreds only changes the hundreds digit",
+   "Use commutativity and the relationship between multiplication and division to derive unknown facts",
+   "Classify shapes by their structural properties (number of sides, right angles, parallel lines)"
+  ],
+  "needs": [
+   {
+    "id": "mt_aPBzD28_mT",
+    "name": "The three digits of a three-digit number",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_u23IGDxOpk",
+    "name": "Parallel and perpendicular lines",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Treats multiplication and division as unrelated operations, recomputing 24÷4 from scratch despite just stating 6×4=24",
+    "shows_as": "Child pauses to count or skip-count for the divisions rather than reading them off the known fact",
+    "next_move": "Return to one array and physically read all four facts from it (rows, columns, sharing, grouping) so the single structure is seen to hold them all; name division as undoing multiplication"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "When adding hundreds, changes the wrong column (253+100 alters tens or ones) because three-digit place-value structure is insecure",
+    "shows_as": "Asked which digit changes when adding 100 to a three-digit number, the child names or alters the wrong column",
+    "next_move": "Predict-then-check on a three-digit place-value machine; add one hundred-flat and watch only the hundreds count move"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Classifies shapes by orientation or appearance — a rotated square becomes a 'diamond', or only checks how it looks rather than its sides/angles/parallel lines",
+    "shows_as": "Asked to justify a classification, the child cites how the shape looks or which way it points rather than counting sides/right angles/parallel pairs",
+    "next_move": "Run a property checklist (sides, right angles, parallel lines) while rotating the shape so the child sees the properties are unchanged by orientation"
+   }
+  ]
+ },
+ {
+  "id": "mt_dXq9VWm31W",
+  "name": "Understanding fractions",
+  "domain": "Mathematical Thinking",
+  "ages": [
+   7,
+   8
+  ],
+  "description": "Move fluently between real-world situations, diagrams, and symbolic equations involving three-digit numbers and fractions, explaining what each part represents",
+  "evidence": [
+   "Write an equation with three-digit numbers to match a measurement or money word problem",
+   "Draw a bar model to represent a fraction problem and use it to solve",
+   "Explain how a number line diagram relates to the quantities in a word problem"
+  ],
+  "needs": [
+   {
+    "id": "mt_19j_5AuuQI",
+    "name": "Numbers on a number line",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_EBYGhd8X3x",
+    "name": "Connecting Representations",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_Kr3IyA6m-O",
+    "name": "Fractions on a number line",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Numerator and denominator as separate whole numbers: places 3/4 between 3 and 4 because 'it has a 3 and a 4' — applies whole-number knowledge to a fraction.",
+    "shows_as": "Child agrees with the between-3-and-4 placement, or locates fractions by their digits rather than by magnitude; may say 4/3 'isn't a number'.",
+    "next_move": "This is a documented false belief — confront with contrasting cases (locate 3 and 4, then 3/4 between 0 and 1) and reteach placing unit and non-unit fractions on a number line as lengths from 0."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Counts tick marks/parts without seeing one quantity: gets a location by counting marks (or draws the wrong number of partitions) rather than treating the numerator/denominator pair as a single magnitude.",
+    "shows_as": "Child counts marks to land somewhere, or partitions into the wrong number (four hash marks for fourths), and cannot say what single quantity the point represents.",
+    "next_move": "Use an UNMARKED number line and ask 'what one quantity is this point?'; teach that dividing into 1/n needs n−1 marks between whole numbers and that the point names a single number (IES)."
+   },
+   {
+    "kind": "interference",
+    "pattern": "Operational equals sign / number-grabbing in multi-step money/measurement sentences: writes a left-to-right compute or combines the numbers present without preserving the situation's structure or units.",
+    "shows_as": "In a money/measure story the child produces a compute-then-answer equation, drops units, or grabs the visible numbers without mapping whole vs part.",
+    "next_move": "Return to a bar model to fix which quantity is the whole and keep units on each number; reteach connecting the situation to the representation before symbolising."
+   }
+  ]
+ },
+ {
+  "id": "mt_HY8Yycu_rz",
+  "name": "Understanding fractions (age 7+)",
+  "domain": "Mathematical Thinking",
+  "ages": [
+   7,
+   8
+  ],
+  "description": "Communicate with mathematical precision: use correct place-value and fraction vocabulary, specify units in measurement answers, and use notation accurately",
+  "evidence": [
+   "Consistently specify units in measurement answers (e.g. '35 cm' not '35')",
+   "Use fraction vocabulary precisely (numerator, denominator, equivalent)",
+   "Write equations with correct notation including £/p, >, <, = and fraction symbols"
+  ],
+  "needs": [
+   {
+    "id": "mt_6oxQPNLHNv",
+    "name": "Calculating with measurements",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_a1FdAsRKOF",
+    "name": "Simple Fraction Sums",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_TMoHjMhRS2",
+    "name": "Precise Maths Communication",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Omits or is inconsistent with units — writes '35' for a length that is 35 cm",
+    "shows_as": "Gives bare numbers for measurements and is untroubled by '35 what?'",
+    "next_move": "Insist the unit is part of the answer; contrast 35 cm with 35 m and 35 mm so the unit visibly changes the meaning. Reteach calculating with standard units."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Writes money imprecisely — '£3.5' for £3.50, or '£3.50p' mixing the symbols",
+    "shows_as": "Produces £3.5 or £3.50p and does not see how a reader could misinterpret it",
+    "next_move": "Money is written to two decimal places, and £ OR p not both; show how £3.5 could be read as £3.05. Reteach in place — a convention, not a gap."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Swaps or avoids fraction vocabulary — names the top number the denominator, or says 'the bottom number' instead of denominator",
+    "shows_as": "Mislabels numerator/denominator or avoids the terms altogether",
+    "next_move": "Attach each term to its role against a fraction bar — numerator counts the parts (top), denominator names the size of the whole (bottom). Reteach fraction notation."
+   }
+  ]
+ },
+ {
+  "id": "mt_d-WZC2OyMB",
+  "name": "Choosing mathematical tools",
+  "domain": "Mathematical Thinking",
+  "ages": [
+   8,
+   9
+  ],
+  "description": "Select and use appropriate tools and representations strategically: choose between mental, written, and diagrammatic methods; use calculators for checking; select fraction models suited to the task",
+  "evidence": [
+   "Decide to use mental multiplication for 25×4 but a written method for 167×3",
+   "Choose fraction strips rather than a number line to compare 3/8 and 1/4",
+   "Use a ruler and squared paper to verify area by counting squares after calculating l×w"
+  ],
+  "needs": [
+   {
+    "id": "mt_Ep7TDFuYUa",
+    "name": "Equivalent fractions on a number line",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_mQcWGh02no",
+    "name": "Choosing the right strategy",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Treats the first answer as final and never checks it — has no habit of verifying with a second tool",
+    "shows_as": "Gives 24 and cannot or will not check; the idea of verifying is unfamiliar or seen as pointless",
+    "next_move": "Model tiling the array on squared paper and counting; establish that a second representation can confirm a result or catch a slip, and make checking routine."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Writes out even friendly calculations (25×4) because a written method feels 'proper'",
+    "shows_as": "Sets out a column or long-multiplication layout for 25×4 rather than seeing 100 mentally",
+    "next_move": "Sort a mixed set into mental vs written by looking at the numbers first; reserve the written method for calculations whose numbers demand it."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Chooses a fraction model that obscures the comparison — a number line where strips would align the wholes for 3/8 vs 1/4",
+    "shows_as": "Picks a model that makes the comparison harder to see, or compares fractions of different-sized wholes",
+    "next_move": "Match the model to what must be seen — same whole, aligned lengths — and reteach the fraction models and equivalence that make comparison visible."
+   }
+  ]
+ },
+ {
+  "id": "mt_3VmBdlAeOZ",
+  "name": "Connecting multiplication, fraction and decimal representations",
+  "domain": "Mathematical Thinking",
+  "ages": [
+   8,
+   9
+  ],
+  "description": "Move fluently between real-world situations, diagrams, number lines, and symbolic equations involving multiplication, fractions, and decimals, explaining what each representation shows",
+  "evidence": [
+   "Represent a sharing problem as both a fraction diagram and a division equation",
+   "Explain how a bar model for 4 × 23 connects to the area model and the written method",
+   "Translate a decimal on a number line into a fraction and explain the equivalence"
+  ],
+  "needs": [
+   {
+    "id": "mt_AQo4u7O4sM",
+    "name": "Area and the distributive property",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_dXq9VWm31W",
+    "name": "Understanding fractions",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_TqDq6jyOmL",
+    "name": "Decimal equivalents of tenths and hundredths",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Decimal and fraction seen as different kinds of number that can't share a point: 0.3 ≠ 3/10 'because one's a decimal'.",
+    "shows_as": "Child places them in different spots, or agrees they're 'different numbers', treating notation as identity rather than magnitude.",
+    "next_move": "Put both on one number line and on a tenths grid until the shared point is undeniable; reteach decimal–fraction equivalence of tenths/hundredths as the same quantity."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Whole-number thinking applied to decimals: reads 0.3 as 'three', or judges 0.35 > 0.5 'because 35 > 5', misplacing the decimal on the line.",
+    "shows_as": "Places 0.35 beyond 0.5, or lines decimals up by digit count rather than magnitude.",
+    "next_move": "Route through the number line's magnitudes and the tenths/hundredths grid so the value, not the digit string, drives placement; reteach decimal place value."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Reads the area/bar model as a separate procedure from the written method — for 4×23 can do each but cannot say how one shows the other.",
+    "shows_as": "Treats the picture as decoration and the algorithm as the 'real' method; cannot point to where 80 and 12 live in the rectangle.",
+    "next_move": "Overlay the area model and the written method and map each partial product to a region ('what's the same, what's different?'); reteach the area/distributive model as the structure behind the algorithm."
+   }
+  ]
+ },
+ {
+  "id": "mt_a3dov8CZkq",
+  "name": "Justifying mathematical reasoning (age 8+)",
+  "domain": "Mathematical Thinking",
+  "ages": [
+   8,
+   9
+  ],
+  "description": "Construct and present multi-step mathematical arguments; critique the reasoning of others and explain clearly why a method works or fails",
+  "evidence": [
+   "Explain why 1/3 > 1/5 using the idea that more parts means smaller pieces",
+   "Find and explain an error in a peer's column subtraction with exchanges",
+   "Present a chain of reasoning: since 6×8=48 and 6×2=12, then 6×10=60 so 6×8=60−12=48"
+  ],
+  "needs": [
+   {
+    "id": "mt_FP-mjXaq3B",
+    "name": "Equivalent fractions (age 8+)",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_HnKbuCliNS",
+    "name": "Comparing fractions (age 8+)",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_pyMD_SIiYO",
+    "name": "Justifying mathematical reasoning",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Judges the peer's argument by answer-agreement, not by the reasoning: 'it's wrong because I got 25' — re-solves and compares totals without ever locating or explaining the faulty step.",
+    "shows_as": "Child announces the correct answer or redoes the calculation but cannot point to WHICH step is wrong or WHY; treats 'different answer' as the whole critique.",
+    "next_move": "Redirect from answer to step: 'Don't tell me the right answer yet — show me the first line where their thinking stops being okay, and say why that line breaks.' Model once on a different flawed example."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Accepts the smaller-from-larger step as fine — shares the bug: agrees you can 'just do 6 take 1' because 'you always take the little one from the big one.'",
+    "shows_as": "Child endorses the flipped subtraction, or hesitates only about the final total, treating column subtraction as digit-by-digit with the smaller digit always subtracted.",
+    "next_move": "This is a genuine false belief about the algorithm — confront it with base-ten equipment: build 71, try to remove 6 ones, force the exchange. Reteach the exchange concept, not the argument skill."
+   },
+   {
+    "kind": "developmental",
+    "pattern": "Sees something is wrong and objects, but the objection stays at 'that's not right' — reasoning outruns communication, no because-clause emerges even though the child clearly senses the flaw.",
+    "shows_as": "Frowns, says 'no you can't do that' or 'it doesn't work like that' but cannot yet articulate the place-value reason when asked 'why not?'",
+    "next_move": "Do NOT treat as not-knowing. Scribe/revoice: offer 'you can't do that because…?' and let the child complete it; point at base-ten blocks so the reason has something to attach to. The reasoning is present; only the telling lags."
+   }
+  ]
+ },
+ {
+  "id": "mt_mywsN77hGZ",
+  "name": "Mathematical Precision",
+  "domain": "Mathematical Thinking",
+  "ages": [
+   8,
+   9
+  ],
+  "description": "Communicate with mathematical precision: use correct fraction/decimal vocabulary, name angle types accurately, specify units in measurement and money, and use notation (=, <, >, ÷, ×) correctly",
+  "evidence": [
+   "Distinguish between 'three fourths' and 'three quarters' and use both correctly",
+   "State an answer in the correct unit: '63 square centimetres' not just '63'",
+   "Write 15:45 in 24-hour notation and explain the distinction from 3:45 pm"
+  ],
+  "needs": [
+   {
+    "id": "mt_h0CVtqI2xo",
+    "name": "Types of angles",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_HY8Yycu_rz",
+    "name": "Understanding fractions (age 7+)",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_y1n0Zwhoca",
+    "name": "Area (age 8+)",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Gives an area with no unit, or a length unit — '63' or '63 cm' — instead of '63 cm²'",
+    "shows_as": "States an area as a bare number or with cm, untroubled by 'is 63 cm the same as 63 cm²?'",
+    "next_move": "Show area as tiled unit squares so the unit must be square; contrast 63 cm (a length) with 63 cm² (an area). Reteach measuring area by counting unit squares."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Mixes 24-hour and 12-hour notation — writes '15:45 pm' or cannot relate 15:45 to 3:45 pm",
+    "shows_as": "Stamps am/pm on a 24-hour time or mis-converts between the systems",
+    "next_move": "Establish that 24-hour time runs 00:00–23:59 with no am/pm, and 15:45 = 3:45 pm (15−12=3). Reteach in place with a dual clock."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Names angle types imprecisely — swaps acute and obtuse or says 'big/small angle'",
+    "shows_as": "Mislabels an obtuse angle as acute or avoids the terms",
+    "next_move": "Compare each angle to a right angle — acute is smaller, obtuse is larger — and attach the term to the comparison. Reteach identifying acute and obtuse angles."
+   }
+  ]
+ },
+ {
+  "id": "mt_K3R0yaHVcx",
+  "name": "Modelling with multiplication and fractions",
+  "domain": "Mathematical Thinking",
+  "ages": [
+   8,
+   9
+  ],
+  "description": "Model real-world problems involving multiplication, area, fractions, and unit conversion by choosing appropriate representations and interpreting mathematical results in context",
+  "evidence": [
+   "Model a tiling/area problem with an array and write the corresponding multiplication",
+   "Represent a recipe-scaling problem as a fraction calculation and interpret the answer in grams",
+   "Use a bar model to set up a unit conversion problem (metres to centimetres)"
+  ],
+  "needs": [
+   {
+    "id": "mt_d8al9JcajP",
+    "name": "Converting measurement units",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_GzcJEVkNRn",
+    "name": "Area of rectangles by multiplication",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_iQYPw8bMfN",
+    "name": "Working with money",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Treats the bare number as the finished answer — '750' — and never re-attaches the unit or what it refers to, so cannot say what was found ('it's 750')",
+    "shows_as": "When asked what 750 means the child restates the digit or gives no unit, and shows no discomfort that the model is unfinished",
+    "next_move": "Refuse the bare number: 'seven hundred and fifty what?' Route every answer through 'the number, its unit, and what it is the amount of' until re-clothing becomes automatic."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Attaches the wrong unit or referent — reads 750 as '750 people' or '750 cups' rather than grams of flour — losing track of what the quantity in the model stands for",
+    "shows_as": "Child confidently supplies a unit but it is not the flour-in-grams the model was about; referent has drifted from the situation",
+    "next_move": "Go back to the model and label each quantity's referent before calculating: 'this bar is grams of flour', so the answer is grams of flour. Re-run with the referent kept visible throughout."
+   },
+   {
+    "kind": "interference",
+    "pattern": "Grabs a keyword instead of modelling — hears 'for 6 people' and adds, or 'times' and multiplies the wrong pair — so the operation does not match the situation",
+    "shows_as": "Child's set-up follows a surface word cue rather than the part-whole/scaling structure of the problem; the representation, if drawn, doesn't match the story",
+    "next_move": "Strip the numbers (numberless framing) and rebuild the situation first: what is happening, what is being scaled to what? Choose the representation before any keyword can fire."
+   }
+  ]
+ },
+ {
+  "id": "mt_SmghasIvbT",
+  "name": "Multi-Step Problem Solving",
+  "domain": "Mathematical Thinking",
+  "ages": [
+   8,
+   9
+  ],
+  "description": "Make sense of multi-step problems involving four operations, fractions, and area/volume by identifying sub-steps, choosing a strategy, and monitoring progress",
+  "evidence": [
+   "Break a two-step word problem into parts and explain a plan before calculating",
+   "Choose between drawing a diagram or writing equations for a perimeter problem",
+   "Check a fraction-of-quantity answer by estimating: 3/5 of 20 must be more than half of 20"
+  ],
+  "needs": [
+   {
+    "id": "mt_3y7xKP9MjU",
+    "name": "Fractions of amounts (harder)",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_RKeheOL9uo",
+    "name": "Multi-Step Problem Solving",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_WtcFrxGOgw",
+    "name": "Perimeters of polygons",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "interference",
+    "pattern": "Keyword strategy on a multi-step problem — an operation chosen from a word and applied in the wrong order.",
+    "shows_as": "Child fixes on a word and computes in an order the situation does not support (e.g. finds 3/4 of 8 rather than of the area), with no plan for the sub-steps; keyword matching fails on multi-step problems.",
+    "next_move": "Have the child retell the problem and build their own area/strip diagram so the order of sub-steps comes from the structure, not a word."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Compulsion to calculate with no reasonableness bracket — accepts a fraction-of-quantity answer even when it is larger than the whole or below half when it should exceed it.",
+    "shows_as": "Child produces an answer bigger than the whole rectangle, or cannot say whether 3/4 of 20 should be more or less than 10, and is untroubled.",
+    "next_move": "Make benchmarking routine ('more or less than half?'); if the underlying fraction-of-amount skill is shaky, revisit it. Do not just supply the answer."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Does the sub-steps but does not monitor — loses track of what has been found versus what remains, or defaults to one strategy regardless of fit.",
+    "shows_as": "Child computes an intermediate value and treats it as final, or insists on equations for a problem a diagram would make obvious, showing no running check of progress.",
+    "next_move": "Introduce a 'found / still to find' tracker and compare a diagram strategy against an equation strategy on the same problem so strategy choice becomes deliberate."
+   }
+  ]
+ },
+ {
+  "id": "mt_aivrWs6jrS",
+  "name": "Times tables (age 8+)",
+  "domain": "Mathematical Thinking",
+  "ages": [
+   8,
+   9
+  ],
+  "description": "Recognise and use repeated reasoning to generalise: extend patterns in times tables and equivalent fractions, derive unknown facts from known facts efficiently, describe general rules",
+  "evidence": [
+   "Notice that all fractions equivalent to 1/2 have a numerator that is half the denominator",
+   "Use the pattern 3×4=12, 3×40=120, 3×400=1200 and explain the generalisation",
+   "Derive 8×7 from 8×5=40 plus 8×2=16 and describe the strategy as a general approach"
+  ],
+  "needs": [
+   {
+    "id": "mt_2jbUekyTu4",
+    "name": "Extending Table Patterns",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_Ep7TDFuYUa",
+    "name": "Equivalent fractions on a number line",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_GzcJEVkNRn",
+    "name": "Area of rectangles by multiplication",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Uses 'add a zero' with no place-value reason, so cannot justify why the product scales and it would misfire on decimals",
+    "shows_as": "Asked why, the child says only 'you add a zero' and cannot connect it to ×10 or place value",
+    "next_move": "Show the scaling on a place-value chart so digits shift one column; contrast a decimal case where 'add a zero' fails"
+   },
+   {
+    "kind": "developmental",
+    "pattern": "Notices the pattern but treats it as a coincidence, unable to say it must always hold",
+    "shows_as": "Child gives 120 and 1200 but, asked 'will it always work?', shrugs or won't commit to 3×4000",
+    "next_move": "Do NOT just assert the rule; ask 'why does times-ten make it ten times bigger?' and test the next case together so a justified generalisation forms"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Over-generalises the equivalent-fraction pattern (applies the 1/2 numerator-half-denominator rule to fractions it doesn't fit) without testing",
+    "shows_as": "Child claims a fraction is equivalent to 1/2 on the rule alone when it isn't, or won't test",
+    "next_move": "Check the claim on a fraction wall/number line; test candidate fractions rather than trusting the verbal rule"
+   }
+  ]
+ },
+ {
+  "id": "mt__Itf4aQZUj",
+  "name": "Using Mathematical Structure",
+  "domain": "Mathematical Thinking",
+  "ages": [
+   8,
+   9
+  ],
+  "description": "Look for and use mathematical structure: exploit place-value patterns for ×10/×100, use the distributive property to break apart multiplications, apply fraction equivalence to compare and compute, use shape properties to classify quadrilaterals",
+  "evidence": [
+   "Decompose 7×13 into 7×10 + 7×3 using the distributive property",
+   "Explain why multiplying by 10 shifts digits one place left using place-value structure",
+   "Use the fact that a square is a special rectangle to reason about quadrilateral properties"
+  ],
+  "needs": [
+   {
+    "id": "mt_FAXjFkgG6X",
+    "name": "Shape patterns (age 7+)",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_kDMKJ5Ztt6",
+    "name": "Dividing by 10 and 100",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_Xt1cRqaBOW",
+    "name": "Classifying quadrilaterals",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Splits distributively but multiplies only the first part, giving 7×10 + 3 = 73, because the split is treated as chopping the number rather than sharing the ×7 over both parts",
+    "shows_as": "Child says '70 plus 3' or otherwise leaves the second part un-multiplied",
+    "next_move": "Return to the area model: both sub-rectangles are 7 tall, so the 3 must also be multiplied by 7; see the missing 7×3 block"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Relies on 'multiplying by 10 just adds a zero', which misfires on decimals and hides the place-value shift",
+    "shows_as": "Asked to explain ×10 or to do 2.5×10, the child appends a zero (2.50) instead of shifting digits",
+    "next_move": "Use a place-value chart to shift every digit one column left; contrast the whole-number case where a zero happens to fill the ones place"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Refuses that a square is a special rectangle, so shared properties don't transfer down the hierarchy",
+    "shows_as": "Asked 'is a square a rectangle? so must it have four right angles?' the child denies the category link",
+    "next_move": "Sort quadrilaterals into nested property sets so the square sits inside the rectangle set; reason that a square inherits rectangle properties"
+   }
+  ]
+ },
+ {
+  "id": "mt_ish_uH8vZe",
+  "name": "Using a calculator well",
+  "domain": "Mathematical Thinking",
+  "ages": [
+   8,
+   11
+  ],
+  "description": "Use a calculator efficiently and appropriately to solve multi-step addition, subtraction, multiplication and division problems, deciding when a calculator is the best tool and checking the result with an estimate",
+  "evidence": [
+   "Use a calculator to total 1468 + 2975 + 813, or a shopping list such as $4.85 + $12.30 + $7.95 (reading the display as dollars and cents), and check the result against an estimate",
+   "Decide whether to use mental strategies or a calculator for 400 x 3 and for 387 x 46, and explain the choice",
+   "Spot that a calculator answer of 4 150 for 83 x 5 must be a keying error because 80 x 5 = 400"
+  ],
+  "needs": [
+   {
+    "id": "mt_ewmuMMPAzP",
+    "name": "Addition and subtraction within 1000",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_mpS-JK_p_m",
+    "name": "Adding and subtracting (age 8+)",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_QaYfeVL-0C",
+    "name": "Estimating by rounding",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "performance",
+    "pattern": "'The screen says it, so I do not need to check the size.'",
+    "shows_as": "Accepts a tenfold or operation-order error despite an inconsistent estimate. Source basis: NCETM, KS3 1.1 Place value, estimation and rounding, overview and key idea 1.1.4.2. The child-voice wording is an authored diagnostic adaptation, not a study quotation.",
+    "next_move": "Return to a separately made estimate and the written operation plan; do not reteach number facts when the error was key entry."
+   }
+  ]
+ },
+ {
+  "id": "mt_IwEOCN6bL1",
+  "name": "Choosing representations strategically",
+  "domain": "Mathematical Thinking",
+  "ages": [
+   9,
+   10
+  ],
+  "description": "Select and use tools and representations strategically: choose between mental methods, formal written methods, protractors, fraction strips, and diagrams based on the demands of the problem",
+  "evidence": [
+   "Choose mental multiplication for 25 × 40 but long multiplication for 347 × 26",
+   "Select a protractor to verify an estimated angle rather than relying on visual inspection alone",
+   "Choose a common-denominator approach vs. benchmark comparison for ordering fractions, and explain why"
+  ],
+  "needs": [
+   {
+    "id": "mt_4MFUAsbx_6",
+    "name": "Measuring angles",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_d-WZC2OyMB",
+    "name": "Choosing mathematical tools",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_-V7EnqU7gG",
+    "name": "Adding fractions (different denominators)",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Uses common denominators for every comparison, even 3/8 vs 1/2, never reaching for a benchmark",
+    "shows_as": "Grinds a common-denominator computation where 'below/above a half' would settle it instantly",
+    "next_move": "Teach the 'compare to a half first' check and reserve the full algorithm for when benchmarks cannot separate — a self-regulation issue, reteach in place."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Applies a benchmark to two close, same-side fractions (5/8 vs 4/7) where it cannot separate them, and guesses",
+    "shows_as": "Says the two are 'both above a half so about the same' or guesses the order",
+    "next_move": "Show the benchmark's limitation for same-side-close fractions and reteach finding a common denominator / equivalence to order them exactly."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Relies on visual inspection for angles and skips the protractor check",
+    "shows_as": "States an angle from the eye alone and resists measuring to verify",
+    "next_move": "Estimate then MEASURE to check; treat the protractor as the verifier of the estimate, not an optional extra. Reteach measuring angles with a protractor."
+   }
+  ]
+ },
+ {
+  "id": "mt_GpltXPoaoc",
+  "name": "Complex Multi-Step Problems",
+  "domain": "Mathematical Thinking",
+  "ages": [
+   9,
+   10
+  ],
+  "description": "Make sense of complex multi-step problems involving large numbers, fractions, decimals, and percentages by analysing what is known and unknown, planning multi-step strategies, and evaluating reasonableness through estimation and inverse operations",
+  "evidence": [
+   "Break a three-step problem involving unit conversion and multiplication into sub-problems and solve systematically",
+   "Estimate 4,832 × 7 as roughly 5,000 × 7 = 35,000 to check a calculated answer of 33,824",
+   "Identify that a percentage answer over 100% doesn't make sense in context"
+  ],
+  "needs": [
+   {
+    "id": "mt_4ubP_RMg9o",
+    "name": "Percentage and decimal equivalents",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_p-nbe0w_lf",
+    "name": "Division with remainders",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_SmghasIvbT",
+    "name": "Multi-Step Problem Solving",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "interference",
+    "pattern": "Keyword strategy on a complex multi-step problem — operations chosen from words and applied in the wrong order.",
+    "shows_as": "Child seizes on a word to pick an operation and cannot lay out a coherent plan for a three-step problem; keyword matching is known to fail on multi-step problems.",
+    "next_move": "Have the child analyse known/unknown and build their own diagram so the plan comes from structure; discuss why a cue word misleads."
+   },
+   {
+    "kind": "performance",
+    "pattern": "No estimation/reasonableness check — computes without a rounding benchmark and accepts an answer that estimation would flag as wrong.",
+    "shows_as": "Child gives a product with no sense of its size and, when asked, cannot say roughly how big it should be; does not check by inverse.",
+    "next_move": "Scaffold estimate-first (round each number) as a benchmark and an inverse check after; revisit the estimation-and-check routine if needed."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Weak magnitude sense with percentages/decimals — accepts a percentage over 100% (or a part larger than the whole) as a valid answer in context.",
+    "shows_as": "Child carries '130% of the pupils' forward without flagging it, or accepts a fraction/decimal 'part' bigger than the whole.",
+    "next_move": "Anchor percentages to a bar/double number line where 100% is the whole group; revisit percentage–decimal–fraction equivalents so magnitude is felt."
+   }
+  ]
+ },
+ {
+  "id": "mt_CUmjcE7W6c",
+  "name": "Connecting multiplication, fraction, decimal and percentage representations",
+  "domain": "Mathematical Thinking",
+  "ages": [
+   9,
+   10
+  ],
+  "description": "Move fluently between real-world situations, diagrams, number lines, bar models, and symbolic equations involving multi-digit multiplication, fractions, decimals, and percentages, explaining connections between representations",
+  "evidence": [
+   "Represent a scaling problem as both a bar model and a multiplication equation",
+   "Show how 0.35, 35/100, and 35% all represent the same quantity on a hundredths grid",
+   "Translate a line-graph reading into a subtraction equation to find the difference"
+  ],
+  "needs": [
+   {
+    "id": "mt_3VmBdlAeOZ",
+    "name": "Connecting multiplication, fraction and decimal representations",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_q9EaJc2FP8",
+    "name": "Long multiplication",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_ZM9mhHsyYZ",
+    "name": "Understanding Percentages",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Fraction, decimal and percentage treated as three different things, not one magnitude — picks one as 'the' right label or can't relate them.",
+    "shows_as": "Child names only one form as correct, or converts by rote without seeing the shared shaded area; struggles to place all three at one point.",
+    "next_move": "Use the single hundredths grid / one number line with all three notations on the same region until equivalence is a fact of magnitude; reteach fraction–decimal–percentage as the same quantity."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Per cent not understood as parts per hundred: reads 35% as the number 35 (so 'bigger than 0.35') or as a meaningless decimal.",
+    "shows_as": "Says 35% > 0.35 'because 35 is bigger', or cannot say what the % refers to.",
+    "next_move": "Return to 'per cent = out of 100' on the grid, then connect to 35/100 and 0.35; reteach the meaning of the % symbol before any conversion."
+   },
+   {
+    "kind": "interference",
+    "pattern": "Number-grabbing off a line graph or bar model: reads values and combines them without asking which quantity or operation the situation needs (e.g. adds two readings when a difference is wanted).",
+    "shows_as": "In a graph/scaling task the child pulls the visible numbers and applies an operation without mapping meaning; can't say why subtraction (not addition) gives the change.",
+    "next_move": "Insist the child name each reading's quantity first, then choose the operation from the situation; reteach reading representations for meaning before computing."
+   }
+  ]
+ },
+ {
+  "id": "mt_hlGKg5M7qJ",
+  "name": "Fractions, Decimals & Percentages",
+  "domain": "Mathematical Thinking",
+  "ages": [
+   9,
+   10
+  ],
+  "description": "Look for and use mathematical structure: exploit the relationship between fractions, decimals, and percentages; use factor pairs to simplify multiplication; apply angle facts to find unknowns; use properties of regular polygons systematically",
+  "evidence": [
+   "Use the structure 25 × 16 = 25 × 4 × 4 = 100 × 4 = 400 by exploiting factor pairs",
+   "Recognise that 0.75 = 3/4 = 75% and use whichever form is most efficient for the problem",
+   "Use the fact that angles on a straight line sum to 180° as a structural tool to find missing angles"
+  ],
+  "needs": [
+   {
+    "id": "mt_FHIAv6dfhU",
+    "name": "Factors, multiples, and primes",
+    "strength": "soft"
+   },
+   {
+    "id": "mt__Itf4aQZUj",
+    "name": "Using Mathematical Structure",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_oqziWKry-L",
+    "name": "Angle Sum Rules",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Does not spot the factor pair and runs the standard algorithm for 25×16, because 16 is not seen as 4×4 or 25 as a quarter of 100",
+    "shows_as": "Child sets out column multiplication rather than regrouping; cannot say what makes 25 and 16 a convenient pair",
+    "next_move": "Explore factor pairs of 16 and the fact 25×4=100; regroup on an array so the friendly 100 appears"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Treats 0.75, 3/4 and 75% as separate things to convert each time rather than one number, so no efficient form is chosen",
+    "shows_as": "Child laboriously converts 75% to a decimal and multiplies, unaware 3/4 gives a one-line answer for £80",
+    "next_move": "Line up the three forms on one bar/number line as the same point; practise picking the form that fits the given number"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Reaches for a protractor to find a missing angle instead of deducing it from angles on a line summing to 180°",
+    "shows_as": "Given a missing-angle diagram, the child measures rather than subtracting from 180°/360°",
+    "next_move": "Pose diagrams where measuring is awkward or impossible so the angle fact must be used as a tool; subtract from the known total"
+   }
+  ]
+ },
+ {
+  "id": "mt_xfwv0M83mJ",
+  "name": "Precise Maths Vocabulary",
+  "domain": "Mathematical Thinking",
+  "ages": [
+   9,
+   10
+  ],
+  "description": "Communicate with mathematical precision: use correct vocabulary for primes, factors, multiples, angle types, and polygon regularity; specify units including cm², m³, °; use notation for squares/cubes and percentages accurately",
+  "evidence": [
+   "Distinguish 'factor' from 'multiple' in a written explanation",
+   "Write an area answer as 48 cm² (not just 48) and a volume estimate as approximately 60 cm³",
+   "Use 5² notation correctly and read it as 'five squared'"
+  ],
+  "needs": [
+   {
+    "id": "mt_8H2kO4k2B9",
+    "name": "Regular and irregular polygons",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_gxCIASSezX",
+    "name": "Square and cube numbers",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_mywsN77hGZ",
+    "name": "Mathematical Precision",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Confuses factor and multiple — uses them interchangeably or in the wrong direction ('6 is a multiple of 12')",
+    "shows_as": "States the relationship backwards or cannot say which term applies",
+    "next_move": "Use arrays and factor pairs — a factor fits into the number, a multiple is a step in its times-table — and rephrase loose usage into the precise term. Reteach in place."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Reads index notation as multiplication by the index — 5² as 5×2 = 10",
+    "shows_as": "Says '5 squared is 10' or 'five times two'",
+    "next_move": "Show 5² as a 5×5 square (25) beside 5×2 (10); read it 'five squared'. Reteach square and cube notation."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Uses the wrong-dimension unit or presents an estimate as exact — cm for an area/volume, or '60 cm³' for an estimate with no 'approximately'",
+    "shows_as": "Writes cm for area/volume, or gives an estimated volume as an exact figure",
+    "next_move": "Match unit to dimension (cm² counts squares, cm³ fills cubes) and tag estimates 'approximately'. Reteach in place."
+   }
+  ]
+ },
+ {
+  "id": "mt_8xVHooT4aI",
+  "name": "Real-World Maths Modelling",
+  "domain": "Mathematical Thinking",
+  "ages": [
+   9,
+   10
+  ],
+  "description": "Model real-world problems involving scaling, unit conversion, area/perimeter, and percentage by selecting appropriate mathematical representations and interpreting results in context",
+  "evidence": [
+   "Model a recipe-scaling problem with multiplication and fractions, then interpret the answer in grams",
+   "Represent a room-carpet problem by drawing a scale diagram and applying the area formula",
+   "Use a percentage bar model to find a sale price and explain the answer in £"
+  ],
+  "needs": [
+   {
+    "id": "mt_eiB3-6pu6a",
+    "name": "Area and perimeter of rectangles",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_K3R0yaHVcx",
+    "name": "Modelling with multiplication and fractions",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_ZOJ6EbdPOb",
+    "name": "Understanding fractions",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Reports the discount as the sale price ('it's £10') — computes the change but not the resulting quantity the question asked for",
+    "shows_as": "Child names 10 as the price to pay and is untroubled that a £40 jacket now costs £10",
+    "next_move": "Draw the percentage bar and shade the discount vs the part left: 'you found the bit taken OFF; the price is the bit that STAYS'. Route the answer back through 'what does the shopper hand over?'"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Leaves the answer as a bare decimal or proportion ('0.75') and never converts it back into pounds and pence in the situation",
+    "shows_as": "Child offers 0.75 (or 75) as the answer with no unit and no sense that a shopper pays in £",
+    "next_move": "Insist on the return trip: 0.75 of WHAT? Convert to £30 and state it as money. Practise ending every percentage problem in the currency it lives in."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Treats the percentage as a raw number ('25% off means take away 25') rather than a proportion of the specific £40",
+    "shows_as": "Child subtracts 25 to get £15, ignoring that 25% must be taken OF the amount",
+    "next_move": "Anchor the percentage to the bar of £40: 25% is a quarter OF this strip = £10. Contrast 25% of £40 with 25% of £80 to show it depends on the amount."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Confuses which quantity is asked when a situation mixes area and length — reports a carpet answer in cm instead of cm² (or adds sides for an area question)",
+    "shows_as": "On the carpet/room follow-up the child gives a length where an area is needed, or omits the squared unit",
+    "next_move": "Keep area and length as physically different things: cover the floor to feel cm² (coverage) vs measure the edge for cm (length). Do not proceed until the unit matches the quantity."
+   }
+  ]
+ },
+ {
+  "id": "mt_jCy07DyBNU",
+  "name": "Reasoning with Equivalences",
+  "domain": "Mathematical Thinking",
+  "ages": [
+   9,
+   10
+  ],
+  "description": "Recognise and use repeated reasoning to generalise: extend patterns in equivalent fractions and percentage conversions, derive unknown facts from known facts, describe general rules for sequences and predict terms",
+  "evidence": [
+   "Notice that multiplying any number by 25 can be done by multiplying by 100 then dividing by 4, and explain why",
+   "Describe the general rule for a sequence and predict the 20th term",
+   "Generalise: to find 10% divide by 10, to find 5% halve 10%, and use this to find 35% of any number"
+  ],
+  "needs": [
+   {
+    "id": "mt_A-FyLLLLzy",
+    "name": "Shape patterns",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_aivrWs6jrS",
+    "name": "Times tables (age 8+)",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_ebPelt-qAl",
+    "name": "Equivalent fractions (age 9+)",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Uses only a term-to-term rule ('add 4') and extends term-by-term, unable to jump to the 20th efficiently",
+    "shows_as": "Child starts writing 21, 25, 29… or says 'keep adding 4' with no position rule",
+    "next_move": "Tabulate position against term so the relationship (4×position + 1) is visible; ask for the 100th term to make listing clearly impractical"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Builds a position rule but uses a proportional shortcut wrongly (e.g. 20th = 4×(5th term)), ignoring the constant offset",
+    "shows_as": "Child scales a known term by the position ratio rather than using term = difference×position + start-offset",
+    "next_move": "Test their shortcut against a known term (does it give the 4th term correctly?); expose the offset with the position table"
+   },
+   {
+    "kind": "developmental",
+    "pattern": "States a general rule from a few cases without verifying it on a known term",
+    "shows_as": "Child announces a rule and won't check; is surprised if it fails an early term",
+    "next_move": "Do NOT just accept or correct; ask 'does your rule give the 3rd term correctly? check it' so verification becomes habitual"
+   }
+  ]
+ },
+ {
+  "id": "mt_2ESZh70NyS",
+  "name": "Understanding fractions (age 9+)",
+  "domain": "Mathematical Thinking",
+  "ages": [
+   9,
+   10
+  ],
+  "description": "Construct and present logical mathematical arguments involving multiple steps; critique others' reasoning about fractions, angles, or calculations and clearly explain errors or alternative methods",
+  "evidence": [
+   "Prove that 3/4 > 2/3 using a common denominator argument and a visual model",
+   "Find and explain an error in a long multiplication where a partial product was misaligned",
+   "Present a chain of reasoning to show that angles in a triangle sum to 180° by tearing and arranging"
+  ],
+  "needs": [
+   {
+    "id": "mt_89riIKwGYp",
+    "name": "Measuring angles (age 9+)",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_a3dov8CZkq",
+    "name": "Justifying mathematical reasoning (age 8+)",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_SXbZ3bC9z7",
+    "name": "Comparing fractions (age 9+)",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Empirical proof scheme: treats confirming examples or a careful drawing as proof — 'I tried it and it worked, so it's true.'",
+    "shows_as": "Child endorses the classmate ('yes, that settles it') and, asked to show it themselves, offers another example or a neater drawing rather than a general reason.",
+    "next_move": "Confront the asymmetry: 'How many pizzas would you have to try to be SURE? Could there ever be one where it's different?' Then co-build the common-denominator reason and name it as the kind of argument that covers every case at once."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Compares fractions by a single component — bigger numerator or bigger denominator wins — so any 'reason' given rests on a faulty comparison rule.",
+    "shows_as": "Child justifies 3/4 > 2/3 with '4 is bigger than 3' or '3 is bigger than 2' rather than by a common referent; may get the right verdict for the wrong reason.",
+    "next_move": "This is a false belief about fraction size, not an argument-skill gap — reteach comparison via a common denominator or a benchmark using bars. Do not accept the correct verdict as evidence of reasoning."
+   },
+   {
+    "kind": "developmental",
+    "pattern": "Senses that 'drawings can be misleading' matters and rejects the example-proof, but cannot yet articulate the common-denominator reason — reasoning outruns the ability to state it.",
+    "shows_as": "Says 'no, that's not really a proof' or 'you need a proper reason' but stalls when asked to give one; may gesture toward twelfths without completing the chain.",
+    "next_move": "Do NOT read as not-knowing. Scribe/revoice: 'you're right it's not settled — what could you turn both fractions into so they're easy to compare?' Let the child complete the chain; the discriminating instinct is already there."
+   }
+  ]
+ },
+ {
+  "id": "mt_3rTIyJDw7-",
+  "name": "Advanced Maths Vocabulary",
+  "domain": "Mathematical Thinking",
+  "ages": [
+   10,
+   11
+  ],
+  "description": "Communicate with mathematical precision: use correct vocabulary for ratio, proportion, algebra, volume, coordinate geometry, and circle parts; specify units including cm³, m³, and miles/km; use notation for algebraic expressions and order of operations accurately",
+  "evidence": [
+   "Use 'radius', 'diameter', and 'circumference' correctly when describing a circle",
+   "Distinguish between an expression, an equation, and a formula in mathematical writing",
+   "Specify units correctly when presenting volume calculations (e.g. 60 cm³ not just 60)"
+  ],
+  "needs": [
+   {
+    "id": "mt_i9rJbuFO3p",
+    "name": "Writing Algebraic Equations",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_xfwv0M83mJ",
+    "name": "Precise Maths Vocabulary",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_xq3YHZ2zeR",
+    "name": "Parts of a circle",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Conflates expression, equation and formula — calls 3x + 5 an equation, or uses the terms interchangeably",
+    "shows_as": "Labels an expression an equation, or cannot say what distinguishes the three",
+    "next_move": "Sort examples by the presence and role of '=' and read expressions as relationships not instructions; an equation asserts equality, a formula is a general rule. Reteach expressing problems algebraically."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Confuses circle parts — says the diameter is centre-to-edge (the radius), or calls the circumference the 'edge/side'",
+    "shows_as": "Defines the diameter as the radius, or lacks the term circumference",
+    "next_move": "Label a circle: radius = centre to circumference, diameter = across through the centre = 2×radius, circumference = the distance around. Reteach naming parts of a circle."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Omits the volume unit or uses the wrong dimension — '60' or '60 cm²' for a volume",
+    "shows_as": "Gives a volume with no unit or a square unit",
+    "next_move": "Volume fills space, so it is measured in cubic units (cm³); contrast with area's cm². Reteach in place."
+   }
+  ]
+ },
+ {
+  "id": "mt_FieL-vVTI_",
+  "name": "Advanced Multi-Step Problems",
+  "domain": "Mathematical Thinking",
+  "ages": [
+   10,
+   11
+  ],
+  "description": "Make sense of complex multi-step problems involving ratio, proportion, algebra, negative numbers, and all four operations with fractions and decimals by analysing given and unknown quantities, planning solution strategies, and evaluating reasonableness using estimation and inverse operations",
+  "evidence": [
+   "Break down a three-step ratio problem into sub-problems and plan a solution pathway",
+   "Identify which quantities are known/unknown in an algebraic word problem and set up equations",
+   "Use estimation to check whether a decimal division answer is reasonable before finalising"
+  ],
+  "needs": [
+   {
+    "id": "mt_FnUJMXPUZX",
+    "name": "Understanding fractions",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_GpltXPoaoc",
+    "name": "Complex Multi-Step Problems",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_RXnyhCRYXA",
+    "name": "Multi-step problems: choosing operations",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "interference",
+    "pattern": "Compulsion to calculate interfering with algebraic thinking — combines the given numbers immediately instead of analysing known/unknown and representing the relationship.",
+    "shows_as": "Given a ratio/algebra problem the child starts multiplying/dividing the numbers at once and cannot articulate what quantity each step finds; no set-up or equation appears.",
+    "next_move": "Require a represent-the-relationship step first (ratio table, bar, or equation with a letter for the unknown); discuss why jumping to arithmetic loses the structure."
+   },
+   {
+    "kind": "interference",
+    "pattern": "Keyword strategy on a complex problem — operations chosen from words and applied in the wrong order.",
+    "shows_as": "Child picks an operation from a cue word and produces a plan the structure does not support; keyword matching fails on complex multi-step problems.",
+    "next_move": "Have the child map the problem onto a ratio table or equation so operation choice follows from structure, not words."
+   },
+   {
+    "kind": "performance",
+    "pattern": "No reasonableness check on a decimal/proportion answer, and stopping at a number without interpreting it in context.",
+    "shows_as": "Child finalises a decimal-division or scaled answer with no estimate and cannot say what it means (e.g. what a fractional or negative result represents).",
+    "next_move": "Scaffold estimate-then-inverse-check and always ask 'what does this answer mean here?'; do not reteach the arithmetic."
+   }
+  ]
+ },
+ {
+  "id": "mt_ZJC7JnnPCu",
+  "name": "Choosing Maths Tools",
+  "domain": "Mathematical Thinking",
+  "ages": [
+   10,
+   11
+  ],
+  "description": "Select and use tools and representations strategically: choose between mental methods, formal written methods, algebraic approaches, coordinate grids, and technology based on the demands of the problem",
+  "evidence": [
+   "Explain why long division is more appropriate than mental methods for 4,752 ÷ 13",
+   "Choose a coordinate grid approach to verify a translation rather than computing from a description alone",
+   "Select a formula-based approach rather than counting cubes to find volume efficiently"
+  ],
+  "needs": [
+   {
+    "id": "mt_IwEOCN6bL1",
+    "name": "Choosing representations strategically",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_snlqRCiA1R",
+    "name": "Plotting points in the first quadrant",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_WsM4EmdOLe",
+    "name": "Division with remainders (age 10+)",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Counts cubes to find volume when a formula is available, treating enumeration as the trustworthy method",
+    "shows_as": "Enumerates cubes for a large box and does not reach for l×w×h, or cannot say when the formula should take over",
+    "next_move": "Link the layered cube count to l×w×h so the formula is seen as the shortcut for the same structure; reserve counting for building the concept, not for large cases."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Overreaches mentally on an awkward division (4,752 ÷ 13) and errs, having a written method available",
+    "shows_as": "Attempts 4,752 ÷ 13 in the head and slips, rather than choosing the written algorithm",
+    "next_move": "Scaffold the meta-question 'is this one to write out?'; do NOT reteach long division — tune the judgement of when to deploy it."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Trusts a described transformation without verifying it on a coordinate grid",
+    "shows_as": "Asserts a translation is correct from the description alone and resists plotting to check",
+    "next_move": "Plot pre-image and image on a grid and compare against the rule; treat the grid as the verifier of the claim. Reteach plotting and reading coordinates."
+   }
+  ]
+ },
+ {
+  "id": "mt_j5YqQnN6xe",
+  "name": "Constructing mathematical arguments",
+  "domain": "Mathematical Thinking",
+  "ages": [
+   10,
+   11
+  ],
+  "description": "Construct and present logical mathematical arguments involving multiple steps and formal reasoning; critique others' reasoning about fractions, algebra, ratio, or geometry and clearly explain errors or alternative approaches",
+  "evidence": [
+   "Prove that a given angle must be 60° by chaining angle facts in a logical sequence",
+   "Find and explain the error in a peer's fraction division calculation",
+   "Construct a counter-example to disprove a false conjecture (e.g. 'multiplying always makes bigger')"
+  ],
+  "needs": [
+   {
+    "id": "mt_2ESZh70NyS",
+    "name": "Understanding fractions (age 9+)",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_cdMlC7EpTJ",
+    "name": "Angles in triangles (age 10+)",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_VKW8lOcFaw",
+    "name": "Multiplication as scaling",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Multiplication-makes-bigger generalisation: endorses the rule because every whole-number case tried confirms it — the classic over-extension of whole-number multiplication to all numbers.",
+    "shows_as": "Child agrees the rule is true, or tests only whole numbers and confirms it; when nudged, cannot see why a fraction would behave differently.",
+    "next_move": "This is a genuine false belief about multiplication — confront with scaling: 'what is 6 lots of a half?' Reteach multiplication as scaling (× less than 1 shrinks) using a picture, not just the argument skill."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Empirical proof scheme: responds to 'prove it's wrong' by trying MORE examples, or judges the rule 'usually/mostly true', not grasping that one counter-example is decisive and confirming cases never prove an 'always'.",
+    "shows_as": "Child piles up examples on either side, or says 'it's right most of the time' — treats proof as accumulation of cases rather than a single decisive breaker.",
+    "next_move": "Name the asymmetry explicitly: 'How many YES examples would prove an ALWAYS? How many NO examples to disprove it?' Elicit that one counter-example is enough; celebrate finding the breaker over listing confirmers."
+   },
+   {
+    "kind": "developmental",
+    "pattern": "Suspects the rule is false and rejects the example-piling, but cannot yet find or articulate the counter-example — the deductive instinct is present but the productive step lags.",
+    "shows_as": "Says 'I don't think it's always true' or 'there might be a case where it's not' but stalls when asked to produce one; may hover near fractions without landing 6×1/2.",
+    "next_move": "Do NOT read as not-knowing. Prompt the search without giving the answer: 'you think there's a case — what if one of the numbers were less than 1? Try a half.' Let the child produce and state the breaker; the logic of implication is already forming."
+   }
+  ]
+ },
+ {
+  "id": "mt_iyovKgZC1q",
+  "name": "Generalising with repeated reasoning",
+  "domain": "Mathematical Thinking",
+  "ages": [
+   10,
+   11
+  ],
+  "description": "Recognise and use repeated reasoning to generalise: describe algebraic rules for nth terms, use properties of operations to simplify, and verify generalisations with specific cases",
+  "evidence": [
+   "Explain that the interior angle sum of an n-sided polygon is (n−2) × 180° based on the pattern for triangles, quadrilaterals, pentagons",
+   "Predict the 20th term of a linear sequence by identifying and applying the general rule",
+   "Generalise that dividing by n always gives a denominator of n in the fraction, for any whole numbers"
+  ],
+  "needs": [
+   {
+    "id": "mt_cdMlC7EpTJ",
+    "name": "Angles in triangles (age 10+)",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_hBZwbst0ow",
+    "name": "Linear number sequences",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_jCy07DyBNU",
+    "name": "Reasoning with Equivalences",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Assumes direct proportion — writes the angle sum as n×180° (or the 20th term as 20×the first term), ignoring the −2 offset / start value",
+    "shows_as": "Child gives 6×180 = 1080° for a hexagon, or scales the first term by the position",
+    "next_move": "Triangulate the polygon to show it is n−2 triangles, not n; test the n×180 rule against the known pentagon and see it fail"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Uses a term-to-term rule and cannot produce a general nth-term rule for a far term",
+    "shows_as": "For the linked sequence task the child extends step-by-step rather than writing an nth-term rule",
+    "next_move": "Tabulate position against term so the position-to-term relationship (difference×n + offset) is visible; ask for the 100th term"
+   },
+   {
+    "kind": "developmental",
+    "pattern": "States a generalisation but never verifies it on a specific case, so a wrong rule goes uncaught",
+    "shows_as": "Child gives a rule and stops; when asked to test the hexagon, hasn't thought to",
+    "next_move": "Do NOT simply confirm the rule; require a verifying case every time ('does it give the pentagon's 540°?') so checking becomes automatic"
+   }
+  ]
+ },
+ {
+  "id": "mt_hImiKNiaNh",
+  "name": "Order of operations (age 10+)",
+  "domain": "Mathematical Thinking",
+  "ages": [
+   10,
+   11
+  ],
+  "description": "Look for and use mathematical structure: exploit the hierarchy of 2-D shapes to deduce properties; use order of operations and algebraic structure to simplify expressions; connect fraction–decimal–percentage equivalences; use ratio structure to solve proportion problems efficiently",
+  "evidence": [
+   "Use the property that all rectangles are parallelograms to deduce missing angle facts",
+   "Recognise that 3 × (n + 5) = 3n + 15 by applying distributive structure",
+   "Use the equivalence 1/8 = 0.125 = 12.5% flexibly to solve a comparison problem"
+  ],
+  "needs": [
+   {
+    "id": "mt_4K1dr204Hi",
+    "name": "Decimals and fractions (age 10+)",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_hlGKg5M7qJ",
+    "name": "Fractions, Decimals & Percentages",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_liIW336odh",
+    "name": "Classifying shapes by properties",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Distributes the multiplier over the first term only: 3(n+5) = 3n+5, leaving the 5 un-multiplied",
+    "shows_as": "Child endorses 3n+5, or writes it themselves, and cannot see the missing 3×5",
+    "next_move": "Return to the area rectangle so the un-multiplied 3×5 block is visible; confirm with a numerical substitution that 3n+5 gives the wrong total"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Treats the letter as an object/label or conjoins terms (3n+5 collapsed to 8n), because n is not held as a number",
+    "shows_as": "Child combines unlike terms or talks about n as a thing ('n stands for an apple') rather than a quantity",
+    "next_move": "Substitute several values for n to show 3n+5 and 8n disagree; name n as a number that varies, and 3n and 5 as unlike terms"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Denies a hierarchy link (a rectangle is 'not' a parallelogram), blocking property transfer used to deduce angle/side facts",
+    "shows_as": "Asked 'is a rectangle a parallelogram? so are its opposite sides parallel?' the child refuses the category link",
+    "next_move": "Use the hierarchy tree to place the rectangle inside the parallelogram set; reason that it inherits parallel opposite sides"
+   }
+  ]
+ },
+ {
+  "id": "mt_9KmVWCuh5_",
+  "name": "Understanding fractions (age 10+)",
+  "domain": "Mathematical Thinking",
+  "ages": [
+   10,
+   11
+  ],
+  "description": "Move fluently between real-world situations, diagrams, coordinate grids, algebraic expressions, tables, and symbolic equations involving fractions, ratio, and algebra, explaining connections between representations",
+  "evidence": [
+   "Translate a word problem into an algebraic equation and also represent it on a bar model",
+   "Plot data from a table onto a coordinate grid and interpret the relationship",
+   "Explain how a pie chart, a fraction, and a percentage all represent the same proportion"
+  ],
+  "needs": [
+   {
+    "id": "mt_bESTSBB0wK",
+    "name": "Pie charts",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_CUmjcE7W6c",
+    "name": "Connecting multiplication, fraction, decimal and percentage representations",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_fxPtngwUfz",
+    "name": "Number Pattern Relationships",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_HlNSurPVDp",
+    "name": "Line graphs",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Operational equals sign blocking algebra: reads '=' as 'compute the left side; the answer follows', so cannot justify operating on both sides — can only memorise rules for solving equations (the documented arithmetic→algebra stumbling block).",
+    "shows_as": "Child endorses 'work out 4x + 27', or 'solves' by a chanted rule ('take 27 over, change the sign') with no reason; can't say why both sides get the same treatment.",
+    "next_move": "Rebuild '=' as balance with true/false and open sentences and a balance-beam model until 'same amount both sides' is felt; then re-derive 'subtract from both sides' from it. Reteach in place — relational equality is the new work here."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Bar model and algebraic equation treated as unrelated: can draw the bar or write the equation but not see them as the same structure, so the translation is mechanical.",
+    "shows_as": "Produces one representation but can't map the unknown part of the bar to the x, or the 27-block to the +27; treats them as two separate tasks.",
+    "next_move": "Overlay the bar and the equation, mapping each part to each symbol ('where is the x in your bar?'); reteach representation fluency connecting bar/equation across situations."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Proportion equivalence not seen: treats a pie chart, a fraction and a percentage of the same whole as different quantities.",
+    "shows_as": "Says the pie slice, the fraction and the percentage are 'different', or can convert by rule but not explain they are one proportion of the whole.",
+    "next_move": "Show all three on the same whole and require the child to justify the shared proportion; reteach fraction–decimal–percentage equivalence as one magnitude."
+   }
+  ]
+ },
+ {
+  "id": "mt_yqZiX6vS7D",
+  "name": "Real-World Mathematical Modelling",
+  "domain": "Mathematical Thinking",
+  "ages": [
+   10,
+   12
+  ],
+  "description": "Model real-world problems involving ratio, scale, volume, unit conversion, and proportional reasoning with appropriate tools, diagrams, or equations",
+  "evidence": [
+   "Choose a bar model or double number line to represent a ratio problem and solve it",
+   "Model a volume problem with a labelled diagram, apply the formula, and interpret the result in context",
+   "Determine whether a measurement answer should be rounded and to what degree of accuracy"
+  ],
+  "needs": [
+   {
+    "id": "mt_2OtRUM_0zW",
+    "name": "Scale and similar shapes",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_8xVHooT4aI",
+    "name": "Real-World Maths Modelling",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_nTL-owFJTF",
+    "name": "Volume of cuboids",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Accepts the bare decimal as the answer — '8.2 coaches' — without recognising a coach is indivisible and the result must be interpreted into whole bookable units",
+    "shows_as": "Child reports 8.2 (or 8.2 coaches) untroubled, treating the exact quotient as the final answer to a real-world question",
+    "next_move": "Make the situation concrete: 'can you book two-tenths of a coach?' Route the quotient back through 'what can the organiser actually order?' until interpret-into-context is automatic. This is the DeFranco/Curcio bus finding — reasserting the situation restores sense."
+   },
+   {
+    "kind": "interference",
+    "pattern": "Rounds by rote against the context — '8.2 rounds to 8' — applying the nearest-whole rule and leaving 8 people with no seat",
+    "shows_as": "Child rounds down citing the .2 < .5 rule, showing the rounding procedure has overridden the situation",
+    "next_move": "Contrast the rule with the need: check the consequence (8×40 = 320 < 328). Establish that the CONTEXT sets the direction — here you must round UP however small the remainder. Practise paired cases (buses round up, full-boxes round down)."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Reasons additively / uses a habitual tool that hides the covarying quantities, so the proportional set-up itself is wrong before rounding even arises",
+    "shows_as": "On a ratio/scale variant the child adds a constant to both quantities or picks a single bar that can't show the rate, giving a set-up that doesn't match the situation",
+    "next_move": "Rebuild with a double number line or ratio table that keeps both quantities visible and scales multiplicatively; check the tool fits the structure before computing."
+   }
+  ]
+ }
+]

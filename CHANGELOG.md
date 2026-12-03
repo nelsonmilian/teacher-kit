@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.13.0
+
+- A new skill, **lesson-plan**. It interviews the teacher in rounds: each round asks every decision that is ready
+  (whose own prerequisites are settled), numbered, with a recommended answer, so "yes" accepts it. Claude looks up
+  facts itself and asks only for decisions, and writes nothing until the teacher confirms the lesson. The interview is
+  adapted from Matt Pocock's `grilling` skill (MIT).
+- Five teaching methods to choose from, with when each fits and its sources (`reference/teaching-methods.md`):
+  explicit instruction (Rosenshine 2012), worked examples (What Works Clearinghouse algebra guide), problem first then
+  discuss (Sinha & Kapur 2021; Smith & Stein's five practices), Socratic tutoring (adapted from Jane Street's
+  `socratic-tutor` skill, MIT) and concrete, pictures, symbols.
+- `lesson_plan.py` checks a plan (the minutes add up, the steps follow the method's order, Socratic tutoring is for one
+  student or a small group and starts with a diagnostic, the benchmarks and Florida's thinking practices are real, every
+  text is in each language listed, nothing identifies a student) and builds a printable page. The plan's quick check is
+  worked out by code when the page opens, and by `check_answers.mjs --plan`.
+- `lookup.py links CODE` gives what a benchmark builds on and leads to, from Florida's instructional guides.
+- The answer-check runner moved from `web/app.js` to `web/checks.js`, so pack pages and plan pages share it.
+- Sample: a 45-minute Socratic plan for one student starting trigonometry, using the animated lesson.
+
 ## 0.12.0
 
 - A new sample, *A first look at trigonometry* (high school, MA.912.T.1.1), an animated manim-web lesson for someone

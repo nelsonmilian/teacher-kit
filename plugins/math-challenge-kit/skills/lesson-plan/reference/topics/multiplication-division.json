@@ -1,0 +1,2954 @@
+[
+ {
+  "id": "mt_LpSuPgL31x",
+  "name": "Division as equal sharing",
+  "domain": "Multiplication & Division",
+  "ages": [
+   3,
+   10
+  ],
+  "description": "Understand division as sharing equally into groups or as grouping (how many groups of a given size can be made)",
+  "evidence": [
+   "Share 10 counters (real or on-screen) equally between 2 plates",
+   "Group 20 objects into sets of 5 and find there are 4 groups, e.g. by skip counting 5, 10, 15, 20, or alternatively by subtracting 5 repeatedly (20, 15, 10, 5, 0)",
+   "Use concrete objects or a drawing to solve 'How many groups of 2 in 8?'"
+  ],
+  "needs": [],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "shares unequally — makes two piles that aren't equal or hands 'a lot' to one teddy; equality isn't yet the constraint",
+    "shows_as": "offers unequal piles as the answer and is untroubled by the difference",
+    "next_move": "model round-robin dealing ('one for you, one for you'), then count both piles and compare so 'fair' is pinned to 'equal'"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "confuses sharing-between with grouping-into — asked to share between 2 teddies, instead makes groups of 2",
+    "shows_as": "builds sets of 2 rather than 2 equal shares",
+    "next_move": "act out the two situations separately — 'share between 2 teddies' (2 groups) versus 'make groups of 2' — and name the difference"
+   },
+   {
+    "kind": "developmental",
+    "pattern": "mishandles a leftover — with a number that won't share evenly, quietly gives one teddy extra",
+    "shows_as": "with an odd total, produces unequal piles without noticing the remainder",
+    "next_move": "do NOT treat as a misunderstanding to reteach — remainder understanding comes later; simply name 'there's one left over, it won't share fairly' and move on"
+   }
+  ]
+ },
+ {
+  "id": "mt_PZ909yPrEC",
+  "name": "Multiplication as repeated addition",
+  "domain": "Multiplication & Division",
+  "ages": [
+   3,
+   10
+  ],
+  "description": "Understand multiplication as repeated addition and grouping equal sets",
+  "evidence": [
+   "Explain that 3 groups of 2 is the same as 2 + 2 + 2",
+   "Use objects to make equal groups and count the total",
+   "Recognise an array as showing equal rows"
+  ],
+  "needs": [
+   {
+    "id": "mt_nvdpxAJTBG",
+    "name": "Counting in 2s",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "counts all the cakes by ones with no sense of the equal groups — cannot connect to 2 + 2 + 2",
+    "shows_as": "child gets 6 by counting each cake but, asked to show 2+2+2, cannot map each 2 to a plate",
+    "next_move": "physically separate the plates and count each group of 2, writing 2 + 2 + 2; make each addend a plate."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "adds the numbers seen rather than repeating the group — does 3 + 2 = 5",
+    "shows_as": "answer of 5; child adds the count of plates to the count on a plate",
+    "next_move": "clarify 3 is HOW MANY groups, 2 is HOW MANY in each; act out three lots of two, not 'three and two'."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "does not require the groups to be EQUAL — accepts unequal plates as the same kind of situation",
+    "shows_as": "child treats plates with 2, 3, 1 cakes as also '3 groups' for multiplication",
+    "next_move": "contrast equal vs unequal plates; repeated addition of the SAME number is what multiplication captures."
+   }
+  ]
+ },
+ {
+  "id": "mt_GRWwTDZ3wD",
+  "name": "Arrays for multiplication",
+  "domain": "Multiplication & Division",
+  "ages": [
+   5,
+   10
+  ],
+  "description": "Use arrays to represent multiplication and division situations",
+  "evidence": [
+   "Build an array of 3 rows of 4 objects to show 3 × 4",
+   "Read an array and state the total",
+   "Use an array to solve a simple division problem (e.g. 12 objects in rows of 4 → 3 rows)"
+  ],
+  "needs": [
+   {
+    "id": "mt_LpSuPgL31x",
+    "name": "Division as equal sharing",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_PZ909yPrEC",
+    "name": "Multiplication as repeated addition",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "developmental",
+    "pattern": "doesn't use the array structure — counts every counter one at a time instead of rows × per-row",
+    "shows_as": "counts all 12 by ones with no use of the rows",
+    "next_move": "do NOT drill — model skip-counting each row ('4, 8, 12'); the structural view of arrays develops with repeated exposure to equal grouping"
+   },
+   {
+    "kind": "performance",
+    "pattern": "builds a non-rectangular arrangement — makes rows of different lengths so it isn't a true array",
+    "shows_as": "ragged, unequal rows when building",
+    "next_move": "align the columns and check every row has the same number before reading it"
+   },
+   {
+    "kind": "performance",
+    "pattern": "can't read the division from the array — reads 3 × 4 but doesn't see 12 ÷ 4 = 3 in the same picture",
+    "shows_as": "builds rows of 4 but can't state the number of rows as a division",
+    "next_move": "point to the 'groups of 4', count the groups, and name that as 12 ÷ 4 — bridging both operations on one array"
+   }
+  ]
+ },
+ {
+  "id": "mt_C9ZfT-4cgn",
+  "name": "Commutative Multiplication",
+  "domain": "Multiplication & Division",
+  "ages": [
+   6,
+   9
+  ],
+  "description": "Understand and apply the commutative property of multiplication and recognise that division is not commutative",
+  "evidence": [
+   "Explain that 3 × 5 = 5 × 3 and show this with an array rotated",
+   "Use commutativity to choose the easier calculation",
+   "Demonstrate that 12 ÷ 3 ≠ 3 ÷ 12"
+  ],
+  "needs": [
+   {
+    "id": "mt_GRWwTDZ3wD",
+    "name": "Arrays for multiplication",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_PZ909yPrEC",
+    "name": "Multiplication as repeated addition",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "over-generalises commutativity to division — thinks 12 ÷ 3 = 3 ÷ 12 because 'order doesn't matter in maths'",
+    "shows_as": "says division can be swapped just like multiplication",
+    "next_move": "act out 12 ÷ 3 (4 each) versus 3 ÷ 12 (sharing 3 among 12) with counters so the difference is felt; contrast with the rotate-the-array move for ×"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "denies 3 × 5 = 5 × 3 — thinks '3 groups of 5' and '5 groups of 3' give different totals because the order changes the meaning",
+    "shows_as": "says they are different amounts",
+    "next_move": "build both sets, count each to 15, then rotate one array onto the other to show the total is identical"
+   },
+   {
+    "kind": "performance",
+    "pattern": "accepts 3 × 5 = 5 × 3 numerically but has no structural reason",
+    "shows_as": "correct answer justified only by 'I worked them both out'",
+    "next_move": "rotate a 3 × 5 array to 5 × 3 — same counters, same total — so commutativity is seen, not merely checked"
+   }
+  ]
+ },
+ {
+  "id": "mt_zOWwLxa77y",
+  "name": "Reading ×, ÷, and = Symbols",
+  "domain": "Multiplication & Division",
+  "ages": [
+   6,
+   9
+  ],
+  "description": "Read, write, and interpret the symbols ×, ÷, and = in multiplication and division number sentences",
+  "evidence": [
+   "Read 3 × 4 = 12 aloud as 'three times four equals twelve'",
+   "Write a multiplication sentence to match an array",
+   "Read 12 ÷ 3 = 4 aloud correctly"
+  ],
+  "needs": [
+   {
+    "id": "mt_LpSuPgL31x",
+    "name": "Division as equal sharing",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_PZ909yPrEC",
+    "name": "Multiplication as repeated addition",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "swaps × and ÷ — reads or writes one where the other is meant; the two symbols aren't distinguished",
+    "shows_as": "reads 3 × 4 as 'three divided by four', or picks ÷ for the array",
+    "next_move": "anchor each symbol to its action — × builds equal groups into a total, ÷ breaks the whole up — pairing symbol with picture repeatedly"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "reads = only as 'makes the answer' — uneasy with sentences like 12 = 3 × 4 that aren't written answer-on-the-right",
+    "shows_as": "rejects or mis-reads an equation not in 'sum = answer' form",
+    "next_move": "read = as 'is the same as / balances' and show true equations written both ways round"
+   },
+   {
+    "kind": "performance",
+    "pattern": "can read but not generate — reads 3 × 4 = 12 aloud but can't produce a sentence to match the picture",
+    "shows_as": "fluent reading, but stuck when asked to say/write a sentence for the array or sharing picture",
+    "next_move": "scaffold 'how many rows? how many in each? so…' to move from picture to words to symbols"
+   }
+  ]
+ },
+ {
+  "id": "mt_0u4KLbvBa1",
+  "name": "Odd and even numbers",
+  "domain": "Multiplication & Division",
+  "ages": [
+   6,
+   10
+  ],
+  "description": "Recognise odd and even numbers",
+  "evidence": [
+   "Identify whether a given number is odd or even",
+   "Explain that even numbers can be divided into 2 equal groups",
+   "Spot the pattern: even numbers end in 0, 2, 4, 6, or 8"
+  ],
+  "needs": [
+   {
+    "id": "mt_LpSuPgL31x",
+    "name": "Division as equal sharing",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_nvdpxAJTBG",
+    "name": "Counting in 2s",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "decides odd/even by counting-to-say only — knows the last-digit rule but cannot connect it to pairing; thinks 'even' just means 'a number you say when counting by twos'",
+    "shows_as": "child gives the right label but, asked to show it, cannot make the pairs relevant or says 'because it just is / because it ends in 8'",
+    "next_move": "do NOT accept the digit rule as proof — have the child pair the counters physically and name 'even = everyone has a partner, odd = one left alone'; connect it back to why the digits work only after the pairing meaning is secure."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "thinks a number is even if it can be split into two groups AT ALL, ignoring that the groups must be EQUAL (splits 7 into 3 and 4 and calls it even)",
+    "shows_as": "child divides 7 into two unequal piles and declares it even 'because there are two groups'",
+    "next_move": "insist the two groups match one-to-one; line the piles up side by side so the leftover in 7 is visibly unpaired."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "believes larger numbers are 'more even' or that odd/even alternates unreliably for big numbers — unsure whether e.g. 10 is even because 'it's a big number'",
+    "shows_as": "child hesitates or guesses on two-digit numbers, treating the property as tied to size not structure",
+    "next_move": "show that only the pairing of the LAST counter matters; group in tens (always even) and check the ones, so the rule scales."
+   }
+  ]
+ },
+ {
+  "id": "mt_HhuSDxwDNM",
+  "name": "Times tables",
+  "domain": "Multiplication & Division",
+  "ages": [
+   6,
+   10
+  ],
+  "description": "Recall and use multiplication and division facts for the 2, 5, and 10 multiplication tables",
+  "evidence": [
+   "Quickly answer 5 × 3 = 15 from memory",
+   "Quickly answer 20 ÷ 5 = 4 from memory",
+   "Recite the 2, 5, and 10 times tables fluently"
+  ],
+  "needs": [
+   {
+    "id": "mt_nvdpxAJTBG",
+    "name": "Counting in 2s",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_PZ909yPrEC",
+    "name": "Multiplication as repeated addition",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "developmental",
+    "pattern": "reconstructs every fact by skip-counting — to answer 5 × 3 counts '5, 10, 15' rather than recalling; accurate but slow",
+    "shows_as": "audible or finger counting-up before each answer",
+    "next_move": "do NOT drill under time pressure — recall builds from repeated meaningful use; keep skip-counting as a backup while spaced retrieval moves facts into memory"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "division facts lag multiplication — fluent on 5 × 3 but stalls on 20 ÷ 5; the ÷ fact isn't linked to the same fact family",
+    "shows_as": "quick on ×, slow or guessing on ÷",
+    "next_move": "teach fact families on one array/triangle — 5 × 4 = 20, so 20 ÷ 5 = 4 and 20 ÷ 4 = 5"
+   },
+   {
+    "kind": "performance",
+    "pattern": "near-miss count error — says 5 × 3 = 20 (miscounts a step) or muddles the 5s and 10s",
+    "shows_as": "an answer one step off, or a 5s/10s mix-up",
+    "next_move": "anchor the pattern (5s end in 5 or 0; 10s end in 0) and re-count to self-check"
+   }
+  ]
+ },
+ {
+  "id": "mt_gtTl3R5buH",
+  "name": "What Multiplication Means",
+  "domain": "Multiplication & Division",
+  "ages": [
+   6,
+   11
+  ],
+  "description": "Interpret products of whole numbers (e.g. 5 × 7 as the total number of objects in 5 groups of 7)",
+  "evidence": [
+   "Explain that 4 × 6 means 4 groups of 6 objects",
+   "Draw a picture or array to represent a multiplication expression",
+   "Match a multiplication expression to a word problem involving equal groups"
+  ],
+  "needs": [
+   {
+    "id": "mt_B1zj1RwQ3a",
+    "name": "Arrays for multiplication (age 7+)",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_PZ909yPrEC",
+    "name": "Multiplication as repeated addition",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "adds the two numbers — reads a multiplication story as 'combine the numbers I see' (4 + 6 = 10) rather than four groups of six",
+    "shows_as": "chooses 4 + 6, or answers 10",
+    "next_move": "build the four groups of six with counters or an array, count the total, and set it beside 4 + 6 so the difference between joining two numbers and making equal groups is visible"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "mis-maps which factor is the number of groups and which is the group size — draws 6 groups of 4 for 'four baskets of six'",
+    "shows_as": "draws 6 rows of 4 (right total, wrong match to the story)",
+    "next_move": "agree the total is the same, then map the story precisely — 4 baskets (groups) each holding 6 — and discuss how the two factors play different roles in context"
+   },
+   {
+    "kind": "performance",
+    "pattern": "draws equal groups correctly but can't connect them to the expression — can't say which number is the groups and which the size",
+    "shows_as": "a correct drawing paired with a wrong or hesitant equation",
+    "next_move": "label the array's rows and columns and read off both factors, bridging drawing to symbols — the group idea is there, only the link to notation is missing"
+   }
+  ]
+ },
+ {
+  "id": "mt_wh3UqnWsa7",
+  "name": "Multiplication as repeated addition (age 6+)",
+  "domain": "Multiplication & Division",
+  "ages": [
+   6,
+   12
+  ],
+  "description": "Solve problems involving multiplication and division using arrays, repeated addition, mental methods, and known facts",
+  "evidence": [
+   "Solve 'There are 5 bags with 2 apples in each. How many apples?' using repeated addition or known fact",
+   "Solve 'Share 15 sweets equally among 3 children' using grouping",
+   "Draw an array to solve a multiplication problem in context"
+  ],
+  "needs": [
+   {
+    "id": "mt_GRWwTDZ3wD",
+    "name": "Arrays for multiplication",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_HhuSDxwDNM",
+    "name": "Times tables",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "operation confusion — for '5 bags of 2' writes 5 + 2 = 7, combining the numbers rather than making equal groups",
+    "shows_as": "adds or subtracts the two numbers instead of grouping",
+    "next_move": "act out the groups with objects, count the total, and connect it to 2+2+2+2+2 and 5×2 so the groups-of structure is felt"
+   },
+   {
+    "kind": "performance",
+    "pattern": "shares unequally or loses track — deals 15 among 3 but ends with unequal piles or miscounts",
+    "shows_as": "unequal shares or a wrong count in the sharing task",
+    "next_move": "model round-robin dealing 'one for each' and check the piles are equal at the end — the sharing idea is there, the execution needs tightening"
+   },
+   {
+    "kind": "performance",
+    "pattern": "array mismatched to the factors — draws 4 × 3 as a ragged or wrong-count arrangement",
+    "shows_as": "array rows/columns don't line up with 4 and 3",
+    "next_move": "align the rows and columns neatly and count rows × per-row; connect the tidy array back to the numbers"
+   }
+  ]
+ },
+ {
+  "id": "mt_UTnDKQkVX5",
+  "name": "Rows & Columns in Rectangles",
+  "domain": "Multiplication & Division",
+  "ages": [
+   7,
+   8
+  ],
+  "description": "Partition a rectangle into rows and columns of same-size squares and count to find the total number of them",
+  "evidence": [
+   "Divide a rectangle into equal rows and columns of unit squares",
+   "Count the total number of squares using repeated addition or skip counting",
+   "Relate the rows-and-columns structure to a rectangular array"
+  ],
+  "needs": [
+   {
+    "id": "mt_B1zj1RwQ3a",
+    "name": "Arrays for multiplication (age 7+)",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "performance",
+    "pattern": "unequal or misaligned partition — rows and columns don't line up, making squares of different sizes or a ragged grid",
+    "shows_as": "uneven squares; columns not aligned across rows",
+    "next_move": "mark equal ticks along both sides first, then rule lines through them so the squares come out equal and aligned"
+   },
+   {
+    "kind": "developmental",
+    "pattern": "counts the squares one by one — tallies all 12 individually instead of using the rows/columns",
+    "shows_as": "one-by-one counting with no skip-count or repeated addition",
+    "next_move": "do NOT insist on the shortcut — model 'each row has 4, three rows: 4, 8, 12'; the structural count is adopted with exposure"
+   },
+   {
+    "kind": "performance",
+    "pattern": "muddles rows and columns — relates the grid to the wrong array (e.g. calls a 3-row grid '4 rows of 3')",
+    "shows_as": "the array label doesn't match the grid drawn",
+    "next_move": "point along a row and down a column, labelling each dimension before writing the array"
+   }
+  ]
+ },
+ {
+  "id": "mt_B1zj1RwQ3a",
+  "name": "Arrays for multiplication (age 7+)",
+  "domain": "Multiplication & Division",
+  "ages": [
+   7,
+   9
+  ],
+  "description": "Use addition to find the total number of objects arranged in rectangular arrays with up to 5 rows and 5 columns; write an equation to express the total as a sum of equal addends",
+  "evidence": [
+   "Count objects in a 3×4 array and write 4 + 4 + 4 = 12",
+   "Explain that each row has the same number of objects so the total can be found by repeated addition",
+   "Draw a rectangular array to model a given repeated-addition equation"
+  ],
+  "needs": [
+   {
+    "id": "mt_GRWwTDZ3wD",
+    "name": "Arrays for multiplication",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_PZ909yPrEC",
+    "name": "Multiplication as repeated addition",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "adds the dimensions, not the equal rows — writes something like 3 + 4 (row-count plus row-size) instead of repeated equal addends",
+    "shows_as": "an addition that isn't repeated equal addends",
+    "next_move": "shade one row (4), then show it repeats 3 times → 4 + 4 + 4; distinguish the number of rows from the amount in each row"
+   },
+   {
+    "kind": "performance",
+    "pattern": "agrees the sum but not the reason — accepts 4 + 4 + 4 = 12 yet justifies only 'because it makes 12', not because the rows are equal",
+    "shows_as": "correct sum with no equal-rows reason",
+    "next_move": "cover the rows one at a time to show each contributes the same 4; name equality as what licenses repeated addition"
+   },
+   {
+    "kind": "developmental",
+    "pattern": "counts by ones only — insists you must count every dot; repeated addition feels untrustworthy",
+    "shows_as": "won't accept 4 + 4 + 4 without counting to confirm",
+    "next_move": "do NOT push the shortcut — let the child verify by counting a few times so repeated addition earns trust; the shortcut is adopted with experience"
+   }
+  ]
+ },
+ {
+  "id": "mt_wQ89AEXhz3",
+  "name": "Times tables (age 7+)",
+  "domain": "Multiplication & Division",
+  "ages": [
+   7,
+   10
+  ],
+  "description": "Recall and use multiplication and division facts for the 3, 4, and 8 multiplication tables",
+  "evidence": [
+   "Recall 3 × 1 through 3 × 12 and corresponding division facts",
+   "Recall 4 × 1 through 4 × 12 and corresponding division facts",
+   "Recall 8 × 1 through 8 × 12 and corresponding division facts"
+  ],
+  "needs": [
+   {
+    "id": "mt_HhuSDxwDNM",
+    "name": "Times tables",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_IzQvs7k_sE",
+    "name": "Skip Counting (4s, 8s, 50s, 100s)",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "isolated facts, no derivation — knows some 4s but treats the 8s as a separate list, unable to use 4 × 6 to reach 8 × 6",
+    "shows_as": "cannot connect 4s and 8s; laboriously counts the 8s from zero",
+    "next_move": "teach doubling (8 = double 4) and ring every other multiple of 4 to reveal the 8s; make the relationship explicit"
+   },
+   {
+    "kind": "developmental",
+    "pattern": "high facts are the weak spots — reliable on easy ones, slow or guessing on 4 × 7, 8 × 6, 8 × 7",
+    "shows_as": "errors concentrate on the known-hard facts while easy facts are fluent",
+    "next_move": "do NOT mass-drill the whole table — target the few sticky facts with derivation (8 × 7 = 8 × 5 + 8 × 2) and spaced retrieval"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "division facts lag — quick on × but slow on 32 ÷ 8",
+    "shows_as": "÷ noticeably weaker than ×",
+    "next_move": "use fact-family triangles linking each × fact to its two ÷ facts"
+   }
+  ]
+ },
+ {
+  "id": "mt_DyGBW3ZHh3",
+  "name": "Written Multiplication & Division",
+  "domain": "Multiplication & Division",
+  "ages": [
+   7,
+   10
+  ],
+  "description": "Write and calculate mathematical statements for multiplication and division using known tables, including two-digit × one-digit, using mental and progressing to formal written methods",
+  "evidence": [
+   "Calculate 23 × 4 using partitioning (20 × 4 + 3 × 4)",
+   "Calculate 96 ÷ 8 using known table facts",
+   "Begin to use a formal written layout for short multiplication"
+  ],
+  "needs": [
+   {
+    "id": "mt_aPBzD28_mT",
+    "name": "The three digits of a three-digit number",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_wQ89AEXhz3",
+    "name": "Times tables (age 7+)",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_zOWwLxa77y",
+    "name": "Reading ×, ÷, and = Symbols",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "multiplies only one part — does 20 × 4 = 80 and forgets 3 × 4, giving 80; or multiplies the digits as if 2 and 3",
+    "shows_as": "answer of 80 (dropped ones) or 8×4-style digit multiplication ignoring place value",
+    "next_move": "use an area model / grid: a 23-by-4 rectangle split into a 20-by-4 and a 3-by-4 region; both regions must be counted and added."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "partitions the tens wrongly — treats 20×4 as 8 (multiplies the digit 2, forgets the zero) so 8 + 12 = 20",
+    "shows_as": "tens part comes out ten times too small (8 instead of 80)",
+    "next_move": "reason 2 tens × 4 = 8 tens = 80; keep the place-value name attached ('tens'), not the bare digit."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "cannot reach the division via known facts — does not connect 96÷8 to a table fact and resorts to slow counting or gives up",
+    "shows_as": "child has no strategy for 96÷8, does not try 8×? or partition 96",
+    "next_move": "prompt 'what times 8 is near 96?'; partition 96 into 80 + 16, divide each by 8, recombine — binding division to known multiplication facts."
+   },
+   {
+    "kind": "performance",
+    "pattern": "correct method but recombination slip (80 + 12 = 82)",
+    "shows_as": "both partial products right, addition wrong",
+    "next_move": "do not reteach; have the child re-add the partial products and estimate (23×4 ≈ 100)."
+   }
+  ]
+ },
+ {
+  "id": "mt_EmR5n58jZt",
+  "name": "Multi-Step Multiply & Divide",
+  "domain": "Multiplication & Division",
+  "ages": [
+   7,
+   13
+  ],
+  "description": "Solve problems involving multiplication and division, including scaling problems and correspondence problems where n objects are connected to m objects",
+  "evidence": [
+   "Solve a scaling problem (e.g. 'the ribbon is 3 times as long')",
+   "Solve a correspondence problem (e.g. '4 shirts and 3 trousers — how many outfits?')",
+   "Solve a missing-number multiplication or division problem"
+  ],
+  "needs": [
+   {
+    "id": "mt_DyGBW3ZHh3",
+    "name": "Written Multiplication & Division",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_wh3UqnWsa7",
+    "name": "Multiplication as repeated addition (age 6+)",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "adds on the correspondence problem (4 + 3 = 7 outfits) instead of pairing every shirt with every trouser",
+    "shows_as": "answer of 7 outfits; child sums the sets",
+    "next_move": "lay out the pairings systematically (each shirt with each of 3 trousers) so 4 groups of 3 = 12 becomes visible."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "reads scaling additively — '3 times as long as 8' as 8 + 3 = 11",
+    "shows_as": "answer of 11 cm; child adds the multiplier",
+    "next_move": "build three copies of the 8 cm ribbon; 'times as long' means copies, not 'longer by'."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "cannot handle the missing-number box — tries to add or subtract to fill it, not seeing the missing factor",
+    "shows_as": "child writes 36 (42−6) or guesses without using a fact/inverse",
+    "next_move": "reframe 6 × □ = 42 as 'six times WHAT is 42' and use the known fact or 42÷6."
+   },
+   {
+    "kind": "performance",
+    "pattern": "correct operation, calculation slip",
+    "shows_as": "right set-up, wrong number",
+    "next_move": "do not reteach structure; have the child recompute and check with the inverse."
+   }
+  ]
+ },
+ {
+  "id": "mt_Zdv-b-iW5K",
+  "name": "Multiplication and Division Word Problems",
+  "domain": "Multiplication & Division",
+  "ages": [
+   8,
+   9
+  ],
+  "description": "Use multiplication and division within 100 to solve word problems involving equal groups, arrays, and measurement quantities",
+  "evidence": [
+   "Solve an equal-groups word problem using multiplication",
+   "Solve a measurement division problem (e.g. 'How many 4-cm pieces from a 28-cm ribbon?')",
+   "Solve an array/area word problem using multiplication"
+  ],
+  "needs": [
+   {
+    "id": "mt_gtTl3R5buH",
+    "name": "What Multiplication Means",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_iNdrM2-oJf",
+    "name": "What Division Means",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "number-grabs and guesses the operation — uses the two numbers with whatever operation comes to mind (adds 6+8, or multiplies 28×4)",
+    "shows_as": "operation chosen has no relation to the situation; child cannot say what the answer represents",
+    "next_move": "insist on drawing the situation (6 bags, 8 in each) before choosing an operation, so the model dictates the operation, not the numbers."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "confuses the two meanings of division — cannot tell 'how many groups of 4' (quotitive) from 'shared among 4' (partitive), or thinks they must be different sums",
+    "shows_as": "child is surprised both give 7, or uses different (wrong) operations for the two division problems",
+    "next_move": "model both with the same 28 counters — once making groups of 4 and counting the groups, once dealing into 4 piles and counting a pile — to show both are 28÷4."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "multiplies when the problem requires division (or vice versa) because a keyword misled them",
+    "shows_as": "e.g. sees 'each' or 'altogether' and applies a fixed operation regardless of structure",
+    "next_move": "teach checking reasonableness — should the answer be bigger or smaller than the numbers given? Sharing 28 among 4 must give fewer than 28."
+   },
+   {
+    "kind": "performance",
+    "pattern": "chooses the right operation but makes a computation slip",
+    "shows_as": "correct set-up, wrong product/quotient",
+    "next_move": "do not reteach problem-type; have the child recompute or check with the inverse (7×4 = 28?)."
+   }
+  ]
+ },
+ {
+  "id": "mt_U4cIBXVug4",
+  "name": "Multiplicative Comparison",
+  "domain": "Multiplication & Division",
+  "ages": [
+   8,
+   10
+  ],
+  "description": "Interpret a multiplication equation as a comparison (e.g. 35 = 5 × 7 means 35 is 5 times as many as 7); represent verbal statements of multiplicative comparisons as equations",
+  "evidence": [
+   "Explain that '4 times as many' means multiply by 4",
+   "Write an equation for: Sarah has 3 times as many stickers as Tom, who has 8 stickers",
+   "Distinguish multiplicative comparison from additive comparison in word problems"
+  ],
+  "needs": [
+   {
+    "id": "mt_gtTl3R5buH",
+    "name": "What Multiplication Means",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "reads 'N times as many/tall' additively — interprets '4 times as tall as 4' as '4 more', giving 8",
+    "shows_as": "child answers 8 and explains 'it's 4 taller' or 'add 4'",
+    "next_move": "build it: stack four separate red towers end to end to SEE four copies; contrast with '4 more' by adding just 4 cubes, so 'times as many' and 'more than' become physically different."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "confuses which quantity is the referent — makes red the multiple of blue, or divides when they should multiply",
+    "shows_as": "child sets up 4 ÷ 4 or treats blue as the unit being copied",
+    "next_move": "name the '1 unit' explicitly (red = one unit of height) and show blue is 4 of those units; use a double-number-line with red at 1 and blue at 4."
+   },
+   {
+    "kind": "performance",
+    "pattern": "gets 16 by rote multiplication but cannot say it means 'four copies of red' — no comparative meaning attached",
+    "shows_as": "child computes 4×4 correctly yet, asked what '4 times as tall' means, restates the calculation rather than the copies-of relationship",
+    "next_move": "do not reteach multiplication; ask 'how many red towers would you need to match blue?' to surface the comparison already implicit in their answer."
+   }
+  ]
+ },
+ {
+  "id": "mt_isojCL9yy-",
+  "name": "Multiplying by Tens",
+  "domain": "Multiplication & Division",
+  "ages": [
+   8,
+   10
+  ],
+  "description": "Multiply one-digit whole numbers by multiples of 10 in the range 10–90 using strategies based on place value and properties of operations",
+  "evidence": [
+   "Calculate 7 × 30 = 210 by reasoning 7 × 3 tens = 21 tens = 210",
+   "Explain why multiplying by a multiple of 10 adds a zero to the product",
+   "Use this skill to estimate products of larger numbers"
+  ],
+  "needs": [
+   {
+    "id": "mt_aPBzD28_mT",
+    "name": "The three digits of a three-digit number",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_WX30dzi4dt",
+    "name": "Fluent multiplication and division facts",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "multiplies the tens digit as ones — 7×30 treated as 7×3 = 21, forgetting the ten (answer 21)",
+    "shows_as": "answer is ten times too small; child computes 7×3 and stops",
+    "next_move": "reason 7 × 3 TENS = 21 tens = 210; use base-ten equipment to show three tens taken seven times."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "'adds a zero' as a rote rule with no meaning — works here but cannot say why, and will misapply it to decimals later",
+    "shows_as": "child gets 210 but explains only 'you add a zero'; cannot connect to 7×3",
+    "next_move": "tie the zero to 'ten times bigger': multiplying by 30 is multiplying by 3 then by 10, and ×10 shifts digits one place, showing up as a zero for whole numbers."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "not fluent in the underlying single-digit fact, so the whole derivation is shaky",
+    "shows_as": "child hesitates or errs on 7×3 itself",
+    "next_move": "shore up the single-digit fact before layering the tens reasoning."
+   }
+  ]
+ },
+ {
+  "id": "mt_18fK9sQdIz",
+  "name": "Written Multiplication",
+  "domain": "Multiplication & Division",
+  "ages": [
+   8,
+   10
+  ],
+  "description": "Multiply two-digit and three-digit numbers by a one-digit number using formal written layout",
+  "evidence": [
+   "Set out and solve 47 × 6 using short multiplication",
+   "Set out and solve 234 × 5 using short multiplication with carrying",
+   "Check the answer using estimation (e.g. 234 × 5 ≈ 200 × 5 = 1000)"
+  ],
+  "needs": [
+   {
+    "id": "mt_DyGBW3ZHh3",
+    "name": "Written Multiplication & Division",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_K5jM7vlVhA",
+    "name": "All times tables to 12×12",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_WX30dzi4dt",
+    "name": "Fluent multiplication and division facts",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "adds the carry BEFORE multiplying the next digit — e.g. for 47×6 does (4+4)×6 = 48 instead of 4×6 then +4",
+    "shows_as": "tens digit is far too large; child incorporates the carry into the multiplication rather than after it",
+    "next_move": "slow the step: multiply the digit first, say the product, THEN add the little carried number; expanded/grid method briefly to show the carry is a separate addition."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "forgets to carry, or writes the two-digit partial product fully in one column",
+    "shows_as": "e.g. writes 42 under the ones column, misaligning everything, or drops the carried ten",
+    "next_move": "reinforce 'only one digit per column; the extra ten travels'; use place-value columns/counters to show the ten must move left."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "does not know a needed table fact fluently, so the whole procedure stalls or errs",
+    "shows_as": "long pauses or wrong single-digit products (5×4 = 25)",
+    "next_move": "shore up the specific table facts; the written method assumes automatic recall."
+   },
+   {
+    "kind": "performance",
+    "pattern": "method correct but a single carry-addition slip; caught by estimation",
+    "shows_as": "one column wrong; child's own estimate flags the answer as off",
+    "next_move": "do not reteach; have the child compare to their estimate and re-do the flagged column."
+   }
+  ]
+ },
+ {
+  "id": "mt_K5jM7vlVhA",
+  "name": "All times tables to 12×12",
+  "domain": "Multiplication & Division",
+  "ages": [
+   8,
+   11
+  ],
+  "description": "Recall multiplication and division facts for multiplication tables up to 12 × 12",
+  "evidence": [
+   "Recall any fact from the 1–12 times tables rapidly",
+   "Recall the corresponding division fact for any multiplication fact",
+   "Use known facts to check or derive answers in calculations"
+  ],
+  "needs": [
+   {
+    "id": "mt_7rJM8eWUfw",
+    "name": "Counting in 6s",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_wQ89AEXhz3",
+    "name": "Times tables (age 7+)",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "developmental",
+    "pattern": "the hard cluster is unreliable — most facts fluent but 7 × 8, 6 × 9, 8 × 9 are slow or wrong",
+    "shows_as": "errors concentrate on the known-hard middle-table facts",
+    "next_move": "do NOT re-drill the whole grid — target just the handful of sticky facts with mnemonics/derivation and spaced retrieval"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "no derivation backup — when a fact isn't recalled, guesses rather than building from a known neighbour",
+    "shows_as": "no strategy offered when a fact is uncertain",
+    "next_move": "teach 'if you're stuck, build from a fact you know' (7 × 8 = 7 × 7 + 7) so derivation is the safety net"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "division facts lag — × fluent but 63 ÷ 9 and similar are slow",
+    "shows_as": "÷ weaker than the matching ×",
+    "next_move": "use fact families — ask 'what times 9 makes 63?'"
+   }
+  ]
+ },
+ {
+  "id": "mt_WX30dzi4dt",
+  "name": "Fluent multiplication and division facts",
+  "domain": "Multiplication & Division",
+  "ages": [
+   8,
+   11
+  ],
+  "description": "Fluently multiply and divide within 100 using strategies such as the relationship between multiplication and division",
+  "evidence": [
+   "Answer any single-digit multiplication fact within 3 seconds",
+   "Answer any related division fact within 3 seconds",
+   "Use known facts to derive unknown facts (e.g. 9 × 7 from 10 × 7 − 7)"
+  ],
+  "needs": [
+   {
+    "id": "mt_GDG9_SZmsO",
+    "name": "Division as Unknown Factor",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_HhuSDxwDNM",
+    "name": "Times tables",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_wQ89AEXhz3",
+    "name": "Times tables (age 7+)",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "no derived-fact strategy — when a fact isn't instantly known, counts up rather than deriving from a near fact (9 × 7 via 10 × 7 − 7)",
+    "shows_as": "reverts to skip-counting and can't produce a derivation when asked",
+    "next_move": "explicitly teach near-fact strategies (×9 via ×10 then subtract; ×6 via ×5 then add) and rehearse them until they are reached for first"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "division not linked to multiplication — solves 54 ÷ 6 by trial or counting, not by recalling 6 × 9",
+    "shows_as": "cannot state the × fact behind a ÷",
+    "next_move": "use fact-family triangles and prompt 'what times 6 makes 54?'"
+   },
+   {
+    "kind": "developmental",
+    "pattern": "accurate but not yet fluent — gets everything right but well over a few seconds, still reconstructing",
+    "shows_as": "correct but slow and effortful answers",
+    "next_move": "do NOT equate slow with wrong or pile on timed pressure — fluency follows from secure strategies plus spaced retrieval; protect confidence"
+   }
+  ]
+ },
+ {
+  "id": "mt_pjfmCMMPjO",
+  "name": "Mental multiplication and division",
+  "domain": "Multiplication & Division",
+  "ages": [
+   8,
+   11
+  ],
+  "description": "Use place value, known and derived facts to multiply and divide mentally, including multiplying by 0 and 1, dividing by 1, and multiplying together three numbers",
+  "evidence": [
+   "Calculate 40 × 6 = 240 mentally using place value",
+   "Explain why any number × 0 = 0 and any number × 1 = the number itself",
+   "Multiply three numbers mentally by choosing a useful pair first (e.g. 2 × 7 × 5 = 2 × 5 × 7 = 70)"
+  ],
+  "needs": [
+   {
+    "id": "mt_DyGBW3ZHh3",
+    "name": "Written Multiplication & Division",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_jY7uf0Cb7o",
+    "name": "Place value of each digit",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_K5jM7vlVhA",
+    "name": "All times tables to 12×12",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_WX30dzi4dt",
+    "name": "Fluent multiplication and division facts",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "thinks n × 0 = n (or n × 1 = 0) — confuses the roles of the additive and multiplicative identities/zero",
+    "shows_as": "child says 8 × 0 = 8 or 8 × 1 = 0",
+    "next_move": "ground in groups: 8 groups of 0 is nothing (0); 8 groups of 1 is 8; act it out with counters, contrasting with adding 0."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "does not reorder the three numbers — multiplies left to right (2×7 = 14, ×5 = 70) missing the easier 2×5 pairing, or stalls",
+    "shows_as": "child computes the awkward way or loses track; doesn't spot the 2×5 = 10",
+    "next_move": "show associativity/commutativity let you pick the friendliest pair first; look for pairs making 10s."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "for 40 × 6 multiplies the tens digit as ones (answer 24) forgetting the place value",
+    "shows_as": "answer ten times too small",
+    "next_move": "reason 4 tens × 6 = 24 tens = 240; keep the 'tens' name attached to the digit."
+   },
+   {
+    "kind": "performance",
+    "pattern": "correct strategy, arithmetic slip",
+    "shows_as": "right approach, wrong number",
+    "next_move": "do not reteach; have the child re-state the known fact and re-apply the adjustment."
+   }
+  ]
+ },
+ {
+  "id": "mt_xZvDCYA5Ae",
+  "name": "Unknown in Multiplication & Division",
+  "domain": "Multiplication & Division",
+  "ages": [
+   8,
+   11
+  ],
+  "description": "Determine the unknown whole number in a multiplication or division equation relating three whole numbers (e.g. 8 × ? = 48, ? × 6 = 42)",
+  "evidence": [
+   "Find the missing factor in 7 × ? = 63",
+   "Find the missing dividend in ? ÷ 5 = 9",
+   "Explain the strategy used (e.g. using the related multiplication fact)"
+  ],
+  "needs": [
+   {
+    "id": "mt_GDG9_SZmsO",
+    "name": "Division as Unknown Factor",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "operates on the two visible numbers with the operation shown — for □ ÷ 5 = 9 computes 9 ÷ 5 or 5 ÷ 9 rather than 9 × 5",
+    "shows_as": "child divides when the missing dividend needs multiplication, giving 1.8 or similar",
+    "next_move": "use the fact-family triangle: with 5 and 9 at the corners the missing dividend is at the top, found by multiplying; the ÷ sentence rearranges to ×."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "adds/subtracts to fill the box — treats 7 × □ = 63 as 63 − 7 = 56",
+    "shows_as": "child subtracts or adds the two numbers",
+    "next_move": "restate as 'seven times WHAT is 63' and reach for the times-table fact or 63÷7."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "relies on slow trial-and-error, plugging numbers in, with no use of known facts or inverse",
+    "shows_as": "child tries 7×5, 7×6… until it works, rather than dividing",
+    "next_move": "show the inverse gives the answer directly (63÷7 = 9); trial-and-error is unnecessary once the relationship is seen."
+   },
+   {
+    "kind": "performance",
+    "pattern": "correct method, fact/arithmetic slip",
+    "shows_as": "right approach, wrong number",
+    "next_move": "do not reteach; have the child check by substituting the answer back into the equation."
+   }
+  ]
+ },
+ {
+  "id": "mt_nZkL5-XjRX",
+  "name": "Factor Pairs & Commutativity",
+  "domain": "Multiplication & Division",
+  "ages": [
+   8,
+   12
+  ],
+  "description": "Recognise and use factor pairs and commutativity in mental calculations",
+  "evidence": [
+   "List all factor pairs of a given number (e.g. 24: 1×24, 2×12, 3×8, 4×6)",
+   "Use commutativity to reorder a multiplication for easier mental calculation",
+   "Explain what a factor pair is and how commutativity helps"
+  ],
+  "needs": [
+   {
+    "id": "mt_K5jM7vlVhA",
+    "name": "All times tables to 12×12",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_Lb2ZnMdkYR",
+    "name": "Properties of Operations",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "searches unsystematically and stops early — lists 1×24, 2×12, 4×6 and misses 3×8, with no way to know a pair is missing",
+    "shows_as": "child offers an incomplete set and, asked how they know it's complete, says 'I think that's all' with no method",
+    "next_move": "model checking every counting number in order (does 1 go in? 2? 3? …) and recording each result, so completeness comes from the systematic sweep, not from feeling done."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "counts 3×8 and 8×3 as two different factor pairs, inflating the list — not treating commutativity as making them one pair",
+    "shows_as": "child lists eight 'pairs' and treats reversed versions as new",
+    "next_move": "show 3×8 and 8×3 as the same array rotated a quarter turn — same rectangle, same factors; a factor PAIR is one unordered pair."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "does not know when to STOP — keeps testing numbers past 24 or is unsure why the search ends, missing that factors pair up around the square root",
+    "shows_as": "child keeps trying numbers like 7, 9, 10 aimlessly or asks 'how far do I go?'",
+    "next_move": "point out that once the two factors in a pair cross over (here after 4 and 6), every larger factor has already appeared as the partner of a smaller one, so the search is complete."
+   }
+  ]
+ },
+ {
+  "id": "mt_RXnyhCRYXA",
+  "name": "Multi-step problems: choosing operations",
+  "domain": "Multiplication & Division",
+  "ages": [
+   8,
+   12
+  ],
+  "description": "Solve problems involving addition, subtraction, multiplication, and division, deciding which operations and methods to use and why; solve multi-step problems in contexts",
+  "evidence": [
+   "Solve a three-step word problem involving a mix of all four operations",
+   "Explain why particular operations were chosen for each step of a multi-step problem",
+   "Identify and correct an error in a multi-step solution that used the wrong operation"
+  ],
+  "needs": [
+   {
+    "id": "mt_jHgRQ4hR0g",
+    "name": "Order of operations",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_p-nbe0w_lf",
+    "name": "Division with remainders",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_WsM4EmdOLe",
+    "name": "Division with remainders (age 10+)",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "grabs numbers and applies one operation to all of them, or ignores a step — no plan for the sequence",
+    "shows_as": "child combines 6, 24, 8, 5 in an unstructured way (e.g. adds them, or stops after one step)",
+    "next_move": "have the child restate the problem as a sequence of questions ('first, how many pencils altogether? then…') and solve one question at a time, writing the intermediate answer."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "chooses operations out of order or does not carry the intermediate result forward — e.g. subtracts 5 before sharing",
+    "shows_as": "steps are done in the wrong sequence so the intermediate quantity is wrong",
+    "next_move": "use a bar model or flow diagram where each step's output feeds the next, making the dependency between steps visible."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "misinterprets a remainder or unit in context when a step is division",
+    "shows_as": "in a variant with a remainder, child leaves it as 'r2' or rounds wrongly for the context",
+    "next_move": "ask 'what does the leftover mean HERE?' — tie remainder interpretation to the specific situation."
+   },
+   {
+    "kind": "performance",
+    "pattern": "plans correctly but makes an arithmetic slip in one step",
+    "shows_as": "correct operation sequence, one wrong calculation; often caught by their own estimate",
+    "next_move": "do not reteach planning; have the child estimate the final answer and check each step with the inverse."
+   }
+  ]
+ },
+ {
+  "id": "mt_w6MxaaoMXZ",
+  "name": "Patterns in Times Tables",
+  "domain": "Multiplication & Division",
+  "ages": [
+   8,
+   12
+  ],
+  "description": "Identify arithmetic patterns (including patterns in the addition table or multiplication table) and explain them using properties of operations",
+  "evidence": [
+   "Notice that all products of 5 end in 0 or 5 and explain why",
+   "Observe that the sum of two even numbers is always even",
+   "Identify a pattern in the multiplication table and explain it using commutativity or the distributive property"
+  ],
+  "needs": [
+   {
+    "id": "mt_Lb2ZnMdkYR",
+    "name": "Properties of Operations",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_WX30dzi4dt",
+    "name": "Fluent multiplication and division facts",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "notices the pattern but explains it only by restating ('because it's the 5 times table') — no structural reason",
+    "shows_as": "when asked why, child repeats the observation rather than giving a cause",
+    "next_move": "prompt attention to the +5 step: show the ones digit going 5,0,5,0 as you add five each time; that alternation is the reason."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "believes the pattern is a coincidence that might break for large multiples",
+    "shows_as": "child is unsure whether 5×70 or 5×123 still ends in 0/5",
+    "next_move": "reason from the repeating +5 step, which never changes, so the ones-digit cycle continues forever; test a large case to reassure."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "over-generalises 'even + even = even' or other table patterns without checking the property behind them",
+    "shows_as": "child asserts a related pattern (e.g. sum of two evens) as true but justifies by a couple of examples, not structure",
+    "next_move": "distinguish spotting from proving: a few examples suggest a pattern; a reason using properties (an even is two groups, so two evens combine into groups of two) explains it."
+   }
+  ]
+ },
+ {
+  "id": "mt_A-FyLLLLzy",
+  "name": "Shape patterns",
+  "domain": "Multiplication & Division",
+  "ages": [
+   8,
+   12
+  ],
+  "description": "Generate a number or shape pattern that follows a given rule; identify apparent features of the pattern not explicit in the rule and explain informally why they occur",
+  "evidence": [
+   "Given 'start at 1, add 3', generate terms and notice they alternate odd/even",
+   "Given a shape pattern, predict the next three terms and describe the rule",
+   "Explain why starting at 2 and adding 4 always gives even numbers"
+  ],
+  "needs": [
+   {
+    "id": "mt_w6MxaaoMXZ",
+    "name": "Patterns in Times Tables",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "applies the rule inconsistently — adds the step to the wrong term, or changes the step partway",
+    "shows_as": "terms don't have a constant difference (e.g. 1,4,7,9,12)",
+    "next_move": "have the child mark the +3 jump between each pair on a number line so the constant step is enforced."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "generates terms correctly but notices NO feature beyond the rule — just re-states 'it goes up by 3'",
+    "shows_as": "when asked what else they notice, child only repeats the given rule",
+    "next_move": "prompt attention to the ones-digits or odd/even alternation; model 'the rule says add 3, but look — the last digits go 1,4,7,0… why might that repeat?'"
+   },
+   {
+    "kind": "performance",
+    "pattern": "spots a feature but cannot explain informally why it happens (e.g. sees all-even but says 'it just is')",
+    "shows_as": "correct observation, no reasoning when asked why",
+    "next_move": "do not reteach pattern generation; scaffold the reason — even + even = even, so starting even and adding even stays even."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "predicts wrongly that 'start at 2, add 4' will include odd numbers",
+    "shows_as": "child predicts odd terms will appear, not seeing that adding an even step preserves parity",
+    "next_move": "generate a few terms to check the prediction, then reason about why even+even stays even."
+   }
+  ]
+ },
+ {
+  "id": "mt_GDG9_SZmsO",
+  "name": "Division as Unknown Factor",
+  "domain": "Multiplication & Division",
+  "ages": [
+   8,
+   13
+  ],
+  "description": "Understand division as an unknown-factor problem (e.g. find 32 ÷ 8 by finding the number that makes 32 when multiplied by 8)",
+  "evidence": [
+   "Explain that 32 ÷ 8 = ? is the same as 8 × ? = 32",
+   "Use a known multiplication fact to find a division answer",
+   "Describe the relationship between multiplication and division as inverse operations"
+  ],
+  "needs": [
+   {
+    "id": "mt_gtTl3R5buH",
+    "name": "What Multiplication Means",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_iNdrM2-oJf",
+    "name": "What Division Means",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "finds the answer only by dealing out / repeated subtraction and cannot connect it to a multiplication fact — sees ÷ and × as unrelated procedures",
+    "shows_as": "child solves 32÷8 by sharing counters but, asked which times-table fact helps, shrugs or starts a fresh count",
+    "next_move": "lay out the same 32 in a 8×4 array; show the ONE array answers both 8×4=? and 32÷8=?; build a fact-family triangle so the inverse link is explicit."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "inverts the unknown-factor relationship — for 32÷8 reaches for '32 × 8' or picks the wrong fact family member",
+    "shows_as": "child names a multiplication whose product is not 32 (e.g. 8×32) or multiplies the two given numbers",
+    "next_move": "anchor on 'the answer to a division is always SMALLER-or-equal to what you started with when sharing among many' and rebuild the fact triangle: the product 32 sits at the top, 8 and the missing 4 at the corners."
+   },
+   {
+    "kind": "interference",
+    "pattern": "reads the missing-factor equation 8 × ? = 32 but then adds to reach 32 (8 + 24) rather than multiplies",
+    "shows_as": "child says '8 and then 24 more makes 32' when filling the box",
+    "next_move": "restate the box as 'how many EIGHTS in 32', count the eights (8,16,24,32 = four jumps) on a number line to bind it to groups, not addition."
+   }
+  ]
+ },
+ {
+  "id": "mt_AR-K72OIIO",
+  "name": "Multiply & Add Problems",
+  "domain": "Multiplication & Division",
+  "ages": [
+   8,
+   13
+  ],
+  "description": "Solve problems involving multiplying and adding, including using the distributive law, integer scaling problems, and harder correspondence problems",
+  "evidence": [
+   "Use the distributive law to solve 14 × 6 as 10 × 6 + 4 × 6",
+   "Solve a scaling problem (e.g. 'A tower is 3 times as tall as a 15 m building')",
+   "Solve a correspondence problem (e.g. '3 types of bread, 4 types of filling — how many different sandwiches?')"
+  ],
+  "needs": [
+   {
+    "id": "mt_18fK9sQdIz",
+    "name": "Written Multiplication",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_EmR5n58jZt",
+    "name": "Multi-Step Multiply & Divide",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_Lb2ZnMdkYR",
+    "name": "Properties of Operations",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "adds instead of multiplying on the correspondence problem (3 + 4 = 7 sandwiches)",
+    "shows_as": "answer of 7; child sums the two option-sets rather than pairing every bread with every filling",
+    "next_move": "make a systematic grid/table of bread × filling so all 12 pairings are visible; name it as '4 sandwiches for EACH of the 3 breads'."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "splits only one part in the distributive method (10×6 = 60, forgets 4×6) giving 60 or 64",
+    "shows_as": "distributive answer missing a partial product",
+    "next_move": "use the area model — both the 10-strip and the 4-strip must be multiplied by 6 and added."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "reads scaling additively — '3 times as tall as 15' as 15 + 3 = 18",
+    "shows_as": "scaling answer of 18 (added the multiplier)",
+    "next_move": "build three copies of the 15 m height; 'times as tall' means copies, not 'taller by'."
+   },
+   {
+    "kind": "performance",
+    "pattern": "correct set-up, arithmetic slip in a partial product or product",
+    "shows_as": "right method, wrong number",
+    "next_move": "do not reteach structure; have the child recompute and estimate."
+   }
+  ]
+ },
+ {
+  "id": "mt_Lb2ZnMdkYR",
+  "name": "Properties of Operations",
+  "domain": "Multiplication & Division",
+  "ages": [
+   8,
+   13
+  ],
+  "description": "Apply properties of operations (commutative, associative, distributive) as strategies to multiply and divide",
+  "evidence": [
+   "Use commutativity: if 6 × 4 = 24 then 4 × 6 = 24",
+   "Use the distributive property: 8 × 7 = 8 × 5 + 8 × 2 = 40 + 16 = 56",
+   "Use associativity to multiply three numbers: 2 × 3 × 5 = 6 × 5 = 30"
+  ],
+  "needs": [
+   {
+    "id": "mt_C9ZfT-4cgn",
+    "name": "Commutative Multiplication",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_gtTl3R5buH",
+    "name": "What Multiplication Means",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "treats distributive split additively on both parts: '8×7 = 8×5 + 2 = 42' — adds the leftover 2 instead of 8×2",
+    "shows_as": "child gets 42 and, when probed, says 'I had 8×5 then added the 2 more'",
+    "next_move": "draw the array: 8 rows of 7, cut it into 8 rows of 5 and 8 rows of 2; ask how many squares are in the second block — it is 8×2=16, not 2. Make the split visible before returning to symbols."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "believes changing the grouping changes the answer — does not trust that (2×3)×4 = 2×(3×4); recomputes each time as if they could differ",
+    "shows_as": "when asked if reordering/regrouping factors is 'allowed', child hedges or checks by full recomputation rather than asserting it must be equal",
+    "next_move": "build both groupings with cubes (2 stacks of 3, taken 4 times vs 2 stacks of 12) and count once each; name associativity as 'regrouping never changes the total'."
+   },
+   {
+    "kind": "interference",
+    "pattern": "over-generalises commutativity/associativity to subtraction or division: 'if 8×7=7×8 then 8−7=7−8'",
+    "shows_as": "child asserts order 'doesn't matter' for a subtraction or division example",
+    "next_move": "confront with a quick counterexample (10−3 vs 3−10 using a number line) so the property is bound to × and + specifically, not to all operations."
+   }
+  ]
+ },
+ {
+  "id": "mt_gxCIASSezX",
+  "name": "Square and cube numbers",
+  "domain": "Multiplication & Division",
+  "ages": [
+   8,
+   13
+  ],
+  "description": "Recognise and use square numbers and cube numbers, and the notation for squared (²) and cubed (³)",
+  "evidence": [
+   "Identify 49 as 7² and explain that 7 × 7 = 49",
+   "Calculate 4³ = 64 and explain it means 4 × 4 × 4",
+   "List the first ten square numbers"
+  ],
+  "needs": [
+   {
+    "id": "mt_K5jM7vlVhA",
+    "name": "All times tables to 12×12",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "reads the exponent as a multiplier — 4² as 4×2 = 8, 4³ as 4×3 = 12 ('squaring means doubling')",
+    "shows_as": "child answers 8 for 4² (or 12 for 4³), and explains 'the 2 means times 2'",
+    "next_move": "build the square: 4² is a 4×4 array = 16 tiles, visibly not 8; contrast with 4×2 = a 4×2 rectangle of 8. Name the exponent as 'how many 4s are multiplied', not 'multiply by the little number'."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "confuses square and cube — uses 4×4 for 'cubed' or does not distinguish the two operations by the exponent",
+    "shows_as": "child gives 16 for both 4² and 4³, or is unsure which raised number means which",
+    "next_move": "tie the words to shape: square = flat 4×4 tile grid, cube = solid 4×4×4 block; the exponent counts the dimensions/factors (2 for square, 3 for cube)."
+   },
+   {
+    "kind": "performance",
+    "pattern": "computes correctly but attaches no geometric meaning — cannot say why 16 is called a 'square number' or 64 a 'cube number'",
+    "shows_as": "child gets 16 and 64 via repeated multiplication but, asked why they're 'square'/'cube' numbers, has no answer",
+    "next_move": "do not reteach the calculation; arrange 16 tiles into the 4×4 square and 64 cubes into the 4×4×4 block so the names connect to the shapes they already computed."
+   }
+  ]
+ },
+ {
+  "id": "mt_iNdrM2-oJf",
+  "name": "What Division Means",
+  "domain": "Multiplication & Division",
+  "ages": [
+   8,
+   13
+  ],
+  "description": "Interpret whole-number quotients (e.g. 56 ÷ 8 as the number of objects in each share or the number of equal groups)",
+  "evidence": [
+   "Explain that 56 ÷ 8 can mean sharing 56 into 8 equal groups or making groups of 8",
+   "Draw a picture to represent a division expression",
+   "Match a division expression to a word problem involving equal sharing or grouping"
+  ],
+  "needs": [
+   {
+    "id": "mt_LpSuPgL31x",
+    "name": "Division as equal sharing",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "only sharing counts as division — thinks division means sharing into a known number of groups, so making groups of 8 (Story B) isn't 'really' dividing",
+    "shows_as": "says only Story A is 56 ÷ 8 and treats Story B as a different operation",
+    "next_move": "act out both with counters — deal-one-each (sharing) versus make-a-group-then-another (grouping) — showing both reach 7 and both are 56 ÷ 8"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "reverses the dividend and divisor — writes 8 ÷ 56 for these stories",
+    "shows_as": "records the division the wrong way round",
+    "next_move": "anchor that the whole (56) gets broken up, so it is the dividend; connect to the equal-sharing model where you start with the whole set"
+   },
+   {
+    "kind": "performance",
+    "pattern": "solves both to 7 but the quotient's meaning is opaque — can't say the 8 is the number of groups in A and the group size in B",
+    "shows_as": "correct answers with no account of what each number represents",
+    "next_move": "label each drawing (number of groups vs size of group) and narrate the two stories — do not reteach the operation, just make the roles explicit"
+   }
+  ]
+ },
+ {
+  "id": "mt_8A3pZNOp7Z",
+  "name": "Mental multiplication and division (age 9+)",
+  "domain": "Multiplication & Division",
+  "ages": [
+   9,
+   10
+  ],
+  "description": "Multiply and divide numbers mentally drawing upon known facts, including related facts and place-value adjustments",
+  "evidence": [
+   "Calculate 40 × 60 mentally by using 4 × 6 = 24 then appending zeros",
+   "Derive 7 × 15 by calculating 7 × 10 + 7 × 5",
+   "Calculate 360 ÷ 9 mentally using 36 ÷ 9 = 4"
+  ],
+  "needs": [
+   {
+    "id": "mt_pjfmCMMPjO",
+    "name": "Mental multiplication and division",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "appends the wrong number of zeros — 40×60 as 240 (one zero) rather than 2400, not seeing tens×tens makes hundreds",
+    "shows_as": "answer has too few zeros; child says 'four sixes are 24, add a zero'",
+    "next_move": "reason in units: 4 tens × 6 tens = 24 hundreds = 2400; count that BOTH numbers contributed a ten, so two zeros. Avoid the bare 'add a zero' phrasing."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "cannot partition for 7×15 — has no derived-fact route, tries to recall it whole or gives up",
+    "shows_as": "child stalls on 7×15 rather than splitting 15 into 10 and 5",
+    "next_move": "model 7×15 = 7×10 + 7×5; rehearse partitioning the harder factor into friendly parts."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "does not use the inverse/place-value link for 360÷9 — does not see 36÷9 inside it",
+    "shows_as": "child attempts long division or is stuck rather than using 36÷9 = 4 then scaling",
+    "next_move": "prompt 'what's 36 ÷ 9? so what's 360 ÷ 9?' — bind the larger division to the known small fact and the place-value shift."
+   },
+   {
+    "kind": "performance",
+    "pattern": "right strategy, arithmetic slip in the core fact or the adjustment",
+    "shows_as": "correct method described, wrong number; self-corrects on recheck",
+    "next_move": "do not reteach; have the child re-state the known fact and re-apply the place-value adjustment."
+   }
+  ]
+ },
+ {
+  "id": "mt_6-j1NO2ZUH",
+  "name": "Multiplicative Comparison",
+  "domain": "Multiplication & Division",
+  "ages": [
+   9,
+   10
+  ],
+  "description": "Solve word problems involving multiplicative comparison using drawings and equations with a symbol for the unknown number",
+  "evidence": [
+   "A blue ribbon is 3 times as long as a red ribbon of 7 cm — how long is the blue ribbon?",
+   "36 is 4 times a number — what is the number?",
+   "Explain why 'Sam has 5 more' is additive but 'Sam has 5 times as many' is multiplicative"
+  ],
+  "needs": [
+   {
+    "id": "mt_U4cIBXVug4",
+    "name": "Multiplicative Comparison",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_Zdv-b-iW5K",
+    "name": "Multiplication and Division Word Problems",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "keyword-matches: multiplies whenever 'times' appears and adds whenever 'more' appears, without modelling the situation — so multiplies on the reverse problem too (12 × 3 = 36)",
+    "shows_as": "on the reverse ribbon problem the child computes 36, making red LONGER than blue though the text says red is the smaller one",
+    "next_move": "draw a bar model: blue as three equal parts, red as one of those parts; the picture forces division, breaking the 'times → multiply' reflex."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "collapses multiplicative into additive — treats 'times as many' like 'more than', solving (b) as 3 + 5 = 8",
+    "shows_as": "child gives the SAME answer (8) to both (a) and (b), not noticing the word change",
+    "next_move": "put (a) and (b) side by side and ask the child to build both with cubes; the two towers come out visibly different, exposing that the operations must differ."
+   },
+   {
+    "kind": "performance",
+    "pattern": "sets up the right operation but slips in execution (miscounts groups, or writes 3×5 then computes 8) — the structure is understood, the arithmetic lapses",
+    "shows_as": "correct expression written but wrong product, or self-corrects when asked to recount",
+    "next_move": "do not reteach comparison; point back to the child's own correct set-up and have them recompute, or check with a known fact."
+   }
+  ]
+ },
+ {
+  "id": "mt_ZOJ6EbdPOb",
+  "name": "Understanding fractions",
+  "domain": "Multiplication & Division",
+  "ages": [
+   9,
+   10
+  ],
+  "description": "Solve problems involving scaling by simple fractions and problems involving simple rates",
+  "evidence": [
+   "A recipe for 4 people needs 200 g of flour — how much for 6 people?",
+   "If 3 kg costs £12, how much does 5 kg cost?",
+   "Scale a shape by a factor of 1/2 and find the new dimensions"
+  ],
+  "needs": [
+   {
+    "id": "mt_3y7xKP9MjU",
+    "name": "Fractions of amounts (harder)",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_6-j1NO2ZUH",
+    "name": "Multiplicative Comparison",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "uses additive reasoning instead of multiplicative — '6 is 2 more than 4, so add 200 g' giving 400 g, or 'add £12 again'",
+    "shows_as": "child changes the quantity by the DIFFERENCE between the two situations rather than by a ratio",
+    "next_move": "set up a ratio table (people | flour) and fill the unit column (1 person = 50 g) so scaling becomes 'per one, then times'; contrast with the wrong additive jump side by side."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "finds the unit rate but then multiplies by the wrong quantity, or inverts the division (4 ÷ 200)",
+    "shows_as": "child divides the wrong way (people by grams) or scales by the original count not the target",
+    "next_move": "label units on every number (g per person) so the division is oriented correctly; check the unit rate is 'reasonable' (50 g per person, not 0.02)."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "can only scale by whole-number factors — stalls when 6/4 is not a whole multiple of 4",
+    "shows_as": "child solves 3→6 (×2) confidently but freezes on 4→6",
+    "next_move": "route through the unit value (per one person) which always works, rather than hunting for a whole-number scale factor."
+   },
+   {
+    "kind": "performance",
+    "pattern": "sets up the proportion correctly but slips in the arithmetic (200÷4 = 40)",
+    "shows_as": "correct method, wrong division/multiplication result",
+    "next_move": "do not reteach proportion; have the child check the unit rate against the original (50 × 4 = 200?)."
+   }
+  ]
+ },
+ {
+  "id": "mt_q9EaJc2FP8",
+  "name": "Long multiplication",
+  "domain": "Multiplication & Division",
+  "ages": [
+   9,
+   11
+  ],
+  "description": "Multiply a whole number of up to four digits by a one-digit number, and multiply two two-digit numbers, using formal written methods including long multiplication; illustrate with area models",
+  "evidence": [
+   "Calculate 2,347 × 6 using formal written layout",
+   "Calculate 34 × 27 using long multiplication",
+   "Draw an area model for 45 × 23 and connect to the written method"
+  ],
+  "needs": [
+   {
+    "id": "mt_18fK9sQdIz",
+    "name": "Written Multiplication",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_AQo4u7O4sM",
+    "name": "Area and the distributive property",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "omits the placeholder zero — multiplies by the tens digit as if it were ones (34×2 recorded as 68, not 680)",
+    "shows_as": "second partial product is ten times too small; final total far too low",
+    "next_move": "connect to the area model: the 34×20 region is twenty rows, worth 680, not 68; write the zero first to reserve the ones place, saying 'we are multiplying by twenty'."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "treats 34×27 as 34×2 + 34×7 (adds tens and ones digits without place value), or only multiplies by one digit",
+    "shows_as": "partial products do not account for the full value of each digit; area model has missing regions",
+    "next_move": "draw all four regions of the grid so every part of 27 (20 and 7) multiplies every part of 34; nothing may be left out."
+   },
+   {
+    "kind": "performance",
+    "pattern": "carrying error within a partial product or misaligned column addition",
+    "shows_as": "one partial product or the final addition wrong; often caught by estimate (34×27 ≈ 30×30 = 900)",
+    "next_move": "do not reteach the method; have the child estimate first and recheck the flagged column."
+   }
+  ]
+ },
+ {
+  "id": "mt_MCu_SNg_OW",
+  "name": "Short division with remainders",
+  "domain": "Multiplication & Division",
+  "ages": [
+   9,
+   11
+  ],
+  "description": "Divide numbers up to four digits by a one-digit number using short division (and place-value/array strategies); interpret remainders appropriately for the context",
+  "evidence": [
+   "Calculate 4,932 ÷ 6 using short division",
+   "Solve 125 ÷ 8 and interpret: 15 remainder 5 means 15 full bags with 5 left over",
+   "Use the multiplication–division relationship to check a division answer"
+  ],
+  "needs": [
+   {
+    "id": "mt_GDG9_SZmsO",
+    "name": "Division as Unknown Factor",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_WX30dzi4dt",
+    "name": "Fluent multiplication and division facts",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "does not carry the remainder into the next column — divides each digit independently",
+    "shows_as": "quotient digits computed per-digit with no carry; answer wrong from the second column on",
+    "next_move": "model the carry explicitly: the leftover from each column becomes tens of the next; write the small carried digit before dividing the next place."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "omits a zero in the quotient when the divisor doesn't go into a place",
+    "shows_as": "quotient has too few digits (e.g. a place skipped when 6 won't divide a small carried value)",
+    "next_move": "insist every digit of the dividend yields a quotient digit — write 0 and carry the whole amount on."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "leaves the answer as 'r5' with no contextual interpretation, or rounds inappropriately for the context",
+    "shows_as": "child reports '15 r5' but cannot say what the 5 means for the bags",
+    "next_move": "ask what the leftover represents HERE (5 sweets not enough for another full bag); tie the remainder to the situation."
+   },
+   {
+    "kind": "performance",
+    "pattern": "correct method, arithmetic slip; caught by inverse check",
+    "shows_as": "one digit wrong; check 822×6 = 4932 flags it",
+    "next_move": "do not reteach; have the child verify with multiplication and estimation."
+   }
+  ]
+ },
+ {
+  "id": "mt_0Wg5F97osg",
+  "name": "Factors, multiples, and primes (age 9+)",
+  "domain": "Multiplication & Division",
+  "ages": [
+   9,
+   12
+  ],
+  "description": "Solve problems involving multiplication and division using knowledge of factors, multiples, squares, and cubes",
+  "evidence": [
+   "Is 156 a multiple of 6? Explain how you know",
+   "Find two square numbers that add to make 100",
+   "Use factor pairs to simplify 24 × 25 as 6 × (4 × 25) = 6 × 100 = 600"
+  ],
+  "needs": [
+   {
+    "id": "mt_FHIAv6dfhU",
+    "name": "Factors, multiples, and primes",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_gxCIASSezX",
+    "name": "Square and cube numbers",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "tests divisibility by 6 by checking only ONE of 2 or 3 (thinks even ⇒ multiple of 6, or digit-sum-of-3 ⇒ multiple of 6)",
+    "shows_as": "child declares a number a multiple of 6 on the strength of just being even, or just divisible by 3",
+    "next_move": "establish 6 = 2×3, so a multiple of 6 must pass BOTH the ÷2 and ÷3 tests; counterexample: 9 passes ÷3 but is not a multiple of 6."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "does not rearrange factors — computes 24×25 by the column method, missing the 4×25 = 100 shortcut",
+    "shows_as": "child sets up long multiplication rather than regrouping factors",
+    "next_move": "prompt 'which factors make a round number?' — pull 4 out of 24 to pair with 25; name this as using associativity."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "confuses factor and multiple — looks for factors when the problem asks about multiples, or vice versa",
+    "shows_as": "child checks whether 6 divides into small numbers instead of whether 156 is in the 6-times sequence",
+    "next_move": "re-anchor the vocabulary: multiples are what you land on counting UP in sixes; factors divide INTO a number."
+   },
+   {
+    "kind": "performance",
+    "pattern": "right strategy, arithmetic slip (digit sum miscalculated, or 6×26 wrong)",
+    "shows_as": "correct method, wrong number",
+    "next_move": "do not reteach strategy; have the child recompute the digit sum or the product."
+   }
+  ]
+ },
+ {
+  "id": "mt_oxfxzbat3k",
+  "name": "Odd and even number rules",
+  "domain": "Multiplication & Division",
+  "ages": [
+   9,
+   12
+  ],
+  "description": "Explain and use the properties of odd and even numbers when adding, subtracting and multiplying, e.g. odd + odd = even, odd + even = odd, and any whole number multiplied by an even number is even",
+  "evidence": [
+   "Explain with paired counters why the sum of two odd numbers is always even",
+   "Predict without calculating whether 347 + 129 is odd or even and justify it",
+   "Explain why 6 x 37 must be even"
+  ],
+  "needs": [
+   {
+    "id": "mt_0u4KLbvBa1",
+    "name": "Odd and even numbers",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "'If one number is odd, the result must be odd whatever the operation.'",
+    "shows_as": "Uses one blanket classification across sums and products. Source basis: NCETM, KS3 1.2 Properties of number, overview and key ideas. The child-voice wording is an authored diagnostic adaptation, not a study quotation.",
+    "next_move": "Build contrasting paired-counter examples and identify the operation-specific leftover structure."
+   }
+  ]
+ },
+ {
+  "id": "mt_y1XCVsIelg",
+  "name": "Prime numbers",
+  "domain": "Multiplication & Division",
+  "ages": [
+   9,
+   12
+  ],
+  "description": "Know and use the vocabulary of prime numbers, prime factors, and composite numbers; establish whether a number up to 100 is prime; recall prime numbers up to 19",
+  "evidence": [
+   "Explain that a prime number has exactly two factors: 1 and itself",
+   "Determine whether 51 is prime or composite and justify the answer",
+   "List all prime numbers up to 19 from memory"
+  ],
+  "needs": [
+   {
+    "id": "mt_FHIAv6dfhU",
+    "name": "Factors, multiples, and primes",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "judges primeness by 'odd and not a number I recognise' — calls 51 prime because it's odd and not in the obvious tables",
+    "shows_as": "child declares 51 prime citing oddness/unfamiliarity, without testing divisibility by 3",
+    "next_move": "test 51 ÷ 3 = 17 (digit sum 6 flags divisibility by 3); primeness is about factors, not familiarity."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "thinks a prime has exactly ONE factor, or that primes are 'numbers you can't make by timesing' without pinning the two-factor definition",
+    "shows_as": "definition given is vague or off (‘only divisible by itself’, forgetting 1; or ‘one factor’)",
+    "next_move": "state precisely: exactly TWO distinct factors, 1 and itself; 1 has only one factor so is not prime."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "believes all odd numbers are prime / all primes are odd (so misses that 2 is prime, 9 and 51 are not)",
+    "shows_as": "child links prime to odd; would call 9 or 15 prime and 2 composite",
+    "next_move": "counterexamples: 2 is an even prime; 9 = 3×3 is odd but composite; parity is irrelevant."
+   }
+  ]
+ },
+ {
+  "id": "mt_p-nbe0w_lf",
+  "name": "Division with remainders",
+  "domain": "Multiplication & Division",
+  "ages": [
+   9,
+   13
+  ],
+  "description": "Solve multi-step word problems using the four operations with whole numbers, including interpreting remainders in context; represent with equations using a letter for the unknown; check with estimation",
+  "evidence": [
+   "52 children go on a trip in minibuses holding 9 each — how many minibuses are needed? (interpret the remainder, including a calculator display such as 5.777… meaning 6 minibuses)",
+   "A shop sells packs of 6 pencils for £1.50 each — how much do 5 packs cost?",
+   "Represent a two-step problem with an equation using n for the unknown"
+  ],
+  "needs": [
+   {
+    "id": "mt_AR-K72OIIO",
+    "name": "Multiply & Add Problems",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_MCu_SNg_OW",
+    "name": "Short division with remainders",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_q9EaJc2FP8",
+    "name": "Long multiplication",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "applies a fixed remainder rule regardless of context — always rounds up (6 teams) or always drops it (5 minibuses, stranding 7 children)",
+    "shows_as": "same treatment of the remainder in both problems, wrong in one",
+    "next_move": "ask 'what happens to the 7 leftover children in THIS story?' — force the meaning of the remainder in the specific situation to drive the rounding."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "reports the remainder as a bare 'r7' and stops, giving no real-world answer",
+    "shows_as": "answer left as '5 r7' with no decision about minibuses/teams",
+    "next_move": "insist the answer be a sensible real quantity (whole minibuses, whole teams); 'r7' is not an answer to the question asked."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "sets up the wrong operation for a multi-step problem or mis-orders steps (the four-op planning slips)",
+    "shows_as": "on the two-step pencil/cost problem, wrong operation or sequence",
+    "next_move": "restate as sequential questions and represent with an equation using a letter for the unknown before computing."
+   },
+   {
+    "kind": "performance",
+    "pattern": "correct interpretation but a division slip; caught by estimation",
+    "shows_as": "right rounding logic, wrong quotient; estimate (54÷9 = 6) flags it",
+    "next_move": "do not reteach interpretation; have the child check with multiplication (6×9 = 54, 5×9 = 45) and estimate."
+   }
+  ]
+ },
+ {
+  "id": "mt_FHIAv6dfhU",
+  "name": "Factors, multiples, and primes",
+  "domain": "Multiplication & Division",
+  "ages": [
+   9,
+   13
+  ],
+  "description": "Find all factor pairs for a whole number in the range 1–100; identify common factors and common multiples of two numbers; use these concepts to solve problems",
+  "evidence": [
+   "List all factor pairs of 36: (1,36), (2,18), (3,12), (4,9), (6,6)",
+   "State the first five multiples of 7",
+   "Find the common factors of 24 and 36",
+   "Find all common factors of 36 and 48",
+   "Identify the first three common multiples of 6 and 8",
+   "Determine whether a given number (e.g. 97) is prime and justify the reasoning"
+  ],
+  "needs": [
+   {
+    "id": "mt_K5jM7vlVhA",
+    "name": "All times tables to 12×12",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_nZkL5-XjRX",
+    "name": "Factor Pairs & Commutativity",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "thinks all odd numbers are prime (or all primes are odd) — calls 97 prime 'because it's odd', and would call 9 or 15 prime too",
+    "shows_as": "justification rests on oddness; child also calls 9, 15, 21 prime",
+    "next_move": "counterexample: 9 is odd but 3×3, so not prime; and 2 is even but prime. Primeness is about number of factors, not parity."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "believes 1 is prime (or is unsure), miscounting factors",
+    "shows_as": "child includes 1 as prime or reasons about factors including a phantom extra",
+    "next_move": "define prime as EXACTLY two distinct factors; 1 has only one factor, so it is neither prime nor composite."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "checks divisibility unsystematically and stops arbitrarily (or checks every number up to 96), not knowing the √n stopping point",
+    "shows_as": "child either stops too early with no justification or laboriously tests far too many divisors",
+    "next_move": "show factors pair up (if 97 = a×b, one of them is ≤√97); so testing primes to ~10 suffices — that is why you can stop."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "confuses factors with multiples when justifying — lists multiples of 97 instead of testing its factors",
+    "shows_as": "child writes 97, 194, 291… rather than checking what divides 97",
+    "next_move": "re-anchor vocabulary: factors divide INTO 97; multiples are 97 counted up. Primeness is about factors."
+   }
+  ]
+ },
+ {
+  "id": "mt_LlMl2PbaZe",
+  "name": "Multiplying and dividing",
+  "domain": "Multiplication & Division",
+  "ages": [
+   9,
+   13
+  ],
+  "description": "Multiply and divide whole numbers and those involving decimals by 10, 100, and 1000",
+  "evidence": [
+   "Calculate 3.45 × 100 = 345",
+   "Calculate 72 ÷ 1000 = 0.072",
+   "Explain that multiplying by 10 shifts each digit one place to the left"
+  ],
+  "needs": [
+   {
+    "id": "mt_kDMKJ5Ztt6",
+    "name": "Dividing by 10 and 100",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_QqG6IdmTSE",
+    "name": "Place Value × 10 Pattern",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "'add zeros' rule — for 3.45 × 100 appends zeros to give 3.4500 instead of 345",
+    "shows_as": "answer keeps the decimal point in place and tacks on zeros; magnitude unchanged",
+    "next_move": "use the place-value chart: multiplying by 100 makes every digit worth 100× more, so each digit SHIFTS two columns left; the '3' becomes 3 hundreds. The point does not move — the digits do."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "'move the decimal point' with the wrong direction or count — moves it right for division, or by the wrong number of places",
+    "shows_as": "72 ÷ 1000 comes out as 720 or 7.2 rather than 0.072",
+    "next_move": "reframe as digits shifting: dividing by 1000 makes each digit worth a thousandth as much, so digits move three columns RIGHT; fill empty places with zeros, including leading 0.0…"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "forgets to insert zeros as placeholders — 72 ÷ 1000 written as 0.72 (only shifts what's visible)",
+    "shows_as": "too few decimal places; digits shifted but empty columns not filled",
+    "next_move": "count the columns crossed and insert a zero in each empty one so 72 lands in the correct places (0.072)."
+   },
+   {
+    "kind": "performance",
+    "pattern": "shifts correctly but miscounts places by one under speed",
+    "shows_as": "answer off by a factor of ten; self-corrects when recounting columns",
+    "next_move": "do not reteach; have the child recount the number of zeros in 10/100/1000 and match to places shifted."
+   }
+  ]
+ },
+ {
+  "id": "mt_FvEq4heNBx",
+  "name": "Dividing by two-digit numbers",
+  "domain": "Multiplication & Division",
+  "ages": [
+   10,
+   11
+  ],
+  "description": "Divide numbers up to 4 digits by a two-digit number using formal written short division where appropriate, interpreting remainders according to context",
+  "evidence": [
+   "Use short division to compute 3,648 ÷ 16 efficiently",
+   "Explain when short division is more appropriate than long division",
+   "Interpret a remainder as a decimal or fraction in a measurement context"
+  ],
+  "needs": [
+   {
+    "id": "mt_MCu_SNg_OW",
+    "name": "Short division with remainders",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_WsM4EmdOLe",
+    "name": "Division with remainders (age 10+)",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "has no strategy for a two-digit divisor — stalls because 16 isn't a known table, or guesses digits of the quotient",
+    "shows_as": "child cannot start, or writes quotient digits with no relation to multiples of 16",
+    "next_move": "build a short menu of easy multiples first (16, 32, 160, 1600) and subtract chunks; a two-digit divisor needs known multiples, not a memorised table."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "expresses the remainder as 'r n' when the measurement context requires a fraction/decimal",
+    "shows_as": "answer given as '0 m r5' or similar rather than 5/16 m or 0.3125 m",
+    "next_move": "ask 'what does the leftover mean when we're sharing metres?' — the remainder over the divisor is a fraction of a piece; convert to decimal for length."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "place-value slip in short division — mishandles a digit that the divisor doesn't go into (forgets the zero in the quotient)",
+    "shows_as": "quotient has the wrong number of digits; e.g. drops a place when 16 won't divide a leading part",
+    "next_move": "insist on writing a zero in the quotient when the divisor doesn't fit that place, carrying the amount on; check the quotient's magnitude by estimation."
+   },
+   {
+    "kind": "performance",
+    "pattern": "correct method, arithmetic slip in a multiplication/subtraction step; caught by estimation",
+    "shows_as": "one step wrong; estimate (3600÷16 ≈ 225) flags it",
+    "next_move": "do not reteach; have the child check with multiplication (228×16 = 3648?) and estimate."
+   }
+  ]
+ },
+ {
+  "id": "mt_bZC-wqWX7Y",
+  "name": "Factor algorithms and spreadsheets",
+  "domain": "Multiplication & Division",
+  "ages": [
+   10,
+   11
+  ],
+  "description": "Create and use algorithms with steps and decisions, and digital tools such as spreadsheets, to experiment with factors, multiples and divisibility, and describe the patterns that emerge",
+  "evidence": [
+   "Write an algorithm that tests every number from 1 to 24 and records it if 24 divided by it leaves no remainder",
+   "Use a spreadsheet column of multiples of 6 and highlight those that are also multiples of 4",
+   "Describe the pattern found when listing numbers between 1 and 50 that have exactly two factors"
+  ],
+  "needs": [
+   {
+    "id": "mt_FHIAv6dfhU",
+    "name": "Factors, multiples, and primes",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_zQfWqImxva",
+    "name": "Following number algorithms",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "'I can skip 1 and the number itself because factors are the smaller numbers inside it.'",
+    "shows_as": "Produces an incomplete list by excluding valid endpoint factors. Source basis: NCETM, KS3 1.2 Properties of number, overview and key ideas. The child-voice wording is an authored diagnostic adaptation, not a study quotation.",
+    "next_move": "Use 1×n and the exact-divisibility definition, then audit the iteration bounds."
+   }
+  ]
+ },
+ {
+  "id": "mt_vmW2cb5c7A",
+  "name": "Mental calculation strategies",
+  "domain": "Multiplication & Division",
+  "ages": [
+   10,
+   11
+  ],
+  "description": "Perform mental calculations including with mixed operations and large numbers, using strategies such as partitioning, compensation, and derived facts",
+  "evidence": [
+   "Mentally compute 45 × 8 by partitioning into 40 × 8 + 5 × 8",
+   "Use known facts to derive 6.5 × 4 mentally",
+   "Solve a multi-operation mental calculation such as 250 × 3 + 500 and explain the strategy used"
+  ],
+  "needs": [
+   {
+    "id": "mt_MWXPiaTnEu",
+    "name": "Mental addition and subtraction (age 9+)",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_XLP1IM3Qbb",
+    "name": "Long multiplication (age 10+)",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "partitions but forgets to combine all parts — does 40×8 = 320 and forgets 5×8, answering 320",
+    "shows_as": "answer missing a partial product; child loses track of the second piece",
+    "next_move": "rehearse holding two parts: say each partial product aloud and add; jot the parts if working memory overloads."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "attempts the column algorithm mentally and loses carries",
+    "shows_as": "child visualises columns, drops a carry, gives an answer off by tens",
+    "next_move": "teach partitioning/compensation as the mental route (45×8 = 45×4×2), which avoids carrying; reserve columns for paper."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "ignores order of operations in the mixed calculation — does 250×(3+500) or adds before multiplying",
+    "shows_as": "answer far too large; child combined 3 and 500 first",
+    "next_move": "clarify multiply before add here; compute 250×3 first, then add 500."
+   },
+   {
+    "kind": "performance",
+    "pattern": "correct strategy, arithmetic slip in a partial step",
+    "shows_as": "right method described, wrong sub-total",
+    "next_move": "do not reteach; have the child re-state and recompute the slipped part, then check by estimation."
+   }
+  ]
+ },
+ {
+  "id": "mt_lU-2aTRB9f",
+  "name": "Division with Decimals",
+  "domain": "Multiplication & Division",
+  "ages": [
+   10,
+   12
+  ],
+  "description": "Use written division methods in cases where the answer has up to two decimal places; divide decimals to hundredths by whole numbers",
+  "evidence": [
+   "Compute 14.76 ÷ 4 using a written method to get 3.69",
+   "Explain how to continue long division past the decimal point to obtain a decimal quotient",
+   "Solve a context problem that requires dividing a decimal amount equally (e.g. sharing £18.60 among 5 people)"
+  ],
+  "needs": [
+   {
+    "id": "mt_wPgpMJ0-PA",
+    "name": "Multiplying and dividing by 10, 100 and 1,000",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_WsM4EmdOLe",
+    "name": "Division with remainders (age 10+)",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "misplaces or ignores the decimal point in the quotient — divides the digits as if whole, giving 369 or 36.9",
+    "shows_as": "answer off by a power of ten; point not aligned above the dividend's point",
+    "next_move": "line the quotient's decimal point directly above the dividend's; reason about magnitude (14.76÷4 is about 3.7, so 3.69 not 369)."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "stops at a whole-number remainder instead of continuing into decimals — e.g. 18.60÷5 as '3 r3' rather than 3.72",
+    "shows_as": "child leaves a remainder where a decimal quotient is expected; does not bring down/annex to the hundredths",
+    "next_move": "show that the leftover can be shared further: bring down the tenths and hundredths (or annex zeros) and keep dividing past the point."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "loses place value of a digit after the point — forgets a zero in the quotient when the divisor doesn't go into a decimal place",
+    "shows_as": "quotient missing a decimal place (e.g. 3.9 instead of 3.09-type errors)",
+    "next_move": "insist every brought-down decimal digit yields a quotient digit — write a 0 in the quotient when the divisor doesn't fit that place."
+   },
+   {
+    "kind": "performance",
+    "pattern": "correct method, arithmetic slip; caught by estimation",
+    "shows_as": "one step wrong; estimate (15÷4 ≈ 3.75) flags it",
+    "next_move": "do not reteach; have the child estimate and check with multiplication (3.69×4 = 14.76?)."
+   }
+  ]
+ },
+ {
+  "id": "mt_ilPrU0cbtT",
+  "name": "Estimation to check answers to calculations",
+  "domain": "Multiplication & Division",
+  "ages": [
+   10,
+   12
+  ],
+  "description": "Use estimation to check answers to calculations and determine, in the context of a problem, an appropriate degree of accuracy",
+  "evidence": [
+   "Estimate 487 × 23 by rounding to 500 × 20 and use this to check a calculated answer",
+   "Determine whether an exact answer or an estimate is more appropriate in a given context",
+   "Spot an unreasonable answer by comparing with a quick mental estimate"
+  ],
+  "needs": [
+   {
+    "id": "mt__casygEB85",
+    "name": "Rounding whole numbers and decimals",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_G3sVFQNCme",
+    "name": "Checking Answers by Rounding",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "sees estimation as pointless once an exact answer exists — 'why estimate if I can just work it out?'",
+    "shows_as": "child dismisses estimation, treating the exact calculation as self-evidently trustworthy",
+    "next_move": "surface, don't score: discuss a worked example with a slipped digit (487×23 = 1,120) that the estimate instantly flags; estimation guards against your own errors."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "thinks an estimate can CONFIRM an answer is exactly right, not just flag it as reasonable",
+    "shows_as": "child says 'the estimate was 10,000 and I got 11,201 so it's definitely correct'",
+    "next_move": "discuss the limit of estimation: it rules out gross errors but cannot verify the last digits; pair it with an inverse check for exactness."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "believes an exact answer is always preferable — no sense that context sets the needed accuracy",
+    "shows_as": "child cannot name a situation where a rough answer suffices or is better",
+    "next_move": "raise contexts (roughly enough seats? approximate cost?) where speed and a ballpark beat spurious precision; accuracy should fit the purpose."
+   }
+  ]
+ },
+ {
+  "id": "mt_XLP1IM3Qbb",
+  "name": "Long multiplication (age 10+)",
+  "domain": "Multiplication & Division",
+  "ages": [
+   10,
+   12
+  ],
+  "description": "Fluently multiply multi-digit whole numbers (up to 4 digits by 2 digits) using the formal written method of long multiplication",
+  "evidence": [
+   "Correctly compute 2,463 × 37 using long multiplication",
+   "Explain each partial product in a long multiplication and why they are added",
+   "Multiply a four-digit number by a two-digit number without procedural errors"
+  ],
+  "needs": [
+   {
+    "id": "mt_q9EaJc2FP8",
+    "name": "Long multiplication",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "omits or misplaces the placeholder zero on the tens-digit row",
+    "shows_as": "second partial product ten times too small; total wildly off",
+    "next_move": "reinforce that the second row multiplies by 3 TENS, so it must start in the tens column — write the zero to hold the ones place; connect to 'thirty groups'."
+   },
+   {
+    "kind": "performance",
+    "pattern": "carrying errors compound across the four digits — a carry dropped or added into the wrong column",
+    "shows_as": "One digit of a partial product is wrong. A magnitude-changing error may conflict with the estimate, but a small carry error can remain plausible; inspect each multiplication/carry and the final addition directly.",
+    "next_move": "do not reteach the method; slow the carries, jotting each above the correct column, and check against the estimate."
+   },
+   {
+    "kind": "performance",
+    "pattern": "executes correctly but cannot explain what each row represents or why they are summed — pure rote",
+    "shows_as": "right answer, but 'why add the two rows?' draws a blank",
+    "next_move": "do not reteach steps; link to the area model — the number splits into 30 and 7, each multiplies the whole 2463, and the parts recombine."
+   }
+  ]
+ },
+ {
+  "id": "mt_QU5R7Aajy9",
+  "name": "Rounding Answers",
+  "domain": "Multiplication & Division",
+  "ages": [
+   10,
+   12
+  ],
+  "description": "Solve problems which require answers to be rounded to specified degrees of accuracy",
+  "evidence": [
+   "Compute a division and round the result to one decimal place as specified",
+   "Determine the appropriate degree of accuracy for a measurement context (e.g. round to nearest penny)",
+   "Solve a problem where an unrounded decimal answer must be interpreted in context (e.g. whole containers needed)"
+  ],
+  "needs": [
+   {
+    "id": "mt__casygEB85",
+    "name": "Rounding whole numbers and decimals",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_ilPrU0cbtT",
+    "name": "Estimation to check answers to calculations",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_lU-2aTRB9f",
+    "name": "Division with Decimals",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "applies 'round to nearest' mechanically in the coaches context — 5.2 rounds to 5, stranding people",
+    "shows_as": "answer of 5 coaches; child rounds down because 5.2 is nearer 5",
+    "next_move": "ask what happens to the extra 10 people; a real 'how many needed' context always rounds UP to fit everyone, regardless of the decimal."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "rounds to the wrong place, or rounds the intermediate value too early distorting the result",
+    "shows_as": "answer given to the wrong decimal place, or rounded mid-calculation causing error",
+    "next_move": "round only the FINAL answer to the specified place; identify the digit that decides the rounding."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "uses the round-half-up rule inconsistently — unsure what to do with a 5 in the deciding place",
+    "shows_as": "child hesitates or rounds 7.85-type values inconsistently",
+    "next_move": "state the convention (deciding digit 5 or more rounds up) and rehearse a few borderline cases."
+   },
+   {
+    "kind": "performance",
+    "pattern": "rounds correctly, arithmetic slip in the division",
+    "shows_as": "right rounding logic, wrong quotient",
+    "next_move": "do not reteach rounding; have the child recompute the division and re-round."
+   }
+  ]
+ },
+ {
+  "id": "mt_4WaKWECpcv",
+  "name": "Writing Number Sentences",
+  "domain": "Multiplication & Division",
+  "ages": [
+   10,
+   12
+  ],
+  "description": "Write simple numerical expressions that record calculations with numbers, and interpret numerical expressions without evaluating them (e.g. recognise that 3 × (18932 + 921) is three times as large as 18932 + 921)",
+  "evidence": [
+   "Write an expression for 'add 8 and 7, then multiply by 2' using parentheses",
+   "Explain what 4 × (365 − 12) represents without computing it",
+   "Compare two expressions and determine which is larger without evaluating"
+  ],
+  "needs": [
+   {
+    "id": "mt_8jFSnXxqQD",
+    "name": "Brackets in Expressions",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "compulsively evaluates instead of interpreting — ignores 'without working it out' and starts computing both totals to compare",
+    "shows_as": "begins the arithmetic rather than reasoning from structure",
+    "next_move": "cover the numbers or replace them with a blob — 'it's 3 lots of THIS versus one THIS' — to force structural reasoning about relative size"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "omits brackets so the order is wrong — writes 8 + 7 × 2 for 'add then multiply', letting × act on the 7 only",
+    "shows_as": "no brackets, so the multiplication binds to 7 rather than to the sum",
+    "next_move": "read the words in order and box the 'do first' step; evaluate both versions to show they give different results"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "misjudges the scale factor — sees the ×3 but says 'a bit bigger' or 'plus 3' rather than three times as big",
+    "shows_as": "additive language for a multiplicative relationship",
+    "next_move": "3 × A means three copies of A — draw three bars against one to make 'three times as large' concrete"
+   }
+  ]
+ },
+ {
+  "id": "mt_8jFSnXxqQD",
+  "name": "Brackets in Expressions",
+  "domain": "Multiplication & Division",
+  "ages": [
+   10,
+   13
+  ],
+  "description": "Use parentheses, brackets, or braces in numerical expressions and evaluate expressions containing these grouping symbols",
+  "evidence": [
+   "Evaluate 3 × (4 + 5) by computing inside the parentheses first",
+   "Evaluate {2 × [3 + (7 − 1)]} with nested grouping symbols",
+   "Insert parentheses into an expression to make it equal a target value"
+  ],
+  "needs": [
+   {
+    "id": "mt_p-nbe0w_lf",
+    "name": "Division with remainders",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_XLP1IM3Qbb",
+    "name": "Long multiplication (age 10+)",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "ignores the brackets and evaluates left to right — 3 × (4+5) done as 3×4 then +5 = 17",
+    "shows_as": "answer of 17 for 3×(4+5); child processes symbols in reading order",
+    "next_move": "name brackets as 'do me first' — the grouping is a wrapper that must be collapsed to a single number before anything outside it; box the bracket and replace it with its value."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "for nested grouping, resolves the OUTER bracket before the inner one",
+    "shows_as": "in 2×[3+(7−1)] the child combines 3+7 first or ignores the inner parentheses",
+    "next_move": "always start with the innermost pair; physically cross it out and rewrite with its value, then repeat outward."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "cannot use brackets to CHANGE a result — does not see that brackets alter which operation happens first (the insertion task defeats them)",
+    "shows_as": "child leaves 2 + 3 × 4 as 14 or brackets it uselessly, not realising (2+3)×4 forces the addition first",
+    "next_move": "compare 2 + 3 × 4 (=14) with (2 + 3) × 4 (=20) side by side so the brackets' power to reorder is felt."
+   },
+   {
+    "kind": "performance",
+    "pattern": "correct order but an arithmetic slip inside a bracket",
+    "shows_as": "right sequence, wrong sum/product within a bracket",
+    "next_move": "do not reteach grouping; have the child recompute the bracket value alone."
+   }
+  ]
+ },
+ {
+  "id": "mt_WsM4EmdOLe",
+  "name": "Division with remainders (age 10+)",
+  "domain": "Multiplication & Division",
+  "ages": [
+   10,
+   13
+  ],
+  "description": "Divide numbers up to 4 digits by a two-digit divisor using formal written long division, interpreting remainders as whole numbers, fractions, or by rounding as appropriate",
+  "evidence": [
+   "Compute 4,752 ÷ 13 using long division and express the remainder as a fraction",
+   "Decide whether to round up or down a division remainder in a real-life context (e.g. buses needed)",
+   "Explain each step of the long division algorithm for a 4-digit ÷ 2-digit calculation"
+  ],
+  "needs": [
+   {
+    "id": "mt_MCu_SNg_OW",
+    "name": "Short division with remainders",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_XLP1IM3Qbb",
+    "name": "Long multiplication (age 10+)",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "misplaces quotient digits / omits a zero in the quotient when 13 doesn't go into a brought-down value",
+    "shows_as": "quotient has the wrong number of digits (e.g. 35 r? or 3605) because a zero place was skipped",
+    "next_move": "insist that every brought-down digit produces a quotient digit — write a 0 when the divisor doesn't fit; align each quotient digit above the digit being divided."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "cannot estimate how many 13s fit — no strategy for a non-table divisor, so guesses digits",
+    "shows_as": "child tries random multipliers or stalls at each step",
+    "next_move": "jot a menu of multiples (13, 26, 39, 52, 65…) alongside; estimate each quotient digit from it."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "expresses the remainder wrongly — as a bare 'r7', or as 13/7, or does not know remainder-over-divisor makes the fraction",
+    "shows_as": "fraction inverted (13/7) or remainder left unconverted when a fraction is asked for",
+    "next_move": "name it: the leftover 7 out of the 13 needed for one more, so 7/13; the remainder is always over the DIVISOR."
+   },
+   {
+    "kind": "performance",
+    "pattern": "correct algorithm, subtraction/multiplication slip mid-step; caught by estimation",
+    "shows_as": "one step wrong; estimate (4800÷13 ≈ 370) flags it",
+    "next_move": "do not reteach; have the child check with multiplication (365×13 + 7 = 4752?) and estimate."
+   }
+  ]
+ },
+ {
+  "id": "mt_wPgpMJ0-PA",
+  "name": "Multiplying and dividing by 10, 100 and 1,000",
+  "domain": "Multiplication & Division",
+  "ages": [
+   10,
+   13
+  ],
+  "description": "Multiply and divide numbers by 10, 100, and 1000 giving answers up to three decimal places, understanding that digits shift position in the place-value chart",
+  "evidence": [
+   "Compute 3.456 × 100 = 345.6 correctly",
+   "Compute 45 ÷ 1000 = 0.045 correctly",
+   "Explain why multiplying by 10 shifts each digit one place to the left"
+  ],
+  "needs": [
+   {
+    "id": "mt_LlMl2PbaZe",
+    "name": "Multiplying and dividing",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_lNGpnILM5C",
+    "name": "Decimal place value to thousandths",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "'add zeros' / 'remove zeros' rule — 3.456 × 100 becomes 3.45600, value unchanged",
+    "shows_as": "answer keeps the point fixed among the same digits and appends zeros; magnitude wrong",
+    "next_move": "place-value chart: ×100 makes each digit worth 100× more, so digits move two columns LEFT; the point doesn't move, the digits do."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "'move the decimal point' the wrong way or wrong number of places for division",
+    "shows_as": "45 ÷ 1000 comes out as 45000 or 4.5 rather than 0.045",
+    "next_move": "reframe as digits shifting RIGHT three places for ÷1000; each digit becomes a thousandth of its value."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "forgets placeholder zeros — 45 ÷ 1000 written as 0.45 (shifts only visible digits)",
+    "shows_as": "too few decimal places; leading zeros omitted",
+    "next_move": "count every column crossed and put a zero in each empty place, giving 0.045."
+   },
+   {
+    "kind": "performance",
+    "pattern": "shifts correctly but miscounts by one place under speed",
+    "shows_as": "answer off by a factor of ten; self-corrects on recount",
+    "next_move": "do not reteach; match the number of zeros in the multiplier/divisor to places shifted and recount."
+   }
+  ]
+ },
+ {
+  "id": "mt_SoDP1fSQEB",
+  "name": "Multiplying decimals by whole numbers",
+  "domain": "Multiplication & Division",
+  "ages": [
+   10,
+   13
+  ],
+  "description": "Multiply one-digit numbers with up to two decimal places by whole numbers (e.g. 3.47 × 6)",
+  "evidence": [
+   "Correctly compute 4.56 × 7 using a written method",
+   "Use place-value reasoning to explain why 3.2 × 5 = 16.0",
+   "Model a decimal multiplication using an area diagram or expanded form"
+  ],
+  "needs": [
+   {
+    "id": "mt_wPgpMJ0-PA",
+    "name": "Multiplying and dividing by 10, 100 and 1,000",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_XLP1IM3Qbb",
+    "name": "Long multiplication (age 10+)",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "misplaces the decimal point — gives 3.192 or 319.2 by mis-counting or guessing places",
+    "shows_as": "answer off by a power of ten; point placement not checked against magnitude",
+    "next_move": "estimate first (4.56 ≈ 4.5, ×7 ≈ 32) so the point must land making ≈32; connect places-in × places-in."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "lines up decimal points as if adding, or tries to align the point through the calculation",
+    "shows_as": "child sets out the multiplication trying to keep the point aligned, muddling the digits",
+    "next_move": "multiply ignoring the point (as whole numbers) then place it at the end using estimation/place value; point-alignment is an ADDITION habit, not a multiplication one."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "treats 4.56 × 7 as 4 × 7 with the decimal part ignored or handled separately and wrongly",
+    "shows_as": "answer near 28 (only the whole part multiplied) or decimal part mishandled",
+    "next_move": "use an area/expanded model: 4×7 + 0.5×7 + 0.06×7 all contribute; every part multiplies by 7."
+   },
+   {
+    "kind": "performance",
+    "pattern": "correct method, carrying/arithmetic slip; caught by estimate",
+    "shows_as": "one digit wrong; estimate (≈32) flags a wildly off answer",
+    "next_move": "do not reteach; have the child recompute the whole-number product and re-place the point."
+   }
+  ]
+ },
+ {
+  "id": "mt_jHgRQ4hR0g",
+  "name": "Order of operations",
+  "domain": "Multiplication & Division",
+  "ages": [
+   10,
+   13
+  ],
+  "description": "Understand and apply the conventional order of operations (PEMDAS/BODMAS) to carry out calculations involving the four operations",
+  "evidence": [
+   "Explain why 8 + 2 × 5 = 18 (not 50) by referencing multiplication before addition",
+   "Evaluate a multi-step expression like 12 ÷ 3 + 4 × 2 correctly as 12",
+   "State the correct order: brackets, then orders/exponents, then multiplication/division (L→R), then addition/subtraction (L→R)"
+  ],
+  "needs": [
+   {
+    "id": "mt_8jFSnXxqQD",
+    "name": "Brackets in Expressions",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "evaluates strictly left to right, ignoring operation priority — 8 + 2 = 10, × 5 = 50",
+    "shows_as": "answer of 50; child explains 'I just went along the line'",
+    "next_move": "show the expression as 8 plus a group '2 × 5'; the multiplication binds its numbers together first. Contrast 8 + 2×5 with (8+2)×5 to show the convention matters."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "treats BODMAS too rigidly — always does ALL division before ANY multiplication, or all addition before subtraction, rather than left-to-right within a tier",
+    "shows_as": "on 12 ÷ 3 + 4 × 2 or on 10 − 4 + 2 the child mis-orders within the same tier",
+    "next_move": "clarify × and ÷ share a tier (do them left to right), as do + and −; BODMAS letters are tiers, not a strict queue."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "believes multiplication is done first because it is 'more powerful' / always gives a bigger answer, a faulty rationale",
+    "shows_as": "child justifies the order by size of result rather than by convention",
+    "next_move": "stress it is an agreed convention to avoid ambiguity, not because × is 'stronger'; brackets can override it."
+   }
+  ]
+ },
+ {
+  "id": "mt_48Bjqr7j04",
+  "name": "Divisibility rules",
+  "domain": "Multiplication & Division",
+  "ages": [
+   11,
+   12
+  ],
+  "description": "Decide without dividing whether a whole number is divisible by 2, 3, 4, 5, 6, 8, 9 or 10 by choosing the appropriate rule — the last digit (2, 5, 10), the number formed by the last two or three digits (4, 8), the sum of the digits (3, 9), or divisibility by both 2 and 3 (6) — and explain why a rule works using place value and known multiples (for example, 100 is a multiple of 4, so only the last two digits matter for 4)",
+  "evidence": [
+   "Use the appropriate rule to decide whether a number such as 4 536 is divisible by each of 2, 3, 4, 5, 6, 8, 9 and 10, and check one of the answers by dividing",
+   "Explain with place value why only the last two digits decide divisibility by 4 (every hundred is a multiple of 4) and why the digit sum decides divisibility by 9 (10, 100 and 1 000 are each one more than a multiple of 9)",
+   "Explain why a number divisible by both 2 and 3 is divisible by 6, and use a counterexample such as 12 (divisible by 2 and by 4 but not by 8) to show that combining rules only works for suitable pairs"
+  ],
+  "needs": [
+   {
+    "id": "mt_FHIAv6dfhU",
+    "name": "Factors, multiples, and primes",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_JwP9QFv6gQ",
+    "name": "Reading and writing numbers (age 9+)",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_jY7uf0Cb7o",
+    "name": "Place value of each digit",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_oxfxzbat3k",
+    "name": "Odd and even number rules",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_w6MxaaoMXZ",
+    "name": "Patterns in Times Tables",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "'If2 and 4 divide a number, 8 must divide it.'",
+    "shows_as": "Combines non-coprime tests as though their product always follows. Source basis: NCETM, KS3 1.2 Properties of number, overview and key ideas. The child-voice wording is an authored diagnostic adaptation, not a study quotation.",
+    "next_move": "Use 12 as a counterexample and connect a valid 6 test to coprime factors 2 and 3."
+   }
+  ]
+ },
+ {
+  "id": "mt_3m0pA-aeat",
+  "name": "Estimating to check decimals",
+  "domain": "Multiplication & Division",
+  "ages": [
+   11,
+   12
+  ],
+  "description": "Use estimation and rounding to check the reasonableness of answers when multiplying and dividing decimals (including by multiples of powers of 10), identifying misplaced decimal points",
+  "evidence": [
+   "Estimate 4.87 x 30 as about 5 x 30 = 150 before calculating 146.1",
+   "Decide whether 63.6 / 20 = 31.8 is reasonable by rounding to 60 / 20 = 3 and find the error",
+   "Round 2.46 x 400 to 2.5 x 400 = 1000 to check a calculated answer of 984"
+  ],
+  "needs": [
+   {
+    "id": "mt_LlMl2PbaZe",
+    "name": "Multiplying and dividing",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_QU5R7Aajy9",
+    "name": "Rounding Answers",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_SoDP1fSQEB",
+    "name": "Multiplying decimals by whole numbers",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "'To estimate, I calculate the exact answer and then round it.'",
+    "shows_as": "Uses no independent rounded-input benchmark before computation. Source basis: NCETM, KS3 1.1 Place value, estimation and rounding, overview and key idea 1.1.4.2. The child-voice wording is an authored diagnostic adaptation, not a study quotation.",
+    "next_move": "Round the operands first and compare the resulting rough calculation; distinguish this from reporting a rounded exact result."
+   }
+  ]
+ },
+ {
+  "id": "mt_VUQNveSYjQ",
+  "name": "Using inverse operations",
+  "domain": "Multiplication & Division",
+  "ages": [
+   11,
+   12
+  ],
+  "description": "Recognise and use relationships between operations including inverse operations; use these relationships to check answers and simplify calculations",
+  "evidence": [
+   "Use addition and subtraction as inverse operations to check and solve problems",
+   "Use multiplication and division as inverse operations to check and solve problems",
+   "Recognise that squaring and square-rooting are inverse operations"
+  ],
+  "needs": [
+   {
+    "id": "mt_jHgRQ4hR0g",
+    "name": "Order of operations",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_RXnyhCRYXA",
+    "name": "Multi-step problems: choosing operations",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "checks by repeating the SAME operation (divides 138÷6 again) rather than using the inverse",
+    "shows_as": "child says 'do the division again'; cannot offer multiplication as the check",
+    "next_move": "show that redoing repeats any mistake; the inverse (×) is an independent check because it undoes the division. Use a fact-family triangle to make the undo visible."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "picks the wrong inverse or inverts incorrectly — e.g. divides 138 by 23, or multiplies 138×6",
+    "shows_as": "child multiplies the wrong pair or divides again by the quotient",
+    "next_move": "build the fact family for 138, 6, 23; the check multiplies the two SMALLER results to recover the original."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "over-generalises 'inverse undoes' but mishandles order in multi-step or non-commutative cases (thinks subtraction/division order doesn't matter when undoing)",
+    "shows_as": "when asked to undo a two-step calculation, child reverses the operations but not their order",
+    "next_move": "stress that to undo a sequence you reverse BOTH the operations AND their order (last done, first undone); rehearse with a two-step example."
+   }
+  ]
+ },
+ {
+  "id": "mt_xhoOWnhtHq",
+  "name": "Factors, multiples, and primes (age 11+)",
+  "domain": "Multiplication & Division",
+  "ages": [
+   11,
+   13
+  ],
+  "description": "Use the concepts and vocabulary of prime numbers, factors, multiples, common factors, common multiples, highest common factor (HCF), lowest common multiple (LCM), and prime factorisation including product notation and the unique factorisation property",
+  "evidence": [
+   "Express any integer as a product of its prime factors using index notation",
+   "Find the HCF and LCM of two numbers using prime factorisation",
+   "Apply the unique factorisation theorem to explain why every number has exactly one set of prime factors"
+  ],
+  "needs": [
+   {
+    "id": "mt_FHIAv6dfhU",
+    "name": "Factors, multiples, and primes",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "confuses HCF and LCM — takes the HIGHEST power of each prime (2³×3² = 72) for the HCF",
+    "shows_as": "answer of 72 for the HCF; child uses highest powers",
+    "next_move": "reason about meaning: a COMMON factor must divide BOTH, so it can use only the powers BOTH have (the lowest); highest powers give the smallest common MULTIPLE instead."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "multiplies ALL primes appearing in either number, ignoring which are shared",
+    "shows_as": "child includes a prime that only one number has",
+    "next_move": "highlight only primes present in BOTH factorisations contribute to a common factor; cross out unshared primes."
+   },
+   {
+    "kind": "performance",
+    "pattern": "gets 12 by listing factors but cannot justify the prime-factor method — no link to unique factorisation",
+    "shows_as": "correct answer, but 'why does taking shared primes work?' draws a blank",
+    "next_move": "do not reteach the calculation; connect it to uniqueness — every number is ONE product of primes, so common divisors are exactly the shared-prime products."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "prime factorisation itself incomplete — stops before fully breaking to primes (e.g. leaves 4 or 9)",
+    "shows_as": "factor tree left with composite leaves",
+    "next_move": "keep splitting until every leaf is prime; 4 = 2×2, 9 = 3×3."
+   }
+  ]
+ },
+ {
+  "id": "mt_X5cypSGoGU",
+  "name": "Priority of operations",
+  "domain": "Multiplication & Division",
+  "ages": [
+   11,
+   13
+  ],
+  "description": "Use conventional notation for the priority of operations including brackets, powers, roots, and reciprocals; apply BIDMAS/BODMAS consistently to evaluate complex numerical expressions",
+  "evidence": [
+   "Evaluate expressions involving brackets, indices, and all four operations in the correct order",
+   "Explain why the order of operations is necessary to avoid ambiguity",
+   "Use the reciprocal of a number and understand that a number multiplied by its reciprocal gives 1"
+  ],
+  "needs": [
+   {
+    "id": "mt_jHgRQ4hR0g",
+    "name": "Order of operations",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "handles indices in the wrong place — multiplies 3×4 before squaring, or squares the product (3×4)²",
+    "shows_as": "answer such as 2 + 12² or (3×4)²-based value; power not evaluated first",
+    "next_move": "place indices just after brackets in the priority; 4² binds tighter than the multiplication — evaluate the power before combining."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "reads the exponent as a multiplier — 4² as 4×2 = 8",
+    "shows_as": "uses 8 for 4², giving 2 + 24 = 26",
+    "next_move": "4² means 4×4; distinguish the exponent (how many factors) from a multiplier."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "sees order-of-operations as an arbitrary rule with no purpose — cannot say why agreement matters",
+    "shows_as": "on the reason tier the child says 'that's just the rule' with no notion of ambiguity",
+    "next_move": "show the SAME expression giving two different answers under two orders; the convention exists so notation communicates one unambiguous value."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "does not connect reciprocals to division — unsure that a × (1/a) = 1",
+    "shows_as": "when asked, cannot state that a number times its reciprocal is 1",
+    "next_move": "define the reciprocal as the number you multiply by to get 1; ×(1/a) undoes ×a, linking to inverse operations."
+   }
+  ]
+ },
+ {
+  "id": "mt_rxInpOQ74w",
+  "name": "Sign Rules for Multiplication",
+  "domain": "Multiplication & Division",
+  "ages": [
+   11,
+   13
+  ],
+  "description": "Multiply and divide with positive and negative integers and rational numbers, understanding the rules for the sign of the product or quotient",
+  "evidence": [
+   "Apply the sign rules when multiplying two integers (positive × negative, negative × negative)",
+   "Apply the sign rules when dividing two integers",
+   "Solve multi-step real-world problems involving all four operations with positive and negative rational numbers"
+  ],
+  "needs": [
+   {
+    "id": "mt_9QzSnn8m80",
+    "name": "Positive and Negative Numbers",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "interference",
+    "pattern": "over-generalises 'two negatives make a positive' to addition/subtraction — e.g. −3 + −4 = +7, or mishandles −(−2) inconsistently",
+    "shows_as": "in the multi-step item the child turns −12 + 2 into +14 or +10 with wrong sign, applying the multiplication rule to the additive step",
+    "next_move": "separate the two rules explicitly: 'two negatives make a positive' is about MULTIPLYING/DIVIDING signs; adding a negative moves DOWN the number line. Re-anchor addition/subtraction on the number line before returning."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "treats negative×negative as negative — keeps the minus because 'there are negatives in it' ((−7)×(−3) = −21)",
+    "shows_as": "child writes −21 for (−7)×(−3)",
+    "next_move": "build the pattern (−3)×2, (−3)×1, (−3)×0, (−3)×(−1)… stepping the second factor down by one; the product rises by 3 each time, forcing (−3)×(−1)=+3 by continuation."
+   },
+   {
+    "kind": "performance",
+    "pattern": "gets the magnitude right but drops or guesses the sign under time pressure — sign is an afterthought, not derived first",
+    "shows_as": "child computes 21, 24, 8 correctly but with inconsistent or missing signs; self-corrects when asked 'positive or negative?' first",
+    "next_move": "do not reteach; install a habit of deciding the SIGN first, then the magnitude, and have them re-mark each answer."
+   }
+  ]
+ }
+]

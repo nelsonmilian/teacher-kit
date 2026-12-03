@@ -1,0 +1,272 @@
+"""A lesson plan the teacher decided, in a file the kit can check and print.
+
+The interview is in the skill. This tests the file it ends in: that the plan holds together (minutes, order,
+benchmarks, languages, the method's own shape), that it identifies no student, and that the page shows all of it.
+"""
+import copy
+import json
+import re
+import shutil
+import subprocess
+import sys
+import tomllib
+from pathlib import Path
+
+import pytest
+
+import lesson_plan
+from lesson_plan import PlanError
+
+ROOT = Path(__file__).resolve().parent.parent
+SCRIPT = Path(lesson_plan.__file__)
+
+
+def T(text):
+    return {"en": text}
+
+
+# A small plan that holds together: a class, explicit instruction, 30 minutes.
+GOOD = {
+    "grade": 5, "benchmarks": ["MA.5.FR.2.1"], "practices": ["MA.K12.MTR.2.1"], "langs": ["en"],
+    "who": "class", "minutes": 30, "method": "explicit",
+    "title": T("Adding fractions with unlike denominators"),
+    "goal": T("Add two fractions with different denominators by renaming them first."),
+    "success": {"en": ["Renames both fractions before adding.", "Explains why the denominators must match."]},
+    "start": T("They add fractions with like denominators."),
+    "materials": {"en": ["Fraction strips"]},
+    "step": [
+        {"phase": "open", "minutes": 5, "do": T("Two quick like-denominator sums on the board.")},
+        {"phase": "teach", "minutes": 8, "do": T("Model 1/2 + 1/3 with strips, thinking aloud."), "ask": {"en": ["Can we add halves and thirds as they are?"]}},
+        {"phase": "guided", "minutes": 7, "do": T("Two problems together; every student answers on a whiteboard.")},
+        {"phase": "independent", "minutes": 6, "do": T("Four problems alone.")},
+        {"phase": "check", "minutes": 4, "do": T("One question on a slip of paper.")},
+    ],
+    "mistake": [{"seen": T("Adds tops and bottoms: 1/2 + 1/3 = 2/5."), "move": T("Ask whether 2/5 is more or less than 1/2.")}],
+    "support": T("Keep the strips out."), "stretch": T("Three fractions at once."), "next": T("Subtracting."),
+    "check": {"text": T("What is \\(\\frac{1}{2} + \\frac{1}{3}\\)?"), "answer": "5/6", "show_as": "fraction",
+              "check": "return F(1, 2).add(F(1, 3));"},
+}
+
+
+def plan(**changes):
+    p = copy.deepcopy(GOOD)
+    p.update(changes)
+    return p
+
+
+def steps(*phases_minutes):
+    return [{"phase": phase, "minutes": minutes, "do": T("Something to do.")} for phase, minutes in phases_minutes]
+
+
+def refused(p, words):
+    with pytest.raises(PlanError) as caught:
+        lesson_plan.check(p)
+    assert re.search(words, str(caught.value), re.I), str(caught.value)
+
+
+def fenced(name):
+    text = (ROOT / "reference" / name).read_text(encoding="utf-8")
+    return re.search(r"```toml\n(.*?)```", text, re.S).group(1)
+
+
+# ---------- plans that hold together ----------
+
+def test_a_plan_that_holds_together_passes():
+    assert lesson_plan.check(plan())["method"] == "explicit"
+
+
+def test_the_sample_plan_passes():
+    lesson_plan.load(ROOT / "samples" / "trig-first-look" / "plan.toml")
+
+
+def test_the_format_guides_example_passes(tmp_path):
+    (tmp_path / "plan.toml").write_text(fenced("plan-format.md"), encoding="utf-8")
+    lesson_plan.load(tmp_path / "plan.toml")
+
+
+# ---------- the shape every plan has ----------
+
+def test_the_minutes_of_the_steps_add_up_to_the_lesson():
+    refused(plan(minutes=35), r"add up to 30.*35")
+
+
+def test_a_benchmark_must_be_a_real_code():
+    refused(plan(benchmarks=["MA.5.FR.9.9"]), r"MA\.5\.FR\.9\.9")
+
+
+def test_a_practice_must_be_one_of_floridas_seven():
+    refused(plan(practices=["MA.K12.MTR.8.1"]), r"MTR\.8\.1")
+
+
+def test_the_method_who_and_phase_must_be_known():
+    refused(plan(method="lecture"), r"method")
+    refused(plan(who="everyone"), r"who")
+    p = plan()
+    p["step"][1]["phase"] = "magic"
+    refused(p, r"phase")
+
+
+def test_the_lesson_ends_with_the_quick_check():
+    p = plan()
+    p["step"] = p["step"][:-1] + [{"phase": "independent", "minutes": 4, "do": T("More problems.")}]
+    refused(p, r"end.*check")
+
+
+def test_the_quick_check_is_worked_out_by_code():
+    p = plan()
+    del p["check"]["check"]
+    refused(p, r"check.*code|work.*out")
+
+
+def test_every_text_is_written_in_every_language_the_plan_lists():
+    p = plan(langs=["en", "es"])
+    refused(p, r"es")
+
+
+def test_a_plan_names_at_least_one_mistake_to_watch_for():
+    refused(plan(mistake=[]), r"mistake")
+
+
+def test_a_plan_with_a_students_details_is_refused():
+    p = plan()
+    p["start"] = T("Email the parent at someone@example.com first.")
+    refused(p, r"email")
+    p = plan()
+    p["step"][0]["do"] = T("Say: my name is on the board.")
+    refused(p, r"name")
+
+
+# ---------- each method's own shape ----------
+
+def test_explicit_instruction_models_then_guides_then_lets_go():
+    refused(plan(step=steps(("open", 5), ("guided", 8), ("teach", 7), ("independent", 6), ("check", 4))), r"teach.*guided.*independent")
+
+
+def test_problem_first_puts_the_problem_before_the_teaching():
+    refused(plan(method="problem-first", step=steps(("open", 5), ("teach", 8), ("explore", 7), ("discuss", 6), ("check", 4))), r"explore.*before")
+    lesson_plan.check(plan(method="problem-first", step=steps(("open", 5), ("explore", 10), ("discuss", 7), ("independent", 4), ("check", 4))))
+
+
+def test_worked_examples_come_before_working_alone():
+    refused(plan(method="worked-examples", step=steps(("open", 5), ("independent", 8), ("examples", 7), ("guided", 6), ("check", 4))), r"examples.*before")
+
+
+def test_concrete_pictures_symbols_go_in_that_order():
+    refused(plan(method="cra", step=steps(("open", 5), ("symbols", 8), ("pictures", 7), ("concrete", 6), ("check", 4))), r"concrete.*pictures.*symbols")
+
+
+SOCRATIC = dict(method="socratic", who="one", subskill=[{"en": "Name the hypotenuse", "target": 4}, {"en": "Name opposite and adjacent", "target": 4}],
+                step=steps(("open", 3), ("diagnose", 7), ("questions", 16), ("check", 4)))
+
+
+def test_socratic_tutoring_passes_for_one_student():
+    lesson_plan.check(plan(**SOCRATIC))
+
+
+def test_socratic_tutoring_is_for_one_student_or_a_small_group():
+    refused(plan(**{**SOCRATIC, "who": "class"}), r"one student or a small group")
+
+
+def test_socratic_tutoring_starts_with_a_diagnostic_and_tracks_subskills():
+    refused(plan(**{**SOCRATIC, "step": steps(("open", 3), ("questions", 23), ("check", 4))}), r"diagnos")
+    refused(plan(**{**SOCRATIC, "subskill": [{"en": "Only one", "target": 4}]}), r"subskill")
+    refused(plan(**{**SOCRATIC, "subskill": [{"en": "A", "target": 7}, {"en": "B", "target": 4}]}), r"level.*0 to 5|target")
+
+
+# ---------- the page ----------
+
+def page_of(p, tmp_path):
+    (tmp_path / "plan.toml").write_text(toml_of(p), encoding="utf-8")
+    return lesson_plan.build(tmp_path / "plan.toml")
+
+
+def toml_of(p):
+    """A small TOML writer for the test plans: enough for strings, numbers, lists and tables."""
+    def value(v):
+        if isinstance(v, str):
+            return json.dumps(v, ensure_ascii=False)
+        if isinstance(v, (int, float)):
+            return str(v)
+        if isinstance(v, list):
+            return "[" + ", ".join(value(x) for x in v) + "]"
+        if isinstance(v, dict):
+            return "{" + ", ".join(f"{json.dumps(k)} = {value(x)}" for k, x in v.items()) + "}"
+        raise TypeError(v)
+    return "\n".join(f"{json.dumps(k)} = {value(v)}" for k, v in p.items()) + "\n"
+
+
+def test_the_writer_used_here_round_trips():
+    assert tomllib.loads(toml_of(GOOD)) == GOOD
+
+
+def test_the_page_shows_everything_the_teacher_decided(tmp_path):
+    page = page_of(plan(), tmp_path)
+    for text in ["Adding fractions with unlike denominators", "renaming them first", "Renames both fractions", "Fraction strips",
+                 "Model 1/2 + 1/3 with strips", "Can we add halves and thirds", "Adds tops and bottoms", "Keep the strips out",
+                 "Three fractions at once", "Subtracting", "Explicit instruction"]:
+        assert text in page, text
+    assert "MA.5.FR.2.1" in page and "StandardsMathematics.pdf#page=" in page
+    assert "more than one way" in page                     # the practice, in words
+    assert re.search(r"\b30 min\b", page)                    # the total time
+
+
+def test_the_quick_checks_answer_stays_hidden_until_the_page_has_worked_it_out(tmp_path):
+    page = page_of(plan(), tmp_path)
+    assert re.search(r'id="kit-plan-answer"[^>]*hidden', page)
+    data = json.loads(re.search(r'<script type="application/json" id="kit-plan">(.*?)</script>', page, re.S).group(1))
+    assert data["problem"][0]["check"] == GOOD["check"]["check"]
+
+
+def test_a_socratic_plan_shows_its_skill_map(tmp_path):
+    page = page_of(plan(**SOCRATIC), tmp_path)
+    assert "Name the hypotenuse" in page and "Skill map" in page
+
+
+def test_a_plan_in_two_languages_offers_both(tmp_path):
+    p = plan(langs=["en", "es"])
+    def both(value):
+        if isinstance(value, dict) and "en" in value and set(value) <= {"en", "target"}:
+            text = value["en"]
+            return {**value, "es": [x + " (es)" for x in text] if isinstance(text, list) else text + " (es)"}
+        if isinstance(value, dict):
+            return {k: both(v) for k, v in value.items()}
+        if isinstance(value, list):
+            return [both(v) for v in value]
+        return value
+    p = both(p)
+    page = page_of(p, tmp_path)
+    assert "Renames both fractions before adding. (es)" in page and 'data-lang="both"' in page
+
+
+# ---------- the command ----------
+
+def test_the_check_command_says_ok_or_says_what_to_fix(tmp_path):
+    good = tmp_path / "good.toml"
+    good.write_text(toml_of(plan()), encoding="utf-8")
+    ok = subprocess.run([sys.executable, str(SCRIPT), "check", str(good)], capture_output=True, text=True)
+    assert ok.returncode == 0 and "holds together" in ok.stdout
+    bad = tmp_path / "bad.toml"
+    bad.write_text(toml_of(plan(minutes=35)), encoding="utf-8")
+    no = subprocess.run([sys.executable, str(SCRIPT), "check", str(bad)], capture_output=True, text=True)
+    assert no.returncode == 1 and "PLAN NOT READY" in no.stdout and "35" in no.stdout
+
+
+def test_the_build_command_writes_the_page(tmp_path):
+    source = tmp_path / "plan.toml"
+    source.write_text(toml_of(plan()), encoding="utf-8")
+    out = tmp_path / "plan.html"
+    run = subprocess.run([sys.executable, str(SCRIPT), "build", str(source), "--out", str(out)], capture_output=True, text=True)
+    assert run.returncode == 0 and out.read_text(encoding="utf-8").startswith("<!doctype html>")
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="node is not installed")
+def test_node_works_out_the_quick_check_the_same_way_the_page_does(tmp_path):
+    source = tmp_path / "plan.toml"
+    source.write_text(toml_of(plan()), encoding="utf-8")
+    run = subprocess.run(["node", str(ROOT / "src" / "check_answers.mjs"), "--plan", str(source)], capture_output=True, text=True)
+    assert run.returncode == 0 and "ok" in run.stdout
+    wrong = plan()
+    wrong["check"]["answer"] = "2/5"
+    source.write_text(toml_of(wrong), encoding="utf-8")
+    run = subprocess.run(["node", str(ROOT / "src" / "check_answers.mjs"), "--plan", str(source)], capture_output=True, text=True)
+    assert run.returncode == 1 and "FAIL" in run.stdout

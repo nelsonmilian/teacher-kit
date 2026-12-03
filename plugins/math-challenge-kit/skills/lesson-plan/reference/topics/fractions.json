@@ -1,0 +1,3184 @@
+[
+ {
+  "id": "mt_g3W0mdADVu",
+  "name": "Finding halves and quarters (age 5+)",
+  "domain": "Fractions",
+  "ages": [
+   5,
+   8
+  ],
+  "description": "Recognise, find, and name a quarter as one of four equal parts of an object, shape, or quantity, and use halves and quarters to share leftovers fairly with 2 or 4 sharers (e.g. 5 crackers between 2; 5 or 6 crackers among 4), seeing that two quarters of the same whole make a half",
+  "evidence": [
+   "Fold a shape into four equal parts, identify each as 'a quarter', and say whether another shape has been divided into quarters (four equal parts)",
+   "Find a quarter of 12 objects by sharing into 4 equal groups",
+   "Use drawings to share 5 crackers between 2 friends (each gets 2 and a half), 5 crackers among 4 friends (each gets 1 and a quarter) and 6 crackers among 4 friends (cut the 2 leftovers so each gets 1 and a half), and show that two quarters of a cracker make a half"
+  ],
+  "needs": [
+   {
+    "id": "mt_-hTTat0mBR",
+    "name": "What Is a Half?",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Any four pieces are quarters - 'there are four pieces, so they're quarters' - equal-size ignored",
+    "shows_as": "Says each piece of the unequal four-way cut is a quarter",
+    "next_move": "Fold two identical squares, one into equal quarters and one unequally, and overlay to show only equal parts match."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Muddles the fraction names - calls a quarter 'a half' or a half 'a quarter'",
+    "shows_as": "Uses the wrong name for a correctly-made part",
+    "next_move": "Count the equal parts aloud and attach the name to the count (two equal parts = halves; four = quarters); halve-then-halve to link them."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "A quarter of a set found by making groups OF four, not four equal groups",
+    "shows_as": "For a quarter of 12, makes groups of four (getting three groups) or hands over four objects",
+    "next_move": "Emphasise the 4 means FOUR equal groups; share all 12 into four hoops and take one."
+   }
+  ]
+ },
+ {
+  "id": "mt_-hTTat0mBR",
+  "name": "What Is a Half?",
+  "domain": "Fractions",
+  "ages": [
+   5,
+   8
+  ],
+  "description": "Recognise, find, and name a half as one of two equal parts of an object, shape, or quantity",
+  "evidence": [
+   "Fold a shape into two equal parts and identify each as 'a half'",
+   "Find half of 8 objects by sharing into 2 equal groups",
+   "Identify whether a shape has been divided into halves or not (equal vs unequal parts)"
+  ],
+  "needs": [
+   {
+    "id": "mt_LpSuPgL31x",
+    "name": "Division as equal sharing",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Any two pieces are halves - 'there are two bits, so they're halves' - the equal-size requirement is missing",
+    "shows_as": "Says the big piece (or either piece) of the unequal bar is a half",
+    "next_move": "Cut two identical wholes, one fairly and one unfairly, and overlay the parts to show only equal parts match; use fair-share language ('is that fair?')."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "A half is just the one piece you take - does not see that BOTH parts are halves or that two halves make the whole",
+    "shows_as": "Names only one piece 'the half'; cannot say the other piece is also a half or what the two make together",
+    "next_move": "Physically reassemble the two halves into the whole; rehearse 'two halves make one whole'."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Calls any fractional part 'a half' regardless of how many parts there are",
+    "shows_as": "Labels a quarter, or any share, as 'a half'",
+    "next_move": "Contrast a half (two equal parts) with more parts; name each explicitly and count the equal parts."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Confuses half the number of objects with half a measured total, without naming which quantity is being halved.",
+    "shows_as": "Claims equal counts must also give equal total mass for unequal-sized items, or rejects equal counts as half the counted set solely because item sizes differ. Equal counts alone are not an error.",
+    "next_move": "Declare the whole and quantity: equal counts correctly halve the counted set; check an appropriate measure if the task instead asks for half the total mass, length or area."
+   }
+  ]
+ },
+ {
+  "id": "mt_xACS3rWWDp",
+  "name": "Halves & Quarters of Shapes",
+  "domain": "Fractions",
+  "ages": [
+   5,
+   9
+  ],
+  "description": "Partition circles and rectangles into two and four equal shares and describe them using the words halves, fourths, and quarters, and use 'two halves make one whole' to solve equal-group problems where each share is a half",
+  "evidence": [
+   "Divide a circle into two equal halves and a rectangle into four equal quarters",
+   "Describe the whole as 'two halves' or 'four quarters'",
+   "Solve 'each of 4 friends gets half a sandwich — how many sandwiches are needed?' by drawing the halves and joining pairs into wholes (2 sandwiches)"
+  ],
+  "needs": [
+   {
+    "id": "mt_g3W0mdADVu",
+    "name": "Finding halves and quarters (age 5+)",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_-hTTat0mBR",
+    "name": "What Is a Half?",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_PZ909yPrEC",
+    "name": "Multiplication as repeated addition",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "The right number of pieces means the fraction - accepts unequal parts as halves/quarters",
+    "shows_as": "Says the unequal circle shows halves, or the unequal rectangle shows quarters",
+    "next_move": "Overlay/rotate the parts to test equality; contrast an equal and an unequal partition of identical shapes."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Cannot describe the whole as composed of its equal parts (two halves / four quarters make the whole)",
+    "shows_as": "Cannot answer what the parts make when reassembled",
+    "next_move": "Physically reassemble the parts into the whole; rehearse 'four quarters make one whole'."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Thinks a shape can be partitioned only one 'correct' way (rejects a valid alternative cut)",
+    "shows_as": "Says a horizontally- or diagonally-halved rectangle is 'wrong' because it isn't the usual vertical cut",
+    "next_move": "Show several equal partitions of the same shape side by side; the rule is equal parts, not a fixed cut."
+   }
+  ]
+ },
+ {
+  "id": "mt_hyvHv2BCwb",
+  "name": "Decomposing a shape into more equal shares",
+  "domain": "Fractions",
+  "ages": [
+   6,
+   8
+  ],
+  "description": "Understand that decomposing a shape into more equal shares creates smaller shares",
+  "evidence": [
+   "Explain that a quarter of a pizza is smaller than a half of the same pizza",
+   "Demonstrate that fourths are smaller pieces than halves",
+   "Compare the size of halves and quarters of the same shape"
+  ],
+  "needs": [
+   {
+    "id": "mt_xACS3rWWDp",
+    "name": "Halves & Quarters of Shapes",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Larger denominator means larger fraction - 'a quarter is bigger because 4 is more than 2' (whole-number bias)",
+    "shows_as": "Chooses Bea and justifies with the size of the denominator digit",
+    "next_move": "Predict-then-overlay two identical wholes (see poeTask); name the pattern 'more shares = smaller piece'."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "More pieces means more to eat - confuses the NUMBER of pieces with the AMOUNT in one piece",
+    "shows_as": "Chooses Bea 'because she has 4 pieces and Ali only has 2', even though each eats one piece",
+    "next_move": "Focus on the size of a single piece; overlay one slice on one slice."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Ignores that the wholes must be the same size to compare",
+    "shows_as": "Later claims 'a quarter is always smaller than a half' regardless, or cannot see why 'same size pizza' was stated",
+    "next_move": "Contrast 1/4 of a large pizza with 1/2 of a small one; the whole must be equal for the rule to hold."
+   }
+  ]
+ },
+ {
+  "id": "mt_vKcxX6iNOA",
+  "name": "Fraction Notation",
+  "domain": "Fractions",
+  "ages": [
+   6,
+   9
+  ],
+  "description": "Read, write, and use fraction notation correctly — fraction, numerator, denominator, unit fraction, non-unit fraction, proper fraction, improper fraction, mixed number, equivalent fraction, simplest form — and understand what each term describes, including the roles of the numerator and denominator in expressing parts of a whole",
+  "evidence": [
+   "Point to and name the numerator and denominator in any given fraction and explain what each tells you",
+   "Correctly classify fractions as unit, proper, improper, or mixed number with an example of each",
+   "Explain in own words why 2/4 and 1/2 are equivalent fractions"
+  ],
+  "needs": [],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Reads the symbol as two separate whole numbers — '3/8' becomes 'three, eight' rather than one quantity, three-eighths",
+    "shows_as": "Says the numbers aloud separately, or compares fractions by looking at numerator and denominator independently, never naming a single amount",
+    "next_move": "Locate the fraction as one point on a number line and say it as one word ('three-eighths'); repeatedly read symbol→word→shaded amount as a single quantity"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Writes the fraction upside down — puts the number of parts taken on the bottom (numerator and denominator swapped)",
+    "shows_as": "Writes 8/3 for 'three of eight slices', or shades correctly but records the symbol reversed",
+    "next_move": "Reconnect each number to its job on a shaded model ('how many equal parts in the whole? that's the bottom'); write the symbol WHILE shading, bottom-first"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Believes an improper fraction isn't a real number — '5/4 isn't allowed, you can't have five quarters / four thirds'",
+    "shows_as": "Refuses to read 5/4, calls it a mistake, or tries to 'fix' it to 4/5",
+    "next_move": "Build 5/4 by collecting five quarter-pieces; show it passes one whole and equals 1 1/4; place it on a number line beyond 1 so it is visibly a single number"
+   }
+  ]
+ },
+ {
+  "id": "mt_cFltwUQi-d",
+  "name": "Fractions of amounts",
+  "domain": "Fractions",
+  "ages": [
+   6,
+   9
+  ],
+  "description": "Recognise, find, name, and write fractions 1/3, 1/4, 2/4, and 3/4 of a length, shape, set of objects, or quantity",
+  "evidence": [
+   "Find 1/3 of 12 objects by sharing into 3 equal groups",
+   "Shade 3/4 of a rectangle that has been divided into 4 equal parts",
+   "Identify 1/4 of a length on a number line or ruler"
+  ],
+  "needs": [
+   {
+    "id": "mt_g3W0mdADVu",
+    "name": "Finding halves and quarters (age 5+)",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_-hTTat0mBR",
+    "name": "What Is a Half?",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_LpSuPgL31x",
+    "name": "Division as equal sharing",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_vKcxX6iNOA",
+    "name": "Fraction Notation",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Reads the denominator as the group SIZE, not the number of groups - for 1/3 of 12 makes groups of 3",
+    "shows_as": "Reports 1/3 of 12 as 3 (or makes 4 groups of 3 and is unsure which is the answer)",
+    "next_move": "Emphasise the 3 means THREE equal groups; share all 12 into three hoops and take one."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Treats a non-unit fraction like a unit fraction - takes only ONE part for 3/4",
+    "shows_as": "Reports 3/4 of 12 as 3 (one quarter) instead of 9",
+    "next_move": "Build 3/4 as three of the quarter-groups; the numerator counts how many quarters to take."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Number-vs-quantity: shares an equal COUNT of unequal-sized items rather than an equal amount",
+    "shows_as": "With mixed big/small items, makes equal-count groups regardless of amount",
+    "next_move": "Colour-cue quantity vs count (IES); ask 'same number of things, or same amount?'"
+   }
+  ]
+ },
+ {
+  "id": "mt_gC-6JXAG5S",
+  "name": "Halves, quarters and eighths",
+  "domain": "Fractions",
+  "ages": [
+   6,
+   9
+  ],
+  "description": "Connect halves, quarters and eighths through repeated halving of shapes, objects, collections and events (such as half-time in a game or an activity split into equal time parts), and represent eighths",
+  "evidence": [
+   "Fold a paper strip in half, then half again, then half again, and label the halves, quarters and eighths",
+   "Show that 2 eighths of a pizza is the same amount as 1 quarter",
+   "Represent a 16-minute activity as a strip of 8 equal parts, shade one part and say it is one eighth of the activity (2 minutes)"
+  ],
+  "needs": [
+   {
+    "id": "mt_hyvHv2BCwb",
+    "name": "Decomposing a shape into more equal shares",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_xACS3rWWDp",
+    "name": "Halves & Quarters of Shapes",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "'Eight cut lines will make eight equal parts.'",
+    "shows_as": "Confuses partition boundaries with number of regions. Source basis: Colorado Department of Education, Modeling and Explaining Fractions, Anticipate Misconceptions and partitioning session. The child-voice wording is an authored diagnostic adaptation, not a study quotation.",
+    "next_move": "Build and count the regions explicitly; compare a strip with two regions and one internal cut."
+   }
+  ]
+ },
+ {
+  "id": "mt_IfEgu0X449",
+  "name": "Comparing fractions",
+  "domain": "Fractions",
+  "ages": [
+   6,
+   10
+  ],
+  "description": "Compare and order unit fractions, and fractions with the same denominator; at an early stage, compare and order the shares when one whole is shared among different numbers of people, using drawings and words",
+  "evidence": [
+   "Order 1/2, 1/3, 1/4, 1/5 from largest to smallest, or with drawings order the shares when one pizza is shared among 2, 3, 4 and up to 10 people",
+   "Explain that a larger denominator (more sharers) means smaller unit fractions",
+   "Compare 2/5 and 4/5 and explain that 4/5 is larger because it has more fifths"
+  ],
+  "needs": [
+   {
+    "id": "mt_g3W0mdADVu",
+    "name": "Finding halves and quarters (age 5+)",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_hyvHv2BCwb",
+    "name": "Decomposing a shape into more equal shares",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_Kr3IyA6m-O",
+    "name": "Fractions on a number line",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Whole-number bias on unit fractions — orders 1/5 > 1/4 > 1/3 > 1/2, treating the larger denominator as the larger fraction",
+    "shows_as": "Puts 1/5 first and 1/2 last, or places 1/5 furthest right on the number line",
+    "next_move": "Lay the unit fractions as aligned bars against one whole so 1/5 is visibly smallest; cut a whole into more pieces to feel each shrink; reteach more-parts-means-smaller"
+   },
+   {
+    "kind": "interference",
+    "pattern": "Over-correction — having learned 'bigger bottom = smaller', reverses the same-denominator set too (1/5 > 2/5 > 3/5 > 4/5)",
+    "shows_as": "Orders the fifths backwards, treating a bigger numerator as smaller",
+    "next_move": "Fix the piece size (a fifth) and count how many are shaded; show 4/5 covers more of the bar than 2/5; separate 'how big each piece' from 'how many pieces'"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Component comparison — compares numerators and denominators independently instead of as one quantity, muddling any set that mixes denominators",
+    "shows_as": "Orders a mixed set by looking only at the top numbers (or only the bottom), ignoring the relationship",
+    "next_move": "Represent each fraction as a length on a common number line and order by position; insist on one quantity per card"
+   }
+  ]
+ },
+ {
+  "id": "mt_Xp-rj46S2w",
+  "name": "Partitioning shapes into equal shares",
+  "domain": "Fractions",
+  "ages": [
+   6,
+   10
+  ],
+  "description": "Partition circles and rectangles into two, three, or four equal shares; describe shares as halves, thirds, and fourths; recognise that equal shares of identical wholes need not have the same shape",
+  "evidence": [
+   "Partition a circle into 3 equal parts and label each 'a third'",
+   "Partition a rectangle into 4 equal shares in more than one way",
+   "Explain that two different-looking shares can still be equal in size"
+  ],
+  "needs": [
+   {
+    "id": "mt_hyvHv2BCwb",
+    "name": "Decomposing a shape into more equal shares",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_xACS3rWWDp",
+    "name": "Halves & Quarters of Shapes",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Equal shares must look the same — rejects equal-area but different-shape pieces as not being quarters",
+    "shows_as": "Says 'not quarters, the pieces are different shapes', judging by appearance rather than amount",
+    "next_move": "Rearrange/overlay the different-shaped pieces so they tile onto one another; count unit squares under each; establish equal AMOUNT as the test"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Equal-parts ignored — any four pieces are called quarters regardless of their sizes",
+    "shows_as": "Calls an unequally-cut four-piece square 'quarters' because there are four pieces",
+    "next_move": "Contrast an equal partition with an unequal one that also has four pieces; check by recomposing; only equal amounts count"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "One-right-way — believes a shape can only be partitioned into a fraction a single 'proper' way",
+    "shows_as": "Produces only one quartering and insists other valid cuts 'aren't real quarters'",
+    "next_move": "Demonstrate several valid quarterings side by side, each grid-checked for equal area; have the child invent a new one"
+   }
+  ]
+ },
+ {
+  "id": "mt_SsLWS_APM7",
+  "name": "Comparing fractions (age 7+)",
+  "domain": "Fractions",
+  "ages": [
+   7,
+   8
+  ],
+  "description": "Solve problems involving counting in tenths, fractions of quantities, equivalence, fraction addition/subtraction, and fraction comparison",
+  "evidence": [
+   "Solve a word problem requiring finding a fraction of a quantity",
+   "Solve a problem that requires comparing or ordering fractions",
+   "Choose and apply appropriate fraction knowledge to a multi-step problem"
+  ],
+  "needs": [
+   {
+    "id": "mt_a1FdAsRKOF",
+    "name": "Simple Fraction Sums",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_IfEgu0X449",
+    "name": "Comparing fractions",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_k2WE0-22-4",
+    "name": "Unit fractions",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Key-word matching: 'it says altogether so I add' / 'it says left so I take away' — follows a surface word instead of the problem's meaning",
+    "shows_as": "Child names the operation by quoting a word from the problem rather than describing the situation; picks 'add' for a fraction-of problem that happens to contain 'altogether'",
+    "next_move": "Surface it for discussion — offer a counter-problem where the key word points the wrong way and let the child discover the mismatch; build the habit of describing the situation before naming an operation. Do not simply mark it wrong."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Applies the most recently taught procedure to every problem regardless of what it asks",
+    "shows_as": "Child treats all three varied problems as the same type (e.g. adds fractions in all of them) because that was the last thing practised",
+    "next_move": "Discuss what is DIFFERENT about the three problems; make the recognition step explicit ('these aren't all the same kind — how are they different?'). A disposition to build, not an error to reteach."
+   },
+   {
+    "kind": "performance",
+    "pattern": "No plausibility check: accepts an answer larger than the whole for a fraction-of problem, or a smaller fraction 'winning' a comparison, without noticing",
+    "shows_as": "Child gives an unreasonable answer and, when asked 'does that make sense?', has no way to judge — the checking habit is absent, not the arithmetic",
+    "next_move": "Scaffold the looking-back move rather than reteaching the calculation: 'could a fraction of 12 be more than 12?' Make plausibility-checking a routine final step."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Cannot begin unless the operation is stated: 'but it doesn't tell me what to do'",
+    "shows_as": "Child stalls on a problem with no explicit operation word, waiting to be told to divide or add",
+    "next_move": "Do not supply the operation — scaffold sense-making of the situation with a bar model ('draw what's happening'); the structure will suggest the operation. If the child also cannot find a fraction of a set at all, revisit that prerequisite."
+   }
+  ]
+ },
+ {
+  "id": "mt_FbDKeLfBCo",
+  "name": "Equivalent fractions",
+  "domain": "Fractions",
+  "ages": [
+   7,
+   10
+  ],
+  "description": "Recognise and show, using diagrams, equivalent fractions with small denominators",
+  "evidence": [
+   "Show that 1/2 = 2/4 using a diagram of equal parts",
+   "Use a fraction wall or bar model to find equivalent fractions",
+   "Explain why two fractions are equivalent by comparing the shaded areas"
+  ],
+  "needs": [
+   {
+    "id": "mt_g3W0mdADVu",
+    "name": "Finding halves and quarters (age 5+)",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_Kr3IyA6m-O",
+    "name": "Fractions on a number line",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_vKcxX6iNOA",
+    "name": "Fraction Notation",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Whole-number bias — the fraction with bigger numbers/more pieces is judged to be more (4/6 > 2/3 because 4 > 2 and 6 > 3)",
+    "shows_as": "Says 4/6 is more chocolate and points to the larger numbers or the greater number of shaded pieces",
+    "next_move": "Overlay the two identical bars so the shaded lengths coincide; split each third to generate the sixths in front of the child so the amount is seen not to change"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "No-equivalence — different numbers must name different amounts, so 2/3 and 4/6 'can't be the same'",
+    "shows_as": "Insists they must differ because the fractions are written with different numbers",
+    "next_move": "Show 2/3 and 4/6 landing on the same point on a number line and covering the same length on the wall; name both as one amount"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Additive equivalence — makes 'equivalents' by adding the same number to top and bottom (2/3 = 3/4)",
+    "shows_as": "Generates an equivalent by +1 to each, or agrees 2/3 = 3/4",
+    "next_move": "Contrast +1-to-each (shifts the shaded strip) with split-each-part (leaves it fixed); establish that both parts must be MULTIPLIED"
+   }
+  ]
+ },
+ {
+  "id": "mt_Kr3IyA6m-O",
+  "name": "Fractions on a number line",
+  "domain": "Fractions",
+  "ages": [
+   7,
+   10
+  ],
+  "description": "Recognise and use fractions as numbers: place unit fractions and non-unit fractions with small denominators on a number line",
+  "evidence": [
+   "Place 1/2, 1/4, 3/4 on a number line from 0 to 1",
+   "Identify that 1/3 lies between 0 and 1/2 on the number line",
+   "Understand that a fraction is a single number, not just 'part of a shape'"
+  ],
+  "needs": [
+   {
+    "id": "mt_cFltwUQi-d",
+    "name": "Fractions of amounts",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_YzM5goBctT",
+    "name": "Tenths",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Rules-the-line like a ruler — counts tick marks (or draws 4 marks for fourths) instead of equal segments, so the point is misread or the unit is mis-partitioned",
+    "shows_as": "Reads the 3/4 point as 4/4 or 4/5, counts the 0 mark as one, or when drawing puts four interior marks to make fourths",
+    "next_move": "Show fourths as four equal SEGMENTS made by THREE marks between 0 and 1; have the child colour each segment and count segments, not marks (IES Roadblock 2.1)"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Whole-number placement — treats the numerator and denominator as two separate whole numbers and puts 3/4 between the 3 and the 4 on the 0-to-4 line",
+    "shows_as": "On the 0-to-4 line marks 3/4 in the interval from 3 to 4",
+    "next_move": "Contrasting cases: locate 3 and 4, then 3/4 as a number between 0 and 1; reteach fraction as a single quantity of one whole before returning to the line (IES Roadblock 2.2)"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Fraction-as-part-of-shape only — can shade 3/4 of a pizza but insists a line 'isn't a shape, you can't do fractions on it' or places it arbitrarily",
+    "shows_as": "Refuses the task, treats the line as decoration, or places the fraction with no relation to the unit",
+    "next_move": "Bridge the area model to length: lay a fraction strip along the 0-1 line so the shaded part reaches the same point; name the point as the number"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Larger-denominator-is-larger — places 1/8 further from 0 than 1/3",
+    "shows_as": "When asked to place unit fractions, puts the one with the bigger denominator further to the right",
+    "next_move": "Partition the same unit into thirds then eighths and compare segment lengths; reteach more-parts-means-smaller before ordering on the line"
+   }
+  ]
+ },
+ {
+  "id": "mt_ndGqFPWyen",
+  "name": "Fractions of a whole",
+  "domain": "Fractions",
+  "ages": [
+   7,
+   11
+  ],
+  "description": "Understand a fraction 1/b as the quantity formed by 1 part when a whole is partitioned into b equal parts; understand a/b as a parts of size 1/b",
+  "evidence": [
+   "Given a shape divided into 5 equal parts, identify one shaded part as 1/5",
+   "Explain that 3/4 means 3 parts each of size 1/4",
+   "Draw a model showing 2/6 as 2 pieces of a whole cut into 6"
+  ],
+  "needs": [
+   {
+    "id": "mt_cFltwUQi-d",
+    "name": "Fractions of amounts",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_vKcxX6iNOA",
+    "name": "Fraction Notation",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_Xp-rj46S2w",
+    "name": "Partitioning shapes into equal shares",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Whole-number bias — 'the second one is more because it has sixths and 6 is bigger than 4'",
+    "shows_as": "Says 3/6 > 3/4, pointing to the larger denominator as the larger amount",
+    "next_move": "Return to identical wholes; overlay one sixth on one fourth so the child sees the sixth is the smaller piece; only then re-ask the comparison"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Counts shaded parts and ignores their size — 'they're the same, both have 3 pieces shaded'",
+    "shows_as": "Says equal because the numerators match, without attending to part size",
+    "next_move": "Ask 'how big is ONE part in each bar?'; overlay a sixth on a fourth; establish that same count of different-sized parts is not the same amount"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Equal-parts ignored — describes the denominator as 'cut into 4 pieces' with no requirement they be equal",
+    "shows_as": "When explaining what the 4 means, omits 'equal'; would accept a 4-unequal-piece bar as showing quarters",
+    "next_move": "Show a bar cut into 4 UNEQUAL pieces with one shaded and ask if that shaded piece is a quarter; establish equal-area as the criterion"
+   }
+  ]
+ },
+ {
+  "id": "mt_a1FdAsRKOF",
+  "name": "Simple Fraction Sums",
+  "domain": "Fractions",
+  "ages": [
+   7,
+   11
+  ],
+  "description": "Add and subtract fractions with the same denominator within one whole (e.g. 5/7 + 1/7 = 6/7)",
+  "evidence": [
+   "Calculate 2/5 + 2/5 = 4/5",
+   "Calculate 6/8 − 3/8 = 3/8",
+   "Explain that when denominators are the same, you add/subtract the numerators"
+  ],
+  "needs": [
+   {
+    "id": "mt_Kr3IyA6m-O",
+    "name": "Fractions on a number line",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Adds/subtracts the denominators as well: '2 and 2 is 4 on top, 5 and 5 is 10 on the bottom, so 4/10' — operates on the denominator as if it were a second whole number.",
+    "shows_as": "Writes 4/10 for the sum (or does 8−8 / 6−6 on the bottom in the subtraction); the denominator changes.",
+    "next_move": "Return to a fixed-unit strip: 2/5 and 2/5 are four SAME-SIZE fifth-pieces, so the answer is fifths; the fifth (denominator) names the piece and can't change when you just count more of them. Contrast tenths physically not fitting the fifths bar."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Drops the unit and gives a whole number: '6 take away 3 is 3' — answers 3, operating only on the numerators and losing the eighths.",
+    "shows_as": "Final answer written as a whole number (3) rather than 3/8; the denominator disappears from the answer.",
+    "next_move": "Re-anchor the fraction as a number/quantity on a number line: 6/8 and 3/8 are points, and their difference is still measured in eighths; shade 6 eighths, remove 3, read what's left — 3 eighths, not 3."
+   }
+  ]
+ },
+ {
+  "id": "mt_k2WE0-22-4",
+  "name": "Unit fractions",
+  "domain": "Fractions",
+  "ages": [
+   7,
+   11
+  ],
+  "description": "Recognise, find, and write fractions of a discrete set of objects: unit fractions and non-unit fractions with small denominators",
+  "evidence": [
+   "Find 1/4 of 12 objects by dividing into 4 equal groups",
+   "Find 3/4 of 12 objects",
+   "Write the fraction of a set that is shaded or selected"
+  ],
+  "needs": [
+   {
+    "id": "mt_cFltwUQi-d",
+    "name": "Fractions of amounts",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_gC-6JXAG5S",
+    "name": "Halves, quarters and eighths",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_LpSuPgL31x",
+    "name": "Division as equal sharing",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Takes the denominator as the answer — grabs 4 counters for 1/4 'because there's a 4 in the fraction'",
+    "shows_as": "Selects 4 counters for 1/4 rather than sharing into 4 groups; tier-2 reason cites the digit",
+    "next_move": "Share the 12 into 4 equal groups on the tray; one group (3 counters) is 1/4. The 4 counts the GROUPS, not the objects."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Treats 3/4 the same as 1/4 — finds one group (3) and stops, giving 3 for 3/4 instead of 9",
+    "shows_as": "Gives 3 for 3/4; does not take three of the four groups; cannot say the numerator means 'how many groups to take'",
+    "next_move": "Ask how many of the four groups 3/4 wants — three of them — and count 3 + 3 + 3 = 9."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Names a coloured set part-to-part — 3 coloured and 9 not, so writes 3/9 instead of 3/12",
+    "shows_as": "On the 'what fraction is coloured?' probe, compares coloured to uncoloured rather than to the whole set",
+    "next_move": "Count the coloured against the WHOLE set (all 12): 3 out of 12 = 3/12. The denominator is the whole, not the leftover."
+   }
+  ]
+ },
+ {
+  "id": "mt_YzM5goBctT",
+  "name": "Tenths",
+  "domain": "Fractions",
+  "ages": [
+   7,
+   12
+  ],
+  "description": "Count up and down in tenths; recognise that tenths arise from dividing an object into 10 equal parts and from dividing one-digit numbers or quantities by 10",
+  "evidence": [
+   "Count: one tenth, two tenths, three tenths … up to ten tenths (one whole)",
+   "Show that dividing a shape into 10 equal parts gives tenths",
+   "Explain that 3 ÷ 10 = 3/10"
+  ],
+  "needs": [
+   {
+    "id": "mt_cFltwUQi-d",
+    "name": "Fractions of amounts",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_nvdpxAJTBG",
+    "name": "Counting in 2s",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Whole-number bias — ten-tenths read as 'ten', and a tenth judged bigger than a half 'because 10 is more than 2'",
+    "shows_as": "Answers 'ten' for 10/10, or says a single tenth is bigger than a half",
+    "next_move": "Recompose ten tenths into one whole in front of the child; overlay five tenths on one half; reteach the denominator as parts-of-one-whole"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Equal-parts ignored — thinks 'tenths' just means ten pieces, regardless of whether they are the same size",
+    "shows_as": "Accepts a bar broken into ten UNEQUAL pieces as showing tenths",
+    "next_move": "Contrast an equal ten-split with an unequal one; only equal parts can be called tenths; check by recomposing to one whole"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Fraction disconnected from division — does not see 3/10 as 3÷10 ('you can't do 3 ÷ 10, three is smaller than ten')",
+    "shows_as": "Says 3÷10 is impossible or 0, and treats 3/10 as unrelated to sharing three wholes among ten",
+    "next_move": "Share three whole strips across ten places so each place gets 3/10; name the share as 3÷10 = 3/10"
+   }
+  ]
+ },
+ {
+  "id": "mt_wB-GBDkoNr",
+  "name": "Decimals and fractions",
+  "domain": "Fractions",
+  "ages": [
+   8,
+   9
+  ],
+  "description": "Solve simple measure and money problems involving fractions and decimals to two decimal places",
+  "evidence": [
+   "Calculate 1/4 of £3.20",
+   "A rope is 2.5 m long; how much is left after cutting 0.75 m?",
+   "Find 3/10 of 1 kg and express the answer in grams and as a decimal of a kg"
+  ],
+  "needs": [
+   {
+    "id": "mt_3y7xKP9MjU",
+    "name": "Fractions of amounts (harder)",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_CBHwluE6Lp",
+    "name": "Adding Fractions (Same Denominator)",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_TqDq6jyOmL",
+    "name": "Decimal equivalents of tenths and hundredths",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Reads a money or measure decimal as two whole numbers — '£3.20 is 3 pounds 2 pence', or 2.5 m is '2 m and 5 cm'",
+    "shows_as": "Treats the digit after the point as ones of the smaller unit regardless of place; ¼ of £3.20 comes out as pennies of '3.2', or 2.5 m handled as 2 m 5 cm",
+    "next_move": "Rebuild place value: the 2 in £3.20 is 2 tenths of a pound = 20p; 0.5 m is 5 tenths of a metre = 50 cm. Use coins/ruler to make the tenth concrete."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Misaligns decimals of unequal length when subtracting — lines up 2.5 and 0.75 by their last digits instead of the point",
+    "shows_as": "Does not rewrite 2.5 as 2.50; subtracts columns that don't match place value; answer like 1.85 or 2.25",
+    "next_move": "Equalise lengths (2.50) and align on the decimal point, then subtract with borrowing exactly as for whole numbers."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Miscomputes the fraction of an amount — ¼ of £3.20 by an unclear operation, not £3.20 ÷ 4",
+    "shows_as": "¼ of £3.20 ≠ 80p; multiplies by 4, or takes 'a quarter' as 25 of something",
+    "next_move": "Connect 'a quarter of' to dividing by 4 on the bar model; check 80p × 4 = £3.20."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Unit-conversion slip — 0.3 kg given as 30 g or 3000 g, or grams found but not expressed as a decimal of a kg",
+    "shows_as": "Wrong power of ten in the kg→g conversion, or only half the question answered",
+    "next_move": "Anchor 1 kg = 1000 g on a double number line; 3/10 of 1000 g = 300 g, and 300 g of 1000 is 0.3 kg."
+   }
+  ]
+ },
+ {
+  "id": "mt_idbKDrf9qZ",
+  "name": "Fractions as parts of shapes",
+  "domain": "Fractions",
+  "ages": [
+   8,
+   9
+  ],
+  "description": "Partition shapes into parts with equal areas and express the area of each part as a unit fraction of the whole",
+  "evidence": [
+   "Partition a rectangle into 6 equal-area parts and label each 1/6",
+   "Show two different ways to partition a square into 4 equal parts",
+   "Given a pre-partitioned shape, write the unit fraction for one part"
+  ],
+  "needs": [
+   {
+    "id": "mt_ndGqFPWyen",
+    "name": "Fractions of a whole",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_Xp-rj46S2w",
+    "name": "Partitioning shapes into equal shares",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Believes equal parts must be the same shape — 'those aren't quarters because they don't look the same'",
+    "shows_as": "Can produce only congruent-looking splits; rejects a valid differently-shaped 1/4 (e.g. a triangle) as 'not a quarter'",
+    "next_move": "Overlay or rearrange a triangle-quarter and a strip-quarter to show they cover the same area; equal parts means equal amount, not identical shape."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Counts pieces without checking equal area — 'four pieces, so each is a quarter', even when the pieces are different sizes",
+    "shows_as": "Labels an unequally-cut shape as quarters; counts regions but never compares their areas",
+    "next_move": "Compare the areas on a grid; unequal pieces are not quarters. A quarter must be one of four EQUAL-area parts."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Writes the unit fraction from the number of cut LINES rather than the number of regions (off by one)",
+    "shows_as": "On a pre-partitioned shape, counts the cuts (e.g. 3 lines) and writes 1/3 for what are actually 4 regions",
+    "next_move": "Count the equal REGIONS, not the lines: three cuts make four parts, so each is 1/4."
+   }
+  ]
+ },
+ {
+  "id": "mt_HnKbuCliNS",
+  "name": "Comparing fractions (age 8+)",
+  "domain": "Fractions",
+  "ages": [
+   8,
+   10
+  ],
+  "description": "Compare two fractions with the same numerator or the same denominator by reasoning about size; record comparisons with >, =, or < symbols",
+  "evidence": [
+   "Compare 3/8 and 3/4: same numerator, larger denominator means smaller pieces so 3/8 < 3/4",
+   "Compare 5/6 and 2/6: same denominator so 5/6 > 2/6",
+   "Justify a comparison using a visual model and explain why both fractions must refer to the same whole"
+  ],
+  "needs": [
+   {
+    "id": "mt_IfEgu0X449",
+    "name": "Comparing fractions",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_ndGqFPWyen",
+    "name": "Fractions of a whole",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Whole-number bias — '3/8 is bigger than 3/4 because 8 is bigger than 4'",
+    "shows_as": "Orders the same-numerator pair by denominator size",
+    "next_move": "Align both bars on the same whole; show each eighth is smaller than each fourth; use contrasting cases so the bigger denominator gives the smaller fraction"
+   },
+   {
+    "kind": "interference",
+    "pattern": "Over-corrected rule — 'bigger bottom always means smaller', mis-fired so 2/6 beats 5/6",
+    "shows_as": "Reverses or freezes on the same-denominator control set",
+    "next_move": "Do not reteach the concept; clarify WHEN each rule applies — same denominator means compare the numerators (more same-size parts is more)"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Compares across different wholes — draws 3/4 on a small bar and the other on a large bar and compares the shaded regions directly",
+    "shows_as": "Uses mismatched-size wholes for the two fractions",
+    "next_move": "Insist both fractions be drawn on identical wholes before any comparison"
+   }
+  ]
+ },
+ {
+  "id": "mt_DRlbMok2lT",
+  "name": "Fraction-Decimal Equivalents",
+  "domain": "Fractions",
+  "ages": [
+   8,
+   10
+  ],
+  "description": "Recognise and write decimal equivalents of 1/4, 1/2, and 3/4",
+  "evidence": [
+   "State that 1/2 = 0.5, 1/4 = 0.25, 3/4 = 0.75",
+   "Match fractions to decimals in a sorting activity",
+   "Explain why 1/4 = 25/100 = 0.25 using a hundredths grid"
+  ],
+  "needs": [
+   {
+    "id": "mt_Ep7TDFuYUa",
+    "name": "Equivalent fractions on a number line",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_TqDq6jyOmL",
+    "name": "Decimal equivalents of tenths and hundredths",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Digit-copying: writes 1/4 as 0.14 or 0.4, treating the fraction's digits as decimal digits (fraction as two separate whole numbers).",
+    "shows_as": "Gives 0.4 or 0.14 for 1/4; on the grid cannot justify it (0.4 would be 40 squares, not a quarter).",
+    "next_move": "Route through hundredths: 1/4 = 25/100 = 0.25; shade a quarter and count 25 squares. Reteach equivalent fractions so the fraction is seen as one value, not two digits."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Denominator-as-count: shades 4 squares for 1/4 (reads 1/4 as 4 out of 100 = 0.04).",
+    "shows_as": "Shades 4 squares on the grid and/or gives 0.04; treats the denominator as a number of squares.",
+    "next_move": "A quarter of 100 squares is found by splitting into 4 equal groups of 25, not by taking 4 squares; shade one group. Reteach equivalent fractions (1/4 = 25/100)."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Whole-number bias across the decimal: believes 0.25 > 0.5 because '25 is more than 5'.",
+    "shows_as": "On a probe, orders 0.25 above 0.5; compares the decimal tails as whole numbers.",
+    "next_move": "On the grid, a quarter (25 squares) is clearly less than a half (50 squares); compare by highest place value. Reteach place value of tenths/hundredths."
+   }
+  ]
+ },
+ {
+  "id": "mt_09sySPqM9Z",
+  "name": "Fractions as sums of unit fractions",
+  "domain": "Fractions",
+  "ages": [
+   8,
+   10
+  ],
+  "description": "Understand a fraction a/b with a > 1 as a sum of fractions 1/b (e.g. 3/5 = 1/5 + 1/5 + 1/5)",
+  "evidence": [
+   "Express 5/8 as a sum of five copies of 1/8",
+   "Show on a number line how 4/3 is built by iterating 1/3 four times",
+   "Explain why 7/4 = 1/4 + 1/4 + 1/4 + 1/4 + 1/4 + 1/4 + 1/4"
+  ],
+  "needs": [
+   {
+    "id": "mt_ndGqFPWyen",
+    "name": "Fractions of a whole",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Believes a fraction must be less than 1, so 7/4 'isn't a proper number' or must be a mistake — stops the jumps at 1.",
+    "shows_as": "Refuses to place 7/4 beyond 1, or says it should be written only as a mixed number because '7/4 isn't allowed'; answers the second tier with 'it's not a real fraction'.",
+    "next_move": "Iterate 1/4 aloud past 4/4 on the line: 5/4, 6/4, 7/4 — each is just one more quarter and lands on a definite point. Reteach that a/b counts copies of 1/b, so the count can exceed the denominator."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Adds denominators when summing unit fractions: 1/4 + 1/4 = 2/8, so the sum can never build to 7/4.",
+    "shows_as": "Writes 7/4 as a sum whose terms have growing denominators, or claims 1/4 + 1/4 = 2/8; the jumps get smaller instead of staying equal.",
+    "next_move": "On the line, two 1/4-jumps land at 2/4, not at a smaller 2/8 point. Re-establish that each jump is the SAME unit 1/4, so joining counts adds numerators while the denominator (the unit) stays 4."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Whole-number bias: places 7/4 near 7 (or treats the 7 as dominant) rather than as seven quarters exactly at 1 3/4.",
+    "shows_as": "Marks 7/4 far to the right near 7, or orders it as if larger than 6/4-and-under by the numerator alone without regard to the unit.",
+    "next_move": "Count the quarters together onto the line so 7/4 is felt as seven small jumps reaching only 1 3/4. Contrast with 7 whole-ones. Reteach that the denominator sets the size of each counted unit."
+   }
+  ]
+ },
+ {
+  "id": "mt_Fl7b8q9pI1",
+  "name": "Rounding tenths to whole numbers",
+  "domain": "Fractions",
+  "ages": [
+   8,
+   10
+  ],
+  "description": "Round decimals with one decimal place to the nearest whole number",
+  "evidence": [
+   "Round 3.7 to 4 and 3.2 to 3",
+   "Place 6.5 on a number line between 6 and 7 and decide it rounds to 7",
+   "Round a set of one-decimal-place numbers and explain the rounding rule"
+  ],
+  "needs": [
+   {
+    "id": "mt_TqDq6jyOmL",
+    "name": "Decimal equivalents of tenths and hundredths",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Truncates — chops the decimal and rounds everything down: 3.7 → 3",
+    "shows_as": "Gives 3 for 3.7; ignores the tenths digit entirely; treats 'round' as 'drop the bit after the point'",
+    "next_move": "On the number line, ask which whole 3.7 is nearer and by how much; contrast rounding with chopping explicitly."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Rounds up whenever any decimal part is present: 3.2 → 4 ('there's a bit after the point so go up')",
+    "shows_as": "Gives 4 for 3.2; rounds up regardless of the size of the tenths",
+    "next_move": "Mark the halfway point; show 3.2 sits below it, in the lower half, so it is nearer 3."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Rounds the midpoint the wrong way or is unsure — 6.5 → 6, treating 'nearest' as undefined and defaulting down",
+    "shows_as": "Gives 6 for 6.5, or hesitates and guesses; does not recognise it as equidistant",
+    "next_move": "Establish that 6.5 is exactly halfway (equal distance to 6 and 7), then introduce the agreed 'round half up' convention as a shared rule."
+   }
+  ]
+ },
+ {
+  "id": "mt_IegHBHERVa",
+  "name": "Comparing decimals with matching precision (up to two places)",
+  "domain": "Fractions",
+  "ages": [
+   8,
+   11
+  ],
+  "description": "Compare numbers with the same number of decimal places up to two decimal places",
+  "evidence": [
+   "Order 0.45, 0.54, 0.39 from smallest to largest",
+   "Compare 3.72 and 3.27 using place-value reasoning",
+   "Place three two-decimal-place numbers on a number line in order"
+  ],
+  "needs": [
+   {
+    "id": "mt_TqDq6jyOmL",
+    "name": "Decimal equivalents of tenths and hundredths",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Reads the decimal part as a whole number: 'point-seventy-two is bigger than point-twenty-seven because 72 beats 27'",
+    "shows_as": "Justifies by the digit string rather than place value; says 'seventy-two' not 'seven tenths'; lands the right answer here but for the wrong reason",
+    "next_move": "Accept the answer but push the reasoning: rebuild each number as tenths and hundredths on the number line, then show a ragged pair (0.4 vs 0.15) where the whole-number trick fails — make the place-value habit explicit now."
+   },
+   {
+    "kind": "interference",
+    "pattern": "Compares from the right, starting at the last digit as if adding in columns",
+    "shows_as": "Points to the hundredths digit first, or hesitates about which end to start from; mis-orders when the whole-number part carries the decision",
+    "next_move": "On the number line, show that the biggest place decides size; practise reading left-to-right and naming the highest place first."
+   }
+  ]
+ },
+ {
+  "id": "mt_FP-mjXaq3B",
+  "name": "Equivalent fractions (age 8+)",
+  "domain": "Fractions",
+  "ages": [
+   8,
+   11
+  ],
+  "description": "Generate simple equivalent fractions and explain why they are equivalent using visual fraction models",
+  "evidence": [
+   "Given 1/3, generate 2/6 as equivalent and show with area model",
+   "Simplify 4/8 to 1/2 and justify with a fraction strip",
+   "Complete equivalence chains: 1/4 = ?/8 = ?/12"
+  ],
+  "needs": [
+   {
+    "id": "mt_Ep7TDFuYUa",
+    "name": "Equivalent fractions on a number line",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Additive equivalence — makes '2/4' from 1/3 by adding 1 to top and bottom",
+    "shows_as": "Writes 2/4, 3/5 … adding a constant; the shown strip no longer matches 1/3",
+    "next_move": "Place both on the strip/line to show the lengths differ; contrast +1 (shifts the amount) with ×2 (re-partitions the same amount)"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Changes only one part — doubles the numerator (1/3 → 2/3) and calls it equivalent",
+    "shows_as": "Alters numerator or denominator alone while generating",
+    "next_move": "Model that splitting each part changes the count of shaded parts AND the total together; both numbers move"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Simplifies by subtracting — '4/8 → 3/7 or 2/6' by taking a common number off, or cannot check the amount is unchanged",
+    "shows_as": "Subtracts rather than divides both by a common factor when simplifying",
+    "next_move": "Group the parts on the model and divide both counts into equal groups; verify the shaded amount is the same"
+   }
+  ]
+ },
+ {
+  "id": "mt_AYzE1EAvI0",
+  "name": "Fractions of a whole (age 8+)",
+  "domain": "Fractions",
+  "ages": [
+   8,
+   11
+  ],
+  "description": "Express whole numbers as fractions (e.g. 3 = 3/1) and recognise fractions equivalent to whole numbers (e.g. 4/4 = 1, 6/1 = 6)",
+  "evidence": [
+   "Write 5 as 5/1 and explain why",
+   "Locate 4/4 and 1 at the same point on a number line",
+   "Identify which fractions from a list equal a whole number: 6/3, 8/4, 5/2"
+  ],
+  "needs": [
+   {
+    "id": "mt_ndGqFPWyen",
+    "name": "Fractions of a whole",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Fractions are always parts / always less than 1 — '4/4 is a bit less than 1, it's still a fraction'",
+    "shows_as": "Places 4/4 short of 1; denies a fraction can equal a whole number",
+    "next_move": "Iterate four quarters to fill exactly one whole; land 4/4 on the 1 mark; name b/b = 1"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Reads numerator and denominator as separate whole numbers — 'if both digits are whole numbers the fraction is a whole number', so 5/2 counts",
+    "shows_as": "Calls 5/2 a whole number, or cannot see 8/4 = 2",
+    "next_move": "Relate a/b to a ÷ b and to iterating on the line; test whether the numerator is a multiple of the denominator"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "n/1 confusion — a denominator of 1 seems meaningless, so cannot write 5 as 5/1",
+    "shows_as": "Cannot express a whole number as a fraction, or misreads 5/1",
+    "next_move": "A denominator of 1 means the whole is in one piece, so 5/1 is five wholes; place 5/1 on the line at 5"
+   }
+  ]
+ },
+ {
+  "id": "mt_SXbZ3bC9z7",
+  "name": "Comparing fractions (age 9+)",
+  "domain": "Fractions",
+  "ages": [
+   8,
+   12
+  ],
+  "description": "Compare and order fractions with different numerators and denominators by creating common denominators/numerators or comparing to a benchmark such as 1/2; justify conclusions with visual models",
+  "evidence": [
+   "Compare 3/8 and 5/12 by finding a common denominator of 24",
+   "Order 2/3, 3/5, and 7/10 from smallest to largest",
+   "Use the benchmark 1/2 to decide that 5/8 > 3/7"
+  ],
+  "needs": [
+   {
+    "id": "mt_ebPelt-qAl",
+    "name": "Equivalent fractions (age 9+)",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_HnKbuCliNS",
+    "name": "Comparing fractions (age 8+)",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Whole-number bias — orders by numerator or denominator alone ('7/10 is smallest because 10 is biggest')",
+    "shows_as": "Orders without renaming, using single digits",
+    "next_move": "Rename all three to a common denominator, or place them on a 0/½/1 line, and compare magnitudes"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Renames only one fraction or uses a non-common denominator",
+    "shows_as": "Converts one fraction but not the other, or compares over different denominators",
+    "next_move": "Both fractions must be renamed to the SAME denominator; verify each rename with the ×n/n equivalence"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Benchmark misapplied — 'judges 3/7 to be more than 1/2'",
+    "shows_as": "Puts 3/7 on the wrong side of 1/2",
+    "next_move": "Compare the numerator to half the denominator (half of 7 is 3.5, so 3/7 < 1/2)"
+   }
+  ]
+ },
+ {
+  "id": "mt_kDMKJ5Ztt6",
+  "name": "Dividing by 10 and 100",
+  "domain": "Fractions",
+  "ages": [
+   8,
+   12
+  ],
+  "description": "Find the effect of dividing a one- or two-digit number by 10 and 100, identifying the value of the digits as ones, tenths, and hundredths",
+  "evidence": [
+   "Calculate 37 ÷ 10 = 3.7 and identify 3 as ones and 7 as tenths",
+   "Calculate 4 ÷ 100 = 0.04 and identify 4 as hundredths",
+   "Explain that dividing by 10 shifts each digit one place to the right"
+  ],
+  "needs": [
+   {
+    "id": "mt_doX1BhmFgk",
+    "name": "Tenths (age 8+)",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_TqDq6jyOmL",
+    "name": "Decimal equivalents of tenths and hundredths",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Moves the decimal point by rule without place-value meaning, landing the wrong magnitude: 37 ÷ 10 → 0.37 or 370",
+    "shows_as": "Talks about 'moving the point' rather than 'each digit gets smaller'; answer is off by a factor of ten or a hundred",
+    "next_move": "Go to the place-value chart and slide the digits one column right; show the point stays and the digits move. Rebuild what 'ten times smaller' means."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Omits the placeholder zero: 4 ÷ 100 → 0.4 because they 'put the 4 after the point'",
+    "shows_as": "Writes 0.4 for 4 ÷ 100; cannot say what belongs in the tenths column",
+    "next_move": "On the chart, show the 4 landing in hundredths with the tenths column empty; a 0 must hold that place or the value is ten times too big."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Over-generalises 'to divide by 10 just take a zero off' and is stuck or invents a zero when the number has none (37)",
+    "shows_as": "Tries to remove a zero from 37 and stalls, or writes 37 unchanged / 3.70",
+    "next_move": "Confront the rule directly: show 40 ÷ 10 where it seems to work and 37 ÷ 10 where it fails; replace it with digits-shift-right on the chart."
+   }
+  ]
+ },
+ {
+  "id": "mt_Ep7TDFuYUa",
+  "name": "Equivalent fractions on a number line",
+  "domain": "Fractions",
+  "ages": [
+   8,
+   12
+  ],
+  "description": "Understand two fractions as equivalent if they are the same size or the same point on a number line; recognise and show families of common equivalent fractions using diagrams",
+  "evidence": [
+   "Use fraction strips to show 1/2 = 2/4 = 3/6",
+   "Verify on a number line that 2/3 and 4/6 land on the same point",
+   "Identify at least three fractions equivalent to 1/2 using diagrams"
+  ],
+  "needs": [
+   {
+    "id": "mt_FbDKeLfBCo",
+    "name": "Equivalent fractions",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_ndGqFPWyen",
+    "name": "Fractions of a whole",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_NoB20kVa4w",
+    "name": "Fractions on a number line (age 8+)",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Same-point denied — 'the dots are in the same place but the numbers are different, so they can't be equal'",
+    "shows_as": "Refuses to accept 2/3 = 4/6 despite the shared point",
+    "next_move": "Dual-label the single point (2/3 above, 4/6 below) and measure both lengths from 0 to show they match"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Additive equivalence — offers 3/4 (or treats 1/2 ≈ 2/3) as equal by 'adding 1 to top and bottom'",
+    "shows_as": "Names 3/4 as equal to 2/3, or places supposed equivalents at different points",
+    "next_move": "Place both on the shared line; show 3/4 sits to the right of 2/3; contrast the +1 shift with splitting each part"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Cannot find an equivalent on a differently-partitioned line — 'there is no 1/2 on the sixths line'",
+    "shows_as": "Locates 1/2 among halves but says it is absent from a sixths line",
+    "next_move": "Count sixths to the midpoint (three of them) and mark 3/6 on the 1/2 point"
+   }
+  ]
+ },
+ {
+  "id": "mt_3y7xKP9MjU",
+  "name": "Fractions of amounts (harder)",
+  "domain": "Fractions",
+  "ages": [
+   8,
+   12
+  ],
+  "description": "Solve problems involving increasingly harder fractions to calculate quantities, including non-unit fractions where the answer is a whole number",
+  "evidence": [
+   "Find 3/5 of 20",
+   "Calculate 2/3 of 18 and explain the two-step process (divide then multiply)",
+   "Solve: A bag has 24 sweets, 3/8 are red — how many red sweets?"
+  ],
+  "needs": [
+   {
+    "id": "mt_CBHwluE6Lp",
+    "name": "Adding Fractions (Same Denominator)",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_k2WE0-22-4",
+    "name": "Unit fractions",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Divides by the numerator: reads '3/8 of 24' as 24 ÷ 3, makes 3 groups of 8 instead of 8 groups of 3, and reports 8. Taking 3 single counters is a different error: treating the numerator as an item count without partitioning.",
+    "shows_as": "Child makes 3 equal groups of 8 and reports 8, using the top number as the divisor. If the child simply grabs 3 single counters, record numerator-as-item-count confusion separately rather than infer that they divided by 3.",
+    "next_move": "Return to the meaning of the denominator: it says how many equal shares. Rebuild with 'how many equal groups does /8 mean?' before touching the numerator."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Stops after one step: finds the unit fraction (24 ÷ 8 = 3) and offers 3 as the answer, not multiplying by the numerator",
+    "shows_as": "Child correctly makes 8 groups of 3 then reports '3' — the division is right but the second step is dropped",
+    "next_move": "Do not reteach division of sets — scaffold the second step only: 'that's 1/8; the question asks for 3/8 — how many of those groups?' Point back at the numerator's job."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Multiplies the whole by the numerator: computes 24 × 3 = 72, giving an answer larger than the starting quantity",
+    "shows_as": "Child reports the numerator product alone (24 × 3 = 72) without completing the denominator division or explaining equivalent fraction reasoning. Multiplying first is not itself an error: 24 × 3 ÷ 8 = 9 is valid when both operations are completed and justified.",
+    "next_move": "Trigger the plausibility check first ('can 3/8 of 24 be more than 24?'), then rebuild the divide-first step with the bar model."
+   }
+  ]
+ },
+ {
+  "id": "mt_NoB20kVa4w",
+  "name": "Fractions on a number line (age 8+)",
+  "domain": "Fractions",
+  "ages": [
+   8,
+   12
+  ],
+  "description": "Represent fractions on a number line: partition the interval 0 to 1 into b equal parts to locate 1/b, then mark off a lengths of 1/b from 0 to locate a/b",
+  "evidence": [
+   "Partition a 0-to-1 number line into 4 equal parts and mark 1/4",
+   "Explain that each part on the line has size 1/b",
+   "Locate 1/3 and 1/6 on separate number lines",
+   "Locate 3/4 on a number line by counting three 1/4-jumps from 0",
+   "Place 5/6 on a number line and explain the process",
+   "Identify a fraction shown by a point on a pre-partitioned number line"
+  ],
+  "needs": [
+   {
+    "id": "mt_Kr3IyA6m-O",
+    "name": "Fractions on a number line",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_ndGqFPWyen",
+    "name": "Fractions of a whole",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Counts tick marks not intervals — reads the 4th mark as if the marks were the count, or makes 4 interior marks to show fourths",
+    "shows_as": "Off-by-one reading of the point, or partitions with the wrong number of marks when producing",
+    "next_move": "Shade each interval and count LENGTHS from 0 ('how many jumps of the same size?'); make explicit that b equal parts need b−1 interior marks"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Whole-number placement — puts 3/4 between 3 and 4, treating the fraction as two separate whole numbers",
+    "shows_as": "On the blank line places 3/4 beyond 1, near where 3 or 4 would be",
+    "next_move": "Firmly label 0 and 1; ask 'where is 1? must 3/4 be less than 1 or more?'; place it inside 0–1"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Treats the whole drawn segment as the unit — ignores the 0–1 labelling and measures a/b as a fraction of the entire picture",
+    "shows_as": "On a line drawn past 1, places 3/4 at three-quarters of the total drawn length rather than of 0–1",
+    "next_move": "Find and mark 1 first; establish that the unit is 0–1, and everything is measured against that fixed length whatever the drawing shows"
+   }
+  ]
+ },
+ {
+  "id": "mt_doX1BhmFgk",
+  "name": "Tenths (age 8+)",
+  "domain": "Fractions",
+  "ages": [
+   8,
+   12
+  ],
+  "description": "Count up and down in hundredths; recognise that hundredths arise when dividing an object by 100 or dividing tenths by 10",
+  "evidence": [
+   "Count from 3/100 to 12/100 in hundredths",
+   "Explain that 1/10 ÷ 10 = 1/100",
+   "Place several hundredths on a number line between 0 and 1/10"
+  ],
+  "needs": [
+   {
+    "id": "mt_YzM5goBctT",
+    "name": "Tenths",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Whole-number bias on the denominator: 'a hundredth is bigger than a tenth because 100 is bigger than 10'.",
+    "shows_as": "When asked which is bigger (tier-2 or probe), picks the hundredth; treats a larger denominator as a larger part.",
+    "next_move": "Overlay one hundredth on one tenth so the hundredth is visibly tiny; re-establish that more, smaller parts means each is smaller. Reteach that a tenth is one of ten equal parts of the whole and a hundredth is one of a hundred."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Does not coordinate the nesting — counts to 10 hundredths but treats it as unrelated to 1 tenth ('10 hundredths and 1 tenth are different amounts').",
+    "shows_as": "Cannot give '1 tenth' as another name for 10 hundredths; counts past the boundary without recognising the equivalence.",
+    "next_move": "On the grid, watch ten hundredths rebuild exactly one tenth; count across the boundary naming 10/100 = 1/10 each time. Reteach the ten-for-one structure from tenths."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Believes hundredths can only be made by cutting the whole into 100 directly — 'you can't get hundredths by splitting a tenth' — missing the recursive ×10 structure.",
+    "shows_as": "On the split-a-tenth task, denies the pieces are hundredths or cannot say what they are; sees no link between dividing a tenth and hundredths.",
+    "next_move": "Split a tenth into ten and count how many such pieces fill the whole (100); make the repeatable 'divide by 10 again' action explicit. Reteach the tenfold partition from tenths."
+   }
+  ]
+ },
+ {
+  "id": "mt_CBHwluE6Lp",
+  "name": "Adding Fractions (Same Denominator)",
+  "domain": "Fractions",
+  "ages": [
+   8,
+   13
+  ],
+  "description": "Add and subtract fractions with the same denominator, including results greater than one whole (e.g. 5/8 + 6/8 = 11/8)",
+  "evidence": [
+   "Calculate 3/5 + 4/5 = 7/5 and explain it equals 1 2/5",
+   "Subtract 2/6 from 5/6",
+   "Solve addition problems where the sum exceeds the whole: 7/8 + 3/8"
+  ],
+  "needs": [
+   {
+    "id": "mt_a1FdAsRKOF",
+    "name": "Simple Fraction Sums",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Adds the denominators too: '3 and 4 is 7, 5 and 5 is 10, so 7/10' — whole-number addition applied to both parts.",
+    "shows_as": "Writes 7/10 (or 10/16 for the second); the denominator changes.",
+    "next_move": "Back to the fixed-unit bar: 3/5 and 4/5 are seven same-size fifth-pieces, so the answer is fifths; only the count grows. Contrast that tenths won't fit the fifths bar."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Thinks a fraction can't be bigger than one whole, so forces the answer — 'you can't have 7/5, so it's 5/7' or 'it just makes 1'.",
+    "shows_as": "Flips the improper fraction (7/5→5/7), caps the answer at 1, or refuses to write 7/5; discomfort when the count exceeds the denominator.",
+    "next_move": "Show the count continuing past the whole on a number line and on two bars — fifths keep coming after 5/5; 7/5 is a real number just past one. Name it explicitly as more than one whole before converting."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Adds correctly but miscounts the re-group: '7/5 = 2 2/5' or '1 3/5' — loses track of how many wholes the denominator makes.",
+    "shows_as": "Correct improper fraction (7/5) but a wrong mixed number; the addition is sound, only the conversion slips.",
+    "next_move": "Do not reteach adding — it's correct. Scaffold the conversion on the model: how many fifths make ONE whole? So how many wholes are in 7/5, and what's left over? Count the whole-groups on the bar."
+   }
+  ]
+ },
+ {
+  "id": "mt_W17Kbwm0-u",
+  "name": "Decimal & Percent Notation",
+  "domain": "Fractions",
+  "ages": [
+   8,
+   13
+  ],
+  "description": "Read, write, and use decimal and percentage notation correctly — decimal, decimal point, tenths, hundredths, thousandths, percentage, per cent, % symbol, convert, terminating decimal — and understand the relationships between fractions, decimals, and percentages as three ways of expressing the same value",
+  "evidence": [
+   "Read and write decimal numbers correctly, identifying the value of each digit (ones, tenths, hundredths)",
+   "Use the % symbol correctly and explain that per cent means 'out of 100'",
+   "Convert between simple fractions, decimals, and percentages (e.g. 1/2 = 0.5 = 50%) and explain why they are equal"
+  ],
+  "needs": [],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Reads decimals as digit strings — '0.09 is point oh nine', '0.5 is point five' — with no place-value meaning.",
+    "shows_as": "Reads decimals digit-by-digit; cannot say which fraction 0.09 or 0.5 is.",
+    "next_move": "Model place-value reading ('nine hundredths', 'five tenths') and tie each to the hundred square / place-value chart; have the child re-read in those terms. Reteach in place (no prerequisite gap named)."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Treats fraction, decimal and percentage as different, unrelated things — does not accept 1/2, 0.5 and 50% as the same value.",
+    "shows_as": "Gives one form but cannot supply the others for the same amount, or denies they are equal.",
+    "next_move": "Show all three on one shaded hundred square / number line so they name one point; practise stating a single quantity three ways. Reteach in place."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Misuses percentage notation — says '9% = £37.80' or '9% means 9', dropping the base.",
+    "shows_as": "Writes/says the percentage as a bare value without 'of the whole'; treats the % number as an absolute.",
+    "next_move": "Insist on 'X% OF N' phrasing; per cent is parts per hundred OF a quantity; contrast '9%' with '9% of £420'. Reteach in place."
+   }
+  ]
+ },
+ {
+  "id": "mt_TqDq6jyOmL",
+  "name": "Decimal equivalents of tenths and hundredths",
+  "domain": "Fractions",
+  "ages": [
+   8,
+   13
+  ],
+  "description": "Recognise and write decimal equivalents of any number of tenths or hundredths (e.g. 3/10 = 0.3, 27/100 = 0.27)",
+  "evidence": [
+   "Write 7/10 as 0.7 and vice versa",
+   "Convert 45/100 to 0.45",
+   "Place 0.3 and 3/10 at the same point on a number line"
+  ],
+  "needs": [
+   {
+    "id": "mt_aPBzD28_mT",
+    "name": "The three digits of a three-digit number",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_doX1BhmFgk",
+    "name": "Tenths (age 8+)",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_ndGqFPWyen",
+    "name": "Fractions of a whole",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_W17Kbwm0-u",
+    "name": "Decimal & Percent Notation",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Drops the placeholder zero — writes 7/100 as 0.7 (or reads 0.07 as 7/10), mapping the numerator straight after the point regardless of the denominator.",
+    "shows_as": "Writes 0.7 for 7/100; converts 3/10 and 3/100 to the same decimal.",
+    "next_move": "Use the place-value chart / hundredths grid to show 7 hundredths sits in the second place, needing a zero in the tenths place; contrast 3/10 = 0.3 with 3/100 = 0.03. Reteach that place fixes the denominator (hundredths)."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Treats the decimal and the fraction as different numbers — '0.3 and 3/10 aren't the same, one's a decimal and one's a fraction'.",
+    "shows_as": "On tier-2, says they are different, or places 0.3 and 3/10 at different points.",
+    "next_move": "Put 0.3, 0.30 and 3/10 on the same number line and same shaded grid so all name one point/quantity. Reteach that decimal and fraction are two notations for the same value."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Reads the digits after the point as an ordinary whole number — '0.27 means twenty-seven' — so cannot map it to 27 hundredths or see its size.",
+    "shows_as": "Reads 0.27 as 'twenty-seven'; when writing 0.27 as a fraction gives something other than 27/100, or cannot place it between 0 and 1.",
+    "next_move": "Read decimals in place-value language ('twenty-seven hundredths') and locate on the hundredths grid; the two digits are 2 tenths and 7 hundredths, not the number 27."
+   }
+  ]
+ },
+ {
+  "id": "mt_4Km38F4L-6",
+  "name": "Fractions of a whole (age 10+)",
+  "domain": "Fractions",
+  "ages": [
+   8,
+   13
+  ],
+  "description": "Interpret a fraction as division of the numerator by the denominator (a/b = a ÷ b); solve word problems involving division of whole numbers leading to fractional or mixed-number answers",
+  "evidence": [
+   "Explain that 3/4 means 3 ÷ 4 and verify by showing 3/4 × 4 = 3",
+   "Solve: '9 people share a 50-pound sack equally — how many pounds each?' and express the answer as 5 5/9",
+   "Use a visual model to show that sharing 3 wholes among 4 people gives each person 3/4"
+  ],
+  "needs": [
+   {
+    "id": "mt_TgHxujL81r",
+    "name": "Multiplying fractions",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_WsM4EmdOLe",
+    "name": "Division with remainders (age 10+)",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "'You can't share 3 among 4 — there aren't enough bars', so declares it impossible or flips it to 4 ÷ 3 = 1⅓",
+    "shows_as": "Says 3 ÷ 4 can't be done, or gives 1⅓ by dividing the larger by the smaller",
+    "next_move": "Return to the sharing engine: cut each of the 3 bars into 4 and deal them out; everyone gets 3 quarters, so 3 ÷ 4 is defined and equals 3/4. Contrast with 4 ÷ 3 to show direction matters."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Gives 3/4 but cannot connect it to division — 'it just means 3 parts out of 4', with no link to 3 ÷ 4 and no way to check",
+    "shows_as": "Correct tier-1 answer, but tier-2 reason is 'three shaded of four' and the child cannot say it is 3 ÷ 4 or verify with × 4",
+    "next_move": "Show the sharing produces the SAME 3/4 as the division; verify 3/4 × 4 = 3 to link the two views."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Stops at a whole-number remainder for the sack problem — '5 remainder 5' — and cannot express the leftover as 5/9",
+    "shows_as": "On the 50 ÷ 9 probe, writes '5 r5' or '5.5' and treats the remainder as un-shareable",
+    "next_move": "Share the leftover 5 pounds among the 9 people: that is 5/9 each, so 5 5/9. The remainder is itself a division."
+   }
+  ]
+ },
+ {
+  "id": "mt_70qDTI14td",
+  "name": "Adding and subtracting mixed numbers",
+  "domain": "Fractions",
+  "ages": [
+   9,
+   11
+  ],
+  "description": "Add and subtract mixed numbers with like denominators, including by converting to improper fractions or using properties of operations",
+  "evidence": [
+   "Calculate 2 3/5 + 1 4/5 and express as a mixed number",
+   "Subtract 3 1/4 from 5 3/4",
+   "Solve 4 2/6 − 1 5/6 by regrouping the whole number"
+  ],
+  "needs": [
+   {
+    "id": "mt_o_p-3tCxiM",
+    "name": "Mixed numbers and improper fractions",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_VgOePicFYK",
+    "name": "Fraction Addition Concepts",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Never borrows in subtraction: subtracts the smaller fraction from the larger in each column regardless of order — 4 2/6 − 1 5/6 → 3 3/6, taking |2−5| = 3 sixths",
+    "shows_as": "Answer 3 3/6 (or 3 1/2); the working shows 5/6−2/6 with no exchange of a whole",
+    "next_move": "Make the exchange physical — trade one whole for 6/6 so there are 8 sixths to subtract from — or switch to improper fractions (26/6 − 11/6), which removes the borrow altogether"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Adds across the fraction parts: 3/5 + 4/5 → 7/10, adding numerators AND denominators",
+    "shows_as": "The fraction part of the sum has a changed denominator (7/10 rather than 7/5); the whole numbers may be added correctly",
+    "next_move": "Return to fifths as a fixed unit — three fifths and four fifths is seven fifths — on a locked bar; re-establish joining same-size parts before regrouping"
+   },
+   {
+    "kind": "performance",
+    "pattern": "Leaves the answer with an improper fraction part: 2 3/5 + 1 4/5 → 3 7/5, not regrouping the 7/5 into 1 2/5",
+    "shows_as": "Answer written as 3 7/5 (numerator ≥ denominator in a mixed number); the addition itself is sound",
+    "next_move": "Scaffold, don't reteach — prompt 'is 7/5 more than a whole? then tidy it into the whole-number part'; the child already added correctly"
+   }
+  ]
+ },
+ {
+  "id": "mt_ZLqYE7la4Z",
+  "name": "Addition and subtraction word problems",
+  "domain": "Fractions",
+  "ages": [
+   9,
+   11
+  ],
+  "description": "Solve word problems involving addition and subtraction of fractions with like denominators, using visual models and equations",
+  "evidence": [
+   "A jug contains 3/4 litre of juice; 2/4 litre is poured out — how much remains?",
+   "Two pieces of ribbon are 2 3/8 and 1 5/8 inches — what is their total length?",
+   "Draw a fraction model to represent and solve a fraction word problem"
+  ],
+  "needs": [
+   {
+    "id": "mt_70qDTI14td",
+    "name": "Adding and subtracting mixed numbers",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Adds across when combining: 2 3/8 + 1 5/8 → 3 8/16 (adds numerators and denominators of the fraction parts)",
+    "shows_as": "The fraction part of the total has a changed denominator (8/16); whole numbers may be added correctly",
+    "next_move": "Re-anchor eighths as a fixed unit on a locked bar — three eighths and five eighths is eight eighths — before regrouping to a whole"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Chooses the wrong operation: adds when the story says pour out (a), or subtracts when it says combine (b) — the situation is not read as join vs separate",
+    "shows_as": "(a) answered 5/4 (added), or (b) answered by subtracting; the picture, if drawn, does not match the words",
+    "next_move": "Draw the action first — juice leaving the jug, or ribbons laid together — and name 'take away' or 'combine' before writing the operation"
+   },
+   {
+    "kind": "performance",
+    "pattern": "Leaves the crossing sum unregrouped: reports 3 8/8 for (b) rather than 4",
+    "shows_as": "Answer 3 8/8 (a whole worth of eighths left in the fraction slot); the addition is otherwise correct",
+    "next_move": "Scaffold — 'how much is 8/8? then add it to the whole part' — the child added correctly and only needs to tidy"
+   }
+  ]
+ },
+ {
+  "id": "mt_Vi4Vo5xs_g",
+  "name": "Decimals for Tenths & Hundredths",
+  "domain": "Fractions",
+  "ages": [
+   9,
+   11
+  ],
+  "description": "Use decimal notation for fractions with denominators 10 or 100; read and write decimal numbers as fractions (e.g. 0.62 = 62/100, 0.71 = 71/100)",
+  "evidence": [
+   "Rewrite 0.62 as 62/100",
+   "Write 3/10 as 0.3 and locate on a number line",
+   "Read 0.07 and express as 7/100"
+  ],
+  "needs": [
+   {
+    "id": "mt_NaqEP8xDhZ",
+    "name": "Converting tenths to hundredths",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_TqDq6jyOmL",
+    "name": "Decimal equivalents of tenths and hundredths",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_W17Kbwm0-u",
+    "name": "Decimal & Percent Notation",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Drops the placeholder zero — reads 0.07 as 7/10, or writes 9/100 as 0.9 — mapping the digit straight after the point.",
+    "shows_as": "0.07 → 7/10; 9/100 → 0.9.",
+    "next_move": "Use the place-value chart / grid: the 9 belongs in the hundredths (second) place, so a zero holds the tenths place; contrast 9/10 = 0.9 with 9/100 = 0.09. Reteach that place fixes the denominator."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Forces one denominator on every decimal — writes 0.4 as 4/100 (or 40/1000), ignoring the number of places.",
+    "shows_as": "0.4 → 4/100; treats every decimal as hundredths regardless of length.",
+    "next_move": "Read the final place aloud: 0.4 ends in the tenths place, so 4/10; shade 4 columns vs 4 squares to contrast. Reteach reading the denominator from the last place."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Adds an unneeded zero — over-applies 'hundredths means two places' and writes 3/10 as 0.03.",
+    "shows_as": "3/10 → 0.03; inserts a placeholder where none is needed.",
+    "next_move": "Contrast 3/10 = 0.3 (one place) with 3/100 = 0.03 (two places) on the chart; the placeholder is needed only when the denominator has more zeros than the numerator has digits. Reteach the place–denominator link."
+   }
+  ]
+ },
+ {
+  "id": "mt_o_p-3tCxiM",
+  "name": "Mixed numbers and improper fractions",
+  "domain": "Fractions",
+  "ages": [
+   9,
+   11
+  ],
+  "description": "Recognise mixed numbers and improper fractions; convert from one form to the other (e.g. 2/5 + 4/5 = 6/5 = 1 1/5)",
+  "evidence": [
+   "Convert 11/4 to 2 3/4",
+   "Convert 3 2/5 to 17/5",
+   "Write 6/5 + 4/5 = 10/5 = 2 as both improper fraction and whole number"
+  ],
+  "needs": [
+   {
+    "id": "mt_09sySPqM9Z",
+    "name": "Fractions as sums of unit fractions",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_AYzE1EAvI0",
+    "name": "Fractions of a whole (age 8+)",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_vKcxX6iNOA",
+    "name": "Fraction Notation",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Mixed→improper adds the whole number to the numerator: 3⅖ → (3 + 2)/5 = 5/5",
+    "shows_as": "Writes 5/5 (or 5 over 5) for 3⅖; adds 3 + 2",
+    "next_move": "Rebuild 3 wholes as fifths on the bar: one whole is 5 fifths, not 1, so 3 wholes = 15 fifths. Then add the 2."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Multiplies the whole by the denominator but forgets to add the numerator (15/5), or concatenates the digits (32/5)",
+    "shows_as": "Writes 15/5 (dropped the +2) or 32/5 (glued 3 and 2); the × b step is present but the +a step is missing or mis-executed",
+    "next_move": "Scaffold the two steps ('three wholes make fifteen fifths… now add the two more fifths'); the method is nearly there — do not reteach the concept."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Improper→mixed miscounts the wholes: 11/4 → 3¾, or subtracts (11 − 4) to get the numerator",
+    "shows_as": "Reports the wrong number of wholes, or manipulates 11 and 4 by subtracting rather than grouping into fours",
+    "next_move": "Group the eleven quarters into fours on the bar: two complete groups (2 wholes) with three quarters left."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Believes an improper fraction is 'not allowed' — calls 11/4 a mistake or insists everything must be written as a mixed number",
+    "shows_as": "Says a top-heavy fraction is wrong, or refuses to accept 17/5 as a valid answer",
+    "next_move": "Iterate unit fractions past the whole on a number line to show 11/4 is a real, legitimate number that simply sits past 1."
+   }
+  ]
+ },
+ {
+  "id": "mt_NaqEP8xDhZ",
+  "name": "Converting tenths to hundredths",
+  "domain": "Fractions",
+  "ages": [
+   9,
+   12
+  ],
+  "description": "Express a fraction with denominator 10 as an equivalent fraction with denominator 100 and use this to add fractions with denominators 10 and 100 (e.g. 3/10 + 4/100 = 34/100)",
+  "evidence": [
+   "Rewrite 7/10 as 70/100",
+   "Calculate 3/10 + 4/100 = 34/100",
+   "Explain why 5/10 = 50/100 using a hundredths grid"
+  ],
+  "needs": [
+   {
+    "id": "mt_doX1BhmFgk",
+    "name": "Tenths (age 8+)",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_ebPelt-qAl",
+    "name": "Equivalent fractions (age 9+)",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Adds across both denominators: 'three tenths plus four hundredths is seven over a hundred-and-ten' — combines numerators and denominators as if they were whole numbers",
+    "shows_as": "Writes 7/110 (or 7/100) without converting; on the grid, shades correctly but then ignores the shading and just adds the written numbers",
+    "next_move": "Return to the grid and count: one column is ten squares, so 3/10 covers thirty squares. You can only add once the pieces are the same size. Rebuild the equivalence 3/10 = 30/100 before re-adding."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Treats 3/10 as three hundredths — shades three single squares for 3/10 and reports 7/100",
+    "shows_as": "Shades three tiny squares (not three columns) for 3/10; treats a tenth and a hundredth as the same-sized piece",
+    "next_move": "Lay a tenth-strip beside a single hundredth-square and ask how many small squares fit in the strip; rebuild the column-of-ten before returning to the sum."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Converts correctly but miscounts the squares when tallying (loses track counting in tens then ones)",
+    "shows_as": "Method is sound — three columns plus four squares — but the reported total is off by a small amount (e.g. says 33 or 35)",
+    "next_move": "Scaffold the count ('ten, twenty, thirty… thirty-one, two, three, four'); do not reteach the concept — the idea is held, the count slipped."
+   }
+  ]
+ },
+ {
+  "id": "mt_sA2OvTiech",
+  "name": "Decimals to three places",
+  "domain": "Fractions",
+  "ages": [
+   9,
+   12
+  ],
+  "description": "Solve problems involving numbers with up to three decimal places",
+  "evidence": [
+   "Calculate the total of three measurements: 1.234 m + 0.567 m + 2.199 m",
+   "A bottle holds 1.5 litres; 0.375 l is poured out — how much remains?",
+   "Find two numbers with 3 d.p. that add to make 1"
+  ],
+  "needs": [
+   {
+    "id": "mt_933BohS9BH",
+    "name": "Comparing Decimals",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_Ii1hV4V5ql",
+    "name": "Rounding hundredths to whole numbers or tenths",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Right-justifies ragged decimals instead of aligning the point — lines up 1.234, 0.567, 2.199 by their last digits",
+    "shows_as": "Columns don't match place value; the sum is the wrong size (not near 4)",
+    "next_move": "Align on the decimal point and pad shorter numbers with zeros so tenths sit under tenths, thousandths under thousandths."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Fails to pad and borrow across the point — tackles 1.5 − 0.375 without rewriting 1.500, botching the borrow",
+    "shows_as": "Answer like 1.175 or 1.235; leaves 1.5 as two digits and cannot subtract thousandths from nothing",
+    "next_move": "Rewrite 1.5 as 1.500, then subtract with borrowing across the hundredths and tenths just as in whole-number subtraction."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Complement-to-1 error — completes each column to 10 independently (0.375 + 0.725) or ignores the 3-d.p. requirement (0.4 + 0.6)",
+    "shows_as": "The chosen pair does not total exactly 1.000, or is not to three decimal places",
+    "next_move": "Find the complement by subtracting from 1.000 (1.000 − 0.375 = 0.625) and check by adding; stress the whole is 1.000, not 0.999 or ten in each column."
+   }
+  ]
+ },
+ {
+  "id": "mt_HJA2Oz-Zh1",
+  "name": "Fractions of a whole (age 9+)",
+  "domain": "Fractions",
+  "ages": [
+   9,
+   12
+  ],
+  "description": "Solve word problems involving multiplication of a fraction by a whole number using visual models and equations",
+  "evidence": [
+   "Each person eats 3/8 of a pizza and there are 5 people — how many pizzas are needed?",
+   "A ribbon is cut into pieces of 2/3 metre; how long are 4 pieces altogether?",
+   "Between what two whole numbers does 6 × 3/4 lie?"
+  ],
+  "needs": [
+   {
+    "id": "mt_TgHxujL81r",
+    "name": "Multiplying fractions",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Multiplies the denominator as well: 4 × 2/3 → 8/12 (scales the unit along with the count)",
+    "shows_as": "Product has a changed denominator (8/12 rather than 8/3); often then 'simplified' to 2/3",
+    "next_move": "Return to repeated groups — four lots of 2/3 is 2/3 + 2/3 + 2/3 + 2/3 — on a number line so only the count of thirds grows; the third stays the unit"
+   },
+   {
+    "kind": "performance",
+    "pattern": "Leaves the answer as an improper fraction with no contextual meaning, or fails to round 'pizzas needed' up: reports 15/8 or 1 7/8 as the number to buy",
+    "shows_as": "Computation correct but the buy-quantity is given as a fraction/mixed number rather than 2 whole pizzas",
+    "next_move": "Scaffold — 'you can't buy part of a pizza; how many whole ones cover 1 7/8?' — the multiplication is sound, only the interpretation is missing"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Adds instead of multiplies, or chooses the wrong operation: 3/8 + 5, because the repeated-groups structure is not read",
+    "shows_as": "An addition of the whole and the fraction, or an answer near 5 3/8; no repeated-groups working",
+    "next_move": "Draw the groups first — 5 people each with 3/8 — and name it as 5 lots of 3/8 before writing ×"
+   }
+  ]
+ },
+ {
+  "id": "mt_TgHxujL81r",
+  "name": "Multiplying fractions",
+  "domain": "Fractions",
+  "ages": [
+   9,
+   12
+  ],
+  "description": "Understand a/b as a multiple of 1/b; multiply proper fractions and mixed numbers by whole numbers, supported by visual models (e.g. 3 × 2/5 = 6/5 = 1 1/5)",
+  "evidence": [
+   "Calculate 4 × 3/8 using repeated addition or the rule n × a/b = (n×a)/b",
+   "Multiply 2 1/3 × 3 and express as a mixed number",
+   "Use a visual model to show why 5 × 1/4 = 5/4"
+  ],
+  "needs": [
+   {
+    "id": "mt_09sySPqM9Z",
+    "name": "Fractions as sums of unit fractions",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Multiplies the denominator as well as the numerator: '4 times 3 is 12, 4 times 8 is 32, so 12/32' — applies the whole number to both parts.",
+    "shows_as": "Writes 12/32 (or reduces it back to 3/8); the denominator changes when it shouldn't.",
+    "next_move": "Return to repeated addition on a number line: 4 × 3/8 is four hops of three-eighths; the eighth (the unit) never changes, only how many. Contrast 12/32 = 3/8 — the answer didn't grow, so it can't be four lots."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Incompletely distributes over the mixed number: '2 1/3 times 3 is 6 1/3' — multiplies the whole part but leaves the fraction part unmultiplied.",
+    "shows_as": "Answer keeps the original fraction part (6 1/3) instead of tripling it; only the 2 was multiplied.",
+    "next_move": "Show three whole 2 1/3 bars: three 2s AND three thirds; or convert to 7/3 first and multiply. Emphasise every part is copied three times."
+   }
+  ]
+ },
+ {
+  "id": "mt_-V7EnqU7gG",
+  "name": "Adding fractions (different denominators)",
+  "domain": "Fractions",
+  "ages": [
+   9,
+   13
+  ],
+  "description": "Add and subtract fractions with denominators that are multiples of the same number by finding a common denominator",
+  "evidence": [
+   "Calculate 1/3 + 1/6 by converting to sixths: 2/6 + 1/6 = 3/6 = 1/2",
+   "Calculate 3/4 − 1/8 by converting to eighths",
+   "Add 2/5 + 3/10 and simplify the answer"
+  ],
+  "needs": [
+   {
+    "id": "mt_ebPelt-qAl",
+    "name": "Equivalent fractions (age 9+)",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_VgOePicFYK",
+    "name": "Fraction Addition Concepts",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Adds across the unlike denominators: '1 and 1 is 2 on top, 3 and 6 is 9 on the bottom, so 2/9' — treats the two denominators as things to combine.",
+    "shows_as": "Writes 2/9 (or 2/12 for the second, combining 4 and 8); no common denominator is sought.",
+    "next_move": "Use strips/circles that only combine when parts match: thirds and sixths can't be added until the third is recut into sixths. Add an estimation check — 1/3 + a bit must exceed 1/3, so 2/9 (which is less than 1/3) can't be right."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Renames the denominator but not the numerator: '1/3 becomes 1/6, so 1/6 + 1/6 = 2/6' — just inserts the larger denominator.",
+    "shows_as": "Converts 1/3 to 1/6 (numerator unchanged); the equivalent fraction is wrong before adding.",
+    "next_move": "Rebuild the equivalence on a model: cutting each third in two makes the one piece become TWO sixth-pieces, so 1/3 = 2/6 — the top must double when the bottom doubles. Contrast 1/6 (too small) against 1/3 on the strip."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Combines correctly but leaves the answer unsimplified: writes 3/6 (or doesn't reduce), not recognising 1/2.",
+    "shows_as": "Correct unsimplified result (3/6); the operation is right, only the final simplest-form step is missing.",
+    "next_move": "Do not reteach adding — it's correct. Prompt: 'is 3/6 finished, or can you write it with smaller numbers?' Check on the strip that 3/6 and 1/2 are the same length."
+   }
+  ]
+ },
+ {
+  "id": "mt_933BohS9BH",
+  "name": "Comparing Decimals",
+  "domain": "Fractions",
+  "ages": [
+   9,
+   13
+  ],
+  "description": "Compare two decimals to hundredths (or up to three decimal places) by reasoning about size using place-value understanding; record with >, =, <",
+  "evidence": [
+   "Compare 0.45 and 0.405 and explain which is greater",
+   "Order 3.142, 3.14, 3.2 from smallest to largest",
+   "Justify that 0.7 = 0.70 = 0.700 using place-value reasoning"
+  ],
+  "needs": [
+   {
+    "id": "mt_IegHBHERVa",
+    "name": "Comparing decimals with matching precision (up to two places)",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_kdWoAel3Zl",
+    "name": "Thousandths and their decimal equivalents",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Longer-is-larger: 'more digits means bigger — 0.38 is more than 0.4 because 38 is bigger than 4', treating the digits after the point as a whole number.",
+    "shows_as": "Ranks 0.312 and/or 0.38 as the largest; orders by digit count rather than by tenths.",
+    "next_move": "Show the length model — 0.38 is shorter than 0.4 — and reason in place value: '0.38 is 3 tenths 8 hundredths, less than 4 tenths'. Use ragged decimals; name and inhibit the whole-number rule. Reteach comparison of same-length decimals first."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Shorter-is-larger (fraction-thinking): 'the shorter one is bigger — 0.4 beats 0.87 because sharing among 4 gives more than among 87', reading 0.4 as 1/4 and 0.87 as 1/87.",
+    "shows_as": "Picks the shorter decimal as larger and justifies with a sharing/denominator analogy.",
+    "next_move": "Separate decimal place value from denominator-size reasoning: 0.4 is four tenths, 0.87 is eight tenths and seven hundredths, so 0.87 is bigger; show both on the length model. Reteach decimal comparison from place value."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Shorter-is-larger (tenths>hundredths): 'tenths are bigger than hundredths, so 0.4 is bigger than 0.87' — over-applying a partial truth.",
+    "shows_as": "Correct on pure tenth-vs-hundredth cases but wrong when the hundredths total exceeds the tenths gap (0.4 vs 0.87); may also mis-order fractions by denominator.",
+    "next_move": "Compare place by place from the left: 0.87 has more tenths than 0.4, so it wins before hundredths matter; grids/length model make it visible. Reteach highest-place-first comparison."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Annexing a zero changes the value — '0.7 and 0.70 are different, 0.70 is bigger (or smaller)'.",
+    "shows_as": "On the tier-2 question, denies 0.7 = 0.70.",
+    "next_move": "Show 7 tenths = 70 hundredths on a grid and equal lengths on the line; trailing zeros fill to equal length without changing size. Reteach place-value equivalence."
+   }
+  ]
+ },
+ {
+  "id": "mt_ebPelt-qAl",
+  "name": "Equivalent fractions (age 9+)",
+  "domain": "Fractions",
+  "ages": [
+   9,
+   13
+  ],
+  "description": "Explain why a fraction a/b is equivalent to (n×a)/(n×b) using visual models; use this principle to recognise and generate equivalent fractions, including tenths and hundredths",
+  "evidence": [
+   "Use a fraction strip to show 2/3 = 4/6 = 6/9",
+   "Explain that multiplying numerator and denominator by the same number gives an equivalent fraction because the size of the whole is unchanged",
+   "Generate three fractions equivalent to 3/5 and verify with diagrams"
+  ],
+  "needs": [
+   {
+    "id": "mt_Ep7TDFuYUa",
+    "name": "Equivalent fractions on a number line",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_FP-mjXaq3B",
+    "name": "Equivalent fractions (age 8+)",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Additive equivalence — 'you can add the same number to top and bottom and it stays equal, so 2/3 = 3/4'",
+    "shows_as": "Endorses Sam, or says both methods are fine",
+    "next_move": "Place 2/3 and 3/4 on one number line to show different points; contrast splitting each part (×) with shifting the amount (+)"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Whole-number bias — 'Jo changed it: 4/6 is bigger than 2/3 because 4>2 and 6>3'",
+    "shows_as": "Says the value grew after multiplying both parts",
+    "next_move": "Overlay 2/3 and 4/6 on strips / a shared line — same length, same point; multiplying by 2/2 is multiplying by 1"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Multiplying only one part — thinks doubling just the top (or just the bottom) gives an equivalent",
+    "shows_as": "When asked to check or generate another case, changes one part only",
+    "next_move": "Show on the model that splitting each part changes the count of shaded parts AND the total — both numbers must move together"
+   }
+  ]
+ },
+ {
+  "id": "mt_VgOePicFYK",
+  "name": "Fraction Addition Concepts",
+  "domain": "Fractions",
+  "ages": [
+   9,
+   13
+  ],
+  "description": "Understand addition and subtraction of fractions as joining and separating parts; decompose a fraction into a sum of fractions with the same denominator in more than one way",
+  "evidence": [
+   "Show that 3/8 = 1/8 + 1/8 + 1/8 and also 3/8 = 1/8 + 2/8",
+   "Write two different decompositions of 5/6",
+   "Use a visual model to justify a decomposition of 2 1/8 into whole-number and fraction parts"
+  ],
+  "needs": [
+   {
+    "id": "mt_09sySPqM9Z",
+    "name": "Fractions as sums of unit fractions",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_CBHwluE6Lp",
+    "name": "Adding Fractions (Same Denominator)",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Alters the denominators when decomposing: '5/6 is 2/3 + 3/3 because 2 and 3 make 5, and 3 and 3 make 6' — a reverse add-across, so the parts don't total 5/6.",
+    "shows_as": "Offers a 'decomposition' whose pieces don't share the denominator 6 (2/3+3/3, 1/2+2/4); checking the sum gives the wrong total.",
+    "next_move": "Return to unit-fraction building blocks: 5/6 is five one-sixths, so every piece of it must be measured in sixths; rebuild the sum from sixth-pieces on a bar and check the total length."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Treats a mixed number's whole and fraction as unrelated: writes 2 1/8 as '2/8 + 1/8' or can't count the wholes in eighths, so never reaches 17/8.",
+    "shows_as": "Cannot express 2 1/8 as a single count of eighths; the '2' is ignored or mis-scaled (2/8 instead of 16/8).",
+    "next_move": "Show the two whole bars each as 8/8 on the model, then join the extra 1/8: 8/8 + 8/8 + 1/8 = 17/8; count the whole-groups of eight before writing the numeric conversion."
+   }
+  ]
+ },
+ {
+  "id": "mt_4ubP_RMg9o",
+  "name": "Percentage and decimal equivalents",
+  "domain": "Fractions",
+  "ages": [
+   9,
+   13
+  ],
+  "description": "Solve problems requiring knowledge of percentage and decimal equivalents of 1/2, 1/4, 1/5, 2/5, 4/5 and fractions with denominators that are multiples of 10 or 25",
+  "evidence": [
+   "State that 1/5 = 20% = 0.2 and use this to find 20% of 60",
+   "Convert 3/4 to 75% and to 0.75",
+   "A shop offers 25% off a £40 item — what is the sale price?"
+  ],
+  "needs": [
+   {
+    "id": "mt_DRlbMok2lT",
+    "name": "Fraction-Decimal Equivalents",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_ZM9mhHsyYZ",
+    "name": "Understanding Percentages",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Base-neglect: 'it's 25% off so that's £25 off' or '20% of 60 is 20' — treats the percentage as a fixed amount not tied to the whole.",
+    "shows_as": "Writes £25 (or a sale price of £15) for the coat, or gives 20 for 1/5 of 60; the number equals the percentage figure regardless of the amount.",
+    "next_move": "Return to per-cent-means-per-hundred on a bar: 25% of £40 vs 25% of £80 side by side so the same percent gives different pounds; rebuild the calculation as a quarter of the actual amount."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Faulty equivalent: converts 1/5 to 0.5 (copies the denominator digit) or thinks 1/5 = 15%, then computes with the wrong value.",
+    "shows_as": "States 1/5 = 0.5 or 1/5 = 15%, or finds 1/5 of 60 as 30 (used 0.5); the conversion itself is wrong before any arithmetic.",
+    "next_move": "Rebuild 1/5 on a hundred-grid: five equal parts of 100 is 20 each, so 1/5 = 20 hundredths = 0.2 = 20%; contrast with 1/2 to break the copy-the-digit habit."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Forgets the context subtract-step: finds 25% of £40 = £10 correctly but gives £10 as the sale price.",
+    "shows_as": "Correct discount (£10) written as the final answer; child computed the percentage but didn't interpret 'off'.",
+    "next_move": "Do not reteach percentages — the calculation is right. Prompt re-reading: 'that's how much comes off; what does the coat cost now?' Model discount-then-remaining on a bar. Scaffold, don't re-teach."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Rote 'divide by 100' with no meaning: divides by 100 and stops, or divides 60 by 20 taking the '20' as the divisor.",
+    "shows_as": "Writes 60 ÷ 100 or 60 ÷ 20 = 3 and presents it as 20% of 60; procedure applied without tracking what the numbers mean.",
+    "next_move": "Anchor the benchmark meaning: 1% = ÷100 (so 60 ÷ 100 = 0.6 is ONE per cent), then 20% = 20 of those = 12; or 20% = 1/5 = ÷5. Connect the divisor to the fraction, not the percentage number."
+   }
+  ]
+ },
+ {
+  "id": "mt_Ii1hV4V5ql",
+  "name": "Rounding hundredths to whole numbers or tenths",
+  "domain": "Fractions",
+  "ages": [
+   9,
+   13
+  ],
+  "description": "Round decimals with two decimal places to the nearest whole number and to one decimal place",
+  "evidence": [
+   "Round 3.47 to the nearest whole number (3) and to 1 d.p. (3.5)",
+   "Round 12.95 to 1 d.p. (13.0) and explain the boundary case",
+   "Estimate 4.83 + 2.17 by rounding each to the nearest whole number"
+  ],
+  "needs": [
+   {
+    "id": "mt_Fl7b8q9pI1",
+    "name": "Rounding tenths to whole numbers",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Double rounding: rounds 3.47 to 3.5 first, then rounds 3.5 up to 4 for the nearest whole",
+    "shows_as": "Answers 4 for 3.47 to the nearest whole, and explains it by first getting 3.5",
+    "next_move": "Round once, straight from the original: to the nearest whole only the tenths digit (4) counts, so 3.47 → 3. Show on the line it never reaches 3.5."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Drops or mishandles the boundary carry: 12.95 → 1dp gives 12.9 or 12.10 instead of 13.0",
+    "shows_as": "Rounds the tenths up but leaves the whole unchanged (12.9), or writes an impossible 12.10",
+    "next_move": "On a 12.9–13.0 line, show 12.95 is nearer 13.0; when the tenth rounds up past 9 it carries into the whole, just like 9 + 1 in whole-number columns."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Uses the wrong deciding digit — looks at the hundredths (7) when rounding 3.47 to a whole, or rounds up because 'there are digits after'",
+    "shows_as": "Rounds 3.47 to a whole by the 7 (→ 4), or cannot say which single digit decides",
+    "next_move": "Identify the place being rounded to and the ONE digit immediately to its right as the sole decider; practise pointing to it before rounding."
+   }
+  ]
+ },
+ {
+  "id": "mt_kdWoAel3Zl",
+  "name": "Thousandths and their decimal equivalents",
+  "domain": "Fractions",
+  "ages": [
+   9,
+   13
+  ],
+  "description": "Recognise and use thousandths; relate them to tenths, hundredths, and their decimal equivalents (e.g. 1/1000 = 0.001, 35/1000 = 0.035)",
+  "evidence": [
+   "Write 0.025 as 25/1000",
+   "Explain that 1 tenth = 100 thousandths",
+   "Place 0.345 on a number line between 0.34 and 0.35"
+  ],
+  "needs": [
+   {
+    "id": "mt_Vi4Vo5xs_g",
+    "name": "Decimals for Tenths & Hundredths",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Whole-number bias: 'a thousandth is bigger than a hundredth because 1000 is bigger than 100'.",
+    "shows_as": "On a comparison probe (0.05 vs 0.005, or 'which is bigger, a hundredth or a thousandth') picks the thousandth; treats a larger denominator as a larger part.",
+    "next_move": "Lay one thousandth against one hundredth so the thousandth is visibly tiny; re-establish 'more, smaller parts means each is smaller'. Reteach the tenfold place structure from tenths/hundredths."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Placeholder error: writes 25 thousandths as 0.25 (or 0.0025) rather than 0.025.",
+    "shows_as": "Writes 0.25 for 25/1000; does not fill the tenths place with a zero.",
+    "next_move": "Use the place-value chart — thousandths is the third place, so 25 occupies hundredths and thousandths with a zero in tenths; contrast 25/100 = 0.25 with 25/1000 = 0.025. Reteach place-fixes-the-value."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Miscoordinates the nesting: says there are 10 thousandths in a tenth (one ×10 step) instead of 100 (two steps).",
+    "shows_as": "Answers '10' for thousandths in a tenth; applies a single tenfold step instead of composing two.",
+    "next_move": "Build it in stages — 10 thousandths make a hundredth, and 10 hundredths make a tenth, so 100 thousandths make a tenth; count on the subdivided line. Reteach composing tenfold steps."
+   }
+  ]
+ },
+ {
+  "id": "mt_ZM9mhHsyYZ",
+  "name": "Understanding Percentages",
+  "domain": "Fractions",
+  "ages": [
+   9,
+   13
+  ],
+  "description": "Understand the per cent symbol (%); know that per cent means ‘number of parts per hundred’; write percentages as a fraction with denominator 100 and as a decimal",
+  "evidence": [
+   "Write 35% as 35/100 and as 0.35",
+   "Shade 40% of a 10×10 grid and write the fraction 40/100",
+   "Explain that 100% means the whole, 50% means half"
+  ],
+  "needs": [
+   {
+    "id": "mt_Vi4Vo5xs_g",
+    "name": "Decimals for Tenths & Hundredths",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_W17Kbwm0-u",
+    "name": "Decimal & Percent Notation",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Base-neglect: treats a percentage as a fixed number — 'Jo's right, 50% is 50 / 50% is just a lot' — ignoring the whole it is taken from.",
+    "shows_as": "Agrees with Jo, or gives a single amount for 50% regardless of the base; cannot say '50% of what?'.",
+    "next_move": "Show 50% of two different-sized wholes (20 and 200) on hundred squares so the amounts differ though the proportion is the same; establish '% is always OF a whole'. Reteach the meaning of per cent."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Reads the percentage as a fraction with the number as denominator — '40% means 1/40' (the classic '24% = one twenty-fourth').",
+    "shows_as": "Writes 40% as 1/40 instead of 40/100; connects percentage to fractions but with the wrong denominator.",
+    "next_move": "On the hundred square, 40% is 40 of 100 squares = 40/100; per cent is parts per HUNDRED, so 100 is the denominator. Reteach 'out of 100'."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Percentage–decimal placeholder error: writes a single-digit percentage such as 9% as 0.9 instead of 0.09.",
+    "shows_as": "On single-digit percentages, drops the placeholder (9% → 0.9); 40% → 0.40 may look fine but 5% → 0.5.",
+    "next_move": "Read 0.09 as 'nine hundredths'; 9% = 9/100 sits in the hundredths place, needing a zero in tenths. Reteach decimal notation for hundredths."
+   }
+  ]
+ },
+ {
+  "id": "mt_gx6KQK5-Kx",
+  "name": "Area with Fractions",
+  "domain": "Fractions",
+  "ages": [
+   10,
+   11
+  ],
+  "description": "Find the area of a rectangle with fractional side lengths by tiling with unit-fraction squares; show that the area equals the product of the side lengths",
+  "evidence": [
+   "Tile a 2/3 × 3/4 rectangle with 1/12 squares and count to find area = 6/12 = 1/2",
+   "Explain why the number of unit-fraction tiles equals the product of the two fractions",
+   "Calculate the area of a rectangle with sides 1 1/2 and 2/3 using fraction multiplication"
+  ],
+  "needs": [
+   {
+    "id": "mt_AabJisinfi",
+    "name": "Multiplying fractions (age 10+)",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_eiB3-6pu6a",
+    "name": "Area and perimeter of rectangles",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Reads one tile as 1/7 (or 1/(b+d)): 'three cuts and four cuts, that's seven pieces' — adds the partitions instead of multiplying them",
+    "shows_as": "Names the tile 1/7 rather than 1/12, or gives the product as 5/7 / 5/12; treats the two-way grid as if the cuts combine additively",
+    "next_move": "Go back to the physical grid: count the tiles in ONE unit square out loud (3 across, 4 down → 12) before naming any tile; connect 3×4 to the tile count and to the denominator of the product in mt_AabJisinfi"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Confuses area with perimeter / reads the boundary: counts or measures the edge of the shaded rectangle instead of the interior tiles, or reports side lengths rather than tile count",
+    "shows_as": "Gives an answer tied to the outline (e.g. adds the sides) rather than 6 tiles; when producing, draws the rectangle's edge but does not tile/fill it",
+    "next_move": "Separate 'how far around' from 'how much surface': shade and count the INTERIOR tiles explicitly; re-anchor area = l × w as tiles-that-fill from mt_eiB3-6pu6a before returning to fractional tiles"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Partitions in one direction only when producing: cuts the unit into halves (or fifths) but not both, so the two-dimensional 1/10 tile is never formed for 1/2 × 4/5",
+    "shows_as": "The drawn diagram has parallel strips, not a grid; the child cannot say what one tile is worth or gives 4/5 / 1/2 rather than 4/10",
+    "next_move": "Prompt 'the OTHER side also has to be cut — how many pieces that way?'; have them lay the second set of cuts and re-count the grid tiles before reading the area"
+   }
+  ]
+ },
+ {
+  "id": "mt_rCMdwG-YOE",
+  "name": "Dividing unit fractions and whole numbers",
+  "domain": "Fractions",
+  "ages": [
+   10,
+   11
+  ],
+  "description": "Solve real-world problems involving division of unit fractions by whole numbers and whole numbers by unit fractions, using visual models and equations",
+  "evidence": [
+   "Solve: '3 people share 1/2 lb of chocolate equally — how much each?' (1/6 lb)",
+   "Solve: 'How many 1/3-cup servings in 2 cups of raisins?' (6 servings)",
+   "Create a story context for a given unit-fraction division expression"
+  ],
+  "needs": [
+   {
+    "id": "mt_1PAWhRhpdg",
+    "name": "Dividing by Fractions",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_HJA2Oz-Zh1",
+    "name": "Fractions of a whole (age 9+)",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_ifPDOYvUqm",
+    "name": "Dividing fractions (unit fractions)",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Reverses dividend and divisor in the sharing problem: '3 people, half a pound' → 3 ÷ 1/2 = 6, instead of 1/2 ÷ 3 = 1/6",
+    "shows_as": "Working shows 3 ÷ 1/2 (or answer 6 lb each); the quantity being shared is not identified as the dividend",
+    "next_move": "Ask 'what is actually being cut up and given out?' — the half pound — and model that amount split into 3 on a bar before writing the equation; reteach the partition meaning"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Expects the measurement answer to be smaller than the amount: distrusts or won't produce '6 servings' because 6 is more than 2 cups",
+    "shows_as": "In (b), answers a value below 2 (e.g. 2/3), or hesitates/changes 6 because 'it can't be more than 2'",
+    "next_move": "Fit 1/3-cup portions into the 2 cups and count them physically; name that counting small portions gives many, so the answer exceeds the amount; reteach the how-many-fit meaning"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Chooses the wrong operation — multiplies, or cannot decide — because the story's structure (sharing vs fitting) is not read; the numbers are combined by habit",
+    "shows_as": "Writes 2 × 1/3 or 1/2 × 3; or the invented story for 4 ÷ 1/5 does not match division (e.g. a 'four fifths' multiplication story)",
+    "next_move": "Sort several stories into 'sharing out' vs 'how many fit' before computing any; require a bar model that matches the words; check the invented story by solving it back"
+   }
+  ]
+ },
+ {
+  "id": "mt_VKW8lOcFaw",
+  "name": "Multiplication as scaling",
+  "domain": "Fractions",
+  "ages": [
+   10,
+   11
+  ],
+  "description": "Interpret multiplication as scaling (resizing): compare the size of a product to a factor based on the size of the other factor without computing; explain the effect of multiplying by fractions greater than, equal to, or less than 1",
+  "evidence": [
+   "Predict without calculating whether 3/4 × 7 is greater or less than 7",
+   "Explain why multiplying by 5/3 makes a number larger and multiplying by 2/5 makes it smaller",
+   "Relate multiplying a/b by n/n = 1 to the principle of fraction equivalence"
+  ],
+  "needs": [
+   {
+    "id": "mt_AabJisinfi",
+    "name": "Multiplying fractions (age 10+)",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_ebPelt-qAl",
+    "name": "Equivalent fractions (age 9+)",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_gx6KQK5-Kx",
+    "name": "Area with Fractions",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "'Multiplying always makes the number bigger, so 3/4 × 7 is more than 7' — the primitive multiplication-as-enlargement intuition.",
+    "shows_as": "Predicts 3/4 × 7 > 7, and predicts every multiplier grows the number; reason cites 'times makes bigger'.",
+    "next_move": "Reframe as 'three-quarters OF 7' and show on a stretch model that a <1 multiplier shrinks; ask when multiplying DOES make bigger to surface the multiplier>1 condition."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Over-corrects: 'multiplying by a fraction makes it smaller, so 5/3 × 7 is less than 7' — treats any fraction multiplier as shrinking, ignoring that 5/3 > 1.",
+    "shows_as": "Predicts 5/3 × 7 < 7; reason is 'it's a fraction'.",
+    "next_move": "Compare 5/3 to 1 (it's more than one whole): scaling by more than one grows the quantity; show 5/3 of 7 stretching past 7 on the model. Distinguish 'a fraction' from 'less than 1'."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Thinks multiplying by n/n changes the value because 'you multiplied', not seeing n/n = 1.",
+    "shows_as": "Says 7 × 4/4 (or 3/4 × 2/2) is bigger/smaller than the original rather than equal.",
+    "next_move": "Link to equivalence: 4/4 is one whole, so ×4/4 is ×1 — the value is unchanged, only re-partitioned; show the length holding on the model."
+   }
+  ]
+ },
+ {
+  "id": "mt_1PAWhRhpdg",
+  "name": "Dividing by Fractions",
+  "domain": "Fractions",
+  "ages": [
+   10,
+   12
+  ],
+  "description": "Interpret and compute division of a whole number by a unit fraction (e.g. 4 ÷ 1/5 = 20); use visual models and the relationship between multiplication and division to explain why the quotient is larger than the dividend",
+  "evidence": [
+   "Compute 4 ÷ (1/5) = 20 and explain: 'How many fifths fit in 4 wholes?'",
+   "Create a story context for 6 ÷ (1/4) and solve it",
+   "Verify 4 ÷ (1/5) = 20 by showing 20 × (1/5) = 4"
+  ],
+  "needs": [
+   {
+    "id": "mt_4Km38F4L-6",
+    "name": "Fractions of a whole (age 10+)",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_AabJisinfi",
+    "name": "Multiplying fractions (age 10+)",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_ifPDOYvUqm",
+    "name": "Dividing fractions (unit fractions)",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_TgHxujL81r",
+    "name": "Multiplying fractions",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "'Dividing always makes it smaller, so the answer has to be less than 4' — rejects 20 or writes something under 4 because the result 'feels too big for a division'",
+    "shows_as": "Second tier: insists the answer must be smaller than 4, or changes a correct 20 when challenged; cannot explain the bigger result",
+    "next_move": "Do the measurement act physically — lay 1/5 pieces into 4 wholes and count 20 together — then name the principle: a small divisor means many copies fit, so dividing by a number below 1 grows the count; contrast with 4 ÷ 5"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Divides by the denominator: reads 4 ÷ 1/5 as 4 ÷ 5 = 0.8, treating the unit fraction as the whole number 5",
+    "shows_as": "Answer 0.8 (or 4/5 framed as 'four divided by five'); the 1/5 is handled as '5'",
+    "next_move": "Rebuild what 1/5 IS (one part of a whole split five ways) and re-ask 'how many of THOSE fit in 4?'; anchor fraction-as-a-single-quantity before recomputing"
+   },
+   {
+    "kind": "interference",
+    "pattern": "Confuses division with multiplication: computes 4 × 1/5 = 4/5 because the multiplication is the more familiar recent operation",
+    "shows_as": "Answer 4/5; working shows a multiplication, not a 'how many fit' count",
+    "next_move": "Separate the two questions explicitly — '4 × 1/5 means four fifths; 4 ÷ 1/5 means how many fifths in four' — model both on the same bar so the contrast is visible"
+   }
+  ]
+ },
+ {
+  "id": "mt_lvaSGHwvQ5",
+  "name": "Real-world fraction multiplication",
+  "domain": "Fractions",
+  "ages": [
+   10,
+   12
+  ],
+  "description": "Solve real-world problems involving multiplication of fractions and mixed numbers, using visual fraction models or equations",
+  "evidence": [
+   "Solve: 'A recipe needs 2 1/3 cups of flour; you want to make 1 1/2 batches. How much flour?'",
+   "Draw a fraction model to represent and solve a multiplication word problem",
+   "Check the reasonableness of a fraction product in context using estimation"
+  ],
+  "needs": [
+   {
+    "id": "mt_AabJisinfi",
+    "name": "Multiplying fractions (age 10+)",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_gx6KQK5-Kx",
+    "name": "Area with Fractions",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_VKW8lOcFaw",
+    "name": "Multiplication as scaling",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Incomplete distribution: multiplies the whole parts and the fraction parts only — 2 1/3 × 1 1/2 → (2×1) + (1/3×1/2) = 2 1/6 — omitting the two cross terms",
+    "shows_as": "Answer 2 1/6 (or similar too-small value); working shows only two products, no conversion to improper fractions",
+    "next_move": "Lay out the area with all four regions (or convert both to improper fractions) so the two large cross-term strips are counted; check against the scaling estimate"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Multiplies without converting mixed to improper, or leaves a denominator unchanged / seeks a common denominator (importing add-subtract habits into multiplication)",
+    "shows_as": "A common-denominator step appears in a multiplication, or the mixed numbers are multiplied part-wise with a kept denominator",
+    "next_move": "Convert to improper fractions first (7/3 × 3/2) and recall that multiplication multiplies both denominators and needs no common denominator; contrast with addition"
+   },
+   {
+    "kind": "performance",
+    "pattern": "Skips the reasonableness check — no estimate, so an implausible product (2 1/6, or a value below one batch) is accepted",
+    "shows_as": "No estimate offered; an out-of-range answer reported without doubt",
+    "next_move": "Scaffold the scaling estimate — 'more than one batch, so more than 2 1/3 cups' — and require it before computing; the check, not the arithmetic, is what's missing"
+   }
+  ]
+ },
+ {
+  "id": "mt_14T5yPXUq_",
+  "name": "Adding Fractions (Unlike Denominators)",
+  "domain": "Fractions",
+  "ages": [
+   10,
+   13
+  ],
+  "description": "Add and subtract fractions with unlike denominators (including mixed numbers) by replacing given fractions with equivalent fractions to produce a common denominator",
+  "evidence": [
+   "Compute 2/3 + 5/4 by converting to twelfths: 8/12 + 15/12 = 23/12",
+   "Subtract 1 3/5 from 3 1/4 using a common denominator",
+   "Explain the strategy of finding a common denominator and verify using a visual model"
+  ],
+  "needs": [
+   {
+    "id": "mt_b7T-CjOYUR",
+    "name": "Simplifying Fractions",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_FHIAv6dfhU",
+    "name": "Factors, multiples, and primes",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_o_p-3tCxiM",
+    "name": "Mixed numbers and improper fractions",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_-V7EnqU7gG",
+    "name": "Adding fractions (different denominators)",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Adds across the unlike denominators: '2 and 5 is 7 on top, 3 and 4 is 7 on the bottom, so 7/7 = 1'.",
+    "shows_as": "Writes 7/7 (or similar) for the sum; denominators combined.",
+    "next_move": "Re-partition both fractions to a shared unit on strips; estimate first — 5/4 is already more than 1, so 2/3 + 5/4 must exceed 1, and 7/7 = 1 can't be right."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Finds a common denominator but scales only one numerator (or none): '2/3 + 5/4, common denominator 12, so 2/12 + 15/12' — leaves 2 on top of the renamed 2/3.",
+    "shows_as": "Correct common denominator but a numerator left unscaled (2/12 for 2/3); the equivalence is incomplete.",
+    "next_move": "Rebuild each equivalence on the model — thirds cut into twelfths turn ONE third into FOUR twelfths, so 2/3 = 8/12; the top scales by the same factor as the bottom. Check both conversions before combining."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "In the mixed-number subtraction, subtracts the smaller fraction from the larger regardless of position: does 12/20 − 5/20 in the fraction column and never regroups across the whole.",
+    "shows_as": "Fraction part of the answer is 7/20 (took 5 from 12 the wrong way) or the child is stuck because '5/20 minus 12/20 can't be done'.",
+    "next_move": "Model regrouping a whole: break one whole of 3 1/4 into 20/20 so 3 5/20 becomes 2 25/20, then subtract; or convert both to improper fractions (65/20 − 32/20) to avoid the borrow. Reteach mixed↔improper conversion as the enabling move."
+   }
+  ]
+ },
+ {
+  "id": "mt_PL9VkDwXfh",
+  "name": "Comparing fractions (age 10+)",
+  "domain": "Fractions",
+  "ages": [
+   10,
+   13
+  ],
+  "description": "Compare and order fractions including fractions greater than 1, by converting to common denominators or using benchmarks",
+  "evidence": [
+   "Order 3/4, 7/8, 5/6, and 11/12 from smallest to largest",
+   "Compare 7/5 and 4/3 using common denominators",
+   "Place improper fractions and mixed numbers on a number line in correct order"
+  ],
+  "needs": [
+   {
+    "id": "mt_b7T-CjOYUR",
+    "name": "Simplifying Fractions",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_SXbZ3bC9z7",
+    "name": "Comparing fractions (age 9+)",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Whole-number bias — 'bigger numbers make a bigger fraction', ranking by digit size ('11/12 is biggest because 11 and 12 are the biggest numbers')",
+    "shows_as": "Justifies the order by the size of the digits rather than the value; gets 2/3 vs 2/5 wrong (picks 2/5) when probed",
+    "next_move": "Use a common denominator or same-size-pieces reasoning: more parts of the same size is more, but bigger denominators make smaller pieces. Order by value, not digits."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Compares numerators and denominators separately — '7 > 4 and 5 > 3, so 7/5 > 4/3'",
+    "shows_as": "Treats top and bottom as two independent comparisons; the method fails on pairs where the two comparisons disagree",
+    "next_move": "Rewrite both over a common denominator (21/15 vs 20/15) so a single numerator comparison decides it."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Cannot handle fractions greater than 1 — treats 7/5 as if less than 1, or cannot reach a common denominator to compare",
+    "shows_as": "Places 7/5 between 0 and 1, or leaves the pair uncompared for want of a common denominator",
+    "next_move": "Show 7/5 sits past 1 on the number line (7/5 = 1 2/5); find a common denominator via the LCM of 5 and 3."
+   }
+  ]
+ },
+ {
+  "id": "mt_4K1dr204Hi",
+  "name": "Decimals and fractions (age 10+)",
+  "domain": "Fractions",
+  "ages": [
+   10,
+   13
+  ],
+  "description": "Associate a fraction with division and calculate decimal fraction equivalents for simple fractions (e.g. 3/8 = 0.375); recall and use equivalences between simple fractions, decimals, and percentages in different contexts",
+  "evidence": [
+   "Convert 3/8 to 0.375 by dividing 3 ÷ 8",
+   "State that 1/5 = 0.2 = 20% from memory",
+   "Use fraction–decimal–percentage equivalences to compare 30%, 1/3, and 0.35 and put them in order"
+  ],
+  "needs": [
+   {
+    "id": "mt_4Km38F4L-6",
+    "name": "Fractions of a whole (age 10+)",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_4ubP_RMg9o",
+    "name": "Percentage and decimal equivalents",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_W17Kbwm0-u",
+    "name": "Decimal & Percent Notation",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_ZM9mhHsyYZ",
+    "name": "Understanding Percentages",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Reverses the fraction-as-division: 'I divide the big number by the small one, so 3/8 is 8 ÷ 3 = 2.67' — divides larger by smaller out of whole-number habit.",
+    "shows_as": "Answers 3/8 = 2.6 or 2.67, or says 'it's more than 1', and the shown method divides 8 by 3.",
+    "next_move": "Return to the meaning of the bar: 3/8 is 3 things shared among 8, which must be less than one, so it is 3 ÷ 8. Model with 3 pizzas shared by 8 people before re-doing the division."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Compares mixed forms by surface digits: 'the biggest is 1/3 because 3, and 0.35 is smallest because it's tiny decimals' — ranks by how big the visible digits look rather than converting to a common form.",
+    "shows_as": "Orders without converting, e.g. places 1/3 largest or 0.35 smallest; explanation cites the size of the digits, not a common form.",
+    "next_move": "Insist on converting all three to one form first; use a 0-1 number line and plot each after converting, so the child sees the ordering fall out of position, not appearance."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Treats 1/3 as exactly 0.3 and terminating: 'one third is 0.3, so it's less than 0.35 and equal to 30%' — collapses the recurring decimal to one tenth.",
+    "shows_as": "Writes 1/3 = 0.3 and consequently rates 1/3 = 30%, or cannot decide between 1/3 and 30%.",
+    "next_move": "Carry out 1 ÷ 3 far enough to see 0.333... never stop; place 1/3 and 0.3 as distinct points on the line and show 1/3 is a little bigger than 0.3, hence bigger than 30%."
+   }
+  ]
+ },
+ {
+  "id": "mt_ifPDOYvUqm",
+  "name": "Dividing fractions (unit fractions)",
+  "domain": "Fractions",
+  "ages": [
+   10,
+   13
+  ],
+  "description": "Interpret and compute division of a unit fraction by a non-zero whole number (e.g. 1/3 ÷ 4 = 1/12); use visual models and the relationship between multiplication and division to explain the result",
+  "evidence": [
+   "Compute (1/3) ÷ 4 = 1/12 and explain using a visual model of splitting 1/3 into 4 equal parts",
+   "Create a story context for (1/6) ÷ 3 and solve it",
+   "Verify (1/3) ÷ 4 = 1/12 by showing (1/12) × 4 = 1/3"
+  ],
+  "needs": [
+   {
+    "id": "mt_4Km38F4L-6",
+    "name": "Fractions of a whole (age 10+)",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_AabJisinfi",
+    "name": "Multiplying fractions (age 10+)",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "interference",
+    "pattern": "'Dividing by fractions makes it bigger' — over-applies the whole ÷ unit-fraction result and inverts: 1/3 ÷ 4 = 1/3 × 4 = 4/3",
+    "shows_as": "Answer 4/3 (bigger than 1/3); working shows a multiplication/inversion; second tier claims the answer should be bigger",
+    "next_move": "Separate the two meanings on one bar — 'how many fifths fit in 4' (counting, bigger) versus 'share a third among 4' (splitting, smaller) — and have the child say aloud which is happening HERE before recomputing"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Gets 1/12 but cannot justify it — says the four pieces are still 'thirds', or cannot explain where 12 comes from (rule without the double-partition meaning)",
+    "shows_as": "First tier correct (1/12) but second tier empty or wrong: names the pieces thirds, or 'you just times the bottom by 4' with no picture",
+    "next_move": "Build the partition physically — cut a shaded third into 4, extend the cuts across the whole, count the 12 — and connect 3 × 4 = 12 to the fraction-as-division meaning of the pieces"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Adds the whole number to the denominator: 1/3 ÷ 4 → 1/7 (treats ÷4 as '+4 on the bottom')",
+    "shows_as": "Answer 1/7; the 4 is bonded to the denominator additively",
+    "next_move": "Show that sharing MULTIPLIES the parts (each of 3 becomes 4, giving 12), not adds; re-cut the bar and count the total pieces rather than guessing the bottom number"
+   }
+  ]
+ },
+ {
+  "id": "mt_e7filQgayF",
+  "name": "Fraction Word Problems",
+  "domain": "Fractions",
+  "ages": [
+   10,
+   13
+  ],
+  "description": "Solve word problems involving addition and subtraction of fractions with unlike denominators, using visual models and benchmark fractions to estimate and assess reasonableness",
+  "evidence": [
+   "Solve: 'Tara ate 2/5 of a pizza and Sam ate 1/3. How much did they eat together?'",
+   "Recognise that 2/5 + 1/2 ≠ 3/7 because 3/7 < 1/2 but the sum should exceed 1/2",
+   "Estimate a fraction sum using benchmarks (0, 1/2, 1) before computing exactly"
+  ],
+  "needs": [
+   {
+    "id": "mt_14T5yPXUq_",
+    "name": "Adding Fractions (Unlike Denominators)",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_ZLqYE7la4Z",
+    "name": "Addition and subtraction word problems",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Adds across: 2/5 + 1/3 → 3/8, a sum smaller than either sensible estimate",
+    "shows_as": "Answer 3/8 (or 3/7 for 2/5 + 1/2); denominators added; the result sits below 1/2",
+    "next_move": "Confront with the benchmark — 'both are near a half, so the total must beat a half; 3/8 is less than a half, so something's wrong' — then recompute with a common denominator"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Computes blind and accepts an implausible answer — no estimate made, so a sum that violates a benchmark (below 1/2 when it must exceed it) goes unchallenged",
+    "shows_as": "No estimate offered; an out-of-range answer is reported with no sense that it's impossible",
+    "next_move": "Insist on the benchmark prediction first and the check after; make rejecting an impossible answer a required step, not optional"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Partial-scaling to the common denominator: scales one fraction but not the other (2/5 + 1/3 → 6/15 + 1/15 = 7/15)",
+    "shows_as": "One numerator changed, the other left as-is; common denominator found but not applied to both",
+    "next_move": "Show that BOTH fractions must be renamed to the common unit — recut both bars to fifteenths — and check each equivalent fraction equals the original"
+   }
+  ]
+ },
+ {
+  "id": "mt_AabJisinfi",
+  "name": "Multiplying fractions (age 10+)",
+  "domain": "Fractions",
+  "ages": [
+   10,
+   13
+  ],
+  "description": "Multiply a fraction or whole number by a fraction, including proper fractions by proper fractions; interpret (a/b) × q as a parts of q partitioned into b equal parts; write answers in simplest form",
+  "evidence": [
+   "Compute (2/3) × (4/5) = 8/15 and show with an area model",
+   "Use a visual model to demonstrate (2/3) × 4 = 8/3 = 2 2/3",
+   "Simplify the product 3/4 × 2/3 = 6/12 = 1/2"
+  ],
+  "needs": [
+   {
+    "id": "mt_b7T-CjOYUR",
+    "name": "Simplifying Fractions",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_TgHxujL81r",
+    "name": "Multiplying fractions",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Leaves the denominator unchanged: '2/3 × 1/3 = 2/3' or keeps a shared denominator in the answer — imports the addition (common-denominator) rule into multiplication.",
+    "shows_as": "Product keeps one of the original denominators unchanged; for 2/3 × 4/5 may write 8/5 or 8/3.",
+    "next_move": "Model on the area grid: 2/3 of 1/3 is a small block, one-ninth of the whole — not 2/3. Contrast explicitly: addition needs a common denominator, multiplication does not; here you split the unit BOTH ways (b×d)."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Finds a common denominator before multiplying, converting 2/3 and 4/5 to fifteenths and then mis-combining — applies the addition setup to a multiplication.",
+    "shows_as": "Rewrites both fractions over a common denominator as a first step for a multiplication; often then adds or muddles.",
+    "next_move": "Ask what operation this is and whether it needs equal-sized parts to combine (no — that's addition). Multiply across; show the grid gives fifteenths automatically from 3×5."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Multiplies correctly but leaves the answer unsimplified: writes 6/12 and stops.",
+    "shows_as": "Correct unsimplified product (6/12); the operation is right, only simplest form is missing.",
+    "next_move": "Do not reteach multiplying — it's correct. Prompt: 'can 6/12 be written with smaller numbers?' Check on the grid that 6/12 and 1/2 are the same region."
+   }
+  ]
+ },
+ {
+  "id": "mt_b7T-CjOYUR",
+  "name": "Simplifying Fractions",
+  "domain": "Fractions",
+  "ages": [
+   10,
+   13
+  ],
+  "description": "Use common factors to simplify fractions to their simplest form; use common multiples to express fractions with a common denominator",
+  "evidence": [
+   "Simplify 18/24 to 3/4 by identifying the HCF of 18 and 24",
+   "Express 2/3 and 5/8 with a common denominator of 24",
+   "Explain why dividing numerator and denominator by a common factor produces an equivalent fraction"
+  ],
+  "needs": [
+   {
+    "id": "mt_ebPelt-qAl",
+    "name": "Equivalent fractions (age 9+)",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_FHIAv6dfhU",
+    "name": "Factors, multiples, and primes",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_vKcxX6iNOA",
+    "name": "Fraction Notation",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Simplifies by subtracting the same amount from top and bottom ('take 6 off each: 18/24 becomes 12/18') instead of dividing — treats the fraction additively.",
+    "shows_as": "Answer like 12/18 or 4/6 for 6/8; when asked to show working, the child subtracts rather than divides.",
+    "next_move": "Put 18/24 and their subtracted answer on the same bar/wall — the lengths differ, so the value changed. Re-establish that only ×n/n or ÷n/n leaves the quantity unchanged; reteach the equivalence principle."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Stops before simplest form ('18/24 = 9/12, done') — divides by a common factor once but does not check whether the result still shares a factor.",
+    "shows_as": "Produces a correct-but-not-final equivalent (9/12 or 6/8) and treats the task as complete.",
+    "next_move": "Do not reteach — the operation is sound. Prompt 'can you go further? do 9 and 12 still share a factor?' Build the habit of checking for remaining common factors; suggest dividing by the HCF in one step."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Operates on only one part — divides the numerator but leaves the denominator (or, in the common-denominator task, changes denominators to 24 but leaves the numerators unchanged: 2/24 and 5/24).",
+    "shows_as": "Answers such as 3/24 for simplifying, or 2/24 and 5/24 for the common-denominator half.",
+    "next_move": "Return to the bar: changing the number of parts you count without re-cutting the whole (or vice versa) makes a different quantity. Reteach that equivalence scales BOTH parts by the same factor."
+   }
+  ]
+ },
+ {
+  "id": "mt_J339bO7qLe",
+  "name": "Multiplying fractions (age 11+)",
+  "domain": "Fractions",
+  "ages": [
+   11,
+   12
+  ],
+  "description": "Interpret fractions and percentages as operators — find a fraction or percentage of an amount by multiplying, understanding that 'of' means multiply (e.g., 3/4 of 200 = 3/4 × 200 = 150)",
+  "evidence": [
+   "Calculate a fraction of a given amount by multiplying",
+   "Calculate a percentage of a given amount by converting to a decimal and multiplying",
+   "Use the operator interpretation to solve multi-step problems involving discounts, taxes, and portions"
+  ],
+  "needs": [
+   {
+    "id": "mt_ALUrJpY0cZ",
+    "name": "Percentages as Fractions",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Finds the unit fraction and stops: '3/4 of 200? 200 ÷ 4 is 50' — takes one part, not three ('it's quarters, so I divide by four')",
+    "shows_as": "Answers 50 for 3/4 of 200 (or divides by the numerator), method shows the ÷denominator step but not the ×numerator step",
+    "next_move": "Return to the two-step structure on a bar: shade ONE quarter (50), then ask 'how many quarters is three-quarters?' and shade the other two; make 'a copies of the unit part' explicit before recompressing to 3/4 ×"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Mis-converts the percentage: treats 20% as ×20, ÷20, 2.0 or 0.02 rather than 0.2 — 'per cent means out of a hundred' not carried into the operator ('20% of 60 is 60 ÷ 20 = 3' or '× 20 = 1200')",
+    "shows_as": "Answer to 20% of 60 is 3, 1200, 120 or 1.2 rather than 12; the conversion line shows the wrong place-value or wrong operation",
+    "next_move": "Rebuild 20% = 20/100 = 0.2 on a hundred-grid and read '20 of the hundred parts of 60'; connect back to percentage-as-fraction before re-attempting"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Adds or subtracts the percentage as a raw number instead of operating: '20% off £45' read as 45 − 20 = £25 (the % detaches from the amount it acts on)",
+    "shows_as": "Jacket answer is £25 (or 60−20=40 for the second part); no 20%-of-45 = £9 step appears",
+    "next_move": "Insist the operator acts ON the price: 'find 20% OF 45 first — how much money is that?' shade it on the price bar, then take it away; separate the two moves"
+   }
+  ]
+ },
+ {
+  "id": "mt_SBkTGjiZjZ",
+  "name": "Decimals and fractions (age 11+)",
+  "domain": "Fractions",
+  "ages": [
+   11,
+   13
+  ],
+  "description": "Work interchangeably with terminating decimals and their corresponding fractions (such as 3.5 and 7/2 or 0.375 and 3/8); convert fluently between the two forms",
+  "evidence": [
+   "Convert any terminating decimal to a fraction in simplest form",
+   "Convert any fraction with a denominator whose prime factors are only 2 and 5 to a terminating decimal",
+   "Explain why some fractions produce terminating decimals and others do not"
+  ],
+  "needs": [
+   {
+    "id": "mt_4K1dr204Hi",
+    "name": "Decimals and fractions (age 10+)",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_W17Kbwm0-u",
+    "name": "Decimal & Percent Notation",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Reads the decimal onto the wrong power of ten: 0.375 = 375/100",
+    "shows_as": "Denominator does not match the last digit's place value; the simplified fraction is wrong or won't simplify to 3/8",
+    "next_move": "Name the last digit's place (thousandths), so the denominator is 1000; then simplify. Re-read several decimals by their final place value."
+   },
+   {
+    "kind": "interference",
+    "pattern": "Inverts the division for fraction→decimal: computes 8 ÷ 3 for 3/8",
+    "shows_as": "Divides the larger number by the smaller, or gets 2.66… for 3/8",
+    "next_move": "Re-establish fraction-as-division: a/b means a ÷ b (numerator into denominator), grounded in sharing 3 wholes among 8."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Judges whether a fraction terminates from the numerator or how 'neat' it looks, or believes every fraction terminates — so claims 1/6 stops, or truncates it to 0.17 and calls it exact",
+    "shows_as": "Says 1/6 stops; decides by trying to divide and rounding rather than by the denominator's prime factors; cannot explain WHY 1/8 stops but 1/6 does not",
+    "next_move": "Factorise the denominators side by side (8 = 2³ terminates; 6 = 2×3 recurs) and connect 2 and 5 to the primes of ten; show 1/6 genuinely recurring."
+   }
+  ]
+ },
+ {
+  "id": "mt_9Y96vxG_LH",
+  "name": "Dividing fractions",
+  "domain": "Fractions",
+  "ages": [
+   11,
+   13
+  ],
+  "description": "Divide a fraction by a fraction using the 'keep-change-flip' method and visual models; interpret and solve word problems involving division of fractions by fractions",
+  "evidence": [
+   "Divide a fraction by a fraction using the reciprocal method",
+   "Use visual fraction models to represent and explain fraction division",
+   "Create story contexts for fraction division problems and solve them"
+  ],
+  "needs": [
+   {
+    "id": "mt_AabJisinfi",
+    "name": "Multiplying fractions (age 10+)",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_ifPDOYvUqm",
+    "name": "Dividing fractions (unit fractions)",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Does not invert either fraction — just multiplies straight across: 2/3 ÷ 4/5 = 2/3 × 4/5 = 8/15",
+    "shows_as": "Working shows a direct multiplication with no flip; answer 8/15",
+    "next_move": "Return to the measurement meaning and the reciprocal derivation — show that ÷ 4/5 must undo multiplying by 4/5, so the divisor is inverted; contrast 8/15 with the measured 5/6"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Inverts the WRONG fraction — flips the dividend instead of the divisor: 2/3 ÷ 4/5 = 3/2 × 4/5 = 6/5",
+    "shows_as": "First fraction is inverted in the working; answer 6/5 (bigger than the dividend, wrong direction)",
+    "next_move": "Colour-lock the rule — keep the FIRST, flip only the SECOND (the divisor) — and use estimation (answer should be near 2/3) to flag 6/5 as impossible; re-derive which fraction inverts"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Inverts BOTH fractions: 2/3 ÷ 4/5 = 3/2 × 5/4",
+    "shows_as": "Both fractions flipped in the working; answer 15/8",
+    "next_move": "Show that only the operation of dividing BY the divisor needs undoing, so only the divisor flips; walk the reciprocal derivation where the DIVIDEND is untouched"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Applies keep-change-flip correctly to 5/6 but as pure ritual — cannot draw a model, tell a matching story, or explain why the flip works or whether 5/6 is reasonable",
+    "shows_as": "Correct 5/6 but the modelling/story task is blank, wrong, or 'that's just the rule'; no estimation offered",
+    "next_move": "Build the 'how many 4/5s fit in 2/3' model alongside the rule so the procedure gains meaning; require an estimate before computing on the next problem"
+   }
+  ]
+ },
+ {
+  "id": "mt_gNUE4B3vuk",
+  "name": "Mixed & Improper Fractions",
+  "domain": "Fractions",
+  "ages": [
+   11,
+   13
+  ],
+  "description": "Use the four operations with formal written methods applied to integers, decimals, proper and improper fractions, and mixed numbers, all both positive and negative",
+  "evidence": [
+   "Add, subtract, multiply, and divide with positive and negative integers",
+   "Apply formal written methods to calculations with decimals of any size",
+   "Perform all four operations with proper fractions, improper fractions, and mixed numbers"
+  ],
+  "needs": [
+   {
+    "id": "mt_14T5yPXUq_",
+    "name": "Adding Fractions (Unlike Denominators)",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_AabJisinfi",
+    "name": "Multiplying fractions (age 10+)",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_ifPDOYvUqm",
+    "name": "Dividing fractions (unit fractions)",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Imports the wrong algorithm: finds a common denominator to MULTIPLY (3/4 × 2/3 → recuts to twelfths first), or multiplies across to ADD (3/4 + 2/3 → 6/12)",
+    "shows_as": "The method for (b) shows a common-denominator step, or (a) shows a straight-across multiplication; the two operations are handled by the same ritual",
+    "next_move": "Contrast the two on the same operands and name the principle — addition combines same-size parts (needs a common denominator), multiplication scales (does not); re-establish the ± common-denominator method"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Leaves a denominator unchanged in multiplication: 3/4 × 2/3 → 6/4 (or 6/3), multiplying numerators but keeping one denominator",
+    "shows_as": "Product keeps an original denominator rather than 4×3 = 12",
+    "next_move": "Return to the area meaning of fraction multiplication — both denominators partition the unit — so both are multiplied; recompute on a tiled square"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Sign error combining signed integers: −5 + 3 treated as −(5+3) = −8, or the sign dropped to give 8",
+    "shows_as": "Answer −8 or 8; the 3 is added to the magnitude or the sign is mishandled",
+    "next_move": "Model −5 + 3 as a move of 3 to the right from −5 on a number line, landing at −2; separate combining signed quantities from multiplying signs"
+   }
+  ]
+ }
+]
