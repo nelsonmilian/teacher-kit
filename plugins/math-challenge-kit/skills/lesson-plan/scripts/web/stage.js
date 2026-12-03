@@ -133,7 +133,7 @@
     var n = parseInt(m[1], 16), c = [n >> 16, (n >> 8) & 255, n & 255].map(function (v) { return Math.round(v * 0.55); });
     return "rgb(" + c.join(",") + ")";
   }
-  var GRAIN = null;
+  var GRAIN = null, GRAIN_FROM = 24;   // pieces smaller than this get no grain: on them it is a few specks no one sees
   function grain(g) {                                 // a small tile of paper fibre and mottle
     if (!GRAIN) {
       var c = document.createElement("canvas"); c.width = c.height = 96;
@@ -141,7 +141,9 @@
       for (var k = 0; k < 900; k++) { x.fillStyle = r() < 0.5 ? "rgba(255,255,255,0.5)" : "rgba(80,60,40,0.35)"; x.fillRect(r() * 96, r() * 96, 1 + r() * 2, 1); }
       GRAIN = c;
     }
-    return g.createPattern(GRAIN, "repeat");
+    // One pattern per canvas: making a new one for every shape, every frame, was most of the paper look's cost.
+    if (!g.__grain) { g.__grain = g.createPattern(GRAIN, "repeat"); }
+    return g.__grain;
   }
   function trace(g, pts) { g.beginPath(); pts.forEach(function (p, i) { if (i) { g.lineTo(p[0], p[1]); } else { g.moveTo(p[0], p[1]); } }); g.closePath(); }
 
@@ -383,8 +385,10 @@
         g.save();
         if (size > 12) { g.shadowColor = "rgba(60,40,20,0.28)"; g.shadowBlur = Math.min(14, size / 6); g.shadowOffsetY = Math.min(4, size / 20); }
         trace(g, edge); g.fill(); g.restore();
-        g.save(); trace(g, edge); g.clip(); g.globalAlpha *= 0.22; g.fillStyle = grain(g); g.fillRect(-4000, -4000, 8000, 8000); g.restore();
-        g.save(); g.strokeStyle = "rgba(255,255,255,0.35)"; g.lineWidth = 1; trace(g, edge); g.stroke(); g.restore();
+        // The path outlives restore(), so the grain and the edge reuse it. Filling the path again with the grain looks
+        // the same as clipping to it and filling a box (checked pixel by pixel), and costs far less than a clip.
+        if (size > GRAIN_FROM) { g.save(); g.globalAlpha *= 0.22; g.fillStyle = grain(g); g.fill(); g.restore(); }
+        g.save(); g.strokeStyle = "rgba(255,255,255,0.35)"; g.lineWidth = 1; g.stroke(); g.restore();
         return;
       }
       flatFill();

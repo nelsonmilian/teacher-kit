@@ -12,3 +12,6 @@ students/
 
 .DS_Store
 _site/
+
+# The pinned browser for the tests (tools/get_chrome.py)
+.cache/
