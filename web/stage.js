@@ -75,6 +75,66 @@
     });
   }
 
+  /* ---------- looks: the same story, drawn in different hands ---------- */
+  // A story draws its shapes with S.poly, S.rrect and S.circle. The look decides how each filled shape is drawn:
+  //   flat    plain fills, as drawn
+  //   sketch  hand-drawn with Rough.js (MIT, roughjs.com): a wobbly line and a hachure or solid fill
+  //   paper   cut paper: a slightly torn edge, a soft shadow and paper grain, after papercraft (MIT,
+  //           github.com/xikhar/papercraft). Written for this kit; no code was copied.
+  // Words and math are never restyled: they must stay easy to read.
+  var LOOKS = ["flat", "sketch", "paper"];
+  var ROUGH = "https://cdn.jsdelivr.net/npm/roughjs@4.6.6/bundled/rough.esm.js";
+  function lookOf(name) { return LOOKS.indexOf(name) >= 0 ? name : "flat"; }
+  var outline = {
+    rrect: function (x, y, w, h, r) {
+      r = Math.max(0, Math.min(r || 0, w / 2, h / 2));
+      var pts = [], corners = [[x + w - r, y + r, -Math.PI / 2], [x + w - r, y + h - r, 0], [x + r, y + h - r, Math.PI / 2], [x + r, y + r, Math.PI]];
+      corners.forEach(function (c) { for (var k = 0; k <= 4; k++) { var a = c[2] + k * Math.PI / 8; pts.push([c[0] + r * Math.cos(a), c[1] + r * Math.sin(a)]); } });
+      return pts;
+    },
+    circle: function (x, y, r) {
+      var n = Math.max(16, Math.min(48, Math.round(r))), pts = [];
+      for (var k = 0; k < n; k++) { var a = k / n * Math.PI * 2; pts.push([x + r * Math.cos(a), y + r * Math.sin(a)]); }
+      return pts;
+    }
+  };
+  // A cut-paper edge: each side split into short runs that wobble a little. The wobble comes from the seed and the
+  // point's place along the outline, so the same shape gets the same edge every frame and nothing flickers.
+  function cutEdge(pts, seed) {
+    var r = rng(seed * 7919 + pts.length), out = [];
+    pts.forEach(function (p, i) {
+      var q = pts[(i + 1) % pts.length], len = Math.hypot(q[0] - p[0], q[1] - p[1]), n = Math.max(1, Math.round(len / 14));
+      var nx = len ? -(q[1] - p[1]) / len : 0, ny = len ? (q[0] - p[0]) / len : 0;
+      for (var k = 0; k < n; k++) {
+        var f = k / n, wob = k === 0 ? 0 : (r() - 0.5) * 2.4;
+        out.push([p[0] + (q[0] - p[0]) * f + nx * wob, p[1] + (q[1] - p[1]) * f + ny * wob]);
+      }
+    });
+    return out;
+  }
+  function shapeSeed(kind, size, fill) {             // the same for a shape wherever it moves, so a moving shape keeps its edge
+    var s = kind + ":" + Math.round(size) + ":" + fill, h = 7;
+    for (var i = 0; i < s.length; i++) { h = (h * 31 + s.charCodeAt(i)) % 2147483647; }
+    return h || 1;
+  }
+  function darker(color) {
+    var m = /^#([0-9a-f]{6})$/i.exec(color || "");
+    if (!m) { return "rgba(40,30,20,0.85)"; }
+    var n = parseInt(m[1], 16), c = [n >> 16, (n >> 8) & 255, n & 255].map(function (v) { return Math.round(v * 0.55); });
+    return "rgb(" + c.join(",") + ")";
+  }
+  var GRAIN = null;
+  function grain(g) {                                 // a small tile of paper fibre and mottle
+    if (!GRAIN) {
+      var c = document.createElement("canvas"); c.width = c.height = 96;
+      var x = c.getContext("2d"), r = rng(17);
+      for (var k = 0; k < 900; k++) { x.fillStyle = r() < 0.5 ? "rgba(255,255,255,0.5)" : "rgba(80,60,40,0.35)"; x.fillRect(r() * 96, r() * 96, 1 + r() * 2, 1); }
+      GRAIN = c;
+    }
+    return g.createPattern(GRAIN, "repeat");
+  }
+  function trace(g, pts) { g.beginPath(); pts.forEach(function (p, i) { if (i) { g.lineTo(p[0], p[1]); } else { g.moveTo(p[0], p[1]); } }); g.closePath(); }
+
   /* ---------- the kit a story draws with ---------- */
   function makeKit(core) {
     var S = { F: core && core.F, ease: ease, clamp: clamp, lerp: lerp, span: span, rng: rng, W: W, H: H,
@@ -87,9 +147,41 @@
       g.translate(W / 2, H / 2); g.scale(z, z); g.translate(-(W / 2 + (cam.x - W / 2) * depth), -(H / 2 + (cam.y - H / 2) * depth));
       fn(); g.restore();
     };
-    S.poly = function (g, pts) { g.beginPath(); pts.forEach(function (p, i) { if (i) { g.lineTo(p[0], p[1]); } else { g.moveTo(p[0], p[1]); } }); g.closePath(); g.fill(); };
-    S.rrect = function (g, x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); };
-    S.circle = function (g, x, y, r) { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); };
+    S.look = "flat"; S.rough = null; S.roughCanvases = typeof WeakMap === "function" ? new WeakMap() : null;
+    // Fill one shape in the current look. `size` is about how big it is; small specks (dust, pebbles) stay flat.
+    function paint(g, kind, size, flatFill, points) {
+      var fill = g.fillStyle;
+      if (S.look === "flat" || size < 7 || typeof fill !== "string") { flatFill(); return; }
+      var pts = points(), seed = shapeSeed(kind, size, fill);
+      if (S.look === "sketch" && S.rough) {
+        var rc = S.roughCanvases.get(g.canvas);
+        if (!rc) { rc = S.rough.canvas(g.canvas); S.roughCanvases.set(g.canvas, rc); }
+        var big = size > 160;
+        rc.polygon(pts, { fill: fill, fillStyle: big ? "solid" : "hachure", hachureGap: Math.max(4, size / 9), fillWeight: 1.6,
+          stroke: darker(fill), strokeWidth: big ? 1.2 : 1.6, roughness: big ? 0.6 : 1.1, bowing: 0.8, seed: seed });
+        return;
+      }
+      if (S.look === "paper") {
+        var edge = cutEdge(pts, seed);
+        g.save();
+        if (size > 12) { g.shadowColor = "rgba(60,40,20,0.28)"; g.shadowBlur = Math.min(14, size / 6); g.shadowOffsetY = Math.min(4, size / 20); }
+        trace(g, edge); g.fill(); g.restore();
+        g.save(); trace(g, edge); g.clip(); g.globalAlpha *= 0.22; g.fillStyle = grain(g); g.fillRect(-4000, -4000, 8000, 8000); g.restore();
+        g.save(); g.strokeStyle = "rgba(255,255,255,0.35)"; g.lineWidth = 1; trace(g, edge); g.stroke(); g.restore();
+        return;
+      }
+      flatFill();
+    }
+    function span2(pts) { var xs = pts.map(function (p) { return p[0]; }), ys = pts.map(function (p) { return p[1]; }); return Math.max(Math.max.apply(null, xs) - Math.min.apply(null, xs), Math.max.apply(null, ys) - Math.min.apply(null, ys)); }
+    S.poly = function (g, pts) {
+      paint(g, "poly" + pts.length, span2(pts), function () { trace(g, pts); g.fill(); }, function () { return pts; });
+    };
+    S.rrect = function (g, x, y, w, h, r) {
+      paint(g, "rrect", Math.max(w, h), function () { g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); }, function () { return outline.rrect(x, y, w, h, r); });
+    };
+    S.circle = function (g, x, y, r) {
+      paint(g, "circle", r * 2, function () { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); }, function () { return outline.circle(x, y, r); });
+    };
     // Remember where a word or a piece of math lands on the stage, for the layout check.
     function note(g, what, x0, y0, x1, y1, alpha) {
       if (!S.boxes || alpha < 0.5) { return; }
@@ -181,10 +273,22 @@
       scrub.style.flex = "1"; scrub.style.minWidth = "140px";
       scrub.addEventListener("input", function () { self.seek(Number(scrub.value) / 1000 * self.length); });
       controls.appendChild(scrub);
+      // The look: the same story drawn flat, as a sketch, or in cut paper. A teacher can switch while it plays.
+      var looks = this.lookButtons = document.createElement("span");
+      looks.setAttribute("role", "group"); looks.setAttribute("aria-label", "Look"); looks.style.display = "inline-flex"; looks.style.gap = "4px";
+      LOOKS.forEach(function (name) {
+        var b = document.createElement("button"); b.type = "button"; b.dataset.look = name;
+        b.textContent = { flat: "Flat", sketch: "Sketch", paper: "Paper" }[name];
+        b.addEventListener("click", function () { self.setLook(name); });
+        looks.appendChild(b);
+      });
+      controls.appendChild(looks);
     }
     var fonts = document.fonts && document.fonts.load ? Promise.all([document.fonts.load('600 24px "Lexend"'), document.fonts.load('400 24px "Lexend"')]).catch(function () {}) : Promise.resolve();
     var load = window.KitLesson && window.KitLesson.loadManim ? window.KitLesson.loadManim() : import(MANIM_WEB);
-    return Promise.all([fonts, load]).then(function (parts) {
+    var asked = /[?&]look=(\w+)/.exec(location.search || "");
+    var first = this.setLook(lookOf(asked ? asked[1] : spec.look));
+    return Promise.all([fonts, load, first]).then(function (parts) {
       var M = parts[1], math = spec.math || {};
       return Promise.all(Object.keys(math).map(function (key) {
         return typeset(M, math[key][0], math[key][1]).then(function (m) { S.maths[key] = m; });
@@ -210,6 +314,19 @@
     }).catch(function (e) {
       if (!self.error) { self.error = e.message || String(e); self.state = "stopped"; self.emit(); }
       throw e;
+    });
+  };
+  // Switch the look. Sketch needs Rough.js, loaded from jsdelivr the first time it is asked for.
+  Player.prototype.setLook = function (name) {
+    var self = this, S = this.S;
+    name = lookOf(name);
+    var ready = name === "sketch" && !S.rough
+      ? import(ROUGH).then(function (m) { S.rough = m.default || m; }, function () { name = "flat"; })
+      : Promise.resolve();
+    return ready.then(function () {
+      S.look = name;
+      if (self.lookButtons) { Array.prototype.forEach.call(self.lookButtons.children, function (b) { b.setAttribute("aria-pressed", String(b.dataset.look === name)); }); }
+      if (document.documentElement) { document.documentElement.dataset.kitLook = name; }
     });
   };
   Player.prototype.fit = function () {
@@ -282,5 +399,6 @@
   };
   Player.prototype.setLang = function (lang) { this.lang = lang; this.sync(); };
 
-  return { Player: Player, cameraAt: cameraAt, starts: starts, beatAt: beatAt, layoutProblems: layoutProblems, resting: resting, ease: ease, MANIM_WEB: MANIM_WEB };
+  return { Player: Player, cameraAt: cameraAt, starts: starts, beatAt: beatAt, layoutProblems: layoutProblems, resting: resting, ease: ease,
+    outline: outline, cutEdge: cutEdge, lookOf: lookOf, LOOKS: LOOKS, MANIM_WEB: MANIM_WEB };
 });

@@ -141,7 +141,7 @@ tools/                        build the reference data, copy scripts into skills
 | Themes | `web/themes.js` | The look of each theme, and the checks on a custom one. |
 | Worksheet and key | `web/pages.js` | Builds the two sheets from a pack, with math typeset. |
 | Lesson player | `web/lesson.js` | Runs a lesson written with manim-web: captions in two languages, confirmed results, morphing equations, steps, and the layout check. |
-| Story stage | `web/stage.js` | Plays a story lesson on a canvas: a world drawn from the story clock (so Back, Next and scrubbing land anywhere), a camera, math typeset by manim-web, and checks that no step stands still and no word overlaps another or is cut by the edge. |
+| Story stage | `web/stage.js` | Plays a story lesson on a canvas, in any of its looks (flat, sketch, cut paper), switchable while it plays: a world drawn from the story clock (so Back, Next and scrubbing land anywhere), a camera, math typeset by manim-web, and checks that no step stands still and no word overlaps another or is cut by the edge. |
 | The page | `web/app.js` | Tabs, language, and the answer checks, run in a worker. |
 | Page builder | `src/build_page.py` | Puts a pack, its lesson and the kit into one HTML file. |
 | Pack checker | `src/pack_file.py` | Checks a pack file's structure before anything is built. |
@@ -190,6 +190,8 @@ per sample and the Standards Map, run `python3 tools/build_site.py --out _site`.
   CC BY-SA 4.0. See `reference/NOTICE.md`.
 - Benchmark codes: Florida Department of Education, B.E.S.T. Standards for Mathematics. Links between
   benchmarks: the Vertical Alignment lists in its B.E.S.T. Instructional Guides for Mathematics.
+- The sketch look draws with [Rough.js](https://roughjs.com) (MIT), loaded from jsdelivr. The paper look follows the
+  method of [papercraft](https://github.com/xikhar/papercraft) (MIT); it is written for this kit.
 - Story lessons follow methods from [huashu-art-motion](https://github.com/alchaincyf/huashu-art-motion) (MIT): a
   world that never stands still, a camera that moves for a reason, one colour per idea, and a check for steps that
   do not move. The stage is written for this kit; no code was copied.

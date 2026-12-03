@@ -103,6 +103,14 @@ def test_a_story_plays_to_the_end_with_clean_words_and_never_stands_still(server
     assert min(motion) >= 0.3, motion
 
 
+@pytest.mark.parametrize("look", ["flat", "sketch", "paper"])
+def test_a_story_plays_cleanly_in_every_look(server, look):
+    attributes, errors, dom = open_page(f"{server}/multiplication-garden.html?look={look}#checks")
+    assert errors == [], errors
+    assert attributes.get("look") == look, attributes
+    assert attributes.get("lesson") == "done" and attributes.get("layout") == "ok", attributes
+
+
 def test_the_story_guides_example_plays_cleanly(server):
     attributes, errors, dom = open_page(f"{server}/guide-story.html#checks")
     assert errors == [], errors

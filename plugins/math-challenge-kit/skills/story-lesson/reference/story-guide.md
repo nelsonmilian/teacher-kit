@@ -48,14 +48,32 @@ These come from studying how good explainer animation works, in particular the m
 - **Big enough to read from the back of a room:** words at least 20 units tall and math at least 36, at zoom 1.
 - **Every number is checked** with `S.confirm` before the story returns. A false one stops the story.
 
+## Looks: any art style
+
+The same story can be drawn in different hands. Every filled shape a story draws with `S.poly`, `S.rrect` or
+`S.circle` is drawn in the current look:
+
+- `"flat"`: plain fills, exactly as written.
+- `"sketch"`: hand-drawn with [Rough.js](https://roughjs.com): wobbly ink lines and hatched fills.
+- `"paper"`: cut paper: a torn edge, a soft shadow and paper grain, like a pop-up book.
+
+The story names the look it opens in (`look: "paper"`), and the teacher can switch looks on the page while it
+plays. Words and math are never restyled, so they stay easy to read. Only shapes drawn with `S.poly`, `S.rrect` and
+`S.circle` change: draw everything you want in the look with them, and keep raw canvas calls (`fillRect`,
+gradients, `ellipse`) for backgrounds and effects that should stay as they are, such as a sky or a cloud's shadow.
+Specks smaller than 7 units stay flat in every look. A look is a way of drawing, so a story can also bring its own:
+a chalkboard, a watercolour wash, pixels. Draw it in `draw` and say so in a comment.
+
 ## What the kit gives a story
 
 ```
 export default function story(S) {
   // check every number first, with S.F (exact fractions) and S.confirm(trueOrFalse, "words")
-  return { beats, camera, math, draw };
+  return { look, beats, camera, math, draw };
 }
 ```
+
+- `look`: `"flat"`, `"sketch"` or `"paper"`, the look the story opens in. Leave it out for flat.
 
 - `beats`: the steps, `[{ dur: seconds, en: "caption", es: "subtítulo" }]`. Captions are short sentences.
 - `camera`: keys `[time, x, y, zoom, "ease"]`. The world is 1280 by 720 at zoom 1, with (640, 360) in the middle.
@@ -73,7 +91,7 @@ export default function story(S) {
 | `S.ease.*`, `S.span(t, start, length)`, `S.clamp`, `S.lerp` | how far an action has got, from 0 to 1, and its shape |
 | `S.rng(seed)` | random numbers that are the same every time, for dust, pebbles, stars |
 | `S.layer(g, cam, depth, fn)` | draw a layer that moves `depth` of the camera's move |
-| `S.poly(g, points)`, `S.rrect(g, x, y, w, h, r)`, `S.circle(g, x, y, r)` | filled shapes in the current colour |
+| `S.poly(g, points)`, `S.rrect(g, x, y, w, h, r)`, `S.circle(g, x, y, r)` | filled shapes in the current colour, drawn in the current look |
 | `S.words(g, text, x, y, size, colour, align, weight)` | words, measured by the layout check; returns the width |
 | `S.math(g, key, x, y, height, { alpha, reveal })` | a piece of math: x is its left, y its middle; `reveal` writes it left to right |
 | `S.mathWidth(key, height)` | how wide a piece of math is at that height |
