@@ -77,7 +77,7 @@
 
   function masthead(pack, theme, languages, kind) {
     var kicker = both(languages, function (l) { return WORDS[l][kind]; });
-    if (pack.grade !== undefined) { kicker += " · " + both(languages, function (l) { return WORDS[l].grade.replace("{}", pack.grade); }); }
+    if (pack.grade !== undefined) { kicker += " · " + both(languages, function (l) { return gradeName(l, pack.grade); }); }
     var titles = languages.map(function (l) { return (pack.title || {})[l] || "Math Challenge Kit"; });
     var second = titles.length > 1 ? '<p class="title-es" lang="es">' + rich(titles[1]) + "</p>" : "";
     return '<header class="masthead"><div class="titles"><p class="kicker">' + kicker + "</p>" +
@@ -293,6 +293,12 @@
     }));
   }
 
-  return { worksheet: worksheet, answerKey: answerKey, sheetCss: sheetCss, typeset: typeset, themeOf: themeOf,
+  // Florida codes high school benchmarks MA.912: one band for grades 9 to 12, called high school, not "grade 912".
+  function gradeName(lang, grade) {
+    if (Number(grade) === 912) { return lang === "es" ? "Contenido de bachillerato (high school)" : "High school content"; }
+    return WORDS[lang].grade.replace("{}", grade);
+  }
+
+  return { worksheet: worksheet, answerKey: answerKey, sheetCss: sheetCss, typeset: typeset, themeOf: themeOf, gradeName: gradeName,
     LANGUAGES: Object.keys(LANGUAGES), WORDS: WORDS, esc: esc, rich: rich };
 });
