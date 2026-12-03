@@ -81,8 +81,11 @@
   //   sketch  hand-drawn with Rough.js (MIT, roughjs.com): a wobbly line and a hachure or solid fill
   //   paper   cut paper: a slightly torn edge, a soft shadow and paper grain, after papercraft (MIT,
   //           github.com/xikhar/papercraft). Written for this kit; no code was copied.
+  //   chalk   chalk on a slate: the side of the chalk dragged in runs across the shape (a scumble), an outline
+  //           broken by the board's tooth with a haze of dust, after the chalkboard style of anidoodle (Apache 2.0,
+  //           github.com/alexgreensh/anidoodle). Written for this kit; no code was copied.
   // Words and math are never restyled: they must stay easy to read.
-  var LOOKS = ["flat", "sketch", "paper"];
+  var LOOKS = ["flat", "sketch", "paper", "chalk"];
   var ROUGH = "https://cdn.jsdelivr.net/npm/roughjs@4.6.6/bundled/rough.esm.js";
   function lookOf(name) { return LOOKS.indexOf(name) >= 0 ? name : "flat"; }
   var outline = {
@@ -135,6 +138,207 @@
   }
   function trace(g, pts) { g.beginPath(); pts.forEach(function (p, i) { if (i) { g.lineTo(p[0], p[1]); } else { g.moveTo(p[0], p[1]); } }); g.closePath(); }
 
+  /* ---------- chalk ---------- */
+  function insidePoly(pts, x, y) {
+    var c = false;
+    for (var i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+      var a = pts[i], b = pts[j];
+      if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) { c = !c; }
+    }
+    return c;
+  }
+  // The side of the chalk dragged across a shape: parallel runs at `angle`, `gap` apart, each cut to the inside of
+  // the shape. The runs wobble a little, from the seed, so the same shape always gets the same scumble.
+  function scumbleRuns(pts, angle, gap, seed) {
+    var r = rng(seed), xs = pts.map(function (p) { return p[0]; }), ys = pts.map(function (p) { return p[1]; });
+    var cx = (Math.min.apply(null, xs) + Math.max.apply(null, xs)) / 2, cy = (Math.min.apply(null, ys) + Math.max.apply(null, ys)) / 2;
+    var reach = Math.hypot(Math.max.apply(null, xs) - Math.min.apply(null, xs), Math.max.apply(null, ys) - Math.min.apply(null, ys)) / 2 + gap;
+    var ux = Math.cos(angle), uy = Math.sin(angle), nx = -uy, ny = ux, runs = [], STEP = 4;
+    for (var off = -reach; off <= reach; off += gap) {
+      var o = off + (r() - 0.5) * gap * 0.3, run = [];
+      for (var d = -reach; d <= reach; d += STEP) {
+        var x = cx + nx * o + ux * d, y = cy + ny * o + uy * d;
+        if (insidePoly(pts, x, y)) { run.push([x, y]); }
+        else if (run.length) { if (run.length > 1) { runs.push(run); } run = []; }
+      }
+      if (run.length > 1) { runs.push(run); }
+    }
+    return runs;
+  }
+  function runsDrawn(count, progress) { return Math.floor(count * clamp(progress)); }
+  function pastel(color, k) {
+    var m = /^#([0-9a-f]{6})$/i.exec(color || "");
+    if (!m) { return "rgba(244,240,230,0.9)"; }
+    var n = parseInt(m[1], 16), c = [n >> 16, (n >> 8) & 255, n & 255].map(function (v) { return Math.round(v + (255 - v) * k); });
+    return "rgb(" + c.join(",") + ")";
+  }
+  var SLATE = "#2E3B35", TOOTH = null;
+  function tooth(g) {                                 // specks of bare board that break up chalk marks
+    if (!TOOTH) {
+      var c = document.createElement("canvas"); c.width = c.height = 64;
+      var x = c.getContext("2d"), r = rng(29); x.fillStyle = SLATE;
+      for (var k = 0; k < 260; k++) { x.globalAlpha = 0.35 + r() * 0.5; x.fillRect(r() * 64, r() * 64, 1 + r() * 1.6, 1 + r() * 1.2); }
+      TOOTH = c;
+    }
+    return g.createPattern(TOOTH, "repeat");
+  }
+  function chalkStroke(g, pts, color, width, progress, seed, closed) {
+    var path = closed ? pts.concat([pts[0]]) : pts, total = 0, k;
+    for (k = 1; k < path.length; k++) { total += Math.hypot(path[k][0] - path[k - 1][0], path[k][1] - path[k - 1][1]); }
+    var upto = total * clamp(progress === undefined ? 1 : progress);
+    if (upto <= 0) { return; }
+    var r = rng(seed || 1);
+    function along(drawDust) {
+      g.beginPath();
+      var done = 0, pen = false;
+      for (var i = 1; i < path.length && done < upto; i++) {
+        var a = path[i - 1], b = path[i], len = Math.hypot(b[0] - a[0], b[1] - a[1]), step = 5;
+        for (var d = 0; d < len && done + d < upto; d += step) {
+          var f = d / len, x = a[0] + (b[0] - a[0]) * f + (r() - 0.5) * 1.2, y = a[1] + (b[1] - a[1]) * f + (r() - 0.5) * 1.2;
+          var skip = !drawDust && r() < 0.08;           // the board's tooth breaks the line now and then
+          if (skip) { pen = false; continue; }
+          if (pen) { g.lineTo(x, y); } else { g.moveTo(x, y); pen = true; }
+        }
+        done += len;
+      }
+      g.stroke();
+    }
+    g.save(); g.lineCap = "round"; g.lineJoin = "round"; g.strokeStyle = color;
+    g.globalAlpha *= 0.13; g.lineWidth = width * 2.8; along(true); g.restore();
+    g.save(); g.lineCap = "round"; g.lineJoin = "round"; g.strokeStyle = color; g.lineWidth = width; g.globalAlpha *= 0.9; along(false); g.restore();
+  }
+  function chalkFill(g, pts, color, progress, seed, gap) {
+    var runs = scumbleRuns(pts, -0.5, gap || 6, seed), n = runsDrawn(runs.length, progress === undefined ? 1 : progress), r = rng(seed + 3);
+    g.save(); g.lineCap = "round"; g.strokeStyle = color;
+    g.globalAlpha *= 0.1; g.lineWidth = (gap || 6) * 2.2;
+    for (var i = 0; i < n; i++) { trace0(g, runs[i]); g.stroke(); }
+    g.restore();
+    g.save(); g.lineCap = "round"; g.strokeStyle = color; g.lineWidth = (gap || 6) * 0.85;
+    for (var j = 0; j < n; j++) { g.globalAlpha = 0.55 + r() * 0.2; trace0(g, runs[j].map(function (p) { return [p[0] + (r() - 0.5) * 1.4, p[1] + (r() - 0.5) * 1.4]; })); g.stroke(); }
+    g.restore();
+  }
+  function trace0(g, pts) { g.beginPath(); pts.forEach(function (p, i) { if (i) { g.lineTo(p[0], p[1]); } else { g.moveTo(p[0], p[1]); } }); }
+
+  /* ---------- figures in ink ---------- */
+  // The gait solver below (GAITS, gait, kneeAt, minJerk, smoothStep) is ported from line-art-animation, lib/gait.ts
+  // (github.com/JDhruv14/line-art-animation), under its MIT licence:
+  // MIT License
+  //
+  // Copyright (c) 2026 JDhruv14
+  //
+  // Permission is hereby granted, free of charge, to any person obtaining a copy
+  // of this software and associated documentation files (the "Software"), to deal
+  // in the Software without restriction, including without limitation the rights
+  // to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  // copies of the Software, and to permit persons to whom the Software is
+  // furnished to do so, subject to the following conditions:
+  //
+  // The above copyright notice and this permission notice shall be included in all
+  // copies or substantial portions of the Software.
+  //
+  // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  // IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  // FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  // AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  // LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+  // SOFTWARE.
+  //
+  // The gait solver is ported from line-art-animation (MIT, github.com/JDhruv14/line-art-animation, lib/gait.ts).
+  // Figure space: about 95 units tall, feet on y = 120, facing +x, hip above x = 40. A planted foot slides back at
+  // exactly the walking speed, so it stays still on the ground; the swinging foot follows a minimum-jerk path; the
+  // heel peels off before the swing; the hip rises over each step and dips when both feet are down.
+  var GAITS = {
+    walk: { period: 1.0, duty: 0.62, stride: 24, lift: 3.4, heelOff: 15, heelKick: 0, thigh: 23, shin: 23, ankleY: 118.4, ground: 120, toe: 4.2 },
+    run: { period: 0.5, duty: 0.36, stride: 16, lift: 12, heelOff: 10, heelKick: 3.5, thigh: 13, shin: 13, ankleY: 118, ground: 120, toe: 3 }
+  };
+  function smoothStep(e0, e1, x) { var t = clamp((x - e0) / (e1 - e0)); return t * t * (3 - 2 * t); }
+  function minJerk(t) { return t * t * t * (10 - 15 * t + 6 * t * t); }
+  function kneeAt(hip, ankle, l1, l2) {
+    var dx = ankle[0] - hip[0], dy = ankle[1] - hip[1], d = Math.min(Math.hypot(dx, dy), l1 + l2 - 0.01), th = Math.atan2(dy, dx);
+    var al = Math.acos(clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1));
+    var c1 = [hip[0] + l1 * Math.cos(th - al), hip[1] + l1 * Math.sin(th - al)], c2 = [hip[0] + l1 * Math.cos(th + al), hip[1] + l1 * Math.sin(th + al)];
+    return c1[0] > c2[0] ? c1 : c2;
+  }
+  function gait(kind) {
+    var o = GAITS[kind] || GAITS.walk, S2 = o.stride, reach = (o.thigh + o.shin) * 0.983, restHip = o.ankleY - reach, speed = S2 / (o.duty * o.period);
+    function foot(u) {
+      u = ((u % 1) + 1) % 1;
+      if (u < o.duty) {
+        var x = 40 + S2 / 2 - (S2 * u) / o.duty, peel = smoothStep(o.duty - 0.14, o.duty, u), th = (o.heelOff * peel * Math.PI) / 180;
+        var px = x + o.toe, py = o.ground, ox = -o.toe, oy = o.ankleY - o.ground;
+        return { ankle: [px + ox * Math.cos(th) - oy * Math.sin(th), py + ox * Math.sin(th) + oy * Math.cos(th)], pitch: o.heelOff * peel, stance: true };
+      }
+      var s = (u - o.duty) / (1 - o.duty);
+      return { ankle: [40 - S2 / 2 + S2 * minJerk(s) - o.heelKick * Math.sin(Math.PI * Math.min(1, s * 1.6)), o.ankleY - o.lift * Math.pow(Math.sin(Math.PI * Math.pow(s, o.heelKick ? 0.7 : 1)), 1.2)],
+        pitch: o.heelOff * Math.pow(1 - smoothStep(0, 0.55, s), 1.4), stance: false };
+    }
+    return {
+      speed: speed, period: o.period,
+      pose: function (phase, go) {
+        go = go === undefined ? 1 : go;
+        var raw = [foot(phase), foot(phase + 0.5)];
+        if (go < 1) { raw.forEach(function (f, i) { var rest = 40 + (i ? -2 : 2); f.ankle = [rest + (f.ankle[0] - rest) * go, o.ankleY + (f.ankle[1] - o.ankleY) * go]; f.pitch *= go; if (go <= 0) { f.stance = true; } }); }
+        var hipY = restHip, half = ((phase % 0.5) + 0.5) % 0.5;
+        if (o.heelKick && go >= 1) { hipY = half < o.duty ? restHip + 1.4 * Math.sin(Math.PI * half / o.duty) : restHip - 2.6 * Math.sin(Math.PI * (half - o.duty) / (0.5 - o.duty)); }
+        else { raw.forEach(function (f) { if (f.stance) { var dx = f.ankle[0] - 40; hipY = Math.max(hipY, f.ankle[1] - Math.sqrt(Math.max(1, reach * reach - dx * dx))); } }); }
+        var hip = [40, hipY];
+        var feet = raw.map(function (f) { return { ankle: f.ankle, pitch: f.pitch, stance: f.stance, knee: kneeAt(hip, f.ankle, o.thigh, o.shin) }; });
+        return { hip: hip, feet: feet, front: feet[0].ankle[0] >= feet[1].ankle[0] ? 0 : 1, bob: hipY - restHip };
+      }
+    };
+  }
+  // A limb in the line-art way: two open pen lines either side of a soft curve through the joints, paper (or cloth)
+  // between them, the lines stopping a little short at the far end. Never a closed tube.
+  function inkLimb(g, joints, width, fill, ink, pen) {
+    var s0 = joints[0], e = joints[joints.length - 1], c = [(s0[0] + e[0]) / 2, (s0[1] + e[1]) / 2];
+    if (joints.length === 3) { var m = joints[1]; c = [m[0] + 0.55 * (m[0] - c[0]), m[1] + 0.55 * (m[1] - c[1])]; }
+    var P = [];
+    for (var i = 0; i <= 16; i++) { var t = i / 16, u = 1 - t; P.push([u * u * s0[0] + 2 * u * t * c[0] + t * t * e[0], u * u * s0[1] + 2 * u * t * c[1] + t * t * e[1]]); }
+    var half = (width - pen) / 2;
+    function side(sgn) { return P.map(function (p, k) { var q = P[Math.min(P.length - 1, k + 1)], o = P[Math.max(0, k - 1)], dx = q[0] - o[0], dy = q[1] - o[1], l = Math.hypot(dx, dy) || 1; return [p[0] - dy / l * half * sgn, p[1] + dx / l * half * sgn]; }); }
+    var L = side(1), R = side(-1);
+    g.fillStyle = fill; trace(g, L.concat(R.slice().reverse())); g.fill();
+    g.strokeStyle = ink; g.lineWidth = pen; g.lineCap = "round"; g.lineJoin = "round";
+    trace0(g, L.slice(0, L.length - 1)); g.stroke(); trace0(g, R.slice(0, R.length - 2)); g.stroke();
+  }
+  function inkFigure(g, x, y, pose, o) {
+    o = o || {};
+    var s = (o.height || 150) / 95, dir = o.dir || 1, ink = o.ink || "#1c1c1c", paper = o.paper || "#fdfdfc", PEN = 1.35;
+    var still = o.a === undefined ? 0 : (1 - (o.go === undefined ? 0 : o.go)), breathe = still * Math.sin(o.a * 2.1) * 0.6, sway = still * Math.sin(o.a * 0.7) * 1.2;
+    var hip = [pose.hip[0], pose.hip[1]], lean = (o.lean || 1.5) + sway, neck = [40 + lean, hip[1] - 34 - breathe], shoulder = [neck[0], neck[1] + 4];
+    var back = 1 - pose.front, frontLeg = pose.front;
+    function arm(i) {
+      var swing = o.point && i === pose.front ? -100 : -(pose.feet[i === 0 ? 1 : 0].ankle[0] - 40) * 1.1 + (o.carry && i === pose.front ? -20 : 0);
+      // degrees from straight down, negative swings forward; an arm swings opposite its own leg
+      var r1 = swing * Math.PI / 180, elbow = [shoulder[0] - 14 * Math.sin(r1), shoulder[1] + 14 * Math.cos(r1)];
+      var r2 = (swing + (o.point && i === pose.front ? 10 : -18)) * Math.PI / 180, hand = [elbow[0] - 13 * Math.sin(r2), elbow[1] + 13 * Math.cos(r2)];
+      inkLimb(g, [shoulder, elbow, hand], 6.8, o.shirt || paper, ink, PEN);
+      g.fillStyle = o.skin || paper; g.beginPath(); g.arc(hand[0], hand[1], 2.4, 0, Math.PI * 2); g.fill(); g.strokeStyle = ink; g.lineWidth = PEN; g.stroke();
+      return hand;
+    }
+    function leg(i) {
+      var f = pose.feet[i];
+      inkLimb(g, [hip, f.knee, f.ankle], 7.6, o.trousers || paper, ink, PEN);
+      var r = f.pitch * Math.PI / 180, c = Math.cos(r), sn = Math.sin(r);
+      function S2(px, py) { return [f.ankle[0] + px * c - py * sn, f.ankle[1] + px * sn + py * c]; }
+      g.fillStyle = ink; trace(g, [S2(-1.6, -0.6), S2(4.6, -0.2), S2(6.4, 1.0), S2(5.6, 1.6), S2(-1.4, 1.5)]); g.fill();
+    }
+    g.save(); g.translate(x, y); g.scale(dir * s, s); g.translate(-40, -120);
+    arm(back); leg(back);
+    g.fillStyle = o.shirt || paper; g.strokeStyle = ink; g.lineWidth = PEN; g.lineJoin = "round";      // the body
+    trace(g, [[shoulder[0] - 9.5, shoulder[1] + 1], [shoulder[0] - 4, shoulder[1] - 2], [shoulder[0] + 4, shoulder[1] - 2], [shoulder[0] + 9.5, shoulder[1] + 1],
+      [hip[0] + 8.5, hip[1] + 3], [hip[0] - 8.5, hip[1] + 3]]); g.fill(); g.stroke();
+    leg(frontLeg);
+    var head = [neck[0] + 1, neck[1] - 10 + still * Math.max(0, Math.sin(o.a * 0.9)) * 0.8];
+    g.fillStyle = o.skin || paper; g.beginPath(); g.arc(head[0], head[1], 8.5, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.fillStyle = o.hair || ink; g.beginPath(); g.arc(head[0] - 0.6, head[1] - 1.4, 8.6, Math.PI * 0.95, Math.PI * 2.05); g.closePath(); g.fill();
+    g.fillStyle = ink; g.beginPath(); g.arc(head[0] + 5.2, head[1] + 0.6, 0.9, 0, Math.PI * 2); g.fill();
+    var hand = arm(pose.front);
+    g.restore();
+    return [x + dir * s * (hand[0] - 40), y + s * (hand[1] - 120)];
+  }
+
   /* ---------- the kit a story draws with ---------- */
   function makeKit(core) {
     var S = { F: core && core.F, ease: ease, clamp: clamp, lerp: lerp, span: span, rng: rng, W: W, H: H,
@@ -159,6 +363,12 @@
         var big = size > 160;
         rc.polygon(pts, { fill: fill, fillStyle: big ? "solid" : "hachure", hachureGap: Math.max(4, size / 9), fillWeight: 1.6,
           stroke: darker(fill), strokeWidth: big ? 1.2 : 1.6, roughness: big ? 0.6 : 1.1, bowing: 0.8, seed: seed });
+        return;
+      }
+      if (S.look === "chalk") {
+        var soft = pastel(fill, 0.35);
+        chalkFill(g, pts, soft, 1, seed, Math.max(4, Math.min(8, size / 10)));
+        chalkStroke(g, pts, pastel(fill, 0.6), Math.max(1.6, Math.min(3, size / 40)), 1, seed, true);
         return;
       }
       if (S.look === "paper") {
@@ -198,6 +408,52 @@
       note(g, text, x0, y - size * 0.55, x0 + w, y + size * 0.55, g.globalAlpha);
       return w;
     };
+    // Chalk, in any look: lines, fills and words that can be drawn part-way (progress 0 to 1), so a board writes itself.
+    S.chalkLine = function (g, pts, color, width, progress, seed) { chalkStroke(g, pts, color, width || 2.4, progress, seed || 1, false); };
+    S.chalkFill = function (g, pts, color, progress, seed) { chalkFill(g, pts, color, progress, seed || 1, 6); };
+    S.chalkWords = function (g, text, x, y, size, color, align, progress) {
+      if (progress !== undefined && progress <= 0) { return 0; }
+      g.save();
+      g.font = "500 " + size + 'px "Lexend"'; var w = g.measureText(text).width, x0 = (align || "center") === "left" ? x : align === "right" ? x - w : x - w / 2;
+      if (progress !== undefined && progress < 1) { g.beginPath(); g.rect(x0 - 4, y - size, (w + 8) * progress, size * 2); g.clip(); }
+      g.shadowColor = color; g.shadowBlur = 6; g.globalAlpha *= 0.92;
+      S.words(g, text, x, y, size, color, align, 500);
+      g.shadowBlur = 0; g.globalAlpha = 0.6; g.fillStyle = tooth(g); g.fillRect(x0 - 2, y - size * 0.6, w + 4, size * 1.2);
+      g.restore();
+      return w;
+    };
+    // A slate board in a wooden frame, with a ledge, a stub of chalk, a felt eraser and the ghosts of old lessons.
+    S.board = function (g, x, y, w, h, seed) {
+      var r = rng(seed || 11);
+      g.fillStyle = "#7A5434"; g.fillRect(x - 16, y - 16, w + 32, h + 32);
+      g.fillStyle = SLATE; g.fillRect(x, y, w, h);
+      g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
+      for (var k = 0; k < 14; k++) {                    // smudges and half-erased marks
+        g.globalAlpha = 0.018 + r() * 0.022; g.fillStyle = "#DDE5DF";
+        g.beginPath(); g.ellipse(x + r() * w, y + r() * h, 30 + r() * 120, 8 + r() * 30, r() * 3, 0, Math.PI * 2); g.fill();
+      }
+      g.globalAlpha = 0.045; g.strokeStyle = "#E8ECE6"; g.lineWidth = 2;
+      for (var q = 0; q < 6; q++) { var gx = x + r() * w, gy = y + r() * h; g.beginPath(); g.moveTo(gx, gy); for (var z = 0; z < 5; z++) { g.lineTo(gx + (r() - 0.3) * 80, gy + (r() - 0.5) * 40); } g.stroke(); }
+      g.restore();
+      g.fillStyle = "#6A4A2E"; g.fillRect(x - 20, y + h + 8, w + 40, 14);
+      g.fillStyle = "#F4F0E6"; g.fillRect(x + w * 0.72, y + h + 2, 26, 7);
+      g.fillStyle = "#4A4038"; g.fillRect(x + w * 0.82, y + h - 4, 54, 14); g.fillStyle = "#B9A27A"; g.fillRect(x + w * 0.82, y + h + 6, 54, 4);
+    };
+    // A figure in ink, walking from x0 toward x1 along the ground at y, from story time `start`. It moves at its gait's
+    // own speed (so its feet stay planted), then comes to rest on both feet. Returns where it is and where its hand is.
+    S.walker = function (g, o) {
+      var kind = gait(o.kind || "walk"), s = (o.height || 150) / 95, vel = kind.speed * s, far = Math.abs(o.x1 - o.x0), dir = o.x1 >= o.x0 ? 1 : -1;
+      var arrive = o.start + far / vel, moved = clamp((o.t - o.start) * vel, 0, far);
+      var go = o.t < o.start ? 0 : o.t < arrive ? 1 : 1 - smoothStep(0, 0.45, o.t - arrive);
+      var phase = (Math.min(o.t, arrive + 0.45) - o.start) / kind.period;
+      var x = o.x0 + dir * moved, opts = {};
+      for (var k in o) { opts[k] = o[k]; }
+      opts.dir = o.face || dir;
+      opts.go = go;
+      var hand = inkFigure(g, x, o.y, kind.pose(Math.max(0, phase), go), opts);
+      return { x: x, arrived: o.t >= arrive, hand: hand };
+    };
+    S.figure = function (g, x, y, o) { return inkFigure(g, x, y, gait((o && o.kind) || "walk").pose(0, 0), o); };
     S.mathWidth = function (key, h) { var m = S.maths[key]; return m ? h * m.ratio : 0; };
     // Draw a typeset piece of math: x is its left, y its middle, h its height. `reveal` writes it left to right.
     S.math = function (g, key, x, y, h, o) {
@@ -208,7 +464,9 @@
       if (reveal <= 0 || alpha <= 0) { return w; }
       g.save(); g.globalAlpha *= alpha;
       if (reveal < 1) { g.beginPath(); g.rect(x - 2, y - h, (w + 4) * reveal, h * 2); g.clip(); }
+      if (o.chalk) { g.shadowColor = "rgba(244,240,230,0.8)"; g.shadowBlur = 6; }
       g.drawImage(m.img, x, y - h / 2, w, h);
+      if (o.chalk) { g.shadowBlur = 0; g.globalAlpha = 0.55; g.fillStyle = tooth(g); g.fillRect(x, y - h / 2, w, h); }
       if (reveal > 0.5) { note(g, key, x, y - h / 2, x + w, y + h / 2, g.globalAlpha); }
       g.restore();
       return w;
@@ -400,5 +658,5 @@
   Player.prototype.setLang = function (lang) { this.lang = lang; this.sync(); };
 
   return { Player: Player, cameraAt: cameraAt, starts: starts, beatAt: beatAt, layoutProblems: layoutProblems, resting: resting, ease: ease,
-    outline: outline, cutEdge: cutEdge, lookOf: lookOf, LOOKS: LOOKS, MANIM_WEB: MANIM_WEB };
+    outline: outline, cutEdge: cutEdge, lookOf: lookOf, LOOKS: LOOKS, gait: gait, scumbleRuns: scumbleRuns, runsDrawn: runsDrawn, MANIM_WEB: MANIM_WEB };
 });
