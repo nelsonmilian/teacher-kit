@@ -1,15 +1,10 @@
 # Teacher Kit
 
-Teacher Kit is a plugin for Codex, Claude Code, and claude.ai. Its first component, **Math**, helps teachers from grade 3 through high school.
+Teacher Kit is an AI assistant plugin that helps teachers turn a student's work into a lesson plan, a printable worksheet, and an answer key. Its first subject is **math, from grade 3 through high school**, with alignment to Florida’s B.E.S.T. mathematics standards.
 
-It is a toolkit: you pick the tools you need. Show it where a student is stuck and it explains the
-thinking behind the work. Ask for a lesson plan and it interviews you until the plan is yours. Ask for
-materials and it makes a worksheet and an answer key for the gap, in whatever language your students
-read, themed on what the student loves, and, only if you want one, an animated or story lesson to present. You set the
-pace. The kit never decides for you.
+**Try asking** “My student thinks a 3-to-4 ratio becomes 19-to-20. Make a football-themed worksheet that helps them see what stays the same.” You choose the language, teaching method, and whether to include an animation. Each time the HTML page opens, it works out the answers and checks them against the key.
 
-Every answer on a key, and the answer to every plan's quick check, is worked out by code and matched
-each time the page opens. Nothing has to be installed: the page does its work in the browser that opens it.
+[Install Teacher Kit](#install) · [See the worked example](#a-worked-example) · [Explore the teaching methods](#lesson-plans)
 
 ![The top of a football-themed worksheet: the title Game Plan: Keep the Ratio, a worked example under the heading Here's how, and the first problem with a grid to show work in.](docs/football-worksheet.png)
 
@@ -182,12 +177,14 @@ Not checked by a program. This part is yours:
 
 ### Codex
 
-From this repository's root, install the local plugin with the Codex CLI:
+Run these commands in your terminal.
 
 ```sh
-codex plugin marketplace add .
+codex plugin marketplace add nelsonmilian/teacher-kit
 codex plugin add teacher-kit@teacher-kit
 ```
+
+For a local checkout, use `codex plugin marketplace add .` from the repository root for the first command.
 
 Start a new Codex session and ask “Use Teacher Kit to make a grade 6 ratio worksheet with an answer key.” Codex can save the HTML page in your workspace for you to open and print.
 
@@ -208,9 +205,23 @@ To try a local checkout, run `claude --plugin-dir ./plugins/teacher-kit` from it
 
 If you previously installed Math Challenge Kit, install Teacher Kit under the new name and disable the old plugin.
 
-Then ask: "Run the Teacher Kit check."
+### Grok Build and Google Antigravity
 
-What it needs:
+Clone the repository and run the command for your host from its root.
+
+```sh
+git clone https://github.com/nelsonmilian/teacher-kit.git
+cd teacher-kit
+```
+
+| Host | Install the local package | Packaging check |
+| --- | --- | --- |
+| Grok Build CLI | `grok plugin install ./plugins/teacher-kit` | Grok Build validated the plugin manifest. |
+| Google Antigravity CLI | `agy plugin install ./plugins/teacher-kit` | Strict validation discovered all eight skills. |
+
+### First run
+
+Ask “Run the Teacher Kit check” to see which tools are available in your session.
 
 - **To build a page:** Python 3.11 or newer, nothing else.
 - **To open a page:** any current browser with internet. The page loads MathJax, and for an
@@ -220,6 +231,8 @@ What it needs:
 - **Optional:** Node, to check every answer before the page is handed over. The page checks them anyway.
 
 ## How it is built
+
+The package ships seven math skills and one shared environment check. The portable [Agent Plugins 1.0 manifest](plugins/teacher-kit/plugin.json) and the Claude and Codex manifests point hosts to the same packaged skills. Math currently uses Florida’s standards. Additional subjects and state frameworks are planned extensions.
 
 ```
 components/math/skills/       source instructions for the seven math skills
@@ -250,7 +263,7 @@ tools/                        build the reference data, copy scripts into skills
 
 Choices worth knowing about:
 
-- **The browser does the work.** Nothing is installed anywhere. A page is one file; Python's
+- **The browser does the work.** Each generated page is one HTML file. Python's
   standard library puts it together, and the browser that opens it typesets the math, checks every
   answer and plays any lesson.
 - **MathJax for typesetting, manim-web for animated lessons.** Worksheets, answer keys, plans and story
