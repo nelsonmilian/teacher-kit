@@ -1,6 +1,7 @@
 ---
 name: kit-check
 description: Check that the Math Challenge Kit can build its pages here, on this computer or in this claude.ai conversation. Use when the kit is used for the first time, when the teacher asks whether the kit is set up or working, or when a page fails to build.
+license: MIT
 ---
 
 # Kit check

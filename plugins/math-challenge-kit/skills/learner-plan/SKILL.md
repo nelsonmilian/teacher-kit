@@ -1,6 +1,7 @@
 ---
 name: learner-plan
 description: Keep a teacher-held plan of where one learner is in math and what they love, and suggest what they are ready for next, including content above their grade. Use when a teacher asks what to teach next, what a topic builds on, wants to record that a student has a topic secure or is working on it, or wants to pace an advanced student through content from grade 3 through high school.
+license: MIT; the reference data has its own licences, see reference/NOTICE.md
 ---
 
 # Learner plan

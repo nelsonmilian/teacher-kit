@@ -1,6 +1,7 @@
 ---
 name: standards-map
 description: Show a teacher the map of Florida B.E.S.T. math standards from grade 3 through high school, by strand and grade, with the mistakes students commonly make on each benchmark as lesson ideas they can turn into a lesson pack. Use when a teacher wants to see or browse the standards, choose what to teach, find a lesson idea, or asks what topics or benchmarks there are.
+license: MIT; the reference data has its own licences, see reference/NOTICE.md
 ---
 
 # Standards map

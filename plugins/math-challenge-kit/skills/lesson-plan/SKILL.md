@@ -1,6 +1,7 @@
 ---
 name: lesson-plan
 description: Interview a teacher, in short rounds of questions each with a recommended answer, until the two of you agree on one math lesson for a class, a small group or one student, then write it as a printable plan with timed steps, the questions to ask, the mistakes to watch for, a quick check whose answer is worked out by code, Florida B.E.S.T. benchmarks and a teaching method the teacher chose. Use when a teacher asks for a lesson plan, asks how to teach a topic, or wants to plan a lesson, a tutoring session or an intervention.
+license: MIT; the reference data has its own licences, see reference/NOTICE.md
 ---
 
 # Lesson plan
