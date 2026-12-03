@@ -117,8 +117,8 @@ Then ask: "Run the Math Challenge Kit check."
 What it needs:
 
 - **To build a page:** Python 3.11 or newer, nothing else.
-- **To open a page:** any current browser with internet. The page loads its animation engine,
-  [manim-web](https://github.com/maloyan/manim-web), from jsdelivr.
+- **To open a page:** any current browser with internet. The page loads MathJax, and for an
+  animated lesson [manim-web](https://github.com/maloyan/manim-web), from jsdelivr.
 - **To print:** open the page file in a browser and use its Print command. Inside the claude.ai
   chat a page cannot print, so Claude saves the file for you to download.
 - **Optional:** Node, to check every answer before the page is handed over. The page checks them anyway.
@@ -154,11 +154,13 @@ Choices worth knowing about:
 - **The browser does the work.** Nothing is installed anywhere. A page is one file; Python's
   standard library puts it together, and the browser that opens it runs the lesson, typesets the
   math and checks every answer.
-- **manim-web for lessons.** It is the Manim API in JavaScript, so Claude writes lessons the way it
-  writes Manim, and the equations morph piece by piece. The kit works around three faults in
-  manim-web 0.42.0: after a morph it leaves the old equation on the stage, so the kit cleans up;
-  its inline math keeps only the first item unless wrapped in braces, so the kit wraps it; and it
-  draws the italic letter p wrongly, so lessons avoid that letter.
+- **MathJax for typesetting, manim-web for animated lessons.** The worksheet, the answer key and story
+  lessons typeset their math with [MathJax](https://www.mathjax.org) 3 (Apache 2.0), loaded from jsdelivr
+  (`web/typeset.js`); it supports `\color`, so one part of a fraction can carry its own colour. Animated
+  lessons run on manim-web, the Manim API in JavaScript, so Claude writes them the way it writes Manim
+  and the equations morph piece by piece; a story page does not load it. The kit works around two faults
+  in manim-web 0.42.0: after a morph it leaves the old equation on the stage, so the kit cleans up; and it
+  draws the italic letter p wrongly, so animated lessons avoid that letter.
 - **No eval needed.** Some artifact viewers forbid `eval`. Where they do, each answer check runs in
   [sval](https://github.com/Siubaak/sval), a JavaScript interpreter, loaded from jsdelivr.
   The browser tests run every sample under those rules.
@@ -199,6 +201,7 @@ per sample and the Standards Map, run `python3 tools/build_site.py --out _site`.
 - Story lessons follow methods from [huashu-art-motion](https://github.com/alchaincyf/huashu-art-motion) (MIT): a
   world that never stands still, a camera that moves for a reason, one colour per idea, and a check for steps that
   do not move. The stage is written for this kit; no code was copied.
-- Lessons run on [manim-web](https://github.com/maloyan/manim-web) (MIT). Answer checks fall back to
+- Math is typeset by [MathJax](https://www.mathjax.org) (Apache 2.0). Animated lessons run on
+  [manim-web](https://github.com/maloyan/manim-web) (MIT). Answer checks fall back to
   [sval](https://github.com/Siubaak/sval) (MIT) where eval is not allowed.
 - Built by Nelson Milian with Claude Code.

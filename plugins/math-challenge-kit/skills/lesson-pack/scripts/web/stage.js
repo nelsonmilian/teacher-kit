@@ -3,7 +3,7 @@
 // A story is one function:  export default function story(S) { return { beats, camera, math, draw } }
 //   beats   [{ dur, en, es }]            the steps; each lasts `dur` seconds and has a caption in both languages
 //   camera  [[t, x, y, zoom, "ease"]]    where the camera looks at story time t (world is 1280 x 720 at zoom 1)
-//   math    { key: [latex, colour] }     every piece of math the story draws, typeset once by manim-web
+//   math    { key: [latex, colour] }     every piece of math the story draws, typeset once by MathJax
 //   draw(g, t, a, lang, cam)             draws one frame: t is story time, a is ambient time (it keeps going when
 //                                        paused, so the world stays alive), cam is the camera at t
 //   S is the kit: S.F (exact fractions) and S.confirm(true, "words") to check every number before it is shown;
@@ -20,7 +20,6 @@
   "use strict";
 
   var W = 1280, H = 720;
-  var MANIM_WEB = "https://cdn.jsdelivr.net/npm/manim-web@0.42.0/dist/manim-web.browser.js";
   var STILL = 0.3;            // percent of the picture that must change in half a second, in every step
 
   /* ---------- motion ---------- */
@@ -483,12 +482,12 @@
 
   // Typeset one piece of math as a picture. Every piece shares the same invisible fraction-height strut,
   // so a "+" drawn at the same height as a fraction keeps its true size next to it.
-  function typeset(M, latex, color, strut) {
+  function typeset(render, latex, color, strut) {
     var strutTex = strut === false ? "" : "\\vphantom{\\frac{1+1}{2+3}}";
-    return M.renderLatexToSVG("{\\displaystyle " + strutTex + latex + "}", { displayMode: false, color: color }).then(function (r) {
+    return render("{\\displaystyle " + strutTex + latex + "}", { displayMode: false, color: color }).then(function (r) {
       var svg = r.svgElement;
       if (/mjx-error|merror/.test(svg.outerHTML || "")) {
-        throw new Error("manim-web could not typeset " + latex + ". It does not support \\color: give each piece of math one colour.");
+        throw new Error("MathJax could not typeset " + latex + ". Check the LaTeX.");
       }
       svg.setAttribute("xmlns", "http://www.w3.org/2000/svg"); svg.setAttribute("color", color); svg.style.color = color;
       var vb = svg.viewBox && svg.viewBox.baseVal, ratio = vb && vb.height ? vb.width / vb.height : 1.6;
@@ -551,14 +550,14 @@
       controls.appendChild(looks);
     }
     var fonts = document.fonts && document.fonts.load ? Promise.all([document.fonts.load('600 24px "Lexend"'), document.fonts.load('400 24px "Lexend"')]).catch(function () {}) : Promise.resolve();
-    var load = window.KitLesson && window.KitLesson.loadManim ? window.KitLesson.loadManim() : import(MANIM_WEB);
+    var load = window.KitTypeset.load();
     var asked = /[?&]look=(\w+)/.exec(location.search || "");
     var first = this.setLook(lookOf(asked ? asked[1] : spec.look));
     return Promise.all([fonts, load, first]).then(function (parts) {
-      var M = parts[1], math = spec.math || {};
+      var render = parts[1], math = spec.math || {};
       return Promise.all(Object.keys(math).map(function (key) {
         var options = math[key][2] || {};
-        return typeset(M, math[key][0], math[key][1], options.strut).then(function (m) { S.maths[key] = m; });
+        return typeset(render, math[key][0], math[key][1], options.strut).then(function (m) { S.maths[key] = m; });
       }));
     }).then(function () {
       self.fit();
@@ -667,5 +666,5 @@
   Player.prototype.setLang = function (lang) { this.lang = lang; this.sync(); };
 
   return { Player: Player, cameraAt: cameraAt, starts: starts, beatAt: beatAt, layoutProblems: layoutProblems, resting: resting, ease: ease,
-    outline: outline, cutEdge: cutEdge, lookOf: lookOf, LOOKS: LOOKS, gait: gait, scumbleRuns: scumbleRuns, runsDrawn: runsDrawn, MANIM_WEB: MANIM_WEB };
+    outline: outline, cutEdge: cutEdge, lookOf: lookOf, LOOKS: LOOKS, gait: gait, scumbleRuns: scumbleRuns, runsDrawn: runsDrawn };
 });

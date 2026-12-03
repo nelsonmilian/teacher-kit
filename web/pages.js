@@ -274,14 +274,13 @@
     ].join("\n");
   }
 
-  // Typeset every math span inside a container, using manim-web's own MathJax so the page loads one engine.
-  function typeset(container, renderLatexToSVG, color) {
+  // Typeset every math span inside a container. `render` is KitTypeset's MathJax (LaTeX in, an SVG out).
+  function typeset(container, render, color) {
     var spans = Array.prototype.slice.call(container.querySelectorAll(".tex:not(.done)"));
     return Promise.all(spans.map(function (span) {
       var source = span.getAttribute("data-tex");
-      // manim-web 0.42.0 keeps only the first item of an inline expression unless it is wrapped in braces.
       // \displaystyle keeps fractions in a sentence full size, so a child can read them on paper.
-      return renderLatexToSVG("{\\displaystyle " + source + "}", { displayMode: false, color: color || "currentColor" }).then(function (result) {
+      return render("{\\displaystyle " + source + "}", { displayMode: false, color: color || "currentColor" }).then(function (result) {
         var svg = result.svgElement;
         if (!svg.getAttribute("width") && result.width) { svg.setAttribute("width", result.width + "ex"); }
         if (!svg.getAttribute("height") && result.height) { svg.setAttribute("height", result.height + "ex"); }
