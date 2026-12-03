@@ -52,10 +52,16 @@
   function starts(beats) { var s = 0; return beats.map(function (b) { var at = s; s += b.dur; return at; }); }
   function beatAt(list, t) { var i = 0; while (i + 1 < list.length && t >= list[i + 1] - 1e-6) { i++; } return i; }
 
-  // Words and math on screen: any two on top of each other, and any cut by the edge of the stage.
+  // Words and math on screen: any two on top of each other, any cut by the edge of the stage, and any too small to
+  // read where it lands. Sizes are on the 1280 x 720 stage. Math normally shares a fraction-height strut, so its digits
+  // fill only about half its box; math typeset without the strut ("math-tight") fills its box.
+  var SMALLEST = { words: 22, math: 44, "math-tight": 28 };
   function layoutProblems(boxes, stage) {
     var found = [], TOUCH = 4;
     boxes.forEach(function (b, i) {
+      var least = SMALLEST[b.kind];
+      var visible = b.x1 > 0 && b.y1 > 0 && b.x0 < stage.w && b.y0 < stage.h;
+      if (least && visible && b.y1 - b.y0 < least) { found.push({ kind: "too small", what: [b.what] }); }
       var inside = b.x0 >= 0 && b.y0 >= 0 && b.x1 <= stage.w && b.y1 <= stage.h;
       var away = b.x1 <= 0 || b.y1 <= 0 || b.x0 >= stage.w || b.y0 >= stage.h;
       if (!inside && !away) { found.push({ kind: "cut by the edge", what: [b.what] }); }
@@ -393,19 +399,19 @@
       paint(g, "circle", r * 2, function () { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); }, function () { return outline.circle(x, y, r); });
     };
     // Remember where a word or a piece of math lands on the stage, for the layout check.
-    function note(g, what, x0, y0, x1, y1, alpha) {
+    function note(g, what, x0, y0, x1, y1, alpha, kind) {
       if (!S.boxes || alpha < 0.5) { return; }
       var m = g.getTransform(), scale = g.canvas.width / W;
       var xs = [], ys = [];
       [[x0, y0], [x1, y0], [x0, y1], [x1, y1]].forEach(function (p) { xs.push((m.a * p[0] + m.c * p[1] + m.e) / scale); ys.push((m.b * p[0] + m.d * p[1] + m.f) / scale); });
-      S.boxes.push({ what: what, x0: Math.min.apply(null, xs), y0: Math.min.apply(null, ys), x1: Math.max.apply(null, xs), y1: Math.max.apply(null, ys) });
+      S.boxes.push({ what: what, kind: kind, x0: Math.min.apply(null, xs), y0: Math.min.apply(null, ys), x1: Math.max.apply(null, xs), y1: Math.max.apply(null, ys) });
     }
     S.words = function (g, text, x, y, size, color, align, weight) {
       align = align || "center";
       g.font = (weight || 600) + " " + size + 'px "Lexend"'; g.fillStyle = color; g.textAlign = align; g.textBaseline = "middle";
       g.fillText(text, x, y);
       var w = g.measureText(text).width, x0 = align === "left" ? x : align === "right" ? x - w : x - w / 2;
-      note(g, text, x0, y - size * 0.55, x0 + w, y + size * 0.55, g.globalAlpha);
+      note(g, text, x0, y - size * 0.55, x0 + w, y + size * 0.55, g.globalAlpha, "words");
       return w;
     };
     // Chalk, in any look: lines, fills and words that can be drawn part-way (progress 0 to 1), so a board writes itself.
@@ -416,9 +422,9 @@
       g.save();
       g.font = "500 " + size + 'px "Lexend"'; var w = g.measureText(text).width, x0 = (align || "center") === "left" ? x : align === "right" ? x - w : x - w / 2;
       if (progress !== undefined && progress < 1) { g.beginPath(); g.rect(x0 - 4, y - size, (w + 8) * progress, size * 2); g.clip(); }
-      g.shadowColor = color; g.shadowBlur = 6; g.globalAlpha *= 0.92;
+      g.shadowColor = color; g.shadowBlur = 3; g.globalAlpha *= 0.96;
       S.words(g, text, x, y, size, color, align, 500);
-      g.shadowBlur = 0; g.globalAlpha = 0.6; g.fillStyle = tooth(g); g.fillRect(x0 - 2, y - size * 0.6, w + 4, size * 1.2);
+      g.shadowBlur = 0; g.globalAlpha *= 0.3; g.fillStyle = tooth(g); g.fillRect(x0 - 2, y - size * 0.6, w + 4, size * 1.2);
       g.restore();
       return w;
     };
@@ -464,10 +470,11 @@
       if (reveal <= 0 || alpha <= 0) { return w; }
       g.save(); g.globalAlpha *= alpha;
       if (reveal < 1) { g.beginPath(); g.rect(x - 2, y - h, (w + 4) * reveal, h * 2); g.clip(); }
-      if (o.chalk) { g.shadowColor = "rgba(244,240,230,0.8)"; g.shadowBlur = 6; }
+      if (o.chalk) { g.shadowColor = "rgba(244,240,230,0.45)"; g.shadowBlur = 3; }
       g.drawImage(m.img, x, y - h / 2, w, h);
-      if (o.chalk) { g.shadowBlur = 0; g.globalAlpha = 0.55; g.fillStyle = tooth(g); g.fillRect(x, y - h / 2, w, h); }
-      if (reveal > 0.5) { note(g, key, x, y - h / 2, x + w, y + h / 2, g.globalAlpha); }
+      // Note the box at the opacity the math is drawn at, before the chalk's grain is laid over it at a lower one.
+      if (reveal > 0.5) { note(g, key, x, y - h / 2, x + w, y + h / 2, g.globalAlpha, m.tight ? "math-tight" : "math"); }
+      if (o.chalk) { g.shadowBlur = 0; g.globalAlpha *= 0.28; g.fillStyle = tooth(g); g.fillRect(x, y - h / 2, w, h); }
       g.restore();
       return w;
     };
@@ -476,8 +483,9 @@
 
   // Typeset one piece of math as a picture. Every piece shares the same invisible fraction-height strut,
   // so a "+" drawn at the same height as a fraction keeps its true size next to it.
-  function typeset(M, latex, color) {
-    return M.renderLatexToSVG("{\\displaystyle \\vphantom{\\frac{1+1}{2+3}}" + latex + "}", { displayMode: false, color: color }).then(function (r) {
+  function typeset(M, latex, color, strut) {
+    var strutTex = strut === false ? "" : "\\vphantom{\\frac{1+1}{2+3}}";
+    return M.renderLatexToSVG("{\\displaystyle " + strutTex + latex + "}", { displayMode: false, color: color }).then(function (r) {
       var svg = r.svgElement;
       if (/mjx-error|merror/.test(svg.outerHTML || "")) {
         throw new Error("manim-web could not typeset " + latex + ". It does not support \\color: give each piece of math one colour.");
@@ -487,7 +495,7 @@
       svg.setAttribute("width", String(400 * ratio)); svg.setAttribute("height", "400");
       var img = new Image();
       img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(svg));
-      return img.decode().then(function () { return { img: img, ratio: ratio }; });
+      return img.decode().then(function () { return { img: img, ratio: ratio, tight: strut === false }; });
     });
   }
 
@@ -549,7 +557,8 @@
     return Promise.all([fonts, load, first]).then(function (parts) {
       var M = parts[1], math = spec.math || {};
       return Promise.all(Object.keys(math).map(function (key) {
-        return typeset(M, math[key][0], math[key][1]).then(function (m) { S.maths[key] = m; });
+        var options = math[key][2] || {};
+        return typeset(M, math[key][0], math[key][1], options.strut).then(function (m) { S.maths[key] = m; });
       }));
     }).then(function () {
       self.fit();

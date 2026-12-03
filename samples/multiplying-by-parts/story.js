@@ -19,7 +19,8 @@ export default function story(S) {
 
   /* ---------- the classroom (1280 x 720 at zoom 1; floor at y 600) ---------- */
   const FLOOR = 600, BOARD = { x: 300, y: 90, w: 880, h: 420 };
-  const AREA = { x: 370, y: 350, h: 124, tens: 400, ones: 60 };      // 20 and 3, at the same scale
+  const AREA = { x: 370, y: 372, h: 104, tens: 360, ones: 54 };     // 20 and 3, at the same scale
+  const TIGHT = { strut: false };      // 20 and 3, at the same scale
   const R = S.rng(9);
   const MOTES = Array.from({ length: 90 }, () => ({ x: R() * 1400 - 60, y: 60 + R() * 520, v: 6 + R() * 9, r: 1.8 + R() * 2.6, ph: R() * 6.28 }));
   // When the teacher is writing, an arm points at the board.
@@ -55,32 +56,32 @@ export default function story(S) {
 
   function board(g, t, a, lang) {
     S.board(g, BOARD.x, BOARD.y, BOARD.w, BOARD.h, 11);
-    const H = 62, chalk = true;
-    // The question, and the student's answer.
-    S.math(g, "q", 340, 140, H, { reveal: span(t, 4.8, 1.6), chalk });
-    S.math(g, "wrong", 340, 214, H, { reveal: span(t, 9.2, 1.8), chalk });
-    S.math(g, "w2", 340, 276, 44, { reveal: span(t, 11.4, 0.9), chalk });
-    S.math(g, "w3", 340 + S.mathWidth("w2", 44) + 36, 276, 44, { reveal: span(t, 12.4, 0.9), chalk });
+    const chalk = true;
+    // The question, and the student's answer with how it was made.
+    S.math(g, "q", 340, 140, 48, { reveal: span(t, 4.8, 1.6), chalk });
+    S.math(g, "wrong", 340, 214, 48, { reveal: span(t, 9.2, 1.8), chalk });
+    S.math(g, "w2", 340, 270, 34, { reveal: span(t, 11.4, 0.9), chalk });
+    S.math(g, "w3", 340, 314, 34, { reveal: span(t, 12.4, 0.9), chalk });
     // The estimate, later wiped off with the eraser.
     const wipe = span(t, 24.4, 0.9), keep = 1 - wipe;
     if (keep > 0 && t > 16.6) {
       g.save(); g.globalAlpha *= keep;
-      S.chalkWords(g, lang === "es" ? "Estima:" : "Estimate:", 850, 132, 30, C.chalk, "left", span(t, 16.8, 0.8));
-      S.math(g, "e20", 850, 192, 56, { reveal: span(t, 17.8, 1.2), chalk });
-      S.math(g, "e25", 850, 256, 56, { reveal: span(t, 19.2, 1.2), chalk });
-      S.chalkWords(g, lang === "es" ? "¡812 es demasiado!" : "812 is far too big!", 850, 314, 28, C.wrong, "left", span(t, 20.8, 1.0));
+      S.chalkWords(g, lang === "es" ? "Estima:" : "Estimate:", 840, 135, 30, C.chalk, "left", span(t, 16.8, 0.8));
+      S.math(g, "e20", 840, 192, 40, { reveal: span(t, 17.8, 1.2), chalk });
+      S.math(g, "e25", 840, 250, 40, { reveal: span(t, 19.2, 1.2), chalk });
+      S.chalkWords(g, lang === "es" ? "¡812 es demasiado!" : "812 is far too big!", 840, 305, 28, C.wrong, "left", span(t, 20.8, 1.0));
       g.restore();
     }
     if (wipe > 0 && wipe < 1) {                                  // the felt eraser sweeping across
-      const ex = lerp(840, 1150, wipe), ey = 210 + Math.sin(wipe * 18) * 60;
+      const ex = lerp(830, 1150, wipe), ey = 215 + Math.sin(wipe * 18) * 70;
       g.fillStyle = "#4A4038"; S.rrect(g, ex - 30, ey - 14, 60, 28, 4); g.fillStyle = "#B9A27A"; S.rrect(g, ex - 30, ey + 6, 60, 8, 3);
     }
     // 812 crossed out, once the estimate shows it is far too big.
     const cross = span(t, 22.0, 0.5);
     if (cross > 0) {
-      const x0 = 340 + S.mathWidth("wrong", H) - 84, y0 = 214;
-      S.chalkLine(g, [[x0, y0 - 26], [x0 + 84, y0 + 26]], C.wrong, 4.5, cross * 2, 5);
-      S.chalkLine(g, [[x0 + 84, y0 - 26], [x0, y0 + 26]], C.wrong, 4.5, cross * 2 - 1, 6);
+      const w = S.mathWidth("wrong", 48), x0 = 340 + w - w * 0.27, x1 = 340 + w + 6, y0 = 214;
+      S.chalkLine(g, [[x0, y0 - 28], [x1, y0 + 28]], C.wrong, 4.5, cross * 2, 5);
+      S.chalkLine(g, [[x1, y0 - 28], [x0, y0 + 28]], C.wrong, 4.5, cross * 2 - 1, 6);
     }
     // The area model: 23 split into 20 and 3, each part 4 tall.
     const box = (x, w) => [[x, AREA.y], [x + w, AREA.y], [x + w, AREA.y + AREA.h], [x, AREA.y + AREA.h]];
@@ -89,19 +90,22 @@ export default function story(S) {
     S.chalkLine(g, [[AREA.x + AREA.tens, AREA.y], [AREA.x + AREA.tens, AREA.y + AREA.h]], C.chalk, 3, span(t, 27.6, 0.5), 8);
     S.chalkFill(g, tensBox, C.tens, span(t, 28.4, 1.8), 21);
     S.chalkFill(g, onesBox, C.ones, span(t, 30.4, 0.8), 22);
-    S.math(g, "l20", AREA.x + AREA.tens / 2 - S.mathWidth("l20", 50) / 2, AREA.y - 30, 50, { reveal: span(t, 31.4, 0.6), chalk });
-    S.math(g, "l3", AREA.x + AREA.tens + AREA.ones / 2 - S.mathWidth("l3", 50) / 2, AREA.y - 30, 50, { reveal: span(t, 32.0, 0.5), chalk });
-    S.math(g, "l4", AREA.x - S.mathWidth("l4", 50) - 10, AREA.y + AREA.h / 2, 50, { reveal: span(t, 32.6, 0.5), chalk });
+    const centre = (key, h, cx) => cx - S.mathWidth(key, h) / 2;
+    S.math(g, "l20", centre("l20", 34, AREA.x + AREA.tens / 2), AREA.y - 24, 34, { reveal: span(t, 31.4, 0.6), chalk });
+    S.math(g, "l3", centre("l3", 34, AREA.x + AREA.tens + AREA.ones / 2), AREA.y - 24, 34, { reveal: span(t, 32.0, 0.5), chalk });
+    S.math(g, "l4", AREA.x - S.mathWidth("l4", 34) - 12, AREA.y + AREA.h / 2, 34, { reveal: span(t, 32.6, 0.5), chalk });
     // The two partial products, inside their parts.
-    S.math(g, "p80", AREA.x + AREA.tens / 2 - S.mathWidth("p80", 60) / 2, AREA.y + AREA.h / 2, 60, { reveal: span(t, 35.4, 1.6), chalk });
-    S.math(g, "p12", AREA.x + AREA.tens + AREA.ones / 2 - S.mathWidth("p12", 50) / 2, AREA.y + AREA.h / 2, 50, { reveal: span(t, 37.6, 0.8), chalk });
+    S.math(g, "p80", centre("p80", 38, AREA.x + AREA.tens / 2), AREA.y + AREA.h / 2, 38, { reveal: span(t, 35.4, 1.6), chalk });
+    S.math(g, "p12", centre("p12", 32, AREA.x + AREA.tens + AREA.ones / 2), AREA.y + AREA.h / 2, 32, { reveal: span(t, 37.6, 0.8), chalk });
     // The sum, where the estimate was, and a box round the answer.
-    let x = 870; const sum = [["s80", 45.0], ["plus", 45.6], ["s12", 46.0], ["eq92", 47.0]];
-    for (const [k, at] of sum) { S.math(g, k, x, 412, 64, { reveal: span(t, at, 0.6), chalk }); x += S.mathWidth(k, 64) + 10; }
+    let x = 830; const SUM_H = 44, SUM_Y = AREA.y + AREA.h / 2;
+    for (const [k, at] of [["s80", 45.0], ["plus", 45.6], ["s12", 46.0], ["eq92", 47.0]]) {
+      S.math(g, k, x, SUM_Y, SUM_H, { reveal: span(t, at, 0.6), chalk }); x += S.mathWidth(k, SUM_H) + 12;
+    }
     const ring = span(t, 48.4, 1.2);
     if (ring > 0) {
-      const bx = x - S.mathWidth("eq92", 64) + 30;
-      S.chalkLine(g, [[bx - 8, 372], [x + 4, 370], [x + 6, 454], [bx - 10, 456], [bx - 8, 370]], C.ones, 3.5, ring, 12);
+      const right = x - 12, left = right - S.mathWidth("n92", SUM_H) - 12;
+      S.chalkLine(g, [[left, SUM_Y - 34], [right + 12, SUM_Y - 36], [right + 14, SUM_Y + 34], [left - 2, SUM_Y + 36], [left, SUM_Y - 36]], C.ones, 3.5, ring, 12);
     }
   }
 
@@ -124,17 +128,19 @@ export default function story(S) {
     ],
     camera: [
       [0, 640, 360, 1.0], [4.4, 640, 360, 1.0], [5.6, 540, 200, 1.55],             // push in to the question
-      [16.0, 540, 200, 1.55], [17.0, 1010, 215, 1.7],                              // glide to the estimate
-      [25.4, 1010, 215, 1.7], [26.6, 560, 420, 1.5],                               // glide down to the area model
+      [16.0, 540, 200, 1.55], [17.0, 740, 250, 1.15],                              // pull back: the 812 beside its estimate
+      [25.4, 740, 250, 1.15], [26.6, 560, 420, 1.5],                               // glide down to the area model
       [44.0, 560, 420, 1.5], [45.0, 640, 360, 1.0],                                // pull out: the whole board
       [52.0, 640, 360, 1.0], [56.0, 640, 368, 0.95, "longTail"],
     ],
     math: {
-      q: ["23 \\times 4 = ?", C.chalk], wrong: ["23 \\times 4 = 812", C.wrong], w2: ["2 \\times 4 = 8", C.wrong], w3: ["3 \\times 4 = 12", C.wrong],
-      e20: ["20 \\times 4 = 80", C.chalk], e25: ["25 \\times 4 = 100", C.chalk],
-      l20: ["20", C.tens], l3: ["3", C.ones], l4: ["4", C.chalk],
-      p80: ["20 \\times 4 = 80", C.chalk], p12: ["12", C.chalk],
-      s80: ["80", C.tens], plus: ["+", C.chalk], s12: ["12", C.ones], eq92: ["= 92", C.chalk],
+      // Whole numbers only on this board, so every piece drops the fraction-height strut and its digits fill its height.
+      q: ["23 \\times 4 = ?", C.chalk, TIGHT], wrong: ["23 \\times 4 = 812", C.wrong, TIGHT],
+      w2: ["2 \\times 4 = 8", C.wrong, TIGHT], w3: ["3 \\times 4 = 12", C.wrong, TIGHT],
+      e20: ["20 \\times 4 = 80", C.chalk, TIGHT], e25: ["25 \\times 4 = 100", C.chalk, TIGHT],
+      l20: ["20", C.tens, TIGHT], l3: ["3", C.ones, TIGHT], l4: ["4", C.chalk, TIGHT],
+      p80: ["20 \\times 4 = 80", C.chalk, TIGHT], p12: ["12", C.chalk, TIGHT],
+      s80: ["80", C.tens, TIGHT], plus: ["+", C.chalk, TIGHT], s12: ["12", C.ones, TIGHT], eq92: ["= 92", C.chalk, TIGHT], n92: ["92", C.chalk, TIGHT],
     },
     draw(g, t, a, lang, cam) {
       g.fillStyle = C.wall[0]; g.fillRect(0, 0, 1280, 720);

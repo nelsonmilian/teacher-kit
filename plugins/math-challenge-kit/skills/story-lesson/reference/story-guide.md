@@ -46,7 +46,9 @@ These come from studying how good explainer animation works, in particular the m
   Never use a real person, team, brand or character.
 - **Flat shapes, no outlines,** in layers: a far layer moves least with the camera (`S.layer(g, cam, 0.2, ...)`),
   the ground the story stands on moves fully (`S.layer(g, cam, 1, ...)`).
-- **Big enough to read from the back of a room:** words at least 20 units tall and math at least 36, at zoom 1.
+- **Big enough to read from the back of a room,** where it lands on screen: the page reports any word under 22
+  units tall, and any math under 44 (28 without the strut), counting the camera's zoom. A wide shot at the end shrinks
+  everything in it; frame it so small print leaves the picture rather than shrinking.
 - **Every number is checked** with `S.confirm` before the story returns. A false one stops the story.
 
 ## Looks: any art style
@@ -105,7 +107,10 @@ export default function story(S) {
 - `beats`: the steps, `[{ dur: seconds, en: "caption", es: "subtítulo" }]`. Captions are short sentences.
 - `camera`: keys `[time, x, y, zoom, "ease"]`. The world is 1280 by 720 at zoom 1, with (640, 360) in the middle.
   Eases: `"sineInOut"` (the default), `"smooth"`, `"expoOut"`, `"backOut"`, `"longTail"`, `"linear"`. Zoom moves evenly.
-- `math`: every piece of math the story draws, `{ key: [latex, colour] }`. Each piece is typeset once.
+- `math`: every piece of math the story draws, `{ key: [latex, colour] }`. Each piece is typeset once, against an
+  invisible fraction-height strut, so a "+" keeps its true size beside a fraction. Where a line has no fractions
+  (a board of whole numbers, a scoreboard), add `{ strut: false }` (`[latex, colour, { strut: false }]`): the digits
+  then fill the piece's height, and the same height reads twice as big.
 - `draw(g, t, a, lang, cam)`: draws one frame on the canvas `g`. `t` is story time, `a` is ambient time, `lang`
   is `"en"` or `"es"`, `cam` is the camera now. What is drawn must depend only on `t` and `a`: the teacher can
   jump to any moment.
@@ -157,13 +162,13 @@ export default function story(S) {
   function card(g, t) {
     g.fillStyle = "#3E2E22"; S.rrect(g, 990, 120, 270, 300, 12);
     g.fillStyle = "#F7F0E1"; S.rrect(g, 1000, 130, 250, 280, 8);
-    S.math(g, "question", 1020, 195, 46, { reveal: span(t, 8.4, 1.2) });
-    S.math(g, "wrong", 1020, 270, 46, { reveal: span(t, 10.2, 1.4) });
+    S.math(g, "question", 1020, 195, 50, { reveal: span(t, 8.4, 1.2) });
+    S.math(g, "wrong", 1020, 270, 50, { reveal: span(t, 10.2, 1.4) });
     const strike = span(t, 25.4, 0.4);
     if (strike > 0) { g.save(); g.translate(1014, 292); g.rotate(-0.14); g.fillStyle = WRONG; g.fillRect(0, -2, 226 * ease.expoOut(strike), 4); g.restore(); }
-    S.math(g, "times-5", 1020, 350, 46, { alpha: ease.smooth(span(t, 26.0, 0.6)) });
+    S.math(g, "times-5", 1020, 350, 50, { alpha: ease.smooth(span(t, 26.0, 0.6)) });
     const land = ease.backOut(span(t, 27.4, 0.45));
-    if (land > 0) { S.math(g, "answer", 1028 + S.mathWidth("times-5", 46), 350, 46, { alpha: clamp(land * 1.5) }); }
+    if (land > 0) { S.math(g, "answer", 1028 + S.mathWidth("times-5", 50), 350, 50, { alpha: clamp(land * 1.5) }); }
   }
 
   return {
