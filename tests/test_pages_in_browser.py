@@ -55,6 +55,11 @@ def server(tmp_path_factory):
     # A story with chalk math cut by the edge of the picture: the layout check must see it.
     (guide / "cut.js").write_text(CUT_STORY, encoding="utf-8")
     (folder / "cut-story.html").write_text(build_page.build(guide / "pack.toml", story_path=guide / "cut.js"), encoding="utf-8")
+    # Shader pictures: the guide's example, and one with a slip in its shader code.
+    (guide / "shader.js").write_text(fenced("animation-guide.md", "js", after="## Shader pictures"), encoding="utf-8")
+    (folder / "guide-shader.html").write_text(build_page.build(guide / "pack.toml", guide / "shader.js"), encoding="utf-8")
+    (guide / "broken.js").write_text(BROKEN_SHADER, encoding="utf-8")
+    (folder / "broken-shader.html").write_text(build_page.build(guide / "pack.toml", guide / "broken.js"), encoding="utf-8")
     import build_map
     (folder / "standards-map.html").write_text(build_map.build(), encoding="utf-8")
     # A pack in a language the kit does not ship its own words in (the text is the pack tests', not a classroom's).
@@ -97,8 +102,17 @@ CUT_STORY = """export default function story(S) {
 """
 
 
-def fenced(name, language):
+BROKEN_SHADER = """export default async function lesson(k, M) {
+  k.add(k.shader({ width: 2, height: 2, code: "vec4 paint(vec2 p) { return colr; }" }));
+  await k.say("Never reached.");
+}
+"""
+
+
+def fenced(name, language, after=""):
     text = (ROOT / "reference" / name).read_text(encoding="utf-8")
+    if after:
+        text = text.split(after, 1)[1]
     return text.split(f"```{language}\n", 1)[1].split("```", 1)[0]
 
 
@@ -165,6 +179,20 @@ def test_the_guides_example_pack_and_lesson_play_cleanly(server):
     assert errors == [], errors
     assert attributes.get("checks") == "ok" and attributes.get("lesson") == "done", attributes
     assert attributes.get("layout") == "ok", re.findall(r'<li class="bad">(Step \d+[^<]*)', dom)
+
+
+def test_the_guides_shader_example_plays_cleanly(server):
+    attributes, errors, dom = open_page(f"{server}/guide-shader.html#checks")
+    assert errors == [], errors
+    assert attributes.get("lesson") == "done", (attributes, re.search(r'id="kit-lesson-status"[^>]*>([^<]*)', dom).group(1))
+    assert attributes.get("layout") == "ok", re.findall(r'<li class="bad">(Step \d+[^<]*)', dom)
+
+
+def test_a_shader_that_does_not_compile_stops_its_lesson_and_says_why(server):
+    attributes, errors, dom = open_page(f"{server}/broken-shader.html#checks")
+    assert errors == [], errors
+    assert attributes.get("lesson") == "stopped", attributes
+    assert "The shader did not compile" in dom and "colr" in dom.split("The shader did not compile")[1][:200]
 
 
 def test_the_standards_map_draws_every_standard_and_opens_one_from_its_address(server):

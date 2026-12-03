@@ -8,6 +8,8 @@
 //     await k.show(mobject, "write"|"fade"|"create")
 //     await k.morph(from, to, {by: "shapes"|"tex"})   turn one equation into the next; returns `to`
 //     await k.play(...animations)            any manim-web animations
+//     k.shader({width, height, at, inputs, code})   a picture painted by a shader; k.add it to show it
+//     await k.tween(shader, {name: value}, {duration})   move a shader's inputs to new values
 //     await k.say(text, [text2])             the caption for this step, one per pack language; every say() is one step
 //     k.confirm(trueOrFalse, "words")        stop the lesson before it shows something untrue
 //     k.value(F(7, 5), "mixed")              a checked value written as LaTeX
@@ -64,6 +66,54 @@
     return "a shape";
   }
 
+  /* ---------- shader pictures ---------- */
+
+  // A shader input as WebGL takes it: a number (or a checked fraction), a "#RRGGBB" colour, or a list of 2 to 4 numbers.
+  function shaderInput(name, value) {
+    function number(v) { return typeof v === "number" && isFinite(v); }
+    if (value && typeof value.toNumber === "function") { return value.toNumber(); }
+    if (number(value)) { return value; }
+    if (/^#[0-9a-f]{6}$/i.test(value)) { return [1, 3, 5].map(function (at) { return parseInt(value.slice(at, at + 2), 16) / 255; }); }
+    if (Array.isArray(value) && value.length >= 2 && value.length <= 4 && value.every(number)) { return value.slice(); }
+    throw new Error("The shader input " + name + " must be a number, a fraction, a #RRGGBB colour or a list of 2 to 4 numbers.");
+  }
+
+  // A lesson writes one function, vec4 paint(vec2 p), with p in stage units from the plane's bottom left corner; the kit
+  // writes the rest. The plane is opaque, because manim-web's default (transparent) shader plane hides every line on the
+  // stage, even from behind. So a pixel is either drawn in full or, under half alpha, cut out.
+  function shaderSource(code, inputs) {
+    var declared = Object.keys(inputs).map(function (name) {
+      return "uniform " + (Array.isArray(inputs[name]) ? "vec" + inputs[name].length : "float") + " " + name + ";";
+    });
+    return ["precision highp float;", "precision highp int;", "uniform float iTime;"].concat(declared, [
+      "varying vec2 vUv;", code,
+      "void main() {",
+      "  vec4 painted = paint(vUv * kitSize);",
+      "  if (painted.a < 0.5) discard;",
+      "  gl_FragColor = vec4(painted.rgb, 1.0);",
+      "}"]).join("\n");
+  }
+
+  // Compile a shader before it goes on the stage, and return the compiler's complaint, or null. A shader that fails
+  // draws nothing and says so only in the console, so the lesson would play on with a hole where its picture should be.
+  // The lines added here are the ones three.js adds that matter to a fragment shader.
+  function compileError(source) {
+    if (typeof document === "undefined") { return null; }
+    if (compileError.gl === undefined) { compileError.gl = document.createElement("canvas").getContext("webgl2"); }
+    var gl = compileError.gl;
+    if (!gl) { return null; }
+    var shader = gl.createShader(gl.FRAGMENT_SHADER);
+    gl.shaderSource(shader, "#version 300 es\n#define varying in\nprecision highp float;\nout vec4 kitColor;\n#define gl_FragColor kitColor\n" + source);
+    gl.compileShader(shader);
+    var error = gl.getShaderParameter(shader, gl.COMPILE_STATUS) ? null : gl.getShaderInfoLog(shader);
+    gl.deleteShader(shader);
+    return error;
+  }
+
+  function between(a, b, p) {
+    return Array.isArray(a) ? a.map(function (v, i) { return v + (b[i] - v) * p; }) : a + (b - a) * p;
+  }
+
   // opts: { stage, caption, lesson, colors, core, lang, langs, onState(state) }
   // langs: the pack's one or two languages. lang: the one being shown, or "both".
   function Player(opts) {
@@ -81,6 +131,7 @@
     this.fast = false;
     this.resume = null;
     this.error = null;
+    this.shaders = [];
   }
 
   Player.prototype.emit = function () {
@@ -115,6 +166,9 @@
     var self = this, token = ++this.token;
     if (this.resume) { var r = this.resume; this.resume = null; r(); }
     this.scene.clear();
+    // manim-web does not free a shader's GPU memory when it takes it off the stage.
+    this.shaders.forEach(function (m) { m.dispose(); });
+    this.shaders = [];
     this.step = 0;
     this.target = target;
     this.fast = target > 0;
@@ -267,6 +321,42 @@
           self.scene.remove(from);
           self.scene.add(to);
           return to;
+        });
+      },
+      shader: function (o) {
+        live();
+        if (!(o.width > 0 && o.height > 0)) { throw new Error("A shader picture needs a width and a height in stage units."); }
+        var inputs = {};
+        Object.keys(o.inputs || {}).forEach(function (name) { inputs[name] = shaderInput(name, o.inputs[name]); });
+        inputs.kitSize = [o.width, o.height];
+        var source = shaderSource(o.code, inputs), error = compileError(source);
+        if (error) { throw new Error("The shader did not compile: " + error); }
+        var m = new M.ShaderMobject({ width: o.width, height: o.height, fragmentShader: source, uniforms: inputs, transparent: false });
+        var at = o.at || [0, 0];
+        m.moveTo([at[0], at[1], 0]);
+        // Hold the picture under everything. manim-web numbers things in the order they are added, but sorts its shapes
+        // by group first, so a shader added later would cover whatever happened to be put on the stage first.
+        Object.defineProperty(m.getThreeObject(), "renderOrder", { get: function () { return -1; }, set: function () {} });
+        m.__kitInputs = inputs;
+        self.shaders.push(m);
+        // Words and lines are meant to sit over the picture, so the layout check leaves it alone.
+        return k.decorate(m);
+      },
+      tween: function (m, to, o) {
+        live();
+        var from = {}, end = {};
+        Object.keys(to).forEach(function (name) {
+          from[name] = m.__kitInputs[name];
+          if (from[name] === undefined) { throw new Error("The shader has no input " + name + "."); }
+          end[name] = shaderInput(name, to[name]);
+          if ([].concat(end[name]).length !== [].concat(from[name]).length) { throw new Error("The shader input " + name + " cannot change to a different kind of value."); }
+        });
+        var moving = new M.UpdateFromAlphaFunc(m, function (_, p) {
+          Object.keys(end).forEach(function (name) { m.setUniform(name, between(from[name], end[name], p)); });
+        }, { duration: (o && o.duration) || 1 });
+        return k.play(moving).then(function () {
+          // Land exactly on the values asked for: 12.000001 cubes would start a thirteenth.
+          Object.keys(end).forEach(function (name) { m.__kitInputs[name] = end[name]; m.setUniform(name, end[name]); });
         });
       },
       say: function () {

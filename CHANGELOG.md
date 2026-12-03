@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.18.0
+
+- Worksheets and answer keys can draw a box beside the space to work in. A pack gives the measurements, such as `figure = { box = [5, 2, 3] }`, and says whether to show all its unit cubes, one layer or none. A height of `"?"` is drawn open, so the answer cannot be measured off the page.
+- Animated lessons can draw shader pictures. `k.shader` draws a picture from the lesson's numbers, under its shapes and words, and `k.tween` moves those numbers. A shader that does not compile stops the lesson and says why.
+- Added a grade 5 volume sample. A box fills with unit cubes layer by layer, and its worksheet and key draw the boxes.
+
 ## 0.17.0
 
 - Added two shared teacher interviews. `create-lesson` guides a first introduction and `create-enrichment` builds a follow-up for a specific sticking point.

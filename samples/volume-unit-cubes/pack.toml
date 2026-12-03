@@ -1,0 +1,149 @@
+grade = 5
+langs = ["en"]
+benchmarks = ["MA.5.GR.3.1", "MA.5.GR.3.2"]
+
+[title]
+en = "Filling a box: volume with unit cubes"
+
+[focus]
+en = "Adds the three edge lengths of a box instead of counting the unit cubes that fill it."
+
+[example]
+answer = "12"
+check = 'return F(3).mul(2).mul(2);'
+figure = { box = [3, 2, 2], fill = "full" }
+[example.unit]
+en = "cubic units"
+[example.text]
+en = "A box is 3 units long, 2 units wide and 2 units tall. What is its volume?"
+[example.steps]
+en = [
+  "Fill the floor with unit cubes: 2 rows with 3 cubes in each row is 6 cubes.",
+  "The box is 2 units tall, so there are 2 layers.",
+  "2 layers of 6 cubes is 12 cubes. The volume is 12 cubic units.",
+]
+
+[[problem]]
+id = "p1"
+figure = { box = [5, 2, 3], fill = "full" }
+level = "practice"
+form = "direct"
+answer = "30"
+check = 'return F(5).mul(2).mul(3);'
+trap = 'return 5 + 2 + 3;'
+cross_check = '''
+var cubes = 0;
+for (var layer = 0; layer < 3; layer++) { for (var row = 0; row < 2; row++) { cubes += 5; } }
+return cubes;
+'''
+[problem.unit]
+en = "cubic units"
+[problem.text]
+en = "A box is 5 units long, 2 units wide and 3 units tall. What is its volume?"
+[problem.hints]
+en = ["How many cubes fit along the length?", "Count one layer: how many rows are there, and how many cubes in each?", "Count how many of those layers stack up to the top."]
+[problem.work]
+en = "Draw one layer from above, then say how many layers there are."
+
+[[problem]]
+id = "p2"
+figure = { box = [6, 4, 2] }
+level = "practice"
+form = "direct"
+answer = "48"
+check = 'return F(6).mul(4).mul(2);'
+trap = 'return 6 + 4 + 2;'
+[problem.unit]
+en = "cubic units"
+[problem.text]
+en = "A box measures 6 units by 4 units by 2 units. How many unit cubes fill it?"
+[problem.hints]
+en = ["Choose one side to be the floor.", "Find how many cubes cover that floor.", "Multiply the cubes in one layer by the number of layers."]
+[problem.work]
+en = "Write a multiplication for one layer, then one for the whole box."
+
+[[problem]]
+id = "p3"
+figure = { box = [5, 3, 4], fill = "layer" }
+level = "practice"
+form = "direct"
+answer = "60"
+check = 'return F(15).mul(4);'
+trap = 'return 15 + 4;'
+[problem.unit]
+en = "cubic units"
+[problem.text]
+en = "The bottom layer of a box holds 15 unit cubes. The box is 4 layers tall. What is its volume?"
+[problem.hints]
+en = ["Every layer is the same size as the bottom one.", "How many cubes are in 2 layers?", "Count 15 cubes once for each layer."]
+[problem.work]
+en = "Show the layers, with the number of cubes in each."
+
+[[problem]]
+id = "p4"
+figure = { box = [4, 3, "?"], fill = "layer" }
+level = "stretch"
+form = "missing"
+answer = "3"
+check = 'return F(36).div(F(4).mul(3));'
+trap = 'return 36 - 4 - 3;'
+[problem.unit]
+en = "layers"
+[problem.text]
+en = "A box holds 36 unit cubes. Its bottom layer is 4 cubes long and 3 cubes wide. How many layers tall is it?"
+[problem.hints]
+en = ["How many cubes are in one layer?", "Every layer uses up the same number of the 36 cubes.", "How many groups of 12 are in 36?"]
+[problem.work]
+en = "Find the size of one layer first, then count layers."
+
+[[problem]]
+id = "p5"
+figure = { box = [3, 3, 3] }
+level = "stretch"
+form = "mistake"
+answer = "27"
+check = 'return F(3).mul(3).mul(3);'
+trap = 'return 3 + 3 + 3;'
+[problem.unit]
+en = "cubic units"
+[problem.text]
+en = "Maya says a box 3 units long, 3 wide and 3 tall has a volume of 9 cubic units, because 3 + 3 + 3 = 9. What is its volume?"
+[problem.hints]
+en = ["Would 9 cubes cover more than the floor of this box?", "Count the cubes in one layer.", "The box has 3 layers of that size."]
+[problem.work]
+en = "Draw the floor of the box and explain to Maya what 9 cubes would fill."
+
+[[problem]]
+id = "p6"
+level = "challenge"
+form = "cases"
+answer = "4"
+check = '''
+var boxes = 0;
+for (var a = 1; a <= 12; a++) {
+  for (var b = a; b <= 12; b++) {
+    for (var c = b; c <= 12; c++) { if (a * b * c === 12) { boxes++; } }
+  }
+}
+return boxes;
+'''
+cross_check = '''
+// A second way: take every first and second edge, work out the third, and drop repeats that are only turned.
+var seen = [];
+for (var a = 1; a <= 12; a++) {
+  for (var b = 1; b <= 12; b++) {
+    if (12 % (a * b) !== 0) { continue; }
+    var edges = [a, b, 12 / (a * b)].sort(function (x, y) { return x - y; }).join(" ");
+    if (seen.indexOf(edges) < 0) { seen.push(edges); }
+  }
+}
+return seen.length;
+'''
+[problem.unit]
+en = "boxes"
+[problem.text]
+en = "You have 12 unit cubes and use all of them to build a solid box. How many different boxes can you build? Turning a box around does not make a new one."
+[problem.hints]
+en = ["Start with a box that is only 1 cube tall and 1 cube wide.", "Look for three whole numbers that multiply to 12.", "List the numbers from smallest to largest so you do not count a box twice."]
+[problem.work]
+en = "List the length, width and height of every box you find."

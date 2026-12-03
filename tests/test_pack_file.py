@@ -309,3 +309,36 @@ def test_the_pack_guide_explains_every_form():
     guide = (Path(pack_file.__file__).resolve().parent.parent / "reference" / "pack-format.md").read_text(encoding="utf-8")
     for form in pack_file.FORMS:
         assert f"`{form}`" in guide, form
+
+
+# A problem may carry a picture of a box: the pack gives its measurements and the page draws it.
+def with_box(figure):
+    return GOOD.replace('answer = "1 2/5"\n', f'answer = "1 2/5"\nfigure = {figure}\n')
+
+
+@pytest.mark.parametrize("figure", ['{ box = [4, 3, 2] }', '{ box = [4, 3, 2], fill = "full" }', '{ box = [4, 3, "?"], fill = "layer" }'])
+def test_a_box_picture_is_accepted(tmp_path, figure):
+    assert pack_file.load(write(tmp_path, with_box(figure)))["problem"][0]["figure"]["box"][:2] == [4, 3]
+
+
+@pytest.mark.parametrize("figure, message", [
+    ('{ box = [4, 3] }', "three"),
+    ('{ box = [4, 3, 0] }', "three"),
+    ('{ box = [4, 3, 21] }', "three"),
+    ('{ box = [4, 3.5, 2] }', "three"),
+    ('{ box = ["?", 3, 2] }', "three"),
+    ('{ fill = "full" }', "three"),
+    ('{ box = [4, 3, 2], fill = "water" }', "empty, layer or full"),
+    ('{ box = [4, 3, "?"], fill = "full" }', "show the answer"),
+    ('{ box = [4, 3, 2], colour = "red" }', "box and fill"),
+    ('"a box"', "box and fill"),
+])
+def test_a_broken_box_picture_is_refused_with_a_reason(tmp_path, figure, message):
+    with pytest.raises(pack_file.PackError, match=message):
+        pack_file.load(write(tmp_path, with_box(figure)))
+
+
+def test_the_worked_examples_box_picture_is_checked_too(tmp_path):
+    body = GOOD.replace('answer = "1"\n', 'answer = "1"\nfigure = { box = [4, 3] }\n')
+    with pytest.raises(pack_file.PackError, match="The worked example.*three"):
+        pack_file.load(write(tmp_path, body))

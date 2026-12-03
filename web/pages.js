@@ -144,6 +144,58 @@
     return inEach(languages, function (l) { return "<b>" + esc(wordsFor(pack, l).showWork) + "</b> " + rich(problem.work[l]); }, "p", "todo");
   }
 
+  // A picture of a box, from its measurements: {box: [length, width, height], fill}, seen from the front, a little above
+  // and to the right. fill says which unit cubes show: "empty" (the default), "layer" (the bottom layer) or "full".
+  // A height of "?" is drawn open at the top, so nobody can measure the answer off the page.
+  var UNIT = 24, DEEP = [0.5, 0.35], OPEN = 2.6;   // drawing units to a unit length; one unit back; how high "?" rises
+  function boxFigure(figure) {
+    if (!figure) { return ""; }
+    var length = figure.box[0], width = figure.box[1], open = figure.box[2] === "?";
+    var height = open ? OPEN : figure.box[2];
+    var cubes = figure.fill === "full" ? height : figure.fill === "layer" ? 1 : 0;
+    var side = 34, over = 12, under = 30;           // room for the labels
+    var wide = (length + DEEP[0] * width) * UNIT, tall = (height + DEEP[1] * width) * UNIT;
+    function round(v) { return Math.round(v * 100) / 100; }
+    // x along the length, h up, d back.
+    function at(x, h, d) { return [round(side + (x + DEEP[0] * d) * UNIT), round(over + tall - (h + DEEP[1] * d) * UNIT)]; }
+    function face(css, corners) {
+      return '<polygon class="' + css + '" points="' + corners.map(function (c) { return at(c[0], c[1], c[2]).join(","); }).join(" ") + '"/>';
+    }
+    function line(css, from, to) {
+      var a = at(from[0], from[1], from[2]), b = at(to[0], to[1], to[2]);
+      return '<line class="' + css + '" x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '"/>';
+    }
+    function label(text, point, dx, dy) { return '<text x="' + round(point[0] + dx) + '" y="' + round(point[1] + dy) + '">' + esc(text) + "</text>"; }
+
+    var L = length, W = width, H = height, c = cubes, i;
+    // Behind: the floor and the three edges that meet at the hidden back corner.
+    var parts = [face("floor", [[0, 0, 0], [L, 0, 0], [L, 0, W], [0, 0, W]]),
+      line("hidden", [0, 0, W], [L, 0, W]), line("hidden", [0, 0, W], [0, 0, 0]), line("hidden", [0, 0, W], [0, H, W])];
+    if (c) {
+      parts.push(face("front", [[0, 0, 0], [L, 0, 0], [L, c, 0], [0, c, 0]]), face("top", [[0, c, 0], [L, c, 0], [L, c, W], [0, c, W]]),
+        face("side", [[L, 0, 0], [L, 0, W], [L, c, W], [L, c, 0]]));
+      for (i = 1; i < L; i++) { parts.push(line("unit", [i, 0, 0], [i, c, 0]), line("unit", [i, c, 0], [i, c, W])); }
+      for (i = 1; i < W; i++) { parts.push(line("unit", [0, c, i], [L, c, i]), line("unit", [L, 0, i], [L, c, i])); }
+      for (i = 1; i < c; i++) { parts.push(line("unit", [0, i, 0], [L, i, 0]), line("unit", [L, i, 0], [L, i, W])); }
+    }
+    // In front: the edges you can see. A box of unknown height has its uprights dashed and no top.
+    var upright = open ? "rise" : "edge";
+    parts.push(line("edge", [0, 0, 0], [L, 0, 0]), line("edge", [L, 0, 0], [L, 0, W]),
+      line(upright, [0, 0, 0], [0, H, 0]), line(upright, [L, 0, 0], [L, H, 0]), line(upright, [L, 0, W], [L, H, W]));
+    if (!open) { parts.push(face("lid", [[0, H, 0], [L, H, 0], [L, H, W], [0, H, W]])); }
+    parts.push(label(L, at(L / 2, 0, 0), 0, 19), label(figure.box[2], at(0, H / 2, 0), -16, 5), label(W, at(L, 0, W / 2), 15, 14));
+
+    var boxWide = wide + 2 * side, boxTall = tall + over + under;
+    return '<svg class="box-figure" viewBox="0 0 ' + round(boxWide) + " " + round(boxTall) + '" width="' + round(boxWide / UNIT * 0.27) +
+      'in" role="img" aria-label="' + esc(figure.box.join(" \u00d7 ")) + '">' + parts.join("") + "</svg>";
+  }
+
+  // A drawing goes beside what the reader works with, so it adds little to the length of the printed sheet.
+  function beside(picture, content, pictureAfter) {
+    if (!picture) { return content; }
+    return '<div class="beside">' + (pictureAfter ? content + picture : picture + content) + "</div>";
+  }
+
   // The worked example: a problem like the ones below, solved step by step, with its checked answer.
   function workedExample(pack, languages) {
     var ex = pack.example;
@@ -152,7 +204,7 @@
       return '<span class="ex-text">' + rich(ex.text[l]) + '</span><ol class="ex-steps">' + steps + "</ol>" +
         '<span class="ex-answer">' + esc(wordsFor(pack, l).answer) + ": " + answerHtml(ex, l) + "</span>";
     }, "div");
-    return '<section class="example"><p class="label">' + both(languages, function (l) { return wordsFor(pack, l).example; }) + "</p>" + body + "</section>";
+    return '<section class="example"><p class="label">' + both(languages, function (l) { return wordsFor(pack, l).example; }) + "</p>" + beside(boxFigure(ex.figure), body, true) + "</section>";
   }
 
   function page(theme, languages, kind, body) {
@@ -176,7 +228,7 @@
         '<span class="blank"></span>' + (unit ? '<span class="unit">' + unit + "</span>" : "") + "</div>";
       return '<li class="problem"><span class="num">' + (index + 1) + '</span><div class="body">' +
         level(pack, theme, problem.level, languages) + text + workLine(pack, problem, languages) +
-        '<div class="work" style="--space: ' + SPACE[problem.level] + 'in"></div>' + answer + "</div></li>";
+        beside(boxFigure(problem.figure), '<div class="work" style="--space: ' + SPACE[problem.level] + 'in"></div>') + answer + "</div></li>";
     }).join("\n");
     return page(theme, languages, "worksheet", masthead(pack, theme, languages, "worksheet") + who + directions + workedExample(pack, languages) +
       '<ol class="problems">\n' + items + "\n</ol>" + footer(pack, theme, languages));
@@ -210,8 +262,10 @@
       var solution = problem.solution ? inEach(languages, function (l) {
         return esc(wordsFor(pack, l).solution) + ": " + rich((problem.solution || {})[l] || "");
       }, "p", "solution") : "";
+      var notes = answer + trap + hints + solution;
       return '<li class="problem"><span class="num">' + (index + 1) + '</span><div class="body">' +
-        level(pack, theme, problem.level, languages) + text + workLine(pack, problem, languages) + answer + trap + hints + solution + "</div></li>";
+        level(pack, theme, problem.level, languages) + text + workLine(pack, problem, languages) +
+        beside(boxFigure(problem.figure), problem.figure ? '<div class="notes">' + notes + "</div>" : notes) + "</div></li>";
     }).join("\n");
     parts.push('<ol class="problems key">\n' + items + "\n</ol>");
     if ((pack.benchmarks || []).length) {
@@ -268,6 +322,20 @@
       ".kit-sheet .ex-steps { margin: 0; padding-left: .25in; display: flex; flex-direction: column; gap: .03in; }",
       ".kit-sheet .ex-steps li::marker { color: var(--accent); font-weight: 600; }",
       ".kit-sheet .ex-answer { font-weight: 600; color: var(--accent); }",
+      ".kit-sheet .beside { display: flex; align-items: flex-start; gap: .2in; }",
+      ".kit-sheet .beside > .box-figure { flex: none; max-width: 46%; }",
+      ".kit-sheet .beside > :not(.box-figure) { flex: 1; min-width: 0; }",
+      ".kit-sheet .notes { display: flex; flex-direction: column; gap: .09in; }",
+      ".kit-sheet .box-figure { display: block; height: auto; }",
+      ".kit-sheet .box-figure polygon, .kit-sheet .box-figure line { stroke: var(--ink); stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }",
+      ".kit-sheet .box-figure .floor { fill: color-mix(in srgb, var(--muted) 14%, #FFFFFF); stroke: none; }",
+      ".kit-sheet .box-figure .front { fill: color-mix(in srgb, var(--accent) 24%, #FFFFFF); }",
+      ".kit-sheet .box-figure .top { fill: color-mix(in srgb, var(--accent) 11%, #FFFFFF); }",
+      ".kit-sheet .box-figure .side { fill: color-mix(in srgb, var(--accent) 42%, #FFFFFF); }",
+      ".kit-sheet .box-figure .unit { stroke-width: .9; }",
+      ".kit-sheet .box-figure .hidden, .kit-sheet .box-figure .rise { stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 3 4; }",
+      ".kit-sheet .box-figure .lid { fill: none; }",
+      ".kit-sheet .box-figure text { fill: var(--ink); font: 600 14px var(--body); text-anchor: middle; }",
       ".kit-sheet .cols.todo p { font-size: 10pt; color: var(--ink); }",
       ".kit-sheet .cols.todo b { color: var(--accent); font-weight: 600; }",
       ".kit-sheet .work { height: var(--space); border: 1.5px solid var(--grid-strong); border-radius: 8px; background-color: #FFFFFF;",
@@ -299,6 +367,8 @@
       "  .kit-sheet { padding: 0; }",
       "  .kit-sheet .sheet { padding: .3in .22in; border-radius: 0; box-shadow: none; }",
       "  .kit-sheet .cols, .kit-sheet .who { grid-template-columns: minmax(0, 1fr); }",
+      "  .kit-sheet .beside { flex-direction: column; align-items: stretch; }",
+      "  .kit-sheet .beside > .box-figure { max-width: 100%; align-self: flex-start; }",
       "  .kit-sheet .emblem { width: .75in; }",
       "  .kit-sheet h1 { font-size: 19pt; }",
       "}",
