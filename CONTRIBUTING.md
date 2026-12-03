@@ -1,0 +1,33 @@
+# Contributing to Teacher Kit
+
+Teachers, curriculum specialists, and developers can all contribute. Math is the first subject. Classroom feedback, clearer prompts, and examples from other subjects help shape what comes next.
+
+## Share a classroom example
+
+[Open an issue](https://github.com/nelsonmilian/teacher-kit/issues/new) with the grade or course, what you asked the kit to do, what it produced, and what you wanted instead. For example, if a worksheet lets a student get the right answer using the wrong reasoning, include the problem and explain both ways of solving it. Use invented student work and remove identifying details from screenshots. You can contribute this way without running any code.
+
+## Choose where to make a change
+
+| Contribution | Where to start |
+| --- | --- |
+| Improve a math workflow | Edit its source instructions in [components/math/skills](components/math/skills). Put a runnable example in [samples](samples). |
+| Improve a teaching method | Edit [the teaching methods guide](reference/teaching-methods.md). Explain when the method fits, give a classroom example, and cite the source. Identify which parts apply across subjects. |
+| Add a subject or standards framework | Describe one teacher request and the result it should produce. For a framework, include its subject, jurisdiction, edition, and official source. Math currently ships Florida B.E.S.T. |
+| Fix a tool or generated page | Edit Python tools in [src](src) or browser code in [web](web). For data and attribution, see [reference](reference) and its [notices](reference/NOTICE.md). |
+
+## Build and test
+
+Work from the repository root with Python 3.11 or newer, uv, and Node.js. After editing packaged skill instructions, scripts, or references, run `python3 tools/sync_skills.py` and include the updated copies in your change. If a skill needs a new script or data file, add it to that skill’s entry in [the sync tool](tools/sync_skills.py).
+
+Run all three suites before committing. The first command sets up the pinned browser once.
+
+```sh
+python3 tools/get_chrome.py
+uv run python -m pytest -m "not browser"
+node --test web/test/*.test.mjs
+uv run python -m pytest -m browser
+```
+
+## Submit a pull request
+
+Describe what changes for a teacher and how you checked it. Link a related issue if one exists. For a visible change, include a screenshot of the generated page. For a content change, include a before-and-after example so another teacher can review the wording and reasoning.
