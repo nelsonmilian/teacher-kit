@@ -10,6 +10,7 @@
 //     await k.play(...animations)            any manim-web animations
 //     k.shader({width, height, at, inputs, code})   a picture painted by a shader; k.add it to show it
 //     await k.tween(shader, {name: value}, {duration})   move a shader's inputs to new values
+//     await k.zoom(times, [x, y], {duration})   show one place that many times bigger; k.zoom(1) is the whole stage
 //     await k.say(text, [text2])             the caption for this step, one per pack language; every say() is one step
 //     k.confirm(trueOrFalse, "words")        stop the lesson before it shows something untrue
 //     k.value(F(7, 5), "mixed")              a checked value written as LaTeX
@@ -161,11 +162,32 @@
     }).observe(self.opts.stage);
   };
 
+  // Solids need a light: without one manim-web draws them black. Clearing the stage takes its lights away as well.
+  Player.prototype.light = function () {
+    var three = this.scene.threeScene;
+    if (three.children.some(function (child) { return child.isLight; })) { return; }
+    var lights = new this.M.Lighting(three);
+    lights.addAmbient({ intensity: 0.7 });
+    lights.addDirectional({ intensity: 1.2, position: [4, 6, 8] });
+  };
+
+  // How wide the whole stage is to the camera, read before any lesson has moved it.
+  Player.prototype.wholeStage = function () {
+    if (!this.stageWidth) { this.stageWidth = this.scene.camera.frameWidth; }
+    return this.stageWidth;
+  };
+
   // Run the lesson from the start. With target > 0 it skips ahead instantly to that step and waits there.
   Player.prototype.run = function (target, paused) {
     var self = this, token = ++this.token;
     if (this.resume) { var r = this.resume; this.resume = null; r(); }
     this.scene.clear();
+    this.light();
+    // The camera keeps its place when the stage is cleared, so a lesson replayed from the start would open still zoomed
+    // in on wherever it had got to.
+    var camera = this.scene.camera;
+    camera.frame.scale(this.wholeStage() / camera.frameWidth);
+    camera.frame.moveTo([0, 0, 0]);
     // manim-web does not free a shader's GPU memory when it takes it off the stage.
     this.shaders.forEach(function (m) { m.dispose(); });
     this.shaders = [];
@@ -358,6 +380,15 @@
           // Land exactly on the values asked for: 12.000001 cubes would start a thirteenth.
           Object.keys(end).forEach(function (name) { m.__kitInputs[name] = end[name]; m.setUniform(name, end[name]); });
         });
+      },
+      // Show one place `times` bigger. It is counted from the whole stage, so one zoom never builds on the last.
+      zoom: function (times, at, o) {
+        live();
+        if (!(times >= 1)) { throw new Error("k.zoom takes how many times bigger to show the picture: 1 is the whole stage, and it cannot show more."); }
+        var camera = self.scene.camera;
+        at = at || [0, 0];
+        var move = camera.frame.animate.scale(self.wholeStage() / times / camera.frameWidth).moveTo([at[0], at[1], 0]);
+        return k.play(move.withDuration((o && o.duration) || 1.5));
       },
       say: function () {
         live();

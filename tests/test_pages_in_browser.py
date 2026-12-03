@@ -20,6 +20,7 @@ import build_page
 
 ROOT = Path(__file__).parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
+import build_menu  # noqa: E402
 import get_chrome  # noqa: E402
 
 SAMPLES = sorted(path.parent for path in (ROOT / "samples").glob("*/pack.toml"))
@@ -60,6 +61,11 @@ def server(tmp_path_factory):
     (folder / "guide-shader.html").write_text(build_page.build(guide / "pack.toml", guide / "shader.js"), encoding="utf-8")
     (guide / "broken.js").write_text(BROKEN_SHADER, encoding="utf-8")
     (folder / "broken-shader.html").write_text(build_page.build(guide / "pack.toml", guide / "broken.js"), encoding="utf-8")
+    # The guide's menu of pictures and motions: its second lesson, and every line of its tables as one lesson.
+    (guide / "second.js").write_text(fenced("animation-guide.md", "js", after="### A lesson that looks different"), encoding="utf-8")
+    (folder / "guide-second.html").write_text(build_page.build(guide / "pack.toml", guide / "second.js"), encoding="utf-8")
+    (guide / "menu.js").write_text(build_menu.lesson(build_menu.options()), encoding="utf-8")
+    (folder / "guide-menu.html").write_text(build_page.build(guide / "pack.toml", guide / "menu.js"), encoding="utf-8")
     import build_map
     (folder / "standards-map.html").write_text(build_map.build(), encoding="utf-8")
     # A pack in a language the kit does not ship its own words in (the text is the pack tests', not a classroom's).
@@ -186,6 +192,22 @@ def test_the_guides_shader_example_plays_cleanly(server):
     assert errors == [], errors
     assert attributes.get("lesson") == "done", (attributes, re.search(r'id="kit-lesson-status"[^>]*>([^<]*)', dom).group(1))
     assert attributes.get("layout") == "ok", re.findall(r'<li class="bad">(Step \d+[^<]*)', dom)
+
+
+def test_the_guides_second_lesson_plays_cleanly(server):
+    attributes, errors, dom = open_page(f"{server}/guide-second.html#checks")
+    assert errors == [], errors
+    assert attributes.get("lesson") == "done", (attributes, re.search(r'id="kit-lesson-status"[^>]*>([^<]*)', dom).group(1))
+    assert attributes.get("layout") == "ok", re.findall(r'<li class="bad">(Step \d+[^<]*)', dom)
+
+
+def test_every_line_in_the_guides_menu_of_pictures_and_motions_plays(server):
+    rows = len(build_menu.options())
+    assert rows >= 60, rows
+    attributes, errors, dom = open_page(f"{server}/guide-menu.html#checks")
+    assert errors == [], errors
+    assert attributes.get("lesson") == "done", (attributes.get("menu-row"), re.search(r'id="kit-lesson-status"[^>]*>([^<]*)', dom).group(1))
+    assert attributes.get("menu-row", "").startswith(f"{rows}. "), attributes.get("menu-row")
 
 
 def test_a_shader_that_does_not_compile_stops_its_lesson_and_says_why(server):
