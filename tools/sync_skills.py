@@ -20,6 +20,7 @@ SKILLS = ROOT / "plugins" / "teacher-kit" / "skills"
 PAGE = ["pack_file.py", "build_page.py", "check_answers.mjs", "lookup.py", "web"]
 NEEDS = {
     "kit-check": (["env_check.py"], []),
+    "create-enrichment": (["privacy_scan.py"], []),
     "spot-the-thinking": (["privacy_scan.py", "lookup.py"], ["topics", "best-math.json", "NOTICE.md"]),
     "lesson-pack": (PAGE, ["topics", "best-math.json", "NOTICE.md", "pack-format.md", "themes.md", "animation-guide.md"]),
     "challenge-set": (PAGE, ["best-math.json", "NOTICE.md", "pack-format.md", "themes.md"]),

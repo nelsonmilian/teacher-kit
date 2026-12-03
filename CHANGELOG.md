@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.17.0
+
+- Added two shared teacher interviews. `create-lesson` guides a first introduction and `create-enrichment` builds a follow-up for a specific sticking point.
+- Added a beginner decimals animation and practice sheet. Learners connect equal strips to tenths, read a decimal from a picture, and draw a picture for a decimal.
+
 ## 0.16.0
 
 - Added Codex marketplace installation for the same eight skills available in Claude.
