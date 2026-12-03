@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.12.0
+
+- A new sample, *A first look at trigonometry* (high school, MA.912.T.1.1), an animated manim-web lesson for someone
+  who has never met trigonometry. It names the sides of a right triangle from an angle θ, shows that a triangle twice
+  as big with the same angle gives the same comparison (6/10 = 3/5), names sine, cosine and tangent, changes the angle
+  to show the ratios change with it, and uses tangent to find a ramp's height.
+
 ## 0.11.0
 
 - A new sample, *How tall is the tree?* (high school, MA.912.T.1.1 and MA.912.T.1.2): a stick and an oak cast

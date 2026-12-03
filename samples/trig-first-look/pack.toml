@@ -1,0 +1,129 @@
+grade = 912
+benchmarks = ["MA.912.T.1.1", "MA.912.T.1.2"]
+
+[title]
+en = "A first look at trigonometry: sine, cosine and tangent"
+es = "Primer vistazo a la trigonometría: seno, coseno y tangente"
+
+[focus]
+en = "Starting trigonometry: naming the sides of a right triangle from an angle, and seeing that sine, cosine and tangent are ratios that belong to the angle, not to the size of the triangle."
+es = "Empezar la trigonometría: nombrar los lados de un triángulo rectángulo desde un ángulo, y ver que el seno, el coseno y la tangente son razones que dependen del ángulo, no del tamaño del triángulo."
+
+[example]
+answer = "3/5"
+show_as = "fraction"
+check = 'return F(3).div(5);'
+[example.text]
+en = "A right triangle has sides 3, 4 and 5. The angle \\(\\theta\\) is across from the side of length 3. What is \\(\\sin\\theta\\)?"
+es = "Un triángulo rectángulo tiene lados 3, 4 y 5. El ángulo \\(\\theta\\) está frente al lado que mide 3. ¿Cuánto es \\(\\sin\\theta\\)?"
+[example.steps]
+en = ["Find the hypotenuse: the longest side, across from the square corner. It is 5.", "Find the opposite side: the one across from \\(\\theta\\). It is 3.", "\\(\\sin\\theta = \\frac{O}{H} = \\frac{3}{5}\\)."]
+es = ["Busca la hipotenusa: el lado más largo, frente a la esquina cuadrada. Mide 5.", "Busca el lado opuesto: el que está frente a \\(\\theta\\). Mide 3.", "\\(\\sin\\theta = \\frac{O}{H} = \\frac{3}{5}\\)."]
+
+[[problem]]
+id = "p1"
+level = "practice"
+answer = "10"
+show_as = "integer"
+check = 'return Math.max(6, 8, 10);'
+[problem.text]
+en = "A right triangle has sides 6, 8 and 10. How long is its hypotenuse?"
+es = "Un triángulo rectángulo tiene lados 6, 8 y 10. ¿Cuánto mide su hipotenusa?"
+[problem.hints]
+en = ["The hypotenuse is across from the square corner.", "It is always the longest side.", "Which of 6, 8 and 10 is longest?"]
+es = ["La hipotenusa está frente a la esquina cuadrada.", "Siempre es el lado más largo.", "¿Cuál de 6, 8 y 10 es el más largo?"]
+[problem.work]
+en = "Draw the triangle, mark the square corner, and label the hypotenuse H."
+es = "Dibuja el triángulo, marca la esquina cuadrada y rotula la hipotenusa con H."
+
+[[problem]]
+id = "p2"
+level = "practice"
+answer = "3/5"
+show_as = "fraction"
+check = 'return F(6).div(10);'
+[problem.text]
+en = "In the same triangle, \\(\\theta\\) is across from the side of length 6. What is \\(\\sin\\theta\\)? Simplify it."
+es = "En el mismo triángulo, \\(\\theta\\) está frente al lado que mide 6. ¿Cuánto es \\(\\sin\\theta\\)? Simplifícalo."
+[problem.hints]
+en = ["\\(\\sin\\theta = \\frac{O}{H}\\): opposite over hypotenuse.", "The opposite side is 6 and the hypotenuse is 10.", "Simplify \\(\\frac{6}{10}\\)."]
+es = ["\\(\\sin\\theta = \\frac{O}{H}\\): opuesto entre hipotenusa.", "El lado opuesto mide 6 y la hipotenusa 10.", "Simplifica \\(\\frac{6}{10}\\)."]
+[problem.work]
+en = "Label O, A and H on your drawing, then write the fraction and simplify."
+es = "Rotula O, A y H en tu dibujo, escribe la fracción y simplifícala."
+
+[[problem]]
+id = "p3"
+level = "practice"
+answer = "4/5"
+show_as = "fraction"
+check = 'return F(8).div(10);'
+[problem.text]
+en = "In the same triangle, what is \\(\\cos\\theta\\)? Simplify it."
+es = "En el mismo triángulo, ¿cuánto es \\(\\cos\\theta\\)? Simplifícalo."
+[problem.hints]
+en = ["\\(\\cos\\theta = \\frac{A}{H}\\): adjacent over hypotenuse.", "The adjacent side is next to \\(\\theta\\) and is not the hypotenuse.", "It is 8, so \\(\\cos\\theta = \\frac{8}{10}\\)."]
+es = ["\\(\\cos\\theta = \\frac{A}{H}\\): adyacente entre hipotenusa.", "El lado adyacente está junto a \\(\\theta\\) y no es la hipotenusa.", "Mide 8, así que \\(\\cos\\theta = \\frac{8}{10}\\)."]
+[problem.work]
+en = "Write the fraction from your labels and simplify."
+es = "Escribe la fracción a partir de tus rótulos y simplifícala."
+
+[[problem]]
+id = "p4"
+level = "stretch"
+answer = "5/12"
+show_as = "fraction"
+check = 'return F(5).div(12);'
+[problem.text]
+en = "A right triangle has sides 5, 12 and 13. The angle \\(\\theta\\) is across from the side of length 5. What is \\(\\tan\\theta\\)?"
+es = "Un triángulo rectángulo tiene lados 5, 12 y 13. El ángulo \\(\\theta\\) está frente al lado que mide 5. ¿Cuánto es \\(\\tan\\theta\\)?"
+[problem.hints]
+en = ["\\(\\tan\\theta = \\frac{O}{A}\\): no hypotenuse in this one.", "The opposite side is 5. Which side is next to \\(\\theta\\) and is not the longest?", "The adjacent side is 12."]
+es = ["\\(\\tan\\theta = \\frac{O}{A}\\): aquí no entra la hipotenusa.", "El lado opuesto mide 5. ¿Qué lado está junto a \\(\\theta\\) y no es el más largo?", "El lado adyacente mide 12."]
+[problem.work]
+en = "Draw the triangle, label O, A and H, then write \\(\\tan\\theta\\)."
+es = "Dibuja el triángulo, rotula O, A y H y escribe \\(\\tan\\theta\\)."
+
+[[problem]]
+id = "p5"
+level = "stretch"
+answer = "5"
+show_as = "integer"
+check = 'return F(20).mul(F(1, 4));'
+[problem.unit]
+en = "m"
+es = "m"
+[problem.text]
+en = "A ramp makes an angle \\(\\theta\\) with the ground, and \\(\\tan\\theta = \\frac{1}{4}\\). The ramp runs 20 m along the ground. How high does it rise?"
+es = "Una rampa forma un ángulo \\(\\theta\\) con el suelo, y \\(\\tan\\theta = \\frac{1}{4}\\). La rampa avanza 20 m a lo largo del suelo. ¿Cuánto sube?"
+[problem.hints]
+en = ["The rise is opposite \\(\\theta\\); the run along the ground is adjacent.", "\\(\\frac{h}{20} = \\frac{1}{4}\\).", "\\(h = 20 \\times \\frac{1}{4}\\)."]
+es = ["La subida es opuesta a \\(\\theta\\); lo que avanza por el suelo es adyacente.", "\\(\\frac{h}{20} = \\frac{1}{4}\\).", "\\(h = 20 \\times \\frac{1}{4}\\)."]
+[problem.work]
+en = "Sketch the ramp as a right triangle, mark \\(\\theta\\), and write the tangent equation."
+es = "Dibuja la rampa como un triángulo rectángulo, marca \\(\\theta\\) y escribe la ecuación de la tangente."
+
+[[problem]]
+id = "p6"
+level = "challenge"
+answer = "12"
+show_as = "integer"
+check = 'return F(15).mul(F(4, 5));'
+cross_check = '''
+// sin = 3/5 with hypotenuse 15 means opposite 9. Search for the whole-number adjacent side.
+var adj = 1;
+while (adj * adj + 9 * 9 !== 15 * 15) { adj += 1; }
+return adj;
+'''
+[problem.unit]
+en = "cm"
+es = "cm"
+[problem.text]
+en = "In a right triangle, \\(\\sin\\theta = \\frac{3}{5}\\) and the hypotenuse is 15 cm. How long is the side adjacent to \\(\\theta\\)?"
+es = "En un triángulo rectángulo, \\(\\sin\\theta = \\frac{3}{5}\\) y la hipotenusa mide 15 cm. ¿Cuánto mide el lado adyacente a \\(\\theta\\)?"
+[problem.hints]
+en = ["First find the opposite side: \\(\\frac{O}{15} = \\frac{3}{5}\\).", "The opposite side is 9. Now use the Pythagorean Theorem.", "\\(15^2 - 9^2 = 144\\)."]
+es = ["Primero halla el lado opuesto: \\(\\frac{O}{15} = \\frac{3}{5}\\).", "El lado opuesto mide 9. Ahora usa el teorema de Pitágoras.", "\\(15^2 - 9^2 = 144\\)."]
+[problem.work]
+en = "Find the opposite side first, then the adjacent side. Show both steps."
+es = "Halla primero el lado opuesto y después el adyacente. Muestra los dos pasos."
