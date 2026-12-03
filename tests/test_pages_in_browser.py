@@ -46,6 +46,9 @@ def server(tmp_path_factory):
     (folder / "guide-example.html").write_text(build_page.build(guide / "pack.toml", guide / "lesson.js"), encoding="utf-8")
     (guide / "story.js").write_text(fenced("story-guide.md", "js"), encoding="utf-8")
     (folder / "guide-story.html").write_text(build_page.build(guide / "pack.toml", story_path=guide / "story.js"), encoding="utf-8")
+    # A story with chalk math cut by the edge of the picture: the layout check must see it.
+    (guide / "cut.js").write_text(CUT_STORY, encoding="utf-8")
+    (folder / "cut-story.html").write_text(build_page.build(guide / "pack.toml", story_path=guide / "cut.js"), encoding="utf-8")
     import build_map
     (folder / "standards-map.html").write_text(build_map.build(), encoding="utf-8")
 
@@ -61,6 +64,21 @@ def server(tmp_path_factory):
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     yield f"http://127.0.0.1:{httpd.server_address[1]}"
     httpd.shutdown()
+
+
+CUT_STORY = """export default function story(S) {
+  return {
+    beats: [{ dur: 4, en: "A board.", es: "Un pizarrón." }],
+    camera: [[0, 640, 360, 1]],
+    math: { cut: ["23 \\\\times 4 = 812", "#F4F0E6", { strut: false }] },
+    draw(g, t, a) {
+      g.fillStyle = "#2E3B35"; g.fillRect(0, 0, 1280, 720);
+      g.fillStyle = "rgba(255,255,255,0.3)"; S.circle(g, 640 + Math.sin(a * 3) * 300, 360, 60);
+      S.math(g, "cut", 1150, 360, 60, { chalk: true });
+    },
+  };
+}
+"""
 
 
 def fenced(name, language):
@@ -109,6 +127,13 @@ def test_a_story_plays_cleanly_in_every_look(server, look):
     assert errors == [], errors
     assert attributes.get("look") == look, attributes
     assert attributes.get("lesson") == "done" and attributes.get("layout") == "ok", attributes
+
+
+def test_the_layout_check_sees_chalk_math_cut_by_the_edge(server):
+    attributes, errors, dom = open_page(f"{server}/cut-story.html#checks")
+    assert errors == [], errors
+    assert attributes.get("layout") == "problems", attributes
+    assert "cut by the edge · cut" in dom.replace("&middot;", "·")
 
 
 def test_the_story_guides_example_plays_cleanly(server):

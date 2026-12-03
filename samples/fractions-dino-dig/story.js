@@ -229,7 +229,7 @@ export default function story(S) {
       [40.6, 505, 600, 1.5], [41.4, 490, 555, 1.15],                                  // and out again
       [46.6, 490, 555, 1.15], [47.8, 1230, 300, 1.7],                                 // glide to the notebook
       [54.0, 1230, 300, 1.7], [55.0, 900, 600, 1.8],                                  // push: the last bone, below the flags
-      [58.0, 900, 600, 1.8], [61.0, 720, 380, 0.95, "longTail"],                      // pull out: the whole dig
+      [58.0, 900, 600, 1.8], [61.0, 560, 430, 1.2, "longTail"],                       // pull out: the tail and its three flags
     ],
     math: {
       "mon-1/2": ["\\frac{1}{2}", C.monday], "tue-1/3": ["\\frac{1}{3}", C.tuesday], plus: ["+", C.ink], eq: ["=", C.ink], eq2: ["=", C.ink], q: ["?", C.ink],
@@ -273,8 +273,8 @@ export default function story(S) {
           const pop = backOut(span(t, 43.6 + i * 0.32, 0.4)) * (1 - expoOut(span(t, 61.5, 0.3)));
           if (pop <= 0) { continue; }
           g.save(); g.translate(boneX(i), BONE_Y + 2); g.scale(pop, pop);
-          g.fillStyle = i < 3 ? C.monday : C.tuesday; S.circle(g, 0, 0, 27);
-          S.math(g, "white-1/6", -S.mathWidth("white-1/6", 36) / 2, 0, 36); g.restore();
+          g.fillStyle = i < 3 ? C.monday : C.tuesday; S.circle(g, 0, 0, 32);
+          S.math(g, "white-1/6", -S.mathWidth("white-1/6", 46) / 2, 0, 46); g.restore();
         }
         notebook(g, t, lang);
         for (const d of DUST) {

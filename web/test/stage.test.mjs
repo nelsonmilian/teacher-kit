@@ -100,3 +100,14 @@ test("a chalk scumble fills its shape with runs, the same every time, and can be
   assert.ok(runs.every((run) => run.every(([x, y]) => x >= -1 && x <= 101 && y >= -1 && y <= 101)));
   assert.equal(Stage.runsDrawn(runs.length, 0.5), Math.floor(runs.length / 2));
 });
+
+test("the layout check finds words and math too small to read where they land on the stage", () => {
+  const boxes = [
+    { what: "a label", kind: "words", x0: 10, y0: 10, x1: 120, y1: 26 },             // 16 tall on screen
+    { what: "a big label", kind: "words", x0: 10, y0: 100, x1: 160, y1: 130 },
+    { what: "23 × 4", kind: "math", x0: 300, y0: 10, x1: 420, y1: 46 },              // a fraction-height box 36 tall: digits about 16
+    { what: "92", kind: "math-tight", x0: 300, y0: 100, x1: 360, y1: 140 },          // digits that fill a box 40 tall
+  ];
+  const small = Stage.layoutProblems(boxes, { w: 1280, h: 720 }).filter((p) => p.kind === "too small").map((p) => p.what[0]);
+  assert.deepEqual(small.sort(), ["23 × 4", "a label"]);
+});
