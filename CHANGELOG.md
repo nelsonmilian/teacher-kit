@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.18.1
+
+- Narrowed the descriptions that decide when the Standards Map and setup check skills are used.
+- The README opens with the two teaching interviews, and the math details moved to a new math guide, `components/math/README.md`.
+- Removed the README's instructions for a private repository.
+
 ## 0.18.0
 
 - Worksheets and answer keys can draw a box beside the space to work in. A pack gives the measurements, such as `figure = { box = [5, 2, 3] }`, and says whether to show all its unit cubes, one layer or none. A height of `"?"` is drawn open, so the answer cannot be measured off the page.

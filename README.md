@@ -6,7 +6,7 @@ Teacher Kit helps you create materials that build on what each student already u
 
 ## Install
 
-Teacher Kit is an add-on for Claude and Codex. It’s private while we develop it. To install it from GitHub, you’ll need an account with access to Teacher Kit.
+Teacher Kit is an add-on for Claude and Codex. It’s still in development.
 
 For guided setup, paste this request into Claude or Codex.
 
@@ -20,7 +20,7 @@ Use a Claude account with access to plugins.
 2. Select **Add → Add marketplace → Add from a repository**. Paste `https://github.com/nelsonmilian/teacher-kit`.
 3. Open **Discover**, choose **Teacher Kit**, and click **Add**. [Claude plugin guide](https://support.claude.com/en/articles/13837440-use-plugins-in-claude)
 
-If Claude can’t open the private link, ask the person who invited you for the Teacher Kit ZIP file. In **Customize → Plugins → Add**, choose the upload option and select that file. If Claude can’t create a worksheet after installation, check that file creation is enabled. [Claude file settings](https://support.claude.com/en/articles/12111783-create-and-edit-files-with-claude)
+If Claude can’t create a worksheet after installation, check that file creation is enabled. [Claude file settings](https://support.claude.com/en/articles/12111783-create-and-edit-files-with-claude)
 
 ### Codex in the ChatGPT desktop app
 
@@ -40,18 +40,16 @@ Using Meta Muse or Grok Bot? Full Teacher Kit installation is unverified in both
 
 ## First run
 
-Ask **“Run the Teacher Kit check.”** It tells you whether your setup can create lesson pages and reach the service that plays animations.
+Start with something your students can already do, what you want to teach next, and how you’d like to show it. You can use either teaching interview in any subject.
 
-Then describe one thing you want to teach. You can copy either example.
+- **Introduce an idea.** “My students can retell a story. I want them to compare how two characters describe the same event. Help me plan a discussion about point of view.”
+- **Revisit a sticking point.** “My student can read the labeled numbers on a thermometer. I want to practice reading the marks in between. Help me make a short activity using two drawings.”
 
-- **Introduce an idea.** “My students can count shaded strips. I want to use a square divided into ten equal parts to introduce decimals. Help me make an animation.”
-- **Revisit a sticking point.** “My student can shade four tenths but writes 4. I want them to connect the picture to 0.4. Help me make a short practice activity.”
-
-Open the lesson page in a browser while connected to the internet. To print a worksheet or answer key, choose the **Worksheet** or **Key** tab and use your browser’s **Print** option.
+Teacher Kit asks a question at a time and uses your answers to draft a teaching sequence or follow-up activity in the conversation.
 
 ## What you can ask the math component
 
-Math is Teacher Kit’s first subject and covers grade 3 through high school. Math lesson packs and plans use Florida’s B.E.S.T. benchmark codes.
+Math is the first subject with its own tools, covering grade 3 through high school. You can make printable materials with checked answers, build animations, and look up Florida’s B.E.S.T. math standards. [Math guide](components/math/README.md)
 
 | Ask Teacher Kit | What you get |
 | --- | --- |
@@ -61,7 +59,7 @@ Math is Teacher Kit’s first subject and covers grade 3 through high school. Ma
 | “Make it a story about a dinosaur dig.” | An optional animated story that presents the math alongside the worksheet and key. |
 | “Write six challenge problems on grade 6 ratios for a strong 4th grader.” | A contest-style set. The skill asks the assistant to write new problems and supply two ways to calculate each answer. |
 | “This student has multi-digit multiplication secure. What are they ready for?” | Topics to teach next based on the prerequisites the student has mastered. |
-| “Show me what this standard builds on.” | Florida benchmarks and prerequisite links in the Standards Map. |
+| “Show me what this Florida math standard builds on.” | Related benchmarks in the Florida Math Standards Map. |
 
 Specify the grade level of the material, which can differ from the student’s enrolled grade. A pack can display one language or two side by side. English and Spanish page labels are built in. For other languages, the pack also supplies translated labels. You can request a theme such as soccer, baking, or music for the problems and page design. [Pack format](reference/pack-format.md)
 
@@ -82,18 +80,6 @@ The football worksheet asks how many passing plays go with 20 running plays when
 The lesson-plan skill guides the assistant to ask in short rounds about the goal, audience, timing, starting point, teaching method, and quick check. Say **“one question at a time”** to change the pace or **“you decide the rest”** for a summary to review. After you confirm, the skill builds a printable plan with timed steps, questions to ask, mistakes to watch for, and linked Florida benchmarks.
 
 The lesson planner supports explicit instruction, worked examples, problem-first discussion, Socratic tutoring for one student or a small group, and concrete–pictorial–abstract instruction. The Socratic sample is a 45-minute trigonometry lesson for one student using cut-out triangles. [Teaching methods and sources](reference/teaching-methods.md) · [Sample lesson plan](samples/trig-first-look/plan.toml)
-
-### The Standards Map
-
-Browse Florida’s B.E.S.T. mathematics standards from grade 3 through high school. Each card links to the official document. Open a card to see its benchmarks and suggested misconceptions where topic data is available. The Connections view shows links between standards drawn from Florida’s instructional guides. Many high school benchmarks lack a matching lesson idea, so describe the difficulty you see in the student’s work.
-
-## What the kit checks
-
-- **Worksheets.** When you open the page, it calculates each answer and compares it with the key. If an answer fails the check, the page hides the key. Open the **Checks** tab to see which problem needs attention.
-- **Lesson plans.** The kit checks the timing, the order of the teaching steps, and the benchmark codes. The plan page also checks the answer to the final question.
-- **Animations.** After playing the lesson, open **Checks** to see which calculations were verified and whether the player found overlapping or cut-off text.
-
-Before sharing materials, read the questions as your students would. Check that the wording, examples, and language fit what you want to teach. [How the checks work](docs/architecture.md#how-pages-and-checks-work)
 
 ## Student privacy
 

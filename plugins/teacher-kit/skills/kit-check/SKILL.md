@@ -1,6 +1,6 @@
 ---
 name: kit-check
-description: Check that the Teacher Kit can build its pages here, on this computer or in this claude.ai conversation. Use when the kit is used for the first time, when the teacher asks whether the kit is set up or working, or when a page fails to build.
+description: Check the tools used to build Teacher Kit pages and the connection to the animation service. Use when a teacher asks for the Teacher Kit setup check or needs help building a page or loading an animation.
 license: MIT
 ---
 
