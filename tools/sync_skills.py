@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SKILLS = ROOT / "plugins" / "math-challenge-kit" / "skills"
+SKILLS = ROOT / "plugins" / "teacher-kit" / "skills"
 
 # skill: (scripts from src/, files and folders from reference/)
 # "web" means the page kit in web/ (its tests stay behind); it lands in the skill's scripts/web/.
@@ -33,6 +33,13 @@ NEEDS = {
 
 def pairs():
     """Every (source file, copy) there should be."""
+    owners = {"kit-check": SKILLS / "kit-check"}
+    for source in sorted((ROOT / "components").glob("*/skills/*/SKILL.md")):
+        skill = source.parent.name
+        if skill in owners:
+            raise ValueError(f"Skill name {skill} is shared by {owners[skill]} and {source}")
+        owners[skill] = source
+        yield source, SKILLS / skill / "SKILL.md"
     for skill, (scripts, reference) in NEEDS.items():
         for name in scripts:
             if name.startswith("web/"):

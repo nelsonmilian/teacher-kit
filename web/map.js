@@ -1,5 +1,5 @@
 // Standards Map: a card for every standard, grouped by grade. A card opens a panel with its benchmarks,
-// the mistakes students commonly make on each, and a request for the Math Challenge Kit.
+// the mistakes students commonly make on each, and a request for the Teacher Kit.
 (function () {
   "use strict";
 
@@ -359,7 +359,7 @@
     }
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(function () {
-        var before = button.textContent; button.textContent = "Copied. Paste it to Claude";
+        var before = button.textContent; button.textContent = "Copied. Paste it into your Teacher Kit chat";
         setTimeout(function () { button.textContent = before; }, 2200);
       }, fallback);
     } else { fallback(); }

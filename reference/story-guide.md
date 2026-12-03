@@ -228,7 +228,7 @@ export default function story(S) {
 Build the page with the story instead of a lesson:
 
 ```
-python3 ${CLAUDE_SKILL_DIR}/scripts/build_page.py pack.toml --story story.js --out page.html
+python3 "<skill-dir>/scripts/build_page.py" pack.toml --story story.js --out page.html
 ```
 
 Before the story plays, the page checks it. The **Checks** tab lists:

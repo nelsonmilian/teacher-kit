@@ -1,4 +1,4 @@
-"""Report whether this computer, or this claude.ai conversation, can build Math Challenge Kit pages.
+"""Report whether this computer, or this claude.ai conversation, can build Teacher Kit pages.
 
     python3 env_check.py
 
@@ -51,7 +51,7 @@ def describe(facts):
     def yes(value):
         return "yes" if value else "no"
     return "\n".join([
-        "Math Challenge Kit: environment check. The kit installs nothing.",
+        "Teacher Kit: environment check. The kit installs nothing.",
         f"  System            {facts['system']}, Python {facts['python']}",
         f"  Build pages       {'ready' if facts['python_ok'] else 'NOT ready: needs Python 3.11 or newer'}",
         f"  Check answers     {'here too, with Node ' + facts['node'] if facts['node'] else 'in the page when it opens (Node is not here, which is fine)'}",

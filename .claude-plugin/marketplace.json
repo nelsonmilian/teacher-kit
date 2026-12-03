@@ -1,14 +1,14 @@
 {
-  "name": "math-challenge-kit",
-  "description": "The Math Challenge Kit plugin for teachers of math from grade 3 through high school.",
+  "name": "teacher-kit",
+  "description": "Teacher Kit for Claude, with math as its first subject component.",
   "owner": {
     "name": "Nelson Milian"
   },
   "plugins": [
     {
-      "name": "math-challenge-kit",
-      "source": "./plugins/math-challenge-kit",
-      "description": "For teachers of math from grade 3 through high school. A toolkit: read the thinking in a student's work, plan a lesson, and make a worksheet with an answer key whose every answer is checked by code, themed on what the student loves, in any language the students read. An animated or story lesson when you want one, and a map of the Florida B.E.S.T. standards. Nothing to install."
+      "name": "teacher-kit",
+      "source": "./plugins/teacher-kit",
+      "description": "Teacher Kit helps teachers plan lessons and create classroom materials. Its math component covers grades 3 through high school with checked worksheets and answer keys, optional animated lessons, and a map of Florida B.E.S.T. standards."
     }
   ]
 }

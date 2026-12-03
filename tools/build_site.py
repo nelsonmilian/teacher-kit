@@ -56,10 +56,10 @@ def build(samples, out, repo=None):
     page = (
         '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
         '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
-        "<title>Math Challenge Kit: samples</title>\n"
+        "<title>Teacher Kit math samples</title>\n"
         '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600&display=swap">\n'
-        f"<style>{STYLE}</style>\n</head>\n<body>\n<main>\n<h1>Math Challenge Kit: samples</h1>\n"
-        '<p class="lede">A toolkit for math teachers, as a plugin for Claude. It reads a student\'s work, plans a lesson with '
+        f"<style>{STYLE}</style>\n</head>\n<body>\n<main>\n<h1>Teacher Kit math samples</h1>\n"
+        '<p class="lede">A toolkit for math teachers, as a plugin for Codex and Claude. It reads a student\'s work, plans a lesson with '
         "you, and makes a worksheet and an answer key for the gap, in the language your students read, themed on what the "
         "student loves, with an animated or story lesson if you want one. Each sample below is such a page.</p>\n"
         '<p class="lede"><a href="standards-map.html">Open the Standards Map</a> to choose what to teach: every Florida '

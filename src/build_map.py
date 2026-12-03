@@ -174,7 +174,7 @@ BODY = """<div class="map-wrap">
     <p class="lede">Choose what to teach. Cards shows each standard with a link to its page in Florida's official document;
     Connections shows how the standards build on one another from grade 3 to high school. Open a standard to see its benchmarks
     and the mistakes students commonly make with them. Each mistake can become a lesson pack: copy the request and give it to
-    the Math Challenge Kit.</p>
+    the Teacher Kit.</p>
   </header>
   <div class="map-tools">
     <div class="seg views" role="group" aria-label="View">
