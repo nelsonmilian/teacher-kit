@@ -16,6 +16,36 @@ Teachers, curriculum specialists, and developers can all contribute. Math is the
 | Add a subject or standards framework | Describe one teacher request and the result it should produce. For a framework, include its subject, jurisdiction, edition, and official source. Math currently ships Florida B.E.S.T. |
 | Fix a tool or generated page | Edit Python tools in [src](src) or browser code in [web](web). For data and attribution, see [reference](reference) and its [notices](reference/NOTICE.md). |
 
+## Install from a terminal
+
+While the repository is private, use a GitHub account with repository access and working Git credentials. Run the two commands for your app.
+
+**Codex**
+
+```sh
+codex plugin marketplace add nelsonmilian/teacher-kit
+codex plugin add teacher-kit@teacher-kit
+```
+
+**Claude Code**
+
+```sh
+claude plugin marketplace add nelsonmilian/teacher-kit
+claude plugin install teacher-kit@teacher-kit
+```
+
+Start a new session after installation. The two guided interviews are `$teacher-kit:create-lesson` and `$teacher-kit:create-enrichment` in Codex, or `/teacher-kit:create-lesson` and `/teacher-kit:create-enrichment` in Claude Code.
+
+**Grok Build and Google Antigravity.** Clone the repository and run `grok plugin install ./plugins/teacher-kit` or `agy plugin install ./plugins/teacher-kit` from its root.
+
+## Package a ZIP for a Claude user
+
+From the repository root, run this command to package the committed plugin. Give the resulting ZIP to the teacher for upload in **Customize → Plugins → Add**.
+
+```sh
+git archive --format=zip --output=teacher-kit-claude.zip HEAD:plugins/teacher-kit .claude-plugin skills LICENSE
+```
+
 ## Build and test
 
 Work from the repository root with Python 3.11 or newer, uv, and Node.js. After editing packaged skill instructions, scripts, or references, run `python3 tools/sync_skills.py` and include the updated copies in your change. If a skill needs a new script or data file, add it to that skill’s entry in [the sync tool](tools/sync_skills.py).

@@ -17,6 +17,12 @@ One package supplies two shared teaching interviews, seven math skills, and an e
 
 `tools/sync_skills.py` assembles self-contained skills because Claude can load one skill’s files at a time. The packaging tests check that bundled copies match their sources and that the manifest names and versions agree. [Sync tool](../tools/sync_skills.py) · [Packaging tests](../tests/test_plugin.py)
 
+## Other apps
+
+- **Meta Muse.** Meta describes Muse skills as built in and developed by Meta. It also documents custom connectors for external services. We found no documented way to install Teacher Kit’s plugin or skill folders in Muse. [Muse skills](https://www.meta.com/help/superintelligence/2797651547267109/) · [Muse connectors](https://www.meta.com/help/superintelligence/1687253048996149/)
+- **Grok Bot.** Teachers can ask a Bot to save a conversation that worked as a private skill. For example, after a useful lesson-planning conversation, ask “Save the interview we just used as a private skill.” Grok also offers packaged skills through **Connect apps**. Installation of Teacher Kit’s full package, including its answer checks and animation builder, is unverified in Grok Bot. [Grok Bot skills and routines](https://docs.grok.com/grok-bot/skills-routines-and-automations)
+- **Grok Build.** The terminal app accepts local plugin folders. Grok Build 1.0.77 validated Teacher Kit 0.17.0 and recognized its skills directory. [Terminal installation](../CONTRIBUTING.md#install-from-a-terminal) · [Grok Build plugin guide](https://docs.grok.com/build/features/skills-plugins-marketplaces)
+
 ## How pages and checks work
 
 - **Worksheets and keys.** Python’s standard library reads the pack TOML and assembles a single HTML file. The browser renders the problems, answer key, themes, and tabs. MathJax typesets equations. [Pack format](../reference/pack-format.md) · [Page builder](../src/build_page.py) · [Worksheet renderer](../web/pages.js)
