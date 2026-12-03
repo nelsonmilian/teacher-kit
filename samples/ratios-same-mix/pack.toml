@@ -30,6 +30,8 @@ en = [
 [[problem]]
 id = "p1"
 level = "practice"
+form = "direct"
+trap = 'return 3 + (20 - 4);'   # adds the same 16 to both
 answer = "15"
 check = 'return F(20, 4).mul(3);'
 cross_check = '''
@@ -61,6 +63,8 @@ en = "Make a ratio table, or count batches of 4 scoops of white."
 [[problem]]
 id = "p2"
 level = "practice"
+form = "direct"
+trap = 'return 2 + (18 - 3);'   # adds the same 15 to both
 answer = "12"
 check = 'return F(18, 3).mul(2);'
 cross_check = '''
@@ -88,6 +92,7 @@ en = "Make a ratio table and write the multiplier you used."
 [[problem]]
 id = "p3"
 level = "practice"
+form = "direct"
 answer = "2"
 check = 'return F(8).div(F(20, 5));'
 cross_check = '''
@@ -114,6 +119,8 @@ en = "Write the division you used to make the recipe smaller."
 [[problem]]
 id = "p4"
 level = "stretch"
+form = "direct"
+trap = 'return 4 + (9 - 6);'   # adds the same 3 to both
 answer = "6"
 check = 'return F(9, 6).mul(4);'
 cross_check = '''
@@ -141,6 +148,8 @@ en = "Simplify the ratio first, then scale it up."
 [[problem]]
 id = "p5"
 level = "stretch"
+form = "compare"
+trap = 'return (7 - 3) < (9 - 4) ? "Lila" : "Omar";'   # compares how many more white than blue
 answer = "Omar"
 check = '''
 // Compare the share of blue in each whole mix.
@@ -171,6 +180,7 @@ en = "Give both mixes the same amount of white, then compare the blue."
 [[problem]]
 id = "p6"
 level = "challenge"
+form = "most"
 answer = "49"
 check = '''
 // The colour that runs out first decides how many batches there can be.

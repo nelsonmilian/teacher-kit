@@ -38,6 +38,8 @@ en = ["Draw 3 rows, with 5 plants in each row.", "Count by fives, one row at a t
 [[problem]]
 id = "p1"
 level = "practice"
+form = "direct"
+trap = 'return 2 + 7;'   # adds the rows and the number in each row
 answer = "14"
 show_as = "integer"
 check = 'return F(2).mul(7);'
@@ -53,6 +55,8 @@ en = "Draw the rows of plants and write the multiplication."
 [[problem]]
 id = "p2"
 level = "practice"
+form = "direct"
+trap = 'return 5 + 3;'   # adds the rows and the number in each row
 answer = "15"
 show_as = "integer"
 check = 'return F(5).mul(3);'
@@ -68,6 +72,8 @@ en = "Count by threes and write each number you say."
 [[problem]]
 id = "p3"
 level = "practice"
+form = "direct"
+trap = 'return 4 + 8;'   # adds the rows and the number in each row
 answer = "32"
 show_as = "integer"
 check = 'return F(4).mul(8);'
@@ -83,21 +89,25 @@ en = "Write the repeated addition, then the multiplication."
 [[problem]]
 id = "p4"
 level = "stretch"
-answer = "24"
-show_as = "integer"
-check = 'return F(6).mul(4);'
-[problem.unit]
-en = "sunflowers"
+form = "compare"
+answer = "Same"
+show_as = "text"
+check = '''
+var marco = F(6).mul(4), ana = F(4).mul(6);
+return marco.gt(ana) ? "Marco" : ana.gt(marco) ? "Ana" : "Same";
+'''
 [problem.text]
-en = "Marco plants 6 rows of sunflowers with 4 in each row. Ana plants 4 rows with 6 in each row. How many sunflowers does Marco plant?"
+en = "Marco plants 6 rows of sunflowers with 4 in each row. Ana plants 4 rows with 6 in each row. Who plants more sunflowers? Answer Marco, Ana or Same."
 [problem.hints]
-en = ["Draw Marco's garden: 6 rows, 4 in each row.", "Count by fours, one row at a time.", "Turn Ana's garden on its side. What do you see?"]
+en = ["Draw Marco's garden: 6 rows, 4 in each row.", "Count Marco's by fours and Ana's by sixes.", "Turn Ana's garden on its side. What do you see?"]
 [problem.work]
 en = "Draw both gardens and write a multiplication for each."
 
 [[problem]]
 id = "p5"
 level = "stretch"
+form = "direct"
+trap = 'return 3 + 2 + 5;'   # adds the beds, the rows and the number in each row
 answer = "30"
 show_as = "integer"
 check = 'return F(3).mul(F(2).mul(5));'
@@ -113,6 +123,8 @@ en = "Find the lettuces in one bed first, then in all 3 beds."
 [[problem]]
 id = "p6"
 level = "challenge"
+form = "missing"
+trap = 'return 36 - 9;'   # thinks rows + 9 = 36
 answer = "4"
 show_as = "integer"
 check = 'return F(36).div(9);'

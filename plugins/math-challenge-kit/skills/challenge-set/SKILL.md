@@ -17,7 +17,7 @@ Ask only for what you do not already know, in one message:
 - **The content:** a topic or a benchmark, and its grade level. This is the grade level of the content, not the student's own grade. A strong 4th grader may be ready for grade 6 to 8 content.
 - **Language:** the language the students read. Any language works: English, Spanish, Haitian Creole, Portuguese, Vietnamese and so on. Usually one. Two side by side only if the teacher asks, for a student learning English who reads both. Do not ask if the conversation already says.
 - **What the student loves,** if anything: anything at all, such as dinosaurs, baking, basketball or music. The problems will be written in that world and the pages drawn in a look made for it (football and soccer have ready-made looks; for anything else, make one as `reference/themes.md` shows). If the teacher has a learner plan file, read its likes instead of asking. When the teacher says "football", ask whether they mean American football or soccer: in almost every language but American English, football (fútbol, foutbòl, futebol) means soccer.
-- **How many problems.** Default: six.
+- **How many problems.** Offer the default in the question, so a yes accepts it: six.
 
 Never ask for, use or write a student's name.
 
@@ -40,12 +40,12 @@ The worksheet must always show what is wanted: write the worked example (`[examp
 A way to build one:
 
 1. Start from one benchmark.
-2. Add one twist that makes it a thinking problem: work backwards, count every case, find all the answers, find the largest or smallest, spot a hidden pattern, or ask whether something is always true.
+2. Add one twist that makes it a thinking problem: work backwards, count every case, find the largest or smallest, spot a hidden pattern, ask whether something is always true, or find the mistake in someone's reasoning. Name the twist as the problem's `form` (`backwards`, `cases`, `most`, `pattern`, `always`, `mistake`), and use at least three different forms in the set.
 3. Keep the arithmetic inside the content's grade level. The thinking is the hard part, not the calculation.
 4. Make the first step reachable for every student in the group, and the last step hard.
 5. Give it one answer that can be stated as a number or a word.
 
-Set `level = "challenge"` on every problem, or use `stretch` for one or two to warm up.
+Set `level = "challenge"` on every problem, or use `stretch` for one or two to warm up. Leave out `[focus]`: a challenge set aims at no gap, so it needs no traps.
 
 Hints matter here more than anywhere. Hint 1 points at what to notice. Hint 2 suggests a way to organise the work. Hint 3 leaves the last step. None gives the answer.
 

@@ -17,7 +17,7 @@
       gap: "What this set works on", grade: "Grade {} content", highSchool: "High school content", benchmarks: "Florida B.E.S.T. benchmarks",
       solution: "One way to solve it", glance: "Answers at a glance", example: "Here's how", showWork: "Show your work:",
       directions: "Show your work in the grid under each problem.",
-      language: "English", practice: "Practice", stretch: "Stretch", challenge: "Challenge", score: "Score", theme: "Classic",
+      language: "English", practice: "Practice", stretch: "Stretch", challenge: "Challenge", score: "Score", theme: "Classic", trap: "The gap gives",
       confirmed: "Every answer on this key was worked out by a program and matched when this page opened. " +
         "The wording of the problems was not checked by a program. Read each one before you hand it out."
     },
@@ -25,7 +25,7 @@
       worksheet: "Hoja de trabajo", key: "Clave de respuestas", name: "Nombre", date: "Fecha", answer: "Respuesta",
       hint: "Pista", gap: "Lo que se practica en este conjunto", grade: "Contenido de grado {}",
       highSchool: "Contenido de bachillerato (high school)", language: "Español", practice: "Práctica", stretch: "Un paso más",
-      challenge: "Reto", score: "Puntos", theme: "Clásico",
+      challenge: "Reto", score: "Puntos", theme: "Clásico", trap: "El error da",
       benchmarks: "Puntos de referencia B.E.S.T. de Florida", solution: "Una manera de resolverlo",
       glance: "Respuestas de un vistazo", example: "Así se hace", showWork: "Muestra tu trabajo:", directions: "Muestra tu trabajo en la cuadrícula debajo de cada problema.",
       confirmed: "Un programa calculó y comprobó cada respuesta de esta clave al abrir esta página. " +
@@ -85,10 +85,12 @@
 
   function themeOf(pack) { return Themes.resolve(pack.theme); }
 
-  function answerHtml(problem, language) {
-    var value = Core.parseAnswer(problem.answer);
+  // An answer as the key prints it: the stated answer, or, given text, another worked-out value such as a trap's.
+  function answerHtml(problem, language, text) {
+    var value = Core.parseAnswer(text === undefined ? problem.answer : text);
     var unit = (problem.unit || {})[language] || "";
-    var shown = Core.show(value, problem.show_as), source = Core.tex(value, problem.show_as);
+    var form = text === undefined ? problem.show_as : undefined;   // a trap arrives already in its form
+    var shown = Core.show(value, form), source = Core.tex(value, form);
     // Only real math is typeset. A plain number or word stays text, so it matches the type around it.
     var math = /\\(frac|times|div|sqrt|cdot)|[\^_]/.test(source);
     return (math ? texSpan(source, shown) : esc(shown)) + (unit ? " " + esc(unit) : "");
@@ -178,7 +180,9 @@
       '<ol class="problems">\n' + items + "\n</ol>" + footer(pack, theme, languages));
   }
 
-  function answerKey(pack, lang) {
+  // traps: what the gap gives on each problem that has a trap, by id, from the checks. The key prints it for the teacher.
+  function answerKey(pack, lang, traps) {
+    traps = traps || {};
     var languages = languagesOf(pack, lang), theme = themeOf(pack);
     requireWords(pack, languages);
     var parts = [masthead(pack, theme, languages, "key")];
@@ -195,6 +199,9 @@
     var items = pack.problem.map(function (problem, index) {
       var text = inEach(languages, function (l) { return rich(problem.text[l]); }, "p", "text");
       var answer = inEach(languages, function (l) { return esc(wordsFor(pack, l).answer) + ": " + answerHtml(problem, l); }, "p", "answer");
+      var trap = traps[problem.id] === undefined ? "" : inEach(languages, function (l) {
+        return esc(wordsFor(pack, l).trap) + ": " + answerHtml(problem, l, traps[problem.id]);
+      }, "p", "trap");
       var hints = inEach(languages, function (l) {
         return problem.hints[l].map(function (hint, i) { return "<span><b>" + esc(wordsFor(pack, l).hint) + " " + (i + 1) + "</b>" + rich(hint) + "</span>"; }).join("");
       }, "div", "", "hints");
@@ -202,7 +209,7 @@
         return esc(wordsFor(pack, l).solution) + ": " + rich((problem.solution || {})[l] || "");
       }, "p", "solution") : "";
       return '<li class="problem"><span class="num">' + (index + 1) + '</span><div class="body">' +
-        level(pack, theme, problem.level, languages) + text + workLine(pack, problem, languages) + answer + hints + solution + "</div></li>";
+        level(pack, theme, problem.level, languages) + text + workLine(pack, problem, languages) + answer + trap + hints + solution + "</div></li>";
     }).join("\n");
     parts.push('<ol class="problems key">\n' + items + "\n</ol>");
     if ((pack.benchmarks || []).length) {
@@ -276,6 +283,7 @@
       ".kit-sheet .glance .num { width: .3in; height: .3in; font-size: 10.5pt; }",
       ".kit-sheet .key li.problem .text { color: var(--muted); font-size: 10.5pt; }",
       ".kit-sheet .answer { font: 600 13pt/1.35 var(--body); color: var(--accent); }",
+      ".kit-sheet .trap { font: 600 10pt/1.35 var(--body); color: var(--muted); }",
       ".kit-sheet .hints { display: flex; flex-direction: column; gap: .03in; font-size: 10pt; }",
       ".kit-sheet .hints b { color: var(--accent); font-weight: 600; margin-right: .05in; }",
       ".kit-sheet .solution { font-size: 10pt; font-style: italic; }",

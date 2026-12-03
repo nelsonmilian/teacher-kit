@@ -252,3 +252,15 @@ def test_a_pack_in_a_language_the_kit_does_not_ship_prints_its_own_words(server)
         assert word in sheet, word
     assert "Name" not in sheet and "Show your work" not in sheet
     assert re.search(r'id="kit-langs"[^>]*hidden', dom)      # one language: no language buttons
+
+
+def test_the_key_says_what_answer_the_gap_gives_and_the_checks_name_each_form(server):
+    # The guide's example has traps on p1 and p2. Under the artifact-like rules the checks run in sval.
+    attributes, errors, dom = open_page(f"{server}/guide-plain.html")
+    assert attributes.get("checks") == "ok" and attributes.get("checked-with") == "sval", attributes
+    assert not errors, errors
+    key = dom.split('id="kit-key"')[1].split('id="kit-panel-checks"')[0]
+    assert re.findall(r"The gap gives: (\d+)", key) == ["8", "9"]
+    checks = dom.split('id="kit-checks"')[1]
+    assert "<b>p1</b> · direct confirmed; the gap gives 8" in checks
+    assert "<b>p3</b> · compare confirmed<" in checks

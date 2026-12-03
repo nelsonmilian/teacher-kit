@@ -38,6 +38,8 @@ en = ["The sun's rays meet the ground at the same angle \\(\\theta\\) for both, 
 [[problem]]
 id = "p1"
 level = "practice"
+form = "direct"
+trap = 'return F(12).div(13);'   # names the sides from the right angle
 answer = "5/13"
 show_as = "fraction"
 check = 'return F(5).div(13);'
@@ -51,6 +53,8 @@ en = "Draw the triangle, mark \\(\\theta\\), and label the opposite side, the ad
 [[problem]]
 id = "p2"
 level = "practice"
+form = "direct"
+trap = 'return F(5).div(12);'   # keeps naming the sides from the first angle
 answer = "12/5"
 show_as = "fraction"
 check = 'return F(12).div(5);'
@@ -64,6 +68,7 @@ en = "Redraw the triangle with \\(\\alpha\\) marked and relabel opposite and adj
 [[problem]]
 id = "p3"
 level = "practice"
+form = "missing"
 answer = "15"
 show_as = "integer"
 check = 'return F(20).mul(F(3, 4));'
@@ -79,6 +84,7 @@ en = "Write the tangent equation for the big triangle and solve it."
 [[problem]]
 id = "p4"
 level = "stretch"
+form = "missing"
 answer = "6"
 show_as = "integer"
 check = 'return F(10).mul(F(3, 5));'
@@ -94,6 +100,8 @@ en = "Sketch the wall, the ground and the ladder, mark \\(\\theta\\), and write 
 [[problem]]
 id = "p5"
 level = "stretch"
+form = "mistake"
+trap = 'return F(30).gt(F(3)) ? "Yes" : "No";'   # thinks a bigger triangle has a bigger sine
 answer = "No"
 show_as = "text"
 check = '''
@@ -111,6 +119,7 @@ en = "Write both sines as fractions and compare them."
 [[problem]]
 id = "p6"
 level = "challenge"
+form = "backwards"
 answer = "8/15"
 show_as = "fraction"
 check = '''

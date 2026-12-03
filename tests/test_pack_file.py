@@ -20,6 +20,7 @@ es = ["Cuenta los quintos: 2 + 3 = 5 quintos.", "5 quintos forman un entero."]
 [[problem]]
 id = "p1"
 level = "practice"
+form = "direct"
 answer = "1 2/5"
 check = "return F(3, 5).add(F(4, 5));"
 [problem.text]
@@ -145,6 +146,7 @@ stretch = "Yon ti pa anplis"
 challenge = "Defi"
 score = "Pwen"
 theme = "Klasik"
+trap = "Ak erè a"
 
 [example]
 answer = "1"
@@ -157,6 +159,7 @@ ht = ["Konte senkyèm yo: 2 + 3 = 5 senkyèm.", "5 senkyèm fè yon antye."]
 [[problem]]
 id = "p1"
 level = "practice"
+form = "direct"
 answer = "1 2/5"
 check = "return F(3, 5).add(F(4, 5));"
 [problem.text]
@@ -229,3 +232,80 @@ def test_a_teachers_theme_named_in_one_language_is_refused_for_a_two_language_pa
         pack_file.load(write(tmp_path, GOOD + CUSTOM.replace('es = "Repostería"\n', "")))
     with pytest.raises(pack_file.PackError, match=r"practice.*\bes\b"):
         pack_file.load(write(tmp_path, GOOD + CUSTOM + '[theme.levels.practice]\nen = "Mix"\n'))
+
+
+# ---------- how many problems, of what forms, and whether they catch the gap ----------
+
+TRAP = "return F(3 + 4, 5 + 5);"   # adds the denominators too: 3/5 + 4/5 = 7/10
+
+
+def pack_of(*problems, focus=True):
+    """An English pack with one problem per (level, form, trap) given, aimed at a gap when focus is True."""
+    body = 'benchmarks = ["MA.4.FR.2.2"]\n'
+    if focus:
+        body += '[focus]\nen = "Adds the denominators as well as the numerators."\n'
+    body += GOOD[GOOD.index("[example]"):GOOD.index("[[problem]]")]
+    for number, (level, form, trap) in enumerate(problems, 1):
+        body += (f'[[problem]]\nid = "p{number}"\nlevel = "{level}"\nform = "{form}"\nanswer = "1 2/5"\n'
+                 'check = "return F(3, 5).add(F(4, 5));"\n' + (f'trap = "{trap}"\n' if trap else "") +
+                 '[problem.text]\nen = "Maya ran 3/5 of a mile and then 4/5 of a mile."\n'
+                 '[problem.hints]\nen = ["A.", "B.", "C."]\n[problem.work]\nen = "Draw both on one bar of fifths."\n')
+    return only_english(body)
+
+
+def test_a_pack_aimed_at_a_gap_with_every_level_and_two_traps_loads(tmp_path):
+    body = pack_of(("practice", "direct", TRAP), ("stretch", "missing", TRAP), ("challenge", "always", None))
+    pack = pack_file.load(write(tmp_path, body))
+    assert [p.get("trap") for p in pack["problem"]] == [TRAP, TRAP, None]
+
+
+def test_a_pack_aimed_at_a_gap_needs_two_problems_that_catch_it(tmp_path):
+    body = pack_of(("practice", "direct", TRAP), ("stretch", "missing", None), ("challenge", "always", None))
+    with pytest.raises(pack_file.PackError, match=r"at least two problems need a trap"):
+        pack_file.load(write(tmp_path, body))
+
+
+def test_a_pack_aimed_at_a_gap_needs_a_problem_at_every_level(tmp_path):
+    body = pack_of(("practice", "direct", TRAP), ("practice", "missing", TRAP), ("challenge", "always", None))
+    with pytest.raises(pack_file.PackError, match=r"no stretch problem"):
+        pack_file.load(write(tmp_path, body))
+
+
+def test_a_challenge_set_aims_at_no_gap_so_it_needs_no_trap_and_may_be_all_challenge(tmp_path):
+    body = pack_of(("challenge", "backwards", None), ("challenge", "cases", None), ("challenge", "most", None), focus=False)
+    assert len(pack_file.load(write(tmp_path, body))["problem"]) == 3
+
+
+def test_every_problem_names_its_form(tmp_path):
+    with pytest.raises(pack_file.PackError, match=r"Problem p1 has no form"):
+        pack_file.load(write(tmp_path, GOOD.replace('form = "direct"\n', "")))
+
+
+def test_a_form_the_kit_does_not_know_is_refused(tmp_path):
+    with pytest.raises(pack_file.PackError, match=r"riddle.*direct"):
+        pack_file.load(write(tmp_path, GOOD.replace('form = "direct"', 'form = "riddle"')))
+
+
+def test_six_problems_need_at_least_three_different_forms(tmp_path):
+    body = pack_of(("practice", "direct", TRAP), ("practice", "direct", TRAP), ("practice", "direct", None),
+                   ("stretch", "missing", None), ("stretch", "missing", None), ("challenge", "missing", None))
+    with pytest.raises(pack_file.PackError, match=r"only 2 forms.*at least 3"):
+        pack_file.load(write(tmp_path, body))
+
+
+def test_two_problems_need_two_different_forms(tmp_path):
+    body = pack_of(("challenge", "cases", None), ("challenge", "cases", None), focus=False)
+    with pytest.raises(pack_file.PackError, match=r"only 1 form.*at least 2"):
+        pack_file.load(write(tmp_path, body))
+
+
+def test_a_trap_is_code_that_works_out_the_wrong_answer(tmp_path):
+    with pytest.raises(pack_file.PackError, match=r"p1.*trap"):
+        pack_file.load(write(tmp_path, GOOD.replace('form = "direct"', 'form = "direct"\ntrap = 7')))
+
+
+def test_the_pack_guide_explains_every_form():
+    from pathlib import Path
+    guide = (Path(pack_file.__file__).resolve().parent.parent / "reference" / "pack-format.md").read_text(encoding="utf-8")
+    for form in pack_file.FORMS:
+        assert f"`{form}`" in guide, form

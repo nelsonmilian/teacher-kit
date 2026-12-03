@@ -120,3 +120,31 @@ test("the worked example's answer is checked like every problem's", () => {
   const wrong = { example: { answer: "5/10", check: "return F(2, 5).add(F(3, 5));" }, problem: [RIGHT] };
   assert.ok(!K.checkPack(wrong)[0].ok);
 });
+
+// A trap works out the answer a student with the gap would give, so the teacher knows the problem can show the gap.
+const TRAPPED = { ...RIGHT, trap: "return F(3 + 4, 5 + 5);" };
+test("a trap that gives a different answer passes, and the result says what the gap gives", () => {
+  const result = ok(TRAPPED);
+  assert.ok(result.ok, result.notes.join(" "));
+  assert.equal(result.trap, "7/10");
+});
+test("a trap that gives the right answer is refused: the problem would not show the gap", () => {
+  const result = ok({ ...TRAPPED, trap: "return F(3, 5).add(F(4, 5));" });
+  assert.ok(!result.ok);
+  assert.match(result.notes.join(" "), /trap gives the right answer/);
+});
+test("a trap has to work the wrong answer out, not write it down", () => {
+  const result = ok({ ...TRAPPED, trap: "return F(7, 10);" });
+  assert.ok(!result.ok);
+  assert.match(result.notes.join(" "), /trap only writes/);
+});
+test("a trap that cannot run is reported", () => {
+  const result = ok({ ...TRAPPED, trap: "return F(1, 2 - 2);" });
+  assert.ok(!result.ok);
+  assert.match(result.notes.join(" "), /trap could not be used.*zero/);
+});
+test("a trap answer is shown in the problem's form when it can be, and plainly when it cannot", () => {
+  assert.equal(ok({ id: "p1", level: "practice", answer: "2.5", show_as: "money", check: "return F(5, 2);", trap: "return F(5, 2).add(1);" }).trap, "$3.50");
+  assert.equal(ok({ id: "p1", level: "practice", answer: "2", show_as: "integer", check: "return F(8, 4);", trap: "return F(8 + 1, 4);" }).trap, "9/4");
+});
+test("a problem without a trap reports none", () => assert.equal(ok(RIGHT).trap, undefined));

@@ -37,6 +37,8 @@ en = ['Halves and fourths are different-sized pieces. Pick a size both fit into:
 [[problem]]
 id = "p1"
 level = "practice"
+form = "direct"
+trap = 'return F(1 + 1, 3 + 6);'   # adds the tops and the bottoms
 answer = "1/2"
 show_as = "fraction"
 check = 'return F(1, 3).add(F(1, 6));'
@@ -61,6 +63,8 @@ en = '\(\frac{1}{3} = \frac{2}{6}\), so \(\frac{2}{6} + \frac{1}{6} = \frac{3}{6
 [[problem]]
 id = "p2"
 level = "practice"
+form = "direct"
+trap = 'return F(2 + 1, 5 + 2);'   # adds the tops and the bottoms
 answer = "9/10"
 show_as = "fraction"
 check = 'return F(2, 5).add(F(1, 2));'
@@ -82,23 +86,27 @@ en = '\(\frac{2}{5} = \frac{4}{10}\) and \(\frac{1}{2} = \frac{5}{10}\), so \(\f
 [[problem]]
 id = "p3"
 level = "practice"
-answer = "5/8"
+form = "missing"
+trap = 'return F(5 - 1, 8 - 4);'   # takes tops from tops and bottoms from bottoms
+answer = "3/8"
 show_as = "fraction"
-check = 'return F(3, 8).add(F(1, 4));'
+check = 'return F(5, 8).sub(F(1, 4));'
 [problem.unit]
 en = "of the model"
 [problem.text]
-en = "A museum volunteer is painting a life-size Triceratops model. On Saturday she paints 3/8 of it. On Sunday she paints 1/4 of it. How much of the model is painted?"
+en = "A museum volunteer is painting a life-size Triceratops model. On Saturday she paints 1/4 of it. By Sunday evening, 5/8 of it is painted. How much of the model did she paint on Sunday?"
 [problem.hints]
-en = ["Eighths and fourths are different sizes. Which is the smaller piece?", "Each fourth can be cut into 2 eighths. Rename 1/4 as eighths.", "Now you have 3 eighths and 2 eighths. Add the eighths."]
+en = ["Saturday's part and Sunday's part together make 5/8. Which part is missing?", "Eighths and fourths are different sizes. Rename 1/4 as eighths.", "1/4 is 2 eighths. How many more eighths make 5 eighths?"]
 [problem.work]
-en = "Rename 1/4 as eighths, then add. Write why the bottom stays 8."
+en = "Rename 1/4 as eighths, find the missing part, then add it back to check."
 [problem.solution]
-en = '\(\frac{1}{4} = \frac{2}{8}\), so \(\frac{3}{8} + \frac{2}{8} = \frac{5}{8}\) of the model. The bottom stays 8 because the pieces are still eighths. (Adding tops and bottoms would give 4/12, which is less than 3/8.)'
+en = '\(\frac{1}{4} = \frac{2}{8}\), and \(\frac{2}{8} + \frac{3}{8} = \frac{5}{8}\), so she painted \(\frac{3}{8}\) of the model on Sunday. (Taking tops from tops and bottoms from bottoms would give 4/4, the whole model, which cannot be right.)'
 
 [[problem]]
 id = "p4"
 level = "stretch"
+form = "direct"
+trap = 'return F(1).add(F(3 + 2, 4 + 3));'   # adds the tops and the bottoms of the fraction parts
 answer = "2 5/12"
 show_as = "mixed"
 check = 'return F(7, 4).add(F(2, 3));'
@@ -120,6 +128,8 @@ en = '\(1\frac{3}{4} = 1\frac{9}{12}\) and \(\frac{2}{3} = \frac{8}{12}\). \(1\f
 [[problem]]
 id = "p5"
 level = "stretch"
+form = "direct"
+trap = 'return F(1 + 1 + 1, 2 + 3 + 4);'   # adds all the tops and all the bottoms
 answer = "1 1/12"
 show_as = "mixed"
 check = 'return F(1, 2).add(F(1, 3)).add(F(1, 4));'
@@ -142,6 +152,8 @@ en = '\(\frac{6}{12} + \frac{4}{12} + \frac{3}{12} = \frac{13}{12} = 1\frac{1}{1
 [[problem]]
 id = "p6"
 level = "challenge"
+form = "mistake"
+trap = 'return F(1).sub(F(1 + 1, 2 + 5));'   # agrees with Ana that 2/7 was brushed
 answer = "3/10"
 show_as = "fraction"
 check = 'return F(1).sub(F(1, 2).add(F(1, 5)));'

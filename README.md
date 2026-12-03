@@ -137,6 +137,13 @@ Checked by code, every time:
   Numbers are compared exactly, as fractions, never rounded.
 - **Challenge problems twice,** by two different methods, usually one of them trying every case.
 - **The answer as printed.** The key prints the checked value, not something typed by hand.
+- **That the problems can show the gap.** In a pack aimed at a gap, at least two problems carry a
+  trap: code that works out the answer a student with the gap would give. The page confirms it differs
+  from the right answer, and the key prints it ("The gap gives: 19"), so you know what that answer
+  means when it turns up.
+- **A mix of problems.** A pack aimed at a gap has a problem at every level, and every set asks its
+  idea in at least three forms (straight on, a missing number, working backwards, comparing, finding
+  a mistake and so on). The Checks tab lists each problem's form.
 - **Benchmark codes:** a code that is not in Florida's standards is refused.
 - **A lesson plan holds together:** the steps' minutes add up to the lesson, the steps follow the
   chosen method's order, Socratic tutoring is planned only for one student or a small group, every

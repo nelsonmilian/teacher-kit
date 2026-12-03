@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.15.0
+
+- Traps. A problem can carry a `trap`: code that works out the answer a student with the gap would give, the way
+  they would. The page runs it with the other checks and refuses a trap that gives the right answer, since that
+  problem could not show the gap. The key prints what each trap gives under the right answer ("The gap gives: 19"),
+  and `check_answers.mjs` and the Checks tab show it too. A pack aimed at a gap (one with `[focus]`) needs at least
+  two problems with a trap.
+- Forms. Every problem names its `form`: `direct`, `missing`, `backwards`, `compare`, `mistake`, `always`, `cases`,
+  `most` or `pattern`. A set uses at least three different forms (one per problem when it has fewer than three). The
+  Checks tab lists each problem's form.
+- A pack aimed at a gap has at least one `practice`, one `stretch` and one `challenge` problem. A challenge set leaves
+  out `[focus]` and may be all `challenge`.
+- The lesson-pack skill asks how many problems and what mix, offering six (three, two, one) as the default. The
+  challenge-set skill names each problem's twist as its form.
+- The samples carry forms and traps. Four problems were rewritten so each sample asks its idea in at least three
+  forms: the dino-dig painting problem now has a missing part, the ribbon problem is worked backwards, Marco and
+  Ana's sunflowers are compared, and the school-hall chairs are compared with the 400 people coming.
+- The pack guide's example has three problems, one per level, and sections on the mix, the forms and traps.
+- The words a sheet prints gain `trap` ("The gap gives" / "El error da"); a pack in another language gives it in
+  `[words.<code>]`.
+
 ## 0.14.0
 
 - Any language, not English and Spanish together. A pack, a story, an animated lesson and a lesson plan are written in
