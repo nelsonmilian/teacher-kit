@@ -48,7 +48,9 @@ scoreboard) and how the world shows it cannot be right (a tape that falls short,
 ## 4. Write the story
 
 Read `reference/story-guide.md` first: the shape of a story, the rules, what the kit gives you, and a complete
-example. Write `story.js` in the pack's folder. Check every number with `S.confirm` before returning. Keep the
+example. Write `story.js` in the pack's folder. Pick the look it opens in (flat, sketch or paper, or one of
+your own) to suit the world: paper for a storybook, sketch for a notebook or a field journal. The teacher can switch
+looks on the page. Check every number with `S.confirm` before returning. Keep the
 world moving, give the camera a reason for every move, give every idea one colour, and land numbers on things.
 
 Writing a good story is the hardest step. If the teacher can choose the model, suggest Opus for it.

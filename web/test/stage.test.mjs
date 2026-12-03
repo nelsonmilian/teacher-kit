@@ -54,3 +54,27 @@ test("only words at rest are judged: a word still moving 0.3 seconds later is pa
   const later = [{ what: "Monday", x0: 10.4, y0: 10, x1: 90.4, y1: 40 }, { what: "1/2", x0: 1200, y0: 10, x1: 1250, y1: 40 }];
   assert.deepEqual(Stage.resting(now, later).map((b) => b.what), ["Monday"]);
 });
+
+test("shapes become outlines a look can redraw: a rounded rectangle and a circle", () => {
+  const box = Stage.outline.rrect(0, 0, 100, 40, 10);
+  const xs = box.map((p) => p[0]), ys = box.map((p) => p[1]);
+  assert.deepEqual([Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)].map(Math.round), [0, 100, 0, 40]);
+  const ring = Stage.outline.circle(50, 50, 20);
+  assert.ok(ring.length >= 16 && ring.every(([x, y]) => Math.abs(Math.hypot(x - 50, y - 50) - 20) < 1e-9));
+});
+
+test("a cut-paper edge wobbles, but the same shape always gets the same edge, so nothing flickers", () => {
+  const square = [[0, 0], [100, 0], [100, 100], [0, 100]];
+  const a = Stage.cutEdge(square, 7), b = Stage.cutEdge(square, 7), c = Stage.cutEdge(square, 8);
+  assert.deepEqual(a, b);
+  assert.notDeepEqual(a, c);
+  assert.ok(a.length > square.length);
+  assert.ok(a.every(([x, y]) => x > -3 && x < 103 && y > -3 && y < 103));
+});
+
+test("a story can name its look, and an unknown look falls back to flat", () => {
+  assert.equal(Stage.lookOf("sketch"), "sketch");
+  assert.equal(Stage.lookOf("paper"), "paper");
+  assert.equal(Stage.lookOf("watercolour-ish"), "flat");
+  assert.deepEqual(Stage.LOOKS, ["flat", "sketch", "paper"]);
+});

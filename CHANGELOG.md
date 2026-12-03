@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.8.0
+
+- **Looks for story lessons:** the same story drawn flat, as a hand-drawn sketch (Rough.js) or in cut paper. A story
+  names the look it opens in, and the teacher can switch looks on the page while it plays. Words and math are never
+  restyled.
+- A new sample, *Rows of plants* (grade 3, multiplying equal rows), told in a garden seen from above: 4 rows of 6
+  counted by sixes, 6 + 6 + 6 + 6 turning into 4 × 6, and the same garden counted by columns as 6 × 4.
+
 ## 0.7.0
 
 - **Story lessons,** a new skill (`story-lesson`). The lesson is told in the student's world as a living scene:
