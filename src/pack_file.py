@@ -25,6 +25,8 @@ THEME_SETTINGS = ("base", "name", "accent", "accent2", "tint", "font", "emblem",
 STRIPS = ("ruler", "field", "pitch", "band")
 _HEX = re.compile(r"^#[0-9A-Fa-f]{6}$")
 _FONT = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 ]{1,39}$")
+# What a picture of a box can show inside it. web/pages.js draws them.
+FILLS = ("empty", "layer", "full")
 # A theme's picture may only use simple shapes with plain attributes. The page checks it again.
 _SHAPES = {"svg", "g", "path", "circle", "ellipse", "rect", "line", "polyline", "polygon"}
 _PICTURE_ATTRIBUTES = {"xmlns", "viewbox", "d", "cx", "cy", "r", "rx", "ry", "x", "y", "width", "height", "x1", "y1", "x2", "y2",
@@ -48,6 +50,25 @@ def _check_picture(svg):
                 refuse(f"uses the attribute {attr}.")
             if re.search(r"url\(|javascript:|[<>&]", value, re.I):
                 refuse("has a value that points elsewhere.")
+
+
+def _check_figure(figure, who):
+    """A picture of a box: its measurements and which unit cubes show. The page draws it, so no one hand-draws it."""
+    if figure is None:
+        return
+    if not isinstance(figure, dict) or set(figure) - {"box", "fill"}:
+        raise PackError(f"{who}: a figure is a table with box and fill only, such as figure = {{ box = [4, 3, 2] }}.")
+    box = figure.get("box")
+
+    def edge(n):
+        return type(n) is int and 1 <= n <= 20
+    if not (isinstance(box, list) and len(box) == 3 and edge(box[0]) and edge(box[1]) and (box[2] == "?" or edge(box[2]))):
+        raise PackError(f'{who}: box is three whole numbers from 1 to 20, [length, width, height]. Only the height may be "?".')
+    fill = figure.get("fill", "empty")
+    if fill not in FILLS:
+        raise PackError(f"{who}: fill is empty, layer or full.")
+    if box[2] == "?" and fill == "full":
+        raise PackError(f"{who}: a box of unknown height cannot be drawn full, which would show the answer.")
 
 
 def _check_theme(theme):
@@ -195,6 +216,7 @@ def check(pack, name="pack"):
                 raise PackError(f"Problem {pid} has no text in {language}.")
             if len(problem.get("hints", {}).get(language, [])) != 3:
                 raise PackError(f"Problem {pid} needs three hints in {language}.")
+        _check_figure(problem.get("figure"), f"Problem {pid}")
         work = problem.get("work", {})
         for language in langs:
             if not isinstance(work.get(language), str) or not work[language].strip():
@@ -210,6 +232,7 @@ def check(pack, name="pack"):
     if isinstance(example["answer"], float):
         raise PackError(f"The worked example: write the answer in quotes, \"{example['answer']}\", so it is read exactly.")
     example["answer"] = str(example["answer"])
+    _check_figure(example.get("figure"), "The worked example")
     for language in langs:
         if not example["text"].get(language):
             raise PackError(f"The worked example has no text in {language}.")

@@ -204,3 +204,60 @@ test("a trap answer keeps the problem's form on the key: a mixed number stays mi
   const shown = P.answerKey(PACK, "en", { p1: "1 3/4" });   // p1 is shown_as mixed
   assert.ok(shown.includes(tex("1\\frac{3}{4}")), "1 3/4, not 7/4");
 });
+
+/* ---------- pictures of boxes ---------- */
+
+// The same pack, with a box on the first problem (and on the worked example, if given).
+const boxed = (figure, exampleFigure) => ({ ...PACK, example: exampleFigure ? { ...EXAMPLE, figure: exampleFigure } : EXAMPLE,
+  problem: [{ ...PACK.problem[0], figure }, PACK.problem[1]] });
+const drawings = (page) => page.match(/<svg class="box-figure"[\s\S]*?<\/svg>/g) || [];
+const labels = (svg) => [...svg.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map((m) => m[1]).sort();
+const unitLines = (svg) => (svg.match(/class="unit"/g) || []).length;
+
+test("a pack with no box draws none", () => assert.deepEqual(drawings(sheet()), []));
+
+test("a problem's box is drawn beside its work space, with its three edges labelled", () => {
+  const page = sheet("en", boxed({ box: [5, 2, 3] }));
+  const [svg] = drawings(page);
+  assert.deepEqual(labels(svg), ["2", "3", "5"]);
+  assert.equal(unitLines(svg), 0, "a plain box shows no cubes");
+  assert.match(page, /<div class="beside"><svg class="box-figure"[\s\S]*?<\/svg><div class="work"/);
+});
+
+test("on the key the box sits beside the answer, and in the worked example beside the steps", () => {
+  const pack = boxed({ box: [5, 2, 3] }, { box: [3, 2, 2] });
+  assert.match(key("en", pack), /<div class="beside"><svg class="box-figure"[\s\S]*?<\/svg><div class="notes"><div class="cols answer">/);
+  assert.match(sheet("en", pack), /<div class="beside"><div class="cols">[\s\S]*?class="ex-steps"[\s\S]*?<svg class="box-figure"/);
+});
+
+test("a full box shows the lines between its unit cubes on the three faces you can see", () => {
+  // 5 long, 2 wide, 3 tall: front 4 + 2 lines, top 4 + 1, right side 1 + 2.
+  assert.equal(unitLines(drawings(sheet("en", boxed({ box: [5, 2, 3], fill: "full" })))[0]), 14);
+});
+
+test("a box with one layer shows only the bottom layer of cubes", () => {
+  // 5 long, 3 wide, one cube tall: front 4, top 4 + 2, right side 2.
+  const [svg] = drawings(sheet("en", boxed({ box: [5, 3, 4], fill: "layer" })));
+  assert.equal(unitLines(svg), 12);
+  assert.deepEqual(labels(svg), ["3", "4", "5"]);
+});
+
+test("a box whose height the problem asks for is drawn open, with a question mark in place of the height", () => {
+  // A closed box drawn to scale would let a student measure the answer off the page.
+  const [open] = drawings(sheet("en", boxed({ box: [4, 3, "?"], fill: "layer" })));
+  assert.deepEqual(labels(open), ["3", "4", "?"]);
+  assert.ok(!open.includes('class="lid"'), "no top on a box of unknown height");
+  assert.ok(drawings(sheet("en", boxed({ box: [4, 3, 2] })))[0].includes('class="lid"'));
+});
+
+test("the worked example and the key show the drawings too, once each even in two languages", () => {
+  const pack = boxed({ box: [5, 2, 3] }, { box: [3, 2, 2], fill: "full" });
+  assert.equal(drawings(sheet("both", pack)).length, 2);
+  assert.equal(drawings(key("both", pack)).length, 1);
+});
+
+test("a drawing is named for a screen reader by its measurements", () => {
+  assert.ok(drawings(sheet("en", boxed({ box: [5, 2, 3] })))[0].includes('aria-label="5 × 2 × 3"'));
+});
+
+test("a drawing's labels cannot inject HTML", () => assert.ok(!sheet("en", boxed({ box: [5, 2, "<img>"] })).includes("<img>")));

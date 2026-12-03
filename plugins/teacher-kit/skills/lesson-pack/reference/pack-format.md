@@ -212,6 +212,24 @@ The worksheet always shows students what work is wanted. Two parts of every pack
   ratio table", "Draw a tape diagram" or "Write the percent as a fraction first". Ask for the work
   that shows whether the gap has closed.
 
+## Pictures of boxes
+
+A problem about a box, a rectangular prism, should show it. Give the measurements and the page draws it on the
+worksheet beside the space to work in, and on the key beside the answer. The worked example takes one too.
+
+```
+figure = { box = [5, 2, 3] }                      # [length, width, height], whole numbers from 1 to 20
+figure = { box = [5, 2, 3], fill = "full" }       # with the lines between its unit cubes
+figure = { box = [5, 3, 4], fill = "layer" }      # only the bottom layer of unit cubes
+figure = { box = [4, 3, "?"], fill = "layer" }    # the height is what the problem asks for: drawn open
+```
+
+Put `figure` with the problem's own settings, before `[problem.text]` and the other tables, and use the numbers
+the text and the check use. Never let a picture give the answer away: write `"?"` for a height the problem asks
+for, and leave the picture out when any box drawn would be an answer ("how many different boxes can you build?").
+
+Boxes are the only pictures the page draws for a problem.
+
 ## Math in the text
 
 - Write math between `\(` and `\)`: `\(3 \times 2 = 6\)`, `\(\frac{3}{4} = \frac{n}{20}\)`, `\(x^2 = 49\)`.
