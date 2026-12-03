@@ -4,7 +4,7 @@ Teacher Kit is an open-source toolkit for teachers to plan lessons, understand s
 
 **Try asking** “My student thinks a 3-to-4 ratio becomes 19-to-20. Make a football-themed worksheet that helps them see what stays the same.” You choose the language, teaching method, and whether to include an animation. Each time the HTML page opens, it works out the answers and checks them against the key.
 
-[Install Teacher Kit](#install) · [See the worked example](#a-worked-example) · [Explore the teaching methods](#lesson-plans) · [Contribute](CONTRIBUTING.md)
+Install for [Codex](#codex), [Claude Code](#claude-code), or [Claude web and desktop](#claude-web-and-desktop) · [See the worked example](#a-worked-example) · [Contribute](CONTRIBUTING.md)
 
 ![The top of a football-themed worksheet: the title Game Plan: Keep the Ratio, a worked example under the heading Here's how, and the first problem with a grid to show work in.](docs/football-worksheet.png)
 
@@ -177,33 +177,54 @@ Not checked by a program. This part is yours:
 
 ### Codex
 
-Run these commands in your terminal.
+**Codex CLI.** Run these commands in your terminal.
 
 ```sh
 codex plugin marketplace add nelsonmilian/teacher-kit
 codex plugin add teacher-kit@teacher-kit
 ```
 
-For a local checkout, use `codex plugin marketplace add .` from the repository root for the first command.
+**Codex in the ChatGPT desktop app.** Open **Plugins**, choose **Add plugin marketplace**, and enter `nelsonmilian/teacher-kit`. Open **Teacher Kit** in the new marketplace and install it.
 
-Start a new Codex session and ask “Use Teacher Kit to make a grade 6 ratio worksheet with an answer key.” Codex can save the HTML page in your workspace for you to open and print.
+Start a new Codex session after installation. [Codex plugin commands](https://learn.chatgpt.com/docs/developer-commands#codex-plugin)
 
-### Claude
+For a local checkout, run `codex plugin marketplace add .` from the repository root in place of the first command.
 
-**In claude.ai:** go to Customize, then Plugins, then Add. Either add this repository as a
-marketplace, or upload the plugin as a zip of the `plugins/teacher-kit` folder. Code
-execution must be on in Settings: claude.ai reads a skill's files there. Nothing is installed.
+### Claude Code
 
-**In Claude Code:**
+**From your terminal.**
 
+```sh
+claude plugin marketplace add nelsonmilian/teacher-kit
+claude plugin install teacher-kit@teacher-kit
 ```
+
+**From an open Claude Code session.** Enter each command at the Claude Code prompt.
+
+```text
 /plugin marketplace add nelsonmilian/teacher-kit
 /plugin install teacher-kit@teacher-kit
 ```
 
-To try a local checkout, run `claude --plugin-dir ./plugins/teacher-kit` from its root.
+Start a new session or run `/reload-plugins` in the current one. Run `/teacher-kit:kit-check` to check your setup. [Claude Code plugin guide](https://code.claude.com/docs/en/plugins/install)
 
 If you previously installed Math Challenge Kit, install Teacher Kit under the new name and disable the old plugin.
+
+To try a local checkout, run `claude --plugin-dir ./plugins/teacher-kit` from the repository root.
+
+### Claude web and desktop
+
+1. Open **Customize → Plugins → Add → Add marketplace**. In Cowork, open the **Cowork** tab first.
+2. Select **Add from a repository** and enter `https://github.com/nelsonmilian/teacher-kit`.
+3. Open **Discover**, select **Teacher Kit**, and click **Add**. Enable code execution in Settings to build lesson files.
+
+Claude also accepts a ZIP of the `plugins/teacher-kit` folder through **Customize → Plugins → Add**. [Claude plugin guide](https://support.claude.com/en/articles/13837440-use-plugins-in-claude)
+
+### Ask your assistant to help install
+
+Paste this into Codex or Claude and replace `<host>` with **Codex CLI**, **Claude Code**, or **Claude web and desktop**.
+
+> Help me install Teacher Kit for `<host>`. Follow the matching install instructions at https://github.com/nelsonmilian/teacher-kit#install. Use the Teacher Kit marketplace and install only Teacher Kit. Walk me through any steps that require my app or account, then show me how to run the Teacher Kit check.
 
 ### Grok Build and Google Antigravity
 
