@@ -19,7 +19,7 @@ page. Write it only after the teacher has confirmed the plan in the conversation
 | `[goal]` | One sentence: what students can do by the end that they could not at the start. |
 | `[success]` | A list: what you will see or hear that shows the goal was met. |
 | `[start]` | Where they start: what is already secure, and what the lesson rests on. |
-| `[materials]` | A list. Name kit materials here if the teacher wants them (a lesson pack, an animated or story lesson). |
+| `[materials]` | A list of what the lesson needs: the board, paper, objects, whiteboards. Name a kit page (worksheet and key, an animated or story lesson) only if the teacher chose one. |
 | `[[subskill]]` | Socratic tutoring only, 2 to 10 of them: the text, a `target` level (0 to 5, usually 4), and `start` if the diagnostic has placed it. |
 | `[[step]]` | In order. `phase`, `minutes`, `do` (what the teacher does), and optionally `ask` (a list of questions, word for word) and `listen` (what a right or wrong answer sounds like). |
 | `[[mistake]]` | At least one: `seen` (what it looks like in work or talk) and `move` (what the teacher does then). |

@@ -2,10 +2,11 @@
 
 A plugin for Claude, made for teachers of math from grade 3 through high school. It runs in claude.ai and in Claude Code.
 
-You show it where a student is stuck. It explains the thinking behind the work, then makes one
-page for the gap: an animated lesson that shows the algebra step by step, a worksheet and an answer
-key, in English, Spanish or both, themed on what the student loves. You set the pace. The kit never
-decides for you.
+It is a toolkit: you pick the tools you need. Show it where a student is stuck and it explains the
+thinking behind the work. Ask for a lesson plan and it interviews you until the plan is yours. Ask for
+materials and it makes a worksheet and an answer key for the gap, in English, Spanish or both, themed on
+what the student loves, and, only if you want one, an animated or story lesson to present. You set the
+pace. The kit never decides for you.
 
 Every answer on a key is worked out by code and matched each time the page opens. Nothing has to be
 installed: the page does its work in the browser that opens it.
@@ -17,7 +18,7 @@ installed: the page does its work in the browser that opens it.
 | You say | What you get |
 | --- | --- |
 | "Here is a student's answer. What were they thinking?" | A plain reading of the work: what the student did, what they understand, the likely gap with the line that shows it, any sign of advanced thinking, and two questions to ask the student. |
-| "Make a lesson pack for a student who adds the same amount to both parts of a ratio." | One page: an animated lesson aimed at that mistake, a worksheet that rises from practice to challenge, and an answer key with three hints per problem. |
+| "Make a lesson pack for a student who adds the same amount to both parts of a ratio." | One page: a worksheet aimed at that mistake that rises from practice to challenge, and an answer key with three hints per problem. Claude asks once whether you want an animated lesson to present as well. |
 | "She loves soccer. Make it about soccer." | The same pack written in her world, drawn in a soccer look. |
 | "Tell it as a story in her world." | A story lesson: a living scene in the student's world (a dinosaur dig, a kitchen) with a moving camera, where the math happens on things in the world and every number is checked first. It plays on the same page as the worksheet and key. |
 | "Write six challenge problems on grade 6 ratios for a strong 4th grader." | Original contest-style problems, each answer checked two different ways. |
