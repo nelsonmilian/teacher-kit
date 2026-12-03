@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).parent.parent
-PLUGIN = ROOT / "plugins" / "math-challenge-kit"
+PLUGIN = ROOT / "plugins" / "teacher-kit"
 SKILLS = sorted(path for path in (PLUGIN / "skills").iterdir() if path.is_dir())
 # claude.ai refuses a skill whose SKILL.md has any other field at the top.
 ALLOWED_FIELDS = {"name", "description", "license", "compatibility", "metadata", "allowed-tools"}
@@ -17,9 +17,18 @@ def fields(skill):
     return dict(line.split(":", 1) for line in top.strip().splitlines())
 
 
-def test_the_plugin_has_its_eight_skills():
-    assert [skill.name for skill in SKILLS] == ["challenge-set", "kit-check", "learner-plan", "lesson-pack", "lesson-plan", "spot-the-thinking",
-                                                "standards-map", "story-lesson"]
+def test_packaged_math_skills_match_the_component():
+    sources = ROOT / "components" / "math" / "skills"
+    math_skills = {"challenge-set", "learner-plan", "lesson-pack", "lesson-plan", "spot-the-thinking",
+                   "standards-map", "story-lesson"}
+    assert math_skills <= {path.parent.name for path in sources.glob("*/SKILL.md")}
+    for name in math_skills:
+        assert (sources / name / "SKILL.md").read_bytes() == (PLUGIN / "skills" / name / "SKILL.md").read_bytes()
+
+
+def test_plugin_contains_shared_and_component_skills():
+    sources = (ROOT / "components").glob("*/skills/*/SKILL.md")
+    assert {skill.name for skill in SKILLS} == {"kit-check", *(path.parent.name for path in sources)}
 
 
 def test_each_skill_is_named_after_its_folder_and_says_when_to_use_it():
@@ -58,7 +67,26 @@ def test_there_is_no_bin_folder_because_claude_ai_would_refuse_the_plugin():
 def test_plugin_and_marketplace_agree_on_the_name():
     plugin = json.loads((PLUGIN / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
     market = json.loads((ROOT / ".claude-plugin" / "marketplace.json").read_text(encoding="utf-8"))
-    assert [entry["name"] for entry in market["plugins"]] == [plugin["name"]]
+    assert market["name"] == plugin["name"] == "teacher-kit"
+    entry, = market["plugins"]
+    assert entry["name"] == plugin["name"]
+    assert (ROOT / entry["source"]).resolve() == PLUGIN
+
+
+def test_marketplace_and_host_manifests_match_the_portable_package():
+    market = json.loads((ROOT / ".agents/plugins/marketplace.json").read_text())
+    entry, = market["plugins"]
+    assert entry["source"]["source"] == "local"
+    plugin_dir = (ROOT / entry["source"]["path"]).resolve()
+    assert plugin_dir == PLUGIN
+    codex = json.loads((plugin_dir / ".codex-plugin/plugin.json").read_text())
+    claude = json.loads((PLUGIN / ".claude-plugin/plugin.json").read_text())
+    portable = json.loads((plugin_dir / "plugin.json").read_text())
+    assert portable["$schema"] == "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json"
+    assert entry["name"] == portable["name"] == codex["name"] == claude["name"]
+    assert portable["version"] == codex["version"] == claude["version"]
+    assert portable["extensions"]["com.openai"]["interface"] == codex["interface"]
+    assert (plugin_dir / codex["skills"]).resolve() == PLUGIN / "skills"
 
 
 def test_the_skill_copies_build_a_page_from_inside_the_skill(tmp_path):

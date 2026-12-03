@@ -112,7 +112,7 @@ en = "Scale both recipes to the same number of eggs, then compare the flour."
 
 ## Languages
 
-Write the pack in the language the students read. Any language works: Claude writes it. `langs` lists it
+Write the pack in the language the students read. Teacher Kit can write the pack in any language. `langs` lists it
 by its code: `en`, `es`, `ht` (Haitian Creole), `pt` (Portuguese), `vi` (Vietnamese), `ar`, `zh` and so on.
 Without `langs`, a pack is in English.
 

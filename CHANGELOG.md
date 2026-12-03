@@ -1,6 +1,10 @@
 # Changelog
 
-## Development (no change to the plugin)
+## 0.16.0
+
+- Added Codex marketplace installation for the same eight skills available in Claude.
+
+- Renamed the plugin and marketplace to Teacher Kit. The seven teaching skills form its first subject component, Math. The environment check is shared across the kit.
 
 - The browser tests run in one pinned build of chrome-headless-shell (158.0.8127.107), installed once with
   `python3 tools/get_chrome.py` into `.cache/chrome`, which is never committed. It works the same on macOS and Linux

@@ -64,7 +64,7 @@ WORDS = {
            "support": "Support", "stretch": "Stretch", "next": "What comes next", "quickCheck": "Quick check at the end", "answer": "Answer",
            "checking": "Working the answer out.", "confirmed": "The answer was worked out by code when this page opened.",
            "notOk": "The answer could not be confirmed. Fix the plan's check before using it.",
-           "method": "Method", "print": "To print, use your browser's Print command. Inside Claude, open the file in a browser tab first."},
+           "method": "Method", "print": "To print, use your browser's Print command. If you are viewing it in chat, open the file in a browser tab first."},
     "es": {"goal": "Objetivo", "success": "Cómo lo sabrá", "start": "Punto de partida", "benchmarks": "Puntos de referencia B.E.S.T. de Florida",
            "practices": "Razonamiento que se practica", "materials": "Materiales", "flow": "La lección", "min": "min",
            "ask": "Pregunte", "listen": "Escuche si", "skills": "Mapa de habilidades", "skillsNote": "Niveles: 0 no lo conoce, 1 lo ha oído, "
@@ -73,7 +73,7 @@ WORDS = {
            "support": "Apoyo", "stretch": "Reto", "next": "Lo que sigue", "quickCheck": "Comprobación rápida al final", "answer": "Respuesta",
            "checking": "Calculando la respuesta.", "confirmed": "Un programa calculó y comprobó la respuesta al abrir esta página.",
            "notOk": "No se pudo comprobar la respuesta. Corrija la comprobación del plan antes de usarlo.",
-           "method": "Método", "print": "Para imprimir, use el comando Imprimir del navegador. Dentro de Claude, abra antes el archivo en una pestaña."},
+           "method": "Método", "print": "Para imprimir, use el comando Imprimir del navegador. Si está viendo el archivo en el chat, ábralo primero en una pestaña del navegador."},
 }
 # Every word a plan page can print, for the two languages the kit ships them in. A plan in any other language
 # gives its own in [words.<code>]: the page's words, plus the names of its method, its "who", the phases it uses

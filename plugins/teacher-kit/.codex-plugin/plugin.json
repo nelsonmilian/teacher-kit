@@ -1,0 +1,28 @@
+{
+  "name": "teacher-kit",
+  "version": "0.16.0",
+  "description": "Teacher Kit helps teachers plan lessons and create classroom materials. Its math component covers grades 3 through high school with checked worksheets and answer keys, optional animated lessons, and a map of Florida B.E.S.T. standards.",
+  "author": {
+    "name": "Nelson Milian"
+  },
+  "license": "MIT",
+  "keywords": [
+    "animation",
+    "education",
+    "manim-web",
+    "math",
+    "teachers",
+    "themes",
+    "worksheets"
+  ],
+  "repository": "https://github.com/nelsonmilian/teacher-kit",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Teacher Kit",
+    "shortDescription": "Plan math lessons and build checked worksheets and answer keys.",
+    "category": "Education",
+    "defaultPrompt": [
+      "Help me plan a grade 6 math lesson on ratios."
+    ]
+  }
+}

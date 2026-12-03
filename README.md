@@ -1,6 +1,6 @@
-# Math Challenge Kit
+# Teacher Kit
 
-A plugin for Claude, made for teachers of math from grade 3 through high school. It runs in claude.ai and in Claude Code.
+Teacher Kit is a plugin for Codex, Claude Code, and claude.ai. Its first component, **Math**, helps teachers from grade 3 through high school.
 
 It is a toolkit: you pick the tools you need. Show it where a student is stuck and it explains the
 thinking behind the work. Ask for a lesson plan and it interviews you until the plan is yours. Ask for
@@ -13,7 +13,7 @@ each time the page opens. Nothing has to be installed: the page does its work in
 
 ![The top of a football-themed worksheet: the title Game Plan: Keep the Ratio, a worked example under the heading Here's how, and the first problem with a grid to show work in.](docs/football-worksheet.png)
 
-## What you can ask it
+## What you can ask the math component
 
 In the order a teacher usually works:
 
@@ -21,7 +21,7 @@ In the order a teacher usually works:
 | --- | --- |
 | "Here is a student's answer. What were they thinking?" | A plain reading of the work: what the student did, what they understand, the likely gap with the line that shows it, any sign of advanced thinking, and two questions to ask the student. |
 | "Help me plan a lesson on trig ratios for one student." | A short interview, then a printable lesson plan. See [Lesson plans](#lesson-plans). |
-| "Make a lesson pack for a student who adds the same amount to both parts of a ratio." | One page: a worksheet aimed at that mistake, rising from practice to challenge, and an answer key with three hints per problem. Claude asks once whether you also want an animated lesson to present. |
+| "Make a lesson pack for a student who adds the same amount to both parts of a ratio." | One page: a worksheet aimed at that mistake, rising from practice to challenge, and an answer key with three hints per problem. Teacher Kit asks once whether you also want an animated lesson to present. |
 | "She loves soccer. Make it about soccer." | The same pack written in her world, drawn in a soccer look. |
 | "Tell it as a story in her world." | A story lesson to present: a living scene in the student's world (a dinosaur dig, a kitchen) where the math happens on things in the world and every number is checked first. It plays on the same page as the worksheet and key. |
 | "Write six challenge problems on grade 6 ratios for a strong 4th grader." | Original contest-style problems, each answer checked two different ways. |
@@ -59,7 +59,7 @@ to be asked (those whose answers no longer depend on anything still open), numbe
 recommended answer, so "yes" accepts it and you can answer the whole round by number. Say "one at a
 time" to get one question per message, or "you decide the rest" to stop.
 
-Claude looks up the facts itself: the benchmark codes, what the benchmark builds on and leads to in
+Teacher Kit looks up the facts itself: the benchmark codes, what the benchmark builds on and leads to in
 Florida's instructional guides, and the mistakes students commonly make. It asks you only for
 decisions:
 
@@ -83,7 +83,7 @@ The five methods, each described with when it fits and where it comes from in
 Nothing is written until you confirm a summary of the whole lesson. The plan then prints with its timed
 steps, the questions to ask word for word, the mistakes to watch for with what to do, the benchmarks
 linked to Florida's document, and the quick check. A plan works with the board, paper and objects
-alone; it names a kit page only if you chose one. Afterwards Claude offers to make the materials the
+alone; it names a kit page only if you chose one. Afterwards Teacher Kit offers to make the materials the
 plan names, without asking again what is settled.
 
 The sample in [`samples/trig-first-look/plan.toml`](samples/trig-first-look/plan.toml) is a 45-minute
@@ -106,11 +106,11 @@ school benchmarks the teacher describes the gap.
 ## Any language
 
 A pack, a lesson and a plan are written in the language the students read: English, Spanish, Haitian Creole,
-Portuguese, Vietnamese or any other. Claude writes it. Usually that is one language. For a student learning
+Portuguese, Vietnamese or any other. Teacher Kit writes it. Usually that is one language. For a student learning
 English who reads both, a pack can carry two, and the page shows either one or both side by side.
 
 The kit ships the words a sheet prints on its own (Name, Date, Answer, Hint, the level names) in English and
-Spanish. For any other language, Claude writes those too, and the pack checker makes sure none is missing.
+Spanish. For any other language, Teacher Kit writes those too, and the pack checker makes sure none is missing.
 The samples here are in English.
 
 ## Themes: pages about what the student loves
@@ -118,12 +118,12 @@ The samples here are in English.
 A theme can be anything a teacher or student chooses: dinosaurs, baking, basketball, music, space.
 It does two things:
 
-- **The problems happen in that world.** Claude writes them with the world's real facts and
+- **The problems happen in that world.** Teacher Kit writes them with the world's real facts and
   measures: cups and batches, yards and carries, beats and measures. The math is unchanged.
 - **The page takes a look made for it:** its own name, colours, title font, a small picture at the
   top, a strip under the title, and the three levels renamed (Mix, Bake, Decorate for baking).
 
-American football and soccer have ready-made looks, as examples. For anything else Claude makes the
+American football and soccer have ready-made looks, as examples. For anything else Teacher Kit makes the
 look, including the picture, drawn in simple shapes. When a teacher says "football", the kit asks
 which one they mean, because in almost every language but American English, football is soccer. A learner plan can remember what a
 student likes, so the next pack is themed without asking.
@@ -155,7 +155,7 @@ Checked by code, every time:
 Not checked by a program. This part is yours:
 
 - **The wording.** A problem can have a confirmed answer and still be unclear. Read each one.
-- **The language.** Claude writes every language, and says which ones no fluent speaker has read yet.
+- **The language.** Teacher Kit writes every language, and says which ones no fluent speaker has read yet.
 - **Originality.** The kit is told to write its own problems and never to reuse competition
   problems. No program can prove a problem resembles nothing ever published.
 - **The reading of a student's work.** It is a suggestion based on one piece of work. The lists
@@ -175,23 +175,40 @@ Not checked by a program. This part is yours:
   paste, and crop them out of photos.
 - A learner's plan is a small file named by a code you choose, such as `S07`. You keep the file.
   The kit holds nothing between conversations.
-- Anything you paste is sent to Claude under your own account. Follow your school's and
+- Anything you paste is sent to the AI service you are using under your own account. Follow your school's and
   district's rules about student work.
 
 ## Install
 
+### Codex
+
+From this repository's root, install the local plugin with the Codex CLI:
+
+```sh
+codex plugin marketplace add .
+codex plugin add teacher-kit@teacher-kit
+```
+
+Start a new Codex session and ask “Use Teacher Kit to make a grade 6 ratio worksheet with an answer key.” Codex can save the HTML page in your workspace for you to open and print.
+
+### Claude
+
 **In claude.ai:** go to Customize, then Plugins, then Add. Either add this repository as a
-marketplace, or upload the plugin as a zip of the `plugins/math-challenge-kit` folder. Code
+marketplace, or upload the plugin as a zip of the `plugins/teacher-kit` folder. Code
 execution must be on in Settings: claude.ai reads a skill's files there. Nothing is installed.
 
 **In Claude Code:**
 
 ```
-/plugin marketplace add nelsonmilian/math-challenge-kit
-/plugin install math-challenge-kit@math-challenge-kit
+/plugin marketplace add nelsonmilian/teacher-kit
+/plugin install teacher-kit@teacher-kit
 ```
 
-Then ask: "Run the Math Challenge Kit check."
+To try a local checkout, run `claude --plugin-dir ./plugins/teacher-kit` from its root.
+
+If you previously installed Math Challenge Kit, install Teacher Kit under the new name and disable the old plugin.
+
+Then ask: "Run the Teacher Kit check."
 
 What it needs:
 
@@ -205,7 +222,8 @@ What it needs:
 ## How it is built
 
 ```
-plugins/math-challenge-kit/   what teachers install: eight skills, each with its own copy of what it runs
+components/math/skills/       source instructions for the seven math skills
+plugins/teacher-kit/          installable plugin, including the shared kit-check skill
 web/                          the page kit, in plain JavaScript: answers, themes, sheets, plans, lesson players
 src/                          Python scripts: build a page, check a pack or a plan, lookups, privacy scan
 reference/                    benchmark map, topics and common mistakes, teaching methods, the writing guides
@@ -238,7 +256,7 @@ Choices worth knowing about:
 - **MathJax for typesetting, manim-web for animated lessons.** Worksheets, answer keys, plans and story
   lessons typeset their math with [MathJax](https://www.mathjax.org) 3 (Apache 2.0), loaded from jsdelivr
   (`web/typeset.js`); it supports `\color`, so one part of a fraction can carry its own colour. Animated
-  lessons run on manim-web, the Manim API in JavaScript, so Claude writes them the way it writes Manim
+  lessons run on manim-web, the Manim API in JavaScript, so Teacher Kit writes them the way it writes Manim
   and the equations morph piece by piece; no other page loads it. The kit works around two faults
   in manim-web 0.42.0: after a morph it leaves the old equation on the stage, so the kit cleans up; and it
   draws the italic letter p wrongly, so animated lessons avoid that letter.
@@ -261,9 +279,9 @@ What a teacher's pages do check, every time they open, is described above.
 
 ```
 python3 tools/get_chrome.py        # once: the pinned chrome-headless-shell the browser tests run in (needs Node)
-uv run pytest -m "not browser"     # Python: packs, plans, the page builder, tools (uses Node if present)
+uv run python -m pytest -m "not browser"     # Python: packs, plans, the page builder, tools (uses Node if present)
 node --test web/test/*.test.mjs    # JavaScript: answers, themes, worksheets and keys, the story stage
-uv run pytest -m browser           # every sample page and plan in that browser, under artifact rules
+uv run python -m pytest -m browser           # every sample page and plan in that browser, under artifact rules
 ```
 
 The browser tests run in one pinned build of Google's chrome-headless-shell, kept in `.cache/chrome` and never

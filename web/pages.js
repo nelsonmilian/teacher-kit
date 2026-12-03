@@ -107,7 +107,7 @@
   function masthead(pack, theme, languages, kind) {
     var kicker = both(languages, function (l) { return wordsFor(pack, l)[kind]; });
     if (pack.grade !== undefined) { kicker += " · " + both(languages, function (l) { return gradeName(l, pack.grade, wordsFor(pack, l)); }); }
-    var titles = languages.map(function (l) { return (pack.title || {})[l] || "Math Challenge Kit"; });
+    var titles = languages.map(function (l) { return (pack.title || {})[l] || "Teacher Kit"; });
     var second = titles.length > 1 ? '<p class="title-2" lang="' + languages[1] + '">' + rich(titles[1]) + "</p>" : "";
     return '<header class="masthead"><div class="titles"><p class="kicker">' + kicker + "</p>" +
       '<h1 lang="' + languages[0] + '">' + rich(titles[0]) + "</h1>" + second + "</div>" +
@@ -115,7 +115,7 @@
   }
 
   function footer(pack, theme, languages) {
-    return '<footer class="foot"><span>' + esc((pack.benchmarks || []).join(" · ")) + "</span><span>Math Challenge Kit · " +
+    return '<footer class="foot"><span>' + esc((pack.benchmarks || []).join(" · ")) + "</span><span>Teacher Kit · " +
       both(languages, function (l) { return themeWord(theme, pack, l, "theme"); }) + "</span></footer>";
   }
 

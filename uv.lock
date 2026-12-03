@@ -27,7 +27,7 @@ wheels = [
 ]
 
 [[package]]
-name = "math-challenge-kit"
+name = "teacher-kit"
 version = "0.1.0"
 source = { virtual = "." }
 
