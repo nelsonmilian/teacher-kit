@@ -19,6 +19,14 @@ Teachers, curriculum specialists, and developers can all contribute. Math is the
 
 Work from the repository root with Python 3.11 or newer, uv, and Node.js. After editing packaged skill instructions, scripts, or references, run `python3 tools/sync_skills.py` and include the updated copies in your change. If a skill needs a new script or data file, add it to that skill’s entry in [the sync tool](tools/sync_skills.py).
 
+To try a local checkout, use one of these commands from the repository root.
+
+- **Codex.** In a profile without the GitHub marketplace of the same name, run `codex plugin marketplace add .` and then `codex plugin add teacher-kit@teacher-kit`.
+- **Claude Code.** Run `claude --plugin-dir ./plugins/teacher-kit`.
+- **Sample pages.** Run `python3 tools/build_site.py --out _site` and open `_site/index.html` to browse the samples and Standards Map.
+
+See how the source files become an installable plugin. [Repository layout and architecture](docs/architecture.md)
+
 Run all three suites before committing. The first command sets up the pinned browser once.
 
 ```sh
@@ -27,6 +35,8 @@ uv run python -m pytest -m "not browser"
 node --test web/test/*.test.mjs
 uv run python -m pytest -m browser
 ```
+
+The pinned browser is cached in `.cache/chrome`. Set `KIT_CHROME` to use another executable.
 
 ## Submit a pull request
 
