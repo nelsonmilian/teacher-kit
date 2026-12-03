@@ -14,6 +14,7 @@ Use Python 3.11 or newer, uv, and Node.js. Run commands from the repository root
 - `uv run python -m pytest -m "not browser"` checks packs, plans, builders, tooling, and plugin packaging.
 - `node --test web/test/*.test.mjs` checks browser logic, including exact answers, rendering, and the story stage.
 - `python3 tools/get_chrome.py` installs the pinned headless Chrome once. Then run `uv run python -m pytest -m browser` to exercise generated pages in Chrome.
+- `python3 tools/build_menu.py` records the pictures and clips in `docs/animation-menu/` again. Run it after changing the tables in `reference/animation-guide.md`. It needs the pinned Chrome, ffmpeg, and the internet.
 
 Run all three test suites before committing. The project uses no hosted CI.
 

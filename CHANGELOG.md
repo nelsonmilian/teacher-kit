@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.19.0
+
+- Animated lessons can show solids: a box, a cube, a prism, a cylinder, a cone, a sphere, and a box built from unit cubes. The player lights the stage so their faces show.
+- Animated lessons can move the view. `k.zoom` shows one place bigger, moves along at that size, and goes back to the whole stage. A lesson that is played again starts from the whole stage.
+- The animation guide lists the pictures and motions that have been tried in the player, what each one suits, and what to leave out, so that lessons on different ideas do not look alike.
+- Added a pictured menu of those options for teachers, [What an animated lesson can show](docs/animation-menu/README.md), with a picture or a short clip of each. `python3 tools/build_menu.py` records it from the guide's tables.
+
 ## 0.18.1
 
 - Narrowed the descriptions that decide when the Standards Map and setup check skills are used.

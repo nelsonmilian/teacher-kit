@@ -69,6 +69,12 @@ Three of ten equal strips are shaded. How much of the square is that? This ten-s
 
 ![Animated lesson showing one whole square divided into ten equal strips, with three strips shaded to represent 0.3.](docs/decimals-first-look.gif)
 
+### What an animation can show
+
+An animated lesson is put together from pictures and motions that have each been tried: a number line, a pen that draws a shape, one shape turning into another, a box that turns. Ask for any of them by name, or let the assistant choose what suits the idea. [See every picture and motion](docs/animation-menu/README.md)
+
+<img src="docs/animation-menu/a-pen-draws-it.gif" alt="A pen draws a rectangle." width="32%"> <img src="docs/animation-menu/one-shape-turns-into-another.gif" alt="A rectangle turns into a circle." width="32%"> <img src="docs/animation-menu/a-solid-turns.gif" alt="A cube turns to show its other faces." width="32%">
+
 ### A worked example
 
 The football worksheet asks how many passing plays go with 20 running plays when there are 3 passes for every 4 runs. The key shows why adding 16 to both numbers gives 19 and why scaling both by 5 gives 15. The optional animation shows the five groups of plays and changes the equation one step at a time. [Football lesson pack source](samples/football-game-plan)

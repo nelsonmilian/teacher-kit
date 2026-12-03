@@ -93,8 +93,9 @@ function kitForShaders({ fast = false, steps = [0, 0.5, 1], compiler } = {}) {
   class UpdateFromAlphaFunc {
     constructor(mobject, update, options) { Object.assign(this, { mobject, update, duration: options.duration }); }
   }
+  const { camera, threeScene, Lighting, clear } = viewAndLights();
   const scene = {
-    clear() {},
+    camera, threeScene, clear,
     async play(...animations) {
       for (const animation of animations) {
         durations.push(animation.duration);
@@ -103,7 +104,7 @@ function kitForShaders({ fast = false, steps = [0, 0.5, 1], compiler } = {}) {
     },
   };
   const player = Object.assign(new KitLesson.Player({ core: Core, colors: {}, caption: {}, lesson: async () => {} }),
-    { M: { ShaderMobject, UpdateFromAlphaFunc }, token: 1, scene, fast });
+    { M: { ShaderMobject, UpdateFromAlphaFunc, Lighting }, token: 1, scene, fast });
   return { kit: player.kit(1), player, seen, durations, made };
 }
 function plain(value) { return JSON.parse(JSON.stringify(value)); }
@@ -205,4 +206,114 @@ test("running a lesson again frees the shaders of the run before", async () => {
   const picture = kit.shader({ width: 1, height: 1, code: CODE });
   await player.run(0, false);
   assert.equal(picture.disposed, true);
+});
+
+/* ---------- the view, and lights for solids ---------- */
+
+// A stand-in for manim-web's camera and lights. The camera's frame is a mobject there: scaling it changes how much of
+// the stage is seen and moving it changes which part. Clearing the stage takes its lights away with everything else.
+function viewAndLights() {
+  const camera = { frameWidth: 16, at: [0, 0, 0] };
+  class Move {
+    constructor() { this.steps = []; this.duration = 1; }
+    scale(by) { this.steps.push(() => { camera.frameWidth *= by; }); return this; }
+    moveTo(point) { this.steps.push(() => { camera.at = Array.from(point); }); return this; }
+    withDuration(seconds) { this.duration = seconds; return this; }
+  }
+  camera.frame = {
+    get animate() { return new Move(); },
+    scale(by) { camera.frameWidth *= by; return this; },
+    moveTo(point) { camera.at = Array.from(point); return this; },
+  };
+  const threeScene = { children: [] };
+  class Lighting {
+    constructor(three) { this.three = three; }
+    addAmbient(options) { this.three.children.push({ isLight: true, kind: "ambient", ...options }); }
+    addDirectional(options) { this.three.children.push({ isLight: true, kind: "directional", ...options }); }
+  }
+  return { camera, threeScene, Lighting, clear() { threeScene.children.length = 0; } };
+}
+
+// The kit on that stage. A played move lands where it was sent, and its length is noted.
+function kitWithCamera({ fast = false, lesson = async () => {} } = {}) {
+  const { camera, threeScene, Lighting, clear } = viewAndLights();
+  const durations = [];
+  const scene = {
+    camera, threeScene, clear,
+    async play(...moves) { moves.forEach((move) => { durations.push(move.duration); move.steps.forEach((step) => step()); }); },
+  };
+  const player = Object.assign(new (lessonModule().Player)({ core: Core, colors: {}, caption: {}, lesson }),
+    { M: { Lighting }, token: 1, scene, fast });
+  return { kit: player.kit(1), player, camera, scene, durations };
+}
+
+test("zoom shows one place so many times bigger", async () => {
+  const { kit, camera } = kitWithCamera();
+  await kit.zoom(2, [3, -1]);
+  assert.equal(camera.frameWidth, 8);
+  assert.deepEqual(camera.at, [3, -1, 0]);
+});
+
+test("each zoom is counted from the whole stage, so zooms do not build on each other", async () => {
+  // Scaling the camera twice would multiply: 2 times bigger, then 4 times, would leave the picture 8 times bigger.
+  const { kit, camera } = kitWithCamera();
+  await kit.zoom(2, [1, 0]);
+  await kit.zoom(4, [5, 0]);
+  assert.equal(camera.frameWidth, 4);
+  assert.deepEqual(camera.at, [5, 0, 0]);
+});
+
+test("zoom of 1 shows the whole stage again", async () => {
+  const { kit, camera } = kitWithCamera();
+  await kit.zoom(4, [3, -1]);
+  await kit.zoom(1);
+  assert.equal(camera.frameWidth, 16);
+  assert.deepEqual(camera.at, [0, 0, 0]);
+});
+
+test("zoom refuses to show more than the whole stage", () => {
+  const { kit } = kitWithCamera();
+  assert.throws(() => kit.zoom(0.5), /whole stage/);
+});
+
+test("a zoom takes a second and a half unless the lesson says how long", async () => {
+  const { kit, durations } = kitWithCamera();
+  await kit.zoom(2, [1, 0]);
+  await kit.zoom(1, [0, 0], { duration: 3 });
+  assert.deepEqual(durations, [1.5, 3]);
+});
+
+test("a zoom on the way back to an earlier step takes no time", async () => {
+  const { kit, durations } = kitWithCamera({ fast: true });
+  await kit.zoom(2, [1, 0]);
+  assert.deepEqual(durations, [0.001]);
+});
+
+test("running a lesson again starts from the whole stage, however far in it had zoomed", async () => {
+  // manim-web's camera keeps its place when the stage is cleared. Back replays the lesson from the start, so without
+  // this its first steps would be shown through the zoom of a later one, and a second zoom would build on the first.
+  const { player, camera } = kitWithCamera({ lesson: async (k) => { await k.zoom(2, [3, -1]); } });
+  await player.run(0, false);
+  assert.equal(camera.frameWidth, 8);
+  let seenAtStart = null;
+  player.opts.lesson = async (k) => { seenAtStart = [camera.frameWidth, ...camera.at]; await k.zoom(2, [3, -1]); };
+  await player.run(0, false);
+  assert.deepEqual(seenAtStart, [16, 0, 0, 0]);
+  assert.equal(camera.frameWidth, 8);
+});
+
+test("every run lights the stage, so a solid is not drawn black", async () => {
+  // manim-web draws a solid black until the stage has a light, and takes the lights away each time the stage is cleared.
+  const { player, scene } = kitWithCamera();
+  await player.run(0, false);
+  await player.run(0, false);
+  assert.deepEqual(scene.threeScene.children.map((light) => light.kind).sort(), ["ambient", "directional"]);
+});
+
+test("a stage that kept its lights is not lit twice", async () => {
+  const { player, scene } = kitWithCamera();
+  scene.clear = () => {};
+  await player.run(0, false);
+  await player.run(0, false);
+  assert.equal(scene.threeScene.children.length, 2);
 });

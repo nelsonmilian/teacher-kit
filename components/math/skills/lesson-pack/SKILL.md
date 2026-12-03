@@ -49,7 +49,7 @@ Aim the problems at the gap:
 
 ## 4. Write the lesson, if the teacher wants one
 
-Skip this step unless the teacher asked for an animated lesson. Read `reference/animation-guide.md` first: a complete example, what the kit gives you, and the rules. Write the lesson as `lesson.js` in the same folder. Show the student's wrong step kindly, then build the idea that works, and use `k.morph` for every step of algebra so the student sees each piece move. Confirm every result with `k.confirm`.
+Skip this step unless the teacher asked for an animated lesson. Read `reference/animation-guide.md` first: a complete example, what the kit gives you, the rules, and the pictures and motions to choose from. Before you write, choose the picture a teacher would draw for this idea and how each step moves, so this lesson does not look like every other one. Write the lesson as `lesson.js` in the same folder. Show the student's wrong step kindly, then build the idea that works, and use `k.morph` for every step of algebra so the student sees each piece move. Confirm every result with `k.confirm`.
 
 Writing a clear animation is the hardest step. If the teacher can choose the model, suggest Opus for it.
 
