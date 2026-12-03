@@ -1,10 +1,12 @@
 # ![Teacher Kit](docs/teacher-kit-banner.svg)
 
-Teacher Kit is a toolkit for teachers to plan lessons, understand student thinking, and create classroom materials. It runs as a plugin in Codex and Claude. Its first subject is **math, from grade 3 through high school**. Math lesson packs and plans use Florida’s B.E.S.T. benchmark codes.
+Teacher Kit helps you create materials that build on what each student already understands. You choose what to teach next and how to show it. The kit brings that idea into the classroom as a diagram, an animation, a worked example, or a set of practice problems.
 
 [Install](#install) · [Try a prompt](#first-run) · [Watch a lesson](#a-first-look-at-decimals) · [See a worksheet](#a-worked-example) · [Contribute](CONTRIBUTING.md)
 
 ## Install
+
+Teacher Kit runs as a plugin in Codex and Claude.
 
 The repository is private during development. Until it opens to the public, GitHub installs require an account with repository access and Git credentials that work in your install environment.
 
@@ -90,6 +92,8 @@ You can also request a specific material directly.
 Open the generated HTML in a browser with internet access so it can load math typesetting and any animation libraries. To print, select the Worksheet or Key tab, or open the lesson plan, and use your browser’s Print command. The browser runs the pack’s answer checks or the plan’s quick check when the page opens. Node.js is optional.
 
 ## What you can ask the math component
+
+Math is Teacher Kit’s first subject and covers grade 3 through high school. Math lesson packs and plans use Florida’s B.E.S.T. benchmark codes.
 
 | Ask Teacher Kit | What you get |
 | --- | --- |
