@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.1
+
+- Story text is big enough to read: the layout check reports words and math too small where they land on screen,
+  math can drop the fraction-height strut so whole numbers fill their height, and the chalkboard sample is re-laid out.
+- Fixed: chalk math was skipped by the layout check after its grain was lightened.
+
 ## 0.9.0
 
 - **People in ink:** `S.walker` draws a person in the line-art way who walks at their own speed with planted feet
