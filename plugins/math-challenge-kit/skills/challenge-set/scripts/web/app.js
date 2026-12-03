@@ -243,8 +243,8 @@
     sheets(); checkReport();
   });
   // Math on the sheets is typeset with manim-web's own MathJax, so the page loads one math engine.
-  Lesson.loadManim().then(function (M) {
-    renderLatex = M.renderLatexToSVG;
+  window.KitTypeset.load().then(function (render) {
+    renderLatex = render;
     ["worksheet", "key"].forEach(function (kind) {
       var box = $("kit-" + kind);
       typesetIn(box).then(function () { if (checks) { box.dataset.typeset = "done"; root.dataset.kitTypeset = "done"; } });

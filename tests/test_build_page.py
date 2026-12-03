@@ -152,3 +152,15 @@ def test_command_line_builds_a_story_page(files):
                             capture_output=True, text=True)
     assert result.returncode == 0, result.stdout + result.stderr
     assert "window.KIT_STORY" in out.read_text(encoding="utf-8")
+
+
+def test_math_is_typeset_by_mathjax_loaded_from_jsdelivr(files):
+    html = build_page.build(files / "pack.toml", None)
+    assert "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg-full.js" in html and "KitTypeset" in html
+
+
+def test_a_story_page_does_not_need_manim_web_to_typeset(files):
+    (files / "story.js").write_text(STORY, encoding="utf-8")
+    html = build_page.build(files / "pack.toml", story_path=files / "story.js")
+    stage = html[html.index("KitStage"):]
+    assert "renderLatexToSVG" not in stage and "loadManim" not in stage

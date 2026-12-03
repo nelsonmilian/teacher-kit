@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.10.0
+
+- **Math is typeset by MathJax** (3.2.2, Apache 2.0, from jsdelivr) on the worksheet, the answer key and in story
+  lessons, instead of manim-web's typesetter. `\color` now works, so part of a fraction can carry its own colour, and
+  a story page no longer loads manim-web (3 MB) at all. Animated lessons still run on manim-web.
+
 ## 0.9.1
 
 - Story text is big enough to read: the layout check reports words and math too small where they land on screen,

@@ -38,8 +38,8 @@ These come from studying how good explainer animation works, in particular the m
 - **One focus at a time.** Bring in one thing, let it land, then the next. Things arrive slowly and leave fast,
   and after a number lands, hold it about a second.
 - **One colour per idea, everywhere.** Monday's colour is on Monday's bones, its flag, its tape and its 1/2.
-  Two or three idea colours at most, plus one for the wrong idea. Each piece of math has one colour: manim-web
-  cannot colour part of a piece (`\color` fails, and the page refuses to play), so split it into pieces instead.
+  Two or three idea colours at most, plus one for the wrong idea. Colour part of a piece of math with
+  `\color{#2C64A8}{2}`: the 2 cups in blue over the 3 eggs in orange. Math that fails to typeset stops the story.
 - **Numbers land on things in the world:** a flag, a tag, a card, a chip on a bone. Not floating in the sky.
 - **People only in ink.** Blocky people drawn from boxes and circles look crude. When a story needs a person, use
   `S.walker` or `S.figure`, drawn in ink; otherwise let tools and objects tell the story: a brush, a notebook, a tape.
@@ -185,10 +185,10 @@ export default function story(S) {
       [25.0, 600, 430, 0.95], [26.0, 1125, 270, 1.6],                        // glide back to the card
     ],
     math: {
-      question: ["\\frac{2}{3} = \\frac{?}{15}", INK],
+      question: ["\\frac{\\color{#2C64A8}{2}}{\\color{#D9622B}{3}} = \\frac{?}{\\color{#D9622B}{15}}", INK],
       wrong: ["\\frac{2+12}{3+12} = \\frac{14}{15}", WRONG],
-      "times-5": ["\\frac{2 \\times 5}{3 \\times 5} =", INK],
-      answer: ["\\frac{10}{15}", CUP],
+      "times-5": ["\\frac{\\color{#2C64A8}{2} \\times 5}{\\color{#D9622B}{3} \\times 5} =", INK],
+      answer: ["\\frac{\\color{#2C64A8}{10}}{\\color{#D9622B}{15}}", INK],
     },
     draw(g, t, a, lang, cam) {
       const wall = g.createLinearGradient(0, 0, 0, 720);
