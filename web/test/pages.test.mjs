@@ -199,3 +199,8 @@ test("the key says what answer the gap gives, from the checked trap, and the wor
   assert.ok(!P.worksheet(PACK, "en").includes("The gap gives"));
   assert.ok(!key("en").includes("The gap gives"), "no traps given, none printed");
 });
+
+test("a trap answer keeps the problem's form on the key: a mixed number stays mixed", () => {
+  const shown = P.answerKey(PACK, "en", { p1: "1 3/4" });   // p1 is shown_as mixed
+  assert.ok(shown.includes(tex("1\\frac{3}{4}")), "1 3/4, not 7/4");
+});

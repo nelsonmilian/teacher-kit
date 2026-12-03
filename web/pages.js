@@ -89,7 +89,9 @@
   function answerHtml(problem, language, text) {
     var value = Core.parseAnswer(text === undefined ? problem.answer : text);
     var unit = (problem.unit || {})[language] || "";
-    var form = text === undefined ? problem.show_as : undefined;   // a trap arrives already in its form
+    // A trap's value may not fit the problem's form (9/4 is not an integer); then it is shown plainly.
+    var form = problem.show_as;
+    try { Core.show(value, form); } catch (error) { form = undefined; }
     var shown = Core.show(value, form), source = Core.tex(value, form);
     // Only real math is typeset. A plain number or word stays text, so it matches the type around it.
     var math = /\\(frac|times|div|sqrt|cdot)|[\^_]/.test(source);

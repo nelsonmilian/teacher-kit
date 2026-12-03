@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.15.1
+
+- The key shows a trap's answer in the problem's own form: a mixed-number problem's trap reads 1 5/7, not 12/7.
+
 ## 0.15.0
 
 - Traps. A problem can carry a `trap`: code that works out the answer a student with the gap would give, the way
