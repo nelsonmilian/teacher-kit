@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.15.2
+
+- The paper look draws about five times faster. The grain pattern is made once per canvas instead of once per shape
+  every frame; the grain is laid by filling the shape's path again instead of clipping to it (the same pixels); and
+  pieces smaller than 24 px, such as grass blades and petals, get no grain, which on them was a few specks no one
+  could see. The multiplication-garden page, which draws hundreds of such pieces, now plays through its browser test
+  in about 14 seconds instead of 35-47. That test had failed once under the load of a full run.
+- The plugin's description, shown when installing, describes the toolkit as it is: any language, the answer key
+  checked by code, lesson plans and the standards map, and an animated or story lesson only when wanted.
+- The README's test section is headed "For developers" and says teachers never run the tests.
+
 ## 0.15.1
 
 - The key shows a trap's answer in the problem's own form: a mixed-number problem's trap reads 1 5/7, not 12/7.

@@ -254,7 +254,10 @@ Choices worth knowing about:
   terms, so the map holds the 565 official benchmark codes, in 115 standards from grade 3 through high
   school, with one-line descriptions written for this project, and points to the official text.
 
-## Run the tests
+## For developers: run the tests
+
+Teachers using the plugin never run these. They test the kit itself, and they do not ship with the plugin.
+What a teacher's pages do check, every time they open, is described above.
 
 ```
 uv run pytest -m "not browser"     # Python: packs, plans, the page builder, tools (uses Node if present)
