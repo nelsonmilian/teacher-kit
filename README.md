@@ -1,10 +1,10 @@
 # Teacher Kit
 
-Teacher Kit is an AI assistant plugin that helps teachers turn a student's work into a lesson plan, a printable worksheet, and an answer key. Its first subject is **math, from grade 3 through high school**, with alignment to Florida’s B.E.S.T. mathematics standards.
+Teacher Kit is an open-source toolkit for teachers to plan lessons, understand student thinking, and create classroom materials. You can use it as a plugin in your AI assistant. Its first subject is **math, from grade 3 through high school**, with alignment to Florida’s B.E.S.T. mathematics standards.
 
 **Try asking** “My student thinks a 3-to-4 ratio becomes 19-to-20. Make a football-themed worksheet that helps them see what stays the same.” You choose the language, teaching method, and whether to include an animation. Each time the HTML page opens, it works out the answers and checks them against the key.
 
-[Install Teacher Kit](#install) · [See the worked example](#a-worked-example) · [Explore the teaching methods](#lesson-plans)
+[Install Teacher Kit](#install) · [See the worked example](#a-worked-example) · [Explore the teaching methods](#lesson-plans) · [Contribute](CONTRIBUTING.md)
 
 ![The top of a football-themed worksheet: the title Game Plan: Keep the Ratio, a worked example under the heading Here's how, and the first problem with a grid to show work in.](docs/football-worksheet.png)
 
