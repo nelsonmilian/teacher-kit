@@ -124,3 +124,12 @@ test("a problem that does not say what work to show is refused", () => {
   const pack = { ...PACK, problem: [{ ...PACK.problem[1], work: undefined }] };
   assert.throws(() => sheet("en", pack), /p2.*work/);
 });
+
+test("high school content (Florida's grade code 912) is called high school, not grade 912", () => {
+  const high = Object.assign({}, PACK, { grade: 912 });
+  assert.match(sheet("en", high), /High school content/);
+  assert.doesNotMatch(sheet("en", high), /912/);
+  assert.match(sheet("es", high), /bachillerato/);
+  assert.equal(P.gradeName("en", 912), "High school content");
+  assert.equal(P.gradeName("en", 5), "Grade 5 content");
+});

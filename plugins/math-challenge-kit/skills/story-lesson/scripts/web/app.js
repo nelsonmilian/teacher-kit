@@ -100,7 +100,7 @@
     $("kit-title").innerHTML = Pages.rich(state.lang === "es" ? es || en : en || es);
     $("kit-subtitle").innerHTML = state.lang === "both" && es ? Pages.rich(es) : "";
     var bits = [];
-    if (pack.grade !== undefined) { bits.push((state.lang === "es" ? "Contenido de grado " : "Grade ") + pack.grade + (state.lang === "es" ? "" : " content")); }
+    if (pack.grade !== undefined) { bits.push(Pages.gradeName(state.lang === "es" ? "es" : "en", pack.grade)); }
     if ((pack.benchmarks || []).length) { bits.push(pack.benchmarks.join(", ")); }
     bits.push(theme.label[state.lang === "es" ? "es" : "en"]);
     $("kit-meta").textContent = bits.join(" · ");

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.11.0
+
+- A new sample, *How tall is the tree?* (high school, MA.912.T.1.1 and MA.912.T.1.2): a stick and an oak cast
+  shadows at the same sun angle, so their right triangles have the same shape. The oak's height comes from the
+  stick's ratio, the ratio gets its name (tan θ), sine and cosine follow from the sunbeam, and when the sun sinks the
+  angle and the ratio change together. Every ratio is exact (a 3-4-5 triangle).
+- High school content is called high school on the page and the worksheet, not "grade 912".
+
 ## 0.10.0
 
 - **Math is typeset by MathJax** (3.2.2, Apache 2.0, from jsdelivr) on the worksheet, the answer key and in story
