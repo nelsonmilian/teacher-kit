@@ -1,11 +1,12 @@
 # How Teacher Kit is built
 
-One package supplies seven math skills and a shared environment check. Codex, Claude, and compatible Agent Plugins clients read their manifests from the same package and load the same `skills/` directory. Math currently uses Florida B.E.S.T. standards. Subject selection and support for additional standards frameworks are future work. [Portable manifest](../plugins/teacher-kit/plugin.json) · [Contributor guide](../CONTRIBUTING.md)
+One package supplies two shared teaching interviews, seven math skills, and an environment check. Codex, Claude, and compatible Agent Plugins clients read their manifests from the same package and load the same `skills/` directory. Math currently uses Florida B.E.S.T. standards. Subject selection and support for additional standards frameworks are future work. [Portable manifest](../plugins/teacher-kit/plugin.json) · [Contributor guide](../CONTRIBUTING.md)
 
 ## Repository layout
 
 | Path | Contents |
 | --- | --- |
+| [components/shared/skills](../components/shared/skills) | Teacher interviews for introducing an idea and following up on a sticking point |
 | [components/math/skills](../components/math/skills) | Source instructions for the seven math skills |
 | [plugins/teacher-kit](../plugins/teacher-kit) | Installable package, host manifests, and shared `kit-check` instructions |
 | [src](../src) | Builders, validators, standards and topic lookup, learner plans, and privacy scanning |

@@ -1,8 +1,8 @@
-# Teacher Kit
+# ![Teacher Kit](docs/teacher-kit-banner.svg)
 
 Teacher Kit is a toolkit for teachers to plan lessons, understand student thinking, and create classroom materials. It runs as a plugin in Codex and Claude. Its first subject is **math, from grade 3 through high school**. Math lesson packs and plans use Florida’s B.E.S.T. benchmark codes.
 
-[Install](#install) · [Try a prompt](#first-run) · [See a worksheet](#a-worked-example) · [Contribute](CONTRIBUTING.md)
+[Install](#install) · [Try a prompt](#first-run) · [Watch a lesson](#a-first-look-at-decimals) · [See a worksheet](#a-worked-example) · [Contribute](CONTRIBUTING.md)
 
 ## Install
 
@@ -74,7 +74,16 @@ Clone the repository with `git clone https://github.com/nelsonmilian/teacher-kit
 
 Ask **“Run the Teacher Kit check.”** In Claude Code, you can also run `/teacher-kit:kit-check`. The check reports whether the session has Python 3.11 or newer and detects Node.js for optional answer checks before delivery. It also tests whether that session can reach the animation library on jsDelivr.
 
-Then try a request like this one.
+To introduce a new idea or revisit a sticking point, start with one of the guided interviews. In Codex CLI, type `$` to select a skill or open `/skills`. [Codex skill guide](https://learn.chatgpt.com/docs/build-skills)
+
+| Starting point | Codex skill | Claude Code command |
+| --- | --- | --- |
+| Teach a new idea | `$teacher-kit:create-lesson` | `/teacher-kit:create-lesson` |
+| Help with one step | `$teacher-kit:create-enrichment` | `/teacher-kit:create-enrichment` |
+
+Try “Help me introduce decimals with an animation” or “My student can shade four tenths, then writes 4. What should I try next?” The assistant asks a focused question and uses your answer to shape the activity.
+
+You can also request a specific material directly.
 
 > My student thinks a 3-to-4 ratio becomes 19-to-20 because both numbers went up by 16. Make a football-themed worksheet that helps them see how equivalent ratios work.
 
@@ -93,6 +102,12 @@ Open the generated HTML in a browser with internet access so it can load math ty
 | “Show me what this standard builds on.” | Florida benchmarks and prerequisite links in the Standards Map. |
 
 Specify the grade level of the material, which can differ from the student’s enrolled grade. A pack can display one language or two side by side. English and Spanish page labels are built in. For other languages, the pack also supplies translated labels. You can request a theme such as soccer, baking, or music for the problems and page design. [Pack format](reference/pack-format.md)
+
+### A first look at decimals
+
+Three of ten equal strips are shaded. How much of the square is that? This ten-step animation connects the picture to “three tenths,” then to 3/10 and 0.3. Learners finish by reading a fresh picture and drawing one for 0.8. [Lesson and worksheet source](samples/decimals-first-look)
+
+![Animated lesson showing one whole square divided into ten equal strips, with three strips shaded to represent 0.3.](docs/decimals-first-look.gif)
 
 ### A worked example
 

@@ -29,6 +29,9 @@ def test_packaged_math_skills_match_the_component():
 def test_plugin_contains_shared_and_component_skills():
     sources = (ROOT / "components").glob("*/skills/*/SKILL.md")
     assert {skill.name for skill in SKILLS} == {"kit-check", *(path.parent.name for path in sources)}
+    shared = ROOT / "components" / "shared" / "skills"
+    for name in ("create-lesson", "create-enrichment"):
+        assert (shared / name / "SKILL.md").read_bytes() == (PLUGIN / "skills" / name / "SKILL.md").read_bytes()
 
 
 def test_each_skill_is_named_after_its_folder_and_says_when_to_use_it():

@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="360" viewBox="0 0 1080 360" role="img" aria-labelledby="title description">
+  <title id="title">Teacher Kit</title>
+  <desc id="description">Tools for the classroom. A notebook, lesson sheet, and pencil on a deep-blue background.</desc>
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="1080" y2="360" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#11283E"/>
+      <stop offset=".64" stop-color="#17324D"/>
+      <stop offset="1" stop-color="#254C65"/>
+    </linearGradient>
+    <linearGradient id="gridFade" x1="562" x2="1058" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F5E9D4" stop-opacity="0"/>
+      <stop offset=".68" stop-color="#F5E9D4" stop-opacity=".18"/>
+      <stop offset="1" stop-color="#F5E9D4" stop-opacity=".06"/>
+    </linearGradient>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0H0V26" fill="none" stroke="#FFF6E6" stroke-opacity=".12"/>
+    </pattern>
+    <clipPath id="bannerBounds">
+      <rect width="1080" height="360" rx="26"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#bannerBounds)">
+    <path fill="url(#background)" d="M0 0h1080v360H0z"/>
+    <circle cx="858" cy="193" r="208" fill="#79A9AE" opacity=".08"/>
+    <path d="M559 100c72-57 160-85 262-85 120 0 216 46 286 106M543 283c86 48 182 73 290 73 110 0 198-22 275-68" fill="none" stroke="url(#gridFade)" stroke-width="2"/>
+    <path fill="url(#grid)" d="M624 0h456v360H624z"/>
+    <rect x="1" y="1" width="1078" height="358" rx="25" fill="none" stroke="#ADC3C6" stroke-opacity=".24" stroke-width="2"/>
+
+    <g aria-hidden="true">
+      <rect x="57" y="55" width="64" height="53" rx="12" fill="#F8F0E1"/>
+      <rect x="68" y="84" width="9" height="13" rx="2" fill="#2C64A8"/>
+      <rect x="81" y="78" width="9" height="19" rx="2" fill="#2F7A3A"/>
+      <rect x="94" y="72" width="9" height="25" rx="2" fill="#D87532"/>
+      <path d="M108 63l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#AC620F"/>
+    </g>
+
+    <g font-family="'Avenir Next', 'Segoe UI', Arial, sans-serif">
+      <text x="54" y="208" font-size="102" font-weight="700" letter-spacing="-2.4" fill="#FFF6E6">Teacher Kit</text>
+      <text x="60" y="264" font-size="32" font-weight="500" fill="#CBDDDF">Tools for the classroom</text>
+    </g>
+    <path d="M61 304h24" stroke="#F2BE64" stroke-width="4" stroke-linecap="round"/>
+    <path d="M94 304h24" stroke="#81ACA1" stroke-width="4" stroke-linecap="round"/>
+    <path d="M127 304h24" stroke="#779FDA" stroke-width="4" stroke-linecap="round"/>
+
+    <g aria-hidden="true">
+      <circle cx="851" cy="179" r="143" fill="#395E73" opacity=".82"/>
+      <circle cx="851" cy="179" r="141" fill="none" stroke="#95BCC0" stroke-opacity=".32"/>
+      <path d="M675 253c31 51 95 82 176 82 61 0 113-16 150-43" fill="none" stroke="#91B9BF" stroke-opacity=".44" stroke-width="1.5" stroke-dasharray="2 7" stroke-linecap="round"/>
+      <path d="M685 84v20m-10-10h20M1005 79v14m-7-7h14" stroke="#F2BE64" stroke-width="2.5" stroke-linecap="round"/>
+      <circle cx="1015" cy="121" r="3" fill="#8BC2B6"/>
+      <circle cx="707" cy="289" r="3" fill="#8BC2B6"/>
+
+      <!-- The closed notebook sits behind the lesson sheet. -->
+      <g transform="translate(736 63) rotate(13 106 118)">
+        <rect x="6" y="10" width="210" height="238" rx="19" fill="#0B1D32" opacity=".45"/>
+        <rect width="210" height="238" rx="17" fill="#316787"/>
+        <rect x="13" y="13" width="184" height="212" rx="10" fill="#4D87A6"/>
+        <path d="M16 16v205m9-205v205" fill="none" stroke="#9DC1CC" stroke-opacity=".5" stroke-width="2"/>
+        <path d="M153 17h24v55l-12-8-12 8z" fill="#ECA95E"/>
+        <path d="M48 179h77m-77 13h57" stroke="#C4DCE1" stroke-opacity=".55" stroke-width="3" stroke-linecap="round"/>
+      </g>
+
+      <!-- The lesson sheet uses lines and checks that fit any subject. -->
+      <g transform="translate(731 54) rotate(-12 99 117)">
+        <path d="M15 13h158l33 33v185a17 17 0 0 1-17 17H15a17 17 0 0 1-17-17V30a17 17 0 0 1 17-17z" fill="#0B1D32" opacity=".46"/>
+        <path d="M15 0h154l33 33v186a15 15 0 0 1-15 15H15a15 15 0 0 1-15-15V15A15 15 0 0 1 15 0z" fill="#FFF6E6"/>
+        <path d="M169 0v24a9 9 0 0 0 9 9h24z" fill="#EBD8B8"/>
+        <rect x="24" y="30" width="77" height="9" rx="4.5" fill="#294B64"/>
+        <path d="M28 52h91" stroke="#8CABB0" stroke-width="5" stroke-linecap="round"/>
+        <path d="M25 66h151" stroke="#E6D8C4" stroke-width="2"/>
+        <rect x="24" y="82" width="150" height="48" rx="7" fill="#DDEBE1"/>
+        <path d="M36 100h103m-103 13h72" stroke="#617F76" stroke-width="4" stroke-linecap="round"/>
+        <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="25" y="147" width="15" height="15" rx="3" stroke="#6C9586" stroke-width="1.6"/>
+          <rect x="25" y="174" width="15" height="15" rx="3" stroke="#6C9586" stroke-width="1.6"/>
+          <rect x="25" y="201" width="15" height="15" rx="3" stroke="#6C9586" stroke-width="1.6"/>
+          <path d="m29 154 3 3 5-6m-8 30 3 3 5-6" stroke="#356E5C" stroke-width="2"/>
+          <path d="M52 154h104m-104 27h87m-87 27h64" stroke="#AAB9B4" stroke-width="4"/>
+        </g>
+      </g>
+
+      <!-- Pencil, drawn along its own axis for easy repositioning. -->
+      <g transform="translate(901 272) rotate(-50)">
+        <path d="M0 10l25-9h132a9 9 0 0 1 0 18H25z" transform="translate(-2 5)" fill="#0B1D32" opacity=".46"/>
+        <path d="M24 1h118v18H24z" fill="#E8A34F"/>
+        <path d="M24 1h118v6H24z" fill="#F6C777"/>
+        <path d="m0 10 24-9 4 9-4 9z" fill="#F8DFB0"/>
+        <path d="m0 10 8-3v6z" fill="#24394B"/>
+        <path d="M139 1h10v18h-10z" fill="#D5E0DF"/>
+        <path d="M149 1h9a9 9 0 0 1 0 18h-9z" fill="#CE786B"/>
+      </g>
+    </g>
+  </g>
+</svg>

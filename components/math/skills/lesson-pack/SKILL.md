@@ -12,6 +12,8 @@ Scripts are in the `scripts` folder next to this file, and the guides are in `re
 
 ## 1. Settle what is wanted
 
+When a teaching interview led here, use its agreed starting point, goal, and format. For a first introduction, describe what the learner can already do and the connection they are learning to make. Present a possible mistake as a question unless the teacher observed it.
+
 Ask only for what you do not already know, in one message:
 
 - **The gap:** the misconception or skill to work on. The more exact the better: "adds the denominators" beats "fractions".
