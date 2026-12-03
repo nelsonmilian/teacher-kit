@@ -1,14 +1,15 @@
 """Every sample page runs in a real browser, under the same limits an artifact has.
 
 The page reports on itself in attributes on <html>: data-kit-checks, data-kit-typeset, data-kit-lesson, data-kit-layout.
-These tests need Google Chrome and the network (the page loads manim-web from jsdelivr). They skip without Chrome.
+These tests need the network (the page loads manim-web from jsdelivr) and a browser: the pinned
+chrome-headless-shell from tools/get_chrome.py, or KIT_CHROME. Without one they fail and say how to get it, so a
+commit cannot go through with its browser tests quietly skipped.
 """
 import functools
-import os
 import http.server
 import re
-import shutil
 import socketserver
+import sys
 import subprocess
 import threading
 from pathlib import Path
@@ -18,20 +19,23 @@ import pytest
 import build_page
 
 ROOT = Path(__file__).parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+import get_chrome  # noqa: E402
+
 SAMPLES = sorted(path.parent for path in (ROOT / "samples").glob("*/pack.toml"))
-CHROME = next((c for c in (os.environ.get("KIT_CHROME"), "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-                            shutil.which("chrome"), shutil.which("google-chrome"),
-                            shutil.which("google-chrome-stable"), shutil.which("chromium")) if c and Path(c).exists()), None)
+CHROME = get_chrome.find()
 # The limits an artifact page runs under: scripts only from a few CDNs, no data fetched from anywhere else.
 CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net/npm/ "
        "https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; "
        "img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:")
 
-pytestmark = [pytest.mark.browser, pytest.mark.skipif(CHROME is None, reason="needs Google Chrome")]
+pytestmark = [pytest.mark.browser]
 
 
 @pytest.fixture(scope="module")
 def server(tmp_path_factory):
+    if CHROME is None:
+        pytest.fail(get_chrome.MISSING, pytrace=False)
     folder = tmp_path_factory.mktemp("pages")
     for sample in SAMPLES:
         lesson, story = sample / "lesson.js", sample / "story.js"
@@ -100,7 +104,7 @@ def fenced(name, language):
 
 def open_page(url):
     # --no-sandbox: on CI's Linux machines Chrome cannot start its own sandbox and would draw nothing.
-    done = subprocess.run([CHROME, "--headless=new", "--no-sandbox", "--disable-dev-shm-usage", "--enable-logging=stderr", "--v=0",
+    done = subprocess.run([str(CHROME), "--headless=new", "--no-sandbox", "--disable-dev-shm-usage", "--enable-logging=stderr", "--v=0",
                            "--virtual-time-budget=240000",
                            "--dump-dom", url], capture_output=True, text=True, timeout=600)
     attributes = dict(re.findall(r'data-kit-([\w-]+)="([^"]*)"', re.search(r"<html[^>]*>", done.stdout).group(0)))

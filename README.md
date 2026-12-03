@@ -260,10 +260,15 @@ Teachers using the plugin never run these. They test the kit itself, and they do
 What a teacher's pages do check, every time they open, is described above.
 
 ```
+python3 tools/get_chrome.py        # once: the pinned chrome-headless-shell the browser tests run in (needs Node)
 uv run pytest -m "not browser"     # Python: packs, plans, the page builder, tools (uses Node if present)
 node --test web/test/*.test.mjs    # JavaScript: answers, themes, worksheets and keys, the story stage
-uv run pytest -m browser           # every sample page and plan in Google Chrome, under artifact rules
+uv run pytest -m browser           # every sample page and plan in that browser, under artifact rules
 ```
+
+The browser tests run in one pinned build of Google's chrome-headless-shell, kept in `.cache/chrome` and never
+committed, so every machine tests the same browser and none needs Chrome installed. Set `KIT_CHROME` to test in
+another browser.
 
 Run all three before every commit. The project uses no hosted CI. To build the sample site on your own
 computer, one page per sample and the Standards Map, run `python3 tools/build_site.py --out _site`.
