@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.13.2
+
+- The MIT licence now travels with the plugin: `plugins/math-challenge-kit/LICENSE` is a copy of the repository's,
+  and every skill declares `license: MIT` in its header (pointing to `reference/NOTICE.md` for the data's own
+  licences). Tests hold both to the repository's licence.
+- README rewritten around the kit as a toolkit, with sections for lesson plans and the Standards Map, corrected
+  facts (565 benchmark codes; stories typeset by MathJax; no hosted CI; the sample site is not published) and
+  credits for the two adapted skills. The opening picture is a fresh worksheet; the old lesson picture is removed.
+
 ## 0.13.1
 
 - The kit is a toolkit: an animated lesson is made only when the teacher wants one. The lesson-pack skill now makes a

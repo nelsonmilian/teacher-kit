@@ -101,3 +101,16 @@ def test_the_map_skill_builds_its_page_from_inside_the_skill(tmp_path):
     done = subprocess.run([sys.executable, str(script), "--out", str(out)], capture_output=True, text=True)
     assert done.returncode == 0, done.stdout + done.stderr
     assert 'id="map-data"' in out.read_text(encoding="utf-8")
+
+
+def test_the_plugin_carries_the_mit_licence_that_the_repository_has():
+    # Teachers install the plugin folder (or a zip of it), so the notice has to travel inside it.
+    licence = (ROOT / "LICENSE").read_text(encoding="utf-8")
+    assert licence.startswith("MIT License")
+    assert (PLUGIN / "LICENSE").read_text(encoding="utf-8") == licence
+
+
+def test_every_skill_declares_its_licence():
+    # claude.ai loads one skill folder at a time, so each SKILL.md says what licence it is under.
+    for skill in SKILLS:
+        assert fields(skill).get("license", "").strip().startswith("MIT"), skill.name

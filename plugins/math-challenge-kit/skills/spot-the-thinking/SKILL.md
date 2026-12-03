@@ -1,6 +1,7 @@
 ---
 name: spot-the-thinking
 description: Read one piece of anonymous student math work and explain the thinking behind it, covering what the student did, what they understand, any misconception, any sign of advanced thinking, and what to check next. Use when a teacher pastes or uploads a student's solution, answer or working on math content from grade 3 through high school and asks what the student was thinking, what went wrong, or what to teach next.
+license: MIT; the reference data has its own licences, see reference/NOTICE.md
 ---
 
 # Spot the thinking
