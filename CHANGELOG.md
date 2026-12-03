@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.9.0
+
+- **People in ink:** `S.walker` draws a person in the line-art way who walks at their own speed with planted feet
+  (a gait solver ported from line-art-animation, MIT), stops, breathes, and can point at what they face.
+- **A chalkboard that writes itself:** a slate board, and chalk lines, fills, words and math that can be drawn
+  part-way, after anidoodle's chalkboard style. Chalk works in any look, and `chalk` is also a look of its own.
+- A new sample, *Multiplying by parts* (grade 4): a teacher walks to the board, where 23 × 4 = 812 is shown far too
+  big by an estimate, then worked out with an area model as 80 + 12 = 92.
+
 ## 0.8.0
 
 - **Looks for story lessons:** the same story drawn flat, as a hand-drawn sketch (Rough.js) or in cut paper. A story

@@ -76,5 +76,27 @@ test("a story can name its look, and an unknown look falls back to flat", () => 
   assert.equal(Stage.lookOf("sketch"), "sketch");
   assert.equal(Stage.lookOf("paper"), "paper");
   assert.equal(Stage.lookOf("watercolour-ish"), "flat");
-  assert.deepEqual(Stage.LOOKS, ["flat", "sketch", "paper"]);
+  assert.deepEqual(Stage.LOOKS, ["flat", "sketch", "paper", "chalk"]);
+});
+
+test("a walker's planted foot slides back at exactly the walking speed, so it stays put on the ground", () => {
+  const walk = Stage.gait("walk"), dt = 0.01;
+  const a = walk.pose(0.1), b = walk.pose(0.1 + dt / walk.period);
+  const planted = [0, 1].find((i) => a.feet[i].stance && b.feet[i].stance);
+  const slide = (a.feet[planted].ankle[0] - b.feet[planted].ankle[0]) / dt;
+  assert.ok(Math.abs(slide - walk.speed) < walk.speed * 0.15, `foot slid at ${slide}, body moves at ${walk.speed}`);
+});
+
+test("a walker that stops stands on both feet", () => {
+  const still = Stage.gait("walk").pose(0.37, 0);
+  assert.ok(still.feet.every((f) => f.stance && Math.abs(f.ankle[1] - 118.4) < 1e-9));
+});
+
+test("a chalk scumble fills its shape with runs, the same every time, and can be drawn part-way", () => {
+  const square = [[0, 0], [100, 0], [100, 100], [0, 100]];
+  const runs = Stage.scumbleRuns(square, 0.5, 8, 3);
+  assert.ok(runs.length > 8);
+  assert.deepEqual(runs, Stage.scumbleRuns(square, 0.5, 8, 3));
+  assert.ok(runs.every((run) => run.every(([x, y]) => x >= -1 && x <= 101 && y >= -1 && y <= 101)));
+  assert.equal(Stage.runsDrawn(runs.length, 0.5), Math.floor(runs.length / 2));
 });

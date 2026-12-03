@@ -41,8 +41,9 @@ These come from studying how good explainer animation works, in particular the m
   Two or three idea colours at most, plus one for the wrong idea. Each piece of math has one colour: manim-web
   cannot colour part of a piece (`\color` fails, and the page refuses to play), so split it into pieces instead.
 - **Numbers land on things in the world:** a flag, a tag, a card, a chip on a bone. Not floating in the sky.
-- **No drawn people.** People drawn in code look crude. Let tools and objects tell the story: a brush, a
-  notebook, a tape, a timer. Never use a real person, team, brand or character.
+- **People only in ink.** Blocky people drawn from boxes and circles look crude. When a story needs a person, use
+  `S.walker` or `S.figure`, drawn in ink; otherwise let tools and objects tell the story: a brush, a notebook, a tape.
+  Never use a real person, team, brand or character.
 - **Flat shapes, no outlines,** in layers: a far layer moves least with the camera (`S.layer(g, cam, 0.2, ...)`),
   the ground the story stands on moves fully (`S.layer(g, cam, 1, ...)`).
 - **Big enough to read from the back of a room:** words at least 20 units tall and math at least 36, at zoom 1.
@@ -56,6 +57,8 @@ The same story can be drawn in different hands. Every filled shape a story draws
 - `"flat"`: plain fills, exactly as written.
 - `"sketch"`: hand-drawn with [Rough.js](https://roughjs.com): wobbly ink lines and hatched fills.
 - `"paper"`: cut paper: a torn edge, a soft shadow and paper grain, like a pop-up book.
+- `"chalk"`: chalk on a slate: the side of the chalk dragged across each shape, an outline broken by the board's
+  grain. Use it for a story that happens entirely on a board.
 
 The story names the look it opens in (`look: "paper"`), and the teacher can switch looks on the page while it
 plays. Words and math are never restyled, so they stay easy to read. Only shapes drawn with `S.poly`, `S.rrect` and
@@ -63,6 +66,30 @@ plays. Words and math are never restyled, so they stay easy to read. Only shapes
 gradients, `ellipse`) for backgrounds and effects that should stay as they are, such as a sky or a cloud's shadow.
 Specks smaller than 7 units stay flat in every look. A look is a way of drawing, so a story can also bring its own:
 a chalkboard, a watercolour wash, pixels. Draw it in `draw` and say so in a comment.
+
+## A board that writes itself
+
+`S.board(g, x, y, w, h)` draws a slate in a wooden frame, with a ledge, chalk, an eraser and the faint ghosts of old
+lessons. Chalk works in any look, so a classroom can be paper while its board is chalk:
+
+- `S.chalkLine(g, points, colour, width, progress)`: a chalk line, broken by the board's grain, with a haze of dust.
+- `S.chalkFill(g, points, colour, progress)`: the side of the chalk dragged across a shape, run by run.
+- `S.chalkWords(g, text, x, y, size, colour, align, progress)`: words in chalk.
+- `S.math(g, key, x, y, h, { chalk: true, reveal })`: math in chalk.
+
+`progress` (0 to 1) draws a mark part-way, so give each mark its own moment with `S.span` and the board fills in
+as the story goes, one mark at a time. Pale chalk colours read best on the slate: white, a pale blue, a pale yellow,
+a pale pink.
+
+## People, drawn in ink
+
+`S.walker(g, { x0, x1, y, start, t, a, height, ... })` draws a person in ink, in the style of line-art animation:
+limbs drawn as two open pen lines with cloth between them. The person walks from `x0` to `x1` along the floor at `y`
+from story time `start`, at their own walking speed, so their feet stay planted, then stops and stands on both feet.
+Pass the ambient time `a` and they breathe and sway a little when standing. `point: true` raises the front arm toward
+what they face, `kind: "run"` makes them run, and `shirt`, `trousers`, `skin`, `hair` set the colours. It returns
+`{ x, arrived, hand }`: `hand` is where the hand is, for chalk dust or a held object. `S.figure(g, x, y, options)`
+draws a person standing still. Invent who they are; never a real person.
 
 ## What the kit gives a story
 
@@ -73,7 +100,7 @@ export default function story(S) {
 }
 ```
 
-- `look`: `"flat"`, `"sketch"` or `"paper"`, the look the story opens in. Leave it out for flat.
+- `look`: `"flat"`, `"sketch"`, `"paper"` or `"chalk"`, the look the story opens in. Leave it out for flat.
 
 - `beats`: the steps, `[{ dur: seconds, en: "caption", es: "subtítulo" }]`. Captions are short sentences.
 - `camera`: keys `[time, x, y, zoom, "ease"]`. The world is 1280 by 720 at zoom 1, with (640, 360) in the middle.
