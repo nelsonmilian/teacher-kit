@@ -13,7 +13,7 @@ const EXAMPLE = {
            es: ["Los dos son quintos: 2 + 3 = 5 quintos.", "5 quintos forman un entero."] }
 };
 const PACK = {
-  grade: 4, benchmarks: ["MA.4.FR.2.2"], example: EXAMPLE,
+  grade: 4, benchmarks: ["MA.4.FR.2.2"], example: EXAMPLE, langs: ["en", "es"],
   title: { en: "Adding fifths", es: "Sumar quintos" },
   focus: { en: "Adds the denominators too.", es: "Suma tambien los denominadores." },
   problem: [
@@ -132,4 +132,59 @@ test("high school content (Florida's grade code 912) is called high school, not 
   assert.match(sheet("es", high), /bachillerato/);
   assert.equal(P.gradeName("en", 912), "High school content");
   assert.equal(P.gradeName("en", 5), "Grade 5 content");
+});
+
+
+// ---------- any language the students read, one or two of them ----------
+
+const only = (pack, l) => JSON.parse(JSON.stringify(pack, (k, v) =>
+  (v && typeof v === "object" && !Array.isArray(v) && "en" in v && "es" in v) ? { [l]: v[l] } : v));
+const ENGLISH = { ...only(PACK, "en"), langs: ["en"] };
+const HT_WORDS = {
+  language: "Kreyòl ayisyen", worksheet: "Fèy egzèsis", key: "Repons yo", name: "Non", date: "Dat", answer: "Repons", hint: "Endis",
+  gap: "Sa fèy sa a travay", grade: "Kontni klas {}", highSchool: "Kontni lekòl segondè", benchmarks: "Referans B.E.S.T. Florid",
+  solution: "Yon fason pou rezoud li", glance: "Repons yo an rezime", example: "Men kijan", showWork: "Montre travay ou:",
+  directions: "Montre travay ou nan griy ki anba chak pwoblèm.", confirmed: "Yon pwogram verifye chak repons.",
+  practice: "Pratik", stretch: "Yon ti pa anplis", challenge: "Defi", score: "Pwen", theme: "Klasik"
+};
+// The same pack with Haitian Creole in place of Spanish (the words here are for the test, not for a classroom).
+const HAITIAN = JSON.parse(JSON.stringify(PACK, (k, v) =>
+  (v && typeof v === "object" && !Array.isArray(v) && "en" in v && "es" in v) ? { en: v.en, ht: Array.isArray(v.es) ? v.es.map((x) => "ht " + x) : "ht " + v.es } : v));
+HAITIAN.langs = ["en", "ht"]; HAITIAN.words = { ht: HT_WORDS };
+
+test("a pack in English alone makes English pages and refuses a language it does not have", () => {
+  assert.ok(sheet("en", ENGLISH).includes("Maya ran"));
+  assert.throws(() => sheet("es", ENGLISH), /es.*not one of this pack's languages|this pack is in en/i);
+  assert.throws(() => sheet("both", ENGLISH), /two languages/);
+});
+test("a pack with no langs is taken to be English alone", () => {
+  const { langs, ...bare } = ENGLISH;
+  assert.deepEqual(P.languages(bare), ["en"]);
+});
+test("a language the kit does not ship prints the pack's own words for it", () => {
+  const page = sheet("ht", HAITIAN);
+  for (const word of ["Non", "Dat", "Men kijan", "Montre travay ou:", "Pratik", "Defi", "Pwen", "Kontni klas 4", "ht Maya corrio"]) {
+    assert.ok(page.includes(word), word);
+  }
+  assert.ok(!page.includes("Maya ran") && !page.includes("Name"));
+  assert.ok(key("ht", HAITIAN).includes("Endis 1") && key("ht", HAITIAN).includes("Klasik"));
+});
+test("two languages side by side put the second one beside the first", () => {
+  const page = sheet("both", HAITIAN);
+  assert.ok(page.includes("Maya ran") && page.includes("ht Maya corrio") && page.includes('lang="ht"'));
+  assert.ok(page.includes("Name / Non"));
+});
+test("a language with no words from the kit or the pack is refused, naming what is missing", () => {
+  const pack = { ...HAITIAN, words: { ht: { ...HT_WORDS, showWork: undefined } } };
+  assert.throws(() => sheet("ht", pack), /ht.*showWork/);
+});
+test("each language has a name for its button", () => {
+  assert.equal(P.languageName(HAITIAN, "ht"), "Kreyòl ayisyen");
+  assert.equal(P.languageName(PACK, "es"), "Español");
+  assert.equal(P.languageName(PACK, "en"), "English");
+});
+test("the theme's own level names win over the plain ones, in every language the theme gives", () => {
+  const pack = { ...HAITIAN, theme: "football" };
+  assert.ok(sheet("en", pack).includes("Warm-up"));
+  assert.ok(sheet("ht", pack).includes("Pratik"));     // football has no Haitian names, so the pack's own words
 });

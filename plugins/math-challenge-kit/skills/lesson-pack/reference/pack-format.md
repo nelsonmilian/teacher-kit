@@ -1,14 +1,15 @@
 # How to write a pack
 
 A pack is one TOML file holding a set of problems. `scripts/pack_file.py` checks its structure,
-and `scripts/build_page.py` turns it, with its lesson, into one page: animation, worksheet,
-answer key and checks. The page runs every answer check each time it opens.
+and `scripts/build_page.py` turns it into one page: worksheet, answer key and checks, and a lesson
+if the teacher wanted one. The page runs every answer check each time it opens.
 
 ## A complete small pack
 
 ```toml
 grade = 6                          # the grade level of the content, not the student's own grade
 benchmarks = ["MA.6.AR.3.3"]       # only codes that scripts/lookup.py returned
+langs = ["en"]                     # the language the students read: any code, one or two. See "Languages" below
 
 [theme]                            # any interest: here, baking. See reference/themes.md
 base = "classic"
@@ -20,37 +21,28 @@ strip = "band"
 emblem = '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><polygon points="25,55 75,55 68,92 32,92" fill="#C98B4E"/><ellipse cx="50" cy="48" rx="30" ry="18" fill="#F7B6C8"/><circle cx="50" cy="26" r="7" fill="#C62828"/></svg>'
 [theme.name]
 en = "Baking"
-es = "Repostería"
 [theme.levels.practice]
 en = "Mix"
-es = "Mezclar"
 [theme.levels.stretch]
 en = "Bake"
-es = "Hornear"
 [theme.levels.challenge]
 en = "Decorate"
-es = "Decorar"
 
 [title]
 en = "Scaling a recipe"
-es = "Aumentar una receta"
 
 [focus]                            # the gap this pack works on. Shown to the teacher only.
 en = "Adds the same amount to both quantities when a ratio must stay the same."
-es = "Suma la misma cantidad a las dos cantidades cuando la razón debe mantenerse."
 
 [example]                          # the worked example at the top of the worksheet: shows what is wanted
 answer = "10"
 check = 'return F(15, 3).mul(2);'      # checked like every problem
 [example.unit]
 en = "cups"
-es = "tazas"
 [example.text]
 en = "A recipe uses 2 cups of flour for every 3 eggs. How many cups of flour go with 15 eggs?"
-es = "Una receta usa 2 tazas de harina por cada 3 huevos. ¿Cuántas tazas de harina van con 15 huevos?"
 [example.steps]                    # two to five steps, the same method the lesson teaches
 en = ['Write the ratio as a fraction: \(\frac{2}{3} = \frac{c}{15}\).', 'Find what turns 3 into 15: \(3 \times 5 = 15\).', 'Multiply the top by the same number: \(2 \times 5 = 10\).']
-es = ['Escribe la razón como fracción: \(\frac{2}{3} = \frac{c}{15}\).', 'Busca qué convierte 3 en 15: \(3 \times 5 = 15\).', 'Multiplica arriba por el mismo número: \(2 \times 5 = 10\).']
 
 [[problem]]
 id = "p1"
@@ -67,24 +59,62 @@ return cups;
 
 [problem.unit]                     # optional; printed after the answer
 en = "cups"
-es = "tazas"
 
 [problem.text]
 en = "A recipe uses 2 cups of flour for every 3 eggs. How many cups of flour go with 9 eggs?"
-es = "Una receta usa 2 tazas de harina por cada 3 huevos. ¿Cuántas tazas de harina van con 9 huevos?"
 
-[problem.hints]                    # exactly three in each language, from a nudge to nearly there
+[problem.hints]                    # exactly three, from a nudge to nearly there
 en = ["How many groups of 3 eggs are in 9 eggs?", "Each group of 3 eggs needs its own 2 cups of flour.", "There are 3 groups. What is 3 groups of 2 cups?"]
-es = ["¿Cuántos grupos de 3 huevos hay en 9 huevos?", "Cada grupo de 3 huevos necesita sus propias 2 tazas de harina.", "Hay 3 grupos. ¿Cuánto son 3 grupos de 2 tazas?"]
 
 [problem.work]                     # what work to show, printed above the grid
 en = "Make a ratio table and write the multiplier you used."
-es = "Haz una tabla de razones y escribe el multiplicador que usaste."
 
 [problem.solution]                 # optional: one way to solve it, for the key
 en = '9 eggs is 3 groups of 3 eggs. Each group takes 2 cups, so \(3 \times 2 = 6\) cups.'
-es = '9 huevos son 3 grupos de 3 huevos. Cada grupo lleva 2 tazas, así que \(3 \times 2 = 6\) tazas.'
 ```
+
+## Languages
+
+Write the pack in the language the students read. Any language works: Claude writes it. `langs` lists it
+by its code: `en`, `es`, `ht` (Haitian Creole), `pt` (Portuguese), `vi` (Vietnamese), `ar`, `zh` and so on.
+Without `langs`, a pack is in English.
+
+- **One language** is the usual case. Every text table has one line, keyed by that code.
+- **Two languages side by side,** such as `langs = ["en", "ht"]`, for a student learning English who reads
+  both. Every text table then has both lines, and the page can show either one or both side by side.
+- **The words the sheet prints itself** (Name, Date, Answer, Hint, the level names and so on) come with the
+  kit in English and Spanish. For any other language, write them in a `[words.<code>]` table.
+  `pack_file.py` lists any that are missing:
+
+```
+[words.ht]
+language = "Kreyòl ayisyen"        # the name on the page's language button
+worksheet = "Fèy egzèsis"
+key = "Repons yo"
+name = "Non"
+date = "Dat"
+answer = "Repons"
+hint = "Endis"
+gap = "Sa fèy sa a travay"
+grade = "Kontni klas {}"           # {} is where the grade number goes
+highSchool = "Kontni lekòl segondè"
+benchmarks = "Referans B.E.S.T. Florid"
+solution = "Yon fason pou rezoud li"
+glance = "Repons yo an rezime"
+example = "Men kijan"              # the heading of the worked example
+showWork = "Montre travay ou:"
+directions = "Montre travay ou nan griy ki anba chak pwoblèm."
+confirmed = "Yon pwogram kalkile epi verifye chak repons lè paj la louvri."
+practice = "Pratik"                # the three levels, and the score box, unless the theme names them
+stretch = "Yon ti pa anplis"
+challenge = "Defi"
+score = "Pwen"
+theme = "Klasik"                   # the look's name, unless the theme names it
+```
+
+Write each language as a fluent teacher in it would: natural classroom language, the same numbers and
+units, and the words students there use for the math. Tell the teacher which languages were written by
+you and not yet read by a fluent speaker.
 
 ## Show what is wanted
 
@@ -132,8 +162,9 @@ A check is JavaScript that **works the answer out** from the numbers in the prob
 ## Rules the page and the scripts enforce
 
 - Every problem needs `id`, `level`, `answer` and `check`. Ids must differ.
-- Every problem has text, a `work` line and exactly three hints in English and in Spanish.
-- The pack has a worked example with text and two to five steps in both languages, and its answer checks.
+- Every problem has text, a `work` line and exactly three hints in each of the pack's languages.
+- The pack has a worked example with text and two to five steps in each language, and its answer checks.
+- `langs` is one or two language codes. A language other than English or Spanish has a complete `[words.<code>]` table.
 - `benchmarks` may only hold codes from the kit's map.
 - `theme` is one of the ready-made looks (`classic`, `football`, `soccer`), or a `[theme]` table for
   any interest, as `reference/themes.md` shows. Its picture may only use simple shapes.
@@ -153,7 +184,7 @@ A check is JavaScript that **works the answer out** from the numbers in the prob
 - **No real people.** Use invented first names, varied, with no stereotypes. Never a student's name.
 - **A theme is a world, not a costume.** If the pack has a theme, every problem happens in that
   world and every fact in it is true. `reference/themes.md` has the facts for each built-in theme.
-- **Both languages say the same thing.** Write the Spanish as natural classroom Spanish, with the
-  same numbers and units.
+- **Two languages say the same thing.** When a pack has two, both lines of every text give the same
+  problem with the same numbers and units, each in natural classroom language.
 - When a check and the stated answer disagree, find out which one is wrong by solving the problem
   a third way. Do not simply change the answer to match the check.

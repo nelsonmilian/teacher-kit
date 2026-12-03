@@ -86,5 +86,14 @@ test("a picture may only use simple shapes", () => {
     assert.throws(() => T.resolve({ emblem: bad }), /picture/, bad);
   }
 });
-test("a theme name in each language is needed when a theme is given a name", () =>
-  assert.throws(() => T.resolve({ name: { en: "Baking" } }), /name/));
+test("a theme given a name needs it in at least one language (the pack checker asks for each of the pack's)", () =>
+  assert.throws(() => T.resolve({ name: {} }), /name/));
+
+test("a teacher's theme can be named in any language", () => {
+  const theme = T.resolve({ base: "classic", name: { ht: "Pen ak gato" }, levels: { practice: { ht: "Melanje" } } });
+  assert.equal(theme.label.ht, "Pen ak gato");
+  assert.equal(theme.levels.practice.ht, "Melanje");
+});
+test("a theme's name is refused when its language is not a language code", () => {
+  assert.throws(() => T.resolve({ base: "classic", name: { english: "Baking" } }), /language code/);
+});

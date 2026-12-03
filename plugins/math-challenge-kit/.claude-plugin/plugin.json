@@ -1,7 +1,7 @@
 {
   "name": "math-challenge-kit",
   "displayName": "Math Challenge Kit",
-  "version": "0.13.2",
+  "version": "0.14.0",
   "description": "For teachers of math from grade 3 through high school. Read the thinking in a student's work, then make one page for the gap: an animated lesson that shows the algebra step by step, a worksheet and a checked answer key, in English and Spanish, themed on what the student loves. Nothing to install.",
   "author": {
     "name": "Nelson Milian"

@@ -4,8 +4,8 @@ A plugin for Claude, made for teachers of math from grade 3 through high school.
 
 It is a toolkit: you pick the tools you need. Show it where a student is stuck and it explains the
 thinking behind the work. Ask for a lesson plan and it interviews you until the plan is yours. Ask for
-materials and it makes a worksheet and an answer key for the gap, in English, Spanish or both, themed on
-what the student loves, and, only if you want one, an animated or story lesson to present. You set the
+materials and it makes a worksheet and an answer key for the gap, in whatever language your students
+read, themed on what the student loves, and, only if you want one, an animated or story lesson to present. You set the
 pace. The kit never decides for you.
 
 Every answer on a key, and the answer to every plan's quick check, is worked out by code and matched
@@ -103,6 +103,16 @@ from Florida's own B.E.S.T. Instructional Guides.
 High school has fewer ready lesson ideas: the topic dataset stops around algebra 1, so for most high
 school benchmarks the teacher describes the gap.
 
+## Any language
+
+A pack, a lesson and a plan are written in the language the students read: English, Spanish, Haitian Creole,
+Portuguese, Vietnamese or any other. Claude writes it. Usually that is one language. For a student learning
+English who reads both, a pack can carry two, and the page shows either one or both side by side.
+
+The kit ships the words a sheet prints on its own (Name, Date, Answer, Hint, the level names) in English and
+Spanish. For any other language, Claude writes those too, and the pack checker makes sure none is missing.
+The samples here are in English.
+
 ## Themes: pages about what the student loves
 
 A theme can be anything a teacher or student chooses: dinosaurs, baking, basketball, music, space.
@@ -115,7 +125,7 @@ It does two things:
 
 American football and soccer have ready-made looks, as examples. For anything else Claude makes the
 look, including the picture, drawn in simple shapes. When a teacher says "football", the kit asks
-which one they mean, because in Spanish *fútbol* is soccer. A learner plan can remember what a
+which one they mean, because in almost every language but American English, football is soccer. A learner plan can remember what a
 student likes, so the next pack is themed without asking.
 
 ## What is checked, and what you must still check
@@ -138,7 +148,7 @@ Checked by code, every time:
 Not checked by a program. This part is yours:
 
 - **The wording.** A problem can have a confirmed answer and still be unclear. Read each one.
-- **The Spanish.** Claude writes it. In the samples here, no fluent speaker has read it yet.
+- **The language.** Claude writes every language, and says which ones no fluent speaker has read yet.
 - **Originality.** The kit is told to write its own problems and never to reuse competition
   problems. No program can prove a problem resembles nothing ever published.
 - **The reading of a student's work.** It is a suggestion based on one piece of work. The lists

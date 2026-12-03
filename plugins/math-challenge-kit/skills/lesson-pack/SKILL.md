@@ -1,6 +1,6 @@
 ---
 name: lesson-pack
-description: Make a lesson pack for one gap in a student's math, themed on what the student loves (football, soccer or anything else), as one page with a printable worksheet and an answer key whose every answer is checked by running code, plus an animated lesson only if the teacher wants one, in English, Spanish or both. Use when a teacher names a misconception or a skill to work on in content from grade 3 through high school, asks for practice problems, a worksheet with an answer key or an animated explanation, or wants material to follow a spot-the-thinking report.
+description: Make a lesson pack for one gap in a student's math, themed on what the student loves (football, soccer or anything else), as one page with a printable worksheet and an answer key whose every answer is checked by running code, plus an animated lesson only if the teacher wants one, in whatever language the students read. Use when a teacher names a misconception or a skill to work on in content from grade 3 through high school, asks for practice problems, a worksheet with an answer key or an animated explanation, or wants material to follow a spot-the-thinking report.
 license: MIT; the reference data has its own licences, see reference/NOTICE.md
 ---
 
@@ -16,8 +16,8 @@ Ask only for what you do not already know, in one message:
 
 - **The gap:** the misconception or skill to work on. The more exact the better: "adds the denominators" beats "fractions".
 - **The grade level of the content.** This is not the student's own grade. An advanced 4th grader may be working on grade 6 ratios.
-- **Language:** English, Spanish, or both side by side.
-- **What the student loves,** if anything: anything at all, such as dinosaurs, baking, basketball or music. The problems will be written in that world and the pages drawn in a look made for it (football and soccer have ready-made looks; for anything else, make one as `reference/themes.md` shows). If the teacher has a learner plan file, read its likes instead of asking. When the teacher says "football", ask whether they mean American football or soccer: in Spanish, fútbol means soccer.
+- **Language:** the language the students read. Any language works: English, Spanish, Haitian Creole, Portuguese, Vietnamese and so on. Usually one. Two side by side only if the teacher asks, for a student learning English who reads both. Do not ask if the conversation already says.
+- **What the student loves,** if anything: anything at all, such as dinosaurs, baking, basketball or music. The problems will be written in that world and the pages drawn in a look made for it (football and soccer have ready-made looks; for anything else, make one as `reference/themes.md` shows). If the teacher has a learner plan file, read its likes instead of asking. When the teacher says "football", ask whether they mean American football or soccer: in almost every language but American English, football (fútbol, foutbòl, futebol) means soccer.
 - **An animated lesson?** Ask once: "Would you like an animated lesson to present as well?" Default: no. Make one only if the teacher says yes or asked for it.
 
 Default set: six problems, three `practice`, two `stretch`, one `challenge`.
@@ -66,10 +66,10 @@ The first checks the pack's structure. The second runs every answer check, if No
 ## 6. Build the page
 
 ```
-python3 ${CLAUDE_SKILL_DIR}/scripts/build_page.py pack.toml --out page.html --lang en
+python3 ${CLAUDE_SKILL_DIR}/scripts/build_page.py pack.toml --out page.html
 ```
 
-Add `--lesson lesson.js` only if you wrote a lesson. `--lang` is the language the page opens in: `en`, `es` or `both`. The teacher can switch it on the page. The page holds the worksheet, the answer key and a Checks tab, and the lesson if there is one. It works in any browser with internet, and prints from there.
+Add `--lesson lesson.js` only if you wrote a lesson. A pack in two languages opens in the first; add `--lang both` to open side by side. The teacher can switch on the page. The page holds the worksheet, the answer key and a Checks tab, and the lesson if there is one. It works in any browser with internet, and prints from there.
 
 ## 7. Show it
 
@@ -82,4 +82,4 @@ Add `--lesson lesson.js` only if you wrote a lesson. `--lang` is the language th
 List the files. Then say, in a few lines:
 
 - **Checked by code:** every answer on the key, each time the page opens, and every statement a lesson shows through `k.confirm`.
-- **Not checked by code:** the wording of the problems, the Spanish, and whether a lesson teaches well. Ask the teacher to read the problems, and watch any lesson, before using them. If the Spanish was written by you and not read by a fluent speaker, say so.
+- **Not checked by code:** the wording of the problems, the language, and whether a lesson teaches well. Ask the teacher to read the problems, and watch any lesson, before using them. Say which languages you wrote that no fluent speaker has read yet. For a language the kit does not ship, that includes the words the sheet prints (Name, Answer, the level names).

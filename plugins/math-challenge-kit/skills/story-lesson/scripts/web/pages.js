@@ -9,21 +9,23 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function (Core, Themes) {
   "use strict";
 
-  var LANGUAGES = { en: ["en"], es: ["es"], both: ["en", "es"] };
   var SPACE = { practice: 1.5, stretch: 1.9, challenge: 2.5 };  // inches of grid to work in, by level
 
   var WORDS = {
     en: {
       worksheet: "Worksheet", key: "Answer key", name: "Name", date: "Date", answer: "Answer", hint: "Hint",
-      gap: "What this set works on", grade: "Grade {} content", benchmarks: "Florida B.E.S.T. benchmarks",
+      gap: "What this set works on", grade: "Grade {} content", highSchool: "High school content", benchmarks: "Florida B.E.S.T. benchmarks",
       solution: "One way to solve it", glance: "Answers at a glance", example: "Here's how", showWork: "Show your work:",
       directions: "Show your work in the grid under each problem.",
+      language: "English", practice: "Practice", stretch: "Stretch", challenge: "Challenge", score: "Score", theme: "Classic",
       confirmed: "Every answer on this key was worked out by a program and matched when this page opened. " +
         "The wording of the problems was not checked by a program. Read each one before you hand it out."
     },
     es: {
       worksheet: "Hoja de trabajo", key: "Clave de respuestas", name: "Nombre", date: "Fecha", answer: "Respuesta",
       hint: "Pista", gap: "Lo que se practica en este conjunto", grade: "Contenido de grado {}",
+      highSchool: "Contenido de bachillerato (high school)", language: "Español", practice: "Práctica", stretch: "Un paso más",
+      challenge: "Reto", score: "Puntos", theme: "Clásico",
       benchmarks: "Puntos de referencia B.E.S.T. de Florida", solution: "Una manera de resolverlo",
       glance: "Respuestas de un vistazo", example: "Así se hace", showWork: "Muestra tu trabajo:", directions: "Muestra tu trabajo en la cuadrícula debajo de cada problema.",
       confirmed: "Un programa calculó y comprobó cada respuesta de esta clave al abrir esta página. " +
@@ -44,10 +46,33 @@
     }).join("");
   }
 
-  function languagesOf(lang) {
-    var list = LANGUAGES[lang];
-    if (!list) { throw new Error("The language must be en, es or both."); }
-    return list;
+  // A pack is in one language, or two shown side by side. English when it does not say.
+  function languages(pack) { return pack.langs && pack.langs.length ? pack.langs : ["en"]; }
+  // The languages a page shows: one of the pack's, or "both" for its two side by side.
+  function languagesOf(pack, lang) {
+    var all = languages(pack);
+    if (lang === "both") {
+      if (all.length !== 2) { throw new Error("Side by side needs two languages, and this pack has one: " + all[0] + "."); }
+      return all;
+    }
+    if (all.indexOf(lang) < 0) { throw new Error(lang + " is not one of this pack's languages: this pack is in " + all.join(" and ") + "."); }
+    return [lang];
+  }
+  // Every word a sheet prints in one language: the kit's own for en and es, the pack's [words.xx] for the rest.
+  function wordsFor(pack, l) {
+    var own = (pack.words || {})[l] || {}, out = {};
+    Object.keys(WORDS.en).forEach(function (key) {
+      var word = own[key] !== undefined ? own[key] : (WORDS[l] || {})[key];
+      if (typeof word !== "string" || !word) { throw new Error("In " + l + ", the pack has no " + key + " word: give it in [words." + l + "]."); }
+      out[key] = word;
+    });
+    return out;
+  }
+  function languageName(pack, l) { return wordsFor(pack, l).language; }
+  // A word that belongs to the theme (its name, a level, the score box), in one language: the theme's own if it has one.
+  function themeWord(theme, pack, l, key) {
+    var mine = key === "theme" ? theme.label : key === "score" ? theme.score : theme.levels[key];
+    return (mine && mine[l]) || wordsFor(pack, l)[key];
   }
   function inEach(languages, pick, tag, css, cellCss) {
     tag = tag || "p";
@@ -69,17 +94,17 @@
     return (math ? texSpan(source, shown) : esc(shown)) + (unit ? " " + esc(unit) : "");
   }
 
-  function level(theme, name, languages) {
+  function level(pack, theme, name, languages) {
     var filled = Core.LEVELS.indexOf(name) + 1, pips = "";
     for (var i = 0; i < 3; i++) { pips += '<i class="' + (i < filled ? "on" : "") + '"></i>'; }
-    return '<span class="level"><span class="pips">' + pips + "</span>" + both(languages, function (l) { return theme.levels[name][l]; }) + "</span>";
+    return '<span class="level"><span class="pips">' + pips + "</span>" + both(languages, function (l) { return themeWord(theme, pack, l, name); }) + "</span>";
   }
 
   function masthead(pack, theme, languages, kind) {
-    var kicker = both(languages, function (l) { return WORDS[l][kind]; });
-    if (pack.grade !== undefined) { kicker += " · " + both(languages, function (l) { return gradeName(l, pack.grade); }); }
+    var kicker = both(languages, function (l) { return wordsFor(pack, l)[kind]; });
+    if (pack.grade !== undefined) { kicker += " · " + both(languages, function (l) { return gradeName(l, pack.grade, wordsFor(pack, l)); }); }
     var titles = languages.map(function (l) { return (pack.title || {})[l] || "Math Challenge Kit"; });
-    var second = titles.length > 1 ? '<p class="title-es" lang="es">' + rich(titles[1]) + "</p>" : "";
+    var second = titles.length > 1 ? '<p class="title-2" lang="' + languages[1] + '">' + rich(titles[1]) + "</p>" : "";
     return '<header class="masthead"><div class="titles"><p class="kicker">' + kicker + "</p>" +
       '<h1 lang="' + languages[0] + '">' + rich(titles[0]) + "</h1>" + second + "</div>" +
       '<div class="emblem">' + theme.emblem + "</div></header>\n" + theme.strip;
@@ -87,10 +112,11 @@
 
   function footer(pack, theme, languages) {
     return '<footer class="foot"><span>' + esc((pack.benchmarks || []).join(" · ")) + "</span><span>Math Challenge Kit · " +
-      both(languages, function (l) { return theme.label[l]; }) + "</span></footer>";
+      both(languages, function (l) { return themeWord(theme, pack, l, "theme"); }) + "</span></footer>";
   }
 
   function requireWords(pack, languages) {
+    languages.forEach(function (l) { wordsFor(pack, l); });
     var example = pack.example;
     if (!example || !example.text || !example.steps) {
       throw new Error("The pack needs a worked example: [example] with text and steps, so the worksheet shows what is wanted.");
@@ -110,8 +136,8 @@
   }
 
   // What work to show, under each problem's level tag.
-  function workLine(problem, languages) {
-    return inEach(languages, function (l) { return "<b>" + esc(WORDS[l].showWork) + "</b> " + rich(problem.work[l]); }, "p", "todo");
+  function workLine(pack, problem, languages) {
+    return inEach(languages, function (l) { return "<b>" + esc(wordsFor(pack, l).showWork) + "</b> " + rich(problem.work[l]); }, "p", "todo");
   }
 
   // The worked example: a problem like the ones below, solved step by step, with its checked answer.
@@ -120,9 +146,9 @@
     var body = inEach(languages, function (l) {
       var steps = ex.steps[l].map(function (step) { return "<li>" + rich(step) + "</li>"; }).join("");
       return '<span class="ex-text">' + rich(ex.text[l]) + '</span><ol class="ex-steps">' + steps + "</ol>" +
-        '<span class="ex-answer">' + esc(WORDS[l].answer) + ": " + answerHtml(ex, l) + "</span>";
+        '<span class="ex-answer">' + esc(wordsFor(pack, l).answer) + ": " + answerHtml(ex, l) + "</span>";
     }, "div");
-    return '<section class="example"><p class="label">' + both(languages, function (l) { return WORDS[l].example; }) + "</p>" + body + "</section>";
+    return '<section class="example"><p class="label">' + both(languages, function (l) { return wordsFor(pack, l).example; }) + "</p>" + body + "</section>";
   }
 
   function page(theme, languages, kind, body) {
@@ -131,21 +157,21 @@
   }
 
   function worksheet(pack, lang) {
-    var languages = languagesOf(lang), theme = themeOf(pack);
+    var languages = languagesOf(pack, lang), theme = themeOf(pack);
     requireWords(pack, languages);
     var count = pack.problem.length;
     var who = '<section class="who">' +
-      '<div class="field">' + both(languages, function (l) { return WORDS[l].name; }) + '<span class="line"></span></div>' +
-      '<div class="field">' + both(languages, function (l) { return WORDS[l].date; }) + '<span class="line"></span></div>' +
-      '<div class="score">' + both(languages, function (l) { return theme.score[l]; }) + '<span class="box"></span>/ ' + count + "</div></section>";
-    var directions = inEach(languages, function (l) { return esc(WORDS[l].directions); }, "p", "directions");
+      '<div class="field">' + both(languages, function (l) { return wordsFor(pack, l).name; }) + '<span class="line"></span></div>' +
+      '<div class="field">' + both(languages, function (l) { return wordsFor(pack, l).date; }) + '<span class="line"></span></div>' +
+      '<div class="score">' + both(languages, function (l) { return themeWord(theme, pack, l, "score"); }) + '<span class="box"></span>/ ' + count + "</div></section>";
+    var directions = inEach(languages, function (l) { return esc(wordsFor(pack, l).directions); }, "p", "directions");
     var items = pack.problem.map(function (problem, index) {
       var text = inEach(languages, function (l) { return rich(problem.text[l]); }, "p", "text");
       var unit = problem.unit ? both(languages, function (l) { return problem.unit[l] || ""; }) : "";
-      var answer = '<div class="answer-line">' + both(languages, function (l) { return WORDS[l].answer; }) +
+      var answer = '<div class="answer-line">' + both(languages, function (l) { return wordsFor(pack, l).answer; }) +
         '<span class="blank"></span>' + (unit ? '<span class="unit">' + unit + "</span>" : "") + "</div>";
       return '<li class="problem"><span class="num">' + (index + 1) + '</span><div class="body">' +
-        level(theme, problem.level, languages) + text + workLine(problem, languages) +
+        level(pack, theme, problem.level, languages) + text + workLine(pack, problem, languages) +
         '<div class="work" style="--space: ' + SPACE[problem.level] + 'in"></div>' + answer + "</div></li>";
     }).join("\n");
     return page(theme, languages, "worksheet", masthead(pack, theme, languages, "worksheet") + who + directions + workedExample(pack, languages) +
@@ -153,36 +179,36 @@
   }
 
   function answerKey(pack, lang) {
-    var languages = languagesOf(lang), theme = themeOf(pack);
+    var languages = languagesOf(pack, lang), theme = themeOf(pack);
     requireWords(pack, languages);
     var parts = [masthead(pack, theme, languages, "key")];
     if (pack.focus) {
       parts.push('<section class="focus">' + inEach(languages, function (l) {
-        return '<span class="label">' + esc(WORDS[l].gap) + "</span><br>" + rich(pack.focus[l] || "");
+        return '<span class="label">' + esc(wordsFor(pack, l).gap) + "</span><br>" + rich(pack.focus[l] || "");
       }) + "</section>");
     }
     var glance = pack.problem.map(function (problem, index) {
       return '<li><span class="num">' + (index + 1) + "</span>" + answerHtml(problem, languages[0]) + "</li>";
     }).join("");
-    parts.push('<section class="glance"><p class="label">' + both(languages, function (l) { return WORDS[l].glance; }) +
+    parts.push('<section class="glance"><p class="label">' + both(languages, function (l) { return wordsFor(pack, l).glance; }) +
       "</p><ol>" + glance + "</ol></section>");
     var items = pack.problem.map(function (problem, index) {
       var text = inEach(languages, function (l) { return rich(problem.text[l]); }, "p", "text");
-      var answer = inEach(languages, function (l) { return esc(WORDS[l].answer) + ": " + answerHtml(problem, l); }, "p", "answer");
+      var answer = inEach(languages, function (l) { return esc(wordsFor(pack, l).answer) + ": " + answerHtml(problem, l); }, "p", "answer");
       var hints = inEach(languages, function (l) {
-        return problem.hints[l].map(function (hint, i) { return "<span><b>" + esc(WORDS[l].hint) + " " + (i + 1) + "</b>" + rich(hint) + "</span>"; }).join("");
+        return problem.hints[l].map(function (hint, i) { return "<span><b>" + esc(wordsFor(pack, l).hint) + " " + (i + 1) + "</b>" + rich(hint) + "</span>"; }).join("");
       }, "div", "", "hints");
       var solution = problem.solution ? inEach(languages, function (l) {
-        return esc(WORDS[l].solution) + ": " + rich((problem.solution || {})[l] || "");
+        return esc(wordsFor(pack, l).solution) + ": " + rich((problem.solution || {})[l] || "");
       }, "p", "solution") : "";
       return '<li class="problem"><span class="num">' + (index + 1) + '</span><div class="body">' +
-        level(theme, problem.level, languages) + text + workLine(problem, languages) + answer + hints + solution + "</div></li>";
+        level(pack, theme, problem.level, languages) + text + workLine(pack, problem, languages) + answer + hints + solution + "</div></li>";
     }).join("\n");
     parts.push('<ol class="problems key">\n' + items + "\n</ol>");
     if ((pack.benchmarks || []).length) {
-      parts.push('<p class="small">' + both(languages, function (l) { return WORDS[l].benchmarks; }) + ": " + esc(pack.benchmarks.join(", ")) + "</p>");
+      parts.push('<p class="small">' + both(languages, function (l) { return wordsFor(pack, l).benchmarks; }) + ": " + esc(pack.benchmarks.join(", ")) + "</p>");
     }
-    parts.push(inEach(languages, function (l) { return esc(WORDS[l].confirmed); }, "p", "small note"));
+    parts.push(inEach(languages, function (l) { return esc(wordsFor(pack, l).confirmed); }, "p", "small note"));
     parts.push(footer(pack, theme, languages));
     return page(theme, languages, "key", parts.join("\n"));
   }
@@ -202,7 +228,7 @@
       ".kit-sheet .titles { display: flex; flex-direction: column; gap: .05in; min-width: 0; }",
       ".kit-sheet .kicker { font: 600 8.5pt/1.2 var(--body); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }",
       ".kit-sheet h1 { font: var(--display-weight) 24pt/1.1 var(--display); letter-spacing: var(--display-tracking); color: var(--accent); text-wrap: balance; }",
-      ".kit-sheet .title-es { font: var(--display-weight) 14pt/1.2 var(--display); letter-spacing: var(--display-tracking); color: var(--accent2); }",
+      ".kit-sheet .title-2 { font: var(--display-weight) 14pt/1.2 var(--display); letter-spacing: var(--display-tracking); color: var(--accent2); }",
       ".kit-sheet .emblem { flex: none; width: 1.05in; }",
       ".kit-sheet .emblem svg { display: block; width: 100%; height: auto; }",
       ".kit-sheet .strip { height: .32in; margin: .16in 0 .2in; border-radius: 6px; overflow: hidden; }",
@@ -226,7 +252,7 @@
       ".kit-sheet .pips i { width: 6px; height: 6px; border-radius: 50%; border: 1.3px solid var(--accent); }",
       ".kit-sheet .pips i.on { background: var(--accent); }",
       ".kit-sheet .cols { display: grid; grid-template-columns: repeat(var(--languages), minmax(0, 1fr)); gap: .04in .3in; }",
-      '.kit-sheet.langs-2 .cols > [lang="es"] { color: color-mix(in srgb, var(--accent2) 62%, var(--ink)); }',
+      '.kit-sheet.langs-2 .cols > :nth-child(2) { color: color-mix(in srgb, var(--accent2) 62%, var(--ink)); }',
       ".kit-sheet .example { background: var(--tint); border-radius: 10px; padding: .14in .18in; margin: .1in 0 .06in; break-inside: avoid; }",
       ".kit-sheet .example .cols > * { display: flex; flex-direction: column; gap: .05in; }",
       ".kit-sheet .ex-text { font-weight: 600; }",
@@ -294,11 +320,12 @@
   }
 
   // Florida codes high school benchmarks MA.912: one band for grades 9 to 12, called high school, not "grade 912".
-  function gradeName(lang, grade) {
-    if (Number(grade) === 912) { return lang === "es" ? "Contenido de bachillerato (high school)" : "High school content"; }
-    return WORDS[lang].grade.replace("{}", grade);
+  // words: the language's words (wordsFor); without them, the kit's own for en and es.
+  function gradeName(lang, grade, words) {
+    words = words || WORDS[lang] || WORDS.en;
+    return Number(grade) === 912 ? words.highSchool : words.grade.replace("{}", grade);
   }
 
   return { worksheet: worksheet, answerKey: answerKey, sheetCss: sheetCss, typeset: typeset, themeOf: themeOf, gradeName: gradeName,
-    LANGUAGES: Object.keys(LANGUAGES), WORDS: WORDS, esc: esc, rich: rich };
+    WORDS: WORDS, esc: esc, rich: rich, languages: languages, languagesOf: languagesOf, wordsFor: wordsFor, languageName: languageName, themeWord: themeWord };
 });

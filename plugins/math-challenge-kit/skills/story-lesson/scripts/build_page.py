@@ -1,6 +1,6 @@
 """Build one page from a pack and its lesson: the animation, the worksheet, the answer key and the checks.
 
-    python3 build_page.py PACK.toml [--lesson LESSON.js | --story STORY.js] [--out PAGE.html] [--fragment] [--lang en|es|both]
+    python3 build_page.py PACK.toml [--lesson LESSON.js | --story STORY.js] [--out PAGE.html] [--fragment] [--lang CODE|both]
 
 The page needs nothing installed. Everything the kit does is inside it; it loads manim-web and fonts
 from the web when it opens. It works as a file opened in any browser (which can print it), and,
@@ -32,11 +32,7 @@ BODY = """<div class="kit-wrap">
   <section class="kit-guide" id="kit-guide" aria-label="How to use these materials"></section>
   <div class="kit-bar">
     <div class="kit-seg" role="tablist" id="kit-tabs"></div>
-    <div class="kit-seg" role="group" aria-label="Language">
-      <button type="button" data-lang="en" aria-pressed="false">English</button>
-      <button type="button" data-lang="es" aria-pressed="false">Español</button>
-      <button type="button" data-lang="both" aria-pressed="false">EN + ES</button>
-    </div>
+    <div class="kit-seg" role="group" aria-label="Language" id="kit-langs" hidden></div>
   </div>
   <section class="kit-panel" id="kit-panel-lesson" hidden>
     <div id="kit-stage"></div>
@@ -83,6 +79,8 @@ def build(pack_path, lesson_path=None, fragment=False, lang=None, story_path=Non
         raise PackError("A page plays a lesson or a story: give one or the other.")
     pack = pack_file.load(pack_path)
     if lang:
+        if lang not in pack["langs"] + (["both"] if len(pack["langs"]) == 2 else []):
+            raise PackError(f"--lang {lang}: this pack is in {' and '.join(pack['langs'])}.")
         pack["default_lang"] = lang
     title = (pack.get("title") or {}).get("en") or Path(pack_path).parent.name.replace("-", " ").capitalize()
     scripts = [f'<script id="kit-core">{_code_safe((WEB / "core.js").read_text(encoding="utf-8"))}</script>']
@@ -117,7 +115,7 @@ def main(arguments):
     parser.add_argument("--story", help="a story lesson instead, story.js")
     parser.add_argument("--out", help="where to write the page (default: next to the pack, as page.html)")
     parser.add_argument("--fragment", action="store_true", help="write the page as an artifact: no <html>, <head> or <body>")
-    parser.add_argument("--lang", choices=("en", "es", "both"), help="the language the page opens in")
+    parser.add_argument("--lang", help="the language the page opens in: one of the pack's langs, or both for its two side by side")
     options = parser.parse_args(arguments)
     try:
         page = build(options.pack, options.lesson, options.fragment, options.lang, options.story)

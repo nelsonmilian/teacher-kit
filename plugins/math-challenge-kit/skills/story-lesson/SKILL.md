@@ -1,6 +1,6 @@
 ---
 name: story-lesson
-description: Make a story lesson for one gap in a student's math, told in the world the student loves (a dinosaur dig, a kitchen, a stadium) as a living animated scene with a moving camera, where every number is checked by code before it is shown; it plays in the Lesson tab of a page with the worksheet and the answer key, in English, Spanish or both. Use when a teacher asks for a story, a more engaging or cinematic animation, a lesson set in the student's interest, or a story version of an existing lesson pack, for content from grade 3 through high school.
+description: Make a story lesson for one gap in a student's math, told in the world the student loves (a dinosaur dig, a kitchen, a stadium) as a living animated scene with a moving camera, where every number is checked by code before it is shown; it plays in the Lesson tab of a page with the worksheet and the answer key, in whatever language the students read. Use when a teacher asks for a story, a more engaging or cinematic animation, a lesson set in the student's interest, or a story version of an existing lesson pack, for content from grade 3 through high school.
 license: MIT; the reference data has its own licences, see reference/NOTICE.md
 ---
 
@@ -21,7 +21,7 @@ not know:
 
 - **The gap:** the misconception or skill. "Adds the tops and the bottoms" beats "fractions".
 - **The grade level of the content,** not the student's own grade.
-- **Language:** English, Spanish, or both side by side.
+- **Language:** the language the students read. Any language works: English, Spanish, Haitian Creole, Portuguese, Vietnamese and so on. Usually one. Two side by side only if the teacher asks, for a student learning English who reads both. Do not ask if the conversation already says.
 - **The world:** what the student loves. Anything works. When the teacher says "football", ask whether they mean
   American football or soccer.
 
@@ -61,7 +61,7 @@ Writing a good story is the hardest step. If the teacher can choose the model, s
 ```
 python3 ${CLAUDE_SKILL_DIR}/scripts/pack_file.py pack.toml
 node ${CLAUDE_SKILL_DIR}/scripts/check_answers.mjs pack.toml
-python3 ${CLAUDE_SKILL_DIR}/scripts/build_page.py pack.toml --story story.js --out page.html --lang en
+python3 ${CLAUDE_SKILL_DIR}/scripts/build_page.py pack.toml --story story.js --out page.html
 ```
 
 The second command runs every answer check if Node is here (skip it if `node` is missing: the page runs the same
@@ -81,5 +81,5 @@ List the files. Then say, in a few lines:
 
 - **Checked by code:** every answer on the key, each time the page opens; every number the story shows, through
   `S.confirm`; and that the words in the story do not overlap or run off the picture, and that no step stands still.
-- **Not checked by code:** whether the story teaches well, the wording, and the Spanish. Ask the teacher to watch
-  it through before showing it. If the Spanish was written by you and not read by a fluent speaker, say so.
+- **Not checked by code:** whether the story teaches well, the wording, and the language. Ask the teacher to watch
+  it through before showing it. Say which languages you wrote that no fluent speaker has read yet.

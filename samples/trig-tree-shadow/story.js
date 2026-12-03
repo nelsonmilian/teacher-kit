@@ -112,8 +112,8 @@ export default function story(S) {
     const A = page(24.0, 38.0), B = page(38.4, 48.0), Cp = page(48.4, 58.2), D = page(62.4, 1e9);
     if (A > 0) {
       g.save(); g.globalAlpha *= A;
-      S.words(g, lang === "es" ? "Árbol más grande," : "Bigger tree,", X, SIGN.y + 44, 26, C.wrong, "left");
-      S.words(g, lang === "es" ? "¿razón más grande?" : "bigger ratio?", X, SIGN.y + 82, 26, C.wrong, "left");
+      S.words(g, "Bigger tree,", X, SIGN.y + 44, 26, C.wrong, "left");
+      S.words(g, "bigger ratio?", X, SIGN.y + 82, 26, C.wrong, "left");
       const cross = ease.expoOut(span(t, 35.6, 0.5));
       if (cross > 0) { g.fillStyle = C.wrong; g.save(); g.translate(X - 4, SIGN.y + 66); g.rotate(-0.12); g.fillRect(0, -2, 230 * cross, 4); g.restore(); }
       S.math(g, "hEq", X, SIGN.y + 172, H, { reveal: span(t, 29.0, 1.2) });
@@ -138,20 +138,13 @@ export default function story(S) {
   return {
     look: "sketch",
     beats: [
-      { dur: 9, en: "How tall is this oak? Far too tall for a tape measure. But it is a sunny afternoon, and everything casts a shadow.",
-        es: "¿Qué altura tiene este roble? Demasiado alto para una cinta métrica. Pero es una tarde de sol, y todo da sombra." },
-      { dur: 9, en: "Stand a 1.2 m stick upright. Its shadow is 0.9 m long. Height to shadow is 1.2 to 0.9, which is 4 to 3.",
-        es: "Clava un palo de 1,2 m derecho. Su sombra mide 0,9 m. Altura a sombra es 1,2 a 0,9, o sea 4 a 3." },
-      { dur: 10, en: "The oak's shadow is 18 m. The sun's rays are parallel, so they meet the ground at the same angle, θ, at the stick and at the oak.",
-        es: "La sombra del roble mide 18 m. Los rayos del sol son paralelos, así que llegan al suelo con el mismo ángulo, θ, en el palo y en el roble." },
-      { dur: 10, en: "Is the big tree's ratio bigger? No: the same angle makes the same shape. So h/18 = 4/3, and the oak is 24 m tall.",
-        es: "¿La razón del árbol grande es mayor? No: el mismo ángulo da la misma forma. Así que h/18 = 4/3, y el roble mide 24 m." },
-      { dur: 10, en: "That ratio belongs to the angle. Looking from θ, the height is opposite and the shadow is adjacent: tan θ = opposite / adjacent = 4/3.",
-        es: "Esa razón es del ángulo. Mirando desde θ, la altura es el opuesto y la sombra el adyacente: tan θ = opuesto / adyacente = 4/3." },
-      { dur: 10, en: "The sunbeam is the hypotenuse: 30 m for the oak, 1.5 m for the stick. For both, sin θ = 4/5 and cos θ = 3/5.",
-        es: "El rayo de sol es la hipotenusa: 30 m para el roble, 1,5 m para el palo. Para los dos, sen θ = 4/5 y cos θ = 3/5." },
-      { dur: 10, en: "Later the sun sinks and the shadows stretch: the stick's is now 1.6 m, so tan θ = 3/4. A new angle gives a new ratio. A bigger triangle does not.",
-        es: "Más tarde el sol baja y las sombras se alargan: la del palo mide ahora 1,6 m, así que tan θ = 3/4. Un ángulo nuevo da una razón nueva. Un triángulo más grande, no." },
+      { dur: 9, en: "How tall is this oak? Far too tall for a tape measure. But it is a sunny afternoon, and everything casts a shadow." },
+      { dur: 9, en: "Stand a 1.2 m stick upright. Its shadow is 0.9 m long. Height to shadow is 1.2 to 0.9, which is 4 to 3." },
+      { dur: 10, en: "The oak's shadow is 18 m. The sun's rays are parallel, so they meet the ground at the same angle, θ, at the stick and at the oak." },
+      { dur: 10, en: "Is the big tree's ratio bigger? No: the same angle makes the same shape. So h/18 = 4/3, and the oak is 24 m tall." },
+      { dur: 10, en: "That ratio belongs to the angle. Looking from θ, the height is opposite and the shadow is adjacent: tan θ = opposite / adjacent = 4/3." },
+      { dur: 10, en: "The sunbeam is the hypotenuse: 30 m for the oak, 1.5 m for the stick. For both, sin θ = 4/5 and cos θ = 3/5." },
+      { dur: 10, en: "Later the sun sinks and the shadows stretch: the stick's is now 1.6 m, so tan θ = 3/4. A new angle gives a new ratio. A bigger triangle does not." },
     ],
     camera: [
       [0, 640, 360, 1.0], [9.0, 640, 360, 1.0], [10.0, 900, 524, 4.0],            // push in: the stick
@@ -204,15 +197,15 @@ export default function story(S) {
         const names = ease.smooth(span(t, 41.6, 0.6)) * (1 - span(t, 48.0, 0.4));
         if (names > 0) {
           g.save(); g.globalAlpha *= names;
-          S.words(g, lang === "es" ? "opuesto" : "opposite", TREE.x - 44, GROUND - 270, 24, C.opp, "right");
-          S.words(g, lang === "es" ? "adyacente" : "adjacent", TREE.x + 190, GROUND - 22, 24, C.adj);
+          S.words(g, "opposite", TREE.x - 44, GROUND - 270, 24, C.opp, "right");
+          S.words(g, "adjacent", TREE.x + 190, GROUND - 22, 24, C.adj);
           g.restore();
         }
         // Step 6: the sunbeam is the hypotenuse.
         const hyp = ease.smooth(span(t, 49.0, 0.6)) * fade;
         if (hyp > 0) {
           g.save(); g.globalAlpha *= hyp;
-          S.words(g, (lang === "es" ? "hipotenusa " : "hypotenuse ") + "30 m", 480, 290, 24, C.hyp, "left");
+          S.words(g, ("hypotenuse ") + "30 m", 480, 290, 24, C.hyp, "left");
           g.restore();
         }
         sign(g, t, lang);

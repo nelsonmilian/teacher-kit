@@ -105,7 +105,7 @@ export default function story(S) {
       g.save(); g.globalAlpha = brace; g.fillStyle = C.per;
       g.fillRect(352, 196, 536 * ease.expoOut(brace), 4); g.fillRect(352, 190, 4, 12); g.fillRect(884, 190, 4, 12);
       g.restore();
-      S.words(g, S.lang === "es" ? "6 en cada fila" : "6 in each row", 620, 184, 20, C.per);
+      S.words(g, "6 in each row", 620, 184, 20, C.per);
     }
   }
   // Step 6: the same garden counted by columns. Each column lights up and its running total lands below.
@@ -168,20 +168,13 @@ export default function story(S) {
   return {
     look: "paper",
     beats: [
-      { dur: 9, en: "A gardener is planting a new bed: 4 rows, with 6 seeds in each row.",
-        es: "Una jardinera siembra un cantero nuevo: 4 filas, con 6 semillas en cada fila." },
-      { dur: 8, en: "The garden sign says 4 + 6 = 10 seeds. Is that right?",
-        es: "El letrero del huerto dice 4 + 6 = 10 semillas. ¿Es correcto?" },
-      { dur: 10, en: "Water the first row: 6 sprouts. Water the second: 12 already, more than 10, and two rows are still dry. So 4 + 6 can't be right.",
-        es: "Riega la primera fila: 6 brotes. Riega la segunda: ya son 12, más de 10, y quedan dos filas secas. Así que 4 + 6 no puede ser." },
-      { dur: 9, en: "Keep watering and counting by sixes: 6, 12, 18, 24. There are 24 plants.",
-        es: "Sigue regando y contando de seis en seis: 6, 12, 18, 24. Hay 24 plantas." },
-      { dur: 10, en: "4 rows of 6 is 6 + 6 + 6 + 6. That is 4 times 6: 4 × 6 = 24.",
-        es: "4 filas de 6 es 6 + 6 + 6 + 6. Eso es 4 por 6: 4 × 6 = 24." },
-      { dur: 10, en: "Count the same garden by columns: 6 columns, with 4 plants in each. 6 × 4 is 24 too.",
-        es: "Cuenta el mismo huerto por columnas: 6 columnas, con 4 plantas en cada una. 6 × 4 también es 24." },
-      { dur: 8, en: "Multiply the rows by how many are in each row. Adding 4 + 6 counts one row and the row markers, not every plant.",
-        es: "Multiplica las filas por cuántas hay en cada fila. Sumar 4 + 6 cuenta una fila y los marcadores, no todas las plantas." },
+      { dur: 9, en: "A gardener is planting a new bed: 4 rows, with 6 seeds in each row." },
+      { dur: 8, en: "The garden sign says 4 + 6 = 10 seeds. Is that right?" },
+      { dur: 10, en: "Water the first row: 6 sprouts. Water the second: 12 already, more than 10, and two rows are still dry. So 4 + 6 can't be right." },
+      { dur: 9, en: "Keep watering and counting by sixes: 6, 12, 18, 24. There are 24 plants." },
+      { dur: 10, en: "4 rows of 6 is 6 + 6 + 6 + 6. That is 4 times 6: 4 × 6 = 24." },
+      { dur: 10, en: "Count the same garden by columns: 6 columns, with 4 plants in each. 6 × 4 is 24 too." },
+      { dur: 8, en: "Multiply the rows by how many are in each row. Adding 4 + 6 counts one row and the row markers, not every plant." },
     ],
     camera: [
       [0, 700, 360, 1.0], [1.4, 700, 360, 1.0], [3.0, 640, 370, 1.2],              // push in to the bed

@@ -5,6 +5,7 @@ import pack_file
 
 GOOD = '''
 benchmarks = ["MA.4.FR.2.2"]
+langs = ["en", "es"]
 
 [example]
 answer = "1"
@@ -106,3 +107,125 @@ def test_a_teachers_own_theme_is_accepted(tmp_path):
 def test_a_broken_theme_is_refused_with_a_reason(tmp_path, change, message):
     with pytest.raises(pack_file.PackError, match=message):
         pack_file.load(write(tmp_path, GOOD + change(CUSTOM)))
+
+
+
+# ---------- languages: any language the students read, one or two of them ----------
+
+def only_english(body):
+    """GOOD with every Spanish line taken out and no langs line: English alone."""
+    lines = [line for line in body.splitlines() if not line.startswith("es = ") and not line.startswith("langs = ")]
+    return "\n".join(lines) + "\n"
+
+
+HAITIAN = """
+benchmarks = ["MA.4.FR.2.2"]
+langs = ["ht"]
+
+[words.ht]
+language = "Kreyòl ayisyen"
+worksheet = "Fèy egzèsis"
+key = "Repons yo"
+name = "Non"
+date = "Dat"
+answer = "Repons"
+hint = "Endis"
+gap = "Sa fèy sa a travay"
+grade = "Kontni klas {}"
+highSchool = "Kontni lekòl segondè"
+benchmarks = "Referans B.E.S.T. Florid"
+solution = "Yon fason pou rezoud li"
+glance = "Repons yo an rezime"
+example = "Men kijan"
+showWork = "Montre travay ou:"
+directions = "Montre travay ou nan griy ki anba chak pwoblèm."
+confirmed = "Yon pwogram kalkile epi verifye chak repons lè paj la louvri."
+practice = "Pratik"
+stretch = "Yon ti pa anplis"
+challenge = "Defi"
+score = "Pwen"
+theme = "Klasik"
+
+[example]
+answer = "1"
+check = "return F(2, 5).add(F(3, 5));"
+[example.text]
+ht = "Ana mache 2/5 mil, apre sa 3/5 mil. Konbyen li mache antou?"
+[example.steps]
+ht = ["Konte senkyèm yo: 2 + 3 = 5 senkyèm.", "5 senkyèm fè yon antye."]
+
+[[problem]]
+id = "p1"
+level = "practice"
+answer = "1 2/5"
+check = "return F(3, 5).add(F(4, 5));"
+[problem.text]
+ht = "Maya kouri 3/5 mil, apre sa 4/5 mil."
+[problem.hints]
+ht = ["A.", "B.", "C."]
+[problem.work]
+ht = "Desine de distans yo sou yon sèl ba senkyèm."
+"""
+
+
+def test_a_pack_in_english_alone_loads_and_says_so():
+    import tempfile
+    with tempfile.TemporaryDirectory() as folder:
+        pack = pack_file.load(write(__import__("pathlib").Path(folder), only_english(GOOD)))
+    assert pack["langs"] == ["en"]
+
+
+def test_a_pack_in_a_language_the_kit_does_not_ship_loads_with_its_words(tmp_path):
+    assert pack_file.load(write(tmp_path, HAITIAN))["langs"] == ["ht"]
+
+
+def test_a_pack_in_another_language_must_give_every_word_the_sheet_prints(tmp_path):
+    with pytest.raises(pack_file.PackError, match=r"words\.ht.*showWork"):
+        pack_file.load(write(tmp_path, HAITIAN.replace('showWork = "Montre travay ou:"\n', "")))
+    with pytest.raises(pack_file.PackError, match=r"\[words\.ht\]"):
+        pack_file.load(write(tmp_path, HAITIAN[:HAITIAN.index("[words.ht]")] + HAITIAN[HAITIAN.index("[example]"):]))
+
+
+def test_the_grade_words_keep_a_place_for_the_number(tmp_path):
+    with pytest.raises(pack_file.PackError, match=r"grade.*\{\}"):
+        pack_file.load(write(tmp_path, HAITIAN.replace('"Kontni klas {}"', '"Kontni klas"')))
+
+
+def test_two_languages_side_by_side_need_both_everywhere(tmp_path):
+    body = GOOD.replace('es = "Maya corrió 3/5 de milla y luego 4/5."\n', "")
+    with pytest.raises(pack_file.PackError, match=r"\bes\b"):
+        pack_file.load(write(tmp_path, body))
+
+
+@pytest.mark.parametrize("langs, message", [
+    ('["en", "es", "ht"]', "one or two"),
+    ('["english"]', "language code"),
+    ('[]', "one or two"),
+    ('["en", "en"]', "twice"),
+])
+def test_langs_is_one_or_two_language_codes(tmp_path, langs, message):
+    with pytest.raises(pack_file.PackError, match=message):
+        pack_file.load(write(tmp_path, GOOD.replace('langs = ["en", "es"]', f"langs = {langs}")))
+
+
+def test_a_teachers_theme_needs_a_name_only_in_the_packs_own_languages(tmp_path):
+    body = only_english(GOOD) + CUSTOM.replace('es = "Repostería"\n', "")
+    assert pack_file.load(write(tmp_path, body))["theme"]["name"] == {"en": "Baking"}
+
+
+def test_python_and_the_page_agree_on_the_words_a_sheet_prints():
+    import json
+    import subprocess
+    from pathlib import Path
+    root = Path(pack_file.__file__).resolve().parent.parent
+    script = ("require('./web/core.js'); require('./web/themes.js'); const P = require('./web/pages.js');"
+              "console.log(JSON.stringify(Object.keys(P.WORDS.en).sort()))")
+    done = subprocess.run(["node", "-e", script], cwd=root, capture_output=True, text=True, check=True)
+    assert json.loads(done.stdout) == sorted(pack_file.WORDS)
+
+
+def test_a_teachers_theme_named_in_one_language_is_refused_for_a_two_language_pack(tmp_path):
+    with pytest.raises(pack_file.PackError, match=r"name.*\bes\b"):
+        pack_file.load(write(tmp_path, GOOD + CUSTOM.replace('es = "Repostería"\n', "")))
+    with pytest.raises(pack_file.PackError, match=r"practice.*\bes\b"):
+        pack_file.load(write(tmp_path, GOOD + CUSTOM + '[theme.levels.practice]\nen = "Mix"\n'))

@@ -1,13 +1,15 @@
 // The story stage: plays a story lesson drawn on a canvas, with a living world, a camera and checked math.
 //
 // A story is one function:  export default function story(S) { return { beats, camera, math, draw } }
-//   beats   [{ dur, en, es }]            the steps; each lasts `dur` seconds and has a caption in both languages
+//   beats   [{ dur, en: "...", ... }]    the steps; each lasts `dur` seconds and has a caption in each pack language,
+//                                        keyed by its code (en, es, ht, ...)
 //   camera  [[t, x, y, zoom, "ease"]]    where the camera looks at story time t (world is 1280 x 720 at zoom 1)
 //   math    { key: [latex, colour] }     every piece of math the story draws, typeset once by MathJax
-//   draw(g, t, a, lang, cam)             draws one frame: t is story time, a is ambient time (it keeps going when
+//   draw(g, t, a, lang, cam)             draws one frame: lang is the language words in the picture are in (the
+//                                        first of the two when both are shown); t is story time, a is ambient time (it keeps going when
 //                                        paused, so the world stays alive), cam is the camera at t
 //   S is the kit: S.F (exact fractions) and S.confirm(true, "words") to check every number before it is shown;
-//   S.ease, S.span, S.clamp, S.lerp, S.rng; S.layer for parallax; S.poly, S.rrect, S.circle; S.words and S.math
+//   S.lang (the language words in the picture are in, as in draw); S.ease, S.span, S.clamp, S.lerp, S.rng; S.layer for parallax; S.poly, S.rrect, S.circle; S.words and S.math
 //   (both measured by the layout check); S.mathWidth.
 //
 // Same interface as the manim-web lesson player (window.KitLesson), so the page treats both alike.
@@ -502,7 +504,7 @@
 
   /* ---------- the player ---------- */
   function Player(opts) {
-    this.opts = opts; this.lang = opts.lang || "both";
+    this.opts = opts; this.langs = opts.langs || ["en"]; this.lang = opts.lang || this.langs[0];
     this.state = "loading"; this.paused = false; this.step = 0; this.total = null;
     this.problems = []; this.confirmed = []; this.error = null;
     this.t = 0; this.last = 0; this.motion = [];
@@ -522,7 +524,12 @@
     if (!spec || !Array.isArray(spec.beats) || !spec.beats.length || typeof spec.draw !== "function") {
       return Promise.reject(this.fail("A story must return beats, camera, math and draw."));
     }
-    spec.beats.forEach(function (b, i) { if (!(b.dur > 0) || !b.en || !b.es) { self.fail("Step " + (i + 1) + " needs a length and a caption in both languages."); } });
+    spec.beats.forEach(function (b, i) {
+      var missing = self.langs.filter(function (l) { return !b[l]; });
+      if (!(b.dur > 0) || missing.length) {
+        self.fail("Step " + (i + 1) + " needs a length and a caption in each of the pack's languages" + (missing.length ? " (missing " + missing.join(", ") + ")" : "") + ".");
+      }
+    });
     this.confirmed = S.confirmed.slice();
     if (S.failed.length) { return Promise.reject(this.fail("A number in this story is not true: " + S.failed.join("; "))); }
     this.spec = spec; this.list = starts(spec.beats); this.total = spec.beats.length;
@@ -603,7 +610,8 @@
     var cam = cameraAt(this.spec.camera, t);
     g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, g.canvas.width, g.canvas.height);
     g.scale(g.canvas.width / W, g.canvas.height / H);
-    try { this.spec.draw(g, t, a, this.lang === "es" ? "es" : "en", cam); } finally { g.restore(); }
+    this.S.lang = this.shown()[0];      // also as S.lang, for helpers that draw words outside draw()
+    try { this.spec.draw(g, t, a, this.S.lang, cam); } finally { g.restore(); }
   };
   // Before playing: for every step, how much moves in half a second (never nothing), and where words land.
   Player.prototype.check = function () {
@@ -639,10 +647,9 @@
     var i = beatAt(this.list, Math.min(this.t, this.length - 1e-3)), b = this.spec.beats[i];
     if (this.step !== i + 1 || this.captionLang !== this.lang) {
       this.step = i + 1; this.captionLang = this.lang;
-      var lines = [];
-      if (this.lang !== "es") { lines.push('<p lang="en">' + escapeHtml(b.en) + "</p>"); }
-      if (this.lang !== "en") { lines.push('<p lang="es"' + (this.lang === "both" ? ' class="second"' : "") + ">" + escapeHtml(b.es) + "</p>"); }
-      this.opts.caption.innerHTML = lines.join("");
+      this.opts.caption.innerHTML = this.shown().map(function (l, k) {
+        return '<p lang="' + l + '"' + (k > 0 ? ' class="second"' : "") + ">" + escapeHtml(b[l]) + "</p>";
+      }).join("");
       this.emit();
     }
     if (this.scrub) { this.scrub.value = String(Math.round(this.t / this.length * 1000)); }
@@ -664,6 +671,8 @@
     this.paused = true; this.seek(this.t - this.list[i] > 1 ? this.list[i] : this.list[Math.max(0, i - 1)]);
   };
   Player.prototype.setLang = function (lang) { this.lang = lang; this.sync(); };
+  // The languages on screen now: one, or the pack's two side by side.
+  Player.prototype.shown = function () { return this.lang === "both" ? this.langs : [this.lang]; };
 
   return { Player: Player, cameraAt: cameraAt, starts: starts, beatAt: beatAt, layoutProblems: layoutProblems, resting: resting, ease: ease,
     outline: outline, cutEdge: cutEdge, lookOf: lookOf, LOOKS: LOOKS, gait: gait, scumbleRuns: scumbleRuns, runsDrawn: runsDrawn };

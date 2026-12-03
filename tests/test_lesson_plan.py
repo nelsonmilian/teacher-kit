@@ -270,3 +270,58 @@ def test_node_works_out_the_quick_check_the_same_way_the_page_does(tmp_path):
     source.write_text(toml_of(wrong), encoding="utf-8")
     run = subprocess.run(["node", str(ROOT / "src" / "check_answers.mjs"), "--plan", str(source)], capture_output=True, text=True)
     assert run.returncode == 1 and "FAIL" in run.stdout
+
+
+# ---------- any language the teacher plans in ----------
+
+def in_haitian(p):
+    """The GOOD plan with its text in Haitian Creole (stand-in words for the test), and the words the page needs."""
+    def swap(value):
+        if isinstance(value, dict) and set(value) == {"en"}:
+            text = value["en"]
+            return {"ht": [f"ht {x}" for x in text] if isinstance(text, list) else f"ht {text}"}
+        if isinstance(value, dict):
+            return {k: swap(v) for k, v in value.items()}
+        if isinstance(value, list):
+            return [swap(v) for v in value]
+        return value
+    out = swap(copy.deepcopy(p))
+    out["langs"] = ["ht"]
+    out["words"] = {"ht": dict(HT_PLAN_WORDS)}
+    return out
+
+
+HT_PLAN_WORDS = {
+    "language": "Kreyòl ayisyen", "goal": "Objektif", "success": "Kijan w ap konnen", "start": "Kote yo kòmanse",
+    "benchmarks": "Referans B.E.S.T. Florid", "practices": "Rezònman yo pratike", "materials": "Materyèl", "flow": "Leson an",
+    "min": "min", "ask": "Mande", "listen": "Koute", "skills": "Kat konpetans", "skillsNote": "Nivo: 0 a 5.", "target": "sib",
+    "mistakes": "Erè pou veye", "seen": "Sa w wè", "move": "Sa pou w fè", "support": "Sipò", "stretch": "Defi",
+    "next": "Sa k ap vini", "quickCheck": "Ti verifikasyon nan fen", "check": "Ti verifikasyon", "answer": "Repons", "checking": "N ap kalkile repons lan.",
+    "confirmed": "Yon pwogram kalkile repons lan.", "notOk": "Repons lan pa t ka verifye.", "method": "Metòd",
+    "print": "Pou enprime, sèvi ak kòmand Enprime navigatè a.", "grade": "Kontni klas {}", "highSchool": "Kontni lekòl segondè",
+    "explicit": "Ansèyman eksplisit", "class": "Yon klas",
+    "open": "Ouvèti", "teach": "Anseye", "guided": "Pratik gide", "independent": "Pou kont yo",
+    "MA.K12.MTR.2.1": "Montre konpreyansyon nan reprezante yon pwoblèm plizyè fason.",
+}
+
+
+def test_a_plan_in_a_language_the_kit_does_not_ship_builds_with_its_own_words(tmp_path):
+    p = in_haitian(plan())
+    lesson_plan.check(copy.deepcopy(p))
+    page = page_of(p, tmp_path)
+    for word in ["Objektif", "Ansèyman eksplisit", "Yon klas", "Pratik gide", "Kontni klas 5", "ht Adding fractions"]:
+        assert word in page, word
+
+
+def test_a_plan_in_another_language_must_name_every_word_its_page_prints(tmp_path):
+    p = in_haitian(plan())
+    del p["words"]["ht"]["guided"]          # a phase this plan uses
+    refused(p, r"words\.ht.*guided")
+    p = in_haitian(plan())
+    del p["words"]["ht"]["MA.K12.MTR.2.1"]  # a practice this plan names
+    refused(p, r"words\.ht.*MTR\.2\.1")
+
+
+def test_a_plan_lists_one_or_two_language_codes():
+    refused(plan(langs=["en", "es", "ht"]), r"one or two")
+    refused(plan(langs=["english"]), r"language code")

@@ -49,7 +49,7 @@ Then run `python3 ${CLAUDE_SKILL_DIR}/scripts/lookup.py benchmark WORDS --grade 
 
 ## 6. Report
 
-Write in plain words, in the language the teacher used. Give Spanish, or both side by side, when asked.
+Write in plain words, in the language the teacher used, or another language when asked.
 
 1. **What the student did.** Two to four sentences.
 2. **What the student understands.** Credit real understanding, even inside a wrong answer.

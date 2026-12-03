@@ -17,7 +17,7 @@ what a theme can be, not a menu. For anything else, make the theme for it.
 [theme]
 base = "classic"                 # start from classic; football and soccer can be a base too
 accent = "#8E3B5E"               # headings, number badges, level tags. Dark enough to read as text on white
-accent2 = "#B5541C"              # the Spanish title, and Spanish text beside English
+accent2 = "#B5541C"              # a second language's title and text, when a pack has two side by side
 tint = "#FBEFF3"                 # light backgrounds: the worked example, level tags
 font = "Baloo 2"                 # any Google font, by its plain name, for the title and badges
 strip = "band"                   # the strip under the title: band, ruler, field or pitch
@@ -25,17 +25,13 @@ emblem = '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><polygon
 
 [theme.name]
 en = "Baking"
-es = "Repostería"
 
 [theme.levels.practice]
 en = "Mix"
-es = "Mezclar"
 [theme.levels.stretch]
 en = "Bake"
-es = "Hornear"
 [theme.levels.challenge]
 en = "Decorate"
-es = "Decorar"
 ```
 
 - **The picture** (`emblem`) is a small drawing you write in SVG, about 100 by 100, in a few flat
@@ -47,7 +43,7 @@ es = "Decorar"
   one for video games) and is easy for children to read. If a font cannot load, the page falls back
   to a plain one.
 - **Level names** are three short steps that feel like the world: Mix, Bake, Decorate; Warm-up,
-  Game time, Overtime; Launch, Orbit, Deep space. Up to 30 letters each, in both languages.
+  Game time, Overtime; Launch, Orbit, Deep space. Up to 30 letters each, in each of the pack's languages (the name too): one line per language code.
 - **Colours** are `#RRGGBB`. Keep `accent` dark enough to read as text on white.
 - Leave out anything you do not want to change: it keeps the base theme's choice.
 

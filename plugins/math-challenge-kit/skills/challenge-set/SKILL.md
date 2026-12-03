@@ -1,6 +1,6 @@
 ---
 name: challenge-set
-description: Write an original set of competition-style math problems for strong students on content from grade 3 through high school, themed on what the student loves, tied to Florida B.E.S.T. benchmarks, with three hints per problem and an answer key whose every answer is checked two different ways by running code, in English, Spanish or both. Use when a teacher asks for challenge, enrichment, extension or contest-style problems, or for problems for an advanced or math-talented student.
+description: Write an original set of competition-style math problems for strong students on content from grade 3 through high school, themed on what the student loves, tied to Florida B.E.S.T. benchmarks, with three hints per problem and an answer key whose every answer is checked two different ways by running code, in whatever language the students read. Use when a teacher asks for challenge, enrichment, extension or contest-style problems, or for problems for an advanced or math-talented student.
 license: MIT; the reference data has its own licences, see reference/NOTICE.md
 ---
 
@@ -15,8 +15,8 @@ Scripts are in the `scripts` folder next to this file, and the guide is in `refe
 Ask only for what you do not already know, in one message:
 
 - **The content:** a topic or a benchmark, and its grade level. This is the grade level of the content, not the student's own grade. A strong 4th grader may be ready for grade 6 to 8 content.
-- **Language:** English, Spanish, or both side by side.
-- **What the student loves,** if anything: anything at all, such as dinosaurs, baking, basketball or music. The problems will be written in that world and the pages drawn in a look made for it (football and soccer have ready-made looks; for anything else, make one as `reference/themes.md` shows). If the teacher has a learner plan file, read its likes instead of asking. When the teacher says "football", ask whether they mean American football or soccer: in Spanish, fútbol means soccer.
+- **Language:** the language the students read. Any language works: English, Spanish, Haitian Creole, Portuguese, Vietnamese and so on. Usually one. Two side by side only if the teacher asks, for a student learning English who reads both. Do not ask if the conversation already says.
+- **What the student loves,** if anything: anything at all, such as dinosaurs, baking, basketball or music. The problems will be written in that world and the pages drawn in a look made for it (football and soccer have ready-made looks; for anything else, make one as `reference/themes.md` shows). If the teacher has a learner plan file, read its likes instead of asking. When the teacher says "football", ask whether they mean American football or soccer: in almost every language but American English, football (fútbol, foutbòl, futebol) means soccer.
 - **How many problems.** Default: six.
 
 Never ask for, use or write a student's name.
@@ -63,11 +63,11 @@ Every line must say `ok`. Skip the second command if `node` is missing: the page
 ## 5. Build the page
 
 ```
-python3 ${CLAUDE_SKILL_DIR}/scripts/build_page.py pack.toml --out page.html --lang en
+python3 ${CLAUDE_SKILL_DIR}/scripts/build_page.py pack.toml --out page.html
 ```
 
 The page holds the worksheet, the answer key and a Checks tab, and prints from any browser. In Claude Code with the Artifact tool, also build `--fragment --out page-artifact.html` and publish that as an artifact. In claude.ai, save `page.html` where the teacher can download it.
 
 ## 6. Hand over
 
-List the files. Then say what code checked (every answer, two ways, each time the page opens) and what it did not (the wording, the Spanish, and whether a problem happens to resemble a published one). Ask the teacher to read each problem before using it. If the Spanish was written by you and not read by a fluent speaker, say so.
+List the files. Then say what code checked (every answer, two ways, each time the page opens) and what it did not (the wording, the language, and whether a problem happens to resemble a published one). Ask the teacher to read each problem before using it. Say which languages you wrote that no fluent speaker has read yet. For a language the kit does not ship, that includes the words the sheet prints (Name, Answer, the level names).

@@ -53,6 +53,10 @@ def server(tmp_path_factory):
     (folder / "cut-story.html").write_text(build_page.build(guide / "pack.toml", story_path=guide / "cut.js"), encoding="utf-8")
     import build_map
     (folder / "standards-map.html").write_text(build_map.build(), encoding="utf-8")
+    # A pack in a language the kit does not ship its own words in (the text is the pack tests', not a classroom's).
+    from test_pack_file import HAITIAN
+    (guide / "haitian.toml").write_text(HAITIAN, encoding="utf-8")
+    (folder / "haitian.html").write_text(build_page.build(guide / "haitian.toml"), encoding="utf-8")
     # Lesson plans: every sample's, and the format guide's example.
     import lesson_plan
     for plan in sorted((ROOT / "samples").glob("*/plan.toml")):
@@ -235,3 +239,16 @@ def test_a_pack_with_no_lesson_opens_on_its_worksheet_with_every_answer_confirme
     assert attributes.get("checks") == "ok" and attributes.get("typeset") == "done", attributes
     assert not errors, errors
     assert 'data-tab="lesson"' not in re.search(r'<div class="kit-seg" role="tablist" id="kit-tabs">(.*?)</div>', dom, re.S).group(1)
+
+
+def test_a_pack_in_a_language_the_kit_does_not_ship_prints_its_own_words(server):
+    attributes, errors, dom = open_page(f"{server}/haitian.html")
+    assert attributes.get("checks") == "ok" and attributes.get("typeset") == "done", attributes
+    assert not errors, errors
+    assert 'lang="ht"' in re.search(r"<html[^>]*>", dom).group(0)
+    # Look in the drawn worksheet only: the pack's own data is also on the page, as JSON.
+    sheet = dom.split('id="kit-worksheet"')[1].split('id="kit-panel-key"')[0]
+    for word in ["Men kijan", "Montre travay ou:", "Pratik", "Non", "Maya kouri"]:
+        assert word in sheet, word
+    assert "Name" not in sheet and "Show your work" not in sheet
+    assert re.search(r'id="kit-langs"[^>]*hidden', dom)      # one language: no language buttons

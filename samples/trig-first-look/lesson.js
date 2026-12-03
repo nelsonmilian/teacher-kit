@@ -30,37 +30,32 @@ export default async function lesson(k, M) {
 
   // 1. A right triangle.
   const tri = triangle(4, 3, 0.95, plain);
-  const corner = at(await k.label("square corner", "esquina cuadrada", { size: 26 }), tri.B[0] + 1.6, tri.B[1] + 0.2);
+  const corner = at(await k.label("square corner", { size: 26 }), tri.B[0] + 1.6, tri.B[1] + 0.2);
   await k.play(new M.Create(tri.g));
   await k.play(new M.FadeIn(corner));
-  await k.say("Trigonometry starts with a right triangle: a triangle with one square corner, like the corner of a page.",
-    "La trigonometría empieza con un triángulo rectángulo: un triángulo con una esquina cuadrada, como la esquina de una hoja.");
+  await k.say("Trigonometry starts with a right triangle: a triangle with one square corner, like the corner of a page.");
 
   // 2. An angle to stand at.
   const arc = arcAt(tri, 0.75);
   const th = at(await k.tex("\\theta", { color: PURPLE, size: 1.1 }), A[0] + 1.15, A[1] + 0.3);
   await k.play(new M.FadeOut(corner), new M.Create(arc), new M.FadeIn(th));
   k.remove(corner);
-  await k.say("Pick one of the other corners and call its angle θ, the Greek letter theta. We will name everything from θ.",
-    "Elige una de las otras esquinas y llama θ a su ángulo, la letra griega theta. Vamos a nombrar todo desde θ.");
+  await k.say("Pick one of the other corners and call its angle θ, the Greek letter theta. We will name everything from θ.");
 
   // 3, 4, 5. Naming the sides from θ.
   const coloured = triangle(4, 3, 0.95, { adj: BLUE, opp: GREEN, hyp: GOLD });
   const [adjLine, oppLine, hypLine] = coloured.g.submobjects;
-  const hypWord = at(await k.label("hypotenuse (H)", "hipotenusa (H)", { size: 26, color: GOLD }), -5.3, -1.05);
+  const hypWord = at(await k.label("hypotenuse (H)", { size: 26, color: GOLD }), -5.3, -1.05);
   await k.play(new M.Create(k.decorate(hypLine)), new M.FadeIn(hypWord));
-  await k.say("The longest side, across from the square corner, is the hypotenuse. Call it H.",
-    "El lado más largo, frente a la esquina cuadrada, es la hipotenusa. Llámala H.");
+  await k.say("The longest side, across from the square corner, is the hypotenuse. Call it H.");
 
-  const oppWord = at(await k.label("opposite (O)", "opuesto (O)", { size: 26, color: GREEN }), -1.1, -1.75);
+  const oppWord = at(await k.label("opposite (O)", { size: 26, color: GREEN }), -1.1, -1.75);
   await k.play(new M.Create(k.decorate(oppLine)), new M.FadeIn(oppWord));
-  await k.say("The side across from θ, the one that does not touch it, is the opposite side. Call it O.",
-    "El lado frente a θ, el que no lo toca, es el lado opuesto. Llámalo O.");
+  await k.say("The side across from θ, the one that does not touch it, is the opposite side. Call it O.");
 
-  const adjWord = at(await k.label("adjacent (A)", "adyacente (A)", { size: 26, color: BLUE }), -4.4, -3.65);
+  const adjWord = at(await k.label("adjacent (A)", { size: 26, color: BLUE }), -4.4, -3.65);
   await k.play(new M.Create(k.decorate(adjLine)), new M.FadeIn(adjWord));
-  await k.say("The side next to θ that is not the hypotenuse is the adjacent side. Call it A.",
-    "El lado junto a θ que no es la hipotenusa es el lado adyacente. Llámalo A.");
+  await k.say("The side next to θ that is not the hypotenuse is the adjacent side. Call it A.");
 
   // 6. Sizes, and one comparison.
   const n5 = at(await k.tex("5", { color: GOLD }), -4.75, -1.45), n3 = at(await k.tex("3", { color: GREEN }), -2.15, -1.75), n4 = at(await k.tex("4", { color: BLUE }), -4.4, -3.6);
@@ -69,8 +64,7 @@ export default async function lesson(k, M) {
   let line1 = at(await k.tex("\\frac{O}{H} = \\frac{3}{5}", { size: 1.3 }), 3.6, 2.6);
   await k.play(new M.FadeIn(n5), new M.FadeIn(n3), new M.FadeIn(n4));
   await k.show(line1);
-  await k.say("Say the sides are 3, 4 and 5. Compare two of them: the opposite side over the hypotenuse is 3/5.",
-    "Digamos que los lados miden 3, 4 y 5. Compara dos de ellos: el opuesto entre la hipotenusa es 3/5.");
+  await k.say("Say the sides are 3, 4 and 5. Compare two of them: the opposite side over the hypotenuse is 3/5.");
 
   // 7. A bigger triangle with the same angle: the same comparison.
   const small = triangle(4, 3, 0.55, { adj: BLUE, opp: GREEN, hyp: GOLD });
@@ -89,21 +83,18 @@ export default async function lesson(k, M) {
   let line2 = at(await k.tex("\\frac{O}{H} = \\frac{6}{10}", { size: 1.3 }), 3.6, 0.9);
   await k.show(line2);
   line2 = await k.morph(line2, at(await k.tex("\\frac{O}{H} = \\frac{6}{10} = \\frac{3}{5}", { size: 1.3 }), 3.6, 0.9));
-  await k.say("Now a triangle twice as big, with the same angle θ: sides 6, 8 and 10. Opposite over hypotenuse is 6/10, which is 3/5 again.",
-    "Ahora un triángulo el doble de grande, con el mismo ángulo θ: lados 6, 8 y 10. Opuesto entre hipotenusa es 6/10, que vuelve a ser 3/5.");
+  await k.say("Now a triangle twice as big, with the same angle θ: sides 6, 8 and 10. Opposite over hypotenuse is 6/10, which is 3/5 again.");
 
   // 8. The comparison belongs to the angle, so it gets a name.
   await k.play(new M.FadeOut(line2)); k.remove(line2);
   line1 = await k.morph(line1, at(await k.tex("\\sin\\theta = \\frac{O}{H} = \\frac{3}{5}", { size: 1.3 }), 3.6, 2.6));
-  await k.say("Any size of triangle with this angle gives the same 3/5. It depends only on the angle, so it gets a name: the sine of θ, written sin θ.",
-    "Cualquier tamaño de triángulo con este ángulo da el mismo 3/5. Solo depende del ángulo, así que tiene nombre: el seno de θ, que se escribe sen θ.");
+  await k.say("Any size of triangle with this angle gives the same 3/5. It depends only on the angle, so it gets a name: the sine of θ, written sin θ.");
 
   // 9. Two more names.
   const cosLine = at(await k.tex("\\cos\\theta = \\frac{A}{H} = \\frac{4}{5}", { size: 1.3 }), 3.6, 0.8);
   const tanLine = at(await k.tex("\\tan\\theta = \\frac{O}{A} = \\frac{3}{4}", { size: 1.3 }), 3.6, -1.0);
   await k.show(cosLine); await k.show(tanLine);
-  await k.say("Two more comparisons get names too. Cosine is adjacent over hypotenuse, 4/5. Tangent is opposite over adjacent, 3/4.",
-    "Otras dos comparaciones también tienen nombre. El coseno es adyacente entre hipotenusa, 4/5. La tangente es opuesto entre adyacente, 3/4.");
+  await k.say("Two more comparisons get names too. Cosine is adjacent over hypotenuse, 4/5. Tangent is opposite over adjacent, 3/4.");
 
   // 10. A different angle gives different ratios.
   k.confirm(F(4, 5).eq(F(4).div(5)) && F(3, 5).eq(F(3).div(5)) && F(4, 3).eq(F(4).div(3)), "the steeper triangle: sin 4/5, cos 3/5, tan 4/3");
@@ -119,8 +110,7 @@ export default async function lesson(k, M) {
   line1 = await k.morph(line1, at(await k.tex("\\sin\\theta = \\frac{O}{H} = \\frac{4}{5}", { size: 1.3 }), 3.6, 2.6));
   let cosNow = await k.morph(cosLine, at(await k.tex("\\cos\\theta = \\frac{A}{H} = \\frac{3}{5}", { size: 1.3 }), 3.6, 0.8));
   let tanNow = await k.morph(tanLine, at(await k.tex("\\tan\\theta = \\frac{O}{A} = \\frac{4}{3}", { size: 1.3 }), 3.6, -1.0));
-  await k.say("Make the angle steeper and every comparison changes: now sin θ is 4/5. A new angle gives new ratios. A new size does not.",
-    "Haz el ángulo más empinado y cambian todas las comparaciones: ahora sen θ es 4/5. Un ángulo nuevo da razones nuevas. Un tamaño nuevo, no.");
+  await k.say("Make the angle steeper and every comparison changes: now sin θ is 4/5. A new angle gives new ratios. A new size does not.");
 
   // 11, 12. What it is for: finding a side you cannot measure.
   await k.play(new M.FadeOut(coloured.g), new M.FadeOut(steepArc), new M.FadeOut(th3), new M.FadeOut(s5), new M.FadeOut(s4), new M.FadeOut(s3),
@@ -129,17 +119,15 @@ export default async function lesson(k, M) {
   const ramp = triangle(4, 3, 1.05, { adj: BLUE, opp: GREEN, hyp: GOLD });
   const rampArc = arcAt(ramp, 0.85);
   const th4 = at(await k.tex("\\theta", { color: PURPLE, size: 1.1 }), A[0] + 1.25, A[1] + 0.32);
-  const run = at(await k.label("8 m", "8 m", { size: 28, color: BLUE }), -4.2, -3.65);
+  const run = at(await k.label("8 m", { size: 28, color: BLUE }), -4.2, -3.65);
   const rise = at(await k.tex("h", { color: GREEN, size: 1.1 }), -1.75, -1.6);
   await k.play(new M.Create(ramp.g), new M.Create(rampArc), new M.FadeIn(th4), new M.FadeIn(run), new M.FadeIn(rise));
   let eq = at(await k.tex("\\tan\\theta = \\frac{3}{4}", { size: 1.3 }), 3.6, 2.6);
   await k.show(eq);
   eq = await k.morph(eq, at(await k.tex("\\frac{h}{8} = \\frac{3}{4}", { size: 1.3 }), 3.6, 2.6));
-  await k.say("A ramp rises at an angle with tan θ = 3/4, and runs 8 m along the ground. How high does it rise? The rise is opposite θ, the run is adjacent: h/8 = 3/4.",
-    "Una rampa sube con un ángulo de tan θ = 3/4, y avanza 8 m por el suelo. ¿Cuánto sube? La subida es opuesta a θ y lo que avanza es adyacente: h/8 = 3/4.");
+  await k.say("A ramp rises at an angle with tan θ = 3/4, and runs 8 m along the ground. How high does it rise? The rise is opposite θ, the run is adjacent: h/8 = 3/4.");
 
   eq = await k.morph(eq, at(await k.tex("h = 8 \\times \\frac{3}{4}", { size: 1.3 }), 3.6, 2.6));
   eq = await k.morph(eq, at(await k.tex("h = 6", { size: 1.3 }), 3.6, 2.6));
-  await k.say("Multiply both sides by 8: h = 6. The ramp rises 6 m. That is what trigonometry is for: from an angle and one side, find a side you cannot measure.",
-    "Multiplica los dos lados por 8: h = 6. La rampa sube 6 m. Para eso sirve la trigonometría: con un ángulo y un lado, hallar un lado que no puedes medir.");
+  await k.say("Multiply both sides by 8: h = 6. The ramp rises 6 m. That is what trigonometry is for: from an angle and one side, find a side you cannot measure.");
 }

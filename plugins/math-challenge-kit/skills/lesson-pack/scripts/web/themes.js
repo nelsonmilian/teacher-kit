@@ -11,6 +11,7 @@
   var LEVELS = ["practice", "stretch", "challenge"];
   var BODY_FONT = '"Lexend", "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif';
   var HEX = /^#[0-9A-Fa-f]{6}$/;
+  var CODE = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$/;   // a language code: en, es, ht, pt-BR
   var CHANGEABLE = ["base", "name", "accent", "accent2", "tint", "font", "emblem", "strip", "levels"];
   var FONT = /^[A-Za-z0-9][A-Za-z0-9 ]{1,39}$/;
 
@@ -184,11 +185,14 @@
     if (!THEMES[base]) { throw new Error("There is no theme '" + base + "'. Choose one of: " + Object.keys(THEMES).join(", ") + "."); }
     var theme = copy(THEMES[base]);
     if ("name" in spec) {
-      var nm = spec.name || {};
-      if (typeof nm.en !== "string" || typeof nm.es !== "string" || !nm.en.trim() || !nm.es.trim() || nm.en.length > 40 || nm.es.length > 40) {
-        throw new Error("The theme's name needs en and es, each up to 40 letters.");
-      }
-      theme.label = { en: nm.en, es: nm.es };
+      var nm = spec.name || {}, codes = Object.keys(nm);
+      if (!codes.length) { throw new Error("The theme's name needs a name in each of the pack's languages, such as en = \"Baking\"."); }
+      theme.label = {};
+      codes.forEach(function (code) {
+        if (!CODE.test(code)) { throw new Error("The theme's name is keyed by language code (en, es, ht, ...), not " + code + "."); }
+        if (typeof nm[code] !== "string" || !nm[code].trim() || nm[code].length > 40) { throw new Error("The theme's name in " + code + " must be up to 40 letters."); }
+        theme.label[code] = nm[code];
+      });
       theme.name = "custom";
     }
     if ("font" in spec) {
@@ -215,8 +219,9 @@
       if (LEVELS.indexOf(level) < 0) { throw new Error("The theme names a level '" + level + "'. The levels are: " + LEVELS.join(", ") + "."); }
       Object.keys(levels[level]).forEach(function (language) {
         var words = levels[level][language];
-        if ((language !== "en" && language !== "es") || typeof words !== "string" || !words.length || words.length > 30) {
-          throw new Error("Each level name needs en and es, each up to 30 letters (" + level + ").");
+        if (!CODE.test(language)) { throw new Error("A level name is keyed by language code (en, es, ht, ...), not " + language + "."); }
+        if (typeof words !== "string" || !words.length || words.length > 30) {
+          throw new Error("Each level name is up to 30 letters (" + level + ", " + language + ").");
         }
         theme.levels[level][language] = words;
       });

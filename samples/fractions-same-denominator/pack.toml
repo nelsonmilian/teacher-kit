@@ -1,5 +1,5 @@
 # Sample pack: adding and subtracting fractions that share a denominator.
-# The problems are original. The Spanish has not yet been read by a fluent speaker.
+# The problems are original.
 #
 # Each problem states its answer and carries a check: a few lines of Python that work the
 # answer out. The kit refuses to hand out a pack until every check agrees with its answer.
@@ -8,11 +8,9 @@ benchmarks = ["MA.4.FR.2.2"]
 
 [title]
 en = "Adding and subtracting with the same denominator"
-es = "Sumar y restar con el mismo denominador"
 
 [focus]
 en = "Adds the denominators as well as the numerators: 3/5 + 4/5 = 7/10."
-es = "Suma los denominadores además de los numeradores: 3/5 + 4/5 = 7/10."
 
 [example]
 answer = "1"
@@ -20,22 +18,15 @@ check = 'return F(2, 5).add(F(3, 5));'
 
 [example.unit]
 en = "mile"
-es = "milla"
 
 [example.text]
 en = "Ana walked 2/5 of a mile to the park and 3/5 of a mile home. How far did she walk in all?"
-es = "Ana caminó 2/5 de milla hasta el parque y 3/5 de milla de vuelta. ¿Cuánto caminó en total?"
 
 [example.steps]
 en = [
   '''Both distances are fifths of a mile, so count the fifths: \(2 + 3 = 5\) fifths.''',
   '''The bottom number stays 5, because the pieces are still fifths: \(\frac{2}{5} + \frac{3}{5} = \frac{5}{5}\).''',
   '''5 fifths make one whole: \(\frac{5}{5} = 1\).''',
-]
-es = [
-  '''Las dos distancias son quintos de milla, así que cuenta los quintos: \(2 + 3 = 5\) quintos.''',
-  '''El número de abajo sigue siendo 5, porque las piezas siguen siendo quintos: \(\frac{2}{5} + \frac{3}{5} = \frac{5}{5}\).''',
-  '''5 quintos forman un entero: \(\frac{5}{5} = 1\).''',
 ]
 
 [[problem]]
@@ -47,11 +38,9 @@ check = 'return F(3, 5).add(F(4, 5));'
 
 [problem.unit]
 en = "miles"
-es = "millas"
 
 [problem.text]
 en = "Maya ran 3/5 of a mile before school and 4/5 of a mile after school. How far did she run in all?"
-es = "Maya corrió 3/5 de milla antes de la escuela y 4/5 de milla después de la escuela. ¿Cuánto corrió en total?"
 
 [problem.hints]
 en = [
@@ -59,15 +48,9 @@ en = [
   "Count the fifths: 3 fifths and 4 more fifths.",
   "7 fifths is more than one whole mile. 5 fifths make 1 mile. How many fifths are left over?",
 ]
-es = [
-  "Las dos distancias se miden en quintos de milla. ¿Qué no cambia cuando juntas quintos?",
-  "Cuenta los quintos: 3 quintos y 4 quintos más.",
-  "7 quintos es más de una milla entera. 5 quintos forman 1 milla. ¿Cuántos quintos sobran?",
-]
 
 [problem.work]
 en = "Draw both distances on bars cut into fifths, then count the fifths."
-es = "Dibuja las dos distancias en barras partidas en quintos y cuenta los quintos."
 
 [[problem]]
 id = "p2"
@@ -83,11 +66,9 @@ return F(eighths, 8);
 
 [problem.unit]
 en = "feet"
-es = "pies"
 
 [problem.text]
 en = "A ribbon is 2 3/8 feet long. Ana cuts off 7/8 of a foot. How long is the ribbon now?"
-es = "Una cinta mide 2 3/8 pies de largo. Ana corta 7/8 de pie. ¿Cuánto mide la cinta ahora?"
 
 [problem.hints]
 en = [
@@ -95,15 +76,9 @@ en = [
   "Trade one whole foot for 8 eighths. How many eighths does the ribbon have in all?",
   "19 eighths take away 7 eighths leaves 12 eighths. Write that as a mixed number in simplest form.",
 ]
-es = [
-  "No puedes quitar 7 octavos de 3 octavos. ¿De dónde podrían salir más octavos?",
-  "Cambia un pie entero por 8 octavos. ¿Cuántos octavos tiene la cinta en total?",
-  "19 octavos menos 7 octavos son 12 octavos. Escríbelo como número mixto en su forma más simple.",
-]
 
 [problem.work]
 en = "Change 2 3/8 into eighths first, then take away."
-es = "Primero convierte 2 3/8 en octavos y luego resta."
 
 [[problem]]
 id = "p3"
@@ -123,7 +98,6 @@ return largest - smallest + 1;
 
 [problem.text]
 en = "Two fractions each have a denominator of 9. Each numerator is a whole number from 1 to 8. Their sum is exactly 1 1/9. How many different pairs of fractions are there? (4/9 with 6/9 is the same pair as 6/9 with 4/9.)"
-es = "Dos fracciones tienen denominador 9. Cada numerador es un número entero del 1 al 8. Su suma es exactamente 1 1/9. ¿Cuántos pares distintos de fracciones hay? (4/9 con 6/9 es el mismo par que 6/9 con 4/9.)"
 
 [problem.hints]
 en = [
@@ -131,12 +105,6 @@ en = [
   "The two numerators must add up to 10. Neither can be bigger than 8.",
   "List the pairs in order, starting with the smallest numerator that works: 2 and 8, then 3 and 7. Keep going until the pairs would repeat.",
 ]
-es = [
-  "Escribe 1 1/9 como una cantidad de novenos.",
-  "Los dos numeradores deben sumar 10. Ninguno puede ser mayor que 8.",
-  "Haz una lista ordenada de los pares, empezando por el numerador más pequeño que sirve: 2 y 8, luego 3 y 7. Sigue hasta que los pares se repitan.",
-]
 
 [problem.work]
 en = "Make an organized list of every pair of numerators that works."
-es = "Haz una lista ordenada de todos los pares de numeradores que sirven."

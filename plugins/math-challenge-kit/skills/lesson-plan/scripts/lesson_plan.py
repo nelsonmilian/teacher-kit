@@ -27,7 +27,7 @@ REFERENCE = HERE.parent / "reference"
 WEB = HERE / "web" if (HERE / "web").exists() else HERE.parent / "web"
 PARTS = ("core.js", "themes.js", "pages.js", "typeset.js", "checks.js", "plan.js")
 FONTS = "https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600&display=swap"
-LANGUAGES = ("en", "es")
+_CODE = re.compile(r"^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$")
 WHO = {"class": ("A class", "Una clase"), "group": ("A small group", "Un grupo pequeño"), "one": ("One student", "Un estudiante")}
 
 # The teaching methods a plan can follow. reference/teaching-methods.md says when each fits and where it comes from.
@@ -61,7 +61,7 @@ WORDS = {
            "ask": "Ask", "listen": "Listen for", "skills": "Skill map", "skillsNote": "Levels: 0 unaware, 1 heard of it, 2 can follow along, "
            "3 can do with help, 4 can do alone, 5 can teach it. A level is raised only after two separate checks, one of them from memory.",
            "target": "target", "mistakes": "Mistakes to watch for", "seen": "What you see", "move": "What to do",
-           "support": "Support", "stretch": "Stretch", "next": "What comes next", "check": "Quick check at the end", "answer": "Answer",
+           "support": "Support", "stretch": "Stretch", "next": "What comes next", "quickCheck": "Quick check at the end", "answer": "Answer",
            "checking": "Working the answer out.", "confirmed": "The answer was worked out by code when this page opened.",
            "notOk": "The answer could not be confirmed. Fix the plan's check before using it.",
            "method": "Method", "print": "To print, use your browser's Print command. Inside Claude, open the file in a browser tab first."},
@@ -70,11 +70,33 @@ WORDS = {
            "ask": "Pregunte", "listen": "Escuche si", "skills": "Mapa de habilidades", "skillsNote": "Niveles: 0 no lo conoce, 1 lo ha oído, "
            "2 lo sigue, 3 lo hace con ayuda, 4 lo hace solo, 5 lo puede enseñar. Un nivel sube solo tras dos comprobaciones separadas, una de memoria.",
            "target": "meta", "mistakes": "Errores que vigilar", "seen": "Lo que verá", "move": "Qué hacer",
-           "support": "Apoyo", "stretch": "Reto", "next": "Lo que sigue", "check": "Comprobación rápida al final", "answer": "Respuesta",
+           "support": "Apoyo", "stretch": "Reto", "next": "Lo que sigue", "quickCheck": "Comprobación rápida al final", "answer": "Respuesta",
            "checking": "Calculando la respuesta.", "confirmed": "Un programa calculó y comprobó la respuesta al abrir esta página.",
            "notOk": "No se pudo comprobar la respuesta. Corrija la comprobación del plan antes de usarlo.",
            "method": "Método", "print": "Para imprimir, use el comando Imprimir del navegador. Dentro de Claude, abra antes el archivo en una pestaña."},
 }
+# Every word a plan page can print, for the two languages the kit ships them in. A plan in any other language
+# gives its own in [words.<code>]: the page's words, plus the names of its method, its "who", the phases it uses
+# and the practices it names (each keyed by its id or code).
+BUILT_IN = {}
+for _i, _lang in enumerate(("en", "es")):
+    BUILT_IN[_lang] = {**WORDS[_lang], "language": ("English", "Español")[_i],
+                       "grade": ("Grade {} content", "Contenido de grado {}")[_i],
+                       "highSchool": ("High school content", "Contenido de bachillerato (high school)")[_i],
+                       **{key: pair[_i] for table in (METHODS, WHO, PHASES, PRACTICES) for key, pair in table.items()}}
+PAGE_WORDS = tuple(WORDS["en"]) + ("language", "grade", "highSchool")
+
+
+def needed_words(plan):
+    """The words this plan's page prints, in every language."""
+    used = [plan.get("method"), plan.get("who")] + [step.get("phase") for step in plan.get("step", [])] + list(plan.get("practices", []))
+    return list(dict.fromkeys(PAGE_WORDS + tuple(key for key in used if isinstance(key, str))))
+
+
+def word(plan, lang, key):
+    return (plan.get("words", {}).get(lang, {}) or {}).get(key) or BUILT_IN.get(lang, {}).get(key, "")
+
+
 # TOML turns \f, \b and \t in a double-quoted string into control characters, so "\frac" would become a form feed.
 _CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f]")
 _MATH = re.compile(r"\\\((.+?)\\\)", re.S)
@@ -112,8 +134,11 @@ def check(plan):
     """Return the plan if it holds together. Otherwise raise PlanError listing everything to fix."""
     wrong = []
     langs = plan.get("langs", ["en"])
-    if not langs or any(lang not in LANGUAGES for lang in langs):
-        wrong.append("langs must list en, es or both.")
+    if not isinstance(langs, list) or not 1 <= len(langs) <= 2:
+        wrong.append('langs lists the one or two languages the plan is in, such as langs = ["en"] or langs = ["es"].')
+        langs = ["en"]
+    elif not all(isinstance(lang, str) and _CODE.match(lang) for lang in langs):
+        wrong.append("langs: each entry is a language code, such as en, es, ht, pt or vi.")
         langs = ["en"]
 
     def text(value, where, many=False):
@@ -220,6 +245,16 @@ def check(plan):
     if stops:
         wrong.append(f"The plan has something that could identify a student or family ({', '.join(stops)}). Take it out.")
 
+    for lang in langs:
+        if lang in BUILT_IN:
+            continue
+        given = (plan.get("words") or {}).get(lang) or {}
+        missing = [key for key in needed_words(plan) if not (isinstance(given.get(key), str) and given[key].strip())]
+        if missing:
+            wrong.append(f"The kit does not ship its words in {lang}. Give them in [words.{lang}]; missing: {', '.join(missing)}.")
+        elif "{}" not in given["grade"]:
+            wrong.append(f"[words.{lang}] grade needs {{}} where the grade number goes.")
+
     if wrong:
         raise PlanError("\n".join(f"- {line}" for line in dict.fromkeys(wrong)))
     plan.setdefault("langs", ["en"])
@@ -263,7 +298,7 @@ def _rich(text):
 
 def _each(plan, pick, tag="span"):
     """One element per language, so the page can show English, Spanish or both."""
-    return "".join(f'<{tag} lang="{lang}">{pick(lang)}</{tag}>' for lang in plan["langs"])
+    return "".join(f'<{tag} lang="{lang}"{" class=\"l2\"" if i else ""}>{pick(lang)}</{tag}>' for i, lang in enumerate(plan["langs"]))
 
 
 def _t(value):
@@ -271,11 +306,7 @@ def _t(value):
 
 
 def _words(plan, key):
-    return _each(plan, lambda lang: html.escape(WORDS[lang][key]))
-
-
-def _pair(plan, pair):
-    return _each(plan, lambda lang: html.escape(pair[LANGUAGES.index(lang)]))
+    return _each(plan, lambda lang: html.escape(word(plan, lang, key)))
 
 
 def _lines(plan, value):
@@ -287,11 +318,11 @@ def body(plan):
     summaries = {b["code"]: b for b in reference["benchmarks"]}
     pdf = reference.get("source", {}).get("pdf", "")
     grade = plan.get("grade")
-    meta_en = [("High school content" if grade == 912 else f"Grade {grade} content") if grade else None,
-               WHO[plan["who"]][0], f"{plan['minutes']} min", METHODS[plan["method"]][0]]
-    meta_es = [("Contenido de bachillerato (high school)" if grade == 912 else f"Contenido de grado {grade}") if grade else None,
-               WHO[plan["who"]][1], f"{plan['minutes']} min", METHODS[plan["method"]][1]]
-    meta = _each(plan, lambda lang: " · ".join(html.escape(x) for x in (meta_en if lang == "en" else meta_es) if x))
+
+    def meta_in(lang):
+        level = (word(plan, lang, "highSchool") if grade == 912 else word(plan, lang, "grade").replace("{}", str(grade))) if grade else None
+        return [level, word(plan, lang, plan["who"]), f"{plan['minutes']} min", word(plan, lang, plan["method"])]
+    meta = _each(plan, lambda lang: " · ".join(html.escape(x) for x in meta_in(lang) if x))
 
     def section(key, inner, css=""):
         return f'<section class="plan-part {css}"><h2>{_words(plan, key)}</h2>{inner}</section>'
@@ -300,7 +331,7 @@ def body(plan):
         f'<li><a href="{html.escape(pdf)}#page={summaries[c]["page"]}" target="_blank" rel="noopener"><b>{c}</b></a> {html.escape(summaries[c]["summary"])}</li>'
         if c in summaries and summaries[c].get("page") else f"<li><b>{c}</b> {html.escape(summaries.get(c, {}).get('summary', ''))}</li>"
         for c in plan["benchmarks"]) + "</ul>"
-    practices = "<ul>" + "".join(f"<li><b>{c}</b> {_pair(plan, PRACTICES[c])}</li>" for c in plan["practices"]) + "</ul>"
+    practices = "<ul>" + "".join(f"<li><b>{c}</b> {_words(plan, c)}</li>" for c in plan["practices"]) + "</ul>"
 
     rows = []
     for step in plan["step"]:
@@ -310,7 +341,7 @@ def body(plan):
                 f"<li>{_rich(q)}</li>" for q in step["ask"][lang]) + "</ul>", "div") + "</div>"
         if "listen" in step:
             extra += f'<p class="listen"><b>{_words(plan, "listen")}</b> {_each(plan, _t(step["listen"]))}</p>'
-        rows.append(f'<tr><td class="min">{step["minutes"]} {_words(plan, "min")}</td><td class="phase">{_pair(plan, PHASES[step["phase"]])}</td>'
+        rows.append(f'<tr><td class="min">{step["minutes"]} {_words(plan, "min")}</td><td class="phase">{_words(plan, step["phase"])}</td>'
                     f'<td>{_each(plan, _t(step["do"]), "p")}{extra}</td></tr>')
     flow = f'<table class="flow"><tbody>{"".join(rows)}</tbody></table>'
 
@@ -327,8 +358,9 @@ def body(plan):
              f'<p id="kit-plan-status" class="status">{_words(plan, "checking")}</p>')
     toggle = ""
     if len(plan["langs"]) == 2:
-        toggle = ('<div class="kit-seg" role="group" aria-label="Language"><button type="button" data-lang="en">English</button>'
-                  '<button type="button" data-lang="es">Español</button><button type="button" data-lang="both">EN + ES</button></div>')
+        names = [(lang, word(plan, lang, "language")) for lang in plan["langs"]] + [("both", " + ".join(plan["langs"]).upper())]
+        toggle = ('<div class="kit-seg" role="group" aria-label="Language">' +
+                  "".join(f'<button type="button" data-lang="{code}">{html.escape(name)}</button>' for code, name in names) + "</div>")
     return f"""<div class="kit-wrap plan">
   <header class="kit-head"><div><h1>{_each(plan, _t(plan["title"]))}</h1><p class="meta">{meta}</p></div>{toggle}</header>
   <article class="plan-sheet">
@@ -345,7 +377,7 @@ def body(plan):
       {section("support", f'<p>{_each(plan, _t(plan["support"]))}</p>')}
       {section("stretch", f'<p>{_each(plan, _t(plan["stretch"]))}</p>')}
     </div>
-    {section("check", quick, "wide")}
+    {section("quickCheck", quick, "wide")}
     <div class="plan-grid">
       {section("benchmarks", benchmarks)}
       {section("practices", practices) if plan["practices"] else ""}
@@ -366,8 +398,9 @@ def _json_safe(text):
 
 def build(path, fragment=False):
     plan = load(path)
-    title = plan["title"].get("en") or plan["title"].get("es")
-    data = {"langs": plan["langs"], "words": {lang: WORDS[lang] for lang in plan["langs"]}, **quick_check(plan)}
+    title = plan["title"][plan["langs"][0]]
+    data = {"langs": plan["langs"], "words": {lang: {key: word(plan, lang, key) for key in ("checking", "confirmed", "notOk")}
+                                              for lang in plan["langs"]}, **quick_check(plan)}
     scripts = [f'<script id="kit-core">{_code_safe((WEB / "core.js").read_text(encoding="utf-8"))}</script>']
     scripts += [f"<script>{_code_safe((WEB / name).read_text(encoding='utf-8'))}</script>" for name in PARTS[1:]]
     head = "\n".join([
@@ -375,7 +408,9 @@ def build(path, fragment=False):
         '<link rel="preconnect" href="https://fonts.googleapis.com">',
         '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>',
         f'<link rel="stylesheet" href="{FONTS}">',
-        f"<style>{(WEB / 'app.css').read_text(encoding='utf-8')}\n{(WEB / 'plan.css').read_text(encoding='utf-8')}</style>",
+        f"<style>{(WEB / 'app.css').read_text(encoding='utf-8')}\n{(WEB / 'plan.css').read_text(encoding='utf-8')}\n"
+        + "".join(f':root[data-lang="{lang}"] .plan [lang]:not([lang="{lang}"]) {{ display: none; }}\n' for lang in plan["langs"])
+        + "</style>",
     ])
     page = "\n".join([body(plan), f'<script type="application/json" id="kit-plan">{_json_safe(json.dumps(data, ensure_ascii=False))}</script>', *scripts])
     if fragment:
