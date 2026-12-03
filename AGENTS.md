@@ -4,7 +4,7 @@
 
 Teacher Kit is a plugin for Codex and Claude. Math is its first subject component. `src/` contains Python validators, page builders, and the Node answer checker. `web/` holds the browser JavaScript and CSS. `reference/` contains standards data and the pack and plan format guides. `samples/` contains runnable lesson packs, plans, and story scripts. `docs/` holds screenshots and artwork, and `tools/` contains development scripts.
 
-Both hosts load `plugins/teacher-kit/skills/`. Keep the `.codex-plugin/` and `.claude-plugin/` manifest versions aligned. Edit subject skill instructions in `components/math/skills/` and the shared `kit-check` instructions in the plugin. New subjects can add `components/<subject>/skills/<skill>/SKILL.md` using unique skill names. Edit shared sources in `src/`, `web/`, or `reference/`, then run `python3 tools/sync_skills.py` to update the bundled copies. Use `--check` to verify synchronization.
+The portable Agent Plugins manifest and the Codex and Claude manifests share the skills in `plugins/teacher-kit/skills/`. Keep all three manifest names and versions aligned. Edit subject skill instructions in `components/math/skills/` and the shared `kit-check` instructions in the plugin. New subjects can add `components/<subject>/skills/<skill>/SKILL.md` using unique skill names. Edit shared sources in `src/`, `web/`, or `reference/`, then run `python3 tools/sync_skills.py` to update the bundled copies. Use `--check` to verify synchronization.
 
 ## Build and Test Commands
 
