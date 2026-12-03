@@ -1,5 +1,13 @@
 # Changelog
 
+## Development (no change to the plugin)
+
+- The browser tests run in one pinned build of chrome-headless-shell (158.0.8127.107), installed once with
+  `python3 tools/get_chrome.py` into `.cache/chrome`, which is never committed. It works the same on macOS and Linux
+  with no Chrome installed, and starts in about half a second where the Chrome app took eight. The browser suite now
+  takes about a minute instead of five. `KIT_CHROME` still picks another browser. Without a browser the tests fail
+  and say how to get one, instead of being skipped.
+
 ## 0.15.2
 
 - The paper look draws about five times faster. The grain pattern is made once per canvas instead of once per shape
