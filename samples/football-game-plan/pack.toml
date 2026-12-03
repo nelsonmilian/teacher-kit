@@ -31,6 +31,8 @@ en = [
 [[problem]]
 id = "p1"
 level = "practice"
+form = "direct"
+trap = 'return 3 + (20 - 4);'   # adds the same 16 to both
 answer = "15"
 check = 'return F(20, 4).mul(3);'
 cross_check = '''
@@ -62,6 +64,8 @@ en = "Write the ratio as a fraction with n for the unknown, then find the multip
 [[problem]]
 id = "p2"
 level = "practice"
+form = "direct"
+trap = 'return 2 + (18 - 3);'   # adds the same 15 to both
 answer = "12"
 check = 'return F(18, 3).mul(2);'
 cross_check = '''
@@ -89,6 +93,7 @@ en = "Make a ratio table and write the multiplier you used."
 [[problem]]
 id = "p3"
 level = "practice"
+form = "direct"
 answer = "3"
 check = 'return F(12).div(F(16, 4));'
 cross_check = 'for (var made = 0; made < 5; made++) { if (F(made, 4).eq(F(12, 16))) { return made; } }'
@@ -112,6 +117,8 @@ en = "Write the division you used to scale the tries down."
 [[problem]]
 id = "p4"
 level = "stretch"
+form = "direct"
+trap = 'return 42 + (10 - 6);'   # 4 more carries, so 4 more yards
 answer = "70"
 check = 'return F(42, 6).mul(10);'
 cross_check = '''
@@ -143,6 +150,7 @@ en = "Find the yards for one carry first, then for 10 carries."
 [[problem]]
 id = "p5"
 level = "stretch"
+form = "compare"
 answer = "Lila"
 check = 'return F(18, 30).gt(F(20, 35)) ? "Lila" : "Omar";'
 cross_check = '''
@@ -170,6 +178,7 @@ en = "Compare both quarterbacks out of the same number of passes."
 [[problem]]
 id = "p6"
 level = "challenge"
+form = "backwards"
 answer = "96"
 check = '''
 // Running and passing differ by 5 - 3 = 2 parts, and those 2 parts are 24 plays.

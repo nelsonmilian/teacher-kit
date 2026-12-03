@@ -225,11 +225,36 @@
       }
       var result = run(problem[name]);
       if (result.error) { notes.push(name + " could not be used. " + result.error); return; }
-      var worked = result.value;
-      if (typeof worked === "object" && worked && "n" in worked && !(worked instanceof F)) { worked = F(BigInt(worked.n), BigInt(worked.d)); }
+      var worked = revive(result.value);
       if (!same(stated, worked)) { notes.push("The pack states " + stated + " but " + name + " gives " + worked + "."); }
     });
-    return { id: problem.id, ok: notes.length === 0, notes: notes };
+    var out = { id: problem.id, ok: false, notes: notes };
+    if (problem.trap) { trapped(problem, stated, run, out); }
+    out.ok = notes.length === 0;
+    return out;
+  }
+
+  // A value from an interpreter or a worker may have lost its F methods; make it an F again.
+  function revive(value) {
+    if (typeof value === "object" && value && "n" in value && !(value instanceof F)) { return F(BigInt(value.n), BigInt(value.d)); }
+    return value;
+  }
+
+  // The trap works out the answer a student with the gap would give. It must differ from the right answer,
+  // or the problem cannot show whether the gap has closed. The result carries it, shown, for the key.
+  function trapped(problem, stated, run, out) {
+    if (onlyRestates(problem.trap)) {
+      out.notes.push("trap only writes the wrong answer down. It has to work it out the way a student with the gap would.");
+      return;
+    }
+    var result = run(problem.trap);
+    if (result.error) { out.notes.push("trap could not be used. " + result.error); return; }
+    var wrong = revive(result.value);
+    if (same(stated, wrong)) {
+      out.notes.push("The trap gives the right answer, " + wrong + ", so this problem cannot show the gap. Change the numbers so the gap leads somewhere else.");
+      return;
+    }
+    try { out.trap = show(wrong, problem.show_as); } catch (error) { out.trap = show(wrong); }
   }
 
   // Every problem, and the worked example at the top of the worksheet, which is checked like the rest.

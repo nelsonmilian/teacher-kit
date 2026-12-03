@@ -17,6 +17,8 @@ from pathlib import Path
 
 REFERENCE = Path(__file__).resolve().parent.parent / "reference"
 LEVELS = ("practice", "stretch", "challenge")
+# The forms a problem can take, so a set asks the same idea in different ways. reference/pack-format.md says what each is.
+FORMS = ("direct", "missing", "backwards", "compare", "mistake", "always", "cases", "most", "pattern")
 # The built-in themes. web/themes.js defines them; a test keeps the two lists the same.
 THEMES = ("classic", "football", "soccer")
 THEME_SETTINGS = ("base", "name", "accent", "accent2", "tint", "font", "emblem", "strip", "levels")
@@ -80,7 +82,7 @@ BUILT_IN = ("en", "es")
 # a test keeps the two lists the same.
 WORDS = ("worksheet", "key", "name", "date", "answer", "hint", "gap", "grade", "highSchool", "benchmarks", "solution",
          "glance", "example", "showWork", "directions", "confirmed", "language", "practice", "stretch", "challenge",
-         "score", "theme")
+         "score", "theme", "trap")
 _CODE = re.compile(r"^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$")
 # TOML turns \f, \b and \t in a double-quoted string into control characters, so "\frac" would silently become
 # a form feed followed by "rac". Any of these in a pack's text means LaTeX was written in the wrong kind of string.
@@ -140,6 +142,24 @@ def _check_langs(pack):
     return langs
 
 
+def _check_mix(pack, problems):
+    """Enough different forms in any set; and in a pack aimed at a gap, every level and two problems that catch it."""
+    forms = sorted({problem["form"] for problem in problems})
+    needed = min(3, len(problems))
+    if len(forms) < needed:
+        raise PackError(f"The problems use only {len(forms)} form{'s' if len(forms) != 1 else ''}: {', '.join(forms)}. "
+                        f"Use at least {needed} different forms, so the idea is met in different ways.")
+    if not pack.get("focus"):
+        return
+    for level in LEVELS:
+        if not any(problem["level"] == level for problem in problems):
+            raise PackError(f"The pack names a gap in focus but has no {level} problem. A pack aimed at a gap rises "
+                            f"through practice, stretch and challenge.")
+    if sum(1 for problem in problems if "trap" in problem) < 2:
+        raise PackError("The pack names a gap in focus, so at least two problems need a trap: code that works out the "
+                        "answer a student with the gap would give. The page checks that it differs from the right answer.")
+
+
 def check(pack, name="pack"):
     """Raise PackError with a reason when the pack is not usable. Return the pack, with answers as text."""
     langs = _check_langs(pack)
@@ -164,6 +184,12 @@ def check(pack, name="pack"):
         if isinstance(problem["answer"], float):
             raise PackError(f"Problem {pid}: write the answer in quotes, \"{problem['answer']}\", so it is read exactly.")
         problem["answer"] = str(problem["answer"])
+        if "form" not in problem:
+            raise PackError(f"Problem {pid} has no form. Give one of: {', '.join(FORMS)}.")
+        if problem["form"] not in FORMS:
+            raise PackError(f"Problem {pid} has form {problem['form']!r}. Use one of: {', '.join(FORMS)}.")
+        if "trap" in problem and not (isinstance(problem["trap"], str) and problem["trap"].strip()):
+            raise PackError(f"Problem {pid}: trap is code that works out the answer the gap gives, such as 'return F(3 + 4, 5 + 5);'.")
         for language in langs:
             if not problem.get("text", {}).get(language):
                 raise PackError(f"Problem {pid} has no text in {language}.")
@@ -173,6 +199,7 @@ def check(pack, name="pack"):
         for language in langs:
             if not isinstance(work.get(language), str) or not work[language].strip():
                 raise PackError(f"Problem {pid} needs a work line in {language}: what work to show, such as \"Make a ratio table.\"")
+    _check_mix(pack, problems)
     example = pack.get("example")
     if not isinstance(example, dict) or not example.get("text") or not example.get("steps"):
         raise PackError("The pack needs a worked example: an [example] table with answer, check, text and steps, "

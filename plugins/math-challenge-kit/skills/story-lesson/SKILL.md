@@ -36,8 +36,9 @@ python3 ${CLAUDE_SKILL_DIR}/scripts/lookup.py benchmark WORDS --grade N
 python3 ${CLAUDE_SKILL_DIR}/scripts/lookup.py topic WORDS
 ```
 
-Use only codes the lookup returned. Write the worked example, a work line on every problem, and at least two
-problems where the misconception gives a believable wrong answer.
+Use only codes the lookup returned. Write the worked example, a work line and a `form` on every problem (at
+least three different forms), a problem at each level, and at least two problems with a `trap`: code that works
+out the believable wrong answer the misconception gives. `reference/pack-format.md` shows both.
 
 ## 3. Find the thing in the world that is the math
 

@@ -118,10 +118,21 @@
       if (!ok && !unchecked) { box.innerHTML = '<p class="kit-bad">' + ui("notOk") + "</p>"; return; }
       var note = '<p class="kit-sheet-note">' + ui(kind === "worksheet" ? "sheetNote" : "keyNote") + "</p>";
       if (unchecked && kind === "worksheet") { note += '<p class="kit-sheet-note kit-bad">' + ui("cannotCheck") + "</p>"; }
-      try { box.innerHTML = note + (kind === "worksheet" ? Pages.worksheet(pack, state.lang) : Pages.answerKey(pack, state.lang)); }
+      try { box.innerHTML = note + (kind === "worksheet" ? Pages.worksheet(pack, state.lang) : Pages.answerKey(pack, state.lang, traps())); }
       catch (error) { box.innerHTML = '<p class="kit-bad">' + Pages.esc(error.message) + "</p>"; return; }
       typesetIn(box).then(function () { box.dataset.typeset = "done"; root.dataset.kitTypeset = "done"; });
     });
+  }
+
+  // What the gap gives on each problem with a trap, worked out by the checks, for the key.
+  function traps() {
+    var out = {};
+    (checks || []).forEach(function (r) { if (r.trap !== undefined) { out[r.id] = r.trap; } });
+    return out;
+  }
+  function formOf(id) {
+    var problem = (pack.problem || []).filter(function (p) { return p.id === id; })[0];
+    return problem && problem.form ? " · " + Pages.esc(problem.form) : "";
   }
 
   function checkReport() {
@@ -131,7 +142,9 @@
       var ok = checks.every(function (r) { return r.ok; });
       parts.push('<p class="' + (ok ? "kit-ok" : "kit-bad") + '">' + (ok ? ui("allOk") : ui("notOk")) + "</p>");
       parts.push('<ul class="kit-list">' + checks.map(function (r) {
-        return '<li class="' + (r.ok ? "ok" : "bad") + '"><b>' + Pages.esc(r.id) + "</b> " + (r.ok ? "confirmed" : Pages.esc(r.notes.join(" "))) + "</li>";
+        var trap = r.ok && r.trap !== undefined ? "; the gap gives " + Pages.esc(r.trap) : "";
+        return '<li class="' + (r.ok ? "ok" : "bad") + '"><b>' + Pages.esc(r.id) + "</b>" + formOf(r.id) + " " +
+          (r.ok ? "confirmed" + trap : Pages.esc(r.notes.join(" "))) + "</li>";
       }).join("") + "</ul>");
     }
     if (lessonFn && player) {

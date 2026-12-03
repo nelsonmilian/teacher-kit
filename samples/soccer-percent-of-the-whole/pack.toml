@@ -30,6 +30,8 @@ en = [
 [[problem]]
 id = "p1"
 level = "practice"
+form = "direct"
+trap = 'var percent = 25, shots = 40; return F(percent);'   # reads 25% as 25 goals
 answer = "10"
 check = 'return F(25, 100).mul(40);'
 cross_check = '''
@@ -59,6 +61,8 @@ en = "Write the percent as a fraction first, then find that part of 40."
 [[problem]]
 id = "p2"
 level = "practice"
+form = "direct"
+trap = 'var saves = 15, shots = 20; return F(saves, 100);'   # reads 15 saves as 15%
 answer = "3/4"
 show_as = "percent"
 check = '''
@@ -87,6 +91,8 @@ en = "Write the saves as a fraction of the shots, then make the bottom 100."
 [[problem]]
 id = "p3"
 level = "practice"
+form = "direct"
+trap = 'var percent = 60, minutes = 90; return F(percent);'   # reads 60% as 60 minutes
 answer = "54"
 check = 'return F(60, 100).mul(90);'
 cross_check = '''
@@ -113,6 +119,8 @@ en = "Find 10% of 90 first, then build up to 60%."
 [[problem]]
 id = "p4"
 level = "stretch"
+form = "compare"
+trap = 'return 10 > 7 ? "Leo" : "Ana";'   # compares the counts, not the percents
 answer = "Ana"
 check = 'return F(7, 10).gt(F(10, 15)) ? "Ana" : "Leo";'
 cross_check = '''
@@ -140,6 +148,7 @@ en = "Write each player's kicks as a percent, or compare them out of the same nu
 [[problem]]
 id = "p5"
 level = "stretch"
+form = "backwards"
 answer = "20"
 check = 'return F(12).div(F(60, 100));'
 cross_check = '''
@@ -166,6 +175,7 @@ en = "Find how many games 10% is, then the whole 100%."
 [[problem]]
 id = "p6"
 level = "challenge"
+form = "direct"
 answer = "29"
 check = '''
 // A league gives 3 points for a win, 1 for a draw and 0 for a loss.

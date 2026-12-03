@@ -32,6 +32,8 @@ en = [
 [[problem]]
 id = "p1"
 level = "practice"
+form = "direct"
+trap = 'return F(3 + 4, 5 + 5);'   # adds the denominators too
 answer = "1 2/5"
 show_as = "mixed"
 check = 'return F(3, 5).add(F(4, 5));'
@@ -55,12 +57,14 @@ en = "Draw both distances on bars cut into fifths, then count the fifths."
 [[problem]]
 id = "p2"
 level = "stretch"
-answer = "1 1/2"
+form = "backwards"
+trap = 'return F(1).add(F(5 + 7, 8 + 8));'   # adds the denominators too
+answer = "2 1/2"
 show_as = "mixed"
-check = 'return F(2).add(F(3, 8)).sub(F(7, 8));'
+check = 'return F(1).add(F(5, 8)).add(F(7, 8));'
 cross_check = '''
 // A second way: turn everything into eighths and count them.
-var eighths = 2 * 8 + 3 - 7;
+var eighths = 1 * 8 + 5 + 7;
 return F(eighths, 8);
 '''
 
@@ -68,21 +72,22 @@ return F(eighths, 8);
 en = "feet"
 
 [problem.text]
-en = "A ribbon is 2 3/8 feet long. Ana cuts off 7/8 of a foot. How long is the ribbon now?"
+en = "Ana cuts 7/8 of a foot off a ribbon. Now the ribbon is 1 5/8 feet long. How long was it before she cut it?"
 
 [problem.hints]
 en = [
-  "You cannot take 7 eighths from 3 eighths. Where could more eighths come from?",
-  "Trade one whole foot for 8 eighths. How many eighths does the ribbon have in all?",
-  "19 eighths take away 7 eighths leaves 12 eighths. Write that as a mixed number in simplest form.",
+  "The ribbon was longer before Ana cut it. Do you add or take away to get back to it?",
+  "Put the piece back: add 7/8 of a foot to 1 5/8 feet. All the pieces are eighths.",
+  "5 eighths and 7 eighths make 12 eighths, which is 1 whole and 4 eighths. Add that to the 1 foot and write it in simplest form.",
 ]
 
 [problem.work]
-en = "Change 2 3/8 into eighths first, then take away."
+en = "Draw what is left and the piece cut off on one bar of eighths."
 
 [[problem]]
 id = "p3"
 level = "challenge"
+form = "cases"
 answer = "4"
 check = '''
 // First way: try every pair of numerators and keep the pairs that work.

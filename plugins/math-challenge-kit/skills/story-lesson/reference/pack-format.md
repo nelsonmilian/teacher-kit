@@ -47,9 +47,11 @@ en = ['Write the ratio as a fraction: \(\frac{2}{3} = \frac{c}{15}\).', 'Find wh
 [[problem]]
 id = "p1"
 level = "practice"                 # practice, stretch or challenge
+form = "direct"                    # what kind of problem it is. See "Forms" below
 answer = "6"                       # a whole number, a/b, a mixed number "1 2/5", a decimal "0.75", or words
 show_as = "integer"                # optional: integer, fraction, mixed, decimal, money, percent, text
 check = 'return F(9, 3).mul(2);'   # JavaScript that works the answer out and returns it
+trap = 'return 2 + (9 - 3);'       # the answer the gap gives: 6 more eggs, so 6 more cups. See "Traps" below
 cross_check = '''
 // A second way: count batches of 3 eggs until there are 9.
 var cups = 0;
@@ -71,6 +73,41 @@ en = "Make a ratio table and write the multiplier you used."
 
 [problem.solution]                 # optional: one way to solve it, for the key
 en = '9 eggs is 3 groups of 3 eggs. Each group takes 2 cups, so \(3 \times 2 = 6\) cups.'
+
+[[problem]]
+id = "p2"
+level = "stretch"
+form = "missing"
+answer = "12"
+check = 'return F(8, 2).mul(3);'
+trap = 'return 3 + (8 - 2);'           # 6 more cups, so 6 more eggs
+[problem.unit]
+en = "eggs"
+[problem.text]
+en = "A big batch of the same recipe uses 8 cups of flour. How many eggs go in it?"
+[problem.hints]
+en = ["How many groups of 2 cups are in 8 cups?", "Each group of 2 cups needs its own 3 eggs.", "There are 4 groups. What is 4 groups of 3 eggs?"]
+[problem.work]
+en = "Make a ratio table from 2 cups and 3 eggs up to 8 cups."
+
+[[problem]]
+id = "p3"
+level = "challenge"
+form = "compare"
+answer = "Rosa"
+show_as = "text"
+check = 'return F(4, 6).gt(F(5, 8)) ? "Rosa" : F(5, 8).gt(F(4, 6)) ? "Theo" : "Same";'
+cross_check = '''
+// A second way: make both recipes for 24 eggs and compare the flour.
+var rosa = 4 * (24 / 6), theo = 5 * (24 / 8);
+return rosa > theo ? "Rosa" : theo > rosa ? "Theo" : "Same";
+'''
+[problem.text]
+en = "Rosa's batter uses 4 cups of flour for 6 eggs. Theo's uses 5 cups of flour for 8 eggs. Whose batter has more flour for each egg? Answer Rosa, Theo or Same."
+[problem.hints]
+en = ["More flour in all does not mean more flour for each egg.", "Make both recipes for the same number of eggs.", "For 24 eggs, Rosa needs 16 cups. How many does Theo need?"]
+[problem.work]
+en = "Scale both recipes to the same number of eggs, then compare the flour."
 ```
 
 ## Languages
@@ -110,11 +147,58 @@ stretch = "Yon ti pa anplis"
 challenge = "Defi"
 score = "Pwen"
 theme = "Klasik"                   # the look's name, unless the theme names it
+trap = "Ak erè a"                  # on the key, before the answer the gap gives
 ```
 
 Write each language as a fluent teacher in it would: natural classroom language, the same numbers and
 units, and the words students there use for the math. Tell the teacher which languages were written by
 you and not yet read by a fluent speaker.
+
+## How many problems, and what mix
+
+Six is the usual set: three `practice`, two `stretch` and one `challenge`. Ask the teacher if they want
+a different number or mix.
+
+- **A pack aimed at a gap,** one with `[focus]`, needs at least one problem at each level, rising from
+  `practice` (the idea used directly) through `stretch` (an extra step or an awkward number) to
+  `challenge` (reasoning about the idea itself). Two of its problems at least need a trap.
+- **A challenge set** aims at no gap: leave out `[focus]`. Its problems may all be `challenge`.
+
+## Forms
+
+Every problem names its `form`: the kind of question it asks. Asking the same idea in different
+forms shows whether a student has the idea or only a routine. A set uses at least three different
+forms (or as many as it has problems, if fewer than three).
+
+| `form` | The problem asks the student to | Example |
+| --- | --- | --- |
+| `direct` | use the idea straight on | 3/5 + 4/5 = ? |
+| `missing` | find a missing number | 1/4 + ? = 5/8 |
+| `backwards` | start from the result and work back to the start | after cutting off 7/8 ft, 1 5/8 ft is left: how long was it? |
+| `compare` | say which is more, or whether two are the same | whose paint is the darker blue? |
+| `mistake` | find out whether someone's work is right, and fix it | Diego says 23 × 4 = 812. Is he right? |
+| `always` | say whether something is always, sometimes or never true | is a fraction times a whole number always bigger? |
+| `cases` | count or list every case | how many pairs of ninths add to 1 1/9? |
+| `most` | find the largest or the smallest possible | the most paint that can be mixed in that shade |
+| `pattern` | find the rule and use it | the 10th figure in a growing pattern |
+
+The Checks tab lists each problem's form.
+
+## Traps
+
+A trap is a check for the wrong answer: JavaScript that works out the answer a student **with the
+gap** would give, the same way they would. The page runs it with the other checks and confirms it
+differs from the right answer. If it does not, the problem cannot show whether the gap has closed,
+and the page says so: change the numbers until the gap leads somewhere else.
+
+```
+trap = 'return F(3 + 4, 5 + 5);'      # adds the denominators too: 3/5 + 4/5 = 7/10
+trap = 'return 3 + (20 - 4);'         # adds the same 16 to both parts of the ratio
+```
+
+The answer key prints what each trap gives under the right answer ("The gap gives: 7/10"), so the
+teacher knows what that answer means when it turns up. A trap may not simply write the wrong answer
+down, as with checks.
 
 ## Show what is wanted
 
@@ -161,7 +245,10 @@ A check is JavaScript that **works the answer out** from the numbers in the prob
 
 ## Rules the page and the scripts enforce
 
-- Every problem needs `id`, `level`, `answer` and `check`. Ids must differ.
+- Every problem needs `id`, `level`, `form`, `answer` and `check`. Ids must differ.
+- A set uses at least three different forms, or one per problem when it has fewer than three.
+- A pack with `[focus]` has a problem at each level, and at least two problems with a trap.
+  Every trap gives a different answer from the right one.
 - Every problem has text, a `work` line and exactly three hints in each of the pack's languages.
 - The pack has a worked example with text and two to five steps in each language, and its answer checks.
 - `langs` is one or two language codes. A language other than English or Spanish has a complete `[words.<code>]` table.

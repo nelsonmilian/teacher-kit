@@ -19,6 +19,7 @@ en = ["Find the hypotenuse: the longest side, across from the square corner. It 
 [[problem]]
 id = "p1"
 level = "practice"
+form = "direct"
 answer = "10"
 show_as = "integer"
 check = 'return Math.max(6, 8, 10);'
@@ -32,6 +33,8 @@ en = "Draw the triangle, mark the square corner, and label the hypotenuse H."
 [[problem]]
 id = "p2"
 level = "practice"
+form = "direct"
+trap = 'return F(8).div(10);'   # takes the side next to the angle for the opposite
 answer = "3/5"
 show_as = "fraction"
 check = 'return F(6).div(10);'
@@ -45,6 +48,8 @@ en = "Label O, A and H on your drawing, then write the fraction and simplify."
 [[problem]]
 id = "p3"
 level = "practice"
+form = "direct"
+trap = 'return F(6).div(10);'   # takes the side across from the angle for the adjacent
 answer = "4/5"
 show_as = "fraction"
 check = 'return F(8).div(10);'
@@ -58,6 +63,8 @@ en = "Write the fraction from your labels and simplify."
 [[problem]]
 id = "p4"
 level = "stretch"
+form = "direct"
+trap = 'return F(12).div(5);'   # swaps opposite and adjacent
 answer = "5/12"
 show_as = "fraction"
 check = 'return F(5).div(12);'
@@ -71,6 +78,8 @@ en = "Draw the triangle, label O, A and H, then write \\(\\tan\\theta\\)."
 [[problem]]
 id = "p5"
 level = "stretch"
+form = "missing"
+trap = 'return F(20).div(F(1, 4));'   # divides by the tangent instead of multiplying
 answer = "5"
 show_as = "integer"
 check = 'return F(20).mul(F(1, 4));'
@@ -86,6 +95,7 @@ en = "Sketch the ramp as a right triangle, mark \\(\\theta\\), and write the tan
 [[problem]]
 id = "p6"
 level = "challenge"
+form = "backwards"
 answer = "12"
 show_as = "integer"
 check = 'return F(15).mul(F(4, 5));'

@@ -145,7 +145,7 @@ const HT_WORDS = {
   gap: "Sa fèy sa a travay", grade: "Kontni klas {}", highSchool: "Kontni lekòl segondè", benchmarks: "Referans B.E.S.T. Florid",
   solution: "Yon fason pou rezoud li", glance: "Repons yo an rezime", example: "Men kijan", showWork: "Montre travay ou:",
   directions: "Montre travay ou nan griy ki anba chak pwoblèm.", confirmed: "Yon pwogram verifye chak repons.",
-  practice: "Pratik", stretch: "Yon ti pa anplis", challenge: "Defi", score: "Pwen", theme: "Klasik"
+  practice: "Pratik", stretch: "Yon ti pa anplis", challenge: "Defi", score: "Pwen", theme: "Klasik", trap: "Ak erè a"
 };
 // The same pack with Haitian Creole in place of Spanish (the words here are for the test, not for a classroom).
 const HAITIAN = JSON.parse(JSON.stringify(PACK, (k, v) =>
@@ -187,4 +187,15 @@ test("the theme's own level names win over the plain ones, in every language the
   const pack = { ...HAITIAN, theme: "football" };
   assert.ok(sheet("en", pack).includes("Warm-up"));
   assert.ok(sheet("ht", pack).includes("Pratik"));     // football has no Haitian names, so the pack's own words
+});
+
+test("the key says what answer the gap gives, from the checked trap, and the worksheet never does", () => {
+  const traps = { p1: "7/10" };
+  const shown = P.answerKey(PACK, "en", traps);
+  assert.match(shown, /The gap gives/);
+  assert.ok(shown.includes(tex("\\frac{7}{10}")), "the trap answer is typeset like an answer");
+  assert.equal(shown.match(/The gap gives/g).length, 1, "only the problem that has a trap");
+  assert.match(P.answerKey(PACK, "es", traps), /El error da/);
+  assert.ok(!P.worksheet(PACK, "en").includes("The gap gives"));
+  assert.ok(!key("en").includes("The gap gives"), "no traps given, none printed");
 });

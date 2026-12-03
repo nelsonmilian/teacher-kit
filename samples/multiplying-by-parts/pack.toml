@@ -36,6 +36,8 @@ en = ["Split 28 into its tens and ones: 20 and 8.", "Multiply each part by 3: \\
 [[problem]]
 id = "p1"
 level = "practice"
+form = "direct"
+trap = 'return Number(String(1 * 5) + String(7 * 5));'   # writes 5 and 35 side by side
 answer = "85"
 show_as = "integer"
 check = 'return F(10).mul(5).add(F(7).mul(5));'
@@ -49,6 +51,8 @@ en = "Draw an area model with a part for the tens and a part for the ones."
 [[problem]]
 id = "p2"
 level = "practice"
+form = "direct"
+trap = 'return Number(String(4 * 3) + String(6 * 3));'   # writes 12 and 18 side by side
 answer = "138"
 show_as = "integer"
 check = 'return F(40).mul(3).add(F(6).mul(3));'
@@ -62,6 +66,8 @@ en = "Write the two partial products, then their sum."
 [[problem]]
 id = "p3"
 level = "practice"
+form = "direct"
+trap = 'return Number(String(3 * 6) + String(4 * 6));'   # writes 18 and 24 side by side
 answer = "204"
 show_as = "integer"
 check = 'return F(30).mul(6).add(F(4).mul(6));'
@@ -75,6 +81,8 @@ en = "Write an estimate, then draw the area model and add the parts."
 [[problem]]
 id = "p4"
 level = "stretch"
+form = "mistake"
+trap = 'return String(2 * 4) + String(3 * 4) === "812" ? "Yes" : "No";'   # does what Diego did, so agrees
 answer = "No"
 show_as = "text"
 check = '''
@@ -91,21 +99,26 @@ en = "Write an estimate, then find the real product."
 [[problem]]
 id = "p5"
 level = "stretch"
-answer = "376"
-show_as = "integer"
-check = 'return F(40).mul(8).add(F(7).mul(8));'
-[problem.unit]
-en = "chairs"
+form = "compare"
+trap = 'return Number(String(4 * 8) + String(7 * 8)) >= 400 ? "Yes" : "No";'   # gets 3256 chairs
+answer = "No"
+show_as = "text"
+check = '''
+var chairs = F(40).mul(8).add(F(7).mul(8));
+return chairs.ge(400) ? "Yes" : "No";
+'''
 [problem.text]
-en = "A school hall has 8 rows of chairs with 47 chairs in each row. How many chairs are there?"
+en = "A school hall has 8 rows of chairs with 47 chairs in each row. 400 people are coming to the school play. Are there enough chairs? Answer Yes or No."
 [problem.hints]
-en = ["You need \\(47 \\times 8\\).", "Split 47 into 40 and 7.", "Find \\(40 \\times 8\\) and \\(7 \\times 8\\), then add."]
+en = ["First you need \\(47 \\times 8\\).", "Split 47 into 40 and 7.", "Find \\(40 \\times 8\\) and \\(7 \\times 8\\), add them, then compare with 400."]
 [problem.work]
-en = "Draw the area model and label each part."
+en = "Draw the area model, label each part, then compare the total with 400."
 
 [[problem]]
 id = "p6"
 level = "challenge"
+form = "direct"
+trap = 'return Number(String(2 * 6) + String(6 * 6) + String(8 * 6));'   # writes 12, 36 and 48 side by side
 answer = "1608"
 show_as = "integer"
 check = 'return F(200).mul(6).add(F(60).mul(6)).add(F(8).mul(6));'

@@ -40,7 +40,7 @@ for (const path of process.argv.slice(plans ? 3 : 2)) {
   const results = Core.checkPack(pack, sandboxed);
   console.log(path);
   for (const r of results) {
-    console.log(`  ${r.ok ? "ok  " : "FAIL"}  ${r.id}`);
+    console.log(`  ${r.ok ? "ok  " : "FAIL"}  ${r.id}${r.trap !== undefined ? `   (the gap gives ${r.trap})` : ""}`);
     for (const note of r.notes) console.log(`        ${note}`);
   }
   const wrong = results.filter((r) => !r.ok).length;

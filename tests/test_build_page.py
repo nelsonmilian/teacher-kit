@@ -31,6 +31,7 @@ es = ["15 son 5 grupos de 3.", "5 grupos de 2 son 10."]
 [[problem]]
 id = "p1"
 level = "practice"
+form = "direct"
 answer = "15"
 check = "return F(20, 4).mul(3);"
 [problem.text]
