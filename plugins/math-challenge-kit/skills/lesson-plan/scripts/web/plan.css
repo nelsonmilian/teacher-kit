@@ -1,0 +1,47 @@
+/* The lesson-plan page. The plan sits on a sheet of paper, in light and dark alike, and prints on about two pages. */
+:root[data-lang="en"] [lang="es"], :root[data-lang="es"] [lang="en"] { display: none; }
+:root[data-lang="both"] .plan [lang="es"] { color: #4E5A53; font-style: italic; }
+:root[data-lang="both"] .plan span[lang="es"]::before { content: " / "; font-style: normal; }
+:root[data-lang="both"] .plan p[lang="es"], :root[data-lang="both"] .plan div[lang="es"] { margin-top: .15rem; }
+:root[data-lang="both"] .plan .kit-head span[lang="es"]::before { content: ""; }
+:root[data-lang="both"] .plan h1 span[lang="es"] { display: block; font-size: .7em; }
+.plan .kit-head h1 { color: var(--kit-fg); }
+.plan .kit-head .meta { font-size: .95rem; }
+.plan-sheet { background: #FFFFFF; color: #17201B; border-radius: 12px; padding: clamp(1rem, 3vw, 2rem);
+  box-shadow: 0 1px 3px rgba(0,0,0,.08); display: flex; flex-direction: column; gap: 1.1rem; }
+.plan-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr)); gap: 1.1rem 1.6rem; }
+.plan-part h2 { margin: 0 0 .35rem; font: 600 .8rem/1.2 "Lexend", sans-serif; letter-spacing: .06em; text-transform: uppercase; color: #1D6B43; }
+.plan-part h2 span[lang="es"]::before { content: " / "; }
+.plan-part p { margin: 0; }
+.plan-part ul { margin: 0; padding-left: 1.2rem; }
+.plan-part li + li { margin-top: .2rem; }
+.plan-part a { color: #2C64A8; }
+.plan .goal { font-size: 1.15rem; font-weight: 500; }
+.flow { width: 100%; border-collapse: collapse; }
+.flow td { vertical-align: top; padding: .6rem .5rem; border-top: 1px solid #D5DDD8; }
+.flow tr:first-child td { border-top: 0; }
+.flow .min { white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 600; width: 4.5rem; }
+.flow .phase { width: 9.5rem; font-weight: 500; color: #1D6B43; }
+.flow .ask, .flow .listen { margin-top: .4rem; font-size: .95rem; }
+.flow .ask ul { margin: .15rem 0 0; }
+.flow .ask li { font-style: italic; }
+.skills { border-collapse: collapse; width: 100%; }
+.skills td { padding: .3rem .5rem .3rem 0; border-top: 1px solid #E4EAE6; }
+.skills .level { white-space: nowrap; width: 11rem; }
+.skills i { display: inline-block; width: 1.1rem; height: .7rem; margin-right: 2px; border-radius: 2px; background: #E4EAE6; }
+.skills i.on { background: #1D6B43; }
+.skills small { color: #56635B; margin-left: .3rem; }
+.plan .note { font-size: .85rem; color: #56635B; margin-bottom: .4rem; }
+.mistake { padding: .6rem .8rem; border-left: 3px solid #C27C0E; background: #FBF6EC; border-radius: 0 6px 6px 0; }
+.mistake + .mistake { margin-top: .5rem; }
+.mistake p + p { margin-top: .3rem; }
+.plan .status { font-size: .85rem; color: #1D6B43; margin-top: .3rem; }
+.plan .status.bad { color: #B3261E; }
+.plan .tex svg { vertical-align: middle; }
+.kit-print { font-size: .85rem; color: var(--kit-muted); margin: 0; }
+@media print {
+  body { background: #FFFFFF; }
+  .plan .kit-seg, .kit-print { display: none; }
+  .plan-sheet { box-shadow: none; padding: 0; }
+  .flow tr, .mistake, .plan-part { break-inside: avoid; }
+}

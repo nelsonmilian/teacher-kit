@@ -1,6 +1,7 @@
 // Run every answer check in a pack, the same checks the page runs when it opens.
 //
 //     node check_answers.mjs PACK.toml [PACK.toml ...]
+//     node check_answers.mjs --plan PLAN.toml     (a lesson plan's quick check)
 //
 // Needs Node and Python 3.11 or newer (Python reads the TOML file). Exits with 1 if any answer is not confirmed.
 // Each check runs in its own sandbox with a 2-second limit, so a check that never ends is stopped.
@@ -24,11 +25,13 @@ function sandboxed(code) {
   }
 }
 
+const plans = process.argv[2] === "--plan";
+const reader = plans ? ["lesson_plan.py", "--json"] : ["pack_file.py", "--json"];
 let failed = 0;
-for (const path of process.argv.slice(2)) {
+for (const path of process.argv.slice(plans ? 3 : 2)) {
   let pack;
   try {
-    pack = JSON.parse(execFileSync("python3", [join(here, "pack_file.py"), "--json", path], { encoding: "utf8" }));
+    pack = JSON.parse(execFileSync("python3", [join(here, reader[0]), reader[1], path], { encoding: "utf8" }));
   } catch (error) {
     console.log(`${path}: ${String(error.stdout || error.message).trim()}`);
     failed += 1;
@@ -41,7 +44,7 @@ for (const path of process.argv.slice(2)) {
     for (const note of r.notes) console.log(`        ${note}`);
   }
   const wrong = results.filter((r) => !r.ok).length;
-  console.log(`  ${results.length - wrong} of ${results.length} answers confirmed.${wrong ? " Do not hand this pack out." : ""}`);
+  console.log(`  ${results.length - wrong} of ${results.length} answers confirmed.${wrong ? (plans ? " Fix the plan's check." : " Do not hand this pack out.") : ""}`);
   failed += wrong;
 }
 process.exit(failed ? 1 : 0);

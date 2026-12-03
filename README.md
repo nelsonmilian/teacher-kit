@@ -21,6 +21,7 @@ installed: the page does its work in the browser that opens it.
 | "She loves soccer. Make it about soccer." | The same pack written in her world, drawn in a soccer look. |
 | "Tell it as a story in her world." | A story lesson: a living scene in the student's world (a dinosaur dig, a kitchen) with a moving camera, where the math happens on things in the world and every number is checked first. It plays on the same page as the worksheet and key. |
 | "Write six challenge problems on grade 6 ratios for a strong 4th grader." | Original contest-style problems, each answer checked two different ways. |
+| "Help me plan a lesson on trig ratios for one student." | An interview in short rounds: a few numbered questions at a time, each with a recommended answer, so "yes" accepts it. Claude looks up the facts itself (benchmarks, what the standard builds on in Florida's guides, the common mistakes) and asks only for decisions: what, who, how long, the goal, and a teaching method from five (explicit instruction, worked examples, problem first, Socratic tutoring, concrete to symbols), each with its source. Once you confirm, a printable plan: timed steps with the questions to ask, the mistakes to watch for, Florida's benchmarks and thinking practices, and a quick check whose answer is worked out by code. Then it offers to make the materials the plan names. |
 | "This student has multi-digit multiplication secure. What are they ready for?" | Topics whose requirements are met, including ones above their grade, from a map of what builds on what. |
 | "Show me the standards so I can pick what to teach." | The Standards Map: a card for every Florida standard from grade 3 through high school, each with a short description and a link to its page in the official document. A Connections view lays every standard out by grade and strand with the links between them; choosing one lights up everything it rests on and everything it opens up, through high school. Open a standard to see what it builds on and leads to, its benchmarks, the mistakes students commonly make on each, and a button that copies a request for a lesson pack. High school has fewer ready lesson ideas: the topic dataset stops around algebra 1, so for most high school benchmarks the teacher describes the gap. |
 | "Is the kit working here?" | A check of what can run on your computer or in your claude.ai conversation. |
@@ -126,7 +127,7 @@ What it needs:
 ## How it is built
 
 ```
-plugins/math-challenge-kit/   what teachers install: seven skills, each with its own copy of what it runs
+plugins/math-challenge-kit/   what teachers install: eight skills, each with its own copy of what it runs
 web/                          the page kit, in plain JavaScript: answers, themes, sheets, lesson player
 src/                          Python scripts: build a page, check a pack file, lookups, privacy scan, plans
 reference/                    benchmark map, topics and common mistakes, the writing guides
@@ -142,7 +143,9 @@ tools/                        build the reference data, copy scripts into skills
 | Worksheet and key | `web/pages.js` | Builds the two sheets from a pack, with math typeset. |
 | Lesson player | `web/lesson.js` | Runs a lesson written with manim-web: captions in two languages, confirmed results, morphing equations, steps, and the layout check. |
 | Story stage | `web/stage.js` | Plays a story lesson on a canvas, in any of its looks (flat, sketch, cut paper, chalk), switchable while it plays, with people drawn in ink who walk and a chalkboard that writes itself: a world drawn from the story clock (so Back, Next and scrubbing land anywhere), a camera, math typeset by manim-web, and checks that no step stands still and no word overlaps another or is cut by the edge. |
-| The page | `web/app.js` | Tabs, language, and the answer checks, run in a worker. |
+| The page | `web/app.js` | Tabs, language, and the answer checks. |
+| Answer checks | `web/checks.js` | Runs a page's answer checks in a worker, in sval where eval is forbidden. Shared by pack pages and plan pages. |
+| Lesson plans | `src/lesson_plan.py`, `web/plan.js`, `web/plan.css` | Checks a plan (minutes, the method's order of steps, benchmarks, languages, privacy) and builds its printable page. The methods are described, with sources, in `reference/teaching-methods.md`. |
 | Page builder | `src/build_page.py` | Puts a pack, its lesson and the kit into one HTML file. |
 | Pack checker | `src/pack_file.py` | Checks a pack file's structure before anything is built. |
 | Answer checker for Node | `src/check_answers.mjs` | Runs every answer check outside the browser, for CI and for Claude Code. |

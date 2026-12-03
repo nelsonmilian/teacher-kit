@@ -1,0 +1,124 @@
+grade = 912
+benchmarks = ["MA.912.T.1.1", "MA.912.T.1.2"]
+practices = ["MA.K12.MTR.4.1", "MA.K12.MTR.5.1"]
+langs = ["en"]
+who = "one"
+minutes = 45
+method = "socratic"
+
+[title]
+en = "A first look at trigonometry, one student, by questions"
+
+[goal]
+en = 'Name the sides of a right triangle from an angle \(\theta\), and explain why \(\sin\theta\), \(\cos\theta\) and \(\tan\theta\) depend on the angle and not on the size of the triangle.'
+
+[success]
+en = [
+  "Marks the hypotenuse, opposite and adjacent sides correctly on a triangle turned a new way, and again after the angle moves to the other corner.",
+  "Says in their own words why a triangle twice as big gives the same ratio.",
+  'Writes \(\sin\theta\), \(\cos\theta\) and \(\tan\theta\) as fractions for a triangle they have not seen.',
+]
+
+[start]
+en = "Uses the Pythagorean Theorem (MA.8.GR.1.1) and similar triangles (MA.8.GR.2.4), which Florida lists as what this builds on. Has never met sine, cosine or tangent."
+
+[materials]
+en = [
+  "The animated lesson in this pack, A first look at trigonometry, paused at each step",
+  "Its worksheet: problems 1 to 4 for the independent part",
+  "Paper, a ruler, and three cut-out right triangles of different sizes with the same angles",
+]
+
+[[subskill]]
+en = "Find the hypotenuse in any right triangle, however it is turned"
+target = 4
+
+[[subskill]]
+en = 'Name the opposite and adjacent sides from \(\theta\), and swap them when \(\theta\) moves'
+target = 4
+
+[[subskill]]
+en = "Explain why a ratio of two sides stays the same when the triangle is scaled"
+target = 4
+
+[[subskill]]
+en = "Write sine, cosine and tangent as ratios of sides"
+target = 4
+
+[[subskill]]
+en = "Choose the ratio that links a known side and an unknown side, and solve for it"
+target = 3
+
+[[step]]
+phase = "open"
+minutes = 3
+do.en = "Say what the session is: you will ask questions, one at a time, and they will do most of the thinking. Wrong answers are useful."
+
+[[step]]
+phase = "diagnose"
+minutes = 7
+do.en = "Four questions, easy to hard, one at a time. Teach nothing yet. Place each subskill on the map from the answers."
+ask.en = [
+  "Here is a right triangle. Which side is longest? How can you tell without measuring?",
+  "These two triangles have the same angles, and one is twice as big. What do you know about their sides?",
+  'Simplify \(\frac{6}{10}\).',
+  'If \(\frac{h}{8} = \frac{3}{4}\), what is \(h\)?',
+]
+listen.en = "Questions 2 and 4 show whether similar triangles and solving a proportion are secure. If not, spend the first minutes of questioning there."
+
+[[step]]
+phase = "questions"
+minutes = 22
+do.en = 'Play the animation one step at a time. Before each step, pause and ask for a prediction; after it, ask why. When an answer is wrong, ask a narrower question rather than giving the answer. Explain directly only after two or three tries, then come back to the same idea another way. Around minute 15, come back to the hypotenuse on a turned triangle without warning.'
+ask.en = [
+  'I have marked \(\theta\). Which side does not touch \(\theta\) at all?',
+  'If I move \(\theta\) to the other corner, which names change, and which stays the same?',
+  "Before step 7: the triangle doubles, the angle stays. Will opposite over hypotenuse be bigger, smaller, or the same? Why?",
+  "Sam says the side next to the square corner is always the adjacent side. Draw a triangle that shows Sam is wrong.",
+  "Why would mathematicians give opposite over hypotenuse a name of its own?",
+  'You know the side next to \(\theta\) and want the side across from it. Which ratio has exactly those two sides?',
+]
+listen.en = "A right answer is backed by a reason that mentions the angle. Push back on one right answer: are you sure? What if the triangle is turned over?"
+
+[[step]]
+phase = "independent"
+minutes = 8
+do.en = "Worksheet problems 1 to 4, alone. Watch without helping. Afterwards, ask them to explain one answer, and update the skill map."
+
+[[step]]
+phase = "check"
+minutes = 5
+do.en = "The quick check on a fresh triangle they have not seen, drawn turned so the right angle is at the top."
+
+[[mistake]]
+seen.en = 'Labels opposite and adjacent from the right angle, not from \(\theta\): calls the side next to the square corner adjacent, and does not swap the names when \(\theta\) moves.'
+move.en = 'Have them mark \(\theta\) first, every time. Opposite is across from \(\theta\); adjacent is next to \(\theta\) and is not the hypotenuse. Move \(\theta\) to the other corner and ask them to name the sides again.'
+
+[[mistake]]
+seen.en = "Recites SOH CAH TOA but cannot say which ratio to use for a given pair of sides."
+move.en = "Ask which two sides the question is about, then which single ratio has exactly those two. Tie it back to the doubled triangle: the ratio is the same at any size."
+
+[[mistake]]
+seen.en = 'Sets up \(\frac{h}{8} = \frac{3}{4}\) but divides instead of multiplying to find \(h\).'
+move.en = "Ask what h would be if the fraction were 1/2, then 3/4. Treat it as undoing a division."
+
+[support]
+en = "Use the cut-out triangles: line them up on the angle and measure. Stay with one triangle shape until naming the sides is secure."
+
+[stretch]
+en = 'Ask why \(\sin\theta\) can never be more than 1, and what happens to \(\tan\theta\) as \(\theta\) gets close to 90 degrees.'
+
+[check]
+text.en = 'A right triangle has sides 8, 15 and 17. The angle \(\theta\) is across from the side of length 8. What is \(\sin\theta\)?'
+answer = "8/17"
+show_as = "fraction"
+check = 'return F(8).div(17);'
+cross_check = '''
+// The hypotenuse is the longest side; check the triangle is right, then take opposite over hypotenuse.
+var sides = [8, 15, 17];
+if (sides[0] * sides[0] + sides[1] * sides[1] !== sides[2] * sides[2]) { return "not a right triangle"; }
+return F(sides[0], sides[2]);
+'''
+
+[next]
+en = "Finding an unknown side with sine, cosine and tangent (the rest of MA.912.T.1.2), then finding an angle from a ratio with the inverse functions."

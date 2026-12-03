@@ -25,6 +25,8 @@ NEEDS = {
     "challenge-set": (PAGE, ["best-math.json", "NOTICE.md", "pack-format.md", "themes.md"]),
     "story-lesson": (PAGE, ["topics", "best-math.json", "NOTICE.md", "pack-format.md", "themes.md", "story-guide.md"]),
     "learner-plan": (["learner_plan.py", "lookup.py"], ["topics", "graph.json", "best-math.json", "NOTICE.md"]),
+    "lesson-plan": (["lesson_plan.py", "privacy_scan.py", "lookup.py", "learner_plan.py", "check_answers.mjs", "web"],
+                    ["topics", "graph.json", "best-math.json", "best-alignment.json", "NOTICE.md", "plan-format.md", "teaching-methods.md"]),
     "standards-map": (["build_map.py", "web/map.js", "web/map.css"], ["topics", "best-math.json", "best-topics.json", "best-alignment.json", "NOTICE.md"]),
 }
 

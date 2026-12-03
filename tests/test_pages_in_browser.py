@@ -51,6 +51,12 @@ def server(tmp_path_factory):
     (folder / "cut-story.html").write_text(build_page.build(guide / "pack.toml", story_path=guide / "cut.js"), encoding="utf-8")
     import build_map
     (folder / "standards-map.html").write_text(build_map.build(), encoding="utf-8")
+    # Lesson plans: every sample's, and the format guide's example.
+    import lesson_plan
+    for plan in sorted((ROOT / "samples").glob("*/plan.toml")):
+        (folder / f"plan-{plan.parent.name}.html").write_text(lesson_plan.build(plan), encoding="utf-8")
+    (guide / "plan.toml").write_text(fenced("plan-format.md", "toml"), encoding="utf-8")
+    (folder / "plan-guide.html").write_text(lesson_plan.build(guide / "plan.toml"), encoding="utf-8")
 
     class Handler(http.server.SimpleHTTPRequestHandler):
         def end_headers(self):
@@ -206,3 +212,16 @@ def test_choosing_a_standard_lights_its_whole_chain_back_and_forward(server):
     assert re.search(r'class="gn[^"]*\bup\b[^"]*\bnext\b[^"]*" data-gnode="MA\.5\.FR\.1"', graph)
     assert re.search(r'class="gn[^"]*\bdown\b[^"]*" data-gnode="MA\.7\.AR\.3"', graph)
     assert re.search(r'class="gn[^"]*\bsel\b[^"]*" data-gnode="MA\.6\.AR\.3"', graph)
+
+
+PLANS = ["plan-guide"] + [f"plan-{plan.parent.name}" for plan in sorted((ROOT / "samples").glob("*/plan.toml"))]
+
+
+@pytest.mark.parametrize("name", PLANS)
+def test_a_plan_page_works_out_its_quick_check_and_typesets_its_math(server, name):
+    attributes, errors, dom = open_page(f"{server}/{name}.html")
+    assert attributes.get("checks") == "ok", attributes
+    assert attributes.get("typeset") == "done", attributes
+    assert not errors, errors
+    answer = re.search(r'<p id="kit-plan-answer"[^>]*>(.*?)</p>', dom, re.S)
+    assert answer and "hidden" not in re.search(r'<p id="kit-plan-answer"[^>]*>', dom).group(0)

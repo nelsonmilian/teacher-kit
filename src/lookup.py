@@ -3,8 +3,10 @@
     python3 lookup.py topic adding fractions
     python3 lookup.py benchmark ratio --grade 6
     python3 lookup.py benchmark MA.6.AR.3
+    python3 lookup.py links MA.912.T.1.1
 
 A topic comes with what it builds on and the mistakes children commonly make with it.
+links gives the benchmarks Florida's instructional guides list before and after a benchmark.
 Ages are the usual ages for the topic: grade 3 is about ages 8 to 9, grade 8 about 13 to 14.
 """
 from __future__ import annotations
@@ -27,6 +29,19 @@ def load_topics(folder=REFERENCE):
 
 def load_benchmarks(folder=REFERENCE):
     return json.loads((Path(folder) / "best-math.json").read_text(encoding="utf-8"))
+
+
+def load_alignment(folder=REFERENCE):
+    path = Path(folder) / "best-alignment.json"
+    return json.loads(path.read_text(encoding="utf-8"))["benchmarks"] if path.exists() else {}
+
+
+def links(code, alignment, benchmarks):
+    """What a benchmark builds on and what it leads to, as Florida's guides list them: (before, after)."""
+    known = {benchmark["code"]: benchmark for benchmark in benchmarks}
+    lists = alignment.get(code, {"previous": [], "next": []})
+    named = lambda codes: [known.get(c, {"code": c, "summary": ""}) for c in codes]
+    return named(lists["previous"]), named(lists["next"])
 
 
 def _words(text):
@@ -91,12 +106,24 @@ def _print_topic(topic):
 
 def main(arguments):
     parser = argparse.ArgumentParser(description="Find a topic or a benchmark in the reference.")
-    parser.add_argument("kind", choices=("topic", "benchmark"))
+    parser.add_argument("kind", choices=("topic", "benchmark", "links"))
     parser.add_argument("words", nargs="+")
     parser.add_argument("--grade", type=int, help="benchmarks only: keep one grade, 3 to 8, or 912 for high school")
     parser.add_argument("--limit", type=int)
     options = parser.parse_args(arguments)
     query = " ".join(options.words)
+    if options.kind == "links":
+        code = options.words[0].upper()
+        before, after = links(code, load_alignment(), load_benchmarks()["benchmarks"])
+        if not before and not after:
+            print(f"Florida's guides list no benchmarks before or after {code}.")
+        for heading, found in (("Builds on:", before), ("Leads to:", after)):
+            if found:
+                print(heading)
+                for benchmark in found:
+                    print(f"  {benchmark['code']}  {benchmark['summary']}".rstrip())
+        print("From Florida's B.E.S.T. instructional guides (B1G-M). Florida says these lists are not complete.")
+        return 0
     if options.kind == "topic":
         found = find_topics(query, load_topics(), options.limit or 3)
         for topic in found:

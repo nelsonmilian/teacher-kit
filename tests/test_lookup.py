@@ -70,3 +70,24 @@ def test_the_word_itself_comes_before_a_longer_word_that_starts_with_it():
         {"code": "MA.6.AR.3.1", "grade": 6, "strand": "AR", "standard": "MA.6.AR.3", "summary": "Write ratios for a real situation."},
     ]
     assert [benchmark["code"] for benchmark in lookup.find_benchmarks("ratio", benchmarks)] == ["MA.6.AR.3.1", "MA.6.NSO.1.1"]
+
+
+ALIGNMENT = {"MA.6.AR.3.2": {"previous": ["MA.6.AR.3.1"], "next": ["MA.7.AR.4.1", "MA.9.XX.1.1"]}}
+
+
+def test_links_name_what_a_benchmark_builds_on_and_leads_to_from_floridas_guides():
+    before, after = lookup.links("MA.6.AR.3.2", ALIGNMENT, BENCHMARKS)
+    assert [b["code"] for b in before] == ["MA.6.AR.3.1"]
+    # A code the benchmark list does not know is kept, with no summary, rather than dropped silently.
+    assert [b["code"] for b in after] == ["MA.7.AR.4.1", "MA.9.XX.1.1"] and after[1]["summary"] == ""
+
+
+def test_a_benchmark_florida_lists_no_links_for_has_none():
+    assert lookup.links("MA.7.AR.4.1", ALIGNMENT, BENCHMARKS) == ([], [])
+
+
+def test_the_links_command_prints_both_directions_for_a_real_benchmark():
+    out = subprocess.run([sys.executable, str(SCRIPT), "links", "MA.912.T.1.1"], capture_output=True, text=True, check=True).stdout
+    assert "Builds on:" in out and "MA.8.GR.1.1" in out
+    assert "Leads to:" in out and "MA.912.T.1.5" in out
+    assert "not complete" in out
