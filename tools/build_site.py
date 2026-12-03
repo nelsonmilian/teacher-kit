@@ -43,14 +43,15 @@ def build(samples, out, repo=None):
             encoding="utf-8")
         pack = pack_file.load(sample / "pack.toml")
         answers += len(pack["problem"])
+        first = pack["langs"][0]
+        level = "High school content" if pack.get("grade") == 912 else f'Grade {pack.get("grade", "")} content'
         tabs = (["lesson"] if lesson.exists() or story.exists() else []) + ["worksheet", "key", "checks"]
         names = {"lesson": "Story lesson" if story.exists() else "Animated lesson", "worksheet": "Worksheet", "key": "Answer key", "checks": "Checks"}
         links = "".join(f'<a href="{sample.name}.html#{tab}">{names[tab]}</a>' for tab in tabs)
         cards.append(
-            f'<article><h2>{html.escape(pack["title"]["en"])}</h2>'
-            f'<p class="meta">{html.escape(pack["title"]["es"])} · Grade {pack.get("grade", "")} content · '
-            f'{html.escape(", ".join(pack.get("benchmarks", [])))}</p>'
-            f'<p>{html.escape(pack.get("focus", {}).get("en", ""))}</p><p class="links">{links}</p></article>')
+            f'<article><h2>{html.escape(pack["title"][first])}</h2>'
+            f'<p class="meta">{level} · {html.escape(", ".join(pack.get("benchmarks", [])))}</p>'
+            f'<p>{html.escape(pack.get("focus", {}).get(first, ""))}</p><p class="links">{links}</p></article>')
     source = f' The code is at <a href="{html.escape(repo)}">{html.escape(repo)}</a>.' if repo else ""
     page = (
         '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
@@ -58,9 +59,9 @@ def build(samples, out, repo=None):
         "<title>Math Challenge Kit: samples</title>\n"
         '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600&display=swap">\n'
         f"<style>{STYLE}</style>\n</head>\n<body>\n<main>\n<h1>Math Challenge Kit: samples</h1>\n"
-        '<p class="lede">A plugin for Claude that reads a student\'s math work, then makes one page for the gap: an animated '
-        "lesson that shows the algebra step by step, a worksheet and an answer key, in English and Spanish, themed on what "
-        "the student loves. Each sample below is such a page.</p>\n"
+        '<p class="lede">A toolkit for math teachers, as a plugin for Claude. It reads a student\'s work, plans a lesson with '
+        "you, and makes a worksheet and an answer key for the gap, in the language your students read, themed on what the "
+        "student loves, with an animated or story lesson if you want one. Each sample below is such a page.</p>\n"
         '<p class="lede"><a href="standards-map.html">Open the Standards Map</a> to choose what to teach: every Florida '
         "benchmark from grade 3 through high school, with the mistakes students commonly make on each.</p>\n" + "\n".join(cards) +
         f"\n<footer><p>{answers} answers across {len(cards)} samples. Each page works out every answer and matches it to "

@@ -11,24 +11,18 @@ strip = "band"
 emblem = '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><circle cx="78" cy="20" r="11" fill="#F2B632"/><rect x="30" y="46" width="8" height="40" fill="#6B4423"/><circle cx="34" cy="34" r="20" fill="#4E9A3A"/><polygon points="38,86 92,86 38,46" fill="#1F5A9E" opacity="0.35"/><rect x="6" y="86" width="88" height="6" fill="#7A5434"/></svg>'
 [theme.name]
 en = "Park"
-es = "Parque"
 [theme.levels.practice]
 en = "Seedling"
-es = "Brote"
 [theme.levels.stretch]
 en = "Sapling"
-es = "Arbolito"
 [theme.levels.challenge]
 en = "Old oak"
-es = "Roble viejo"
 
 [title]
 en = "How tall is the tree? Trigonometric ratios belong to the angle"
-es = "¿Qué altura tiene el árbol? Las razones trigonométricas son del ángulo"
 
 [focus]
 en = "Recites SOH CAH TOA but does not see that each ratio is fixed by the angle, so cannot choose the right ratio or trust it on a bigger triangle, and names opposite and adjacent from the right angle instead of from the angle."
-es = "Recita SOH CAH TOA pero no ve que cada razón la fija el ángulo, así que no sabe elegir la razón ni confiar en ella en un triángulo más grande, y nombra el opuesto y el adyacente desde el ángulo recto en vez de desde el ángulo."
 
 [example]
 answer = "12"
@@ -36,13 +30,10 @@ show_as = "integer"
 check = 'return F(9).mul(F(2).div(F(3, 2)));'
 [example.unit]
 en = "m"
-es = "m"
 [example.text]
 en = "At the same moment, a 2 m pole casts a 1.5 m shadow and a flagpole casts a 9 m shadow. How tall is the flagpole?"
-es = "En el mismo momento, un poste de 2 m da una sombra de 1,5 m y un asta de bandera da una sombra de 9 m. ¿Qué altura tiene el asta?"
 [example.steps]
 en = ["The sun's rays meet the ground at the same angle \\(\\theta\\) for both, so both triangles have the same \\(\\tan\\theta\\).", "For the pole: \\(\\tan\\theta = \\frac{\\text{opposite}}{\\text{adjacent}} = \\frac{2}{1.5} = \\frac{4}{3}\\).", "For the flagpole: \\(\\frac{h}{9} = \\frac{4}{3}\\), so \\(h = 9 \\times \\frac{4}{3} = 12\\)."]
-es = ["Los rayos del sol llegan al suelo con el mismo ángulo \\(\\theta\\) para los dos, así que los dos triángulos tienen la misma \\(\\tan\\theta\\).", "Para el poste: \\(\\tan\\theta = \\frac{\\text{opuesto}}{\\text{adyacente}} = \\frac{2}{1.5} = \\frac{4}{3}\\).", "Para el asta: \\(\\frac{h}{9} = \\frac{4}{3}\\), así que \\(h = 9 \\times \\frac{4}{3} = 12\\)."]
 
 [[problem]]
 id = "p1"
@@ -52,13 +43,10 @@ show_as = "fraction"
 check = 'return F(5).div(13);'
 [problem.text]
 en = "In a right triangle, the side opposite angle \\(\\theta\\) is 5, the side adjacent to it is 12, and the hypotenuse is 13. What is \\(\\sin\\theta\\)?"
-es = "En un triángulo rectángulo, el lado opuesto al ángulo \\(\\theta\\) mide 5, el adyacente mide 12 y la hipotenusa mide 13. ¿Cuánto es \\(\\sin\\theta\\)?"
 [problem.hints]
 en = ["Sine compares two sides. Which two?", "\\(\\sin\\theta = \\frac{\\text{opposite}}{\\text{hypotenuse}}\\), both measured from \\(\\theta\\).", "The opposite side is 5 and the hypotenuse is 13."]
-es = ["El seno compara dos lados. ¿Cuáles?", "\\(\\sin\\theta = \\frac{\\text{opuesto}}{\\text{hipotenusa}}\\), los dos medidos desde \\(\\theta\\).", "El lado opuesto mide 5 y la hipotenusa 13."]
 [problem.work]
 en = "Draw the triangle, mark \\(\\theta\\), and label the opposite side, the adjacent side and the hypotenuse."
-es = "Dibuja el triángulo, marca \\(\\theta\\) y rotula el lado opuesto, el adyacente y la hipotenusa."
 
 [[problem]]
 id = "p2"
@@ -68,13 +56,10 @@ show_as = "fraction"
 check = 'return F(12).div(5);'
 [problem.text]
 en = "Use the same triangle, but now look from the other acute angle, \\(\\alpha\\). What is \\(\\tan\\alpha\\)?"
-es = "Usa el mismo triángulo, pero ahora mira desde el otro ángulo agudo, \\(\\alpha\\). ¿Cuánto es \\(\\tan\\alpha\\)?"
 [problem.hints]
 en = ["Opposite and adjacent depend on which angle you stand at.", "From \\(\\alpha\\), the side across is 12 and the side beside it (not the hypotenuse) is 5.", "\\(\\tan\\alpha = \\frac{\\text{opposite}}{\\text{adjacent}}\\)."]
-es = ["El opuesto y el adyacente dependen del ángulo desde el que miras.", "Desde \\(\\alpha\\), el lado de enfrente mide 12 y el de al lado (que no es la hipotenusa) mide 5.", "\\(\\tan\\alpha = \\frac{\\text{opuesto}}{\\text{adyacente}}\\)."]
 [problem.work]
 en = "Redraw the triangle with \\(\\alpha\\) marked and relabel opposite and adjacent."
-es = "Vuelve a dibujar el triángulo con \\(\\alpha\\) marcado y rotula de nuevo el opuesto y el adyacente."
 
 [[problem]]
 id = "p3"
@@ -84,16 +69,12 @@ show_as = "integer"
 check = 'return F(20).mul(F(3, 4));'
 [problem.unit]
 en = "m"
-es = "m"
 [problem.text]
 en = "A small right triangle has an angle \\(\\theta\\) with \\(\\tan\\theta = \\frac{3}{4}\\). A much bigger right triangle has the same angle, and its side adjacent to \\(\\theta\\) is 20 m. How long is its side opposite \\(\\theta\\)?"
-es = "Un triángulo rectángulo pequeño tiene un ángulo \\(\\theta\\) con \\(\\tan\\theta = \\frac{3}{4}\\). Un triángulo rectángulo mucho más grande tiene el mismo ángulo, y su lado adyacente a \\(\\theta\\) mide 20 m. ¿Cuánto mide su lado opuesto a \\(\\theta\\)?"
 [problem.hints]
 en = ["The bigger triangle has the same angle. Does it have the same tangent?", "\\(\\frac{\\text{opposite}}{20} = \\frac{3}{4}\\).", "Multiply 20 by \\(\\frac{3}{4}\\)."]
-es = ["El triángulo grande tiene el mismo ángulo. ¿Tiene la misma tangente?", "\\(\\frac{\\text{opuesto}}{20} = \\frac{3}{4}\\).", "Multiplica 20 por \\(\\frac{3}{4}\\)."]
 [problem.work]
 en = "Write the tangent equation for the big triangle and solve it."
-es = "Escribe la ecuación de la tangente para el triángulo grande y resuélvela."
 
 [[problem]]
 id = "p4"
@@ -103,16 +84,12 @@ show_as = "integer"
 check = 'return F(10).mul(F(3, 5));'
 [problem.unit]
 en = "m"
-es = "m"
 [problem.text]
 en = "A 10 m ladder leans against a wall. The angle \\(\\theta\\) between the ladder and the ground has \\(\\cos\\theta = \\frac{3}{5}\\). How far is the foot of the ladder from the wall?"
-es = "Una escalera de 10 m se apoya en una pared. El ángulo \\(\\theta\\) entre la escalera y el suelo cumple \\(\\cos\\theta = \\frac{3}{5}\\). ¿A qué distancia de la pared está el pie de la escalera?"
 [problem.hints]
 en = ["The ladder is the hypotenuse. The distance to the wall is beside \\(\\theta\\).", "\\(\\cos\\theta = \\frac{\\text{adjacent}}{\\text{hypotenuse}} = \\frac{d}{10}\\).", "\\(d = 10 \\times \\frac{3}{5}\\)."]
-es = ["La escalera es la hipotenusa. La distancia a la pared está al lado de \\(\\theta\\).", "\\(\\cos\\theta = \\frac{\\text{adyacente}}{\\text{hipotenusa}} = \\frac{d}{10}\\).", "\\(d = 10 \\times \\frac{3}{5}\\)."]
 [problem.work]
 en = "Sketch the wall, the ground and the ladder, mark \\(\\theta\\), and write the cosine equation."
-es = "Dibuja la pared, el suelo y la escalera, marca \\(\\theta\\) y escribe la ecuación del coseno."
 
 [[problem]]
 id = "p5"
@@ -126,13 +103,10 @@ return F(30, 50).gt(F(3, 5)) ? "Yes" : "No";
 '''
 [problem.text]
 en = "Sam says: a right triangle with sides 30, 40 and 50 has a bigger \\(\\sin\\theta\\) than one with sides 3, 4 and 5, because it is ten times bigger. (In both, \\(\\theta\\) is opposite the shortest side.) Is Sam right? Answer Yes or No, and explain."
-es = "Sam dice: un triángulo rectángulo de lados 30, 40 y 50 tiene un \\(\\sin\\theta\\) mayor que uno de lados 3, 4 y 5, porque es diez veces más grande. (En los dos, \\(\\theta\\) está frente al lado más corto.) ¿Tiene razón Sam? Responde Sí o No, y explica."
 [problem.hints]
 en = ["Work out \\(\\sin\\theta\\) for each triangle.", "Small: \\(\\frac{3}{5}\\). Big: \\(\\frac{30}{50}\\).", "Simplify \\(\\frac{30}{50}\\). What do you notice about the angles?"]
-es = ["Calcula \\(\\sin\\theta\\) en cada triángulo.", "Pequeño: \\(\\frac{3}{5}\\). Grande: \\(\\frac{30}{50}\\).", "Simplifica \\(\\frac{30}{50}\\). ¿Qué notas sobre los ángulos?"]
 [problem.work]
 en = "Write both sines as fractions and compare them."
-es = "Escribe los dos senos como fracciones y compáralos."
 
 [[problem]]
 id = "p6"
@@ -151,10 +125,7 @@ return F(8, adj);
 '''
 [problem.text]
 en = "An acute angle \\(\\theta\\) has \\(\\sin\\theta = \\frac{8}{17}\\). What is \\(\\tan\\theta\\)?"
-es = "Un ángulo agudo \\(\\theta\\) cumple \\(\\sin\\theta = \\frac{8}{17}\\). ¿Cuánto es \\(\\tan\\theta\\)?"
 [problem.hints]
 en = ["Draw a right triangle with opposite 8 and hypotenuse 17.", "Find the adjacent side with the Pythagorean Theorem.", "\\(17^2 - 8^2 = 225\\), so the adjacent side is 15."]
-es = ["Dibuja un triángulo rectángulo con opuesto 8 e hipotenusa 17.", "Halla el lado adyacente con el teorema de Pitágoras.", "\\(17^2 - 8^2 = 225\\), así que el lado adyacente mide 15."]
 [problem.work]
 en = "Draw the triangle, find the missing side, then write \\(\\tan\\theta\\)."
-es = "Dibuja el triángulo, halla el lado que falta y escribe \\(\\tan\\theta\\)."

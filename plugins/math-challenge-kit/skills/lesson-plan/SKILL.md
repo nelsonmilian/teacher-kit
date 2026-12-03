@@ -50,7 +50,7 @@ This way of interviewing is adapted from the `grilling` skill by Matt Pocock (MI
 1. **What to teach:** a topic, a benchmark, or a gap the teacher has seen in students' work. If they paste student work, run `python3 ${CLAUDE_SKILL_DIR}/scripts/privacy_scan.py -` on it first and do not go on while it says REMOVE.
 2. **Who it is for:** a class, a small group, or one student; and the grade level of the content, which may be above the students' own grade.
 3. **How long:** minutes, 10 to 120.
-4. **The plan's language:** English, Spanish, or both.
+4. **The plan's language:** the language the teacher plans in, which may be any language. Usually one.
 
 If the teacher has a learner plan file, read it instead of asking where the student is.
 

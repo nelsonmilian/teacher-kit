@@ -104,7 +104,8 @@ export default function story(S) {
 
 - `look`: `"flat"`, `"sketch"`, `"paper"` or `"chalk"`, the look the story opens in. Leave it out for flat.
 
-- `beats`: the steps, `[{ dur: seconds, en: "caption", es: "subtítulo" }]`. Captions are short sentences.
+- `beats`: the steps, `[{ dur: seconds, en: "caption" }]`, with one caption per pack language keyed by its code
+  (`{ dur: 7, en: "...", ht: "..." }` for `langs = ["en", "ht"]`). Captions are short sentences.
 - `camera`: keys `[time, x, y, zoom, "ease"]`. The world is 1280 by 720 at zoom 1, with (640, 360) in the middle.
   Eases: `"sineInOut"` (the default), `"smooth"`, `"expoOut"`, `"backOut"`, `"longTail"`, `"linear"`. Zoom moves evenly.
 - `math`: every piece of math the story draws, `{ key: [latex, colour] }`. Each piece is typeset once, against an
@@ -112,7 +113,8 @@ export default function story(S) {
   (a board of whole numbers, a scoreboard), add `{ strut: false }` (`[latex, colour, { strut: false }]`): the digits
   then fill the piece's height, and the same height reads twice as big.
 - `draw(g, t, a, lang, cam)`: draws one frame on the canvas `g`. `t` is story time, `a` is ambient time, `lang`
-  is `"en"` or `"es"`, `cam` is the camera now. What is drawn must depend only on `t` and `a`: the teacher can
+  is the code of the language words in the picture are in (the first of two when both are shown; it is also
+  `S.lang`), `cam` is the camera now. Keep the picture's words in one table keyed by language, as the example does. What is drawn must depend only on `t` and `a`: the teacher can
   jump to any moment.
 
 `S` has:
@@ -143,6 +145,7 @@ export default function story(S) {
   S.confirm(!F(2 + 12, 3 + 12).eq(F(2, 3)), "adding 12 to both changes the recipe: 14/15 is not 2/3");
 
   const EGG = "#D9622B", CUP = "#2C64A8", WRONG = "#C23B2E", INK = "#2A2420";
+  const SAY = { en: { batch: "batch" } };   // every word drawn in the picture, one entry per pack language
   const R = S.rng(3);
   const FLOUR = Array.from({ length: 40 }, () => ({ x: R() * 1400 - 60, y: 80 + R() * 520, v: 4 + R() * 8, r: 1.5 + R() * 2.5 }));
   const TRAY_Y = 560, trayX = (i) => 160 + i * 190;
@@ -157,7 +160,7 @@ export default function story(S) {
     for (const dx of [-42, 0, 42]) { g.fillStyle = "#FFF6E8"; S.circle(g, dx, -18, 17); g.fillStyle = EGG; S.circle(g, dx, -18, 6); }
     for (const dx of [-24, 24]) { g.fillStyle = CUP; S.rrect(g, dx - 17, 6, 34, 30, 6); g.fillStyle = "#F4F7FB"; S.rrect(g, dx - 14, 8, 28, 9, 4); }
     g.restore();
-    if (p > 0.95) { S.words(g, (lang === "es" ? "tanda " : "batch ") + (i + 1), x, TRAY_Y + 76, 22, INK); }
+    if (p > 0.95) { S.words(g, SAY[lang].batch + " " + (i + 1), x, TRAY_Y + 76, 22, INK); }
   }
   function card(g, t) {
     g.fillStyle = "#3E2E22"; S.rrect(g, 990, 120, 270, 300, 12);
@@ -173,10 +176,10 @@ export default function story(S) {
 
   return {
     beats: [
-      { dur: 7, en: "One batch of dough uses 2 cups of flour for every 3 eggs.", es: "Una tanda de masa usa 2 tazas de harina por cada 3 huevos." },
-      { dur: 8, en: "The baker has 15 eggs. The card says: add 12 eggs, so add 12 cups too. That makes 14 cups.", es: "El panadero tiene 15 huevos. La tarjeta dice: suma 12 huevos, así que suma 12 tazas también. Eso da 14 tazas." },
-      { dur: 10, en: "Lay the eggs out in batches of 3: that is 5 batches. Each batch needs 2 cups, so 5 batches need 10 cups, not 14.", es: "Pon los huevos en tandas de 3: son 5 tandas. Cada tanda necesita 2 tazas, así que 5 tandas necesitan 10 tazas, no 14." },
-      { dur: 8, en: "The same recipe five times over: 2/3 = 10/15. Adding the same amount to both changes the recipe.", es: "La misma receta cinco veces: 2/3 = 10/15. Sumar lo mismo a las dos cantidades cambia la receta." },
+      { dur: 7, en: "One batch of dough uses 2 cups of flour for every 3 eggs." },
+      { dur: 8, en: "The baker has 15 eggs. The card says: add 12 eggs, so add 12 cups too. That makes 14 cups." },
+      { dur: 10, en: "Lay the eggs out in batches of 3: that is 5 batches. Each batch needs 2 cups, so 5 batches need 10 cups, not 14." },
+      { dur: 8, en: "The same recipe five times over: 2/3 = 10/15. Adding the same amount to both changes the recipe." },
     ],
     camera: [
       [0, 640, 360, 1], [1.4, 640, 360, 1], [3.2, 330, 470, 1.5],            // push in to the first batch

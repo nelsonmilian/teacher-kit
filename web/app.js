@@ -13,7 +13,10 @@
   var theme, checks = null, checkedWith = null, renderLatex = null, player = null;
   var TABS = (lessonFn ? ["lesson"] : []).concat(["worksheet", "key", "checks"]);
   var asked = (location.hash || "").replace("#", "");
-  var state = { tab: TABS.indexOf(asked) >= 0 ? asked : TABS[0], lang: pack.default_lang || "en" };
+  // The pack's one or two languages. The page opens in the first, or side by side if the builder asked for "both".
+  var langs = Pages.languages(pack);
+  var opening = pack.default_lang === "both" && langs.length === 2 ? "both" : langs.indexOf(pack.default_lang) >= 0 ? pack.default_lang : langs[0];
+  var state = { tab: TABS.indexOf(asked) >= 0 ? asked : TABS[0], lang: opening };
 
   var UI = {
     en: { lesson: "Lesson", worksheet: "Worksheet", key: "Answer key", checks: "Checks", play: "Play", pause: "Pause",
@@ -37,7 +40,9 @@
       keyNote: "Para el maestro. Un programa calculó y comprobó cada respuesta al abrir esta página.",
       cannotCheck: "No se pudieron comprobar las respuestas en este visor, así que la clave está oculta. Abra el archivo en un navegador para verla. La hoja de trabajo no tiene respuestas." }
   };
-  function ui(key) { return UI[state.lang === "es" ? "es" : "en"][key]; }
+  // The page's own controls are in English or Spanish; the sheets are in the pack's languages.
+  function first() { return state.lang === "both" ? langs[0] : state.lang; }
+  function ui(key) { return (UI[first()] || UI.en)[key]; }
 
   /* ---------- answer checks ---------- */
 
@@ -58,19 +63,19 @@
   }
 
   function header() {
-    var en = (pack.title || {}).en || "", es = (pack.title || {}).es || "";
-    $("kit-title").innerHTML = Pages.rich(state.lang === "es" ? es || en : en || es);
-    $("kit-subtitle").innerHTML = state.lang === "both" && es ? Pages.rich(es) : "";
+    var title = pack.title || {}, l = first(), second = state.lang === "both" ? langs[1] : null;
+    $("kit-title").innerHTML = Pages.rich(title[l] || "");
+    $("kit-subtitle").innerHTML = second && title[second] ? Pages.rich(title[second]) : "";
     var bits = [];
-    if (pack.grade !== undefined) { bits.push(Pages.gradeName(state.lang === "es" ? "es" : "en", pack.grade)); }
+    if (pack.grade !== undefined) { bits.push(Pages.gradeName(l, pack.grade, Pages.wordsFor(pack, l))); }
     if ((pack.benchmarks || []).length) { bits.push(pack.benchmarks.join(", ")); }
-    bits.push(theme.label[state.lang === "es" ? "es" : "en"]);
+    bits.push(Pages.themeWord(theme, pack, l, "theme"));
     $("kit-meta").textContent = bits.join(" · ");
   }
 
   function guide() {
     var steps = lessonFn ? ui("steps") : ui("stepsNoLesson"), tabsFor = lessonFn ? ["lesson", "worksheet", "key"] : ["worksheet", "key"];
-    var focus = pack.focus ? Pages.rich(pack.focus[state.lang === "es" ? "es" : "en"] || pack.focus.en || "") : "";
+    var focus = pack.focus ? Pages.rich(pack.focus[first()] || "") : "";
     $("kit-guide").innerHTML = (focus ? '<p class="gap"><b>' + ui("forGap") + "</b> " + focus + "</p>" : "") +
       "<ol>" + steps.map(function (text, i) {
         return '<li><button type="button" class="kit-link" data-tab="' + tabsFor[i] + '">' + ui(tabsFor[i]) + "</button> " + Pages.esc(text) + "</li>";
@@ -86,9 +91,16 @@
     root.dataset.kitTab = state.tab;
   }
 
+  // One button per language, and one for both side by side. A pack in one language needs none.
   function langButtons() {
-    document.querySelectorAll("[data-lang]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.lang === state.lang)); });
-    root.lang = state.lang === "es" ? "es" : "en";
+    var box = $("kit-langs");
+    box.hidden = langs.length < 2;
+    var choices = langs.length < 2 ? [] : langs.concat(["both"]);
+    box.innerHTML = choices.map(function (l) {
+      var name = l === "both" ? langs.join(" + ").toUpperCase() : Pages.languageName(pack, l);
+      return '<button type="button" data-lang="' + l + '" aria-pressed="' + (l === state.lang) + '">' + Pages.esc(name) + "</button>";
+    }).join("");
+    root.lang = first();
   }
 
   function typesetIn(container) {
@@ -153,7 +165,7 @@
   function startLesson() {
     if (!lessonFn) { return; }
     player = new (isStory ? window.KitStage : Lesson).Player({
-      stage: $("kit-stage"), caption: $("kit-caption"), lesson: lessonFn, core: Core, lang: state.lang,
+      stage: $("kit-stage"), caption: $("kit-caption"), lesson: lessonFn, core: Core, lang: state.lang, langs: langs,
       colors: Themes.lessonColors(theme),
       onState: function (s) { player.lastState = s; controls(s); if (state.tab === "checks") { checkReport(); } }
     });
@@ -176,7 +188,7 @@
       if (state.tab === "checks") { checkReport(); }
       return;
     }
-    var lang = event.target.closest("[data-lang]");
+    var lang = event.target.closest("button[data-lang]");
     if (lang && lang.dataset.lang !== state.lang) {
       state.lang = lang.dataset.lang; redraw();
       if (player) { player.setLang(state.lang); }

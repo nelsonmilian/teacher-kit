@@ -11,7 +11,7 @@ page. Write it only after the teacher has confirmed the plan in the conversation
 | `grade` | The grade of the content: 3 to 8, or 912 for high school. |
 | `benchmarks` | Florida B.E.S.T. benchmark codes, from `lookup.py benchmark`. |
 | `practices` | The thinking and reasoning practices the lesson really uses, two or three of `MA.K12.MTR.1.1` to `MA.K12.MTR.7.1`. |
-| `langs` | `["en"]`, `["es"]` or `["en", "es"]`: the teacher's language. Every text below needs each language listed. |
+| `langs` | The teacher's language, as a code: `["en"]`, `["es"]`, `["ht"]`, `["pt"]` and so on; two side by side if asked. Every text below needs each language listed. |
 | `who` | `class`, `group` or `one`. |
 | `minutes` | The whole lesson. The steps' minutes must add up to it exactly. |
 | `method` | `explicit`, `worked-examples`, `problem-first`, `socratic` or `cra` (see `teaching-methods.md`). |
@@ -36,8 +36,11 @@ student's name, or anything about a student's family, health or home.
 
 ## A complete example
 
-A class, explicit instruction, 45 minutes, in English. For a plan in both languages, set `langs = ["en", "es"]` and
-give every text an `es` line next to its `en` line.
+A class, explicit instruction, 45 minutes, in English. A plan in another language uses that language's code for
+every text line, in place of `en`. The kit ships the page's own words (Goal, Materials, the method and phase names)
+in English and Spanish; for any other language, add a `[words.<code>]` table. `lesson_plan.py check` lists the words
+the plan needs: the page's headings, `language`, `grade` (with `{}` for the number), `highSchool`, and the name of
+the plan's method, its `who`, each phase it uses and each practice it names, each keyed by its id or code.
 
 ```toml
 grade = 5

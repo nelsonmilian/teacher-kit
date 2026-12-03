@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.14.0
+
+- Any language, not English and Spanish together. A pack, a story, an animated lesson and a lesson plan are written in
+  the language the students read, named by its code in `langs` (`["en"]`, `["ht"]`, `["pt"]`, ...). One language is
+  the default; two side by side remain possible for a student learning English. A pack without `langs` is English.
+- The words a sheet prints itself (Name, Date, Answer, Hint, the level names) ship in English and Spanish; for any
+  other language the pack gives them in `[words.<code>]`, and `pack_file.py` lists any that are missing. Lesson plans
+  work the same way, including the names of the method, the phases and the practices they use.
+- The page builds its language buttons from the pack: none for one language; each language and both, for two.
+  `--lang` takes any of the pack's codes, or `both`.
+- Animated lessons: `k.say` and `k.label` take one text per pack language, in `langs` order. Story beats carry a
+  caption per language code, and `draw` (and now `S.lang`) gets the code of the language drawn in the picture. This
+  also fixes the multiplication-garden story, whose "6 in each row" stayed English on Spanish pages.
+- Custom themes are named in the pack's own languages. The Standards Map asks, in a text box, what language the
+  students read.
+- The skills ask what language the students read, and say which languages no fluent speaker has read yet. The guides'
+  examples and all the samples are in English alone.
+
 ## 0.13.2
 
 - The MIT licence now travels with the plugin: `plugins/math-challenge-kit/LICENSE` is a copy of the repository's,

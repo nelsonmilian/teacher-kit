@@ -66,10 +66,10 @@ export default function story(S) {
     const wipe = span(t, 24.4, 0.9), keep = 1 - wipe;
     if (keep > 0 && t > 16.6) {
       g.save(); g.globalAlpha *= keep;
-      S.chalkWords(g, lang === "es" ? "Estima:" : "Estimate:", 840, 135, 30, C.chalk, "left", span(t, 16.8, 0.8));
+      S.chalkWords(g, "Estimate:", 840, 135, 30, C.chalk, "left", span(t, 16.8, 0.8));
       S.math(g, "e20", 840, 192, 40, { reveal: span(t, 17.8, 1.2), chalk });
       S.math(g, "e25", 840, 250, 40, { reveal: span(t, 19.2, 1.2), chalk });
-      S.chalkWords(g, lang === "es" ? "¡812 es demasiado!" : "812 is far too big!", 840, 305, 28, C.wrong, "left", span(t, 20.8, 1.0));
+      S.chalkWords(g, "812 is far too big!", 840, 305, 28, C.wrong, "left", span(t, 20.8, 1.0));
       g.restore();
     }
     if (wipe > 0 && wipe < 1) {                                  // the felt eraser sweeping across
@@ -112,19 +112,13 @@ export default function story(S) {
   return {
     look: "paper",
     beats: [
-      { dur: 8, en: "Today's question on the board: 23 × 4.", es: "La pregunta de hoy en el pizarrón: 23 × 4." },
-      { dur: 8, en: "A student multiplied each digit by 4: 2 × 4 = 8 and 3 × 4 = 12, and wrote them side by side: 812.",
-        es: "Un estudiante multiplicó cada dígito por 4: 2 × 4 = 8 y 3 × 4 = 12, y los escribió uno al lado del otro: 812." },
-      { dur: 9, en: "Estimate first. 23 is between 20 and 25, so the answer is between 80 and 100. 812 is far too big.",
-        es: "Estima primero. 23 está entre 20 y 25, así que la respuesta está entre 80 y 100. 812 es demasiado grande." },
-      { dur: 9, en: "Draw 23 × 4 as a rectangle 23 long and 4 tall, and split 23 into its tens and ones: 20 and 3.",
-        es: "Dibuja 23 × 4 como un rectángulo de 23 de largo y 4 de alto, y separa 23 en decenas y unidades: 20 y 3." },
-      { dur: 10, en: "The 2 in 23 is really 2 tens. So the tens part is 20 × 4 = 80, and the ones part is 3 × 4 = 12.",
-        es: "El 2 de 23 son en realidad 2 decenas. Así que la parte de las decenas es 20 × 4 = 80, y la de las unidades 3 × 4 = 12." },
-      { dur: 8, en: "Add the parts: 80 + 12 = 92. That is between 80 and 100, just as the estimate said.",
-        es: "Suma las partes: 80 + 12 = 92. Está entre 80 y 100, como dijo la estimación." },
-      { dur: 8, en: "Multiply each part by its real value, tens as tens and ones as ones, then add the parts.",
-        es: "Multiplica cada parte por su valor real, las decenas como decenas y las unidades como unidades, y luego suma las partes." },
+      { dur: 8, en: "Today's question on the board: 23 × 4." },
+      { dur: 8, en: "A student multiplied each digit by 4: 2 × 4 = 8 and 3 × 4 = 12, and wrote them side by side: 812." },
+      { dur: 9, en: "Estimate first. 23 is between 20 and 25, so the answer is between 80 and 100. 812 is far too big." },
+      { dur: 9, en: "Draw 23 × 4 as a rectangle 23 long and 4 tall, and split 23 into its tens and ones: 20 and 3." },
+      { dur: 10, en: "The 2 in 23 is really 2 tens. So the tens part is 20 × 4 = 80, and the ones part is 3 × 4 = 12." },
+      { dur: 8, en: "Add the parts: 80 + 12 = 92. That is between 80 and 100, just as the estimate said." },
+      { dur: 8, en: "Multiply each part by its real value, tens as tens and ones as ones, then add the parts." },
     ],
     camera: [
       [0, 640, 360, 1.0], [4.4, 640, 360, 1.0], [5.6, 540, 200, 1.55],             // push in to the question

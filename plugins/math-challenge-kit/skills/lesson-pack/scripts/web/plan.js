@@ -12,7 +12,7 @@
   function setLang(next) {
     lang = next;
     root.dataset.lang = lang;
-    root.lang = lang === "es" ? "es" : "en";
+    root.lang = lang === "both" ? data.langs[0] : lang;
     document.querySelectorAll("button[data-lang]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.lang === lang)); });
   }
   document.addEventListener("click", function (event) {

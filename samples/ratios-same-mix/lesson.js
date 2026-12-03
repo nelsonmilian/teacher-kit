@@ -30,26 +30,24 @@ export default async function lesson(k, M) {
   const target = shade(2, 5).moveTo([2.2, 2.7, 0]);
   const targetTag = (await k.tex("2 : 5", { size: 0.8 })).nextTo(target, M.DOWN, 0.2);
   await k.play(new M.Create(recipe), new M.FadeIn(target), new M.FadeIn(targetTag));
-  await k.say("The recipe: 2 scoops of blue for every 5 scoops of white.", "La receta: 2 cucharadas de azul por cada 5 de blanco.");
+  await k.say("The recipe: 2 scoops of blue for every 5 scoops of white.");
 
   // 2. The question
   let eq = (await k.tex("\\frac{2}{5} = \\frac{b}{15}", { size: 1.4 })).moveTo([-2.6, -0.2, 0]);
   await k.show(eq);
-  await k.say("We have 15 scoops of white. How much blue, b, keeps the same shade?",
-              "Tenemos 15 cucharadas de blanco. ¿Cuánto azul, b, mantiene el mismo tono?");
+  await k.say("We have 15 scoops of white. How much blue, b, keeps the same shade?");
 
   // 3. One idea: add the same amount to both
   k.confirm(F(12, 12 + 15).gt(F(2, 2 + 5)), "12 blue with 15 white has a bigger share of blue than 2 with 5");
   const idea = (await k.tex("2 + 10 = 12", { color: colors.bad, size: 1 })).moveTo([-2.6, -2.3, 0]);
   await k.show(idea, "fade");
-  await k.say("One idea: white went up by 10, so add 10 to blue. That makes 12.",
-              "Una idea: el blanco subió 10, así que suma 10 al azul. Eso da 12.");
+  await k.say("One idea: white went up by 10, so add 10 to blue. That makes 12.");
 
   // 4. Mix it and look: the shade changed
   const wrong = shade(12, 15).moveTo([4.8, 2.7, 0]);
   const wrongTag = (await k.tex("12 : 15", { size: 0.8, color: colors.bad })).nextTo(wrong, M.DOWN, 0.2);
   await k.play(new M.FadeIn(wrong), new M.FadeIn(wrongTag));
-  await k.say("Mix 12 blue with 15 white and the paint comes out darker.", "Mezcla 12 de azul con 15 de blanco y la pintura sale más oscura.");
+  await k.say("Mix 12 blue with 15 white and the paint comes out darker.");
 
   // 5. The idea that works: whole batches
   await k.play(new M.FadeOut(idea), new M.FadeOut(wrong), new M.FadeOut(wrongTag));
@@ -59,13 +57,12 @@ export default async function lesson(k, M) {
   await k.play(new M.Create(batches));
   k.confirm(F(15, 5).eq(3), "15 white is 3 batches of 5");
   eq = await k.morph(eq, (await k.tex("\\frac{2 \\times 3}{5 \\times 3} = \\frac{b}{15}", { size: 1.4 })).moveTo([-2.6, -0.2, 0]));
-  await k.say("15 scoops of white is 3 batches of 5. Each batch brings its own 2 blue.",
-              "15 cucharadas de blanco son 3 tandas de 5. Cada tanda trae sus 2 de azul.");
+  await k.say("15 scoops of white is 3 batches of 5. Each batch brings its own 2 blue.");
 
   // 6. Work it out
   k.confirm(F(2, 5).eq(F(6, 15)), "2/5 = 6/15");
   eq = await k.morph(eq, (await k.tex("\\frac{6}{15} = \\frac{b}{15}", { size: 1.4 })).moveTo([-2.6, -0.2, 0]));
-  await k.say("2 times 3 is 6, and 5 times 3 is 15.", "2 por 3 son 6, y 5 por 3 son 15.");
+  await k.say("2 times 3 is 6, and 5 times 3 is 15.");
   eq = await k.morph(eq, (await k.tex("b = 6", { size: 1.4 })).moveTo([-2.6, -0.2, 0]));
 
   // 7. Mix it and look: the same shade
@@ -73,8 +70,7 @@ export default async function lesson(k, M) {
   const right = shade(6, 15).moveTo([4.8, 2.7, 0]);
   const rightTag = (await k.tex("6 : 15", { size: 0.8, color: colors.good })).nextTo(right, M.DOWN, 0.2);
   await k.play(new M.FadeIn(right), new M.FadeIn(rightTag));
-  await k.say("6 blue with 15 white is exactly the same shade.", "6 de azul con 15 de blanco es exactamente el mismo tono.");
-  await k.say("Multiply both parts by the same number and the mix stays the same.",
-              "Multiplica las dos partes por el mismo número y la mezcla no cambia.");
-  await k.say("Your turn: how much blue goes with 20 scoops of white?", "Tu turno: ¿cuánto azul va con 20 cucharadas de blanco?");
+  await k.say("6 blue with 15 white is exactly the same shade.");
+  await k.say("Multiply both parts by the same number and the mix stays the same.");
+  await k.say("Your turn: how much blue goes with 20 scoops of white?");
 }

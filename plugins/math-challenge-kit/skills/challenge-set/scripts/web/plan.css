@@ -1,17 +1,17 @@
-/* The lesson-plan page. The plan sits on a sheet of paper, in light and dark alike, and prints on about two pages. */
-:root[data-lang="en"] [lang="es"], :root[data-lang="es"] [lang="en"] { display: none; }
-:root[data-lang="both"] .plan [lang="es"] { color: #4E5A53; font-style: italic; }
-:root[data-lang="both"] .plan span[lang="es"]::before { content: " / "; font-style: normal; }
-:root[data-lang="both"] .plan p[lang="es"], :root[data-lang="both"] .plan div[lang="es"] { margin-top: .15rem; }
-:root[data-lang="both"] .plan .kit-head span[lang="es"]::before { content: ""; }
-:root[data-lang="both"] .plan h1 span[lang="es"] { display: block; font-size: .7em; }
+/* The lesson-plan page. The plan sits on a sheet of paper, in light and dark alike, and prints on about two pages.
+   A plan in two languages marks its second language .l2; lesson_plan.py writes the rules that hide the other one. */
+:root[data-lang="both"] .plan .l2 { color: #4E5A53; font-style: italic; }
+:root[data-lang="both"] .plan span.l2::before { content: " / "; font-style: normal; }
+:root[data-lang="both"] .plan p.l2, :root[data-lang="both"] .plan div.l2 { margin-top: .15rem; }
+:root[data-lang="both"] .plan .kit-head span.l2::before { content: ""; }
+:root[data-lang="both"] .plan h1 span.l2 { display: block; font-size: .7em; }
 .plan .kit-head h1 { color: var(--kit-fg); }
 .plan .kit-head .meta { font-size: .95rem; }
 .plan-sheet { background: #FFFFFF; color: #17201B; border-radius: 12px; padding: clamp(1rem, 3vw, 2rem);
   box-shadow: 0 1px 3px rgba(0,0,0,.08); display: flex; flex-direction: column; gap: 1.1rem; }
 .plan-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr)); gap: 1.1rem 1.6rem; }
 .plan-part h2 { margin: 0 0 .35rem; font: 600 .8rem/1.2 "Lexend", sans-serif; letter-spacing: .06em; text-transform: uppercase; color: #1D6B43; }
-.plan-part h2 span[lang="es"]::before { content: " / "; }
+.plan-part h2 span.l2::before { content: " / "; }
 .plan-part p { margin: 0; }
 .plan-part ul { margin: 0; padding-left: 1.2rem; }
 .plan-part li + li { margin-top: .2rem; }

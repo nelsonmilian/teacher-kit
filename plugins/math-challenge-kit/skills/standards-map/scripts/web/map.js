@@ -6,8 +6,7 @@
   var D = JSON.parse(document.getElementById("map-data").textContent);
   var $ = function (id) { return document.getElementById(id); };
   var STRAND_VAR = { NSO: "--nso", FR: "--fr", AR: "--ar", F: "--f", M: "--m", GR: "--gr", T: "--t", DP: "--dp", FL: "--fl", LT: "--lt", C: "--c" };
-  var LANGS = { en: "English", es: "Spanish", both: "English and Spanish side by side" };
-  var state = { grade: "all", strand: "all", query: "", open: null, theme: "", lang: "both", view: "cards", chosen: null };
+  var state = { grade: "all", strand: "all", query: "", open: null, theme: "", lang: "English", view: "cards", chosen: null };
   var lastFocus = null;
 
   function esc(text) { return String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
@@ -298,7 +297,7 @@
     var love = state.theme.trim().replace(/[.\s]+$/, "");
     var theme = love ? " Theme: " + love + ". Set the problems in that world and make the pages look like it." : "";
     return "Make a lesson pack for " + contentName(benchmark.grade) + " content, Florida benchmark " + benchmark.code + ": " +
-      benchmark.summary + " The gap: " + (gap || "[describe what your student does]") + "." + theme + " Language: " + LANGS[state.lang] + ".";
+      benchmark.summary + " The gap: " + (gap || "[describe what your student does]") + "." + theme + " Language: " + (state.lang.trim().replace(/[.\s]+$/, "") || "English") + ".";
   }
 
   function drawPanel() {
@@ -314,9 +313,8 @@
       (detail.page ? "<p>" + cite(detail.page, "Read the official standard") + "</p>" : "") + "</header>" +
       '<div class="ask"><label class="love">What does your student love? <input id="map-theme" type="text" maxlength="60" ' +
       'placeholder="optional: dinosaurs, baking, basketball, music" value="' + esc(state.theme) + '"></label>' +
-      '<div class="seg" role="group" aria-label="Language">' + ["en", "es", "both"].map(function (k) {
-        return '<button type="button" data-lang="' + k + '" aria-pressed="' + (state.lang === k) + '">' + { en: "English", es: "Spanish", both: "Both" }[k] + "</button>";
-      }).join("") + "</div></div>" + pathway(s)];
+      '<label class="love">What language do your students read? <input id="map-lang" type="text" maxlength="60" ' +
+      'placeholder="English, Spanish, Haitian Creole, or two side by side" value="' + esc(state.lang) + '"></label></div>' + pathway(s)];
     benchmarksOf(s).forEach(function (b) {
       var ideas = [];
       b.topics.forEach(function (id) {
@@ -393,7 +391,6 @@
     if (t.dataset.grade) { state.grade = t.dataset.grade; drawFilters(); drawView(); return; }
     if (t.dataset.strand) { state.strand = t.dataset.strand; drawFilters(); drawView(); return; }
     if (t.dataset.std) { open(t.dataset.std); $("map-detail").scrollTop = 0; return; }
-    if (t.dataset.lang) { state.lang = t.dataset.lang; drawPanel(); return; }
     if (t.dataset.copy !== undefined) {
       var parts = t.dataset.copy.split("|"), b = D.benchmarks.find(function (x) { return x.code === parts[0]; });
       var gap = parts[1] ? D.topics[parts[1]].mistakes[Number(parts[2])].pattern.replace(/[.\s]+$/, "") : "";
@@ -409,7 +406,10 @@
     if (node && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); open(node.getAttribute("data-node")); $("map-detail").scrollTop = 0; }
   });
   $("map-search").addEventListener("input", function (e) { state.query = e.target.value; drawView(); });
-  document.addEventListener("input", function (e) { if (e.target.id === "map-theme") { state.theme = e.target.value; } });
+  document.addEventListener("input", function (e) {
+    if (e.target.id === "map-theme") { state.theme = e.target.value; }
+    if (e.target.id === "map-lang") { state.lang = e.target.value; }
+  });
 
   // The address can ask for a standard (#MA-6-AR-3), the connections (#connections) or a chain (#connections-MA-6-AR-3).
   var hash = (location.hash || "").replace(/^#/, "");

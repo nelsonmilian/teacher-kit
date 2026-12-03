@@ -29,23 +29,23 @@ export default async function lesson(k, M) {
     row.add(block);
   }
   row.arrange(M.RIGHT, 0.08).moveTo([0, 2.6, 0]);
-  const label = (await k.label("flour : eggs", "harina : huevos", { size: 26 })).nextTo(row, M.DOWN, 0.25);
+  const label = (await k.label("flour : eggs", { size: 26 })).nextTo(row, M.DOWN, 0.25);
   await k.play(new M.Create(row), new M.FadeIn(label));
-  await k.say("2 cups of flour for every 3 eggs.", "2 tazas de harina por cada 3 huevos.");
+  await k.say("2 cups of flour for every 3 eggs.");
 
   // The question.
   let eq = (await k.tex("\\frac{2}{3} = \\frac{c}{9}", { size: 1.5 })).moveTo([0, -0.6, 0]);
   await k.show(eq);
-  await k.say("How many cups go with 9 eggs?", "¿Cuántas tazas van con 9 huevos?");
+  await k.say("How many cups go with 9 eggs?");
 
   // Each step is confirmed by code, then the equation morphs into the next one.
   k.confirm(F(3).mul(3).eq(9), "3 x 3 = 9");
   eq = await k.morph(eq, (await k.tex("\\frac{2 \\times 3}{3 \\times 3} = \\frac{c}{9}", { size: 1.5 })).moveTo([0, -0.6, 0]));
-  await k.say("9 eggs is 3 times 3 eggs, so multiply the top by 3 too.", "9 huevos son 3 veces 3, así que multiplica arriba por 3.");
+  await k.say("9 eggs is 3 times 3 eggs, so multiply the top by 3 too.");
 
   k.confirm(F(2, 3).eq(F(6, 9)), "2/3 = 6/9");
   eq = await k.morph(eq, (await k.tex("c = 6", { size: 1.5 })).moveTo([0, -0.6, 0]));
-  await k.say("6 cups of flour.", "6 tazas de harina.");
+  await k.say("6 cups of flour.");
 }
 ```
 
@@ -58,11 +58,11 @@ export default async function lesson(k, M) {
 | Use | For |
 | --- | --- |
 | `await k.tex(latex, {size, color})` | An equation. `size` 1 is ordinary text; 1.5 suits a main equation. Place it with `.moveTo([x, y, 0])`. |
-| `await k.label(english, spanish, {size, color})` | A word or two inside the picture. It comes out in the language being shown. |
+| `await k.label(text, {size, color})` | A word or two inside the picture. One text per pack language, in `langs` order: `k.label("eggs", "ze", {size: 26})` for `langs = ["en", "ht"]`. It comes out in the language being shown. |
 | `await k.show(mobject, "write" \| "fade" \| "create")` | Put something on the stage. |
 | `await k.morph(from, to)` | Turn one equation into the next, piece by piece. Returns `to`; keep it: `eq = await k.morph(eq, next)`. |
 | `await k.play(...animations)` | Any manim-web animations, played together. |
-| `await k.say(english, spanish)` | The caption for this step. **Every `say` is one step**: the viewer can pause, go back and go forward by steps. |
+| `await k.say(text)` | The caption for this step, one text per pack language, in `langs` order. **Every `say` is one step**: the viewer can pause, go back and go forward by steps. |
 | `k.confirm(trueOrFalse, "words")` | Every result the lesson shows. An untrue one stops the lesson before it is shown. |
 | `k.value(F(7, 5), "mixed")` | A checked value written as LaTeX, to put in `k.tex`. |
 | `k.decorate(mobject)` | Something that is meant to sit near or over other things, such as a picture beside an equation. |
@@ -75,7 +75,7 @@ export default async function lesson(k, M) {
   the equation the same place on the stage each time.
 - **The stage is 14 units wide and 8 tall**, centred on 0: x from -7 to 7, y from -4 to 4. Captions
   sit under the stage, not on it, so the whole stage is yours.
-- **Text no smaller than `size` 0.8**, and every word in the picture through `k.label`, in both languages.
+- **Text no smaller than `size` 0.8**, and every word in the picture through `k.label`, in each of the pack's languages.
 - **Take things off the stage** with `FadeOut` when you are done with them, so the next step has room.
 - **Do not use `p` in an equation.** manim-web draws the italic p wrongly. Use another letter.
 - Colour may help, but never let colour alone carry the meaning: also use position, shape or a label.

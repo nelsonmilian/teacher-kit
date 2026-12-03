@@ -4,14 +4,15 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
-function kitWithFakeManim() {
+function kitWithFakeManim(langs = ["en", "es"], lang = "en") {
   const context = { window: {}, console };
   vm.createContext(context);
   vm.runInContext(readFileSync(new URL("../lesson.js", import.meta.url), "utf8"), context);
   const made = [];
   class Text { constructor(options) { this.options = options; this.text = options.text; made.push(options); } }
-  const player = { M: { Text }, opts: { core: {}, colors: { ink: "#000" } }, lang: "en", token: 1, scene: {} };
-  return { kit: context.window.KitLesson.Player.prototype.kit.call(player, 1), made };
+  const player = Object.assign(Object.create(context.window.KitLesson.Player.prototype),
+    { M: { Text }, opts: { core: {}, colors: { ink: "#000" } }, langs, lang, token: 1, scene: {} });
+  return { kit: context.window.KitLesson.Player.prototype.kit.call(player, 1), made, player };
 }
 
 test("a label is drawn semibold, so the thin tails of g, j, p, q and y stay visible on a projected stage", async () => {
@@ -43,4 +44,23 @@ test("a word whose ink reaches past the bottom of its image needs a taller image
 test("a word that already fits keeps its line height", () => {
   const { roomBelow } = lessonModule();
   assert.equal(roomBelow({ height: 128, lineHeight: 1.2, inkBottom: 110 }), null);
+});
+
+
+test("a label in a one-language pack takes one text", async () => {
+  const { kit, made } = kitWithFakeManim(["ht"], "ht");
+  await kit.label("Lendi", { size: 26 });
+  assert.equal(made[0].text, "Lendi");
+  assert.equal(made[0].fontSize, 26);
+});
+
+test("a label side by side shows the pack's two languages in order", async () => {
+  const { kit, made } = kitWithFakeManim(["en", "vi"], "both");
+  await kit.label("Monday", "Thứ Hai");
+  assert.equal(made[0].text, "Monday / Thứ Hai");
+});
+
+test("a caption is needed in each of the pack's languages", async () => {
+  const { kit } = kitWithFakeManim(["en", "ht"], "en");
+  await assert.rejects(async () => kit.say("Only English"), /en, ht/);
 });

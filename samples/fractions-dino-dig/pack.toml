@@ -11,37 +11,28 @@ strip = "band"
 emblem = '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><polygon points="24,58 2,74 26,70" fill="#3F7D3A"/><ellipse cx="46" cy="62" rx="26" ry="15" fill="#3F7D3A"/><polygon points="58,54 70,20 79,23 70,60" fill="#3F7D3A"/><ellipse cx="79" cy="21" rx="10" ry="6.5" fill="#3F7D3A"/><circle cx="82" cy="19" r="1.8" fill="#FFFFFF"/><rect x="28" y="70" width="8" height="18" fill="#2F6B2F"/><rect x="54" y="70" width="8" height="18" fill="#2F6B2F"/><circle cx="40" cy="56" r="4" fill="#E0A04A"/><circle cx="52" cy="53" r="3" fill="#E0A04A"/><circle cx="34" cy="65" r="3" fill="#E0A04A"/></svg>'
 [theme.name]
 en = "Dinosaur dig"
-es = "Excavación de dinosaurios"
 [theme.levels.practice]
 en = "Dig"
-es = "Excavar"
 [theme.levels.stretch]
 en = "Clean"
-es = "Limpiar"
 [theme.levels.challenge]
 en = "Build the skeleton"
-es = "Armar el esqueleto"
 
 [title]
 en = "Dino dig: adding fractions with different denominators"
-es = "Excavación de dinosaurios: sumar fracciones con distinto denominador"
 
 [focus]
 en = "Adds the tops and adds the bottoms when the denominators are different (writes 1/2 + 1/3 = 2/5) instead of first renaming both fractions with a common denominator."
-es = "Suma los numeradores y suma los denominadores cuando los denominadores son distintos (escribe 1/2 + 1/3 = 2/5) en vez de escribir primero las dos fracciones con un denominador común."
 
 [example]
 answer = "3/4"
 check = 'return F(1, 2).add(F(1, 4));'
 [example.unit]
 en = "of the bone"
-es = "del hueso"
 [example.text]
 en = "A paleontologist brushes the dirt off 1/2 of a fossil leg bone in the morning and 1/4 of it in the afternoon. How much of the bone is clean?"
-es = "Una paleontóloga limpia la tierra de 1/2 de un hueso fósil de una pata por la mañana y de 1/4 por la tarde. ¿Qué parte del hueso está limpia?"
 [example.steps]
 en = ['Halves and fourths are different-sized pieces. Pick a size both fit into: fourths, because \(2 \times 2 = 4\).', 'Rename the half: \(\frac{1}{2} = \frac{1 \times 2}{2 \times 2} = \frac{2}{4}\).', 'Now add the fourths. The bottom stays 4, because the pieces are still fourths: \(\frac{2}{4} + \frac{1}{4} = \frac{3}{4}\).', 'Check: \(\frac{3}{4}\) is more than \(\frac{1}{2}\), which makes sense because the paleontologist kept working after the morning.']
-es = ['Los medios y los cuartos son piezas de distinto tamaño. Busca un tamaño que sirva para los dos: cuartos, porque \(2 \times 2 = 4\).', 'Escribe el medio de otra forma: \(\frac{1}{2} = \frac{1 \times 2}{2 \times 2} = \frac{2}{4}\).', 'Ahora suma los cuartos. El denominador sigue siendo 4, porque las piezas siguen siendo cuartos: \(\frac{2}{4} + \frac{1}{4} = \frac{3}{4}\).', 'Comprueba: \(\frac{3}{4}\) es más que \(\frac{1}{2}\), y tiene sentido porque la paleontóloga siguió trabajando después de la mañana.']
 
 [[problem]]
 id = "p1"
@@ -58,19 +49,14 @@ return F(sixths, 6);
 '''
 [problem.unit]
 en = "of the tray"
-es = "de la bandeja"
 [problem.text]
 en = "A dig crew packs small dinosaur bone pieces into a tray. Before lunch they fill 1/3 of the tray. After lunch they fill 1/6 of the tray more. How much of the tray is full now?"
-es = "Un equipo de excavación guarda trocitos de huesos de dinosaurio en una bandeja. Antes del almuerzo llenan 1/3 de la bandeja. Después del almuerzo llenan 1/6 más de la bandeja. ¿Qué parte de la bandeja está llena ahora?"
 [problem.hints]
 en = ["Thirds and sixths are different-sized pieces. Which size can both be cut into?", "Each third can be cut into 2 sixths. How many sixths is 1/3?", "You have 2 sixths and 1 more sixth. Add the sixths, then see if the fraction can be written more simply."]
-es = ["Los tercios y los sextos son piezas de distinto tamaño. ¿En qué tamaño se pueden cortar los dos?", "Cada tercio se puede cortar en 2 sextos. ¿Cuántos sextos es 1/3?", "Tienes 2 sextos y 1 sexto más. Suma los sextos y luego mira si la fracción se puede simplificar."]
 [problem.work]
 en = "Draw a tray cut into sixths, rename 1/3 as sixths, then add."
-es = "Dibuja una bandeja dividida en sextos, escribe 1/3 en sextos y luego suma."
 [problem.solution]
 en = '\(\frac{1}{3} = \frac{2}{6}\), so \(\frac{2}{6} + \frac{1}{6} = \frac{3}{6} = \frac{1}{2}\) of the tray. (Adding tops and bottoms would give 2/9, which is less than the 1/3 they had before lunch.)'
-es = '\(\frac{1}{3} = \frac{2}{6}\), así que \(\frac{2}{6} + \frac{1}{6} = \frac{3}{6} = \frac{1}{2}\) de la bandeja. (Sumar numeradores y denominadores daría 2/9, que es menos que el 1/3 que tenían antes del almuerzo.)'
 
 [[problem]]
 id = "p2"
@@ -84,19 +70,14 @@ return F(2 * 2 + 1 * 5, 10);
 '''
 [problem.unit]
 en = "meter"
-es = "de metro"
 [problem.text]
 en = "Paleontologists dig down toward a buried dinosaur skull. On Monday they dig 2/5 meter deep. On Tuesday they dig 1/2 meter deeper. How deep is the hole now?"
-es = "Unos paleontólogos excavan hacia un cráneo de dinosaurio enterrado. El lunes excavan 2/5 de metro de profundidad. El martes excavan 1/2 metro más. ¿Qué profundidad tiene el hoyo ahora?"
 [problem.hints]
 en = ["Fifths and halves are different-sized pieces. Find a size that both fit into.", "Both 5 and 2 go into 10. Rename each fraction as tenths.", "2/5 is 4 tenths and 1/2 is 5 tenths. Add the tenths."]
-es = ["Los quintos y los medios son piezas de distinto tamaño. Busca un tamaño que sirva para los dos.", "Tanto 5 como 2 caben en 10. Escribe cada fracción en décimos.", "2/5 son 4 décimos y 1/2 son 5 décimos. Suma los décimos."]
 [problem.work]
 en = "Rename both fractions as tenths, show the multiplying, then add."
-es = "Escribe las dos fracciones en décimos, muestra la multiplicación y luego suma."
 [problem.solution]
 en = '\(\frac{2}{5} = \frac{4}{10}\) and \(\frac{1}{2} = \frac{5}{10}\), so \(\frac{4}{10} + \frac{5}{10} = \frac{9}{10}\) meter. (Adding tops and bottoms would give 3/7, less than the 1/2 meter dug on Tuesday alone.)'
-es = '\(\frac{2}{5} = \frac{4}{10}\) y \(\frac{1}{2} = \frac{5}{10}\), así que \(\frac{4}{10} + \frac{5}{10} = \frac{9}{10}\) de metro. (Sumar numeradores y denominadores daría 3/7, menos que el 1/2 metro del martes solo.)'
 
 [[problem]]
 id = "p3"
@@ -106,19 +87,14 @@ show_as = "fraction"
 check = 'return F(3, 8).add(F(1, 4));'
 [problem.unit]
 en = "of the model"
-es = "del modelo"
 [problem.text]
 en = "A museum volunteer is painting a life-size Triceratops model. On Saturday she paints 3/8 of it. On Sunday she paints 1/4 of it. How much of the model is painted?"
-es = "Una voluntaria del museo pinta un modelo de Triceratops de tamaño real. El sábado pinta 3/8 del modelo. El domingo pinta 1/4 del modelo. ¿Qué parte del modelo está pintada?"
 [problem.hints]
 en = ["Eighths and fourths are different sizes. Which is the smaller piece?", "Each fourth can be cut into 2 eighths. Rename 1/4 as eighths.", "Now you have 3 eighths and 2 eighths. Add the eighths."]
-es = ["Los octavos y los cuartos son de distinto tamaño. ¿Cuál es la pieza más pequeña?", "Cada cuarto se puede cortar en 2 octavos. Escribe 1/4 en octavos.", "Ahora tienes 3 octavos y 2 octavos. Suma los octavos."]
 [problem.work]
 en = "Rename 1/4 as eighths, then add. Write why the bottom stays 8."
-es = "Escribe 1/4 en octavos y luego suma. Explica por qué el denominador sigue siendo 8."
 [problem.solution]
 en = '\(\frac{1}{4} = \frac{2}{8}\), so \(\frac{3}{8} + \frac{2}{8} = \frac{5}{8}\) of the model. The bottom stays 8 because the pieces are still eighths. (Adding tops and bottoms would give 4/12, which is less than 3/8.)'
-es = '\(\frac{1}{4} = \frac{2}{8}\), así que \(\frac{3}{8} + \frac{2}{8} = \frac{5}{8}\) del modelo. El denominador sigue siendo 8 porque las piezas siguen siendo octavos. (Sumar numeradores y denominadores daría 4/12, que es menos que 3/8.)'
 
 [[problem]]
 id = "p4"
@@ -132,19 +108,14 @@ return F(1).add(F(9, 12)).add(F(8, 12));
 '''
 [problem.unit]
 en = "meters"
-es = "metros"
 [problem.text]
 en = "A museum builds the tail of a model sauropod from two sections. One section is 1 3/4 meters long. The other is 2/3 meter long. How long is the whole tail?"
-es = "Un museo construye la cola de un modelo de saurópodo con dos secciones. Una sección mide 1 3/4 metros. La otra mide 2/3 de metro. ¿Cuánto mide la cola entera?"
 [problem.hints]
 en = ["Keep the whole meter aside. Fourths and thirds are different-sized pieces, so you need a size both fit into.", "Both 4 and 3 go into 12. Rename 3/4 and 2/3 as twelfths.", "3/4 is 9 twelfths and 2/3 is 8 twelfths. Add them to the 1 whole meter, and turn any extra twelfths into a whole."]
-es = ["Deja aparte el metro entero. Los cuartos y los tercios son piezas de distinto tamaño, así que necesitas un tamaño que sirva para los dos.", "Tanto 4 como 3 caben en 12. Escribe 3/4 y 2/3 en doceavos.", "3/4 son 9 doceavos y 2/3 son 8 doceavos. Súmalos al metro entero y convierte los doceavos que sobren en un entero."]
 [problem.work]
 en = "Rename both fractions as twelfths, add, then write the answer as a mixed number."
-es = "Escribe las dos fracciones en doceavos, suma y escribe la respuesta como número mixto."
 [problem.solution]
 en = '\(1\frac{3}{4} = 1\frac{9}{12}\) and \(\frac{2}{3} = \frac{8}{12}\). \(1\frac{9}{12} + \frac{8}{12} = 1\frac{17}{12} = 2\frac{5}{12}\) meters. (Adding tops and bottoms would give \(1\frac{5}{7}\), which is even shorter than the \(1\frac{3}{4}\)-meter section alone.)'
-es = '\(1\frac{3}{4} = 1\frac{9}{12}\) y \(\frac{2}{3} = \frac{8}{12}\). \(1\frac{9}{12} + \frac{8}{12} = 1\frac{17}{12} = 2\frac{5}{12}\) metros. (Sumar numeradores y denominadores daría \(1\frac{5}{7}\), que es aún menos que la sección de \(1\frac{3}{4}\) metros sola.)'
 
 [[problem]]
 id = "p5"
@@ -159,19 +130,14 @@ return F(twelfths, 12);
 '''
 [problem.unit]
 en = "bags"
-es = "bolsas"
 [problem.text]
 en = "Before a fossil is moved, paleontologists wrap it in a plaster jacket to protect it. A crew uses 1/2 bag of plaster on a leg bone, 1/3 bag on a rib, and 1/4 bag on a claw. How many bags of plaster do they use in all?"
-es = "Antes de mover un fósil, los paleontólogos lo envuelven en una chaqueta de yeso para protegerlo. Un equipo usa 1/2 bolsa de yeso en un hueso de una pata, 1/3 de bolsa en una costilla y 1/4 de bolsa en una garra. ¿Cuántas bolsas de yeso usan en total?"
 [problem.hints]
 en = ["There are three different piece sizes: halves, thirds and fourths. Find one size all three fit into.", "2, 3 and 4 all go into 12. Rename each fraction as twelfths.", "1/2 is 6 twelfths, 1/3 is 4 twelfths and 1/4 is 3 twelfths. Add them, and turn 12 twelfths into 1 whole."]
-es = ["Hay tres tamaños de pieza distintos: medios, tercios y cuartos. Busca un tamaño que sirva para los tres.", "2, 3 y 4 caben en 12. Escribe cada fracción en doceavos.", "1/2 son 6 doceavos, 1/3 son 4 doceavos y 1/4 son 3 doceavos. Súmalos y convierte 12 doceavos en 1 entero."]
 [problem.work]
 en = "Rename all three fractions as twelfths, add, then write the answer as a mixed number."
-es = "Escribe las tres fracciones en doceavos, suma y escribe la respuesta como número mixto."
 [problem.solution]
 en = '\(\frac{6}{12} + \frac{4}{12} + \frac{3}{12} = \frac{13}{12} = 1\frac{1}{12}\) bags. (Adding tops and bottoms would give 3/9, less than the 1/2 bag used on the leg bone alone.)'
-es = '\(\frac{6}{12} + \frac{4}{12} + \frac{3}{12} = \frac{13}{12} = 1\frac{1}{12}\) bolsas. (Sumar numeradores y denominadores daría 3/9, menos que la 1/2 bolsa del hueso de la pata sola.)'
 
 [[problem]]
 id = "p6"
@@ -190,16 +156,11 @@ return F(strips - ana - kwame, strips);
 '''
 [problem.unit]
 en = "of the wall"
-es = "de la pared"
 [problem.text]
 en = "At a dig site, dinosaur bones stick out of a rock wall. Ana brushes 1/2 of the wall and Kwame brushes a different 1/5 of the wall. Ana says, \"Together we brushed 2/7 of the wall.\" Kwame says that can't be right, because 2/7 is less than 1/2. Who is right, and what fraction of the wall is still left to brush?"
-es = "En una excavación, unos huesos de dinosaurio sobresalen de una pared de roca. Ana limpia 1/2 de la pared y Kwame limpia otro 1/5 distinto de la pared. Ana dice: \"Entre los dos limpiamos 2/7 de la pared\". Kwame dice que eso no puede ser, porque 2/7 es menos que 1/2. ¿Quién tiene razón y qué fracción de la pared falta por limpiar?"
 [problem.hints]
 en = ["Ana alone brushed 1/2. Can the two of them together have brushed less than that?", "Find how much they really brushed together: halves and fifths both fit into tenths.", "1/2 is 5 tenths and 1/5 is 2 tenths. The whole wall is 10 tenths. Take away what they brushed."]
-es = ["Ana sola limpió 1/2. ¿Pueden los dos juntos haber limpiado menos que eso?", "Calcula cuánto limpiaron de verdad: los medios y los quintos caben en décimos.", "1/2 son 5 décimos y 1/5 son 2 décimos. La pared entera son 10 décimos. Quita lo que limpiaron."]
 [problem.work]
 en = "Write one sentence saying who is right and why. Then use tenths to find how much is left."
-es = "Escribe una oración que diga quién tiene razón y por qué. Luego usa décimos para hallar cuánto falta."
 [problem.solution]
 en = 'Kwame is right: together they brushed at least the 1/2 Ana did, and 2/7 is less than 1/2. Really, \(\frac{5}{10} + \frac{2}{10} = \frac{7}{10}\), so \(\frac{10}{10} - \frac{7}{10} = \frac{3}{10}\) of the wall is left. (Using Ana’s 2/7 would wrongly leave 5/7.)'
-es = 'Kwame tiene razón: entre los dos limpiaron al menos el 1/2 de Ana, y 2/7 es menos que 1/2. En realidad, \(\frac{5}{10} + \frac{2}{10} = \frac{7}{10}\), así que falta limpiar \(\frac{10}{10} - \frac{7}{10} = \frac{3}{10}\) de la pared. (Con el 2/7 de Ana quedaría, por error, 5/7.)'

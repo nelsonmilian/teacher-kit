@@ -178,7 +178,7 @@ export default function story(S) {
     if (w2 > 0) {
       for (const k of ["eq", "wrong-sum", "eq2", "wrong-2/5"]) { S.math(g, k, two[k], L2, H, { reveal: (w2 * total - (two[k] - X)) / S.mathWidth(k, H) }); }
       const note = span(t, 30.6, 0.5);
-      if (note > 0) { g.save(); g.globalAlpha = note; S.words(g, lang === "es" ? "¿suma arriba, suma abajo?" : "add tops, add bottoms?", X + 2, L2 + 40, 15, "#7A6A58", "left", 400); g.restore(); }
+      if (note > 0) { g.save(); g.globalAlpha = note; S.words(g, "add tops, add bottoms?", X + 2, L2 + 40, 15, "#7A6A58", "left", 400); g.restore(); }
       const strike = span(t, 47.9, 0.45);
       if (strike > 0) { g.fillStyle = C.wrong; g.save(); g.translate(X - 6, L2 + 2); g.rotate(-0.05); g.fillRect(0, -2, total * expoOut(strike), 4); g.restore(); }
     }
@@ -204,20 +204,13 @@ export default function story(S) {
 
   return {
     beats: [
-      { dur: 9, en: "Out in the badlands, a dinosaur tail lies buried in the rock. It has 6 bones, all about the same size.",
-        es: "En las tierras baldías, la cola de un dinosaurio está enterrada en la roca. Tiene 6 huesos, todos más o menos del mismo tamaño." },
-      { dur: 8, en: "On Monday the team brushes the dirt off half the tail. Half of 6 bones is 3 bones.",
-        es: "El lunes el equipo quita la tierra de la mitad de la cola. La mitad de 6 huesos son 3 huesos." },
-      { dur: 7, en: "On Tuesday they clean 1/3 of the tail more. A third of 6 bones is 2 bones.",
-        es: "El martes limpian 1/3 más de la cola. Un tercio de 6 huesos son 2 huesos." },
-      { dur: 9, en: "In the field notebook, someone adds the tops and adds the bottoms, and writes that 2/5 of the tail is clean. Is that right?",
-        es: "En la libreta de campo, alguien suma los numeradores y suma los denominadores, y escribe que 2/5 de la cola está limpio. ¿Es correcto?" },
-      { dur: 10, en: "Measure it. 2/5 of the tail is shorter than Monday's half by itself. Two days of brushing can't clean less than one day, so 2/5 is wrong.",
-        es: "Mídelo. 2/5 de la cola es más corto que la mitad del lunes sola. Dos días de trabajo no pueden limpiar menos que un día, así que 2/5 está mal." },
-      { dur: 11, en: "Count in bones instead. Every bone is 1/6 of the tail: Monday is 3/6 and Tuesday is 2/6. Same-size pieces add up: 5/6 is clean.",
-        es: "Mejor cuenta en huesos. Cada hueso es 1/6 de la cola: el lunes son 3/6 y el martes 2/6. Las piezas del mismo tamaño se suman: 5/6 está limpio." },
-      { dur: 9, en: "One bone is still in the rock: 1/6 of the tail, for tomorrow. Halves and thirds are different-sized pieces. Cut them into sixths first, then add.",
-        es: "Un hueso sigue en la roca: 1/6 de la cola, para mañana. Los medios y los tercios son piezas de distinto tamaño. Córtalos en sextos primero y luego suma." },
+      { dur: 9, en: "Out in the badlands, a dinosaur tail lies buried in the rock. It has 6 bones, all about the same size." },
+      { dur: 8, en: "On Monday the team brushes the dirt off half the tail. Half of 6 bones is 3 bones." },
+      { dur: 7, en: "On Tuesday they clean 1/3 of the tail more. A third of 6 bones is 2 bones." },
+      { dur: 9, en: "In the field notebook, someone adds the tops and adds the bottoms, and writes that 2/5 of the tail is clean. Is that right?" },
+      { dur: 10, en: "Measure it. 2/5 of the tail is shorter than Monday's half by itself. Two days of brushing can't clean less than one day, so 2/5 is wrong." },
+      { dur: 11, en: "Count in bones instead. Every bone is 1/6 of the tail: Monday is 3/6 and Tuesday is 2/6. Same-size pieces add up: 5/6 is clean." },
+      { dur: 9, en: "One bone is still in the rock: 1/6 of the tail, for tomorrow. Halves and thirds are different-sized pieces. Cut them into sixths first, then add." },
     ],
     camera: [
       [0, 640, 230, 1.0], [2.2, 640, 230, 1.0], [5.0, 640, 470, 1.0],                 // tilt down to the dig
@@ -238,7 +231,7 @@ export default function story(S) {
       "white-1/2": ["\\frac{1}{2}", C.white], "white-1/3": ["\\frac{1}{3}", C.white], "white-1/6": ["\\frac{1}{6}", C.white], "white-2/5": ["\\frac{2}{5}", C.white],
     },
     draw(g, t, a, lang, cam) {
-      const mon = lang === "es" ? "lunes" : "Monday", tue = lang === "es" ? "martes" : "Tuesday";
+      const mon = "Monday", tue = "Tuesday";
       sky(g); far(g, cam, a);
       S.layer(g, cam, 1, () => {
         ground(g, a);
@@ -255,7 +248,7 @@ export default function story(S) {
         puffs(g, t); brush(g, t);
         flag(g, t, 13.7, boneX(1) - 70, C.monday, mon, "white-1/2", a);
         flag(g, t, 20.4, boneX(3) + 10, C.tuesday, tue, "white-1/3", a);
-        flag(g, t, 58.6, boneX(5) - 22, "#6A5A4C", lang === "es" ? "queda" : "left", "white-1/6", a, lang !== "es");
+        flag(g, t, 58.6, boneX(5) - 22, "#6A5A4C", "left", "white-1/6", a, true);
         // Step 5: Monday's half on one tape, the notebook's 2/5 on another, and the stretch 2/5 falls short.
         const TOP = SURFACE + 100, LOW = BONE_Y + 62;
         tape(g, t, 34.4, value(half), TOP, C.monday, "white-1/2", mon, 43.0, false);

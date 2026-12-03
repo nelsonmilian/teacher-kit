@@ -11,24 +11,18 @@ strip = "band"
 emblem = '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="66" width="80" height="22" rx="6" fill="#8A5A3B"/><rect x="47" y="34" width="6" height="36" fill="#3E8E41"/><ellipse cx="34" cy="40" rx="16" ry="9" fill="#5BB15E"/><ellipse cx="66" cy="32" rx="16" ry="9" fill="#5BB15E"/><circle cx="50" cy="22" r="7" fill="#F2B632"/></svg>'
 [theme.name]
 en = "Garden"
-es = "Huerto"
 [theme.levels.practice]
 en = "Plant"
-es = "Sembrar"
 [theme.levels.stretch]
 en = "Water"
-es = "Regar"
 [theme.levels.challenge]
 en = "Harvest"
-es = "Cosechar"
 
 [title]
 en = "Rows of plants: multiplying equal rows"
-es = "Filas de plantas: multiplicar filas iguales"
 
 [focus]
 en = "Adds the number of rows and the number in each row (4 rows of 6 becomes 4 + 6 = 10) instead of multiplying them."
-es = "Suma el número de filas y el número en cada fila (4 filas de 6 se vuelve 4 + 6 = 10) en lugar de multiplicarlos."
 
 [example]
 answer = "15"
@@ -36,13 +30,10 @@ show_as = "integer"
 check = 'return F(3).mul(5);'
 [example.unit]
 en = "tomato plants"
-es = "tomateras"
 [example.text]
 en = "A garden bed has 3 rows with 5 tomato plants in each row. How many tomato plants are there?"
-es = "Un cantero tiene 3 filas con 5 tomateras en cada fila. ¿Cuántas tomateras hay?"
 [example.steps]
 en = ["Draw 3 rows, with 5 plants in each row.", "Count by fives, one row at a time: 5, 10, 15.", "3 rows of 5 is \\(3 \\times 5 = 15\\). Adding \\(3 + 5\\) would only give 8."]
-es = ["Dibuja 3 filas, con 5 plantas en cada fila.", "Cuenta de cinco en cinco, una fila a la vez: 5, 10, 15.", "3 filas de 5 es \\(3 \\times 5 = 15\\). Sumar \\(3 + 5\\) solo daría 8."]
 
 [[problem]]
 id = "p1"
@@ -52,16 +43,12 @@ show_as = "integer"
 check = 'return F(2).mul(7);'
 [problem.unit]
 en = "carrot plants"
-es = "zanahorias"
 [problem.text]
 en = "A garden bed has 2 rows with 7 carrot plants in each row. How many carrot plants are there?"
-es = "Un cantero tiene 2 filas con 7 zanahorias en cada fila. ¿Cuántas zanahorias hay?"
 [problem.hints]
 en = ["Draw the 2 rows. How many plants go in each row?", "Count one row, then count on by the same number for the next row.", "2 rows of 7 is 7 + 7."]
-es = ["Dibuja las 2 filas. ¿Cuántas plantas van en cada fila?", "Cuenta una fila y luego sigue contando el mismo número para la otra fila.", "2 filas de 7 es 7 + 7."]
 [problem.work]
 en = "Draw the rows of plants and write the multiplication."
-es = "Dibuja las filas de plantas y escribe la multiplicación."
 
 [[problem]]
 id = "p2"
@@ -71,16 +58,12 @@ show_as = "integer"
 check = 'return F(5).mul(3);'
 [problem.unit]
 en = "pepper plants"
-es = "plantas de pimiento"
 [problem.text]
 en = "There are 5 rows of pepper plants, with 3 plants in each row. How many pepper plants are there?"
-es = "Hay 5 filas de plantas de pimiento, con 3 plantas en cada fila. ¿Cuántas plantas de pimiento hay?"
 [problem.hints]
 en = ["Which number tells how many rows? Which tells how many are in each row?", "Count by threes, one row at a time.", "5 rows of 3: 3, 6, 9, 12, ..."]
-es = ["¿Qué número dice cuántas filas hay? ¿Cuál dice cuántas hay en cada fila?", "Cuenta de tres en tres, una fila a la vez.", "5 filas de 3: 3, 6, 9, 12, ..."]
 [problem.work]
 en = "Count by threes and write each number you say."
-es = "Cuenta de tres en tres y escribe cada número que dices."
 
 [[problem]]
 id = "p3"
@@ -90,16 +73,12 @@ show_as = "integer"
 check = 'return F(4).mul(8);'
 [problem.unit]
 en = "seeds"
-es = "semillas"
 [problem.text]
 en = "A seed tray has 4 rows with 8 cups in each row. One seed goes in every cup. How many seeds are needed?"
-es = "Una bandeja de semillas tiene 4 filas con 8 vasitos en cada fila. Va una semilla en cada vasito. ¿Cuántas semillas se necesitan?"
 [problem.hints]
 en = ["Every row has the same number of cups.", "Add 8 for each row: 8, 16, ...", "4 rows of 8 is 8 + 8 + 8 + 8."]
-es = ["Cada fila tiene el mismo número de vasitos.", "Suma 8 por cada fila: 8, 16, ...", "4 filas de 8 es 8 + 8 + 8 + 8."]
 [problem.work]
 en = "Write the repeated addition, then the multiplication."
-es = "Escribe la suma repetida y luego la multiplicación."
 
 [[problem]]
 id = "p4"
@@ -109,16 +88,12 @@ show_as = "integer"
 check = 'return F(6).mul(4);'
 [problem.unit]
 en = "sunflowers"
-es = "girasoles"
 [problem.text]
 en = "Marco plants 6 rows of sunflowers with 4 in each row. Ana plants 4 rows with 6 in each row. How many sunflowers does Marco plant?"
-es = "Marco siembra 6 filas de girasoles con 4 en cada fila. Ana siembra 4 filas con 6 en cada fila. ¿Cuántos girasoles siembra Marco?"
 [problem.hints]
 en = ["Draw Marco's garden: 6 rows, 4 in each row.", "Count by fours, one row at a time.", "Turn Ana's garden on its side. What do you see?"]
-es = ["Dibuja el huerto de Marco: 6 filas, 4 en cada fila.", "Cuenta de cuatro en cuatro, una fila a la vez.", "Gira el huerto de Ana de lado. ¿Qué ves?"]
 [problem.work]
 en = "Draw both gardens and write a multiplication for each."
-es = "Dibuja los dos huertos y escribe una multiplicación para cada uno."
 
 [[problem]]
 id = "p5"
@@ -128,16 +103,12 @@ show_as = "integer"
 check = 'return F(3).mul(F(2).mul(5));'
 [problem.unit]
 en = "lettuces"
-es = "lechugas"
 [problem.text]
 en = "A school garden has 3 beds. Each bed has 2 rows with 5 lettuces in each row. How many lettuces are there in all?"
-es = "Un huerto escolar tiene 3 canteros. Cada cantero tiene 2 filas con 5 lechugas en cada fila. ¿Cuántas lechugas hay en total?"
 [problem.hints]
 en = ["Start with one bed. How many lettuces are in it?", "One bed is 2 rows of 5.", "There are 3 beds, each with the same number of lettuces."]
-es = ["Empieza con un cantero. ¿Cuántas lechugas tiene?", "Un cantero son 2 filas de 5.", "Hay 3 canteros, cada uno con el mismo número de lechugas."]
 [problem.work]
 en = "Find the lettuces in one bed first, then in all 3 beds."
-es = "Primero halla las lechugas de un cantero y luego las de los 3 canteros."
 
 [[problem]]
 id = "p6"
@@ -153,13 +124,9 @@ return rows;
 '''
 [problem.unit]
 en = "rows"
-es = "filas"
 [problem.text]
 en = "A gardener has 36 tulip bulbs. She plants them in equal rows of 9, with none left over. How many rows does she plant?"
-es = "Una jardinera tiene 36 bulbos de tulipán. Los siembra en filas iguales de 9, sin que sobre ninguno. ¿Cuántas filas siembra?"
 [problem.hints]
 en = ["Each row uses 9 bulbs.", "Count by nines until you reach 36. How many nines did you count?", "What number times 9 is 36?"]
-es = ["Cada fila usa 9 bulbos.", "Cuenta de nueve en nueve hasta llegar a 36. ¿Cuántos nueves contaste?", "¿Qué número por 9 da 36?"]
 [problem.work]
 en = "Count by nines and draw a row for each nine."
-es = "Cuenta de nueve en nueve y dibuja una fila por cada nueve."

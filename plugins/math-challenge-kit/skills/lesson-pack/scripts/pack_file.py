@@ -67,13 +67,21 @@ def _check_theme(theme):
             _check_picture(theme["emblem"])
         if "name" in theme:
             name = theme["name"]
-            if not isinstance(name, dict) or not all(isinstance(name.get(l), str) and name[l].strip() for l in LANGUAGES):
-                raise PackError("The theme's name needs en and es.")
+            if not isinstance(name, dict) or not name or not all(_CODE.match(l) and isinstance(t, str) and t.strip() for l, t in name.items()):
+                raise PackError("The theme's name is a table of language codes and names, such as en = \"Baking\".")
     else:
         raise PackError('theme must be a name such as "classic", or a [theme] table.')
     if str(base).strip().lower() not in THEMES:
         raise PackError(f"There is no theme {base!r} to start from. Choose one of: {', '.join(THEMES)}.")
-LANGUAGES = ("en", "es")
+# The languages the kit ships the sheet's own words in. A pack may be in any other language: it then gives
+# those words itself, in a [words.<code>] table (Claude writes them).
+BUILT_IN = ("en", "es")
+# Every word a sheet prints that does not come from the pack's own text. web/pages.js has them for en and es;
+# a test keeps the two lists the same.
+WORDS = ("worksheet", "key", "name", "date", "answer", "hint", "gap", "grade", "highSchool", "benchmarks", "solution",
+         "glance", "example", "showWork", "directions", "confirmed", "language", "practice", "stretch", "challenge",
+         "score", "theme")
+_CODE = re.compile(r"^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$")
 # TOML turns \f, \b and \t in a double-quoted string into control characters, so "\frac" would silently become
 # a form feed followed by "rac". Any of these in a pack's text means LaTeX was written in the wrong kind of string.
 _CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f]")
@@ -102,8 +110,39 @@ def _strings(value, where):
             yield from _strings(inner, f"{where}[{index}]")
 
 
+def _check_langs(pack):
+    """The pack's languages: one, or two shown side by side. English when the pack does not say."""
+    langs = pack.setdefault("langs", ["en"])
+    if not isinstance(langs, list) or not 1 <= len(langs) <= 2:
+        raise PackError('langs lists the one or two languages the pages are in, such as langs = ["en"] or langs = ["en", "ht"].')
+    for code in langs:
+        if not isinstance(code, str) or not _CODE.match(code):
+            raise PackError(f"{code!r} is not a language code. Use a short code such as en, es, ht, pt or vi.")
+    if len(set(langs)) != len(langs):
+        raise PackError("langs names the same language twice.")
+    words = pack.get("words", {})
+    if not isinstance(words, dict):
+        raise PackError("words is a table per language: [words.ht] and so on.")
+    for code in langs:
+        given = words.get(code, {})
+        unknown = sorted(set(given) - set(WORDS))
+        if unknown:
+            raise PackError(f"[words.{code}] has words the kit does not use: {', '.join(unknown)}.")
+        if code in BUILT_IN:
+            continue
+        if not given:
+            raise PackError(f"The kit does not ship its own words in {code}. Give them in a [words.{code}] table: {', '.join(WORDS)}.")
+        missing = [key for key in WORDS if not (isinstance(given.get(key), str) and given[key].strip())]
+        if missing:
+            raise PackError(f"[words.{code}] is missing: {', '.join(missing)}.")
+        if "{}" not in given["grade"]:
+            raise PackError(f"[words.{code}] grade needs {{}} where the grade number goes, such as \"Grade {{}} content\".")
+    return langs
+
+
 def check(pack, name="pack"):
     """Raise PackError with a reason when the pack is not usable. Return the pack, with answers as text."""
+    langs = _check_langs(pack)
     problems = pack.get("problem")
     if not problems:
         raise PackError(f"{name} has no problems in it.")
@@ -125,13 +164,13 @@ def check(pack, name="pack"):
         if isinstance(problem["answer"], float):
             raise PackError(f"Problem {pid}: write the answer in quotes, \"{problem['answer']}\", so it is read exactly.")
         problem["answer"] = str(problem["answer"])
-        for language in LANGUAGES:
+        for language in langs:
             if not problem.get("text", {}).get(language):
                 raise PackError(f"Problem {pid} has no text in {language}.")
             if len(problem.get("hints", {}).get(language, [])) != 3:
                 raise PackError(f"Problem {pid} needs three hints in {language}.")
         work = problem.get("work", {})
-        for language in LANGUAGES:
+        for language in langs:
             if not isinstance(work.get(language), str) or not work[language].strip():
                 raise PackError(f"Problem {pid} needs a work line in {language}: what work to show, such as \"Make a ratio table.\"")
     example = pack.get("example")
@@ -144,7 +183,7 @@ def check(pack, name="pack"):
     if isinstance(example["answer"], float):
         raise PackError(f"The worked example: write the answer in quotes, \"{example['answer']}\", so it is read exactly.")
     example["answer"] = str(example["answer"])
-    for language in LANGUAGES:
+    for language in langs:
         if not example["text"].get(language):
             raise PackError(f"The worked example has no text in {language}.")
         if not 2 <= len(example["steps"].get(language, [])) <= 5:
@@ -154,6 +193,14 @@ def check(pack, name="pack"):
     if unknown:
         raise PackError(f"Not a Florida B.E.S.T. math benchmark from grade 3 to high school: {', '.join(unknown)}.")
     _check_theme(pack.get("theme"))
+    theme = pack.get("theme")
+    if isinstance(theme, dict):
+        named = {"name": theme.get("name")} if "name" in theme else {}
+        named.update({level: words for level, words in (theme.get("levels") or {}).items()})
+        for what, words in named.items():
+            missing = [code for code in langs if not (isinstance(words, dict) and isinstance(words.get(code), str) and words[code].strip())]
+            if missing:
+                raise PackError(f"The theme's {what} needs a name in each of the pack's languages; missing: {', '.join(missing)}.")
     return pack
 
 

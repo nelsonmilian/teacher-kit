@@ -4,11 +4,11 @@
 //   M is manim-web (MathTex, Square, VGroup, Write, FadeIn, ... as in Manim).
 //   k is the kit:
 //     await k.tex(latex, {color, size})      typeset LaTeX into a MathTex, ready to place and show
-//     await k.label(english, spanish, opts)  a word or two in the picture, in the language being shown
+//     await k.label(text, [text2], opts)     a word or two in the picture, one text per pack language, in langs order
 //     await k.show(mobject, "write"|"fade"|"create")
 //     await k.morph(from, to, {by: "shapes"|"tex"})   turn one equation into the next; returns `to`
 //     await k.play(...animations)            any manim-web animations
-//     await k.say(english, spanish)          the caption for this step; every say() is one step
+//     await k.say(text, [text2])             the caption for this step, one per pack language; every say() is one step
 //     k.confirm(trueOrFalse, "words")        stop the lesson before it shows something untrue
 //     k.value(F(7, 5), "mixed")              a checked value written as LaTeX
 //     k.F, k.colors, k.scene, k.decorate(mobject)   (decorate: allowed to overlap what it marks)
@@ -31,8 +31,8 @@
     return loadManim.promise;
   }
 
-  function readingTime(en, es) {
-    var words = Math.max(String(en).split(/\s+/).length, String(es || "").split(/\s+/).length);
+  function readingTime(texts) {
+    var words = Math.max.apply(null, texts.map(function (t) { return String(t || "").split(/\s+/).length; }));
     return Math.max(2.2, words * 0.42);
   }
 
@@ -64,10 +64,12 @@
     return "a shape";
   }
 
-  // opts: { stage, caption, lesson, colors, core, lang, onState(state) }
+  // opts: { stage, caption, lesson, colors, core, lang, langs, onState(state) }
+  // langs: the pack's one or two languages. lang: the one being shown, or "both".
   function Player(opts) {
     this.opts = opts;
-    this.lang = opts.lang || "both";
+    this.langs = opts.langs || ["en"];
+    this.lang = opts.lang || this.langs[0];
     this.token = 0;
     this.step = 0;
     this.total = null;
@@ -137,12 +139,24 @@
     });
   };
 
-  Player.prototype.setCaption = function (en, es) {
-    var box = this.opts.caption, lines = [];
-    this.caption = [en, es];
-    if (this.lang !== "es" && en) { lines.push('<p lang="en">' + escapeHtml(en) + "</p>"); }
-    if (this.lang !== "en" && es) { lines.push('<p lang="es"' + (this.lang === "both" ? ' class="second"' : "") + ">" + escapeHtml(es) + "</p>"); }
-    box.innerHTML = lines.join("");
+  // The languages on screen now: one, or the pack's two side by side.
+  Player.prototype.shown = function () { return this.lang === "both" ? this.langs : [this.lang]; };
+  // A text per pack language, given in langs order. Extra texts (a lesson written for two, in a one-language pack) are left out.
+  Player.prototype.texts = function (given, what) {
+    var self = this;
+    if (given.length < this.langs.length) {
+      throw new Error(what + " needs a text in each of the pack's languages, in this order: " + this.langs.join(", ") + ".");
+    }
+    var out = {};
+    this.langs.forEach(function (l, i) { out[l] = given[i]; });
+    return out;
+  };
+  Player.prototype.setCaption = function (texts) {
+    var box = this.opts.caption;
+    this.caption = texts;
+    box.innerHTML = this.shown().map(function (l, i) {
+      return texts[l] ? '<p lang="' + l + '"' + (i > 0 ? ' class="second"' : "") + ">" + escapeHtml(texts[l]) + "</p>" : "";
+    }).join("");
   };
 
   function escapeHtml(text) { return String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
@@ -195,6 +209,7 @@
     var k = {
       M: M, F: core.F, scene: self.scene, colors: self.opts.colors,
       get lang() { return self.lang; },
+      get langs() { return self.langs.slice(); },
       value: function (value, form) { return core.tex(value, form); },
       confirm: function (statement, words) {
         live();
@@ -207,9 +222,11 @@
         var m = new M.MathTex({ latex: latex, color: o.color || self.opts.colors.ink, fontSize: 48 * (o.size || 1) });
         return Promise.resolve(m.waitForRender && m.waitForRender()).then(function () { live(); return m; });
       },
-      label: function (english, spanish, o) {
-        o = o || {};
-        var words = self.lang === "en" ? english : self.lang === "es" ? spanish : english + " / " + spanish;
+      label: function () {
+        var given = Array.prototype.slice.call(arguments);
+        var o = given.length && typeof given[given.length - 1] === "object" ? given.pop() : {};
+        var texts = self.texts(given, "k.label");
+        var words = self.shown().map(function (l) { return texts[l]; }).join(" / ");
         // Semibold: at the medium weight the thin tails of g, j, p, q and y fade on a projected stage ("Monday" reads "Mondav").
         function draw(lineHeight) {
           return new M.Text({ text: words, fontSize: o.size || 30, color: o.color || self.opts.colors.ink, fontFamily: "Lexend", fontWeight: "600", lineHeight: lineHeight });
@@ -252,17 +269,18 @@
           return to;
         });
       },
-      say: function (english, spanish) {
+      say: function () {
         live();
+        var texts = self.texts(Array.prototype.slice.call(arguments), "k.say");
         self.step += 1;
-        self.setCaption(english, spanish);
+        self.setCaption(texts);
         self.layoutCheck();
         if (self.fast) {
           if (self.step < self.target) { return Promise.resolve(); }
           self.fast = false;
         }
         self.emit();
-        var hold = self.fast ? Promise.resolve() : new Promise(function (done) { setTimeout(done, readingTime(english, spanish) * 1000); });
+        var hold = self.fast ? Promise.resolve() : new Promise(function (done) { setTimeout(done, readingTime(self.shown().map(function (l) { return texts[l]; })) * 1000); });
         return hold.then(function () {
           live();
           if (!self.paused) { return null; }
@@ -286,7 +304,7 @@
   Player.prototype.restart = function () { return this.run(0, false); };
   Player.prototype.setLang = function (lang) {
     this.lang = lang;
-    if (this.caption) { this.setCaption(this.caption[0], this.caption[1]); }
+    if (this.caption) { this.setCaption(this.caption); }
     // Words drawn in the picture change language too, so the lesson is redrawn at the same step.
     if (this.scene && this.step > 0) { return this.run(this.step, this.paused || this.state === "paused" || this.state === "done"); }
   };
