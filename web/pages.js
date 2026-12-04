@@ -16,7 +16,8 @@
   var WORDS = {
     en: {
       worksheet: "Worksheet", key: "Answer key", name: "Name", date: "Date", answer: "Answer", hint: "Hint",
-      gap: "What this set works on", grade: "Grade {} content", highSchool: "High school content", benchmarks: "Florida B.E.S.T. benchmarks",
+      gap: "What this set works on", grade: "Grade {} content", highSchool: "High school content", kindergarten: "Kindergarten content",
+      benchmarks: "Florida B.E.S.T. benchmarks",
       solution: "One way to solve it", glance: "Answers at a glance", example: "Here's how", showWork: "Show your work:",
       directions: "Show your work in the grid under each problem.",
       language: "English", practice: "Practice", stretch: "Stretch", challenge: "Challenge", score: "Score", theme: "Classic", trap: "The gap gives",
@@ -27,7 +28,8 @@
     es: {
       worksheet: "Hoja de trabajo", key: "Clave de respuestas", name: "Nombre", date: "Fecha", answer: "Respuesta",
       hint: "Pista", gap: "Lo que se practica en este conjunto", grade: "Contenido de grado {}",
-      highSchool: "Contenido de bachillerato (high school)", language: "Español", practice: "Práctica", stretch: "Un paso más",
+      highSchool: "Contenido de bachillerato (high school)", kindergarten: "Contenido de kínder", language: "Español",
+      practice: "Práctica", stretch: "Un paso más",
       challenge: "Reto", score: "Puntos", theme: "Clásico", trap: "El error da",
       benchmarks: "Puntos de referencia B.E.S.T. de Florida", solution: "Una manera de resolverlo",
       glance: "Respuestas de un vistazo", example: "Así se hace", showWork: "Muestra tu trabajo:", directions: "Muestra tu trabajo en la cuadrícula debajo de cada problema.",
@@ -68,7 +70,14 @@
   }
   // Words that only a sheet with an open problem prints. A pack in its own language gives them only if it has one.
   var FOR_OPEN = ["lookFor", "notChecked"];
+  // Kindergarten has a name where the other grades have a number. A pack says "K", as Florida's codes do (MA.K);
+  // the reference numbers it 0.
+  function isKindergarten(grade) {
+    var g = String(grade).trim().toUpperCase();
+    return g === "K" || g === "0";
+  }
   // Every word a sheet prints in one language: the kit's own for en and es, the pack's [words.xx] for the rest.
+  // Only a sheet with an open problem needs the words for one, and only a kindergarten sheet the word for kindergarten.
   function wordsFor(pack, l) {
     var own = (pack.words || {})[l] || {}, out = {};
     var open = (pack.problem || []).some(function (problem) { return problem.open; });
@@ -76,6 +85,7 @@
       var word = own[key] !== undefined ? own[key] : (WORDS[l] || {})[key];
       if (typeof word !== "string" || !word) {
         if (FOR_OPEN.indexOf(key) >= 0 && !open) { return; }
+        if (key === "kindergarten" && !isKindergarten(pack.grade)) { return; }
         throw new Error("In " + l + ", the pack has no " + key + " word: give it in [words." + l + "].");
       }
       out[key] = word;
@@ -493,9 +503,11 @@
   }
 
   // Florida codes high school benchmarks MA.912: one band for grades 9 to 12, called high school, not "grade 912".
+  // Kindergarten is MA.K, called kindergarten, not "grade K".
   // words: the language's words (wordsFor); without them, the kit's own for en and es.
   function gradeName(lang, grade, words) {
     words = words || WORDS[lang] || WORDS.en;
+    if (isKindergarten(grade)) { return words.kindergarten; }
     return Number(grade) === 912 ? words.highSchool : words.grade.replace("{}", grade);
   }
 

@@ -2,7 +2,7 @@
 
     python3 tools/build_reference.py /path/to/marble-os-taxonomy
 
-It keeps the mathematics topics that reach age 8 or older: what each one is, what shows a child
+It keeps the mathematics topics that reach age 5 or older: what each one is, what shows a child
 has it, what it builds on, and the mistakes children commonly make. Marble's wording is copied
 unchanged. Only the selection and the field names are ours. See reference/NOTICE.md.
 """
@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 
 REFERENCE = Path(__file__).resolve().parent.parent / "reference"
-YOUNGEST = 8  # grade 3 starts at about age 8
+YOUNGEST = 5  # kindergarten starts at about age 5
 
 
 def main(source):

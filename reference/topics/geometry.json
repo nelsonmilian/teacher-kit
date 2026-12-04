@@ -260,6 +260,53 @@
   ]
  },
  {
+  "id": "mt_XjwUlmxdCT",
+  "name": "Combining Simple Shapes",
+  "domain": "Geometry",
+  "ages": [
+   4,
+   6
+  ],
+  "description": "Compose simple shapes to form larger shapes (e.g. two triangles make a rectangle)",
+  "evidence": [
+   "Join two triangles to make a rectangle or larger triangle",
+   "Use pattern blocks to fill a hexagon outline",
+   "Create a picture or design by combining basic shapes"
+  ],
+  "needs": [
+   {
+    "id": "mt_KJeEeTutJI",
+    "name": "2-D shapes",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_yGv8doDAmp",
+    "name": "3-D shapes (age 5+)",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "developmental",
+    "pattern": "Places pieces by trial and error and does not anticipate the new shape — treats the two triangles as still separate, not foreseeing they will make a rectangle.",
+    "shows_as": "Tries pieces at random, shows surprise when a combination works, and cannot say in advance what a combination will make (the Picture Maker level).",
+    "next_move": "Do NOT drill or mark this as an error — it is a normal trajectory level; instead provide graded puzzles one level up (outlined moving toward open) and ask 'what will fit here?' before each placement to grow anticipation."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Chooses pieces by matching side LENGTH but not ANGLE, so pieces leave gaps/overlaps or a corner won't fit the space.",
+    "shows_as": "Picks a piece whose side is the right length, then it won't seat because the angle is wrong; leaves a gap or forces an overlap (e.g. a square's right angle in a rhombus gap).",
+    "next_move": "Talk about the SPACE to be filled — the corners/angles of the gap — and choose a piece whose corner matches, comparing the angle of the gap to the angle of the piece."
+   },
+   {
+    "kind": "developmental",
+    "pattern": "Cannot 'see' where a piece goes when it must be rotated off a horizontal base, and doesn't turn it to fit.",
+    "shows_as": "Leaves a gap that a rotated square/triangle would fill, but only tries the piece in its upright orientation.",
+    "next_move": "Don't just show the answer: offer a matched puzzle with a horizontal-base piece first, then rotate it; let the child physically turn the piece to feel that turning doesn't change what it is."
+   }
+  ]
+ },
+ {
   "id": "mt_yGv8doDAmp",
   "name": "3-D shapes (age 5+)",
   "domain": "Geometry",
@@ -303,6 +350,53 @@
     "pattern": "Judges 'more sides/corners' by overall size or the shape's typical look rather than by counting — picks the bigger-drawn shape as having more.",
     "shows_as": "In the triangle-vs-rectangle comparison (with the triangle drawn larger), names the triangle as having 'more sides' because it is bigger.",
     "next_move": "Count each side by touching and marking it, with the triangle drawn deliberately larger than the rectangle so size and side-count disagree and counting has to win."
+   }
+  ]
+ },
+ {
+  "id": "mt_mnEVZNkX3p",
+  "name": "Flat vs Solid Shapes",
+  "domain": "Geometry",
+  "ages": [
+   5,
+   7
+  ],
+  "description": "Distinguish two-dimensional (flat) shapes from three-dimensional (solid) shapes",
+  "evidence": [
+   "Sort shapes into 'flat' and 'solid' groups",
+   "Explain that a circle is flat but a sphere is solid",
+   "Identify whether a given shape is 2-D or 3-D"
+  ],
+  "needs": [
+   {
+    "id": "mt_KJeEeTutJI",
+    "name": "2-D shapes",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_Qcp2d_kuta",
+    "name": "3-D shapes",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Applies a flat (2-D) name to a solid object — shown a real ball or cube, calls it 'a circle' or 'a square' and sorts it with the flat shapes",
+    "shows_as": "Names the solid with a 2-D word and places it in the flat group",
+    "next_move": "Hand the child the object to hold and turn: 'a circle is flat on the paper; the ball is round every way and you can pick it up — that is a sphere'; teach the twin-pair names"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Sorts by overall appearance as a whole rather than by dimensionality — groups round things together regardless of whether they are flat or solid",
+    "shows_as": "Puts the ball with the circle 'because they both look round'",
+    "next_move": "Use the dimensional test on the mathematical shape represented: does it extend in three independent directions, or is it an ideal flat shape represented by a thin card? Both a card and a ball can be held and turned, so pick-up ability alone does not separate flat from solid. Sort by dimensionality, not overall roundness."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Confuses a drawing of a solid with a real solid — judges by the name, so a cube drawn on paper is called 'solid' or a real object 'flat' inconsistently",
+    "shows_as": "Calls a picture of a cube 'solid' but cannot say the drawing itself is flat on the page",
+    "next_move": "Contrast the drawn cube (flat on the page, you cannot grasp its corners) with the real cube you can hold and turn"
    }
   ]
  },
@@ -360,6 +454,53 @@
   ]
  },
  {
+  "id": "mt_bfhng6mOuy",
+  "name": "Defining attributes of shapes",
+  "domain": "Geometry",
+  "ages": [
+   6,
+   7
+  ],
+  "description": "Distinguish defining attributes of shapes (e.g. triangles are closed and three-sided) from non-defining attributes (e.g. colour, orientation, overall size)",
+  "evidence": [
+   "Build and draw shapes that possess defining attributes",
+   "Identify that a shape remains a triangle regardless of its size, colour, or orientation",
+   "Explain why a given shape is or is not a particular type based on its defining properties"
+  ],
+  "needs": [
+   {
+    "id": "mt_KJeEeTutJI",
+    "name": "2-D shapes",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_yGv8doDAmp",
+    "name": "3-D shapes (age 5+)",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Treats orientation as defining (an 'imposed attribute'): a rotated square is a 'diamond'; a triangle 'must' sit on a horizontal base",
+    "shows_as": "Rejects the point-down triangle or the tilted square, reasoning from which way it points rather than from its sides and corners.",
+    "next_move": "Rotate the SAME cut-out slowly — 'is it still a square now? and now?' — so the child sees the four equal sides and square corners do not change as it turns; name orientation as a 'doesn't-matter'."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Treats the prototype image as defining: only a 'regular' triangle counts, so a long-thin, right or obtuse triangle is rejected as 'not a proper triangle'",
+    "shows_as": "Rejects the long-thin triangle as 'too thin to be a triangle' while accepting only the tidy one.",
+    "next_move": "Show many varied triangles and count the three straight sides on each; state that being long, thin or tilted is a 'doesn't-matter' as long as the three straight sides are closed up."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Ignores the defining feature and accepts a near-miss non-example by resemblance — a curved-sided or unclosed 'triangle' is called a triangle because it looks pointy",
+    "shows_as": "Says the curved-sided figure is a triangle; does not check that every side is straight and the figure is closed.",
+    "next_move": "Put it beside a real triangle and run a finger along each side — 'is EVERY side straight? is it joined up all the way round?' — so straightness and closure become the test."
+   }
+  ]
+ },
+ {
   "id": "mt_UooUHC_V7U",
   "name": "2-D faces on 3-D shapes",
   "domain": "Geometry",
@@ -377,6 +518,11 @@
    {
     "id": "mt_KJeEeTutJI",
     "name": "2-D shapes",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_mnEVZNkX3p",
+    "name": "Flat vs Solid Shapes",
     "strength": "hard"
    },
    {
@@ -474,6 +620,11 @@
    "Use properties (number of sides, symmetry) to describe and distinguish between shapes"
   ],
   "needs": [
+   {
+    "id": "mt_bfhng6mOuy",
+    "name": "Defining attributes of shapes",
+    "strength": "soft"
+   },
    {
     "id": "mt_KJeEeTutJI",
     "name": "2-D shapes",
@@ -612,6 +763,11 @@
    {
     "id": "mt_KJeEeTutJI",
     "name": "2-D shapes",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_XjwUlmxdCT",
+    "name": "Combining Simple Shapes",
     "strength": "hard"
    }
   ],
@@ -848,6 +1004,11 @@
    "Name and draw a hexagon, explaining it has 6 sides and 6 angles"
   ],
   "needs": [
+   {
+    "id": "mt_bfhng6mOuy",
+    "name": "Defining attributes of shapes",
+    "strength": "hard"
+   },
    {
     "id": "mt_sBcRdUfAzV",
     "name": "2-D shapes (age 6+)",

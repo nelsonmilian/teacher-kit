@@ -25,6 +25,11 @@
     "strength": "soft"
    },
    {
+    "id": "mt_r0VXbfAmsH",
+    "name": "A Ten Is Ten Ones",
+    "strength": "soft"
+   },
+   {
     "id": "mt_t9BICauBSI",
     "name": "Subitising to 5",
     "strength": "soft"
@@ -95,7 +100,13 @@
    "Count backward from 20 to 0",
    "Count forward starting from a number other than 1 (e.g. 'start at 23')"
   ],
-  "needs": [],
+  "needs": [
+   {
+    "id": "mt_WcfaSfVT33",
+    "name": "One-to-one counting",
+    "strength": "soft"
+   }
+  ],
   "mistakes": [
    {
     "kind": "developmental",
@@ -124,6 +135,239 @@
   ]
  },
  {
+  "id": "mt_mRJkC3ae3O",
+  "name": "Estimating quantities in visible collections",
+  "domain": "Counting & Cardinality",
+  "ages": [
+   4,
+   6
+  ],
+  "description": "Estimate approximately how many objects are in a visible, countable collection before enumerating every item. Use an available known quantity, visual grouping or another meaningful comparison to support the estimate, then count to check and reconcile the approximation with the actual quantity. Adapt the approach to a fresh unknown-total collection with a changed layout or material at an appropriate supplied task scale. This is approximate quantity judgement, distinct from exact one-to-one counting, instant recognition of a very small set, place-value representation or rounding an already written calculation.",
+  "evidence": [
+   "Commit to an approximate quantity before exact item-by-item counting, indicating a relevant known group, visual grouping or comparison that supports the estimate; an unexplained arbitrary number or count-first answer is insufficient.",
+   "Count the actual collection accurately to check, compare the initial estimate with the result and explain what the comparison suggests about the estimate or chosen reference. An estimate may happen to be exact.",
+   "Use a fresh, not-yet-counted collection with a changed layout or material and adapt the reference/comparison rather than repeat a previous guess. Rearranging a known counted set preserves its exact total and is a separate cardinality contrast, not a new estimation trial."
+  ],
+  "needs": [],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Any number is a useful estimate.",
+    "shows_as": "Gives a quantity unrelated to the visible collection/reference and cannot support it.",
+    "next_move": "Compare the target with a known group, then make a fresh pre-count judgement."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Counts first and retrospectively labels the answer an estimate.",
+    "shows_as": "No approximation is recorded before exact enumeration.",
+    "next_move": "Use a fresh unknown-total collection and preserve the approximation before exact enumeration. Correct item/groupwise counting is not wrong mathematics; this trial may simply be non-diagnostic for the separate estimation operation."
+   }
+  ]
+ },
+ {
+  "id": "mt_dmNvjroCPT",
+  "name": "How Many in Total?",
+  "domain": "Counting & Cardinality",
+  "ages": [
+   4,
+   6
+  ],
+  "description": "Cardinality principle: the last number said when counting a set tells how many objects are in the set, regardless of arrangement or order counted",
+  "evidence": [
+   "After counting a set, answer 'how many?' with the last number stated",
+   "Understand that rearranging objects does not change the count",
+   "Understand that counting in a different order gives the same total"
+  ],
+  "needs": [
+   {
+    "id": "mt_WcfaSfVT33",
+    "name": "One-to-one counting",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "last-word parroting — gives the final count word when asked 'how many' but doesn't treat it as the total; recounts when asked again, or cannot count out a requested amount",
+    "shows_as": "after the rearrangement insists on recounting, or (Bermejo count-out test) cannot 'give me exactly 5' from a heap without counting past or short",
+    "next_move": "play 'so how many?' games — count, then immediately ask the total and hide the set; add count-out tasks ('give me exactly 4') so the number becomes a stop-signal for a quantity"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "number not conserved — thinks bunching up or spreading out changes how many ('fewer now, it's a small pile' / 'more, it's spread out')",
+    "shows_as": "states a different number after rearrangement, pointing to how the arrangement looks",
+    "next_move": "rearrange back and forth while the child watches, each time asking 'did I add or take any away?'; pair with one-to-one matching to show the quantity is preserved"
+   },
+   {
+    "kind": "developmental",
+    "pattern": "order-irrelevance not yet held — thinks counting from the other end, or in a different order, could give a different total",
+    "shows_as": "asked 'what if you started from that end?', predicts a different number or insists you must start from one particular end",
+    "next_move": "do NOT mark wrong; let the child count from both ends and discover the totals match — genuine order-irrelevance develops late, so build it through experience, not correction"
+   }
+  ]
+ },
+ {
+  "id": "mt_sYpKWbq5ra",
+  "name": "One More Each Time",
+  "domain": "Counting & Cardinality",
+  "ages": [
+   4,
+   6
+  ],
+  "description": "Each successive counting number represents a quantity that is one larger than the previous number",
+  "evidence": [
+   "Given a set of 5, know that adding one object makes 6",
+   "Explain that 8 is one more than 7",
+   "Given a number, identify one more and one less"
+  ],
+  "needs": [
+   {
+    "id": "mt_dmNvjroCPT",
+    "name": "How Many in Total?",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "says a number for 'one more' that isn't the successor — any bigger number, or a familiar landmark like 10 — doesn't map +1 to the very next word",
+    "shows_as": "answers with a non-successor such as 'ten' or 'lots'",
+    "next_move": "reteach with concrete add-one-and-count on a number track, showing 7 then 8 is exactly one step along; anchor 'one more = next number'"
+   },
+   {
+    "kind": "developmental",
+    "pattern": "count-from-one dependence — cannot find one more without recounting the whole set from 1; treats each quantity as a fresh count, not one step along the sequence",
+    "shows_as": "needs to see and recount all objects; cannot answer with the box closed",
+    "next_move": "do NOT force counting-on before it emerges — it matures with practice; play 'one more' with a covered set and a number track so the child sees 7→8 as a single step"
+   },
+   {
+    "kind": "developmental",
+    "pattern": "successor known but predecessor not — gives 'one more' easily but for 'one less' counts up from the start or stalls; the sequence runs forward only",
+    "shows_as": "fluent on 'one more', halting or erroring on 'one less than 8'",
+    "next_move": "do NOT treat backward as the same skill and drill it as a deficit — it develops separately; practise counting back and 'one less' on the same number track as its own game"
+   }
+  ]
+ },
+ {
+  "id": "mt_WcfaSfVT33",
+  "name": "One-to-one counting",
+  "domain": "Counting & Cardinality",
+  "ages": [
+   4,
+   6
+  ],
+  "description": "One-to-one correspondence when counting objects: each object is paired with exactly one number name",
+  "evidence": [
+   "Point to or touch each object exactly once while saying number names",
+   "Do not skip objects or double-count when counting a set",
+   "Recognise an error when someone counts an object twice"
+  ],
+  "needs": [],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "trusts the last word said no matter how the counting went ('he said seven, so there's seven') — thinks the answer is just whatever number you end on",
+    "shows_as": "accepts Teddy's 7 and, when asked how, repeats 'because he said seven'",
+    "next_move": "recount together slowly, sliding each button to one side as it gets its single number word, so one-word-per-object is visible"
+   },
+   {
+    "kind": "developmental",
+    "pattern": "child's OWN counting shows the point/say lag — fingers and words fall out of step, so a button gets two words or none",
+    "shows_as": "when the child counts a fresh set, tags don't line up one-to-one (over- or under-counts)",
+    "next_move": "do NOT drill or verbally correct — this is a coordination stage, not a misunderstanding; simply slow the pace and have them physically move each object as they count it, and it self-corrects with the move-it scaffold"
+   },
+   {
+    "kind": "developmental",
+    "pattern": "senses the count is wrong but only because recounting gave a different number — cannot point to which button was counted twice",
+    "shows_as": "rejects 7 yet, asked how, says only 'I counted and got 6' without locating the error",
+    "next_move": "do NOT treat this as a misunderstanding to reteach — error-monitoring of others' counts develops later; simply replay Teddy's count slowly and ask 'which button did Teddy count twice?' to nudge the monitoring habit along"
+   }
+  ]
+ },
+ {
+  "id": "mt__YRJ23GuIK",
+  "name": "Two written numerals between 1 and 10",
+  "domain": "Counting & Cardinality",
+  "ages": [
+   4,
+   6
+  ],
+  "description": "Compare two written numerals between 1 and 10 to determine which is greater or less",
+  "evidence": [
+   "Given two written numerals (e.g. 4 and 7), identify which is greater",
+   "Correctly use > and < or 'greater than' / 'less than' to compare single-digit numerals"
+  ],
+  "needs": [
+   {
+    "id": "mt__h7hvT4tEb",
+    "name": "Comparing groups: more or fewer",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "> / < reversal — knows which number is bigger but points the sign the wrong way; treats the symbols as decoration rather than 'open end faces the larger'",
+    "shows_as": "says '7 is bigger' out loud but writes 4 > 7",
+    "next_move": "the open mouth 'eats' the bigger number; always check by reading the finished statement aloud to catch the mismatch"
+   },
+   {
+    "kind": "developmental",
+    "pattern": "symbol not linked to quantity — can't compare numerals without first making or counting sets; the written number alone tells them nothing",
+    "shows_as": "draws dots or uses fingers for each numeral before deciding",
+    "next_move": "do NOT treat as a comparison error — the numeral-to-magnitude link is still forming; connect each numeral to its position on a number line ('which is further along when you count?') and it bridges with practice"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "'smaller/less' confusion — handles 'bigger/greater' but picks the larger number when asked for 'smaller' or 'less'",
+    "shows_as": "reverses specifically on the 'which is smaller' question",
+    "next_move": "pair every comparison both ways on a number line ('7 is more than 4 AND 4 is less than 7') so both directions are rehearsed together"
+   }
+  ]
+ },
+ {
+  "id": "mt_pAcaehday5",
+  "name": "Representing numbers with objects",
+  "domain": "Counting & Cardinality",
+  "ages": [
+   4,
+   7
+  ],
+  "description": "Represent numbers using objects, pictorial representations, and the number line",
+  "evidence": [
+   "Show a given number using counters, cubes, or fingers",
+   "Draw a pictorial representation of a quantity (e.g. tally marks, dots)",
+   "Locate a number on a number line"
+  ],
+  "needs": [
+   {
+    "id": "mt_dmNvjroCPT",
+    "name": "How Many in Total?",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "number-line off-by-one — reads the marked point as 5 or 7 because they count the 0 tick as 'one', or count marks instead of the jumps between them",
+    "shows_as": "names the wrong number for the dot; starts the count at the 0 mark saying 'one'",
+    "next_move": "count the JUMPS from 0 aloud, hopping a finger from 0; label 0 explicitly as the start, not a step"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "draws the symbol, not the quantity — asked to draw 6, writes the digit '6' or makes a vague scatter of marks rather than exactly six items",
+    "shows_as": "the picture's count isn't 6, or the child draws the numeral shape",
+    "next_move": "draw-and-count together, one mark per count word, then match the drawn set back to the 6 counters so the picture is seen to carry the amount"
+   },
+   {
+    "kind": "performance",
+    "pattern": "can produce in one mode only — shows 6 counters fine but can't locate 6 on the line (or vice versa); treats each representation as a separate skill, not the same number",
+    "shows_as": "succeeds in one representation and stalls when asked to translate to another",
+    "next_move": "lay the counters ALONG the number line so position and quantity line up side by side, bridging the two representations — the quantity idea is there, only the link is missing"
+   }
+  ]
+ },
+ {
   "id": "mt__h7hvT4tEb",
   "name": "Comparing groups: more or fewer",
   "domain": "Counting & Cardinality",
@@ -137,7 +381,13 @@
    "State which group has more/fewer after counting both",
    "Use the language 'equal to', 'more than', 'less than', 'fewer', 'most', 'least'"
   ],
-  "needs": [],
+  "needs": [
+   {
+    "id": "mt_yqAL6O5i_v",
+    "name": "Counting objects to 20",
+    "strength": "soft"
+   }
+  ],
   "mistakes": [
    {
     "kind": "misconception",
@@ -156,6 +406,88 @@
     "pattern": "counts both correctly but names the wrong one as 'more', or cannot yet use 'fewer'/'equal' precisely",
     "shows_as": "accurate counts (6 and 7) but the comparison word is wrong or missing",
     "next_move": "scaffold comparison language on a number track (the later number is more); rehearse 'fewer' and 'equal' explicitly — do not reteach the counting itself"
+   }
+  ]
+ },
+ {
+  "id": "mt_BK5xwkrD5C",
+  "name": "Seeing parts within 10",
+  "domain": "Counting & Cardinality",
+  "ages": [
+   5,
+   6
+  ],
+  "description": "Use subitising to recognise and name the parts of a collection up to 10 and combine them — e.g. seeing 7 on a ten frame as 5 and 2, or a domino as 3 and 3 — connecting part-part-whole thinking to quick recognition",
+  "evidence": [
+   "Look at a ten frame showing 7 and say 'five and two more makes seven' without counting every dot",
+   "Name the two parts on a domino showing 4 and 2 and say the total is 6",
+   "Show 8 as two groups (e.g. 4 and 4, or 5 and 3) and name the parts quickly"
+  ],
+  "needs": [
+   {
+    "id": "mt_7XcCG43ZZW",
+    "name": "Numbers up to 10 into pairs",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_t9BICauBSI",
+    "name": "Subitising to 5",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "'There are more now because the same counters are spread farther apart.'",
+    "shows_as": "Changes the total after a pure rearrangement without added or removed objects. Source basis: NCETM, Early Years: Composition, part–whole and inverse-operation discussion. The child-voice wording is an authored diagnostic adaptation, not a study quotation.",
+    "next_move": "Match counters one-to-one and reconnect the unchanged parts/whole; do not punish a slow verification count."
+   }
+  ]
+ },
+ {
+  "id": "mt_yqAL6O5i_v",
+  "name": "Counting objects to 20",
+  "domain": "Counting & Cardinality",
+  "ages": [
+   5,
+   7
+  ],
+  "description": "Count a set of objects to answer 'how many?' for sets up to 20 (arranged in lines, arrays, circles, or scattered)",
+  "evidence": [
+   "Accurately count up to 20 objects in a line",
+   "Count up to 10 scattered objects without losing track",
+   "Given a number 1–20, count out that many objects from a larger set"
+  ],
+  "needs": [
+   {
+    "id": "mt_dmNvjroCPT",
+    "name": "How Many in Total?",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_WcfaSfVT33",
+    "name": "One-to-one counting",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "developmental",
+    "pattern": "loses track on scattered sets — recounts or skips objects because counted and uncounted aren't separated",
+    "shows_as": "different totals on repeat counts of the scattered set; no strategy to keep place",
+    "next_move": "do NOT reteach counting as if the concept were missing — model a strategy: 'move each one over here as you count it', which is a tracking habit that develops with practice"
+   },
+   {
+    "kind": "developmental",
+    "pattern": "point/say coordination slip — number words come faster or slower than the pointing, so tags don't line up one-to-one",
+    "shows_as": "fingers and words out of sync, giving an over- or under-count",
+    "next_move": "do NOT drill — slow to one touch per word, sliding each item aside; the coordination tightens with the move-it scaffold"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "count-out overrun — asked for exactly 13, counts past it or hands over the whole pile; doesn't use 13 as a stop signal",
+    "shows_as": "keeps counting beyond 13 or gives all the counters",
+    "next_move": "state the target, count into a cupped hand, and stop-and-check — 'how many do we need? tell me when to stop'; this rebuilds the last-word-as-total link"
    }
   ]
  },

@@ -2,8 +2,8 @@
  "source": {
   "document": "Florida's B.E.S.T. Standards: Mathematics, Florida Department of Education",
   "url": "https://www.fldoe.org/academics/standards/subject-areas/math-science/mathematics",
-  "read_on": "2026-12-02",
-  "note": "Codes are the Department's. Each summary is this project's own one-line wording of the benchmark statement, for grades 3 to 8 and the high school (9 to 12) benchmarks, coded MA.912. Limits given only in a benchmark's clarifications are not in the summary. Read the official document for the full benchmark.",
+  "read_on": "2026-12-03",
+  "note": "Codes are the Department's. Each summary is this project's own one-line wording of the benchmark statement, for kindergarten (coded MA.K, grade 0 in this file), grades 1 to 8 and the high school (9 to 12) benchmarks, coded MA.912. Limits given only in a benchmark's clarifications are not in the summary. Read the official document for the full benchmark.",
   "pdf": "https://cdn.fldoe.org/core/fileparse.php/18736/urlt/StandardsMathematics.pdf",
   "pages": "Page numbers are the PDF's own pages, counted from its first page, as a browser opens them with #page=."
  },
@@ -21,6 +21,34 @@
   "C": "Calculus"
  },
  "standards": {
+  "MA.K.NSO.1": "Counting objects",
+  "MA.K.NSO.2": "Counting to 100 and teen numbers",
+  "MA.K.NSO.3": "Starting addition and subtraction",
+  "MA.K.AR.1": "Addition and subtraction problems within 10",
+  "MA.K.AR.2": "The equal sign",
+  "MA.K.M.1": "Comparing and measuring objects",
+  "MA.K.GR.1": "Flat and solid shapes",
+  "MA.K.DP.1": "Sorting and counting data",
+  "MA.1.NSO.1": "Counting to 120 and two-digit place value",
+  "MA.1.NSO.2": "Adding and subtracting within 20 and beyond",
+  "MA.1.FR.1": "Halves and fourths",
+  "MA.1.AR.1": "Addition and subtraction problems within 20",
+  "MA.1.AR.2": "Linking addition and subtraction",
+  "MA.1.M.1": "Measuring and comparing length",
+  "MA.1.M.2": "Time and money",
+  "MA.1.GR.1": "Shapes and their defining features",
+  "MA.1.DP.1": "Tally marks and pictographs",
+  "MA.2.NSO.1": "Three-digit place value",
+  "MA.2.NSO.2": "Adding and subtracting two- and three-digit numbers",
+  "MA.2.FR.1": "Halves, thirds and fourths",
+  "MA.2.AR.1": "Addition and subtraction problems within 100",
+  "MA.2.AR.2": "Equality with addition and subtraction",
+  "MA.2.AR.3": "Even, odd and equal groups",
+  "MA.2.M.1": "Measuring length and length problems",
+  "MA.2.M.2": "Time and money problems",
+  "MA.2.GR.1": "Flat shapes and lines of symmetry",
+  "MA.2.GR.2": "Perimeter",
+  "MA.2.DP.1": "Tables, pictographs and bar graphs",
   "MA.3.NSO.1": "Four-digit place value",
   "MA.3.NSO.2": "Adding, subtracting, starting multiplication and division",
   "MA.3.FR.1": "Fractions as numbers",
@@ -138,6 +166,606 @@
   "MA.912.C.5": "Using integrals"
  },
  "benchmarks": [
+  {
+   "code": "MA.K.NSO.1.1",
+   "grade": 0,
+   "strand": "NSO",
+   "standard": "MA.K.NSO.1",
+   "summary": "Count up to 20 objects and write the number, then say how many there are after they are rearranged, without counting again.",
+   "page": 18
+  },
+  {
+   "code": "MA.K.NSO.1.2",
+   "grade": 0,
+   "strand": "NSO",
+   "standard": "MA.K.NSO.1",
+   "summary": "Count out a given number of objects, from 0 to 20.",
+   "page": 18
+  },
+  {
+   "code": "MA.K.NSO.1.3",
+   "grade": 0,
+   "strand": "NSO",
+   "standard": "MA.K.NSO.1",
+   "summary": "Say where an object is in a row using the words first, second, third, fourth and fifth.",
+   "page": 18
+  },
+  {
+   "code": "MA.K.NSO.1.4",
+   "grade": 0,
+   "strand": "NSO",
+   "standard": "MA.K.NSO.1",
+   "summary": "Compare the number of objects in two groups, from 0 to 20 each, using the words less than, equal to and greater than.",
+   "page": 18
+  },
+  {
+   "code": "MA.K.NSO.2.1",
+   "grade": 0,
+   "strand": "NSO",
+   "standard": "MA.K.NSO.2",
+   "summary": "Say the numbers to 100 by ones and by tens, and count on from any number within 100 and back within 20.",
+   "page": 19
+  },
+  {
+   "code": "MA.K.NSO.2.2",
+   "grade": 0,
+   "strand": "NSO",
+   "standard": "MA.K.NSO.2",
+   "summary": "Show a whole number from 10 to 20 as one ten and some ones, with objects, drawings and expressions or equations.",
+   "page": 19
+  },
+  {
+   "code": "MA.K.NSO.2.3",
+   "grade": 0,
+   "strand": "NSO",
+   "standard": "MA.K.NSO.2",
+   "summary": "Find, order and compare numbers from 0 to 20 on a number line, using the words less than, equal to and greater than.",
+   "page": 19
+  },
+  {
+   "code": "MA.K.NSO.3.1",
+   "grade": 0,
+   "strand": "NSO",
+   "standard": "MA.K.NSO.3",
+   "summary": "Explore adding two whole numbers from 0 to 10, and the subtraction facts that go with them.",
+   "page": 19
+  },
+  {
+   "code": "MA.K.NSO.3.2",
+   "grade": 0,
+   "strand": "NSO",
+   "standard": "MA.K.NSO.3",
+   "summary": "Add two one-digit numbers with sums up to 10 and subtract with the matching facts, reliably.",
+   "page": 20
+  },
+  {
+   "code": "MA.K.AR.1.1",
+   "grade": 0,
+   "strand": "AR",
+   "standard": "MA.K.AR.1",
+   "summary": "For any number from 1 to 9, find the number that makes 10 when added to it.",
+   "page": 20
+  },
+  {
+   "code": "MA.K.AR.1.2",
+   "grade": 0,
+   "strand": "AR",
+   "standard": "MA.K.AR.1",
+   "summary": "Find the different ways a number from 0 to 10 can be written as the sum of two numbers.",
+   "page": 20
+  },
+  {
+   "code": "MA.K.AR.1.3",
+   "grade": 0,
+   "strand": "AR",
+   "standard": "MA.K.AR.1",
+   "summary": "Solve real-life adding and subtracting problems with sums up to 10, using objects, drawings or equations to show the problem.",
+   "page": 20
+  },
+  {
+   "code": "MA.K.AR.2.1",
+   "grade": 0,
+   "strand": "AR",
+   "standard": "MA.K.AR.2",
+   "summary": "Explain why an addition or subtraction equation is true, using objects or drawings.",
+   "page": 21
+  },
+  {
+   "code": "MA.K.M.1.1",
+   "grade": 0,
+   "strand": "M",
+   "standard": "MA.K.M.1",
+   "summary": "Name the features of one object that can be measured, such as its length, volume or weight.",
+   "page": 21
+  },
+  {
+   "code": "MA.K.M.1.2",
+   "grade": 0,
+   "strand": "M",
+   "standard": "MA.K.M.1",
+   "summary": "Compare two objects directly by a feature both have that can be measured, and describe the difference in words.",
+   "page": 21
+  },
+  {
+   "code": "MA.K.M.1.3",
+   "grade": 0,
+   "strand": "M",
+   "standard": "MA.K.M.1",
+   "summary": "Give an object's length, up to 20 units, as a whole number of equal objects laid end to end without gaps or overlaps.",
+   "page": 21
+  },
+  {
+   "code": "MA.K.GR.1.1",
+   "grade": 0,
+   "strand": "GR",
+   "standard": "MA.K.GR.1",
+   "summary": "Identify circles, triangles, rectangles, squares, spheres, cubes, cones and cylinders, whatever their size or the way they are turned.",
+   "page": 22
+  },
+  {
+   "code": "MA.K.GR.1.2",
+   "grade": 0,
+   "strand": "GR",
+   "standard": "MA.K.GR.1",
+   "summary": "Compare circles, triangles, rectangles and squares by likeness, difference and position, and sort them by how they are alike or different.",
+   "page": 22
+  },
+  {
+   "code": "MA.K.GR.1.3",
+   "grade": 0,
+   "strand": "GR",
+   "standard": "MA.K.GR.1",
+   "summary": "Compare spheres, cubes, cones and cylinders by likeness, difference and position, and sort them by how they are alike or different.",
+   "page": 22
+  },
+  {
+   "code": "MA.K.GR.1.4",
+   "grade": 0,
+   "strand": "GR",
+   "standard": "MA.K.GR.1",
+   "summary": "Find real objects that have the shape of a given flat or solid figure, such as a circle, a square, a cube or a cone.",
+   "page": 22
+  },
+  {
+   "code": "MA.K.GR.1.5",
+   "grade": 0,
+   "strand": "GR",
+   "standard": "MA.K.GR.1",
+   "summary": "Put triangles, rectangles and squares together to make a given larger shape.",
+   "page": 23
+  },
+  {
+   "code": "MA.K.DP.1.1",
+   "grade": 0,
+   "strand": "DP",
+   "standard": "MA.K.DP.1",
+   "summary": "Collect and sort objects into categories, compare the categories by counting each one, and report the result aloud, in numerals or in drawings.",
+   "page": 23
+  },
+  {
+   "code": "MA.1.NSO.1.1",
+   "grade": 1,
+   "strand": "NSO",
+   "standard": "MA.1.NSO.1",
+   "summary": "Count forward and backward by ones from any number within 120, and skip count by 2s to 20 and by 5s to 100.",
+   "page": 24
+  },
+  {
+   "code": "MA.1.NSO.1.2",
+   "grade": 1,
+   "strand": "NSO",
+   "standard": "MA.1.NSO.1",
+   "summary": "Read numbers up to 100 as digits, as a sum of place values and in words, and write them in the first two forms.",
+   "page": 24
+  },
+  {
+   "code": "MA.1.NSO.1.3",
+   "grade": 1,
+   "strand": "NSO",
+   "standard": "MA.1.NSO.1",
+   "summary": "Build and break apart two-digit numbers in several ways by tens and ones, showing each with objects, drawings and expressions or equations.",
+   "page": 24
+  },
+  {
+   "code": "MA.1.NSO.1.4",
+   "grade": 1,
+   "strand": "NSO",
+   "standard": "MA.1.NSO.1",
+   "summary": "Place whole numbers up to 100 on a number line, put them in order and compare them.",
+   "page": 25
+  },
+  {
+   "code": "MA.1.NSO.2.1",
+   "grade": 1,
+   "strand": "NSO",
+   "standard": "MA.1.NSO.2",
+   "summary": "Recall instantly, from memory, addition facts with sums up to 10 and the subtraction facts that match them.",
+   "page": 25
+  },
+  {
+   "code": "MA.1.NSO.2.2",
+   "grade": 1,
+   "strand": "NSO",
+   "standard": "MA.1.NSO.2",
+   "summary": "Add two whole numbers with sums up to 20 and subtract with the matching facts, reliably.",
+   "page": 25
+  },
+  {
+   "code": "MA.1.NSO.2.3",
+   "grade": 1,
+   "strand": "NSO",
+   "standard": "MA.1.NSO.2",
+   "summary": "Find the number that is one more, one less, ten more or ten less than a given two-digit number.",
+   "page": 25
+  },
+  {
+   "code": "MA.1.NSO.2.4",
+   "grade": 1,
+   "strand": "NSO",
+   "standard": "MA.1.NSO.2",
+   "summary": "Explore adding a one-digit number to a two-digit number, with sums up to 100.",
+   "page": 25
+  },
+  {
+   "code": "MA.1.NSO.2.5",
+   "grade": 1,
+   "strand": "NSO",
+   "standard": "MA.1.NSO.2",
+   "summary": "Explore subtracting a one-digit number from a two-digit number.",
+   "page": 26
+  },
+  {
+   "code": "MA.1.FR.1.1",
+   "grade": 1,
+   "strand": "FR",
+   "standard": "MA.1.FR.1",
+   "summary": "Split circles and rectangles into two or four equal parts, and name the parts with words such as halves and fourths.",
+   "page": 26
+  },
+  {
+   "code": "MA.1.AR.1.1",
+   "grade": 1,
+   "strand": "AR",
+   "standard": "MA.1.AR.1",
+   "summary": "Use the properties of addition to find the sum of three or more whole numbers.",
+   "page": 26
+  },
+  {
+   "code": "MA.1.AR.1.2",
+   "grade": 1,
+   "strand": "AR",
+   "standard": "MA.1.AR.1",
+   "summary": "Solve real-life adding and subtracting problems with sums up to 20, using objects, drawings or equations to show the problem.",
+   "page": 27
+  },
+  {
+   "code": "MA.1.AR.2.1",
+   "grade": 1,
+   "strand": "AR",
+   "standard": "MA.1.AR.2",
+   "summary": "Rewrite a subtraction problem as an addition with a missing addend, using the link between adding and subtracting.",
+   "page": 27
+  },
+  {
+   "code": "MA.1.AR.2.2",
+   "grade": 1,
+   "strand": "AR",
+   "standard": "MA.1.AR.2",
+   "summary": "Decide whether an addition or subtraction equation is true or false, and explain why.",
+   "page": 27
+  },
+  {
+   "code": "MA.1.AR.2.3",
+   "grade": 1,
+   "strand": "AR",
+   "standard": "MA.1.AR.2",
+   "summary": "Find the missing whole number, in any position, in an addition or subtraction equation that links three whole numbers.",
+   "page": 27
+  },
+  {
+   "code": "MA.1.M.1.1",
+   "grade": 1,
+   "strand": "M",
+   "standard": "MA.1.M.1",
+   "summary": "Estimate an object's length to the nearest inch, and measure it to the nearest inch or centimeter.",
+   "page": 28
+  },
+  {
+   "code": "MA.1.M.1.2",
+   "grade": 1,
+   "strand": "M",
+   "standard": "MA.1.M.1",
+   "summary": "Compare and order up to three objects by length, by setting them side by side or by comparing each with another object.",
+   "page": 28
+  },
+  {
+   "code": "MA.1.M.2.1",
+   "grade": 1,
+   "strand": "M",
+   "standard": "MA.1.M.2",
+   "summary": "Tell and write the time to the hour and half hour from analog and digital clocks.",
+   "page": 28
+  },
+  {
+   "code": "MA.1.M.2.2",
+   "grade": 1,
+   "strand": "M",
+   "standard": "MA.1.M.2",
+   "summary": "Identify pennies, nickels, dimes and quarters, give their values in cents, and say how many of each make a dollar.",
+   "page": 28
+  },
+  {
+   "code": "MA.1.M.2.3",
+   "grade": 1,
+   "strand": "M",
+   "standard": "MA.1.M.2",
+   "summary": "Find the value of pennies, nickels and dimes together up to one dollar, and of one, five and ten dollar bills up to 100 dollars.",
+   "page": 29
+  },
+  {
+   "code": "MA.1.GR.1.1",
+   "grade": 1,
+   "strand": "GR",
+   "standard": "MA.1.GR.1",
+   "summary": "Identify, compare and sort flat and solid shapes by their defining features, from circles and trapezoids to cubes, cones and cylinders.",
+   "page": 29
+  },
+  {
+   "code": "MA.1.GR.1.2",
+   "grade": 1,
+   "strand": "GR",
+   "standard": "MA.1.GR.1",
+   "summary": "Sketch a triangle, rectangle, square or hexagon from its defining features.",
+   "page": 29
+  },
+  {
+   "code": "MA.1.GR.1.3",
+   "grade": 1,
+   "strand": "GR",
+   "standard": "MA.1.GR.1",
+   "summary": "Put flat or solid shapes together to make new ones, and break shapes apart into smaller ones.",
+   "page": 30
+  },
+  {
+   "code": "MA.1.GR.1.4",
+   "grade": 1,
+   "strand": "GR",
+   "standard": "MA.1.GR.1",
+   "summary": "Pick out the parts of a real object that have the shape of a flat or solid figure.",
+   "page": 30
+  },
+  {
+   "code": "MA.1.DP.1.1",
+   "grade": 1,
+   "strand": "DP",
+   "standard": "MA.1.DP.1",
+   "summary": "Collect data into categories and show the results with tally marks or a pictograph.",
+   "page": 30
+  },
+  {
+   "code": "MA.1.DP.1.2",
+   "grade": 1,
+   "strand": "DP",
+   "standard": "MA.1.DP.1",
+   "summary": "Read data shown with tally marks or a pictograph, finding the total number of data points and comparing the totals of the categories.",
+   "page": 30
+  },
+  {
+   "code": "MA.2.NSO.1.1",
+   "grade": 2,
+   "strand": "NSO",
+   "standard": "MA.2.NSO.1",
+   "summary": "Read and write whole numbers up to 1,000 as digits, as a sum of place values and in words.",
+   "page": 31
+  },
+  {
+   "code": "MA.2.NSO.1.2",
+   "grade": 2,
+   "strand": "NSO",
+   "standard": "MA.2.NSO.1",
+   "summary": "Build and break apart three-digit numbers in several ways by hundreds, tens and ones, showing each with objects, drawings and expressions or equations.",
+   "page": 31
+  },
+  {
+   "code": "MA.2.NSO.1.3",
+   "grade": 2,
+   "strand": "NSO",
+   "standard": "MA.2.NSO.1",
+   "summary": "Place whole numbers up to 1,000 on a number line, put them in order and compare them.",
+   "page": 31
+  },
+  {
+   "code": "MA.2.NSO.1.4",
+   "grade": 2,
+   "strand": "NSO",
+   "standard": "MA.2.NSO.1",
+   "summary": "Round whole numbers up to 100 to the nearest ten.",
+   "page": 31
+  },
+  {
+   "code": "MA.2.NSO.2.1",
+   "grade": 2,
+   "strand": "NSO",
+   "standard": "MA.2.NSO.2",
+   "summary": "Recall instantly, from memory, addition facts with sums up to 20 and the subtraction facts that match them.",
+   "page": 32
+  },
+  {
+   "code": "MA.2.NSO.2.2",
+   "grade": 2,
+   "strand": "NSO",
+   "standard": "MA.2.NSO.2",
+   "summary": "Find the number that is ten more, ten less, one hundred more or one hundred less than a given three-digit number.",
+   "page": 32
+  },
+  {
+   "code": "MA.2.NSO.2.3",
+   "grade": 2,
+   "strand": "NSO",
+   "standard": "MA.2.NSO.2",
+   "summary": "Add two whole numbers with sums up to 100, and subtract one whole number from another, each no larger than 100, reliably.",
+   "page": 32
+  },
+  {
+   "code": "MA.2.NSO.2.4",
+   "grade": 2,
+   "strand": "NSO",
+   "standard": "MA.2.NSO.2",
+   "summary": "Explore adding two whole numbers with sums up to 1,000, and subtracting one whole number from another, each no larger than 1,000.",
+   "page": 32
+  },
+  {
+   "code": "MA.2.FR.1.1",
+   "grade": 2,
+   "strand": "FR",
+   "standard": "MA.2.FR.1",
+   "summary": "Split circles and rectangles into two, three or four equal parts, name the parts, and call the whole two halves, three thirds or four fourths.",
+   "page": 33
+  },
+  {
+   "code": "MA.2.FR.1.2",
+   "grade": 2,
+   "strand": "FR",
+   "standard": "MA.2.FR.1",
+   "summary": "Split a rectangle into two, three or four equal parts in two different ways, showing that equal parts of one whole can have different shapes.",
+   "page": 33
+  },
+  {
+   "code": "MA.2.AR.1.1",
+   "grade": 2,
+   "strand": "AR",
+   "standard": "MA.2.AR.1",
+   "summary": "Solve real-life adding and subtracting problems of one or two steps, with sums up to 100.",
+   "page": 33
+  },
+  {
+   "code": "MA.2.AR.2.1",
+   "grade": 2,
+   "strand": "AR",
+   "standard": "MA.2.AR.2",
+   "summary": "Decide whether an equation with addition and subtraction is true or false, and explain why.",
+   "page": 34
+  },
+  {
+   "code": "MA.2.AR.2.2",
+   "grade": 2,
+   "strand": "AR",
+   "standard": "MA.2.AR.2",
+   "summary": "Find the missing whole number, in any position, in an addition or subtraction equation that links three or four whole numbers.",
+   "page": 34
+  },
+  {
+   "code": "MA.2.AR.3.1",
+   "grade": 2,
+   "strand": "AR",
+   "standard": "MA.2.AR.3",
+   "summary": "Show an even number as two equal groups or two equal addends, and an odd number as two equal groups with one left over.",
+   "page": 34
+  },
+  {
+   "code": "MA.2.AR.3.2",
+   "grade": 2,
+   "strand": "AR",
+   "standard": "MA.2.AR.3",
+   "summary": "Use repeated addition to find the total in a collection of equal groups, and show the total with a rectangular array and an equation.",
+   "page": 35
+  },
+  {
+   "code": "MA.2.M.1.1",
+   "grade": 2,
+   "strand": "M",
+   "standard": "MA.2.M.1",
+   "summary": "Estimate and measure an object's length to the nearest inch, foot, yard, centimeter or meter, choosing and using the right tool.",
+   "page": 35
+  },
+  {
+   "code": "MA.2.M.1.2",
+   "grade": 2,
+   "strand": "M",
+   "standard": "MA.2.M.1",
+   "summary": "Measure the lengths of two objects in the same unit and find the difference between the two measurements.",
+   "page": 35
+  },
+  {
+   "code": "MA.2.M.1.3",
+   "grade": 2,
+   "strand": "M",
+   "standard": "MA.2.M.1",
+   "summary": "Solve real-life problems of one or two steps that add and subtract lengths given in the same unit.",
+   "page": 35
+  },
+  {
+   "code": "MA.2.M.2.1",
+   "grade": 2,
+   "strand": "M",
+   "standard": "MA.2.M.2",
+   "summary": "Tell and write time to the nearest five minutes with a.m. and p.m., and name parts of an hour, such as half past.",
+   "page": 36
+  },
+  {
+   "code": "MA.2.M.2.2",
+   "grade": 2,
+   "strand": "M",
+   "standard": "MA.2.M.2",
+   "summary": "Solve real-life adding and subtracting problems of one or two steps with dollar bills up to 100 dollars or coins up to 100 cents.",
+   "page": 36
+  },
+  {
+   "code": "MA.2.GR.1.1",
+   "grade": 2,
+   "strand": "GR",
+   "standard": "MA.2.GR.1",
+   "summary": "Identify and draw triangles, rectangles, squares, pentagons, hexagons and octagons from their defining features.",
+   "page": 36
+  },
+  {
+   "code": "MA.2.GR.1.2",
+   "grade": 2,
+   "strand": "GR",
+   "standard": "MA.2.GR.1",
+   "summary": "Sort flat shapes by number and length of sides, number of vertices, whether they are closed, and whether their edges are curved or straight.",
+   "page": 36
+  },
+  {
+   "code": "MA.2.GR.1.3",
+   "grade": 2,
+   "strand": "GR",
+   "standard": "MA.2.GR.1",
+   "summary": "Find the line or lines of symmetry of a flat shape.",
+   "page": 37
+  },
+  {
+   "code": "MA.2.GR.2.1",
+   "grade": 2,
+   "strand": "GR",
+   "standard": "MA.2.GR.2",
+   "summary": "Explore perimeter by laying unit segments around a shape without gaps or overlaps, and find rectangle perimeters by counting the segments.",
+   "page": 37
+  },
+  {
+   "code": "MA.2.GR.2.2",
+   "grade": 2,
+   "strand": "GR",
+   "standard": "MA.2.GR.2",
+   "summary": "Find the perimeter of a triangle, rectangle, square or pentagon whose sides are whole numbers.",
+   "page": 37
+  },
+  {
+   "code": "MA.2.DP.1.1",
+   "grade": 2,
+   "strand": "DP",
+   "standard": "MA.2.DP.1",
+   "summary": "Collect and sort data and show it with tally marks, tables, pictographs or bar graphs, with fitting titles, labels and units.",
+   "page": 37
+  },
+  {
+   "code": "MA.2.DP.1.2",
+   "grade": 2,
+   "strand": "DP",
+   "standard": "MA.2.DP.1",
+   "summary": "Use data shown with tally marks, tables, pictographs or bar graphs to answer questions, including adding and subtracting problems.",
+   "page": 38
+  },
   {
    "code": "MA.3.NSO.1.1",
    "grade": 3,
@@ -4660,6 +5288,34 @@
   }
  ],
  "standard_descriptions": {
+  "MA.K.NSO.1": "Students count up to 20 objects and write how many, count out a given number, name positions from first to fifth, and compare the sizes of two groups.",
+  "MA.K.NSO.2": "Students say the numbers to 100 by ones and by tens, show the numbers from 10 to 20 as a ten and some ones, and place numbers up to 20 on a number line.",
+  "MA.K.NSO.3": "Students explore adding and subtracting one-digit numbers, and come to add and subtract within 10 by a method they can rely on.",
+  "MA.K.AR.1": "Students find the number that makes ten, split a number up to 10 into two parts in different ways, and solve real-life adding and subtracting problems.",
+  "MA.K.AR.2": "Students use objects or drawings to explain why an addition or subtraction equation is true.",
+  "MA.K.M.1": "Students name what can be measured about an object, compare two objects directly, and measure a length by laying equal objects end to end.",
+  "MA.K.GR.1": "Students identify, compare and sort flat and solid shapes, find them in real objects, and put flat shapes together to make a larger one.",
+  "MA.K.DP.1": "Students collect objects, sort them into categories, count each category and compare the counts.",
+  "MA.1.NSO.1": "Students count forward and backward within 120 and skip count, read and write numbers up to 100, build two-digit numbers from tens and ones, and compare and order them.",
+  "MA.1.NSO.2": "Students recall addition facts up to 10, add and subtract within 20 reliably, find one or ten more or less, and explore adding and subtracting a one-digit number with a two-digit number.",
+  "MA.1.FR.1": "Students split circles and rectangles into two or four equal parts and name the parts as halves or fourths.",
+  "MA.1.AR.1": "Students add three or more numbers using the properties of addition, and solve real-life adding and subtracting problems within 20.",
+  "MA.1.AR.2": "Students restate a subtraction as an addition with a missing addend, judge whether equations are true or false, and find a missing number in any position of an equation.",
+  "MA.1.M.1": "Students estimate and measure length to the nearest inch or centimeter, and compare and order up to three objects by length.",
+  "MA.1.M.2": "Students tell time to the hour and half hour, name coins and their values, and find the value of a group of coins or of dollar bills.",
+  "MA.1.GR.1": "Students identify, sort and sketch flat and solid shapes by their defining features, build and break apart shapes, and find shapes in real objects.",
+  "MA.1.DP.1": "Students collect data into categories, show it with tally marks or pictographs, and read totals and comparisons from them.",
+  "MA.2.NSO.1": "Students read and write numbers up to 1,000, build three-digit numbers from hundreds, tens and ones, compare and order them, and round numbers up to 100 to the nearest ten.",
+  "MA.2.NSO.2": "Students recall addition facts up to 20, find ten or one hundred more or less, add and subtract within 100 reliably, and explore adding and subtracting within 1,000.",
+  "MA.2.FR.1": "Students split circles and rectangles into two, three or four equal parts, name the parts, and see that equal parts of the same whole can have different shapes.",
+  "MA.2.AR.1": "Students solve real-life problems of one and two steps by adding and subtracting within 100.",
+  "MA.2.AR.2": "Students judge whether addition and subtraction equations are true or false, and find a missing whole number in any position of an equation.",
+  "MA.2.AR.3": "Students show even and odd numbers with two equal groups, and find the total in a collection of equal groups by repeated addition, with arrays and equations.",
+  "MA.2.M.1": "Students estimate and measure length in inches, feet, yards, centimeters or meters, find the difference between two lengths, and solve real-life problems about lengths.",
+  "MA.2.M.2": "Students tell time to the nearest five minutes using a.m. and p.m., and solve real-life problems of one and two steps with dollars or with cents.",
+  "MA.2.GR.1": "Students identify, draw and sort flat shapes by their defining features, and find a shape's lines of symmetry.",
+  "MA.2.GR.2": "Students explore perimeter by laying unit segments around a shape, and find the perimeter of polygons whose sides are whole numbers.",
+  "MA.2.DP.1": "Students collect and sort data, show it with tally marks, tables, pictographs or bar graphs with titles and labels, and use the displays to solve problems.",
   "MA.3.NSO.1": "Students read, write, build and break apart whole numbers up to 10,000 by place value, then place them on a number line, compare, order and round them.",
   "MA.3.NSO.2": "Students add and subtract multi-digit whole numbers fluently and begin multiplying and dividing, reaching reliable facts up to 12 times 12 and products with multiples of ten and hundred.",
   "MA.3.FR.1": "Students learn fractions as numbers, seeing a unit fraction 1/n as one of n equal parts and m/n as m of those parts, and read and write them.",
@@ -4777,6 +5433,34 @@
   "MA.912.C.5": "Students find antiderivatives from initial conditions, solve separable and growth differential equations, draw slope fields, and use definite integrals for areas, average values and volumes."
  },
  "standard_pages": {
+  "MA.K.NSO.1": 18,
+  "MA.K.NSO.2": 19,
+  "MA.K.NSO.3": 19,
+  "MA.K.AR.1": 20,
+  "MA.K.AR.2": 21,
+  "MA.K.M.1": 21,
+  "MA.K.GR.1": 22,
+  "MA.K.DP.1": 23,
+  "MA.1.NSO.1": 24,
+  "MA.1.NSO.2": 25,
+  "MA.1.FR.1": 26,
+  "MA.1.AR.1": 26,
+  "MA.1.AR.2": 27,
+  "MA.1.M.1": 28,
+  "MA.1.M.2": 28,
+  "MA.1.GR.1": 29,
+  "MA.1.DP.1": 30,
+  "MA.2.NSO.1": 31,
+  "MA.2.NSO.2": 32,
+  "MA.2.FR.1": 33,
+  "MA.2.AR.1": 33,
+  "MA.2.AR.2": 34,
+  "MA.2.AR.3": 34,
+  "MA.2.M.1": 35,
+  "MA.2.M.2": 36,
+  "MA.2.GR.1": 36,
+  "MA.2.GR.2": 37,
+  "MA.2.DP.1": 37,
   "MA.3.NSO.1": 39,
   "MA.3.NSO.2": 40,
   "MA.3.FR.1": 41,

@@ -138,6 +138,17 @@ test("high school content (Florida's grade code 912) is called high school, not 
   assert.equal(P.gradeName("en", 5), "Grade 5 content");
 });
 
+test("kindergarten content (Florida's MA.K) is called kindergarten, not grade K", () => {
+  const kinder = Object.assign({}, PACK, { grade: "K" });
+  assert.match(sheet("en", kinder), /Kindergarten content/);
+  assert.doesNotMatch(sheet("en", kinder), /Grade K/);
+  assert.match(sheet("es", kinder), /Contenido de kínder/);
+  assert.equal(P.gradeName("en", "K"), "Kindergarten content");
+  assert.equal(P.gradeName("en", "k"), "Kindergarten content");
+  assert.equal(P.gradeName("en", 0), "Kindergarten content");   // the reference numbers kindergarten 0
+  assert.equal(P.gradeName("en", 1), "Grade 1 content");
+});
+
 
 // ---------- any language the students read, one or two of them ----------
 
@@ -181,6 +192,13 @@ test("two languages side by side put the second one beside the first", () => {
 test("a language with no words from the kit or the pack is refused, naming what is missing", () => {
   const pack = { ...HAITIAN, words: { ht: { ...HT_WORDS, showWork: undefined } } };
   assert.throws(() => sheet("ht", pack), /ht.*showWork/);
+});
+test("a kindergarten pack in another language gives the word for kindergarten, and no other pack needs it", () => {
+  const kinder = { ...HAITIAN, grade: "K" };
+  assert.throws(() => sheet("ht", kinder), /ht.*kindergarten/);
+  const page = sheet("ht", { ...kinder, words: { ht: { ...HT_WORDS, kindergarten: "Kontni jadendanfan" } } });
+  assert.ok(page.includes("Kontni jadendanfan") && !page.includes("Kontni klas"));
+  assert.ok(sheet("ht", HAITIAN).includes("Kontni klas 4"));
 });
 test("each language has a name for its button", () => {
   assert.equal(P.languageName(HAITIAN, "ht"), "Kreyòl ayisyen");

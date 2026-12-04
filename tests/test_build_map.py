@@ -1,4 +1,4 @@
-"""The standards map: every Florida benchmark for grades 3 to 8, laid out by strand and grade, with lesson ideas."""
+"""The standards map: every Florida benchmark from kindergarten to high school, laid out by strand and grade, with lesson ideas."""
 import json
 import re
 import subprocess
@@ -19,9 +19,9 @@ def data(html):
 
 def test_the_map_holds_every_benchmark_and_standard():
     found = data(build_map.build({}))
-    assert len(found["benchmarks"]) == len(REFERENCE["benchmarks"]) == 565
+    assert len(found["benchmarks"]) == len(REFERENCE["benchmarks"]) == 640
     assert set(found["standards"]) == set(REFERENCE["standards"])
-    assert found["grades"] == [3, 4, 5, 6, 7, 8, 912]
+    assert found["grades"] == [0, 1, 2, 3, 4, 5, 6, 7, 8, 912]      # kindergarten is grade 0, so it sorts first
 
 
 def test_the_map_reaches_high_school_with_its_own_strands():
@@ -113,10 +113,21 @@ def test_every_link_goes_forward_through_the_columns():
     assert all(place[a] < place[b] for a, b in links())
 
 
-def test_grades_3_to_8_take_one_column_each_and_high_school_follows():
+def test_kindergarten_to_grade_8_take_one_column_each_and_high_school_follows():
     place = order()
-    assert place["MA.3.FR.1"] == 0 and place["MA.8.AR.2"] == 5
-    assert min(v for k, v in place.items() if ".912." in k) == 6
+    assert place["MA.K.NSO.1"] == 0 and place["MA.1.FR.1"] == 1 and place["MA.3.FR.1"] == 3 and place["MA.8.AR.2"] == 8
+    assert min(v for k, v in place.items() if ".912." in k) == 9
+
+
+def test_links_reach_back_to_kindergarten():
+    # The grade 1 guide lists counting to 100 (MA.K.NSO.2.1) before counting to 120 (MA.1.NSO.1.1).
+    found = {tuple(link) for link in links()}
+    assert ("MA.K.NSO.2", "MA.1.NSO.1") in found and ("MA.2.NSO.1", "MA.3.NSO.1") in found
+
+
+def test_the_page_says_it_starts_at_kindergarten():
+    page = build_map.build({})
+    assert "kindergarten to high school" in page and "grade 3 to high school" not in page
 
 
 def test_a_link_is_listed_once_and_never_both_ways():

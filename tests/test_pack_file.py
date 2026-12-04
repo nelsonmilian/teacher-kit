@@ -224,6 +224,24 @@ def test_a_teachers_theme_needs_a_name_only_in_the_packs_own_languages(tmp_path)
     assert pack_file.load(write(tmp_path, body))["theme"]["name"] == {"en": "Baking"}
 
 
+def test_a_pack_may_name_a_benchmark_from_kindergarten_to_grade_2(tmp_path):
+    for code in ("MA.K.NSO.1.1", "MA.1.FR.1.1", "MA.2.GR.2.2"):
+        assert pack_file.load(write(tmp_path, GOOD.replace('"MA.4.FR.2.2"', f'"{code}"')))["benchmarks"] == [code]
+    with pytest.raises(pack_file.PackError, match="from kindergarten to high school: MA.K.NSO.9.9"):
+        pack_file.load(write(tmp_path, GOOD.replace('"MA.4.FR.2.2"', '"MA.K.NSO.9.9"')))
+
+
+def test_a_kindergarten_pack_in_another_language_gives_the_word_for_kindergarten(tmp_path):
+    kinder = 'grade = "K"\n' + HAITIAN
+    with pytest.raises(pack_file.PackError, match=r"words\.ht.*missing: kindergarten"):
+        pack_file.load(write(tmp_path, kinder))
+    body = kinder.replace('trap = "Ak erè a"\n', 'trap = "Ak erè a"\nkindergarten = "Kontni jadendanfan"\n')
+    assert pack_file.load(write(tmp_path, body))["grade"] == "K"
+    assert pack_file.load(write(tmp_path, "grade = 4\n" + HAITIAN))      # and no other grade needs it
+    assert pack_file.is_kindergarten("K") and pack_file.is_kindergarten("k") and pack_file.is_kindergarten(0)
+    assert not pack_file.is_kindergarten(1) and not pack_file.is_kindergarten(912) and not pack_file.is_kindergarten(None)
+
+
 def test_python_and_the_page_agree_on_the_words_a_sheet_prints():
     import json
     import subprocess
@@ -232,7 +250,7 @@ def test_python_and_the_page_agree_on_the_words_a_sheet_prints():
     script = ("require('./web/core.js'); require('./web/themes.js'); const P = require('./web/pages.js');"
               "console.log(JSON.stringify(Object.keys(P.WORDS.en).sort()))")
     done = subprocess.run(["node", "-e", script], cwd=root, capture_output=True, text=True, check=True)
-    assert json.loads(done.stdout) == sorted(pack_file.WORDS + pack_file.WORDS_OPEN)
+    assert json.loads(done.stdout) == sorted(pack_file.WORDS + pack_file.WORDS_OPEN + pack_file.WORDS_KINDERGARTEN)
 
 
 def test_a_teachers_theme_named_in_one_language_is_refused_for_a_two_language_pack(tmp_path):

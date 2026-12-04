@@ -30,6 +30,13 @@ footer { color: var(--muted); font-size: .92rem; max-width: 42rem; }
 """
 
 
+def level_name(grade):
+    """The level of a sample's content, in words: Florida's 912 is high school, and K is kindergarten."""
+    if pack_file.is_kindergarten(grade):
+        return "Kindergarten content"
+    return "High school content" if grade == 912 else f"Grade {grade} content"
+
+
 def build(samples, out, repo=None):
     """Write the site into out. Return how many answers the samples hold."""
     out = Path(out)
@@ -44,7 +51,7 @@ def build(samples, out, repo=None):
         pack = pack_file.load(sample / "pack.toml")
         answers += sum(1 for problem in pack["problem"] if not problem.get("open"))   # an open problem states no answer
         first = pack["langs"][0]
-        level = "High school content" if pack.get("grade") == 912 else f'Grade {pack.get("grade", "")} content'
+        level = level_name(pack.get("grade", ""))
         tabs = (["lesson"] if lesson.exists() or story.exists() else []) + ["worksheet", "key", "checks"]
         names = {"lesson": "Story lesson" if story.exists() else "Animated lesson", "worksheet": "Worksheet", "key": "Answer key", "checks": "Checks"}
         links = "".join(f'<a href="{sample.name}.html#{tab}">{names[tab]}</a>' for tab in tabs)
@@ -63,7 +70,7 @@ def build(samples, out, repo=None):
         "you, and makes a worksheet and an answer key for the gap, in the language your students read, themed on what the "
         "student loves, with an animated or story lesson if you want one. Each sample below is such a page.</p>\n"
         '<p class="lede"><a href="standards-map.html">Open the Standards Map</a> to choose what to teach: every Florida '
-        "benchmark from grade 3 through high school, with the mistakes students commonly make on each.</p>\n" + "\n".join(cards) +
+        "benchmark from kindergarten through high school, with the mistakes students commonly make on each.</p>\n" + "\n".join(cards) +
         f"\n<footer><p>{answers} answers across {len(cards)} samples. Each page works out every answer and matches it to "
         "its key every time it opens; a wrong one hides the key. The wording is checked by people, not by a program."
         f"{source}</p></footer>\n</main>\n</body>\n</html>\n")

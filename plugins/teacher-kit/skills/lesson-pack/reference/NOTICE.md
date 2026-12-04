@@ -17,7 +17,8 @@ licence on the rest of the repository.
 Both licences are share-alike. If you pass this folder on, changed or not, keep it under the
 same licences and keep this credit to Marble.
 
-What was changed: only mathematics topics that reach age 8 or older were kept, and only these
+What was changed: only mathematics topics that reach age 5 or older were kept (at this commit, all of
+them), and only these
 fields: name, age range, description, mastery evidence, prerequisite links and common mistakes.
 Some field names were shortened. No wording was changed. `tools/build_reference.py` is the
 whole process and can be run again on a newer copy.
@@ -28,19 +29,26 @@ treats them as suggestions for a teacher to weigh, never as a verdict on a child
 
 ## Florida B.E.S.T. benchmarks
 
-`best-math.json` lists the benchmark codes for grades 3 to 8 and high school (MA.912) from the Florida Department
+`best-math.json` lists the benchmark codes for kindergarten (MA.K), grades 1 to 8 and high school (MA.912) from the Florida Department
 of Education's "Florida's B.E.S.T. Standards: Mathematics"
 (https://www.fldoe.org/academics/standards/subject-areas/math-science/mathematics). The codes
 are the Department's. Each one-line description was written for this project in our own words
 and is under the repository's MIT licence. A description is a pointer, not the standard: read
 the official document for the full benchmark and its clarifications.
 
+`best-alignment.json` records the "Previous Benchmarks" and "Next Benchmarks" that the Department's B.E.S.T.
+Instructional Guides for Mathematics (B1G-M) list for each benchmark, from the fourteen guides named in the file:
+kindergarten to grade 8, Algebra 1, Geometry, Algebra 2, Mathematics for Data and Financial Literacy, and
+Mathematics for College Statistics. Only the codes are kept. The Department says the lists are not
+comprehensive, and a code a guide mistypes is dropped. `tools/find_alignment.py` is the whole process.
+
 ## Benchmarks matched to topics
 
 `best-topics.json` matches each Florida benchmark to up to three topics from the extract above,
 so the standards map can show each benchmark's common mistakes as lesson ideas. The matches were
-made for this project by reading each benchmark against the topics in its strand and age range;
-six benchmarks have no good match and are left empty. Because it is built on Marble's topics, it
+made for this project by reading each benchmark against the topics in its strand and age range.
+Seven benchmarks from kindergarten to grade 8 have no good match and are left empty, and so are most
+high school benchmarks, which the topics do not reach. Because it is built on Marble's topics, it
 is shared under the same ODbL 1.0 terms. A match is a judgement, not an official alignment.
 
 ## Methods adapted from two agent skills

@@ -13,7 +13,13 @@
    "Group 20 objects into sets of 5 and find there are 4 groups, e.g. by skip counting 5, 10, 15, 20, or alternatively by subtracting 5 repeatedly (20, 15, 10, 5, 0)",
    "Use concrete objects or a drawing to solve 'How many groups of 2 in 8?'"
   ],
-  "needs": [],
+  "needs": [
+   {
+    "id": "mt_zuKAX6lcYR",
+    "name": "Subtraction as taking away or separating",
+    "strength": "hard"
+   }
+  ],
   "mistakes": [
    {
     "kind": "misconception",
@@ -54,6 +60,11 @@
     "id": "mt_nvdpxAJTBG",
     "name": "Counting in 2s",
     "strength": "soft"
+   },
+   {
+    "id": "mt_OvyoRo47K-",
+    "name": "Addition as combining or putting together two",
+    "strength": "hard"
    }
   ],
   "mistakes": [
@@ -186,6 +197,11 @@
    "Read 12 ÷ 3 = 4 aloud correctly"
   ],
   "needs": [
+   {
+    "id": "mt_8RmpkDxT9L",
+    "name": "Reading +, −, and = symbols",
+    "strength": "soft"
+   },
    {
     "id": "mt_LpSuPgL31x",
     "name": "Division as equal sharing",

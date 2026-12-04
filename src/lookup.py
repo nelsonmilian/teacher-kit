@@ -2,12 +2,13 @@
 
     python3 lookup.py topic adding fractions
     python3 lookup.py benchmark ratio --grade 6
+    python3 lookup.py benchmark count --grade K
     python3 lookup.py benchmark MA.6.AR.3
     python3 lookup.py links MA.912.T.1.1
 
 A topic comes with what it builds on and the mistakes children commonly make with it.
 links gives the benchmarks Florida's instructional guides list before and after a benchmark.
-Ages are the usual ages for the topic: grade 3 is about ages 8 to 9, grade 8 about 13 to 14.
+Ages are the usual ages for the topic: kindergarten is about ages 5 to 6, grade 3 about 8 to 9, grade 8 about 13 to 14.
 """
 from __future__ import annotations
 
@@ -79,6 +80,16 @@ def find_topics(query, topics, limit=5):
     return _rank(query, topics, lambda topic: topic["name"], lambda topic: topic["description"] + " " + topic["domain"])[:limit]
 
 
+def grade_of(text):
+    """A grade as the reference numbers it: K is 0, grades 1 to 8 are themselves, and 912 is high school."""
+    text = str(text).strip().upper()
+    if text == "K":
+        return 0
+    if text.isdigit() and (int(text) <= 8 or int(text) == 912):
+        return int(text)
+    raise argparse.ArgumentTypeError(f"{text!r} is not a grade. Use K, 1 to 8, or 912 for high school.")
+
+
 def find_benchmarks(query, benchmarks, grade=None, limit=12):
     if grade is not None:
         benchmarks = [benchmark for benchmark in benchmarks if benchmark["grade"] == grade]
@@ -108,7 +119,7 @@ def main(arguments):
     parser = argparse.ArgumentParser(description="Find a topic or a benchmark in the reference.")
     parser.add_argument("kind", choices=("topic", "benchmark", "links"))
     parser.add_argument("words", nargs="+")
-    parser.add_argument("--grade", type=int, help="benchmarks only: keep one grade, 3 to 8, or 912 for high school")
+    parser.add_argument("--grade", type=grade_of, help="benchmarks only: keep one grade: K, 1 to 8, or 912 for high school")
     parser.add_argument("--limit", type=int)
     options = parser.parse_args(arguments)
     query = " ".join(options.words)

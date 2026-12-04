@@ -13,8 +13,10 @@ def topic_files():
     return sorted((REFERENCE / "topics").glob("*.json"))
 
 
-def test_graph_holds_the_math_topics_for_ages_8_and_up():
+def test_graph_holds_the_math_topics_from_kindergarten_up():
     assert len(graph()) > 400
+    # Kindergarten is about ages 5 to 6: topics a child is usually done with by then are in the graph too.
+    assert min(topic["ages"][1] for topic in graph().values()) <= 6
 
 
 def test_everything_a_topic_builds_on_is_itself_in_the_graph():
@@ -48,18 +50,24 @@ def best():
     return json.loads((REFERENCE / "best-math.json").read_text(encoding="utf-8"))
 
 
-def test_best_map_has_every_benchmark_the_official_document_defines_from_grade_3_to_high_school():
+def test_best_map_has_every_benchmark_the_official_document_defines_from_kindergarten_to_high_school():
     per_grade = {}
     for benchmark in best()["benchmarks"]:
         per_grade[benchmark["grade"]] = per_grade.get(benchmark["grade"], 0) + 1
-    assert per_grade == {3: 34, 4: 39, 5: 36, 6: 40, 7: 34, 8: 40, 912: 342}
+    # Kindergarten is grade 0 in the data, so grades sort; its codes are Florida's own, MA.K.
+    assert per_grade == {0: 22, 1: 26, 2: 27, 3: 34, 4: 39, 5: 36, 6: 40, 7: 34, 8: 40, 912: 342}
+
+
+def test_benchmarks_are_listed_in_grade_order_from_kindergarten():
+    grades = [benchmark["grade"] for benchmark in best()["benchmarks"]]
+    assert grades == sorted(grades) and best()["benchmarks"][0]["code"] == "MA.K.NSO.1.1"
 
 
 def test_every_benchmark_entry_is_consistent_with_its_own_code():
     reference = best()
     for benchmark in reference["benchmarks"]:
-        _, grade, strand, *_ = benchmark["code"].split(".")  # high school codes are MA.912
-        assert int(grade) == benchmark["grade"] and strand == benchmark["strand"]
+        _, grade, strand, *_ = benchmark["code"].split(".")  # high school codes are MA.912, kindergarten MA.K
+        assert (0 if grade == "K" else int(grade)) == benchmark["grade"] and strand == benchmark["strand"]
         assert strand in reference["strands"] and benchmark["standard"] in reference["standards"]
         assert benchmark["code"].startswith(benchmark["standard"] + ".")
         assert 0 < len(benchmark["summary"].split()) <= 25
@@ -67,6 +75,34 @@ def test_every_benchmark_entry_is_consistent_with_its_own_code():
 
 def test_best_map_says_where_it_came_from():
     assert "fldoe.org" in best()["source"]["url"]
+
+
+def test_every_standard_has_a_name_a_description_a_page_and_at_least_one_benchmark():
+    reference = best()
+    used = {benchmark["standard"] for benchmark in reference["benchmarks"]}
+    assert set(reference["standards"]) == used == set(reference["standard_descriptions"]) == set(reference["standard_pages"])
+    assert {"MA.K.NSO.1", "MA.1.FR.1", "MA.2.GR.2"} <= used
+
+
+def alignment():
+    return json.loads((REFERENCE / "best-alignment.json").read_text(encoding="utf-8"))
+
+
+def test_floridas_links_between_benchmarks_reach_back_to_kindergarten():
+    links = alignment()["benchmarks"]
+    codes = {benchmark["code"] for benchmark in best()["benchmarks"]}
+    assert set(links) <= codes and all(set(lists["previous"]) | set(lists["next"]) <= codes for lists in links.values())
+    # The grade 1 guide lists what counting to 120 builds on in kindergarten, and the grade 3 guide what it rests on in grade 2.
+    assert "MA.K.NSO.2.1" in links["MA.1.NSO.1.1"]["previous"]
+    assert any(code.startswith("MA.2.") for code in links["MA.3.NSO.1.1"]["previous"])
+    early = [code for code in codes if code.split(".")[1] in ("K", "1", "2")]
+    assert all(code in links for code in early)
+
+
+def test_the_alignment_names_the_guide_of_every_grade_from_kindergarten_to_grade_8():
+    guides = " ".join(alignment()["source"]["guides"])
+    for grade in ("K", "1", "2", "3", "4", "5", "6", "7", "8"):
+        assert f"Grade-{grade}" in guides, grade
 
 
 def fenced(name, language):
@@ -114,3 +150,11 @@ def test_every_benchmark_is_mapped_to_at_most_three_real_topics():
 def test_most_benchmarks_have_lesson_ideas():
     mapping = json.loads((REFERENCE / "best-topics.json").read_text(encoding="utf-8"))
     assert sum(1 for ids in mapping.values() if ids) >= 200
+
+
+def test_benchmarks_from_kindergarten_to_grade_2_have_lesson_ideas_for_their_own_ages():
+    mapping = json.loads((REFERENCE / "best-topics.json").read_text(encoding="utf-8"))
+    early = {code: ids for code, ids in mapping.items() if code.split(".")[1] in ("K", "1", "2")}
+    assert len(early) == 75 and sum(1 for ids in early.values() if ids) >= 65
+    # A topic matched to one of these starts by age 8 at the latest: an idea for older students is no match.
+    assert all(graph()[i]["ages"][0] <= 8 for ids in early.values() for i in ids)

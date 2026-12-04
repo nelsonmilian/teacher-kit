@@ -1,12 +1,12 @@
 ---
 name: standards-map
-description: Show Florida’s B.E.S.T. math standards from grade 3 through high school, with benchmark connections and suggested lesson ideas. Use when a teacher asks to browse Florida math standards or see what a Florida math benchmark builds on or leads to.
+description: Show Florida’s B.E.S.T. math standards from kindergarten through high school, with benchmark connections and suggested lesson ideas. Use when a teacher asks to browse Florida math standards or see what a Florida math benchmark builds on or leads to.
 license: MIT; the reference data has its own licences, see reference/NOTICE.md
 ---
 
 # Standards map
 
-One page that lays out every Florida B.E.S.T. math benchmark from grade 3 through high school. Strands run down the side and grades across the top, so the teacher can see where an idea starts and where it goes. Opening a standard shows its benchmarks and, under each, the mistakes students commonly make with it. Each mistake has a button that copies a ready-made request for a lesson pack, with the theme and language the teacher picks.
+One page that lays out every Florida B.E.S.T. math benchmark from kindergarten through high school. Strands run down the side and grades across the top, so the teacher can see where an idea starts and where it goes. Opening a standard shows its benchmarks and, under each, the mistakes students commonly make with it. Each mistake has a button that copies a ready-made request for a lesson pack, with the theme and language the teacher picks.
 
 The script is `scripts/build_map.py`, next to this file. In the commands below, replace `<skill-dir>` with the absolute directory containing this installed `SKILL.md`. Run the commands from the teacher’s working folder.
 

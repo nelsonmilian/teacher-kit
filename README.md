@@ -49,7 +49,7 @@ Teacher Kit asks a question at a time and uses your answers to draft a teaching 
 
 ## What you can ask the math component
 
-Math is the first subject with its own tools, covering grade 3 through high school. You can make printable materials with checked answers, build animations, and look up Florida’s B.E.S.T. math standards. [Math guide](components/math/README.md)
+Math is the first subject with its own tools. You can make printable materials with checked answers and build animations for grade 3 through high school, and look up Florida’s B.E.S.T. math standards from kindergarten up. [Math guide](components/math/README.md)
 
 | Ask Teacher Kit | What you get |
 | --- | --- |

@@ -18,6 +18,11 @@
     "id": "mt__h7hvT4tEb",
     "name": "Comparing groups: more or fewer",
     "strength": "soft"
+   },
+   {
+    "id": "mt_yqAL6O5i_v",
+    "name": "Counting objects to 20",
+    "strength": "hard"
    }
   ],
   "mistakes": [
@@ -183,6 +188,11 @@
    {
     "id": "mt_c29FaCTNsx",
     "name": "Pictograms and tally charts",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_dmNvjroCPT",
+    "name": "How Many in Total?",
     "strength": "soft"
    },
    {
@@ -573,6 +583,11 @@
     "id": "mt_lU-2aTRB9f",
     "name": "Division with Decimals",
     "strength": "soft"
+   },
+   {
+    "id": "mt_OvyoRo47K-",
+    "name": "Addition as combining or putting together two",
+    "strength": "hard"
    }
   ],
   "mistakes": [

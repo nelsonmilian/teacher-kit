@@ -70,6 +70,41 @@
   ]
  },
  {
+  "id": "mt_d4reBzaIRl",
+  "name": "Changing and fixed amounts",
+  "domain": "Algebra",
+  "ages": [
+   6,
+   7
+  ],
+  "description": "Identify quantities that can change and quantities that stay the same within a stated real-life situation and time period, and explain why: on one school bus trip the number of seats stays the same while the number of passengers changes from stop to stop. 'Stays the same' describes that situation and time, not something that can never change",
+  "evidence": [
+   "Sort cards for one stated situation (e.g. a school bus trip: seats on the bus, passengers on board, wheels, stops still to go) into 'changes' and 'stays the same'",
+   "Explain why one quantity changes and another stays the same in that situation (e.g. 'people get on and off at stops, but the seats are fixed to the bus')",
+   "Name one quantity that changes during their school day (e.g. children in the room) and one that stays the same during that day (e.g. desks), and say what could change the second one at another time"
+  ],
+  "needs": [
+   {
+    "id": "mt__h7hvT4tEb",
+    "name": "Comparing groups: more or fewer",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_yqAL6O5i_v",
+    "name": "Counting objects to 20",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "performance",
+    "pattern": "'Fixed means this number can never change under any circumstances.'",
+    "shows_as": "Keeps the same classification after the situation or time window changes. Source basis: NCETM, KS3 1.4 Simplifying and manipulating expressions, equations and formulae. The child-voice wording is an authored diagnostic adaptation, not a study quotation. This is a proposed observable reasoning/performance check; the cited material does not establish it as a documented learner misconception.",
+    "next_move": "Restate each model’s assumptions and identify an event that could change the quantity."
+   }
+  ]
+ },
+ {
   "id": "mt_H4BfdHIdhD",
   "name": "What a symbol stands for",
   "domain": "Algebra",
@@ -84,6 +119,16 @@
    "Describe how a symbol is being used in a real situation (e.g. in 'n children each bring 2 apples', n can change from day to day, while in 4 + ? = 9 the ? is one unknown number)"
   ],
   "needs": [
+   {
+    "id": "mt_8RmpkDxT9L",
+    "name": "Reading +, −, and = symbols",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_d4reBzaIRl",
+    "name": "Changing and fixed amounts",
+    "strength": "soft"
+   },
    {
     "id": "mt_oIzycTBeE4",
     "name": "What the equals sign means",

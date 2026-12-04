@@ -142,6 +142,58 @@
   ]
  },
  {
+  "id": "mt_MyGblah2yY",
+  "name": "Understanding fractions",
+  "domain": "Fractions",
+  "ages": [
+   6,
+   7
+  ],
+  "description": "Write simple fractions (e.g. 1/2 of 6 = 3) and recognise the equivalence of 2/4 and 1/2",
+  "evidence": [
+   "Write 1/2 of 10 = 5",
+   "Explain that 2/4 is the same as 1/2 using a diagram",
+   "Calculate simple unit fractions of quantities and write the result"
+  ],
+  "needs": [
+   {
+    "id": "mt_8RmpkDxT9L",
+    "name": "Reading +, −, and = symbols",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_cFltwUQi-d",
+    "name": "Fractions of amounts",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_vKcxX6iNOA",
+    "name": "Fraction Notation",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "2/4 is more than 1/2 - 'two pieces is more than one', or 'the numbers are bigger' (whole-number bias)",
+    "shows_as": "Chooses the four-piece bar as more and justifies by piece-count or digit size",
+    "next_move": "Predict-then-overlay two quarters onto one half (see poeTask); they coincide, so the amounts are equal."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Two fractions written with different numbers cannot be the same amount - no concept of equivalence",
+    "shows_as": "Insists 1/2 and 2/4 must differ because they are written differently",
+    "next_move": "Same amount, different name: overlay the pieces and show one point on a number line; collect other names for 1/2."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Cannot compute a unit fraction of a quantity (e.g. 1/2 of 6) reliably",
+    "shows_as": "Gives a wrong value for 1/2 of 6 by not sharing into two equal groups",
+    "next_move": "Share 6 into two equal groups; write 1/2 of 6 = 3 alongside."
+   }
+  ]
+ },
+ {
   "id": "mt_hyvHv2BCwb",
   "name": "Decomposing a shape into more equal shares",
   "domain": "Fractions",
@@ -494,6 +546,11 @@
     "strength": "soft"
    },
    {
+    "id": "mt_MyGblah2yY",
+    "name": "Understanding fractions",
+    "strength": "soft"
+   },
+   {
     "id": "mt_vKcxX6iNOA",
     "name": "Fraction Notation",
     "strength": "hard"
@@ -644,6 +701,11 @@
     "id": "mt_Kr3IyA6m-O",
     "name": "Fractions on a number line",
     "strength": "hard"
+   },
+   {
+    "id": "mt_OvyoRo47K-",
+    "name": "Addition as combining or putting together two",
+    "strength": "soft"
    }
   ],
   "mistakes": [

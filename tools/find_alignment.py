@@ -8,7 +8,7 @@ benchmark, a guide lists "Previous Benchmarks" and "Next Benchmarks" that connec
 Florida says the lists are not comprehensive.
 
 Writes reference/best-alignment.json: for each benchmark in reference/best-math.json, the previous and next
-benchmarks the guides name, keeping only codes that are in the reference (so kindergarten to grade 2 drop out).
+benchmarks the guides name, keeping only codes that are in the reference (so a code a guide mistypes drops out).
 """
 import json
 import re

@@ -105,6 +105,11 @@
     "id": "mt_SrrsLiJkr3",
     "name": "Adding and subtracting (age 7+)",
     "strength": "soft"
+   },
+   {
+    "id": "mt_zMEvtigoM3",
+    "name": "Numbers on a number line",
+    "strength": "hard"
    }
   ],
   "mistakes": [
@@ -251,6 +256,11 @@
     "id": "mt_xppl18avyY",
     "name": "Sorting into categories",
     "strength": "soft"
+   },
+   {
+    "id": "mt_yJmvUCCym7",
+    "name": "Addition and subtraction word problems",
+    "strength": "soft"
    }
   ],
   "mistakes": [
@@ -288,7 +298,18 @@
    "Respond to 'how do you know?' by pointing to objects or a drawing and describing what was done",
    "Listen to a peer's explanation and say whether they agree or disagree"
   ],
-  "needs": [],
+  "needs": [
+   {
+    "id": "mt_7XcCG43ZZW",
+    "name": "Numbers up to 10 into pairs",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_e8CZ7E5qW7",
+    "name": "Number bonds to 9",
+    "strength": "soft"
+   }
+  ],
   "mistakes": [
    {
     "kind": "developmental",
@@ -329,6 +350,11 @@
     "id": "mt_nvdpxAJTBG",
     "name": "Counting in 2s",
     "strength": "soft"
+   },
+   {
+    "id": "mt_sYpKWbq5ra",
+    "name": "One More Each Time",
+    "strength": "soft"
    }
   ],
   "mistakes": [
@@ -366,7 +392,18 @@
    "Recognise that teen numbers are 'ten and some more' (e.g. 14 is 10 and 4)",
    "Spot a pattern in a sequence of objects or numbers and predict what comes next"
   ],
-  "needs": [],
+  "needs": [
+   {
+    "id": "mt_OvyoRo47K-",
+    "name": "Addition as combining or putting together two",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_xmmgAzxe5j",
+    "name": "The teen numbers",
+    "strength": "soft"
+   }
+  ],
   "mistakes": [
    {
     "kind": "developmental",
@@ -402,7 +439,13 @@
    "Use a ten frame to organise objects for counting or comparing",
    "Explain why a particular tool (e.g. cubes rather than fingers) was chosen for a given problem"
   ],
-  "needs": [],
+  "needs": [
+   {
+    "id": "mt_yqAL6O5i_v",
+    "name": "Counting objects to 20",
+    "strength": "soft"
+   }
+  ],
   "mistakes": [
    {
     "kind": "misconception",
@@ -438,7 +481,18 @@
    "Choose objects, fingers, or drawings to represent a problem situation",
    "After finding an answer, check it makes sense (e.g. re-count objects to verify a total)"
   ],
-  "needs": [],
+  "needs": [
+   {
+    "id": "mt_dmNvjroCPT",
+    "name": "How Many in Total?",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_OvyoRo47K-",
+    "name": "Addition as combining or putting together two",
+    "strength": "soft"
+   }
+  ],
   "mistakes": [
    {
     "kind": "interference",
@@ -479,6 +533,11 @@
     "id": "mt_PgsHGYJMH-",
     "name": "Representing Addition and Subtraction",
     "strength": "soft"
+   },
+   {
+    "id": "mt_yJmvUCCym7",
+    "name": "Addition and subtraction word problems",
+    "strength": "soft"
    }
   ],
   "mistakes": [
@@ -503,6 +562,162 @@
   ]
  },
  {
+  "id": "mt_O_UOTiMvT_",
+  "name": "Guided Multi-Step Problem Solving",
+  "domain": "Mathematical Thinking",
+  "ages": [
+   6,
+   7
+  ],
+  "description": "With teacher guidance, make sense of multi-step and more complex problems by planning a pathway to the solution, identifying relevant information, and choosing appropriate operations",
+  "evidence": [
+   "When given a word problem within 20 or 100, identify the known information and what needs to be found",
+   "Try a strategy (drawing, number line, known fact) and switch approach if the first attempt stalls",
+   "Check the reasonableness of an answer using estimation or a different method"
+  ],
+  "needs": [
+   {
+    "id": "mt_m1W6nTQJ2b",
+    "name": "Addition and subtraction within 20",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_VAWV_l7J0D",
+    "name": "Early Word Problems",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_WkKkb7W9Qd",
+    "name": "Making Sense of Problems",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "developmental",
+    "pattern": "Solves only the first step of a two-step problem — stops once one operation is done, treating the multi-step problem as single-step.",
+    "shows_as": "On a two-step problem the child produces the intermediate result as the final answer and is satisfied; holding both steps in mind is still emerging at this age.",
+    "next_move": "Do NOT simply supply step two or drill two-step sums. Keep the whole situation represented (a bar model showing both parts) so the unfinished second step stays visible; ask 'have we answered what it asked?' It consolidates with guided exposure."
+   },
+   {
+    "kind": "interference",
+    "pattern": "Number-grabbing / keyword: uses every number given (including an irrelevant one) or picks an operation from a cue word, rather than reasoning about which information is relevant.",
+    "shows_as": "Child incorporates the 3 teachers into the calculation, or chooses add/subtract from a word, ignoring the situation's structure.",
+    "next_move": "Have the child retell the situation and build their own strip diagram, mapping only the relevant quantities; discuss why the spare number is not needed. Avoid keyword rules."
+   },
+   {
+    "kind": "interference",
+    "pattern": "Compulsion to calculate: computes and stops with no estimate or reasonableness check, accepting an answer even when it is clearly too big or too small.",
+    "shows_as": "Child gives an answer larger than the starting amount for a 'take away' story and is untroubled; offers no estimate.",
+    "next_move": "Make estimate-first routine ('about how big?') and 'does this make sense?' the closing move; check by a different method. Help the child notice the feeling of an answer not adding up."
+   }
+  ]
+ },
+ {
+  "id": "mt_zMEvtigoM3",
+  "name": "Numbers on a number line",
+  "domain": "Mathematical Thinking",
+  "ages": [
+   6,
+   7
+  ],
+  "description": "Select and use appropriate tools and representations (number lines, hundred squares, rulers, part-whole models) to support problem-solving",
+  "evidence": [
+   "Choose a number line or hundred square to support adding or subtracting two-digit numbers",
+   "Select a ruler when a problem requires measuring length",
+   "Explain why one representation (e.g. a number line vs cubes) is more helpful for a particular problem"
+  ],
+  "needs": [
+   {
+    "id": "mt_20WfHhnL39",
+    "name": "Hands-On Problem Solving",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_cqSf213hSa",
+    "name": "Measuring length (age 6+)",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_glPPG-kTQY",
+    "name": "Adding within 100",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Persists with counting single cubes in ones for two-digit numbers — slow, error-prone — rather than a representation that carries the tens",
+    "shows_as": "Builds 34+28 from single cubes and miscounts, or insists cubes are the way even for big numbers",
+    "next_move": "Contrast directly with a +20-then-+8 number-line jump; show how the representation holds the tens so ones needn't be counted. Reteach place-value adding strategies."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Mismatches the tool to the problem's purpose — grabs a number line for a 'how long is it?' measuring task instead of a ruler",
+    "shows_as": "Chooses the wrong class of tool for what the problem asks to find",
+    "next_move": "Sort problems by 'what are we trying to find?' then match the tool's purpose; name what a ruler does that a number line cannot here. Reteach measuring with length units."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Draws a number line but counts every mark in ones anyway, using it as a ritual rather than to jump in tens",
+    "shows_as": "Number line present but every step is a single mark, no tens jumps",
+    "next_move": "Model the +10 jump and ask 'can you get there in fewer jumps?'; link the tool to place-value structure, not just to having drawn it."
+   }
+  ]
+ },
+ {
+  "id": "mt_DW2D1c0fKx",
+  "name": "Shape patterns",
+  "domain": "Mathematical Thinking",
+  "ages": [
+   6,
+   7
+  ],
+  "description": "Look for and use mathematical structure: apply properties of operations, place-value patterns, and relationships between shapes to solve problems efficiently",
+  "evidence": [
+   "Use the commutative property deliberately (e.g. reorder 3 + 9 as 9 + 3 to count on from the larger number)",
+   "Use place-value structure to add or subtract tens (e.g. 47 + 10 = 57 because only the tens digit changes)",
+   "Recognise structural similarities between shapes (e.g. rectangles and squares both have 4 sides and 4 right angles)"
+  ],
+  "needs": [
+   {
+    "id": "mt_QCgbiVrwnp",
+    "name": "Addition in any order",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_THl9GLxwoL",
+    "name": "The two digits of a two-digit number",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_uG2mjHFOlO",
+    "name": "Spotting mathematical patterns",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Sees no reason to prefer either method, or prefers starting from the first-written number, because the strategic value of reordering is not grasped",
+    "shows_as": "Child says 'they're both the same / both fine' with no reference to fewer counts, or insists you must start with the 3 because it is written first",
+    "next_move": "Put both counts on one number line so the nine-hop crawl and the three-hop version sit side by side; ask which they'd rather do and why, connecting the saving to the commutativity they already know"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Adds ten by changing the ones digit or counting in ones (47+10 treated as 48 or counted one-by-one), missing that place value fixes which digit moves",
+    "shows_as": "Asked to add 10 to a two-digit number, the child alters the ones column or counts singly rather than ticking the tens",
+    "next_move": "Return to base-ten blocks / place-value machine: adding one ten-rod changes the tens count; predict-then-check which column moves"
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Insists a square is not a rectangle because they have different names or look different (mutually-exclusive prototype categories)",
+    "shows_as": "Asked 'is a square a kind of rectangle? why?' the child says no on the basis of appearance rather than checking four sides and four right angles",
+    "next_move": "Sort shapes into overlapping hoops by property (four sides; four right angles) so the square lands inside the rectangle set; name the shared structure"
+   }
+  ]
+ },
+ {
   "id": "mt_EBYGhd8X3x",
   "name": "Connecting Representations",
   "domain": "Mathematical Thinking",
@@ -517,6 +732,11 @@
    "Translate between a concrete model and a symbolic equation, describing what each number represents"
   ],
   "needs": [
+   {
+    "id": "mt_8RmpkDxT9L",
+    "name": "Reading +, −, and = symbols",
+    "strength": "soft"
+   },
    {
     "id": "mt_ehGS_uVSJv",
     "name": "Inverse: addition undoes subtraction",
@@ -825,6 +1045,11 @@
   ],
   "needs": [
    {
+    "id": "mt_O_UOTiMvT_",
+    "name": "Guided Multi-Step Problem Solving",
+    "strength": "hard"
+   },
+   {
     "id": "mt_QaYfeVL-0C",
     "name": "Estimating by rounding",
     "strength": "soft"
@@ -875,6 +1100,11 @@
     "id": "mt_aPBzD28_mT",
     "name": "The three digits of a three-digit number",
     "strength": "soft"
+   },
+   {
+    "id": "mt_DW2D1c0fKx",
+    "name": "Shape patterns",
+    "strength": "hard"
    },
    {
     "id": "mt_u23IGDxOpk",

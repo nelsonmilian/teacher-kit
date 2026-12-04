@@ -291,6 +291,8 @@ WORDS = ("worksheet", "key", "name", "date", "answer", "hint", "gap", "grade", "
          "score", "theme", "trap")
 # Two more that only a sheet with an open problem prints, so a pack without one need not give them.
 WORDS_OPEN = ("lookFor", "notChecked")
+# And one that only a kindergarten sheet prints: kindergarten has a name where the other grades have a number.
+WORDS_KINDERGARTEN = ("kindergarten",)
 _CODE = re.compile(r"^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$")
 # TOML turns \f, \b and \t in a double-quoted string into control characters, so "\frac" would silently become
 # a form feed followed by "rac". Any of these in a pack's text means LaTeX was written in the wrong kind of string.
@@ -299,6 +301,11 @@ _CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f]")
 
 class PackError(Exception):
     """Something in the pack file itself is wrong."""
+
+
+def is_kindergarten(grade):
+    """Whether a pack's grade is kindergarten: written "K", as in Florida's codes (MA.K), or 0, as the reference numbers it."""
+    return str(grade).strip().upper() in ("K", "0")
 
 
 def _known_benchmarks():
@@ -335,9 +342,10 @@ def _check_langs(pack):
         raise PackError("words is a table per language: [words.ht] and so on.")
     problems = pack.get("problem") if isinstance(pack.get("problem"), list) else []
     needed = WORDS + (WORDS_OPEN if any(isinstance(problem, dict) and problem.get("open") for problem in problems) else ())
+    needed += WORDS_KINDERGARTEN if is_kindergarten(pack.get("grade")) else ()
     for code in langs:
         given = words.get(code, {})
-        unknown = sorted(set(given) - set(WORDS + WORDS_OPEN))
+        unknown = sorted(set(given) - set(WORDS + WORDS_OPEN + WORDS_KINDERGARTEN))
         if unknown:
             raise PackError(f"[words.{code}] has words the kit does not use: {', '.join(unknown)}.")
         if code in BUILT_IN:
@@ -498,7 +506,7 @@ def check(pack, name="pack"):
     known = _known_benchmarks()
     unknown = [code for code in pack.get("benchmarks", []) if known is not None and code not in known]
     if unknown:
-        raise PackError(f"Not a Florida B.E.S.T. math benchmark from grade 3 to high school: {', '.join(unknown)}.")
+        raise PackError(f"Not a Florida B.E.S.T. math benchmark from kindergarten to high school: {', '.join(unknown)}.")
     _check_theme(pack.get("theme"))
     theme = pack.get("theme")
     if isinstance(theme, dict):

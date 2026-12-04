@@ -94,6 +94,263 @@
   ]
  },
  {
+  "id": "mt_yJmvUCCym7",
+  "name": "Addition and subtraction word problems",
+  "domain": "Addition & Subtraction",
+  "ages": [
+   4,
+   6
+  ],
+  "description": "Solve addition and subtraction word problems within 10 using objects or drawings",
+  "evidence": [
+   "Solve 'There are 6 apples, 2 are eaten, how many left?' using counters",
+   "Solve 'add to' and 'take from' result-unknown problems",
+   "Solve 'put together/take apart' problems with total unknown"
+  ],
+  "needs": [
+   {
+    "id": "mt_PgsHGYJMH-",
+    "name": "Representing Addition and Subtraction",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Combines both numbers whatever the story — adds 6 and 2 for the take-away problem, or applies one default operation.",
+    "shows_as": "Child answers 8 for the apples problem.",
+    "next_move": "Act the story out with counters step by step before counting; link it to the take-away representation."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Part-unknown problem solved by adding the two numbers (4 red, 7 total → 4 + 7 = 11) rather than finding the missing part.",
+    "shows_as": "Child answers 11 for the blue counters.",
+    "next_move": "Build the whole (7) and the known part (4) with counters and see the gap; use a part-whole / bar layout."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Right representation but miscounts the objects.",
+    "shows_as": "Correct set-up (removes / joins / finds the gap) but the count slips.",
+    "next_move": "Scaffold one-to-one counting; the modelling is sound, so do not reteach it."
+   }
+  ]
+ },
+ {
+  "id": "mt_OvyoRo47K-",
+  "name": "Addition as combining or putting together two",
+  "domain": "Addition & Subtraction",
+  "ages": [
+   4,
+   6
+  ],
+  "description": "Understand addition as combining or putting together two groups to find the total",
+  "evidence": [
+   "Model 'putting together' with physical objects and say the total",
+   "Act out an 'add to' situation (e.g. 3 children arrive, then 2 more join)",
+   "Explain that addition means finding how many altogether"
+  ],
+  "needs": [
+   {
+    "id": "mt_dmNvjroCPT",
+    "name": "How Many in Total?",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "developmental",
+    "pattern": "Counts ALL from one every time — cannot hold the first quantity and count on, so recounts the whole merged pile from 1.",
+    "shows_as": "Child re-counts every counter from one rather than counting on from 3.",
+    "next_move": "Do NOT drill counting-on or mark counting-all as wrong — it is a normal developmental stage that matures with cardinality; keep modelling 'hold 3 in your head, count on' and it emerges."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Names one visible group as the total — answers 3 (or 2), treating 'altogether' as relabelling a group rather than merging both.",
+    "shows_as": "Child gives a subset count (3 or 2) as the total.",
+    "next_move": "Physically push the groups together and count the single combined set; contrast 'how many red' with 'how many altogether' so combining is felt."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Combines correctly but miscounts the merged pile (double-counts or skips a counter).",
+    "shows_as": "Method is right (counts on / merges) but the final count slips to 4 or 6.",
+    "next_move": "Scaffold one-to-one by moving each counter as it is counted; the combining concept is intact, so do not reteach it."
+   }
+  ]
+ },
+ {
+  "id": "mt_ghF3Vv6taM",
+  "name": "Fluent adding and subtracting within 5",
+  "domain": "Addition & Subtraction",
+  "ages": [
+   4,
+   6
+  ],
+  "description": "Fluently add and subtract within 5",
+  "evidence": [
+   "Answer 2 + 3 quickly without counting on fingers",
+   "Answer 5 – 2 from recall or with minimal counting",
+   "Complete a set of within-5 addition/subtraction facts accurately and quickly"
+  ],
+  "needs": [
+   {
+    "id": "mt_OvyoRo47K-",
+    "name": "Addition as combining or putting together two",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_zuKAX6lcYR",
+    "name": "Subtraction as taking away or separating",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "developmental",
+    "pattern": "Still counts all on fingers from one rather than recalling within-5 facts.",
+    "shows_as": "Audible or visible counting from one on every item.",
+    "next_move": "Do NOT ban finger-counting or mark it wrong — recall automates with regular short exposure and subitising practice; it is a normal stage."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Mishandles zero — gives 3 − 3 as 3, or thinks an operation must change the number.",
+    "shows_as": "Child answers 3 for 3 − 3, or refuses/queries a zero result.",
+    "next_move": "Act out taking all away (and adding nothing) with objects to establish 0 as a legitimate result."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Addition secure but subtraction lags — 2 + 3 instant, 5 − 2 counted.",
+    "shows_as": "Clear asymmetry between fluent adds and slow subtractions.",
+    "next_move": "Link subtraction to the known addition fact (fact families); brief targeted subtraction practice."
+   }
+  ]
+ },
+ {
+  "id": "mt_zuKAX6lcYR",
+  "name": "Subtraction as taking away or separating",
+  "domain": "Addition & Subtraction",
+  "ages": [
+   4,
+   6
+  ],
+  "description": "Understand subtraction as taking away or separating from a group to find how many remain",
+  "evidence": [
+   "Model 'taking away' with physical objects and say how many remain",
+   "Act out a 'take from' situation (e.g. 5 biscuits, eat 2, how many left?)",
+   "Explain that subtraction means finding how many are left"
+  ],
+  "needs": [
+   {
+    "id": "mt_dmNvjroCPT",
+    "name": "How Many in Total?",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Reports the amount TAKEN AWAY (2) instead of what is left — attends to the action, not the result.",
+    "shows_as": "Child answers 2 and points to the eaten biscuits.",
+    "next_move": "Physically separate the 2, then draw attention to the remaining group and ask 'how many are LEFT'; label result vs action."
+   },
+   {
+    "kind": "developmental",
+    "pattern": "Counts back from one / recounts the whole set rather than counting back, or loses track counting back.",
+    "shows_as": "Child recounts the remaining biscuits slowly from one, or cannot count back reliably.",
+    "next_move": "Do NOT insist on counting-back or mark slow recounting as wrong — remove the objects and let the child recount the remainder; counting-back matures later."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Adds the two numbers instead of taking away — treats any two quantities as 'put together'.",
+    "shows_as": "Child answers 7.",
+    "next_move": "Act the story out — start with 5, physically take 2 away — so the situation drives the operation rather than the numbers."
+   }
+  ]
+ },
+ {
+  "id": "mt_e8CZ7E5qW7",
+  "name": "Number bonds to 9",
+  "domain": "Addition & Subtraction",
+  "ages": [
+   4,
+   7
+  ],
+  "description": "Find the number that makes 10 when added to a given number from 1 to 9 (number bonds to 10)",
+  "evidence": [
+   "Given 7, respond '3' to make 10",
+   "Use a ten-frame to find the complement to 10",
+   "Record pairs that make 10 as equations (e.g. 6 + 4 = 10)"
+  ],
+  "needs": [
+   {
+    "id": "mt_7XcCG43ZZW",
+    "name": "Numbers up to 10 into pairs",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Counts up by ones to 10 (or recounts the counters) instead of using the frame's empty cells — treats it as a count, not a complement.",
+    "shows_as": "Child recounts the 7, then counts 8, 9, 10 on fingers to get 3.",
+    "next_move": "Direct attention to the empty cells as the answer and build the pair-structure via part-part-whole so the complement is seen, not counted."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Answers the total (10) or the given number (7) — has not parsed 'how many MORE'.",
+    "shows_as": "Child says 10 or 7 rather than the missing part.",
+    "next_move": "Physically fill the frame and name the added part; contrast 'how many altogether' with 'how many more to make 10'."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Knows the idea but bond recall is patchy — gets 7→3 quickly yet counts for 4→6.",
+    "shows_as": "Some complements instant, others laboriously counted.",
+    "next_move": "Rehearse the full set of ten-bonds to automaticity; the concept is secure, so do not reteach it."
+   }
+  ]
+ },
+ {
+  "id": "mt_7XcCG43ZZW",
+  "name": "Numbers up to 10 into pairs",
+  "domain": "Addition & Subtraction",
+  "ages": [
+   4,
+   7
+  ],
+  "description": "Decompose numbers up to 10 into pairs in more than one way (part-part-whole)",
+  "evidence": [
+   "Show that 5 = 1 + 4, 5 = 2 + 3, 5 = 0 + 5 etc.",
+   "Use objects or drawings to find all pairs that make a given number",
+   "Record decompositions as equations"
+  ],
+  "needs": [
+   {
+    "id": "mt_OvyoRo47K-",
+    "name": "Addition as combining or putting together two",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Believes a number has ONE correct decomposition — offers only 2+3 and insists that is 'the' way.",
+    "shows_as": "Child cannot produce a second split, or judges other splits as wrong.",
+    "next_move": "Model several splits of the same 5 and record each as an equation; establish that all are correct and the whole is unchanged."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Changes the WHOLE when re-splitting — the second 'split' uses more or fewer than 5 counters, so the parts no longer sum to 5.",
+    "shows_as": "A later split totals 6 or 4; the child adds/removes counters mid-task.",
+    "next_move": "Anchor that all 5 must be used every time; count the whole before and after each split to see it is conserved."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Finds splits unsystematically — repeats or omits some, unsure whether all are found.",
+    "shows_as": "Produces two or three splits at random and cannot tell if the set is complete.",
+    "next_move": "Scaffold a systematic list (0+5, 1+4, 2+3 …); this is organisation, not a concept gap, so do not reteach part-part-whole."
+   }
+  ]
+ },
+ {
   "id": "mt_PgsHGYJMH-",
   "name": "Representing Addition and Subtraction",
   "domain": "Addition & Subtraction",
@@ -107,7 +364,18 @@
    "Draw a picture to represent a subtraction situation",
    "Use fingers to model an addition problem"
   ],
-  "needs": [],
+  "needs": [
+   {
+    "id": "mt_OvyoRo47K-",
+    "name": "Addition as combining or putting together two",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_zuKAX6lcYR",
+    "name": "Subtraction as taking away or separating",
+    "strength": "hard"
+   }
+  ],
   "mistakes": [
    {
     "kind": "misconception",
@@ -130,6 +398,147 @@
   ]
  },
  {
+  "id": "mt_mr_Vk7FGzK",
+  "name": "Adding and subtracting",
+  "domain": "Addition & Subtraction",
+  "ages": [
+   5,
+   7
+  ],
+  "description": "Add and subtract one-digit and two-digit numbers to 20, including zero",
+  "evidence": [
+   "Calculate 14 + 5 = 19",
+   "Calculate 17 – 3 = 14",
+   "Add or subtract 0 and explain the result stays the same"
+  ],
+  "needs": [
+   {
+    "id": "mt_s2mfRBoTal",
+    "name": "Number bonds",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Adds/subtracts to the wrong part, or counts all from one instead of counting on from 14.",
+    "shows_as": "14 + 5 given as e.g. 64 (added to the tens) or laboriously counted from one.",
+    "next_move": "Use tens-and-ones or a number line — hold 14, count on 5, adding ones to the ones; make the place value visible."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Thinks ± 0 must change the number — 12 + 0 = 13 (or 120), 16 − 0 = 15.",
+    "shows_as": "Child alters the number when adding or subtracting zero.",
+    "next_move": "Act out adding nothing / taking nothing away to establish that zero leaves the quantity unchanged."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Method right but counting-on/back slips by one (off-by-one).",
+    "shows_as": "17 − 3 given as 15 (counted the starting number as the first jump).",
+    "next_move": "Scaffold count-back, naming the first jump aloud; the strategy is sound, so do not reteach it."
+   }
+  ]
+ },
+ {
+  "id": "mt_VAWV_l7J0D",
+  "name": "Early Word Problems",
+  "domain": "Addition & Subtraction",
+  "ages": [
+   5,
+   7
+  ],
+  "description": "Solve one-step word problems involving addition and subtraction to 20, including missing-number problems",
+  "evidence": [
+   "Solve 'I have 12 sweets and eat 4, how many left?'",
+   "Solve missing number: 7 = [ ] – 9",
+   "Solve problems using concrete objects and pictorial representations"
+  ],
+  "needs": [
+   {
+    "id": "mt_mr_Vk7FGzK",
+    "name": "Adding and subtracting",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_yJmvUCCym7",
+    "name": "Addition and subtraction word problems",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Keyword strategy — picks the operation from a word ('away/left' → subtract) regardless of structure, so start-unknown '5 drive away, 7 left' is computed as 7 − 5 or 5 − 7.",
+    "shows_as": "Child subtracts on the start-unknown problem (answers 2) instead of adding.",
+    "next_move": "Model the situation with counters or a bar model before choosing an operation; do not teach keyword-to-operation rules."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Reads the missing-number equation left-to-right as 'compute the two numbers' — 7 = ▢ − 9 answered as 7 − 9 (or 'can't do it', or 2).",
+    "shows_as": "Child gives −2, 2, or refuses, treating ▢ as 'the answer of a sum'.",
+    "next_move": "Treat = relationally with a part-whole / bar model (whole ▢, parts 9 and 7, so ▢ = 9 + 7)."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Correct set-up but a counting / arithmetic slip within 20.",
+    "shows_as": "Right operation and structure, answer off by one or two.",
+    "next_move": "Scaffold the calculation; the modelling and operation choice are sound, so do not reteach them."
+   }
+  ]
+ },
+ {
+  "id": "mt_8RmpkDxT9L",
+  "name": "Reading +, −, and = symbols",
+  "domain": "Addition & Subtraction",
+  "ages": [
+   5,
+   7
+  ],
+  "description": "Read, write, and interpret the symbols +, −, and = in number sentences",
+  "evidence": [
+   "Read 3 + 2 = 5 aloud as 'three plus two equals five'",
+   "Write a number sentence to match a concrete addition situation",
+   "Interpret the = sign as 'is the same as' rather than just 'the answer is'"
+  ],
+  "needs": [
+   {
+    "id": "mt_fR0UtsSREU",
+    "name": "Reading and writing numbers to 20",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_OvyoRo47K-",
+    "name": "Addition as combining or putting together two",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_zuKAX6lcYR",
+    "name": "Subtraction as taking away or separating",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Reads = as 'the answer is' / 'makes the total' (operator view), so cannot cope with the sum on the right or a missing addend.",
+    "shows_as": "Child calls 5 = 3 + 2 'backwards' or wrong, and expects an answer straight after the = sign.",
+    "next_move": "Use a balance and 'is the same as' language; show true/false equations with the total first (5 = 3 + 2) so = is read relationally."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Confuses or misnames + and − — reads − as 'and', or maps a symbol to the wrong action.",
+    "shows_as": "Child reads 3 − 2 as 'three plus two', or acts out combining for a minus.",
+    "next_move": "Pair each symbol with its action in context repeatedly (joining → plus, taking away → minus); do not just label symbols on flashcards."
+   },
+   {
+    "kind": "developmental",
+    "pattern": "Reverses or mirror-writes symbols/numerals when writing the sentence, though spoken reading is correct.",
+    "shows_as": "Digits or symbols written back-to-front, or the sentence written right-to-left, while the child reads it correctly aloud.",
+    "next_move": "Do NOT treat as a maths misunderstanding or drill correction — reversals are a normal early-writing stage; model correct orientation and it resolves with time."
+   }
+  ]
+ },
+ {
   "id": "mt_s2mfRBoTal",
   "name": "Number bonds",
   "domain": "Addition & Subtraction",
@@ -143,7 +552,18 @@
    "Recall addition facts within 20 and use a related addition fact to subtract (e.g. 8 + 5 = 13, so 13 − 5 = 8)",
    "Know all pairs of single-digit numbers that sum to numbers up to 20"
   ],
-  "needs": [],
+  "needs": [
+   {
+    "id": "mt_e8CZ7E5qW7",
+    "name": "Number bonds to 9",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_ghF3Vv6taM",
+    "name": "Fluent adding and subtracting within 5",
+    "strength": "hard"
+   }
+  ],
   "mistakes": [
    {
     "kind": "misconception",
@@ -162,6 +582,275 @@
     "pattern": "Small bonds secure but teen / crossing-ten facts shaky — fast under 10, hesitant over 10.",
     "shows_as": "Instant recall below ten, hesitation on the bridging facts only.",
     "next_move": "Targeted practice on the crossing-ten facts alone; do not re-drill the already-secure small facts."
+   }
+  ]
+ },
+ {
+  "id": "mt_Zx1xZM-RbX",
+  "name": "Adding Three Small Numbers",
+  "domain": "Addition & Subtraction",
+  "ages": [
+   6,
+   7
+  ],
+  "description": "Add three one-digit numbers using strategies including looking for pairs that make 10",
+  "evidence": [
+   "Calculate 5 + 7 + 3 by first adding 7 + 3 = 10, then 5 + 10 = 15",
+   "Add any three single-digit numbers correctly",
+   "Identify useful pairs within three addends to make the calculation easier"
+  ],
+  "needs": [
+   {
+    "id": "mt_e8CZ7E5qW7",
+    "name": "Number bonds to 9",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_QCgbiVrwnp",
+    "name": "Addition in any order",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_T76hKqXf0z",
+    "name": "Grouping numbers to add",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "performance",
+    "pattern": "Adds strictly left-to-right, never scanning for a make-ten pair (5 + 7 = 12, then + 3).",
+    "shows_as": "Narrates adding the first two written numbers every time; ignores the ten pair.",
+    "next_move": "Prompt 'can you see two that make ten?'; highlight bonds to 10 and rehearse the scan-first habit — the skill, not the concept, is missing."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "'You have to add them in the order they're written' — refuses to reorder to pair the ten.",
+    "shows_as": "Resists adding 7 + 3 first because 5 comes first on the page.",
+    "next_move": "Remind that any two may be added first (associative/commutative); demonstrate reordering keeps the total."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Makes ten with a pair but then loses or double-counts the third addend.",
+    "shows_as": "Reaches ten then forgets to add the leftover number, or adds it twice.",
+    "next_move": "Physically set the third tile aside and bring it in last; check the count. Don't reteach the strategy."
+   }
+  ]
+ },
+ {
+  "id": "mt_ezc2m_0dzN",
+  "name": "Finding a missing number in addition",
+  "domain": "Addition & Subtraction",
+  "ages": [
+   6,
+   7
+  ],
+  "description": "Understand subtraction as finding an unknown addend (e.g. 10 − 8 = ? is the same as 8 + ? = 10)",
+  "evidence": [
+   "Solve 10 − 8 by thinking 'what do I add to 8 to make 10?'",
+   "Explain that subtraction can be thought of as a missing-addend problem",
+   "Use known addition facts to solve related subtraction problems"
+  ],
+  "needs": [
+   {
+    "id": "mt_OvyoRo47K-",
+    "name": "Addition as combining or putting together two",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_zuKAX6lcYR",
+    "name": "Subtraction as taking away or separating",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "'Subtraction just means take away, so it isn't an adding question' — gets 3 by counting back but insists 12−9 and 9+?=12 are different, unrelated sums.",
+    "shows_as": "Second tier: solves the subtraction yet cannot connect it to the addition, or calls them 'different sums'.",
+    "next_move": "Reteach in place on a part-whole model: put 12 as the whole and 9 as a known part, and show the single missing part answers BOTH questions; do not drill more take-away."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "'The answer to 9 + ? = 12 is 12' — writes the whole (or adds the visible numbers) instead of the missing part.",
+    "shows_as": "When asked the addition twin, says 12 (the total) rather than 3.",
+    "next_move": "Use the part-whole diagram to name which piece is the whole and which is the unknown part; point at the gap that is being asked for."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Counts back for close numbers and slips by one (starts the count on 9 rather than the first step), giving 4.",
+    "shows_as": "Answers 4; on watching, counts '9, 10, 11, 12' as four steps or counts back including the start.",
+    "next_move": "Don't reteach the concept — model counting UP for close numbers and prompt strategy choice by how near the numbers are; check the count with fingers or a number line."
+   }
+  ]
+ },
+ {
+  "id": "mt__we2TDqnJx",
+  "name": "Fluent adding and subtracting within 10",
+  "domain": "Addition & Subtraction",
+  "ages": [
+   6,
+   7
+  ],
+  "description": "Fluently add and subtract within 10",
+  "evidence": [
+   "Answer any addition fact within 10 quickly from memory",
+   "Answer any subtraction fact within 10 quickly from memory",
+   "Complete a timed set of within-10 facts with high accuracy"
+  ],
+  "needs": [
+   {
+    "id": "mt_e8CZ7E5qW7",
+    "name": "Number bonds to 9",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_ghF3Vv6taM",
+    "name": "Fluent adding and subtracting within 5",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "developmental",
+    "pattern": "Counts on from the first addend or from one, rather than recalling within-10 facts.",
+    "shows_as": "Nodding / finger counting on each item.",
+    "next_move": "Do NOT drill for speed under pressure or penalise counting — model count-on-from-larger and use known bonds; automaticity follows naturally."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Counts on from the SMALLER addend — does not use commutativity, so 2 + 7 is counted 3,4,5,6,7,8,9.",
+    "shows_as": "Child starts the count from the smaller number.",
+    "next_move": "Teach 'start from the bigger number' (commutativity) — this is an efficiency habit, not a missing fact."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Bonds to 10 not automatic, dragging down 10 − facts — 10 − 6 is counted.",
+    "shows_as": "Struggles specifically on complements to ten.",
+    "next_move": "Re-secure number bonds to 10 to automaticity; the rest of within-10 is fine."
+   }
+  ]
+ },
+ {
+  "id": "mt_wzAZ8qFDc4",
+  "name": "Mental and written addition and subtraction",
+  "domain": "Addition & Subtraction",
+  "ages": [
+   6,
+   7
+  ],
+  "description": "Solve addition and subtraction problems using mental and written methods, including problems involving numbers, quantities, and measures",
+  "evidence": [
+   "Solve a two-step problem: 'I had 35p, spent 12p, then found 5p. How much now?'",
+   "Choose an appropriate method (mental or written) for a given problem",
+   "Solve problems involving measures, e.g. 'a ribbon is 45cm, I cut off 18cm'"
+  ],
+  "needs": [
+   {
+    "id": "mt_UQnAFPs83F",
+    "name": "Adding two two-digit numbers",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_VAWV_l7J0D",
+    "name": "Early Word Problems",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Keyword strategy — picks the operation from a word rather than the situation ('more than' or 'left' triggers a fixed operation)",
+    "shows_as": "In the compare problem the child subtracts because of a cue word, or reaches for an operation without modelling the story",
+    "next_move": "Insist on a bar model first: represent who has what before choosing an operation. Use compare problems where the keyword misleads, so the strategy visibly fails."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Stops after the first step — answers the two-step money problem with 23p",
+    "shows_as": "The child computes 35−12 and gives 23p, ignoring the 'then found 5p'",
+    "next_move": "Scaffold, don't reteach: have the child underline both actions in the story and use a bar model that shows the intermediate result is not the final answer. This is a tracking lapse."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Ignores or mixes units — gives an unlabelled number, or muddles cm/p",
+    "shows_as": "The answer has no unit, or the units are inconsistent with the problem",
+    "next_move": "Prompt 'how many WHAT?' and require a labelled answer; keep the concrete context (ruler, coins) in view."
+   }
+  ]
+ },
+ {
+  "id": "mt_HJTuIGHvcR",
+  "name": "Subtracting multiples of 10",
+  "domain": "Addition & Subtraction",
+  "ages": [
+   6,
+   7
+  ],
+  "description": "Subtract multiples of 10 (10–90) from multiples of 10 using place value strategies",
+  "evidence": [
+   "Calculate 70 − 30 = 40",
+   "Use base-ten blocks to show 80 − 50 = 30",
+   "Explain that subtracting tens is like subtracting the tens digits"
+  ],
+  "needs": [
+   {
+    "id": "mt_zfy1gOEewd",
+    "name": "The multiples of 10",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_zuKAX6lcYR",
+    "name": "Subtraction as taking away or separating",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Drops the ten-unit — 'seven take three is four, so 70 take 30 is 4' — or gets 40 only by 'adding a zero' with no reason",
+    "shows_as": "Gives a single-digit answer, or writes 40 but explains it purely as a zero trick with no sense that the digits are tens",
+    "next_move": "Rebuild with ten-rods so the answer is seen as four tens; name that each digit counts tens, so the zero is a real ten's place, not decoration."
+   },
+   {
+    "kind": "developmental",
+    "pattern": "Counts back in ones — works 70−30 by counting 69,68,67… thirty steps, often losing the count",
+    "shows_as": "The child counts back one at a time rather than removing three tens; slow and error-prone on the longer counts",
+    "next_move": "Do NOT forbid the count-back or mark it wrong — it is a valid strategy that matures. Model 'these are whole tens, so jump in tens' alongside the child's count so the ten-jump becomes the natural move."
+   }
+  ]
+ },
+ {
+  "id": "mt_Eqk6oSbySH",
+  "name": "Three-number word problems",
+  "domain": "Addition & Subtraction",
+  "ages": [
+   6,
+   7
+  ],
+  "description": "Solve word problems that call for adding three whole numbers with a total of 20 or less, representing the problem with objects, a drawing or a three-part bar model and with an equation that uses a symbol for the unknown total (e.g. 4 + 7 + 6 = ☐); choose a convenient order or grouping to add (such as making 10 first) and give the answer in the context of the problem",
+  "evidence": [
+   "Solve 'Sam has 4 red, 7 blue and 6 green pencils. How many pencils does he have?' with counters or a drawing, writing 4 + 7 + 6 = ☐ and answering 'Sam has 17 pencils'",
+   "Write the equation 3 + 9 + 7 = ☐ for a story about apples picked on three days, and add 3 + 7 first to make 10 (19 apples)",
+   "Draw a three-part bar model for a story about 5 cars, 8 bikes and 2 buses and explain how each part matches a number in the equation 5 + 8 + 2 = ☐"
+  ],
+  "needs": [
+   {
+    "id": "mt_VAWV_l7J0D",
+    "name": "Early Word Problems",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_Zx1xZM-RbX",
+    "name": "Adding Three Small Numbers",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "performance",
+    "pattern": "'I added the first two parts, so I have finished.'",
+    "shows_as": "Leaves one story part out of the model or equation. Source basis: NCETM, Early Years: Composition, part–whole and inverse-operation discussion. The child-voice wording is an authored diagnostic adaptation, not a study quotation.",
+    "next_move": "Match each named set to its model part before recombining; check whether the omission was a lapse rather than a stable belief."
    }
   ]
  },
@@ -226,7 +915,23 @@
    "Subtract 12 − 3 by counting back 3 from 12 (11, 10, 9)",
    "Explain that counting on is a way to add"
   ],
-  "needs": [],
+  "needs": [
+   {
+    "id": "mt_OvyoRo47K-",
+    "name": "Addition as combining or putting together two",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_sYpKWbq5ra",
+    "name": "One More Each Time",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_zuKAX6lcYR",
+    "name": "Subtraction as taking away or separating",
+    "strength": "hard"
+   }
+  ],
   "mistakes": [
    {
     "kind": "developmental",
@@ -262,7 +967,23 @@
    "Solve 13 − 4 by decomposing: 13 − 3 − 1 = 9",
    "Use a known fact (8 + 4 = 12) to derive 12 − 8 = 4"
   ],
-  "needs": [],
+  "needs": [
+   {
+    "id": "mt_BK5xwkrD5C",
+    "name": "Seeing parts within 10",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_e8CZ7E5qW7",
+    "name": "Number bonds to 9",
+    "strength": "hard"
+   },
+   {
+    "id": "mt__we2TDqnJx",
+    "name": "Fluent adding and subtracting within 10",
+    "strength": "hard"
+   }
+  ],
   "mistakes": [
    {
     "kind": "misconception",
@@ -299,6 +1020,11 @@
    "Choose which two numbers to add first to make the calculation easier"
   ],
   "needs": [
+   {
+    "id": "mt_OvyoRo47K-",
+    "name": "Addition as combining or putting together two",
+    "strength": "hard"
+   },
    {
     "id": "mt_QCgbiVrwnp",
     "name": "Addition in any order",
@@ -436,6 +1162,11 @@
   ],
   "needs": [
    {
+    "id": "mt_mr_Vk7FGzK",
+    "name": "Adding and subtracting",
+    "strength": "hard"
+   },
+   {
     "id": "mt_THl9GLxwoL",
     "name": "The two digits of a two-digit number",
     "strength": "hard"
@@ -528,7 +1259,13 @@
    "Use commutativity to choose the larger number to count on from",
    "Demonstrate that subtraction is not commutative (5 − 3 ≠ 3 − 5)"
   ],
-  "needs": [],
+  "needs": [
+   {
+    "id": "mt_OvyoRo47K-",
+    "name": "Addition as combining or putting together two",
+    "strength": "hard"
+   }
+  ],
   "mistakes": [
    {
     "kind": "misconception",
@@ -605,7 +1342,13 @@
    "Use the inverse to solve: □ + 9 = 14, so □ = 14 − 9 = 5",
    "Explain that addition and subtraction 'undo' each other"
   ],
-  "needs": [],
+  "needs": [
+   {
+    "id": "mt_ezc2m_0dzN",
+    "name": "Finding a missing number in addition",
+    "strength": "hard"
+   }
+  ],
   "mistakes": [
    {
     "kind": "misconception",
@@ -641,7 +1384,13 @@
    "Determine that 4 + 1 = 5 + 2 is false",
    "Understand that = does not mean 'the answer comes next' — it means balance"
   ],
-  "needs": [],
+  "needs": [
+   {
+    "id": "mt_8RmpkDxT9L",
+    "name": "Reading +, −, and = symbols",
+    "strength": "hard"
+   }
+  ],
   "mistakes": [
    {
     "kind": "misconception",
@@ -681,6 +1430,11 @@
    {
     "id": "mt_cChv2j_-Da",
     "name": "Fluent adding and subtracting within 100",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_Zx1xZM-RbX",
+    "name": "Adding Three Small Numbers",
     "strength": "hard"
    }
   ],
@@ -1105,6 +1859,11 @@
     "id": "mt_m1W6nTQJ2b",
     "name": "Addition and subtraction within 20",
     "strength": "hard"
+   },
+   {
+    "id": "mt__we2TDqnJx",
+    "name": "Fluent adding and subtracting within 10",
+    "strength": "hard"
    }
   ],
   "mistakes": [
@@ -1152,6 +1911,11 @@
     "id": "mt_H4BfdHIdhD",
     "name": "What a symbol stands for",
     "strength": "soft"
+   },
+   {
+    "id": "mt_VAWV_l7J0D",
+    "name": "Early Word Problems",
+    "strength": "hard"
    }
   ],
   "mistakes": [

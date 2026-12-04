@@ -65,6 +65,11 @@
     "id": "mt_AF2BeFQwfX",
     "name": "Adding money and giving change",
     "strength": "hard"
+   },
+   {
+    "id": "mt_zuKAX6lcYR",
+    "name": "Subtraction as taking away or separating",
+    "strength": "hard"
    }
   ],
   "mistakes": [
@@ -322,6 +327,42 @@
   ]
  },
  {
+  "id": "mt_NtJYlJdUe9",
+  "name": "Measurable Attributes of Objects",
+  "domain": "Measurement",
+  "ages": [
+   4,
+   7
+  ],
+  "description": "Describe and identify measurable attributes of objects such as length, height, weight, and capacity; use comparative language (longer, shorter, heavier, lighter, more, less)",
+  "evidence": [
+   "Identify that a pencil has length and can be measured",
+   "Describe multiple attributes of one object (e.g. a bottle has height, weight, and capacity)",
+   "Use words like 'long', 'heavy', 'full' to describe objects"
+  ],
+  "needs": [],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Undifferentiated 'bigger': 'yes, A is taller so it is bigger, so it holds the most' — collapses height, size and capacity into one global quantity",
+    "shows_as": "Answers yes and justifies by 'it's taller/bigger'; uses 'big' for every comparison; cannot separate the question 'how tall' from 'how much it holds'",
+    "next_move": "Pour to show a wide jar holding as much as or more than a taller bottle; narrate the attributes separately ('this one is taller, but this one holds more'); build the habit of naming which attribute a question asks about before answering."
+   },
+   {
+    "kind": "developmental",
+    "pattern": "Absolute, not comparative: labels each object 'tall' or 'big' as a fixed category and cannot place them in a taller-than relation",
+    "shows_as": "Says 'they're both tall' or 'it's tall' without ordering them; resists 'which is TALLER'; treats tall/short as boxes rather than a comparison",
+    "next_move": "Do NOT drill comparative vocabulary in isolation or mark it wrong — it resolves with experience. Provide many side-by-side comparisons of graded lengths so the child hears and uses 'taller than / shorter than' about real pairs, letting comparative relations emerge."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Size–weight (or size–capacity) conflation on other attributes: assumes the bigger-looking object is automatically the heavier one",
+    "shows_as": "On a follow-up (big beach ball vs small stone) says the big one is heavier; links appearance-of-size directly to weight",
+    "next_move": "Use a balance and counterexamples (small stone sinks the scale against a big light ball); separate 'how big it looks' from 'how heavy it is' as different measurable attributes."
+   }
+  ]
+ },
+ {
   "id": "mt_uhuxX8sg9f",
   "name": "Comparing Lengths & Heights",
   "domain": "Measurement",
@@ -335,7 +376,13 @@
    "Directly compare the heights of two towers and describe one as taller",
    "Use 'longer' and 'shorter' to compare two ribbons placed side by side"
   ],
-  "needs": [],
+  "needs": [
+   {
+    "id": "mt_NtJYlJdUe9",
+    "name": "Measurable Attributes of Objects",
+    "strength": "hard"
+   }
+  ],
   "mistakes": [
    {
     "kind": "misconception",
@@ -449,7 +496,13 @@
    "Use 'half full' and 'quarter full' to describe a container",
    "Solve practical problems like 'Which cup has more water?'"
   ],
-  "needs": [],
+  "needs": [
+   {
+    "id": "mt_NtJYlJdUe9",
+    "name": "Measurable Attributes of Objects",
+    "strength": "hard"
+   }
+  ],
   "mistakes": [
    {
     "kind": "misconception",
@@ -485,7 +538,13 @@
    "Use a simple balance to compare the weight of two objects",
    "Describe one object as 'heavier than' another"
   ],
-  "needs": [],
+  "needs": [
+   {
+    "id": "mt_NtJYlJdUe9",
+    "name": "Measurable Attributes of Objects",
+    "strength": "hard"
+   }
+  ],
   "mistakes": [
    {
     "kind": "misconception",
@@ -776,6 +835,53 @@
   ]
  },
  {
+  "id": "mt_BFJ-ch_8QU",
+  "name": "Comparing and ordering measurements",
+  "domain": "Measurement",
+  "ages": [
+   6,
+   7
+  ],
+  "description": "Compare and order lengths, mass, and capacity and record results using >, <, and =",
+  "evidence": [
+   "Measure two objects and write 45cm > 32cm",
+   "Order three containers by capacity after measuring each",
+   "Use = when two measurements are the same"
+  ],
+  "needs": [
+   {
+    "id": "mt_DOe893F6gN",
+    "name": "Choosing measurement units",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_U0waNfD8PB",
+    "name": "Comparing and ordering numbers",
+    "strength": "soft"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Compares bare numbers, ignoring units: judges by the digits alone, so '50 cm > 1 m because 50 is bigger', or '300 g > 1 kg'.",
+    "shows_as": "Writes 50 cm > 1 m, or orders a 1 m item below a 50 cm item; untroubled that the units differ.",
+    "next_move": "Put both on a common scale/unit so the true sizes show; reinforce that the unit travels with the number and comparison needs a shared unit."
+   },
+   {
+    "kind": "interference",
+    "pattern": "Symbol reversal: points the > / < the wrong way, writing 32 > 45 — the 'open mouth' convention not secured.",
+    "shows_as": "The symbol opens toward the smaller number; may read it correctly aloud yet write it backwards.",
+    "next_move": "Re-anchor 'the open side faces the bigger amount'; read the statement aloud and check it matches; borrow from number-comparison practice."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Orders by appearance, not by measuring: arranges objects by how big they look rather than by the measured amounts.",
+    "shows_as": "Skips or ignores the measurements when ordering; ranking follows perceived size and can contradict the numbers.",
+    "next_move": "Require the measured value to be written by each object before ordering; compare a case where looks and measures disagree."
+   }
+  ]
+ },
+ {
   "id": "mt_bnwHo5wfCD",
   "name": "Comparing mass and capacity indirectly",
   "domain": "Measurement",
@@ -920,6 +1026,11 @@
    "Explain why different coin sets give the same total"
   ],
   "needs": [
+   {
+    "id": "mt_OvyoRo47K-",
+    "name": "Addition as combining or putting together two",
+    "strength": "soft"
+   },
    {
     "id": "mt_pbuhUQJjtt",
     "name": "Money notation and units",
@@ -1706,6 +1817,11 @@
     "id": "mt_AQcVRBddko",
     "name": "Ordering Numbers to 1000",
     "strength": "hard"
+   },
+   {
+    "id": "mt_BFJ-ch_8QU",
+    "name": "Comparing and ordering measurements",
+    "strength": "soft"
    },
    {
     "id": "mt_DOe893F6gN",

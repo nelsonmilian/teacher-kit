@@ -15,9 +15,19 @@
   ],
   "needs": [
    {
+    "id": "mt_dJOKkYMsCv",
+    "name": "Ordering numbers to 20",
+    "strength": "soft"
+   },
+   {
     "id": "mt_THl9GLxwoL",
     "name": "The two digits of a two-digit number",
     "strength": "hard"
+   },
+   {
+    "id": "mt__YRJ23GuIK",
+    "name": "Two written numerals between 1 and 10",
+    "strength": "soft"
    }
   ],
   "mistakes": [
@@ -49,7 +59,18 @@
    "Use base-ten blocks to show a two-digit number as tens and ones",
    "Identify the tens digit and ones digit in any two-digit number"
   ],
-  "needs": [],
+  "needs": [
+   {
+    "id": "mt_r0VXbfAmsH",
+    "name": "A Ten Is Ten Ones",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_xmmgAzxe5j",
+    "name": "The teen numbers",
+    "strength": "hard"
+   }
+  ],
   "mistakes": [
    {
     "kind": "misconception",
@@ -103,6 +124,87 @@
     "pattern": "Writes teen numbers in spoken order: 41 for 'fourteen' (hears 'four' first)",
     "shows_as": "Dictated teens come out reversed (41, 61) while decades and other two-digit numbers are fine.",
     "next_move": "Do NOT drill it as a careless error or mark it wrong repeatedly — it is a normal transcription stage that resolves as place value matures. Keep modelling teens with a tens/ones frame and let exposure do the work."
+   }
+  ]
+ },
+ {
+  "id": "mt_dJOKkYMsCv",
+  "name": "Ordering numbers to 20",
+  "domain": "Number Representation & Place Value",
+  "ages": [
+   5,
+   7
+  ],
+  "description": "Name, represent and order numbers from 0 to at least 20 using physical and virtual materials (number cards, on-screen ten frames and number tracks) and numerals",
+  "evidence": [
+   "Put the cards 14, 3, 19, 0 and 8 in order from smallest to largest",
+   "Show 13 on an on-screen twenty frame by dragging counters, then drag the numeral 13 to its place on a virtual number track",
+   "Say the number that comes just before 13 and just after 13"
+  ],
+  "needs": [
+   {
+    "id": "mt_fR0UtsSREU",
+    "name": "Reading and writing numbers to 20",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_sYpKWbq5ra",
+    "name": "One More Each Time",
+    "strength": "soft"
+   },
+   {
+    "id": "mt__YRJ23GuIK",
+    "name": "Two written numerals between 1 and 10",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "performance",
+    "pattern": "'I can say the number words, but I move two objects for one word.'",
+    "shows_as": "Counting words and object correspondence diverge during representation. Source basis: NCETM, Early Years: Cardinality and Counting, typical progression. The child-voice wording is an authored diagnostic adaptation, not a study quotation.",
+    "next_move": "Move one object per word and verify the stopping number; do not assume a numeral-order misconception from a tracking lapse."
+   }
+  ]
+ },
+ {
+  "id": "mt_xmmgAzxe5j",
+  "name": "The teen numbers",
+  "domain": "Number Representation & Place Value",
+  "ages": [
+   5,
+   7
+  ],
+  "description": "Understand that the teen numbers (11–19) are composed of ten ones and some further ones (early place value)",
+  "evidence": [
+   "Compose 14 as a group of ten and four ones using objects",
+   "Decompose 17 into 10 + 7 and record as an equation",
+   "Explain that 13 is 'one ten and three ones'"
+  ],
+  "needs": [
+   {
+    "id": "mt_dmNvjroCPT",
+    "name": "How Many in Total?",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_fR0UtsSREU",
+    "name": "Reading and writing numbers to 20",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Sees the teen number as a pile of ones with no ten inside: 'it's just 14 ones'",
+    "shows_as": "Child counts fourteen singles and does not form (or see) a group of ten.",
+    "next_move": "Bundle ten counters together; now 14 is 'a ten and four'. Compose and decompose several teens (13 = 10 + 3, 17 = 10 + 7)."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Reads the 1 in 14 at face value: 'the 1 means one, so it's one and four'",
+    "shows_as": "Child treats the written 1 as one unit rather than one ten.",
+    "next_move": "Match the numeral to the grouped counters: the 1 stands for the ten you bundled, the 4 for the leftovers."
    }
   ]
  },
@@ -162,7 +264,13 @@
    "Write numerals 0–20 legibly from dictation",
    "Represent a number of objects with the correct written numeral"
   ],
-  "needs": [],
+  "needs": [
+   {
+    "id": "mt_dmNvjroCPT",
+    "name": "How Many in Total?",
+    "strength": "hard"
+   }
+  ],
   "mistakes": [
    {
     "kind": "developmental",
@@ -185,6 +293,206 @@
   ]
  },
  {
+  "id": "mt_r0VXbfAmsH",
+  "name": "A Ten Is Ten Ones",
+  "domain": "Number Representation & Place Value",
+  "ages": [
+   6,
+   7
+  ],
+  "description": "Understand that 10 can be thought of as a bundle of ten ones — called a 'ten'",
+  "evidence": [
+   "Group 10 single cubes into one rod of 10 and explains why",
+   "Explain that 10 ones is the same as 1 ten",
+   "Exchange 10 ones for a single tens block"
+  ],
+  "needs": [
+   {
+    "id": "mt_xmmgAzxe5j",
+    "name": "The teen numbers",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Treats the ten-stick as a single unit worth one, so the loose cubes look like more: 'there are ten over here but the stick is just one'",
+    "shows_as": "Child points to the stick, calls it 'one', and says the loose pile has more.",
+    "next_move": "Break the stick apart in front of them and count 10; rebuild it. Name it: '10 ones make 1 ten — same cubes, bundled up.' Use exchange games (10 ones ⇄ 1 ten)."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Thinks changing the arrangement changed the amount (non-conservation): 'the stick is different so it can't be the same'",
+    "shows_as": "Child agrees the stick came from ten cubes but still won't call them equal because 'they look different now'.",
+    "next_move": "Do it reversibly: build the stick, break it, rebuild it, each time counting. Emphasise nothing was added or taken away."
+   }
+  ]
+ },
+ {
+  "id": "mt_76SPWvdI7r",
+  "name": "Number Words to 100",
+  "domain": "Number Representation & Place Value",
+  "ages": [
+   6,
+   7
+  ],
+  "description": "Read and write numbers to at least 100 in words",
+  "evidence": [
+   "Read 'fifty-seven' and write the numeral 57",
+   "Write 'eighty-three' when shown the numeral 83",
+   "Read and write all decade words (twenty, thirty … ninety) correctly"
+  ],
+  "needs": [
+   {
+    "id": "mt_9IzhGUZ30z",
+    "name": "Number Words to Twenty",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_x8TshvbbQT",
+    "name": "Reading and writing numbers to 100",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "interference",
+    "pattern": "Confuses the -ty decade word with the -teen word: reads/writes 'fifteen/50' or 'fifty/15' interchangeably",
+    "shows_as": "Child reads 76 as 'sixteen…' territory or writes 15 when the word is 'fifty'; mixes minimal pairs.",
+    "next_move": "Contrast the pair explicitly (fifty = 5 tens; fifteen = 10 and 5). Say them slowly, stressing -ty vs -teen, and pair each with its base-ten model."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Concatenates the spoken parts into digits: writes 803 for 'eighty-three' (80 then 3)",
+    "shows_as": "Words-to-numeral task yields 803, 507, etc.",
+    "next_move": "Show that eighty-three means 8 tens and 3 ones — build it, then write it into a tens/ones frame so the 3 lands in the ones place, not after 80."
+   }
+  ]
+ },
+ {
+  "id": "mt_kJGCjnuelW",
+  "name": "Place value understanding and number facts",
+  "domain": "Number Representation & Place Value",
+  "ages": [
+   6,
+   7
+  ],
+  "description": "Use place value understanding and number facts to solve problems",
+  "evidence": [
+   "Use knowledge that 34 = 30 + 4 to help add 34 + 20 = 54",
+   "Solve 'I think of a number, add 10, and get 45. What was my number?'",
+   "Apply partitioning to solve a problem in an unfamiliar context"
+  ],
+  "needs": [
+   {
+    "id": "mt_s2mfRBoTal",
+    "name": "Number bonds",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_THl9GLxwoL",
+    "name": "The two digits of a two-digit number",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "myth",
+    "pattern": "Believes each calculation must be taught or memorised as its own item: 'I can't do it, we haven't done that one'",
+    "shows_as": "Child refuses to attempt an untaught combination or waits to be shown the method.",
+    "next_move": "Think aloud how a known fact generates a new one; name derivation as real mathematics and invite the child to try building the next one themselves."
+   },
+   {
+    "kind": "performance",
+    "pattern": "Defaults to counting everything from one even when a known bond would shortcut the work",
+    "shows_as": "Child has the bonds but counts all 54 rather than recruiting 30 + 20.",
+    "next_move": "Don't reteach the bonds — prompt 'what do you already know that's close?' so the known fact gets recruited; make the shortcut visible next to the count."
+   }
+  ]
+ },
+ {
+  "id": "mt_XV0B4kWwqL",
+  "name": "Reading and writing numbers to 120",
+  "domain": "Number Representation & Place Value",
+  "ages": [
+   6,
+   7
+  ],
+  "description": "Count to 120 starting at any number less than 120; read and write numerals to 120",
+  "evidence": [
+   "Count from 47 to 120 without errors",
+   "Read the numeral 108 correctly, e.g. by finding it on a number chart continued past 100",
+   "Write the numeral for one hundred and fifteen"
+  ],
+  "needs": [
+   {
+    "id": "mt_M5PPDJStGm",
+    "name": "Rote counting to 100",
+    "strength": "hard"
+   },
+   {
+    "id": "mt_x8TshvbbQT",
+    "name": "Reading and writing numbers to 100",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "performance",
+    "pattern": "Stalls or resets at the century/decade rollover: after 99 goes back to a lower number, or after 109 is unsure what follows",
+    "shows_as": "The count breaks at 99→100 or 109→110.",
+    "next_move": "Don't reteach the whole count — rehearse just the boundary on a 100–120 track/number line: 99, 100, 101 and 108, 109, 110."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Concatenates the spoken words into digits: writes 1008 for 108 or 10015 for one hundred and fifteen",
+    "shows_as": "Words-to-numeral produces a too-long number spelling out 'one hundred' + 'eight/fifteen'.",
+    "next_move": "Build the number with a hundred, tens and ones and write it into a H/T/O frame; the 0 in 108 holds the empty tens."
+   }
+  ]
+ },
+ {
+  "id": "mt_zfy1gOEewd",
+  "name": "The multiples of 10",
+  "domain": "Number Representation & Place Value",
+  "ages": [
+   6,
+   7
+  ],
+  "description": "Understand that the multiples of 10 (10, 20, 30 … 90) represent one to nine tens and 0 ones",
+  "evidence": [
+   "Explain that 30 means 3 tens and 0 ones",
+   "Represent 50 using 5 tens rods and no unit cubes",
+   "Match decade numbers to their tens representation"
+  ],
+  "needs": [
+   {
+    "id": "mt_nvdpxAJTBG",
+    "name": "Counting in 2s",
+    "strength": "soft"
+   },
+   {
+    "id": "mt_r0VXbfAmsH",
+    "name": "A Ten Is Ten Ones",
+    "strength": "hard"
+   }
+  ],
+  "mistakes": [
+   {
+    "kind": "misconception",
+    "pattern": "Treats the 0 as meaningless rather than as zero ones holding the place: 'the 0 doesn't mean anything'",
+    "shows_as": "Child says the 0 is 'just there' or 'means nothing'.",
+    "next_move": "Build 30 with tens rods and no unit cubes; the empty ones spot IS the zero. Contrast 3 vs 30 vs 300 to show the 0 keeps the 3 in the tens place."
+   },
+   {
+    "kind": "misconception",
+    "pattern": "Reads the digits at face value: 'the 3 means three'",
+    "shows_as": "Child says the 3 stands for three ones/things rather than three tens.",
+    "next_move": "Represent with 3 tens rods and count the ones inside (30). Say '3 in the tens place = 3 tens = 30'."
+   }
+  ]
+ },
+ {
   "id": "mt_kw7xmp68rU",
   "name": "10 More or 10 Less",
   "domain": "Number Representation & Place Value",
@@ -199,6 +507,11 @@
    "Answer '10 more than 73' without using fingers or counting on"
   ],
   "needs": [
+   {
+    "id": "mt_sYpKWbq5ra",
+    "name": "One More Each Time",
+    "strength": "soft"
+   },
    {
     "id": "mt_THl9GLxwoL",
     "name": "The two digits of a two-digit number",
@@ -235,6 +548,11 @@
    "Represent 100 using base-ten blocks showing 10 tens"
   ],
   "needs": [
+   {
+    "id": "mt_r0VXbfAmsH",
+    "name": "A Ten Is Ten Ones",
+    "strength": "hard"
+   },
    {
     "id": "mt_THl9GLxwoL",
     "name": "The two digits of a two-digit number",
@@ -278,6 +596,11 @@
   ],
   "needs": [
    {
+    "id": "mt_r0VXbfAmsH",
+    "name": "A Ten Is Ten Ones",
+    "strength": "hard"
+   },
+   {
     "id": "mt_THl9GLxwoL",
     "name": "The two digits of a two-digit number",
     "strength": "hard"
@@ -311,6 +634,11 @@
     "id": "mt_8gy7uxRlF6",
     "name": "A Hundred Is Ten Tens",
     "strength": "soft"
+   },
+   {
+    "id": "mt_pAcaehday5",
+    "name": "Representing numbers with objects",
+    "strength": "hard"
    },
    {
     "id": "mt_THl9GLxwoL",
@@ -352,6 +680,11 @@
     "id": "mt_nvdpxAJTBG",
     "name": "Counting in 2s",
     "strength": "hard"
+   },
+   {
+    "id": "mt_OvyoRo47K-",
+    "name": "Addition as combining or putting together two",
+    "strength": "soft"
    }
   ],
   "mistakes": [
@@ -431,6 +764,11 @@
    "Write a number in expanded form (e.g. 600 + 30 + 7)"
   ],
   "needs": [
+   {
+    "id": "mt_76SPWvdI7r",
+    "name": "Number Words to 100",
+    "strength": "hard"
+   },
    {
     "id": "mt_aPBzD28_mT",
     "name": "The three digits of a three-digit number",
