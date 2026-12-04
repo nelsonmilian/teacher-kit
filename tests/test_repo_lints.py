@@ -124,3 +124,30 @@ def test_all_sample_lessons_and_stories_pass_static_checks_and_confirm_math():
         source = path.read_text(encoding="utf-8")
         build_page.check_story_source(source)
         assert "S.confirm(" in source, f"{path.relative_to(ROOT)} must confirm its math with S.confirm()"
+
+
+def test_build_page_catches_single_language_say_in_bilingual_pack():
+    with pytest.raises(pack_file.PackError, match="2 languages"):
+        build_page.check_lesson_source(
+            'export default async function lesson(k, M) { await k.say("Only English."); }',
+            lang_count=2,
+        )
+    build_page.check_lesson_source(
+        'export default async function lesson(k, M) { await k.say("English.", "Español."); }',
+        lang_count=2,
+    )
+
+
+def test_pack_format_has_no_stale_picture_contradiction():
+    guide = ROOT / "reference" / "pack-format.md"
+    text = guide.read_text(encoding="utf-8")
+    assert "It draws no graph on axes, no bar graph" not in text, "Stale contradiction in reference/pack-format.md"
+
+
+def test_no_broken_internal_markdown_links():
+    link_re = re.compile(r"\]\(([^)#:]+\.md)(?:#[^)]*)?\)")
+    for path in (ROOT / "README.md", ROOT / "CONTRIBUTING.md", ROOT / "AGENTS.md"):
+        text = path.read_text(encoding="utf-8")
+        for target in link_re.findall(text):
+            resolved = (path.parent / target).resolve()
+            assert resolved.exists(), f"Broken markdown link in {path.name}: {target}"

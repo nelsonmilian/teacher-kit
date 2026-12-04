@@ -1443,3 +1443,19 @@ test("a sphere shows its radius or its diameter, and a triangular prism its base
   assert.ok(["6 ft", "4 ft", "10 ft"].every((label) => texts(prism).includes(label)));
   assert.equal(all(prism, "line", "hidden").length, 4, "three far edges and the height of the triangle");
 });
+
+test("figure titles and labels escape SVG-sensitive characters", () => {
+  const tricky = 'A < B & "C"';
+  for (const figure of [
+    { bar_graph: [["A & B", 3], ["C < D", 5]], title: tricky },
+    { line_plot: [1, 2, 2], scale: [0, 3], title: tricky },
+    { circle_graph: [["A & B", 3], ["C", 5]], title: tricky },
+    { box_plot: [1, 2, 3, 4, 5], scale: [0, 6], title: tricky },
+    { tally: [["A & B", 3], ["C", 2]], title: tricky },
+    { pictograph: [["A & B", 2], ["C", 3]], title: tricky },
+  ]) {
+    const svg = Figures.draw(figure, (s) => s, ["en"]).html;
+    assert.ok(svg.includes("A &lt; B &amp;"), "escapes < and & in title");
+    assert.ok(!svg.includes("A < B"), "never embeds raw < in SVG text");
+  }
+});

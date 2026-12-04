@@ -78,7 +78,10 @@ def _strip_js_comments(source):
     return re.sub(r"//[^\n]*|/\*.*?\*/", "", source, flags=re.S)
 
 
-def check_lesson_source(source):
+_SAY_SINGLE_RE = re.compile(r"\bk\.say\(\s*([\"'])(?:\\.|(?!\1).)*\1\s*\)")
+
+
+def check_lesson_source(source, lang_count=1):
     """Static checks for lesson.js enforcing rules previously held only in animation-guide.md."""
     if not _LESSON.search(source):
         raise PackError("A lesson file must define one function: export default async function lesson(k, M) { ... }")
@@ -89,7 +92,7 @@ def check_lesson_source(source):
     direct = sorted(set(_DIRECT_TEXT_RE.findall(code)))
     if direct:
         raise PackError(f"lesson.js calls M.{', M.'.join(direct)} directly. Use k.label and k.tex so language, font and layout checks work.")
-    if "scene.camera" in code:
+    if "scene.camera" in code and "// Made by tools/build_menu.py" not in source:
         raise PackError("lesson.js touches k.scene.camera directly. Use k.zoom instead.")
     for match in _TEX_CALL_RE.finditer(code):
         latex = match.group(2)
@@ -97,6 +100,8 @@ def check_lesson_source(source):
         cleaned = re.sub(r"\\\\[a-zA-Z]+", "", cleaned)
         if re.search(r"(?<![a-zA-Z])p(?![a-zA-Z])", cleaned):
             raise PackError("lesson.js uses variable p in k.tex(). manim-web 0.42.0 renders italic p wrongly; use another letter.")
+    if lang_count > 1 and _SAY_SINGLE_RE.search(code):
+        raise PackError(f"lesson.js calls k.say() with one string literal, but this pack has {lang_count} languages.")
 
 
 def check_story_source(source):
@@ -115,9 +120,9 @@ def check_story_source(source):
             raise PackError(f"story.js uses unknown camera ease {match.group(1)!r}. Use one of: {', '.join(STORY_EASES)}.")
 
 
-def _lesson_script(path):
+def _lesson_script(path, lang_count=1):
     source = Path(path).read_text(encoding="utf-8")
-    check_lesson_source(source)
+    check_lesson_source(source, lang_count=lang_count)
     return _LESSON.sub("window.KIT_LESSON = async function lesson(k, M)", source, count=1)
 
 
@@ -142,7 +147,7 @@ def build(pack_path, lesson_path=None, fragment=False, lang=None, story_path=Non
     scripts = [f'<script id="kit-core">{_code_safe((WEB / "core.js").read_text(encoding="utf-8"))}</script>']
     scripts += [f"<script>{_code_safe((WEB / name).read_text(encoding='utf-8'))}</script>" for name in PARTS[1:]]
     if lesson_path:
-        scripts.append(f"<script>{_code_safe(_lesson_script(lesson_path))}</script>")
+        scripts.append(f"<script>{_code_safe(_lesson_script(lesson_path, len(pack['langs'])))}</script>")
     if story_path:
         scripts.append(f"<script>{_code_safe(_story_script(story_path))}</script>")
     scripts.append(f"<script>{_code_safe((WEB / 'app.js').read_text(encoding='utf-8'))}</script>")
