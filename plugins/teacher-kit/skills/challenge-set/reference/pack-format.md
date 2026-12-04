@@ -7,7 +7,7 @@ if the teacher wanted one. The page runs every answer check each time it opens.
 ## A complete small pack
 
 ```toml
-grade = 6                          # the grade level of the content, not the student's own grade
+grade = 6                          # the grade level of the content, not the student's own grade ("K" is kindergarten, 912 high school)
 benchmarks = ["MA.6.AR.3.3"]       # only codes that scripts/lookup.py returned
 langs = ["en"]                     # the language the students read: any code, one or two. See "Languages" below
 
@@ -150,6 +150,7 @@ hint = "Endis"
 gap = "Sa fèy sa a travay"
 grade = "Kontni klas {}"           # {} is where the grade number goes
 highSchool = "Kontni lekòl segondè"
+kindergarten = "Kontni jadendanfan" # only when the pack's grade is "K": kindergarten has a name, not a number
 benchmarks = "Referans B.E.S.T. Florid"
 solution = "Yon fason pou rezoud li"
 glance = "Repons yo an rezime"

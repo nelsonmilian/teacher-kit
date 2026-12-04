@@ -94,6 +94,12 @@ def test_a_benchmark_must_be_a_real_code():
     refused(plan(benchmarks=["MA.5.FR.9.9"]), r"MA\.5\.FR\.9\.9")
 
 
+def test_a_plan_may_name_a_benchmark_from_kindergarten_to_grade_2():
+    for code in ("MA.K.NSO.1.1", "MA.1.FR.1.1", "MA.2.GR.2.2"):
+        lesson_plan.check(plan(benchmarks=[code]))
+    refused(plan(benchmarks=["MA.K.NSO.9.9"]), r"from kindergarten to high school: MA\.K\.NSO\.9\.9")
+
+
 def test_a_practice_must_be_one_of_floridas_seven():
     refused(plan(practices=["MA.K12.MTR.8.1"]), r"MTR\.8\.1")
 
@@ -277,6 +283,15 @@ def test_node_works_out_the_quick_check_the_same_way_the_page_does(tmp_path):
     assert run.returncode == 1 and "FAIL" in run.stdout
 
 
+def test_a_kindergarten_plan_is_called_kindergarten_and_never_grade_k(tmp_path):
+    page = page_of(plan(grade="K", benchmarks=["MA.K.NSO.1.1"]), tmp_path)
+    assert "Kindergarten content" in page and "Grade K" not in page
+    assert "Grade 5 content" in page_of(plan(), tmp_path)
+    spanish = plan(grade="K", benchmarks=["MA.K.NSO.1.1"], langs=["es"])
+    spanish = json.loads(json.dumps(spanish).replace('"en":', '"es":'))
+    assert "Contenido de kínder" in page_of(spanish, tmp_path)
+
+
 # ---------- any language the teacher plans in ----------
 
 def in_haitian(p):
@@ -325,6 +340,15 @@ def test_a_plan_in_another_language_must_name_every_word_its_page_prints(tmp_pat
     p = in_haitian(plan())
     del p["words"]["ht"]["MA.K12.MTR.2.1"]  # a practice this plan names
     refused(p, r"words\.ht.*MTR\.2\.1")
+
+
+def test_a_kindergarten_plan_in_another_language_gives_the_word_for_kindergarten(tmp_path):
+    p = in_haitian(plan(grade="K", benchmarks=["MA.K.NSO.1.1"]))
+    refused(p, r"words\.ht.*kindergarten")
+    p["words"]["ht"]["kindergarten"] = "Kontni jadendanfan"
+    lesson_plan.check(copy.deepcopy(p))
+    assert "Kontni jadendanfan" in page_of(p, tmp_path)
+    lesson_plan.check(in_haitian(plan()))                    # and a plan for another grade does not need it
 
 
 def test_a_plan_lists_one_or_two_language_codes():

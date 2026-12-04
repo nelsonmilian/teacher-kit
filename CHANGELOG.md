@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.21.0
+
+- The standards data now starts at kindergarten. Florida's 75 benchmarks for kindergarten, grade 1 and grade 2 are in the reference, each with a one-line description in our own words and its page in the official document, so the kit now holds all 640 from kindergarten through high school.
+- The Standards Map has a column each for kindergarten, grade 1 and grade 2. Florida's links between benchmarks now come from fourteen instructional guides, kindergarten included, so a standard's chain can be followed back to where it starts.
+- The topics, with what each builds on and the mistakes children commonly make, now reach down to age 5: 583 topics, up from 543. All but one of the new benchmarks are matched to topics for their ages.
+- `lookup.py benchmark WORDS --grade K` narrows a search to kindergarten. A pack or a plan can name a kindergarten to grade 2 benchmark, and one with `grade = "K"` prints “Kindergarten content”. A pack or plan in a language the kit does not ship gives that word, `kindergarten`, only when it is for kindergarten.
+- Worksheets are still designed for grade 3 and up. Pictures and a layout for young children are not built yet.
+
 ## 0.20.0
 
 - Worksheets and answer keys can draw more pictures from a problem's numbers: a number line with points and hops, a strip diagram, a fraction shaded on bars or circles, a table, and a flat shape with labelled sides, dashed lines and a grid of unit squares to count. A narrow picture sits beside the space to work in and a wide one above it. Words on a picture can be given in each of the pack's languages.

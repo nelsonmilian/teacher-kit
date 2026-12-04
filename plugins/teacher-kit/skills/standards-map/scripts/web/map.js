@@ -11,11 +11,13 @@
 
   function esc(text) { return String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
   function strandColor(code) { return "var(" + (STRAND_VAR[code] || "--focus") + ")"; }
-  function gradeOf(standard) { return Number(standard.split(".")[1]); }
+  // Florida codes kindergarten MA.K. The data numbers it 0, so it sorts ahead of grade 1.
+  function gradeOf(standard) { var g = standard.split(".")[1]; return g === "K" ? 0 : Number(g); }
   function strandOf(standard) { return standard.split(".")[2]; }
   // High school benchmarks are coded MA.912: one band for grades 9 to 12.
-  function gradeName(g) { return Number(g) === 912 ? "High school, grades 9 to 12" : "Grade " + g; }
-  function contentName(g) { return Number(g) === 912 ? "high school" : "grade " + g; }
+  function gradeName(g) { return Number(g) === 912 ? "High school, grades 9 to 12" : Number(g) === 0 ? "Kindergarten" : "Grade " + g; }
+  function chipName(g) { return Number(g) === 912 ? "High school" : gradeName(g); }
+  function contentName(g) { return Number(g) === 912 ? "high school" : Number(g) === 0 ? "kindergarten" : "grade " + g; }
   function benchmarksOf(standard) { return D.benchmarks.filter(function (b) { return b.standard === standard; }); }
   function ideasOf(benchmark) {
     return benchmark.topics.reduce(function (n, id) { return n + (D.topics[id] ? D.topics[id].mistakes.length : 0); }, 0);
@@ -31,7 +33,7 @@
   /* ---------- how standards connect ---------- */
 
   // Links are [before, after], from Florida's vertical alignment. D.order gives each standard's column:
-  // grades 3 to 8 one each, then high school in the order the links give.
+  // kindergarten and grades 1 to 8 one each, then high school in the order the links give.
   var BEFORE = {}, AFTER = {};
   (D.links || []).forEach(function (l) {
     (AFTER[l[0]] = AFTER[l[0]] || []).push(l);
@@ -130,7 +132,7 @@
     }).join("");
   }
   function drawFilters() {
-    chips("map-grades", [["all", "All grades"]].concat(D.grades.map(function (g) { return [String(g), Number(g) === 912 ? "High school" : "Grade " + g]; })), state.grade, "grade");
+    chips("map-grades", [["all", "All grades"]].concat(D.grades.map(function (g) { return [String(g), chipName(g)]; })), state.grade, "grade");
     chips("map-strands", [["all", "All strands"]].concat(Object.keys(D.strands).map(function (s) { return [s, D.strands[s], strandColor(s)]; })), state.strand, "strand");
   }
 
@@ -182,11 +184,11 @@
   function spanOf(set) {
     var ranks = Object.keys(set).map(rank).sort(function (a, b) { return a - b; });
     if (!ranks.length) { return ""; }
-    function name(r) { return r === 9 ? "high school" : "grade " + r; }
+    function name(r) { return r === 9 ? "high school" : contentName(r); }
     return ranks[0] === ranks[ranks.length - 1] ? ", all in " + name(ranks[0]) : ", from " + name(ranks[0]) + " to " + name(ranks[ranks.length - 1]);
   }
 
-  // Columns left to right: grades 3 to 8, then high school in the order its links give. Strands run top to bottom.
+  // Columns left to right: kindergarten, grades 1 to 8, then high school in the order its links give. Strands run top to bottom.
   function drawGraph() {
     var NW = 128, NH = 34, VG = 6, CG = 40, TOP = 40, BANDHEAD = 20, BANDGAP = 12, STEP = NW + CG;
     var cols = 0, firstHs = Infinity;
@@ -220,7 +222,7 @@
       }
     });
     for (var g = 0; g < Math.min(cols, firstHs); g++) {
-      parts.push('<text class="ghead" x="' + (g * STEP + NW / 2) + '" y="26" text-anchor="middle">Grade ' + (g + 3) + "</text>");
+      parts.push('<text class="ghead" x="' + (g * STEP + NW / 2) + '" y="26" text-anchor="middle">' + gradeName(g) + "</text>");
     }
     if (firstHs < cols) {
       var x1 = firstHs * STEP, x2 = W;
@@ -253,12 +255,12 @@
       bar = '<p><b>' + shortCode(c) + " " + esc(D.standards[c]) + "</b> " + rests + ", and " + opens + ". Its direct links are drawn strongest.</p>" +
         '<button type="button" class="copy" data-std="' + c + '">Open ' + shortCode(c) + '</button><button type="button" class="copy plain" data-clear="1">Clear</button>';
     } else {
-      bar = "<p>Choose a standard to light up everything it rests on, back to grade 3, and everything it opens up, through high school. Choose it again to open it.</p>";
+      bar = "<p>Choose a standard to light up everything it rests on, back to kindergarten, and everything it opens up, through high school. Choose it again to open it.</p>";
     }
     var dropped = (D.alignment || {}).dropped || 0;
     $("map-graph").innerHTML = '<div class="chain-bar" data-chain-up="' + nUp + '" data-chain-down="' + nDown + '">' + bar + "</div>" +
       '<figure class="graph"><div class="graph-scroll">' + parts.join("") + "</div><figcaption>Each line runs from a standard to one that builds on it, " +
-      "left to right. " + SOURCE_NOTE + " Grades 3 to 8 have a column each; high school standards are spread over columns in the order the links " +
+      "left to right. " + SOURCE_NOTE + " Kindergarten and grades 1 to 8 have a column each; high school standards are spread over columns in the order the links " +
       "give. " + dropped + " of Florida's links between standards are left out because they ran backward, stayed within one grade, or contradicted another link." +
       "</figcaption></figure>";
     document.documentElement.dataset.mapStandards = String(shown);

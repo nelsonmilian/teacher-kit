@@ -380,12 +380,31 @@ def test_the_connections_view_draws_every_standard_and_every_link(server):
     assert graph.count('class="ge ') == len(build_map.data(build_map.mapping_on_disk())["links"])
 
 
+def test_the_connections_view_gives_kindergarten_and_each_grade_to_8_a_column(server):
+    _, errors, dom = open_page(f"{server}/standards-map.html#connections")
+    assert errors == [], errors
+    heads = re.findall(r'<text class="ghead"[^>]*>([^<]+)</text>', graph_of(dom))
+    assert heads[:9] == ["Kindergarten"] + [f"Grade {n}" for n in range(1, 9)], heads
+    assert not re.search(r"Grade (K|0|NaN)\b", dom)
+    chips = re.findall(r'data-grade="([^"]+)"[^>]*>([^<]+)<', dom)
+    assert chips[:3] == [("all", "All grades"), ("0", "Kindergarten"), ("1", "Grade 1")], chips[:3]
+
+
+def test_a_kindergarten_standard_opens_from_its_address_and_is_called_kindergarten(server):
+    _, errors, dom = open_page(f"{server}/standards-map.html#MA-K-NSO-1")
+    assert errors == [], errors
+    panel = dom.split('id="map-detail"')[1].split("</aside>")[0]
+    assert "MA.K.NSO.1 · Kindergarten ·" in panel and "Counting objects" in panel
+    assert "MA.K.NSO.1.1" in panel and "Count up to 20 objects" in panel and "Grade" not in panel.split("</header>")[0]
+
+
 def test_choosing_a_standard_lights_its_whole_chain_back_and_forward(server):
     _, errors, dom = open_page(f"{server}/standards-map.html#connections-MA-6-AR-3")
     assert errors == [], errors
     graph = graph_of(dom)
-    # From Florida's guides: 6.AR.3 rests on 19 standards and opens up 53; 5.FR.1 comes directly before it.
-    assert 'data-chain-up="19"' in graph and 'data-chain-down="53"' in graph
+    # From Florida's guides: 6.AR.3 rests on 38 standards, back to kindergarten, and opens up 53; 5.FR.1 comes directly before it.
+    assert 'data-chain-up="38"' in graph and 'data-chain-down="53"' in graph
+    assert re.search(r'class="gn[^"]*\bup\b[^"]*" data-gnode="MA\.K\.NSO\.1"', graph)
     assert re.search(r'class="gn[^"]*\bup\b[^"]*\bnext\b[^"]*" data-gnode="MA\.5\.FR\.1"', graph)
     assert re.search(r'class="gn[^"]*\bdown\b[^"]*" data-gnode="MA\.7\.AR\.3"', graph)
     assert re.search(r'class="gn[^"]*\bsel\b[^"]*" data-gnode="MA\.6\.AR\.3"', graph)

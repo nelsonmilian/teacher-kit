@@ -4,7 +4,7 @@ For math in grades 3 through high school, you can turn a lesson idea into a work
 
 ## Explore Florida math standards
 
-Ask “Show me the Florida math standards map.” Choose a grade and topic to see the B.E.S.T. benchmarks. Each standard links to the official document. Open **Connections** to see which standards lead into the one you’re teaching and which come next.
+Ask “Show me the Florida math standards map.” It runs from kindergarten through high school. Choose a grade and topic to see the B.E.S.T. benchmarks. Each standard links to the official document. Open **Connections** to see which standards lead into the one you’re teaching and which come next.
 
 Some benchmarks include suggested lesson ideas. Many high school benchmarks have none. You can always describe the connection you want to teach in your own words.
 

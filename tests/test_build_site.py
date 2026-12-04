@@ -43,3 +43,8 @@ def test_the_site_has_the_standards_map_and_links_it(tmp_path):
     build_site.build(ROOT / "samples", tmp_path)
     assert 'id="map-data"' in (tmp_path / "standards-map.html").read_text(encoding="utf-8")
     assert 'href="standards-map.html"' in (tmp_path / "index.html").read_text(encoding="utf-8")
+
+
+def test_the_front_page_names_the_level_of_a_sample_in_words():
+    assert build_site.level_name(6) == "Grade 6 content" and build_site.level_name(912) == "High school content"
+    assert build_site.level_name("K") == "Kindergarten content"

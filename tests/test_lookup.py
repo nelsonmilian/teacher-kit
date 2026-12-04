@@ -43,6 +43,24 @@ def test_benchmarks_can_be_narrowed_to_one_grade():
     assert [benchmark["code"] for benchmark in found] == ["MA.6.AR.3.1"]
 
 
+def test_kindergarten_is_asked_for_by_its_letter():
+    assert lookup.grade_of("K") == lookup.grade_of("k") == 0 and lookup.grade_of("6") == 6 and lookup.grade_of("912") == 912
+    benchmarks = BENCHMARKS + [{"code": "MA.K.NSO.1.1", "grade": 0, "strand": "NSO", "standard": "MA.K.NSO.1", "summary": "Count up to 20 objects."}]
+    assert [b["code"] for b in lookup.find_benchmarks("count", benchmarks, grade=lookup.grade_of("K"))] == ["MA.K.NSO.1.1"]
+
+
+def test_the_command_line_narrows_benchmarks_to_kindergarten():
+    done = subprocess.run([sys.executable, str(SCRIPT), "benchmark", "count", "--grade", "K"], capture_output=True, text=True)
+    assert done.returncode == 0, done.stderr
+    codes = [line.split()[0] for line in done.stdout.splitlines() if line.startswith("MA.")]
+    assert codes and all(code.startswith("MA.K.") for code in codes)
+
+
+def test_a_grade_that_is_not_one_is_refused_in_plain_words():
+    done = subprocess.run([sys.executable, str(SCRIPT), "benchmark", "count", "--grade", "first"], capture_output=True, text=True)
+    assert done.returncode != 0 and "K, 1 to 8, or 912" in done.stderr
+
+
 def test_the_start_of_a_code_finds_everything_under_it():
     found = lookup.find_benchmarks("MA.6.AR.3", BENCHMARKS)
     assert [benchmark["code"] for benchmark in found] == ["MA.6.AR.3.1", "MA.6.AR.3.2"]

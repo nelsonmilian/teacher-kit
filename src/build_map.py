@@ -1,4 +1,4 @@
-"""Build the standards map: every Florida B.E.S.T. math benchmark from grade 3 through high school, by strand and grade,
+"""Build the standards map: every Florida B.E.S.T. math benchmark from kindergarten through high school, by strand and grade,
 with the mistakes students commonly make on each as lesson ideas a teacher can turn into a request.
 
     python3 build_map.py [--out standards-map.html] [--fragment]
@@ -40,9 +40,9 @@ def mapping_on_disk():
 
 
 def _rank(standard):
-    """Where a standard sits in Florida's order: its grade, with high school (MA.912) after grade 8."""
-    grade = int(standard.split(".")[1])
-    return 9 if grade == 912 else grade
+    """Where a standard sits in Florida's order: its grade, with kindergarten (MA.K) as 0 and high school (MA.912) after grade 8."""
+    grade = standard.split(".")[1]
+    return 0 if grade == "K" else 9 if grade == "912" else int(grade)
 
 
 def _alignment():
@@ -83,7 +83,7 @@ def links(benchmarks, alignment):
     """Links between standards from Florida's vertical alignment, and the column each standard sits in.
 
     Benchmark A leads to benchmark B when a guide lists A among B's previous benchmarks or B among A's next ones;
-    their standards are then linked. Grades 3 to 8 take a column each, so links within a grade, or backward in
+    their standards are then linked. Kindergarten and grades 1 to 8 take a column each, so links within a grade, or backward in
     grade, are dropped. High school is one band of courses, so its standards are put in order by the links
     themselves: where two standards point both ways, the direction more benchmark links support wins (a tie drops
     both), any cycle loses its weakest link, and each standard's column is the longest chain of links before it.
@@ -122,7 +122,7 @@ def links(benchmarks, alignment):
 
     order = {}
     for code in sorted({b["standard"] for b in benchmarks}):
-        order[code] = _rank(code) - 3 if _rank(code) < 9 else 6 + depth(code)
+        order[code] = _rank(code) + (depth(code) if _rank(code) == 9 else 0)
     return [[a, b] for a, b in sorted(kept)], order, dropped
 
 
@@ -169,10 +169,10 @@ def _safe_json(value):
 
 BODY = """<div class="map-wrap">
   <header class="map-head">
-    <p class="eyebrow">Florida B.E.S.T. Mathematics · grade 3 to high school</p>
+    <p class="eyebrow">Florida B.E.S.T. Mathematics · kindergarten to high school</p>
     <h1>Standards Map</h1>
     <p class="lede">Choose what to teach. Cards shows each standard with a link to its page in Florida's official document;
-    Connections shows how the standards build on one another from grade 3 to high school. Open a standard to see its benchmarks
+    Connections shows how the standards build on one another from kindergarten to high school. Open a standard to see its benchmarks
     and the mistakes students commonly make with them. Each mistake can become a lesson pack: copy the request and give it to
     the Teacher Kit.</p>
   </header>

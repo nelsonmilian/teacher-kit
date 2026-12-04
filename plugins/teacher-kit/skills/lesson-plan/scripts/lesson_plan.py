@@ -83,13 +83,20 @@ for _i, _lang in enumerate(("en", "es")):
     BUILT_IN[_lang] = {**WORDS[_lang], "language": ("English", "Español")[_i],
                        "grade": ("Grade {} content", "Contenido de grado {}")[_i],
                        "highSchool": ("High school content", "Contenido de bachillerato (high school)")[_i],
+                       "kindergarten": ("Kindergarten content", "Contenido de kínder")[_i],
                        **{key: pair[_i] for table in (METHODS, WHO, PHASES, PRACTICES) for key, pair in table.items()}}
 PAGE_WORDS = tuple(WORDS["en"]) + ("language", "grade", "highSchool")
 
 
+def is_kindergarten(grade):
+    """Whether a plan's grade is kindergarten: written "K", as in Florida's codes (MA.K), or 0, as the reference numbers it."""
+    return str(grade).strip().upper() in ("K", "0")
+
+
 def needed_words(plan):
-    """The words this plan's page prints, in every language."""
+    """The words this plan's page prints, in every language. Kindergarten has a name, so only its plans need that word."""
     used = [plan.get("method"), plan.get("who")] + [step.get("phase") for step in plan.get("step", [])] + list(plan.get("practices", []))
+    used += ["kindergarten"] if is_kindergarten(plan.get("grade")) else []
     return list(dict.fromkeys(PAGE_WORDS + tuple(key for key in used if isinstance(key, str))))
 
 
@@ -165,7 +172,7 @@ def check(plan):
         known = {b["code"] for b in reference["benchmarks"]}
         unknown = [code for code in codes if code not in known]
         if unknown:
-            wrong.append(f"Not a Florida B.E.S.T. math benchmark from grade 3 to high school: {', '.join(unknown)}.")
+            wrong.append(f"Not a Florida B.E.S.T. math benchmark from kindergarten to high school: {', '.join(unknown)}.")
     unknown = [code for code in plan.get("practices", []) if code not in PRACTICES]
     if unknown:
         wrong.append(f"Not one of Florida's seven thinking and reasoning practices (MA.K12.MTR.1.1 to 7.1): {', '.join(unknown)}.")
@@ -319,8 +326,15 @@ def body(plan):
     pdf = reference.get("source", {}).get("pdf", "")
     grade = plan.get("grade")
 
+    def level_in(lang):
+        if is_kindergarten(grade):
+            return word(plan, lang, "kindergarten")
+        if not grade:
+            return None
+        return word(plan, lang, "highSchool") if grade == 912 else word(plan, lang, "grade").replace("{}", str(grade))
+
     def meta_in(lang):
-        level = (word(plan, lang, "highSchool") if grade == 912 else word(plan, lang, "grade").replace("{}", str(grade))) if grade else None
+        level = level_in(lang)
         return [level, word(plan, lang, plan["who"]), f"{plan['minutes']} min", word(plan, lang, plan["method"])]
     meta = _each(plan, lambda lang: " · ".join(html.escape(x) for x in meta_in(lang) if x))
 
