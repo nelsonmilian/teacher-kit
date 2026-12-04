@@ -27,6 +27,11 @@ check = 'return Math.max(6, 8, 10);'
 en = "A right triangle has sides 6, 8 and 10. How long is its hypotenuse?"
 [problem.hints]
 en = ["The hypotenuse is across from the square corner.", "It is always the longest side.", "Which of 6, 8 and 10 is longest?"]
+[problem.solution]
+en = [
+  "The hypotenuse is the side across from the right angle. It is always the longest side.",
+  "The longest of 6, 8 and 10 is {}.",
+]
 [problem.work]
 en = "Draw the triangle, mark the square corner, and label the hypotenuse H."
 
@@ -42,6 +47,12 @@ check = 'return F(6).div(10);'
 en = "In the same triangle, \\(\\theta\\) is across from the side of length 6. What is \\(\\sin\\theta\\)? Simplify it."
 [problem.hints]
 en = ["\\(\\sin\\theta = \\frac{O}{H}\\): opposite over hypotenuse.", "The opposite side is 6 and the hypotenuse is 10.", "Simplify \\(\\frac{6}{10}\\)."]
+[problem.solution]
+en = [
+  "Sine is opposite over hypotenuse.",
+  'The side opposite \(\theta\) is 6 and the hypotenuse is 10, so \(\sin\theta = \frac{6}{10}\).',
+  'Divide the top and the bottom by 2: \(\sin\theta = {}\).',
+]
 [problem.work]
 en = "Label O, A and H on your drawing, then write the fraction and simplify."
 
@@ -57,6 +68,12 @@ check = 'return F(8).div(10);'
 en = "In the same triangle, what is \\(\\cos\\theta\\)? Simplify it."
 [problem.hints]
 en = ["\\(\\cos\\theta = \\frac{A}{H}\\): adjacent over hypotenuse.", "The adjacent side is next to \\(\\theta\\) and is not the hypotenuse.", "It is 8, so \\(\\cos\\theta = \\frac{8}{10}\\)."]
+[problem.solution]
+en = [
+  "Cosine is adjacent over hypotenuse.",
+  'The side next to \(\theta\) that is not the hypotenuse is 8, so \(\cos\theta = \frac{8}{10}\).',
+  'Divide the top and the bottom by 2: \(\cos\theta = {}\).',
+]
 [problem.work]
 en = "Write the fraction from your labels and simplify."
 
@@ -72,6 +89,12 @@ check = 'return F(5).div(12);'
 en = "A right triangle has sides 5, 12 and 13. The angle \\(\\theta\\) is across from the side of length 5. What is \\(\\tan\\theta\\)?"
 [problem.hints]
 en = ["\\(\\tan\\theta = \\frac{O}{A}\\): no hypotenuse in this one.", "The opposite side is 5. Which side is next to \\(\\theta\\) and is not the longest?", "The adjacent side is 12."]
+[problem.solution]
+en = [
+  "Tangent is opposite over adjacent.",
+  'The side opposite \(\theta\) is 5. The hypotenuse is the longest side, 13, so the adjacent side is 12.',
+  '\(\tan\theta = {}\).',
+]
 [problem.work]
 en = "Draw the triangle, label O, A and H, then write \\(\\tan\\theta\\)."
 
@@ -89,6 +112,12 @@ en = "m"
 en = "A ramp makes an angle \\(\\theta\\) with the ground, and \\(\\tan\\theta = \\frac{1}{4}\\). The ramp runs 20 m along the ground. How high does it rise?"
 [problem.hints]
 en = ["The rise is opposite \\(\\theta\\); the run along the ground is adjacent.", "\\(\\frac{h}{20} = \\frac{1}{4}\\).", "\\(h = 20 \\times \\frac{1}{4}\\)."]
+[problem.solution]
+en = [
+  "Tangent is opposite over adjacent. Here that is the rise over the run along the ground.",
+  'Call the rise \(h\). Then \(\frac{h}{20} = \frac{1}{4}\).',
+  'Multiply both sides by 20: \(h = 20 \times \frac{1}{4} = {}\) m.',
+]
 [problem.work]
 en = "Sketch the ramp as a right triangle, mark \\(\\theta\\), and write the tangent equation."
 
@@ -111,5 +140,11 @@ en = "cm"
 en = "In a right triangle, \\(\\sin\\theta = \\frac{3}{5}\\) and the hypotenuse is 15 cm. How long is the side adjacent to \\(\\theta\\)?"
 [problem.hints]
 en = ["First find the opposite side: \\(\\frac{O}{15} = \\frac{3}{5}\\).", "The opposite side is 9. Now use the Pythagorean Theorem.", "\\(15^2 - 9^2 = 144\\)."]
+[problem.solution]
+en = [
+  'Sine is opposite over hypotenuse, so the opposite side is \(15 \times \frac{3}{5} = 9\) cm.',
+  'Use the Pythagorean Theorem to find the adjacent side: \(15^2 - 9^2 = 225 - 81 = 144\).',
+  'The adjacent side is \(\sqrt{144} = {}\) cm.',
+]
 [problem.work]
 en = "Find the opposite side first, then the adjacent side. Show both steps."

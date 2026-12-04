@@ -47,6 +47,11 @@ check = 'return F(5).div(13);'
 en = "In a right triangle, the side opposite angle \\(\\theta\\) is 5, the side adjacent to it is 12, and the hypotenuse is 13. What is \\(\\sin\\theta\\)?"
 [problem.hints]
 en = ["Sine compares two sides. Which two?", "\\(\\sin\\theta = \\frac{\\text{opposite}}{\\text{hypotenuse}}\\), both measured from \\(\\theta\\).", "The opposite side is 5 and the hypotenuse is 13."]
+[problem.solution]
+en = [
+  "Sine is opposite over hypotenuse.",
+  'The opposite side is 5 and the hypotenuse is 13, so \(\sin\theta = {}\).',
+]
 [problem.work]
 en = "Draw the triangle, mark \\(\\theta\\), and label the opposite side, the adjacent side and the hypotenuse."
 
@@ -62,6 +67,11 @@ check = 'return F(12).div(5);'
 en = "Use the same triangle, but now look from the other acute angle, \\(\\alpha\\). What is \\(\\tan\\alpha\\)?"
 [problem.hints]
 en = ["Opposite and adjacent depend on which angle you stand at.", "From \\(\\alpha\\), the side across is 12 and the side beside it (not the hypotenuse) is 5.", "\\(\\tan\\alpha = \\frac{\\text{opposite}}{\\text{adjacent}}\\)."]
+[problem.solution]
+en = [
+  'From \(\alpha\) the two legs swap roles: the side opposite \(\alpha\) is 12 and the side adjacent to it is 5.',
+  'Tangent is opposite over adjacent, so \(\tan\alpha = {}\).',
+]
 [problem.work]
 en = "Redraw the triangle with \\(\\alpha\\) marked and relabel opposite and adjacent."
 
@@ -78,6 +88,11 @@ en = "m"
 en = "A small right triangle has an angle \\(\\theta\\) with \\(\\tan\\theta = \\frac{3}{4}\\). A much bigger right triangle has the same angle, and its side adjacent to \\(\\theta\\) is 20 m. How long is its side opposite \\(\\theta\\)?"
 [problem.hints]
 en = ["The bigger triangle has the same angle. Does it have the same tangent?", "\\(\\frac{\\text{opposite}}{20} = \\frac{3}{4}\\).", "Multiply 20 by \\(\\frac{3}{4}\\)."]
+[problem.solution]
+en = [
+  'Triangles with the same angle have the same tangent. In the big triangle the opposite side divided by 20 is still \(\frac{3}{4}\).',
+  'Multiply by 20 to find the opposite side: \(20 \times \frac{3}{4} = {}\) m.',
+]
 [problem.work]
 en = "Write the tangent equation for the big triangle and solve it."
 
@@ -94,6 +109,12 @@ en = "m"
 en = "A 10 m ladder leans against a wall. The angle \\(\\theta\\) between the ladder and the ground has \\(\\cos\\theta = \\frac{3}{5}\\). How far is the foot of the ladder from the wall?"
 [problem.hints]
 en = ["The ladder is the hypotenuse. The distance to the wall is beside \\(\\theta\\).", "\\(\\cos\\theta = \\frac{\\text{adjacent}}{\\text{hypotenuse}} = \\frac{d}{10}\\).", "\\(d = 10 \\times \\frac{3}{5}\\)."]
+[problem.solution]
+en = [
+  'The ladder is the hypotenuse. The distance along the ground is the side adjacent to \(\theta\).',
+  'Cosine is adjacent over hypotenuse. Call the distance \(d\). Then \(\frac{d}{10} = \frac{3}{5}\).',
+  'Multiply both sides by 10: \(d = 10 \times \frac{3}{5} = {}\) m.',
+]
 [problem.work]
 en = "Sketch the wall, the ground and the ladder, mark \\(\\theta\\), and write the cosine equation."
 
@@ -113,6 +134,12 @@ return F(30, 50).gt(F(3, 5)) ? "Yes" : "No";
 en = "Sam says: a right triangle with sides 30, 40 and 50 has a bigger \\(\\sin\\theta\\) than one with sides 3, 4 and 5, because it is ten times bigger. (In both, \\(\\theta\\) is opposite the shortest side.) Is Sam right? Answer Yes or No, and explain."
 [problem.hints]
 en = ["Work out \\(\\sin\\theta\\) for each triangle.", "Small: \\(\\frac{3}{5}\\). Big: \\(\\frac{30}{50}\\).", "Simplify \\(\\frac{30}{50}\\). What do you notice about the angles?"]
+[problem.solution]
+en = [
+  'In the small triangle, \(\sin\theta = \frac{3}{5}\).',
+  'In the big triangle, \(\sin\theta = \frac{30}{50}\), which simplifies to \(\frac{3}{5}\).',
+  "The two triangles are similar, so they have the same angles and the same sine. The answer is {}. A ratio of two sides does not change when every side is made ten times as long.",
+]
 [problem.work]
 en = "Write both sines as fractions and compare them."
 
@@ -136,5 +163,11 @@ return F(8, adj);
 en = "An acute angle \\(\\theta\\) has \\(\\sin\\theta = \\frac{8}{17}\\). What is \\(\\tan\\theta\\)?"
 [problem.hints]
 en = ["Draw a right triangle with opposite 8 and hypotenuse 17.", "Find the adjacent side with the Pythagorean Theorem.", "\\(17^2 - 8^2 = 225\\), so the adjacent side is 15."]
+[problem.solution]
+en = [
+  '\(\sin\theta = \frac{8}{17}\), so draw a right triangle with opposite side 8 and hypotenuse 17.',
+  'Find the adjacent side with the Pythagorean Theorem: \(17^2 - 8^2 = 289 - 64 = 225\), and \(\sqrt{225} = 15\).',
+  'Tangent is opposite over adjacent, so \(\tan\theta = {}\).',
+]
 [problem.work]
 en = "Draw the triangle, find the missing side, then write \\(\\tan\\theta\\)."

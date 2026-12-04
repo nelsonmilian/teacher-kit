@@ -210,6 +210,11 @@ def test_the_page_shows_everything_the_teacher_decided(tmp_path):
     assert re.search(r"\b30 min\b", page)                    # the total time
 
 
+def test_the_plan_page_loads_the_picture_code_the_sheet_code_is_built_on(tmp_path):
+    page = page_of(plan(), tmp_path)
+    assert page.index("root.KitFigures = api") < page.index("root.KitPages = api")
+
+
 def test_the_quick_checks_answer_stays_hidden_until_the_page_has_worked_it_out(tmp_path):
     page = page_of(plan(), tmp_path)
     assert re.search(r'id="kit-plan-answer"[^>]*hidden', page)

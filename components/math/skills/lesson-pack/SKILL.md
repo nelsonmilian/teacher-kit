@@ -1,12 +1,14 @@
 ---
 name: lesson-pack
-description: Make a lesson pack for one gap in a student's math, themed on what the student loves (football, soccer or anything else), as one page with a printable worksheet and an answer key whose every answer is checked by running code, plus an animated lesson only if the teacher wants one, in whatever language the students read. Use when a teacher names a misconception or a skill to work on in content from grade 3 through high school, asks for practice problems, a worksheet with an answer key or an animated explanation, or wants material to follow a spot-the-thinking report.
+description: Make a lesson pack for one gap in a student's math, themed on what the student loves (football, soccer or anything else), as one page with a printable worksheet and an answer key whose every answer is checked by running code, plus an animated lesson only if the teacher wants one, in whatever language the students read. Use when a teacher names a misconception or a skill to work on in content from grade 3 through high school, asks for practice problems, a worksheet with an answer key or an animated explanation, wants another kind of worksheet (worked examples to study or finish, a problem to try before it is taught, a mixed review), or wants material to follow a spot-the-thinking report.
 license: MIT; the reference data has its own licences, see reference/NOTICE.md
 ---
 
 # Lesson pack
 
 Make a worksheet to practise one gap and an answer key the teacher can trust. The worksheet opens with a worked example, so it shows what is wanted on its own. The kit is a toolkit: an animated lesson is one more tool, made only when the teacher wants it.
+
+Practice on one gap is the usual sheet, and the same pack makes other kinds when the teacher wants one. The teacher decides how to teach. Offer what the kit can make, and leave the choice with them.
 
 Scripts are in the `scripts` folder next to this file, and the guides are in `reference`. In the commands below, replace `<skill-dir>` with the absolute directory containing this installed `SKILL.md`. Run the commands from the teacher’s working folder.
 
@@ -23,6 +25,8 @@ Ask only for what you do not already know, in one message:
 - **How many problems, and the mix of levels.** Offer the default in the question, so a yes accepts it: six problems, three `practice`, two `stretch`, one `challenge`. Any mix works as long as there is at least one problem at each level.
 - **An animated lesson?** Ask once: "Would you like an animated lesson to present as well?" Default: no. Make one only if the teacher says yes or asked for it.
 
+Do not ask what kind of sheet when the teacher asked for practice on a gap: make that. When the teacher asks for something else, asks what else is possible, or describes a step that practice on one gap does not fit (trying a problem before it is taught, studying worked examples, going back over older topics), read `reference/worksheet-types.md`. It describes each kind of sheet, what it suits, what studies found and with whom, and what the kit makes today. Say what the options are in a few plain lines and let the teacher choose. Do not argue for one, and do not promise a sheet that guide says the kit does not make.
+
 Never ask for, use or write a student's name. The pack is about a gap, not a child.
 
 ## 2. Look it up
@@ -38,7 +42,15 @@ The first prints the common mistakes for the topic and what it builds on. The se
 
 Read `reference/pack-format.md` first: the file format, a complete example and the rules. If there is a theme, read `reference/themes.md` too. Work in a new folder named for the topic, in a place the teacher can open or download files from.
 
-The worksheet must always show what is wanted: write the worked example (`[example]`, solved step by step with the method the lesson teaches) and a `work` line on every problem saying what to show in the grid.
+The worksheet shows what is wanted: write the worked example (`[example]`, solved step by step with the method the lesson teaches) and a `work` line on every problem saying what to show in the grid. Leave the worked example out only when the teacher chose a sheet for trying a problem first.
+
+The key shows how each problem is solved: give every problem that has an answer a solution (`[problem.solution]`), one way to solve it step by step, in the method the pack teaches. The hints are what to say to a stuck student and never give the answer. The solution is the whole working, so the teacher can compare a response with it line by line. Where a problem asks for a list or a count, write the list out. End the last step on `{}`: the key prints the checked answer there. Work every step out, because only that answer is checked by a program.
+
+`reference/pack-format.md` lists what a sheet can hold besides text. Use what fits the idea and the kind of sheet:
+
+- **A picture** beside or above a problem, drawn from its numbers: a number line, a strip diagram, a shaded fraction, a table, a flat shape with or without a grid, a box. When a problem is about something that can be seen, show it, and never let the picture give the answer away. When the work is to finish or draw a picture, give the key the finished one (`key_figure`), with `{}` where the checked answer goes. When shown steps have blanks or a mistake, give the key the finished steps (`key_steps`).
+- **A solution shown on the sheet** (`steps`) to study, to finish where it has blanks, or to correct where it has a mistake.
+- **An open problem** (`open = true`) that asks for an explanation, a drawing or an example. No program checks it. The key prints what to look for.
 
 Aim the problems at the gap:
 
@@ -85,4 +97,4 @@ Add `--lesson lesson.js` only if you wrote a lesson. A pack in two languages ope
 List the files. Then say, in a few lines:
 
 - **Checked by code:** every answer on the key, each time the page opens; that each trap's wrong answer differs from the right one; and every statement a lesson shows through `k.confirm`.
-- **Not checked by code:** the wording of the problems, the language, and whether a lesson teaches well. Ask the teacher to read the problems, and watch any lesson, before using them. Say which languages you wrote that no fluent speaker has read yet. For a language the kit does not ship, that includes the words the sheet prints (Name, Answer, the level names).
+- **Not checked by code:** the wording of the problems, the language, the steps of each solution on the key before its answer, whether a picture or a shown solution agrees with its problem, what to look for in any open problem, and whether a lesson teaches well. Ask the teacher to read the problems, and watch any lesson, before using them. Say which languages you wrote that no fluent speaker has read yet. For a language the kit does not ship, that includes the words the sheet prints (Name, Answer, the level names).

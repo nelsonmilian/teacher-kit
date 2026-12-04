@@ -1,0 +1,139 @@
+# Sample pack: a sheet for trying a problem before being shown how (grade 6, the area of a triangle).
+# It has no worked example, because the point is to try first: example = false says so.
+# Its shapes sit on grids to count, and one problem is open: it asks for a reason, so the key says what to
+# look for and the teacher reads the response.
+# The problems are original.
+grade = 6
+benchmarks = ["MA.6.GR.2.1"]
+example = false
+
+[title]
+en = "Triangles on a grid: try it first"
+
+[[problem]]
+id = "p1"
+level = "practice"
+form = "direct"
+answer = "12"
+check = '''
+// The triangle is half of the 6 by 4 rectangle drawn on its two straight sides.
+return F(6 * 4, 2);
+'''
+figure = { shape = [[0, 0], [6, 0], [0, 4]], grid = true }
+# On the key: the rectangle drawn round the triangle, which is one way to find it.
+key_figure = { shape = [[0, 0], [6, 0], [0, 4]], grid = true, sides = ["6", "", "4"], dashed = [[0, 4, 6, 4], [6, 4, 6, 0]] }
+
+[problem.unit]
+en = "square units"
+
+[problem.text]
+en = "Each small square is 1 square unit. How many square units does the triangle cover?"
+
+[problem.hints]
+en = [
+  "The slanted side cuts some squares. Is there a bigger shape here whose squares are easy to count?",
+  "Draw the rectangle that has the triangle's two straight sides as two of its sides. Count its squares.",
+  "The slanted side cuts that rectangle into two equal triangles, and the whole rectangle covers 24 square units.",
+]
+[problem.solution]
+en = [
+  "Draw the rectangle that has the triangle's two straight sides as two of its sides. It is 6 by 4, so it covers \\(6 \\times 4 = 24\\) square units.",
+  'The slanted side cuts that rectangle into two equal triangles, so the triangle covers \(24 \div 2 = {}\) square units.',
+]
+
+[problem.work]
+en = "Find it any way you can: count, cut and move pieces, or draw a rectangle around it."
+
+[[problem]]
+id = "p2"
+level = "stretch"
+form = "compare"
+answer = "same"
+check = '''
+// The dashed line makes two right triangles, each half of its own rectangle.
+var left = F(2 * 4, 2), right = F(4 * 4, 2), whole = left.add(right);
+return whole.gt(12) ? "more" : whole.lt(12) ? "less" : "same";
+'''
+figure = { shape = [[0, 0], [6, 0], [2, 4]], grid = true, dashed = [[2, 0, 2, 4]] }
+
+[problem.text]
+en = "The dashed line cuts this triangle into two right triangles. Does the whole triangle cover more than, less than, or the same as 12 square units? Write more, less or same."
+
+[problem.hints]
+en = [
+  "Look at the left piece alone. It is a right triangle, like the one in problem 1, only smaller.",
+  "The left piece is half of a 2 by 4 rectangle. The right piece is half of a 4 by 4 rectangle.",
+  "Put the two pieces together: half of 8 square units and half of 16 square units.",
+]
+[problem.solution]
+en = [
+  'The left piece is half of a 2 by 4 rectangle: \(8 \div 2 = 4\) square units.',
+  'The right piece is half of a 4 by 4 rectangle: \(16 \div 2 = 8\) square units.',
+  'Together that is \(4 + 8 = 12\) square units, as much as the triangle in problem 1. The answer is {}.',
+]
+
+[problem.work]
+en = "Find each right triangle the way you did in problem 1, then put the two together."
+
+[[problem]]
+id = "p3"
+level = "stretch"
+form = "always"
+open = true
+
+[problem.text]
+en = "Kai says: “A triangle always covers half of the rectangle that has the same bottom side and the same height.” Draw two more triangles on the grid to test what Kai says. Is it always true? Explain what you found."
+
+[problem.look_for]
+en = [
+  "Draws at least two different triangles and finds what each one covers by counting or cutting.",
+  "Compares each triangle with the rectangle that has the same bottom side and the same height.",
+  "Gives a reason that does not rest on one example, such as: the height line makes two right triangles, and each is half of its own rectangle.",
+]
+
+[problem.hints]
+en = [
+  "Start with a triangle whose top corner is above the middle of its bottom side.",
+  "Draw the height line from the top corner straight down to the bottom side. What two shapes does it make?",
+  "Each right triangle is half of its own rectangle. Put those two rectangles side by side and look at what they make.",
+]
+
+[problem.work]
+en = "Draw your triangles in the grid, and write what you found in words."
+
+[[problem]]
+id = "p4"
+level = "challenge"
+form = "backwards"
+answer = "5"
+check = '''
+// The rectangle with the same bottom side and height covers twice as much as the triangle.
+return F(15 * 2, 6);
+'''
+cross_check = '''
+// A second way: try each whole height until half of the rectangle covers 15.
+for (var height = 1; height <= 20; height++) {
+  if (F(6 * height, 2).eq(15)) { return height; }
+}
+'''
+
+[problem.unit]
+en = "units"
+
+[problem.text]
+en = "A triangle covers 15 square units. Its bottom side is 6 units long. How tall is the triangle?"
+
+[problem.hints]
+en = [
+  "The triangle is half of a rectangle with the same bottom side and the same height. How much does that rectangle cover?",
+  "The rectangle covers 30 square units, and it is 6 units long.",
+  "What number times 6 makes 30?",
+]
+[problem.solution]
+en = [
+  'The rectangle with the same bottom side and the same height covers twice as much as the triangle: \(2 \times 15 = 30\) square units.',
+  'That rectangle is 6 units long, so its height is \(30 \div 6 = {}\) units. The triangle is just as tall.',
+]
+
+[problem.work]
+en = "Draw the rectangle with the same bottom side and height first."

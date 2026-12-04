@@ -10,7 +10,7 @@ Some benchmarks include suggested lesson ideas. Many high school benchmarks have
 
 ## Review a math page before class
 
-- **Worksheets and keys.** Open the worksheet page. It calculates each answer and compares it with the key. If an answer fails, the page hides the key. The **Checks** tab identifies the problem to review.
+- **Worksheets and keys.** Open the worksheet page. It calculates each answer and compares it with the key. If an answer fails, the page hides the key. The **Checks** tab identifies the problem to review. Under each problem the key gives three hints and one way to solve it, step by step. The answer at the end of each solution is the checked one. The steps before it are written by the assistant, so read them. A question that asks for an explanation or a drawing has no answer to calculate. The key says what to look for and marks it as not checked.
 - **Lesson plans.** The kit checks the timing, the order of the teaching steps, and the Florida benchmark codes. When you open the plan, it also checks the answer to the final question.
 - **Animations.** Play the lesson, then open **Checks** to see which calculations were verified and whether the player detected overlapping or cut-off text.
 

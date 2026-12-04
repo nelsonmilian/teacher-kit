@@ -54,9 +54,11 @@ en = [
   "20 running plays is 5 sets of 4. Every set brings its own 3 passing plays.",
   "5 sets, each with 3 passing plays. What is 5 groups of 3?",
 ]
-
 [problem.solution]
-en = '''20 runs is 5 sets of 4, so \(5 \times 3 = 15\) passes. Adding 16 to both would give 19 passes, a different game plan.'''
+en = [
+  '20 running plays is 5 sets of 4, because \(20 \div 4 = 5\).',
+  'Each set has 3 passing plays, so \(5 \times 3 = {}\) passing plays. Adding 16 to both would give 19 passing plays, a different game plan.',
+]
 
 [problem.work]
 en = "Write the ratio as a fraction with n for the unknown, then find the multiplier."
@@ -86,6 +88,11 @@ en = [
   "What do you multiply 3 by to get 18? Multiply the sprints by the same number.",
   "18 is 6 times 3, so the sprints are 6 times 2.",
 ]
+[problem.solution]
+en = [
+  '18 catching drills is 6 sets of 3, because \(18 \div 3 = 6\).',
+  'Each set has 2 sprints, so \(6 \times 2 = {}\) sprints.',
+]
 
 [problem.work]
 en = "Make a ratio table and write the multiplier you used."
@@ -109,6 +116,11 @@ en = [
   "This time the number of tries gets smaller. Are you multiplying or dividing?",
   "16 tries became 4 tries. What was 16 divided by?",
   "The tries were divided by 4, so divide the 12 field goals by 4 too.",
+]
+[problem.solution]
+en = [
+  "16 tries divided by 4 is 4 tries.",
+  'Divide the field goals by 4 too: \(12 \div 4 = {}\) field goals.',
 ]
 
 [problem.work]
@@ -140,9 +152,11 @@ en = [
   "Find how many yards Malik gains on 1 carry.",
   "He gains 7 yards on each carry. How many yards is that for 10 carries?",
 ]
-
 [problem.solution]
-en = '''42 yards on 6 carries is 7 yards per carry. 10 carries x 7 yards = 70 yards. Adding 4 carries and 4 yards would give 46, far too few.'''
+en = [
+  '42 yards on 6 carries is \(42 \div 6 = 7\) yards on each carry.',
+  'For 10 carries: \(10 \times 7 = {}\) yards. Adding 4 carries and 4 yards would give 46, far too few.',
+]
 
 [problem.work]
 en = "Find the yards for one carry first, then for 10 carries."
@@ -168,9 +182,13 @@ en = [
   "Find a number of passes that both 30 and 35 go into, and scale each quarterback up to it.",
   "Out of 210 passes, Lila would complete 126 and Omar 120.",
 ]
-
 [problem.solution]
-en = "18/30 = 6/10 and 20/35 = 4/7. Scaled to 210 passes: Lila 126, Omar 120, so Lila's rate is better even though Omar completed more passes."
+en = [
+  "Compare the two over the same number of passes. 210 is a multiple of both 30 and 35.",
+  'Lila: 30 passes times 7 is 210, so she would complete \(18 \times 7 = 126\).',
+  'Omar: 35 passes times 6 is 210, so he would complete \(20 \times 6 = 120\).',
+  "126 is more than 120, so {} has the better rate, even though Omar completed more passes.",
+]
 
 [problem.work]
 en = "Compare both quarterbacks out of the same number of passes."
@@ -202,9 +220,13 @@ en = [
   "The running bar is 2 boxes longer than the passing bar. Those 2 boxes are the 24 extra plays.",
   "Each box is 12 plays. How many boxes are there in all?",
 ]
-
 [problem.solution]
-en = '''2 boxes = 24 plays, so 1 box = 12. All 8 boxes: \(8 \times 12 = 96\) plays (60 running, 36 passing).'''
+en = [
+  "Draw 5 equal boxes for the running plays and 3 for the passing plays.",
+  'Running has \(5 - 3 = 2\) more boxes, and those 2 boxes are the 24 extra plays.',
+  'So 1 box is \(24 \div 2 = 12\) plays.',
+  'There are \(5 + 3 = 8\) boxes in all: \(8 \times 12 = {}\) plays (60 running and 36 passing).',
+]
 
 [problem.work]
 en = "Draw a tape diagram: 5 equal boxes for running plays and 3 for passing plays."

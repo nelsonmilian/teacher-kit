@@ -31,8 +31,10 @@ def test_a_sample_with_a_lesson_opens_on_it(tmp_path):
     assert "window.KIT_LESSON = async function" in (tmp_path / "football-game-plan.html").read_text(encoding="utf-8")
 
 
-def test_the_front_page_counts_the_answers(tmp_path):
-    total = sum(len(pack_file.load(sample / "pack.toml")["problem"]) for sample in SAMPLES)
+def test_the_front_page_counts_the_answers_a_program_checks_and_not_the_open_problems(tmp_path):
+    problems = [problem for sample in SAMPLES for problem in pack_file.load(sample / "pack.toml")["problem"]]
+    assert any(problem.get("open") for problem in problems), "a sample shows an open problem"
+    total = sum(1 for problem in problems if not problem.get("open"))
     assert build_site.build(ROOT / "samples", tmp_path) == total
     assert f"{total} answers" in (tmp_path / "index.html").read_text(encoding="utf-8")
 

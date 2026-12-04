@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "teacher-kit",
-  "version": "0.19.0",
+  "version": "0.20.0",
   "description": "Teacher Kit helps teachers plan lessons and create classroom materials. Its math component covers grades 3 through high school with checked worksheets and answer keys, optional animated lessons, and a map of Florida B.E.S.T. standards.",
   "author": {
     "name": "Nelson Milian"

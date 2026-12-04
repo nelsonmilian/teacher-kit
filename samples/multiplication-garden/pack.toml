@@ -49,6 +49,11 @@ en = "carrot plants"
 en = "A garden bed has 2 rows with 7 carrot plants in each row. How many carrot plants are there?"
 [problem.hints]
 en = ["Draw the 2 rows. How many plants go in each row?", "Count one row, then count on by the same number for the next row.", "2 rows of 7 is 7 + 7."]
+[problem.solution]
+en = [
+  '2 rows of 7 is \(7 + 7\).',
+  '\(2 \times 7 = {}\) carrot plants.',
+]
 [problem.work]
 en = "Draw the rows of plants and write the multiplication."
 
@@ -66,6 +71,11 @@ en = "pepper plants"
 en = "There are 5 rows of pepper plants, with 3 plants in each row. How many pepper plants are there?"
 [problem.hints]
 en = ["Which number tells how many rows? Which tells how many are in each row?", "Count by threes, one row at a time.", "5 rows of 3: 3, 6, 9, 12, ..."]
+[problem.solution]
+en = [
+  "Count by 3s, once for each of the 5 rows: 3, 6, 9, 12, 15.",
+  '\(5 \times 3 = {}\) pepper plants.',
+]
 [problem.work]
 en = "Count by threes and write each number you say."
 
@@ -83,6 +93,11 @@ en = "seeds"
 en = "A seed tray has 4 rows with 8 cups in each row. One seed goes in every cup. How many seeds are needed?"
 [problem.hints]
 en = ["Every row has the same number of cups.", "Add 8 for each row: 8, 16, ...", "4 rows of 8 is 8 + 8 + 8 + 8."]
+[problem.solution]
+en = [
+  '4 rows of 8 cups is \(8 + 8 + 8 + 8\). That is 16 and 16.',
+  'One seed goes in every cup, so \(4 \times 8 = {}\) seeds are needed.',
+]
 [problem.work]
 en = "Write the repeated addition, then the multiplication."
 
@@ -100,6 +115,12 @@ return marco.gt(ana) ? "Marco" : ana.gt(marco) ? "Ana" : "Same";
 en = "Marco plants 6 rows of sunflowers with 4 in each row. Ana plants 4 rows with 6 in each row. Who plants more sunflowers? Answer Marco, Ana or Same."
 [problem.hints]
 en = ["Draw Marco's garden: 6 rows, 4 in each row.", "Count Marco's by fours and Ana's by sixes.", "Turn Ana's garden on its side. What do you see?"]
+[problem.solution]
+en = [
+  'Marco plants \(6 \times 4 = 24\) sunflowers.',
+  'Ana plants \(4 \times 6 = 24\) sunflowers.',
+  "Turn Ana's garden on its side and it looks like Marco's. The rows and the columns swap, and the number of sunflowers does not change. The answer is {}.",
+]
 [problem.work]
 en = "Draw both gardens and write a multiplication for each."
 
@@ -117,6 +138,11 @@ en = "lettuces"
 en = "A school garden has 3 beds. Each bed has 2 rows with 5 lettuces in each row. How many lettuces are there in all?"
 [problem.hints]
 en = ["Start with one bed. How many lettuces are in it?", "One bed is 2 rows of 5.", "There are 3 beds, each with the same number of lettuces."]
+[problem.solution]
+en = [
+  'One bed has 2 rows of 5: \(2 \times 5 = 10\) lettuces.',
+  'There are 3 beds like it: \(3 \times 10 = {}\) lettuces.',
+]
 [problem.work]
 en = "Find the lettuces in one bed first, then in all 3 beds."
 
@@ -140,5 +166,11 @@ en = "rows"
 en = "A gardener has 36 tulip bulbs. She plants them in equal rows of 9, with none left over. How many rows does she plant?"
 [problem.hints]
 en = ["Each row uses 9 bulbs.", "Count by nines until you reach 36. How many nines did you count?", "What number times 9 is 36?"]
+[problem.solution]
+en = [
+  "Every row has 9 bulbs and all 36 are used, so ask: what number times 9 is 36?",
+  "Count by 9s: 9, 18, 27, 36. That is 4 nines.",
+  '\(36 \div 9 = {}\) rows.',
+]
 [problem.work]
 en = "Count by nines and draw a row for each nine."

@@ -22,7 +22,7 @@ from pack_file import PackError
 HERE = Path(__file__).resolve().parent
 # Inside the plugin the web files sit next to this script; in the repository they are in web/.
 WEB = HERE / "web" if (HERE / "web").exists() else HERE.parent / "web"
-PARTS = ("core.js", "themes.js", "pages.js", "typeset.js", "checks.js", "lesson.js", "stage.js")
+PARTS = ("core.js", "themes.js", "figures.js", "pages.js", "typeset.js", "checks.js", "lesson.js", "stage.js")
 FONTS = "https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600&display=swap"
 _LESSON = re.compile(r"^\s*export\s+default\s+async\s+function\s+lesson\s*\(\s*k\s*,\s*M\s*\)", re.M)
 _STORY = re.compile(r"^\s*export\s+default\s+function\s+story\s*\(\s*S\s*\)", re.M)

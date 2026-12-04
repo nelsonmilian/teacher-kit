@@ -71,8 +71,11 @@ en = ["How many groups of 3 eggs are in 9 eggs?", "Each group of 3 eggs needs it
 [problem.work]                     # what work to show, printed above the grid
 en = "Make a ratio table and write the multiplier you used."
 
-[problem.solution]                 # optional: one way to solve it, for the key
-en = '9 eggs is 3 groups of 3 eggs. Each group takes 2 cups, so \(3 \times 2 = 6\) cups.'
+[problem.solution]                 # one way to solve it, step by step, for the key. Every checked problem has one
+en = [
+  '9 eggs is 3 groups of 3 eggs, because \(9 \div 3 = 3\).',
+  'Each group takes 2 cups of flour, so \(3 \times 2 = {}\) cups.',      # {}: the key prints the checked answer here
+]
 
 [[problem]]
 id = "p2"
@@ -89,6 +92,11 @@ en = "A big batch of the same recipe uses 8 cups of flour. How many eggs go in i
 en = ["How many groups of 2 cups are in 8 cups?", "Each group of 2 cups needs its own 3 eggs.", "There are 4 groups. What is 4 groups of 3 eggs?"]
 [problem.work]
 en = "Make a ratio table from 2 cups and 3 eggs up to 8 cups."
+[problem.solution]
+en = [
+  '8 cups is 4 groups of 2 cups, because \(8 \div 2 = 4\).',
+  'Each group takes 3 eggs, so \(4 \times 3 = {}\) eggs. Adding 6 to both would give 9 eggs, too few for the flour.',
+]
 
 [[problem]]
 id = "p3"
@@ -108,6 +116,13 @@ en = "Rosa's batter uses 4 cups of flour for 6 eggs. Theo's uses 5 cups of flour
 en = ["More flour in all does not mean more flour for each egg.", "Make both recipes for the same number of eggs.", "For 24 eggs, Rosa needs 16 cups. How many does Theo need?"]
 [problem.work]
 en = "Scale both recipes to the same number of eggs, then compare the flour."
+[problem.solution]
+en = [
+  "Make both recipes for 24 eggs, which is a multiple of both 6 and 8.",
+  'Rosa: 6 eggs times 4 is 24, so she needs \(4 \times 4 = 16\) cups of flour.',
+  'Theo: 8 eggs times 3 is 24, so he needs \(5 \times 3 = 15\) cups of flour.',
+  "For the same number of eggs, {} uses more flour.",
+]
 ```
 
 ## Languages
@@ -148,6 +163,8 @@ challenge = "Defi"
 score = "Pwen"
 theme = "Klasik"                   # the look's name, unless the theme names it
 trap = "Ak erè a"                  # on the key, before the answer the gap gives
+lookFor = "Sa pou w chèche"        # these two only when the pack has an open problem: the heading on the key,
+notChecked = "Pa gen pwogram ki ka verifye repons sa a. Li rezònman elèv la."   # and the sentence under it
 ```
 
 Write each language as a fluent teacher in it would: natural classroom language, the same numbers and
@@ -202,7 +219,7 @@ down, as with checks.
 
 ## Show what is wanted
 
-The worksheet always shows students what work is wanted. Two parts of every pack do that:
+The worksheet shows students what work is wanted. Two parts of a pack do that:
 
 - **`[example]`, the worked example** at the top of the worksheet: a problem like the others, solved
   step by step with the method the lesson teaches, two to five steps, ending in its answer. Its
@@ -212,10 +229,103 @@ The worksheet always shows students what work is wanted. Two parts of every pack
   ratio table", "Draw a tape diagram" or "Write the percent as a fraction first". Ask for the work
   that shows whether the gap has closed.
 
-## Pictures of boxes
+A sheet for trying a problem before being shown how has no worked example. When the teacher wants that, write
+`example = false` with the pack's own settings, before the first table, and leave `[example]` out. A pack that
+has neither is refused, so that a missing example is a choice and not an oversight.
 
-A problem about a box, a rectangular prism, should show it. Give the measurements and the page draws it on the
-worksheet beside the space to work in, and on the key beside the answer. The worked example takes one too.
+## One way to solve it
+
+Every problem with an answer has a solution for the key: `[problem.solution]`, one to eight steps in each
+language. The key prints it under the hints, numbered. The worksheet never shows it.
+
+The hints and the solution do different jobs. A hint is what to say to a student who is stuck, and it never gives
+the answer. The solution is the whole working, written for the teacher, so that a wrong response can be compared
+with it line by line.
+
+- Write one move in each step, with its numbers: what is done and what it gives.
+- Use the method the pack teaches, the one the worked example and the hints use.
+- Where the problem asks for a list or a count, write the list out.
+- The last step states the answer, and it states it as `{}`. The key prints the checked answer there, in the form
+  it prints it everywhere else but without its unit, so the solution cannot end on a different answer. Write the
+  unit after it yourself: `'so \(5 \times 3 = {}\) scoops of blue.'`
+- In the words, and in math that ends `= {}`, the answer is printed in the accent colour. Anywhere else in math
+  it is written in place: `\sqrt{}` is the root of the answer.
+- In a pack aimed at a gap, the last step can go on to say what the gap would give and why that cannot be right.
+
+No program reads the steps before the answer. Work each line out, and check that the steps lead to the answer the
+`check` returns. An open problem has no `solution`: its `look_for` lines do that job.
+
+## A solution to study, finish or correct
+
+A problem can show a solution on the sheet, under its text. Give it `steps`, one to eight lines in each language:
+
+```
+[problem.steps]
+en = [
+  "3 fifths and 4 fifths are ___ fifths.",
+  "7 fifths is 1 whole and ___ fifths.",
+]
+```
+
+Three or more underscores are a blank to write on. That gives three kinds of problem:
+
+- **A solution to study.** Every step is there. The problem asks about it: an open problem can ask why a step is
+  allowed, or a checked one can ask for the same method on new numbers.
+- **A solution to finish.** Some steps have blanks. Later problems can leave more blank.
+- **A solution to correct.** One step is wrong. The text says plainly that the work has a mistake, and asks where
+  it is or what the right answer is. Its form is `mistake`.
+
+The key prints the same steps. When they have blanks or a mistake, give the key the finished solution too, so the
+teacher sees what goes in each blank or how the wrong step should read. `key_steps` has the same form as `steps`,
+with no blank left in it, and the key prints it in place of `steps`:
+
+```
+[problem.key_steps]
+en = [
+  "3 fifths and 4 fifths are 7 fifths.",
+  "7 fifths is 1 whole and 2 fifths.",
+]
+```
+
+No program reads `steps` or `key_steps`. Work each line out, and make the last line agree with the problem's `check`.
+
+## Open problems
+
+Some questions have no one answer a program can work out: explain why, draw one, give an example of your own, say
+whether something is always true. Mark such a problem `open = true`. It has no `answer`, `check`, `cross_check`,
+`trap`, `show_as` or `unit`. It has `look_for` in their place: one to four lines in each language saying what a
+strong response shows. Everything else is as for any problem: `id`, `level`, `form`, text, three hints, a `work`
+line, and a `figure` or `steps` if wanted.
+
+```
+[[problem]]
+id = "p5"
+level = "stretch"
+form = "always"
+open = true
+
+[problem.text]
+en = "Is the sum of two fractions always more than each of them? Explain how you know."
+
+[problem.look_for]
+en = [
+  "Tries more than one pair of fractions.",
+  "Says that adding an amount more than zero always makes more.",
+]
+```
+
+On the worksheet an open problem gets more room and no answer line. On the key it gets its `look_for` lines and a
+sentence saying that no program checked it. The Checks tab lists it as open, and it is not counted among the
+answers confirmed. `look_for` is your own writing: say so when you hand the pack over. A trap needs an answer, so
+in a pack with `[focus]` the two problems with traps are checked ones.
+
+## Pictures
+
+A problem about something that can be seen can show it. Give the numbers and the page draws the picture: on the
+worksheet, on the key and in the worked example. Nobody draws it by hand. A problem takes one `figure`. A narrow
+picture sits beside the space to work in, and a wide one, such as a number line, goes above it.
+
+**A box**, a rectangular prism.
 
 ```
 figure = { box = [5, 2, 3] }                      # [length, width, height], whole numbers from 1 to 20
@@ -224,11 +334,103 @@ figure = { box = [5, 3, 4], fill = "layer" }      # only the bottom layer of uni
 figure = { box = [4, 3, "?"], fill = "layer" }    # the height is what the problem asks for: drawn open
 ```
 
-Put `figure` with the problem's own settings, before `[problem.text]` and the other tables, and use the numbers
-the text and the check use. Never let a picture give the answer away: write `"?"` for a height the problem asks
-for, and leave the picture out when any box drawn would be an answer ("how many different boxes can you build?").
+**A flat shape**, from its corners in order round the shape. A corner is `[across, up]`, each from 0 to 24, in
+whole numbers or halves. The shape is drawn to scale.
 
-Boxes are the only pictures the page draws for a problem.
+```
+figure = { shape = [[0, 0], [6, 0], [6, 2], [4, 2], [4, 5], [0, 5]], grid = true }       # on unit squares to count
+figure = { shape = [[0, 0], [6, 0], [6, 4], [0, 4]], sides = ["6 cm", "4 cm", "", ""] }  # a label for each side
+figure = { shape = [[0, 0], [5, 0], [5, 3], [0, 3]], sides = ["5 m", "?", "", ""] }      # "?" for the side asked for
+figure = { shape = [[0, 0], [8, 0], [3, 4]], sides = ["8 cm", "", ""], dashed = [[3, 0, 3, 4, "4 cm"]] }   # a height
+```
+
+`sides` gives one label for every side, starting with the side from the first corner to the second; `""` leaves a
+side bare. `dashed` adds up to four dashed lines, each `[across, up, across, up]` with a label if wanted: a height,
+or the cut that splits a shape into two. On a `grid` a student can count any length, so leave the grid off when a
+length is what the problem asks for.
+
+**A number line.**
+
+```
+figure = { line = [0, 2], step = "1/4", labels = [0, 1, 2] }                      # a tick every quarter, three numbered
+figure = { line = [-5, 5] }                                                       # a tick at each whole number
+figure = { line = [0, 1], step = "0.1", labels = "all" }                          # every tick numbered
+figure = { line = [0, 2], step = "1/4", labels = [0, 1, 2], points = ["3/4", ["1 1/2", "A"]] }   # two dots, one named
+figure = { line = [0, 10], labels = "all", hops = [[2, 5, "+3"], [5, 4, "-1"]] }  # arcs from one number to another
+```
+
+Write a number on a line as a whole number, or in quotes as `"3/4"`, `"1 1/2"` or `"0.25"`, so that it is read
+exactly. `step` is how far apart the ticks are (1 when left out) and cuts the line into at most 40 steps. `labels`
+lists the ticks to number, and each prints as it is written, so `"2/4"` stays 2/4. Left out, the two ends are
+numbered. `points` is up to 6 dots, each a number or `[number, name]`. `hops` is up to 12 arcs, each `[from, to]`
+with a label if wanted.
+
+**A strip diagram**, also called a tape diagram or a bar model.
+
+```
+figure = { strip = [{ parts = [[12, "12"], [18, "?"]], total = "30" }] }
+figure = { strip = [{ name = "flour", parts = [[2, "2"], [2, "2"]], total = "4" }, { name = "eggs", parts = [[3, "3"], [3, "?"]] }] }
+```
+
+One to three rows of 1 to 12 parts. A part is `[size, label]`. The size sets how long the part is drawn and is not
+printed. Every row is drawn to one scale, so two rows can be compared. `name` goes at the left of its row, and
+`total` over a bracket above it.
+
+**A shaded fraction**, on a bar or a circle cut into equal parts.
+
+```
+figure = { shaded = "3/5" }                    # a bar in 5 equal parts, 3 of them shaded
+figure = { shaded = "3/8", as = "circle" }     # 3 of 8 slices
+figure = { shaded = "7/4" }                    # more than one whole runs on into a second bar; at most 4 wholes
+figure = { shaded = ["1/2", "2/4"] }           # up to four, one under the other on wholes of one size, to compare
+figure = { shaded = "0/8" }                    # nothing shaded: the student does the shading
+```
+
+A whole has at most 24 parts.
+
+**A table.**
+
+```
+figure = { table = [["cups", 2, 4, 6], ["eggs", 3, 6, "?"]] }                  # names down the left side
+figure = { table = [["x", "y"], [1, 4], [2, 8], [3, ""]], headers = "top" }    # names across the top
+```
+
+2 to 6 rows of 2 to 10 cells. `""` is an empty cell for the student to fill in. A fraction in a cell is typeset.
+
+**The picture on the key.** When the work a problem asks for is a picture to finish or to draw, give the key the
+finished one, so the teacher sees how the work should look. `key_figure` takes any picture `figure` takes, and the
+key draws it in place of the worksheet's. A problem with no `figure` can still have one, for a picture the student
+draws from nothing.
+
+```
+figure = { shaded = ["0/5", "0/5"] }                                               # the worksheet: two bars to shade
+key_figure = { shaded = ["3/5", "4/5"] }                                           # the key: shaded as it should be
+key_figure = { table = [["cups", 2, 4, 6], ["eggs", 3, 6, "{}"]] }                 # the empty cell, filled in
+key_figure = { line = [0, 2], step = "1/4", labels = [0, 1, 2], hops = [["3/4", "1 1/4", "+1/2"]], points = [["1 1/4", "{}"]] }
+key_figure = { strip = [{ parts = [[3, "3"], [3, "3"], [3, "3"]], total = { en = "{} eggs", es = "{} huevos" } }] }
+```
+
+`{}` in a label is where the answer goes. The key prints the checked answer there, in the form it prints it
+everywhere else but without its unit, and in the accent colour. Use it wherever the answer itself shows in the
+picture, so that the picture cannot disagree with the key. Every other label of a `key_figure` is your own
+writing, and no program checks it. `{}` is refused in a worksheet's `figure`, and in the `key_figure` of an open
+problem, which has no checked answer.
+
+Put `figure` with the problem's own settings, before `[problem.text]` and the other tables, and use the numbers
+the text and the check use. No program compares a picture with its problem, so read the two against each other.
+Never let a picture give the answer away: write `"?"` where the answer would be printed, and leave the picture out
+when any picture drawn would be an answer ("how many different boxes can you build?").
+
+A label is a few characters: 12 on a shape, a line or a strip, 16 for a row's name or total, 30 in a table. A
+number, a letter or `"?"` reads the same in every language. Give words in each of the pack's languages, and each
+sheet prints its own:
+
+```
+figure = { table = [[{ en = "cups", es = "tazas" }, 2, 4], [{ en = "eggs", es = "huevos" }, 3, "?"]] }
+```
+
+These are all the pictures the page draws for a problem. It draws no graph on axes, no angle, no circle with its
+radius and no picture of a thing such as a coin or a clock. Do not promise one.
 
 ## Math in the text
 
@@ -263,14 +465,22 @@ A check is JavaScript that **works the answer out** from the numbers in the prob
 
 ## Rules the page and the scripts enforce
 
-- Every problem needs `id`, `level`, `form`, `answer` and `check`. Ids must differ.
+- Every problem needs `id`, `level` and `form`, and `answer` and `check` unless it is open. Ids must differ.
+- An open problem (`open = true`) needs `look_for` and may not have an answer, a check, a trap, `show_as` or `unit`.
 - A set uses at least three different forms, or one per problem when it has fewer than three.
 - A pack with `[focus]` has a problem at each level, and at least two problems with a trap.
   Every trap gives a different answer from the right one.
 - Every problem has text, a `work` line and exactly three hints in each of the pack's languages.
+- Every problem with an answer has a `solution` of one to eight steps in each language, and its last step has
+  `{}` where the answer goes. An open problem has none.
 - The pack has a worked example with text and two to five steps in each language, and its answer checks.
-- `langs` is one or two language codes. A language other than English or Spanish has a complete `[words.<code>]` table.
+  Or it says `example = false`.
+- A problem's `steps` are one to eight lines in each language. Its `key_steps`, if it has them, are the same,
+  go with `steps`, and have no blank left in them.
+- `langs` is one or two language codes. A language other than English or Spanish has a complete `[words.<code>]`
+  table, with `lookFor` and `notChecked` as well when the pack has an open problem.
 - `benchmarks` may only hold codes from the kit's map.
+- A `figure` or a `key_figure` names one picture the kit draws, with numbers in the ranges the Pictures section gives.
 - `theme` is one of the ready-made looks (`classic`, `football`, `soccer`), or a `[theme]` table for
   any interest, as `reference/themes.md` shows. Its picture may only use simple shapes.
 - The key prints the answer from the checked value in the form `show_as` asks for. If the value
@@ -286,6 +496,8 @@ A check is JavaScript that **works the answer out** from the numbers in the prob
   answers, rewrite it. The checker confirms the arithmetic, not the wording.
 - **Hints never give the answer.** Hint 1 points at what to notice. Hint 2 names a first step.
   Hint 3 leaves only the last step.
+- **The solution shows all the work.** A teacher reading it should not have to work anything out. Only the
+  answer at its end is checked by a program, so every step before it is yours to get right.
 - **No real people.** Use invented first names, varied, with no stereotypes. Never a student's name.
 - **A theme is a world, not a costume.** If the pack has a theme, every problem happens in that
   world and every fact in it is true. `reference/themes.md` has the facts for each built-in theme.

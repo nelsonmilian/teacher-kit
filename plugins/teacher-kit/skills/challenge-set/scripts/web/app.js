@@ -144,7 +144,7 @@
       parts.push('<ul class="kit-list">' + checks.map(function (r) {
         var trap = r.ok && r.trap !== undefined ? "; the gap gives " + Pages.esc(r.trap) : "";
         return '<li class="' + (r.ok ? "ok" : "bad") + '"><b>' + Pages.esc(r.id) + "</b>" + formOf(r.id) + " " +
-          (r.ok ? "confirmed" + trap : Pages.esc(r.notes.join(" "))) + "</li>";
+          (r.open ? "open: no answer to check, the teacher reads the response" : r.ok ? "confirmed" + trap : Pages.esc(r.notes.join(" "))) + "</li>";
       }).join("") + "</ul>");
     }
     if (lessonFn && player) {

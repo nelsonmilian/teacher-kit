@@ -49,6 +49,8 @@ Set `level = "challenge"` on every problem, or use `stretch` for one or two to w
 
 Hints matter here more than anywhere. Hint 1 points at what to notice. Hint 2 suggests a way to organise the work. Hint 3 leaves the last step. None gives the answer.
 
+The key shows how each problem is solved: give every problem a solution (`[problem.solution]`), the whole working step by step. Where a problem counts cases, list every case. End the last step on `{}`: the key prints the checked answer there. Work every step out, because only that answer is checked by a program.
+
 ## 4. Check it two ways
 
 Every `challenge` problem needs a `check` and a `cross_check` that reach the answer by different methods. The most trustworthy second method is to have code try every case.
@@ -70,4 +72,4 @@ The page holds the worksheet, the answer key and a Checks tab, and prints from a
 
 ## 6. Hand over
 
-List the files. Then say what code checked (every answer, two ways, each time the page opens) and what it did not (the wording, the language, and whether a problem happens to resemble a published one). Ask the teacher to read each problem before using it. Say which languages you wrote that no fluent speaker has read yet. For a language the kit does not ship, that includes the words the sheet prints (Name, Answer, the level names).
+List the files. Then say what code checked (every answer, two ways, each time the page opens) and what it did not (the wording, the language, the steps of each solution before its answer, and whether a problem happens to resemble a published one). Ask the teacher to read each problem before using it. Say which languages you wrote that no fluent speaker has read yet. For a language the kit does not ship, that includes the words the sheet prints (Name, Answer, the level names).

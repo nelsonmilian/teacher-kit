@@ -25,7 +25,7 @@ import privacy_scan
 HERE = Path(__file__).resolve().parent
 REFERENCE = HERE.parent / "reference"
 WEB = HERE / "web" if (HERE / "web").exists() else HERE.parent / "web"
-PARTS = ("core.js", "themes.js", "pages.js", "typeset.js", "checks.js", "plan.js")
+PARTS = ("core.js", "themes.js", "figures.js", "pages.js", "typeset.js", "checks.js", "plan.js")
 FONTS = "https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600&display=swap"
 _CODE = re.compile(r"^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$")
 WHO = {"class": ("A class", "Una clase"), "group": ("A small group", "Un grupo pequeño"), "one": ("One student", "Un estudiante")}

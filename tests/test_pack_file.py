@@ -1,4 +1,7 @@
 """Before a page is built, the pack file itself is checked: everything a page needs is there and well formed."""
+import re
+from pathlib import Path
+
 import pytest
 
 import pack_file
@@ -29,6 +32,9 @@ es = "Maya corrió 3/5 de milla y luego 4/5."
 [problem.hints]
 en = ["A.", "B.", "C."]
 es = ["A.", "B.", "C."]
+[problem.solution]
+en = ["3 fifths and 4 fifths are 7 fifths.", "7 fifths is 1 whole and 2 fifths: {} miles."]
+es = ["3 quintos y 4 quintos son 7 quintos.", "7 quintos es 1 entero y 2 quintos: {} millas."]
 [problem.work]
 en = "Draw both distances on one bar of fifths."
 es = "Dibuja las dos distancias en una barra de quintos."
@@ -166,6 +172,8 @@ check = "return F(3, 5).add(F(4, 5));"
 ht = "Maya kouri 3/5 mil, apre sa 4/5 mil."
 [problem.hints]
 ht = ["A.", "B.", "C."]
+[problem.solution]
+ht = ["3 senkyèm ak 4 senkyèm fè 7 senkyèm.", "7 senkyèm se {} mil."]
 [problem.work]
 ht = "Desine de distans yo sou yon sèl ba senkyèm."
 """
@@ -224,7 +232,7 @@ def test_python_and_the_page_agree_on_the_words_a_sheet_prints():
     script = ("require('./web/core.js'); require('./web/themes.js'); const P = require('./web/pages.js');"
               "console.log(JSON.stringify(Object.keys(P.WORDS.en).sort()))")
     done = subprocess.run(["node", "-e", script], cwd=root, capture_output=True, text=True, check=True)
-    assert json.loads(done.stdout) == sorted(pack_file.WORDS)
+    assert json.loads(done.stdout) == sorted(pack_file.WORDS + pack_file.WORDS_OPEN)
 
 
 def test_a_teachers_theme_named_in_one_language_is_refused_for_a_two_language_pack(tmp_path):
@@ -249,7 +257,8 @@ def pack_of(*problems, focus=True):
         body += (f'[[problem]]\nid = "p{number}"\nlevel = "{level}"\nform = "{form}"\nanswer = "1 2/5"\n'
                  'check = "return F(3, 5).add(F(4, 5));"\n' + (f'trap = "{trap}"\n' if trap else "") +
                  '[problem.text]\nen = "Maya ran 3/5 of a mile and then 4/5 of a mile."\n'
-                 '[problem.hints]\nen = ["A.", "B.", "C."]\n[problem.work]\nen = "Draw both on one bar of fifths."\n')
+                 '[problem.hints]\nen = ["A.", "B.", "C."]\n[problem.solution]\nen = ["7 fifths is {} miles."]\n'
+                 '[problem.work]\nen = "Draw both on one bar of fifths."\n')
     return only_english(body)
 
 
@@ -327,11 +336,9 @@ def test_a_box_picture_is_accepted(tmp_path, figure):
     ('{ box = [4, 3, 21] }', "three"),
     ('{ box = [4, 3.5, 2] }', "three"),
     ('{ box = ["?", 3, 2] }', "three"),
-    ('{ fill = "full" }', "three"),
     ('{ box = [4, 3, 2], fill = "water" }', "empty, layer or full"),
     ('{ box = [4, 3, "?"], fill = "full" }', "show the answer"),
     ('{ box = [4, 3, 2], colour = "red" }', "box and fill"),
-    ('"a box"', "box and fill"),
 ])
 def test_a_broken_box_picture_is_refused_with_a_reason(tmp_path, figure, message):
     with pytest.raises(pack_file.PackError, match=message):
@@ -342,3 +349,330 @@ def test_the_worked_examples_box_picture_is_checked_too(tmp_path):
     body = GOOD.replace('answer = "1"\n', 'answer = "1"\nfigure = { box = [4, 3] }\n')
     with pytest.raises(pack_file.PackError, match="The worked example.*three"):
         pack_file.load(write(tmp_path, body))
+
+
+# Other pictures: a flat shape, a number line, a strip diagram, a shaded fraction and a table. Each is given by its
+# numbers and drawn by the page, like the box.
+STRIP = '{ strip = [{ name = "flour", parts = [[2, "2"], [2, "2"]], total = "4" }, { name = "eggs", parts = [[3, "3"], [3, "?"]] }] }'
+
+
+@pytest.mark.parametrize("figure, kind", [
+    ('{ shape = [[0, 0], [6, 0], [6, 2], [4, 2], [4, 5], [0, 5]], grid = true }', "shape"),
+    ('{ shape = [[0, 0], [8, 0], [3, 4]], sides = ["8 cm", "", ""], dashed = [[3, 0, 3, 4, "4 cm"]] }', "shape"),
+    ('{ shape = [[0, 0], [4.5, 0], [4.5, 3], [0, 3]], sides = [4.5, "?", "", ""] }', "shape"),
+    ('{ line = [0, 2], step = "1/4", labels = [0, 1, 2], points = ["3/4", ["1 1/2", "A"]] }', "line"),
+    ('{ line = [-5, 5] }', "line"),
+    ('{ line = [0, 1], step = "0.1", labels = "all", hops = [["0.2", "0.5", "+0.3"], ["0.5", "0.4"]] }', "line"),
+    (STRIP, "strip"),
+    ('{ strip = [{ parts = [[12, "12"], [18, "?"]], total = "30" }] }', "strip"),
+    ('{ shaded = "3/5" }', "shaded"),
+    ('{ shaded = ["1/2", "2/4", "7/4"], as = "circle" }', "shaded"),
+    ('{ shaded = "0/8" }', "shaded"),
+    ('{ table = [["cups", 2, 4, "?"], ["eggs", 3, 6, 9]] }', "table"),
+    ('{ table = [["x", "y"], [1, "3/4"], [2, "?"]], headers = "top" }', "table"),
+])
+def test_a_picture_of_each_other_kind_is_accepted(tmp_path, figure, kind):
+    assert kind in pack_file.load(write(tmp_path, with_box(figure)))["problem"][0]["figure"]
+
+
+@pytest.mark.parametrize("figure, message", [
+    ('"a box"', "names one picture"),
+    ('{ fill = "full" }', "names one picture"),
+    ('{ box = [4, 3, 2], shaded = "1/2" }', "names one picture"),
+    ('{ shape = [[0, 0], [6, 0]] }', "3 to 12 corners"),
+    ('{ shape = [[0, 0], [3, 0], [6, 0]] }', "encloses nothing"),
+    ('{ shape = [[0, 0], [30, 0], [0, 5]] }', "from 0 to 24"),
+    ('{ shape = [[0, 0], [6.3, 0], [0, 5]] }', "whole numbers or halves"),
+    ('{ shape = [[0, 0], [6, 0], [0, 5]], sides = ["6", "5"] }', "one label for each side"),
+    ('{ shape = [[0, 0], [6, 0], [0, 5]], grid = "yes" }', "grid is true or false"),
+    ('{ shape = [[0, 0], [6, 0], [0, 5]], dashed = [[0, 0, 3]] }', "dashed"),
+    ('{ shape = [[0, 0], [6, 0], [0, 5]], colour = "red" }', "shape, grid, sides and dashed"),
+    ('{ line = [2, 0] }', "the smaller number first"),
+    ('{ line = [0, 1], step = "1/3", labels = ["1/2"] }', "is not on a tick"),
+    ('{ line = [0, 100] }', "at most 40"),
+    ('{ line = [0, 2], step = 0.25 }', "in quotes"),
+    ('{ line = [0, 2], points = [3] }', "between 0 and 2"),
+    ('{ line = [0, 2], hops = [[0, 0]] }', "hop"),
+    ('{ strip = [] }', "one to three rows"),
+    ('{ strip = [{ parts = [] }] }', "1 to 12 parts"),
+    ('{ strip = [{ parts = [[0, "x"]] }] }', "more than 0"),
+    ('{ strip = [{ parts = [[2, "2"]], colour = "red" }] }', "parts, name and total"),
+    ('{ shaded = "3/0" }', "such as"),
+    ('{ shaded = "30/5" }', "at most 4 wholes"),
+    ('{ shaded = "3/5", as = "star" }', "bar or circle"),
+    ('{ table = [["x", 1]] }', "2 to 6 rows"),
+    ('{ table = [["x", 1], ["y", 2, 3]] }', "the same number of cells"),
+    ('{ table = [["x", 1], ["y", 2]], headers = "bottom" }', "left or top"),
+    ('{ shape = [[0, 0], [6, 0], [0, 5]], sides = ["a label far too long", "", ""] }', "12 characters"),
+])
+def test_a_broken_picture_of_any_kind_is_refused_with_a_reason(tmp_path, figure, message):
+    with pytest.raises(pack_file.PackError, match=message):
+        pack_file.load(write(tmp_path, with_box(figure)))
+
+
+# Words on a picture can be given in each of the pack's languages, so a two-language pack is not left with one.
+@pytest.mark.parametrize("figure", [
+    '{ table = [[{ en = "cups", es = "tazas" }, 2, 4], [{ en = "eggs", es = "huevos" }, 3, "?"]] }',
+    '{ shape = [[0, 0], [6, 0], [0, 4]], sides = [{ en = "6 feet", es = "6 pies" }, "", ""] }',
+    '{ strip = [{ name = { en = "flour", es = "harina" }, parts = [[2, "2"]], total = { en = "2 cups", es = "2 tazas" } }] }',
+    '{ line = [0, 2], points = [[1, { en = "home", es = "casa" }]], hops = [[0, 1, { en = "1 mile", es = "1 milla" }]] }',
+])
+def test_a_label_on_a_picture_can_be_given_in_each_of_the_packs_languages(tmp_path, figure):
+    assert pack_file.load(write(tmp_path, with_box(figure)))["problem"][0]["figure"]
+
+
+@pytest.mark.parametrize("figure, message", [
+    ('{ table = [[{ en = "cups" }, 2, 4], ["y", 3, "?"]] }', r"in each of the pack's languages.*\bes\b"),
+    ('{ table = [[{ en = "cups", es = 7 }, 2, 4], ["y", 3, "?"]] }', r"in each of the pack's languages.*\bes\b"),
+    ('{ shape = [[0, 0], [6, 0], [0, 4]], sides = [{ en = "6 feet", es = "seis pies de largo" }, "", ""] }', "12 characters"),
+])
+def test_a_label_missing_one_of_the_packs_languages_is_refused(tmp_path, figure, message):
+    with pytest.raises(pack_file.PackError, match=message):
+        pack_file.load(write(tmp_path, with_box(figure)))
+
+
+def pictures_in_the_guide():
+    guide = (Path(pack_file.__file__).resolve().parent.parent / "reference" / "pack-format.md").read_text(encoding="utf-8")
+    section = guide.split("\n## Pictures\n", 1)[1].split("\n## ", 1)[0]
+    return section, re.findall(r"^figure = (\{.*\})(?:\s+#.*)?$", section, re.M)
+
+
+def test_every_picture_the_guide_shows_is_one_the_kit_accepts_and_the_guide_shows_every_kind(tmp_path):
+    section, shown = pictures_in_the_guide()
+    assert len(shown) >= 12, shown
+    kinds = set()
+    for figure in shown:
+        kinds.update(pack_file.load(write(tmp_path, with_box(figure)))["problem"][0]["figure"])
+    assert set(pack_file.PICTURES) <= kinds, set(pack_file.PICTURES) - kinds
+    for kind, settings in pack_file.PICTURES.items():
+        for setting in settings:
+            assert f"`{setting}`" in section or f"{setting} = " in section, f"the guide does not show {setting} of a {kind} picture"
+
+
+def test_python_and_the_page_agree_on_the_pictures_a_pack_can_ask_for():
+    import json
+    import subprocess
+    root = Path(pack_file.__file__).resolve().parent.parent
+    script = "require('./web/core.js'); console.log(JSON.stringify(require('./web/figures.js').KINDS))"
+    done = subprocess.run(["node", "-e", script], cwd=root, capture_output=True, text=True, check=True)
+    assert ["box"] + json.loads(done.stdout) == list(pack_file.PICTURES)
+
+
+# ---------- problems with no single answer, a sheet with no worked example, and a solution shown to study ----------
+
+# An open problem asks for an explanation, a drawing or an example of the student's own. No program can work its
+# answer out, so it has none: the key says what to look for, and the teacher reads the response.
+OPEN = """
+[[problem]]
+id = "p2"
+level = "stretch"
+form = "always"
+open = true
+[problem.text]
+en = "Is the sum of two fractions always more than each of them? Explain how you know."
+es = "¿La suma de dos fracciones siempre es mayor que cada una? Explica cómo lo sabes."
+[problem.look_for]
+en = ["Tries more than one pair of fractions.", "Says that adding an amount more than zero always makes more."]
+es = ["Prueba más de un par de fracciones.", "Dice que sumar una cantidad mayor que cero siempre da más."]
+[problem.hints]
+en = ["A.", "B.", "C."]
+es = ["A.", "B.", "C."]
+[problem.work]
+en = "Use words and a drawing."
+es = "Usa palabras y un dibujo."
+"""
+
+
+def test_an_open_problem_needs_no_answer_and_no_check(tmp_path):
+    pack = pack_file.load(write(tmp_path, GOOD + OPEN))
+    assert pack["problem"][1]["open"] is True and "answer" not in pack["problem"][1]
+
+
+@pytest.mark.parametrize("change, message", [
+    (("open = true\n", 'open = true\nanswer = "yes"\n'), "open.*no answer for a program to work out"),
+    (("open = true\n", 'open = true\ncheck = "return 1 + 1;"\n'), "open.*no answer for a program to work out"),
+    (("open = true\n", "open = true\ntrap = 'return 1 + 1;'\n"), "open.*no answer for a program to work out"),
+    (("open = true\n", 'open = "yes"\n'), "open is true or false"),
+    (("[problem.look_for]\n", "[problem.other]\n"), "look_for"),
+    (('es = ["Prueba más de un par de fracciones.", "Dice que sumar una cantidad mayor que cero siempre da más."]\n', ""), r"look_for.*\bes\b"),
+    (('en = ["Tries more than one pair of fractions.", "Says that adding an amount more than zero always makes more."]', "en = []"), "one to four"),
+])
+def test_a_broken_open_problem_is_refused_with_a_reason(tmp_path, change, message):
+    assert OPEN.count(change[0]) == 1
+    with pytest.raises(pack_file.PackError, match=message):
+        pack_file.load(write(tmp_path, GOOD + OPEN.replace(*change)))
+
+
+def test_a_checked_problem_cannot_carry_what_to_look_for(tmp_path):
+    body = GOOD + '[problem.look_for]\nen = ["Counts fifths."]\nes = ["Cuenta quintos."]\n'
+    with pytest.raises(pack_file.PackError, match="look_for.*open"):
+        pack_file.load(write(tmp_path, body))
+
+
+def test_a_pack_in_another_language_needs_the_words_for_an_open_problem_only_when_it_has_one(tmp_path):
+    ht = "\n".join(re.sub(r"^en = ", "ht = ", line) for line in OPEN.splitlines() if not line.startswith("es = ")) + "\n"
+    with pytest.raises(pack_file.PackError, match=r"missing: lookFor, notChecked"):
+        pack_file.load(write(tmp_path, HAITIAN + ht))
+    words = 'lookFor = "Sa pou w chèche"\nnotChecked = "Pa gen pwogram ki verifye repons sa a."\n'
+    body = HAITIAN.replace('trap = "Ak erè a"\n', 'trap = "Ak erè a"\n' + words) + ht
+    assert pack_file.load(write(tmp_path, body))["problem"][1]["open"] is True
+    assert pack_file.load(write(tmp_path, HAITIAN))                   # and none is needed without one
+
+
+# A sheet for trying a problem before being shown how has no worked example. The pack says so, so it is not an oversight.
+def without_example(body):
+    start, end = body.index("[example]"), body.index("[[problem]]")
+    return body[:start] + body[end:]
+
+
+def test_a_pack_can_say_it_has_no_worked_example(tmp_path):
+    body = without_example(GOOD).replace('langs = ["en", "es"]\n', 'langs = ["en", "es"]\nexample = false\n')
+    assert pack_file.load(write(tmp_path, body))["example"] is False
+
+
+def test_a_pack_that_only_forgets_its_worked_example_is_told_both_ways_out(tmp_path):
+    with pytest.raises(pack_file.PackError, match=r"worked example.*example = false"):
+        pack_file.load(write(tmp_path, without_example(GOOD)))
+    with pytest.raises(pack_file.PackError, match=r"worked example.*example = false"):
+        pack_file.load(write(tmp_path, without_example(GOOD).replace('langs = ["en", "es"]\n', 'langs = ["en", "es"]\nexample = true\n')))
+
+
+# A problem can show a solution on the sheet, for the student to study, finish or correct.
+STEPS = """[problem.steps]
+en = ["3 fifths and 4 fifths are ___ fifths.", "7 fifths is 1 whole and ___ fifths."]
+es = ["3 quintos y 4 quintos son ___ quintos.", "7 quintos es 1 entero y ___ quintos."]
+"""
+
+
+def test_a_problem_can_show_a_solution_to_study_or_finish(tmp_path):
+    assert len(pack_file.load(write(tmp_path, GOOD + STEPS))["problem"][0]["steps"]["en"]) == 2
+
+
+@pytest.mark.parametrize("change, message", [
+    (('es = ["3 quintos y 4 quintos son ___ quintos.", "7 quintos es 1 entero y ___ quintos."]\n', ""), r"steps.*\bes\b"),
+    (('en = ["3 fifths and 4 fifths are ___ fifths.", "7 fifths is 1 whole and ___ fifths."]', "en = []"), "one to eight"),
+    (('en = ["3 fifths and 4 fifths are ___ fifths.", "7 fifths is 1 whole and ___ fifths."]', 'en = "Count."'), "one to eight"),
+])
+def test_a_problems_shown_solution_is_checked(tmp_path, change, message):
+    assert STEPS.count(change[0]) == 1
+    with pytest.raises(pack_file.PackError, match=message):
+        pack_file.load(write(tmp_path, GOOD + STEPS.replace(*change)))
+
+
+def test_the_answer_checker_counts_only_answers_a_program_can_check_and_names_the_open_problems(tmp_path):
+    import subprocess
+    script = Path(pack_file.__file__).with_name("check_answers.mjs")
+    done = subprocess.run(["node", str(script), str(write(tmp_path, GOOD + OPEN))], capture_output=True, text=True)
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert re.search(r"^  open  p2$", done.stdout, re.M), done.stdout
+    assert "2 of 2 answers confirmed. 1 open problem has no answer to check: the teacher reads the response." in done.stdout, done.stdout
+
+
+# ---------- the picture on the key: how the finished work looks ----------
+
+def with_pictures(figure=None, key_figure=None, body=GOOD):
+    lines = "".join(f"{name} = {value}\n" for name, value in (("figure", figure), ("key_figure", key_figure)) if value)
+    return body.replace('answer = "1 2/5"\n', 'answer = "1 2/5"\n' + lines)
+
+
+@pytest.mark.parametrize("figure, key_figure", [
+    ('{ shaded = ["0/5", "0/5"] }', '{ shaded = ["3/5", "4/5"] }'),
+    ('{ table = [["x", 1, ""], ["y", 3, "?"]] }', '{ table = [["x", 1, 2], ["y", 3, "{}"]] }'),
+    (None, '{ line = [0, 2], step = "1/5", labels = [0, 1, 2], points = [["1 2/5", "{}"]] }'),
+    ('{ strip = [{ parts = [[3, "3/5"], [4, "4/5"]], total = "?" }] }',
+     '{ strip = [{ parts = [[3, "3/5"], [4, "4/5"]], total = { en = "{} miles", es = "{} millas" } }] }'),
+])
+def test_a_problem_can_carry_the_finished_picture_for_the_key(tmp_path, figure, key_figure):
+    problem = pack_file.load(write(tmp_path, with_pictures(figure, key_figure)))["problem"][0]
+    assert "key_figure" in problem and ("figure" in problem) == bool(figure)
+
+
+@pytest.mark.parametrize("figure, key_figure, message", [
+    ('{ table = [["x", 1], ["y", "{}"]] }', None, r"\{\} is where the key prints the checked answer.*key_figure"),
+    (None, '{ shaded = "9/2", colour = "red" }', "key_figure.*shaded and as"),
+    (None, '{ box = [4, 3] }', "key_figure.*three"),
+])
+def test_a_broken_picture_for_the_key_is_refused_with_a_reason(tmp_path, figure, key_figure, message):
+    with pytest.raises(pack_file.PackError, match=message):
+        pack_file.load(write(tmp_path, with_pictures(figure, key_figure)))
+
+
+def test_an_open_problems_key_picture_has_no_checked_answer_to_print(tmp_path):
+    shown = OPEN.replace("open = true\n", 'open = true\nkey_figure = { shaded = ["1/2", "1/4"] }\n')
+    assert "key_figure" in pack_file.load(write(tmp_path, GOOD + shown))["problem"][1]
+    marked = OPEN.replace("open = true\n", 'open = true\nkey_figure = { table = [["x", 1], ["y", "{}"]] }\n')
+    with pytest.raises(pack_file.PackError, match=r"open.*no checked answer.*\{\}"):
+        pack_file.load(write(tmp_path, GOOD + marked))
+
+
+def test_every_key_picture_the_guide_shows_is_one_the_kit_accepts(tmp_path):
+    section = pictures_in_the_guide()[0]
+    shown = re.findall(r"^key_figure = (\{.*\})(?:\s+#.*)?$", section, re.M)
+    assert len(shown) >= 3 and any("{}" in figure for figure in shown), shown
+    for figure in shown:
+        assert pack_file.load(write(tmp_path, with_pictures(None, figure)))["problem"][0]["key_figure"]
+
+
+# ---------- the shown solution on the key: finished ----------
+
+KEY_STEPS = """[problem.key_steps]
+en = ["3 fifths and 4 fifths are 7 fifths.", "7 fifths is 1 whole and 2 fifths."]
+es = ["3 quintos y 4 quintos son 7 quintos.", "7 quintos es 1 entero y 2 quintos."]
+"""
+
+
+def test_a_shown_solution_can_be_given_finished_for_the_key(tmp_path):
+    assert len(pack_file.load(write(tmp_path, GOOD + STEPS + KEY_STEPS))["problem"][0]["key_steps"]["es"]) == 2
+
+
+@pytest.mark.parametrize("body, message", [
+    (GOOD + KEY_STEPS, r"key_steps.*steps.*finished.*no steps"),
+    (GOOD + STEPS + KEY_STEPS.replace("are 7 fifths", "are ___ fifths"), r"key_steps.*finished.*blank"),
+    (GOOD + STEPS + KEY_STEPS.replace('es = ["3 quintos y 4 quintos son 7 quintos.", "7 quintos es 1 entero y 2 quintos."]\n', ""), r"key_steps.*\bes\b"),
+])
+def test_a_finished_solution_that_is_not_one_is_refused_with_a_reason(tmp_path, body, message):
+    with pytest.raises(pack_file.PackError, match=message):
+        pack_file.load(write(tmp_path, body))
+
+
+def test_the_guide_shows_a_finished_solution_the_kit_accepts(tmp_path):
+    guide = (Path(pack_file.__file__).resolve().parent.parent / "reference" / "pack-format.md").read_text(encoding="utf-8")
+    section = guide.split("\n## A solution to study, finish or correct\n", 1)[1].split("\n## ", 1)[0]
+    shown = re.findall(r"```\n(\[problem\.(?:key_)?steps\]\n.*?)```", section, re.S)
+    assert len(shown) == 2 and "[problem.key_steps]" in shown[1], shown
+    both = "".join(shown)
+    for language in ("es",):          # the guide shows one language; the pack here is in two
+        both = re.sub(r"^en = (\[.*?^\])$", lambda m: m.group(0) + f"\n{language} = " + m.group(1), both, flags=re.S | re.M)
+    assert "key_steps" in pack_file.load(write(tmp_path, GOOD + both))["problem"][0]
+
+
+# ---------- one way to solve it: every checked problem has a solution in steps, for the key ----------
+
+SOLUTION = """[problem.solution]
+en = ["3 fifths and 4 fifths are 7 fifths.", "7 fifths is 1 whole and 2 fifths: {} miles."]
+es = ["3 quintos y 4 quintos son 7 quintos.", "7 quintos es 1 entero y 2 quintos: {} millas."]
+"""
+
+
+def test_the_pack_that_loads_has_a_solution_in_steps_for_its_problem(tmp_path):
+    assert SOLUTION in GOOD
+    assert pack_file.load(write(tmp_path, GOOD))["problem"][0]["solution"]["en"][-1].endswith("{} miles.")
+
+
+@pytest.mark.parametrize("change, message", [
+    ((SOLUTION, ""), r"Problem p1 needs a solution.*step.*key"),
+    ((SOLUTION, '[problem.solution]\nen = "7 fifths is {} miles."\nes = "7 quintos son {} millas."\n'), r"solution.*one to eight"),
+    (('es = ["3 quintos y 4 quintos son 7 quintos.", "7 quintos es 1 entero y 2 quintos: {} millas."]\n', ""), r"solution.*\bes\b"),
+    (("1 whole and 2 fifths: {} miles.", "1 whole and 2 fifths: 1 2/5 miles."), r"last step.*solution.*en.*\{\}.*checked answer"),
+    (('"3 fifths and 4 fifths are 7 fifths.", ', '"A.", "B.", "C.", "D.", "E.", "F.", "G.", "H.", '), r"solution.*one to eight"),
+])
+def test_a_problem_whose_solution_is_missing_or_does_not_end_on_the_answer_is_refused(tmp_path, change, message):
+    assert GOOD.count(change[0]) == 1
+    with pytest.raises(pack_file.PackError, match=message):
+        pack_file.load(write(tmp_path, GOOD.replace(*change)))
+
+
+def test_an_open_problem_has_what_to_look_for_and_no_solution(tmp_path):
+    assert "solution" not in pack_file.load(write(tmp_path, GOOD + OPEN))["problem"][1]
+    with pytest.raises(pack_file.PackError, match=r"open.*look_for.*take out solution"):
+        pack_file.load(write(tmp_path, GOOD + OPEN + '[problem.solution]\nen = ["Because."]\nes = ["Porque."]\n'))
