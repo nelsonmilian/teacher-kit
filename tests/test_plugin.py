@@ -60,7 +60,7 @@ def test_every_reference_file_a_skill_points_to_is_in_that_skill():
 
 def test_copies_inside_the_skills_match_the_tested_source():
     done = subprocess.run([sys.executable, str(ROOT / "tools" / "sync_skills.py"), "--check"], capture_output=True, text=True)
-    assert done.returncode == 0, done.stdout
+    assert done.returncode == 0, f"{done.stdout}Run: python3 tools/sync_skills.py"
 
 
 def test_there_is_no_bin_folder_because_claude_ai_would_refuse_the_plugin():

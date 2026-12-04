@@ -17,7 +17,7 @@ SKILLS = ROOT / "plugins" / "teacher-kit" / "skills"
 
 # skill: (scripts from src/, files and folders from reference/)
 # "web" means the page kit in web/ (its tests stay behind); it lands in the skill's scripts/web/.
-PAGE = ["pack_file.py", "build_page.py", "check_answers.mjs", "lookup.py", "web"]
+PAGE = ["pack_file.py", "build_page.py", "check_answers.mjs", "lookup.py", "privacy_scan.py", "web"]
 NEEDS = {
     "kit-check": (["env_check.py"], []),
     "create-enrichment": (["privacy_scan.py"], []),
