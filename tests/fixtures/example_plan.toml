@@ -1,0 +1,78 @@
+grade = 5
+benchmarks = ["MA.5.FR.2.1"]
+practices = ["MA.K12.MTR.2.1", "MA.K12.MTR.6.1"]
+langs = ["en"]
+who = "class"
+minutes = 45
+method = "explicit"
+
+[title]
+en = "Adding fractions with different denominators"
+
+[goal]
+en = 'Add two fractions with different denominators by renaming them as fractions with the same denominator first.'
+
+[success]
+en = [
+  "Renames both fractions before adding, without being reminded.",
+  "Explains why halves and thirds cannot be added as they are.",
+  'Gets \(\frac{2}{3} + \frac{1}{4}\) right alone.',
+]
+
+[start]
+en = "They add fractions with the same denominator and find equivalent fractions. Ten minutes of the opening checks both."
+
+[materials]
+en = ["Fraction strips for every pair", "Mini whiteboards", "The quick check on a slip of paper"]
+
+[[step]]
+phase = "review"
+minutes = 6
+do.en = 'Two warm-ups on whiteboards: \(\frac{2}{8} + \frac{3}{8}\), and a fraction equal to \(\frac{1}{2}\) with 6 as its denominator.'
+listen.en = "Anyone who adds the denominators in the first one will do it again today. Note who."
+
+[[step]]
+phase = "teach"
+minutes = 10
+do.en = 'Lay a half strip and a third strip end to end. Think aloud: they are different sizes of piece, so we cannot count them together yet. Find a piece size both can be cut into: sixths. Rename and add: \(\frac{3}{6} + \frac{2}{6} = \frac{5}{6}\).'
+ask.en = ["Can we add one half and one third as they are? Why not?", "Which piece size could both strips be cut into?"]
+
+[[step]]
+phase = "guided"
+minutes = 12
+do.en = 'Three problems together, every student answering on a whiteboard after each step: \(\frac{1}{2} + \frac{1}{4}\), \(\frac{1}{3} + \frac{1}{6}\), \(\frac{2}{3} + \frac{1}{4}\). Go on only when most boards are right.'
+ask.en = ["What will you rename both fractions as?", "How do you know the new fraction is equal to the old one?"]
+listen.en = "A board that says 2/7 for 1/3 + 1/4 shows the top-and-bottom mistake below."
+
+[[step]]
+phase = "independent"
+minutes = 12
+do.en = "Six problems alone, the last two with a mixed number. Walk the room; strips stay available."
+
+[[step]]
+phase = "check"
+minutes = 5
+do.en = "The quick check on a slip, alone. Sort the slips into got it, nearly, and not yet, for tomorrow's groups."
+
+[[mistake]]
+seen.en = 'Adds the tops and adds the bottoms: \(\frac{1}{2} + \frac{1}{3} = \frac{2}{5}\).'
+move.en = 'Ask whether \(\frac{2}{5}\) is more or less than \(\frac{1}{2}\), and how adding something to a half could make it smaller. Then back to the strips.'
+
+[[mistake]]
+seen.en = "Renames one fraction but not the other, or changes the denominator without changing the numerator."
+move.en = "Ask them to show with strips that the new fraction is the same size as the old one."
+
+[support]
+en = "Keep the strips out, and start with pairs where one denominator is a multiple of the other (halves and quarters)."
+
+[stretch]
+en = "Add three fractions with different denominators, and find a smaller common denominator than multiplying them all."
+
+[check]
+text.en = 'What is \(\frac{2}{3} + \frac{1}{4}\)?'
+answer = "11/12"
+show_as = "fraction"
+check = 'return F(2, 3).add(F(1, 4));'
+
+[next]
+en = "Subtracting fractions with different denominators, and mixed numbers."

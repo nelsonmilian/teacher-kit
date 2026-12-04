@@ -64,7 +64,7 @@ def server(tmp_path_factory):
     # The guide's pack with no worksheet: an activity card, a board and a spinner, and cards to cut out.
     (guide / "hands.toml").write_text(fenced("pack-format.md", "toml", after="## Things to do and things to print"), encoding="utf-8")
     (folder / "guide-hands.html").write_text(build_page.build(guide / "hands.toml"), encoding="utf-8")
-    (guide / "story.js").write_text(fenced("story-guide.md", "js"), encoding="utf-8")
+    (guide / "story.js").write_text((ROOT / "tests" / "fixtures" / "example_story.js").read_text(encoding="utf-8"), encoding="utf-8")
     (folder / "guide-story.html").write_text(build_page.build(guide / "pack.toml", story_path=guide / "story.js"), encoding="utf-8")
     # A story with chalk math cut by the edge of the picture: the layout check must see it.
     (guide / "cut.js").write_text(CUT_STORY, encoding="utf-8")
@@ -92,7 +92,7 @@ def server(tmp_path_factory):
     import lesson_plan
     for plan in sorted((ROOT / "samples").glob("*/plan.toml")):
         (folder / f"plan-{plan.parent.name}.html").write_text(lesson_plan.build(plan), encoding="utf-8")
-    (guide / "plan.toml").write_text(fenced("plan-format.md", "toml"), encoding="utf-8")
+    (guide / "plan.toml").write_text((ROOT / "tests" / "fixtures" / "example_plan.toml").read_text(encoding="utf-8"), encoding="utf-8")
     (folder / "plan-guide.html").write_text(lesson_plan.build(guide / "plan.toml"), encoding="utf-8")
 
     class Handler(http.server.SimpleHTTPRequestHandler):

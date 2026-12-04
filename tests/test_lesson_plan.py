@@ -79,9 +79,8 @@ def test_the_sample_plan_passes():
     lesson_plan.load(ROOT / "samples" / "trig-first-look" / "plan.toml")
 
 
-def test_the_format_guides_example_passes(tmp_path):
-    (tmp_path / "plan.toml").write_text(fenced("plan-format.md"), encoding="utf-8")
-    lesson_plan.load(tmp_path / "plan.toml")
+def test_the_example_plan_fixture_passes():
+    lesson_plan.load(ROOT / "tests" / "fixtures" / "example_plan.toml")
 
 
 # ---------- the shape every plan has ----------
@@ -381,10 +380,8 @@ def test_a_plan_can_be_for_pre_k(tmp_path):
     assert "Pre-K content" in page and "Grade PK" not in page
 
 
-def test_the_plan_guide_shows_how_to_cite_a_standard_from_anywhere(tmp_path):
-    import tomllib
-    guide = (ROOT / "reference" / "plan-format.md").read_text(encoding="utf-8")
-    section = guide.split("\n## Standards\n", 1)[1].split("\n## ", 1)[0]
-    shown = tomllib.loads(re.search(r"```toml\n(.*?)```", section, re.S).group(1))
-    lesson_plan.check(plan(benchmarks=[], practices=[], **shown))
-    assert '"PK"' in guide.split("## The fields", 1)[1].split("\n## ", 1)[0]
+def test_a_plan_accepts_a_standard_from_anywhere_and_schema_lists_pre_k():
+    other = [{"code": "K.CC.B.4", "from": "Common Core State Standards for Mathematics",
+              "text": "Understand the relationship between numbers and quantities; connect counting to cardinality."}]
+    lesson_plan.check(plan(benchmarks=[], practices=[], standard=other))
+    assert "preK" in lesson_plan.schema()["words"]["conditional"]

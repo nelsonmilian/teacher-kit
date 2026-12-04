@@ -51,39 +51,14 @@ export default async function lesson(k, M) {
 
 ## What the kit gives you
 
-`M` is manim-web: `Square`, `Circle`, `Rectangle`, `Line`, `Arrow`, `Brace`, `VGroup`, `MathTex`,
-`Text`, `Write`, `Create`, `FadeIn`, `FadeOut`, `Transform`, `Indicate`, `LaggedStart`, the directions
-`UP`, `DOWN`, `LEFT`, `RIGHT`, and much more of the Manim API. Not all of it draws well here: "Pictures and
-motions to choose from" lists what has been tried. `k` is the kit:
-
-| Use | For |
-| --- | --- |
-| `await k.tex(latex, {size, color})` | An equation. `size` 1 is ordinary text; 1.5 suits a main equation. Place it with `.moveTo([x, y, 0])`. |
-| `await k.label(text, {size, color})` | A word or two inside the picture. One text per pack language, in `langs` order: `k.label("eggs", "ze", {size: 26})` for `langs = ["en", "ht"]`. It comes out in the language being shown. |
-| `await k.show(mobject, "write" \| "fade" \| "create")` | Put something on the stage. |
-| `await k.morph(from, to)` | Turn one equation into the next, piece by piece. Returns `to`; keep it: `eq = await k.morph(eq, next)`. |
-| `await k.play(...animations)` | Any manim-web animations, played together. |
-| `await k.say(text)` | The caption for this step, one text per pack language, in `langs` order. **Every `say` is one step**: the viewer can pause, go back and go forward by steps. |
-| `k.confirm(trueOrFalse, "words")` | Every result the lesson shows. An untrue one stops the lesson before it is shown. |
-| `k.value(F(7, 5), "mixed")` | A checked value written as LaTeX, to put in `k.tex`. |
-| `k.decorate(mobject)` | Something that is meant to sit near or over other things, such as a picture beside an equation. |
-| `k.shader({width, height, at, inputs, code})` | A picture painted by a shader, for when the picture itself is the math. See "Shader pictures". |
-| `await k.tween(picture, {name: value}, {duration})` | Move a shader's inputs to new values, such as a fill level. |
-| `await k.zoom(times, [x, y], {duration})` | Show one place that many times bigger: `k.zoom(2.5, [2, -1])`. `k.zoom(1)` shows the whole stage again. See "Moving the view". |
-| `k.F`, `k.colors` | Exact fractions; the theme's colours (`ink`, `accent`, `accent2`, `good`, `bad`, `muted`). |
+`M` is manim-web; `k` is the kit helper (see `web/lesson.js` header for the exact `k.*` signatures). Only use pictures and motions listed below; `build_page.py` rejects broken/unsupported manim-web APIs, direct `M.Text`/`M.MathTex`, `k.scene.camera`, and italic `p` in `k.tex`.
 
 ## Rules
 
-- **Work every number out in code**, and `k.confirm` each result before it appears.
-- **Use `k.morph` for every step of algebra**, so the student sees which piece moved where. Give
-  the equation the same place on the stage each time.
-- **The stage is 14 units wide and 8 tall**, centred on 0: x from -7 to 7, y from -4 to 4. Captions
-  sit under the stage, not on it, so the whole stage is yours.
-- **Text no smaller than `size` 0.8**, and every word in the picture through `k.label`, in each of the pack's languages.
-- **Take things off the stage** with `FadeOut` when you are done with them, so the next step has room.
-- **Do not use `p` in an equation.** manim-web draws the italic p wrongly. Use another letter.
-- Colour may help, but never let colour alone carry the meaning: also use position, shape or a label.
-- Be kind about the mistake. Show it as a reasonable idea that does not quite work, and show why.
+- **Confirm every result** with `k.confirm` before showing it; use `k.morph` for algebra steps at a fixed position.
+- **Stage is 14×8** (x ∈ [-7, 7], y ∈ [-4, 4]); captions sit below. Keep text ≥ `size` 0.8 via `k.label` (one text per pack language in `langs` order), `FadeOut` finished items, and never rely on colour alone.
+- **Be kind about the mistake:** show it as a reasonable idea and why it breaks.
+- **Consistent motion per lesson:** pick the picture/motion that matches the math; wrap overlays in `k.decorate` (dots on lines, graphs on axes, boxes around equations). Do not use `.animate` on a solid (leaves a copy behind) or move a single cube inside a rotated group.
 
 ## Pictures and motions to choose from
 
@@ -221,22 +196,6 @@ camera (`k.scene.camera`), and go back to the whole stage before the picture cha
 | Zoom in on one place | The marks between two numbers, one corner of a shape, one term of an equation. | `await k.zoom(2.5, [2, -1]);` |
 | Move along at the same size | Following a long number line, or a row of things, from one end to the other. | `await k.zoom(2.5, [5, -1], { duration: 3 });` |
 | Back to the whole stage | Before the next thing happens anywhere else. | `await k.zoom(1);` |
-
-### Leave these out
-
-Do not use these. Each was tried in the kit's player:
-
-- **They draw nothing, or draw wrongly:** `Circumscribe`, `Flash`, `FocusOn`, `ShowPassingFlash`, `Broadcast`,
-  `DoubleArrow`, `CurvedArrow`, `ArcBetweenPoints`, `BulletedList`, `setColorByGradient`, the size an `Angle` can
-  write beside itself, and a `Graph` laid out as a tree.
-- **The ready-made charts:** `Histogram`, `BoxPlot` and `ScatterPlot` put no numbers on their scales. `BarChart`
-  and `PieChart` write their labels in another font, and the bar chart ran off the stage. Build a data picture on
-  `Axes` from your own dots and bars.
-- **They come out wrong when the viewer goes back a step:** anything that follows a value frame by frame
-  (`ValueTracker`, `alwaysRedraw`, `addUpdater`, `TracedPath`). Play the two changes together in one `k.play`
-  instead.
-- **A lesson is shown by the teacher, and no step waits for a student:** dragging, sliders and taps
-  (`makeDraggable`, `makeSlider`, `makeClickable`).
 
 ### A lesson that looks different
 

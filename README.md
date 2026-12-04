@@ -36,7 +36,7 @@ Paste this line into Claude Code and follow the prompts. Then start a new sessio
 /plugin install teacher-kit --marketplace nelsonmilian/teacher-kit
 ```
 
-Using Meta Muse or Grok Bot? Full Teacher Kit installation is unverified in both. [What works in other apps](docs/architecture.md#other-apps)
+Using Meta Muse or Grok Bot? Full Teacher Kit installation is unverified in both. [Terminal installation](CONTRIBUTING.md#install-from-a-terminal)
 
 ## First run
 
@@ -111,7 +111,7 @@ Florida’s B.E.S.T. benchmarks from kindergarten to high school and Florida’s
 
 The lesson-plan skill guides the assistant to ask in short rounds about the goal, audience, timing, starting point, teaching method, and quick check. Say **“one question at a time”** to change the pace or **“you decide the rest”** for a summary to review. After you confirm, the skill builds a printable plan with timed steps, questions to ask, mistakes to watch for, and linked Florida benchmarks.
 
-The lesson planner supports explicit instruction, worked examples, problem-first discussion, Socratic tutoring for one student or a small group, and concrete–pictorial–abstract instruction. The Socratic sample is a 45-minute trigonometry lesson for one student using cut-out triangles. [Teaching methods and sources](reference/teaching-methods.md) · [Sample lesson plan](samples/trig-first-look/plan.toml)
+The lesson planner supports explicit instruction, worked examples, problem-first discussion, Socratic tutoring for one student or a small group, and concrete–pictorial–abstract instruction. The Socratic sample is a 45-minute trigonometry lesson for one student using cut-out triangles. [Sample lesson plan](samples/trig-first-look/plan.toml)
 
 ## Student privacy
 
@@ -119,6 +119,6 @@ Remove names and identifying details before sharing student work with your AI as
 
 ## Contribute
 
-Teachers can share classroom examples or report problems without writing code. Contributors can improve prompts, samples, and teaching methods or propose another subject or standards framework. [Contributor guide](CONTRIBUTING.md) · [What is not built yet](docs/not-built-yet.md) · [Terminal installation and other apps](CONTRIBUTING.md#install-from-a-terminal) · [How the plugin is built](docs/architecture.md)
+Teachers can share classroom examples or report problems without writing code. Contributors can improve prompts, samples, and teaching methods or propose another subject or standards framework. [Contributor guide](CONTRIBUTING.md) · [Terminal installation](CONTRIBUTING.md#install-from-a-terminal)
 
-Nelson Milian built Teacher Kit with Claude Code and Codex. The code is MIT licensed. Reference data and third-party material have their own notices. [License](LICENSE) · [Reference notices](reference/NOTICE.md) · [Credits](docs/architecture.md#credits-and-licences)
+Nelson Milian built Teacher Kit with Claude Code and Codex. The code is MIT licensed. Reference data and third-party material have their own notices. [License](LICENSE) · [Reference notices](reference/NOTICE.md)
