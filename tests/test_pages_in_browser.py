@@ -17,6 +17,7 @@ from pathlib import Path
 import pytest
 
 import build_page
+import pack_file
 
 ROOT = Path(__file__).parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
@@ -31,6 +32,12 @@ CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.clou
        "img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:")
 
 pytestmark = [pytest.mark.browser]
+
+
+def printed(html):
+    """The words a piece of the page prints: its markup taken away. (Math that ends "= {}" keeps an empty group in
+    its source, inside a tag, for the space after the equals sign.)"""
+    return re.sub(r"<[^>]*>", "", re.sub(r"<script.*?</script>", "", html, flags=re.S))
 
 
 @pytest.fixture(scope="module")
@@ -72,6 +79,9 @@ def server(tmp_path_factory):
     from test_pack_file import HAITIAN
     (guide / "haitian.toml").write_text(HAITIAN, encoding="utf-8")
     (folder / "haitian.html").write_text(build_page.build(guide / "haitian.toml"), encoding="utf-8")
+    # Every picture a worksheet can draw, with a script added that measures them once they are drawn.
+    (guide / "pictures.toml").write_text(picture_pack(), encoding="utf-8")
+    (folder / "pictures.html").write_text(build_page.build(guide / "pictures.toml").replace("</body>", MEASURE + "</body>"), encoding="utf-8")
     # Lesson plans: every sample's, and the format guide's example.
     import lesson_plan
     for plan in sorted((ROOT / "samples").glob("*/plan.toml")):
@@ -115,6 +125,106 @@ BROKEN_SHADER = """export default async function lesson(k, M) {
 """
 
 
+# Every picture the pack guide shows, one to a problem, in two languages side by side (the longest labels a sheet
+# prints), and one more whose words are all wide letters.
+PICTURE_PACK = """langs = ["en", "es"]
+default_lang = "both"
+[example]
+answer = "5"
+check = "return 2 + 3;"
+[example.text]
+en = "Two and three."
+es = "Dos y tres."
+[example.steps]
+en = ["Start at 2.", "Count on 3."]
+es = ["Empieza en 2.", "Cuenta 3 más."]
+"""
+PICTURE_PROBLEM = """
+[[problem]]
+id = "p{n}"
+level = "practice"
+form = "{form}"
+answer = "{answer}"
+check = "return {n} * 2;"
+figure = {figure}
+[problem.text]
+en = "Twice {n}."
+es = "El doble de {n}."
+[problem.hints]
+en = ["A.", "B.", "C."]
+es = ["A.", "B.", "C."]
+[problem.solution]
+en = ['Twice {n} is \\({n} + {n}\\).', 'That is \\(2 \\times {n} = {{}}\\), which is {{}}.']
+es = ['El doble de {n} es \\({n} + {n}\\).', 'Es \\(2 \\times {n} = {{}}\\), o sea {{}}.']
+[problem.work]
+en = "Use the picture."
+es = "Usa el dibujo."
+"""
+# An open problem, which no program checks, showing a solution with a blank to fill in.
+OPEN_PROBLEM = """
+[[problem]]
+id = "open"
+level = "stretch"
+form = "always"
+open = true
+[problem.text]
+en = "Is twice a whole number always even? Explain."
+es = "¿El doble de un número entero siempre es par? Explica."
+[problem.steps]
+en = ["Twice 3 is ___.", "Twice 4 is ___."]
+es = ["El doble de 3 es ___.", "El doble de 4 es ___."]
+[problem.look_for]
+en = ["Tries several numbers.", "Says the doubles pair up, so nothing is left over."]
+es = ["Prueba varios números.", "Dice que los dobles forman parejas, así que no sobra nada."]
+[problem.hints]
+en = ["A.", "B.", "C."]
+es = ["A.", "B.", "C."]
+[problem.work]
+en = "Use words and a drawing."
+es = "Usa palabras y un dibujo."
+"""
+# Run in the page once its sheets are drawn: is any word on a picture outside the picture, or any picture wider than the sheet?
+MEASURE = """<script>
+(function () {
+  var root = document.documentElement, tries = 0;
+  function measure() {
+    var panel = "#kit-panel-" + (root.dataset.kitTab === "key" ? "key" : "worksheet");      // the one on show
+    var sheet = document.querySelector(panel + " .sheet").getBoundingClientRect(), bad = [];
+    var pictures = document.querySelectorAll(panel + " svg.figure, " + panel + " svg.box-figure, " + panel + " table.figure");
+    pictures.forEach(function (picture) {
+      var place = picture.getBoundingClientRect();
+      if (!place.width) { bad.push("not drawn"); }
+      if (place.right > sheet.right + 0.5 || place.left < sheet.left - 0.5) { bad.push("wider than the sheet"); }
+      if (!picture.viewBox) { return; }
+      var box = picture.viewBox.baseVal;
+      picture.querySelectorAll("text").forEach(function (text) {
+        var b = text.getBBox();
+        if (b.x < box.x || b.y < box.y || b.x + b.width > box.x + box.width || b.y + b.height > box.y + box.height) { bad.push("cut: " + text.textContent); }
+      });
+    });
+    root.setAttribute("data-kit-pictures", pictures.length + " " + (bad.length ? bad.join("; ") : "ok"));
+  }
+  (function wait() {
+    if (root.dataset.kitTypeset === "done" || ++tries > 600) { document.fonts.ready.then(measure); } else { setTimeout(wait, 50); }
+  })();
+})();
+</script>"""
+
+
+def picture_pack():
+    from test_pack_file import pictures_in_the_guide
+    shown = pictures_in_the_guide()[1] + ['{ strip = [{ name = "Omar WWW", parts = [[4, "MMMM WWWW"], [9, "9 white"]], total = "MMMM WWWW mmmm" }] }',
+                                          '{ shape = [[0, 0], [6, 0], [6, 4], [0, 4]], sides = ["MMMM WWWW mm", "WWWW MMMM mm", "MMMM WWWW mm", "WWWW MMMM mm"] }',
+                                          '{ line = [0, 1], points = [[0, "WWWW MMMM mm"], [1, "MMMM WWWW mm"]], hops = [[0, 1, "MMMM WWWW mm"]] }']
+    pack = PICTURE_PACK + "".join(PICTURE_PROBLEM.format(n=n, figure=figure, answer=2 * n, form=("direct", "missing", "compare")[n % 3])
+                                  for n, figure in enumerate(shown, 1))
+    # The pictures the guide shows for a key, each on a problem that has none on its worksheet.
+    finished = re.findall(r"^key_figure = (\{.*\})(?:\s+#.*)?$", pictures_in_the_guide()[0], re.M)
+    for n, figure in enumerate(finished, len(shown) + 1):
+        pack += PICTURE_PROBLEM.format(n=n, figure=figure, answer=2 * n, form="direct").replace("figure = ", "key_figure = ", 1)
+    return pack + OPEN_PROBLEM
+
+
 def fenced(name, language, after=""):
     text = (ROOT / "reference" / name).read_text(encoding="utf-8")
     if after:
@@ -142,6 +252,13 @@ def test_the_page_confirms_every_answer_typesets_its_math_and_runs_its_lesson(se
     assert attributes.get("typeset") == "done", attributes
     # The page tells the teacher what the materials are for and where students show their work.
     assert "Students show their work in the grid under each problem" in dom
+    # The key works every problem that has an answer through in steps, and each solution ends on its checked answer.
+    key = re.sub(r"<script.*?</script>", "", dom.split('id="kit-panel-key"', 1)[1].split('id="kit-panel-', 1)[0], flags=re.S)
+    answers = [problem for problem in pack_file.load(sample / "pack.toml")["problem"] if not problem.get("open")]
+    solutions = re.findall(r'<ol lang="en" class="solution">(.*?)</ol>', key, flags=re.S)
+    assert len(solutions) == len(answers), (len(solutions), len(answers))
+    assert all('checked' in steps.rsplit("<li>", 1)[1] for steps in solutions), "the last step of each holds the checked answer"
+    assert "{}" not in printed(key), "every {} was given its answer"
     if (sample / "lesson.js").exists():
         assert attributes.get("lesson") == "done", (attributes, re.search(r'id="kit-lesson-status"[^>]*>([^<]*)', dom).group(1))
         assert attributes.get("layout") == "ok", re.findall(r'<li class="bad">(Step \d+[^<]*)', dom)
@@ -318,3 +435,34 @@ def test_the_key_says_what_answer_the_gap_gives_and_the_checks_name_each_form(se
     checks = dom.split('id="kit-checks"')[1]
     assert "<b>p1</b> · direct confirmed; the gap gives 8" in checks
     assert "<b>p3</b> · compare confirmed<" in checks
+
+
+def test_every_picture_the_guide_shows_is_drawn_whole_with_no_word_cut_by_its_edge(server):
+    # Measured in the browser, in the sheet's own font: the code that draws a picture can only estimate how wide words are.
+    attributes, errors, dom = open_page(f"{server}/pictures.html#worksheet")
+    assert errors == [], errors
+    assert attributes.get("checks") == "ok" and attributes.get("typeset") == "done", attributes
+    count, _, verdict = attributes.get("pictures", "0 not measured").partition(" ")
+    assert verdict == "ok", verdict
+    assert int(count) >= 24, count          # every line of the guide, and the three of wide letters
+
+
+def test_an_open_problem_passes_the_checks_as_open_and_the_key_says_what_to_look_for(server):
+    attributes, errors, dom = open_page(f"{server}/pictures.html#checks")
+    assert errors == [], errors
+    assert attributes.get("checks") == "ok", attributes
+    assert re.search(r"<b>open</b> · always open: no answer to check, the teacher reads the response</li>", dom), re.findall(r"<b>open</b>[^<]*", dom)
+    assert "What to look for / Qué buscar" in dom and "No program can check this one." in dom
+    assert dom.count('<span class="fill"></span>.</li>') == 8   # two blanks, in two languages, on the worksheet and on the key
+
+
+def test_the_key_draws_its_finished_pictures_whole_with_the_checked_answer_in_them(server):
+    attributes, errors, dom = open_page(f"{server}/pictures.html#key")
+    assert errors == [], errors
+    assert attributes.get("checks") == "ok" and attributes.get("typeset") == "done", attributes
+    count, _, verdict = attributes.get("pictures", "0 not measured").partition(" ")
+    assert verdict == "ok", verdict
+    assert int(count) >= 28, count          # every picture of the worksheet, and the ones only the key has
+    key = dom.split('id="kit-panel-key"', 1)[1]
+    assert "{}" not in printed(key), "every {} was given its answer"
+    assert 'class="checked"' in key

@@ -42,6 +42,11 @@ en = "cubic units"
 en = "A box is 5 units long, 2 units wide and 3 units tall. What is its volume?"
 [problem.hints]
 en = ["How many cubes fit along the length?", "Count one layer: how many rows are there, and how many cubes in each?", "Count how many of those layers stack up to the top."]
+[problem.solution]
+en = [
+  'The bottom layer is 5 cubes long and 2 cubes wide: \(5 \times 2 = 10\) cubes.',
+  'The box is 3 units tall, so it has 3 layers: \(3 \times 10 = {}\) cubic units.',
+]
 [problem.work]
 en = "Draw one layer from above, then say how many layers there are."
 
@@ -59,6 +64,11 @@ en = "cubic units"
 en = "A box measures 6 units by 4 units by 2 units. How many unit cubes fill it?"
 [problem.hints]
 en = ["Choose one side to be the floor.", "Find how many cubes cover that floor.", "Multiply the cubes in one layer by the number of layers."]
+[problem.solution]
+en = [
+  'One layer is 6 cubes by 4 cubes: \(6 \times 4 = 24\) cubes.',
+  'The box has 2 layers: \(2 \times 24 = {}\) unit cubes.',
+]
 [problem.work]
 en = "Write a multiplication for one layer, then one for the whole box."
 
@@ -76,6 +86,11 @@ en = "cubic units"
 en = "The bottom layer of a box holds 15 unit cubes. The box is 4 layers tall. What is its volume?"
 [problem.hints]
 en = ["Every layer is the same size as the bottom one.", "How many cubes are in 2 layers?", "Count 15 cubes once for each layer."]
+[problem.solution]
+en = [
+  "Every layer holds 15 unit cubes, the same as the bottom one.",
+  'There are 4 layers: \(4 \times 15 = {}\) cubic units.',
+]
 [problem.work]
 en = "Show the layers, with the number of cubes in each."
 
@@ -93,6 +108,11 @@ en = "layers"
 en = "A box holds 36 unit cubes. Its bottom layer is 4 cubes long and 3 cubes wide. How many layers tall is it?"
 [problem.hints]
 en = ["How many cubes are in one layer?", "Every layer uses up the same number of the 36 cubes.", "How many groups of 12 are in 36?"]
+[problem.solution]
+en = [
+  'The bottom layer holds \(4 \times 3 = 12\) cubes.',
+  'Every layer holds 12, so count the groups of 12 in 36: \(36 \div 12 = {}\) layers.',
+]
 [problem.work]
 en = "Find the size of one layer first, then count layers."
 
@@ -110,6 +130,11 @@ en = "cubic units"
 en = "Maya says a box 3 units long, 3 wide and 3 tall has a volume of 9 cubic units, because 3 + 3 + 3 = 9. What is its volume?"
 [problem.hints]
 en = ["Would 9 cubes cover more than the floor of this box?", "Count the cubes in one layer.", "The box has 3 layers of that size."]
+[problem.solution]
+en = [
+  'The bottom layer is 3 cubes by 3 cubes: \(3 \times 3 = 9\) cubes. That 9 is only one layer.',
+  'The box has 3 layers of that size: \(3 \times 9 = {}\) cubic units. Adding 3 + 3 + 3 adds the lengths of three edges. It does not count the cubes that fill the box.',
+]
 [problem.work]
 en = "Draw the floor of the box and explain to Maya what 9 cubes would fill."
 
@@ -145,5 +170,12 @@ en = "boxes"
 en = "You have 12 unit cubes and use all of them to build a solid box. How many different boxes can you build? Turning a box around does not make a new one."
 [problem.hints]
 en = ["Start with a box that is only 1 cube tall and 1 cube wide.", "Look for three whole numbers that multiply to 12.", "List the numbers from smallest to largest so you do not count a box twice."]
+[problem.solution]
+en = [
+  "A box is three whole numbers that multiply to 12. List them from smallest to largest, so that no box is counted twice.",
+  "With 1 as the shortest side: 1 by 1 by 12, 1 by 2 by 6, and 1 by 3 by 4.",
+  'With 2 as the shortest side: 2 by 2 by 3. No box has 3 as its shortest side, because \(3 \times 3 \times 3\) is already more than 12.',
+  "That makes {} boxes.",
+]
 [problem.work]
 en = "List the length, width and height of every box you find."

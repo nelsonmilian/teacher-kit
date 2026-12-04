@@ -207,6 +207,8 @@
   }
 
   function checkProblem(problem, run) {
+    // An open problem asks for an explanation or a drawing. It states no answer, so there is nothing to work out.
+    if (problem.open) { return { id: problem.id, ok: true, open: true, notes: [] }; }
     run = run || runCheck;
     var notes = [], stated;
     try { stated = parseAnswer(problem.answer); } catch (error) { return { id: problem.id, ok: false, notes: [error.message] }; }

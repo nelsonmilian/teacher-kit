@@ -37,7 +37,9 @@ python3 "<skill-dir>/scripts/lookup.py" topic WORDS
 
 Use only codes the lookup returned. Write the worked example, a work line and a `form` on every problem (at
 least three different forms), a problem at each level, and at least two problems with a `trap`: code that works
-out the believable wrong answer the misconception gives. `reference/pack-format.md` shows both.
+out the believable wrong answer the misconception gives. Give every problem a solution for the key
+(`[problem.solution]`): one way to solve it, step by step, ending on `{}`, where the key prints the checked
+answer. `reference/pack-format.md` shows all three.
 
 ## 3. Find the thing in the world that is the math
 
@@ -82,5 +84,6 @@ List the files. Then say, in a few lines:
 
 - **Checked by code:** every answer on the key, each time the page opens; every number the story shows, through
   `S.confirm`; and that the words in the story do not overlap or run off the picture, and that no step stands still.
-- **Not checked by code:** whether the story teaches well, the wording, and the language. Ask the teacher to watch
+- **Not checked by code:** whether the story teaches well, the wording, the language, and the steps of each
+  solution on the key before its answer. Ask the teacher to watch
   it through before showing it. Say which languages you wrote that no fluent speaker has read yet.

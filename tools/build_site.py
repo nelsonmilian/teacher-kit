@@ -42,7 +42,7 @@ def build(samples, out, repo=None):
             build_page.build(sample / "pack.toml", lesson if lesson.exists() else None, story_path=story if story.exists() else None),
             encoding="utf-8")
         pack = pack_file.load(sample / "pack.toml")
-        answers += len(pack["problem"])
+        answers += sum(1 for problem in pack["problem"] if not problem.get("open"))   # an open problem states no answer
         first = pack["langs"][0]
         level = "High school content" if pack.get("grade") == 912 else f'Grade {pack.get("grade", "")} content'
         tabs = (["lesson"] if lesson.exists() or story.exists() else []) + ["worksheet", "key", "checks"]

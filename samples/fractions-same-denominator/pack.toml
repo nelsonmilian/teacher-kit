@@ -15,6 +15,7 @@ en = "Adds the denominators as well as the numerators: 3/5 + 4/5 = 7/10."
 [example]
 answer = "1"
 check = 'return F(2, 5).add(F(3, 5));'
+figure = { shaded = ["2/5", "3/5"] }   # both distances on bars of fifths: the work the problems ask for
 
 [example.unit]
 en = "mile"
@@ -37,6 +38,8 @@ trap = 'return F(3 + 4, 5 + 5);'   # adds the denominators too
 answer = "1 2/5"
 show_as = "mixed"
 check = 'return F(3, 5).add(F(4, 5));'
+figure = { shaded = ["0/5", "0/5"] }   # two empty bars of fifths, for the student to shade
+key_figure = { shaded = ["3/5", "4/5"] }   # on the key: the bars as they should be shaded
 
 [problem.unit]
 en = "miles"
@@ -50,9 +53,15 @@ en = [
   "Count the fifths: 3 fifths and 4 more fifths.",
   "7 fifths is more than one whole mile. 5 fifths make 1 mile. How many fifths are left over?",
 ]
+[problem.solution]
+en = [
+  "Both distances are in fifths, so count the fifths: 3 fifths and 4 fifths are 7 fifths.",
+  "5 fifths make 1 whole mile, and 2 fifths are left over.",
+  "Maya ran {} miles in all.",
+]
 
 [problem.work]
-en = "Draw both distances on bars cut into fifths, then count the fifths."
+en = "Shade both distances on the bars of fifths, then count the fifths."
 
 [[problem]]
 id = "p2"
@@ -62,6 +71,8 @@ trap = 'return F(1).add(F(5 + 7, 8 + 8));'   # adds the denominators too
 answer = "2 1/2"
 show_as = "mixed"
 check = 'return F(1).add(F(5, 8)).add(F(7, 8));'
+figure = { line = [0, 3], step = "1/8", labels = [0, 1, 2, 3] }   # a line of eighths to mark; nothing on it yet
+key_figure = { line = [0, 3], step = "1/8", labels = [0, 1, 2, 3], hops = [[0, "1 5/8", "1 5/8"], ["1 5/8", "2 1/2", "7/8"]], points = [["2 1/2", "{}"]] }
 cross_check = '''
 // A second way: turn everything into eighths and count them.
 var eighths = 1 * 8 + 5 + 7;
@@ -80,9 +91,16 @@ en = [
   "Put the piece back: add 7/8 of a foot to 1 5/8 feet. All the pieces are eighths.",
   "5 eighths and 7 eighths make 12 eighths, which is 1 whole and 4 eighths. Add that to the 1 foot and write it in simplest form.",
 ]
+[problem.solution]
+en = [
+  "Put the piece back: the ribbon was 1 5/8 feet and 7/8 of a foot more.",
+  "5 eighths and 7 eighths make 12 eighths, which is 1 whole and 4 eighths.",
+  "1 foot and 1 4/8 feet make 2 4/8 feet.",
+  "4/8 is the same as 1/2, so the ribbon was {} feet long.",
+]
 
 [problem.work]
-en = "Draw what is left and the piece cut off on one bar of eighths."
+en = "Mark what is left and the piece cut off on the number line of eighths."
 
 [[problem]]
 id = "p3"
@@ -109,6 +127,13 @@ en = [
   "Write 1 1/9 as a number of ninths.",
   "The two numerators must add up to 10. Neither can be bigger than 8.",
   "List the pairs in order, starting with the smallest numerator that works: 2 and 8, then 3 and 7. Keep going until the pairs would repeat.",
+]
+[problem.solution]
+en = [
+  "1 1/9 is 10 ninths, so the two numerators must add up to 10.",
+  "Each numerator is from 1 to 8, so 1 with 9 does not work. Start at 2 and list the pairs in order: 2 and 8, 3 and 7, 4 and 6, 5 and 5.",
+  "After 5 and 5 the pairs repeat: 6 and 4 is the same pair as 4 and 6.",
+  "That makes {} pairs.",
 ]
 
 [problem.work]

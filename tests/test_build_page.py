@@ -40,6 +40,9 @@ es = "Con 20 jugadas de carrera, ¿cuántas de pase?"
 [problem.hints]
 en = ["A.", "B.", "C."]
 es = ["A.", "B.", "C."]
+[problem.solution]
+en = ["20 is 5 sets of 4.", "5 sets of 3 is {}."]
+es = ["20 son 5 grupos de 4.", "5 grupos de 3 son {}."]
 [problem.work]
 en = "Make a ratio table."
 es = "Haz una tabla de razones."
@@ -65,6 +68,13 @@ def test_the_page_carries_the_pack_and_the_kit(files):
     assert json.loads(data.replace("<\\/", "</"))["problem"][0]["answer"] == "15"
     for part in ("KitCore", "KitThemes", "KitPages", "KitLesson", "window.KIT_LESSON = async function lesson(k, M)"):
         assert part in html
+
+
+def test_the_page_can_draw_a_packs_pictures_before_it_builds_the_sheets(files):
+    # web/pages.js draws a pack's pictures with web/figures.js, so the page must load that one first.
+    html = build_page.build(files / "pack.toml", files / "lesson.js")
+    assert "root.KitFigures = api" in html
+    assert html.index("root.KitFigures = api") < html.index("root.KitPages = api")
 
 
 def test_text_that_looks_like_a_closing_script_tag_cannot_break_the_page(files):

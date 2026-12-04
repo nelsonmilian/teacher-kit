@@ -55,10 +55,14 @@ en = "of the tray"
 en = "A dig crew packs small dinosaur bone pieces into a tray. Before lunch they fill 1/3 of the tray. After lunch they fill 1/6 of the tray more. How much of the tray is full now?"
 [problem.hints]
 en = ["Thirds and sixths are different-sized pieces. Which size can both be cut into?", "Each third can be cut into 2 sixths. How many sixths is 1/3?", "You have 2 sixths and 1 more sixth. Add the sixths, then see if the fraction can be written more simply."]
+[problem.solution]
+en = [
+  'Rename thirds as sixths: \(\frac{1}{3} = \frac{2}{6}\).',
+  'Add the sixths: \(\frac{2}{6} + \frac{1}{6} = \frac{3}{6}\).',
+  '\(\frac{3}{6}\) is the same as {} of the tray. (Adding tops and bottoms would give 2/9, which is less than the 1/3 they had before lunch.)',
+]
 [problem.work]
 en = "Draw a tray cut into sixths, rename 1/3 as sixths, then add."
-[problem.solution]
-en = '\(\frac{1}{3} = \frac{2}{6}\), so \(\frac{2}{6} + \frac{1}{6} = \frac{3}{6} = \frac{1}{2}\) of the tray. (Adding tops and bottoms would give 2/9, which is less than the 1/3 they had before lunch.)'
 
 [[problem]]
 id = "p2"
@@ -78,10 +82,13 @@ en = "meter"
 en = "Paleontologists dig down toward a buried dinosaur skull. On Monday they dig 2/5 meter deep. On Tuesday they dig 1/2 meter deeper. How deep is the hole now?"
 [problem.hints]
 en = ["Fifths and halves are different-sized pieces. Find a size that both fit into.", "Both 5 and 2 go into 10. Rename each fraction as tenths.", "2/5 is 4 tenths and 1/2 is 5 tenths. Add the tenths."]
+[problem.solution]
+en = [
+  'Rename both as tenths: \(\frac{2}{5} = \frac{4}{10}\) and \(\frac{1}{2} = \frac{5}{10}\).',
+  'Add the tenths: \(\frac{4}{10} + \frac{5}{10} = {}\) meter. (Adding tops and bottoms would give 3/7, less than the 1/2 meter dug on Tuesday alone.)',
+]
 [problem.work]
 en = "Rename both fractions as tenths, show the multiplying, then add."
-[problem.solution]
-en = '\(\frac{2}{5} = \frac{4}{10}\) and \(\frac{1}{2} = \frac{5}{10}\), so \(\frac{4}{10} + \frac{5}{10} = \frac{9}{10}\) meter. (Adding tops and bottoms would give 3/7, less than the 1/2 meter dug on Tuesday alone.)'
 
 [[problem]]
 id = "p3"
@@ -97,10 +104,13 @@ en = "of the model"
 en = "A museum volunteer is painting a life-size Triceratops model. On Saturday she paints 1/4 of it. By Sunday evening, 5/8 of it is painted. How much of the model did she paint on Sunday?"
 [problem.hints]
 en = ["Saturday's part and Sunday's part together make 5/8. Which part is missing?", "Eighths and fourths are different sizes. Rename 1/4 as eighths.", "1/4 is 2 eighths. How many more eighths make 5 eighths?"]
+[problem.solution]
+en = [
+  'Rename fourths as eighths: \(\frac{1}{4} = \frac{2}{8}\).',
+  "Take Saturday's part from the total: \\(\\frac{5}{8} - \\frac{2}{8} = {}\\) of the model. (Taking tops from tops and bottoms from bottoms would give 4/4, the whole model, which cannot be right.)",
+]
 [problem.work]
 en = "Rename 1/4 as eighths, find the missing part, then add it back to check."
-[problem.solution]
-en = '\(\frac{1}{4} = \frac{2}{8}\), and \(\frac{2}{8} + \frac{3}{8} = \frac{5}{8}\), so she painted \(\frac{3}{8}\) of the model on Sunday. (Taking tops from tops and bottoms from bottoms would give 4/4, the whole model, which cannot be right.)'
 
 [[problem]]
 id = "p4"
@@ -120,10 +130,14 @@ en = "meters"
 en = "A museum builds the tail of a model sauropod from two sections. One section is 1 3/4 meters long. The other is 2/3 meter long. How long is the whole tail?"
 [problem.hints]
 en = ["Keep the whole meter aside. Fourths and thirds are different-sized pieces, so you need a size both fit into.", "Both 4 and 3 go into 12. Rename 3/4 and 2/3 as twelfths.", "3/4 is 9 twelfths and 2/3 is 8 twelfths. Add them to the 1 whole meter, and turn any extra twelfths into a whole."]
+[problem.solution]
+en = [
+  'Rename both as twelfths: \(1\frac{3}{4} = 1\frac{9}{12}\) and \(\frac{2}{3} = \frac{8}{12}\).',
+  'Add the twelfths: \(\frac{9}{12} + \frac{8}{12} = \frac{17}{12}\), which is \(1\frac{5}{12}\).',
+  'Add the 1 whole meter: \(1 + 1\frac{5}{12} = {}\) meters. (Adding tops and bottoms would give \(1\frac{5}{7}\), which is even shorter than the \(1\frac{3}{4}\)-meter section alone.)',
+]
 [problem.work]
 en = "Rename both fractions as twelfths, add, then write the answer as a mixed number."
-[problem.solution]
-en = '\(1\frac{3}{4} = 1\frac{9}{12}\) and \(\frac{2}{3} = \frac{8}{12}\). \(1\frac{9}{12} + \frac{8}{12} = 1\frac{17}{12} = 2\frac{5}{12}\) meters. (Adding tops and bottoms would give \(1\frac{5}{7}\), which is even shorter than the \(1\frac{3}{4}\)-meter section alone.)'
 
 [[problem]]
 id = "p5"
@@ -144,10 +158,14 @@ en = "bags"
 en = "Before a fossil is moved, paleontologists wrap it in a plaster jacket to protect it. A crew uses 1/2 bag of plaster on a leg bone, 1/3 bag on a rib, and 1/4 bag on a claw. How many bags of plaster do they use in all?"
 [problem.hints]
 en = ["There are three different piece sizes: halves, thirds and fourths. Find one size all three fit into.", "2, 3 and 4 all go into 12. Rename each fraction as twelfths.", "1/2 is 6 twelfths, 1/3 is 4 twelfths and 1/4 is 3 twelfths. Add them, and turn 12 twelfths into 1 whole."]
+[problem.solution]
+en = [
+  'Rename all three as twelfths: \(\frac{1}{2} = \frac{6}{12}\), \(\frac{1}{3} = \frac{4}{12}\) and \(\frac{1}{4} = \frac{3}{12}\).',
+  'Add the twelfths: \(\frac{6}{12} + \frac{4}{12} + \frac{3}{12} = \frac{13}{12}\).',
+  '12 twelfths make 1 whole bag, so \(\frac{13}{12}\) is {} bags. (Adding tops and bottoms would give 3/9, less than the 1/2 bag used on the leg bone alone.)',
+]
 [problem.work]
 en = "Rename all three fractions as twelfths, add, then write the answer as a mixed number."
-[problem.solution]
-en = '\(\frac{6}{12} + \frac{4}{12} + \frac{3}{12} = \frac{13}{12} = 1\frac{1}{12}\) bags. (Adding tops and bottoms would give 3/9, less than the 1/2 bag used on the leg bone alone.)'
 
 [[problem]]
 id = "p6"
@@ -172,7 +190,11 @@ en = "of the wall"
 en = "At a dig site, dinosaur bones stick out of a rock wall. Ana brushes 1/2 of the wall and Kwame brushes a different 1/5 of the wall. Ana says, \"Together we brushed 2/7 of the wall.\" Kwame says that can't be right, because 2/7 is less than 1/2. Who is right, and what fraction of the wall is still left to brush?"
 [problem.hints]
 en = ["Ana alone brushed 1/2. Can the two of them together have brushed less than that?", "Find how much they really brushed together: halves and fifths both fit into tenths.", "1/2 is 5 tenths and 1/5 is 2 tenths. The whole wall is 10 tenths. Take away what they brushed."]
+[problem.solution]
+en = [
+  "Kwame is right: together they brushed at least the 1/2 that Ana did, and 2/7 is less than 1/2.",
+  'Rename both as tenths: \(\frac{1}{2} = \frac{5}{10}\) and \(\frac{1}{5} = \frac{2}{10}\). Together they brushed \(\frac{5}{10} + \frac{2}{10} = \frac{7}{10}\).',
+  "The whole wall is 10 tenths: \\(\\frac{10}{10} - \\frac{7}{10} = {}\\) of the wall is left. (Using Ana's 2/7 would wrongly leave 5/7.)",
+]
 [problem.work]
 en = "Write one sentence saying who is right and why. Then use tenths to find how much is left."
-[problem.solution]
-en = 'Kwame is right: together they brushed at least the 1/2 Ana did, and 2/7 is less than 1/2. Really, \(\frac{5}{10} + \frac{2}{10} = \frac{7}{10}\), so \(\frac{10}{10} - \frac{7}{10} = \frac{3}{10}\) of the wall is left. (Using Ana’s 2/7 would wrongly leave 5/7.)'

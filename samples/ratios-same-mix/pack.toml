@@ -13,6 +13,7 @@ en = "Adds the same amount to both quantities when a ratio has to stay the same:
 [example]
 answer = "8"
 check = 'return F(12, 3).mul(2);'
+figure = { table = [["blue", 2, "?"], ["white", 3, 12]] }   # the ratio table the steps build
 
 [example.unit]
 en = "scoops of blue"
@@ -34,6 +35,8 @@ form = "direct"
 trap = 'return 3 + (20 - 4);'   # adds the same 16 to both
 answer = "15"
 check = 'return F(20, 4).mul(3);'
+figure = { table = [["blue", 3, "", "", "", "?"], ["white", 4, "", "", "", 20]] }   # a table started, to fill in
+key_figure = { table = [["blue", 3, 6, 9, 12, "{}"], ["white", 4, 8, 12, 16, 20]] }   # on the key: the table filled in
 cross_check = '''
 // A second way: build the table up one batch at a time until the white reaches 20.
 var blue = 0, white = 0;
@@ -53,12 +56,14 @@ en = [
   "20 scoops of white is 5 batches of 4. Every batch needs its own blue.",
   "5 batches, each with 3 scoops of blue. What is 5 groups of 3?",
 ]
-
 [problem.solution]
-en = '''20 white is 5 batches of 4. Each batch takes 3 blue, so \(5 \times 3 = 15\). Adding 16 to both would give 19, a much bluer paint.'''
+en = [
+  '20 scoops of white is 5 batches of 4, because \(20 \div 4 = 5\).',
+  'Each batch takes 3 scoops of blue, so \(5 \times 3 = {}\) scoops of blue. Adding 16 to both would give 19, a much bluer paint.',
+]
 
 [problem.work]
-en = "Make a ratio table, or count batches of 4 scoops of white."
+en = "Fill in the ratio table, or count batches of 4 scoops of white."
 
 [[problem]]
 id = "p2"
@@ -84,6 +89,11 @@ en = [
   "Make a table with two rows, raisins and oats. Start with 2 and 3.",
   "What do you multiply 3 by to get 18? The raisins must be multiplied by the same number.",
   "18 is 6 times 3. So the raisins are 6 times 2.",
+]
+[problem.solution]
+en = [
+  '18 cups of oats is 6 batches of 3, because \(18 \div 3 = 6\).',
+  'Each batch takes 2 cups of raisins, so \(6 \times 2 = {}\) cups of raisins.',
 ]
 
 [problem.work]
@@ -111,6 +121,11 @@ en = [
   "This time the recipe gets smaller. Are you multiplying or dividing?",
   "20 strawberries became 5. What did the 20 get divided by?",
   "The strawberries were divided by 4, so divide the 8 bananas by 4 too.",
+]
+[problem.solution]
+en = [
+  "20 strawberries divided by 4 is 5 strawberries.",
+  'Divide the bananas by 4 too: \(8 \div 4 = {}\) bananas.',
 ]
 
 [problem.work]
@@ -141,6 +156,12 @@ en = [
   "Half the recipe is 2 blue for every 3 white. That is the same shade.",
   "9 white is 3 small batches of 3. Each small batch has 2 blue.",
 ]
+[problem.solution]
+en = [
+  "Halve the recipe: 4 blue for every 6 white is the same shade as 2 blue for every 3 white.",
+  '9 scoops of white is 3 of those small batches, because \(9 \div 3 = 3\).',
+  'Each small batch has 2 scoops of blue, so \(3 \times 2 = {}\) scoops of blue.',
+]
 
 [problem.work]
 en = "Simplify the ratio first, then scale it up."
@@ -151,6 +172,7 @@ level = "stretch"
 form = "compare"
 trap = 'return (7 - 3) < (9 - 4) ? "Lila" : "Omar";'   # compares how many more white than blue
 answer = "Omar"
+figure = { strip = [{ name = "Lila", parts = [[3, "3 blue"], [7, "7 white"]] }, { name = "Omar", parts = [[4, "4 blue"], [9, "9 white"]] }] }
 check = '''
 // Compare the share of blue in each whole mix.
 return F(4, 4 + 9).gt(F(3, 3 + 7)) ? "Omar" : "Lila";
@@ -170,9 +192,13 @@ en = [
   "Find a number that both 7 and 9 go into, and scale each mix up to that much white.",
   "With 63 scoops of white, Lila would use 27 blue and Omar 28 blue.",
 ]
-
 [problem.solution]
-en = "Scale both to 63 white: Lila has 27 blue, Omar has 28 blue, so Omar's is darker. Comparing how far apart the two numbers are (4 apart and 5 apart) gives the wrong answer."
+en = [
+  "Give both mixes the same amount of white. 63 is a multiple of both 7 and 9.",
+  'Lila: 7 scoops of white times 9 is 63, so her blue is \(3 \times 9 = 27\) scoops.',
+  'Omar: 9 scoops of white times 7 is 63, so his blue is \(4 \times 7 = 28\) scoops.',
+  "With the same white, the mix with more blue is darker, so the answer is {}. Comparing how far apart the two numbers are (4 apart and 5 apart) gives the wrong answer.",
+]
 
 [problem.work]
 en = "Give both mixes the same amount of white, then compare the blue."
@@ -209,6 +235,13 @@ en = [
   "He may not be able to use all of both colours. Which one will run out first?",
   "How many batches does the blue allow? How many does the white allow? He can only make the smaller number.",
   "One batch is 2 blue and 5 white, which is 7 scoops of paint. Count the paint in all the batches he can make.",
+]
+[problem.solution]
+en = [
+  'The blue is enough for \(14 \div 2 = 7\) batches.',
+  'The white is enough for \(40 \div 5 = 8\) batches.',
+  "The blue runs out first, so Kai can make 7 batches.",
+  'One batch is \(2 + 5 = 7\) scoops of paint, so 7 batches make \(7 \times 7 = {}\) scoops of paint. 5 scoops of white are left over.',
 ]
 
 [problem.work]

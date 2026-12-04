@@ -40,11 +40,14 @@ for (const path of process.argv.slice(plans ? 3 : 2)) {
   const results = Core.checkPack(pack, sandboxed);
   console.log(path);
   for (const r of results) {
-    console.log(`  ${r.ok ? "ok  " : "FAIL"}  ${r.id}${r.trap !== undefined ? `   (the gap gives ${r.trap})` : ""}`);
+    console.log(`  ${r.open ? "open" : r.ok ? "ok  " : "FAIL"}  ${r.id}${r.trap !== undefined ? `   (the gap gives ${r.trap})` : ""}`);
     for (const note of r.notes) console.log(`        ${note}`);
   }
-  const wrong = results.filter((r) => !r.ok).length;
-  console.log(`  ${results.length - wrong} of ${results.length} answers confirmed.${wrong ? (plans ? " Fix the plan's check." : " Do not hand this pack out.") : ""}`);
+  // An open problem states no answer, so it is not counted among the answers confirmed.
+  const checked = results.filter((r) => !r.open), open = results.length - checked.length;
+  const wrong = checked.filter((r) => !r.ok).length;
+  const unread = open ? ` ${open} open problem${open > 1 ? "s have" : " has"} no answer to check: the teacher reads the response.` : "";
+  console.log(`  ${checked.length - wrong} of ${checked.length} answers confirmed.${unread}${wrong ? (plans ? " Fix the plan's check." : " Do not hand this pack out.") : ""}`);
   failed += wrong;
 }
 process.exit(failed ? 1 : 0);

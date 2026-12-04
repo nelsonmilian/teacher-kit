@@ -148,3 +148,20 @@ test("a trap answer is shown in the problem's form when it can be, and plainly w
   assert.equal(ok({ id: "p1", level: "practice", answer: "2", show_as: "integer", check: "return F(8, 4);", trap: "return F(8 + 1, 4);" }).trap, "9/4");
 });
 test("a problem without a trap reports none", () => assert.equal(ok(RIGHT).trap, undefined));
+
+/* ---------- problems no program can check ---------- */
+
+const OPEN = { id: "p9", level: "stretch", open: true };
+test("an open problem has nothing to work out, so it is not a failure and is marked as open", () => {
+  const result = K.checkProblem(OPEN);
+  assert.equal(result.ok, true);
+  assert.equal(result.open, true);
+  assert.deepEqual(result.notes, []);
+});
+test("a pack's checked problems are still checked beside an open one", () => {
+  const results = K.checkPack({ problem: [RIGHT, OPEN, { ...RIGHT, id: "p3", answer: "9" }] });
+  assert.deepEqual(results.map((r) => [r.id, r.ok, Boolean(r.open)]), [["p1", true, false], ["p9", true, true], ["p3", false, false]]);
+});
+test("a pack that says it has no worked example has none to check", () => {
+  assert.deepEqual(K.checkPack({ example: false, problem: [RIGHT] }).map((r) => r.id), ["p1"]);
+});

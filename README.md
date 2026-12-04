@@ -55,7 +55,8 @@ Math is the first subject with its own tools, covering grade 3 through high scho
 | --- | --- |
 | “What does this answer tell me about how the student was thinking?” | A reading of the work, a likely misconception, and questions you can use to check your interpretation. |
 | “Help me plan a Socratic lesson on trig ratios.” | A short interview and a printable lesson plan after you confirm the details. |
-| “Make a worksheet for a student who adds the same amount to both parts of a ratio.” | A worked example, practice through challenge problems, and a checked answer key with hints. |
+| “Make a worksheet for a student who adds the same amount to both parts of a ratio.” | A worked example, practice through challenge problems, and a checked answer key with hints and a worked solution for every problem. |
+| “Make a sheet where students try the area of a triangle before I teach the formula.” | A worksheet with the triangles drawn on grids, no worked example, and an open question whose key says what to look for. |
 | “Make it a story about a dinosaur dig.” | An optional animated story that presents the math alongside the worksheet and key. |
 | “Write six challenge problems on grade 6 ratios for a strong 4th grader.” | A contest-style set. The skill asks the assistant to write new problems and supply two ways to calculate each answer. |
 | “This student has multi-digit multiplication secure. What are they ready for?” | Topics to teach next based on the prerequisites the student has mastered. |

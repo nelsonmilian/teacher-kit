@@ -3,13 +3,15 @@
 // each span is what shows if typesetting is not possible. Runs in the page and under Node (for tests).
 (function (root, factory) {
   var api = factory(root.KitCore || (typeof require === "function" ? require("./core.js") : null),
-                    root.KitThemes || (typeof require === "function" ? require("./themes.js") : null));
+                    root.KitThemes || (typeof require === "function" ? require("./themes.js") : null),
+                    root.KitFigures || (typeof require === "function" ? require("./figures.js") : null));
   if (typeof module === "object" && module.exports) { module.exports = api; }
   root.KitPages = api;
-})(typeof globalThis !== "undefined" ? globalThis : this, function (Core, Themes) {
+})(typeof globalThis !== "undefined" ? globalThis : this, function (Core, Themes, Figures) {
   "use strict";
 
   var SPACE = { practice: 1.5, stretch: 1.9, challenge: 2.5 };  // inches of grid to work in, by level
+  var OPEN_SPACE = 3;   // and for an open problem, whatever its level: its answer is a drawing and sentences
 
   var WORDS = {
     en: {
@@ -18,8 +20,9 @@
       solution: "One way to solve it", glance: "Answers at a glance", example: "Here's how", showWork: "Show your work:",
       directions: "Show your work in the grid under each problem.",
       language: "English", practice: "Practice", stretch: "Stretch", challenge: "Challenge", score: "Score", theme: "Classic", trap: "The gap gives",
+      lookFor: "What to look for", notChecked: "No program can check this one. Read the student's thinking.",
       confirmed: "Every answer on this key was worked out by a program and matched when this page opened. " +
-        "The wording of the problems was not checked by a program. Read each one before you hand it out."
+        "The wording of the problems and the steps of each solution were not checked by a program. Read each one before you hand it out."
     },
     es: {
       worksheet: "Hoja de trabajo", key: "Clave de respuestas", name: "Nombre", date: "Fecha", answer: "Respuesta",
@@ -28,21 +31,26 @@
       challenge: "Reto", score: "Puntos", theme: "Clásico", trap: "El error da",
       benchmarks: "Puntos de referencia B.E.S.T. de Florida", solution: "Una manera de resolverlo",
       glance: "Respuestas de un vistazo", example: "Así se hace", showWork: "Muestra tu trabajo:", directions: "Muestra tu trabajo en la cuadrícula debajo de cada problema.",
+      lookFor: "Qué buscar", notChecked: "Ningún programa puede revisar esta respuesta. Lea el razonamiento del estudiante.",
       confirmed: "Un programa calculó y comprobó cada respuesta de esta clave al abrir esta página. " +
-        "Ningún programa revisó la redacción de los problemas. Lea cada uno antes de entregarlo."
+        "Ningún programa revisó la redacción de los problemas ni los pasos de cada solución. Lea cada uno antes de entregarlo."
     }
   };
 
   function esc(text) {
     return String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
-  function texSpan(source, fallback) {
-    return '<span class="tex" data-tex="' + esc(source) + '">' + esc(fallback === undefined ? source : fallback) + "</span>";
+  function texSpan(source, fallback, css) {
+    return '<span class="tex' + (css ? " " + css : "") + '" data-tex="' + esc(source) + '">' + esc(fallback === undefined ? source : fallback) + "</span>";
   }
-  // Text from a pack, made safe, with its math marked for typesetting.
-  function rich(text) {
+  // What shows of a piece of math if typesetting is not possible: 1 2/5 for a mixed number, never 12/5.
+  function plainOf(tex) { return tex.replace(/(\d)\\frac/g, "$1 \\frac").replace(/\\frac\{(\d+)\}\{(\d+)\}/g, "$1/$2"); }
+  // Text from a pack, made safe, with its math marked for typesetting. blanks: three or more underscores outside
+  // the math become a line to write on.
+  function rich(text, blanks) {
     return Core.segments(text).map(function (part) {
-      return "tex" in part ? texSpan(part.tex, part.tex.replace(/\\frac\{(\d+)\}\{(\d+)\}/g, "$1/$2")) : esc(part.text);
+      if ("tex" in part) { return texSpan(part.tex, plainOf(part.tex)); }
+      return blanks ? esc(part.text).replace(/_{3,}/g, '<span class="fill"></span>') : esc(part.text);
     }).join("");
   }
 
@@ -58,12 +66,18 @@
     if (all.indexOf(lang) < 0) { throw new Error(lang + " is not one of this pack's languages: this pack is in " + all.join(" and ") + "."); }
     return [lang];
   }
+  // Words that only a sheet with an open problem prints. A pack in its own language gives them only if it has one.
+  var FOR_OPEN = ["lookFor", "notChecked"];
   // Every word a sheet prints in one language: the kit's own for en and es, the pack's [words.xx] for the rest.
   function wordsFor(pack, l) {
     var own = (pack.words || {})[l] || {}, out = {};
+    var open = (pack.problem || []).some(function (problem) { return problem.open; });
     Object.keys(WORDS.en).forEach(function (key) {
       var word = own[key] !== undefined ? own[key] : (WORDS[l] || {})[key];
-      if (typeof word !== "string" || !word) { throw new Error("In " + l + ", the pack has no " + key + " word: give it in [words." + l + "]."); }
+      if (typeof word !== "string" || !word) {
+        if (FOR_OPEN.indexOf(key) >= 0 && !open) { return; }
+        throw new Error("In " + l + ", the pack has no " + key + " word: give it in [words." + l + "].");
+      }
       out[key] = word;
     });
     return out;
@@ -85,17 +99,38 @@
 
   function themeOf(pack) { return Themes.resolve(pack.theme); }
 
-  // An answer as the key prints it: the stated answer, or, given text, another worked-out value such as a trap's.
-  function answerHtml(problem, language, text) {
+  // A value as the key prints it, in words and as math: the stated answer, or, given text, another worked-out
+  // value such as a trap's.
+  function printed(problem, text) {
     var value = Core.parseAnswer(text === undefined ? problem.answer : text);
-    var unit = (problem.unit || {})[language] || "";
     // A trap's value may not fit the problem's form (9/4 is not an integer); then it is shown plainly.
     var form = problem.show_as;
     try { Core.show(value, form); } catch (error) { form = undefined; }
     var shown = Core.show(value, form), source = Core.tex(value, form);
     // Only real math is typeset. A plain number or word stays text, so it matches the type around it.
-    var math = /\\(frac|times|div|sqrt|cdot)|[\^_]/.test(source);
-    return (math ? texSpan(source, shown) : esc(shown)) + (unit ? " " + esc(unit) : "");
+    return { shown: shown, source: source, math: /\\(frac|times|div|sqrt|cdot)|[\^_]/.test(source) };
+  }
+  function answerHtml(problem, language, text) {
+    var value = printed(problem, text), unit = (problem.unit || {})[language] || "";
+    return (value.math ? texSpan(value.source, value.shown) : esc(value.shown)) + (unit ? " " + esc(unit) : "");
+  }
+  // One step of a solution. {} is where the answer goes: the key prints the checked answer there, marked, in the
+  // form it prints it everywhere else.
+  function solvedStep(step, problem) {
+    var value = printed(problem), inMath = texSpan(value.source, value.shown, "checked");
+    var inText = value.math ? inMath : '<span class="checked">' + esc(value.shown) + "</span>";
+    return Core.segments(step).map(function (part) {
+      if (!("tex" in part)) { return part.text.split("{}").map(esc).join(inText); }
+      // In math the answer is written as math, in place: \sqrt{} is the root of the answer. Math that ends "= {}",
+      // the usual last line, has its answer cut off as its own piece so that it can be marked like one in the
+      // words. The empty group left behind keeps the space after the equals sign.
+      function inPlace(tex) {
+        return tex.replace(/(\\[\s\S])|\{\}/g, function (all, escaped) { return escaped || "{" + value.source + "}"; });
+      }
+      var last = /^([\s\S]*=)\s*\{\}$/.exec(part.tex);
+      if (!last) { return texSpan(inPlace(part.tex), plainOf(inPlace(part.tex))); }
+      return texSpan(inPlace(last[1]) + " {}", plainOf(inPlace(last[1]))) + inMath;
+    }).join("");
   }
 
   function level(pack, theme, name, languages) {
@@ -121,11 +156,13 @@
 
   function requireWords(pack, languages) {
     languages.forEach(function (l) { wordsFor(pack, l); });
+    // A sheet for trying a problem before being shown how has no worked example: its pack says example = false.
     var example = pack.example;
-    if (!example || !example.text || !example.steps) {
+    if (example !== false && (!example || !example.text || !example.steps)) {
       throw new Error("The pack needs a worked example: [example] with text and steps, so the worksheet shows what is wanted.");
     }
     languages.forEach(function (l) {
+      if (example === false) { return; }
       if (!example.text[l]) { throw new Error("The worked example has no text in " + l + "."); }
       var steps = example.steps[l] || [];
       if (steps.length < 2 || steps.length > 5) { throw new Error("The worked example needs two to five steps in " + l + "."); }
@@ -135,6 +172,9 @@
         if (!(problem.work || {})[l]) { throw new Error("Problem " + problem.id + " needs a work line in " + l + ": what work to show."); }
         if (!(problem.text || {})[l]) { throw new Error("Problem " + problem.id + " has no text in " + l + "."); }
         if (((problem.hints || {})[l] || []).length !== 3) { throw new Error("Problem " + problem.id + " needs three hints in " + l + "."); }
+        if (!problem.open && !(Array.isArray((problem.solution || {})[l]) && problem.solution[l].length)) {
+          throw new Error("Problem " + problem.id + " needs a solution in " + l + ": one way to solve it, step by step, for the key.");
+        }
       });
     });
   }
@@ -190,21 +230,43 @@
       'in" role="img" aria-label="' + esc(figure.box.join(" \u00d7 ")) + '">' + parts.join("") + "</svg>";
   }
 
+  // The picture a problem asks for, as { html, wide }: a box, or one of the kinds web/figures.js draws. null for none.
+  // answer: on the key, the checked answer, which goes wherever the picture's labels have {}.
+  function picture(figure, languages, answer) {
+    if (!figure) { return null; }
+    return figure.box ? { html: boxFigure(figure), wide: false } : Figures.draw(figure, rich, languages, answer);
+  }
+  // A checked answer in words, as the key prints it: 1 2/5 for 7/5 shown as a mixed number.
+  function answerText(problem) { return printed(problem).shown; }
+
   // A drawing goes beside what the reader works with, so it adds little to the length of the printed sheet.
-  function beside(picture, content, pictureAfter) {
-    if (!picture) { return content; }
-    return '<div class="beside">' + (pictureAfter ? content + picture : picture + content) + "</div>";
+  // One too wide for that, such as a number line, goes above it, across the sheet.
+  function beside(drawn, content, pictureAfter) {
+    if (!drawn) { return content; }
+    if (drawn.wide) { return '<div class="stacked">' + drawn.html + content + "</div>"; }
+    return '<div class="beside">' + (pictureAfter ? content + drawn.html : drawn.html + content) + "</div>";
+  }
+
+  // A solution a problem shows on the sheet, for the student to study, finish or correct.
+  // finished: on the key, where the problem's key_steps, if it has them, show the blanks filled in or the mistake put right.
+  function shownSteps(problem, languages, finished) {
+    var steps = finished && problem.key_steps || problem.steps;
+    if (!steps) { return ""; }
+    return inEach(languages, function (l) {
+      return steps[l].map(function (step) { return "<li>" + rich(step, true) + "</li>"; }).join("");
+    }, "ol", "", "ex-steps shown");
   }
 
   // The worked example: a problem like the ones below, solved step by step, with its checked answer.
   function workedExample(pack, languages) {
     var ex = pack.example;
+    if (ex === false) { return ""; }
     var body = inEach(languages, function (l) {
       var steps = ex.steps[l].map(function (step) { return "<li>" + rich(step) + "</li>"; }).join("");
       return '<span class="ex-text">' + rich(ex.text[l]) + '</span><ol class="ex-steps">' + steps + "</ol>" +
         '<span class="ex-answer">' + esc(wordsFor(pack, l).answer) + ": " + answerHtml(ex, l) + "</span>";
     }, "div");
-    return '<section class="example"><p class="label">' + both(languages, function (l) { return wordsFor(pack, l).example; }) + "</p>" + beside(boxFigure(ex.figure), body, true) + "</section>";
+    return '<section class="example"><p class="label">' + both(languages, function (l) { return wordsFor(pack, l).example; }) + "</p>" + beside(picture(ex.figure, languages), body, true) + "</section>";
   }
 
   function page(theme, languages, kind, body) {
@@ -224,14 +286,34 @@
     var items = pack.problem.map(function (problem, index) {
       var text = inEach(languages, function (l) { return rich(problem.text[l]); }, "p", "text");
       var unit = problem.unit ? both(languages, function (l) { return problem.unit[l] || ""; }) : "";
-      var answer = '<div class="answer-line">' + both(languages, function (l) { return wordsFor(pack, l).answer; }) +
+      // An open problem is answered in the space to work in: an explanation or a drawing does not fit on a line.
+      var answer = problem.open ? "" : '<div class="answer-line">' + both(languages, function (l) { return wordsFor(pack, l).answer; }) +
         '<span class="blank"></span>' + (unit ? '<span class="unit">' + unit + "</span>" : "") + "</div>";
       return '<li class="problem"><span class="num">' + (index + 1) + '</span><div class="body">' +
-        level(pack, theme, problem.level, languages) + text + workLine(pack, problem, languages) +
-        beside(boxFigure(problem.figure), '<div class="work" style="--space: ' + SPACE[problem.level] + 'in"></div>') + answer + "</div></li>";
+        level(pack, theme, problem.level, languages) + text + shownSteps(problem, languages) + workLine(pack, problem, languages) +
+        beside(picture(problem.figure, languages), '<div class="work" style="--space: ' + (problem.open ? OPEN_SPACE : SPACE[problem.level]) + 'in"></div>') + answer + "</div></li>";
     }).join("\n");
     return page(theme, languages, "worksheet", masthead(pack, theme, languages, "worksheet") + who + directions + workedExample(pack, languages) +
       '<ol class="problems">\n' + items + "\n</ol>" + footer(pack, theme, languages));
+  }
+
+  // What the key prints for an open problem in place of an answer: what a strong response shows, and a plain
+  // statement that no program checked it.
+  function lookFor(pack, problem, languages) {
+    return '<p class="label">' + both(languages, function (l) { return wordsFor(pack, l).lookFor; }) + "</p>" +
+      inEach(languages, function (l) {
+        return problem.look_for[l].map(function (line) { return "<li>" + rich(line) + "</li>"; }).join("");
+      }, "ul", "", "look-for") +
+      inEach(languages, function (l) { return esc(wordsFor(pack, l).notChecked); }, "p", "small");
+  }
+
+  // One way to solve a problem, step by step. The key prints it under the hints, and its last step ends on the
+  // checked answer.
+  function solutionSteps(pack, problem, languages) {
+    return '<p class="label">' + both(languages, function (l) { return wordsFor(pack, l).solution; }) + "</p>" +
+      inEach(languages, function (l) {
+        return problem.solution[l].map(function (step) { return "<li>" + solvedStep(step, problem) + "</li>"; }).join("");
+      }, "ol", "", "solution");
   }
 
   // traps: what the gap gives on each problem that has a trap, by id, from the checks. The key prints it for the teacher.
@@ -245,27 +327,28 @@
         return '<span class="label">' + esc(wordsFor(pack, l).gap) + "</span><br>" + rich(pack.focus[l] || "");
       }) + "</section>");
     }
+    // An open problem has no answer to list, so the list skips it and keeps every problem's own number.
     var glance = pack.problem.map(function (problem, index) {
-      return '<li><span class="num">' + (index + 1) + "</span>" + answerHtml(problem, languages[0]) + "</li>";
+      return problem.open ? "" : '<li><span class="num">' + (index + 1) + "</span>" + answerHtml(problem, languages[0]) + "</li>";
     }).join("");
     parts.push('<section class="glance"><p class="label">' + both(languages, function (l) { return wordsFor(pack, l).glance; }) +
       "</p><ol>" + glance + "</ol></section>");
     var items = pack.problem.map(function (problem, index) {
       var text = inEach(languages, function (l) { return rich(problem.text[l]); }, "p", "text");
-      var answer = inEach(languages, function (l) { return esc(wordsFor(pack, l).answer) + ": " + answerHtml(problem, l); }, "p", "answer");
+      var answer = problem.open ? lookFor(pack, problem, languages) :
+        inEach(languages, function (l) { return esc(wordsFor(pack, l).answer) + ": " + answerHtml(problem, l); }, "p", "answer");
       var trap = traps[problem.id] === undefined ? "" : inEach(languages, function (l) {
         return esc(wordsFor(pack, l).trap) + ": " + answerHtml(problem, l, traps[problem.id]);
       }, "p", "trap");
       var hints = inEach(languages, function (l) {
         return problem.hints[l].map(function (hint, i) { return "<span><b>" + esc(wordsFor(pack, l).hint) + " " + (i + 1) + "</b>" + rich(hint) + "</span>"; }).join("");
       }, "div", "", "hints");
-      var solution = problem.solution ? inEach(languages, function (l) {
-        return esc(wordsFor(pack, l).solution) + ": " + rich((problem.solution || {})[l] || "");
-      }, "p", "solution") : "";
-      var notes = answer + trap + hints + solution;
+      var notes = answer + trap + hints + (problem.open ? "" : solutionSteps(pack, problem, languages));
+      // The key draws the finished picture if the problem gives one (key_figure): how the work should look.
+      var drawn = picture(problem.key_figure || problem.figure, languages, problem.open ? undefined : answerText(problem));
       return '<li class="problem"><span class="num">' + (index + 1) + '</span><div class="body">' +
-        level(pack, theme, problem.level, languages) + text + workLine(pack, problem, languages) +
-        beside(boxFigure(problem.figure), problem.figure ? '<div class="notes">' + notes + "</div>" : notes) + "</div></li>";
+        level(pack, theme, problem.level, languages) + text + shownSteps(problem, languages, true) + workLine(pack, problem, languages) +
+        beside(drawn, drawn ? '<div class="notes">' + notes + "</div>" : notes) + "</div></li>";
     }).join("\n");
     parts.push('<ol class="problems key">\n' + items + "\n</ol>");
     if ((pack.benchmarks || []).length) {
@@ -322,9 +405,15 @@
       ".kit-sheet .ex-steps { margin: 0; padding-left: .25in; display: flex; flex-direction: column; gap: .03in; }",
       ".kit-sheet .ex-steps li::marker { color: var(--accent); font-weight: 600; }",
       ".kit-sheet .ex-answer { font-weight: 600; color: var(--accent); }",
+      ".kit-sheet .ex-steps.shown { font-size: 10.5pt; }",
+      ".kit-sheet .fill { display: inline-block; width: .6in; height: 1em; border-bottom: 1.5px solid var(--ink); margin: 0 .04in; vertical-align: baseline; }",
+      ".kit-sheet .look-for { margin: 0; padding-left: .22in; display: flex; flex-direction: column; gap: .03in; font-size: 10.5pt; }",
+      ".kit-sheet .look-for li::marker { color: var(--accent); }",
+      ".kit-sheet .key .label { margin-bottom: 0; }",
       ".kit-sheet .beside { display: flex; align-items: flex-start; gap: .2in; }",
-      ".kit-sheet .beside > .box-figure { flex: none; max-width: 46%; }",
-      ".kit-sheet .beside > :not(.box-figure) { flex: 1; min-width: 0; }",
+      ".kit-sheet .beside > .box-figure, .kit-sheet .beside > .figure { flex: none; max-width: 46%; }",
+      ".kit-sheet .beside > :not(.box-figure):not(.figure) { flex: 1; min-width: 0; }",
+      ".kit-sheet .stacked { display: flex; flex-direction: column; gap: .09in; min-width: 0; }",
       ".kit-sheet .notes { display: flex; flex-direction: column; gap: .09in; }",
       ".kit-sheet .box-figure { display: block; height: auto; }",
       ".kit-sheet .box-figure polygon, .kit-sheet .box-figure line { stroke: var(--ink); stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }",
@@ -336,6 +425,7 @@
       ".kit-sheet .box-figure .hidden, .kit-sheet .box-figure .rise { stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 3 4; }",
       ".kit-sheet .box-figure .lid { fill: none; }",
       ".kit-sheet .box-figure text { fill: var(--ink); font: 600 14px var(--body); text-anchor: middle; }",
+      Figures.CSS.map(function (rule) { return rule.replace(/(^|, )(?=(table)?\.figure)/g, "$1.kit-sheet "); }).join("\n"),
       ".kit-sheet .cols.todo p { font-size: 10pt; color: var(--ink); }",
       ".kit-sheet .cols.todo b { color: var(--accent); font-weight: 600; }",
       ".kit-sheet .work { height: var(--space); border: 1.5px solid var(--grid-strong); border-radius: 8px; background-color: #FFFFFF;",
@@ -356,7 +446,10 @@
       ".kit-sheet .trap { font: 600 10pt/1.35 var(--body); color: var(--muted); }",
       ".kit-sheet .hints { display: flex; flex-direction: column; gap: .03in; font-size: 10pt; }",
       ".kit-sheet .hints b { color: var(--accent); font-weight: 600; margin-right: .05in; }",
-      ".kit-sheet .solution { font-size: 10pt; font-style: italic; }",
+      ".kit-sheet .solution { margin: 0; padding-left: .22in; display: flex; flex-direction: column; gap: .03in; font-size: 10pt; }",
+      ".kit-sheet .solution li::marker { color: var(--accent); font-weight: 600; }",
+      ".kit-sheet .solution .checked { color: var(--accent); font-weight: 600; }",
+      ".kit-sheet .key .hints + .label, .kit-sheet .key .cols + .label { margin-top: .08in; }",
       ".kit-sheet .small { font-size: 9pt; color: var(--muted); }",
       ".kit-sheet .note { margin-top: .16in; }",
       ".kit-sheet .foot { display: flex; justify-content: space-between; gap: .2in; margin-top: .2in; padding-top: .08in;",
@@ -368,7 +461,7 @@
       "  .kit-sheet .sheet { padding: .3in .22in; border-radius: 0; box-shadow: none; }",
       "  .kit-sheet .cols, .kit-sheet .who { grid-template-columns: minmax(0, 1fr); }",
       "  .kit-sheet .beside { flex-direction: column; align-items: stretch; }",
-      "  .kit-sheet .beside > .box-figure { max-width: 100%; align-self: flex-start; }",
+      "  .kit-sheet .beside > .box-figure, .kit-sheet .beside > .figure { max-width: 100%; align-self: flex-start; }",
       "  .kit-sheet .emblem { width: .75in; }",
       "  .kit-sheet h1 { font-size: 19pt; }",
       "}",

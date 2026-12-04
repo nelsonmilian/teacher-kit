@@ -45,6 +45,12 @@ check = 'return F(10).mul(5).add(F(7).mul(5));'
 en = "Find \\(17 \\times 5\\)."
 [problem.hints]
 en = ["Split 17 into 10 and 7.", "Find \\(10 \\times 5\\) and \\(7 \\times 5\\).", "Add the two parts."]
+[problem.solution]
+en = [
+  "Split 17 into 10 and 7.",
+  '\(10 \times 5 = 50\) and \(7 \times 5 = 35\).',
+  'Add the two parts: \(50 + 35 = {}\).',
+]
 [problem.work]
 en = "Draw an area model with a part for the tens and a part for the ones."
 
@@ -60,6 +66,12 @@ check = 'return F(40).mul(3).add(F(6).mul(3));'
 en = "Find \\(46 \\times 3\\)."
 [problem.hints]
 en = ["The 4 in 46 is 4 tens, which is 40.", "Find \\(40 \\times 3\\) and \\(6 \\times 3\\).", "Add 120 and 18."]
+[problem.solution]
+en = [
+  "Split 46 into 40 and 6.",
+  '\(40 \times 3 = 120\) and \(6 \times 3 = 18\).',
+  'Add the two parts: \(120 + 18 = {}\).',
+]
 [problem.work]
 en = "Write the two partial products, then their sum."
 
@@ -75,6 +87,12 @@ check = 'return F(30).mul(6).add(F(4).mul(6));'
 en = "Find \\(34 \\times 6\\)."
 [problem.hints]
 en = ["Estimate first: 34 is close to 30.", "Find \\(30 \\times 6\\) and \\(4 \\times 6\\).", "Add 180 and 24."]
+[problem.solution]
+en = [
+  "Split 34 into 30 and 4.",
+  '\(30 \times 6 = 180\) and \(4 \times 6 = 24\).',
+  'Add the two parts: \(180 + 24 = {}\).',
+]
 [problem.work]
 en = "Write an estimate, then draw the area model and add the parts."
 
@@ -93,6 +111,12 @@ return F(20).mul(4).add(F(3).mul(4)).eq(F(812)) ? "Yes" : "No";
 en = "Diego says \\(23 \\times 4 = 812\\), because \\(2 \\times 4 = 8\\) and \\(3 \\times 4 = 12\\). Is he right? Answer Yes or No, and explain with an estimate."
 [problem.hints]
 en = ["23 is between 20 and 25. What are \\(20 \\times 4\\) and \\(25 \\times 4\\)?", "The answer must be between 80 and 100. Is 812?", "The 2 in 23 is 2 tens. What is 2 tens times 4?"]
+[problem.solution]
+en = [
+  'Estimate first: 23 is close to 20, and \(20 \times 4 = 80\). The product must be near 80, and 812 is far too big.',
+  'The 2 in 23 is 2 tens, so the parts are \(20 \times 4 = 80\) and \(3 \times 4 = 12\).',
+  '\(80 + 12 = 92\), not 812. The answer is {}.',
+]
 [problem.work]
 en = "Write an estimate, then find the real product."
 
@@ -111,6 +135,12 @@ return chairs.ge(400) ? "Yes" : "No";
 en = "A school hall has 8 rows of chairs with 47 chairs in each row. 400 people are coming to the school play. Are there enough chairs? Answer Yes or No."
 [problem.hints]
 en = ["First you need \\(47 \\times 8\\).", "Split 47 into 40 and 7.", "Find \\(40 \\times 8\\) and \\(7 \\times 8\\), add them, then compare with 400."]
+[problem.solution]
+en = [
+  'Split 47 into 40 and 7: \(40 \times 8 = 320\) and \(7 \times 8 = 56\).',
+  'Add the two parts: \(320 + 56 = 376\) chairs.',
+  "376 is less than 400, so the answer is {}. 24 people would have no chair.",
+]
 [problem.work]
 en = "Draw the area model, label each part, then compare the total with 400."
 
@@ -132,5 +162,11 @@ return total;
 en = "Find \\(268 \\times 6\\). Split 268 into hundreds, tens and ones."
 [problem.hints]
 en = ["268 is 200 + 60 + 8.", "Find \\(200 \\times 6\\), \\(60 \\times 6\\) and \\(8 \\times 6\\).", "Add 1,200, 360 and 48."]
+[problem.solution]
+en = [
+  "Split 268 into 200, 60 and 8.",
+  '\(200 \times 6 = 1{,}200\), \(60 \times 6 = 360\) and \(8 \times 6 = 48\).',
+  'Add the three parts: \(1{,}200 + 360 + 48 = {}\).',
+]
 [problem.work]
 en = "Draw an area model with three parts and add the three partial products."

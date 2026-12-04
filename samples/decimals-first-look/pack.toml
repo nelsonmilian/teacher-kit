@@ -33,6 +33,12 @@ trap = 'return F(1).mul(4);'
 en = "Four of the ten equal strips in a square are shaded. What decimal tells how much of the square is shaded?"
 [problem.hints]
 en = ["What counts as one whole?", "Say how many tenths you see.", "Which place holds the number of shaded tenths?"]
+[problem.solution]
+en = [
+  "The square has 10 equal strips, so each strip is one tenth of it.",
+  "4 strips are shaded. That is 4 tenths, or 4/10.",
+  "4 tenths is written {}.",
+]
 [problem.work]
 en = "Draw the strips and write the fraction and decimal beside them."
 
@@ -48,6 +54,11 @@ en = "strips"
 en = "Draw one square with ten equal strips. How many strips would you shade to show 0.7 of the square?"
 [problem.hints]
 en = ["Find the decimal point.", "Read the first digit after the point.", "Each strip stands for one tenth of the square."]
+[problem.solution]
+en = [
+  "Each of the 10 strips is one tenth of the square.",
+  "0.7 is 7 tenths, so shade {} strips.",
+]
 [problem.work]
 en = "Make the drawing and count the strips you shaded."
 
@@ -63,6 +74,12 @@ trap = 'return 1 + 4;'
 en = "A square is cut into ten equal rows. Shade the top row and four more rows. What decimal shows the shaded part?"
 [problem.hints]
 en = ["Each row is the same size. What part of the square is one row?", "Count all the rows you shaded.", "Say that many tenths, then write it using a decimal point."]
+[problem.solution]
+en = [
+  "The top row and 4 more rows make 5 rows shaded.",
+  "Each of the 10 rows is one tenth, so 5 tenths are shaded.",
+  "5 tenths is written {}.",
+]
 [problem.work]
 en = "Draw horizontal rows and write the decimal below them."
 
@@ -77,6 +94,12 @@ check = 'return F(10 - 9, 10);'
 en = "Nine of ten equal strips are blank. Sam writes 1 for the shaded amount because one strip is shaded. Which decimal shows the shaded part of the whole square?"
 [problem.hints]
 en = ["Trace the edge of the whole square.", "How many equal strips would you need to shade one whole square?", "What name do we give a single strip of this square?"]
+[problem.solution]
+en = [
+  "10 strips with 9 of them blank leaves 1 strip shaded.",
+  "One strip is one tenth of the whole square. It is not one whole.",
+  "1 tenth is written {}.",
+]
 [problem.work]
 en = "Draw the square and explain what Sam counted correctly."
 
@@ -92,6 +115,11 @@ en = "strips"
 en = "A square has ten equal strips. You shade 0.7 of the square. How many strips are still blank?"
 [problem.hints]
 en = ["How many strips make the whole?", "Which digit tells you how many strips to shade?", "Count the spaces you left blank."]
+[problem.solution]
+en = [
+  "0.7 is 7 tenths, so 7 of the 10 strips are shaded.",
+  'The rest are blank: \(10 - 7 = {}\) strips.',
+]
 [problem.work]
 en = "Shade the decimal and put a small dot in each strip that is still blank."
 
@@ -111,5 +139,11 @@ for (var start = 0; start < 10; start++) {
 en = "Some of a square's ten equal strips are shaded. You shade one more strip. Now three strips are blank. What decimal shows the part that was shaded at the start?"
 [problem.hints]
 en = ["Draw the square as it looks at the end.", "Which single change takes your drawing back to the start?", "Count the strips that were already shaded and name that many tenths."]
+[problem.solution]
+en = [
+  'Now 3 of the 10 strips are blank, so \(10 - 3 = 7\) strips are shaded.',
+  'One of those was only just shaded, so \(7 - 1 = 6\) strips were shaded at the start.',
+  "6 tenths is written {}.",
+]
 [problem.work]
 en = "Show a before picture and an after picture. Label the before picture with its decimal."

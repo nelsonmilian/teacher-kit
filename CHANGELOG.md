@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.20.0
+
+- Worksheets and answer keys can draw more pictures from a problem's numbers: a number line with points and hops, a strip diagram, a fraction shaded on bars or circles, a table, and a flat shape with labelled sides, dashed lines and a grid of unit squares to count. A narrow picture sits beside the space to work in and a wide one above it. Words on a picture can be given in each of the pack's languages.
+- The answer key can draw the finished picture, `key_figure`: the bars shaded, the table filled in, the hop's landing marked. Where its labels have `{}`, the key prints the answer the program worked out, so the picture cannot disagree with the key.
+- The answer key now shows how each problem is solved. Every problem with an answer has a solution in numbered steps, `[problem.solution]`, printed under its hints. Its last step ends on `{}`, where the key prints the checked answer, so a solution cannot end on a different one. The steps before the answer are written by the assistant and are not checked by a program, and the key says so. A pack without solutions is refused: a pack made with an earlier version needs one added to each problem, and `solution` is now a list of steps, not one line of text. Every sample has them.
+- A problem can be open: one that asks for an explanation, a drawing or an example. It has no answer for a program to work out. The worksheet gives it more room, the key prints what to look for and says that no program checked it, and the checks list it as open without counting it as a confirmed answer.
+- A problem can show a solution on the sheet, to study, to finish where it has blanks, or to correct where it has a mistake. The key can print it finished, `key_steps`: every blank filled in, or the mistake put right.
+- A pack can say `example = false` for a sheet where students try a problem before being shown how. A pack that only forgets its worked example is still refused.
+- Added a guide to kinds of sheet, `reference/worksheet-types.md`: what each is, when it fits, what studies found and with whom, and what the kit makes today. The `lesson-pack` skill offers them when a teacher asks for something other than practice on one gap, and leaves the choice with the teacher.
+- Added a grade 6 sample, a sheet for trying triangle area on a grid before the formula is taught, and pictures in the fractions and ratios samples.
+
 ## 0.19.0
 
 - Animated lessons can show solids: a box, a cube, a prism, a cylinder, a cone, a sphere, and a box built from unit cubes. The player lights the stage so their faces show.
