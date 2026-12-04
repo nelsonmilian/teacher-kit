@@ -462,7 +462,31 @@ def build(path, fragment=False):
             f"{head}\n</head>\n<body>\n{page}\n</body>\n</html>\n")
 
 
+def schema():
+    """Return the live lesson plan schema derived directly from the validator's constants."""
+    return {
+        "who": list(WHO),
+        "methods": list(METHODS),
+        "phases": list(PHASES),
+        "practices": list(PRACTICES),
+        "minutes": {"min": 10, "max": 120, "must_equal_sum_of_steps": True},
+        "last_phase": "check",
+        "method_rules": {
+            "explicit": {"order": ["teach", "guided", "independent"]},
+            "worked-examples": {"order": ["examples", "independent"]},
+            "problem-first": {"order": ["explore", "discuss"], "explore_before": ["teach"]},
+            "cra": {"order": ["concrete", "pictures", "symbols"]},
+            "socratic": {"forbid_who": ["class"], "diagnose_in_first_two": True, "subskills": [2, 10], "levels": [0, 5]},
+        },
+        "built_in_langs": list(BUILT_IN),
+        "words": {"always": list(PAGE_WORDS), "conditional": list(SOME_PLANS) + ["kindergarten", "preK"]},
+    }
+
+
 def main(arguments):
+    if arguments == ["--schema"]:
+        print(json.dumps(schema(), indent=2, ensure_ascii=False))
+        return 0
     if len(arguments) == 2 and arguments[0] == "--json":
         try:
             print(json.dumps(quick_check(load(arguments[1])), ensure_ascii=False))

@@ -26,6 +26,21 @@ PARTS = ("core.js", "themes.js", "figures.js", "pages.js", "typeset.js", "checks
 FONTS = "https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600&display=swap"
 _LESSON = re.compile(r"^\s*export\s+default\s+async\s+function\s+lesson\s*\(\s*k\s*,\s*M\s*\)", re.M)
 _STORY = re.compile(r"^\s*export\s+default\s+function\s+story\s*\(\s*S\s*\)", re.M)
+# manim-web classes/helpers verified broken or unsupported in the kit's player.
+BANNED_MANIM = (
+    "Circumscribe", "Flash", "FocusOn", "ShowPassingFlash", "Broadcast",
+    "DoubleArrow", "CurvedArrow", "ArcBetweenPoints", "BulletedList",
+    "setColorByGradient", "Histogram", "BoxPlot", "ScatterPlot", "BarChart",
+    "PieChart", "ValueTracker", "alwaysRedraw", "addUpdater", "TracedPath",
+    "makeDraggable", "makeSlider", "makeClickable", "BraceLabel", "LabeledLine",
+)
+_BANNED_MANIM_RE = re.compile(r"\b(" + "|".join(BANNED_MANIM) + r")\b")
+_DIRECT_TEXT_RE = re.compile(r"\bM\.(Text|MathTex)\b")
+_TEX_CALL_RE = re.compile(r"\bk\.tex\(\s*([\"'])((?:\\.|(?!\1).)*)\1")
+STORY_LOOKS = ("flat", "sketch", "paper", "chalk")
+STORY_EASES = ("sineInOut", "smooth", "expoOut", "backOut", "longTail", "linear")
+_STORY_LOOK_RE = re.compile(r"\blook\s*:\s*[\"']([^\"']+)[\"']")
+_CAMERA_EASE_RE = re.compile(r"\[\s*-?\d+(?:\.\d+)?\s*,\s*-?\d+(?:\.\d+)?\s*,\s*-?\d+(?:\.\d+)?\s*,\s*-?\d+(?:\.\d+)?\s*,\s*[\"']([^\"']+)[\"']\s*\]")
 
 BODY = """<div class="kit-wrap">
   <header class="kit-head"><div><h1 id="kit-title"></h1><p class="sub" id="kit-subtitle"></p><p class="meta" id="kit-meta"></p></div><div id="kit-emblem"></div></header>
@@ -59,17 +74,56 @@ def _code_safe(text):
     return re.sub(r"</(script)", r"<\\/\1", text, flags=re.I).replace("<!--", "<\\!--")
 
 
-def _lesson_script(path):
-    source = Path(path).read_text(encoding="utf-8")
+def _strip_js_comments(source):
+    return re.sub(r"//[^\n]*|/\*.*?\*/", "", source, flags=re.S)
+
+
+def check_lesson_source(source):
+    """Static checks for lesson.js enforcing rules previously held only in animation-guide.md."""
     if not _LESSON.search(source):
         raise PackError("A lesson file must define one function: export default async function lesson(k, M) { ... }")
+    code = _strip_js_comments(source)
+    banned = sorted(set(_BANNED_MANIM_RE.findall(code)))
+    if banned:
+        raise PackError(f"lesson.js uses manim-web APIs unsupported in the kit's player: {', '.join(banned)}.")
+    direct = sorted(set(_DIRECT_TEXT_RE.findall(code)))
+    if direct:
+        raise PackError(f"lesson.js calls M.{', M.'.join(direct)} directly. Use k.label and k.tex so language, font and layout checks work.")
+    if "scene.camera" in code:
+        raise PackError("lesson.js touches k.scene.camera directly. Use k.zoom instead.")
+    for match in _TEX_CALL_RE.finditer(code):
+        latex = match.group(2)
+        cleaned = re.sub(r"\\\\text\{[^}]*\}", "", latex)
+        cleaned = re.sub(r"\\\\[a-zA-Z]+", "", cleaned)
+        if re.search(r"(?<![a-zA-Z])p(?![a-zA-Z])", cleaned):
+            raise PackError("lesson.js uses variable p in k.tex(). manim-web 0.42.0 renders italic p wrongly; use another letter.")
+
+
+def check_story_source(source):
+    """Static checks for story.js enforcing rules previously held only in story-guide.md."""
+    if not _STORY.search(source):
+        raise PackError("A story file must define one function: export default function story(S) { ... }")
+    code = _strip_js_comments(source)
+    for key in ("beats", "camera", "draw"):
+        if not re.search(rf"\b{key}\b", code):
+            raise PackError(f"story.js must return {key} in its story object.")
+    for match in _STORY_LOOK_RE.finditer(code):
+        if match.group(1) not in STORY_LOOKS:
+            raise PackError(f"story.js uses unknown look {match.group(1)!r}. Built-in looks: {', '.join(STORY_LOOKS)}.")
+    for match in _CAMERA_EASE_RE.finditer(code):
+        if match.group(1) not in STORY_EASES:
+            raise PackError(f"story.js uses unknown camera ease {match.group(1)!r}. Use one of: {', '.join(STORY_EASES)}.")
+
+
+def _lesson_script(path):
+    source = Path(path).read_text(encoding="utf-8")
+    check_lesson_source(source)
     return _LESSON.sub("window.KIT_LESSON = async function lesson(k, M)", source, count=1)
 
 
 def _story_script(path):
     source = Path(path).read_text(encoding="utf-8")
-    if not _STORY.search(source):
-        raise PackError("A story file must define one function: export default function story(S) { ... }")
+    check_story_source(source)
     return _STORY.sub("window.KIT_STORY = function story(S)", source, count=1)
 
 

@@ -17,6 +17,7 @@ from fractions import Fraction
 from pathlib import Path
 
 from lookup import OTHER_STANDARDS, check_standards
+import privacy_scan
 
 REFERENCE = Path(__file__).resolve().parent.parent / "reference"
 LEVELS = ("practice", "stretch", "challenge")
@@ -1503,6 +1504,9 @@ def check(pack, name="pack"):
         if _CONTROL.search(text):
             raise PackError(f"{where} contains a control character. LaTeX such as \\frac must be written in single quotes "
                             f"('...') or triple single quotes ('''...'''), where a backslash stays a backslash.")
+    stops = sorted({finding.kind for finding in privacy_scan.scan("\n".join(text for _, text in _strings(pack, name))) if finding.stop})
+    if stops:
+        raise PackError(f"{name} has something that could identify a student or family ({', '.join(stops)}). Take it out.")
     seen = set()
     for number, problem in enumerate(problems, 1):
         # An open problem asks for an explanation, a drawing or an example. No program can work its answer out,
@@ -1593,6 +1597,13 @@ def check(pack, name="pack"):
     elif problems:
         _check_mix(pack, problems)
         _check_example(pack.get("example"), langs)
+        example = pack.get("example")
+        if isinstance(example, dict):
+            for problem in problems:
+                for language in langs:
+                    if problem["text"][language].strip() == example["text"][language].strip():
+                        raise PackError(f"Problem {problem['id']} has the same text as the worked example in {language}. "
+                                        f"Give the worked example its own numbers.")
     elif "example" in pack:
         raise PackError("A worked example goes with a worksheet, and this pack has no problems: take out [example].")
     known = _known_benchmarks()
@@ -1624,11 +1635,54 @@ def load(path):
     return check(pack, Path(path).name)
 
 
+def schema():
+    """Return the live pack schema derived directly from the validator's constants."""
+    return {
+        "levels": list(LEVELS),
+        "forms": list(FORMS),
+        "themes": list(THEMES),
+        "theme_settings": list(THEME_SETTINGS),
+        "strips": list(STRIPS),
+        "pictures": {kind: list(settings) for kind, settings in PICTURES.items()},
+        "solids": {kind: list(settings) for kind, settings in SOLIDS.items()},
+        "scene_parts": {kind: list(settings) for kind, settings in SCENE_PARTS.items()},
+        "inside_pick_or_match": list(INSIDE),
+        "inside_scene": list(IN_SCENE),
+        "material_pieces": list(PIECES),
+        "box_fills": list(FILLS),
+        "things": list(THINGS),
+        "colours": list(COLOURS),
+        "sizes": list(SIZES),
+        "paints": list(PAINTS),
+        "marks": list(WAYS),
+        "coins": list(COINS),
+        "bills": list(BILLS),
+        "ruler_marks": list(MARKS),
+        "material_fields": list(MATERIAL),
+        "activity_fields": list(ACTIVITY),
+        "young_max_text_chars": SAY,
+        "built_in_langs": list(BUILT_IN),
+        "words": {
+            "required": list(WORDS),
+            "open": list(WORDS_OPEN),
+            "kindergarten": list(WORDS_KINDERGARTEN),
+            "pre_k": list(WORDS_PRE_K),
+            "young_for_adult": list(WORDS_YOUNG),
+            "standard": list(WORDS_STANDARD),
+            "activity": list(WORDS_ACTIVITY),
+            "material": list(WORDS_MATERIAL),
+        },
+    }
+
+
 def main(arguments):
+    if arguments == ["--schema"]:
+        print(json.dumps(schema(), indent=2, ensure_ascii=False))
+        return 0
     as_json = arguments[:1] == ["--json"]
     arguments = arguments[1:] if as_json else arguments
     if len(arguments) != 1:
-        print("usage: python3 pack_file.py [--json] PACK.toml")
+        print("usage: python3 pack_file.py [--json|--schema] PACK.toml")
         return 2
     try:
         pack = load(arguments[0])

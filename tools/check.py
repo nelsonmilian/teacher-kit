@@ -1,0 +1,37 @@
+"""Run all repository checks: skill sync, Python tests, Node tests, and optionally browser tests.
+
+    python3 tools/check.py             sync check + Python (non-browser) + Node tests
+    python3 tools/check.py --browser   also run headless Chrome browser tests
+"""
+from __future__ import annotations
+
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def run(command):
+    print(f"$ {' '.join(command)}", flush=True)
+    return subprocess.run(command, cwd=ROOT).returncode
+
+
+def main(arguments):
+    include_browser = "--browser" in arguments
+    steps = [
+        [sys.executable, "tools/sync_skills.py", "--check"],
+        ["uv", "run", "python", "-m", "pytest", "-m", "not browser"],
+        ["node", "--test", *[str(path.relative_to(ROOT)) for path in sorted((ROOT / "web" / "test").glob("*.test.mjs"))]],
+    ]
+    if include_browser:
+        steps.append(["uv", "run", "python", "-m", "pytest", "-m", "browser"])
+    for step in steps:
+        code = run(step)
+        if code != 0:
+            return code
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
