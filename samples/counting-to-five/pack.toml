@@ -1,0 +1,121 @@
+grade = "K"
+sheet = "young"                    # the sheet for children who do not read yet: an adult reads each direction aloud
+langs = ["en", "es"]
+benchmarks = ["MA.K.NSO.1.1", "MA.K.NSO.1.4", "MA.K.GR.1.1"]
+
+[theme]
+base = "classic"
+accent = "#2E7D5B"
+accent2 = "#B5541C"
+tint = "#EAF6EF"
+font = "Baloo 2"
+strip = "band"
+emblem = '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><ellipse cx="50" cy="84" rx="40" ry="10" fill="#BFE3F2"/><circle cx="32" cy="34" r="15" fill="#4CAF6A"/><circle cx="68" cy="34" r="15" fill="#4CAF6A"/><ellipse cx="50" cy="58" rx="36" ry="27" fill="#4CAF6A"/><circle cx="32" cy="33" r="6" fill="#1F2A37"/><circle cx="68" cy="33" r="6" fill="#1F2A37"/><path d="M30 64 Q50 80 70 64" fill="none" stroke="#1F2A37" stroke-width="4" stroke-linecap="round"/></svg>'
+[theme.name]
+en = "The pond"
+es = "El estanque"
+
+[title]
+en = "Count to five at the pond"
+es = "Cuenta hasta cinco en el estanque"
+
+[for_adult]
+en = "Counting up to 5 things, matching a group to its number, and naming triangles. Read each direction aloud, once. Let the child touch each thing as they count it."
+es = "Contar hasta 5 cosas, unir un grupo con su número y reconocer triángulos. Lea cada instrucción en voz alta, una vez. Deje que el niño toque cada cosa al contarla."
+
+[[problem]]
+id = "frogs"
+answer = "4"
+check = 'return figure.objects;'       # the answer is read off the picture, so the two cannot disagree
+figure = { objects = 4, as = "big frog" }
+choices = [3, 4, 5]                    # the child circles one; the key circles the checked answer
+[problem.text]
+en = "Count the frogs. Circle the number."
+es = "Cuenta las ranas. Encierra el número."
+[problem.hints]
+en = ["Touch each frog as you say its number."]
+es = ["Toca cada rana al decir su número."]
+
+[[problem]]
+id = "ducks"
+answer = "5"
+check = 'return figure.objects;'
+figure = { objects = 5, as = "big duck", scatter = true }
+[problem.unit]
+en = "ducks"
+es = "patos"
+[problem.text]
+en = "Count the ducks. Write the number."
+es = "Cuenta los patos. Escribe el número."
+[problem.hints]
+en = ["Put a finger on each duck you have counted, so you count each one once."]
+es = ["Pon un dedo en cada pato que ya contaste, para contar cada uno una sola vez."]
+
+[[problem]]
+id = "match"
+answer = "2, 3, 1"
+check = '''
+// Each group above is joined to the card below that shows as many dots.
+return figure.match[0].map(function (group) {
+  return figure.match[1].map(function (card) { return card.card; }).indexOf(group.objects) + 1;
+}).join(", ");
+'''
+# row = 2 stands each group two to a row, so the three groups are narrow and the whole picture prints large.
+figure = { match = [[{ objects = 2, as = "big fish", row = 2 }, { objects = 4, as = "big bug", row = 2 }, { objects = 3, as = "big leaf", row = 2 }], [{ card = 3 }, { card = 2 }, { card = 4 }]] }
+[problem.text]
+en = "Draw a line from each group to its number."
+es = "Traza una línea de cada grupo a su número."
+
+[[problem]]
+id = "more"
+answer = "2"
+check = '''
+var counts = figure.pick.map(function (group) { return group.objects; });
+return counts.indexOf(Math.max.apply(null, counts)) + 1;
+'''
+figure = { pick = [{ objects = 3, as = "big flower" }, { objects = 5, as = "big flower" }] }
+[problem.text]
+en = "Circle the group with more flowers."
+es = "Encierra el grupo que tiene más flores."
+[problem.hints]
+en = ["Count each group. Which number comes later when you count?"]
+es = ["Cuenta cada grupo. ¿Cuál número viene después al contar?"]
+
+[[problem]]
+id = "triangles"
+answer = "1, 3, 4"
+check = '''
+return figure.pick.map(function (shape, place) { return /triangle/.test(shape) ? place + 1 : 0; }).filter(Boolean).join(", ");
+'''
+figure = { pick = ["blue triangle", "red circle", "small yellow triangle", "big green triangle", "orange square"] }
+[problem.text]
+en = "Circle the triangles."
+es = "Encierra los triángulos."
+[problem.hints]
+en = ["A triangle has 3 sides. It can be big or small, and any color."]
+es = ["Un triángulo tiene 3 lados. Puede ser grande o pequeño, y de cualquier color."]
+
+[[problem]]
+id = "next"
+answer = "blue square"
+check = '''
+// The pattern repeats every two things, so the next one is the same as the one two places back.
+var row = figure.pattern;
+return row[row.indexOf("?") - 2];
+'''
+figure = { pattern = ["red circle", "blue square", "red circle", "blue square", "red circle", "?"] }
+[problem.text]
+en = "What comes next? Draw it in the box."
+es = "¿Qué sigue? Dibújalo en el cuadro."
+
+[[problem]]
+id = "dots"
+open = true
+figure = { five_frame = 0 }
+key_figure = { five_frame = 4 }
+[problem.text]
+en = "Draw 4 dots in the frame."
+es = "Dibuja 4 puntos en el marco."
+[problem.look_for]
+en = ["Four dots, one in a box. They need not start at the left."]
+es = ["Cuatro puntos, uno en cada casilla. No tienen que empezar por la izquierda."]

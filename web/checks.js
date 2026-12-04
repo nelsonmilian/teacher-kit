@@ -13,10 +13,10 @@
   var WORKER = [
     "var evalAllowed = true;",
     "try { new Function('return 1')(); } catch (e) { evalAllowed = false; }",
-    "function interpreted(code) {",
+    "function interpreted(code, figure) {",
     "  try {",
     "    var it = new Sval({ ecmaVer: 2019, sandBox: true });",
-    "    it.import({ F: KitCore.F, range: KitCore.range, sum: KitCore.sum });",
+    "    it.import({ F: KitCore.F, range: KitCore.range, sum: KitCore.sum, figure: figure });",
     "    it.run('exports.answer = (function () {\\n' + code + '\\n})();');",
     "    return KitCore.judge(it.exports.answer);",
     "  } catch (e) { return { error: (e && e.message) || String(e) }; }",

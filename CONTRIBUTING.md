@@ -14,6 +14,7 @@ Teachers, curriculum specialists, and developers can all contribute. Math is the
 | Improve a math workflow | Edit its source instructions in [components/math/skills](components/math/skills). Put a runnable example in [samples](samples). |
 | Improve a teaching method | Edit [the teaching methods guide](reference/teaching-methods.md). Explain when the method fits, give a classroom example, and cite the source. Identify which parts apply across subjects. |
 | Add a subject or standards framework | Describe one teacher request and the result it should produce. For a framework, include its subject, jurisdiction, edition, and official source. Math currently ships Florida B.E.S.T. |
+| Build something the kit cannot make yet | Pick one from [the list of what is not built yet](docs/not-built-yet.md), and take it off the list in the same change. |
 | Fix a tool or generated page | Edit Python tools in [src](src) or browser code in [web](web). For data and attribution, see [reference](reference) and its [notices](reference/NOTICE.md). |
 
 ## Install from a terminal

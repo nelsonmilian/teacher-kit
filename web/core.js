@@ -23,11 +23,18 @@
   }
   function gcd(a, b) { a = a < 0n ? -a : a; b = b < 0n ? -b : b; while (b) { var t = a % b; a = b; b = t; } return a; }
 
-  // F(3, 5) is three fifths. F(7) is seven. F(fraction) is that fraction. Every result is reduced.
+  // F(3, 5) is three fifths. F(7) is seven. F(fraction) is that fraction. F("1 1/4") is five fourths. Every result is reduced.
   function F(top, bottom) {
     if (!(this instanceof F)) { return new F(top, bottom); }
     if (top instanceof F && bottom === undefined) { this.n = top.n; this.d = top.d; return; }
     if (top instanceof F || bottom instanceof F) { var q = F(top).div(F(bottom === undefined ? 1 : bottom)); this.n = q.n; this.d = q.d; return; }
+    // A number as a picture writes it, "3/4", "1 1/4" or "0.25", so that a check can read one from its picture.
+    if (typeof top === "string" && bottom === undefined && !/^\s*-?\d+\s*$/.test(top)) {
+      var read = parseAnswer(top);
+      if (!(read instanceof F)) { throw new Error("Cannot make a number from " + top + "."); }
+      this.n = read.n; this.d = read.d;
+      return;
+    }
     var n = big(top), d = bottom === undefined ? 1n : big(bottom);
     if (d === 0n) { throw new Error("divides by zero"); }
     if (d < 0n) { n = -n; d = -d; }
@@ -170,11 +177,13 @@
   }
 
   // Run one check: JavaScript that works the answer out and returns it.
-  // It can use F, range and sum. This guards against accidents. It is not a security wall.
-  function runCheck(code) {
+  // It can use F, range and sum, and read figure: the picture its problem draws, or null. So a problem that asks
+  // what a picture shows takes its answer from the picture's own numbers, and the two cannot disagree.
+  // This guards against accidents. It is not a security wall.
+  function runCheck(code, figure) {
     var value;
     try {
-      value = new Function("F", "range", "sum", '"use strict";\n' + code)(F, range, sum);
+      value = new Function("F", "range", "sum", "figure", '"use strict";\n' + code)(F, range, sum, figure === undefined ? null : figure);
     } catch (error) {
       return { error: (error && error.message) || String(error) };
     }
@@ -196,11 +205,15 @@
   }
 
   // A check has to work the answer out. One that only returns a number or a word is refused.
-  var RESTATES = /^return\s*(F\(\s*-?\d+\s*(,\s*-?\d+\s*)?\)|-?\d+|"[^"]*"|'[^']*')\s*;?$/;
+  var RESTATES = /^return\s*(F\(\s*(-?\d+|"[^"]*"|'[^']*')\s*(,\s*-?\d+\s*)?\)|-?\d+|"[^"]*"|'[^']*')\s*;?$/;
   function onlyRestates(code) { return RESTATES.test(String(code).trim()); }
   function squash(code) { return String(code).replace(/\s+/g, ""); }
 
   function same(stated, worked) {
+    // A check may hand a number back as text: one that joins the places to circle into "1, 3" gives "2" for one place.
+    if (stated instanceof F && typeof worked === "string") {
+      try { worked = parseAnswer(worked); } catch (error) { return false; }
+    }
     if (typeof stated === "string" && typeof worked === "string") { return stated.trim().toLowerCase() === worked.trim().toLowerCase(); }
     if (stated instanceof F && worked instanceof F) { return stated.eq(worked); }
     return false;
@@ -210,6 +223,9 @@
     // An open problem asks for an explanation or a drawing. It states no answer, so there is nothing to work out.
     if (problem.open) { return { id: problem.id, ok: true, open: true, notes: [] }; }
     run = run || runCheck;
+    // Each run gets its own copy of the picture, so no check can change what the sheet draws.
+    var plain = run;
+    run = function (code) { return plain(code, problem.figure === undefined ? null : JSON.parse(JSON.stringify(problem.figure))); };
     var notes = [], stated;
     try { stated = parseAnswer(problem.answer); } catch (error) { return { id: problem.id, ok: false, notes: [error.message] }; }
     try { show(stated, problem.show_as); } catch (error) { notes.push(error.message); }

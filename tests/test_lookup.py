@@ -109,3 +109,21 @@ def test_the_links_command_prints_both_directions_for_a_real_benchmark():
     assert "Builds on:" in out and "MA.8.GR.1.1" in out
     assert "Leads to:" in out and "MA.912.T.1.5" in out
     assert "not complete" in out
+
+
+def test_pre_k_standards_are_floridas_for_four_year_olds_and_come_with_how_to_cite_them(capsys):
+    early = lookup.load_early()
+    assert len(early["standards"]) == 23 and early["standards"][0]["code"] == "V.A.1"
+    assert all(set(standard) == {"code", "component", "summary"} for standard in early["standards"])
+    found = lookup.find_early("pattern", early["standards"])
+    assert sorted(standard["code"] for standard in found) == ["V.C.1", "V.C.2", "V.C.3"]
+    assert lookup.main(["benchmark", "count", "--grade", "PK"]) == 0
+    out = capsys.readouterr().out
+    assert "V.A.5" in out and "MA.K" not in out
+    assert "[[standard]]" in out and early["source"]["document"] in out, "it says how a pack cites one"
+
+
+def test_a_pre_k_code_finds_its_standard(capsys):
+    assert lookup.main(["benchmark", "V.D", "--grade", "PK"]) == 0
+    out = capsys.readouterr().out
+    assert all(code in out for code in ("V.D.1", "V.D.2", "V.D.3", "V.D.4")) and "V.A.1" not in out

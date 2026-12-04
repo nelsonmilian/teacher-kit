@@ -313,9 +313,20 @@ test("a fraction in a table is typeset like a fraction in the text", () => {
   assert.ok(page.includes("<td><span class=\"tex\" " + tex("\\frac{3}{4}") + ">3/4</span></td>"), page.match(/<table[\s\S]*?<\/table>/)[0]);
 });
 
+test("a picture of the early years sits on the sheet like any other, and on the key", () => {
+  const pack = boxed({ ten_frame: 7 }, { objects: [20, 15] });
+  assert.match(sheet("en", pack), /<div class="beside"><svg class="figure figure-ten_frame"[\s\S]*?<\/svg><div class="work"/);
+  assert.match(sheet("en", pack), /<section class="example">[\s\S]*?<div class="stacked"><svg class="figure figure-objects"/);
+  const finished = { ...PACK, problem: [{ ...PACK.problem[0], figure: { ten_frame: 0 }, key_figure: { ten_frame: 7 } }, PACK.problem[1]] };
+  assert.match(key("en", finished), /<svg class="figure figure-ten_frame"[^>]*aria-label="7"/);
+  assert.match(sheet("en", finished), /<svg class="figure figure-ten_frame"[^>]*aria-label="0"/);
+});
+
 test("the sheet's styles cover the pictures, and stay scoped to the sheet", () => {
   const css = P.sheetCss(P.themeOf(PACK));
-  for (const rule of [".kit-sheet .figure text", ".kit-sheet table.figure th", ".kit-sheet .stacked", ".kit-sheet .beside > .figure"]) {
+  for (const rule of [".kit-sheet .figure text", ".kit-sheet table.figure th", ".kit-sheet .stacked", ".kit-sheet .beside > .figure",
+    ".kit-sheet .figure .thing, .kit-sheet .figure .counter", ".kit-sheet .figure .hand.hour", ".kit-sheet .figure .coin.copper",
+    ".kit-sheet .figure .c-red {", ".kit-sheet .figure .c-white {", ".kit-sheet .figure .thing .m"]) {
     assert.ok(css.includes(rule), rule);
   }
   assert.ok(css.split("\n").filter((line) => /^\s*(table)?\.figure/.test(line)).length === 0, "no picture style outside the sheet");
@@ -467,4 +478,273 @@ test("a pack whose checked problem has no solution in steps is not made into a p
   assert.throws(() => sheet("es", none), /Problem p1 needs a solution in es/);
   const prose = { ...PACK, problem: [{ ...PACK.problem[0], solution: { en: "7 fifths is {}.", es: "7 quintos son {}." } }, PACK.problem[1]] };
   assert.throws(() => key("en", prose), /Problem p1 needs a solution in en/);
+});
+
+/* ---------- a sheet for young children, who do not read yet ---------- */
+
+const YOUNG = {
+  grade: "K", sheet: "young", langs: ["en", "es"], title: { en: "Count to five", es: "Cuenta hasta cinco" },
+  for_adult: { en: "Counting up to 5 things. Read each direction aloud.", es: "Contar hasta 5 cosas. Lea cada instrucción en voz alta." },
+  problem: [
+    { id: "frogs", answer: "4", check: "return figure.objects;", figure: { objects: 4, as: "frog" }, choices: [3, 4, 5],
+      text: { en: "Count the frogs. Circle the number.", es: "Cuenta las ranas. Encierra el número." },
+      hints: { en: ["Touch each frog as you count."], es: ["Toca cada rana al contar."] } },
+    { id: "ducks", answer: "3", check: "return figure.objects;", figure: { objects: 3, as: "duck" }, unit: { en: "ducks", es: "patos" },
+      text: { en: "Count the ducks. Write the number.", es: "Cuenta los patos. Escribe el número." } },
+    { id: "blue", answer: "1, 3", check: "return figure.pick.map(function (t, i) { return /blue/.test(t) ? i + 1 : 0; }).filter(Boolean).join(', ');",
+      figure: { pick: ["blue fish", "red apple", "blue car"] },
+      text: { en: "Circle the blue things.", es: "Encierra las cosas azules." } },
+    { id: "draw", open: true, text: { en: "Draw 2 apples.", es: "Dibuja 2 manzanas." },
+      look_for: { en: ["Two things, however they are drawn."], es: ["Dos cosas, como sea que estén dibujadas."] } }
+  ]
+};
+const problems = (page) => page.split('<li class="problem">').slice(1);
+const attrs = (tag) => Object.fromEntries([...tag.matchAll(/([\w-]+)="([^"]*)"/g)].map((m) => [m[1], m[2]]));
+
+test("a young sheet has no worked example, grid, answer line, level tag, score or line about showing work", () => {
+  const page = sheet("en", YOUNG);
+  assert.match(page, /<article class="kit-sheet young /);
+  for (const gone of ['class="work"', 'class="answer-line"', 'class="level"', 'class="score"', 'class="example"', "Show your work", 'class="directions"']) {
+    assert.ok(!page.includes(gone), gone);
+  }
+  assert.ok(page.includes("Name") && !page.includes("Date"), "a line for the child's name, and no more");
+  assert.ok(page.includes("Kindergarten content") && page.includes("Count to five"));
+});
+
+test("each activity on a young sheet is one direction to read aloud and a large picture", () => {
+  const [frogs] = problems(sheet("en", YOUNG));
+  assert.match(frogs, /<p lang="en" class="say">Count the frogs\. Circle the number\.<\/p>/);
+  const width = (svg) => Number(/width="([\d.]+)in"/.exec(svg)[1]);
+  const drawn = /<svg class="figure figure-objects"[^>]*>/.exec(frogs)[0];
+  const usual = /<svg class="figure figure-objects"[^>]*>/.exec(sheet("en", boxed({ objects: 4, as: "frog" })))[0];
+  assert.ok(width(drawn) > 1.6 * width(usual), "drawn much larger than on the sheet for older children");
+});
+
+test("a young sheet prints the numbers to choose from, to circle one, and none is circled", () => {
+  const [frogs] = problems(sheet("en", YOUNG));
+  const choices = /<div class="choices">(<svg class="figure figure-pick"[\s\S]*?<\/svg>)<\/div>/.exec(frogs);
+  assert.ok(choices, frogs);
+  assert.deepEqual([...choices[1].matchAll(/<text class="numeral"[^>]*>(\d+)</g)].map((m) => m[1]), ["3", "4", "5"]);
+  assert.ok(!choices[1].includes('class="ring"') && !frogs.includes('class="write"'));
+});
+
+test("without choices a young sheet prints a box to write the answer in, with its unit", () => {
+  const [, ducks, blue] = problems(sheet("en", YOUNG));
+  assert.match(ducks, /<div class="write"><span class="box"><\/span><span class="unit">ducks<\/span><\/div>/);
+  assert.ok(!blue.includes('class="write"') && !blue.includes('class="choices"'), "a picture the child answers on needs neither");
+});
+
+test("an open activity on a young sheet gets room to draw, and a picture only if it has one", () => {
+  const [, , , draw] = problems(sheet("en", YOUNG));
+  assert.ok(draw.includes('<div class="draw"></div>') && !draw.includes("<svg") && !draw.includes('class="write"'));
+});
+
+test("the line for the adult is at the foot of a young sheet, in the sheet's language", () => {
+  assert.match(sheet("en", YOUNG), /<p lang="en"><b>For the adult:<\/b> Counting up to 5 things\. Read each direction aloud\.<\/p>/);
+  assert.match(sheet("es", YOUNG), /<b>Para el adulto:<\/b> Contar hasta 5 cosas/);
+  assert.ok(!sheet("en", { ...YOUNG, for_adult: undefined }).includes("For the adult"));
+  assert.ok(sheet("both", YOUNG).includes("Count the frogs") && sheet("both", YOUNG).includes("Cuenta las ranas"));
+});
+
+test("the key to a young sheet shows each activity finished: the number circled, the things circled", () => {
+  const [frogs, ducks, blue, draw] = problems(key("en", YOUNG));
+  assert.equal((/<div class="choices">[\s\S]*?<\/div>/.exec(frogs)[0].match(/class="ring"/g) || []).length, 1);
+  const ring = attrs(/<ellipse class="ring"[^>]*>/.exec(frogs)[0]), four = attrs(/<text class="numeral"[^>]*>4</.exec(frogs)[0]);
+  assert.ok(Math.abs(Number(ring.cx) - Number(four.x)) < 0.02, "the ring is round the 4");
+  assert.ok(frogs.includes("Answer: 4") && frogs.includes("Touch each frog as you count."));
+  assert.ok(ducks.includes("Answer: 3 ducks") && !ducks.includes("Hint"), "no hints are printed when the pack gives none");
+  assert.equal((blue.match(/class="ring"/g) || []).length, 2);
+  assert.ok(draw.includes("What to look for") && draw.includes("Two things, however they are drawn."));
+  for (const gone of ["One way to solve it", 'class="level"', "Show your work"]) { assert.ok(!key("en", YOUNG).includes(gone), gone); }
+  assert.ok(key("en", YOUNG).includes("Counting up to 5 things."), "the key repeats the line for the adult");
+});
+
+test("where the answer is a place in the picture, the key shows it on the picture and prints no number for it", () => {
+  const [, , blue] = problems(key("en", YOUNG));
+  assert.ok(!blue.includes("Answer:"), "1, 3 would read as a count; the two rings say it");
+  const glance = /<section class="glance">[\s\S]*?<\/section>/.exec(key("en", YOUNG))[0];
+  assert.deepEqual([...glance.matchAll(/<span class="num">(\d)<\/span>([^<]*)</g)].map((m) => m[1] + ":" + m[2]), ["1:4", "2:3 ducks"]);
+  const next = { ...YOUNG.problem[2], id: "next", answer: "blue square", check: "var p = figure.pattern; return p[p.indexOf('?') - 2];",
+    figure: { pattern: ["red circle", "blue square", "red circle", "?"] } };
+  assert.ok(key("en", { ...YOUNG, problem: [next] }).includes("Answer: blue square"), "what goes in a pattern's box has a name, so it is printed");
+});
+
+test("on the sheet for older children, a picture to answer on takes the place of the answer line", () => {
+  const picked = { ...PACK, problem: [{ ...PACK.problem[1], answer: "1, 3", figure: { pick: ["hexagon", "square", "hexagon"] } }, PACK.problem[0]] };
+  const [first, second] = problems(sheet("en", picked));
+  assert.ok(!first.includes('class="answer-line"') && second.includes('class="answer-line"'));
+  assert.equal((problems(key("en", picked))[0].match(/class="ring"/g) || []).length, 2);
+});
+
+test("a young sheet's activity needs its text in every language, and takes at most three hints", () => {
+  const less = (change) => ({ ...YOUNG, problem: [{ ...YOUNG.problem[0], ...change }] });
+  assert.throws(() => sheet("es", less({ text: { en: "Count." } })), /frogs has no text in es/);
+  assert.throws(() => key("en", less({ hints: { en: ["a", "b", "c", "d"], es: ["a"] } })), /at most three hints/);
+  assert.throws(() => sheet("en", less({ figure: undefined })), /frogs needs a picture/);
+  assert.throws(() => sheet("en", less({ choices: [3, 5] })), /none of its choices is its answer/);
+});
+
+test("the styles for a young sheet are scoped to it, so the sheet for older children is unchanged", () => {
+  const css = P.sheetCss(P.themeOf(YOUNG));
+  for (const rule of [".kit-sheet.young .say", ".kit-sheet.young .write .box", ".kit-sheet.young .draw", ".kit-sheet.young .for-adult"]) {
+    assert.ok(css.includes(rule), rule);
+  }
+});
+
+test("content for four-year-olds is called pre-K, and a pack in another language gives the word for it", () => {
+  assert.equal(P.gradeName("en", "PK"), "Pre-K content");
+  assert.equal(P.gradeName("es", "pk"), "Contenido de prekínder");
+  assert.ok(sheet("en", { ...YOUNG, grade: "PK" }).includes("Pre-K content"));
+  const mine = { ...YOUNG, grade: "PK", langs: ["ht"], for_adult: undefined, title: { ht: "Konte" },
+    problem: [{ ...YOUNG.problem[1], text: { ht: "Konte kanna yo." }, unit: undefined }] };
+  assert.throws(() => sheet("ht", { ...mine, words: { ht: HT_WORDS } }), /ht.*preK/);
+  assert.ok(sheet("ht", { ...mine, words: { ht: { ...HT_WORDS, preK: "Kontni preskolè" } } }).includes("Kontni preskolè"));
+});
+
+/* ---------- a thing a pack draws itself, and coloring as a way to answer ---------- */
+
+const CANDLES = {
+  ...YOUNG,
+  things: { candle: { main: "yellow", tall: [-3, 11], parts: [["main", "M -3.4 -3 L 3.4 -3 L 3.4 11 L -3.4 11 Z"],
+    ["orange", "M 0 -11 C 3.6 -8.4 2.8 -5.6 0 -5.2 C -2.8 -5.6 -3.6 -8.4 0 -11 Z"]] } },
+  problem: [{ id: "tallest", answer: "2", check: "var t = figure.tall; return t.indexOf(Math.max.apply(null, t)) + 1;",
+    figure: { pick: ["candle", "candle", "candle"], tall: [1, 2, 1.5], mark: "color" },
+    text: { en: "Color the tallest candle.", es: "Colorea la vela más alta." } }]
+};
+
+test("a sheet draws the things its pack draws itself, plain where the child is to color them", () => {
+  const page = sheet("en", CANDLES), drawn = [...page.matchAll(/<g class="(thing[^"]*)">/g)].map((m) => m[1]);
+  assert.deepEqual(drawn, ["thing plain c-yellow", "thing plain c-yellow", "thing plain c-yellow"]);
+  assert.ok(page.includes('class="m c-orange"'), "with its own parts");
+});
+
+test("the key colors the one the checked answer names, and prints no line of places", () => {
+  const page = key("en", CANDLES), drawn = [...page.matchAll(/<g class="(thing[^"]*)">/g)].map((m) => m[1]);
+  assert.deepEqual(drawn, ["thing plain c-yellow", "thing c-yellow", "thing plain c-yellow"]);
+  assert.ok(!page.includes('class="ring"') && !/Answer: 2/.test(page));
+});
+
+test("one pack's own things do not carry over to the next sheet", () => {
+  sheet("en", CANDLES);
+  const next = sheet("en", { ...YOUNG, problem: [{ ...CANDLES.problem[0], figure: { pick: ["candle", "candle"] }, answer: "1", check: "return 1;" }] });
+  assert.ok(!next.includes('class="m c-orange"'));
+});
+
+test("a key whose every answer is marked on its picture has no strip of answers at a glance", () => {
+  assert.ok(!key("en", CANDLES).includes('class="glance"'));
+  assert.ok(key("en", YOUNG).includes('class="glance"'), "one with an answer to print still has it");
+});
+
+/* ---------- more ways to mark, on any picture with things in it ---------- */
+
+const MARKS = {
+  ...YOUNG, langs: ["en"],
+  problem: [
+    { id: "out", answer: "3", check: "return figure.any;", figure: { objects: 5, as: "apple", mark: "color", any: 3 }, text: { en: "Color 3 apples." } },
+    { id: "order", answer: "2, 1, 3", check: "return 1;", figure: { pick: ["tree", "tree", "tree"], tall: [2, 1, 3], mark: "number" },
+      text: { en: "Write 1 under the shortest tree, then 2, then 3." } }
+  ]
+};
+
+test("objects a child marks need no box to write the answer in", () => {
+  const [out, order] = problems(sheet("en", MARKS));
+  assert.ok(!out.includes('class="write"'), "the apples are the answer");
+  assert.equal([...out.matchAll(/<g class="thing plain/g)].length, 5);
+  assert.equal([...order.matchAll(/<rect class="write"/g)].length, 3, "the boxes are in the picture, one under each tree");
+  assert.ok(!order.includes('<div class="write">'));
+});
+
+test("the key prints how many to mark, because any that many are right, and shows numbers to write in their boxes", () => {
+  const [out, order] = problems(key("en", MARKS));
+  assert.equal([...out.matchAll(/<g class="thing plain/g)].length, 2);
+  assert.match(out, /Answer: [\s\S]*3/);
+  assert.ok(!/Answer:/.test(order), "numbers written by each thing say nothing in a line");
+  assert.deepEqual([...order.matchAll(/<text class="checked"[^>]*>(\d)<\/text>/g)].map((m) => m[1]), ["2", "1", "3"]);
+});
+
+// ---------- a standard from anywhere: the pack gives its code, whose it is and its wording ----------
+const OTHER = [{ code: "K.CC.B.4", from: "Common Core State Standards for Mathematics", text: "Connect counting to cardinality." },
+               { from: "Our school's <b>pre-K</b> goals", text: "Counts a group of up to ten things & says how many." }];
+
+test("a standard from anywhere is named at the foot of each sheet, by its code or by whose it is", () => {
+  const pack = { ...ENGLISH, standard: OTHER };
+  assert.deepEqual(P.cited(pack), ["MA.4.FR.2.2", "K.CC.B.4", "Our school's <b>pre-K</b> goals"]);
+  assert.deepEqual(P.cited(ENGLISH), ["MA.4.FR.2.2"]);
+  assert.deepEqual(P.cited({ ...ENGLISH, benchmarks: undefined }), []);
+  const foot = sheet("en", pack).match(/<footer class="foot"><span>(.*?)<\/span>/)[1];
+  assert.equal(foot, "MA.4.FR.2.2 · K.CC.B.4 · Our school's &lt;b&gt;pre-K&lt;/b&gt; goals");
+});
+test("the key prints each such standard in full: its code, its wording and whose it is", () => {
+  const page = key("en", { ...ENGLISH, standard: OTHER });
+  assert.ok(page.includes("Florida B.E.S.T. benchmarks: MA.4.FR.2.2"));
+  assert.match(page, /<div class="standards small"><p><b>Standards<\/b><\/p>/);
+  assert.ok(page.includes("<li><b>K.CC.B.4</b> Connect counting to cardinality. <i>Common Core State Standards for Mathematics</i></li>"));
+  assert.ok(page.includes("<li>Counts a group of up to ten things &amp; says how many. <i>Our school's &lt;b&gt;pre-K&lt;/b&gt; goals</i></li>"));
+  assert.ok(!key("en", ENGLISH).includes('class="standards'), "a pack with none prints no such heading");
+  const alone = key("en", { ...ENGLISH, benchmarks: [], standard: OTHER });
+  assert.ok(!alone.includes("Florida B.E.S.T.") && alone.includes("K.CC.B.4"));
+});
+test("a language the kit does not ship gives the word for standards only when the pack cites one", () => {
+  assert.ok(key("ht", HAITIAN));
+  const cites = { ...HAITIAN, standard: OTHER };
+  assert.throws(() => key("ht", cites), /no standards word: give it in \[words.ht\]/);
+  assert.ok(key("ht", { ...cites, words: { ht: { ...HT_WORDS, standards: "Estanda yo" } } }).includes("<b>Estanda yo</b>"));
+  assert.ok(key("es", { ...PACK, standard: OTHER }).includes("<b>Estándares</b>"));
+});
+
+// ---------- things to do with the hands: an activity card for the adult, and pages of pieces to print ----------
+const HANDS = {
+  grade: "PK", sheet: "young", langs: ["en"], title: { en: "Count to three" },
+  activity: [{ minutes: 10, title: { en: "Hide & count" }, goal: { en: "Say how many are in a small group at a glance." },
+    need: { en: ["5 counters", "a cup"] }, how: { en: ["Put 2 counters under the cup.", "Lift the cup for a moment."] },
+    ask: { en: ["How many did you see?"] }, watch: { en: "A child who points at each one is still counting." },
+    easier: { en: "Stay with 1, 2 and 3." }, harder: { en: "Go up to 5." } }],
+  material: [
+    { across: 3, copies: 2, pieces: [1, 2, 3, { card: 1 }, "red apple", { label: { en: "three" } }], title: { en: "Number cards" }, note: { en: "Print on card." } },
+    { cut: false, across: 1, pieces: [{ path: 10 }], title: { en: "The board" } }]
+};
+const count = (html, piece) => html.split(piece).length - 1;
+
+test("an activity is printed as a card for the adult who leads it", () => {
+  const card = P.activityCards(HANDS, "en");
+  assert.match(card, /^<article class="kit-sheet [^"]*" data-kind="activity"/);
+  for (const words of ["Activity card", "Pre-K content", "<h2>Hide &amp; count</h2>", "About 10 minutes", "Say how many are in a small group at a glance.",
+    "You need", "<li>5 counters</li><li>a cup</li>", "What to do", "<li>Put 2 counters under the cup.</li><li>Lift the cup for a moment.</li></ol>",
+    "Ask", "<li>How many did you see?</li>", "Watch and listen for", "still counting", "To make it easier", "Stay with 1, 2 and 3.",
+    "To make it harder", "Go up to 5.", '<footer class="foot">']) {
+    assert.ok(card.includes(words), words);
+  }
+  const bare = { ...HANDS, activity: [{ title: HANDS.activity[0].title, goal: HANDS.activity[0].goal, need: HANDS.activity[0].need, how: HANDS.activity[0].how }] };
+  const plain = P.activityCards(bare, "en");
+  assert.ok(!plain.includes("Ask") && !plain.includes("minutes") && !plain.includes("To make it"), "a part the card does not have is not headed");
+  assert.equal(P.activityCards(ENGLISH, "en"), "", "a pack with none has no card");
+});
+test("a page of pieces prints each piece in its own place, the set as many times as asked", () => {
+  const pages = P.materials(HANDS, "en");
+  assert.equal(count(pages, 'data-kind="materials"'), 2, "a page for each");
+  const [cards, board] = pages.split("</article>");
+  assert.ok(cards.includes("<h2>Number cards</h2>") && cards.includes("Print on card.") && cards.includes("To print"));
+  assert.match(cards, /<div class="pieces cut" style="--across: 3">/);
+  assert.equal(count(cards, '<div class="piece">'), 12, "six pieces, twice");
+  assert.equal(count(cards, '<svg class="figure figure-'), 12);
+  assert.equal(count(cards, 'class="figure figure-card"'), 2);
+  assert.ok(cards.includes("Cut along the dashed lines."));
+  assert.match(board, /<div class="pieces whole" style="--across: 1">/);
+  assert.ok(board.includes('class="figure figure-path"') && !board.includes("Cut along"));
+  assert.equal(P.materials(ENGLISH, "en"), "");
+});
+test("the page shows a tab for each thing a pack has, and no worksheet for a pack with no problems", () => {
+  assert.deepEqual(P.tabsOf(ENGLISH), ["worksheet", "key", "checks"]);
+  assert.deepEqual(P.tabsOf(ENGLISH, true), ["lesson", "worksheet", "key", "checks"]);
+  assert.deepEqual(P.tabsOf(HANDS), ["activity", "materials"]);
+  assert.deepEqual(P.tabsOf({ ...ENGLISH, ...{ activity: HANDS.activity } }, true), ["lesson", "activity", "worksheet", "key", "checks"]);
+});
+test("cards and pages to print use the pack's own words in a language the kit does not ship", () => {
+  const spanish = JSON.parse(JSON.stringify(HANDS).replaceAll('"en":', '"es":').replace('["en"]', '["es"]'));
+  const card = P.activityCards(spanish, "es");
+  assert.ok(card.includes("Tarjeta de actividad") && card.includes("Unos 10 minutos") && card.includes("Necesita"));
+  assert.ok(P.materials(spanish, "es").includes("Recorte por las líneas punteadas."));
+  const haitian = JSON.parse(JSON.stringify(HANDS).replaceAll('"en":', '"ht":').replace('["en"]', '["ht"]'));
+  haitian.words = { ht: { ...HT_WORDS, preK: "Kontni preskolè" } };
+  assert.throws(() => P.activityCards(haitian, "ht"), /no activity word: give it in \[words.ht\]/);
 });

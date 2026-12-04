@@ -1,0 +1,181 @@
+# Sample pack: reading a scaled bar graph, a line plot and a circle graph, and finishing a graph from a table.
+# The problems are original. Every graph is drawn from the numbers in its problem, and every check reads those
+# same numbers from the picture, so the key cannot disagree with what is drawn.
+grade = 3
+benchmarks = ["MA.3.DP.1.1", "MA.3.DP.1.2"]
+
+[theme]
+base = "classic"
+accent = "#2F7D4F"
+accent2 = "#C2571A"
+tint = "#EEF6EF"
+emblem = '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><rect x="46" y="44" width="8" height="46" fill="#2F7D4F"/><circle cx="50" cy="32" r="22" fill="#E5484D"/><ellipse cx="34" cy="66" rx="14" ry="7" fill="#4CAF6A"/><ellipse cx="66" cy="74" rx="14" ry="7" fill="#4CAF6A"/></svg>'
+[theme.name]
+en = "School garden"
+
+[title]
+en = "Graphs from the school garden"
+
+[example]
+answer = "18"
+check = '''
+// Two bars of the graph, added: the corn and the squash.
+var plants = {};
+figure.bar_graph.forEach(function (bar) { plants[bar[0]] = bar[1]; });
+return plants.corn + plants.squash;
+'''
+figure = { bar_graph = [["corn", 10], ["squash", 8], ["peas", 14]], step = 2, title = "Plants in bed A", axes = ["Plant", "Number of plants"] }
+
+[example.unit]
+en = "plants"
+
+[example.text]
+en = "The graph shows the plants in bed A. How many corn and squash plants are there in all?"
+
+[example.steps]
+en = [
+  "Read the scale first: each line counts 2.",
+  "The corn bar ends on the line for 10. The squash bar ends on the line for 8.",
+  '''Add the two: \(10 + 8 = 18\).''',
+]
+
+[[problem]]
+id = "more"
+level = "practice"
+form = "compare"
+answer = "6"
+check = '''
+// How many more tomato plants than bean plants: the difference of two bars.
+var plants = {};
+figure.bar_graph.forEach(function (bar) { plants[bar[0]] = bar[1]; });
+return plants.tomato - plants.bean;
+'''
+figure = { bar_graph = [["tomato", 12], ["pepper", 8], ["bean", 6], ["herb", 10]], step = 2, title = "Plants in bed B", axes = ["Plant", "Number of plants"] }
+
+[problem.unit]
+en = "plants"
+
+[problem.text]
+en = "The graph shows the plants in bed B. How many more tomato plants are there than bean plants?"
+
+[problem.hints]
+en = [
+  "Look at the scale. What does each line count?",
+  "Find where the tomato bar ends and where the bean bar ends.",
+  "Take the smaller number from the larger one.",
+]
+[problem.solution]
+en = [
+  "Each line of the scale counts 2.",
+  "The tomato bar ends at 12 and the bean bar ends at 6.",
+  '''\(12 - 6 = 6\), so there are {} more tomato plants.''',
+]
+[problem.work]
+en = "Write the number each bar shows, then subtract."
+
+[[problem]]
+id = "tall"
+level = "practice"
+form = "direct"
+answer = "5"
+check = '''
+// How many sunflowers are 6 feet tall or taller: the marks over 6 and beyond.
+return figure.line_plot.filter(function (height) { return F(height).ge(6); }).length;
+'''
+figure = { line_plot = [4, 5, 5, 6, 6, 6, 7, 8, 5, 4], scale = [3, 9], title = "Sunflower heights (feet)" }
+
+[problem.unit]
+en = "sunflowers"
+
+[problem.text]
+en = "Each X stands for one sunflower. How many sunflowers are 6 feet tall or taller?"
+
+[problem.hints]
+en = [
+  "Each X is one sunflower, standing over its height.",
+  "Which numbers on the line are 6 or more?",
+  "Count the marks over 6, over 7 and over 8.",
+]
+[problem.solution]
+en = [
+  "Heights of 6 feet or more are 6, 7 and 8 on this line.",
+  "There are 3 marks over 6, 1 over 7 and 1 over 8.",
+  '''\(3 + 1 + 1 = 5\), so {} sunflowers are 6 feet tall or taller.''',
+]
+[problem.work]
+en = "Circle the marks that count, then count them."
+
+[[problem]]
+id = "draw"
+level = "stretch"
+form = "missing"
+answer = "25"
+check = '''
+// The total is 90 and three beds are known. The missing bar is what is left.
+var known = sum(figure.bar_graph.map(function (bar) { return bar[1]; }));
+return 90 - known;
+'''
+figure = { bar_graph = [["Mon", 20], ["Tue", 30], ["Wed", 15], ["Thu", 0]], step = 5, top = 35, title = "Carrots picked", axes = ["Day", "Carrots"] }
+key_figure = { bar_graph = [["Mon", 20], ["Tue", 30], ["Wed", 15], ["Thu", 25]], step = 5, top = 35, title = "Carrots picked", axes = ["Day", "Carrots"] }
+
+[problem.unit]
+en = "carrots"
+
+[problem.text]
+en = "The class picked 90 carrots in four days. The bar for Thursday is missing. How many carrots were picked on Thursday? Draw the bar."
+
+[problem.hints]
+en = [
+  "Each line of this scale counts 5. Read the three bars that are drawn.",
+  "Add the three days you know.",
+  "What is left of the 90 carrots belongs to Thursday.",
+]
+[problem.solution]
+en = [
+  "Each line counts 5. Monday shows 20, Tuesday 30 and Wednesday 15.",
+  '''Those three days make \(20 + 30 + 15 = 65\) carrots.''',
+  '''\(90 - 65 = 25\), so {} carrots were picked on Thursday. The bar ends on the line for 25.''',
+]
+[problem.work]
+en = "Add the days you know, subtract from 90, then draw the bar."
+
+[[problem]]
+id = "share"
+level = "challenge"
+form = "cases"
+answer = "4"
+check = '''
+// Which parts of the circle are smaller than a quarter of the whole: count them.
+var parts = figure.circle_graph, total = sum(parts.map(function (part) { return part[1]; }));
+return parts.filter(function (part) { return F(part[1], total).lt(F(1, 4)); }).length;
+'''
+cross_check = '''
+// Another way: a quarter of the 40 seeds is 10 seeds, so count the parts with fewer than 10.
+var seeds = figure.circle_graph.map(function (part) { return part[1]; });
+var quarter = sum(seeds) / 4, fewer = 0;
+for (var i = 0; i < seeds.length; i++) { if (seeds[i] < quarter) { fewer = fewer + 1; } }
+return fewer;
+'''
+figure = { circle_graph = [["bean", 16], ["pea", 8], ["corn", 6], ["herb", 6], ["melon", 4]], title = "Seeds planted" }
+
+[problem.unit]
+en = "kinds"
+
+[problem.text]
+en = "The class planted 40 seeds. How many kinds of seed are less than one quarter of all the seeds?"
+
+[problem.hints]
+en = [
+  "How many seeds is one quarter of 40?",
+  "Compare each kind's number with that.",
+  "Count only the kinds with fewer than 10 seeds. A kind with exactly 10 would not count.",
+]
+[problem.solution]
+en = [
+  '''One quarter of 40 seeds is \(40 \div 4 = 10\) seeds.''',
+  "Bean has 16 seeds, which is more than 10, so bean is not one of them.",
+  "Pea has 8, corn has 6, herb has 6 and melon has 4. Each of those is fewer than 10.",
+  "{} kinds are less than one quarter of the seeds.",
+]
+[problem.work]
+en = "Find a quarter of 40, then check each kind."

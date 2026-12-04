@@ -31,7 +31,9 @@ footer { color: var(--muted); font-size: .92rem; max-width: 42rem; }
 
 
 def level_name(grade):
-    """The level of a sample's content, in words: Florida's 912 is high school, and K is kindergarten."""
+    """The level of a sample's content, in words: Florida's 912 is high school, K is kindergarten, and PK is pre-K."""
+    if pack_file.is_pre_k(grade):
+        return "Pre-K content"
     if pack_file.is_kindergarten(grade):
         return "Kindergarten content"
     return "High school content" if grade == 912 else f"Grade {grade} content"
@@ -49,16 +51,21 @@ def build(samples, out, repo=None):
             build_page.build(sample / "pack.toml", lesson if lesson.exists() else None, story_path=story if story.exists() else None),
             encoding="utf-8")
         pack = pack_file.load(sample / "pack.toml")
-        answers += sum(1 for problem in pack["problem"] if not problem.get("open"))   # an open problem states no answer
+        answers += sum(1 for problem in pack.get("problem", []) if not problem.get("open"))   # an open problem states no answer
         first = pack["langs"][0]
-        level = level_name(pack.get("grade", ""))
-        tabs = (["lesson"] if lesson.exists() or story.exists() else []) + ["worksheet", "key", "checks"]
-        names = {"lesson": "Story lesson" if story.exists() else "Animated lesson", "worksheet": "Worksheet", "key": "Answer key", "checks": "Checks"}
+        meta = " · ".join(part for part in (level_name(pack.get("grade", "")), ", ".join(pack.get("benchmarks", []))) if part)
+        about = pack.get("focus") or pack.get("for_adult") or {}    # a young sheet says what it practises in its line for the adult
+        # The same tabs the page shows: only the things this pack has (web/pages.js, tabsOf).
+        shown = lesson.exists() or story.exists()
+        tabs = ((["lesson"] if shown else []) + (["activity"] if pack.get("activity") else []) + (["materials"] if pack.get("material") else []) +
+                (["worksheet", "key"] if pack.get("problem") else []) + (["checks"] if pack.get("problem") or shown else []))
+        names = {"lesson": "Story lesson" if story.exists() else "Animated lesson", "activity": "Activity card", "materials": "To print",
+                 "worksheet": "Worksheet", "key": "Answer key", "checks": "Checks"}
         links = "".join(f'<a href="{sample.name}.html#{tab}">{names[tab]}</a>' for tab in tabs)
         cards.append(
             f'<article><h2>{html.escape(pack["title"][first])}</h2>'
-            f'<p class="meta">{level} · {html.escape(", ".join(pack.get("benchmarks", [])))}</p>'
-            f'<p>{html.escape(pack.get("focus", {}).get(first, ""))}</p><p class="links">{links}</p></article>')
+            f'<p class="meta">{html.escape(meta)}</p>'
+            + (f'<p>{html.escape(about[first])}</p>' if about.get(first) else "") + f'<p class="links">{links}</p></article>')
     source = f' The code is at <a href="{html.escape(repo)}">{html.escape(repo)}</a>.' if repo else ""
     page = (
         '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'

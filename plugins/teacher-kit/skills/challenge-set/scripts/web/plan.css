@@ -45,3 +45,4 @@
   .plan-sheet { box-shadow: none; padding: 0; }
   .flow tr, .mistake, .plan-part { break-inside: avoid; }
 }
+.plan-part small.from { display: block; font-size: .8rem; color: #4E5A53; }

@@ -250,7 +250,9 @@ def test_python_and_the_page_agree_on_the_words_a_sheet_prints():
     script = ("require('./web/core.js'); require('./web/themes.js'); const P = require('./web/pages.js');"
               "console.log(JSON.stringify(Object.keys(P.WORDS.en).sort()))")
     done = subprocess.run(["node", "-e", script], cwd=root, capture_output=True, text=True, check=True)
-    assert json.loads(done.stdout) == sorted(pack_file.WORDS + pack_file.WORDS_OPEN + pack_file.WORDS_KINDERGARTEN)
+    assert json.loads(done.stdout) == sorted(pack_file.WORDS + pack_file.WORDS_OPEN + pack_file.WORDS_KINDERGARTEN +
+                                             pack_file.WORDS_PRE_K + pack_file.WORDS_YOUNG + pack_file.WORDS_STANDARD +
+                                             pack_file.WORDS_ACTIVITY + pack_file.WORDS_MATERIAL)
 
 
 def test_a_teachers_theme_named_in_one_language_is_refused_for_a_two_language_pack(tmp_path):
@@ -449,18 +451,237 @@ def test_a_label_missing_one_of_the_packs_languages_is_refused(tmp_path, figure,
         pack_file.load(write(tmp_path, with_box(figure)))
 
 
+# The pictures of the early years: objects to count, a ten frame, base-ten blocks, a number bond, tally marks, a
+# pictograph, a clock, money and a ruler.
+@pytest.mark.parametrize("figure, kind", [
+    ('{ objects = 7 }', "objects"),
+    ('{ objects = 14, row = 5, as = "star" }', "objects"),
+    ('{ objects = [4, 3] }', "objects"),
+    ('{ objects = [3, 5, 2], as = ["circle", "star", "square"], scatter = true }', "objects"),
+    ('{ objects = 7, crossed = 2 }', "objects"),
+    ('{ objects = 20, scatter = true, crossed = 20 }', "objects"),
+    ('{ objects = 5, as = "red circle" }', "objects"),
+    ('{ objects = 4, as = "apple" }', "objects"),
+    ('{ objects = [3, 2], as = ["big blue fish", "small yellow duck"] }', "objects"),
+    ('{ objects = 6, as = "small hexagon", scatter = true }', "objects"),
+    ('{ objects = 3, as = "big cube", crossed = 1 }', "objects"),
+    ('{ ten_frame = 7 }', "ten_frame"),
+    ('{ ten_frame = [8, 5] }', "ten_frame"),
+    ('{ ten_frame = 0, frames = 2 }', "ten_frame"),
+    ('{ ten_frame = 9, crossed = 3 }', "ten_frame"),
+    ('{ blocks = 134 }', "blocks"),
+    ('{ blocks = [0, 13, 4] }', "blocks"),
+    ('{ bond = [8, 5, 3] }', "bond"),
+    ('{ bond = ["?", 5, 3, ""] }', "bond"),
+    ('{ tally = 7 }', "tally"),
+    ('{ tally = [["dogs", 7], ["cats", 4], ["fish", 0]], title = "Our pets" }', "tally"),
+    ('{ pictograph = [["dogs", 4], ["cats", 3]] }', "pictograph"),
+    ('{ pictograph = [["red", 8], ["blue", 0]], each = 2, as = "star", title = "Votes" }', "pictograph"),
+    ('{ pictograph = [["dogs", 4], ["cats", 3]], as = "green apple" }', "pictograph"),
+    ('{ clock = "3:30" }', "clock"),
+    ('{ clock = "12:05" }', "clock"),
+    ('{ clock = "" }', "clock"),
+    ('{ money = ["quarter", "dime", "dime", "penny"] }', "money"),
+    ('{ money = [10, 5, 1, "nickel"] }', "money"),
+    ('{ ruler = 6 }', "ruler"),
+    ('{ ruler = 12, unit = "cm", measure = [0, 7] }', "ruler"),
+    ('{ ruler = 6, unit = "in", marks = "1/2", measure = [[0, "3 1/2"], [1, 5]] }', "ruler"),
+    ('{ ruler = 15, marks = "1/10", measure = [0, "9.4"] }', "ruler"),
+])
+def test_a_picture_of_the_early_years_is_accepted(tmp_path, figure, kind):
+    assert kind in pack_file.load(write(tmp_path, with_box(figure)))["problem"][0]["figure"]
+
+
+@pytest.mark.parametrize("figure, message", [
+    ('{ objects = 0 }', "objects is a whole number from 1 to 20"),
+    ('{ objects = 25 }', "objects is a whole number from 1 to 20"),
+    ('{ objects = "7" }', "objects is a whole number from 1 to 20"),
+    ('{ objects = [4] }', "two to five"),
+    ('{ objects = [4, 3, 2, 1, 2, 3] }', "two to five"),
+    ('{ objects = 7, as = "dragon" }', "'dragon' is not a thing the kit draws. The things: circle, square, rectangle"),
+    ('{ objects = 7, as = "circle red" }', "'red' is not a thing the kit draws"),
+    ('{ objects = 7, as = "teal circle" }', "The colours: red, orange, yellow"),
+    ('{ objects = 7, as = "huge circle" }', "big or small before that"),
+    ('{ objects = 7, as = "red blue circle" }', "The colours: red, orange, yellow"),
+    ('{ objects = 7, as = "red big circle" }', "big or small before that"),
+    ('{ objects = 7, as = 3 }', "as is what to draw"),
+    ('{ objects = [3, 2], as = ["circle", "dragon"] }', "'dragon' is not a thing the kit draws"),
+    ('{ objects = [3, 2], as = ["circle"] }', "one for each group"),
+    ('{ objects = [3, 2], row = 5 }', "row is for one group"),
+    ('{ objects = 7, row = 12 }', "from 2 to 10"),
+    ('{ objects = 7, scatter = "yes" }', "scatter is true or false"),
+    ('{ objects = [15, 10], scatter = true }', "at most 20"),
+    ('{ objects = 12, scatter = true, row = 5 }', "one or the other"),
+    ('{ objects = 7, crossed = 8 }', "from 1 to 7"),
+    ('{ objects = [4, 3], crossed = 2 }', "crossed is for one group"),
+    ('{ objects = 7, colour = "red" }', "objects, as, row, scatter, crossed, mark and any"),
+    ('{ ten_frame = 21 }', "from 0 to 20"),
+    ('{ ten_frame = [8, 5, 2] }', "from 0 to 20"),
+    ('{ ten_frame = [15, 9] }', "from 0 to 20"),
+    ('{ ten_frame = 14, frames = 1 }', "14 counters need two frames"),
+    ('{ ten_frame = 4, frames = 3 }', "frames is 1 or 2"),
+    ('{ ten_frame = 0, crossed = 1 }', "crossed"),
+    ('{ blocks = 0 }', "from 1 to 999"),
+    ('{ blocks = 1000 }', "from 1 to 999"),
+    ('{ blocks = [1, 30, 2] }', "9 hundreds, 20 tens and 20 ones"),
+    ('{ blocks = [0, 0, 0] }', "9 hundreds, 20 tens and 20 ones"),
+    ('{ bond = [8, 5] }', "the whole and its two or three parts"),
+    ('{ bond = [8, 5, "three" ] }', "4 characters"),
+    ('{ tally = 0 }', "from 1 to 30"),
+    ('{ tally = [["dogs", 7]] }', "2 to 6 rows"),
+    ('{ tally = [["dogs", 40], ["cats", 2]] }', "from 0 to 30"),
+    ('{ tally = [["dogs"], ["cats", 2]] }', "2 to 6 rows"),
+    ('{ tally = 7, title = "Pets" }', "title is for a chart"),
+    ('{ pictograph = [["dogs", 4]] }', "2 to 6 rows"),
+    ('{ pictograph = [["dogs", 5], ["cats", 4]], each = 2 }', "5 is not a whole number of pictures"),
+    ('{ pictograph = [["dogs", 30], ["cats", 4]] }', "at most 12 pictures"),
+    ('{ pictograph = [["dogs", 4], ["cats", 4]], each = 0 }', "each is how many"),
+    ('{ pictograph = [["dogs", 4], ["cats", 4]], as = ["star", "heart"] }', "as is what to draw"),
+    ('{ pictograph = [["dogs", 4], ["cats", 4]], as = "big star" }', "every picture in a chart is one size"),
+    ('{ clock = "13:00" }', "12-hour clock"),
+    ('{ clock = "3:60" }', "12-hour clock"),
+    ('{ clock = "0:30" }', "12-hour clock"),
+    ('{ clock = 3 }', "12-hour clock"),
+    ('{ money = [] }', "1 to 12"),
+    ('{ money = ["half dollar"] }', "penny, nickel, dime or quarter"),
+    ('{ money = [2] }', "1, 5, 10, 20, 50 or 100"),
+    ('{ money = ["dime", true] }', "penny, nickel, dime or quarter"),
+    ('{ ruler = 0 }', "from 1 to 20"),
+    ('{ ruler = 25 }', "from 1 to 20"),
+    ('{ ruler = 6, marks = "1/3" }', "1/2"),
+    ('{ ruler = 20, marks = "1/10" }', "at most 160"),
+    ('{ ruler = 6, measure = [4, 2] }', "smaller number first"),
+    ('{ ruler = 6, measure = [0, 7] }', "smaller number first"),
+    ('{ ruler = 6, measure = [[0, 2], [0, 3], [0, 4]] }', "one or two"),
+    ('{ ruler = 6, measure = [0, 3.5] }', "in quotes"),
+    ('{ ruler = 6, unit = "centimetres" }', "8 characters"),
+])
+def test_a_broken_picture_of_the_early_years_is_refused_with_a_reason(tmp_path, figure, message):
+    with pytest.raises(pack_file.PackError, match=message):
+        pack_file.load(write(tmp_path, with_box(figure)))
+
+
+@pytest.mark.parametrize("figure", [
+    '{ tally = [[{ en = "dogs", es = "perros" }, 3], [{ en = "cats", es = "gatos" }, 2]], title = { en = "Pets", es = "Mascotas" } }',
+    '{ pictograph = [[{ en = "red", es = "rojo" }, 2], [{ en = "blue", es = "azul" }, 1]], title = { en = "Votes", es = "Votos" } }',
+    '{ ruler = 4, unit = { en = "inches", es = "pulgadas" } }',
+])
+def test_words_on_a_picture_of_the_early_years_can_be_given_in_each_language(tmp_path, figure):
+    assert pack_file.load(write(tmp_path, with_box(figure)))["problem"][0]["figure"]
+
+
+def test_a_number_bond_on_the_key_can_hold_the_checked_answer(tmp_path):
+    body = with_box('{ bond = [8, 5, "?"] }').replace('figure = { bond', 'key_figure = { bond = [8, 5, "{}"] }\nfigure = { bond')
+    assert pack_file.load(write(tmp_path, body))["problem"][0]["key_figure"]["bond"][2] == "{}"
+    with pytest.raises(pack_file.PackError, match="belongs in key_figure"):
+        pack_file.load(write(tmp_path, with_box('{ bond = [8, 5, "{}"] }')))
+
+
+# Pictures a child answers on, before they can read: a five frame, a number card, a number path, things to pick
+# from, two rows to match and a pattern. The key marks the checked answer on the last three, so the answer of a
+# problem with one says what to mark.
+def acted(figure, answer):
+    return GOOD.replace('answer = "1 2/5"\n', f'answer = "{answer}"\nfigure = {figure}\n')
+
+
+@pytest.mark.parametrize("figure, answer", [
+    ('{ five_frame = 3 }', "3"),
+    ('{ five_frame = 0 }', "0"),
+    ('{ card = 8 }', "8"),
+    ('{ path = 5 }', "5"),
+    ('{ path = 10, missing = [4, 7] }', "4"),
+    ('{ pick = ["blue fish", "red apple", "blue car"] }', "1, 3"),
+    ('{ pick = [{ objects = 3, as = "frog" }, { objects = 5, as = "frog" }] }', "2"),
+    ('{ pick = [3, 4, 5, { ten_frame = 7 }, { card = 2 }, { five_frame = 1 }] }', "2"),
+    ('{ match = [["apple", "fish", "ball"], ["ball", "apple", "fish"]] }', "2, 3, 1"),
+    ('{ match = [[{ objects = 2, as = "duck" }, { objects = 3, as = "frog" }, { objects = 2, as = "cat" }], [{ card = 3 }, { card = 2 }]] }', "2, 1, 2"),
+    ('{ pattern = ["red circle", "blue square", "red circle", "blue square", "?"] }', "red circle"),
+    ('{ pattern = ["star", "star", "heart", "star", "star", "?", "?"] }', "heart, star"),
+    ('{ pattern = ["big frog", "small frog", "big frog", "?"] }', "small frog"),
+])
+def test_a_picture_a_child_answers_on_is_accepted(tmp_path, figure, answer):
+    assert pack_file.load(write(tmp_path, acted(figure, answer)))["problem"][0]["answer"] == answer
+
+
+@pytest.mark.parametrize("figure, answer, message", [
+    ('{ five_frame = 6 }', "6", "from 0 to 5"),
+    ('{ card = 11 }', "11", "from 0 to 10"),
+    ('{ path = 2 }', "2", "from 3 to 20"),
+    ('{ path = 5, missing = [6] }', "6", "missing lists the numbers to leave out"),
+    ('{ path = 5, missing = [] }', "5", "missing lists the numbers to leave out"),
+    ('{ path = 5, missing = [2, 2] }', "2", "missing lists the numbers to leave out"),
+    ('{ pick = ["apple"] }', "1", "two to six things"),
+    ('{ pick = ["apple", "dragon"] }', "1", "'dragon' is not a thing the kit draws"),
+    ('{ pick = ["apple", 200] }', "1", "a whole number from 0 to 100"),
+    ('{ pick = ["apple", { ruler = 6 }] }', "1", "a small picture of its own, one of: objects, ten_frame"),
+    ('{ pick = ["apple", { pick = ["fish", "cat"] }] }', "1", "a small picture of its own"),
+    ('{ pick = ["apple", { objects = 30 }] }', "1", "objects is a whole number from 1 to 20"),
+    ('{ pick = ["apple", "fish", "cat"] }', "1 2/5", "its answer says which ones to circle"),
+    ('{ pick = ["apple", "fish", "cat"] }', "4", "This row has 3 things"),
+    ('{ pick = ["apple", "fish", "cat"] }', "3, 1", "in order"),
+    ('{ pick = ["apple", "fish", "cat"] }', "1, 1", "its answer says which ones to circle"),
+    ('{ pick = ["apple", "fish", "cat"] }', "0", "its answer says which ones to circle"),
+    ('{ match = [["apple", "fish"]] }', "1, 2", "two rows of things"),
+    ('{ match = ["apple", "fish"] }', "1, 2", "two rows of things"),
+    ('{ match = [["apple"], ["fish", "apple"]] }', "2", "two to five things"),
+    ('{ match = [["apple", "fish"], ["fish", "dragon"]] }', "2, 1", "'dragon' is not a thing the kit draws"),
+    ('{ match = [["apple", "fish", "ball"], ["ball", "apple", "fish"]] }', "2, 3", "one number for each thing above"),
+    ('{ match = [["apple", "fish", "ball"], ["ball", "apple", "fish"]] }', "2, 3, 4", "3 above and 3 below"),
+    ('{ match = [["apple", "fish", "ball"], ["ball", "apple", "fish"]] }', "apple", "one number for each thing above"),
+    ('{ pattern = ["red circle", "blue square", "red circle"] }', "red circle", 'needs a "\\?"'),
+    ('{ pattern = ["red circle", "?", "?", "?", "?"] }', "red circle", 'needs a "\\?"'),
+    ('{ pattern = ["red circle", "?", "?"] }', "red circle, red circle", "at least two things"),
+    ('{ pattern = ["red circle", "blue square", "?", 3] }', "red circle", "three to ten things in a row"),
+    ('{ pattern = ["red circle", "blue dragon", "?"] }', "red circle", "'dragon' is not a thing the kit draws"),
+    ('{ pattern = ["red circle", "blue square", "red circle", "?"] }', "blue dragon", "its answer names the thing"),
+    ('{ pattern = ["red circle", "blue square", "red circle", "?"] }', "7", "its answer names the thing"),
+    ('{ pattern = ["star", "heart", "star", "?", "?"] }', "heart", "its answer names the thing"),
+])
+def test_a_broken_picture_a_child_answers_on_is_refused_with_a_reason(tmp_path, figure, answer, message):
+    with pytest.raises(pack_file.PackError, match=message):
+        pack_file.load(write(tmp_path, acted(figure, answer)))
+
+
+def test_the_answer_marks_the_picture_on_the_key_so_it_fits_the_keys_picture(tmp_path):
+    # The sheet shows a group to count and the key the same group among others, circled.
+    body = acted('{ objects = 3, as = "frog" }', "2").replace("figure = {", 'key_figure = { pick = [2, 3, 4] }\nfigure = {')
+    assert pack_file.load(write(tmp_path, body))["problem"][0]["answer"] == "2"
+    with pytest.raises(pack_file.PackError, match="This row has 3 things"):
+        pack_file.load(write(tmp_path, body.replace('answer = "2"', 'answer = "5"')))
+
+
+def test_python_and_the_page_agree_on_the_things_to_count_their_colours_and_sizes_and_the_coins():
+    import json
+    import subprocess
+    root = Path(pack_file.__file__).resolve().parent.parent
+    script = ("require('./web/core.js'); var f = require('./web/figures.js'); "
+              "console.log(JSON.stringify([f.THINGS, f.COLOURS, f.SIZES, f.COINS]))")
+    done = subprocess.run(["node", "-e", script], cwd=root, capture_output=True, text=True, check=True)
+    assert json.loads(done.stdout) == [list(pack_file.THINGS), list(pack_file.COLOURS), list(pack_file.SIZES), list(pack_file.COINS)]
+
+
 def pictures_in_the_guide():
     guide = (Path(pack_file.__file__).resolve().parent.parent / "reference" / "pack-format.md").read_text(encoding="utf-8")
     section = guide.split("\n## Pictures\n", 1)[1].split("\n## ", 1)[0]
     return section, re.findall(r"^figure = (\{.*\})(?:\s+#.*)?$", section, re.M)
 
 
+def answer_in_the_guide(section, figure):
+    """The answer the guide writes on the line above a picture the child answers on, or None for any other picture."""
+    above = re.search(r'^answer = "([^"]*)".*\n' + re.escape(f"figure = {figure}"), section, re.M)
+    return above.group(1) if above else None
+
+
 def test_every_picture_the_guide_shows_is_one_the_kit_accepts_and_the_guide_shows_every_kind(tmp_path):
     section, shown = pictures_in_the_guide()
-    assert len(shown) >= 12, shown
+    assert len(shown) >= 30, shown
     kinds = set()
     for figure in shown:
-        kinds.update(pack_file.load(write(tmp_path, with_box(figure)))["problem"][0]["figure"])
+        answer = answer_in_the_guide(section, figure)
+        body = with_box(figure) if answer is None else acted(figure, answer)
+        kinds.update(pack_file.load(write(tmp_path, body))["problem"][0]["figure"])
+    # Every picture a child answers on is shown with the answer that finishes it.
+    assert sum(1 for figure in shown if answer_in_the_guide(section, figure)) >= 9
     assert set(pack_file.PICTURES) <= kinds, set(pack_file.PICTURES) - kinds
     for kind, settings in pack_file.PICTURES.items():
         for setting in settings:
@@ -586,6 +807,18 @@ def test_the_answer_checker_counts_only_answers_a_program_can_check_and_names_th
     assert "2 of 2 answers confirmed. 1 open problem has no answer to check: the teacher reads the response." in done.stdout, done.stdout
 
 
+def test_the_answer_checker_lets_a_check_read_its_problems_picture(tmp_path):
+    import subprocess
+    script = Path(pack_file.__file__).with_name("check_answers.mjs")
+    counted = GOOD.replace('answer = "1 2/5"\ncheck = "return F(3, 5).add(F(4, 5));"',
+                           'answer = "7"\ncheck = "return F(figure.objects);"\nfigure = { objects = 7 }')
+    assert "figure.objects" in counted
+    done = subprocess.run(["node", str(script), str(write(tmp_path, counted))], capture_output=True, text=True)
+    assert done.returncode == 0 and "2 of 2 answers confirmed." in done.stdout, done.stdout + done.stderr
+    wrong = subprocess.run(["node", str(script), str(write(tmp_path, counted.replace("objects = 7", "objects = 9")))], capture_output=True, text=True)
+    assert wrong.returncode == 1 and "The pack states 7 but check gives 9." in wrong.stdout, wrong.stdout + wrong.stderr
+
+
 # ---------- the picture on the key: how the finished work looks ----------
 
 def with_pictures(figure=None, key_figure=None, body=GOOD):
@@ -694,3 +927,871 @@ def test_an_open_problem_has_what_to_look_for_and_no_solution(tmp_path):
     assert "solution" not in pack_file.load(write(tmp_path, GOOD + OPEN))["problem"][1]
     with pytest.raises(pack_file.PackError, match=r"open.*look_for.*take out solution"):
         pack_file.load(write(tmp_path, GOOD + OPEN + '[problem.solution]\nen = ["Because."]\nes = ["Porque."]\n'))
+
+
+# ---------- a sheet for young children, who do not read yet ----------
+
+YOUNG = '''
+grade = "K"
+sheet = "young"
+langs = ["en"]
+
+[title]
+en = "Count to five"
+
+[for_adult]
+en = "Counting up to 5 things. Read each direction aloud."
+
+[[problem]]
+id = "frogs"
+answer = "4"
+check = "return figure.objects;"
+figure = { objects = 4, as = "frog" }
+choices = [3, 4, 5]
+[problem.text]
+en = "Count the frogs. Circle the number."
+[problem.hints]
+en = ["Touch each frog as you count."]
+
+[[problem]]
+id = "blue"
+answer = "1, 3"
+check = "return figure.pick.map(function (t, i) { return /blue/.test(t) ? i + 1 : 0; }).filter(Boolean).join(', ');"
+figure = { pick = ["blue fish", "red apple", "blue car"] }
+[problem.text]
+en = "Circle the blue things."
+
+[[problem]]
+id = "draw"
+open = true
+[problem.text]
+en = "Draw 2 apples."
+[problem.look_for]
+en = ["Two things, however they are drawn."]
+'''
+
+
+def test_a_young_sheet_needs_no_example_level_form_hints_solution_or_work_line(tmp_path):
+    pack = pack_file.load(write(tmp_path, YOUNG))
+    assert pack["sheet"] == "young" and [problem["id"] for problem in pack["problem"]] == ["frogs", "blue", "draw"]
+    assert "level" not in pack["problem"][0] and "example" not in pack
+
+
+@pytest.mark.parametrize("old, new, message", [
+    ('sheet = "young"', 'sheet = "tiny"', 'sheet is "young"'),
+    ('figure = { objects = 4, as = "frog" }\n', '', "frogs needs a picture: a young sheet shows what it asks about"),
+    ('en = "Count the frogs. Circle the number."', 'en = "' + "Count the frogs and then count them again. " * 3 + '"', "at most 80 characters"),
+    ('en = ["Touch each frog as you count."]', 'en = ["a", "b", "c", "d"]', "at most three hints"),
+    ('answer = "4"\n', '', "Problem 1 has no answer"),
+    ('check = "return figure.objects;"\n', '', "Problem 1 has no check"),
+    ('choices = [3, 4, 5]', 'choices = [3, 5, 6]', "one of its choices is its answer, 4"),
+    ('choices = [3, 4, 5]', 'choices = [4, 4, 5]', "one of its choices is its answer, 4"),
+    ('choices = [3, 4, 5]', 'choices = [4]', "two to four"),
+    ('choices = [3, 4, 5]', 'choices = [3, 4, 5, 6, 7]', "two to four"),
+    ('choices = [3, 4, 5]', 'choices = [3, 4, "dragon"]', "'dragon' is not a thing the kit draws"),
+    ('choices = [3, 4, 5]', 'choices = [3, 4, { objects = 5 }]', "a choice is a whole number from 0 to 100 or a thing by name"),
+    ('figure = { pick = ["blue fish", "red apple", "blue car"] }', 'figure = { pick = ["blue fish", "red apple", "blue car"] }\nchoices = [1, 3]',
+     "blue is answered on its picture, so it takes no choices"),
+    ('open = true', 'open = true\nchoices = [1, 2]', "draw is open"),
+    ('[problem.hints]', '[problem.work]\nen = "Count."\n[problem.hints]', "a young sheet prints no work line: take out work"),
+    ('[for_adult]', '[example]\nanswer = "1"\n[for_adult]', "A young sheet has no worked example"),
+    ('en = "Counting up to 5 things. Read each direction aloud."', 'es = "Contar."', "for_adult needs its line in en"),
+    ('id = "frogs"', 'id = "frogs"\nlevel = "easy"', "has level 'easy'"),
+    ('id = "frogs"', 'id = "frogs"\nform = "poem"', "has form 'poem'"),
+])
+def test_a_broken_young_sheet_is_refused_with_a_reason(tmp_path, old, new, message):
+    assert old in YOUNG
+    with pytest.raises(pack_file.PackError, match=message):
+        pack_file.load(write(tmp_path, YOUNG.replace(old, new)))
+
+
+def test_a_young_sheet_may_still_name_levels_forms_and_a_solution(tmp_path):
+    body = YOUNG.replace('id = "frogs"', 'id = "frogs"\nlevel = "practice"\nform = "direct"').replace(
+        '[problem.hints]\nen = ["Touch each frog as you count."]', '[problem.solution]\nen = ["Count: 1, 2, 3, {}."]')
+    assert pack_file.load(write(tmp_path, body))["problem"][0]["solution"]["en"] == ["Count: 1, 2, 3, {}."]
+
+
+def test_the_things_of_a_young_sheet_are_refused_on_the_sheet_for_older_children(tmp_path):
+    with pytest.raises(pack_file.PackError, match='choices is for a young sheet'):
+        pack_file.load(write(tmp_path, GOOD.replace('id = "p1"', 'id = "p1"\nchoices = [1, 2]')))
+    with pytest.raises(pack_file.PackError, match='for_adult is the line at the foot of a young sheet'):
+        pack_file.load(write(tmp_path, 'for_adult = { en = "x", es = "x" }\n' + GOOD))
+
+
+def test_a_pre_k_pack_in_another_language_gives_the_word_for_pre_k_and_for_the_adult(tmp_path):
+    words = "\n".join(f'{key} = "x {{}}"' if key == "grade" else f'{key} = "x"' for key in pack_file.WORDS + pack_file.WORDS_OPEN)
+    body = YOUNG.replace('grade = "K"', 'grade = "PK"').replace('langs = ["en"]', 'langs = ["ht"]').replace("\nen = ", "\nht = ")
+    with pytest.raises(pack_file.PackError, match=r"\[words.ht\] is missing: preK, forAdult"):
+        pack_file.load(write(tmp_path, body + "\n[words.ht]\n" + words))
+    assert pack_file.load(write(tmp_path, body + "\n[words.ht]\n" + words + '\npreK = "Kontni preskolè"\nforAdult = "Pou granmoun nan"'))
+
+
+def young_pack_in_the_guide():
+    guide = (Path(pack_file.__file__).resolve().parent.parent / "reference" / "pack-format.md").read_text(encoding="utf-8")
+    section = guide.split("\n## A sheet for young children\n", 1)[1].split("\n## ", 1)[0]
+    return section, section.split("```toml\n", 1)[1].split("```", 1)[0]
+
+
+def test_the_guides_young_sheet_loads_and_every_answer_in_it_is_confirmed(tmp_path):
+    import shutil
+    import subprocess
+    section, body = young_pack_in_the_guide()
+    path = write(tmp_path, body)
+    pack = pack_file.load(path)
+    assert pack_file.is_young(pack) and len(pack["problem"]) >= 4
+    # It shows each way a child answers: choices, a box to write in, a picture to answer on, and a drawing.
+    assert any("choices" in problem for problem in pack["problem"]) and any(problem.get("open") for problem in pack["problem"])
+    assert any("pick" in (problem.get("figure") or {}) for problem in pack["problem"])
+    for word in ("`choices`", "`key_figure`", "`open = true`", "`unit`", "for_adult", '"PK"'):
+        assert word in section, word
+    if shutil.which("node"):
+        root = Path(pack_file.__file__).resolve().parent.parent
+        done = subprocess.run(["node", str(root / "src" / "check_answers.mjs"), str(path)], capture_output=True, text=True)
+        assert done.returncode == 0, done.stdout
+
+
+# ---------- a thing a pack draws itself, heights and lengths to compare, and ways to mark ----------
+
+CANDLE = '''
+[things.candle]
+main = "yellow"
+tall = [-3, 11]
+parts = [
+  ["main", "M -3.4 -3 L 3.4 -3 L 3.4 11 L -3.4 11 Z"],
+  ["line", "M 0 -3 L 0 -5.2"],
+  ["orange", "M 0 -11 C 3.6 -8.4 2.8 -5.6 0 -5.2 C -2.8 -5.6 -3.6 -8.4 0 -11 Z"],
+  ["ink", 0, 4, 1],
+  ["light blue", 0, 8, 3, 1.5],
+]
+'''
+
+
+def thing(parts='[["main", 0, 0, 5]]', name="candle", more='main = "yellow"'):
+    return f"\n[things.{name}]\n{more}\nparts = {parts}\n"
+
+
+@pytest.mark.parametrize("figure, answer", [
+    ('{ objects = 3, as = "candle" }', "3"),
+    ('{ objects = 3, as = "big red candle" }', "3"),
+    ('{ pick = ["candle", "apple"] }', "1"),
+    ('{ pick = ["candle", "candle", "candle"], tall = [1, 2, 1.5], mark = "color" }', "2"),
+    ('{ match = [["candle", "fish"], ["fish", "candle"]] }', "2, 1"),
+    ('{ pattern = ["candle", "star", "candle", "?"] }', "star"),
+    ('{ pattern = ["star", "small candle", "star", "?"] }', "small candle"),
+])
+def test_a_pack_can_use_a_thing_it_draws_itself_wherever_a_thing_is_named(tmp_path, figure, answer):
+    pack = pack_file.load(write(tmp_path, acted(figure, answer) + CANDLE))
+    assert pack["things"]["candle"]["main"] == "yellow" and len(pack["things"]["candle"]["parts"]) == 5
+
+
+def test_a_thing_no_one_draws_is_refused_and_the_reason_says_a_pack_can_draw_its_own(tmp_path):
+    with pytest.raises(pack_file.PackError, match="'rocket' is not a thing the kit draws.*this pack's own: candle.*A thing of your own"):
+        pack_file.load(write(tmp_path, acted('{ objects = 3, as = "rocket" }', "3") + CANDLE))
+    with pytest.raises(pack_file.PackError, match="'candle' is not a thing the kit draws.*A thing of your own"):
+        pack_file.load(write(tmp_path, acted('{ objects = 3, as = "candle" }', "3")))
+    # One pack's things are not the next pack's.
+    pack_file.load(write(tmp_path, acted('{ objects = 3, as = "candle" }', "3") + CANDLE))
+    with pytest.raises(pack_file.PackError, match="'candle' is not a thing the kit draws"):
+        pack_file.load(write(tmp_path, acted('{ objects = 3, as = "candle" }', "3")))
+
+
+@pytest.mark.parametrize("things, message", [
+    (thing(name="apple"), "apple is already a thing the kit draws"),
+    (thing(name="red"), "red already means something"),
+    (thing(name="big"), "big already means something"),
+    (thing(name="main"), "main already means something"),
+    (thing(name="Candle"), "one word of 2 to 16 small letters"),
+    (thing(name='"my candle"'), "one word of 2 to 16 small letters"),
+    (thing(more=""), "main is the colour it has"),
+    (thing(more='main = "teal"'), "main is the colour it has"),
+    (thing(more='main = "yellow"\nflame = 1'), "takes main, parts, tall and long only"),
+    (thing(parts="[]"), "parts is 1 to 24 parts"),
+    (thing(parts="[" + ", ".join(['["main", 0, 0, 1]'] * 25) + "]"), "parts is 1 to 24 parts"),
+    (thing(parts='[["shiny", 0, 0, 5]]'), "part 1 is filled with 'shiny'"),
+    (thing(parts='[["light ink", 0, 0, 5]]'), "part 1 is filled with 'light ink'"),
+    (thing(parts='[["main", 0, 0, 5], ["ink", 0, 0]]'), "part 2 is"),
+    (thing(parts='[["ink", "0", 0, 1]]'), "part 1 is"),
+    (thing(parts='[["ink", 0, 0, 0]]'), "part 1 is"),
+    (thing(parts='[["ink", 10, 0, 3]]'), "part 1 reaches outside"),
+    (thing(parts='[["ink", 0, -9, 4, 3]]'), "part 1 reaches outside"),
+    (thing(parts='[["main", "M 0 0 L 12 0 L 0 5 Z"]]'), "part 1 reaches outside"),
+    (thing(parts='[["main", "m 0 0 l 5 5"]]'), "part 1: a path"),
+    (thing(parts='[["main", "M 0 0 L 5"]]'), "part 1: a path"),
+    (thing(parts='[["main", "M 0 0 H 5"]]'), "part 1: a path"),
+    (thing(parts='[["main", "L 0 0 L 5 5"]]'), "part 1: a path"),
+    (thing(parts='[["main", "M 0 0 C 1 1 2 2 L 5 5"]]'), "part 1: a path"),
+    (thing(parts='[["main", "M 0,0 L 5,5"]]'), "part 1: a path"),
+    (thing(parts='[["main", "M 0 0 L 5 5\\"/><script>"]]'), "part 1: a path"),
+    (thing(more='main = "yellow"\ntall = [5, 2]'), "tall is the part of it that grows"),
+    (thing(more='main = "yellow"\nlong = [0]'), "long is the part of it that grows"),
+    (thing(more='main = "yellow"\ntall = [-12, 5]'), "tall is the part of it that grows"),
+    ("".join(thing(name="thing" + "abcdefghijklm"[n]) for n in range(13)), "at most 12 things"),
+])
+def test_a_broken_thing_of_a_packs_own_is_refused_with_a_reason(tmp_path, things, message):
+    with pytest.raises(pack_file.PackError, match=message):
+        pack_file.load(write(tmp_path, GOOD + things))
+
+
+@pytest.mark.parametrize("figure, answer", [
+    ('{ pick = ["tree", "tree", "tree"], tall = [1, 2, 1.5] }', "2"),
+    ('{ pick = ["fish", "fish"], long = [1, 2.5] }', "2"),
+    ('{ pick = ["tree", "tree", "tree"], tall = [1, 3, 2], mark = "color" }', "2"),
+    ('{ pick = ["apple", "fish", "apple"], mark = "cross" }', "2"),
+    ('{ pick = ["apple", "fish"], mark = "circle" }', "2"),
+])
+def test_things_to_pick_from_can_be_sized_to_compare_and_marked_in_other_ways(tmp_path, figure, answer):
+    assert pack_file.load(write(tmp_path, acted(figure, answer)))["problem"][0]["answer"] == answer
+
+
+@pytest.mark.parametrize("figure, message", [
+    ('{ pick = ["apple", "fish"], mark = "tick" }', "mark is how the child marks the ones that fit: circle, cross, box, color, a colour by name, or number"),
+    ('{ pick = ["apple", 4], mark = "color" }', "only a thing by name can be coloured in"),
+    ('{ pick = ["apple", { objects = 3 }], mark = "color" }', "only a thing by name can be coloured in"),
+    ('{ pick = ["tree", "tree", "tree"], tall = [1, 2] }', "tall gives one number for each thing"),
+    ('{ pick = ["tree", "tree"], tall = [0.5, 2] }', "from 1 to 3"),
+    ('{ pick = ["tree", "tree"], tall = [1, 4] }', "from 1 to 3"),
+    ('{ pick = ["tree", "tree"], tall = [1, true] }', "from 1 to 3"),
+    ('{ pick = ["tree", "tree"], long = "2" }', "long gives one number for each thing"),
+    ('{ pick = ["tree", 4], tall = [1, 2] }', "only a thing by name can be drawn taller or longer"),
+    ('{ pick = ["tree", "tree"], tall = [1, 2], long = [1, 2] }', "tall or long, not both"),
+    ('{ match = [["apple", "fish"], ["fish", "apple"]], mark = "color" }', "a match picture takes match only"),
+])
+def test_a_broken_size_or_way_to_mark_is_refused_with_a_reason(tmp_path, figure, message):
+    with pytest.raises(pack_file.PackError, match=message):
+        pack_file.load(write(tmp_path, acted(figure, "2" if "match" not in figure else "2, 1")))
+
+
+def test_python_and_the_page_agree_on_how_a_part_is_filled_and_how_a_child_marks():
+    import json
+    import subprocess
+    root = Path(pack_file.__file__).resolve().parent.parent
+    script = "require('./web/core.js'); var f = require('./web/figures.js'); console.log(JSON.stringify([f.PAINTS, f.WAYS]))"
+    done = subprocess.run(["node", "-e", script], cwd=root, capture_output=True, text=True, check=True)
+    assert json.loads(done.stdout) == [list(pack_file.PAINTS), list(pack_file.WAYS)]
+
+
+def things_in_the_guide():
+    guide = (Path(pack_file.__file__).resolve().parent.parent / "reference" / "pack-format.md").read_text(encoding="utf-8")
+    section = guide.split("\n## A thing of your own\n", 1)[1].split("\n## ", 1)[0]
+    return section, section.split("```toml\n", 1)[1].split("```", 1)[0]
+
+
+def test_the_guides_pack_that_draws_its_own_things_loads_and_every_answer_in_it_is_confirmed(tmp_path):
+    import shutil
+    import subprocess
+    section, body = things_in_the_guide()
+    path = write(tmp_path, body)
+    pack = pack_file.load(path)
+    assert len(pack["things"]) >= 3
+    # Every thing it draws is used, one grows taller and one longer, and a child is asked to color.
+    used = " ".join(text for _, text in pack_file._strings(pack["problem"], ""))
+    for name, thing in pack["things"].items():
+        assert name in used, name
+    assert any("tall" in thing for thing in pack["things"].values()) and any("long" in thing for thing in pack["things"].values())
+    figures = [problem["figure"] for problem in pack["problem"]]
+    assert any(figure.get("mark") == "color" and "tall" in figure for figure in figures) and any("long" in figure for figure in figures)
+    # The guide says what every fill is, and shows every shape.
+    for word in pack_file.PAINTS + ("`tall`", "`long`", "a circle", "an oval", "a path"):
+        assert word in section, word
+    if shutil.which("node"):
+        root = Path(pack_file.__file__).resolve().parent.parent
+        done = subprocess.run(["node", str(root / "src" / "check_answers.mjs"), str(path)], capture_output=True, text=True)
+        assert done.returncode == 0, done.stdout
+
+
+# ---------- more ways to mark: a box, a colour by name, several at once, a number to write, any so many ----------
+
+@pytest.mark.parametrize("figure, answer", [
+    ('{ pick = ["square", "circle", "rectangle"], mark = "box" }', "1, 3"),
+    ('{ pick = ["apple", "apple", "apple"], mark = "blue" }', "2"),
+    ('{ pick = ["circle", "square", "circle", "square"], mark = ["circle", "cross"] }', "1, 3; 2, 4"),
+    ('{ pick = ["tree", "tree", "tree"], tall = [1, 3, 2], mark = ["blue", "red"] }', "2; 1"),
+    ('{ pick = ["circle", "square", "star"], mark = ["circle", "cross", "box"] }', "1; 2; 3"),
+    ('{ pick = ["tree", "tree", "tree"], tall = [2, 1, 3], mark = "number" }', "2, 1, 3"),
+    ('{ pick = [{ objects = 3 }, { objects = 5 }], mark = "number" }', "3, 5"),
+    ('{ pick = ["apple", "apple", "apple", "apple", "apple"], mark = "color", any = 3 }', "3"),
+    ('{ pick = ["apple", "apple", "apple", "apple", "apple"], mark = ["red", "green"], any = [3, 2] }', "3; 2"),
+    ('{ pick = ["apple", "apple", "apple"], any = 2 }', "2"),
+    ('{ objects = 12, as = "flower", mark = "circle", any = 7 }', "7"),
+    ('{ objects = [3, 5, 2], as = ["circle", "star", "square"], scatter = true, mark = "cross" }', "4, 5, 6, 7, 8"),
+    ('{ objects = [3, 2], as = ["circle", "square"], mark = ["circle", "box"] }', "1, 2, 3; 4, 5"),
+    ('{ objects = 5, as = "apple", mark = "red" }', "1, 2"),
+])
+def test_a_picture_can_be_marked_in_more_ways(tmp_path, figure, answer):
+    assert pack_file.load(write(tmp_path, acted(figure, answer)))["problem"][0]["answer"] == answer
+
+
+@pytest.mark.parametrize("figure, answer, message", [
+    ('{ pick = ["apple", "fish"], mark = [] }', "1", "mark is how the child marks"),
+    ('{ pick = ["apple", "fish"], mark = ["circle"] }', "1", "a list of two or three"),
+    ('{ pick = ["apple", "fish"], mark = ["circle", "cross", "box", "red"] }', "1", "a list of two or three"),
+    ('{ pick = ["apple", "fish"], mark = ["circle", "circle"] }', "1; 2", "each way once"),
+    ('{ pick = ["apple", "fish"], mark = ["circle", "number"] }', "1; 2", "number stands alone"),
+    ('{ pick = ["apple", 4], mark = "red" }', "1", "only a thing by name can be coloured in"),
+    ('{ pick = ["apple", 4], mark = ["circle", "red"] }', "1; 2", "only a thing by name can be coloured in"),
+    ('{ pick = ["apple", "fish"], any = "yes" }', "1", "any is how many of the things to mark"),
+    ('{ pick = ["apple", "fish"], any = true }', "1", "any is how many of the things to mark"),
+    ('{ pick = ["apple", "fish"], any = 0 }', "0", "any is how many of the things to mark"),
+    ('{ pick = ["apple", "apple", "apple"], any = 2 }', "3", 'so its answer is how many to mark: answer = "2"'),
+    ('{ pick = ["apple", "apple", "apple"], mark = ["red", "green"], any = [2, 1] }', "1; 2", 'so its answer is how many to mark: answer = "2; 1"'),
+    ('{ pick = ["tree", "tree"], mark = "number", any = 2 }', "1, 2", "any goes with marks"),
+    ('{ pick = ["circle", "square", "circle"], mark = ["circle", "cross"] }', "1, 3", "gives the places for each in turn"),
+    ('{ pick = ["circle", "square", "circle"], mark = ["circle", "cross"] }', "1, 3; 3", "No thing takes two marks"),
+    ('{ pick = ["circle", "square", "circle"], mark = ["circle", "cross"] }', "1, 3; 4", "This picture has 3 things"),
+    ('{ pick = ["circle", "square", "circle"], mark = ["circle", "cross"] }', "3, 1; 2", "in order"),
+    ('{ pick = ["tree", "tree", "tree"], mark = "number" }', "1, 2", "one number for each of its 3 things"),
+    ('{ pick = ["tree", "tree", "tree"], mark = "number" }', "1, 2, 300", "one number for each of its 3 things"),
+    ('{ pick = ["apple", "apple", "apple"], any = 4 }', "4", "at most 3 in all"),
+    ('{ pick = ["apple", "apple", "apple"], any = 2 }', "1, 2", "how many to mark"),
+    ('{ pick = ["apple", "apple", "apple"], mark = ["red", "green"], any = 2 }', "2", "one number for each way"),
+    ('{ pick = ["apple", "apple", "apple"], mark = ["red", "green"], any = [2, 2] }', "2; 2", "at most 3 in all"),
+    ('{ objects = 5, mark = "number" }', "1", "a number to write goes with things to pick from"),
+    ('{ objects = 5, any = 3 }', "3", "any goes with mark"),
+    ('{ objects = 5, mark = "circle" }', "6", "This picture has 5 things"),
+    ('{ objects = 5, mark = "circle" }', "five", "its answer says which ones to mark"),
+    ('{ objects = 5, mark = "tick" }', "1", "mark is how the child marks"),
+    ('{ pick = ["apple", { objects = 3, mark = "circle" }] }', "1", "a picture inside another is not marked"),
+])
+def test_a_broken_mark_or_an_answer_that_does_not_say_what_to_mark_is_refused(tmp_path, figure, answer, message):
+    with pytest.raises(pack_file.PackError, match=message):
+        pack_file.load(write(tmp_path, acted(figure, answer)))
+
+
+def test_objects_a_child_marks_take_no_choices_on_a_young_sheet(tmp_path):
+    pack = YOUNG.replace('figure = { objects = 4, as = "frog" }', 'figure = { objects = 4, as = "frog", mark = "circle", any = 4 }')
+    with pytest.raises(pack_file.PackError, match="is answered on its picture, so it takes no choices"):
+        pack_file.load(write(tmp_path, pack))
+
+
+# ---------- a scene: things set down where the pack says ----------
+
+HOUSE = '{ thing = "house", at = [3, 2], size = 3 }, { thing = "ball", at = [3, 0.5] }, { thing = "cat", at = [6, 2], turn = 90 }'
+
+
+@pytest.mark.parametrize("figure, answer", [
+    ('{ scene = [' + HOUSE + '] }', None),
+    ('{ scene = [{ thing = "big red ball", at = [0, 0] }] }', None),
+    ('{ scene = [{ thing = "fish", at = [4, 1], long = 5, tall = 1.5 }, { label = "A", at = [1, 2] }, { line = [0, 0, 6, 0] }, '
+     '{ line = [0, 1, 6, 1], as = "dashed" }, { line = [0, 2, 6, 2], as = "arrow" }, { ten_frame = 7, at = [3, 4] }, { card = 3, at = [8, 4] }] }', None),
+    ('{ scene = [{ thing = "ball", at = [1, 1] }], room = [8, 4], grid = true }', None),
+    ('{ scene = [{ thing = "ball", at = [12.5, 1] }], room = [14, 10] }', None),
+    ('{ scene = [' + HOUSE + '], mark = "circle" }', "2"),
+    ('{ scene = [' + HOUSE + '], mark = ["red", "cross"] }', "2; 3"),
+    ('{ scene = [{ label = "x", at = [0, 0] }, ' + HOUSE + ', { objects = 3, at = [9, 1] }], mark = "box" }', "2, 5"),
+    ('{ pick = [{ scene = [' + HOUSE + '] }, { scene = [{ thing = "ball", at = [1, 1] }] }] }', "1"),
+])
+def test_a_scene_is_accepted(tmp_path, figure, answer):
+    body = with_box(figure) if answer is None else acted(figure, answer)
+    assert "scene" in str(pack_file.load(write(tmp_path, body))["problem"][0]["figure"])
+
+
+@pytest.mark.parametrize("figure, answer, message", [
+    ('{ scene = [] }', None, "scene is 1 to 40 things"),
+    ('{ scene = ["ball"] }', None, "each a table"),
+    ('{ scene = [{ at = [1, 1] }] }', None, "says what it is"),
+    ('{ scene = [{ thing = "ball", label = "A", at = [1, 1] }] }', None, "says what it is"),
+    ('{ scene = [{ thing = "ball" }] }', None, "at is where"),
+    ('{ scene = [{ thing = "ball", at = [1] }] }', None, "at is where"),
+    ('{ scene = [{ thing = "ball", at = [20, 1] }] }', None, "from 0 to 14 across and from 0 to 10 up"),
+    ('{ scene = [{ thing = "ball", at = [9, 1] }], room = [8, 4] }', None, "from 0 to 8 across and from 0 to 4 up"),
+    ('{ scene = [{ thing = "dragon", at = [1, 1] }] }', None, "'dragon' is not a thing the kit draws"),
+    ('{ scene = [{ thing = "ball", at = [1, 1], size = 0 }] }', None, "size is how many units across"),
+    ('{ scene = [{ thing = "ball", at = [1, 1], size = 20 }] }', None, "size is how many units across"),
+    ('{ scene = [{ thing = "ball", at = [1, 1], turn = "left" }] }', None, "turn is so many degrees"),
+    ('{ scene = [{ thing = "ball", at = [1, 1], tall = 9 }] }', None, "from 1 to 8"),
+    ('{ scene = [{ thing = "ball", at = [1, 1], color = "red" }] }', None, "takes thing, at, size, turn, tall and long only"),
+    ('{ scene = [{ label = "a label too long for it", at = [1, 1] }] }', None, "at most 12 characters"),
+    ('{ scene = [{ label = "A", at = [1, 1], size = 2 }] }', None, "takes label and at only"),
+    ('{ scene = [{ line = [0, 0, 6] }] }', None, "line is"),
+    ('{ scene = [{ line = [0, 0, 6, 0], as = "dotted" }] }', None, 'as is "dashed" or "arrow"'),
+    ('{ scene = [{ ruler = 6, at = [1, 1] }] }', None, "says what it is"),
+    ('{ scene = [{ scene = [{ thing = "ball", at = [1, 1] }], at = [1, 1] }] }', None, "says what it is"),
+    ('{ scene = [{ objects = 3, mark = "circle", at = [1, 1] }] }', None, "a picture inside another is not marked"),
+    ('{ scene = [{ thing = "ball", at = [1, 1] }], room = [0, 4] }', None, "room is"),
+    ('{ scene = [{ thing = "ball", at = [1, 1] }], room = [8, 40] }', None, "room is"),
+    ('{ scene = [{ thing = "ball", at = [1, 1] }], grid = true }', None, "grid rules the room"),
+    ('{ scene = [{ thing = "ball", at = [1, 1] }], room = [8, 4], grid = "yes" }', None, "grid is true or false"),
+    ('{ scene = [' + HOUSE + '], mark = "number" }', "1, 2, 3", "a number to write goes with things to pick from"),
+    ('{ scene = [' + HOUSE + ', { card = 3, at = [8, 4] }], mark = "color" }', "1", "only a thing by name can be coloured in"),
+    ('{ scene = [' + HOUSE + '], mark = "circle", any = 1 }', "1", "takes scene, room, grid and mark only"),
+    ('{ scene = [' + HOUSE + ', { label = "x", at = [0, 0] }], mark = "circle" }', "4", "place 4 in the scene is a label or a line"),
+    ('{ scene = [' + HOUSE + '], mark = "circle" }', "4", "This picture has 3 things"),
+])
+def test_a_broken_scene_is_refused_with_a_reason(tmp_path, figure, answer, message):
+    with pytest.raises(pack_file.PackError, match=re.escape(message)):
+        pack_file.load(write(tmp_path, with_box(figure) if answer is None else acted(figure, answer)))
+
+
+def test_a_scene_can_hold_a_thing_the_pack_draws_itself(tmp_path):
+    figure = '{ scene = [{ thing = "candle", at = [1, 1], tall = 2 }, { thing = "red candle", at = [3, 1] }], mark = "circle" }'
+    pack = pack_file.load(write(tmp_path, acted(figure, "1") + CANDLE))
+    assert pack["problem"][0]["figure"]["scene"][0]["thing"] == "candle"
+
+
+# ---------- a standard from anywhere: another state's, a pre-K framework, a school's own ----------
+
+STANDARD = """
+[[standard]]
+code = "K.CC.B.4"
+from = "Common Core State Standards for Mathematics"
+text = "Understand the relationship between numbers and quantities; connect counting to cardinality."
+"""
+FLORIDAS = re.search(r"^benchmarks = .*$", GOOD, re.M).group(0)
+
+
+def test_a_pack_can_cite_a_standard_from_anywhere_with_its_wording(tmp_path):
+    pack = pack_file.load(write(tmp_path, GOOD + STANDARD))
+    assert pack["standard"][0]["code"] == "K.CC.B.4"
+    alone = GOOD.replace(FLORIDAS, "benchmarks = []") + STANDARD.replace('code = "K.CC.B.4"\n', "")
+    assert pack_file.load(write(tmp_path, alone))["standard"][0]["from"].startswith("Common Core")
+
+
+@pytest.mark.parametrize("standard, message", [
+    ('standard = "K.CC.B.4"\n', "standard is one to six"),
+    ('[[standard]]\ncode = "K.CC.B.4"\ntext = "Count."\n', "from says whose standard it is"),
+    ('[[standard]]\nfrom = "Common Core"\n', "text is the standard's own wording"),
+    ('[[standard]]\nfrom = "Common Core"\ntext = ""\n', "text is the standard's own wording"),
+    ('[[standard]]\nfrom = "Common Core"\ntext = "' + "x" * 601 + '"\n', "at most 600 characters"),
+    ('[[standard]]\ncode = 4\nfrom = "Common Core"\ntext = "Count."\n', "code is the standard's code"),
+    ('[[standard]]\ncode = "' + "K" * 41 + '"\nfrom = "Common Core"\ntext = "Count."\n', "at most 40 characters"),
+    ('[[standard]]\nfrom = "Common Core"\ntext = "Count."\ngrade = "K"\n', "takes code, from and text only"),
+    ('[[standard]]\nfrom = "Common Core"\ntext = "Count."\n' * 7, "standard is one to six"),
+])
+def test_a_broken_standard_is_refused_with_a_reason(tmp_path, standard, message):
+    body = standard + GOOD if standard.startswith("standard =") else GOOD + standard
+    with pytest.raises(pack_file.PackError, match=message):
+        pack_file.load(write(tmp_path, body))
+
+
+def test_a_code_that_is_not_floridas_is_pointed_to_the_table_for_other_standards(tmp_path):
+    with pytest.raises(pack_file.PackError, match=r"K\.CC\.B\.4.*A standard from anywhere else goes in a \[\[standard\]\] table"):
+        pack_file.load(write(tmp_path, GOOD.replace(FLORIDAS, 'benchmarks = ["K.CC.B.4"]')))
+
+
+def test_a_pack_in_another_language_that_cites_such_a_standard_gives_the_word_for_standards(tmp_path):
+    words = "\n".join(f'{key} = "x {{}}"' if key == "grade" else f'{key} = "x"' for key in pack_file.WORDS)
+    haitian = re.sub(r"(?m)^(\s*)es = ", r"\1ht = ", re.sub(r"(?m)^\s*en = .*\n", "", GOOD)).replace('langs = ["en", "es"]', 'langs = ["ht"]')
+    assert pack_file.load(write(tmp_path, haitian + "\n[words.ht]\n" + words))
+    with pytest.raises(pack_file.PackError, match=r"\[words.ht\] is missing: standards"):
+        pack_file.load(write(tmp_path, haitian + STANDARD + "\n[words.ht]\n" + words))
+    assert pack_file.load(write(tmp_path, haitian + STANDARD + "\n[words.ht]\n" + words + '\nstandards = "Estanda yo"'))
+
+
+def test_the_guide_shows_how_to_cite_a_standard_from_anywhere(tmp_path):
+    guide = (Path(pack_file.__file__).resolve().parent.parent / "reference" / "pack-format.md").read_text(encoding="utf-8")
+    section = guide.split("\n## Standards\n", 1)[1].split("\n## ", 1)[0]
+    shown = re.search(r"```toml\n(.*?)```", section, re.S).group(1)
+    assert pack_file.load(write(tmp_path, GOOD + shown))["standard"][0]["from"]
+    assert "--grade PK" in section and "never" in section, "it says where pre-K standards are, and not to write a code from memory"
+
+
+# ---------- a spinner ----------
+
+@pytest.mark.parametrize("figure", ['{ spinner = [1, 2] }', '{ spinner = ["red", "blue", "red", "green"] }',
+                                    '{ spinner = ["apple", "blue fish", 3, "yellow", 5, 6, 7, 8] }'])
+def test_a_spinner_is_accepted(tmp_path, figure):
+    assert "spinner" in pack_file.load(write(tmp_path, with_box(figure)))["problem"][0]["figure"]
+
+
+@pytest.mark.parametrize("figure, message", [
+    ('{ spinner = [1] }', "spinner lists its 2 to 8 equal parts"),
+    ('{ spinner = [1, 2, 3, 4, 5, 6, 7, 8, 9] }', "spinner lists its 2 to 8 equal parts"),
+    ('{ spinner = 4 }', "spinner lists its 2 to 8 equal parts"),
+    ('{ spinner = [1, 2.5] }', "spinner lists its 2 to 8 equal parts"),
+    ('{ spinner = [1, { card = 2 }] }', "spinner lists its 2 to 8 equal parts"),
+    ('{ spinner = [1, "dragon"] }', "is not a thing the kit draws"),
+    ('{ spinner = [1, 2], mark = "circle" }', "a spinner picture takes spinner only"),
+])
+def test_a_broken_spinner_is_refused_with_a_reason(tmp_path, figure, message):
+    with pytest.raises(pack_file.PackError, match=re.escape(message)):
+        pack_file.load(write(tmp_path, with_box(figure)))
+
+
+# ---------- pages to print and use with the hands: cards to cut out, a board, a mat ----------
+
+CARDS = """
+[[material]]
+across = 4
+copies = 2
+pieces = [1, 2, 3, { card = 1 }, { card = 2 }, { card = 3 }, "red apple", { label = { en = "three" } }]
+[material.title]
+en = "Number cards and dot cards"
+[material.note]
+en = "Print on card. Cut along the dashed lines."
+"""
+BOARD = """
+[[material]]
+cut = false
+pieces = [{ path = 10 }, { spinner = [1, 2] }]
+[material.title]
+en = "The board and the spinner"
+"""
+
+
+def test_a_pack_can_have_pages_of_pieces_to_cut_out_and_boards_to_use_whole(tmp_path):
+    pack = pack_file.load(write(tmp_path, YOUNG + CARDS + BOARD))
+    assert [len(material["pieces"]) for material in pack["material"]] == [8, 2]
+    assert pack["material"][1]["cut"] is False
+
+
+@pytest.mark.parametrize("change, message", [
+    (lambda s: s.replace("pieces = [1, 2, 3,", "pieces = [1, 2, 3.5,"), "Material 1: a piece is a thing by name"),
+    (lambda s: s.replace('"red apple"', '"red dragon"'), "'dragon' is not a thing the kit draws"),
+    (lambda s: s.replace("{ card = 1 }", "{ card = 11 }"), "Material 1, piece 4: card is the number"),
+    (lambda s: s.replace("{ card = 1 }", '{ pick = ["apple", "fish"] }'), "a piece is a thing by name"),
+    (lambda s: s.replace("{ card = 1 }", '{ objects = 3, mark = "circle" }'), "a piece is not marked"),
+    (lambda s: s.replace('{ label = { en = "three" } }', '{ label = { es = "tres" } }'), "is given in each of the pack's languages and no other"),
+    (lambda s: s.replace('{ label = { en = "three" } }', '{ label = { en = "' + "x" * 25 + '" } }'), "at most 24 characters"),
+    (lambda s: s.replace("pieces = [1, 2, 3, { card = 1 }, { card = 2 }, { card = 3 }, \"red apple\", { label = { en = \"three\" } }]", "pieces = []"),
+     "pieces lists 1 to 48"),
+    (lambda s: s.replace("across = 4", "across = 7"), "across is how many pieces go in a row, a whole number from 1 to 6"),
+    (lambda s: s.replace("copies = 2", "copies = 0"), "copies is how many times to print the set, a whole number from 1 to 6"),
+    (lambda s: s.replace("copies = 2", "copies = 2\ncut = 1"), "cut is true or false"),
+    (lambda s: s.replace("[material.title]\nen = \"Number cards and dot cards\"\n", ""), "Material 1 needs a title in en"),
+    (lambda s: s.replace("across = 4", "across = 4\nshape = \"round\""), "Material 1 takes pieces, across, copies, cut, title and note only"),
+    (lambda s: s + CARDS * 6, "a pack has at most 6"),
+    (lambda s: s.replace("copies = 2", "copies = 6").replace("pieces = [1, 2, 3,", "pieces = [" + "4, " * 40 + "1, 2, 3,"), "more than 96 pieces"),
+])
+def test_a_broken_page_of_pieces_is_refused_with_a_reason(tmp_path, change, message):
+    with pytest.raises(pack_file.PackError, match=re.escape(message)):
+        pack_file.load(write(tmp_path, YOUNG + change(CARDS)))
+
+
+# ---------- an activity for an adult to lead, on a card ----------
+
+ACTIVITY = """
+[[activity]]
+minutes = 10
+[activity.title]
+en = "Hide and count"
+[activity.goal]
+en = "Say how many are in a small group without counting them one by one."
+[activity.need]
+en = ["5 counters", "a cup"]
+[activity.how]
+en = ["Put 2 counters under the cup.", "Lift the cup for a moment. Ask how many.", "Change the number and play again."]
+[activity.ask]
+en = ["How many did you see?", "How do you know?"]
+[activity.watch]
+en = "A child who counts each one by pointing is not yet seeing the group at a glance."
+[activity.easier]
+en = "Stay with 1, 2 and 3."
+[activity.harder]
+en = "Go up to 5, or show two small groups."
+"""
+
+
+def test_a_pack_can_have_activity_cards_for_the_adult(tmp_path):
+    pack = pack_file.load(write(tmp_path, YOUNG + ACTIVITY))
+    assert pack["activity"][0]["how"]["en"][0].startswith("Put 2")
+    bare = re.sub(r"\[activity\.(ask|watch|easier|harder)\]\nen = .*\n", "", ACTIVITY).replace("minutes = 10\n", "")
+    assert pack_file.load(write(tmp_path, YOUNG + bare))["activity"][0].get("ask") is None
+
+
+@pytest.mark.parametrize("change, message", [
+    (lambda s: s.replace('[activity.title]\nen = "Hide and count"\n', ""), "Activity 1 needs a title in en"),
+    (lambda s: s.replace("[activity.goal]\nen = \"Say how many are in a small group without counting them one by one.\"\n", ""), "Activity 1 needs a goal in en"),
+    (lambda s: s.replace('en = ["5 counters", "a cup"]', 'en = "5 counters"'), "Activity 1 needs need in en"),
+    (lambda s: s.replace('en = ["Put 2 counters under the cup.", "Lift the cup for a moment. Ask how many.", "Change the number and play again."]', 'en = []'),
+     "Activity 1 needs how in en"),
+    (lambda s: s.replace('en = ["How many did you see?", "How do you know?"]', 'en = [' + '"Why?", ' * 9 + ']'), "at most 8 lines"),
+    (lambda s: s.replace("minutes = 10", "minutes = 0"), "minutes is about how long it takes, a whole number from 1 to 60"),
+    (lambda s: s.replace("minutes = 10", 'minutes = 10\nlevel = "practice"'), "Activity 1 takes title, goal, need, how, ask, watch, easier, harder and minutes only"),
+    (lambda s: s * 7, "a pack has at most 6"),
+])
+def test_a_broken_activity_card_is_refused_with_a_reason(tmp_path, change, message):
+    with pytest.raises(pack_file.PackError, match=re.escape(message)):
+        pack_file.load(write(tmp_path, YOUNG + change(ACTIVITY)))
+
+
+def test_a_pack_can_be_things_to_do_and_to_cut_out_with_no_worksheet(tmp_path):
+    top = YOUNG.split("[[problem]]", 1)[0]
+    pack = pack_file.load(write(tmp_path, top + ACTIVITY + CARDS))
+    assert "problem" not in pack and pack["activity"] and pack["material"]
+    with pytest.raises(pack_file.PackError, match="has nothing in it: no problems, no activity and no material"):
+        pack_file.load(write(tmp_path, top))
+    older = GOOD.split("[example]", 1)[0]
+    assert pack_file.load(write(tmp_path, older + ACTIVITY.replace('en = ', 'es = "x"\nen = ').replace('es = "x"\nen = [', 'es = ["x"]\nen = [')))
+
+
+def test_a_pack_in_another_language_with_cards_or_pages_to_cut_out_gives_their_words(tmp_path):
+    haitian = (YOUNG + ACTIVITY + CARDS).replace('langs = ["en"]', 'langs = ["ht"]').replace("\nen = ", "\nht = ").replace("{ en = ", "{ ht = ")
+    words = "\n".join(f'{key} = "x {{}}"' if key == "grade" else f'{key} = "x"' for key in pack_file.WORDS + pack_file.WORDS_OPEN + pack_file.WORDS_KINDERGARTEN + pack_file.WORDS_YOUNG)
+    with pytest.raises(pack_file.PackError, match=r"\[words.ht\] is missing: activity, goal, need, how, ask, watch, easier, harder, minutes, materials, cutOut"):
+        pack_file.load(write(tmp_path, haitian + "\n[words.ht]\n" + words))
+    more = "\n".join(f'{key} = "x"' for key in pack_file.WORDS_ACTIVITY + pack_file.WORDS_MATERIAL)
+    with pytest.raises(pack_file.PackError, match=r"\[words.ht\] minutes needs \{\} where the number goes"):
+        pack_file.load(write(tmp_path, haitian + "\n[words.ht]\n" + words + "\n" + more))
+    assert pack_file.load(write(tmp_path, haitian + "\n[words.ht]\n" + words + "\n" + more.replace('minutes = "x"', 'minutes = "x {}"')))
+
+
+def test_the_answer_checker_says_a_pack_with_no_worksheet_has_no_answers_to_check(tmp_path):
+    import subprocess
+    script = Path(pack_file.__file__).with_name("check_answers.mjs")
+    hands = YOUNG.split("[[problem]]", 1)[0] + ACTIVITY + CARDS
+    done = subprocess.run(["node", str(script), str(write(tmp_path, hands))], capture_output=True, text=True)
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert "No answers to check: this pack has no worksheet. No program checks an activity card or a page to print." in done.stdout
+    assert "0 of 0" not in done.stdout
+
+
+def hands_on_pack_in_the_guide():
+    guide = (Path(pack_file.__file__).resolve().parent.parent / "reference" / "pack-format.md").read_text(encoding="utf-8")
+    section = guide.split("\n## Things to do and things to print\n", 1)[1].split("\n## ", 1)[0]
+    return section, section.split("```toml\n", 1)[1].split("```", 1)[0]
+
+
+def test_the_guides_hands_on_pack_loads_and_the_guide_names_every_setting(tmp_path):
+    section, body = hands_on_pack_in_the_guide()
+    pack = pack_file.load(write(tmp_path, body))
+    assert "problem" not in pack and pack["activity"] and len(pack["material"]) >= 2
+    assert pack["standard"][0]["code"].startswith("V."), "it cites a pre-K standard, in a [[standard]] table"
+    for setting in pack_file.MATERIAL + pack_file.ACTIVITY:
+        assert f"`{setting}`" in section, f"the guide does not explain {setting}"
+    assert "No program checks" in section
+
+
+def test_the_command_line_says_what_a_pack_holds(tmp_path, capsys):
+    assert pack_file.main([str(write(tmp_path, GOOD))]) == 0
+    assert "The pack is well formed: 1 problem. The page checks every answer when it opens." in capsys.readouterr().out
+    hands = YOUNG.split("[[problem]]", 1)[0] + ACTIVITY + CARDS + BOARD
+    assert pack_file.main([str(write(tmp_path, hands))]) == 0
+    said = capsys.readouterr().out
+    assert "The pack is well formed: 1 activity card, 2 pages to print." in said and "problem" not in said
+    assert "No program checks an activity card or a page to print: build the page and look at them." in said
+    assert pack_file.main([str(write(tmp_path, YOUNG + ACTIVITY))]) == 0
+    assert "3 problems, 1 activity card. The page checks every answer when it opens." in capsys.readouterr().out
+
+
+# ---------- graphs drawn from data, a plane with axes, a chart of numbers, and geometry set down in a scene ----------
+
+@pytest.mark.parametrize("figure", [
+    '{ bar_graph = [["dogs", 7], ["cats", 4]] }',
+    '{ bar_graph = [["Mon", 20], ["Tue", 35], ["Wed", 0]], step = 10, top = 50, title = "Books read", axes = ["Day", "Books"] }',
+    '{ bar_graph = [["0-9", 3], ["10-19", 6], ["20-29", 4]], joined = true }',
+    '{ bar_graph = [["a", 0], ["b", 0]], top = 10, step = 2 }',
+    '{ bar_graph = [["red", 3], ["blue", 5]], title = { en = "Our colors", es = "Nuestros colores" }, axes = [{ en = "Color", es = "Color" }, "n"] }',
+    '{ line_plot = [1, 2, 2, 3, 3, 3, 5], scale = [0, 6] }',
+    '{ line_plot = ["1/2", "1/2", "3/4", 1, "1 1/4"], scale = [0, 2], step = "1/4", title = "Leaf lengths" }',
+    '{ line_plot = [], scale = [0, 10] }',
+    '{ plane = [[0, 10], [0, 10]] }',
+    '{ plane = [[-5, 5], [-5, 5]], points = [[2, 3, "A"], [-4, 1, "B"], [0, -2], ["1/2", "2.5"]] }',
+    '{ plane = [[0, 10], [0, 50]], step = [1, 5], axes = ["Hours", "Miles"], lines = [[0, 0, 2, 10]] }',
+    '{ plane = [[-4, 4], [-5, 5]], curves = [{ poly = [-4, 0, 1] }], segments = [[-2, 0, 2, 0]] }',
+    '{ plane = [[-4, 4], [-2, 6]], curves = [{ through = [[-4, 4], [0, 0], [4, 4]] }, { poly = ["0.5", 1] }] }',
+    '{ number_chart = [1, 100] }',
+    '{ number_chart = [1, 120], missing = [34, 57, 99], shade = [10, 20, 30] }',
+    '{ number_chart = [0, 49], across = 5 }',
+])
+def test_a_graph_a_plane_or_a_chart_of_numbers_is_accepted(tmp_path, figure):
+    kind = figure.split()[1]
+    assert kind in pack_file.load(write(tmp_path, with_box(figure)))["problem"][0]["figure"]
+
+
+@pytest.mark.parametrize("figure, message", [
+    ('{ bar_graph = [["dogs", 7]] }', "bar_graph is 2 to 8 bars"),
+    ('{ bar_graph = "dogs" }', "bar_graph is 2 to 8 bars"),
+    ('{ bar_graph = [["dogs", 7], ["cats", 2.5]] }', "a bar stands for a whole number from 0 to 10000"),
+    ('{ bar_graph = [["dogs", 7], ["cats", -1]] }', "a bar stands for a whole number from 0 to 10000"),
+    ('{ bar_graph = [["dogs", 7], ["cats", 4]], step = 0 }', "step is what each line of the scale counts"),
+    ('{ bar_graph = [["dogs", 70], ["cats", 4]] }', "would have 70 lines"),
+    ('{ bar_graph = [["dogs", 7], ["cats", 4]], top = 5 }', "top is the number the scale ends on"),
+    ('{ bar_graph = [["dogs", 7], ["cats", 4]], step = 2, top = 9 }', "top is the number the scale ends on"),
+    ('{ bar_graph = [["dogs", 0], ["cats", 0]] }', "Every bar is 0, so say where the scale ends"),
+    ('{ bar_graph = [["dogs", 7], ["cats", 4]], axes = "Pets" }', "axes names the two sides of the graph"),
+    ('{ bar_graph = [["dogs", 7], ["cats", 4]], joined = "yes" }', "joined is true or false"),
+    ('{ bar_graph = [["dogs", 7], ["cats", 4]], each = 2 }', "a bar_graph picture takes bar_graph, step, top, title, axes, joined, flat and legend only"),
+    ('{ line_plot = [1, 2], step = 1 }', "scale is where its number line starts and ends"),
+    ('{ line_plot = [1, 2], scale = [6, 0] }', "scale gives the smaller number first"),
+    ('{ line_plot = [1, 7], scale = [0, 6] }', "7 is not between 0 and 6"),
+    ('{ line_plot = [1, "1/2"], scale = [0, 6] }', "1/2 is not on a tick"),
+    ('{ line_plot = [1, 2], scale = [0, 60] }', "at most 24 of them"),
+    ('{ line_plot = 3, scale = [0, 6] }', "line_plot lists its data"),
+    ('{ line_plot = [' + ", ".join(["2"] * 11) + '], scale = [0, 6] }', "at most 10 marks over one number"),
+    ('{ line_plot = [1, 1.5], scale = [0, 6] }', 'write a value 1.5 in quotes'),
+    ('{ plane = [0, 10] }', "plane is [[x from, x to], [y from, y to]]"),
+    ('{ plane = [[0, 10], [5, 5]] }', "plane is [[x from, x to], [y from, y to]]"),
+    ('{ plane = [[0, 100], [0, 10]] }', "at most 20 of them"),
+    ('{ plane = [[0, 10], [0, 10]], step = 3 }', "step is [x step, y step]"),
+    ('{ plane = [[0, 10], [0, 10]], step = [3, 1] }', "must cut the plane into whole steps"),
+    ('{ plane = [[0, 10], [0, 10]], points = [[11, 2]] }', "is not on the plane"),
+    ('{ plane = [[0, 10], [0, 10]], points = [[1, 2, 3, 4]] }', "a point is [x, y] or [x, y, name]"),
+    ('{ plane = [[0, 10], [0, 10]], points = [[1.5, 2]] }', "write x 1.5 in quotes"),
+    ('{ plane = [[0, 10], [0, 10]], segments = [[1, 1, 1, 1]] }', "a segment is [x1, y1, x2, y2], between two different points"),
+    ('{ plane = [[0, 10], [0, 10]], lines = [[1, 1, 2]] }', "a line is [x1, y1, x2, y2], two different points it passes through"),
+    ('{ plane = [[0, 10], [0, 10]], lines = [[0, 0, 1, 1], [0, 0, 1, 2], [0, 0, 1, 3], [0, 0, 1, 4], [0, 0, 1, 5]] }', "lines is up to 4"),
+    ('{ plane = [[0, 10], [0, 10]], curves = [{ poly = [1] }] }', "poly lists 2 to 5 numbers"),
+    ('{ plane = [[0, 10], [0, 10]], curves = [{ through = [[1, 1]] }] }', "through lists 2 to 60 points"),
+    ('{ plane = [[0, 10], [0, 10]], curves = [{ poly = [0, 1], through = [[1, 1], [2, 2]] }] }', "a curve is { poly = [...] } or { through = [...] }"),
+    ('{ plane = [[0, 10], [0, 10]], axes = ["x"] }', "axes names the two axes"),
+    ('{ number_chart = [1, 500] }', "at most 120 numbers"),
+    ('{ number_chart = [10, 1] }', "number_chart is [from, to]"),
+    ('{ number_chart = 100 }', "number_chart is [from, to]"),
+    ('{ number_chart = [1, 100], across = 1 }', "across is how many numbers go in a row"),
+    ('{ number_chart = [1, 100], missing = [101] }', "missing lists numbers of the chart"),
+    ('{ number_chart = [1, 100], missing = [5, 5] }', "missing lists numbers of the chart"),
+    ('{ number_chart = [1, 100], shade = "tens" }', "shade lists numbers of the chart"),
+])
+def test_a_broken_graph_plane_or_chart_of_numbers_is_refused_with_a_reason(tmp_path, figure, message):
+    with pytest.raises(pack_file.PackError, match=re.escape(message)):
+        pack_file.load(write(tmp_path, with_box(figure)))
+
+
+@pytest.mark.parametrize("figure, key_figure", [
+    ('{ bar_graph = [["dogs", 7], ["cats", 0]], top = 10 }', '{ bar_graph = [["dogs", 7], ["cats", 4]], top = 10 }'),
+    ('{ line_plot = [], scale = [0, 6] }', '{ line_plot = [1, 2, 2], scale = [0, 6] }'),
+    ('{ plane = [[0, 10], [0, 10]] }', '{ plane = [[0, 10], [0, 10]], points = [[3, 4, "{}"]] }'),
+    ('{ number_chart = [1, 100], missing = [34] }', '{ number_chart = [1, 100], shade = [34] }'),
+])
+def test_a_graph_left_for_the_student_can_be_drawn_finished_on_the_key(tmp_path, figure, key_figure):
+    problem = pack_file.load(write(tmp_path, with_pictures(figure, key_figure)))["problem"][0]
+    assert "key_figure" in problem and "figure" in problem
+
+
+GEOMETRY = [
+    '{ polygon = [[1, 1], [5, 1], [2, 4]] }',
+    '{ polygon = [[1, 1], [3, 1], [3, 3], [1, 3]], fill = "blue" }, { polygon = [[3, 1], [5, 1], [5, 3], [3, 3]], as = "dashed" }',
+    '{ circle = 2, at = [3, 3] }, { dot = "O", at = [3, 3] }, { line = [3, 3, 5, 3] }, { label = "4 cm", at = [4, 3.4] }',
+    '{ circle = 1.5, at = [3, 3], fill = "yellow", as = "dashed" }, { dot = "", at = [3, 3] }',
+    '{ arc = [0, 40], at = [1, 1], rays = 4 }, { label = "40°", at = [2.4, 1.5] }',
+    '{ arc = [0, 90], at = [1, 1], as = "square", size = 0.4 }, { arc = [-30, 200], at = [5, 3], size = 1 }',
+]
+
+
+@pytest.mark.parametrize("items", GEOMETRY)
+def test_a_scene_takes_a_shape_by_its_corners_a_circle_an_arc_and_a_dot(tmp_path, items):
+    assert "scene" in pack_file.load(write(tmp_path, with_box("{ scene = [" + items + "] }")))["problem"][0]["figure"]
+
+
+def test_a_shape_a_circle_or_an_angle_in_a_scene_can_be_marked(tmp_path):
+    angles = '{ arc = [0, 40], at = [1, 1], rays = 2 }, { arc = [0, 90], at = [5, 1], rays = 2 }, { polygon = [[8, 1], [10, 1], [9, 3]] }, { circle = 1, at = [12, 2] }'
+    figure = "{ scene = [" + angles + '], mark = "circle" }'
+    assert "scene" in pack_file.load(write(tmp_path, acted(figure, "2")))["problem"][0]["figure"]
+    with pytest.raises(pack_file.PackError, match="only a thing by name can be coloured in"):
+        pack_file.load(write(tmp_path, acted(figure.replace('"circle" }', '"color" }'), "2")))
+
+
+@pytest.mark.parametrize("items, message", [
+    ('{ polygon = [[1, 1], [5, 1]] }', "polygon is 3 to 12 corners"),
+    ('{ polygon = [[1, 1], [5, 1], [50, 4]] }', "polygon is 3 to 12 corners"),
+    ('{ polygon = [[1, 1], [5, 1], [2, 4]], fill = "sparkly" }', "fill is a colour by name"),
+    ('{ polygon = [[1, 1], [5, 1], [2, 4]], as = "arrow" }', 'as is "dashed"'),
+    ('{ polygon = [[1, 1], [5, 1], [2, 4]], at = [1, 1] }', "a polygon takes polygon, fill and as only"),
+    ('{ circle = 0, at = [3, 3] }', "circle is its radius"),
+    ('{ circle = 2 }', "at is where its middle goes"),
+    ('{ circle = 2, at = [3, 3], size = 2 }', "a circle takes circle, at, fill and as only"),
+    ('{ arc = [40, 0], at = [1, 1] }', "arc is [from, to]"),
+    ('{ arc = [0, 400], at = [1, 1] }', "arc is [from, to]"),
+    ('{ arc = [0, 40], at = [1, 1], as = "square" }', 'as = "square" is the mark of a right angle'),
+    ('{ arc = [0, 40], at = [1, 1], rays = 0 }', "rays is how long its two sides are drawn"),
+    ('{ arc = [0, 40], at = [1, 1], size = 9 }', "size is how far from the point the arc is drawn"),
+    ('{ arc = [0, 40], at = [1, 1], fill = "red" }', "an arc takes arc, at, size, rays and as only"),
+    ('{ dot = 3, at = [1, 1] }', "dot is the point's name"),
+    ('{ dot = "A", at = [1, 1], size = 2 }', "a dot takes dot and at only"),
+])
+def test_a_broken_shape_circle_arc_or_dot_in_a_scene_is_refused_with_a_reason(tmp_path, items, message):
+    with pytest.raises(pack_file.PackError, match=re.escape(message)):
+        pack_file.load(write(tmp_path, with_box("{ scene = [" + items + "] }")))
+
+
+@pytest.mark.parametrize("figure", [
+    '{ circle_graph = [["dogs", 6], ["cats", 4], ["fish", 2]] }',
+    '{ circle_graph = [["walk", 50], ["bus", 30], ["car", 20]], numbers = false, title = "How we get to school" }',
+    '{ circle_graph = [[{ en = "dogs", es = "perros" }, 1], ["b", 1], ["c", 1], ["d", 1], ["e", 1], ["f", 1], ["g", 1], ["h", 1]] }',
+    '{ box_plot = [2, 5, 7, 9, 12], scale = [0, 14], step = 2 }',
+    '{ box_plot = ["1.5", "2.5", 3, "4.5", 6], scale = [0, 6], title = "Hours of sleep" }',
+    '{ box_plot = [3, 3, 5, 8, 8], scale = [0, 10] }',
+])
+def test_a_circle_graph_or_a_box_plot_is_accepted(tmp_path, figure):
+    kind = figure.split()[1]
+    assert kind in pack_file.load(write(tmp_path, with_box(figure)))["problem"][0]["figure"]
+
+
+@pytest.mark.parametrize("figure, message", [
+    ('{ circle_graph = [["dogs", 6]] }', "circle_graph is 2 to 8 parts"),
+    ('{ circle_graph = [["dogs", 6], ["cats", 0]] }', "a part of a circle graph stands for a whole number from 1 to 10000"),
+    ('{ circle_graph = [["dogs", 6], ["cats", 4]], numbers = "no" }', "numbers is true or false"),
+    ('{ circle_graph = [["dogs", 6], ["cats", 4]], step = 2 }', "a circle_graph picture takes circle_graph, numbers and title only"),
+    ('{ box_plot = [2, 5, 7, 9], scale = [0, 14] }', "box_plot is its five numbers"),
+    ('{ box_plot = [2, 9, 7, 5, 12], scale = [0, 14] }', "box_plot is its five numbers"),
+    ('{ box_plot = [2, 5, 7, 9, 12] }', "scale is where its number line starts and ends"),
+    ('{ box_plot = [2, 5, 7, 9, 20], scale = [0, 14] }', "20 is not between 0 and 14"),
+    ('{ box_plot = [2, 5, 7, 9, 12], scale = [0, 140] }', "at most 24 of them"),
+    ('{ box_plot = [2, 5, 7.5, 9, 12], scale = [0, 14] }', "write a value 7.5 in quotes"),
+])
+def test_a_broken_circle_graph_or_box_plot_is_refused_with_a_reason(tmp_path, figure, message):
+    with pytest.raises(pack_file.PackError, match=re.escape(message)):
+        pack_file.load(write(tmp_path, with_box(figure)))
+
+
+
+# ---------- a bar graph on its side or with several bars to a name, an inequality on a line, a protractor, a solid ----------
+
+@pytest.mark.parametrize("figure", [
+    '{ bar_graph = [["dogs", 7], ["cats", 4]], flat = true }',
+    '{ bar_graph = [["Mon", 20, 15], ["Tue", 35, 30]], step = 5, legend = ["Grade 3", "Grade 4"] }',
+    '{ bar_graph = [["Mon", 2, 1, 3], ["Tue", 3, 3, 0]], legend = ["a", { en = "b", es = "b" }, "c"], flat = true }',
+    '{ line = [-5, 5], shade = [[3, "right", "open"]] }',
+    '{ line = [-5, 5], shade = [[-1, 3, "open", "closed"]] }',
+    '{ line = [0, 10], shade = [[2, "left"], [7, "right", "open"]] }',
+    '{ line = [0, 2], step = "1/4", shade = [["1/2", "1 1/2"]] }',
+    '{ protractor = 40 }',
+    '{ protractor = [30, 100] }',
+    '{ protractor = "" }',
+    '{ protractor = 130, from = "left" }',
+    '{ protractor = 180 }',
+    '{ solid = "cylinder", radius = 3, height = 8, unit = "cm" }',
+    '{ solid = "cylinder", diameter = 6, height = "?" }',
+    '{ solid = "cone", radius = 3, height = 4, slant = 5, unit = "cm" }',
+    '{ solid = "sphere", radius = "2.5", unit = "in" }',
+    '{ solid = "sphere", diameter = 12 }',
+    '{ solid = "pyramid", base = 6, height = 4, slant = 5, unit = "m" }',
+    '{ solid = "pyramid", base = [6, 4], height = "?" }',
+    '{ solid = "prism", base = 6, height = 4, length = 10, unit = { en = "feet", es = "pies" } }',
+    '{ solid = "cone", radius = 2, height = 3, slant = "3.6" }',
+    '{ solid = "cone", radius = "?", height = 4, slant = 5 }',
+    '{ solid = "pyramid", base = [6, 8], height = 3, slant = 5 }',
+])
+def test_the_four_pictures_that_were_missing_are_accepted(tmp_path, figure):
+    kind = figure.split()[1]
+    assert kind in pack_file.load(write(tmp_path, with_box(figure)))["problem"][0]["figure"]
+
+
+@pytest.mark.parametrize("figure, message", [
+    ('{ bar_graph = [["Mon", 20, 15], ["Tue", 35]], legend = ["a", "b"] }', "bar_graph is 2 to 8 bars"),
+    ('{ bar_graph = [["Mon", 20, 15], ["Tue", 35, 30]] }', "legend names what each bar of a name stands for"),
+    ('{ bar_graph = [["Mon", 20, 15], ["Tue", 35, 30]], legend = ["a"] }', "legend names what each bar of a name stands for"),
+    ('{ bar_graph = [["Mon", 20], ["Tue", 35]], legend = ["a"] }', "legend goes with two or three numbers to a name"),
+    ('{ bar_graph = [["Mon", 20, 15], ["Tue", 35, 30]], legend = ["a", "b"], joined = true }', "joined is for one bar to a name"),
+    ('{ bar_graph = [["Mon", 2], ["Tue", 3]], flat = "yes" }', "flat is true or false"),
+    ('{ line = [-5, 5], shade = [[3]] }', "shade is up to 3 parts of the line"),
+    ('{ line = [-5, 5], shade = [[3, "up"]] }', "shade is up to 3 parts of the line"),
+    ('{ line = [-5, 5], shade = [[3, 1]] }', "shade is up to 3 parts of the line"),
+    ('{ line = [-5, 5], shade = [[3, "right", "ajar"]] }', "shade is up to 3 parts of the line"),
+    ('{ line = [-5, 5], shade = [[3, "right", "open", "open"]] }', "shade is up to 3 parts of the line"),
+    ('{ line = [-5, 5], shade = [[30, "right"]] }', "30 is not between -5 and 5"),
+    ('{ line = [-5, 5], shade = "x > 3" }', "shade is up to 3 parts of the line"),
+    ('{ protractor = 200 }', "protractor is the angle to read"),
+    ('{ protractor = 40.5 }', "protractor is the angle to read"),
+    ('{ protractor = [100, 30] }', "protractor is the angle to read"),
+    ('{ protractor = [30, 100, 120] }', "protractor is the angle to read"),
+    ('{ protractor = 40, from = "top" }', 'from is "left" or "right"'),
+    ('{ solid = "blob", radius = 3 }', "solid is one of: cylinder, cone, sphere, pyramid, prism"),
+    ('{ solid = "cylinder", radius = 3 }', "a cylinder needs radius or diameter, and height"),
+    ('{ solid = "cylinder", radius = 3, diameter = 6, height = 8 }', "give radius or diameter, not both"),
+    ('{ solid = "sphere", radius = 3, height = 8 }', "a sphere takes radius, diameter and unit only"),
+    ('{ solid = "cone", radius = 0, height = 4 }', "radius is a number above 0"),
+    ('{ solid = "cone", radius = 3.5, height = 4 }', "write radius 3.5 in quotes"),
+    ('{ solid = "cone", radius = "?", height = "?" }', 'only one measurement can be "?"'),
+    ('{ solid = "pyramid", base = [6, 4, 2], height = 4 }', "base is the side of a square base, or [length, width]"),
+    ('{ solid = "prism", base = 6, height = 4 }', "a prism needs base, height and length"),
+    ('{ solid = "prism", base = [6, 4], height = 4, length = 10 }', "base is the base of its triangle, one number"),
+    ('{ solid = "cone", radius = 3, height = 4, slant = 6 }', "With these it is 5, not 6"),
+    ('{ solid = "pyramid", base = 6, height = 4, slant = 4 }', "With these it is 5, not 4"),
+    ('{ solid = "cylinder", radius = 3, height = 8, unit = "centimetres" }', "the unit is a label of at most 8 characters"),
+    ('{ bar_graph = [["a", 1, 2, 3], ["b", 1, 2, 3], ["c", 1, 2, 3], ["d", 1, 2, 3], ["e", 1, 2, 3]], legend = ["x", "y", "z"] }',
+     "at most 12 bars in all"),
+])
+def test_a_broken_one_of_the_four_is_refused_with_a_reason(tmp_path, figure, message):
+    with pytest.raises(pack_file.PackError, match=re.escape(message)):
+        pack_file.load(write(tmp_path, with_box(figure)))

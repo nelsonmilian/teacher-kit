@@ -21,14 +21,14 @@ PAGE = ["pack_file.py", "build_page.py", "check_answers.mjs", "lookup.py", "web"
 NEEDS = {
     "kit-check": (["env_check.py"], []),
     "create-enrichment": (["privacy_scan.py"], []),
-    "spot-the-thinking": (["privacy_scan.py", "lookup.py"], ["topics", "best-math.json", "NOTICE.md"]),
-    "lesson-pack": (PAGE, ["topics", "best-math.json", "NOTICE.md", "pack-format.md", "themes.md", "animation-guide.md",
-                           "worksheet-types.md"]),
-    "challenge-set": (PAGE, ["best-math.json", "NOTICE.md", "pack-format.md", "themes.md"]),
-    "story-lesson": (PAGE, ["topics", "best-math.json", "NOTICE.md", "pack-format.md", "themes.md", "story-guide.md"]),
-    "learner-plan": (["learner_plan.py", "lookup.py"], ["topics", "graph.json", "best-math.json", "NOTICE.md"]),
+    "spot-the-thinking": (["privacy_scan.py", "lookup.py"], ["topics", "best-math.json", "early-learning-math.json", "NOTICE.md"]),
+    "lesson-pack": (PAGE, ["topics", "best-math.json", "early-learning-math.json", "NOTICE.md", "pack-format.md", "themes.md", "animation-guide.md",
+                           "worksheet-types.md", "from-a-standard.md"]),
+    "challenge-set": (PAGE, ["best-math.json", "early-learning-math.json", "NOTICE.md", "pack-format.md", "themes.md"]),
+    "story-lesson": (PAGE, ["topics", "best-math.json", "early-learning-math.json", "NOTICE.md", "pack-format.md", "themes.md", "story-guide.md"]),
+    "learner-plan": (["learner_plan.py", "lookup.py"], ["topics", "graph.json", "best-math.json", "early-learning-math.json", "NOTICE.md"]),
     "lesson-plan": (["lesson_plan.py", "privacy_scan.py", "lookup.py", "learner_plan.py", "check_answers.mjs", "web"],
-                    ["topics", "graph.json", "best-math.json", "best-alignment.json", "NOTICE.md", "plan-format.md", "teaching-methods.md"]),
+                    ["topics", "graph.json", "best-math.json", "early-learning-math.json", "best-alignment.json", "NOTICE.md", "plan-format.md", "teaching-methods.md", "from-a-standard.md"]),
     "standards-map": (["build_map.py", "web/map.js", "web/map.css"], ["topics", "best-math.json", "best-topics.json", "best-alignment.json", "NOTICE.md"]),
 }
 

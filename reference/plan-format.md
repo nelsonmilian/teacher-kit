@@ -8,8 +8,9 @@ page. Write it only after the teacher has confirmed the plan in the conversation
 
 | Field | What it holds |
 | --- | --- |
-| `grade` | The grade of the content: `"K"` for kindergarten, 1 to 8, or 912 for high school. |
-| `benchmarks` | Florida B.E.S.T. benchmark codes, from `lookup.py benchmark`. |
+| `grade` | The grade of the content: `"PK"` for pre-K, `"K"` for kindergarten, 1 to 8, or 912 for high school. |
+| `benchmarks` | Florida B.E.S.T. benchmark codes, from `lookup.py benchmark`. Leave out when the plan works only to a standard from somewhere else. |
+| `[[standard]]` | A standard from anywhere else, one to six: `from`, `text`, and `code` if it has one. See "Standards" below. A plan needs a benchmark or one of these. |
 | `practices` | The thinking and reasoning practices the lesson really uses, two or three of `MA.K12.MTR.1.1` to `MA.K12.MTR.7.1`. |
 | `langs` | The teacher's language, as a code: `["en"]`, `["es"]`, `["ht"]`, `["pt"]` and so on; two side by side if asked. Every text below needs each language listed. |
 | `who` | `class`, `group` or `one`. |
@@ -39,8 +40,9 @@ student's name, or anything about a student's family, health or home.
 A class, explicit instruction, 45 minutes, in English. A plan in another language uses that language's code for
 every text line, in place of `en`. The kit ships the page's own words (Goal, Materials, the method and phase names)
 in English and Spanish; for any other language, add a `[words.<code>]` table. `lesson_plan.py check` lists the words
-the plan needs: the page's headings, `language`, `grade` (with `{}` for the number), `highSchool`, `kindergarten`
-when the plan's grade is `"K"`, and the name of
+the plan needs: the page's headings (`benchmarks` only when the plan has Florida codes, `standards` and `from` only
+when it has a `[[standard]]`), `language`, `grade` (with `{}` for the number), `highSchool`, `kindergarten`
+when the plan's grade is `"K"`, `preK` when it is `"PK"`, and the name of
 the plan's method, its `who`, each phase it uses and each practice it names, each keyed by its id or code.
 
 ```toml
@@ -123,3 +125,24 @@ check = 'return F(2, 3).add(F(1, 4));'
 [next]
 en = "Subtracting fractions with different denominators, and mixed numbers."
 ```
+
+## Standards
+
+A plan says which standards the lesson works to, and the page prints them. Florida's B.E.S.T. mathematics codes,
+from kindergarten to high school, go in `benchmarks`: the kit holds that list and the checker refuses a code that
+is not on it. A standard from anywhere else (another state's, Common Core, a pre-K framework, another country's
+curriculum, a school's own goal) goes in a `[[standard]]` table, with whose it is and its wording:
+
+```toml
+[[standard]]
+code = "K.CC.B.4"                  # as its own document writes it. Leave out when the standard has no code
+from = "Common Core State Standards for Mathematics"
+text = "Understand the relationship between numbers and quantities; connect counting to cardinality."
+```
+
+The kit holds no list of these, so no program checks one and the page prints it as given. Take the code and the
+wording from the teacher or from the document they give you, and never write one from memory. When the teacher only
+describes what they need, leave `code` out and put their words in `text`. Florida's standards for four-year-olds
+come with the kit: `lookup.py benchmark WORDS --grade PK` prints them, with the name of their document for `from`.
+The thinking and reasoning practices (`practices`) are Florida's: leave them out of a plan that works to another
+standard, unless the teacher asks for them.

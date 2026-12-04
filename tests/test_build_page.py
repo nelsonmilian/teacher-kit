@@ -175,3 +175,9 @@ def test_a_story_page_does_not_need_manim_web_to_typeset(files):
     html = build_page.build(files / "pack.toml", story_path=files / "story.js")
     stage = html[html.index("KitStage"):]
     assert "renderLatexToSVG" not in stage and "loadManim" not in stage
+
+
+def test_the_page_has_a_place_for_activity_cards_and_for_pages_to_print(files):
+    html = build_page.build(files / "pack.toml")
+    assert 'id="kit-panel-activity" hidden><div id="kit-activity"></div>' in html
+    assert 'id="kit-panel-materials" hidden><div id="kit-materials"></div>' in html

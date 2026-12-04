@@ -1,4 +1,5 @@
-// The page: header, tabs (lesson, worksheet, answer key, checks), language, and the answer checks.
+// The page: header, tabs (lesson, activity card, pages to print, worksheet, answer key, checks: whichever the pack
+// has), language, and the answer checks.
 // Data comes from the page itself: the pack in the kit-pack script element, the lesson (if any) in window.KIT_LESSON,
 // or a story lesson in window.KIT_STORY, played on the story stage (web/stage.js), which has the same interface.
 (function () {
@@ -11,7 +12,7 @@
   var root = document.documentElement;
   var $ = function (id) { return document.getElementById(id); };
   var theme, checks = null, checkedWith = null, renderLatex = null, player = null;
-  var TABS = (lessonFn ? ["lesson"] : []).concat(["worksheet", "key", "checks"]);
+  var TABS = Pages.tabsOf(pack, !!lessonFn), asks = TABS.indexOf("worksheet") >= 0;
   var asked = (location.hash || "").replace("#", "");
   // The pack's one or two languages. The page opens in the first, or side by side if the builder asked for "both".
   var langs = Pages.languages(pack);
@@ -19,30 +20,44 @@
   var state = { tab: TABS.indexOf(asked) >= 0 ? asked : TABS[0], lang: opening };
 
   var UI = {
-    en: { lesson: "Lesson", worksheet: "Worksheet", key: "Answer key", checks: "Checks", play: "Play", pause: "Pause",
+    en: { lesson: "Lesson", activity: "Activity card", materials: "To print", worksheet: "Worksheet", key: "Answer key", checks: "Checks", play: "Play", pause: "Pause",
+      activityStep: "Read the card. It is for the adult who leads the activity: what to gather, what to do and what to watch for.",
+      materialsStep: "Print these pages. Cut the pieces apart where the lines are dashed.",
+      activityNote: "For the adult who leads the activity. No program checks an activity: read it through before you use it.",
+      materialsNote: "Print these pages, on card if you have it. Each page starts on a new sheet of paper.",
       back: "Back", next: "Next", restart: "Restart", step: "Step", of: "of", checking: "Checking every answer.",
       allOk: "Every answer was worked out by code and matched.", notOk: "Some answers were not confirmed. The worksheet and key are hidden until they are fixed.",
       print: "To print, use your browser's Print command. If you are viewing it in chat, open the file in a browser tab first.",
       forGap: "Materials for this gap:", steps: ["Present the lesson to the class or the student.",
         "Print the worksheet. Students show their work in the grid under each problem.", "Mark it with the answer key."],
-      stepsNoLesson: ["Print the worksheet. Students show their work in the grid under each problem.", "Mark it with the answer key."],
       sheetNote: "Print one for each student. They show their work in the grid under each problem and write the answer on the line.",
+      youngSteps: ["Present the lesson to the class or the child.",
+        "Print the worksheet. Read each direction aloud. The child answers on the page.", "Check it against the answer key, which shows the page finished."],
+      youngSheetNote: "Print one for each child. Read each direction aloud. The child answers on the page: circling, drawing a line, drawing, or writing one number in the box.",
       keyNote: "For the teacher. Every answer here was worked out by code and matched when this page opened.",
       cannotCheck: "The answers could not be checked in this viewer, so the key is hidden. Open the page file in a browser to see it. The worksheet has no answers on it." },
-    es: { lesson: "Lección", worksheet: "Hoja de trabajo", key: "Clave", checks: "Comprobaciones", play: "Reproducir", pause: "Pausa",
+    es: { lesson: "Lección", activity: "Tarjeta de actividad", materials: "Para imprimir", worksheet: "Hoja de trabajo", key: "Clave", checks: "Comprobaciones", play: "Reproducir", pause: "Pausa",
+      activityStep: "Lea la tarjeta. Es para el adulto que dirige la actividad: qué reunir, qué hacer y qué observar.",
+      materialsStep: "Imprima estas páginas. Recorte las piezas por las líneas punteadas.",
+      activityNote: "Para el adulto que dirige la actividad. Ningún programa revisa una actividad: léala antes de usarla.",
+      materialsNote: "Imprima estas páginas, en cartulina si tiene. Cada página empieza en una hoja nueva.",
       back: "Atrás", next: "Siguiente", restart: "Reiniciar", step: "Paso", of: "de", checking: "Comprobando cada respuesta.",
       allOk: "Un programa calculó y comprobó cada respuesta.", notOk: "Algunas respuestas no se comprobaron. La hoja y la clave se ocultan hasta corregirlas.",
       print: "Para imprimir, use el comando Imprimir del navegador. Si está viendo el archivo en el chat, ábralo primero en una pestaña del navegador.",
       forGap: "Materiales para esta dificultad:", steps: ["Presente la lección a la clase o al estudiante.",
         "Imprima la hoja de trabajo. Los estudiantes muestran su trabajo en la cuadrícula debajo de cada problema.", "Corríjala con la clave de respuestas."],
-      stepsNoLesson: ["Imprima la hoja de trabajo. Los estudiantes muestran su trabajo en la cuadrícula debajo de cada problema.", "Corríjala con la clave de respuestas."],
       sheetNote: "Imprima una para cada estudiante. Muestran su trabajo en la cuadrícula debajo de cada problema y escriben la respuesta en la línea.",
+      youngSteps: ["Presente la lección a la clase o al niño.",
+        "Imprima la hoja de trabajo. Lea cada instrucción en voz alta. El niño responde en la hoja.", "Revísela con la clave de respuestas, que muestra la hoja terminada."],
+      youngSheetNote: "Imprima una para cada niño. Lea cada instrucción en voz alta. El niño responde en la hoja: encierra, traza una línea, dibuja o escribe un número en el cuadro.",
       keyNote: "Para el maestro. Un programa calculó y comprobó cada respuesta al abrir esta página.",
       cannotCheck: "No se pudieron comprobar las respuestas en este visor, así que la clave está oculta. Abra el archivo en un navegador para verla. La hoja de trabajo no tiene respuestas." }
   };
   // The page's own controls are in English or Spanish; the sheets are in the pack's languages.
   function first() { return state.lang === "both" ? langs[0] : state.lang; }
   function ui(key) { return (UI[first()] || UI.en)[key]; }
+  // A sheet for young children has no grid to show work in: an adult reads it aloud, and the child answers on the page.
+  var young = pack.sheet === "young";
 
   /* ---------- answer checks ---------- */
 
@@ -68,13 +83,17 @@
     $("kit-subtitle").innerHTML = second && title[second] ? Pages.rich(title[second]) : "";
     var bits = [];
     if (pack.grade !== undefined) { bits.push(Pages.gradeName(l, pack.grade, Pages.wordsFor(pack, l))); }
-    if ((pack.benchmarks || []).length) { bits.push(pack.benchmarks.join(", ")); }
+    if (Pages.cited(pack).length) { bits.push(Pages.cited(pack).join(", ")); }
     bits.push(Pages.themeWord(theme, pack, l, "theme"));
     $("kit-meta").textContent = bits.join(" · ");
   }
 
   function guide() {
-    var steps = lessonFn ? ui("steps") : ui("stepsNoLesson"), tabsFor = lessonFn ? ["lesson", "worksheet", "key"] : ["worksheet", "key"];
+    // One step for each thing the pack has, in the order of its tabs: the lesson, the card, the pages, the sheet, the key.
+    var all = ui(young ? "youngSteps" : "steps"), steps = [], tabsFor = [];
+    [["lesson", all[0]], ["activity", ui("activityStep")], ["materials", ui("materialsStep")], ["worksheet", all[1]], ["key", all[2]]].forEach(function (step) {
+      if (TABS.indexOf(step[0]) >= 0) { tabsFor.push(step[0]); steps.push(step[1]); }
+    });
     var focus = pack.focus ? Pages.rich(pack.focus[first()] || "") : "";
     $("kit-guide").innerHTML = (focus ? '<p class="gap"><b>' + ui("forGap") + "</b> " + focus + "</p>" : "") +
       "<ol>" + steps.map(function (text, i) {
@@ -87,7 +106,7 @@
     $("kit-tabs").innerHTML = names.map(function (name) {
       return '<button type="button" role="tab" data-tab="' + name + '" aria-selected="' + (state.tab === name) + '">' + ui(name) + "</button>";
     }).join("");
-    names.forEach(function (name) { $("kit-panel-" + name).hidden = state.tab !== name; });
+    ["lesson", "activity", "materials", "worksheet", "key", "checks"].forEach(function (name) { $("kit-panel-" + name).hidden = state.tab !== name; });
     root.dataset.kitTab = state.tab;
   }
 
@@ -108,7 +127,20 @@
     return Pages.typeset(container, renderLatex);
   }
 
+  // The activity card and the pages to print. They hold no answers, so they do not wait for the checks.
+  function hands() {
+    [["activity", Pages.activityCards], ["materials", Pages.materials]].forEach(function (kind) {
+      if (TABS.indexOf(kind[0]) < 0) { return; }
+      var box = $("kit-" + kind[0]);
+      try { box.innerHTML = '<p class="kit-sheet-note">' + ui(kind[0] + "Note") + "</p>" + kind[1](pack, state.lang); }
+      catch (error) { box.innerHTML = '<p class="kit-bad">' + Pages.esc(error.message) + "</p>"; return; }
+      typesetIn(box).then(function () { if (!asks && renderLatex) { root.dataset.kitTypeset = "done"; } });
+    });
+  }
+
   function sheets() {
+    hands();
+    if (!asks) { return; }
     var ok = checks && checks.every(function (r) { return r.ok; });
     var unchecked = checkedWith === "error";
     ["worksheet", "key"].forEach(function (kind) {
@@ -116,7 +148,7 @@
       if (!checks) { box.innerHTML = '<p class="kit-wait">' + ui("checking") + "</p>"; return; }
       if (unchecked && kind === "key") { box.innerHTML = '<p class="kit-bad">' + ui("cannotCheck") + "</p>"; return; }
       if (!ok && !unchecked) { box.innerHTML = '<p class="kit-bad">' + ui("notOk") + "</p>"; return; }
-      var note = '<p class="kit-sheet-note">' + ui(kind === "worksheet" ? "sheetNote" : "keyNote") + "</p>";
+      var note = '<p class="kit-sheet-note">' + ui(kind !== "worksheet" ? "keyNote" : young ? "youngSheetNote" : "sheetNote") + "</p>";
       if (unchecked && kind === "worksheet") { note += '<p class="kit-sheet-note kit-bad">' + ui("cannotCheck") + "</p>"; }
       try { box.innerHTML = note + (kind === "worksheet" ? Pages.worksheet(pack, state.lang) : Pages.answerKey(pack, state.lang, traps())); }
       catch (error) { box.innerHTML = '<p class="kit-bad">' + Pages.esc(error.message) + "</p>"; return; }
@@ -235,6 +267,9 @@
     ["worksheet", "key"].forEach(function (kind) {
       var box = $("kit-" + kind);
       typesetIn(box).then(function () { if (checks) { box.dataset.typeset = "done"; root.dataset.kitTypeset = "done"; } });
+    });
+    ["activity", "materials"].forEach(function (kind) {
+      typesetIn($("kit-" + kind)).then(function () { if (!asks) { root.dataset.kitTypeset = "done"; } });
     });
     var head = document.querySelector(".kit-head");
     typesetIn(head);

@@ -40,6 +40,8 @@ BODY = """<div class="kit-wrap">
     <div class="kit-controls"><button type="button" id="kit-play">Play</button><button type="button" id="kit-back">Back</button><button type="button" id="kit-next">Next</button><span id="kit-step"></span></div>
     <p id="kit-lesson-status"></p>
   </section>
+  <section class="kit-panel" id="kit-panel-activity" hidden><div id="kit-activity"></div></section>
+  <section class="kit-panel" id="kit-panel-materials" hidden><div id="kit-materials"></div></section>
   <section class="kit-panel" id="kit-panel-worksheet" hidden><div id="kit-worksheet"></div></section>
   <section class="kit-panel" id="kit-panel-key" hidden><div id="kit-key"></div></section>
   <section class="kit-panel" id="kit-panel-checks" hidden><div id="kit-checks"></div></section>

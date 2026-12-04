@@ -42,6 +42,17 @@ kindergarten to grade 8, Algebra 1, Geometry, Algebra 2, Mathematics for Data an
 Mathematics for College Statistics. Only the codes are kept. The Department says the lists are not
 comprehensive, and a code a guide mistypes is dropped. `tools/find_alignment.py` is the whole process.
 
+## Florida's standards for four-year-olds
+
+`early-learning-math.json` lists the 23 Mathematical Thinking standards for the age band 4 years to kindergarten
+from the "Florida Early Learning and Developmental Standards" (2017), published by the Division of Early Learning
+of the Florida Department of Education (https://flbt5.floridaearlylearning.com/standards.html), as the Division's
+site listed them on 4 December 2026. A code is the domain, component and number as that site gives them (V.A.1).
+Each one-line description was written for this project in our own words and is under the repository's MIT licence.
+A description is a pointer, not the standard: read the Division's site for the standard and its examples. These
+are not B.E.S.T. benchmarks, and no guide links them to kindergarten's, so the kit only finds them
+(`lookup.py benchmark WORDS --grade PK`) and lets a pack or a plan cite one.
+
 ## Benchmarks matched to topics
 
 `best-topics.json` matches each Florida benchmark to up to three topics from the extract above,

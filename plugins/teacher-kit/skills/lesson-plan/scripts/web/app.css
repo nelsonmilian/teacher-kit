@@ -73,4 +73,5 @@ body { margin: 0; background: var(--kit-bg); color: var(--kit-fg); font: 16px/1.
   .kit-head, .kit-guide, .kit-bar, .kit-sheet-note, #kit-panel-lesson, #kit-panel-checks { display: none !important; }
   .kit-wrap { padding: 0; max-width: none; }
   :root[data-kit-tab="lesson"] #kit-panel-worksheet, :root[data-kit-tab="checks"] #kit-panel-worksheet { display: flex !important; }
+  #kit-materials .kit-sheet + .kit-sheet { break-before: page; }
 }
