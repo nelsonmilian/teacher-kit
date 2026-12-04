@@ -45,7 +45,7 @@ Run `python3 "<skill-dir>/scripts/lookup.py" topic WORDS` with two or three word
 - These lists were written by AI models and are not validated by classroom studies (see `reference/NOTICE.md`). Treat them as candidates. The evidence is the student's work.
 - Ages in the lookup are the usual ages for a topic. Kindergarten is about ages 5 to 6, grade 3 about 8 to 9, grade 8 about 13 to 14. A young student may be working well above their grade: read the content, not the age.
 
-Then run `python3 "<skill-dir>/scripts/lookup.py" benchmark WORDS --grade N` for the grade level of the content (`K` for kindergarten, `912` for high school), and name only codes it returned.
+Then run `python3 "<skill-dir>/scripts/lookup.py" benchmark WORDS --grade N` for the grade level of the content (`PK` for Florida's standards for four-year-olds, `K` for kindergarten, `912` for high school), and name only codes it returned.
 
 ## 6. Report
 

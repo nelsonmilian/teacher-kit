@@ -45,5 +45,5 @@ Find a topic's id with `python3 "<skill-dir>/scripts/lookup.py" topic WORDS`.
 - `next` gives candidates, not a syllabus. Show the teacher the list with a sentence on each, and let them choose.
 - Ages in the lists are the usual ages for a topic: kindergarten is about ages 5 to 6, grade 3 about 8 to 9, grade 8 about 13 to 14. A learner whose requirements are secure is ready for a topic whatever their age. Do not hold a strong student back because a topic is "for older children", and do not push one forward past a requirement that is not secure.
 - The links between topics come from an open dataset (see `reference/NOTICE.md`). They are a sound guide to order, not a rule.
-- For the Florida B.E.S.T. benchmark behind a topic, use `python3 "<skill-dir>/scripts/lookup.py" benchmark WORDS --grade N`. N is `K` for kindergarten, 1 to 8, or `912` for high school.
+- For the Florida B.E.S.T. benchmark behind a topic, use `python3 "<skill-dir>/scripts/lookup.py" benchmark WORDS --grade N`. N is `K` for kindergarten, 1 to 8, or `912` for high school. `PK` prints Florida's standards for four-year-olds, which are not B.E.S.T. benchmarks.
 - When the teacher picks a topic, offer the next step: a lesson pack if there is a gap, or a challenge set if the learner is ready for more.

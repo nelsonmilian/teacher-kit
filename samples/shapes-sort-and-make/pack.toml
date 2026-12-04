@@ -1,0 +1,207 @@
+grade = "PK"
+sheet = "young"                    # the sheet for children who do not read yet: an adult reads each direction aloud
+langs = ["en", "es"]
+
+[theme]
+base = "classic"
+accent = "#6B4FB3"
+accent2 = "#D9772B"
+tint = "#F1EDFA"
+font = "Baloo 2"
+strip = "band"
+emblem = '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><polygon points="50,10 84,62 16,62" fill="#E5484D"/><circle cx="30" cy="76" r="15" fill="#3F88E0"/><rect x="56" y="62" width="30" height="30" rx="3" fill="#F7D046"/></svg>'
+[theme.name]
+en = "Shapes"
+es = "Figuras"
+
+[title]
+en = "Triangles and other shapes"
+es = "Triángulos y otras figuras"
+
+[for_adult]
+en = "Telling triangles, squares and circles apart, whatever their size or the way they are turned. Do the two activities with the cards first. Read each direction on the sheet aloud, once."
+es = "Distinguir triángulos, cuadrados y círculos, sin importar su tamaño ni cómo estén girados. Haga primero las dos actividades con las tarjetas. Lea cada instrucción de la hoja en voz alta, una vez."
+
+# Florida's standards for four-year-olds are not B.E.S.T. benchmarks, so each is cited with its wording.
+# These three lines are what `lookup.py benchmark shapes --grade PK` prints.
+[[standard]]
+code = "V.D.1"
+from = "Florida Early Learning and Developmental Standards, 4 Years Old to Kindergarten (2017)"
+text = "Recognize and name circles, squares, triangles and rectangles of different sizes and turned different ways."
+
+[[standard]]
+code = "V.D.2"
+from = "Florida Early Learning and Developmental Standards, 4 Years Old to Kindergarten (2017)"
+text = "Describe and sort flat and solid shapes by features such as size, sides and corners."
+
+[[standard]]
+code = "V.D.3"
+from = "Florida Early Learning and Developmental Standards, 4 Years Old to Kindergarten (2017)"
+text = "Make a flat shape from other shapes, such as a rectangle from two squares."
+
+# ---------- things to do: a card for the adult who leads each one ----------
+
+[[activity]]
+minutes = 10
+[activity.title]
+en = "Is it a triangle?"
+es = "¿Es un triángulo?"
+[activity.goal]
+en = "Tell a triangle by its three straight sides, whatever its size, its color or the way it is turned."
+es = "Reconocer un triángulo por sus tres lados rectos, sin importar su tamaño, su color ni cómo esté girado."
+[activity.need]
+en = ["The shape cards, cut apart", "The sorting mat"]
+es = ["Las tarjetas de figuras, recortadas", "El tapete para clasificar"]
+[activity.how]
+en = [
+  "Lay the mat on the table. Read its two sides aloud: triangles, and the rest.",
+  "Hold up one card. Ask: \"Is this a triangle? How do you know?\"",
+  "The child puts the card on the side where it belongs.",
+  "When every card is down, run a finger along each side of each triangle and count: one, two, three.",
+]
+es = [
+  "Ponga el tapete sobre la mesa. Lea en voz alta sus dos lados: triángulos, y las demás.",
+  "Muestre una tarjeta. Pregunte: \"¿Es un triángulo? ¿Cómo lo sabes?\"",
+  "El niño pone la tarjeta en el lado que le corresponde.",
+  "Cuando estén todas, pase un dedo por cada lado de cada triángulo y cuenten: uno, dos, tres.",
+]
+[activity.ask]
+en = ["How many sides does it have?", "Is it still a triangle when I turn it?", "Why does this one not go with the triangles?"]
+es = ["¿Cuántos lados tiene?", "¿Sigue siendo un triángulo si lo giro?", "¿Por qué esta no va con los triángulos?"]
+[activity.watch]
+en = "A child who says a thin triangle, or one pointing down, is not a triangle is going by how it looks. Count its three sides together."
+es = "Si un niño dice que un triángulo delgado, o uno que apunta hacia abajo, no es un triángulo, se guía por su aspecto. Cuenten juntos sus tres lados."
+[activity.easier]
+en = "Use only the triangles and the circles."
+es = "Use solo los triángulos y los círculos."
+[activity.harder]
+en = "Sort the rest too: shapes with four sides, and shapes with no straight side."
+es = "Clasifiquen también las demás: figuras de cuatro lados y figuras sin lados rectos."
+
+[[activity]]
+minutes = 10
+[activity.title]
+en = "Two make one"
+es = "Dos forman una"
+[activity.goal]
+en = "Put two shapes together to make a new shape, and say what it is."
+es = "Juntar dos figuras para formar una nueva, y decir cuál es."
+[activity.need]
+en = ["The shapes to put together, each cut out along its own edge"]
+es = ["Las figuras para juntar, cada una recortada por su propio borde"]
+[activity.how]
+en = [
+  "Give the child the two squares. Ask: \"What can you make with these two?\"",
+  "Let the child slide them together side by side. Name the new shape together: a rectangle.",
+  "Do the same with the two triangles, then with the two rectangles.",
+  "Ask the child to take the new shape apart again and say what it is made of.",
+]
+es = [
+  "Dé al niño los dos cuadrados. Pregunte: \"¿Qué puedes formar con estos dos?\"",
+  "Deje que el niño los junte lado con lado. Nombren juntos la figura nueva: un rectángulo.",
+  "Hagan lo mismo con los dos triángulos y luego con los dos rectángulos.",
+  "Pida al niño que separe la figura nueva y diga de qué está hecha.",
+]
+[activity.ask]
+en = ["What shape did you make?", "How many sides does the new shape have?", "Can you make something different with the same two?"]
+es = ["¿Qué figura formaste?", "¿Cuántos lados tiene la figura nueva?", "¿Puedes formar algo distinto con las mismas dos?"]
+[activity.watch]
+en = "There is more than one right answer: the two rectangles make a long rectangle one way and a shorter, wider one the other way. Ask the child to show you the sides of whatever they made."
+es = "Hay más de una respuesta correcta: los dos rectángulos forman un rectángulo largo de una manera y uno más corto y ancho de la otra. Pida al niño que le muestre los lados de lo que formó."
+
+# ---------- things to print ----------
+
+[[material]]                       # twelve cards: triangles of several sizes and turned several ways, and shapes that are not triangles
+across = 4
+pieces = [
+  "red triangle",
+  "blue circle",
+  { scene = [{ thing = "green triangle", at = [1.5, 1.5], size = 3, turn = 180 }] },
+  "yellow square",
+  { scene = [{ thing = "orange triangle", at = [2.5, 1], size = 1.6, long = 3 }] },
+  "purple rectangle",
+  "small blue triangle",
+  "pink oval",
+  { scene = [{ thing = "purple triangle", at = [1.5, 1.5], size = 3, turn = 90 }] },
+  "green diamond",
+  { scene = [{ thing = "red square", at = [1.5, 1.5], size = 2.4, turn = 20 }] },
+  "orange star",
+]
+[material.title]
+en = "Shape cards"
+es = "Tarjetas de figuras"
+[material.note]
+en = "Five are triangles. Print on card if you can."
+es = "Cinco son triángulos. Imprima en cartulina si puede."
+
+[[material]]                       # a mat to sort onto, used whole: a scene of lines and two labels
+across = 1
+cut = false
+pieces = [
+  { scene = [
+    { line = [0, 0, 12, 0] }, { line = [12, 0, 12, 7] }, { line = [12, 7, 0, 7] }, { line = [0, 7, 0, 0] }, { line = [6, 0, 6, 7] },
+    { label = { en = "Triangles", es = "Triángulos" }, at = [3, 6.3] }, { label = { en = "The rest", es = "Las demás" }, at = [9, 6.3] },
+  ], room = [12, 7] },
+]
+[material.title]
+en = "Sorting mat"
+es = "Tapete para clasificar"
+
+[[material]]                       # shapes to cut out along their own edges and put together
+across = 2
+cut = false
+pieces = ["big blue square", "big blue square", "big red triangle", "big red triangle", "big yellow rectangle", "big yellow rectangle"]
+[material.title]
+en = "Shapes to put together"
+es = "Figuras para juntar"
+[material.note]
+en = "Cut each shape out along its own edge."
+es = "Recorte cada figura por su propio borde."
+
+# ---------- the sheet: for after the cards, to see what a child does alone ----------
+
+[[problem]]
+id = "triangles"
+answer = "1, 4; 2, 5"
+check = '''
+// The triangles are circled and the circles are crossed out: two lists of places, in that order.
+function places(name) { return figure.pick.map(function (shape, place) { return shape.indexOf(name) >= 0 ? place + 1 : 0; }).filter(Boolean).join(", "); }
+return places("triangle") + "; " + places("circle");
+'''
+figure = { pick = ["red triangle", "blue circle", "yellow square", "small green triangle", "orange circle"], mark = ["circle", "cross"] }
+[problem.text]
+en = "Circle the triangles. Cross out the circles."
+es = "Encierra los triángulos. Tacha los círculos."
+[problem.hints]
+en = ["A triangle has 3 straight sides. Run your finger along them."]
+es = ["Un triángulo tiene 3 lados rectos. Pasa el dedo por ellos."]
+
+[[problem]]
+id = "colors"
+answer = "1, 3; 2, 4"
+check = '''
+// The squares are colored blue and the triangles red, wherever they are and however they are turned.
+function places(name) { return figure.scene.map(function (item, place) { return item.thing === name ? place + 1 : 0; }).filter(Boolean).join(", "); }
+return places("square") + "; " + places("triangle");
+'''
+figure = { scene = [{ thing = "square", at = [1.5, 1.5], size = 2 }, { thing = "triangle", at = [4.5, 1.5], size = 2, turn = 180 }, { thing = "square", at = [7.5, 1.5], size = 1.4, turn = 20 }, { thing = "triangle", at = [10.5, 1.5], size = 2.4 }], mark = ["blue", "red"] }
+[problem.text]
+en = "Color the squares blue. Color the triangles red."
+es = "Colorea los cuadrados de azul. Colorea los triángulos de rojo."
+[problem.hints]
+en = ["Turn the page round. Is it still the same shape?"]
+es = ["Gira la hoja. ¿Sigue siendo la misma figura?"]
+
+[[problem]]
+id = "same"
+answer = "3, 1, 2"
+check = '''
+// Each shape above is joined to the one below with the same name, whatever its size and color.
+return figure.match[0].map(function (shape) {
+  return figure.match[1].map(function (other) { return other.split(" ").pop(); }).indexOf(shape) + 1;
+}).join(", ");
+'''
+figure = { match = [["triangle", "circle", "square"], ["big blue circle", "small red square", "green triangle"]] }
+[problem.text]
+en = "Draw a line from each shape to the same shape."
+es = "Traza una línea de cada figura a la misma figura."

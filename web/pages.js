@@ -17,11 +17,15 @@
     en: {
       worksheet: "Worksheet", key: "Answer key", name: "Name", date: "Date", answer: "Answer", hint: "Hint",
       gap: "What this set works on", grade: "Grade {} content", highSchool: "High school content", kindergarten: "Kindergarten content",
-      benchmarks: "Florida B.E.S.T. benchmarks",
+      benchmarks: "Florida B.E.S.T. benchmarks", standards: "Standards",
       solution: "One way to solve it", glance: "Answers at a glance", example: "Here's how", showWork: "Show your work:",
       directions: "Show your work in the grid under each problem.",
       language: "English", practice: "Practice", stretch: "Stretch", challenge: "Challenge", score: "Score", theme: "Classic", trap: "The gap gives",
       lookFor: "What to look for", notChecked: "No program can check this one. Read the student's thinking.",
+      forAdult: "For the adult", preK: "Pre-K content",
+      activity: "Activity card", goal: "What it practises", need: "You need", how: "What to do", ask: "Ask",
+      watch: "Watch and listen for", easier: "To make it easier", harder: "To make it harder", minutes: "About {} minutes",
+      materials: "To print", cutOut: "Cut along the dashed lines.",
       confirmed: "Every answer on this key was worked out by a program and matched when this page opened. " +
         "The wording of the problems and the steps of each solution were not checked by a program. Read each one before you hand it out."
     },
@@ -31,9 +35,13 @@
       highSchool: "Contenido de bachillerato (high school)", kindergarten: "Contenido de kínder", language: "Español",
       practice: "Práctica", stretch: "Un paso más",
       challenge: "Reto", score: "Puntos", theme: "Clásico", trap: "El error da",
-      benchmarks: "Puntos de referencia B.E.S.T. de Florida", solution: "Una manera de resolverlo",
+      benchmarks: "Puntos de referencia B.E.S.T. de Florida", standards: "Estándares", solution: "Una manera de resolverlo",
       glance: "Respuestas de un vistazo", example: "Así se hace", showWork: "Muestra tu trabajo:", directions: "Muestra tu trabajo en la cuadrícula debajo de cada problema.",
       lookFor: "Qué buscar", notChecked: "Ningún programa puede revisar esta respuesta. Lea el razonamiento del estudiante.",
+      forAdult: "Para el adulto", preK: "Contenido de prekínder",
+      activity: "Tarjeta de actividad", goal: "Lo que se practica", need: "Necesita", how: "Qué hacer", ask: "Pregunte",
+      watch: "Observe y escuche", easier: "Para hacerlo más fácil", harder: "Para hacerlo más difícil", minutes: "Unos {} minutos",
+      materials: "Para imprimir", cutOut: "Recorte por las líneas punteadas.",
       confirmed: "Un programa calculó y comprobó cada respuesta de esta clave al abrir esta página. " +
         "Ningún programa revisó la redacción de los problemas ni los pasos de cada solución. Lea cada uno antes de entregarlo."
     }
@@ -70,14 +78,23 @@
   }
   // Words that only a sheet with an open problem prints. A pack in its own language gives them only if it has one.
   var FOR_OPEN = ["lookFor", "notChecked"];
+  // The headings of an activity card, and the words on a page to print: only a pack with one needs them.
+  var FOR_ACTIVITY = ["activity", "goal", "need", "how", "ask", "watch", "easier", "harder", "minutes"], FOR_MATERIAL = ["materials", "cutOut"];
   // Kindergarten has a name where the other grades have a number. A pack says "K", as Florida's codes do (MA.K);
   // the reference numbers it 0.
   function isKindergarten(grade) {
     var g = String(grade).trim().toUpperCase();
     return g === "K" || g === "0";
   }
+  // Content for four-year-olds has a name too. A pack says "PK".
+  function isPreK(grade) { return String(grade).trim().toUpperCase() === "PK"; }
+  // A sheet for young children, who do not read yet: the pack says sheet = "young". Each activity is one direction
+  // to read aloud and a large picture, and the child answers by doing: circling, drawing a line, writing one numeral.
+  function isYoung(pack) { return pack.sheet === "young"; }
   // Every word a sheet prints in one language: the kit's own for en and es, the pack's [words.xx] for the rest.
-  // Only a sheet with an open problem needs the words for one, and only a kindergarten sheet the word for kindergarten.
+  // Only a sheet with an open problem needs the words for one, only a kindergarten sheet the word for kindergarten,
+  // only a pre-K sheet the word for pre-K, only a young sheet with a line for the adult the words that head it,
+  // and only a pack that cites a standard from outside Florida's benchmarks the word that heads those.
   function wordsFor(pack, l) {
     var own = (pack.words || {})[l] || {}, out = {};
     var open = (pack.problem || []).some(function (problem) { return problem.open; });
@@ -86,6 +103,11 @@
       if (typeof word !== "string" || !word) {
         if (FOR_OPEN.indexOf(key) >= 0 && !open) { return; }
         if (key === "kindergarten" && !isKindergarten(pack.grade)) { return; }
+        if (key === "preK" && !isPreK(pack.grade)) { return; }
+        if (key === "forAdult" && !(isYoung(pack) && pack.for_adult)) { return; }
+        if (key === "standards" && !(pack.standard || []).length) { return; }
+        if (FOR_ACTIVITY.indexOf(key) >= 0 && !(pack.activity || []).length) { return; }
+        if (FOR_MATERIAL.indexOf(key) >= 0 && !(pack.material || []).length) { return; }
         throw new Error("In " + l + ", the pack has no " + key + " word: give it in [words." + l + "].");
       }
       out[key] = word;
@@ -159,12 +181,40 @@
       '<div class="emblem">' + theme.emblem + "</div></header>\n" + theme.strip;
   }
 
+  // What a pack works to, in short: its Florida codes, then each standard from anywhere else by its code, or by
+  // whose it is when it has none.
+  function cited(pack) {
+    return (pack.benchmarks || []).concat((pack.standard || []).map(function (given) { return given.code || given.from; }));
+  }
   function footer(pack, theme, languages) {
-    return '<footer class="foot"><span>' + esc((pack.benchmarks || []).join(" · ")) + "</span><span>Teacher Kit · " +
+    return '<footer class="foot"><span>' + esc(cited(pack).join(" · ")) + "</span><span>Teacher Kit · " +
       both(languages, function (l) { return themeWord(theme, pack, l, "theme"); }) + "</span></footer>";
   }
 
+  // The number in a row of choices that is the problem's answer, counted from 1; 0 if none is.
+  function chosen(problem) {
+    var answer = answerText(problem);
+    return (problem.choices || []).map(String).indexOf(answer) + 1;
+  }
+  // What a young sheet needs of its pack: far less than the sheet for older children, which is the point of it.
+  function requireYoung(pack, languages) {
+    languages.forEach(function (l) { wordsFor(pack, l); });
+    (pack.problem || []).forEach(function (problem) {
+      languages.forEach(function (l) {
+        if (!(problem.text || {})[l]) { throw new Error("Problem " + problem.id + " has no text in " + l + "."); }
+        if (((problem.hints || {})[l] || []).length > 3) { throw new Error("Problem " + problem.id + " takes at most three hints in " + l + "."); }
+      });
+      if (!problem.open && !problem.figure) {
+        throw new Error("Problem " + problem.id + " needs a picture: a young sheet shows what it asks about.");
+      }
+      if (!problem.open && problem.choices && !chosen(problem)) {
+        throw new Error("Problem " + problem.id + ": none of its choices is its answer, " + answerText(problem) + ".");
+      }
+    });
+  }
+
   function requireWords(pack, languages) {
+    if (isYoung(pack)) { return requireYoung(pack, languages); }
     languages.forEach(function (l) { wordsFor(pack, l); });
     // A sheet for trying a problem before being shown how has no worked example: its pack says example = false.
     var example = pack.example;
@@ -279,14 +329,105 @@
     return '<section class="example"><p class="label">' + both(languages, function (l) { return wordsFor(pack, l).example; }) + "</p>" + beside(picture(ex.figure, languages), body, true) + "</section>";
   }
 
-  function page(theme, languages, kind, body) {
-    return '<article class="kit-sheet theme-' + theme.name + " langs-" + languages.length + '" data-kind="' + kind +
+  function page(theme, languages, kind, body, young) {
+    return '<article class="kit-sheet ' + (young ? "young " : "") + "theme-" + theme.name + " langs-" + languages.length + '" data-kind="' + kind +
       '" style="--languages: ' + languages.length + '"><div class="sheet">' + body + "</div></article>";
+  }
+
+  // A drawing at another size: a young child's picture is drawn large, and the sheet never lets it run past its edge.
+  function zoomed(drawn, zoom) {
+    return drawn.html.replace(/ width="([\d.]+)in"/, function (all, inches) { return ' width="' + Math.round(inches * zoom * 1000) / 1000 + 'in"'; });
+  }
+  var LARGE = 1.8, CHOICES = 1.25;
+  // The choices under an activity, as things to pick from. answer: on the key, the checked answer, which is circled.
+  function choices(problem, languages, zoom, finished) {
+    if (!problem.choices || problem.open) { return ""; }
+    return '<div class="choices">' + zoomed(Figures.draw({ pick: problem.choices }, rich, languages, finished ? String(chosen(problem)) : undefined), zoom) + "</div>";
+  }
+  // Whether the child answers on the picture itself, by marking, joining or drawing on it. Such a problem needs no
+  // line or box to write its answer in.
+  function marksPicture(problem) { return Figures.answeredOn(problem.figure); }
+  // On a young sheet a child also answers on the picture by finishing it, as the key's own picture shows.
+  function answeredOn(problem) { return !!problem.key_figure || marksPicture(problem); }
+  // Whether the checked answer is places in the key's picture, such as "1, 3": the key shows it there, circled or
+  // joined, and does not print it, because on its own it reads as a count.
+  function shownOnPicture(problem) { return Figures.placed(problem.key_figure || problem.figure); }
+
+  // The sheet for young children: under each number one direction, for an adult to read aloud, and a large picture.
+  // The child circles a choice, writes one numeral in a box, or answers on the picture. An open activity with no
+  // picture gets room to draw. A line at the foot tells the adult what the sheet practises and how to use it.
+  function youngSheet(pack, languages, theme) {
+    var who = '<section class="who"><div class="field">' + both(languages, function (l) { return wordsFor(pack, l).name; }) + '<span class="line"></span></div></section>';
+    var items = pack.problem.map(function (problem, index) {
+      var say = inEach(languages, function (l) { return rich(problem.text[l]); }, "p", "", "say");
+      var drawn = picture(problem.figure, languages), unit = problem.unit ? both(languages, function (l) { return problem.unit[l] || ""; }) : "";
+      var write = problem.open || problem.choices || answeredOn(problem) ? "" :
+        '<div class="write"><span class="box"></span>' + (unit ? '<span class="unit">' + unit + "</span>" : "") + "</div>";
+      var act = drawn || write ? '<div class="act">' + (drawn ? zoomed(drawn, LARGE) : "") + write + "</div>" : "";
+      return '<li class="problem"><span class="num">' + (index + 1) + '</span><div class="body">' + say + act +
+        choices(problem, languages, CHOICES) + (problem.open && !drawn ? '<div class="draw"></div>' : "") + "</div></li>";
+    }).join("\n");
+    var adult = pack.for_adult ? inEach(languages, function (l) {
+      return "<b>" + esc(wordsFor(pack, l).forAdult) + ":</b> " + rich(pack.for_adult[l] || "");
+    }, "p", "for-adult") : "";
+    return page(theme, languages, "worksheet", masthead(pack, theme, languages, "worksheet") + who +
+      '<ol class="problems">\n' + items + "\n</ol>" + adult + footer(pack, theme, languages), true);
+  }
+
+  // Things to do with the hands, which an adult leads: one card each, for that adult. No program checks a card.
+  function activityCards(pack, lang) {
+    if (!(pack.activity || []).length) { return ""; }
+    var languages = languagesOf(pack, lang), theme = themeOf(pack);
+    function word(key) { return both(languages, function (l) { return wordsFor(pack, l)[key]; }); }
+    function part(key, inner) { return '<div class="part"><h3>' + word(key) + "</h3>" + inner + "</div>"; }
+    function line(table) { return inEach(languages, function (l) { return rich(table[l] || ""); }, "p"); }
+    function list(table, tag) {
+      return inEach(languages, function (l) { return (table[l] || []).map(function (x) { return "<li>" + rich(x) + "</li>"; }).join(""); }, tag);
+    }
+    var cards = pack.activity.map(function (activity) {
+      var about = activity.minutes === undefined ? "" : '<p class="about">' +
+        both(languages, function (l) { return wordsFor(pack, l).minutes.replace("{}", activity.minutes); }) + "</p>";
+      return '<section class="card"><h2>' + languages.map(function (l) { return rich(activity.title[l] || ""); }).join(" / ") + "</h2>" + about +
+        part("goal", line(activity.goal)) + part("need", list(activity.need, "ul")) + part("how", list(activity.how, "ol")) +
+        (activity.ask ? part("ask", list(activity.ask, "ul")) : "") + (activity.watch ? part("watch", line(activity.watch)) : "") +
+        (activity.easier ? part("easier", line(activity.easier)) : "") + (activity.harder ? part("harder", line(activity.harder)) : "") + "</section>";
+    }).join("\n");
+    return page(theme, languages, "activity", masthead(pack, theme, languages, "activity") + cards + footer(pack, theme, languages));
+  }
+
+  // Pages to print and use with the hands: cards to cut apart along dashed lines, or a board or a mat to use whole.
+  // Each piece is a thing, a numeral, a word or any picture, drawn to fill its place. One page for each material.
+  function materials(pack, lang) {
+    if (!(pack.material || []).length) { return ""; }
+    var languages = languagesOf(pack, lang), theme = themeOf(pack);
+    Figures.own(pack.things);
+    return pack.material.map(function (material) {
+      var cut = material.cut !== false, cells = "";
+      for (var copy = 0; copy < (material.copies || 1); copy++) {
+        cells += material.pieces.map(function (piece) { return '<div class="piece">' + Figures.piece(piece, rich, languages).html + "</div>"; }).join("");
+      }
+      return page(theme, languages, "materials", masthead(pack, theme, languages, "materials") +
+        "<h2>" + languages.map(function (l) { return rich(material.title[l] || ""); }).join(" / ") + "</h2>" +
+        (material.note ? inEach(languages, function (l) { return rich(material.note[l] || ""); }, "p", "piece-note") : "") +
+        (cut ? '<p class="small">' + both(languages, function (l) { return wordsFor(pack, l).cutOut; }) + "</p>" : "") +
+        '<div class="pieces ' + (cut ? "cut" : "whole") + '" style="--across: ' + (material.across || 3) + '">' + cells + "</div>" +
+        footer(pack, theme, languages));
+    }).join("\n");
+  }
+
+  // The tabs a page shows for a pack: only the things it has. A pack with no problems has no worksheet and no key,
+  // and nothing for the Checks tab to report unless there is a lesson.
+  function tabsOf(pack, hasLesson) {
+    var asks = (pack.problem || []).length > 0;
+    return (hasLesson ? ["lesson"] : []).concat((pack.activity || []).length ? ["activity"] : [],
+      (pack.material || []).length ? ["materials"] : [], asks ? ["worksheet", "key"] : [], asks || hasLesson ? ["checks"] : []);
   }
 
   function worksheet(pack, lang) {
     var languages = languagesOf(pack, lang), theme = themeOf(pack);
     requireWords(pack, languages);
+    Figures.own(pack.things);   // the things this pack draws itself, and no other pack's
+    if (isYoung(pack)) { return youngSheet(pack, languages, theme); }
     var count = pack.problem.length;
     var who = '<section class="who">' +
       '<div class="field">' + both(languages, function (l) { return wordsFor(pack, l).name; }) + '<span class="line"></span></div>' +
@@ -297,7 +438,7 @@
       var text = inEach(languages, function (l) { return rich(problem.text[l]); }, "p", "text");
       var unit = problem.unit ? both(languages, function (l) { return problem.unit[l] || ""; }) : "";
       // An open problem is answered in the space to work in: an explanation or a drawing does not fit on a line.
-      var answer = problem.open ? "" : '<div class="answer-line">' + both(languages, function (l) { return wordsFor(pack, l).answer; }) +
+      var answer = problem.open || marksPicture(problem) ? "" : '<div class="answer-line">' + both(languages, function (l) { return wordsFor(pack, l).answer; }) +
         '<span class="blank"></span>' + (unit ? '<span class="unit">' + unit + "</span>" : "") + "</div>";
       return '<li class="problem"><span class="num">' + (index + 1) + '</span><div class="body">' +
         level(pack, theme, problem.level, languages) + text + shownSteps(problem, languages) + workLine(pack, problem, languages) +
@@ -329,33 +470,48 @@
   // traps: what the gap gives on each problem that has a trap, by id, from the checks. The key prints it for the teacher.
   function answerKey(pack, lang, traps) {
     traps = traps || {};
-    var languages = languagesOf(pack, lang), theme = themeOf(pack);
+    var languages = languagesOf(pack, lang), theme = themeOf(pack), young = isYoung(pack);
     requireWords(pack, languages);
+    Figures.own(pack.things);
     var parts = [masthead(pack, theme, languages, "key")];
+    if (young && pack.for_adult) {
+      parts.push('<section class="focus">' + inEach(languages, function (l) {
+        return '<span class="label">' + esc(wordsFor(pack, l).forAdult) + "</span><br>" + rich(pack.for_adult[l] || "");
+      }) + "</section>");
+    }
     if (pack.focus) {
       parts.push('<section class="focus">' + inEach(languages, function (l) {
         return '<span class="label">' + esc(wordsFor(pack, l).gap) + "</span><br>" + rich(pack.focus[l] || "");
       }) + "</section>");
     }
-    // An open problem has no answer to list, so the list skips it and keeps every problem's own number.
+    // An open problem has no answer to list, and neither has one whose answer is shown on its picture, so the list
+    // skips them and keeps every problem's own number.
     var glance = pack.problem.map(function (problem, index) {
-      return problem.open ? "" : '<li><span class="num">' + (index + 1) + "</span>" + answerHtml(problem, languages[0]) + "</li>";
+      return problem.open || shownOnPicture(problem) ? "" : '<li><span class="num">' + (index + 1) + "</span>" + answerHtml(problem, languages[0]) + "</li>";
     }).join("");
-    parts.push('<section class="glance"><p class="label">' + both(languages, function (l) { return wordsFor(pack, l).glance; }) +
-      "</p><ol>" + glance + "</ol></section>");
+    if (glance) {   // none when every answer is marked on its picture
+      parts.push('<section class="glance"><p class="label">' + both(languages, function (l) { return wordsFor(pack, l).glance; }) +
+        "</p><ol>" + glance + "</ol></section>");
+    }
     var items = pack.problem.map(function (problem, index) {
       var text = inEach(languages, function (l) { return rich(problem.text[l]); }, "p", "text");
-      var answer = problem.open ? lookFor(pack, problem, languages) :
+      var answer = problem.open ? lookFor(pack, problem, languages) : shownOnPicture(problem) ? "" :
         inEach(languages, function (l) { return esc(wordsFor(pack, l).answer) + ": " + answerHtml(problem, l); }, "p", "answer");
       var trap = traps[problem.id] === undefined ? "" : inEach(languages, function (l) {
         return esc(wordsFor(pack, l).trap) + ": " + answerHtml(problem, l, traps[problem.id]);
       }, "p", "trap");
-      var hints = inEach(languages, function (l) {
-        return problem.hints[l].map(function (hint, i) { return "<span><b>" + esc(wordsFor(pack, l).hint) + " " + (i + 1) + "</b>" + rich(hint) + "</span>"; }).join("");
+      // A young sheet's activity may come with no hints and no solution: its key shows the page finished instead.
+      var hints = !problem.hints ? "" : inEach(languages, function (l) {
+        return (problem.hints[l] || []).map(function (hint, i) { return "<span><b>" + esc(wordsFor(pack, l).hint) + " " + (i + 1) + "</b>" + rich(hint) + "</span>"; }).join("");
       }, "div", "", "hints");
-      var notes = answer + trap + hints + (problem.open ? "" : solutionSteps(pack, problem, languages));
+      var notes = answer + trap + hints + (problem.open || !problem.solution ? "" : solutionSteps(pack, problem, languages));
       // The key draws the finished picture if the problem gives one (key_figure): how the work should look.
       var drawn = picture(problem.key_figure || problem.figure, languages, problem.open ? undefined : answerText(problem));
+      if (young) {
+        notes = choices(problem, languages, 1, true) + notes;
+        return '<li class="problem"><span class="num">' + (index + 1) + '</span><div class="body">' + text +
+          beside(drawn, drawn ? '<div class="notes">' + notes + "</div>" : notes) + "</div></li>";
+      }
       return '<li class="problem"><span class="num">' + (index + 1) + '</span><div class="body">' +
         level(pack, theme, problem.level, languages) + text + shownSteps(problem, languages, true) + workLine(pack, problem, languages) +
         beside(drawn, drawn ? '<div class="notes">' + notes + "</div>" : notes) + "</div></li>";
@@ -364,9 +520,16 @@
     if ((pack.benchmarks || []).length) {
       parts.push('<p class="small">' + both(languages, function (l) { return wordsFor(pack, l).benchmarks; }) + ": " + esc(pack.benchmarks.join(", ")) + "</p>");
     }
+    // A standard from anywhere else is printed as the pack gives it. No list is here to check it against.
+    if ((pack.standard || []).length) {
+      parts.push('<div class="standards small"><p><b>' + both(languages, function (l) { return wordsFor(pack, l).standards; }) + "</b></p><ul>" +
+        pack.standard.map(function (given) {
+          return "<li>" + (given.code ? "<b>" + esc(given.code) + "</b> " : "") + esc(given.text) + " <i>" + esc(given.from) + "</i></li>";
+        }).join("") + "</ul></div>");
+    }
     parts.push(inEach(languages, function (l) { return esc(wordsFor(pack, l).confirmed); }, "p", "small note"));
     parts.push(footer(pack, theme, languages));
-    return page(theme, languages, "key", parts.join("\n"));
+    return page(theme, languages, "key", parts.join("\n"), young);
   }
 
   // Styles for the sheets. Everything is scoped to .kit-sheet so it cannot touch the rest of the page.
@@ -461,12 +624,49 @@
       ".kit-sheet .solution .checked { color: var(--accent); font-weight: 600; }",
       ".kit-sheet .key .hints + .label, .kit-sheet .key .cols + .label { margin-top: .08in; }",
       ".kit-sheet .small { font-size: 9pt; color: var(--muted); }",
+      ".kit-sheet .standards { margin-top: .08in; }",
+      ".kit-sheet .standards p { margin: 0; }",
+      ".kit-sheet .standards ul { margin: .03in 0 0; padding-left: .2in; }",
+      ".kit-sheet .standards i::before { content: \"\\2014\\00a0\"; font-style: normal; }",
       ".kit-sheet .note { margin-top: .16in; }",
+      ".kit-sheet .card h2, .kit-sheet[data-kind=materials] h2 { margin: .14in 0 .04in; font: var(--display-weight) 15pt/1.2 var(--display); color: var(--ink); }",
+      ".kit-sheet .card + .card { margin-top: .2in; padding-top: .06in; border-top: 1px solid var(--grid-strong); }",
+      ".kit-sheet .card .about { margin: 0; font-size: 10pt; color: var(--muted); }",
+      ".kit-sheet .card .part { break-inside: avoid; }",
+      ".kit-sheet .card h3 { margin: .12in 0 .03in; font: 600 9pt/1.2 var(--body); letter-spacing: .05em; text-transform: uppercase; color: var(--accent); }",
+      ".kit-sheet .card p { margin: 0; }",
+      ".kit-sheet .card ul, .kit-sheet .card ol { margin: 0; padding-left: .24in; display: flex; flex-direction: column; gap: .03in; }",
+      ".kit-sheet .piece-note p { margin: 0 0 .04in; }",
+      ".kit-sheet .pieces { display: grid; grid-template-columns: repeat(var(--across), minmax(0, 1fr)); grid-auto-rows: 1fr; margin-top: .12in; }",
+      ".kit-sheet .pieces.cut { border-top: 1.5px dashed var(--muted); border-left: 1.5px dashed var(--muted); }",
+      ".kit-sheet .pieces.cut .piece { border-right: 1.5px dashed var(--muted); border-bottom: 1.5px dashed var(--muted); }",
+      ".kit-sheet .pieces.whole { gap: .3in; grid-auto-rows: auto; margin-top: .25in; }",
+      ".kit-sheet .piece { display: flex; align-items: center; justify-content: center; padding: .12in; min-width: 0; break-inside: avoid; }",
+      ".kit-sheet .piece svg { width: 100%; height: auto; max-height: 3.4in; }",
       ".kit-sheet .foot { display: flex; justify-content: space-between; gap: .2in; margin-top: .2in; padding-top: .08in;",
       "  border-top: 1px solid var(--grid-strong); font-size: 8pt; color: var(--muted); }",
       ".kit-sheet .tex svg { vertical-align: middle; max-width: 100%; }",
       ".kit-sheet .tex.done { white-space: nowrap; }",
+      // The sheet for young children: large type and pictures, and room for a hand that is still learning to write.
+      '.kit-sheet.young[data-kind="worksheet"] .who { grid-template-columns: minmax(0, 4.6in); margin-bottom: .1in; }',
+      '.kit-sheet.young[data-kind="worksheet"] .field { font-size: 13pt; }',
+      '.kit-sheet.young[data-kind="worksheet"] .field .line { height: .5in; }',
+      '.kit-sheet.young[data-kind="worksheet"] li.problem { grid-template-columns: .56in minmax(0, 1fr); gap: 0 .2in; padding: .26in 0; }',
+      '.kit-sheet.young[data-kind="worksheet"] .num { width: .54in; height: .54in; font-size: 20pt; }',
+      '.kit-sheet.young[data-kind="worksheet"] .body { gap: .2in; }',
+      ".kit-sheet.young .say { font: 600 20pt/1.3 var(--body); }",
+      ".kit-sheet.young .act { display: flex; align-items: center; justify-content: space-evenly; gap: .35in; }",
+      ".kit-sheet.young .act > svg { flex: 0 1 auto; min-width: 0; }",
+      ".kit-sheet.young .write { flex: none; display: flex; align-items: flex-end; gap: .1in; font: 600 14pt/1.2 var(--body); }",
+      ".kit-sheet.young .write .box { width: 1in; height: 1in; background: #FFFFFF; border: 2.5px solid var(--ink); border-radius: 12px; }",
+      ".kit-sheet.young .choices { display: flex; justify-content: center; }",
+      ".kit-sheet.young .draw { height: 3in; background: #FFFFFF; border: 2px dashed var(--grid-strong); border-radius: 14px; }",
+      ".kit-sheet.young .for-adult { margin-top: .12in; padding-top: .1in; border-top: 1px solid var(--grid-strong); font-size: 9.5pt; color: var(--muted); }",
+      ".kit-sheet.young .for-adult b { color: var(--ink); font-weight: 600; }",
+      '.kit-sheet.young[data-kind="key"] .choices { justify-content: flex-start; }',
       "@media screen and (max-width: 720px) {",
+      "  .kit-sheet.young .act { flex-direction: column; align-items: flex-start; }",
+      "  .kit-sheet.young .say { font-size: 16pt; }",
       "  .kit-sheet { padding: 0; }",
       "  .kit-sheet .sheet { padding: .3in .22in; border-radius: 0; box-shadow: none; }",
       "  .kit-sheet .cols, .kit-sheet .who { grid-template-columns: minmax(0, 1fr); }",
@@ -508,9 +708,10 @@
   function gradeName(lang, grade, words) {
     words = words || WORDS[lang] || WORDS.en;
     if (isKindergarten(grade)) { return words.kindergarten; }
+    if (isPreK(grade)) { return words.preK; }
     return Number(grade) === 912 ? words.highSchool : words.grade.replace("{}", grade);
   }
 
   return { worksheet: worksheet, answerKey: answerKey, sheetCss: sheetCss, typeset: typeset, themeOf: themeOf, gradeName: gradeName,
-    WORDS: WORDS, esc: esc, rich: rich, languages: languages, languagesOf: languagesOf, wordsFor: wordsFor, languageName: languageName, themeWord: themeWord };
+    WORDS: WORDS, cited: cited, activityCards: activityCards, materials: materials, tabsOf: tabsOf, esc: esc, rich: rich, languages: languages, languagesOf: languagesOf, wordsFor: wordsFor, languageName: languageName, themeWord: themeWord };
 });

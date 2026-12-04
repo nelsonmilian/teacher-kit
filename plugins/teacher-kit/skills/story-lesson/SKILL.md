@@ -35,7 +35,7 @@ python3 "<skill-dir>/scripts/lookup.py" benchmark WORDS --grade N
 python3 "<skill-dir>/scripts/lookup.py" topic WORDS
 ```
 
-Use only codes the lookup returned. Write the worked example, a work line and a `form` on every problem (at
+Use only codes the lookup returned. A standard from anywhere but Florida's B.E.S.T. benchmarks goes in a `[[standard]]` table, with its wording as the teacher gave it and never from memory ("Standards" in `reference/pack-format.md`). Write the worked example, a work line and a `form` on every problem (at
 least three different forms), a problem at each level, and at least two problems with a `trap`: code that works
 out the believable wrong answer the misconception gives. Give every problem a solution for the key
 (`[problem.solution]`): one way to solve it, step by step, ending on `{}`, where the key prints the checked

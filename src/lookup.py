@@ -3,10 +3,12 @@
     python3 lookup.py topic adding fractions
     python3 lookup.py benchmark ratio --grade 6
     python3 lookup.py benchmark count --grade K
+    python3 lookup.py benchmark count --grade PK
     python3 lookup.py benchmark MA.6.AR.3
     python3 lookup.py links MA.912.T.1.1
 
 A topic comes with what it builds on and the mistakes children commonly make with it.
+Grade PK finds Florida's standards for four-year-olds, which a pack or a plan cites in a [[standard]] table.
 links gives the benchmarks Florida's instructional guides list before and after a benchmark.
 Ages are the usual ages for the topic: kindergarten is about ages 5 to 6, grade 3 about 8 to 9, grade 8 about 13 to 14.
 """
@@ -32,6 +34,11 @@ def load_benchmarks(folder=REFERENCE):
     return json.loads((Path(folder) / "best-math.json").read_text(encoding="utf-8"))
 
 
+def load_early(folder=REFERENCE):
+    """Florida's Mathematical Thinking standards for four-year-olds, with where they come from."""
+    return json.loads((Path(folder) / "early-learning-math.json").read_text(encoding="utf-8"))
+
+
 def load_alignment(folder=REFERENCE):
     path = Path(folder) / "best-alignment.json"
     return json.loads(path.read_text(encoding="utf-8"))["benchmarks"] if path.exists() else {}
@@ -43,6 +50,37 @@ def links(code, alignment, benchmarks):
     lists = alignment.get(code, {"previous": [], "next": []})
     named = lambda codes: [known.get(c, {"code": c, "summary": ""}) for c in codes]
     return named(lists["previous"]), named(lists["next"])
+
+
+OTHER_STANDARDS = ('A standard from anywhere else goes in a [[standard]] table, with its wording: another state\'s, '
+                   'Common Core, a pre-K framework, a school\'s own. The format guide shows one under "Standards".')
+
+
+def check_standards(standards):
+    """A standard from anywhere but Florida's B.E.S.T. mathematics, as the teacher gave it: whose it is and its own
+    wording, with its code if it has one. No list is here to check it against, so the page prints it as given.
+    Returns what is wrong with them, a line for each."""
+    if standards is None:
+        return []
+    if not (isinstance(standards, list) and 1 <= len(standards) <= 6 and all(isinstance(standard, dict) for standard in standards)):
+        return ['standard is one to six [[standard]] tables, each with from and text, and code if the standard has one.']
+    wrong = []
+    for number, standard in enumerate(standards, 1):
+        who = f"Standard {number}"
+        if set(standard) - {"code", "from", "text"}:
+            wrong.append(f"{who} takes code, from and text only.")
+        code = standard.get("code", "")
+        if not isinstance(code, str) or ("code" in standard and not code.strip()) or len(code) > 40:
+            wrong.append(f"{who}: code is the standard's code as its own document writes it, in quotes and at most 40 "
+                         f"characters. Leave it out when the standard has none.")
+        source = standard.get("from")
+        if not (isinstance(source, str) and source.strip()) or len(source) > 120:
+            wrong.append(f'{who}: from says whose standard it is, such as from = "Common Core State Standards for '
+                         f'Mathematics", in at most 120 characters.')
+        text = standard.get("text")
+        if not (isinstance(text, str) and text.strip()) or len(text) > 600:
+            wrong.append(f"{who}: text is the standard's own wording, or the teacher's summary of it, in at most 600 characters.")
+    return wrong
 
 
 def _words(text):
@@ -80,14 +118,27 @@ def find_topics(query, topics, limit=5):
     return _rank(query, topics, lambda topic: topic["name"], lambda topic: topic["description"] + " " + topic["domain"])[:limit]
 
 
+PRE_K = "PK"
+
+
 def grade_of(text):
-    """A grade as the reference numbers it: K is 0, grades 1 to 8 are themselves, and 912 is high school."""
+    """A grade as the reference numbers it: K is 0, grades 1 to 8 are themselves, and 912 is high school. PK, the
+    year before kindergarten, has standards of its own and stays PK."""
     text = str(text).strip().upper()
+    if text == PRE_K:
+        return PRE_K
     if text == "K":
         return 0
     if text.isdigit() and (int(text) <= 8 or int(text) == 912):
         return int(text)
-    raise argparse.ArgumentTypeError(f"{text!r} is not a grade. Use K, 1 to 8, or 912 for high school.")
+    raise argparse.ArgumentTypeError(f"{text!r} is not a grade. Use PK, K, 1 to 8, or 912 for high school.")
+
+
+def find_early(query, standards, limit=12):
+    """Florida's standards for four-year-olds that match the words, or whose code starts with them (V.D)."""
+    if re.fullmatch(r"V(\.[A-F](\.\d)?)?", query.upper()):
+        return [standard for standard in standards if standard["code"].startswith(query.upper())][:limit]
+    return _rank(query, standards, lambda standard: standard["summary"], lambda standard: standard["component"])[:limit]
 
 
 def find_benchmarks(query, benchmarks, grade=None, limit=12):
@@ -119,7 +170,7 @@ def main(arguments):
     parser = argparse.ArgumentParser(description="Find a topic or a benchmark in the reference.")
     parser.add_argument("kind", choices=("topic", "benchmark", "links"))
     parser.add_argument("words", nargs="+")
-    parser.add_argument("--grade", type=grade_of, help="benchmarks only: keep one grade: K, 1 to 8, or 912 for high school")
+    parser.add_argument("--grade", type=grade_of, help="benchmarks only: keep one grade: PK, K, 1 to 8, or 912 for high school")
     parser.add_argument("--limit", type=int)
     options = parser.parse_args(arguments)
     query = " ".join(options.words)
@@ -139,6 +190,15 @@ def main(arguments):
         found = find_topics(query, load_topics(), options.limit or 3)
         for topic in found:
             _print_topic(topic)
+    elif options.grade == PRE_K:
+        early = load_early()
+        found = find_early(query, early["standards"], options.limit or 12)
+        for standard in found:
+            print(f"{standard['code']}  {standard['summary']}  ({standard['component']})")
+        if found:
+            print(f"From {early['source']['document']}. These are not B.E.S.T. benchmarks, so a pack or a plan cites one "
+                  f"in a [[standard]] table: code, from (the document's name above) and text (the line printed here, "
+                  f"or the standard's own wording from {early['source']['url']}).")
     else:
         reference = load_benchmarks()
         found = find_benchmarks(query, reference["benchmarks"], options.grade, options.limit or 12)

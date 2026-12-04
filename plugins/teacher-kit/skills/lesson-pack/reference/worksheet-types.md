@@ -13,6 +13,17 @@ The kit makes most of these today, and parts of the others. Each entry says whic
 promise a sheet the kit cannot build. A worksheet's pictures are the ones `pack-format.md` lists. A question with no
 single answer is an open problem: the key says what to look for, and no program checks the response.
 
+For children who do not read yet, a pack can be printed as the sheet for young children: under each number one
+direction for an adult to read aloud and a large picture, and the child answers by circling, drawing a line,
+drawing, or writing one numeral. `pack-format.md` describes it under "A sheet for young children". It is a way of
+printing a sheet, not a kind of sheet, and this page cites no study for it. What the sheet is for is still one of
+the kinds below, and still the teacher's choice.
+
+A sheet is not the only thing a pack makes. It can also hold an activity card for the adult who leads a hands-on
+activity, and pages to print for it: cards to cut out, a board, a spinner, a mat. For the youngest children those
+often come before any sheet. `from-a-standard.md` goes from what a standard asks a child to do to the tools that
+serve it, on a sheet and in the hands, and `pack-format.md` describes them under "Things to do and things to print".
+
 ## Every sheet, whatever the kind
 
 - **Put the labels on the picture.** In five geometry experiments with 127 high school students, worked examples
@@ -110,9 +121,18 @@ whenever a gap goes back to what the symbols mean. The `pictures` step of a conc
 
 **The kit today.** The worksheet draws number lines with points and hops, strip diagrams, fractions shaded on bars
 and circles, tables, flat shapes with or without a grid of unit squares, and boxes, each from the problem's own
-numbers. A bar with nothing shaded, an empty cell or a bare number line leaves the picture for the student to
-complete. It draws no base-ten blocks, no array of dots and no graph on axes. An animated lesson can show those on
-a screen.
+numbers. For the early years it draws objects to count in rows, arrays or scattered, as shapes, solids or small
+pictures of real things in a colour and a size; ten frames, five frames, number cards, number paths, base-ten
+blocks, number bonds, tally marks, pictographs, clocks, coins and bills, and rulers. A bar with nothing shaded, an
+empty cell, an empty frame, a clock with no hands or a bare number line leaves the picture for the student to
+complete. Three pictures are answered on: things in a row to circle, colour in or cross out, at different heights
+or lengths when they are to be compared; two rows to join with lines; and a pattern with an empty box. The key
+shows each one finished. A pack can draw a thing the kit's list lacks. From data it draws a bar graph (upright or
+on its side, with one, two or three bars to a name), a line plot, a circle graph, a box plot, a plane with axes
+for points, lines and curves, and a chart of numbers. It draws an inequality on a number line, a protractor with
+an angle to read, and a cylinder, cone, sphere, pyramid or prism with its measurements. A scene sets things and geometry
+down wherever the pack says: an angle with its arc, a circle with its radius, the net of a solid.
+An animated lesson can show those on a screen.
 
 ### Problem first
 

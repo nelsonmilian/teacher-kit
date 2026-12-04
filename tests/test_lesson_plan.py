@@ -354,3 +354,37 @@ def test_a_kindergarten_plan_in_another_language_gives_the_word_for_kindergarten
 def test_a_plan_lists_one_or_two_language_codes():
     refused(plan(langs=["en", "es", "ht"]), r"one or two")
     refused(plan(langs=["english"]), r"language code")
+
+
+OTHER = [{"code": "K.CC.B.4", "from": "Common Core State Standards for Mathematics", "text": "Connect counting to cardinality."}]
+
+
+def test_a_plan_can_work_to_a_standard_from_anywhere_given_with_its_wording(tmp_path):
+    lesson_plan.check(plan(benchmarks=[], practices=[], standard=OTHER))
+    lesson_plan.check(plan(standard=OTHER))
+    page = page_of(plan(benchmarks=[], practices=[], standard=OTHER), tmp_path)
+    assert "K.CC.B.4" in page and "Common Core State Standards for Mathematics" in page and "Connect counting to cardinality." in page
+    assert "<script>alert" not in page_of(plan(standard=[{"from": "<script>alert(1)</script>", "text": "Count."}]), tmp_path)
+
+
+def test_a_plan_needs_a_standard_of_some_kind_and_a_whole_one():
+    refused(plan(benchmarks=[]), r"needs at least one standard")
+    refused(plan(standard=[{"code": "K.CC.B.4", "text": "Count."}]), r"from says whose standard it is")
+    refused(plan(standard=[{"from": "Common Core"}]), r"text is the standard's own wording")
+    refused(plan(benchmarks=["K.CC.B.4"]), r"A standard from anywhere else goes in a \[\[standard\]\] table")
+
+
+def test_a_plan_can_be_for_pre_k(tmp_path):
+    early = [{"code": "V.A.5", "from": "Florida Early Learning and Developmental Standards, 4 Years Old to Kindergarten (2017)",
+              "text": "Make a group of a given number of objects and count it, to 10 and beyond."}]
+    page = page_of(plan(grade="PK", benchmarks=[], practices=[], standard=early), tmp_path)
+    assert "Pre-K content" in page and "Grade PK" not in page
+
+
+def test_the_plan_guide_shows_how_to_cite_a_standard_from_anywhere(tmp_path):
+    import tomllib
+    guide = (ROOT / "reference" / "plan-format.md").read_text(encoding="utf-8")
+    section = guide.split("\n## Standards\n", 1)[1].split("\n## ", 1)[0]
+    shown = tomllib.loads(re.search(r"```toml\n(.*?)```", section, re.S).group(1))
+    lesson_plan.check(plan(benchmarks=[], practices=[], **shown))
+    assert '"PK"' in guide.split("## The fields", 1)[1].split("\n## ", 1)[0]

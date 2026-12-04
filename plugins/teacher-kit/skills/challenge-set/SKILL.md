@@ -27,7 +27,7 @@ Never ask for, use or write a student's name.
 python3 "<skill-dir>/scripts/lookup.py" benchmark WORDS --grade N
 ```
 
-Use only codes it returned.
+Use only codes it returned. When the teacher works to a standard that is not Florida's, cite it in a `[[standard]]` table with its wording as the teacher gave it, and never from memory ("Standards" in `reference/pack-format.md`).
 
 ## 3. Write original problems
 

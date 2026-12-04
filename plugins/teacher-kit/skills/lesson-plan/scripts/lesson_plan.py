@@ -5,8 +5,8 @@
     python3 lesson_plan.py --json PLAN.toml        (the quick check, for check_answers.mjs --plan)
 
 The interview that leads to a plan is in the lesson-plan skill. This script only makes sure the plan holds
-together: the minutes add up, the lesson ends with a quick check whose answer code works out, the benchmarks
-are Florida's, every text is in each language the plan lists, the steps follow the shape of the chosen method,
+together: the minutes add up, the lesson ends with a quick check whose answer code works out, each benchmark
+is Florida's and any other standard comes with its wording, every text is in each language the plan lists, the steps follow the shape of the chosen method,
 and nothing in it identifies a student. reference/plan-format.md describes the file.
 It uses only what ships with Python 3.11 or newer.
 """
@@ -21,6 +21,7 @@ import tomllib
 from pathlib import Path
 
 import privacy_scan
+from lookup import OTHER_STANDARDS, check_standards
 
 HERE = Path(__file__).resolve().parent
 REFERENCE = HERE.parent / "reference"
@@ -57,6 +58,7 @@ PRACTICES = {
 }
 WORDS = {
     "en": {"goal": "Goal", "success": "How you will know", "start": "Where they start", "benchmarks": "Florida B.E.S.T. benchmarks",
+           "standards": "Standards", "from": "From",
            "practices": "Thinking and reasoning practised", "materials": "Materials", "flow": "The lesson", "min": "min",
            "ask": "Ask", "listen": "Listen for", "skills": "Skill map", "skillsNote": "Levels: 0 unaware, 1 heard of it, 2 can follow along, "
            "3 can do with help, 4 can do alone, 5 can teach it. A level is raised only after two separate checks, one of them from memory.",
@@ -66,6 +68,7 @@ WORDS = {
            "notOk": "The answer could not be confirmed. Fix the plan's check before using it.",
            "method": "Method", "print": "To print, use your browser's Print command. If you are viewing it in chat, open the file in a browser tab first."},
     "es": {"goal": "Objetivo", "success": "Cómo lo sabrá", "start": "Punto de partida", "benchmarks": "Puntos de referencia B.E.S.T. de Florida",
+           "standards": "Estándares", "from": "De",
            "practices": "Razonamiento que se practica", "materials": "Materiales", "flow": "La lección", "min": "min",
            "ask": "Pregunte", "listen": "Escuche si", "skills": "Mapa de habilidades", "skillsNote": "Niveles: 0 no lo conoce, 1 lo ha oído, "
            "2 lo sigue, 3 lo hace con ayuda, 4 lo hace solo, 5 lo puede enseñar. Un nivel sube solo tras dos comprobaciones separadas, una de memoria.",
@@ -84,8 +87,12 @@ for _i, _lang in enumerate(("en", "es")):
                        "grade": ("Grade {} content", "Contenido de grado {}")[_i],
                        "highSchool": ("High school content", "Contenido de bachillerato (high school)")[_i],
                        "kindergarten": ("Kindergarten content", "Contenido de kínder")[_i],
+                       "preK": ("Pre-K content", "Contenido de prekínder")[_i],
                        **{key: pair[_i] for table in (METHODS, WHO, PHASES, PRACTICES) for key, pair in table.items()}}
-PAGE_WORDS = tuple(WORDS["en"]) + ("language", "grade", "highSchool")
+# The words every plan page prints. The rest go with what a plan has: Florida benchmarks, a standard from
+# anywhere else, a grade that has a name where the others have a number.
+SOME_PLANS = ("benchmarks", "standards", "from")
+PAGE_WORDS = tuple(key for key in WORDS["en"] if key not in SOME_PLANS) + ("language", "grade", "highSchool")
 
 
 def is_kindergarten(grade):
@@ -93,10 +100,19 @@ def is_kindergarten(grade):
     return str(grade).strip().upper() in ("K", "0")
 
 
+def is_pre_k(grade):
+    """Whether a plan's grade is pre-K, content for four-year-olds: written "PK"."""
+    return str(grade).strip().upper() == "PK"
+
+
 def needed_words(plan):
-    """The words this plan's page prints, in every language. Kindergarten has a name, so only its plans need that word."""
+    """The words this plan's page prints, in every language. Kindergarten and pre-K have names, so only their plans
+    need those words, and a heading is needed only by a plan that has something to put under it."""
     used = [plan.get("method"), plan.get("who")] + [step.get("phase") for step in plan.get("step", [])] + list(plan.get("practices", []))
     used += ["kindergarten"] if is_kindergarten(plan.get("grade")) else []
+    used += ["preK"] if is_pre_k(plan.get("grade")) else []
+    used += ["benchmarks"] if plan.get("benchmarks") else []
+    used += ["standards", "from"] if plan.get("standard") else []
     return list(dict.fromkeys(PAGE_WORDS + tuple(key for key in used if isinstance(key, str))))
 
 
@@ -166,13 +182,16 @@ def check(plan):
         wrong.append(f"who must be one of: {', '.join(WHO)}.")
     reference = _benchmarks()
     codes = plan.get("benchmarks") or []
-    if not codes:
-        wrong.append("benchmarks needs at least one Florida B.E.S.T. benchmark code.")
+    if not codes and not plan.get("standard"):
+        wrong.append("The plan needs at least one standard: a Florida B.E.S.T. benchmark code in benchmarks, or a "
+                     "[[standard]] table for a standard from anywhere else, with from and text.")
     if reference is not None:
         known = {b["code"] for b in reference["benchmarks"]}
         unknown = [code for code in codes if code not in known]
         if unknown:
-            wrong.append(f"Not a Florida B.E.S.T. math benchmark from kindergarten to high school: {', '.join(unknown)}.")
+            wrong.append(f"Not a Florida B.E.S.T. math benchmark from kindergarten to high school: {', '.join(unknown)}. "
+                         f"{OTHER_STANDARDS}")
+    wrong += check_standards(plan.get("standard"))
     unknown = [code for code in plan.get("practices", []) if code not in PRACTICES]
     if unknown:
         wrong.append(f"Not one of Florida's seven thinking and reasoning practices (MA.K12.MTR.1.1 to 7.1): {', '.join(unknown)}.")
@@ -266,6 +285,7 @@ def check(plan):
         raise PlanError("\n".join(f"- {line}" for line in dict.fromkeys(wrong)))
     plan.setdefault("langs", ["en"])
     plan.setdefault("practices", [])
+    plan.setdefault("benchmarks", [])
     return plan
 
 
@@ -329,6 +349,8 @@ def body(plan):
     def level_in(lang):
         if is_kindergarten(grade):
             return word(plan, lang, "kindergarten")
+        if is_pre_k(grade):
+            return word(plan, lang, "preK")
         if not grade:
             return None
         return word(plan, lang, "highSchool") if grade == 912 else word(plan, lang, "grade").replace("{}", str(grade))
@@ -345,6 +367,11 @@ def body(plan):
         f'<li><a href="{html.escape(pdf)}#page={summaries[c]["page"]}" target="_blank" rel="noopener"><b>{c}</b></a> {html.escape(summaries[c]["summary"])}</li>'
         if c in summaries and summaries[c].get("page") else f"<li><b>{c}</b> {html.escape(summaries.get(c, {}).get('summary', ''))}</li>"
         for c in plan["benchmarks"]) + "</ul>"
+    # A standard from anywhere else is printed as the plan gives it: its code if it has one, its wording, and whose it is.
+    standards = "<ul>" + "".join(
+        f'<li>{"<b>" + html.escape(given["code"]) + "</b> " if given.get("code") else ""}{html.escape(given["text"])} '
+        f'<small class="from">{_words(plan, "from")}: {html.escape(given["from"])}</small></li>'
+        for given in plan.get("standard", [])) + "</ul>"
     practices = "<ul>" + "".join(f"<li><b>{c}</b> {_words(plan, c)}</li>" for c in plan["practices"]) + "</ul>"
 
     rows = []
@@ -393,7 +420,8 @@ def body(plan):
     </div>
     {section("quickCheck", quick, "wide")}
     <div class="plan-grid">
-      {section("benchmarks", benchmarks)}
+      {section("benchmarks", benchmarks) if plan["benchmarks"] else ""}
+      {section("standards", standards) if plan.get("standard") else ""}
       {section("practices", practices) if plan["practices"] else ""}
     </div>
     {section("next", f'<p>{_each(plan, _t(plan["next"]))}</p>', "wide")}

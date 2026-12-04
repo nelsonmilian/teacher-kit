@@ -1,0 +1,126 @@
+{
+ "source": {
+  "document": "Florida Early Learning and Developmental Standards, 4 Years Old to Kindergarten (2017)",
+  "publisher": "Division of Early Learning, Florida Department of Education",
+  "url": "https://flbt5.floridaearlylearning.com/standards.html",
+  "read_on": "2026-12-04",
+  "note": "The Mathematical Thinking domain (V) for the age band 4 years to kindergarten. A code is the domain, the component and the standard's number as the Division's site lists them: V.A.1 is Mathematical Thinking, Number Sense, standard 1. The same code in a younger age band is a different standard, so cite the document by its full name. Each summary is this project's own one-line wording. Read the Division's site for the standard itself."
+ },
+ "standards": [
+  {
+   "code": "V.A.1",
+   "component": "Number Sense",
+   "summary": "Say how many are in a group of up to five at a glance, without counting."
+  },
+  {
+   "code": "V.A.2",
+   "component": "Number Sense",
+   "summary": "Count aloud and know the order of the numbers from 1 to 31."
+  },
+  {
+   "code": "V.A.3",
+   "component": "Number Sense",
+   "summary": "Count objects set out in a row, one number for each object, to 15 and beyond."
+  },
+  {
+   "code": "V.A.4",
+   "component": "Number Sense",
+   "summary": "Know that the last number counted says how many there are, for up to 10 things."
+  },
+  {
+   "code": "V.A.5",
+   "component": "Number Sense",
+   "summary": "Make a group of a given number of objects and count it, to 10 and beyond."
+  },
+  {
+   "code": "V.A.6",
+   "component": "Number Sense",
+   "summary": "Count or match to find which of two groups has more, which has fewer, or whether they are equal, for up to 10 things."
+  },
+  {
+   "code": "V.A.7",
+   "component": "Number Sense",
+   "summary": "Read and write some of the numerals from 1 to 10."
+  },
+  {
+   "code": "V.B.1",
+   "component": "Number and Operations",
+   "summary": "Join and separate groups of up to eight with objects, fingers and acting out, to solve problems from everyday life."
+  },
+  {
+   "code": "V.B.2",
+   "component": "Number and Operations",
+   "summary": "Begin to build a group of up to eight from smaller groups and take it apart again, with objects, fingers and acting out."
+  },
+  {
+   "code": "V.C.1",
+   "component": "Patterns",
+   "summary": "Recognize a simple AB repeating pattern and carry it on."
+  },
+  {
+   "code": "V.C.2",
+   "component": "Patterns",
+   "summary": "Copy a simple AB pattern using different objects."
+  },
+  {
+   "code": "V.C.3",
+   "component": "Patterns",
+   "summary": "Find the part that repeats in a harder pattern, such as ABB or ABC, and carry the pattern on."
+  },
+  {
+   "code": "V.D.1",
+   "component": "Geometry",
+   "summary": "Recognize and name circles, squares, triangles and rectangles of different sizes and turned different ways."
+  },
+  {
+   "code": "V.D.2",
+   "component": "Geometry",
+   "summary": "Describe and sort flat and solid shapes by features such as size, sides and corners."
+  },
+  {
+   "code": "V.D.3",
+   "component": "Geometry",
+   "summary": "Make a flat shape from other shapes, such as a rectangle from two squares."
+  },
+  {
+   "code": "V.D.4",
+   "component": "Geometry",
+   "summary": "Build with solid shapes in play."
+  },
+  {
+   "code": "V.E.1",
+   "component": "Spatial Relations",
+   "summary": "Say and show where things are in relation to each other: beside, next to, between, below, over and under."
+  },
+  {
+   "code": "V.E.2",
+   "component": "Spatial Relations",
+   "summary": "Use directions to move through a space and to find a place in it."
+  },
+  {
+   "code": "V.F.1",
+   "component": "Measurement and Data",
+   "summary": "Measure objects with standard and nonstandard tools."
+  },
+  {
+   "code": "V.F.2",
+   "component": "Measurement and Data",
+   "summary": "Name what can be measured about an object, such as its length and weight, and compare two objects directly."
+  },
+  {
+   "code": "V.F.3",
+   "component": "Measurement and Data",
+   "summary": "Put up to six objects in order by height or by length."
+  },
+  {
+   "code": "V.F.4",
+   "component": "Measurement and Data",
+   "summary": "Show, read and talk about data in charts, graphs and tallies."
+  },
+  {
+   "code": "V.F.5",
+   "component": "Measurement and Data",
+   "summary": "Begin to predict what collecting data will show."
+  }
+ ]
+}

@@ -16,9 +16,10 @@ const here = dirname(fileURLToPath(import.meta.url));
 const web = existsSync(join(here, "web")) ? join(here, "web") : join(here, "..", "web");
 const Core = createRequire(import.meta.url)(join(web, "core.js"));
 
-function sandboxed(code) {
+// figure: the picture the problem draws, or null, which a check may read.
+function sandboxed(code, figure) {
   try {
-    const context = vm.createContext({ F: Core.F, range: Core.range, sum: Core.sum });
+    const context = vm.createContext({ F: Core.F, range: Core.range, sum: Core.sum, figure });
     return Core.judge(vm.runInContext(`(function () { "use strict";\n${code}\n})()`, context, { timeout: 2000 }));
   } catch (error) {
     return { error: error.message || String(error) };
@@ -39,6 +40,10 @@ for (const path of process.argv.slice(plans ? 3 : 2)) {
   }
   const results = Core.checkPack(pack, sandboxed);
   console.log(path);
+  if (!plans && !results.length) {
+    console.log("  No answers to check: this pack has no worksheet. No program checks an activity card or a page to print.");
+    continue;
+  }
   for (const r of results) {
     console.log(`  ${r.open ? "open" : r.ok ? "ok  " : "FAIL"}  ${r.id}${r.trap !== undefined ? `   (the gap gives ${r.trap})` : ""}`);
     for (const note of r.notes) console.log(`        ${note}`);

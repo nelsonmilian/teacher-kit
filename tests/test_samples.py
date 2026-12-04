@@ -31,8 +31,18 @@ def test_at_least_one_sample_has_a_lesson_with_symbolic_steps():
 
 
 @pytest.mark.parametrize("sample", SAMPLES, ids=lambda sample: sample.name)
-def test_the_sample_is_well_formed_and_names_its_benchmarks(sample):
-    assert pack_file.load(sample / "pack.toml")["benchmarks"]
+def test_the_sample_is_well_formed_and_names_the_standards_it_works_to(sample):
+    pack = pack_file.load(sample / "pack.toml")
+    assert pack.get("benchmarks") or pack.get("standard")
+
+
+def test_one_sample_has_things_to_do_and_to_print_and_works_to_a_standard_from_outside_the_benchmarks():
+    packs = [pack_file.load(sample / "pack.toml") for sample in SAMPLES]
+    hands = [pack for pack in packs if pack.get("activity") and pack.get("material")]
+    assert hands, "a sample with an activity card and pages to print"
+    assert any(pack.get("standard") and pack_file.is_pre_k(pack.get("grade")) for pack in hands), "for pre-K, citing its standard"
+    assert any(isinstance(problem.get("figure", {}).get("mark"), list) for pack in hands for problem in pack.get("problem", [])), \
+        "its sheet has the child mark things in more than one way"
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="needs Node")

@@ -58,6 +58,12 @@ def server(tmp_path_factory):
     (folder / "guide-example.html").write_text(build_page.build(guide / "pack.toml", guide / "lesson.js"), encoding="utf-8")
     # The default pack: a worksheet and a key, with no lesson. The kit is a toolkit; a lesson is made only when wanted.
     (folder / "guide-plain.html").write_text(build_page.build(guide / "pack.toml"), encoding="utf-8")
+    # The guide's pack that draws things of its own: a candle, a pencil and a cupcake.
+    (guide / "own.toml").write_text(fenced("pack-format.md", "toml", after="## A thing of your own"), encoding="utf-8")
+    (folder / "guide-own.html").write_text(build_page.build(guide / "own.toml"), encoding="utf-8")
+    # The guide's pack with no worksheet: an activity card, a board and a spinner, and cards to cut out.
+    (guide / "hands.toml").write_text(fenced("pack-format.md", "toml", after="## Things to do and things to print"), encoding="utf-8")
+    (folder / "guide-hands.html").write_text(build_page.build(guide / "hands.toml"), encoding="utf-8")
     (guide / "story.js").write_text(fenced("story-guide.md", "js"), encoding="utf-8")
     (folder / "guide-story.html").write_text(build_page.build(guide / "pack.toml", story_path=guide / "story.js"), encoding="utf-8")
     # A story with chalk math cut by the edge of the picture: the layout check must see it.
@@ -198,8 +204,15 @@ MEASURE = """<script>
       if (!picture.viewBox) { return; }
       var box = picture.viewBox.baseVal;
       picture.querySelectorAll("text").forEach(function (text) {
-        var b = text.getBBox();
-        if (b.x < box.x || b.y < box.y || b.x + b.width > box.x + box.width || b.y + b.height > box.y + box.height) { bad.push("cut: " + text.textContent); }
+        // Where the word is in the picture's own units, through any group that moves or turns it: a small picture
+        // set down in a scene is drawn inside a group, and getBBox alone answers in that group's units.
+        var b = text.getBBox(), through = picture.getScreenCTM().inverse().multiply(text.getScreenCTM());
+        var corners = [[b.x, b.y], [b.x + b.width, b.y], [b.x, b.y + b.height], [b.x + b.width, b.y + b.height]].map(function (corner) {
+          return new DOMPoint(corner[0], corner[1]).matrixTransform(through);
+        });
+        var xs = corners.map(function (corner) { return corner.x; }), ys = corners.map(function (corner) { return corner.y; }), slack = 0.01;
+        if (Math.min.apply(null, xs) < box.x - slack || Math.min.apply(null, ys) < box.y - slack ||
+            Math.max.apply(null, xs) > box.x + box.width + slack || Math.max.apply(null, ys) > box.y + box.height + slack) { bad.push("cut: " + text.textContent); }
       });
     });
     root.setAttribute("data-kit-pictures", pictures.length + " " + (bad.length ? bad.join("; ") : "ok"));
@@ -218,11 +231,21 @@ def picture_pack():
                                           '{ line = [0, 1], points = [[0, "WWWW MMMM mm"], [1, "MMMM WWWW mm"]], hops = [[0, 1, "MMMM WWWW mm"]] }']
     pack = PICTURE_PACK + "".join(PICTURE_PROBLEM.format(n=n, figure=figure, answer=2 * n, form=("direct", "missing", "compare")[n % 3])
                                   for n, figure in enumerate(shown, 1))
+    # A picture the child answers on comes with the answer that finishes it: the key circles, joins or draws it.
+    # Its check here only has to hand that answer back, since these problems are for measuring the pictures.
+    from test_pack_file import answer_in_the_guide
+    for n, figure in enumerate(shown, 1):
+        answer = answer_in_the_guide(pictures_in_the_guide()[0], figure)
+        if answer is not None:
+            pack = pack.replace(f'answer = "{2 * n}"\ncheck = "return {n} * 2;"\nfigure = {figure}\n',
+                                f'answer = "{answer}"\ncheck = "return \'{answer}\'.split(\', \').join(\', \');"\nfigure = {figure}\n')
     # The pictures the guide shows for a key, each on a problem that has none on its worksheet.
     finished = re.findall(r"^key_figure = (\{.*\})(?:\s+#.*)?$", pictures_in_the_guide()[0], re.M)
     for n, figure in enumerate(finished, len(shown) + 1):
         pack += PICTURE_PROBLEM.format(n=n, figure=figure, answer=2 * n, form="direct").replace("figure = ", "key_figure = ", 1)
-    return pack + OPEN_PROBLEM
+    # One problem whose check reads its own picture: the answer is the number of objects drawn.
+    counted = PICTURE_PROBLEM.format(n=0, figure="{ objects = 7 }", answer=7, form="direct")
+    return pack + counted.replace('id = "p0"', 'id = "counted"').replace('check = "return 0 * 2;"', 'check = "return F(figure.objects);"') + OPEN_PROBLEM
 
 
 def fenced(name, language, after=""):
@@ -250,11 +273,22 @@ def test_the_page_confirms_every_answer_typesets_its_math_and_runs_its_lesson(se
     # The artifact-like rules above forbid eval, so the checks must have run in the sval interpreter.
     assert attributes.get("checked-with") == "sval", attributes
     assert attributes.get("typeset") == "done", attributes
+    key = re.sub(r"<script.*?</script>", "", dom.split('id="kit-panel-key"', 1)[1].split('id="kit-panel-', 1)[0], flags=re.S)
+    pack = pack_file.load(sample / "pack.toml")
+    if pack_file.is_young(pack):
+        # A sheet for young children: the page tells the adult to read the directions aloud, and says nothing of a
+        # grid, because the sheet has none. Its key shows the page finished, with something circled or joined.
+        assert "Read each direction aloud" in dom and "in the grid" not in printed(dom.split('id="kit-pack"', 1)[0])
+        drawn = {kind for problem in pack["problem"] for kind in (problem.get("figure") or {})}
+        for kind, mark in (("pick", 'class="ring"'), ("match", 'class="join"'), ("pattern", 'class="blank checked"')):
+            assert kind not in drawn or mark in key, f"the key finishes its {kind} picture"
+        assert any(mark in key for mark in ('class="ring"', 'class="join"', 'class="blank checked"'))
+        assert "{}" not in printed(key), "every {} was given its answer"
+        return
     # The page tells the teacher what the materials are for and where students show their work.
     assert "Students show their work in the grid under each problem" in dom
     # The key works every problem that has an answer through in steps, and each solution ends on its checked answer.
-    key = re.sub(r"<script.*?</script>", "", dom.split('id="kit-panel-key"', 1)[1].split('id="kit-panel-', 1)[0], flags=re.S)
-    answers = [problem for problem in pack_file.load(sample / "pack.toml")["problem"] if not problem.get("open")]
+    answers = [problem for problem in pack["problem"] if not problem.get("open")]
     solutions = re.findall(r'<ol lang="en" class="solution">(.*?)</ol>', key, flags=re.S)
     assert len(solutions) == len(answers), (len(solutions), len(answers))
     assert all('checked' in steps.rsplit("<li>", 1)[1] for steps in solutions), "the last step of each holds the checked answer"
@@ -463,7 +497,7 @@ def test_every_picture_the_guide_shows_is_drawn_whole_with_no_word_cut_by_its_ed
     assert attributes.get("checks") == "ok" and attributes.get("typeset") == "done", attributes
     count, _, verdict = attributes.get("pictures", "0 not measured").partition(" ")
     assert verdict == "ok", verdict
-    assert int(count) >= 24, count          # every line of the guide, and the three of wide letters
+    assert int(count) >= 80, count          # every line of the guide, the three of wide letters, and the one that is counted
 
 
 def test_an_open_problem_passes_the_checks_as_open_and_the_key_says_what_to_look_for(server):
@@ -471,6 +505,8 @@ def test_an_open_problem_passes_the_checks_as_open_and_the_key_says_what_to_look
     assert errors == [], errors
     assert attributes.get("checks") == "ok", attributes
     assert re.search(r"<b>open</b> · always open: no answer to check, the teacher reads the response</li>", dom), re.findall(r"<b>open</b>[^<]*", dom)
+    # A check can read its problem's picture, here under an artifact's rules, where the interpreter runs it.
+    assert attributes.get("checked-with") == "sval" and "<b>counted</b> · direct confirmed<" in dom, re.findall(r"<b>counted</b>[^<]*", dom)
     assert "What to look for / Qué buscar" in dom and "No program can check this one." in dom
     assert dom.count('<span class="fill"></span>.</li>') == 8   # two blanks, in two languages, on the worksheet and on the key
 
@@ -481,7 +517,46 @@ def test_the_key_draws_its_finished_pictures_whole_with_the_checked_answer_in_th
     assert attributes.get("checks") == "ok" and attributes.get("typeset") == "done", attributes
     count, _, verdict = attributes.get("pictures", "0 not measured").partition(" ")
     assert verdict == "ok", verdict
-    assert int(count) >= 28, count          # every picture of the worksheet, and the ones only the key has
-    key = dom.split('id="kit-panel-key"', 1)[1]
+    assert int(count) >= 88, count          # every picture of the worksheet, and the ones only the key has
+    sheet, key = dom.split('id="kit-panel-key"', 1)
     assert "{}" not in printed(key), "every {} was given its answer"
     assert 'class="checked"' in key
+    # The pictures a child answers on are finished from the checked answer: things circled, rows joined, a box filled.
+    assert key.count('class="ring"') >= 4 and key.count('class="join"') >= 6 and key.count('class="blank checked"') >= 4, (
+        key.count('class="ring"'), key.count('class="join"'), key.count('class="blank checked"'))
+    # A thing to color is plain on the worksheet and colored in on the key, and a thing to cross out is crossed there.
+    assert 'class="thing plain' in sheet and key.count('class="thing plain') < sheet.count('class="thing plain')
+    # The guide crosses out six things, each with two strokes: the one that does not belong in a row, and five stars to count.
+    assert key.count('class="strike"') == 2 * 6 and 'class="strike"' not in sheet
+
+
+def test_a_pack_that_draws_things_of_its_own_shows_them_and_the_key_colors_the_answer(server):
+    # The guide's example: "Color the tallest candle", where the kit has no candle.
+    attributes, errors, dom = open_page(f"{server}/guide-own.html#key")
+    assert errors == [], errors
+    assert attributes.get("checks") == "ok" and attributes.get("typeset") == "done", attributes
+    sheet = dom.split('id="kit-worksheet"')[1].split('id="kit-panel-key"')[0]
+    key = dom.split('id="kit-key"')[1].split('id="kit-panel-checks"')[0]
+    # Three candles with no colour for the child to color, and on the key the tallest is colored in.
+    assert sheet.count('<g class="thing plain c-red">') == 3
+    assert key.count('<g class="thing plain c-red">') == 2 and key.count('<g class="thing c-red">') == 1
+    # The pencils and the cupcakes are drawn from the pack's own parts, and the longest pencil is circled.
+    assert sheet.count('class="l c-brown"') == 3 and sheet.count('<g class="thing c-blue">') == 4
+    assert key.count('class="ring"') == 2      # round the longest pencil, and round the number of cupcakes
+
+
+def test_a_pack_with_no_worksheet_opens_on_its_activity_card_and_draws_its_pages_to_print(server):
+    attributes, errors, dom = open_page(f"{server}/guide-hands.html")
+    assert errors == [], errors
+    assert attributes.get("tab") == "activity" and attributes.get("checks") == "ok" and attributes.get("typeset") == "done", attributes
+    tabs = re.search(r'<div class="kit-seg" role="tablist" id="kit-tabs">(.*?)</div>', dom, re.S).group(1)
+    assert re.findall(r'data-tab="(\w+)"', tabs) == ["activity", "materials"], "no worksheet, key or checks to show"
+    card = dom.split('id="kit-activity"')[1].split('id="kit-panel-materials"')[0]
+    assert "Walk the path to 10" in card and "What to do" in card and "Watch and listen for" in card
+    pages = dom.split('id="kit-materials"')[1].split('id="kit-panel-worksheet"')[0]
+    assert pages.count('data-kind="materials"') == 2
+    assert 'class="figure figure-path"' in pages and pages.count('<path class="sector"') == 4
+    assert pages.count('<div class="piece">') == 12 and pages.count('class="figure figure-five_frame"') == 5
+    # A standard from outside Florida's benchmarks is named at the foot of each page.
+    assert pages.count('<footer class="foot"><span>V.A.3</span>') == 2
+    assert re.search(r'<div id="kit-worksheet"[^>]*></div>', dom), "nothing is drawn where a worksheet would be"

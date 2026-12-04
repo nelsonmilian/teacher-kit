@@ -1,7 +1,7 @@
 {
   "name": "teacher-kit",
-  "version": "0.21.0",
-  "description": "Teacher Kit helps teachers plan lessons and create classroom materials. Its math component covers grades 3 through high school with checked worksheets and answer keys, optional animated lessons, and a map of Florida B.E.S.T. standards.",
+  "version": "0.24.0",
+  "description": "Teacher Kit helps teachers plan lessons and create classroom materials. Its math component covers pre-K through high school with checked worksheets and answer keys, hands-on activities with cards and boards to print, optional animated lessons, and a map of Florida B.E.S.T. standards. Materials can work to any standard a teacher brings.",
   "author": {
     "name": "Nelson Milian"
   },

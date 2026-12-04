@@ -48,3 +48,73 @@ def test_the_site_has_the_standards_map_and_links_it(tmp_path):
 def test_the_front_page_names_the_level_of_a_sample_in_words():
     assert build_site.level_name(6) == "Grade 6 content" and build_site.level_name(912) == "High school content"
     assert build_site.level_name("K") == "Kindergarten content"
+    assert build_site.level_name("PK") == "Pre-K content"
+
+
+def test_the_front_page_says_what_each_sample_is_for(tmp_path):
+    # A young sheet has no `focus`: what it practises is in its line for the adult.
+    build_site.build(ROOT / "samples", tmp_path)
+    front = (tmp_path / "index.html").read_text(encoding="utf-8")
+    assert "<p></p>" not in front
+    young = [pack for pack in map(pack_file.load, (sample / "pack.toml" for sample in SAMPLES)) if pack_file.is_young(pack)]
+    assert young, "a sample is a sheet for young children"
+    for pack in young:
+        assert build_site.html.escape(pack["for_adult"]["en"]) in front
+
+
+PRE_K = '''
+grade = "PK"
+sheet = "young"
+langs = ["en"]
+
+[title]
+en = "Count to three"
+
+[for_adult]
+en = "Counting up to 3 things. Read the direction aloud."
+
+[[problem]]
+id = "frogs"
+answer = "3"
+check = "return figure.objects;"
+figure = { objects = 3, as = "frog" }
+choices = [2, 3]
+[problem.text]
+en = "Count the frogs. Circle the number."
+'''
+
+
+def test_a_sample_that_names_no_benchmark_has_no_stray_separator_on_the_front_page(tmp_path):
+    # A pre-K pack names none: the kit holds no standards for four-year-olds.
+    (tmp_path / "samples" / "count-to-three").mkdir(parents=True)
+    (tmp_path / "samples" / "count-to-three" / "pack.toml").write_text(PRE_K, encoding="utf-8")
+    build_site.build(tmp_path / "samples", tmp_path / "site")
+    front = (tmp_path / "site" / "index.html").read_text(encoding="utf-8")
+    assert '<p class="meta">Pre-K content</p>' in front
+
+
+HANDS = PRE_K.split("[[problem]]", 1)[0] + """
+[[activity]]
+[activity.title]
+en = "Hide and count"
+[activity.goal]
+en = "Say how many are in a small group at a glance."
+[activity.need]
+en = ["5 counters", "a cup"]
+[activity.how]
+en = ["Put 2 counters under the cup.", "Lift the cup for a moment. Ask how many."]
+
+[[material]]
+pieces = [1, 2, 3]
+[material.title]
+en = "Number cards"
+"""
+
+
+def test_a_sample_with_no_worksheet_links_what_it_has_and_adds_no_answers(tmp_path):
+    (tmp_path / "samples" / "hide-and-count").mkdir(parents=True)
+    (tmp_path / "samples" / "hide-and-count" / "pack.toml").write_text(HANDS, encoding="utf-8")
+    assert build_site.build(tmp_path / "samples", tmp_path / "site") == 0
+    front = (tmp_path / "site" / "index.html").read_text(encoding="utf-8")
+    assert 'href="hide-and-count.html#activity">Activity card</a>' in front and 'href="hide-and-count.html#materials">To print</a>' in front
+    assert "hide-and-count.html#worksheet" not in front and "hide-and-count.html#key" not in front

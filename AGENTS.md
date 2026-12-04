@@ -18,6 +18,8 @@ Use Python 3.11 or newer, uv, and Node.js. Run commands from the repository root
 
 Run all three test suites before committing. The project uses no hosted CI.
 
+`docs/not-built-yet.md` lists what the kit cannot make today. When you build something on it, take it off in the same change. When you find something a teacher could ask for that the kit cannot make, add it with what to use until then.
+
 ## Style and Testing
 
 Use four spaces and `snake_case` for Python, and two spaces and `camelCase` for JavaScript. Follow nearby code for formatting. Use lowercase, hyphenated names for sample and skill folders, such as `trig-first-look`.

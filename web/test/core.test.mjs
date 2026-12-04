@@ -70,6 +70,53 @@ test("an error inside a check is reported", () => assert.match(K.runCheck("retur
 const RIGHT = { id: "p1", level: "practice", answer: "1 2/5", check: "return F(3, 5).add(F(4, 5));" };
 const ok = (problem) => K.checkProblem(problem);
 
+/* ---------- a check that reads the problem's picture ---------- */
+
+const COUNTED = { id: "p1", level: "practice", answer: "7", figure: { objects: 7 }, check: "return F(figure.objects);" };
+
+test("a check can read its problem's picture, so the answer cannot disagree with what is drawn", () => {
+  assert.ok(ok(COUNTED).ok, ok(COUNTED).notes.join(" "));
+  assert.match(ok({ ...COUNTED, figure: { objects: 8 } }).notes.join(" "), /states 7 but check gives 8/);
+  assert.ok(ok({ id: "p2", level: "practice", answer: "3:30", figure: { clock: "3:30" }, check: "return figure.clock;" }).ok);
+  assert.ok(ok({ ...COUNTED, answer: "5", figure: { objects: 7, crossed: 2 }, check: "return figure.objects - figure.crossed;" }).ok);
+});
+
+test("a check may give a number as text, as when it joins the places to circle into a list", () => {
+  const blue = "return figure.pick.map(function (thing, i) { return /blue/.test(thing) ? i + 1 : 0; }).filter(Boolean).join(', ');";
+  const one = { id: "p1", level: "practice", answer: "2", figure: { pick: ["apple", "blue fish"] }, check: blue };
+  assert.ok(ok(one).ok, ok(one).notes.join(" "));
+  assert.ok(ok({ ...one, answer: "1, 2", figure: { pick: ["blue car", "blue fish"] } }).ok);
+  assert.match(ok({ ...one, answer: "1" }).notes.join(" "), /states 1 but check gives 2/);
+  assert.match(ok({ ...one, answer: "two" }).notes.join(" "), /states two but check gives 2/);
+});
+
+test("a check that only writes the answer down is still refused when the problem has a picture", () => {
+  assert.match(ok({ ...COUNTED, check: "return F(7);" }).notes.join(" "), /only writes the answer down/);
+});
+
+test("a check that reads a picture the problem does not have is reported", () => {
+  assert.match(ok({ ...COUNTED, figure: undefined }).notes.join(" "), /check could not be used/);
+});
+
+test("a cross-check and a trap can read the picture too", () => {
+  const result = ok({ ...COUNTED, level: "challenge", cross_check: "return sum(range(figure.objects).map(function () { return 1; }));",
+    trap: "return figure.objects + 1;" });
+  assert.ok(result.ok, result.notes.join(" "));
+  assert.equal(result.trap, "8");
+});
+
+test("a check cannot change the picture the sheet draws", () => {
+  const problem = { ...COUNTED, figure: { objects: 7, as: ["circle"] }, check: "figure.objects = 9; figure.as.push('star'); return F(7).add(0);" };
+  K.checkProblem(problem);
+  assert.deepEqual(problem.figure, { objects: 7, as: ["circle"] });
+});
+
+test("whatever runs the checks is handed the picture with the code", () => {
+  const seen = [];
+  K.checkProblem(COUNTED, (code, figure) => { seen.push(figure); return K.runCheck(code, figure); });
+  assert.deepEqual(seen, [{ objects: 7 }]);
+});
+
 test("a problem whose check agrees passes", () => assert.ok(ok(RIGHT).ok));
 test("a wrong stated answer fails and names both values", () => {
   const result = ok({ ...RIGHT, answer: "7/10" });
@@ -164,4 +211,20 @@ test("a pack's checked problems are still checked beside an open one", () => {
 });
 test("a pack that says it has no worked example has none to check", () => {
   assert.deepEqual(K.checkPack({ example: false, problem: [RIGHT] }).map((r) => r.id), ["p1"]);
+});
+
+test("F reads a number the way a picture writes it, so a check can use a fraction, a mixed number or a decimal it finds there", () => {
+  assert.ok(F("3/4").eq(F(3, 4)) && F("1 1/4").eq(F(5, 4)) && F("0.25").eq(F(1, 4)) && F("-1/2").eq(F(-1, 2)) && F(" 7 ").eq(7));
+  assert.ok(F(1).add("1/2").eq(F(3, 2)) && F("1 1/4").ge("3/4"));
+  assert.throws(() => F("dragon"), /Cannot make a number from dragon/);
+  assert.throws(() => F("3/0"), /zero/);
+  // The marks on a line plot at 3/4 or more, counted from the picture's own values.
+  const plot = { id: "p1", level: "practice", answer: "3", figure: { line_plot: ["1/2", "3/4", 1, "1 1/4"], scale: [0, 2], step: "1/4" },
+    check: "return figure.line_plot.filter(function (value) { return F(value).ge('3/4'); }).length;" };
+  assert.ok(ok(plot).ok, ok(plot).notes.join(" "));
+});
+
+test("a check that only wraps a written number in F is refused like any other that writes the answer down", () => {
+  assert.match(ok({ ...COUNTED, check: 'return F("7");' }).notes.join(" "), /only writes the answer down/);
+  assert.match(ok({ ...COUNTED, answer: "7/5", check: "return F('7/5');" }).notes.join(" "), /only writes the answer down/);
 });

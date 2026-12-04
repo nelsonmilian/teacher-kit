@@ -1,6 +1,6 @@
 ---
 name: lesson-plan
-description: Interview a teacher, in short rounds of questions each with a recommended answer, until the two of you agree on one math lesson for a class, a small group or one student, then write it as a printable plan with timed steps, the questions to ask, the mistakes to watch for, a quick check whose answer is worked out by code, Florida B.E.S.T. benchmarks and a teaching method the teacher chose. Use when a teacher asks for a lesson plan, asks how to teach a topic, or wants to plan a lesson, a tutoring session or an intervention.
+description: Interview a teacher, in short rounds of questions each with a recommended answer, until the two of you agree on one math lesson for a class, a small group or one student, then write it as a printable plan with timed steps, the questions to ask, the mistakes to watch for, a quick check whose answer is worked out by code, the standards it works to (Florida B.E.S.T. benchmarks, or any standard the teacher brings) and a teaching method the teacher chose. Use when a teacher asks for a lesson plan, asks how to teach a topic, or wants to plan a lesson, a tutoring session or an intervention.
 license: MIT; the reference data has its own licences, see reference/NOTICE.md
 ---
 
@@ -32,6 +32,7 @@ After each round, work out what the answers have made ready and ask that next. A
 
 ```
 python3 "<skill-dir>/scripts/lookup.py" benchmark WORDS --grade N     the benchmark codes, in Florida's order
+python3 "<skill-dir>/scripts/lookup.py" benchmark WORDS --grade PK    Florida's standards for four-year-olds, which a plan cites in a [[standard]] table
 python3 "<skill-dir>/scripts/lookup.py" links CODE                   what the benchmark builds on and leads to, from Florida's guides
 python3 "<skill-dir>/scripts/lookup.py" topic WORDS                  what it rests on, and the mistakes students commonly make
 python3 "<skill-dir>/scripts/learner_plan.py" show plan-S07.json      where one learner is, if the teacher keeps a learner plan
@@ -47,14 +48,14 @@ This way of interviewing is adapted from the `grilling` skill by Matt Pocock (MI
 
 **Ready at once.** Ask these in the first round, leaving out any the teacher has already answered:
 
-1. **What to teach:** a topic, a benchmark, or a gap the teacher has seen in students' work. If they paste student work, run `python3 "<skill-dir>/scripts/privacy_scan.py" -` on it first and do not go on while it says REMOVE.
+1. **What to teach:** a topic, a standard (a Florida benchmark, or one from anywhere else: another state's, Common Core, a pre-K framework, a school's own goal), or a gap the teacher has seen in students' work. For a standard the kit holds no list of, ask for its wording or its document, and never write a code or a wording from memory: `reference/plan-format.md` shows how a plan cites it, under "Standards". If they paste student work, run `python3 "<skill-dir>/scripts/privacy_scan.py" -` on it first and do not go on while it says REMOVE.
 2. **Who it is for:** a class, a small group, or one student; and the grade level of the content, which may be above the students' own grade.
 3. **How long:** minutes, 10 to 120.
 4. **The plan's language:** the language the teacher plans in, which may be any language. Usually one.
 
 If the teacher has a learner plan file, read it instead of asking where the student is.
 
-**After what and who are settled,** look up the benchmark, its links and the topic, then ask:
+**After what and who are settled,** look up the benchmark, its links and the topic. When the lesson starts from a standard, read `reference/from-a-standard.md` too: it goes from what a standard asks a child to do to what the kit can make for it, on paper and in the hands, and says what is known about teaching the youngest children and from whom. Then ask:
 
 5. **The goal:** one sentence saying what students can do at the end that they could not at the start. Recommend one from the benchmark.
 6. **Where they start:** recommend from what the benchmark builds on (Florida's links) and the topic's "builds on" list, and ask whether those are secure. If they are not, say so: the lesson may need to start further back.
@@ -71,7 +72,7 @@ If the teacher has a learner plan file, read it instead of asking where the stud
    - `cra`: the objects, the pictures, and the words used at every stage.
 10. **The mistakes to watch for:** recommend from the topic's common mistakes, each with what it looks like and what to do.
 11. **The quick check:** one question done alone at the end. Work its answer out in code before you recommend it.
-12. **Florida's thinking and reasoning practices:** recommend the two or three the lesson really uses.
+12. **Florida's thinking and reasoning practices:** recommend the two or three the lesson really uses. Skip this question when the lesson works only to a standard that is not Florida's, unless the teacher asks for the practices.
 
 **Last:**
 
@@ -91,9 +92,9 @@ The first must say the plan holds together. If it lists things to fix, fix them.
 
 ## Hand over
 
-List the files. Say what code checked: the minutes, the order of the method's steps, the benchmark codes, the quick check's answer, and a scan for names, email addresses and phone numbers. Say what it did not check: whether this is good teaching for these students, which is the teacher's call.
+List the files. Say what code checked: the minutes, the order of the method's steps, the Florida benchmark codes (a standard from anywhere else is printed as the teacher gave it, and no program checks it), the quick check's answer, and a scan for names, email addresses and phone numbers. Say what it did not check: whether this is good teaching for these students, which is the teacher's call.
 
-Then offer to make the materials the plan names, using what was already decided: the benchmark, the goal, the grade, the language, the mistakes. Do not ask again about anything that is settled. A lesson pack, story lesson or challenge set is made with its own skill.
+Then offer to make the materials the plan names, using what was already decided: the benchmark, the goal, the grade, the language, the mistakes. Do not ask again about anything that is settled. A lesson pack, story lesson or challenge set is made with its own skill. A lesson pack can hold an activity card and pages to print (cards to cut out, a board, a spinner, a mat) as well as a worksheet, or in place of one.
 
 ## Rules
 

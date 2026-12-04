@@ -49,7 +49,7 @@ Teacher Kit asks a question at a time and uses your answers to draft a teaching 
 
 ## What you can ask the math component
 
-Math is the first subject with its own tools. You can make printable materials with checked answers and build animations for grade 3 through high school, and look up Florida’s B.E.S.T. math standards from kindergarten up. [Math guide](components/math/README.md)
+Math is the first subject with its own tools. From pre-K through high school you can make printable materials with checked answers, and hands-on activities with cards and boards to print. You can build animations for grade 3 through high school, and look up Florida’s B.E.S.T. math standards from kindergarten up. Materials can work to any standard you bring, from Florida or anywhere else. [Math guide](components/math/README.md)
 
 | Ask Teacher Kit | What you get |
 | --- | --- |
@@ -57,6 +57,7 @@ Math is the first subject with its own tools. You can make printable materials w
 | “Help me plan a Socratic lesson on trig ratios.” | A short interview and a printable lesson plan after you confirm the details. |
 | “Make a worksheet for a student who adds the same amount to both parts of a ratio.” | A worked example, practice through challenge problems, and a checked answer key with hints and a worked solution for every problem. |
 | “Make a sheet where students try the area of a triangle before I teach the formula.” | A worksheet with the triangles drawn on grids, no worked example, and an open question whose key says what to look for. |
+| “Here is our pre-K standard on shapes. What can you make for it?” | Choices built from the standard’s own words: an activity card for the adult, cards and a mat to print and cut out, and a short sheet read aloud. |
 | “Make it a story about a dinosaur dig.” | An optional animated story that presents the math alongside the worksheet and key. |
 | “Write six challenge problems on grade 6 ratios for a strong 4th grader.” | A contest-style set. The skill asks the assistant to write new problems and supply two ways to calculate each answer. |
 | “This student has multi-digit multiplication secure. What are they ready for?” | Topics to teach next based on the prerequisites the student has mastered. |
@@ -82,6 +83,30 @@ The football worksheet asks how many passing plays go with 20 running plays when
 
 ![Football-themed ratio worksheet with a worked example and a grid for showing work](docs/football-worksheet.png)
 
+### A sheet for children who do not read yet
+
+For pre-K and kindergarten the worksheet is a different page. An adult reads each short direction aloud, and the child answers by circling, drawing a line, drawing, or writing one number. The kit has its own pictures of things to count and sort, and the assistant can draw one it lacks, so “Color the tallest candle” works even though the kit has no candle. The answer key shows the page finished. Each answer is still worked out by code, read off the picture itself. [Kindergarten sample source](samples/counting-to-five)
+
+![Kindergarten worksheet with large pictures: four frogs to count with the numbers 3, 4 and 5 to circle, five ducks with a box to write the number in, and groups to match to number cards.](docs/young-worksheet.png)
+
+### Things to do, and things to print
+
+Young children often meet an idea with things in their hands before they meet it on paper, and many standards ask for work with objects. So a pack can hold an activity card for the adult who leads the activity, and pages to print for it: cards to cut out, a board, a spinner, a mat. A pack can have these beside a worksheet or with no worksheet at all. No program checks a card or a page to print, so read them through before you use them. This sample works to three of Florida’s standards for four-year-olds. [Pre-K sample source](samples/shapes-sort-and-make)
+
+![Activity card for the adult: two activities on triangles, each with what it practises, what you need, what to do, what to ask, and what to watch and listen for.](docs/activity-card.png)
+
+![Twelve shape cards to cut out along dashed lines: triangles of several sizes turned several ways, and shapes that are not triangles.](docs/shape-cards.png)
+
+### Graphs and geometry from the numbers
+
+A problem's picture is drawn from its own numbers, so the key cannot disagree with it: a bar graph, a line plot, a circle graph, a box plot, a plane with axes for points, lines and curves, and a hundred chart. A bar graph can lie on its side or stand two bars to a name, and a number line can show an inequality. A check reads the same numbers from the picture. For geometry there is a protractor with an angle to read, and a cylinder, cone, sphere, pyramid or prism with its measurements. For anything else, the assistant sets down shapes, circles, angles and labels exactly where it says, which draws an angle with its size, a circle with its radius or the net of a solid. [Grade 3 sample source](samples/garden-graphs)
+
+![Grade 3 worksheet on reading graphs: a worked example with a bar graph, then a bar graph to compare two bars, a line plot of sunflower heights, a bar graph with one bar left to draw, and a circle graph of seeds planted.](docs/graphs-worksheet.png)
+
+### Any standard
+
+Florida’s B.E.S.T. benchmarks from kindergarten to high school and Florida’s standards for four-year-olds come with the kit. For any other standard, give the assistant its wording or its document. The page prints the standard as you gave it. The kit holds no list to check it against, so confirm the code and the wording yourself. [From a standard to what to make](reference/from-a-standard.md)
+
 ### Lesson plans
 
 The lesson-plan skill guides the assistant to ask in short rounds about the goal, audience, timing, starting point, teaching method, and quick check. Say **“one question at a time”** to change the pace or **“you decide the rest”** for a summary to review. After you confirm, the skill builds a printable plan with timed steps, questions to ask, mistakes to watch for, and linked Florida benchmarks.
@@ -94,6 +119,6 @@ Remove names and identifying details before sharing student work with your AI as
 
 ## Contribute
 
-Teachers can share classroom examples or report problems without writing code. Contributors can improve prompts, samples, and teaching methods or propose another subject or standards framework. [Contributor guide](CONTRIBUTING.md) · [Terminal installation and other apps](CONTRIBUTING.md#install-from-a-terminal) · [How the plugin is built](docs/architecture.md)
+Teachers can share classroom examples or report problems without writing code. Contributors can improve prompts, samples, and teaching methods or propose another subject or standards framework. [Contributor guide](CONTRIBUTING.md) · [What is not built yet](docs/not-built-yet.md) · [Terminal installation and other apps](CONTRIBUTING.md#install-from-a-terminal) · [How the plugin is built](docs/architecture.md)
 
 Nelson Milian built Teacher Kit with Claude Code and Codex. The code is MIT licensed. Reference data and third-party material have their own notices. [License](LICENSE) · [Reference notices](reference/NOTICE.md) · [Credits](docs/architecture.md#credits-and-licences)
