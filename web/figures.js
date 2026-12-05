@@ -392,11 +392,20 @@
   // A pack can draw a thing of its own, as [things.candle]: main, the colour it has when as names none, and parts,
   // written like the kit's own but in words. What a part is filled with, and the class the pictures above use for it:
   var PAINT = { main: "m", light: "l", dark: "h", white: "w", ink: "k", line: "s", dashed: "s dash" };
+  var PART_STYLE = { soft: "soft", thin: "thin" };
+  var HEX_PAINT = /^#[0-9A-Fa-f]{6}$/;
   // "green" keeps that colour whatever the thing's colour, and "light green" and "dark green" are shades of it.
+  // An optional leading "soft" removes the outline (and hides in outline colouring mode), "thin" draws a finer stroke,
+  // and a #RRGGBB hex colour gives a fixed fill without inline styles.
   function paint(word) {
-    var words = String(word).split(" "), colour = words.pop(), shade = words.length ? words[0] : "main";
-    if (has(PAINT, String(word))) { return PAINT[word]; }
-    return has(COLOURS, colour) && words.length < 2 && /^(main|light|dark)$/.test(shade) ? PAINT[shade] + " c-" + colour : "m";
+    var tokens = String(word).trim().split(" "), style = "";
+    if (tokens.length > 1 && has(PART_STYLE, tokens[0])) { style = " " + PART_STYLE[tokens.shift()]; }
+    var rest = tokens.join(" ");
+    if (HEX_PAINT.test(rest)) { return { cls: "hx" + style, hex: rest }; }
+    if (has(PAINT, rest)) { return { cls: PAINT[rest] + style, hex: "" }; }
+    var words = rest.split(" "), colour = words.pop(), shade = words.length ? words[0] : "main";
+    var base = has(COLOURS, colour) && words.length < 2 && /^(main|light|dark)$/.test(shade) ? PAINT[shade] + " c-" + colour : "m";
+    return { cls: base + style, hex: "" };
   }
   // Where a thing grows when a picture asks for it taller or longer: from one y to another (tall), or one x to
   // another (long). All the growing happens there, and what lies beyond keeps its shape: a taller tree has a longer
@@ -496,15 +505,18 @@
     function px(v) { return x + s * way[0](v); }
     function py(v) { return y + s * way[1](v); }
     // A round part: a circle, or an oval when it reaches further one way than the other.
-    function round(name, cx, cy, across, up) {
-      var rx = s * across * way[0].by, ry = s * up * way[1].by, at = ' class="' + name + '" cx="' + r(px(cx)) + '" cy="' + r(py(cy)) + '" ';
+    function round(name, cx, cy, across, up, fill) {
+      var rx = s * across * way[0].by, ry = s * up * way[1].by;
+      var at = ' class="' + name + '"' + (fill ? ' fill="' + fill + '"' : "") + ' cx="' + r(px(cx)) + '" cy="' + r(py(cy)) + '" ';
       return rx === ry ? "<circle" + at + 'r="' + r(rx) + '"/>' : "<ellipse" + at + 'rx="' + r(rx) + '" ry="' + r(ry) + '"/>';
     }
     if (parts) {
       d.room(px(-11), py(-11)).room(px(11), py(11));
       return d.parts.push('<g class="' + css + '">' + parts.slice(1).map(function (p) {
-        if (typeof p[1] === "string") { return '<path class="' + p[0] + '" d="' + pathAt(p[1], px, py) + '"/>'; }
-        return round(p[0], p[1], p[2], p[3], p.length === 4 ? p[3] : p[4]);
+        var cls = typeof p[0] === "string" ? p[0] : p[0].cls;
+        var hex = typeof p[0] === "string" ? "" : p[0].hex;
+        if (typeof p[1] === "string") { return '<path class="' + cls + '"' + (hex ? ' fill="' + hex + '"' : "") + ' d="' + pathAt(p[1], px, py) + '"/>'; }
+        return round(cls, p[1], p[2], p[3], p.length === 4 ? p[3] : p[4], hex);
       }).join("") + "</g>");
     }
     if (kind === "square") { return d.rect(css, px(-8), py(-8), px(8) - px(-8), py(8) - py(-8), 2); }
@@ -1508,8 +1520,9 @@
   // The styles for these pictures, each line scoped to the sheet by web/pages.js.
   var CSS = [
     ".figure { display: block; height: auto; max-width: 100%; }",
-    ".figure line, .figure polygon, .figure path, .figure rect, .figure circle, .figure ellipse { stroke: var(--ink); stroke-width: 1.6; fill: none;",
+    ".figure line, .figure polygon, .figure path, .figure rect, .figure circle, .figure ellipse { stroke: var(--ink); stroke-width: 1.6;",
     "  stroke-linejoin: round; stroke-linecap: round; }",
+    ".figure line, .figure polygon, .figure path:not([fill]), .figure rect:not([fill]), .figure circle:not([fill]), .figure ellipse:not([fill]) { fill: none; }",
     ".figure text { fill: var(--ink); font: 600 14px var(--body); text-anchor: middle; }",
     ".figure text.digit { font-size: 13px; }",
     ".figure text.name { text-anchor: end; }",
@@ -1538,6 +1551,8 @@
     ".figure .thing .k { fill: var(--ink); stroke-width: 1; }",
     ".figure .thing .s { stroke-width: 1.3; }",
     ".figure .thing .dash { stroke-dasharray: 2.2 2.2; }",
+    ".figure .thing .soft { stroke: none; }",
+    ".figure .thing .thin { stroke-width: .9; }",
     ".figure .c-black .k { fill: #FFFFFF; stroke: #FFFFFF; }",
     ".figure .c-black .s { stroke: #FFFFFF; }",
     ".figure .counter.second { fill: #FFFFFF; stroke-width: 2.2; }",
@@ -1590,7 +1605,8 @@
     ".figure .filled { fill: color-mix(in srgb, var(--paint) 55%, #FFFFFF); }",
     ".figure .arc, .figure .corner { stroke-width: 1.3; }",
     // A thing to colour in is drawn with no colour of its own, whatever it is named with.
-    ".figure .thing.plain, .figure .plain .m, .figure .plain .l, .figure .plain .h { fill: #FFFFFF; }",
+    ".figure .thing.plain, .figure .plain .m, .figure .plain .l, .figure .plain .h, .figure .plain .hx { fill: #FFFFFF; }",
+    ".figure .plain .soft { display: none; }",
     ".figure .plain .k { fill: var(--ink); stroke: var(--ink); }",
     ".figure .plain .s { stroke: var(--ink); }",
     ".figure .blank { fill: #FFFFFF; stroke-width: 1.4; stroke-dasharray: 5 4; }",
