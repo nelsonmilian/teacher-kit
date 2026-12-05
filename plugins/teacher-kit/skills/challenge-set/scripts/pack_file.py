@@ -70,6 +70,7 @@ SIZES = ("small", "big")
 # A pack can draw a thing of its own. How a part of one is filled, besides a colour by name; and how a child marks
 # the things that fit on a picture, besides colouring them a colour by name.
 PAINTS = ("main", "light", "dark", "white", "ink", "line", "dashed")
+PART_STYLES = ("soft", "thin")
 WAYS = ("circle", "cross", "box", "color", "number")
 _THING_NAME = re.compile(r"^[a-z]{2,16}$")
 _N = r"-?\d+(?:\.\d+)?"
@@ -336,10 +337,17 @@ def _check_part(part, who):
              f'["ink", x, y, radius]; or an oval, as ["ink", x, y, across, up].')
     if not (isinstance(part, list) and len(part) in (2, 4, 5) and isinstance(part[0], str)):
         raise PackError(shape)
-    *shade, colour = part[0].split(" ")
-    if part[0] not in PAINTS and not (colour in COLOURS and (not shade or shade in (["light"], ["dark"]))):
-        raise PackError(f"{who} is filled with {part[0]!r}. A part is filled with {', '.join(PAINTS)}, or a colour by "
-                        f'name, with light or dark before it for a shade of it, such as "green" or "light green".')
+    tokens = part[0].split(" ")
+    style = tokens[0] if len(tokens) > 1 and tokens[0] in PART_STYLES else None
+    rest = " ".join(tokens[1:] if style else tokens)
+    if style == "soft" and rest in ("line", "dashed"):
+        raise PackError(f"{who} is filled with {part[0]!r}. soft removes the outline, so it cannot be used with line or dashed.")
+    *shade, colour = rest.split(" ")
+    is_hex = bool(_HEX.match(rest))
+    is_named = rest in PAINTS or (colour in COLOURS and (not shade or shade in (["light"], ["dark"])))
+    if not (is_hex or is_named):
+        raise PackError(f"{who} is filled with {part[0]!r}. A part is filled with {', '.join(PAINTS)}, a colour by "
+                        f'name (with optional light or dark), or a #RRGGBB hex colour, optionally preceded by soft or thin.')
     if len(part) == 2:
         if not (isinstance(part[1], str) and len(part[1]) <= 600 and _PATH.match(part[1])):
             raise PackError(f"{who}: a path is M, L, C, Q and Z in capitals, each followed by its numbers (two for M and L, "
@@ -369,7 +377,7 @@ def _check_things(pack):
         who = f"things.{name}"
         if name in THINGS:
             raise PackError(f"{who}: {name} is already a thing the kit draws. Give yours another name.")
-        if name in COLOURS + SIZES + PAINTS:
+        if name in COLOURS + SIZES + PAINTS + PART_STYLES:
             raise PackError(f"{who}: {name} already means something where a thing is named. Give yours another name.")
         if not _THING_NAME.match(name):
             raise PackError(f"{who}: a thing's name is one word of 2 to 16 small letters, such as candle.")
@@ -378,8 +386,8 @@ def _check_things(pack):
         if thing.get("main") not in COLOURS:
             raise PackError(f"{who}: main is the colour it has when a picture names none, one of: {', '.join(COLOURS)}.")
         parts = thing.get("parts")
-        if not (isinstance(parts, list) and 1 <= len(parts) <= 24):
-            raise PackError(f'{who}: parts is 1 to 24 parts, from the back to the front, such as '
+        if not (isinstance(parts, list) and 1 <= len(parts) <= 48):
+            raise PackError(f'{who}: parts is 1 to 48 parts, from the back to the front, such as '
                             f'parts = [["main", "M -3 -3 L 3 -3 L 3 11 L -3 11 Z"], ["ink", 0, 4, 1]].')
         for number, part in enumerate(parts, 1):
             _check_part(part, f"{who}: part {number}")

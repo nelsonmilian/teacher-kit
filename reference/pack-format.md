@@ -437,7 +437,7 @@ figure = { table = [[{ en = "cups", es = "tazas" }, 2, 4], [{ en = "eggs", es = 
 
 ## A thing of your own
 
-Define custom things under `[things.NAME]` on a `[-11, 11]` square (back-to-front `parts` as a path, a circle, or an oval; fills: `main`, `light`, `dark`, `white`, `ink`, `line`, `dashed`, or colour names; optional `tall`/`long` stretch interval). Never draw trademarked characters, logos, or real people.
+Define custom things under `[things.NAME]` on a `[-11, 11]` square (1 to 48 back-to-front `parts` as a path, a circle, or an oval; fills: `main`, `light`, `dark`, `white`, `ink`, `line`, `dashed`, named colours with optional `light`/`dark`, or `#RRGGBB` hex colours, each optionally preceded by `soft` for no-stroke shading/highlights hidden in outline colouring mode or `thin` for a finer 0.9px stroke; optional `tall`/`long` stretch interval). Never draw trademarked characters, logos, or real people.
 
 ```toml
 grade = "K"

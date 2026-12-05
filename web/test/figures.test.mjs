@@ -829,6 +829,31 @@ test("the words for a part say how it is filled: the thing's colour, lighter, da
   assert.deepEqual(Figures.PAINTS, ["main", "light", "dark", "white", "ink", "line", "dashed"]);
 });
 
+test("a pack's own thing supports soft (no-stroke), thin strokes, and #RRGGBB hex fills without inline styles", () => {
+  const parts = [
+    ["#FAD0A9", 0, 0, 5],
+    ["soft #F58DA0", -2, 2, 1.5, 1],
+    ["soft dark", "M 0 0 L 4 0 L 4 4 Z"],
+    ["thin line", "M -2 3 Q 0 5 2 3"],
+    ["thin #F5C542", 0, -4, 1.5],
+  ];
+  const page = own({ elf: { main: "green", parts } }, () => draw({ objects: 1, as: "elf" }));
+  assert.ok(!page.includes("style="), "hex fills use SVG fill attributes, not inline styles");
+  assert.ok(page.includes('class="hx" fill="#FAD0A9"'), page);
+  assert.ok(page.includes('class="hx soft" fill="#F58DA0"'), page);
+  assert.ok(page.includes('class="h soft"'), page);
+  assert.ok(page.includes('class="s thin"'), page);
+  assert.ok(page.includes('class="hx thin" fill="#F5C542"'), page);
+  const css = Figures.CSS.join("\n");
+  assert.ok(css.includes(".figure .thing .soft { stroke: none; }"));
+  assert.ok(css.includes(".figure .plain .soft { display: none; }"));
+  assert.ok(css.includes(".figure .thing .thin { stroke-width: .9; }"));
+  assert.ok(css.includes(".figure .plain .hx { fill: #FFFFFF; }"));
+  // Outline colouring mode marks the thing .plain so soft shading hides and hex fills turn white.
+  const blank = own({ elf: { main: "green", parts } }, () => draw({ pick: ["elf"], mark: "red" }));
+  assert.ok(blank.includes('class="thing plain c-green"'), blank);
+});
+
 test("a thing of a pack's own can put nothing on the page but shapes", () => {
   const bad = { main: 'red" onload="x', parts: [['main"><script>', 'M 0 0 L 5 5"/><script>alert(1)</script>'], ["ink", '1" onload="x', 0, 2]] };
   const page = own({ bad }, () => draw({ objects: 1, as: "bad" }));

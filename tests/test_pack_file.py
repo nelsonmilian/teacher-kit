@@ -1100,15 +1100,22 @@ def test_a_thing_no_one_draws_is_refused_and_the_reason_says_a_pack_can_draw_its
     (thing(name="red"), "red already means something"),
     (thing(name="big"), "big already means something"),
     (thing(name="main"), "main already means something"),
+    (thing(name="soft"), "soft already means something"),
+    (thing(name="thin"), "thin already means something"),
     (thing(name="Candle"), "one word of 2 to 16 small letters"),
     (thing(name='"my candle"'), "one word of 2 to 16 small letters"),
     (thing(more=""), "main is the colour it has"),
     (thing(more='main = "teal"'), "main is the colour it has"),
     (thing(more='main = "yellow"\nflame = 1'), "takes main, parts, tall and long only"),
-    (thing(parts="[]"), "parts is 1 to 24 parts"),
-    (thing(parts="[" + ", ".join(['["main", 0, 0, 1]'] * 25) + "]"), "parts is 1 to 24 parts"),
+    (thing(parts="[]"), "parts is 1 to 48 parts"),
+    (thing(parts="[" + ", ".join(['["main", 0, 0, 1]'] * 49) + "]"), "parts is 1 to 48 parts"),
     (thing(parts='[["shiny", 0, 0, 5]]'), "part 1 is filled with 'shiny'"),
     (thing(parts='[["light ink", 0, 0, 5]]'), "part 1 is filled with 'light ink'"),
+    (thing(parts='[["soft line", "M 0 0 L 5 5"]]'), "soft removes the outline"),
+    (thing(parts='[["soft dashed", "M 0 0 L 5 5"]]'), "soft removes the outline"),
+    (thing(parts='[["soft thin red", 0, 0, 5]]'), "part 1 is filled with 'soft thin red'"),
+    (thing(parts='[["light #FF0000", 0, 0, 5]]'), "part 1 is filled with 'light #FF0000'"),
+    (thing(parts='[["#FFF", 0, 0, 5]]'), "part 1 is filled with '#FFF'"),
     (thing(parts='[["main", 0, 0, 5], ["ink", 0, 0]]'), "part 2 is"),
     (thing(parts='[["ink", "0", 0, 1]]'), "part 1 is"),
     (thing(parts='[["ink", 0, 0, 0]]'), "part 1 is"),
@@ -1130,6 +1137,18 @@ def test_a_thing_no_one_draws_is_refused_and_the_reason_says_a_pack_can_draw_its
 def test_a_broken_thing_of_a_packs_own_is_refused_with_a_reason(tmp_path, things, message):
     with pytest.raises(pack_file.PackError, match=message):
         pack_file.load(write(tmp_path, GOOD + things))
+
+
+def test_a_packs_own_thing_supports_soft_thin_hex_fills_and_up_to_48_parts(tmp_path):
+    rich_parts = (
+        '[["#FAD0A9", 0, 0, 6], ["soft #F58DA0", -3, 2, 1.5, 1], ["soft dark", "M 0 0 L 4 0 L 4 4 Z"], '
+        '["thin line", "M -2 3 Q 0 5 2 3"], ["thin #F5C542", 0, -5, 1.5], ["soft white", -2, -1, 0.5]]'
+    )
+    pack = pack_file.load(write(tmp_path, acted('{ objects = 2, as = "elf" }', "2") + thing(parts=rich_parts, name="elf", more='main = "green"')))
+    assert len(pack["things"]["elf"]["parts"]) == 6
+    many = "[" + ", ".join(['["main", 0, 0, 1]'] * 30) + "]"
+    pack48 = pack_file.load(write(tmp_path, acted('{ objects = 1, as = "elf" }', "1") + thing(parts=many, name="elf", more='main = "green"')))
+    assert len(pack48["things"]["elf"]["parts"]) == 30
 
 
 @pytest.mark.parametrize("figure, answer", [
