@@ -390,8 +390,9 @@ test("a root comes out simplified, exactly, and a whole one is a number", () => 
   assert.equal(K.tex(K.root(F(1, 2))), "\\frac{\\sqrt{2}}{2}");
   assert.ok(K.root(225).eq(15) && K.root(3).mul(K.root(3)).eq(3) && K.root(12).gt(3) && K.root(12).lt(F(7, 2)));
   assert.throws(() => K.root(-4), /square root of -4 is not a real number/);
-  assert.throws(() => K.root(2).add(K.root(3)), /Cannot add √2 and √3 and stay exact/);
-  assert.throws(() => K.PI.mul(K.PI), /Cannot multiply π by π/);
+  // Two different roots, and π times π, are held by the wider kind of number.
+  assert.equal(K.tex(K.root(2).add(K.root(3))), "\\sqrt{2} + \\sqrt{3}");
+  assert.equal(K.tex(K.PI.mul(K.PI)), "\\pi^2");
   assert.ok(ok({ id: "p1", level: "practice", answer: "15", text: { en: "Legs 8 and 17." }, check: "return root(17 * 17 - 8 * 8);" }).ok);
 });
 
@@ -508,8 +509,9 @@ test("a fraction is raised to a whole power, a power below zero or a fraction of
   assert.ok(F(125).pow("2/3").eq(25), "a power as a pack writes it");
 });
 
-test("a power that is not a fraction is refused, and so is one with no value or too large to hold", () => {
-  assert.throws(() => F(8).pow(F(1, 2)), /8 to the power 1\/2 is not a fraction\. A square root stays exact as root\(8\)/);
+test("a power that is not a fraction is a root that stays exact, and one with no value or too large to hold is refused", () => {
+  assert.equal(K.tex(F(8).pow(F(1, 2))), "2\\sqrt{2}");
+  assert.equal(K.tex(F(5).pow(F(3, 4))), "\\sqrt[4]{125}");
   assert.throws(() => F(-4).pow(F(1, 2)), /not a real number/);
   assert.throws(() => F(0).pow(0), /0 to the power 0 has no value/);
   assert.throws(() => F(0).pow(-1), /divides by zero/);
@@ -572,6 +574,9 @@ test("a decimal the computer worked out is not rounded when it is too near a hal
   assert.throws(() => K.rounded(-0.285, 0.01), /too near the middle of -0\.29 and -0\.28/);
   assert.throws(() => K.rounded(1 / 0), /There is nothing to round: the work came to Infinity/);
   assert.throws(() => K.rounded(Math.log(-1)), /the work came to NaN/);
+  // Math makes NaN of an exact value handed to it as it is, and the message says how to hand it one.
+  assert.throws(() => K.rounded(Math.asin(K.root(F(1, 2)))), /the work came to NaN\. If Math was handed a fraction, a root or π, give it a decimal with toNumber\(\)/);
+  assert.equal(String(K.rounded(Math.asin(K.root(F(1, 2)).toNumber()) * 180 / Math.PI, 1)), "45");
   assert.throws(() => K.rounded(5, 0), /rounded takes what to round to, above 0/);
   assert.throws(() => K.rounded(5, -0.1), /above 0/);
 });

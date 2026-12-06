@@ -12,6 +12,8 @@ Parts 3 and 5 were then closed: answers with a structure, and standard methods. 
 - A formula with a letter in a power, such as a_n = 3 · 2^(n - 1), and one defined in pieces. Those are part 1.
 - Naming a quadrilateral from its corners (G66, part 4), tying a box plot on the key to its data (part 9), and a picture of a normal curve (part 8).
 
+On 2026-12-06 the first gap of part 1 was closed, rational expressions (G03), and then the exact numbers of part 2 that have no letter in them (G15 to G18). A number now holds two different roots at once, π beside a root or itself, any root up to the 60th, a root inside a root, and π or roots under a fraction, and two of them are compared exactly. The same work closed four gaps beside them: an answer with π or a root is stated in any order and fraction form (G43), an exact value is handed to `Math` with `toNumber()` (G76), `sum()` and `pow()` take roots and π (L09, in part), and √3/2 among words is stacked whole (G192). What is left of part 2 is complex numbers (G06), exact trigonometric values (G07) and solutions with a whole-number parameter (G42).
+
 ## What counts as covered
 
 A kind of problem is covered only when all of these hold:
@@ -154,18 +156,20 @@ The engine holds a polynomial with whole-number or fraction coefficients, expand
 
 A root keeps one radical, or π, at a time. There are no complex numbers, no exact trigonometric values, no cube roots that do not come out, and no number with two different irrationals in it.
 
+**Now:** a number holds any roots and π together, exactly: `root(41).add(root(26))`, `PI.mul(root(3))`, `root(20, 3)`, `root(F(3).add(root(8)))`, `F(10).div(PI.mul(2))` (G15 to G18, G43, G76). The root of a sum is taken apart only where it comes out as square roots. Any other is kept whole, and is still proved equal to what it comes to where the two are compared. Complex numbers, exact trigonometric values and a whole-number parameter are open.
+
 | | Gap | Verdict | How often | Grades |
 |---|---|---|---|---|
 | G06 | Complex numbers | Confirmed | most sheets on the topic | high school |
 | G07 | Exact trig values at special angles, exact inverse trig, exact trig solutions and vector components | Confirmed | most sheets on the topic | high school |
 | G42 | All solutions with an integer parameter (x = π/6 + 2πk) | Confirmed | common | high school |
-| G43 | Answers in terms of π follow one order and fraction form | Confirmed | common | 7 |
-| G15 | Two different irrationals at once (√41 + √26, π√3, π^2, comparing √10 and π) | Holds in part | common | 8-12 |
-| G16 | Cube roots, nth-root radical form and fractional powers of numbers | Holds in part | common | 8-12 |
-| G17 | A square root of a number that already has a root (substituting an irrational solution back in) | Holds in part | common | high school |
-| G18 | Exact answers with π in the denominator (5/π, 1/π, 2/π) | Holds in part | common | 7-12 |
-| G76 | Exact values passed to Math give NaN | Holds in part | occasional | high school |
-| L09 | Exact-arithmetic helpers stop short: sum(), pow() and decimals beside exact values | Holds in part | occasional | 4-12 |
+| G43 | Answers in terms of π follow one order and fraction form | Fixed | common | 7 |
+| G15 | Two different irrationals at once (√41 + √26, π√3, π^2, comparing √10 and π) | Fixed | common | 8-12 |
+| G16 | Cube roots, nth-root radical form and fractional powers of numbers | Fixed | common | 8-12 |
+| G17 | A square root of a number that already has a root (substituting an irrational solution back in) | Fixed | common | high school |
+| G18 | Exact answers with π in the denominator (5/π, 1/π, 2/π) | Fixed | common | 7-12 |
+| G76 | Exact values passed to Math give NaN | Fixed | occasional | high school |
+| L09 | Exact-arithmetic helpers stop short: sum(), pow() and decimals beside exact values | Fixed for sum(), and for pow() on roots and π; P.pow past 20 and a decimal written in a check are not | occasional | 4-12 |
 
 ### 3. Answers with structure: equations, inequalities, points, sets and the like
 
@@ -260,7 +264,7 @@ show_as is a short list of forms. What a teacher expects to see on a key often d
 | G176 | With no show\_as, decimals and money print as fractions and mixed numbers as improper | Fixed | common | 3-8 |
 | G187 | {given.name} in a picture label prints raw | Fixed | common | 2-12 |
 | G191 | Hand-built LaTeX without show\_as = "math" confirms and prints raw code | Confirmed | common | 4-12 |
-| G192 | Plain-text √3/2 prints as √ beside a stacked 3/2 | Confirmed | common | high school |
+| G192 | Plain-text √3/2 prints as √ beside a stacked 3/2 | Fixed | common | high school |
 | G35 | Rounded decimals and percents lose trailing zeros | Confirmed | common | 4-12 |
 | G34 | List answers ignore show\_as: money, percents, decimals, mixed numbers and fractions print as typed | Holds in part | common | 3-12 |
 | G195 | {kept.name} in a key picture prints literally | Fixed in labels; a number slot still refuses it | occasional | high school |

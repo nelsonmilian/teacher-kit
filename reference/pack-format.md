@@ -645,7 +645,7 @@ en = "After the game: match each numeral to its dots."
 - **Kept values:** `keep("groups", value)` in `check` hands a value worked out on the way to the hints and the solution, which print it at `{kept.groups}` (a third argument sets its form: `keep("rate", F(1, 4), "percent")` prints 25%). A label of `key_figure` prints one as well: `"{kept.around} cm"`. Keep every number a step works out, so no step states one typed by hand.
 - **Numbers come from the problem:** a number `check` writes must be in the problem's text, picture or given, or be 0, 1, 2 or a power of ten (1000, 0.01). Work everything else out in the check, never in your head: write `17 * 17 - 8 * 8`, not `225`, and `F("1 3/4")`, not `F(7, 4)`. Mark a fact the problem takes as known with `known(60)`: everything written inside its brackets is marked, as in `known(F(4, 3))`, and a fact marked once is known wherever the check writes it again. So is a number in a line a check writes out for `Network`, `Schedule` or `Election`: give those lines in a given. Otherwise `check_answers.mjs` prints `look` and exits 1, and the page's key says to look again in place of saying every answer was confirmed. The same goes for a number typed on `key_figure` that is not the answer: state it, or `keep` it in the check.
 - **Large numbers:** plain arithmetic is exact only up to 9,007,199,254,740,991, and a whole number past that is refused. Work with `F` from the start (`F(3).pow(40)`, `F(a).mul(b)`), and write a given that large in quotes: `n = "12345678901234567"`.
-- **Math answers** (`show_as = "math"`, `answer` in LaTeX): `P("x")` is a letter and `P(1, -5, 6)` is x² − 5x + 6 (`add`, `sub`, `mul`, `pow`, `at`, `roots()`, `factored()`); `root(12)` is 2√3; `PI` is π. Each stays exact and writes itself one way only (like terms combined and highest power first, fully factored, roots simplified), so state the answer in that form: copy it from the `check gives` message. Factors can be stated in any order. A check may return a list, such as `P(1, -5, 6).roots()`, stated in any order: `answer = "3, 2"`. Text a check joins itself is compared as written, for when the order is the answer. `roots()` gives every real solution or refuses, so none is dropped.
+- **Math answers** (`show_as = "math"`, `answer` in LaTeX): `P("x")` is a letter and `P(1, -5, 6)` is x² − 5x + 6 (`add`, `sub`, `mul`, `pow`, `at`, `roots()`, `factored()`); `root(12)` is 2√3; `PI` is π. Each stays exact. An answer with a letter writes itself one way only (like terms combined and highest power first, fully factored), so state it in that form: copy it from the `check gives` message. A number with roots or π in it is stated in any usual way: see **Roots and π** below. Factors can be stated in any order. A check may return a list, such as `P(1, -5, 6).roots()`, stated in any order: `answer = "3, 2"`. Text a check joins itself is compared as written, for when the order is the answer. `roots()` gives every real solution or refuses, so none is dropped.
 
 ```
 answer = '6x + 6'                                  # Simplify 2(x + 3) + 4x. "2x + 6 + 4x" does not match
@@ -657,6 +657,29 @@ answer = '2\sqrt{3}'                               # the positive solution of x^
 check = 'return root(12);'
 answer = '\frac{9\pi}{2}'                          # the area of a half circle of radius 3
 check = 'return PI.mul(3 * 3).div(2);'
+```
+
+- **Roots and π:** `root(41)` is √41, `root(20, 3)` is the cube root of 20 (any root up to the 60th), and `F(5).pow(F(3, 4))` is the fourth root of 125. They work like fractions (`add`, `sub`, `mul`, `div`, `pow`, `neg`) and the number stays exact, whatever is in it:
+  - two different roots, or π beside a root or itself: `root(41).add(root(26))`, `PI.mul(root(3))`, `PI.pow(2)`;
+  - π or roots under a fraction: `F(10).div(PI.mul(2))` is 5/π, and `F(1).div(root(2).add(root(3)))` is √3 − √2;
+  - the root of a number that has a root in it: `root(F(3).add(root(8)))` is 1 + √2, and `root(F(4).add(root(8)))` stays √(4 + 2√2).
+
+  Every root comes out simplified and like roots combine: `root(16, 3).add(root(54, 3))` is 5∛2. `eq`, `lt`, `gt`, `le`, `ge` and `cmp` compare two of them exactly, with no rounding: `root(10).gt(PI)` is true. `rounded(value, 0.001)` rounds one, `sum(list)` adds a list of them, and `.toNumber()` hands one to `Math`.
+
+  State the answer written out, with nothing left to do, in any usual way. The terms go in any order, and a fraction goes in front or over all: `\frac{8\pi}{3} - 4\sqrt{3}`, `\frac{8\pi - 12\sqrt{3}}{3}` and `\frac{8}{3}\pi - 4\sqrt{3}` all match. So do `∛2` for `\sqrt[3]{2}`, `5^{3/4}` for `\sqrt[4]{125}`, and `5\sqrt{\frac{2}{\pi}}` for `\frac{5\sqrt{2}}{\sqrt{\pi}}`. These do not match: a root with something left to take out (`\sqrt{12}`, `\sqrt[3]{54}`, `\sqrt{3 + 2\sqrt{2}}`), like terms left apart, a fraction not in lowest terms (`\frac{10}{2\pi}`), and a root of a number below the line (`\frac{6}{\sqrt{3}}`).
+
+  The root of a sum is taken apart only where it comes out as square roots. Any other is kept whole: `root(PI.add(3).pow(2))` stays √(9 + 6π + π²). It is still proved to be π + 3 where the two are compared or the answer is stated, so state π + 3. A number with two such roots in it may be refused with `Too close to tell which side of zero ... is on`: work it out without one of them. Dividing by a number with many different roots in it is refused too.
+
+```
+answer = '5 + \sqrt{41} + \sqrt{26}'               # the perimeter of a triangle with sides 5, √41 and √26
+show_as = "math"
+check = 'return root(41).add(root(26)).add(5);'
+answer = '5\sqrt[3]{2}'                            # ∛16 + ∛54. "\sqrt[3]{16} + \sqrt[3]{54}" does not match
+check = 'return root(16, 3).add(root(54, 3));'
+answer = '\frac{5}{\pi}'                           # the radius of a circle 10 cm around. "\frac{10}{2\pi}" does not match
+check = 'return F(10).div(PI.mul(2));'
+answer = '\frac{\sqrt{6} + \sqrt{2}}{4}'           # √(2 + √3) over 2. "\frac{\sqrt{2 + \sqrt{3}}}{2}" does not match
+check = 'return root(F(2).add(root(3))).div(2);'
 ```
 
 - **One polynomial over another** (a rational expression): `div` by a polynomial gives it in lowest terms, with what the top and the bottom share taken out, in one letter or several. `P(1, 0, -9).div(P(1, 5, 6))` is (x − 3)/(x + 2), and `F(1).div(P("x"))` is 1/x. It adds, subtracts, multiplies and divides like a polynomial (`add`, `sub`, `mul`, `div`, `pow`, `at`), so a sum of fractions and a fraction inside a fraction come out as one fraction. Where nothing with a letter is left under it, it is a polynomial again and takes `factored()` and `roots()`. `.top()` and `.bottom()` are its two polynomials, and `.derivative()` is its derivative in lowest terms. State the answer as one fraction in lowest terms, with whole numbers, each of the top and the bottom multiplied out or left in factors: `\frac{7x - 7}{(x + 2)(x - 5)}` and `\frac{7x - 7}{x^2 - 3x - 10}` both match. A fraction with a factor left in, or a sum of fractions, does not. Where the expression has no value is asked of the bottom the problem gives: `P(1, 5, 6).roots()` is −3 and −2.

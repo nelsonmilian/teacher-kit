@@ -88,6 +88,9 @@ P and π multiples write coefficients as \\frac; the decimal form is refused. A 
 
 **Benchmarks:** MA.6.AR.1.1, MA.7.AR.1.1, MA.7.GR.1.4, MA.8.AR.3.3, MA.912.DP.2.3, MA.912.DP.2.8, MA.912.FL.3.1
 
+**Since the audit (2026-12-06):** a number with π states its coefficient as a decimal: `18.75\pi` matches and prints as stated. A decimal coefficient of a letter is as the audit found.
+
+
 ### G33. The constant of integration lands mid-expression
 
 *Confirmed · most sheets on the topic · high school · found by: high-school calculus*
@@ -476,6 +479,9 @@ The plain part prints first and π goes in the numerator; 16π + 64 and (25/4)π
 
 **Benchmarks:** MA.7.GR.1.3, MA.7.GR.1.4, MA.7.GR.2.2
 
+**Fixed on 2026-12-06, after the audit.** A stated answer with π or a root in it is compared by its value, which is exact, and has to be written out. Its terms go in any order and its fraction in front or over all: `16\pi + 64`, `\frac{25}{4}\pi`, `6.25\pi`, `2\pi - 4` and `\frac{\sqrt{5} - 1}{2}` all match, and the key prints each as the pack states it. `\sqrt{12}` is still refused, with `2\sqrt{3}` named.
+
+
 ### G15. Two different irrationals at once (√41 + √26, π√3, π^2, comparing √10 and π)
 
 *Holds in part · common · 8-12 · found by: grade 8 and high-school number, high-school geometry, high-school calculus*
@@ -491,6 +497,9 @@ Exact values hold one root or π at a time, so polygon perimeters on a plane, se
 **Today:** Rounded decimals with Math.sqrt and Math.PI.
 
 **Benchmarks:** MA.8.NSO.1.2, MA.912.GR.3.4, MA.912.GR.6.4, MA.912.C.5.7, MA.912.NSO.1.4
+
+**Fixed on 2026-12-06, after the audit.** `root(41).add(root(26)).add(5)` is `5 + \sqrt{26} + \sqrt{41}`, `PI.mul(root(3))` is `\pi\sqrt{3}`, `PI.pow(2)` is `\pi^2`, and `root(10).gt(PI)` is true. A number is a sum of terms, each a fraction times powers of π and of primes, so two numbers are equal only when their terms are, and one is told from another with no rounding. Like roots combine and every root is simplified. The answer is stated in any order: `5 + \sqrt{41} + \sqrt{26}`.
+
 
 ### G16. Cube roots, nth-root radical form and fractional powers of numbers
 
@@ -508,6 +517,9 @@ Exact values hold one root or π at a time, so polygon perimeters on a plane, se
 
 **Benchmarks:** MA.912.NSO.1.1, MA.912.NSO.1.3, MA.8.NSO.1.7, MA.912.AR.7.1
 
+**Fixed on 2026-12-06, after the audit.** `root(20, 3)` is `\sqrt[3]{20}`, and any root up to the 60th goes the same way. `F(5).pow(F(3, 4))` is `\sqrt[4]{125}`, `root(54, 3)` is `3\sqrt[3]{2}`, `root(16, 3).add(root(54, 3))` is `5\sqrt[3]{2}` and `root(2, 3).mul(root(4, 3))` is 2. A stated root has to have nothing left to take out and be of the lowest kind that will do; `5^{3/4}` stands for `\sqrt[4]{125}`. "The cube root" in a problem's words states the 3.
+
+
 ### G17. A square root of a number that already has a root (substituting an irrational solution back in)
 
 *Holds in part · common · high school · found by: high-school algebra*
@@ -523,6 +535,9 @@ Checking a candidate like (3 - √5)/2 in a radical equation needs root() of a r
 **Today:** Test the sign condition x - 1 ≥ 0 instead.
 
 **Benchmarks:** MA.912.AR.7.1
+
+**Fixed on 2026-12-06, after the audit.** `root()` takes a number that already has a root or π in it. `root(F(3).sub(root(5)).div(2))` is `\frac{-1 + \sqrt{5}}{2}`, `root(F(3).add(root(8)))` is `1 + \sqrt{2}`, and the half-angle value `root(F(2).add(root(3))).div(2)` is `\frac{\sqrt{2} + \sqrt{6}}{4}`. One that does not come out as square roots is kept whole and is a number like any other: `root(F(4).add(root(8)))` is `\sqrt{4 + 2\sqrt{2}}`, and its square is 4 + 2√2. What is left: the root of a sum is taken apart only into square roots. `root(PI.add(3).pow(2))` stays `\sqrt{9 + 6\pi + \pi^2}`. It is still proved to be π + 3 where the two are compared or the answer is stated. A number with two such roots in it can be refused with "Too close to tell which side of zero ... is on".
+
 
 ### G18. Exact answers with π in the denominator (5/π, 1/π, 2/π)
 
@@ -540,6 +555,9 @@ Dividing by a number with π is refused: radius from circumference, turns of a w
 
 **Benchmarks:** MA.912.GR.4.4, MA.912.GR.6.4, MA.912.C.3.10, MA.912.C.5.6
 
+**Fixed on 2026-12-06, after the audit.** `F(10).div(PI.mul(2))` is `\frac{5}{\pi}`, `F(1).div(PI.add(1))` is `\frac{1}{1 + \pi}`, `PI.add(2).div(PI)` is `\frac{2 + \pi}{\pi}` and `F(5).div(PI).add(1)` is `\frac{5 + \pi}{\pi}`. Dividing by roots works too: `F(1).div(root(2).add(root(3)))` is `\sqrt{3} - \sqrt{2}`. The answer is stated as math, so `\dfrac`, spacing and `5/\pi` all match, and `\frac{10}{2\pi}` is refused as not in lowest terms.
+
+
 ### G76. Exact values passed to Math give NaN
 
 *Holds in part · occasional · high school · found by: high-school functions and trigonometry*
@@ -556,6 +574,9 @@ F and root values do not coerce; root has no toNumber(); the NaN error does not 
 
 **Benchmarks:** MA.912.T.1.2, MA.912.T.3.7
 
+**Fixed on 2026-12-06, after the audit.** A root, π and any number made of them has `toNumber()`, as a fraction has: `Math.asin(root(F(1, 2)).toNumber())`. It is in the pack guide. Where the work comes to NaN the message now says that `Math` takes a decimal and names `toNumber()`.
+
+
 ### L09. Exact-arithmetic helpers stop short: sum(), pow() and decimals beside exact values
 
 *Holds in part · occasional · 4-12 · found by: critic, last pass*
@@ -571,6 +592,9 @@ sum() refuses roots, π and polynomials. Roots and π have no pow(), and P.pow s
 **Today:** reduce with .add, repeated .mul, or F("0.4"). A few lines each, which the guide does not mention.
 
 **Benchmarks:** MA.912.NSO.1.4, MA.912.AR.1.10, MA.6.NSO.1.1, MA.4.FR.1.4
+
+**Fixed in part on 2026-12-06, after the audit.** `sum()` adds roots, π and polynomials. Roots and π have `pow`, with whole powers, powers below zero and fractions: `root(2).pow(3)` is `2\sqrt{2}`. `PI.pow(2)` and `root(16, 3)` are numbers the engine holds. Still as the audit found: `P.pow` stops at 20, and a fraction's methods refuse a decimal written in the check, `F(3, 8).lt(0.4)`.
+
 
 ## 3. Answers with structure: equations, inequalities, points, sets and the like
 
@@ -1531,6 +1555,9 @@ Any a/b in text, hints and table cells is stacked, so √3/2 reads as √(3/2).
 **Today:** \\(\\frac{\\sqrt{3}}{2}\\).
 
 **Benchmarks:** MA.912.T.1.1, MA.912.T.2.2
+
+**Fixed on 2026-12-06, after the audit.** Among words, a root over a number is stacked whole: `√3/2`, `5√3/2` and `∛5/2`. A slash after a power is left as typed, so `x^2/3` is no longer set as x to the power 2/3. The reader of a stated answer takes both the same way.
+
 
 ### G35. Rounded decimals and percents lose trailing zeros
 
@@ -3667,6 +3694,9 @@ Polygon names and cube/cubed do not state numbers; a given for them is refused a
 **Today:** known(5) or '5-sided'.
 
 **Benchmarks:** MA.8.GR.1.6, MA.8.NSO.1.7, MA.912.GR.4.4
+
+**Since the audit (2026-12-06):** `cube`, `cubed` and `cubic` state 3 (`cubo`, `cúbica`, `cúbico` in Spanish), so a cube root or a third power draws no `look`. The names of polygons are as the audit found.
+
 
 ### G218. Evaluating a polynomial at an expression, f(a + 1), fails with a misleading error
 

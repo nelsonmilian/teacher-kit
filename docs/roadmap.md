@@ -9,17 +9,19 @@ The gaps themselves are in the audit, [math-coverage-gaps.md](math-coverage-gaps
 - The twelve faults the audit said to fix whatever else is decided.
 - Part 3, answers with a structure, and part 5, standard methods.
 - Rational expressions (G03), the first gap of part 1.
+- Exact numbers with no letter in them (G15 to G18 of part 2): several roots at once, any root, a root inside a root, and π or roots under a fraction. With them, the order and fraction form of an answer with π or a root (G43), an exact value handed to `Math` (G76), and √3/2 among words (G192).
 
-46 of the audit's 263 rows are marked Fixed. 217 are open.
+54 of the audit's 263 rows are marked Fixed. 209 are open.
 
-## Next: algebra and exact numbers (parts 1 and 2, 34 gaps left of 35)
+## Next: algebra and exact numbers (parts 1 and 2, 27 gaps left of 35)
 
-The approach was chosen on 2026-12-06. Two things are done:
+The approach was chosen on 2026-12-06. Three things are done:
 
 - **The library is in the repo, compressed.** See "How the library reaches the command line" below.
 - **Rational expressions (G03) are built**, in the kit's own engine and not on the library. See "What G03 showed" below.
+- **Exact numbers with roots and π (G15 to G18) are built**, in the kit's own engine too. The library checks them in a test. See "What G15 to G18 showed" below.
 
-No answer check calls the library yet, and the page does not load it yet.
+No answer check calls the library yet, and the page does not load it yet. Both gaps built so far were built without it. Whether the rest need it is the open question under "Next step".
 
 The approach:
 
@@ -55,9 +57,34 @@ It never gave a wrong value. It left a factor in: `Cancel` returns (14a² − 6a
 
 So the engine does this itself. It already held exact polynomials in several letters. It now divides one by another: Euclid's steps find what the top and the bottom share, in any number of letters, with exact fractions throughout. On 10,601 fractions in one to four letters, every result had the same value and nothing left to cancel, each proved a second way, and in one letter all 644 compared were the library's own answer. It takes under 1 ms a fraction on average, and the slowest took under 40 ms. It needs no download, so a sheet of rational expressions is checked in a page opened with no network.
 
-What this says about the rest:
+### What G15 to G18 showed
 
-- **The library is sound with one letter and numbers beside it.** That is most of part 2 and much of part 1.
+These four gaps have no letter in them, and the library was to be tried on them first. It gives the right digits and no dependable simplest form:
+
+| Asked of the library | What came back |
+|---|---|
+| Digits of 30 chosen numbers and 5,503 made at random, to 40 places | The same as the engine's, every time |
+| `\sqrt[3]{54}` simplified | `\sqrt[3]{54}`, where the answer is 3∛2 |
+| `\sqrt[3]{16} + \sqrt[3]{54}` | `2\sqrt[3]{2} + \sqrt[3]{54}`, where the answer is 5∛2 |
+| `\frac{\sqrt{2 + \sqrt{3}}}{2}` | As it went in, where the answer is (√6 + √2)/4 |
+| `\sqrt{3 + 2\sqrt{2}}` | `1 + \sqrt{2}` |
+
+So the library could have given digits only, and digits do not prove that two numbers are the same. For digits alone a page would have had to download 5.9 MB.
+
+The engine holds these numbers itself. A number is a sum of terms, and a term is a fraction times powers of π, of primes, and of any sum under a root that does not come out. Roots of different primes are never sums of one another, so two numbers are the same only when their terms are. That makes "equal" exact, and the simplest form the only form: the cube root of 54 is 3 times the cube root of 2 the moment it is made. Dividing clears each root from the bottom by Euclid's steps, as G03 does for letters. Where the root of a sum is kept whole, whether a number is zero is proved by raising to the power, and where even that does not settle it the engine says it cannot tell. It never decides from digits.
+
+The measurements, on numbers made at random from fractions, π and roots, up to three operations deep:
+
+- 5,503 values agreed with the library's digits to 40 places. None disagreed.
+- 10,863 times a root of a square or a cube was proved to be what went in. 27 times, all on numbers three operations deep, the engine said it could not tell. It never said two equal numbers differ.
+- What the engine writes for a number read back as that number, written out, every time.
+- A number takes under 1 ms on average, and the slowest took 15 ms.
+
+The library has a use here after all: `web/test/algebra.test.mjs` has it work thirty of the engine's numbers out another way and compares the digits.
+
+What the two gaps say about the rest:
+
+- **The library is sound with one letter and numbers beside it, as far as values go.** It does not always give the simplest form, with a letter or without one.
 - **With letters beside the main letter it is not complete.** Factoring in two letters (G12) and a formula solved for a letter showed the same in the trial. Each such result has to be proved by the engine before it is used, and where the proof fails the engine has to do the work or say that it cannot.
 - **A gap that is polynomials underneath may not need the library.** Dividing one polynomial by another with a remainder (G55) is one to look at this way first.
 
@@ -86,9 +113,11 @@ A page gets the same release from the CDN. That side is not built.
 
 ### Next step
 
-Take the first gap that needs the library, and build the page's side with it: the engine asks for the library only when a check needs it, the page's worker loads it from the CDN, and the browser test covers both. The gaps of part 2 with no letter in them (two different roots at once, cube roots, a root inside a root, π under a fraction: G15 to G18) are the place to start. With no letter, the library is sound there, and two numbers are compared to 50 digits.
+Three gaps are left in part 2, and each is made of the numbers the engine now holds: a complex number (G06) is two of them, an exact trigonometric value (G07) is one, and a whole-number parameter (G42) is one with a letter beside it. They are the next to try in the engine.
 
-## Then: the rest of the audit (183 open rows)
+**Open, and the owner's to decide:** whether the library still earns its place. It was chosen to work out what the engine's own numbers could not, and both gaps built so far turned out to be within the engine's reach, proved, with no download. The gaps where the library would do work the engine has nothing for are in part 1: trigonometric expressions (G08), derivatives and integrals of functions that are not polynomials (G10), logarithms and e left exact (G13), and a letter in a power (G14). Trying the library on one of those, with the page's side built, would settle it either way. Until then the page's side stays unbuilt and the skills do not carry the library.
+
+## Then: the rest of the audit (182 open rows)
 
 The order among these is not set.
 
@@ -96,7 +125,7 @@ The order among these is not set.
 |---|---|---|
 | 4 | 7 | Answers that are a word, a judgment or a proof |
 | 6 | 11 | One answer, in one form, in one language, for each problem |
-| 7 | 17 | How an answer prints |
+| 7 | 16 | How an answer prints |
 | 8a | 22 | Pictures: graphs on the plane |
 | 8b | 18 | Pictures: geometry diagrams and solids |
 | 8c | 12 | Pictures: data displays |

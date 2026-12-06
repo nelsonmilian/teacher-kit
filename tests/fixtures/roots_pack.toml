@@ -1,0 +1,344 @@
+grade = 912
+benchmarks = ["MA.912.NSO.1.4", "MA.912.NSO.1.1", "MA.912.GR.6.4"]
+
+[title]
+en = "Exact answers with roots and π"
+
+[focus]
+en = "Adds the numbers under two roots, leaves a root that still simplifies, and rounds π away when an exact answer is asked for."
+
+# Each check works with exact numbers: root(41) is √41, root(20, 3) is the cube root of 20 and PI is π. They add,
+# multiply and divide like fractions, two different roots at once, and a stated answer matches when it is the
+# same number, written out with nothing left to simplify.
+[example]
+answer = '5 + \sqrt{41} + \sqrt{26}'
+show_as = "math"
+check = '''
+function side(x, y, toX, toY) { return root((toX - x) * (toX - x) + (toY - y) * (toY - y)); }
+return side(given.ax, given.ay, given.bx, given.by).add(side(given.bx, given.by, given.cx, given.cy)).add(side(given.cx, given.cy, given.ax, given.ay));
+'''
+[example.given]
+ax = 1
+ay = 1
+bx = 6
+by = 1
+cx = 2
+cy = 6
+[example.text]
+en = 'A triangle has corners at ({given.ax}, {given.ay}), ({given.bx}, {given.by}) and ({given.cx}, {given.cy}). Find its perimeter. Give an exact answer.'
+[example.steps]
+en = ['The side along the bottom is 6 - 1 = 5.', 'The other two sides are \(\sqrt{4^2 + 5^2} = \sqrt{41}\) and \(\sqrt{1^2 + 5^2} = \sqrt{26}\).', 'The two roots are different, so they stay as they are: \({}\).']
+
+[[problem]]
+id = "perimeter"
+level = "practice"
+form = "direct"
+trap = '''
+// adds the numbers under the two roots
+var across = (given.bx - given.cx) * (given.bx - given.cx) + (given.by - given.cy) * (given.by - given.cy);
+var up = (given.cx - given.ax) * (given.cx - given.ax) + (given.cy - given.ay) * (given.cy - given.ay);
+return root(across + up).add(given.bx - given.ax);
+'''
+answer = '4 + 3\sqrt{2} + \sqrt{10}'
+show_as = "math"
+check = '''
+function side(x, y, toX, toY) { return root((toX - x) * (toX - x) + (toY - y) * (toY - y)); }
+return side(given.ax, given.ay, given.bx, given.by).add(side(given.bx, given.by, given.cx, given.cy)).add(side(given.cx, given.cy, given.ax, given.ay));
+'''
+[problem.given]
+ax = 1
+ay = 2
+bx = 5
+by = 2
+cx = 2
+cy = 5
+[problem.text]
+en = 'A triangle has corners at ({given.ax}, {given.ay}), ({given.bx}, {given.by}) and ({given.cx}, {given.cy}). Find its perimeter. Give an exact answer in simplest form.'
+[problem.hints]
+en = ["One side runs straight across. How long is it?", "Use the distance formula for the other two.", "Can either root be simplified? Can the two be added?"]
+[problem.solution]
+en = ['The side straight across is 5 - 1 = 4.', 'The others are \(\sqrt{3^2 + 3^2} = \sqrt{18} = 3\sqrt{2}\) and \(\sqrt{1^2 + 3^2} = \sqrt{10}\).', 'Different roots do not add, so the perimeter is \({}\).']
+[problem.work]
+en = "Find each side, simplify each root, then add."
+
+[[problem]]
+id = "unlike"
+level = "practice"
+form = "mistake"
+trap = 'return root(given.a + given.b);'   # adds the numbers under the roots
+answer = '2\sqrt{3} + 5\sqrt{2}'
+show_as = "math"
+check = 'return root(given.a).add(root(given.b));'
+[problem.given]
+a = 12
+b = 50
+[problem.text]
+en = 'Mia added \(\sqrt{{given.a}} + \sqrt{{given.b}}\) and got \(\sqrt{62}\). She added the numbers under the roots. Write the correct sum in simplest form.'
+[problem.hints]
+en = ["Is the root of a sum the sum of the roots? Try it with 9 and 16.", "Simplify each root on its own.", "Are the two roots that are left the same kind?"]
+[problem.solution]
+en = ['\(\sqrt{12} = 2\sqrt{3}\) and \(\sqrt{50} = 5\sqrt{2}\).', 'A root of 3 and a root of 2 do not combine, so the sum is \({}\).']
+[problem.work]
+en = "Simplify each root, then see whether they combine."
+
+[[problem]]
+id = "cube"
+level = "practice"
+form = "direct"
+trap = 'return root(given.a + given.b, 3);'   # adds the numbers under the roots
+answer = '5\sqrt[3]{2}'
+show_as = "math"
+check = 'return root(given.a, 3).add(root(given.b, 3));'
+[problem.given]
+a = 16
+b = 54
+[problem.text]
+en = 'Simplify \(\sqrt[3]{{given.a}} + \sqrt[3]{{given.b}}\).'
+[problem.hints]
+en = ["Which cube goes into 16? Which goes into 54?", "Take each cube out in front of its root.", "Now the two roots are the same kind."]
+[problem.solution]
+en = ['\(\sqrt[3]{16} = \sqrt[3]{8 \cdot 2} = 2\sqrt[3]{2}\) and \(\sqrt[3]{54} = \sqrt[3]{27 \cdot 2} = 3\sqrt[3]{2}\).', 'Two of them and three of them make \({}\).']
+[problem.work]
+en = "Take the cube out of each root, then add."
+
+[[problem]]
+id = "power"
+level = "practice"
+form = "backwards"
+trap = 'return F(given.base).pow(F(given.bottom, given.top));'   # turns the fraction over
+answer = '\sqrt[4]{125}'
+show_as = "math"
+check = 'return F(given.base).pow(F(given.top, given.bottom));'
+[problem.given]
+base = 5
+top = 3
+bottom = 4
+[problem.text]
+en = 'Write \({given.base}^{{given.top}/{given.bottom}}\) as one root of a whole number.'
+[problem.hints]
+en = ["Which part of the power is the root?", "The bottom of the fraction says which root.", "The top says what power goes under it."]
+[problem.solution]
+en = ['The bottom of the fraction is the root and the top is the power: \(5^{3/4} = \sqrt[4]{5^3}\).', 'That is \({}\).']
+[problem.work]
+en = "The bottom of the power is the root. The top is the power under it."
+
+[[problem]]
+id = "whole"
+level = "practice"
+form = "direct"
+answer = "8"
+check = 'return F(given.base).pow(F(given.top, given.bottom));'
+[problem.given]
+base = 16
+top = 3
+bottom = 4
+[problem.text]
+en = 'What is \({given.base}^{{given.top}/{given.bottom}}\)?'
+[problem.hints]
+en = ["Take the root first.", "Which number times itself four times is 16?", "Then raise it to the power on top."]
+[problem.solution]
+en = ['The fourth root of 16 is 2.', '2 to the power 3 is {}.']
+[problem.work]
+en = "Take the root, then the power."
+
+[[problem]]
+id = "order"
+level = "practice"
+form = "compare"
+answer = '3.14, \pi, \frac{22}{7}, \sqrt{10}'
+show_as = "math"
+check = '''
+var numbers = [PI, root(given.under), F(given.top, given.bottom), F(given.decimal)];
+numbers.sort(function (a, b) { return a.cmp(b); });
+return Ordered(numbers);
+'''
+[problem.given]
+under = 10
+top = 22
+bottom = 7
+decimal = "3.14"
+[problem.text]
+en = 'Put these in order from least to greatest: \(\pi\), \(\sqrt{{given.under}}\), \(\frac{{given.top}}{{given.bottom}}\) and {given.decimal}.'
+[problem.hints]
+en = ["Write each to four decimal places.", "π starts 3.1415 and 22 over 7 starts 3.1428.", "Which whole number squared is just under 10?"]
+[problem.solution]
+en = ['To four places they are 3.1416, 3.1623, 3.1429 and 3.1400.', 'From least to greatest: \({}\).']
+[problem.work]
+en = "Write each as a decimal, then order them."
+
+[[problem]]
+id = "cone"
+level = "practice"
+form = "direct"
+trap = 'return PI.mul(given.r).mul(given.h);'   # uses the height in place of the slant
+answer = '3\pi\sqrt{34}'
+show_as = "math"
+check = 'return PI.mul(given.r).mul(root(given.r * given.r + given.h * given.h));'
+[problem.given]
+r = 3
+h = 5
+[problem.text]
+en = 'A cone has radius {given.r} cm and height {given.h} cm. The area of its curved side is π times the radius times the slant height. Find that area. Give an exact answer.'
+[problem.hints]
+en = ["The slant height is not the height.", "The radius, the height and the slant make a right triangle.", "Leave the root and π as they are."]
+[problem.solution]
+en = ['The slant height is \(\sqrt{3^2 + 5^2} = \sqrt{34}\).', 'The area is \(\pi \cdot 3 \cdot \sqrt{34}\), which is \({}\) square centimeters.']
+[problem.work]
+en = "Find the slant height, then multiply."
+
+[[problem]]
+id = "radius"
+level = "practice"
+form = "backwards"
+trap = 'return F(given.around).div(PI);'   # divides by π and not by 2π
+answer = '\frac{5}{\pi}'
+show_as = "math"
+check = 'return F(given.around).div(PI.mul(2));'
+[problem.given]
+around = 10
+[problem.text]
+en = 'A circle is {given.around} cm around. Find its radius. Give an exact answer.'
+[problem.hints]
+en = ["Which formula joins the distance around and the radius?", "The distance around is 2 times π times the radius.", "Divide, and leave π in the answer."]
+[problem.solution]
+en = ['\(2\pi r = 10\), so \(r = \dfrac{10}{2\pi}\).', 'In lowest terms that is \({}\) centimeters.']
+[problem.work]
+en = "Write the formula, then divide by what multiplies the radius."
+
+[[problem]]
+id = "pool"
+level = "stretch"
+form = "backwards"
+answer = '5\sqrt{\frac{2}{\pi}}'
+show_as = "math"
+check = 'return root(F(given.area).div(PI));'
+[problem.given]
+area = 50
+[problem.text]
+en = 'A round pool covers {given.area} square meters. Find its radius. Give an exact answer in simplest form.'
+[problem.hints]
+en = ["The area is π times the radius squared.", "Divide by π, then take the square root.", "Which square goes into 50?"]
+[problem.solution]
+en = ['\(\pi r^2 = 50\), so \(r = \sqrt{\dfrac{50}{\pi}}\).', '50 is 25 times 2, and the root of 25 is 5, so \(r\) is \({}\) meters.']
+[problem.work]
+en = "Divide the area by π, take the root, then simplify."
+
+[[problem]]
+id = "edge"
+level = "stretch"
+form = "compare"
+answer = '\frac{\pi + 2}{\pi}'
+show_as = "math"
+check = '''
+var curved = PI.mul(given.r), whole = curved.add(2 * given.r);
+return whole.div(curved);
+'''
+[problem.given]
+r = 6
+[problem.text]
+en = 'A half circle of card has radius {given.r} cm. How many times as long as its curved edge is its whole edge? Give an exact answer.'
+[problem.hints]
+en = ["How long is the curved edge of a half circle?", "The whole edge is the curved edge and the straight one.", "Divide, then take out what the top and the bottom share."]
+[problem.solution]
+en = ['The curved edge is \(6\pi\) and the straight edge is 12, so the whole edge is \(6\pi + 12\).', 'Divided by \(6\pi\), with the 6 taken out, that is \({}\).']
+[problem.work]
+en = "Find the two lengths, divide, then simplify."
+
+[[problem]]
+id = "segment"
+level = "stretch"
+form = "direct"
+trap = 'return PI.mul(given.r * given.r).mul(F(given.angle, known(360)));'   # the whole sector, with the triangle left in
+answer = '\frac{8\pi}{3} - 4\sqrt{3}'
+show_as = "math"
+check = '''
+var sector = PI.mul(given.r * given.r).mul(F(given.angle, known(360)));
+// Two sides of 4 with 60° between them: all three sides are 4, and such a triangle's area is √3 over 4 of its side squared.
+var triangle = root(known(3)).div(known(4)).mul(given.r * given.r);
+return sector.sub(triangle);
+'''
+[problem.given]
+r = 4
+angle = 60
+[problem.text]
+en = 'A circle has radius {given.r} cm. A chord joins the ends of two radii that are {given.angle}° apart. Find the area between the chord and the arc. Give an exact answer.'
+[problem.hints]
+en = ["Which two shapes can you find the area of?", "The slice is a sixth of the circle.", "What kind of triangle has two sides of 4 with 60° between them?"]
+[problem.solution]
+en = ['The slice is \(\dfrac{60}{360}\) of the circle: \(\dfrac{16\pi}{6} = \dfrac{8\pi}{3}\).', 'The triangle has three sides of 4, so its area is \(\dfrac{\sqrt{3}}{4} \cdot 16 = 4\sqrt{3}\).', 'The slice less the triangle is \({}\) square centimeters.']
+[problem.work]
+en = "Find the slice, find the triangle, then subtract."
+
+[[problem]]
+id = "inside"
+level = "stretch"
+form = "direct"
+answer = '1 + \sqrt{2}'
+show_as = "math"
+check = 'return root(F(given.a).add(root(given.c).mul(given.b)));'
+[problem.given]
+a = 3
+b = 2
+c = 2
+[problem.text]
+en = 'Simplify \(\sqrt{{given.a} + {given.b}\sqrt{{given.c}}}\).'
+[problem.hints]
+en = ['Could it be a number plus a root, squared?', 'Square \(a + b\sqrt{2}\) and match the two parts.', 'Try a = 1 and b = 1.']
+[problem.solution]
+en = ['\((1 + \sqrt{2})^2 = 1 + 2\sqrt{2} + 2 = 3 + 2\sqrt{2}\).', 'So the root is \({}\).']
+[problem.work]
+en = "Look for a number plus a root whose square it is."
+
+[[problem]]
+id = "below"
+level = "challenge"
+form = "direct"
+answer = '\frac{3\sqrt{2} + 2\sqrt{3} - \sqrt{30}}{2}'
+show_as = "math"
+check = 'return F(given.top).div(root(given.a).add(root(given.b)).add(root(given.c)));'
+cross_check = '''
+// By hand: times √2 + √3 − √5 above and below. Below, (√2 + √3)² − 5 is 2√6.
+var top = root(given.a).add(root(given.b)).sub(root(given.c)).mul(given.top);
+return top.div(root(given.a * given.b).mul(2));
+'''
+[problem.given]
+top = 6
+a = 2
+b = 3
+c = 5
+[problem.text]
+en = 'Write \(\dfrac{{given.top}}{\sqrt{{given.a}} + \sqrt{{given.b}} + \sqrt{{given.c}}}\) with no root below the line.'
+[problem.hints]
+en = ['Group two of the roots and treat them as one number.', 'Multiply above and below by \(\sqrt{2} + \sqrt{3} - \sqrt{5}\).', 'One root is left below. Multiply above and below by it.']
+[problem.solution]
+en = ['Multiply above and below by \(\sqrt{2} + \sqrt{3} - \sqrt{5}\). Below is \((\sqrt{2} + \sqrt{3})^2 - 5 = 2\sqrt{6}\).', 'Now multiply above and below by \(\sqrt{6}\): \(\dfrac{6\sqrt{6}(\sqrt{2} + \sqrt{3} - \sqrt{5})}{12}\).', 'Multiplied out and simplified, that is \({}\).']
+[problem.work]
+en = "Clear two roots at once, then the one that is left."
+
+[[problem]]
+id = "octagon"
+level = "challenge"
+form = "direct"
+answer = '2\sqrt{2 - \sqrt{2}}'
+show_as = "math"
+check = '''
+// The law of cosines, with two sides of r and 45° between them. The cosine of 45° is √2 over 2.
+var both = 2 * given.r * given.r;
+return root(F(both).sub(root(2).div(2).mul(both)));
+'''
+cross_check = '''
+// With coordinates: one corner at (r, 0), the next at r(√2/2, √2/2).
+var along = root(2).div(2).mul(given.r);
+return root(F(given.r).sub(along).pow(2).add(along.pow(2)));
+'''
+[problem.given]
+r = 2
+angle = 45
+[problem.text]
+en = 'A regular octagon has its eight corners on a circle of radius {given.r} cm, so two corners next to each other are {given.angle}° apart at the center. Find the length of one side. Give an exact answer.'
+[problem.hints]
+en = ['Draw the two radii to the ends of one side.', 'You know two sides of that triangle and the angle between them.', 'The cosine of 45° is \(\dfrac{\sqrt{2}}{2}\).']
+[problem.solution]
+en = ['By the law of cosines the side squared is \(2^2 + 2^2 - 2 \cdot 2 \cdot 2 \cdot \dfrac{\sqrt{2}}{2} = 8 - 4\sqrt{2}\).', 'So the side is \(\sqrt{8 - 4\sqrt{2}}\). A 4 comes out as 2: \({}\) centimeters.']
+[problem.work]
+en = "Use the law of cosines, then take what you can out of the root."
