@@ -1,0 +1,267 @@
+grade = 912
+benchmarks = ["MA.912.AR.1.8"]
+
+[title]
+en = "One polynomial over another, in lowest terms"
+
+[focus]
+en = "Cancels terms that are added, adds fractions by adding the tops and the bottoms, and leaves answers unsimplified."
+
+# Each check works with one polynomial over another: P(...).div(P(...)). The engine takes out what the top and the
+# bottom share, and a stated answer matches when it is the same fraction, written in lowest terms.
+[example]
+answer = '\frac{x + 4}{x + 3}'
+show_as = "math"
+check = 'return P(1, 0, -given.square).div(P(1, -given.middle, -given.last));'
+[example.given]
+square = 16
+middle = 1
+last = 12
+[example.text]
+en = 'Simplify \(\dfrac{x^2 - {given.square}}{x^2 - x - {given.last}}\). The middle term of the bottom is {given.middle} times x.'
+[example.steps]
+en = ['Factor the top and the bottom: \(\dfrac{(x - 4)(x + 4)}{(x - 4)(x + 3)}\).', 'Both have the factor \(x - 4\). Take it out: \({}\).']
+
+[[problem]]
+id = "simplify"
+level = "practice"
+form = "direct"
+trap = 'return P(-given.square).div(P(given.middle, given.last));'   # crosses out the two x^2 terms
+answer = '\frac{x - 3}{x + 2}'
+show_as = "math"
+check = 'return P(1, 0, -given.square).div(P(1, given.middle, given.last));'
+[problem.given]
+square = 9
+middle = 5
+last = 6
+[problem.text]
+en = 'Simplify \(\dfrac{x^2 - {given.square}}{x^2 + {given.middle}x + {given.last}}\).'
+[problem.hints]
+en = ["Can you cancel things that are added?", "Factor the top and the bottom first.", "Which factor do they share?"]
+[problem.solution]
+en = ['Factor: \(\dfrac{(x - 3)(x + 3)}{(x + 2)(x + 3)}\).', 'Take out the factor they share: \({}\).']
+[problem.work]
+en = "Factor the top and the bottom, then take out what they share."
+
+[[problem]]
+id = "add"
+level = "practice"
+form = "mistake"
+trap = '''
+var x = P("x");
+return F(given.a + given.b).div(x.add(given.p).add(x.sub(given.q)));   // adds the tops and adds the bottoms
+'''
+answer = '\frac{7x - 7}{(x + 2)(x - 5)}'
+show_as = "math"
+check = '''
+var x = P("x");
+return F(given.a).div(x.add(given.p)).add(F(given.b).div(x.sub(given.q)));
+'''
+[problem.given]
+a = 3
+p = 2
+b = 4
+q = 5
+[problem.text]
+en = 'Ana added \(\dfrac{{given.a}}{x + {given.p}} + \dfrac{{given.b}}{x - {given.q}}\) and got \(\dfrac{7}{2x - 3}\). She added the tops and added the bottoms. Write the correct sum as one fraction.'
+[problem.hints]
+en = ["Do the two fractions have the same bottom?", "Give each the bottom of the other as well.", "Then add the tops."]
+[problem.solution]
+en = ['The common bottom is \((x + 2)(x - 5)\).', 'The tops become \(3(x - 5) + 4(x + 2) = 7x - 7\), so the sum is \({}\).']
+[problem.work]
+en = "Write both fractions over one bottom, then add the tops."
+
+[[problem]]
+id = "multiply"
+level = "practice"
+form = "direct"
+answer = '2x^2 - 4x'
+show_as = "math"
+check = '''
+var x = P("x");
+return x.pow(2).sub(given.square).div(x.mul(given.under)).mul(x.pow(2).mul(given.over).div(x.add(given.root)));
+'''
+[problem.given]
+square = 4
+under = 3
+over = 6
+root = 2
+[problem.text]
+en = 'Multiply \(\dfrac{x^2 - {given.square}}{{given.under}x} \cdot \dfrac{{given.over}x^2}{x + {given.root}}\) and simplify. Multiply out what is left.'
+[problem.hints]
+en = ["Factor before you multiply.", "What do a top and a bottom share?", "Nothing is left on the bottom."]
+[problem.solution]
+en = ['Factor and take out what is shared: \(\dfrac{(x - 2)(x + 2)}{3x} \cdot \dfrac{6x^2}{x + 2} = 2x(x - 2)\).', 'Multiplied out, that is \({}\).']
+[problem.work]
+en = "Factor, take out what is shared, then multiply."
+
+[[problem]]
+id = "divide"
+level = "stretch"
+form = "direct"
+answer = '\frac{x(x - 1)}{2}'
+show_as = "math"
+check = '''
+var x = P("x");
+return x.pow(2).sub(given.one).div(x.mul(given.four)).div(x.add(given.one).div(x.pow(2).mul(given.two)));
+'''
+[problem.given]
+one = 1
+four = 4
+two = 2
+[problem.text]
+en = 'Divide \(\dfrac{x^2 - {given.one}}{{given.four}x} \div \dfrac{x + {given.one}}{{given.two}x^2}\) and simplify.'
+[problem.hints]
+en = ["How do you divide by a fraction?", "Turn the second fraction over and multiply.", "Then take out what is shared."]
+[problem.solution]
+en = ['Turn the second fraction over: \(\dfrac{(x - 1)(x + 1)}{4x} \cdot \dfrac{2x^2}{x + 1}\).', 'Take out \(x + 1\), \(x\) and 2: \({}\).']
+[problem.work]
+en = "Turn the second fraction over, multiply, then simplify."
+
+[[problem]]
+id = "stacked"
+level = "stretch"
+form = "direct"
+answer = '\frac{x}{x - 2}'
+show_as = "math"
+check = '''
+var x = P("x");
+return F(given.one).add(F(given.two).div(x)).div(F(given.one).sub(F(given.four).div(x.pow(2))));
+'''
+[problem.given]
+one = 1
+two = 2
+four = 4
+[problem.text]
+en = 'Simplify \(\dfrac{{given.one} + \dfrac{{given.two}}{x}}{{given.one} - \dfrac{{given.four}}{x^2}}\).'
+[problem.hints]
+en = ["Write the top as one fraction.", "Write the bottom as one fraction.", "Then divide the first by the second."]
+[problem.solution]
+en = ['The top is \(\dfrac{x + 2}{x}\) and the bottom is \(\dfrac{x^2 - 4}{x^2}\).', 'Dividing gives \(\dfrac{x(x + 2)}{(x - 2)(x + 2)}\), which is \({}\).']
+[problem.work]
+en = "Make the top one fraction and the bottom one fraction, then divide."
+
+[[problem]]
+id = "letters"
+level = "stretch"
+form = "direct"
+answer = '\frac{3ab}{2a + 3b}'
+show_as = "math"
+check = '''
+var a = P("a"), b = P("b");
+var top = a.pow(2).mul(b).mul(given.six).sub(a.mul(b.pow(2)).mul(given.nine));
+return top.div(a.pow(2).mul(given.four).sub(b.pow(2).mul(given.nine)));
+'''
+[problem.given]
+six = 6
+nine = 9
+four = 4
+[problem.text]
+en = 'Simplify \(\dfrac{{given.six}a^2b - {given.nine}ab^2}{{given.four}a^2 - {given.nine}b^2}\).'
+[problem.hints]
+en = ["What goes into both terms of the top?", "The bottom is a difference of two squares.", "Which factor do they share?"]
+[problem.solution]
+en = ['Factor: \(\dfrac{3ab(2a - 3b)}{(2a - 3b)(2a + 3b)}\).', 'Take out \(2a - 3b\): \({}\).']
+[problem.work]
+en = "Factor the top and the bottom, then take out what they share."
+
+[[problem]]
+id = "value"
+level = "practice"
+form = "direct"
+answer = "3/5"
+check = '''
+var x = P("x");
+return x.add(given.five).div(x.pow(2).sub(given.one)).at(given.at);
+'''
+[problem.given]
+five = 5
+one = 1
+at = 4
+[problem.text]
+en = 'What is \(\dfrac{x + {given.five}}{x^2 - {given.one}}\) when x is {given.at}? Give a fraction in simplest form.'
+[problem.hints]
+en = ["Put the number in for x on the top.", "Put it in on the bottom.", "Simplify the fraction."]
+[problem.solution]
+en = ['The top is 4 + 5 = 9 and the bottom is 16 - 1 = 15.', 'So the value is {}.']
+[problem.work]
+en = "Work out the top, work out the bottom, then simplify."
+
+[[problem]]
+id = "inverse"
+level = "stretch"
+form = "backwards"
+answer = 'f^{-1}(x) = \frac{4x + 2}{3 - x}'
+show_as = "math"
+check = '''
+// Swap the letters in y = (3x - 2)/(x + 4), and solve for y.
+var x = P("x"), y = P("y");
+return Equation(x, y.mul(given.a).sub(given.b).div(y.add(given.c))).solvedFor("y", "f^{-1}(x)");
+'''
+[problem.given]
+a = 3
+b = 2
+c = 4
+[problem.text]
+en = 'Find the inverse of \(f(x) = \dfrac{{given.a}x - {given.b}}{x + {given.c}}\).'
+[problem.hints]
+en = ["Write y for f(x), then swap x and y.", "Multiply both sides by the bottom.", "Put every term with y on one side."]
+[problem.solution]
+en = ['Swap the letters: \(x = \dfrac{3y - 2}{y + 4}\), so \(xy + 4x = 3y - 2\).', 'Collect y: \(y(x - 3) = -4x - 2\), so \({}\).']
+[problem.work]
+en = "Swap x and y, clear the fraction, then solve for y."
+
+[[problem]]
+id = "formula"
+level = "challenge"
+form = "backwards"
+answer = 'q = \frac{fp}{p - f}'
+show_as = "math"
+check = '''
+var p = P("p"), q = P("q"), f = P("f");
+return Equation(F(given.one).div(p).add(F(given.one).div(q)), F(given.one).div(f)).solvedFor("q");
+'''
+cross_check = '''
+// 1/q is 1/f - 1/p, and q is one over that.
+var p = P("p"), f = P("f");
+return Equation("q", F(given.one).div(F(given.one).div(f).sub(F(given.one).div(p))));
+'''
+[problem.given]
+one = 1
+[problem.text]
+en = 'A lens obeys \(\dfrac{{given.one}}{p} + \dfrac{{given.one}}{q} = \dfrac{{given.one}}{f}\). Solve for q.'
+[problem.hints]
+en = ["Get the term with q alone on one side.", "Write the other side as one fraction.", "Turn both sides over."]
+[problem.solution]
+en = ['Take \(\dfrac{1}{p}\) from both sides: \(\dfrac{1}{q} = \dfrac{1}{f} - \dfrac{1}{p} = \dfrac{p - f}{fp}\).', 'Turn both sides over: \({}\).']
+[problem.work]
+en = "Get 1/q alone, make the other side one fraction, then turn both over."
+
+[[problem]]
+id = "slope"
+level = "challenge"
+form = "direct"
+answer = '\frac{-2x^2 - 2x + 6}{(x^2 + 3)^2}'
+show_as = "math"
+check = '''
+var x = P("x");
+return x.mul(given.a).add(given.b).div(x.pow(2).add(given.c)).derivative();
+'''
+cross_check = '''
+// From the definition: the change over a step h, with what cancels taken out, and then h = 0.
+var x = P("x"), h = P("h");
+var f = x.mul(given.a).add(given.b).div(x.pow(2).add(given.c));
+return f.at({ x: x.add(h) }).sub(f).div(h).at({ x: x, h: 0 });
+'''
+[problem.given]
+a = 2
+b = 1
+c = 3
+[problem.text]
+en = 'Find the derivative of \(\dfrac{{given.a}x + {given.b}}{x^2 + {given.c}}\).'
+[problem.hints]
+en = ["Which rule is for one function over another?", "Bottom times the top's derivative, minus top times the bottom's derivative.", "All over the bottom squared."]
+[problem.solution]
+en = ['By the quotient rule the top is \(2(x^2 + 3) - (2x + 1)(2x) = -2x^2 - 2x + 6\).', 'Over the bottom squared: \({}\).']
+[problem.work]
+en = "Use the quotient rule, then multiply out the top."

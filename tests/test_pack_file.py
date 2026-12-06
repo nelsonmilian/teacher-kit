@@ -2114,6 +2114,60 @@ def test_a_logarithm_that_is_not_a_fraction_is_refused_and_not_handed_back_as_a_
     assert "check could not be used. log base 3 of 240 is not a fraction. For a decimal, round it: rounded(Math.log(240) / Math.log(3), 0.001)." in done.stdout, done.stdout
 
 
+RATIONAL = Path(__file__).resolve().parent / "fixtures" / "rational_pack.toml"
+
+
+def test_the_answer_checker_confirms_one_polynomial_over_another_in_lowest_terms(tmp_path):
+    # Simplify, add, multiply, divide, a fraction inside a fraction, two letters, a value, an inverse, a formula solved
+    # for a letter under a fraction, and a derivative. Each check divides one polynomial by another, and the engine
+    # takes out what the top and the bottom share.
+    done = checked(RATIONAL)
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert "11 of 11 answers confirmed." in done.stdout and "look" not in done.stdout, done.stdout
+    # A gap gives an answer of the same kind, and a different one.
+    for line in (r"  ok    simplify   (the gap gives \frac{-9}{5x + 6})", r"  ok    add   (the gap gives \frac{7}{2x - 3})"):
+        assert line in done.stdout, (line, done.stdout)
+
+
+@pytest.mark.parametrize("stated, wrong, message", [
+    # The same value with a factor left in the top and the bottom is not in lowest terms.
+    (r"answer = '\frac{x - 3}{x + 2}'", r"answer = '\frac{x^2 - 9}{x^2 + 5x + 6}'", r"The pack states \frac{x^2 - 9}{x^2 + 5x + 6} but check gives \frac{x - 3}{x + 2}."),
+    (r"answer = '\frac{x - 3}{x + 2}'", r"answer = '\frac{2x - 6}{2x + 4}'", r"but check gives \frac{x - 3}{x + 2}."),
+    (r"answer = '\frac{x - 3}{x + 2}'", r"answer = '1 - \frac{5}{x + 2}'", r"but check gives \frac{x - 3}{x + 2}."),
+    # The sum of two fractions is one fraction, and not the two left as they were.
+    (r"answer = '\frac{7x - 7}{(x + 2)(x - 5)}'", r"answer = '\frac{3}{x + 2} + \frac{4}{x - 5}'", r"but check gives \frac{7x - 7}{x^2 - 3x - 10}."),
+    (r"answer = '\frac{7x - 7}{(x + 2)(x - 5)}'", r"answer = '\frac{7}{2x - 3}'", r"The pack states \frac{7}{2x - 3} but check gives"),
+    # A factor that two letters share is found: the answer with it left in is refused.
+    (r"answer = '\frac{3ab}{2a + 3b}'", r"answer = '\frac{6a^2b - 9ab^2}{4a^2 - 9b^2}'", r"but check gives \frac{3ab}{2a + 3b}."),
+    (r"answer = '\frac{x}{x - 2}'", r"answer = '\frac{x}{x + 2}'", r"The pack states \frac{x}{x + 2} but check gives \frac{x}{x - 2}."),
+    (r"answer = 'f^{-1}(x) = \frac{4x + 2}{3 - x}'", r"answer = 'f^{-1}(x) = \frac{4x + 2}{x - 3}'", r"but check gives f^{-1}(x) = \frac{-4x - 2}{x - 3}."),
+    (r"answer = 'q = \frac{fp}{p - f}'", r"answer = 'q = \frac{fp}{p + f}'", "The pack states"),
+])
+def test_one_polynomial_over_another_that_is_stated_wrong_or_not_in_lowest_terms_is_not_confirmed(tmp_path, stated, wrong, message):
+    body = RATIONAL.read_text(encoding="utf-8")
+    assert body.count(stated) == 1, stated
+    done = checked(write(tmp_path, body.replace(stated, wrong)))
+    assert done.returncode == 1 and message in done.stdout, done.stdout
+
+
+@pytest.mark.parametrize("stated, other", [
+    # Each of these says the same answer another usual way, and is confirmed as it is written.
+    (r"answer = '\frac{x - 3}{x + 2}'", r"answer = '\dfrac{x-3}{x+2}'"),
+    (r"answer = '\frac{x - 3}{x + 2}'", r"answer = '\frac{3 - x}{-x - 2}'"),
+    (r"answer = '\frac{7x - 7}{(x + 2)(x - 5)}'", r"answer = '\frac{7x - 7}{x^2 - 3x - 10}'"),
+    (r"answer = '\frac{7x - 7}{(x + 2)(x - 5)}'", r"answer = '\frac{7(x - 1)}{(x - 5)(x + 2)}'"),
+    (r"answer = '\frac{x(x - 1)}{2}'", r"answer = '\frac{x^2 - x}{2}'"),
+    (r"answer = '\frac{-2x^2 - 2x + 6}{(x^2 + 3)^2}'", r"answer = '\frac{-2x^2 - 2x + 6}{x^4 + 6x^2 + 9}'"),
+    (r"answer = '\frac{-2x^2 - 2x + 6}{(x^2 + 3)^2}'", r"answer = '-\frac{2x^2 + 2x - 6}{(x^2 + 3)^2}'"),
+    (r"answer = 'f^{-1}(x) = \frac{4x + 2}{3 - x}'", r"answer = 'f^{-1}(x) = -\frac{4x + 2}{x - 3}'"),
+])
+def test_one_polynomial_over_another_is_confirmed_however_its_lowest_terms_are_written(tmp_path, stated, other):
+    body = RATIONAL.read_text(encoding="utf-8")
+    assert body.count(stated) == 1, stated
+    done = checked(write(tmp_path, body.replace(stated, other)))
+    assert done.returncode == 0 and "11 of 11 answers confirmed." in done.stdout, done.stdout
+
+
 ANSWERS = Path(__file__).resolve().parent / "fixtures" / "answers_pack.toml"
 
 

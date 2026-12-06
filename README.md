@@ -121,4 +121,4 @@ Remove names and identifying details before sharing student work with your AI as
 
 Teachers can share classroom examples or report problems without writing code. Contributors can improve prompts, samples, and teaching methods or propose another subject or standards framework. [Contributor guide](CONTRIBUTING.md) · [Terminal installation](CONTRIBUTING.md#install-from-a-terminal)
 
-Nelson Milian built Teacher Kit with Claude Code and Codex. The code is MIT licensed. Reference data and third-party material have their own notices. [License](LICENSE) · [Reference notices](reference/NOTICE.md)
+Nelson Milian built Teacher Kit with Claude Code and Codex. The code is MIT licensed. Reference data and third-party material have their own notices. [License](LICENSE) · [Reference notices](reference/NOTICE.md) · [Carried library](web/vendor/README.md)

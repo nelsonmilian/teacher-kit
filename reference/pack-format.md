@@ -659,6 +659,20 @@ answer = '\frac{9\pi}{2}'                          # the area of a half circle o
 check = 'return PI.mul(3 * 3).div(2);'
 ```
 
+- **One polynomial over another** (a rational expression): `div` by a polynomial gives it in lowest terms, with what the top and the bottom share taken out, in one letter or several. `P(1, 0, -9).div(P(1, 5, 6))` is (x − 3)/(x + 2), and `F(1).div(P("x"))` is 1/x. It adds, subtracts, multiplies and divides like a polynomial (`add`, `sub`, `mul`, `div`, `pow`, `at`), so a sum of fractions and a fraction inside a fraction come out as one fraction. Where nothing with a letter is left under it, it is a polynomial again and takes `factored()` and `roots()`. `.top()` and `.bottom()` are its two polynomials, and `.derivative()` is its derivative in lowest terms. State the answer as one fraction in lowest terms, with whole numbers, each of the top and the bottom multiplied out or left in factors: `\frac{7x - 7}{(x + 2)(x - 5)}` and `\frac{7x - 7}{x^2 - 3x - 10}` both match. A fraction with a factor left in, or a sum of fractions, does not. Where the expression has no value is asked of the bottom the problem gives: `P(1, 5, 6).roots()` is −3 and −2.
+
+```
+answer = '\frac{x - 3}{x + 2}'                     # Simplify (x^2 - 9)/(x^2 + 5x + 6). "\frac{2x - 6}{2x + 4}" does not match
+show_as = "math"
+check = 'return P(1, 0, -given.square).div(P(1, given.middle, given.last));'
+answer = '\frac{7x - 7}{(x + 2)(x - 5)}'           # 3/(x + 2) + 4/(x - 5), as one fraction
+check = 'var x = P("x"); return F(given.a).div(x.add(given.p)).add(F(given.b).div(x.sub(given.q)));'
+answer = '\frac{3ab}{2a + 3b}'                     # (6a^2b - 9ab^2)/(4a^2 - 9b^2)
+check = 'var a = P("a"), b = P("b"); return a.pow(2).mul(b).mul(6).sub(a.mul(b.pow(2)).mul(9)).div(a.pow(2).mul(4).sub(b.pow(2).mul(9)));'
+answer = 'f^{-1}(x) = \frac{4x + 2}{3 - x}'        # the inverse of f(x) = (3x - 2)/(x + 4): swap the letters, solve for y
+check = 'var x = P("x"), y = P("y"); return Equation(x, y.mul(3).sub(2).div(y.add(4))).solvedFor("y", "f^{-1}(x)");'
+```
+
 - **Answers of other kinds:** when the answer is more than one number or one expression, the check builds it as what it is, and the stated answer matches however it is usually written: order where order does not count, spacing, `>=` or `\ge`, a decimal or a fraction inside. State it the way the key should print it. Add `show_as = "math"` only when it is written in LaTeX (`\`, `^` or `_`); there a set's braces are `\{ \}`. A check may return a list of these, stated in any order, and `keep` takes one.
 
 | The answer is | The check returns | Stated as, for example |
@@ -682,7 +696,7 @@ check = 'return PI.mul(3 * 3).div(2);'
   - `Point`, `Vector`: `.x .y .z`, `.midpoint(q)`, `.distance(q)` (exact, `2\sqrt{13}`), `.slope(q)`, `.add .sub .times(k) .dot(v) .length()`; `area([points in order])`.
   - `SetOf`: `.union .intersect .minus`, `.has(x)`, `.size`, `.subsets()`, `.list()`.
   - `Interval(low, high, ends)` with ends `"()"`, `"[]"`, `"[)"` or `"(]"` and `Infinity` for no end: `.or .and`, `.except(5)`, `.has(x)`, `.of("t")` to name its letter. `poly.where(sign, value)` solves a first- or second-degree inequality, and says `all real numbers` or `no solution`.
-  - `Equation`: a side is a number, a letter, `P(...)`, an unworked `Sum`/`Product`, or a name such as `"f(x)"` or `"a_n"` (`P("a_{n-1}")` is a letter with a subscript). It matches any equation that says the same thing, so state the form the problem asks for. `.standard()`, `.solvedFor("y")`, `.meets(other)`; `Line(point, point or slope)`.
+  - `Equation`: a side is a number, a letter, `P(...)`, one polynomial over another, an unworked `Sum`/`Product`, or a name such as `"f(x)"` or `"a_n"` (`P("a_{n-1}")` is a letter with a subscript). It matches any equation that says the same thing, so state the form the problem asks for. `.standard()`, `.solvedFor("y")` for a letter to the first power, with numbers or letters beside it or under a fraction (1/p + 1/q = 1/f solved for q is q = fp/(p − f)), `.solvedFor("y", "f^{-1}(x)")` to write a name on the left in its place, `.meets(other)`; `Line(point, point or slope)`.
   - `Sum`, `Product`, `Difference`, `Quotient`, `Power` match by how they are put together, never by their value (`.value()` works it out). `primes(n).repeated()` is 2 × 2 × 3 and `.list()` the factors; `expanded(n).places()` is 3 × 1,000 + 4 × 100.
   - `Time(text)` or `Time(11, 35, "a.m.")`: `.add(95)`, `.add(2, "h")`, `.sub`, `.until(later)` in minutes, `.hour .minute`. A time written with a.m. or p.m. is stated with one.
   - `Amount(5, "ft", 3, "in")`: `.to("in")` is the number, `.as("ft", "in")` the amount in those units, `.add .sub .times .cmp`. Lengths, weights, capacities and times, customary and metric, each within its own kind.

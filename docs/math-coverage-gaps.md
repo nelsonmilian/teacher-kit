@@ -120,9 +120,11 @@ Each gap's example, the run that shows it and what an assistant can do today are
 
 The engine holds a polynomial with whole-number or fraction coefficients, expanded or fully factored. An expression with a letter in a denominator, under a root, in an exponent or inside a function has no type, so a check can only paste text together.
 
+**Now:** a letter in a denominator has a type. `P(...).div(P(...))` is one polynomial over another in lowest terms, in one letter or several (G03). The rest of this part is open.
+
 | | Gap | Verdict | How often | Grades |
 |---|---|---|---|---|
-| G03 | Rational expressions (polynomial over polynomial) | Confirmed | most sheets on the topic | high school |
+| G03 | Rational expressions (polynomial over polynomial) | Fixed | most sheets on the topic | high school |
 | G05 | π or a root beside a letter (4πx^2, (√3/4)s^2, 3√2x) | Confirmed | most sheets on the topic | 7-12 |
 | G08 | Trigonometric expressions and equations as answers (identities, shifts, models, polar equations) | Confirmed | most sheets on the topic | high school |
 | G10 | Calculus numbers for non-polynomial functions come only from a closed form derived by hand | Confirmed | most sheets on the topic | high school |

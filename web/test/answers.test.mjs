@@ -124,6 +124,92 @@ test("an equation can name a function or a term of a sequence", () => {
   states(sequence, [["a_1 = 3, a_n = a_{n-1} + 4", "math"], ["a_n = a_{n - 1} + 4, a_{1} = 3", "math"]], [["a_1 = 3, a_n = a_{n-1} + 3", "math"]]);
 });
 
+/* ---------- one polynomial over another ---------- */
+
+// (x² − 16)/(x² − x − 12): the top and the bottom share x − 4.
+const SIMPLIFY = { words: "(x^2 - 16)/(x^2 - x - 12)", given: { top: 16, middle: 1, bottom: 12 }, check: "return P(1, 0, -given.top).div(P(1, -given.middle, -given.bottom));" };
+
+test("one polynomial over another comes out in lowest terms", () => {
+  assert.equal(worked("return P(1, 0, -16).div(P(1, -1, -12));"), "\\frac{x + 4}{x + 3}");
+  assert.equal(worked('var x = P("x"); return F(2).div(x.add(3)).add(F(5).div(x.sub(1)));'), "\\frac{7x + 13}{x^2 + 2x - 3}");
+  assert.equal(worked('var x = P("x"); return x.pow(2).sub(1).div(x.mul(4)).div(x.add(1).div(x.pow(2).mul(2)));'), "\\frac{x^2 - x}{2}");
+  // A fraction inside a fraction.
+  assert.equal(worked('var x = P("x"); return F(1).add(F(2).div(x)).div(F(1).sub(F(4).div(x.pow(2))));'), "\\frac{x}{x - 2}");
+  // The sign goes on top, and the numbers are whole with nothing all of them share.
+  assert.equal(worked('var x = P("x"); return x.sub(3).div(x.mul(-2).add(4));'), "\\frac{-x + 3}{2x - 4}");
+  assert.equal(worked('var x = P("x"); return x.div(3).add(F(1, 2)).div(x.sub(F(1, 4)));'), "\\frac{4x + 6}{12x - 3}");
+});
+test("where nothing is left under it, it is a polynomial or a number again", () => {
+  assert.equal(worked("return P(1, 0, -25).div(P(1, 2)).mul(P(1, 2).div(P(1, 5)));"), "x - 5");
+  assert.equal(worked("return P(1, 0, -25).div(P(1, 5)).factored();"), "x - 5");
+  assert.equal(worked('var x = P("x"); return x.mul(3).div(x.mul(6));'), "1/2");
+  assert.equal(worked('var x = P("x"); return x.sub(1).div(F(1).sub(x));'), "-1");
+  assert.equal(worked('var x = P("x"); return F(0).div(x.add(1));'), "0");
+  // What a function changes by over a step, before the step shrinks to nothing.
+  assert.equal(worked('var x = P("x"), h = P("h"), f = P(3, -1, 0); return f.at({ x: x.add(h) }).sub(f).div(h);'), "3h + 6x - 1");
+});
+test("what the top and the bottom share is found with several letters too", () => {
+  assert.equal(worked('var a = P("a"), b = P("b"); return a.pow(2).mul(b).mul(6).sub(a.mul(b.pow(2)).mul(9)).div(a.pow(2).mul(4).sub(b.pow(2).mul(9)));'), "\\frac{3ab}{2a + 3b}");
+  assert.equal(worked('var x = P("x"), y = P("y"); return x.pow(4).mul(y.pow(2)).mul(18).div(x.mul(y.pow(5)).mul(12));'), "\\frac{3x^3}{2y^3}");
+  assert.equal(worked('var x = P("x"), y = P("y"); return x.pow(2).sub(y.pow(2)).div(x.sub(y).pow(2));'), "\\frac{x + y}{x - y}");
+  assert.equal(worked('var a = P("a"), b = P("b"), c = P("c"); return a.mul(c).add(b.mul(c)).add(a).add(b).div(c.pow(2).sub(1).mul(a.add(b).pow(2)));'), "\\frac{1}{ac + bc - a - b}");
+  assert.equal(worked('var x = P("x"), y = P("y"), z = P("z"); return x.mul(y).add(x.mul(z)).div(y.pow(2).sub(z.pow(2)));'), "\\frac{x}{y - z}");
+});
+test("it is stated as one fraction in lowest terms, multiplied out or in factors", () => {
+  states(SIMPLIFY,
+    [["\\frac{x + 4}{x + 3}", "math"], ["\\dfrac{x+4}{x+3}", "math"], "(x + 4)/(x + 3)", ["\\frac{4 + x}{3 + x}", "math"], ["\\frac{-x - 4}{-x - 3}", "math"], ["-\\frac{x + 4}{-x - 3}", "math"]],
+    [["\\frac{2x + 8}{2x + 6}", "math"], ["\\frac{x^2 - 16}{x^2 - x - 12}", "math"], ["\\frac{(x - 4)(x + 4)}{(x - 4)(x + 3)}", "math"], ["1 + \\frac{1}{x + 3}", "math"],
+      ["\\frac{x + 5}{x + 3}", "math"], ["\\frac{x + 4}{x - 3}", "math"], "x + 4/x + 3", ["\\frac{\\frac{1}{2}x + 2}{\\frac{1}{2}x + \\frac{3}{2}}", "math"],
+      ["\\frac{0.5x + 2}{0.5x + 1.5}", "math"], ["\\frac{x + x + 4 - x}{x + 3}", "math"], ["\\frac{x + 4}{1(x + 3)}", "math"], ["(x + 4)(x + 3)^{-1}", "math"]]);
+  const sum = { words: "2/(x + 3) + 5/(x - 1)", given: { a: 2, p: 3, b: 5, q: 1 }, check: 'var x = P("x"); return F(given.a).div(x.add(given.p)).add(F(given.b).div(x.sub(given.q)));' };
+  states(sum,
+    [["\\frac{7x + 13}{x^2 + 2x - 3}", "math"], ["\\frac{7x + 13}{(x + 3)(x - 1)}", "math"], ["\\frac{7x+13}{(x-1)(x+3)}", "math"], ["\\frac{13 + 7x}{x^2 + 2x - 3}", "math"]],
+    [["\\frac{2}{x + 3} + \\frac{5}{x - 1}", "math"], ["\\frac{14x + 26}{2x^2 + 4x - 6}", "math"], ["\\frac{7x + 13}{x^2 + 2x + 0 - 3}", "math"], ["\\frac{7x + 13}{x \\cdot x + 2x - 3}", "math"], ["\\frac{7x + 13}{x(x + 2) - 3}", "math"]]);
+});
+test("over a number alone it may be written as one fraction or as a polynomial", () => {
+  const half = { words: "(x^2 - 1)/(2x + 2)", given: { one: 1, two: 2 }, check: 'var x = P("x"); return x.pow(2).sub(given.one).div(x.mul(given.two).add(given.two));' };
+  states(half, [["\\frac{x - 1}{2}", "math"], "(x - 1)/2", ["\\frac{1}{2}x - \\frac{1}{2}", "math"]], [["\\frac{2x - 2}{4}", "math"], ["\\frac{x + 1}{2}", "math"]]);
+});
+test("a stated one in LaTeX asks to be typeset", () => {
+  assert.match(run({ ...SIMPLIFY, answer: "\\frac{x + 4}{x + 3}" }), /is written in LaTeX. Add show_as = "math"/);
+});
+test("a wrong one is answered with the lowest terms the check gives", () => {
+  assert.match(run({ ...SIMPLIFY, answer: "\\frac{2x + 8}{2x + 6}", show_as: "math" }), /The pack states \\frac\{2x \+ 8\}\{2x \+ 6\} but check gives \\frac\{x \+ 4\}\{x \+ 3\}/);
+});
+test("it has a value, a top and a bottom, and a derivative", () => {
+  assert.equal(worked("return P(1, 0, -16).div(P(1, -1, -12)).at(2);"), "6/5");
+  assert.equal(worked('var x = P("x"), y = P("y"); return x.add(y).div(x.sub(y)).at({ x: 5, y: 3 });'), "4");
+  assert.match(value("return P(1, 0, -16).div(P(1, -1, -12)).at(-3);").error, /The bottom, x \+ 3, is zero there/);
+  assert.match(value('var x = P("x"), y = P("y"); return x.add(y).div(x.sub(y)).at(2);').error, /give each a value/);
+  assert.equal(worked("return P(1, 0, -16).div(P(1, -1, -12)).top();"), "x + 4");
+  assert.equal(worked("return P(1, 0, -25).div(P(1, 5)).top();"), "x - 5");
+  assert.equal(worked("return P(1, 0, -25).div(P(1, 5)).bottom();"), "1");
+  // An equation of fractions: where the top of one side less the other is zero, but for where a bottom is.
+  assert.equal(worked('var x = P("x"); return F(3).div(x.sub(2)).sub(F(5).div(x.add(4))).top().roots();'), "11");
+  // Where the bottom it started with is zero, the expression has no value, whatever cancelled.
+  assert.equal(worked("return SetOf(P(1, -1, -12).roots());"), "\\{-3, 4\\}");
+  assert.equal(worked("return P(2, 1).div(P(1, 0, 3)).derivative();"), "\\frac{-2x^2 - 2x + 6}{x^4 + 6x^2 + 9}");
+  assert.equal(run({ words: "(2x + 1)/(x^2 + 3)", given: { a: 2, b: 1, c: 3 }, check: 'var x = P("x"); return x.mul(given.a).add(given.b).div(x.pow(2).add(given.c)).derivative();', answer: "\\frac{-2x^2 - 2x + 6}{(x^2 + 3)^2}", show_as: "math" }), "ok");
+  assert.equal(worked('var x = P("x"); return x.div(x.add(1)).pow(-2);'), "\\frac{x^2 + 2x + 1}{x^2}");
+  assert.match(value('var x = P("x"), y = P("y"); return x.div(y).derivative();').error, /takes one letter/);
+  assert.match(value('var x = P("x"); return x.div(x.sub(x));').error, /divides by zero/);
+  assert.match(value('var x = P("x"); return x.div(x.add(1)).add(root(2));').error, /not a root or π/);
+});
+test("an equation is solved for a letter that is under a fraction or has letters beside it", () => {
+  // The inverse of f(x) = (3x − 2)/(x + 4): swap the letters and solve for y.
+  const inverse = { words: "f(x) = (3x - 2)/(x + 4)", given: { a: 3, b: 2, c: 4 }, check: 'var x = P("x"), y = P("y"); return Equation(x, y.mul(given.a).sub(given.b).div(y.add(given.c))).solvedFor("y", "f^{-1}(x)");' };
+  states(inverse, [["f^{-1}(x) = \\frac{-4x - 2}{x - 3}", "math"], ["f^{-1}(x) = -\\frac{4x + 2}{x - 3}", "math"], ["f^{-1}(x) = \\frac{4x + 2}{3 - x}", "math"]], [["f^{-1}(x) = \\frac{4x + 2}{x - 3}", "math"], ["y = \\frac{-4x - 2}{x - 3}", "math"]]);
+  assert.equal(worked('var x = P("x"), y = P("y"); return Equation(x, y.mul(3).sub(2).div(y.add(4))).solvedFor("y");'), "y = \\frac{-4x - 2}{x - 3}");
+  // 1/p + 1/q = 1/f, for q.
+  assert.equal(worked('var p = P("p"), q = P("q"), f = P("f"); return Equation(F(1).div(p).add(F(1).div(q)), F(1).div(f)).solvedFor("q");'), "q = \\frac{-fp}{f - p}");
+  states({ words: "1/p + 1/q = 1/f", given: { one: 1 }, check: 'var p = P("p"), q = P("q"), f = P("f"); return Equation(F(given.one).div(p).add(F(given.one).div(q)), F(given.one).div(f)).solvedFor("q");' },
+    [["q = \\frac{fp}{p - f}", "math"], ["q = \\frac{pf}{p - f}", "math"]], [["q = \\frac{fp}{p + f}", "math"]]);
+  assert.equal(worked('var A = P("A"), p = P("p"), r = P("r"), t = P("t"); return Equation(A, p.add(p.mul(r).mul(t))).solvedFor("t");'), "t = \\frac{A - p}{pr}");
+  assert.equal(worked('return Equation(P("x").mul(4).sub(P("y")), 4).solvedFor("y");'), "y = 4x - 4");
+  assert.match(value('return Equation(P("x").pow(2), 4).solvedFor("x");').error, /to the first power only, and this has x\^2/);
+  assert.match(value('return Equation(P("x"), 4).solvedFor("y");').error, /this has no y/);
+});
+
 /* ---------- numbers left as they are written ---------- */
 
 test("a sum or a product left unworked matches by how it is put together", () => {

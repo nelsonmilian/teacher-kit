@@ -419,7 +419,7 @@ test("an expression is worked out with its letters and written one way: like ter
   assert.ok(math("-\\frac{1}{2}x^2 + x", 'var x = P("x"); return x.pow(2).div(-2).add(x);').ok);
   assert.equal(String(K.P(1, -5, 6).at(4)), "2");
   assert.equal(K.P(1, -5, 6).degree(), 2);
-  assert.throws(() => K.P("x").div(K.P("x")), /div takes a number/);
+  assert.equal(String(K.P("x").div(K.P("x"))), "1");
   assert.throws(() => K.P("xy"), /one letter at a time/);
   assert.throws(() => K.P("x").mul(K.root(2)), /not a root or π/);
 });

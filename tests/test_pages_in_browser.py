@@ -115,6 +115,10 @@ def server(tmp_path_factory):
     (guide / "answers.toml").write_text((ROOT / "tests" / "fixtures" / "answers_pack.toml").read_text(encoding="utf-8"), encoding="utf-8")
     for where in (folder, folder / "own"):
         (where / "answers.html").write_text(build_page.build(guide / "answers.toml"), encoding="utf-8")
+    # One polynomial over another, in lowest terms, served the same two ways.
+    (guide / "rational.toml").write_text((ROOT / "tests" / "fixtures" / "rational_pack.toml").read_text(encoding="utf-8"), encoding="utf-8")
+    for where in (folder, folder / "own"):
+        (where / "rational.html").write_text(build_page.build(guide / "rational.toml"), encoding="utf-8")
     # Every picture a worksheet can draw, with a script added that measures them once they are drawn.
     (guide / "pictures.toml").write_text(picture_pack(), encoding="utf-8")
     (folder / "pictures.html").write_text(build_page.build(guide / "pictures.toml").replace("</body>", MEASURE + "</body>"), encoding="utf-8")
@@ -663,6 +667,26 @@ def test_a_check_may_name_its_own_things_after_helpers_wherever_the_page_runs_it
         assert "By the end of the first row there are 4 seats" in key and "Answer: 12 seats" in key, (path, key[:800])
         checks = dom.split('id="kit-checks"')[1].split("</ul>")[0]
         assert re.search(r'<li class="ok"><b>example</b>[^<]*confirmed', checks), (path, checks[:300])      # the check with the names
+
+
+def test_one_polynomial_over_another_is_confirmed_in_lowest_terms_wherever_the_page_runs_its_checks(server):
+    # The engine takes out what a top and a bottom share, in one letter or two, and the same answers come out where
+    # the page runs the checks itself and where the interpreter does.
+    for path, how in (("own/rational.html", "native"), ("rational.html", "sval")):
+        attributes, errors, dom = open_page(f"{server}/{path}#key")
+        assert errors == [], (path, errors)
+        assert attributes.get("checked-with") == how and attributes.get("checks") == "ok" and attributes.get("typeset") == "done", (path, attributes)
+        key = dom.split('id="kit-key"')[1].split('id="kit-panel-checks"')[0]
+        typeset = [html.unescape(source) for source in re.findall(r'data-tex="([^"]*)"', key)]
+        # Each answer is typeset as the pack states it, and what a gap gives as the engine writes it.
+        for answer in (r"\frac{x - 3}{x + 2}", r"\frac{7x - 7}{(x + 2)(x - 5)}", "2x^2 - 4x", r"\frac{x(x - 1)}{2}", r"\frac{x}{x - 2}",
+                       r"\frac{3ab}{2a + 3b}", r"f^{-1}(x) = \frac{4x + 2}{3 - x}", r"q = \frac{fp}{p - f}", r"\frac{-2x^2 - 2x + 6}{(x^2 + 3)^2}",
+                       r"\frac{-9}{5x + 6}", r"\frac{7}{2x - 3}", r"\frac{3}{5}"):
+            assert answer in typeset, (path, answer, typeset)
+        assert "merror" not in key and "data-mjx-error" not in key, path
+        checks = dom.split('id="kit-checks"')[1].split("</ul>")[0]
+        assert checks.count('<li class="ok">') == 11 and "Look again" not in checks, (path, checks[:1500])
+        assert re.search(r'<li class="ok"><b>example</b>[^<]*confirmed', checks), (path, checks[:300])      # the worked example at the top
 
 
 def test_answers_with_a_structure_are_confirmed_and_printed_wherever_the_page_runs_its_checks(server):
