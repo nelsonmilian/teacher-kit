@@ -55,10 +55,16 @@
   }
   // What shows of a piece of math if typesetting is not possible: 1 2/5 for a mixed number, never 12/5.
   function plainOf(tex) { return tex.replace(/(\d)\\frac/g, "$1 \\frac").replace(/\\frac\{(\d+)\}\{(\d+)\}/g, "$1/$2"); }
+  // The same for an answer stated as math: 2√3 for 2\sqrt{3}, (1 + √5)/2 for \frac{1 + \sqrt{5}}{2}, 9π/2.
+  function mathPlain(tex) {
+    return tex.replace(/\\sqrt\{([^{}]*)\}/g, "\u221a$1").replace(/\\pi/g, "\u03c0")
+      .replace(/\\[dt]?frac\{([^{}]*)\}\{([^{}]*)\}/g, function (all, top, bottom) { return (/ [+-] /.test(top) ? "(" + top + ")" : top) + "/" + bottom; });
+  }
   // Text from a pack, made safe, with its math marked for typesetting. blanks: three or more underscores outside
   // the math become a line to write on.
-  function rich(text, blanks) {
-    return Core.segments(text).map(function (part) {
+  // asWritten: a/b among the words is not a fraction here, and stays as it is written.
+  function rich(text, blanks, asWritten) {
+    return Core.segments(text, asWritten).map(function (part) {
       if ("tex" in part) { return texSpan(part.tex, plainOf(part.tex)); }
       return blanks ? esc(part.text).replace(/_{3,}/g, '<span class="fill"></span>') : esc(part.text);
     }).join("");
@@ -134,9 +140,13 @@
   // A value as the key prints it, in words and as math: the stated answer, or, given text, another worked-out
   // value such as a trap's.
   function printed(problem, text) {
-    var value = Core.parseAnswer(text === undefined ? problem.answer : text);
+    // The form is what show_as says, or else the form the pack states the answer in: 0.75 stays a decimal and 40% a
+    // percent. An answer that is text is printed as it is written, so a date such as 6/12 is not read as one half.
     // A trap's value may not fit the problem's form (9/4 is not an integer); then it is shown plainly.
-    var form = problem.show_as;
+    var form = Core.formOf(problem), raw = text === undefined ? problem.answer : text;
+    var value = form === "text" ? String(raw).trim() : Core.parseAnswer(raw);
+    // An answer with a letter, a root or π in it is stated as math, in LaTeX: it is typeset as it stands.
+    if (form === "math" && typeof value === "string") { return { shown: mathPlain(value), source: value, math: true }; }
     try { Core.show(value, form); } catch (error) { form = undefined; }
     var shown = Core.show(value, form), source = Core.tex(value, form);
     // Only real math is typeset. A plain number or word stays text, so it matches the type around it.
@@ -146,12 +156,24 @@
     var value = printed(problem, text), unit = (problem.unit || {})[language] || "";
     return (value.math ? texSpan(value.source, value.shown) : esc(value.shown)) + (unit ? " " + esc(unit) : "");
   }
+  // What writes a problem's own values into its text: its given numbers at {given.name}, and, where the checks
+  // have run, what its check kept at {kept.name}. kept: what each problem's check kept, by the problem's id.
+  function writer(problem, kept, id) {
+    var values = { given: problem.given, kept: (kept || {})[id === undefined ? problem.id : id] };
+    function write(text) { return Core.fill(text, values); }
+    // The same, made safe and with its math marked for typesetting.
+    write.rich = function (text, blanks) { return rich(write(text), blanks, datesIn(problem)); };
+    return write;
+  }
+  // A problem whose answer is text written like a fraction, as the date 6/12 is. In its words a/b is such text
+  // too, 6/1 and 6/12, and is printed as written: stacked, a date would read as six over twelve.
+  function datesIn(problem) { return Core.formOf(problem) === "text" && /^\d+\/\d+$/.test(String(problem.answer).trim()); }
   // One step of a solution. {} is where the answer goes: the key prints the checked answer there, marked, in the
   // form it prints it everywhere else.
   function solvedStep(step, problem) {
     var value = printed(problem), inMath = texSpan(value.source, value.shown, "checked");
     var inText = value.math ? inMath : '<span class="checked">' + esc(value.shown) + "</span>";
-    return Core.segments(step).map(function (part) {
+    return Core.segments(step, datesIn(problem)).map(function (part) {
       if (!("tex" in part)) { return part.text.split("{}").map(esc).join(inText); }
       // In math the answer is written as math, in place: \sqrt{} is the root of the answer. Math that ends "= {}",
       // the usual last line, has its answer cut off as its own piece so that it can be marked like one in the
@@ -176,9 +198,12 @@
     if (pack.grade !== undefined) { kicker += " · " + both(languages, function (l) { return gradeName(l, pack.grade, wordsFor(pack, l)); }); }
     var titles = languages.map(function (l) { return (pack.title || {})[l] || "Teacher Kit"; });
     var second = titles.length > 1 ? '<p class="title-2" lang="' + languages[1] + '">' + rich(titles[1]) + "</p>" : "";
+    var banner = theme.banner && (kind === "worksheet" || kind === "activity") &&
+      /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(theme.banner) ?
+      '\n<div class="banner"><img src="' + theme.banner + '" alt=""></div>' : "";
     return '<header class="masthead"><div class="titles"><p class="kicker">' + kicker + "</p>" +
       '<h1 lang="' + languages[0] + '">' + rich(titles[0]) + "</h1>" + second + "</div>" +
-      '<div class="emblem">' + theme.emblem + "</div></header>\n" + theme.strip;
+      '<div class="emblem">' + theme.emblem + "</div></header>\n" + theme.strip + banner;
   }
 
   // What a pack works to, in short: its Florida codes, then each standard from anywhere else by its code, or by
@@ -241,7 +266,8 @@
 
   // What work to show, under each problem's level tag.
   function workLine(pack, problem, languages) {
-    return inEach(languages, function (l) { return "<b>" + esc(wordsFor(pack, l).showWork) + "</b> " + rich(problem.work[l]); }, "p", "todo");
+    var write = writer(problem);
+    return inEach(languages, function (l) { return "<b>" + esc(wordsFor(pack, l).showWork) + "</b> " + write.rich(problem.work[l]); }, "p", "todo");
   }
 
   // A picture of a box, from its measurements: {box: [length, width, height], fill}, seen from the front, a little above
@@ -292,8 +318,11 @@
 
   // The picture a problem asks for, as { html, wide }: a box, or one of the kinds web/figures.js draws. null for none.
   // answer: on the key, the checked answer, which goes wherever the picture's labels have {}.
-  function picture(figure, languages, answer) {
+  // values: the problem's given numbers and, on the key, what its check kept, written wherever a label of the picture
+  // has {given.name} or {kept.name}.
+  function picture(figure, languages, answer, values) {
     if (!figure) { return null; }
+    figure = Core.fillFigure(figure, values);
     return figure.box ? { html: boxFigure(figure), wide: false } : Figures.draw(figure, rich, languages, answer);
   }
   // A checked answer in words, as the key prints it: 1 2/5 for 7/5 shown as a mixed number.
@@ -309,24 +338,25 @@
 
   // A solution a problem shows on the sheet, for the student to study, finish or correct.
   // finished: on the key, where the problem's key_steps, if it has them, show the blanks filled in or the mistake put right.
-  function shownSteps(problem, languages, finished) {
-    var steps = finished && problem.key_steps || problem.steps;
+  function shownSteps(problem, languages, finished, kept) {
+    var steps = finished && problem.key_steps || problem.steps, write = writer(problem, kept);
     if (!steps) { return ""; }
     return inEach(languages, function (l) {
-      return steps[l].map(function (step) { return "<li>" + rich(step, true) + "</li>"; }).join("");
+      return steps[l].map(function (step) { return "<li>" + write.rich(step, true) + "</li>"; }).join("");
     }, "ol", "", "ex-steps shown");
   }
 
   // The worked example: a problem like the ones below, solved step by step, with its checked answer.
-  function workedExample(pack, languages) {
+  function workedExample(pack, languages, kept) {
     var ex = pack.example;
     if (ex === false) { return ""; }
+    var write = writer(ex, kept, "example");
     var body = inEach(languages, function (l) {
-      var steps = ex.steps[l].map(function (step) { return "<li>" + rich(step) + "</li>"; }).join("");
-      return '<span class="ex-text">' + rich(ex.text[l]) + '</span><ol class="ex-steps">' + steps + "</ol>" +
+      var steps = ex.steps[l].map(function (step) { return "<li>" + write.rich(step) + "</li>"; }).join("");
+      return '<span class="ex-text">' + write.rich(ex.text[l]) + '</span><ol class="ex-steps">' + steps + "</ol>" +
         '<span class="ex-answer">' + esc(wordsFor(pack, l).answer) + ": " + answerHtml(ex, l) + "</span>";
     }, "div");
-    return '<section class="example"><p class="label">' + both(languages, function (l) { return wordsFor(pack, l).example; }) + "</p>" + beside(picture(ex.figure, languages), body, true) + "</section>";
+    return '<section class="example"><p class="label">' + both(languages, function (l) { return wordsFor(pack, l).example; }) + "</p>" + beside(picture(ex.figure, languages, undefined, { given: ex.given }), body, true) + "</section>";
   }
 
   function page(theme, languages, kind, body, young) {
@@ -359,8 +389,8 @@
   function youngSheet(pack, languages, theme) {
     var who = '<section class="who"><div class="field">' + both(languages, function (l) { return wordsFor(pack, l).name; }) + '<span class="line"></span></div></section>';
     var items = pack.problem.map(function (problem, index) {
-      var say = inEach(languages, function (l) { return rich(problem.text[l]); }, "p", "", "say");
-      var drawn = picture(problem.figure, languages), unit = problem.unit ? both(languages, function (l) { return problem.unit[l] || ""; }) : "";
+      var say = inEach(languages, function (l) { return writer(problem).rich(problem.text[l]); }, "p", "", "say");
+      var drawn = picture(problem.figure, languages, undefined, { given: problem.given }), unit = problem.unit ? both(languages, function (l) { return problem.unit[l] || ""; }) : "";
       var write = problem.open || problem.choices || answeredOn(problem) ? "" :
         '<div class="write"><span class="box"></span>' + (unit ? '<span class="unit">' + unit + "</span>" : "") + "</div>";
       var act = drawn || write ? '<div class="act">' + (drawn ? zoomed(drawn, LARGE) : "") + write + "</div>" : "";
@@ -423,7 +453,9 @@
       (pack.material || []).length ? ["materials"] : [], asks ? ["worksheet", "key"] : [], asks || hasLesson ? ["checks"] : []);
   }
 
-  function worksheet(pack, lang) {
+  // kept: what each problem's check kept, by id, from the checks: a worked example and a solution shown on the
+  // sheet print those values in their steps.
+  function worksheet(pack, lang, kept) {
     var languages = languagesOf(pack, lang), theme = themeOf(pack);
     requireWords(pack, languages);
     Figures.own(pack.things);   // the things this pack draws itself, and no other pack's
@@ -435,40 +467,43 @@
       '<div class="score">' + both(languages, function (l) { return themeWord(theme, pack, l, "score"); }) + '<span class="box"></span>/ ' + count + "</div></section>";
     var directions = inEach(languages, function (l) { return esc(wordsFor(pack, l).directions); }, "p", "directions");
     var items = pack.problem.map(function (problem, index) {
-      var text = inEach(languages, function (l) { return rich(problem.text[l]); }, "p", "text");
+      var text = inEach(languages, function (l) { return writer(problem).rich(problem.text[l]); }, "p", "text");
       var unit = problem.unit ? both(languages, function (l) { return problem.unit[l] || ""; }) : "";
       // An open problem is answered in the space to work in: an explanation or a drawing does not fit on a line.
       var answer = problem.open || marksPicture(problem) ? "" : '<div class="answer-line">' + both(languages, function (l) { return wordsFor(pack, l).answer; }) +
         '<span class="blank"></span>' + (unit ? '<span class="unit">' + unit + "</span>" : "") + "</div>";
       return '<li class="problem"><span class="num">' + (index + 1) + '</span><div class="body">' +
-        level(pack, theme, problem.level, languages) + text + shownSteps(problem, languages) + workLine(pack, problem, languages) +
-        beside(picture(problem.figure, languages), '<div class="work" style="--space: ' + (problem.open ? OPEN_SPACE : SPACE[problem.level]) + 'in"></div>') + answer + "</div></li>";
+        level(pack, theme, problem.level, languages) + text + shownSteps(problem, languages, false, kept) + workLine(pack, problem, languages) +
+        beside(picture(problem.figure, languages, undefined, { given: problem.given }), '<div class="work" style="--space: ' + (problem.open ? OPEN_SPACE : SPACE[problem.level]) + 'in"></div>') + answer + "</div></li>";
     }).join("\n");
-    return page(theme, languages, "worksheet", masthead(pack, theme, languages, "worksheet") + who + directions + workedExample(pack, languages) +
+    return page(theme, languages, "worksheet", masthead(pack, theme, languages, "worksheet") + who + directions + workedExample(pack, languages, kept) +
       '<ol class="problems">\n' + items + "\n</ol>" + footer(pack, theme, languages));
   }
 
   // What the key prints for an open problem in place of an answer: what a strong response shows, and a plain
   // statement that no program checked it.
   function lookFor(pack, problem, languages) {
+    var write = writer(problem);
     return '<p class="label">' + both(languages, function (l) { return wordsFor(pack, l).lookFor; }) + "</p>" +
       inEach(languages, function (l) {
-        return problem.look_for[l].map(function (line) { return "<li>" + rich(line) + "</li>"; }).join("");
+        return problem.look_for[l].map(function (line) { return "<li>" + write.rich(line) + "</li>"; }).join("");
       }, "ul", "", "look-for") +
       inEach(languages, function (l) { return esc(wordsFor(pack, l).notChecked); }, "p", "small");
   }
 
   // One way to solve a problem, step by step. The key prints it under the hints, and its last step ends on the
-  // checked answer.
-  function solutionSteps(pack, problem, languages) {
+  // checked answer. A step can print a value the check kept on the way, so it cannot state a different one.
+  function solutionSteps(pack, problem, languages, kept) {
+    var write = writer(problem, kept);
     return '<p class="label">' + both(languages, function (l) { return wordsFor(pack, l).solution; }) + "</p>" +
       inEach(languages, function (l) {
-        return problem.solution[l].map(function (step) { return "<li>" + solvedStep(step, problem) + "</li>"; }).join("");
+        return problem.solution[l].map(function (step) { return "<li>" + solvedStep(write(step), problem) + "</li>"; }).join("");
       }, "ol", "", "solution");
   }
 
   // traps: what the gap gives on each problem that has a trap, by id, from the checks. The key prints it for the teacher.
-  function answerKey(pack, lang, traps) {
+  // kept: what each problem's check kept for its hints and the steps of its solution, by id, from the checks too.
+  function answerKey(pack, lang, traps, kept) {
     traps = traps || {};
     var languages = languagesOf(pack, lang), theme = themeOf(pack), young = isYoung(pack);
     requireWords(pack, languages);
@@ -494,7 +529,8 @@
         "</p><ol>" + glance + "</ol></section>");
     }
     var items = pack.problem.map(function (problem, index) {
-      var text = inEach(languages, function (l) { return rich(problem.text[l]); }, "p", "text");
+      var write = writer(problem, kept);
+      var text = inEach(languages, function (l) { return write.rich(problem.text[l]); }, "p", "text");
       var answer = problem.open ? lookFor(pack, problem, languages) : shownOnPicture(problem) ? "" :
         inEach(languages, function (l) { return esc(wordsFor(pack, l).answer) + ": " + answerHtml(problem, l); }, "p", "answer");
       var trap = traps[problem.id] === undefined ? "" : inEach(languages, function (l) {
@@ -502,18 +538,19 @@
       }, "p", "trap");
       // A young sheet's activity may come with no hints and no solution: its key shows the page finished instead.
       var hints = !problem.hints ? "" : inEach(languages, function (l) {
-        return (problem.hints[l] || []).map(function (hint, i) { return "<span><b>" + esc(wordsFor(pack, l).hint) + " " + (i + 1) + "</b>" + rich(hint) + "</span>"; }).join("");
+        return (problem.hints[l] || []).map(function (hint, i) { return "<span><b>" + esc(wordsFor(pack, l).hint) + " " + (i + 1) + "</b>" + write.rich(hint) + "</span>"; }).join("");
       }, "div", "", "hints");
-      var notes = answer + trap + hints + (problem.open || !problem.solution ? "" : solutionSteps(pack, problem, languages));
+      var notes = answer + trap + hints + (problem.open || !problem.solution ? "" : solutionSteps(pack, problem, languages, kept));
       // The key draws the finished picture if the problem gives one (key_figure): how the work should look.
-      var drawn = picture(problem.key_figure || problem.figure, languages, problem.open ? undefined : answerText(problem));
+      var drawn = picture(problem.key_figure || problem.figure, languages, problem.open ? undefined : answerText(problem),
+        { given: problem.given, kept: (kept || {})[problem.id] });
       if (young) {
         notes = choices(problem, languages, 1, true) + notes;
         return '<li class="problem"><span class="num">' + (index + 1) + '</span><div class="body">' + text +
           beside(drawn, drawn ? '<div class="notes">' + notes + "</div>" : notes) + "</div></li>";
       }
       return '<li class="problem"><span class="num">' + (index + 1) + '</span><div class="body">' +
-        level(pack, theme, problem.level, languages) + text + shownSteps(problem, languages, true) + workLine(pack, problem, languages) +
+        level(pack, theme, problem.level, languages) + text + shownSteps(problem, languages, true, kept) + workLine(pack, problem, languages) +
         beside(drawn, drawn ? '<div class="notes">' + notes + "</div>" : notes) + "</div></li>";
     }).join("\n");
     parts.push('<ol class="problems key">\n' + items + "\n</ol>");
@@ -551,6 +588,8 @@
       ".kit-sheet .emblem { flex: none; width: 1.05in; }",
       ".kit-sheet .emblem svg { display: block; width: 100%; height: auto; }",
       ".kit-sheet .strip { height: .32in; margin: .16in 0 .2in; border-radius: 6px; overflow: hidden; }",
+      ".kit-sheet .banner { margin: -.06in 0 .2in; border-radius: 10px; overflow: hidden; border: 1px solid var(--grid-strong); break-inside: avoid; }",
+      ".kit-sheet .banner img { display: block; width: 100%; max-height: 1.75in; object-fit: cover; }",
       ".kit-sheet .who { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) auto; gap: .28in; align-items: end; margin-bottom: .12in; }",
       ".kit-sheet .field { display: flex; align-items: flex-end; gap: .08in; font: 600 9.5pt/1.2 var(--body); color: var(--muted); }",
       ".kit-sheet .field .line { flex: 1; height: .28in; border-bottom: 1.5px solid var(--ink); }",
@@ -673,6 +712,7 @@
       "  .kit-sheet .beside { flex-direction: column; align-items: stretch; }",
       "  .kit-sheet .beside > .box-figure, .kit-sheet .beside > .figure { max-width: 100%; align-self: flex-start; }",
       "  .kit-sheet .emblem { width: .75in; }",
+      "  .kit-sheet .banner img { max-height: 1.35in; }",
       "  .kit-sheet h1 { font-size: 19pt; }",
       "}",
       "@media print {",

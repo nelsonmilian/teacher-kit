@@ -85,6 +85,30 @@ def server(tmp_path_factory):
     from test_pack_file import HAITIAN
     (guide / "haitian.toml").write_text(HAITIAN, encoding="utf-8")
     (folder / "haitian.html").write_text(build_page.build(guide / "haitian.toml"), encoding="utf-8")
+    # Algebra: answers with a letter or a root in them, numbers the problems give by name, and every solution of an
+    # equation. And the same pack with one check that uses numbers its problem does not state.
+    algebra = (ROOT / "tests" / "fixtures" / "algebra_pack.toml").read_text(encoding="utf-8")
+    (guide / "algebra.toml").write_text(algebra, encoding="utf-8")
+    (folder / "algebra.html").write_text(build_page.build(guide / "algebra.toml"), encoding="utf-8")
+    assert DOUBTED[0] in algebra
+    (guide / "doubted.toml").write_text(algebra.replace(*DOUBTED), encoding="utf-8")
+    (folder / "doubted.html").write_text(build_page.build(guide / "doubted.toml"), encoding="utf-8")
+    # Logarithms: powers found exactly, and a decimal rounded as its problem asks.
+    (guide / "logs.toml").write_text((ROOT / "tests" / "fixtures" / "logs_pack.toml").read_text(encoding="utf-8"), encoding="utf-8")
+    (folder / "logs.html").write_text(build_page.build(guide / "logs.toml"), encoding="utf-8")
+    # Pictures whose labels carry the problem's given numbers and what its check kept; and checks that make a
+    # function on each turn of a loop, which the interpreter runs wrongly unless the page rewrites the loop first.
+    for name in ("labels", "loops"):
+        (guide / f"{name}.toml").write_text((ROOT / "tests" / "fixtures" / f"{name}_pack.toml").read_text(encoding="utf-8"), encoding="utf-8")
+        (folder / f"{name}.html").write_text(build_page.build(guide / f"{name}.toml"), encoding="utf-8")
+    # The loops again, with a check that names things of its own after helpers. It is served twice: under an
+    # artifact's rules, and from /own/ with no rules, where the page runs the checks itself as a file opened from disk does.
+    loops = (ROOT / "tests" / "fixtures" / "loops_pack.toml").read_text(encoding="utf-8")
+    assert SHADOWED[0] in loops
+    (guide / "shadowed.toml").write_text(loops.replace(*SHADOWED), encoding="utf-8")
+    (folder / "own").mkdir()
+    for where in (folder, folder / "own"):
+        (where / "shadowed.html").write_text(build_page.build(guide / "shadowed.toml"), encoding="utf-8")
     # Every picture a worksheet can draw, with a script added that measures them once they are drawn.
     (guide / "pictures.toml").write_text(picture_pack(), encoding="utf-8")
     (folder / "pictures.html").write_text(build_page.build(guide / "pictures.toml").replace("</body>", MEASURE + "</body>"), encoding="utf-8")
@@ -97,7 +121,8 @@ def server(tmp_path_factory):
 
     class Handler(http.server.SimpleHTTPRequestHandler):
         def end_headers(self):
-            self.send_header("Content-Security-Policy", CSP)
+            if not self.path.startswith("/own/"):
+                self.send_header("Content-Security-Policy", CSP)
             super().end_headers()
 
         def log_message(self, *args):
@@ -216,12 +241,42 @@ MEASURE = """<script>
       });
     });
     root.setAttribute("data-kit-pictures", pictures.length + " " + (bad.length ? bad.join("; ") : "ok"));
+    // Every shape a rule fills by its class is filled: a counter, a plotted point, a part of a spinner, the closed
+    // end of an inequality. One left hollow means the rule for hollow shapes has outranked the rule for its class.
+    var filled = ".counter, .point, .sector, .end, .column, .pin, .dot, .coin, .bill, .block, .cell, .bond, .card, .ruler, .part, circle.thing, rect.thing, ellipse.thing, path.thing";
+    var seen = {}, hollow = {};
+    document.querySelectorAll(panel + " svg.figure").forEach(function (picture) {
+      picture.querySelectorAll(filled).forEach(function (shape) {
+        var name = shape.getAttribute("class").split(" ")[0];
+        seen[name] = true;
+        if (getComputedStyle(shape).fill === "none") { hollow[name] = true; }
+      });
+    });
+    root.setAttribute("data-kit-filled", Object.keys(seen).length + " " + (Object.keys(hollow).sort().join(",") || "ok"));
   }
   (function wait() {
     if (root.dataset.kitTypeset === "done" || ++tries > 600) { document.fonts.ready.then(measure); } else { setTimeout(wait, 50); }
   })();
 })();
 </script>"""
+
+
+# A check that reaches the right answer with numbers worked out in someone's head: 12 is 4 times 3.
+DOUBTED = ("check = 'return root(given.area);'", "check = 'return root(4).mul(root(3));'")
+# A check that gives things of its own the names of helpers: range, P and sum.
+SHADOWED = ("""var total = 0;
+for (let row = 1; row <= given.rows; row++) { total += given.seats; }
+return total;""", """const range = given.rows, P = given.seats;
+let sum = 0;
+for (let row = 1; row <= range; row++) { sum += P; }
+return sum;""")
+
+
+def hands_back(answer):
+    """A check for a problem that is here only for its picture to be measured: it hands the answer back. A whole
+    number is marked as known, since the problem's few words do not state it and the page would say to look again."""
+    written = f"String(known({answer}))" if re.fullmatch(r"\d+", str(answer)) else f"'{answer}'"
+    return f"""check = "return {written}.split(', ').join(', ');\""""
 
 
 def picture_pack():
@@ -238,11 +293,19 @@ def picture_pack():
         answer = answer_in_the_guide(pictures_in_the_guide()[0], figure)
         if answer is not None:
             pack = pack.replace(f'answer = "{2 * n}"\ncheck = "return {n} * 2;"\nfigure = {figure}\n',
-                                f'answer = "{answer}"\ncheck = "return \'{answer}\'.split(\', \').join(\', \');"\nfigure = {figure}\n')
+                                f'answer = "{answer}"\n{hands_back(answer)}\nfigure = {figure}\n')
     # The pictures the guide shows for a key, each on a problem that has none on its worksheet.
     finished = re.findall(r"^key_figure = (\{.*\})(?:\s+#.*)?$", pictures_in_the_guide()[0], re.M)
+    from test_pack_file import answer_drawn_in
     for n, figure in enumerate(finished, len(shown) + 1):
-        pack += PICTURE_PROBLEM.format(n=n, figure=figure, answer=2 * n, form="direct").replace("figure = ", "key_figure = ", 1)
+        problem = PICTURE_PROBLEM.format(n=n, figure=figure, answer=2 * n, form="direct").replace("figure = ", "key_figure = ", 1)
+        # A picture the key draws from the answer, with "{}" where a number goes, takes an answer that fits it.
+        answer = answer_drawn_in(figure)
+        if answer is not None:
+            problem = problem.replace(f'answer = "{2 * n}"\ncheck = "return {n} * 2;"',
+                                      f'answer = "{answer}"\n{hands_back(answer)}')
+            assert f'answer = "{answer}"' in problem, problem
+        pack += problem
     # One problem whose check reads its own picture: the answer is the number of objects drawn.
     counted = PICTURE_PROBLEM.format(n=0, figure="{ objects = 7 }", answer=7, form="direct")
     return pack + counted.replace('id = "p0"', 'id = "counted"').replace('check = "return 0 * 2;"', 'check = "return F(figure.objects);"') + OPEN_PROBLEM
@@ -490,6 +553,112 @@ def test_the_key_says_what_answer_the_gap_gives_and_the_checks_name_each_form(se
     assert "<b>p3</b> · compare confirmed<" in checks
 
 
+def test_the_key_prints_the_values_a_check_kept_in_the_steps_of_its_solution(server):
+    # The trigonometry sample's last problem works out the adjacent side on the way, and its solution prints it.
+    attributes, errors, dom = open_page(f"{server}/trig-tree-shadow.html#key")
+    assert errors == [] and attributes.get("checks") == "ok" and attributes.get("checked-with") == "sval", (attributes, errors)
+    key = dom.split('id="kit-key"')[1].split('id="kit-panel-checks"')[0]
+    assert 'data-tex="17^2 - 8^2 = 289 - 64 = 225"' in key and 'data-tex="\\sqrt{225} = 15"' in key
+    assert "so the adjacent side is 15." in printed(key)
+    assert "{kept." not in key and "{given." not in key
+    assert "{kept." not in dom.split('id="kit-worksheet"')[1].split('id="kit-panel-key"')[0]
+    checks = dom.split('id="kit-checks"')[1].split("</ul>")[0]      # the list alone, not the page's script after it
+    assert "<b>p6</b> · backwards confirmed<" in checks and "Look again" not in checks
+
+
+def test_answers_with_a_letter_or_a_root_are_checked_and_typeset_and_no_solution_is_dropped(server):
+    attributes, errors, dom = open_page(f"{server}/algebra.html#key")
+    assert errors == [], errors
+    assert attributes.get("checks") == "ok" and attributes.get("checked-with") == "sval" and attributes.get("typeset") == "done", attributes
+    key = dom.split('id="kit-key"')[1].split('id="kit-panel-checks"')[0]
+    # The numbers each problem gives are written into its text, in words and in math.
+    assert 'data-tex="x^2 = 3x"' in key and "an area of 12 square centimeters" in printed(key) and 'data-tex="2x^2 - 8"' in key
+    for answer in ('data-tex="2\\sqrt{3}"', 'data-tex="2(x + 2)(x - 2)"'):
+        assert answer in key, answer
+    assert "Answer: 0, 3" in printed(key) and "Answer: 2, 3" in printed(dom.split('id="kit-worksheet"')[1].split('id="kit-panel-key"')[0])
+    assert "{given." not in key and "{kept." not in key
+    checks = dom.split('id="kit-checks"')[1].split("</ul>")[0]
+    assert "<b>p1</b> · direct confirmed; the gap gives 3<" in checks
+    assert "<b>p3</b> · missing confirmed; the gap gives 2x^2 - 8<" in checks
+    assert "Look again" not in checks
+
+
+def test_logarithms_and_a_rounded_decimal_are_checked_where_the_page_cannot_run_code_itself(server):
+    attributes, errors, dom = open_page(f"{server}/logs.html#key")
+    assert errors == [], errors
+    assert attributes.get("checks") == "ok" and attributes.get("checked-with") == "sval" and attributes.get("typeset") == "done", attributes
+    key = dom.split('id="kit-key"')[1].split('id="kit-panel-checks"')[0]
+    assert "Answer: 25.4 decibels" in printed(key) and "Answer: 5" in printed(key), printed(key)[:1500]
+    for answer in ('data-tex="\\frac{4}{3}"', 'data-tex="-\\frac{5}{2}"', 'data-tex="\\log_{3} {243}"'):
+        assert answer in key, answer
+    checks = dom.split('id="kit-checks"')[1].split("</ul>")[0]
+    assert "<b>p2</b> · backwards confirmed; the gap gives 3/4<" in checks
+    assert "<b>p4</b> · missing confirmed; the gap gives 5/2<" in checks
+    assert "Look again" not in checks
+
+
+def test_a_check_that_uses_a_number_its_problem_does_not_state_is_listed_to_look_at_and_the_sheets_still_show(server):
+    attributes, errors, dom = open_page(f"{server}/doubted.html#checks")
+    assert errors == [], errors
+    # The answer itself checked, so the sheets show. But the page does not say "ok": a person has something to look at.
+    assert attributes.get("checks") == "look", attributes
+    checks = dom.split('id="kit-checks"')[1].split("</ul>")[0]
+    assert re.search(r"<b>p2</b> · backwards confirmed<br><span class=\"kit-doubt\">Look again: check uses 4, 3, which the problem does not state", checks), checks[:1500]
+    assert '<p class="kit-look">Every answer matched its check, but something in this pack was checked by nothing. Look again at: problem 2.</p>' in checks
+    assert "Every answer was worked out by code and matched." not in checks
+    key = dom.split('id="kit-key"')[1].split('id="kit-panel-checks"')[0]
+    assert 'data-tex="2\\sqrt{3}"' in key
+    # The key says so too, where the teacher reads the answers, in place of saying every answer was confirmed.
+    assert '<p class="kit-sheet-note kit-look">Look again before you use this key.' in key and "Look again at: problem 2.</p>" in key
+    assert "Every answer here was worked out by code and matched" not in key
+    # A pack with no doubt in it still says every answer was confirmed.
+    attributes, errors, dom = open_page(f"{server}/algebra.html#key")
+    key = dom.split('id="kit-key"')[1].split('id="kit-panel-checks"')[0]
+    assert attributes.get("checks") == "ok" and "Every answer here was worked out by code and matched" in key and "kit-look" not in key
+
+
+def test_a_pictures_labels_print_the_given_numbers_and_the_keys_print_what_the_check_kept(server):
+    attributes, errors, dom = open_page(f"{server}/labels.html#key")
+    assert errors == [], errors
+    assert attributes.get("checks") == "ok" and attributes.get("checked-with") == "sval" and attributes.get("typeset") == "done", attributes
+    sheet = dom.split('id="kit-worksheet"')[1].split('id="kit-panel-key"')[0]
+    key = dom.split('id="kit-key"')[1].split('id="kit-panel-checks"')[0]
+    labels = lambda part: re.findall(r"<text[^>]*>([^<]*)</text>|<t[dh][^>]*>([^<]*)</t[dh]>", part)
+    words = lambda part: [a or b for a, b in labels(part)]
+    # Nothing prints as it was typed, braces and all.
+    assert "{given." not in sheet + key and "{kept." not in sheet + key
+    assert words(sheet) == ["3 cm", "2 cm", "8 cm", "7 cm", "?", "6 m", "side", "9", "around", "?", "area", "?"], words(sheet)
+    # The key's pictures carry the checked answer and what each check kept on the way.
+    assert words(key) == ["8 cm", "7 cm", "30 around", "9 m", "6 m", "side", "9", "around", "36", "area", "81"], words(key)
+    assert "The distance around, 30 cm, is another thing." in printed(key)
+
+
+def test_a_function_made_on_each_turn_of_a_loop_keeps_its_own_turn_where_the_interpreter_runs_the_checks(server):
+    # The interpreter gave every such function the loop's last turn, so the key printed other values than the
+    # command line had: 16 seats by the end of the first row, and a gap answer of 8.
+    attributes, errors, dom = open_page(f"{server}/loops.html#key")
+    assert errors == [], errors
+    assert attributes.get("checks") == "ok" and attributes.get("checked-with") == "sval", attributes
+    key = printed(dom.split('id="kit-key"')[1].split('id="kit-panel-checks"')[0])
+    assert "By the end of the first row there are 4 seats, and by the end of the second, 8." in key, key[:1500]
+    assert "The rows have 2, 4, 6 and 8 seats." in key and "Together that is 20 seats." in key
+    checks = dom.split('id="kit-checks"')[1].split("</ul>")[0]
+    assert "<b>p1</b> · direct confirmed; the gap gives 7<" in checks, checks[:800]
+
+
+def test_a_check_may_name_its_own_things_after_helpers_wherever_the_page_runs_it(server):
+    # "const P = ..." in a check was an error only where the page runs code itself: there the helpers were the
+    # arguments of the very function the check's own names were declared in.
+    for path, how in (("own/shadowed.html", "native"), ("shadowed.html", "sval")):
+        attributes, errors, dom = open_page(f"{server}/{path}#key")
+        assert errors == [], (path, errors)
+        assert attributes.get("checked-with") == how and attributes.get("checks") == "ok", (path, attributes)
+        key = printed(dom.split('id="kit-key"')[1].split('id="kit-panel-checks"')[0])
+        assert "By the end of the first row there are 4 seats" in key and "Answer: 12 seats" in key, (path, key[:800])
+        checks = dom.split('id="kit-checks"')[1].split("</ul>")[0]
+        assert re.search(r'<li class="ok"><b>example</b>[^<]*confirmed', checks), (path, checks[:300])      # the check with the names
+
+
 def test_every_picture_the_guide_shows_is_drawn_whole_with_no_word_cut_by_its_edge(server):
     # Measured in the browser, in the sheet's own font: the code that draws a picture can only estimate how wide words are.
     attributes, errors, dom = open_page(f"{server}/pictures.html#worksheet")
@@ -498,6 +667,10 @@ def test_every_picture_the_guide_shows_is_drawn_whole_with_no_word_cut_by_its_ed
     count, _, verdict = attributes.get("pictures", "0 not measured").partition(" ")
     assert verdict == "ok", verdict
     assert int(count) >= 80, count          # every line of the guide, the three of wide letters, and the one that is counted
+    # A shape that takes its colour from its class is filled with it: counters, points, parts of a spinner, bars.
+    kinds, _, hollow = attributes.get("filled", "0 not measured").partition(" ")
+    assert hollow == "ok", f"printed hollow: {hollow}"
+    assert int(kinds) >= 12, kinds
 
 
 def test_an_open_problem_passes_the_checks_as_open_and_the_key_says_what_to_look_for(server):
@@ -518,6 +691,7 @@ def test_the_key_draws_its_finished_pictures_whole_with_the_checked_answer_in_th
     count, _, verdict = attributes.get("pictures", "0 not measured").partition(" ")
     assert verdict == "ok", verdict
     assert int(count) >= 88, count          # every picture of the worksheet, and the ones only the key has
+    assert attributes.get("filled", "not measured").endswith(" ok"), attributes.get("filled")
     sheet, key = dom.split('id="kit-panel-key"', 1)
     assert "{}" not in printed(key), "every {} was given its answer"
     assert 'class="checked"' in key

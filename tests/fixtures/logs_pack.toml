@@ -1,0 +1,112 @@
+grade = 912
+benchmarks = ["MA.912.NSO.1.6", "MA.912.AR.5.2"]
+
+[title]
+en = "Logarithms: the power a base needs"
+
+[focus]
+en = "Divides the number by the base, or swaps the base and the number."
+
+[example]
+answer = "4"
+check = 'return log(given.value, given.base);'
+[example.given]
+base = 2
+value = 16
+[example.text]
+en = 'What power of {given.base} gives {given.value}? That power is \(\log_{given.base} {given.value}\).'
+[example.steps]
+en = ['A logarithm asks for a power: what power of {given.base} gives {given.value}?', '\(2 \times 2 \times 2 \times 2 = 16\), so the power is 4.']
+
+[[problem]]
+id = "p1"
+level = "practice"
+form = "direct"
+trap = 'return F(given.value, given.base);'   # divides the number by the base
+answer = "5"
+check = 'return log(given.value, given.base);'
+[problem.given]
+base = 3
+value = 243
+[problem.text]
+en = 'Evaluate \(\log_{given.base} {given.value}\).'
+[problem.hints]
+en = ["A logarithm is a power.", "What power of the base gives the number?", "Multiply the base by itself and count."]
+[problem.solution]
+en = [
+  'Ask what power of {given.base} gives {given.value}.',
+  'Multiply {given.base} by itself until it reaches {given.value}, and count how many of them it took: {}.',
+]
+[problem.work]
+en = "Write the powers of the base until you reach the number."
+
+[[problem]]
+id = "p2"
+level = "stretch"
+form = "backwards"
+trap = 'return log(given.base, given.value);'   # swaps the base and the number
+answer = "4/3"
+check = 'return log(given.value, given.base);'
+[problem.given]
+base = 8
+value = 16
+[problem.text]
+en = 'Find \(x\): \({given.base}^x = {given.value}\).'
+[problem.hints]
+en = ["Both numbers are powers of the same small number.", "Write each one as a power of 2.", "Set the two powers of 2 equal."]
+[problem.solution]
+en = [
+  'Write both sides as powers of 2, then set the powers equal.',
+  'That gives \(x = {}\).',
+]
+[problem.work]
+en = "Write both sides with the same base."
+
+[[problem]]
+id = "p3"
+level = "stretch"
+form = "direct"
+answer = "25.4"
+show_as = "decimal"
+check = 'return rounded(10 * Math.log10(given.times), 0.1);'
+[problem.given]
+times = 350
+[problem.unit]
+en = "decibels"
+[problem.text]
+en = 'A sound that is \(n\) times as strong as the faintest sound a person can hear has a loudness of \(10 \log n\) decibels. A fan is {given.times} times as strong. How loud is it, to the nearest tenth of a decibel?'
+[problem.hints]
+en = ["Which number goes in place of n?", "Use the log key of a calculator.", "Multiply by 10 before you round."]
+[problem.solution]
+en = [
+  'Put {given.times} in place of \(n\) and use a calculator for the logarithm.',
+  'Multiply by 10 and round to the nearest tenth: {} decibels.',
+]
+[problem.work]
+en = "Write what you typed into the calculator."
+
+[[problem]]
+id = "p4"
+level = "challenge"
+form = "missing"
+trap = 'return log(given.bottom, given.base);'   # loses the "one over"
+answer = "-5/2"
+check = 'return log(F(1, given.bottom), given.base);'
+cross_check = '''
+// Both are powers of 2: divide the power that gives one by the power that gives the other.
+return log(F(1, given.bottom), 2).div(log(given.base, 2));
+'''
+[problem.given]
+base = 4
+bottom = 32
+[problem.text]
+en = 'Find the power \(x\) for which \({given.base}^x\) is one over {given.bottom}.'
+[problem.hints]
+en = ["One over a number is a power below zero.", "Write both numbers as powers of 2.", "Set the two powers of 2 equal."]
+[problem.solution]
+en = [
+  'Write {given.base} and one over {given.bottom} as powers of 2, then set the powers equal.',
+  'That gives \(x = {}\).',
+]
+[problem.work]
+en = "Write both sides as powers of 2."

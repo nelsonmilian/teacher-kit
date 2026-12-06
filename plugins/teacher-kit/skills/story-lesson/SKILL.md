@@ -16,4 +16,4 @@ Replace `<skill-dir>` with this `SKILL.md`'s directory. Run commands from the te
    node "<skill-dir>/scripts/check_answers.mjs" pack.toml
    python3 "<skill-dir>/scripts/build_page.py" pack.toml --story story.js --out page.html
    ```
-   Disclose what code did not check (teaching quality, wording, language fluency, solution steps before `{}`).
+   Resolve every `FAIL` and `look` the checks print. Disclose what code did not check (teaching quality, wording, language fluency, what a solution step says outside `{}` and `{kept.NAME}`).

@@ -12,8 +12,17 @@
   var BODY_FONT = '"Lexend", "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif';
   var HEX = /^#[0-9A-Fa-f]{6}$/;
   var CODE = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$/;   // a language code: en, es, ht, pt-BR
-  var CHANGEABLE = ["base", "name", "accent", "accent2", "tint", "font", "emblem", "strip", "levels"];
+  var CHANGEABLE = ["base", "name", "accent", "accent2", "tint", "font", "emblem", "strip", "banner", "levels"];
   var FONT = /^[A-Za-z0-9][A-Za-z0-9 ]{1,39}$/;
+  var DATA_IMAGE = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
+  var BANNER_LIMIT = 2100000;   // ~1.5 MB raw image as base64
+
+  function checkBanner(uri) {
+    if (typeof uri !== "string" || !uri.length || uri.length > BANNER_LIMIT || !DATA_IMAGE.test(uri)) {
+      throw new Error("The theme's banner must be an embedded PNG, JPEG or WebP data image.");
+    }
+    return uri;
+  }
 
   // A theme's picture is a small drawing in simple shapes. Nothing else is allowed into the page:
   // no scripts, no links, no images, no styles, no event handlers.
@@ -202,6 +211,7 @@
       theme.fontQuery = spec.font.replace(/ /g, "+");
     }
     if ("emblem" in spec) { theme.emblem = checkPicture(spec.emblem); }
+    if ("banner" in spec) { theme.banner = checkBanner(spec.banner); }
     if ("strip" in spec) {
       var strips = { ruler: [ruler, RULER_CSS], field: [yardLines, FIELD_CSS], pitch: [pitch, PITCH_CSS], band: [band, BAND_CSS] };
       if (!strips[spec.strip]) { throw new Error("The theme's strip must be one of: " + Object.keys(strips).join(", ") + "."); }

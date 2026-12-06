@@ -1,6 +1,6 @@
 // The lesson-plan page: the language buttons, the quick check's answer worked out by code, and the math typeset.
 // The plan itself is already HTML (src/lesson_plan.py writes it); its quick check is in the kit-plan script element.
-// When everything is done, <html> carries data-kit-checks ("ok" or "failed") and data-kit-typeset ("done").
+// When everything is done, <html> carries data-kit-checks ("ok", "look" or "failed") and data-kit-typeset ("done").
 (function () {
   "use strict";
   if (!document.getElementById("kit-plan")) { return; }
@@ -29,11 +29,13 @@
     var result = outcome.results[0], problem = data.problem[0];
     root.dataset.kitCheckedWith = outcome.how;
     if (result && result.ok) {
-      var value = window.KitCore.parseAnswer(problem.answer);
-      $("kit-plan-answer-value").textContent = window.KitCore.show(value, problem.show_as);
+      var stated = window.KitCore.statedOf(problem);
+      $("kit-plan-answer-value").textContent = window.KitCore.show(stated.value, stated.form);
       $("kit-plan-answer").hidden = false;
-      $("kit-plan-status").innerHTML = say("confirmed");
-      root.dataset.kitChecks = "ok";
+      // A doubt is shown beside the answer, as on a pack's page: the answer matched, and a person looks again.
+      var doubts = result.doubts || [];
+      $("kit-plan-status").innerHTML = say("confirmed") + (doubts.length ? ' <small class="look">Look again: ' + window.KitPages.esc(doubts.join(" ")) + "</small>" : "");
+      root.dataset.kitChecks = doubts.length ? "look" : "ok";
     } else {
       $("kit-plan-status").innerHTML = say("notOk") + (result ? " <small>" + window.KitPages.esc(result.notes.join(" ")) + "</small>" : "");
       $("kit-plan-status").classList.add("bad");

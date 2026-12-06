@@ -27,7 +27,7 @@ en = "Recites SOH CAH TOA but does not see that each ratio is fixed by the angle
 [example]
 answer = "12"
 show_as = "integer"
-check = 'return F(9).mul(F(2).div(F(3, 2)));'
+check = 'return F(9).mul(F(2).div(F("1.5")));'
 [example.unit]
 en = "m"
 [example.text]
@@ -64,7 +64,7 @@ answer = "12/5"
 show_as = "fraction"
 check = 'return F(12).div(5);'
 [problem.text]
-en = "Use the same triangle, but now look from the other acute angle, \\(\\alpha\\). What is \\(\\tan\\alpha\\)?"
+en = "Use the same triangle, with legs 5 and 12 and hypotenuse 13, but now look from the other acute angle, \\(\\alpha\\). What is \\(\\tan\\alpha\\)?"
 [problem.hints]
 en = ["Opposite and adjacent depend on which angle you stand at.", "From \\(\\alpha\\), the side across is 12 and the side beside it (not the hypotenuse) is 5.", "\\(\\tan\\alpha = \\frac{\\text{opposite}}{\\text{adjacent}}\\)."]
 [problem.solution]
@@ -150,8 +150,11 @@ form = "backwards"
 answer = "8/15"
 show_as = "fraction"
 check = '''
-// sin = 8/17: opposite 8, hypotenuse 17. Adjacent from Pythagoras: 17^2 - 8^2 = 225 = 15^2.
-return F(8).div(15);
+// sin = 8/17: opposite 8 and hypotenuse 17. The adjacent side comes from the Pythagorean Theorem.
+// Each value kept here is printed in the hints and the solution, so those cannot say a different number.
+var hypotenuse = keep("hyp_squared", 17 * 17), opposite = keep("opp_squared", 8 * 8);
+var adjacent = keep("adjacent", root(keep("difference", hypotenuse - opposite)));
+return F(8).div(adjacent);
 '''
 cross_check = '''
 // Search for the whole-number adjacent side that makes a right triangle with 8 and 17.
@@ -162,11 +165,11 @@ return F(8, adj);
 [problem.text]
 en = "An acute angle \\(\\theta\\) has \\(\\sin\\theta = \\frac{8}{17}\\). What is \\(\\tan\\theta\\)?"
 [problem.hints]
-en = ["Draw a right triangle with opposite 8 and hypotenuse 17.", "Find the adjacent side with the Pythagorean Theorem.", "\\(17^2 - 8^2 = 225\\), so the adjacent side is 15."]
+en = ["Draw a right triangle with opposite 8 and hypotenuse 17.", "Find the adjacent side with the Pythagorean Theorem.", "\\(17^2 - 8^2 = {kept.difference}\\), so the adjacent side is {kept.adjacent}."]
 [problem.solution]
 en = [
   '\(\sin\theta = \frac{8}{17}\), so draw a right triangle with opposite side 8 and hypotenuse 17.',
-  'Find the adjacent side with the Pythagorean Theorem: \(17^2 - 8^2 = 289 - 64 = 225\), and \(\sqrt{225} = 15\).',
+  'Find the adjacent side with the Pythagorean Theorem: \(17^2 - 8^2 = {kept.hyp_squared} - {kept.opp_squared} = {kept.difference}\), and \(\sqrt{kept.difference} = {kept.adjacent}\).',
   'Tangent is opposite over adjacent, so \(\tan\theta = {}\).',
 ]
 [problem.work]

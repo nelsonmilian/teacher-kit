@@ -856,12 +856,26 @@ def test_an_open_problems_key_picture_has_no_checked_answer_to_print(tmp_path):
         pack_file.load(write(tmp_path, GOOD + marked))
 
 
+# An answer that fits each picture the guide draws from the answer: one with "{}" where a number goes.
+DRAWN_FROM = {"ten_frame": "7", "clock": "3:30", "protractor": "65", "bar_graph": "40"}
+
+
+def answer_drawn_in(figure):
+    """The answer to give a key picture from the guide that has "{}" where a number goes, or None for any other."""
+    return next((answer for kind, answer in DRAWN_FROM.items() if f"{kind} =" in figure and '"{}"' in figure), None)
+
+
 def test_every_key_picture_the_guide_shows_is_one_the_kit_accepts(tmp_path):
     section = pictures_in_the_guide()[0]
     shown = re.findall(r"^key_figure = (\{.*\})(?:\s+#.*)?$", section, re.M)
     assert len(shown) >= 3 and any("{}" in figure for figure in shown), shown
+    # A picture with "{}" where a number goes is drawn from the answer, so it is loaded with an answer that fits it.
+    assert sum(answer_drawn_in(figure) is not None for figure in shown) >= 3, shown
     for figure in shown:
-        assert pack_file.load(write(tmp_path, with_pictures(None, figure)))["problem"][0]["key_figure"]
+        answer = answer_drawn_in(figure)
+        body = with_pictures(None, figure).replace('answer = "1 2/5"', f'answer = "{answer or "1 2/5"}"')
+        loaded = pack_file.load(write(tmp_path, body))["problem"][0]["key_figure"]
+        assert loaded and (answer is None or "{}" not in str(loaded)), figure
 
 
 # ---------- the shown solution on the key: finished ----------
@@ -1106,7 +1120,7 @@ def test_a_thing_no_one_draws_is_refused_and_the_reason_says_a_pack_can_draw_its
     (thing(name='"my candle"'), "one word of 2 to 16 small letters"),
     (thing(more=""), "main is the colour it has"),
     (thing(more='main = "teal"'), "main is the colour it has"),
-    (thing(more='main = "yellow"\nflame = 1'), "takes main, parts, tall and long only"),
+    (thing(more='main = "yellow"\nflame = 1'), "takes main, parts, image, outline, tall and long only"),
     (thing(parts="[]"), "parts is 1 to 48 parts"),
     (thing(parts="[" + ", ".join(['["main", 0, 0, 1]'] * 49) + "]"), "parts is 1 to 48 parts"),
     (thing(parts='[["shiny", 0, 0, 5]]'), "part 1 is filled with 'shiny'"),
@@ -1149,6 +1163,88 @@ def test_a_packs_own_thing_supports_soft_thin_hex_fills_and_up_to_48_parts(tmp_p
     many = "[" + ", ".join(['["main", 0, 0, 1]'] * 30) + "]"
     pack48 = pack_file.load(write(tmp_path, acted('{ objects = 1, as = "elf" }', "1") + thing(parts=many, name="elf", more='main = "green"')))
     assert len(pack48["things"]["elf"]["parts"]) == 30
+
+
+# Minimal valid 1x1 PNG, JPEG header, and WebP header bytes for image tests.
+TINY_PNG = (
+    b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01"
+    b"\x08\x06\x00\x00\x00\x1f\x15\xc4\x89\x00\x00\x00\nIDATx\x9cc\x00\x01"
+    b"\x00\x00\x05\x00\x01\r\n-\xb4\x00\x00\x00\x00IEND\xaeB`\x82"
+)
+TINY_JPEG = b"\xff\xd8\xff\xe0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00\xff\xd9"
+TINY_WEBP = b"RIFF\x14\x00\x00\x00WEBPVP8 \x08\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+
+
+def test_theme_banner_inlines_local_png_jpeg_and_webp(tmp_path):
+    assets = tmp_path / "assets"
+    assets.mkdir()
+    for name, raw, mime in (("b.png", TINY_PNG, "image/png"), ("b.jpg", TINY_JPEG, "image/jpeg"), ("b.webp", TINY_WEBP, "image/webp")):
+        (assets / name).write_bytes(raw)
+        theme = f'\n[theme]\nbase = "classic"\nbanner = "assets/{name}"\n'
+        pack = pack_file.load(write(tmp_path, GOOD + theme))
+        assert pack["theme"]["banner"].startswith(f"data:{mime};base64,")
+
+
+def test_theme_banner_refuses_traversal_urls_missing_oversized_and_fake_images(tmp_path):
+    (tmp_path / "outside.png").write_bytes(TINY_PNG)
+    sub = tmp_path / "pack"
+    sub.mkdir()
+    (sub / "fake.png").write_text('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>', encoding="utf-8")
+    (sub / "huge.png").write_bytes(TINY_PNG + b"\x00" * (pack_file.IMAGE_BANNER_MAX_BYTES + 1))
+    bad_cases = [
+        ("../outside.png", "relative path inside the pack's folder"),
+        ("/etc/passwd", "relative path inside the pack's folder"),
+        ("https://example.com/b.png", "not a URL"),
+        ("missing.png", "not found"),
+        ("fake.png", "not a PNG, JPEG or WebP"),
+        ("huge.png", "over the 1.5 MB limit"),
+        ("data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=", "not SVG"),
+        ("data:image/png;base64,aGVsbG8=", "does not match"),
+    ]
+    for value, message in bad_cases:
+        theme = f'\n[theme]\nbase = "classic"\nbanner = "{value}"\n'
+        with pytest.raises(pack_file.PackError, match=message):
+            pack_file.load(write(sub, GOOD + theme))
+
+
+def test_image_stamp_thing_inlines_and_enforces_coloring_outline_guard(tmp_path):
+    assets = tmp_path / "assets"
+    assets.mkdir()
+    (assets / "elf.png").write_bytes(TINY_PNG)
+    (assets / "elf-outline.png").write_bytes(TINY_PNG)
+    stamp_only = '\n[things.elf]\nimage = "assets/elf.png"\n'
+    pack = pack_file.load(write(tmp_path, acted('{ objects = 4, as = "elf" }', "4") + stamp_only))
+    assert pack["things"]["elf"]["image"].startswith("data:image/png;base64,")
+    # Non-colouring marks (circle, cross, box) work on an image-only stamp.
+    pack_file.load(write(tmp_path, acted('{ objects = 4, as = "elf", mark = "circle", any = 2 }', "2") + stamp_only))
+    # Colouring marks refuse an image-only stamp that has neither outline nor vector parts.
+    for figure, answer in (
+        ('{ objects = 4, as = "elf", mark = "color", any = 2 }', "2"),
+        ('{ pick = ["elf", "elf"], mark = "red" }', "1"),
+        ('{ scene = [{ thing = "elf", at = [1, 1] }], mark = "color" }', "1"),
+    ):
+        with pytest.raises(pack_file.PackError, match="colour image with no outline"):
+            pack_file.load(write(tmp_path, acted(figure, answer) + stamp_only))
+    # Adding outline allows colouring on objects, pick, and scene.
+    with_outline = '\n[things.elf]\nimage = "assets/elf.png"\noutline = "assets/elf-outline.png"\n'
+    pack_outline = pack_file.load(write(tmp_path, acted('{ objects = 4, as = "elf", mark = "color", any = 2 }', "2") + with_outline))
+    assert pack_outline["things"]["elf"]["outline"].startswith("data:image/png;base64,")
+    # Adding vector parts also allows colouring without a separate outline raster.
+    with_parts = '\n[things.elf]\nmain = "green"\nimage = "assets/elf.png"\nparts = [["main", 0, 0, 5]]\n'
+    pack_file.load(write(tmp_path, acted('{ pick = ["elf", "elf"], mark = "color" }', "1") + with_parts))
+
+
+def test_image_stamp_refuses_bad_paths_oversized_and_orphan_outline(tmp_path):
+    (tmp_path / "big.png").write_bytes(TINY_PNG + b"\x00" * (pack_file.IMAGE_STAMP_MAX_BYTES + 1))
+    (tmp_path / "elf.png").write_bytes(TINY_PNG)
+    for snippet, message in (
+        ('\n[things.elf]\nmain = "green"\n', "give parts .* or image"),
+        ('\n[things.elf]\nmain = "green"\nparts = [["main", 0, 0, 5]]\noutline = "elf.png"\n', "goes with image"),
+        ('\n[things.elf]\nimage = "big.png"\n', "over the 350 KB limit"),
+        ('\n[things.elf]\nimage = "../elf.png"\n', "relative path inside the pack's folder"),
+    ):
+        with pytest.raises(pack_file.PackError, match=message):
+            pack_file.load(write(tmp_path, GOOD + snippet))
 
 
 @pytest.mark.parametrize("figure, answer", [
@@ -1814,3 +1910,315 @@ def test_the_four_pictures_that_were_missing_are_accepted(tmp_path, figure):
 def test_a_broken_one_of_the_four_is_refused_with_a_reason(tmp_path, figure, message):
     with pytest.raises(pack_file.PackError, match=re.escape(message)):
         pack_file.load(write(tmp_path, with_box(figure)))
+
+
+# ---------- the numbers a problem gives, and the values its check keeps ----------
+
+GIVEN = (GOOD
+         .replace('check = "return F(3, 5).add(F(4, 5));"',
+                  'check = "return F(given.first).add(given.second);"\n[problem.given]\nfirst = "3/5"\nsecond = "4/5"')
+         .replace("Maya ran 3/5 of a mile and then 4/5 of a mile.", "Maya ran {given.first} of a mile and then {given.second} of a mile.")
+         .replace("Maya corrió 3/5 de milla y luego 4/5.", "Maya corrió {given.first} de milla y luego {given.second}."))
+KEEPS = (GOOD
+         .replace('check = "return F(3, 5).add(F(4, 5));"', """check = 'keep("fifths", 3 + 4); return F(3, 5).add(F(4, 5));'""")
+         .replace("3 fifths and 4 fifths are 7 fifths.", "3 fifths and 4 fifths are {kept.fifths} fifths.")
+         .replace("3 quintos y 4 quintos son 7 quintos.", "3 quintos y 4 quintos son {kept.fifths} quintos."))
+
+
+def test_a_problem_names_the_numbers_it_gives_and_its_text_prints_them(tmp_path):
+    problem = pack_file.load(write(tmp_path, GIVEN))["problem"][0]
+    assert problem["given"] == {"first": "3/5", "second": "4/5"}
+    whole = GIVEN.replace('first = "3/5"', "first = 3").replace("{given.first} of a mile", "{given.first} miles")
+    assert pack_file.load(write(tmp_path, whole))["problem"][0]["given"]["first"] == 3
+
+
+@pytest.mark.parametrize("change, message", [
+    (lambda s: s.replace("Maya corrió {given.first} de milla", "Maya corrió 3/5 de milla"), r"given first is not printed in its text in es.*\{given\.first\}"),
+    (lambda s: s.replace('first = "3/5"', "first = 0.6"), r'write the given first in quotes, first = "0\.6"'),
+    (lambda s: s.replace('first = "3/5"', 'First = "3/5"'), "A name is small letters"),
+    (lambda s: s.replace('first = "3/5"', "first = [3, 5]"), "A value is a whole number, or in quotes"),
+    (lambda s: s.replace('first = "3/5"', "first = true"), "A value is a whole number, or in quotes"),
+    (lambda s: s.replace('first = "3/5"', 'first = "\\\\frac{3}{5}"'), "A value is a whole number, or in quotes"),
+    (lambda s: s.replace("{given.second} of a mile", "{given.third} of a mile"), r"its text writes \{given\.third\}, and its given has no third"),
+    (lambda s: s.replace("{given.second} of a mile", "{ given.second } of a mile"), "a place that is not written as one"),
+    (lambda s: s.replace('second = "4/5"', 'second = "4/5"\n' + "".join(f"n{i} = {i}\n" for i in range(11))), "at most 12"),
+])
+def test_a_given_that_is_not_one_is_refused_with_a_reason(tmp_path, change, message):
+    with pytest.raises(pack_file.PackError, match=message):
+        pack_file.load(write(tmp_path, change(GIVEN)))
+
+
+def test_a_solution_and_a_hint_can_print_a_value_the_check_kept(tmp_path):
+    assert "{kept.fifths}" in pack_file.load(write(tmp_path, KEEPS))["problem"][0]["solution"]["en"][0]
+    hinted = KEEPS.replace('en = ["A.", "B.", "C."]', 'en = ["A.", "B.", "There are {kept.fifths} fifths."]')
+    assert pack_file.load(write(tmp_path, hinted))
+
+
+@pytest.mark.parametrize("change, message", [
+    (lambda s: s.replace('keep("fifths", 3 + 4); ', ""), r'its solution writes \{kept\.fifths\}, and its check keeps no value by that name.*keep\("fifths", value\)'),
+    (lambda s: s.replace("Maya ran 3/5 of a mile", "Maya ran {kept.fifths} of a mile"), r"its text writes \{kept\.fifths\}.*not in what the student is asked"),
+    (lambda s: s.replace('en = "Draw both distances', 'en = "{kept.fifths}: draw both distances'), r"its work writes \{kept\.fifths\}"),
+    (lambda s: s.replace("{kept.fifths} fifths.", "{kept.fifths } fifths."), "a place that is not written as one"),
+])
+def test_a_place_for_a_kept_value_that_cannot_be_filled_is_refused(tmp_path, change, message):
+    with pytest.raises(pack_file.PackError, match=message):
+        pack_file.load(write(tmp_path, change(KEEPS)))
+
+
+def test_the_worked_example_takes_givens_and_kept_values_too(tmp_path):
+    body = (GOOD.replace('check = "return F(2, 5).add(F(3, 5));"',
+                         """check = 'return keep("total", F(given.first).add(given.second));'\n[example.given]\nfirst = "2/5"\nsecond = "3/5\"""")
+            .replace("Ana walked 2/5 of a mile, then 3/5 of a mile.", "Ana walked {given.first} of a mile, then {given.second} of a mile.")
+            .replace("Ana caminó 2/5 de milla y luego 3/5.", "Ana caminó {given.first} de milla y luego {given.second}.")
+            .replace("5 fifths make one whole.", "5 fifths make {kept.total} whole.").replace("5 quintos forman un entero.", "5 quintos forman {kept.total} entero."))
+    assert pack_file.load(write(tmp_path, body))["example"]["given"] == {"first": "2/5", "second": "3/5"}
+    with pytest.raises(pack_file.PackError, match=r"The worked example: its given second is not printed in its text in es"):
+        pack_file.load(write(tmp_path, body.replace("luego {given.second}.", "luego 3/5.")))
+
+
+def test_a_young_sheets_direction_is_measured_as_it_prints(tmp_path):
+    """A given's name can be longer than its number: the length that counts is the one a child hears."""
+    assert pack_file._filled("Count {given.how_many_frogs_there_are} frogs.", {"how_many_frogs_there_are": 3}) == "Count 3 frogs."
+    assert pack_file._filled("{kept.total} and {given.none}", {}) == "{kept.total} and {given.none}"
+
+
+def test_an_answer_can_be_stated_as_math_and_no_other_form_is_made_up(tmp_path):
+    math = GOOD.replace('answer = "1 2/5"', "answer = '2\\sqrt{3}'\nshow_as = \"math\"")
+    assert pack_file.load(write(tmp_path, math))["problem"][0]["show_as"] == "math"
+    with pytest.raises(pack_file.PackError, match="show_as 'latex'. Use one of: integer.*math"):
+        pack_file.load(write(tmp_path, GOOD.replace('answer = "1 2/5"', 'answer = "1 2/5"\nshow_as = "latex"')))
+
+
+def test_python_and_the_page_agree_on_how_answers_show_what_a_check_can_use_and_where_values_print():
+    import json, subprocess
+    script = "var K = require('./web/core.js'); console.log(JSON.stringify([K.SHOW_AS, K.CHECK_NAMES, K.WRITTEN, K.KEPT_IN]))"
+    root = Path(pack_file.__file__).resolve().parent.parent
+    done = subprocess.run(["node", "-e", script], capture_output=True, text=True, cwd=root)
+    if done.returncode != 0:
+        pytest.skip("node is not installed")
+    show_as, names, written, kept_in = json.loads(done.stdout)
+    assert sorted(show_as) == sorted(pack_file.SHOW_AS)
+    assert sorted(names) == sorted(pack_file.CHECK_NAMES)
+    assert written == list(pack_file.WRITTEN) and kept_in == list(pack_file.KEPT_IN)
+    schema = pack_file.schema()
+    assert schema["show_as"] == list(pack_file.SHOW_AS) and schema["check_names"] == list(pack_file.CHECK_NAMES)
+    assert set(schema["places"]) == {"{}", "{given.NAME}", "{kept.NAME}"}
+
+
+# ---------- the key's picture, drawn from the answer ----------
+
+BARS = '{ bar_graph = [["Mon", 20], ["Tue", 25], ["Wed", %s]], step = 5, top = 35 }'
+
+
+def drawn(figure, key_figure, answer="25"):
+    return with_pictures(figure, key_figure).replace('answer = "1 2/5"', f'answer = "{answer}"')
+
+
+@pytest.mark.parametrize("figure, key_figure, answer, where, value", [
+    (BARS % 0, BARS % '"{}"', "25", lambda key: key["bar_graph"][2][1], 25),
+    ("{ ten_frame = 0 }", '{ ten_frame = "{}" }', "7", lambda key: key["ten_frame"], 7),
+    ('{ line_plot = ["1/2", 1], scale = [0, 2], step = "1/4" }', '{ line_plot = ["1/2", 1, "{}"], scale = [0, 2], step = "1/4" }', "1 1/4",
+     lambda key: key["line_plot"][2], "1 1/4"),
+    (None, '{ clock = "{}" }', "3:30", lambda key: key["clock"], "3:30"),
+])
+def test_the_key_draws_its_picture_from_the_answer_where_it_says_so(tmp_path, figure, key_figure, answer, where, value):
+    problem = pack_file.load(write(tmp_path, drawn(figure, key_figure, answer)))["problem"][0]
+    assert where(problem["key_figure"]) == value and type(where(problem["key_figure"])) is type(value)
+
+
+def test_an_answer_written_on_a_label_of_the_key_is_left_for_the_page_to_mark(tmp_path):
+    body = drawn('{ bond = [8, 5, "?"] }', '{ bond = [8, 5, "{}"] }', "13")
+    assert pack_file.load(write(tmp_path, body))["problem"][0]["key_figure"]["bond"][2] == "{}"
+
+
+@pytest.mark.parametrize("figure, key_figure, answer, message", [
+    (BARS % 0, BARS % 25, "25", r"key_figure has 25 where the picture on the worksheet has 0, and that is the answer, typed in by hand\. Write \"\{\}\""),
+    ("{ ten_frame = 0 }", "{ ten_frame = 7 }", "7", r"typed in by hand"),
+    ('{ line_plot = [1, 2, 2], scale = [0, 4] }', '{ line_plot = [1, 2, 2, 3], scale = [0, 4] }', "3", r"key_figure has 3 added to the picture on the worksheet"),
+    ('{ bond = [8, 5, "?"] }', '{ bond = [8, 5, "13"] }', "13", r"typed in by hand"),
+    (BARS % 0, (BARS % '"{}"').replace("top = 35", "top = 20"), "25", r'at least the tallest bar, 25.*That is with the answer, 25, drawn where it has "\{\}"'),
+    ("{ ten_frame = 0 }", '{ ten_frame = "{}" }', "25", r'That is with the answer, 25, drawn where it has "\{\}"'),
+])
+def test_an_answer_typed_on_the_key_by_hand_or_one_that_cannot_be_drawn_is_refused(tmp_path, figure, key_figure, answer, message):
+    with pytest.raises(pack_file.PackError, match=message):
+        pack_file.load(write(tmp_path, drawn(figure, key_figure, answer)))
+
+
+def test_a_key_picture_that_shows_something_other_than_the_answer_is_left_to_the_checks(tmp_path):
+    """Ten filled where seven were, for "how many more make ten?": the checks look at a number like that, not the pack file."""
+    assert pack_file.load(write(tmp_path, drawn("{ ten_frame = 7 }", "{ ten_frame = 10 }", "3")))["problem"][0]["key_figure"] == {"ten_frame": 10}
+
+
+# ---------- the answer checker, on the command line ----------
+
+ALGEBRA = Path(__file__).resolve().parent / "fixtures" / "algebra_pack.toml"
+
+
+def checked(path):
+    import shutil
+    import subprocess
+    if shutil.which("node") is None:
+        pytest.skip("node is not installed")
+    return subprocess.run(["node", str(Path(pack_file.__file__).with_name("check_answers.mjs")), str(path)], capture_output=True, text=True)
+
+
+def test_the_answer_checker_confirms_answers_with_letters_and_roots_and_every_solution(tmp_path):
+    done = checked(ALGEBRA)
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert "4 of 4 answers confirmed." in done.stdout and "look" not in done.stdout, done.stdout
+    assert re.search(r"^  ok    p3   \(the gap gives 2x\^2 - 8\)$", done.stdout, re.M), done.stdout
+    # Dividing both sides by x loses the solution 0: an answer that leaves it out is not confirmed.
+    lost = checked(write(tmp_path, ALGEBRA.read_text(encoding="utf-8").replace('answer = "0, 3"', 'answer = "3"')))
+    assert lost.returncode == 1 and "The pack states 3 but check gives 0, 3." in lost.stdout, lost.stdout
+
+
+def test_the_answer_checker_says_look_and_fails_for_a_number_the_problem_does_not_state(tmp_path):
+    body = ALGEBRA.read_text(encoding="utf-8").replace("check = 'return root(given.area);'", "check = 'return root(4).mul(root(3));'")
+    done = checked(write(tmp_path, body))
+    assert done.returncode == 1, done.stdout
+    assert re.search(r"^  look  p2$\n^        check uses 4, 3, which the problem does not state", done.stdout, re.M), done.stdout
+    assert "4 of 4 answers confirmed. 1 problem has a number nothing checked: look at it again before you build the page." in done.stdout
+    # A number the problem takes as known is said to be, and then it is not doubted.
+    known = checked(write(tmp_path, body.replace("root(4).mul(root(3))", "root(known(4)).mul(root(known(3)))")))
+    assert known.returncode == 0 and "takes as known: 4, 3" in known.stdout, known.stdout
+
+
+LOGS = Path(__file__).resolve().parent / "fixtures" / "logs_pack.toml"
+
+
+def test_the_answer_checker_confirms_exact_logarithms_and_a_decimal_rounded_as_the_problem_asks(tmp_path):
+    done = checked(LOGS)
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert "5 of 5 answers confirmed." in done.stdout and "look" not in done.stdout, done.stdout
+    # Swapping the base and the number is a gap the pack names, and it gives a different answer.
+    assert re.search(r"^  ok    p2   \(the gap gives 3/4\)$", done.stdout, re.M), done.stdout
+    body = LOGS.read_text(encoding="utf-8")
+    # A decimal rounded the wrong way is not confirmed, and both are printed as decimals.
+    up = checked(write(tmp_path, body.replace('answer = "25.4"', 'answer = "25.5"')))
+    assert up.returncode == 1 and "The pack states 25.5 but check gives 25.4." in up.stdout, up.stdout
+    # A check that hands back the decimal as the computer holds it is told how to round it.
+    raw = checked(write(tmp_path, body.replace("return rounded(10 * Math.log10(given.times), 0.1);", "return 10 * Math.log10(given.times);")))
+    assert raw.returncode == 1 and re.search(r"The answer 25\.44\d+ is not exact\. .* round it: rounded\(value, 0\.01\)", raw.stdout), raw.stdout
+
+
+def test_a_logarithm_that_is_not_a_fraction_is_refused_and_not_handed_back_as_a_near_miss(tmp_path):
+    body = LOGS.read_text(encoding="utf-8").replace("value = 243", "value = 240")
+    done = checked(write(tmp_path, body))
+    assert done.returncode == 1, done.stdout
+    assert "check could not be used. log base 3 of 240 is not a fraction. For a decimal, round it: rounded(Math.log(240) / Math.log(3), 0.001)." in done.stdout, done.stdout
+
+
+def test_the_answer_checker_prints_what_a_check_kept(tmp_path):
+    done = checked(Path(pack_file.__file__).resolve().parent.parent / "samples" / "trig-tree-shadow" / "pack.toml")
+    assert done.returncode == 0 and "        keeps hyp_squared = 289, opp_squared = 64, difference = 225, adjacent = 15" in done.stdout, done.stdout
+
+
+# ---------- faults the audit of 2026-12-05 found ----------
+
+@pytest.mark.parametrize("change, message", [
+    # A slip in a field's name used to drop the field without a word: the page then printed 25/2 for $12.50.
+    (lambda s: s.replace('level = "practice"', 'level = "practice"\nshow_ass = "mixed"'),
+     "Problem p1 has show_ass, which is not one of its fields, so it would be ignored. Did you mean show_as?"),
+    (lambda s: s.replace('level = "practice"', 'level = "practice"\nunits = { en = "miles" }'), "Problem p1 has units.*Did you mean unit?"),
+    (lambda s: s.replace('level = "practice"', 'level = "practice"\ncross_chek = "return 7;"'), "Did you mean cross_check?"),
+    (lambda s: s.replace('level = "practice"', 'level = "practice"\ntrapp = "return 7;"'), "Did you mean trap?"),
+    (lambda s: s.replace('level = "practice"', 'level = "practice"\nkey_figur = { line = [0, 2] }'), "Did you mean key_figure?"),
+    (lambda s: s.replace("[problem.hints]", "[problem.hint]"), "Problem p1 has hint.*Did you mean hints?"),
+    (lambda s: s.replace('level = "practice"', 'level = "practice"\npoints = 2'), r"Problem p1 has points, which is not one of its fields, so it would be ignored\. Its fields are: id, level, form"),
+    (lambda s: 'themee = "soccer"\n' + s, "pack.toml has themee.*Did you mean theme?"),
+    (lambda s: 'lang = ["en", "es"]\n' + s.replace('langs = ["en", "es"]\n', ""), "pack.toml has lang, .*Did you mean langs?"),
+    (lambda s: s.replace('[example]\nanswer = "1"', '[example]\nanswer = "1"\nshow_ass = "integer"'), "The worked example has show_ass.*Did you mean show_as?"),
+])
+def test_a_field_the_kit_does_not_know_is_refused_and_the_nearest_name_is_offered(tmp_path, change, message):
+    with pytest.raises(pack_file.PackError, match=message):
+        pack_file.load(write(tmp_path, change(GOOD)))
+
+
+def test_every_field_a_pack_in_the_repo_uses_is_one_the_validator_knows():
+    import tomllib
+    root = Path(__file__).resolve().parent.parent
+    packs = sorted(root.glob("samples/*/pack.toml")) + sorted((root / "tests" / "fixtures").glob("*_pack.toml"))
+    assert len(packs) >= 15
+    for path in packs:
+        pack = tomllib.loads(path.read_text(encoding="utf-8"))
+        assert set(pack) <= set(pack_file.PACK_FIELDS), path
+        for problem in pack.get("problem", []):
+            assert set(problem) <= set(pack_file.PROBLEM_FIELDS), path
+        if isinstance(pack.get("example"), dict):
+            assert set(pack["example"]) <= set(pack_file.EXAMPLE_FIELDS), path
+    assert pack_file.schema()["problem_fields"] == list(pack_file.PROBLEM_FIELDS)
+
+
+BIG = GOOD.replace('check = "return F(3, 5).add(F(4, 5));"\n[problem.text]\nen = "Maya ran 3/5 of a mile and then 4/5 of a mile."\nes = "Maya corrió 3/5 de milla y luego 4/5."',
+                   'check = "return F(3, 5).add(F(4, 5));"\n[problem.given]\nn = 12345678901234567\n[problem.text]\n'
+                   'en = "Maya ran 3/5 of a mile and then 4/5 of a mile, {given.n} steps."\nes = "Maya corrió 3/5 de milla y luego 4/5, {given.n} pasos."')
+
+
+def test_a_whole_number_too_large_to_reach_the_page_exactly_is_written_in_quotes(tmp_path):
+    assert "n = 12345678901234567" in BIG
+    # Bare, it would reach the page as 12,345,678,901,234,568.
+    with pytest.raises(pack_file.PackError, match=r'given\.n is 12345678901234567, a whole number too large to reach the page exactly: past '
+                                                   r'9,007,199,254,740,991 .* Write it in quotes, "12345678901234567"'):
+        pack_file.load(write(tmp_path, BIG))
+    pack = pack_file.load(write(tmp_path, BIG.replace("n = 12345678901234567", 'n = "12345678901234567"')))
+    assert pack["problem"][0]["given"]["n"] == "12345678901234567"
+    # The largest number that does arrive exactly is still taken bare.
+    assert pack_file.load(write(tmp_path, BIG.replace("12345678901234567", "9007199254740991")))["problem"][0]["given"]["n"] == 2 ** 53 - 1
+
+
+def test_the_answer_checker_works_a_large_given_exactly_and_prints_it_with_its_commas(tmp_path):
+    quoted = BIG.replace("n = 12345678901234567", 'n = "12345678901234567"').replace('answer = "1 2/5"', 'answer = "24691357802469134"')
+    exact = checked(write(tmp_path, quoted.replace('check = "return F(3, 5).add(F(4, 5));"\n[problem.given]', 'check = "return F(given.n).mul(2);"\n[problem.given]')))
+    assert exact.returncode == 0 and "2 of 2 answers confirmed." in exact.stdout, exact.stdout
+    # Plain arithmetic on it loses digits, and is refused where it used to be confirmed with the wrong ones.
+    plain = checked(write(tmp_path, quoted.replace('check = "return F(3, 5).add(F(4, 5));"\n[problem.given]', 'check = "return 2 * given.n;"\n[problem.given]')))
+    assert plain.returncode == 1 and "is past 9,007,199,254,740,991, where plain arithmetic stops being exact" in plain.stdout, plain.stdout
+
+
+LABELS = Path(__file__).resolve().parent / "fixtures" / "labels_pack.toml"
+
+
+def test_a_given_written_in_a_picture_is_the_number_the_text_and_the_check_read(tmp_path):
+    # It used to print as it was typed, braces and all, so a pack typed the number twice and the two could differ.
+    pack = pack_file.load(LABELS)
+    first, second, third = pack["problem"]
+    # Alone in a setting, the given is the number itself, and the picture is drawn from it. In a label it is written among the words.
+    assert first["figure"] == {"shape": [[0, 0], [8, 0], [8, 7], [0, 7]], "sides": ["8 cm", "7 cm", "", ""]}
+    assert pack["example"]["figure"]["sides"] == ["3 cm", "2 cm", "", ""]
+    assert third["figure"]["table"][0] == ["side", "9"]
+    # On the key, a value the check kept stays for the page to write in once the checks have run, beside the answer at {}.
+    assert first["key_figure"]["sides"] == ["8 cm", "7 cm", "{kept.around} around", ""]
+    assert third["key_figure"]["table"][1:] == [["around", "{kept.around}"], ["area", "{}"]]
+    # A given the picture prints is stated, though the text does not print it: the first problem's text has no number in it.
+    assert "{given" not in first["text"]["en"] and first["given"] == {"long": 8, "wide": 7}
+    done = checked(LABELS)
+    assert done.returncode == 0 and "4 of 4 answers confirmed." in done.stdout and "look" not in done.stdout, done.stdout
+    assert "keeps around = 30" in done.stdout and "keeps around = 36" in done.stdout, done.stdout
+
+
+@pytest.mark.parametrize("old, new, message", [
+    ('sides = ["{given.long} cm", "{given.wide} cm", "", ""] }\nkey_figure', 'sides = ["{given.length} cm", "{given.wide} cm", "", ""] }\nkey_figure',
+     r"Problem p1: its figure writes \{given.length\}, and its given has no length\."),
+    ('"{kept.around} around"', '"{kept.round} around"', r'Problem p1: its key_figure writes \{kept.round\}, and its check keeps no value by that name\. In check, write keep\("round", value\)\.'),
+    ('sides = ["{given.long} cm", "{given.wide} cm", "", ""] }\nkey_figure', 'sides = ["{given.long} cm", "{kept.around}", "", ""] }\nkey_figure',
+     r"Problem p1: its figure writes \{kept.around\}\. A value a check kept is printed on the key: write it in key_figure\."),
+    ('"{given.wide} m", "", ""] }\nkey_figure', '"{ given.wide } m", "", ""] }\nkey_figure', "Problem p2: its figure has a place that is not written as one"),
+    # Where the key's picture takes a number, a kept value cannot stand: its size is not known until the checks run.
+    ('key_figure = { shape = [[0, 0], [9, 0], [9, 6], [0, 6]], sides = ["{} m"', 'key_figure = { shape = [[0, 0], ["{kept.long}", 0], [9, 6], [0, 6]], sides = ["{} m"',
+     r"its key_figure writes \{kept.long\}, and its check keeps no value by that name"),
+    ('[problem.given]\narea = 54\nwide = 6', '[problem.given]\narea = 54\nwide = 6\nspare = 4', "Problem p2: its given spare is not printed in its text in en, nor in its picture"),
+])
+def test_a_place_in_a_picture_that_names_nothing_is_refused_with_a_reason(tmp_path, old, new, message):
+    body = LABELS.read_text(encoding="utf-8")
+    assert body.count(old) == 1, old
+    with pytest.raises(pack_file.PackError, match=message):
+        pack_file.load(write(tmp_path, body.replace(old, new)))
+
+
+def test_a_kept_value_cannot_stand_where_the_keys_picture_takes_a_number(tmp_path):
+    body = LABELS.read_text(encoding="utf-8")
+    old = 'key_figure = { shape = [[0, 0], ["{given.long}", 0], ["{given.long}", "{given.wide}"], [0, "{given.wide}"]]'
+    assert body.count(old) == 1
+    with pytest.raises(pack_file.PackError, match=r'A value a check kept can be written in a label of the key\'s picture\. Where the picture takes a '
+                                                   r'number, write the number, or "\{\}" for the answer\.'):
+        pack_file.load(write(tmp_path, body.replace(old, 'key_figure = { shape = [[0, 0], ["{kept.around}", 0], ["{given.long}", "{given.wide}"], [0, "{given.wide}"]]')))

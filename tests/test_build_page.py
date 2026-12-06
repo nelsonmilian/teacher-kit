@@ -181,3 +181,49 @@ def test_the_page_has_a_place_for_activity_cards_and_for_pages_to_print(files):
     html = build_page.build(files / "pack.toml")
     assert 'id="kit-panel-activity" hidden><div id="kit-activity"></div>' in html
     assert 'id="kit-panel-materials" hidden><div id="kit-materials"></div>' in html
+
+
+def test_the_page_inlines_banner_and_thing_image_stamps_as_data_uris(tmp_path):
+    tiny_png = (
+        b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01"
+        b"\x08\x06\x00\x00\x00\x1f\x15\xc4\x89\x00\x00\x00\nIDATx\x9cc\x00\x01"
+        b"\x00\x00\x05\x00\x01\r\n-\xb4\x00\x00\x00\x00IEND\xaeB`\x82"
+    )
+    assets = tmp_path / "assets"
+    assets.mkdir()
+    (assets / "banner.png").write_bytes(tiny_png)
+    (assets / "elf.png").write_bytes(tiny_png)
+    pack_toml = '''
+grade = "K"
+sheet = "young"
+langs = ["en"]
+benchmarks = ["MA.K.NSO.1.1"]
+
+[theme]
+base = "classic"
+banner = "assets/banner.png"
+
+[title]
+en = "Elf workshop"
+
+[things.elf]
+image = "assets/elf.png"
+
+[[problem]]
+id = "count"
+answer = "3"
+check = "return figure.objects;"
+figure = { objects = 3, as = "elf" }
+[problem.text]
+en = "Count the elves."
+'''
+    pack_path = tmp_path / "pack.toml"
+    pack_path.write_text(pack_toml, encoding="utf-8")
+    html = build_page.build(pack_path)
+    data = json.loads(re.search(r'<script type="application/json" id="kit-pack">(.*?)</script>', html, re.S).group(1))
+    assert data["theme"]["banner"].startswith("data:image/png;base64,")
+    assert data["things"]["elf"]["image"].startswith("data:image/png;base64,")
+    check_script = SCRIPT.with_name("check_answers.mjs")
+    done = subprocess.run(["node", str(check_script), str(pack_path)], capture_output=True, text=True)
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert "1 of 1 answers confirmed." in done.stdout

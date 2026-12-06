@@ -385,3 +385,19 @@ def test_a_plan_accepts_a_standard_from_anywhere_and_schema_lists_pre_k():
               "text": "Understand the relationship between numbers and quantities; connect counting to cardinality."}]
     lesson_plan.check(plan(benchmarks=[], practices=[], standard=other))
     assert "preK" in lesson_plan.schema()["words"]["conditional"]
+
+
+def test_a_field_the_kit_does_not_know_is_refused_in_a_plan_and_in_each_of_its_tables():
+    # A slip in a name used to drop the field without a word; so did a quick check's given, which no page prints.
+    for change, message in [
+        (lambda p: p.update(matrials=p.pop("materials")), "The plan has matrials, which is not one of its fields, so it would be ignored. Did you mean materials?"),
+        (lambda p: p["step"][0].update(minute=5), "Step 1 has minute.*Did you mean minutes?"),
+        (lambda p: p["mistake"][0].update(sen=T("x")), "Mistake 1 has sen.*Did you mean seen?"),
+        (lambda p: p["check"].update(given={"a": 8}), r"The quick check has given, which is not one of its fields, so it would be ignored\. Its fields are: text, answer, check, cross_check, show_as"),
+        (lambda p: p["check"].update(show_ass="mixed"), "The quick check has show_ass.*Did you mean show_as?"),
+    ]:
+        plan = copy.deepcopy(GOOD)
+        change(plan)
+        with pytest.raises(PlanError, match=message):
+            lesson_plan.check(plan)
+    assert lesson_plan.schema()["quick_check_fields"] == ["text", "answer", "check", "cross_check", "show_as"]

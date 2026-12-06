@@ -21,7 +21,7 @@ import tomllib
 from pathlib import Path
 
 import privacy_scan
-from lookup import OTHER_STANDARDS, check_standards
+from lookup import OTHER_STANDARDS, check_standards, unknown_fields
 
 HERE = Path(__file__).resolve().parent
 REFERENCE = HERE.parent / "reference"
@@ -153,9 +153,22 @@ def _order(phases, wanted):
     return firsts == sorted(firsts)
 
 
+# Every field a plan and its tables can have. Any other name is refused: a misspelled one would be left out without a word.
+PLAN_FIELDS = ("langs", "grade", "benchmarks", "standard", "practices", "title", "goal", "success", "materials", "method",
+               "who", "minutes", "start", "step", "subskill", "mistake", "support", "stretch", "check", "next", "words")
+STEP_FIELDS = ("phase", "minutes", "do", "ask", "listen")
+MISTAKE_FIELDS = ("seen", "move")
+SUBSKILL_FIELDS = ("target", "start")          # and its name, in each of the plan's languages
+QUICK_FIELDS = ("text", "answer", "check", "cross_check", "show_as")
+
+
 def check(plan):
     """Return the plan if it holds together. Otherwise raise PlanError listing everything to fix."""
-    wrong = []
+    wrong = unknown_fields(plan, PLAN_FIELDS, "The plan")
+    for name, fields in (("step", STEP_FIELDS), ("mistake", MISTAKE_FIELDS)):
+        for number, entry in enumerate(plan.get(name) if isinstance(plan.get(name), list) else [], 1):
+            wrong += unknown_fields(entry, fields, f"{name.capitalize()} {number}")
+    wrong += unknown_fields(plan.get("check"), QUICK_FIELDS, "The quick check")
     langs = plan.get("langs", ["en"])
     if not isinstance(langs, list) or not 1 <= len(langs) <= 2:
         wrong.append('langs lists the one or two languages the plan is in, such as langs = ["en"] or langs = ["es"].')
@@ -237,6 +250,7 @@ def check(plan):
         if not 2 <= len(skills) <= 10:
             wrong.append("Socratic tutoring tracks the topic as 2 to 10 subskills: add [[subskill]] entries.")
         for number, skill in enumerate(skills, 1):
+            wrong += unknown_fields(skill, SUBSKILL_FIELDS + tuple(langs), f"Subskill {number}")
             text(skill, f"Subskill {number}")
             for key in ("target", "start"):
                 if key in skill and (not isinstance(skill[key], int) or not 0 <= skill[key] <= 5):
@@ -302,6 +316,9 @@ def quick_check(plan):
     """The quick check, shaped like a pack's problem, so the same code checks it in Node and in the page."""
     quick = plan["check"]
     problem = {"id": "check", "level": "practice", "answer": quick["answer"], "check": quick["check"]}
+    # With its text, the checks can also say when the check uses a number the question does not state.
+    if isinstance(quick.get("text"), dict):
+        problem["text"] = quick["text"]
     for key in ("show_as", "cross_check"):
         if key in quick:
             problem[key] = quick[key]
@@ -479,6 +496,11 @@ def schema():
             "socratic": {"forbid_who": ["class"], "diagnose_in_first_two": True, "subskills": [2, 10], "levels": [0, 5]},
         },
         "built_in_langs": list(BUILT_IN),
+        "plan_fields": list(PLAN_FIELDS),
+        "step_fields": list(STEP_FIELDS),
+        "mistake_fields": list(MISTAKE_FIELDS),
+        "subskill_fields": list(SUBSKILL_FIELDS) + ["a name in each of the plan's languages"],
+        "quick_check_fields": list(QUICK_FIELDS),
         "words": {"always": list(PAGE_WORDS), "conditional": list(SOME_PLANS) + ["kindergarten", "preK"]},
     }
 

@@ -9,6 +9,8 @@ It uses only what ships with Python 3.11 or newer.
 """
 from __future__ import annotations
 
+import base64
+import copy
 import json
 import re
 import sys
@@ -16,19 +18,35 @@ import tomllib
 from fractions import Fraction
 from pathlib import Path
 
-from lookup import OTHER_STANDARDS, check_standards
+from lookup import OTHER_STANDARDS, check_standards, unknown_fields
 import privacy_scan
 
 REFERENCE = Path(__file__).resolve().parent.parent / "reference"
 LEVELS = ("practice", "stretch", "challenge")
 # The forms a problem can take, so a set asks the same idea in different ways. reference/pack-format.md says what each is.
 FORMS = ("direct", "missing", "backwards", "compare", "mistake", "always", "cases", "most", "pattern")
+# How an answer can be shown, and what a check can use by name. web/core.js defines both; a test keeps the lists the same.
+SHOW_AS = ("integer", "fraction", "mixed", "decimal", "money", "percent", "text", "math")
+CHECK_NAMES = ("F", "range", "sum", "P", "root", "PI", "log", "rounded", "figure", "given", "keep", "known")
+# Every field a pack, a problem and the worked example can have. Any other name is refused: see unknown_fields.
+PACK_FIELDS = ("langs", "default_lang", "grade", "benchmarks", "standard", "title", "focus", "theme", "things", "words",
+               "sheet", "for_adult", "example", "problem", "activity", "material")
+PROBLEM_FIELDS = ("id", "level", "form", "open", "answer", "show_as", "unit", "check", "cross_check", "trap", "given", "text",
+                  "hints", "solution", "work", "steps", "key_steps", "look_for", "figure", "key_figure", "choices")
+EXAMPLE_FIELDS = ("answer", "show_as", "unit", "check", "cross_check", "given", "text", "steps", "figure")
+# The largest whole number the page holds exactly. A larger one written bare in a pack would lose its last digits
+# on the way there, without a word.
+EXACT_MOST = 2 ** 53 - 1
 # The built-in themes. web/themes.js defines them; a test keeps the two lists the same.
 THEMES = ("classic", "football", "soccer")
-THEME_SETTINGS = ("base", "name", "accent", "accent2", "tint", "font", "emblem", "strip", "levels")
+THEME_SETTINGS = ("base", "name", "accent", "accent2", "tint", "font", "emblem", "strip", "banner", "levels")
+THING_SETTINGS = ("main", "parts", "image", "outline", "tall", "long")
 STRIPS = ("ruler", "field", "pitch", "band")
 _HEX = re.compile(r"^#[0-9A-Fa-f]{6}$")
 _FONT = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 ]{1,39}$")
+IMAGE_BANNER_MAX_BYTES = 1_500_000
+IMAGE_STAMP_MAX_BYTES = 350_000
+_DATA_IMAGE = re.compile(r"^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$")
 # The pictures a problem can carry, and the settings each one takes besides its own. A pack gives the numbers and
 # the page draws the picture (web/pages.js draws the box, web/figures.js the rest), so no one draws it by hand.
 PICTURES = {"box": ("fill",), "shape": ("grid", "sides", "dashed"), "line": ("step", "labels", "points", "hops", "shade"),
@@ -75,8 +93,9 @@ WAYS = ("circle", "cross", "box", "color", "number")
 _THING_NAME = re.compile(r"^[a-z]{2,16}$")
 _N = r"-?\d+(?:\.\d+)?"
 _PATH = re.compile(rf"^M {_N} {_N}(?: (?:[ML] {_N} {_N}|Q(?: {_N}){{4}}|C(?: {_N}){{6}}|Z))*$")
-# The things the pack being checked draws itself, by name.
+# The things the pack being checked draws itself, by name; and any image-only ones that have no outline to colour in.
 _own = ()
+_no_outline = set()
 COINS = ("penny", "nickel", "dime", "quarter")
 BILLS = (1, 5, 10, 20, 50, 100)
 # How finely a ruler can be marked.
@@ -108,6 +127,58 @@ def _check_picture(svg):
                 refuse("has a value that points elsewhere.")
 
 
+def _image_mime(raw):
+    """Identify a raster image from its bytes: PNG, JPEG or WebP only."""
+    if raw.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "image/png"
+    if raw.startswith(b"\xff\xd8\xff"):
+        return "image/jpeg"
+    if len(raw) >= 12 and raw[:4] == b"RIFF" and raw[8:12] == b"WEBP":
+        return "image/webp"
+    return None
+
+
+def _resolve_image(value, base_dir, who, max_bytes):
+    """Turn a local PNG, JPEG or WebP file next to the pack into a checked data URI, or verify one already embedded."""
+    limit = f"{max_bytes // 1000} KB" if max_bytes < 1_000_000 else f"{max_bytes / 1_000_000:g} MB"
+    if not isinstance(value, str) or not value.strip():
+        raise PackError(f'{who} must be a local PNG, JPEG or WebP file path next to the pack, such as "assets/elf.png".')
+    if value.startswith("data:"):
+        match = _DATA_IMAGE.match(value)
+        if not match:
+            raise PackError(f"{who} must be a PNG, JPEG or WebP image (not SVG, HTML or a remote URL).")
+        try:
+            raw = base64.b64decode(value.split(",", 1)[1], validate=True)
+        except Exception:
+            raise PackError(f"{who} is not valid base64 image data.") from None
+        if len(raw) > max_bytes:
+            raise PackError(f"{who} is {len(raw):,} bytes, over the {limit} limit. Resize or compress it first.")
+        mime = _image_mime(raw)
+        if mime != f"image/{match.group(1)}":
+            raise PackError(f"{who} does not match its declared image/{match.group(1)} format.")
+        return value
+    if "://" in value or "\x00" in value or value.startswith("~"):
+        raise PackError(f'{who}: {value!r} must be a local relative path inside the pack\'s folder, not a URL or home path.')
+    rel = Path(value)
+    if rel.is_absolute() or ".." in rel.parts or (rel.parts and ":" in rel.parts[0]):
+        raise PackError(f'{who}: {value!r} must be a relative path inside the pack\'s folder, such as "assets/elf.png".')
+    if base_dir is None:
+        raise PackError(f"{who}: load the pack from disk to inline local image {value!r}, or embed a data:image URI.")
+    root = Path(base_dir).resolve()
+    target = (root / rel).resolve()
+    if target != root and root not in target.parents:
+        raise PackError(f"{who}: {value!r} points outside the pack's folder.")
+    if not target.is_file():
+        raise PackError(f"{who}: image file {value!r} was not found next to the pack.")
+    raw = target.read_bytes()
+    if len(raw) > max_bytes:
+        raise PackError(f"{who}: {value!r} is {len(raw):,} bytes, over the {limit} limit. Resize or compress it first.")
+    mime = _image_mime(raw)
+    if not mime:
+        raise PackError(f"{who}: {value!r} is not a PNG, JPEG or WebP image.")
+    return f"data:{mime};base64,{base64.b64encode(raw).decode('ascii')}"
+
+
 def _listed(names, last="and"):
     return f" {last} ".join([", ".join(names[:-1]), names[-1]]) if len(names) > 1 else names[0]
 
@@ -134,7 +205,9 @@ def _label(value, who, what, langs, longest=12):
         if missing or set(value) - set(langs):
             raise PackError(f"{who}: {what} is given in each of the pack's languages and no other, such as "
                             f'{{ en = "cups", es = "tazas" }}; missing: {", ".join(missing) or "none"}.')
-    if any(not isinstance(words, str) or len(words) > longest for words in (value.values() if isinstance(value, dict) else [value])):
+    # A value a check kept, written {kept.name} in a label of the key's picture, is measured as a number of four
+    # digits: what it comes to is not known until the checks have run.
+    if any(not isinstance(words, str) or len(_PLACE.sub("0000", words)) > longest for words in (value.values() if isinstance(value, dict) else [value])):
         raise PackError(f'{who}: {what} is a label of at most {longest} characters, such as "6 cm" or "?".')
     return value
 
@@ -363,16 +436,18 @@ def _check_part(part, who):
                         f"the top to 11 at the foot.")
 
 
-def _check_things(pack):
-    """The things a pack draws itself, [things.NAME], each from a few flat shapes. Returns their names."""
+def _check_things(pack, base_dir=None):
+    """The things a pack draws itself, [things.NAME], from flat shapes and/or a local image stamp.
+    Returns (names, no_outline_names)."""
     things = pack.get("things")
     if things is None:
-        return ()
+        return (), set()
     if not isinstance(things, dict) or not all(isinstance(thing, dict) for thing in things.values()):
-        raise PackError('things holds the things this pack draws itself, each as [things.NAME] with main and parts. '
+        raise PackError('things holds the things this pack draws itself, each as [things.NAME] with parts or image. '
                         'See "A thing of your own" in pack-format.md.')
     if len(things) > 12:
         raise PackError("A pack draws at most 12 things of its own.")
+    no_outline = set()
     for name, thing in things.items():
         who = f"things.{name}"
         if name in THINGS:
@@ -381,23 +456,37 @@ def _check_things(pack):
             raise PackError(f"{who}: {name} already means something where a thing is named. Give yours another name.")
         if not _THING_NAME.match(name):
             raise PackError(f"{who}: a thing's name is one word of 2 to 16 small letters, such as candle.")
-        if set(thing) - {"main", "parts", "tall", "long"}:
-            raise PackError(f"{who} takes main, parts, tall and long only.")
-        if thing.get("main") not in COLOURS:
-            raise PackError(f"{who}: main is the colour it has when a picture names none, one of: {', '.join(COLOURS)}.")
-        parts = thing.get("parts")
-        if not (isinstance(parts, list) and 1 <= len(parts) <= 48):
-            raise PackError(f'{who}: parts is 1 to 48 parts, from the back to the front, such as '
-                            f'parts = [["main", "M -3 -3 L 3 -3 L 3 11 L -3 11 Z"], ["ink", 0, 4, 1]].')
-        for number, part in enumerate(parts, 1):
-            _check_part(part, f"{who}: part {number}")
+        if set(thing) - set(THING_SETTINGS):
+            raise PackError(f"{who} takes {_listed(THING_SETTINGS)} only.")
+        has_parts = "parts" in thing
+        has_image = "image" in thing
+        if not has_parts and not has_image:
+            raise PackError(f'{who}: give parts (1 to 48 shapes) or image (a local PNG, JPEG or WebP file, such as image = "assets/elf.png").')
+        if has_parts or "main" in thing:
+            if thing.get("main") not in COLOURS:
+                raise PackError(f"{who}: main is the colour it has when a picture names none, one of: {', '.join(COLOURS)}.")
+        if has_parts:
+            parts = thing.get("parts")
+            if not (isinstance(parts, list) and 1 <= len(parts) <= 48):
+                raise PackError(f'{who}: parts is 1 to 48 parts, from the back to the front, such as '
+                                f'parts = [["main", "M -3 -3 L 3 -3 L 3 11 L -3 11 Z"], ["ink", 0, 4, 1]].')
+            for number, part in enumerate(parts, 1):
+                _check_part(part, f"{who}: part {number}")
+        if has_image:
+            thing["image"] = _resolve_image(thing["image"], base_dir, f"{who}: image", IMAGE_STAMP_MAX_BYTES)
+        if "outline" in thing:
+            if not has_image:
+                raise PackError(f"{who}: outline is the black-and-white version of image for colouring sheets, so it goes with image.")
+            thing["outline"] = _resolve_image(thing["outline"], base_dir, f"{who}: outline", IMAGE_STAMP_MAX_BYTES)
+        if has_image and not has_parts and "outline" not in thing:
+            no_outline.add(name)
         for way, longer, axis in (("tall", "taller", "y"), ("long", "longer", "x")):
             grows = thing.get(way, [-11, 11])
             if not (isinstance(grows, list) and len(grows) == 2 and all(type(n) in (int, float) for n in grows)
                     and -11 <= grows[0] < grows[1] <= 11):
                 raise PackError(f"{who}: {way} is the part of it that grows when a picture draws it {longer}: from one {axis} "
                                 f"to a greater one, inside -11 to 11, such as {way} = [-3, 11]. The rest keeps its shape.")
-    return tuple(things)
+    return tuple(things), no_outline
 
 
 def _check_objects(figure, who, langs):
@@ -431,7 +520,7 @@ def _check_objects(figure, who, langs):
     if "any" in figure and "mark" not in figure:
         raise PackError(f'{who}: any goes with mark: say how the child marks the objects, such as mark = "circle".')
     if "mark" in figure:
-        _check_mark(figure, who, True, numbers=False)
+        _check_mark(figure, who, True, numbers=False, items=kinds if isinstance(kinds, list) else [kinds])
 
 
 def _check_ten_frame(figure, who, langs):
@@ -596,7 +685,7 @@ def _ways(figure):
     return list(mark) if isinstance(mark, list) else [mark]
 
 
-def _check_mark(figure, who, named, numbers=True):
+def _check_mark(figure, who, named, numbers=True, items=()):
     """mark and any: how a child marks the things that fit on a picture. named: whether every thing in it is a thing
     by name, which is what can be coloured in. numbers: whether the picture has room for a number by each thing."""
     mark, ways = figure.get("mark", "circle"), _ways(figure)
@@ -611,9 +700,15 @@ def _check_mark(figure, who, named, numbers=True):
             raise PackError(f"{who}: a list for mark names each way once.")
         if "number" in ways:
             raise PackError(f'{who}: number stands alone: a number to write by each thing goes with no other mark.')
-    if any(way == "color" or way in COLOURS for way in ways) and not named:
-        raise PackError(f'{who}: only a thing by name can be coloured in, so with a mark that colours, every thing is '
-                        f'one, such as "candle".')
+    if any(way == "color" or way in COLOURS for way in ways):
+        if not named:
+            raise PackError(f'{who}: only a thing by name can be coloured in, so with a mark that colours, every thing is '
+                            f'one, such as "candle".')
+        for item in items:
+            kind = item.split(" ")[-1]
+            if kind in _no_outline:
+                raise PackError(f"{who}: {kind!r} is a colour image with no outline, so a child cannot colour it in. "
+                                f'Add outline = "..." (or parts) to [things.{kind}], or mark it with circle, cross or box.')
     if "number" in ways and not numbers:
         raise PackError(f"{who}: a number to write goes with things to pick from (pick), which have room for a box by each.")
     if "any" in figure:
@@ -639,7 +734,7 @@ def _check_pick(figure, who, langs):
     for item in items:
         _check_item(item, who, langs)
     named = all(isinstance(item, str) for item in items)
-    _check_mark(figure, who, named)
+    _check_mark(figure, who, named, items=[item for item in items if isinstance(item, str)])
     sized = [way for way in ("tall", "long") if way in figure]
     if len(sized) > 1:
         raise PackError(f"{who}: things are compared by height or by length: give tall or long, not both.")
@@ -782,7 +877,8 @@ def _check_scene(figure, who, langs):
             item.update(inner)
     if "mark" in figure:
         marked = [item for item in items if not any(kind in item for kind in ("label", "line", "dot"))]
-        _check_mark(figure, who, all("thing" in item for item in marked), numbers=False)
+        _check_mark(figure, who, all("thing" in item for item in marked), numbers=False,
+                    items=[item["thing"] for item in marked if "thing" in item])
 
 
 def _answered_on(figure):
@@ -1175,7 +1271,7 @@ def _check_figure(figure, who, langs):
     _PICTURE_CHECKS[kinds[0]](figure, who, langs)
 
 
-def _check_theme(theme):
+def _check_theme(theme, base_dir=None):
     if theme is None or isinstance(theme, str):
         base = theme or "classic"
     elif isinstance(theme, dict):
@@ -1192,6 +1288,8 @@ def _check_theme(theme):
             raise PackError(f"The theme's strip must be one of: {', '.join(STRIPS)}.")
         if "emblem" in theme:
             _check_picture(theme["emblem"])
+        if "banner" in theme:
+            theme["banner"] = _resolve_image(theme["banner"], base_dir, "The theme's banner", IMAGE_BANNER_MAX_BYTES)
         if "name" in theme:
             name = theme["name"]
             if not isinstance(name, dict) or not name or not all(_CODE.match(l) and isinstance(t, str) and t.strip() for l, t in name.items()):
@@ -1257,13 +1355,29 @@ def _known_benchmarks():
 def _strings(value, where):
     """Every string in a value, with where it is, so a bad one can be named."""
     if isinstance(value, str):
-        yield where, value
+        if not _DATA_IMAGE.match(value):
+            yield where, value
     elif isinstance(value, dict):
         for key, inner in value.items():
             yield from _strings(inner, f"{where}.{key}")
     elif isinstance(value, list):
         for index, inner in enumerate(value):
             yield from _strings(inner, f"{where}[{index}]")
+
+
+def _large_numbers(value, where):
+    """Every whole number in a value that is too large to reach the page exactly, with where it is."""
+    if isinstance(value, bool):
+        return
+    if isinstance(value, int):
+        if abs(value) > EXACT_MOST:
+            yield where, value
+    elif isinstance(value, dict):
+        for key, inner in value.items():
+            yield from _large_numbers(inner, f"{where}.{key}")
+    elif isinstance(value, list):
+        for index, inner in enumerate(value):
+            yield from _large_numbers(inner, f"{where}[{index}]")
 
 
 def _check_langs(pack):
@@ -1327,6 +1441,196 @@ def _check_mix(pack, problems):
 _COUNTS = {4: "four", 8: "eight"}
 
 
+# The numbers a problem gives, by name, and the values its check keeps for the steps of its solution.
+GIVEN_MOST = 12
+_NAME = re.compile(r"^[a-z][a-z0-9_]{0,23}$")
+_PLACE = re.compile(r"\{(given|kept)\.([a-z][a-z0-9_]*)\}")
+_KEEPS = re.compile(r"""\bkeep\(\s*["']([a-z][a-z0-9_]*)["']""")
+# The parts of a problem that are text for the page: each can print a given. A value a check kept can be printed where
+# a solution is worked, and a problem states its givens in its text or in a solution it shows on the sheet.
+WRITTEN = ("text", "work", "hints", "solution", "steps", "key_steps", "look_for")
+KEPT_IN = ("hints", "solution", "steps", "key_steps")
+STATED_IN = ("text", "steps")
+
+
+def _lines_of(table):
+    """Every line in a table of text by language, {en: "..."} or {en: ["...", "..."]}, with its language."""
+    for language, lines in (table.items() if isinstance(table, dict) else ()):
+        for line in (lines if isinstance(lines, list) else [lines]):
+            if isinstance(line, str):
+                yield language, line
+
+
+def _filled(text, given):
+    """A line with each given written in, as the page prints it, for measuring how long it is."""
+    return _PLACE.sub(lambda place: str(given.get(place[2], place[0])) if place[1] == "given" else place[0], text)
+
+
+def _check_given(problem, who, langs, written=WRITTEN, kept_in=KEPT_IN, stated_in=STATED_IN):
+    """The numbers a problem gives, by name. Its text prints each one at {given.name} and its check reads given.name,
+    so the words and the code cannot give different numbers. And every {given.name} and {kept.name} it writes names
+    something: a given, or a value its check keeps with keep("name", value)."""
+    given = problem.get("given", {})
+    said = (f'{who}: given is the numbers the problem gives, by name, at most {GIVEN_MOST}: [problem.given] with lines '
+            f'such as eggs = 9 and flour = "2 1/2". A name is small letters, digits and _, starting with a letter. '
+            f'A value is a whole number, or in quotes a fraction, a mixed number, a decimal or a word.')
+    if not isinstance(given, dict) or len(given) > GIVEN_MOST or ("given" in problem and not given):
+        raise PackError(said)
+    for name, value in given.items():
+        if not _NAME.match(name) or isinstance(value, bool) or not isinstance(value, (int, float, str)):
+            raise PackError(said)
+        if isinstance(value, float):
+            raise PackError(f'{who}: write the given {name} in quotes, {name} = "{value}", so it is read exactly.')
+        if isinstance(value, str) and not (value.strip() and len(value) <= 40 and not re.search(r"[{}\\]", value)):
+            raise PackError(said)
+    check = problem.get("check")
+    kept = set(_KEEPS.findall(check)) if isinstance(check, str) else set()
+    for field in written:
+        for language, line in _lines_of(problem.get(field)):
+            if re.search(r"\{\s*(given|kept)\b", _PLACE.sub("", line)):
+                raise PackError(f"{who}: its {field} has a place that is not written as one. Write {{given.name}} for a "
+                                f"number the problem gives and {{kept.name}} for a value its check kept, with nothing "
+                                f"else between the braces.")
+            for kind, name in _PLACE.findall(line):
+                if kind == "given" and name not in given:
+                    raise PackError(f"{who}: its {field} writes {{given.{name}}}, and its given has no {name}.")
+                if kind == "kept" and field not in kept_in:
+                    raise PackError(f"{who}: its {field} writes {{kept.{name}}}. A value a check kept is printed in the "
+                                    f"steps of a solution or in a hint, and not in what the student is asked.")
+                if kind == "kept" and name not in kept:
+                    raise PackError(f'{who}: its {field} writes {{kept.{name}}}, and its check keeps no value by that '
+                                    f'name. In check, write keep("{name}", value).')
+    for where in ("figure", "key_figure"):
+        for _, text in _strings(problem.get(where), ""):
+            if re.search(r"\{\s*(given|kept)\b", _PLACE.sub("", text)):
+                raise PackError(f"{who}: its {where} has a place that is not written as one. Write {{given.name}} for a "
+                                f"number the problem gives and {{kept.name}} for a value its check kept, with nothing "
+                                f"else between the braces.")
+    pictured = [text for _, text in _strings(problem.get("figure"), "")]
+    for name in given:
+        for language in langs:
+            stated = [line for field in stated_in for code, line in _lines_of(problem.get(field)) if code == language]
+            if not any(f"{{given.{name}}}" in line for line in stated + pictured):
+                raise PackError(f"{who}: its given {name} is not printed in its text in {language}, nor in its picture. "
+                                f"A given is a number the problem states: write {{given.{name}}} where the number goes, "
+                                f"so the text and the check read the same one. A fact the problem does not state stays "
+                                f"out of given, and the check writes it as known(60).")
+    return given
+
+
+def _given_as_label(value):
+    """A given as a picture's label prints it: a whole number has its commas from ten thousand, as it has in the text."""
+    return f"{value:,}" if isinstance(value, int) and abs(value) >= 10000 else str(value)
+
+
+def _given_in(value, given, who, kept=None):
+    """A copy of a picture with the problem's given numbers written in, so the picture, the text and the check all
+    read the same ones. A setting that is "{given.name}" alone becomes that number itself, and the picture is drawn
+    from it: a bar that tall, a point there. Inside a label the number is written among the words: "{given.long} cm".
+    kept: the names the check keeps, for a key's picture, where {kept.name} stays for the page to fill in once the
+    checks have run; None for a worksheet's picture, where no kept value belongs."""
+    if isinstance(value, dict):
+        return {key: _given_in(inner, given, who, kept) for key, inner in value.items()}
+    if isinstance(value, list):
+        return [_given_in(inner, given, who, kept) for inner in value]
+    if not isinstance(value, str) or "{" not in value or _DATA_IMAGE.match(value):
+        return value
+    where = "figure" if kept is None else "key_figure"
+    for kind, name in _PLACE.findall(value):
+        if kind == "given" and name not in given:
+            raise PackError(f"{who}: its {where} writes {{given.{name}}}, and its given has no {name}.")
+        if kind == "kept" and kept is None:
+            raise PackError(f"{who}: its figure writes {{kept.{name}}}. A value a check kept is printed on the key: "
+                            f"write it in key_figure.")
+        if kind == "kept" and name not in kept:
+            raise PackError(f'{who}: its key_figure writes {{kept.{name}}}, and its check keeps no value by that name. '
+                            f'In check, write keep("{name}", value).')
+    alone = re.fullmatch(r"\{given\.([a-z][a-z0-9_]*)\}", value)
+    if alone:
+        return given[alone[1]]
+    return _PLACE.sub(lambda place: _given_as_label(given[place[2]]) if place[1] == "given" else place[0], value)
+
+
+def _write_given(problem, given, who):
+    """Write a problem's given numbers into its two pictures, before either is checked or drawn."""
+    check = problem.get("check")
+    kept = set(_KEEPS.findall(check)) if isinstance(check, str) else set()
+    for name in ("figure", "key_figure"):
+        if name in problem:
+            problem[name] = _given_in(problem[name], given, who, kept if name == "key_figure" else None)
+
+
+def _answer_in(figure, answer):
+    """A copy of a picture with the answer wherever the picture has "{}" alone: a whole number as a number, anything
+    else as the pack wrote it."""
+    if figure == "{}":
+        whole = re.fullmatch(r"-?(\d{1,3}(,\d{3})+|\d+)", answer.strip())   # 12 and 34,206
+        return int(answer.replace(",", "")) if whole else answer
+    if isinstance(figure, dict):
+        return {key: _answer_in(value, answer) for key, value in figure.items()}
+    if isinstance(figure, list):
+        return [_answer_in(value, answer) for value in figure]
+    return figure
+
+
+def _check_key_figure(problem, who, langs):
+    """The picture on the key: how the finished work looks. "{}" in it is the checked answer. Where the picture takes a
+    label the page writes the answer there, marked. Where it takes a number, such as how tall a bar is or how many
+    counters there are, the answer is that number: it is written in here, and the page, which shows nothing until
+    the answer has checked, draws the picture from it. So the key's picture cannot disagree with the key's answer."""
+    key = problem.get("key_figure")
+    if key is None or problem.get("open") or not any(text == "{}" for _, text in _strings(key, "")):
+        try:
+            _check_figure(key, who, langs)
+        except PackError as error:
+            if not any(_PLACE.fullmatch(text) for _, text in _strings(key, "")):
+                raise
+            raise PackError(f'{error} A value a check kept can be written in a label of the key\'s picture. Where the '
+                            f'picture takes a number, write the number, or "{{}}" for the answer.') from None
+        return
+    try:
+        _check_figure(copy.deepcopy(key), who, langs)
+    except PackError:
+        filled = _answer_in(key, problem["answer"])
+        try:
+            _check_figure(filled, who, langs)
+        except PackError as error:
+            raise PackError(f'{error} That is with the answer, {problem["answer"]}, drawn where it has "{{}}".') from None
+        problem["key_figure"] = filled
+        return
+    _check_figure(key, who, langs)
+
+
+def _check_drawn_by_hand(figure, problem, who):
+    """A key's picture that differs from the worksheet's in one place, or has one thing more, where the answer has
+    been typed in by hand, is asked to say "{}" there instead: then the page draws the answer the checks confirmed,
+    and no other."""
+    changed = []
+
+    def compare(sheet, key):
+        if isinstance(sheet, dict) and isinstance(key, dict) and set(sheet) == set(key):
+            for name in sheet:
+                compare(sheet[name], key[name])
+        elif isinstance(sheet, list) and isinstance(key, list) and len(sheet) == len(key):
+            for one, other in zip(sheet, key):
+                compare(one, other)
+        elif isinstance(sheet, list) and isinstance(key, list) and len(key) == len(sheet) + 1:
+            at = next((i for i, one in enumerate(sheet) if one != key[i]), len(sheet))
+            changed.extend([(None, key[at])] if sheet[at:] == key[at + 1:] else [(None, None)] * 2)
+        elif sheet != key:
+            changed.append((sheet, key))
+
+    if not (isinstance(figure, dict) and isinstance(problem.get("key_figure"), dict)):
+        return
+    compare(figure, problem["key_figure"])
+    if len(changed) != 1 or type(changed[0][1]) not in (int, str) or str(changed[0][1]).strip() != problem["answer"].strip():
+        return
+    there = f"where the picture on the worksheet has {changed[0][0]!r}" if changed[0][0] is not None else "added to the picture on the worksheet"
+    raise PackError(f'{who}: its key_figure has {changed[0][1]!r} {there}, and that is the answer, typed in by hand. '
+                    f'Write "{{}}" there, and the key draws the answer the checks confirmed, so the picture cannot '
+                    f'disagree with it.')
+
+
 def _check_lines(lines, langs, who, name, most, what):
     """A few lines of text in each of the pack's languages, such as what to look for in a response."""
     for language in langs:
@@ -1358,12 +1662,19 @@ def _check_example(example, langs):
         raise PackError("The pack needs a worked example: an [example] table with answer, check, text and steps, "
                         "so the worksheet shows what is wanted. A sheet for trying a problem before being shown how "
                         "says example = false instead.")
+    for line in unknown_fields(example, EXAMPLE_FIELDS, "The worked example"):
+        raise PackError(line)
     for key in ("answer", "check"):
         if key not in example:
             raise PackError(f"The worked example has no {key}.")
     if isinstance(example["answer"], float):
         raise PackError(f"The worked example: write the answer in quotes, \"{example['answer']}\", so it is read exactly.")
     example["answer"] = str(example["answer"])
+    if "show_as" in example and example["show_as"] not in SHOW_AS:
+        raise PackError(f"The worked example has show_as {example['show_as']!r}. Use one of: {', '.join(SHOW_AS)}.")
+    # Its steps are its solution, so a value its check kept can be printed in them; its text states its givens.
+    given = _check_given(example, "The worked example", langs, written=("text", "steps"), kept_in=("steps",), stated_in=("text",))
+    _write_given(example, given, "The worked example")
     _check_figure(example.get("figure"), "The worked example", langs)
     _check_not_marked(example.get("figure"), "The worked example")
     for language in langs:
@@ -1487,11 +1798,17 @@ def _check_activities(pack, langs):
             raise PackError(f"{who}: minutes is about how long it takes, a whole number from 1 to 60.")
 
 
-def check(pack, name="pack"):
+def check(pack, name="pack", base_dir=None):
     """Raise PackError with a reason when the pack is not usable. Return the pack, with answers as text."""
+    for line in unknown_fields(pack, PACK_FIELDS, name):
+        raise PackError(line)
+    for where, number in _large_numbers(pack, name):
+        raise PackError(f'{where} is {number}, a whole number too large to reach the page exactly: past '
+                        f'{EXACT_MOST:,} a bare number loses its last digits on the way. Write it in quotes, '
+                        f'"{number}". A check reads a number in quotes exactly with F, as in F(given.name).')
     langs = _check_langs(pack)
-    global _own
-    _own = _check_things(pack)
+    global _own, _no_outline
+    _own, _no_outline = _check_things(pack, base_dir)
     if pack.get("sheet", "young") != "young":
         raise PackError('sheet is "young", for children who do not read yet, or it is left out for the sheet with a '
                         'grid to work in.')
@@ -1519,6 +1836,8 @@ def check(pack, name="pack"):
     for number, problem in enumerate(problems, 1):
         # An open problem asks for an explanation, a drawing or an example. No program can work its answer out,
         # so it states none: the key prints what to look for, and the teacher reads the response.
+        for line in unknown_fields(problem, PROBLEM_FIELDS, f"Problem {problem.get('id', number)}"):
+            raise PackError(line)
         is_open = problem.get("open", False)
         if not isinstance(is_open, bool):
             raise PackError(f"Problem {number}: open is true or false.")
@@ -1572,23 +1891,30 @@ def check(pack, name="pack"):
             raise PackError(f"Problem {pid} has no form. Give one of: {', '.join(FORMS)}.")
         if "form" in problem and problem["form"] not in FORMS:
             raise PackError(f"Problem {pid} has form {problem['form']!r}. Use one of: {', '.join(FORMS)}.")
+        if "show_as" in problem and problem["show_as"] not in SHOW_AS:
+            raise PackError(f"Problem {pid} has show_as {problem['show_as']!r}. Use one of: {', '.join(SHOW_AS)}.")
+        given = _check_given(problem, f"Problem {pid}", langs)
+        _write_given(problem, given, f"Problem {pid}")
         if "trap" in problem and not (isinstance(problem["trap"], str) and problem["trap"].strip()):
             raise PackError(f"Problem {pid}: trap is code that works out the answer the gap gives, such as 'return F(3 + 4, 5 + 5);'.")
         for language in langs:
             if not problem.get("text", {}).get(language):
                 raise PackError(f"Problem {pid} has no text in {language}.")
             if young:
-                if len(problem["text"][language]) > SAY:
+                if len(_filled(problem["text"][language], given)) > SAY:
                     raise PackError(f"Problem {pid}: a direction on a young sheet is read aloud once, so it is short: "
                                     f"at most {SAY} characters in {language}.")
                 if "hints" in problem and not 1 <= len(problem["hints"].get(language, [])) <= 3:
                     raise PackError(f"Problem {pid} takes at most three hints in {language}: things to say if the child is stuck.")
             elif len(problem.get("hints", {}).get(language, [])) != 3:
                 raise PackError(f"Problem {pid} needs three hints in {language}.")
+        as_written = copy.deepcopy(problem.get("figure"))   # checking a picture can tidy its labels
         _check_figure(problem.get("figure"), f"Problem {pid}", langs)
         _check_not_marked(problem.get("figure"), f"Problem {pid}")
-        # The picture on the key: how the finished work looks. {} in one of its labels is the checked answer.
-        _check_figure(problem.get("key_figure"), f"Problem {pid}, key_figure", langs)
+        # The picture on the key: how the finished work looks. {} in it is the checked answer.
+        if not is_open:
+            _check_drawn_by_hand(as_written, problem, f"Problem {pid}")   # before the answer is drawn in
+        _check_key_figure(problem, f"Problem {pid}, key_figure", langs)
         if is_open and _marked(problem.get("key_figure")):
             raise PackError(f"Problem {pid} is open, so it has no checked answer for the key to print at {{}}. "
                             f"Write the labels of its key_figure out.")
@@ -1621,7 +1947,7 @@ def check(pack, name="pack"):
                         f"{OTHER_STANDARDS}")
     for line in check_standards(pack.get("standard")):
         raise PackError(line)
-    _check_theme(pack.get("theme"))
+    _check_theme(pack.get("theme"), base_dir)
     theme = pack.get("theme")
     if isinstance(theme, dict):
         named = {"name": theme.get("name")} if "name" in theme else {}
@@ -1640,7 +1966,7 @@ def load(path):
             pack = tomllib.load(file)
     except tomllib.TOMLDecodeError as error:
         raise PackError(f"{path} is not valid TOML. {error}") from None
-    return check(pack, Path(path).name)
+    return check(pack, Path(path).name, base_dir=Path(path).resolve().parent)
 
 
 def schema():
@@ -1648,8 +1974,18 @@ def schema():
     return {
         "levels": list(LEVELS),
         "forms": list(FORMS),
+        "show_as": list(SHOW_AS),
+        "check_names": list(CHECK_NAMES),
+        "pack_fields": list(PACK_FIELDS),
+        "problem_fields": list(PROBLEM_FIELDS),
+        "example_fields": list(EXAMPLE_FIELDS),
+        "places": {"{}": "the checked answer: in the last step of a solution, and in key_figure as a label or as a number",
+                   "{given.NAME}": "a number from [problem.given], in " + ", ".join(WRITTEN) + ", and in figure and key_figure",
+                   "{kept.NAME}": 'a value the check kept with keep("NAME", value), in ' + ", ".join(KEPT_IN) + ", and in a label of key_figure"},
+        "given_most": GIVEN_MOST,
         "themes": list(THEMES),
         "theme_settings": list(THEME_SETTINGS),
+        "thing_fields": list(THING_SETTINGS),
         "strips": list(STRIPS),
         "pictures": {kind: list(settings) for kind, settings in PICTURES.items()},
         "solids": {kind: list(settings) for kind, settings in SOLIDS.items()},
@@ -1662,6 +1998,7 @@ def schema():
         "colours": list(COLOURS),
         "sizes": list(SIZES),
         "paints": list(PAINTS),
+        "part_styles": list(PART_STYLES),
         "marks": list(WAYS),
         "coins": list(COINS),
         "bills": list(BILLS),

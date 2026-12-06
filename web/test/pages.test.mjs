@@ -748,3 +748,140 @@ test("cards and pages to print use the pack's own words in a language the kit do
   haitian.words = { ht: { ...HT_WORDS, preK: "Kontni preskolè" } };
   assert.throws(() => P.activityCards(haitian, "ht"), /no activity word: give it in \[words.ht\]/);
 });
+
+test("a theme banner prints on the worksheet and activity card, not on the key or cut-out materials", () => {
+  const banner = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGMAAQAABQABDQottAAAAABJRU5ErkJggg==";
+  const themed = { ...ENGLISH, theme: { base: "classic", banner } };
+  const ws = P.worksheet(themed, "en");
+  assert.ok(ws.includes('<div class="banner"><img src="' + banner + '" alt=""></div>'), ws);
+  assert.ok(!P.answerKey(themed, "en").includes('class="banner"'), "key omits decorative banner");
+  const themedHands = { ...HANDS, theme: { base: "classic", banner } };
+  assert.ok(P.activityCards(themedHands, "en").includes('class="banner"'), "activity card includes banner");
+  assert.ok(!P.materials(themedHands, "en").includes('class="banner"'), "cut-out materials keep vertical space");
+  assert.ok(P.sheetCss(P.themeOf(themed)).includes(".kit-sheet .banner img"));
+});
+
+/* ---------- a problem's own values: what it gives, and what its check kept ---------- */
+
+const Core = require("../core.js");
+const GIVEN = {
+  ...PACK, langs: ["en"],
+  example: { answer: "6", given: { each: 2, bags: 3 }, check: 'return keep("total", given.each * given.bags);',
+    text: { en: "{given.bags} bags hold {given.each} apples each. How many apples?" },
+    steps: { en: ["There are {given.bags} equal groups.", "\\({given.bags} \\times {given.each} = {kept.total}\\)."] } },
+  problem: [
+    { id: "p1", level: "practice", answer: "8/15", show_as: "fraction", given: { opposite: 8, hypotenuse: 17 },
+      check: 'var adjacent = keep("adjacent", root(keep("difference", given.hypotenuse * given.hypotenuse - given.opposite * given.opposite))); return F(given.opposite).div(adjacent);',
+      text: { en: "An angle has \\(\\sin\\theta = \\frac{given.opposite}{given.hypotenuse}\\), with opposite side {given.opposite}. What is \\(\\tan\\theta\\)?" },
+      work: { en: "Draw the triangle with hypotenuse {given.hypotenuse}." },
+      hints: { en: ["The hypotenuse is {given.hypotenuse}.", "Find the third side.", "It is {kept.adjacent}."] },
+      solution: { en: ["\\({given.hypotenuse}^2 - {given.opposite}^2 = {kept.difference}\\), and \\(\\sqrt{kept.difference} = {kept.adjacent}\\).", "So \\(\\tan\\theta = {}\\)."] } }
+  ]
+};
+const keptBy = (pack) => Object.fromEntries(Core.checkPack(pack).map((result) => [result.id, result.kept]));
+
+test("the numbers a problem gives are written into its text, on the worksheet and on the key", () => {
+  for (const page of [P.worksheet(GIVEN, "en"), P.answerKey(GIVEN, "en")]) {
+    assert.ok(page.includes(tex("\\sin\\theta = \\frac{8}{17}")), "in math, as a group where LaTeX reads one");
+    assert.ok(page.includes(", with opposite side 8. What is"));
+    assert.ok(page.includes("Draw the triangle with hypotenuse 17."));
+    assert.ok(!page.includes("{given."));
+  }
+  assert.ok(P.worksheet(GIVEN, "en").includes("3 bags hold 2 apples each."));
+});
+
+test("the key prints what the check kept in the hints and the steps of the solution, so no step states another number", () => {
+  const key = P.answerKey(GIVEN, "en", {}, keptBy(GIVEN));
+  assert.ok(key.includes(tex("17^2 - 8^2 = 225")), key.slice(key.indexOf("solution"), key.indexOf("solution") + 400));
+  assert.ok(key.includes(tex("\\sqrt{225} = 15")));
+  assert.ok(key.includes("</b>It is 15.</span>"));
+  assert.ok(!key.includes("{kept."));
+});
+
+test("the worked example on the worksheet prints what its check kept", () => {
+  const sheet = P.worksheet(GIVEN, "en", keptBy(GIVEN));
+  assert.ok(sheet.includes(tex("3 \\times 2 = 6")));
+  assert.ok(!sheet.includes("{kept.") && !sheet.includes("15."), "a kept value is not printed where the student is asked");
+});
+
+test("a kept value that is math is typeset where it stands in a sentence", () => {
+  const pack = { ...GIVEN, example: false, problem: [{ ...GIVEN.problem[0], answer: "2\\sqrt{3}", show_as: "math", given: { square: 12 },
+    check: 'return keep("side", root(given.square));', text: { en: "A square has area {given.square}. How long is a side?" },
+    work: { en: "Show it." }, hints: { en: ["A.", "B.", "C."] }, solution: { en: ["The side is {kept.side}, so it is {}."] } }] };
+  const key = P.answerKey(pack, "en", {}, keptBy(pack));
+  assert.ok(key.includes("The side is " + '<span class="tex" ' + tex("2\\sqrt{3}") + ">"));
+});
+
+test("an answer stated as math is typeset on the key, and so is what the gap gives", () => {
+  const pack = { ...GIVEN, example: false, problem: [{ id: "p1", level: "practice", answer: "\\frac{9\\pi}{2}", show_as: "math",
+    check: "return PI.mul(3 * 3).div(2);", trap: "return PI.mul(3 * 3);", text: { en: "A half circle has radius 3. What is its area?" },
+    work: { en: "Show it." }, hints: { en: ["A.", "B.", "C."] }, solution: { en: ["Half of \\(\\pi r^2\\) is \\({}\\)."] } }] };
+  const result = Core.checkPack(pack)[0];
+  assert.ok(result.ok, result.notes.join(" "));
+  const key = P.answerKey(pack, "en", { p1: result.trap });
+  assert.ok(key.includes("Answer: " + '<span class="tex" ' + tex("\\frac{9\\pi}{2}") + ">9π/2</span>"), key.slice(key.indexOf("Answer:"), key.indexOf("Answer:") + 200));
+  assert.ok(key.includes("The gap gives: " + '<span class="tex" ' + tex("9\\pi") + ">9π</span>"));
+  assert.ok(!P.worksheet(pack, "en").includes("9\\pi"));
+});
+
+test("a picture's labels print the problem's given numbers, and the key's print what its check kept", () => {
+  const Core = require("../core.js");
+  const problem = { id: "p1", level: "practice", form: "direct", answer: "56", unit: { en: "square cm", es: "cm cuadrados" },
+    given: { long: 8, wide: 7 }, check: 'keep("around", 2 * (given.long + given.wide)); return given.long * given.wide;',
+    figure: { shape: [[0, 0], [8, 0], [8, 7], [0, 7]], sides: ["{given.long} cm", "{given.wide} cm", "", ""] },
+    key_figure: { shape: [[0, 0], [8, 0], [8, 7], [0, 7]], sides: ["{given.long} cm", "{given.wide} cm", "{kept.around} around", "{}"] },
+    text: { en: "Find the area of the rectangle.", es: "Halla el área del rectángulo." },
+    hints: { en: ["A.", "B.", "C."], es: ["A.", "B.", "C."] }, work: { en: "Multiply.", es: "Multiplica." },
+    solution: { en: ["Multiply the sides.", "That is {}."], es: ["Multiplica los lados.", "Eso es {}."] } };
+  const pack = { ...PACK, problem: [problem] };
+  const kept = Object.fromEntries(Core.checkPack(pack).map((r) => [r.id, r.kept]));
+  const words = (page) => [...page.split('<li class="problem">')[1].matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map((m) => m[1]);
+  assert.deepEqual(words(P.worksheet(pack, "en", kept)), ["8 cm", "7 cm"]);
+  assert.deepEqual(words(P.answerKey(pack, "en", {}, kept)), ["8 cm", "7 cm", "30 around", "56"]);
+  assert.ok(!/\{(given|kept)\./.test(P.worksheet(pack, "both", kept) + P.answerKey(pack, "both", {}, kept)), "no place is printed as it was typed");
+});
+
+test("the key prints an answer in the form the pack states it in, and a text answer as it is written", () => {
+  const stated = (answer, more) => {
+    const problem = { ...PACK.problem[0], show_as: undefined, trap: undefined, answer, ...more };
+    return P.answerKey({ ...PACK, problem: [problem] }, "en").split('<div class="cols answer"><p lang="en">')[1].split("</p>")[0];
+  };
+  assert.equal(stated("0.75"), "Answer: 0.75 miles");
+  assert.equal(stated("$3.50", { unit: undefined }), "Answer: $3.50");
+  assert.equal(stated("40%", { unit: undefined }), "Answer: 40%");
+  assert.equal(stated("34,206"), "Answer: 34,206 miles");
+  assert.ok(stated("1 3/4").includes(tex("1\\frac{3}{4}")));
+  assert.ok(stated("7/4").includes(tex("\\frac{7}{4}")), "an improper fraction stays one unless show_as says mixed");
+  // A date written with a slash is text: it is not typeset as a fraction, and not reduced to one half.
+  const date = stated("6/12", { show_as: "text" });
+  assert.equal(date, "Answer: 6/12 miles");
+  assert.ok(!date.includes("frac"));
+});
+
+test("in a problem whose answer is a date written with a slash, a date in its words is not stacked as a fraction", () => {
+  const dated = { id: "p1", level: "practice", form: "direct", answer: "6/12", show_as: "text",
+    check: 'var d = new Date(given.year, given.month - 1, 1 + given.days); return (d.getMonth() + 1) + "/" + d.getDate();',
+    given: { year: 2026, month: 6, days: 11 },
+    text: { en: "In {given.year}, Ana borrows a book on {given.month}/1 for {given.days} days. On what date (month/day) is it due?" },
+    hints: { en: ["Count on.", "Start at 6/1.", "Count {given.days} days on."] }, solution: { en: ["Count on from 6/1: {}."] }, work: { en: "Show how you counted." } };
+  // Beside it, a problem whose answer is a fraction: there a/b is a fraction, in the words as in the answer.
+  const part = { id: "p2", level: "practice", form: "missing", answer: "1/2", check: "return F(given.days, given.all);", given: { days: 6, all: 12 },
+    text: { en: "A book is out for {given.days} of {given.all} days, which is 6/12 of them. What fraction is that in lowest terms?" },
+    hints: { en: ["A.", "B.", "C."] }, solution: { en: ["It is {}."] }, work: { en: "Show it." } };
+  const pack = { ...PACK, example: false, problem: [dated, part] };
+  const [sheetDated, sheetPart] = P.worksheet(pack, "en", {}).split('<li class="problem">').slice(1);
+  assert.match(sheetDated, /borrows a book on 6\/1 for 11 days/);
+  assert.doesNotMatch(sheetDated, /\\frac/);
+  assert.match(sheetPart, /data-tex="\\frac\{6\}\{12\}"/);
+  const [keyDated, keyPart] = P.answerKey(pack, "en", {}, {}).split('<li class="problem">').slice(1);
+  assert.doesNotMatch(keyDated, /\\frac/);
+  assert.match(keyDated, /Start at 6\/1\./);
+  assert.match(keyDated, /Count on from 6\/1: <span class="checked">6\/12<\/span>\./);
+  assert.match(keyPart, /data-tex="\\frac\{6\}\{12\}"/);
+  assert.match(keyPart, /data-tex="\\frac\{1\}\{2\}"/);
+  // Math the pack writes itself is still typeset in such a problem.
+  const mixed = { ...dated, hints: { en: ["Half, \\(\\frac{1}{2}\\), of June is past 6/15.", "B.", "C."] } };
+  const keyMixed = P.answerKey({ ...pack, problem: [mixed] }, "en", {}, {});
+  assert.match(keyMixed, /data-tex="\\frac\{1\}\{2\}"/);
+  assert.match(keyMixed, /of June is past 6\/15\./);
+});

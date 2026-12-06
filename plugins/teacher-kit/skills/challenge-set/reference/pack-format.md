@@ -17,6 +17,7 @@ tint = "#FBEFF3"
 font = "Baloo 2"
 strip = "band"
 emblem = '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><polygon points="25,55 75,55 68,92 32,92" fill="#C98B4E"/><ellipse cx="50" cy="48" rx="30" ry="18" fill="#F7B6C8"/><circle cx="50" cy="26" r="7" fill="#C62828"/></svg>'
+# banner = "assets/banner.jpg"     # optional local PNG, JPEG or WebP (<= 1.5 MB), inlined at the top of the worksheet & activity card
 [theme.name]
 en = "Baking"
 [theme.levels.practice]
@@ -46,22 +47,31 @@ en = ['Write the ratio as a fraction: \(\frac{2}{3} = \frac{c}{15}\).', 'Find wh
 id = "p1"
 level = "practice"                 # practice, stretch or challenge
 form = "direct"                    # what kind of problem it is. See "Forms" below
-answer = "6"                       # a whole number, a/b, a mixed number "1 2/5", a decimal "0.75", or words
-show_as = "integer"                # optional: integer, fraction, mixed, decimal, money, percent, text
-check = 'return F(9, 3).mul(2);'   # JavaScript that works the answer out and returns it
-trap = 'return 2 + (9 - 3);'       # the answer the gap gives: 6 more eggs, so 6 more cups. See "Traps" below
+answer = "6"                       # a whole number, a/b, a mixed number "1 2/5", a decimal "0.75", "$3.50", "40%", or words
+show_as = "integer"                # optional, to print another form than the one stated: integer, fraction, mixed, decimal, money, percent, text, math
+check = '''
+// JavaScript that works the answer out from the problem's numbers and returns it.
+var groups = keep("groups", F(given.eggs, given.per));   // keep: a value worked out on the way, for the solution to print
+return groups.mul(given.flour);
+'''
+trap = 'return given.flour + (given.eggs - given.per);'   # the answer the gap gives: 6 more eggs, so 6 more cups
 cross_check = '''
-// A second way: count batches of 3 eggs until there are 9.
+// A second way: count batches of eggs until there are enough.
 var cups = 0;
-for (var eggs = 3; eggs <= 9; eggs += 3) { cups += 2; }
+for (var eggs = given.per; eggs <= given.eggs; eggs += given.per) { cups += given.flour; }
 return cups;
 '''
+
+[problem.given]                    # optional: the numbers the problem gives, by name. The text prints them and the checks read them
+flour = 2
+per = 3
+eggs = 9
 
 [problem.unit]                     # optional; printed after the answer
 en = "cups"
 
 [problem.text]
-en = "A recipe uses 2 cups of flour for every 3 eggs. How many cups of flour go with 9 eggs?"
+en = "A recipe uses {given.flour} cups of flour for every {given.per} eggs. How many cups of flour go with {given.eggs} eggs?"
 
 [problem.hints]                    # exactly three, from a nudge to nearly there
 en = ["How many groups of 3 eggs are in 9 eggs?", "Each group of 3 eggs needs its own 2 cups of flour.", "There are 3 groups. What is 3 groups of 2 cups?"]
@@ -71,8 +81,8 @@ en = "Make a ratio table and write the multiplier you used."
 
 [problem.solution]                 # one way to solve it, step by step, for the key. Every checked problem has one
 en = [
-  '9 eggs is 3 groups of 3 eggs, because \(9 \div 3 = 3\).',
-  'Each group takes 2 cups of flour, so \(3 \times 2 = {}\) cups.',      # {}: the key prints the checked answer here
+  '{given.eggs} eggs is {kept.groups} groups of {given.per} eggs, because \({given.eggs} \div {given.per} = {kept.groups}\).',   # {kept.groups}: what the check kept
+  'Each group takes {given.flour} cups of flour, so \({kept.groups} \times {given.flour} = {}\) cups.',      # {}: the key prints the checked answer here
 ]
 
 [[problem]]
@@ -85,7 +95,7 @@ trap = 'return 3 + (8 - 2);'           # 6 more cups, so 6 more eggs
 [problem.unit]
 en = "eggs"
 [problem.text]
-en = "A big batch of the same recipe uses 8 cups of flour. How many eggs go in it?"
+en = "The same recipe uses 2 cups of flour for every 3 eggs. A big batch uses 8 cups of flour. How many eggs go in it?"
 [problem.hints]
 en = ["How many groups of 2 cups are in 8 cups?", "Each group of 2 cups needs its own 3 eggs.", "There are 4 groups. What is 4 groups of 3 eggs?"]
 [problem.work]
@@ -164,7 +174,7 @@ en = [
 
 ## Pictures
 
-Give numbers and the page draws the picture. When a problem asks about its picture, read the answer from `figure` in `check` so the key cannot disagree with what is drawn. Never let a picture give the answer away (`"?"` where asked). Use `{}` in `key_figure` labels for the checked answer.
+Give numbers and the page draws the picture. When a problem asks about its picture, read the answer from `figure` in `check` so the key cannot disagree with what is drawn. Never let a picture give the answer away (`"?"` where asked). In `key_figure`, write `"{}"` for the checked answer, in a label or where a number goes (a bar's height, how many counters): the key draws it from the answer, and an answer typed there by hand is refused.
 
 ```
 figure = { box = [5, 2, 3] }                      # [length, width, height], whole numbers from 1 to 20
@@ -421,13 +431,13 @@ key_figure = { table = [["cups", 2, 4, 6], ["eggs", 3, 6, "{}"]] }              
 key_figure = { line = [0, 2], step = "1/4", labels = [0, 1, 2], hops = [["3/4", "1 1/4", "+1/2"]], points = [["1 1/4", "{}"]] }
 key_figure = { strip = [{ parts = [[3, "3"], [3, "3"], [3, "3"]], total = { en = "{} eggs", es = "{} huevos" } }] }
 key_figure = { bond = [8, 5, "{}"] }                                               # the missing part, filled in
-key_figure = { ten_frame = 7 }                                                     # the empty frame, filled
-key_figure = { clock = "3:30" }                                                    # the hands, drawn
+key_figure = { ten_frame = "{}" }                                                  # the empty frame, filled with as many as the answer
+key_figure = { clock = "{}" }                                                      # the hands, drawn at the answer, such as "3:30"
 key_figure = { path = 10 }                                                         # the missing numbers, written in
-key_figure = { bar_graph = [["Mon", 20], ["Tue", 35], ["Wed", 40]], step = 10, top = 50 }    # the bar the student drew
+key_figure = { bar_graph = [["Mon", 20], ["Tue", 35], ["Wed", "{}"]], step = 10, top = 50 }    # the bar the student drew, as tall as the answer
 key_figure = { line_plot = [1, 2, 2, 3, 3, 3, 5], scale = [0, 6] }                 # the marks the student drew
 key_figure = { line = [-5, 5], labels = "all", shade = [[3, "right", "open"]] }    # the inequality the student graphed
-key_figure = { protractor = 65 }                                                   # the angle the student drew
+key_figure = { protractor = "{}" }                                                 # the angle the student drew, the answer in degrees
 key_figure = { plane = [[0, 10], [0, 10]], points = [[3, 4, "{}"]] }               # the point plotted, named with the answer
 ```
 
@@ -437,7 +447,7 @@ figure = { table = [[{ en = "cups", es = "tazas" }, 2, 4], [{ en = "eggs", es = 
 
 ## A thing of your own
 
-Define custom things under `[things.NAME]` on a `[-11, 11]` square (1 to 48 back-to-front `parts` as a path, a circle, or an oval; fills: `main`, `light`, `dark`, `white`, `ink`, `line`, `dashed`, named colours with optional `light`/`dark`, or `#RRGGBB` hex colours, each optionally preceded by `soft` for no-stroke shading/highlights hidden in outline colouring mode or `thin` for a finer 0.9px stroke; optional `tall`/`long` stretch interval). Never draw trademarked characters, logos, or real people.
+Define custom things under `[things.NAME]` on a `[-11, 11]` square using flat vector `parts` (1 to 48 back-to-front parts, each a path, a circle, or an oval; fills: `main`, `light`, `dark`, `white`, `ink`, `line`, `dashed`, named colours with optional `light`/`dark`, or `#RRGGBB` hex colours, each optionally preceded by `soft` for no-stroke shading/highlights hidden in outline colouring mode or `thin` for a finer 0.9px stroke; optional `tall`/`long` stretch interval), OR a single isolated raster stamp `image = "assets/elf.png"` (local PNG, JPEG or WebP next to the pack, `<= 350 KB`, inlined by `build_page.py` and stamped exact N times by the kit so every count stays code-verified). Add `outline = "assets/elf-outline.png"` (a black-and-white version) or vector `parts` if any problem asks the child to colour the thing in (`mark = "color"` or a colour name). Never draw or generate trademarked characters, logos, or real people.
 
 ```toml
 grade = "K"
@@ -629,14 +639,48 @@ en = "After the game: match each numeral to its dots."
 ## Math and checks
 
 - Write LaTeX inside `\( ... \)` using single-quoted strings (`'...'`) so backslashes are preserved; use `\(\times\)` and `\(\div\)`, never letter `x`; avoid variable `p` if pairing with an animated lesson.
-- Checks run in a sandbox with `F(n, d)` (exact fractions: `add`, `sub`, `mul`, `div`, `eq`, `lt`, `gt`, `le`, `ge`), `range(a, b)`, `sum(list)`, and `figure`. Compute the answer—never return a literal or float.
+- Checks run in a sandbox with `F(n, d)` (exact fractions: `add`, `sub`, `mul`, `div`, `pow`, `eq`, `lt`, `gt`, `le`, `ge`), `range(a, b)`, `sum(list)`, `log(number, base)`, `rounded(value, to)`, `figure`, and `given`. Compute the answer—never return a literal or float. Write no `finally`: where a page runs checks in an interpreter, a `return` or a `break` through one is lost.
+- **Answer forms:** the key prints an answer in the form it is stated in: `"0.75"`, `"1 3/4"`, `"34,206"`, `"$3.50"`, `"40%"`. `show_as` says another form. A percent and money are stated with their sign, and their check returns a percent as a fraction of the whole (`F(40, 100)` for 40%) and money in dollars (`F(350, 100)` for $3.50): a bare `40` shown as a percent is 4000%, and is refused. Text a check returns is compared as text. When that text also reads as a number, as the date `6/12` does, add `show_as = "text"` and the key prints it as written; in that problem's words `6/1` is then printed as written too. In any other problem write a date as `June 12` or `6/12/2026`: a bare `6/12` is typeset as a fraction.
+- **Givens:** `[problem.given]` names the numbers a problem states (`eggs = 9`, `flour = "2 1/2"`). Its text prints each at `{given.eggs}` and its checks read `given.eggs`, so the words and the code cannot give different numbers. A picture takes them too: `"{given.long} cm"` in a label, and `"{given.long}"` alone where the picture takes a number, which is then drawn from it. Every given is printed in the text or in the picture.
+- **Kept values:** `keep("groups", value)` in `check` hands a value worked out on the way to the hints and the solution, which print it at `{kept.groups}` (a third argument sets its form: `keep("rate", F(1, 4), "percent")` prints 25%). A label of `key_figure` prints one as well: `"{kept.around} cm"`. Keep every number a step works out, so no step states one typed by hand.
+- **Numbers come from the problem:** a number `check` writes must be in the problem's text, picture or given, or be 0, 1, 2 or a power of ten (1000, 0.01). Work everything else out in the check, never in your head: write `17 * 17 - 8 * 8`, not `225`, and `F("1 3/4")`, not `F(7, 4)`. Mark a fact the problem takes as known with `known(60)`. Otherwise `check_answers.mjs` prints `look` and exits 1, and the page's key says to look again in place of saying every answer was confirmed. The same goes for a number typed on `key_figure` that is not the answer: state it, or `keep` it in the check.
+- **Large numbers:** plain arithmetic is exact only up to 9,007,199,254,740,991, and a whole number past that is refused. Work with `F` from the start (`F(3).pow(40)`, `F(a).mul(b)`), and write a given that large in quotes: `n = "12345678901234567"`.
+- **Math answers** (`show_as = "math"`, `answer` in LaTeX): `P("x")` is a letter and `P(1, -5, 6)` is x² − 5x + 6 (`add`, `sub`, `mul`, `pow`, `at`, `roots()`, `factored()`); `root(12)` is 2√3; `PI` is π. Each stays exact and writes itself one way only (like terms combined and highest power first, fully factored, roots simplified), so state the answer in that form: copy it from the `check gives` message. Factors can be stated in any order. A check may return a list, such as `P(1, -5, 6).roots()`, stated in any order: `answer = "3, 2"`. Text a check joins itself is compared as written, for when the order is the answer. `roots()` gives every real solution or refuses, so none is dropped.
+
+```
+answer = '6x + 6'                                  # Simplify 2(x + 3) + 4x. "2x + 6 + 4x" does not match
+show_as = "math"
+check = 'var x = P("x"); return x.add(3).mul(2).add(x.mul(4));'
+answer = '2(x + 2)(x - 2)'                         # Factor 2x^2 - 8. "2(x^2 - 4)" does not match
+check = 'return P(2, 0, -8).factored();'
+answer = '2\sqrt{3}'                               # the positive solution of x^2 = 12. "\sqrt{12}" does not match
+check = 'return root(12);'
+answer = '\frac{9\pi}{2}'                          # the area of a half circle of radius 3
+check = 'return PI.mul(3 * 3).div(2);'
+```
+
+- **Powers and logarithms:** `F(2).pow(-3)` is 1/8 and `F(8).pow(F(2, 3))` is 4. `log(8, 2)` is 3, the power of 2 that gives 8: the number first, then its base. Both are exact, and refuse a result that is not a fraction (`log(6, 2)`, `F(8).pow(F(1, 2))`) and never hand back a near one.
+- **Rounded decimals:** where the answer is a decimal no fraction gives exactly, the problem's text says what to round to, the check works the value with `Math` and rounds it with `rounded(value, to)`, and the problem has `show_as = "decimal"`. `to` is what it rounds to: `0.001` for three decimal places, `100` for the nearest hundred, `F(1, 4)` for the nearest quarter, and nothing for the nearest whole number. A half rounds away from zero. `rounded` takes a fraction, `root(2)` or `PI` as well, and rounds those exactly. It refuses a decimal the computer worked out that lies too near a half to call: work that one with `F`.
+
+```
+answer = "-5/2"                                    # Solve 4^x = 1/32
+check = 'return log(F(1, 32), 4);'
+answer = "0.778"                                   # Evaluate log 6. Round to three decimal places
+show_as = "decimal"
+check = 'return rounded(Math.log10(6), 0.001);'
+answer = "4603"                                    # the model h = -8005 ln(P / 101300), at P = 57000, to the nearest meter
+check = 'return rounded(-8005 * Math.log(given.pressure / 101300));'
+answer = "1.41"                                    # the diagonal of a unit square, to the nearest hundredth
+show_as = "decimal"
+check = 'return rounded(root(1 + 1), 0.01);'
+```
 
 ## Rules only you can keep
 
 - **Original problems only:** never copy or lightly reword contest, textbook, or website problems.
 - **One clear answer:** rewrite any wording with two valid readings.
 - **Hints never give the answer:** Hint 1 points to notice, Hint 2 names a first step, Hint 3 leaves only the last step.
-- **Solutions show all work:** only `{}` at the end is code-checked; verify every earlier step.
+- **Solutions show all work:** only `{}` and each `{kept.name}` is code-checked; verify everything else a step says.
 - **No real people:** varied invented names, never a student's name.
 - **Authentic world & bilingual parity:** every themed fact must be true; bilingual pairs must ask the exact same problem with the same numbers and units.
 - **Check disagreements:** solve a third way before changing an answer or check.

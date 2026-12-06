@@ -35,6 +35,9 @@
         "Print the worksheet. Read each direction aloud. The child answers on the page.", "Check it against the answer key, which shows the page finished."],
       youngSheetNote: "Print one for each child. Read each direction aloud. The child answers on the page: circling, drawing a line, drawing, or writing one number in the box.",
       keyNote: "For the teacher. Every answer here was worked out by code and matched when this page opened.",
+      allLook: "Every answer matched its check, but something in this pack was checked by nothing. Look again at:",
+      lookKey: "Look again before you use this key. Each answer matched its check, but a number that went into the check or onto a picture was checked by nothing. The Checks tab says which. Look again at:",
+      lookExample: "the worked example", lookProblem: "problem",
       cannotCheck: "The answers could not be checked in this viewer, so the key is hidden. Open the page file in a browser to see it. The worksheet has no answers on it." },
     es: { lesson: "Lección", activity: "Tarjeta de actividad", materials: "Para imprimir", worksheet: "Hoja de trabajo", key: "Clave", checks: "Comprobaciones", play: "Reproducir", pause: "Pausa",
       activityStep: "Lea la tarjeta. Es para el adulto que dirige la actividad: qué reunir, qué hacer y qué observar.",
@@ -51,6 +54,9 @@
         "Imprima la hoja de trabajo. Lea cada instrucción en voz alta. El niño responde en la hoja.", "Revísela con la clave de respuestas, que muestra la hoja terminada."],
       youngSheetNote: "Imprima una para cada niño. Lea cada instrucción en voz alta. El niño responde en la hoja: encierra, traza una línea, dibuja o escribe un número en el cuadro.",
       keyNote: "Para el maestro. Un programa calculó y comprobó cada respuesta al abrir esta página.",
+      allLook: "Cada respuesta coincidió con su comprobación, pero nada comprobó algo de este material. Revise:",
+      lookKey: "Revise antes de usar esta clave. Cada respuesta coincidió con su comprobación, pero nada comprobó un número que entró en la comprobación o en un dibujo. La pestaña Comprobaciones dice cuál. Revise:",
+      lookExample: "el ejemplo resuelto", lookProblem: "problema",
       cannotCheck: "No se pudieron comprobar las respuestas en este visor, así que la clave está oculta. Abra el archivo en un navegador para verla. La hoja de trabajo no tiene respuestas." }
   };
   // The page's own controls are in English or Spanish; the sheets are in the pack's languages.
@@ -148,9 +154,11 @@
       if (!checks) { box.innerHTML = '<p class="kit-wait">' + ui("checking") + "</p>"; return; }
       if (unchecked && kind === "key") { box.innerHTML = '<p class="kit-bad">' + ui("cannotCheck") + "</p>"; return; }
       if (!ok && !unchecked) { box.innerHTML = '<p class="kit-bad">' + ui("notOk") + "</p>"; return; }
-      var note = '<p class="kit-sheet-note">' + ui(kind !== "worksheet" ? "keyNote" : young ? "youngSheetNote" : "sheetNote") + "</p>";
+      // A key with a doubt in it does not say every answer was confirmed: it says where to look again.
+      var note = kind === "key" && doubted().length ? '<p class="kit-sheet-note kit-look">' + Pages.esc(ui("lookKey") + " " + doubted().join(", ") + ".") + "</p>" :
+        '<p class="kit-sheet-note">' + ui(kind !== "worksheet" ? "keyNote" : young ? "youngSheetNote" : "sheetNote") + "</p>";
       if (unchecked && kind === "worksheet") { note += '<p class="kit-sheet-note kit-bad">' + ui("cannotCheck") + "</p>"; }
-      try { box.innerHTML = note + (kind === "worksheet" ? Pages.worksheet(pack, state.lang) : Pages.answerKey(pack, state.lang, traps())); }
+      try { box.innerHTML = note + (kind === "worksheet" ? Pages.worksheet(pack, state.lang, kept()) : Pages.answerKey(pack, state.lang, traps(), kept())); }
       catch (error) { box.innerHTML = '<p class="kit-bad">' + Pages.esc(error.message) + "</p>"; return; }
       typesetIn(box).then(function () { box.dataset.typeset = "done"; root.dataset.kitTypeset = "done"; });
     });
@@ -162,6 +170,20 @@
     (checks || []).forEach(function (r) { if (r.trap !== undefined) { out[r.id] = r.trap; } });
     return out;
   }
+  // What each problem's check kept on the way, by id, for the steps of its solution.
+  function kept() {
+    var out = {};
+    (checks || []).forEach(function (r) { if (r.kept) { out[r.id] = r.kept; } });
+    return out;
+  }
+  // The problems a person should look at again, as the sheet numbers them: each answer matched, but its check used
+  // a number the problem does not state, or a number was typed onto the key's picture.
+  function doubted() {
+    return (checks || []).filter(function (r) { return r.ok && (r.doubts || []).length; }).map(function (r) {
+      var at = (pack.problem || []).map(function (p) { return p.id; }).indexOf(r.id);
+      return r.id === "example" || at < 0 ? ui("lookExample") : ui("lookProblem") + " " + (at + 1);
+    });
+  }
   function formOf(id) {
     var problem = (pack.problem || []).filter(function (p) { return p.id === id; })[0];
     return problem && problem.form ? " · " + Pages.esc(problem.form) : "";
@@ -171,12 +193,16 @@
     var parts = [];
     if (!checks) { parts.push('<p class="kit-wait">' + ui("checking") + "</p>"); }
     else {
-      var ok = checks.every(function (r) { return r.ok; });
-      parts.push('<p class="' + (ok ? "kit-ok" : "kit-bad") + '">' + (ok ? ui("allOk") : ui("notOk")) + "</p>");
+      var ok = checks.every(function (r) { return r.ok; }), look = ok && doubted().length;
+      parts.push('<p class="' + (look ? "kit-look" : ok ? "kit-ok" : "kit-bad") + '">' +
+        Pages.esc(look ? ui("allLook") + " " + doubted().join(", ") + "." : ok ? ui("allOk") : ui("notOk")) + "</p>");
       parts.push('<ul class="kit-list">' + checks.map(function (r) {
         var trap = r.ok && r.trap !== undefined ? "; the gap gives " + Pages.esc(r.trap) : "";
+        // A fact the check took as known, and a number it used that the problem does not state: for a person to look at.
+        var known = r.ok && (r.known || []).length ? "; takes as known: " + Pages.esc(r.known.join(", ")) : "";
+        var doubts = r.ok && (r.doubts || []).length ? '<br><span class="kit-doubt">Look again: ' + Pages.esc(r.doubts.join(" ")) + "</span>" : "";
         return '<li class="' + (r.ok ? "ok" : "bad") + '"><b>' + Pages.esc(r.id) + "</b>" + formOf(r.id) + " " +
-          (r.open ? "open: no answer to check, the teacher reads the response" : r.ok ? "confirmed" + trap : Pages.esc(r.notes.join(" "))) + "</li>";
+          (r.open ? "open: no answer to check, the teacher reads the response" : r.ok ? "confirmed" + trap + known + doubts : Pages.esc(r.notes.join(" "))) + "</li>";
       }).join("") + "</ul>");
     }
     if (lessonFn && player) {
@@ -258,7 +284,8 @@
     checks = results;
     root.dataset.kitCheckedWith = outcome.how;
     checkedWith = outcome.how;
-    root.dataset.kitChecks = results.every(function (r) { return r.ok; }) ? "ok" : "failed";
+    // "look": every answer matched, and a person still has something to look at before the key is used.
+    root.dataset.kitChecks = !results.every(function (r) { return r.ok; }) ? "failed" : doubted().length ? "look" : "ok";
     sheets(); checkReport();
   });
   // Math on the sheets is typeset with manim-web's own MathJax, so the page loads one math engine.

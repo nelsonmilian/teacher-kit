@@ -111,10 +111,10 @@ test("a check cannot change the picture the sheet draws", () => {
   assert.deepEqual(problem.figure, { objects: 7, as: ["circle"] });
 });
 
-test("whatever runs the checks is handed the picture with the code", () => {
+test("whatever runs the checks is handed the code and every name it can use, the picture among them", () => {
   const seen = [];
-  K.checkProblem(COUNTED, (code, figure) => { seen.push(figure); return K.runCheck(code, figure); });
-  assert.deepEqual(seen, [{ objects: 7 }]);
+  K.checkProblem(COUNTED, (code, names) => { seen.push([names.figure, Object.keys(names).sort()]); return K.runIn(code, names); });
+  assert.deepEqual(seen, [[{ objects: 7 }, ["F", "PI", "P", "figure", "given", "keep", "known", "log", "range", "root", "rounded", "sum"].sort()]]);
 });
 
 test("a problem whose check agrees passes", () => assert.ok(ok(RIGHT).ok));
@@ -227,4 +227,540 @@ test("F reads a number the way a picture writes it, so a check can use a fractio
 test("a check that only wraps a written number in F is refused like any other that writes the answer down", () => {
   assert.match(ok({ ...COUNTED, check: 'return F("7");' }).notes.join(" "), /only writes the answer down/);
   assert.match(ok({ ...COUNTED, answer: "7/5", check: "return F('7/5');" }).notes.join(" "), /only writes the answer down/);
+});
+
+
+/* ---------- a check works the answer out, however the number is dressed ---------- */
+
+test("a number written down is refused behind a comment, in brackets, or handed from one name to another", () => {
+  for (const check of ["return 7; // 3 + 4", "/* 3 + 4 */ return F(7);", "return (7);", "var a = 7; var b = a; return b;", "return [7];", "return -7;", 'return "7";']) {
+    assert.match(ok({ ...COUNTED, check }).notes.join(" "), /only writes the answer down/, check);
+  }
+  for (const check of ["return 3 + 4;", "return 10 - 3;", "return figure.objects;", "return sum([3, 4]);", "var all = [3, 4]; return all[0] + 4;"]) {
+    assert.equal(K.onlyRestates(check), false, check);
+  }
+});
+
+/* ---------- the numbers a check uses are the numbers its problem states ---------- */
+
+const TAN = { id: "p6", level: "practice", answer: "8/15", text: { en: "An acute angle \\(\\theta\\) has \\(\\sin\\theta = \\frac{8}{17}\\). What is \\(\\tan\\theta\\)?" } };
+const doubted = (problem) => ok(problem).doubts.join(" ");
+
+test("a check that uses a number its problem does not state is doubted: it may have been worked out in someone's head", () => {
+  const skipped = ok({ ...TAN, check: "var a = 8, b = 15; return F(a).div(b);" });
+  assert.match(skipped.doubts.join(" "), /check uses 15, which the problem does not state/);
+  assert.ok(skipped.ok, "a doubt is for a person to look at: the answer itself checked");
+  assert.equal(doubted({ ...TAN, check: "return F(8).div(root(17 * 17 - 8 * 8));" }), "");
+});
+
+test("a check that solves a different equation from the one printed is doubted", () => {
+  const solve = { id: "p1", level: "practice", text: { en: "Solve \\(3x - 5 = 16\\)." } };
+  assert.match(doubted({ ...solve, answer: "8", check: "return F(19 + 5, 3);" }), /check uses 19/);
+  assert.equal(doubted({ ...solve, answer: "7", check: "return F(16 + 5, 3);" }), "");
+});
+
+test("the numbers a problem states are in its text, in words or digits, in its picture and in its given", () => {
+  const rows = { id: "p1", level: "practice", answer: "12", check: "return 3 * 4;" };
+  assert.equal(doubted({ ...rows, text: { en: "Three rows of four chairs. How many chairs?" } }), "");
+  assert.equal(doubted({ ...rows, text: { es: "Tres filas de cuatro sillas. ¿Cuántas sillas?" } }), "");
+  assert.equal(doubted({ ...rows, text: { en: "How many chairs?" }, figure: { array: [3, 4] } }), "");
+  assert.equal(doubted({ ...rows, text: { en: "How many chairs?" }, given: { rows: 3, each: 4 } }), "");
+  assert.match(doubted({ ...rows, text: { en: "Some rows of four chairs. How many chairs?" } }), /check uses 3,/);
+  assert.match(doubted({ ...rows, text: { en: "Twenty-five rows." }, answer: "50", check: "return 25 * 2 + 35 - 35;" }), /check uses 35,/);
+});
+
+test("a stated number brings its digits and its place values, and counting brings 0, 1, 2 and the powers of ten", () => {
+  const split = { id: "p1", level: "practice", answer: "322", text: { en: "What is 46 times 7?" } };
+  assert.equal(doubted({ ...split, check: "return 40 * 7 + 6 * 7;" }), "");
+  assert.equal(doubted({ ...split, check: "return (4 * 10 + 6) * 7 * 100 / 100 + 0 * 2 + 1 - 1;" }), "");
+  assert.equal(doubted({ id: "p1", level: "practice", answer: "3/4", text: { en: "Write 0.75 as a fraction." }, check: "return F(75, 100);" }), "");
+});
+
+test("a place in a list is not a number of the problem, and a comment is not code", () => {
+  const picked = { id: "p1", level: "practice", answer: "9", text: { en: "Add the last two marks." }, figure: { line_plot: [1, 2, 4, 5] } };
+  assert.equal(doubted({ ...picked, check: "var marks = figure.line_plot; return marks[3] + marks[2]; // 5 + 4 is 9, not 17" }), "");
+});
+
+test("a fact the problem takes as known is marked known, and the result says so", () => {
+  const film = { id: "p1", level: "practice", answer: "150", text: { en: "A film runs 2 1/2 hours. How many minutes is that?" } };
+  assert.match(doubted({ ...film, check: 'return F("2 1/2").mul(60);' }), /check uses 60,.*known\(60\)/);
+  const marked = ok({ ...film, check: 'return F("2 1/2").mul(known(60));' });
+  assert.deepEqual([marked.ok, marked.doubts, marked.known], [true, [], ["60"]]);
+  // A mixed number worked into a fraction by hand is doubted; written as the problem writes it, it is not.
+  assert.match(doubted({ ...film, check: "return F(5, 2).mul(known(60));" }), /check uses 5,.*F\("1 3\/4"\)/);
+});
+
+test("a second check and a trap are not doubted: they are other ways through, and a problem with no text has nothing stated", () => {
+  const tan = { ...TAN, check: "return F(8).div(root(17 * 17 - 8 * 8));", cross_check: "var adj = 15; return F(8 * 3, adj * 3);", trap: "return F(8, 17 + 0);" };
+  assert.deepEqual(ok(tan).doubts, []);
+  assert.deepEqual(ok({ id: "p1", level: "practice", answer: "35", check: "return 5 * 7;" }).doubts, []);
+});
+
+test("a trap may read a number straight off the problem, as a student with the gap does, but not write another down", () => {
+  const goals = { id: "p1", level: "practice", answer: "10", check: "return F(25, 100).mul(40);", text: { en: "25% of 40 shots are goals. How many goals?" } };
+  assert.equal(ok({ ...goals, trap: "var percent = 25; return F(percent);" }).trap, "25");
+  assert.match(ok({ ...goals, trap: "return 65;" }).notes.join(" "), /trap only writes/);
+  assert.match(ok({ ...goals, answer: "12", check: "return F(30, 100).mul(40);", text: { en: "30% of 40 shots are goals. How many goals?" }, trap: "return 10;" }).notes.join(" "), /trap only writes/);
+});
+
+/* ---------- the numbers a problem gives, by name ---------- */
+
+const RECIPE = { id: "p1", level: "practice", answer: "6", given: { flour: 2, per: 3, eggs: 9 },
+  text: { en: "A recipe uses {given.flour} cups of flour for every {given.per} eggs. How many cups go with {given.eggs} eggs?" },
+  check: "return F(given.eggs, given.per).mul(given.flour);" };
+
+test("a check reads the numbers its problem gives, so the words and the code cannot give different ones", () => {
+  assert.deepEqual([ok(RECIPE).ok, ok(RECIPE).doubts], [true, []]);
+  assert.match(ok({ ...RECIPE, given: { ...RECIPE.given, eggs: 12 } }).notes.join(" "), /states 6 but check gives 8/);
+  assert.ok(K.runCheck('return F(given.long).add(given.short);', null, { long: "1 3/4", short: "2/3" }).value.eq(F(29, 12)));
+});
+
+test("a given the problem does not have is reported, in a check and in the text", () => {
+  const notes = ok({ ...RECIPE, given: { flour: 2, per: 3 } }).notes.join(" ");
+  assert.match(notes, /check reads given\.eggs, and the problem's given has no eggs/);
+  assert.match(notes, /\{given\.eggs\} is written in the problem's text/);
+});
+
+test("a check cannot change the numbers the sheet prints", () => {
+  const problem = { ...RECIPE, check: "given.eggs = 12; return F(given.eggs, given.per).mul(given.flour);" };
+  assert.ok(!ok(problem).ok);
+  assert.deepEqual(problem.given, { flour: 2, per: 3, eggs: 9 });
+});
+
+/* ---------- values a check keeps for the steps of the solution ---------- */
+
+const KEPT = { ...TAN, check: 'var adj = keep("adjacent", root(keep("difference", 17 * 17 - 8 * 8))); return F(8).div(adj);',
+  solution: { en: ["\\(17^2 - 8^2 = {kept.difference}\\), so the adjacent side is {kept.adjacent}.", "\\(\\tan\\theta = {}\\)."] } };
+
+test("a check hands the values it works out on the way to the solution, which prints them", () => {
+  const result = ok(KEPT);
+  assert.ok(result.ok, result.notes.join(" "));
+  assert.deepEqual(result.kept, { difference: { text: "225", tex: "225", math: false }, adjacent: { text: "15", tex: "15", math: false } });
+  assert.equal(K.fill(KEPT.solution.en[0], { kept: result.kept }), "\\(17^2 - 8^2 = 225\\), so the adjacent side is 15.");
+});
+
+test("a kept value keeps the form it is given, and math is written as math", () => {
+  const kept = ok({ id: "p1", level: "practice", answer: "3", check: 'keep("rate", F(1, 4), "percent"); keep("side", root(12)); keep("left", P("x").sub(2).mul(3)); return keep("mixed", F(7, 4), "mixed").mul(0).add(3);' }).kept;
+  assert.deepEqual([kept.rate.text, kept.mixed.text, kept.mixed.tex, kept.side.tex, kept.left.tex], ["25%", "1 3/4", "1\\frac{3}{4}", "2\\sqrt{3}", "3x - 6"]);
+  assert.equal(K.fill("The side is {kept.side}, and \\(3(x - 2) = {kept.left}\\).", { kept }), "The side is \\(2\\sqrt{3}\\), and \\(3(x - 2) = 3x - 6\\).");
+});
+
+test("a place for a kept value names one the check keeps, and stays out of what the student is asked", () => {
+  assert.match(ok({ ...KEPT, solution: { en: ["{kept.hypotenuse} and {}"] } }).notes.join(" "), /check keeps no value by that name.*keep\("hypotenuse", value\)/);
+  assert.match(ok({ ...KEPT, text: { en: "\\(\\sin\\theta = \\frac{8}{17}\\), adjacent {kept.adjacent}." } }).notes.join(" "), /A value a check kept goes in the steps of a solution or in a hint/);
+  assert.match(ok({ ...KEPT, hints: { en: ["The adjacent side is {kept.adjacent}."] } }).notes.join(" "), /^$/);
+});
+
+test("keep takes a name and one exact value, and one name is one value", () => {
+  const kept = (check) => ok({ id: "p1", level: "practice", answer: "7", check }).notes.join(" ");
+  assert.match(kept('keep("a", 3); return keep("a", 4) + 3;'), /keep\("a", \.\.\.\) is given two values, 3 and 4/);
+  assert.match(kept('keep("a", 7 / 2); return 3 + 4;'), /keep\("a", \.\.\.\): The answer 3\.5 is not exact/);
+  assert.match(kept('keep("Total cups", 3); return 3 + 4;'), /keep takes a name in small letters/);
+  assert.match(kept('keep("a", [1, 2]); return 3 + 4;'), /takes one value, not a list/);
+  assert.equal(kept('keep("a", 3); keep("a", 3); return keep("b", 3) + 4;'), "");
+});
+
+test("a value both ways of working keep has to come out the same", () => {
+  const both = { id: "p1", level: "practice", answer: "7", check: 'return keep("a", 3) + 4;', cross_check: 'return keep("a", 2 + 2) + 3;' };
+  assert.match(ok(both).notes.join(" "), /check keeps a = 3 but cross_check keeps a = 4/);
+  assert.ok(ok({ ...both, cross_check: 'return keep("a", 5 - 2) * 2 + 1;' }).ok);
+});
+
+test("fill writes given and kept values into text, leaves {} for the answer, and leaves a name it does not have", () => {
+  const values = { given: { eggs: 9, long: "1 3/4", who: "Ana", seats: 12500 }, kept: { groups: { text: "3", tex: "3" } } };
+  assert.equal(K.fill("{given.who} has {given.eggs} eggs and {given.long} cups in {given.seats} seats: {kept.groups}, {}, {kept.none}, {given.none}.", values),
+    "Ana has 9 eggs and 1 3/4 cups in 12,500 seats: 3, {}, {kept.none}, {given.none}.");
+  // In math a value is one group where LaTeX reads a group: after \frac, \sqrt, ^ and a closing brace.
+  assert.equal(K.fill("\\(\\frac{given.eggs}{kept.groups}\\) and \\(x = {given.long}\\) and \\(\\sqrt{given.eggs}\\) and \\(2^{kept.groups}\\) and \\(\\frac{{given.eggs}}{2}\\) and \\(3 \\times {given.eggs}\\)", values),
+    "\\(\\frac{9}{3}\\) and \\(x = 1\\frac{3}{4}\\) and \\(\\sqrt{9}\\) and \\(2^{3}\\) and \\(\\frac{9}{2}\\) and \\(3 \\times 9\\)");
+  assert.equal(K.fill("no places", undefined), "no places");
+});
+
+/* ---------- answers with a letter, a root or π in them ---------- */
+
+const math = (answer, check, more) => ok({ id: "p1", level: "practice", answer, show_as: "math", check, ...more });
+
+test("a root comes out simplified, exactly, and a whole one is a number", () => {
+  assert.equal(K.tex(K.root(12)), "2\\sqrt{3}");
+  assert.equal(K.tex(K.root(50).div(5)), "\\sqrt{2}");
+  assert.equal(K.tex(F(-1).add(K.root(5)).div(2)), "\\frac{-1 + \\sqrt{5}}{2}");
+  assert.equal(K.tex(K.root(F(1, 2))), "\\frac{\\sqrt{2}}{2}");
+  assert.ok(K.root(225).eq(15) && K.root(3).mul(K.root(3)).eq(3) && K.root(12).gt(3) && K.root(12).lt(F(7, 2)));
+  assert.throws(() => K.root(-4), /square root of -4 is not a real number/);
+  assert.throws(() => K.root(2).add(K.root(3)), /Cannot add √2 and √3 and stay exact/);
+  assert.throws(() => K.PI.mul(K.PI), /Cannot multiply π by π/);
+  assert.ok(ok({ id: "p1", level: "practice", answer: "15", text: { en: "Legs 8 and 17." }, check: "return root(17 * 17 - 8 * 8);" }).ok);
+});
+
+test("an answer with a root in it is stated in simplest form", () => {
+  assert.ok(math("2\\sqrt{3}", "return root(12);").ok);
+  assert.match(math("\\sqrt{12}", "return root(12);").notes.join(" "), /states \\sqrt\{12\} but check gives 2\\sqrt\{3\}/);
+  assert.match(ok({ id: "p1", level: "practice", answer: "2\\sqrt{3}", check: "return root(12);" }).notes.join(" "), /Add show_as = "math"/);
+});
+
+test("π stays exact, and how the fraction is written in LaTeX does not matter", () => {
+  assert.ok(math("\\frac{9\\pi}{2}", "return PI.mul(3 * 3).div(2);").ok);
+  assert.ok(math("\\dfrac{9 \\pi}{2}", "return PI.mul(3 * 3).div(2);").ok);
+  assert.ok(math("25\\pi", "return PI.mul(5 * 5);").ok);
+  assert.match(math("78.5", "return PI.mul(5 * 5);").notes.join(" "), /check gives 25\\pi/);
+});
+
+test("an expression is worked out with its letters and written one way: like terms combined, highest power first", () => {
+  const simplify = 'var x = P("x"); return x.add(3).mul(2).add(x.mul(4));';
+  assert.ok(math("6x + 6", simplify).ok);
+  assert.ok(math("6x+6", simplify).ok);
+  assert.match(math("2x + 6 + 4x", simplify).notes.join(" "), /states 2x \+ 6 \+ 4x but check gives 6x \+ 6/);
+  assert.ok(math("a^2 + 2ab + b^2", 'return P("a").add(P("b")).pow(2);').ok);
+  assert.ok(math("x^{2} - 5x + 6", "return P(1, -2).mul(P(1, -3));").ok);
+  assert.match(math("x^2 - 5x + 6", "return P(1, -5, 6);").notes.join(" "), /only writes the answer down/);
+  assert.ok(math("-\\frac{1}{2}x^2 + x", 'var x = P("x"); return x.pow(2).div(-2).add(x);').ok);
+  assert.equal(String(K.P(1, -5, 6).at(4)), "2");
+  assert.equal(K.P(1, -5, 6).degree(), 2);
+  assert.throws(() => K.P("x").div(K.P("x")), /div takes a number/);
+  assert.throws(() => K.P("xy"), /one letter at a time/);
+  assert.throws(() => K.P("x").mul(K.root(2)), /not a root or π/);
+});
+
+test("a letter that drops out leaves a plain number", () => {
+  assert.ok(ok({ id: "p1", level: "practice", answer: "6", check: 'var x = P("x"); return x.add(3).mul(2).sub(x.mul(2));' }).ok);
+});
+
+test("a factored answer is factored completely, with its factors in any order", () => {
+  assert.ok(math("2(x + 2)(x - 2)", "return P(2, 0, -8).factored();").ok);
+  assert.ok(math("2(x - 2)(x + 2)", "return P(2, 0, -8).factored();").ok);
+  assert.match(math("2(x^2 - 4)", "return P(2, 0, -8).factored();").notes.join(" "), /states 2\(x\^2 - 4\) but check gives 2\(x \+ 2\)\(x - 2\)/);
+  assert.match(math("(x - 3)(x + 2)", "return P(1, -5, 6).factored();").notes.join(" "), /check gives \(x - 2\)\(x - 3\)/);
+  assert.ok(math("(x - 3)(x + 1)^2", 'var x = P("x"); return x.add(1).pow(2).mul(x.sub(3)).factored();').ok);
+  assert.ok(math("(2x + 1)(x - 3)", "return P(2, -5, -3).factored();").ok);
+  assert.ok(math("3x(x + 2)", "return P(3, 6, 0).factored();").ok);
+  assert.ok(math("x^2 + 1", "return P(1, 0, 1).factored();").ok, "nothing to factor: it stays as it is");
+});
+
+test("the solutions of an equation are a list, stated in any order, and none can be dropped", () => {
+  const roots = (answer, check) => ok({ id: "p1", level: "practice", answer, check });
+  assert.ok(roots("3, 2", "return P(1, -5, 6).roots();").ok);
+  assert.ok(roots("2, 3", "return P(1, -5, 6).roots();").ok);
+  // x^2 = 3x: dividing both sides by x loses the solution 0.
+  assert.match(roots("3", "return P(1, -3, 0).roots();").notes.join(" "), /states 3 but check gives 0, 3/);
+  assert.match(roots("2, 3, 3", "return P(1, -5, 6).roots();").notes.join(" "), /states 2, 3, 3 but check gives 2, 3/);
+  assert.ok(roots("-1/2, 3", "return P(2, -5, -3).roots();").ok);
+  assert.ok(math("\\frac{1 + \\sqrt{5}}{2}, \\frac{1 - \\sqrt{5}}{2}", "return P(1, -1, -1).roots();").ok);
+  assert.ok(roots("no real solutions", 'var found = P(1, 0, 1).roots(); return found.length ? found : "no real solutions";').ok);
+  assert.ok(roots("7", 'var x = P("x"); return x.sub(2).mul(3).sub(15).roots();').ok, "one solution is one answer");
+  // A root this cannot write exactly is refused, and never left out of the list.
+  assert.match(roots("1", "return P(1, -1, 0, -2, 2).roots();").notes.join(" "), /Cannot find these roots exactly/);
+});
+
+test("text a check joins itself is compared as written, so an order that matters is kept", () => {
+  const order = { id: "p1", level: "practice", answer: "1/2, 2/3, 3/4", check: 'return ["3/4", "1/2", "2/3"].sort(function (a, b) { return F(a).cmp(F(b)); }).join(", ");' };
+  assert.ok(ok(order).ok, ok(order).notes.join(" "));
+  assert.ok(!ok({ ...order, answer: "3/4, 2/3, 1/2" }).ok);
+});
+
+test("a check returns numbers, words, math or one list of them", () => {
+  assert.match(K.runCheck("return [];").error, /empty list/);
+  assert.match(K.runCheck("return [[1, 2], [3]];").error, /not other lists/);
+  assert.match(K.runCheck("return [1, 0.5];").error, /not exact/);
+  assert.match(K.runCheck("return {};").error, /number or text/);
+});
+
+/* ---------- the key's picture ---------- */
+
+const BARS = { id: "draw", level: "practice", answer: "25", text: { en: "70 carrots in all. Draw Thursday's bar." },
+  figure: { bar_graph: [["Mon", 20], ["Tue", 25], ["Thu", 0]], step: 5 }, check: "return 70 - figure.bar_graph[0][1] - figure.bar_graph[1][1];" };
+const keyed = (bar, more) => ok({ ...BARS, key_figure: { bar_graph: [["Mon", 20], ["Tue", 25], ["Thu", bar]], step: 5 }, ...more }).doubts.join(" ");
+
+test("a number typed on the key's picture that is not the answer, stated or kept is doubted: nothing checked it", () => {
+  assert.equal(keyed(25), "", "the answer, which the pack file writes in where the key has {}");
+  assert.match(keyed(30), /key_figure has 30 where the worksheet's picture has 0\. It is not the answer, 25/);
+  assert.equal(keyed(70), "", "a number the problem states");
+  assert.equal(keyed(45, { check: 'return 70 - keep("so_far", figure.bar_graph[0][1] + figure.bar_graph[1][1]);' }), "", "a value the check kept");
+  assert.equal(keyed("?"), "", "a label is not a number");
+});
+
+test("the key's picture may add the answer to what was there, or add one thing, and more than one change is left alone", () => {
+  const frame = { id: "p1", level: "practice", answer: "3", text: { en: "How many more make ten?" }, figure: { ten_frame: 7 }, check: "return 10 - figure.ten_frame;" };
+  assert.deepEqual(ok({ ...frame, key_figure: { ten_frame: 10 } }).doubts, []);
+  assert.match(ok({ ...frame, text: { en: "How many more fill it?" }, key_figure: { ten_frame: 9 } }).doubts.join(" "), /key_figure has 9 where the worksheet's picture has 7/);
+  const plot = { id: "p2", level: "practice", answer: "3", text: { en: "Add a mark at the answer." }, figure: { line_plot: [1, 2, 2] }, check: "return figure.line_plot.length;" };
+  assert.deepEqual(ok({ ...plot, key_figure: { line_plot: [1, 2, 2, 3] } }).doubts, []);
+  assert.match(ok({ ...plot, key_figure: { line_plot: [1, 2, 2, 5] } }).doubts.join(" "), /key_figure has 5\. It is not the answer, 3/);
+  assert.deepEqual(ok({ ...plot, key_figure: { line_plot: [1, 2, 2, 5, 6] } }).doubts, []);
+  assert.deepEqual(ok({ ...plot, key_figure: { line_plot: [4, 5, 6] } }).doubts, []);
+});
+
+
+/* ---------- powers, logarithms and rounded decimals ---------- */
+
+const worked = (check, more) => K.runCheck(check, null, more);
+const refused = (check, more) => worked(check, more).error || "";
+
+test("a fraction is raised to a whole power, a power below zero or a fraction of one, exactly", () => {
+  assert.ok(F(2, 3).pow(2).eq(F(4, 9)));
+  assert.ok(F(2).pow(-3).eq(F(1, 8)));
+  assert.ok(F(5).pow(0).eq(1));
+  assert.ok(F(8).pow(F(2, 3)).eq(4));
+  assert.ok(F(16, 81).pow(F(-3, 4)).eq(F(27, 8)));
+  assert.ok(F(-8).pow(F(1, 3)).eq(-2));
+  assert.ok(F(125).pow("2/3").eq(25), "a power as a pack writes it");
+});
+
+test("a power that is not a fraction is refused, and so is one with no value or too large to hold", () => {
+  assert.throws(() => F(8).pow(F(1, 2)), /8 to the power 1\/2 is not a fraction\. A square root stays exact as root\(8\)/);
+  assert.throws(() => F(-4).pow(F(1, 2)), /not a real number/);
+  assert.throws(() => F(0).pow(0), /0 to the power 0 has no value/);
+  assert.throws(() => F(0).pow(-1), /divides by zero/);
+  assert.throws(() => F(2).pow(0.5), /0\.5 is not a whole number/);
+  assert.throws(() => F(7).pow(1000000), /too large to work out exactly/);
+});
+
+test("a logarithm that is a fraction is found exactly", () => {
+  const log = (value, base) => String(K.log(value, base));
+  assert.equal(log(8, 2), "3");
+  assert.equal(log(2, 8), "1/3");
+  assert.equal(log(F(1, 625), 5), "-4");
+  assert.equal(log(128, 4), "7/2");
+  assert.equal(log(25, 125), "2/3");
+  assert.equal(log(1, F(1, 2)), "0");
+  assert.equal(log(32, F(1, 2)), "-5");
+  assert.equal(log(F(8, 27), F(4, 9)), "3/2");
+  assert.equal(log(0.001, 10), "-3", "a decimal as the check writes it");
+  assert.equal(log("0.25", 4), "-1", "and as a pack gives it");
+  assert.equal(log(10n ** 300n, 10), "300", "longer than a decimal can hold");
+});
+
+test("a logarithm that is not a fraction is refused and says how to round one", () => {
+  assert.throws(() => K.log(6, 2), /log base 2 of 6 is not a fraction\. For a decimal, round it: rounded\(Math\.log\(6\) \/ Math\.log\(2\), 0\.001\)/);
+  assert.throws(() => K.log(0.1 + 0.2, 10), /is not a fraction/, "a decimal the computer worked out is not three tenths");
+  assert.throws(() => K.log(8), /log takes a number and then its base: log\(8, 2\) is 3/);
+  assert.throws(() => K.log(-8, 2), /log of -8 is not a real number/);
+  assert.throws(() => K.log(0, 2), /A log takes a number above 0/);
+  assert.throws(() => K.log(8, 1), /A log cannot have the base 1/);
+  assert.throws(() => K.log(8, -2), /A log cannot have the base -2/);
+});
+
+test("rounded gives the nearest multiple of what it rounds to, exactly, a half going away from zero", () => {
+  const r = (value, to) => K.show(K.rounded(value, to), "decimal");
+  assert.equal(r(Math.log10(6), 0.001), "0.778");
+  assert.equal(r(Math.log(1 / 3), 0.001), "-1.099");
+  assert.equal(r(-8005 * Math.log(57000 / 101300)), "4603", "to the nearest whole number when it is not told what to round to");
+  assert.equal(r(3917.4, 100), "3900");
+  assert.equal(r(F(7, 2)), "4");
+  assert.equal(r(F(-7, 2)), "-4");
+  assert.equal(r(2.5), "3", "a half the computer holds exactly");
+  assert.equal(r(0.125, 0.01), "0.13");
+  assert.equal(r(F("0.145"), 0.01), "0.15");
+  assert.equal(r("0.145", "0.01"), "0.15");
+  assert.equal(String(K.rounded(F(11, 8), F(1, 4))), "3/2", "to the nearest quarter");
+});
+
+test("a root and π round exactly", () => {
+  const r = (value, to) => K.show(K.rounded(value, to), "decimal");
+  assert.equal(r(K.root(2), 0.01), "1.41");
+  assert.equal(r(K.root(2).neg(), 0.001), "-1.414");
+  assert.equal(r(K.PI, 0.01), "3.14");
+  assert.equal(r(K.PI.mul(9).div(2), 0.1), "14.1");
+  assert.equal(r(K.root(3).add(1)), "3");
+});
+
+test("a decimal the computer worked out is not rounded when it is too near a half to call", () => {
+  // 0.145 is held as a little under 0.145, which would round down to 0.14.
+  assert.throws(() => K.rounded(0.145, 0.01), /0\.145 is too near the middle of 0\.14 and 0\.15 .* Work it exactly, with F\./);
+  assert.throws(() => K.rounded(-0.285, 0.01), /too near the middle of -0\.29 and -0\.28/);
+  assert.throws(() => K.rounded(1 / 0), /There is nothing to round: the work came to Infinity/);
+  assert.throws(() => K.rounded(Math.log(-1)), /the work came to NaN/);
+  assert.throws(() => K.rounded(5, 0), /rounded takes what to round to, above 0/);
+  assert.throws(() => K.rounded(5, -0.1), /above 0/);
+});
+
+test("a check answers with a decimal by rounding it, and one left unrounded is told how", () => {
+  assert.match(refused("return Math.log10(6);"), /The answer 0\.778\d+ is not exact\. .* round it: rounded\(value, 0\.01\)/);
+  assert.ok(worked("return rounded(Math.log10(6), 0.001);").value.eq(F(778, 1000)));
+  assert.ok(worked("return log(given.value, given.base);", { value: "1/625", base: 5 }).value.eq(-4));
+  assert.ok(worked("return F(10).pow(-8);").value.eq(F(1, 100000000)));
+});
+
+test("rounding a number that is written rounded already works nothing out", () => {
+  assert.ok(K.onlyRestates("return rounded(0.778, 0.001);"));
+  assert.ok(K.onlyRestates("return rounded(-0.78);"));
+  assert.ok(K.onlyRestates('return rounded("0.78", 0.01);'));
+  assert.ok(!K.onlyRestates("return rounded(F(7, 9), 0.01);"));
+  assert.ok(!K.onlyRestates("return rounded(Math.log10(6), 0.001);"));
+  assert.ok(!K.onlyRestates("return log(8, 2);"));
+});
+
+const LOGGED = { id: "log", level: "practice", answer: "0.778", show_as: "decimal", text: { en: "Evaluate log 6. Round to three decimal places." },
+  check: "return rounded(Math.log10(6), 0.001);" };
+
+test("a rounded answer is confirmed, and one rounded wrongly is named in the form the problem prints", () => {
+  assert.deepEqual([ok(LOGGED).ok, ok(LOGGED).doubts], [true, []]);
+  assert.deepEqual(ok({ ...LOGGED, answer: "0.779" }).notes, ["The pack states 0.779 but check gives 0.778."]);
+  assert.deepEqual(ok({ ...LOGGED, answer: "0.78" }).notes, ["The pack states 0.78 but check gives 0.778."]);
+  // What a check rounds to is a power of ten, which belongs to counting; any other number it writes has to be stated.
+  assert.deepEqual(ok({ ...LOGGED, check: 'return rounded(Math.log10(6), "0.001");' }).doubts, []);
+  assert.match(ok({ ...LOGGED, check: "return rounded(Math.log10(6) + 0.5 - 0.5, 0.001);" }).doubts.join(" "), /check uses 0\.5, which the problem does not state/);
+  assert.match(ok({ ...LOGGED, check: "return rounded(Math.log10(6), 0.005);" }).notes.join(" "), /The pack states 0\.778 but check gives 0\.78\./);
+});
+
+test("an exact logarithm is confirmed with no number of the check's own, and the base and the number cannot be swapped unseen", () => {
+  const power = { id: "power", level: "practice", answer: "4/3", text: { en: "Find x: 8^x = 16." }, given: { base: 8, value: 16 },
+    check: "return log(given.value, given.base);" };
+  assert.deepEqual([ok(power).ok, ok(power).doubts], [true, []]);
+  assert.deepEqual(ok({ ...power, check: "return log(given.base, given.value);" }).notes, ["The pack states 4/3 but check gives 3/4."]);
+  assert.match(ok({ ...power, given: { base: 8, value: 12 } }).notes.join(" "), /check could not be used\. log base 8 of 12 is not a fraction/);
+});
+
+/* ---------- faults the audit of 2026-12-05 found ---------- */
+
+// One problem with numbers to work from: 2 of 5 shots, 10 pens at 35 cents, and a day in June.
+const FROM = { id: "p", level: "practice", given: { a: 2, b: 5, c: 35, n: 10, year: 2026, month: 6, days: 11 },
+  text: { en: "{given.a} of {given.b}; {given.n} pens at {given.c} cents; {given.year}, {given.month}, {given.days}." } };
+const judged = (more) => K.checkProblem({ ...FROM, ...more });
+const keyPrints = (more) => { const stated = K.statedOf({ ...FROM, ...more }); return K.show(stated.value, stated.form); };
+
+test("a check may give something of its own the name of a helper, with let, const or class", () => {
+  for (const name of K.CHECK_NAMES) {
+    assert.equal(String(worked("const " + name + " = 7; return " + name + ";").value), "7", "const " + name);
+    assert.equal(String(worked("let " + name + " = 3; " + name + " += 1; return " + name + ";").value), "4", "let " + name);
+  }
+  assert.equal(String(worked("class P { area() { return 12; } } return new P().area();").value), "12");
+  // The helpers are still there for a check that does not name over them.
+  assert.equal(String(worked("const total = sum([F(1, 2), F(1, 3)]); return total;").value), "5/6");
+});
+
+test("a whole number past where plain arithmetic is exact is refused, and the exact way is named", () => {
+  const powers = { a: 3, b: 40 };
+  assert.match(refused("return given.a ** given.b;", powers), /^The answer 12,157,665,459,056,928,768 is past 9,007,199,254,740,991, where plain arithmetic stops being exact.*F\(3\)\.pow\(40\)/);
+  assert.equal(String(worked("return F(given.a).pow(given.b);", powers).value), "12157665459056928801");
+  assert.match(refused("return 9007199254740992 + 1;"), /is past 9,007,199,254,740,991/);
+  assert.match(refused("return range(1, 24).reduce(function (a, b) { return a * b; }, 1);"), /is past 9,007,199,254,740,991/);
+  assert.match(refused("return F(2 ** 60);"), /is past 9,007,199,254,740,991/, "and so is one handed to F");
+  assert.match(refused("return rounded(3 ** 40);"), /is past 9,007,199,254,740,991/, "rounding it does not make it exact");
+  assert.match(refused("return log(2 ** 70, 2);"), /is past 9,007,199,254,740,991/);
+  // The largest whole number plain arithmetic holds exactly is still taken, and so is exact arithmetic past it.
+  assert.equal(String(worked("return 9007199254740991;").value), "9007199254740991");
+  assert.equal(String(worked("return 3n ** 40n;").value), "12157665459056928801");
+  assert.equal(String(worked("return F(2).pow(70).div(F(2).pow(68));").value), "4");
+  const stated = judged({ given: powers, text: { en: "{given.a} to the power {given.b}" }, answer: "12157665459056928768", check: "return given.a ** given.b;" });
+  assert.equal(stated.ok, false, "the wrong value plain arithmetic gives is not confirmed");
+});
+
+test("a number written with a power of ten is read exactly where a check rounds or takes a log", () => {
+  assert.equal(String(worked("return rounded(3.2e12 * 2.5e9, 1e20);").value), "8000000000000000000000");
+  assert.equal(String(worked("return rounded(Math.PI, 1e-7);").value), "31415927/10000000");
+  assert.equal(String(worked("return log(1e22, 10);").value), "22");
+  assert.equal(String(worked("return log(1e-7, 10);").value), "-7");
+});
+
+test("a stated number is read with the marks people write it with", () => {
+  const read = (text) => String(K.parseAnswer(text));
+  assert.equal(read("34,206"), "34206");
+  assert.equal(read("1,234,567.5"), "2469135/2");
+  assert.equal(read("−4"), "-4", "a true minus sign");
+  assert.equal(read(".75"), "3/4");
+  assert.equal(read("$13.21"), "1321/100");
+  assert.equal(read("-$3.5"), "-7/2");
+  assert.equal(read("40%"), "2/5");
+  assert.equal(read("12.5 %"), "1/8");
+  // What is not a number stays the words it is.
+  for (const words of ["1,00", "5.", "$40%", "x = 3", "6/12/2026", "1, 3", "$", "%", "-", ""]) { assert.equal(K.parseAnswer(words), words); }
+  assert.equal(String(worked('return F("4,206").mul(2);').value), "8412", "and so is a given a check reads");
+  assert.equal(String(worked('return F("25%").mul(80);').value), "20");
+});
+
+test("answers stated with a dollar sign, a percent sign or commas are confirmed and printed as stated", () => {
+  const money = { answer: "$3.50", check: "return F(given.n * given.c, 100);" };
+  assert.deepEqual([judged(money).ok, keyPrints(money)], [true, "$3.50"]);
+  const percent = { answer: "40%", check: "return F(given.a, given.b);", trap: "return F(given.a, 100);" };
+  assert.deepEqual([judged(percent).ok, keyPrints(percent), judged(percent).trap], [true, "40%", "2%"]);
+  const large = { answer: "1,000,000", check: "return F(10).pow(given.a + given.b - 1);" };
+  assert.deepEqual([judged(large).ok, keyPrints(large)], [true, "1,000,000"]);
+  assert.equal(judged({ answer: "−3", check: "return given.a - given.b;" }).ok, true);
+  assert.equal(K.show(F(1157625, 100), "money"), "$11,576.25", "money has its commas from ten thousand dollars");
+  assert.equal(K.show(F(109399, 100), "money"), "$1093.99");
+  assert.equal(K.tex(F(34206)), "34{,}206", "a comma in math leaves no gap");
+  // A wrong one is refused with the two values, which differ.
+  assert.deepEqual(judged({ ...money, answer: "$35.00" }).notes, ["The pack states $35.00 but check gives $3.50."]);
+});
+
+test("with no show_as the key prints an answer in the form the pack states it in", () => {
+  assert.equal(keyPrints({ answer: "0.75" }), "0.75");
+  assert.equal(keyPrints({ answer: "3.50" }), "3.5");
+  assert.equal(keyPrints({ answer: "1 3/4" }), "1 3/4");
+  assert.equal(keyPrints({ answer: "7/4" }), "7/4");
+  assert.equal(keyPrints({ answer: "6/8" }), "3/4", "a fraction is still printed in lowest terms");
+  assert.equal(keyPrints({ answer: "12500" }), "12,500");
+  assert.equal(keyPrints({ answer: "Rosa" }), "Rosa");
+  // show_as still says another form when the pack wants one.
+  assert.equal(keyPrints({ answer: "7/4", show_as: "mixed" }), "1 3/4");
+  assert.equal(keyPrints({ answer: "3/4", show_as: "decimal" }), "0.75");
+  // What a check kept and what a trap gives follow the same form.
+  const decimal = judged({ answer: "0.4", check: "return F(given.a, given.b);", trap: "return F(given.a, given.b * 5);" });
+  assert.deepEqual([decimal.ok, decimal.trap], [true, "0.08"]);
+});
+
+test("a bare number shown as a percent or as money is refused: the pack states it with its sign", () => {
+  // 40 held as a percent is 4000%: the fault was that this was confirmed and printed.
+  const scaled = judged({ answer: "40", show_as: "percent", check: "return F(given.a, given.b).mul(100);" });
+  assert.equal(scaled.ok, false);
+  assert.match(scaled.notes.join(" "), /^The answer 40 with show_as = "percent" prints as 4000%\. State a percent the way the key prints it, with its sign: answer = "4000%"\. A check returns a percent as a fraction of the whole: F\(40, 100\) for 40%\./);
+  const cents = judged({ answer: "350", show_as: "money", check: "return given.n * given.c;" });
+  assert.match(cents.notes.join(" "), /^The answer 350 with show_as = "money" prints as \$350\.00\. State money the way the key prints it, with its sign: answer = "\$350\.00"/);
+  assert.match(judged({ answer: "0.4", show_as: "percent", check: "return F(given.a, given.b);" }).notes.join(" "), /answer = "40%"/);
+  assert.match(judged({ answer: "$3.50", show_as: "percent", check: "return F(given.n * given.c, 100);" }).notes.join(" "), /prints as 350%/);
+  // Stated with its sign, with show_as or without, it is confirmed.
+  assert.equal(judged({ answer: "40%", show_as: "percent", check: "return F(given.a, given.b);" }).ok, true);
+  assert.equal(judged({ answer: "$3.50", show_as: "money", check: "return F(given.n * given.c, 100);" }).ok, true);
+});
+
+test("an answer a check returns as text is compared as text: a date with a slash is not a fraction", () => {
+  const due = 'var d = new Date(given.year, given.month - 1, 1 + given.days); return (d.getMonth() + 1) + "/" + d.getDate();';
+  // 6/12 and 1/2 are the same fraction and different dates.
+  assert.deepEqual(judged({ answer: "1/2", check: due }).notes, ["The pack states 1/2 but check gives 6/12."]);
+  assert.deepEqual(judged({ answer: "1/2", show_as: "text", check: due }).notes, ["The pack states 1/2 but check gives 6/12."]);
+  const date = { answer: "6/12", show_as: "text", check: due };
+  assert.deepEqual([judged(date).ok, keyPrints(date)], [true, "6/12"]);
+  // Without show_as = "text" the key would print the date as one half, so the pack is told.
+  assert.match(judged({ answer: "6/12", check: due }).notes.join(" "),
+    /^check returns the text "6\/12", and the key would print it as the number 1\/2\. If the answer is text, such as a date, add show_as = "text"/);
+  // Text that prints as itself needs nothing: a place to circle, a name, a list of places.
+  assert.equal(judged({ answer: "2", check: "return String(given.a);" }).ok, true);
+  assert.equal(judged({ answer: "  rosa ", check: 'return given.a < given.b ? "Rosa" : "Leo";' }).ok, true);
+  assert.equal(judged({ answer: "June 12", check: 'return ["June", given.days + 1].join("  ");' }).ok, true, "room between words changes nothing");
+  assert.deepEqual(judged({ answer: "0.5", check: 'return (given.a - 1) + "/" + given.a;' }).notes, ["The pack states 0.5 but check gives 1/2."],
+    "text is not read as a number to make it match");
+});
+
+test("a picture's labels carry the problem's given numbers, and the key's a value the check kept", () => {
+  const figure = { shape: [[0, 0], [8, 0], [8, 7], [0, 7]], sides: ["{given.long} cm", "{given.wide} cm", "{kept.around} around", "{}"], note: 3 };
+  const kept = { around: { text: "30", tex: "30", math: false } };
+  assert.deepEqual(K.fillFigure(figure, { given: { long: 8, wide: "7 1/2" }, kept }).sides, ["8 cm", "7 1/2 cm", "30 around", "{}"]);
+  assert.deepEqual(K.fillFigure(figure, { given: { long: 12000 } }).sides, ["12,000 cm", "{given.wide} cm", "{kept.around} around", "{}"],
+    "a number prints as the text prints it, and a name with no value is left to be reported");
+  assert.equal(figure.sides[0], "{given.long} cm", "the pack's own picture is not changed");
+  assert.equal(K.fillFigure(undefined, {}), null);
+  // A check reads the picture as the sheet prints it.
+  const reads = { id: "p", level: "practice", given: { long: 8, wide: 7 }, text: { en: "Find the area." }, answer: "56",
+    figure: { shape: [[0, 0], [8, 0], [8, 7], [0, 7]], sides: ["{given.long} cm", "{given.wide} cm"] },
+    check: 'var side = function (i) { return F(figure.sides[i].split(" ")[0]); }; return side(0).mul(side(1));' };
+  assert.deepEqual([K.checkProblem(reads).ok, K.checkProblem(reads).doubts], [true, []]);
+});
+
+test("a place in a picture that names nothing, or a kept value in the wrong picture, is reported", () => {
+  const base = { id: "p", level: "practice", given: { long: 8, wide: 7 }, text: { en: "A rectangle {given.long} by {given.wide}." }, answer: "56",
+    check: 'keep("around", 2 * (given.long + given.wide)); keep("side", root(given.long)); return given.long * given.wide;' };
+  const notes = (more) => K.checkProblem({ ...base, ...more }).notes.join(" ");
+  assert.equal(notes({ key_figure: { strip: [{ parts: [[8, "{kept.around}"]] }] } }), "");
+  assert.match(notes({ figure: { strip: [{ parts: [[8, "{given.tall}"]] }] } }), /\{given\.tall\} is written in the problem's figure, and the problem's given has no tall\./);
+  assert.match(notes({ figure: { strip: [{ parts: [[8, "{kept.around}"]] }] } }), /\{kept\.around\} is written in the problem's figure\. A value a check kept is printed on the key: write it in key_figure\./);
+  assert.match(notes({ key_figure: { strip: [{ parts: [[8, "{kept.total}"]] }] } }), /\{kept\.total\} is written in the problem's key_figure, and check keeps no value by that name/);
+  assert.match(notes({ key_figure: { strip: [{ parts: [[8, "{kept.side}"]] }] } }), /\{kept\.side\} is written in the problem's key_figure, and 2\\sqrt\{2\} is math\. A picture's label prints a number or words/);
+});
+
+test("a check that uses finally is refused: the interpreter a page may run it in loses a return that passes through one", () => {
+  const through = "try { return given.a + given.b; } finally { keep(\"sum\", given.a + given.b); }";
+  assert.match(judged({ answer: "7", check: through }).notes.join(" "), /^check uses finally\. The interpreter that runs checks where a page cannot run code itself loses a return or a break/);
+  assert.match(judged({ answer: "7", check: "return given.a + given.b;", trap: "try { return given.a; } finally { }" }).notes.join(" "), /^trap uses finally/);
+  // The word in a comment or in quotes is not the statement.
+  assert.equal(judged({ answer: "7", check: '// finally, add them\nvar word = "finally"; return given.a + given.b;' }).ok, true);
 });

@@ -1,0 +1,102 @@
+grade = 6
+benchmarks = ["MA.6.GR.2.1"]
+
+[title]
+en = "Rectangles read from their pictures"
+
+[focus]
+en = "Adds the sides of a rectangle in place of multiplying them."
+
+# Each problem's numbers are written once, in its given. The text, the picture and the check all read them from there.
+[example]
+answer = "6"
+check = 'return given.long * given.wide;'
+figure = { shape = [[0, 0], ["{given.long}", 0], ["{given.long}", "{given.wide}"], [0, "{given.wide}"]], sides = ["{given.long} cm", "{given.wide} cm", "", ""] }
+[example.unit]
+en = "square centimeters"
+[example.given]
+long = 3
+wide = 2
+[example.text]
+en = "How many square centimeters does the rectangle cover?"
+[example.steps]
+en = ["Area counts the squares inside: rows of them.", "Multiply the two sides: 6 square centimeters."]
+
+[[problem]]
+id = "p1"
+level = "practice"
+form = "direct"
+trap = 'return given.long + given.wide;'   # adds the two sides
+answer = "56"
+check = '''
+keep("around", 2 * (given.long + given.wide));
+return given.long * given.wide;
+'''
+figure = { shape = [[0, 0], ["{given.long}", 0], ["{given.long}", "{given.wide}"], [0, "{given.wide}"]], sides = ["{given.long} cm", "{given.wide} cm", "", ""] }
+key_figure = { shape = [[0, 0], ["{given.long}", 0], ["{given.long}", "{given.wide}"], [0, "{given.wide}"]], sides = ["{given.long} cm", "{given.wide} cm", "{kept.around} around", ""] }
+[problem.unit]
+en = "square centimeters"
+[problem.given]
+long = 8
+wide = 7
+[problem.text]
+en = "Find the area of the rectangle."
+[problem.hints]
+en = ["Which two numbers does the picture give?", "Area counts the squares inside.", "Multiply the long side by the wide side."]
+[problem.solution]
+en = ["Multiply the two sides the picture shows.", "The area is {} square centimeters. The distance around, {kept.around} cm, is another thing."]
+[problem.work]
+en = "Write the multiplication."
+
+[[problem]]
+id = "p2"
+level = "stretch"
+form = "missing"
+trap = 'return given.area - given.wide;'   # takes the side away from the area
+answer = "9"
+check = 'return F(given.area, given.wide);'
+figure = { shape = [[0, 0], [9, 0], [9, 6], [0, 6]], sides = ["?", "{given.wide} m", "", ""] }
+key_figure = { shape = [[0, 0], [9, 0], [9, 6], [0, 6]], sides = ["{} m", "{given.wide} m", "", ""] }
+[problem.unit]
+en = "meters"
+[problem.given]
+area = 54
+wide = 6
+[problem.text]
+en = "The area of the rectangle is {given.area} square meters. How long is the side marked with a question mark?"
+[problem.hints]
+en = ["What do the two sides multiply to?", "One side is in the picture.", "Divide the area by the side you know."]
+[problem.solution]
+en = ["The two sides multiply to the area.", "Divide the area by the side the picture gives: {} meters."]
+[problem.work]
+en = "Write the division."
+
+[[problem]]
+id = "p3"
+level = "challenge"
+form = "backwards"
+answer = "81"
+check = '''
+keep("around", known(4) * given.side);   // a square has four sides
+return given.side * given.side;
+'''
+cross_check = '''
+// Add one row of squares for each unit of the side.
+var area = 0;
+range(1, given.side + 1).forEach(function () { area += given.side; });
+return area;
+'''
+figure = { table = [["side", "{given.side}"], ["around", "?"], ["area", "?"]] }
+key_figure = { table = [["side", "{given.side}"], ["around", "{kept.around}"], ["area", "{}"]] }
+[problem.unit]
+en = "square inches"
+[problem.given]
+side = 9
+[problem.text]
+en = "A square has the side the table shows, in inches. Fill in the table. What is its area?"
+[problem.hints]
+en = ["A square has four sides of one length.", "Around adds the sides. Area multiplies two of them.", "Multiply the side by itself."]
+[problem.solution]
+en = ["Around the square is four sides: {kept.around} inches.", "Its area is the side times itself: {} square inches."]
+[problem.work]
+en = "Fill in both rows."

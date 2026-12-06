@@ -15,12 +15,27 @@ Ages are the usual ages for the topic: kindergarten is about ages 5 to 6, grade 
 from __future__ import annotations
 
 import argparse
+import difflib
 import json
 import re
 import sys
 from pathlib import Path
 
 REFERENCE = Path(__file__).resolve().parent.parent / "reference"
+
+
+def unknown_fields(table, known, whose):
+    """What to say about each name in a table of a pack or a plan that is not one of its fields. Such a name is
+    refused: a misspelled field would be left out without a word, and what it was meant to set would not happen."""
+    lines = []
+    for name in table if isinstance(table, dict) else ():
+        if name in known:
+            continue
+        # A near miss is a slip in spelling. Anything further off is another word, and no name is offered for it.
+        close = difflib.get_close_matches(str(name), known, n=1, cutoff=0.8)
+        lines.append(f"{whose} has {name}, which is not one of its fields, so it would be ignored."
+                     + (f" Did you mean {close[0]}?" if close else "") + f" Its fields are: {', '.join(known)}.")
+    return lines
 
 
 def load_topics(folder=REFERENCE):

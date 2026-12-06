@@ -173,13 +173,18 @@
     var start = from.toNumber(), span = number(figure.line[1]) - start, count = Math.round(span / step.toNumber());
     var long = Math.max(300, Math.min(500, count * 30)), d = new Drawing(say.marked), i;
     function X(value) { return r((number(value) - start) / span * long); }
-    var decimal = /\./.test([figure.step, figure.line[0], figure.line[1]].join(" ")), labels = [];
+    // Each label with where it stands. A label is printed from its number and never read back as one: 10,000 is
+    // printed with a comma, which is not how a number is written in a pack.
+    var decimal = /\./.test([figure.step, figure.line[0], figure.line[1]].join(" ")), labels = [], labelled = [];
     if (figure.labels === "all") {
-      for (i = 0; i <= count; i++) { labels.push(Core.show(from.add(step.mul(i)), decimal ? "decimal" : "mixed")); }
+      for (i = 0; i <= count; i++) {
+        labels.push(Core.show(from.add(step.mul(i)), decimal ? "decimal" : "mixed"));
+        labelled.push(X(from.add(step.mul(i))));
+      }
     } else {
       labels = (figure.labels || figure.line).map(String);
+      labelled = labels.map(X);
     }
-    var labelled = labels.map(X);
     d.line("axis", -18, 0, long + 18, 0);
     d.shape("arrow", [[-27, 0], [-17, -5], [-17, 5]]);
     d.shape("arrow", [[long + 27, 0], [long + 17, -5], [long + 17, 5]]);
@@ -187,7 +192,7 @@
       var x = r(i / count * long), major = labelled.indexOf(x) >= 0;
       d.line(major ? "tick major" : "tick", x, major ? -8 : -5, x, major ? 8 : 5);
     }
-    labels.forEach(function (label) { d.text(label, X(label), 14 + halfOf(label)); });
+    labels.forEach(function (label, n) { d.text(label, labelled[n], 14 + halfOf(label)); });
     // Parts of the line drawn heavy, as for an inequality. A ray runs on to the arrowhead at its end of the line. An
     // end that is not part of it is a hollow dot.
     (figure.shade || []).forEach(function (part) {
@@ -446,6 +451,11 @@
   // shapes come of it: a word that is not one of the fills is the thing's colour, and a path keeps only what a
   // path is made of.
   var mine = {}, reaches = {};
+  var DATA_IMAGE = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
+  var STAMP_LIMIT = 490000;   // ~350 KB raw image as base64
+  function dataImage(value) {
+    return typeof value === "string" && value.length <= STAMP_LIMIT && DATA_IMAGE.test(value) ? value : "";
+  }
   function band(given) {
     return Array.isArray(given) && given.length === 2 && isFinite(given[0]) && isFinite(given[1]) && Number(given[0]) < Number(given[1]) ?
       [Number(given[0]), Number(given[1])] : undefined;
@@ -454,12 +464,16 @@
     mine = {};
     Object.keys(things || {}).forEach(function (name) {
       var given = things[name] || {};
-      var parts = [has(COLOURS, String(given.main)) ? given.main : "gray"].concat([].concat(given.parts || []).map(function (part) {
+      var rawParts = Array.isArray(given.parts) && given.parts.length ? given.parts : null;
+      var parts = rawParts ? [has(COLOURS, String(given.main)) ? given.main : "gray"].concat(rawParts.map(function (part) {
         part = [].concat(part);
         return [paint(part[0])].concat(typeof part[1] === "string" ? [part[1].replace(/[^MLCQZ0-9.\- ]/g, "")] :
           part.slice(1, 5).map(function (n) { return Number(n) || 0; }));
-      }));
-      mine[name] = { parts: parts, grows: { tall: band(given.tall), long: band(given.long) }, reach: reachOf(parts) };
+      })) : null;
+      var image = dataImage(given.image), outline = image ? dataImage(given.outline) : "";
+      mine[name] = { parts: parts, image: image, outline: outline,
+        grows: { tall: band(given.tall), long: band(given.long) },
+        reach: parts ? reachOf(parts) : [[-10.5, 10.5], [-10.5, 10.5]] };
     });
   }
   function partsOf(kind) { return has(mine, kind) ? mine[kind].parts : has(PICTURES, kind) ? PICTURES[kind] : null; }
@@ -499,7 +513,8 @@
   // Draw one thing centred on (x, y). size: draw it at this scale whatever as says (a chart keeps its rows even).
   // how.colour draws it in that colour, whatever colour it is named with: the key's, for a thing to colour in.
   function thing(d, as, x, y, size, how) {
-    var it = named(as), s = size || it.scale, kind = it.kind, parts = partsOf(kind), way = ways(kind, how);
+    var it = named(as), s = size || it.scale, kind = it.kind, custom = has(mine, kind) ? mine[kind] : null;
+    var parts = partsOf(kind), way = ways(kind, how);
     var colour = (how && how.colour) || it.colour || (parts ? parts[0] : "");
     var css = "thing" + (how && how.plain ? " plain" : "") + (colour ? " c-" + colour : "");
     function px(v) { return x + s * way[0](v); }
@@ -509,6 +524,16 @@
       var rx = s * across * way[0].by, ry = s * up * way[1].by;
       var at = ' class="' + name + '"' + (fill ? ' fill="' + fill + '"' : "") + ' cx="' + r(px(cx)) + '" cy="' + r(py(cy)) + '" ';
       return rx === ry ? "<circle" + at + 'r="' + r(rx) + '"/>' : "<ellipse" + at + 'rx="' + r(rx) + '" ry="' + r(ry) + '"/>';
+    }
+    var pic = custom && custom.image ? (how && how.colour && parts ? "" :
+      how && how.plain ? (custom.outline || (parts ? "" : custom.image)) : custom.image) : "";
+    if (pic) {
+      var left = px(-10.5), top = py(-10.5), right = px(10.5), bottom = py(10.5);
+      var stretched = !!(how && ((how.tall && how.tall !== 1) || (how.long && how.long !== 1)));
+      d.room(px(-11), py(-11)).room(px(11), py(11));
+      return d.parts.push('<g class="' + css + '"><image class="stamp" href="' + pic + '" x="' + r(left) + '" y="' + r(top) +
+        '" width="' + r(right - left) + '" height="' + r(bottom - top) +
+        '" preserveAspectRatio="' + (stretched ? "none" : "xMidYMid meet") + '"/></g>');
     }
     if (parts) {
       d.room(px(-11), py(-11)).room(px(11), py(11));
@@ -1522,7 +1547,9 @@
     ".figure { display: block; height: auto; max-width: 100%; }",
     ".figure line, .figure polygon, .figure path, .figure rect, .figure circle, .figure ellipse { stroke: var(--ink); stroke-width: 1.6;",
     "  stroke-linejoin: round; stroke-linecap: round; }",
-    ".figure line, .figure polygon, .figure path:not([fill]), .figure rect:not([fill]), .figure circle:not([fill]), .figure ellipse:not([fill]) { fill: none; }",
+    // A shape is hollow unless a rule below fills it by its class, or it carries a fill of its own. :where keeps this
+    // rule as weak as a bare element name, so every one of those rules outranks it.
+    ".figure line, .figure polygon, .figure path:where(:not([fill])), .figure rect:where(:not([fill])), .figure circle:where(:not([fill])), .figure ellipse:where(:not([fill])) { fill: none; }",
     ".figure text { fill: var(--ink); font: 600 14px var(--body); text-anchor: middle; }",
     ".figure text.digit { font-size: 13px; }",
     ".figure text.name { text-anchor: end; }",
