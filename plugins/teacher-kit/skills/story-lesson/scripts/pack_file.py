@@ -27,7 +27,9 @@ LEVELS = ("practice", "stretch", "challenge")
 FORMS = ("direct", "missing", "backwards", "compare", "mistake", "always", "cases", "most", "pattern")
 # How an answer can be shown, and what a check can use by name. web/core.js defines both; a test keeps the lists the same.
 SHOW_AS = ("integer", "fraction", "mixed", "decimal", "money", "percent", "scientific", "repeating", "text", "math")
-CHECK_NAMES = ("F", "range", "sum", "P", "root", "PI", "log", "rounded",
+CHECK_NAMES = ("F", "range", "sum", "P", "root", "PI", "I", "Complex", "log", "rounded",
+               # angles
+               "sin", "cos", "tan", "sec", "csc", "cot", "asin", "acos", "atan", "degrees", "inDegrees", "Every",
                # answers with a structure
                "Point", "Vector", "SetOf", "Interval", "Equation", "Line", "Ordered", "Sum", "Product", "Difference", "Quotient",
                "Power", "primes", "expanded", "Time", "Amount", "divide", "Ratio", "Groups", "Matrix", "Logic",

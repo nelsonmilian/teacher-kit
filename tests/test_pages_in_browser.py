@@ -123,6 +123,10 @@ def server(tmp_path_factory):
     (guide / "roots.toml").write_text((ROOT / "tests" / "fixtures" / "roots_pack.toml").read_text(encoding="utf-8"), encoding="utf-8")
     for where in (folder, folder / "own"):
         (where / "roots.html").write_text(build_page.build(guide / "roots.toml"), encoding="utf-8")
+    # Complex numbers, exact sines and cosines, and every solution of a trigonometric equation, served the same two ways.
+    (guide / "complex.toml").write_text((ROOT / "tests" / "fixtures" / "complex_trig_pack.toml").read_text(encoding="utf-8"), encoding="utf-8")
+    for where in (folder, folder / "own"):
+        (where / "complex.html").write_text(build_page.build(guide / "complex.toml"), encoding="utf-8")
     # Every picture a worksheet can draw, with a script added that measures them once they are drawn.
     (guide / "pictures.toml").write_text(picture_pack(), encoding="utf-8")
     (folder / "pictures.html").write_text(build_page.build(guide / "pictures.toml").replace("</body>", MEASURE + "</body>"), encoding="utf-8")
@@ -711,6 +715,30 @@ def test_exact_answers_with_roots_and_pi_are_confirmed_wherever_the_page_runs_it
         assert "merror" not in key and "data-mjx-error" not in key, path
         checks = dom.split('id="kit-checks"')[1].split("</ul>")[0]
         assert checks.count('<li class="ok">') == 15 and "Look again" not in checks, (path, checks[:1500])
+        assert re.search(r'<li class="ok"><b>example</b>[^<]*confirmed', checks), (path, checks[:300])      # the worked example at the top
+
+
+def test_complex_numbers_and_exact_trigonometry_are_confirmed_wherever_the_page_runs_its_checks(server):
+    # A complex quotient, complex roots stated with ±, exact sines and cosines, solutions in a stretch and every
+    # solution with a whole number k: the same answers come out where the page runs the checks itself and where the
+    # interpreter does.
+    for path, how in (("own/complex.html", "native"), ("complex.html", "sval")):
+        attributes, errors, dom = open_page(f"{server}/{path}#key")
+        assert errors == [], (path, errors)
+        assert attributes.get("checked-with") == how and attributes.get("checks") == "ok" and attributes.get("typeset") == "done", (path, attributes)
+        key = dom.split('id="kit-key"')[1].split('id="kit-panel-checks"')[0]
+        typeset = [html.unescape(source) for source in re.findall(r'data-tex="([^"]*)"', key)]
+        # Each answer is typeset as the pack states it, a degree sign typed plainly among them, and what a gap
+        # gives as the engine writes it.
+        for answer in (r"23 + 2i", r"\frac{7}{25} + \frac{26}{25}i", r"4i\sqrt{3}", r"2 \pm 3i", r"-\frac{\sqrt{3}}{2}", r"\frac{\sqrt{6} + \sqrt{2}}{4}",
+                       r"\langle -6\sqrt{3}, 6 \rangle", r"\frac{2\pi}{3}, \frac{4\pi}{3}", r"\frac{\pi}{6}, \frac{\pi}{3}, \frac{7\pi}{6}, \frac{4\pi}{3}",
+                       r"-3\sqrt{2} + 3i\sqrt{2}", r"135^\circ + 180^\circ k", r"\frac{\pi}{6}, \frac{\pi}{2}, \frac{5\pi}{6}",
+                       r"x = \frac{\pi}{3} + 2\pi k, x = \frac{2\pi}{3} + 2\pi k", r"2, -1 \pm i\sqrt{3}",
+                       r"-7 + 2i", r"4\sqrt{3}", r"-1, 5", r"\frac{\sqrt{3}}{2}", r"\frac{1 + \sqrt{2}}{2}", r"\frac{2\pi}{3}"):
+            assert answer in typeset, (path, answer, typeset)
+        assert "merror" not in key and "data-mjx-error" not in key, path
+        checks = dom.split('id="kit-checks"')[1].split("</ul>")[0]
+        assert checks.count('<li class="ok">') == 18 and "Look again" not in checks, (path, checks[:1500])
         assert re.search(r'<li class="ok"><b>example</b>[^<]*confirmed', checks), (path, checks[:300])      # the worked example at the top
 
 

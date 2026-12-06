@@ -2246,6 +2246,102 @@ def test_a_root_of_a_square_that_does_not_come_out_is_still_told_from_what_it_eq
     assert off.returncode == 1 and r"The pack states \pi + 2 but check gives \sqrt{9 + 6\pi + \pi^2}." in off.stdout, off.stdout
 
 
+COMPLEX = Path(__file__).resolve().parent / "fixtures" / "complex_trig_pack.toml"
+
+
+def test_the_answer_checker_confirms_complex_numbers_exact_trigonometry_and_every_solution(tmp_path):
+    # Complex numbers multiplied, divided and raised to a power, the root of a number below zero, complex roots of a
+    # quadratic and of a cubic, exact sines and cosines, a vector from its length and angle, the angle back from a
+    # cosine, every solution in a stretch, and every solution there is, with a whole number k.
+    done = checked(COMPLEX)
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert "18 of 18 answers confirmed." in done.stdout and "look" not in done.stdout, done.stdout
+    # A gap gives an answer of the same kind, and a different one.
+    for line in (r"  ok    product   (the gap gives -7 + 2i)", r"  ok    root   (the gap gives 4\sqrt{3})", "  ok    quadratic   (the gap gives -1, 5)",
+                 r"  ok    circle   (the gap gives \frac{\sqrt{3}}{2})", r"  ok    sum   (the gap gives \frac{1 + \sqrt{2}}{2})",
+                 r"  ok    interval   (the gap gives \frac{2\pi}{3})", r"  ok    double   (the gap gives \frac{\pi}{6}, \frac{\pi}{3})"):
+        assert line in done.stdout, (line, done.stdout)
+
+
+@pytest.mark.parametrize("stated, wrong, message", [
+    # A complex number that is wrong, or is not written out as a + bi.
+    (r"answer = '23 + 2i'", r"answer = '-7 + 2i'", "The pack states -7 + 2i but check gives 23 + 2i."),
+    (r"answer = '23 + 2i'", r"answer = '8 + 2i - 15i^2'", "but check gives 23 + 2i."),
+    (r"answer = '\frac{7}{25} + \frac{26}{25}i'", r"answer = '\frac{5 + 2i}{3 - 4i}'", r"but check gives \frac{7}{25} + \frac{26}{25}i."),
+    (r"answer = '\frac{7}{25} + \frac{26}{25}i'", r"answer = '\frac{14 + 52i}{50}'", r"but check gives \frac{7}{25} + \frac{26}{25}i."),
+    (r"answer = '4i\sqrt{3}'", r"answer = '\sqrt{-48}'", r"The pack states \sqrt{-48} but check gives 4i\sqrt{3}."),
+    (r"answer = '4i\sqrt{3}'", r"answer = 'i\sqrt{48}'", r"but check gives 4i\sqrt{3}."),
+    (r"answer = '4i\sqrt{3}'", r"answer = '4\sqrt{3}'", r"but check gives 4i\sqrt{3}."),
+    (r'answer = "-1"', r'answer = "-i"', "The pack states -i but check gives -1."),
+    # One root of two, the real roots where the complex ones go, or one root too few.
+    (r"answer = '2 \pm 3i'", r"answer = '2 + 3i'", r"The pack states 2 + 3i but check gives 2 - 3i, 2 + 3i."),
+    (r"answer = '2 \pm 3i'", r"answer = '5, -1'", "but check gives 2 - 3i, 2 + 3i."),
+    (r"answer = '2, -1 \pm i\sqrt{3}'", r"answer = '2'", r"but check gives 2, -1 - i\sqrt{3}, -1 + i\sqrt{3}."),
+    (r"answer = '2, -1 \pm i\sqrt{3}'", r"answer = '2, 1 \pm i\sqrt{3}'", "The pack states"),
+    # A sine or a cosine with the wrong sign, as a decimal, or added where the formula goes.
+    (r"answer = '-\frac{\sqrt{3}}{2}'", r"answer = '\frac{\sqrt{3}}{2}'", r"but check gives -\frac{\sqrt{3}}{2}."),
+    (r"answer = '-\frac{\sqrt{3}}{2}'", r"answer = '-0.866'", r"but check gives -\frac{\sqrt{3}}{2}."),
+    (r"answer = '\frac{\sqrt{6} + \sqrt{2}}{4}'", r"answer = '\frac{\sqrt{2} + 1}{2}'", r"but check gives \frac{\sqrt{2} + \sqrt{6}}{4}."),
+    (r"answer = '\langle -6\sqrt{3}, 6 \rangle'", r"answer = '\langle 6, -6\sqrt{3} \rangle'", "The pack states"),
+    (r'answer = "135"', r'answer = "45"', "The pack states 45 but check gives 135."),
+    # Solutions in a stretch: one missing, one too many, one in the wrong quarter.
+    (r"answer = '\frac{2\pi}{3}, \frac{4\pi}{3}'", r"answer = '\frac{2\pi}{3}'", r"but check gives \frac{2\pi}{3}, \frac{4\pi}{3}."),
+    (r"answer = '\frac{2\pi}{3}, \frac{4\pi}{3}'", r"answer = '\frac{\pi}{3}, \frac{5\pi}{3}'", "The pack states"),
+    (r"answer = '\frac{\pi}{6}, \frac{\pi}{3}, \frac{7\pi}{6}, \frac{4\pi}{3}'", r"answer = '\frac{\pi}{6}, \frac{\pi}{3}'", "The pack states"),
+    (r"answer = '\frac{\pi}{6}, \frac{\pi}{2}, \frac{5\pi}{6}'", r"answer = '\frac{\pi}{6}, \frac{5\pi}{6}'", r"but check gives \frac{\pi}{6}, \frac{\pi}{2}, \frac{5\pi}{6}."),
+    # Every solution: the wrong step, a family missing, no degree sign, or no k at all.
+    (r"answer = '135° + 180°k'", r"answer = '135° + 360°k'", r"The pack states 135° + 360°k but check gives 135^\circ + 180^\circ k."),
+    (r"answer = '135° + 180°k'", r"answer = '135 + 180k'", r"but check gives 135^\circ + 180^\circ k."),
+    (r"answer = '135° + 180°k'", r"answer = '\frac{3\pi}{4} + \pi k'", r"but check gives 135^\circ + 180^\circ k."),
+    (r"answer = 'x = \frac{\pi}{3} + 2\pi k, x = \frac{2\pi}{3} + 2\pi k'", r"answer = 'x = \frac{\pi}{3} + 2\pi k'", r"but check gives \frac{\pi}{3} + 2\pi k, \frac{2\pi}{3} + 2\pi k."),
+    (r"answer = 'x = \frac{\pi}{3} + 2\pi k, x = \frac{2\pi}{3} + 2\pi k'", r"answer = 'x = \frac{\pi}{3} + \pi k, x = \frac{2\pi}{3} + \pi k'", "The pack states"),
+    (r"answer = 'x = \frac{\pi}{3} + 2\pi k, x = \frac{2\pi}{3} + 2\pi k'", r"answer = '\frac{\pi}{3}, \frac{2\pi}{3}'", "The pack states"),
+])
+def test_a_complex_or_trigonometric_answer_that_is_wrong_or_not_written_out_is_not_confirmed(tmp_path, stated, wrong, message):
+    body = COMPLEX.read_text(encoding="utf-8")
+    assert body.count(stated) == 1, stated
+    done = checked(write(tmp_path, body.replace(stated, wrong)))
+    assert done.returncode == 1 and message in done.stdout, done.stdout
+
+
+@pytest.mark.parametrize("stated, other", [
+    # Each of these says the same answer another usual way.
+    (r"answer = '23 + 2i'", r"answer = '2i + 23'"),
+    (r"answer = '\frac{7}{25} + \frac{26}{25}i'", r"answer = '\frac{7 + 26i}{25}'"),
+    (r"answer = '\frac{7}{25} + \frac{26}{25}i'", r"answer = '0.28 + 1.04i'"),
+    (r"answer = '4i\sqrt{3}'", r"answer = '4\sqrt{3}i'"),
+    (r"answer = '4i\sqrt{3}'", r"answer = '4√3 i'"),
+    (r"answer = '2 \pm 3i'", r"answer = '2 + 3i, 2 - 3i'"),
+    (r"answer = '2 \pm 3i'", r"answer = '2 ± 3i'"),
+    (r"answer = '2, -1 \pm i\sqrt{3}'", r"answer = '-1 + i\sqrt{3}, -1 - i\sqrt{3}, 2'"),
+    (r"answer = '2, -1 \pm i\sqrt{3}'", r"answer = '2, -1 \pm \sqrt{3}i'"),
+    (r"answer = '-3\sqrt{2} + 3i\sqrt{2}'", r"answer = '3i\sqrt{2} - 3\sqrt{2}'"),
+    (r"answer = '\frac{\sqrt{6} + \sqrt{2}}{4}'", r"answer = '\frac{\sqrt{2} + \sqrt{6}}{4}'"),
+    (r"answer = '\langle -6\sqrt{3}, 6 \rangle'", r"answer = '⟨-6√3, 6⟩'"),
+    (r"answer = '\frac{2\pi}{3}, \frac{4\pi}{3}'", r"answer = '4π/3, 2π/3'"),
+    (r"answer = '135° + 180°k'", r"answer = '135^\circ + 180^\circ k'"),
+    (r"answer = '135° + 180°k'", r"answer = 'x = 315° + 180°n'"),
+    (r"answer = '135° + 180°k'", r"answer = '135° + 360°k, 315° + 360°k'"),
+    (r"answer = 'x = \frac{\pi}{3} + 2\pi k, x = \frac{2\pi}{3} + 2\pi k'", r"answer = '\frac{2\pi}{3} + 2k\pi, \frac{\pi}{3} + 2k\pi'"),
+    (r"answer = 'x = \frac{\pi}{3} + 2\pi k, x = \frac{2\pi}{3} + 2\pi k'", r"answer = 'π/3 + 2πn, 2π/3 + 2πn'"),
+    (r"answer = 'x = \frac{\pi}{3} + 2\pi k, x = \frac{2\pi}{3} + 2\pi k'", r"answer = '\frac{\pi}{3} + 2\pi k, \frac{2\pi}{3} + 2\pi k, k \in \mathbb{Z}'"),
+])
+def test_a_complex_or_trigonometric_answer_is_confirmed_however_it_is_written_out(tmp_path, stated, other):
+    body = COMPLEX.read_text(encoding="utf-8")
+    assert body.count(stated) == 1, stated
+    done = checked(write(tmp_path, body.replace(stated, other)))
+    assert done.returncode == 0 and "18 of 18 answers confirmed." in done.stdout, done.stdout
+
+
+def test_a_check_that_takes_degrees_for_radians_is_told_what_an_angle_is(tmp_path):
+    # sin(75) is the sine of 75 radians, which has no exact value: the refusal names degrees().
+    body = COMPLEX.read_text(encoding="utf-8")
+    check = "check = 'return sin(degrees(given.a + given.b));'"
+    assert body.count(check) == 1
+    done = checked(write(tmp_path, body.replace(check, "check = 'return sin(given.a + given.b);'")))
+    assert done.returncode == 1 and "sin takes an angle in radians that is a fraction of π: sin(PI.div(6)), or sin(degrees(30))." in done.stdout, done.stdout
+
+
 ANSWERS = Path(__file__).resolve().parent / "fixtures" / "answers_pack.toml"
 
 

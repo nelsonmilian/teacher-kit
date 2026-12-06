@@ -56,6 +56,8 @@ cos x, y = 3 sin(πx/6) + 10, r = 6 sin θ cannot be worked out. A literal is re
 
 **Benchmarks:** MA.912.T.1.5, MA.912.T.1.7, MA.912.T.3.3, MA.912.T.4.2
 
+**Since the audit (2026-12-06):** the numbers of this topic are covered: exact values, the angle back from one, solutions in a stretch and every solution with a whole number k (G07, G42), and a complex number's size and angle (G06). An answer that is itself a trigonometric expression or equation, such as cos x, a model or a polar equation, and a complex number left in trigonometric form, are as the audit found.
+
 ### G10. Calculus numbers for non-polynomial functions come only from a closed form derived by hand
 
 *Confirmed · most sheets on the topic · high school · found by: high-school calculus*
@@ -431,6 +433,10 @@ No complex type. roots() of a quadratic with no real roots returns an empty list
 
 **Benchmarks:** MA.912.NSO.2.1, MA.912.NSO.2.3, MA.912.NSO.2.4, MA.912.AR.3.2
 
+**Fixed on 2026-12-06, after the audit.** `I` is i and `Complex(3, 2)` is 3 + 2i, each part an exact number of any kind. `Complex(3, 2).div(Complex(1, -1))` is `\frac{1}{2} + \frac{5}{2}i`, `I.pow(23)` is `-i` with no `look`, and a result with no imaginary part left is the real number again. `conj()`, `abs()`, `re()`, `im()` and `arg()` give its parts, `Complex.root(-12)` is `2i\sqrt{3}`, and `Complex.polar(2, PI.div(3))` is `1 + i\sqrt{3}`. `P(1, -2, 5).complexRoots()` is `1 - 2i, 1 + 2i`, where `roots()` stays the real ones. A stated answer matches written out as a + bi in any usual way: `\frac{1 + 5i}{2}`, `0.5 + 2.5i`, `2\sqrt{3}i`, and `1 \pm 2i` for the two roots. A quotient left undivided, a power of i and `\sqrt{-12}` are refused with what the check gives. The key typesets it as math.
+
+Not done: a complex number takes whole powers only, a polynomial does not take complex coefficients, and a number written in trigonometric form, 2(cos 60° + i sin 60°), is not read as a stated answer (see G08).
+
 ### G07. Exact trig values at special angles, exact inverse trig, exact trig solutions and vector components
 
 *Confirmed · most sheets on the topic · high school · found by: grade 8 and high-school number, high-school functions and trigonometry*
@@ -447,6 +453,10 @@ No exact sin/cos/tan of multiples of π/6 or π/4 and no exact arcsin. 'cos 60°
 
 **Benchmarks:** MA.912.T.1.2, MA.912.T.1.8, MA.912.T.2.2, MA.912.T.3.2, MA.912.NSO.3.2, MA.912.NSO.2.5
 
+**Fixed on 2026-12-06, after the audit.** `sin`, `cos`, `tan`, `sec`, `csc` and `cot` take an angle in radians, `PI.div(6)`, or `degrees(30)`, and are exact at every multiple of 3° and at those halved once or twice: `cos(degrees(60))` is 1/2, `sin(PI.div(3))` is `\frac{\sqrt{3}}{2}`, `sin(degrees(75))` is `\frac{\sqrt{2} + \sqrt{6}}{4}` and `tan(PI.div(8))` is `-1 + \sqrt{2}`. `asin`, `acos` and `atan` give the angle back only when its sine, worked out exactly, is the number given: `asin(F(1, 2))` is `\frac{\pi}{6}`, and `asin(F(1, 5))`, which the audit's rounding step confirmed as π/12, is refused with the decimal way to do it. `asin.all(F(1, 2)).within(0, PI.mul(2))` is `\frac{\pi}{6}, \frac{5\pi}{6}`, every solution in the stretch, and it takes the roots of a quadratic in sin x. `Vector(cos(a).mul(8), sin(a).mul(8))` with `a = degrees(60)` is `\langle 4, 4\sqrt{3} \rangle`. For a complex number, `abs()` and `arg()` give the polar form's two numbers.
+
+Not done: any other angle has no exact value here, and most have none in square roots at all. `sin(30)` is refused, since 30 radians is not 30°, and the message names `degrees(30)`.
+
 ### G42. All solutions with an integer parameter (x = π/6 + 2πk)
 
 *Confirmed · common · high school · found by: high-school functions and trigonometry*
@@ -462,6 +472,10 @@ P cannot hold π beside a letter, so general solutions are hand text compared ve
 **Today:** PI.tex() + ' + 2\\\\pi k' text.
 
 **Benchmarks:** MA.912.T.1.8, MA.912.T.3.7
+
+**Fixed on 2026-12-06, after the audit.** `asin.all(F(1, 2))` is every angle whose sine is 1/2, an answer of its own kind: `\frac{\pi}{6} + 2\pi k, \frac{5\pi}{6} + 2\pi k`. `acos.all` and `atan.all` go the same way, `Every(start, step)` builds one outright, and `.add`, `.sub`, `.mul`, `.div` and `.and` move, scale and join them: `asin.all(F(1, 2)).div(2)` is every x with sin 2x = 1/2. It is a set of numbers, written with the fewest starts and the shortest step that say it, and a stated answer matches when it names the same set: the families in any order, `2k\pi` or `2\pi k`, any letter, `x =` in front, `\pm \frac{\pi}{3} + 2\pi k` for two families, two families where one would do, and `k \in \mathbb{Z}` or `\text{ for any integer } k` after. `.inDegrees()` gives `30^\circ + 360^\circ k, 150^\circ + 360^\circ k`, with its degree signs and the start first, and a stated `30° + 360°k` matches it.
+
+Not done: the steps of the families have to fit together, each a fraction of the others, which they do for the solutions of one equation.
 
 ### G43. Answers in terms of π follow one order and fraction form
 
@@ -1254,6 +1268,8 @@ Nothing knows how many answers a question has.
 
 **Benchmarks:** MA.6.AR.1.2, MA.7.AR.2.1, MA.912.AR.3.1, MA.K.M.1.2
 
+**Since the audit (2026-12-06):** two answers that differ by a sign can be stated as one, `\pm 7` or `1 \pm 2i`, against a check that returns both, and `complexRoots()` gives every root of a polynomial where `roots()` gives the real ones. A check that returns one answer of two still passes, as the audit found.
+
 ### G190. Multiple-choice and select-all on worksheets
 
 *Confirmed · common · 3-12 · found by: grades 3 to 5*
@@ -1461,6 +1477,8 @@ show\_as money always prints $ with dollars; € or pesos cannot print, and 47¢
 **Today:** unit = "degrees", or toFixed text + '°'.
 
 **Benchmarks:** MA.4.GR.1.2, MA.7.GR.2.1, MA.8.GR.1.3, MA.912.GR.1.1, MA.912.T.1.2
+
+**Since the audit (2026-12-06):** a general solution in degrees is written and read with its degree signs, `30° + 360°k` (G42), and a `°` typed in a math answer is typeset as `^\circ`. A single angle stated with its degree sign is as the audit found.
 
 ### A19. Money in whole dollars prints with cents ($35.00)
 

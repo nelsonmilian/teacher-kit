@@ -82,3 +82,70 @@ test("the kit's exact numbers with roots and π have the digits the library give
     assert.ok(mine instanceof F || K.same(K.tex(mine), mine, "math"), `${K.tex(mine)} does not read back`);
   }
 });
+
+// A second opinion on the exact sines, cosines and tangents. The engine builds each from square roots and proves
+// what it says of it. The library works the same angle out as a decimal, to 60 digits, and the two must agree to
+// 40 places: at every multiple of 3 degrees, and at angles halved from those.
+test("the kit's exact sines, cosines and tangents have the digits the library gives", async () => {
+  const K = createRequire(import.meta.url)("../core.js");
+  const { F } = K;
+  const ce = new (await loadAlgebra()).ComputeEngine();
+  ce.precision = 60;
+  function digitsOf(json) {
+    const text = ce.box(json).N().latex.replace(/\\,|\s/g, "").replace(/\\cdot10\^\{?(-?\d+)\}?/, "e$1");
+    const m = /^(-?)(\d+)(?:\.(\d+))?(?:e(-?\d+))?$/.exec(text);
+    assert.ok(m, "the library gave " + text);
+    const after = (m[3] || "").slice(0, 50), power = Number(m[4] || 0);
+    const value = F(BigInt(m[2] + after), 10n ** BigInt(after.length)).mul(power >= 0 ? F(10n ** BigInt(power)) : F(1n, 10n ** BigInt(-power)));
+    return m[1] ? value.neg() : value;
+  }
+  // Each angle is a fraction of π: top over bottom.
+  const angles = [];
+  for (let k = 0; k < 120; k++) { angles.push([k, 60]); }
+  angles.push([1, 8], [3, 8], [5, 8], [1, 16], [5, 16], [1, 24], [7, 24], [1, 120], [7, 120], [1, 240], [77, 240]);
+  let seen = 0;
+  for (const [top, bottom] of angles) {
+    for (const [name, head] of [["sin", "Sin"], ["cos", "Cos"], ["tan", "Tan"]]) {
+      if (name === "tan" && (2 * top) % bottom === 0 && ((2 * top) / bottom) % 2 === 1) { continue; }   // no tangent at a quarter turn
+      const mine = K.runCheck(`return ${name}(PI.mul(F(${top}, ${bottom})));`);
+      assert.equal(mine.error, undefined, `${name} of ${top}π/${bottom}: ${mine.error}`);
+      const gap = K.rounded(mine.value, F(1, 10n ** 45n)).sub(digitsOf([head, ["Multiply", ["Rational", top, bottom], "Pi"]]));
+      assert.ok((gap.n < 0n ? gap.neg() : gap).lt(F(1, 10n ** 40n)), `${name} of ${top}π/${bottom}, ${K.tex(mine.value)}, is not the library's to 40 places`);
+      seen += 1;
+    }
+  }
+  assert.ok(seen > 380, String(seen));
+});
+
+// And on complex numbers: the library reads each expression and works it out its own way.
+test("the kit's complex numbers are the ones the library gives", async () => {
+  const K = createRequire(import.meta.url)("../core.js");
+  const ce = new (await loadAlgebra()).ComputeEngine();
+  const pairs = [
+    ["return Complex(3, 2).div(Complex(1, -1));", "\\frac{3 + 2i}{1 - i}"],
+    ["return Complex(3, 2).mul(Complex(1, -1));", "(3 + 2i)(1 - i)"],
+    ["return I.pow(23);", "i^{23}"],
+    ["return Complex(1, 1).pow(8);", "(1 + i)^8"],
+    ["return F(1).div(I);", "\\frac{1}{i}"],
+    ["return Complex(2, -3).pow(3);", "(2 - 3i)^3"],
+    ["return Complex(5, -1).div(Complex(2, 3));", "\\frac{5 - i}{2 + 3i}"],
+    ["return Complex(F(1, 2), F(-3, 4)).pow(-2);", "(\\frac{1}{2} - \\frac{3}{4}i)^{-2}"],
+    ["return Complex(1, 2).mul(Complex(3, -1)).sub(Complex(4, 4).div(Complex(1, 1)));", "(1 + 2i)(3 - i) - \\frac{4 + 4i}{1 + i}"],
+    ["return Complex(7, 24).abs();", "|7 + 24i|"],
+    ["return Complex.polar(2, PI.div(3)).pow(5);", "(1 + \\sqrt{3}i)^5"],
+  ];
+  for (const [code, latex] of pairs) {
+    const mine = K.runCheck(code), theirs = ce.parse(latex).N();   // as a decimal: it leaves a power of a root as it is written
+    assert.equal(mine.error, undefined, code + ": " + mine.error);
+    const z = mine.value;
+    assert.ok(Math.abs(z.re().toNumber() - theirs.re) < 1e-9 && Math.abs(z.im().toNumber() - theirs.im) < 1e-9, `${code} gives ${K.tex(z)}, and the library ${theirs.latex}`);
+  }
+  // The roots of a polynomial, as the library finds them.
+  for (const [mine, latex] of [["P(1, -2, 5)", "x^2 - 2x + 5"], ["P(1, 1, 1)", "x^2 + x + 1"], ["P(2, -2, 5)", "2x^2 - 2x + 5"], ["P(1, 0, 12)", "x^2 + 12"]]) {
+    const roots = K.runCheck(`return ${mine}.complexRoots();`).value.items, theirs = ce.parse(latex).solve("x").map((w) => w.N());
+    assert.equal(theirs.length, roots.length, latex);
+    for (const z of roots) {
+      assert.ok(theirs.some((w) => Math.abs(z.re().toNumber() - w.re) < 1e-9 && Math.abs(z.im().toNumber() - w.im) < 1e-9), `${K.tex(z)} is not a root of ${latex} for the library`);
+    }
+  }
+});

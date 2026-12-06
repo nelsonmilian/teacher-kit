@@ -12,7 +12,9 @@ Parts 3 and 5 were then closed: answers with a structure, and standard methods. 
 - A formula with a letter in a power, such as a_n = 3 · 2^(n - 1), and one defined in pieces. Those are part 1.
 - Naming a quadrilateral from its corners (G66, part 4), tying a box plot on the key to its data (part 9), and a picture of a normal curve (part 8).
 
-On 2026-12-06 the first gap of part 1 was closed, rational expressions (G03), and then the exact numbers of part 2 that have no letter in them (G15 to G18). A number now holds two different roots at once, π beside a root or itself, any root up to the 60th, a root inside a root, and π or roots under a fraction, and two of them are compared exactly. The same work closed four gaps beside them: an answer with π or a root is stated in any order and fraction form (G43), an exact value is handed to `Math` with `toNumber()` (G76), `sum()` and `pow()` take roots and π (L09, in part), and √3/2 among words is stacked whole (G192). What is left of part 2 is complex numbers (G06), exact trigonometric values (G07) and solutions with a whole-number parameter (G42).
+On 2026-12-06 the first gap of part 1 was closed, rational expressions (G03), and then the exact numbers of part 2 that have no letter in them (G15 to G18). A number now holds two different roots at once, π beside a root or itself, any root up to the 60th, a root inside a root, and π or roots under a fraction, and two of them are compared exactly. The same work closed four gaps beside them: an answer with π or a root is stated in any order and fraction form (G43), an exact value is handed to `Math` with `toNumber()` (G76), `sum()` and `pow()` take roots and π (L09, in part), and √3/2 among words is stacked whole (G192).
+
+The rest of part 2 was closed the same day: complex numbers (G06), exact trigonometric values (G07) and solutions with a whole-number parameter (G42). `Complex(3, 2)` and `I` are complex numbers with exact parts, and `complexRoots()` gives every root of a polynomial. `sin`, `cos` and `tan` are exact at every multiple of 3° and at those halved, and `asin`, `acos` and `atan` give the angle back only when it is proved. `asin.all(F(1, 2))` is every angle with that sine: `.within(0, PI.mul(2))` lists the ones in a stretch, and returned whole it is the general solution, which a stated answer matches as the set of angles it is. Beside the three gaps, two answers stated as one with ± match a list of two, and `±`, `°` and `π/6` typed plainly are typeset. Part 2 has no open row. What it does not reach is noted under G06, G07 and G42 in the detail: an angle with no value in square roots, a complex number left in trigonometric form (G08), and a single angle stated with its degree sign (G32).
 
 ## What counts as covered
 
@@ -156,13 +158,13 @@ The engine holds a polynomial with whole-number or fraction coefficients, expand
 
 A root keeps one radical, or π, at a time. There are no complex numbers, no exact trigonometric values, no cube roots that do not come out, and no number with two different irrationals in it.
 
-**Now:** a number holds any roots and π together, exactly: `root(41).add(root(26))`, `PI.mul(root(3))`, `root(20, 3)`, `root(F(3).add(root(8)))`, `F(10).div(PI.mul(2))` (G15 to G18, G43, G76). The root of a sum is taken apart only where it comes out as square roots. Any other is kept whole, and is still proved equal to what it comes to where the two are compared. Complex numbers, exact trigonometric values and a whole-number parameter are open.
+**Now:** a number holds any roots and π together, exactly: `root(41).add(root(26))`, `PI.mul(root(3))`, `root(20, 3)`, `root(F(3).add(root(8)))`, `F(10).div(PI.mul(2))` (G15 to G18, G43, G76). The root of a sum is taken apart only where it comes out as square roots. Any other is kept whole, and is still proved equal to what it comes to where the two are compared. `Complex(3, 2)` and `I` are complex numbers, and `complexRoots()` gives every root (G06). `sin`, `cos`, `tan` and their inverses are exact at every multiple of 3° and at those halved (G07). `asin.all(F(1, 2))` is every solution, listed in a stretch with `.within()` or stated whole with a whole number k (G42). Every row of this part is closed.
 
 | | Gap | Verdict | How often | Grades |
 |---|---|---|---|---|
-| G06 | Complex numbers | Confirmed | most sheets on the topic | high school |
-| G07 | Exact trig values at special angles, exact inverse trig, exact trig solutions and vector components | Confirmed | most sheets on the topic | high school |
-| G42 | All solutions with an integer parameter (x = π/6 + 2πk) | Confirmed | common | high school |
+| G06 | Complex numbers | Fixed | most sheets on the topic | high school |
+| G07 | Exact trig values at special angles, exact inverse trig, exact trig solutions and vector components | Fixed | most sheets on the topic | high school |
+| G42 | All solutions with an integer parameter (x = π/6 + 2πk) | Fixed | common | high school |
 | G43 | Answers in terms of π follow one order and fraction form | Fixed | common | 7 |
 | G15 | Two different irrationals at once (√41 + √26, π√3, π^2, comparing √10 and π) | Fixed | common | 8-12 |
 | G16 | Cube roots, nth-root radical form and fractional powers of numbers | Fixed | common | 8-12 |
