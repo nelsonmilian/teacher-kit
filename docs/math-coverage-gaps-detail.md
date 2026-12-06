@@ -22,6 +22,8 @@ No quotient-of-polynomials type; P divides only by a number. Simplify, add, mult
 
 **Benchmarks:** MA.912.AR.1.8, MA.912.AR.1.9, MA.912.AR.8.1, MA.912.AR.8.2, MA.912.F.3.1, MA.912.C.2.5
 
+**Fixed on 2026-12-06, after the audit.** `P(1, 0, -9).div(P(1, 1, -6))` is `\frac{x - 3}{x - 2}`: one polynomial over another, in lowest terms, in one letter or several. It adds, subtracts, multiplies and divides, has a value, a top, a bottom and a derivative, and is a polynomial again where nothing is left under it. A stated answer matches as one fraction in lowest terms, multiplied out or in factors, and one with a factor left in is refused. `Equation(...).solvedFor(letter)` solves for a letter under a fraction or with letters beside it, which gives the inverse of a rational function and a formula solved for a letter. Solving a rational equation for its numbers has no helper of its own: a check takes the roots of the top of one side less the other, and leaves out any where a bottom the problem gives is zero.
+
 ### G05. π or a root beside a letter (4πx^2, (√3/4)s^2, 3√2x)
 
 *Confirmed · most sheets on the topic · 7-12 · found by: grade 8 and high-school number, high-school geometry, answer forms*
