@@ -2168,6 +2168,84 @@ def test_one_polynomial_over_another_is_confirmed_however_its_lowest_terms_are_w
     assert done.returncode == 0 and "11 of 11 answers confirmed." in done.stdout, done.stdout
 
 
+ROOTS = Path(__file__).resolve().parent / "fixtures" / "roots_pack.toml"
+
+
+def test_the_answer_checker_confirms_exact_answers_with_several_roots_any_root_and_pi_anywhere(tmp_path):
+    # Two different roots at once, π beside a root, a cube root and a fourth root, a power that is a fraction, a root
+    # inside a root that comes out and one that does not, π under a fraction, and an order among √10, π and 22/7.
+    done = checked(ROOTS)
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert "15 of 15 answers confirmed." in done.stdout and "look" not in done.stdout, done.stdout
+    # A gap gives an answer of the same kind, and a different one.
+    for line in (r"  ok    perimeter   (the gap gives 4 + 2\sqrt{7})", r"  ok    cube   (the gap gives \sqrt[3]{70})", r"  ok    power   (the gap gives 5\sqrt[3]{5})",
+                 r"  ok    radius   (the gap gives \frac{10}{\pi})", r"  ok    segment   (the gap gives \frac{8\pi}{3})"):
+        assert line in done.stdout, (line, done.stdout)
+
+
+@pytest.mark.parametrize("stated, wrong, message", [
+    # The same number with a root left to simplify, or two roots left to add, is not written out.
+    (r"answer = '4 + 3\sqrt{2} + \sqrt{10}'", r"answer = '4 + \sqrt{18} + \sqrt{10}'", r"The pack states 4 + \sqrt{18} + \sqrt{10} but check gives 4 + 3\sqrt{2} + \sqrt{10}."),
+    (r"answer = '2\sqrt{3} + 5\sqrt{2}'", r"answer = '\sqrt{12} + \sqrt{50}'", r"but check gives 5\sqrt{2} + 2\sqrt{3}."),
+    (r"answer = '5\sqrt[3]{2}'", r"answer = '\sqrt[3]{16} + \sqrt[3]{54}'", r"The pack states \sqrt[3]{16} + \sqrt[3]{54} but check gives 5\sqrt[3]{2}."),
+    (r"answer = '\frac{8\pi}{3} - 4\sqrt{3}'", r"answer = '\frac{8\pi}{3} - \sqrt{48}'", r"but check gives \frac{8\pi - 12\sqrt{3}}{3}."),
+    (r"answer = '1 + \sqrt{2}'", r"answer = '\sqrt{3 + 2\sqrt{2}}'", r"The pack states \sqrt{3 + 2\sqrt{2}} but check gives 1 + \sqrt{2}."),
+    (r"answer = '2\sqrt{2 - \sqrt{2}}'", r"answer = '\sqrt{8 - 4\sqrt{2}}'", r"but check gives 2\sqrt{2 - \sqrt{2}}."),
+    # A fraction with π in it is in lowest terms, and has no root of a number below.
+    (r"answer = '\frac{5}{\pi}'", r"answer = '\frac{10}{2\pi}'", r"The pack states \frac{10}{2\pi} but check gives \frac{5}{\pi}."),
+    (r"answer = '\frac{\pi + 2}{\pi}'", r"answer = '\frac{6\pi + 12}{6\pi}'", r"but check gives \frac{2 + \pi}{\pi}."),
+    (r"answer = '5\sqrt{\frac{2}{\pi}}'", r"answer = '\sqrt{\frac{50}{\pi}}'", r"but check gives \frac{5\sqrt{2}}{\sqrt{\pi}}."),
+    (r"answer = '\frac{3\sqrt{2} + 2\sqrt{3} - \sqrt{30}}{2}'", r"answer = '\frac{6}{\sqrt{2} + \sqrt{3} + \sqrt{5}}'", r"but check gives \frac{3\sqrt{2} + 2\sqrt{3} - \sqrt{30}}{2}."),
+    # Another number is another number: the wrong root, the wrong sign inside, a decimal for π, the wrong order.
+    (r"answer = '2\sqrt{3} + 5\sqrt{2}'", r"answer = '\sqrt{62}'", r"The pack states \sqrt{62} but check gives"),
+    (r"answer = '5\sqrt[3]{2}'", r"answer = '5\sqrt{2}'", r"The pack states 5\sqrt{2} but check gives 5\sqrt[3]{2}."),
+    (r"answer = '\sqrt[4]{125}'", r"answer = '\sqrt[3]{625}'", r"but check gives \sqrt[4]{125}."),
+    (r"answer = '2\sqrt{2 - \sqrt{2}}'", r"answer = '2\sqrt{2 + \sqrt{2}}'", r"but cross_check gives 2\sqrt{2 - \sqrt{2}}."),
+    (r"answer = '\frac{5}{\pi}'", r"answer = '1.59'", r"but check gives \frac{5}{\pi}."),
+    (r"answer = '3.14, \pi, \frac{22}{7}, \sqrt{10}'", r"answer = '3.14, \frac{22}{7}, \pi, \sqrt{10}'", "The pack states"),
+])
+def test_an_exact_answer_with_roots_or_pi_that_is_wrong_or_not_written_out_is_not_confirmed(tmp_path, stated, wrong, message):
+    body = ROOTS.read_text(encoding="utf-8")
+    assert body.count(stated) == 1, stated
+    done = checked(write(tmp_path, body.replace(stated, wrong)))
+    assert done.returncode == 1 and message in done.stdout, done.stdout
+
+
+@pytest.mark.parametrize("stated, other", [
+    # Each of these says the same answer another usual way: its terms in another order, its fraction in front or
+    # over all, a mark typed plain, a power for a root.
+    (r"answer = '4 + 3\sqrt{2} + \sqrt{10}'", r"answer = '\sqrt{10} + 3\sqrt{2} + 4'"),
+    (r"answer = '5\sqrt[3]{2}'", r"answer = '5∛2'"),
+    (r"answer = '\sqrt[4]{125}'", r"answer = '5^{3/4}'"),
+    (r"answer = '3\pi\sqrt{34}'", r"answer = '3\sqrt{34}\pi'"),
+    (r"answer = '\frac{5}{\pi}'", r"answer = '5/\pi'"),
+    (r"answer = '5\sqrt{\frac{2}{\pi}}'", r"answer = '\frac{5\sqrt{2}}{\sqrt{\pi}}'"),
+    (r"answer = '5\sqrt{\frac{2}{\pi}}'", r"answer = '\frac{5\sqrt{2\pi}}{\pi}'"),
+    (r"answer = '\frac{\pi + 2}{\pi}'", r"answer = '1 + \frac{2}{\pi}'"),
+    (r"answer = '\frac{8\pi}{3} - 4\sqrt{3}'", r"answer = '\frac{8\pi - 12\sqrt{3}}{3}'"),
+    (r"answer = '\frac{8\pi}{3} - 4\sqrt{3}'", r"answer = '\frac{8}{3}\pi - 4\sqrt{3}'"),
+    (r"answer = '\frac{3\sqrt{2} + 2\sqrt{3} - \sqrt{30}}{2}'", r"answer = '\frac{3\sqrt{2}}{2} + \sqrt{3} - \frac{\sqrt{30}}{2}'"),
+    (r"answer = '2\sqrt{2 - \sqrt{2}}'", r"answer = '2\sqrt{2-\sqrt{2}}'"),
+])
+def test_an_exact_answer_with_roots_or_pi_is_confirmed_however_it_is_written_out(tmp_path, stated, other):
+    body = ROOTS.read_text(encoding="utf-8")
+    assert body.count(stated) == 1, stated
+    done = checked(write(tmp_path, body.replace(stated, other)))
+    assert done.returncode == 0 and "15 of 15 answers confirmed." in done.stdout, done.stdout
+
+
+def test_a_root_of_a_square_that_does_not_come_out_is_still_told_from_what_it_equals(tmp_path):
+    # The engine keeps √(π² + 12π + 36) as it is, and still proves that it is π + 6, by squaring.
+    body = ROOTS.read_text(encoding="utf-8")
+    check = "check = 'return root(F(given.a).add(root(given.c).mul(given.b)));'"
+    assert body.count(check) == 1 and body.count(r"answer = '1 + \sqrt{2}'") == 1
+    square = "check = 'return root(PI.add(given.a).pow(2));'"
+    done = checked(write(tmp_path, body.replace(check, square).replace(r"answer = '1 + \sqrt{2}'", r"answer = '\pi + 3'")))
+    assert done.returncode == 0 and "  ok    inside" in done.stdout, done.stdout
+    off = checked(write(tmp_path, body.replace(check, square).replace(r"answer = '1 + \sqrt{2}'", r"answer = '\pi + 2'")))
+    assert off.returncode == 1 and r"The pack states \pi + 2 but check gives \sqrt{9 + 6\pi + \pi^2}." in off.stdout, off.stdout
+
+
 ANSWERS = Path(__file__).resolve().parent / "fixtures" / "answers_pack.toml"
 
 

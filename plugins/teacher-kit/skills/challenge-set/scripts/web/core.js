@@ -50,10 +50,10 @@
     this.n = n / g; this.d = d / g;
   }
   function f(x) { return x instanceof F ? x : F(x); }
-  // A fraction that meets a number with a root in it, a polynomial, or one polynomial over another, becomes one of
-  // those, and the work goes on there.
-  function wider(o) { return o instanceof Surd || o instanceof Poly || o instanceof Rational; }
-  function widened(self, o) { return o instanceof Surd ? new Surd(self, F(0), o.unit) : polyOf(self); }
+  // A fraction that meets a number with roots or π in it, a polynomial, or one polynomial over another, becomes one
+  // of those, and the work goes on there.
+  function wider(o) { return o instanceof Surd || o instanceof Exact || o instanceof Poly || o instanceof Rational; }
+  function widened(self, o) { return o instanceof Surd ? new Surd(self, F(0), o.unit) : o instanceof Exact ? wideOf(self) : polyOf(self); }
   F.prototype.add = function (o) { if (wider(o)) { return widened(this, o).add(o); } o = f(o); return F(this.n * o.d + o.n * this.d, this.d * o.d); };
   F.prototype.sub = function (o) { if (wider(o)) { return widened(this, o).sub(o); } o = f(o); return F(this.n * o.d - o.n * this.d, this.d * o.d); };
   F.prototype.mul = function (o) { if (wider(o)) { return widened(this, o).mul(o); } o = f(o); return F(this.n * o.n, this.d * o.d); };
@@ -65,7 +65,7 @@
   };
   F.prototype.neg = function () { return F(-this.n, this.d); };
   F.prototype.cmp = function (o) {
-    if (o instanceof Surd) { return -o.cmp(this); }
+    if (o instanceof Surd || o instanceof Exact) { return -o.cmp(this); }
     o = f(o);
     var l = this.n * o.d, r = o.n * this.d;
     return l < r ? -1 : l > r ? 1 : 0;
@@ -86,15 +86,22 @@
       var under = wholeRoot(-n, power);
       return under === null ? null : -under;
     }
-    if (n < 2n) { return n; }
-    var low = 1n, high = 1n << (BigInt(n.toString(2).length) / power + 1n);
-    while (low < high) {
-      var middle = (low + high + 1n) / 2n;
-      if (middle ** power <= n) { low = middle; } else { high = middle - 1n; }
-    }
+    var low = floorRoot(n, power);
     return low ** power === n ? low : null;
   }
-  // F(2, 3).pow(2) is 4/9, F(2).pow(-3) is 1/8 and F(8).pow(F(2, 3)) is 4. A power that is not a fraction is refused.
+  // The largest whole number that, raised to that power, is no more than n.
+  function floorRoot(n, power) {
+    if (n < 2n) { return n; }
+    // Newton's steps, begun above the root, come down onto it and stop there.
+    var at = 1n << (BigInt(n.toString(2).length) / power + 1n);
+    for (;;) {
+      var next = ((power - 1n) * at + n / at ** (power - 1n)) / power;
+      if (next >= at) { return at; }
+      at = next;
+    }
+  }
+  // F(2, 3).pow(2) is 4/9, F(2).pow(-3) is 1/8 and F(8).pow(F(2, 3)) is 4. A power that is not a fraction is a root
+  // that stays exact: F(5).pow(F(3, 4)) is the fourth root of 125.
   var POWER_MOST = 200000n;   // how long a result may be, in binary digits
   F.prototype.pow = function (power) {
     var e = f(power), up = e.n < 0n ? -e.n : e.n, top = this.n, bottom = this.d;
@@ -103,10 +110,7 @@
       if (this.n < 0n && e.d % 2n === 0n) { throw new Error(this + " to the power " + e + " is not a real number."); }
       top = wholeRoot(top, e.d);
       bottom = wholeRoot(bottom, e.d);
-      if (top === null || bottom === null) {
-        throw new Error(this + " to the power " + e + " is not a fraction. A square root stays exact as root(" + this +
-          "). For a decimal, work it with Math.pow and round it: rounded(value, 0.01).");
-      }
+      if (top === null || bottom === null) { return powerOf(rootOf(this, e.d), F(e.n)); }
     }
     if (up * BigInt(top.toString(2).length + bottom.toString(2).length) > POWER_MOST) {
       throw new Error(this + " to the power " + e + " is too large to work out exactly.");
@@ -119,24 +123,33 @@
   /* ---------- numbers with a root or π in them ---------- */
 
   // a + b·u, exact: a and b are fractions, and u is the square root of a whole number with no square in it, or π.
-  // root(12) is 2√3 and PI is π. They add, subtract, multiply and divide like fractions and stay exact, and each
-  // writes itself one way only, so an answer left as √12 does not match.
+  // root(12) is 2√3 and PI is π. They add, subtract, multiply and divide like fractions and stay exact. Where the
+  // result has two different roots in it, a power of π, or π under it, a wider kind of number holds it: Exact, below.
   function Surd(a, b, unit) { this.a = a; this.b = b; this.unit = unit; }   // unit: the whole number under the root, or "pi"
   function surd(a, b, unit) { return b.n === 0n ? a : new Surd(a, b, unit); }   // nothing left of the root: a plain fraction
   function parts(x) { return x instanceof Surd ? x : { a: f(x), b: F(0), unit: null }; }
-  function unitName(unit) { return unit === "pi" ? "π" : "√" + unit; }
-  function sharedUnit(x, y, doing) {
-    if (x.unit !== null && y.unit !== null && x.unit !== y.unit) {
-      throw new Error("Cannot " + doing + " " + unitName(x.unit) + " and " + unitName(y.unit) + " and stay exact: a check keeps one root, or π, at a time.");
-    }
-    return x.unit === null ? y.unit : x.unit;
-  }
+  function sharedUnit(x, y) { return x.unit === null ? y.unit : x.unit; }
+  // Whether the two have different roots, or a root and π, so that no one root holds what they make together.
+  function apart(x, o) { return o instanceof Exact || (o instanceof Surd && o.unit !== x.unit); }
   function signOf(x) { return x.n < 0n ? -1 : x.n > 0n ? 1 : 0; }
 
   // The square root of a whole number or a fraction, with every square taken out in front: root(12) is 2√3,
-  // root(49) is 7 and root(F(1, 2)) is √2 over 2.
-  function rootOf(x) {
+  // root(49) is 7 and root(F(1, 2)) is √2 over 2. root(20, 3) is the cube root of 20, and any root up to the 60th
+  // goes the same way. The root of a number that has a root or π in it is worked out too: root(F(3).add(root(8)))
+  // is 1 + √2.
+  function rootOf(x, index) {
+    var n = index === undefined ? 2 : typeof index === "number" ? index : wholeOf(index, "root");
+    if (!Number.isInteger(n) || n < 2 || n > 60) {
+      throw new Error("root takes which root to take as a whole number from 2 to 60: root(20, 3) is the cube root of 20.");
+    }
+    if (x instanceof Surd || x instanceof Exact) { return rootOfWide(x, n); }
     x = f(x);
+    if (n !== 2) {
+      if (x.n === 0n) { return x; }
+      if (x.n < 0n && n % 2 === 0) { throw new Error("The " + nthName(n) + " root of " + x + " is not a real number."); }
+      var size = made(rootOfFraction(x.n < 0n ? x.neg() : x, BigInt(n)), oneSum());
+      return x.n < 0n ? size.neg() : size;
+    }
     if (x.n < 0n) { throw new Error("The square root of " + x + " is not a real number."); }
     // √(top/bottom) = √(top × bottom) / bottom.
     var inside = x.n * x.d, front = 1n;
@@ -147,31 +160,39 @@
     return inside <= 1n ? F(inside * front, x.d) : new Surd(F(0), F(front, x.d), inside);
   }
 
-  Surd.prototype.add = function (o) { o = parts(o); return surd(this.a.add(o.a), this.b.add(o.b), sharedUnit(this, o, "add")); };
-  Surd.prototype.sub = function (o) { o = parts(o); return surd(this.a.sub(o.a), this.b.sub(o.b), sharedUnit(this, o, "subtract")); };
+  Surd.prototype.add = function (o) {
+    if (apart(this, o)) { return wideOf(this).add(o); }
+    o = parts(o);
+    return surd(this.a.add(o.a), this.b.add(o.b), sharedUnit(this, o));
+  };
+  Surd.prototype.sub = function (o) {
+    if (apart(this, o)) { return wideOf(this).sub(o); }
+    o = parts(o);
+    return surd(this.a.sub(o.a), this.b.sub(o.b), sharedUnit(this, o));
+  };
   Surd.prototype.neg = function () { return new Surd(this.a.neg(), this.b.neg(), this.unit); };
   Surd.prototype.mul = function (o) {
+    // Two different roots multiply into one, √2 × √3 = √6, and π times π is π²: the wider kind works both out.
+    if (apart(this, o) || (o instanceof Surd && o.unit === "pi" && this.unit === "pi")) { return wideOf(this).mul(o); }
     o = parts(o);
-    // Two different roots with nothing beside them multiply into one: √2 × √3 = √6.
-    if (o.unit !== null && o.unit !== this.unit && o.unit !== "pi" && this.unit !== "pi" && this.a.n === 0n && o.a.n === 0n) {
-      return rootOf(F(this.unit * o.unit)).mul(this.b.mul(o.b));
-    }
-    var unit = sharedUnit(this, o, "multiply"), both = this.b.mul(o.b);
-    if (unit === "pi" && both.n !== 0n) { throw new Error("Cannot multiply π by π and stay exact."); }
+    var unit = sharedUnit(this, o), both = this.b.mul(o.b);
     var squared = both.n === 0n ? F(0) : both.mul(F(unit));
     return surd(this.a.mul(o.a).add(squared), this.a.mul(o.b).add(this.b.mul(o.a)), unit);
   };
   Surd.prototype.div = function (o) {
+    if (apart(this, o)) { return wideOf(this).div(o); }
     o = parts(o);
     if (o.unit === null) { return new Surd(this.a.div(o.a), this.b.div(o.a), this.unit); }
-    if (o.unit === "pi" || this.unit === "pi") {
-      if (o.unit === this.unit && o.a.n === 0n && this.a.n === 0n) { return this.b.div(o.b); }
-      throw new Error("Cannot divide by a number with π in it and stay exact.");
+    if (this.unit === "pi") {
+      // π over π is a fraction. Anything else over a number with π in it has π under it.
+      return o.a.n === 0n && this.a.n === 0n ? this.b.div(o.b) : wideOf(this).div(wideOf(new Surd(o.a, o.b, o.unit)));
     }
     // 1 / (c + d√n) = (c − d√n) / (c² − d²n).
     var bottom = o.a.mul(o.a).sub(o.b.mul(o.b).mul(F(o.unit)));
     return this.mul(new Surd(o.a, o.b.neg(), o.unit)).div(bottom);
   };
+  Surd.prototype.pow = function (power) { return powerOf(this, power); };
+  Surd.prototype.toNumber = function () { return approx(this); };
   // Whether it is above zero, below it or zero: 1, -1 or 0.
   Surd.prototype.sign = function () {
     var a = this.a, b = this.b, sa = signOf(a), sb = signOf(b);
@@ -185,7 +206,7 @@
     // One part is above zero and one below: the part with the larger square wins.
     return a.mul(a).gt(b.mul(b).mul(F(this.unit))) ? sa : sb;
   };
-  Surd.prototype.cmp = function (o) { var gap = this.sub(o); return gap instanceof Surd ? gap.sign() : signOf(gap); };
+  Surd.prototype.cmp = function (o) { var gap = this.sub(o); return gap instanceof F ? signOf(gap) : gap.sign(); };
   Surd.prototype.eq = function (o) {
     if (!(o instanceof Surd)) { return false; }   // a root that did not come out is no fraction
     return o.unit === this.unit && this.a.eq(o.a) && this.b.eq(o.b);
@@ -205,6 +226,561 @@
   };
   Surd.prototype.toString = Surd.prototype.tex;
   var PI = new Surd(F(0), F(1), "pi");
+
+  /* ---------- numbers with several roots, roots of any kind, and π anywhere ---------- */
+
+  // What a number with one square root or π in it cannot hold: √41 + √26, π√3, π², the cube root of 20, 5/π and
+  // √(4 + 2√2). Such a number is a sum of terms over a bottom. A term is a fraction times powers of things that
+  // have nothing to do with one another: π, the primes, and a sum under a root that does not come out. A prime's
+  // power is a fraction between 0 and 1, as in 2^(1/2) or 5^(3/4): its whole part goes into the fraction in front.
+  // Roots of different primes are never sums of one another, so two numbers written this way are the same number
+  // only when they have the same terms. That is how one is told from another, exactly and with no rounding.
+  // The bottom is 1, or has π alone in it and two terms or more, as π + 1 has. Anything else a number is divided by
+  // is multiplied away. A result that a fraction or a number with one root can hold becomes one of those again.
+  //
+  // A sum is { key: [fraction, factors] }, and a factor is { base, of, power }: base names the thing, "π", a prime
+  // as "41", or "(...)" for a sum under a root, which of then holds.
+  function Exact(above, below) { this.above = above; this.below = below; }
+  function oneSum() { return { "": [F(1), []] }; }
+  function isOne(sum) { var keys = Object.keys(sum); return keys.length === 1 && keys[0] === "" && sum[""][0].eq(1); }
+  function factorsKey(factors) { return factors.map(function (x) { return x.base + "^" + x.power; }).join(" "); }
+  function sumFrom(list) {
+    var out = {};
+    list.forEach(function (term) {
+      var key = factorsKey(term[1]), total = out[key] ? out[key][0].add(term[0]) : term[0];
+      if (total.n === 0n) { delete out[key]; } else { out[key] = [total, term[1]]; }
+    });
+    return out;
+  }
+  function sumTerms(sum) { return Object.keys(sum).sort().map(function (key) { return sum[key]; }); }
+  function sumKey(sum) { return Object.keys(sum).sort().map(function (key) { return sum[key][0] + (key ? " " + key : ""); }).join(" + "); }
+  function sumPlus(a, b) { return sumFrom(sumTerms(a).concat(sumTerms(b))); }
+  function sumScaled(sum, by) { return sumFrom(sumTerms(sum).map(function (term) { return [term[0].mul(by), term[1]]; })); }
+  function hasNested(sum) { return sumTerms(sum).some(function (term) { return term[1].some(function (x) { return !!x.of; }); }); }
+  // Math takes plain numbers and makes NaN of anything else, without a word. That is one usual way to reach NaN.
+  function nothingToRound(value) {
+    return "There is nothing to round: the work came to " + value + "." +
+      (value !== value ? " If Math was handed a fraction, a root or π, give it a decimal with toNumber(): Math.sin(angle.toNumber())." : "");
+  }
+  function floorOf(x) { var whole = x.n / x.d; return x.n < 0n && x.n % x.d !== 0n ? whole - 1n : whole; }
+  function lcm(a, b) { return a * b / gcd(a, b); }
+  // Two terms multiplied. Powers of the same thing add, and a whole power comes out: of a prime into the fraction in
+  // front, 2^(3/2) being 2√2, and of a sum under a root as that sum, which is why the product is a sum.
+  function termTimes(a, b) {
+    var coef = a[0].mul(b[0]), powers = {}, held = {}, factors = [], sums = [];
+    a[1].concat(b[1]).forEach(function (x) {
+      powers[x.base] = (powers[x.base] || F(0)).add(x.power);
+      held[x.base] = x.of;
+      // The 60th root is the last one read and written, so nothing is made that could not be stated.
+      if (powers[x.base].d > 60n) { throw new Error("A root past the 60th is more than is kept exact here."); }
+    });
+    Object.keys(powers).sort().forEach(function (base) {
+      var power = powers[base], whole = base === "π" ? 0n : floorOf(power);
+      if (whole !== 0n) {
+        power = power.sub(F(whole));
+        if (held[base]) { sums.push([held[base], whole]); } else { coef = coef.mul(F(BigInt(base)).pow(F(whole))); }
+      }
+      if (power.n !== 0n) { factors.push({ base: base, of: held[base], power: power }); }
+    });
+    var out = sumFrom([[coef, factors]]);
+    sums.forEach(function (pair) { for (var i = 0n; i < pair[1]; i++) { out = sumTimes(out, pair[0]); } });
+    return out;
+  }
+  function sumTimes(a, b) {
+    var left = sumTerms(a), right = sumTerms(b), all = [];
+    if (left.length * right.length > 4000) { throw new Error("This number has too many parts to keep exact here."); }
+    left.forEach(function (x) { right.forEach(function (y) { all = all.concat(sumTerms(termTimes(x, y))); }); });
+    return sumFrom(all);
+  }
+  // A whole number as its primes, each with how many times it goes in: 360 is 2 three times, 3 twice and 5 once.
+  function primesOf(n) {
+    var out = [];
+    for (var p = 2n; p * p <= n && p <= 1000000n; p += p === 2n ? 1n : 2n) {
+      var count = 0n;
+      while (n % p === 0n) { n /= p; count += 1n; }
+      if (count) { out.push([p, count]); }
+    }
+    if (n > 1000000000000n) { throw new Error("A number here is too large to simplify under a root."); }
+    return n > 1n ? out.concat([[n, 1n]]) : out;
+  }
+  // A fraction, a number with one root or one of these, as one of these.
+  function wideOf(x) {
+    if (x instanceof Exact) { return x; }
+    if (x instanceof Surd) {
+      var unit = x.unit === "pi" ? [{ base: "π", of: undefined, power: F(1) }]
+        : primesOf(x.unit).map(function (pair) { return { base: String(pair[0]), of: undefined, power: F(1, 2) }; });
+      return new Exact(sumFrom([[x.a, []], [x.b, unit]]), oneSum());
+    }
+    return new Exact(sumFrom([[f(x), []]]), oneSum());
+  }
+  // The simplest kind that holds a sum: a fraction, a number with one square root or π in it, or one of these.
+  function narrowed(above) {
+    var terms = sumTerms(above), plain = above[""] ? above[""][0] : F(0);
+    var rest = terms.filter(function (term) { return term[1].length; });
+    if (!rest.length) { return plain; }
+    if (rest.length === 1) {
+      var factors = rest[0][1];
+      if (factors.length === 1 && factors[0].base === "π" && factors[0].power.eq(1)) { return new Surd(plain, rest[0][0], "pi"); }
+      if (factors.every(function (x) { return !x.of && x.base !== "π" && x.power.eq(F(1, 2)); })) {
+        return new Surd(plain, rest[0][0], factors.reduce(function (all, x) { return all * BigInt(x.base); }, 1n));
+      }
+    }
+    return new Exact(above, oneSum());
+  }
+  // What a top and a bottom of several terms both hold is taken out. The bottom is a polynomial in π, and so is each
+  // group of terms above that hold the same roots, so what they share is found as it is for polynomials. The bottom
+  // is left in whole numbers that share nothing, its highest power of π above zero.
+  function cancelled(above, below) {
+    var step = 1n, low = F(0);
+    [above, below].forEach(function (sum) {
+      sumTerms(sum).forEach(function (term) {
+        term[1].forEach(function (x) {
+          if (x.base !== "π") { return; }
+          step = lcm(step, x.power.d);
+          if (x.power.lt(low)) { low = x.power; }
+        });
+      });
+    });
+    // Each group as a polynomial in a letter s that stands for π to the power 1/step.
+    function grouped(sum) {
+      var groups = {};
+      sumTerms(sum).forEach(function (term) {
+        var rest = term[1].filter(function (x) { return x.base !== "π"; }), pi = term[1].filter(function (x) { return x.base === "π"; })[0];
+        var key = factorsKey(rest), power = Number((pi ? pi.power : F(0)).sub(low).mul(F(step)).n);
+        (groups[key] = groups[key] || { rest: rest, terms: [] }).terms.push([term[0], power ? { s: power } : {}]);
+      });
+      return Object.keys(groups).sort().map(function (key) { return { rest: groups[key].rest, poly: polyFrom(groups[key].terms) }; });
+    }
+    var tops = grouped(above), bottom = grouped(below)[0].poly, shared = bottom;
+    tops.forEach(function (group) { if (shared.letters().length) { shared = commonFactor(shared, group.poly); } });
+    if (!shared.letters().length) { shared = polyOf(1); }
+    bottom = dividedBy(bottom, shared);
+    var scale = wholeScale(bottom);
+    if (termsInOrder(bottom)[0][0].n < 0n) { scale = scale.neg(); }
+    function asTerms(poly, rest) {
+      return termsOf(poly.mul(scale)).map(function (term) {
+        var factors = rest.concat(term[1].s ? [{ base: "π", of: undefined, power: F(BigInt(term[1].s), step) }] : []);
+        return [term[0], factors.sort(function (x, y) { return x.base < y.base ? -1 : 1; })];
+      });
+    }
+    var top = [];
+    tops.forEach(function (group) { top = top.concat(asTerms(dividedBy(group.poly, shared), group.rest)); });
+    return [sumFrom(top), sumFrom(asTerms(bottom, []))];
+  }
+  // Whether a sum that holds the root of a sum is zero, which its terms alone do not show: √(3 + π)² less 3 + π
+  // has two terms and is nothing. With one such root in it, to one power, the sum is A + B·T. It is zero only when
+  // T is −A/B, and T is −A/B only when −A/B is above zero and has the power that T has: for the cube root of u,
+  // squared, when −A/B cubed is u squared. Those are numbers with no root of a sum in them, which are told apart
+  // exactly, so this is proved either way: true or false. With more such roots than one it is null, not known.
+  function provedZero(above) {
+    var root = null, plain = [], beside = [], one = true;
+    sumTerms(above).forEach(function (term) {
+      var nested = term[1].filter(function (x) { return x.of; });
+      if (!nested.length) { plain.push(term); return; }
+      if (nested.length > 1 || hasNested(nested[0].of) || (root && (root.base !== nested[0].base || !root.power.eq(nested[0].power)))) { one = false; return; }
+      root = nested[0];
+      beside.push([term[0], term[1].filter(function (x) { return !x.of; })]);
+    });
+    if (!root) { return !sumTerms(above).length; }
+    if (!one) { return null; }
+    if (!plain.length) { return false; }
+    try {
+      var stands = wideOf(made(sumScaled(sumFrom(plain), F(-1)), oneSum())).div(made(sumFrom(beside), oneSum()));
+      if ((stands instanceof F ? signOf(stands) : wideOf(stands).sign()) <= 0) { return false; }
+      var gap = wideOf(powerOf(stands, F(root.power.d))).sub(powerOf(made(root.of, oneSum()), F(root.power.n)));
+      return gap instanceof F && gap.n === 0n;
+    } catch (error) {
+      return null;
+    }
+  }
+  // A top over a bottom that has π alone in it, as the simplest kind that holds it.
+  function made(above, below) {
+    if (!sumTerms(below).length) { throw new Error("divides by zero"); }
+    if (!sumTerms(above).length || (hasNested(above) && provedZero(above) === true)) { return F(0); }
+    if (sumTerms(below).length > 1) {
+      var pair = cancelled(above, below);
+      above = pair[0];
+      below = pair[1];
+    }
+    var under = sumTerms(below);
+    if (under.length > 1) { return new Exact(above, below); }
+    // One term under it goes up: 5 over 2π is five halves of π to the power −1.
+    var turned = [F(1).div(under[0][0]), under[0][1].map(function (x) { return { base: x.base, of: x.of, power: x.power.neg() }; })];
+    return narrowed(sumTimes(above, sumFrom([turned])));
+  }
+
+  // --- how large one is: bounds as near as asked, for telling which side of zero it is on ---
+
+  var TOO_CLOSE = "too close to zero to tell";
+  function floorDiv(a, b) { var q = a / b; return a % b !== 0n && (a < 0n) !== (b < 0n) ? q - 1n : q; }
+  function ceilDiv(a, b) { return -floorDiv(-a, b); }
+  // π times 10 to so many digits, as the two whole numbers it lies between, from 16 arctan(1/5) − 4 arctan(1/239).
+  var PI_BOUNDS = {};
+  function piBounds(digits) {
+    function arctan(x, unit) {
+      var total = 0n, term = unit / x, k = 1n, sign = 1n;
+      while (term !== 0n) { total += sign * (term / k); term /= x * x; k += 2n; sign = -sign; }
+      return total;
+    }
+    if (!PI_BOUNDS[digits]) {
+      // Ten more digits are worked than are kept: the terms cut short add up to far less than that.
+      var unit = 10n ** BigInt(digits + 10), pi = (16n * arctan(5n, unit) - 4n * arctan(239n, unit)) / 10n ** 10n;
+      PI_BOUNDS[digits] = [pi - 1n, pi + 1n];
+    }
+    return PI_BOUNDS[digits];
+  }
+  // Two whole numbers, in units of 10 to the power −digits, that one of these lies between.
+  function boundsOf(value, digits) {
+    var unit = 10n ** BigInt(digits);
+    function ofFraction(x) { return [floorDiv(x.n * unit, x.d), ceilDiv(x.n * unit, x.d)]; }
+    function times(a, b) {
+      var all = [a[0] * b[0], a[0] * b[1], a[1] * b[0], a[1] * b[1]];
+      var least = all.reduce(function (x, y) { return y < x ? y : x; }), most = all.reduce(function (x, y) { return y > x ? y : x; });
+      return [floorDiv(least, unit), ceilDiv(most, unit)];
+    }
+    function turned(a) {
+      if (a[0] <= 0n && a[1] >= 0n) { throw new Error(TOO_CLOSE); }
+      return [floorDiv(unit * unit, a[1]), ceilDiv(unit * unit, a[0])];
+    }
+    function rooted(a, n) {
+      if (a[0] < 0n) { throw new Error(TOO_CLOSE); }
+      var up = unit ** (n - 1n), high = floorRoot(a[1] * up, n);
+      return [floorRoot(a[0] * up, n), high ** n === a[1] * up ? high : high + 1n];
+    }
+    function powered(a, power) {
+      var out = [unit, unit], up = power.n < 0n ? -power.n : power.n;
+      if (power.d !== 1n) { a = rooted(a, power.d); }
+      for (var i = 0n; i < up; i++) { out = times(out, a); }
+      return power.n < 0n ? turned(out) : out;
+    }
+    // Each thing to each power is worked out once, however many terms hold it.
+    var found = {};
+    function ofFactor(x) {
+      var key = x.base + "^" + x.power;
+      if (!found[key]) { found[key] = powered(x.base === "π" ? piBounds(digits) : x.of ? ofSum(x.of) : ofFraction(F(BigInt(x.base))), x.power); }
+      return found[key];
+    }
+    function ofSum(sum) {
+      var low = 0n, high = 0n;
+      sumTerms(sum).forEach(function (term) {
+        var part = ofFraction(term[0]);
+        term[1].forEach(function (x) { part = times(part, ofFactor(x)); });
+        low += part[0];
+        high += part[1];
+      });
+      return [low, high];
+    }
+    return isOne(value.below) ? ofSum(value.above) : times(ofSum(value.above), turned(ofSum(value.below)));
+  }
+  // Whether one of these is above zero or below it: 1 or −1. None of them is zero, for one that is has become the
+  // fraction 0. The bounds are drawn closer until they leave zero out.
+  function signOfWide(value) {
+    for (var digits = 40; digits <= 640; digits *= 4) {
+      try {
+        var bounds = boundsOf(value, digits);
+        if (bounds[0] > 0n) { return 1; }
+        if (bounds[1] < 0n) { return -1; }
+      } catch (error) {
+        if (error.message !== TOO_CLOSE) { throw error; }
+      }
+    }
+    throw new Error("Too close to tell which side of zero " + value + " is on. A root of a sum in it may come out: work the number out without that root.");
+  }
+  // All the things in a term are above zero, so one term has the sign of the fraction in front of it.
+  function signOfSum(sum) {
+    var terms = sumTerms(sum);
+    return !terms.length ? 0 : terms.length === 1 ? signOf(terms[0][0]) : signOfWide(new Exact(sum, oneSum()));
+  }
+
+  // --- dividing ---
+
+  // One over a sum, as a top and a bottom with π alone below. Each root is taken out of the bottom in turn. With t
+  // for the root and t^n for what is under it, the sum is a polynomial in t, and Euclid's steps on it and on t^n
+  // less what is under the root give what to multiply by so that no t is left: for a + b√2 that is a − b√2.
+  function withoutRoot(sum, base, budget) {
+    var step = 1n, under = base.of || sumFrom([[F(BigInt(base.base)), []]]);
+    sumTerms(sum).forEach(function (term) { term[1].forEach(function (x) { if (x.base === base.base) { step = lcm(step, x.power.d); } }); });
+    function degree(p) { for (var i = p.length - 1; i >= 0; i--) { if (sumTerms(p[i]).length) { return i; } } return -1; }
+    function times(p, by, shift) {
+      var out = [], size = Object.keys(by).length;
+      for (var i = 0; i < shift; i++) { out.push({}); }
+      return out.concat(p.map(function (part) {
+        // A bottom with several roots of several kinds takes more steps than there is time for.
+        budget.left -= size * Object.keys(part).length;
+        if (budget.left < 0) { throw new Error("Cannot divide by a number with this many roots in it and stay exact."); }
+        return sumTimes(part, by);
+      }));
+    }
+    function less(p, q) {
+      var out = [];
+      for (var i = 0; i < Math.max(p.length, q.length); i++) { out.push(sumPlus(p[i] || {}, sumScaled(q[i] || {}, F(-1)))); }
+      return out;
+    }
+    var high = [sumScaled(under, F(-1))], low = [], highBy = [], lowBy = [oneSum()];
+    for (var i = 1n; i < step; i++) { high.push({}); }
+    high.push(oneSum());
+    sumTerms(sum).forEach(function (term) {
+      var at = 0, rest = [];
+      term[1].forEach(function (x) { if (x.base === base.base) { at = Number(x.power.mul(F(step)).n); } else { rest.push(x); } });
+      while (low.length <= at) { low.push({}); }
+      low[at] = sumPlus(low[at], sumFrom([[term[0], rest]]));
+    });
+    while (degree(low) > 0) {
+      var size = degree(low), left = high, leftBy = highBy;
+      while (degree(left) >= size) {
+        var top = left[degree(left)], shift = degree(left) - size;
+        left = less(times(left, low[size], 0), times(low, top, shift));
+        leftBy = less(times(leftBy, low[size], 0), times(lowBy, top, shift));
+      }
+      // The fraction every part of what is left shares is taken out of it and of what it was multiplied by, or the
+      // numbers would double in length at each step.
+      var front = 0n, back = 1n, held = 0, longest = 0;
+      left.concat(leftBy).forEach(function (part) {
+        sumTerms(part).forEach(function (term) { held += 1; longest = Math.max(longest, term[0].n.toString(16).length, term[0].d.toString(16).length); });
+      });
+      if (held > 3000 || longest > 500) { throw new Error("Cannot divide by a number with this many roots in it and stay exact."); }
+      left.concat(leftBy).forEach(function (part) {
+        sumTerms(part).forEach(function (term) { front = gcd(front, term[0].n); back = lcm(back, term[0].d); });
+      });
+      var scale = F(back, front || 1n);
+      high = low; highBy = lowBy;
+      low = left.map(function (part) { return sumScaled(part, scale); });
+      lowBy = leftBy.map(function (part) { return sumScaled(part, scale); });
+    }
+    if (degree(low) < 0) { throw new Error("Cannot divide by " + new Exact(sum, oneSum()) + " and stay exact."); }
+    var by = {};
+    lowBy.forEach(function (part, power) {
+      by = sumPlus(by, sumTimes(part, sumFrom([[F(1), power ? [{ base: base.base, of: base.of, power: F(BigInt(power), step) }] : []]])));
+    });
+    return [by, low[0]];
+  }
+  function oneOver(sum) {
+    var above = oneSum(), budget = { left: 40000 };
+    for (var turns = 0; turns < 60; turns++) {
+      var base = null;
+      // A root of a sum goes before a root of a number, and a longer one before a shorter, which may be inside it.
+      sumTerms(sum).forEach(function (term) {
+        term[1].forEach(function (x) {
+          if (x.base !== "π" && (!base || (!!x.of && !base.of) || (!!x.of === !!base.of && x.base.length > base.base.length))) { base = x; }
+        });
+      });
+      if (!base) { return [above, sum]; }
+      // Two roots of sums can be one number written two ways, which their terms do not show. So such a sum is shown
+      // to be off zero before anything is divided by it.
+      if (hasNested(sum)) { signOfSum(sum); }
+      var pair = withoutRoot(sum, base, budget);
+      above = sumTimes(above, pair[0]);
+      sum = pair[1];
+    }
+    throw new Error("Cannot divide by this and stay exact.");
+  }
+
+  // --- roots ---
+
+  // The n-th root of a fraction above zero: each prime's count over n. The cube root of 54 is 3 times that of 2.
+  function rootOfFraction(x, n) {
+    var factors = [];
+    primesOf(x.n).forEach(function (pair) { factors.push({ base: String(pair[0]), of: undefined, power: F(pair[1], n) }); });
+    primesOf(x.d).forEach(function (pair) { factors.push({ base: String(pair[0]), of: undefined, power: F(-pair[1], n) }); });
+    return termTimes([F(1), factors], [F(1), []]);
+  }
+  // The square root of a sum of square roots, where it comes out as a sum of square roots: √(3 + 2√2) is 1 + √2.
+  // Written A + B√p with no √p in A or B, it does when A² − pB² has a root s made of the roots already there, and
+  // is then √((A + s)/2) ± √((A − s)/2). What is found is squared again, so nothing is taken on trust.
+  function denested(sum) {
+    var terms = sumTerms(sum), primes = {};
+    var plain = terms.every(function (term) {
+      return term[1].every(function (x) { primes[x.base] = true; return !x.of && x.base !== "π" && x.power.eq(F(1, 2)); });
+    });
+    if (!plain) { return null; }
+    var names = Object.keys(primes);
+    for (var i = 0; i < names.length; i++) {
+      var p = names[i], a = [], b = [];
+      terms.forEach(function (term) {
+        var rest = term[1].filter(function (x) { return x.base !== p; });
+        (rest.length < term[1].length ? b : a).push([term[0], rest]);
+      });
+      a = sumFrom(a);
+      b = sumFrom(b);
+      var gap = sumPlus(sumTimes(a, a), sumScaled(sumTimes(b, b), F(-BigInt(p))));
+      if (!sumTerms(a).length || signOfSum(gap) <= 0) { continue; }
+      var s = rootOfSum(gap, 2);
+      var known = sumTerms(s).every(function (term) {
+        return term[1].every(function (x) { return !x.of && x.base !== p && primes[x.base] && x.power.eq(F(1, 2)); });
+      });
+      if (!known) { continue; }
+      var more = rootOfSum(sumScaled(sumPlus(a, s), F(1, 2)), 2), fewer = sumScaled(sumPlus(a, sumScaled(s, F(-1))), F(1, 2));
+      var found = sumPlus(more, sumScaled(sumTerms(fewer).length ? rootOfSum(fewer, 2) : {}, F(signOfSum(b))));
+      if (!hasNested(found) && sumKey(sumTimes(found, found)) === sumKey(sum) && signOfSum(found) > 0) { return found; }
+    }
+    return null;
+  }
+  // The n-th root of a sum, as a sum. One term: the root of its fraction, and each power over n. Several: what
+  // every term holds comes out first, then the root comes out as a sum of roots if it does, and is otherwise kept
+  // as one thing, the root of what is left, which no other number is written with.
+  function rootOfSum(sum, n) {
+    var terms = sumTerms(sum), index = BigInt(n);
+    function rootOfFactors(factors) {
+      return termTimes([F(1), factors.map(function (x) { return { base: x.base, of: x.of, power: x.power.div(F(index)) }; })], [F(1), []]);
+    }
+    if (terms.length === 1) {
+      var size = terms[0][0].n < 0n ? terms[0][0].neg() : terms[0][0];
+      return sumScaled(sumTimes(rootOfFraction(size, index), rootOfFactors(terms[0][1])), F(signOf(terms[0][0])));
+    }
+    var front = F(terms.reduce(function (g, term) { return gcd(g, term[0].n); }, 0n), terms.reduce(function (m, term) { return lcm(m, term[0].d); }, 1n));
+    var bases = {}, held = {};
+    terms.forEach(function (term) { term[1].forEach(function (x) { bases[x.base] = true; held[x.base] = x.of; }); });
+    var shared = Object.keys(bases).sort().map(function (base) {
+      var least = terms.reduce(function (low, term) {
+        var mine = term[1].filter(function (x) { return x.base === base; })[0], power = mine ? mine.power : F(0);
+        return low === null || power.lt(low) ? power : low;
+      }, null);
+      return { base: base, of: held[base], power: least };
+    }).filter(function (x) { return x.power.n !== 0n; });
+    var rest = sumTimes(sum, sumFrom([[F(1).div(front), shared.map(function (x) { return { base: x.base, of: x.of, power: x.power.neg() }; })]]));
+    var sign = signOfSum(rest), inner = null;
+    if (sign < 0) { rest = sumScaled(rest, F(-1)); }
+    if (n % 2 === 0) {
+      var plain = denested(rest);
+      if (plain) { inner = n === 2 ? plain : rootOfSum(plain, n / 2); }
+    }
+    if (!inner) { inner = sumFrom([[F(1), [{ base: "(" + sumKey(rest) + ")", of: rest, power: F(1n, index) }]]]); }
+    return sumScaled(sumTimes(sumTimes(rootOfFraction(front, index), rootOfFactors(shared)), inner), F(sign));
+  }
+  function nthName(n) { return n === 2 ? "square" : n === 3 ? "cube" : n + "th"; }
+  // root(20, 3) is the cube root of 20, and root(x) of a number that has a root in it already is a root inside a root.
+  function rootOfWide(x, n) {
+    var sign = x.sign();
+    if (sign < 0) {
+      if (n % 2 === 0) { throw new Error("The " + nthName(n) + " root of " + x + " is not a real number."); }
+      return rootOfWide(x.neg(), n).neg();
+    }
+    // The root of a top over a bottom is the root of the top times the bottom n − 1 times, over the bottom: over
+    // its size, for an even root, since a bottom such as π² − 23 is below zero.
+    var wide = wideOf(x), under = wide.above;
+    for (var i = 1; i < n && !isOne(wide.below); i++) { under = sumTimes(under, wide.below); }
+    var out = made(rootOfSum(under, n), oneSum());
+    if (isOne(wide.below)) { return out; }
+    var bottom = made(wide.below, oneSum());
+    return wideOf(out).div(n % 2 === 0 && signOfSum(wide.below) < 0 ? bottom.neg() : bottom);
+  }
+  // A number to a power: a whole one by multiplying, and a fraction a/b as the b-th root of the a-th power.
+  function powerOf(x, power) {
+    var e = f(power), up = e.n < 0n ? -e.n : e.n;
+    if (e.d > 60n || up > 60n) { throw new Error("pow takes a power from -60 to 60, or a fraction of two such numbers."); }
+    if (e.d !== 1n) { return rootOf(powerOf(x, F(e.n)), Number(e.d)); }
+    var out = F(1);
+    for (var i = 0n; i < up; i++) { out = out.mul(x); }
+    return e.n < 0n ? F(1).div(out) : out;
+  }
+
+  Exact.prototype.add = function (o) {
+    o = wideOf(o);
+    return made(sumPlus(sumTimes(this.above, o.below), sumTimes(o.above, this.below)), sumTimes(this.below, o.below));
+  };
+  Exact.prototype.neg = function () { return new Exact(sumScaled(this.above, F(-1)), this.below); };
+  Exact.prototype.sub = function (o) { return this.add(wideOf(o).neg()); };
+  Exact.prototype.mul = function (o) { o = wideOf(o); return made(sumTimes(this.above, o.above), sumTimes(this.below, o.below)); };
+  Exact.prototype.div = function (o) {
+    o = wideOf(o);
+    if (!sumTerms(o.above).length) { throw new Error("divides by zero"); }
+    var turned = oneOver(o.above);
+    return made(sumTimes(sumTimes(this.above, o.below), turned[0]), sumTimes(this.below, turned[1]));
+  };
+  Exact.prototype.pow = function (power) { return powerOf(this, power); };
+  Exact.prototype.sign = function () { return signOfWide(this); };
+  Exact.prototype.cmp = function (o) { var gap = this.sub(o); return gap instanceof F ? signOf(gap) : gap.sign(); };
+  // Another number is this one only when nothing is left between them. Where a root of a sum is in what is left,
+  // the terms alone do not show that it is not zero, so it is shown to be off zero as well.
+  Exact.prototype.eq = function (o) {
+    if (typeof o !== "number" && !isNumber(o)) { return false; }
+    var gap = this.sub(o);
+    if (gap instanceof F) { return gap.n === 0n; }
+    if (gap instanceof Exact && hasNested(gap.above) && provedZero(gap.above) === null) { gap.sign(); }
+    return false;
+  };
+  Exact.prototype.lt = function (o) { return this.cmp(o) < 0; };
+  Exact.prototype.gt = function (o) { return this.cmp(o) > 0; };
+  Exact.prototype.le = function (o) { return this.cmp(o) <= 0; };
+  Exact.prototype.ge = function (o) { return this.cmp(o) >= 0; };
+  Exact.prototype.toNumber = function () { return approx(this); };
+
+  // The things a term holds, as LaTeX: π and its power, then each kind of root with all under it that takes that
+  // root, \pi^2\sqrt{6}\sqrt[3]{5}, and a root of a sum last.
+  function factorsTex(factors) {
+    var out = "", groups = {}, nested = [];
+    function powered(text, power) { return power === 1n ? text : text + (power < 10n ? "^" + power : "^{" + power + "}"); }
+    function rootTex(n, inside) { return "\\sqrt" + (n === 2n ? "" : "[" + n + "]") + "{" + inside + "}"; }
+    factors.forEach(function (x) {
+      var whole = x.base === "π" ? floorOf(x.power) : 0n, part = x.power.sub(F(whole));
+      if (whole !== 0n) { out += powered("\\pi", whole); }
+      if (part.n === 0n) { return; }
+      if (x.of) { nested.push([x.of, part]); return; }
+      var group = groups[part.d] || (groups[part.d] = { number: 1n, pi: "" });
+      if (x.base === "π") { group.pi = powered("\\pi", part.n); } else { group.number *= BigInt(x.base) ** part.n; }
+    });
+    Object.keys(groups).map(BigInt).sort(function (a, b) { return a < b ? -1 : 1; }).forEach(function (n) {
+      var group = groups[n];
+      // √2 beside the root of a sum is one root: √2 √(2 + √2) is √(4 + 2√2).
+      if (!group.pi && nested.length === 1 && nested[0][1].eq(F(1n, n))) {
+        out += rootTex(n, sumTex(sumScaled(nested.pop()[0], F(group.number))));
+        return;
+      }
+      out += rootTex(n, (group.number === 1n ? "" : String(group.number)) + group.pi);
+    });
+    nested.forEach(function (pair) {
+      var one = rootTex(pair[1].d, sumTex(pair[0]));
+      out += pair[1].n === 1n ? one : "(" + one + ")^" + pair[1].n;
+    });
+    return out;
+  }
+  // Where a term goes when a sum is written: the plain number, then roots by which root and by the number under
+  // it, then terms with π by its power, and roots of sums last.
+  function placeOf(term) {
+    var index = 1n, under = 1n, pi = F(0), nested = 0;
+    term[1].forEach(function (x) { if (x.of) { nested += 1; } else if (x.base === "π") { pi = x.power; } else { index = lcm(index, x.power.d); } });
+    term[1].forEach(function (x) { if (!x.of && x.base !== "π") { under *= BigInt(x.base) ** (x.power.n * index / x.power.d); } });
+    return [nested, pi, index, under];
+  }
+  function inPlace(terms) {
+    return terms.map(function (term) { return [placeOf(term), term]; }).sort(function (a, b) {
+      for (var i = 0; i < 4; i++) {
+        var x = a[0][i], y = b[0][i], less = i === 1 ? x.lt(y) : x < y, more = i === 1 ? y.lt(x) : y < x;
+        if (less || more) { return less ? -1 : 1; }
+      }
+      return 0;
+    }).map(function (pair) { return pair[1]; });
+  }
+  // A sum as LaTeX: the plain number first, unless a term above zero can go before one below it.
+  function sumTex(sum) {
+    var terms = inPlace(sumTerms(sum));
+    if (!terms.length) { return "0"; }
+    if (terms[0][0].n < 0n) {
+      var first = terms.filter(function (term) { return term[0].n > 0n; })[0];
+      if (first) { terms = [first].concat(terms.filter(function (term) { return term !== first; })); }
+    }
+    return terms.map(function (term, i) {
+      var size = term[0].n < 0n ? term[0].neg() : term[0], things = factorsTex(term[1]);
+      var number = size.d === 1n ? String(size.n) : "\\frac{" + size.n + "}{" + size.d + "}";
+      return (i ? (term[0].n < 0n ? " - " : " + ") : term[0].n < 0n ? "-" : "") + (things && size.eq(1) ? "" : number) + things;
+    }).join("");
+  }
+  // As LaTeX, one way: everything over one bottom, which has the whole number, the power of π and the sum that the
+  // number is divided by. 5 + \sqrt{26} + \sqrt{41}, \frac{\pi^2}{2}, \frac{5}{\pi}, \frac{\sqrt{2} + \sqrt{6}}{4}.
+  Exact.prototype.tex = function () {
+    var under = 1n, low = F(0), bottom = "";
+    sumTerms(this.above).forEach(function (term) {
+      under = lcm(under, term[0].d);
+      term[1].forEach(function (x) { if (x.base === "π" && x.power.lt(low)) { low = x.power; } });
+    });
+    var up = low.n ? [{ base: "π", of: undefined, power: low.neg() }] : [];
+    if (under !== 1n) { bottom += under; }
+    bottom += factorsTex(up);
+    if (!isOne(this.below)) { bottom += bottom ? "(" + sumTex(this.below) + ")" : sumTex(this.below); }
+    var top = sumTex(sumTimes(this.above, sumFrom([[F(under), up]])));
+    return bottom ? "\\frac{" + top + "}{" + bottom + "}" : top;
+  };
+  Exact.prototype.toString = Exact.prototype.tex;
 
   /* ---------- polynomials ---------- */
 
@@ -227,7 +803,7 @@
     return new Poly(terms);
   }
   function polyOf(x) {
-    if (x instanceof Surd) { throw new Error("An expression with a letter takes whole numbers and fractions beside it, not a root or π."); }
+    if (x instanceof Surd || x instanceof Exact) { throw new Error("An expression with a letter takes whole numbers and fractions beside it, not a root or π."); }
     if (x instanceof Rational) { throw new Error("This takes a polynomial, and " + x + " is one polynomial over another. Its top() and bottom() are polynomials."); }
     return x instanceof Poly ? x : polyFrom([[f(x), {}]]);
   }
@@ -304,7 +880,7 @@
   // Its value: .at(3) for a polynomial in one letter, .at({ a: 2, b: 5 }) for one in several.
   Poly.prototype.at = function (values) {
     var letters = this.letters();
-    if (typeof values !== "object" || values === null || values instanceof F || values instanceof Surd) {
+    if (typeof values !== "object" || values === null || isNumber(values)) {
       if (letters.length > 1) {
         throw new Error("This has the letters " + letters.join(" and ") + ": give each a value, as .at({ " + letters[0] + ": 2, " + letters[1] + ": 5 }).");
       }
@@ -601,7 +1177,7 @@
   // Its value: .at(3) with one letter, .at({ a: 2, b: 5 }) with several.
   Rational.prototype.at = function (values) {
     var letters = this.letters();
-    if (typeof values !== "object" || values === null || values instanceof F || values instanceof Surd) {
+    if (typeof values !== "object" || values === null || isNumber(values)) {
       if (letters.length > 1) {
         throw new Error("This has the letters " + letters.join(" and ") + ": give each a value, as .at({ " + letters[0] + ": 2, " + letters[1] + ": 5 }).");
       }
@@ -676,7 +1252,7 @@
 
   // Whether a value is written as math: it has a letter, a root or π in it.
   function isMath(value) {
-    return value instanceof Surd || value instanceof Poly || value instanceof Factored || (value instanceof Answer && value.math) ||
+    return value instanceof Surd || value instanceof Exact || value instanceof Poly || value instanceof Factored || (value instanceof Answer && value.math) ||
       (value instanceof List && value.items.some(isMath));
   }
 
@@ -690,7 +1266,7 @@
       .replace(/\\(?:left|right|displaystyle|quad|qquad)(?![A-Za-z])/g, " ").replace(/\\[,;!: ]/g, " ").replace(/\$/g, "")
       .replace(/\\[dt]frac(?![A-Za-z])/g, "\\frac").replace(/[−–—]/g, "-")
       .replace(/\\(?:times|cdot|ast)(?![A-Za-z])|[×·∙⋅*]/g, "*").replace(/\\div(?![A-Za-z])/g, "÷")
-      .replace(/\\pi(?![A-Za-z])/g, "π").replace(/\\sqrt(?![A-Za-z])/g, "√")
+      .replace(/\\pi(?![A-Za-z])/g, "π").replace(/\\sqrt(?![A-Za-z])/g, "√").replace(/∛/g, "√[3]").replace(/∜/g, "√[4]")
       .replace(/\\infty(?![A-Za-z])|\b(?:infinity|inf)\b/gi, "∞")
       .replace(/\\(?:leq|le)(?![A-Za-z])|<=/g, "≤").replace(/\\(?:geq|ge)(?![A-Za-z])|>=/g, "≥")
       .replace(/\\(?:neq|ne)(?![A-Za-z])|!=/g, "≠").replace(/\\lt(?![A-Za-z])/g, "<").replace(/\\gt(?![A-Za-z])/g, ">")
@@ -719,7 +1295,9 @@
         var after = (m[2] || m[3] || ".").slice(1);
         var value = F((m[1] || "0").replace(/,/g, "") + after, 10n ** BigInt(after.length)), decimal = after.length > 0;
         i += m[0].length;
-        var under = /^\/(\d+)(?![\d.])/.exec(s.slice(i));
+        // 3/4 is one number. After a power sign or a root sign the slash divides the whole of it: π^2/2 is half of
+        // π squared, and √2/2 is half of the root of 2.
+        var under = "^√".indexOf((out[out.length - 1] || {}).mark || "none") >= 0 ? null : /^\/(\d+)(?![\d.])/.exec(s.slice(i));
         if (under && !decimal && !/^0+$/.test(under[1])) { value = value.div(F(under[1])); i += under[0].length; }
         var percent = /^\s?%/.exec(s.slice(i));
         if (percent) { value = value.div(100); i += percent[0].length; }
@@ -750,8 +1328,8 @@
 
   // And then it is read as a tree: numbers, letters, and what is done with them. Nothing is worked out here, so
   // 2 × (8 + 7) stays a product of 2 and a sum, and can be told from 30.
-  // A node is { t: "num", v }, { t: "sym", v }, { t: "pi" }, { t: "sqrt", a }, { t: "neg", a }, or { t, a, b } with
-  // t one of + - * / ^.
+  // A node is { t: "num", v }, { t: "sym", v }, { t: "pi" }, { t: "sqrt", a } with n for a root other than the
+  // square root, { t: "neg", a }, or { t, a, b } with t one of + - * / ^.
   function negated(node) {
     return node.t === "num" ? { t: "num", v: node.v.neg(), decimal: node.decimal } : { t: "neg", a: node };
   }
@@ -767,7 +1345,18 @@
       if (token.num !== undefined) { at++; return { t: "num", v: token.num, decimal: token.decimal }; }
       if (token.sym) { at++; return { t: "sym", v: token.sym }; }
       if (token.mark === "π") { at++; return { t: "pi" }; }
-      if (token.mark === "√") { at++; return { t: "sqrt", a: peek().mark === "{" ? group() : atom() }; }
+      if (token.mark === "√") {
+        at++;
+        // \sqrt[3]{20}: which root it is stands in square brackets. A square root carries no number.
+        var index = null;
+        if (mark("[")) {
+          index = atom();
+          need("]");
+          if (!whole(index) || index.v.n < 2n || index.v.n > 60n) { throw new Error("cannot read which root this is"); }
+        }
+        var under = peek().mark === "{" ? group() : atom();
+        return index && index.v.n !== 2n ? { t: "sqrt", a: under, n: Number(index.v.n) } : { t: "sqrt", a: under };
+      }
       if (token.word === "frac") {
         at++;
         var top = group(), bottom = group();
@@ -819,16 +1408,13 @@
     return tree;
   }
 
-  // What a tree with no letter in it comes to, exactly: a fraction, or a number with a root or π in it.
+  // What a tree with no letter in it comes to, exactly: a fraction, or a number with roots or π in it.
   function constantOf(node) {
     var a, b;
     switch (node.t) {
       case "num": return node.v;
       case "pi": return PI;
-      case "sqrt":
-        a = constantOf(node.a);
-        if (!(a instanceof F)) { throw new Error("a root inside a root"); }
-        return rootOf(a);
+      case "sqrt": return rootOf(constantOf(node.a), node.n);
       case "neg": return constantOf(node.a).neg();
       case "+": return constantOf(node.a).add(constantOf(node.b));
       case "-": return constantOf(node.a).sub(constantOf(node.b));
@@ -838,11 +1424,7 @@
         a = constantOf(node.a);
         b = constantOf(node.b);
         if (!(b instanceof F)) { throw new Error("a power that is not a fraction"); }
-        if (a instanceof F) { return a.pow(b); }
-        if (b.d !== 1n || b.n < 0n || b.n > 20n) { throw new Error("a power this cannot work out exactly"); }
-        var out = F(1);
-        for (var i = 0n; i < b.n; i++) { out = out.mul(a); }
-        return out;
+        return a.pow(b);
       default: throw new Error("a letter where a number goes");
     }
   }
@@ -886,7 +1468,7 @@
       case "num": return "#" + node.v;
       case "sym": return node.v;
       case "pi": return "π";
-      case "sqrt": return "(√ " + shapeOf(node.a) + ")";
+      case "sqrt": return "(√" + (node.n || "") + " " + shapeOf(node.a) + ")";
       case "+": case "-": case "neg":
         var all = terms(node, 1, []).sort();
         return all.length === 1 ? all[0] : "(+ " + all.join(" ") + ")";
@@ -907,7 +1489,7 @@
         return wrap(node.v.n < 0n && !!inside);
       case "sym": return node.v;
       case "pi": return "\\pi";
-      case "sqrt": return "\\sqrt{" + nodeTex(node.a) + "}";
+      case "sqrt": return "\\sqrt" + (node.n ? "[" + node.n + "]" : "") + "{" + nodeTex(node.a) + "}";
       case "neg": text = "-" + nodeTex(node.a, "*"); return wrap(!!inside);
       case "+": text = nodeTex(node.a) + " + " + nodeTex(node.b, "+"); return wrap(!!inside && inside !== "+");
       case "-": text = nodeTex(node.a) + " - " + nodeTex(node.b, "-"); return wrap(!!inside && inside !== "+");
@@ -926,12 +1508,12 @@
     if (read) { return read.value; }
     try { var node = readMath(text); return node.t === "num" ? node.v : null; } catch (error) { return null; }
   }
-  // The same, and a number with a root or π in it as well: 2\sqrt{3}, \frac{\pi}{2}, 1 + √5.
+  // The same, and a number with roots or π in it as well: 2\sqrt{3}, \frac{\pi}{2}, 1 + √5, \sqrt{2} + \sqrt[3]{5}.
   function readExact(text) {
     var value = readValue(text);
     if (value !== null) { return value; }
     try { value = constantOf(readMath(text)); } catch (error) { return null; }
-    return value instanceof Surd ? value : null;
+    return value instanceof Surd || value instanceof Exact ? value : null;
   }
 
   // Text cut at its commas, leaving alone the commas inside brackets of any kind.
@@ -1010,16 +1592,16 @@
     if (judged.value instanceof List) { throw new Error(what + " takes one thing in each place, not a list."); }
     return judged.value;
   }
-  // A number where one is needed, exactly: a fraction, or a number with a root or π in it.
+  // A number where one is needed, exactly: a fraction, or a number with roots or π in it.
   function exactOf(value, what) {
-    if (value instanceof F || value instanceof Surd) { return value; }
+    if (isNumber(value)) { return value; }
     if (typeof value === "string") {
       var read = readExact(value);
       if (read === null) { throw new Error(what + ' takes a number, and "' + value + '" is not one.'); }
       return read;
     }
     var judged = judge(value);
-    if (judged.error || !(judged.value instanceof F || judged.value instanceof Surd)) {
+    if (judged.error || !isNumber(judged.value)) {
       throw new Error(what + " takes a number" + (judged.error ? ": " + judged.error.replace(/^The answer /, "") : "."));
     }
     return judged.value;
@@ -1037,12 +1619,17 @@
   }
   // A number near enough for putting things in order, when two roots cannot be set side by side exactly.
   function approx(x) {
+    if (x instanceof Exact) {
+      // 25 digits are far more than a plain decimal holds, and a bottom is never that near zero.
+      var bounds = boundsOf(x, 25);
+      return Number(bounds[0] + bounds[1]) / 2e25;
+    }
     return x instanceof Surd ? x.a.toNumber() + x.b.toNumber() * (x.unit === "pi" ? Math.PI : Math.sqrt(Number(x.unit))) : x.toNumber();
   }
   function compared(a, b) {
     try { return a.cmp(b); } catch (error) { var gap = approx(a) - approx(b); return gap < 0 ? -1 : gap > 0 ? 1 : 0; }
   }
-  function isNumber(x) { return x instanceof F || x instanceof Surd; }
+  function isNumber(x) { return x instanceof F || x instanceof Surd || x instanceof Exact; }
 
   // --- a point and a vector ---
 
@@ -1385,7 +1972,7 @@
     if (letters.length > 1) { throw new Error("where takes a polynomial in one letter, and this has " + letters.join(" and ") + "."); }
     if (!letters.length) { return new Region(wanted.indexOf(signOf(q.coef(0))) >= 0 ? [everything] : [], letter); }
     var roots = q.roots(), pieces = [];
-    function signAt(x) { var v = q.at(x); return v instanceof Surd ? v.sign() : signOf(v); }
+    function signAt(x) { var v = q.at(x); return v instanceof F ? signOf(v) : v.sign(); }
     for (var i = 0; i <= roots.length; i++) {
       var low = i ? roots[i - 1] : null, high = i < roots.length ? roots[i] : null;
       if (wanted.indexOf(signAt(between(low, high))) >= 0) { pieces.push({ low: low, high: high, lowIn: false, highIn: false }); }
@@ -2175,7 +2762,7 @@
   F.prototype.show = function (form) { return show(this, form); };
   // The multiple of a step just below a number with a root or π in it, found from the exact number.
   function stepBelow(value, step) {
-    var count = BigInt(Math.floor(approx(value) / step.toNumber()));
+    var count = floorDiv(stepsIn(value, step)[0], 1000000n);
     for (var tries = 0; tries < 6; tries++) {
       if (value.cmp(F(count).mul(step)) < 0) { count -= 1n; } else if (value.cmp(F(count + 1n).mul(step)) >= 0) { count += 1n; } else { return F(count); }
     }
@@ -2183,9 +2770,9 @@
   }
   // How many whole steps there are in a value, going down or up.
   function wholeSteps(value, step, up, doing) {
-    if (value instanceof Surd) { var below = stepBelow(value, step); return up ? below.add(1) : below; }
+    if (value instanceof Surd || value instanceof Exact) { var below = stepBelow(value, step); return up ? below.add(1) : below; }
     if (typeof value === "number" && !Number.isSafeInteger(value)) {
-      if (!isFinite(value)) { throw new Error("There is nothing to round: the work came to " + value + "."); }
+      if (!isFinite(value)) { throw new Error(nothingToRound(value)); }
       if (Number.isInteger(value)) { throw new Error(tooLarge(value)); }
       var count = held(value).div(step);
       settled(count.toNumber(), doing);
@@ -3358,6 +3945,7 @@
       .replace(/−/g, "-").replace(/[×*]/g, "\\times ").replace(/÷/g, "\\div ").replace(/[·∙⋅]/g, "\\cdot ")
       .replace(/∞/g, "\\infty ").replace(/∪/g, "\\cup ").replace(/∩/g, "\\cap ").replace(/π/g, "\\pi ").replace(/∅/g, "\\varnothing ")
       .replace(/¬|~/g, "\\lnot ").replace(/∧/g, "\\land ").replace(/∨/g, "\\lor ").replace(/⟨/g, "\\langle ").replace(/⟩/g, "\\rangle ")
+      .replace(/([∛∜])\s*(\d+(?:\.\d+)?|[A-Za-z])/g, function (all, sign, under) { return "\\sqrt[" + (sign === "∛" ? 3 : 4) + "]{" + under + "}"; })
       .replace(/√\s*(\d+(?:\.\d+)?|[A-Za-z])/g, "\\sqrt{$1}").replace(/√/g, "\\surd ")
       .replace(/(^|[^\\])([%$])/g, "$1\\$2")
       .replace(/(^|[^\\A-Za-z])(or|and)(?![A-Za-z])/g, "$1\\text{ $2 }")
@@ -3377,9 +3965,15 @@
     out = out.replace(/\\(?:left|right)(?![A-Za-z])/g, "").replace(/\\text\{([^{}]*)\}/g, "$1");
     do {   // from the inside out
       before = out;
-      out = out.replace(/\\sqrt\{([^{}]*)\}/g, "√$1")
+      out = out.replace(/\\sqrt(?:\[(\d+)\])?\{([^{}]*)\}/g, function (all, index, inside) {
+        var sign = !index || index === "2" ? "√" : index === "3" ? "∛" : index === "4" ? "∜" : "√[" + index + "]";
+        return sign + (/^(?:\d+(?:\.\d+)?|[A-Za-z]|\\pi)$/.test(inside.trim()) ? inside.trim() : "(" + inside + ")");
+      })
         .replace(/\\overline\{([^{}]*)\}/g, function (all, digits) { return digits.split("").join("\u0305") + "\u0305"; })
-        .replace(/\\[dt]?frac\{([^{}]*)\}\{([^{}]*)\}/g, function (all, top, bottom) { return (/ [+-] /.test(top) ? "(" + top + ")" : top) + "/" + bottom; })
+        .replace(/\\[dt]?frac\{([^{}]*)\}\{([^{}]*)\}/g, function (all, top, bottom) {
+          // What stands under the line is one thing: 1/(π + 1) and 5/(2π), not 1/π + 1 and 5/2π.
+          return (/ [+-] /.test(top) ? "(" + top + ")" : top) + "/" + (/^(?:\d+(?:\.\d+)?|[A-Za-z]|\\pi)$/.test(bottom.trim()) ? bottom.trim() : "(" + bottom + ")");
+        })
         .replace(/([\^_])\{([^{}]*)\}/g, "$1$2");
     } while (out !== before);
     return out.replace(/\\langle\s*/g, "⟨").replace(/\s*\\rangle/g, "⟩")
@@ -3391,17 +3985,21 @@
 
   /* ---------- text with math in it ---------- */
 
-  // Plain fractions such as 3/5 or 1 2/5 become LaTeX. Dates such as 3/14/2016 stay as they are.
-  var PLAIN_FRACTION = /(^|[^\d\/.])(?:(\d+) )?(\d+)\/(\d+)(?![\d\/])/g;
+  // Plain fractions such as 3/5 or 1 2/5 become LaTeX. Dates such as 3/14/2016 stay as they are. A slash after a
+  // power or a root divides all of it, as the reader of math takes it: x^2/3 is x² over 3, and √3/2 is √3 over 2.
+  var PLAIN_FRACTION = /(^|[^\d\/.^√∛∜])(?:(\d+) )?(\d+)\/(\d+)(?![\d\/])/g;
+  // Among words, a fraction, or a root over a number: 3/5, 1 2/5, √3/2 and 5√3/2.
+  var STACKED = /(^|[^\d\/.^√∛∜])(?:(\d*)([√∛∜])(\d+)|(?:(\d+) )?(\d+))\/(\d+)(?![\d\/])/g;
 
   function splitPlain(text, out) {
     var last = 0, m;
-    PLAIN_FRACTION.lastIndex = 0;
-    while ((m = PLAIN_FRACTION.exec(text)) !== null) {
+    STACKED.lastIndex = 0;
+    while ((m = STACKED.exec(text)) !== null) {
       var start = m.index + m[1].length;
       if (start > last) { out.push({ text: text.slice(last, start) }); }
-      out.push({ tex: (m[2] || "") + "\\frac{" + m[3] + "}{" + m[4] + "}" });
-      last = PLAIN_FRACTION.lastIndex;
+      var top = m[3] ? m[2] + "\\sqrt" + (m[3] === "∛" ? "[3]" : m[3] === "∜" ? "[4]" : "") + "{" + m[4] + "}" : m[6];
+      out.push({ tex: (m[5] || "") + "\\frac{" + top + "}{" + m[7] + "}" });
+      last = STACKED.lastIndex;
     }
     if (last < text.length) { out.push({ text: text.slice(last) }); }
   }
@@ -3541,8 +4139,8 @@
   }
   function sum(list) {
     var total = F(0);
-    list.forEach(function (x) { total = total.add(x instanceof F ? x : F(x)); });
-    return total.isWhole() && list.every(function (x) { return typeof x === "number"; }) ? Number(total.n) : total;
+    list.forEach(function (x) { total = total.add(x !== null && typeof x === "object" && typeof x.add === "function" ? x : F(x)); });
+    return total instanceof F && total.isWhole() && list.every(function (x) { return typeof x === "number"; }) ? Number(total.n) : total;
   }
 
   // A number as a check writes it, exactly: 0.25 written there is one quarter. Only where what comes of it is proved
@@ -3596,10 +4194,16 @@
     return step;
   }
   function plainly(value) { try { return decimalText(value); } catch (error) { return String(value); } }
-  // A number with a root or π in it lies within half a step of one multiple only, and the exact number says which.
+  // How many steps there are in a number with roots or π in it, in millionths of a step, as the two whole numbers
+  // it lies between. However small the step, that is near enough to start from.
+  function stepsIn(value, step) {
+    var digits = Math.max(6, String(step.d).length - String(step.n).length + 8), unit = 10n ** BigInt(digits);
+    var bounds = boundsOf(wideOf(value), digits);
+    return [floorDiv(bounds[0] * step.d * 1000000n, unit * step.n), ceilDiv(bounds[1] * step.d * 1000000n, unit * step.n)];
+  }
+  // A number with roots or π in it lies within half a step of one multiple only, and the exact number says which.
   function roundedSurd(value, step) {
-    var near = value.a.toNumber() + value.b.toNumber() * (value.unit === "pi" ? Math.PI : Math.sqrt(Number(value.unit)));
-    var count = BigInt(Math.round(near / step.toNumber())), half = step.div(2);
+    var near = stepsIn(value, step), count = floorDiv(near[0] + near[1] + 1000000n, 2000000n), half = step.div(2);
     for (var tries = 0; tries < 4; tries++) {
       var at = F(count).mul(step);
       if (value.cmp(at.sub(half)) < 0) { count -= 1n; } else if (value.cmp(at.add(half)) > 0) { count += 1n; } else { return at; }
@@ -3616,8 +4220,8 @@
       if (way !== "up" && way !== "down") { throw new Error('rounded takes which way to round as "up" or "down", or nothing for the nearest.'); }
       return wholeSteps(value, step, way === "up", "rounded").mul(step);
     }
-    if (value instanceof Surd) { return roundedSurd(value, step); }
-    if (typeof value === "number" && !isFinite(value)) { throw new Error("There is nothing to round: the work came to " + value + "."); }
+    if (value instanceof Surd || value instanceof Exact) { return roundedSurd(value, step); }
+    if (typeof value === "number" && !isFinite(value)) { throw new Error(nothingToRound(value)); }
     // A whole number past where plain arithmetic is exact is as much the computer's work as a decimal is.
     var worked = typeof value === "number" && !Number.isSafeInteger(value);
     var count = (worked ? held(value) : f(value)).div(step), size = count.n < 0n ? -count.n : count.n;
@@ -3718,7 +4322,7 @@
     if (typeof value === "string") { return { value: value }; }
     // A polynomial with no letter left in it is a plain number.
     if (value instanceof Poly) { return { value: value.letters().length ? value : value.coef(0) }; }
-    if (value instanceof Surd || value instanceof Factored || value instanceof List || value instanceof Answer) { return { value: value }; }
+    if (value instanceof Surd || value instanceof Exact || value instanceof Factored || value instanceof List || value instanceof Answer) { return { value: value }; }
     if (value instanceof Numbers) { return { error: "The check returned a set of data. Return one of its measures: data.median(), data.mean()." }; }
     if (value instanceof Curve) { return { error: "The check returned a curve. Return an area under it, rounded: rounded(curve.below(1.5), 0.0001)." }; }
     if (value instanceof Web) { return { error: "The check returned a network. Return something worked out from it: network.tree().weight, network.shortest(\"A\", \"E\").length." }; }
@@ -3821,12 +4425,12 @@
     en: { zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12,
       thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20, thirty: 30, forty: 40,
       fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90, hundred: 100, thousand: 1000, half: 2, halves: 2, twice: 2, double: 2,
-      pair: 2, triple: 3, dozen: 12, first: 1, second: 2, third: 3, thirds: 3, fourth: 4, fourths: 4, quarter: 4, quarters: 4, fifth: 5,
+      pair: 2, triple: 3, cube: 3, cubed: 3, cubic: 3, dozen: 12, first: 1, second: 2, third: 3, thirds: 3, fourth: 4, fourths: 4, quarter: 4, quarters: 4, fifth: 5,
       fifths: 5, sixth: 6, sixths: 6, seventh: 7, sevenths: 7, eighth: 8, eighths: 8, ninth: 9, ninths: 9, tenth: 10, tenths: 10 },
     es: { cero: 0, un: 1, uno: 1, una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, once: 11,
       doce: 12, trece: 13, catorce: 14, quince: 15, "dieciséis": 16, diecisiete: 17, dieciocho: 18, diecinueve: 19, veinte: 20,
       treinta: 30, cuarenta: 40, cincuenta: 50, sesenta: 60, setenta: 70, ochenta: 80, noventa: 90, cien: 100, ciento: 100, mil: 1000,
-      mitad: 2, medio: 2, media: 2, doble: 2, par: 2, triple: 3, docena: 12, primero: 1, primer: 1, primera: 1, segundo: 2, segunda: 2,
+      mitad: 2, medio: 2, media: 2, doble: 2, par: 2, triple: 3, cubo: 3, "cúbica": 3, "cúbico": 3, docena: 12, primero: 1, primer: 1, primera: 1, segundo: 2, segunda: 2,
       tercero: 3, tercer: 3, tercera: 3, tercio: 3, tercios: 3, cuarto: 4, cuartos: 4, quinto: 5, quintos: 5, sexto: 6, sextos: 6,
       "séptimo": 7, "séptimos": 7, octavo: 8, octavos: 8, noveno: 9, novenos: 9, "décimo": 10, "décimos": 10 }
   };
@@ -3984,10 +4588,93 @@
     }
     return deep === 0 ? key.slice(0, open) + groups.sort().join("") : key;
   }
+  // A stated number with roots or π in it, read as a tree, is written out when nothing in it is left to do. It is
+  // a sum of unlike terms. A term is a number, π or a power of π, and roots, each once: 3\pi\sqrt{34}. A fraction
+  // has such sums above and below, in lowest terms, with no root of a number below: \frac{\sqrt{6} + \sqrt{2}}{4},
+  // \frac{5}{\pi}. A root has nothing left to take out and is of the lowest kind that will do, so \sqrt{12},
+  // \sqrt[3]{54}, \sqrt[4]{4} and \sqrt{3 + 2\sqrt{2}} are not written out. A whole number to a fraction power,
+  // 5^{3/4}, stands for the root.
+  function oneRoot(node, index) {
+    var value = wideOf(constantOf(node)), terms = sumTerms(value.above);
+    if (!isOne(value.below) || terms.length !== 1 || !terms[0][0].eq(1)) { return false; }
+    // Nothing whole comes out of it, as π does from \sqrt{3\pi^2}.
+    if (terms[0][1].some(function (x) { return x.power.ge(1) || x.power.le(-1); })) { return false; }
+    return terms[0][1].reduce(function (all, x) { return lcm(all, x.power.d); }, 1n) === BigInt(index);
+  }
+  function fractionWrittenOut(node) {
+    if (!sumWrittenOut(node.a) || !sumWrittenOut(node.b)) { return false; }
+    var top = wideOf(constantOf(node.a)), bottom = wideOf(constantOf(node.b));
+    if (!isOne(top.below) || !isOne(bottom.below)) { return false; }
+    var all = sumTerms(top.above).concat(sumTerms(bottom.above)), shared = 0n, least = null, whole = true;
+    all.forEach(function (term) {
+      var pi = term[1].filter(function (x) { return x.base === "π"; })[0], power = pi ? pi.power : F(0);
+      whole = whole && term[0].d === 1n;
+      shared = gcd(shared, term[0].n);
+      least = least === null || power.lt(least) ? power : least;
+    });
+    var rooted = sumTerms(bottom.above).some(function (term) { return term[1].some(function (x) { return x.base !== "π"; }); });
+    // A whole π in every term above and below would cancel. Half a one, as in \frac{5\sqrt{2\pi}}{\pi}, is left.
+    return whole && shared === 1n && least.lt(1) && !rooted;
+  }
+  function termWrittenOut(node) {
+    var parts = [], numbers = 0, pis = 0, fractions = 0, kinds = {}, fine = true;
+    (function factors(node) {
+      if (node.t === "*") { factors(node.a); factors(node.b); } else if (node.t === "neg") { factors(node.a); } else { parts.push(node); }
+    })(node);
+    parts.forEach(function (part) {
+      if (part.t === "num") {
+        numbers += 1;
+        fine = fine && !(parts.length > 1 && (part.v.eq(1) || part.v.eq(-1)));
+      } else if (part.t === "pi" || (part.t === "^" && part.a.t === "pi" && wholeNode(part.b, 2n))) {
+        pis += 1;
+      } else if (part.t === "sqrt") {
+        // Two roots of numbers of one kind are one root, √2 √3 being √6. Roots of sums stand side by side.
+        var index = part.n || 2, ofSum = addedIn(part.a, []).length > 1;
+        fine = fine && !(kinds[index] && !ofSum) && sumWrittenOut(part.a) && oneRoot(part, index);
+        kinds[index] = kinds[index] || !ofSum;
+      } else if (part.t === "^" && part.a.t === "sqrt" && wholeNode(part.b, 2n) && part.b.v.n < BigInt(part.a.n || 2)) {
+        // A root of a sum to a power less than its own: the cube root of 3 + π, squared.
+        fine = fine && addedIn(part.a.a, []).length > 1 && sumWrittenOut(part.a.a) && oneRoot(part.a, part.a.n || 2);
+      } else if (part.t === "^" && wholeNode(part.a, 2n) && part.b.t === "num" && part.b.v.d !== 1n && !part.b.decimal) {
+        fine = fine && !(constantOf(part) instanceof F);
+      } else if (part.t === "/") {
+        fractions += 1;
+        fine = fine && fractionWrittenOut(part);
+      } else if (part.t === "+" || part.t === "-") {
+        fine = fine && sumWrittenOut(part);
+      } else {
+        fine = false;
+      }
+    });
+    return fine && numbers <= 1 && pis <= 1 && fractions <= 1 && !(fractions && numbers);
+  }
+  function sumWrittenOut(node) {
+    var terms = addedIn(node, []);
+    if (!terms.every(termWrittenOut)) { return false; }
+    if (terms.length === 1) { return true; }
+    // Like terms are combined: no term is zero, and where each term stated is one term, there are as many as the
+    // number has.
+    var sizes = terms.map(function (term) { var value = wideOf(constantOf(term)); return isOne(value.below) ? sumTerms(value.above).length : 2; });
+    if (sizes.indexOf(0) >= 0) { return false; }
+    return sizes.some(function (size) { return size !== 1; }) || sumTerms(wideOf(constantOf(node)).above).length === terms.length;
+  }
+  // A stated number is the one a check worked out when nothing is left between them, which is exact, and it is
+  // written out. The terms may come in any order and a fraction may stand in front or over all: 16\pi + 64,
+  // \frac{25}{4}\pi, \frac{\sqrt{5} - 1}{2}.
+  function sameNumber(text, worked) {
+    try {
+      var tree = readMath(text), gap = wideOf(constantOf(tree)).sub(worked);
+      return gap instanceof F && gap.n === 0n && sumWrittenOut(tree);
+    } catch (error) {
+      return false;
+    }
+  }
   // form: the form the problem prints its answer in, which says how a brace or a word in it is to be read.
   function sameOne(text, worked, form) {
     // An answer with a structure reads the stated one in any of the usual ways of writing it.
     if (worked instanceof Answer) { return worked.matches(text, form); }
+    // A number with roots or π in it is told by its value, and has to be written out.
+    if (worked instanceof Surd || worked instanceof Exact) { return sameNumber(text, worked); }
     // Math is compared as it is written: the check writes it one way only, simplified, so that is the form the key prints.
     if (worked instanceof Factored) { return factorKey(text) === factorKey(worked.tex()) || factorKey(mathText(text)) === factorKey(worked.tex()); }
     if (isMath(worked)) { return texKey(text) === texKey(worked.tex()) || mathKey(text) === texKey(worked.tex()); }

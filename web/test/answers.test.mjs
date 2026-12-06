@@ -210,6 +210,164 @@ test("an equation is solved for a letter that is under a fraction or has letters
   assert.match(value('return Equation(P("x"), 4).solvedFor("y");').error, /this has no y/);
 });
 
+/* ---------- numbers with several roots, roots of any kind, and π anywhere ---------- */
+
+// Every way of stating a number with roots or π in it that is right, and every way that is wrong.
+const exact = (words, given, check, right, wrong = []) => states({ words, given, check, show_as: "math" }, right, wrong);
+
+test("two different roots, and π beside a root or itself, stay exact", () => {
+  assert.equal(worked("return root(41).add(root(26)).add(5);"), "5 + \\sqrt{26} + \\sqrt{41}");
+  assert.equal(worked("return PI.mul(root(3));"), "\\pi\\sqrt{3}");
+  assert.equal(worked("return PI.mul(PI);"), "\\pi^2");
+  assert.equal(worked("return PI.pow(2).div(2);"), "\\frac{\\pi^2}{2}");
+  assert.equal(worked("return PI.mul(F(8, 3)).sub(root(3).mul(4));"), "\\frac{8\\pi - 12\\sqrt{3}}{3}");
+  assert.equal(worked("return PI.mul(3).mul(root(34));"), "3\\pi\\sqrt{34}");
+  // Like roots still combine, and what a simpler kind of number holds is that kind again.
+  assert.equal(worked("return root(2).add(root(3)).sub(root(3));"), "\\sqrt{2}");
+  assert.equal(worked("return root(2).add(root(3)).mul(root(3).sub(root(2)));"), "1");
+  assert.equal(worked("return root(2).add(root(3)).pow(2);"), "5 + 2\\sqrt{6}");
+  assert.equal(worked("return root(6).mul(root(10));"), "2\\sqrt{15}");
+});
+test("numbers with different roots or π in them are told apart exactly", () => {
+  assert.equal(worked("return root(10).gt(PI) ? 1 : 0;"), "1");
+  assert.equal(worked("return root(2).add(root(3)).lt(PI) ? 1 : 0;"), "0");
+  assert.equal(worked("return root(2).add(root(3)).eq(root(F(5).add(root(24)))) ? 1 : 0;"), "1");
+  assert.equal(worked("return root(2).add(root(3)).eq(root(10)) ? 1 : 0;"), "0");
+  // √2 + √3 is 3.14626 and π is 3.14159: near, and still told apart.
+  assert.equal(worked("return root(2).add(root(3)).sub(PI).sign();"), "1");
+  assert.equal(worked("return rounded(root(41).add(root(26)), 0.001);"), "5751/500");
+  assert.equal(worked("return rounded(PI.pow(2), 0.0001);"), "12337/1250");
+  assert.equal(worked('return rounded(root(2).add(root(3)), 1, "down");'), "3");
+  assert.ok(Math.abs(K.root(2).add(K.root(3)).toNumber() - 3.1462643699419726) < 1e-12);
+  assert.ok(Math.abs(K.root(2).toNumber() - Math.SQRT2) < 1e-15);
+});
+test("a cube root, or any root, comes out simplified and stays exact", () => {
+  assert.equal(worked("return root(20, 3);"), "\\sqrt[3]{20}");
+  assert.equal(worked("return root(54, 3);"), "3\\sqrt[3]{2}");
+  assert.equal(worked("return root(16, 3).add(root(54, 3));"), "5\\sqrt[3]{2}");
+  assert.equal(worked("return root(2, 3).mul(root(4, 3));"), "2");
+  assert.equal(worked("return root(-54, 3);"), "-3\\sqrt[3]{2}");
+  assert.equal(worked("return root(27, 3);"), "3");
+  assert.equal(worked("return root(0, 3);"), "0");
+  assert.equal(worked("return root(F(1, 2), 3);"), "\\frac{\\sqrt[3]{4}}{2}");
+  assert.equal(worked("return F(5).pow(F(3, 4));"), "\\sqrt[4]{125}");
+  assert.equal(worked("return root(4, 4);"), "\\sqrt{2}");
+  assert.equal(worked("return root(2).mul(root(2, 3));"), "\\sqrt[6]{32}");
+  assert.equal(worked("return root(root(2));"), "\\sqrt[4]{2}");
+  assert.equal(worked("return root(2).pow(3);"), "2\\sqrt{2}");
+  assert.equal(worked("return root(5, 3).pow(-3);"), "1/5");
+  assert.match(value("return root(-16, 4);").error, /The 4th root of -16 is not a real number/);
+  assert.match(value("return root(20, 1);").error, /root takes which root to take as a whole number from 2 to 60/);
+  assert.match(value("return root(2).pow(99);").error, /pow takes a power from -60 to 60/);
+});
+test("a root inside a root comes out where it can and is kept where it cannot", () => {
+  assert.equal(worked("return root(F(3).add(root(2).mul(2)));"), "1 + \\sqrt{2}");
+  assert.equal(worked("return root(F(3).sub(root(5)).div(2));"), "\\frac{-1 + \\sqrt{5}}{2}");
+  // The cosine of 15 degrees, from the half-angle formula.
+  assert.equal(worked("return root(F(2).add(root(3))).div(2);"), "\\frac{\\sqrt{2} + \\sqrt{6}}{4}");
+  assert.equal(worked("return root(F(10).add(root(24)).add(root(40)).add(root(60)));"), "\\sqrt{2} + \\sqrt{3} + \\sqrt{5}");
+  assert.equal(worked("return root(F(17).add(root(2).mul(12)), 4);"), "1 + \\sqrt{2}");
+  assert.equal(worked("return root(F(4).add(root(2).mul(2)));"), "\\sqrt{4 + 2\\sqrt{2}}");
+  assert.equal(worked("return root(F(12).add(root(2).mul(6)));"), "\\sqrt{12 + 6\\sqrt{2}}");
+  assert.equal(worked("return root(F(8).add(root(2).mul(4)));"), "2\\sqrt{2 + \\sqrt{2}}");
+  // One that is kept is still a number like any other: its square is what was under it.
+  assert.equal(worked("var r = root(F(4).add(root(2).mul(2))); return r.mul(r);"), "4 + 2\\sqrt{2}");
+  assert.equal(worked("var r = root(F(4).add(root(2).mul(2))); return F(1).div(r).mul(r);"), "1");
+  assert.equal(worked("return root(F(1).add(root(2, 3)), 3).pow(3);"), "1 + \\sqrt[3]{2}");
+  assert.match(value("return root(F(1).sub(root(2)));").error, /The square root of 1 - \\sqrt\{2\} is not a real number/);
+});
+test("a number is divided by π, by roots and by sums of them", () => {
+  assert.equal(worked("return F(10).div(PI.mul(2));"), "\\frac{5}{\\pi}");
+  assert.equal(worked("return F(1).div(PI.add(1));"), "\\frac{1}{1 + \\pi}");
+  assert.equal(worked("return PI.add(2).div(PI);"), "\\frac{2 + \\pi}{\\pi}");
+  assert.equal(worked("return PI.pow(2).sub(1).div(PI.add(1));"), "-1 + \\pi");
+  assert.equal(worked("return F(1).div(PI.add(1)).add(F(1).div(PI.sub(1)));"), "\\frac{2\\pi}{\\pi^2 - 1}");
+  assert.equal(worked("return root(F(50).div(PI));"), "\\frac{5\\sqrt{2}}{\\sqrt{\\pi}}");
+  assert.equal(worked("return F(1).div(root(2).add(root(3)));"), "\\sqrt{3} - \\sqrt{2}");
+  assert.equal(worked("return F(1).div(F(1).add(root(2, 3)));"), "\\frac{1 - \\sqrt[3]{2} + \\sqrt[3]{4}}{3}");
+  assert.equal(worked("return F(6).div(root(2).add(root(3)).add(root(5)));"), "\\frac{3\\sqrt{2} + 2\\sqrt{3} - \\sqrt{30}}{2}");
+  assert.match(value("return F(1).div(root(2).sub(root(2)));").error, /divides by zero/);
+});
+test("a number with roots or π in it is stated in any order, and has to be written out", () => {
+  exact("(1,1), (6,1), (2,6)", { a: 5, b: 41, c: 26 }, "return root(given.b).add(root(given.c)).add(given.a);",
+    ["5 + \\sqrt{41} + \\sqrt{26}", "\\sqrt{26} + \\sqrt{41} + 5", "5 + √41 + √26"], ["5 + \\sqrt{41} + \\sqrt{27}", "5 + \\sqrt{67}", "2 + 3 + \\sqrt{41} + \\sqrt{26}", "16.5"]);
+  exact("radius 3", { r: 3 }, "return PI.mul(root(given.r));", ["\\pi\\sqrt{3}", "\\sqrt{3}\\pi", "π√3"], ["\\sqrt{3\\pi^2}", "\\pi\\sqrt{2}", "1\\pi\\sqrt{3}"]);
+  exact("half of the square", { two: 2 }, "return PI.pow(given.two).div(given.two);",
+    ["\\frac{\\pi^2}{2}", "\\frac{1}{2}\\pi^2", "\\pi^2/2", "0.5\\pi^2"], ["\\frac{2\\pi^2}{4}", "\\frac{\\pi \\cdot \\pi}{2}", "\\pi^2"]);
+  exact("8/3 and 4 and 3", { a: "8/3", b: 4, c: 3 }, "return PI.mul(F(given.a)).sub(root(given.c).mul(given.b));",
+    ["\\frac{8\\pi}{3} - 4\\sqrt{3}", "\\frac{8\\pi - 12\\sqrt{3}}{3}", "\\frac{8}{3}\\pi - 4\\sqrt{3}", "-4\\sqrt{3} + \\frac{8\\pi}{3}"],
+    ["\\frac{8\\pi}{3} - \\sqrt{48}", "\\frac{16\\pi - 24\\sqrt{3}}{6}", "\\frac{8\\pi}{3} + 4\\sqrt{3}"]);
+  exact("2 and 2", { a: 2, b: 2 }, "return root(given.a).mul(given.b).add(given.b);",
+    ["2 + 2\\sqrt{2}", "2\\sqrt{2} + 2", "2(\\sqrt{2} + 1)"], ["2(\\sqrt{2} + 2)", "\\sqrt{8} + 2"]);
+});
+test("a root is stated with nothing left to take out, and a power with a fraction stands for one", () => {
+  exact("cube roots of 16 and 54", { a: 16, b: 54 }, "return root(given.a, 3).add(root(given.b, 3));",
+    ["5\\sqrt[3]{2}", "5∛2"], ["\\sqrt[3]{16} + \\sqrt[3]{54}", "\\sqrt[3]{250}", "5\\sqrt{2}", "2\\sqrt[3]{2} + 3\\sqrt[3]{2}"]);
+  exact("5 to the 3/4", { base: 5, power: "3/4" }, "return F(given.base).pow(F(given.power));",
+    ["\\sqrt[4]{125}", "5^{3/4}", "5^{\\frac{3}{4}}"], ["\\sqrt[4]{25}", "\\sqrt[8]{15625}", "5^{0.75}"]);
+  exact("root 2 cubed", { n: 2, three: 3 }, "return root(given.n).pow(given.three);", ["2\\sqrt{2}", "2^{3/2}", "8^{1/2}"], ["\\sqrt{8}", "4^{1/2}"]);
+  exact("3 and 2 and 2", { a: 3, b: 2 }, "return root(F(given.a).add(root(given.b).mul(given.b)));", ["1 + \\sqrt{2}", "\\sqrt{2} + 1"], ["\\sqrt{3 + 2\\sqrt{2}}", "1 + \\sqrt{3}"]);
+  exact("2 and 3", { a: 2, b: 3 }, "return root(F(given.a).add(root(given.b))).div(given.a);",
+    ["\\frac{\\sqrt{6} + \\sqrt{2}}{4}", "\\frac{\\sqrt{2} + \\sqrt{6}}{4}", "\\frac{\\sqrt{6}}{4} + \\frac{\\sqrt{2}}{4}"],
+    ["\\frac{\\sqrt{2 + \\sqrt{3}}}{2}", "\\frac{2\\sqrt{6} + 2\\sqrt{2}}{8}", "\\frac{\\sqrt{6} - \\sqrt{2}}{4}"]);
+  exact("4 and 2", { a: 4, b: 2 }, "return root(F(given.a).add(root(given.b).mul(given.b)));",
+    ["\\sqrt{4 + 2\\sqrt{2}}", "\\sqrt{2\\sqrt{2} + 4}", "\\sqrt{2}\\sqrt{2 + \\sqrt{2}}"], ["\\sqrt{4 + \\sqrt{8}}", "\\sqrt{4 + 2\\sqrt{3}}", "2 + \\sqrt{2}"]);
+});
+test("π under a fraction is stated in lowest terms, with no root of a number below", () => {
+  exact("circumference 10", { c: 10, two: 2 }, "return F(given.c).div(PI.mul(given.two));",
+    ["\\frac{5}{\\pi}", "5/\\pi", "\\dfrac{5}{\\pi}", "5/π"], ["\\frac{10}{2\\pi}", "\\frac{5}{3.14}", "5\\pi", "\\frac{5\\pi}{\\pi^2}"]);
+  exact("1 and 1", { one: 1 }, "return F(given.one).div(PI.add(given.one));", ["\\frac{1}{\\pi + 1}", "\\frac{1}{1 + \\pi}", "1/(π + 1)"], ["\\frac{1}{\\pi} + 1", "\\frac{2}{2\\pi + 2}"]);
+  exact("2 more", { two: 2 }, "return PI.add(given.two).div(PI);", ["\\frac{\\pi + 2}{\\pi}", "1 + \\frac{2}{\\pi}"], ["\\frac{2\\pi + 4}{2\\pi}", "\\frac{\\pi^2 + 2\\pi}{\\pi^2}"]);
+  exact("area 50", { area: 50 }, "return root(F(given.area).div(PI));",
+    ["\\frac{5\\sqrt{2}}{\\sqrt{\\pi}}", "5\\sqrt{\\frac{2}{\\pi}}", "\\frac{5\\sqrt{2\\pi}}{\\pi}"], ["\\sqrt{\\frac{50}{\\pi}}", "\\frac{\\sqrt{50}}{\\sqrt{\\pi}}"]);
+  exact("1 over root 2 plus root 3", { a: 2, b: 3 }, "return F(1).div(root(given.a).add(root(given.b)));",
+    ["\\sqrt{3} - \\sqrt{2}", "-\\sqrt{2} + \\sqrt{3}"], ["\\frac{1}{\\sqrt{2} + \\sqrt{3}}", "\\sqrt{2} - \\sqrt{3}"]);
+});
+test("a number with one root or π in it is stated in any order and with its fraction in front or over all", () => {
+  exact("side 8, so 64 and 16", { side: 8, half: 4 }, "return PI.mul(given.half * given.half).add(given.side * given.side);",
+    ["64 + 16\\pi", "16\\pi + 64", "16(\\pi + 4)"], ["16\\pi + 65", "8\\pi + 8\\pi + 64"]);
+  exact("25/4", { r: "25/4" }, "return PI.mul(F(given.r));", ["\\frac{25\\pi}{4}", "\\frac{25}{4}\\pi", "6.25\\pi", "25π/4"], ["\\frac{50\\pi}{8}", "\\frac{25}{4}"]);
+  exact("5, 1 and 2", { a: 5, b: 1, c: 2 }, "return root(given.a).sub(given.b).div(given.c);",
+    ["\\frac{-1 + \\sqrt{5}}{2}", "\\frac{\\sqrt{5} - 1}{2}", "\\frac{\\sqrt{5}}{2} - \\frac{1}{2}"], ["\\frac{\\sqrt{20} - 2}{4}", "\\frac{1 - \\sqrt{5}}{2}"]);
+  exact("root 12", { n: 12 }, "return root(given.n);", ["2\\sqrt{3}", "2√3"], ["\\sqrt{12}", "\\sqrt{4}\\sqrt{3}", "2\\sqrt{3} + 0", "2\\sqrt{3} \\cdot 1"]);
+  exact("6 over root 3", { a: 6, b: 3 }, "return F(given.a).div(root(given.b));", ["2\\sqrt{3}"], ["\\frac{6}{\\sqrt{3}}"]);
+  exact("root 2 over 2", { n: 2 }, "return root(given.n).div(given.n);", ["\\frac{\\sqrt{2}}{2}", "\\frac{1}{2}\\sqrt{2}", "√2/2"], ["\\frac{1}{\\sqrt{2}}", "\\sqrt{\\frac{1}{2}}", "0.707"]);
+});
+test("a mismatch names the written-out number the check gives", () => {
+  const cube = { words: "cube roots of 16 and 54", given: { a: 16, b: 54 }, check: "return root(given.a, 3).add(root(given.b, 3));", show_as: "math" };
+  assert.match(run({ ...cube, answer: "\\sqrt[3]{16} + \\sqrt[3]{54}" }), /The pack states \\sqrt\[3\]\{16\} \+ \\sqrt\[3\]\{54\} but check gives 5\\sqrt\[3\]\{2\}\./);
+  assert.match(run({ ...cube, answer: "5\\sqrt[3]{2}", show_as: undefined }), /is math, with a letter, a root or π in it. Add show_as = "math"/);
+  // "The cube root" states the 3, in either language the kit ships.
+  assert.equal(run({ ...cube, answer: "5\\sqrt[3]{2}" }), "ok");
+  assert.equal(K.checkProblem({ id: "p", level: "practice", show_as: "math", text: { es: "La raíz cúbica de 54." }, given: { n: 54 }, answer: "3\\sqrt[3]{2}", check: "return root(given.n, 3);" }).doubts.length, 0);
+  assert.equal(run({ words: "The root of 54 that gives it back", given: { n: 54 }, check: "return root(given.n, 3);", answer: "3\\sqrt[3]{2}", show_as: "math" }), "look");
+});
+test("roots and π go where a number goes: in a sum, in a point, in a list", () => {
+  assert.equal(worked("return sum([root(2).mul(2), root(2).mul(3), root(3)]);"), "5\\sqrt{2} + \\sqrt{3}");
+  assert.equal(worked("return sum([PI, PI.pow(2)]);"), "\\pi + \\pi^2");
+  assert.equal(worked("return sum([1, 2, 3]);"), "6");
+  states({ words: "legs 1 and 1, and 1 and 2", given: { a: 1, b: 2 }, check: "return Point(root(given.b).add(root(given.a + given.b)), PI.pow(given.b));", show_as: "math" },
+    ["(\\sqrt{2} + \\sqrt{3}, \\pi^2)", "\\left(\\sqrt{3} + \\sqrt{2}, \\pi^2\\right)"], ["(\\sqrt{5}, \\pi^2)"]);
+  states({ words: "2 and 3", given: { a: 2, b: 3 }, check: "return [root(given.a, 3), root(given.a).add(root(given.b))];", show_as: "math" },
+    ["\\sqrt[3]{2}, \\sqrt{2} + \\sqrt{3}", "\\sqrt{3} + \\sqrt{2}, \\sqrt[3]{2}"], ["\\sqrt[3]{2}, \\sqrt{5}"]);
+});
+test("math typed with plain marks is read the usual way around a power, a root and a slash", () => {
+  exact("2", { n: 2 }, "return PI.pow(given.n).div(given.n);", ["π^2/2", "\\pi^{2}/2"], ["π^(2/2)"]);
+  assert.equal(K.tex("∛20 + ∜5", "math"), "\\sqrt[3]{20} + \\sqrt[4]{5}");
+  // It is typeset the way it is read: the slash divides the whole power, and the whole root.
+  assert.equal(K.mathText("π^2/2"), "\\pi ^2/2");
+  assert.equal(K.mathText("x^2/3 + 1/2"), "x^2/3 + \\frac{1}{2}");
+  assert.equal(K.mathText("√3/2"), "\\sqrt{3}/2");
+  // Among words, a root over a number is stacked whole, where the 3/2 after the root sign used to be.
+  assert.deepEqual(K.segments("sin 60° = √3/2 and tan 60° = √3."), [{ text: "sin 60° = " }, { tex: "\\frac{\\sqrt{3}}{2}" }, { text: " and tan 60° = √3." }]);
+  assert.deepEqual(K.segments("It is 5√3/2 or ∛5/2."), [{ text: "It is " }, { tex: "\\frac{5\\sqrt{3}}{2}" }, { text: " or " }, { tex: "\\frac{\\sqrt[3]{5}}{2}" }, { text: "." }]);
+  assert.deepEqual(K.segments("Add 1/2 and 1 3/4 on 3/14/2016."), [{ text: "Add " }, { tex: "\\frac{1}{2}" }, { text: " and " }, { tex: "1\\frac{3}{4}" }, { text: " on 3/14/2016." }]);
+  assert.equal(K.plainMath("\\frac{1}{\\pi + 1}"), "1/(π + 1)");
+  assert.equal(K.plainMath("\\frac{5}{2\\pi}"), "5/(2π)");
+  assert.equal(K.plainMath("\\frac{9\\pi}{2}"), "9π/2");
+  assert.equal(K.plainMath("5\\sqrt[3]{2} + \\sqrt{4 + 2\\sqrt{2}}"), "5∛2 + √(4 + 2√2)");
+});
+
 /* ---------- numbers left as they are written ---------- */
 
 test("a sum or a product left unworked matches by how it is put together", () => {
