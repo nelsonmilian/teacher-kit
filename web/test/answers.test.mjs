@@ -1,0 +1,626 @@
+// Answers that are more than one number or one expression, and the standard methods a check can call.
+// A check builds the answer as what it is, and the stated answer matches it however it is usually written.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+const require = createRequire(import.meta.url);
+const K = require("../core.js");
+const { F } = K;
+
+// One problem through the checker: "ok", "look" when a number in it is to be looked at again, or its first note.
+function run(problem) {
+  const result = K.checkProblem({ id: "p", level: "practice", text: { en: problem.words || "" }, ...problem });
+  return !result.ok ? result.notes.join(" ") : result.doubts.length ? "look" : "ok";
+}
+// Every way of stating an answer that is right, and every way that is wrong.
+function states(problem, right, wrong = []) {
+  for (const answer of right) {
+    const [text, show_as] = [].concat(answer);
+    assert.equal(run({ ...problem, answer: text, ...(show_as ? { show_as } : {}) }), "ok", text);
+  }
+  for (const answer of wrong) {
+    const [text, show_as] = [].concat(answer);
+    assert.match(run({ ...problem, answer: text, ...(show_as ? { show_as } : {}) }), /The pack states/, text);
+  }
+}
+const value = (code, given) => K.runCheck(code, null, given === undefined ? null : given);
+const worked = (code, given) => { const out = value(code, given); assert.equal(out.error, undefined, out.error); return K.show(out.value); };
+
+/* ---------- points and vectors ---------- */
+
+const MIDPOINT = { words: "A(-3, 4) and B(4, 2)", given: { ax: -3, ay: 4, bx: 4, by: 2 }, check: "return Point(given.ax, given.ay).midpoint(Point(given.bx, given.by));" };
+
+test("a point matches however its numbers are written, and only in its own order", () => {
+  states(MIDPOINT, ["(1/2, 3)", "(1/2,3)", "(0.5, 3)", ["(\\frac{1}{2}, 3)", "math"], ["\\left(\\frac{1}{2}, 3\\right)", "math"]], ["(3, 1/2)", "(1/2, 4)", "1/2, 3"]);
+});
+test("a point stated in LaTeX asks to be typeset", () => {
+  assert.match(run({ ...MIDPOINT, answer: "(\\frac{1}{2}, 3)" }), /is written in LaTeX. Add show_as = "math"/);
+});
+test("several points are matched in any order, each as a point", () => {
+  const turning = { words: "(-1, 9) and (3, -23)", given: { a: -1, b: 9, c: 3, d: -23 }, check: "return [Point(given.c, given.d), Point(given.a, given.b)];" };
+  states(turning, ["(-1,9), (3,-23)", "(3, -23), (-1, 9)"], ["(9, -1), (3, -23)"]);
+});
+test("points measure distance, slope and area exactly, and vectors add and project", () => {
+  assert.equal(worked("return Point(0, 0).distance(Point(4, 6));"), "2\\sqrt{13}");
+  assert.equal(worked("return Point(1, 1).slope(Point(4, 3));"), "2/3");
+  assert.match(value("return Point(1, 1).slope(Point(1, 3));").error, /straight up/);
+  assert.equal(worked("return area([Point(0, 0), Point(4, 0), Point(4, 3)]);"), "6");
+  assert.equal(worked("var a = Vector(4, 1), b = Vector(2, 3); return b.times(a.dot(b).div(b.dot(b)));"), "\\langle \\frac{22}{13}, \\frac{33}{13} \\rangle");
+  assert.equal(worked("return Vector(3, 4).length();"), "5");
+  states({ words: "4 1 2 3", given: { a: 4, b: 1, c: 2, d: 3 }, check: "return Vector(given.a, given.b).add(Vector(given.c, given.d));" },
+    ["<6, 4>", ["\\langle 6, 4 \\rangle", "math"], "(6, 4)"], ["<4, 6>"]);
+});
+test("a point that is only written down is refused like any answer that is", () => {
+  assert.match(run({ words: "(3, 4)", check: "return Point(3, 4);", answer: "(3, 4)" }), /only writes the answer down/);
+});
+
+/* ---------- sets ---------- */
+
+const UNION = { words: "A = {1, 2, 3}, B = {3, 4, 5}", given: { a: [1, 2, 3], b: [3, 4, 5] }, check: "return SetOf(given.a).union(SetOf(given.b));" };
+
+test("a set matches in any order, with its braces", () => {
+  states(UNION, ["{5, 4, 3, 2, 1}", "{1,2,3,4,5}", ["\\{1, 2, 3, 4, 5\\}", "math"]], ["{1, 2, 3, 4}", "1, 2, 3, 4, 5", "{1, 2, 3, 4, 5, 6}"]);
+});
+test("in math a set's braces are written so that they print", () => {
+  assert.match(run({ ...UNION, answer: "{1, 2, 3, 4, 5}", show_as: "math" }), /In math a brace that prints is written \\\{ and \\\}/);
+});
+test("the set of nothing, a set of words and a set of sets", () => {
+  const none = { words: "1 2 3 4", given: { a: [1, 2], b: [3, 4] }, check: "return SetOf(given.a).intersect(SetOf(given.b));" };
+  states(none, ["∅", "{}", ["\\varnothing", "math"], ["\\emptyset", "math"]], ["{0}"]);
+  const tosses = { words: "H T", given: { sides: ["H", "T"] }, check: "var out = []; given.sides.forEach(function (a) { given.sides.forEach(function (b) { out.push(a + b); }); }); return SetOf(out);" };
+  states(tosses, ["{HH, HT, TH, TT}", "{TT, TH, HT, HH}"], ["{HH, HT, TT}"]);
+  states({ words: "a b", given: { all: ["a", "b"] }, check: "return SetOf(given.all).subsets();" }, ["{{}, {a}, {b}, {a, b}}", "{{b, a}, {b}, {}, {a}}"], ["{{a}, {b}, {a, b}}"]);
+  assert.equal(worked("return SetOf([3, 1, 2, 3]).minus([2]);"), "\\{1, 3\\}");
+  assert.equal(value("return SetOf([3, 1, 2, 3]).size;").value.toString(), "3");
+});
+
+/* ---------- intervals and inequalities ---------- */
+
+const SOLVED = { words: "3x - 4 ≥ 1", given: { a: 3, b: 4, c: 1 }, check: 'return P("x").mul(given.a).sub(given.b).where(">=", given.c);' };
+
+test("an inequality is solved, and matches as an inequality or as an interval", () => {
+  states(SOLVED, [["x \\ge \\frac{5}{3}", "math"], ["x \\geq \\frac{5}{3}", "math"], "x >= 5/3", "x ≥ 5/3", "5/3 <= x", "[5/3, ∞)", ["\\left[\\frac{5}{3}, \\infty\\right)", "math"],
+    ["\\{x \\mid x \\ge \\frac{5}{3}\\}", "math"]], ["x > 5/3", "x <= 5/3", "(5/3, ∞)", "x >= 5"]);
+});
+test("a quadratic inequality is worked out from its roots", () => {
+  const inside = { words: "x^2 - 4 < 0", given: { c: 4 }, check: 'return P("x").pow(2).sub(given.c).where("<", 0);' };
+  states(inside, ["-2 < x < 2", "(-2, 2)", "x > -2 and x < 2"], ["-2 <= x <= 2", "x < 2"]);
+  states({ ...inside, check: 'return P("x").pow(2).sub(given.c).where(">=", 0);' }, ["x <= -2 or x >= 2", ["(-\\infty, -2] \\cup [2, \\infty)", "math"]], ["x < -2 or x > 2"]);
+  assert.equal(worked('return P("x").pow(2).add(1).where(">", 0);'), "\\text{all real numbers}");
+  assert.equal(worked('return P("x").pow(2).add(1).where("<", 0);'), "\\text{no solution}");
+  assert.equal(worked('return P("x").pow(2).sub(2).where("<", 0);'), "-\\sqrt{2} < x < \\sqrt{2}");
+});
+test("intervals join, meet and leave numbers out", () => {
+  const domain = { words: "from 3, not 5", given: { from: 3, not: 5 }, check: 'return Interval(given.from, Infinity, "[)").except(given.not);' };
+  states(domain, ["[3, 5) ∪ (5, ∞)", ["[3, 5) \\cup (5, \\infty)", "math"], "3 <= x < 5 or x > 5"], ["[3, ∞)", "(3, 5) ∪ (5, ∞)"]);
+  states({ words: "4 7", given: { a: 4, b: 7 }, check: "return Interval(given.b - given.a, given.b + given.a);" }, ["3 < x < 11", "(3, 11)"], ["[3, 11]"]);
+  states({ words: "0.52 0.031", given: { p: "0.52", m: "0.031" }, check: "return Interval(F(given.p).sub(given.m), F(given.p).add(given.m));" }, ["(0.489, 0.551)"], ["(0.49, 0.55)"]);
+  assert.equal(worked('return Interval(1, 4, "[]").and(Interval(2, 9));'), "(2, 4]");
+  assert.equal(worked('return Interval(1, 2).or(Interval(2, 3, "[)"));'), "(1, 3)");
+  assert.equal(worked('return Interval(-Infinity, Infinity).except(2).of("x");'), "x \\ne 2");
+  assert.match(value('return Interval(3, Infinity, "[]");').error, /open at an end that is not a number/);
+});
+
+/* ---------- equations ---------- */
+
+const LINE = { words: "(2, 2) and (6, 0)", given: { ax: 2, ay: 2, bx: 6, by: 0 }, check: "return Line(Point(given.ax, given.ay), Point(given.bx, given.by));" };
+
+test("an equation matches any equation that says the same thing", () => {
+  states(LINE, ["x + 2y = 6", ["y = -\\frac{1}{2}x + 3", "math"], "y = -1/2x + 3", "2y = 6 - x", "y = 3 - 0.5x"], ["x + 2y = 5", "y = 1/2x + 3", "x + 2y"]);
+  const circle = { words: "center (2, -1), radius 3", given: { h: 2, k: -1, r: 3 }, check: 'var x = P("x"), y = P("y"); return Equation(x.sub(given.h).pow(2).add(y.sub(given.k).pow(2)), given.r * given.r);' };
+  states(circle, [["(x - 2)^{2} + (y + 1)^{2} = 9", "math"], ["(x - 2)^2 + (y + 1)^2 = 9", "math"], ["x^2 - 4x + y^2 + 2y = 4", "math"]], [["(x + 2)^2 + (y - 1)^2 = 9", "math"]]);
+  assert.equal(worked("return Line(Point(2, 2), Point(6, 0)).standard();"), "x + 2y = 6");
+  assert.equal(worked('return Line(Point(2, 2), Point(6, 0)).standard().solvedFor("y");'), "y = -\\frac{1}{2}x + 3");
+  assert.equal(worked("return Line(Point(3, 1), Point(3, 8));"), "x = 3");
+  assert.equal(worked("return Line(Point(0, 1), 2).meets(Line(Point(0, 7), -1));"), "(2, 5)");
+});
+test("an equation that models a situation matches however it is arranged", () => {
+  const bags = { words: "6 bags hold 48 apples", given: { bags: 6, apples: 48 }, check: 'return Equation(Product(given.bags, "n"), given.apples);' };
+  states(bags, ["6 × n = 48", "n × 6 = 48", "6n = 48", "48 ÷ n = 6", "48 = 6 × n"], ["6 + n = 48", "6 × n = 84"]);
+});
+test("an equation can name a function or a term of a sequence", () => {
+  states({ words: "2 3", given: { m: 2, b: 3 }, check: 'return Equation("f(x)", P("x").mul(given.m).add(given.b));' }, ["f(x) = 2x + 3", "f(x) = 3 + 2x"], ["f(x) = 3x + 2", "y = 2x + 3"]);
+  const sequence = { words: "3, 7, 11", given: { first: 3, second: 7 }, check: 'var d = given.second - given.first; return [Equation("a_1", given.first), Equation("a_n", P("a_{n-1}").add(d))];' };
+  states(sequence, [["a_1 = 3, a_n = a_{n-1} + 4", "math"], ["a_n = a_{n - 1} + 4, a_{1} = 3", "math"]], [["a_1 = 3, a_n = a_{n-1} + 3", "math"]]);
+});
+
+/* ---------- numbers left as they are written ---------- */
+
+test("a sum or a product left unworked matches by how it is put together", () => {
+  const spread = { words: "2 8 7", given: { a: 2, b: 8, c: 7 }, check: "return Product(given.a, Sum(given.b, given.c));" };
+  states(spread, [["2 \\times (8 + 7)", "math"], "(7 + 8) × 2", "2(8 + 7)", "2 * (8 + 7)"], ["30", "2 × 8 + 7", "2 × 8 + 2 × 7"]);
+  states({ words: "n 4", given: { k: 4 }, check: 'return Quotient("n", given.k);' }, ["n ÷ 4", "n/4", ["\\frac{n}{4}", "math"]], ["4 ÷ n"]);
+  states({ words: "2 5", given: { a: 2, b: 5 }, check: 'return Sum(Product(given.a, "n"), given.b);' }, ["2n + 5", "5 + 2n", "5 + n × 2"], ["2n - 5", "2 + 5n"]);
+  assert.equal(value("return Product(2, Sum(8, 7)).value();").value.toString(), "30");
+});
+test("a power, the prime factors of a number and its expanded form", () => {
+  states({ words: "10 × 10 × 10", given: { base: 10, times: 3 }, check: "return Power(given.base, given.times);" }, [["10^3", "math"], ["10^{3}", "math"]], ["1000", ["3^{10}", "math"]]);
+  const factored = { words: "360", given: { n: 360 }, check: "return primes(given.n);" };
+  states(factored, [["2^3 \\cdot 3^2 \\cdot 5", "math"], ["2^{3} \\times 3^{2} \\times 5", "math"], ["5 × 3^2 × 2^3", "math"]], [["2^3 × 3 × 15", "math"], "360"]);
+  states({ ...factored, check: "return primes(given.n).repeated();" }, ["2 × 2 × 2 × 3 × 3 × 5"], [["2^3 × 3^2 × 5", "math"]]);
+  assert.deepEqual(value("return primes(84).list();").value.items.map(String), ["2", "2", "3", "7"]);
+  const places = { words: "3,425", given: { n: 3425 }, check: "return expanded(given.n);" };
+  states(places, ["3,000 + 400 + 20 + 5", "3000 + 400 + 20 + 5", "5 + 20 + 400 + 3000"], ["3,425", "3000 + 425"]);
+  states({ ...places, check: "return expanded(given.n).places();" }, ["3 × 1,000 + 4 × 100 + 2 × 10 + 5 × 1"], ["3,000 + 400 + 20 + 5"]);
+  assert.equal(worked('return expanded("3.45");'), "3 + 0.4 + 0.05");
+});
+
+/* ---------- answers in a set order ---------- */
+
+test("answers in order match in that order only, each by its value", () => {
+  const ordered = { words: "1/4, 0.3, 2/5", given: { all: ["2/5", "1/4", "0.3"] }, check: "return Ordered(given.all.map(function (x) { return F(x); }).sort(function (a, b) { return a.cmp(b); }));" };
+  states(ordered, ["1/4, 0.3, 2/5", "0.25, 0.3, 0.4", "1/4, 3/10, 2/5"], ["0.3, 1/4, 2/5", "1/4, 0.3"]);
+});
+
+/* ---------- times, amounts and remainders ---------- */
+
+const HIKE = { words: "Starts 11:35 a.m., lasts 95 minutes", given: { start: "11:35 a.m.", lasts: 95 }, check: "return Time(given.start).add(given.lasts);" };
+
+test("a time of day matches however a.m. and p.m. are written", () => {
+  states(HIKE, ["1:10 p.m.", "1:10 PM", "1:10pm", "1:10 p. m.", "13:10"], ["1:10 a.m.", "1:10", "1:20 p.m."]);
+  states({ words: "3:45, 20 minutes", given: { at: "3:45", more: 20 }, check: "return Time(given.at).add(given.more);" }, ["4:05"], ["4:05 p.m.", "4:5"]);
+  assert.equal(worked('return Time("9:50 a.m.").until("1:15 p.m.");'), "205");
+  assert.equal(worked('return Time("11:50 p.m.").add(1, "h");'), "12:50 a.m.");
+  assert.equal(worked('return Time(8, 5, "a.m.").sub(20);'), "7:45 a.m.");
+  assert.match(value('return Time("25:00");').error, /Time takes a time as it is written/);
+});
+test("a time written in a check is a number of the problem like any other", () => {
+  assert.equal(run({ words: "Starts 11:35 a.m., lasts 95 minutes", check: 'return Time("11:35 a.m.").add(95);', answer: "1:10 p.m." }), "ok");
+  assert.equal(run({ words: "Starts 11:35 a.m., lasts 95 minutes", check: 'return Time("11:40 a.m.").add(95);', answer: "1:15 p.m." }), "look");
+});
+test("an amount in units is converted and matches in any of the unit's names", () => {
+  const elapsed = { words: "9:50 a.m. to 1:15 p.m.", given: { a: "9:50 a.m.", b: "1:15 p.m." }, check: 'return Amount(Time(given.a).until(given.b), "min").as("h", "min");' };
+  states(elapsed, ["3 h 25 min", "3 hours 25 minutes", "3 hr, 25 min", "3 horas y 25 minutos", "3 hours and 25 minutes"], ["205 min", "3 h 35 min", "3 min 25 h"]);
+  assert.equal(worked('return Amount(41, "in").as("ft", "in");'), "3 ft 5 in");
+  assert.equal(worked('return Amount(5, "ft", 3, "in").to("in");'), "63");
+  assert.equal(worked('return Amount(2, "gal").to("c");'), "32");
+  assert.equal(worked('return Amount(2, "lb", 5, "oz").add(Amount(12, "oz"));'), "3 lb 1 oz");
+  assert.equal(worked('return Amount("1.5", "km").to("m");'), "1500");
+  assert.equal(worked('return Amount(120, "min").as("h", "min");'), "2 h");
+  assert.match(value('return Amount(5, "ft").to("kg");').error, /does not measure length/);
+  assert.match(value('return Amount(5, "cubits");').error, /does not know the unit "cubits"/);
+});
+test("a division with a remainder", () => {
+  const shared = { words: "23 ÷ 3", given: { a: 23, b: 3 }, check: "return divide(given.a, given.b);" };
+  states(shared, ["7 R 2", "7 R2", "7 r 2", "7 remainder 2", "7 R. 2"], ["7 R 3", "8 R 2", "7"]);
+  states({ ...shared, given: { a: 24, b: 3 } }, ["8", "8 R 0"], ["8 R 1"]);
+  assert.equal(worked("return divide(23, 3).remainder;"), "2");
+  assert.equal(worked("return divide(-7, 2).quotient;"), "-4");
+});
+
+/* ---------- ratios, groups, matrices and logic ---------- */
+
+test("a ratio matches part by part, however its sign is written", () => {
+  const pets = { words: "12 and 20", given: { a: 12, b: 20 }, check: "return Ratio(given.a, given.b).simplest();" };
+  states(pets, ["3:5", "3 : 5", "3 to 5", "3/5"], ["12:20", "5:3", "6:10"]);
+  states({ ...pets, check: "return Ratio(given.a, given.b);" }, ["12:20"], ["3:5"]);
+  assert.equal(worked("return Ratio(8, 12, 20).simplest();"), "2:3:5");
+  assert.equal(worked('return Ratio("1/2", "3/4").simplest();'), "2:3");
+  assert.equal(worked("return Ordered(Ratio(3, 5).share(40));"), "15, 25");
+});
+test("things sorted into groups match in any order, the groups and what is in them", () => {
+  const sorted = { words: "2, 3, 4, 5, 6", given: { all: [2, 3, 4, 5, 6] },
+    check: "var prime = function (n) { return range(2, n).every(function (k) { return mod(n, k) > 0; }); }; return Groups({ primes: given.all.filter(prime), composites: given.all.filter(function (n) { return !prime(n); }) });" };
+  states(sorted, ["primes: 2, 3, 5; composites: 4, 6", "composites 6, 4; primes 5, 3, 2", "Primes (2, 3, 5); Composites (4, 6)"], ["primes: 2, 3; composites: 4, 5, 6", "primes: 2, 3, 5"]);
+  const classes = { words: "1 to 9, by 3", given: { last: 9, by: 3 }, check: "return Groups(range(given.by).map(function (k) { return range(1, given.last + 1).filter(function (x) { return mod(x, given.by) === k; }); }));" };
+  states(classes, ["1, 4, 7; 2, 5, 8; 3, 6, 9", "3, 6, 9; 1, 4, 7; 2, 5, 8", "{3, 6, 9}, {7, 4, 1}, {2, 5, 8}"], ["1, 4; 2, 5, 8; 3, 6, 9, 7"]);
+});
+test("a matrix is worked exactly and matches entry by entry", () => {
+  const inverse = { words: "[[2, 2], [3, 4]]", given: { a: 2, b: 2, c: 3, d: 4 }, check: "return Matrix([[given.a, given.b], [given.c, given.d]]).inverse();" };
+  states(inverse, [["\\begin{bmatrix} 2 & -1 \\\\ -\\frac{3}{2} & 1 \\end{bmatrix}", "math"], ["\\begin{bmatrix}2&-1\\\\-1.5&1\\end{bmatrix}", "math"],
+    ["\\begin{pmatrix} 2 & -1 \\\\ -3/2 & 1 \\end{pmatrix}", "math"], "[[2, -1], [-3/2, 1]]"], ["[[2, -1], [3/2, 1]]", "[[2, -1, -3/2, 1]]"]);
+  assert.equal(worked("return Matrix([[2, 2], [3, 4]]).det();"), "2");
+  assert.equal(worked("return Matrix([[1, 2], [3, 4]]).mul(Matrix([[0, 1], [1, 0]]));"), "\\begin{bmatrix} 2 & 1 \\\\ 4 & 3 \\end{bmatrix}");
+  assert.equal(worked("return Matrix([[1, 2, 3], [4, 5, 6]]).transpose().entry(3, 2);"), "6");
+  assert.equal(worked("return Matrix([[2, 0, 1], [1, 3, 2], [1, 1, 2]]).det();"), "6");
+  assert.match(value("return Matrix([[1, 2], [2, 4]]).inverse();").error, /has no inverse/);
+});
+test("equations of the first degree are solved, and the corners of a region are found", () => {
+  assert.equal(worked("return Point(solve([[1, 1, 1, 6], [2, -1, 1, 3], [1, 2, -1, 2]]));"), "(1, 2, 3)");
+  assert.match(value("return solve([[1, 1, 2], [2, 2, 4]]);").error, /no single solution/);
+  const rows = '[[1, 1, "<=", 10], [1, 2, "<=", 14], [1, 0, ">=", 0], [0, 1, ">=", 0]]';
+  assert.equal(worked(`return corners(${rows});`), "(0, 0), (0, 7), (6, 4), (10, 0)");
+  assert.equal(worked(`var value = function (p) { return p.x.mul(3).add(p.y.mul(4)); }, best = greatest(corners(${rows}), value); return [value(best), best];`), "34, (6, 4)");
+  assert.equal(worked("return least([5, 3, 8]);"), "3");
+});
+test("a statement in logic matches by how it is put together, whatever its signs", () => {
+  const rule = { words: "p → q", given: { said: "p -> q" }, check: "return Logic(given.said).contrapositive();" };
+  states(rule, [["\\lnot q \\to \\lnot p", "math"], ["\\neg q \\rightarrow \\neg p", "math"], "~q -> ~p", "¬q → ¬p", "not q -> not p"], ["q → p", "~p -> ~q", "p → q"]);
+  assert.match(run({ words: "p → q", check: 'return Logic("~q -> ~p");', answer: "~q -> ~p" }), /only writes the answer down/);
+  assert.equal(worked('return Logic("p -> q").converse();'), "q \\to p");
+  assert.equal(worked('return Logic("p -> q").inverse();'), "\\lnot p \\to \\lnot q");
+  assert.equal(worked('return Logic("p and (q or r)").not();'), "\\lnot (p \\land (q \\lor r))");
+  states({ words: "p and q", given: { said: "p and q" }, check: "return Logic(given.said).not();" }, [["\\lnot (q \\land p)", "math"], "~(p & q)"], ["~p & ~q"]);
+  const table = { words: "p → q", given: { said: "p -> q" }, check: "return Logic(given.said).table();" };
+  states(table, ["T, F, T, T", "t, f, t, t"], ["T, T, F, T", "T, F, T"]);
+  assert.equal(value('return Logic("~(p & q)").equivalent("~p | ~q") ? 1 : 0;').value.toString(), "1");
+  assert.equal(value('return Logic("p | ~p").always() ? 1 : 0;').value.toString(), "1");
+});
+
+/* ---------- number forms ---------- */
+
+test("scientific notation is a form a number is stated and printed in", () => {
+  const product = { words: "(3.2 × 10^4)(5 × 10^3)", given: { a: "3.2 × 10^4", b: "5 × 10^3" }, check: "return F(given.a).mul(given.b);" };
+  states(product, ["1.6 × 10^8", "1.6 x 10^8", ["1.6 \\times 10^{8}", "math"], ["1.6 \\times 10^8", "math"], "160,000,000"], ["1.6 × 10^7", "16 × 10^8"]);
+  assert.equal(K.formOf({ answer: "1.6 \\times 10^{8}", show_as: "math" }), "scientific");
+  // A check written before this form, which spells the notation out as text, is confirmed as it was.
+  assert.equal(run({ ...product, check: 'var m = F(given.a).mul(given.b), e = 0; while (m.ge(10)) { m = m.div(10); e += 1; } return m.toNumber() + " \\\\times 10^{" + e + "}";', answer: "1.6 \\times 10^{8}", show_as: "math" }), "ok");
+  assert.equal(K.show(F(160000000), "scientific"), "1.6 × 10^8");
+  assert.equal(K.tex(F(143, 2000000000), "scientific"), "7.15 \\times 10^{-8}");
+  assert.equal(K.show(F("1204000000000000000000000"), "scientific"), "1.204 × 10^24");
+  assert.equal(K.show(F(16, 1), "scientific"), "1.6 × 10^1");
+  assert.throws(() => K.show(F(1, 3), "scientific"), /no exact decimal form/);
+  assert.equal(worked("return scientific(F(4500000)).power;"), "6");
+  assert.equal(worked('return scientific("0.00045").mantissa;'), "9/2");
+  // A given in scientific notation is typeset where it stands.
+  assert.equal(K.fill("Multiply {given.a} by 2.", { given: { a: "3.2 × 10^4" } }), "Multiply \\(3.2 \\times 10^{4}\\) by 2.");
+});
+test("a repeating decimal is read from its bar and printed with one", () => {
+  const eleventh = { words: "3/11", given: { top: 3, bottom: 11 }, check: "return F(given.top, given.bottom);" };
+  states(eleventh, ["0.\\overline{27}", "0.(27)", "0.2\\overline{72}", "3/11"], ["0.\\overline{28}", "0.27"]);
+  assert.equal(K.formOf({ answer: "0.\\overline{27}" }), "repeating");
+  assert.equal(K.tex(F(1, 6), "repeating"), "0.1\\overline{6}");
+  assert.equal(K.tex(F(-7, 3), "repeating"), "-2.\\overline{3}");
+  assert.equal(K.show(F(1, 4), "repeating"), "0.25");
+  assert.ok(K.parseAnswer(K.show(F(3, 11), "repeating")).eq(F(3, 11)));
+  assert.throws(() => K.show(F(1, 3), "decimal"), /show_as = "repeating"/);
+});
+test("a percent that does not end as a decimal is written with a fraction", () => {
+  states({ words: "1/3", given: { top: 1, bottom: 3 }, check: "return F(given.top, given.bottom);" }, ["33 1/3%", "1/3"], ["33%", "33.3%"]);
+  assert.equal(K.show(F(1, 3), "percent"), "33 1/3%");
+  assert.equal(K.tex(F(1, 3), "percent"), "33\\frac{1}{3}\\%");
+  assert.equal(K.show(F(1, 8), "percent"), "12.5%");
+});
+test("a number matches however it is written, and a sum that only comes to it does not", () => {
+  const half = { words: "2 4", given: { a: 2, b: 4 }, check: "return F(given.a, given.b);" };
+  states(half, ["1/2", "0.5", "50%", ["\\frac{1}{2}", "math"]], ["0.6"]);
+  assert.match(run({ ...half, answer: "1/4 + 1/4" }), /The pack states/);
+  assert.match(run({ words: "10 3", given: { a: 10, b: 3 }, check: "return F(given.a).pow(given.b);", answer: "10^3", show_as: "math" }), /The pack states 10\^3 but check gives 1,?000/);
+});
+test("a numeral in another base stays the text it is", () => {
+  const binary = { words: "45 in base 2", given: { n: 45 }, check: "return given.n.toString(2);" };
+  assert.equal(run({ ...binary, answer: "101101", show_as: "text" }), "ok");
+  assert.match(run({ ...binary, answer: "101101" }), /add show_as = "text"/);
+  assert.match(run({ words: "6, four bits", given: { n: 6, wide: 4 }, check: "return given.n.toString(2).padStart(given.wide, '0');", answer: "110", show_as: "text" }), /The pack states 110 but check gives 0110/);
+});
+
+/* ---------- words and Roman numerals ---------- */
+
+test("a number in words, in English and Spanish, and back", () => {
+  states({ words: "325", given: { n: 325 }, check: "return words(given.n);" }, ["three hundred twenty-five", "Three hundred and twenty five"], ["three hundred fifty-two", "325"]);
+  states({ words: "325", given: { n: 325 }, check: 'return words(given.n, "es");' }, ["trescientos veinticinco"], ["trescientos veinte"]);
+  const said = (n, language) => worked(`return words(${JSON.stringify(n)}${language ? ', "' + language + '"' : ""});`);
+  assert.equal(said(0), "zero");
+  assert.equal(said(1000001), "one million one");
+  assert.equal(said(90019), "ninety thousand nineteen");
+  assert.equal(said("3.45"), "three and forty-five hundredths");
+  assert.equal(said("0.1"), "one tenth");
+  assert.equal(said(16, "es"), "dieciséis");
+  assert.equal(said(21000, "es"), "veintiún mil");
+  assert.equal(said(100, "es"), "cien");
+  assert.equal(said(101, "es"), "ciento uno");
+  assert.equal(said(1500000, "es"), "un millón quinientos mil");
+  assert.equal(said(2000000000, "es"), "dos mil millones");
+  assert.equal(said(31, "es"), "treinta y uno");
+  assert.equal(worked('return number("forty-six");'), "46");
+  assert.equal(worked('return number("two thousand three hundred and five");'), "2305");
+  assert.equal(worked('return number("trescientos veinticinco");'), "325");
+  assert.equal(worked('return number("dos mil millones");'), "2,000,000,000");
+  assert.match(value('return number("forty-something");').error, /cannot read/);
+  assert.equal(worked('return words(3) + " apples";'), "three apples");
+});
+test("ordinals and Roman numerals", () => {
+  for (const [n, word] of [[1, "first"], [2, "second"], [3, "third"], [5, "fifth"], [12, "twelfth"], [20, "twentieth"], [21, "twenty-first"], [100, "one hundredth"]]) {
+    assert.equal(worked(`return ordinal(${n});`), word);
+  }
+  assert.equal(worked('return ordinal(3, "es");'), "tercero");
+  assert.equal(worked('return ordinal(21, "es");'), "vigésimo primero");
+  for (const [n, numeral] of [[4, "IV"], [9, "IX"], [44, "XLIV"], [1994, "MCMXCIV"], [3999, "MMMCMXCIX"]]) {
+    assert.equal(worked(`return roman(${n});`), numeral);
+    assert.equal(worked(`return roman("${numeral}");`), K.show(F(n)));
+  }
+  assert.match(value('return roman("IIII");').error, /not a Roman numeral written the usual way/);
+  assert.match(value("return roman(4000);").error, /from 1 to 3,999/);
+});
+
+/* ---------- statistics ---------- */
+
+test("the measures of a set of data are exact", () => {
+  const times = "[9, 72, 105, 64, 8]", scores = "[2, 4, 4, 4, 5, 5, 7, 9]";
+  assert.equal(worked(`return Data(${times}).median();`), "64");
+  assert.equal(worked(`return Data(${times}).mean();`), "258/5");
+  assert.equal(worked(`return Data(${times}).range();`), "97");
+  assert.equal(worked(`return Data(${scores}).mode();`), "4");
+  assert.equal(worked("return Data([1, 1, 2, 2, 3]).mode();"), "1, 2");
+  assert.match(value("return Data([1, 2, 3]).mode();").error, /empty list/);
+  assert.equal(worked(`return Data(${scores}).mad();`), "3/2");
+  assert.equal(worked(`return Data(${scores}).variance("population");`), "4");
+  assert.equal(worked(`return Data(${scores}).sd("population");`), "2");
+  assert.equal(worked(`return rounded(Data(${scores}).sd("sample"), 0.01);`), "107/50");
+  assert.match(value(`return Data(${scores}).sd();`).error, /"sample" divides by one less than the count, and "population" by the count/);
+  assert.equal(worked('return Data(["2.5", "3.5"]).mean();'), "3");
+  assert.equal(worked("return Data([4, 4, 4]).frequency(4);"), "3");
+  assert.match(value("return Data([1, 2, 3]);").error, /Return one of its measures/);
+});
+test("quartiles are the medians of the halves, the middle value left out unless asked", () => {
+  const data = "[2, 4, 5, 6, 7, 8, 9, 10, 12]";
+  assert.equal(worked(`return Data(${data}).q1();`), "9/2");
+  assert.equal(worked(`return Data(${data}).q3();`), "19/2");
+  assert.equal(worked(`return Data(${data}).iqr();`), "5");
+  assert.equal(worked(`return Data(${data}).iqr("inclusive");`), "4");
+  assert.equal(worked(`return Ordered(Data(${data}).five());`), "2, 9/2, 7, 19/2, 12");
+  assert.equal(worked("return Data([12, 40, 42, 45, 47, 50, 95]).outliers();"), "12, 95");
+});
+test("the line of best fit and how strongly two sets go together", () => {
+  assert.equal(worked("return Data([0, 2, 4, 6]).line([2, 5, 8, 11]).equation();"), "y = \\frac{3}{2}x + 2");
+  assert.equal(worked("return Data([1, 2, 3, 4]).line([2, 4, 5, 8]).slope;"), "19/10");
+  assert.equal(worked("return Data([1, 2, 3, 4]).line([2, 4, 5, 8]).at(10);"), "19");
+  assert.equal(worked("return rounded(Data([1, 2, 3, 4]).r([2, 4, 5, 8]), 0.001);"), "981/1000");
+  assert.equal(worked("return Data([1, 2, 3]).r([2, 4, 6]);"), "1");
+  assert.equal(worked("return Data([1, 2, 3, 4]).line([2, 4, 5, 9]).equation(0.1);"), "y = \\frac{11}{5}x - \\frac{1}{2}");
+  assert.equal(run({ words: "x: 1, 2, 3, 4; y: 2, 4, 5, 9", given: { x: [1, 2, 3, 4], y: [2, 4, 5, 9] }, check: "return Data(given.x).line(given.y).equation();", answer: "y = 2.2x - 0.5", show_as: "math" }), "ok");
+});
+test("sort() with nothing in its brackets is refused, since it orders numbers as words", () => {
+  const median = { words: "9, 72, 105, 64, 8", given: { times: [9, 72, 105, 64, 8] }, answer: "72" };
+  assert.match(run({ ...median, check: "var d = given.times.slice().sort(); return d[(d.length - 1) / 2];" }), /sort\(\) with nothing in its brackets, which orders numbers as words/);
+  assert.equal(run({ ...median, answer: "64", check: "var d = given.times.slice().sort(function (a, b) { return a - b; }); return d[(d.length - 1) / 2];" }), "ok");
+});
+
+/* ---------- counting ---------- */
+
+test("factorials, arrangements and choices are exact however large", () => {
+  assert.equal(worked("return choose(30, 15);"), "155,117,520");
+  assert.equal(worked("return arrange(8, 3);"), "336");
+  assert.equal(worked("return factorial(25);"), "15,511,210,043,330,985,984,000,000");
+  assert.equal(worked("return factorial(0);"), "1");
+  assert.match(value("return choose(3, 5);").error, /only 3 things to choose from/);
+  assert.equal(worked("return binomial(4, F(1, 2)).exactly(2);"), "3/8");
+  assert.equal(worked("return binomial(4, F(1, 2)).atLeast(3);"), "5/16");
+  assert.equal(worked('return binomial(10, "0.3").mean();'), "3");
+  assert.equal(worked("return binomial(3, 1).exactly(3);"), "1");
+});
+
+/* ---------- whole parts, rounding up and down, what is left over ---------- */
+
+test("whole parts and remainders are taken exactly", () => {
+  assert.equal(worked("return floor(F(7, 2));"), "3");
+  assert.equal(worked("return ceil(F(7, 2));"), "4");
+  assert.equal(worked("return floor(F(-7, 2));"), "-4");
+  assert.equal(worked('return floor(F("0.70").div("0.10"));'), "7");
+  assert.equal(worked("return F(22, 7).floor().add(F(22, 7).ceil());"), "7");
+  assert.equal(worked("return mod(-17, 5);"), "3");
+  assert.equal(worked("return mod(17, 5) + 1;"), "3");
+  assert.equal(worked('return mod("7.5", 2);'), "3/2");
+  assert.equal(worked("return floor(root(50));"), "7");
+  assert.equal(worked('return rounded(F("23.41"), 0.1, "up");'), "47/2");
+  assert.equal(worked('return rounded(F("23.49"), 0.1, "down");'), "117/5");
+  assert.equal(worked('return rounded(PI, 0.01, "down");'), "157/50");
+  assert.match(value('return rounded(2, 1, "sideways");').error, /"up" or "down"/);
+});
+test("a decimal the computer worked out is not floored when it is too near a whole number to call", () => {
+  const stamps = { words: "Stamps cost $0.10. How many for $0.70?", given: { each: "0.10", have: "0.70" } };
+  assert.equal(run({ ...stamps, check: "return floor(F(given.have).div(given.each));", answer: "7" }), "ok");
+  assert.match(run({ ...stamps, check: "return Math.floor(given.have / given.each);", answer: "6" }), /Math.floor\(6.999999999999999\).*too near 7/);
+  assert.match(run({ ...stamps, check: "return floor(given.have / given.each);", answer: "6" }), /too near 7 for a decimal the computer worked out/);
+  assert.match(value("return Math.round(0.285 * 100);").error, /too near the middle of 28 and 29/);
+  // A half is refused whichever way it would fall: Math.round takes -2.5 to -2, where rounding as a class does gives -3.
+  assert.match(value("return Math.round(-2.5);").error, /too near the middle of -3 and -2.*rounded\(F\("0.285"\).mul\(100\)\)/);
+  assert.equal(worked('return rounded(F("-2.5"));'), "-3");
+  assert.equal(worked("return Math.floor(7 / 2) + Math.ceil(7 / 2) + Math.round(2.4) + Math.trunc(-2.5) + Math.max(1, 2) + Math.abs(-1);"), "10");
+  assert.match(value('return rounded(0.7 / 0.1, 1, "down");').error, /too near 7/);
+});
+
+/* ---------- areas under the curves of statistics ---------- */
+
+test("normal, t and chi-square areas agree with the printed tables", () => {
+  const to = (code, step) => K.show(value(`return rounded(${code}, ${step});`).value, "decimal");
+  assert.equal(to("normal().below(1.23)", 0.0001), "0.8907");
+  assert.equal(to("normal().below(-1.96)", 0.0001), "0.025");
+  assert.equal(to("normal().between(-1, 1)", 0.0001), "0.6827");
+  assert.equal(to("normal().above(2.5)", 0.0001), "0.0062");
+  assert.equal(to("normal(70, 4).cutoff(0.9)", 0.1), "75.1");
+  assert.equal(to("normal().cutoff(0.975)", 0.001), "1.96");
+  assert.equal(to("normal(100, 15).above(130)", 0.0001), "0.0228");
+  assert.equal(to("normal().beyond(1.645)", 0.001), "0.1");
+  assert.equal(to("tDist(15).beyond(2.1)", 0.001), "0.053");
+  assert.equal(to("tDist(15).cutoff(0.975)", 0.001), "2.131");
+  assert.equal(to("tDist(1).cutoff(0.95)", 0.001), "6.314");
+  assert.equal(to("tDist(30).above(1.697)", 0.001), "0.05");
+  assert.equal(to("chiSquare(3).above(7.2)", 0.001), "0.066");
+  assert.equal(to("chiSquare(4).cutoff(0.95)", 0.001), "9.488");
+  assert.equal(to("chiSquare(10).above(18.307)", 0.001), "0.05");
+  assert.equal(to("fDist(3, 20).cutoff(0.95)", 0.01), "3.1");
+  assert.match(value("return normal().below(1.23);").error, /not exact.*rounded/);
+  assert.match(value("return normal();").error, /Return an area under it, rounded/);
+  assert.match(value("return normal(0, 0);").error, /standard deviation above 0/);
+});
+
+/* ---------- zeros, areas and turning points ---------- */
+
+test("zeros, areas and turning points are found to be rounded", () => {
+  assert.equal(worked("return zeros(P(1, 0, -3, 1), -3, 3).map(function (x) { return rounded(x, 0.01); });"), "-47/25, 7/20, 153/100");
+  assert.equal(worked("return rounded(zero(function (x) { return x * x - 2; }, 0, 2), 0.0001);"), "7071/5000");
+  assert.match(value("return zero(function (x) { return x * x + 1; }, 0, 2);").error, /above zero at both 0 and 2/);
+  assert.equal(worked("return rounded(integral(function (x) { return Math.exp(-x * x); }, 0, 1), 0.001);"), "747/1000");
+  assert.equal(worked("return rounded(integral(function (x) { return Math.sin(x); }, 0, Math.PI), 0.000001);"), "2");
+  assert.equal(worked("var low = minimum(P(1, -4, 7), 0, 5); return Point(rounded(low.at, 0.01), rounded(low.value, 0.01));"), "(2, 3)");
+  assert.equal(worked("return rounded(maximum(function (x) { return x * (10 - x); }, 0, 10).value, 0.01);"), "25");
+  assert.equal(worked("return rounded(derivative(function (x) { return x * x * x; }, 2), 0.0001);"), "12");
+  assert.equal(worked("return P(1, 0, -3).derivative();"), "2x");
+  assert.equal(worked("return P(3, 0, 0).integral(0, 2);"), "8");
+  assert.equal(worked("return P(3, 0, 0).antiderivative();"), "x^3");
+  // A loan of 10,000 repaid with 36 payments of 305: the yearly rate.
+  assert.equal(worked("var i = zero(function (i) { return 305 * (1 - Math.pow(1 + i, -36)) / i - 10000; }, 0.0001, 1); return rounded(i * 12, 0.0001);"), "617/10000");
+});
+
+/* ---------- the methods of discrete mathematics ---------- */
+
+const PATHS = '["AB 30", "AC 45", "BC 10", "BD 60", "CD 40", "DE 25", "CE 70"]';
+
+test("a network gives its shortest tree, its shortest way and its fewest colours", () => {
+  assert.equal(worked(`return Network(${PATHS}).tree().weight;`), "105");
+  assert.equal(worked(`return SetOf(Network(${PATHS}).tree().roads);`), "\\{\\text{AB}, \\text{BC}, \\text{CD}, \\text{DE}\\}");
+  assert.equal(worked(`return Network(${PATHS}).shortest("A", "D").length;`), "80");
+  assert.equal(worked(`return Ordered(Network(${PATHS}).shortest("A", "D").path);`), "A, B, C, D");
+  assert.equal(worked(`return Network(${PATHS}).colors();`), "3");
+  assert.equal(worked(`return Network(${PATHS}).degree("C");`), "4");
+  assert.equal(worked(`return Network(${PATHS}).odd();`), "B, D");
+  assert.equal(worked(`return Network(${PATHS}).total();`), "280");
+  assert.equal(worked(`return Network(${PATHS}).vertices().length;`), "5");
+  // A road is written "AB 4", "A-B 4", as two words, or as a row, and with no number it counts as 1.
+  assert.equal(worked('return Network(["Ana-Ben 2.5", ["Ben", "Cal", "1/2"], "Cal Dee 3"]).tree().weight;'), "6");
+  assert.equal(worked('return Network(["AB", "BC", "CD", "DA", "AC", "BD"]).colors();'), "4");
+  assert.equal(worked('return Network(["AB", "BC", "CD", "DE", "EA"]).colors();'), "3");
+  assert.equal(worked('return Network(["AB", "BC", "CD", "DA"]).odd().length;'), "0");
+  assert.equal(worked('return Network(["AB", "CD"]).connected() ? 1 : 0;'), "0");
+});
+test("a network refuses to name one tree or one way where two are as short", () => {
+  assert.equal(worked('return Network(["AB 1", "BC 1", "AC 1"]).tree().weight;'), "2");
+  assert.match(value('return Network(["AB 1", "BC 1", "AC 1"]).tree().roads;').error, /More than one tree is the shortest/);
+  assert.equal(worked('return Network(["AB 1", "BC 1", "AD 1", "DC 1"]).shortest("A", "C").length;'), "2");
+  assert.match(value('return Network(["AB 1", "BC 1", "AD 1", "DC 1"]).shortest("A", "C").path;').error, /More than one way from A to C is the shortest/);
+  assert.match(value('return Network(["AB", "CD"]).tree().weight;').error, /not all joined up/);
+  assert.match(value('return Network(["AB", "CD"]).shortest("A", "D").length;').error, /no way leads from A to D/);
+  assert.match(value('return Network(["AB 4"]).degree("Z");').error, /no place named "Z". Its places are A, B/);
+  assert.match(value('return Network(["AB 4"]);').error, /returned a network/);
+  assert.match(value('return Network(["ABC 4"]);').error, /each as its two ends and then its length/);
+});
+test("a network a check writes out itself is numbers the problem does not state", () => {
+  const asked = { words: "Paths in meters: AB 30, AC 45, BC 10, BD 60, CD 40, DE 25, CE 70.", answer: "80" };
+  const given = { paths: ["AB 30", "AC 45", "BC 10", "BD 60", "CD 40", "DE 25", "CE 70"] };
+  assert.equal(run({ ...asked, given, check: 'return Network(given.paths).shortest("A", "D").length;' }), "ok");
+  assert.equal(run({ ...asked, words: "Find the shortest way from A to D.", check: `return Network(${PATHS}).shortest("A", "D").length;` }), "look");
+  // A number in other quoted words, such as a message, is not one the answer is worked out from.
+  assert.equal(run({ words: "Count the 3 bells.", given: { bells: 3 }, check: 'if (given.bells < 1) { throw new Error("expected 5 or more"); } return given.bells;', answer: "3" }), "ok");
+});
+test("jobs that wait on other jobs give the least time and the chain that sets it", () => {
+  const jobs = 'Schedule(["A 3", "B 2 A", "C 4 A", "D 1 B C", "E 2 D"])';
+  assert.equal(worked(`return ${jobs}.length();`), "10");
+  assert.equal(worked(`return Ordered(${jobs}.critical());`), "A, C, D, E");
+  assert.equal(worked(`var s = ${jobs}; return Ordered(s.start("D"), s.finish("D"), s.late("B"), s.slack("B"), s.slack("C"));`), "7, 8, 5, 2, 0");
+  assert.match(value('return Schedule(["A 3", "B 4 A", "C 4 A", "D 1 B C"]).critical();').error, /More than one chain of jobs is the longest/);
+  assert.equal(worked('return Schedule(["A 3", "B 4 A", "C 4 A", "D 1 B C"]).length();'), "8");
+  assert.match(value('return Schedule(["A 3 B", "B 2 A"]).length();').error, /wait on each other in a ring: A, B, A/);
+  assert.match(value('return Schedule(["A 3 Z"]).length();').error, /waits on Z, which is not one of the jobs/);
+  assert.match(value('return Schedule(["A 3", "A 2"]).length();').error, /given twice/);
+});
+test("sizes are packed into bins the ways a class learns", () => {
+  const sizes = "[4, 8, 1, 4, 2, 1]";
+  assert.equal(worked(`return Groups(packed(${sizes}, 10));`), "4, 1, 4, 1; 8, 2");
+  assert.equal(worked(`return packed(${sizes}, 10, "next").length;`), "3");
+  assert.equal(worked(`return Groups(packed(${sizes}, 10, "best"));`), "4, 4, 2; 8, 1, 1");
+  assert.equal(worked(`return Groups(packed(${sizes}, 10, "worst"));`), "4, 1, 4, 1; 8, 2");
+  assert.equal(worked('return Groups(packed([7, 6, 5, 4, 4, 3, 2, 2], 10, "decreasing"));'), "7, 3; 6, 4; 5, 4; 2, 2");
+  assert.equal(worked('return packed([7, 6, 5, 4, 4, 3, 2, 2], 10, "first-fit decreasing").length;'), "4");
+  assert.equal(worked('return packed(["2.5", "1.5", "2"], 4).length;'), "2");
+  assert.match(value("return packed([11], 10).length;").error, /11 does not go into a bin that holds 10/);
+  assert.match(value('return packed([1], 10, "tidy").length;').error, /packed takes the sizes/);
+});
+test("seats are shared by each of the five methods", () => {
+  // 10,000 people and 20 seats, so 500 people to a seat: fair shares of 14.54, 2.46, 1.64 and 1.36.
+  const people = "[7270, 1230, 820, 680]";
+  assert.equal(worked(`return apportion(${people}, 20, "hamilton");`), "15, 2, 2, 1");
+  assert.equal(worked(`return apportion(${people}, 20, "jefferson");`), "16, 2, 1, 1");          // 454 people to a seat, rounded down
+  assert.equal(worked(`return apportion(${people}, 20, "adams");`), "13, 3, 2, 2");              // 560 to a seat, rounded up
+  assert.equal(worked(`return apportion(${people}, 20, "webster");`), "15, 2, 2, 1");
+  assert.equal(worked(`return apportion(${people}, 20, "huntington-hill");`), "14, 3, 2, 1");    // 502 to a seat, rounded at the geometric mean
+  assert.match(value("return apportion([5, 5], 3, \"hamilton\");").error, /tie for the last seat/);
+  assert.match(value("return apportion([5, 5], 3, \"webster\");").error, /tie for the last seat/);
+  assert.match(value("return apportion([5, 5, 5], 2, \"adams\");").error, /fewer seats than that/);
+  assert.match(value("return apportion([5, 5], 3);").error, /The methods are hamilton, jefferson, adams, webster and huntington-hill/);
+  states({ words: "520, 310, 170; 12 seats", given: { people: [520, 310, 170], seats: 12 }, check: 'return apportion(given.people, given.seats, "hamilton");' }, ["6, 4, 2"], ["4, 6, 2", "6, 4"]);
+});
+test("a vote is counted by each method, and a tie names no winner", () => {
+  const votes = 'Election(["9 ACBD", "7 BCDA", "6 DCBA", "5 CDBA"])';
+  assert.equal(worked(`return ${votes}.plurality();`), "A");
+  assert.equal(worked(`return ${votes}.borda();`), "C");
+  assert.equal(worked(`return ${votes}.runoff();`), "D");
+  assert.equal(worked(`return ${votes}.pairwise();`), "C");
+  assert.equal(worked(`return ${votes}.condorcet();`), "C");
+  assert.equal(worked(`var e = ${votes}; return Ordered(e.total(), e.majority(), e.first("A"), e.points("C"), e.points("C", 0), e.prefer("C", "B"));`), "27, 14, 9, 86, 59, 20");
+  assert.equal(worked('return Election(["3 Ana > Ben > Cal", "2 Ben, Cal, Ana"]).plurality();'), "Ana");
+  assert.equal(worked('return Election([[3, "Ana", "Ben"], [2, "Ben", "Ana"]]).plurality();'), "Ana");
+  assert.match(value('return Election(["3 AB", "3 BA"]).plurality();').error, /A and B tie, so this method names no winner/);
+  assert.match(value('return Election(["3 ABC", "3 BCA", "3 CAB"]).condorcet();').error, /no candidate beats each of the others/);
+  assert.match(value('return Election(["3 ABC", "3 BCA", "3 CAB"]).runoff();').error, /tie for the fewest first places/);
+  assert.match(value('return Election(["3 ABC", "3 BA"]).plurality();').error, /every ballot puts all the candidates in order/);
+  assert.match(value('return Election(["3 ABC"]);').error, /returned an election/);
+  // Candidates no one puts first go out together, and the count goes on.
+  assert.equal(worked('return Election(["4 ABCDE", "3 BACDE", "2 CBADE"]).runoff();'), "B");
+});
+test("power in a weighted vote is shared out by both indexes", () => {
+  assert.equal(worked('return power([4, 3, 2, 1], 6, "banzhaf");'), "5/12, 1/4, 1/4, 1/12");
+  assert.equal(worked('return power([4, 3, 2, 1], 6, "shapley");'), "5/12, 1/4, 1/4, 1/12");
+  assert.equal(worked('return power([3, 2, 1], 4, "banzhaf");'), "3/5, 1/5, 1/5");
+  assert.equal(worked('return power([3, 2, 1], 4, "shapley-shubik");'), "2/3, 1/6, 1/6");
+  assert.equal(worked('return power([5, 3, 2], 10, "banzhaf");'), "1/3, 1/3, 1/3");
+  assert.equal(worked('return power([6, 3, 2], 6, "banzhaf");'), "1, 0, 0");
+  assert.match(value('return power([3, 2, 1], 9, "banzhaf");').error, /do not reach the quota/);
+  assert.match(value("return power([3, 2, 1], 4);").error, /power takes the weights, the quota and the index/);
+});
+
+/* ---------- a number written into an answer a check builds ---------- */
+
+test("a check can write a number the way the key prints it", () => {
+  assert.equal(worked('return "y = " + show(F("0.3").div(3), "decimal") + "x";'), "y = 0.1x");
+  assert.equal(worked('return show(F("52%"), "percent") + " ± " + show(F("3.1%"), "percent");'), "52% ± 3.1%");
+  assert.equal(worked("return tex(F(5, 3));"), "\\frac{5}{3}");
+  assert.equal(worked("return F(5, 3).tex() + F(1, 4).show('decimal');"), "\\frac{5}{3}0.25");
+  assert.equal(worked('return [F(1, 4), F(3, 10), F(2, 5)].map(function (x) { return show(x, "decimal"); }).join(", ");'), "0.25, 0.3, 0.4");
+  assert.equal(worked('return show(0.25, "percent");'), "25%");
+  assert.match(value("return show(0.1 + 0.2);").error, /Round it first/);
+});
+test("text that is math matches however its signs are spelled and spaced", () => {
+  const built = { words: "5", given: { n: 5 }, check: 'return "x \\\\ge " + given.n;', show_as: "math" };
+  states(built, ["x \\ge 5", "x \\geq 5", "x >= 5", "x≥5"], ["x > 5"]);
+  states({ words: "2 5", given: { a: 2, b: 5 }, check: 'return given.a + "^" + given.b + " \\\\cdot x";', show_as: "math" }, ["2^5 \\cdot x", "2^{5} \\times x"], ["2^6 \\cdot x"]);
+});
+
+/* ---------- facts taken as known, and numbers given as a list ---------- */
+
+test("known() marks everything written inside its brackets", () => {
+  const sphere = { words: "A sphere has radius 3.", given: { r: 3 }, answer: "36\\pi", show_as: "math" };
+  assert.equal(run({ ...sphere, check: "return PI.mul(known(F(4, 3))).mul(F(given.r).pow(known(3)));" }), "ok");
+  assert.equal(run({ ...sphere, check: "return PI.mul(F(4, 3)).mul(F(given.r).pow(known(3)));" }), "look");
+  assert.equal(run({ words: "3x^2 - 5x + 1", given: { a: 3, b: -5, c: 1 }, check: "return given.b * given.b - known(4) * given.a * given.c;", answer: "13" }), "ok");
+  // A fact marked once is known where the check writes it again, and a table of facts is marked whole.
+  assert.equal(run({ words: "An hour and a half, then 2 hours", given: { h: "1 1/2", more: 2 }, check: "return F(given.h).mul(known(60)).add(given.more * 60);", answer: "210" }), "ok");
+  assert.equal(run({ words: "3 nickels and 4 dimes", given: { nickels: 3, dimes: 4 }, check: "var cents = known({ nickel: 5, dime: 10 }); return given.nickels * cents.nickel + given.dimes * cents.dime;", answer: "55" }), "ok");
+  // A number written after the brackets close is not marked by them.
+  assert.equal(run({ words: "An hour and a half", given: { h: "1 1/2" }, check: "return F(given.h).mul(known(60)).add(7);", answer: "97" }), "look");
+});
+test("a problem can give a list of numbers, each of them stated", () => {
+  const laps = { words: "Times: 9, 72, 105, 64, 8", given: { times: [9, 72, 105, 64, 8] }, check: "return Data(given.times).median();", answer: "64" };
+  assert.equal(run(laps), "ok");
+  assert.equal(K.fill("Times: {given.times} seconds.", { given: { times: [9, 72, 105, "1/2"] } }), "Times: 9, 72, 105, 1/2 seconds.");
+  assert.equal(K.fill("\\({given.times}\\)", { given: { times: [9, "1/2"] } }), "\\(9, \\frac{1}{2}\\)");
+  // 72 and 105 side by side are two numbers, and not 72,105.
+  assert.equal(run({ ...laps, words: "Some times.", check: "return Data(given.times).max() - 105 + 105;", answer: "105" }), "ok");
+  assert.equal(run({ ...laps, words: "Some times.", check: "return Data(given.times).max() - 72105 + 72105;", answer: "105" }), "look");
+});
+
+/* ---------- how they print ---------- */
+
+test("math typed with plain marks is made LaTeX to be typeset", () => {
+  assert.equal(K.tex("x >= 5/3", "math"), "x \\ge  \\frac{5}{3}");
+  assert.equal(K.tex("[3, 5) ∪ (5, ∞)", "math"), "[3, 5) \\cup  (5, \\infty )");
+  assert.equal(K.tex("x < 1 or x > 3", "math"), "x < 1 \\text{ or } x > 3");
+  assert.equal(K.tex("2 * (8 + 7)", "math"), "2 \\times  (8 + 7)");
+  assert.equal(K.tex("50%", "math"), "50\\%");
+  assert.equal(K.tex("\\frac{1}{2}x \\le 3\\%", "math"), "\\frac{1}{2}x \\le 3\\%");
+  assert.equal(K.tex("~q -> ~p", "math"), "\\lnot q \\to  \\lnot p");
+});
+test("math is read as plain words where it is not typeset", () => {
+  for (const [source, plain] of [["2\\sqrt{3}", "2√3"], ["\\frac{1 + \\sqrt{5}}{2}", "(1 + √5)/2"], ["\\frac{9\\pi}{2}", "9π/2"], ["x \\ge \\frac{7}{2}", "x ≥ 7/2"],
+    ["\\left(\\frac{1}{2}, 4\\right)", "(1/2, 4)"], ["\\{1, 2\\}", "{1, 2}"], ["\\lnot q \\to \\lnot p", "¬q → ¬p"], ["(-\\infty, -3) \\cup (3, \\infty)", "(-∞, -3) ∪ (3, ∞)"],
+    ["\\begin{bmatrix} 5 & 1 \\\\ 4 & 6 \\end{bmatrix}", "[[5, 1], [4, 6]]"], ["2^{3} \\times 3^{2} \\times 5", "2^3 × 3^2 × 5"], ["x^2 - 5x + 6", "x^2 - 5x + 6"]]) {
+    assert.equal(K.plainMath(source), plain);
+  }
+});
+test("what a check keeps can be an answer of any of these kinds", () => {
+  const result = K.checkProblem({ id: "p", level: "practice", text: { en: "A(1, 2) and B(5, 4)" }, given: { ax: 1, ay: 2, bx: 5, by: 4 },
+    check: 'var a = Point(given.ax, given.ay), b = Point(given.bx, given.by); keep("middle", a.midpoint(b)); keep("left", Time("3:05 p.m.")); return a.slope(b);', answer: "1/2" });
+  assert.ok(result.ok, result.notes.join(" "));
+  assert.deepEqual(result.kept.middle, { text: "(3, 3)", tex: "(3, 3)", math: true });
+  assert.deepEqual(result.kept.left, { text: "3:05 p.m.", tex: "\\text{3:05 p.m.}", math: false });
+});

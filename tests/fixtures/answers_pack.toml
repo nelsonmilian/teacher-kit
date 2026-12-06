@@ -1,0 +1,743 @@
+grade = 8
+benchmarks = ["MA.8.AR.3.3"]
+
+[title]
+en = "Answers of many kinds"
+
+# Each problem here has an answer that is more than one number, or takes a standard method to work out. The check
+# builds the answer as what it is (a point, a set, a time), and the pack states it the way the key should print it.
+[example]
+answer = "(2, 5)"
+check = "return Point(given.ax, given.ay).midpoint(Point(given.bx, given.by));"
+[example.given]
+ax = -1
+ay = 3
+bx = 5
+by = 7
+[example.text]
+en = "A path runs from ({given.ax}, {given.ay}) to ({given.bx}, {given.by}). What point is halfway along it?"
+[example.steps]
+en = ["Halfway between -1 and 5 is 2.", "Halfway between 3 and 7 is 5, so the point is (2, 5)."]
+
+[[problem]]
+id = "point"
+level = "practice"
+form = "direct"
+answer = '\left(\frac{1}{2}, 4\right)'
+show_as = "math"
+check = '''return Point(given.ax, given.ay).midpoint(Point(given.bx, given.by));'''
+trap = '''return Point(given.bx, given.by).sub(Point(given.ax, given.ay));'''
+[problem.given]
+ax = -2
+ay = 1
+bx = 3
+by = 7
+[problem.text]
+en = '''A rope is tied at ({given.ax}, {given.ay}) and at ({given.bx}, {given.by}). What point is at its middle?'''
+[problem.hints]
+en = ["What does the question give?", "What is it asking for?", "Work it out one step at a time."]
+[problem.solution]
+en = ["Work from what the problem gives.", "The answer is {}."]
+[problem.work]
+en = "Show each step."
+
+[[problem]]
+id = "set"
+level = "practice"
+form = "missing"
+answer = '\{1, 2, 4, 5, 8\}'
+show_as = "math"
+check = '''return SetOf(given.red).union(SetOf(given.blue));'''
+trap = '''return SetOf(given.red).intersect(SetOf(given.blue));'''
+[problem.given]
+red = [1, 2, 4]
+blue = [2, 5, 8]
+[problem.text]
+en = '''The red cards show {given.red}. The blue cards show {given.blue}. List every number that is on a card.'''
+[problem.hints]
+en = ["What does the question give?", "What is it asking for?", "Work it out one step at a time."]
+[problem.solution]
+en = ["Work from what the problem gives.", "The answer is {}."]
+[problem.work]
+en = "Show each step."
+
+[[problem]]
+id = "words_set"
+level = "practice"
+form = "backwards"
+answer = '{HH, HT, TH, TT}'
+check = '''var out = []; given.sides.forEach(function (a) { given.sides.forEach(function (b) { out.push(a + b); }); }); return SetOf(out);'''
+[problem.given]
+sides = ["H", "T"]
+[problem.text]
+en = '''A coin shows {given.sides}. List what two tosses can show.'''
+[problem.hints]
+en = ["What does the question give?", "What is it asking for?", "Work it out one step at a time."]
+[problem.solution]
+en = ["Work from what the problem gives.", "The answer is {}."]
+[problem.work]
+en = "Show each step."
+
+[[problem]]
+id = "inequality"
+level = "practice"
+form = "direct"
+answer = 'x \ge \frac{7}{2}'
+show_as = "math"
+check = '''return P("x").mul(given.each).sub(given.fee).where(">=", given.goal);'''
+trap = '''return P("x").mul(given.each).sub(given.fee).where("<=", given.goal);'''
+[problem.given]
+each = 2
+fee = 3
+goal = 4
+[problem.text]
+en = '''Solve \({given.each}x - {given.fee} \ge {given.goal}\).'''
+[problem.hints]
+en = ["What does the question give?", "What is it asking for?", "Work it out one step at a time."]
+[problem.solution]
+en = ["Work from what the problem gives.", "The answer is {}."]
+[problem.work]
+en = "Show each step."
+
+[[problem]]
+id = "interval"
+level = "practice"
+form = "missing"
+answer = '(-\infty, -3) \cup (3, \infty)'
+show_as = "math"
+check = '''return P("x").pow(2).sub(given.c).where(">", 0);'''
+[problem.given]
+c = 9
+[problem.text]
+en = '''Where is \(x^2 - {given.c}\) above zero? Write the answer as intervals.'''
+[problem.hints]
+en = ["What does the question give?", "What is it asking for?", "Work it out one step at a time."]
+[problem.solution]
+en = ["Work from what the problem gives.", "The answer is {}."]
+[problem.work]
+en = "Show each step."
+
+[[problem]]
+id = "line"
+level = "practice"
+form = "backwards"
+answer = 'y = 2x - 3'
+show_as = "math"
+check = '''return Line(Point(given.ax, given.ay), Point(given.bx, given.by));'''
+trap = '''return Line(Point(given.ax, given.ay), Point(given.by, given.bx));'''
+[problem.given]
+ax = 1
+ay = -1
+bx = 4
+by = 5
+[problem.text]
+en = '''Write the equation of the line through ({given.ax}, {given.ay}) and ({given.bx}, {given.by}).'''
+[problem.hints]
+en = ["What does the question give?", "What is it asking for?", "Work it out one step at a time."]
+[problem.solution]
+en = ["Work from what the problem gives.", "The answer is {}."]
+[problem.work]
+en = "Show each step."
+
+[[problem]]
+id = "model"
+level = "practice"
+form = "direct"
+answer = '7 × n = 56'
+check = '''return Equation(Product(given.boxes, "n"), given.pens);'''
+trap = '''return Equation(Sum(given.boxes, "n"), given.pens);'''
+[problem.given]
+boxes = 7
+pens = 56
+[problem.text]
+en = '''{given.boxes} boxes hold {given.pens} pens, the same number in each. Write an equation for n, the pens in one box.'''
+[problem.hints]
+en = ["What does the question give?", "What is it asking for?", "Work it out one step at a time."]
+[problem.solution]
+en = ["Work from what the problem gives.", "The answer is {}."]
+[problem.work]
+en = "Show each step."
+
+[[problem]]
+id = "factors"
+level = "practice"
+form = "missing"
+answer = '2^3 \times 3 \times 7'
+show_as = "math"
+check = '''return primes(given.n);'''
+[problem.given]
+n = 168
+[problem.text]
+en = '''Write {given.n} as a product of prime powers.'''
+[problem.hints]
+en = ["What does the question give?", "What is it asking for?", "Work it out one step at a time."]
+[problem.solution]
+en = ["Work from what the problem gives.", "The answer is {}."]
+[problem.work]
+en = "Show each step."
+
+[[problem]]
+id = "expanded"
+level = "practice"
+form = "backwards"
+answer = '5,000 + 60 + 2'
+check = '''return expanded(given.n);'''
+[problem.given]
+n = 5062
+[problem.text]
+en = '''Write {given.n} in expanded form.'''
+[problem.hints]
+en = ["What does the question give?", "What is it asking for?", "Work it out one step at a time."]
+[problem.solution]
+en = ["Work from what the problem gives.", "The answer is {}."]
+[problem.work]
+en = "Show each step."
+
+[[problem]]
+id = "scientific"
+level = "practice"
+form = "direct"
+answer = '8.4 \times 10^{7}'
+show_as = "math"
+check = '''return F(given.a).mul(given.b);'''
+trap = '''return F(given.a).add(given.b);'''
+[problem.given]
+a = "2.1 × 10^3"
+b = "4 × 10^4"
+[problem.text]
+en = '''Multiply {given.a} by {given.b}. Write the product in scientific notation.'''
+[problem.hints]
+en = ["What does the question give?", "What is it asking for?", "Work it out one step at a time."]
+[problem.solution]
+en = ["Work from what the problem gives.", "The answer is {}."]
+[problem.work]
+en = "Show each step."
+
+[[problem]]
+id = "repeating"
+level = "practice"
+form = "missing"
+answer = '0.\overline{45}'
+check = '''return F(given.top, given.bottom);'''
+[problem.given]
+top = 5
+bottom = 11
+[problem.text]
+en = '''Write {given.top}/{given.bottom} as a decimal.'''
+[problem.hints]
+en = ["What does the question give?", "What is it asking for?", "Work it out one step at a time."]
+[problem.solution]
+en = ["Work from what the problem gives.", "The answer is {}."]
+[problem.work]
+en = "Show each step."
+
+[[problem]]
+id = "time"
+level = "practice"
+form = "backwards"
+answer = '2:05 p.m.'
+check = '''return Time(given.start).add(given.minutes);'''
+trap = '''return Time(given.start).sub(given.minutes);'''
+[problem.given]
+start = "11:40 a.m."
+minutes = 145
+[problem.text]
+en = '''A hike starts at {given.start} and takes {given.minutes} minutes. When does it end?'''
+[problem.hints]
+en = ["What does the question give?", "What is it asking for?", "Work it out one step at a time."]
+[problem.solution]
+en = ["Work from what the problem gives.", "The answer is {}."]
+[problem.work]
+en = "Show each step."
+
+[[problem]]
+id = "amount"
+level = "practice"
+form = "direct"
+answer = '2 h 25 min'
+check = '''return Amount(given.minutes, "min").as("h", "min");'''
+[problem.given]
+minutes = 145
+[problem.text]
+en = '''Write {given.minutes} minutes as hours and minutes.'''
+[problem.hints]
+en = ["What does the question give?", "What is it asking for?", "Work it out one step at a time."]
+[problem.solution]
+en = ["Work from what the problem gives.", "The answer is {}."]
+[problem.work]
+en = "Show each step."
+
+[[problem]]
+id = "remainder"
+level = "practice"
+form = "missing"
+answer = '9 R 3'
+check = '''return divide(given.pens, given.cups);'''
+[problem.given]
+pens = 48
+cups = 5
+[problem.text]
+en = '''{given.pens} pens are shared equally among {given.cups} cups. How many are in each cup, and how many are left over?'''
+[problem.hints]
+en = ["What does the question give?", "What is it asking for?", "Work it out one step at a time."]
+[problem.solution]
+en = ["Work from what the problem gives.", "The answer is {}."]
+[problem.work]
+en = "Show each step."
+
+[[problem]]
+id = "ratio"
+level = "practice"
+form = "backwards"
+answer = '3:4'
+check = '''return Ratio(given.cats, given.dogs).simplest();'''
+trap = '''return Ratio(given.dogs, given.cats).simplest();'''
+[problem.given]
+cats = 18
+dogs = 24
+[problem.text]
+en = '''A shelter has {given.cats} cats and {given.dogs} dogs. Write the ratio of cats to dogs in simplest form.'''
+[problem.hints]
+en = ["What does the question give?", "What is it asking for?", "Work it out one step at a time."]
+[problem.solution]
+en = ["Work from what the problem gives.", "The answer is {}."]
+[problem.work]
+en = "Show each step."
+
+[[problem]]
+id = "groups"
+level = "practice"
+form = "direct"
+answer = 'even: 4, 10; odd: 7, 9, 13'
+check = '''return Groups({ even: given.all.filter(function (n) { return mod(n, 2) === 0; }), odd: given.all.filter(function (n) { return mod(n, 2) === 1; }) });'''
+[problem.given]
+all = [4, 7, 9, 10, 13]
+[problem.text]
+en = '''Sort {given.all} into even and odd numbers.'''
+[problem.hints]
+en = ["What does the question give?", "What is it asking for?", "Work it out one step at a time."]
+[problem.solution]
+en = ["Work from what the problem gives.", "The answer is {}."]
+[problem.work]
+en = "Show each step."
+
+[[problem]]
+id = "matrix"
+level = "practice"
+form = "missing"
+answer = '\begin{bmatrix} 5 & 1 \\ 4 & 6 \end{bmatrix}'
+show_as = "math"
+check = '''return Matrix(figure.table.slice(0, 2)).add(Matrix(figure.table.slice(2)));'''
+figure = { table = [[2, 0], [1, 5], [3, 1], [3, 1]] }
+[problem.text]
+en = '''The table's first two rows are matrix A and its last two are matrix B. Find A + B.'''
+[problem.hints]
+en = ["What does the question give?", "What is it asking for?", "Work it out one step at a time."]
+[problem.solution]
+en = ["Work from what the problem gives.", "The answer is {}."]
+[problem.work]
+en = "Show each step."
+
+[[problem]]
+id = "logic"
+level = "practice"
+form = "backwards"
+answer = '\lnot q \to \lnot p'
+show_as = "math"
+check = '''return Logic(given.said).contrapositive();'''
+trap = '''return Logic(given.said).converse();'''
+[problem.given]
+said = "p → q"
+[problem.text]
+en = '''A rule is written {given.said}. Write its contrapositive.'''
+[problem.hints]
+en = ["What does the question give?", "What is it asking for?", "Work it out one step at a time."]
+[problem.solution]
+en = ["Work from what the problem gives.", "The answer is {}."]
+[problem.work]
+en = "Show each step."
+
+[[problem]]
+id = "words"
+level = "practice"
+form = "direct"
+answer = 'four hundred seven'
+check = '''return words(given.n);'''
+[problem.given]
+n = 407
+[problem.text]
+en = '''Write {given.n} in words.'''
+[problem.hints]
+en = ["What does the question give?", "What is it asking for?", "Work it out one step at a time."]
+[problem.solution]
+en = ["Work from what the problem gives.", "The answer is {}."]
+[problem.work]
+en = "Show each step."
+
+[[problem]]
+id = "roman"
+level = "practice"
+form = "missing"
+answer = 'XXIX'
+check = '''return roman(given.n);'''
+[problem.given]
+n = 29
+[problem.text]
+en = '''Write {given.n} as a Roman numeral.'''
+[problem.hints]
+en = ["What does the question give?", "What is it asking for?", "Work it out one step at a time."]
+[problem.solution]
+en = ["Work from what the problem gives.", "The answer is {}."]
+[problem.work]
+en = "Show each step."
+
+[[problem]]
+id = "median"
+level = "practice"
+form = "backwards"
+answer = '31'
+check = '''return Data(given.laps).median();'''
+[problem.unit]
+en = "seconds"
+[problem.given]
+laps = [12, 31, 105, 8, 64]
+[problem.text]
+en = '''Five runners took {given.laps} seconds. What is the median time?'''
+[problem.hints]
+en = ["What does the question give?", "What is it asking for?", "Work it out one step at a time."]
+[problem.solution]
+en = ["Work from what the problem gives.", "The answer is {}."]
+[problem.work]
+en = "Show each step."
+
+[[problem]]
+id = "quartiles"
+level = "practice"
+form = "direct"
+answer = '6'
+check = '''return Data(given.scores).iqr();'''
+[problem.given]
+scores = [3, 5, 6, 7, 8, 10, 11, 12, 14]
+[problem.text]
+en = '''The scores were {given.scores}. Find the interquartile range.'''
+[problem.hints]
+en = ["What does the question give?", "What is it asking for?", "Work it out one step at a time."]
+[problem.solution]
+en = ["Work from what the problem gives.", "The answer is {}."]
+[problem.work]
+en = "Show each step."
+
+[[problem]]
+id = "choose"
+level = "practice"
+form = "missing"
+answer = '126'
+check = '''return choose(given.n, given.r);'''
+trap = '''return arrange(given.n, given.r);'''
+[problem.given]
+n = 9
+r = 4
+[problem.text]
+en = '''A coach picks {given.r} of {given.n} swimmers for a relay. In how many ways can the group be picked?'''
+[problem.hints]
+en = ["What does the question give?", "What is it asking for?", "Work it out one step at a time."]
+[problem.solution]
+en = ["Work from what the problem gives.", "The answer is {}."]
+[problem.work]
+en = "Show each step."
+
+[[problem]]
+id = "floor"
+level = "practice"
+form = "backwards"
+answer = '8'
+check = '''return floor(F(given.have).div(given.each));'''
+[problem.given]
+have = "0.80"
+each = "0.10"
+[problem.text]
+en = '''A sticker costs ${given.each}. How many stickers can you buy with ${given.have}?'''
+[problem.hints]
+en = ["What does the question give?", "What is it asking for?", "Work it out one step at a time."]
+[problem.solution]
+en = ["Work from what the problem gives.", "The answer is {}."]
+[problem.work]
+en = "Show each step."
+
+[[problem]]
+id = "normal"
+level = "practice"
+form = "direct"
+answer = '0.9332'
+check = '''return rounded(normal(given.mean, given.sd).below(given.x), 0.0001);'''
+[problem.given]
+mean = 50
+sd = 8
+x = 62
+[problem.text]
+en = '''Scores are normal with mean {given.mean} and standard deviation {given.sd}. What share of scores is below {given.x}? Round to four places.'''
+[problem.hints]
+en = ["What does the question give?", "What is it asking for?", "Work it out one step at a time."]
+[problem.solution]
+en = ["Work from what the problem gives.", "The answer is {}."]
+[problem.work]
+en = "Show each step."
+
+[[problem]]
+id = "zeros"
+level = "practice"
+form = "missing"
+answer = '-2.11, 0.25, 1.86'
+check = '''return zeros(P(1, 0, -given.c, given.d), given.low, given.high).map(function (x) { return rounded(x, 0.01); });'''
+[problem.given]
+c = 4
+d = 1
+low = -3
+high = 3
+[problem.text]
+en = '''Find the zeros of \(x^3 - {given.c}x + {given.d}\) between {given.low} and {given.high}, to the nearest hundredth.'''
+[problem.hints]
+en = ["What does the question give?", "What is it asking for?", "Work it out one step at a time."]
+[problem.solution]
+en = ["Work from what the problem gives.", "The answer is {}."]
+[problem.work]
+en = "Show each step."
+
+[[problem]]
+id = "system"
+level = "practice"
+form = "backwards"
+answer = '(2, -1, 3)'
+check = '''return Point(solve(figure.table));'''
+figure = { table = [[1, 1, 1, 4], [2, -1, 1, 8], [1, 2, -1, -3]] }
+[problem.text]
+en = '''Each row of the table is the numbers in front of x, y and z in one equation, and then what they come to. Solve the three equations.'''
+[problem.hints]
+en = ["What does the question give?", "What is it asking for?", "Work it out one step at a time."]
+[problem.solution]
+en = ["Work from what the problem gives.", "The answer is {}."]
+[problem.work]
+en = "Show each step."
+
+[[problem]]
+id = "domain"
+level = "practice"
+form = "direct"
+answer = '[2, 6) \cup (6, \infty)'
+show_as = "math"
+check = '''return Interval(given.from, Infinity, "[)").except(given.hole);'''
+[problem.given]
+from = 2
+hole = 6
+[problem.text]
+en = '''A rule works for every number from {given.from} up, but not for {given.hole}. Write where it works as intervals.'''
+[problem.hints]
+en = ["What does the question give?", "What is it asking for?", "Work it out one step at a time."]
+[problem.solution]
+en = ["Work from what the problem gives.", "The answer is {}."]
+[problem.work]
+en = "Show each step."
+
+[[problem]]
+id = "tables"
+level = "practice"
+form = "missing"
+answer = '8'
+check = '''return Math.ceil(given.guests / given.seats);'''
+trap = '''return Math.floor(given.guests / given.seats);'''
+[problem.given]
+guests = 45
+seats = 6
+[problem.text]
+en = '''{given.guests} guests sit at tables of {given.seats}. How many tables are needed?'''
+[problem.hints]
+en = ["What does the question give?", "What is it asking for?", "Work it out one step at a time."]
+[problem.solution]
+en = ["Work from what the problem gives.", "The answer is {}."]
+[problem.work]
+en = "Show each step."
+
+[[problem]]
+id = "rate"
+level = "practice"
+form = "backwards"
+answer = '9.32%'
+check = '''var monthly = zero(function (i) { return given.pay * (1 - Math.pow(1 + i, -given.months)) / i - given.loan; }, 0.0001, 1); return rounded(monthly * given.year, 0.0001);'''
+[problem.given]
+loan = 2400
+months = 24
+pay = 110
+year = 12
+[problem.text]
+en = '''A loan of ${given.loan} is repaid with {given.months} monthly payments of ${given.pay}. A year has {given.year} months. What yearly rate is charged, to the nearest hundredth of a percent?'''
+[problem.hints]
+en = ["What does the question give?", "What is it asking for?", "Work it out one step at a time."]
+[problem.solution]
+en = ["Work from what the problem gives.", "The answer is {}."]
+[problem.work]
+en = "Show each step."
+
+[[problem]]
+id = "area"
+level = "practice"
+form = "direct"
+answer = '1.099'
+check = '''return rounded(integral(function (x) { return given.top / x; }, given.low, given.high), 0.001);'''
+[problem.given]
+top = 1
+low = 1
+high = 3
+[problem.text]
+en = '''Find the area under \(y = \frac{{given.top}}{x}\) from {given.low} to {given.high}, to three decimal places.'''
+[problem.hints]
+en = ["What does the question give?", "What is it asking for?", "Work it out one step at a time."]
+[problem.solution]
+en = ["Work from what the problem gives.", "The answer is {}."]
+[problem.work]
+en = "Show each step."
+
+[[problem]]
+id = "best"
+level = "practice"
+form = "missing"
+answer = '(4, 3)'
+check = '''return greatest(corners(figure.table), function (p) { return p.x.mul(given.a).add(p.y.mul(given.b)); });'''
+figure = { table = [[1, 1, "<=", 7], [1, 0, "<=", 4], [1, 0, ">=", 0], [0, 1, ">=", 0]] }
+[problem.given]
+a = 5
+b = 4
+[problem.text]
+en = '''Each row of the table is one limit on x and y: the numbers in front of x and y, a sign and a number. At which corner of the region is {given.a}x + {given.b}y greatest?'''
+[problem.hints]
+en = ["What does the question give?", "What is it asking for?", "Work it out one step at a time."]
+[problem.solution]
+en = ["Work from what the problem gives.", "The answer is {}."]
+[problem.work]
+en = "Show each step."
+
+[[problem]]
+id = "fit"
+level = "practice"
+form = "backwards"
+answer = 'y = 1.5x + 2'
+show_as = "math"
+check = '''return Data(given.hours).line(given.pages).equation();'''
+[problem.given]
+hours = [0, 2, 4, 6]
+pages = [2, 5, 8, 11]
+[problem.text]
+en = '''Hours read: {given.hours}. Pages left to mark: {given.pages}. Write the line of best fit, with x for the hours.'''
+[problem.hints]
+en = ["What does the question give?", "What is it asking for?", "Work it out one step at a time."]
+[problem.solution]
+en = ["Work from what the problem gives.", "The answer is {}."]
+[problem.work]
+en = "Show each step."
+
+[[problem]]
+id = "truth"
+level = "practice"
+form = "direct"
+answer = 'T, T, T, F'
+check = '''return Logic(given.said).table();'''
+trap = '''return Logic(given.said.split(' or ').join(' and ')).table();'''
+[problem.given]
+said = "p or q"
+[problem.text]
+en = '''Fill in the last column of the truth table for {given.said}, from the top row down.'''
+[problem.hints]
+en = ["What does the question give?", "What is it asking for?", "Work it out one step at a time."]
+[problem.solution]
+en = ["Work from what the problem gives.", "The answer is {}."]
+[problem.work]
+en = "Show each step."
+
+[[problem]]
+id = "tscore"
+level = "practice"
+form = "missing"
+answer = '0.036'
+check = '''return rounded(tDist(given.df).beyond(given.t), 0.001);'''
+[problem.given]
+t = "2.25"
+df = 20
+[problem.text]
+en = '''A test gives t = {given.t} with {given.df} degrees of freedom. Find the two-sided p-value to three decimal places.'''
+[problem.hints]
+en = ["What does the question give?", "What is it asking for?", "Work it out one step at a time."]
+[problem.solution]
+en = ["Work from what the problem gives.", "The answer is {}."]
+[problem.work]
+en = "Show each step."
+
+[[problem]]
+id = "paths"
+level = "practice"
+form = "backwards"
+answer = 'A, B, C, D'
+check = '''return Ordered(Network(given.paths).shortest("A", "D").path);'''
+trap = '''return Ordered(Network(given.paths).shortest("A", "E").path);'''
+[problem.given]
+paths = ["AB 30", "AC 45", "BC 10", "BD 60", "CD 40", "DE 25", "CE 70"]
+[problem.text]
+en = '''Trails in a park and their lengths in meters: {given.paths}. Which places does the shortest walk from A to D pass, in order?'''
+[problem.hints]
+en = ["What does the question give?", "What is it asking for?", "Work it out one step at a time."]
+[problem.solution]
+en = ["Work from what the problem gives.", "The answer is {}."]
+[problem.work]
+en = "Show each step."
+
+[[problem]]
+id = "seats"
+level = "practice"
+form = "direct"
+answer = '15, 2, 2, 1'
+check = '''return apportion(given.people, given.seats, "hamilton");'''
+trap = '''return apportion(given.people, given.seats, "jefferson");'''
+[problem.given]
+people = [7270, 1230, 820, 680]
+seats = 20
+[problem.text]
+en = '''Four towns have {given.people} people. They share {given.seats} seats on a council by Hamilton's method. How many seats does each town get, in order?'''
+[problem.hints]
+en = ["What does the question give?", "What is it asking for?", "Work it out one step at a time."]
+[problem.solution]
+en = ["Work from what the problem gives.", "The answer is {}."]
+[problem.work]
+en = "Show each step."
+
+[[problem]]
+id = "vote"
+level = "practice"
+form = "missing"
+answer = 'D'
+check = '''return Election(given.ballots).runoff();'''
+trap = '''return Election(given.ballots).plurality();'''
+[problem.given]
+ballots = ["9 ACBD", "7 BCDA", "6 DCBA", "5 CDBA"]
+[problem.text]
+en = '''A club votes on four names for its robot. The ballots, each with how many members chose that order: {given.ballots}. Which name wins when the name with the fewest first places is dropped, round after round?'''
+[problem.hints]
+en = ["What does the question give?", "What is it asking for?", "Work it out one step at a time."]
+[problem.solution]
+en = ["Work from what the problem gives.", "The answer is {}."]
+[problem.work]
+en = "Show each step."
+
+[[problem]]
+id = "jobs"
+level = "practice"
+form = "backwards"
+answer = '10'
+check = '''return Schedule(given.jobs).length();'''
+[problem.given]
+jobs = ["A 3", "B 2 A", "C 4 A", "D 1 B C", "E 2 D"]
+[problem.text]
+en = '''A float is built in five jobs. Each is listed with its hours and then the jobs that must be done first: {given.jobs}. What is the least number of hours the float can take?'''
+[problem.hints]
+en = ["What does the question give?", "What is it asking for?", "Work it out one step at a time."]
+[problem.solution]
+en = ["Work from what the problem gives.", "The answer is {}."]
+[problem.work]
+en = "Show each step."

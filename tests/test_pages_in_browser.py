@@ -6,6 +6,7 @@ chrome-headless-shell from tools/get_chrome.py, or KIT_CHROME. Without one they 
 commit cannot go through with its browser tests quietly skipped.
 """
 import functools
+import html
 import http.server
 import re
 import socketserver
@@ -109,6 +110,11 @@ def server(tmp_path_factory):
     (folder / "own").mkdir()
     for where in (folder, folder / "own"):
         (where / "shadowed.html").write_text(build_page.build(guide / "shadowed.toml"), encoding="utf-8")
+    # Answers that are more than a number (a point, a set, an interval, a time, a matrix) and standard methods, served
+    # the same two ways.
+    (guide / "answers.toml").write_text((ROOT / "tests" / "fixtures" / "answers_pack.toml").read_text(encoding="utf-8"), encoding="utf-8")
+    for where in (folder, folder / "own"):
+        (where / "answers.html").write_text(build_page.build(guide / "answers.toml"), encoding="utf-8")
     # Every picture a worksheet can draw, with a script added that measures them once they are drawn.
     (guide / "pictures.toml").write_text(picture_pack(), encoding="utf-8")
     (folder / "pictures.html").write_text(build_page.build(guide / "pictures.toml").replace("</body>", MEASURE + "</body>"), encoding="utf-8")
@@ -273,9 +279,9 @@ return sum;""")
 
 
 def hands_back(answer):
-    """A check for a problem that is here only for its picture to be measured: it hands the answer back. A whole
-    number is marked as known, since the problem's few words do not state it and the page would say to look again."""
-    written = f"String(known({answer}))" if re.fullmatch(r"\d+", str(answer)) else f"'{answer}'"
+    """A check for a problem that is here only for its picture to be measured: it hands the answer back, marked as
+    known, since the problem's few words do not state its numbers and the page would say to look again."""
+    written = f"String(known({answer}))" if re.fullmatch(r"\d+", str(answer)) else f"known('{answer}')"
     return f"""check = "return {written}.split(', ').join(', ');\""""
 
 
@@ -657,6 +663,39 @@ def test_a_check_may_name_its_own_things_after_helpers_wherever_the_page_runs_it
         assert "By the end of the first row there are 4 seats" in key and "Answer: 12 seats" in key, (path, key[:800])
         checks = dom.split('id="kit-checks"')[1].split("</ul>")[0]
         assert re.search(r'<li class="ok"><b>example</b>[^<]*confirmed', checks), (path, checks[:300])      # the check with the names
+
+
+def test_answers_with_a_structure_are_confirmed_and_printed_wherever_the_page_runs_its_checks(server):
+    # A point, a set, an inequality, an equation, a time, a matrix and the rest: each check builds the answer as what
+    # it is, and the same answers come out where the page runs the checks itself and where the interpreter does.
+    for path, how in (("own/answers.html", "native"), ("answers.html", "sval")):
+        attributes, errors, dom = open_page(f"{server}/{path}#key")
+        assert errors == [], (path, errors)
+        assert attributes.get("checked-with") == how and attributes.get("checks") == "ok" and attributes.get("typeset") == "done", (path, attributes)
+        key = dom.split('id="kit-key"')[1].split('id="kit-panel-checks"')[0]
+        typeset = [html.unescape(source) for source in re.findall(r'data-tex="([^"]*)"', key)]
+        # What is stated as math is typeset as the pack states it, and so is what each gap gives.
+        for answer in (r"\left(\frac{1}{2}, 4\right)", r"\{1, 2, 4, 5, 8\}", r"x \ge \frac{7}{2}", r"(-\infty, -3) \cup (3, \infty)", "y = 2x - 3",
+                       r"2^3 \times 3 \times 7", r"8.4 \times 10^{7}", r"0.\overline{45}", r"\begin{bmatrix} 5 & 1 \\ 4 & 6 \end{bmatrix}",
+                       r"\lnot q \to \lnot p", r"(5, 6)", r"\{2\}", r"x \le \frac{7}{2}", r"y = \frac{5}{4}x - \frac{9}{4}", r"4.21 \times 10^{4}", r"q \to p"):
+            assert answer in typeset, (path, answer, typeset)
+        assert "merror" not in key and "data-mjx-error" not in key, path
+        # What is stated in words is printed as it is written.
+        words = printed(key)
+        for answer in ("Answer: {HH, HT, TH, TT}", "Answer: 7 × n = 56", "The gap gives: 7 + n = 56", "Answer: 5,000 + 60 + 2", "Answer: 2:05 p.m.",
+                       "The gap gives: 9:15 a.m.", "Answer: 2 h 25 min", "Answer: 9 R 3", "Answer: 3:4", "The gap gives: 4:3",
+                       "Answer: even: 4, 10; odd: 7, 9, 13", "Answer: four hundred seven", "Answer: XXIX", "Answer: 31 seconds", "Answer: 6",
+                       "Answer: 126", "The gap gives: 3024", "Answer: 8", "Answer: 0.9332", "Answer: -2.11, 0.25, 1.86", "Answer: (2, -1, 3)",
+                       # A set of data and a network are each given as one list, printed whole in the problem's words.
+                       "Five runners took 12, 31, 105, 8, 64 seconds.", "lengths in meters: AB 30, AC 45, BC 10, BD 60, CD 40, DE 25, CE 70.",
+                       "Answer: A, B, C, D", "The gap gives: A, B, C, D, E", "Answer: 15, 2, 2, 1", "The gap gives: 16, 2, 1, 1", "Answer: D",
+                       "Answer: 10"):
+            assert answer in words, (path, answer, words[:3000])
+        checks = dom.split('id="kit-checks"')[1].split("</ul>")[0]
+        assert checks.count('<li class="ok">') == 40 and "Look again" not in checks, (path, checks[:1500])
+        # In the list of checks a gap's answer is read as plain words, not as LaTeX.
+        for gap in ("the gap gives (5, 6)<", "the gap gives {2}<", "the gap gives x ≤ 7/2<", "the gap gives q → p<", "the gap gives 4.21 × 10^4<"):
+            assert gap in checks, (path, gap, checks[:1500])
 
 
 def test_every_picture_the_guide_shows_is_drawn_whole_with_no_word_cut_by_its_edge(server):

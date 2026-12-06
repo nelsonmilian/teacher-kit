@@ -578,6 +578,8 @@ Anything that is not a number, a polynomial or a plain list is text, compared ch
 
 *Confirmed · most sheets on the topic · 5-12 · found by: grades 3 to 5, grades 6 and 7, grade 8 and high-school number, high-school algebra, high-school geometry, high-school calculus, answer forms*
 
+**Fixed on 2026-12-05, after the audit.** `Point(1, 2)` and `Vector(4, 1)` are answers. A stated `(1/2, 3)`, `(0.5, 3)` and `\left(\frac{1}{2}, 3\right)` are the same point, `(3, 1/2)` is another, and several points are stated in any order. They give `.midpoint`, `.distance` (exact), `.slope`, `.add`, `.dot` and `.length()`.
+
 No point or tuple type. The check joins '(' + x + ', ' + y + ')', compared letter for letter; fractions print flat as 7/2 unless built with an undocumented P(v).tex(); (x, y) as a list is unordered. Piecewise definitions likewise only text.
 
 **After the attempt to disprove it:** Accurate. Two additions: (1) a point returned as a list is order-free, so the swapped point (3, 1/2) is accepted for the midpoint (1/2, 3), which passes when wrong; (2) a string answer bypasses all LaTeX normalising, so (\\frac{1}{2}, 3) vs \\left(\\frac{1}{2}, 3\\right) and a missing space after the comma are refused, even though they typeset the same.
@@ -593,6 +595,8 @@ No point or tuple type. The check joins '(' + x + ', ' + y + ')', compared lette
 ### G26. Answers that are sets
 
 *Confirmed · most sheets on the topic · 6-12 · found by: grade 8 and high-school number, high-school data and probability, high-school finance, logic and discrete, answer forms*
+
+**Fixed on 2026-12-05, after the audit.** `SetOf([...])` is an answer, stated in any order with its braces: `{3, 1, 2}`, `\{1, 2, 3\}`, `∅`. It takes numbers, words and sets, and gives `.union`, `.intersect`, `.minus` and `.subsets()`.
 
 Braces are refused; a list prints without them; text needs exact element order and spacing; the empty set is an error.
 
@@ -610,6 +614,8 @@ Braces are refused; a list prints without them; text needs exact element order a
 
 *Confirmed · most sheets on the topic · 8-12 · found by: grade 8 and high-school number, high-school data and probability, answer forms*
 
+**Fixed on 2026-12-05, after the audit.** `"scientific"` is a form. A check returns the number, and the stated `1.6 \times 10^{8}` or `1.6 × 10^8` is read as it, checked by value and printed that way. A given in scientific notation is typeset in the problem's words. `scientific(x)` gives the mantissa and the power.
+
 No show\_as for it; mantissas come out as 21/5, tiny values print as long decimals and huge ones as 25-digit strings; a stated 7.15 × 10^-8 is refused.
 
 **After the attempt to disprove it:** Accurate. Also, because the hand-built form is a string, LaTeX spellings that typeset identically (10^8 vs 10^{8}) are refused.
@@ -625,6 +631,8 @@ No show\_as for it; mantissas come out as 21/5, tiny values print as long decima
 ### G57. Matrices
 
 *Confirmed · most sheets on the topic · high school · found by: grade 8 and high-school number, answer forms*
+
+**Fixed on 2026-12-05, after the audit.** `Matrix(rows)` is an answer with `.add`, `.sub`, `.mul`, `.transpose()`, `.det()` and `.inverse()`, all exact. It is stated as `bmatrix`, `pmatrix` or nested brackets, and compared entry by entry by value.
 
 No matrix type; nested lists refused; multiplication, inverse and elimination by hand; a bmatrix string by hand, or a flat list in any order.
 
@@ -642,6 +650,8 @@ No matrix type; nested lists refused; multiplication, inverse and elimination by
 
 *Confirmed · most sheets on the topic · 1-6 · found by: pre-K to grade 2, grades 3 to 5, answer forms*
 
+**Fixed on 2026-12-05, after the audit.** `Time("11:35 a.m.").add(95)` is a time of day, matched however a.m. and p.m. are written, and drawn on the key's clock. `Amount(205, "min").as("h", "min")` is 3 h 25 min, matched under any of a unit's names in English and Spanish. `divide(23, 3)` is 7 R 2. Left: a problem states one answer for both languages of a pack, which is part 6.
+
 No time or compound-unit type: parse, add, wrap at 12, a.m./p.m., padding, '3 ft 5 in', '7 R 2' by hand with known(60)/known(12); text compared exactly; the key clock refuses a.m./p.m.
 
 **After the attempt to disprove it:** Accurate. Text is compared trimmed and lowercased, so "P.M." matches "p.m.", but "PM" vs "p.m." and "R2" vs "R 2" do not. In a two-language pack the answer is one string, so "p.m." cannot also be the Spanish "p. m.".
@@ -657,6 +667,8 @@ No time or compound-unit type: parse, add, wrap at 12, a.m./p.m., padding, '3 ft
 ### G02. Equation or expression that models a situation
 
 *Holds in part · most sheets on the topic · 3-5 · found by: grades 3 to 5*
+
+**Fixed on 2026-12-05, after the audit.** `Equation(Product(given.bags, "n"), given.apples)` is the equation 6 × n = 48. A stated `n × 6 = 48`, `6n = 48` or `48 ÷ n = 6` matches, and `6 + n = 48` does not. `Sum`, `Product`, `Difference` and `Quotient` match an expression by how it is put together.
 
 Write an equation with a letter, an expression for words, the distributive form, parentheses. The check can only paste the text together, so nothing verifies it models the words, and equivalent forms are refused.
 
@@ -674,6 +686,8 @@ Write an equation with a letter, an expression for words, the distributive form,
 
 *Holds in part · most sheets on the topic · high school · found by: high-school finance, logic and discrete*
 
+**Fixed on 2026-12-05, after the audit.** `Logic("p -> q").contrapositive()` is a statement in logic, matched whatever its signs (`\lnot`, `\neg`, `~`, `not`), with `.converse()`, `.inverse()`, `.not()`, `.table()` and `.equivalent()`. `Equation("a_n", P("a_{n-1}").add(4))` is a recursive rule, and an interval matches set-builder notation. Left: a rule with a letter in a power, such as a_n = 3 · 2^(n - 1), and one defined in pieces, which are part 1.
+
 No type; a literal is refused, gluing pieces passes without deriving anything, and equivalent notation (\\rightarrow, \\lnot, parts swapped) is refused.
 
 **After the attempt to disprove it:** There is no type for logic, sets or recurrences, so these answers are text compared character for character (only trimmed and lower-cased, and even spacing counts). For logic formulas the claim holds in full: a literal is refused, any glued string passes even when wrong (the converse passed as the contrapositive), and notation variants are refused. For recursive formulas and set-builder sets of linear inequalities, 'without deriving anything' is too strong. The numbers inside, and the direction of the inequality, can be worked out in a short check (d = b - a, boundary = (c - b)/a). What remains: the form is a hand-written template, variants and spacing are refused, and a glued fraction prints as 7/3 instead of \\frac{7}{3}.
@@ -689,6 +703,8 @@ No type; a literal is refused, gluing pieces passes without deriving anything, a
 ### G24. Inequality and interval answers (domain, range, increasing intervals, third side, confidence intervals)
 
 *Holds in part · most sheets on the topic · 6-12 · found by: grades 6 and 7, grade 8 and high-school number, high-school algebra, high-school functions and trigonometry, high-school geometry, high-school data and probability, high-school calculus, answer forms*
+
+**Fixed on 2026-12-05, after the audit.** `Interval(low, high, ends)` and `poly.where(">=", value)` are answers. An inequality, an interval, a union and set-builder notation that say the same thing all match: `x >= 5/3`, `x \ge \frac{5}{3}`, `[5/3, ∞)`. Inequalities of the first and second degree are solved, and intervals join, meet and leave numbers out.
 
 No interval or inequality type. The check hand-builds text, flips signs by hand, cannot write \\frac, and compares verbatim, so interval vs inequality form, \\geq vs \\ge, brackets for a two-number interval are refused; nothing works out the region.
 
@@ -706,6 +722,8 @@ No interval or inequality type. The check hand-builds text, flips signs by hand,
 
 *Holds in part · most sheets on the topic · 6-8 · found by: grades 6 and 7, grade 8 and high-school number, answer forms*
 
+**Fixed on 2026-12-05, after the audit.** `"repeating"` is a form: a check returns the fraction and the stated `0.\overline{27}` is read as it and printed with its bar. A percent with no exact decimal is stated `33 1/3%`.
+
 Decimal and percent forms refuse non-terminating values; no bar notation; a stated 0.\\overline{18} never equals 2/11.
 
 **After the attempt to disprove it:** The repeating-decimal half holds in full: no bar notation, and a long-division algorithm must be hand-written. The fractional-percent half is narrower: 33 1/3 percent can be checked as a number and printed as 33⅓ % via show\_as mixed with unit "%" (or "percent"). Only show\_as percent refuses it, and the unit adds a space before %.
@@ -721,6 +739,8 @@ Decimal and percent forms refuse non-terminating values; no bar notation; a stat
 ### G52. Equations as answers (lines in any form, circles, conics, tangent lines, asymptotes, x = 7)
 
 *Holds in part · most sheets on the topic · 6-12 · found by: grades 6 and 7, grade 8 and high-school number, high-school algebra, high-school geometry, high-school calculus, answer forms*
+
+**Fixed on 2026-12-05, after the audit.** `Equation(left, right)` and `Line(point, point or slope)` are answers. Any equation that says the same thing of its letters matches, so the pack states the form the problem asks for: `x + 2y = 6` or `y = -\frac{1}{2}x + 3`, a circle or a conic expanded or not, `x = 7`. `.standard()`, `.solvedFor("y")` and `.meets(other)` rewrite and cross lines. Left: an equation with a function in it, such as y = 2 sin x, which is part 1.
 
 No equation type; P gives one side and expands (no (x - h)^2). Each check hand-formats y =, signs, zeros, gcd for standard form, compared verbatim; one form only.
 
@@ -738,6 +758,8 @@ No equation type; P gives one side and expands (no (x - h)^2). Each check hand-f
 
 *Holds in part · most sheets on the topic · K-5 · found by: pre-K to grade 2, grades 3 to 5, answer forms*
 
+**Fixed on 2026-12-05, after the audit.** `words(325)` is three hundred twenty-five and `words(325, "es")` is trescientos veinticinco; `ordinal(3)` is third; `number("forty-six")` is 46. A stated answer matches with or without its hyphens and its "and". Left: a problem states one answer for both languages of a pack, which is part 6.
+
 No helper; each check carries word tables (per language), and reading words back trips look on every table value; F writes 0.04 as 1/25.
 
 **After the attempt to disprove it:** Converting to and from words in one language is a 3-line check with word lists indexed by position: no look, clean in both runtimes. 0.04 prints as 0.04 with show\_as = "decimal". The real gap: answer is one string and the check has no language, so in a two-language pack a words answer (or any text answer that differs by language) cannot be given in both languages. pack\_file also accepts an {en, es} answer table without complaint and turns it into its Python text, which then fails.
@@ -753,6 +775,8 @@ No helper; each check carries word tables (per language), and reading words back
 ### G36. Numeric expressions left unevaluated (power form, prime factorization, exponent notation, expanded form)
 
 *Confirmed · common · 1-8 · found by: pre-K to grade 2, grades 3 to 5, grades 6 and 7, answer forms*
+
+**Fixed on 2026-12-05, after the audit.** `Power(10, 3)`, `primes(360)` and `expanded(3425)` are answers left unworked, matched in any order of their parts and never by their value: `2^3 \times 3^2 \times 5`, `3,000 + 400 + 20 + 5`.
 
 No type for an unevaluated numeric expression: 10^3 prints 1000, 10 + 4 becomes 14. The check carries the algorithm and builds LaTeX compared character for character (2^5 vs 2^{5}).
 
@@ -770,6 +794,8 @@ No type for an unevaluated numeric expression: 10^3 prints 1000, 10 + 4 becomes 
 
 *Holds in part · occasional · K-5, high school · found by: critic, by task*
 
+**Fixed on 2026-12-05, after the audit.** `Groups({ even: [...], odd: [...] })` and `Groups([[1, 4], [2, 5]])` are answers, matched in any order of the groups and of what is in each. `SetOf(list).subsets()` is a power set.
+
 A check cannot return a list of lists. The only way is text the check joins ("2, 3, 5; 4, 6"), compared character for character, so the same groups in another order are refused. A power set's empty subset is an error. (G26 covers sets of single elements, not groups of groups.)
 
 **After the attempt to disprove it:** A check cannot return a list of lists, but it can return a list of strings, one per group, each in brackets or braces, such as "primes (2, 3, 5)" or "{1, 4, 7}". The groups then match in any order, and the empty set ("{}" or "∅") works. What stays wrong: - Within a group, order and spacing are compared as plain text, so {5, 3, 2} is not {2, 3, 5}. - Groups left without brackets are refused with a note that looks identical to the answer. - Groups of math items need the check to write the LaTeX by hand. - None of this is in pack-format.md.
@@ -785,6 +811,8 @@ A check cannot return a list of lists. The only way is text the check joins ("2,
 ### G46. Ratios a:b
 
 *Holds in part · occasional · 6-12 · found by: grades 6 and 7, high-school geometry, answer forms*
+
+**Fixed on 2026-12-05, after the audit.** `Ratio(12, 20)` is an answer, with `.simplest()`, `.times(k)`, `.total()` and `.share(whole)`. It is stated `3:5`, `3 to 5` or `3/5` and compared part by part, so `6:10` is not `3:5`.
 
 No ratio form: '2:3' is text compared letter for letter; '2 : 3' refused; a ratio 12:20 prints reduced.
 
@@ -802,6 +830,8 @@ No ratio form: '2:3' is text compared letter for letter; '2 : 3' refused; a rati
 
 *Holds in part · occasional · 4-12 · found by: high-school finance, logic and discrete, answer forms*
 
+**Fixed on 2026-12-05, after the audit.** The fix to L02 covers this: text a check returns is compared as text, so with `show_as = "text"` a numeral such as `101101` prints as written, with no commas and with its leading zeros.
+
 An all-digit answer is parsed as a number even with show\_as text.
 
 **After the attempt to disprove it:** What holds: any all-digit answer, with show\_as text, integer or math, is read as a number. The key prints thousands commas once it reaches 10000 (101,101) and drops leading zeros. The comparison drops them too, so a stated '110' passes against a check giving '0110', with no warning. This also hits any digit-string answer such as a code or a fixed-width bit pattern. What does not hold: the problem kind is not uncovered. The usual subscript form ('101101\_2', show\_as math, with the check appending '\_' + base) checks and prints cleanly, leading zeros included.
@@ -815,6 +845,8 @@ An all-digit answer is parsed as a number even with show\_as text.
 ### G78. Roman numerals
 
 *Holds in part · rare · 3-5 · found by: grades 3 to 5, answer forms*
+
+**Fixed on 2026-12-05, after the audit.** `roman(29)` is XXIX and `roman("XXIX")` is 29, from 1 to 3,999. A numeral not written the usual way is refused.
 
 No conversion; each check carries a table with known() on every value (UK years 3-5).
 
@@ -950,6 +982,8 @@ These can be worked out today, but each check has to carry the method itself, wr
 
 *Confirmed · most sheets on the topic · high school · found by: grade 8 and high-school number, high-school algebra*
 
+**Fixed on 2026-12-05, after the audit.** `solve(rows)` solves equations of the first degree exactly, each row the numbers in front of the letters and what they come to. `corners(rows)` gives the corners of a region of inequalities as points, and `greatest(list, by)` picks the best.
+
 No solver; Gauss-Jordan and vertex enumeration with constraints typed twice live in each check; loop bounds trip look.
 
 **After the attempt to disprove it:** There is no solver. A 3×3 system needs a hand-written determinant (Cramer's rule, about 4 lines) or Gauss-Jordan in the check. An LP needs hand vertex enumeration with a feasibility filter (about 7 lines). Answers such as (2, -1, 3) or '34 at (6, 4)' are text compared as written. A look from a loop bound is avoidable (.length or .map) and is not part of the gap.
@@ -965,6 +999,8 @@ No solver; Gauss-Jordan and vertex enumeration with constraints typed twice live
 ### G59. Normal-distribution probabilities and percentiles
 
 *Confirmed · most sheets on the topic · high school · found by: high-school data and probability*
+
+**Fixed on 2026-12-05, after the audit.** `normal(mean, sd)` gives `.below(x)`, `.above(x)`, `.between(a, b)` and `.cutoff(area)`, to the places of a printed table once rounded. Left: a picture of the curve, which is part 8.
 
 No erf or distribution function; each check carries a series and bisection; the usual approximation trips seven look warnings.
 
@@ -982,6 +1018,8 @@ No erf or distribution function; each check carries a series and bisection; the 
 
 *Holds in part · most sheets on the topic · 4-12 · found by: grades 6 and 7, high-school data and probability, pictures*
 
+**Fixed on 2026-12-05, after the audit.** `Data(list)` gives the mean, median, mode, range, quartiles, IQR, five-number summary, outliers, MAD, variance and standard deviation exactly, the line of best fit and r. `sd` and `variance` ask which kind, sample or population. A given can be a list, so the data is typed once. `sort()` with nothing in its brackets is refused. Left: a box plot on the key is not compared with its data, which is part 9.
+
 Every measure past the mean is hand sort-and-index or normal equations (3-12 lines); quartile convention not tied to box\_plot; default .sort() orders as text and a wrong median checks out.
 
 **After the attempt to disprove it:** There are no statistics helpers, but each measure is 1-4 lines and runs clean. What holds: (a) the default .sort() orders numbers as text and a wrong median checks; (b) a box plot on the key is five numbers typed by hand that nothing compares with the data or the check's quartiles; (c) regression equations cannot be stated or printed with decimal coefficients as math, because P writes fractions. The claimed 621 ms in sval was not reproduced (25 ms).
@@ -997,6 +1035,8 @@ Every measure past the mean is hand sort-and-index or normal equations (3-12 lin
 ### G60. Counting: factorial, nPr, nCr
 
 *Holds in part · most sheets on the topic · high school · found by: high-school data and probability*
+
+**Fixed on 2026-12-05, after the audit.** `factorial(n)`, `arrange(n, r)` and `choose(n, r)` are exact however large, and `binomial(n, p)` gives exact probabilities.
 
 No helper; the obvious plain-number factorial is refused (155117519.99999997) or silently wrong for large n.
 
@@ -1014,6 +1054,8 @@ No helper; the obvious plain-number factorial is refused (155117519.99999997) or
 
 *Holds in part · most sheets on the topic · high school · found by: high-school finance, logic and discrete*
 
+**Fixed on 2026-12-05, after the audit.** `Network(roads)` gives the shortest tree, the shortest way, the fewest colours and each place's degree. `Schedule(jobs)` gives the least time and the critical path. `packed(sizes, room)` packs bins four ways. `Election(ballots)` counts by plurality, Borda, runoff, pairwise and Condorcet. `apportion` shares seats by five methods, and `power` gives the Banzhaf and Shapley-Shubik indexes. A network, a schedule and a set of ballots are each given as a list, so the problem states their numbers. Where two answers are equally right, the helper refuses.
+
 Each takes 5-15 lines per check; numbering vertices trips look; quota floors need BigInt.
 
 **After the attempt to disprove it:** Holds: there are no helpers, so each check hand-writes the algorithm the student is learning (2-4 lines in my tests). Inaccurate: 5-15 lines (2-4 sufficed). Numbering vertices need not cause look: letter names or index brackets avoid it. Quota floors do not need BigInt: Math.floor(p \* seats / total) and p \* seats % total are exact. A network can be drawn with scene, by hand, and its key marks are unchecked.
@@ -1029,6 +1071,8 @@ Each takes 5-15 lines per check; numbering vertices trips look; quota floors nee
 ### G68. Numeric equation solving (approximate zeros, intersections, rates such as APR and IRR)
 
 *Confirmed · common · high school · found by: high-school algebra, high-school functions and trigonometry, high-school finance, logic and discrete, high-school calculus*
+
+**Fixed on 2026-12-05, after the audit.** `zero(f, low, high)` and `zeros(f, low, high)` find where a function or a polynomial is zero, to be rounded by the check. A rate such as an APR is the zero of what the payments come to.
 
 roots() refuses irreducible cubics and there is no root finder; P refuses decimal coefficients; each check carries bisection whose iteration counts trip look.
 
@@ -1046,6 +1090,8 @@ roots() refuses irreducible cubics and there is no root finder; P refuses decima
 
 *Holds in part · common · high school (AP Statistics, IB) · found by: critic, other curricula*
 
+**Fixed on 2026-12-05, after the audit.** `tDist(df)`, `chiSquare(df)` and `fDist(df1, df2)` give the same areas and cutoffs as `normal`, and `.beyond(x)` is both tails.
+
 P-values and critical values for t, chi-square or F tests need the distribution's area. The kit has no such function, so each check carries its own integrator or series, and its constants trip look. G59 covers only the normal distribution.
 
 **After the attempt to disprove it:** The kit has no t, chi-square or F distribution function (CDF or inverse). A check can work out a p-value or critical value for integer df in 3 to 6 lines of closed-form code (t: arctan plus a finite cosine sum; chi-square: a Poisson sum for even df, an erf series for odd df). It runs clean with no look if loop bounds are written as 100 rather than 1e-12. But the formula is hand-written in every check, nothing verifies it, and it grows for critical values (bisection) and for F.
@@ -1061,6 +1107,8 @@ P-values and critical values for t, chi-square or F tests need the distribution'
 ### G67. No way inside a check to write a number in a built answer (tex, show, decimal)
 
 *Holds in part · common · 3-12 · found by: grades 3 to 5, grades 6 and 7, grade 8 and high-school number, high-school data and probability*
+
+**Fixed on 2026-12-05, after the audit.** `show(x, form)` and `tex(x)` write a number inside text a check builds, as the key would print it, and a fraction has `.show(form)` and `.tex()`. Text that is math matches however its signs are spelled.
 
 Checks have no tex() or show(); F prints 5/3; toNumber() leaks float noise. Every compound text answer formats numbers and signs by hand; joining a list loses decimal and comma formatting.
 
@@ -1078,6 +1126,8 @@ Checks have no tex() or show(); F prints 5/3; toNumber() leaks float noise. Ever
 
 *Holds in part · common · high school · found by: high-school calculus*
 
+**Fixed on 2026-12-05, after the audit.** `integral(f, low, high)`, `minimum`, `maximum` and `derivative(f, at)` work on a function or a polynomial, to be rounded. A polynomial also has `.derivative()`, `.antiderivative()` and `.integral(a, b)`, exact.
+
 No integrator or minimiser; Simpson's 4, ternary search's 3 and loop counts trip look; 100,000 steps take 8 s in the page interpreter.
 
 **After the attempt to disprove it:** There is no integrator, minimiser, derivative or antiderivative helper, so each check carries a short numeric loop of 2-4 statements. The kit does not judge whether that method's error is small enough for the rounding asked: rounded() guards only float noise near a half. Not true: look is not forced (midpoint n = 1000, Simpson weights written 2\*(1 + i%2) with known(3), a bisection minimiser with power-of-ten widths), and n = 1000 is fast in sval.
@@ -1093,6 +1143,8 @@ No integrator or minimiser; Simpson's 4, ternary search's 3 and loop counts trip
 ### G71. Coordinate-geometry building blocks (distance, slope, parallel and perpendicular, intersection, area from corners)
 
 *Holds in part · common · 6-12 · found by: high-school geometry, pictures*
+
+**Fixed on 2026-12-05, after the audit.** A point gives distance, midpoint and slope exactly, `Line` builds a line through two points or with a slope, `.meets` crosses two lines, and `area(points)` is the area inside corners. Left: naming a quadrilateral from its corners, which is G66.
 
 No point type or helpers; each check writes d2(), sl(), a shoelace loop and branches.
 
@@ -1110,6 +1162,8 @@ No point type or helpers; each check writes d2(), sl(), a shoelace loop and bran
 
 *Holds in part · common · 4-12 · found by: high-school finance, logic and discrete*
 
+**Fixed on 2026-12-05, after the audit.** `floor`, `ceil` and `mod` are exact on fractions, and `rounded(x, to, "up")` or `"down"` rounds one way. `Math.floor`, `Math.ceil` and `Math.round` refuse a decimal the computer worked out that lies too near the line to call.
+
 rounded() rounds to nearest only and F has no floor or ceiling; Math.floor on floats is accepted as exact; -17 % 5 gives -2.
 
 **After the attempt to disprove it:** There is no floor, ceiling, whole-number division or mod helper, and rounded() rounds to nearest only. Still, a one-line check gets floor or ceiling exactly in both runtimes, through F's toNumber() or BigInt q.n / q.d. Neither is documented for checks. What actually holds: (1) the natural check Math.floor(given.a / given.b) on decimal givens quietly gives 6 for 0.70/0.10, and a pack stating 6 passes with no warning; (2) JavaScript's % gives -2 for -17 % 5, so the ((a % b) + b) % b idiom is needed; (3) the BigInt workaround written with a literal such as 1n fails in the page interpreter.
@@ -1125,6 +1179,8 @@ rounded() rounds to nearest only and F has no floor or ceiling; Math.floor on fl
 ### G77. Constants that belong to a formula trip look (b^2 - 4ac, Simpson's 4, sphere's 4/3)
 
 *Holds in part · occasional · high school · found by: high-school algebra, high-school calculus, answer forms*
+
+**Fixed on 2026-12-05, after the audit.** `known( )` marks everything written inside its brackets, so `known(F(4, 3))` marks both numbers of a formula's constant, and a fact marked once is known wherever the check writes it again.
 
 Formula constants count as unstated; only known(), meant for world facts, clears them, and known(F(4, 3)) still warns.
 
@@ -3140,6 +3196,8 @@ The guide says never let a picture give the answer away ('?' where asked). Nothi
 
 *Holds in part · common · 6-12 · found by: grades 6 and 7, high-school data and probability, high-school finance, logic and discrete*
 
+**Fixed on 2026-12-05, after the audit.** A given can be a list of up to 60 values: `times = [9, 72, 105]`. The text prints it whole, the check reads the list, and each value counts as stated. The guide says so.
+
 given holds ≤ 12 single values; data, weights or a preference schedule in the text are retyped in the check, and a dropped or doubled value raises no look.
 
 **After the attempt to disprove it:** Data sets can be givens, as a quoted comma-separated string of at most 40 characters (12 givens at most). The check splits it, the text prints it, and the retyping slip cannot happen. What holds: the guide never says this (it describes a given value as 'a whole number, or in quotes a fraction, a mixed number, a decimal or a word'); a list value is refused; one string holds only about 10 two-digit values, so a longer set must be split across several givens or put in a table figure. When the assistant takes the documented path and retypes data from the text, a dropped, doubled or mistyped value raises no look as long as the wrong number appears somewhere in the problem.
@@ -3203,6 +3261,8 @@ Digits inside text a check builds, inside ${}, or in 0x46 / 0b111 escape 'look',
 ### G177. Rounding outside rounded() passes misrounded answers, and the rounding place is not compared with the text
 
 *Confirmed · common · 2-12 · found by: grades 3 to 5, answer forms, wrong answers that pass*
+
+**Fixed in part on 2026-12-05, after the audit.** `Math.round`, `Math.floor`, `Math.ceil` and `Math.trunc` in a check refuse a decimal the computer worked out that lies too near the line to call, so `Math.round(1.005 * 100)` and `Math.round(-2.5)` no longer pass. Left: text from `toFixed` or `String`, and comparing the rounding place with the problem's words.
 
 toFixed, String, Math.round, floor and ceil on floats are accepted; halves round wrong; float tails are accepted as text; a check rounding to hundredths for 'nearest tenth' passes.
 
@@ -3717,6 +3777,8 @@ F counts as a wrapper, so the division is not seen as work.
 ### G223. known() clears only a literal directly inside it (known(F(3, 2)), a later bare 60, table keys)
 
 *Confirmed · occasional · 3-12 · found by: high-school data and probability, answer forms*
+
+**Fixed on 2026-12-05, after the audit.** `known( )` marks everything written inside its brackets, however deep: `known(F(3, 2))`, a table of facts. A fact marked once is known wherever the check writes it again.
 
 Exact constants and repeated facts still warn.
 

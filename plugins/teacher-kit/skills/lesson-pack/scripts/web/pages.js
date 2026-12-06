@@ -56,10 +56,7 @@
   // What shows of a piece of math if typesetting is not possible: 1 2/5 for a mixed number, never 12/5.
   function plainOf(tex) { return tex.replace(/(\d)\\frac/g, "$1 \\frac").replace(/\\frac\{(\d+)\}\{(\d+)\}/g, "$1/$2"); }
   // The same for an answer stated as math: 2√3 for 2\sqrt{3}, (1 + √5)/2 for \frac{1 + \sqrt{5}}{2}, 9π/2.
-  function mathPlain(tex) {
-    return tex.replace(/\\sqrt\{([^{}]*)\}/g, "\u221a$1").replace(/\\pi/g, "\u03c0")
-      .replace(/\\[dt]?frac\{([^{}]*)\}\{([^{}]*)\}/g, function (all, top, bottom) { return (/ [+-] /.test(top) ? "(" + top + ")" : top) + "/" + bottom; });
-  }
+  function mathPlain(tex) { return Core.plainMath(tex); }
   // Text from a pack, made safe, with its math marked for typesetting. blanks: three or more underscores outside
   // the math become a line to write on.
   // asWritten: a/b among the words is not a fraction here, and stays as it is written.
@@ -145,12 +142,15 @@
     // A trap's value may not fit the problem's form (9/4 is not an integer); then it is shown plainly.
     var form = Core.formOf(problem), raw = text === undefined ? problem.answer : text;
     var value = form === "text" ? String(raw).trim() : Core.parseAnswer(raw);
-    // An answer with a letter, a root or π in it is stated as math, in LaTeX: it is typeset as it stands.
-    if (form === "math" && typeof value === "string") { return { shown: mathPlain(value), source: value, math: true }; }
+    // An answer with a letter, a root or π in it is stated as math, in LaTeX: it is typeset as it stands, with any
+    // marks typed plainly in it (>=, 1/2, ×) made LaTeX first.
+    // So is another value the checks worked out as math, such as what a gap gives, whatever form the answer has.
+    var worked = text !== undefined && typeof value === "string" && /\\[A-Za-z{}]/.test(value);
+    if ((form === "math" || worked) && typeof value === "string") { return { shown: mathPlain(value), source: Core.tex(value, "math"), math: true }; }
     try { Core.show(value, form); } catch (error) { form = undefined; }
     var shown = Core.show(value, form), source = Core.tex(value, form);
     // Only real math is typeset. A plain number or word stays text, so it matches the type around it.
-    return { shown: shown, source: source, math: /\\(frac|times|div|sqrt|cdot)|[\^_]/.test(source) };
+    return { shown: shown, source: source, math: /\\(frac|times|div|sqrt|cdot|overline)|[\^_]/.test(source) };
   }
   function answerHtml(problem, language, text) {
     var value = printed(problem, text), unit = (problem.unit || {})[language] || "";

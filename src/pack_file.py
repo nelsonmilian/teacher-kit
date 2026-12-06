@@ -26,8 +26,17 @@ LEVELS = ("practice", "stretch", "challenge")
 # The forms a problem can take, so a set asks the same idea in different ways. reference/pack-format.md says what each is.
 FORMS = ("direct", "missing", "backwards", "compare", "mistake", "always", "cases", "most", "pattern")
 # How an answer can be shown, and what a check can use by name. web/core.js defines both; a test keeps the lists the same.
-SHOW_AS = ("integer", "fraction", "mixed", "decimal", "money", "percent", "text", "math")
-CHECK_NAMES = ("F", "range", "sum", "P", "root", "PI", "log", "rounded", "figure", "given", "keep", "known")
+SHOW_AS = ("integer", "fraction", "mixed", "decimal", "money", "percent", "scientific", "repeating", "text", "math")
+CHECK_NAMES = ("F", "range", "sum", "P", "root", "PI", "log", "rounded",
+               # answers with a structure
+               "Point", "Vector", "SetOf", "Interval", "Equation", "Line", "Ordered", "Sum", "Product", "Difference", "Quotient",
+               "Power", "primes", "expanded", "Time", "Amount", "divide", "Ratio", "Groups", "Matrix", "Logic",
+               # standard methods
+               "Data", "factorial", "choose", "arrange", "binomial", "normal", "tDist", "chiSquare", "fDist", "floor", "ceil",
+               "mod", "Math", "solve", "corners", "area", "greatest", "least", "zero", "zeros", "integral", "minimum", "maximum",
+               "derivative", "Network", "Schedule", "packed", "apportion", "Election", "power",
+               "words", "ordinal", "number", "roman", "scientific", "show", "tex",
+               "figure", "given", "keep", "known")
 # Every field a pack, a problem and the worked example can have. Any other name is refused: see unknown_fields.
 PACK_FIELDS = ("langs", "default_lang", "grade", "benchmarks", "standard", "title", "focus", "theme", "things", "words",
                "sheet", "for_adult", "example", "problem", "activity", "material")
@@ -1443,6 +1452,7 @@ _COUNTS = {4: "four", 8: "eight"}
 
 # The numbers a problem gives, by name, and the values its check keeps for the steps of its solution.
 GIVEN_MOST = 12
+GIVEN_LIST_MOST = 60   # how many values one given can list, as a set of data does
 _NAME = re.compile(r"^[a-z][a-z0-9_]{0,23}$")
 _PLACE = re.compile(r"\{(given|kept)\.([a-z][a-z0-9_]*)\}")
 _KEEPS = re.compile(r"""\bkeep\(\s*["']([a-z][a-z0-9_]*)["']""")
@@ -1461,9 +1471,14 @@ def _lines_of(table):
                 yield language, line
 
 
+def _given_text(value):
+    """A given as the page writes it among words: a list with commas between its values."""
+    return ", ".join(str(one) for one in value) if isinstance(value, list) else str(value)
+
+
 def _filled(text, given):
     """A line with each given written in, as the page prints it, for measuring how long it is."""
-    return _PLACE.sub(lambda place: str(given.get(place[2], place[0])) if place[1] == "given" else place[0], text)
+    return _PLACE.sub(lambda place: _given_text(given.get(place[2], place[0])) if place[1] == "given" else place[0], text)
 
 
 def _check_given(problem, who, langs, written=WRITTEN, kept_in=KEPT_IN, stated_in=STATED_IN):
@@ -1473,16 +1488,24 @@ def _check_given(problem, who, langs, written=WRITTEN, kept_in=KEPT_IN, stated_i
     given = problem.get("given", {})
     said = (f'{who}: given is the numbers the problem gives, by name, at most {GIVEN_MOST}: [problem.given] with lines '
             f'such as eggs = 9 and flour = "2 1/2". A name is small letters, digits and _, starting with a letter. '
-            f'A value is a whole number, or in quotes a fraction, a mixed number, a decimal or a word.')
+            f'A value is a whole number, or in quotes a fraction, a mixed number, a decimal or a word, or a list of up '
+            f'to {GIVEN_LIST_MOST} of these, as a set of data is: times = [9, 72, 105].')
     if not isinstance(given, dict) or len(given) > GIVEN_MOST or ("given" in problem and not given):
         raise PackError(said)
     for name, value in given.items():
-        if not _NAME.match(name) or isinstance(value, bool) or not isinstance(value, (int, float, str)):
+        if not _NAME.match(name):
             raise PackError(said)
-        if isinstance(value, float):
-            raise PackError(f'{who}: write the given {name} in quotes, {name} = "{value}", so it is read exactly.')
-        if isinstance(value, str) and not (value.strip() and len(value) <= 40 and not re.search(r"[{}\\]", value)):
+        if isinstance(value, list) and not 1 <= len(value) <= GIVEN_LIST_MOST:
             raise PackError(said)
+        for one in (value if isinstance(value, list) else [value]):
+            if isinstance(one, bool) or not isinstance(one, (int, float, str)):
+                raise PackError(said)
+            if isinstance(one, float) and isinstance(value, list):
+                raise PackError(f'{who}: write {one} in the given {name} in quotes, "{one}", so it is read exactly.')
+            if isinstance(one, float):
+                raise PackError(f'{who}: write the given {name} in quotes, {name} = "{one}", so it is read exactly.')
+            if isinstance(one, str) and not (one.strip() and len(one) <= 40 and not re.search(r"[{}\\]", one)):
+                raise PackError(said)
     check = problem.get("check")
     kept = set(_KEEPS.findall(check)) if isinstance(check, str) else set()
     for field in written:
@@ -1520,6 +1543,8 @@ def _check_given(problem, who, langs, written=WRITTEN, kept_in=KEPT_IN, stated_i
 
 def _given_as_label(value):
     """A given as a picture's label prints it: a whole number has its commas from ten thousand, as it has in the text."""
+    if isinstance(value, list):
+        return ", ".join(_given_as_label(one) for one in value)
     return f"{value:,}" if isinstance(value, int) and abs(value) >= 10000 else str(value)
 
 
@@ -1567,6 +1592,10 @@ def _answer_in(figure, answer):
         whole = re.fullmatch(r"-?(\d{1,3}(,\d{3})+|\d+)", answer.strip())   # 12 and 34,206
         return int(answer.replace(",", "")) if whole else answer
     if isinstance(figure, dict):
+        # A clock's hands show a time whichever half of the day it is in: 1:10 p.m. is drawn as 1:10.
+        half = re.fullmatch(r"(\d{1,2}:\d{2})\s*[AaPp]\.?\s?[Mm]\.?", answer.strip())
+        if figure.get("clock") == "{}" and half:
+            return {**figure, "clock": half[1]}
         return {key: _answer_in(value, answer) for key, value in figure.items()}
     if isinstance(figure, list):
         return [_answer_in(value, answer) for value in figure]
