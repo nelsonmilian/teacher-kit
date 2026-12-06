@@ -682,6 +682,50 @@ answer = '\frac{\sqrt{6} + \sqrt{2}}{4}'           # √(2 + √3) over 2. "\fra
 check = 'return root(F(2).add(root(3))).div(2);'
 ```
 
+- **Complex numbers:** `I` is i and `Complex(3, 2)` is 3 + 2i, each part a number of any kind above. They work like fractions (`add`, `sub`, `mul`, `div`, `neg`, `pow` with a whole power, `eq`), and a result with no imaginary part left is the real number again: `I.mul(I)` is −1. `z.conj()` is the conjugate, `z.abs()` the size, `z.re()` and `z.im()` the two parts, and `z.arg()` the angle from −π to π. `Complex.root(-12)` is 2i√3: the square root of any number, real or complex (`root(-12)` is refused, since a check for real numbers should not turn complex by accident). `Complex.polar(2, PI.div(3))` is 1 + i√3, the number with that size at that angle. `P(1, -2, 5).complexRoots()` is every root, real and complex, where `roots()` is the real ones only. Complex numbers are not in an order, so `lt` and `gt` are refused, and `rounded` and `Math` take a part of one, not the whole.
+
+  State the answer written out as a + bi, in any usual way: `\frac{1}{2} + \frac{5}{2}i`, `\frac{1 + 5i}{2}` and `0.5 + 2.5i` all match, and so do `2i\sqrt{3}` and `2\sqrt{3}i`. These do not match: a quotient left undivided (`\frac{3 + 2i}{1 - i}`), a power of i (`5 - i^3`), `\sqrt{-12}`, and a fraction not in lowest terms. Two answers that differ by a sign can be stated as one with `\pm` or `±`, in any list of answers: `1 \pm 2i`, `\frac{-1 \pm i\sqrt{3}}{2}`, `\pm 7`.
+
+```
+answer = '\frac{1}{2} + \frac{5}{2}i'              # (3 + 2i) ÷ (1 − i). "\frac{3 + 2i}{1 - i}" does not match
+show_as = "math"
+check = 'return Complex(3, 2).div(Complex(1, -1));'
+answer = '1 \pm 2i'                                # Solve x^2 − 2x + 5 = 0
+check = 'return P(1, -2, 5).complexRoots();'
+answer = '2i\sqrt{3}'                              # Simplify √(−12). "\sqrt{-12}" and "i\sqrt{12}" do not match
+check = 'return Complex.root(-12);'
+answer = "5"                                       # how far 5 + 2i is from 1 − i on the complex plane
+check = 'return Complex(5, 2).sub(Complex(1, -1)).abs();'
+```
+
+- **Angles and trigonometry:** an angle is a number in radians, `PI.div(6)`, and `degrees(30)` is the same angle. `inDegrees(PI.div(6))` is 30. `sin`, `cos`, `tan`, `sec`, `csc` and `cot` of an angle are exact wherever square roots can write the value: at every multiple of 3° (π/60), which takes in every angle of the unit circle, 15°, 75° and 18°, and at any of those halved once or twice (22.5°, 7.5°). `sin(PI.div(3))` is √3/2, `cos(degrees(15))` is (√6 + √2)/4 and `tan(PI.div(8))` is √2 − 1. Any other angle is refused: work in decimals there, `rounded(Math.sin(1.2), 0.001)`. `sin(30)` is refused too, since 30 radians is not 30°: write `sin(degrees(30))`.
+
+  `asin`, `acos` and `atan` give the angle back, exactly, from −π/2 to π/2, 0 to π and −π/2 to π/2: `asin(F(1, 2))` is π/6 and `acos(root(2).div(-2))` is 3π/4. The angle is handed back only when its sine, worked out exactly, is the number given. A number that is the sine of none of the angles above is refused: `asin(F(1, 5))` is a decimal's work, `rounded(Math.asin(0.2), 0.001)`.
+
+  `asin.all(F(1, 2))` is every angle whose sine is 1/2, and so with `acos.all` and `atan.all`. Each takes one number or a list, such as the roots of a quadratic in sin x, and a number that is the sine of no angle adds nothing. From there:
+  - `.within(0, PI.mul(2))` lists the ones with 0 ≤ x < 2π, in order. A third argument closes the ends another way: `within(0, PI.mul(2), "[]")`.
+  - `.add`, `.sub`, `.mul` and `.div` move or scale every one: `asin.all(F(1, 2)).div(2)` is every x with sin 2x = 1/2.
+  - `.and(other)` joins two, `.inDegrees()` turns the whole into degrees, and `.letter("n")` writes it with n.
+  - Returned whole, it is the general solution, π/6 + 2πk and 5π/6 + 2πk, written with the fewest starts and the shortest step that say it: `acos.all(0)` is π/2 + πk. `Every(start, step)` builds one outright: `Every(PI.div(4), PI)` is π/4 + πk, and `Every(30, 360, "°")` is 30° + 360°k.
+
+  A stated general solution matches when it names the same set of angles, however it is put: the families in any order, `2k\pi` or `2\pi k`, any letter, `x =` in front, `\pm \frac{\pi}{3} + 2\pi k` for two families, two families where one would do, and `k \in \mathbb{Z}` or `\text{ for any integer } k` after. One in degrees carries its degree signs, `30° + 360°k` or `30^\circ + 360^\circ k`, and one in radians has none. With no angle in it, it is stated `no solution`.
+
+```
+answer = '-\frac{\sqrt{3}}{2}'                     # cos(5π/6), exactly. "-0.866" does not match
+show_as = "math"
+check = 'return cos(PI.mul(5).div(6));'
+answer = '\langle 4, 4\sqrt{3} \rangle'            # a vector of length 8 at 60°
+check = 'var a = degrees(60); return Vector(cos(a).mul(8), sin(a).mul(8));'
+answer = '\frac{\pi}{6}, \frac{5\pi}{6}'           # Solve 2 sin x − 1 = 0 for 0 ≤ x < 2π
+check = 'return asin.all(F(1, 2)).within(0, PI.mul(2));'
+answer = '\frac{\pi}{6}, \frac{\pi}{2}, \frac{5\pi}{6}'   # Solve 2 sin²x − 3 sin x + 1 = 0 for 0 ≤ x < 2π
+check = 'return asin.all(P(2, -3, 1).roots()).within(0, PI.mul(2));'
+answer = 'x = \frac{\pi}{6} + 2\pi k, x = \frac{5\pi}{6} + 2\pi k'   # every solution of 2 sin x − 1 = 0
+check = 'return asin.all(F(1, 2));'
+answer = '135° + 180°k'                            # every solution of tan x = −1, in degrees
+check = 'return atan.all(-1).inDegrees();'
+```
+
 - **One polynomial over another** (a rational expression): `div` by a polynomial gives it in lowest terms, with what the top and the bottom share taken out, in one letter or several. `P(1, 0, -9).div(P(1, 5, 6))` is (x − 3)/(x + 2), and `F(1).div(P("x"))` is 1/x. It adds, subtracts, multiplies and divides like a polynomial (`add`, `sub`, `mul`, `div`, `pow`, `at`), so a sum of fractions and a fraction inside a fraction come out as one fraction. Where nothing with a letter is left under it, it is a polynomial again and takes `factored()` and `roots()`. `.top()` and `.bottom()` are its two polynomials, and `.derivative()` is its derivative in lowest terms. State the answer as one fraction in lowest terms, with whole numbers, each of the top and the bottom multiplied out or left in factors: `\frac{7x - 7}{(x + 2)(x - 5)}` and `\frac{7x - 7}{x^2 - 3x - 10}` both match. A fraction with a factor left in, or a sum of fractions, does not. Where the expression has no value is asked of the bottom the problem gives: `P(1, 5, 6).roots()` is −3 and −2.
 
 ```
@@ -703,6 +747,7 @@ check = 'var x = P("x"), y = P("y"); return Equation(x, y.mul(3).sub(2).div(y.ad
 | a point, a vector | `Point(1, 2)`, `Vector(4, 1)` | `(1/2, 3)`, `(0.5, 3)`, `\left(\frac{1}{2}, 3\right)`; `<6, 4>`, `\langle 6, 4 \rangle` |
 | a set | `SetOf([1, 2, 3])` | `{3, 1, 2}`, `\{1, 2, 3\}`, `∅` |
 | an inequality, an interval | `P("x").mul(3).sub(4).where(">=", 1)`, `Interval(3, Infinity, "[)")` | `x >= 5/3`, `x \ge \frac{5}{3}`, `[5/3, ∞)`, `x < -2 or x > 2` |
+| every solution, with a whole number k | `asin.all(F(1, 2))`, `Every(30, 360, "°")` | `\frac{\pi}{6} + 2\pi k, \frac{5\pi}{6} + 2\pi k`, `x = π/6 + 2πn, x = 5π/6 + 2πn`, `30° + 360°k` |
 | an equation | `Equation(left, right)`, `Line(Point(2, 2), Point(6, 0))` | `x + 2y = 6`, `y = -\frac{1}{2}x + 3`, `6 × n = 48` |
 | numbers left unworked | `Product(2, Sum(8, 7))`, `Power(10, 3)`, `primes(360)`, `expanded(3425)` | `2 × (8 + 7)`, `10^3`, `2^3 \times 3^2 \times 5`, `3,000 + 400 + 20 + 5` |
 | answers in a set order | `Ordered([a, b, c])` | `1/4, 0.3, 2/5` |

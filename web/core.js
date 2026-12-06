@@ -27,6 +27,7 @@
       return BigInt(x);
     }
     if (typeof x === "string" && /^-?\d+$/.test(x.trim())) { return BigInt(x.trim()); }
+    if (x instanceof Complex) { throw new Error(x + " is a complex number, and a real one goes here. Take a part of it: z.re(), z.im() or z.abs()."); }
     throw new Error("Cannot make a number from " + String(x) + ".");
   }
   function gcd(a, b) { a = a < 0n ? -a : a; b = b < 0n ? -b : b; while (b) { var t = a % b; a = b; b = t; } return a; }
@@ -52,8 +53,10 @@
   function f(x) { return x instanceof F ? x : F(x); }
   // A fraction that meets a number with roots or π in it, a polynomial, or one polynomial over another, becomes one
   // of those, and the work goes on there.
-  function wider(o) { return o instanceof Surd || o instanceof Exact || o instanceof Poly || o instanceof Rational; }
-  function widened(self, o) { return o instanceof Surd ? new Surd(self, F(0), o.unit) : o instanceof Exact ? wideOf(self) : polyOf(self); }
+  function wider(o) { return o instanceof Surd || o instanceof Exact || o instanceof Complex || o instanceof Poly || o instanceof Rational; }
+  function widened(self, o) {
+    return o instanceof Surd ? new Surd(self, F(0), o.unit) : o instanceof Exact ? wideOf(self) : o instanceof Complex ? new Complex(self, F(0)) : polyOf(self);
+  }
   F.prototype.add = function (o) { if (wider(o)) { return widened(this, o).add(o); } o = f(o); return F(this.n * o.d + o.n * this.d, this.d * o.d); };
   F.prototype.sub = function (o) { if (wider(o)) { return widened(this, o).sub(o); } o = f(o); return F(this.n * o.d - o.n * this.d, this.d * o.d); };
   F.prototype.mul = function (o) { if (wider(o)) { return widened(this, o).mul(o); } o = f(o); return F(this.n * o.n, this.d * o.d); };
@@ -65,12 +68,13 @@
   };
   F.prototype.neg = function () { return F(-this.n, this.d); };
   F.prototype.cmp = function (o) {
+    if (o instanceof Complex) { return o.cmp(this); }
     if (o instanceof Surd || o instanceof Exact) { return -o.cmp(this); }
     o = f(o);
     var l = this.n * o.d, r = o.n * this.d;
     return l < r ? -1 : l > r ? 1 : 0;
   };
-  F.prototype.eq = function (o) { return this.cmp(o) === 0; };
+  F.prototype.eq = function (o) { return !(o instanceof Complex) && this.cmp(o) === 0; };
   F.prototype.lt = function (o) { return this.cmp(o) < 0; };
   F.prototype.gt = function (o) { return this.cmp(o) > 0; };
   F.prototype.le = function (o) { return this.cmp(o) <= 0; };
@@ -150,7 +154,7 @@
       var size = made(rootOfFraction(x.n < 0n ? x.neg() : x, BigInt(n)), oneSum());
       return x.n < 0n ? size.neg() : size;
     }
-    if (x.n < 0n) { throw new Error("The square root of " + x + " is not a real number."); }
+    if (x.n < 0n) { throw new Error("The square root of " + x + " is not a real number. Complex.root(" + x + ") is the complex one."); }
     // √(top/bottom) = √(top × bottom) / bottom.
     var inside = x.n * x.d, front = 1n;
     if (inside > 1000000000000n) { throw new Error("The square root of " + x + " is too large to simplify here."); }
@@ -161,17 +165,20 @@
   }
 
   Surd.prototype.add = function (o) {
+    if (o instanceof Complex) { return new Complex(this, F(0)).add(o); }
     if (apart(this, o)) { return wideOf(this).add(o); }
     o = parts(o);
     return surd(this.a.add(o.a), this.b.add(o.b), sharedUnit(this, o));
   };
   Surd.prototype.sub = function (o) {
+    if (o instanceof Complex) { return new Complex(this, F(0)).sub(o); }
     if (apart(this, o)) { return wideOf(this).sub(o); }
     o = parts(o);
     return surd(this.a.sub(o.a), this.b.sub(o.b), sharedUnit(this, o));
   };
   Surd.prototype.neg = function () { return new Surd(this.a.neg(), this.b.neg(), this.unit); };
   Surd.prototype.mul = function (o) {
+    if (o instanceof Complex) { return new Complex(this, F(0)).mul(o); }
     // Two different roots multiply into one, √2 × √3 = √6, and π times π is π²: the wider kind works both out.
     if (apart(this, o) || (o instanceof Surd && o.unit === "pi" && this.unit === "pi")) { return wideOf(this).mul(o); }
     o = parts(o);
@@ -180,6 +187,7 @@
     return surd(this.a.mul(o.a).add(squared), this.a.mul(o.b).add(this.b.mul(o.a)), unit);
   };
   Surd.prototype.div = function (o) {
+    if (o instanceof Complex) { return new Complex(this, F(0)).div(o); }
     if (apart(this, o)) { return wideOf(this).div(o); }
     o = parts(o);
     if (o.unit === null) { return new Surd(this.a.div(o.a), this.b.div(o.a), this.unit); }
@@ -282,9 +290,30 @@
       }
       if (power.n !== 0n) { factors.push({ base: base, of: held[base], power: power }); }
     });
-    var out = sumFrom([[coef, factors]]);
+    var out = together([coef, factors]);
     sums.forEach(function (pair) { for (var i = 0n; i < pair[1]; i++) { out = sumTimes(out, pair[0]); } });
     return out;
+  }
+  // Two square roots of sums in one term are the root of the two sums multiplied, and where that root comes out
+  // the two are gone: √(2 − √2) √(2 + √2) is √2. What each pair comes to is found once.
+  var TOGETHER = {};
+  function together(term) {
+    var nested = term[1].filter(function (x) { return x.of && x.power.eq(F(1, 2)); });
+    for (var i = 0; i < nested.length; i++) {
+      for (var j = i + 1; j < nested.length; j++) {
+        var key = nested[i].base + "\u00d7" + nested[j].base;
+        if (!has(TOGETHER, key)) {
+          var both = null;
+          try { both = rootOfSum(sumTimes(nested[i].of, nested[j].of), 2); } catch (error) { both = null; }
+          TOGETHER[key] = both && !hasNested(both) ? both : null;
+        }
+        if (TOGETHER[key]) {
+          var rest = term[1].filter(function (x) { return x !== nested[i] && x !== nested[j]; });
+          return sumTimes(together([term[0], rest]), TOGETHER[key]);
+        }
+      }
+    }
+    return sumFrom([term]);
   }
   function sumTimes(a, b) {
     var left = sumTerms(a), right = sumTerms(b), all = [];
@@ -367,31 +396,55 @@
     tops.forEach(function (group) { top = top.concat(asTerms(dividedBy(group.poly, shared), group.rest)); });
     return [sumFrom(top), sumFrom(asTerms(bottom, []))];
   }
-  // Whether a sum that holds the root of a sum is zero, which its terms alone do not show: √(3 + π)² less 3 + π
-  // has two terms and is nothing. With one such root in it, to one power, the sum is A + B·T. It is zero only when
-  // T is −A/B, and T is −A/B only when −A/B is above zero and has the power that T has: for the cube root of u,
-  // squared, when −A/B cubed is u squared. Those are numbers with no root of a sum in them, which are told apart
-  // exactly, so this is proved either way: true or false. With more such roots than one it is null, not known.
+  // Whether a sum that holds the root of a sum is zero, which its terms alone do not show: √((3 + π)²) less 3 + π
+  // has two terms and is nothing. It is proved either way, true or false, in two cases, and is null, not known, in
+  // any other.
+  // Square roots of sums, however many: with T for the one written longest, which stands inside no other, the sum
+  // is P + Q·T. It is zero only when P is −Q·T: when P and Q have opposite signs and P² is Q² times what is under
+  // T. That is a sum with one such root fewer, so the same is asked of it.
+  // One root of another kind, to one power: the sum is A + B·T. It is zero only when T is −A/B, and T is −A/B only
+  // when −A/B is above zero and has the power that T has: for the cube root of u, when −A/B cubed is u.
+  // Each test is between numbers that are told apart exactly, so nothing here is decided from digits.
   function provedZero(above) {
-    var root = null, plain = [], beside = [], one = true;
-    sumTerms(above).forEach(function (term) {
-      var nested = term[1].filter(function (x) { return x.of; });
-      if (!nested.length) { plain.push(term); return; }
-      if (nested.length > 1 || hasNested(nested[0].of) || (root && (root.base !== nested[0].base || !root.power.eq(nested[0].power)))) { one = false; return; }
-      root = nested[0];
-      beside.push([term[0], term[1].filter(function (x) { return !x.of; })]);
+    var terms = sumTerms(above), roots = {}, square = true;
+    if (!terms.length) { return true; }
+    terms.forEach(function (term) {
+      term[1].forEach(function (x) { if (x.of) { roots[x.base] = x; square = square && x.power.eq(F(1, 2)); } });
     });
-    if (!root) { return !sumTerms(above).length; }
-    if (!one) { return null; }
-    if (!plain.length) { return false; }
+    var names = Object.keys(roots).sort(function (x, y) { return y.length - x.length; });
+    if (!names.length) { return false; }
     try {
-      var stands = wideOf(made(sumScaled(sumFrom(plain), F(-1)), oneSum())).div(made(sumFrom(beside), oneSum()));
-      if ((stands instanceof F ? signOf(stands) : wideOf(stands).sign()) <= 0) { return false; }
-      var gap = wideOf(powerOf(stands, F(root.power.d))).sub(powerOf(made(root.of, oneSum()), F(root.power.n)));
-      return gap instanceof F && gap.n === 0n;
+      return square ? zeroBySquaring(terms, roots[names[0]]) : zeroByPower(terms, names.length === 1 && roots[names[0]]);
     } catch (error) {
       return null;
     }
+  }
+  function zeroBySquaring(terms, root) {
+    var without = [], beside = [];
+    terms.forEach(function (term) {
+      var rest = term[1].filter(function (x) { return x.base !== root.base; });
+      (rest.length < term[1].length ? beside : without).push([term[0], rest]);
+    });
+    var p = sumFrom(without), q = sumFrom(beside), noP = provedZero(p), noQ = provedZero(q);
+    if (noP === null || noQ === null) { return null; }
+    if (noQ) { return noP; }
+    if (noP || signOfSum(p) === signOfSum(q)) { return false; }
+    return provedZero(sumPlus(sumTimes(p, p), sumScaled(sumTimes(sumTimes(q, q), root.of), F(-1))));
+  }
+  function zeroByPower(terms, root) {
+    var plain = [], beside = [], one = !!root && !hasNested(root.of);
+    terms.forEach(function (term) {
+      var nested = term[1].filter(function (x) { return x.of; });
+      if (!nested.length) { plain.push(term); return; }
+      one = one && nested[0].power.eq(root.power);
+      beside.push([term[0], term[1].filter(function (x) { return !x.of; })]);
+    });
+    if (!one) { return null; }
+    if (!plain.length) { return false; }
+    var stands = wideOf(made(sumScaled(sumFrom(plain), F(-1)), oneSum())).div(made(sumFrom(beside), oneSum()));
+    if ((stands instanceof F ? signOf(stands) : wideOf(stands).sign()) <= 0) { return false; }
+    var gap = wideOf(powerOf(stands, F(root.power.d))).sub(powerOf(made(root.of, oneSum()), F(root.power.n)));
+    return gap instanceof F && gap.n === 0n;
   }
   // A top over a bottom that has π alone in it, as the simplest kind that holds it.
   function made(above, below) {
@@ -675,13 +728,19 @@
   }
 
   Exact.prototype.add = function (o) {
+    if (o instanceof Complex) { return new Complex(this, F(0)).add(o); }
     o = wideOf(o);
     return made(sumPlus(sumTimes(this.above, o.below), sumTimes(o.above, this.below)), sumTimes(this.below, o.below));
   };
   Exact.prototype.neg = function () { return new Exact(sumScaled(this.above, F(-1)), this.below); };
-  Exact.prototype.sub = function (o) { return this.add(wideOf(o).neg()); };
-  Exact.prototype.mul = function (o) { o = wideOf(o); return made(sumTimes(this.above, o.above), sumTimes(this.below, o.below)); };
+  Exact.prototype.sub = function (o) { return o instanceof Complex ? new Complex(this, F(0)).sub(o) : this.add(wideOf(o).neg()); };
+  Exact.prototype.mul = function (o) {
+    if (o instanceof Complex) { return new Complex(this, F(0)).mul(o); }
+    o = wideOf(o);
+    return made(sumTimes(this.above, o.above), sumTimes(this.below, o.below));
+  };
   Exact.prototype.div = function (o) {
+    if (o instanceof Complex) { return new Complex(this, F(0)).div(o); }
     o = wideOf(o);
     if (!sumTerms(o.above).length) { throw new Error("divides by zero"); }
     var turned = oneOver(o.above);
@@ -782,6 +841,131 @@
   };
   Exact.prototype.toString = Exact.prototype.tex;
 
+  /* ---------- complex numbers ---------- */
+
+  // a + bi, exact: a and b are numbers of any of the kinds above, and b is not zero. I is i, and Complex(3, 2) is
+  // 3 + 2i. They add, subtract, multiply and divide, and a result with no imaginary part left is the real number
+  // again: I.mul(I) is the fraction −1.
+  function Complex(real, imag) { this.real = real; this.imag = imag; }
+  function isZero(x) { return x instanceof F && x.n === 0n; }
+  function realOf(x) { return isNumber(x) ? x : f(x); }
+  function signOfReal(x) { return x instanceof F ? signOf(x) : x.sign(); }
+  function complexFrom(real, imag) { return isZero(imag) ? real : new Complex(real, imag); }
+  function complexParts(x) {
+    if (x instanceof Poly || x instanceof Rational) { throw new Error("A complex number and an expression with a letter in it are not worked together here."); }
+    return x instanceof Complex ? x : { real: realOf(x), imag: F(0) };
+  }
+  var I = new Complex(F(0), F(1));
+  Complex.prototype.add = function (o) { o = complexParts(o); return complexFrom(this.real.add(o.real), this.imag.add(o.imag)); };
+  Complex.prototype.sub = function (o) { o = complexParts(o); return complexFrom(this.real.sub(o.real), this.imag.sub(o.imag)); };
+  Complex.prototype.neg = function () { return new Complex(this.real.neg(), this.imag.neg()); };
+  Complex.prototype.mul = function (o) {
+    o = complexParts(o);
+    return complexFrom(this.real.mul(o.real).sub(this.imag.mul(o.imag)), this.real.mul(o.imag).add(this.imag.mul(o.real)));
+  };
+  // (a + bi) / (c + di) is (a + bi)(c − di) over c² + d².
+  Complex.prototype.div = function (o) {
+    o = complexParts(o);
+    var size = o.real.mul(o.real).add(o.imag.mul(o.imag));
+    if (isZero(size)) { throw new Error("divides by zero"); }
+    return complexFrom(this.real.mul(o.real).add(this.imag.mul(o.imag)).div(size), this.imag.mul(o.real).sub(this.real.mul(o.imag)).div(size));
+  };
+  // By squaring, so that i to the power 2026 is four steps of work and not two thousand.
+  Complex.prototype.pow = function (power) {
+    var e = f(power), up = e.n < 0n ? -e.n : e.n, out = F(1), square = this;
+    if (e.d !== 1n || up > 10000n) { throw new Error("A complex number takes a whole power from -10,000 to 10,000."); }
+    for (; up > 0n; up /= 2n) {
+      if (up % 2n === 1n) { out = out.mul(square); }
+      if (up > 1n) { square = square.mul(square); }
+    }
+    return e.n < 0n ? F(1).div(out) : out;
+  };
+  // a − bi, and how far the number is from zero: the root of a² + b².
+  Complex.prototype.conj = function () { return new Complex(this.real, this.imag.neg()); };
+  Complex.prototype.abs = function () { return rootOf(this.real.mul(this.real).add(this.imag.mul(this.imag))); };
+  Complex.prototype.re = function () { return this.real; };
+  Complex.prototype.im = function () { return this.imag; };
+  Complex.prototype.eq = function (o) {
+    if (!(o instanceof Complex) && typeof o !== "number" && !isNumber(o)) { return false; }
+    return isZero(this.sub(o));
+  };
+  ["cmp", "lt", "gt", "le", "ge", "sign"].forEach(function (name) {
+    Complex.prototype[name] = function () { throw new Error("Complex numbers are not in an order, so one is not less or more than another. Compare their sizes: z.abs()."); };
+  });
+  Complex.prototype.toNumber = function () { throw new Error("A complex number is not a decimal. Take a part of it first: z.re(), z.im() or z.abs()."); };
+  // A real number answers the same questions, so a result that came out real can still be asked them.
+  [F, Surd, Exact].forEach(function (Kind) {
+    Kind.prototype.re = function () { return this; };
+    Kind.prototype.im = function () { return F(0); };
+    Kind.prototype.conj = function () { return this; };
+    if (Kind !== F) { Kind.prototype.abs = function () { return this.sign() < 0 ? this.neg() : this; }; }
+  });
+  // As LaTeX, one way: the real part and then the imaginary part. 1 - 2i, \frac{1}{2} + \frac{5}{2}i, 2i\sqrt{3}.
+  Complex.prototype.tex = function () {
+    var below = signOfReal(this.imag) < 0, size = below ? this.imag.neg() : this.imag, written = tex(size), part;
+    if (size instanceof F && size.eq(1)) {
+      part = "i";
+    } else if (oneFraction(written)) {
+      part = written + "i";
+    } else if (onTop(written, / [+-] /) >= 0) {
+      part = "(" + written + ")i";
+    } else {
+      // i stands before the roots, so that it is not read as under one, and apart from a name such as \pi.
+      var at = onTop(written, /\\sqrt/), front = at < 0 ? written : written.slice(0, at);
+      part = front + (/[a-z]$/.test(front) ? " i" : "i") + (at < 0 ? "" : written.slice(at));
+    }
+    return isZero(this.real) ? (below ? "-" : "") + part : tex(this.real) + (below ? " - " : " + ") + part;
+  };
+  Complex.prototype.toString = Complex.prototype.tex;
+  // Where a mark first stands in LaTeX outside every bracket, or -1.
+  function onTop(text, mark) {
+    for (var i = 0, deep = 0; i < text.length; i++) {
+      if (text[i] === "{" || text[i] === "(") { deep += 1; } else if (text[i] === "}" || text[i] === ")") { deep -= 1; }
+      else if (deep === 0 && text.slice(i).search(mark) === 0) { return i; }
+    }
+    return -1;
+  }
+  // Whether LaTeX is one fraction and nothing more: \frac{...}{...}, each bracket closing where it should.
+  function oneFraction(text) {
+    if (text.indexOf("\\frac{") !== 0) { return false; }
+    var deep = 0, groups = 0;
+    for (var i = 5; i < text.length; i++) {
+      if (text[i] === "{") { deep += 1; } else if (text[i] === "}") { deep -= 1; if (deep === 0) { groups += 1; if (groups === 2) { return i === text.length - 1; } if (text[i + 1] !== "{") { return false; } } }
+    }
+    return false;
+  }
+  // Complex(3, 2) is 3 + 2i. Each part is a number of any kind: Complex(F(1, 2), root(3).div(2)).
+  function complexOf(real, imag) {
+    return complexFrom(exactOf(real, "Complex"), exactOf(imag === undefined ? 0 : imag, "Complex"));
+  }
+
+  // Complex.root(-12) is 2i√3 and Complex.root(Complex(3, 4)) is 2 + i: the square root of any number, the one of
+  // its two with a real part above zero, or with none and an imaginary part above zero. For a + bi with size r it is
+  // √((r + a)/2) + i√((r − a)/2), with the sign of b on the second part.
+  complexOf.root = function (value) {
+    var z = value instanceof Complex ? value : exactOf(value, "Complex.root");
+    if (!(z instanceof Complex)) { return signOfReal(z) < 0 ? complexFrom(F(0), rootOf(z.neg())) : rootOf(z); }
+    var size = z.abs(), second = rootOf(size.sub(z.real).div(2));
+    return complexFrom(rootOf(size.add(z.real).div(2)), signOfReal(z.imag) < 0 ? second.neg() : second);
+  };
+  // Complex.polar(2, PI.div(3)) is 1 + i√3: the number that far from zero, at that angle. z.arg() is the angle back,
+  // from −π up to π, and z.abs() is how far.
+  complexOf.polar = function (size, angle) {
+    var r = exactOf(size, "Complex.polar");
+    return complexFrom(r.mul(cos(angle)), r.mul(sin(angle)));
+  };
+  Complex.prototype.arg = function () {
+    var angle = acos(this.real.div(this.abs()));
+    return signOfReal(this.imag) < 0 ? angle.neg() : angle;
+  };
+  [F, Surd, Exact].forEach(function (Kind) {
+    Kind.prototype.arg = function () {
+      var side = signOfReal(this);
+      if (side === 0) { throw new Error("Zero has no angle."); }
+      return side < 0 ? PI : F(0);
+    };
+  });
+
   /* ---------- polynomials ---------- */
 
   // A polynomial with exact coefficients, in one letter or several. P("x") is the letter x, P(5) is the number 5, and
@@ -880,7 +1064,7 @@
   // Its value: .at(3) for a polynomial in one letter, .at({ a: 2, b: 5 }) for one in several.
   Poly.prototype.at = function (values) {
     var letters = this.letters();
-    if (typeof values !== "object" || values === null || isNumber(values)) {
+    if (typeof values !== "object" || values === null || isNumber(values) || values instanceof Complex) {
       if (letters.length > 1) {
         throw new Error("This has the letters " + letters.join(" and ") + ": give each a value, as .at({ " + letters[0] + ": 2, " + letters[1] + ": 5 }).");
       }
@@ -1024,8 +1208,11 @@
 
   // Where a polynomial in one letter is zero, exactly, from least to greatest: fractions, and for a quadratic that
   // does not factor, numbers with a root in them. None when it never is.
-  Poly.prototype.roots = function () {
-    var prim = primitive(this, "find the roots of"), pieces = split(prim.whole), found = [];
+  Poly.prototype.roots = function () { return rootsOf(this, false); };
+  // Every root there is, the complex ones too: P(1, -2, 5).complexRoots() is 1 − 2i and 1 + 2i.
+  Poly.prototype.complexRoots = function () { return rootsOf(this, true); };
+  function rootsOf(poly, complex) {
+    var prim = primitive(poly, "find the roots of"), pieces = split(prim.whole), found = [], pairs = [];
     if (prim.whole.length === 1) { throw new Error("A number alone has no roots to find."); }
     if (pieces.letter) { found.push(F(0)); }
     pieces.linear.forEach(function (pair) {
@@ -1038,13 +1225,18 @@
     }
     if (left.length === 3) {
       var inside = left[1] * left[1] - 4n * left[2] * left[0];
+      var middle = F(-left[1]), twice = F(2n * left[2]);
       if (inside > 0n) {
-        var root = rootOf(F(inside)), middle = F(-left[1]), twice = F(2n * left[2]);
+        var root = rootOf(F(inside));
         found.push(middle.sub(root).div(twice), middle.add(root).div(twice));
+      } else if (complex) {
+        // Below zero under the root: the two roots are a − bi and a + bi.
+        var beside = rootOf(F(-inside)).div(twice), size = signOfReal(beside) < 0 ? beside.neg() : beside;
+        pairs.push(new Complex(middle.div(twice), size.neg()), new Complex(middle.div(twice), size));
       }
     }
-    return found.sort(function (a, b) { return a.cmp(b); });
-  };
+    return found.sort(function (a, b) { return a.cmp(b); }).concat(pairs);
+  }
 
   /* ---------- one polynomial over another ---------- */
 
@@ -1177,7 +1369,7 @@
   // Its value: .at(3) with one letter, .at({ a: 2, b: 5 }) with several.
   Rational.prototype.at = function (values) {
     var letters = this.letters();
-    if (typeof values !== "object" || values === null || isNumber(values)) {
+    if (typeof values !== "object" || values === null || isNumber(values) || values instanceof Complex) {
       if (letters.length > 1) {
         throw new Error("This has the letters " + letters.join(" and ") + ": give each a value, as .at({ " + letters[0] + ": 2, " + letters[1] + ": 5 }).");
       }
@@ -1252,7 +1444,7 @@
 
   // Whether a value is written as math: it has a letter, a root or π in it.
   function isMath(value) {
-    return value instanceof Surd || value instanceof Exact || value instanceof Poly || value instanceof Factored || (value instanceof Answer && value.math) ||
+    return value instanceof Surd || value instanceof Exact || value instanceof Complex || value instanceof Poly || value instanceof Factored || (value instanceof Answer && value.math) ||
       (value instanceof List && value.items.some(isMath));
   }
 
@@ -1409,22 +1601,26 @@
   }
 
   // What a tree with no letter in it comes to, exactly: a fraction, or a number with roots or π in it.
-  function constantOf(node) {
+  // withI: the letter i is the imaginary unit, so the tree may come to a complex number. Under a root it may not.
+  function constantOf(node, withI) {
     var a, b;
     switch (node.t) {
       case "num": return node.v;
       case "pi": return PI;
       case "sqrt": return rootOf(constantOf(node.a), node.n);
-      case "neg": return constantOf(node.a).neg();
-      case "+": return constantOf(node.a).add(constantOf(node.b));
-      case "-": return constantOf(node.a).sub(constantOf(node.b));
-      case "*": return constantOf(node.a).mul(constantOf(node.b));
-      case "/": return constantOf(node.a).div(constantOf(node.b));
+      case "neg": return constantOf(node.a, withI).neg();
+      case "+": return constantOf(node.a, withI).add(constantOf(node.b, withI));
+      case "-": return constantOf(node.a, withI).sub(constantOf(node.b, withI));
+      case "*": return constantOf(node.a, withI).mul(constantOf(node.b, withI));
+      case "/": return constantOf(node.a, withI).div(constantOf(node.b, withI));
       case "^":
-        a = constantOf(node.a);
+        a = constantOf(node.a, withI);
         b = constantOf(node.b);
         if (!(b instanceof F)) { throw new Error("a power that is not a fraction"); }
         return a.pow(b);
+      case "sym":
+        if (withI && node.v === "i") { return I; }
+        throw new Error("a letter where a number goes");
       default: throw new Error("a letter where a number goes");
     }
   }
@@ -1546,12 +1742,25 @@
     }
     return null;
   }
+  // Two answers stated as one, with ± between their parts, are the two: 1 \pm 2i is 1 + 2i and 1 - 2i, and \pm 3
+  // is 3 and -3.
+  var EITHER = /\\pm(?![a-zA-Z])|±/g;
+  function eitherSign(parts) {
+    var out = [];
+    parts.forEach(function (part) {
+      var marks = part.match(EITHER);
+      if (!marks || marks.length !== 1) { out.push(part); return; }
+      out.push(part.replace(EITHER, "+").replace(/(^|[{(])\s*\+/, "$1"), part.replace(EITHER, "-"));
+    });
+    return out;
+  }
   // Whether the things stated between commas are these items: each in its place, or in any order.
   function sameItems(inside, items, inOrder, form) {
     var cuts = [splitTop(inside, true), splitTop(inside, false)];
     return cuts.some(function (parts, n) {
       if (n === 1 && parts.length === cuts[0].length) { return false; }   // the same cut as before
       if (parts.length === 1 && parts[0] === "") { parts = []; }
+      if (!inOrder && parts.length < items.length) { parts = eitherSign(parts); }
       if (parts.length !== items.length) { return false; }
       if (inOrder) { return parts.every(function (part, i) { return sameOne(part, items[i], form); }); }
       var left = items.slice();
@@ -1600,6 +1809,7 @@
       if (read === null) { throw new Error(what + ' takes a number, and "' + value + '" is not one.'); }
       return read;
     }
+    if (value instanceof Complex) { throw new Error(what + " takes a real number, and " + value + " is complex. Take a part of it: z.re(), z.im() or z.abs()."); }
     var judged = judge(value);
     if (judged.error || !isNumber(judged.value)) {
       throw new Error(what + " takes a number" + (judged.error ? ": " + judged.error.replace(/^The answer /, "") : "."));
@@ -2800,6 +3010,296 @@
     return Object.freeze(out);
   })();
 
+  /* ---------- angles: exact sines, cosines and tangents, and every angle that has one ---------- */
+
+  // An angle is a number, in radians: PI.div(6), or degrees(30), which is the same angle. inDegrees(PI.div(6)) is 30.
+  // sin, cos and tan of an angle are exact wherever square roots can write them down: at every multiple of 3°
+  // (π/60), and at an angle halved once or twice from one of those. sin(PI.div(3)) is √3/2, cos(degrees(15)) is
+  // (√6 + √2)/4 and tan(PI.div(8)) is √2 − 1. sec, csc and cot are one over those. Any other angle is refused, and
+  // is a decimal's work: rounded(Math.sin(x), 0.001).
+  function fromDegrees(x) { return amountOf(x, "degrees").mul(PI).div(180); }
+  function inDegrees(x) { return x instanceof Repeating ? x.inDegrees() : exactOf(x, "inDegrees").mul(180).div(PI); }
+  // A number a check hands over, where a decimal written there is that decimal: degrees(22.5).
+  function amountOf(x, what) { return typeof x === "number" && isFinite(x) ? written(x) : exactOf(x, what); }
+  function floorOfFraction(x) { var q = x.n / x.d; return F(x.n < 0n && x.n % x.d !== 0n ? q - 1n : q); }
+  // The largest whole number that is no more than a number of any kind.
+  function floorOfReal(x) {
+    if (x instanceof F) { return floorOfFraction(x); }
+    var n = Math.floor(approx(x));
+    while (F(n).cmp(x) > 0) { n -= 1; }
+    while (F(n + 1).cmp(x) <= 0) { n += 1; }
+    return F(n);
+  }
+  var SINES = null, TANGENTS = null, NOT_EXACT = "not exact", NO_VALUE = "no value";
+  // The sines and tangents that are written the usual way, by their angle in degrees from 0° to 90°.
+  function sineTable() {
+    if (!SINES) {
+      var r2 = rootOf(2), r3 = rootOf(3), r5 = rootOf(5), r6 = rootOf(6);
+      SINES = {
+        "0": F(0), "15": r6.sub(r2).div(4), "18": r5.sub(1).div(4), "45/2": rootOf(F(2).sub(r2)).div(2), "30": F(1, 2),
+        "36": rootOf(F(10).sub(r5.mul(2))).div(4), "45": r2.div(2), "54": r5.add(1).div(4), "60": r3.div(2),
+        "135/2": rootOf(F(2).add(r2)).div(2), "72": rootOf(F(10).add(r5.mul(2))).div(4), "75": r6.add(r2).div(4), "90": F(1)
+      };
+      TANGENTS = {
+        "0": F(0), "15": F(2).sub(r3), "18": rootOf(F(25).sub(r5.mul(10))).div(5), "45/2": r2.sub(1), "30": r3.div(3),
+        "36": rootOf(F(5).sub(r5.mul(2))), "45": F(1), "54": rootOf(F(25).add(r5.mul(10))).div(5), "60": r3,
+        "135/2": r2.add(1), "72": rootOf(F(5).add(r5.mul(2))), "75": F(2).add(r3)
+      };
+    }
+    return SINES;
+  }
+  // The sine of an angle given in degrees, a fraction. deep: how many times the angle was halved to get here.
+  function sineOf(deg, deep) {
+    var a = deg.sub(F(360).mul(floorOfFraction(deg.div(360))));   // from 0° up to 360°
+    if (a.gt(180)) { return sineOf(a.sub(180), deep).neg(); }
+    if (a.gt(90)) { a = F(180).sub(a); }
+    // Each one worked out is kept beside the usual ones, so it is worked out once.
+    var table = sineTable(), key = String(a);
+    if (has(table, key)) { return table[key]; }
+    if (a.d === 1n && a.n % 3n === 0n) {
+      // A multiple of 3° is that many 18°s less that many 15°s, and sin(A − B) is sin A cos B − cos A sin B.
+      var A = F(a.n / 3n * 18n), B = F(a.n / 3n * 15n);
+      table[key] = sineOf(A, deep).mul(cosineOf(B, deep)).sub(cosineOf(A, deep).mul(sineOf(B, deep)));
+      return table[key];
+    }
+    if (deep >= 2) { throw new Error(NOT_EXACT); }
+    // Half of an angle: its sine squared is (1 − the cosine of the whole angle)/2, and from 0° to 90° a sine is
+    // not below zero. The angle is one halved at most twice here, whichever way it was come to.
+    var half = rootOf(F(1).sub(cosineOf(a.mul(2), deep + 1)).div(2));
+    if (deep === 0) { table[key] = half; }
+    return half;
+  }
+  function cosineOf(deg, deep) { return sineOf(deg.add(90), deep); }
+  function tangentOf(deg) {
+    var a = deg.sub(F(180).mul(floorOfFraction(deg.div(180))));   // from 0° up to 180°
+    if (a.eq(90)) { throw new Error(NO_VALUE); }
+    if (a.gt(90)) { return tangentOf(F(180).sub(a)).neg(); }
+    sineTable();
+    if (!has(TANGENTS, String(a))) { TANGENTS[String(a)] = sineOf(a, 0).div(cosineOf(a, 0)); }
+    return TANGENTS[String(a)];
+  }
+  function oneOverOf(value) { if (isZero(value)) { throw new Error(NO_VALUE); } return F(1).div(value); }
+  var TRIG = {
+    sin: function (deg) { return sineOf(deg, 0); },
+    cos: function (deg) { return cosineOf(deg, 0); },
+    tan: tangentOf,
+    sec: function (deg) { return oneOverOf(cosineOf(deg, 0)); },
+    csc: function (deg) { return oneOverOf(sineOf(deg, 0)); },
+    cot: function (deg) { return tangentOf(F(90).sub(deg)); }
+  };
+  var WORKED = {};
+  function trig(name) {
+    return function (angle) {
+      var deg = amountOf(angle, name).mul(180).div(PI);
+      if (!(deg instanceof F)) {
+        throw new Error(name + " takes an angle in radians that is a fraction of π: " + name + "(PI.div(6)), or " + name + "(degrees(30)). For any other angle, work in decimals with Math and rounded().");
+      }
+      // An angle and the same angle a full turn on have one value, which is worked out once.
+      var turned = deg.sub(F(360).mul(floorOfFraction(deg.div(360)))), key = name + " " + turned;
+      try {
+        if (!has(WORKED, key)) { WORKED[key] = TRIG[name](turned); }
+        return WORKED[key];
+      } catch (error) {
+        if (error.message === NO_VALUE) { throw new Error(name + " has no value at " + deg + "°."); }
+        throw new Error(name + " of " + deg + "° is not kept exact here. Exact values are for the multiples of 3° (π/60) and for those halved once or twice. For a decimal, use Math and rounded().");
+      }
+    };
+  }
+  var sin = trig("sin"), cos = trig("cos"), tan = trig("tan"), sec = trig("sec"), csc = trig("csc"), cot = trig("cot");
+
+  // asin(F(1, 2)) is π/6: the angle from −π/2 to π/2 with that sine. acos gives the one from 0 to π and atan the one
+  // between −π/2 and π/2. The angle is found near enough from a decimal, and is handed back only when its sine,
+  // worked out exactly, is the number given. A number that is the sine of no angle kept exact here is refused.
+  function inverse(name, of) {
+    var whole = function (value) {
+      var x = exactOf(value, name);
+      if (name !== "atan" && (x.cmp(1) > 0 || x.cmp(-1) < 0)) { throw new Error(name + " takes a number from -1 to 1, and " + x + " is not one."); }
+      var near = Math[name](approx(x)) * 180 / Math.PI, steps = Math.round(near / 0.75), found = false;
+      if (Math.abs(near - steps * 0.75) < 0.0001) {
+        try { found = of(F(steps * 3, 4)).eq(x); } catch (error) { found = false; }
+      }
+      if (!found) {
+        throw new Error(name + "(" + x + ") is not an angle kept exact here: a multiple of 3° (π/60), or one of those halved once or twice. For a decimal, in radians: rounded(Math." + name + "(x), 0.001).");
+      }
+      return F(steps * 3, 4).mul(PI).div(180);
+    };
+    return whole;
+  }
+  var asin = inverse("asin", TRIG.sin), acos = inverse("acos", TRIG.cos), atan = inverse("atan", TRIG.tan);
+  // asin.all(F(1, 2)) is every angle whose sine is 1/2: π/6 + 2πk and 5π/6 + 2πk. It takes one number or a list of
+  // them, as the roots of a polynomial in sin x are, and a number that is the sine of no angle adds nothing.
+  function everyAngle(name, families) {
+    return function (values) {
+      var list = values instanceof List ? values.items : Array.isArray(values) ? values : [values], out = [];
+      list.forEach(function (value) {
+        var x = exactOf(value, name + ".all");
+        if (name !== "atan" && (x.cmp(1) > 0 || x.cmp(-1) < 0)) { return; }
+        out = out.concat(families(x));
+      });
+      return repeatingOf(out, "", "k");
+    };
+  }
+  var TURN = PI.mul(2);
+  asin.all = everyAngle("asin", function (x) { var a = asin(x); return [{ base: a, period: TURN }, { base: PI.sub(a), period: TURN }]; });
+  acos.all = everyAngle("acos", function (x) { var a = acos(x); return [{ base: a, period: TURN }, { base: a.neg(), period: TURN }]; });
+  atan.all = everyAngle("atan", function (x) { return [{ base: atan(x), period: PI }]; });
+
+  // Every(PI.div(6), PI.mul(2)) is π/6 + 2πk: a number and every whole number of steps from it, both ways.
+  // Every(30, 360, "°") is 30° + 360°k. Several come together with .and(), and the whole is one set of numbers: it
+  // is written with the fewest starts and the shortest step that say it, so π/2 + 2πk and 3π/2 + 2πk are π/2 + πk.
+  // A stated answer is the same when it names the same set, in any order and with any letter: 2k\pi + \frac{\pi}{6},
+  // x = \frac{5\pi}{6} + 2\pi n, \pm \frac{\pi}{3} + 2\pi k.
+  // families: [{ base, period }], each base from 0 up to the period, in order. unit: "°" or "". named: the letter.
+  function Repeating(families, unit, named) { this.families = families; this.unit = unit; this.named = named; }
+  kind(Repeating, true);
+  var STARTS_MOST = 360;
+  function repeatingOf(families, unit, named) {
+    if (!families.length) { return new Repeating([], unit, named); }
+    var first = families[0].period, steps = [], shared = F(1);
+    families.forEach(function (family) {
+      if (isZero(family.period)) { throw new Error("Every takes a step that is not zero."); }
+      var ratio = family.period.div(first);
+      if (!(ratio instanceof F)) { throw new Error("These steps do not fit together: no step is a whole number of both " + first + " and " + family.period + "."); }
+      steps.push(ratio.abs());
+      // The least number that every step goes into: for fractions, the least for the tops over the greatest for the bottoms.
+      shared = F(lcm(shared.n, ratio.abs().n), gcd(shared.d, ratio.abs().d));
+    });
+    var length = first.mul(shared), starts = [];
+    if (signOfReal(length) < 0) { length = length.neg(); }
+    function within(x) { return x.sub(length.mul(floorOfReal(x.div(length)))); }
+    function held(x) { return starts.some(function (start) { return start.eq(x); }); }
+    families.forEach(function (family, i) {
+      var count = shared.div(steps[i]);
+      if (count.n > BigInt(STARTS_MOST)) { throw new Error("These come to more than " + STARTS_MOST + " starts in one turn, which is more than is kept here."); }
+      for (var j = 0; j < Number(count.n); j++) {
+        var start = within(family.base.add(family.period.mul(j)));
+        if (!held(start)) { starts.push(start); }
+      }
+    });
+    if (starts.length > STARTS_MOST) { throw new Error("These come to more than " + STARTS_MOST + " starts in one turn, which is more than is kept here."); }
+    // The shortest step that carries the whole set onto itself.
+    var step = length;
+    for (var parts = starts.length; parts > 1; parts--) {
+      if (starts.length % parts) { continue; }
+      var shorter = length.div(parts);
+      if (starts.every(function (start) { return held(within(start.add(shorter))); })) { step = shorter; break; }
+    }
+    var kept = starts.filter(function (start) { return start.cmp(step) < 0; }).sort(compared);
+    return new Repeating(kept.map(function (start) { return { base: start, period: step }; }), unit, named);
+  }
+  function Every(base, period, unit) {
+    if (base === undefined || period === undefined || (unit !== undefined && unit !== "°")) {
+      throw new Error('Every takes where to start and the step: Every(PI.div(6), PI.mul(2)) is π/6 + 2πk, and Every(30, 360, "°") is 30° + 360°k.');
+    }
+    return repeatingOf([{ base: amountOf(base, "Every"), period: amountOf(period, "Every") }], unit || "", "k");
+  }
+  function repeatingWith(o, doing) {
+    if (!(o instanceof Repeating)) { throw new Error(doing + " takes another answer of this kind, as asin.all(F(1, 2)) or Every(0, PI) is."); }
+    return o;
+  }
+  Repeating.prototype.and = function (o) {
+    if (repeatingWith(o, "and").unit !== this.unit) { throw new Error("and takes two answers that are both in degrees or both in radians."); }
+    return repeatingOf(this.families.concat(o.families), this.unit, this.named);
+  };
+  // Every number in it moved or scaled: asin.all(F(1, 2)).div(2) is every x with sin 2x = 1/2.
+  function eachFamily(self, doing, base, period) {
+    return function (by) {
+      var c = amountOf(by, doing);
+      if (period && isZero(c)) { throw new Error(doing + " takes a number that is not zero."); }
+      return repeatingOf(self.families.map(function (family) {
+        return { base: base(family.base, c), period: period ? period(family.period, c) : family.period };
+      }), self.unit, self.named);
+    };
+  }
+  Repeating.prototype.add = function (by) { return eachFamily(this, "add", function (x, c) { return x.add(c); })(by); };
+  Repeating.prototype.sub = function (by) { return eachFamily(this, "sub", function (x, c) { return x.sub(c); })(by); };
+  Repeating.prototype.mul = function (by) { var times = function (x, c) { return x.mul(c); }; return eachFamily(this, "mul", times, times)(by); };
+  Repeating.prototype.div = function (by) { var over = function (x, c) { return x.div(c); }; return eachFamily(this, "div", over, over)(by); };
+  Repeating.prototype.inDegrees = function () {
+    if (this.unit) { return this; }
+    var turned = function (x) { return x.mul(180).div(PI); };
+    return repeatingOf(this.families.map(function (family) { return { base: turned(family.base), period: turned(family.period) }; }), "°", this.named);
+  };
+  // The letter it is written with: asin.all(F(1, 2)).letter("n") is π/6 + 2πn, 5π/6 + 2πn.
+  Repeating.prototype.letter = function (name) {
+    if (typeof name !== "string" || !/^[a-z]$/.test(name) || name === "i") { throw new Error('letter takes one small letter: letter("n").'); }
+    return new Repeating(this.families, this.unit, name);
+  };
+  // The ones in a stretch, in order: asin.all(F(1, 2)).within(0, PI.mul(2)) is π/6 and 5π/6. The stretch takes in
+  // its low end and not its high one, as 0 ≤ x < 2π does, unless it is told otherwise: within(0, PI.mul(2), "[]").
+  Repeating.prototype.within = function (low, high, ends) {
+    ends = ends === undefined ? "[)" : String(ends);
+    if (low === undefined || high === undefined || !/^[(\[][)\]]$/.test(ends)) {
+      throw new Error('within takes the two ends of a stretch, and how each is closed if not as 0 ≤ x < 2π is: within(0, PI.mul(2)), or within(0, PI.mul(2), "[]").');
+    }
+    var from = amountOf(low, "within"), to = amountOf(high, "within"), found = [];
+    this.families.forEach(function (family) {
+      var k = floorOfReal(from.sub(family.base).div(family.period));
+      for (var at = family.base.add(family.period.mul(k)); ; at = at.add(family.period)) {
+        var past = at.cmp(to), before = at.cmp(from);
+        if (past > 0 || (past === 0 && ends[1] === ")")) { break; }
+        if (before > 0 || (before === 0 && ends[0] === "[")) { found.push(at); }
+        if (found.length > 1000) { throw new Error("within: more than 1,000 of these are in that stretch."); }
+      }
+    });
+    return found.sort(compared);
+  };
+  Repeating.prototype.tex = function () {
+    if (!this.families.length) { return "\\text{no solution}"; }
+    var mark = this.unit ? "^\\circ" : "", named = this.named;
+    return this.families.map(function (family) {
+      var size = tex(family.period) + mark;
+      var step = family.period instanceof F && family.period.eq(1) && !mark ? named : size + (/[a-z]$/.test(size) ? " " : "") + named;
+      return isZero(family.base) ? step : tex(family.base) + mark + " + " + step;
+    }).join(", ");
+  };
+  // A stated family is read as math with one letter in it, and is a start and a step when it rises by the same
+  // amount for each one the letter goes up. The letter is a factor of one term, as i is in a complex number.
+  var DEGREE_MARK = /\^\s*\{?\s*\\circ\s*\}?|°/g, LABEL = /^\s*(?:[a-zA-Z]|\\theta|θ)\s*=\s*/;
+  var WHOLE_K = /(?:,|\\text\{[^{}]*\}|\\quad|\;|\\,|\s)*[a-z]\s*(?:\\in|∈)\s*(?:\\mathbb\s*\{\s*Z\s*\}|\\Z|ℤ)\s*$/;
+  var ANY_WHOLE = /(?:,\s*)?\\text\s*\{[^{}]*(?:integer|whole number|entero)[^{}]*\}\s*[a-z]?\s*\.?\s*$/i;
+  function lettersIn(node, found) {
+    if (node.t === "sym") { found[node.v] = true; }
+    if (node.a) { lettersIn(node.a, found); }
+    if (node.b) { lettersIn(node.b, found); }
+    return found;
+  }
+  function familyOf(part) {
+    var tree = readMath(part.replace(LABEL, "")), names = Object.keys(lettersIn(tree, {}));
+    if (names.length !== 1 || !letterInPlace(tree, names[0], true) || !sumWrittenOut(withoutLetter(tree))) { return null; }
+    function at(n) {
+      return constantOf((function put(node) {
+        if (node.t === "sym") { return { t: "num", v: F(n) }; }
+        if (node.t === "num" || node.t === "pi") { return node; }
+        var out = { t: node.t, a: put(node.a) };
+        if (node.b) { out.b = put(node.b); }
+        if (node.n) { out.n = node.n; }
+        return out;
+      })(tree));
+    }
+    var base = at(0), period = at(1).sub(base);
+    return isZero(period) || !at(2).sub(at(1)).eq(period) ? null : { base: base, period: period };
+  }
+  Repeating.prototype.matches = function (text) {
+    var inside = String(text).trim().replace(WHOLE_K, "").replace(ANY_WHOLE, ""), self = this;
+    // With no number in it, it is stated in words, as an interval with nothing in it is.
+    if (!this.families.length) { return /^(?:no solution|no solutions|none|∅|\\varnothing|\\emptyset|sin solución|ninguna)$/i.test(plainMarks(inside).trim()); }
+    // An answer in degrees says so, and one in radians does not.
+    if (!!this.unit !== DEGREE_MARK.test(inside)) { DEGREE_MARK.lastIndex = 0; return false; }
+    DEGREE_MARK.lastIndex = 0;
+    inside = inside.replace(DEGREE_MARK, "");
+    try {
+      var families = eitherSign(splitTop(inside, false)).map(familyOf);
+      if (!families.length || families.indexOf(null) >= 0) { return false; }
+      var stated = repeatingOf(families, this.unit, this.named);
+      return stated.families.length === this.families.length && stated.families.every(function (family, i) {
+        return family.period.eq(self.families[i].period) && family.base.eq(self.families[i].base);
+      });
+    } catch (error) {
+      return false;
+    }
+  };
+
   // --- counting ---
 
   function countOf(x, doing) {
@@ -3940,11 +4440,13 @@
   // \times, 1/2 is stacked, a bare % is \%, and the words "or" and "and" between two inequalities are set as words.
   function mathText(text) {
     return String(text)
+      .replace(/(^|[^\d\/.^√∛∜])(\d*)π\/(\d+)(?![\d\/])/g, "$1\\frac{$2\\pi}{$3}")
       .replace(/<->|<=>|↔|⇔/g, "\\leftrightarrow ").replace(/->|=>|→|⇒/g, "\\to ")
       .replace(/≥|>=/g, "\\ge ").replace(/≤|<=/g, "\\le ").replace(/≠|!=/g, "\\ne ")
       .replace(/−/g, "-").replace(/[×*]/g, "\\times ").replace(/÷/g, "\\div ").replace(/[·∙⋅]/g, "\\cdot ")
       .replace(/∞/g, "\\infty ").replace(/∪/g, "\\cup ").replace(/∩/g, "\\cap ").replace(/π/g, "\\pi ").replace(/∅/g, "\\varnothing ")
       .replace(/¬|~/g, "\\lnot ").replace(/∧/g, "\\land ").replace(/∨/g, "\\lor ").replace(/⟨/g, "\\langle ").replace(/⟩/g, "\\rangle ")
+      .replace(/±\s*/g, "\\pm ").replace(/°\s*(?=[A-Za-z])/g, "^\\circ ").replace(/°/g, "^\\circ").replace(/∈\s*/g, "\\in ").replace(/ℤ/g, "\\mathbb{Z}")
       .replace(/([∛∜])\s*(\d+(?:\.\d+)?|[A-Za-z])/g, function (all, sign, under) { return "\\sqrt[" + (sign === "∛" ? 3 : 4) + "]{" + under + "}"; })
       .replace(/√\s*(\d+(?:\.\d+)?|[A-Za-z])/g, "\\sqrt{$1}").replace(/√/g, "\\surd ")
       .replace(/(^|[^\\])([%$])/g, "$1\\$2")
@@ -3956,13 +4458,14 @@
   // 2\sqrt{3} is 2√3, \frac{1 + \sqrt{5}}{2} is (1 + √5)/2 and x \ge \frac{7}{2} is x ≥ 7/2.
   var PLAIN_SIGN = { ge: "≥", geq: "≥", le: "≤", leq: "≤", ne: "≠", neq: "≠", to: "→", rightarrow: "→", leftrightarrow: "↔", lnot: "¬", neg: "¬",
     land: "∧", wedge: "∧", lor: "∨", vee: "∨", cup: "∪", cap: "∩", infty: "∞", times: "×", cdot: "·", div: "÷", pi: "π", varnothing: "∅",
-    emptyset: "∅", langle: "⟨", rangle: "⟩", pm: "±", mid: "|", approx: "≈" };
+    emptyset: "∅", langle: "⟨", rangle: "⟩", pm: "±", mid: "|", approx: "≈", "in": "∈" };
   function plainMath(source) {
     var out = String(source), before;
     out = out.replace(/\\begin\{[bpvBV]?matrix\}([\s\S]*?)\\end\{[bpvBV]?matrix\}/g, function (all, body) {
       return "[" + body.split("\\\\").map(function (row) { return "[" + row.split("&").map(function (cell) { return cell.trim(); }).join(", ") + "]"; }).join(", ") + "]";
     });
-    out = out.replace(/\\(?:left|right)(?![A-Za-z])/g, "").replace(/\\text\{([^{}]*)\}/g, "$1");
+    out = out.replace(/\\(?:left|right)(?![A-Za-z])/g, "").replace(/\\text\{([^{}]*)\}/g, "$1")
+      .replace(/\^\s*(?:\{\s*\\circ\s*\}|\\circ)(?: (?=[A-Za-z]))?/g, "°").replace(/\\mathbb\s*\{\s*Z\s*\}/g, "ℤ");
     do {   // from the inside out
       before = out;
       out = out.replace(/\\sqrt(?:\[(\d+)\])?\{([^{}]*)\}/g, function (all, index, inside) {
@@ -3970,9 +4473,11 @@
         return sign + (/^(?:\d+(?:\.\d+)?|[A-Za-z]|\\pi)$/.test(inside.trim()) ? inside.trim() : "(" + inside + ")");
       })
         .replace(/\\overline\{([^{}]*)\}/g, function (all, digits) { return digits.split("").join("\u0305") + "\u0305"; })
-        .replace(/\\[dt]?frac\{([^{}]*)\}\{([^{}]*)\}/g, function (all, top, bottom) {
-          // What stands under the line is one thing: 1/(π + 1) and 5/(2π), not 1/π + 1 and 5/2π.
-          return (/ [+-] /.test(top) ? "(" + top + ")" : top) + "/" + (/^(?:\d+(?:\.\d+)?|[A-Za-z]|\\pi)$/.test(bottom.trim()) ? bottom.trim() : "(" + bottom + ")");
+        .replace(/\\[dt]?frac\{([^{}]*)\}\{([^{}]*)\}/g, function (all, top, bottom, at, whole) {
+          // What stands under the line is one thing: 1/(π + 1) and 5/(2π), not 1/π + 1 and 5/2π. And what comes
+          // after the fraction is not under it: 5/2 i, not 5/2i.
+          return (/ [+-] /.test(top) ? "(" + top + ")" : top) + "/" + (/^(?:\d+(?:\.\d+)?|[A-Za-z]|\\pi)$/.test(bottom.trim()) ? bottom.trim() : "(" + bottom + ")") +
+            (/^[A-Za-z\\√]/.test(whole.slice(at + all.length)) ? " " : "");
         })
         .replace(/([\^_])\{([^{}]*)\}/g, "$1$2");
     } while (out !== before);
@@ -3988,8 +4493,8 @@
   // Plain fractions such as 3/5 or 1 2/5 become LaTeX. Dates such as 3/14/2016 stay as they are. A slash after a
   // power or a root divides all of it, as the reader of math takes it: x^2/3 is x² over 3, and √3/2 is √3 over 2.
   var PLAIN_FRACTION = /(^|[^\d\/.^√∛∜])(?:(\d+) )?(\d+)\/(\d+)(?![\d\/])/g;
-  // Among words, a fraction, or a root over a number: 3/5, 1 2/5, √3/2 and 5√3/2.
-  var STACKED = /(^|[^\d\/.^√∛∜])(?:(\d*)([√∛∜])(\d+)|(?:(\d+) )?(\d+))\/(\d+)(?![\d\/])/g;
+  // Among words, a fraction, or a root or π over a number: 3/5, 1 2/5, √3/2, 5√3/2 and 5π/6.
+  var STACKED = /(^|[^\d\/.^√∛∜])(?:(\d*)([√∛∜])(\d+)|(\d*)(π)|(?:(\d+) )?(\d+))\/(\d+)(?![\d\/])/g;
 
   function splitPlain(text, out) {
     var last = 0, m;
@@ -3997,8 +4502,8 @@
     while ((m = STACKED.exec(text)) !== null) {
       var start = m.index + m[1].length;
       if (start > last) { out.push({ text: text.slice(last, start) }); }
-      var top = m[3] ? m[2] + "\\sqrt" + (m[3] === "∛" ? "[3]" : m[3] === "∜" ? "[4]" : "") + "{" + m[4] + "}" : m[6];
-      out.push({ tex: (m[5] || "") + "\\frac{" + top + "}{" + m[7] + "}" });
+      var top = m[3] ? m[2] + "\\sqrt" + (m[3] === "∛" ? "[3]" : m[3] === "∜" ? "[4]" : "") + "{" + m[4] + "}" : m[6] ? m[5] + "\\pi" : m[8];
+      out.push({ tex: (m[7] || "") + "\\frac{" + top + "}{" + m[9] + "}" });
       last = STACKED.lastIndex;
     }
     if (last < text.length) { out.push({ text: text.slice(last) }); }
@@ -4249,7 +4754,10 @@
   var NAME = /^[a-z][a-z0-9_]*$/;
   function namesFor(figure, given, record) {
     return {
-      F: F, range: range, sum: sum, P: P, root: rootOf, PI: PI, log: logOf, rounded: rounded,
+      F: F, range: range, sum: sum, P: P, root: rootOf, PI: PI, I: I, Complex: complexOf, log: logOf, rounded: rounded,
+      // Angles: exact values, the angle back from one, and every angle that has one.
+      sin: sin, cos: cos, tan: tan, sec: sec, csc: csc, cot: cot, asin: asin, acos: acos, atan: atan,
+      degrees: fromDegrees, inDegrees: inDegrees, Every: Every,
       // Answers with a structure, each compared by what it is and not by how it is spelled.
       Point: Point, Vector: Vector, SetOf: SetOf, Interval: Interval, Equation: Equation, Line: Line, Ordered: Ordered,
       Sum: Sum, Product: Product, Difference: Difference, Quotient: Quotient, Power: Power, primes: primes, expanded: expanded,
@@ -4322,7 +4830,7 @@
     if (typeof value === "string") { return { value: value }; }
     // A polynomial with no letter left in it is a plain number.
     if (value instanceof Poly) { return { value: value.letters().length ? value : value.coef(0) }; }
-    if (value instanceof Surd || value instanceof Exact || value instanceof Factored || value instanceof List || value instanceof Answer) { return { value: value }; }
+    if (value instanceof Surd || value instanceof Exact || value instanceof Complex || value instanceof Factored || value instanceof List || value instanceof Answer) { return { value: value }; }
     if (value instanceof Numbers) { return { error: "The check returned a set of data. Return one of its measures: data.median(), data.mean()." }; }
     if (value instanceof Curve) { return { error: "The check returned a curve. Return an area under it, rounded: rounded(curve.below(1.5), 0.0001)." }; }
     if (value instanceof Web) { return { error: "The check returned a network. Return something worked out from it: network.tree().weight, network.shortest(\"A\", \"E\").length." }; }
@@ -4652,11 +5160,12 @@
     var terms = addedIn(node, []);
     if (!terms.every(termWrittenOut)) { return false; }
     if (terms.length === 1) { return true; }
-    // Like terms are combined: no term is zero, and where each term stated is one term, there are as many as the
-    // number has.
-    var sizes = terms.map(function (term) { var value = wideOf(constantOf(term)); return isOne(value.below) ? sumTerms(value.above).length : 2; });
+    // Like terms are combined: no term is zero, and the terms stated hold between them just as many as the number
+    // has, so nothing in one is left to go with something in another. A term with π under it is taken as it stands.
+    var sizes = terms.map(function (term) { var value = wideOf(constantOf(term)); return isOne(value.below) ? sumTerms(value.above).length : null; });
     if (sizes.indexOf(0) >= 0) { return false; }
-    return sizes.some(function (size) { return size !== 1; }) || sumTerms(wideOf(constantOf(node)).above).length === terms.length;
+    if (sizes.indexOf(null) >= 0) { return true; }
+    return sumTerms(wideOf(constantOf(node)).above).length === sizes.reduce(function (all, size) { return all + size; }, 0);
   }
   // A stated number is the one a check worked out when nothing is left between them, which is exact, and it is
   // written out. The terms may come in any order and a fraction may stand in front or over all: 16\pi + 64,
@@ -4669,12 +5178,44 @@
       return false;
     }
   }
+  // A stated complex number is the one a check worked out when nothing is left between them, and it is written
+  // out: 3 + 2i, \frac{1}{2} + \frac{5}{2}i, \frac{-1 + i\sqrt{3}}{2}, 2i\sqrt{3}. i is a factor of a term, once, and
+  // is not under a root, raised to a power or below a fraction. With that so, what is left to ask is what is asked
+  // of a real number, with i taken as one more thing that is not a fraction: a root of π that nothing else uses
+  // stands in for it, and the number is judged as that real number would be.
+  function letterInPlace(node, name, may) {
+    if (node.t === "sym") { return may && node.v === name; }
+    if (node.t === "num" || node.t === "pi") { return true; }
+    if (node.t === "neg") { return letterInPlace(node.a, name, may); }
+    if (node.t === "+" || node.t === "-" || node.t === "*") { return letterInPlace(node.a, name, may) && letterInPlace(node.b, name, may); }
+    if (node.t === "/") { return letterInPlace(node.a, name, may) && letterInPlace(node.b, name, false); }
+    if (node.t === "sqrt") { return letterInPlace(node.a, name, false); }
+    if (node.t === "^") { return letterInPlace(node.a, name, false) && letterInPlace(node.b, name, false); }
+    return false;
+  }
+  function withoutLetter(node) {
+    if (node.t === "sym") { return { t: "sqrt", n: 59, a: { t: "pi" } }; }
+    if (node.t === "num" || node.t === "pi") { return node; }
+    var out = { t: node.t, a: withoutLetter(node.a) };
+    if (node.b) { out.b = withoutLetter(node.b); }
+    if (node.n) { out.n = node.n; }
+    return out;
+  }
+  function sameComplex(text, worked) {
+    try {
+      var tree = readMath(text);
+      return isZero(constantOf(tree, true).sub(worked)) && letterInPlace(tree, "i", true) && sumWrittenOut(withoutLetter(tree));
+    } catch (error) {
+      return false;
+    }
+  }
   // form: the form the problem prints its answer in, which says how a brace or a word in it is to be read.
   function sameOne(text, worked, form) {
     // An answer with a structure reads the stated one in any of the usual ways of writing it.
     if (worked instanceof Answer) { return worked.matches(text, form); }
     // A number with roots or π in it is told by its value, and has to be written out.
     if (worked instanceof Surd || worked instanceof Exact) { return sameNumber(text, worked); }
+    if (worked instanceof Complex) { return sameComplex(text, worked); }
     // Math is compared as it is written: the check writes it one way only, simplified, so that is the form the key prints.
     if (worked instanceof Factored) { return factorKey(text) === factorKey(worked.tex()) || factorKey(mathText(text)) === factorKey(worked.tex()); }
     if (isMath(worked)) { return texKey(text) === texKey(worked.tex()) || mathKey(text) === texKey(worked.tex()); }

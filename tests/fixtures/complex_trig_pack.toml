@@ -1,0 +1,386 @@
+grade = 912
+benchmarks = ["MA.912.NSO.2.1", "MA.912.AR.3.2", "MA.912.T.2.2", "MA.912.T.1.8"]
+
+[title]
+en = "Complex numbers and exact trigonometry"
+
+[focus]
+en = "Treats i squared as 1, stops at the first angle a calculator gives, and rounds a sine that has an exact value."
+
+# Each check works with exact numbers. Complex(3, 2) is 3 + 2i and I is i. sin, cos and tan take an angle in
+# radians, PI.div(6), or degrees(30), and are exact at the angles of the unit circle. asin.all(F(1, 2)) is every
+# angle whose sine is 1/2: .within(0, PI.mul(2)) lists the ones in a stretch, and returned whole it is the general
+# solution, which a stated answer matches as a set.
+[example]
+answer = '2 - i'
+show_as = "math"
+check = 'return Complex(given.a, given.b).div(Complex(given.c, given.d));'
+[example.given]
+a = 4
+b = 3
+c = 1
+d = 2
+[example.text]
+en = 'Divide \({given.a} + {given.b}i\) by \({given.c} + {given.d}i\). Write the answer as \(a + bi\).'
+[example.steps]
+en = ['Multiply the top and the bottom by \(1 - 2i\), the conjugate of the bottom.', 'The top is \((4 + 3i)(1 - 2i) = 4 - 8i + 3i - 6i^2 = 10 - 5i\), since \(i^2 = -1\).', 'The bottom is \(1^2 + 2^2 = 5\), so the answer is \({}\).']
+
+[[problem]]
+id = "product"
+level = "practice"
+form = "direct"
+trap = 'return Complex(given.a * given.c - given.b * given.d, given.b * given.c - given.a * given.d);'   # takes i squared as 1
+answer = '23 + 2i'
+show_as = "math"
+check = 'return Complex(given.a, given.b).mul(Complex(given.c, -given.d));'
+[problem.given]
+a = 2
+b = 3
+c = 4
+d = 5
+[problem.text]
+en = 'Multiply \(({given.a} + {given.b}i)({given.c} - {given.d}i)\). Write the answer as \(a + bi\).'
+[problem.hints]
+en = ["Multiply each part of the first by each part of the second.", "What is i times i?", "Collect the real parts, then the parts with i."]
+[problem.solution]
+en = ['Multiply out: \(8 - 10i + 12i - 15i^2\).', 'Since \(i^2 = -1\), the last term is \(+15\): \({}\).']
+[problem.work]
+en = "Multiply out, put -1 for i squared, then collect."
+
+[[problem]]
+id = "quotient"
+level = "practice"
+form = "direct"
+answer = '\frac{7}{25} + \frac{26}{25}i'
+show_as = "math"
+check = 'return Complex(given.a, given.b).div(Complex(given.c, -given.d));'
+[problem.given]
+a = 5
+b = 2
+c = 3
+d = 4
+[problem.text]
+en = 'Divide \({given.a} + {given.b}i\) by \({given.c} - {given.d}i\). Write the answer as \(a + bi\).'
+[problem.hints]
+en = ["What is the conjugate of the bottom?", "Multiply the top and the bottom by it.", "The bottom becomes a real number. Divide each part by it."]
+[problem.solution]
+en = ['Multiply the top and the bottom by \(3 + 4i\): the top is \(15 + 20i + 6i + 8i^2 = 7 + 26i\).', 'The bottom is \(3^2 + 4^2 = 25\), so the answer is \({}\).']
+[problem.work]
+en = "Multiply the top and the bottom by the conjugate of the bottom."
+
+[[problem]]
+id = "power"
+level = "practice"
+form = "pattern"
+answer = "-1"
+check = 'return I.pow(given.n);'
+[problem.given]
+n = 2026
+[problem.text]
+en = 'The powers of i repeat: i, -1, -i, 1, and then again. What is \(i^{{given.n}}\)?'
+[problem.hints]
+en = ["How many powers are there before the pattern starts again?", "What is left when the power is divided by 4?", "Which power in the pattern has that place?"]
+[problem.solution]
+en = ['The pattern repeats every 4 powers, and 2026 divided by 4 leaves 2.', 'So it is the same as \(i^2\), which is {}.']
+[problem.work]
+en = "Divide the power by 4 and use what is left over."
+
+[[problem]]
+id = "root"
+level = "practice"
+form = "direct"
+trap = 'return root(-given.n);'   # drops the i
+answer = '4i\sqrt{3}'
+show_as = "math"
+check = 'return Complex.root(given.n);'
+[problem.given]
+n = -48
+[problem.text]
+en = 'Simplify \(\sqrt{{given.n}}\).'
+[problem.hints]
+en = ["What is the square root of -1 called?", "Write -48 as -1 times 48.", "Which square goes into 48?"]
+[problem.solution]
+en = ['\(\sqrt{-48} = \sqrt{-1}\,\sqrt{48} = i\sqrt{48}\).', 'Since \(48 = 16 \times 3\), that is \({}\).']
+[problem.work]
+en = "Take i for the root of -1, then simplify the root that is left."
+
+[[problem]]
+id = "quadratic"
+level = "practice"
+form = "direct"
+trap = '''
+// takes the root of 36 where the root of -36 goes
+var inside = 4 * given.c - given.b * given.b;
+return [F(given.b).sub(root(inside)).div(2), F(given.b).add(root(inside)).div(2)];
+'''
+answer = '2 \pm 3i'
+show_as = "math"
+check = 'return P(1, -given.b, given.c).complexRoots();'
+[problem.given]
+b = 4
+c = 13
+[problem.text]
+en = 'Solve \(x^2 - {given.b}x + {given.c} = 0\). Give every solution, real or complex.'
+[problem.hints]
+en = ["Use the quadratic formula.", "What is under the root? Is it above or below zero?", "The root of a number below zero has i in it."]
+[problem.solution]
+en = ['Under the root is \((-4)^2 - 4(1)(13) = -36\), and \(\sqrt{-36} = 6i\).', 'So \(x = \dfrac{4 \pm 6i}{2}\), which is \({}\).']
+[problem.work]
+en = "Use the quadratic formula, and write the root of a number below zero with i."
+
+[[problem]]
+id = "distance"
+level = "practice"
+form = "direct"
+answer = "5"
+check = 'return Complex(given.a, given.b).sub(Complex(given.c, -1)).abs();'
+[problem.given]
+a = 5
+b = 2
+c = 1
+[problem.text]
+en = 'On the complex plane, how far apart are \({given.a} + {given.b}i\) and \({given.c} - i\)?'
+[problem.hints]
+en = ["Take one number from the other.", "How far is that number from zero?", "Use the real part and the imaginary part as the two legs of a right triangle."]
+[problem.solution]
+en = ['The difference is \((5 + 2i) - (1 - i) = 4 + 3i\).', 'Its size is \(\sqrt{4^2 + 3^2}\), which is {}.']
+[problem.work]
+en = "Subtract, then find how far the difference is from zero."
+
+[[problem]]
+id = "circle"
+level = "practice"
+form = "direct"
+trap = 'return cos(PI.sub(PI.mul(given.top).div(given.bottom)));'   # the angle in the first quarter, with no sign
+answer = '-\frac{\sqrt{3}}{2}'
+show_as = "math"
+check = 'return cos(PI.mul(given.top).div(given.bottom));'
+[problem.given]
+top = 5
+bottom = 6
+[problem.text]
+en = 'Find the exact value of \(\cos\dfrac{{given.top}\pi}{{given.bottom}}\).'
+[problem.hints]
+en = ["Which quarter of the circle is the angle in?", "What angle does it make with the x-axis?", "Is cosine above or below zero in that quarter?"]
+[problem.solution]
+en = ['The angle is in the second quarter, and it makes \(\dfrac{\pi}{6}\) with the x-axis.', 'Cosine is below zero there, so the value is \({}\).']
+[problem.work]
+en = "Find the reference angle, then give the cosine its sign."
+
+[[problem]]
+id = "sum"
+level = "stretch"
+form = "mistake"
+trap = 'return sin(degrees(given.a)).add(sin(degrees(given.b)));'   # adds the two sines
+answer = '\frac{\sqrt{6} + \sqrt{2}}{4}'
+show_as = "math"
+check = 'return sin(degrees(given.a + given.b));'
+[problem.given]
+a = 45
+b = 30
+[problem.text]
+en = 'Lena says that sin 75° is sin {given.a}° + sin {given.b}°, because 75 = {given.a} + {given.b}. That is not how sines add. Find the exact value of sin 75°.'
+[problem.hints]
+en = ["What is the formula for the sine of a sum?", "sin(A + B) = sin A cos B + cos A sin B.", "Put in the exact values for 45° and 30°."]
+[problem.solution]
+en = ['\(\sin 75^\circ = \sin 45^\circ \cos 30^\circ + \cos 45^\circ \sin 30^\circ\).', 'That is \(\dfrac{\sqrt{2}}{2} \cdot \dfrac{\sqrt{3}}{2} + \dfrac{\sqrt{2}}{2} \cdot \dfrac{1}{2}\), which is \({}\).']
+[problem.work]
+en = "Use the formula for the sine of a sum, with exact values."
+
+[[problem]]
+id = "angle"
+level = "practice"
+form = "backwards"
+answer = "135"
+check = 'return inDegrees(acos(root(given.n).div(-given.n)));'
+[problem.given]
+n = 2
+[problem.unit]
+en = "degrees"
+[problem.text]
+en = 'An angle from 0° to 180° has cosine \(-\dfrac{\sqrt{{given.n}}}{{given.n}}\). What is the angle?'
+[problem.hints]
+en = ["Which angle has cosine √2/2?", "The cosine is below zero. Which quarter is the angle in?", "Take the first angle from 180°."]
+[problem.solution]
+en = ['The angle with cosine \(\dfrac{\sqrt{2}}{2}\) is 45°.', 'A cosine below zero puts the angle in the second quarter: 180 - 45 = {}.']
+[problem.work]
+en = "Find the reference angle, then place it in the right quarter."
+
+[[problem]]
+id = "drone"
+level = "stretch"
+form = "direct"
+answer = '\langle -6\sqrt{3}, 6 \rangle'
+show_as = "math"
+check = '''
+var angle = degrees(given.angle);
+return Vector(cos(angle).mul(given.speed), sin(angle).mul(given.speed));
+'''
+[problem.given]
+speed = 12
+angle = 150
+[problem.text]
+en = 'A drone flies at {given.speed} meters per second. Its direction is {given.angle}° counterclockwise from east. Write its velocity in component form, with exact numbers.'
+[problem.hints]
+en = ["The first component is the speed times a cosine.", "The second is the speed times a sine.", "Which way does the drone go: east or west? North or south?"]
+[problem.solution]
+en = ['The components are \(12\cos 150^\circ\) and \(12\sin 150^\circ\).', 'With \(\cos 150^\circ = -\dfrac{\sqrt{3}}{2}\) and \(\sin 150^\circ = \dfrac{1}{2}\), the velocity is \({}\).']
+[problem.work]
+en = "Multiply the speed by the cosine and by the sine of the angle."
+
+[[problem]]
+id = "interval"
+level = "practice"
+form = "cases"
+trap = 'return acos(F(-given.b, given.a));'   # stops at the one angle a calculator gives
+answer = '\frac{2\pi}{3}, \frac{4\pi}{3}'
+show_as = "math"
+check = 'return acos.all(F(-given.b, given.a)).within(0, PI.mul(2));'
+[problem.given]
+a = 2
+b = 1
+[problem.text]
+en = 'Solve \({given.a}\cos x + {given.b} = 0\) for \(0 \le x < 2\pi\). Give every solution.'
+[problem.hints]
+en = ["Get cos x alone.", "Which angle in the first quarter has cosine 1/2?", "In which two quarters is cosine below zero?"]
+[problem.solution]
+en = ['\(\cos x = -\dfrac{1}{2}\), and the angle with cosine \(\dfrac{1}{2}\) is \(\dfrac{\pi}{3}\).', 'Cosine is below zero in the second and third quarters: \({}\).']
+[problem.work]
+en = "Get cos x alone, find the reference angle, then use both quarters."
+
+[[problem]]
+id = "double"
+level = "stretch"
+form = "cases"
+trap = 'return asin.all(root(given.n).div(2)).within(0, PI.mul(2)).map(function (x) { return x.div(2); });'   # halves only the angles of one turn
+answer = '\frac{\pi}{6}, \frac{\pi}{3}, \frac{7\pi}{6}, \frac{4\pi}{3}'
+show_as = "math"
+check = 'return asin.all(root(given.n).div(2)).div(2).within(0, PI.mul(2));'
+[problem.given]
+n = 3
+[problem.text]
+en = 'Solve \(\sin 2x = \dfrac{\sqrt{{given.n}}}{2}\) for \(0 \le x < 2\pi\). Give every solution.'
+[problem.hints]
+en = ["Which angles have sine √3/2?", "As x goes once round, 2x goes round twice.", "Find every value of 2x up to 4π, then halve each."]
+[problem.solution]
+en = ['\(2x\) is \(\dfrac{\pi}{3}\) or \(\dfrac{2\pi}{3}\), or either of those plus \(2\pi\).', 'Halve each of the four: \({}\).']
+[problem.work]
+en = "Find every value of 2x in two turns, then halve each."
+
+[[problem]]
+id = "product-form"
+level = "stretch"
+form = "direct"
+answer = '-3\sqrt{2} + 3i\sqrt{2}'
+show_as = "math"
+check = 'return Complex.polar(given.r, degrees(given.a)).mul(Complex.polar(given.s, degrees(given.b)));'
+[problem.given]
+r = 2
+a = 45
+s = 3
+b = 90
+[problem.text]
+en = 'One complex number has size {given.r} and angle {given.a}°. Another has size {given.s} and angle {given.b}°. Find their product, and write it as \(a + bi\).'
+[problem.hints]
+en = ["What happens to the sizes when two complex numbers are multiplied?", "What happens to the angles?", "Write the number with size 6 and angle 135° as a + bi."]
+[problem.solution]
+en = ['The sizes multiply and the angles add: size 6, angle 135°.', '\(6\cos 135^\circ = -3\sqrt{2}\) and \(6\sin 135^\circ = 3\sqrt{2}\), so the product is \({}\).']
+[problem.work]
+en = "Multiply the sizes, add the angles, then write the result as a + bi."
+
+[[problem]]
+id = "tangent"
+level = "stretch"
+form = "always"
+answer = '135° + 180°k'
+show_as = "math"
+check = 'return atan.all(given.value).inDegrees();'
+[problem.given]
+value = -1
+[problem.text]
+en = 'Find every angle x, in degrees, with \(\tan x = {given.value}\). Write the answer with a whole number k.'
+[problem.hints]
+en = ["Which angle has tangent 1?", "In which quarters is the tangent below zero?", "How often does the tangent repeat?"]
+[problem.solution]
+en = ['The angle with tangent 1 is 45°, and the tangent is below zero in the second quarter, at 135°.', 'The tangent repeats every 180°, so every solution is \({}\).']
+[problem.work]
+en = "Find one solution, then add every whole number of half turns."
+
+[[problem]]
+id = "factor"
+level = "challenge"
+form = "cases"
+answer = '\frac{\pi}{6}, \frac{\pi}{2}, \frac{5\pi}{6}'
+show_as = "math"
+check = 'return asin.all(P(given.a, -given.b, 1).roots()).within(0, PI.mul(2));'
+cross_check = '''
+// Try every angle of the unit circle in one turn, and keep the ones that make the left side nothing.
+var found = [];
+for (var k = 0; k < known(24); k++) {
+  var x = PI.mul(k).div(known(12)), s = sin(x);
+  if (s.mul(s).mul(given.a).sub(s.mul(given.b)).add(1).eq(0)) { found.push(x); }
+}
+return found;
+'''
+[problem.given]
+a = 2
+b = 3
+[problem.text]
+en = 'Solve \({given.a}\sin^2 x - {given.b}\sin x + 1 = 0\) for \(0 \le x < 2\pi\). Give every solution.'
+[problem.hints]
+en = ["Write s for sin x. What kind of equation is it in s?", "Factor it: (2s - 1)(s - 1) = 0.", "Solve sin x = 1/2 and sin x = 1 on the unit circle."]
+[problem.solution]
+en = ['With \(s = \sin x\) it is \(2s^2 - 3s + 1 = (2s - 1)(s - 1) = 0\), so \(\sin x = \dfrac{1}{2}\) or \(\sin x = 1\).', 'The first gives \(\dfrac{\pi}{6}\) and \(\dfrac{5\pi}{6}\), and the second \(\dfrac{\pi}{2}\): \({}\).']
+[problem.work]
+en = "Factor as a quadratic in sin x, then solve each part on the unit circle."
+
+[[problem]]
+id = "general"
+level = "challenge"
+form = "always"
+answer = 'x = \frac{\pi}{3} + 2\pi k, x = \frac{2\pi}{3} + 2\pi k'
+show_as = "math"
+check = 'return asin.all(root(given.n).div(given.a));'
+cross_check = '''
+// Try every angle of the unit circle in one turn. Each one that works comes round again every full turn.
+var all = null;
+for (var k = 0; k < known(24); k++) {
+  var x = PI.mul(k).div(known(12));
+  if (sin(x).mul(given.a).sub(root(given.n)).eq(0)) { all = all ? all.and(Every(x, PI.mul(2))) : Every(x, PI.mul(2)); }
+}
+return all;
+'''
+[problem.given]
+a = 2
+n = 3
+[problem.text]
+en = 'Find every solution of \({given.a}\sin x - \sqrt{{given.n}} = 0\). Write the answer with a whole number k.'
+[problem.hints]
+en = ["Get sin x alone.", "Which two angles in one turn have that sine?", "How often does the sine repeat?"]
+[problem.solution]
+en = ['\(\sin x = \dfrac{\sqrt{3}}{2}\), which is true at \(\dfrac{\pi}{3}\) and at \(\dfrac{2\pi}{3}\).', 'The sine repeats every \(2\pi\), so every solution is \({}\).']
+[problem.work]
+en = "Find the solutions in one turn, then add every whole number of full turns."
+
+[[problem]]
+id = "cube"
+level = "challenge"
+form = "direct"
+answer = '2, -1 \pm i\sqrt{3}'
+show_as = "math"
+check = 'return P(1, 0, 0, -given.n).complexRoots();'
+cross_check = '''
+// The three numbers with size 2 whose angles are thirds of a full turn.
+var size = root(given.n, 3);
+return [0, 1, 2].map(function (k) { return Complex.polar(size, PI.mul(2 * k).div(3)); });
+'''
+[problem.given]
+n = 8
+[problem.text]
+en = 'Find all 3 complex solutions of \(x^3 = {given.n}\).'
+[problem.hints]
+en = ["One solution is a whole number.", "Take it out as a factor: x^3 - 8 = (x - 2)(x^2 + 2x + 4).", "Solve the quadratic that is left."]
+[problem.solution]
+en = ['\(x^3 - 8 = (x - 2)(x^2 + 2x + 4)\), so one solution is 2.', 'The quadratic gives \(x = \dfrac{-2 \pm \sqrt{-12}}{2} = -1 \pm i\sqrt{3}\). All three: \({}\).']
+[problem.work]
+en = "Factor out the real solution, then use the quadratic formula."

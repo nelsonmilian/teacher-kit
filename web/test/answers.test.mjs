@@ -368,6 +368,318 @@ test("math typed with plain marks is read the usual way around a power, a root a
   assert.equal(K.plainMath("5\\sqrt[3]{2} + \\sqrt{4 + 2\\sqrt{2}}"), "5∛2 + √(4 + 2√2)");
 });
 
+/* ---------- complex numbers ---------- */
+
+test("complex numbers add, multiply, divide and take powers exactly", () => {
+  assert.equal(worked("return Complex(3, 2).add(Complex(1, -5));"), "4 - 3i");
+  assert.equal(worked("return Complex(3, 2).mul(Complex(1, -1));"), "5 - i");
+  assert.equal(worked("return Complex(3, 2).div(Complex(1, -1));"), "\\frac{1}{2} + \\frac{5}{2}i");
+  assert.equal(worked("return I.mul(2).add(3).div(F(1).sub(I));"), "\\frac{1}{2} + \\frac{5}{2}i");
+  assert.equal(worked("return F(1).div(I);"), "-i");
+  assert.equal(worked("return I.pow(23);"), "-i");
+  assert.equal(worked("return I.pow(-3);"), "i");
+  assert.equal(worked("return Complex(2, -3).pow(3);"), "-46 - 9i");
+  assert.equal(worked("return Complex(2, 3).conj();"), "2 - 3i");
+  assert.equal(worked("return sum([I, 1, F(1, 2)]);"), "\\frac{3}{2} + i");
+  // The parts can have roots and π in them.
+  assert.equal(worked("return Complex(F(1, 2), 2).mul(root(3));"), "\\frac{\\sqrt{3}}{2} + 2i\\sqrt{3}");
+  assert.equal(worked("return Complex(PI, 2).mul(I);"), "-2 + \\pi i");
+  assert.equal(worked("return Complex(1, root(2).add(1));"), "1 + (1 + \\sqrt{2})i");
+  // i stands before the roots, whatever is under them, and apart from π.
+  assert.equal(worked("return Complex(0, PI.mul(root(3)));"), "\\pi i\\sqrt{3}");
+  assert.equal(worked("return Complex(1, root(F(2).add(root(2))));"), "1 + i\\sqrt{2 + \\sqrt{2}}");
+  assert.equal(worked("return Complex(1, root(F(2).add(root(2))).div(2));"), "1 + \\frac{\\sqrt{2 + \\sqrt{2}}}{2}i");
+  assert.equal(worked("return Complex(0, root(2).mul(root(5, 3)));"), "i\\sqrt{2}\\sqrt[3]{5}");
+  for (const code of ["Complex(0, PI.mul(root(3)))", "Complex(1, root(F(2).add(root(2))))", "Complex(1, root(F(2).add(root(2))).div(2))", "Complex(0, root(2).mul(root(5, 3)))", "Complex(1, PI.pow(2))"]) {
+    const made = value("return " + code + ";").value;
+    assert.equal(K.same(K.tex(made), made, "math"), true, code);
+  }
+});
+test("a result with no imaginary part left is a real number again", () => {
+  assert.equal(worked("return I.mul(I);"), "-1");
+  assert.equal(worked("return Complex(1, 1).pow(8);"), "16");
+  assert.equal(worked("return Complex(3, 4).mul(Complex(3, 4).conj());"), "25");
+  assert.equal(worked("return Complex(2, 0).add(F(1, 2));"), "5/2");
+  assert.equal(worked("return P(1, 0, 4).at(Complex(0, 2));"), "0");
+  assert.equal(worked("return P(1, -2, 5).at(Complex(1, -2));"), "0");
+  // The trap of this topic: the root of −9 times the root of −4 is not the root of 36.
+  assert.equal(worked("return Complex.root(-9).mul(Complex.root(-4));"), "-6");
+});
+test("its parts, its size, its angle and its square root", () => {
+  assert.equal(worked("return Complex(3, -4).abs();"), "5");
+  assert.equal(worked("return Complex(1, 1).abs();"), "\\sqrt{2}");
+  assert.equal(worked("return Complex(3, -4).re().add(Complex(3, -4).im());"), "-1");
+  assert.equal(worked("var z = Complex(2, -3), w = Complex(-1, 5); return z.sub(w).abs();"), "\\sqrt{73}");
+  assert.equal(worked("var z = Complex(2, -3), w = Complex(-1, 5); return z.add(w).div(2);"), "\\frac{1}{2} + i");
+  assert.equal(worked("return Complex(-1, 1).arg();"), "\\frac{3\\pi}{4}");
+  assert.equal(worked("return Complex(1, root(3).neg()).arg();"), "-\\frac{\\pi}{3}");
+  assert.equal(worked("return F(-5).arg();"), "\\pi");
+  assert.equal(worked("return Complex.polar(2, PI.div(3));"), "1 + i\\sqrt{3}");
+  assert.equal(worked("return Complex.polar(2, PI.div(3)).mul(Complex.polar(3, PI.div(6)));"), "6i");
+  assert.equal(worked("return Complex.polar(1, PI.mul(2).div(3)).pow(3);"), "1");
+  assert.equal(worked("return Complex.root(-12);"), "2i\\sqrt{3}");
+  assert.equal(worked("return Complex.root(16);"), "4");
+  assert.equal(worked("return Complex.root(Complex(3, 4));"), "2 + i");
+  assert.equal(worked("return Complex.root(Complex(3, -4));"), "2 - i");
+  assert.equal(worked("return Complex.root(I);"), "\\frac{\\sqrt{2}}{2} + \\frac{\\sqrt{2}}{2}i");
+  assert.equal(worked("var z = Complex.root(Complex(5, 12)); return z.mul(z);"), "5 + 12i");
+});
+test("every root of a polynomial, the complex ones with the real ones", () => {
+  assert.equal(worked("return P(1, -2, 5).complexRoots();"), "1 - 2i, 1 + 2i");
+  assert.equal(worked("return P(1, 0, 12).complexRoots();"), "-2i\\sqrt{3}, 2i\\sqrt{3}");
+  assert.equal(worked("return P(1, 1, 1).complexRoots();"), "-\\frac{1}{2} - \\frac{\\sqrt{3}}{2}i, -\\frac{1}{2} + \\frac{\\sqrt{3}}{2}i");
+  assert.equal(worked("return P(1, 0, 0, -1).complexRoots();"), "1, -\\frac{1}{2} - \\frac{\\sqrt{3}}{2}i, -\\frac{1}{2} + \\frac{\\sqrt{3}}{2}i");
+  assert.equal(worked("return P(1, 0, 0, 0, -16).complexRoots();"), "-2, 2, -2i, 2i");
+  assert.equal(worked("return P(1, -5, 6).complexRoots();"), "2, 3");
+  // roots() is the real ones, as before, and with none it says so.
+  assert.equal(worked("return P(1, 0, 0, -1).roots();"), "1");
+  assert.match(value("return P(1, -2, 5).roots();").error, /empty list/);
+  // Each one found is a root: put back, it gives nothing.
+  assert.equal(worked("var p = P(2, -2, 5); return p.complexRoots().every(function (z) { return p.at(z).eq(0); }) ? 1 : 0;"), "1");
+});
+test("a stated complex number matches written out, in any of the usual ways", () => {
+  exact("Divide 3 + 2i by 1 - i.", { a: 3, b: 2, c: 1, d: -1 }, "return Complex(given.a, given.b).div(Complex(given.c, given.d));",
+    ["\\frac{1}{2} + \\frac{5}{2}i", "\\frac{1 + 5i}{2}", "0.5 + 2.5i", "1/2 + 5/2 i", "\\frac{5}{2}i + \\frac{1}{2}", "\\frac{1}{2} + \\frac{5i}{2}"],
+    ["\\frac{3 + 2i}{1 - i}", "\\frac{2 + 10i}{4}", "\\frac{1}{2} - \\frac{5}{2}i", "\\frac{5}{2} + \\frac{1}{2}i", "\\frac{1}{2}", "\\frac{1}{2} + \\frac{5}{2}i + 0"]);
+  exact("Multiply 3 + 2i by 1 - i.", { a: 3, b: 2, c: 1, d: -1 }, "return Complex(given.a, given.b).mul(Complex(given.c, given.d));",
+    ["5 - i", "-i + 5"], ["5 - 1i", "5 + i", "5 - i^3", "5", "3 + 2 - i", "5 - \\frac{1}{i}", "5 - \\sqrt{-1}"]);
+  exact("i to the power 23", { power: 23 }, "return I.pow(given.power);", ["-i", "- i"], ["i", "-1i", "i^{23}", "i^3", "-1"]);
+  exact("The square root of -12", { n: -12 }, "return Complex.root(given.n);",
+    ["2i\\sqrt{3}", "2\\sqrt{3}i", "2√3 i", "2i√3"], ["i\\sqrt{12}", "\\sqrt{-12}", "2\\sqrt{3}", "-2i\\sqrt{3}", "2i + \\sqrt{3}"]);
+  exact("z = π + 2i, times i", { a: 2 }, "return Complex(PI, given.a).mul(I);", ["-2 + \\pi i", "-2 + i\\pi", "\\pi i - 2"], ["-2 + \\pi", "2 + \\pi i"]);
+  // One that came out real is stated as the real number it is.
+  exact("(1 + i) to the power 8", { a: 1, n: 8 }, "return Complex(given.a, given.a).pow(given.n);", [["16", undefined], "16"], ["16i", "16 + 0i"]);
+});
+test("two answers stated as one with ± are the two", () => {
+  exact("Solve x^2 - 2x + 5 = 0.", undefined, "return P(1, -2, 5).complexRoots();",
+    ["1 \\pm 2i", "1 ± 2i", "1 + 2i, 1 - 2i", "1 - 2i, 1 + 2i"], ["1 + 2i", "1 \\pm 3i", "\\frac{2 \\pm 4i}{2}", "-1 \\pm 2i", "1 \\pm 2", "1 \\pm 2i, 1 + 2i"]);
+  exact("Solve x^2 + x + 1 = 0.", undefined, "return P(1, 1, 1).complexRoots();",
+    ["\\frac{-1 \\pm i\\sqrt{3}}{2}", "-\\frac{1}{2} \\pm \\frac{\\sqrt{3}}{2}i", "\\frac{-1 \\pm \\sqrt{3}i}{2}", "\\frac{-1 + i\\sqrt{3}}{2}, \\frac{-1 - i\\sqrt{3}}{2}", "(-1 ± i√3)/2"],
+    ["\\frac{-1 \\pm \\sqrt{-3}}{2}", "\\frac{-1 \\pm \\sqrt{3}}{2}", "\\frac{1 \\pm i\\sqrt{3}}{2}"]);
+  exact("Solve x^3 = 1.", undefined, "return P(1, 0, 0, -1).complexRoots();", ["1, \\frac{-1 \\pm i\\sqrt{3}}{2}"], ["\\frac{-1 \\pm i\\sqrt{3}}{2}", "\\pm 1, \\frac{-1 \\pm i\\sqrt{3}}{2}"]);
+  // Real answers too, and in a set.
+  states({ words: "Solve x^2 = 49.", given: { n: 49 }, check: "return P(1, 0, -given.n).roots();" }, ["±7", ["\\pm 7", "math"], "7, -7", "-7, 7"], ["7", "±49", "7, 7"]);
+  exact("Solve x^2 + x - 1 = 0.", undefined, "return P(1, 1, -1).roots();", ["\\frac{-1 \\pm \\sqrt{5}}{2}", "-\\frac{1}{2} \\pm \\frac{\\sqrt{5}}{2}"], ["\\frac{1 \\pm \\sqrt{5}}{2}"]);
+  exact("Solve x^2 - 2x + 5 = 0.", undefined, "return SetOf(P(1, -2, 5).complexRoots());", ["\\{1 \\pm 2i\\}", "\\{1 - 2i, 1 + 2i\\}"], ["\\{1 + 2i\\}"]);
+  // Answers in a set order are not two at once.
+  states({ words: "-3 then 3", given: { a: -3, b: 3 }, check: "return Ordered([given.a, given.b]);" }, ["-3, 3"], ["±3", "3, -3"]);
+  // Where the answers are already as many as the check gives, a ± in one is left as written.
+  states({ words: "3 and 0.5, then 8 and 0.25", given: { a: 3, b: 0.5, c: 8, d: 0.25 }, check: 'return [given.a + " ± " + given.b, given.c + " ± " + given.d];' }, ["3 ± 0.5, 8 ± 0.25"], ["3 ± 0.5"]);
+});
+test("a complex number is not in an order and is not a decimal, and each refusal says what to do", () => {
+  assert.match(value("return root(-4);").error, /The square root of -4 is not a real number\. Complex\.root\(-4\) is the complex one\./);
+  assert.match(value("return Complex(1, 2).lt(3);").error, /Complex numbers are not in an order/);
+  assert.match(value("return F(3).gt(I);").error, /Complex numbers are not in an order/);
+  assert.equal(worked("return F(3).eq(I) ? 1 : 0;"), "0");
+  assert.equal(worked("return Complex(1, 2).eq(Complex(1, 2)) ? 1 : 0;"), "1");
+  assert.match(value("return rounded(Complex(1, 2), 0.1);").error, /1 \+ 2i is a complex number, and a real one goes here\. Take a part of it: z\.re\(\), z\.im\(\) or z\.abs\(\)/);
+  assert.equal(worked("return rounded(Complex(1, 2).abs(), 0.01);"), "56/25");
+  assert.match(value("return Complex(1, I);").error, /Complex takes a real number, and i is complex/);
+  assert.match(value("return I.pow(F(1, 2));").error, /A complex number takes a whole power from -10,000 to 10,000/);
+  assert.equal(worked("return I.pow(2026);"), "-1");
+  assert.equal(worked("return Complex(1, 1).div(root(2)).pow(1001);"), "\\frac{\\sqrt{2}}{2} + \\frac{\\sqrt{2}}{2}i");
+  assert.equal(worked("return Complex(3, 2).pow(200).div(Complex(3, 2).pow(198));"), "5 + 12i");
+  assert.match(value('return Complex(1, 2).add(P("x"));').error, /are not worked together here/);
+  assert.match(value("return I.toNumber();").error, /A complex number is not a decimal/);
+  assert.match(value("return Complex(0, 0).arg();").error, /Zero has no angle/);
+  assert.match(value("return Complex(3, 4).arg();").error, /acos\(3\/5\) is not an angle kept exact here/);
+  assert.match(run({ words: "Solve x^2 - 2x + 5 = 0.", check: "return P(1, -2, 5).complexRoots();", answer: "1 \\pm 2i" }), /Add show_as = "math"/);
+  assert.match(run({ words: "i to the power 23", given: { n: 23 }, check: "return I.pow(given.n);", answer: "i", show_as: "math" }), /The pack states i but check gives -i\./);
+});
+
+/* ---------- angles: exact values, the angle back, and every angle that has one ---------- */
+
+test("sines, cosines and tangents of the usual angles are exact", () => {
+  assert.equal(worked("return sin(PI.div(6));"), "1/2");
+  assert.equal(worked("return cos(PI.div(6));"), "\\frac{\\sqrt{3}}{2}");
+  assert.equal(worked("return tan(PI.div(6));"), "\\frac{\\sqrt{3}}{3}");
+  assert.equal(worked("return sin(PI.div(4));"), "\\frac{\\sqrt{2}}{2}");
+  assert.equal(worked("return tan(PI.div(3));"), "\\sqrt{3}");
+  assert.equal(worked("return cos(PI);"), "-1");
+  assert.equal(worked("return sin(0);"), "0");
+  // Every quarter of the circle, an angle past a full turn, and one below zero.
+  assert.equal(worked("return cos(PI.mul(2).div(3));"), "-1/2");
+  assert.equal(worked("return sin(PI.mul(7).div(6));"), "-1/2");
+  assert.equal(worked("return tan(PI.mul(5).div(4));"), "1");
+  assert.equal(worked("return cos(PI.mul(11).div(6));"), "\\frac{\\sqrt{3}}{2}");
+  assert.equal(worked("return sin(PI.mul(13).div(6));"), "1/2");
+  assert.equal(worked("return sin(PI.div(-3));"), "-\\frac{\\sqrt{3}}{2}");
+  assert.equal(worked("return tan(PI.mul(2).div(3));"), "-\\sqrt{3}");
+  // In degrees, which is the same angle.
+  assert.equal(worked("return degrees(30);"), "\\frac{\\pi}{6}");
+  assert.equal(worked("return cos(degrees(150));"), "-\\frac{\\sqrt{3}}{2}");
+  assert.equal(worked("return inDegrees(PI.mul(5).div(6));"), "150");
+  assert.equal(worked("return inDegrees(1);"), "\\frac{180}{\\pi}");
+  assert.equal(worked("return sec(PI.div(3));"), "2");
+  assert.equal(worked("return csc(PI.div(4));"), "\\sqrt{2}");
+  assert.equal(worked("return cot(PI.div(6));"), "\\sqrt{3}");
+});
+test("angles from the sum, difference and half-angle formulas are exact too", () => {
+  assert.equal(worked("return sin(degrees(15));"), "\\frac{\\sqrt{6} - \\sqrt{2}}{4}");
+  assert.equal(worked("return cos(degrees(15));"), "\\frac{\\sqrt{2} + \\sqrt{6}}{4}");
+  assert.equal(worked("return tan(degrees(15));"), "2 - \\sqrt{3}");
+  assert.equal(worked("return cos(degrees(105));"), "\\frac{\\sqrt{2} - \\sqrt{6}}{4}");
+  assert.equal(worked("return tan(PI.mul(5).div(12));"), "2 + \\sqrt{3}");
+  assert.equal(worked("return cos(PI.div(8));"), "\\frac{\\sqrt{2 + \\sqrt{2}}}{2}");
+  assert.equal(worked("return sin(degrees(22.5));"), "\\frac{\\sqrt{2 - \\sqrt{2}}}{2}");
+  assert.equal(worked("return tan(PI.div(8));"), "-1 + \\sqrt{2}");
+  assert.equal(worked("return sin(degrees(18));"), "\\frac{-1 + \\sqrt{5}}{4}");
+  assert.equal(worked("return cos(PI.div(5));"), "\\frac{1 + \\sqrt{5}}{4}");
+  assert.equal(worked("return cos(degrees(18));"), "\\frac{\\sqrt{10 + 2\\sqrt{5}}}{4}");
+  assert.equal(worked("return tan(degrees(36));"), "\\sqrt{5 - 2\\sqrt{5}}");
+  assert.equal(worked("return cos(degrees(7.5));"), "\\frac{\\sqrt{8 + 2\\sqrt{2} + 2\\sqrt{6}}}{4}");
+  assert.equal(worked("return cos(degrees(11.25));"), "\\frac{\\sqrt{2 + \\sqrt{2 + \\sqrt{2}}}}{2}");
+  assert.equal(worked("return sin(degrees(6));"), "\\frac{\\sqrt{30 - 6\\sqrt{5}} - 1 - \\sqrt{5}}{8}");
+  // They are the numbers the formulas give: the engine proves each equal, not near.
+  assert.equal(worked("var a = degrees(45), b = degrees(30); return sin(degrees(75)).eq(sin(a).mul(cos(b)).add(cos(a).mul(sin(b)))) ? 1 : 0;"), "1");
+  assert.equal(worked("return cos(PI.div(8)).eq(root(F(1).add(cos(PI.div(4))).div(2))) ? 1 : 0;"), "1");
+  assert.equal(worked("var a = degrees(18); return sin(a.mul(2)).eq(sin(a).mul(cos(a)).mul(2)) ? 1 : 0;"), "1");
+  assert.equal(worked("var a = degrees(3); return sin(a).pow(2).add(cos(a).pow(2));"), "1");
+});
+test("every multiple of 3 degrees, and its halves, has the value the computer's decimals give", () => {
+  const at = (name, deg) => value("return " + name + "(degrees(F(" + Math.round(deg * 4) + ", 4)));");
+  const decimal = { sin: Math.sin, cos: Math.cos, tan: Math.tan, sec: (x) => 1 / Math.cos(x), csc: (x) => 1 / Math.sin(x), cot: (x) => 1 / Math.tan(x) };
+  let seen = 0;
+  for (let deg = -90; deg <= 450; deg += 0.75) {
+    for (const name of Object.keys(decimal)) {
+      // One over a sine with roots three deep is slow work: those three are tried at the multiples of 3 degrees.
+      if (deg % 3 !== 0 && ["sec", "csc", "cot"].includes(name)) { continue; }
+      const got = at(name, deg), want = decimal[name](deg * Math.PI / 180);
+      if (got.error) { assert.match(got.error, /has no value at/, name + " " + deg); assert.ok(Math.abs(want) > 1e9, name + " " + deg); continue; }
+      const mine = typeof got.value === "number" ? got.value : got.value.toNumber();
+      assert.ok(Math.abs(mine - want) <= 1e-9 * Math.max(1, Math.abs(want)), name + " of " + deg + "° is " + mine + ", not " + want);
+      seen += 1;
+    }
+  }
+  assert.ok(seen > 2600, String(seen));
+});
+test("an angle with no exact value kept, or none at all, is refused with what to do", () => {
+  assert.match(value("return sin(PI.div(7));").error, /sin of 180\/7° is not kept exact here\. Exact values are for the multiples of 3° \(π\/60\) and for those halved once or twice\. For a decimal, use Math and rounded\(\)/);
+  assert.match(value("return cos(degrees(20));").error, /cos of 20° is not kept exact here/);
+  assert.match(value("return tan(PI.div(2));").error, /tan has no value at 90°/);
+  assert.match(value("return cot(0);").error, /cot has no value at 0°/);
+  assert.match(value("return sec(degrees(270));").error, /sec has no value at 270°/);
+  // 30 with no degrees() is 30 radians, which is no fraction of π.
+  assert.match(value("return sin(30);").error, /sin takes an angle in radians that is a fraction of π: sin\(PI\.div\(6\)\), or sin\(degrees\(30\)\)/);
+  assert.match(value("return cos(1.2);").error, /cos takes an angle in radians that is a fraction of π/);
+  assert.equal(worked("return rounded(Math.sin(1), 0.001);"), "841/1000");
+});
+test("the angle back from a sine, a cosine or a tangent is proved, or refused", () => {
+  assert.equal(worked("return asin(F(1, 2));"), "\\frac{\\pi}{6}");
+  assert.equal(worked("return asin(root(3).div(-2));"), "-\\frac{\\pi}{3}");
+  assert.equal(worked("return acos(root(2).div(-2));"), "\\frac{3\\pi}{4}");
+  assert.equal(worked("return acos(0);"), "\\frac{\\pi}{2}");
+  assert.equal(worked("return atan(root(3).neg());"), "-\\frac{\\pi}{3}");
+  assert.equal(worked("return atan(1);"), "\\frac{\\pi}{4}");
+  assert.equal(worked("return asin(root(6).sub(root(2)).div(4));"), "\\frac{\\pi}{12}");
+  assert.equal(worked("return acos(root(F(2).add(root(2))).div(2));"), "\\frac{\\pi}{8}");
+  assert.equal(worked("return atan(F(2).sub(root(3)));"), "\\frac{\\pi}{12}");
+  assert.equal(worked("return inDegrees(acos(F(-1, 2)));"), "120");
+  assert.equal(worked("return inDegrees(asin(root(5).sub(1).div(4)));"), "18");
+  assert.match(value("return asin(F(1, 5));").error, /asin\(1\/5\) is not an angle kept exact here: a multiple of 3° \(π\/60\), or one of those halved once or twice\. For a decimal, in radians: rounded\(Math\.asin\(x\), 0\.001\)/);
+  assert.match(value("return asin(2);").error, /asin takes a number from -1 to 1, and 2 is not one/);
+  assert.match(value("return atan(2);").error, /atan\(2\) is not an angle kept exact here/);
+  // A number a hair from a real sine is not that angle: 0.5000001 is not the sine of 30°.
+  assert.match(value("return asin(F(5000001, 10000000));").error, /is not an angle kept exact here/);
+});
+test("each inverse gives back every angle of its own stretch", () => {
+  for (let step = -120; step <= 240; step++) {
+    const angle = "degrees(F(" + step * 3 + ", 4))", deg = step * 0.75;
+    if (deg >= -90 && deg <= 90) { assert.equal(worked("var a = " + angle + "; return asin(sin(a)).eq(a) ? 1 : 0;"), "1", "asin " + deg); }
+    if (deg >= 0 && deg <= 180) { assert.equal(worked("var a = " + angle + "; return acos(cos(a)).eq(a) ? 1 : 0;"), "1", "acos " + deg); }
+    if (deg > -90 && deg < 90) { assert.equal(worked("var a = " + angle + "; return atan(tan(a)).eq(a) ? 1 : 0;"), "1", "atan " + deg); }
+  }
+});
+test("the solutions of a trigonometric equation in a stretch", () => {
+  const turn = "Solve for 0 ≤ x < 2π.";
+  exact("2 sin x - 1 = 0. " + turn, undefined, "return asin.all(F(1, 2)).within(0, PI.mul(2));",
+    ["\\frac{\\pi}{6}, \\frac{5\\pi}{6}", "π/6, 5π/6", "\\frac{5\\pi}{6}, \\frac{\\pi}{6}"], ["\\frac{\\pi}{6}", "\\frac{\\pi}{6}, \\frac{7\\pi}{6}", "30, 150"]);
+  exact("2 cos x + √3 = 0. " + turn, { n: 3 }, "return acos.all(root(given.n).div(-2)).within(0, PI.mul(2));", ["\\frac{5\\pi}{6}, \\frac{7\\pi}{6}"], ["\\frac{\\pi}{6}, \\frac{11\\pi}{6}"]);
+  exact("tan x = 1. " + turn, undefined, "return atan.all(1).within(0, PI.mul(2));", ["\\frac{\\pi}{4}, \\frac{5\\pi}{4}"], ["\\frac{\\pi}{4}"]);
+  // sin 2x = 1/2 has four, and a quadratic in sin x has the angles of each of its roots.
+  exact("sin 2x = 1/2. " + turn, undefined, "return asin.all(F(1, 2)).div(2).within(0, PI.mul(2));",
+    ["\\frac{\\pi}{12}, \\frac{5\\pi}{12}, \\frac{13\\pi}{12}, \\frac{17\\pi}{12}"], ["\\frac{\\pi}{12}, \\frac{5\\pi}{12}"]);
+  exact("2 sin^2 x - sin x - 1 = 0. " + turn, undefined, "return asin.all(P(2, -1, -1).roots()).within(0, PI.mul(2));",
+    ["\\frac{\\pi}{2}, \\frac{7\\pi}{6}, \\frac{11\\pi}{6}"], ["\\frac{\\pi}{2}, \\frac{\\pi}{6}, \\frac{5\\pi}{6}"]);
+  exact("cos(x - π/4) = 1/2 for 0 ≤ x < 2π", { n: 4 }, "return acos.all(F(1, 2)).add(PI.div(given.n)).within(0, PI.mul(2));", ["\\frac{7\\pi}{12}, \\frac{23\\pi}{12}"], ["\\frac{\\pi}{12}, \\frac{7\\pi}{12}"]);
+  // The stretch takes in its low end and not its high one, unless it is told otherwise.
+  assert.equal(worked("return asin.all(0).within(0, PI.mul(2));"), "0, \\pi");
+  assert.equal(worked('return asin.all(0).within(0, PI.mul(2), "[]");'), "0, \\pi, 2\\pi");
+  assert.equal(worked('return asin.all(0).within(0, PI.mul(2), "()");'), "\\pi");
+  assert.equal(worked("return acos.all(F(1, 2)).within(PI.neg(), PI);"), "-\\frac{\\pi}{3}, \\frac{\\pi}{3}");
+  assert.equal(worked("return asin.all(F(1, 2)).inDegrees().within(0, 360);"), "30, 150");
+  assert.equal(worked("return acos.all(F(-1, 2)).inDegrees().within(-180, 180);"), "-120, 120");
+  // Each one found is a solution: put back, it gives the number asked for.
+  assert.equal(worked("return asin.all(F(1, 2)).div(2).within(0, PI.mul(2)).every(function (x) { return sin(x.mul(2)).eq(F(1, 2)); }) ? 1 : 0;"), "1");
+  assert.match(value("return asin.all(2).within(0, PI.mul(2));").error, /empty list/);
+  assert.match(value("return asin.all(F(1, 2)).within(0);").error, /within takes the two ends of a stretch/);
+  assert.match(value("return asin.all(F(1, 2)).within(0, 100000);").error, /more than 1,000 of these/);
+});
+test("every solution, with a whole number k, matches as the set of numbers it is", () => {
+  exact("Find every solution of 2 sin x - 1 = 0.", undefined, "return asin.all(F(1, 2));",
+    ["\\frac{\\pi}{6} + 2\\pi k, \\frac{5\\pi}{6} + 2\\pi k", "x = \\frac{5\\pi}{6} + 2\\pi n, x = \\frac{\\pi}{6} + 2n\\pi", "\\frac{\\pi}{6} + 2k\\pi, \\frac{5\\pi}{6} + 2k\\pi, k \\in \\mathbb{Z}",
+      "π/6 + 2πk, 5π/6 + 2πk", "2\\pi k + \\frac{\\pi}{6}, 2\\pi k + \\frac{5\\pi}{6}", "\\frac{13\\pi}{6} + 2\\pi k, \\frac{5\\pi}{6} + 2\\pi k", "\\frac{\\pi + 12\\pi k}{6}, \\frac{5\\pi + 12\\pi k}{6}",
+      "\\frac{\\pi}{6} - 2\\pi k, \\frac{5\\pi}{6} + 2\\pi k", "\\frac{\\pi}{6} + 4\\pi k, \\frac{13\\pi}{6} + 4\\pi k, \\frac{5\\pi}{6} + 2\\pi k",
+      "\\frac{\\pi}{6} + 2\\pi k, \\frac{5\\pi}{6} + 2\\pi k \\text{ for any integer } k", "\\frac{\\pi}{6} + 2\\pi k, \\frac{5\\pi}{6} + 2\\pi k, \\text{where k is a whole number}"],
+    ["\\frac{\\pi}{6} + 2\\pi k", "\\frac{\\pi}{6} + \\pi k, \\frac{5\\pi}{6} + \\pi k", "\\frac{\\pi}{6} + 2\\pi k, \\frac{7\\pi}{6} + 2\\pi k", "\\frac{\\pi}{6}, \\frac{5\\pi}{6}",
+      "\\frac{2\\pi}{12} + 2\\pi k, \\frac{5\\pi}{6} + 2\\pi k", "\\frac{\\pi}{6} + 2\\pi k^2, \\frac{5\\pi}{6} + 2\\pi k", "\\frac{\\pi}{6} + 2\\pi k, \\frac{5\\pi}{6} + 2\\pi n + k", "30^\\circ + 360^\\circ k, 150^\\circ + 360^\\circ k"]);
+  // Two families that are one are stated either way, and ± is two.
+  exact("Find every solution of cos x = 0.", undefined, "return acos.all(0);",
+    ["\\frac{\\pi}{2} + \\pi k", "\\frac{\\pi}{2} + 2\\pi k, \\frac{3\\pi}{2} + 2\\pi k", "\\pm \\frac{\\pi}{2} + 2\\pi k", "\\frac{\\pi}{2} + k\\pi", "\\frac{(2k + 1)\\pi}{2}"], ["\\frac{\\pi}{2} + 2\\pi k", "\\pi k"]);
+  exact("Find every solution of 2 cos x = 1.", undefined, "return acos.all(F(1, 2));",
+    ["\\pm \\frac{\\pi}{3} + 2\\pi k", "\\frac{\\pi}{3} + 2\\pi k, \\frac{5\\pi}{3} + 2\\pi k", "\\frac{\\pi}{3} + 2\\pi k, -\\frac{\\pi}{3} + 2\\pi k"], ["\\frac{\\pi}{3} + 2\\pi k", "\\pm \\frac{\\pi}{3} + \\pi k"]);
+  exact("Find every solution of tan x = 1.", undefined, "return atan.all(1);", ["\\frac{\\pi}{4} + \\pi k", "\\frac{\\pi}{4} + 2\\pi k, \\frac{5\\pi}{4} + 2\\pi k"], ["\\frac{\\pi}{4} + 2\\pi k"]);
+  exact("Find every solution of sin x = 0.", undefined, "return asin.all(0);", ["\\pi k", "k\\pi", "x = n\\pi"], ["2\\pi k", "0 + \\pi k", "\\frac{\\pi k}{2}"]);
+  exact("Find every solution of sin 2x = 1/2.", undefined, "return asin.all(F(1, 2)).div(2);", ["\\frac{\\pi}{12} + \\pi k, \\frac{5\\pi}{12} + \\pi k"], ["\\frac{\\pi}{12} + 2\\pi k, \\frac{5\\pi}{12} + 2\\pi k"]);
+  exact("Find every solution of 2 sin^2 x - 5 sin x + 2 = 0.", { a: 5 }, "return asin.all(P(2, -given.a, 2).roots());", ["\\frac{\\pi}{6} + 2\\pi k, \\frac{5\\pi}{6} + 2\\pi k"], ["\\frac{\\pi}{6} + 2\\pi k"]);
+  // It is written with the fewest starts and the shortest step that say it, with the letter asked for.
+  assert.equal(worked("return asin.all(F(1, 2));"), "\\frac{\\pi}{6} + 2\\pi k, \\frac{5\\pi}{6} + 2\\pi k");
+  assert.equal(worked("return acos.all(0);"), "\\frac{\\pi}{2} + \\pi k");
+  assert.equal(worked("return asin.all([F(1, 2), F(-1, 2)]);"), "\\frac{\\pi}{6} + \\pi k, \\frac{5\\pi}{6} + \\pi k");
+  assert.equal(worked("return acos.all(0).div(2);"), "\\frac{\\pi}{4} + \\frac{\\pi}{2}k");
+  assert.equal(worked('return asin.all(F(1, 2)).letter("n");'), "\\frac{\\pi}{6} + 2\\pi n, \\frac{5\\pi}{6} + 2\\pi n");
+  assert.equal(worked("return atan.all(1).and(atan.all(-1));"), "\\frac{\\pi}{4} + \\frac{\\pi}{2}k");
+  assert.equal(worked("return asin.all(F(1, 2)).mul(-1).add(PI);"), "\\frac{\\pi}{6} + 2\\pi k, \\frac{5\\pi}{6} + 2\\pi k");
+});
+test("every solution in degrees says so, and a start and a step can be given outright", () => {
+  exact("Find every solution of 2 sin x - 1 = 0, in degrees.", undefined, "return asin.all(F(1, 2)).inDegrees();",
+    ["30^\\circ + 360^\\circ k, 150^\\circ + 360^\\circ k", "30° + 360°k, 150° + 360°k", "360^\\circ k + 30^\\circ, 150^\\circ + 360^\\circ k", "x = 30° + 360°n, x = 150° + 360°n"],
+    ["30 + 360k, 150 + 360k", "30° + 180°k, 150° + 180°k", "\\frac{\\pi}{6} + 2\\pi k, \\frac{5\\pi}{6} + 2\\pi k"]);
+  exact("Starts at 30°, every 360°; and at 150°", { a: 30, b: 150, turn: 360 }, 'return Every(given.a, given.turn, "°").and(Every(given.b, given.turn, "°"));', ["30° + 360°k, 150° + 360°k"], ["30° + 360°k"]);
+  exact("x is about 0.34, and every 2π from it", { a: "0.34" }, "return Every(F(given.a), PI.mul(2));", ["0.34 + 2\\pi k", "\\frac{17}{50} + 2\\pi k"], ["0.35 + 2\\pi k", "0.34 + \\pi k"]);
+  assert.equal(worked("return asin.all(F(1, 2)).inDegrees();"), "30^\\circ + 360^\\circ k, 150^\\circ + 360^\\circ k");
+  assert.equal(worked("return inDegrees(atan.all(1));"), "45^\\circ + 180^\\circ k");
+  assert.equal(worked("return Every(1, 1);"), "k");
+  assert.equal(worked("return Every(F(1, 2), 2).and(Every(F(3, 2), 2));"), "\\frac{1}{2} + k");
+  // With no angle in it, it is stated in words.
+  states({ words: "Find every solution of sin x = 2.", given: { n: 2 }, check: "return asin.all(given.n);", show_as: "math" }, ["no solution", "\\text{no solution}", "sin solución"], ["\\frac{\\pi}{2} + 2\\pi k"]);
+  assert.match(value("return Every(1, 0);").error, /Every takes a step that is not zero/);
+  assert.match(value("return Every(1);").error, /Every takes where to start and the step/);
+  assert.match(value("return Every(0, 1).and(Every(0, PI));").error, /These steps do not fit together/);
+  assert.match(value('return Every(0, 1).and(Every(0, 1, "°"));').error, /both in degrees or both in radians/);
+  assert.match(value('return asin.all(F(1, 2)).letter("i");').error, /letter takes one small letter/);
+  assert.match(value("return Every(0, 1).and(Every(F(1, 1000), 1000));").error, /more than 360 starts/);
+});
+test("a vector from its length and its angle has exact components", () => {
+  states({ words: "Length 8, 60° above the x-axis", given: { length: 8, angle: 60 }, check: "var a = degrees(given.angle); return Vector(cos(a).mul(given.length), sin(a).mul(given.length));", show_as: "math" },
+    ["\\langle 4, 4\\sqrt{3} \\rangle", "⟨4, 4√3⟩"], ["\\langle 4\\sqrt{3}, 4 \\rangle", "\\langle 4, 6.93 \\rangle"]);
+  states({ words: "Length 10, at 225°", given: { length: 10, angle: 225 }, check: "var a = degrees(given.angle); return Vector(cos(a).mul(given.length), sin(a).mul(given.length));", show_as: "math" },
+    ["\\langle -5\\sqrt{2}, -5\\sqrt{2} \\rangle"], ["\\langle 5\\sqrt{2}, 5\\sqrt{2} \\rangle"]);
+});
+test("±, a degree sign and π over a number typed plainly are typeset", () => {
+  assert.equal(K.tex("1 ± 2i", "math"), "1 \\pm 2i");
+  assert.equal(K.tex("30° + 360°k, 150° + 360°k", "math"), "30^\\circ + 360^\\circ k, 150^\\circ + 360^\\circ k");
+  assert.equal(K.tex("π/6 + 2πk, 5π/6 + 2πk", "math"), "\\frac{\\pi}{6} + 2\\pi k, \\frac{5\\pi}{6} + 2\\pi k");
+  assert.equal(K.tex("x = π/6, k ∈ ℤ", "math"), "x = \\frac{\\pi}{6}, k \\in \\mathbb{Z}");
+  assert.equal(K.mathText("π^2/2"), "\\pi ^2/2");
+  assert.deepEqual(K.segments("sin π/6 = 1/2 and cos 5π/6 = -√3/2."),
+    [{ text: "sin " }, { tex: "\\frac{\\pi}{6}" }, { text: " = " }, { tex: "\\frac{1}{2}" }, { text: " and cos " }, { tex: "\\frac{5\\pi}{6}" }, { text: " = -" }, { tex: "\\frac{\\sqrt{3}}{2}" }, { text: "." }]);
+  assert.equal(K.plainMath("30^\\circ + 360^\\circ k"), "30° + 360°k");
+  assert.equal(K.plainMath("\\frac{1}{2} + \\frac{5}{2}i"), "1/2 + 5/2 i");
+  assert.equal(K.plainMath("-\\frac{1}{2} \\pm \\frac{\\sqrt{3}}{2}i"), "-1/2 ± √3/2 i");
+  assert.equal(K.plainMath("\\frac{\\pi}{6} + 2\\pi k, k \\in \\mathbb{Z}"), "π/6 + 2π k, k ∈ ℤ");
+});
+
 /* ---------- numbers left as they are written ---------- */
 
 test("a sum or a product left unworked matches by how it is put together", () => {

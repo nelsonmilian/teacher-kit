@@ -10,18 +10,20 @@ The gaps themselves are in the audit, [math-coverage-gaps.md](math-coverage-gaps
 - Part 3, answers with a structure, and part 5, standard methods.
 - Rational expressions (G03), the first gap of part 1.
 - Exact numbers with no letter in them (G15 to G18 of part 2): several roots at once, any root, a root inside a root, and π or roots under a fraction. With them, the order and fraction form of an answer with π or a root (G43), an exact value handed to `Math` (G76), and √3/2 among words (G192).
+- The rest of part 2: complex numbers (G06), exact sines, cosines and tangents with the angle back from one (G07), and every solution of a trigonometric equation with a whole number k (G42). Part 2 is closed.
 
-54 of the audit's 263 rows are marked Fixed. 209 are open.
+57 of the audit's 263 rows are marked Fixed. 206 are open.
 
-## Next: algebra and exact numbers (parts 1 and 2, 27 gaps left of 35)
+## Next: algebra (part 1, 24 gaps left of 25)
 
-The approach was chosen on 2026-12-06. Three things are done:
+The approach was chosen on 2026-12-06 for parts 1 and 2 together, 35 gaps. Part 2's ten are closed and one of part 1's. Four things are done:
 
 - **The library is in the repo, compressed.** See "How the library reaches the command line" below.
 - **Rational expressions (G03) are built**, in the kit's own engine and not on the library. See "What G03 showed" below.
 - **Exact numbers with roots and π (G15 to G18) are built**, in the kit's own engine too. The library checks them in a test. See "What G15 to G18 showed" below.
+- **Complex numbers, exact trigonometry and every solution with a whole number k (G06, G07, G42) are built**, in the kit's own engine as well. The library checks the first two in tests. See "What G06, G07 and G42 showed" below.
 
-No answer check calls the library yet, and the page does not load it yet. Both gaps built so far were built without it. Whether the rest need it is the open question under "Next step".
+No answer check calls the library yet, and the page does not load it yet. Every gap built so far was built without it. Whether the rest need it is the open question under "Next step".
 
 The approach:
 
@@ -82,7 +84,47 @@ The measurements, on numbers made at random from fractions, π and roots, up to 
 
 The library has a use here after all: `web/test/algebra.test.mjs` has it work thirty of the engine's numbers out another way and compares the digits.
 
-What the two gaps say about the rest:
+### What G06, G07 and G42 showed
+
+The library was tried on these three before anything was built. Its two ways of working something out, `evaluate` and `simplify`, do not agree with each other on which of these they finish:
+
+| Asked of the library | What came back |
+|---|---|
+| (3 + 2i) ÷ (1 − i), (1 + i)⁸, i²³, the size of 3 − 4i | Right, and exact |
+| `\sqrt{-12}` | `evaluate` hands it back. `simplify` gives 2√3 i |
+| sin, cos and tan at π/6, π/4, π/3, π/12, π/10, π/5 | Right, and exact |
+| `\cos\frac{\pi}{8}` | `evaluate` gives √(2 + √2)/2. `simplify` hands it back |
+| arcsin ½, arccos(−√2/2), arctan √3 | `evaluate` gives the angle. `simplify` hands them back |
+| Solve x² − 2x + 5 = 0, x³ − 1 = 0 | Every root, the complex ones too |
+| Solve 2 sin x − 1 = 0 | π/6 and 5π/6, with no way to name a stretch |
+| Solve tan x = 1 | π/4 alone |
+| Every solution of 2 sin x − 1 = 0 | Nothing: it has no general solution |
+
+So the library would have done the complex arithmetic, and the engine would still have needed a way to hold a complex number, to compare a stated one and to say whether it is written out. For a trigonometric equation the library gives some of the answers and cannot say which. For G42 it gives none.
+
+All three are built from the numbers the engine already held:
+
+- **A complex number is two exact numbers**, a real part and an imaginary part, each of any kind the engine has. A result with no imaginary part left is the real number again. The square root of a number below zero has its own name, `Complex.root`, so that a check about real numbers does not turn complex by accident.
+- **An exact sine is one exact number.** The values at 15° and 18° steps are a short table, a multiple of 3° comes from two of those by the formula for a difference, and an angle halved comes from the half-angle formula. That covers every multiple of 3° and those halved once or twice. `asin`, `acos` and `atan` find the angle near enough from a decimal and hand it back only when its sine, worked out exactly, is the number given. `asin(F(1, 5))` is refused, where the audit found a rounding step that confirmed π/12 for it.
+- **Every solution is a set of numbers**: starts, and one step. It is written with the fewest starts and the shortest step that say it, so two stated answers are the same when they come to the same starts and step. π/2 + πk matches π/2 + 2πk with 3π/2 + 2πk, and ±π/3 + 2πk is two families.
+
+The measurements:
+
+- 8,620 exact values, at every multiple of 0.75° over three turns and for all six functions, agree with the computer's own decimals. 391 of them agree with the library's digits to 40 places, in a test.
+- sin² + cos² = 1 and tan = sin ÷ cos were proved exactly, not from digits, at every one of 481 angles. Each inverse gave back every angle of its own stretch, 721 of them.
+- 2,975 complex numbers made at random, up to three operations deep, came to what plain decimal arithmetic gives, and what the engine wrote for each read back as that number, written out. 11 chosen ones and the roots of 4 quadratics are the library's own answers, in a test.
+- 3,000 pairs of general solutions made at random, 1,755 of them the same set said another way, were all matched or told apart as counting the angles out by hand says. What `within` listed was what counting gave, every time.
+
+What the work closed beside the three gaps: two answers stated as one with ± match a list of two (`1 \pm 2i`, `\pm 7`), for real answers as well; and `±`, `°`, `∈`, `ℤ` and `π/6` typed plainly are typeset.
+
+What it does not do:
+
+- An angle that is not a multiple of 3° or one of those halved has no exact sine here, and most have none in square roots at all (20°, π/7). Those are a decimal's work, and the refusal says so.
+- A complex number takes whole powers only, and a polynomial does not take complex coefficients.
+- A complex number written in trigonometric form, 2(cos 60° + i sin 60°), is not read as a stated answer. `Complex.polar`, `abs()` and `arg()` give its parts as numbers. The form itself belongs with trigonometric expressions (G08).
+- A single angle stated with its degree sign, 72°, is still the unit's job (G32). Only a general solution carries its signs.
+
+What the gaps built so far say about the rest:
 
 - **The library is sound with one letter and numbers beside it, as far as values go.** It does not always give the simplest form, with a letter or without one.
 - **With letters beside the main letter it is not complete.** Factoring in two letters (G12) and a formula solved for a letter showed the same in the trial. Each such result has to be proved by the engine before it is used, and where the proof fails the engine has to do the work or say that it cannot.
@@ -113,9 +155,9 @@ A page gets the same release from the CDN. That side is not built.
 
 ### Next step
 
-Three gaps are left in part 2, and each is made of the numbers the engine now holds: a complex number (G06) is two of them, an exact trigonometric value (G07) is one, and a whole-number parameter (G42) is one with a letter beside it. They are the next to try in the engine.
+Part 2 is closed. The 24 gaps left of these 35 are all in part 1: expressions with a letter in them.
 
-**Open, and the owner's to decide:** whether the library still earns its place. It was chosen to work out what the engine's own numbers could not, and both gaps built so far turned out to be within the engine's reach, proved, with no download. The gaps where the library would do work the engine has nothing for are in part 1: trigonometric expressions (G08), derivatives and integrals of functions that are not polynomials (G10), logarithms and e left exact (G13), and a letter in a power (G14). Trying the library on one of those, with the page's side built, would settle it either way. Until then the page's side stays unbuilt and the skills do not carry the library.
+**Open, and the owner's to decide:** whether the library still earns its place. It was chosen to work out what the engine's own numbers could not. Eleven gaps are built, all of part 2 and rational expressions, and every one turned out to be within the engine's reach, proved, with no download. The library's only use so far is as a second opinion in three tests. The gaps where it would do work the engine has nothing for are in part 1: trigonometric expressions (G08), derivatives and integrals of functions that are not polynomials (G10), logarithms and e left exact (G13), and a letter in a power (G14). Trying the library on one of those, with the page's side built, would settle it either way. Until then the page's side stays unbuilt and the skills do not carry the library.
 
 ## Then: the rest of the audit (182 open rows)
 
