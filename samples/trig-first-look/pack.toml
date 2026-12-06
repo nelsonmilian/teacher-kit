@@ -65,7 +65,7 @@ answer = "4/5"
 show_as = "fraction"
 check = 'return F(8).div(10);'
 [problem.text]
-en = "In the same triangle, what is \\(\\cos\\theta\\)? Simplify it."
+en = "In the same triangle, with sides 6, 8 and 10, what is \\(\\cos\\theta\\)? Simplify it."
 [problem.hints]
 en = ["\\(\\cos\\theta = \\frac{A}{H}\\): adjacent over hypotenuse.", "The adjacent side is next to \\(\\theta\\) and is not the hypotenuse.", "It is 8, so \\(\\cos\\theta = \\frac{8}{10}\\)."]
 [problem.solution]
@@ -127,24 +127,30 @@ level = "challenge"
 form = "backwards"
 answer = "12"
 show_as = "integer"
-check = 'return F(15).mul(F(4, 5));'
+check = '''
+// sin = 3/5 with hypotenuse 15 gives the opposite side, and the Pythagorean Theorem then gives the adjacent side.
+// Each value kept here is printed in the hints and the solution, so those cannot say a different number.
+var opposite = keep("opposite", F(15).mul(F(3, 5)));
+var hypotenuse = keep("hyp_squared", 15 * 15), across = keep("opp_squared", opposite.mul(opposite));
+return root(keep("difference", F(hypotenuse).sub(across)));
+'''
 cross_check = '''
-// sin = 3/5 with hypotenuse 15 means opposite 9. Search for the whole-number adjacent side.
-var adj = 1;
-while (adj * adj + 9 * 9 !== 15 * 15) { adj += 1; }
-return adj;
+// A second way: this is a 3-?-5 triangle made larger. Find the missing side of the small one, then scale it up.
+var small = 1;
+while (small * small + 3 * 3 !== 5 * 5) { small += 1; }
+return F(15, 5).mul(small);
 '''
 [problem.unit]
 en = "cm"
 [problem.text]
 en = "In a right triangle, \\(\\sin\\theta = \\frac{3}{5}\\) and the hypotenuse is 15 cm. How long is the side adjacent to \\(\\theta\\)?"
 [problem.hints]
-en = ["First find the opposite side: \\(\\frac{O}{15} = \\frac{3}{5}\\).", "The opposite side is 9. Now use the Pythagorean Theorem.", "\\(15^2 - 9^2 = 144\\)."]
+en = ["First find the opposite side: \\(\\frac{O}{15} = \\frac{3}{5}\\).", "The opposite side is {kept.opposite}. Now use the Pythagorean Theorem.", "\\(15^2 - {kept.opposite}^2 = {kept.difference}\\)."]
 [problem.solution]
 en = [
-  'Sine is opposite over hypotenuse, so the opposite side is \(15 \times \frac{3}{5} = 9\) cm.',
-  'Use the Pythagorean Theorem to find the adjacent side: \(15^2 - 9^2 = 225 - 81 = 144\).',
-  'The adjacent side is \(\sqrt{144} = {}\) cm.',
+  'Sine is opposite over hypotenuse, so the opposite side is \(15 \times \frac{3}{5} = {kept.opposite}\) cm.',
+  'Use the Pythagorean Theorem to find the adjacent side: \(15^2 - {kept.opposite}^2 = {kept.hyp_squared} - {kept.opp_squared} = {kept.difference}\).',
+  'The adjacent side is \(\sqrt{kept.difference} = {}\) cm.',
 ]
 [problem.work]
 en = "Find the opposite side first, then the adjacent side. Show both steps."

@@ -1,0 +1,517 @@
+# What Teacher Kit's math does not cover
+
+An audit made on 2026-12-05 of the answer checker, the pictures and the pages, against the working tree of that day. That tree had uncommitted work in it: given numbers, kept values, exact answers with a letter, a root or π, and `log`, `rounded` and `pow`.
+
+The audit found **263 gaps**. 140 were confirmed as first described. 123 hold in a narrower form than first claimed, and the detail of each says which part holds. 75 would come up on most worksheets of their topic.
+
+**Since the audit.** The twelve faults under "Faults to fix whatever else is decided" were fixed the same day. Their rows in the list are marked Fixed, and the detail of each says what the kit does now. The counts on this page are the audit's and still include them.
+
+## What counts as covered
+
+A kind of problem is covered only when all of these hold:
+
+1. A check can work the answer out from the problem's numbers, exactly, or rounded the way the problem says. Testing an answer the assistant typed is not working it out.
+2. The answer can be stated, compared and printed in the form a teacher expects, and a correct answer written another usual way is not refused.
+3. The picture the problem needs, on the worksheet and on the key, can be drawn from numbers.
+4. All of this happens with no `look` warning, without a long method written by hand in the check, and the same on the command line and in the page.
+
+The wording of solution steps and hints is the assistant's own. The owner accepts that, so it is not on this list.
+
+## How the list was made
+
+- **Sweep.** Fourteen agents (Claude Opus 5.5) each took one slice. Ten went through Florida's 640 benchmarks and its pre-K standards one by one, by grade band and strand. Four cut across them: every form an answer can take, every picture a problem can need, ways to get a wrong answer through with everything green, and the three places checks run. A gap counted only with a run against the real checker. They reported 433 findings.
+- **Merge.** One agent folded duplicates into 229 gaps.
+- **Disprove.** Each gap went to a second agent told to disprove it by making the kit do the thing. Five were disproved and are listed at the end. Nearly half of the rest were narrowed.
+- **Critics.** Two agents then looked for what the list missed: one from other curricula (Common Core, a Singapore-style primary course, AP and IB courses), one from what a problem asks a student to do. They added 29. A last critic added 14 more. Those 43 went through the same attempt to disprove them.
+- Four of the critics' gaps repeat an earlier one and are listed with it. That leaves 263.
+
+## How complete it is
+
+The list is not closed: the last critic still found new gaps. What each wave found, by kind:
+
+| Kind | Sweep | First critics | Last critic |
+|---|---|---|---|
+| Kinds of answer (parts 1 to 4) | 52 | 5 | 1 |
+| Methods, forms and printing (parts 5 to 7) | 36 | 5 | 3 |
+| Pictures (part 8) | 74 | 9 | 1 |
+| Wrong answers that pass, unread math (parts 9 to 11) | 31 | 2 | 3 |
+| False alarms and where checks run (parts 12 and 13) | 31 | 3 | 0 |
+| Sheets and settings (part 14) | 0 | 2 | 5 |
+
+New kinds of answer and of picture had nearly run out by the last pass. What it still found was mostly small holes in the guards, and features of the kit as a product for a teacher. A longer search would keep finding more of those.
+
+Three limits to keep in mind:
+
+- Florida's benchmarks were the spine. Other curricula were covered by one critic working from memory.
+- "How often" is each auditor's judgment, not a count.
+- Each gap was run by the agent that found it and again by the one told to disprove it. None has been run again by hand, apart from the fill fault in part 8f, whose style rule was read in the source.
+
+## What the gaps hang from
+
+The 263 gaps are leaves. Grouped by what would have to change to close them, they hang from eleven causes. This grouping is a reading of the list, not a finding of the audit.
+
+| Cause | Gaps | Parts |
+|---|---|---|
+| The engine holds four kinds of exact value: a fraction, a fraction beside one square root or π, a polynomial, and a factored polynomial. Any other object cannot be worked out. | 35 | 1, 2 |
+| Whatever is not one of those is text, compared character for character. | 16 | 3 |
+| There is no library of standard methods: statistics, counting, distributions, solving, geometry. | 12 | 5 |
+| A problem has one answer, in one form, in one language, and one known mistake. | 11 | 6 |
+| `show_as` is a short list of forms. | 21 | 7 |
+| The set of pictures, and its fixed limits. | 84 | 8 |
+| A check proves that code gives the stated answer. Nothing ties it to the text, the picture or the second language, and the guards read the code word by word. | 27 | 9, 10 |
+| Only a pack's answers are checked: not a word answer, a proof, or the math in a hint, a lesson, a plan or a report. | 16 | 4, 11 |
+| The guards refuse some correct checks. | 18 | 12 |
+| Checks run in three places that differ. | 16 | 13 |
+| Kinds of sheet and settings the kit does not offer. | 7 | 14 |
+
+## Faults to fix whatever else is decided
+
+These are not missing features. On the day of the audit each printed something wrong or let a wrong answer through.
+
+**All twelve have been fixed since, on 2026-12-05.** Each fix has a test that fails without it, and the audit's own packs for these faults were run again against the fixed kit, on the command line and in a browser. Each line below says what was found and then what the kit does now. Their rows in the list are marked Fixed. The counts on this page are the audit's and still include them.
+
+- **G171.** Coloured counters, spinner parts, circle-graph slices, bars, closed endpoints and plotted points print hollow. In `web/figures.js` the rule that sets `fill: none` on a circle, rect, ellipse or path with no fill attribute outranks the rules that fill them by class. **Now:** The rule that leaves a shape unfilled no longer outranks the rules that fill one by its class, so every such shape prints filled. A browser test measures the fill of each kind.
+- **G182.** A number line labelled `all` that reaches 10,000 breaks the page, while the validator, the checker and the build stay green. **Now:** The line keeps each label's place as a number, so a label printed with a comma is never read back as one.
+- **G193.** A whole number above 2^53 from plain JavaScript arithmetic is taken as exact, so a wrong large number can be confirmed and printed. **Now:** A whole number past 9,007,199,254,740,991 from plain arithmetic is refused, as an answer and inside `F`, `log` and `rounded`, and the message names the exact way: `F(3).pow(40)`.
+- **G198.** A whole-number given above 2^53 loses digits without a word. **Now:** A bare whole-number given that large is refused, with the fix: write it in quotes, which `F` reads exactly.
+- **G175, G176.** An answer stated as 40 with `show_as = "percent"` prints 4000%. With no `show_as`, a decimal prints as a fraction. **Now:** A percent and money are stated with their sign (`"40%"`, `"$3.50"`); a bare number with `show_as = "percent"` or `"money"` is refused with what it would print. With no `show_as`, the key prints the form the answer is stated in.
+- **G212.** An answer stated as `$13.21`, `40%` or `34,206` is refused with a note that shows the same value twice. **Now:** All three are read as the numbers they are, as are a true minus sign, `.75` and a given written with commas. `x = 5` is still text: an equation as an answer is G52.
+- **L03.** A misspelled field (`show_ass`, `cross_chek`) is ignored without a word. **Now:** A field the kit does not know is refused in a pack, a problem, the worked example and a lesson plan, with the nearest name offered.
+- **L02.** A date written with a slash is read as a fraction. **Now:** Text a check returns is compared as text, so the date `6/12` no longer matches `1/2`, and with `show_as = "text"` the key prints it as written. In the words of such a problem `6/1` is printed as written too. In a problem with any other answer a bare `6/1` in the words is still stacked: the guide says to write `June 1` or `6/1/2026`.
+- **G200.** A check that declares `let` or `const` with the name of a helper fails only in the page where eval is allowed. **Now:** The check runs as a function of its own inside the one that is handed the helpers, as it does on the command line. A browser test opens a page under no artifact rules.
+- **G197.** The page's interpreter can keep other values, and give another trap answer, than the command line did, while the answer still matches. **Now:** Before the interpreter runs a check, each `for (let ...)` loop is rewritten so that every turn has its own variable, as in JavaScript. The same interpreter loses a `return` or `break` that passes through a `finally`, so a check that uses `finally` is refused.
+- **G187, G195.** A given or kept value written in a picture's label prints as typed, braces and all. **Now:** A picture's label prints the given at `{given.name}`, and `"{given.name}"` alone where the picture takes a number is drawn from it. A label on the key's picture prints a kept value at `{kept.name}`. Where the key's picture takes a number, a kept value is still refused, now with a message that says so.
+- **G194.** The page shows the key in full for a pack the command line flagged `look`. The doubt appears only on the Checks tab. **Now:** The key opens with a warning that names the problems to look at again, in place of saying every answer was confirmed, and the page's state is `look`, not `ok`.
+
+## The list
+
+Each gap's example, the run that shows it and what an assistant can do today are in [math-coverage-gaps-detail.md](math-coverage-gaps-detail.md), under the same number.
+
+| Part | Gaps | Confirmed | Hold in part | On most sheets of their topic |
+|---|---|---|---|---|
+| 1. Algebra beyond a polynomial in one letter at a time | 25 | 12 | 13 | 11 |
+| 2. Exact numbers beyond a fraction, one square root or π | 10 | 4 | 6 | 2 |
+| 3. Answers with structure: equations, inequalities, points, sets and the like | 16 | 6 | 10 | 11 |
+| 4. Answers that are a word, a judgment or a proof | 7 | 1 | 6 | 6 |
+| 5. Standard methods the kit does not own | 12 | 3 | 9 | 5 |
+| 6. One answer, in one form, in one language, for each problem | 11 | 8 | 3 | 1 |
+| 7. How an answer prints | 21 | 13 | 8 | 4 |
+| 8a. Pictures: graphs on the plane | 22 | 8 | 14 | 12 |
+| 8b. Pictures: geometry diagrams and solids | 18 | 6 | 12 | 8 |
+| 8c. Pictures: data displays | 12 | 3 | 9 | 1 |
+| 8d. Pictures: diagrams of structure | 8 | 1 | 7 | 2 |
+| 8e. Pictures: number and measurement models for the younger grades | 21 | 2 | 19 | 2 |
+| 8f. Pictures that print wrong | 3 | 3 | 0 | 1 |
+| 9. The text, the picture and the check are not tied to one another | 12 | 11 | 1 | 4 |
+| 10. Guards that a wrong check gets past | 15 | 14 | 1 | 2 |
+| 11. Math on a page that no code reads | 9 | 9 | 0 | 1 |
+| 12. Correct checks that are refused or warned about | 18 | 17 | 1 | 2 |
+| 13. Three places to run, three behaviours | 16 | 15 | 1 | 0 |
+| 14. Sheets and settings the kit does not offer | 7 | 4 | 3 | 0 |
+| **All** | **263** | **140** | **123** | **75** |
+
+### 1. Algebra beyond a polynomial in one letter at a time
+
+The engine holds a polynomial with whole-number or fraction coefficients, expanded or fully factored. An expression with a letter in a denominator, under a root, in an exponent or inside a function has no type, so a check can only paste text together.
+
+| | Gap | Verdict | How often | Grades |
+|---|---|---|---|---|
+| G03 | Rational expressions (polynomial over polynomial) | Confirmed | most sheets on the topic | high school |
+| G05 | π or a root beside a letter (4πx^2, (√3/4)s^2, 3√2x) | Confirmed | most sheets on the topic | 7-12 |
+| G08 | Trigonometric expressions and equations as answers (identities, shifts, models, polar equations) | Confirmed | most sheets on the topic | high school |
+| G10 | Calculus numbers for non-polynomial functions come only from a closed form derived by hand | Confirmed | most sheets on the topic | high school |
+| G27 | Decimal coefficients in expressions print as fractions (2.5x + 10, 18.75π, regression lines) | Confirmed | most sheets on the topic | 6-12 |
+| G33 | The constant of integration lands mid-expression | Confirmed | most sheets on the topic | high school |
+| G04 | Negative or fractional exponents on letters, monomial quotients, polynomial ÷ monomial | Holds in part | most sheets on the topic | 8-12 |
+| G23 | Equivalent forms of algebraic answers are refused: only expanded or fully factored | Holds in part | most sheets on the topic | 6-12 |
+| G53 | Derivatives and antiderivatives of polynomials (critical points, extrema, areas, motion) | Holds in part | most sheets on the topic | high school |
+| G54 | Limits at a hole, one-sided and infinite limits, slant asymptotes | Holds in part | most sheets on the topic | high school |
+| G55 | Dividing a polynomial by a polynomial (long or synthetic division, remainder) | Holds in part | most sheets on the topic | high school |
+| G11 | A letter under a root (√(12x^3), solving A = πr^2 for r) | Confirmed | common | high school |
+| G12 | Factoring with two or more letters | Confirmed | common | 6-12 |
+| G13 | Exact answers with a logarithm that is not a fraction, or with e | Confirmed | common | 8-12 |
+| G14 | Formulas with the variable in an exponent (a·b^x, geometric nth term, compound-interest function, closed forms) | Confirmed | common | high school |
+| G72 | Multiplicity of each zero | Confirmed | common | high school |
+| G19 | Function expressions with \|x\| or a root of x (transformed parents, inverses of quadratics) | Holds in part | common | high school |
+| G20 | The derivative from its limit definition | Holds in part | common | high school |
+| G41 | Givens print as written inside expressions (1x + -3) | Holds in part | common | 6-12 |
+| G74 | Fitting a polynomial to sequence terms (finite differences) | Holds in part | common | high school |
+| G22 | Answers in sigma or integral notation, Riemann sums as a formula in n | Confirmed | occasional | high school |
+| A13 | Factorials and binomial coefficients of a letter ((n+2)!/n!, C(n,2), ratio-test terms) | Holds in part | occasional | high school (Algebra 2, Precalculus, AP Calculus BC) |
+| A14 | Reading parts of a polynomial: degree, leading coefficient, number of terms, a named coefficient | Holds in part | occasional | 8-12 |
+| A27 | Expressions in Greek or subscripted letters (θ, x₁, y₁, b₁, v₀) | Holds in part | occasional | 8-12 |
+| G21 | Factoring and solving when a degree-4+ piece has no rational root; factoring over the reals | Holds in part | occasional | high school |
+
+### 2. Exact numbers beyond a fraction, one square root or π
+
+A root keeps one radical, or π, at a time. There are no complex numbers, no exact trigonometric values, no cube roots that do not come out, and no number with two different irrationals in it.
+
+| | Gap | Verdict | How often | Grades |
+|---|---|---|---|---|
+| G06 | Complex numbers | Confirmed | most sheets on the topic | high school |
+| G07 | Exact trig values at special angles, exact inverse trig, exact trig solutions and vector components | Confirmed | most sheets on the topic | high school |
+| G42 | All solutions with an integer parameter (x = π/6 + 2πk) | Confirmed | common | high school |
+| G43 | Answers in terms of π follow one order and fraction form | Confirmed | common | 7 |
+| G15 | Two different irrationals at once (√41 + √26, π√3, π^2, comparing √10 and π) | Holds in part | common | 8-12 |
+| G16 | Cube roots, nth-root radical form and fractional powers of numbers | Holds in part | common | 8-12 |
+| G17 | A square root of a number that already has a root (substituting an irrational solution back in) | Holds in part | common | high school |
+| G18 | Exact answers with π in the denominator (5/π, 1/π, 2/π) | Holds in part | common | 7-12 |
+| G76 | Exact values passed to Math give NaN | Holds in part | occasional | high school |
+| L09 | Exact-arithmetic helpers stop short: sum(), pow() and decimals beside exact values | Holds in part | occasional | 4-12 |
+
+### 3. Answers with structure: equations, inequalities, points, sets and the like
+
+Anything that is not a number, a polynomial or a plain list is text, compared character for character. The check decides the notation by hand, and the same answer written another usual way is refused.
+
+| | Gap | Verdict | How often | Grades |
+|---|---|---|---|---|
+| G25 | Points, ordered pairs and vectors as answers | Confirmed | most sheets on the topic | 5-12 |
+| G26 | Answers that are sets | Confirmed | most sheets on the topic | 6-12 |
+| G28 | Scientific notation | Confirmed | most sheets on the topic | 8-12 |
+| G57 | Matrices | Confirmed | most sheets on the topic | high school |
+| G62 | Times of day, elapsed time, mixed units and remainders as written answers | Confirmed | most sheets on the topic | 1-6 |
+| G02 | Equation or expression that models a situation | Holds in part | most sheets on the topic | 3-5 |
+| G09 | Logic formulas, recursive formulas and set-builder notation as answers | Holds in part | most sheets on the topic | high school |
+| G24 | Inequality and interval answers (domain, range, increasing intervals, third side, confidence intervals) | Holds in part | most sheets on the topic | 6-12 |
+| G29 | Repeating decimals and non-terminating percents | Holds in part | most sheets on the topic | 6-8 |
+| G52 | Equations as answers (lines in any form, circles, conics, tangent lines, asymptotes, x = 7) | Holds in part | most sheets on the topic | 6-12 |
+| G63 | Number words: to and from words, ordinals, other languages | Holds in part | most sheets on the topic | K-5 |
+| G36 | Numeric expressions left unevaluated (power form, prime factorization, exponent notation, expanded form) | Confirmed | common | 1-8 |
+| A25 | Answers that are several groups: sort into categories, partitions, equivalence classes, power sets | Holds in part | occasional | K-5, high school |
+| G46 | Ratios a:b | Holds in part | occasional | 6-12 |
+| G48 | Numerals in other bases get thousands commas or lose leading zeros | Holds in part | occasional | 4-12 |
+| G78 | Roman numerals | Holds in part | rare | 3-5 |
+
+### 4. Answers that are a word, a judgment or a proof
+
+No numbers lead to the word, so a check that returns it is refused as only writing it down, while a table or a flag holding the assistant's own belief passes.
+
+| | Gap | Verdict | How often | Grades |
+|---|---|---|---|---|
+| G01 | Answers that name or classify from definitions (shape hierarchy, cross-section, study type, sampling method, rule of inference) | Confirmed | most sheets on the topic | 3-12 |
+| G154 | Proofs and written explanations | Holds in part | most sheets on the topic | high school |
+| G155 | A proof problem cannot carry a check of the fact it rests on | Holds in part | most sheets on the topic | high school |
+| G64 | No table of facts children take as known (coin values, sides of shapes, faces of solids, shape names) | Holds in part | most sheets on the topic | PK-2 |
+| G65 | Repeating patterns: next item, unit of repeat, broken pattern | Holds in part | most sheets on the topic | PK-K |
+| G66 | Naming shapes and counting lines of symmetry from a drawing | Holds in part | most sheets on the topic | 2-5 |
+| A18 | Universal claims: always, sometimes or never; true for every n? | Holds in part | occasional | 3-12 (challenge sets), high school logic |
+
+### 5. Standard methods the kit does not own
+
+These can be worked out today, but each check has to carry the method itself, written by hand every time.
+
+| | Gap | Verdict | How often | Grades |
+|---|---|---|---|---|
+| G56 | Systems of three linear equations and linear-programming vertices | Confirmed | most sheets on the topic | high school |
+| G59 | Normal-distribution probabilities and percentiles | Confirmed | most sheets on the topic | high school |
+| G58 | No statistics helpers (median, quartiles, mode, MAD, SD, r, regression) | Holds in part | most sheets on the topic | 4-12 |
+| G60 | Counting: factorial, nPr, nCr | Holds in part | most sheets on the topic | high school |
+| G61 | Discrete algorithms (spanning trees, shortest paths, critical path, coloring, bin packing, voting, power indices, apportionment) | Holds in part | most sheets on the topic | high school |
+| G68 | Numeric equation solving (approximate zeros, intersections, rates such as APR and IRR) | Confirmed | common | high school |
+| A01 | Probabilities and critical values from t, chi-square and other non-normal distributions | Holds in part | common | high school (AP Statistics, IB) |
+| G67 | No way inside a check to write a number in a built answer (tex, show, decimal) | Holds in part | common | 3-12 |
+| G69 | Numeric integration and optimisation | Holds in part | common | high school |
+| G71 | Coordinate-geometry building blocks (distance, slope, parallel and perpendicular, intersection, area from corners) | Holds in part | common | 6-12 |
+| G73 | Rounding up or down, whole parts and mod | Holds in part | common | 4-12 |
+| G77 | Constants that belong to a formula trip look (b^2 - 4ac, Simpson's 4, sphere's 4/3) | Holds in part | occasional | high school |
+
+### 6. One answer, in one form, in one language, for each problem
+
+A problem states one answer and one known mistake. Parts (a), (b), (c), a choice among options, an answer that may vary, an answer within a tolerance and a word answer in two languages have no place to go.
+
+| | Gap | Verdict | How often | Grades |
+|---|---|---|---|---|
+| G165 | Answers whose order matters match in any order when the check returns a list | Confirmed | most sheets on the topic | K-12 |
+| G183 | Answers with several parts: a dropped root, a typed sign, a tie | Confirmed | common | K-12 |
+| G190 | Multiple-choice and select-all on worksheets | Confirmed | common | 3-12 |
+| G228 | Multi-part questions on one stem and one picture | Confirmed | common | high school |
+| G38 | A key picture cannot show an answer of more than one number | Confirmed | common | PK-12 |
+| G40 | Word answers in a two-language pack print in one language | Confirmed | common | K-12 |
+| L06 | Several known mistakes on one problem (diagnostic distractors) | Confirmed | common | 3-12 |
+| L07 | Solve and explain: a checked problem cannot say what to look for in the explanation | Confirmed | common | K-12 |
+| G37 | Problems with many right answers | Holds in part | common | K-12 |
+| G44 | Approximate answers with a tolerance (line of fit by eye, estimates, readings) | Holds in part | common | K-12 |
+| A29 | Two worked examples, or two methods side by side | Holds in part | occasional | K-12 |
+
+### 7. How an answer prints
+
+show_as is a short list of forms. What a teacher expects to see on a key often differs from what it prints.
+
+| | Gap | Verdict | How often | Grades |
+|---|---|---|---|---|
+| G172 | Fractions whose written form is the answer print reduced; unsimplified or wrong-denominator answers pass | Confirmed | most sheets on the topic | 3-7 |
+| G30 | Thousands separators: money and decimals ≥ 1,000 and 4-digit integers print without commas | Confirmed | most sheets on the topic | 3-12 |
+| G31 | Currencies other than dollars, and amounts in cents | Holds in part | most sheets on the topic | 1-12 |
+| G32 | Angle answers with a degree sign | Holds in part | most sheets on the topic | 4-12 |
+| A19 | Money in whole dollars prints with cents ($35.00) | Confirmed | common | 1-5 |
+| G175 | Percent and cents scale: an answer stated as 40 prints 4000%, cents print as dollars | Fixed | common | 6-8 |
+| G176 | With no show\_as, decimals and money print as fractions and mixed numbers as improper | Fixed | common | 3-8 |
+| G187 | {given.name} in a picture label prints raw | Fixed | common | 2-12 |
+| G191 | Hand-built LaTeX without show\_as = "math" confirms and prints raw code | Confirmed | common | 4-12 |
+| G192 | Plain-text √3/2 prints as √ beside a stacked 3/2 | Confirmed | common | high school |
+| G35 | Rounded decimals and percents lose trailing zeros | Confirmed | common | 4-12 |
+| G34 | List answers ignore show\_as: money, percents, decimals, mixed numbers and fractions print as typed | Holds in part | common | 3-12 |
+| G195 | {kept.name} in a key picture prints literally | Fixed in labels; a number slot still refuses it | occasional | high school |
+| G47 | Money to a fraction of a cent (unit prices) | Confirmed | occasional | 6-12 |
+| G50 | Lesson-plan page prints a math answer as raw LaTeX | Confirmed | occasional | 8-12 |
+| A09 | Answer unit word does not agree with the number (1 hours) | Holds in part | occasional | K-12 |
+| A10, A22 | Right-to-left languages and non-Latin digits | Holds in part | occasional | K-12 |
+| G45 | Decimal comma | Holds in part | occasional | 3-12 |
+| G49 | Math in picture labels: key labels print raw LaTeX, SVG labels cannot typeset | Holds in part | occasional | 8-12 |
+| L14 | Line breaks in a problem's text are lost | Holds in part | occasional | 3-12 |
+| G51 | Terminating decimals over 12 places refused as not exact | Confirmed | rare | 8 |
+
+### 8a. Pictures: graphs on the plane
+
+The plane draws points, segments, lines, polynomial curves up to degree 4 and straight pieces through points.
+
+| | Gap | Verdict | How often | Grades |
+|---|---|---|---|---|
+| G80 | Open (hollow) dots and pieces on a restricted domain (piecewise, step, holes, jumps, rays) | Confirmed | most sheets on the topic | 8-12 |
+| G82 | Shaded regions on a plane (two-variable inequalities, systems, feasible regions) | Confirmed | most sheets on the topic | high school |
+| G86 | Normal curves with a shaded region | Confirmed | most sheets on the topic | high school |
+| G89 | Parametric curves with direction of motion | Confirmed | most sheets on the topic | high school |
+| G79 | Curves that are not polynomials of degree ≤ 4 (rational, radical, exponential, trig, circles, conics, semicircles, degree 5+) | Holds in part | most sheets on the topic | high school |
+| G81 | Dashed lines and curves on a plane (asymptotes, strict boundaries, pre-image vs image) | Holds in part | most sheets on the topic | 8-12 |
+| G83 | Shaded area under or between curves | Holds in part | most sheets on the topic | high school |
+| G84 | Riemann and trapezoid rectangles (more than 5, unfilled) | Holds in part | most sheets on the topic | high school |
+| G85 | Slope fields | Holds in part | most sheets on the topic | high school |
+| G87 | Vectors as arrows on a coordinate plane (sums, scalar multiples, 3D axes) | Holds in part | most sheets on the topic | high school |
+| G88 | Polar grids and polar curves | Holds in part | most sheets on the topic | high school |
+| G90 | Unit circle with an angle in standard position | Holds in part | most sheets on the topic | high school |
+| G130 | Fractional, π-labelled or small-range plane scales | Confirmed | common | 5-12 |
+| G132 | Scatter plots with more than 12 points | Confirmed | common | 8-12 |
+| G133 | Names, legends and more than three curves on a plane | Confirmed | common | high school |
+| G138 | Line graphs with named periods on the axis (months, days, years) | Confirmed | common | 3-12 |
+| G128 | Choosing among several graphs (which is f', which scatter plot has r = -0.9) | Holds in part | common | 8-12 |
+| G129 | Sign charts for derivative tests | Holds in part | common | high school |
+| G131 | Plane axes beyond ±1000 (years, money, population) | Holds in part | common | 5-12 |
+| G137 | Related-rates diagrams (ladder, shadow, water level in a cone) | Holds in part | common | high school |
+| A03 | Logarithmic-scale axes (semi-log and log-log plots) | Holds in part | occasional | high school (AP Precalculus, IB AI) |
+| G141 | Graphs whose scale does not start at zero (truncated axes) | Holds in part | occasional | 6-12 |
+
+### 8b. Pictures: geometry diagrams and solids
+
+Shapes are drawn from their corners and five solids from their measures. Marks, constructions, circle parts and most solids can only be placed by hand in a scene, where nothing checks them against the numbers.
+
+| | Gap | Verdict | How often | Grades |
+|---|---|---|---|---|
+| G103 | Solids of revolution, washers and known-cross-section solids | Confirmed | most sheets on the topic | high school |
+| G94 | Marks on polygons: angle arcs and sizes, vertex names, equal-side ticks, parallel arrows, right-angle squares, lines vs rays | Confirmed | most sheets on the topic | 3-12 |
+| G100 | Rectangular prisms with fraction, decimal or large edges, units, or an unknown length | Holds in part | most sheets on the topic | 5-6 |
+| G101 | Nets of solids | Holds in part | most sheets on the topic | 5-7 |
+| G102 | Cross-sections of solids | Holds in part | most sheets on the topic | high school |
+| G95 | Angle diagrams from measures (intersecting lines, parallels and a transversal, exterior angles) | Holds in part | most sheets on the topic | 7-12 |
+| G96 | A 2-D circle with radius, chords, tangents, inscribed angles, sectors; composites with semicircles | Holds in part | most sheets on the topic | 7-12 |
+| G97 | Compass and straightedge constructions | Holds in part | most sheets on the topic | high school |
+| G117 | Solids beyond cylinder, cone, sphere, square pyramid and isosceles triangular prism | Confirmed | common | 5-12 |
+| G123 | Composing and decomposing shapes (pattern blocks, tangrams) | Confirmed | common | PK-1 |
+| G114 | Polygons from side lengths or angles; regular polygons | Holds in part | common | 6-12 |
+| G115 | Two figures at one scale (similar figures, dilations, similar solids) | Holds in part | common | 7-12 |
+| G116 | Shaded flat regions (sector, segment, ring, square minus circle, cut-outs) | Holds in part | common | 6-12 |
+| G145 | A box with its space diagonal | Confirmed | occasional | 8-12 |
+| A04 | Solids built from unit cubes that are not boxes, and their plan and elevation views | Holds in part | occasional | 3-8 |
+| A05 | Containers partly filled with liquid (water level in a tank or cylinder) | Holds in part | occasional | 5-8 (Singapore P5-P6 heavily) |
+| G144 | Pyramid and prism pictures lack measures for surface area | Holds in part | occasional | 6-7 |
+| A08 | Voronoi diagrams | Confirmed | rare | high school (IB Applications and Interpretation) |
+
+### 8c. Pictures: data displays
+
+Bar graphs, line plots, circle graphs, box plots, pictographs and tables are drawn from their data, within fixed limits.
+
+| | Gap | Verdict | How often | Grades |
+|---|---|---|---|---|
+| G91 | Two distributions on one scale (parallel box plots, double dot plots, back-to-back) | Holds in part | most sheets on the topic | 6-12 |
+| G110 | Tables longer than 6 rows or wider than 10 cells | Confirmed | common | 3-12 |
+| G134 | Dot plots of large or wide data sets (simulations) | Confirmed | common | 6-12 |
+| G135 | Box plots with outliers marked | Confirmed | common | 6-12 |
+| G108 | Bar and circle-graph values must be whole numbers 0-10,000 (decimals, cents, negatives, relative frequency, probability) | Holds in part | common | 3-12 |
+| G109 | Histograms with more than 8 bins or labelled bin edges | Holds in part | common | 6-12 |
+| G111 | Stem-and-leaf plots | Holds in part | common | 4-12 |
+| G125 | Segmented (stacked or 100%) bar graphs | Holds in part | common | high school |
+| G126 | Gantt charts (bars that start after zero) | Holds in part | common | high school |
+| G136 | Scaled pictographs with part of a picture | Holds in part | common | 3 |
+| A02 | Histograms with unequal class widths (frequency density) | Holds in part | occasional | high school (UK GCSE, IB) |
+| G142 | Spinners with more than 8 or unequal parts | Holds in part | occasional | 6-12 |
+
+### 8d. Pictures: diagrams of structure
+
+Sets, networks, trees, mappings and tiles have no picture of their own.
+
+| | Gap | Verdict | How often | Grades |
+|---|---|---|---|---|
+| G93 | Vertex-edge graphs and networks (weighted, directed, project networks) | Confirmed | most sheets on the topic | high school |
+| G92 | Venn and Carroll diagrams (counts, shaded regions, sorting) | Holds in part | most sheets on the topic | K-12 |
+| A06 | Algebra tiles, integer chips and equation mats | Holds in part | common | 6-9 |
+| A28 | Matching columns of math items (expressions, equations, values) on a worksheet | Holds in part | common | 3-12 |
+| G112 | Tree diagrams (probability trees, factor trees, rooted and decision trees) | Holds in part | common | 6-12 |
+| G113 | Mapping diagrams and function machines | Holds in part | common | 7-12 |
+| G127 | Logic circuit diagrams | Holds in part | common | high school |
+| A07, A21 | Staggered number layouts: number pyramids, Pascal's triangle, addition triangles | Holds in part | occasional | 1-5 and high school |
+
+### 8e. Pictures: number and measurement models for the younger grades
+
+The young sheets draw a good deal. These are the models, tools and limits they stop at.
+
+| | Gap | Verdict | How often | Grades |
+|---|---|---|---|---|
+| G98 | Measuring length: nothing life-size, units laid end to end placed by hand | Holds in part | most sheets on the topic | PK-2 |
+| G99 | Coins drawn with their value written on them, US coins only | Holds in part | most sheets on the topic | 1-2 |
+| G106 | Vertical number lines | Confirmed | common | PK-7 |
+| G104 | Time pictures beyond a 12-hour analog face (digital, 24-hour, a.m./p.m., time number line, time as a choice) | Holds in part | common | 1-4 |
+| G105 | Measuring tools other than ruler, clock and protractor (thermometer, beaker, scale, balance, hanger) | Holds in part | common | PK-7 |
+| G107 | Double number lines and number lines labelled with money | Holds in part | common | 2-7 |
+| G118 | Equal parts in other arrangements and unequal parts as non-examples | Holds in part | common | 1-3 |
+| G119 | Hundredths grids (10 × 10) for decimals and percents | Holds in part | common | 4-7 |
+| G120 | Area models (partial products, fraction × fraction, binomials, lattice) | Holds in part | common | 3-12 |
+| G124 | Tracing numerals and shapes | Holds in part | common | PK-K |
+| G140 | Number-line labels collide for nearby points | Confirmed | occasional | 7-8 |
+| A20 | Fraction walls: more than four fraction bars on one picture | Holds in part | occasional | 3-4 |
+| G139 | Number lines with more than 6 points | Holds in part | occasional | 6-7 |
+| G143 | Calendars | Holds in part | occasional | K-2 |
+| G147 | An empty group (zero objects) | Holds in part | occasional | K |
+| G148 | Number sequences other than counting up by ones (counting back, numeral patterns) | Holds in part | occasional | PK-2 |
+| G149 | Dot dice, dominoes, fingers, bead strings, cube trains | Holds in part | occasional | PK-1 |
+| G150 | Open figures and curved-sided shapes to sort | Holds in part | occasional | PK-2 |
+| G151 | Young pictures that cannot be choices or matched (number lines, rulers, pyramids, boxes, words) | Holds in part | occasional | PK-2 |
+| G152 | Growing patterns of tiles | Holds in part | occasional | 3-5 |
+| G153 | Other picture caps (ten frames 20, tally 30, coins 12, rulers 20 units without 1/16, strips 3 rows, scenes 40 parts) | Holds in part | occasional | K-8 |
+
+### 8f. Pictures that print wrong
+
+Faults in what is drawn today.
+
+| | Gap | Verdict | How often | Grades |
+|---|---|---|---|---|
+| G171, L01 | Fills are dropped: coloured circles, squares, ovals, hearts, two-colour counters, bond circles, dots and scene circles print unfilled | Fixed | most sheets on the topic | PK-12 |
+| G182 | Number lines labelled 'all' that reach 10,000 break the page | Fixed | common | 3-5 |
+| L05 | Pictures that tell things apart only by colour are lost on a black-and-white copy | Confirmed | common | PK-7 |
+
+### 9. The text, the picture and the check are not tied to one another
+
+A check proves that some code gives the stated answer. Nothing compares what the code works out with what the text asks, what the picture shows, or what the second language says.
+
+| | Gap | Verdict | How often | Grades |
+|---|---|---|---|---|
+| G164 | Key pictures with several values, or answers shown by position or shape, are typed by hand and not compared with the answer | Confirmed | most sheets on the topic | PK-12 |
+| G166 | A picture's numbers, labels and marks are not tied to the text, the givens, the check or the drawing | Confirmed | most sheets on the topic | K-12 |
+| G167 | Expressions and equations printed in the problem are not tied to the one the check uses | Confirmed | most sheets on the topic | 6-12 |
+| G170 | A check that works out a different problem from its text | Confirmed | most sheets on the topic | K-12 |
+| G162 | Benchmarks, grade, level and form are not compared with the problems | Confirmed | common | PK-12 |
+| G181 | Numbers in a number bond, table or strip label reach the check as text | Confirmed | common | PK-8 |
+| G184 | A given or picture the check never reads | Confirmed | common | 3-12 |
+| G185 | Second-language text is not compared with the first | Confirmed | common | PK-12 |
+| G186 | Units are free text, never compared with the question | Confirmed | common | 3-8 |
+| G189 | The number in a 'color N things' direction is not tied to the picture | Confirmed | common | PK-K |
+| L04 | A worksheet picture that shows the answer is not caught | Confirmed | common | K-12 |
+| G174 | Data sets cannot be givens, so the check retypes them and a slip passes | Holds in part | common | 6-12 |
+
+### 10. Guards that a wrong check gets past
+
+The rule against writing the answer down and the warning about unstated numbers read the code's words and numbers one by one. Each has ways through.
+
+| | Gap | Verdict | How often | Grades |
+|---|---|---|---|---|
+| G168 | Any operation passes the 'only writes the answer down' guard (decoy sums, + 0, reading a part, gluing string literals) | Confirmed | most sheets on the topic | K-12 |
+| G169 | cross\_check and trap can be typed by hand, are not linted, and stretch problems need none | Confirmed | most sheets on the topic | 3-12 |
+| G173 | Numbers the lint does not see: inside string literals, template literals, hex or binary | Confirmed | common | all |
+| G177 | Rounding outside rounded() passes misrounded answers, and the rounding place is not compared with the text | Confirmed | common | 2-12 |
+| G178 | Conversion factors and known facts: 2, powers of ten and anything in known() are never questioned | Confirmed | common | 3-7 |
+| G179 | The lint counts every digit and place-value part of a stated number as stated | Confirmed | common | K-12 |
+| G180 | Layout numbers in a picture count as stated and silence look | Confirmed | common | K-12 |
+| G188 | A typed key number with a unit or degree sign escapes the key guard | Confirmed | common | 6-12 |
+| G193 | Whole numbers above 2^53 from plain JavaScript arithmetic are taken as exact | Fixed | occasional | 6-12 |
+| G194 | The page shows a pack flagged 'look' as fully confirmed | Fixed | occasional | K-12 |
+| G196 | A single typed key number passes when it is any stated number, 0, 1, 2 or a power of ten | Confirmed | occasional | 2-8 |
+| L02 | Dates written with a slash are read as fractions | Fixed where the answer is the date | occasional | 3-5, financial literacy |
+| L03 | Misspelled or unknown pack and problem fields are ignored without a word | Fixed | occasional | K-12 |
+| A11 | Text answers are compared without regard to case | Holds in part | occasional | 6-12 |
+| G198 | Big whole-number givens are silently rounded | Fixed | rare | 5-12 |
+
+### 11. Math on a page that no code reads
+
+Apart from the wording of steps, which the owner accepts as the assistant's own.
+
+| | Gap | Verdict | How often | Grades |
+|---|---|---|---|---|
+| G156 | Equations in hints, steps, worked examples, key\_steps and look\_for are not evaluated | Confirmed | most sheets on the topic | 3-12 |
+| A15 | Follow-up and first-lesson material from create-enrichment and create-lesson is unchecked | Confirmed | common | K-12 |
+| G157 | Open problems check nothing: key drawing and look\_for can contradict the text, and computable problems can be marked open | Confirmed | common | PK-12 |
+| G158 | Activity cards and printed materials | Confirmed | common | PK-5 |
+| G159 | LaTeX in text, hints and steps is never parsed | Confirmed | common | all |
+| G160 | Animated and story lessons show hand-typed math | Confirmed | common | 3-12 |
+| G161 | Lesson-plan steps, questions and mistakes carry unread math | Confirmed | common | K-12 |
+| G163 | Spot-the-thinking reports' math is not checked | Confirmed | common | 3-12 |
+| G75 | A lesson plan's quick check cannot use givens, a picture or a unit | Confirmed | common | K-12 |
+
+### 12. Correct checks that are refused or warned about
+
+False alarms. Each teaches an assistant to work around a guard.
+
+| | Gap | Verdict | How often | Grades |
+|---|---|---|---|---|
+| G212 | Answers written with %, $, thousands commas, a Unicode minus, a leading point or 'x =' are refused with a note showing equal values | Fixed, but for 'x =' (G52) | most sheets on the topic | 2-12 |
+| G213 | A stated percent written in the check as its decimal or growth factor gets look | Confirmed | most sheets on the topic | 6-12 |
+| A23 | A worked example worded like the problems is refused even when its numbers or picture differ | Confirmed | common | K-12 |
+| G215 | Short text answers are compared character for character | Confirmed | common | K-2 |
+| G216 | LaTeX strings a check builds are compared raw (spaces, \\dfrac, \\left, \\geq, \\rightarrow) | Confirmed | common | high school |
+| G217 | Number words for geometric counts (cube, hexagon, pentagon, octagon) are not read as stated | Confirmed | common | 6-12 |
+| G218 | Evaluating a polynomial at an expression, f(a + 1), fails with a misleading error | Confirmed | common | high school |
+| G214 | An answer that is a known fact or the ordinal the direction names is refused | Holds in part | common | PK-2 |
+| A12 | Typographic number forms the lint cannot read: superscript digits, vulgar fractions, space as thousands separator | Confirmed | occasional | K-12 |
+| G219 | A trap that only gets the order wrong is refused | Confirmed | occasional | 3-7 |
+| G220 | A fraction stated in LaTeX under show\_as = math is refused | Confirmed | occasional | high school |
+| G221 | Code-shaped numbers trip look (range end, tolerances, loop counts) | Confirmed | occasional | 7-12 |
+| G222 | A check whose only work is F(a, b) with literal numbers is refused | Confirmed | occasional | 6-12 |
+| G223 | known() clears only a literal directly inside it (known(F(3, 2)), a later bare 60, table keys) | Confirmed | occasional | 3-12 |
+| G224 | Number words past tenths or 99 (twelfths, one hundred twenty) are not read | Confirmed | occasional | 3-5 |
+| G225 | Number words in languages other than English and Spanish raise look | Confirmed | occasional | K-8 |
+| G226 | A check that does its work inside a template literal is refused | Confirmed | occasional | all |
+| G227 | rounded() with a tiny float step is refused | Confirmed | rare | 8-12 |
+
+### 13. Three places to run, three behaviours
+
+The command line, the page where eval is allowed and the page where it is not (an artifact viewer) do not always agree.
+
+| | Gap | Verdict | How often | Grades |
+|---|---|---|---|---|
+| G200 | Local names that shadow a check helper break the page when eval is allowed | Fixed | common | 3-12 |
+| A24 | Float results from Math differ between Node/Chrome and Safari, so a check passes in one and fails in the other | Confirmed | occasional | 8-12 |
+| G199 | Newer JavaScript syntax than ES2019 fails only in the page interpreter | Confirmed | occasional | all |
+| G201 | Brute-force checks run out of the page's 5-second budget | Confirmed | occasional | 4-12 |
+| G202 | Time-zone and locale dependence (dates, DST, toLocaleString) | Confirmed | occasional | 3-12 |
+| G203 | Random checks flip between runs; no seeded helper | Confirmed | occasional | 7-12 |
+| G204 | A boolean sort comparator gives different results by engine | Confirmed | occasional | 4-12 |
+| G205 | BigInt arithmetic fails in the artifact page even without literals | Confirmed | occasional | 6-12 |
+| G206 | A slow CDN connection fails a pack of instant checks | Confirmed | occasional | all |
+| G207 | The command-line vm makes global reads slow, failing correct loops | Confirmed | occasional | 4-12 |
+| G208 | With no network, sheets print raw LaTeX, the key is hidden and the page misreports | Holds in part | occasional | all |
+| G197 | The artifact page prints kept values and trap answers the command line never produced | Fixed | rare | all |
+| G209 | The artifact interpreter runs some JavaScript differently (finally, for-let closures, this) | Confirmed | rare | all |
+| G210 | Recursion deeper than about 500 calls fails in the artifact page | Confirmed | rare | high school |
+| G211 | The command line refuses checks the page accepts (other realm, missing globals) | Confirmed | rare | all |
+| G229 | A viewer without workers runs checks in the page with no interpreter or time limit | Confirmed | rare | all |
+
+### 14. Sheets and settings the kit does not offer
+
+Outside the correctness of answers. The last critic was asked to look at the kit as a tool for a teacher, and found these.
+
+| | Gap | Verdict | How often | Grades |
+|---|---|---|---|---|
+| A16, A26 | Fact-fluency drills and sheets of many short items | Confirmed | common | K-8 |
+| L11 | Handing a sheet to students on a screen: no student-only page and no answering on screen | Confirmed | common | K-12 |
+| L08 | Florida's Mathematical Thinking and Reasoning standards and Access Points cannot be looked up or cited | Holds in part | common | K-12 |
+| A17 | No second version of a sheet (form A/B, new numbers for a retake) | Confirmed | occasional | K-12 |
+| L12 | Paper size is fixed at US Letter | Confirmed | occasional | K-12 |
+| L10 | Sheets in more than two languages | Holds in part | occasional | K-12 |
+| L13 | Pictures have no text alternative that says what they show | Holds in part | rare | K-12 |
+
+## Claimed and then disproved
+
+Five claims did not survive: the agent told to disprove each one made the kit do it. What is left of each is a small rough edge.
+
+- **G39. Young-sheet answers other than one numeral or a pictured choice.** Only the narrow point holds: \`choices\` takes numerals and thing names, not words. Word choices (yes/no, same/different, more/fewer) can be circled as scene polygons with labels and mark = 'circle'. Two-number answers get one box each through pick with mark = 'number'. Both are checked and drawn by the kit.
+- **G70. Absolute value of an exact number.** Covered by a one-line ternary that is exact in every runtime. What is left: F has no abs(). Math.abs works on a whole F but gives NaN on a fraction, with a misleading 'not exact' message, and inside a comparison NaN quietly takes the wrong branch.
+- **G121. Base-ten blocks for thousands and decimals.** No coverage gap. What is left is ease of use and guidance: (a) \`blocks\` has no thousands piece, so a thousand cube is a scene \`cube\` thing, or a custom thing, that must be sized by hand (the built-in cube is a blank solid and at size 1.8 draws smaller than a flat); (b) filled scene polygons hide the room grid, so a shaded hundredths grid needs 18 hand-placed lines on top; (c) with a flat as the whole, the blocks' aria label still reads '1 × 100, 3 × 10, 4 × 1'; (d) pack-format.md shows none of these ways.
+- **G122. Arrays and equal groups of more than 20 objects or 5 rows.** The cap applies only to a single \`objects\` picture: at most 5 groups of at most 20, so up to 100 objects in 5 rows or fewer. An array with more rows can be drawn by stacking \`objects\` pictures in a scene, and the check reads them. The only thing left is guidance: for the rows to stay evenly spaced, the pictures must sit exactly rows x 0.65 scene units apart (26 drawing units for each object, 40 for each scene unit, both in figures.js), and the guide does not document this.
+- **G146. Large loose collections to count (more than 20).** objects and scatter stop at 20, but a scene with up to 40 scattered objects pictures (each up to 20) draws a loose collection of more than 20, and the check sums the counts from the figure. Only caveat: nothing checks that clumps or scene things don't overlap. Two stars typed at the same point in a hand scene still check as 35 (overlap.toml).

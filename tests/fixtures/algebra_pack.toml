@@ -1,0 +1,97 @@
+grade = 912
+benchmarks = ["MA.912.AR.3.1"]
+
+[title]
+en = "Quadratics: every solution, in simplest form"
+
+[focus]
+en = "Divides both sides by x and loses a solution, and leaves answers unsimplified."
+
+[example]
+answer = "2, 3"
+check = 'return P(given.a, given.b, given.c).roots();'
+[example.given]
+a = 1
+b = -5
+c = 6
+[example.text]
+en = 'Solve \(x^2 - 5x + 6 = 0\), where the numbers are {given.a}, {given.b} and {given.c}.'
+[example.steps]
+en = ['Factor the left side: \((x - 2)(x - 3) = 0\).', 'A product is 0 when a factor is 0, so \(x = 2\) or \(x = 3\).']
+
+[[problem]]
+id = "p1"
+level = "practice"
+form = "direct"
+trap = 'return given.k;'   # divides both sides by x and keeps only x = 3
+answer = "0, 3"
+check = '''
+// x^2 = kx is x^2 - kx = 0.
+var x = P("x");
+return x.pow(2).sub(x.mul(given.k)).roots();
+'''
+[problem.given]
+k = 3
+[problem.text]
+en = 'Solve \(x^2 = {given.k}x\). Give every solution.'
+[problem.hints]
+en = ["Can you divide both sides by x? What if x is 0?", "Move everything to one side first.", "Factor out the x."]
+[problem.solution]
+en = [
+  'Move everything to one side: \(x^2 - {given.k}x = 0\).',
+  'Factor out x: \(x(x - {given.k}) = 0\), so the solutions are {}.',
+]
+[problem.work]
+en = "Move everything to one side, then factor."
+
+[[problem]]
+id = "p2"
+level = "stretch"
+form = "backwards"
+answer = '2\sqrt{3}'
+show_as = "math"
+check = 'return root(given.area);'
+[problem.given]
+area = 12
+[problem.unit]
+en = "cm"
+[problem.text]
+en = "A square has an area of {given.area} square centimeters. How long is one side, in simplest form?"
+[problem.hints]
+en = ["The side times itself is the area.", "Look for a square number that divides the area.", "12 is 4 times 3."]
+[problem.solution]
+en = [
+  'The side is \(\sqrt{given.area}\).',
+  'Take the square part out of the root: the side is \({}\) cm.',
+]
+[problem.work]
+en = "Write the side as a root, then simplify it."
+
+[[problem]]
+id = "p3"
+level = "challenge"
+form = "missing"
+trap = 'return P(given.a, 0, -given.c).div(given.a).mul(given.a);'   # stops after the common factor, which leaves the expression as it was
+answer = '2(x + 2)(x - 2)'
+show_as = "math"
+check = 'return P(given.a, 0, -given.c).factored();'
+cross_check = '''
+// Multiply the factors back out and compare with the expression.
+var x = P("x"), product = x.add(2).mul(x.sub(2)).mul(2);
+if (!product.eq(P(given.a, 0, -given.c))) { return "the factors do not multiply back"; }
+return product.factored();
+'''
+[problem.given]
+a = 2
+c = 8
+[problem.text]
+en = 'Factor \({given.a}x^2 - {given.c}\) completely.'
+[problem.hints]
+en = ["Is there a number that goes into both terms?", "Take it out first, then look at what is left.", "What is left is a difference of two squares."]
+[problem.solution]
+en = [
+  'Take out the common factor: \({given.a}(x^2 - 4)\).',
+  'What is left is a difference of squares, so the answer is \({}\).',
+]
+[problem.work]
+en = "Take out the common factor, then factor what is left."

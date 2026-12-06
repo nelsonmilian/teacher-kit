@@ -65,8 +65,7 @@ id = "p2"
 level = "practice"
 form = "direct"
 trap = 'var saves = 15, shots = 20; return F(saves, 100);'   # reads 15 saves as 15%
-answer = "3/4"
-show_as = "percent"
+answer = "75%"
 check = '''
 // Saves divided by shots.
 return F(15).div(20);

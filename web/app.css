@@ -62,6 +62,8 @@ body { margin: 0; background: var(--kit-bg); color: var(--kit-fg); font: 16px/1.
 .kit-bad { color: var(--kit-bad); font-weight: 600; }
 .kit-wait { color: var(--kit-muted); }
 .kit-note { color: var(--kit-muted); font-size: .9rem; }
+.kit-doubt { color: var(--kit-muted); font-size: .9rem; font-weight: 400; }
+.kit-look, .kit-sheet-note.kit-look { color: var(--kit-bad); font-weight: 600; }
 .kit-list { margin: 0; padding-left: 1.2rem; display: flex; flex-direction: column; gap: .3rem; }
 .kit-list li.ok b { color: var(--kit-ok); }
 .kit-list li.bad { color: var(--kit-bad); }

@@ -1,0 +1,90 @@
+grade = 4
+benchmarks = ["MA.4.NSO.2.2"]
+
+[title]
+en = "Rows of seats"
+
+# The checks here use loops that make a function on each turn. Each of those functions keeps the row of its own turn,
+# and what the checks keep with them must come out the same wherever the checks run.
+[example]
+answer = "6"
+check = '''
+var total = 0;
+for (let row = 1; row <= given.rows; row++) { total += given.seats; }
+return total;
+'''
+[example.unit]
+en = "seats"
+[example.given]
+rows = 2
+seats = 3
+[example.text]
+en = "A room has {given.rows} rows of {given.seats} seats. How many seats does it have?"
+[example.steps]
+en = ["Each row has 3 seats, and there are 2 rows.", "3 and 3 more make 6 seats."]
+
+[[problem]]
+id = "p1"
+level = "practice"
+form = "direct"
+trap = '''
+// Adds the rows to the seats in place of multiplying.
+var sums = [];
+for (let row = 1; row <= given.rows; row++) { sums.push(function () { return row + given.seats; }); }
+return sums[given.rows - 1]();
+'''
+answer = "12"
+check = '''
+// How many seats there are by the end of each row: one function for each row.
+var upTo = [];
+for (let row = 1; row <= given.rows; row++) { upTo.push(function () { return row * given.seats; }); }
+keep("first", upTo[0]());
+keep("second", upTo[1]());
+return given.rows * given.seats;
+'''
+[problem.unit]
+en = "seats"
+[problem.given]
+rows = 3
+seats = 4
+[problem.text]
+en = "A hall has {given.rows} rows of {given.seats} seats. How many seats does it have?"
+[problem.hints]
+en = ["How many seats are in one row?", "Count by fours, once for each row.", "Three rows of four."]
+[problem.solution]
+en = ["By the end of the first row there are {kept.first} seats, and by the end of the second, {kept.second}.", "One more row makes {} seats."]
+[problem.work]
+en = "Count by fours."
+
+[[problem]]
+id = "p2"
+level = "stretch"
+form = "pattern"
+answer = "20"
+check = '''
+// Row 1 has 2 seats and every row after it has 2 more. One function for each row the problem counts.
+var total = 0, rows = [];
+count: for (let row = 1; ; row++) {
+  for (let seat = 1; seat <= given.more * row; seat++) {
+    if (row > given.rows) { break count; }
+    if (seat > 1) { continue; }
+    rows.push(function () { return given.more * row; });
+  }
+}
+rows.forEach(function (seats) { total += seats(); });
+keep("last", rows[rows.length - 1]());
+return total;
+'''
+[problem.unit]
+en = "seats"
+[problem.given]
+rows = 4
+more = 2
+[problem.text]
+en = "The first row of a theater has {given.more} seats. Each row after it has {given.more} more seats than the row in front. How many seats are in the first {given.rows} rows?"
+[problem.hints]
+en = ["How many seats does each row have?", "Write the four numbers.", "Add them."]
+[problem.solution]
+en = ["The rows have 2, 4, 6 and {kept.last} seats.", "Together that is {} seats."]
+[problem.work]
+en = "Write how many seats each row has."

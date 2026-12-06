@@ -861,6 +861,40 @@ test("a thing of a pack's own can put nothing on the page but shapes", () => {
   assert.equal(all(page, "g", "thing").length, 1);
 });
 
+const STAMP_PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGMAAQAABQABDQottAAAAABJRU5ErkJggg==";
+const OUTLINE_PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
+
+test("a pack's own thing can use an embedded raster stamp and switches to outline or vector parts in colouring mode", () => {
+  const page = own({ elf: { image: STAMP_PNG } }, () => draw({ objects: 5, as: "elf", scatter: true }));
+  const imgs = all(page, "image", "stamp");
+  assert.equal(imgs.length, 5, "exact count stamped");
+  assert.ok(imgs.every((img) => img.href === STAMP_PNG && img.preserveAspectRatio === "xMidYMid meet"));
+  // Stretched comparison uses preserveAspectRatio="none" so heights visibly differ.
+  const tall = own({ elf: { image: STAMP_PNG } }, () => draw({ pick: ["elf", "elf"], tall: [1, 2] }));
+  const tallImgs = all(tall, "image", "stamp");
+  assert.equal(tallImgs.length, 2);
+  assert.equal(tallImgs[0].preserveAspectRatio, "xMidYMid meet");
+  assert.equal(tallImgs[1].preserveAspectRatio, "none");
+  assert.ok(near(Number(tallImgs[1].height) / Number(tallImgs[0].height), 2));
+  // With outline, colouring worksheet uses outline and the key colours the answered ones with image.
+  const blank = own({ elf: { image: STAMP_PNG, outline: OUTLINE_PNG } }, () => draw({ objects: 4, as: "elf", mark: "color", any: 2 }));
+  assert.deepEqual(all(blank, "image", "stamp").map((i) => i.href), [OUTLINE_PNG, OUTLINE_PNG, OUTLINE_PNG, OUTLINE_PNG]);
+  const done = own({ elf: { image: STAMP_PNG, outline: OUTLINE_PNG } }, () => keyed({ objects: 4, as: "elf", mark: "color", any: 2 }, "2"));
+  assert.deepEqual(all(done, "image", "stamp").map((i) => i.href), [STAMP_PNG, STAMP_PNG, OUTLINE_PNG, OUTLINE_PNG]);
+  // With vector parts fallback (no outline), colouring worksheet draws plain vector parts and key shows colour.
+  const hybrid = { main: "green", image: STAMP_PNG, parts: [["main", 0, 0, 5]] };
+  const blankHybrid = own({ elf: hybrid }, () => draw({ pick: ["elf", "elf"], mark: "color" }));
+  assert.equal(all(blankHybrid, "image", "stamp").length, 0);
+  assert.equal(all(blankHybrid, "g", "plain").length, 2);
+  const doneHybrid = own({ elf: hybrid }, () => keyed({ pick: ["elf", "elf"], mark: "color" }, "1"));
+  assert.equal(all(doneHybrid, "image", "stamp").length, 1);
+  assert.equal(all(doneHybrid, "g", "plain").length, 1);
+  // Unsafe image URLs are ignored and never written into SVG.
+  const unsafe = own({ bad: { image: "https://evil.example/x.png" }, svg: { image: "data:image/svg+xml;base64,PHN2Zz4=" } },
+    () => draw({ pick: ["bad", "svg"] }));
+  assert.ok(!unsafe.includes("<image") && !unsafe.includes("evil.example") && !unsafe.includes("svg+xml"));
+});
+
 test("things to pick from can be different heights, and then they stand on one line", () => {
   const page = draw({ pick: ["rectangle", "rectangle", "rectangle"], tall: [1, 2, 1.5] }), found = all(page, "rect", "thing");
   assert.equal(found.length, 3);
@@ -1483,4 +1517,35 @@ test("figure titles and labels escape SVG-sensitive characters", () => {
     assert.ok(svg.includes("A &lt; B &amp;"), "escapes < and & in title");
     assert.ok(!svg.includes("A < B"), "never embeds raw < in SVG text");
   }
+});
+
+test("a number line that reaches ten thousand prints every label, the ones with a comma too", () => {
+  const page = draw({ line: [9000, 10000], step: 100, labels: "all", points: [[9400, "A"]] });
+  assert.deepEqual(texts(page).slice(0, 11), ["9000", "9100", "9200", "9300", "9400", "9500", "9600", "9700", "9800", "9900", "10,000"]);
+  const ticks = all(page, "line", "major").map((t) => Number(t.x1));
+  assert.equal(ticks.length, 11, "every labelled tick is a long one");
+  assert.ok(near(Number(textAt(page, "10,000").x), ticks[10]), "the last label stands under the last tick");
+  assert.deepEqual(texts(draw({ line: [0, 30000], step: 10000, labels: "all" })), ["0", "10,000", "20,000", "30,000"]);
+});
+
+test("the rule that leaves a shape hollow is weaker than every rule that fills one by its class", () => {
+  // How strong a selector is, as [classes, names]: a class, an attribute or a :not() counts as a class, and
+  // whatever stands inside :where() counts for nothing.
+  const strength = (selector) => {
+    const bare = selector.replace(/:where\((?:[^()]|\([^()]*\))*\)/g, "");
+    return [(bare.match(/\.[\w-]+|\[[^\]]*\]|:not\(/g) || []).length, (bare.match(/(^|[\s>+~])[a-z]+/g) || []).length];
+  };
+  const rules = Figures.CSS.map((rule) => /^([^{]+)\{([^}]*)\}/.exec(rule)).filter(Boolean)
+    .map((m) => ({ selectors: m[1].split(",").map((s) => s.trim()), body: m[2] }));
+  const hollow = rules.filter((rule) => /fill:\s*none/.test(rule.body)).flatMap((rule) => rule.selectors);
+  assert.ok(hollow.some((s) => /circle/.test(s)) && hollow.some((s) => /rect/.test(s)) && hollow.some((s) => /path/.test(s)));
+  const filled = rules.filter((rule) => /(^|[;\s])fill:\s*(?!none)\S/.test(rule.body)).flatMap((rule) => rule.selectors)
+    .filter((s) => !/\btext\b/.test(s));
+  assert.ok(filled.includes(".figure .counter") && filled.includes(".figure .point") && filled.includes(".figure .sector") && filled.includes(".figure .end"));
+  const weakest = Math.min(...filled.map((s) => strength(s)[0]));
+  for (const selector of hollow) {
+    assert.ok(strength(selector)[0] < weakest, selector + " would outrank a rule that fills by class, and the shape would print hollow");
+  }
+  // A shape with a fill of its own keeps it: the rule does not reach it at all.
+  assert.ok(hollow.filter((s) => /circle|rect|path|ellipse/.test(s)).every((s) => s.includes(":not([fill])")));
 });

@@ -116,7 +116,8 @@ var known = sum(figure.bar_graph.map(function (bar) { return bar[1]; }));
 return 90 - known;
 '''
 figure = { bar_graph = [["Mon", 20], ["Tue", 30], ["Wed", 15], ["Thu", 0]], step = 5, top = 35, title = "Carrots picked", axes = ["Day", "Carrots"] }
-key_figure = { bar_graph = [["Mon", 20], ["Tue", 30], ["Wed", 15], ["Thu", 25]], step = 5, top = 35, title = "Carrots picked", axes = ["Day", "Carrots"] }
+# "{}" where the bar's number goes: the key draws Thursday's bar from the checked answer.
+key_figure = { bar_graph = [["Mon", 20], ["Tue", 30], ["Wed", 15], ["Thu", "{}"]], step = 5, top = 35, title = "Carrots picked", axes = ["Day", "Carrots"] }
 
 [problem.unit]
 en = "carrots"

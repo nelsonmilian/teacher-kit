@@ -119,7 +119,7 @@ form = "direct"
 trap = 'return F(1).add(F(3 + 2, 4 + 3));'   # adds the tops and the bottoms of the fraction parts
 answer = "2 5/12"
 show_as = "mixed"
-check = 'return F(7, 4).add(F(2, 3));'
+check = 'return F("1 3/4").add(F(2, 3));'
 cross_check = '''
 // Whole meters and parts separately: 1 + (3/4 + 2/3).
 return F(1).add(F(9, 12)).add(F(8, 12));

@@ -97,3 +97,19 @@ test("a teacher's theme can be named in any language", () => {
 test("a theme's name is refused when its language is not a language code", () => {
   assert.throws(() => T.resolve({ base: "classic", name: { english: "Baking" } }), /language code/);
 });
+
+const TINY_PNG_URI = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGMAAQAABQABDQottAAAAABJRU5ErkJggg==";
+
+test("a theme accepts an embedded PNG, JPEG or WebP banner and refuses remote or non-raster URLs", () => {
+  const theme = T.resolve({ base: "classic", banner: TINY_PNG_URI });
+  assert.equal(theme.banner, TINY_PNG_URI);
+  for (const bad of [
+    "https://example.com/banner.png",
+    "javascript:alert(1)",
+    "data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=",
+    "assets/banner.png",
+    "",
+  ]) {
+    assert.throws(() => T.resolve({ base: "classic", banner: bad }), /banner/, bad);
+  }
+});
