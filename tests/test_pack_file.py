@@ -1936,7 +1936,10 @@ def test_a_problem_names_the_numbers_it_gives_and_its_text_prints_them(tmp_path)
     (lambda s: s.replace("Maya corrió {given.first} de milla", "Maya corrió 3/5 de milla"), r"given first is not printed in its text in es.*\{given\.first\}"),
     (lambda s: s.replace('first = "3/5"', "first = 0.6"), r'write the given first in quotes, first = "0\.6"'),
     (lambda s: s.replace('first = "3/5"', 'First = "3/5"'), "A name is small letters"),
-    (lambda s: s.replace('first = "3/5"', "first = [3, 5]"), "A value is a whole number, or in quotes"),
+    (lambda s: s.replace('first = "3/5"', "first = [3, [5]]"), "A value is a whole number, or in quotes"),
+    (lambda s: s.replace('first = "3/5"', "first = []"), "A value is a whole number, or in quotes"),
+    (lambda s: s.replace('first = "3/5"', "first = [3, 0.5]"), r'write 0\.5 in the given first in quotes, "0\.5"'),
+    (lambda s: s.replace('first = "3/5"', "first = [" + ", ".join(str(n) for n in range(61)) + "]"), "a list of up to 60"),
     (lambda s: s.replace('first = "3/5"', "first = true"), "A value is a whole number, or in quotes"),
     (lambda s: s.replace('first = "3/5"', 'first = "\\\\frac{3}{5}"'), "A value is a whole number, or in quotes"),
     (lambda s: s.replace("{given.second} of a mile", "{given.third} of a mile"), r"its text writes \{given\.third\}, and its given has no third"),
@@ -2020,6 +2023,9 @@ def drawn(figure, key_figure, answer="25"):
     ('{ line_plot = ["1/2", 1], scale = [0, 2], step = "1/4" }', '{ line_plot = ["1/2", 1, "{}"], scale = [0, 2], step = "1/4" }', "1 1/4",
      lambda key: key["line_plot"][2], "1 1/4"),
     (None, '{ clock = "{}" }', "3:30", lambda key: key["clock"], "3:30"),
+    # A time of day stated with its half of the day: the clock's hands show the time, which has no a.m. or p.m. on it.
+    (None, '{ clock = "{}" }', "2:05 p.m.", lambda key: key["clock"], "2:05"),
+    (None, '{ clock = "{}" }', "11:40 AM", lambda key: key["clock"], "11:40"),
 ])
 def test_the_key_draws_its_picture_from_the_answer_where_it_says_so(tmp_path, figure, key_figure, answer, where, value):
     problem = pack_file.load(write(tmp_path, drawn(figure, key_figure, answer)))["problem"][0]
@@ -2106,6 +2112,77 @@ def test_a_logarithm_that_is_not_a_fraction_is_refused_and_not_handed_back_as_a_
     done = checked(write(tmp_path, body))
     assert done.returncode == 1, done.stdout
     assert "check could not be used. log base 3 of 240 is not a fraction. For a decimal, round it: rounded(Math.log(240) / Math.log(3), 0.001)." in done.stdout, done.stdout
+
+
+ANSWERS = Path(__file__).resolve().parent / "fixtures" / "answers_pack.toml"
+
+
+def test_the_answer_checker_confirms_answers_that_are_more_than_one_number(tmp_path):
+    # A point, a set, an inequality, an equation, a time, an amount in units, a remainder, a ratio, a matrix, a statement
+    # in logic, a number in words, and what the standard methods give: each check builds the answer as what it is.
+    done = checked(ANSWERS)
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert "40 of 40 answers confirmed." in done.stdout and "look" not in done.stdout, done.stdout
+    # A gap the pack names gives an answer of the same kind, and a different one.
+    for line in (r"  ok    point   (the gap gives \left(5, 6\right))".replace("\\left(5, 6\\right)", "(5, 6)"), "  ok    time   (the gap gives 9:15 a.m.)",
+                 "  ok    ratio   (the gap gives 4:3)", "  ok    truth   (the gap gives T, F, F, F)", "  ok    tables   (the gap gives 7)"):
+        assert line in done.stdout, (line, done.stdout)
+
+
+@pytest.mark.parametrize("stated, wrong, message", [
+    # The same point with its numbers the other way round is another point.
+    (r"answer = '\left(\frac{1}{2}, 4\right)'", r"answer = '\left(4, \frac{1}{2}\right)'", r"The pack states \left(4, \frac{1}{2}\right) but check gives \left(\frac{1}{2}, 4\right)."),
+    (r"answer = '\{1, 2, 4, 5, 8\}'", r"answer = '\{1, 2, 4, 5\}'", r"but check gives \{1, 2, 4, 5, 8\}."),
+    (r"answer = 'x \ge \frac{7}{2}'", r"answer = 'x > \frac{7}{2}'", r"but check gives x \ge \frac{7}{2}."),
+    ("answer = 'y = 2x - 3'", "answer = 'y = 2x + 3'", "The pack states y = 2x + 3 but check gives y = 2x - 3."),
+    ("answer = '7 × n = 56'", "answer = '7 + n = 56'", "The pack states 7 + n = 56 but check gives"),
+    ("answer = '2:05 p.m.'", "answer = '2:05 a.m.'", "The pack states 2:05 a.m. but check gives 2:05 p.m."),
+    ("answer = '2 h 25 min'", "answer = '2 h 45 min'", "but check gives 2 h 25 min."),
+    ("answer = '9 R 3'", "answer = '9 R 2'", "The pack states 9 R 2 but check gives 9 R 3."),
+    ("answer = '3:4'", "answer = '4:3'", "The pack states 4:3 but check gives 3:4."),
+    ("answer = 'even: 4, 10; odd: 7, 9, 13'", "answer = 'even: 4, 10, 7; odd: 9, 13'", "but check gives even: 4, 10; odd: 7, 9, 13."),
+    ("answer = 'four hundred seven'", "answer = 'four hundred seventy'", "but check gives four hundred seven."),
+    ("answer = 'XXIX'", "answer = 'XXXI'", "The pack states XXXI but check gives XXIX."),
+    (r"answer = '0.\overline{45}'", r"answer = '0.\overline{54}'", "The pack states"),
+    (r"answer = '8.4 \times 10^{7}'", r"answer = '8.4 \times 10^{6}'", "The pack states"),
+])
+def test_an_answer_of_another_kind_that_is_stated_wrong_is_not_confirmed(tmp_path, stated, wrong, message):
+    body = ANSWERS.read_text(encoding="utf-8")
+    assert body.count(stated) == 1, stated
+    done = checked(write(tmp_path, body.replace(stated, wrong)))
+    assert done.returncode == 1 and message in done.stdout, done.stdout
+
+
+@pytest.mark.parametrize("stated, other", [
+    # Each of these says the same answer another usual way, and is confirmed as it is written.
+    (r"answer = '\left(\frac{1}{2}, 4\right)'\nshow_as = \"math\"".replace("\\n", "\n").replace('\\"', '"'), "answer = '(0.5, 4)'"),
+    (r"answer = 'x \ge \frac{7}{2}'", r"answer = '\left[\frac{7}{2}, \infty\right)'"),
+    ("answer = 'y = 2x - 3'", "answer = '2x - y = 3'"),
+    ("answer = '7 × n = 56'", "answer = '56 ÷ n = 7'"),
+    ("answer = '2:05 p.m.'", "answer = '2:05 PM'"),
+    ("answer = '2 h 25 min'", "answer = '2 hours 25 minutes'"),
+    ("answer = '9 R 3'", "answer = '9 remainder 3'"),
+    ("answer = '3:4'", "answer = '3 to 4'"),
+    ("answer = 'even: 4, 10; odd: 7, 9, 13'", "answer = 'odd: 13, 9, 7; even: 10, 4'"),
+])
+def test_an_answer_of_another_kind_is_confirmed_however_it_is_usually_written(tmp_path, stated, other):
+    body = ANSWERS.read_text(encoding="utf-8")
+    assert body.count(stated) == 1, stated
+    done = checked(write(tmp_path, body.replace(stated, other)))
+    assert done.returncode == 0 and "40 of 40 answers confirmed." in done.stdout, done.stdout
+
+
+def test_a_problem_can_give_a_set_of_data_as_one_list(tmp_path):
+    pack = pack_file.load(ANSWERS)
+    median = next(problem for problem in pack["problem"] if problem["id"] == "median")
+    assert median["given"] == {"laps": [12, 31, 105, 8, 64]} and "{given.laps}" in median["text"]["en"]
+    # Every value of the list is a number the problem states: one the list does not hold is still doubted.
+    body = ANSWERS.read_text(encoding="utf-8")
+    off = checked(write(tmp_path, body.replace("return Data(given.laps).median();", "return Data(given.laps).median().add(7).sub(7);")))
+    assert off.returncode == 1 and re.search(r"^  look  median$\n^        check uses 7, which the problem does not state", off.stdout, re.M), off.stdout
+    # A list is printed whole where its place is, so a problem that leaves it out is told.
+    with pytest.raises(pack_file.PackError, match=r"given laps is not printed in its text in en"):
+        pack_file.load(write(tmp_path, body.replace("Five runners took {given.laps} seconds.", "Five runners ran.")))
 
 
 def test_the_answer_checker_prints_what_a_check_kept(tmp_path):

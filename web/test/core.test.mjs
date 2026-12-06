@@ -114,7 +114,10 @@ test("a check cannot change the picture the sheet draws", () => {
 test("whatever runs the checks is handed the code and every name it can use, the picture among them", () => {
   const seen = [];
   K.checkProblem(COUNTED, (code, names) => { seen.push([names.figure, Object.keys(names).sort()]); return K.runIn(code, names); });
-  assert.deepEqual(seen, [[{ objects: 7 }, ["F", "PI", "P", "figure", "given", "keep", "known", "log", "range", "root", "rounded", "sum"].sort()]]);
+  assert.deepEqual(seen, [[{ objects: 7 }, K.CHECK_NAMES.slice().sort()]]);
+  for (const name of ["F", "PI", "P", "figure", "given", "keep", "known", "log", "range", "root", "rounded", "sum", "Point", "Data", "Math"]) {
+    assert.ok(K.CHECK_NAMES.includes(name), name);
+  }
 });
 
 test("a problem whose check agrees passes", () => assert.ok(ok(RIGHT).ok));
@@ -461,7 +464,7 @@ test("a check returns numbers, words, math or one list of them", () => {
   assert.match(K.runCheck("return [];").error, /empty list/);
   assert.match(K.runCheck("return [[1, 2], [3]];").error, /not other lists/);
   assert.match(K.runCheck("return [1, 0.5];").error, /not exact/);
-  assert.match(K.runCheck("return {};").error, /number or text/);
+  assert.match(K.runCheck("return {};").error, /a number, text, math/);
 });
 
 /* ---------- the key's picture ---------- */

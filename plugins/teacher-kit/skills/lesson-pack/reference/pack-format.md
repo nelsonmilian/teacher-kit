@@ -639,11 +639,11 @@ en = "After the game: match each numeral to its dots."
 ## Math and checks
 
 - Write LaTeX inside `\( ... \)` using single-quoted strings (`'...'`) so backslashes are preserved; use `\(\times\)` and `\(\div\)`, never letter `x`; avoid variable `p` if pairing with an animated lesson.
-- Checks run in a sandbox with `F(n, d)` (exact fractions: `add`, `sub`, `mul`, `div`, `pow`, `eq`, `lt`, `gt`, `le`, `ge`), `range(a, b)`, `sum(list)`, `log(number, base)`, `rounded(value, to)`, `figure`, and `given`. Compute the answer—never return a literal or float. Write no `finally`: where a page runs checks in an interpreter, a `return` or a `break` through one is lost.
-- **Answer forms:** the key prints an answer in the form it is stated in: `"0.75"`, `"1 3/4"`, `"34,206"`, `"$3.50"`, `"40%"`. `show_as` says another form. A percent and money are stated with their sign, and their check returns a percent as a fraction of the whole (`F(40, 100)` for 40%) and money in dollars (`F(350, 100)` for $3.50): a bare `40` shown as a percent is 4000%, and is refused. Text a check returns is compared as text. When that text also reads as a number, as the date `6/12` does, add `show_as = "text"` and the key prints it as written; in that problem's words `6/1` is then printed as written too. In any other problem write a date as `June 12` or `6/12/2026`: a bare `6/12` is typeset as a fraction.
-- **Givens:** `[problem.given]` names the numbers a problem states (`eggs = 9`, `flour = "2 1/2"`). Its text prints each at `{given.eggs}` and its checks read `given.eggs`, so the words and the code cannot give different numbers. A picture takes them too: `"{given.long} cm"` in a label, and `"{given.long}"` alone where the picture takes a number, which is then drawn from it. Every given is printed in the text or in the picture.
+- Checks run in a sandbox with `F(n, d)` (exact fractions: `add`, `sub`, `mul`, `div`, `pow`, `eq`, `lt`, `gt`, `le`, `ge`), `range(a, b)`, `sum(list)`, `log(number, base)`, `rounded(value, to)`, `figure`, and `given`, with the kinds of answer and the standard methods in the two tables below. Compute the answer—never return a literal or float. Write no `finally`: where a page runs checks in an interpreter, a `return` or a `break` through one is lost.
+- **Answer forms:** the key prints an answer in the form it is stated in: `"0.75"`, `"1 3/4"`, `"34,206"`, `"$3.50"`, `"40%"`. `show_as` says another form, among them `"scientific"` (1.6 × 10^8, stated `1.6 \times 10^{8}` or `1.6 × 10^8`) and `"repeating"` (stated `0.\overline{45}`); an answer stated in either is read as that form without `show_as`. A percent with no exact decimal is stated `33 1/3%`. A percent and money are stated with their sign, and their check returns a percent as a fraction of the whole (`F(40, 100)` for 40%) and money in dollars (`F(350, 100)` for $3.50): a bare `40` shown as a percent is 4000%, and is refused. Text a check returns is compared as text. When that text also reads as a number, as the date `6/12` does, add `show_as = "text"` and the key prints it as written; in that problem's words `6/1` is then printed as written too. In any other problem write a date as `June 12` or `6/12/2026`: a bare `6/12` is typeset as a fraction.
+- **Givens:** `[problem.given]` names the numbers a problem states (`eggs = 9`, `flour = "2 1/2"`). Its text prints each at `{given.eggs}` and its checks read `given.eggs`, so the words and the code cannot give different numbers. A picture takes them too: `"{given.long} cm"` in a label, and `"{given.long}"` alone where the picture takes a number, which is then drawn from it. Every given is printed in the text or in the picture. A given can be a list of up to 60 values, as a set of data or the roads of a network is: `times = [9, 72, 105]` prints as `9, 72, 105`, and `given.times` is the list.
 - **Kept values:** `keep("groups", value)` in `check` hands a value worked out on the way to the hints and the solution, which print it at `{kept.groups}` (a third argument sets its form: `keep("rate", F(1, 4), "percent")` prints 25%). A label of `key_figure` prints one as well: `"{kept.around} cm"`. Keep every number a step works out, so no step states one typed by hand.
-- **Numbers come from the problem:** a number `check` writes must be in the problem's text, picture or given, or be 0, 1, 2 or a power of ten (1000, 0.01). Work everything else out in the check, never in your head: write `17 * 17 - 8 * 8`, not `225`, and `F("1 3/4")`, not `F(7, 4)`. Mark a fact the problem takes as known with `known(60)`. Otherwise `check_answers.mjs` prints `look` and exits 1, and the page's key says to look again in place of saying every answer was confirmed. The same goes for a number typed on `key_figure` that is not the answer: state it, or `keep` it in the check.
+- **Numbers come from the problem:** a number `check` writes must be in the problem's text, picture or given, or be 0, 1, 2 or a power of ten (1000, 0.01). Work everything else out in the check, never in your head: write `17 * 17 - 8 * 8`, not `225`, and `F("1 3/4")`, not `F(7, 4)`. Mark a fact the problem takes as known with `known(60)`: everything written inside its brackets is marked, as in `known(F(4, 3))`, and a fact marked once is known wherever the check writes it again. So is a number in a line a check writes out for `Network`, `Schedule` or `Election`: give those lines in a given. Otherwise `check_answers.mjs` prints `look` and exits 1, and the page's key says to look again in place of saying every answer was confirmed. The same goes for a number typed on `key_figure` that is not the answer: state it, or `keep` it in the check.
 - **Large numbers:** plain arithmetic is exact only up to 9,007,199,254,740,991, and a whole number past that is refused. Work with `F` from the start (`F(3).pow(40)`, `F(a).mul(b)`), and write a given that large in quotes: `n = "12345678901234567"`.
 - **Math answers** (`show_as = "math"`, `answer` in LaTeX): `P("x")` is a letter and `P(1, -5, 6)` is x² − 5x + 6 (`add`, `sub`, `mul`, `pow`, `at`, `roots()`, `factored()`); `root(12)` is 2√3; `PI` is π. Each stays exact and writes itself one way only (like terms combined and highest power first, fully factored, roots simplified), so state the answer in that form: copy it from the `check gives` message. Factors can be stated in any order. A check may return a list, such as `P(1, -5, 6).roots()`, stated in any order: `answer = "3, 2"`. Text a check joins itself is compared as written, for when the order is the answer. `roots()` gives every real solution or refuses, so none is dropped.
 
@@ -657,6 +657,71 @@ answer = '2\sqrt{3}'                               # the positive solution of x^
 check = 'return root(12);'
 answer = '\frac{9\pi}{2}'                          # the area of a half circle of radius 3
 check = 'return PI.mul(3 * 3).div(2);'
+```
+
+- **Answers of other kinds:** when the answer is more than one number or one expression, the check builds it as what it is, and the stated answer matches however it is usually written: order where order does not count, spacing, `>=` or `\ge`, a decimal or a fraction inside. State it the way the key should print it. Add `show_as = "math"` only when it is written in LaTeX (`\`, `^` or `_`); there a set's braces are `\{ \}`. A check may return a list of these, stated in any order, and `keep` takes one.
+
+| The answer is | The check returns | Stated as, for example |
+|---|---|---|
+| a point, a vector | `Point(1, 2)`, `Vector(4, 1)` | `(1/2, 3)`, `(0.5, 3)`, `\left(\frac{1}{2}, 3\right)`; `<6, 4>`, `\langle 6, 4 \rangle` |
+| a set | `SetOf([1, 2, 3])` | `{3, 1, 2}`, `\{1, 2, 3\}`, `∅` |
+| an inequality, an interval | `P("x").mul(3).sub(4).where(">=", 1)`, `Interval(3, Infinity, "[)")` | `x >= 5/3`, `x \ge \frac{5}{3}`, `[5/3, ∞)`, `x < -2 or x > 2` |
+| an equation | `Equation(left, right)`, `Line(Point(2, 2), Point(6, 0))` | `x + 2y = 6`, `y = -\frac{1}{2}x + 3`, `6 × n = 48` |
+| numbers left unworked | `Product(2, Sum(8, 7))`, `Power(10, 3)`, `primes(360)`, `expanded(3425)` | `2 × (8 + 7)`, `10^3`, `2^3 \times 3^2 \times 5`, `3,000 + 400 + 20 + 5` |
+| answers in a set order | `Ordered([a, b, c])` | `1/4, 0.3, 2/5` |
+| a time of day | `Time("11:35 a.m.").add(95)` | `1:10 p.m.`, `1:10 PM` |
+| an amount in units | `Amount(205, "min").as("h", "min")` | `3 h 25 min`, `3 hours 25 minutes`, `3 horas y 25 minutos` |
+| a quotient and what is left | `divide(23, 3)` | `7 R 2`, `7 remainder 2` |
+| a ratio | `Ratio(12, 20).simplest()` | `3:5`, `3 to 5` |
+| things sorted into groups | `Groups({ even: [4, 10], odd: [7, 9] })`, `Groups([[1, 4], [2, 5]])` | `even: 4, 10; odd: 7, 9`; `1, 4; 2, 5` |
+| a matrix | `Matrix([[2, 2], [3, 4]]).inverse()` | `\begin{bmatrix} 2 & -1 \\ -\frac{3}{2} & 1 \end{bmatrix}`, `[[2, -1], [-3/2, 1]]` |
+| a statement in logic | `Logic("p -> q").contrapositive()` | `\lnot q \to \lnot p`, `~q -> ~p` |
+| a number in words, a Roman numeral | `words(325)`, `words(325, "es")`, `ordinal(3)`, `roman(29)` | `three hundred twenty-five`, `trescientos veinticinco`, `third`, `XXIX` |
+
+  What each can do on the way to the answer:
+  - `Point`, `Vector`: `.x .y .z`, `.midpoint(q)`, `.distance(q)` (exact, `2\sqrt{13}`), `.slope(q)`, `.add .sub .times(k) .dot(v) .length()`; `area([points in order])`.
+  - `SetOf`: `.union .intersect .minus`, `.has(x)`, `.size`, `.subsets()`, `.list()`.
+  - `Interval(low, high, ends)` with ends `"()"`, `"[]"`, `"[)"` or `"(]"` and `Infinity` for no end: `.or .and`, `.except(5)`, `.has(x)`, `.of("t")` to name its letter. `poly.where(sign, value)` solves a first- or second-degree inequality, and says `all real numbers` or `no solution`.
+  - `Equation`: a side is a number, a letter, `P(...)`, an unworked `Sum`/`Product`, or a name such as `"f(x)"` or `"a_n"` (`P("a_{n-1}")` is a letter with a subscript). It matches any equation that says the same thing, so state the form the problem asks for. `.standard()`, `.solvedFor("y")`, `.meets(other)`; `Line(point, point or slope)`.
+  - `Sum`, `Product`, `Difference`, `Quotient`, `Power` match by how they are put together, never by their value (`.value()` works it out). `primes(n).repeated()` is 2 × 2 × 3 and `.list()` the factors; `expanded(n).places()` is 3 × 1,000 + 4 × 100.
+  - `Time(text)` or `Time(11, 35, "a.m.")`: `.add(95)`, `.add(2, "h")`, `.sub`, `.until(later)` in minutes, `.hour .minute`. A time written with a.m. or p.m. is stated with one.
+  - `Amount(5, "ft", 3, "in")`: `.to("in")` is the number, `.as("ft", "in")` the amount in those units, `.add .sub .times .cmp`. Lengths, weights, capacities and times, customary and metric, each within its own kind.
+  - `divide(a, b)`: `.quotient`, `.remainder`. `Ratio`: `.simplest()`, `.times(k)`, `.total()`, `.share(40)`.
+  - `Matrix`: `.add .sub .mul` (a matrix or a number), `.transpose()`, `.det()`, `.inverse()`, `.entry(row, column)`.
+  - `Logic`: `->`, `<->`, `~`, `&`, `|` or the words `not and or`: `.converse() .inverse() .contrapositive() .not()`, `.table()` (the last column, T and F, rows from all true down), `.value({ p: true })`, `.equivalent(other)`, `.always()`.
+  - `words` reads back with `number("forty-six")`, and `roman("XXIX")` is 29.
+
+- **Standard methods:** a check calls these and does not carry the method itself.
+
+| For | A check calls |
+|---|---|
+| a set of data | `Data(list)`: `.mean() .median() .mode() .range() .min() .max() .q1() .q3() .iqr() .five() .outliers() .mad() .sd(kind) .variance(kind)` with kind `"sample"` or `"population"`, `.frequency(x)`, `.count`. Quartiles are the medians of the halves with the middle value left out, or `.q1("inclusive")`. `.line(ys)` is the line of best fit (`.slope .intercept .at(x) .equation()`), `.r(ys)` the correlation |
+| counting and chance | `factorial(n)`, `arrange(n, r)`, `choose(n, r)`, exact however large; `binomial(n, p)`: `.exactly(k) .atMost(k) .atLeast(k) .between(a, b) .mean() .sd()` |
+| areas under a curve | `normal(mean, sd)`, `tDist(df)`, `chiSquare(df)`, `fDist(df1, df2)`: `.below(x) .above(x) .between(a, b) .outside(a, b) .beyond(x)` (both tails), `.cutoff(area below)`. Not exact: round them |
+| whole parts | `floor(x)`, `ceil(x)`, `mod(a, b)`, `rounded(x, to, "up")` or `"down"`, exact on fractions. `Math.floor`, `Math.ceil` and `Math.round` refuse a worked-out decimal too near the line to call, as `0.7 / 0.1` is |
+| equations and regions | `solve(rows)`: each row the numbers in front of the letters, then what they come to. `corners(rows)`: each row `[a, b, "<=", c]` for ax + by ≤ c, giving the corners as points; `greatest(list, by)` and `least(list, by)` pick one |
+| zeros, slopes and areas of any curve | `zero(f, low, high)`, `zeros(f, low, high)`, `minimum(f, low, high)` and `maximum` (`.at .value`), `derivative(f, at)`, `integral(f, low, high)`, where `f` is a function or a `P`. Not exact: round them. A `P` has `.derivative()`, `.antiderivative()` and `.integral(a, b)`, exact |
+| networks | `Network(["AB 4", "BC 2", "AC 5"])`, each road its two ends and its length: `.tree()` (`.weight .roads`), `.shortest("A", "C")` (`.length .path`), `.colors()`, `.degree("A")`, `.odd()`, `.total()`, `.connected()` |
+| schedules, packing | `Schedule(["A 3", "B 2 A", "C 4 A B"])`, each job its name, its time and the jobs before it: `.length() .critical() .start("C") .finish .late .slack`. `packed(sizes, room)` fills bins first-fit, or with `"decreasing"`, `"next"`, `"best"`, `"worst"` |
+| votes and seats | `Election(["12 ABC", "8 BCA", "5 CAB"])`: `.plurality() .borda() .runoff() .pairwise() .condorcet()`, `.first("A") .points("A") .prefer("A", "B") .majority()`. `apportion(populations, seats, "hamilton")`, or `"jefferson"`, `"adams"`, `"webster"`, `"huntington-hill"`. `power(weights, quota, "banzhaf")` or `"shapley"` |
+| a number inside built text | `show(x, "decimal")`, `tex(x)`, `x.show(form)`, `x.tex()`; `scientific(x)` gives `.mantissa` and `.power` |
+
+  Where two answers are equally right (two shortest trees, a tie for the last seat, a tied vote), the method refuses and says so: change the numbers or ask for what is not in doubt. `sort()` with nothing in its brackets orders numbers as words and is refused: use `Data(list).sorted()` or `sort(function (a, b) { return a - b; })`.
+
+```
+answer = '\left(\frac{1}{2}, 3\right)'             # the midpoint of (-3, 4) and (4, 2). "(0.5, 3)" matches too
+show_as = "math"
+check = 'return Point(given.ax, given.ay).midpoint(Point(given.bx, given.by));'
+answer = 'x \ge \frac{5}{3}'                        # Solve 3x - 4 >= 1. "[5/3, ∞)" matches too
+show_as = "math"
+check = 'return P("x").mul(given.a).sub(given.b).where(">=", given.c);'
+answer = "1:10 p.m."                               # starts 11:35 a.m. and lasts 95 minutes
+check = 'return Time(given.start).add(given.minutes);'
+answer = "64"                                      # the median of times = [9, 72, 105, 64, 8]
+check = 'return Data(given.times).median();'
+answer = "0.8907"                                  # the area below z = 1.23, to four decimal places
+show_as = "decimal"
+check = 'return rounded(normal().below(given.z), 0.0001);'
 ```
 
 - **Powers and logarithms:** `F(2).pow(-3)` is 1/8 and `F(8).pow(F(2, 3))` is 4. `log(8, 2)` is 3, the power of 2 that gives 8: the number first, then its base. Both are exact, and refuse a result that is not a fraction (`log(6, 2)`, `F(8).pow(F(1, 2))`) and never hand back a near one.

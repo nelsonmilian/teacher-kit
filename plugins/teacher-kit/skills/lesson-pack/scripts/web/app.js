@@ -197,7 +197,8 @@
       parts.push('<p class="' + (look ? "kit-look" : ok ? "kit-ok" : "kit-bad") + '">' +
         Pages.esc(look ? ui("allLook") + " " + doubted().join(", ") + "." : ok ? ui("allOk") : ui("notOk")) + "</p>");
       parts.push('<ul class="kit-list">' + checks.map(function (r) {
-        var trap = r.ok && r.trap !== undefined ? "; the gap gives " + Pages.esc(r.trap) : "";
+        // In this list a gap's answer is read as plain words: x ≥ 7/2, where the key typesets it.
+        var trap = r.ok && r.trap !== undefined ? "; the gap gives " + Pages.esc(window.KitCore.plainMath(r.trap)) : "";
         // A fact the check took as known, and a number it used that the problem does not state: for a person to look at.
         var known = r.ok && (r.known || []).length ? "; takes as known: " + Pages.esc(r.known.join(", ")) : "";
         var doubts = r.ok && (r.doubts || []).length ? '<br><span class="kit-doubt">Look again: ' + Pages.esc(r.doubts.join(" ")) + "</span>" : "";

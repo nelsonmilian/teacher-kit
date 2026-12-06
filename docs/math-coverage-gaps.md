@@ -6,6 +6,12 @@ The audit found **263 gaps**. 140 were confirmed as first described. 123 hold in
 
 **Since the audit.** The twelve faults under "Faults to fix whatever else is decided" were fixed the same day. Their rows in the list are marked Fixed, and the detail of each says what the kit does now. The counts on this page are the audit's and still include them.
 
+Parts 3 and 5 were then closed: answers with a structure, and standard methods. A check now builds a point, a set, an inequality, an equation, a time, a matrix and the rest as what it is, and the stated answer matches however it is usually written. The methods of part 5 are helpers a check calls. Their rows are marked Fixed, with what is left where something is, and three gaps elsewhere that the same work closed are marked too (G174, G223, and in part G177). What is left of parts 3 and 5:
+
+- A word answer in a pack of two languages, such as a number in words. `words(325)` and `words(325, "es")` each give the words, and a problem still states one answer for both languages. That is part 6 (G40).
+- A formula with a letter in a power, such as a_n = 3 · 2^(n - 1), and one defined in pieces. Those are part 1.
+- Naming a quadrilateral from its corners (G66, part 4), tying a box plot on the key to its data (part 9), and a picture of a normal curve (part 8).
+
 ## What counts as covered
 
 A kind of problem is covered only when all of these hold:
@@ -163,24 +169,26 @@ A root keeps one radical, or π, at a time. There are no complex numbers, no exa
 
 Anything that is not a number, a polynomial or a plain list is text, compared character for character. The check decides the notation by hand, and the same answer written another usual way is refused.
 
+**Now:** each of these is a kind of answer a check builds (`Point`, `SetOf`, `Interval`, `Equation`, `Time`, `Matrix`, `Logic` and the rest), compared by what it is. The guide's table "Answers of other kinds" lists them with the ways each can be stated.
+
 | | Gap | Verdict | How often | Grades |
 |---|---|---|---|---|
-| G25 | Points, ordered pairs and vectors as answers | Confirmed | most sheets on the topic | 5-12 |
-| G26 | Answers that are sets | Confirmed | most sheets on the topic | 6-12 |
-| G28 | Scientific notation | Confirmed | most sheets on the topic | 8-12 |
-| G57 | Matrices | Confirmed | most sheets on the topic | high school |
-| G62 | Times of day, elapsed time, mixed units and remainders as written answers | Confirmed | most sheets on the topic | 1-6 |
-| G02 | Equation or expression that models a situation | Holds in part | most sheets on the topic | 3-5 |
-| G09 | Logic formulas, recursive formulas and set-builder notation as answers | Holds in part | most sheets on the topic | high school |
-| G24 | Inequality and interval answers (domain, range, increasing intervals, third side, confidence intervals) | Holds in part | most sheets on the topic | 6-12 |
-| G29 | Repeating decimals and non-terminating percents | Holds in part | most sheets on the topic | 6-8 |
-| G52 | Equations as answers (lines in any form, circles, conics, tangent lines, asymptotes, x = 7) | Holds in part | most sheets on the topic | 6-12 |
-| G63 | Number words: to and from words, ordinals, other languages | Holds in part | most sheets on the topic | K-5 |
-| G36 | Numeric expressions left unevaluated (power form, prime factorization, exponent notation, expanded form) | Confirmed | common | 1-8 |
-| A25 | Answers that are several groups: sort into categories, partitions, equivalence classes, power sets | Holds in part | occasional | K-5, high school |
-| G46 | Ratios a:b | Holds in part | occasional | 6-12 |
-| G48 | Numerals in other bases get thousands commas or lose leading zeros | Holds in part | occasional | 4-12 |
-| G78 | Roman numerals | Holds in part | rare | 3-5 |
+| G25 | Points, ordered pairs and vectors as answers | Fixed | most sheets on the topic | 5-12 |
+| G26 | Answers that are sets | Fixed | most sheets on the topic | 6-12 |
+| G28 | Scientific notation | Fixed | most sheets on the topic | 8-12 |
+| G57 | Matrices | Fixed | most sheets on the topic | high school |
+| G62 | Times of day, elapsed time, mixed units and remainders as written answers | Fixed; words in two languages are part 6 | most sheets on the topic | 1-6 |
+| G02 | Equation or expression that models a situation | Fixed | most sheets on the topic | 3-5 |
+| G09 | Logic formulas, recursive formulas and set-builder notation as answers | Fixed; a letter in a power and piecewise rules are part 1 | most sheets on the topic | high school |
+| G24 | Inequality and interval answers (domain, range, increasing intervals, third side, confidence intervals) | Fixed | most sheets on the topic | 6-12 |
+| G29 | Repeating decimals and non-terminating percents | Fixed | most sheets on the topic | 6-8 |
+| G52 | Equations as answers (lines in any form, circles, conics, tangent lines, asymptotes, x = 7) | Fixed; equations with a function in them are part 1 | most sheets on the topic | 6-12 |
+| G63 | Number words: to and from words, ordinals, other languages | Fixed; one answer for two languages is part 6 | most sheets on the topic | K-5 |
+| G36 | Numeric expressions left unevaluated (power form, prime factorization, exponent notation, expanded form) | Fixed | common | 1-8 |
+| A25 | Answers that are several groups: sort into categories, partitions, equivalence classes, power sets | Fixed | occasional | K-5, high school |
+| G46 | Ratios a:b | Fixed | occasional | 6-12 |
+| G48 | Numerals in other bases get thousands commas or lose leading zeros | Fixed | occasional | 4-12 |
+| G78 | Roman numerals | Fixed | rare | 3-5 |
 
 ### 4. Answers that are a word, a judgment or a proof
 
@@ -200,20 +208,22 @@ No numbers lead to the word, so a check that returns it is refused as only writi
 
 These can be worked out today, but each check has to carry the method itself, written by hand every time.
 
+**Now:** each is a helper a check calls. The guide's table "Standard methods" lists them. Where two answers are equally right, as with a tied vote, the helper refuses and says so.
+
 | | Gap | Verdict | How often | Grades |
 |---|---|---|---|---|
-| G56 | Systems of three linear equations and linear-programming vertices | Confirmed | most sheets on the topic | high school |
-| G59 | Normal-distribution probabilities and percentiles | Confirmed | most sheets on the topic | high school |
-| G58 | No statistics helpers (median, quartiles, mode, MAD, SD, r, regression) | Holds in part | most sheets on the topic | 4-12 |
-| G60 | Counting: factorial, nPr, nCr | Holds in part | most sheets on the topic | high school |
-| G61 | Discrete algorithms (spanning trees, shortest paths, critical path, coloring, bin packing, voting, power indices, apportionment) | Holds in part | most sheets on the topic | high school |
-| G68 | Numeric equation solving (approximate zeros, intersections, rates such as APR and IRR) | Confirmed | common | high school |
-| A01 | Probabilities and critical values from t, chi-square and other non-normal distributions | Holds in part | common | high school (AP Statistics, IB) |
-| G67 | No way inside a check to write a number in a built answer (tex, show, decimal) | Holds in part | common | 3-12 |
-| G69 | Numeric integration and optimisation | Holds in part | common | high school |
-| G71 | Coordinate-geometry building blocks (distance, slope, parallel and perpendicular, intersection, area from corners) | Holds in part | common | 6-12 |
-| G73 | Rounding up or down, whole parts and mod | Holds in part | common | 4-12 |
-| G77 | Constants that belong to a formula trip look (b^2 - 4ac, Simpson's 4, sphere's 4/3) | Holds in part | occasional | high school |
+| G56 | Systems of three linear equations and linear-programming vertices | Fixed | most sheets on the topic | high school |
+| G59 | Normal-distribution probabilities and percentiles | Fixed; a picture of the curve is part 8 | most sheets on the topic | high school |
+| G58 | No statistics helpers (median, quartiles, mode, MAD, SD, r, regression) | Fixed; a box plot on the key tied to its data is part 9 | most sheets on the topic | 4-12 |
+| G60 | Counting: factorial, nPr, nCr | Fixed | most sheets on the topic | high school |
+| G61 | Discrete algorithms (spanning trees, shortest paths, critical path, coloring, bin packing, voting, power indices, apportionment) | Fixed | most sheets on the topic | high school |
+| G68 | Numeric equation solving (approximate zeros, intersections, rates such as APR and IRR) | Fixed | common | high school |
+| A01 | Probabilities and critical values from t, chi-square and other non-normal distributions | Fixed | common | high school (AP Statistics, IB) |
+| G67 | No way inside a check to write a number in a built answer (tex, show, decimal) | Fixed | common | 3-12 |
+| G69 | Numeric integration and optimisation | Fixed | common | high school |
+| G71 | Coordinate-geometry building blocks (distance, slope, parallel and perpendicular, intersection, area from corners) | Fixed; naming a quadrilateral is G66 | common | 6-12 |
+| G73 | Rounding up or down, whole parts and mod | Fixed | common | 4-12 |
+| G77 | Constants that belong to a formula trip look (b^2 - 4ac, Simpson's 4, sphere's 4/3) | Fixed | occasional | high school |
 
 ### 6. One answer, in one form, in one language, for each problem
 
@@ -404,7 +414,7 @@ A check proves that some code gives the stated answer. Nothing compares what the
 | G186 | Units are free text, never compared with the question | Confirmed | common | 3-8 |
 | G189 | The number in a 'color N things' direction is not tied to the picture | Confirmed | common | PK-K |
 | L04 | A worksheet picture that shows the answer is not caught | Confirmed | common | K-12 |
-| G174 | Data sets cannot be givens, so the check retypes them and a slip passes | Holds in part | common | 6-12 |
+| G174 | Data sets cannot be givens, so the check retypes them and a slip passes | Fixed | common | 6-12 |
 
 ### 10. Guards that a wrong check gets past
 
@@ -415,7 +425,7 @@ The rule against writing the answer down and the warning about unstated numbers 
 | G168 | Any operation passes the 'only writes the answer down' guard (decoy sums, + 0, reading a part, gluing string literals) | Confirmed | most sheets on the topic | K-12 |
 | G169 | cross\_check and trap can be typed by hand, are not linted, and stretch problems need none | Confirmed | most sheets on the topic | 3-12 |
 | G173 | Numbers the lint does not see: inside string literals, template literals, hex or binary | Confirmed | common | all |
-| G177 | Rounding outside rounded() passes misrounded answers, and the rounding place is not compared with the text | Confirmed | common | 2-12 |
+| G177 | Rounding outside rounded() passes misrounded answers, and the rounding place is not compared with the text | Fixed for Math.round, floor and ceil; text from toFixed and the rounding place are not | common | 2-12 |
 | G178 | Conversion factors and known facts: 2, powers of ten and anything in known() are never questioned | Confirmed | common | 3-7 |
 | G179 | The lint counts every digit and place-value part of a stated number as stated | Confirmed | common | K-12 |
 | G180 | Layout numbers in a picture count as stated and silence look | Confirmed | common | K-12 |
@@ -463,7 +473,7 @@ False alarms. Each teaches an assistant to work around a guard.
 | G220 | A fraction stated in LaTeX under show\_as = math is refused | Confirmed | occasional | high school |
 | G221 | Code-shaped numbers trip look (range end, tolerances, loop counts) | Confirmed | occasional | 7-12 |
 | G222 | A check whose only work is F(a, b) with literal numbers is refused | Confirmed | occasional | 6-12 |
-| G223 | known() clears only a literal directly inside it (known(F(3, 2)), a later bare 60, table keys) | Confirmed | occasional | 3-12 |
+| G223 | known() clears only a literal directly inside it (known(F(3, 2)), a later bare 60, table keys) | Fixed | occasional | 3-12 |
 | G224 | Number words past tenths or 99 (twelfths, one hundred twenty) are not read | Confirmed | occasional | 3-5 |
 | G225 | Number words in languages other than English and Spanish raise look | Confirmed | occasional | K-8 |
 | G226 | A check that does its work inside a template literal is refused | Confirmed | occasional | all |
