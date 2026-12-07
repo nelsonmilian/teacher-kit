@@ -1,6 +1,6 @@
 # Roadmap
 
-What is done, what comes next and what waits, as of 2026-12-06.
+What is done, what comes next and what waits, as of 2026-12-07.
 
 The gaps themselves are in the audit, [math-coverage-gaps.md](math-coverage-gaps.md). This page only says in what order they are taken.
 
@@ -13,12 +13,14 @@ The gaps themselves are in the audit, [math-coverage-gaps.md](math-coverage-gaps
 - The rest of part 2: complex numbers (G06), exact sines, cosines and tangents with the angle back from one (G07), and every solution of a trigonometric equation with a whole number k (G42). Part 2 is closed.
 - The first batch of part 1, what is done with a polynomial and with one polynomial over another: long division (G55), repeated zeros (G72), a polynomial's parts and name (A14), the rule of a sequence (G74), derivatives, antiderivatives and turning points (G53) with the `+ C` (G33), limits and asymptotes (G54), the derivative from its definition (G20), a stated answer in any order or in the form asked (G23) and with decimals (G27), and factorials of a letter (A13). Whole powers below zero as well (G04, in part).
 - The factoring batch of part 1: factoring in two or more letters (G12), and factoring and solving past what rational roots give, with factoring over the reals and the complex numbers (G21).
+- Letters and numbers as they print, the third batch of part 1: π or a root as the number in front of a letter (G05), Greek letters and letters with a number below (A27), and a given written into math so that the expression reads as its value does (G41).
+- Expressions that are not polynomials, the last batch of part 1: trigonometric expressions (G08), the calculus of functions that are not polynomials (G10), a letter under a root (G11), logs and e left exact (G13), a letter in a power (G14), |x| and a root of x (G19), an integral or a sum left as it is written (G22), and powers of a letter that are fractions (the rest of G04). Part 1 is closed.
 
-70 of the audit's 263 rows are marked Fixed. 193 are open.
+81 of the audit's 263 rows are marked Fixed. 182 are open.
 
-## Next: algebra (part 1, 8 gaps left of 25)
+## Algebra (parts 1 and 2): closed
 
-The approach was chosen on 2026-12-06 for parts 1 and 2 together, 35 gaps. Part 2's ten are closed and seventeen of part 1's. Seven things are done:
+The approach was chosen on 2026-12-06 for parts 1 and 2 together, 35 gaps. All 35 are closed, the last eight on 2026-12-07. Eight things are done:
 
 - **The library is in the repo, compressed.** See "How the library reaches the command line" below.
 - **Rational expressions (G03) are built**, in the kit's own engine and not on the library. See "What G03 showed" below.
@@ -28,7 +30,9 @@ The approach was chosen on 2026-12-06 for parts 1 and 2 together, 35 gaps. Part 
 - **Complete factoring is built**, two gaps of part 1, in the kit's own engine: any degree, one letter or several, over the whole numbers, the reals and the complex numbers, with the roots it gives. The library checks the factorings in one letter in a test. See "What the factoring batch showed" below.
 - **Letters and numbers as they print are built**, three gaps of part 1, in the kit's own engine: π or a root as the number in front of a letter, Greek letters and letters with a number below, and a given written into math so that the expression reads as its value does. The library checks the polynomials in a test. See "What the batch on letters and numbers showed" below.
 
-No answer check calls the library yet, and the page does not load it yet. Every gap built so far was built without it. Whether the rest need it is the open question under "Next step".
+- **Expressions that are not polynomials are built**, the last eight gaps of part 1, in the kit's own engine: a sine, a log, e^x, a power with the letter in it, a root of a letter and |x|, with their derivatives, antiderivatives, areas and limits. The library was tried on them first, and it checks their values in a test. See "What the batch on functions showed" below.
+
+No answer check calls the library, and the page does not load it. All 35 gaps were built without it. Whether it stays is the open question under "Next step".
 
 The approach:
 
@@ -226,6 +230,79 @@ What it does not do:
 - An equation matches any equation that says the same thing, as it did, so a root not simplified inside one is not refused.
 - A factor whose number has several terms prints a term at a time: x^5 - 1 over the reals has x^2 + ½x - (√5/2)x + 1, which is stated that way or as x^2 + ((1 - √5)/2)x + 1.
 
+### What the batch on functions showed
+
+This is the batch the library was kept for: a letter under a root, in a power or inside a function, where the engine had no type at all. So the library was tried first, on 67 problems of the kind the batch covers, written for the trial.
+
+| Asked of the library | Right |
+|---|---|
+| Derivatives | 9 of 9 |
+| Antiderivatives and areas between two numbers | 14 of 14 |
+| Limits | 7 of 7 |
+| Powers of a letter that are fractions (G04) | 4 of 4 |
+| Logs brought to one log or one number (G13) | 6 of 6 |
+| \|x\| and roots of x (G19) | 4 of 4 |
+| Trigonometric expressions brought to the key's form by `simplify` (G08) | 4 of 8 |
+| Two writings of a formula with the letter in a power found the same by `simplify` (G14) | 2 of 5 |
+
+Its calculus was right every time. Its form was not the key's. √(12x^3) came back as 2√3|x|√x, which holds for any x and is not what a key prints. Solving A = πr^2 for r gave both roots. Solving an equation with the letter in a power added the complex solutions. `isEqual` gave no answer on sin x cot x and cos x. And it reads a typed `2e - 3` as 0.002, so the tests hand it e by name.
+
+The batch was built in the kit's own engine all the same. This was a call made during the build, for two reasons. A check is run again in the page, by the kit's interpreter, where no library is loaded and that side is not built. And one engine is what a check is written against: the rules for how an answer is stated are the kit's own, and they have to read the same value the check worked out. What it cost is size. The engine went from 7,033 lines to 9,508, and from 125 KB compressed to 165 KB, and every page with checks carries it.
+
+How it is built:
+
+- **A function of something is one name.** sin 3x, e^(2x), ln x, √(x - 4) and |x + 2| are each a name that the polynomial arithmetic treats as a letter. So like terms combine and common factors cancel through the arithmetic the polynomials already had. What ties the names to one another is put in as each is made and again when a result is reduced: sin^2 + cos^2 is 1, a tangent is a sine over a cosine, powers of e multiply by adding, the logs of a product come apart, and the roots of one thing in a term are one root.
+- **Sameness is tried with numbers where the arithmetic does not show it.** Two expressions are the same when nothing is left between them. Where that does not come out, each is worked out to 80 places at eight places or more, in decimal arithmetic the engine does itself, and they have to agree to 40 places at every one. Where bars make pieces, they have to agree on every piece. This is a test and not a proof.
+- **An antiderivative is checked before it is handed back.** It comes from powers, 1/x, e^x and a^x, sines and cosines, substitution, parts and partial fractions. Its derivative is then taken and set beside the function, by the test above.
+- **A stated answer has the same value, nothing left to do in it, and no more terms than the worked one.** So sin x cot x is not the answer cos x, √(12x^3) is not 2x√(3x), and ln 2 + ln 3 is not ln 6.
+
+The measurements, on expressions made at random with ten seeds, 150 rounds each, set beside the library's values:
+
+- 1,498 expressions came to the library's value at every place tried and read back as printed. The other two were refused with a reason.
+- 1,489 derivatives agreed with the library's derivative and with a small step. The other nine were of a plain number.
+- 1,496 expressions with a change put in were refused as the first.
+- 1,470 antiderivatives had the function as their slope, by a small step in the library's arithmetic. 18 had no place to compare, and 12 were of a plain number.
+- 1,376 areas between two numbers agreed with Simpson's rule on the library's values, and 112 were refused because the function breaks off between the two.
+- 1,500 limits at 0, where top and bottom both come to zero, agreed with the library's values close by, and 1,393 limits far out came to the value known for them.
+- 238 values are the library's own, in a test: the functions, their derivatives, areas and limits.
+
+The battery is `tools/random_battery.mjs`, kept in the repo since 2026-12-07. A seed gives the same expressions every time, so each of these runs can be made again: `node tools/random_battery.mjs functions 301-310 150`. It exits with 1 where it finds a fault, and `--core` hands it another copy of the engine.
+
+The batteries of the earlier batches are in it too, each as one kind with one file in `tools/battery/`. `node tools/random_battery.mjs` runs all six in about four minutes, and `--list` says what each asks.
+
+| Kind | What it makes at random | What the engine is set beside |
+|---|---|---|
+| `numbers` | numbers with roots and π, of ordinary size and large | the library's digits, to 40 places |
+| `complex` | complex numbers, angles for exact sines, cosines and tangents, families of solutions | plain decimal arithmetic, `Math`, and members counted out |
+| `polynomials` | divisions, repeated factors, rules of sequences, limits, turning points, vertex form and `+ C` | the polynomial put back together, and decimals close by |
+| `factoring` | polynomials in one letter and several, and products with exact roots | the library's factors, and roots found as decimals another way |
+| `letters` | polynomials with a root or π beside their letters | plain decimals, and the library reading what the engine wrote |
+| `functions` | sines, logs, powers, roots and bars | the library's values, derivatives, areas and limits |
+
+`complex` and `polynomials` run without the library. Every kind also has the engine read back what it wrote, and most hand it a changed answer to refuse.
+
+The first run of all six, on the day they came in, found four faults in exact numbers, all fixed. No run before had made a large number, and the faults that take a very long one are rare: the wrong "not equal" showed three times in 6,000 numbers. The `numbers` kind now makes large numbers too. None of the four had been released.
+
+- A root or π times a large number was refused where it should round. `rounded(root(3).mul(3e9))` said "Could not round", and `floor` and `ceil` with it. The places taken were set by the step alone and not by the size of the number. This came in with G15 to G18: the engine before them rounded it.
+- A large number of π was not told from a whole number next to it. Eight places of π were all that was tried.
+- Two equal numbers were said not to be equal. With x = 1/(π + ∛20 + ∛29), √(x^2) was said to differ from x. The proof that nothing is left between the two was too long for the fraction as it first stood, went through once the fraction was cancelled, and was not asked again. This one was a wrong answer and not a refusal.
+- `toNumber()` gave a wrong decimal where large parts all but cancel. (√2 + √3) × 10^30 less the whole number below it came to 34285, and is 0.5704.
+
+Its run before the last one found one fault, fixed: a fraction whose top and bottom shared a power of x that is a fraction, √x · ∛x^2, was printed with it left in, and the reader then refused the printed answer. Probing by hand found five more before anything was written up, all fixed: ln(1 + √2) printed without its brackets, a root or π in front of a fraction printed as a fraction over a fraction, a number shared above and below was taken when it stood beside a root, a quotient of a sine and a cosine was taken for the tangent it is, and `log(3, Math.E)` took seconds to refuse.
+
+The browser tests showed a fault of their own, not of the product. The page gives its checks 5 seconds, and under Chrome's virtual time that clock raced the download of the interpreter. The factoring page's test failed the same way at the commit before this batch. The test server now holds the page's clock in short waits until the checks report.
+
+What it does not do:
+
+- No one call finds every zero of a function of a letter exactly. Where a derivative is zero comes from `solvedFor` where the letter stands in one place, from dividing e^x out and taking the roots of what is left, from an angle that `.at` proves, or from `zeros` in decimals.
+- An antiderivative past the methods above is refused by name, sin^4 x and e^(x^2) among them, with the way to work the area in decimals.
+- A check that gives cos 2x matches `\cos 2x` alone, and not 1 - 2sin^2 x. The check builds the form the problem asks for.
+- A complex number left in trigonometric form is still not built.
+- `solvedFor` refuses a letter inside a sine or inside bars, and a letter that is squared and stands alone as well. It says what to do in each case.
+- `sigma` adds a geometric sequence to n terms or without end. Terms of any other function are added only between two whole numbers.
+- A fraction that shares a root of x above and below is still taken as stated, x + 2√x over 2x^2√x, because the form with the root cleared from the bottom, √x over x, has to be.
+- An antiderivative stated with a power left under a root, √((2x + 1)^3), is refused.
+
 ### What has to be built around the library
 
 - **A thin reader of stated answers.** The library reads school LaTeX. The kit first cuts a list at its commas, takes off a label such as `y =`, writes each ± out both ways, and puts a function's argument in brackets. Without the last step the library reads `\sin x \cdot 3` as sin 3x.
@@ -251,11 +328,13 @@ A page gets the same release from the CDN. That side is not built.
 
 ### Next step
 
-Part 2 is closed. The 8 gaps left of these 35 are all in part 1, and they are one batch: **expressions that are not polynomials** (G08, G10, G11, G13, G14, G19, and what is left of G04 and G22). That is a letter under a root, in a power or inside a function. The engine has no type for these, and this is where the library would do work the engine has nothing for.
+Parts 1 and 2 are closed: 35 gaps, every one built in the kit's own engine.
 
-**Open, and the owner's to decide:** whether the library still earns its place. It was chosen to work out what the engine's own numbers could not. Twenty-seven gaps are built, all of part 2 and seventeen of part 1, and every one turned out to be within the engine's reach, proved, with no download. The library's only use so far is as a second opinion in six tests. The last batch is the first where it was tried after the engine's side was built, and it worked out 13 of 15 trial problems in the form a key prints. The gaps where it would do work the engine has nothing for are in part 1: trigonometric expressions (G08), derivatives and integrals of functions that are not polynomials (G10), logarithms and e left exact (G13), and a letter in a power (G14). Trying the library on one of those, with the page's side built, would settle it either way. Until then the page's side stays unbuilt and the skills do not carry the library.
+**Open, and the owner's to decide:** whether the library still earns its place. It was chosen to work out what the engine's own numbers could not. No gap turned out to need it. On the last batch, the one it was kept for, its calculus was right 30 times of 30 and the batch was built in the engine all the same, for the reasons under "What the batch on functions showed". Its use today is a second opinion: in seven tests, and in four of the six kinds of the random battery, `tools/random_battery.mjs`. The other two kinds, `complex` and `polynomials`, run without it. Random runs against it found faults in the last two batches before they were written up, and the first run of all six kinds found four more, in exact numbers. Keeping it costs 1.8 MB in the repo and one pinned release to watch. Removing it costs that second opinion, and four kinds of the battery with it. The page's side stays unbuilt and the skills do not carry it, either way, until this is answered.
 
-## Then: the rest of the audit (182 open rows)
+What could come next in algebra, if it is wanted: a call that finds every zero of a function of a letter exactly. It is the one thing in this batch a problem set would ask for that has no single call.
+
+## Next: the rest of the audit (182 open rows)
 
 The order among these is not set.
 

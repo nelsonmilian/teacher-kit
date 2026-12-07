@@ -2107,11 +2107,20 @@ def test_the_answer_checker_confirms_exact_logarithms_and_a_decimal_rounded_as_t
     assert raw.returncode == 1 and re.search(r"The answer 25\.44\d+ is not exact\. .* round it: rounded\(value, 0\.01\)", raw.stdout), raw.stdout
 
 
-def test_a_logarithm_that_is_not_a_fraction_is_refused_and_not_handed_back_as_a_near_miss(tmp_path):
+def test_a_logarithm_that_is_not_a_fraction_is_kept_exact_and_not_handed_back_as_a_near_miss(tmp_path):
+    # The log base 3 of 240 is 4.99 and no fraction. It was refused; it is now kept as it is, so the stated 5 is
+    # set beside the exact log and is not confirmed.
     body = LOGS.read_text(encoding="utf-8").replace("value = 243", "value = 240")
     done = checked(write(tmp_path, body))
     assert done.returncode == 1, done.stdout
-    assert "check could not be used. log base 3 of 240 is not a fraction. For a decimal, round it: rounded(Math.log(240) / Math.log(3), 0.001)." in done.stdout, done.stdout
+    assert "The pack states 5 but check gives \\log_{3} 240." in done.stdout, done.stdout
+    assert "4 of 5 answers confirmed." in done.stdout, done.stdout
+    # Stated as the log it is, in either usual writing, it is confirmed. As a decimal it is not.
+    for stated in ("\\log_3 240", "\\frac{\\ln 240}{\\ln 3}"):
+        right = checked(write(tmp_path, body.replace('answer = "5"', "answer = '" + stated + "'\nshow_as = \"math\"", 1)))
+        assert right.returncode == 0 and "5 of 5 answers confirmed." in right.stdout, stated + "\n" + right.stdout
+    near = checked(write(tmp_path, body.replace('answer = "5"', 'answer = "4.989"', 1)))
+    assert near.returncode == 1 and "The pack states 4.989 but check gives \\log_{3} 240." in near.stdout, near.stdout
 
 
 RATIONAL = Path(__file__).resolve().parent / "fixtures" / "rational_pack.toml"
@@ -2693,6 +2702,178 @@ def test_a_given_of_0_in_front_of_a_letter_prints_a_term_that_is_not_there_and_i
     assert done.returncode == 1 and "  FAIL  value" in done.stdout, done.stdout
     assert ("{given.k} is written in front of a letter or a bracket, and it is 0, so it prints a term that is not there, such as 0x. "
             "Leave that term out of what is written, or use another number.") in done.stdout, done.stdout
+
+
+FUNCTIONS = Path(__file__).resolve().parent / "fixtures" / "functions_pack.toml"
+
+
+def test_the_answer_checker_confirms_answers_that_are_not_polynomials(tmp_path):
+    # A trigonometric expression simplified, a sine model, a polar equation, derivatives by the product and chain
+    # rules, a limit, an exact area, an antiderivative by parts, a root of letters, a formula solved for a letter that
+    # is squared, growth with the letter in the power and the time to double, an nth term and the sum of a geometric
+    # sequence, |x| moved about, an inverse with a root, powers that are fractions, and an integral and a sum left as
+    # they are written.
+    done = checked(FUNCTIONS)
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert "21 of 21 answers confirmed." in done.stdout and "look" not in done.stdout, done.stdout
+    for line in (r"  ok    identity   (the gap gives \tan x)", r"  ok    tide   (the gap gives d = 2\sin\left(\frac{\pi t}{12}\right) + 7)", r"  ok    polar   (the gap gives r = 8\cos\theta)",
+                 "  ok    product   (the gap gives 3x)", r"  ok    chain   (the gap gives 5\cos 4x)", r"  ok    limit   (the gap gives \frac{\sqrt{7}}{7})", "  ok    area   (the gap gives -1)",
+                 r"  ok    parts   (the gap gives \frac{1}{2}x^2\sin x)", r"  ok    radical   (the gap gives 25x^2\sqrt{2x})", r"  ok    radius   (the gap gives r = \frac{V}{\pi h})",
+                 r"  ok    growth   (the gap gives N = 800 \cdot 0.05^{t})", "  ok    double   (the gap gives 20)", r"  ok    sequence   (the gap gives a_n = 4 \cdot 5^{n})",
+                 r"  ok    series   (the gap gives 3 \cdot 2^{n - 1})", "  ok    vee   (the gap gives y = 5 - 2|x - 3|)", r"  ok    inverse   (the gap gives f^{-1}(x) = \sqrt{x} - 4)",
+                 r"  ok    power   (the gap gives \sqrt[9]{x^5})", r"  ok    rootslope   (the gap gives 4\sqrt{x})", r"  ok    riemann   (the gap gives \int_{0}^{3} x^3\,dx)",
+                 r"  ok    sigma   (the gap gives \sum_{i=1}^{n} \left(3i + 4\right))"):
+        assert line in done.stdout, (line, done.stdout)
+
+
+@pytest.mark.parametrize("stated, wrong", [
+    # The question restated, a rule misapplied, a number or a sign off, a decimal for an exact value, a factor left
+    # under a root, logs left apart, the constant left off, one piece of a function with bars, a sum after a sigma
+    # with no brackets.
+    (r"answer = 'x = \log_2 11'", r"answer = 'x = \log_{11} 2'"),
+    (r"answer = 'x = \log_2 11'", r"answer = 'x = 3.46'"),
+    (r"answer = 'x = \log_2 11'", r"answer = 'x = \frac{11}{2}'"),
+    (r"answer = '\cot x'", r"answer = '\csc x \cos x'"),
+    (r"answer = '\cot x'", r"answer = '\tan x'"),
+    (r"answer = '\cot x'", r"answer = '\cos x'"),
+    (r"answer = '\cot x'", r"answer = '\frac{\cos x}{\sin x}'"),
+    (r"answer = 'd = 2\sin\left(\frac{\pi t}{6}\right) + 7'", r"answer = 'd = 2\sin\left(\frac{\pi t}{12}\right) + 7'"),
+    (r"answer = 'd = 2\sin\left(\frac{\pi t}{6}\right) + 7'", r"answer = 'd = 7\sin\left(\frac{\pi t}{6}\right) + 2'"),
+    (r"answer = 'd = 2\sin\left(\frac{\pi t}{6}\right) + 7'", r"answer = 'd = 2\cos\left(\frac{\pi t}{6}\right) + 7'"),
+    (r"answer = 'd = 2\sin\left(\frac{\pi t}{6}\right) + 7'", r"answer = 'd = 2\sin\left(\frac{t}{6}\right) + 7'"),
+    (r"answer = 'r = 8\sin\theta'", r"answer = 'r = 8\cos\theta'"),
+    (r"answer = 'r = 8\sin\theta'", r"answer = 'r = 4\sin\theta'"),
+    (r"answer = 'r = 8\sin\theta'", r"answer = 'r^2 = 8r\sin\theta'"),
+    (r"answer = '3x^2\ln x + x^2'", r"answer = '3x^2\ln x + x^3'"),
+    (r"answer = '3x^2\ln x + x^2'", r"answer = '3x'"),
+    (r"answer = '3x^2\ln x + x^2'", r"answer = '3x^2\ln x + \frac{x^3}{x}'"),
+    (r"answer = '20\cos 4x'", r"answer = '5\cos 4x'"),
+    (r"answer = '20\cos 4x'", r"answer = '20\cos x'"),
+    (r"answer = '20\cos 4x'", r"answer = '-20\cos 4x'"),
+    (r"answer = '20\cos 4x'", r"answer = '20\sin 4x'"),
+    (r"answer = '\frac{\sqrt{7}}{14}'", r"answer = '\frac{\sqrt{7}}{7}'"),
+    (r"answer = '\frac{\sqrt{7}}{14}'", r"answer = '0'"),
+    (r"answer = '\frac{\sqrt{7}}{14}'", r"answer = '0.189'"),
+    (r"answer = '3\ln 3'", r"answer = '3\ln 4'"),
+    (r"answer = '3\ln 3'", r"answer = '3\ln 6 - 3\ln 2'"),
+    (r"answer = '3\ln 3'", r"answer = '3.296'"),
+    (r"answer = '3\ln 3'", r"answer = '-1'"),
+    (r"answer = 'x\sin x + \cos x + C'", r"answer = 'x\sin x - \cos x + C'"),
+    (r"answer = 'x\sin x + \cos x + C'", r"answer = 'x\sin x + \cos x'"),
+    (r"answer = 'x\sin x + \cos x + C'", r"answer = '\frac{1}{2}x^2\sin x + C'"),
+    (r"answer = '5x^2\sqrt{2x}'", r"answer = '\sqrt{50x^5}'"),
+    (r"answer = '5x^2\sqrt{2x}'", r"answer = '5x^2\sqrt{2}'"),
+    (r"answer = '5x^2\sqrt{2x}'", r"answer = '25x^2\sqrt{2x}'"),
+    (r"answer = '5x^2\sqrt{2x}'", r"answer = '5x\sqrt{2x^3}'"),
+    (r"answer = 'r = \sqrt{\frac{V}{\pi h}}'", r"answer = 'r = \frac{V}{\pi h}'"),
+    (r"answer = 'r = \sqrt{\frac{V}{\pi h}}'", r"answer = 'r = \sqrt{\frac{V}{h}}'"),
+    (r"answer = 'r = \sqrt{\frac{V}{\pi h}}'", r"answer = 'r = \frac{\sqrt{V}}{\pi h}'"),
+    (r"answer = 'N = 800(1.05)^t'", r"answer = 'N = 800(0.05)^t'"),
+    (r"answer = 'N = 800(1.05)^t'", r"answer = 'N = 800(1.5)^t'"),
+    (r"answer = 'N = 800(1.05)^t'", r"answer = 'N = 800 + 1.05t'"),
+    (r"answer = 'N = 800(1.05)^t'", r"answer = 'N = 800(1.05)t'"),
+    (r"answer = 't = \frac{\ln 2}{\ln 1.05}'", r"answer = 't = 20'"),
+    (r"answer = 't = \frac{\ln 2}{\ln 1.05}'", r"answer = 't = 14.2'"),
+    (r"answer = 't = \frac{\ln 2}{\ln 1.05}'", r"answer = 't = \frac{\ln 1.05}{\ln 2}'"),
+    (r"answer = 'a_n = 4 \cdot 5^{n-1}'", r"answer = 'a_n = 4 \cdot 5^n'"),
+    (r"answer = 'a_n = 4 \cdot 5^{n-1}'", r"answer = 'a_n = 20^{n-1}'"),
+    (r"answer = 'a_n = 4 \cdot 5^{n-1}'", r"answer = 'a_n = 5 \cdot 4^{n-1}'"),
+    (r"answer = '3 \cdot 2^n - 3'", r"answer = '3 \cdot 2^{n-1}'"),
+    (r"answer = '3 \cdot 2^n - 3'", r"answer = '3 \cdot 2^n'"),
+    (r"answer = '3 \cdot 2^n - 3'", r"answer = '6^n - 3'"),
+    (r"answer = 'y = -2|x + 3| + 5'", r"answer = 'y = -2|x - 3| + 5'"),
+    (r"answer = 'y = -2|x + 3| + 5'", r"answer = 'y = 2|x + 3| + 5'"),
+    (r"answer = 'y = -2|x + 3| + 5'", r"answer = 'y = -2x - 1'"),
+    (r"answer = 'y = -2|x + 3| + 5'", r"answer = 'y = 2x + 11'"),
+    (r"answer = 'f^{-1}(x) = \sqrt{x - 6} + 2'", r"answer = 'f^{-1}(x) = \sqrt{x} - 4'"),
+    (r"answer = 'f^{-1}(x) = \sqrt{x - 6} + 2'", r"answer = 'f^{-1}(x) = \sqrt{x + 6} + 2'"),
+    (r"answer = 'f^{-1}(x) = \sqrt{x - 6} + 2'", r"answer = 'f^{-1}(x) = (x - 6)^2 + 2'"),
+    (r"answer = 'x^2'", r"answer = 'x^{5/9}'"),
+    (r"answer = 'x^2'", r"answer = 'x^6'"),
+    (r"answer = 'x^2'", r"answer = 'x^{1/3}x^{5/3}'"),
+    (r"answer = '\frac{4}{\sqrt{x}}'", r"answer = '4\sqrt{x}'"),
+    (r"answer = '\frac{4}{\sqrt{x}}'", r"answer = '\frac{8}{\sqrt{x}}'"),
+    (r"answer = '\frac{4}{\sqrt{x}}'", r"answer = '\frac{4}{x}'"),
+    (r"answer = '\int_2^5 x^3\,dx'", r"answer = '\int_0^3 x^3\,dx'"),
+    (r"answer = '\int_2^5 x^3\,dx'", r"answer = '\int_2^5 x^2\,dx'"),
+    (r"answer = '\int_2^5 x^3\,dx'", r"answer = '\int_2^5 3x^3\,dx'"),
+    (r"answer = '\int_2^5 x^3\,dx'", r"answer = '\frac{609}{4}'"),
+    (r"answer = '\sum_{i=1}^{n} (3i + 1)'", r"answer = '\sum_{i=1}^{n} (3i + 4)'"),
+    (r"answer = '\sum_{i=1}^{n} (3i + 1)'", r"answer = '\sum_{i=0}^{n} (3i + 1)'"),
+    (r"answer = '\sum_{i=1}^{n} (3i + 1)'", r"answer = '\sum_{i=1}^{n} 3i + 1'"),
+])
+def test_an_answer_that_is_not_a_polynomial_restated_misworked_or_in_decimals_is_not_confirmed(tmp_path, stated, wrong):
+    body = FUNCTIONS.read_text(encoding="utf-8")
+    assert body.count(stated) == 1, stated
+    done = checked(write(tmp_path, body.replace(stated, wrong)))
+    assert done.returncode == 1 and "The pack states" in done.stdout and "20 of 21 answers confirmed." in done.stdout, done.stdout
+
+
+@pytest.mark.parametrize("stated, other", [
+    # The same answer in another usual writing: its terms turned round, factored, a log in another base, a root as a
+    # fraction power, bars typed another way, another letter under an integral or a sigma, the range of a sum moved.
+    (r"answer = 'x = \log_2 11'", r"answer = 'x = \frac{\ln 11}{\ln 2}'"),
+    (r"answer = 'x = \log_2 11'", r"answer = 'x = \frac{\log 11}{\log 2}'"),
+    (r"answer = '\cot x'", r"answer = '\cot(x)'"),
+    (r"answer = 'd = 2\sin\left(\frac{\pi t}{6}\right) + 7'", r"answer = 'd = 7 + 2\sin\frac{\pi t}{6}'"),
+    (r"answer = 'd = 2\sin\left(\frac{\pi t}{6}\right) + 7'", r"answer = 'd = 2\sin\left(\frac{\pi}{6}t\right) + 7'"),
+    (r"answer = 'd = 2\sin\left(\frac{\pi t}{6}\right) + 7'", r"answer = 'd = 2\cos\left(\frac{\pi t}{6} - \frac{\pi}{2}\right) + 7'"),
+    (r"answer = 'r = 8\sin\theta'", r"answer = 'r = 8\sin θ'"),
+    (r"answer = 'r = 8\sin\theta'", r"answer = '8\sin\theta = r'"),
+    (r"answer = '3x^2\ln x + x^2'", r"answer = 'x^2 + 3x^2\ln x'"),
+    (r"answer = '3x^2\ln x + x^2'", r"answer = 'x^2(3\ln x + 1)'"),
+    (r"answer = '20\cos 4x'", r"answer = '20\cos(4x)'"),
+    (r"answer = '\frac{\sqrt{7}}{14}'", r"answer = '\frac{1}{14}\sqrt{7}'"),
+    (r"answer = '3\ln 3'", r"answer = '\ln 27'"),
+    (r"answer = '3\ln 3'", r"answer = '3\ln(3)'"),
+    (r"answer = 'x\sin x + \cos x + C'", r"answer = '\cos x + x\sin x + C'"),
+    (r"answer = 'x\sin x + \cos x + C'", r"answer = 'x\sin x + \cos x + K'"),
+    (r"answer = '5x^2\sqrt{2x}'", r"answer = '5x^2\sqrt{2}\sqrt{x}'"),
+    (r"answer = '5x^2\sqrt{2x}'", r"answer = '5\sqrt{2}x^{5/2}'"),
+    (r"answer = 'r = \sqrt{\frac{V}{\pi h}}'", r"answer = 'r = \frac{\sqrt{V}}{\sqrt{\pi h}}'"),
+    (r"answer = 'r = \sqrt{\frac{V}{\pi h}}'", r"answer = 'r = \frac{\sqrt{\pi hV}}{\pi h}'"),
+    (r"answer = 'N = 800(1.05)^t'", r"answer = 'N = 800 \cdot 1.05^t'"),
+    (r"answer = 'N = 800(1.05)^t'", r"answer = 'N = 800\left(\frac{21}{20}\right)^t'"),
+    (r"answer = 't = \frac{\ln 2}{\ln 1.05}'", r"answer = 't = \log_{1.05} 2'"),
+    (r"answer = 't = \frac{\ln 2}{\ln 1.05}'", r"answer = 't = \frac{\log 2}{\log 1.05}'"),
+    (r"answer = 'a_n = 4 \cdot 5^{n-1}'", r"answer = 'a_n = 4(5)^{n-1}'"),
+    (r"answer = 'a_n = 4 \cdot 5^{n-1}'", r"answer = 'a_n = \frac{4}{5} \cdot 5^n'"),
+    (r"answer = '3 \cdot 2^n - 3'", r"answer = '3(2^n - 1)'"),
+    (r"answer = '3 \cdot 2^n - 3'", r"answer = '-3 + 3 \cdot 2^n'"),
+    (r"answer = 'y = -2|x + 3| + 5'", r"answer = 'y = 5 - 2|x + 3|'"),
+    (r"answer = 'y = -2|x + 3| + 5'", r"answer = 'y = -2\left|x + 3\right| + 5'"),
+    (r"answer = 'f^{-1}(x) = \sqrt{x - 6} + 2'", r"answer = 'f^{-1}(x) = 2 + \sqrt{x - 6}'"),
+    (r"answer = '\frac{4}{\sqrt{x}}'", r"answer = '4x^{-1/2}'"),
+    (r"answer = '\frac{4}{\sqrt{x}}'", r"answer = '\frac{4\sqrt{x}}{x}'"),
+    (r"answer = '\int_2^5 x^3\,dx'", r"answer = '\int_2^5 t^3\,dt'"),
+    (r"answer = '\int_2^5 x^3\,dx'", r"answer = '\int_{2}^{5} x^{3} dx'"),
+    (r"answer = '\sum_{i=1}^{n} (3i + 1)'", r"answer = '\sum_{k=1}^{n} (3k + 1)'"),
+    (r"answer = '\sum_{i=1}^{n} (3i + 1)'", r"answer = '\sum_{i=0}^{n-1} (3i + 4)'"),
+])
+def test_an_answer_that_is_not_a_polynomial_is_confirmed_in_its_usual_writings(tmp_path, stated, other):
+    body = FUNCTIONS.read_text(encoding="utf-8")
+    assert body.count(stated) == 1, stated
+    done = checked(write(tmp_path, body.replace(stated, other)))
+    assert done.returncode == 0 and "21 of 21 answers confirmed." in done.stdout, done.stdout
+
+
+@pytest.mark.parametrize("check, other, message", [
+    # What is past the engine is refused by name, and says what to do.
+    ("check = 'var x = P(\"x\"); return x.mul(cos(x)).integral();'", "check = 'var x = P(\"x\"); return cos(x.pow(2)).integral();'",
+     r"The antiderivative of \cos x^2 is past what is worked out here. For an area, integral(f, low, high) works it in decimals to round."),
+    ("check = 'return P(given.k).div(P(\"x\")).integral(given.a, given.b);'", "check = 'return P(given.k).div(P(\"x\")).integral(-given.a, given.b);'",
+     r"Between -2 and 6 this function breaks off, so the area is not its antiderivative at the two ends. Split it where it breaks, or work in decimals."),
+    ("check = 'return P(given.k).div(P(\"x\")).integral(given.a, given.b);'", "check = 'return P(given.k).div(P(\"x\")).integral(given.a, Infinity);'",
+     "This area has no value: it grows without end, so the integral diverges."),
+    ("check = 'return sigma(pow(given.ratio, P(\"k\")).mul(given.first), \"k\", 0, P(\"n\").sub(1));'", "check = 'return sigma(pow(given.ratio, P(\"k\")).mul(given.first), \"k\", 0, Infinity);'",
+     "This sum has no value: its ratio is 2, and the terms do not shrink."),
+    ("check = 'return root(P(\"x\")).mul(given.c).derivative();'", "check = 'return ln(P(\"x\").sub(given.c)).at(given.c);'", "The log of 0 is not a number"),
+])
+def test_a_check_that_asks_what_is_past_the_engine_is_refused_with_the_reason(tmp_path, check, other, message):
+    body = FUNCTIONS.read_text(encoding="utf-8")
+    assert body.count(check) == 1, check
+    done = checked(write(tmp_path, body.replace(check, other)))
+    assert done.returncode == 1 and message in done.stdout, done.stdout
 
 
 ANSWERS = Path(__file__).resolve().parent / "fixtures" / "answers_pack.toml"
