@@ -2573,6 +2573,128 @@ def test_a_factoring_the_engine_cannot_write_is_refused_with_the_reason(tmp_path
     assert done.returncode == 1 and message in done.stdout, done.stdout
 
 
+LETTERS = Path(__file__).resolve().parent / "fixtures" / "letters_pack.toml"
+
+
+def test_the_answer_checker_confirms_formulas_with_pi_a_root_or_a_greek_letter_beside_a_letter(tmp_path):
+    # π and a root as the number in front of a letter, in a formula scaled, multiplied out, rearranged, put in lowest
+    # terms and factored; a Greek letter and a letter with a number below it; a radius found from an area; and
+    # x^4 + 9 over the reals, whose factors have a root beside the letter.
+    done = checked(LETTERS)
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert "12 of 12 answers confirmed." in done.stdout and "look" not in done.stdout, done.stdout
+    for line in (r"  ok    sphere   (the gap gives 4\pi r^3)", r"  ok    triangle   (the gap gives \frac{3\sqrt{3}}{2}s^2)", "  ok    square   (the gap gives x^2 + 12)",
+                 "  ok    value   (the gap gives -21)", "        keeps square = 9, product = -12", r"  ok    circle   (the gap gives \frac{C^2}{2\pi})",
+                 r"  ok    sector   (the gap gives \frac{1}{2}r^2s)", r"  ok    cancel   (the gap gives \frac{3\pi}{2}r)", r"  ok    midpoint   (the gap gives x_2 = \frac{1}{2}M - x_1)"):
+        assert line in done.stdout, (line, done.stdout)
+
+
+@pytest.mark.parametrize("stated, wrong, message", [
+    # π or the root dropped, the number not cubed or squared, or the number left unsimplified.
+    (r"answer = '36\pi r^3'", r"answer = '4\pi r^3'", r"The pack states 4\pi r^3 but check gives 36\pi r^3."),
+    (r"answer = '36\pi r^3'", r"answer = '36r^3'", "The pack states"),
+    (r"answer = '36\pi r^3'", r"answer = '\frac{108\pi r^3}{3}'", "The pack states"),
+    (r"answer = '36\pi r^3'", r"answer = '113.1r^3'", "The pack states"),
+    (r"answer = '9\sqrt{3}s^2'", r"answer = '\frac{3\sqrt{3}}{2}s^2'", r"but check gives 9\sqrt{3}s^2."),
+    (r"answer = '9\sqrt{3}s^2'", r"answer = '\sqrt{243}s^2'", "The pack states"),
+    (r"answer = '9\sqrt{3}s^2'", r"answer = '9\sqrt{3}s'", "The pack states"),
+    (r"answer = '9\sqrt{3}s^2'", r"answer = '27s^2'", "The pack states"),
+    # A square with its middle term lost, or with the root left out of it.
+    (r"answer = 'x^2 + 4\sqrt{3}x + 12'", r"answer = 'x^2 + 12'", r"but check gives x^2 + 4\sqrt{3}x + 12."),
+    (r"answer = 'x^2 + 4\sqrt{3}x + 12'", r"answer = 'x^2 + 4x + 12'", "The pack states"),
+    (r"answer = 'x^2 + 4\sqrt{3}x + 12'", r"answer = 'x^2 + \sqrt{48}x + 12'", "The pack states"),
+    (r"answer = 'x^2 + 4\sqrt{3}x + 12'", r"answer = '(x + 2\sqrt{3})^2'", "The pack states"),
+    ('answer = "-3"', 'answer = "-21"', "The pack states -21 but check gives -3."),
+    # A formula rearranged with π lost, squared in part, or not in lowest terms.
+    (r"answer = '\frac{C^2}{4\pi}'", r"answer = '\frac{C^2}{2\pi}'", r"but check gives \frac{C^2}{4\pi}."),
+    (r"answer = '\frac{C^2}{4\pi}'", r"answer = '\frac{C^2}{4}'", "The pack states"),
+    (r"answer = '\frac{C^2}{4\pi}'", r"answer = '\frac{\pi C^2}{4\pi^2}'", "The pack states"),
+    (r"answer = '\frac{1}{2}rs'", r"answer = '\frac{1}{2}r^2s'", r"but check gives \frac{1}{2}rs."),
+    (r"answer = '\frac{1}{2}rs'", r"answer = '\frac{1}{2}r\theta'", "The pack states"),
+    (r"answer = '\frac{3r}{2}'", r"answer = '\frac{3\pi}{2}r'", r"The pack states \frac{3\pi}{2}r but check gives \frac{3r}{2}."),
+    (r"answer = '\frac{3r}{2}'", r"answer = '\frac{6r}{4}'", "The pack states"),
+    (r"answer = '\frac{3r}{2}'", r"answer = '\frac{6\pi r^2}{4\pi r}'", "The pack states"),
+    # A letter with another number below it is another letter.
+    (r"answer = 'x_2 = 2M - x_1'", r"answer = 'x_2 = \frac{1}{2}M - x_1'", "but check gives x_2 = 2M - x_1."),
+    (r"answer = 'x_2 = 2M - x_1'", r"answer = 'x_2 = 2M - x_2'", "The pack states"),
+    (r"answer = 'x_2 = 2M - x_1'", r"answer = 'x_2 = 2M - x'", "The pack states"),
+    (r"answer = 'h = \frac{3V}{\pi r^2}'", r"answer = 'h = \frac{3V}{r^2}'", r"but check gives h = \frac{3V}{\pi r^2}."),
+    (r"answer = 'h = \frac{3V}{\pi r^2}'", r"answer = 'h = \frac{V}{3\pi r^2}'", "The pack states"),
+    # Factored in part, or with π left inside; a radius with the root not simplified; x^4 + 9 not factored.
+    (r"answer = '2\pi r(r + h)'", r"answer = '2\pi(r^2 + rh)'", r"but check gives 2\pi r(h + r)."),
+    (r"answer = '2\pi r(r + h)'", r"answer = '2r(\pi r + \pi h)'", "The pack states"),
+    (r"answer = '2\pi r(r + h)'", r"answer = '2\pi r^2 + 2\pi rh'", "The pack states"),
+    (r"answer = '\frac{5\sqrt{2}}{\sqrt{\pi}}'", r"answer = '\frac{\sqrt{50}}{\sqrt{\pi}}'", r"but check gives \frac{5\sqrt{2}}{\sqrt{\pi}}."),
+    (r"answer = '\frac{5\sqrt{2}}{\sqrt{\pi}}'", r"answer = '\frac{50}{\pi}'", "The pack states"),
+    (r"answer = '\frac{5\sqrt{2}}{\sqrt{\pi}}'", r"answer = '3.99'", "The pack states"),
+    (r"answer = '(x^2 + \sqrt{6}x + 3)(x^2 - \sqrt{6}x + 3)'", r"answer = 'x^4 + 9'", r"but check gives (x^2 - \sqrt{6}x + 3)(x^2 + \sqrt{6}x + 3)."),
+    (r"answer = '(x^2 + \sqrt{6}x + 3)(x^2 - \sqrt{6}x + 3)'", r"answer = '(x^2 + 3)^2'", "The pack states"),
+    (r"answer = '(x^2 + \sqrt{6}x + 3)(x^2 - \sqrt{6}x + 3)'", r"answer = '(x^2 + 6x + 3)(x^2 - 6x + 3)'", "The pack states"),
+])
+def test_a_formula_with_pi_or_a_root_dropped_or_not_simplified_is_not_confirmed(tmp_path, stated, wrong, message):
+    body = LETTERS.read_text(encoding="utf-8")
+    assert body.count(stated) == 1, stated
+    done = checked(write(tmp_path, body.replace(stated, wrong)))
+    assert done.returncode == 1 and message in done.stdout, done.stdout
+
+
+@pytest.mark.parametrize("stated, other", [
+    # The same answer written another usual way: π or the root after the letter, over the whole fraction, as its own
+    # mark, the terms turned round, the sides of an equation swapped.
+    (r"answer = '36\pi r^3'", r"answer = '36r^3\pi'"),
+    (r"answer = '36\pi r^3'", r"answer = '36πr^3'"),
+    (r"answer = '9\sqrt{3}s^2'", r"answer = '9s^2\sqrt{3}'"),
+    (r"answer = '9\sqrt{3}s^2'", r"answer = '9√3s^2'"),
+    (r"answer = 'x^2 + 4\sqrt{3}x + 12'", r"answer = '12 + 4\sqrt{3}x + x^2'"),
+    (r"answer = 'x^2 + 4\sqrt{3}x + 12'", r"answer = 'x^2 + 4x\sqrt{3} + 12'"),
+    (r"answer = '\frac{C^2}{4\pi}'", r"answer = '\frac{1}{4\pi}C^2'"),
+    (r"answer = '\frac{1}{2}rs'", r"answer = '\frac{rs}{2}'"),
+    (r"answer = '\frac{1}{2}rs'", r"answer = '\frac{sr}{2}'"),
+    (r"answer = '\frac{3r}{2}'", r"answer = '\frac{3}{2}r'"),
+    (r"answer = '\frac{3r}{2}'", r"answer = '1.5r'"),
+    (r"answer = 'x_2 = 2M - x_1'", r"answer = 'x_2 = -x_1 + 2M'"),
+    (r"answer = 'x_2 = 2M - x_1'", r"answer = '2M - x_{1} = x_{2}'"),
+    (r"answer = 'h = \frac{3V}{\pi r^2}'", r"answer = 'h = \frac{3V}{r^2\pi}'"),
+    (r"answer = '2\pi r(r + h)'", r"answer = '2\pi r(h + r)'"),
+    (r"answer = '2\pi r(r + h)'", r"answer = '2πr(r + h)'"),
+    (r"answer = '\frac{5\sqrt{2}}{\sqrt{\pi}}'", r"answer = '\frac{5\sqrt{2\pi}}{\pi}'"),
+    (r"answer = '(x^2 + \sqrt{6}x + 3)(x^2 - \sqrt{6}x + 3)'", r"answer = '(x^2 - \sqrt{6}x + 3)(3 + \sqrt{6}x + x^2)'"),
+])
+def test_a_formula_with_pi_or_a_root_is_confirmed_in_its_usual_writings(tmp_path, stated, other):
+    body = LETTERS.read_text(encoding="utf-8")
+    assert body.count(stated) == 1, stated
+    done = checked(write(tmp_path, body.replace(stated, other)))
+    assert done.returncode == 0 and "12 of 12 answers confirmed." in done.stdout, done.stdout
+
+
+@pytest.mark.parametrize("check, other, message", [
+    # π is the number PI and no letter, and a Greek letter's name takes its backslash.
+    ('check = \'var C = P("C"), r = C.div(PI.mul(given.k)); return r.pow(given.p).mul(PI);\'', 'check = \'var C = P("C"), r = C.div(P("π").mul(given.k)); return r.pow(given.p).mul(PI);\'',
+     'π is the number PI and not a letter: P("r").pow(2).mul(PI) is πr^2.'),
+    (r'var t = P("\\theta"); keep(', 'var t = P("theta"); keep(', r'A Greek letter is written with a backslash or as itself: P("\\theta").'),
+    # Work done in whole numbers and fractions says so when it meets π beside a letter.
+    ('check = \'return P("r").pow(2).mul(PI).sub(given.area).roots()[1];\'', 'check = \'return P("r").pow(3).mul(PI).sub(given.area).roots()[0];\'',
+     r"Cannot find the roots of \pi r^3 - 50 here: that is worked out in whole numbers and fractions, and this has a root or π beside a letter."),
+    ('check = \'return P("r").pow(2).mul(PI).sub(given.area).roots()[1];\'', 'check = \'return P("r").pow(2).mul(PI).sub(given.area).vertex();\'',
+     r"Cannot find the vertex of \pi r^2 - 50 here: that is worked out in whole numbers and fractions, and this has a root or π beside a letter."),
+])
+def test_a_check_that_takes_pi_for_a_letter_or_asks_what_is_worked_in_whole_numbers_is_refused_with_the_reason(tmp_path, check, other, message):
+    body = LETTERS.read_text(encoding="utf-8")
+    assert body.count(check) == 1, check
+    done = checked(write(tmp_path, body.replace(check, other)))
+    assert done.returncode == 1 and message in done.stdout, done.stdout
+
+
+def test_a_given_of_0_in_front_of_a_letter_prints_a_term_that_is_not_there_and_is_reported(tmp_path):
+    # {given.k}θ with k = 0 prints 0θ. The checker says which given it is and what to do.
+    body = LETTERS.read_text(encoding="utf-8")
+    assert body.count("a = 1\nk = 4\nt = -3") == 1 and body.count('answer = "-3"') == 1
+    done = checked(write(tmp_path, body.replace("a = 1\nk = 4\nt = -3", "a = 1\nk = 0\nt = -3").replace('answer = "-3"', 'answer = "9"')))
+    assert done.returncode == 1 and "  FAIL  value" in done.stdout, done.stdout
+    assert ("{given.k} is written in front of a letter or a bracket, and it is 0, so it prints a term that is not there, such as 0x. "
+            "Leave that term out of what is written, or use another number.") in done.stdout, done.stdout
+
+
 ANSWERS = Path(__file__).resolve().parent / "fixtures" / "answers_pack.toml"
 
 

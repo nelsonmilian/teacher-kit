@@ -338,7 +338,7 @@ const KEPT = { ...TAN, check: 'var adj = keep("adjacent", root(keep("difference"
 test("a check hands the values it works out on the way to the solution, which prints them", () => {
   const result = ok(KEPT);
   assert.ok(result.ok, result.notes.join(" "));
-  assert.deepEqual(result.kept, { difference: { text: "225", tex: "225", math: false }, adjacent: { text: "15", tex: "15", math: false } });
+  assert.deepEqual(result.kept, { difference: { text: "225", tex: "225", math: false, expression: true }, adjacent: { text: "15", tex: "15", math: false, expression: true } });
   assert.equal(K.fill(KEPT.solution.en[0], { kept: result.kept }), "\\(17^2 - 8^2 = 225\\), so the adjacent side is 15.");
 });
 
@@ -377,6 +377,89 @@ test("fill writes given and kept values into text, leaves {} for the answer, and
   assert.equal(K.fill("\\(\\frac{given.eggs}{kept.groups}\\) and \\(x = {given.long}\\) and \\(\\sqrt{given.eggs}\\) and \\(2^{kept.groups}\\) and \\(\\frac{{given.eggs}}{2}\\) and \\(3 \\times {given.eggs}\\)", values),
     "\\(\\frac{9}{3}\\) and \\(x = 1\\frac{3}{4}\\) and \\(\\sqrt{9}\\) and \\(2^{3}\\) and \\(\\frac{9}{2}\\) and \\(3 \\times 9\\)");
   assert.equal(K.fill("no places", undefined), "no places");
+});
+
+// A place inside an expression is written so the expression reads as the value does.
+const filled = (text, given, kept) => K.fill(text, { given, kept });
+test("a given of 1 in front of a letter, a bracket, a root or π is left out, and -1 is a minus", () => {
+  assert.equal(filled("Solve \\({given.a}x + {given.b} = {given.c}\\).", { a: 1, b: 4, c: 9 }), "Solve \\(x + 4 = 9\\).");
+  assert.equal(filled("\\(y = {given.m}x + {given.b}\\)", { m: -1, b: 2 }), "\\(y = -x + 2\\)");
+  assert.equal(filled("\\({given.a}x^2 - {given.a}x\\), \\({given.a}(x + 2)\\), \\({given.a}\\left(x + 2\\right)\\), \\({given.a}\\sqrt{2}\\), \\({given.a}\\pi\\), \\({given.a}\\theta\\), \\(2 + {given.a}i\\)", { a: 1 }),
+    "\\(x^2 - x\\), \\((x + 2)\\), \\(\\left(x + 2\\right)\\), \\(\\sqrt{2}\\), \\(\\pi\\), \\(\\theta\\), \\(2 + i\\)");
+  assert.equal(filled("\\({given.a}x\\)", { a: "-1" }), "\\(-x\\)");
+  // Any other number stays, and so does a 1 that is not the number in front: alone, a power, digits of a number,
+  // the whole part of a mixed number, a number before a unit in words, or a number in a sentence.
+  assert.equal(filled("\\({given.a}x\\), \\({given.h}x\\)", { a: 2, h: "1/2" }), "\\(2x\\), \\(\\frac{1}{2}x\\)");
+  assert.equal(filled("\\(x = {given.a}\\), \\(x^{given.a}\\), \\(2{given.a}x\\), \\({given.a}.5x\\), \\({given.a}\\frac{1}{2}\\), \\({given.a}\\text{ cm}\\), \\({given.a} m\\)", { a: 1 }),
+    "\\(x = 1\\), \\(x^{1}\\), \\(21x\\), \\(1.5x\\), \\(1\\frac{1}{2}\\), \\(1\\text{ cm}\\), \\(1 m\\)");
+  assert.equal(filled("It is {given.a}x as long.", { a: 1 }), "It is 1x as long.");
+});
+test("a given below zero stands in brackets after a sign of operation and after what it multiplies", () => {
+  assert.equal(filled("\\({given.a} + {given.b}\\), \\({given.a} - {given.b}\\), \\({given.a} \\times {given.b}\\), \\({given.a} \\div {given.b}\\), \\({given.a}/{given.b}\\), \\({given.a} \\cdot {given.b}\\)", { a: 5, b: -3 }),
+    "\\(5 + (-3)\\), \\(5 - (-3)\\), \\(5 \\times (-3)\\), \\(5 \\div (-3)\\), \\(5/(-3)\\), \\(5 \\cdot (-3)\\)");
+  assert.equal(filled("Solve \\({given.a}x + {given.c} = {given.d}\\).", { a: 1, c: -3, d: 5 }), "Solve \\(x + (-3) = 5\\).");
+  assert.equal(filled("\\(x + {given.h}\\), \\(x - {given.d}\\), \\(x + {given.m}y\\)", { h: "-1/2", d: "-0.5", m: -1 }), "\\(x + \\left(-\\frac{1}{2}\\right)\\), \\(x - (-0.5)\\), \\(x + (-1)y\\)");
+  assert.equal(filled("\\(2{given.b}\\), \\(x{given.b}\\), \\((x + 1){given.b}\\), \\({given.a}{given.b}\\)", { a: 5, b: -3 }), "\\(2(-3)\\), \\(x(-3)\\), \\((x + 1)(-3)\\), \\(5(-3)\\)");
+  // Where nothing stands before it to be read with it, it is written as it is, and brackets the pack wrote are kept.
+  assert.equal(filled("\\(x = {given.b}\\), \\(({given.b}, {given.b})\\), \\(x > {given.b}\\), \\(x \\le {given.b}\\), \\(x \\to {given.b}\\), \\(|{given.b}|\\), \\({given.b}x\\), \\(5 + ({given.b})\\), \\(\\frac{given.a}{given.b}\\), \\(\\sqrt{given.b}\\), \\(x^{given.b}\\)", { a: 5, b: -3 }),
+    "\\(x = -3\\), \\((-3, -3)\\), \\(x > -3\\), \\(x \\le -3\\), \\(x \\to -3\\), \\(|-3|\\), \\(-3x\\), \\(5 + (-3)\\), \\(\\frac{5}{-3}\\), \\(\\sqrt{-3}\\), \\(x^{-3}\\)");
+  assert.equal(filled("{given.a} + {given.b} in words", { a: 5, b: -3 }), "5 + -3 in words");
+  // Two givens side by side that are both above zero are the digits of one number.
+  assert.equal(filled("\\({given.a}{given.a}\\)", { a: 5 }), "\\(55\\)");
+});
+test("before a power a given that is not a plain number stands in brackets", () => {
+  assert.equal(filled("\\({given.b}^2\\), \\({given.h}^x\\), \\({given.m}^{2}\\), \\({given.b}^{-2}\\)", { b: -3, h: "1/2", m: "-1 1/2" }),
+    "\\((-3)^2\\), \\(\\left(\\frac{1}{2}\\right)^x\\), \\(\\left(-1\\frac{1}{2}\\right)^{2}\\), \\((-3)^{-2}\\)");
+  assert.equal(filled("\\({given.p}^2\\), \\({given.d}^3\\), \\({given.n}^2\\), \\(({given.b})^2\\), \\(-{given.p}^2\\)", { p: 7, d: "0.5", n: 12500, b: -3 }),
+    "\\(7^2\\), \\(0.5^3\\), \\(12{,}500^2\\), \\((-3)^2\\), \\(-7^2\\)");
+  // The mark of a limit from one side is no power.
+  assert.equal(filled("\\(\\lim_{x \\to {given.at}^-} f(x)\\), \\(\\lim_{x \\to {given.at}^{+}} f(x)\\)", { at: -3 }), "\\(\\lim_{x \\to -3^-} f(x)\\), \\(\\lim_{x \\to -3^{+}} f(x)\\)");
+});
+test("a given is one group where LaTeX reads a group, so a root of any order takes the whole number", () => {
+  assert.equal(filled("\\(\\sqrt[3]{given.v}\\), \\(\\sqrt[{given.n}]{given.v}\\), \\(\\sqrt{given.v}\\), \\(\\frac{given.n}{given.v}\\), \\(\\frac{1}{given.v}\\), \\(x^{given.n}\\)", { n: 3, v: 243 }),
+    "\\(\\sqrt[3]{243}\\), \\(\\sqrt[3]{243}\\), \\(\\sqrt{243}\\), \\(\\frac{3}{243}\\), \\(\\frac{1}{243}\\), \\(x^{3}\\)");
+  // After a group that was read, the next value is a number beside it and follows the rules of an expression.
+  assert.equal(filled("\\(\\log_{given.n} {given.v}\\), \\(\\log_{given.n} {given.b}\\), \\(\\log_{given.n} {given.h}\\)", { n: 3, v: 243, b: -5, h: "1/9" }),
+    "\\(\\log_{3} 243\\), \\(\\log_{3} (-5)\\), \\(\\log_{3} \\left(\\frac{1}{9}\\right)\\)");
+});
+
+test("a given in scientific notation stands in brackets beside a sign of multiplying or dividing, and before a power", () => {
+  const given = { a: "6 × 10^8", b: "3 × 10^4" };
+  assert.equal(filled("\\({given.a} \\times {given.b}\\), \\({given.a} \\div {given.b}\\), \\({given.a}^2\\)", given),
+    "\\((6 \\times 10^{8}) \\times (3 \\times 10^{4})\\), \\((6 \\times 10^{8}) \\div (3 \\times 10^{4})\\), \\((6 \\times 10^{8})^2\\)");
+  assert.equal(filled("\\(({given.a}) \\div ({given.b})\\), \\({given.a} + {given.b}\\), \\(\\frac{given.a}{given.b}\\), \\(x = {given.a}\\)", given),
+    "\\((6 \\times 10^{8}) \\div (3 \\times 10^{4})\\), \\(6 \\times 10^{8} + 3 \\times 10^{4}\\), \\(\\frac{6 \\times 10^{8}}{3 \\times 10^{4}}\\), \\(x = 6 \\times 10^{8}\\)");
+});
+test("a list and a word are written as they are", () => {
+  assert.equal(filled("\\({given.list}\\), \\({given.word}x\\)", { list: [1, -2], word: "one" }), "\\(1, -2\\), \\(\\text{one}x\\)");
+});
+test("a value a check kept is written into an expression the same way, and a sum stands in brackets", () => {
+  const result = ok({ id: "p1", level: "practice", text: { en: "\\({given.a}(x + {given.b})\\)" }, given: { a: 1, b: 1, c: -3 }, answer: "1",
+    check: 'var x = P("x"); keep("sum", x.add(given.b)); keep("minus", x.neg().add(4)); keep("neg", F(given.c)); keep("one", F(given.a)); keep("z", Complex(3, 2)); keep("r", root(3).add(2)); ' +
+      'keep("half", F(given.a, 2)); keep("fact", P(1, 0, -4).factored()); keep("pt", Point(-1, 2)); keep("eq", Equation(P("y"), x.mul(2).sub(given.b))); keep("mono", x.mul(2)); return F(given.a);' });
+  const kept = result.kept;
+  assert.equal(kept.sum.expression, true);
+  assert.equal(kept.pt.expression, undefined);
+  assert.equal(filled("\\(2{kept.sum}\\), \\({kept.sum}(x - 1)\\), \\(5 - {kept.sum}\\), \\({kept.sum}^2\\), \\({kept.sum} \\times 3\\), \\(3 + {kept.minus}\\), \\({kept.sum}{kept.minus}\\)", {}, kept),
+    "\\(2(x + 1)\\), \\((x + 1)(x - 1)\\), \\(5 - (x + 1)\\), \\((x + 1)^2\\), \\((x + 1) \\times 3\\), \\(3 + (-x + 4)\\), \\((x + 1)(-x + 4)\\)");
+  // Where it is read whole it has no brackets: after a plus or an equals sign, in a fraction, under a root.
+  assert.equal(filled("\\(5 + {kept.sum}\\), \\(= {kept.sum}\\), \\(\\frac{kept.sum}{2}\\), \\(\\sqrt{kept.sum}\\), \\(({kept.sum})^2\\)", {}, kept),
+    "\\(5 + x + 1\\), \\(= x + 1\\), \\(\\frac{x + 1}{2}\\), \\(\\sqrt{x + 1}\\), \\((x + 1)^2\\)");
+  assert.equal(filled("\\(4 + {kept.neg}\\), \\({kept.neg}^2\\), \\({kept.one}x\\), \\(2 \\cdot {kept.z}\\), \\({kept.r}x\\), \\({kept.half}^2\\), \\(3{kept.half}\\), \\({kept.fact}^2\\), \\({kept.mono}^3\\)", {}, kept),
+    "\\(4 + (-3)\\), \\((-3)^2\\), \\(x\\), \\(2 \\cdot (3 + 2i)\\), \\((2 + \\sqrt{3})x\\), \\(\\left(\\frac{1}{2}\\right)^2\\), \\(3\\left(\\frac{1}{2}\\right)\\), \\(((x + 2)(x - 2))^2\\), \\((2x)^3\\)");
+  // A point, an equation and anything else that is not one number or one expression is written as it is.
+  assert.equal(filled("\\(P{kept.pt}\\), \\({kept.eq}\\)", {}, kept), "\\(P(-1, 2)\\), \\(y = 2x - 1\\)");
+});
+test("a 0 written in front of a letter prints a term that is not there, and is reported", () => {
+  const zero = { id: "p1", level: "practice", text: { en: "Solve \\({given.a}x^2 + {given.b}x + {given.c} = 0\\)." }, given: { a: 1, b: 0, c: -4 }, check: "return P(given.a, given.b, given.c).roots();", answer: "-2, 2" };
+  const result = ok(zero);
+  assert.equal(result.ok, false);
+  assert.deepEqual(result.notes, ["{given.b} is written in front of a letter or a bracket, and it is 0, so it prints a term that is not there, such as 0x. Leave that term out of what is written, or use another number."]);
+  assert.ok(ok({ ...zero, given: { a: 1, b: 3, c: -4 }, answer: "-4, 1" }).ok);
+  // A 0 that stands alone is a number like any other.
+  assert.ok(ok({ ...zero, text: { en: "Solve \\({given.a}x^2 + {given.c} = {given.b}\\)." } }).ok);
+  const kept = ok({ ...zero, given: { a: 1, b: 2, c: -8 }, answer: "-4, 2", check: 'keep("none", F(given.b - 2)); return P(given.a, given.b, given.c).roots();', solution: { en: ["\\({kept.none}x\\)"] } });
+  assert.match(kept.notes.join(" "), /\{kept\.none\} is written in front of a letter or a bracket, and it is 0/);
 });
 
 /* ---------- answers with a letter, a root or π in them ---------- */
@@ -422,7 +505,7 @@ test("an expression is worked out with its letters and written one way: like ter
   assert.equal(K.P(1, -5, 6).degree(), 2);
   assert.equal(String(K.P("x").div(K.P("x"))), "1");
   assert.throws(() => K.P("xy"), /one letter at a time/);
-  assert.throws(() => K.P("x").mul(K.root(2)), /not a root or π/);
+  assert.equal(String(K.P("x").mul(K.root(2))), "\\sqrt{2}x");
 });
 
 test("a letter that drops out leaves a plain number", () => {

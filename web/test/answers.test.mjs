@@ -193,7 +193,8 @@ test("it has a value, a top and a bottom, and a derivative", () => {
   assert.equal(worked('var x = P("x"); return x.div(x.add(1)).pow(-2);'), "\\frac{x^2 + 2x + 1}{x^2}");
   assert.match(value('var x = P("x"), y = P("y"); return x.div(y).derivative();').error, /This has the letters x and y: say which one to take the derivative in, as \.derivative\("x"\)/);
   assert.match(value('var x = P("x"); return x.div(x.sub(x));').error, /divides by zero/);
-  assert.match(value('var x = P("x"); return x.div(x.add(1)).add(root(2));').error, /not a root or π/);
+  // A root or π is a number like any other beside a letter.
+  assert.equal(worked('var x = P("x"); return x.div(x.add(1)).add(root(2));'), "\\frac{x + \\sqrt{2}x + \\sqrt{2}}{x + 1}");
 });
 test("an equation is solved for a letter that is under a fraction or has letters beside it", () => {
   // The inverse of f(x) = (3x − 2)/(x + 4): swap the letters and solve for y.
@@ -677,7 +678,12 @@ test("±, a degree sign and π over a number typed plainly are typeset", () => {
   assert.equal(K.plainMath("30^\\circ + 360^\\circ k"), "30° + 360°k");
   assert.equal(K.plainMath("\\frac{1}{2} + \\frac{5}{2}i"), "1/2 + 5/2 i");
   assert.equal(K.plainMath("-\\frac{1}{2} \\pm \\frac{\\sqrt{3}}{2}i"), "-1/2 ± √3/2 i");
-  assert.equal(K.plainMath("\\frac{\\pi}{6} + 2\\pi k, k \\in \\mathbb{Z}"), "π/6 + 2π k, k ∈ ℤ");
+  assert.equal(K.plainMath("\\frac{\\pi}{6} + 2\\pi k, k \\in \\mathbb{Z}"), "π/6 + 2πk, k ∈ ℤ");
+  // A Greek letter is its own mark, with no space left where its name ended.
+  assert.equal(K.plainMath("\\frac{1}{2}r^2\\theta"), "1/2 r^2θ");
+  assert.equal(K.plainMath("\\Delta x = \\frac{s}{\\theta}"), "Δx = s/θ");
+  assert.equal(K.plainMath("4\\pi x^2"), "4πx^2");
+  assert.equal(K.plainMath("\\pi \\approx 3.14"), "π ≈ 3.14");
 });
 
 /* ---------- polynomials: dividing, repeated roots, parts, turning points, limits, and how one is stated ---------- */
@@ -894,8 +900,12 @@ test("a polynomial is factored over the reals and over the complex numbers", () 
   assert.equal(over("P(1, 0, 0, 0, -1)", "complex"), "(x + 1)(x - 1)(x + i)(x - i)");
   assert.equal(over("P(1, 0, 0, -8)", "complex"), "(x - 2)(x + 1 + i\\sqrt{3})(x + 1 - i\\sqrt{3})");
   assert.equal(over("P(2, 0, 0, 0, -8)", "complex"), "2(x + \\sqrt{2})(x - \\sqrt{2})(x + i\\sqrt{2})(x - i\\sqrt{2})");
-  // A factor that would have a root beside the letter is refused, and so is one whose roots are not written with roots.
-  assert.match(value('return P(1, 0, 0, 0, 1).factored("reals");').error, /Cannot factor x\^4 \+ 1 over the reals here: a factor of it has a root beside the letter/);
+  // A factor that never comes to zero has a root beside the letter where its numbers call for one.
+  assert.equal(over("P(1, 0, 0, 0, 1)", "reals"), "(x^2 - \\sqrt{2}x + 1)(x^2 + \\sqrt{2}x + 1)");
+  assert.equal(over("P(1, 0, 0, -2)", "reals"), "(x - \\sqrt[3]{2})(x^2 + \\sqrt[3]{2}x + \\sqrt[3]{4})");
+  assert.equal(over("P(2, 0, 0, 0, 2)", "reals"), "2(x^2 - \\sqrt{2}x + 1)(x^2 + \\sqrt{2}x + 1)");
+  assert.equal(over("P(1, 0, 0, 0, 0, 0, 1)", "reals"), "(x^2 + 1)(x^2 - \\sqrt{3}x + 1)(x^2 + \\sqrt{3}x + 1)");
+  // One whose roots are not written with roots is refused.
   assert.match(value('return P(1, 0, -3, 1).factored("reals");').error, /Cannot factor x\^3 - 3x \+ 1 over the reals here: its roots are not written with roots/);
   assert.match(value('var x = P("x"), y = P("y"); return x.pow(2).sub(y.pow(2).mul(2)).factored("reals");').error, /takes a polynomial in one letter, and this has x and y/);
   // Stated with the brackets in any order, the letter first or last in each, and the number written out.
@@ -908,6 +918,14 @@ test("a polynomial is factored over the reals and over the complex numbers", () 
   const complex = { words: "x^3 - 8 over the complex numbers", given: { c: 8 }, check: 'return P(1, 0, 0, -given.c).factored("complex");' };
   mathStates(complex, [["(x - 2)(x + 1 + i\\sqrt{3})(x + 1 - i\\sqrt{3})", "math"], ["(x + 1 - \\sqrt{3}i)(x - 2)(x + 1 + \\sqrt{3}i)", "math"]],
     [["(x - 2)(x^2 + 2x + 4)", "math"], ["(x - 2)(x - 1 + i\\sqrt{3})(x - 1 - i\\sqrt{3})", "math"], ["(x - 2)(x + 1 + i\\sqrt{3})^2", "math"]]);
+  // A factor with a root beside its letter is stated with the number as it is usually written, in front of the letter.
+  const fourth = { words: "x^4 + 1 over the reals", given: { c: 1 }, check: 'return P("x").pow(4).add(given.c).factored("reals");' };
+  mathStates(fourth, [["(x^2 - \\sqrt{2}x + 1)(x^2 + \\sqrt{2}x + 1)", "math"], ["(x^2 + x\\sqrt{2} + 1)(1 - \\sqrt{2}x + x^2)", "math"]],
+    [["x^4 + 1", "math"], ["(x^2 + 1)^2", "math"], ["(x^2 - \\sqrt{2}x + 1)^2", "math"], ["(x^2 - 2x + 1)(x^2 + 2x + 1)", "math"], ["(x^2 + i)(x^2 - i)", "math"]]);
+  const fifth = { words: "x^5 - 1 over the reals", given: { n: 5, c: 1 }, check: 'return P("x").pow(given.n).sub(given.c).factored("reals");' };
+  mathStates(fifth, [["(x - 1)\\left(x^2 + \\frac{1 - \\sqrt{5}}{2}x + 1\\right)\\left(x^2 + \\frac{1 + \\sqrt{5}}{2}x + 1\\right)", "math"],
+    ["(x - 1)(x^2 + \\frac{1}{2}x - \\frac{\\sqrt{5}}{2}x + 1)(x^2 + \\frac{1}{2}x + \\frac{\\sqrt{5}}{2}x + 1)", "math"], ["(x^2 + \\frac{(1 + \\sqrt{5})x}{2} + 1)(x - 1)(x^2 + \\frac{1 - \\sqrt{5}}{2}x + 1)", "math"]],
+    [["(x - 1)(x^4 + x^3 + x^2 + x + 1)", "math"], ["(x - 1)(x^2 + \\frac{1 + \\sqrt{5}}{2}x + 1)^2", "math"], ["(x - 1)\\left(x^2 + \\frac{2 - 2\\sqrt{5}}{4}x + 1\\right)\\left(x^2 + \\frac{1 + \\sqrt{5}}{2}x + 1\\right)", "math"]]);
   const mixed = { words: "x^4 - 4 over the reals", given: { c: 4 }, check: 'return P(1, 0, 0, 0, -given.c).factored("reals");' };
   mathStates(mixed, [["(x^2 + 2)(x - \\sqrt{2})(x + \\sqrt{2})", "math"]], [["(x^2 - 2)(x^2 + 2)", "math"], ["(x - \\sqrt{2})(x + \\sqrt{2})(x - i\\sqrt{2})(x + i\\sqrt{2})", "math"]]);
 });
@@ -939,12 +957,13 @@ test("a product is put together from polynomials and from numbers with a root or
   assert.equal(worked('return P(1, 0, 0, -2).as(Product(Difference("x", root(2, 3)), Sum(Power("x", 2), Product(root(2, 3), "x"), Power(root(2, 3), 2))));'),
     "(x - \\sqrt[3]{2})(x^{2} + \\sqrt[3]{2}x + \\sqrt[3]{2}^{2})");
   assert.match(value('return P(1, 0, -12).as(Product(Sum("x", root(12)), Difference("x", root(3))));').error,
-    /\(x \+ 2\\sqrt\{3\}\)\(x - \\sqrt\{3\}\) is not x\^2 - 12 written another way: at x = 0 it comes to -6, and x\^2 - 12 to -12/);
+    /\(x \+ 2\\sqrt\{3\}\)\(x - \\sqrt\{3\}\) is not x\^2 - 12 written another way: it comes to x\^2 \+ \\sqrt\{3\}x - 6/);
   assert.match(value('return P(1, 6, 13).as(Product(Difference("x", Complex(-3, 2)), Difference("x", Complex(3, -2))));').error, /at x = 0 it comes to -5 \+ 12i, and x\^2 \+ 6x \+ 13 to 13/);
   // A form of a higher degree that agrees with the polynomial at its first places is still told apart.
-  assert.match(value('return P(1, 0, -2).as(Product(Sum("x", root(2)), Difference("x", root(2)), Sum(Product("x", Sum("x", -1), Sum("x", -2)), 1)));').error, /at x = 3 it comes to 49, and x\^2 - 2 to 7/);
-  assert.match(value('var x = P("x"), y = P("y"); return x.pow(2).sub(y.pow(2).mul(2)).as(Product(Sum("x", Product(root(2), "y")), Difference("x", Product(root(2), "y"))));').error,
-    /as sets a form with a root or i in it beside a polynomial in one letter/);
+  assert.match(value('return P(1, 0, -2).as(Product(Sum("x", root(2)), Difference("x", root(2)), Sum(Product("x", Sum("x", -1), Sum("x", -2)), 1)));').error, /it comes to x\^5 - 3x\^4 \+ 7x\^2 - 4x - 2/);
+  // With a root beside a letter the form is multiplied out like any other, in any number of letters.
+  assert.equal(worked('var x = P("x"), y = P("y"); return x.pow(2).sub(y.pow(2).mul(2)).as(Product(Sum("x", Product(root(2), "y")), Difference("x", Product(root(2), "y"))));'),
+    "(x + \\sqrt{2}y)(x - \\sqrt{2}y)");
   // After π a letter is set apart, so the two are not read as one name.
   assert.equal(worked("return Product(PI, P(1, 0, 0));"), "\\pi x^{2}");
 });
@@ -1775,6 +1794,185 @@ test("a problem can give a list of numbers, each of them stated", () => {
   // 72 and 105 side by side are two numbers, and not 72,105.
   assert.equal(run({ ...laps, words: "Some times.", check: "return Data(given.times).max() - 105 + 105;", answer: "105" }), "ok");
   assert.equal(run({ ...laps, words: "Some times.", check: "return Data(given.times).max() - 72105 + 72105;", answer: "105" }), "look");
+});
+
+/* ---------- a root or π beside a letter ---------- */
+
+const LETTERS = 'var x = P("x"), y = P("y"), r = P("r"), s = P("s"), h = P("h"); ';
+test("a polynomial takes a root or π as the number in front of a letter", () => {
+  const made = (code) => worked(LETTERS + "return " + code + ";");
+  assert.equal(made("x.pow(2).mul(4).mul(PI)"), "4\\pi x^2");
+  assert.equal(made("s.pow(2).mul(root(3)).div(4)"), "\\frac{\\sqrt{3}}{4}s^2");
+  assert.equal(made("x.mul(root(2)).mul(3)"), "3\\sqrt{2}x");
+  assert.equal(made("r.pow(3).mul(PI).mul(F(4, 3))"), "\\frac{4\\pi}{3}r^3");
+  assert.equal(made("PI.mul(r.pow(2))"), "\\pi r^2");
+  assert.equal(made("root(2).mul(x).add(root(8).mul(x))"), "3\\sqrt{2}x");
+  // It is worked with exactly: a root times itself is a whole number again.
+  assert.equal(made("x.mul(root(2)).pow(2)"), "2x^2");
+  assert.equal(made("x.add(root(2)).mul(x.sub(root(2)))"), "x^2 - 2");
+  assert.equal(made("x.add(root(3)).pow(2)"), "x^2 + 2\\sqrt{3}x + 3");
+  assert.equal(made("r.pow(2).mul(PI).at({ r: 3 })"), "9\\pi");
+  assert.equal(made("x.pow(2).mul(PI).sub(x.mul(4)).at(PI)"), "\\pi^3 - 4\\pi");
+  assert.equal(made("r.pow(2).mul(PI).derivative()"), "2\\pi r");
+  assert.equal(made("r.pow(3).mul(PI).mul(F(4, 3)).derivative()"), "4\\pi r^2");
+  assert.equal(made("r.pow(2).mul(PI).integral(0, 3)"), "9\\pi");
+  assert.equal(made("x.mul(PI).add(root(2)).degree()"), "1");
+  assert.equal(made("x.mul(PI).add(root(2)).coef(1)"), "\\pi");
+  assert.equal(made("x.mul(PI).add(root(2)).leading()"), "\\pi");
+  // A number of several terms is written one term at a time, and each is a term of the polynomial.
+  assert.equal(made("r.mul(2).add(r.mul(PI))"), "2r + \\pi r");
+  assert.equal(made("r.mul(2).add(r.mul(PI)).termCount()"), "2");
+  assert.equal(made("r.mul(2).add(r.mul(PI)).name()"), "linear binomial");
+  assert.equal(String(K.P("x").mul(K.PI).add(K.root(2))), "\\pi x + \\sqrt{2}");
+});
+test("an answer with a root or π beside a letter is stated in its usual writings, and in simplest form", () => {
+  const sphere = { words: "a sphere of radius r, 4/3", given: { n: 4, d: 3 }, check: 'return P("r").pow(3).mul(PI).mul(F(given.n, given.d));' };
+  mathStates(sphere, [["\\frac{4\\pi}{3}r^3", "math"], ["\\frac{4}{3}\\pi r^3", "math"], ["\\frac{4\\pi r^3}{3}", "math"], ["\\frac{4}{3}πr^3", "math"]],
+    [["\\frac{8\\pi r^3}{6}", "math"], ["\\frac{4}{3}r^3", "math"], ["4\\pi r^3", "math"], ["4.19r^3", "math"], ["\\frac{4\\pi}{3}r^2", "math"]]);
+  const triangle = { words: "an equilateral triangle of side s, 3 and 4", given: { n: 3, d: 4 }, check: 'return P("s").pow(2).mul(root(given.n)).div(given.d);' };
+  mathStates(triangle, [["\\frac{\\sqrt{3}}{4}s^2", "math"], ["\\frac{\\sqrt{3}s^2}{4}", "math"], ["\\frac{s^2\\sqrt{3}}{4}", "math"], ["\\frac{√3}{4}s^2", "math"]],
+    [["\\frac{\\sqrt{3}}{4}s", "math"], ["\\frac{3}{4}s^2", "math"], ["\\frac{\\sqrt{12}}{8}s^2", "math"], ["0.43s^2", "math"]]);
+  const side = { words: "3 and 18", given: { n: 18 }, check: 'return P("x").mul(root(given.n));' };
+  mathStates(side, [["3\\sqrt{2}x", "math"], ["3x\\sqrt{2}", "math"], ["3√2x", "math"]], [["\\sqrt{18}x", "math"], ["3\\sqrt{2}", "math"], ["4.24x", "math"], ["3\\sqrt{3}x", "math"]]);
+  const around = { words: "half a circle of radius r and its 2 radii", given: { k: 2 }, check: 'var r = P("r"); return r.mul(given.k).add(r.mul(PI));' };
+  mathStates(around, [["2r + \\pi r", "math"], ["\\pi r + 2r", "math"], ["(2 + \\pi)r", "math"], ["r(\\pi + 2)", "math"]], [["2\\pi r", "math"], ["2r + \\pi", "math"], ["5.14r", "math"]]);
+  const expanded = { words: "(x + √5)(x - √5), 5", given: { n: 5 }, check: 'var x = P("x"); return x.add(root(given.n)).mul(x.sub(root(given.n)));' };
+  mathStates(expanded, [["x^2 - 5", "math"]], [["x^2 + 5", "math"], ["x^2 - \\sqrt{5}", "math"], ["(x + \\sqrt{5})(x - \\sqrt{5})", "math"]]);
+  const square = { words: "(x + √3)^2, 3", given: { n: 3 }, check: 'return P("x").add(root(given.n)).pow(2);' };
+  mathStates(square, [["x^2 + 2\\sqrt{3}x + 3", "math"], ["3 + 2\\sqrt{3}x + x^2", "math"], ["x^2 + 2x\\sqrt{3} + 3", "math"]], [["x^2 + 3", "math"], ["x^2 + \\sqrt{12}x + 3", "math"], ["x^2 + 2\\sqrt{3} + 3", "math"]]);
+});
+test("one polynomial over another is in lowest terms with a root or π in it", () => {
+  const made = (code) => worked(LETTERS + "return " + code + ";");
+  assert.equal(made('P("C").div(PI.mul(2))'), "\\frac{C}{2\\pi}");
+  assert.equal(made("r.mul(2).mul(PI).div(r.pow(2).mul(PI))"), "\\frac{2}{r}");
+  assert.equal(made("x.pow(2).sub(2).div(x.sub(root(2)))"), "x + \\sqrt{2}");
+  assert.equal(made("x.mul(root(2)).div(y.mul(2))"), "\\frac{\\sqrt{2}x}{2y}");
+  assert.equal(made("x.div(y.mul(root(2)))"), "\\frac{\\sqrt{2}x}{2y}");
+  assert.equal(made("x.div(PI.add(1))"), "\\frac{x}{1 + \\pi}");
+  assert.equal(made('Equation(P("V"), r.pow(2).mul(h).mul(PI)).solvedFor("h")'), "h = \\frac{V}{\\pi r^2}");
+  assert.equal(made('Equation(P("C"), r.mul(2).mul(PI)).solvedFor("r")'), "r = \\frac{C}{2\\pi}");
+  assert.equal(made('Equation(P("V"), r.pow(2).mul(h).mul(PI).div(3)).solvedFor("h")'), "h = \\frac{3V}{\\pi r^2}");
+  // The same quotient however it is built.
+  assert.equal(made("x.mul(PI).add(PI).div(x.pow(2).sub(1).mul(PI))"), made("P(1).div(x.sub(1))"));
+  const height = { words: "V = πr^2h, solved for h, 2", given: { p: 2 }, check: 'var r = P("r"), h = P("h"); return Equation(P("V"), r.pow(given.p).mul(h).mul(PI)).solvedFor("h");' };
+  mathStates(height, [["h = \\frac{V}{\\pi r^2}", "math"], ["\\frac{V}{\\pi r^2} = h", "math"], ["h = \\frac{V}{r^2\\pi}", "math"]],
+    [["h = \\frac{V}{\\pi r}", "math"], ["h = \\frac{V}{r^2}", "math"], ["h = V\\pi r^2", "math"]]);
+  const radius = { words: "C = 2πr, solved for r, 2", given: { k: 2 }, check: 'return Equation(P("C"), P("r").mul(given.k).mul(PI)).solvedFor("r");' };
+  mathStates(radius, [["r = \\frac{C}{2\\pi}", "math"], ["r = \\frac{1}{2\\pi}C", "math"]], [["r = \\frac{C}{\\pi}", "math"], ["r = \\frac{C}{2}", "math"], ["r = 2\\pi C", "math"]]);
+  const cleared = { words: "x over √2 y, 2", given: { n: 2 }, check: 'return P("x").div(P("y").mul(root(given.n)));' };
+  mathStates(cleared, [["\\frac{\\sqrt{2}x}{2y}", "math"], ["\\frac{x\\sqrt{2}}{2y}", "math"]], [["\\frac{x}{\\sqrt{2}y}", "math"], ["\\frac{2\\sqrt{2}x}{4y}", "math"], ["\\frac{\\sqrt{2}x}{y}", "math"]]);
+});
+test("a number with a root or π that every term holds is factored out in front", () => {
+  const made = (code) => worked(LETTERS + "return " + code + ";");
+  assert.equal(made("r.pow(2).mul(PI).mul(2).add(r.mul(h).mul(PI).mul(2)).factored()"), "2\\pi r(h + r)");
+  assert.equal(made('P("R").pow(2).mul(PI).sub(r.pow(2).mul(PI)).factored()'), "\\pi(R + r)(R - r)");
+  assert.equal(made("r.mul(2).add(r.mul(PI)).factored()"), "(2 + \\pi)r");
+  assert.equal(made("x.mul(PI).mul(2).add(4).factored()"), "2(\\pi x + 2)");
+  assert.equal(made('P("a").pow(2).sub(P("b").pow(2)).mul(root(3)).div(4).factored()'), "\\frac{\\sqrt{3}}{4}(a + b)(a - b)");
+  assert.equal(made('x.pow(2).mul(PI).mul(6).add(x.mul(PI).mul(9)).factored("gcf")'), "3\\pi x(2x + 3)");
+  // What is left with a root or π beside a letter, and is not plainly prime, is refused.
+  assert.match(value(LETTERS + "return x.pow(2).mul(PI).add(x.mul(root(2))).add(1).factored();").error,
+    /Cannot factor \\pi x\^2 \+ \\sqrt\{2\}x \+ 1 completely here: it has a root or π beside a letter, and that is worked out in whole numbers and fractions\. factored\("gcf"\) takes out what its terms share\./);
+  const can = { words: "2πr^2 + 2πrh, 2", given: { k: 2 }, check: 'var r = P("r"), h = P("h"); return r.pow(2).mul(PI).mul(given.k).add(r.mul(h).mul(PI).mul(given.k)).factored();' };
+  mathStates(can, [["2\\pi r(h + r)", "math"], ["2\\pi r(r + h)", "math"], ["2πr(r + h)", "math"]], [["2\\pi(r^2 + rh)", "math"], ["\\pi r(2h + 2r)", "math"], ["2r(h + r)", "math"], ["2\\pi r(h - r)", "math"]]);
+  const ring = { words: "πR^2 - πr^2, 2", given: { p: 2 }, check: 'return P("R").pow(given.p).mul(PI).sub(P("r").pow(given.p).mul(PI)).factored();' };
+  mathStates(ring, [["\\pi(R + r)(R - r)", "math"], ["\\pi(R - r)(R + r)", "math"]], [["\\pi(R^2 - r^2)", "math"], ["(R + r)(R - r)", "math"], ["\\pi(R - r)^2", "math"]]);
+});
+test("the roots of a polynomial with a root or π in it are found to degree 2", () => {
+  const made = (code) => worked(LETTERS + "return " + code + ";");
+  assert.equal(made("x.pow(2).sub(4).mul(PI).roots()"), "-2, 2");
+  assert.equal(made("x.mul(root(3)).sub(6).roots()"), "2\\sqrt{3}");
+  assert.equal(made("x.pow(2).mul(root(2)).sub(x.mul(3)).add(root(2)).roots()"), "\\frac{\\sqrt{2}}{2}, \\sqrt{2}");
+  assert.equal(made("r.pow(2).mul(PI).sub(50).roots()"), "\\frac{-5\\sqrt{2}}{\\sqrt{\\pi}}, \\frac{5\\sqrt{2}}{\\sqrt{\\pi}}");
+  assert.equal(made('x.pow(2).sub(4).mul(PI).where("<", 0)'), "-2 < x < 2");
+  assert.equal(made('x.mul(root(2)).sub(4).where("<=", 0)'), "x \\le 2\\sqrt{2}");
+  assert.match(value(LETTERS + "return x.pow(3).mul(PI).sub(1).roots();").error, /Cannot find the roots of \\pi x\^3 - 1 here: that is worked out in whole numbers and fractions, and this has a root or π beside a letter\./);
+  const disc = { words: "a disc of area 50, π", given: { area: 50 }, check: 'return P("r").pow(2).mul(PI).sub(given.area).roots()[1];' };
+  mathStates(disc, [["\\frac{5\\sqrt{2}}{\\sqrt{\\pi}}", "math"], ["\\frac{5\\sqrt{2\\pi}}{\\pi}", "math"]], [["\\frac{50}{\\pi}", "math"], ["\\frac{5\\sqrt{2}}{\\pi}", "math"], ["3.99", "math"]]);
+});
+test("work done in whole numbers and fractions refuses a root or π beside a letter by name", () => {
+  const refused = (code, doing) => assert.match(value(LETTERS + "return " + code + ";").error,
+    new RegExp("Cannot " + doing + " .* here: that is worked out in whole numbers and fractions, and this has a root or π beside a letter\\."), code);
+  refused("x.pow(2).mul(PI).sub(4).turningPoints()", "find the turning points of");
+  refused("x.pow(2).mul(PI).sub(4).vertex()", "find the vertex of");
+  refused("x.pow(2).mul(PI).sub(4).quotient(x.sub(1))", "divide");
+  refused("x.pow(2).mul(PI).sub(4).multiplicity(2)", "count a root of");
+  refused("limit(x.pow(2).mul(PI).sub(4).div(x.sub(1)), 1)", "take the limit of");
+  refused("asymptotes(x.mul(PI).div(x.sub(2)))", "find the asymptotes of");
+  // A root or π read as a fraction says so, and does not pass for one.
+  assert.throws(() => K.root(2).n, /This takes a whole number or a fraction, and \\sqrt\{2\} is neither\./);
+  assert.throws(() => K.PI.mul(2).d, /This takes a whole number or a fraction, and 2\\pi is neither\./);
+  assert.throws(() => K.root(2).add(K.PI).n, /This takes a whole number or a fraction, and \\sqrt\{2\} \+ \\pi is neither\./);
+});
+test("a line and an equation take a root or π among their numbers", () => {
+  assert.equal(worked("return Line(Point(0, 0), Point(1, root(3)));"), "y = \\sqrt{3}x");
+  assert.equal(worked("return Line(Point(0, 2), root(2));"), "y = \\sqrt{2}x + 2");
+  assert.equal(worked('return Equation(P("y"), P(1, 0, -4).mul(PI)).solvedFor("y");'), "y = \\pi x^2 - 4\\pi");
+  assert.equal(worked('return Equation(P("y").mul(root(2)), P("x").mul(2)).solvedFor("y");'), "y = \\sqrt{2}x");
+  // An asymptote stands where the bottom is zero, a root as well as a fraction.
+  assert.equal(worked("return asymptotes(P(1).div(P(1, 0, -2)));"), "x = -\\sqrt{2}, x = \\sqrt{2}, y = 0");
+  assert.equal(worked("return asymptotes(P(1, 0, 0, 0).div(P(1, -2, -1)));"), "x = 1 - \\sqrt{2}, x = 1 + \\sqrt{2}, y = x + 2");
+  assert.equal(worked("return asymptotes(P(1).div(P(1, 0, 0, -2)));"), "x = \\sqrt[3]{2}, y = 0");
+  const walls = { words: "1 over x^2 - 2", given: { c: 2 }, check: "return asymptotes(P(1).div(P(1, 0, -given.c)));" };
+  mathStates(walls, [["x = -\\sqrt{2}, x = \\sqrt{2}, y = 0", "math"], ["y = 0, x = \\sqrt{2}, x = -\\sqrt{2}", "math"], ["x = \\pm\\sqrt{2}, y = 0", "math"]],
+    [["x = \\sqrt{2}, y = 0", "math"], ["x = 2, x = -2, y = 0", "math"], ["x = 1.41, x = -1.41, y = 0", "math"], ["x = -\\sqrt{2}, x = \\sqrt{2}", "math"]]);
+  const slope = { words: "through the origin at 60 degrees, 3", given: { n: 3 }, check: "return Line(Point(0, 0), root(given.n));" };
+  mathStates(slope, [["y = \\sqrt{3}x", "math"], ["y = x\\sqrt{3}", "math"]], [["y = 3x", "math"], ["y = \\sqrt{3}", "math"], ["y = 1.73x", "math"]]);
+});
+
+/* ---------- Greek letters and letters with a number below ---------- */
+
+test("a Greek letter is a letter, typed with a backslash or as itself", () => {
+  assert.equal(worked('return P("\\\\theta").mul(P("r"));'), "r\\theta");
+  assert.equal(worked('return P("θ").mul(P("r").pow(2)).div(2);'), "\\frac{1}{2}r^2\\theta");
+  assert.equal(worked('return P("\\\\mu").add(P("\\\\sigma").mul(2));'), "\\mu + 2\\sigma");
+  assert.equal(worked('return P("\\\\alpha").add(P("\\\\beta")).pow(2);'), "\\alpha^2 + 2\\alpha\\beta + \\beta^2");
+  assert.equal(worked('return P("\\\\omega").mul(P("t")).add(P("\\\\phi"));'), "t\\omega + \\phi");
+  // The two ways a letter is drawn are one letter.
+  assert.equal(worked('return P("\\\\varphi").add(P("\\\\phi")).add(P("φ"));'), "3\\phi");
+  assert.equal(worked('return P("\\\\vartheta").sub(P("θ"));'), "0");
+  // Δ is written first, as in Δx.
+  assert.equal(worked('return P("x").mul(P("\\\\Delta")).mul(2);'), "2\\Delta x");
+  assert.equal(worked('return Equation(P("s"), P("r").mul(P("θ"))).solvedFor("θ");'), "\\theta = \\frac{s}{r}");
+  assert.equal(worked('return Equation(P("v"), P("f").mul(P("\\\\lambda"))).solvedFor("\\\\lambda");'), "\\lambda = \\frac{v}{f}");
+  assert.equal(worked('return P("r").mul(P("θ")).at({ r: 3, "θ": PI.div(2) });'), "\\frac{3\\pi}{2}");
+  assert.equal(worked('return P("r").mul(P("\\\\theta")).at({ r: 3, "\\\\theta": 2 });'), "6");
+  assert.equal(worked('return Sum("\\\\theta", 1);'), "\\theta + 1");
+  // An interval and an inequality are in one as in any letter.
+  const turn = { words: "from 0 up to 2π", given: { a: 0, b: 2 }, check: 'return Interval(given.a, PI.mul(given.b), "[)").of("\\\\theta");' };
+  mathStates(turn, [["0 \\le \\theta < 2\\pi", "math"], ["0 \\le θ < 2π", "math"]], [["0 \\le x < 2\\pi", "math"], ["0 < \\theta < 2\\pi", "math"], ["\\theta < 2\\pi", "math"]]);
+  assert.equal(worked('return P("θ").sub(PI.mul(2)).where("<", 0);'), "\\theta < 2\\pi");
+  // π is the number, and a name without its backslash is no letter.
+  assert.match(value('return P("\\\\pi");').error, /π is the number PI and not a letter: P\("r"\)\.pow\(2\)\.mul\(PI\) is πr\^2\./);
+  assert.match(value('return P("π");').error, /π is the number PI and not a letter/);
+  assert.match(value('return P("theta");').error, /A Greek letter is written with a backslash or as itself: P\("\\\\theta"\)\./);
+  assert.match(value('return P("\\\\Delta x");').error, /P takes one letter at a time/);
+  // With one backslash the name does not reach the letter: "\theta" is a tab and then heta, and "\nu" a new line and u.
+  for (const lost of ['P("\\theta")', 'P("\\nu")', 'P("\\rho").mul(2)', 'P("r").at({ "\\theta": 2 })', 'Equation(P("s"), P("r").mul(P("θ"))).solvedFor("\\theta")']) {
+    assert.match(value("return " + lost + ";").error, /A backslash in a check is written twice, so that it reaches the letter: P\("\\\\theta"\), or the letter itself, P\("θ"\)\./, lost);
+  }
+  assert.match(value('return P("\\xi");').error, /escape sequence\. A backslash in a check is written twice: P\("\\\\xi"\)\./);
+  const arc = { words: "an arc of radius r and angle θ", given: { p: 1 }, check: 'return P("r").mul(P("\\\\theta").pow(given.p));' };
+  mathStates(arc, [["r\\theta", "math"], ["\\theta r", "math"], ["rθ", "math"], ["r\\vartheta", "math"]], [["r + \\theta", "math"], ["r\\phi", "math"], ["r", "math"], ["r\\theta^2", "math"]]);
+  const sector = { words: "a sector of radius r and angle θ, 2", given: { d: 2 }, check: 'return P("r").pow(2).mul(P("θ")).div(given.d);' };
+  mathStates(sector, [["\\frac{1}{2}r^2\\theta", "math"], ["\\frac{r^2\\theta}{2}", "math"], ["\\frac{\\theta r^2}{2}", "math"], ["0.5r^2θ", "math"]], [["\\frac{1}{2}r\\theta", "math"], ["r^2\\theta", "math"], ["\\frac{1}{2}r^2", "math"]]);
+  const angle = { words: "s = rθ, solved for θ", given: { p: 1 }, check: 'return Equation(P("s"), P("r").pow(given.p).mul(P("θ"))).solvedFor("θ");' };
+  mathStates(angle, [["\\theta = \\frac{s}{r}", "math"], ["θ = s/r", "math"], ["\\frac{s}{r} = \\theta", "math"]], [["\\theta = \\frac{r}{s}", "math"], ["\\theta = sr", "math"], ["\\phi = \\frac{s}{r}", "math"]]);
+});
+test("a letter with a number or a letter below it is its own letter", () => {
+  assert.equal(worked('return P("x_1").add(P("x_2")).div(2);'), "\\frac{1}{2}x_1 + \\frac{1}{2}x_2");
+  assert.equal(worked('return P("x_1").sub(P("x_1"));'), "0");
+  assert.equal(worked('return P("x_1").sub(P("x"));'), "-x + x_1");
+  assert.equal(worked('return P("y").sub(P("y_1")).div(P("x").sub(P("x_1")));'), "\\frac{y - y_1}{x - x_1}");
+  assert.equal(worked('return P("v_0").mul(P("t")).add(P("a").mul(P("t").pow(2)).div(2));'), "\\frac{1}{2}at^2 + tv_0");
+  assert.equal(worked('return Power("x_1", 2);'), "x_1^{2}");
+  assert.equal(worked('return P("\\\\theta_0").add(P("\\\\omega").mul(P("t")));'), "t\\omega + \\theta_0");
+  const speed = { words: "v = v_0 + at, solved for a", given: { p: 1 }, check: 'var t = P("t"); return Equation(P("v"), P("v_0").add(P("a").mul(t.pow(given.p)))).solvedFor("a");' };
+  mathStates(speed, [["a = \\frac{v - v_0}{t}", "math"], ["a = \\frac{-v_0 + v}{t}", "math"], ["\\frac{v - v_0}{t} = a", "math"]], [["a = \\frac{v + v_0}{t}", "math"], ["a = \\frac{v - v_1}{t}", "math"], ["a = \\frac{v - v}{t}", "math"], ["a = v - v_0", "math"]]);
+  const middle = { words: "the midpoint of x_1 and x_2, 2", given: { d: 2 }, check: 'return P("x_1").add(P("x_2")).div(given.d);' };
+  mathStates(middle, [["\\frac{x_1 + x_2}{2}", "math"], ["\\frac{1}{2}x_1 + \\frac{1}{2}x_2", "math"], ["\\frac{x_{1} + x_{2}}{2}", "math"], ["\\frac{x_2 + x_1}{2}", "math"]], [["\\frac{x_1 - x_2}{2}", "math"], ["x_1 + x_2", "math"], ["\\frac{x + x_2}{2}", "math"], ["\\frac{2x_1}{2}", "math"]]);
+  const base = { words: "A = (b_1 + b_2)h/2, solved for h, 2", given: { d: 2 }, check: 'return Equation(P("A"), P("b_1").add(P("b_2")).mul(P("h")).div(given.d)).solvedFor("h");' };
+  mathStates(base, [["h = \\frac{2A}{b_1 + b_2}", "math"], ["h = \\frac{2A}{b_2 + b_1}", "math"]], [["h = \\frac{A}{b_1 + b_2}", "math"], ["h = \\frac{2A}{b_1}", "math"], ["h = \\frac{2A}{b_1b_2}", "math"]]);
 });
 
 /* ---------- how they print ---------- */

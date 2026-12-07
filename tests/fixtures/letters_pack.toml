@@ -1,0 +1,259 @@
+grade = 912
+benchmarks = ["MA.912.AR.1.2", "MA.912.GR.4.5", "MA.912.GR.6.4"]
+
+[title]
+en = "Formulas with π, a root or a Greek letter in them"
+
+[focus]
+en = "Drops π or a root when a formula is scaled or rearranged, and squares only part of what stands in for a letter."
+
+# A polynomial takes π or a root as the number in front of a letter: P("r").pow(2).mul(PI) is πr^2 and
+# P("s").pow(2).mul(root(3)).div(4) is (√3/4)s^2. A Greek letter is a letter, typed "\\theta" or "θ", and so is a
+# letter with a number below it, "x_1". A given written into math prints as the expression reads: a 1 in front of a
+# letter is left out, and a number below zero stands in brackets after a sign and before a power.
+[example]
+answer = 'h = \frac{3V}{\pi r^2}'
+show_as = "math"
+check = 'var r = P("r"), h = P("h"); return Equation(P("V"), r.pow(given.p).mul(h).mul(PI).div(given.d)).solvedFor("h");'
+[example.given]
+p = 2
+d = 3
+[example.text]
+en = 'The volume of a cone is \(V = \frac{1}{{given.d}}\pi r^{given.p}h\). Solve for \(h\).'
+[example.steps]
+en = ['Multiply both sides by 3: \(3V = \pi r^2h\).', 'Divide both sides by \(\pi r^2\), which multiplies \(h\).', 'So \({}\).']
+
+[[problem]]
+id = "sphere"
+level = "practice"
+form = "direct"
+trap = 'return P("r").pow(3).mul(given.k).mul(PI).mul(F(given.n, given.d));'   # cubes the r and not the 3
+answer = '36\pi r^3'
+show_as = "math"
+check = 'return P("r").mul(given.k).pow(3).mul(PI).mul(F(given.n, given.d));'
+[problem.given]
+n = 4
+d = 3
+k = 3
+[problem.text]
+en = 'A sphere of radius \(R\) has volume \(\frac{{given.n}}{{given.d}}\pi R^3\). A ball has radius \({given.k}r\). Write its volume using \(r\).'
+[problem.hints]
+en = ["What goes in place of R?", "Cube all of 3r: the 3 and the r.", "What is 27 times four thirds?"]
+[problem.solution]
+en = ['Put \(3r\) in place of \(R\): \(\frac{4}{3}\pi(3r)^3\).', '\((3r)^3 = 27r^3\), and \(\frac{4}{3} \cdot 27 = 36\).', 'So the volume is \({}\).']
+[problem.work]
+en = "Put 3r in place of R, cube all of it, then multiply the numbers."
+
+[[problem]]
+id = "triangle"
+level = "practice"
+form = "direct"
+trap = 'return P("s").pow(2).mul(given.k).mul(root(given.n)).div(given.d);'   # squares the s and not the 6
+answer = '9\sqrt{3}s^2'
+show_as = "math"
+check = 'return P("s").mul(given.k).pow(2).mul(root(given.n)).div(given.d);'
+[problem.given]
+n = 3
+d = 4
+k = 6
+[problem.text]
+en = 'An equilateral triangle with side \(a\) has area \(\frac{\sqrt{{given.n}}}{{given.d}}a^2\). Write the area of one with side \({given.k}s\).'
+[problem.hints]
+en = ["What goes in place of a?", "Square all of 6s.", "36 over 4 is a whole number."]
+[problem.solution]
+en = ['Put \(6s\) in place of \(a\): \(\frac{\sqrt{3}}{4}(6s)^2\).', '\((6s)^2 = 36s^2\), and \(\frac{36}{4} = 9\).', 'So the area is \({}\).']
+[problem.work]
+en = "Put 6s in place of a, square all of it, then divide by 4."
+
+[[problem]]
+id = "square"
+level = "practice"
+form = "direct"
+trap = 'var x = P("x"); return x.mul(given.a).pow(2).add(root(given.n).mul(given.b).pow(2));'   # squares each part and leaves out the middle term
+answer = 'x^2 + 4\sqrt{3}x + 12'
+show_as = "math"
+check = 'return P("x").mul(given.a).add(root(given.n).mul(given.b)).pow(2);'
+[problem.given]
+a = 1
+b = 2
+n = 3
+[problem.text]
+en = 'Multiply out \(({given.a}x + {given.b}\sqrt{{given.n}})^2\).'
+[problem.hints]
+en = ["A square is the bracket times itself.", "There is a middle term: twice the product of the two parts.", "What is the square of 2 root 3?"]
+[problem.solution]
+en = ['\((x + 2\sqrt{3})^2 = x^2 + 2 \cdot x \cdot 2\sqrt{3} + (2\sqrt{3})^2\).', 'The middle term is \(4\sqrt{3}x\), and \((2\sqrt{3})^2 = 4 \cdot 3 = 12\).', 'So it is \({}\).']
+[problem.work]
+en = "Write the bracket twice and multiply every part by every part."
+
+[[problem]]
+id = "value"
+level = "practice"
+form = "direct"
+trap = 'return F(given.t).pow(2).neg().mul(given.a).add(F(given.k).mul(given.t));'   # reads -3 squared as -9
+answer = "-3"
+check = 'var t = P("\\theta"); keep("square", F(given.t).pow(2).mul(given.a)); keep("product", F(given.k).mul(given.t)); return t.pow(2).mul(given.a).add(t.mul(given.k)).at({ "\\theta": given.t });'
+[problem.given]
+a = 1
+k = 4
+t = -3
+[problem.text]
+en = 'Find the value of \({given.a}\theta^2 + {given.k}\theta\) when \(\theta = {given.t}\).'
+[problem.hints]
+en = ["Write the number in brackets where the letter was.", "A number below zero times itself is above zero.", "Add the two parts."]
+[problem.solution]
+en = ['Put the number in brackets in place of \(\theta\): \({given.t}^2 + {given.k} \cdot {given.t}\).', '\({given.t}^2 = {kept.square}\) and \({given.k} \cdot {given.t} = {kept.product}\).', '\({kept.square} + {kept.product} = {}\).']
+[problem.work]
+en = "Put the number in brackets where the letter was, then work out each part."
+
+[[problem]]
+id = "circle"
+level = "stretch"
+form = "backwards"
+trap = 'return P("C").pow(given.p).div(PI.mul(given.k));'   # squares the C and not the 2π under it
+answer = '\frac{C^2}{4\pi}'
+show_as = "math"
+check = 'var C = P("C"), r = C.div(PI.mul(given.k)); return r.pow(given.p).mul(PI);'
+[problem.given]
+k = 2
+p = 2
+[problem.text]
+en = 'A circle has circumference \(C = {given.k}\pi r\). Write its area, \(\pi r^{given.p}\), using \(C\) and no \(r\).'
+[problem.hints]
+en = ["Solve the circumference formula for r first.", "Put that in place of r, and square all of it.", "One π above cancels one of the two below."]
+[problem.solution]
+en = ['From \(C = 2\pi r\), \(r = \frac{C}{2\pi}\).', 'So the area is \(\pi\left(\frac{C}{2\pi}\right)^2 = \frac{\pi C^2}{4\pi^2}\).', 'One \(\pi\) cancels: \({}\).']
+[problem.work]
+en = "Solve for r, put it into the area, and square the top and the bottom."
+
+[[problem]]
+id = "sector"
+level = "stretch"
+form = "direct"
+trap = 'return P("r").pow(given.p).mul(P("s")).div(given.d);'   # puts s in place of θ
+answer = '\frac{1}{2}rs'
+show_as = "math"
+check = 'var r = P("r"), s = P("s"), angle = s.div(r); return r.pow(given.p).mul(angle).div(given.d);'
+[problem.given]
+d = 2
+p = 2
+[problem.text]
+en = 'A sector of a circle has radius \(r\) and angle \(\theta\) in radians. Its arc is \(s = r\theta\) long and its area is \(A = \frac{1}{{given.d}}r^{given.p}\theta\). Write \(A\) using \(r\) and \(s\) only.'
+[problem.hints]
+en = ["Solve s = rθ for θ.", "Put that in place of θ in the area.", "One r cancels."]
+[problem.solution]
+en = ['From \(s = r\theta\), \(\theta = \frac{s}{r}\).', 'So \(A = \frac{1}{2}r^2 \cdot \frac{s}{r}\).', 'One \(r\) cancels: \(A = {}\).']
+[problem.work]
+en = "Solve the arc formula for θ and put it into the area."
+
+[[problem]]
+id = "cancel"
+level = "stretch"
+form = "mistake"
+trap = 'return P("r").mul(PI).mul(F(given.a, given.b));'   # cancels the r and keeps a π
+answer = '\frac{3r}{2}'
+show_as = "math"
+check = 'var r = P("r"); return r.pow(2).mul(PI).mul(given.a).div(r.mul(PI).mul(given.b));'
+[problem.given]
+a = 6
+b = 4
+[problem.text]
+en = 'Malia simplified \(\frac{{given.a}\pi r^2}{{given.b}\pi r}\) and wrote \(\frac{{given.a}}{{given.b}}\pi r\). Write the correct simplest form.'
+[problem.hints]
+en = ["What does the top share with the bottom?", "π over π is 1.", "6 over 4 is not in lowest terms."]
+[problem.solution]
+en = ['The top and the bottom share \(2\), \(\pi\) and \(r\).', 'Dividing both by \(2\pi r\) leaves \(3r\) above and \(2\) below.', 'So it is \({}\).']
+[problem.work]
+en = "Divide the top and the bottom by everything they share."
+
+[[problem]]
+id = "midpoint"
+level = "stretch"
+form = "missing"
+trap = 'return Equation(P("x_2"), P("M").div(given.d).sub(P("x_1")));'   # divides by 2 again where it should multiply
+answer = 'x_2 = 2M - x_1'
+show_as = "math"
+check = 'return Equation(P("M"), P("x_1").add(P("x_2")).div(given.d)).solvedFor("x_2");'
+[problem.given]
+d = 2
+[problem.text]
+en = 'The midpoint of \(x_1\) and \(x_2\) on a number line is \(M = \frac{x_1 + x_2}{{given.d}}\). One end, \(x_2\), is missing. Solve for \(x_2\).'
+[problem.hints]
+en = ["Undo the division first.", "Then take x_1 from both sides.", "Check: is M halfway between your two ends?"]
+[problem.solution]
+en = ['Multiply both sides by 2: \(2M = x_1 + x_2\).', 'Take \(x_1\) from both sides.', 'So \({}\).']
+[problem.work]
+en = "Multiply both sides by 2, then take x_1 away."
+
+[[problem]]
+id = "can"
+level = "challenge"
+form = "direct"
+answer = '2\pi r(r + h)'
+show_as = "math"
+check = 'var r = P("r"), h = P("h"); return r.pow(given.p).mul(PI).mul(given.k).add(r.mul(h).mul(PI).mul(given.k)).factored();'
+cross_check = '''
+// Take out what both terms hold and divide it into the area. What came out times what is left is multiplied back.
+var r = P("r"), h = P("h"), whole = r.pow(given.p).mul(PI).mul(given.k).add(r.mul(h).mul(PI).mul(given.k));
+var out = r.mul(PI).mul(given.k), left = whole.div(out);
+return whole.as(Product(PI.mul(given.k), r, left));
+'''
+[problem.given]
+k = 2
+p = 2
+[problem.text]
+en = 'A closed can with radius \(r\) and height \(h\) has surface area \({given.k}\pi r^{given.p} + {given.k}\pi rh\). Factor it completely.'
+[problem.hints]
+en = ["What number and what letters does every term hold?", "π is a number: it comes out too.", "Multiply back to check."]
+[problem.solution]
+en = ['Both terms hold \(2\), \(\pi\) and \(r\).', 'Dividing each term by \(2\pi r\) leaves \(r\) and \(h\).', 'So it is \({}\).']
+[problem.work]
+en = "Take out everything the two terms share, π as well."
+
+[[problem]]
+id = "disc"
+level = "challenge"
+form = "backwards"
+answer = '\frac{5\sqrt{2}}{\sqrt{\pi}}'
+show_as = "math"
+check = 'return P("r").pow(2).mul(PI).sub(given.area).roots()[1];'
+cross_check = '''
+// The area over π is the radius squared, and the radius is its root.
+return root(F(given.area).div(PI));
+'''
+[problem.given]
+area = 50
+[problem.text]
+en = 'A disc has area {given.area} square centimeters. Find its radius in centimeters, exactly.'
+[problem.unit]
+en = "cm"
+[problem.hints]
+en = ["Write the area formula with 50 in place of the area.", "Divide by π before you take the root.", "50 is 25 times 2."]
+[problem.solution]
+en = ['\(\pi r^2 = 50\), so \(r^2 = \frac{50}{\pi}\).', 'A radius is above zero, so \(r = \sqrt{\frac{50}{\pi}}\).', '\(\sqrt{50} = 5\sqrt{2}\), so \(r = {}\).']
+[problem.work]
+en = "Divide the area by π, then take the root."
+
+[[problem]]
+id = "fourth"
+level = "challenge"
+form = "pattern"
+answer = '(x^2 + \sqrt{6}x + 3)(x^2 - \sqrt{6}x + 3)'
+show_as = "math"
+check = 'return P("x").pow(4).add(given.c).factored("reals");'
+cross_check = '''
+// x^4 + 9 is (x^2 + 3)^2 less 6x^2: a difference of two squares, so a sum times a difference.
+var x = P("x"), whole = x.pow(4).add(given.c), square = x.pow(2).add(root(given.c)), side = x.mul(root(given.m));
+return whole.as(Product(square.add(side), square.sub(side)));
+'''
+[problem.given]
+c = 9
+m = 6
+[problem.text]
+en = 'Factor \(x^4 + {given.c}\) over the real numbers. Add and take away \({given.m}x^2\) to make a difference of two squares.'
+[problem.hints]
+en = ["With 6x squared added, the first three terms are a square. Of what?", "What is squared to give 6x squared?", "A difference of two squares is a sum times a difference."]
+[problem.solution]
+en = ['\(x^4 + 9 = (x^4 + 6x^2 + 9) - 6x^2 = (x^2 + 3)^2 - (\sqrt{6}x)^2\).', 'A difference of two squares is a sum times a difference.', 'So it is \({}\).']
+[problem.work]
+en = "Complete the square with 6x squared, then use sum times difference."

@@ -134,6 +134,9 @@
   // root(12) is 2√3 and PI is π. They add, subtract, multiply and divide like fractions and stay exact. Where the
   // result has two different roots in it, a power of π, or π under it, a wider kind of number holds it: Exact, below.
   function Surd(a, b, unit) { this.a = a; this.b = b; this.unit = unit; }   // unit: the whole number under the root, or "pi"
+  // Beside an expression with a letter in it, a number is that expression's kind, and the work goes on there:
+  // PI.mul(P("r").pow(2)) is πr^2.
+  function lettered_(o) { return o instanceof Poly || o instanceof Rational; }
   function surd(a, b, unit) { return b.n === 0n ? a : new Surd(a, b, unit); }   // nothing left of the root: a plain fraction
   function parts(x) { return x instanceof Surd ? x : { a: f(x), b: F(0), unit: null }; }
   function sharedUnit(x, y) { return x.unit === null ? y.unit : x.unit; }
@@ -169,12 +172,14 @@
   }
 
   Surd.prototype.add = function (o) {
+    if (lettered_(o)) { return polyOf(this).add(o); }
     if (o instanceof Complex) { return new Complex(this, F(0)).add(o); }
     if (apart(this, o)) { return wideOf(this).add(o); }
     o = parts(o);
     return surd(this.a.add(o.a), this.b.add(o.b), sharedUnit(this, o));
   };
   Surd.prototype.sub = function (o) {
+    if (lettered_(o)) { return polyOf(this).sub(o); }
     if (o instanceof Complex) { return new Complex(this, F(0)).sub(o); }
     if (apart(this, o)) { return wideOf(this).sub(o); }
     o = parts(o);
@@ -182,6 +187,7 @@
   };
   Surd.prototype.neg = function () { return new Surd(this.a.neg(), this.b.neg(), this.unit); };
   Surd.prototype.mul = function (o) {
+    if (lettered_(o)) { return polyOf(this).mul(o); }
     if (o instanceof Complex) { return new Complex(this, F(0)).mul(o); }
     // Two different roots multiply into one, √2 × √3 = √6, and π times π is π²: the wider kind works both out.
     if (apart(this, o) || (o instanceof Surd && o.unit === "pi" && this.unit === "pi")) { return wideOf(this).mul(o); }
@@ -191,6 +197,7 @@
     return surd(this.a.mul(o.a).add(squared), this.a.mul(o.b).add(this.b.mul(o.a)), unit);
   };
   Surd.prototype.div = function (o) {
+    if (lettered_(o)) { return polyOf(this).div(o); }
     if (o instanceof Complex) { return new Complex(this, F(0)).div(o); }
     if (apart(this, o)) { return wideOf(this).div(o); }
     o = parts(o);
@@ -238,6 +245,14 @@
   };
   Surd.prototype.toString = Surd.prototype.tex;
   var PI = new Surd(F(0), F(1), "pi");
+  // A fraction is its top n over its bottom d. A number with a root or π in it has neither, and work that reads one
+  // from it stops with the reason, where it would have gone on with nothing.
+  function notAFraction(Kind) {
+    ["n", "d"].forEach(function (part) {
+      Object.defineProperty(Kind.prototype, part, { get: function () { throw new Error("This takes a whole number or a fraction, and " + this + " is neither."); } });
+    });
+  }
+  notAFraction(Surd);
 
   /* ---------- numbers with several roots, roots of any kind, and π anywhere ---------- */
 
@@ -732,18 +747,21 @@
   }
 
   Exact.prototype.add = function (o) {
+    if (lettered_(o)) { return polyOf(this).add(o); }
     if (o instanceof Complex) { return new Complex(this, F(0)).add(o); }
     o = wideOf(o);
     return made(sumPlus(sumTimes(this.above, o.below), sumTimes(o.above, this.below)), sumTimes(this.below, o.below));
   };
   Exact.prototype.neg = function () { return new Exact(sumScaled(this.above, F(-1)), this.below); };
-  Exact.prototype.sub = function (o) { return o instanceof Complex ? new Complex(this, F(0)).sub(o) : this.add(wideOf(o).neg()); };
+  Exact.prototype.sub = function (o) { return lettered_(o) ? polyOf(this).sub(o) : o instanceof Complex ? new Complex(this, F(0)).sub(o) : this.add(wideOf(o).neg()); };
   Exact.prototype.mul = function (o) {
+    if (lettered_(o)) { return polyOf(this).mul(o); }
     if (o instanceof Complex) { return new Complex(this, F(0)).mul(o); }
     o = wideOf(o);
     return made(sumTimes(this.above, o.above), sumTimes(this.below, o.below));
   };
   Exact.prototype.div = function (o) {
+    if (lettered_(o)) { return polyOf(this).div(o); }
     if (o instanceof Complex) { return new Complex(this, F(0)).div(o); }
     o = wideOf(o);
     if (!sumTerms(o.above).length) { throw new Error("divides by zero"); }
@@ -844,6 +862,7 @@
     return bottom ? "\\frac{" + top + "}{" + bottom + "}" : top;
   };
   Exact.prototype.toString = Exact.prototype.tex;
+  notAFraction(Exact);
 
   /* ---------- complex numbers ---------- */
 
@@ -976,6 +995,9 @@
   // P(1, -5, 6) is x² − 5x + 6: its coefficients from the highest power down. It adds, subtracts and multiplies, and
   // writes itself one way only, like terms combined and the highest power first. So "simplify" and "expand" have
   // one answer, and an answer left as 2x + 6 + 4x does not match.
+  // The number beside a letter is any exact number, so a root or π can stand there: P("r").pow(2).mul(PI).mul(4) is
+  // 4πr², and root(3).div(4).mul(P("s").pow(2)) is (√3/4)s². Such a polynomial adds, multiplies, divides and takes
+  // values as any does. What is worked out in whole numbers only, as factoring completely is, says so and stops.
   function Poly(terms) { this.terms = terms; }   // terms: { "x^2*y^1": [coefficient, { x: 2, y: 1 }] }, none of them zero
   function monomial(powers) {
     return Object.keys(powers).sort().map(function (letter) { return letter + "^" + powers[letter]; }).join("*");
@@ -986,24 +1008,61 @@
       var powers = {};
       Object.keys(term[1]).forEach(function (letter) { if (term[1][letter]) { powers[letter] = term[1][letter]; } });
       var key = monomial(powers), total = terms[key] ? terms[key][0].add(term[0]) : term[0];
-      if (total.n === 0n) { delete terms[key]; } else { terms[key] = [total, powers]; }
+      if (nothing(total)) { delete terms[key]; } else { terms[key] = [total, powers]; }
     });
     return new Poly(terms);
   }
   function polyOf(x) {
-    if (x instanceof Surd || x instanceof Exact) { throw new Error("An expression with a letter takes whole numbers and fractions beside it, not a root or π."); }
     if (x instanceof Rational) { throw new Error("This takes a polynomial, and " + x + " is one polynomial over another. Its top() and bottom() are polynomials."); }
-    return x instanceof Poly ? x : polyFrom([[f(x), {}]]);
+    return x instanceof Poly ? x : polyFrom([[isNumber(x) ? x : f(x), {}]]);
   }
-  // A letter, or a letter with a number or a letter below it: x, a_1, a_n, a_{n-1}.
-  var LETTER = /^[A-Za-z](?:_(?:[A-Za-z0-9]|\{[^{}]+\}))?$/;
-  // Such a name in one spelling: a_{1} is a_1, and a_{n - 1} is a_{n-1}.
+  // Whether every number beside the letters is a whole number or a fraction, with no root or π among them.
+  function plainNumbers(p) { return termsOf(p).every(function (term) { return term[0] instanceof F; }); }
+  function plainOnly(p, doing, named) {
+    if (!plainNumbers(p)) { throw new Error("Cannot " + doing + " " + (named || p) + " here: that is worked out in whole numbers and fractions, and this has a root or π beside a letter."); }
+  }
+  // The same for one polynomial over another in one letter. Each of the two is looked at, since a root can multiply
+  // away between them, and the refusal names the fraction as it is written.
+  function plainPair(top, bottom, doing) {
+    var letters = top.mul(bottom).letters(), named = bottom.letters().length ? "\\frac{" + top + "}{" + bottom + "}" : String(top);
+    if (letters.length > 1) { throw new Error("Cannot " + doing + " a polynomial in " + letters.join(" and ") + ": that takes one letter."); }
+    plainOnly(top, doing, named);
+    plainOnly(bottom, doing, named);
+  }
+  // The Greek letters, by the names LaTeX gives them, each with the mark it is typed as. π is not among them: it is
+  // the number. A letter drawn two ways is one letter: \varphi is \phi.
+  var GREEK = { alpha: "α", beta: "β", gamma: "γ", delta: "δ", epsilon: "ϵ", zeta: "ζ", eta: "η", theta: "θ", iota: "ι", kappa: "κ", lambda: "λ",
+    mu: "μ", nu: "ν", xi: "ξ", rho: "ρ", sigma: "σ", tau: "τ", upsilon: "υ", phi: "ϕ", chi: "χ", psi: "ψ", omega: "ω",
+    Gamma: "Γ", Delta: "Δ", Theta: "Θ", Lambda: "Λ", Xi: "Ξ", Sigma: "Σ", Upsilon: "Υ", Phi: "Φ", Psi: "Ψ", Omega: "Ω" };
+  var GREEK_DRAWN = { varepsilon: "epsilon", vartheta: "theta", varphi: "phi", varrho: "rho", varsigma: "sigma" };
+  var GREEK_MARK = { "ε": "epsilon", "ϑ": "theta", "φ": "phi", "ϱ": "rho", "ς": "sigma", "µ": "mu", "∆": "Delta", "Ω": "Omega" };
+  Object.keys(GREEK).forEach(function (name) { GREEK_MARK[GREEK[name]] = name; });
+  var GREEK_ONE = "\\\\(?:" + Object.keys(GREEK).concat(Object.keys(GREEK_DRAWN)).join("|") + ")(?![A-Za-z])|[" + Object.keys(GREEK_MARK).join("") + "]";
+  // A letter, or a letter with a number or a letter below it: x, a_1, a_n, a_{n-1}. A Greek letter is one too,
+  // written "\\theta" or "θ".
+  var LETTER_SHAPE = "(?:[A-Za-z]|" + GREEK_ONE + ")(?:_(?:[A-Za-z0-9]|\\{[^{}]+\\}))?";
+  var LETTER = new RegExp("^" + LETTER_SHAPE + "$"), LETTER_FIRST = new RegExp("^" + LETTER_SHAPE);
+  var LETTER_ANY = new RegExp("[A-Za-z]|" + GREEK_ONE);
+  // Such a name in one spelling: a_{1} is a_1, a_{n - 1} is a_{n-1}, and θ is \theta.
+  // In a check, "\theta" with one backslash is a tab and then heta: the backslash is written twice to reach the letter.
+  function backslashLost(text) {
+    if (/[\u0000-\u001f]/.test(String(text))) { throw new Error('A backslash in a check is written twice, so that it reaches the letter: P("\\\\theta"), or the letter itself, P("θ").'); }
+  }
   function letterName(text) {
+    backslashLost(text);
     var name = String(text).trim();
-    if (!LETTER.test(name)) { throw new Error('"' + text + '" is not a letter. A letter is written "x", or "a_n" with something below it.'); }
-    if (name.length === 1) { return name; }
-    var below = name.slice(2).replace(/^\{|\}$/g, "").replace(/\s+/g, "");
-    return name[0] + "_" + (below.length === 1 ? below : "{" + below + "}");
+    if (!LETTER.test(name)) { throw new Error('"' + text + '" is not a letter. A letter is written "x", "a_n" with something below it, or "\\\\theta" for a Greek one.'); }
+    var cut = /^(\\[A-Za-z]+|[^_])(?:_([\s\S]*))?$/.exec(name), first = cut[1];
+    if (first.charAt(0) === "\\") { first = "\\" + (GREEK_DRAWN[first.slice(1)] || first.slice(1)); } else if (has(GREEK_MARK, first)) { first = "\\" + GREEK_MARK[first]; }
+    if (cut[2] === undefined) { return first; }
+    var below = cut[2].replace(/^\{|\}$/g, "").replace(/\s+/g, "");
+    return first + "_" + (below.length === 1 ? below : "{" + below + "}");
+  }
+  // Letters in the order they are written side by side: the Latin ones first, then the Greek, as in r\theta. Δ
+  // comes before them all, since it is read with the letter after it: \Delta x.
+  function byLetter(a, b) {
+    function rank(name) { return name.indexOf("\\Delta") === 0 ? 0 : name.charAt(0) === "\\" ? 2 : 1; }
+    return rank(a) !== rank(b) ? rank(a) - rank(b) : a < b ? -1 : a > b ? 1 : 0;
   }
   // The polynomial that is one name alone.
   function lettered(name) {
@@ -1014,10 +1073,13 @@
   function P(first) {
     var given = Array.prototype.slice.call(arguments);
     if (given.length === 1 && first instanceof Poly) { return first; }
+    if (given.length === 1 && typeof first === "string") { backslashLost(first); }
     if (given.length === 1 && typeof first === "string" && LETTER.test(first.trim())) { return lettered(letterName(first)); }
+    if (given.length === 1 && typeof first === "string" && /^(?:\\pi|π)$/.test(first.trim())) { throw new Error('π is the number PI and not a letter: P("r").pow(2).mul(PI) is πr^2.'); }
     if (!given.length) { throw new Error('P takes a letter, as P("x"), or coefficients from the highest power down, as P(1, -5, 6).'); }
-    if (given.length === 1 && typeof first === "string" && /^[A-Za-z]{2,}$/.test(first.trim())) {
-      throw new Error('P takes one letter at a time: P("x").mul(P("y")) is xy.');
+    if (given.length === 1 && typeof first === "string" && LETTER_ANY.test(first)) {
+      throw new Error(has(GREEK, first.trim()) || has(GREEK_DRAWN, first.trim()) ? 'A Greek letter is written with a backslash or as itself: P("\\\\' + first.trim() + '").'
+        : 'P takes one letter at a time: P("x").mul(P("y")) is xy.');
     }
     return polyFrom(given.map(function (coefficient, i) {
       var power = given.length - 1 - i;
@@ -1031,6 +1093,7 @@
   Poly.prototype.sub = function (o) { return o instanceof Rational ? o.neg().add(this) : this.add(polyOf(o).neg()); };
   Poly.prototype.mul = function (o) {
     if (o instanceof Rational) { return o.mul(this); }
+    if (o instanceof Exact && !isOne(o.below) && this.letters().length) { return quotientOf(scaledBy(this, made(o.above, oneSum())), polyOf(made(o.below, oneSum()))); }
     var out = [], theirs = termsOf(polyOf(o));
     termsOf(this).forEach(function (a) {
       theirs.forEach(function (b) {
@@ -1046,10 +1109,14 @@
   Poly.prototype.div = function (o) {
     if (o instanceof Rational) { return quotientOf(this.mul(o.below), o.above); }
     if (o instanceof Poly && o.letters().length) { return quotientOf(this, o); }
-    var by = o instanceof Poly ? o.coef(0) : f(o);
-    if (by.n === 0n) { throw new Error("divides by zero"); }
-    return this.mul(F(by.d, by.n));
+    var by = o instanceof Poly ? o.constant() : isNumber(o) ? o : f(o);
+    if (nothing(by)) { throw new Error("divides by zero"); }
+    // A number with π in a sum, as π + 1, stays under the whole of it: x/(π + 1).
+    var turned = F(1).div(by);
+    return turned instanceof Exact && !isOne(turned.below) && this.letters().length ? quotientOf(this, polyOf(by)) : scaledBy(this, turned);
   };
+  // A polynomial with every number in it multiplied by one number.
+  function scaledBy(p, c) { return polyFrom(termsOf(p).map(function (term) { return [term[0].mul(c), term[1]]; })); }
   // A power below zero is one over it: P("x").pow(-3) is 1/x^3.
   Poly.prototype.pow = function (power) {
     if (!Number.isInteger(power) || power < -20 || power > 20) { throw new Error("pow takes a whole number from -20 to 20."); }
@@ -1080,6 +1147,10 @@
       if (letters.length) { one[letters[0]] = values; }
       values = one;
     }
+    // A letter is named any way it is written: { "θ": 2 } and { "\\theta": 2 } are the same.
+    var named = {};
+    Object.keys(values).forEach(function (key) { backslashLost(key); named[LETTER.test(key.trim()) ? letterName(key) : key] = values[key]; });
+    values = named;
     var total = F(0);
     termsOf(this).forEach(function (term) {
       var value = term[0];
@@ -1091,15 +1162,17 @@
     });
     return total;
   };
-  // The coefficients of a polynomial in one letter, from the plain number up.
-  function coefficients(p, doing) {
+  // The coefficients of a polynomial in one letter, from the plain number up. They are whole numbers and fractions
+  // unless wide says a root or π may be among them.
+  function coefficients(p, doing, wide) {
     var letters = p.letters(), out = [];
     if (letters.length > 1) { throw new Error("Cannot " + doing + " a polynomial in " + letters.join(" and ") + ": that takes one letter."); }
+    if (!wide) { plainOnly(p, doing); }
     termsOf(p).forEach(function (term) { out[letters.length ? term[1][letters[0]] || 0 : 0] = term[0]; });
     for (var i = 0; i < out.length; i++) { out[i] = out[i] || F(0); }
     return out;
   }
-  Poly.prototype.coef = function (power) { return coefficients(this, "read a coefficient of")[power] || F(0); };
+  Poly.prototype.coef = function (power) { return coefficients(this, "read a coefficient of", true)[power] || F(0); };
   function powerTex(letter, power) { return power === 1 ? letter : letter + "^" + (power < 10 ? power : "{" + power + "}"); }
   function sizeTex(value) {   // without its sign
     var top = value.n < 0n ? -value.n : value.n;
@@ -1117,15 +1190,47 @@
       return 0;
     });
   }
+  // A number beside the letters as the terms it is written in: a fraction is one, and 2 + π is two, so that
+  // (2 + π)r is written 2r + πr. Each is { size: its fraction, things: the roots and π it holds }. Where π stands in
+  // a sum below, the number is written whole, as one: { whole: the number }.
+  function numberPieces(c) {
+    if (c instanceof F) { return [{ size: c, things: [] }]; }
+    var wide = wideOf(c);
+    if (!isOne(wide.below)) { return [{ whole: c }]; }
+    return inPlace(sumTerms(wide.above)).map(function (term) { return { size: term[0], things: term[1] }; });
+  }
+  // Every term a polynomial is written in, in order: { size, things, powers }, or { whole, powers }.
+  function writtenTerms(p) {
+    var out = [];
+    termsInOrder(p).forEach(function (term) {
+      numberPieces(term[0]).forEach(function (piece) { out.push({ size: piece.size, things: piece.things, whole: piece.whole, powers: term[1] }); });
+    });
+    return out;
+  }
+  // Two things written side by side, with a space where a name such as \pi would run into a letter: \pi x.
+  function sideBySide(left, right) { return left + (/\\[A-Za-z]+$/.test(left) && /^[A-Za-z]/.test(right) ? " " : "") + right; }
   // p.tex("decimal") writes each number in front as a decimal where it has one that ends: 2.5x + 10.
+  // A root or π stands after its number and before the letters, over the bottom of its fraction: 4\pi x^{2},
+  // \frac{\sqrt{3}}{4}s^{2}, \frac{4\pi}{3}r^{3}. With π below, the letters go on top: \frac{C}{2\pi}.
   Poly.prototype.tex = function (form) {
-    var terms = termsInOrder(this);
+    var terms = writtenTerms(this);
     if (!terms.length) { return "0"; }
     function ends(value) { var d = value.d; while (d % 2n === 0n) { d /= 2n; } while (d % 5n === 0n) { d /= 5n; } return d === 1n; }
     return terms.map(function (term, i) {
-      var word = Object.keys(term[1]).sort().map(function (letter) { return powerTex(letter, term[1][letter]); }).join("");
-      var size = form === "decimal" && term[0].d !== 1n && ends(term[0]) ? decimalText(term[0].abs ? term[0].abs() : (term[0].n < 0n ? term[0].neg() : term[0])) : sizeTex(term[0]), below = term[0].n < 0n;
-      return (i ? (below ? " - " : " + ") : (below ? "-" : "")) + (word ? (size === "1" ? "" : size) + word : size);
+      var word = Object.keys(term.powers).sort(byLetter).map(function (letter) { return powerTex(letter, term.powers[letter]); }).reduce(sideBySide, "");
+      if (term.whole) { return (i ? " + " : "") + (word ? "\\left(" + term.whole.tex() + "\\right)" + word : term.whole.tex()); }
+      var below = term.size.n < 0n, size, text, sign = i ? (below ? " - " : " + ") : (below ? "-" : "");
+      if (!term.things.length) {
+        size = form === "decimal" && term.size.d !== 1n && ends(term.size) ? decimalText(below ? term.size.neg() : term.size) : sizeTex(term.size);
+        return sign + (word ? (size === "1" ? "" : size) + word : size);
+      }
+      var count = below ? -term.size.n : term.size.n, under = term.size.d === 1n ? "" : String(term.size.d), up = [], low = [];
+      term.things.forEach(function (x) {
+        if (x.base === "π" && x.power.n < 0n) { low.push({ base: x.base, of: x.of, power: x.power.neg() }); } else { up.push(x); }
+      });
+      text = (count === 1n && (up.length || (low.length && word)) ? "" : String(count)) + factorsTex(up);
+      if (low.length) { return sign + "\\frac{" + sideBySide(text, word) + "}{" + under + factorsTex(low) + "}"; }
+      return sign + sideBySide(under ? "\\frac{" + text + "}{" + under + "}" : text, word);
     }).join("");
   };
   Poly.prototype.toString = function () { return this.tex(); };
@@ -1580,9 +1685,24 @@
       if (least) { shared[name] = least; factors.push([lettered(name), least]); }
     });
     var rest = dividedBy(whole, polyFrom([[F(1), shared]]));
-    if (termsInOrder(rest)[0][0].n < 0n) { rest = rest.neg(); }
+    if (!plainNumbers(rest)) {
+      // A number with a root or π in it that every term holds goes in front with the rest: 2πr^2 + 2πrh is
+      // 2πr(r + h). Where the terms hold different ones, a π they all hold still comes out.
+      var over = scaledBy(rest, F(1).div(termsInOrder(rest)[0][0])), low = leastPi([rest]);
+      if (plainNumbers(over)) { rest = over.mul(wholeScale(over)); } else if (low.gt(0)) { rest = scaledBy(rest, powerOf(PI, low.neg())); }
+    }
+    if (leadsBelow(rest)) { rest = rest.neg(); }
     if (how === "gcf") {
       if (rest.letters().length) { factors.push([rest, 1]); }
+    } else if (rest.letters().length && !plainNumbers(rest)) {
+      // What is left has a root or π beside a letter. With a letter that is never squared, and nothing its two
+      // parts share, it cannot be factored: πx + 2. Past that, factoring completely is not worked out here.
+      var once = rest.letters().filter(function (name) { return rest.degree(name) === 1; })[0], parts = once ? partsIn(rest, once) : null;
+      if (!once || commonFactor(parts[0], parts[1]).letters().length) {
+        throw new Error("Cannot factor " + rest + " completely here: it has a root or π beside a letter, and that is worked out in whole numbers and fractions. " +
+          'factored("gcf") takes out what its terms share.');
+      }
+      factors.push([rest, 1]);
     } else if (rest.letters().length) {
       factors = factors.concat(rest.letters().length > 1 ? inFactorOrder(severalFactors(rest)) : factorsInOne(rest, "factor"));
     }
@@ -1601,7 +1721,7 @@
     return what.letter + " + " + back;
   }
   Factored.prototype.tex = function () {
-    var front = this.front, nothing = front.d === 1n && front.n === 1n;
+    var front = this.front, plain = front instanceof F, nothing = plain && front.d === 1n && front.n === 1n;
     var alone = nothing && this.factors.length === 1 && this.factors[0][1] === 1;   // one factor and nothing in front: no brackets
     var body = this.factors.map(function (pair) {
       var what = pair[0], whole = what instanceof Poly, inside = whole ? what.tex() : lessTex(what);
@@ -1609,6 +1729,9 @@
       var tall = inside.indexOf("\\frac") >= 0;
       return (bare ? inside : (tall ? "\\left(" : "(") + inside + (tall ? "\\right)" : ")")) + (pair[1] > 1 ? "^" + (pair[1] < 10 ? pair[1] : "{" + pair[1] + "}") : "");
     }).join("");
+    // A number with a root or π in it stands in front as it is written, in brackets where it has two terms:
+    // 2\pi r(r + h), \frac{\sqrt{3}}{4}(a + b)(a - b), (2 + \pi)r.
+    if (!plain) { return body ? sideBySide(numberPieces(front).length > 1 ? "(" + tex(front) + ")" : tex(front), body) : tex(front); }
     var one = front.d === 1n && absolute(front.n) === 1n;
     return (front.n < 0n ? "-" : "") + (one && body ? "" : sizeTex(front)) + body;
   };
@@ -1724,7 +1847,27 @@
     }
     return null;
   }
+  // A polynomial whose terms all hold one number with a root or π in it, with that number divided out: πx^2 − 4π
+  // is x^2 − 4. Any other is handed back as it is.
+  function plainOver(p) {
+    if (plainNumbers(p) || !termsOf(p).length) { return p; }
+    var over = scaledBy(p, F(1).div(termsInOrder(p)[0][0]));
+    return plainNumbers(over) ? over : p;
+  }
   function rootsOf(poly, complex) {
+    poly = plainOver(poly);
+    if (!plainNumbers(poly)) {
+      // With a root or π among its numbers, a polynomial of degree 1 or 2 is solved as it stands, by the quadratic
+      // formula: πr^2 − 50 is zero at 5√(2π)/π and at that below zero. Past degree 2 it is not solved here.
+      var all = coefficients(poly, "find the roots of", true);
+      if (all.length === 2) { return [all[0].neg().div(all[1])]; }
+      if (all.length !== 3) { plainOnly(poly, "find the roots of"); }
+      var inside = all[1].mul(all[1]).sub(all[2].mul(all[0]).mul(4)), middle = all[1].neg().div(all[2].mul(2)), side = signAt(inside);
+      if (side === 0) { return [middle]; }
+      var half = rootOf(side < 0 ? inside.neg() : inside).div(all[2].mul(2));
+      if (signAt(half) < 0) { half = half.neg(); }
+      return side > 0 ? [middle.sub(half), middle.add(half)] : complex ? [new Complex(middle, half.neg()), new Complex(middle, half)] : [];
+    }
     var prim = primitive(poly, "find the roots of"), found = [], others = [];
     if (prim.whole.length === 1) { throw new Error("A number alone has no roots to find."); }
     factorParts(poly, "find the roots of").forEach(function (pair) {
@@ -1747,23 +1890,40 @@
     if (letters.length > 1) {
       throw new Error('factored("' + (complex ? "complex" : "reals") + '") takes a polynomial in one letter, and this has ' + letters.join(" and ") + ".");
     }
+    // A number with a root or π in it that every term holds is set in front, and the rest is factored.
+    var inside = plainOver(p);
+    if (inside !== p) {
+      var rest = factoredWide(inside, complex);
+      return new Factored(rest.front.mul(termsInOrder(p)[0][0]), rest.factors);
+    }
     var letter = letters[0], found = [], front = p.leading();
     factorParts(p, "factor").forEach(function (pair) {
-      var list = pair[0], whole = inLetter(list, letter), roots = [];
+      var list = pair[0], whole = inLetter(list, letter), roots = [], unknown = "Cannot factor " + whole + " over the " + over + " here: its roots are not written with roots.";
       if (list.length > 2) {
         try {
           var all = rootsOfPart(list, letter, complex);
           roots = all.real.concat(all.complex);
         } catch (error) {
-          throw new Error("Cannot factor " + whole + " over the " + over + " here: its roots are not written with roots.");
+          throw new Error(unknown);
         }
         if (roots.length === list.length - 1) {
           roots.forEach(function (root) { found.push({ what: { letter: letter, root: root }, power: pair[1], rank: root instanceof Complex ? 3 : 1, root: root }); });
           return;
         }
-        // A quadratic that is never zero stays whole over the reals. Any other factor left would have a root beside the letter.
+        // Over the reals a quadratic that is never zero stays whole. Any other factor has complex roots in pairs,
+        // a − bi and a + bi, and each pair is the quadratic x^2 − 2ax + a^2 + b^2, whose numbers are real:
+        // x^4 + 1 is (x^2 − √2x + 1)(x^2 + √2x + 1).
         if (complex || list.length > 3 || roots.length) {
-          throw new Error("Cannot factor " + whole + " over the " + over + " here: a factor of it has a root beside the letter, as x^2 + \\sqrt{2}x + 1 does.");
+          var every, x = lettered(letter), upper;
+          try { every = rootsOfPart(list, letter, true); } catch (error) { throw new Error(unknown); }
+          upper = every.complex.filter(function (z) { return signOfReal(z.imag) > 0; });
+          if (complex || every.real.length + 2 * upper.length !== list.length - 1) { throw new Error(unknown); }
+          every.real.forEach(function (root) { found.push({ what: { letter: letter, root: root }, power: pair[1], rank: 1, root: root }); });
+          upper.forEach(function (z) {
+            var middle = z.real.mul(-2), end = z.real.mul(z.real).add(z.imag.mul(z.imag));
+            found.push({ what: x.pow(2).add(x.mul(middle)).add(end), power: pair[1], rank: 2, root: null, middle: middle, end: end });
+          });
+          return;
         }
       }
       front = front.div(F(list[list.length - 1]).pow(pair[1]));
@@ -1774,6 +1934,9 @@
       if (a.rank === 1) { return a.root.cmp(b.root); }
       if (a.rank === 3) { return acrossThenUp(a.root, b.root); }
       if (a.rank === 2) {
+        // The quadratics in whole numbers first, and then those with a root in them, by their middle numbers.
+        if (!a.list !== !b.list) { return a.list ? -1 : 1; }
+        if (!a.list) { return compared(a.middle, b.middle) || compared(a.end, b.end); }
         if (a.list.length !== b.list.length) { return a.list.length - b.list.length; }
         for (var i = a.list.length - 1; i >= 0; i--) { if (a.list[i] !== b.list[i]) { return a.list[i] < b.list[i] ? -1 : 1; } }
       }
@@ -1831,11 +1994,56 @@
     return polyFrom(out);
   }
   // The fraction that turns a polynomial's numbers into whole numbers with no factor they all share.
+  // With a root or π among them, the numbers are the fractions in front of each of their terms: for 2πx + 4 it is 1/2.
   function wholeScale(p) {
-    var terms = termsOf(p);
-    var bottom = terms.reduce(function (least, term) { return least * term[0].d / gcd(least, term[0].d); }, 1n);
-    var shared = terms.reduce(function (g, term) { return gcd(g, term[0].n * (bottom / term[0].d)); }, 0n);
+    var all = [];
+    termsOf(p).forEach(function (term) {
+      all = all.concat(term[0] instanceof F ? [term[0]] : sumTerms(wideOf(term[0]).above).map(function (one) { return one[0]; }));
+    });
+    var bottom = all.reduce(function (least, c) { return least * c.d / gcd(least, c.d); }, 1n);
+    var shared = all.reduce(function (g, c) { return gcd(g, c.n * (bottom / c.d)); }, 0n);
     return F(bottom, shared || 1n);
+  }
+  // Whether a polynomial begins, as it is written, with a term below zero.
+  function leadsBelow(p) { var first = writtenTerms(p)[0]; return !!first && !first.whole && first.size.n < 0n; }
+  // The least power of π in any term of any of these polynomials' numbers.
+  function leastPi(polys) {
+    var low = null;
+    polys.forEach(function (p) {
+      termsOf(p).forEach(function (term) {
+        numberPieces(term[0]).forEach(function (piece) {
+          var pi = (piece.things || []).filter(function (x) { return x.base === "π"; })[0], power = pi ? pi.power : F(0);
+          low = low === null || power.lt(low) ? power : low;
+        });
+      });
+    });
+    return low || F(0);
+  }
+  // A top and a bottom with a root or π among their numbers, scaled one way, so that the two are written one way
+  // only. The bottom's first term is given the number 1. Then whatever a number is divided by goes up to the other
+  // side, and a π that every term of both holds is taken out. So C/(2π) and V/(πr^2) come out as they are written,
+  // and x/√2 as √2x/2.
+  function wideLowest(top, bottom) {
+    var lead = F(1).div(termsInOrder(bottom)[0][0]);
+    top = scaledBy(top, lead);
+    bottom = scaledBy(bottom, lead);
+    for (var turn = 0; turn < 20; turn++) {
+      var under = null;
+      termsOf(top).concat(termsOf(bottom)).forEach(function (term) {
+        if (term[0] instanceof Exact && !isOne(term[0].below)) { under = under || term[0].below; }
+      });
+      if (!under) { break; }
+      var by = made(under, oneSum());
+      top = scaledBy(top, by);
+      bottom = scaledBy(bottom, by);
+    }
+    var low = leastPi([top, bottom]);
+    if (low.n !== 0n) {
+      var turned = powerOf(PI, low.neg());
+      top = scaledBy(top, turned);
+      bottom = scaledBy(bottom, turned);
+    }
+    return [top, bottom];
   }
   // The greatest polynomial that goes into both, in one letter or several, by Euclid's steps: divide, keep what is
   // left, and go on until nothing is. The steps are taken in one letter, the others standing in what multiplies its
@@ -1866,7 +2074,8 @@
       }
       high = low;
       low = termsOf(left).length ? dividedBy(left, shared(left)) : left;
-      low = low.mul(wholeScale(low));
+      // What is carried is kept small: whole numbers that share nothing, or with a root or π a first term of 1.
+      low = termsOf(low).length && !plainNumbers(low) ? scaledBy(low, F(1).div(termsInOrder(low)[0][0])) : low.mul(wholeScale(low));
     }
     return front.mul(high);
   }
@@ -1885,13 +2094,18 @@
     bottom = dividedBy(bottom, shared);
     // What they share goes into both exactly. If it ever did not, nothing is handed back as if it were in lowest terms.
     if (!top || !bottom) { throw new Error("Could not put this in lowest terms."); }
+    if (!plainNumbers(top) || !plainNumbers(bottom)) {
+      var pair = wideLowest(top, bottom);
+      top = pair[0];
+      bottom = pair[1];
+    }
     var front = wholeScale(bottom).div(wholeScale(top));
     top = top.mul(wholeScale(top)).mul(F(front.n));
     bottom = bottom.mul(wholeScale(bottom)).mul(F(front.d));
-    if (termsInOrder(bottom)[0][0].n < 0n) { top = top.neg(); bottom = bottom.neg(); }
+    if (leadsBelow(bottom)) { top = top.neg(); bottom = bottom.neg(); }
     if (!bottom.letters().length) {
-      if (!top.letters().length) { return top.coef(0).div(bottom.coef(0)); }
-      if (bottom.coef(0).eq(1)) { return top; }
+      if (!top.letters().length) { return top.constant().div(bottom.constant()); }
+      if (bottom.constant().eq(1)) { return top; }
     }
     return new Rational(top, bottom);
   }
@@ -1930,7 +2144,7 @@
       values = one;
     }
     var bottom = this.below.at(values);
-    if (bottom instanceof F && bottom.n === 0n) { throw new Error("The bottom, " + this.below + ", is zero there, so it has no value."); }
+    if (isNumber(bottom) && nothing(bottom)) { throw new Error("The bottom, " + this.below + ", is zero there, so it has no value."); }
     return this.above.at(values).div(bottom);
   };
   // Its derivative in its one letter, by the quotient rule, in lowest terms.
@@ -1953,12 +2167,29 @@
   // Whether a top or a bottom is written simply: whole numbers and letters, either multiplied out with like terms
   // combined, as x^2 - 1, or left as factors that each are, as 2x(x + 1)(x - 1)^2.
   // alone: it has to be one term, with no brackets among its factors.
+  // A root or π among the factors is part of the one number, which is written as such a number is: 2\pi r and
+  // \sqrt{2}x are, and \sqrt{8}x and 2 \cdot \pi \cdot 3 are not.
   function writtenSimply(node, alone) {
-    var plain = [], others = [], seen = {}, numbers = 0;
+    var plain = [], others = [], seen = {}, numbers = 0, stuff = [], wide = false;
+    // A sum of numbers with no letter in it, as the top of \frac{2 + \pi}{x}: written out, in whole numbers.
+    if (!alone && !hasLetter(node) && addedIn(node, []).length > 1) {
+      try {
+        var sum = wideOf(constantOf(node));
+        return sumWrittenOut(node) && isOne(sum.below) && sumTerms(sum.above).every(function (term) { return term[0].d === 1n; });
+      } catch (error) { return false; }
+    }
     (function factors(node) {
-      if (node.t === "*") { factors(node.a); factors(node.b); } else if (node.t === "neg") { factors(node.a); } else if (node.t === "num" || node.t === "sym" || (node.t === "^" && node.a.t === "sym")) { plain.push(node); } else { others.push(node.t === "^" && wholeNode(node.b, 1n) ? node.a : node); }
+      if (node.t === "*") { factors(node.a); factors(node.b); } else if (node.t === "neg") { factors(node.a); } else if (node.t === "num") { plain.push(node); stuff.push(node); } else if (node.t === "sym" || (node.t === "^" && node.a.t === "sym")) { plain.push(node); } else if (!hasLetter(node)) { wide = true; stuff.push(node); } else { others.push(node.t === "^" && wholeNode(node.b, 1n) ? node.a : node); }
     })(node);
     if (alone && others.length) { return false; }
+    if (wide) {
+      // The one number, with whatever roots and π it holds: a whole number of them, in one term.
+      try {
+        var number = stuff.reduce(function (all, one) { return all ? { t: "*", a: all, b: one } : one; }, null), value = wideOf(constantOf(number));
+        if (!termWrittenOut(number) || !isOne(value.below) || sumTerms(value.above).length !== 1 || sumTerms(value.above)[0][0].d !== 1n) { return false; }
+      } catch (error) { return false; }
+      plain = plain.filter(function (node) { return node.t !== "num"; });
+    }
     // One number at most, not a 1 beside something, and each letter once: 2 × 3x, 1(x + 2) and x × x are not worked out.
     var several = plain.length + others.length > 1;
     var worked = plain.every(function (node) {
@@ -1970,8 +2201,18 @@
     });
     return worked && others.every(function (sum) {
       var terms = addedIn(sum, []);
-      try { return terms.every(function (term) { return writtenSimply(term, true); }) && terms.length === termsOf(ratioOf(sum).n).length; } catch (error) { return false; }
+      try { return terms.every(function (term) { return writtenSimply(term, true); }) && terms.length === writtenTerms(ratioOf(sum).n).length; } catch (error) { return false; }
     });
+  }
+  // Whether a stated top and bottom with a root or π among their numbers are in lowest terms: they share no factor
+  // with a letter in it, their whole numbers share nothing, no π stands in every term of both, and the bottom is
+  // not one term with a root in it, which would go up: \frac{\sqrt{2}x}{2y}, and not \frac{x}{\sqrt{2}y}.
+  function wideInLowest(top, bottom) {
+    var all = writtenTerms(top).concat(writtenTerms(bottom)), under = writtenTerms(bottom);
+    if (all.some(function (term) { return term.whole || term.size.d !== 1n; })) { return false; }
+    if (all.reduce(function (shared, term) { return gcd(shared, term.size.n); }, 0n) !== 1n) { return false; }
+    if (leastPi([top, bottom]).n !== 0n || commonFactor(top, bottom).letters().length) { return false; }
+    return !(under.length === 1 && under[0].things.some(function (x) { return x.base !== "π"; }));
   }
   // A stated one is the same when it comes to the same thing and is written as one fraction in lowest terms: a top
   // and a bottom in whole numbers that share no factor, each multiplied out or left in factors. \frac{x - 3}{x - 2},
@@ -1984,7 +2225,9 @@
     if (tree.t === "/" && writtenSimply(tree.a) && writtenSimply(tree.b)) {
       // In lowest terms there is one top and one bottom, but for which of them carries the sign.
       var bottom = ratioOf(tree.b).n;
-      return bottom.eq(this.below) || bottom.eq(this.below.neg());
+      if (bottom.eq(this.below) || bottom.eq(this.below.neg())) { return true; }
+      // With a root among the numbers the two can be scaled more ways than one: \frac{1}{\sqrt{2}x + 1}.
+      return !plainNumbers(bottom) && wideInLowest(ratioOf(tree.a).n, bottom);
     }
     // Over a number alone, it may be written as a polynomial is: \frac{1}{2}x - \frac{1}{2} for \frac{x - 1}{2}.
     return !this.below.letters().length && sameOne(text, this.above.div(this.below));
@@ -2011,16 +2254,16 @@
     return termsOf(this).reduce(function (most, term) { return Math.max(most, term[1][name] || 0); }, 0);
   };
   Poly.prototype.leading = function () {
-    var all = coefficients(this, "read the leading coefficient of");
+    var all = coefficients(this, "read the leading coefficient of", true);
     return all.length ? all[all.length - 1] : F(0);
   };
   Poly.prototype.constant = function () { return has(this.terms, "") ? this.terms[""][0] : F(0); };
-  Poly.prototype.termCount = function () { return termsOf(this).length; };
+  Poly.prototype.termCount = function () { return writtenTerms(this).length; };
   var DEGREE_NAMES = { en: ["constant", "linear", "quadratic", "cubic", "quartic", "quintic"], es: ["constante", "lineal", "cuadrático", "cúbico", "cuártico", "quíntico"] };
   var TERM_NAMES = { en: ["", "monomial", "binomial", "trinomial"], es: ["", "monomio", "binomio", "trinomio"] };
   // Its name by degree and by how many terms it has: "cubic trinomial", and in Spanish, name("es"), "trinomio cúbico".
   Poly.prototype.name = function (language) {
-    var lang = language === undefined ? "en" : language, degree = this.degree(), count = termsOf(this).length;
+    var lang = language === undefined ? "en" : language, degree = this.degree(), count = writtenTerms(this).length;
     if (!has(DEGREE_NAMES, lang)) { throw new Error('name takes "en" or "es": P(4, 0, -2, 7).name("es").'); }
     if (!count) { throw new Error("0 has no degree, so it has no name of this kind."); }
     var terms = TERM_NAMES[lang][count] || (lang === "es" ? "polinomio" : "polynomial"), by = DEGREE_NAMES[lang][degree];
@@ -2218,7 +2461,7 @@
     if (!(f instanceof Poly || f instanceof Rational) || at === undefined) { throw new Error(said + " For another kind of function, work in decimals."); }
     if (side !== undefined && ["+", "-", "right", "left"].indexOf(side) < 0) { throw new Error('limit takes a side as "+" or "-": limit(f, 2, "+") comes from the right.'); }
     var top = f.top(), bottom = f.bottom();
-    coefficients(top.mul(bottom), "take the limit of");
+    plainPair(top, bottom, "take the limit of");
     if (at === Infinity || at === -Infinity) {
       var gap = top.degree() - bottom.degree(), ratio = top.leading().div(bottom.leading());
       if (side !== undefined) { throw new Error("Far out there is one side only: limit(f, Infinity)."); }
@@ -2243,12 +2486,9 @@
   function asymptotes(f) {
     if (isNumber(f) || f instanceof Poly) { return []; }
     if (!(f instanceof Rational)) { throw new Error("asymptotes takes one polynomial over another: asymptotes(P(2, 1).div(P(1, -3)))."); }
-    coefficients(f.above.mul(f.below), "find the asymptotes of");
+    plainPair(f.above, f.below, "find the asymptotes of");
     var letter = f.letters()[0], other = letter === "y" ? "x" : "y", gap = f.above.degree() - f.below.degree();
-    var lines = f.below.roots().map(function (at) {
-      if (!(at instanceof F)) { throw new Error("An asymptote at " + at + " is not written as an equation here: asymptotes are kept for bottoms whose roots are fractions."); }
-      return new Equation(lettered(letter), polyOf(at));
-    });
+    var lines = f.below.roots().map(function (at) { return new Equation(lettered(letter), polyOf(at)); });
     if (gap <= 1) { lines.push(new Equation(lettered(other), gap < 0 ? polyOf(0) : divisionOf(f.above, f.below, "divide").quotient)); }
     return lines;
   }
@@ -2258,7 +2498,7 @@
     if (!(top instanceof Poly) || !(bottom instanceof Poly) || !bottom.letters().length) {
       throw new Error("holes takes the top and the bottom as they are written, before anything cancels: holes(P(1, 0, -1), P(1, -1)).");
     }
-    coefficients(top.mul(bottom), "find the holes of");
+    plainPair(top, bottom, "find the holes of");
     var shared = commonFactor(top, bottom), lowest = quotientOf(top, bottom);
     if (!shared.letters().length) { return []; }
     return shared.roots().filter(function (at) {
@@ -2375,24 +2615,46 @@
   // One stated term as its number and its letters, where it is written as one term: one number at most, in front or
   // as a fraction, and each letter once. 3x^2, \frac{2}{3}x, \frac{2x}{3}, x/2, 0.5ab and x are. 2 \cdot 3x, 1x,
   // x \cdot x, \frac{4x}{6} and 2(x + 1) are not: null.
+  // With a root or π beside the letters, the number is all that is not a letter, taken together, and it is written
+  // as such a number is written alone: 4\pi r^2, \frac{\sqrt{3}}{4}s^2, \frac{4}{3}\pi r^3, \frac{4\pi r^3}{3}, x\sqrt{2},
+  // \frac{C}{2\pi} and (2 + \pi)r are. \sqrt{8}x and 2 \cdot 2\pi x are not.
+  function hasLetter(node) { return node.t === "sym" || (!!node.a && hasLetter(node.a)) || (!!node.b && typeof node.b === "object" && hasLetter(node.b)); }
+  // The fraction in front of a number that is written as one term: 4 for 4π, and 1/2 for √2 over 2.
+  function sizeIn(c) { return c instanceof F ? c : sumTerms(wideOf(c).above)[0][0]; }
   function termOf(node) {
-    var numbers = [], powers = {}, fine = true, under = null, sign = 1;
+    var numbers = [], powers = {}, fine = true, under = null, sign = 1, stuff = [], wide = false;
     function factors(node) {
       if (node.t === "*") { factors(node.a); factors(node.b); return; }
       // A minus in front is read with the first factor: -xy is (−x)·y.
       if (node.t === "neg") { sign = -sign; factors(node.a); return; }
-      if (node.t === "num") { numbers.push(node); return; }
+      if (node.t === "num") { numbers.push(node); stuff.push(node); return; }
       // A fraction of two whole numbers, in lowest terms, is one number.
       if (node.t === "/" && wholeNode(node.a) && wholeNode(node.b, 2n)) {
         if (gcd(absolute(node.a.v.n), node.b.v.n) !== 1n) { fine = false; }
         numbers.push({ t: "num", v: node.a.v.div(node.b.v), fraction: true });
+        stuff.push(node);
         return;
       }
       var name = node.t === "sym" ? node.v : node.t === "^" && node.a.t === "sym" && wholeNode(node.b, 2n) && node.b.v.n <= 20n ? node.a.v : null;
+      if (name === null && !hasLetter(node)) { wide = true; stuff.push(node); return; }
       if (name === null || has(powers, name)) { fine = false; return; }
       powers[name] = node.t === "sym" ? 1 : Number(node.b.v.n);
     }
-    if (node.t === "/" && wholeNode(node.b, 2n) && !(wholeNode(node.a))) { under = node.b.v; factors(node.a); } else { factors(node); }
+    // Letters over a number with π in it: \frac{C}{2\pi}.
+    var over = node.t === "/" && !wholeNode(node.b, 2n) && !hasLetter(node.b) && hasLetter(node.a);
+    if (node.t === "/" && wholeNode(node.b, 2n) && !(wholeNode(node.a))) { under = node.b.v; factors(node.a); } else if (over) { wide = true; factors(node.a); } else { factors(node); }
+    if (fine && wide) {
+      var top = stuff.reduce(function (all, one) { return all ? { t: "*", a: all, b: one } : one; }, null);
+      var whole = under !== null || over ? { t: "/", a: top || { t: "num", v: F(1) }, b: node.b } : top, value;
+      try {
+        if (!termWrittenOut(whole)) { return null; }
+        value = wideOf(constantOf(whole));
+      } catch (error) { return null; }
+      if (!isOne(value.below)) { return null; }
+      // A number of two terms or more beside the letters, in brackets or over one bottom, is as many terms:
+      // (2 + \pi)r is 2r + \pi r.
+      return { c: narrowed(value.above).mul(sign), powers: powers, pieces: sumTerms(value.above).length };
+    }
     var lettersHere = Object.keys(powers).length > 0, number = numbers.length ? numbers[0].v : F(1);
     if (!fine || numbers.length > 1 || number.n === 0n) { return null; }
     if (numbers.length && lettersHere && absolute(number.n) === 1n && number.d === 1n) { return null; }
@@ -2412,17 +2674,19 @@
     var stated;
     try { stated = ratioOf(tree); } catch (error) { return null; }
     if (stated.d.letters().length || !stated.n.eq(worked.mul(stated.d))) { return null; }
-    var count = termsOf(worked).length, inner = tree, sign = 1, terms;
+    // As many terms as the worked one is written in: 2r + \pi r is two.
+    var written = writtenTerms(worked), count = written.length, inner = tree, sign = 1, terms;
+    if (written.some(function (term) { return term.whole; })) { return null; }
     while (inner.t === "neg") { inner = inner.a; sign = -sign; }
     if (inner.t === "/" && wholeNode(inner.b, 2n) && (inner.a.t === "+" || inner.a.t === "-")) {
       // One fraction over a whole number, with whole numbers on top that do not all share a factor with it.
       terms = addedWith(inner.a, sign, []).map(function (part) { var term = termOf(part.node); return term && { c: term.c.mul(part.sign), powers: term.powers }; });
-      if (terms.length !== count || terms.some(function (term) { return !term || term.c.d !== 1n; })) { return null; }
-      if (terms.reduce(function (shared, term) { return gcd(shared, absolute(term.c.n)); }, inner.b.v.n) !== 1n) { return null; }
+      if (terms.length !== count || terms.some(function (term) { return !term || term.pieces > 1 || sizeIn(term.c).d !== 1n; })) { return null; }
+      if (terms.reduce(function (shared, term) { return gcd(shared, absolute(sizeIn(term.c).n)); }, inner.b.v.n) !== 1n) { return null; }
       return terms.map(function (term) { return { c: term.c.div(inner.b.v), powers: term.powers }; });
     }
-    terms = addedWith(tree, 1, []).map(function (part) { var term = termOf(part.node); return term && { c: term.c.mul(part.sign), powers: term.powers }; });
-    return terms.length === count && terms.every(function (term) { return term; }) ? terms : null;
+    terms = addedWith(tree, 1, []).map(function (part) { var term = termOf(part.node); return term && { c: term.c.mul(part.sign), powers: term.powers, pieces: term.pieces || 1 }; });
+    return terms.every(function (term) { return term; }) && terms.reduce(function (all, term) { return all + term.pieces; }, 0) === count ? terms : null;
   }
   function samePoly(text, worked) {
     if (isNumber(worked)) { return sameOne(text, worked); }
@@ -2436,7 +2700,7 @@
   // can be written under them all: \frac{n(n - 1)}{2} is \frac{1}{2}n(n - 1). A bracket with a root or i in it,
   // (x - \sqrt{2}) or (x + 2i), is the letter once and a number that is written out.
   function sameFactored(text, worked) {
-    var tree, sign = 1, top = null, under = null, numbers = 0, fine = true, seen = worked.factors.map(function () { return 0; });
+    var tree, sign = 1, top = null, under = null, numbers = 0, fine = true, seen = worked.factors.map(function () { return 0; }), stuff = [], rooted = false;
     if (!worked.factors.length) { return sameOne(text, worked.front); }
     try { tree = readMath(text); } catch (error) { return false; }
     var wide = worked.factors.filter(function (pair) { return !(pair[0] instanceof Poly); });
@@ -2451,6 +2715,8 @@
     function which(base) {
       var inside = null, found = null;
       try { inside = ratioOf(base); } catch (error) { inside = null; }
+      // A number under one term of the bracket, as in x^2 + \frac{1 - \sqrt{5}}{2}x + 1, is read into the bracket.
+      if (inside && !inside.d.letters().length && !inside.d.constant().eq(1)) { inside = { n: inside.n.div(inside.d.constant()), d: polyOf(1) }; }
       if (inside && !inside.d.letters().length && inside.d.constant().eq(1) && (base.t === "sym" || termsInTree(base, inside.n) !== null)) {
         worked.factors.forEach(function (pair, at) {
           if (!(pair[0] instanceof Poly)) { return; }
@@ -2483,14 +2749,17 @@
     (function factors(node) {
       if (node.t === "*") { factors(node.a); factors(node.b); return; }
       if (node.t === "neg") { sign = -sign; factors(node.a); return; }
-      if (node.t === "num") { numbers += 1; top = node.v; if (node.v.d === 1n && absolute(node.v.n) === 1n) { fine = false; } return; }
+      if (node.t === "num") { numbers += 1; top = node.v; stuff.push(node); if (node.v.d === 1n && absolute(node.v.n) === 1n) { fine = false; } return; }
       // A fraction of two whole numbers, in lowest terms, is one number.
       if (node.t === "/" && wholeNode(node.a) && wholeNode(node.b, 2n)) {
         numbers += 1;
         top = node.a.v.div(node.b.v);
+        stuff.push(node);
         if (gcd(node.a.v.n, node.b.v.n) !== 1n || under !== null) { fine = false; }
         return;
       }
+      // A root or π, or a sum of numbers in brackets, is part of the number in front: 2\pi r(r + h), (2 + \pi)r.
+      if (!hasLetter(node)) { rooted = true; stuff.push(node); return; }
       var power = 1, base = node;
       if (node.t === "^" && wholeNode(node.b, 2n) && node.b.v.n <= 60n) { power = Number(node.b.v.n); base = node.a; }
       var found = which(base);
@@ -2500,6 +2769,14 @@
       seen[found.at] += 1;
     })(inner);
     if (!fine || numbers > 1 || !seen.every(function (count) { return count === 1; })) { return false; }
+    if (rooted) {
+      // The number in front is everything that is no bracket and no letter, taken together and written out.
+      try {
+        var number = stuff.reduce(function (all, one) { return all ? { t: "*", a: all, b: one } : one; }, null);
+        if (under !== null) { number = { t: "/", a: number, b: { t: "num", v: under } }; }
+        return termWrittenOut(number) && isNothing(constantOf(number).mul(sign).sub(worked.front));
+      } catch (error) { return false; }
+    }
     // Over a whole number, the number on top is whole and shares nothing with it: \frac{3n(n - 1)}{2}, and not \frac{2n(n - 1)}{4}.
     if (under !== null && top !== null && (top.d !== 1n || gcd(top.n, under.n) !== 1n)) { return false; }
     return (top === null ? F(1) : top).div(under === null ? F(1) : under).mul(sign).eq(worked.front);
@@ -2510,7 +2787,9 @@
   Standard.prototype.tex = function () { return this.whole.tex(); };
   Standard.prototype.matches = function (text) {
     var terms = statedTerms(text, this.whole);
-    return terms !== null && terms.map(function (term) { return monomial(term.powers); }).join("|") === termsInOrder(this.whole).map(function (term) { return monomial(term[1]); }).join("|");
+    var said = [];
+    (terms || []).forEach(function (term) { for (var i = 0; i < (term.pieces || 1); i++) { said.push(monomial(term.powers)); } });
+    return terms !== null && said.join("|") === writtenTerms(this.whole).map(function (term) { return monomial(term.powers); }).join("|");
   };
   Poly.prototype.standard = function () { return this.letters().length ? new Standard(this) : this.constant(); };
   // .anyForm() takes the answer however it is written, as long as it comes to the same thing: 6(n - 2) + 7 for
@@ -2653,20 +2932,14 @@
         out.push({ num: value, decimal: decimal });
         continue;
       }
+      if (c >= "\uE000" && c <= "\uF8FF") { out.push({ sym: names[c.charCodeAt(0) - 0xE000].replace(/\s+/g, "") }); i++; continue; }
+      // A letter, Latin or Greek, and with a number or a letter below it one name: x, \theta, a_1, a_n, a_{n-1}.
+      if ((m = LETTER_FIRST.exec(rest))) { out.push({ sym: letterName(m[0]) }); i += m[0].length; continue; }
       if (c === "\\") {
         m = /^\\([A-Za-z]+)/.exec(rest);
         if (!m) { throw new Error("cannot read " + rest.slice(0, 2)); }
         out.push({ word: m[1] });
         i += m[0].length;
-        continue;
-      }
-      if (c >= "\uE000" && c <= "\uF8FF") { out.push({ sym: names[c.charCodeAt(0) - 0xE000].replace(/\s+/g, "") }); i++; continue; }
-      if (/[A-Za-z]/.test(c)) {
-        // A letter with a number or a letter below it is one name: a_1, a_n, a_{n-1}.
-        var below = /^[A-Za-z]_(?:([A-Za-z0-9])|\{([^{}]+)\})/.exec(rest);
-        if (below) { out.push({ sym: letterName(below[0]) }); i += below[0].length; continue; }
-        out.push({ sym: c });
-        i++;
         continue;
       }
       out.push({ mark: c });
@@ -2787,6 +3060,9 @@
     switch (node.t) {
       case "num": return { n: polyOf(node.v), d: one };
       case "sym": return { n: lettered(node.v), d: one };
+      // π, and a root with no letter under it, are numbers beside the letters.
+      case "pi": return { n: polyOf(PI), d: one };
+      case "sqrt": return { n: polyOf(constantOf(node)), d: one };
       case "neg": a = ratioOf(node.a); return { n: a.n.neg(), d: a.d };
       case "+": a = ratioOf(node.a); b = ratioOf(node.b); return { n: a.n.mul(b.d).add(b.n.mul(a.d)), d: a.d.mul(b.d) };
       case "-": a = ratioOf(node.a); b = ratioOf(node.b); return { n: a.n.mul(b.d).sub(b.n.mul(a.d)), d: a.d.mul(b.d) };
@@ -2798,7 +3074,10 @@
         return { n: a.n.mul(b.d), d: a.d.mul(b.n) };
       case "^":
         var power = constantOf(node.b);
-        if (!(power instanceof F) || power.d !== 1n || power.n > 20n || power.n < -20n) { throw new Error("a power that is not a small whole number"); }
+        if (!(power instanceof F) || power.d !== 1n || power.n > 20n || power.n < -20n) {
+          // A number to such a power is a number still: 2^{1/2}.
+          try { return { n: polyOf(constantOf(node)), d: one }; } catch (error) { throw new Error("a power that is not a small whole number"); }
+        }
         a = ratioOf(node.a);
         var up = Number(power.n < 0n ? -power.n : power.n);
         if (power.n < 0n && !termsOf(a.n).length) { throw new Error("divides by zero"); }
@@ -3216,8 +3495,8 @@
   };
   // Written with a letter, as an inequality: Interval(3, Infinity, "[)").of("x") is x ≥ 3.
   Region.prototype.of = function (letter) {
-    if (typeof letter !== "string" || !/^[A-Za-z]$/.test(letter)) { throw new Error('of takes one letter, as .of("x").'); }
-    return new Region(this.pieces, letter);
+    if (typeof letter !== "string" || !LETTER.test(letter.trim())) { throw new Error('of takes one letter, as .of("x").'); }
+    return new Region(this.pieces, letterName(letter));
   };
   Region.prototype.has = function (x) {
     var at = exactOf(x, "has");
@@ -3279,9 +3558,10 @@
     var letter = null, whole = { low: null, high: null, lowIn: false, highIn: false };
     function one(clause) {
       var cut = clause.split(/([<>≤≥≠=])/).map(function (part) { return part.trim(); });
-      var names = cut.filter(function (part, i) { return i % 2 === 0 && /^[A-Za-z]$/.test(part); });
-      if (names.length !== 1 || (letter && letter !== names[0])) { throw new Error("one letter"); }
-      letter = names[0];
+      var names = cut.map(function (part, i) { return i % 2 === 0 && LETTER.test(part) ? letterName(part) : null; }), named = names.filter(function (name) { return name; });
+      if (named.length !== 1 || (letter && letter !== named[0])) { throw new Error("one letter"); }
+      letter = named[0];
+      cut = cut.map(function (part, i) { return names[i] || part; });
       function side(at, sign, left) {
         // What "number sign letter" says of the letter is the sign turned round.
         var turned = { "<": ">", ">": "<", "≤": "≥", "≥": "≤", "=": "=", "≠": "≠" }, says = left ? turned[sign] : sign, value = endOf(at);
@@ -3316,7 +3596,7 @@
       .replace(/\\(?:varnothing|emptyset)(?![A-Za-z])/g, "∅").replace(/\\cup(?![A-Za-z])/g, "∪")
       .replace(/\\(?:lor|vee)(?![A-Za-z])/g, " or ").replace(/\\(?:land|wedge)(?![A-Za-z])/g, " and ")).replace(/\s+/g, " ").trim();
     // Set-builder notation says the same thing inside braces: {x | x > 3}.
-    var builder = /^(?:⦃|\{)\s*[A-Za-z]\s*(?:\||:|\\mid(?![A-Za-z]))\s*([\s\S]+?)\s*(?:⦄|\})$/.exec(s);
+    var builder = new RegExp("^(?:⦃|\\{)\\s*" + LETTER_SHAPE + "\\s*(?:\\||:|\\\\mid(?![A-Za-z]))\\s*([\\s\\S]+?)\\s*(?:⦄|\\})$").exec(s);
     if (builder) { s = builder[1]; }
     var words = s.toLowerCase();
     if (/^(?:all real numbers|all reals|every real number|todos los números reales|todos los reales)$/.test(words)) {
@@ -3395,7 +3675,7 @@
     var poly;
     if (x instanceof Expr) { var ratio = ratioOf(x.node); return { n: ratio.n, d: ratio.d, tex: x.tex() }; }
     if (x instanceof Rational) { return { n: x.above, d: x.below, tex: x.tex() }; }
-    if (x instanceof Poly) { poly = x; } else if (typeof x === "string" && (CALLED.test(x.trim()) || MARKED.test(nameMarks(x).replace(/\s+/g, "")))) { poly = lettered(nameMarks(x).replace(/\s+/g, "")); } else if (typeof x === "string" && LETTER.test(x.trim())) { poly = P(x); } else { poly = polyOf(fractionOf(x, "Equation")); }
+    if (x instanceof Poly) { poly = x; } else if (typeof x === "string" && (CALLED.test(x.trim()) || MARKED.test(nameMarks(x).replace(/\s+/g, "")))) { poly = lettered(nameMarks(x).replace(/\s+/g, "")); } else if (typeof x === "string" && LETTER.test(x.trim())) { poly = P(x); } else { poly = polyOf(exactOf(x, "Equation")); }
     return { n: poly, d: polyOf(1), tex: poly.tex(), poly: poly };
   }
   // An equation's numbers are written as decimals with tex("decimal"), as a line of best fit is: y = 5.31x + 56.73.
@@ -3421,6 +3701,7 @@
   Equation.prototype.standard = function () {
     var all = this.gap, terms = termsOf(all);
     if (all.degree() !== 1) { throw new Error("standard() is for a line: each letter to the first power."); }
+    plainOnly(all, "write in whole numbers");
     var bottom = terms.reduce(function (least, term) { return least * term[0].d / gcd(least, term[0].d); }, 1n);
     var common = terms.reduce(function (g, term) { return gcd(g, term[0].n * (bottom / term[0].d)); }, 0n);
     var first = all.letters()[0], lead = terms.filter(function (term) { return term[1][first]; })[0][0];
@@ -3466,12 +3747,13 @@
     var x = P("x"), y = P("y"), slope;
     if (b instanceof Tuple) {
       if (b.items.length !== 2) { throw new Error(said); }
-      if (compared(fractionOf(a.x, "Line"), fractionOf(b.x, "Line")) === 0) { return new Equation(x, polyOf(a.x)); }
+      if (compared(exactOf(a.x, "Line"), exactOf(b.x, "Line")) === 0) { return new Equation(x, polyOf(exactOf(a.x, "Line"))); }
       slope = a.slope(b);
     } else {
-      slope = fractionOf(b, "Line");
+      slope = exactOf(b, "Line");
     }
-    return new Equation(y, x.mul(slope).add(fractionOf(a.y, "Line").sub(slope.mul(fractionOf(a.x, "Line")))));
+    // A slope or a point with a root or π in it gives a line with one: the tangent y = \frac{\sqrt{3}}{2}x + ....
+    return new Equation(y, x.mul(slope).add(exactOf(a.y, "Line").sub(slope.mul(exactOf(a.x, "Line")))));
   }
   // The area inside the corners of a shape, taken in order round it, exactly.
   function area() {
@@ -3508,7 +3790,7 @@
     if ((x instanceof Poly && x.letters().length) || x instanceof Surd || x instanceof Exact || x instanceof Complex) { return readMath(tex(x)); }
     if (x instanceof Poly) { x = x.constant(); }
     if (typeof x === "string") {
-      if (/^[A-Za-z]$/.test(x)) { return { t: "sym", v: x }; }
+      if (LETTER.test(x.trim())) { return { t: "sym", v: letterName(x) }; }
       var read;
       try { read = readMath(x); } catch (error) { read = null; }
       if (!read || read.t !== "num") { throw new Error(what + ' takes numbers, a letter such as "n", and other sums and products. "' + x + '" is none of these.'); }
@@ -4795,7 +5077,7 @@
   function curveOf(f, doing) {
     var g;
     if (f instanceof Poly) {
-      var all = coefficients(f, doing).map(function (c) { return c.toNumber(); });
+      var all = coefficients(f, doing, true).map(function (c) { return c.toNumber(); });
       g = function (x) { var y = 0; for (var i = all.length - 1; i >= 0; i--) { y = y * x + all[i]; } return y; };
     } else if (typeof f === "function") {
       g = function (x) { var y = f(x); return typeof y === "number" ? y : numberOf(y, doing); };
@@ -5687,6 +5969,7 @@
   var PLAIN_SIGN = { ge: "≥", geq: "≥", le: "≤", leq: "≤", ne: "≠", neq: "≠", to: "→", rightarrow: "→", leftrightarrow: "↔", lnot: "¬", neg: "¬",
     land: "∧", wedge: "∧", lor: "∨", vee: "∨", cup: "∪", cap: "∩", infty: "∞", times: "×", cdot: "·", div: "÷", pi: "π", varnothing: "∅",
     emptyset: "∅", langle: "⟨", rangle: "⟩", pm: "±", mid: "|", approx: "≈", "in": "∈" };
+  var PLAIN_ONE = new RegExp("^(?:\\d+(?:\\.\\d+)?|[A-Za-z]|\\\\pi|" + GREEK_ONE + ")$");
   function plainMath(source) {
     var out = String(source), before;
     out = out.replace(/\\begin\{[bpvBV]?matrix\}([\s\S]*?)\\end\{[bpvBV]?matrix\}/g, function (all, body) {
@@ -5698,19 +5981,25 @@
       before = out;
       out = out.replace(/\\sqrt(?:\[(\d+)\])?\{([^{}]*)\}/g, function (all, index, inside) {
         var sign = !index || index === "2" ? "√" : index === "3" ? "∛" : index === "4" ? "∜" : "√[" + index + "]";
-        return sign + (/^(?:\d+(?:\.\d+)?|[A-Za-z]|\\pi)$/.test(inside.trim()) ? inside.trim() : "(" + inside + ")");
+        return sign + (PLAIN_ONE.test(inside.trim()) ? inside.trim() : "(" + inside + ")");
       })
         .replace(/\\overline\{([^{}]*)\}/g, function (all, digits) { return digits.split("").join("\u0305") + "\u0305"; })
         .replace(/\\[dt]?frac\{([^{}]*)\}\{([^{}]*)\}/g, function (all, top, bottom, at, whole) {
           // What stands under the line is one thing: 1/(π + 1) and 5/(2π), not 1/π + 1 and 5/2π. And what comes
           // after the fraction is not under it: 5/2 i, not 5/2i.
-          return (/ [+-] /.test(top) ? "(" + top + ")" : top) + "/" + (/^(?:\d+(?:\.\d+)?|[A-Za-z]|\\pi)$/.test(bottom.trim()) ? bottom.trim() : "(" + bottom + ")") +
+          return (/ [+-] /.test(top) ? "(" + top + ")" : top) + "/" + (PLAIN_ONE.test(bottom.trim()) ? bottom.trim() : "(" + bottom + ")") +
             (/^[A-Za-z\\√]/.test(whole.slice(at + all.length)) ? " " : "");
         })
         .replace(/([\^_])\{([^{}]*)\}/g, "$1$2");
     } while (out !== before);
     return out.replace(/\\langle\s*/g, "⟨").replace(/\s*\\rangle/g, "⟩")
-      .replace(/\\([A-Za-z]+)(\s?)/g, function (all, name, gap) { return has(PLAIN_SIGN, name) ? PLAIN_SIGN[name] + (name === "lnot" || name === "neg" ? "" : gap) : all; })
+      .replace(/\\([A-Za-z]+)(\s?)/g, function (all, name, gap, at, whole) {
+        // π and a Greek letter are their own marks, and the space that only ended the name is gone: \pi r^2 is
+        // πr^2 and \Delta x is Δx.
+        var greek = has(GREEK_DRAWN, name) ? GREEK_DRAWN[name] : name, mark = name === "pi" ? "π" : has(GREEK, greek) ? GREEK[greek] : null;
+        if (mark) { return mark + (/^[A-Za-z]/.test(whole.slice(at + all.length)) ? "" : gap); }
+        return has(PLAIN_SIGN, name) ? PLAIN_SIGN[name] + (name === "lnot" || name === "neg" ? "" : gap) : all;
+      })
       .replace(/\\([{}%$])/g, "$1").replace(/\s+/g, " ").trim();
   }
   // A number's own marks as LaTeX takes them: \$ and \%, and a comma that leaves no gap after it.
@@ -5781,26 +6070,102 @@
   // values: { given: the problem's given table, kept: what its check kept, by name }. A name with no value stays as
   // it is written; the checks report it.
   var SIGNS = ["times", "div", "cdot", "pm", "mp", "le", "ge", "leq", "geq", "lt", "gt", "ne", "neq", "approx", "to", "quad", "qquad", "ldots", "cdots"];
+  // In math a value is one group where LaTeX reads the next group, as in \sqrt{kept.total}, x^{given.power},
+  // \frac{given.top}{given.bottom} and \sqrt[3]{given.under}, where without its braces the root would take the
+  // first digit alone. After a sign such as \times nothing is read, so it is no group there.
+  function groupedAt(before) {
+    var m = /(?:\\([A-Za-z]+)|[\^_}]|\\sqrt\s*\[[^\]]*\])\s*$/.exec(before);
+    return !!m && SIGNS.indexOf(m[1]) < 0;
+  }
+  // Elsewhere in math a number or an expression is written so that what stands around it reads as its value does.
+  //   In front of a letter, a bracket, a root or π it is the number that multiplies it, so 1 is left out and -1 is
+  //   a minus: {given.a}x is x, and not 1x.
+  //   A number below zero stands in brackets after a sign of operation and after what it multiplies:
+  //   x + {given.c} is x + (-3), and not x + -3.
+  //   Before a power, anything but a plain number or one letter stands in brackets: {given.b}^2 is (-3)^2 and not
+  //   -3^2, which is -9. The mark of a limit from one side, x \to {given.at}^-, is no power.
+  //   A number in scientific notation stands in brackets beside a sign of multiplying or dividing.
+  //   A sum, as a value a check kept can be, stands in brackets wherever it is multiplied, divided or taken away:
+  //   2{kept.sum} is 2(x + 1), and not 2x + 1. So does a fraction straight after a number, where it would read as
+  //   a mixed number.
+  var IN_FRONT_OF = new RegExp("^(?:[A-Za-z(]|\\\\(?:left\\s*\\(|sqrt(?![A-Za-z])|pi(?![A-Za-z]))|" + GREEK_ONE + ")");
+  var TIMES_SIGN = "(?:[×÷·\\/*]|\\\\(?:times|cdot|div)(?![A-Za-z]))";
+  var AFTER_TIMES = new RegExp(TIMES_SIGN + "\\s*$"), BEFORE_TIMES = new RegExp("^\\s*" + TIMES_SIGN);
+  var TWO_GROUPS = /\\(?:[dtc]?frac|[dt]?binom|overset|underset|stackrel)\s*$/, PLACE_LAST = /\{(?:given|kept)\.[a-z][a-z0-9_]*\}\s*$/;
+  function inFrontAt(before, after) { return IN_FRONT_OF.test(after) && !/[\d.]$/.test(before); }
+  // Whether what is written before a place is a number, a letter or a closing bracket: what follows multiplies it.
+  function afterAThing(before) {
+    var m = /(?:[\d)]|(\\?)[A-Za-z]+)\s*$/.exec(before);
+    return !!m && m[1] !== "\\";
+  }
+  function powerAt(after) { return /^\s*\^/.test(after) && !/^\s*\^\s*(?:[+\-−]|\{\s*[+\-−]\s*\})/.test(after); }
+  // Whether math has a sign of adding or taking away outside every bracket: x + 1 has, and 2(x + 1) has not.
+  function sumWritten(piece) {
+    for (var i = 1, deep = 0; i < piece.length - 2; i++) {
+      var c = piece.charAt(i);
+      if ("{([".indexOf(c) >= 0) { deep += 1; } else if ("})]".indexOf(c) >= 0) { deep -= 1; }
+      else if (deep === 0 && c === " " && "+-".indexOf(piece.charAt(i + 1)) >= 0 && piece.charAt(i + 2) === " ") { return true; }
+    }
+    return false;
+  }
+  // What stands before a place, for telling how the place is read. Another place straight before it stands as a
+  // number there, unless the two are the two groups \frac reads.
+  function beforePlace(before) {
+    var last = PLACE_LAST.exec(before);
+    return last && !TWO_GROUPS.test(before.slice(0, last.index)) ? before.slice(0, last.index) + "0" : before;
+  }
+  function inExpression(piece, before, after) {
+    var below = piece.charAt(0) === "-", sum = sumWritten(piece), timesBefore = AFTER_TIMES.test(before), timesAfter = BEFORE_TIMES.test(after);
+    var minusBefore = /(?:[\-−]|\\(?:pm|mp))\s*$/.test(before), thingBefore = afterAThing(before);
+    var bracketed = (below && (timesBefore || minusBefore || /\+\s*$/.test(before) || thingBefore)) ||
+      (sum && (timesBefore || timesAfter || minusBefore || thingBefore || IN_FRONT_OF.test(after) || /^\{(?:given|kept)\./.test(after))) ||
+      (/^\\frac/.test(piece) && /\d\s*$/.test(before)) ||
+      (piece.indexOf("\\times") >= 0 && (timesBefore || timesAfter)) ||
+      (powerAt(after) && !/^(?:\d+(?:\{,\}\d+)*(?:\.\d+)?|[A-Za-z])$/.test(piece));
+    if (bracketed) { return piece.indexOf("\\frac") >= 0 ? "\\left(" + piece + "\\right)" : "(" + piece + ")"; }
+    if (/^-?1$/.test(piece) && inFrontAt(before, after)) { return below ? "-" : ""; }
+    return piece;
+  }
+  function givenInMath(piece, raw, before, after) { return Array.isArray(raw) || /^\\text\{/.test(piece) ? piece : inExpression(piece, before, after); }
+  // Each given or kept value of 0 that a problem's math writes in front of a letter or a bracket, where it prints a
+  // term that is not there: 0x.
+  function zerosInFront(problem, kept) {
+    var out = [];
+    WRITTEN.forEach(function (field) {
+      var table = problem[field];
+      if (!table || typeof table !== "object") { return; }
+      Object.keys(table).forEach(function (language) {
+        [].concat(table[language]).forEach(function (line) {
+          String(line).replace(/\\\(([\s\S]*?)\\\)/g, function (all, math) {
+            math.replace(PLACE, function (place, kind, name, at) {
+              var zero = kind === "given" ? has(problem.given, name) && /^-?0+(?:\.0+)?$/.test(String(problem.given[name]).trim()) : !!kept && has(kept, name) && kept[name].text === "0";
+              var before = beforePlace(math.slice(0, at)), written = kind + "." + name;
+              if (zero && !groupedAt(before) && inFrontAt(before, math.slice(at + place.length)) && out.indexOf(written) < 0) { out.push(written); }
+              return place;
+            });
+            return all;
+          });
+        });
+      });
+    });
+    return out;
+  }
   function fill(text, values) {
     values = values || {};
     var out = "", rest = String(text), inMath = false;
-    // In math a value is one group where LaTeX reads the next group, as in \sqrt{kept.total}, x^{given.power} and
-    // \frac{given.top}{given.bottom}. Anywhere else it is written as it is.
-    // After a sign such as \times nothing is read, so the value is written as it is there too.
-    function inMathAt(piece, before) {
-      var m = /(?:\\([A-Za-z]+)|[\^_}])\s*$/.exec(before);
-      return m && SIGNS.indexOf(m[1]) < 0 ? "{" + piece + "}" : piece;
-    }
     function put(part) {
       return part.replace(PLACE, function (all, kind, name, at) {
-        var before = part.slice(0, at);
+        var before = beforePlace(part.slice(0, at)), after = part.slice(at + all.length);
         if (kind === "given") {
           if (!has(values.given, name)) { return all; }
-          return inMath ? inMathAt(givenPiece(values.given[name], true), before) : givenPiece(values.given[name], false);
+          if (!inMath) { return givenPiece(values.given[name], false); }
+          var piece = givenPiece(values.given[name], true);
+          return groupedAt(before) ? "{" + piece + "}" : givenInMath(piece, values.given[name], before, after);
         }
         if (!has(values.kept, name)) { return all; }
         var value = values.kept[name];
-        return inMath ? inMathAt(value.tex, before) : value.math ? "\\(" + value.tex + "\\)" : value.text;
+        if (!inMath) { return value.math ? "\\(" + value.tex + "\\)" : value.text; }
+        return groupedAt(before) ? "{" + value.tex + "}" : value.expression ? inExpression(value.tex, before, after) : value.tex;
       });
     }
     while (rest.length) {
@@ -6005,6 +6370,8 @@
         if (judged.error) { throw new Error('keep("' + name + '", ...): ' + judged.error); }
         if (judged.value instanceof List) { throw new Error('keep("' + name + '", ...) takes one value, not a list.'); }
         var entry = { text: show(judged.value, form), tex: tex(judged.value, form), math: isMath(judged.value) };
+        // One number or one expression is written into math as the expression around it is read.
+        if (isNumber(judged.value) || judged.value instanceof Complex || judged.value instanceof Poly || judged.value instanceof Rational || judged.value instanceof Factored) { entry.expression = true; }
         if (has(record.kept, name) && record.kept[name].text !== entry.text) {
           throw new Error('keep("' + name + '", ...) is given two values, ' + record.kept[name].text + " and " + entry.text + ". Give each its own name.");
         }
@@ -6025,7 +6392,9 @@
       value = Function.apply(null, keys.concat('"use strict";\nreturn (function () {\n' + code + '\n})();'))
         .apply(null, keys.map(function (key) { return names[key]; }));
     } catch (error) {
-      return { error: (error && error.message) || String(error) };
+      var said = (error && error.message) || String(error);
+      // "\xi" and "\upsilon" with one backslash do not read as text at all.
+      return { error: /escape sequence/i.test(said) ? said + '. A backslash in a check is written twice: P("\\\\xi").' : said };
     }
     return judge(value);
   }
@@ -6559,6 +6928,11 @@
         }
       });
     });
+    // A 0 written as the number in front of a letter prints a term that is not there.
+    zerosInFront(problem, kept).forEach(function (name) {
+      note("{" + name + "} is written in front of a letter or a bracket, and it is 0, so it prints a term that is not there, such as 0x. " +
+        "Leave that term out of what is written, or use another number.");
+    });
     placesIn(problem).forEach(function (place) {
       var written = "{" + place.kind + "." + place.name + "}", where = "the problem's " + place.field;
       if (place.kind === "given") {
@@ -6604,7 +6978,7 @@
 
   // A value from an interpreter or a worker may have lost its F methods; make it an F again.
   function revive(value) {
-    if (typeof value === "object" && value && "n" in value && !(value instanceof F)) { return F(BigInt(value.n), BigInt(value.d)); }
+    if (typeof value === "object" && value && has(value, "n") && !(value instanceof F)) { return F(BigInt(value.n), BigInt(value.d)); }
     return value;
   }
 
