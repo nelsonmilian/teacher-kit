@@ -57,7 +57,7 @@
   function f(x) { return x instanceof F ? x : F(x); }
   // A fraction that meets a number with roots or π in it, a polynomial, or one polynomial over another, becomes one
   // of those, and the work goes on there.
-  function wider(o) { return o instanceof Surd || o instanceof Exact || o instanceof Complex || o instanceof Poly || o instanceof Rational; }
+  function wider(o) { return o instanceof Surd || o instanceof Exact || o instanceof Complex || o instanceof Poly || o instanceof Rational || o instanceof Fn; }
   function widened(self, o) {
     return o instanceof Surd ? new Surd(self, F(0), o.unit) : o instanceof Exact ? wideOf(self) : o instanceof Complex ? new Complex(self, F(0)) : polyOf(self);
   }
@@ -85,7 +85,14 @@
   F.prototype.ge = function (o) { return this.cmp(o) >= 0; };
   F.prototype.isWhole = function () { return this.d === 1n; };
   F.prototype.toString = function () { return this.d === 1n ? String(this.n) : this.n + "/" + this.d; };
-  F.prototype.toNumber = function () { return Number(this.n) / Number(this.d); };
+  F.prototype.toNumber = function () {
+    var top = Number(this.n), bottom = Number(this.d);
+    if (isFinite(top) && isFinite(bottom)) { return top / bottom; }
+    // One of the two is past what a plain decimal holds: the first 20 digits of the quotient, and where its point is.
+    var shift = String(this.d).length - String(this.n < 0n ? -this.n : this.n).length + 20;
+    var digits = shift >= 0 ? this.n * 10n ** BigInt(shift) / this.d : this.n / (this.d * 10n ** BigInt(-shift));
+    return Number(digits + "e" + -shift);
+  };
 
   // The whole number that gives n when it is raised to that power, or null when no whole number does.
   function wholeRoot(n, power) {
@@ -112,6 +119,7 @@
   // that stays exact: F(5).pow(F(3, 4)) is the fourth root of 125.
   var POWER_MOST = 200000n;   // how long a result may be, in binary digits
   F.prototype.pow = function (power) {
+    if (fnLettered(power)) { return fnPow(this, power); }
     var e = f(power), up = e.n < 0n ? -e.n : e.n, top = this.n, bottom = this.d;
     if (this.n === 0n && e.n <= 0n) { throw new Error(e.n === 0n ? "0 to the power 0 has no value." : "divides by zero"); }
     if (e.d !== 1n) {
@@ -136,7 +144,7 @@
   function Surd(a, b, unit) { this.a = a; this.b = b; this.unit = unit; }   // unit: the whole number under the root, or "pi"
   // Beside an expression with a letter in it, a number is that expression's kind, and the work goes on there:
   // PI.mul(P("r").pow(2)) is πr^2.
-  function lettered_(o) { return o instanceof Poly || o instanceof Rational; }
+  function lettered_(o) { return o instanceof Poly || o instanceof Rational || o instanceof Fn; }
   function surd(a, b, unit) { return b.n === 0n ? a : new Surd(a, b, unit); }   // nothing left of the root: a plain fraction
   function parts(x) { return x instanceof Surd ? x : { a: f(x), b: F(0), unit: null }; }
   function sharedUnit(x, y) { return x.unit === null ? y.unit : x.unit; }
@@ -218,9 +226,9 @@
     if (sa === 0 || sa === sb) { return sb; }
     if (sb === 0) { return sa; }
     if (this.unit === "pi") {
+      // Eight places of π settle most of them. A large number of π beside one nearly as large takes more places.
       var low = signOf(a.add(b.mul(F(314159265, 100000000)))), high = signOf(a.add(b.mul(F(314159266, 100000000))));
-      if (low !== high) { throw new Error("Too close to tell which side of zero " + this + " is on."); }
-      return low;
+      return low === high ? low : signOfWide(wideOf(this));
     }
     // One part is above zero and one below: the part with the larger square wins.
     return a.mul(a).gt(b.mul(b).mul(F(this.unit))) ? sa : sb;
@@ -468,11 +476,14 @@
   // A top over a bottom that has π alone in it, as the simplest kind that holds it.
   function made(above, below) {
     if (!sumTerms(below).length) { throw new Error("divides by zero"); }
-    if (!sumTerms(above).length || (hasNested(above) && provedZero(above) === true)) { return F(0); }
+    var none = !sumTerms(above).length ? true : hasNested(above) ? provedZero(above) : false;
+    if (none === true) { return F(0); }
     if (sumTerms(below).length > 1) {
       var pair = cancelled(above, below);
       above = pair[0];
       below = pair[1];
+      // A top too long to be proved zero can be short enough once what it shares with the bottom is out of it.
+      if (none === null && hasNested(above) && provedZero(above) === true) { return F(0); }
     }
     var under = sumTerms(below);
     if (under.length > 1) { return new Exact(above, below); }
@@ -777,7 +788,11 @@
     if (typeof o !== "number" && !isNumber(o)) { return false; }
     var gap = this.sub(o);
     if (gap instanceof F) { return gap.n === 0n; }
-    if (gap instanceof Exact && hasNested(gap.above) && provedZero(gap.above) === null) { gap.sign(); }
+    if (gap instanceof Exact && hasNested(gap.above)) {
+      var none = provedZero(gap.above);
+      if (none === true) { return true; }
+      if (none === null) { gap.sign(); }
+    }
     return false;
   };
   Exact.prototype.lt = function (o) { return this.cmp(o) < 0; };
@@ -2458,6 +2473,7 @@
   function limit(f, at, side) {
     var said = 'limit takes a polynomial, or one over another, in one letter, and where: limit(P(1, 0, -1).div(P(1, -1)), 1), limit(f, Infinity), limit(f, 2, "+").';
     if (typeof f === "number" || isNumber(f)) { return exactOf(f, "limit"); }
+    if ((f instanceof Fn || ((f instanceof Poly || f instanceof Rational) && fnHas(f))) && at !== undefined) { return fnLimit(f, at, side, arguments[3]); }
     if (!(f instanceof Poly || f instanceof Rational) || at === undefined) { throw new Error(said + " For another kind of function, work in decimals."); }
     if (side !== undefined && ["+", "-", "right", "left"].indexOf(side) < 0) { throw new Error('limit takes a side as "+" or "-": limit(f, 2, "+") comes from the right.'); }
     var top = f.top(), bottom = f.bottom();
@@ -2522,7 +2538,11 @@
     }
     while (firsts.length && firsts[firsts.length - 1].n === 0n) { firsts.pop(); }
     if (firsts.length > terms.length - 1) {
-      throw new Error("nthTerm: these " + terms.length + " terms do not show a polynomial rule. Any " + terms.length + " numbers fit one of degree " + (terms.length - 1) + ", so the differences have to come out the same at least once: give more terms, or another kind of rule.");
+      // Not a polynomial rule. Terms that are multiplied by one number each time have a rule with n in a power.
+      var grown = fnRuleOf(terms.map(function (term) { return fractionOf(term, "nthTerm"); }), start);
+      if (grown) { return grown; }
+      throw new Error("nthTerm: these " + terms.length + " terms do not show a polynomial rule. Any " + terms.length + " numbers fit one of degree " + (terms.length - 1) + ", so the differences have to come out the same at least once: give more terms, or another kind of rule. " +
+        "They do not show a rule that multiplies by one number each time either, with or without a number added.");
     }
     var steps = P("n").sub(start), out = polyOf(0), choose = polyOf(1);
     firsts.forEach(function (difference, level) {
@@ -2540,6 +2560,8 @@
     var said = 'sigma takes what is added, its counting letter and the two ends: sigma(P("i").pow(2), "i", 1, P("n")).';
     if (f === undefined || letter === undefined || from === undefined || to === undefined) { throw new Error(said); }
     var name = letterName(letter);
+    // Terms with a function in them, as 3 times 2^k, and a sum with no last term.
+    if (f instanceof Fn || ((f instanceof Poly || f instanceof Rational) && fnHas(f)) || to === Infinity) { return fnSigma(f, name, from, to); }
     if (f instanceof Rational) {
       if (f.below.letters().indexOf(name) >= 0) { throw new Error("sigma adds up a polynomial in " + name + ", and " + f + " has " + name + " under a fraction."); }
       return quotientOf(polyOf(sigma(f.above, name, from, to)), f.below);
@@ -2862,10 +2884,18 @@
   }
   // Every antiderivative at once: P(3, -4, 5).integral() is x^3 - 2x^2 + 5x + C. The C is stated last, first or
   // anywhere among the terms, and as C, c, K or k.
-  function Family(whole, name) { this.whole = whole; this.name = name; }
+  function Family(whole, name, letter) { this.whole = whole; this.name = name; this.letter = letter; }
   kind(Family, true);
-  Family.prototype.tex = function () { return (termsOf(this.whole).length ? this.whole.tex() + " + " : "") + this.name; };
+  Family.prototype.tex = function () {
+    if (this.whole instanceof Poly && !termsOf(this.whole).length) { return this.name; }
+    // An antiderivative writes the logs it brought in with bars: ln|x| + C.
+    var kept = FN_BARS, text;
+    FN_BARS = this.bars || null;
+    try { text = tex(this.whole); } finally { FN_BARS = kept; }
+    return text + " + " + this.name;
+  };
   Family.prototype.matches = function (text) {
+    if (!(this.whole instanceof Poly) || fnHas(this.whole)) { return fnFamilyMatches(text, this); }
     var tree, mine = this.whole.letters();
     try { tree = readMath(text); } catch (error) { return false; }
     var others = Object.keys(lettersIn(tree, {})).filter(function (name) { return mine.indexOf(name) < 0; });
@@ -2906,6 +2936,10 @@
   // names: names of more than one mark that stand for one thing, such as f(x).
   function mathTokens(text, names) {
     var s = plainMarks(text), out = [], i = 0, m;
+    // A function's name with no backslash is the function where something follows it to be the function of, and
+    // each way of writing a bar is one bar.
+    s = s.replace(/(^|[^\\A-Za-z])(arcsin|arccos|arctan|sin|cos|tan|sec|csc|cot|ln|log|exp)(?=\s*[\s(^|_\d\\{π√]|\s+[A-Za-z])/g, "$1\\$2")
+      .replace(/\\(?:lvert|rvert|vert)(?![A-Za-z])/g, "|");
     // Each such name is swapped for one mark of its own first, however it is spaced.
     (names || []).forEach(function (name, at) {
       var spelled = name.replace(/\s+/g, "").split("").map(function (c) { return c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }).join("\\s*");
@@ -2955,8 +2989,9 @@
   function negated(node) {
     return node.t === "num" ? { t: "num", v: node.v.neg(), decimal: node.decimal } : { t: "neg", a: node };
   }
+  var FN_WORDS = { sin: "sin", cos: "cos", tan: "tan", sec: "sec", csc: "csc", cot: "cot", arcsin: "asin", arccos: "acos", arctan: "atan", ln: "ln", log: "log", exp: "exp" };
   function readMath(text, names) {
-    var all = mathTokens(text, names), at = 0;
+    var all = mathTokens(text, names), at = 0, bars = 0;
     function peek() { return all[at] || {}; }
     function mark(c) { if (peek().mark === c) { at++; return true; } return false; }
     function need(c) { if (!mark(c)) { throw new Error("cannot read this as math: " + c + " is missing"); } }
@@ -2987,8 +3022,35 @@
       }
       if (token.mark === "(") { at++; inside = sum(); need(")"); return inside; }
       if (token.mark === "{") { return group(); }
+      if (token.word && has(FN_WORDS, token.word)) { at++; return called(FN_WORDS[token.word]); }
+      // |x + 2|: a bar opens what the next bar closes.
+      if (token.mark === "|" && !bars) { at++; bars += 1; inside = sum(); bars -= 1; need("|"); return { t: "abs", a: inside }; }
       throw new Error("cannot read this as math");
     }
+    // A function and what it is of: \sin x, \sin 3x, \sin(x + 1), \sin^2 x, \ln|x|, \log_3 5. With no bracket it
+    // is of what is written next with no sign between, up to the next function or bracket.
+    function called(name) {
+      var power = null, base = null, of;
+      function small() { return peek().mark === "{" ? group() : atom(); }
+      if (name === "log" && mark("_")) { base = small(); }
+      if (mark("^")) { power = peek().mark === "{" ? group() : mark("-") ? negated(atom()) : atom(); }
+      if (name === "log" && !base && mark("_")) { base = small(); }
+      if (peek().mark === "(") {
+        at++; of = sum(); need(")");
+      } else if (peek().mark === "|") {
+        of = atom();
+      } else {
+        of = power_();
+        while (peek().num !== undefined || !!peek().sym || peek().word === "frac" || "π√{".indexOf(peek().mark || "none") >= 0) { of = { t: "*", a: of, b: power_() }; }
+      }
+      var made = { t: "fn", f: name, a: of };
+      if (base) { made.base = base; }
+      if (!power) { return made; }
+      // \sin^{-1} x is the angle whose sine is x.
+      if (power.t === "num" && power.v.eq(-1) && ["sin", "cos", "tan"].indexOf(name) >= 0) { made.f = "a" + name; return made; }
+      return { t: "^", a: made, b: power };
+    }
+    function power_() { return power(); }
     function power() {
       var base = atom();
       if (!mark("^")) { return base; }
@@ -3002,7 +3064,8 @@
     }
     function startsOne() {
       var token = peek();
-      return token.num !== undefined || !!token.sym || token.word === "frac" || "(π√{".indexOf(token.mark || "none") >= 0;
+      return token.num !== undefined || !!token.sym || token.word === "frac" || "(π√{".indexOf(token.mark || "none") >= 0 ||
+        (!!token.word && has(FN_WORDS, token.word)) || (token.mark === "|" && !bars);
     }
     function product() {
       var left = unary();
@@ -3283,11 +3346,24 @@
   // A number near enough for putting things in order, when two roots cannot be set side by side exactly.
   function approx(x) {
     if (x instanceof Exact) {
-      // 25 digits are far more than a plain decimal holds, and a bottom is never that near zero.
-      var bounds = boundsOf(x, 25);
-      return Number(bounds[0] + bounds[1]) / 2e25;
+      // 25 digits are far more than a plain decimal holds, and a bottom is seldom that near zero. Large terms that
+      // all but cancel leave fewer true digits than were taken, so more are taken until the two bounds are one decimal.
+      for (var digits = 25; ; digits *= 2) {
+        try {
+          var bounds = boundsOf(x, digits), width = bounds[1] - bounds[0], size = bounds[1] < 0n ? -bounds[0] : bounds[1];
+          if (width * 100000000000000000n <= size || digits >= 800) { return Number((bounds[0] + bounds[1]) / 2n + "e-" + digits); }
+        } catch (error) {
+          if (error.message !== TOO_CLOSE || digits >= 800) { throw error; }
+        }
+      }
     }
-    return x instanceof Surd ? x.a.toNumber() + x.b.toNumber() * (x.unit === "pi" ? Math.PI : Math.sqrt(Number(x.unit))) : x.toNumber();
+    if (x instanceof Surd) {
+      var whole = x.a.toNumber(), part = x.b.toNumber() * (x.unit === "pi" ? Math.PI : Math.sqrt(Number(x.unit)));
+      // Parts on the two sides of zero cancel, and a plain decimal keeps few true digits of what is left over, as of
+      // 1,000,000√2 less 1,414,213. Then it is taken from bounds, like any other.
+      return whole * part < 0 || !isFinite(whole + part) ? approx(wideOf(x)) : whole + part;
+    }
+    return x.toNumber();
   }
   function compared(a, b) {
     try { return a.cmp(b); } catch (error) { var gap = approx(a) - approx(b); return gap < 0 ? -1 : gap > 0 ? 1 : 0; }
@@ -3659,7 +3735,7 @@
     this.right = sideOf(right);
     // What is left when one side is taken from the other, over one denominator: zero wherever the equation holds.
     this.gap = this.left.n.mul(this.right.d).sub(this.right.n.mul(this.left.d));
-    this.names = this.gap.letters().filter(function (name) { return !LETTER.test(name); });
+    this.names = this.gap.letters().filter(function (name) { return !LETTER.test(name) && !fnIs(name); });
   }
   kind(Equation, true);
   var CALLED = /^[A-Za-z](?:\^\{-1\}|'{1,3})?\(\s*[A-Za-z](?:\s*,\s*[A-Za-z])*\s*\)$/;   // f(x), g(x, y), f^{-1}(x), f'(x)
@@ -3674,6 +3750,7 @@
   function sideOf(x) {
     var poly;
     if (x instanceof Expr) { var ratio = ratioOf(x.node); return { n: ratio.n, d: ratio.d, tex: x.tex() }; }
+    if (x instanceof Fn) { return x.whole instanceof Rational ? { n: x.whole.above, d: x.whole.below, tex: x.tex() } : { n: x.whole, d: polyOf(1), tex: x.tex() }; }
     if (x instanceof Rational) { return { n: x.above, d: x.below, tex: x.tex() }; }
     if (x instanceof Poly) { poly = x; } else if (typeof x === "string" && (CALLED.test(x.trim()) || MARKED.test(nameMarks(x).replace(/\s+/g, "")))) { poly = lettered(nameMarks(x).replace(/\s+/g, "")); } else if (typeof x === "string" && LETTER.test(x.trim())) { poly = P(x); } else { poly = polyOf(exactOf(x, "Equation")); }
     return { n: poly, d: polyOf(1), tex: poly.tex(), poly: poly };
@@ -3690,6 +3767,7 @@
     return mine.every(function (key) { return a.terms[key][0].eq(b.terms[key][0].mul(times)); });
   }
   Equation.prototype.matches = function (text) {
+    if (fnHas(this.gap)) { return fnEquationMatches(text, this); }
     var sides = plainMarks(this.names.length ? nameMarks(text) : text).split("=");
     if (sides.length !== 2) { return false; }
     try {
@@ -3713,7 +3791,8 @@
   // multiply it, they go under the other side: 1/f = 1/a + 1/b solved for f is f = ab/(a + b).
   // called: a name to write on the left in its place, as in .solvedFor("y", "f^{-1}(x)").
   Equation.prototype.solvedFor = function (letter, called) {
-    var name = letterName(letter), mine = [], rest = [];
+    var name = letterName(letter), mine = [], rest = [], other = fnSolvedFor(this, name, called);
+    if (other) { return other; }
     termsOf(this.gap).forEach(function (term) {
       if (!term[1][name]) { rest.push(term); return; }
       var beside = {};
@@ -4411,6 +4490,7 @@
       if (isNaN(x)) { throw new Error(doing + " was handed something that is not a number."); }
       return x;
     }
+    if (x instanceof Fn) { return x.toNumber(); }
     return approx(exactOf(x, doing));
   }
   // A whole number as a plain one where plain arithmetic keeps it exact, so that a check can go on with + and *.
@@ -5079,6 +5159,8 @@
     if (f instanceof Poly) {
       var all = coefficients(f, doing, true).map(function (c) { return c.toNumber(); });
       g = function (x) { var y = 0; for (var i = all.length - 1; i >= 0; i--) { y = y * x + all[i]; } return y; };
+    } else if (f instanceof Fn || f instanceof Rational) {
+      g = fnCurve(f, doing);
     } else if (typeof f === "function") {
       g = function (x) { var y = f(x); return typeof y === "number" ? y : numberOf(y, doing); };
     } else {
@@ -6251,6 +6333,2422 @@
     var value = power >= 0 ? F(digits * 10n ** BigInt(power)) : F(digits, 10n ** BigInt(-power));
     return m[1] ? value.neg() : value;
   }
+  /* ---------- functions of a letter ---------- */
+
+  // An expression that is more than one polynomial over another: sin x, e^{2x}, ln x, √(x − 4), |x + 2|, 5 · 2^{n − 1},
+  // and numbers such as ln 3 and e − 1. It is held as a polynomial, or one over another, in its letters and in
+  // "kernels": one name for each function of something, such as sin 3x. So the arithmetic of polynomials does the
+  // work, like terms combine and common factors cancel. What ties kernels to one another is put in when each is
+  // made (tan is sin over cos, e^{a + b} is e^a e^b, ln 18 is ln 2 + 2 ln 3, √(12x^3) is 2x√3√x) and after each step
+  // (√x squared is x). Letters under a root or in a log are taken to be above zero.
+  function Fn(whole) { this.whole = whole; }
+  kind(Fn, true);
+  var FN_KERNELS = {}, FN_BY_KEY = {};
+
+  // --- decimals to 80 places, as whole numbers of 10^-80: enough to tell two expressions apart by their values ---
+  var DEC = 10n ** 80n, DEC_PI = null, DEC_LN = {}, NO_DECIMAL = "no value there";
+  function decOf(x) {
+    if (x instanceof F) { return x.n * DEC / x.d; }
+    var bounds = boundsOf(wideOf(x), 86);
+    return (bounds[0] + bounds[1]) / 2000000n;
+  }
+  function decMul(a, b) { return a * b / DEC; }
+  function decDiv(a, b) { if (b === 0n) { throw new Error(NO_DECIMAL); } return a * DEC / b; }
+  function decRoot(a, n) {
+    if (a < 0n) { if (n % 2 === 0) { throw new Error(NO_DECIMAL); } return -decRoot(-a, n); }
+    return floorRoot(a * DEC ** BigInt(n - 1), BigInt(n));
+  }
+  function decPi() {
+    if (!DEC_PI) { var bounds = piBounds(86); DEC_PI = (bounds[0] + bounds[1]) / 2000000n; }
+    return DEC_PI;
+  }
+  // e^a is e^(a / 2^k) squared k times, with a / 2^k small enough for a short series. Twenty more places are worked
+  // than are kept, since each squaring doubles what was cut off.
+  function decExp(a) {
+    if (a > 600n * DEC || a < -600n * DEC) { throw new Error(NO_DECIMAL); }
+    var more = 10n ** 20n, unit = DEC * more, x = a * more, halvings = 0;
+    while ((x < 0n ? -x : x) > unit / 64n) { x /= 2n; halvings += 1; }
+    var term = unit, total = unit;
+    for (var n = 1n; term !== 0n; n += 1n) { term = term * x / unit / n; total += term; }
+    for (; halvings > 0; halvings -= 1) { total = total * total / unit; }
+    return total / more;
+  }
+  // The log is found near enough as an ordinary decimal and then closed in on: each step triples the places.
+  function decLn(a) {
+    if (a <= 0n) { throw new Error(NO_DECIMAL); }
+    var y = BigInt(Math.round((lnOf(a) - 80 * Math.LN10) * 1e15)) * DEC / 10n ** 15n;
+    for (var i = 0; i < 4; i++) { var e = decExp(y); y += 2n * decDiv(a - e, a + e); }
+    return y;
+  }
+  function decSinCos(a) {
+    var pi = decPi(), turn = 2n * pi, r = a % turn;
+    if (r > pi) { r -= turn; } else if (r < -pi) { r += turn; }
+    var sin = 0n, cos = 0n, term = DEC;
+    for (var n = 0n; term !== 0n; n += 1n) {
+      if (n % 2n === 0n) { cos += n % 4n === 0n ? term : -term; } else { sin += n % 4n === 1n ? term : -term; }
+      term = term * r / DEC / (n + 1n);
+    }
+    return [sin, cos];
+  }
+  function decAtan(a) {
+    var below = a < 0n, turned = false, halvings = 0;
+    if (below) { a = -a; }
+    if (a > DEC) { a = decDiv(DEC, a); turned = true; }
+    // The angle is halved until its tangent is small: atan x = 2 atan(x / (1 + √(1 + x²))).
+    while (a > DEC / 8n) { a = decDiv(a, DEC + decRoot(DEC + decMul(a, a), 2)); halvings += 1; }
+    var total = 0n, term = a, square = decMul(a, a);
+    for (var k = 1n; term !== 0n; k += 2n) { total += (k % 4n === 1n ? term : -term) / k; term = decMul(term, square); }
+    for (; halvings > 0; halvings -= 1) { total *= 2n; }
+    if (turned) { total = decPi() / 2n - total; }
+    return below ? -total : total;
+  }
+  function decPow(a, power) {
+    var up = power < 0 ? -power : power, out = DEC, base = a;
+    for (; up > 0; up = Math.floor(up / 2)) { if (up % 2) { out = decMul(out, base); } base = decMul(base, base); }
+    return power < 0 ? decDiv(DEC, out) : out;
+  }
+  function decLnOf(prime) {
+    if (!has(DEC_LN, prime)) { DEC_LN[prime] = decLn(BigInt(prime) * DEC); }
+    return DEC_LN[prime];
+  }
+
+  // --- kernels ---
+
+  // One spelling of a polynomial, or of one over another, to tell two kernels of the same thing as one.
+  function fnKey(w) {
+    w = fnW(w);
+    function one(p) { return Object.keys(p.terms).sort().map(function (key) { return key + ":" + p.terms[key][0]; }).join(" + "); }
+    return w instanceof Rational ? "(" + one(w.above) + ")/(" + one(w.below) + ")" : one(w);
+  }
+  // kind: sin, cos, asin, acos, atan, ln, exp (n: its base, "e" or a prime), root (n: which root), abs, or alt for
+  // (−1)^n. arg: what it is of.
+  // Its name comes from what it is and never from when it was made, so that an expression is held, ordered and
+  // written the same way whatever was worked out before it.
+  function fnHash(text) {
+    var a = 0x811c9dc5, b = 0x9e3779b9;
+    for (var i = 0; i < text.length; i++) {
+      var c = text.charCodeAt(i);
+      a = Math.imul(a ^ c, 0x01000193) >>> 0;
+      b = Math.imul(b ^ c, 0x85ebca6b) >>> 0;
+      b = ((b << 13) | (b >>> 19)) >>> 0;
+    }
+    return a.toString(36) + b.toString(36);
+  }
+  function fnKernel(kind, arg, n) {
+    var key = kind + (n === undefined ? "" : " " + n) + " of " + fnKey(arg);
+    if (!has(FN_BY_KEY, key)) {
+      var name = "⟦" + fnHash(key) + "⟧";
+      while (has(FN_KERNELS, name)) { name = name.slice(0, -1) + "+⟧"; }
+      FN_BY_KEY[key] = name;
+      FN_KERNELS[name] = { kind: kind, arg: arg, n: n };
+    }
+    return lettered(FN_BY_KEY[key]);
+  }
+  function fnIs(name) { return has(FN_KERNELS, name); }
+  // The arithmetic of polynomials hands back a plain number when nothing else is left. Here that is a polynomial.
+  function fnW(w) { return isNumber(w) ? polyOf(w) : w; }
+  function fnHas(w) { return fnW(w).letters().some(fnIs); }
+  // What something is held as inside: a polynomial or one over another.
+  function fnWhole(x, what) {
+    if (x instanceof Fn) { return x.whole; }
+    if (x instanceof Poly || x instanceof Rational) { return x; }
+    return polyOf(exactOf(x, what || "This"));
+  }
+  // What is handed back: a plain number, polynomial or fraction of them when no function is left in it.
+  function fnOut(w) {
+    w = fnReduce(fnW(w));
+    if (fnHas(w)) { return new Fn(w); }
+    return w instanceof Poly && !w.letters().length ? w.constant() : w;
+  }
+  function fnTerm(p) { var terms = termsOf(p); return terms.length === 1 ? terms[0] : null; }
+  // Whether the term that stands last in a fixed order is below zero, to give a thing and its opposite one spelling.
+  function fnBelowZero(w) {
+    w = fnW(w);
+    function lead(p) { var keys = Object.keys(p.terms).sort(); return keys.length ? signOfReal(p.terms[keys[keys.length - 1]][0]) : 0; }
+    return (w instanceof Rational ? lead(w.above) * lead(w.below) : lead(w)) < 0;
+  }
+  // The fraction every term shares, above zero: 6x + 4 is 2(3x + 2), and x/2 + 1/3 is (1/6)(3x + 2).
+  function fnContent(p) {
+    var top = 0n, bottom = 1n, plain = true;
+    termsOf(p).forEach(function (term) {
+      if (!(term[0] instanceof F)) { plain = false; return; }
+      top = gcd(top, absolute(term[0].n));
+      bottom = lcm(bottom, term[0].d);
+    });
+    if (!plain || top === 0n) { return F(1); }
+    var shared = 0n;
+    termsOf(p).forEach(function (term) { shared = gcd(shared, absolute(term[0].n * (bottom / term[0].d))); });
+    return F(shared, bottom);
+  }
+  function fnNoValue(error) {
+    return /not a real number|divides by zero|is zero there|has no value|above 0/.test(error.message) ? new Error("This has no value there: " + error.message) : error;
+  }
+
+  // Each function of a whole, as a whole. A number goes in exactly where it has an exact value.
+  var FN_EXACT = { sin: sin, cos: cos, asin: asin, acos: acos, atan: atan };
+  function fnBuild(kind, w, n) {
+    w = fnW(w);
+    switch (kind) {
+      case "sin": case "cos": case "asin": case "acos": case "atan": return fnAngle(kind, w);
+      case "ln": return fnLnWhole(w);
+      case "exp": return fnExpOf(n, w);
+      case "root": return fnRootWhole(w, n);
+      case "abs": return fnAbsWhole(w);
+      default:
+        // (−1)^n: what is even in the power changes nothing, so n − 1 and 3n + 1 are both n + 1, and that is −(−1)^n.
+        if (!(w instanceof Poly) || !termsOf(w).every(function (term) { return term[0] instanceof F && term[0].d === 1n; })) { return fnKernel("alt", w); }
+        var odd = termsOf(w).filter(function (term) { return term[0].n % 2n !== 0n; }), sign = 1;
+        var left = polyFrom(odd.filter(function (term) { if (!Object.keys(term[1]).length) { sign = -1; return false; } return true; }).map(function (term) { return [F(1), term[1]]; }));
+        return scaledBy(termsOf(left).length ? fnKernel("alt", left) : polyOf(1), F(sign));
+    }
+  }
+  function fnAngle(kind, w) {
+    w = fnW(w);
+    if (!w.letters().length) {
+      try { return polyOf(FN_EXACT[kind](w.constant())); } catch (error) {
+        if (/has no value|takes a number from/.test(error.message)) { throw error; }
+      }
+    }
+    if (kind === "acos") { return fnKernel(kind, w); }
+    // sin(−u) is −sin u and cos(−u) is cos u, so each angle is kept one way round.
+    var turned = fnBelowZero(w), made = fnKernel(kind, turned ? w.neg() : w);
+    return turned && kind !== "cos" ? made.neg() : made;
+  }
+  function fnTrigWhole(name, w) {
+    var one = polyOf(1);
+    switch (name) {
+      case "sin": case "cos": return fnAngle(name, w);
+      case "tan": return fnAngle("sin", w).div(fnAngle("cos", w));
+      case "sec": return one.div(fnAngle("cos", w));
+      case "csc": return one.div(fnAngle("sin", w));
+      default: return fnAngle("cos", w).div(fnAngle("sin", w));
+    }
+  }
+  // The log of a number is written in the logs of its primes, so that ln 18 − ln 2 is seen to be 2 ln 3.
+  function fnLnNumber(c) {
+    if (signOfReal(c) <= 0) { throw new Error("The log of " + c + " is not a real number. A log takes a number above 0."); }
+    if (!(c instanceof F)) {
+      // A root of a fraction: some power of it is a fraction, and its log is that log divided.
+      for (var k = 2; k <= 12; k++) {
+        var up;
+        try { up = c.pow(F(k)); } catch (error) { break; }
+        if (up instanceof F) { return fnLnNumber(up).div(k); }
+      }
+      return fnKernel("ln", polyOf(c));
+    }
+    var out = polyOf(0), above, below;
+    try { above = primesOf(c.n); below = primesOf(c.d); } catch (error) { return fnKernel("ln", polyOf(c)); }
+    above.forEach(function (pair) { out = out.add(fnKernel("ln", polyOf(F(pair[0]))).mul(F(pair[1]))); });
+    below.forEach(function (pair) { out = out.sub(fnKernel("ln", polyOf(F(pair[0]))).mul(F(pair[1]))); });
+    return out;
+  }
+  function fnLnWhole(w) {
+    w = fnW(w);
+    if (w instanceof Rational) { return fnLnWhole(w.above).sub(fnLnWhole(w.below)); }
+    var terms = termsOf(w);
+    if (!terms.length) { throw new Error("The log of 0 is not a number. A log takes a number above 0."); }
+    if (terms.length > 1) {
+      var content = fnContent(w);
+      return fnLnNumber(content).add(fnKernel("ln", scaledBy(w, F(1).div(content))));
+    }
+    if (signOfReal(terms[0][0]) < 0) {
+      if (!Object.keys(terms[0][1]).length) { fnLnNumber(terms[0][0]); }
+      return fnKernel("ln", w);
+    }
+    var out = fnLnNumber(terms[0][0]);
+    Object.keys(terms[0][1]).forEach(function (name) {
+      var k = FN_KERNELS[name], part;
+      if (k && k.kind === "exp") {
+        part = k.n === "e" ? k.arg : k.arg.mul(fnLnNumber(F(BigInt(k.n))));
+      } else if (k && k.kind === "root") {
+        part = fnLnWhole(k.arg).div(k.n);
+      } else {
+        part = fnKernel("ln", lettered(name));
+      }
+      out = out.add(part.mul(F(terms[0][1][name])));
+    });
+    return out;
+  }
+  // base^x, with base "e" or a prime: one kernel for each term of x, so that e^{x + 1} is e^x times e.
+  function fnExpOf(base, x) {
+    x = fnW(x);
+    if (x instanceof Rational) { return fnExpTerm(base, x); }
+    var out = polyOf(1);
+    termsOf(x).forEach(function (term) { out = out.mul(fnExpTerm(base, polyFrom([term]))); });
+    return out;
+  }
+  function fnExpTerm(base, x) {
+    if (!x.letters().length && base !== "e" && x.constant() instanceof F) { return polyOf(F(BigInt(base)).pow(x.constant())); }
+    // e to a log: e^{ln 5} is 5, e^{2 ln x} is x², and e^{x ln 2} is 2^x.
+    var one = base === "e" && x instanceof Poly ? fnTerm(x) : null;
+    var logs = one ? Object.keys(one[1]).filter(function (name) { return fnIs(name) && FN_KERNELS[name].kind === "ln" && one[1][name] === 1; }) : [];
+    if (logs.length === 1) {
+      var of = FN_KERNELS[logs[0]].arg, others = {};
+      Object.keys(one[1]).forEach(function (name) { if (name !== logs[0]) { others[name] = one[1][name]; } });
+      var rest = polyFrom([[one[0], others]]);
+      if (!of.letters().length && of.constant() instanceof F && of.constant().d === 1n) { return fnExpOf(String(of.constant().n), rest); }
+      if (!rest.letters().length && rest.constant() instanceof F && absolute(rest.constant().n) <= 20n && rest.constant().d <= 60n) { return fnW(fnPower(of, rest)); }
+    }
+    var turned = fnBelowZero(x), arg = turned ? x.neg() : x, times = 1;
+    if (arg instanceof Poly) {
+      // 3x in the power is the kernel of x, cubed.
+      var content = fnContent(arg);
+      if (content.d === 1n && content.n > 1n && content.n <= 20n) { times = Number(content.n); arg = scaledBy(arg, F(1, content.n)); }
+    }
+    var made = fnKernel("exp", arg, base).pow(times);
+    return turned ? polyOf(1).div(made) : made;
+  }
+  // A root of a whole. What can come out from under it does: a number, a letter's power, a factor that repeats.
+  function fnRootWhole(w, n) {
+    w = fnW(w);
+    if (w instanceof Rational) { return fnRootWhole(w.above, n).div(fnRootWhole(w.below, n)); }
+    var one = fnTerm(w), out;
+    if (!termsOf(w).length) { return polyOf(0); }
+    if (one) {
+      out = polyOf(rootOf(one[0], n));
+      Object.keys(one[1]).forEach(function (name) { out = out.mul(fnLetterRoot(name, F(one[1][name], n))); });
+      return out;
+    }
+    var content = fnContent(w), rest = scaledBy(w, F(1).div(content)), inside = polyOf(1);
+    out = polyOf(rootOf(content, n));
+    if (n % 2 && fnBelowZero(rest)) { rest = rest.neg(); out = out.neg(); }
+    var parts = null;
+    if (!fnHas(rest) && plainNumbers(rest)) { try { parts = rest.factored(); } catch (error) { parts = null; } }
+    if (parts instanceof Factored && isNumber(parts.front) && parts.front instanceof F && parts.front.eq(1) && parts.factors.some(function (pair) { return pair[1] >= n; })) {
+      parts.factors.forEach(function (pair) {
+        out = out.mul(pair[0].pow(Math.floor(pair[1] / n)));
+        inside = inside.mul(pair[0].pow(pair[1] % n));
+      });
+      return inside.letters().length ? out.mul(fnTerm(inside) ? fnRootWhole(inside, n) : fnKernel("root", inside, n)) : out;
+    }
+    // One factor to a power under the root is that power of the factor's root: the sixth root of (x^2 + 1)^2 is
+    // the cube root of x^2 + 1.
+    if (parts instanceof Factored && isNumber(parts.front) && parts.front instanceof F && parts.front.eq(1) && parts.factors.length === 1 && parts.factors[0][1] > 1) {
+      var shared = Number(gcd(BigInt(parts.factors[0][1]), BigInt(n)));
+      return out.mul(fnKernel("root", parts.factors[0][0], n / shared).pow(parts.factors[0][1] / shared));
+    }
+    return out.mul(fnKernel("root", rest, n));
+  }
+  // A letter to a fraction: x^{7/2} is x^3 times the kernel √x.
+  function fnLetterRoot(name, q) {
+    var k = FN_KERNELS[name];
+    if (k && k.kind === "root") { return fnRootWhole(k.arg, k.n * Number(q.d)).pow(Number(q.n)); }
+    if (k && k.kind === "exp") { return fnExpOf(k.n, k.arg.mul(q)); }
+    var whole = q.n / q.d, left = q.n - whole * q.d, out = lettered(name).pow(Number(whole));
+    return left ? out.mul(fnKernel("root", lettered(name), Number(q.d)).pow(Number(left))) : out;
+  }
+  function fnAbsWhole(w) {
+    w = fnW(w);
+    if (w instanceof Rational) { return fnAbsWhole(w.above).div(fnAbsWhole(w.below)); }
+    var one = fnTerm(w);
+    if (!termsOf(w).length) { return w; }
+    if (one) {
+      var out = polyOf(signOfReal(one[0]) < 0 ? one[0].neg() : one[0]);
+      Object.keys(one[1]).forEach(function (name) {
+        var k = FN_KERNELS[name], power = one[1][name];
+        var above = !!k && (k.kind === "exp" || k.kind === "abs" || (k.kind === "root" && k.n % 2 === 0));
+        out = out.mul(lettered(name).pow(above ? power : power - power % 2));
+        if (!above && power % 2) { out = out.mul(fnKernel("abs", lettered(name))); }
+      });
+      return out;
+    }
+    var content = fnContent(w), rest = scaledBy(w, F(1).div(content));
+    return polyOf(content).mul(fnKernel("abs", fnBelowZero(rest) ? rest.neg() : rest));
+  }
+  // One thing to the power of another.
+  function fnPower(b, x) {
+    var base = fnWhole(b, "pow"), power = fnWhole(x, "pow");
+    if (!power.letters().length && power.constant() instanceof F) {
+      var c = power.constant();
+      if (absolute(c.n) > 20n || c.d > 60n) { throw new Error("A power here is a whole number from -20 to 20, or a fraction of small numbers such as F(3, 2)."); }
+      return fnW((c.d === 1n ? base : fnRootWhole(base, Number(c.d))).pow(Number(c.n)));
+    }
+    if (!base.letters().length) {
+      var number = base.constant(), out = polyOf(1);
+      if (number instanceof F && number.n !== 0n) {
+        primesOf(absolute(number.n)).forEach(function (pair) { out = out.mul(fnExpOf(String(pair[0]), power.mul(F(pair[1])))); });
+        primesOf(number.d).forEach(function (pair) { out = out.div(fnExpOf(String(pair[0]), power.mul(F(pair[1])))); });
+        return number.n < 0n ? out.mul(fnBuild("alt", power)) : out;
+      }
+    }
+    return fnExpOf("e", power.mul(fnLnWhole(base)));
+  }
+
+  // --- what ties kernels together, put in after each step ---
+
+  // √x squared is x, |x| squared is x², and (−1)^n squared is 1.
+  function fnLower(p) {
+    var changed = false, out = polyOf(0);
+    termsOf(p).forEach(function (term) {
+      var part = null, powers = {};
+      Object.keys(term[1]).forEach(function (name) {
+        var k = FN_KERNELS[name], power = term[1][name], period = !k ? 0 : k.kind === "root" ? k.n : k.kind === "abs" || k.kind === "alt" ? 2 : 0;
+        if (!period || power < period) { powers[name] = power; return; }
+        changed = true;
+        powers[name] = power % period;
+        var value = k.kind === "root" ? k.arg : k.kind === "abs" ? k.arg.mul(k.arg) : polyOf(1);
+        part = (part || polyOf(1)).mul(value.pow(Math.floor(power / period)));
+      });
+      var rest = polyFrom([[term[0], powers]]);
+      out = out.add(part ? part.mul(rest) : rest);
+    });
+    return changed ? out : p;
+  }
+  // sin² + cos² is 1. Each of the two is tried written in the other, and the shortest way of writing the whole
+  // is kept: sin²x stays as it is, 1 − cos²x becomes sin²x, and (1 − cos²x)/sin x becomes sin x.
+  function fnSwap(p, from, to) {
+    var changed = false, out = polyOf(0), rest = polyOf(1).sub(lettered(to).pow(2));
+    termsOf(p).forEach(function (term) {
+      var power = term[1][from] || 0, powers = {};
+      if (power < 2) { out = out.add(polyFrom([term])); return; }
+      changed = true;
+      Object.keys(term[1]).forEach(function (name) { powers[name] = name === from ? power % 2 : term[1][name]; });
+      out = out.add(polyFrom([[term[0], powers]]).mul(rest.pow(Math.floor(power / 2))));
+    });
+    return changed ? out : p;
+  }
+  function fnSize(w) {
+    function of(p) { return termsOf(p).reduce(function (total, term) { return total + 100 + degreeOf(term); }, 0); }
+    return w instanceof Rational ? of(w.above) + of(w.below) + 50 : of(w);
+  }
+  function fnPythagoras(w) {
+    w = fnW(w);
+    var pairs = {};
+    w.letters().forEach(function (name) {
+      var k = FN_KERNELS[name];
+      if (k && (k.kind === "sin" || k.kind === "cos")) { (pairs[fnKey(k.arg)] = pairs[fnKey(k.arg)] || {})[k.kind] = name; }
+    });
+    Object.keys(pairs).forEach(function (key) {
+      var s = pairs[key].sin, c = pairs[key].cos, arg = FN_KERNELS[s || c].arg;
+      function squared(p) { return termsOf(p).some(function (term) { return (term[1][s] || 0) >= 2 || (term[1][c] || 0) >= 2; }); }
+      var above = w instanceof Rational ? w.above : w, below = w instanceof Rational ? w.below : null;
+      if (!squared(above) && !(below && squared(below))) { return; }
+      s = s || fnKernel("sin", arg).letters()[0];
+      c = c || fnKernel("cos", arg).letters()[0];
+      var best = w, least = fnSize(w);
+      [above, fnSwap(above, s, c), fnSwap(above, c, s)].forEach(function (top, i) {
+        (below ? [below, fnSwap(below, s, c), fnSwap(below, c, s)] : [null]).forEach(function (bottom, j) {
+          if (!i && !j) { return; }
+          var tried = fnW(bottom ? fnLowerAll(top.div(bottom)) : top), size = fnSize(tried);
+          if (size < least) { best = tried; least = size; }
+        });
+      });
+      w = best;
+    });
+    return w;
+  }
+  function fnLowerAll(w) {
+    w = fnW(w);
+    if (!(w instanceof Rational)) { return fnW(fnLower(w)); }
+    var above = fnLower(w.above), below = fnLower(w.below);
+    return above === w.above && below === w.below ? w : fnW(above.div(below));
+  }
+  // Roots of one thing in one term are one root: x^{2/3} over x^{1/6} is √x, and x over √x is √x.
+  function fnRootPower(arg, q) {
+    if (q.n < 0n) { return polyOf(1).div(fnRootPower(arg, q.neg())); }
+    var whole = q.n / q.d, left = q.n - whole * q.d, out = arg.pow(Number(whole));
+    return left ? out.mul(fnRootWhole(arg, Number(q.d)).pow(Number(left))) : out;
+  }
+  function fnRootsTogether(w) {
+    w = fnW(w);
+    var bottom = w instanceof Rational ? fnTerm(w.below) : null, above = w instanceof Rational ? w.above : w;
+    if (w instanceof Rational && !bottom) { return w; }
+    var down = bottom ? bottom[1] : {}, needed = false;
+    function root(name) { return fnIs(name) && FN_KERNELS[name].kind === "root" ? FN_KERNELS[name] : null; }
+    function letterOf(arg) { var one = arg instanceof Poly ? fnTerm(arg) : null, names = one ? Object.keys(one[1]) : []; return names.length === 1 && one[1][names[0]] === 1 && one[0] instanceof F && one[0].eq(1) ? names[0] : null; }
+    var parts = termsOf(above).map(function (term) {
+      var net = {}, up = {}, under = {};
+      Object.keys(term[1]).forEach(function (name) { up[name] = term[1][name]; });
+      Object.keys(down).forEach(function (name) { under[name] = down[name]; });
+      [[up, 1], [under, -1]].forEach(function (side) {
+        Object.keys(side[0]).forEach(function (name) {
+          var k = root(name);
+          if (!k) { return; }
+          var key = fnKey(k.arg);
+          if (net[key]) { needed = true; } else { net[key] = { arg: k.arg, q: F(0) }; }
+          net[key].q = net[key].q.add(F(side[1] * side[0][name], k.n));
+          delete side[0][name];
+        });
+      });
+      // The letter itself on the other side of the fraction from its root joins it.
+      Object.keys(net).forEach(function (key) {
+        var letter = letterOf(net[key].arg);
+        if (!letter) { return; }
+        if ((net[key].q.n > 0n && under[letter]) || (net[key].q.n < 0n && up[letter])) {
+          needed = true;
+          net[key].q = net[key].q.add(F((up[letter] || 0) - (under[letter] || 0)));
+          delete up[letter];
+          delete under[letter];
+        }
+      });
+      return { c: bottom ? term[0].div(bottom[0]) : term[0], up: up, under: under, net: net };
+    });
+    if (!needed) { return w; }
+    var out = polyOf(0);
+    parts.forEach(function (part) {
+      var value = polyFrom([[part.c, part.up]]);
+      Object.keys(part.net).forEach(function (key) { value = value.mul(fnRootPower(part.net[key].arg, part.net[key].q)); });
+      if (Object.keys(part.under).length) { value = value.div(polyFrom([[F(1), part.under]])); }
+      out = out.add(value);
+    });
+    // Kept only where it is shorter: over one root, a sum of terms comes back to where it started.
+    out = fnLowerAll(fnW(out));
+    var best = fnSize(out) < fnSize(w) ? out : w;
+    if (!bottom || parts.length < 2) { return best; }
+    // Lowest terms in powers that are fractions too. The power of a thing that every term above shares with the
+    // bottom goes out of both: 2x√x + 3x∛x² + 6√x∛x² over 6x√x∛x² is 2∛x + 3√x + 6 over 6x.
+    var things = {}, lowest = {};
+    parts.forEach(function (part) { Object.keys(part.net).forEach(function (key) { things[key] = part.net[key].arg; }); });
+    var keys = Object.keys(things);
+    var counted = parts.map(function (part) {
+      var up = {}, under = {}, q = {};
+      Object.keys(part.up).forEach(function (name) { up[name] = part.up[name]; });
+      Object.keys(part.under).forEach(function (name) { under[name] = part.under[name]; });
+      keys.forEach(function (key) {
+        var power = part.net[key] ? part.net[key].q : F(0), letter = letterOf(things[key]);
+        // The letter itself is a power of it as well, wherever it stands.
+        if (letter) { power = power.add(F((up[letter] || 0) - (under[letter] || 0))); delete up[letter]; delete under[letter]; }
+        q[key] = power;
+        if (!has(lowest, key) || power.sub(lowest[key]).n < 0n) { lowest[key] = power; }
+      });
+      return { c: part.c, up: up, under: under, q: q };
+    });
+    var top = polyOf(0), below = polyFrom([[F(1), counted[0].under]]);
+    counted.forEach(function (part) {
+      var value = polyFrom([[part.c, part.up]]);
+      keys.forEach(function (key) { value = value.mul(fnRootPower(things[key], lowest[key].n < 0n ? part.q[key].sub(lowest[key]) : part.q[key])); });
+      top = top.add(value);
+    });
+    keys.forEach(function (key) { if (lowest[key].n < 0n) { below = below.mul(fnRootPower(things[key], lowest[key].neg())); } });
+    var lower = fnLowerAll(fnW(top.div(below)));
+    return fnSize(lower) < fnSize(best) ? lower : best;
+  }
+  function fnReduce(w) {
+    w = fnW(w);
+    for (var round = 0; round < 8; round++) {
+      var next = fnW(fnPythagoras(fnRootsTogether(fnLowerAll(w))));
+      if (next === w || fnKey(next) === fnKey(w)) { return next; }
+      w = next;
+    }
+    return w;
+  }
+
+  // --- its value as a decimal, where the letters are given decimals ---
+
+  function fnDec(w, values) {
+    w = fnW(w);
+    if (w instanceof Rational) { return decDiv(fnDec(w.above, values), fnDec(w.below, values)); }
+    var total = 0n;
+    termsOf(w).forEach(function (term) {
+      var part = decOf(term[0]);
+      Object.keys(term[1]).forEach(function (name) { part = decMul(part, decPow(fnDecOf(name, values), term[1][name])); });
+      total += part;
+    });
+    return total;
+  }
+  function fnDecOf(name, values) {
+    if (has(values, name)) { return values[name]; }
+    var k = FN_KERNELS[name], out;
+    if (!k) { throw new Error(NO_DECIMAL); }
+    var at = fnDec(k.arg, values);
+    switch (k.kind) {
+      case "sin": out = decSinCos(at)[0]; break;
+      case "cos": out = decSinCos(at)[1]; break;
+      case "asin": case "acos":
+        if (at > DEC || at < -DEC) { throw new Error(NO_DECIMAL); }
+        out = at === DEC || at === -DEC ? (at > 0n ? decPi() / 2n : -decPi() / 2n) : decAtan(decDiv(at, decRoot(DEC - decMul(at, at), 2)));
+        if (k.kind === "acos") { out = decPi() / 2n - out; }
+        break;
+      case "atan": out = decAtan(at); break;
+      case "ln": out = decLn(at); break;
+      case "exp": out = decExp(k.n === "e" ? at : decMul(at, decLnOf(k.n))); break;
+      case "root": out = decRoot(at, k.n); break;
+      case "abs": out = at < 0n ? -at : at; break;
+      default:
+        if (at % DEC !== 0n) { throw new Error(NO_DECIMAL); }
+        out = (at / DEC) % 2n === 0n ? DEC : -DEC;
+    }
+    values[name] = out;
+    return out;
+  }
+
+  // --- a value put in for a letter, and the slope ---
+
+  function fnPut(w, map) {
+    w = fnW(w);
+    if (w instanceof Rational) {
+      var under = fnPut(w.below, map);
+      if (fnIsZero(under)) { throw new Error("divides by zero"); }
+      return fnW(fnPut(w.above, map).div(under));
+    }
+    var out = polyOf(0);
+    termsOf(w).forEach(function (term) {
+      var part = polyOf(term[0]);
+      Object.keys(term[1]).forEach(function (name) { part = fnW(part.mul(fnW(fnPutLetter(name, map)).pow(term[1][name]))); });
+      out = fnW(out.add(part));
+    });
+    return out;
+  }
+  function fnPutLetter(name, map) {
+    if (has(map, name)) { return map[name]; }
+    var k = FN_KERNELS[name];
+    if (!k) { return lettered(name); }
+    var arg = fnPut(k.arg, map);
+    map[name] = fnKey(arg) === fnKey(k.arg) ? lettered(name) : fnReduce(fnW(fnBuild(k.kind, arg, k.n)));
+    return map[name];
+  }
+  function fnPartial(p, name) {
+    return polyFrom(termsOf(p).filter(function (term) { return term[1][name]; }).map(function (term) {
+      var powers = {};
+      Object.keys(term[1]).forEach(function (other) { powers[other] = term[1][other] - (other === name ? 1 : 0); });
+      return [term[0].mul(F(term[1][name])), powers];
+    }));
+  }
+  function fnSlope(w, letter) {
+    w = fnW(w);
+    if (w instanceof Rational) {
+      return fnW(fnSlope(w.above, letter).mul(w.below).sub(w.above.mul(fnSlope(w.below, letter))).div(w.below.mul(w.below)));
+    }
+    var out = fnPartial(w, letter);
+    w.letters().filter(fnIs).forEach(function (name) {
+      var k = FN_KERNELS[name], inner = fnSlope(k.arg, letter), self = lettered(name), one = polyOf(1), slope;
+      if (inner instanceof Poly && !termsOf(inner).length) { return; }
+      // A slope is put together from wholes, any of which may have come down to a plain number.
+      switch (k.kind) {
+        case "sin": slope = fnKernel("cos", k.arg); break;
+        case "cos": slope = fnKernel("sin", k.arg).neg(); break;
+        case "ln": slope = one.div(k.arg); break;
+        case "exp": slope = k.n === "e" ? self : self.mul(fnLnNumber(F(BigInt(k.n)))); break;
+        case "root": slope = one.div(self.pow(k.n - 1).mul(F(k.n))); break;
+        case "abs": slope = k.arg.div(self); break;
+        case "asin": slope = one.div(fnRootWhole(one.sub(k.arg.mul(k.arg)), 2)); break;
+        case "acos": slope = one.div(fnRootWhole(one.sub(k.arg.mul(k.arg)), 2)).neg(); break;
+        case "atan": slope = one.div(one.add(k.arg.mul(k.arg))); break;
+        default: throw new Error("(-1)^n has no slope: n counts whole numbers.");
+      }
+      out = fnW(fnW(out).add(fnW(fnW(fnPartial(w, name).mul(fnW(slope))).mul(inner))));
+    });
+    return fnW(out);
+  }
+
+  // --- how it is written ---
+
+  function fnBracketed(text) { return /\\frac/.test(text) ? "\\left(" + text + "\\right)" : "(" + text + ")"; }
+  // A function of something: \sin x, \sin 3x, \sin(x + 1), \sin\left(\frac{\pi x}{6}\right), \sin^{2} x, \ln|x|.
+  // Inside a function or under a root, what is added comes before what is taken away: 1 − x^2, and not −x^2 + 1.
+  function fnInsideTex(w) {
+    var text = fnTex(w), level = 0, starts = [];
+    if (text[0] !== "-") { return text; }
+    for (var at = 1; at < text.length - 2; at++) {
+      if (text[at] === "{" || text[at] === "(") { level += 1; } else if (text[at] === "}" || text[at] === ")") { level -= 1; }
+      else if (!level && text[at] === " " && (text[at + 1] === "+" || text[at + 1] === "-") && text[at + 2] === " ") { starts.push(at); }
+    }
+    var first = starts.filter(function (place) { return text[place + 1] === "+"; })[0];
+    if (first === undefined) { return text; }
+    var next = starts.filter(function (place) { return place > first; })[0], end = next === undefined ? text.length : next;
+    return text.slice(first + 3, end) + " - " + text.slice(1, first) + text.slice(end);
+  }
+  // The logs that are written with bars, in an antiderivative: ln|x| + C.
+  var FN_BARS = null;
+  function fnOfTex(word, arg, power, barred) {
+    arg = fnW(arg);
+    var text = fnInsideTex(arg), one = arg instanceof Poly ? fnTerm(arg) : null, names = one ? Object.keys(one[1]) : [];
+    if (one && !names.length && fnAsDecimal(one[0])) { text = decimalText(one[0]); }
+    // A fraction in front of the letter goes under the whole of it: \frac{\pi x}{6}, and not \frac{\pi}{6}x.
+    var under = !one || !names.length ? 1n : one[0] instanceof F ? one[0].d : one[0] instanceof Surd && nothing(one[0].a) ? one[0].b.d : 1n;
+    if (under !== 1n) { text = "\\frac{" + fnTex(scaledBy(arg, F(under))) + "}{" + under + "}"; }
+    var bars = !!one && names.length === 1 && one[1][names[0]] === 1 && fnIs(names[0]) && FN_KERNELS[names[0]].kind === "abs" && one[0] instanceof F && one[0].eq(1);
+    // A number of several parts stands in brackets: \ln(1 + \sqrt{2}), which is not \ln 1 + \sqrt{2}.
+    var plain = !!one && !fnHas(arg) && !/\\frac|^-/.test(text) && !(names.length && /^\d*\.\d/.test(text)) && numberPieces(one[0]).length < 2;
+    if (barred && !bars) { return word + (power > 1 ? "^{" + power + "}" : "") + (/\\frac/.test(text) ? "\\left|" + text + "\\right|" : "|" + text + "|"); }
+    return word + (power > 1 ? "^{" + power + "}" : "") + (plain ? (/^\\/.test(text) ? "" : " ") + text : bars ? text : fnBracketed(text));
+  }
+  // Whether a fraction is one that is written as a decimal: 1.04 and 0.8, and not 1/2 or 3/4.
+  function fnAsDecimal(value) {
+    if (!(value instanceof F) || value.d <= 4n) { return false; }
+    var twos = value.d, places = 0;
+    while (twos % 2n === 0n) { twos /= 2n; }
+    while (twos % 5n === 0n) { twos /= 5n; }
+    if (twos !== 1n) { return false; }
+    while ((10n ** BigInt(places)) % value.d !== 0n) { places += 1; }
+    return places <= 4;
+  }
+  // A number that a power stands on: 2, 1.04, or a fraction in brackets.
+  function fnBaseTex(value) {
+    if (value.n < 0n) { return fnBracketed("-" + sizeTex(value)); }
+    if (value.d === 1n) { return String(value.n); }
+    return fnAsDecimal(value) ? decimalText(value) : "\\left(" + sizeTex(value) + "\\right)";
+  }
+  // What a number to a power is, as a fraction times a power of π: null where it is neither.
+  function fnRootParts(c, n) {
+    var up = c, tries = [0, 1, -1, 2, -2, 3, -3];
+    try { for (var i = 1; i < n; i++) { up = up.mul(c); } } catch (error) { return null; }
+    for (var at = 0; at < tries.length; at++) {
+      var pi = F(1), left = null;
+      for (var k = 0; k < Math.abs(tries[at]); k++) { pi = pi.mul(PI); }
+      try { left = tries[at] > 0 ? up.div(pi) : up.mul(pi); } catch (error) { left = null; }
+      if (left instanceof F) { return left.n > 0n ? { f: left, pi: tries[at] > 0 ? pi : F(1).div(pi), k: tries[at] } : null; }
+    }
+    return null;
+  }
+  // A number beside a root goes under it: 2√3 beside √x is 2√(3x), and 1/√π beside √A is √(A/π). What comes
+  // back is the number left in front and the number that goes under.
+  function fnUnderRoot(c, n) {
+    var parts = fnRootParts(c, n), front = F(1), under = F(1);
+    if (!parts) { return null; }
+    try {
+      primesOf(parts.f.n).forEach(function (pair) {
+        var count = Number(pair[1]);
+        front = front.mul(F(pair[0]).pow(F(Math.floor(count / n))));
+        under = under.mul(F(pair[0]).pow(F(count % n)));
+      });
+      primesOf(parts.f.d).forEach(function (pair) {
+        var count = Number(pair[1]), out = parts.k ? Math.floor(count / n) : Math.ceil(count / n);
+        // With no π a number is not left under a root below: 1/√2 is √2/2.
+        front = front.div(F(pair[0]).pow(F(out)));
+        under = parts.k ? under.div(F(pair[0]).pow(F(count % n))) : under.mul(F(pair[0]).pow(F(out * n - count)));
+      });
+    } catch (error) {
+      return null;
+    }
+    return { front: front, under: under.mul(parts.pi) };
+  }
+  // Several logs of plain numbers as one: [[1, 2], [2, 3]], which is ln 2 + 2 ln 3, is 1 times the log of 18, and
+  // −(1/6) ln 2 stays as it is.
+  function fnLogOne(logs) {
+    var top = 0n, bottom = 1n, of = F(1);
+    logs.forEach(function (pair) { bottom = lcm(bottom, pair[0].d); });
+    logs.forEach(function (pair) { top = gcd(top, absolute(pair[0].n * (bottom / pair[0].d))); });
+    var share = F(top, bottom);
+    if (logs.every(function (pair) { return pair[0].n < 0n; })) { share = share.neg(); }
+    logs.forEach(function (pair) { of = of.mul(pair[1].pow(pair[0].div(share))); });
+    return { share: share, of: of };
+  }
+  function fnLogShort(of) { return of.n <= 1000n && of.d <= 1000n; }
+  // The logs of plain numbers among the terms are written as one: ln 2 + 2 ln 3 is ln 18.
+  function fnLogsTogether(terms) {
+    var logs = [], rest = [];
+    terms.forEach(function (term) {
+      var names = Object.keys(term.up), k = names.length === 1 && term.up[names[0]] === 1 ? FN_KERNELS[names[0]] : null;
+      var plain = !!k && k.kind === "ln" && !k.arg.letters().length && k.arg.constant() instanceof F && term.c instanceof F && !Object.keys(term.down).length && !term.piece;
+      (plain ? logs : rest).push(plain ? [term.c, k.arg.constant()] : term);
+    });
+    if (!logs.length) { return terms; }
+    var one = fnLogOne(logs);
+    // Where one log would be of a number too long to read, each stays its own: (25/32) ln 5 − (23/16) ln 2.
+    if (!fnLogShort(one.of)) { return terms; }
+    return rest.concat([{ c: one.share, up: {}, down: {}, piece: fnOfTex("\\ln", polyOf(one.of), 1) }]);
+  }
+  // One term: its number, its letters, and its kernels. down: what it is divided by, when that is one term.
+  function fnTermTex(term) {
+    var c = term.c, minus = signOfReal(c) < 0, top = [], bottom = [];
+    var exps = {}, angles = {}, rootsUp = {}, rootsDown = {}, lettersUp = [], lettersDown = [], laterUp = [], laterDown = [], signs = [];
+    if (minus) { c = c.neg(); }
+    function each(side, sign) {
+      Object.keys(side).sort(byLetter).forEach(function (name) {
+        var k = FN_KERNELS[name], power = side[name];
+        if (!k) { (sign > 0 ? lettersUp : lettersDown).push(powerTex(name, power)); return; }
+        switch (k.kind) {
+          case "exp": exps[k.n] = (exps[k.n] || polyOf(0)).add(k.arg.mul(F(sign * power))); break;
+          case "sin": case "cos":
+            var key = fnKey(k.arg);
+            angles[key] = angles[key] || { arg: k.arg, sin: 0, cos: 0 };
+            angles[key][k.kind] += sign * power;
+            break;
+          case "root":
+            var roots = sign > 0 ? rootsUp : rootsDown;
+            (roots[k.n] = roots[k.n] || []).push([k.arg, power]);
+            break;
+          case "alt": signs.push({ key: fnKey(k.arg), text: "(-1)^{" + fnTex(k.arg) + "}" }); break;
+          case "abs":
+            var inside = fnInsideTex(k.arg);
+            (sign > 0 ? laterUp : laterDown).push("0" + (/\\frac/.test(inside) ? "\\left|" + inside + "\\right|" : "|" + inside + "|") + (power > 1 ? "^{" + power + "}" : ""));
+            break;
+          case "ln": (sign > 0 ? laterUp : laterDown).push("1" + fnOfTex("\\ln", k.arg, power, !!FN_BARS && FN_BARS[name] === true)); break;
+          default: (sign > 0 ? laterUp : laterDown).push("2" + fnOfTex("\\arc" + k.kind.slice(1), k.arg, power));
+        }
+      });
+    }
+    each(term.up, 1);
+    each(term.down, -1);
+    // Bars, then logs, then angles, each kind in the order of its writing: never in the order they were made.
+    laterUp = laterUp.sort().map(function (text) { return text.slice(1); });
+    laterDown = laterDown.sort().map(function (text) { return text.slice(1); });
+    signs.sort(function (a, b) { return a.text < b.text ? -1 : a.text > b.text ? 1 : 0; });
+    // A root beside the number joins the roots of the letters: 2√3 x√x is 2x√(3x).
+    var indexes = Object.keys(rootsUp);
+    if (!(c instanceof F) && indexes.length === 1) {
+      var joined = fnUnderRoot(c, Number(indexes[0]));
+      if (joined) { rootsUp[indexes[0]].push([polyOf(joined.under), 1]); c = joined.front; }
+    }
+    // A root above and the same root below are one root of a fraction: √(2E) over √m is √(2E/m).
+    Object.keys(rootsDown).forEach(function (n) {
+      if (!rootsUp[n]) { return; }
+      var under = rootsDown[n].reduce(function (product, pair) { return fnMul(product, fnInt(pair[0], pair[1])); }, polyOf(1));
+      rootsUp[n].push([fnDiv(polyOf(1), under), 1]);
+      delete rootsDown[n];
+    });
+    var powers = [];
+    // Powers of e are one power. Powers of numbers with the same thing in the power are one number to it:
+    // 2^n · 13^n / 5^{2n} is 1.04^n.
+    Object.keys(exps).forEach(function (base) {
+      var power = exps[base];
+      if (power instanceof Poly && !termsOf(power).length) { return; }
+      if (base === "e") {
+        // A log in the power is the base of a power: e^{n ln r} is r^n, and e^{t ln(r + 1)} is (r + 1)^t.
+        var bases = {}, kept = polyOf(0);
+        if (power instanceof Poly) {
+          termsOf(power).forEach(function (term) {
+            var logs = Object.keys(term[1]).filter(function (name) { return fnIs(name) && FN_KERNELS[name].kind === "ln"; }), rest = {};
+            if (logs.length !== 1 || term[1][logs[0]] !== 1) { kept = kept.add(polyFrom([term])); return; }
+            Object.keys(term[1]).forEach(function (name) { if (name !== logs[0]) { rest[name] = term[1][name]; } });
+            bases[logs[0]] = (bases[logs[0]] || polyOf(0)).add(polyFrom([[term[0], rest]]));
+          });
+          Object.keys(bases).sort().forEach(function (name) {
+            var of = FN_KERNELS[name].arg, one = of instanceof Poly ? fnTerm(of) : null, names = one ? Object.keys(one[1]) : [];
+            var letter = !!one && names.length === 1 && one[1][names[0]] === 1 && !fnIs(names[0]) && one[0] instanceof F && one[0].eq(1);
+            // The letter itself beside its power goes into the power: r^n over r is r^{n − 1}.
+            if (letter) {
+              [[term.up, lettersUp, 1], [term.down, lettersDown, -1]].forEach(function (side) {
+                var times = side[0][names[0]] || 0, at = times ? side[1].indexOf(powerTex(names[0], times)) : -1;
+                if (at >= 0) { side[1].splice(at, 1); bases[name] = bases[name].add(polyOf(side[2] * times)); }
+              });
+            }
+            powers.push({ text: (letter ? powerTex(names[0], 1) : fnBracketed(fnTex(of))) + "^{" + fnTex(fnW(bases[name])) + "}", e: true });
+          });
+          power = fnW(kept);
+          if (!termsOf(power).length) { return; }
+        }
+        powers.push({ text: power instanceof Poly && !power.letters().length && nothing(power.constant().sub(F(1))) ? "e" : "e^{" + fnTex(power) + "}", e: true });
+        return;
+      }
+      var content = power instanceof Poly ? fnContent(power) : F(1), unit = power instanceof Poly ? scaledBy(power, F(1).div(content)) : power;
+      if (fnBelowZero(unit)) { unit = unit.neg(); content = content.neg(); }
+      var whole = content.d === 1n && absolute(content.n) <= 60n, key = whole ? fnKey(unit) : base + " alone";
+      var group = powers.filter(function (one) { return one.key === key; })[0];
+      if (!group) { group = { key: key, base: F(1), unit: whole ? unit : power }; powers.push(group); }
+      group.base = group.base.mul(F(BigInt(base)).pow(whole ? content : F(1)));
+    });
+    powers.sort(function (a, b) { return (a.e ? 1 : 0) - (b.e ? 1 : 0); });
+    // (−1)^n beside 2^n is (−2)^n.
+    signs = signs.filter(function (sign) {
+      var group = powers.filter(function (one) { return !one.e && one.key === sign.key; })[0];
+      if (group) { group.base = group.base.neg(); }
+      return !group;
+    }).map(function (sign) { return sign.text; });
+    // A fraction in front of the one power left is put into the power: (5/2) · 2^n is 5 · 2^{n − 1}.
+    var numbered = powers.filter(function (one) { return !one.e; });
+    // A whole number in front that is a power of the base goes into the power: 2 · 2^n is 2^{n + 1}.
+    if (numbered.length === 1 && c instanceof F && c.d === 1n && c.n > 1n && numbered[0].base.d === 1n && numbered[0].base.n > 1n && numbered[0].unit instanceof Poly && !fnHas(numbered[0].unit)) {
+      var left = c.n, times = 0;
+      while (left % numbered[0].base.n === 0n) { left /= numbered[0].base.n; times += 1; }
+      if (left === 1n) { c = F(1); numbered[0].unit = numbered[0].unit.add(polyOf(times)); }
+    }
+    if (numbered.length === 1 && c instanceof F && c.d !== 1n && numbered[0].unit instanceof Poly && !fnHas(numbered[0].unit)) {
+      for (var back = 1; back <= 6; back++) {
+        var moved = c.mul(numbered[0].base.pow(F(back)));
+        if (moved.d === 1n) {
+          c = moved;
+          if (c.n < 0n) { c = c.neg(); minus = !minus; }
+          numbered[0].unit = numbered[0].unit.sub(polyOf(back));
+          break;
+        }
+      }
+    }
+    var powerTexts = powers.map(function (one) { return one.e ? one.text : fnBaseTex(one.base) + "^{" + fnTex(one.unit) + "}"; });
+    // Under one root: what is one term each is multiplied out, x^2y, and a sum to a power keeps its brackets.
+    function radicals(roots) {
+      return Object.keys(roots).sort(function (a, b) { return a - b; }).map(function (n) {
+        var plain = polyOf(1), raised = [];
+        roots[n].forEach(function (pair) {
+          if (pair[1] > 1 && !fnTerm(pair[0])) { raised.push("(" + fnTex(pair[0]) + ")^{" + pair[1] + "}"); } else { plain = fnMul(plain, fnInt(pair[0], pair[1])); }
+        });
+        var first = fnInsideTex(plain), lone = plain instanceof Poly && !plain.letters().length && nothing(plain.constant().sub(F(1)));
+        if (raised.length && !lone && !fnTerm(plain)) { first = "(" + first + ")"; }
+        return "\\sqrt" + (Number(n) === 2 ? "" : "[" + n + "]") + "{" + (raised.length && lone ? "" : first) + raised.sort().join("") + "}";
+      });
+    }
+    var trig = [];
+    Object.keys(angles).sort().forEach(function (key) {
+      var a = angles[key].sin, b = angles[key].cos, tans = 0, cots = 0;
+      if (a > 0 && b < 0) { tans = Math.min(a, -b); a -= tans; b += tans; }
+      if (a < 0 && b > 0) { cots = Math.min(-a, b); a += cots; b -= cots; }
+      [["\\sin", a], ["\\cos", b], ["\\sec", -b], ["\\csc", -a], ["\\tan", tans], ["\\cot", cots]].forEach(function (pair) {
+        if (pair[1] > 0) { trig.push(fnOfTex(pair[0], angles[key].arg, pair[1])); }
+      });
+    });
+    var below = lettersDown.concat(radicals(rootsDown), laterDown), front = "";
+    var pieces = term.piece ? [term.piece] : lettersUp.concat(signs, powerTexts, radicals(rootsUp), laterUp, trig);
+    if (c instanceof F) {
+      if (below.length) {
+        if (c.d !== 1n) { below.unshift(String(c.d)); }
+        front = c.n === 1n && pieces.length ? "" : String(c.n);
+      } else {
+        front = c.eq(1) && pieces.length ? "" : sizeTex(c);
+      }
+    } else {
+      // Over a bottom, what the number is divided by goes down with it: \sqrt{2} over 2\sqrt{x}.
+      if (below.length) {
+        var over = 1n;
+        numberPieces(c).forEach(function (piece) { if (piece.size) { over = over * piece.size.d / gcd(over, piece.size.d); } });
+        if (over > 1n) { c = c.mul(F(over)); below.unshift(String(over)); }
+      }
+      front = tex(c);
+      // A number of several parts stands in brackets before what it multiplies: one fraction is its own bracket.
+      var level = 0, apart = false;
+      for (var at = 0; at < front.length; at++) {
+        if (front[at] === "{" || front[at] === "(") { level += 1; } else if (front[at] === "}" || front[at] === ")") { level -= 1; }
+        else if (!level && at && front[at] === " " && (front[at + 1] === "+" || front[at + 1] === "-")) { apart = true; }
+      }
+      if ((pieces.length || (minus && !below.length)) && apart) { front = "(" + front + ")"; }
+    }
+    function join(list) {
+      return list.reduce(function (text, piece) {
+        if (!text) { return piece; }
+        // A whole number stands against a fraction in brackets: 27(2/3)^n.
+        if (/^\d+$/.test(text) && /^\\left\(\\frac/.test(piece)) { return text + piece; }
+        if (/^(?:\d|\(-1\)|\\left\(\\frac)/.test(piece)) { return text + " \\cdot " + piece; }
+        // A function of a bare number is closed off before the next function: \ln(3)\sin x, which is not the
+        // log of 3 sin x.
+        var bare = /^([\s\S]*\\[A-Za-z]+(?:_\{[^{}]*\})?(?:\^\{[^{}]*\})?) ?([\d.]+)$/.exec(text) ||
+          /^([\s\S]*\\(?:ln|log)(?:_\{[^{}]*\})?(?:\^\{[^{}]*\})?) ?((?:\\[A-Za-z]+|[A-Za-z])(?:_\{?\w+\}?)?)$/.exec(text);
+        if (bare && /^\\(?!sqrt|left|frac)[A-Za-z]/.test(piece)) { return bare[1] + "(" + bare[2] + ")" + piece; }
+        return text + (/\\[A-Za-z]+$/.test(text) && /^[A-Za-z]/.test(piece) ? " " : "") + piece;
+      }, "");
+    }
+    var above = join((front ? [front] : []).concat(pieces));
+    return { minus: minus, text: below.length ? "\\frac{" + (above || "1") + "}{" + join(below) + "}" : above, stacked: below.length > 0 };
+  }
+  function fnSumTex(terms) {
+    if (!terms.length) { return "0"; }
+    var made = fnLogsTogether(terms).map(function (term) {
+      var one = fnTermTex(term), names = Object.keys(term.up).concat(Object.keys(term.down));
+      one.constant = !names.length && !term.piece;
+      one.degree = Object.keys(term.up).reduce(function (total, name) { return total + (fnIs(name) ? 0 : term.up[name]); }, 0);
+      one.kernels = names.filter(fnIs).length + (term.piece ? 1 : 0);
+      return one;
+    });
+    made.sort(function (a, b) {
+      if (a.constant !== b.constant) { return a.constant ? 1 : -1; }
+      if (a.degree !== b.degree) { return b.degree - a.degree; }
+      if (a.kernels !== b.kernels) { return a.kernels - b.kernels; }
+      return a.text < b.text ? -1 : a.text > b.text ? 1 : 0;
+    });
+    // What is taken away does not come first when something is added: 1 − ln x, and not −ln x + 1.
+    if (made[0].minus) {
+      var added = made.filter(function (one) { return !one.minus; })[0];
+      if (added) { made.splice(made.indexOf(added), 1); made.unshift(added); }
+    }
+    return made.map(function (one, i) { return (i ? (one.minus ? " - " : " + ") : one.minus ? "-" : "") + one.text; }).join("");
+  }
+  function fnTermsOf(p, bottom) {
+    var out = [];
+    termsOf(p).forEach(function (term) {
+      var c = bottom ? term[0].div(bottom[0]) : term[0], down = bottom ? bottom[1] : {};
+      // A number of two parts standing alone is two terms: 8 − 16√2, and not one term to put a sign before.
+      if (c instanceof Surd && !nothing(c.a) && !nothing(c.b) && !Object.keys(term[1]).length && !Object.keys(down).length) {
+        out.push({ c: c.a, up: {}, down: {} }, { c: c.sub(c.a), up: {}, down: {} });
+      } else {
+        // What a term has above and below goes from both.
+        var up = {}, under = {};
+        Object.keys(term[1]).forEach(function (name) { var left = term[1][name] - (down[name] || 0); if (left > 0) { up[name] = left; } });
+        Object.keys(down).forEach(function (name) { var left = down[name] - (term[1][name] || 0); if (left > 0) { under[name] = left; } });
+        out.push({ c: c, up: up, down: under });
+      }
+    });
+    return out;
+  }
+  // A log in another base: ln 5 over ln 3 is \log_{3} 5, and ln x over ln 10 is \log x. null where it is not one.
+  function fnLogBase(w) {
+    var under = [], numbers = [], others = [];
+    function numberLog(term) {
+      var names = Object.keys(term[1]), k = names.length === 1 && term[1][names[0]] === 1 ? FN_KERNELS[names[0]] : null;
+      return !!k && k.kind === "ln" && !k.arg.letters().length && k.arg.constant() instanceof F && term[0] instanceof F ? k.arg.constant() : null;
+    }
+    if (!termsOf(w.below).every(function (term) { var of = numberLog(term); if (of) { under.push([term[0], of]); } return !!of; })) { return null; }
+    var bottom = fnLogOne(under), base = bottom.of;
+    if (base.d !== 1n || base.n < 2n) { return null; }
+    var fits = termsOf(w.above).every(function (term) {
+      var mine = Object.keys(term[1]).filter(function (name) { return fnIs(name) && FN_KERNELS[name].kind === "ln"; }), up = {}, of = numberLog(term);
+      if (mine.length !== 1 || term[1][mine[0]] !== 1) { return false; }
+      if (of) { numbers.push([term[0].div(bottom.share), of]); return true; }
+      Object.keys(term[1]).forEach(function (name) { if (name !== mine[0]) { up[name] = term[1][name]; } });
+      others.push({ c: term[0].div(bottom.share), up: up, down: {}, piece: null, of: FN_KERNELS[mine[0]].arg });
+      return true;
+    });
+    if (!fits) { return null; }
+    function word(b) { return b.n === 10n ? "\\log" : "\\log_{" + b.n + "}"; }
+    var out = others.map(function (term) { return { c: term.c, up: term.up, down: {}, piece: fnOfTex(word(base), term.of, 1) }; });
+    if (numbers.length) {
+      var one = fnLogOne(numbers), share = one.share, times = null, power = F(1);
+      // The log of a power of the base is a number: \log_{2} 8 is 3.
+      for (var j = 0; j <= 40 && times === null; j++) {
+        if (power.eq(one.of)) { times = j; } else if (F(1).div(power).eq(one.of)) { times = -j; }
+        power = power.mul(base);
+      }
+      if (times !== null) {
+        if (times) { out.push({ c: share.mul(F(times)), up: {}, down: {} }); }
+      } else {
+        // A share of a log is the log in a higher base: a third of \log_{2} 12 is \log_{8} 12.
+        var raised = !others.length && share.n > 0n && share.d > 1n && share.d <= 12n ? base.pow(F(share.d)) : null;
+        if (raised && raised.n <= 1000000n) { base = raised; share = F(share.n); }
+        out.push({ c: share, up: {}, down: {}, piece: fnOfTex(word(base), polyOf(one.of), 1) });
+      }
+    }
+    return fnSumTex(out);
+  }
+  function fnTex(w) {
+    w = fnW(w);
+    // With no function in it, it is written as any polynomial or fraction of them is.
+    if (!fnHas(w)) { return w.tex(); }
+    if (!(w instanceof Rational)) { return fnSumTex(fnTermsOf(w)); }
+    var base = fnLogBase(w);
+    if (base !== null) { return base; }
+    // A bottom that is a number below zero turns its sign and the top's: ln 2 over ln 1.04, and not −ln 2 over ln(25/26).
+    if (!Object.keys(fnLetters(w.below, {})).length) {
+      var below = null;
+      try { below = fnDec(w.below, {}); } catch (error) { below = null; }
+      if (below !== null && below < 0n) { w = new Rational(fnW(w.above.neg()), fnW(w.below.neg())); }
+    }
+    var bottom = fnTerm(w.below);
+    if (bottom) {
+      // A bottom of one term goes into each term above where there is one term, or where fewer than half of them
+      // are left as fractions: ln(x + 1) − ln x − 1/x, and (1 − ln x) over x^2 stays one fraction.
+      var terms = fnTermsOf(w.above, bottom);
+      if (terms.length === 1 || terms.filter(function (term) { return fnTermTex(term).stacked; }).length * 2 < terms.length) { return fnSumTex(terms); }
+    }
+    var top = fnTex(w.above);
+    // Where every term above is taken away, the minus sign goes in front of the fraction.
+    if (/^-/.test(top)) {
+      var turned = fnTex(fnW(w.above.neg()));
+      if (termsOf(w.above).length === 1) { return "-\\frac{" + top.slice(1) + "}{" + fnTex(w.below) + "}"; }
+      if (!/^-/.test(turned) && fnInsideTex(w.above) === top) { return "-\\frac{" + turned + "}{" + fnTex(w.below) + "}"; }
+    }
+    return "\\frac{" + top + "}{" + fnTex(w.below) + "}";
+  }
+
+  // --- the same thing, told by value ---
+
+  function fnLetters(w, found) {
+    w.letters().forEach(function (name) { if (fnIs(name)) { fnLetters(FN_KERNELS[name].arg, found); } else { found[name] = true; } });
+    return found;
+  }
+  function fnCounts(w) {
+    return w.letters().some(function (name) { return fnIs(name) && (FN_KERNELS[name].kind === "alt" || fnCounts(FN_KERNELS[name].arg)); });
+  }
+  // Two of these are the same when nothing is left between them. Where the arithmetic does not show that, each is
+  // worked out to 80 places with numbers put in for the letters, at eight places or more, and they have to agree
+  // to 40 places at every one. A typed decimal for π or a root, or a different expression, does not.
+  function fnSame(a, b) {
+    var gap;
+    a = fnW(a);
+    b = fnW(b);
+    try { gap = fnReduce(fnW(a.sub(b))); } catch (error) { return false; }
+    if (gap instanceof Poly && !termsOf(gap).length) { return true; }
+    if (!fnHas(a) && !fnHas(b)) { return false; }
+    var letters = Object.keys(fnLetters(gap, {})).sort(), whole = fnCounts(a) || fnCounts(b), agreed = 0;
+    for (var round = 0; round < 36 && agreed < 8; round++) {
+      var values = {}, mine, theirs;
+      letters.forEach(function (name, i) {
+        var n = 3 + 7 * round + 5 * i * (round + 1), small = F(BigInt(1 + (n * 37) % 83), 100n);
+        values[name] = whole ? BigInt(1 + round + 2 * i) * DEC : decOf(round % 3 === 0 ? F(BigInt(11 + (n * 37) % 83), BigInt(10 + (n % 7))) : round % 3 === 1 ? small : small.neg());
+      });
+      try {
+        mine = fnDec(a, Object.assign({}, values));
+        theirs = fnDec(b, Object.assign({}, values));
+      } catch (error) {
+        if (error.message === NO_DECIMAL || error.message === TOO_CLOSE) { continue; }
+        throw error;
+      }
+      var size = absolute(mine) > absolute(theirs) ? absolute(mine) : absolute(theirs);
+      if (absolute(mine - theirs) * 10n ** 40n > (size > DEC ? size : DEC)) { return false; }
+      agreed += 1;
+    }
+    if (agreed < (letters.length ? 4 : 1)) { return false; }
+    // Bars make a function of pieces, and two that agree on one piece may differ on the next: 4 − |x + 2| is
+    // 2 − x only from −2 on. So the two are worked out on every piece as well, and have to agree on each.
+    return whole || fnBarPlaces(a, b, letters).every(function (place) {
+      var mine, theirs;
+      try {
+        mine = fnDec(a, Object.assign({}, place));
+        theirs = fnDec(b, Object.assign({}, place));
+      } catch (error) {
+        if (error.message === NO_DECIMAL || error.message === TOO_CLOSE) { return true; }
+        throw error;
+      }
+      var size = absolute(mine) > absolute(theirs) ? absolute(mine) : absolute(theirs);
+      return absolute(mine - theirs) * 10n ** 40n <= (size > DEC ? size : DEC);
+    });
+  }
+  // Places on every piece of a function with bars in it: for one letter, two on each side of every place where
+  // what is in the bars comes to zero. That place is exact for a line, and found to an eighth between −40 and
+  // 40 for anything else. For several letters, each letter above and below zero in every combination.
+  function fnBarPlaces(a, b, letters) {
+    var inside = [], seen = {}, places = [];
+    function gather(w) {
+      fnW(w).letters().forEach(function (name) {
+        var k = FN_KERNELS[name];
+        if (!k) { return; }
+        if (k.kind === "abs" && !seen[name]) { seen[name] = true; inside.push(k.arg); }
+        gather(k.arg);
+      });
+    }
+    gather(a);
+    gather(b);
+    if (!inside.length || !letters.length) { return []; }
+    if (letters.length > 1) {
+      for (var pattern = 0; pattern < 16; pattern++) {
+        var each = {};
+        letters.forEach(function (name, i) {
+          var size = decOf(F(BigInt(200 + 300 * ((pattern + i) % 4) + 37 * i), 100n));
+          each[name] = (pattern >> (i % 4)) & 1 ? -size : size;
+        });
+        places.push(each);
+      }
+      return places;
+    }
+    var x = letters[0], cuts = [];
+    inside.forEach(function (arg) {
+      arg = fnW(arg);
+      if (arg instanceof Poly && !fnHas(arg) && arg.letters().length === 1 && plainNumbers(arg) && arg.degree() === 1) { cuts.push(decOf(arg.coef(0).neg().div(arg.coef(1)))); return; }
+      var before = 0;
+      for (var i = -320; i <= 320; i++) {
+        var values = {}, value;
+        values[x] = BigInt(i) * DEC / 8n;
+        try { value = fnDec(arg, values); } catch (error) { if (error.message === NO_DECIMAL || error.message === TOO_CLOSE) { before = 0; continue; } throw error; }
+        var sign = value > 0n ? 1 : value < 0n ? -1 : 0;
+        if (!sign) { cuts.push(values[x]); } else if (before && sign !== before) { cuts.push(BigInt(2 * i - 1) * DEC / 16n); }
+        if (sign) { before = sign; }
+      }
+    });
+    cuts.sort(function (p, q) { return p < q ? -1 : p > q ? 1 : 0; });
+    cuts = cuts.filter(function (cut, i) { return !i || cut !== cuts[i - 1]; }).slice(0, 40);
+    if (!cuts.length) { cuts = [0n]; }
+    var step = DEC * 137n / 100n, list = [cuts[0] - step, cuts[0] - 6n * step, cuts[cuts.length - 1] + step, cuts[cuts.length - 1] + 6n * step];
+    for (var at = 1; at < cuts.length; at++) { list.push(cuts[at - 1] + (cuts[at] - cuts[at - 1]) / 3n, cuts[at - 1] + 2n * (cuts[at] - cuts[at - 1]) / 3n); }
+    return list.map(function (value) { var place = {}; place[x] = value; return place; });
+  }
+
+  // --- what a check does with one ---
+
+  Fn.prototype.tex = function () { return fnTex(this.whole); };
+  Fn.prototype.letters = function () { return Object.keys(fnLetters(this.whole, {})).sort(byLetter); };
+  ["add", "sub", "mul", "div"].forEach(function (op) {
+    Fn.prototype[op] = function (o) { return fnOut(fnW(this.whole)[op](fnWhole(o, op))); };
+  });
+  Fn.prototype.neg = function () { return fnOut(this.whole.neg()); };
+  Fn.prototype.pow = function (power) { return fnOut(fnPower(this, power)); };
+  Fn.prototype.eq = function (o) { try { return fnSame(this.whole, fnWhole(o)); } catch (error) { return false; } };
+  Fn.prototype.top = function () { return fnOut(this.whole instanceof Rational ? this.whole.above : this.whole); };
+  Fn.prototype.bottom = function () { return fnOut(this.whole instanceof Rational ? this.whole.below : polyOf(1)); };
+  function fnValues(letters, values, doing) {
+    var map = {};
+    if (typeof values !== "object" || values === null || isNumber(values) || values instanceof Fn || values instanceof Poly || values instanceof Rational) {
+      if (letters.length > 1) { throw new Error("This has the letters " + letters.join(" and ") + ": give each a value, as ." + doing + "({ " + letters[0] + ": 2, " + letters[1] + ": 5 })."); }
+      if (letters.length) { map[letters[0]] = fnWhole(values, doing); }
+      return map;
+    }
+    Object.keys(values).forEach(function (name) { backslashLost(name); map[letterName(name)] = fnWhole(values[name], doing); });
+    return map;
+  }
+  // f.at(2), or f.at({ x: 2, y: 3 }): its value there, exact. A function of a number stays written where it has no
+  // simpler exact value, so the area under cos x from 0 to 1 is sin 1.
+  Fn.prototype.at = function (values) {
+    try { return fnOut(fnPut(this.whole, fnValues(this.letters(), values, "at"))); } catch (error) { throw fnNoValue(error); }
+  };
+  function fnLetterFor(f, letter, doing) {
+    var letters = f.letters();
+    if (letter === undefined && letters.length > 1) { throw new Error("This has the letters " + letters.join(" and ") + ": say which one to " + doing + ' in, as "' + letters[0] + '".'); }
+    return letter === undefined ? letters[0] || "x" : letterName(letter);
+  }
+  Fn.prototype.integral = function (low, high, letter) { return fnIntegral(this, low, high, letter); };
+  Fn.prototype.derivative = function (letter) { return fnOut(fnSlope(this.whole, fnLetterFor(this, letter, "take the derivative"))); };
+  // A number with a log, e or the sine of 1 in it, as a decimal.
+  Fn.prototype.toNumber = function () {
+    if (this.letters().length) { throw new Error("This has the letter " + this.letters()[0] + " in it, so it is not one number. Give the letter a value first, with .at()."); }
+    return fnPlain(fnDec(this.whole, {}));
+  };
+  if (typeof Symbol !== "undefined" && Symbol.toPrimitive) { Fn.prototype[Symbol.toPrimitive] = lettersOnly; }
+
+  // What a check calls. Each takes a number, as before, or an expression with a letter in it.
+  function fnLettered(x) { return x instanceof Fn || x instanceof Rational || (x instanceof Poly && x.letters().length > 0); }
+  function fnFacing(name, old) {
+    var made = function (x) { return fnLettered(x) ? fnOut(fnTrigWhole(name, fnWhole(x, name))) : old(x); };
+    Object.keys(old).forEach(function (key) { made[key] = old[key]; });
+    return made;
+  }
+  function fnInverse(name, old) {
+    var made = function (x) { return fnLettered(x) ? fnOut(fnAngle(name, fnWhole(x, name))) : old(x); };
+    Object.keys(old).forEach(function (key) { made[key] = old[key]; });
+    return made;
+  }
+  var fnSin = fnFacing("sin", sin), fnCos = fnFacing("cos", cos), fnTan = fnFacing("tan", tan), fnSec = fnFacing("sec", sec), fnCsc = fnFacing("csc", csc), fnCot = fnFacing("cot", cot);
+  var fnAsin = fnInverse("asin", asin), fnAcos = fnInverse("acos", acos), fnAtan = fnInverse("atan", atan);
+  // ln(3) is the number ln 3, kept exact, and ln(P("x")) is ln x. exp(x) is e^x, and E is the number e.
+  function fnLn(x) { if (x === undefined) { throw new Error("ln takes a number above 0 or an expression: ln(3), ln(P(\"x\"))."); } return fnOut(fnLnWhole(fnWhole(x, "ln"))); }
+  function fnExp(x) { if (x === undefined) { throw new Error("exp takes the power of e: exp(2) is e^2, and exp(P(\"x\")) is e^x."); } return fnOut(fnExpOf("e", fnWhole(x, "exp"))); }
+  var E = new Fn(fnKernel("exp", polyOf(1), "e"));
+  function fnAbs(x) { if (x === undefined) { throw new Error("abs takes a number or an expression: abs(-3) is 3, and abs(P(1, 2)) is |x + 2|."); } return fnOut(fnAbsWhole(fnWhole(x, "abs"))); }
+  function fnRoot(x, index) {
+    if (!fnLettered(x)) { return rootOf(x, index); }
+    var n = index === undefined ? 2 : typeof index === "number" ? index : wholeOf(index, "root");
+    if (!Number.isInteger(n) || n < 2 || n > 60) { throw new Error("root takes which root to take as a whole number from 2 to 60: root(P(\"x\"), 3) is the cube root of x."); }
+    return fnOut(fnRootWhole(fnWhole(x, "root"), n));
+  }
+  // log(8, 2) is 3. A log that is no fraction is kept as it is: log(5, 3) is \log_{3} 5. log(P("x"), 2) is \log_{2} x.
+  function fnLog(value, base) {
+    // A decimal the computer worked out, such as Math.E or Math.exp(8), is refused here and at once: the search for a
+    // fraction took seconds on one before it gave up. A decimal as it is typed, 0.125, is still read.
+    function workedOut(x) { return typeof x === "number" && isFinite(x) && !Number.isInteger(x) && String(x).replace(/e.*$/, "").replace(/\D/g, "").replace(/^0+/, "").length > 12; }
+    if (workedOut(value)) { fnWhole(value, "log"); }
+    if (workedOut(base)) { fnWhole(base, "log"); }
+    function typed(x) { return typeof x === "number" && isFinite(x) && !Number.isInteger(x) ? written(x) : x; }
+    value = typed(value);
+    base = typed(base);
+    // Two fractions: the power itself where it is a fraction, as log(8, 2) is 3.
+    function plain(x) { return x === undefined || typeof x === "number" || typeof x === "bigint" || typeof x === "string" || x instanceof F; }
+    if (plain(value) && plain(base)) {
+      try { return logOf(value, base); } catch (error) { if (!/is not a fraction/.test(error.message)) { throw error; } }
+    }
+    return fnOut(fnLnWhole(fnWhole(value, "log")).div(fnLnWhole(fnWhole(base, "log"))));
+  }
+  // pow(2, P("n")) is 2^n, pow(P("x"), F(1, 2)) is √x, and pow(E, x) is e^x.
+  function fnPow(base, power) {
+    if (base === undefined || power === undefined) { throw new Error("pow takes what is raised and then its power: pow(2, P(\"n\")) is 2^n."); }
+    return fnOut(fnPower(base, power));
+  }
+
+  // --- a stated answer ---
+
+  // What a tree read from text comes to, as a whole. e: the letter e is the number e.
+  function fnOfNode(node, e) {
+    function of(part) { return fnW(fnOfNode(part, e)); }
+    switch (node.t) {
+      case "num": return polyOf(node.v);
+      case "sym": return node.v === "e" && e ? E.whole : lettered(node.v);
+      case "pi": return polyOf(PI);
+      case "sqrt": return fnRootWhole(of(node.a), node.n || 2);
+      case "neg": return of(node.a).neg();
+      case "+": return of(node.a).add(of(node.b));
+      case "-": return of(node.a).sub(of(node.b));
+      case "*": return of(node.a).mul(of(node.b));
+      case "/": return of(node.a).div(of(node.b));
+      case "^": return fnPower(of(node.a), of(node.b));
+      case "abs": return fnAbsWhole(of(node.a));
+      case "fn":
+        if (node.f === "log") { return fnLnWhole(of(node.a)).div(fnLnWhole(node.base ? of(node.base) : polyOf(10))); }
+        if (node.f === "ln") { return fnLnWhole(of(node.a)); }
+        if (node.f === "exp") { return fnExpOf("e", of(node.a)); }
+        return node.f.charAt(0) === "a" ? fnAngle(node.f, of(node.a)) : fnTrigWhole(node.f, of(node.a));
+      default: throw new Error("cannot tell what this is");
+    }
+  }
+  function fnTermCount(w) { w = fnW(w); return w instanceof Rational ? termsOf(w.above).length + termsOf(w.below).length : termsOf(w).length; }
+  // Whether a fraction is not in lowest terms: something with a letter or a function in it goes out of both.
+  function fnCancels(top, bottom) {
+    if (!bottom.letters().length) { return false; }
+    var value = fnW(top.div(bottom)), left = value instanceof Rational ? value.below : polyOf(1);
+    return fnW(bottom.div(left)).letters().length > 0;
+  }
+  // A number that is one root with nothing brought out from under it: √3, and not 2√3.
+  function fnBareRoot(c, n) {
+    if (c instanceof F) { return c.eq(1); }
+    var parts = fnRootParts(c, n);
+    // A fraction stays under a root only with π in it, as in √(A/π).
+    if (!parts || (!parts.k && parts.f.d !== 1n)) { return false; }
+    try {
+      return primesOf(parts.f.n).concat(primesOf(parts.f.d)).every(function (pair) { return Number(pair[1]) < n; });
+    } catch (error) {
+      return false;
+    }
+  }
+  // Whether something is left to do in a stated answer: a number not worked out, like terms not combined, a
+  // factor left under a root, a fraction not in lowest terms, a function of a number that has a plain value, or
+  // two factors that cancel, as in sin x cot x.
+  function fnLeftToDo(node, e) {
+    function whole(part) { return fnReduce(fnW(fnOfNode(part, e))); }
+    function number(part) {
+      return part.t === "num" || part.t === "pi" || ((part.t === "sqrt" || part.t === "neg") && number(part.a)) ||
+        (["+", "-", "*", "/", "^"].indexOf(part.t) >= 0 && number(part.a) && number(part.b));
+    }
+    function plain(w) { return w instanceof Poly && !w.letters().length && w.constant() instanceof F; }
+    function listed(part, marks, out) {
+      if (marks.indexOf(part.t) >= 0 && part.b) { listed(part.a, marks, out); listed(part.b, marks, out); } else if (part.t === "neg" && marks === "+-") { listed(part.a, marks, out); } else { out.push(part); }
+      return out;
+    }
+    function sides(w) { return w instanceof Rational ? [w.above, w.below] : [w, polyOf(1)]; }
+    // The log of a plain number, times a fraction, over what it is divided by: "" where it is not that.
+    function numberLog(w) {
+      var pair = sides(w);
+      var fits = termsOf(pair[0]).length > 0 && termsOf(pair[0]).every(function (term) {
+        var names = Object.keys(term[1]);
+        return term[0] instanceof F && names.length === 1 && term[1][names[0]] === 1 && fnIs(names[0]) && FN_KERNELS[names[0]].kind === "ln" && !FN_KERNELS[names[0]].arg.letters().length;
+      });
+      return fits ? "over " + fnKey(pair[1]) : "";
+    }
+    // A product or a quotient that is one term, written with more sines, cosines and their kin than it needs:
+    // csc x cos x is cot x, and sin x over cos x is tan x. The question restated is not its answer.
+    function words(part) {
+      if (!part || typeof part !== "object") { return 0; }
+      var here = part.t === "fn" && ["sin", "cos", "tan", "sec", "csc", "cot"].indexOf(part.f) >= 0 ? 1 : 0;
+      return here + words(part.a) + words(part.b) + words(part.base);
+    }
+    function wordy(part) {
+      var stated = words(part);
+      if (stated < 2) { return false; }
+      var w = whole(part);
+      if (!fnTerm(w instanceof Rational ? w.above : w) || (w instanceof Rational && !fnTerm(w.below))) { return false; }
+      return stated > (fnTex(w).match(/\\(?:sin|cos|tan|sec|csc|cot)(?![A-Za-z])/g) || []).length;
+    }
+    function left(part) {
+      var i, j;
+      if (number(part)) { try { return !sumWrittenOut(part); } catch (error) { return true; } }
+      switch (part.t) {
+        case "sym": return false;
+        case "neg": return left(part.a);
+        case "sqrt":
+          if (left(part.a)) { return true; }
+          // Nothing comes out from under it: its root is one term with no number and no letter in front.
+          // A fraction of letters may stand under one root, √(2E/m): one such term over another.
+          var index = part.n || 2, rooted = fnW(fnRootWhole(whole(part.a), index));
+          var made = fnTerm(rooted instanceof Rational ? rooted.above : rooted), under = rooted instanceof Rational ? fnTerm(rooted.below) : [F(1), {}];
+          var bare = function (powers) {
+            return Object.keys(powers).every(function (name) {
+              var k = FN_KERNELS[name];
+              return !!k && (k.kind === "exp" || (k.kind === "root" && k.n === index && powers[name] < index));
+            });
+          };
+          var front = null;
+          try { front = made && under ? made[0].div(under[0]) : null; } catch (error) { front = null; }
+          return !(front && fnBareRoot(front, index) && bare(made[1]) && bare(under[1]));
+        case "fn": case "abs":
+          if (left(part.a) || (part.base && left(part.base))) { return true; }
+          return !fnHas(whole(part));
+        case "^":
+          if (left(part.a) || left(part.b)) { return true; }
+          if (part.b.t === "num" && part.b.v.eq(1)) { return true; }
+          if (part.a.t === "sqrt" && part.b.t === "num" && part.b.v.d === 1n && part.b.v.n >= BigInt(part.a.n || 2)) { return true; }
+          return part.a.t === "sym" && part.a.v === "e" && e && !fnHas(whole(part));
+        case "+": case "-":
+          var terms = listed(part, "+-", []);
+          if (terms.some(left)) { return true; }
+          var values = terms.map(whole), logs = {};
+          for (i = 0; i < values.length; i++) {
+            if (values[i] instanceof Poly && !termsOf(values[i]).length) { return true; }
+            for (j = i + 1; j < values.length; j++) { if (plain(fnReduce(fnW(values[i].div(values[j]))))) { return true; } }
+            var log = numberLog(values[i]);
+            if (log) { (logs[log] = logs[log] || []).push(values[i]); }
+          }
+          // The logs of plain numbers go together, ln 2 + ln 3 is ln 6, unless the one log would be of a number too
+          // long to read: the key keeps those apart as well.
+          return Object.keys(logs).some(function (key) {
+            if (logs[key].length < 2) { return false; }
+            var pairs = [];
+            logs[key].forEach(function (value) {
+              termsOf(sides(value)[0]).forEach(function (term) { pairs.push([term[0], FN_KERNELS[Object.keys(term[1])[0]].arg.constant()]); });
+            });
+            return fnLogShort(fnLogOne(pairs).of);
+          });
+        case "*":
+          var factors = listed(part, "*", []);
+          if (factors.some(left)) { return true; }
+          if (wordy(part)) { return true; }
+          // A 1 that multiplies is left to drop: 1 · cos x.
+          if (factors.some(function (factor) { return factor.t === "num" && factor.v.eq(1); })) { return true; }
+          var made_ = factors.map(whole), keys = made_.map(fnKey), above = polyOf(1), below = polyOf(1);
+          if (keys.some(function (key, at) { return keys.indexOf(key) !== at; })) { return true; }
+          if (factors.filter(function (factor, at) { return number(factor) && plain(made_[at]); }).length > 1) { return true; }
+          made_.forEach(function (one) { above = above.mul(sides(one)[0]); below = below.mul(sides(one)[1]); });
+          return fnCancels(fnW(above), fnW(below));
+        case "/":
+          if (left(part.a) || left(part.b)) { return true; }
+          if (wordy(part)) { return true; }
+          var top = sides(whole(part.a)), bottom = sides(whole(part.b));
+          // Lowest terms: the two share no number, and nothing with a letter or a function in it.
+          // A π beside a number does not hide the number: 2V over 2πh shares the 2. And a π that every term above
+          // and below has is shared too. What comes back: the number every term shares, and the fewest π's a term has.
+          var shared = function (p) {
+            var terms = termsOf(p), out = [], fewest = 9, times = [0, -1, 1, -2, 2];
+            var tries = [F(1), PI, F(1).div(PI), PI.mul(PI), F(1).div(PI.mul(PI))];
+            for (var at = 0; at < terms.length; at++) {
+              var c = terms[at][0], found = null;
+              for (var k = 0; k < tries.length && !found; k++) {
+                try { var part = c.mul(tries[k]); if (part instanceof F) { found = part; fewest = Math.min(fewest, times[k]); } } catch (error) { found = null; }
+              }
+              if (!found) {
+                // A root beside a number does not hide the number either: 2 over 2√(2x) shares the 2. Each part of
+                // such a number counts by the fraction in front of it.
+                var pieces = c instanceof F ? [] : numberPieces(c);
+                if (!pieces.length || pieces.some(function (piece) { return !piece.size; })) { return null; }
+                pieces.forEach(function (piece, nth) { var marked = { }; marked["⟦part " + at + " " + nth + "⟧"] = 1; out.push([piece.size, marked]); });
+                fewest = Math.min(fewest, 0);
+                continue;
+              }
+              out.push([found, terms[at][1]]);
+            }
+            return out.length ? { number: fnContent(polyFrom(out)), pi: fewest } : null;
+          };
+          if (fnKey(top[1]) === fnKey(bottom[1])) {
+            var mine = shared(top[0]), theirs = shared(bottom[0]);
+            if (mine && theirs && mine.number.d === 1n && theirs.number.d === 1n && gcd(mine.number.n, theirs.number.n) > 1n) { return true; }
+            if (mine && theirs && mine.pi > 0 && theirs.pi > 0) { return true; }
+          }
+          // One log over another in base 10 is over the same thing above and below, which is no fault.
+          if (fnKey(top[1]) === fnKey(bottom[1])) { return fnCancels(top[0], bottom[0]); }
+          return fnCancels(fnW(top[0].mul(bottom[1])), fnW(top[1].mul(bottom[0])));
+        default: return false;
+      }
+    }
+    return left(node);
+  }
+  // A stated answer is the one a check worked out when the two have the same value, nothing is left to do in it,
+  // and it has no more terms than the worked one: sin²x and not 1 − cos²x. names: letters with marks, as f(x).
+  function fnStated(text, mine, names) {
+    var tree = readMath(text, names), e = Object.keys(fnLetters(mine, {})).indexOf("e") < 0, raw = fnW(fnOfNode(tree, e));
+    return { tree: tree, e: e, raw: raw, whole: fnReduce(raw) };
+  }
+  function fnMatches(text, mine) {
+    try {
+      var stated = fnStated(text, mine);
+      return fnSame(stated.whole, mine) && !fnLeftToDo(stated.tree, stated.e) && fnTermCount(stated.raw) <= fnTermCount(mine);
+    } catch (error) {
+      return false;
+    }
+  }
+  Fn.prototype.matches = function (text) { return fnMatches(text, this.whole); };
+
+  // --- calculus: antiderivatives, areas and limits ---
+
+  // Thrown inside when a way of working does not fit, so that the next way is tried.
+  var FN_PAST = "past what is worked out here";
+  function fnPast() { return new Error(FN_PAST); }
+  function fnDepends(w, letter) {
+    return fnW(w).letters().some(function (name) { return name === letter || (fnIs(name) && fnDepends(FN_KERNELS[name].arg, letter)); });
+  }
+  function fnAdd(a, b) { return fnW(fnW(a).add(fnW(b))); }
+  function fnSub(a, b) { return fnW(fnW(a).sub(fnW(b))); }
+  function fnMul(a, b) { return fnW(fnW(a).mul(fnW(b))); }
+  function fnDiv(a, b) { return fnW(fnW(a).div(fnW(b))); }
+  function fnInt(w, power) { return power === 0 ? polyOf(1) : power === 1 ? fnW(w) : fnW(fnW(w).pow(power)); }
+  function fnIsZero(w) {
+    w = fnReduce(fnW(w));
+    if (w instanceof Poly && !termsOf(w).length) { return true; }
+    if (!fnHas(w) || Object.keys(fnLetters(w, {})).length) { return false; }
+    try { return absolute(fnDec(w, {})) < 10n ** 20n; } catch (error) { return false; }
+  }
+  // Whether a number written with logs, e or a sine is above or below zero.
+  function fnSign(w) {
+    w = fnW(w);
+    if (Object.keys(fnLetters(w, {})).length) { throw fnPast(); }
+    var value = fnDec(w, {});
+    return value > 0n ? 1 : value < 0n ? -1 : 0;
+  }
+
+  // A product of powers over a product of powers, split into what has the letter in it and what does not.
+  function fnShape(w, x) {
+    w = fnW(w);
+    var top = fnTerm(w instanceof Rational ? w.above : w), bottom = w instanceof Rational ? fnTerm(w.below) : [F(1), {}];
+    if (!top || !bottom) { return null; }
+    var shape = { front: polyOf(top[0].div(bottom[0])), power: 0, kernels: [] };
+    [[top[1], 1], [bottom[1], -1]].forEach(function (side) {
+      Object.keys(side[0]).forEach(function (name) {
+        var power = side[1] * side[0][name], k = FN_KERNELS[name];
+        if (name === x) { shape.power += power; return; }
+        if (!k || !fnDepends(k.arg, x)) { shape.front = fnMul(shape.front, fnInt(lettered(name), power)); return; }
+        shape.kernels.push({ name: name, kind: k.kind, arg: k.arg, n: k.n, power: power });
+      });
+    });
+    return shape;
+  }
+  // The antiderivatives that are known by their shape: a power of x, with one function of ax + b, or two.
+  function fnTable(shape, x, depth) {
+    var X = lettered(x), m = shape.power, ks = shape.kernels, one = polyOf(1), a, v;
+    // How fast what is inside grows, which has to be a number: the a of ax + b.
+    function steady(w) {
+      var slope = fnReduce(fnSlope(w, x));
+      if (fnDepends(slope, x) || fnIsZero(slope)) { throw fnPast(); }
+      return slope;
+    }
+    // By parts, with x^m the part that is differentiated: x^m v less the integral of m x^{m − 1} v.
+    function parts(v) {
+      if (m < 1) { throw fnPast(); }
+      return fnSub(fnMul(fnInt(X, m), v), fnAnti(fnMul(fnMul(polyOf(m), fnInt(X, m - 1)), v), x, depth + 1));
+    }
+    function rateOf(list) {
+      var rate = polyOf(0);
+      list.forEach(function (k) { rate = fnAdd(rate, fnMul(fnMul(polyOf(k.power), steady(k.arg)), k.n === "e" ? one : fnLnNumber(F(BigInt(k.n))))); });
+      if (fnIsZero(rate)) { throw fnPast(); }
+      return rate;
+    }
+    function productOf(list) { return list.reduce(function (all, k) { return fnMul(all, fnInt(lettered(k.name), k.power)); }, one); }
+    if (!ks.length) { return m === -1 ? fnLnWhole(X) : fnDiv(fnInt(X, m + 1), polyOf(m + 1)); }
+    // Powers of e and of numbers: e^{2x}, 2^x, 1.04^t. Each is itself over its rate of growth.
+    if (ks.every(function (k) { return k.kind === "exp"; })) {
+      v = fnDiv(productOf(ks), rateOf(ks));
+      return m === 0 ? v : parts(v);
+    }
+    if (ks.length === 1) {
+      var k = ks[0], p = k.power, u = k.arg, K = lettered(k.name);
+      switch (k.kind) {
+        case "sin": case "cos":
+          a = steady(u);
+          var S = fnAngle("sin", u), C = fnAngle("cos", u);
+          if (p === 1) { v = k.kind === "sin" ? fnDiv(C.neg(), a) : fnDiv(S, a); return m === 0 ? v : parts(v); }
+          if (m !== 0) { throw fnPast(); }
+          if (p === 2) { return fnDiv(k.kind === "sin" ? fnSub(u, fnMul(S, C)) : fnAdd(u, fnMul(S, C)), fnMul(polyOf(2), a)); }
+          if (p === -2) { return k.kind === "cos" ? fnDiv(S, fnMul(C, a)) : fnDiv(C.neg(), fnMul(S, a)); }
+          if (p === -1) { return fnDiv(fnLnWhole(k.kind === "cos" ? fnDiv(fnAdd(one, S), C) : fnDiv(S, fnAdd(one, C))), a); }
+          throw fnPast();
+        case "ln":
+          if (p < 1) { throw fnPast(); }
+          if (m === 0) {
+            a = steady(u);
+            return fnSub(fnMul(fnDiv(u, a), fnInt(K, p)), fnMul(polyOf(p), fnAnti(fnInt(K, p - 1), x, depth + 1)));
+          }
+          if (m === -1 || fnKey(u) !== fnKey(X)) { throw fnPast(); }
+          v = fnDiv(fnInt(X, m + 1), polyOf(m + 1));
+          return fnSub(fnMul(v, fnInt(K, p)), fnAnti(fnMul(fnMul(polyOf(p), fnInt(K, p - 1)), fnDiv(v, X)), x, depth + 1));
+        case "root":
+          var q = F(p, k.n);
+          if (m === 0) {
+            // One over the root of a² − b²x² is the angle whose sine is bx/a.
+            if (k.n === 2 && p === -1 && u instanceof Poly && u.letters().length === 1 && u.degree() === 2 && plainNumbers(u) && u.coef(1).n === 0n && u.coef(0).n > 0n && u.coef(2).n < 0n) {
+              var b = fnRootWhole(polyOf(u.coef(2).neg()), 2), over = fnRootWhole(polyOf(u.coef(0)), 2);
+              return fnDiv(fnAngle("asin", fnDiv(fnMul(b, X), over)), b);
+            }
+            a = steady(u);
+            return fnDiv(fnMul(u, fnInt(K, p)), fnMul(polyOf(q.add(F(1))), a));
+          }
+          if (fnKey(u) !== fnKey(X)) { throw fnPast(); }
+          return fnDiv(fnMul(fnInt(X, m + 1), fnInt(K, p)), polyOf(q.add(F(m + 1))));
+        case "abs":
+          if (p !== 1 || m !== 0) { throw fnPast(); }
+          a = steady(u);
+          return fnDiv(fnMul(u, K), fnMul(polyOf(2), a));
+        case "atan": case "asin": case "acos":
+          if (p !== 1 || m !== 0) { throw fnPast(); }
+          a = steady(u);
+          var extra = k.kind === "atan" ? fnDiv(fnLnWhole(fnAdd(one, fnMul(u, u))), polyOf(2)).neg() : fnRootWhole(fnSub(one, fnMul(u, u)), 2);
+          if (k.kind === "acos") { extra = extra.neg(); }
+          return fnDiv(fnAdd(fnMul(u, K), extra), a);
+        default: throw fnPast();
+      }
+    }
+    var sine = ks.filter(function (k) { return k.kind === "sin"; })[0], cosine = ks.filter(function (k) { return k.kind === "cos"; })[0];
+    if (ks.length === 2 && m === 0 && sine && cosine && fnKey(sine.arg) === fnKey(cosine.arg)) {
+      a = steady(sine.arg);
+      var s = lettered(sine.name), c = lettered(cosine.name);
+      switch (sine.power + "," + cosine.power) {
+        case "1,-2": return fnDiv(one, fnMul(c, a));                  // sec tan
+        case "-2,1": return fnDiv(one, fnMul(s, a)).neg();            // csc cot
+        case "1,-1": return fnDiv(fnLnWhole(c), a).neg();             // tan
+        case "-1,1": return fnDiv(fnLnWhole(s), a);                   // cot
+        case "2,-2": return fnSub(fnDiv(s, fnMul(c, a)), X);          // tan², which is sec² − 1
+        case "-2,2": return fnSub(fnDiv(c, fnMul(s, a)).neg(), X);    // cot²
+        default: throw fnPast();
+      }
+    }
+    // A power of e times a sine or a cosine comes back to itself after two turns by parts.
+    var turning = ks.filter(function (k) { return (k.kind === "sin" || k.kind === "cos") && k.power === 1; }), growing = ks.filter(function (k) { return k.kind === "exp"; });
+    if (m === 0 && turning.length === 1 && growing.length === ks.length - 1) {
+      var rate = rateOf(growing), turn = steady(turning[0].arg), all = productOf(growing), sinOf = fnAngle("sin", turning[0].arg), cosOf = fnAngle("cos", turning[0].arg);
+      var inside = turning[0].kind === "sin" ? fnSub(fnMul(rate, sinOf), fnMul(turn, cosOf)) : fnAdd(fnMul(rate, cosOf), fnMul(turn, sinOf));
+      return fnDiv(fnMul(all, inside), fnAdd(fnMul(rate, rate), fnMul(turn, turn)));
+    }
+    throw fnPast();
+  }
+  // One polynomial in x over another, with plain numbers below.
+  function fnAntiRational(w, x, depth) {
+    var X = lettered(x), top = w.above, bottom = w.below;
+    if (fnHas(bottom) || bottom.letters().length !== 1 || !plainNumbers(bottom)) { throw fnPast(); }
+    var degree = bottom.degree(), out = polyOf(0), byPower = {};
+    // What multiplies each power of x above, which may have other letters in it.
+    termsOf(top).forEach(function (term) {
+      var power = term[1][x] || 0, rest = {};
+      Object.keys(term[1]).forEach(function (name) { if (name !== x) { rest[name] = term[1][name]; } });
+      byPower[power] = fnAdd(byPower[power] || polyOf(0), polyFrom([[term[0], rest]]));
+    });
+    var roots = null;
+    try { roots = bottom.roots(); } catch (error) { roots = null; }
+    var plain = !!roots && roots.length === degree && roots.every(function (root) { return root instanceof F || root instanceof Surd; }), distinct = plain ? roots.filter(function (root, i) { return !roots.some(function (other, j) { return j < i && other.eq(root); }); }) : [];
+    function over(power) {
+      var j = Number(power), upper = X.pow(j);
+      if (j >= degree) {
+        var division = divisionOf(upper, bottom, "divide");
+        return fnAdd(fnAnti(polyOf(division.quotient), x, depth + 1), fnAnti(fnDiv(polyOf(division.remainder), bottom), x, depth + 1));
+      }
+      if (degree === 1) { return fnDiv(fnLnWhole(bottom), polyOf(bottom.coef(1))); }
+      if (plain && distinct.length === degree) {
+        // Partial fractions: over each x − r stands the top at r over the slope of the bottom at r.
+        var slope = bottom.derivative();
+        return distinct.reduce(function (sum, root) {
+          return fnAdd(sum, fnMul(polyOf((j ? root.pow(j) : F(1)).div(slope.at(root))), fnLnWhole(X.sub(polyOf(root)))));
+        }, polyOf(0));
+      }
+      if (plain && distinct.length === 1) {
+        // One root, repeated: with t for x − r it is powers of t.
+        var t = "⟦s" + depth + "⟧", shifted = {}, back = {};
+        shifted[x] = lettered(t).add(polyOf(distinct[0]));
+        back[t] = X.sub(polyOf(distinct[0]));
+        return fnPut(fnAnti(fnPut(fnDiv(upper, bottom), shifted), t, depth + 1), back);
+      }
+      // Factors that do not repeat, each a line or a quadratic: partial fractions. What stands over each factor
+      // is found from the equations its coefficients give.
+      var parts = null;
+      try { parts = bottom.factored(); } catch (error) { parts = null; }
+      if (parts instanceof Factored && parts.factors.length > 1 && isNumber(parts.front) && parts.front instanceof F &&
+          parts.factors.every(function (pair) { return pair[0] instanceof Poly && pair[0].degree() <= 2 && pair[0].letters().length === 1 && (pair[1] === 1 || pair[0].degree() === 1); })) {
+        // Over each factor, and over each of its powers where it repeats, stands a number, or a line over a
+        // quadratic: an unknown is [which factor, which of its powers, which power of x above].
+        var unknowns = [], rows = [], total = polyOf(0);
+        parts.factors.forEach(function (pair, i) {
+          for (var times = 1; times <= pair[1]; times++) { for (var k = 0; k < pair[0].degree(); k++) { unknowns.push([i, times, k]); } }
+        });
+        var beside = unknowns.map(function (unknown) {
+          return parts.factors.reduce(function (product, pair, i) { return polyOf(product.mul(fnInt(pair[0], i === unknown[0] ? pair[1] - unknown[1] : pair[1]))); }, fnInt(X, unknown[2]));
+        });
+        for (var p = 0; p < degree; p++) { rows.push(beside.map(function (one) { return one.coef(p); }).concat([p === j ? F(1) : F(0)])); }
+        var found = solve(rows);
+        parts.factors.forEach(function (pair, i) {
+          for (var times = 1; times <= pair[1]; times++) {
+            var top = polyOf(0);
+            unknowns.forEach(function (unknown, at) { if (unknown[0] === i && unknown[1] === times) { top = fnAdd(top, fnMul(polyOf(found[at]), fnInt(X, unknown[2]))); } });
+            if (!fnIsZero(top)) { total = fnAdd(total, fnAnti(fnDiv(top, fnMul(polyOf(parts.front), fnInt(pair[0], times))), x, depth + 1)); }
+          }
+        });
+        return total;
+      }
+      if (degree === 2) {
+        var a = bottom.coef(2), b = bottom.coef(1), c = bottom.coef(0), under = a.mul(c).mul(F(4)).sub(b.mul(b));
+        if (under.n <= 0n) { throw fnPast(); }
+        // No real root: the angle whose tangent is (2ax + b) over the root of 4ac − b².
+        var size = fnRootWhole(polyOf(under), 2);
+        var angle = fnDiv(fnMul(polyOf(2), fnAngle("atan", fnDiv(X.mul(a.mul(F(2))).add(polyOf(b)), size))), size);
+        if (j === 0) { return angle; }
+        return fnSub(fnDiv(fnLnWhole(bottom), polyOf(a.mul(F(2)))), fnMul(polyOf(b.div(a.mul(F(2)))), angle));
+      }
+      throw fnPast();
+    }
+    Object.keys(byPower).forEach(function (power) { out = fnAdd(out, fnMul(byPower[power], over(power))); });
+    return out;
+  }
+  // Another letter put in for part of it: u for a function in it, or for what a function is of.
+  function fnSubstituted(g, x, depth) {
+    var t = "⟦t" + depth + "⟧", T = lettered(t), names = [], tried = {}, found = null;
+    (function gather(w) {
+      fnW(w).letters().forEach(function (name) {
+        if (fnIs(name) && names.indexOf(name) < 0 && fnDepends(FN_KERNELS[name].arg, x)) { names.push(name); gather(FN_KERNELS[name].arg); }
+      });
+    })(g);
+    function finish(inT, u) {
+      if (fnDepends(inT, x)) { return false; }
+      var back = {};
+      back[t] = u;
+      try { found = fnPut(fnAnti(inT, t, depth + 1), back); return true; } catch (error) { if (error.message !== FN_PAST) { throw error; } return false; }
+    }
+    function withKernel(name) {
+      var k = FN_KERNELS[name], u = lettered(name), du = fnReduce(fnSlope(u, x)), map = {};
+      if (fnIsZero(du)) { return false; }
+      var h = fnReduce(fnDiv(g, du));
+      if (k.kind === "sin" || k.kind === "cos") {
+        // The other of the two, squared, is written in this one.
+        var other = fnAngle(k.kind === "sin" ? "cos" : "sin", k.arg).letters()[0];
+        h = h instanceof Rational ? fnDiv(fnSwap(h.above, other, name), fnSwap(h.below, other, name)) : fnSwap(h, other, name);
+      }
+      map[name] = T;
+      return finish(fnReduce(fnPut(h, map)), u);
+    }
+    function withInside(u) {
+      var du = fnReduce(fnSlope(u, x)), map = {};
+      if (fnIsZero(du)) { return false; }
+      var h = fnReduce(fnDiv(g, du));
+      if (!fnDepends(du, x)) {
+        // u = ax + b, so x is (u − b)/a everywhere.
+        var none = {};
+        none[x] = polyOf(0);
+        map[x] = fnDiv(fnSub(T, fnPut(u, none)), du);
+        return finish(fnReduce(fnPut(h, map)), u);
+      }
+      names.forEach(function (name) { if (fnKey(FN_KERNELS[name].arg) === fnKey(u)) { map[name] = fnW(fnBuild(FN_KERNELS[name].kind, T, FN_KERNELS[name].n)); } });
+      var inT = fnReduce(fnPut(h, map)), power = null, added = polyOf(0);
+      // What is left of x goes too where u is a power of x and a number: x^3 √(x^2 + 1) is x^2 √(x^2 + 1) times
+      // x, and x^2 is u − 1.
+      if (u instanceof Poly && termsOf(u).length <= 2) {
+        termsOf(u).forEach(function (term) {
+          var names = Object.keys(term[1]);
+          if (names.length === 1 && names[0] === x && !power) { power = term; } else if (!fnDepends(polyFrom([term]), x)) { added = fnAdd(added, polyFrom([term])); } else { power = false; }
+        });
+      }
+      var above = inT instanceof Rational ? inT.above : inT, under = inT instanceof Rational ? inT.below : null;
+      if (fnDepends(inT, x) && power && (!under || !fnDepends(under, x)) && !termsOf(above).some(function (term) { return (term[1][x] || 0) % power[1][x]; }) &&
+          !inT.letters().some(function (name) { return fnIs(name) && fnDepends(FN_KERNELS[name].arg, x); })) {
+        var swapped = polyOf(0), stands = fnDiv(fnSub(T, added), polyOf(power[0]));
+        termsOf(above).forEach(function (term) {
+          var rest = {}, times = (term[1][x] || 0) / power[1][x];
+          Object.keys(term[1]).forEach(function (name) { if (name !== x) { rest[name] = term[1][name]; } });
+          swapped = fnAdd(swapped, fnMul(polyFrom([[term[0], rest]]), fnInt(stands, times)));
+        });
+        inT = under ? fnDiv(swapped, under) : swapped;
+      }
+      return finish(inT, u);
+    }
+    function once(key, run) { if (tried[key]) { return false; } tried[key] = true; return run(); }
+    for (var i = 0; i < names.length && !found; i++) {
+      var k = FN_KERNELS[names[i]];
+      if (once("k " + names[i], function () { return withKernel(names[i]); })) { break; }
+      if (k.kind === "sin" || k.kind === "cos") {
+        var other = fnAngle(k.kind === "sin" ? "cos" : "sin", k.arg).letters()[0];
+        if (once("k " + other, function () { return withKernel(other); })) { break; }
+      }
+      if (fnKey(k.arg) !== fnKey(lettered(x))) { once("u " + fnKey(k.arg), function () { return withInside(k.arg); }); }
+    }
+    if (!found && g instanceof Rational && !fnTerm(g.below)) {
+      // The top is a number of times the slope of the bottom: that many logs of the bottom.
+      var times = fnReduce(fnDiv(g.above, fnSlope(g.below, x)));
+      if (!fnDepends(times, x)) { return fnMul(times, fnLnWhole(g.below)); }
+      // Or the bottom is a power of something whose slope the top is.
+      var parts = null;
+      if (!fnHas(g.below) && plainNumbers(g.below)) { try { parts = g.below.factored(); } catch (error) { parts = null; } }
+      if (parts instanceof Factored && parts.factors.length === 1 && parts.factors[0][1] > 1) {
+        var base = parts.factors[0][0], power = parts.factors[0][1], front = fnDiv(g.below, base.pow(power));
+        times = fnReduce(fnDiv(g.above, fnMul(front, fnSlope(base, x))));
+        if (!fnDepends(times, x)) { return fnDiv(fnMul(times, fnInt(base, 1 - power)), polyOf(1 - power)); }
+      }
+    }
+    if (!found) { throw fnPast(); }
+    return found;
+  }
+  function fnAntiTerm(g, x, depth) {
+    var shape = fnShape(g, x), ways = [];
+    if (shape) { ways.push(function () { return fnMul(shape.front, fnTable(shape, x, depth)); }); }
+    if (g instanceof Rational && !fnTerm(g.below) && !g.letters().some(function (name) { return fnIs(name) && fnDepends(FN_KERNELS[name].arg, x); })) {
+      ways.push(function () { return fnAntiRational(g, x, depth); });
+    }
+    ways.push(function () { return fnSubstituted(g, x, depth); });
+    for (var i = 0; i < ways.length; i++) {
+      try { return ways[i](); } catch (error) { if (error.message !== FN_PAST) { throw error; } }
+    }
+    throw fnPast();
+  }
+  // One whole divided by another in one letter, with the other letters as numbers: the quotient, and what is left.
+  function fnDividedIn(top, bottom, name) {
+    function degree(p) { return termsOf(p).reduce(function (most, term) { return Math.max(most, term[1][name] || 0); }, 0); }
+    function leading(p, d) {
+      return polyFrom(termsOf(p).filter(function (term) { return (term[1][name] || 0) === d; }).map(function (term) {
+        var rest = {};
+        Object.keys(term[1]).forEach(function (other) { if (other !== name) { rest[other] = term[1][other]; } });
+        return [term[0], rest];
+      }));
+    }
+    var under = degree(bottom), front = leading(bottom, under), quotient = polyOf(0), rest = top;
+    if (!under || degree(top) < under) { return null; }
+    for (var turn = 0; turn < 12; turn++) {
+      var above = rest instanceof Rational ? rest.above : rest, d = degree(above);
+      if (d < under || !termsOf(above).length) { break; }
+      var step = fnMul(fnDiv(leading(above, d), fnMul(front, rest instanceof Rational ? rest.below : polyOf(1))), fnInt(lettered(name), d - under));
+      quotient = fnAdd(quotient, step);
+      rest = fnW(fnSub(rest, fnMul(step, bottom)));
+    }
+    var left = rest instanceof Rational ? rest.above : rest;
+    return degree(left) < under || !termsOf(left).length ? { quotient: quotient, rest: rest } : null;
+  }
+  function fnAnti(w, x, depth) {
+    w = fnReduce(fnW(w));
+    if (depth > 10) { throw fnPast(); }
+    if (!fnDepends(w, x)) { return fnMul(w, lettered(x)); }
+    var top = w instanceof Rational ? w.above : w, bottom = w instanceof Rational ? w.below : null, terms = termsOf(top);
+    if (terms.length > 1) {
+      // A sum over one bottom is taken apart again where a part of it cancels: 3/x + e^x/(e^x + 1) came in as one
+      // fraction. The terms above go in groups, each group over the whole bottom: by the functions they hold, and
+      // by the power of each letter the bottom has. Then term by term.
+      var ways = [], seen = {}, below = bottom ? bottom.letters().filter(function (name) { return name === x || (fnIs(name) && fnDepends(FN_KERNELS[name].arg, x)); }) : [];
+      var grouped = function (from, keyOf) {
+        var groups = {}, order = [];
+        from.forEach(function (term) {
+          var key = keyOf(term);
+          if (!groups[key]) { groups[key] = []; order.push(key); }
+          groups[key].push(term);
+        });
+        if (order.length < 2) { return; }
+        var parts = order.map(function (key) { return fnReduce(fnDiv(polyFrom(groups[key]), bottom)); }), name = parts.map(fnKey).sort().join(" & ");
+        // Worth a try only where something cancelled.
+        if (seen[name] || !parts.some(function (part) { return !(part instanceof Rational) || fnKey(part.below) !== fnKey(bottom); })) { return; }
+        seen[name] = true;
+        ways.push(parts);
+      };
+      var functionsOf = function (skip) {
+        return function (term) {
+          return Object.keys(term[1]).filter(function (name) { return skip.indexOf(name) < 0 && fnIs(name) && fnDepends(FN_KERNELS[name].arg, x); }).sort().map(function (name) { return name + "^" + term[1][name]; }).join("*");
+        };
+      };
+      if (bottom) {
+        grouped(terms, functionsOf(below));
+        grouped(terms, functionsOf([]));
+        (below.indexOf(x) < 0 ? below.concat([x]) : below).forEach(function (name) {
+          var from = top, k = FN_KERNELS[name];
+          // By the power of a sine, with the cosine of the same angle written in it. And the other way.
+          if (k && (k.kind === "sin" || k.kind === "cos")) { from = fnW(fnSwap(top, fnAngle(k.kind === "sin" ? "cos" : "sin", k.arg).letters()[0], name)); }
+          grouped(termsOf(from), function (term) { return String(term[1][name] || 0); });
+        });
+      }
+      // Divided in one letter the bottom has, with the others as numbers: what x(e^x + 2) − e^x(x^2 + 2) over
+      // (x^2 + 2)(e^x + 2) came from shows again, a fraction in x and one in e^x.
+      if (bottom) {
+        below.forEach(function (name) {
+          var split = fnDividedIn(top, bottom, name);
+          if (!split) { return; }
+          var parts = [fnReduce(split.quotient), fnReduce(fnDiv(split.rest, bottom))], key = parts.map(fnKey).sort().join(" & ");
+          if (seen[key] || !parts.some(function (part) { return !(part instanceof Rational) || fnKey(part.below) !== fnKey(bottom); })) { return; }
+          seen[key] = true;
+          ways.push(parts);
+        });
+      }
+      ways.push(terms.map(function (term) { return bottom ? fnDiv(polyFrom([term]), bottom) : polyFrom([term]); }));
+      for (var i = 0; i < ways.length; i++) {
+        try {
+          return ways[i].reduce(function (out, part) { return fnAdd(out, fnAnti(part, x, depth + 1)); }, polyOf(0));
+        } catch (error) {
+          if (error.message !== FN_PAST) { throw error; }
+        }
+      }
+    }
+    return fnAntiTerm(w, x, depth);
+  }
+  // An antiderivative, proved by taking its derivative: what comes back has to be what was integrated.
+  function fnAntiOf(w, x) {
+    var out;
+    w = fnReduce(fnW(w));
+    try {
+      out = fnReduce(fnAnti(w, x, 0));
+    } catch (error) {
+      if (error.message !== FN_PAST) { throw error; }
+      out = null;
+    }
+    // A number added to an antiderivative is dropped: it is in the + C.
+    if (out instanceof Poly) { out = fnW(polyFrom(termsOf(out).filter(function (term) { return fnDepends(polyFrom([term]), x); }))); }
+    if (!out || !fnSame(fnReduce(fnSlope(out, x)), w)) {
+      throw new Error("The antiderivative of " + fnTex(w) + " is past what is worked out here. For an area, integral(f, low, high) works it in decimals to round.");
+    }
+    return out;
+  }
+
+  // How a whole behaves as its letter comes to a place: { value: what it comes to }, { far: 1 or -1 } where it
+  // grows without end, or { swings: true } where it keeps turning between two heights. where: { far: 1 or -1 }, or
+  // { at: a number, side: 1 from above or -1 from below }.
+  function fnPlace(where, small) {
+    return where.far ? BigInt(where.far * small) * DEC : decOf(where.at) + BigInt(where.side) * DEC / 10n ** BigInt(small);
+  }
+  // Its sign on the way there: worked at places nearer and nearer, which have to agree.
+  function fnSignNear(w, x, where) {
+    var seen = 0;
+    (where.far ? [200, 350, 500] : [18, 22, 26]).forEach(function (small, i) {
+      var values = {}, value;
+      values[x] = fnPlace(where, small);
+      try { value = fnDec(w, values); } catch (error) { if (error.message === NO_DECIMAL) { throw fnPast(); } throw error; }
+      var sign = value > 0n ? 1 : value < 0n ? -1 : 0;
+      if (!sign || (i && sign !== seen)) { throw fnPast(); }
+      seen = sign;
+    });
+    return seen;
+  }
+  function fnLimName(name, x, where, depth) {
+    if (name === x) { return where.far ? { far: where.far } : { value: polyOf(where.at) }; }
+    var k = FN_KERNELS[name];
+    if (!k || !fnDepends(k.arg, x)) { return { value: lettered(name) }; }
+    var inner = fnLim(k.arg, x, where, depth), none = new Error("has no value on the way there");
+    if (inner.swings) { throw fnPast(); }
+    switch (k.kind) {
+      case "sin": case "cos": return inner.far ? { swings: true } : { value: fnAngle(k.kind, inner.value) };
+      case "atan": return inner.far ? { value: polyOf(inner.far > 0 ? PI.div(2) : PI.div(2).neg()) } : { value: fnAngle("atan", inner.value) };
+      case "asin": case "acos":
+        if (inner.far) { throw none; }
+        return { value: fnAngle(k.kind, inner.value) };
+      case "exp":
+        if (inner.far) { return inner.far > 0 ? { far: 1 } : { value: polyOf(0) }; }
+        return { value: fnExpOf(k.n, inner.value) };
+      case "ln":
+        if (inner.far) { if (inner.far < 0) { throw none; } return { far: 1 }; }
+        if (fnIsZero(inner.value)) { if (fnSignNear(k.arg, x, where) < 0) { throw none; } return { far: -1 }; }
+        return { value: fnLnWhole(inner.value) };
+      case "root":
+        if (inner.far) { if (inner.far < 0 && k.n % 2 === 0) { throw none; } return { far: inner.far }; }
+        return { value: fnRootWhole(inner.value, k.n) };
+      case "abs": return inner.far ? { far: 1 } : { value: fnAbsWhole(inner.value) };
+      default: return inner.far ? { swings: true } : { value: fnW(fnBuild("alt", inner.value)) };
+    }
+  }
+  // L'Hôpital's rule: where both come to zero, or both grow without end, the slopes are taken in their place.
+  function fnHospital(top, bottom, x, where, depth) {
+    return fnLim(fnDiv(fnSlope(top, x), fnSlope(bottom, x)), x, where, depth + 1);
+  }
+  function fnLimTerm(w, x, where, depth) {
+    var term = fnTerm(w), value = polyOf(term[0]), sign = 1, swings = false, zeros = polyOf(1), fars = polyOf(1), logs = polyOf(1), anyZero = false, anyFar = false, anyLog = false;
+    Object.keys(term[1]).forEach(function (name) {
+      var one = fnLimName(name, x, where, depth), power = term[1][name], self = fnInt(lettered(name), power);
+      if (one.swings) { swings = true; return; }
+      if (one.far) {
+        anyFar = true;
+        if (one.far < 0 && power % 2) { sign = -sign; }
+        if (fnIs(name) && FN_KERNELS[name].kind === "ln") { anyLog = true; logs = fnMul(logs, self); } else { fars = fnMul(fars, self); }
+        return;
+      }
+      if (fnIsZero(one.value)) { anyZero = true; zeros = fnMul(zeros, self); return; }
+      value = fnMul(value, fnInt(one.value, power));
+    });
+    if (swings) {
+      // What stays between two heights, times what comes to zero, comes to zero.
+      if (anyZero && !anyFar) { return { value: polyOf(0) }; }
+      if (anyFar) { throw fnPast(); }
+      return { swings: true };
+    }
+    if (!anyFar) { return { value: anyZero ? polyOf(0) : value }; }
+    if (!anyZero) { return { far: sign * fnSign(value) }; }
+    // Zero times something without end: one of the two goes below as one over it.
+    var rest = anyLog ? fnHospital(fnMul(logs, fars), fnDiv(polyOf(1), zeros), x, where, depth) : fnHospital(zeros, fnDiv(polyOf(1), fars), x, where, depth);
+    if (rest.value) { return { value: fnMul(value, rest.value) }; }
+    if (rest.far) { return { far: rest.far * fnSign(value) }; }
+    return rest;
+  }
+  // Far out, where the plain way does not settle it, 1/t goes in for x and t comes down to zero.
+  function fnLimFull(w, x, where, depth) {
+    try {
+      return fnLim(w, x, where, depth);
+    } catch (error) {
+      if (error.message !== FN_PAST || !where.far) { throw error; }
+    }
+    var t = "⟦h" + depth + "⟧", map = {};
+    map[x] = fnDiv(polyOf(where.far), lettered(t));
+    return fnLim(fnReduce(fnPut(w, map)), t, { at: F(0), side: 1 }, depth + 1);
+  }
+  function fnLim(w, x, where, depth) {
+    w = fnReduce(fnW(w));
+    if (depth > 7) { throw fnPast(); }
+    if (!fnDepends(w, x)) { return { value: w }; }
+    // Several powers with the letter in them are one power of e: its power is settled first. So (1 + 1/x)^x,
+    // which is e to the x ln(1 + 1/x), comes to e.
+    var shape = fnShape(w, x), growing = shape ? shape.kernels.filter(function (k) { return k.kind === "exp"; }) : [];
+    if (growing.length > 1) {
+      var power = polyOf(0), beside = w;
+      growing.forEach(function (k) {
+        power = fnAdd(power, fnMul(fnMul(polyOf(k.power), k.arg), k.n === "e" ? polyOf(1) : fnLnNumber(F(BigInt(k.n)))));
+        beside = fnDiv(beside, fnInt(lettered(k.name), k.power));
+      });
+      var grown = fnLimFull(power, x, where, depth + 1), other = fnLim(beside, x, where, depth + 1);
+      if (grown.swings || other.swings) { throw fnPast(); }
+      grown = grown.far ? (grown.far > 0 ? { far: 1 } : { value: polyOf(0) }) : { value: fnExpOf("e", grown.value) };
+      if (grown.value && other.value) { return { value: fnMul(grown.value, other.value) }; }
+      if (grown.far && other.value && !fnIsZero(other.value)) { return { far: fnSign(other.value) }; }
+      if (grown.value && !fnIsZero(grown.value) && other.far) { return { far: other.far }; }
+      if (grown.far && other.far) { return { far: other.far }; }
+      throw fnPast();
+    }
+    if (w instanceof Rational) {
+      var top = fnLim(w.above, x, where, depth), bottom = fnLim(w.below, x, where, depth);
+      if (top.swings || bottom.swings) {
+        if (top.swings && bottom.far) { return { value: polyOf(0) }; }
+        if (top.swings && bottom.value && !fnIsZero(bottom.value)) { return { swings: true }; }
+        throw fnPast();
+      }
+      var topZero = !!top.value && fnIsZero(top.value), bottomZero = !!bottom.value && fnIsZero(bottom.value);
+      if (top.value && bottom.value && !bottomZero) { return { value: fnDiv(top.value, bottom.value) }; }
+      if (top.value && bottom.far) { return { value: polyOf(0) }; }
+      if (top.far && bottom.value && !bottomZero) { return { far: top.far * fnSign(bottom.value) }; }
+      if ((topZero && bottomZero) || (top.far && bottom.far)) { return fnHospital(w.above, w.below, x, where, depth); }
+      return { far: fnSignNear(w, x, where) };
+    }
+    var terms = termsOf(w);
+    if (terms.length === 1) { return fnLimTerm(w, x, where, depth); }
+    var each = terms.map(function (term) { return { w: polyFrom([term]), to: fnLimTerm(polyFrom([term]), x, where, depth) }; });
+    var far = each.filter(function (one) { return one.to.far; }), swinging = each.filter(function (one) { return one.to.swings; });
+    if (!far.length) {
+      if (swinging.length) { return { swings: true }; }
+      return { value: each.reduce(function (sum, one) { return fnAdd(sum, one.to.value); }, polyOf(0)) };
+    }
+    if (far.every(function (one) { return one.to.far === far[0].to.far; })) { return { far: far[0].to.far }; }
+    // Logs that grow apart are one log: ln(x + 1) − ln x is the log of (x + 1)/x.
+    function oneLog(one) {
+      var term = fnTerm(one.w), names = Object.keys(term[1]);
+      return names.length === 1 && term[1][names[0]] === 1 && fnIs(names[0]) && FN_KERNELS[names[0]].kind === "ln" && term[0] instanceof F && term[0].d === 1n && absolute(term[0].n) <= 12n;
+    }
+    if (far.every(oneLog) && !swinging.length) {
+      var inside = polyOf(1), others = polyOf(0);
+      each.forEach(function (one) {
+        if (!one.to.far) { others = fnAdd(others, one.to.value); return; }
+        var term = fnTerm(one.w);
+        inside = fnMul(inside, fnInt(FN_KERNELS[Object.keys(term[1])[0]].arg, Number(term[0].n)));
+      });
+      var together = fnLim(inside, x, where, depth + 1);
+      if (together.far > 0) { return { far: 1 }; }
+      if (together.value) { return fnIsZero(together.value) ? { far: -1 } : { value: fnAdd(fnLnWhole(together.value), others) }; }
+      throw fnPast();
+    }
+    // Some terms grow up and some down. The first is taken out in front, and what is left beside it is 1 and the
+    // rest over the first.
+    var rest = fnLim(fnDiv(fnSub(w, far[0].w), far[0].w), x, where, depth + 1);
+    if (rest.far) { return { far: far[0].to.far * rest.far }; }
+    if (rest.value) {
+      var beside = fnSign(fnAdd(polyOf(1), rest.value));
+      if (beside) { return { far: far[0].to.far * beside }; }
+    }
+    throw fnPast();
+  }
+  // |u| is u or −u on the way there, whichever its sign is.
+  function fnBarsOff(w, x, where) {
+    var map = {}, any = false;
+    (function gather(part) {
+      fnW(part).letters().forEach(function (name) {
+        var k = FN_KERNELS[name];
+        if (!k || has(map, name) || !fnDepends(k.arg, x)) { return; }
+        gather(k.arg);
+        if (k.kind !== "abs") { return; }
+        try { map[name] = fnSignNear(k.arg, x, where) < 0 ? k.arg.neg() : k.arg; any = true; } catch (error) { if (error.message !== FN_PAST) { throw error; } }
+      });
+    })(w);
+    return any ? fnReduce(fnPut(w, map)) : w;
+  }
+  function fnLimitOf(w, x, where) {
+    w = fnBarsOff(fnReduce(fnW(w)), x, where);
+    return fnLimFull(w, x, where, 0);
+  }
+  // limit(f, at, side) for a function: its value there where it has one, and what it comes to where it has none.
+  function fnLimit(f, at, side, letter) {
+    var w = fnReduce(fnWhole(f, "limit")), x = fnLetterFor(new Fn(w), letter, "take the limit"), found = [];
+    function one(where) {
+      try {
+        return fnLimitOf(w, x, where);
+      } catch (error) {
+        if (error.message === FN_PAST) { throw new Error("This limit is past what is worked out here. Work it in decimals: put in numbers nearer and nearer, and round."); }
+        throw error;
+      }
+    }
+    function made(to) { return to.far ? new Unbounded(to.far) : to.swings ? new NoLimit() : fnOut(to.value); }
+    if (at === Infinity || at === -Infinity) {
+      if (side !== undefined) { throw new Error("Far out there is one side only: limit(f, Infinity)."); }
+      return made(one({ far: at > 0 ? 1 : -1 }));
+    }
+    var place = exactOf(at, "limit"), map = {};
+    map[x] = polyOf(place);
+    if (side === undefined) {
+      // Where it has a value and nothing under a fraction is zero, that value is the limit.
+      try { return fnOut(fnPut(w, map)); } catch (error) { if (!/divides by zero|not a real number|above 0|has no value|not a number/.test(error.message)) { throw error; } }
+    }
+    (side === undefined ? [1, -1] : [side === "+" || side === "right" ? 1 : -1]).forEach(function (way) {
+      try { found.push(one({ at: place, side: way })); } catch (error) { if (side !== undefined || !/has no value on the way there/.test(error.message)) { throw error; } }
+    });
+    if (!found.length) { throw new Error("This has no value on either side of " + place + ", so it has no limit there."); }
+    if (found.length === 1) { return made(found[0]); }
+    var right = found[0], left = found[1];
+    if (right.swings || left.swings) { return new NoLimit(); }
+    if (right.far || left.far) { return right.far === left.far ? new Unbounded(right.far) : new NoLimit(); }
+    return fnSame(fnReduce(right.value), fnReduce(left.value)) ? fnOut(right.value) : new NoLimit();
+  }
+  // Whether the function breaks off between two ends: something under a fraction comes to zero, or a log or an
+  // even root is handed something below zero. The area is not its antiderivative at the ends then.
+  function fnBreaks(w, x, a, b) {
+    var parts = [], steps = 240;
+    if (a > b) { var kept = a; a = b; b = kept; }
+    (function gather(part, under) {
+      part = fnW(part);
+      if (part instanceof Rational) {
+        var bottom = fnTerm(part.below);
+        if (bottom) { Object.keys(bottom[1]).forEach(function (name) { if (name === x || (fnIs(name) && fnDepends(FN_KERNELS[name].arg, x))) { parts.push({ w: lettered(name), inside: true }); } }); } else { parts.push({ w: part.below, inside: true }); }
+      }
+      part.letters().forEach(function (name) {
+        var k = FN_KERNELS[name];
+        if (!k || !fnDepends(k.arg, x)) { return; }
+        if (k.kind === "ln" || (k.kind === "root" && k.n % 2 === 0)) { parts.push({ w: k.arg, inside: false }); }
+        gather(k.arg);
+      });
+    })(w);
+    var tiny = DEC / 10n ** 30n, edge = (b - a) / 10n ** 20n;
+    function place(i) { return a + (b - a) * BigInt(i) / BigInt(steps); }
+    return parts.some(function (part) {
+      var before = 0, seen = [];
+      function at(where) { var values = {}; values[x] = where; return absolute(fnDec(part.w, values)); }
+      try {
+        for (var i = 0; i <= steps; i++) {
+          var values = {}, value;
+          values[x] = place(i);
+          value = fnDec(part.w, values);
+          seen.push(absolute(value));
+          var sign = value > tiny ? 1 : value < -tiny ? -1 : 0;
+          // At an end itself the value may be zero where a root or a log starts: that is an end the limit takes.
+          if ((!sign && i > 0 && i < steps) || (sign && before && sign !== before)) { return true; }
+          if (sign) { before = sign; }
+        }
+        // A zero it only touches shows no change of sign: (x − 1)^2 has one, and the square of a cosine. Where the
+        // values dip, the lowest place between is found, and it is a break if the value there is nothing.
+        for (var j = 0; j <= steps; j++) {
+          var left = j ? seen[j - 1] : null, right = j < steps ? seen[j + 1] : null;
+          if ((left !== null && seen[j] > left) || (right !== null && seen[j] > right)) { continue; }
+          var most = left !== null && (right === null || left > right) ? left : right;
+          if (seen[j] * 2n >= most) { continue; }
+          var low = place(Math.max(j - 1, 0)), high = place(Math.min(j + 1, steps));
+          for (var turn = 0; turn < 130; turn++) {
+            var third = (high - low) / 3n;
+            if (at(low + third) <= at(high - third)) { high = high - third; } else { low = low + third; }
+          }
+          var lowest = (low + high) / 2n;
+          if (at(lowest) < tiny && lowest - a > edge && b - lowest > edge) { return true; }
+        }
+      } catch (error) {
+        if (error.message === NO_DECIMAL) { return true; }
+        throw error;
+      }
+      return false;
+    });
+  }
+  // Whether a whole is never below zero whatever its letters are: x^2 + 1, e^x + 3, |x| + 2.
+  function fnNeverBelow(w) {
+    w = fnW(w);
+    // A quadratic with no real zero that opens upward: x^2 + 2x + 5.
+    if (w instanceof Poly && !fnHas(w) && w.letters().length === 1 && plainNumbers(w) && w.degree() === 2 && w.coef(2) instanceof F && w.coef(1) instanceof F && w.coef(0) instanceof F &&
+        w.coef(2).n > 0n && w.coef(1).mul(w.coef(1)).sub(w.coef(2).mul(w.coef(0)).mul(F(4))).n < 0n) { return true; }
+    return w instanceof Poly && termsOf(w).every(function (term) {
+      return !fnBelowZero(term[0]) && Object.keys(term[1]).every(function (name) {
+        var k = FN_KERNELS[name];
+        return term[1][name] % 2 === 0 || (!!k && (k.kind === "exp" || k.kind === "abs" || (k.kind === "root" && k.n % 2 === 0)));
+      });
+    });
+  }
+  // f.integral() is every antiderivative, and f.integral(low, high) the area, exact: e − 1, ln 3, 2 − √2.
+  function fnIntegral(f, low, high, letter) {
+    if (typeof low === "string" && high === undefined) { letter = low; low = undefined; }
+    var w = fnReduce(fnWhole(f, "integral")), x = fnLetterFor(new Fn(w), letter, "integrate"), whole = fnAntiOf(w, x);
+    if (low === undefined && high === undefined) {
+      var taken = Object.keys(fnLetters(whole, {}));
+      var family = new Family(fnOut(whole), taken.indexOf("C") < 0 ? "C" : "K", x), given = {}, bars = {};
+      // A log that the integral brought in is written with bars, ln|x| + C, unless what it is of is never
+      // below zero. A log the function had already keeps its own writing.
+      (function logs(part) {
+        fnW(part).letters().forEach(function (name) { if (fnIs(name)) { if (FN_KERNELS[name].kind === "ln") { given[name] = true; } logs(FN_KERNELS[name].arg); } });
+      })(w);
+      fnW(whole).letters().forEach(function (name) {
+        if (fnIs(name) && FN_KERNELS[name].kind === "ln" && !given[name] && !fnNeverBelow(FN_KERNELS[name].arg)) { bars[name] = true; }
+      });
+      family.bars = bars;
+      return family;
+    }
+    if (low === undefined || high === undefined) { throw new Error("integral takes both ends, as .integral(0, 2), or none for every antiderivative."); }
+    function end(value, inward) {
+      var far = value === Infinity ? 1 : value === -Infinity ? -1 : 0, to, map = {};
+      if (!far) {
+        map[x] = fnWhole(value, "integral");
+        if (fnDepends(map[x], x)) { throw new Error("integral: an end cannot have " + x + " in it."); }
+        try { return fnPut(whole, map); } catch (error) { if (!/divides by zero|not a real number|above 0|has no value|not a number/.test(error.message)) { throw error; } }
+        if (map[x].letters().length) { throw new Error("The antiderivative has no value at that end."); }
+      }
+      try {
+        to = fnLimitOf(whole, x, far ? { far: far } : { at: map[x].constant(), side: inward });
+      } catch (error) {
+        if (error.message !== FN_PAST) { throw error; }
+        to = {};
+      }
+      if (!to.value) { throw new Error("This area has no value: " + (to.far ? "it grows without end, so the integral diverges." : "what the antiderivative comes to at that end is past what is worked out here.")); }
+      return to.value;
+    }
+    var plain = [low, high].every(function (value) { return value !== Infinity && value !== -Infinity && !Object.keys(fnLetters(fnWhole(value, "integral"), {})).length; });
+    if (plain && fnBreaks(w, x, fnDec(fnWhole(low, "integral"), {}), fnDec(fnWhole(high, "integral"), {}))) {
+      throw new Error("Between " + fnTex(fnWhole(low, "integral")) + " and " + fnTex(fnWhole(high, "integral")) + " this function breaks off, so the area is not its antiderivative at the two ends. Split it where it breaks, or work in decimals.");
+    }
+    return fnOut(fnSub(end(high, -1), end(low, 1)));
+  }
+
+  // --- equations with a function in them, and families of antiderivatives ---
+
+  function fnSideWhole(side) { return fnTerm(side.d) && !side.d.letters().length && nothing(side.d.constant().sub(F(1))) ? side.n : fnDiv(side.n, side.d); }
+  // The name a side is, where it is one letter alone: the y of y = 3 sin x.
+  function fnLoneLetter(side) {
+    var one = side.poly ? fnTerm(side.poly) : null, names = one ? Object.keys(one[1]) : [];
+    return one && names.length === 1 && one[1][names[0]] === 1 && one[0] instanceof F && one[0].eq(1) && !fnIs(names[0]) ? names[0] : null;
+  }
+  // A stated equation is the worked one when a letter stands alone on one side of both and the other sides are the
+  // same answer, or when one is the other with both sides multiplied by a number.
+  function fnEquationMatches(text, eq) {
+    var sides = plainMarks(eq.names.length ? nameMarks(text) : text).split("=");
+    if (sides.length !== 2) { return false; }
+    try {
+      var e = Object.keys(fnLetters(eq.gap, {})).indexOf("e") < 0;
+      var trees = sides.map(function (side) { return readMath(side, eq.names); });
+      var raw = trees.map(function (tree) { return fnW(fnOfNode(tree, e)); });
+      if (trees.some(function (tree) { return fnLeftToDo(tree, e); })) { return false; }
+      var name = fnLoneLetter(eq.left), other = eq.right;
+      if (!name || fnDepends(fnSideWhole(other), name)) { name = fnLoneLetter(eq.right); other = eq.left; }
+      if (name && !fnDepends(fnSideWhole(other), name)) {
+        var at = trees[0].t === "sym" && trees[0].v === name ? 0 : trees[1].t === "sym" && trees[1].v === name ? 1 : -1;
+        if (at < 0) { return false; }
+        var mine = fnReduce(fnSideWhole(other));
+        return fnSame(fnReduce(raw[1 - at]), mine) && fnTermCount(raw[1 - at]) <= fnTermCount(mine);
+      }
+      var gap = fnSub(raw[0], raw[1]);
+      return [gap, gap instanceof Rational ? gap.above : gap].some(function (stated) {
+        var ratio = fnReduce(fnDiv(stated, eq.gap));
+        return ratio instanceof Poly && !ratio.letters().length && !fnIsZero(ratio);
+      });
+    } catch (error) {
+      return false;
+    }
+  }
+  // solvedFor where the letter is to a power, under a root, in a log or in a power: A = πr² for r is r = √(A/π),
+  // and 3^x = 5 for x is x = \log_{3} 5. A letter under an even root or to an even power is taken above zero.
+  // null where the equation is an ordinary one, which the plain way solves.
+  function fnSolvedFor(eq, name, called) {
+    var gap = eq.gap, left = called === undefined ? lettered(name) : called, powers = [];
+    var inside = gap.letters().filter(function (other) { return fnIs(other) && fnDepends(FN_KERNELS[other].arg, name); });
+    termsOf(gap).forEach(function (term) { var power = term[1][name] || 0; if (power && powers.indexOf(power) < 0) { powers.push(power); } });
+    if (!fnHas(gap) && (!powers.length || (powers.length === 1 && powers[0] === 1))) { return null; }
+    function solved(value) { return new Equation(left, fnOut(value)); }
+    // The terms by the product of powers each has: for a·K + b, the K with a beside it and nothing with b beside it.
+    function grouped(holds) {
+      var groups = {}, order = [];
+      termsOf(gap).forEach(function (term) {
+        var beside = {}, part = {};
+        Object.keys(term[1]).forEach(function (other) { (holds(other) ? part : beside)[other] = term[1][other]; });
+        var spelled = Object.keys(part).sort().map(function (other) { return other + "^" + part[other]; }).join("*");
+        if (!groups[spelled]) { groups[spelled] = { part: part, beside: polyOf(0), bare: !spelled }; order.push(spelled); }
+        groups[spelled].beside = fnAdd(groups[spelled].beside, polyFrom([[term[0], beside]]));
+      });
+      return order.map(function (spelled) { return groups[spelled]; });
+    }
+    // One product with the letter in it, and what stands with no letter: [the product, a, b] for a·K + b.
+    function split(holds) {
+      var groups = grouped(holds), mine = groups.filter(function (group) { return !group.bare; }), rest = groups.filter(function (group) { return group.bare; })[0];
+      return mine.length === 1 ? [mine[0].part, mine[0].beside, rest ? rest.beside : polyOf(0)] : null;
+    }
+    if (!inside.length) {
+      if (powers.length !== 1) {
+        throw new Error("solvedFor takes a letter the equation has to one power only, and this has " + powers.sort().map(function (power) { return powerTex(name, power); }).join(" and ") + ". Bring it to zero on one side and use roots().");
+      }
+      var pair = split(function (other) { return other === name; }), value = fnDiv(pair[2].neg(), pair[1]);
+      return solved(powers[0] === 1 ? value : fnRootWhole(value, powers[0]));
+    }
+    if (powers.length) { throw new Error("solvedFor: " + name + " is both inside a function and outside it here, which is past what is worked out. Solve it in decimals with zero()."); }
+    function holds(other) { return inside.indexOf(other) >= 0; }
+    var all = grouped(holds);
+    if (all.length === 2 && inside.every(function (other) { return FN_KERNELS[other].kind === "exp"; })) {
+      // Powers with the letter in them: the log of each side. 1500 · 1.04^t = 3000 is t ln 1.04 = ln 2.
+      var powerOf = function (group) {
+        return Object.keys(group.part).reduce(function (power, other) {
+          var one = FN_KERNELS[other];
+          return fnAdd(power, fnMul(fnMul(polyOf(group.part[other]), one.arg), one.n === "e" ? polyOf(1) : fnLnNumber(F(BigInt(one.n)))));
+        }, polyOf(0));
+      };
+      return new Equation(fnOut(fnSub(powerOf(all[0]), powerOf(all[1]))), fnOut(fnLnWhole(fnDiv(all[1].beside.neg(), all[0].beside)))).solvedFor(name, called);
+    }
+    var held = split(holds);
+    if (!held) { throw new Error("solvedFor: " + name + " is in more than one place here, which is past what is worked out. Solve it in decimals with zero()."); }
+    var part = held[0], names = Object.keys(part), is = fnDiv(held[2].neg(), held[1]), k = FN_KERNELS[names[0]];
+    if (names.length !== 1) { throw new Error("solvedFor: " + name + " is inside more than one function here, which is past what is worked out. Solve it in decimals with zero()."); }
+    if (part[names[0]] !== 1) { is = fnRootWhole(is, part[names[0]]); }
+    if (k.kind === "root") { return new Equation(fnOut(k.arg), fnOut(fnInt(is, k.n))).solvedFor(name, called); }
+    if (k.kind === "ln") { return new Equation(fnOut(k.arg), fnOut(fnExpOf("e", is))).solvedFor(name, called); }
+    if (k.kind === "asin" || k.kind === "acos" || k.kind === "atan") {
+      // arctan x = π/4 is x = 1: the tangent of the other side, where that is an angle the function can give.
+      var word = { asin: "sin", acos: "cos", atan: "tan" }[k.kind], arc = { asin: "arcsin", acos: "arccos", atan: "arctan" }[k.kind], angle = fnOut(is), half = PI.div(2);
+      if (!isNumber(angle)) { throw new Error("solvedFor undoes an " + arc + " only where the other side is a number. Take the " + { sin: "sine", cos: "cosine", tan: "tangent" }[word] + " of both sides in the check."); }
+      var fits = k.kind === "acos" ? compared(angle, F(0)) >= 0 && compared(angle, PI) <= 0
+        : k.kind === "asin" ? compared(angle, half.neg()) >= 0 && compared(angle, half) <= 0 : compared(angle, half.neg()) > 0 && compared(angle, half) < 0;
+      if (!fits) { throw new Error("No " + name + " has an " + arc + " of " + tex(angle) + ": it is outside the angles an " + arc + " gives."); }
+      return new Equation(fnOut(k.arg), fnOut(fnTrigWhole(word, is))).solvedFor(name, called);
+    }
+    throw new Error("solvedFor: " + name + " is inside " + (k.kind === "abs" ? "| |" : "a " + k.kind) + ", which has more than one answer. " +
+      (k.kind === "abs" ? "Solve each of the two cases, and return the list." : "For every angle use asin.all, acos.all or atan.all."));
+  }
+  // The rule of terms that are each the one before times the same number, 5, 10, 20, 40, or times the same number
+  // with the same number added, 1, 5, 17, 53. The ratio has to come out the same at least twice, as the differences of
+  // a polynomial rule have to. Nothing where the terms show neither.
+  function fnRuleOf(values, start) {
+    function ratioOf(list) {
+      if (list.length < 3 || list.some(function (value) { return value.n === 0n; })) { return null; }
+      var ratio = list[1].div(list[0]);
+      for (var k = 2; k < list.length; k++) { if (!list[k].div(list[k - 1]).eq(ratio)) { return null; } }
+      return ratio.eq(1) ? null : ratio;
+    }
+    var steps = P("n").sub(start), ratio = ratioOf(values);
+    if (ratio) { return fnPow(ratio, steps).mul(values[0]); }
+    var gaps = values.slice(1).map(function (value, k) { return value.sub(values[k]); }), grows = ratioOf(gaps);
+    if (!grows) { return null; }
+    var front = gaps[0].div(grows.sub(1));
+    return fnPow(grows, steps).mul(front).add(values[0].sub(front));
+  }
+  // Any two antiderivatives differ by a number, so a stated family is the worked one when it has one + C and its
+  // slope is the same: \frac{1}{2}\sin^2 x + C for -\frac{1}{2}\cos^2 x + C.
+  function fnFamilyMatches(text, family) {
+    try {
+      var mine = fnWhole(family.whole), stated = fnStated(text, mine), known = Object.keys(fnLetters(mine, {}));
+      var extra = Object.keys(fnLetters(stated.raw, {})).filter(function (name) { return known.indexOf(name) < 0; });
+      if (extra.length !== 1 || ["C", "c", "K", "k"].indexOf(extra[0]) < 0) { return false; }
+      var rest = fnSub(stated.whole, lettered(extra[0]));
+      if (fnDepends(rest, extra[0])) { return false; }
+      var x = family.letter || known[0] || "x";
+      return fnSame(fnReduce(fnSlope(rest, x)), fnReduce(fnSlope(mine, x))) && !fnLeftToDo(stated.tree, stated.e) && fnTermCount(stated.raw) <= fnTermCount(mine) + 2;
+    } catch (error) {
+      return false;
+    }
+  }
+
+  // --- an answer that is itself an integral or a sum, not worked out ---
+
+  function fnEnd(value, what) {
+    if (value === Infinity || value === -Infinity) { return value; }
+    return fnReduce(fnWhole(value, what));
+  }
+  function fnEndTex(value) { return value === Infinity ? "\\infty" : value === -Infinity ? "-\\infty" : fnTex(value); }
+  // Two ranges the same length, and what to add to the letter of one to get the other: null where they differ.
+  function fnShift(mine, theirs) {
+    var far = [mine[0], mine[1], theirs[0], theirs[1]].map(function (end) { return end === Infinity ? 1 : end === -Infinity ? -1 : 0; });
+    if (far[0] !== far[2] || far[1] !== far[3]) { return null; }
+    if (far[0] && far[1]) { return polyOf(0); }
+    var low = far[0] ? null : fnSub(theirs[0], mine[0]), high = far[1] ? null : fnSub(theirs[1], mine[1]);
+    if (low && high && !fnSame(low, high)) { return null; }
+    return low || high;
+  }
+  function fnBraced(text) { text = text.trim(); return text.charAt(0) === "{" && text.charAt(text.length - 1) === "}" ? text.slice(1, -1) : text; }
+  // Integral(f, "x", 1, 3) is the integral of f from 1 to 3, left as it is written: \int_{1}^{3} x^2\,dx. It is what
+  // "write this limit of sums as an integral" asks for. The letter it is stated in does not matter, and the range
+  // may start somewhere else when what is integrated moves with it. .value() works it out.
+  function Integral(f, letter, low, high) {
+    if (!(this instanceof Integral)) { return new Integral(f, letter, low, high); }
+    if (f === undefined || letter === undefined || low === undefined || high === undefined) { throw new Error('Integral takes what is integrated, its letter and the two ends: Integral(P("x").pow(2), "x", 1, 3).'); }
+    this.letter = letterName(letter);
+    this.whole = fnReduce(fnWhole(f, "Integral"));
+    this.ends = [fnEnd(low, "Integral"), fnEnd(high, "Integral")];
+  }
+  kind(Integral, true);
+  Integral.prototype.tex = function () {
+    var inside = fnTex(this.whole), sum = termsOf(this.whole instanceof Rational ? polyOf(1) : this.whole).length > 1;
+    return "\\int_{" + fnEndTex(this.ends[0]) + "}^{" + fnEndTex(this.ends[1]) + "} " + (sum ? "\\left(" + inside + "\\right)" : inside) + "\\,d" + this.letter;
+  };
+  Integral.prototype.value = function () { return fnIntegral(this.whole, this.ends[0] === Infinity || this.ends[0] === -Infinity ? this.ends[0] : fnOut(this.ends[0]), this.ends[1] === Infinity || this.ends[1] === -Infinity ? this.ends[1] : fnOut(this.ends[1]), this.letter); };
+  function fnReadEnd(text) {
+    var said = plainMarks(fnBraced(text)).replace(/\s+/g, "");
+    if (said === "∞" || said === "+∞") { return Infinity; }
+    if (said === "-∞") { return -Infinity; }
+    return fnReduce(fnW(fnOfNode(readMath(fnBraced(text)), true)));
+  }
+  var FN_SMALL = "(\\{(?:[^{}]|\\{[^{}]*\\})*\\}|\\\\[A-Za-z]+|-?[^\\s{}\\\\^_])";
+  Integral.prototype.matches = function (text) {
+    try {
+      var said = String(text).replace(/\\limits(?![A-Za-z])/g, "").replace(/\\[dt]frac(?![A-Za-z])/g, "\\frac").trim();
+      var m = new RegExp("^(?:\\\\int|∫)\\s*_\\s*" + FN_SMALL + "\\s*\\^\\s*" + FN_SMALL + "([\\s\\S]*)$").exec(said), turned = false;
+      if (!m) { m = new RegExp("^(?:\\\\int|∫)\\s*\\^\\s*" + FN_SMALL + "\\s*_\\s*" + FN_SMALL + "([\\s\\S]*)$").exec(said); turned = true; }
+      if (!m) { return false; }
+      var body = /^([\s\S]*?)(?:\\[,;:! ]|\s)*(?:\\mathrm\s*\{\s*d\s*\}|d)\s*(\\[A-Za-z]+|[A-Za-z])\s*$/.exec(m[3]);
+      if (!body || !body[1].trim()) { return false; }
+      var letter = letterName(body[2]), tree = readMath(body[1]), stated = fnReduce(fnW(fnOfNode(tree, letter !== "e")));
+      var ends = [fnReadEnd(turned ? m[2] : m[1]), fnReadEnd(turned ? m[1] : m[2])], shift = fnShift(this.ends, ends), map = {};
+      if (shift === null || fnLeftToDo(tree, letter !== "e")) { return false; }
+      // The stated one in the worked one's letter, moved back by where its range starts.
+      map[letter] = fnAdd(lettered(this.letter), shift);
+      var moved = fnReduce(fnPut(stated, map));
+      return fnKey(moved) === fnKey(this.whole) || fnSame(moved, this.whole);
+    } catch (error) {
+      return false;
+    }
+  };
+  // Sigma(f, "i", 1, n) is f added up for i from 1 to n, left as it is written: \sum_{i=1}^{n} (2i - 1). The letter
+  // it counts in does not matter, and it may start at another number when its terms move with it.
+  // .value() works it out, as sigma does.
+  function Sigma(f, letter, low, high) {
+    if (!(this instanceof Sigma)) { return new Sigma(f, letter, low, high); }
+    if (f === undefined || letter === undefined || low === undefined || high === undefined) { throw new Error('Sigma takes what is added, its counting letter and the two ends: Sigma(P("i").pow(2), "i", 1, P("n")).'); }
+    this.letter = letterName(letter);
+    this.whole = fnReduce(fnWhole(f, "Sigma"));
+    this.ends = [fnEnd(low, "Sigma"), fnEnd(high, "Sigma")];
+  }
+  kind(Sigma, true);
+  Sigma.prototype.tex = function () {
+    var inside = fnTex(this.whole), sum = termsOf(this.whole instanceof Rational ? polyOf(1) : this.whole).length > 1 || /^-/.test(inside);
+    return "\\sum_{" + this.letter + "=" + fnEndTex(this.ends[0]) + "}^{" + fnEndTex(this.ends[1]) + "} " + (sum ? "\\left(" + inside + "\\right)" : inside);
+  };
+  Sigma.prototype.value = function () {
+    if (this.ends[0] === Infinity || this.ends[1] === Infinity || this.ends[0] === -Infinity || this.ends[1] === -Infinity) { throw new Error("A sum with no last term is not added up here."); }
+    return sigma(fnOut(this.whole), this.letter, fnOut(this.ends[0]), fnOut(this.ends[1]));
+  };
+  // A sum of terms with a function in them. Terms that grow by one ratio have a closed form, a(r^n − 1)/(r − 1),
+  // and with no last term a/(1 − r) where the ratio is between −1 and 1. Any other is added up term by term.
+  function fnSigma(f, name, from, to) {
+    var whole = fnReduce(fnWhole(f, "sigma")), low = fnEnd(from, "sigma"), high = fnEnd(to, "sigma");
+    if (low === Infinity || low === -Infinity || high === -Infinity) { throw new Error("sigma starts at a number and goes up: sigma(f, \"k\", 0, Infinity)."); }
+    function at(value) { var put = {}; put[name] = fnW(value); return fnReduce(fnPut(whole, put)); }
+    var ratio = fnReduce(fnDiv(at(fnAdd(lettered(name), polyOf(1))), whole)), first = at(low);
+    if (!fnDepends(ratio, name)) {
+      var gap = fnSub(ratio, polyOf(1));
+      if (high === Infinity) {
+        var size = Object.keys(fnLetters(ratio, {})).length ? null : fnDec(ratio, {});
+        if (size === null) { throw new Error("A sum with no last term needs a ratio that is a number."); }
+        if (size >= DEC || size <= -DEC) { throw new Error("This sum has no value: its ratio is " + fnTex(ratio) + ", and the terms do not shrink."); }
+        return fnOut(fnReduce(fnDiv(first, gap.neg())));
+      }
+      var count = fnAdd(fnSub(high, low), polyOf(1));
+      if (fnIsZero(gap)) { return fnOut(fnReduce(fnMul(first, count))); }
+      return fnOut(fnReduce(fnDiv(fnMul(first, fnSub(fnPower(ratio, count), polyOf(1))), gap)));
+    }
+    if (high === Infinity || fnHas(low) || fnHas(high) || low.letters().length || high.letters().length || !(low.constant() instanceof F) || !(high.constant() instanceof F) || low.constant().d !== 1n || high.constant().d !== 1n) {
+      throw new Error("sigma adds up a polynomial, or terms that grow by one ratio as 3 times 2^k do. This is neither, so it is added up only between two whole numbers.");
+    }
+    var start = low.constant().n, end = high.constant().n, total = polyOf(0);
+    if (end - start > 2000n) { throw new Error("sigma adds up at most 2000 terms one by one."); }
+    for (var i = start; i <= end; i++) { total = fnAdd(total, at(polyOf(F(i)))); }
+    return fnOut(fnReduce(total));
+  }
+  Sigma.prototype.matches = function (text) {
+    try {
+      var said = String(text).replace(/\\limits(?![A-Za-z])/g, "").replace(/\\[dt]frac(?![A-Za-z])/g, "\\frac").trim();
+      var m = new RegExp("^(?:\\\\sum|∑|Σ)\\s*_\\s*\\{\\s*(\\\\[A-Za-z]+|[A-Za-z])\\s*=([^{}]*(?:\\{[^{}]*\\}[^{}]*)*)\\}\\s*\\^\\s*" + FN_SMALL + "([\\s\\S]*)$").exec(said);
+      if (!m || !m[4].trim()) { return false; }
+      var letter = letterName(m[1]), tree = readMath(m[4]), stated = fnReduce(fnW(fnOfNode(tree, letter !== "e")));
+      // What is added up, where it is a sum itself, stands in brackets: without them only its first term is summed.
+      var body = m[4].replace(/\\left\s*\(/g, "(").replace(/\\right\s*\)/g, ")").trim(), depth = 0, closes = -1;
+      for (var at = 0; at < body.length && closes < 0; at++) {
+        if (body[at] === "(") { depth += 1; } else if (body[at] === ")") { depth -= 1; if (!depth) { closes = at; } }
+      }
+      if ((tree.t === "+" || tree.t === "-") && !(body[0] === "(" && closes === body.length - 1)) { return false; }
+      var ends = [fnReadEnd(m[2]), fnReadEnd(m[3])], shift = fnShift(this.ends, ends), map = {};
+      if (shift === null || fnLeftToDo(tree, letter !== "e")) { return false; }
+      map[letter] = fnAdd(lettered(this.letter), shift);
+      var moved = fnReduce(fnPut(stated, map));
+      return fnKey(moved) === fnKey(this.whole) || fnSame(moved, this.whole);
+    } catch (error) {
+      return false;
+    }
+  };
+
+  // --- its value at a plain number, as a decimal, for zeros, turning points and areas worked in decimals ---
+
+  function fnPlain(dec) {
+    var below = dec < 0n, size = below ? -dec : dec, text = String(size / DEC) + "." + String(size % DEC + DEC).slice(1, 25);
+    return (below ? -1 : 1) * Number(text);
+  }
+  function fnCurve(f, doing) {
+    var w = fnReduce(fnWhole(f, doing)), letters = Object.keys(fnLetters(w, {}));
+    if (letters.length > 1) { throw new Error(doing + " takes a function of one letter, and this has " + letters.join(" and ") + "."); }
+    return function (x) {
+      var values = {};
+      if (letters.length) { values[letters[0]] = decOf(written(x)); }
+      try { return fnPlain(fnDec(w, values)); } catch (error) { if (error.message === NO_DECIMAL) { return NaN; } throw error; }
+    };
+  }
+  // A number written with a log, e or a sine as a fraction that is right to 80 places, for rounding.
+  function fnFraction(f) {
+    if (f.letters().length) { throw new Error("This has the letter " + f.letters()[0] + " in it, so it is not one number to round. Give the letter a value first, with .at()."); }
+    return F(fnDec(f.whole, {}), DEC);
+  }
+
+  // A polynomial, or one over another, that meets one of these becomes one, and the work goes on here. A power
+  // that is not a whole number, or has a letter in it, is worked here too: P("x").pow(F(1, 2)) is √x.
+  [Poly, Rational].forEach(function (Maker) {
+    ["add", "sub", "mul", "div"].forEach(function (op) {
+      var plain = Maker.prototype[op];
+      Maker.prototype[op] = function (o) { return o instanceof Fn ? new Fn(this)[op](o) : plain.call(this, o); };
+    });
+    var plainPow = Maker.prototype.pow;
+    Maker.prototype.pow = function (power) { return typeof power === "number" && Number.isInteger(power) ? plainPow.call(this, power) : fnOut(fnPower(this, power)); };
+  });
+  // One polynomial over another has its antiderivative here: the area under 1/x from 1 to 3 is ln 3.
+  Rational.prototype.integral = function (low, high, letter) { return fnIntegral(this, low, high, letter); };
+  /* ---------- end of functions of a letter ---------- */
+
   // The natural log of a whole number above 0, however many digits it has.
   function lnOf(n) {
     var bits = n.toString(2).length;
@@ -6293,11 +8791,17 @@
   }
   function plainly(value) { try { return decimalText(value); } catch (error) { return String(value); } }
   // How many steps there are in a number with roots or π in it, in millionths of a step, as the two whole numbers
-  // it lies between. However small the step, that is near enough to start from.
+  // it lies between. However small the step, that is near enough to start from. A root or π times a large number,
+  // as √3 times 3,000,000,000, is not held to a step by the places the step alone asks for, and neither is a
+  // number of very many terms: more places are taken until the two are within a tenth of a step.
   function stepsIn(value, step) {
-    var digits = Math.max(6, String(step.d).length - String(step.n).length + 8), unit = 10n ** BigInt(digits);
-    var bounds = boundsOf(wideOf(value), digits);
-    return [floorDiv(bounds[0] * step.d * 1000000n, unit * step.n), ceilDiv(bounds[1] * step.d * 1000000n, unit * step.n)];
+    var digits = Math.max(6, String(step.d).length - String(step.n).length + 8), wide = wideOf(value);
+    for (var tries = 0; ; tries++) {
+      var unit = 10n ** BigInt(digits), bounds = boundsOf(wide, digits);
+      var steps = [floorDiv(bounds[0] * step.d * 1000000n, unit * step.n), ceilDiv(bounds[1] * step.d * 1000000n, unit * step.n)];
+      if (steps[1] - steps[0] <= 100000n || tries === 6) { return steps; }
+      digits += 12 << tries;
+    }
   }
   // A number with roots or π in it lies within half a step of one multiple only, and the exact number says which.
   function roundedSurd(value, step) {
@@ -6314,6 +8818,8 @@
   // rounded(x, 1, "up") is the next whole number above, and rounded(x, 0.25, "down") the multiple of 0.25 below.
   function rounded(value, to, way) {
     var step = stepOf(to);
+    // A number with a log, e or a sine in it is rounded from its value to 80 places.
+    if (value instanceof Fn) { value = fnFraction(value); }
     if (way !== undefined) {
       if (way !== "up" && way !== "down") { throw new Error('rounded takes which way to round as "up" or "down", or nothing for the nearest.'); }
       return wholeSteps(value, step, way === "up", "rounded").mul(step);
@@ -6347,9 +8853,11 @@
   var NAME = /^[a-z][a-z0-9_]*$/;
   function namesFor(figure, given, record) {
     return {
-      F: F, range: range, sum: sum, P: P, root: rootOf, PI: PI, I: I, Complex: complexOf, log: logOf, rounded: rounded,
+      F: F, range: range, sum: sum, P: P, root: fnRoot, PI: PI, I: I, Complex: complexOf, log: fnLog, rounded: rounded,
+      // Functions of a letter, and numbers with a log or e in them.
+      ln: fnLn, exp: fnExp, E: E, abs: fnAbs, pow: fnPow, Integral: Integral, Sigma: Sigma,
       // Angles: exact values, the angle back from one, and every angle that has one.
-      sin: sin, cos: cos, tan: tan, sec: sec, csc: csc, cot: cot, asin: asin, acos: acos, atan: atan,
+      sin: fnSin, cos: fnCos, tan: fnTan, sec: fnSec, csc: fnCsc, cot: fnCot, asin: fnAsin, acos: fnAcos, atan: fnAtan,
       degrees: fromDegrees, inDegrees: inDegrees, Every: Every,
       // Answers with a structure, each compared by what it is and not by how it is spelled.
       Point: Point, Vector: Vector, SetOf: SetOf, Interval: Interval, Equation: Equation, Line: Line, Ordered: Ordered,
@@ -6371,7 +8879,7 @@
         if (judged.value instanceof List) { throw new Error('keep("' + name + '", ...) takes one value, not a list.'); }
         var entry = { text: show(judged.value, form), tex: tex(judged.value, form), math: isMath(judged.value) };
         // One number or one expression is written into math as the expression around it is read.
-        if (isNumber(judged.value) || judged.value instanceof Complex || judged.value instanceof Poly || judged.value instanceof Rational || judged.value instanceof Factored) { entry.expression = true; }
+        if (isNumber(judged.value) || judged.value instanceof Complex || judged.value instanceof Poly || judged.value instanceof Rational || judged.value instanceof Factored || judged.value instanceof Fn) { entry.expression = true; }
         if (has(record.kept, name) && record.kept[name].text !== entry.text) {
           throw new Error('keep("' + name + '", ...) is given two values, ' + record.kept[name].text + " and " + entry.text + ". Give each its own name.");
         }

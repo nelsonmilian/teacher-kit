@@ -207,7 +207,9 @@ test("an equation is solved for a letter that is under a fraction or has letters
     [["q = \\frac{fp}{p - f}", "math"], ["q = \\frac{pf}{p - f}", "math"]], [["q = \\frac{fp}{p + f}", "math"]]);
   assert.equal(worked('var A = P("A"), p = P("p"), r = P("r"), t = P("t"); return Equation(A, p.add(p.mul(r).mul(t))).solvedFor("t");'), "t = \\frac{A - p}{pr}");
   assert.equal(worked('return Equation(P("x").mul(4).sub(P("y")), 4).solvedFor("y");'), "y = 4x - 4");
-  assert.match(value('return Equation(P("x").pow(2), 4).solvedFor("x");').error, /to the first power only, and this has x\^2/);
+  // A letter to one power only is solved by its root, taken above zero as a length is. Two powers are refused.
+  assert.equal(worked('return Equation(P("x").pow(2), 4).solvedFor("x");'), "x = 2");
+  assert.match(value('return Equation(P("x").pow(2).add(P("x")), 4).solvedFor("x");').error, /to one power only, and this has x and x\^2/);
   assert.match(value('return Equation(P("x"), 4).solvedFor("y");').error, /this has no y/);
 });
 
@@ -277,6 +279,26 @@ test("a root inside a root comes out where it can and is kept where it cannot", 
   assert.equal(worked("return root(F(1).add(root(2, 3)), 3).pow(3);"), "1 + \\sqrt[3]{2}");
   assert.match(value("return root(F(1).sub(root(2)));").error, /The square root of 1 - \\sqrt\{2\} is not a real number/);
 });
+
+test("the square root of a square is the number, however long the sum under it", () => {
+  const { F, root, PI } = K;
+  // Each of these squared, under a root, is the root of a sum of a hundred terms that does not come out. Less the
+  // number it is nothing, and the proof of that is too long for the top as it first stands: it goes through once
+  // what the top shares with the bottom is out. The two were said not to be equal.
+  const a = F(1).div(PI.add(root(20, 3)).add(root(29, 3))), b = F(1).div(root(2).sub(PI).mul(root(3, 3).sub(root(26, 4))));
+  for (const x of [a, b]) {
+    const back = root(x.mul(x));
+    assert.equal(x.sign(), 1);
+    assert.equal(back.eq(x), true);
+    assert.equal(String(back.sub(x)), "0");
+    assert.equal(back.eq(x.neg()), false);
+    assert.equal(back.eq(x.add(F(1n, 10n ** 30n))), false);
+    assert.equal(back.toNumber(), x.toNumber());
+    // So the number as the engine writes it is taken for the root of its square.
+    assert.equal(K.same(K.tex(x), back, "math"), true);
+  }
+});
+
 test("a number is divided by π, by roots and by sums of them", () => {
   assert.equal(worked("return F(10).div(PI.mul(2));"), "\\frac{5}{\\pi}");
   assert.equal(worked("return F(1).div(PI.add(1));"), "\\frac{1}{1 + \\pi}");
@@ -1132,8 +1154,9 @@ test("the rule of a sequence is found from its terms", () => {
   assert.equal(worked("return nthTerm([F(1, 2), 1, F(3, 2), 2]);"), "\\frac{1}{2}n");
   assert.equal(worked("return nthTerm([5, 5, 5]);"), "5");
   assert.equal(worked("return nthTerm([2, 6, 12, 20, 30]).at(10);"), "110");
-  // Terms that do not show a polynomial rule are refused: any five numbers fit a polynomial of degree 4.
-  assert.match(value("return nthTerm([1, 2, 4, 8, 16]);").error, /these 5 terms do not show a polynomial rule/);
+  // Terms that show no rule are refused: any five numbers fit a polynomial of degree 4. (1, 2, 4, 8, 16 are each
+  // the one before times 2, which is a rule with n in a power: see functions.test.mjs.)
+  assert.match(value("return nthTerm([1, 1, 2, 3, 5, 8]);").error, /these 6 terms do not show a polynomial rule/);
   assert.match(value("return nthTerm([1, 4, 9]);").error, /these 3 terms do not show a polynomial rule/);
   assert.match(value("return nthTerm([1, 4]);").error, /three or more/);
   mathStates({ words: "2, 10, 30, 68, 130", given: { terms: [2, 10, 30, 68, 130] }, check: "return nthTerm(given.terms);" }, [["n^3 + n", "math"], ["n + n^3", "math"]], [["n^3 - n", "math"], ["n^3 + n + 0", "math"]]);

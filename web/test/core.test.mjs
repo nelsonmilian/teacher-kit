@@ -619,6 +619,7 @@ test("a logarithm that is a fraction is found exactly", () => {
 });
 
 test("a logarithm that is not a fraction is refused and says how to round one", () => {
+  // This is the engine's own log of two numbers. In a check, log keeps such a one exact: see functions.test.mjs.
   assert.throws(() => K.log(6, 2), /log base 2 of 6 is not a fraction\. For a decimal, round it: rounded\(Math\.log\(6\) \/ Math\.log\(2\), 0\.001\)/);
   assert.throws(() => K.log(0.1 + 0.2, 10), /is not a fraction/, "a decimal the computer worked out is not three tenths");
   assert.throws(() => K.log(8), /log takes a number and then its base: log\(8, 2\) is 3/);
@@ -650,6 +651,52 @@ test("a root and π round exactly", () => {
   assert.equal(r(K.PI, 0.01), "3.14");
   assert.equal(r(K.PI.mul(9).div(2), 0.1), "14.1");
   assert.equal(r(K.root(3).add(1)), "3");
+});
+
+test("a root or π times a large number rounds exactly: to a whole number, up, down and to a large step", () => {
+  const r = (code) => { const out = K.runCheck("return " + code + ";", null, null); assert.equal(out.error, undefined, code + ": " + out.error); return String(out.value); };
+  // The diagonal of a square 3,000,000,000 on a side is 4,242,640,687.119…, and a circle 300,000,000,000 across
+  // is 942,477,796,076.9… round. The places a step of 1 asks for do not hold a number that size to a step.
+  assert.equal(r("rounded(root(2).mul(3e9))"), "4242640687");
+  assert.equal(r("rounded(root(3).mul(3e9))"), "5196152423");
+  assert.equal(r("rounded(PI.mul(3e11), 1000)"), "942477796000");
+  assert.equal(r("rounded(root(2).mul(1e12))"), "1414213562373");
+  assert.equal(r('rounded(root(2).mul(1e12), 1, "up")'), "1414213562374");
+  assert.equal(r('rounded(root(2).mul(1e12), 1, "down")'), "1414213562373");
+  assert.equal(r("floor(PI.mul(1e15))"), "3141592653589793");
+  assert.equal(r("ceil(root(2).mul(1e12))"), "1414213562374");
+  assert.equal(r("rounded(PI.mul(4e10).pow(2), 1e15)"), "15791367000000000000000");
+  assert.equal(r("rounded(root(2).mul(F(10).pow(20)), 0.001)"), "141421356237309504880169/1000");
+  assert.equal(r("rounded(root(2, 3).mul(5e14), 0.01)"), "31498026247371829/50");
+  assert.equal(r("rounded(PI.mul(1e15).sub(root(2).mul(1e15)))"), "1727379091216698");
+  assert.equal(r("rounded(root(2).mul(F(10).pow(40)))"), "14142135623730950488016887242096980785697");
+  // A large number of π is told from the whole numbers on each side of it: eight places of π do not reach.
+  assert.equal(r("PI.mul(1e15).gt(3141592653589793) && PI.mul(1e15).lt(3141592653589794) ? 1 : 0"), "1");
+  // The small ones round as they did.
+  assert.equal(r("rounded(root(2), 0.001)"), "707/500");
+  assert.equal(r("rounded(PI.mul(2), 0.01)"), "157/25");
+});
+
+test("the decimal of a number is right where large terms all but cancel, and of a fraction too long for a plain decimal", () => {
+  const { root } = K;
+  // (√2 + √3) × 10^30 is 3146264369941972342329135065715.5704…: twenty-five places of each root do not reach the point.
+  assert.equal(root(2).add(root(3)).mul(F(10n ** 30n)).sub(F(3146264369941972342329135065715n)).toNumber(), 0.5704455124771292);
+  assert.equal(root(root(2).add(1)).mul(F(10n ** 30n)).sub(F(1553773974030037307344158953063n)).toNumber(), 0.1469481645834994);
+  // The nearest decimal there is, as Math gives for one root: the sum of the three is 5.38233234744176203…
+  assert.equal(root(2).add(root(3)).add(root(5)).toNumber(), 5.382332347441762);
+  assert.equal(root(2).add(root(3)).toNumber(), 3.1462643699419726);
+  // One root less a number near it: plain decimals of the two parts would keep ten true digits of what is left.
+  assert.equal(root(2).mul(1000000).sub(1414213).toNumber(), 0.5623730950488017);
+  assert.equal(K.PI.mul(1000000000).sub(3141592653).toNumber(), 0.5897932384626434);
+  assert.equal(F(1414).sub(root(2).mul(1000)).toNumber(), -0.21356237309504880);
+  assert.equal(root(2).add(1).toNumber(), 1 + Math.SQRT2);
+  // A top and a bottom of hundreds of digits each are past a plain decimal, and their quotient is not.
+  assert.equal(F(10n ** 400n, 3n * 10n ** 399n).toNumber(), 3.3333333333333335);
+  assert.equal(F(-(10n ** 400n), 3n * 10n ** 399n).toNumber(), -3.3333333333333335);
+  assert.equal(F(7n * 10n ** 320n + 1n, 10n ** 330n).toNumber(), 7e-10);
+  assert.equal(F(1n, 10n ** 400n).toNumber(), 0);
+  assert.equal(F(10n ** 400n).toNumber(), Infinity);
+  assert.equal(F(22, 7).toNumber(), 22 / 7);
 });
 
 test("a decimal the computer worked out is not rounded when it is too near a half to call", () => {
@@ -699,7 +746,8 @@ test("an exact logarithm is confirmed with no number of the check's own, and the
     check: "return log(given.value, given.base);" };
   assert.deepEqual([ok(power).ok, ok(power).doubts], [true, []]);
   assert.deepEqual(ok({ ...power, check: "return log(given.base, given.value);" }).notes, ["The pack states 4/3 but check gives 3/4."]);
-  assert.match(ok({ ...power, given: { base: 8, value: 12 } }).notes.join(" "), /check could not be used\. log base 8 of 12 is not a fraction/);
+  // A log that is no fraction is kept as it is, so a wrong stated answer is told what the check found.
+  assert.deepEqual(ok({ ...power, given: { base: 8, value: 12 } }).notes, ["The pack states 4/3 but check gives \\log_{8} 12."]);
 });
 
 /* ---------- faults the audit of 2026-12-05 found ---------- */

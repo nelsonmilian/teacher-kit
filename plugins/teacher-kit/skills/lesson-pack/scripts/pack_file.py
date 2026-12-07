@@ -37,6 +37,8 @@ CHECK_NAMES = ("F", "range", "sum", "P", "root", "PI", "I", "Complex", "log", "r
                "Data", "factorial", "choose", "arrange", "binomial", "normal", "tDist", "chiSquare", "fDist", "floor", "ceil",
                "mod", "Math", "solve", "corners", "area", "greatest", "least", "zero", "zeros", "integral", "minimum", "maximum",
                "derivative", "limit", "asymptotes", "holes", "nthTerm", "sigma",
+               # functions of a letter, and numbers with a log or e in them
+               "ln", "exp", "E", "abs", "pow", "Integral", "Sigma",
                "Network", "Schedule", "packed", "apportion", "Election", "power",
                "words", "ordinal", "number", "roman", "scientific", "show", "tex",
                "figure", "given", "keep", "known")

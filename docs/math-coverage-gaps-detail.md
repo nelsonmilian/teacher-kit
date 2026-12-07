@@ -60,6 +60,8 @@ cos x, y = 3 sin(πx/6) + 10, r = 6 sin θ cannot be worked out. A literal is re
 
 **Since the audit (2026-12-06):** the numbers of this topic are covered: exact values, the angle back from one, solutions in a stretch and every solution with a whole number k (G07, G42), and a complex number's size and angle (G06). An answer that is itself a trigonometric expression or equation, such as cos x, a model or a polar equation, and a complex number left in trigonometric form, are as the audit found.
 
+**Since the audit (2026-12-07):** fixed. `sin`, `cos` and the rest take an expression, so the answer is built as what it is. `sin(x).mul(cot(x))` is cos x, `Equation(P("y"), sin(P("x").mul(PI).div(6)).mul(3).add(10))` is the model y = 3 sin(πx/6) + 10, and `Equation(P("r"), sin(P("\\theta")).mul(6))` is the polar equation. Each is simplified by the identities: sin^2 x + cos^2 x, the quotients and the reciprocals. A stated answer matches in its usual writings, `\cos x` or `\cos(x)`, the terms of a model in any order, and not as the question restated: `\sin x\cot x` is refused for cos x, and `\frac{\sin x}{\cos x}` for tan x. Where an identity gives several writings of one length they all match: a check built as cos^2 x - sin^2 x takes that, 1 - 2sin^2 x and 2cos^2 x - 1. Not reached: a check that gives cos 2x matches `\cos 2x` alone, so the check builds the form the problem asks for; proving an identity belongs to part 4; and a complex number left in trigonometric form is not built.
+
 ### G10. Calculus numbers for non-polynomial functions come only from a closed form derived by hand
 
 *Confirmed · most sheets on the topic · high school · found by: high-school calculus*
@@ -75,6 +77,8 @@ The kit cannot differentiate, integrate or take limits of √x, 1/x, trig, e^x o
 **Today:** Hand numeric cross\_check through rounded().
 
 **Benchmarks:** MA.912.C.1.7, MA.912.C.2.4, MA.912.C.3.2, MA.912.C.3.10, MA.912.C.4.6
+
+**Since the audit (2026-12-07):** fixed. `.derivative()`, `.integral()`, `.integral(a, b)` and `limit()` work exactly on √x, 1/x, sines and cosines, e^x and ln x. The audit's example is `limit(root(x.add(5)).sub(root(5)).div(x), 0)`, which is √5/10, and the wrong derivation's √5/5 is no longer confirmed. An antiderivative comes from powers, 1/x, e^x and a^x, sines and cosines, substitution, parts and partial fractions, and each is proved by taking its derivative before it is handed back. What is past those is refused by name (sin^4 x, e^(x^2)), with the way to work the area in decimals. An area across a place where the function breaks off is refused, an end can be `Infinity`, and an area that grows without end is refused as divergent. Not reached: no one call finds every zero of such a function exactly. Where a derivative is zero comes from `solvedFor` (ln x + 1 = 0 gives x = e^-1), from dividing e^x out and taking the roots of the polynomial left, or from an angle that `.at` proves, and from `zeros` in decimals.
 
 ### G27. Decimal coefficients in expressions print as fractions (2.5x + 10, 18.75π, regression lines)
 
@@ -129,7 +133,9 @@ P takes whole powers 0 to 20 and divides only by numbers, so exponent laws with 
 
 **Benchmarks:** MA.8.AR.1.1, MA.912.NSO.1.2, MA.912.AR.1.4, MA.912.C.2.4, MA.912.C.2.11
 
-**Since the audit (2026-12-06):** fixed for whole powers. `P("x").pow(-3)` is 1/x^3, a quotient of monomials and a polynomial ÷ monomial are `.div()`, and -6/x^4 and dy/dx = -x/y are rational expressions (G03, G53). The answer is stated as one fraction, `.as(Power("x", -3))` asks for `x^{-3}`, and `.anyForm()` takes either. Still open: a fraction as a power of a letter and a letter under a root (x^{1/2}, 3/(2√x)), which go with G11.
+**Since the audit (2026-12-06):** fixed for whole powers. `P("x").pow(-3)` is 1/x^3, a quotient of monomials and a polynomial ÷ monomial are `.div()`, and -6/x^4 and dy/dx = -x/y are rational expressions (G03, G53). The answer is stated as one fraction, `.as(Power("x", -3))` asks for `x^{-3}`, and `.anyForm()` takes either. A fraction as a power of a letter and a letter under a root (x^{1/2}, 3/(2√x)) were left for G11.
+
+**Since the audit (2026-12-07):** the rest is fixed. `P("x").pow(F(1, 2))` is √x and `x.pow(F(3, 2))` is x√x, and `F(3).div(root(x).mul(2))` is 3/(2√x), stated that way, as `\frac{3\sqrt{x}}{2x}` or as `\frac{3}{2}x^{-1/2}`. The laws of exponents hold with fractions: x^(1/3) · x^(5/3) is x^2.
 
 ### G23. Equivalent forms of algebraic answers are refused: only expanded or fully factored
 
@@ -219,6 +225,8 @@ A root holds a number only and P holds no root, so radicals with variables canno
 
 **Benchmarks:** MA.912.AR.1.2, MA.912.AR.7.1, MA.912.NSO.1.3, MA.912.NSO.1.4
 
+**Since the audit (2026-12-07):** fixed. `root(P("x").pow(3).mul(12))` is 2x√(3x), with the letter taken to be above zero, and `root(18).mul(P("x"))` is 3√2x. `Equation(P("A"), r.pow(2).mul(PI)).solvedFor("r")` is r = √(A/π), the root above zero, and V = πr^2h gives r = √(V/(πh)). A stated answer matches as `x\sqrt{x}` or `x^{3/2}`, and is refused with a factor left under the root (`\sqrt{12x^3}`, `2\sqrt{3x^3}`) or with a number the top and the bottom under a root share. `abs(x)` is |x| where the problem does not take the letter above zero.
+
 ### G12. Factoring with two or more letters
 
 *Confirmed · common · 6-12 · found by: grades 6 and 7, grade 8 and high-school number, high-school algebra*
@@ -253,6 +261,8 @@ log() refuses logs that are not fractions and there is no e, so log\_3 5, ln 3, 
 
 **Benchmarks:** MA.912.AR.5.2, MA.912.AR.5.4, MA.912.AR.10.2, MA.912.C.4.6, MA.912.C.5.3, MA.912.NSO.1.6
 
+**Since the audit (2026-12-07):** fixed. `log(5, 3)` is log_3 5 and stays exact, `ln(3)` is ln 3, and `E` is e: `E.sub(1)`, `E.pow(3)` and `ln(2).neg().div(6)` are e - 1, e^3 and -(ln 2)/6. `F(1).div(x).integral(1, 3)` is ln 3. A log simplifies where it can: `ln(E.pow(2))` is 2 and `ln(8).div(ln(2))` is 3. It is stated `\log_3 5`, `\frac{\ln 5}{\ln 3}` or `\frac{\log 5}{\log 3}`, and `3\ln 3` or `\ln 27`; a decimal and logs of numbers left apart are refused. `log(Math.exp(8), Math.E)` is refused at once, since Math.E is a decimal and not e, where it took seconds to refuse.
+
 ### G14. Formulas with the variable in an exponent (a·b^x, geometric nth term, compound-interest function, closed forms)
 
 *Confirmed · common · high school · found by: high-school algebra, high-school functions and trigonometry, high-school finance, logic and discrete*
@@ -268,6 +278,8 @@ Parameters can be worked out, but the formula is only a string with numbers past
 **Today:** Hand-built string.
 
 **Benchmarks:** MA.912.AR.10.2, MA.912.AR.5.4, MA.912.F.1.7, MA.912.FL.1.3, MA.912.LT.1.2
+
+**Since the audit (2026-12-07):** fixed. `pow(2, P("n").sub(1)).mul(5)` is 5·2^(n-1), an expression that takes a value and matches however it is stated: `5(2)^{n-1}` or `\frac{5}{2} \cdot 2^n`. A fraction or a number below zero that a power stands on prints in brackets, 27(2/3)^(n-1) and 3(-2)^(n-1), so a formula that reads wrongly is no longer confirmed. `nthTerm([5, 10, 20])` finds the rule from the terms, and `nthTerm([1, 5, 17, 53], 0)` is 2·3^n - 1, the closed form of a_n = 3a_{n-1} + 2, which `.at` proves against the recurrence. `sigma` adds a geometric sequence to n terms or without end. `Equation(P("A"), pow(F(104, 100), P("t")).mul(1500))` is the growth function A = 1500 · 1.04^t, and `solvedFor("t")` gives t = ln 2 / ln 1.04 for the time to double.
 
 ### G72. Multiplicity of each zero
 
@@ -302,6 +314,8 @@ No type holds y = -\|x + 2\| + 4 or √(x - 4) + 1; a check only pastes numbers 
 **Today:** Hand-built string, unchecked.
 
 **Benchmarks:** MA.912.F.2.2, MA.912.F.2.3, MA.912.F.3.7, MA.912.AR.4.3, MA.912.AR.7.2
+
+**Since the audit (2026-12-07):** fixed. `abs(x.add(2)).neg().add(4)` is 4 - |x + 2| and `root(x.sub(4)).add(1)` is √(x - 4) + 1, built as what they are. A stated answer matches with its terms in any order, `y = -|x + 2| + 4` or `y = 4 - |x + 2|`, and with what multiplies the bars inside them. The other shift, |x - 2|, is refused, and so is one piece alone, 2 - x: the two are compared on each side of every place where what is in the bars is zero. The inverse of a quadratic on its right half is built from the vertex, `root(x.sub(v.y)).add(v.x)` with `v = f.vertex()`, and `f.at({ x: inverse })` comes back to x.
 
 ### G20. The derivative from its limit definition
 
@@ -355,7 +369,7 @@ Works with P but each check carries its own Lagrange or difference algebra.
 
 **Benchmarks:** MA.912.LT.1.2, MA.912.LT.1.1
 
-**Since the audit (2026-12-06):** fixed. `nthTerm([2, 10, 30, 68, 130])` is n^3 + n, from the differences, with the first term at n = 1 or, as `nthTerm(terms, 0)`, at n = 0. It refuses terms that do not show a polynomial rule, since any five numbers fit a polynomial of degree 4: the differences have to come out the same at least once. `sigma(f, "i", 1, n)` adds a polynomial up to n as a formula. A rule with n in a power is G14.
+**Since the audit (2026-12-06):** fixed. `nthTerm([2, 10, 30, 68, 130])` is n^3 + n, from the differences, with the first term at n = 1 or, as `nthTerm(terms, 0)`, at n = 0. It refuses terms that do not show a polynomial rule, since any five numbers fit a polynomial of degree 4: the differences have to come out the same at least once. `sigma(f, "i", 1, n)` adds a polynomial up to n as a formula. A rule with n in a power is G14, closed on 2026-12-07: `nthTerm([5, 10, 20, 40])` is 5·2^(n-1).
 
 ### G22. Answers in sigma or integral notation, Riemann sums as a formula in n
 
@@ -374,6 +388,8 @@ No sum, integral or limit-expression type and no division by n, so 'write this l
 **Benchmarks:** MA.912.C.4.1, MA.912.C.4.2, MA.912.C.4.3, MA.912.LT.1.1
 
 **Since the audit (2026-12-06):** the closed form can be worked out. `sigma(f, "i", 1, n)` adds a polynomial in i up to n as a formula in n, with n anywhere else in the terms, so a Riemann sum is one fraction in n and `limit(sum, Infinity)` is its area (26/3 for the example). An answer that is itself written with Σ or ∫ is still text, as the audit found.
+
+**Since the audit (2026-12-07):** fixed. `Integral(P("x").pow(2), "x", 1, 3)` is the integral left as it is written, and `Sigma(f, "i", 1, P("n"))` a sum in sigma notation. A stated one matches when it is the same integral or sum, in any letter, and a sum with its range moved as well. Its value, 26/3, does not match it, and neither does another integrand or other ends. `.value()` works it out. A Riemann sum as a formula in n was closed with the polynomials (2026-12-06): `sigma` takes n under a fraction, and `limit(sum, Infinity)` is the area.
 
 ### A13. Factorials and binomial coefficients of a letter ((n+2)!/n!, C(n,2), ratio-test terms)
 

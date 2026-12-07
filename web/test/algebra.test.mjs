@@ -320,3 +320,82 @@ test("the kit's polynomials with a root or π beside a letter come to what the l
   }
   assert.ok(seen >= 170, "only " + seen + " were compared");
 });
+
+// A second opinion on answers that are not polynomials. The kit works each one exactly and proves it: an
+// antiderivative by taking its derivative, a sameness by the arithmetic or at many places to 40 digits. The library
+// works the same thing another way: its own derivative, an area and a limit in decimals. The two must agree.
+test("the kit's functions, derivatives, areas and limits have the values the library gives", async () => {
+  const K = createRequire(import.meta.url)("../core.js");
+  const ce = new (await loadAlgebra()).ComputeEngine();
+  const pre = 'var x = P("x"), n = P("n"); ';
+  const worked = (code) => { const out = K.runCheck(pre + "return " + code + ";"); assert.equal(out.error, undefined, code + ": " + out.error); return out.value; };
+  // The library reads "2e - 3" as the number 0.002, so the number e is handed to it by its own name.
+  const read = (latex) => ce.parse(latex.replace(/(?<![A-Za-z\\])e(?![A-Za-z])/g, "\\exponentialE "));
+  const at = (boxed, x) => boxed.subs({ x: ce.number(x), n: ce.number(x) }).N().re;
+  const close = (a, b, by = 1e-9) => Number.isFinite(a) && Number.isFinite(b) && Math.abs(a - b) <= by * Math.max(1, Math.abs(a), Math.abs(b));
+  const places = [0.37, 0.9, 1.3];
+  let seen = 0;
+
+  // What the kit brings an expression to is the expression the library was handed, at every place.
+  const forms = [
+    ["sin(x).mul(cot(x))", "\\sin(x)\\cot(x)"], ["sin(x).div(cos(x)).add(cos(x).div(sin(x)))", "\\tan(x)+\\cot(x)"], ["csc(x).pow(2).sub(1)", "\\csc(x)^2-1"],
+    ["root(x.pow(3).mul(12))", "\\sqrt{12x^3}"], ["root(x.mul(12)).add(root(x.mul(27)))", "\\sqrt{12x}+\\sqrt{27x}"], ["root(x).div(root(x.add(1)))", "\\frac{\\sqrt{x}}{\\sqrt{x+1}}"],
+    ["ln(x.pow(2).mul(3))", "\\ln(3x^2)"], ["log(x, 2).mul(3).add(1)", "3\\log_{2}(x)+1"], ["pow(2, n.sub(1)).mul(5)", "5\\cdot 2^{n-1}"], ["pow(F(2, 3), n.sub(1)).mul(27)", "27\\left(\\frac{2}{3}\\right)^{n-1}"],
+    ["pow(2, n).mul(pow(3, n))", "2^n\\cdot 3^n"], ["abs(x.mul(3).sub(6)).neg().add(4)", "4-\\left|3x-6\\right|"], ["x.pow(F(2, 3)).mul(x.pow(F(1, 2)))", "x^{2/3}x^{1/2}"], ["pow(x, x)", "x^x"],
+    ['sigma(pow(2, P("k")), "k", 0, n)', "2^{n+1}-1"], ['sigma(pow(F(1, 3), P("k")).mul(2), "k", 0, Infinity)', "3"],
+  ];
+  for (const [code, latex] of forms) {
+    const written = read(K.tex(worked(code))), theirs = read(latex);
+    for (const x of places.concat([2, 3])) {
+      assert.ok(close(at(written, x), at(theirs, x)), `${code} is written ${K.tex(worked(code))}, which at ${x} is ${at(written, x)}, and the library has ${at(theirs, x)}`);
+      seen += 1;
+    }
+  }
+
+  // A derivative beside the library's own.
+  const slopes = [
+    ["x.pow(2).mul(sin(x))", "x^2\\sin(x)"], ["ln(x).div(x)", "\\frac{\\ln(x)}{x}"], ["exp(x.mul(3))", "\\exp(3x)"], ["root(x.pow(2).add(1))", "\\sqrt{x^2+1}"], ["tan(x)", "\\tan(x)"], ["pow(2, x)", "2^x"],
+    ["sin(x.mul(3)).pow(2)", "\\sin(3x)^2"], ["cos(x).div(x)", "\\frac{\\cos(x)}{x}"], ["atan(x)", "\\arctan(x)"], ["exp(x.pow(2).neg())", "\\exp(-x^2)"], ["root(x, 3)", "\\sqrt[3]{x}"], ["x.mul(ln(x)).sub(x)", "x\\ln(x)-x"],
+    ["pow(x, x)", "x^x"], ["sec(x).mul(exp(x))", "\\sec(x)\\exp(x)"], ["ln(sin(x))", "\\ln(\\sin(x))"], ["asin(x.div(2))", "\\arcsin(\\frac{x}{2})"],
+  ];
+  for (const [code, latex] of slopes) {
+    const mine = read(K.tex(worked(code + ".derivative()"))), theirs = ce.box(["D", read(latex).json, "x"]).evaluate();
+    for (const x of places) {
+      assert.ok(close(at(mine, x), at(theirs, x), 1e-8), `the derivative of ${code} is written ${K.tex(worked(code + ".derivative()"))}, which at ${x} is ${at(mine, x)}, and the library's is ${at(theirs, x)}`);
+      seen += 1;
+    }
+  }
+
+  // An antiderivative: the library's derivative of it is what was integrated. And the area beside the library's,
+  // which it works in decimals.
+  const areas = [
+    ["cos(x.mul(3))", "\\cos(3x)"], ["x.mul(exp(x))", "x\\exp(x)"], ["P(1).div(x)", "\\frac{1}{x}"], ["sec(x).pow(2)", "\\sec(x)^2"], ["x.mul(cos(x))", "x\\cos(x)"], ["ln(x)", "\\ln(x)"],
+    ["P(1).div(x.pow(2).add(1))", "\\frac{1}{x^2+1}"], ["x.div(x.pow(2).add(1))", "\\frac{x}{x^2+1}"], ["root(x)", "\\sqrt{x}"], ["sin(x).pow(2)", "\\sin(x)^2"], ["x.mul(root(x.add(1)))", "x\\sqrt{x+1}"], ["tan(x)", "\\tan(x)"],
+    ["pow(2, x)", "2^x"], ["P(1).div(x.pow(3).add(x))", "\\frac{1}{x^3+x}"], ["P(1).div(x.pow(2).mul(x.add(1)))", "\\frac{1}{x^2(x+1)}"], ["exp(x).div(exp(x).add(1)).sub(P(2).div(x.add(1)))", "\\frac{\\exp(x)}{\\exp(x)+1}-\\frac{2}{x+1}"],
+    ["exp(x.mul(2)).mul(sin(x))", "\\exp(2x)\\sin(x)"], ["x.pow(2).mul(ln(x))", "x^2\\ln(x)"], ["ln(x).div(x)", "\\frac{\\ln(x)}{x}"], ["x.add(3).div(x.pow(2).add(x.mul(2)).add(5))", "\\frac{x+3}{x^2+2x+5}"],
+  ];
+  for (const [code, latex] of areas) {
+    const family = worked(code + ".integral()"), back = ce.box(["D", read(K.tex(family.whole)).json, "x"]).evaluate(), theirs = read(latex);
+    for (const x of places) {
+      assert.ok(close(at(back, x), at(theirs, x), 1e-8), `the antiderivative of ${code} is written ${K.tex(family)}, whose derivative at ${x} is ${at(back, x)}, and the function is ${at(theirs, x)} there`);
+      seen += 1;
+    }
+    const exact = worked(`${code}.integral(F(1, 2), F(5, 4))`), decimal = ce.box(["NIntegrate", ["Function", theirs.json, "x"], 0.5, 1.25]).evaluate().re;
+    assert.ok(close(at(read(K.tex(exact)), 1), decimal, 1e-7), `the area under ${code} from 1/2 to 5/4 is written ${K.tex(exact)}, which is ${at(read(K.tex(exact)), 1)}, and the library has ${decimal}`);
+    assert.ok(close(K.runCheck(pre + `return rounded(${code}.integral(F(1, 2), F(5, 4)), F(1, 1000000000));`).value.toNumber(), decimal, 1e-7), `the kit's own number for the area under ${code}`);
+    seen += 2;
+  }
+
+  // A limit beside the library's.
+  const limits = [
+    ["sin(x).div(x)", "\\frac{\\sin(x)}{x}", 0], ["P(1).sub(cos(x)).div(x.pow(2))", "\\frac{1-\\cos(x)}{x^2}", 0], ["exp(x).sub(1).div(x)", "\\frac{\\exp(x)-1}{x}", 0],
+    ["sin(x.mul(5)).div(sin(x.mul(2)))", "\\frac{\\sin(5x)}{\\sin(2x)}", 0], ["root(x.add(5)).sub(root(5)).div(x)", "\\frac{\\sqrt{x+5}-\\sqrt{5}}{x}", 0], ["tan(x).div(x)", "\\frac{\\tan(x)}{x}", 0],
+    ["ln(x.add(1)).div(x)", "\\frac{\\ln(x+1)}{x}", 0], ["pow(2, x).sub(1).div(x)", "\\frac{2^x-1}{x}", 0], ["x.sub(sin(x)).div(x.pow(3))", "\\frac{x-\\sin(x)}{x^3}", 0], ["atan(x.mul(3)).div(x)", "\\frac{\\arctan(3x)}{x}", 0],
+  ];
+  for (const [code, latex, where] of limits) {
+    const mine = at(read(K.tex(worked(`limit(${code}, ${where})`))), 1), theirs = ce.box(["Limit", ["Function", read(latex).json, "x"], where]).N().re;
+    assert.ok(close(mine, theirs, 1e-6), `the limit of ${code} at ${where} is ${K.tex(worked(`limit(${code}, ${where})`))}, which is ${mine}, and the library has ${theirs}`);
+    seen += 1;
+  }
+  assert.ok(seen >= 230, "only " + seen + " were compared");
+});

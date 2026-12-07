@@ -1,0 +1,419 @@
+grade = 912
+benchmarks = ["MA.912.T.1.1", "MA.912.AR.5.4", "MA.912.F.3.7", "MA.912.C.2.4", "MA.912.C.3.1"]
+
+[title]
+en = "Answers that are not polynomials"
+
+[focus]
+en = "Leaves the question restated as the answer, takes a rule of polynomials to a sine, a log or a power with the letter in it, and gives a decimal where the exact form is asked."
+
+# A sine, a log, a power with the letter in it, a root of a letter and |x| are built by the check and held exactly:
+# sin(P("x")), ln(3), pow(2, P("n")), root(P("x")), abs(P("x")). They take derivative(), integral() and
+# integral(low, high), limit(f, at) reads them, and Equation solves for a letter that is squared, under a root, in a
+# log or in a power. Integral and Sigma keep an integral or a sum as it is written.
+[example]
+answer = 'x = \log_2 11'
+show_as = "math"
+check = 'return Equation(pow(given.base, P("x")), given.value).solvedFor("x");'
+[example.given]
+base = 2
+value = 11
+[example.text]
+en = 'Solve \({given.base}^x = {given.value}\). Give the exact answer.'
+[example.steps]
+en = ['The letter is in the power, so take the log of both sides: \(x\ln 2 = \ln 11\).', 'Divide by \(\ln 2\): \(x = \frac{\ln 11}{\ln 2}\).', 'That is the log of 11 to the base 2: \({}\).']
+
+[[problem]]
+id = "identity"
+level = "practice"
+form = "direct"
+trap = 'return tan(P("x"));'   # turns the fraction over: sin over cos
+answer = '\cot x'
+show_as = "math"
+check = 'var x = P("x"); return csc(x).mul(cos(x));'
+[problem.text]
+en = 'Write \(\csc x \cos x\) as one trigonometric function.'
+[problem.hints]
+en = ["Write csc x with a sine.", "What is cosine over sine called?", "It is not the tangent: that is sine over cosine."]
+[problem.solution]
+en = ['\(\csc x = \frac{1}{\sin x}\), so the product is \(\frac{\cos x}{\sin x}\).', 'Cosine over sine is the cotangent.', 'So it is \({}\).']
+[problem.work]
+en = "Write everything with sine and cosine, then name the fraction."
+
+[[problem]]
+id = "tide"
+level = "stretch"
+form = "direct"
+trap = 'return Equation(P("d"), sin(P("t").mul(PI).div(given.period)).mul(given.swing).add(given.middle));'   # puts π over the period, and not 2π
+answer = 'd = 2\sin\left(\frac{\pi t}{6}\right) + 7'
+show_as = "math"
+check = 'return Equation(P("d"), sin(P("t").mul(PI).mul(2).div(given.period)).mul(given.swing).add(given.middle));'
+[problem.given]
+middle = 7
+swing = 2
+period = 12
+[problem.text]
+en = 'The water in a harbour is {given.middle} m deep on average. It rises and falls {given.swing} m either side of that, and one full cycle takes {given.period} hours. At \(t = 0\) the depth is at its average and rising. Write the depth \(d\) after \(t\) hours as a sine function.'
+[problem.hints]
+en = ["The average depth is what is added at the end.", "The swing either side is the number in front of the sine.", "One cycle of sin(bt) takes 2π over b."]
+[problem.solution]
+en = ['The middle is 7 and the swing is 2: \(d = 2\sin(bt) + 7\).', 'One cycle takes 12 hours, so \(\frac{2\pi}{b} = 12\) and \(b = \frac{\pi}{6}\).', 'So \({}\).']
+[problem.work]
+en = "Find the middle, the swing and the number that multiplies t, in that order."
+
+[[problem]]
+id = "polar"
+level = "stretch"
+form = "direct"
+trap = 'return Equation(P("r"), cos(P("\\theta")).mul(given.k));'   # takes y for r cos θ
+answer = 'r = 8\sin\theta'
+show_as = "math"
+check = 'return Equation(P("r"), sin(P("\\theta")).mul(given.k));'
+[problem.given]
+k = 8
+[problem.text]
+en = 'Write \(x^2 + y^2 = {given.k}y\) in polar form, solved for \(r\).'
+[problem.hints]
+en = ["x² + y² is r².", "y is r sin θ.", "Divide both sides by r."]
+[problem.solution]
+en = ['\(x^2 + y^2 = r^2\) and \(y = r\sin\theta\), so \(r^2 = 8r\sin\theta\).', 'Divide both sides by \(r\).', 'So \({}\).']
+[problem.work]
+en = "Put r² for x² + y² and r sin θ for y."
+
+[[problem]]
+id = "product"
+level = "practice"
+form = "direct"
+trap = 'var x = P("x"); return x.pow(given.p).derivative().mul(ln(x).derivative());'   # multiplies the two derivatives
+answer = '3x^2\ln x + x^2'
+show_as = "math"
+check = 'var x = P("x"); return x.pow(given.p).mul(ln(x)).derivative();'
+[problem.given]
+p = 3
+[problem.text]
+en = 'Find the derivative of \(f(x) = x^{given.p}\ln x\).'
+[problem.hints]
+en = ["It is a product: the rule has two terms.", "The derivative of ln x is 1 over x.", "x cubed times 1 over x is x squared."]
+[problem.solution]
+en = ['By the product rule, \(f^{\prime}(x) = 3x^2 \cdot \ln x + x^3 \cdot \frac{1}{x}\).', '\(x^3 \cdot \frac{1}{x} = x^2\).', 'So \(f^{\prime}(x) = {}\).']
+[problem.work]
+en = "The first times the derivative of the second, plus the second times the derivative of the first."
+
+[[problem]]
+id = "chain"
+level = "practice"
+form = "direct"
+trap = 'return cos(P("x").mul(given.k)).mul(given.a);'   # leaves out the derivative of what is inside
+answer = '20\cos 4x'
+show_as = "math"
+check = 'return sin(P("x").mul(given.k)).mul(given.a).derivative();'
+[problem.given]
+a = 5
+k = 4
+[problem.text]
+en = 'Find the derivative of \(y = {given.a}\sin {given.k}x\).'
+[problem.hints]
+en = ["The derivative of sine is cosine.", "What is inside the sine has a derivative too.", "Multiply by it."]
+[problem.solution]
+en = ['The derivative of \(\sin 4x\) is \(\cos 4x\) times the derivative of \(4x\), which is 4.', '\(5 \cdot 4 = 20\).', 'So \(y^{\prime} = {}\).']
+[problem.work]
+en = "Take the derivative of the outside, then multiply by the derivative of the inside."
+
+[[problem]]
+id = "limit"
+level = "stretch"
+form = "direct"
+trap = 'return F(1).div(root(given.a));'   # leaves out the 2 that the conjugate brings
+answer = '\frac{\sqrt{7}}{14}'
+show_as = "math"
+check = 'var x = P("x"); return limit(root(x.add(given.a)).sub(root(given.a)).div(x), 0);'
+[problem.given]
+a = 7
+[problem.text]
+en = 'Find \(\lim_{x \to 0} \frac{\sqrt{x + {given.a}} - \sqrt{{given.a}}}{x}\). Give the exact value with no root below.'
+[problem.hints]
+en = ["Putting 0 in gives 0 over 0.", "Multiply above and below by the sum of the two roots.", "The x above cancels the x below."]
+[problem.solution]
+en = ['Multiply above and below by \(\sqrt{x + 7} + \sqrt{7}\): the top becomes \(x\).', 'Cancel \(x\): \(\frac{1}{\sqrt{x + 7} + \sqrt{7}}\), which at 0 is \(\frac{1}{2\sqrt{7}}\).', 'With no root below, that is \({}\).']
+[problem.work]
+en = "Multiply by the conjugate, cancel, then put 0 in."
+
+[[problem]]
+id = "area"
+level = "practice"
+form = "direct"
+trap = 'var x = P("x"); return P(given.k).div(x).at(given.b).sub(P(given.k).div(x).at(given.a));'   # puts the ends into the function itself
+answer = '3\ln 3'
+show_as = "math"
+check = 'return P(given.k).div(P("x")).integral(given.a, given.b);'
+[problem.given]
+k = 3
+a = 2
+b = 6
+[problem.text]
+en = 'Find the exact area under \(y = \frac{{given.k}}{x}\) from \(x = {given.a}\) to \(x = {given.b}\).'
+[problem.hints]
+en = ["An antiderivative of 1 over x is ln x.", "Put in the two ends and take the difference.", "A difference of logs is the log of a quotient."]
+[problem.solution]
+en = ['An antiderivative of \(\frac{3}{x}\) is \(3\ln x\).', 'At the ends: \(3\ln 6 - 3\ln 2 = 3\ln\frac{6}{2}\).', 'So the area is \({}\).']
+[problem.work]
+en = "Find an antiderivative, put in both ends, then write the logs as one."
+
+[[problem]]
+id = "parts"
+level = "stretch"
+form = "direct"
+trap = 'var x = P("x"); return x.pow(2).div(2).mul(sin(x));'   # integrates each factor on its own
+answer = 'x\sin x + \cos x + C'
+show_as = "math"
+check = 'var x = P("x"); return x.mul(cos(x)).integral();'
+[problem.text]
+en = 'Find \(\int x\cos x\,dx\).'
+[problem.hints]
+en = ["It is a product: integrate by parts.", "Take u = x, so that its derivative is 1.", "Do not forget the constant."]
+[problem.solution]
+en = ['With \(u = x\) and \(dv = \cos x\,dx\): \(du = dx\) and \(v = \sin x\).', '\(\int x\cos x\,dx = x\sin x - \int \sin x\,dx = x\sin x + \cos x\).', 'With the constant: \({}\).']
+[problem.work]
+en = "Choose u so that its derivative is simpler, then use uv minus the integral of v du."
+
+[[problem]]
+id = "radical"
+level = "practice"
+form = "direct"
+trap = 'var x = P("x"); return x.pow(2).mul(root(x.mul(2))).mul(given.c / 2);'   # brings the 25 out as it is, and not its root
+answer = '5x^2\sqrt{2x}'
+show_as = "math"
+check = 'return root(P("x").pow(given.p).mul(given.c));'
+[problem.given]
+c = 50
+p = 5
+[problem.text]
+en = 'Simplify \(\sqrt{{given.c}x^{given.p}}\) for \(x \ge 0\).'
+[problem.hints]
+en = ["50 is 25 times 2.", "x to the fifth is x to the fourth times x.", "What comes out of the root is the root of each square."]
+[problem.solution]
+en = ['\(50x^5 = 25x^4 \cdot 2x\).', '\(\sqrt{25x^4} = 5x^2\).', 'So it is \({}\).']
+[problem.work]
+en = "Split what is under the root into the largest square and what is left."
+
+[[problem]]
+id = "radius"
+level = "stretch"
+form = "backwards"
+trap = 'return Equation(P("r"), P("V").div(PI.mul(P("h"))));'   # leaves out the root
+answer = 'r = \sqrt{\frac{V}{\pi h}}'
+show_as = "math"
+check = 'var r = P("r"), h = P("h"); return Equation(P("V"), r.pow(given.p).mul(h).mul(PI)).solvedFor("r");'
+[problem.given]
+p = 2
+[problem.text]
+en = 'The volume of a cylinder is \(V = \pi r^{given.p}h\). Solve for \(r\).'
+[problem.hints]
+en = ["Get r squared alone first.", "Divide both sides by π h.", "Then take the square root: a radius is above zero."]
+[problem.solution]
+en = ['Divide both sides by \(\pi h\): \(r^2 = \frac{V}{\pi h}\).', 'Take the square root of both sides. A radius is above zero.', 'So \({}\).']
+[problem.work]
+en = "Undo what was done to r, last thing first."
+
+[[problem]]
+id = "growth"
+level = "practice"
+form = "direct"
+trap = 'return Equation(P("N"), pow(F(given.rate, 100), P("t")).mul(given.start));'   # takes the 5% itself as what it is multiplied by
+answer = 'N = 800(1.05)^t'
+show_as = "math"
+check = 'return Equation(P("N"), pow(F(100 + given.rate, 100), P("t")).mul(given.start));'
+[problem.given]
+start = 800
+rate = 5
+[problem.text]
+en = 'A colony of {given.start} bees grows by {given.rate}% each year. Write the number of bees \(N\) after \(t\) years.'
+[problem.hints]
+en = ["Growing by 5% is multiplying by more than 1.", "Each year multiplies by the same number.", "The years go in the power."]
+[problem.solution]
+en = ['Growing by 5% multiplies the number by \(1.05\).', 'After \(t\) years it has been multiplied by \(1.05\) that many times.', 'So \({}\).']
+[problem.work]
+en = "Find what one year multiplies by, then put t in the power."
+
+[[problem]]
+id = "double"
+level = "challenge"
+form = "backwards"
+trap = 'return F(100, given.rate);'   # divides 100 by the rate, as for growth by the same amount each year
+answer = 't = \frac{\ln 2}{\ln 1.05}'
+show_as = "math"
+check = 'var t = P("t"); return Equation(pow(F(100 + given.rate, 100), t).mul(given.start), given.start * 2).solvedFor("t");'
+cross_check = 'return Equation(P("t"), log(2, F(100 + given.rate, 100)));'   # the log of 2 to the base 1.05
+[problem.given]
+start = 800
+rate = 5
+[problem.text]
+en = 'A colony of {given.start} bees grows by {given.rate}% each year. After how many years, exactly, are there twice as many?'
+[problem.hints]
+en = ["Twice as many is 1600.", "Divide both sides by 800 first.", "The letter is in the power: take logs."]
+[problem.solution]
+en = ['\(800(1.05)^t = 1600\), so \((1.05)^t = 2\).', 'Take the log of both sides: \(t\ln 1.05 = \ln 2\).', 'So \({}\).']
+[problem.work]
+en = "Get the power alone, then take the log of both sides."
+
+[[problem]]
+id = "sequence"
+level = "practice"
+form = "pattern"
+trap = 'return Equation(P("a_n"), pow(given.ratio, P("n")).mul(given.first));'   # puts n in the power, which gives the term after
+answer = 'a_n = 4 \cdot 5^{n-1}'
+show_as = "math"
+check = 'return Equation(P("a_n"), pow(given.ratio, P("n").sub(1)).mul(given.first));'
+[problem.given]
+first = 4
+ratio = 5
+[problem.text]
+en = 'A sequence starts at {given.first}, and each term is {given.ratio} times the one before. Write its \(n\)th term.'
+[problem.hints]
+en = ["The first term has not been multiplied yet.", "The second has been multiplied once.", "So the nth has been multiplied n − 1 times."]
+[problem.solution]
+en = ['The first term is 4, with no multiplying yet.', 'Each step multiplies by 5, and the \(n\)th term is \(n - 1\) steps on.', 'So \({}\).']
+[problem.work]
+en = "Count how many times the first term has been multiplied by the time you reach the nth."
+
+[[problem]]
+id = "series"
+level = "stretch"
+form = "pattern"
+trap = 'return pow(given.ratio, P("n").sub(1)).mul(given.first);'   # gives the nth term, and not the sum
+answer = '3 \cdot 2^n - 3'
+show_as = "math"
+check = 'return sigma(pow(given.ratio, P("k")).mul(given.first), "k", 0, P("n").sub(1));'
+[problem.given]
+first = 3
+ratio = 2
+[problem.text]
+en = 'A sequence starts at {given.first}, and each term is {given.ratio} times the one before. Write the sum of its first \(n\) terms, with no fraction.'
+[problem.hints]
+en = ["The sum of a geometric sequence has a formula.", "It is the first term times (r to the n, less 1) over (r less 1).", "Here r less 1 is 1."]
+[problem.solution]
+en = ['The sum is \(\frac{a(r^n - 1)}{r - 1}\) with \(a = 3\) and \(r = 2\).', '\(r - 1 = 1\), so the sum is \(3(2^n - 1)\).', 'Multiplied out: \({}\).']
+[problem.work]
+en = "Use the sum formula, then simplify what is below."
+
+[[problem]]
+id = "vee"
+level = "practice"
+form = "direct"
+trap = 'return Equation(P("y"), abs(P("x").sub(given.left)).mul(-given.steep).add(given.up));'   # moves it right where the problem says left
+answer = 'y = -2|x + 3| + 5'
+show_as = "math"
+check = 'return Equation(P("y"), abs(P("x").add(given.left)).mul(-given.steep).add(given.up));'
+[problem.given]
+steep = 2
+left = 3
+up = 5
+[problem.text]
+en = 'The graph of \(y = |x|\) is turned over, made {given.steep} times as steep, and moved {given.left} left and {given.up} up. Write its equation.'
+[problem.hints]
+en = ["Turned over is a minus sign in front.", "Moving left adds inside the bars.", "Moving up adds at the end."]
+[problem.solution]
+en = ['Turned over and twice as steep: \(y = -2|x|\).', 'Moved 3 left: \(y = -2|x + 3|\).', 'Moved 5 up: \({}\).']
+[problem.work]
+en = "Take the changes one at a time, in the order they are given."
+
+[[problem]]
+id = "inverse"
+level = "stretch"
+form = "backwards"
+trap = 'return Equation("f^{-1}(x)", root(P("x")).sub(given.up).add(given.right));'   # takes the root of x alone
+answer = 'f^{-1}(x) = \sqrt{x - 6} + 2'
+show_as = "math"
+check = 'return Equation("f^{-1}(x)", root(P("x").sub(given.up)).add(given.right));'
+[problem.given]
+right = 2
+up = 6
+[problem.text]
+en = 'Find the inverse of \(f(x) = (x - {given.right})^2 + {given.up}\) for \(x \ge {given.right}\).'
+[problem.hints]
+en = ["Write y for f(x) and solve for x.", "Take away 6 before taking the root.", "Then swap the letters."]
+[problem.solution]
+en = ['\(y = (x - 2)^2 + 6\), so \((x - 2)^2 = y - 6\).', 'Since \(x \ge 2\), \(x - 2 = \sqrt{y - 6}\), and \(x = \sqrt{y - 6} + 2\).', 'Swapping the letters: \({}\).']
+[problem.work]
+en = "Solve for x, undoing the last thing first, then swap the letters."
+
+[[problem]]
+id = "power"
+level = "practice"
+form = "direct"
+trap = 'var x = P("x"); return x.pow(F(given.a * given.b, given.d * given.d));'   # multiplies the powers
+answer = 'x^2'
+show_as = "math"
+check = 'var x = P("x"); return x.pow(F(given.a, given.d)).mul(x.pow(F(given.b, given.d)));'
+[problem.given]
+a = 1
+b = 5
+d = 3
+[problem.text]
+en = 'Write \(x^{\frac{{given.a}}{{given.d}}} \cdot x^{\frac{{given.b}}{{given.d}}}\) as one power of \(x\).'
+[problem.hints]
+en = ["The base is the same.", "Multiplying powers of one base adds the powers.", "One third and five thirds make a whole number."]
+[problem.solution]
+en = ['The base is the same, so the powers add: \(\frac{1}{3} + \frac{5}{3} = \frac{6}{3}\).', '\(\frac{6}{3} = 2\).', 'So it is \({}\).']
+[problem.work]
+en = "Add the powers, then simplify the fraction."
+
+[[problem]]
+id = "rootslope"
+level = "practice"
+form = "direct"
+trap = 'return root(P("x")).mul(given.c).div(2);'   # halves the number and keeps the root above
+answer = '\frac{4}{\sqrt{x}}'
+show_as = "math"
+check = 'return root(P("x")).mul(given.c).derivative();'
+[problem.given]
+c = 8
+[problem.text]
+en = 'Find the derivative of \(y = {given.c}\sqrt{x}\).'
+[problem.hints]
+en = ["A root is the power one half.", "Bring the power down and take 1 from it.", "A power below zero goes under the fraction."]
+[problem.solution]
+en = ['\(y = 8x^{\frac{1}{2}}\), so \(y^{\prime} = 8 \cdot \frac{1}{2}x^{-\frac{1}{2}}\).', '\(8 \cdot \frac{1}{2} = 4\), and \(x^{-\frac{1}{2}} = \frac{1}{\sqrt{x}}\).', 'So \(y^{\prime} = {}\).']
+[problem.work]
+en = "Write the root as a power, use the power rule, then write it as a root again."
+
+[[problem]]
+id = "riemann"
+level = "stretch"
+form = "direct"
+trap = 'return Integral(P("x").pow(given.p), "x", 0, given.width);'   # starts at 0, and not where the sum starts
+answer = '\int_2^5 x^3\,dx'
+show_as = "math"
+check = 'return Integral(P("x").pow(given.p), "x", given.start, given.start + given.width);'
+[problem.given]
+start = 2
+width = 3
+p = 3
+[problem.text]
+en = 'Write \(\lim_{n \to \infty} \sum_{i=1}^{n} \left({given.start} + \frac{{given.width}i}{n}\right)^{given.p} \cdot \frac{{given.width}}{n}\) as one integral.'
+[problem.hints]
+en = ["The last factor is the width of each strip.", "What is in the brackets is where each strip stands.", "It starts at 2 and ends 3 further on."]
+[problem.solution]
+en = ['Each strip is \(\frac{3}{n}\) wide, so the range is 3 long.', 'The strips stand at \(2 + \frac{3i}{n}\): from 2 to 5. The height there is its cube.', 'So it is \({}\).']
+[problem.work]
+en = "Find the width, where the strips stand, and the height, in that order."
+
+[[problem]]
+id = "sigma"
+level = "practice"
+form = "pattern"
+trap = 'return Sigma(P("i").mul(given.step).add(given.first), "i", 1, P("n"));'   # adds the first term to the step times i
+answer = '\sum_{i=1}^{n} (3i + 1)'
+show_as = "math"
+check = 'return Sigma(P("i").mul(given.step).add(given.first - given.step), "i", 1, P("n"));'
+[problem.given]
+first = 4
+step = 3
+[problem.text]
+en = 'A sum starts \({given.first} + 7 + 10 + \dots\) and has \(n\) terms, each {given.step} more than the one before. Write it with a sigma, counting from \(i = 1\).'
+[problem.hints]
+en = ["Each term is 3 more, so the term has 3i in it.", "At i = 1 the term must be 4.", "What is added to 3 to make 4?"]
+[problem.solution]
+en = ['The terms go up by 3, so the \(i\)th term is \(3i\) and a number.', 'At \(i = 1\) it is 4, so the number is 1.', 'So it is \({}\).']
+[problem.work]
+en = "Find what the terms go up by, then fit the first term."

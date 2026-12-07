@@ -13,6 +13,7 @@ import socketserver
 import sys
 import subprocess
 import threading
+import time
 from pathlib import Path
 
 import pytest
@@ -33,6 +34,27 @@ CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.clou
        "img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:")
 
 pytestmark = [pytest.mark.browser]
+
+# Chrome's virtual time (see open_page) stands still only while the page itself waits on the network. A page runs its
+# answer checks in a worker and gives them 5 seconds. With nothing else for the page to wait on, virtual time runs those
+# 5 seconds off in a few real milliseconds: whether the worker had loaded the interpreter and run the checks by then
+# was a race, which a busy machine or a pack with more to work out lost. So the server adds this script to every page
+# it serves. Until the checks have reported, the page waits on one short request after another, each HOLD_SLICE real
+# seconds long, with a moment of virtual time between two of them: what a worker posted while virtual time stood still
+# is handed to the page only once it moves. The checks' 5 seconds then last some 135 such waits, about 15 real
+# seconds, and a check that never ends is still stopped.
+HOLD_SLICE = 0.1
+HOLD = """<script>
+(function () {
+  var root = document.documentElement, waits = 0;
+  function hold() {
+    if (root.hasAttribute("data-kit-checks") || ++waits > 400) { return; }
+    fetch("/hold", { cache: "no-store" }).then(again, again);
+  }
+  function again() { setTimeout(hold, 25); }
+  if (document.getElementById("kit-core")) { hold(); }
+})();
+</script>"""
 
 
 def printed(html):
@@ -140,6 +162,11 @@ def server(tmp_path_factory):
     (guide / "letters.toml").write_text((ROOT / "tests" / "fixtures" / "letters_pack.toml").read_text(encoding="utf-8"), encoding="utf-8")
     for where in (folder, folder / "own"):
         (where / "letters.html").write_text(build_page.build(guide / "letters.toml"), encoding="utf-8")
+    # Answers that are not polynomials: a sine, a log, a power with the letter in it, a root of a letter, |x|, and
+    # their derivatives, areas and limits, served the same two ways.
+    (guide / "functions.toml").write_text((ROOT / "tests" / "fixtures" / "functions_pack.toml").read_text(encoding="utf-8"), encoding="utf-8")
+    for where in (folder, folder / "own"):
+        (where / "functions.html").write_text(build_page.build(guide / "functions.toml"), encoding="utf-8")
     # Every picture a worksheet can draw, with a script added that measures them once they are drawn.
     (guide / "pictures.toml").write_text(picture_pack(), encoding="utf-8")
     (folder / "pictures.html").write_text(build_page.build(guide / "pictures.toml").replace("</body>", MEASURE + "</body>"), encoding="utf-8")
@@ -151,6 +178,25 @@ def server(tmp_path_factory):
     (folder / "plan-guide.html").write_text(lesson_plan.build(guide / "plan.toml"), encoding="utf-8")
 
     class Handler(http.server.SimpleHTTPRequestHandler):
+        def do_GET(self):
+            path = self.path.split("?")[0].split("#")[0]
+            if path == "/hold":
+                time.sleep(HOLD_SLICE)
+                self.send_response(204)
+                self.end_headers()
+                return
+            file = Path(self.translate_path(path))
+            if path.endswith(".html") and file.is_file():
+                before, body, after = file.read_text(encoding="utf-8").rpartition("</body>")
+                page = (before + HOLD + body + after).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", self.guess_type(str(file)))
+                self.send_header("Content-Length", str(len(page)))
+                self.end_headers()
+                self.wfile.write(page)
+                return
+            super().do_GET()
+
         def end_headers(self):
             if not self.path.startswith("/own/"):
                 self.send_header("Content-Security-Policy", CSP)
@@ -159,7 +205,10 @@ def server(tmp_path_factory):
         def log_message(self, *args):
             pass
 
-    httpd = socketserver.TCPServer(("127.0.0.1", 0), functools.partial(Handler, directory=str(folder)))
+    class Server(socketserver.ThreadingTCPServer):
+        daemon_threads = True      # a request held open must not keep the next page waiting
+
+    httpd = Server(("127.0.0.1", 0), functools.partial(Handler, directory=str(folder)))
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     yield f"http://127.0.0.1:{httpd.server_address[1]}"
     httpd.shutdown()
@@ -837,6 +886,41 @@ def test_formulas_with_pi_a_root_or_a_greek_letter_are_confirmed_and_printed_whe
                      r"2\pi r^{2} + 2\pi rh", r"M = \frac{x_1 + x_2}{2}", "x^4 + 9", "6x^2", r"V = \frac{1}{3}\pi r^{2}h"):
             assert math in asked, (path, math, asked)
         assert not any("1x" in math or r"1\theta" in math for math in asked), (path, asked)
+        assert "merror" not in sheet and "data-mjx-error" not in sheet, path
+
+
+def test_answers_that_are_not_polynomials_are_confirmed_and_printed_wherever_the_page_runs_its_checks(server):
+    # A trigonometric expression, a sine model, derivatives, a limit, an exact area, an antiderivative, a root of
+    # letters, a formula solved for a squared letter, growth and the time to double, a geometric sequence and its sum,
+    # |x|, an inverse, fraction powers, and an integral and a sum left as written: the same answers where the page
+    # runs the checks itself and where the interpreter does.
+    for path, how in (("own/functions.html", "native"), ("functions.html", "sval")):
+        attributes, errors, dom = open_page(f"{server}/{path}#key")
+        assert errors == [], (path, errors)
+        assert attributes.get("checked-with") == how and attributes.get("checks") == "ok" and attributes.get("typeset") == "done", (path, attributes)
+        key = dom.split('id="kit-key"')[1].split('id="kit-panel-checks"')[0]
+        typeset = [html.unescape(source) for source in re.findall(r'data-tex="([^"]*)"', key)]
+        # Each answer is typeset as the pack states it, and what a gap gives as the engine writes it.
+        for answer in (r"\cot x", r"d = 2\sin\left(\frac{\pi t}{6}\right) + 7", r"r = 8\sin\theta", r"3x^2\ln x + x^2", r"20\cos 4x", r"\frac{\sqrt{7}}{14}", r"3\ln 3",
+                       r"x\sin x + \cos x + C", r"5x^2\sqrt{2x}", r"r = \sqrt{\frac{V}{\pi h}}", "N = 800(1.05)^t", r"t = \frac{\ln 2}{\ln 1.05}", r"a_n = 4 \cdot 5^{n-1}", r"3 \cdot 2^n - 3",
+                       "y = -2|x + 3| + 5", r"f^{-1}(x) = \sqrt{x - 6} + 2", "x^2", r"\frac{4}{\sqrt{x}}", r"\int_2^5 x^3\,dx", r"\sum_{i=1}^{n} (3i + 1)",
+                       r"\tan x", r"d = 2\sin\left(\frac{\pi t}{12}\right) + 7", r"r = 8\cos\theta", r"5\cos 4x", r"\frac{\sqrt{7}}{7}", r"\frac{1}{2}x^2\sin x", r"25x^2\sqrt{2x}", r"r = \frac{V}{\pi h}",
+                       r"N = 800 \cdot 0.05^{t}", r"a_n = 4 \cdot 5^{n}", r"3 \cdot 2^{n - 1}", "y = 5 - 2|x - 3|", r"f^{-1}(x) = \sqrt{x} - 4", r"\sqrt[9]{x^5}", r"4\sqrt{x}", r"\int_{0}^{3} x^3\,dx",
+                       r"\sum_{i=1}^{n} \left(3i + 4\right)"):
+            assert answer in typeset, (path, answer, typeset)
+        assert "merror" not in key and "data-mjx-error" not in key, path
+        checks = dom.split('id="kit-checks"')[1].split("</ul>")[0]
+        assert checks.count('<li class="ok">') == 21 and "Look again" not in checks, (path, checks[:1500])
+        assert re.search(r'<li class="ok"><b>double</b>[^<]*two ways', checks) or re.search(r'<li class="ok"><b>double</b>', checks), (path, checks[:1500])
+        # The worksheet typesets what each problem asks with its givens in place.
+        attributes, errors, dom = open_page(f"{server}/{path}#worksheet")
+        assert errors == [] and attributes.get("typeset") == "done", (path, errors, attributes)
+        sheet = dom.split('id="kit-worksheet"')[1].split('id="kit-panel-key"')[0]
+        asked = [html.unescape(source) for source in re.findall(r'data-tex="([^"]*)"', sheet)]
+        for math in (r"2^x = 11", r"x\ln 2 = \ln 11", r"\csc x \cos x", "x^2 + y^2 = 8y", r"f(x) = x^{3}\ln x", r"y = 5\sin {4}x", r"\lim_{x \to 0} \frac{\sqrt{x + 7} - \sqrt{7}}{x}", r"y = \frac{3}{x}", r"\int x\cos x\,dx",
+                     r"\sqrt{50x^{5}}", r"V = \pi r^{2}h", r"f(x) = (x - 2)^2 + 6", r"x^{\frac{1}{3}} \cdot x^{\frac{5}{3}}", r"y = 8\sqrt{x}",
+                     r"\lim_{n \to \infty} \sum_{i=1}^{n} \left(2 + \frac{3i}{n}\right)^{3} \cdot \frac{3}{n}"):
+            assert math in asked, (path, math, "\n".join(asked))
         assert "merror" not in sheet and "data-mjx-error" not in sheet, path
 
 
