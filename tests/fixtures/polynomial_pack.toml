@@ -1,0 +1,453 @@
+grade = 912
+benchmarks = ["MA.912.AR.1.5", "MA.912.AR.6.1", "MA.912.AR.8.2", "MA.912.C.1.9", "MA.912.C.2.5"]
+
+[title]
+en = "Polynomials: dividing, zeros, turning points and limits"
+
+[focus]
+en = "Leaves out a missing power when dividing, counts a repeated zero once, and puts a number in where the bottom is zero."
+
+# Each check works with exact polynomials. P(1, 0, -4, 5) is x^3 - 4x + 5, its coefficients from the highest power
+# down. .dividedBy() is long division written out, .multiplicity() counts a zero, .turningPoints() are peaks and
+# valleys, .integral() with no ends is every antiderivative, and limit() is exact at a hole and far out. A stated
+# polynomial matches with its terms in any order.
+[example]
+answer = 'x^2 + 2x + \frac{5}{x - 2}'
+show_as = "math"
+check = 'return P(1, 0, -given.b, given.c).dividedBy(P(1, -given.r));'
+[example.given]
+b = 4
+c = 5
+r = 2
+[example.text]
+en = 'Divide \(x^3 - {given.b}x + {given.c}\) by \(x - {given.r}\).'
+[example.steps]
+en = ['Write the missing power in: \(x^3 + 0x^2 - 4x + 5\).', 'Divide step by step: \(x^2\), then \(2x\), then \(0\). The quotient is \(x^2 + 2x\).', 'What is left is 5, over the divisor: \({}\).']
+
+[[problem]]
+id = "divide"
+level = "practice"
+form = "direct"
+trap = 'return P(given.a, -given.c, given.d).dividedBy(P(1, -given.r));'   # leaves out the power that is missing
+answer = '2x^2 + 6x + 11 + \frac{40}{x - 3}'
+show_as = "math"
+check = 'return P(given.a, 0, -given.c, given.d).dividedBy(P(1, -given.r));'
+[problem.given]
+a = 2
+c = 7
+d = 7
+r = 3
+[problem.text]
+en = 'Divide \({given.a}x^3 - {given.c}x + {given.d}\) by \(x - {given.r}\). Write the quotient and then what is left over the divisor.'
+[problem.hints]
+en = ["Which power of x is missing? Write it in with a 0.", "Divide the first term by x, multiply back, subtract, and bring down.", "What is left when no more goes in?"]
+[problem.solution]
+en = ['Write it as \(2x^3 + 0x^2 - 7x + 7\).', 'The steps give \(2x^2\), then \(6x\), then \(11\), and 40 is left.', 'So the answer is \({}\).']
+[problem.work]
+en = "Write the missing power in with a 0, then divide step by step."
+
+[[problem]]
+id = "remainder"
+level = "practice"
+form = "direct"
+trap = 'return P(given.a, -given.b, 0, given.d).at(given.r);'   # puts in 2 where -2 goes
+answer = "-21"
+check = 'return P(given.a, -given.b, 0, given.d).remainder(P(1, given.r));'
+[problem.given]
+a = 2
+b = 3
+d = 7
+r = 2
+[problem.text]
+en = 'What is left when \({given.a}x^3 - {given.b}x^2 + {given.d}\) is divided by \(x + {given.r}\)?'
+[problem.hints]
+en = ["The remainder theorem: what is left is the value of the polynomial at one number.", "For which x is x + 2 zero?", "Put that number in."]
+[problem.solution]
+en = ['\(x + 2\) is zero at \(x = -2\).', 'The value there is \(2(-8) - 3(4) + 7 = -16 - 12 + 7\), which is \({}\).']
+[problem.work]
+en = "Put in the number that makes the divisor zero."
+
+[[problem]]
+id = "multiplicity"
+level = "practice"
+form = "direct"
+trap = 'return P(1, -given.b, given.c, given.d).roots().filter(function (zero) { return zero.eq(given.zero); }).length;'   # counts a zero once however often it repeats
+answer = "2"
+check = 'return P(1, -given.b, given.c, given.d).multiplicity(given.zero);'
+[problem.given]
+b = 5
+c = 3
+d = 9
+zero = 3
+[problem.text]
+en = 'The polynomial \(x^3 - {given.b}x^2 + {given.c}x + {given.d}\) has a zero at \(x = {given.zero}\). What is its multiplicity?'
+[problem.hints]
+en = ["Divide by x - 3. Does it go in exactly?", "Divide what you get by x - 3 again.", "How many times did it go in?"]
+[problem.solution]
+en = ['Dividing by \(x - 3\) gives \(x^2 - 2x - 3\), which is \((x - 3)(x + 1)\).', 'So the polynomial is \((x - 3)^2(x + 1)\), and the multiplicity is \({}\).']
+[problem.work]
+en = "Divide by x - 3 as often as it goes in exactly."
+
+[[problem]]
+id = "repeated"
+level = "practice"
+form = "direct"
+answer = '(x^2 + 3)^2'
+show_as = "math"
+check = 'var x = P("x"); return x.pow(4).add(x.pow(2).mul(given.b)).add(given.c).factored();'
+[problem.given]
+b = 6
+c = 9
+[problem.text]
+en = 'Factor \(x^4 + {given.b}x^2 + {given.c}\) completely.'
+[problem.hints]
+en = ["Write u for x squared. What is it in u?", "Is u^2 + 6u + 9 a square?", "Can x^2 + 3 be factored?"]
+[problem.solution]
+en = ['With \(u = x^2\) it is \(u^2 + 6u + 9 = (u + 3)^2\).', 'Since \(x^2 + 3\) is never zero it does not factor, so the answer is \({}\).']
+[problem.work]
+en = "See it as a quadratic in x squared."
+
+[[problem]]
+id = "name"
+level = "practice"
+form = "direct"
+answer = "quartic trinomial"
+check = 'var x = P("x"); return x.pow(given.p).mul(given.a).sub(x.mul(given.b)).add(given.c).name();'
+[problem.given]
+a = 5
+p = 4
+b = 2
+c = 9
+[problem.text]
+en = 'Name \({given.a}x^{given.p} - {given.b}x + {given.c}\) by its degree and by its number of terms.'
+[problem.hints]
+en = ["What is the highest power?", "What is a polynomial of that degree called?", "How many terms are there?"]
+[problem.solution]
+en = ["The highest power is 4, so it is quartic.", "It has three terms, so it is a {}."]
+[problem.work]
+en = "Read off the highest power and count the terms."
+
+[[problem]]
+id = "leading"
+level = "practice"
+form = "direct"
+trap = 'return F(given.c);'   # takes the first number written
+answer = "-2"
+check = 'var x = P("x"); return P(given.c).sub(x.pow(given.p).mul(given.a)).add(x).leading();'
+[problem.given]
+c = 7
+a = 2
+p = 3
+[problem.text]
+en = 'What is the leading coefficient of \({given.c} - {given.a}x^{given.p} + x\)?'
+[problem.hints]
+en = ["Put the terms in order, highest power first.", "Which term has the highest power?", "What number multiplies it?"]
+[problem.solution]
+en = ['In order it is \(-2x^3 + x + 7\).', "The term of highest power is the first, and the number in it is {}."]
+[problem.work]
+en = "Order the terms by power before reading the first."
+
+[[problem]]
+id = "integral"
+level = "practice"
+form = "direct"
+trap = 'return P(given.a, -given.b, given.c).antiderivative();'   # forgets the constant
+answer = '2x^3 - 2x^2 + 3x + C'
+show_as = "math"
+check = 'return P(given.a, -given.b, given.c).integral();'
+[problem.given]
+a = 6
+b = 4
+c = 3
+[problem.text]
+en = 'Find \(\displaystyle\int ({given.a}x^2 - {given.b}x + {given.c})\,dx\).'
+[problem.hints]
+en = ["Raise each power by one and divide by the new power.", "What does a plain number become?", "What has to be added, since many functions have this derivative?"]
+[problem.solution]
+en = ['Term by term: \(6x^2\) gives \(2x^3\), \(-4x\) gives \(-2x^2\), and 3 gives \(3x\).', 'With the constant, the answer is \({}\).']
+[problem.work]
+en = "Integrate term by term and add the constant."
+
+[[problem]]
+id = "hole"
+level = "practice"
+form = "direct"
+answer = '\frac{4}{3}'
+show_as = "math"
+check = 'return limit(P(1, 0, -given.a).div(P(1, -1, -given.b)), given.at);'
+[problem.given]
+a = 4
+b = 2
+at = 2
+[problem.text]
+en = 'Find \(\displaystyle\lim_{x \to {given.at}} \frac{x^2 - {given.a}}{x^2 - x - {given.b}}\).'
+[problem.hints]
+en = ["What do the top and the bottom come to at 2?", "Factor both. What do they share?", "Cancel it, then put 2 in."]
+[problem.solution]
+en = ['Both are zero at 2: the top is \((x - 2)(x + 2)\) and the bottom \((x - 2)(x + 1)\).', 'Cancelling leaves \(\dfrac{x + 2}{x + 1}\), which is \({}\) at 2.']
+[problem.work]
+en = "Factor, cancel what the top and bottom share, then put the number in."
+
+[[problem]]
+id = "far"
+level = "practice"
+form = "direct"
+trap = 'return F(given.b, given.a);'   # turns the two leading numbers over
+answer = "3"
+check = 'return limit(P(given.a, 0, -1).div(P(given.b, given.c, 0)), Infinity);'
+[problem.given]
+a = 6
+b = 2
+c = 5
+[problem.text]
+en = 'Find \(\displaystyle\lim_{x \to \infty} \frac{{given.a}x^2 - 1}{{given.b}x^2 + {given.c}x}\).'
+[problem.hints]
+en = ["Which terms matter most when x is very large?", "The top and the bottom have the same degree.", "Divide the two leading numbers."]
+[problem.solution]
+en = ['Far out, only \(6x^2\) and \(2x^2\) matter.', "Their ratio is {}."]
+[problem.work]
+en = "Compare the leading terms."
+
+[[problem]]
+id = "vertex"
+level = "practice"
+form = "direct"
+trap = 'return Sum(Product(given.a, Power(Sum("x", given.b / (2 * given.a)), 2)), given.c);'   # completes the square and leaves the last number as it was
+answer = '3(x + 2)^2 - 5'
+show_as = "math"
+check = 'return P(given.a, given.b, given.c).vertexForm();'
+[problem.given]
+a = 3
+b = 12
+c = 7
+[problem.text]
+en = 'Write \({given.a}x^2 + {given.b}x + {given.c}\) in vertex form.'
+[problem.hints]
+en = ["Take 3 out of the first two terms.", "What is added inside the bracket to make a square?", "That adds 3 times as much outside. Take it away again."]
+[problem.solution]
+en = ['\(3(x^2 + 4x) + 7 = 3(x^2 + 4x + 4) + 7 - 12\).', 'So it is \({}\), with its vertex at \((-2, -5)\).']
+[problem.work]
+en = "Complete the square, and take away what that added."
+
+[[problem]]
+id = "rule"
+level = "stretch"
+form = "pattern"
+answer = '2n^2 + n + 1'
+show_as = "math"
+check = 'return nthTerm(given.terms);'
+[problem.given]
+terms = [4, 11, 22, 37, 56]
+[problem.text]
+en = 'A sequence starts {given.terms}. Write a rule for its nth term.'
+[problem.hints]
+en = ["Find the differences between terms.", "Find the differences of those. What do you see?", "A second difference of 4 means the rule starts with 2n squared."]
+[problem.solution]
+en = ["The differences are 7, 11, 15, 19, and their differences are all 4.", 'So the rule starts \(2n^2\). Taking that away leaves 2, 3, 4, 5, 6, which is \(n + 1\).', 'The rule is \({}\).']
+[problem.work]
+en = "Take differences until they stay the same."
+
+[[problem]]
+id = "turning"
+level = "stretch"
+form = "direct"
+answer = '(1, 5), (3, 1)'
+show_as = "math"
+check = 'return P(1, -given.b, given.c, given.d).turningPoints();'
+[problem.given]
+b = 6
+c = 9
+d = 1
+[problem.text]
+en = 'Find the turning points of \(y = x^3 - {given.b}x^2 + {given.c}x + {given.d}\).'
+[problem.hints]
+en = ["Where is the slope zero?", "Solve 3x^2 - 12x + 9 = 0.", "Put each x back into the curve for its y."]
+[problem.solution]
+en = ['The slope is \(3x^2 - 12x + 9 = 3(x - 1)(x - 3)\), zero at 1 and 3.', 'There \(y\) is 5 and 1, so the turning points are \({}\).']
+[problem.work]
+en = "Set the derivative to zero, then find y at each x."
+
+[[problem]]
+id = "side"
+level = "stretch"
+form = "direct"
+trap = 'return limit(P(1, given.a).div(P(1, -given.at)), given.at, "+");'   # comes from the wrong side
+answer = '-\infty'
+show_as = "math"
+check = 'return limit(P(1, given.a).div(P(1, -given.at)), given.at, "-");'
+[problem.given]
+a = 1
+at = 3
+[problem.text]
+en = 'Find \(\displaystyle\lim_{x \to {given.at}^-} \frac{x + {given.a}}{x - {given.at}}\).'
+[problem.hints]
+en = ["What happens to the bottom as x comes near 3?", "From the left, is x - 3 above or below zero?", "What is the sign of the top there?"]
+[problem.solution]
+en = ["Near 3 the top is near 4, above zero.", 'From the left the bottom is small and below zero, so the fraction falls without end: \({}\).']
+[problem.work]
+en = "Find the sign of the top and of the bottom just left of 3."
+
+[[problem]]
+id = "asymptotes"
+level = "stretch"
+form = "direct"
+answer = 'x = 1, y = x + 4'
+show_as = "math"
+check = 'return asymptotes(P(1, given.b, -given.c).div(P(1, -given.r)));'
+[problem.given]
+b = 3
+c = 1
+r = 1
+[problem.text]
+en = 'Find the asymptotes of \(y = \dfrac{x^2 + {given.b}x - {given.c}}{x - {given.r}}\).'
+[problem.hints]
+en = ["Where is the bottom zero?", "The top is one degree higher than the bottom. Divide.", "The quotient is the line the curve follows far out."]
+[problem.solution]
+en = ['The bottom is zero at \(x = 1\), and the top is not, so that is one.', 'Dividing gives \(x + 4\) with 3 left, so far out the curve follows \(y = x + 4\): \({}\).']
+[problem.work]
+en = "Find where the bottom is zero, then divide for the slanted line."
+
+[[problem]]
+id = "gap"
+level = "stretch"
+form = "direct"
+answer = '(3, 6)'
+show_as = "math"
+check = 'return holes(P(1, 0, -given.a), P(1, -given.b, given.c));'
+[problem.given]
+a = 9
+b = 5
+c = 6
+[problem.text]
+en = 'The graph of \(y = \dfrac{x^2 - {given.a}}{x^2 - {given.b}x + {given.c}}\) has a hole. Where is it?'
+[problem.hints]
+en = ["Factor the top and the bottom.", "Which factor do they share?", "Cancel it and put its zero into what is left."]
+[problem.solution]
+en = ['The top is \((x - 3)(x + 3)\) and the bottom \((x - 3)(x - 2)\).', 'Cancelling leaves \(\dfrac{x + 3}{x - 2}\), which is 6 at 3, so the hole is at \({}\).']
+[problem.work]
+en = "Factor, cancel, and put the cancelled zero into what is left."
+
+[[problem]]
+id = "quotient"
+level = "stretch"
+form = "direct"
+trap = 'return P(given.two, -given.b);'   # lets h go to zero before being asked to
+answer = '2x + h - 4'
+show_as = "math"
+check = 'var x = P("x"), h = P("h"), f = x.pow(given.two).sub(x.mul(given.b)); return f.at({ x: x.add(h) }).sub(f).div(h);'
+[problem.given]
+two = 2
+b = 4
+[problem.text]
+en = 'For \(f(x) = x^{given.two} - {given.b}x\), simplify \(\dfrac{f(x + h) - f(x)}{h}\).'
+[problem.hints]
+en = ["Write out f(x + h) and multiply it out.", "Subtract f(x). Which terms go?", "Every term left has an h. Divide by it."]
+[problem.solution]
+en = ['\(f(x + h) - f(x) = 2xh + h^2 - 4h\).', 'Dividing by \(h\) gives \({}\).']
+[problem.work]
+en = "Multiply out, subtract, then divide each term by h."
+
+[[problem]]
+id = "factorials"
+level = "stretch"
+form = "direct"
+answer = 'n^2 + n'
+show_as = "math"
+check = 'var n = P("n"); return factorial(n.add(given.up)).div(factorial(n.sub(given.down)));'
+[problem.given]
+up = 1
+down = 1
+[problem.text]
+en = 'Simplify \(\dfrac{(n + {given.up})!}{(n - {given.down})!}\).'
+[problem.hints]
+en = ["Write the top as a product down to (n - 1)!.", "What cancels?", "Multiply what is left."]
+[problem.solution]
+en = ['\((n + 1)! = (n + 1)\,n\,(n - 1)!\), and the \((n - 1)!\) cancels.', 'That leaves \((n + 1)n\), which is \({}\).']
+[problem.work]
+en = "Write the larger factorial down to the smaller one and cancel."
+
+[[problem]]
+id = "diagonals"
+level = "challenge"
+form = "pattern"
+answer = '\frac{n^2 - 3n}{2}'
+show_as = "math"
+check = 'var n = P("n"); return choose(n, given.ends).sub(n);'
+cross_check = '''
+// Count them for the first few shapes, a triangle first, and find the rule from the counts.
+var counts = [];
+for (var sides = given.first; sides < given.first + known(6); sides++) {
+  var found = 0;
+  for (var a = 0; a < sides; a++) {
+    for (var b = a + given.ends; b < sides; b++) { if (!(a === 0 && b === sides - 1)) { found += 1; } }
+  }
+  counts.push(found);
+}
+return nthTerm(counts, given.first);
+'''
+[problem.given]
+ends = 2
+first = 3
+[problem.text]
+en = 'A diagonal joins {given.ends} corners of a polygon that are not next to each other. A triangle, with {given.first} sides, has none. How many diagonals has a polygon with n sides?'
+[problem.hints]
+en = ["How many ways are there to pick 2 of n corners?", "Which of those pairs are sides and not diagonals?", "Take the n sides away."]
+[problem.solution]
+en = ['There are \(\dfrac{n(n - 1)}{2}\) pairs of corners, and \(n\) of them are sides.', 'So the diagonals number \(\dfrac{n(n - 1)}{2} - n\), which is \({}\).']
+[problem.work]
+en = "Count every pair of corners, then take away the sides."
+
+[[problem]]
+id = "between"
+level = "challenge"
+form = "direct"
+answer = '\frac{32}{3}'
+show_as = "math"
+check = '''
+var gap = P(given.m, given.b).sub(P(1, 0, 0)), ends = gap.roots();
+return gap.integral(ends[0], ends[1]);
+'''
+cross_check = '''
+// Find the crossings by trying whole numbers, then use the antiderivative written out by hand.
+var ends = [];
+for (var x = -known(10); x <= known(10); x++) { if (given.m * x + given.b === x * x) { ends.push(x); } }
+function area(x) { return F(x).pow(2).mul(given.m).div(2).add(F(x).mul(given.b)).sub(F(x).pow(3).div(3)); }
+return area(ends[1]).sub(area(ends[0]));
+'''
+[problem.given]
+m = 2
+b = 3
+[problem.text]
+en = 'Find the area between the line \(y = {given.m}x + {given.b}\) and the parabola \(y = x^2\).'
+[problem.hints]
+en = ["Where do they cross?", "Between the crossings, which is on top?", "Integrate the line less the parabola from one crossing to the other."]
+[problem.solution]
+en = ['They cross where \(x^2 - 2x - 3 = 0\), at \(x = -1\) and \(x = 3\).', 'The area is \(\displaystyle\int_{-1}^{3} (2x + 3 - x^2)\,dx = \left[x^2 + 3x - \dfrac{x^3}{3}\right]_{-1}^{3}\), which is \({}\).']
+[problem.work]
+en = "Find the crossings, then integrate top less bottom between them."
+
+[[problem]]
+id = "touch"
+level = "challenge"
+form = "cases"
+answer = '-6, 6'
+check = 'return P(1, 0, -given.four * given.c).roots();'
+cross_check = '''
+// Try each whole k, and keep the ones for which the zero in the middle is counted twice.
+var found = [];
+for (var k = -known(20); k <= known(20); k++) {
+  if (P(1, -k, given.c).multiplicity(F(k, known(2))) === known(2)) { found.push(k); }
+}
+return found;
+'''
+[problem.given]
+c = 9
+four = 4
+[problem.text]
+en = 'For which values of k does \(x^2 - kx + {given.c}\) have one zero of multiplicity 2? Use the fact that \(b^2 - {given.four}ac\) is then zero.'
+[problem.hints]
+en = ["A zero of multiplicity 2 means the two roots of the quadratic are the same.", "When is the number under the root in the quadratic formula zero?", "Solve k^2 - 36 = 0."]
+[problem.solution]
+en = ['The two roots are the same when \(k^2 - 4 \cdot 9 = 0\).', 'So \(k^2 = 36\), and k is {}.']
+[problem.work]
+en = "Set the discriminant to zero and solve for k."

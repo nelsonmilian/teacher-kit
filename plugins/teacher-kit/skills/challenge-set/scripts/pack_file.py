@@ -36,7 +36,8 @@ CHECK_NAMES = ("F", "range", "sum", "P", "root", "PI", "I", "Complex", "log", "r
                # standard methods
                "Data", "factorial", "choose", "arrange", "binomial", "normal", "tDist", "chiSquare", "fDist", "floor", "ceil",
                "mod", "Math", "solve", "corners", "area", "greatest", "least", "zero", "zeros", "integral", "minimum", "maximum",
-               "derivative", "Network", "Schedule", "packed", "apportion", "Election", "power",
+               "derivative", "limit", "asymptotes", "holes", "nthTerm", "sigma",
+               "Network", "Schedule", "packed", "apportion", "Election", "power",
                "words", "ordinal", "number", "roman", "scientific", "show", "tex",
                "figure", "given", "keep", "known")
 # Every field a pack, a problem and the worked example can have. Any other name is refused: see unknown_fields.

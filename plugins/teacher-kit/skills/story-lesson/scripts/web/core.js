@@ -22,12 +22,16 @@
   function big(x) {
     if (typeof x === "bigint") { return x; }
     if (typeof x === "number") {
-      if (!Number.isInteger(x)) { throw new Error(x + " is not a whole number. Use F(top, bottom) for a fraction."); }
+      if (!Number.isInteger(x)) {
+        throw new Error(x + " is not a whole number. Use F(top, bottom) for a fraction." +
+          (/^-?\d+\.\d{1,6}$/.test(String(x)) ? ' A decimal goes in quotes, F("' + x + '"), and so does one in a given: rate = "' + x + '".' : ""));
+      }
       if (!Number.isSafeInteger(x)) { throw new Error(tooLarge(x)); }
       return BigInt(x);
     }
     if (typeof x === "string" && /^-?\d+$/.test(x.trim())) { return BigInt(x.trim()); }
     if (x instanceof Complex) { throw new Error(x + " is a complex number, and a real one goes here. Take a part of it: z.re(), z.im() or z.abs()."); }
+    if (x instanceof Factorial) { throw new Error(x + " cannot be multiplied out while it has a letter in it. Divide it by another factorial first: factorial(n).div(factorial(n.sub(2))) is n^2 - n. Then multiply what that gives."); }
     throw new Error("Cannot make a number from " + String(x) + ".");
   }
   function gcd(a, b) { a = a < 0n ? -a : a; b = b < 0n ? -b : b; while (b) { var t = a % b; a = b; b = t; } return a; }
@@ -1046,8 +1050,10 @@
     if (by.n === 0n) { throw new Error("divides by zero"); }
     return this.mul(F(by.d, by.n));
   };
+  // A power below zero is one over it: P("x").pow(-3) is 1/x^3.
   Poly.prototype.pow = function (power) {
-    if (!Number.isInteger(power) || power < 0 || power > 20) { throw new Error("pow takes a whole number from 0 to 20."); }
+    if (!Number.isInteger(power) || power < -20 || power > 20) { throw new Error("pow takes a whole number from -20 to 20."); }
+    if (power < 0) { return quotientOf(polyOf(1), this.pow(-power)); }
     var out = polyOf(1);
     for (var i = 0; i < power; i++) { out = out.mul(this); }
     return out;
@@ -1061,7 +1067,9 @@
     return Object.keys(seen).sort();
   };
   Poly.prototype.degree = function () { return Math.max.apply(null, [0].concat(termsOf(this).map(degreeOf))); };
-  // Its value: .at(3) for a polynomial in one letter, .at({ a: 2, b: 5 }) for one in several.
+  // Its value: .at(3) for a polynomial in one letter, .at({ a: 2, b: 5 }) for one in several. A letter that is given
+  // no value stays as it is, so .at({ h: 0 }) leaves what is in x, and a letter can be given an expression:
+  // .at({ x: P("x").add(P("h")) }).
   Poly.prototype.at = function (values) {
     var letters = this.letters();
     if (typeof values !== "object" || values === null || isNumber(values) || values instanceof Complex) {
@@ -1076,8 +1084,8 @@
     termsOf(this).forEach(function (term) {
       var value = term[0];
       Object.keys(term[1]).forEach(function (letter) {
-        if (values[letter] === undefined) { throw new Error("No value was given for " + letter + "."); }
-        for (var i = 0; i < term[1][letter]; i++) { value = value.mul(values[letter]); }
+        var into = has(values, letter) && values[letter] !== undefined ? values[letter] : lettered(letter);
+        for (var i = 0; i < term[1][letter]; i++) { value = value.mul(into); }
       });
       total = total.add(value);
     });
@@ -1109,16 +1117,28 @@
       return 0;
     });
   }
-  Poly.prototype.tex = function () {
+  // p.tex("decimal") writes each number in front as a decimal where it has one that ends: 2.5x + 10.
+  Poly.prototype.tex = function (form) {
     var terms = termsInOrder(this);
     if (!terms.length) { return "0"; }
+    function ends(value) { var d = value.d; while (d % 2n === 0n) { d /= 2n; } while (d % 5n === 0n) { d /= 5n; } return d === 1n; }
     return terms.map(function (term, i) {
       var word = Object.keys(term[1]).sort().map(function (letter) { return powerTex(letter, term[1][letter]); }).join("");
-      var size = sizeTex(term[0]), below = term[0].n < 0n;
+      var size = form === "decimal" && term[0].d !== 1n && ends(term[0]) ? decimalText(term[0].abs ? term[0].abs() : (term[0].n < 0n ? term[0].neg() : term[0])) : sizeTex(term[0]), below = term[0].n < 0n;
       return (i ? (below ? " - " : " + ") : (below ? "-" : "")) + (word ? (size === "1" ? "" : size) + word : size);
     }).join("");
   };
-  Poly.prototype.toString = Poly.prototype.tex;
+  Poly.prototype.toString = function () { return this.tex(); };
+  // A polynomial with a letter in it is no one number, so plain arithmetic on it is refused where it used to go on
+  // with nothing: "for (k = 1; k <= n; k++)" ran no times and handed back 1 for n!. Joined to text it is written out.
+  function lettersOnly(hint) {
+    if (hint === "number" && (this instanceof Rational || this.letters().length)) {
+      throw new Error(this + " has a letter in it, so *, -, / and < cannot work with it, and a loop cannot count up to it. " +
+        "Use .add(), .sub(), .mul(), .div() and .at(), and factorial(n) for n!.");
+    }
+    return this.toString();
+  }
+  if (typeof Symbol !== "undefined" && Symbol.toPrimitive) { Poly.prototype[Symbol.toPrimitive] = lettersOnly; }
 
   function absolute(x) { return x < 0n ? -x : x; }
   function divisors(n) {
@@ -1179,19 +1199,33 @@
   // P(2, 0, -8).factored() is 2(x + 2)(x - 2), so an answer left as 2(x^2 - 4) does not match.
   function Factored(front, factors, letter) { this.front = front; this.factors = factors; this.letter = letter; }   // factors: [[whole coefficients, power]]
   Poly.prototype.factored = function () {
-    var prim = primitive(this, "factor"), pieces = split(prim.whole), factors = [];
-    if (pieces.letter) { factors.push([[0n, 1n], pieces.letter]); }
-    pieces.linear.sort(function (a, b) { return F(a[0], a[1]).cmp(F(b[0], b[1])); });
-    pieces.linear.forEach(function (found) {
-      var last = factors[factors.length - 1];
-      if (last && last[0].length === 2 && last[0][0] === -found[0] && last[0][1] === found[1]) { last[1] += 1; } else { factors.push([[-found[0], found[1]], 1]); }
+    var prim = primitive(this, "factor"), letter = prim.letter, factors = [], product = polyOf(1);
+    if (prim.whole.length === 1) { return new Factored(prim.front.mul(F(prim.whole[0])), [], letter); }
+    // A factor that repeats is found with its power, whatever it is: (x^2 + 1)^2 as well as (x - 2)^2.
+    repeatsIn(this).forEach(function (pair) {
+      var pieces = split(primitive(pair[0], "factor").whole);
+      if (pieces.letter) { factors.push([[0n, 1n], pieces.letter * pair[1]]); }
+      pieces.linear.forEach(function (found) { factors.push([[-found[0], found[1]], pair[1]]); });
+      // With no root that is a fraction, what is left cannot be factored if its degree is 2 or 3. Past that it might be.
+      if (pieces.left.length > 4) {
+        throw new Error("Cannot be sure this is factored completely: what is left has degree " + (pieces.left.length - 1) + " and no root that is a fraction.");
+      }
+      if (pieces.left.length > 1) { factors.push([pieces.left, pair[1]]); }
     });
-    // With no root that is a fraction, what is left cannot be factored if its degree is 2 or 3. Past that it might be.
-    if (pieces.left.length > 4) {
-      throw new Error("Cannot be sure this is factored completely: what is left has degree " + (pieces.left.length - 1) + " and no root that is a fraction.");
-    }
-    if (pieces.left.length > 1) { factors.push([pieces.left, 1]); }
-    return new Factored(pieces.left.length === 1 ? prim.front.mul(F(pieces.left[0])) : prim.front, factors, prim.letter);
+    // The letter itself, then each factor with a root from least to greatest, then what cannot be factored.
+    function rank(factor) { return factor[0].length > 2 ? 2 : factor[0][0] === 0n ? 0 : 1; }
+    factors.sort(function (a, b) {
+      if (rank(a) !== rank(b)) { return rank(a) - rank(b); }
+      if (rank(a) === 1) { return F(-a[0][0], a[0][1]).cmp(F(-b[0][0], b[0][1])); }
+      if (a[0].length !== b[0].length) { return a[0].length - b[0].length; }
+      for (var i = a[0].length - 1; i >= 0; i--) { if (a[0][i] !== b[0][i]) { return a[0][i] < b[0][i] ? -1 : 1; } }
+      return 0;
+    });
+    factors.forEach(function (factor) { product = product.mul(polyIn(factor[0].map(function (c) { return F(c); }), letter).pow(factor[1])); });
+    // The number in front is whatever makes the factors come to the polynomial, and they are multiplied back to see that they do.
+    var front = this.leading().div(product.leading());
+    if (!product.mul(front).eq(this)) { throw new Error("Could not factor this."); }
+    return new Factored(front, factors, letter);
   };
   Factored.prototype.tex = function () {
     var letter = this.letter, front = this.front, nothing = front.d === 1n && front.n === 1n;
@@ -1212,29 +1246,30 @@
   // Every root there is, the complex ones too: P(1, -2, 5).complexRoots() is 1 − 2i and 1 + 2i.
   Poly.prototype.complexRoots = function () { return rootsOf(this, true); };
   function rootsOf(poly, complex) {
-    var prim = primitive(poly, "find the roots of"), pieces = split(prim.whole), found = [], pairs = [];
+    var prim = primitive(poly, "find the roots of"), found = [], pairs = [];
     if (prim.whole.length === 1) { throw new Error("A number alone has no roots to find."); }
-    if (pieces.letter) { found.push(F(0)); }
-    pieces.linear.forEach(function (pair) {
-      var value = F(pair[0], pair[1]);
-      if (!found.some(function (other) { return other.eq(value); })) { found.push(value); }
-    });
-    var left = pieces.left;
-    if (left.length > 3) {
-      throw new Error("Cannot find these roots exactly: what is left has degree " + (left.length - 1) + " and no root that is a fraction.");
-    }
-    if (left.length === 3) {
-      var inside = left[1] * left[1] - 4n * left[2] * left[0];
-      var middle = F(-left[1]), twice = F(2n * left[2]);
-      if (inside > 0n) {
-        var root = rootOf(F(inside));
-        found.push(middle.sub(root).div(twice), middle.add(root).div(twice));
-      } else if (complex) {
-        // Below zero under the root: the two roots are a − bi and a + bi.
-        var beside = rootOf(F(-inside)).div(twice), size = signOfReal(beside) < 0 ? beside.neg() : beside;
-        pairs.push(new Complex(middle.div(twice), size.neg()), new Complex(middle.div(twice), size));
+    // A root that repeats is found once. The polynomial is taken apart by how often its factors repeat, which also
+    // parts factors that could not be told apart together: (x^2 + 3)(x^2 − 2)^2 is two quadratics.
+    repeatsIn(poly).forEach(function (pair) {
+      var pieces = split(primitive(pair[0], "find the roots of").whole), left = pieces.left;
+      if (pieces.letter) { found.push(F(0)); }
+      pieces.linear.forEach(function (one) { found.push(F(one[0], one[1])); });
+      if (left.length > 3) {
+        throw new Error("Cannot find these roots exactly: what is left has degree " + (left.length - 1) + " and no root that is a fraction.");
       }
-    }
+      if (left.length === 3) {
+        var inside = left[1] * left[1] - 4n * left[2] * left[0];
+        var middle = F(-left[1]), twice = F(2n * left[2]);
+        if (inside > 0n) {
+          var root = rootOf(F(inside));
+          found.push(middle.sub(root).div(twice), middle.add(root).div(twice));
+        } else if (complex) {
+          // Below zero under the root: the two roots are a − bi and a + bi.
+          var beside = rootOf(F(-inside)).div(twice), size = signOfReal(beside) < 0 ? beside.neg() : beside;
+          pairs.push(new Complex(middle.div(twice), size.neg()), new Complex(middle.div(twice), size));
+        }
+      }
+    });
     return found.sort(function (a, b) { return a.cmp(b); }).concat(pairs);
   }
 
@@ -1382,12 +1417,14 @@
     return this.above.at(values).div(bottom);
   };
   // Its derivative in its one letter, by the quotient rule, in lowest terms.
-  Rational.prototype.derivative = function () {
+  Rational.prototype.derivative = function (letter) {
     var letters = this.letters();
-    if (letters.length > 1) { throw new Error("Cannot take the derivative of an expression in " + letters.join(" and ") + ": that takes one letter."); }
-    return quotientOf(this.above.derivative().mul(this.below).sub(this.above.mul(this.below.derivative())), this.below.mul(this.below));
+    if (letter === undefined && letters.length > 1) { throw new Error("This has the letters " + letters.join(" and ") + ': say which one to take the derivative in, as .derivative("' + letters[0] + '").'); }
+    var name = letter === undefined ? letters[0] : letterName(letter);
+    return quotientOf(this.above.derivative(name).mul(this.below).sub(this.above.mul(this.below.derivative(name))), this.below.mul(this.below));
   };
   Rational.prototype.tex = function () { return "\\frac{" + this.above.tex() + "}{" + this.below.tex() + "}"; };
+  if (typeof Symbol !== "undefined" && Symbol.toPrimitive) { Rational.prototype[Symbol.toPrimitive] = lettersOnly; }
 
   // A whole number as it is written, at least so large if that is given.
   function wholeNode(node, least) { return node.t === "num" && !node.decimal && node.v.d === 1n && (least === undefined || node.v.n >= least); }
@@ -1434,6 +1471,520 @@
     }
     // Over a number alone, it may be written as a polynomial is: \frac{1}{2}x - \frac{1}{2} for \frac{x - 1}{2}.
     return !this.below.letters().length && sameOne(text, this.above.div(this.below));
+  };
+
+  /* ---------- what is done with a polynomial: its parts, dividing, repeated roots, turning points, limits ---------- */
+
+  // Whether an exact value is zero.
+  function nothing(value) { return value instanceof F ? value.n === 0n : value.eq(F(0)); }
+  // A polynomial with no letter left in it is its number.
+  function lowered(p) { return p.letters().length ? p : p.constant(); }
+  function polyIn(list, letter) {
+    return polyFrom(list.map(function (c, power) { var powers = {}; if (power) { powers[letter] = power; } return [c || F(0), powers]; }));
+  }
+
+  // --- its parts ---
+
+  // P(4, 0, -2, 7) has degree() 3, leading() 4, constant() 7, coef(1) -2 and termCount() 3, and its name() is
+  // "cubic trinomial". With several letters, degree("x") is the highest power of x alone.
+  var wholeDegree = Poly.prototype.degree;
+  Poly.prototype.degree = function (letter) {
+    if (letter === undefined) { return wholeDegree.call(this); }
+    var name = letterName(letter);
+    return termsOf(this).reduce(function (most, term) { return Math.max(most, term[1][name] || 0); }, 0);
+  };
+  Poly.prototype.leading = function () {
+    var all = coefficients(this, "read the leading coefficient of");
+    return all.length ? all[all.length - 1] : F(0);
+  };
+  Poly.prototype.constant = function () { return has(this.terms, "") ? this.terms[""][0] : F(0); };
+  Poly.prototype.termCount = function () { return termsOf(this).length; };
+  var DEGREE_NAMES = { en: ["constant", "linear", "quadratic", "cubic", "quartic", "quintic"], es: ["constante", "lineal", "cuadrático", "cúbico", "cuártico", "quíntico"] };
+  var TERM_NAMES = { en: ["", "monomial", "binomial", "trinomial"], es: ["", "monomio", "binomio", "trinomio"] };
+  // Its name by degree and by how many terms it has: "cubic trinomial", and in Spanish, name("es"), "trinomio cúbico".
+  Poly.prototype.name = function (language) {
+    var lang = language === undefined ? "en" : language, degree = this.degree(), count = termsOf(this).length;
+    if (!has(DEGREE_NAMES, lang)) { throw new Error('name takes "en" or "es": P(4, 0, -2, 7).name("es").'); }
+    if (!count) { throw new Error("0 has no degree, so it has no name of this kind."); }
+    var terms = TERM_NAMES[lang][count] || (lang === "es" ? "polinomio" : "polynomial"), by = DEGREE_NAMES[lang][degree];
+    if (lang === "es") { return terms + " " + (by || "de grado " + degree); }
+    return by ? by + " " + terms : terms + " of degree " + degree;
+  };
+
+  // --- dividing one by another, with what is left ---
+
+  // Long division in the one letter the two share: what goes in, and what is left, of lower degree than the divisor.
+  function divisionOf(p, by, doing) {
+    by = polyOf(by);
+    var letters = p.letters().concat(by.letters()).filter(function (name, i, all) { return all.indexOf(name) === i; }).sort();
+    if (letters.length > 1) {
+      throw new Error("Cannot " + doing + " with a remainder in " + letters.join(" and ") + ": that takes one letter. Where one goes into the other exactly, .div() divides in any number of letters.");
+    }
+    if (!termsOf(by).length) { throw new Error("divides by zero"); }
+    var letter = letters[0] || "x", left = coefficients(p, doing).slice(), under = coefficients(by, doing), out = [];
+    while (left.length >= under.length) {
+      var times = left[left.length - 1].div(under[under.length - 1]), shift = left.length - under.length;
+      out[shift] = times;
+      for (var i = 0; i < under.length; i++) { left[shift + i] = left[shift + i].sub(times.mul(under[i])); }
+      left.pop();
+    }
+    return { quotient: polyIn(out, letter), remainder: polyIn(left, letter), by: by };
+  }
+  // P(1, 0, -1, -1).quotient(P(1, -2)) is x^2 + 2x + 3 and .remainder(P(1, -2)) is 5.
+  Poly.prototype.quotient = function (by) { return lowered(divisionOf(this, by, "divide").quotient); };
+  Poly.prototype.remainder = function (by) { return lowered(divisionOf(this, by, "divide").remainder); };
+  // What is left over the divisor, in whole numbers, with the bottom's first term above zero.
+  function properParts(remainder, by) {
+    var front = wholeScale(by).div(wholeScale(remainder));
+    var top = remainder.mul(wholeScale(remainder)).mul(F(front.n)), bottom = by.mul(wholeScale(by)).mul(F(front.d));
+    if (termsInOrder(bottom)[0][0].n < 0n) { top = top.neg(); bottom = bottom.neg(); }
+    return { top: top, bottom: bottom };
+  }
+  // The whole of a division written out, as long division leaves it: the quotient, and then what is left over the
+  // divisor. P(1, 0, -1, -1).dividedBy(P(1, -2)) is x^2 + 2x + 3 + \frac{5}{x - 2}. Where nothing is left it is the
+  // quotient alone, and where nothing goes in it is the fraction alone.
+  function Divided(quotient, remainder, by) { this.quotient = quotient; this.remainder = remainder; this.by = by; }
+  kind(Divided, true);
+  Poly.prototype.dividedBy = function (by) {
+    var parts = divisionOf(this, by, "divide");
+    if (!termsOf(parts.remainder).length) { return lowered(parts.quotient); }
+    if (!termsOf(parts.quotient).length) { return this.div(by); }
+    return new Divided(parts.quotient, parts.remainder, parts.by);
+  };
+  Divided.prototype.tex = function () {
+    var parts = properParts(this.remainder, this.by), below = termsInOrder(parts.top)[0][0].n < 0n;
+    return this.quotient.tex() + (below ? " - " : " + ") + "\\frac{" + (below ? parts.top.neg() : parts.top).tex() + "}{" + parts.bottom.tex() + "}";
+  };
+  // A stated one is the same when it comes to the same thing and is written the same way: the quotient's terms, in
+  // any order, and one fraction whose top is of lower degree than its bottom. x^2 + 2x + 3 + \frac{5}{x - 2} is, and
+  // so is x^2 + 2x + 3 R 5. \frac{x^3 - x - 1}{x - 2} and x^2 + 2x + \frac{3x - 1}{x - 2} are not.
+  Divided.prototype.matches = function (text) {
+    var said = /^(.*?\S)\s*,?\s+(?:\\text\s*\{\s*)?(?:R|remainder|residuo)(?![A-Za-z])\s*\}?\s*:?\s*(\S.*)$/.exec(String(text).trim());
+    if (said && this.quotient.letters().concat(this.by.letters()).indexOf("R") < 0) {
+      return samePoly(said[1], this.quotient) && samePoly(said[2], this.remainder);
+    }
+    var tree, stated, self = this;
+    try { tree = readMath(text); stated = ratioOf(tree); } catch (error) { return false; }
+    if (!stated.n.mul(this.by).eq(this.quotient.mul(this.by).add(this.remainder).mul(stated.d))) { return false; }
+    var plain = 0, fractions = [];
+    var fine = addedWith(tree, 1, []).every(function (part) {
+      var node = part.node, under;
+      try { under = node.t === "/" ? ratioOf(node.b) : null; } catch (error) { return false; }
+      if (under && under.n.letters().length) { fractions.push(node); return true; }
+      plain += 1;
+      return termOf(node) !== null;
+    });
+    if (!fine || fractions.length !== 1 || plain !== termsOf(this.quotient).length) { return false; }
+    var top, bottom;
+    try { top = ratioOf(fractions[0].a); bottom = ratioOf(fractions[0].b); } catch (error) { return false; }
+    if (!writtenSimply(fractions[0].a) || !writtenSimply(fractions[0].b) || top.n.degree() >= bottom.n.degree()) { return false; }
+    // Over the divisor itself, or over what is left of it when the fraction is put in lowest terms.
+    var lowest = quotientOf(this.remainder, this.by);
+    return proportional(bottom.n, self.by) || (lowest instanceof Rational && proportional(bottom.n, lowest.below));
+  };
+
+  // --- roots that repeat ---
+
+  // A polynomial in one letter as parts that have no repeated root, each with how often it is repeated:
+  // x^3 − 3x^2 + 4 is x + 1 once and x − 2 twice. They are found from what it shares with its derivative.
+  function repeatsIn(p) {
+    var slope = p.derivative(), shared = commonFactor(p, slope), out = [];
+    if (!shared.letters().length) { return [[p, 1]]; }
+    var b = dividedBy(p, shared), c = dividedBy(slope, shared), d = c.sub(b.derivative());
+    for (var i = 1; b.letters().length; i++) {
+      var a = commonFactor(b, d);
+      if (a.letters().length) { out.push([a, i]); }
+      b = dividedBy(b, a);
+      c = dividedBy(d, a);
+      d = c.sub(b.derivative());
+    }
+    return out;
+  }
+  // How often a number is a root: P(1, -3, 0, 4).multiplicity(2) is 2, and 0 for a number that is no root. The
+  // polynomial and its derivatives are tried there one after another, so a root with a square root in it is counted too.
+  Poly.prototype.multiplicity = function (at) {
+    var value = at instanceof Complex ? at : exactOf(at, "multiplicity"), p = this;
+    coefficients(p, "count a root of");
+    if (!termsOf(p).length) { throw new Error("0 is zero everywhere, so no root of it can be counted."); }
+    for (var times = 0; nothing(complexParts(p.at(value)).imag) && nothing(complexParts(p.at(value)).real); times++) { p = p.derivative(); }
+    return times;
+  };
+
+  // --- where it turns ---
+
+  // The sign of an exact number: -1, 0 or 1.
+  function signAt(value) { return value instanceof F ? signOf(value) : value.sign(); }
+  // Where a polynomial in one letter turns, exactly: turningPoints() are its peaks and valleys as points from left to
+  // right, maxima() the peaks, minima() the valleys, and inflections() where it stops bending one way and bends the
+  // other. A flat place it passes straight through, as x^3 has at 0, is not a turning point.
+  function turnsOf(p, order, doing) {
+    var slope = p;
+    coefficients(p, doing);
+    for (var i = 0; i < order; i++) { slope = slope.derivative(); }
+    if (!slope.letters().length) { return []; }
+    return slope.roots().map(function (at) {
+      var times = slope.multiplicity(at), next = slope;
+      for (var i = 0; i < times; i++) { next = next.derivative(); }
+      // An even count means it touches zero and goes back: no change of sign there.
+      return times % 2 ? { at: at, sign: signAt(next.at(at)), point: new Tuple([at, p.at(at)], false) } : null;
+    }).filter(function (found) { return found; });
+  }
+  function pointsOf(found) { return found.map(function (one) { return one.point; }); }
+  Poly.prototype.turningPoints = function () { return pointsOf(turnsOf(this, 1, "find the turning points of")); };
+  Poly.prototype.maxima = function () { return pointsOf(turnsOf(this, 1, "find the maxima of").filter(function (one) { return one.sign < 0; })); };
+  Poly.prototype.minima = function () { return pointsOf(turnsOf(this, 1, "find the minima of").filter(function (one) { return one.sign > 0; })); };
+  Poly.prototype.inflections = function () { return pointsOf(turnsOf(this, 2, "find the inflection points of")); };
+  // The vertex of a quadratic, as a point, and the quadratic written around it: P(2, -12, 19).vertex() is (3, 1) and
+  // .vertexForm() is 2(x − 3)^2 + 1.
+  function vertexOf(p, doing) {
+    var all = coefficients(p, doing);
+    if (all.length !== 3) { throw new Error(doing.split(" ")[0] === "find" ? "vertex is for a quadratic: degree 2, in one letter." : "vertexForm is for a quadratic: degree 2, in one letter."); }
+    var across = all[1].div(all[2].mul(-2));
+    return { a: all[2], h: across, k: p.at(across), letter: p.letters()[0] };
+  }
+  Poly.prototype.vertex = function () { var found = vertexOf(this, "find the vertex of"); return new Tuple([found.h, found.k], false); };
+  function Vertex(whole, found) { this.whole = whole; this.found = found; }
+  kind(Vertex, true);
+  Poly.prototype.vertexForm = function () { return new Vertex(this, vertexOf(this, "write the vertex form of")); };
+  Vertex.prototype.tex = function () {
+    var found = this.found, tall = found.h.d !== 1n, size = found.a.n < 0n ? found.a.neg() : found.a;
+    var inside = found.letter + (found.h.n === 0n ? "" : (found.h.n > 0n ? " - " : " + ") + sizeTex(found.h));
+    var square = found.h.n === 0n ? inside + "^2" : (tall ? "\\left(" : "(") + inside + (tall ? "\\right)" : ")") + "^2";
+    return (found.a.n < 0n ? "-" : "") + (size.eq(1) ? "" : sizeTex(size)) + square + (found.k.n === 0n ? "" : (found.k.n > 0n ? " + " : " - ") + sizeTex(found.k));
+  };
+  // A stated one is the same when it comes to the same thing and is written as a square and a number: one number
+  // at most times the square of the letter with a number added or taken away, and one number at most beside it.
+  // 2(x - 3)^2 + 1 and 1 + 2(x - 3)^2 are. 2x^2 - 12x + 19 and 2(x^2 - 6x) + 19 are not.
+  Vertex.prototype.matches = function (text) {
+    var tree, stated, letter = this.found.letter, squares = 0, numbers = 0;
+    try { tree = readMath(text); stated = ratioOf(tree); } catch (error) { return false; }
+    if (stated.d.letters().length || !stated.n.eq(this.whole.mul(stated.d))) { return false; }
+    function shifted(node) {
+      if (node.t === "sym") { return node.v === letter; }
+      return (node.t === "+" || node.t === "-") && node.a.t === "sym" && node.a.v === letter && node.b.t === "num" && node.b.v.n > 0n;
+    }
+    var fine = addedWith(tree, 1, []).every(function (part) {
+      var beside = [], square = null;
+      (function factors(node) {
+        if (node.t === "*") { factors(node.a); factors(node.b); } else if (node.t === "^" && node.b.t === "num" && node.b.v.eq(2) && shifted(node.a)) { square = square ? { t: "bad" } : node; } else { beside.push(node); }
+      })(part.node);
+      if (!square) { numbers += 1; return part.node.t === "num" && part.node.v.n !== 0n; }
+      squares += 1;
+      return square.t !== "bad" && beside.length <= 1 && beside.every(function (node) { return node.t === "num" && !(node.v.d === 1n && absolute(node.v.n) === 1n) && node.v.n !== 0n; });
+    });
+    return fine && squares === 1 && numbers === (this.found.k.n === 0n ? 0 : 1);
+  };
+
+  // --- limits, asymptotes and holes ---
+
+  // A limit that is no number: Unbounded(1) is ∞ and Unbounded(-1) is −∞, and NoLimit is "does not exist", in words.
+  function Unbounded(sign) { this.sign = sign; }
+  kind(Unbounded, true);
+  Unbounded.prototype.tex = function () { return this.sign > 0 ? "\\infty" : "-\\infty"; };
+  Unbounded.prototype.matches = function (text) {
+    var said = plainMarks(String(text)).replace(/\s+/g, "");
+    return said === (this.sign > 0 ? "∞" : "-∞") || (this.sign > 0 && said === "+∞");
+  };
+  function NoLimit() {}
+  kind(NoLimit, false);
+  NoLimit.prototype.text = function () { return "does not exist"; };
+  NoLimit.prototype.matches = function (text) {
+    return /^(?:doesnotexist|dne|noexiste)\.?$/.test(String(text).replace(/\\text\s*\{([^{}]*)\}/g, "$1").replace(/\s+/g, "").toLowerCase());
+  };
+  // limit(f, 1) is what a polynomial, or one over another, comes near as x comes near 1, exactly. At a hole it is
+  // the value the hole leaves out, since the fraction is in lowest terms. limit(f, Infinity) and limit(f, -Infinity)
+  // are what it comes near far to the right and far to the left. Where it grows without end the answer is ∞ or −∞,
+  // and where the two sides disagree it "does not exist": limit(f, 1, "+") and limit(f, 1, "-") take one side.
+  function limit(f, at, side) {
+    var said = 'limit takes a polynomial, or one over another, in one letter, and where: limit(P(1, 0, -1).div(P(1, -1)), 1), limit(f, Infinity), limit(f, 2, "+").';
+    if (typeof f === "number" || isNumber(f)) { return exactOf(f, "limit"); }
+    if (!(f instanceof Poly || f instanceof Rational) || at === undefined) { throw new Error(said + " For another kind of function, work in decimals."); }
+    if (side !== undefined && ["+", "-", "right", "left"].indexOf(side) < 0) { throw new Error('limit takes a side as "+" or "-": limit(f, 2, "+") comes from the right.'); }
+    var top = f.top(), bottom = f.bottom();
+    coefficients(top.mul(bottom), "take the limit of");
+    if (at === Infinity || at === -Infinity) {
+      var gap = top.degree() - bottom.degree(), ratio = top.leading().div(bottom.leading());
+      if (side !== undefined) { throw new Error("Far out there is one side only: limit(f, Infinity)."); }
+      if (gap < 0) { return F(0); }
+      if (gap === 0) { return ratio; }
+      return new Unbounded(signOf(ratio) * (at < 0 && gap % 2 ? -1 : 1));
+    }
+    var value = exactOf(at, "limit"), under = bottom.at(value);
+    if (!nothing(under)) { return top.at(value).div(under); }
+    // In lowest terms the top is not zero here, so it grows without end. Its sign just to the right is the top's
+    // sign times the sign of the bottom's first derivative that is not zero, and to the left it turns over for
+    // each odd count.
+    var times = bottom.multiplicity(value), next = bottom;
+    for (var i = 0; i < times; i++) { next = next.derivative(); }
+    var right = signAt(top.at(value)) * signAt(next.at(value)), left = times % 2 ? -right : right;
+    if (side === "+" || side === "right") { return new Unbounded(right); }
+    if (side === "-" || side === "left") { return new Unbounded(left); }
+    return left === right ? new Unbounded(right) : new NoLimit();
+  }
+  // asymptotes(f) are the lines one polynomial over another comes near, as equations: each x = a where its bottom
+  // is zero, and then y = b, or the slanted line y = mx + b, that it follows far out.
+  function asymptotes(f) {
+    if (isNumber(f) || f instanceof Poly) { return []; }
+    if (!(f instanceof Rational)) { throw new Error("asymptotes takes one polynomial over another: asymptotes(P(2, 1).div(P(1, -3)))."); }
+    coefficients(f.above.mul(f.below), "find the asymptotes of");
+    var letter = f.letters()[0], other = letter === "y" ? "x" : "y", gap = f.above.degree() - f.below.degree();
+    var lines = f.below.roots().map(function (at) {
+      if (!(at instanceof F)) { throw new Error("An asymptote at " + at + " is not written as an equation here: asymptotes are kept for bottoms whose roots are fractions."); }
+      return new Equation(lettered(letter), polyOf(at));
+    });
+    if (gap <= 1) { lines.push(new Equation(lettered(other), gap < 0 ? polyOf(0) : divisionOf(f.above, f.below, "divide").quotient)); }
+    return lines;
+  }
+  // holes(top, bottom) are the points a fraction's graph leaves out: where top and bottom are both zero and what is
+  // left after cancelling has a value. holes(P(1, 0, -1), P(1, -1)) is the point (1, 2).
+  function holes(top, bottom) {
+    if (!(top instanceof Poly) || !(bottom instanceof Poly) || !bottom.letters().length) {
+      throw new Error("holes takes the top and the bottom as they are written, before anything cancels: holes(P(1, 0, -1), P(1, -1)).");
+    }
+    coefficients(top.mul(bottom), "find the holes of");
+    var shared = commonFactor(top, bottom), lowest = quotientOf(top, bottom);
+    if (!shared.letters().length) { return []; }
+    return shared.roots().filter(function (at) {
+      return !(lowest instanceof Rational) || !nothing(lowest.below.at(at));
+    }).map(function (at) {
+      return new Tuple([at, lowest instanceof F ? lowest : lowest.at(at)], false);
+    });
+  }
+
+  // --- the rule of a sequence ---
+
+  // nthTerm([2, 10, 30, 68, 130]) is n^3 + n: the polynomial of least degree whose values at n = 1, 2, 3, … are the
+  // terms, found from their differences. nthTerm(terms, 0) starts at n = 0. The terms have to show the rule: one
+  // more of them than a polynomial of that degree needs, so that the last difference is seen to stay the same.
+  function nthTerm(terms, first) {
+    if (!Array.isArray(terms) || terms.length < 3) { throw new Error("nthTerm takes the terms of a sequence, three or more: nthTerm([2, 6, 12, 20])."); }
+    var start = first === undefined ? F(1) : fractionOf(first, "nthTerm"), row = terms.map(function (term) { return fractionOf(term, "nthTerm"); }), firsts = [];
+    while (row.length) {
+      firsts.push(row[0]);
+      row = row.slice(1).map(function (value, i) { return value.sub(row[i]); });
+    }
+    while (firsts.length && firsts[firsts.length - 1].n === 0n) { firsts.pop(); }
+    if (firsts.length > terms.length - 1) {
+      throw new Error("nthTerm: these " + terms.length + " terms do not show a polynomial rule. Any " + terms.length + " numbers fit one of degree " + (terms.length - 1) + ", so the differences have to come out the same at least once: give more terms, or another kind of rule.");
+    }
+    var steps = P("n").sub(start), out = polyOf(0), choose = polyOf(1);
+    firsts.forEach(function (difference, level) {
+      out = out.add(choose.mul(difference));
+      choose = choose.mul(steps.sub(level)).div(level + 1);
+    });
+    return out;
+  }
+
+  // sigma(f, "i", 1, n) is f added up for i from 1 to n, as a formula: sigma(P("i"), "i", 1, P("n")) is
+  // \frac{1}{2}n^2 + \frac{1}{2}n, and with a number at each end it is a number. f is a polynomial in the counting
+  // letter, and the other letters can be anywhere in it, under a fraction too, as n is in the terms of a Riemann sum.
+  // The sum of the kth powers up to m is a polynomial in m of degree k + 1, found here from its own first values.
+  function sigma(f, letter, from, to) {
+    var said = 'sigma takes what is added, its counting letter and the two ends: sigma(P("i").pow(2), "i", 1, P("n")).';
+    if (f === undefined || letter === undefined || from === undefined || to === undefined) { throw new Error(said); }
+    var name = letterName(letter);
+    if (f instanceof Rational) {
+      if (f.below.letters().indexOf(name) >= 0) { throw new Error("sigma adds up a polynomial in " + name + ", and " + f + " has " + name + " under a fraction."); }
+      return quotientOf(polyOf(sigma(f.above, name, from, to)), f.below);
+    }
+    var whole = polyOf(f instanceof Poly ? f : fractionOf(f, "sigma")), parts = [];
+    function end(value, which) {
+      var made = value instanceof Poly ? value : polyOf(fractionOf(value, "sigma"));
+      if (made.letters().indexOf(name) >= 0) { throw new Error("sigma: the " + which + " end cannot have the counting letter " + name + " in it."); }
+      if (!made.letters().length && made.constant().d !== 1n) { throw new Error("sigma counts in whole numbers, and its " + which + " end is " + made + "."); }
+      return made;
+    }
+    var low = end(from, "first"), high = end(to, "last");
+    if (!low.letters().length && !high.letters().length && high.constant().lt(low.constant().sub(1))) { throw new Error("sigma: the last end, " + high + ", is before the first, " + low + "."); }
+    // What multiplies each power of the counting letter.
+    Object.keys(whole.terms).forEach(function (key) {
+      var term = whole.terms[key], powers = {}, k = term[1][name] || 0;
+      Object.keys(term[1]).forEach(function (other) { if (other !== name) { powers[other] = term[1][other]; } });
+      parts[k] = (parts[k] || polyOf(0)).add(polyFrom([[term[0], powers]]));
+    });
+    if (parts.length > 13) { throw new Error("sigma takes powers of " + name + " up to the 12th."); }
+    var total = polyOf(0);
+    for (var k = 0; k < parts.length; k++) {
+      if (!parts[k]) { continue; }
+      var sums = [F(0)];
+      for (var m = 1; m <= k + 2; m++) { sums.push(sums[m - 1].add(F(m).pow(k))); }
+      var upTo = polyOf(nthTerm(sums, 0));
+      total = total.add(parts[k].mul(polyOf(upTo.at({ n: high })).sub(polyOf(upTo.at({ n: low.sub(1) })))));
+    }
+    return lowered(total);
+  }
+
+  // --- factorials with a letter in them ---
+
+  // n(n − 1)(n − 2)…, so many factors, for a polynomial n.
+  function fallingOf(n, count) {
+    var out = polyOf(1);
+    for (var i = 0; i < count; i++) { out = out.mul(n.sub(i)); }
+    return out;
+  }
+  function smallCount(r, doing) {
+    var count = countOf(r, doing);
+    if (count > 40n) { throw new Error(doing + " with a letter takes a count up to 40."); }
+    return Number(count);
+  }
+  // factorial(P("n").add(2)) is (n + 2)!. It is not multiplied out, since it cannot be, and one divides by another:
+  // factorial(n.add(2)).div(factorial(n)) is n^2 + 3n + 2, and factorial(n).div(factorial(n.add(1))) is 1/(n + 1).
+  function Factorial(of) { this.of = of; }
+  ["add", "sub", "mul", "pow", "neg", "at"].forEach(function (name) { Factorial.prototype[name] = function () { big(this); }; });
+  Factorial.prototype.tex = function () { return (termsOf(this.of).length > 1 ? "(" + this.of.tex() + ")" : this.of.tex()) + "!"; };
+  Factorial.prototype.toString = Factorial.prototype.tex;
+  Factorial.prototype.div = function (o) {
+    var said = "Cannot divide " + this + " by " + o + ": a factorial with a letter in it divides by another that is a whole number of steps away, as (n + 2)! and n!.";
+    if (!(o instanceof Factorial)) { throw new Error(said); }
+    var gap = this.of.sub(o.of);
+    if (gap.letters().length || gap.constant().d !== 1n || absolute(gap.constant().n) > 40n) { throw new Error(said); }
+    var steps = Number(gap.constant().n);
+    return steps >= 0 ? lowered(fallingOf(this.of, steps)) : F(1).div(fallingOf(o.of, -steps));
+  };
+
+  // --- a polynomial as it is stated ---
+
+  // What is added and taken away in a tree, each with its sign. A bracket with a minus in front stays whole.
+  function addedWith(node, sign, out) {
+    if (node.t === "+" || node.t === "-") {
+      addedWith(node.a, sign, out);
+      // What is added or taken away carries no sign of its own: 2x + -3 is not written out.
+      var first = node.b;
+      while (first.t === "*" || first.t === "/") { first = first.a; }
+      if (first.t === "neg" || (first.t === "num" && first.v.n < 0n)) { out.push({ node: { t: "unsigned" }, sign: 1 }); } else { addedWith(node.b, node.t === "+" ? sign : -sign, out); }
+    } else if (node.t === "neg" && node.a.t !== "+" && node.a.t !== "-") { addedWith(node.a, -sign, out); } else { out.push({ node: node, sign: sign }); }
+    return out;
+  }
+  // One stated term as its number and its letters, where it is written as one term: one number at most, in front or
+  // as a fraction, and each letter once. 3x^2, \frac{2}{3}x, \frac{2x}{3}, x/2, 0.5ab and x are. 2 \cdot 3x, 1x,
+  // x \cdot x, \frac{4x}{6} and 2(x + 1) are not: null.
+  function termOf(node) {
+    var numbers = [], powers = {}, fine = true, under = null, sign = 1;
+    function factors(node) {
+      if (node.t === "*") { factors(node.a); factors(node.b); return; }
+      // A minus in front is read with the first factor: -xy is (−x)·y.
+      if (node.t === "neg") { sign = -sign; factors(node.a); return; }
+      if (node.t === "num") { numbers.push(node); return; }
+      // A fraction of two whole numbers, in lowest terms, is one number.
+      if (node.t === "/" && wholeNode(node.a) && wholeNode(node.b, 2n)) {
+        if (gcd(absolute(node.a.v.n), node.b.v.n) !== 1n) { fine = false; }
+        numbers.push({ t: "num", v: node.a.v.div(node.b.v), fraction: true });
+        return;
+      }
+      var name = node.t === "sym" ? node.v : node.t === "^" && node.a.t === "sym" && wholeNode(node.b, 2n) && node.b.v.n <= 20n ? node.a.v : null;
+      if (name === null || has(powers, name)) { fine = false; return; }
+      powers[name] = node.t === "sym" ? 1 : Number(node.b.v.n);
+    }
+    if (node.t === "/" && wholeNode(node.b, 2n) && !(wholeNode(node.a))) { under = node.b.v; factors(node.a); } else { factors(node); }
+    var lettersHere = Object.keys(powers).length > 0, number = numbers.length ? numbers[0].v : F(1);
+    if (!fine || numbers.length > 1 || number.n === 0n) { return null; }
+    if (numbers.length && lettersHere && absolute(number.n) === 1n && number.d === 1n) { return null; }
+    // Over a whole number, what is on top is whole and shares nothing with it: \frac{2x}{3}, and not \frac{2x}{4}.
+    if (under !== null && (!lettersHere || number.d !== 1n || numbers.some(function (one) { return one.decimal; }) || gcd(absolute(number.n), under.n) !== 1n)) { return null; }
+    return { c: (under === null ? number : number.div(under)).mul(sign), powers: powers };
+  }
+  // The terms of a stated polynomial where it comes to the worked one and is written out: its terms one by one,
+  // like terms combined, in any order, or all of them over one whole number. 6x - 5, -5 + 6x, \frac{x}{3} + \frac{5}{3},
+  // \frac{1}{3}x + \frac{5}{3}, \frac{x + 5}{3} and 2.5x + 10 are. 2(x - 3)^2 + 1, 2x + 4x and (x + 1)(x + 2) are not: null.
+  function statedTerms(text, worked) {
+    var tree;
+    try { tree = readMath(text); } catch (error) { return null; }
+    return termsInTree(tree, worked);
+  }
+  function termsInTree(tree, worked) {
+    var stated;
+    try { stated = ratioOf(tree); } catch (error) { return null; }
+    if (stated.d.letters().length || !stated.n.eq(worked.mul(stated.d))) { return null; }
+    var count = termsOf(worked).length, inner = tree, sign = 1, terms;
+    while (inner.t === "neg") { inner = inner.a; sign = -sign; }
+    if (inner.t === "/" && wholeNode(inner.b, 2n) && (inner.a.t === "+" || inner.a.t === "-")) {
+      // One fraction over a whole number, with whole numbers on top that do not all share a factor with it.
+      terms = addedWith(inner.a, sign, []).map(function (part) { var term = termOf(part.node); return term && { c: term.c.mul(part.sign), powers: term.powers }; });
+      if (terms.length !== count || terms.some(function (term) { return !term || term.c.d !== 1n; })) { return null; }
+      if (terms.reduce(function (shared, term) { return gcd(shared, absolute(term.c.n)); }, inner.b.v.n) !== 1n) { return null; }
+      return terms.map(function (term) { return { c: term.c.div(inner.b.v), powers: term.powers }; });
+    }
+    terms = addedWith(tree, 1, []).map(function (part) { var term = termOf(part.node); return term && { c: term.c.mul(part.sign), powers: term.powers }; });
+    return terms.length === count && terms.every(function (term) { return term; }) ? terms : null;
+  }
+  function samePoly(text, worked) {
+    if (isNumber(worked)) { return sameOne(text, worked); }
+    if (!worked.letters().length) { return sameOne(text, worked.constant()); }
+    return statedTerms(text, worked) !== null;
+  }
+  // A stated factoring is the same when it comes to the same thing and is written as the same factors: each bracket
+  // one of the factors, once, with its power, its terms in any order and either sign in front, and one number at
+  // most in front of them all. (x - 2)(x + 2), (2 + x)(x - 2) and -(2 - x)(x + 2) are x^2 - 4 factored.
+  // (x - 2)(x - 2) for (x - 2)^2, 2(x^2 - 4) for 2(x - 2)(x + 2), and x^2 - 4 itself are not. A fraction in front
+  // can be written under them all: \frac{n(n - 1)}{2} is \frac{1}{2}n(n - 1).
+  function sameFactored(text, worked) {
+    var tree, stated, letter = worked.letter;
+    if (!worked.factors.length) { return sameOne(text, worked.front); }
+    try { tree = readMath(text); stated = ratioOf(tree); } catch (error) { return false; }
+    var mine = worked.factors.map(function (factor) { return polyIn(factor[0].map(function (c) { return F(c); }), letter); });
+    var whole = mine.reduce(function (product, factor, i) { return product.mul(factor.pow(worked.factors[i][1])); }, polyOf(worked.front));
+    if (stated.d.letters().length || !stated.n.eq(whole.mul(stated.d))) { return false; }
+    var numbers = 0, fine = true, seen = mine.map(function () { return 0; });
+    (function factors(node) {
+      if (node.t === "*") { factors(node.a); factors(node.b); return; }
+      if (node.t === "neg") { factors(node.a); return; }
+      if (node.t === "num") { numbers += 1; if (node.v.d === 1n && absolute(node.v.n) === 1n) { fine = false; } return; }
+      // One whole number under them all, and none beside it: the two together are the number in front.
+      if (node === tree && node.t === "/" && wholeNode(node.b, 2n)) { numbers += 1; factors(node.a); return; }
+      var power = 1, base = node, inside;
+      if (node.t === "^" && wholeNode(node.b, 2n) && node.b.v.n <= 60n) { power = Number(node.b.v.n); base = node.a; }
+      try { inside = ratioOf(base); } catch (error) { fine = false; return; }
+      if (inside.d.letters().length || !inside.d.constant().eq(1)) { fine = false; return; }
+      var at = mine.reduce(function (found, factor, i) { return factor.eq(inside.n) || factor.eq(inside.n.neg()) ? i : found; }, -1);
+      // A bracket is one of the factors with its whole power, written out term by term.
+      if (at < 0 || power !== worked.factors[at][1] || (base.t !== "sym" && termsInTree(base, inside.n) === null)) { fine = false; return; }
+      seen[at] += 1;
+    })(tree);
+    return fine && numbers <= 1 && seen.every(function (count) { return count === 1; });
+  }
+  // .standard() asks for standard form: the terms in the one order they are written here, highest power first.
+  function Standard(whole) { this.whole = whole; }
+  kind(Standard, true);
+  Standard.prototype.tex = function () { return this.whole.tex(); };
+  Standard.prototype.matches = function (text) {
+    var terms = statedTerms(text, this.whole);
+    return terms !== null && terms.map(function (term) { return monomial(term.powers); }).join("|") === termsInOrder(this.whole).map(function (term) { return monomial(term[1]); }).join("|");
+  };
+  Poly.prototype.standard = function () { return this.letters().length ? new Standard(this) : this.constant(); };
+  // .anyForm() takes the answer however it is written, as long as it comes to the same thing: 6(n - 2) + 7 for
+  // 6n - 5. It is for a problem whose words fix the form, or leave it open.
+  function Equal(whole) { this.whole = whole; }
+  kind(Equal, true);
+  Equal.prototype.tex = function () { return this.whole.tex(); };
+  Equal.prototype.matches = function (text) {
+    try {
+      // A number with a root or π in it is told by its value alone: \frac{5}{\sqrt{74}} for \frac{5\sqrt{74}}{74}.
+      if (isNumber(this.whole)) { return nothing(constantOf(readMath(text)).sub(this.whole)); }
+      var stated = ratioOf(readMath(text)), mine = splitOf(this.whole);
+      return stated.n.mul(mine.below).eq(mine.above.mul(stated.d));
+    } catch (error) { return false; }
+  };
+  Poly.prototype.anyForm = Rational.prototype.anyForm = Surd.prototype.anyForm = Exact.prototype.anyForm = function () { return new Equal(this); };
+  // .as(form) hands back a form put together with Sum, Product, Power, Difference and Quotient, once it is seen to
+  // come to this polynomial: P(6, -5).as(Sum(Product(6, Difference("n", 2)), 7)) with n for its letter.
+  Poly.prototype.as = Rational.prototype.as = function (form) {
+    if (!(form instanceof Expr)) { throw new Error('as takes a form put together with Sum, Product, Power, Difference and Quotient: p.as(Sum(Product(6, Difference("n", 2)), 7)).'); }
+    var stated = ratioOf(form.node), mine = splitOf(this);
+    if (!stated.n.mul(mine.below).eq(mine.above.mul(stated.d))) {
+      throw new Error(form + " is not " + this + " written another way: it comes to " + quotientOf(stated.n, stated.d) + ".");
+    }
+    return form;
+  };
+  // Every antiderivative at once: P(3, -4, 5).integral() is x^3 - 2x^2 + 5x + C. The C is stated last, first or
+  // anywhere among the terms, and as C, c, K or k.
+  function Family(whole, name) { this.whole = whole; this.name = name; }
+  kind(Family, true);
+  Family.prototype.tex = function () { return (termsOf(this.whole).length ? this.whole.tex() + " + " : "") + this.name; };
+  Family.prototype.matches = function (text) {
+    var tree, mine = this.whole.letters();
+    try { tree = readMath(text); } catch (error) { return false; }
+    var others = Object.keys(lettersIn(tree, {})).filter(function (name) { return mine.indexOf(name) < 0; });
+    return others.length === 1 && ["C", "c", "K", "k"].indexOf(others[0]) >= 0 && statedTerms(text, this.whole.add(lettered(others[0]))) !== null;
   };
 
   // Several answers at once, such as the two roots of a quadratic. A check gives them as a list, [2, 3], and the
@@ -1676,6 +2227,17 @@
   }
   // A tree written as LaTeX. inside: what it stands in, where that calls for brackets: a product "*", what divides
   // "/", the base of a power "^", what is taken away "-", what is added on "+".
+  // Whether a factor is written next to the one before it with no sign between: one with a letter, π or a root in
+  // it that does not begin with a number.
+  function besideNode(node) {
+    function numberFirst(part) {
+      return part.t === "num" || part.t === "neg" || ((part.t === "*" || part.t === "/" || part.t === "^") && numberFirst(part.a));
+    }
+    function lettered(part) {
+      return part.t === "sym" || part.t === "pi" || part.t === "sqrt" || (!!part.a && lettered(part.a)) || (!!part.b && typeof part.b === "object" && lettered(part.b));
+    }
+    return lettered(node) && !numberFirst(node);
+  }
   function nodeTex(node, inside) {
     var text;
     function wrap(needs) { return needs ? "(" + text + ")" : text; }
@@ -1689,7 +2251,11 @@
       case "neg": text = "-" + nodeTex(node.a, "*"); return wrap(!!inside);
       case "+": text = nodeTex(node.a) + " + " + nodeTex(node.b, "+"); return wrap(!!inside && inside !== "+");
       case "-": text = nodeTex(node.a) + " - " + nodeTex(node.b, "-"); return wrap(!!inside && inside !== "+");
-      case "*": text = nodeTex(node.a, "*") + " \\times " + nodeTex(node.b, "*"); return wrap(inside === "/" || inside === "^");
+      case "*":
+        // A letter or a bracket with a letter in it is written next to what multiplies it: 3(x + 2)^{2} and 2x, where
+        // two numbers keep their sign, 3 \\times 4.
+        text = nodeTex(node.a, "*") + (besideNode(node.b) ? "" : " \\times ") + nodeTex(node.b, "*");
+        return wrap(inside === "/" || inside === "^");
       case "/": text = nodeTex(node.a, "*") + " \\div " + nodeTex(node.b, "/"); return wrap(inside === "/" || inside === "^");
       case "^": text = nodeTex(node.a, "^") + "^{" + nodeTex(node.b) + "}"; return wrap(inside === "^");
       default: throw new Error("cannot write this");
@@ -2205,18 +2771,30 @@
     this.right = sideOf(right);
     // What is left when one side is taken from the other, over one denominator: zero wherever the equation holds.
     this.gap = this.left.n.mul(this.right.d).sub(this.right.n.mul(this.left.d));
-    this.names = this.gap.letters().filter(function (name) { return name.indexOf("(") > 0; });
+    this.names = this.gap.letters().filter(function (name) { return !LETTER.test(name); });
   }
   kind(Equation, true);
-  var CALLED = /^[A-Za-z](?:\^\{-1\})?\(\s*[A-Za-z](?:\s*,\s*[A-Za-z])*\s*\)$/;   // f(x), g(x, y), f^{-1}(x)
+  var CALLED = /^[A-Za-z](?:\^\{-1\}|'{1,3})?\(\s*[A-Za-z](?:\s*,\s*[A-Za-z])*\s*\)$/;   // f(x), g(x, y), f^{-1}(x), f'(x)
+  // A name with a mark on it: y', \hat{y} for a fitted value, \bar{x}, and \frac{dy}{dx}.
+  var MARKED = /^(?:[A-Za-z]'{1,3}|\\(?:hat|bar)\{[A-Za-z]\}|\\frac\{d[A-Za-z]\}\{d[A-Za-z]\}|\\frac\{d\^2[A-Za-z]\}\{d[A-Za-z]\^2\})$/;
+  // Such a name in one spelling, however it is typed: ŷ is \hat{y}, y′ is y', and dy/dx is \frac{dy}{dx}.
+  function nameMarks(text) {
+    return String(text).replace(/\\[dt]frac(?![A-Za-z])/g, "\\frac").replace(/[′’]/g, "'").replace(/″/g, "''")
+      .replace(/ŷ|y\u0302/g, "\\hat{y}").replace(/x\u0304/g, "\\bar{x}")
+      .replace(/(^|[^A-Za-z\\{])d([A-Za-z])\s*\/\s*d([A-Za-z])(?![A-Za-z])/g, "$1\\frac{d$2}{d$3}");
+  }
   function sideOf(x) {
     var poly;
     if (x instanceof Expr) { var ratio = ratioOf(x.node); return { n: ratio.n, d: ratio.d, tex: x.tex() }; }
     if (x instanceof Rational) { return { n: x.above, d: x.below, tex: x.tex() }; }
-    if (x instanceof Poly) { poly = x; } else if (typeof x === "string" && CALLED.test(x.trim())) { poly = lettered(x.replace(/\s+/g, "")); } else if (typeof x === "string" && LETTER.test(x.trim())) { poly = P(x); } else { poly = polyOf(fractionOf(x, "Equation")); }
-    return { n: poly, d: polyOf(1), tex: poly.tex() };
+    if (x instanceof Poly) { poly = x; } else if (typeof x === "string" && (CALLED.test(x.trim()) || MARKED.test(nameMarks(x).replace(/\s+/g, "")))) { poly = lettered(nameMarks(x).replace(/\s+/g, "")); } else if (typeof x === "string" && LETTER.test(x.trim())) { poly = P(x); } else { poly = polyOf(fractionOf(x, "Equation")); }
+    return { n: poly, d: polyOf(1), tex: poly.tex(), poly: poly };
   }
-  Equation.prototype.tex = function () { return this.left.tex + " = " + this.right.tex; };
+  // An equation's numbers are written as decimals with tex("decimal"), as a line of best fit is: y = 5.31x + 56.73.
+  Equation.prototype.tex = function (form) {
+    function side(one) { return form === "decimal" && one.poly ? one.poly.tex("decimal") : one.tex; }
+    return side(this.left) + " = " + side(this.right);
+  };
   function proportional(a, b) {
     var mine = Object.keys(a.terms).sort(), theirs = Object.keys(b.terms).sort();
     if (!mine.length || mine.length !== theirs.length || mine.join("|") !== theirs.join("|")) { return false; }
@@ -2224,7 +2802,7 @@
     return mine.every(function (key) { return a.terms[key][0].eq(b.terms[key][0].mul(times)); });
   }
   Equation.prototype.matches = function (text) {
-    var sides = plainMarks(text).split("=");
+    var sides = plainMarks(this.names.length ? nameMarks(text) : text).split("=");
     if (sides.length !== 2) { return false; }
     try {
       var left = ratioOf(readMath(sides[0], this.names)), right = ratioOf(readMath(sides[1], this.names));
@@ -3310,13 +3888,21 @@
   // factorial(5) is 120. arrange(5, 2) is 20, the ways to put 2 of 5 things in order, and choose(5, 2) is 10, the
   // ways to pick 2 of 5 when order does not count. Each is exact however large it is.
   function falling(n, r) { var out = 1n; for (var i = 0n; i < r; i++) { out *= n - i; } return out; }
-  function factorial(n) { n = countOf(n, "factorial"); return F(falling(n, n)); }
+  // With a letter for n they are polynomials: choose(P("n"), 2) is n(n − 1)/2, and arrange(P("n"), 2) is n(n − 1).
+  function withLetter(n) { return n instanceof Poly && n.letters().length > 0; }
+  function factorial(n) {
+    if (withLetter(n)) { return new Factorial(n); }
+    n = countOf(n instanceof Poly ? n.constant() : n, "factorial");
+    return F(falling(n, n));
+  }
   function arrange(n, r) {
+    if (withLetter(n)) { return fallingOf(n, smallCount(r, "arrange")); }
     n = countOf(n, "arrange"); r = countOf(r, "arrange");
     if (r > n) { throw new Error("arrange(" + n + ", " + r + "): there are only " + n + " things to arrange."); }
     return F(falling(n, r));
   }
   function choose(n, r) {
+    if (withLetter(n)) { var picked = smallCount(r, "choose"); return fallingOf(n, picked).div(F(falling(BigInt(picked), BigInt(picked)))); }
     n = countOf(n, "choose"); r = countOf(r, "choose");
     if (r > n) { throw new Error("choose(" + n + ", " + r + "): there are only " + n + " things to choose from."); }
     return F(falling(n, r), falling(r, r));
@@ -3687,16 +4273,37 @@
   }
   // A polynomial's own derivative and antiderivative are exact: P(1, 0, -3).derivative() is 2x, and
   // P(3, 0, 0).integral(0, 2) is 8, the area under 3x² from 0 to 2.
-  Poly.prototype.derivative = function () {
-    var letter = this.letters()[0], all = coefficients(this, "take the derivative of");
-    return polyFrom(all.slice(1).map(function (c, i) { var powers = {}; powers[letter || "x"] = i; return [c.mul(i + 1), powers]; }));
+  // With several letters, say which: .derivative("y") holds the others still. So the slope of a curve F(x, y) = 0
+  // is F.derivative("x").neg().div(F.derivative("y")).
+  function letterFor(p, letter, doing) {
+    var letters = p.letters();
+    if (letter !== undefined) { return letterName(letter); }
+    if (letters.length > 1) { throw new Error("This has the letters " + letters.join(" and ") + ': say which one to ' + doing + ' in, as .derivative("' + letters[0] + '").'); }
+    return letters[0] || "x";
+  }
+  Poly.prototype.derivative = function (letter) {
+    var name = letterFor(this, letter, "take the derivative");
+    return polyFrom(termsOf(this).filter(function (term) { return term[1][name]; }).map(function (term) {
+      var powers = {};
+      Object.keys(term[1]).forEach(function (other) { powers[other] = term[1][other]; });
+      powers[name] -= 1;
+      return [term[0].mul(term[1][name]), powers];
+    }));
   };
-  Poly.prototype.antiderivative = function () {
-    var letter = this.letters()[0] || "x";
-    return polyFrom(coefficients(this, "integrate").map(function (c, i) { var powers = {}; powers[letter] = i + 1; return [c.div(i + 1), powers]; }));
+  Poly.prototype.antiderivative = function (letter) {
+    var name = letterFor(this, letter, "integrate");
+    return polyFrom(termsOf(this).map(function (term) {
+      var powers = {};
+      Object.keys(term[1]).forEach(function (other) { powers[other] = term[1][other]; });
+      powers[name] = (powers[name] || 0) + 1;
+      return [term[0].div(powers[name]), powers];
+    }));
   };
+  // .integral(0, 2) is the area from 0 to 2, and .integral() with no ends is every antiderivative: x^3 + C.
   Poly.prototype.integral = function (low, high) {
     var whole = this.antiderivative();
+    if (low === undefined && high === undefined) { return new Family(whole, whole.letters().indexOf("C") < 0 ? "C" : "K"); }
+    if (low === undefined || high === undefined) { throw new Error("integral takes both ends, as .integral(0, 2), or none for every antiderivative."); }
     return whole.at(exactOf(high, "integral")).sub(whole.at(exactOf(low, "integral")));
   };
 
@@ -4351,6 +4958,11 @@
   }
   // The form the key prints a problem's answer in: what its show_as says, or else the form the pack states it in.
   // So 0.75 stays a decimal, 1 3/4 a mixed number, 40% a percent and $3.50 money.
+  // A polynomial or an equation is written with decimals where the pack states its answer with them: what the check
+  // gives for a stated 2.5x + 10 is said the same way.
+  function decimalsFor(value, problem) {
+    return (value instanceof Poly || value instanceof Equation) && /\d\.\d/.test(String(problem.answer)) ? "decimal" : undefined;
+  }
   function formOf(problem) {
     var read, said = problem.show_as;
     try { read = (readNumber(problem.answer) || {}).form; } catch (error) { read = undefined; }
@@ -4386,6 +4998,8 @@
       throw new Error("show_as is '" + form + "'. Use one of: " + SHOW_AS.join(", ") + ".");
     }
     if (typeof value === "string") { return value; }
+    // A polynomial or an equation writes its numbers as decimals when asked to.
+    if (form === "decimal" && (value instanceof Poly || value instanceof Equation)) { return value.tex("decimal"); }
     // Math writes itself one way only, as LaTeX, and so does a list of answers. An answer in words writes its words.
     if (isMath(value) || value instanceof List || value instanceof Answer) { return String(value); }
     var sign = value.n < 0n ? "-" : "", top = value.n < 0n ? -value.n : value.n, bottom = value.d;
@@ -4422,6 +5036,7 @@
   function tex(value, form) {
     // An answer the pack states as math is LaTeX already.
     if (typeof value === "string") { return form === "math" ? mathText(value) : "\\text{" + escapeTex(value) + "}"; }
+    if (form === "decimal" && (value instanceof Poly || value instanceof Equation)) { return value.tex("decimal"); }
     if (isMath(value) || value instanceof List || value instanceof Answer) { return value.tex(); }
     if (form === "scientific") {
       var sci = sciParts(value);
@@ -4767,6 +5382,7 @@
       normal: normal, tDist: tDist, chiSquare: chiSquare, fDist: fDist,
       floor: floor, ceil: ceil, mod: mod, Math: CheckMath, solve: solve, corners: corners, area: area, greatest: greatest, least: least,
       zero: zero, zeros: zeros, integral: integral, minimum: minimum, maximum: maximum, derivative: derivative,
+      limit: limit, asymptotes: asymptotes, holes: holes, nthTerm: nthTerm, sigma: sigma,
       Network: Network, Schedule: Schedule, packed: packed, apportion: apportion, Election: Election, power: power,
       words: words, ordinal: ordinal, number: number, roman: roman, scientific: scientific, show: showFor, tex: texFor,
       figure: figure === undefined ? null : figure, given: given === undefined || given === null ? null : Object.freeze(given),
@@ -5217,7 +5833,9 @@
     if (worked instanceof Surd || worked instanceof Exact) { return sameNumber(text, worked); }
     if (worked instanceof Complex) { return sameComplex(text, worked); }
     // Math is compared as it is written: the check writes it one way only, simplified, so that is the form the key prints.
-    if (worked instanceof Factored) { return factorKey(text) === factorKey(worked.tex()) || factorKey(mathText(text)) === factorKey(worked.tex()); }
+    if (worked instanceof Factored) { return factorKey(text) === factorKey(worked.tex()) || factorKey(mathText(text)) === factorKey(worked.tex()) || sameFactored(text, worked); }
+    // A polynomial is told by its value, and has to be written out: its terms in any order, like terms combined.
+    if (worked instanceof Poly) { return texKey(text) === texKey(worked.tex()) || mathKey(text) === texKey(worked.tex()) || samePoly(text, worked); }
     if (isMath(worked)) { return texKey(text) === texKey(worked.tex()) || mathKey(text) === texKey(worked.tex()); }
     // What a check hands back as text is text, and is the same as the stated answer only when it reads the same. It
     // is never read as a number: a date written 6/12 is not the fraction 1/2, and is not the date 1/2 either.
@@ -5252,7 +5870,7 @@
     function note(text) { if (notes.indexOf(text) < 0) { notes.push(text); } }
     var form, printable = true;
     // A value in the form the problem prints its answer in, where it fits that form: 25.4, and not 127/5.
-    function said(value) { try { return show(value, form); } catch (error) { return String(value); } }
+    function said(value) { try { return show(value, decimalsFor(value, problem) || form); } catch (error) { return String(value); } }
     try { form = formOf(problem); stated = statedOf(problem).value; } catch (error) { return { id: problem.id, ok: false, notes: [error.message] }; }
     try { show(stated, form); } catch (error) { printable = false; note(error.message); }
     // A percent is held as a fraction of the whole and money in dollars, so a bare number shown as either can print a
@@ -5402,7 +6020,7 @@
       out.notes.push("The trap gives the right answer, " + wrong + ", so this problem cannot show the gap. Change the numbers so the gap leads somewhere else.");
       return;
     }
-    try { out.trap = show(wrong, formOf(problem)); } catch (error) { out.trap = show(wrong); }
+    try { out.trap = show(wrong, decimalsFor(wrong, problem) || formOf(problem)); } catch (error) { out.trap = show(wrong); }
   }
 
   // Every problem, and the worked example at the top of the worksheet, which is checked like the rest.

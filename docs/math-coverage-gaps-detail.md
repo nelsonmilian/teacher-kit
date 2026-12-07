@@ -90,7 +90,7 @@ P and π multiples write coefficients as \\frac; the decimal form is refused. A 
 
 **Benchmarks:** MA.6.AR.1.1, MA.7.AR.1.1, MA.7.GR.1.4, MA.8.AR.3.3, MA.912.DP.2.3, MA.912.DP.2.8, MA.912.FL.3.1
 
-**Since the audit (2026-12-06):** a number with π states its coefficient as a decimal: `18.75\pi` matches and prints as stated. A decimal coefficient of a letter is as the audit found.
+**Since the audit (2026-12-06):** fixed. A number with π states its coefficient as a decimal (`18.75\pi`), and so does a letter: `2.5x + 10` matches and the key prints it as stated. A decimal reaches a polynomial in quotes (`F("2.5")`, a given `rate = "2.50"`), and one typed bare is told so. `keep("line", p, "decimal")` prints a kept polynomial or equation with decimals, and what a check or a gap gives is said in decimals where the pack states them. A line of best fit is `Equation("\\hat{y}", P(rounded(m, 0.01), rounded(b, 0.01)))`, stated `\hat{y} = 5.31x + 56.73`. A model with the letter in a power, y = 119.39(1.50)^x, is G14.
 
 
 ### G33. The constant of integration lands mid-expression
@@ -109,6 +109,8 @@ C is a letter in P, so '+ C' sorts among the terms and '... + 5x + C' is refused
 
 **Benchmarks:** MA.912.C.4.9, MA.912.C.5.1, MA.912.C.5.2
 
+**Since the audit (2026-12-06):** fixed. `.integral()` with no ends is the whole family, stated with `+ C` wherever it is written (`C + 5x - 2x^2 + x^3`, with `c`, `K` or `k` as well) and with a fraction either way (`\dfrac{x^3}{3}` or `\frac{1}{3}x^3`). With no constant it is refused.
+
 ### G04. Negative or fractional exponents on letters, monomial quotients, polynomial ÷ monomial
 
 *Holds in part · most sheets on the topic · 8-12 · found by: grade 8 and high-school number, high-school algebra, high-school calculus, answer forms*
@@ -124,6 +126,8 @@ P takes whole powers 0 to 20 and divides only by numbers, so exponent laws with 
 **Today:** Subtract exponents by hand, build text.
 
 **Benchmarks:** MA.8.AR.1.1, MA.912.NSO.1.2, MA.912.AR.1.4, MA.912.C.2.4, MA.912.C.2.11
+
+**Since the audit (2026-12-06):** fixed for whole powers. `P("x").pow(-3)` is 1/x^3, a quotient of monomials and a polynomial ÷ monomial are `.div()`, and -6/x^4 and dy/dx = -x/y are rational expressions (G03, G53). The answer is stated as one fraction, `.as(Power("x", -3))` asks for `x^{-3}`, and `.anyForm()` takes either. Still open: a fraction as a power of a letter and a letter under a root (x^{1/2}, 3/(2√x)), which go with G11.
 
 ### G23. Equivalent forms of algebraic answers are refused: only expanded or fully factored
 
@@ -141,6 +145,8 @@ Math matches the engine's single form (expanded, rationalized, its term order, f
 
 **Benchmarks:** MA.6.AR.1.1, MA.7.AR.1.1, MA.912.AR.1.7, MA.912.AR.3.4, MA.912.AR.3.5, MA.912.F.3.7, MA.912.NSO.1.4, MA.912.AR.10.1, MA.912.C.2.7
 
+**Since the audit (2026-12-06):** fixed. A polynomial matches with its terms in any order and a fraction either way (`\frac{x + 5}{3}`, `\frac{x}{2}`, rising powers), and a factoring with its brackets in any order (`6x(x^2 + 1)^2` is what `factored()` gives now). `.vertexForm()` is vertex form, ± states two answers as one (part 2), and `.as(form)` asks for a form the check builds with `Sum`, `Product` and `Power`, such as `3 + 4(n - 1)`, `2(x^2 - 4)` or powers of (x - 1), and refuses one that does not come to the polynomial. `.anyForm()` takes any way of writing the same thing, `\frac{5}{\sqrt{74}}` among them. `.standard()` asks for standard form. No helper writes a polynomial in powers of (x - a) by itself: the check builds that form and `.as()` proves it.
+
 ### G53. Derivatives and antiderivatives of polynomials (critical points, extrema, areas, motion)
 
 *Holds in part · most sheets on the topic · high school · found by: high-school algebra, high-school calculus, answer forms*
@@ -156,6 +162,8 @@ P has no derivative, integral or partial derivative; every calculus or turning-p
 **Today:** One-line loop per check.
 
 **Benchmarks:** MA.912.C.2.4, MA.912.C.3.4, MA.912.C.4.6, MA.912.C.5.1, MA.912.AR.6.3, MA.912.AR.6.5
+
+**Since the audit (2026-12-06):** fixed. `.derivative()` takes the letter when there are several (`.derivative("y")`), `.integral()` is every antiderivative with its `+ C` and `.integral(a, b)` the area, and `.turningPoints()`, `.maxima()`, `.minima()` and `.inflections()` are lists of points. One polynomial over another has `.derivative()` too. An implicit slope is stated as a reduced expression: `Equation("dy/dx", f.derivative("x").neg().div(f.derivative("y")))` is dy/dx = -x/y. Functions that are not polynomials or one over another are G10.
 
 ### G54. Limits at a hole, one-sided and infinite limits, slant asymptotes
 
@@ -173,6 +181,8 @@ No rational-function type, gcd or limit helper: 0/0 needs hand L'Hopital (fails 
 
 **Benchmarks:** MA.912.C.1.3, MA.912.C.1.5, MA.912.C.1.6, MA.912.C.1.11
 
+**Since the audit (2026-12-06):** fixed. `limit(f, a)` is exact at a hole, a double root included (the example's limit is 3/2), `limit(f, Infinity)` is the limit far out, and `limit(f, a, "-")` takes one side, with `\infty`, `-\infty` and `does not exist` as answers. `asymptotes(f)` gives the vertical ones and the horizontal or slant one as equations, and `holes(top, bottom)` the points. All of it is for a polynomial or one over another: other functions are G10.
+
 ### G55. Dividing a polynomial by a polynomial (long or synthetic division, remainder)
 
 *Holds in part · most sheets on the topic · high school · found by: high-school algebra, answer forms*
@@ -188,6 +198,8 @@ P.div takes only a number, so quotient and remainder, slant asymptotes and hole 
 **Today:** Hand division per check.
 
 **Benchmarks:** MA.912.AR.1.5, MA.912.AR.1.6, MA.912.AR.6.2, MA.912.AR.8.2
+
+**Since the audit (2026-12-06):** fixed. `p.quotient(d)` and `p.remainder(d)` are the two results of long division in one letter, and `p.dividedBy(d)` is the whole answer as one kind, so the quotient and what is left cannot change places. It is stated `x^2 + 2x + 3 + \frac{5}{x - 2}` or `x^2 + 2x + 3 R 5`, and the undivided fraction is refused. `asymptotes(f)` gives a slant asymptote and `holes(top, bottom)` a hole. Division with a remainder takes one letter; where one polynomial goes into another exactly, `.div()` divides in any number of letters.
 
 ### G11. A letter under a root (√(12x^3), solving A = πr^2 for r)
 
@@ -269,6 +281,8 @@ roots() drops repeats; multiplicity only through the undocumented .factors of fa
 
 **Benchmarks:** MA.912.AR.6.4, MA.912.AR.6.3
 
+**Since the audit (2026-12-06):** fixed. `p.multiplicity(2)` counts a zero, an irrational or complex one too (`multiplicity(root(2))`), and is 0 for a number that is not one. `factored()` writes a factor that repeats with its power, and it and `roots()` now take one of any degree: (x^2 - 2)^2 gives ±√2 and (x^2 + 3)^2 factors, where both were refused. One answer that lists every zero beside its multiplicity is not a kind of its own: ask for the factored form, or for one zero's count.
+
 ### G19. Function expressions with \|x\| or a root of x (transformed parents, inverses of quadratics)
 
 *Holds in part · common · high school · found by: high-school functions and trigonometry*
@@ -300,6 +314,8 @@ No type holds y = -\|x + 2\| + 4 or √(x - 4) + 1; a check only pastes numbers 
 **Today:** Power rule called the definition, or coefficient trick.
 
 **Benchmarks:** MA.912.C.2.2, MA.912.C.2.3, MA.912.C.2.5, MA.912.C.3.8
+
+**Since the audit (2026-12-06):** fixed for polynomials and for one polynomial over another. `f.at({ x: x.add(h) }).sub(f).div(h)` is the difference quotient, divided by h exactly and stated in any order, and `.at({ h: 0 })` after it is the derivative; 1/x goes the same way. A root of x has no type yet: that is G11 and G19.
 
 ### G41. Givens print as written inside expressions (1x + -3)
 
@@ -333,6 +349,8 @@ Works with P but each check carries its own Lagrange or difference algebra.
 
 **Benchmarks:** MA.912.LT.1.2, MA.912.LT.1.1
 
+**Since the audit (2026-12-06):** fixed. `nthTerm([2, 10, 30, 68, 130])` is n^3 + n, from the differences, with the first term at n = 1 or, as `nthTerm(terms, 0)`, at n = 0. It refuses terms that do not show a polynomial rule, since any five numbers fit a polynomial of degree 4: the differences have to come out the same at least once. `sigma(f, "i", 1, n)` adds a polynomial up to n as a formula. A rule with n in a power is G14.
+
 ### G22. Answers in sigma or integral notation, Riemann sums as a formula in n
 
 *Confirmed · occasional · high school · found by: high-school finance, logic and discrete, high-school calculus*
@@ -348,6 +366,8 @@ No sum, integral or limit-expression type and no division by n, so 'write this l
 **Today:** Text, unchecked.
 
 **Benchmarks:** MA.912.C.4.1, MA.912.C.4.2, MA.912.C.4.3, MA.912.LT.1.1
+
+**Since the audit (2026-12-06):** the closed form can be worked out. `sigma(f, "i", 1, n)` adds a polynomial in i up to n as a formula in n, with n anywhere else in the terms, so a Riemann sum is one fraction in n and `limit(sum, Infinity)` is its area (26/3 for the example). An answer that is itself written with Σ or ∫ is still text, as the audit found.
 
 ### A13. Factorials and binomial coefficients of a letter ((n+2)!/n!, C(n,2), ratio-test terms)
 
@@ -365,6 +385,8 @@ There is no factorial for P, so expressions with n! or C(n,k) cannot be simplifi
 
 **Benchmarks:** MA.912.DP.4.9, MA.912.AR.1.10
 
+**Since the audit (2026-12-06):** fixed. `factorial`, `choose` and `arrange` take a polynomial in a letter: `factorial(n.add(2)).div(factorial(n))` is n^2 + 3n + 2, `factorial(n.sub(1)).div(factorial(n.add(1)))` is 1/(n^2 + n), and `choose(n, 2).factored()` is stated `\frac{n(n - 1)}{2}`. A loop that counts up to a letter is refused, where it ran no times and gave 1. In a ratio test the factorials divide this way; a power with n in it, such as 3^n, is G14.
+
 ### A14. Reading parts of a polynomial: degree, leading coefficient, number of terms, a named coefficient
 
 *Holds in part · occasional · 8-12 · found by: critic, other curricula*
@@ -380,6 +402,8 @@ Naming a polynomial (cubic trinomial), its leading coefficient or its constant t
 **Today:** Use the undocumented degree()/coef()/terms, or glue the words, which proves nothing.
 
 **Benchmarks:** MA.912.AR.1.1, MA.912.AR.6.4
+
+**Since the audit (2026-12-06):** fixed. `.degree()` (`.degree("x")` in one letter of several), `.leading()`, `.constant()`, `.coef(1)`, `.termCount()` and `.name()` are in the guide, and `.name()` gives `cubic trinomial` (`.name("es")` in Spanish), so the words come from the polynomial. A check that glues words together by hand still gets past the guard: that is part 10's.
 
 ### A27. Expressions in Greek or subscripted letters (θ, x₁, y₁, b₁, v₀)
 
@@ -416,6 +440,8 @@ After rational roots are removed, factored() and roots() refuse degree 4 or more
 ## 2. Exact numbers beyond a fraction, one square root or π
 
 A root keeps one radical, or π, at a time. There are no complex numbers, no exact trigonometric values, no cube roots that do not come out, and no number with two different irrationals in it.
+
+**Since the audit (2026-12-06):** a factor that repeats is found whatever its degree, so (x^2 + 3)^2 and 6x(x^2 + 1)^2 factor and (x^2 - 2)^2 gives its roots. A part of degree 4 or more with no rational root and no repeat (x^4 + 5x^2 + 4, x^4 + 4), and factoring over the reals, are as the audit found.
 
 ### G06. Complex numbers
 

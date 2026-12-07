@@ -127,6 +127,10 @@ def server(tmp_path_factory):
     (guide / "complex.toml").write_text((ROOT / "tests" / "fixtures" / "complex_trig_pack.toml").read_text(encoding="utf-8"), encoding="utf-8")
     for where in (folder, folder / "own"):
         (where / "complex.html").write_text(build_page.build(guide / "complex.toml"), encoding="utf-8")
+    # Polynomials divided, their repeated zeros, turning points, limits and forms, served the same two ways.
+    (guide / "polynomial.toml").write_text((ROOT / "tests" / "fixtures" / "polynomial_pack.toml").read_text(encoding="utf-8"), encoding="utf-8")
+    for where in (folder, folder / "own"):
+        (where / "polynomial.html").write_text(build_page.build(guide / "polynomial.toml"), encoding="utf-8")
     # Every picture a worksheet can draw, with a script added that measures them once they are drawn.
     (guide / "pictures.toml").write_text(picture_pack(), encoding="utf-8")
     (folder / "pictures.html").write_text(build_page.build(guide / "pictures.toml").replace("</body>", MEASURE + "</body>"), encoding="utf-8")
@@ -739,6 +743,31 @@ def test_complex_numbers_and_exact_trigonometry_are_confirmed_wherever_the_page_
         assert "merror" not in key and "data-mjx-error" not in key, path
         checks = dom.split('id="kit-checks"')[1].split("</ul>")[0]
         assert checks.count('<li class="ok">') == 18 and "Look again" not in checks, (path, checks[:1500])
+        assert re.search(r'<li class="ok"><b>example</b>[^<]*confirmed', checks), (path, checks[:300])      # the worked example at the top
+
+
+def test_polynomials_divided_turned_and_taken_to_a_limit_are_confirmed_wherever_the_page_runs_its_checks(server):
+    # A division written out, a factor that repeats, every antiderivative, limits, vertex form, the rule of a sequence,
+    # turning points, asymptotes and a hole: the same answers come out where the page runs the checks itself and where
+    # the interpreter does.
+    for path, how in (("own/polynomial.html", "native"), ("polynomial.html", "sval")):
+        attributes, errors, dom = open_page(f"{server}/{path}#key")
+        assert errors == [], (path, errors)
+        assert attributes.get("checked-with") == how and attributes.get("checks") == "ok" and attributes.get("typeset") == "done", (path, attributes)
+        key = dom.split('id="kit-key"')[1].split('id="kit-panel-checks"')[0]
+        typeset = [html.unescape(source) for source in re.findall(r'data-tex="([^"]*)"', key)]
+        # Each answer is typeset as the pack states it, and what a gap gives as the engine writes it.
+        for answer in (r"2x^2 + 6x + 11 + \frac{40}{x - 3}", r"(x^2 + 3)^2", r"2x^3 - 2x^2 + 3x + C", r"\frac{4}{3}", r"3(x + 2)^2 - 5", r"2n^2 + n + 1",
+                       r"(1, 5), (3, 1)", r"-\infty", r"x = 1, y = x + 4", r"(3, 6)", r"2x + h - 4", r"n^2 + n", r"\frac{n^2 - 3n}{2}", r"\frac{32}{3}",
+                       r"2x - 1 + \frac{4}{x - 3}", r"2x^3 - 2x^2 + 3x", r"3(x + 2)^{2} + 7", r"\infty", r"2x - 4"):
+            assert answer in typeset, (path, answer, typeset)
+        assert "merror" not in key and "data-mjx-error" not in key, path
+        # What is stated in words or as a plain number is printed as it is written.
+        words = printed(key)
+        for answer in ("quartic trinomial", "-21", "-6, 6"):
+            assert answer in words, (path, answer, words[:1500])
+        checks = dom.split('id="kit-checks"')[1].split("</ul>")[0]
+        assert checks.count('<li class="ok">') == 21 and "Look again" not in checks, (path, checks[:1500])
         assert re.search(r'<li class="ok"><b>example</b>[^<]*confirmed', checks), (path, checks[:300])      # the worked example at the top
 
 
