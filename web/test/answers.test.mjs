@@ -740,7 +740,9 @@ test("a factor or a root that repeats is found with its count", () => {
   // Factors that repeat a different number of times are told apart by that, whatever their degree.
   assert.equal(worked("return P(1, 0, 3).mul(P(1, 0, -2).pow(2)).roots();"), "-\\sqrt{2}, \\sqrt{2}");
   assert.equal(worked("return P(1, 0, 3).mul(P(1, 0, -2).pow(2)).factored();"), "(x^2 - 2)^2(x^2 + 3)");
-  assert.match(value("return P(1, 0, 3).mul(P(1, 0, -2)).roots();").error, /what is left has degree 4 and no root that is a fraction/);
+  // And two that repeat as often as each other are told apart by factoring what is left completely.
+  assert.equal(worked("return P(1, 0, 3).mul(P(1, 0, -2)).roots();"), "-\\sqrt{2}, \\sqrt{2}");
+  assert.equal(worked("return P(1, 0, 3).mul(P(1, 0, -2)).factored();"), "(x^2 - 2)(x^2 + 3)");
   // A factoring is stated with its brackets in any order, the terms inside either way round and either sign in front,
   // and it is still the factors: none multiplied out, none written twice where its power goes.
   const factoring = (code) => value(`return ${code}.factored();`).value;
@@ -762,6 +764,238 @@ test("a factor or a root that repeats is found with its count", () => {
   assert.equal(worked("return P(1, 0, 0, 0).mul(P(1, -1)).factored();"), "x^3(x - 1)");
   assert.equal(worked("return P(F(1, 2), 0, -2).factored();"), "\\frac{1}{2}(x + 2)(x - 2)");
   assert.match(value('var x = P("x"), y = P("y"); return x.mul(y).multiplicity(1);').error, /that takes one letter/);
+});
+test("a polynomial is factored completely, whatever its degree and with no root that is a fraction", () => {
+  const factored = (code) => worked(`return ${code}.factored();`);
+  // Quadratics in x^2, a sum of two fourth powers, and ones with no real root at all.
+  assert.equal(factored("P(1, 0, 5, 0, 4)"), "(x^2 + 1)(x^2 + 4)");
+  assert.equal(factored("P(1, 0, 0, 0, 4)"), "(x^2 - 2x + 2)(x^2 + 2x + 2)");
+  assert.equal(factored("P(4, 0, 0, 0, 1)"), "(2x^2 - 2x + 1)(2x^2 + 2x + 1)");
+  assert.equal(factored("P(1, 0, 1, 0, 1)"), "(x^2 - x + 1)(x^2 + x + 1)");
+  // Differences of powers, taken all the way down.
+  assert.equal(factored("P(1, 0, 0, 0, 0, 0, -1)"), "(x + 1)(x - 1)(x^2 - x + 1)(x^2 + x + 1)");
+  assert.equal(factored("P(1, 0, 0, 0, 0, 0, -64)"), "(x + 2)(x - 2)(x^2 - 2x + 4)(x^2 + 2x + 4)");
+  assert.equal(factored("P(1, 0, 0, 0, 0, 0, 0, 0, -256)"), "(x + 2)(x - 2)(x^2 + 4)(x^4 + 16)");
+  assert.equal(factored("P(1, 0, 0, 0, 1, 0, 0, 0, 1)"), "(x^2 - x + 1)(x^2 + x + 1)(x^4 - x^2 + 1)");
+  // A number in front, a fraction in front, first numbers other than 1, and a factor that repeats.
+  assert.equal(factored("P(6, 0, 6, 0, 6).mul(P(1, 0, -1, 1))"), "6(x^2 - x + 1)(x^2 + x + 1)(x^3 - x + 1)");
+  assert.equal(factored("P(F(1, 2), 0, F(5, 2), 0, 2)"), "\\frac{1}{2}(x^2 + 1)(x^2 + 4)");
+  assert.equal(factored("P(2, 3, 5).mul(P(3, -1, 4)).mul(P(1, 0, 0, 2))"), "(2x^2 + 3x + 5)(3x^2 - x + 4)(x^3 + 2)");
+  assert.equal(factored("P(6, 0, 12, 0, 6, 0)"), "6x(x^2 + 1)^2");
+  // What cannot be factored stays whole, and that is known: these two factor modulo every prime there is.
+  assert.equal(factored("P(1, 0, -10, 0, 1)"), "x^4 - 10x^2 + 1");
+  assert.equal(factored("P(1, 0, 0, 0, 1)"), "x^4 + 1");
+  assert.equal(factored("P(1, 1, 1, 1, 1)"), "x^4 + x^3 + x^2 + x + 1");
+  assert.equal(factored("P(1, 0, -1).pow(4).mul(P(1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1))").split("(").length, 5);
+  // The stated one is the factors in any order, and not a factoring left part of the way.
+  mathStates({ words: "x^4 + 5x^2 + 4 factored", given: { b: 5, c: 4 }, check: "return P(1, 0, given.b, 0, given.c).factored();" },
+    [["(x^2 + 1)(x^2 + 4)", "math"], ["(x^2 + 4)(x^2 + 1)", "math"], ["(4 + x^2)(1 + x^2)", "math"]], [["x^4 + 5x^2 + 4", "math"], ["(x^2 + 2)^2", "math"], ["(x^2 + 1)(x^2 + 5)", "math"]]);
+  mathStates({ words: "x^6 - 64 factored", given: { c: 64 }, check: "return P(1, 0, 0, 0, 0, 0, -given.c).factored();" },
+    [["(x - 2)(x + 2)(x^2 + 2x + 4)(x^2 - 2x + 4)", "math"]], [["(x^3 - 8)(x^3 + 8)", "math"], ["(x - 2)(x^2 + 2x + 4)(x^3 + 8)", "math"], ["(x^2 - 4)(x^4 + 4x^2 + 16)", "math"]]);
+  assert.match(value('var x = P("x"), y = P("y"), z = P("z"); return x.pow(6).add(y.pow(6)).add(z.pow(6)).add(x.pow(5).mul(y)).add(1).factored();').error, /too large to factor here/);
+  assert.match(value("return P(0).mul(0).factored();").error, /Cannot factor 0/);
+  assert.match(value('return P(1, 0, -5).factored("all");').error, /factored takes nothing.*"gcf", "reals" and "complex"/);
+});
+test("a polynomial in several letters is factored: what the terms share, squares, trinomials, cubes and grouping", () => {
+  const xy = 'var x = P("x"), y = P("y"), z = P("z"), a = P("a"), b = P("b"), c = P("c"); return ';
+  const factored = (code) => worked(`${xy}${code}.factored();`);
+  assert.equal(factored("x.pow(2).mul(y).mul(12).add(x.mul(y.pow(2)).mul(18))"), "6xy(2x + 3y)");
+  assert.equal(factored("a.pow(2).mul(b).mul(15).sub(a.mul(b.pow(2)).mul(10)).add(a.mul(b).mul(5))"), "5ab(3a - 2b + 1)");
+  assert.equal(factored("x.pow(2).sub(y.pow(2).mul(9))"), "(x + 3y)(x - 3y)");
+  assert.equal(factored("x.pow(4).sub(y.pow(4))"), "(x + y)(x - y)(x^2 + y^2)");
+  assert.equal(factored("x.pow(3).mul(y).sub(x.mul(y.pow(3)))"), "xy(x + y)(x - y)");
+  assert.equal(factored("x.pow(2).add(x.mul(y).mul(5)).add(y.pow(2).mul(6))"), "(x + 3y)(x + 2y)");
+  assert.equal(factored("x.pow(2).mul(6).add(x.mul(y).mul(7)).sub(y.pow(2).mul(3))"), "(3x - y)(2x + 3y)");
+  assert.equal(factored("x.pow(2).mul(4).sub(x.mul(y).mul(12)).add(y.pow(2).mul(9))"), "(2x - 3y)^2");
+  assert.equal(factored("x.pow(3).add(y.pow(3))"), "(x + y)(x^2 - xy + y^2)");
+  assert.equal(factored("x.pow(3).mul(8).add(y.pow(3).mul(27))"), "(2x + 3y)(4x^2 - 6xy + 9y^2)");
+  assert.equal(factored("x.pow(3).sub(y.pow(3).mul(8))"), "(x - 2y)(x^2 + 2xy + 4y^2)");
+  // Grouping, with two letters and with four.
+  assert.equal(factored("a.mul(x).add(a.mul(y)).add(b.mul(x)).add(b.mul(y))"), "(a + b)(x + y)");
+  assert.equal(factored("a.mul(b).add(a.mul(3)).sub(b.mul(2)).sub(6)"), "(a - 2)(b + 3)");
+  assert.equal(factored("x.pow(2).mul(y).sub(y.mul(4)).add(x.pow(2)).sub(4)"), "(x + 2)(x - 2)(y + 1)");
+  assert.equal(factored("x.pow(2).sub(y.pow(2)).sub(x.mul(4)).add(4)"), "(x + y - 2)(x - y - 2)");
+  assert.equal(factored("a.pow(2).sub(b.pow(2)).add(b.mul(c).mul(2)).sub(c.pow(2))"), "(a + b - c)(a - b + c)");
+  assert.equal(factored("x.pow(3).add(y.pow(3)).add(z.pow(3)).sub(x.mul(y).mul(z).mul(3))"), "(x + y + z)(x^2 - xy - xz + y^2 - yz + z^2)");
+  // A factor that repeats, a minus in front, a fraction in front, and one that cannot be factored.
+  assert.equal(factored("x.sub(y).pow(3).mul(x.add(y.mul(2))).mul(-4)"), "-4(x + 2y)(x - y)^3");
+  assert.equal(factored("x.pow(2).mul(y.pow(2)).sub(1).div(2)"), "\\frac{1}{2}(xy + 1)(xy - 1)");
+  assert.equal(factored("x.pow(2).add(y.pow(2))"), "x^2 + y^2");
+  assert.equal(factored("x.pow(2).sub(y).mul(x.add(y.pow(2)))"), "(x^2 - y)(y^2 + x)");
+  // Letters that always come together are taken as one, so many letters are no harder than two.
+  assert.equal(factored("x.pow(2).mul(y.pow(2)).mul(9).sub(a.pow(2).mul(b.pow(2)).mul(16))"), "-(4ab + 3xy)(4ab - 3xy)");
+  assert.equal(factored("a.pow(2).mul(b.pow(2)).add(a.mul(b).mul(c).mul(z).mul(2)).add(c.pow(2).mul(z.pow(2)))"), "(ab + cz)^2");
+  assert.equal(factored("x.pow(4).mul(y.pow(2)).sub(z.pow(6))"), "(x^2y + z^3)(x^2y - z^3)");
+  assert.equal(factored("a.pow(2).mul(x).add(a.pow(2).mul(y)).sub(b.pow(2).mul(x)).sub(b.pow(2).mul(y))"), "(a + b)(a - b)(x + y)");
+  assert.equal(factored("a.mul(x).add(a.mul(y)).add(b.mul(x)).add(b.mul(y)).add(c.mul(x)).add(c.mul(y))"), "(x + y)(a + b + c)");
+  assert.equal(factored("x.pow(6).mul(y.pow(6)).mul(z.pow(6)).add(x.pow(5)).add(1)"), "x^6y^6z^6 + x^5 + 1");
+  // Stated with its brackets in any order, the terms in each either way round, and either sign in front.
+  const gcf = { words: "12x^2y + 18xy^2 factored", given: { a: 12, b: 18 }, check: 'var x = P("x"), y = P("y"); return x.pow(2).mul(y).mul(given.a).add(x.mul(y.pow(2)).mul(given.b)).factored();' };
+  mathStates(gcf, [["6xy(2x + 3y)", "math"], ["6yx(3y + 2x)", "math"], ["(2x + 3y)6xy", "math"], ["-6xy(-2x - 3y)", "math"]],
+    [["xy(12x + 18y)", "math"], ["6x(2xy + 3y^2)", "math"], ["3xy(4x + 6y)", "math"], ["12x^2y + 18xy^2", "math"], ["6xy(3x + 2y)", "math"]]);
+  const squares = { words: "x^4 - y^4 factored", given: { n: 4 }, check: 'var x = P("x"), y = P("y"); return x.pow(given.n).sub(y.pow(given.n)).factored();' };
+  mathStates(squares, [["(x - y)(x + y)(x^2 + y^2)", "math"], ["(y^2 + x^2)(y + x)(x - y)", "math"], ["-(y - x)(x + y)(x^2 + y^2)", "math"]],
+    [["(x^2 - y^2)(x^2 + y^2)", "math"], ["(y^2 + x^2)(y + x)(y - x)", "math"], ["(x - y)^2(x^2 + y^2)", "math"]]);
+  const grouped = { words: "ax + ay + bx + by factored", given: { n: 1 }, check: 'var a = P("a"), b = P("b"), x = P("x"), y = P("y"); return a.mul(x).add(a.mul(y)).add(b.mul(x)).add(b.mul(y)).mul(given.n).factored();' };
+  mathStates(grouped, [["(a + b)(x + y)", "math"], ["(y + x)(b + a)", "math"]], [["a(x + y) + b(x + y)", "math"], ["x(a + b) + y(a + b)", "math"]]);
+  const cubed = { words: "-4(x - y)^3(x + 2y)", given: { n: 4 }, check: 'var x = P("x"), y = P("y"); return x.sub(y).pow(3).mul(x.add(y.mul(2))).mul(-given.n).factored();' };
+  mathStates(cubed, [["-4(x - y)^3(x + 2y)", "math"], ["4(y - x)^3(x + 2y)", "math"], ["4(x + 2y)(y - x)^3", "math"]], [["-4(y - x)^3(x + 2y)", "math"], ["-4(x - y)^2(x - y)(x + 2y)", "math"]]);
+});
+test("only what every term shares is taken out when that is what is asked", () => {
+  const xy = 'var x = P("x"), y = P("y"); return ';
+  assert.equal(worked(xy + 'x.pow(3).mul(4).sub(x.mul(16)).factored("gcf");'), "4x(x^2 - 4)");
+  assert.equal(worked(xy + 'x.pow(2).mul(y).mul(-12).sub(x.mul(y.pow(2)).mul(18)).factored("gcf");'), "-6xy(2x + 3y)");
+  assert.equal(worked(xy + 'x.pow(2).mul(6).factored("gcf");'), "6x^2");
+  assert.equal(worked(xy + 'x.pow(2).add(1).factored("gcf");'), "x^2 + 1");
+  assert.equal(worked(xy + 'x.pow(2).mul(F(1, 2)).add(x.mul(F(1, 4))).factored("gcf");'), "\\frac{1}{4}x(2x + 1)");
+  mathStates({ words: "4x^3 - 16x with its greatest common factor taken out", given: { a: 4, b: 16 }, check: 'var x = P("x"); return x.pow(3).mul(given.a).sub(x.mul(given.b)).factored("gcf");' },
+    [["4x(x^2 - 4)", "math"], ["4x(-4 + x^2)", "math"], ["-4x(4 - x^2)", "math"]], [["4x(x - 2)(x + 2)", "math"], ["x(4x^2 - 16)", "math"], ["4(x^3 - 4x)", "math"], ["4x^3 - 16x", "math"]]);
+});
+test("roots are found from the complete factoring: a root of a root, any root, and none from a factor that is never zero", () => {
+  assert.equal(worked("return P(1, 0, -5, 0, 6).roots();"), "-\\sqrt{3}, -\\sqrt{2}, \\sqrt{2}, \\sqrt{3}");
+  assert.equal(worked("return P(1, 0, 5, 0, 4).complexRoots();"), "-2i, -i, i, 2i");
+  assert.equal(worked("return P(1, -1, 0, -2, 2).roots();"), "1, \\sqrt[3]{2}");
+  assert.equal(worked("return P(1, 0, 0, 0, -5, 0, 0, 0, 6).roots();"), "-\\sqrt[4]{3}, -\\sqrt[4]{2}, \\sqrt[4]{2}, \\sqrt[4]{3}");
+  // A root of a number with a root in it comes out as a sum of roots where it does, and is left as it is where it does not.
+  assert.equal(worked("return P(1, 0, -10, 0, 1).roots();"), "-\\sqrt{2} - \\sqrt{3}, \\sqrt{2} - \\sqrt{3}, \\sqrt{3} - \\sqrt{2}, \\sqrt{2} + \\sqrt{3}");
+  assert.equal(worked("return P(1, 0, -4, 0, -1).roots();"), "-\\sqrt{2 + \\sqrt{5}}, \\sqrt{2 + \\sqrt{5}}");
+  // A factor that is never zero adds no real root, and does not stand in the way of the others.
+  assert.equal(worked("return P(1, 0, 0, 0, 0, 1).roots();"), "-1");
+  assert.equal(worked("return P(1, -2).mul(P(1, 1, 2, 1, 3)).roots();"), "2");
+  assert.equal(worked("return P(1, 0, 0, 0, 0, 0, 0, 0, -16).roots();"), "-\\sqrt{2}, \\sqrt{2}");
+  // Every complex root, around the circle, where the angles are ones kept exact.
+  assert.equal(worked("return P(1, 0, 0, 0, 4).complexRoots();"), "-1 - i, -1 + i, 1 - i, 1 + i");
+  assert.equal(worked("return P(1, 0, 0, 0, 1).complexRoots();"), "-\\frac{\\sqrt{2}}{2} - \\frac{\\sqrt{2}}{2}i, -\\frac{\\sqrt{2}}{2} + \\frac{\\sqrt{2}}{2}i, \\frac{\\sqrt{2}}{2} - \\frac{\\sqrt{2}}{2}i, \\frac{\\sqrt{2}}{2} + \\frac{\\sqrt{2}}{2}i");
+  assert.equal(worked("return P(1, 0, 0, -8).complexRoots();"), "2, -1 - i\\sqrt{3}, -1 + i\\sqrt{3}");
+  assert.equal(worked("return P(1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1).complexRoots().length;"), "12");
+  assert.equal(worked("return P(1, 0, 0, 0, 0, 1).complexRoots().length;"), "5");
+  // Each one is a root: the polynomial is nothing there, exactly.
+  assert.equal(worked("var p = P(1, 0, 0, 0, 0, 1); return p.complexRoots().map(function (z) { return Complex(p.at(z)).abs(); });"), "0, 0, 0, 0, 0");
+  assert.equal(worked("var p = P(3, 0, -12, 0, 3); return p.roots().map(function (r) { return p.at(r); });"), "0, 0, 0, 0");
+  // What has roots that are not written with roots is refused, and is not left out.
+  assert.match(value("return P(1, 0, -3, 1).roots();").error, /Cannot find these roots exactly: x\^3 - 3x \+ 1 cannot be factored.*zeros\(p, -10, 10\)/);
+  assert.match(value("return P(1, -2).mul(P(1, 0, -3, 1)).roots();").error, /Cannot find these roots exactly/);
+  assert.match(value("return P(1, 1, 1, 1, 1, 1, 1).complexRoots();").error, /Cannot find these roots exactly: the roots of x\^6 \+ x\^5 .* are not kept exact here/);
+  // An inequality and a turning point use the same roots.
+  assert.equal(worked('return P(1, 0, -5, 0, 6).where("<", 0);'), "-\\sqrt{3} < x < -\\sqrt{2} \\text{ or } \\sqrt{2} < x < \\sqrt{3}");
+});
+test("a polynomial is factored over the reals and over the complex numbers", () => {
+  const over = (code, how) => worked(`return ${code}.factored("${how}");`);
+  assert.equal(over("P(1, 0, -2)", "reals"), "(x + \\sqrt{2})(x - \\sqrt{2})");
+  assert.equal(over("P(1, 0, -2, 0)", "reals"), "x(x + \\sqrt{2})(x - \\sqrt{2})");
+  assert.equal(over("P(1, 0, 0, 0, -4)", "reals"), "(x + \\sqrt{2})(x - \\sqrt{2})(x^2 + 2)");
+  assert.equal(over("P(1, 0, -4, 0, 4)", "reals"), "(x + \\sqrt{2})^2(x - \\sqrt{2})^2");
+  assert.equal(over("P(2, -2, -1)", "reals"), "2\\left(x - \\frac{1 - \\sqrt{3}}{2}\\right)\\left(x - \\frac{1 + \\sqrt{3}}{2}\\right)");
+  assert.equal(over("P(1, -2, -1)", "reals"), "(x - 1 + \\sqrt{2})(x - 1 - \\sqrt{2})");
+  assert.equal(over("P(1, 0, 1)", "reals"), "x^2 + 1");
+  assert.equal(over("P(1, -5, 6)", "reals"), "(x - 2)(x - 3)");
+  assert.equal(over("P(1, 0, 4)", "complex"), "(x + 2i)(x - 2i)");
+  assert.equal(over("P(1, 2, 5)", "complex"), "(x + 1 + 2i)(x + 1 - 2i)");
+  assert.equal(over("P(1, 0, 0, 0, -1)", "complex"), "(x + 1)(x - 1)(x + i)(x - i)");
+  assert.equal(over("P(1, 0, 0, -8)", "complex"), "(x - 2)(x + 1 + i\\sqrt{3})(x + 1 - i\\sqrt{3})");
+  assert.equal(over("P(2, 0, 0, 0, -8)", "complex"), "2(x + \\sqrt{2})(x - \\sqrt{2})(x + i\\sqrt{2})(x - i\\sqrt{2})");
+  // A factor that would have a root beside the letter is refused, and so is one whose roots are not written with roots.
+  assert.match(value('return P(1, 0, 0, 0, 1).factored("reals");').error, /Cannot factor x\^4 \+ 1 over the reals here: a factor of it has a root beside the letter/);
+  assert.match(value('return P(1, 0, -3, 1).factored("reals");').error, /Cannot factor x\^3 - 3x \+ 1 over the reals here: its roots are not written with roots/);
+  assert.match(value('var x = P("x"), y = P("y"); return x.pow(2).sub(y.pow(2).mul(2)).factored("reals");').error, /takes a polynomial in one letter, and this has x and y/);
+  // Stated with the brackets in any order, the letter first or last in each, and the number written out.
+  const reals = { words: "x^2 - 8 over the reals", given: { c: 8 }, check: 'return P(1, 0, -given.c).factored("reals");' };
+  mathStates(reals, [["(x - 2\\sqrt{2})(x + 2\\sqrt{2})", "math"], ["(2\\sqrt{2} + x)(x - 2\\sqrt{2})", "math"], ["-(2\\sqrt{2} - x)(x + 2\\sqrt{2})", "math"], ["(x - 2√2)(x + 2√2)", "math"]],
+    [["(x - \\sqrt{8})(x + \\sqrt{8})", "math"], ["x^2 - 8", "math"], ["(x - 2.83)(x + 2.83)", "math"], ["(x - 2\\sqrt{2})^2", "math"], ["(2\\sqrt{2} - x)(x + 2\\sqrt{2})", "math"]]);
+  const halves = { words: "2x^2 - 2x - 1 over the reals", given: { a: 2, c: 1 }, check: 'return P(given.a, -given.a, -given.c).factored("reals");' };
+  mathStates(halves, [["2\\left(x - \\frac{1 + \\sqrt{3}}{2}\\right)\\left(x - \\frac{1 - \\sqrt{3}}{2}\\right)", "math"], ["2(x - \\frac{1}{2} - \\frac{\\sqrt{3}}{2})(x - \\frac{1}{2} + \\frac{\\sqrt{3}}{2})", "math"]],
+    [["(x - \\frac{1 + \\sqrt{3}}{2})(x - \\frac{1 - \\sqrt{3}}{2})", "math"], ["2x^2 - 2x - 1", "math"]]);
+  const complex = { words: "x^3 - 8 over the complex numbers", given: { c: 8 }, check: 'return P(1, 0, 0, -given.c).factored("complex");' };
+  mathStates(complex, [["(x - 2)(x + 1 + i\\sqrt{3})(x + 1 - i\\sqrt{3})", "math"], ["(x + 1 - \\sqrt{3}i)(x - 2)(x + 1 + \\sqrt{3}i)", "math"]],
+    [["(x - 2)(x^2 + 2x + 4)", "math"], ["(x - 2)(x - 1 + i\\sqrt{3})(x - 1 - i\\sqrt{3})", "math"], ["(x - 2)(x + 1 + i\\sqrt{3})^2", "math"]]);
+  const mixed = { words: "x^4 - 4 over the reals", given: { c: 4 }, check: 'return P(1, 0, 0, 0, -given.c).factored("reals");' };
+  mathStates(mixed, [["(x^2 + 2)(x - \\sqrt{2})(x + \\sqrt{2})", "math"]], [["(x^2 - 2)(x^2 + 2)", "math"], ["(x - \\sqrt{2})(x + \\sqrt{2})(x - i\\sqrt{2})(x + i\\sqrt{2})", "math"]]);
+});
+test("a fraction in front of a factoring is stated in front or under it all", () => {
+  const half = { words: "half of x^3 - x", given: { d: 2 }, check: 'var x = P("x"); return x.pow(3).sub(x).div(given.d).factored();' };
+  mathStates(half, [["\\frac{1}{2}x(x + 1)(x - 1)", "math"], ["\\frac{x(x + 1)(x - 1)}{2}", "math"], ["\\frac{1}{2}(x - 1)x(x + 1)", "math"], ["0.5x(x - 1)(x + 1)", "math"]],
+    [["\\frac{2x(x + 1)(x - 1)}{4}", "math"], ["\\frac{1}{2}x(x^2 - 1)", "math"], ["x(x + 1)(x - 1)", "math"]]);
+  const three = { words: "three halves of x^2 - 1", given: { n: 3, d: 2 }, check: "return P(given.n, 0, -given.n).div(given.d).factored();" };
+  mathStates(three, [["\\frac{3}{2}(x + 1)(x - 1)", "math"], ["\\frac{3(x + 1)(x - 1)}{2}", "math"], ["1.5(x - 1)(x + 1)", "math"]], [["\\frac{6(x + 1)(x - 1)}{4}", "math"], ["\\frac{3}{2}(x^2 - 1)", "math"]]);
+});
+test("a product is put together from polynomials and from numbers with a root or i in them", () => {
+  // A second way that finds the factors one at a time hands them back as a product, and it is stated in any order.
+  const found = { words: "x^6 - 64", given: { c: 64 }, check: 'var p = P("x").pow(6).sub(given.c); return p.as(Product([P(1, 2), P(1, -2), P(1, 2, 4), P(1, -2, 4)]));' };
+  mathStates(found, [["(x + 2)(x - 2)(x^2 + 2x + 4)(x^2 - 2x + 4)", "math"], ["(x^2 - 2x + 4)(x - 2)(4 + 2x + x^2)(x + 2)", "math"]],
+    [["(x^3 - 8)(x^3 + 8)", "math"], ["x^6 - 64", "math"], ["(x + 2)(x - 2)(x^2 + 2x + 4)", "math"]]);
+  const two = { words: "6x^2 - 6y^2", given: { n: 6 }, check: 'var x = P("x"), y = P("y"); return x.pow(2).sub(y.pow(2)).mul(given.n).as(Product(given.n, x.add(y), x.sub(y)));' };
+  mathStates(two, [["6(x + y)(x - y)", "math"], ["6(x - y)(y + x)", "math"]], [["(6x + 6y)(x - y)", "math"], ["6(x^2 - y^2)", "math"]]);
+  assert.equal(worked("return Product(P(1, 2), P(1, 2));"), "(x + 2)(x + 2)");
+  assert.equal(worked("return Power(P(1, 2), 2);"), "(x + 2)^{2}");
+  assert.equal(worked("return Product(P(3), P(1, 2));"), "3(x + 2)");
+  assert.match(value("return P(1, 0, -4).as(Product(P(1, 2), P(1, -3)));").error, /\(x \+ 2\)\(x - 3\) is not x\^2 - 4 written another way: it comes to x\^2 - x - 6/);
+  // With a root or i in it, a form is set beside the polynomial by its value, worked out exactly.
+  const reals = { words: "x^2 - 12", given: { c: 12 }, check: 'return P(1, 0, -given.c).as(Product(Sum("x", root(given.c)), Difference("x", root(given.c))));' };
+  mathStates(reals, [["(x + 2\\sqrt{3})(x - 2\\sqrt{3})", "math"], ["(x - 2\\sqrt{3})(2\\sqrt{3} + x)", "math"]], [["(x + \\sqrt{12})(x - \\sqrt{12})", "math"], ["(x + 2\\sqrt{3})^2", "math"], ["x^2 - 12", "math"]]);
+  const complex = { words: "x^2 + 6x + 13", given: { b: 6, c: 13 }, check: 'var zero = Complex(-3, 2); return P(1, given.b, given.c).as(Product(Difference("x", zero), Difference("x", zero.conj())));' };
+  mathStates(complex, [["(x + 3 + 2i)(x + 3 - 2i)", "math"], ["(x + 3 - 2i)(x + 3 + 2i)", "math"]], [["(x - 3 - 2i)(x - 3 + 2i)", "math"], ["x^2 + 6x + 13", "math"]]);
+  assert.equal(worked('return P(1, 0, 4).as(Product(Sum("x", Product(2, "i")), Difference("x", Product(2, "i"))));'), "(x + 2i)(x - 2i)");
+  assert.equal(worked('return P(2, 0, -6).as(Product(2, Sum("x", root(3)), Difference("x", root(3))));'), "2(x + \\sqrt{3})(x - \\sqrt{3})");
+  assert.equal(worked('return P(1, 0, 0, -2).as(Product(Difference("x", root(2, 3)), Sum(Power("x", 2), Product(root(2, 3), "x"), Power(root(2, 3), 2))));'),
+    "(x - \\sqrt[3]{2})(x^{2} + \\sqrt[3]{2}x + \\sqrt[3]{2}^{2})");
+  assert.match(value('return P(1, 0, -12).as(Product(Sum("x", root(12)), Difference("x", root(3))));').error,
+    /\(x \+ 2\\sqrt\{3\}\)\(x - \\sqrt\{3\}\) is not x\^2 - 12 written another way: at x = 0 it comes to -6, and x\^2 - 12 to -12/);
+  assert.match(value('return P(1, 6, 13).as(Product(Difference("x", Complex(-3, 2)), Difference("x", Complex(3, -2))));').error, /at x = 0 it comes to -5 \+ 12i, and x\^2 \+ 6x \+ 13 to 13/);
+  // A form of a higher degree that agrees with the polynomial at its first places is still told apart.
+  assert.match(value('return P(1, 0, -2).as(Product(Sum("x", root(2)), Difference("x", root(2)), Sum(Product("x", Sum("x", -1), Sum("x", -2)), 1)));').error, /at x = 3 it comes to 49, and x\^2 - 2 to 7/);
+  assert.match(value('var x = P("x"), y = P("y"); return x.pow(2).sub(y.pow(2).mul(2)).as(Product(Sum("x", Product(root(2), "y")), Difference("x", Product(root(2), "y"))));').error,
+    /as sets a form with a root or i in it beside a polynomial in one letter/);
+  // After π a letter is set apart, so the two are not read as one name.
+  assert.equal(worked("return Product(PI, P(1, 0, 0));"), "\\pi x^{2}");
+});
+test("factoring holds on polynomials made at random from factors known not to factor", () => {
+  let state = 4242;
+  const rnd = () => { state = (state * 1664525 + 1013904223) >>> 0; return state / 4294967296; };
+  const int = (low, high) => low + Math.floor(rnd() * (high - low + 1));
+  const other = (low, high) => { let v = 0; while (!v) { v = int(low, high); } return v; };
+  const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) { [a, b] = [b, a % b]; } return a; };
+  // In one letter: a first-degree one whose numbers share nothing, or one that a prime shows cannot be factored
+  // (Eisenstein's test): the prime goes into every number but the first, and its square does not go into the last.
+  const oneLetter = () => {
+    if (rnd() < 0.35) { let a = int(1, 5), b = other(-7, 7); while (gcd(a, b) !== 1) { b = other(-7, 7); } return `P(${a}, ${b})`; }
+    const p = [2, 3, 5][int(0, 2)], degree = int(2, 5), list = [[1, 2, 3, 4, 7].filter((c) => c % p)[int(0, 2)]];
+    for (let i = 1; i < degree; i++) { list.push(p * int(-3, 3)); }
+    let last = other(-4, 4); while (last % p === 0) { last = other(-4, 4); }
+    list.push(p * last);
+    const shared = list.reduce((most, c) => gcd(most, c), 0);
+    return `P(${list.map((c) => c / shared).join(", ")})`;
+  };
+  // In two or three letters: a power of x and y times a number that y does not go into, which cannot be factored
+  // for the same reason with y for the prime, or a first-degree one in x.
+  const several = () => {
+    if (rnd() < 0.4) { return `x.mul(${[1, 2, 3][int(0, 2)]}).add(y.mul(${[1, -1, 5, 7][int(0, 3)]})).add(z.mul(${int(0, 1)})).add(${[0, 1, -1][int(0, 2)]})`; }
+    const degree = int(2, 3);
+    return `x.pow(${degree}).add(y.mul(x).mul(${int(-2, 2)})).add(y.mul(${other(-3, 3)}).mul(z.mul(${int(0, 1)}).add(1)))`;
+  };
+  const sameFactors = (made, powers, found, label) => {
+    const want = made.map((code, i) => { const p = value(`var x = P("x"), y = P("y"), z = P("z"); var p = ${code}; return p.mul(p.factored().front.n < 0n ? -1 : 1);`).value; return K.tex(p) + "^" + powers[i]; }).sort();
+    const have = found.factors.map((pair) => K.tex(pair[0]) + "^" + pair[1]).sort();
+    assert.deepEqual(have, want, label);
+  };
+  for (let i = 0; i < 60; i++) {
+    for (const make of [oneLetter, several]) {
+      const made = [], powers = [];
+      // Up to three in one letter, where the degree can be anything. Up to two in several, to stay a size a class meets.
+      for (let k = int(1, make === several ? 2 : 3); k > 0; k--) { const one = make(); if (made.indexOf(one) < 0) { made.push(one); powers.push(rnd() < (make === several ? 0.1 : 0.2) ? 2 : 1); } }
+      if (make === several && made.length > 1) { powers.fill(1); }
+      const front = [1, -1, 2, 6, -5][int(0, 4)];
+      const code = `var x = P("x"), y = P("y"), z = P("z"); return ${made.map((one, k) => `(${one}).pow(${powers[k]})`).join(".mul(")}${")".repeat(made.length - 1)}.mul(${front})`;
+      const out = value(code + ".factored();"), found = out.value, whole = value(code + ";").value;
+      assert.equal(out.error, undefined, code + ": " + out.error);
+      // The very factors it was made from, each with its power, and the number in front.
+      sameFactors(made, powers, found, code);
+      // And it reads back as stated, and with its brackets the other way round, and not multiplied out.
+      assert.equal(K.same(K.tex(found), found, "math"), true, K.tex(found));
+      const turned = (found.front.eq(1) ? "" : found.front.eq(-1) ? "-" : K.tex(found.front)) + found.factors.slice().reverse().map((pair) => "(" + K.tex(pair[0]) + ")" + (pair[1] > 1 ? "^" + pair[1] : "")).join("");
+      assert.equal(K.same(turned, found, "math"), true, turned + " for " + K.tex(found));
+      if (made.length > 1 || powers[0] > 1) { assert.equal(K.same(K.tex(whole), found, "math"), false, K.tex(whole) + " for " + K.tex(found)); }
+    }
+  }
 });
 test("the parts of a polynomial are read off it, and it has a name", () => {
   assert.equal(worked("return P(4, 0, -2, 7).degree();"), "3");
@@ -1549,6 +1783,11 @@ test("math typed with plain marks is made LaTeX to be typeset", () => {
   assert.equal(K.tex("x >= 5/3", "math"), "x \\ge  \\frac{5}{3}");
   assert.equal(K.tex("[3, 5) ∪ (5, ∞)", "math"), "[3, 5) \\cup  (5, \\infty )");
   assert.equal(K.tex("x < 1 or x > 3", "math"), "x < 1 \\text{ or } x > 3");
+  // Stated as the engine writes it, with the word set as a word already, it is left alone.
+  assert.equal(K.tex("x < 1 \\text{ or } x > 3", "math"), "x < 1 \\text{ or } x > 3");
+  assert.equal(K.tex("-\\sqrt{3} < x < -\\sqrt{2} \\text{ or } \\sqrt{2} < x < \\sqrt{3}", "math"), "-\\sqrt{3} < x < -\\sqrt{2} \\text{ or } \\sqrt{2} < x < \\sqrt{3}");
+  assert.equal(K.tex("x \\ne 1 \\text{ and } x \\ne 3", "math"), "x \\ne 1 \\text{ and } x \\ne 3");
+  assert.equal(K.tex("x < 1 \\mathrm{ or } x > 3 or x = 2", "math"), "x < 1 \\mathrm{ or } x > 3 \\text{ or } x = 2");
   assert.equal(K.tex("2 * (8 + 7)", "math"), "2 \\times  (8 + 7)");
   assert.equal(K.tex("50%", "math"), "50\\%");
   assert.equal(K.tex("\\frac{1}{2}x \\le 3\\%", "math"), "\\frac{1}{2}x \\le 3\\%");

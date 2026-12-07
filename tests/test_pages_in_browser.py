@@ -131,6 +131,10 @@ def server(tmp_path_factory):
     (guide / "polynomial.toml").write_text((ROOT / "tests" / "fixtures" / "polynomial_pack.toml").read_text(encoding="utf-8"), encoding="utf-8")
     for where in (folder, folder / "own"):
         (where / "polynomial.html").write_text(build_page.build(guide / "polynomial.toml"), encoding="utf-8")
+    # Factoring in any degree and in several letters, and the roots it gives, served the same two ways.
+    (guide / "factoring.toml").write_text((ROOT / "tests" / "fixtures" / "factoring_pack.toml").read_text(encoding="utf-8"), encoding="utf-8")
+    for where in (folder, folder / "own"):
+        (where / "factoring.html").write_text(build_page.build(guide / "factoring.toml"), encoding="utf-8")
     # Every picture a worksheet can draw, with a script added that measures them once they are drawn.
     (guide / "pictures.toml").write_text(picture_pack(), encoding="utf-8")
     (folder / "pictures.html").write_text(build_page.build(guide / "pictures.toml").replace("</body>", MEASURE + "</body>"), encoding="utf-8")
@@ -766,6 +770,32 @@ def test_polynomials_divided_turned_and_taken_to_a_limit_are_confirmed_wherever_
         words = printed(key)
         for answer in ("quartic trinomial", "-21", "-6, 6"):
             assert answer in words, (path, answer, words[:1500])
+        checks = dom.split('id="kit-checks"')[1].split("</ul>")[0]
+        assert checks.count('<li class="ok">') == 21 and "Look again" not in checks, (path, checks[:1500])
+        assert re.search(r'<li class="ok"><b>example</b>[^<]*confirmed', checks), (path, checks[:300])      # the worked example at the top
+
+
+def test_factoring_in_any_degree_and_in_several_letters_is_confirmed_wherever_the_page_runs_its_checks(server):
+    # What the terms share, squares, cubes and grouping in several letters, a quartic and a sixth power factored all the
+    # way, factoring over the reals and the complex numbers, and the roots it gives: the factoring modulo a prime and the
+    # lifting behind it give the same answers where the page runs the checks itself and where the interpreter does.
+    for path, how in (("own/factoring.html", "native"), ("factoring.html", "sval")):
+        attributes, errors, dom = open_page(f"{server}/{path}#key")
+        assert errors == [], (path, errors)
+        assert attributes.get("checked-with") == how and attributes.get("checks") == "ok" and attributes.get("typeset") == "done", (path, attributes)
+        key = dom.split('id="kit-key"')[1].split('id="kit-panel-checks"')[0]
+        typeset = [html.unescape(source) for source in re.findall(r'data-tex="([^"]*)"', key)]
+        # Each answer is typeset as the pack states it, and what a gap gives as the engine writes it.
+        for answer in ("5ab(3a - 2b + 1)", "(2x + 5y)(2x - 5y)", "(x + 3y)(x - 5y)", "(3a - 2b)(x + 2y)", "(2x + 3y)(4x^2 - 6xy + 9y^2)",
+                       "(a + b + c)^2", "(xy + 4ab)(xy - 4ab)", "(x + 3)(x + 2)(x - 2)(x - 3)", "(x + 1)(x - 1)(x^2 + 4)", "(x + 2)(x - 2)(x^2 + 2x + 4)(x^2 - 2x + 4)",
+                       "(x^2 + 2x + 2)(x^2 - 2x + 2)", "6x(x^2 - 4)", r"(x + 2\sqrt{3})(x - 2\sqrt{3})", "(x + 3 + 2i)(x + 3 - 2i)",
+                       r"-\sqrt{5}, -\sqrt{2}, \sqrt{2}, \sqrt{5}", r"3\sqrt[3]{2}", r"2, -1 + i\sqrt{3}, -1 - i\sqrt{3}",
+                       r"\sqrt{3} + \sqrt{2}, \sqrt{3} - \sqrt{2}, \sqrt{2} - \sqrt{3}, -\sqrt{2} - \sqrt{3}", r"-\sqrt{3} < x < -\sqrt{2} \text{ or } \sqrt{2} < x < \sqrt{3}",
+                       "5ab(3a - 2b)", "(2x - 5y)^2", "(x + 5y)(x - 3y)", "(2x + 3y)^3", "(x^2 - 4)(x^2 - 9)", r"\sqrt{2}, \sqrt{5}"):
+            assert answer in typeset, (path, answer, typeset)
+        assert "merror" not in key and "data-mjx-error" not in key, path
+        # What is stated as a plain number is printed as it is written.
+        assert "-2" in printed(key), path
         checks = dom.split('id="kit-checks"')[1].split("</ul>")[0]
         assert checks.count('<li class="ok">') == 21 and "Look again" not in checks, (path, checks[:1500])
         assert re.search(r'<li class="ok"><b>example</b>[^<]*confirmed', checks), (path, checks[:300])      # the worked example at the top

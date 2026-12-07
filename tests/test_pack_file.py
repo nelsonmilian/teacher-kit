@@ -2447,6 +2447,132 @@ def test_a_form_built_by_hand_is_refused_when_it_is_not_the_polynomial_worked_ou
     assert done.returncode == 1 and "is not 3x^2 + 12x + 7 written another way: it comes to 3x^2 + 12x + 19." in done.stdout, done.stdout
 
 
+FACTORING = Path(__file__).resolve().parent / "fixtures" / "factoring_pack.toml"
+
+
+def test_the_answer_checker_confirms_factoring_in_any_degree_and_in_several_letters_and_the_roots_it_gives(tmp_path):
+    # What the terms share, squares, trinomials, cubes and grouping in several letters; a quartic and a sixth power
+    # factored all the way; only the common factor; over the reals and over the complex numbers; and equations and an
+    # inequality solved from the factoring, with a root of a root and every complex solution.
+    done = checked(FACTORING)
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert "21 of 21 answers confirmed." in done.stdout and "look" not in done.stdout, done.stdout
+    for line in ("  ok    shared   (the gap gives 5ab(3a - 2b))", "  ok    squares   (the gap gives (2x - 5y)^2)", "  ok    trinomial   (the gap gives (x + 5y)(x - 3y))",
+                 "  ok    cubes   (the gap gives (2x + 3y)^3)", "  ok    quartic   (the gap gives (x^2 - 4)(x^2 - 9))", r"  ok    four   (the gap gives \sqrt{2}, \sqrt{5})",
+                 "  ok    every   (the gap gives 2)"):
+        assert line in done.stdout, (line, done.stdout)
+
+
+@pytest.mark.parametrize("stated, wrong, message", [
+    # What the terms share taken out in part, or with the 1 lost.
+    (r"answer = '6xy(2x + 3y)'", r"answer = 'xy(12x + 18y)'", "but check gives 6xy(2x + 3y)."),
+    (r"answer = '6xy(2x + 3y)'", r"answer = '6x(2xy + 3y^2)'", "The pack states"),
+    (r"answer = '6xy(2x + 3y)'", r"answer = '12x^2y + 18xy^2'", "The pack states"),
+    (r"answer = '5ab(3a - 2b + 1)'", r"answer = '5ab(3a - 2b)'", "but check gives 5ab(3a - 2b + 1)."),
+    (r"answer = '5ab(3a - 2b + 1)'", r"answer = 'ab(15a - 10b + 5)'", "The pack states"),
+    # A difference of squares as a square, with the numbers not rooted, or left alone.
+    (r"answer = '(2x + 5y)(2x - 5y)'", r"answer = '(2x - 5y)^2'", "but check gives (2x + 5y)(2x - 5y)."),
+    (r"answer = '(2x + 5y)(2x - 5y)'", r"answer = '(4x + 25y)(4x - 25y)'", "The pack states"),
+    (r"answer = '(2x + 5y)(2x - 5y)'", r"answer = '4x^2 - 25y^2'", "The pack states"),
+    (r"answer = '(x + 3y)(x - 5y)'", r"answer = '(x - 3y)(x + 5y)'", "but check gives (x + 3y)(x - 5y)."),
+    (r"answer = '(x + 3y)(x - 5y)'", r"answer = '(x + 3)(x - 5)'", "The pack states"),
+    # Grouping stopped half way.
+    (r"answer = '(3a - 2b)(x + 2y)'", r"answer = '3a(x + 2y) - 2b(x + 2y)'", "but check gives (3a - 2b)(x + 2y)."),
+    (r"answer = '(3a - 2b)(x + 2y)'", r"answer = '(3a + 2b)(x - 2y)'", "The pack states"),
+    (r"answer = '(2x + 3y)(4x^2 - 6xy + 9y^2)'", r"answer = '(2x + 3y)^3'", "but check gives (2x + 3y)(4x^2 - 6xy + 9y^2)."),
+    (r"answer = '(2x + 3y)(4x^2 - 6xy + 9y^2)'", r"answer = '(2x + 3y)(4x^2 + 6xy + 9y^2)'", "The pack states"),
+    (r"answer = '(a + b + c)^2'", r"answer = '(a + b + c)(a + b + c)'", "but check gives (a + b + c)^2."),
+    (r"answer = '(xy + 4ab)(xy - 4ab)'", r"answer = '(xy - 4ab)^2'", "The pack states"),
+    # A quartic or a sixth power left with factors that still factor.
+    (r"answer = '(x + 3)(x + 2)(x - 2)(x - 3)'", r"answer = '(x^2 - 4)(x^2 - 9)'", "but check gives (x + 3)(x + 2)(x - 2)(x - 3)."),
+    (r"answer = '(x + 3)(x + 2)(x - 2)(x - 3)'", r"answer = '(x + 2)(x - 2)(x^2 - 9)'", "The pack states"),
+    (r"answer = '(x + 1)(x - 1)(x^2 + 4)'", r"answer = '(x^2 - 1)(x^2 + 4)'", "but check gives (x + 1)(x - 1)(x^2 + 4)."),
+    (r"answer = '(x + 1)(x - 1)(x^2 + 4)'", r"answer = '(x + 1)(x - 1)(x + 2)(x - 2)'", "The pack states"),
+    (r"answer = '(x + 2)(x - 2)(x^2 + 2x + 4)(x^2 - 2x + 4)'", r"answer = '(x^3 - 8)(x^3 + 8)'", "but check gives (x + 2)(x - 2)(x^2 - 2x + 4)(x^2 + 2x + 4)."),
+    (r"answer = '(x + 2)(x - 2)(x^2 + 2x + 4)(x^2 - 2x + 4)'", r"answer = '(x^2 - 4)(x^4 + 4x^2 + 16)'", "The pack states"),
+    (r"answer = '(x^2 + 2x + 2)(x^2 - 2x + 2)'", r"answer = 'x^4 + 4'", "but check gives (x^2 - 2x + 2)(x^2 + 2x + 2)."),
+    (r"answer = '(x^2 + 2x + 2)(x^2 - 2x + 2)'", r"answer = '(x^2 + 2)^2'", "The pack states"),
+    # Only the common factor was asked for: factoring on, or taking out less, is another answer.
+    (r"answer = '6x(x^2 - 4)'", r"answer = '6x(x + 2)(x - 2)'", "but check gives 6x(x^2 - 4)."),
+    (r"answer = '6x(x^2 - 4)'", r"answer = '6(x^3 - 4x)'", "The pack states"),
+    (r"answer = '6x(x^2 - 4)'", r"answer = 'x(6x^2 - 24)'", "The pack states"),
+    # Over the reals with the root not simplified, with no root, or not factored; over the complex numbers with a sign wrong.
+    (r"answer = '(x + 2\sqrt{3})(x - 2\sqrt{3})'", r"answer = '(x + \sqrt{12})(x - \sqrt{12})'", r"but check gives (x + 2\sqrt{3})(x - 2\sqrt{3})."),
+    (r"answer = '(x + 2\sqrt{3})(x - 2\sqrt{3})'", r"answer = '(x + 6)(x - 6)'", "The pack states"),
+    (r"answer = '(x + 2\sqrt{3})(x - 2\sqrt{3})'", r"answer = 'x^2 - 12'", "The pack states"),
+    (r"answer = '(x + 3 + 2i)(x + 3 - 2i)'", r"answer = '(x - 3 + 2i)(x - 3 - 2i)'", "but check gives (x + 3 + 2i)(x + 3 - 2i)."),
+    (r"answer = '(x + 3 + 2i)(x + 3 - 2i)'", r"answer = 'x^2 + 6x + 13'", "The pack states"),
+    # Solutions lost: the negative roots, the complex ones, or a root not in simplest form.
+    (r"answer = '-\sqrt{5}, -\sqrt{2}, \sqrt{2}, \sqrt{5}'", r"answer = '\sqrt{2}, \sqrt{5}'", r"but check gives -\sqrt{5}, -\sqrt{2}, \sqrt{2}, \sqrt{5}."),
+    (r"answer = '-\sqrt{5}, -\sqrt{2}, \sqrt{2}, \sqrt{5}'", r"answer = '\pm 2, \pm 5'", "The pack states"),
+    (r"answer = '3\sqrt[3]{2}'", r"answer = '\sqrt[3]{54}'", r"but check gives 3\sqrt[3]{2}."),
+    (r"answer = '3\sqrt[3]{2}'", r"answer = '3\sqrt{2}'", "The pack states"),
+    (r"answer = '2, -1 + i\sqrt{3}, -1 - i\sqrt{3}'", r"answer = '2'", r"but check gives 2, -1 - i\sqrt{3}, -1 + i\sqrt{3}."),
+    (r"answer = '2, -1 + i\sqrt{3}, -1 - i\sqrt{3}'", r"answer = '2, -1 + i\sqrt{3}'", "The pack states"),
+    (r'answer = "-2"', r'answer = "2"', "The pack states 2 but check gives -2."),
+    (r"answer = '\sqrt{3} + \sqrt{2}, \sqrt{3} - \sqrt{2}, \sqrt{2} - \sqrt{3}, -\sqrt{2} - \sqrt{3}'", r"answer = '\sqrt{3} + \sqrt{2}, \sqrt{3} - \sqrt{2}'", "The pack states"),
+    (r"answer = '-\sqrt{3} < x < -\sqrt{2} \text{ or } \sqrt{2} < x < \sqrt{3}'", r"answer = '\sqrt{2} < x < \sqrt{3}'", "The pack states"),
+    (r"answer = '-\sqrt{3} < x < -\sqrt{2} \text{ or } \sqrt{2} < x < \sqrt{3}'", r"answer = '-\sqrt{3} < x < \sqrt{3}'", "The pack states"),
+])
+def test_a_factoring_that_is_wrong_or_left_part_of_the_way_is_not_confirmed(tmp_path, stated, wrong, message):
+    body = FACTORING.read_text(encoding="utf-8")
+    assert body.count(stated) == 1, stated
+    done = checked(write(tmp_path, body.replace(stated, wrong)))
+    assert done.returncode == 1 and message in done.stdout, done.stdout
+
+
+@pytest.mark.parametrize("stated, other", [
+    # Each of these says the same factoring another usual way: brackets in another order, terms turned round, a sign moved.
+    (r"answer = '6xy(2x + 3y)'", r"answer = '6yx(3y + 2x)'"),
+    (r"answer = '6xy(2x + 3y)'", r"answer = '(2x + 3y)6xy'"),
+    (r"answer = '5ab(3a - 2b + 1)'", r"answer = '5ab(1 + 3a - 2b)'"),
+    (r"answer = '5ab(3a - 2b + 1)'", r"answer = '-5ab(2b - 3a - 1)'"),
+    (r"answer = '(2x + 5y)(2x - 5y)'", r"answer = '(2x - 5y)(2x + 5y)'"),
+    (r"answer = '(2x + 5y)(2x - 5y)'", r"answer = '-(5y - 2x)(5y + 2x)'"),
+    (r"answer = '(x + 3y)(x - 5y)'", r"answer = '(x - 5y)(x + 3y)'"),
+    (r"answer = '(3a - 2b)(x + 2y)'", r"answer = '(x + 2y)(3a - 2b)'"),
+    (r"answer = '(3a - 2b)(x + 2y)'", r"answer = '(2b - 3a)(-x - 2y)'"),
+    (r"answer = '(2x + 3y)(4x^2 - 6xy + 9y^2)'", r"answer = '(9y^2 - 6xy + 4x^2)(3y + 2x)'"),
+    (r"answer = '(a + b + c)^2'", r"answer = '(c + b + a)^{2}'"),
+    (r"answer = '(xy + 4ab)(xy - 4ab)'", r"answer = '-(4ab + xy)(4ab - xy)'"),
+    (r"answer = '(x + 3)(x + 2)(x - 2)(x - 3)'", r"answer = '(x - 2)(x + 2)(x - 3)(x + 3)'"),
+    (r"answer = '(x + 1)(x - 1)(x^2 + 4)'", r"answer = '(x^2 + 4)(x - 1)(x + 1)'"),
+    # A second way that hands back the factors it found is as free about their order as the check is.
+    (r"answer = '(x + 2)(x - 2)(x^2 + 2x + 4)(x^2 - 2x + 4)'", r"answer = '(x - 2)(x^2 + 2x + 4)(x + 2)(x^2 - 2x + 4)'"),
+    (r"answer = '(x^2 + 2x + 2)(x^2 - 2x + 2)'", r"answer = '(2 - 2x + x^2)(x^2 + 2x + 2)'"),
+    (r"answer = '6x(x^2 - 4)'", r"answer = '6x(-4 + x^2)'"),
+    (r"answer = '(x + 2\sqrt{3})(x - 2\sqrt{3})'", r"answer = '(x - 2\sqrt{3})(x + 2\sqrt{3})'"),
+    (r"answer = '(x + 2\sqrt{3})(x - 2\sqrt{3})'", r"answer = '(x - 2√3)(2√3 + x)'"),
+    (r"answer = '(x + 3 + 2i)(x + 3 - 2i)'", r"answer = '(x + 3 - 2i)(x + 3 + 2i)'"),
+    (r"answer = '-\sqrt{5}, -\sqrt{2}, \sqrt{2}, \sqrt{5}'", r"answer = '\sqrt{5}, -\sqrt{5}, \sqrt{2}, -\sqrt{2}'"),
+    (r"answer = '-\sqrt{5}, -\sqrt{2}, \sqrt{2}, \sqrt{5}'", r"answer = '\pm\sqrt{2}, \pm\sqrt{5}'"),
+    (r"answer = '2, -1 + i\sqrt{3}, -1 - i\sqrt{3}'", r"answer = '-1 - \sqrt{3}i, 2, -1 + \sqrt{3}i'"),
+    (r"answer = '\sqrt{3} + \sqrt{2}, \sqrt{3} - \sqrt{2}, \sqrt{2} - \sqrt{3}, -\sqrt{2} - \sqrt{3}'", r"answer = '\sqrt{2} + \sqrt{3}, -\sqrt{2} - \sqrt{3}, \sqrt{2} - \sqrt{3}, \sqrt{3} - \sqrt{2}'"),
+    (r"answer = '-\sqrt{3} < x < -\sqrt{2} \text{ or } \sqrt{2} < x < \sqrt{3}'", r"answer = '(-\sqrt{3}, -\sqrt{2}) \cup (\sqrt{2}, \sqrt{3})'"),
+])
+def test_a_factoring_is_confirmed_with_its_brackets_in_any_order_and_its_solutions_in_any_order(tmp_path, stated, other):
+    body = FACTORING.read_text(encoding="utf-8")
+    assert body.count(stated) == 1, stated
+    done = checked(write(tmp_path, body.replace(stated, other)))
+    assert done.returncode == 0 and "21 of 21 answers confirmed." in done.stdout, done.stdout
+
+
+@pytest.mark.parametrize("check, other, message", [
+    # A cubic that does not factor has roots that are not written with roots: refused, with where to turn.
+    ("check = 'return P(1, 0, 0, -given.c).roots();'", "check = 'return P(1, 0, -given.c, 1).roots();'", "Cannot find these roots exactly: x^3 - 54x + 1 cannot be factored, and its roots are not written with roots here. zeros finds them as decimals: zeros(p, -10, 10)."),
+    # Over the reals in two letters would put a root beside a letter.
+    ("""check = 'var x = P("x"), y = P("y"); return x.pow(2).mul(given.p).sub(y.pow(2).mul(given.q)).factored();'""",
+     """check = 'var x = P("x"), y = P("y"); return x.pow(2).mul(given.p).sub(y.pow(2).mul(given.q)).factored("reals");'""", 'factored("reals") takes a polynomial in one letter, and this has x and y.'),
+    ("""check = 'var x = P("x"); return x.pow(3).mul(given.a).sub(x.mul(given.b)).factored("gcf");'""",
+     """check = 'var x = P("x"); return x.pow(3).mul(given.a).sub(x.mul(given.b)).factored("common");'""", 'factored takes nothing, to factor completely over the whole numbers, or one of "gcf", "reals" and "complex"'),
+])
+def test_a_factoring_the_engine_cannot_write_is_refused_with_the_reason(tmp_path, check, other, message):
+    body = FACTORING.read_text(encoding="utf-8")
+    assert body.count(check) == 1, check
+    done = checked(write(tmp_path, body.replace(check, other)))
+    assert done.returncode == 1 and message in done.stdout, done.stdout
+
+
 ANSWERS = Path(__file__).resolve().parent / "fixtures" / "answers_pack.toml"
 
 
