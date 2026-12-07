@@ -191,7 +191,7 @@ test("it has a value, a top and a bottom, and a derivative", () => {
   assert.equal(worked("return P(2, 1).div(P(1, 0, 3)).derivative();"), "\\frac{-2x^2 - 2x + 6}{x^4 + 6x^2 + 9}");
   assert.equal(run({ words: "(2x + 1)/(x^2 + 3)", given: { a: 2, b: 1, c: 3 }, check: 'var x = P("x"); return x.mul(given.a).add(given.b).div(x.pow(2).add(given.c)).derivative();', answer: "\\frac{-2x^2 - 2x + 6}{(x^2 + 3)^2}", show_as: "math" }), "ok");
   assert.equal(worked('var x = P("x"); return x.div(x.add(1)).pow(-2);'), "\\frac{x^2 + 2x + 1}{x^2}");
-  assert.match(value('var x = P("x"), y = P("y"); return x.div(y).derivative();').error, /takes one letter/);
+  assert.match(value('var x = P("x"), y = P("y"); return x.div(y).derivative();').error, /This has the letters x and y: say which one to take the derivative in, as \.derivative\("x"\)/);
   assert.match(value('var x = P("x"); return x.div(x.sub(x));').error, /divides by zero/);
   assert.match(value('var x = P("x"); return x.div(x.add(1)).add(root(2));').error, /not a root or π/);
 });
@@ -678,6 +678,394 @@ test("±, a degree sign and π over a number typed plainly are typeset", () => {
   assert.equal(K.plainMath("\\frac{1}{2} + \\frac{5}{2}i"), "1/2 + 5/2 i");
   assert.equal(K.plainMath("-\\frac{1}{2} \\pm \\frac{\\sqrt{3}}{2}i"), "-1/2 ± √3/2 i");
   assert.equal(K.plainMath("\\frac{\\pi}{6} + 2\\pi k, k \\in \\mathbb{Z}"), "π/6 + 2π k, k ∈ ℤ");
+});
+
+/* ---------- polynomials: dividing, repeated roots, parts, turning points, limits, and how one is stated ---------- */
+
+// The answers of this part are math, so each is stated to be typeset.
+const mathStates = (problem, right, wrong) => states({ ...problem, show_as: "math" }, right, wrong);
+const DIVIDE = { words: "Divide x^3 - x - 1 by x - 2.", given: { a: 1, b: 0, c: -1, d: -1, r: 2 }, check: "return P(given.a, given.b, given.c, given.d).dividedBy(P(1, -given.r));" };
+
+test("one polynomial is divided by another, with what is left", () => {
+  assert.equal(worked("return P(1, 0, -1, -1).quotient(P(1, -2));"), "x^2 + 2x + 3");
+  assert.equal(worked("return P(1, 0, -1, -1).remainder(P(1, -2));"), "5");
+  assert.equal(worked("return P(1, 0, -1, -1).dividedBy(P(1, -2));"), "x^2 + 2x + 3 + \\frac{5}{x - 2}");
+  assert.equal(worked("return P(1, -5, 1).dividedBy(P(1, 1));"), "x - 6 + \\frac{7}{x + 1}");
+  assert.equal(worked("return P(1, -5, -13).dividedBy(P(1, 1));"), "x - 6 - \\frac{7}{x + 1}");
+  assert.equal(worked("return P(2, 3, -1).dividedBy(P(2, -1));"), "x + 2 + \\frac{1}{2x - 1}");
+  // Fractions on the way are kept exact, and what is left is written in whole numbers.
+  assert.equal(worked("return P(1, 0, 0, 0).dividedBy(P(2, 1));"), "\\frac{1}{2}x^2 - \\frac{1}{4}x + \\frac{1}{8} - \\frac{1}{16x + 8}");
+  assert.equal(worked("return P(1, 0, 0, 0).remainder(P(2, 1));"), "-1/8");
+  // By a divisor of degree 2 or more, the remainder is a polynomial.
+  assert.equal(worked("return P(1, 0, 2, -1, 4).quotient(P(1, 0, 1));"), "x^2 + 1");
+  assert.equal(worked("return P(1, 0, 2, -1, 4).remainder(P(1, 0, 1));"), "-x + 3");
+  assert.equal(worked("return P(1, 0, 2, -1, 4).dividedBy(P(1, 0, 1));"), "x^2 + 1 - \\frac{x - 3}{x^2 + 1}");
+  // Where it goes in exactly there is the quotient alone, and where nothing goes in, the fraction alone.
+  assert.equal(worked("return P(1, 0, -4).dividedBy(P(1, -2));"), "x + 2");
+  assert.equal(worked("return P(1, 0, -4).remainder(P(1, -2));"), "0");
+  assert.equal(worked("return P(1, 1).dividedBy(P(1, 0, 1));"), "\\frac{x + 1}{x^2 + 1}");
+  // The remainder theorem: what is left on dividing by x − a is the value at a.
+  assert.equal(worked("var p = P(2, -3, 0, 7); return p.remainder(P(1, -4)).sub(p.at(4));"), "0");
+  assert.match(value('var x = P("x"), y = P("y"); return x.mul(y).quotient(x.add(y));').error, /Cannot divide with a remainder in x and y: that takes one letter/);
+  assert.match(value("return P(1, 2).quotient(0);").error, /divides by zero/);
+});
+test("a division is stated as its quotient and one fraction, or with an R", () => {
+  mathStates(DIVIDE,
+    [["x^2 + 2x + 3 + \\frac{5}{x - 2}", "math"], ["x^2+2x+3+\\dfrac{5}{x-2}", "math"], ["\\frac{5}{x - 2} + x^2 + 2x + 3", "math"], ["3 + 2x + x^2 + \\frac{5}{x - 2}", "math"],
+      ["x^2 + 2x + 3 - \\frac{5}{2 - x}", "math"], ["x^2 + 2x + 3 + \\frac{10}{2x - 4}", "math"], "x^2 + 2x + 3 R 5", ["x^2 + 2x + 3 \\text{ R } 5", "math"], "x^2 + 2x + 3, remainder 5"],
+    [["\\frac{x^3 - x - 1}{x - 2}", "math"], ["x^2 + 2x + \\frac{3x - 1}{x - 2}", "math"], ["x^2 + 2x + 3", "math"], ["x^2 + 2x + 3 + \\frac{5}{x + 2}", "math"],
+      ["x^2 + 2x + 3 + \\frac{4}{x - 2}", "math"], ["x^2 + x + x + 3 + \\frac{5}{x - 2}", "math"], "x^2 + 2x + 3 R 4", "x^2 + 2x R 5", ["x^2 + 2x + 3 + -\\frac{5}{2 - x}", "math"]]);
+  // What is left may be put in lowest terms, where the divisor and it share a factor.
+  mathStates({ words: "Divide x^2 + 3x + 2 by x^2 - 1.", given: { a: 3, b: 2, c: 1 }, check: "return P(1, given.a, given.b).dividedBy(P(1, 0, -given.c));" },
+    [["1 + \\frac{3x + 3}{x^2 - 1}", "math"], ["1 + \\frac{3}{x - 1}", "math"]], [["\\frac{x + 2}{x - 1}", "math"]]);
+  assert.match(run({ ...DIVIDE, answer: "x^2 + 2x + 3", show_as: "math" }), /The pack states x\^2 \+ 2x \+ 3 but check gives x\^2 \+ 2x \+ 3 \+ \\frac\{5\}\{x - 2\}/);
+});
+test("a factor or a root that repeats is found with its count", () => {
+  assert.equal(worked("return P(1, -3, 0, 4).factored();"), "(x + 1)(x - 2)^2");
+  assert.equal(worked("return P(1, -3, 0, 4).roots();"), "-1, 2");
+  assert.equal(worked("return P(1, -3, 0, 4).multiplicity(2);"), "2");
+  assert.equal(worked("return P(1, -3, 0, 4).multiplicity(-1);"), "1");
+  assert.equal(worked("return P(1, -3, 0, 4).multiplicity(5);"), "0");
+  assert.equal(worked("return P(1, -6, 12, -8).roots();"), "2");
+  assert.equal(worked("return P(1, -6, 12, -8).multiplicity(2);"), "3");
+  // A factor with no root that is a fraction repeats too: it is found from what the polynomial shares with its derivative.
+  assert.equal(worked("return P(1, 0, 2, 0, 1).factored();"), "(x^2 + 1)^2");
+  assert.equal(worked("return P(6, 0, 12, 0, 6, 0).factored();"), "6x(x^2 + 1)^2");
+  assert.equal(worked("return P(1, 0, -4, 0, 4).factored();"), "(x^2 - 2)^2");
+  assert.equal(worked("return P(1, 0, -4, 0, 4).roots();"), "-\\sqrt{2}, \\sqrt{2}");
+  assert.equal(worked("return P(1, 0, -4, 0, 4).multiplicity(root(2));"), "2");
+  assert.equal(worked("return P(1, 0, 2, 0, 1).complexRoots();"), "-i, i");
+  assert.equal(worked("return P(1, 0, 2, 0, 1).multiplicity(I);"), "2");
+  assert.equal(worked("return P(1, 2, 1).mul(P(1, 0, -2)).pow(2).factored();"), "(x + 1)^4(x^2 - 2)^2");
+  // Factors that repeat a different number of times are told apart by that, whatever their degree.
+  assert.equal(worked("return P(1, 0, 3).mul(P(1, 0, -2).pow(2)).roots();"), "-\\sqrt{2}, \\sqrt{2}");
+  assert.equal(worked("return P(1, 0, 3).mul(P(1, 0, -2).pow(2)).factored();"), "(x^2 - 2)^2(x^2 + 3)");
+  assert.match(value("return P(1, 0, 3).mul(P(1, 0, -2)).roots();").error, /what is left has degree 4 and no root that is a fraction/);
+  // A factoring is stated with its brackets in any order, the terms inside either way round and either sign in front,
+  // and it is still the factors: none multiplied out, none written twice where its power goes.
+  const factoring = (code) => value(`return ${code}.factored();`).value;
+  const stated = (made, right, wrong) => {
+    for (const text of right) { assert.equal(K.same(text, made, "math"), true, text + " for " + K.tex(made)); }
+    for (const text of wrong) { assert.equal(K.same(text, made, "math"), false, text + " for " + K.tex(made)); }
+  };
+  stated(factoring("P(1, 0, 6, 0, 9)"), ["(x^2 + 3)^2", "(3 + x^2)^2", "(x^2 + 3)^{2}"], ["(x^2 + 3)(x^2 + 3)", "x^4 + 6x^2 + 9", "(x^2 + 3)^3"]);
+  stated(factoring("P(1, 0, -4)"), ["(x - 2)(x + 2)", "(2 + x)(x - 2)", "-(2 - x)(x + 2)"], ["x^2 - 4", "(x - 2)(x + 3)", "1(x - 2)(x + 2)", "(2 - x)(x + 2)"]);
+  stated(factoring("P(-1, 0, 4)"), ["(2 - x)(2 + x)", "-(x - 2)(x + 2)"], ["(x - 2)(x + 2)"]);
+  stated(factoring("P(2, 0, -8)"), ["2(x - 2)(x + 2)", "(x + 2) \\cdot 2(x - 2)"], ["2(x^2 - 4)", "(2x - 4)(x + 2)", "2 \\cdot 1(x - 2)(x + 2)"]);
+  stated(factoring("P(6, 0, 12, 0, 6, 0)"), ["6x(x^2 + 1)^2", "6x(1 + x^2)^2", "6(x^2 + 1)^2 x"], ["6x(x^2 + 1)(x^2 + 1)", "x(x^2 + 1)^2", "2 \\cdot 3x(x^2 + 1)^2"]);
+  stated(factoring("P(F(1, 2), F(-1, 2), 0)"), ["\\frac{1}{2}x(x - 1)", "\\frac{x(x - 1)}{2}", "0.5x(x - 1)", "\\frac{(x - 1)x}{2}"],
+    ["\\frac{2x(x - 1)}{4}", "\\frac{x^2 - x}{2}", "\\frac{x(x - 1)}{1}", "\\frac{x(x + 1)}{2}"]);
+  // What factored before factors as it did.
+  assert.equal(worked("return P(2, 0, -8).factored();"), "2(x + 2)(x - 2)");
+  assert.equal(worked("return P(-1, 0, 4).factored();"), "-(x + 2)(x - 2)");
+  assert.equal(worked("return P(4, 4, 1).factored();"), "(2x + 1)^2");
+  assert.equal(worked("return P(1, 0, 0, 0).mul(P(1, -1)).factored();"), "x^3(x - 1)");
+  assert.equal(worked("return P(F(1, 2), 0, -2).factored();"), "\\frac{1}{2}(x + 2)(x - 2)");
+  assert.match(value('var x = P("x"), y = P("y"); return x.mul(y).multiplicity(1);').error, /that takes one letter/);
+});
+test("the parts of a polynomial are read off it, and it has a name", () => {
+  assert.equal(worked("return P(4, 0, -2, 7).degree();"), "3");
+  assert.equal(worked("return P(4, 0, -2, 7).leading();"), "4");
+  assert.equal(worked("return P(4, 0, -2, 7).constant();"), "7");
+  assert.equal(worked("return P(4, 0, -2, 7).coef(1);"), "-2");
+  assert.equal(worked("return P(4, 0, -2, 7).termCount();"), "3");
+  assert.equal(worked("return P(4, 0, -2, 7).name();"), "cubic trinomial");
+  assert.equal(worked('return P(4, 0, -2, 7).name("es");'), "trinomio cúbico");
+  assert.equal(worked("return P(3, 0).name();"), "linear monomial");
+  assert.equal(worked("return P(1, 0, -9).name();"), "quadratic binomial");
+  assert.equal(worked("return P(1, 2, 3, 4, 5).name();"), "quartic polynomial");
+  assert.equal(worked("return P(1, 0, 0, 0, 0, 0, 1).name();"), "binomial of degree 6");
+  assert.equal(worked('return P(1, 0, 0, 0, 0, 0, 1).name("es");'), "binomio de grado 6");
+  assert.equal(worked('var x = P("x"), y = P("y"); return x.pow(3).mul(y).add(y.pow(2)).degree();'), "4");
+  assert.equal(worked('var x = P("x"), y = P("y"); return x.pow(3).mul(y).add(y.pow(2)).degree("y");'), "2");
+  assert.equal(run({ words: "Name 4x^3 - 2x + 7 by its degree and its number of terms.", given: { a: 4, b: -2, c: 7 }, check: "return P(given.a, 0, given.b, given.c).name();", answer: "cubic trinomial" }), "ok");
+  assert.match(run({ words: "Name 4x^3 - 2x + 7 by its degree and its number of terms.", given: { a: 4, b: -2, c: 7 }, check: "return P(given.a, 0, given.b, given.c).name();", answer: "quartic binomial" }), /The pack states quartic binomial but check gives cubic trinomial/);
+  assert.match(value('return P(1, 2).name("fr");').error, /name takes "en" or "es"/);
+});
+test("a derivative is taken in one letter of several, and every antiderivative ends in + C", () => {
+  assert.equal(worked('var x = P("x"), y = P("y"); return x.pow(2).mul(y).add(y.pow(3)).derivative("y");'), "x^2 + 3y^2");
+  assert.equal(worked('var x = P("x"), y = P("y"); return x.pow(2).mul(y).add(y.pow(3)).derivative("x");'), "2xy");
+  assert.equal(worked('var x = P("x"), y = P("y"); return x.pow(2).mul(y).antiderivative("x");'), "\\frac{1}{3}x^3y");
+  // The slope of a curve given by an equation: −F_x / F_y.
+  assert.equal(worked('var x = P("x"), y = P("y"), f = x.pow(2).add(y.pow(2)).sub(25); return f.derivative("x").neg().div(f.derivative("y"));'), "\\frac{-x}{y}");
+  assert.equal(worked('var x = P("x"), y = P("y"), f = x.pow(2).add(y.pow(2)).sub(25); return f.derivative("x").neg().div(f.derivative("y")).at({ x: 3, y: 4 });'), "-3/4");
+  assert.equal(worked('var x = P("x"), y = P("y"); return x.div(y).derivative("y");'), "\\frac{-x}{y^2}");
+  assert.match(value('var x = P("x"), y = P("y"); return x.mul(y).derivative();').error, /This has the letters x and y: say which one to take the derivative in, as \.derivative\("x"\)/);
+  assert.equal(worked("return P(3, 0, 0, -2, 5).derivative();"), "12x^3 - 2");
+  assert.equal(worked("return P(7).derivative();"), "0");
+  assert.equal(worked("return P(3, -4, 5).integral(1, 3);"), "20");
+  assert.equal(worked("return P(3, -4, 5).integral();"), "x^3 - 2x^2 + 5x + C");
+  assert.equal(worked("return P(0).integral();"), "C");
+  assert.match(value("return P(3, -4, 5).integral(1);").error, /integral takes both ends/);
+  const family = { words: "Integrate 3x^2 - 4x + 5.", given: { a: 3, b: -4, c: 5 }, check: "return P(given.a, given.b, given.c).integral();" };
+  mathStates(family,
+    [["x^3 - 2x^2 + 5x + C", "math"], "x^3-2x^2+5x+C", ["C + x^3 - 2x^2 + 5x", "math"], ["x^3 - 2x^2 + C + 5x", "math"], ["5x - 2x^2 + x^3 + c", "math"], ["x^3 - 2x^2 + 5x + K", "math"]],
+    [["x^3 - 2x^2 + 5x", "math"], ["x^3 - 2x^2 + 5x + 2C", "math"], ["x^3 - 2x^2 + 5x + C + C", "math"], ["x^3 - 2x^2 + 5x - C", "math"], ["x^3 - 2x^2 + 5x + D", "math"],
+      ["x^3 - 2x^2 + 4x + C", "math"], ["3x^2 - 4x + 5 + C", "math"], ["x^3 - 2x^2 + 5x + 1 + C", "math"]]);
+  mathStates({ words: "Integrate x^2.", given: { n: 2 }, check: 'return P("x").pow(given.n).integral();' },
+    [["\\frac{x^3}{3} + C", "math"], ["\\frac{1}{3}x^3 + C", "math"], ["\\dfrac{x^3}{3} + C", "math"], "x^3/3 + C"], [["\\frac{x^3}{2} + C", "math"], ["x^3 + C", "math"]]);
+});
+test("where a polynomial turns, and the vertex of a quadratic", () => {
+  assert.equal(worked("return P(1, 0, -3, 0).turningPoints();"), "(-1, 2), (1, -2)");
+  assert.equal(worked("return P(1, 0, -3, 0).maxima();"), "(-1, 2)");
+  assert.equal(worked("return P(1, 0, -3, 0).minima();"), "(1, -2)");
+  assert.equal(worked("return P(1, 0, -3, 0).inflections();"), "(0, 0)");
+  assert.equal(worked("return P(1, 0, -2, 0, 0).turningPoints();"), "(-1, -1), (0, 0), (1, -1)");
+  assert.equal(worked("return P(1, 0, -2, 0, 0).maxima();"), "(0, 0)");
+  assert.equal(worked("return P(1, 1, -1, 0).turningPoints();"), "(-1, 1), \\left(\\frac{1}{3}, -\\frac{5}{27}\\right)");
+  // A flat place the curve passes straight through is no turning point, and x^4 turns where its slope touches zero three times.
+  assert.equal(worked("return P(1, 0, 0, 0).turningPoints().length;"), "0");
+  assert.equal(worked("return P(1, 0, 0, 0).inflections();"), "(0, 0)");
+  assert.equal(worked("return P(1, 0, 0, 0, 0).minima();"), "(0, 0)");
+  assert.equal(worked("return P(1, 0, 0, 0, 0).inflections().length;"), "0");
+  // Turning points with a root in them stay exact.
+  assert.equal(worked("return P(1, 0, -6, 0).turningPoints();"), "(-\\sqrt{2}, 4\\sqrt{2}), (\\sqrt{2}, -4\\sqrt{2})");
+  assert.equal(worked("return P(2, -12, 19).vertex();"), "(3, 1)");
+  assert.equal(worked("return P(2, -12, 19).vertexForm();"), "2(x - 3)^2 + 1");
+  assert.equal(worked("return P(-1, -4, 0).vertexForm();"), "-(x + 2)^2 + 4");
+  assert.equal(worked("return P(-2, 6, 1).vertexForm();"), "-2\\left(x - \\frac{3}{2}\\right)^2 + \\frac{11}{2}");
+  assert.equal(worked("return P(1, 0, -5).vertexForm();"), "x^2 - 5");
+  assert.equal(worked("return P(1, 6, 9).vertexForm();"), "(x + 3)^2");
+  assert.match(value("return P(1, 2, 3, 4).vertexForm();").error, /vertexForm is for a quadratic/);
+  const vertex = { words: "Write 2x^2 - 12x + 19 in vertex form.", given: { a: 2, b: -12, c: 19 }, check: "return P(given.a, given.b, given.c).vertexForm();" };
+  mathStates(vertex, [["2(x - 3)^2 + 1", "math"], ["1 + 2(x - 3)^2", "math"], ["2(x-3)^{2}+1", "math"], ["2\\left(x - 3\\right)^2 + 1", "math"]],
+    [["2x^2 - 12x + 19", "math"], ["2(x^2 - 6x) + 19", "math"], ["2(x - 3)^2 + 2", "math"], ["2(x + 3)^2 + 1", "math"], ["2(x - 3)(x - 3) + 1", "math"], ["2(x - 3)^2 + 0 + 1", "math"], ["1 \\cdot 2(x - 3)^2 + 1", "math"]]);
+  mathStates({ words: "Write -2x^2 + 6x + 1 in vertex form.", given: { a: -2, b: 6, c: 1 }, check: "return P(given.a, given.b, given.c).vertexForm();" },
+    [["-2\\left(x - \\frac{3}{2}\\right)^2 + \\frac{11}{2}", "math"], ["-2(x - 1.5)^2 + 5.5", "math"], ["\\frac{11}{2} - 2\\left(x - \\frac{3}{2}\\right)^2", "math"]], [["-2(x + 1.5)^2 + 5.5", "math"]]);
+});
+test("limits, asymptotes and holes of one polynomial over another", () => {
+  const f = "P(1, 0, -3, 2).div(P(1, -1, -1, 1))";   // (x − 1)^2 (x + 2) over (x − 1)^2 (x + 1)
+  assert.equal(worked(`return limit(${f}, 1);`), "3/2");
+  assert.equal(worked(`return limit(${f}, 0);`), "2");
+  assert.equal(worked(`return limit(${f}, -1);`), "does not exist");
+  assert.equal(worked(`return limit(${f}, -1, "+");`), "\\infty");
+  assert.equal(worked(`return limit(${f}, -1, "-");`), "-\\infty");
+  assert.equal(worked(`return limit(${f}, Infinity);`), "1");
+  assert.equal(worked("return limit(P(2, 1).div(P(1, -3)), Infinity);"), "2");
+  assert.equal(worked("return limit(P(2, 1).div(P(1, -3)), -Infinity);"), "2");
+  assert.equal(worked("return limit(P(1, 0).div(P(1, 0, 1)), Infinity);"), "0");
+  assert.equal(worked("return limit(P(1, 0, 1).div(P(1, -3)), Infinity);"), "\\infty");
+  assert.equal(worked("return limit(P(1, 0, 1).div(P(1, -3)), -Infinity);"), "-\\infty");
+  assert.equal(worked("return limit(P(1).div(P(1, 0, 0)), 0);"), "\\infty");
+  assert.equal(worked("return limit(P(-1).div(P(1, 0, 0)), 0);"), "-\\infty");
+  assert.equal(worked("return limit(P(1, 2, 3), 2);"), "11");
+  assert.equal(worked("return limit(P(-1, 0, 0, 0), -Infinity);"), "\\infty");
+  assert.equal(worked("return limit(P(1, 0, -2).div(P(1, 0)), root(2));"), "0");
+  assert.match(value("return limit(Math.sin, 0);").error, /limit takes a polynomial, or one over another/);
+  assert.match(value(`return limit(${f}, 1, "up");`).error, /limit takes a side as "\+" or "-"/);
+  const side = { words: "As x comes to -1 from the right, (x^3 - 3x + 2)/(x^3 - x^2 - x + 1).", given: { a: -3, b: 2, c: -1 }, check: 'return limit(P(1, 0, given.a, given.b).div(P(1, -1, -1, 1)), given.c, "+");' };
+  mathStates(side, [["\\infty", "math"], "∞", ["+\\infty", "math"], "infinity"], [["-\\infty", "math"], "does not exist", "0"]);
+  states({ ...side, check: "return limit(P(1, 0, given.a, given.b).div(P(1, -1, -1, 1)), given.c);" }, ["does not exist", "DNE", "Does not exist."], [["\\infty", "math"], "1"]);
+  assert.equal(worked("return asymptotes(P(2, 1).div(P(1, -3)));"), "x = 3, y = 2");
+  assert.equal(worked("return asymptotes(P(1, 0, 1).div(P(1, -1)));"), "x = 1, y = x + 1");
+  assert.equal(worked("return asymptotes(P(1).div(P(1, 0, -4)));"), "x = -2, x = 2, y = 0");
+  assert.equal(worked("return asymptotes(P(1, 0, 0, 0).div(P(1, -1)));"), "x = 1");
+  assert.equal(worked("return asymptotes(P(1, 0, 1).div(P(1, 0, 4)));"), "y = 1");
+  mathStates({ words: "(2x + 1)/(x - 3)", given: { a: 2, b: 1, c: 3 }, check: "return asymptotes(P(given.a, given.b).div(P(1, -given.c)));" },
+    [["x = 3, y = 2", "math"], ["y = 2, x = 3", "math"]], [["x = 3", "math"], ["x = -3, y = 2", "math"], ["x = 3, y = 1", "math"]]);
+  assert.equal(worked("return holes(P(1, 0, -1), P(1, -1));"), "(1, 2)");
+  assert.equal(worked("return holes(P(1, 0, -3, 2), P(1, -1, -1, 1));"), "\\left(1, \\frac{3}{2}\\right)");
+  assert.equal(worked("return holes(P(1, -1).mul(P(1, 2)), P(1, -1).mul(P(1, 2)).mul(P(1, 5)));"), "\\left(-2, \\frac{1}{3}\\right), \\left(1, \\frac{1}{6}\\right)");
+  // Where the bottom is still zero after cancelling, it is an asymptote and no hole.
+  assert.equal(worked("return holes(P(1, -1), P(1, -2, 1)).length;"), "0");
+  assert.equal(worked("return holes(P(1, 1), P(1, -1)).length;"), "0");
+  assert.match(value("return holes(P(1, 0, -1).div(P(1, -1)), 1);").error, /holes takes the top and the bottom as they are written/);
+});
+test("the rule of a sequence is found from its terms", () => {
+  assert.equal(worked("return nthTerm([3, 7, 11, 15]);"), "4n - 1");
+  assert.equal(worked("return nthTerm([2, 6, 12, 20, 30]);"), "n^2 + n");
+  assert.equal(worked("return nthTerm([2, 10, 30, 68, 130]);"), "n^3 + n");
+  assert.equal(worked("return nthTerm([1, 4, 9, 16], 0);"), "n^2 + 2n + 1");
+  assert.equal(worked("return nthTerm([F(1, 2), 1, F(3, 2), 2]);"), "\\frac{1}{2}n");
+  assert.equal(worked("return nthTerm([5, 5, 5]);"), "5");
+  assert.equal(worked("return nthTerm([2, 6, 12, 20, 30]).at(10);"), "110");
+  // Terms that do not show a polynomial rule are refused: any five numbers fit a polynomial of degree 4.
+  assert.match(value("return nthTerm([1, 2, 4, 8, 16]);").error, /these 5 terms do not show a polynomial rule/);
+  assert.match(value("return nthTerm([1, 4, 9]);").error, /these 3 terms do not show a polynomial rule/);
+  assert.match(value("return nthTerm([1, 4]);").error, /three or more/);
+  mathStates({ words: "2, 10, 30, 68, 130", given: { terms: [2, 10, 30, 68, 130] }, check: "return nthTerm(given.terms);" }, [["n^3 + n", "math"], ["n + n^3", "math"]], [["n^3 - n", "math"], ["n^3 + n + 0", "math"]]);
+});
+test("factorials and ways of choosing with a letter in them", () => {
+  assert.equal(worked('var n = P("n"); return factorial(n.add(2)).div(factorial(n));'), "n^2 + 3n + 2");
+  assert.equal(worked('var n = P("n"); return factorial(n).div(factorial(n.sub(1)));'), "n");
+  assert.equal(worked('var n = P("n"); return factorial(n.sub(1)).div(factorial(n.add(1)));'), "\\frac{1}{n^2 + n}");
+  assert.equal(worked('var n = P("n"); return factorial(n.mul(2)).div(factorial(n.mul(2).sub(2)));'), "4n^2 - 2n");
+  assert.equal(worked('return choose(P("n"), 2);'), "\\frac{1}{2}n^2 - \\frac{1}{2}n");
+  assert.equal(worked('return arrange(P("n"), 3);'), "n^3 - 3n^2 + 2n");
+  assert.equal(worked('return choose(P("n"), 2).at(10);'), "45");
+  assert.equal(worked("return factorial(5);"), "120");
+  assert.equal(worked("return choose(6, 2);"), "15");
+  assert.match(value('var n = P("n"); return factorial(n.mul(2)).div(factorial(n));').error, /a factorial with a letter in it divides by another that is a whole number of steps away/);
+  assert.match(value('return factorial(P("n")).div(2);').error, /a factorial with a letter in it divides by another/);
+  mathStates({ words: "Simplify (n + 2)!/n!.", given: { up: 2 }, check: 'var n = P("n"); return factorial(n.add(given.up)).div(factorial(n));' }, [["n^2 + 3n + 2", "math"], ["2 + 3n + n^2", "math"]], [["n^2 + 2n", "math"], ["(n + 2)(n + 1)", "math"]]);
+  mathStates({ words: "The handshakes among n people.", given: { each: 2 }, check: 'return choose(P("n"), given.each).anyForm();' }, [["\\frac{n(n - 1)}{2}", "math"], ["\\frac{n^2 - n}{2}", "math"]], [["\\frac{n(n + 1)}{2}", "math"]]);
+});
+test("a polynomial is stated with its terms in any order and its fractions either way", () => {
+  const line = { words: "6x - 5", given: { m: 6, b: -5 }, check: "return P(given.m, given.b);" };
+  mathStates(line, [["6x - 5", "math"], "6x - 5", ["-5 + 6x", "math"], "6x-5", ["6 \\cdot x - 5", "math"]],
+    [["6(x - 2) + 7", "math"], ["6x + -5", "math"], ["6x + (-5)", "math"], ["1 \\cdot 6x - 5", "math"], ["3 \\cdot 2x - 5", "math"], ["5x + x - 5", "math"], ["6x - 5 + 0", "math"], ["6x - 4", "math"], ["6x^1 - 5", "math"], ["\\frac{12x - 10}{2}", "math"], ["-(5 - 6x)", "math"]]);
+  const third = { words: "(x + 5)/3", given: { a: 5, b: 3 }, check: "return P(1, given.a).div(given.b);" };
+  mathStates(third, [["\\frac{x + 5}{3}", "math"], ["\\frac{1}{3}x + \\frac{5}{3}", "math"], ["\\frac{x}{3} + \\frac{5}{3}", "math"], "(x + 5)/3", ["\\frac{5 + x}{3}", "math"], "x/3 + 5/3"],
+    [["\\frac{2x + 10}{6}", "math"], ["\\frac{1}{3}(x + 5)", "math"], ["\\frac{x + 4}{3}", "math"], ["\\frac{2x}{6} + \\frac{5}{3}", "math"]]);
+  mathStates({ words: "x/2", given: { b: 2 }, check: 'return P("x").div(given.b);' }, [["\\frac{x}{2}", "math"], ["\\frac{1}{2}x", "math"], "0.5x", "x/2"], [["\\frac{2x}{4}", "math"], ["\\frac{1x}{2}", "math"], "2x"]);
+  // A decimal in front of a letter is the number it is.
+  mathStates({ words: "2.5 a game, and 10", given: { rate: 2.5, start: 10 }, check: "return P(F(String(given.rate)), given.start);" }, ["2.5x + 10", ["\\frac{5}{2}x + 10", "math"], "10 + 2.5x", "2.50x + 10"], ["2.4x + 10", "2.5x + 1"]);
+  const several = { words: "(x + y)^2 with 2", given: { n: 2 }, check: 'return P("x").add(P("y")).pow(given.n);' };
+  mathStates(several, [["x^2 + 2xy + y^2", "math"], ["y^2 + 2yx + x^2", "math"], ["x^2 + y^2 + 2xy", "math"]], [["(x + y)^2", "math"], ["x^2 + xy + xy + y^2", "math"], ["x^2 + y^2", "math"]]);
+  mathStates({ words: "8x^3 - xy", given: { a: 8 }, check: 'var x = P("x"), y = P("y"); return x.pow(3).mul(given.a).sub(x.mul(y));' }, [["8x^3 - xy", "math"], ["-xy + 8x^3", "math"], ["-yx + 8x^3", "math"]], [["xy + 8x^3", "math"], ["8x^3 + -xy", "math"]]);
+  // The difference quotient of 3x^2 − 5x + 1, and what it comes to when h is 0.
+  const quotient = { words: "3x^2 - 5x + 1", given: { a: 3, b: -5, c: 1 }, check: 'var x = P("x"), h = P("h"), f = P(given.a, given.b, given.c); return f.at({ x: x.add(h) }).sub(f).div(h);' };
+  mathStates(quotient, [["6x + 3h - 5", "math"], ["3h + 6x - 5", "math"]], [["6x - 5", "math"]]);
+  mathStates({ ...quotient, check: quotient.check.replace("div(h);", "div(h).at({ h: 0 });") }, [["6x - 5", "math"]], [["6x + 3h - 5", "math"]]);
+  assert.match(run({ ...line, answer: "6(x - 2) + 7", show_as: "math" }), /The pack states 6\(x - 2\) \+ 7 but check gives 6x - 5/);
+  // A polynomial with no letter left is its number, and nothing is 0.
+  mathStates({ words: "5", given: { n: 5 }, check: "return P(given.n);" }, ["5", "5.0"], ["6"]);
+  mathStates({ words: "x - x with 1", given: { n: 1 }, check: 'return P("x").mul(given.n).sub(P("x"));' }, ["0"], ["x"]);
+});
+test("a form can be asked for by name, built by hand and proved, or left open", () => {
+  const line = { words: "6x - 5", given: { m: 6, b: -5 }, check: "return P(given.m, given.b).standard();" };
+  mathStates(line, [["6x - 5", "math"]], [["-5 + 6x", "math"], ["6(x - 2) + 7", "math"]]);
+  mathStates({ words: "x^2 + 3 - 2x^3 with 1, 3, 2", given: { a: 1, b: 3, c: 2 }, check: 'var x = P("x"); return x.pow(2).mul(given.a).add(given.b).sub(x.pow(3).mul(given.c)).standard();' },
+    [["-2x^3 + x^2 + 3", "math"]], [["x^2 + 3 - 2x^3", "math"], ["3 + x^2 - 2x^3", "math"]]);
+  mathStates({ ...line, check: "return P(given.m, given.b).anyForm();" }, [["6(x - 2) + 7", "math"], ["6x - 5", "math"], ["-5 + 6x", "math"], ["3(2x - 1) - 2", "math"]], [["6x - 4", "math"], ["6(x - 2) + 8", "math"]]);
+  // A form put together by hand is handed back only when it comes to the polynomial worked out.
+  const built = { words: "The 2nd term is 7 and each term is 6 more.", given: { at: 2, term: 7, step: 6 }, check: 'var n = P("n"), rule = n.sub(given.at).mul(given.step).add(given.term); return rule.as(Sum(Product(given.step, Difference("n", given.at)), given.term));' };
+  mathStates(built, [["6(n - 2) + 7", "math"], ["7 + 6(n - 2)", "math"]], [["6n - 5", "math"], ["6(n - 2) + 8", "math"]]);
+  assert.match(value('return P(6, -5).as(Sum(Product(6, Difference("x", 2)), 8));').error, /is not 6x - 5 written another way: it comes to 6x - 4/);
+  assert.match(value('return P(6, -5).as("6(x - 2) + 7");').error, /as takes a form put together with Sum, Product, Power, Difference and Quotient/);
+  // Negative powers: the fraction is the answer, and with anyForm() the power may be stated.
+  assert.equal(worked('return P("x").pow(-3);'), "\\frac{1}{x^3}");
+  assert.equal(worked('return P("x").pow(2).div(P("x").pow(5));'), "\\frac{1}{x^3}");
+  mathStates({ words: "x^2 / x^5", given: { a: 2, b: 5 }, check: 'return P("x").pow(given.a - given.b);' }, [["\\frac{1}{x^3}", "math"]], [["x^{-3}", "math"], ["\\frac{1}{x^2}", "math"]]);
+  mathStates({ words: "x^2 / x^5", given: { a: 2, b: 5 }, check: 'return P("x").pow(given.a - given.b).anyForm();' }, [["\\frac{1}{x^3}", "math"], ["x^{-3}", "math"]], [["x^{-2}", "math"]]);
+  // A number with a root in it, too: the form is left open only when the check says so.
+  mathStates({ words: "5 over the root of 74", given: { a: 5, b: 74 }, check: "return F(given.a).div(root(given.b)).anyForm();" }, [["\\frac{5}{\\sqrt{74}}", "math"], ["\\frac{5\\sqrt{74}}{74}", "math"]], [["\\frac{5}{\\sqrt{75}}", "math"]]);
+  mathStates({ words: "5 over the root of 74", given: { a: 5, b: 74 }, check: "return F(given.a).div(root(given.b));" }, [["\\frac{5\\sqrt{74}}{74}", "math"]], [["\\frac{5}{\\sqrt{74}}", "math"]]);
+});
+test("division, the rule of a sequence and a stated polynomial hold on polynomials made at random", () => {
+  let state = 2026;
+  const rnd = () => { state = (state * 1664525 + 1013904223) >>> 0; return state / 4294967296; };
+  const int = (low, high) => low + Math.floor(rnd() * (high - low + 1));
+  const poly = (degree) => "P(" + Array.from({ length: degree + 1 }, (_, i) => (i ? (rnd() < 0.8 ? int(-6, 6) : `F(${int(-9, 9)}, ${int(2, 5)})`) : [1, 2, 3, -1, -2][int(0, 4)])).join(", ") + ")";
+  for (let i = 0; i < 80; i++) {
+    // What goes in times the divisor, and what is left, come back to what was divided, and what is left is of lower degree.
+    const p = poly(int(1, 6)), d = poly(int(1, 3));
+    assert.equal(worked(`var p = ${p}, d = ${d}, r = P(p.remainder(d)); return [P(p.quotient(d)).mul(d).add(r).sub(p), F(!r.letters().length || r.degree() < d.degree() ? 1 : 0)];`), "0, 1", p + " by " + d);
+    const whole = value(`return ${p}.dividedBy(${d});`).value, other = value(`return ${p}.add(1).dividedBy(${d});`).value;
+    assert.equal(K.same(K.tex(whole), whole, "math"), true, K.tex(whole));
+    assert.equal(K.same(K.tex(other), whole, "math"), false, K.tex(other) + " for " + K.tex(whole));
+    // A rule is found again from its own terms, one more of them than its degree needs.
+    const degree = int(0, 4), first = int(0, 2), rule = poly(degree);
+    assert.equal(worked(`var p = P(${rule}.at({ x: P("n") })), terms = []; for (var k = 0; k < ${Math.max(3, degree + 2)}; k++) { terms.push(p.at(k + ${first})); } return P(nthTerm(terms, ${first})).sub(p);`), "0", rule);
+    // A factoring reads back with its brackets in another order and the terms in each the other way round, and not
+    // with a bracket changed or one written twice where its power goes.
+    const counts = new Map();
+    for (let k = int(2, 4); k > 0; k--) { const root = int(-5, 5); counts.set(root, (counts.get(root) || 0) + 1); }
+    const front = [1, 2, -1, 3, -4][int(0, 4)], zeros = [...counts.keys()];
+    const product = value(`return ${zeros.map((root) => `P(1, ${-root}).pow(${counts.get(root)})`).join(".mul(")}${")".repeat(zeros.length - 1)}.mul(${front}).factored();`).value;
+    const bracket = (root, power) => (root === 0 ? "x" : root > 0 ? `(-${root} + x)` : `(${-root} + x)`) + (power > 1 ? `^${power}` : "");
+    const written = (list) => (front === 1 ? "" : front === -1 ? "-" : front) + list.slice().reverse().map((root) => bracket(root, counts.get(root))).join("");
+    assert.equal(K.same(written(zeros), product, "math"), true, written(zeros) + " for " + K.tex(product));
+    const moved = zeros.slice(); moved[0] += 11; counts.set(moved[0], counts.get(zeros[0]));
+    assert.equal(K.same(written(moved), product, "math"), false, written(moved) + " for " + K.tex(product));
+    const twice = zeros.find((root) => counts.get(root) > 1);
+    if (twice !== undefined) {
+      const apart = written(zeros).replace(bracket(twice, counts.get(twice)), bracket(twice, 1).repeat(counts.get(twice)));
+      assert.equal(K.same(apart, product, "math"), false, apart + " for " + K.tex(product));
+    }
+    // A polynomial reads back with its terms turned round, and not with one of them changed.
+    const made = value(`return ${poly(int(1, 5))}.mul(P("y").add(${int(1, 4)}));`).value, terms = K.tex(made).replace(/ - /g, " + -").split(" + ");
+    if (terms.length < 2) { continue; }
+    const turned = terms.slice().reverse().join(" + ").replace(/ \+ -/g, " - ");
+    assert.equal(K.same(turned, made, "math"), true, turned + " for " + K.tex(made));
+    assert.equal(K.same(turned + " + y", made, "math"), false, turned + " + y");
+    assert.equal(K.same(terms.slice(1).join(" + ").replace(/ \+ -/g, " - "), made, "math"), false, "a term dropped from " + K.tex(made));
+  }
+});
+test("plain arithmetic on an expression with a letter is refused, where it used to go on with nothing", () => {
+  // A loop that counts up to a letter ran no times and handed back 1 for n!.
+  assert.match(value('var n = P("n"), out = F(1); for (var k = 1; k <= n; k++) { out = out.mul(k); } return out;').error, /n has a letter in it, so \*, -, \/ and < cannot work with it, and a loop cannot count up to it\..*factorial\(n\) for n!/);
+  assert.match(value('var x = P("x"); return x.add(1) * 2;').error, /x \+ 1 has a letter in it/);
+  assert.match(value('var x = P("x"); return x.pow(2).div(x.add(1)) - 1;').error, /\\frac\{x\^2\}\{x \+ 1\} has a letter in it/);
+  // Joined to text it is written out, and one with no letter left is its number, as before.
+  assert.equal(value('var x = P("x"); return "y = " + x.mul(2).add(1);').value, "y = 2x + 1");
+  assert.equal(worked("return F(P(5) * 2);"), "10");
+  // A factorial with a letter says what it can do, and a decimal typed bare says how to write it.
+  assert.match(value('var n = P("n"); return F(3).mul(factorial(n));').error, /n! cannot be multiplied out while it has a letter in it\. Divide it by another factorial first/);
+  assert.equal(worked('var n = P("n"); return factorial(n).div(factorial(n.add(1))).mul(3);'), "\\frac{3}{n + 1}");
+  assert.match(value("return P(given.rate, given.fee);", { rate: 2.5, fee: 10 }).error, /2\.5 is not a whole number\. Use F\(top, bottom\) for a fraction\. A decimal goes in quotes, F\("2\.5"\), and so does one in a given: rate = "2\.5"\./);
+  assert.match(value("return F(0.1 + 0.2);").error, /0\.30000000000000004 is not a whole number\. Use F\(top, bottom\) for a fraction\.$/);
+  mathStates({ words: "It costs $10 plus $2.50 a game. Write the cost of x games.", given: { rate: "2.50", fee: 10 }, check: "return P(given.rate, given.fee);" },
+    [["2.5x + 10", "math"], ["2.50x + 10", "math"], ["10 + 2.5x", "math"], ["\\frac{5}{2}x + 10", "math"]], [["2.5x + 1", "math"], ["25x + 10", "math"]]);
+  // What the check gives is said in decimals where the pack states them, and a kept value prints in them when asked.
+  const game = { id: "p", level: "practice", text: { en: "It costs $10 plus $2.50 a game. Write the cost of x games." }, show_as: "math", given: { rate: "2.50", fee: 10 } };
+  const off = K.checkProblem({ ...game, answer: "2.5x + 1", check: "return P(given.rate, given.fee);" });
+  assert.match(off.notes.join(" "), /The pack states 2\.5x \+ 1 but check gives 2\.5x \+ 10\./);
+  assert.match(K.checkProblem({ ...game, answer: "\\frac{5}{2}x + 1", check: "return P(given.rate, given.fee);" }).notes.join(" "), /but check gives \\frac\{5\}\{2\}x \+ 10\./);
+  const kept = K.checkProblem({ ...game, answer: "y = 2.5x + 10", check: 'var line = Equation("y", P(given.rate, given.fee)); keep("line", line, "decimal"); keep("plain", line); return line;',
+    trap: 'return Equation("y", P(given.fee, given.rate));' });
+  assert.equal(kept.ok, true, kept.notes.join(" "));
+  assert.equal(kept.kept.line.tex, "y = 2.5x + 10");
+  assert.equal(kept.kept.plain.tex, "y = \\frac{5}{2}x + 10");
+  assert.equal(kept.trap, "y = 10x + 2.5");
+  assert.equal(worked('return P(F(-5, 4), F(1, 3), F(-1, 8)).tex("decimal");'), "-1.25x^2 + \\frac{1}{3}x - 0.125");
+});
+test("a sum over a counting letter is a formula in its last end, or a number", () => {
+  assert.equal(worked('return sigma(P("i"), "i", 1, P("n")).factored();'), "\\frac{1}{2}n(n + 1)");
+  assert.equal(worked('return sigma(P("i").pow(2), "i", 1, P("n")).factored();'), "\\frac{1}{6}n(n + 1)(2n + 1)");
+  assert.equal(worked('return sigma(P("i").mul(2).sub(1), "i", 1, P("n"));'), "n^2");
+  assert.equal(worked('return sigma(P("k"), "k", 0, P("n").sub(1));'), "\\frac{1}{2}n^2 - \\frac{1}{2}n");
+  assert.equal(worked('return sigma(P("k").mul(3).add(2), "k", 1, 20);'), "670");
+  assert.equal(worked('return sigma(5, "k", 1, 10);'), "50");
+  assert.equal(worked('return sigma(P("i"), "i", 3, 2);'), "0");
+  // The terms of a Riemann sum have n under a fraction: the sum is one fraction in n, and its limit the area.
+  const riemann = 'var i = P("i"), n = P("n"), sum = sigma(i.mul(2).div(n).add(1).pow(2).mul(2).div(n), "i", 1, n);';
+  assert.equal(worked(riemann + " return sum;"), "\\frac{26n^2 + 24n + 4}{3n^2}");
+  assert.equal(worked(riemann + " return limit(sum, Infinity);"), "26/3");
+  assert.equal(worked(riemann + " return [limit(sum, Infinity), P(1, 0, 0).integral(1, 3)];"), "26/3, 26/3");
+  // Each sum is the one a loop adds up, whatever the power and the ends.
+  for (let k = 0; k <= 6; k++) {
+    for (let low = -2; low <= 3; low++) {
+      for (let high = low - 1; high <= low + 6; high++) {
+        let sum = 0n;
+        for (let i = low; i <= high; i++) { sum += 3n * BigInt(i) ** BigInt(k) - BigInt(i) + 2n; }
+        const found = value(`return sigma(P("i").pow(${k}).mul(3).sub(P("i")).add(2), "i", ${low}, ${high});`).value;
+        assert.equal(found.n, sum, `the sum of 3i^${k} - i + 2 from ${low} to ${high}`);
+        assert.equal(found.d, 1n);
+      }
+    }
+  }
+  // What it does not add up, and ends that are not whole numbers or are the wrong way round.
+  assert.match(value('return sigma(F(1).div(P("i")), "i", 1, P("n"));').error, /sigma adds up a polynomial in i, and \\frac\{1\}\{i\} has i under a fraction\./);
+  assert.match(value('return sigma(P("i"), "i", 1, F(5, 2));').error, /sigma counts in whole numbers, and its last end is \\frac\{5\}\{2\}\./);
+  assert.match(value('return sigma(P("i"), "i", 5, 2);').error, /the last end, 2, is before the first, 5\./);
+  assert.match(value('return sigma(P("i"), "i", 1, P("i"));').error, /the last end cannot have the counting letter i in it\./);
+  assert.match(value('return sigma(P("i"));').error, /sigma takes what is added, its counting letter and the two ends/);
+});
+test("an equation takes a name with a mark on it: a derivative, a fitted value, dy over dx", () => {
+  const same = (code, right, wrong) => {
+    const made = value(code).value;
+    for (const text of right) { assert.equal(K.same(text, made, "math"), true, text + " for " + K.tex(made)); }
+    for (const text of wrong) { assert.equal(K.same(text, made, "math"), false, text + " for " + K.tex(made)); }
+  };
+  same(`return Equation("f'(x)", P(6, -5));`, ["f'(x) = 6x - 5", "f′(x) = 6x - 5", "f'(x) = -5 + 6x"], ["f(x) = 6x - 5", "f''(x) = 6x - 5", "f'(x) = 6x + 5"]);
+  same(`return Equation("y'", P(6, -5));`, ["y' = 6x - 5"], ["y = 6x - 5"]);
+  same(`return Equation("f''(x)", P(6));`, ["f''(x) = 6"], ["f'(x) = 6"]);
+  same(`return Equation("\\\\hat{y}", P(F("5.31"), F("56.73")));`, ["\\hat{y} = 5.31x + 56.73", "ŷ = 5.31x + 56.73", "\\hat{y} = 56.73 + 5.31x"], ["y = 5.31x + 56.73", "\\hat{y} = 5.3x + 56.73"]);
+  assert.equal(worked(`return Equation("ŷ", P(2, 1));`), "\\hat{y} = 2x + 1");
+  const slope = `var x = P("x"), y = P("y"), f = x.pow(2).add(y.pow(2)); return Equation("dy/dx", f.derivative("x").neg().div(f.derivative("y")));`;
+  assert.equal(worked(slope), "\\frac{dy}{dx} = \\frac{-x}{y}");
+  same(slope, ["\\frac{dy}{dx} = -\\frac{x}{y}", "dy/dx = -x/y", "\\dfrac{dy}{dx} = \\dfrac{-x}{y}"], ["\\frac{dy}{dx} = \\frac{x}{y}", "\\frac{dx}{dy} = -\\frac{x}{y}"]);
+  // A plain letter on the left is still a letter of the equation, and a name that is none of these is refused.
+  same(`return Equation("d", P("t").mul(60));`, ["d = 60t", "d/t = 60"], ["d = 6t"]);
+  assert.match(value(`return Equation("hat", 12);`).error, /Equation takes a number, and "hat" is not one\./);
+});
+test("a letter given no value stays, and one can be given an expression", () => {
+  assert.equal(worked('var x = P("x"), y = P("y"); return x.mul(y).add(y).at({ y: 3 });'), "3x + 3");
+  assert.equal(worked('var x = P("x"), y = P("y"); return x.mul(y).add(y).at({ x: 2, y: 3 });'), "9");
+  assert.equal(worked('var x = P("x"); return P(1, 0, 1).at({ x: x.add(1) });'), "x^2 + 2x + 2");
+  assert.equal(worked('var x = P("x"), h = P("h"); return F(1).div(x).at({ x: x.add(h) }).sub(F(1).div(x)).div(h).at({ h: 0 });'), "\\frac{-1}{x^2}");
+  assert.match(value('var x = P("x"), y = P("y"); return x.mul(y).at(2);').error, /give each a value/);
 });
 
 /* ---------- numbers left as they are written ---------- */

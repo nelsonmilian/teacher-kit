@@ -11,17 +11,19 @@ The gaps themselves are in the audit, [math-coverage-gaps.md](math-coverage-gaps
 - Rational expressions (G03), the first gap of part 1.
 - Exact numbers with no letter in them (G15 to G18 of part 2): several roots at once, any root, a root inside a root, and π or roots under a fraction. With them, the order and fraction form of an answer with π or a root (G43), an exact value handed to `Math` (G76), and √3/2 among words (G192).
 - The rest of part 2: complex numbers (G06), exact sines, cosines and tangents with the angle back from one (G07), and every solution of a trigonometric equation with a whole number k (G42). Part 2 is closed.
+- The first batch of part 1, what is done with a polynomial and with one polynomial over another: long division (G55), repeated zeros (G72), a polynomial's parts and name (A14), the rule of a sequence (G74), derivatives, antiderivatives and turning points (G53) with the `+ C` (G33), limits and asymptotes (G54), the derivative from its definition (G20), a stated answer in any order or in the form asked (G23) and with decimals (G27), and factorials of a letter (A13). Whole powers below zero as well (G04, in part).
 
-57 of the audit's 263 rows are marked Fixed. 206 are open.
+68 of the audit's 263 rows are marked Fixed. 195 are open.
 
-## Next: algebra (part 1, 24 gaps left of 25)
+## Next: algebra (part 1, 13 gaps left of 25)
 
-The approach was chosen on 2026-12-06 for parts 1 and 2 together, 35 gaps. Part 2's ten are closed and one of part 1's. Four things are done:
+The approach was chosen on 2026-12-06 for parts 1 and 2 together, 35 gaps. Part 2's ten are closed and twelve of part 1's. Five things are done:
 
 - **The library is in the repo, compressed.** See "How the library reaches the command line" below.
 - **Rational expressions (G03) are built**, in the kit's own engine and not on the library. See "What G03 showed" below.
 - **Exact numbers with roots and π (G15 to G18) are built**, in the kit's own engine too. The library checks them in a test. See "What G15 to G18 showed" below.
 - **Complex numbers, exact trigonometry and every solution with a whole number k (G06, G07, G42) are built**, in the kit's own engine as well. The library checks the first two in tests. See "What G06, G07 and G42 showed" below.
+- **What is done with a polynomial is built**, eleven gaps of part 1, in the kit's own engine again. The library checks the derivatives, divisions, limits and areas in a test. See "What the first batch of part 1 showed" below.
 
 No answer check calls the library yet, and the page does not load it yet. Every gap built so far was built without it. Whether the rest need it is the open question under "Next step".
 
@@ -128,7 +130,37 @@ What the gaps built so far say about the rest:
 
 - **The library is sound with one letter and numbers beside it, as far as values go.** It does not always give the simplest form, with a letter or without one.
 - **With letters beside the main letter it is not complete.** Factoring in two letters (G12) and a formula solved for a letter showed the same in the trial. Each such result has to be proved by the engine before it is used, and where the proof fails the engine has to do the work or say that it cannot.
-- **A gap that is polynomials underneath may not need the library.** Dividing one polynomial by another with a remainder (G55) is one to look at this way first.
+- **A gap that is polynomials underneath does not need the library.** The first batch of part 1 was eleven of them. See below.
+
+### What the first batch of part 1 showed
+
+The library was tried first on what this batch needed. With one letter it does all of it: a derivative, a quotient and a remainder, a common factor, a limit at a hole and far out, a factoring with a factor that repeats, an area under a curve and the roots of a cubic. Its antiderivative has no `+ C`, and none of its answers says whether a stated one is written the way a key asks.
+
+So the work was again in what the engine does around a value, and the values themselves were short to get from polynomials the engine already held:
+
+- **A factor that repeats is found by Yun's steps**: a polynomial and its derivative share exactly the factors that repeat. That gives multiplicity, and it lets `factored()` and `roots()` take (x^2 + 3)^2 and (x^2 - 2)^2, which they refused.
+- **A limit is exact from lowest terms.** At a hole the fraction is reduced first. Where the bottom is still zero, the sign of the top and of the bottom's first derivative that is not zero say which way it goes on each side.
+- **The rule of a sequence comes from its differences**, and it is handed back only when the terms show it: the last difference has to be seen to stay the same. A sum up to n is the same fit, made once for each power.
+- **A stated polynomial is compared by value and by how it is written**: equal, one term for each term, no like terms apart, no doubled sign. Before, only the engine's own order matched.
+
+The measurements, on answers made at random with five different seeds:
+
+- 2,500 divisions: the quotient times the divisor plus what is left came back to what was divided each time, each answer read back as itself, and none with one number changed was taken.
+- 2,395 polynomials built from factors that repeat came back as those factors with those powers. Another 163 were refused because a part of degree 4 or more with no rational root was left. That is G21, which is open.
+- 2,500 rules of sequences were found again from their own terms, and 2,500 curves had the turning points their derivative says.
+- 10,000 limits agreed with decimals worked out close to the point, from each side.
+- 2,260 polynomials read back with their terms in another order, and none was taken with a term changed or left uncombined.
+- 244 values are the library's own, in a test: derivatives, quotients, remainders, areas and limits.
+
+What the work closed beside the eleven gaps: whole powers of a letter below zero (G04, in part); a sum as a formula in n, so a Riemann sum's formula and its limit are worked out (G22, in part); an equation with `f'(x)`, `ŷ` or `dy/dx` on its left; and plain arithmetic on an expression with a letter is refused, where a loop that counted up to n ran no times and gave 1.
+
+What it does not do:
+
+- Division with a remainder takes one letter. Exact division takes any number.
+- A vertical asymptote at a number that is not a fraction, such as x = √2, is refused with a message: an equation does not hold a root beside a letter yet (G05). A turning point is found where the derivative's roots are fractions or square roots, and refused past that.
+- No one answer lists every zero beside its multiplicity. A check asks for the factored form or for one zero's count.
+- A polynomial written in powers of (x - a) is a form the check builds, and `.as()` proves it. No helper writes it.
+- An answer written with Σ or ∫ in it is still text.
 
 ### What has to be built around the library
 
@@ -155,9 +187,13 @@ A page gets the same release from the CDN. That side is not built.
 
 ### Next step
 
-Part 2 is closed. The 24 gaps left of these 35 are all in part 1: expressions with a letter in them.
+Part 2 is closed. The 13 gaps left of these 35 are all in part 1. In the order they would be taken:
 
-**Open, and the owner's to decide:** whether the library still earns its place. It was chosen to work out what the engine's own numbers could not. Eleven gaps are built, all of part 2 and rational expressions, and every one turned out to be within the engine's reach, proved, with no download. The library's only use so far is as a second opinion in three tests. The gaps where it would do work the engine has nothing for are in part 1: trigonometric expressions (G08), derivatives and integrals of functions that are not polynomials (G10), logarithms and e left exact (G13), and a letter in a power (G14). Trying the library on one of those, with the page's side built, would settle it either way. Until then the page's side stays unbuilt and the skills do not carry the library.
+1. **Factoring past rational roots** (G12, G21): two or more letters, a part of degree 4 or more with no rational root, and factoring over the reals. Polynomials underneath, so the engine's.
+2. **Letters and numbers as they print** (G05, G41, A27): π or a root beside a letter, givens printed inside an expression, and Greek letters.
+3. **Expressions that are not polynomials** (G08, G10, G11, G13, G14, G19, and what is left of G04 and G22): a letter under a root, in a power or inside a function. The engine has no type for these, and this is where the library would do work the engine has nothing for.
+
+**Open, and the owner's to decide:** whether the library still earns its place. It was chosen to work out what the engine's own numbers could not. Twenty-two gaps are built, all of part 2 and twelve of part 1, and every one turned out to be within the engine's reach, proved, with no download. The library's only use so far is as a second opinion in four tests. The gaps where it would do work the engine has nothing for are in part 1: trigonometric expressions (G08), derivatives and integrals of functions that are not polynomials (G10), logarithms and e left exact (G13), and a letter in a power (G14). Trying the library on one of those, with the page's side built, would settle it either way. Until then the page's side stays unbuilt and the skills do not carry the library.
 
 ## Then: the rest of the audit (182 open rows)
 

@@ -149,3 +149,53 @@ test("the kit's complex numbers are the ones the library gives", async () => {
     }
   }
 });
+
+// And on polynomials: derivatives, division with a remainder, limits and areas, each worked out by the library its
+// own way and set beside the kit's at several numbers.
+test("the kit's derivatives, divisions, limits and areas of polynomials are the ones the library gives", async () => {
+  const K = createRequire(import.meta.url)("../core.js");
+  const ce = new (await loadAlgebra()).ComputeEngine();
+  const at = (expr, x) => expr.subs({ x }).N().re;
+  const mine = (code, x) => { const out = K.runCheck(`var f = ${code}; return f.at ? f.at(F("${x}")) : f;`); assert.equal(out.error, undefined, code + ": " + out.error); return out.value.toNumber(); };
+  const close = (a, b) => Math.abs(a - b) < 1e-9 * Math.max(1, Math.abs(a));
+  const polys = [
+    ["P(1, 0, -3, 0)", "x^3 - 3x"], ["P(3, 0, 0, -2, 5)", "3x^4 - 2x + 5"], ["P(1, -3, 0, 4)", "x^3 - 3x^2 + 4"], ["P(2, -12, 19)", "2x^2 - 12x + 19"],
+    ["P(F(1, 2), 0, -2, 1)", "\\frac{1}{2}x^3 - 2x + 1"], ["P(1, 0, 2, 0, 1)", "x^4 + 2x^2 + 1"], ["P(-1, 4, 0, 0, 7, -2)", "-x^5 + 4x^4 + 7x - 2"], ["P(6, -5)", "6x - 5"],
+  ];
+  const points = ["2", "-3", "0.5", "1.25"];
+  let seen = 0;
+  for (const [code, latex] of polys) {
+    const slope = ce.box(["D", ce.parse(latex).json, "x"]).evaluate();
+    for (const x of points) { assert.ok(close(mine(`${code}.derivative()`, x), at(slope, Number(x))), `the derivative of ${latex} at ${x}`); seen += 1; }
+    const area = ce.parse(`\\int_{-1}^{2} (${latex}) dx`).evaluate().N().re;
+    assert.ok(close(mine(`${code}.integral(-1, 2)`, "0"), area), `the area under ${latex}`);
+    seen += 1;
+    for (const [by, under] of [["P(1, -2)", "x - 2"], ["P(2, 1)", "2x + 1"], ["P(1, 0, 1)", "x^2 + 1"]]) {
+      const quotient = ce.box(["PolynomialQuotient", ce.parse(latex).json, ce.parse(under).json, "x"]).evaluate();
+      const left = ce.box(["PolynomialRemainder", ce.parse(latex).json, ce.parse(under).json, "x"]).evaluate();
+      for (const x of points) {
+        assert.ok(close(mine(`${code}.quotient(${by})`, x), at(quotient, Number(x))), `the quotient of ${latex} by ${under} at ${x}`);
+        assert.ok(close(mine(`${code}.remainder(${by})`, x), at(left, Number(x))), `the remainder of ${latex} by ${under} at ${x}`);
+        seen += 2;
+      }
+    }
+  }
+  // Limits at a hole, at any other place, and far out.
+  const limits = [
+    ["P(1, 0, -3, 2).div(P(1, -1, -1, 1))", "\\frac{x^3 - 3x + 2}{x^3 - x^2 - x + 1}", ["1", "0", "2"]],
+    ["P(1, 0, -1).div(P(1, -1))", "\\frac{x^2 - 1}{x - 1}", ["1", "-1"]],
+    ["P(1, -5, 6).div(P(1, 0, -9))", "\\frac{x^2 - 5x + 6}{x^2 - 9}", ["3", "0"]],
+    ["P(2, 1).div(P(1, -3))", "\\frac{2x + 1}{x - 3}", ["0", "\\infty"]],
+    ["P(3, 0, 1).div(P(2, 0, -5))", "\\frac{3x^2 + 1}{2x^2 - 5}", ["\\infty"]],
+    ["P(1, 0).div(P(1, 0, 1))", "\\frac{x}{x^2 + 1}", ["\\infty", "1"]],
+  ];
+  for (const [code, latex, places] of limits) {
+    for (const place of places) {
+      const out = K.runCheck(`return limit(${code}, ${place === "\\infty" ? "Infinity" : place});`), theirs = ce.parse(`\\lim_{x \\to ${place}} ${latex}`).evaluate().N().re;
+      assert.equal(out.error, undefined, out.error);
+      assert.ok(close(out.value.toNumber(), theirs), `the limit of ${latex} at ${place}: ${K.tex(out.value)} here, ${theirs} for the library`);
+      seen += 1;
+    }
+  }
+  assert.ok(seen > 240, "only " + seen + " were compared");
+});

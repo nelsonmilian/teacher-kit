@@ -16,6 +16,8 @@ On 2026-12-06 the first gap of part 1 was closed, rational expressions (G03), an
 
 The rest of part 2 was closed the same day: complex numbers (G06), exact trigonometric values (G07) and solutions with a whole-number parameter (G42). `Complex(3, 2)` and `I` are complex numbers with exact parts, and `complexRoots()` gives every root of a polynomial. `sin`, `cos` and `tan` are exact at every multiple of 3° and at those halved, and `asin`, `acos` and `atan` give the angle back only when it is proved. `asin.all(F(1, 2))` is every angle with that sine: `.within(0, PI.mul(2))` lists the ones in a stretch, and returned whole it is the general solution, which a stated answer matches as the set of angles it is. Beside the three gaps, two answers stated as one with ± match a list of two, and `±`, `°` and `π/6` typed plainly are typeset. Part 2 has no open row. What it does not reach is noted under G06, G07 and G42 in the detail: an angle with no value in square roots, a complex number left in trigonometric form (G08), and a single angle stated with its degree sign (G32).
 
+The first batch of part 1 followed, also on 2026-12-06: what is done with a polynomial, and with one polynomial over another. `dividedBy()` is long division written out, `multiplicity()` counts a zero, `factored()` and `roots()` take a factor that repeats, `integral()` is every antiderivative with its `+ C`, `turningPoints()`, `vertexForm()`, `limit()`, `asymptotes()` and `holes()` do what they say, `nthTerm()` finds the rule of a sequence, `sigma()` adds up to n as a formula, and `factorial` and `choose` take a letter. A stated polynomial matches with its terms in any order, with a fraction or a decimal either way, and a factoring with its brackets in any order; `.standard()`, `.as(form)` and `.anyForm()` say when the form itself is asked. An equation takes `f'(x)`, `ŷ` or `dy/dx` on its left. Eleven rows of part 1 are marked Fixed for it (G55, G72, A14, G74, G53, G33, G54, G20, G23, G27, A13), G04 is fixed for whole powers, and thirteen rows of part 1 stay open. What the batch does not reach is noted in the detail of each.
+
 ## What counts as covered
 
 A kind of problem is covered only when all of these hold:
@@ -124,7 +126,7 @@ Each gap's example, the run that shows it and what an assistant can do today are
 
 The engine holds a polynomial with whole-number or fraction coefficients, expanded or fully factored. An expression with a letter in a denominator, under a root, in an exponent or inside a function has no type, so a check can only paste text together.
 
-**Now:** a letter in a denominator has a type. `P(...).div(P(...))` is one polynomial over another in lowest terms, in one letter or several (G03). The rest of this part is open.
+**Now:** a letter in a denominator has a type. `P(...).div(P(...))` is one polynomial over another in lowest terms, in one letter or several (G03). What is done with a polynomial or with one over another is covered: long division, repeated zeros, its parts and its name, derivatives and antiderivatives with `+ C`, turning points, limits and asymptotes, the rule of a sequence, sums as a formula, factorials of a letter, and a stated answer in any order, with decimals, or in a form the check asks for (G55, G72, A14, G74, G53, G33, G54, G20, G23, G27, A13). Twelve rows are Fixed and thirteen are open. The open ones are an expression that is not a polynomial or one over another (a letter under a root, in a power or inside a function: G04 in part, G05, G08, G10, G11, G13, G14, G19, G22), factoring past what rational roots give (G12, G21), and letters and givens as they print (G41, A27).
 
 | | Gap | Verdict | How often | Grades |
 |---|---|---|---|---|
@@ -132,25 +134,25 @@ The engine holds a polynomial with whole-number or fraction coefficients, expand
 | G05 | π or a root beside a letter (4πx^2, (√3/4)s^2, 3√2x) | Confirmed | most sheets on the topic | 7-12 |
 | G08 | Trigonometric expressions and equations as answers (identities, shifts, models, polar equations) | Confirmed | most sheets on the topic | high school |
 | G10 | Calculus numbers for non-polynomial functions come only from a closed form derived by hand | Confirmed | most sheets on the topic | high school |
-| G27 | Decimal coefficients in expressions print as fractions (2.5x + 10, 18.75π, regression lines) | Confirmed | most sheets on the topic | 6-12 |
-| G33 | The constant of integration lands mid-expression | Confirmed | most sheets on the topic | high school |
+| G27 | Decimal coefficients in expressions print as fractions (2.5x + 10, 18.75π, regression lines) | Fixed | most sheets on the topic | 6-12 |
+| G33 | The constant of integration lands mid-expression | Fixed | most sheets on the topic | high school |
 | G04 | Negative or fractional exponents on letters, monomial quotients, polynomial ÷ monomial | Holds in part | most sheets on the topic | 8-12 |
-| G23 | Equivalent forms of algebraic answers are refused: only expanded or fully factored | Holds in part | most sheets on the topic | 6-12 |
-| G53 | Derivatives and antiderivatives of polynomials (critical points, extrema, areas, motion) | Holds in part | most sheets on the topic | high school |
-| G54 | Limits at a hole, one-sided and infinite limits, slant asymptotes | Holds in part | most sheets on the topic | high school |
-| G55 | Dividing a polynomial by a polynomial (long or synthetic division, remainder) | Holds in part | most sheets on the topic | high school |
+| G23 | Equivalent forms of algebraic answers are refused: only expanded or fully factored | Fixed | most sheets on the topic | 6-12 |
+| G53 | Derivatives and antiderivatives of polynomials (critical points, extrema, areas, motion) | Fixed | most sheets on the topic | high school |
+| G54 | Limits at a hole, one-sided and infinite limits, slant asymptotes | Fixed | most sheets on the topic | high school |
+| G55 | Dividing a polynomial by a polynomial (long or synthetic division, remainder) | Fixed | most sheets on the topic | high school |
 | G11 | A letter under a root (√(12x^3), solving A = πr^2 for r) | Confirmed | common | high school |
 | G12 | Factoring with two or more letters | Confirmed | common | 6-12 |
 | G13 | Exact answers with a logarithm that is not a fraction, or with e | Confirmed | common | 8-12 |
 | G14 | Formulas with the variable in an exponent (a·b^x, geometric nth term, compound-interest function, closed forms) | Confirmed | common | high school |
-| G72 | Multiplicity of each zero | Confirmed | common | high school |
+| G72 | Multiplicity of each zero | Fixed | common | high school |
 | G19 | Function expressions with \|x\| or a root of x (transformed parents, inverses of quadratics) | Holds in part | common | high school |
-| G20 | The derivative from its limit definition | Holds in part | common | high school |
+| G20 | The derivative from its limit definition | Fixed | common | high school |
 | G41 | Givens print as written inside expressions (1x + -3) | Holds in part | common | 6-12 |
-| G74 | Fitting a polynomial to sequence terms (finite differences) | Holds in part | common | high school |
+| G74 | Fitting a polynomial to sequence terms (finite differences) | Fixed | common | high school |
 | G22 | Answers in sigma or integral notation, Riemann sums as a formula in n | Confirmed | occasional | high school |
-| A13 | Factorials and binomial coefficients of a letter ((n+2)!/n!, C(n,2), ratio-test terms) | Holds in part | occasional | high school (Algebra 2, Precalculus, AP Calculus BC) |
-| A14 | Reading parts of a polynomial: degree, leading coefficient, number of terms, a named coefficient | Holds in part | occasional | 8-12 |
+| A13 | Factorials and binomial coefficients of a letter ((n+2)!/n!, C(n,2), ratio-test terms) | Fixed | occasional | high school (Algebra 2, Precalculus, AP Calculus BC) |
+| A14 | Reading parts of a polynomial: degree, leading coefficient, number of terms, a named coefficient | Fixed | occasional | 8-12 |
 | A27 | Expressions in Greek or subscripted letters (θ, x₁, y₁, b₁, v₀) | Holds in part | occasional | 8-12 |
 | G21 | Factoring and solving when a degree-4+ piece has no rational root; factoring over the reals | Holds in part | occasional | high school |
 

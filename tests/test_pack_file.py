@@ -2342,6 +2342,111 @@ def test_a_check_that_takes_degrees_for_radians_is_told_what_an_angle_is(tmp_pat
     assert done.returncode == 1 and "sin takes an angle in radians that is a fraction of π: sin(PI.div(6)), or sin(degrees(30))." in done.stdout, done.stdout
 
 
+POLYNOMIAL = Path(__file__).resolve().parent / "fixtures" / "polynomial_pack.toml"
+
+
+def test_the_answer_checker_confirms_division_zeros_turning_points_limits_and_forms_of_polynomials(tmp_path):
+    # Long division written out, a remainder, the count of a repeated zero, a factor that repeats, a polynomial's name
+    # and leading coefficient, every antiderivative, limits at a hole, from one side and far out, vertex form, the rule
+    # of a sequence, turning points, asymptotes, a hole, a difference quotient, and factorials with a letter.
+    done = checked(POLYNOMIAL)
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert "21 of 21 answers confirmed." in done.stdout and "look" not in done.stdout, done.stdout
+    # A gap gives an answer of the same kind, and a different one.
+    for line in (r"  ok    divide   (the gap gives 2x - 1 + \frac{4}{x - 3})", "  ok    remainder   (the gap gives 11)", "  ok    multiplicity   (the gap gives 1)",
+                 "  ok    leading   (the gap gives 7)", "  ok    integral   (the gap gives 2x^3 - 2x^2 + 3x)", "  ok    far   (the gap gives 1/3)",
+                 r"  ok    vertex   (the gap gives 3(x + 2)^{2} + 7)", r"  ok    side   (the gap gives \infty)", "  ok    quotient   (the gap gives 2x - 4)"):
+        assert line in done.stdout, (line, done.stdout)
+
+
+@pytest.mark.parametrize("stated, wrong, message", [
+    # A division left as one fraction, with too much left over, with the quotient alone, or with another remainder.
+    (r"answer = '2x^2 + 6x + 11 + \frac{40}{x - 3}'", r"answer = '\frac{2x^3 - 7x + 7}{x - 3}'", r"but check gives 2x^2 + 6x + 11 + \frac{40}{x - 3}."),
+    (r"answer = '2x^2 + 6x + 11 + \frac{40}{x - 3}'", r"answer = '2x^2 + 6x + \frac{11x + 7}{x - 3}'", "The pack states"),
+    (r"answer = '2x^2 + 6x + 11 + \frac{40}{x - 3}'", r"answer = '2x^2 + 6x + 11'", "The pack states"),
+    (r"answer = '2x^2 + 6x + 11 + \frac{40}{x - 3}'", r"answer = '2x^2 + 6x + 11 + \frac{40}{x + 3}'", "The pack states"),
+    (r"answer = '2x^2 + 6x + 11 + \frac{40}{x - 3}'", r"answer = '2x^2 + 6x + 11 R 4'", "The pack states"),
+    (r'answer = "-21"', r'answer = "11"', "The pack states 11 but check gives -21."),
+    (r'answer = "2"', r'answer = "1"', "The pack states 1 but check gives 2."),
+    # A factor that repeats written once, or multiplied out.
+    (r"answer = '(x^2 + 3)^2'", r"answer = '(x^2 + 3)(x^2 + 3)'", r"but check gives (x^2 + 3)^2."),
+    (r"answer = '(x^2 + 3)^2'", r"answer = 'x^4 + 6x^2 + 9'", r"but check gives (x^2 + 3)^2."),
+    (r'answer = "quartic trinomial"', r'answer = "cubic trinomial"', "The pack states cubic trinomial but check gives quartic trinomial."),
+    (r'answer = "-2"', r'answer = "7"', "The pack states 7 but check gives -2."),
+    # An antiderivative with no constant, with two, or with the wrong one.
+    (r"answer = '2x^3 - 2x^2 + 3x + C'", r"answer = '2x^3 - 2x^2 + 3x'", r"but check gives 2x^3 - 2x^2 + 3x + C."),
+    (r"answer = '2x^3 - 2x^2 + 3x + C'", r"answer = '2x^3 - 2x^2 + 3x + 2C'", "The pack states"),
+    (r"answer = '2x^3 - 2x^2 + 3x + C'", r"answer = '12x - 4 + C'", "The pack states"),
+    # A limit taken where the bottom is zero, on the wrong side, or by the wrong terms.
+    (r"answer = '\frac{4}{3}'", r"answer = '0'", "The pack states 0 but check gives"),
+    (r"answer = '-\infty'", r"answer = '\infty'", r"The pack states \infty but check gives -\infty."),
+    (r"answer = '-\infty'", r"answer = 'does not exist'", r"but check gives -\infty."),
+    (r'answer = "3"', r'answer = "0"', "The pack states 0 but check gives 3."),
+    # Vertex form with the wrong number, the wrong sign, or not in vertex form.
+    (r"answer = '3(x + 2)^2 - 5'", r"answer = '3(x + 2)^2 + 7'", r"but check gives 3(x + 2)^2 - 5."),
+    (r"answer = '3(x + 2)^2 - 5'", r"answer = '3(x - 2)^2 - 5'", "The pack states"),
+    (r"answer = '3(x + 2)^2 - 5'", r"answer = '3x^2 + 12x + 7'", "The pack states"),
+    (r"answer = '3(x + 2)^2 - 5'", r"answer = '3(x^2 + 4x) + 7'", "The pack states"),
+    # A rule with like terms left, or another rule.
+    (r"answer = '2n^2 + n + 1'", r"answer = '2n^2 + 2n - n + 1'", r"but check gives 2n^2 + n + 1."),
+    (r"answer = '2n^2 + n + 1'", r"answer = '7n - 3'", "The pack states"),
+    # Turning points, asymptotes and a hole: one missing, or in the wrong place.
+    (r"answer = '(1, 5), (3, 1)'", r"answer = '(1, 5)'", "but check gives (1, 5), (3, 1)."),
+    (r"answer = '(1, 5), (3, 1)'", r"answer = '1, 3'", "The pack states"),
+    (r"answer = 'x = 1, y = x + 4'", r"answer = 'x = 1'", "but check gives x = 1, y = x + 4."),
+    (r"answer = 'x = 1, y = x + 4'", r"answer = 'x = 1, y = x + 3'", "The pack states"),
+    (r"answer = '(3, 6)'", r"answer = '(3, 0)'", "The pack states (3, 0) but check gives (3, 6)."),
+    # A difference quotient with h gone too soon, and factorials that were not cancelled.
+    (r"answer = '2x + h - 4'", r"answer = '2x - 4'", "The pack states 2x - 4 but check gives h + 2x - 4."),
+    (r"answer = 'n^2 + n'", r"answer = '\frac{(n + 1)!}{(n - 1)!}'", "but check gives n^2 + n."),
+    (r"answer = '\frac{n^2 - 3n}{2}'", r"answer = '\frac{n^2 - n}{2}'", "The pack states"),
+])
+def test_a_polynomial_answer_that_is_wrong_or_not_in_the_form_asked_is_not_confirmed(tmp_path, stated, wrong, message):
+    body = POLYNOMIAL.read_text(encoding="utf-8")
+    assert body.count(stated) == 1, stated
+    done = checked(write(tmp_path, body.replace(stated, wrong)))
+    assert done.returncode == 1 and message in done.stdout, done.stdout
+
+
+@pytest.mark.parametrize("stated, other", [
+    # Each of these says the same answer another usual way.
+    (r"answer = '2x^2 + 6x + 11 + \frac{40}{x - 3}'", r"answer = '\frac{40}{x - 3} + 2x^2 + 6x + 11'"),
+    (r"answer = '2x^2 + 6x + 11 + \frac{40}{x - 3}'", r"answer = '2x^2 + 6x + 11 R 40'"),
+    (r"answer = '2x^2 + 6x + 11 + \frac{40}{x - 3}'", r"answer = '11 + 6x + 2x^2 - \frac{40}{3 - x}'"),
+    (r"answer = '(x^2 + 3)^2'", r"answer = '(3 + x^2)^2'"),
+    (r"answer = '2x^3 - 2x^2 + 3x + C'", r"answer = 'C + 3x - 2x^2 + 2x^3'"),
+    (r"answer = '2x^3 - 2x^2 + 3x + C'", r"answer = '2x^3-2x^2+3x+c'"),
+    (r"answer = '\frac{4}{3}'", r"answer = '4/3'"),
+    (r"answer = '-\infty'", r"answer = '-∞'"),
+    (r"answer = '3(x + 2)^2 - 5'", r"answer = '-5 + 3(x + 2)^2'"),
+    (r"answer = '3(x + 2)^2 - 5'", r"answer = '3\left(x + 2\right)^{2} - 5'"),
+    (r"answer = '2n^2 + n + 1'", r"answer = '1 + n + 2n^2'"),
+    (r"answer = '(1, 5), (3, 1)'", r"answer = '(3, 1), (1, 5)'"),
+    (r"answer = 'x = 1, y = x + 4'", r"answer = 'y = x + 4, x = 1'"),
+    (r"answer = 'x = 1, y = x + 4'", r"answer = 'x = 1, y = 4 + x'"),
+    (r"answer = '2x + h - 4'", r"answer = 'h + 2x - 4'"),
+    (r"answer = 'n^2 + n'", r"answer = 'n + n^2'"),
+    (r"answer = '\frac{n^2 - 3n}{2}'", r"answer = '\frac{1}{2}n^2 - \frac{3}{2}n'"),
+    (r"answer = '\frac{n^2 - 3n}{2}'", r"answer = '\frac{n^2}{2} - \frac{3n}{2}'"),
+    (r"answer = '-6, 6'", r"answer = '±6'"),
+])
+def test_a_polynomial_answer_is_confirmed_in_any_order_and_with_its_fractions_either_way(tmp_path, stated, other):
+    body = POLYNOMIAL.read_text(encoding="utf-8")
+    assert body.count(stated) == 1, stated
+    done = checked(write(tmp_path, body.replace(stated, other)))
+    assert done.returncode == 0 and "21 of 21 answers confirmed." in done.stdout, done.stdout
+
+
+def test_a_form_built_by_hand_is_refused_when_it_is_not_the_polynomial_worked_out(tmp_path):
+    # .as() hands a form back only once it is seen to come to the polynomial, so a check cannot state one that does not.
+    body = POLYNOMIAL.read_text(encoding="utf-8")
+    check = "check = 'return P(given.a, given.b, given.c).vertexForm();'"
+    assert body.count(check) == 1
+    built = """check = 'return P(given.a, given.b, given.c).as(Sum(Product(given.a, Power(Sum("x", given.b / (2 * given.a)), 2)), given.c));'"""
+    done = checked(write(tmp_path, body.replace(check, built)))
+    assert done.returncode == 1 and "is not 3x^2 + 12x + 7 written another way: it comes to 3x^2 + 12x + 19." in done.stdout, done.stdout
+
+
 ANSWERS = Path(__file__).resolve().parent / "fixtures" / "answers_pack.toml"
 
 
