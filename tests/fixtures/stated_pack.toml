@@ -1,0 +1,327 @@
+benchmarks = ["MA.6.NSO.3.5", "MA.7.AR.3.1", "MA.1.GR.1.1"]
+
+[title]
+en = "Checks that are right, written the plain way"
+
+# Each check here is the plain way to work its answer out, and each was once refused or sent back to be looked at.
+# A percent states its decimal, the name of a shape its number, and a number said in words or set in type is read.
+# A fact the kit knows is looked up: sides("hexagon"), solid("cube").faces, coin("dime").
+[example]
+answer = "75%"
+show_as = "percent"
+check = 'return F(3, 4);'              # the problem's one number, handed back for the kit to write as a percent
+[example.text]
+en = "Write 3/4 as a percent."
+[example.steps]
+en = ["A percent is a number of hundredths.", "3/4 is the same as 75/100.", "So it is {}."]
+
+[[problem]]
+id = "sale"
+level = "practice"
+form = "direct"
+trap = 'return F(80).sub(25);'         # takes 25% for 25 dollars
+answer = "$60.00"
+check = 'return F(80).mul(F("0.75"));'
+[problem.text]
+en = "A jacket costs $80 and is 25% off. What is the sale price?"
+[problem.hints]
+en = ["What part of the price is left after 25% comes off?", "25% off leaves 75% to pay.", "What is 0.75 of 80?"]
+[problem.solution]
+en = ["25% off leaves 75% of the price.", "0.75 of 80 is 60.", "The sale price is {}."]
+[problem.work]
+en = "Write the percent that is left, then multiply."
+
+[[problem]]
+id = "town"
+level = "stretch"
+form = "direct"
+answer = "232"
+check = 'return rounded(F(200).mul(F("1.05").pow(3)));'
+[problem.text]
+en = "A town of 200 people grows by 5% each year. How many people live there after 3 years, to the nearest whole number?"
+[problem.hints]
+en = ["What does one year of 5% growth multiply the town by?", "Each year multiplies by 1.05.", "Multiply by 1.05 three times."]
+[problem.solution]
+en = ["Growing by 5% multiplies by 1.05.", "Three years multiply by 1.05 three times: 231.525.", "To the nearest whole number that is {}."]
+[problem.work]
+en = "Write what one year multiplies by, then use it three times."
+
+[[problem]]
+id = "pentagon"
+level = "stretch"
+form = "missing"
+answer = "108"
+check = 'return F(5 - 2).mul(known(180)).div(5);'
+[problem.text]
+en = "What is the size of each interior angle of a regular pentagon, in degrees?"
+[problem.hints]
+en = ["Into how many triangles does a pentagon cut?", "Two fewer than its sides.", "Share the whole sum among the equal angles."]
+[problem.solution]
+en = ["A pentagon cuts into 3 triangles, so its angles add to 540 degrees.", "Its 5 angles are equal.", "Each is {} degrees."]
+[problem.work]
+en = "Cut the pentagon into triangles from one corner."
+
+[[problem]]
+id = "hall"
+level = "practice"
+form = "missing"
+answer = "30"
+check = 'return 120 / 4;'
+[problem.text]
+en = "A hall has one hundred twenty seats in 4 equal rows. How many seats are in each row?"
+[problem.hints]
+en = ["Which number is shared out?", "The seats are shared among the rows.", "Divide the seats by the rows."]
+[problem.solution]
+en = ["One hundred twenty seats are shared among 4 rows.", "120 divided by 4 is 30.", "Each row has {} seats."]
+[problem.work]
+en = "Write the number of seats in digits, then divide."
+
+[[problem]]
+id = "twelfths"
+level = "practice"
+form = "direct"
+answer = "7/12"
+check = 'return F(5, 12).add(F(2, 12));'
+[problem.text]
+en = "What is five twelfths plus two twelfths?"
+[problem.hints]
+en = ["What size are the parts?", "Both are twelfths, so count them together.", "Five of them and two more."]
+[problem.solution]
+en = ["Both fractions are counted in twelfths.", "Five twelfths and two twelfths are seven twelfths.", "The sum is {}."]
+[problem.work]
+en = "Draw a bar of twelve parts and shade the two amounts."
+
+[[problem]]
+id = "flour"
+level = "practice"
+form = "direct"
+answer = "7½"
+check = 'return F("2 1/2").mul(3);'
+[problem.text]
+en = "A recipe takes 2½ cups of flour. How many cups go into 3 batches?"
+[problem.hints]
+en = ["How many times is the recipe made?", "Three batches take three times the flour.", "Multiply the wholes and the halves."]
+[problem.solution]
+en = ["Three batches take 3 times 2½ cups.", "3 times 2 is 6, and 3 halves are 1½.", "That is {} cups."]
+[problem.work]
+en = "Multiply the whole cups and the half cups one after the other."
+
+[[problem]]
+id = "stadium"
+level = "practice"
+form = "direct"
+answer = "13 000"
+check = 'return 12500 + 500;'
+[problem.text]
+en = "A stadium holds 12 500 people, and 500 seats are added. How many people does it hold now?"
+[problem.hints]
+en = ["Are seats added or taken away?", "Add the new seats to the old ones.", "500 and 500 make a thousand."]
+[problem.solution]
+en = ["The new seats are added to the ones there.", "12 500 and 500 make 13 000.", "It holds {} people."]
+[problem.work]
+en = "Line the two numbers up by their places and add."
+
+[[problem]]
+id = "cubed"
+level = "stretch"
+form = "direct"
+answer = 'x^3 + 3x^2 + 3x + 1'
+show_as = "math"
+check = 'return P("x").add(1).pow(3);'
+[problem.text]
+en = "Multiply out (x + 1)³."
+[problem.hints]
+en = ["How many brackets are multiplied?", "Multiply two of them first.", "Multiply that by the third."]
+[problem.solution]
+en = ['Two of the brackets make \(x^2 + 2x + 1\).', 'Multiply that by the third bracket and collect like terms.', 'So it is \({}\).']
+[problem.work]
+en = "Multiply two brackets, then multiply the result by the third."
+
+[[problem]]
+id = "area"
+level = "practice"
+form = "direct"
+answer = "12 square cm"
+check = 'return `${3 * 4} square cm`;'
+[problem.text]
+en = "A rectangle is 3 cm long and 4 cm wide. Write its area with its unit."
+[problem.hints]
+en = ["What do you do with the two sides?", "Multiply the length by the width.", "The unit of an area is a square unit."]
+[problem.solution]
+en = ["The area is the length times the width.", "3 times 4 is 12.", "The area is {}."]
+[problem.work]
+en = "Draw the rectangle on a grid and count the squares."
+
+[[problem]]
+id = "expanded"
+level = "practice"
+form = "backwards"
+answer = "300+20+5"
+check = 'var n = 325; return (n - n % 100) + " + " + (n % 100 - n % 10) + " + " + (n % 10);'
+[problem.text]
+en = "Write 325 in expanded form."
+[problem.hints]
+en = ["What is each digit worth?", "The 3 stands for 3 hundreds.", "Write the hundreds, the tens and the ones with plus signs between."]
+[problem.solution]
+en = ["The 3 is worth 300, the 2 is worth 20 and the 5 is worth 5.", "Write the three values as a sum.", "So it is {}."]
+[problem.work]
+en = "Write the digits in a place value chart."
+
+[[problem]]
+id = "decimal"
+level = "practice"
+form = "backwards"
+answer = "0.625"
+show_as = "decimal"
+check = 'return F(5, 8);'
+[problem.text]
+en = "Write 5/8 as a decimal."
+[problem.hints]
+en = ["What does the fraction bar ask you to do?", "Divide the top by the bottom.", "One eighth is 0.125."]
+[problem.solution]
+en = ["A fraction is its top divided by its bottom.", "One eighth is 0.125, and five of them are 0.625.", "So it is {}."]
+[problem.work]
+en = "Divide the top by the bottom."
+
+[[problem]]
+id = "simplest"
+level = "practice"
+form = "backwards"
+answer = "3/4"
+check = 'return F(6, 8);'
+[problem.text]
+en = "Write 6/8 in simplest form."
+[problem.hints]
+en = ["What number divides both the top and the bottom?", "Both are even.", "Divide the top and the bottom by 2."]
+[problem.solution]
+en = ["The top and the bottom are both even.", "Dividing each by 2 gives 3 and 4.", "So it is {}."]
+[problem.work]
+en = "Divide the top and the bottom by the same number."
+
+[[problem]]
+id = "order"
+level = "stretch"
+form = "compare"
+trap = 'return Ordered([F("0.45"), F("0.5"), F("0.405")].sort(function (a, b) { return b.cmp(a); }));'   # greatest first
+answer = "0.405, 0.45, 0.5"
+show_as = "decimal"
+check = 'return Ordered([F("0.45"), F("0.5"), F("0.405")].sort(function (a, b) { return a.cmp(b); }));'
+[problem.text]
+en = "Order 0.45, 0.5 and 0.405 from least to greatest."
+[problem.hints]
+en = ["Write each number with three decimal places.", "0.5 is 0.500 and 0.45 is 0.450.", "Now compare 450, 500 and 405."]
+[problem.solution]
+en = ["With three places they are 0.450, 0.500 and 0.405.", "405 is the least and 500 is the greatest.", "From least to greatest: {}."]
+[problem.work]
+en = "Write the numbers under one another with the points in line."
+
+[[problem]]
+id = "hexagon"
+level = "practice"
+form = "direct"
+answer = "6"
+check = 'return sides("hexagon");'
+[problem.text]
+en = "How many sides does a hexagon have?"
+[problem.hints]
+en = ["Think of a honeycomb cell.", "Count round the shape.", "It has one more side than a pentagon."]
+[problem.solution]
+en = ["A hexagon is the shape of a honeycomb cell.", "Count its sides one by one.", "It has {} sides."]
+[problem.work]
+en = "Draw a hexagon and count its sides."
+
+[[problem]]
+id = "coins"
+level = "practice"
+form = "direct"
+answer = "41"
+check = 'return sum(figure.money.map(function (name) { return coin(name); }));'
+figure = { money = ["quarter", "dime", "nickel", "penny"] }
+[problem.text]
+en = "How many cents are these coins worth in all?"
+[problem.hints]
+en = ["Start with the coin worth the most.", "Count on from the quarter.", "Add the dime, then the nickel, then the penny."]
+[problem.solution]
+en = ["Start with the quarter and count on.", "A dime more, a nickel more, a penny more.", "The coins are worth {} cents."]
+[problem.work]
+en = "Write what each coin is worth under it."
+
+[[problem]]
+id = "faces"
+level = "stretch"
+form = "direct"
+answer = "96"
+check = 'return solid("cube").faces * 4 * 4;'
+[problem.text]
+en = "A cube has edges 4 cm long. What is the total area of its faces, in square centimetres?"
+[problem.hints]
+en = ["What shape is each face?", "Each face is a square 4 cm on a side.", "How many faces does a cube have?"]
+[problem.solution]
+en = ["Each face is a square of 16 square centimetres.", "A cube has 6 faces.", "The total is {} square centimetres."]
+[problem.work]
+en = "Find the area of one face, then count the faces."
+
+[[problem]]
+id = "ticket"
+level = "challenge"
+form = "direct"
+answer = "0.0000000715"
+show_as = "decimal"
+check = 'return significant(F(1, 13983816), 3);'
+cross_check = 'return rounded(F(1).div(13983816), F(10).pow(-10));'
+[problem.text]
+en = "One ticket wins with a chance of 1 in 13,983,816. Write the chance as a decimal to 3 significant figures."
+[problem.hints]
+en = ["Divide 1 by the number of tickets.", "The figures start at the first digit that is not zero.", "Keep three figures from there."]
+[problem.solution]
+en = ["1 divided by 13,983,816 is 0.0000000715112 and more.", "The first figure that is not zero is the 7.", "To three figures it is {}."]
+[problem.work]
+en = "Divide, then count three figures from the first that is not zero."
+
+[[problem]]
+id = "shifted"
+level = "challenge"
+form = "mistake"
+trap = 'return P(1, 3, 0).at(P("a")).add(1);'   # adds the 1 after, in place of putting a + 1 in
+answer = 'a^2 + 5a + 4'
+show_as = "math"
+check = 'return P(1, 3, 0).at(P("a").add(1));'
+cross_check = 'var a = P("a"); return a.add(1).pow(2).add(a.add(1).mul(3));'
+[problem.text]
+en = 'For \(f(x) = x^2 + 3x\), a student wrote \(f(a + 1) = a^2 + 3a + 1\). Write \(f(a + 1)\) multiplied out.'
+[problem.hints]
+en = ['What goes in place of \(x\)?', 'All of \(a + 1\) goes in each place.', 'Square \(a + 1\), and multiply \(a + 1\) by 3.']
+[problem.solution]
+en = ['Put \(a + 1\) in each place of \(x\): \((a + 1)^2 + 3(a + 1)\).', 'That is \(a^2 + 2a + 1 + 3a + 3\).', 'So \(f(a + 1) = {}\).']
+[problem.work]
+en = "Write a + 1 in brackets wherever x stands."
+
+[[problem]]
+id = "cube"
+level = "practice"
+form = "direct"
+answer = "1/2"
+check = 'var faces = range(1, 7); return F(faces.filter(function (n) { return n % 2 === 0; }).length, faces.length);'
+[problem.text]
+en = "A number cube has faces 1 to 6. What is the chance of rolling an even number?"
+[problem.hints]
+en = ["Which faces are even?", "2, 4 and 6 are even.", "How many faces are there in all?"]
+[problem.solution]
+en = ["The even faces are 2, 4 and 6.", "That is 3 of the 6 faces.", "The chance is {}."]
+[problem.work]
+en = "List the faces and circle the even ones."
+
+[[problem]]
+id = "weeks"
+level = "practice"
+form = "direct"
+answer = "21"
+check = 'return Amount(3, "weeks").to("days");'
+[problem.text]
+en = "How many days are in 3 weeks?"
+[problem.hints]
+en = ["How many days are in one week?", "A week has 7 days.", "Count 7 three times."]
+[problem.solution]
+en = ["One week has 7 days.", "Three weeks have 3 times as many.", "That is {} days."]
+[problem.work]
+en = "Count by sevens."

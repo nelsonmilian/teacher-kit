@@ -167,6 +167,16 @@ def server(tmp_path_factory):
     (guide / "functions.toml").write_text((ROOT / "tests" / "fixtures" / "functions_pack.toml").read_text(encoding="utf-8"), encoding="utf-8")
     for where in (folder, folder / "own"):
         (where / "functions.html").write_text(build_page.build(guide / "functions.toml"), encoding="utf-8")
+    # Checks written the plain way, which were once refused or doubted: a percent as its decimal, a number in words or
+    # set in type, work inside a template, facts the kit looks up and the rest, served the same two ways. And a pack
+    # in another language whose problem writes its numbers as words, with its number words and without them.
+    (guide / "stated.toml").write_text((ROOT / "tests" / "fixtures" / "stated_pack.toml").read_text(encoding="utf-8"), encoding="utf-8")
+    from test_pack_file import MANGOES, NUMBER_WORDS
+    (guide / "mangoes.toml").write_text(MANGOES + NUMBER_WORDS, encoding="utf-8")
+    (guide / "unsaid.toml").write_text(MANGOES, encoding="utf-8")
+    for where in (folder, folder / "own"):
+        for name in ("stated", "mangoes", "unsaid"):
+            (where / f"{name}.html").write_text(build_page.build(guide / f"{name}.toml"), encoding="utf-8")
     # Every picture a worksheet can draw, with a script added that measures them once they are drawn.
     (guide / "pictures.toml").write_text(picture_pack(), encoding="utf-8")
     (folder / "pictures.html").write_text(build_page.build(guide / "pictures.toml").replace("</body>", MEASURE + "</body>"), encoding="utf-8")
@@ -922,6 +932,33 @@ def test_answers_that_are_not_polynomials_are_confirmed_and_printed_wherever_the
                      r"\lim_{n \to \infty} \sum_{i=1}^{n} \left(2 + \frac{3i}{n}\right)^{3} \cdot \frac{3}{n}"):
             assert math in asked, (path, math, "\n".join(asked))
         assert "merror" not in sheet and "data-mjx-error" not in sheet, path
+
+
+def test_checks_written_the_plain_way_are_confirmed_with_nothing_to_look_at_wherever_the_page_runs_them(server):
+    for path, how in (("own/stated.html", "native"), ("stated.html", "sval")):
+        attributes, errors, dom = open_page(f"{server}/{path}#key")
+        assert errors == [], (path, errors)
+        assert attributes.get("checked-with") == how and attributes.get("checks") == "ok" and attributes.get("typeset") == "done", (path, attributes)
+        checks = dom.split('id="kit-checks"')[1].split("</ul>")[0]
+        assert checks.count('<li class="ok">') == 21 and "Look again" not in checks, (path, checks[:1500])
+        key = dom.split('id="kit-key"')[1].split('id="kit-panel-checks"')[0]
+        assert "Every answer here was worked out by code and matched" in key and "kit-look" not in key, path
+        text = printed(key)
+        # The key prints each answer in the form its pack states, and what the gaps give.
+        said = re.findall(r"Answer: (.*?)(?=The gap gives|Hint 1)", text)
+        for answer in ("$60.00", "232", "108", "30", "13,000", "12 square cm", "300+20+5", "0.625", "0.405, 0.45, 0.5", "6", "41", "96", "0.0000000715", "21"):
+            assert answer in said, path + ": " + answer + " is not among " + " | ".join(said)
+        typeset = [html.unescape(source) for source in re.findall(r'data-tex="([^"]*)"', key)]
+        for answer in (r"\frac{7}{12}", r"7\frac{1}{2}", r"\frac{3}{4}", r"\frac{1}{2}", "x^3 + 3x^2 + 3x + 1", "a^2 + 5a + 4", "a^2 + 3a + 1"):
+            assert answer in typeset, (path, answer, typeset)
+        assert "The gap gives: $55.00" in text and "merror" not in key and "data-mjx-error" not in key, path
+    # Number words a pack gives for its own language are read where the page runs the checks, both ways.
+    for folder, how in (("own/", "native"), ("", "sval")):
+        attributes, errors, dom = open_page(f"{server}/{folder}mangoes.html#checks")
+        assert errors == [] and attributes.get("checked-with") == how and attributes.get("checks") == "ok", (folder, errors, attributes)
+        attributes, errors, dom = open_page(f"{server}/{folder}unsaid.html#checks")
+        assert errors == [] and attributes.get("checked-with") == how and attributes.get("checks") == "look", (folder, errors, attributes)
+        assert "check uses 3, 5, which the problem does not state" in dom.split('id="kit-checks"')[1].split("</ul>")[0], folder
 
 
 def test_answers_with_a_structure_are_confirmed_and_printed_wherever_the_page_runs_its_checks(server):

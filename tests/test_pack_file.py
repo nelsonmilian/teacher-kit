@@ -3061,3 +3061,164 @@ def test_a_kept_value_cannot_stand_where_the_keys_picture_takes_a_number(tmp_pat
     with pytest.raises(pack_file.PackError, match=r'A value a check kept can be written in a label of the key\'s picture\. Where the picture takes a '
                                                    r'number, write the number, or "\{\}" for the answer\.'):
         pack_file.load(write(tmp_path, body.replace(old, 'key_figure = { shape = [[0, 0], ["{kept.around}", 0], ["{given.long}", "{given.wide}"], [0, "{given.wide}"]]')))
+
+
+# ---------- a worked example worded like a problem, and number words in another language ----------
+
+SEATS = '''
+benchmarks = ["MA.4.FR.2.2"]
+langs = ["en"]
+
+[example]
+answer = "12"
+check = "return given.rows * given.seats;"
+[example.given]
+rows = 3
+seats = 4
+[example.text]
+en = "There are {given.rows} rows of {given.seats} seats. How many seats are there?"
+[example.steps]
+en = ["Each row has the same number of seats.", "Multiply the rows by the seats in a row: {}."]
+
+[[problem]]
+id = "p1"
+level = "practice"
+form = "direct"
+answer = "35"
+check = "return given.rows * given.seats;"
+[problem.given]
+rows = 5
+seats = 7
+[problem.text]
+en = "There are {given.rows} rows of {given.seats} seats. How many seats are there?"
+[problem.hints]
+en = ["A.", "B.", "C."]
+[problem.solution]
+en = ["Each row has the same number of seats.", "Multiply the rows by the seats in a row: {}."]
+[problem.work]
+en = "Draw the rows."
+'''
+BARS_ASKED = '''
+benchmarks = ["MA.4.FR.2.2"]
+langs = ["en"]
+
+[example]
+answer = "3/4"
+check = "return F(figure.shaded);"
+figure = { shaded = "3/4" }
+[example.text]
+en = "What fraction of the bar is shaded?"
+[example.steps]
+en = ["Count the equal parts of the bar.", "Count the shaded parts: {}."]
+
+[[problem]]
+id = "p1"
+level = "practice"
+form = "direct"
+answer = "2/5"
+check = "return F(figure.shaded);"
+figure = { shaded = "2/5" }
+[problem.text]
+en = "What fraction of the bar is shaded?"
+[problem.hints]
+en = ["A.", "B.", "C."]
+[problem.solution]
+en = ["Count the equal parts of the bar.", "Count the shaded parts: {}."]
+[problem.work]
+en = "Count the parts."
+'''
+SAME_TEXT = "Problem p1 has the same text as the worked example in en. Give the worked example its own numbers."
+
+
+def test_a_worked_example_worded_like_a_problem_is_its_own_where_its_numbers_are(tmp_path):
+    # The two are compared as the page prints them, each with its own givens written in.
+    assert pack_file.load(write(tmp_path, SEATS))["example"]["given"] == {"rows": 3, "seats": 4}
+    same = SEATS.replace("rows = 5\nseats = 7", "rows = 3\nseats = 4").replace('answer = "35"', 'answer = "12"')
+    with pytest.raises(pack_file.PackError, match=re.escape(SAME_TEXT)):
+        pack_file.load(write(tmp_path, same))
+    # The numbers may also be written in the words, and then the same words are the same problem.
+    typed = SEATS.replace("{given.rows} rows of {given.seats} seats", "3 rows of 4 seats", 1) \
+        .replace('check = "return given.rows * given.seats;"\n[example.given]\nrows = 3\nseats = 4\n', 'check = "return 3 * 4;"\n')
+    assert pack_file.load(write(tmp_path, typed))
+    with pytest.raises(pack_file.PackError, match=re.escape(SAME_TEXT)):
+        pack_file.load(write(tmp_path, typed.replace("rows = 5\nseats = 7", "rows = 3\nseats = 4").replace('answer = "35"', 'answer = "12"')))
+
+
+def test_a_worked_example_worded_like_a_problem_is_its_own_where_its_picture_is(tmp_path):
+    assert pack_file.load(write(tmp_path, BARS_ASKED))["problem"][0]["figure"] == {"shaded": "2/5"}
+    same = BARS_ASKED.replace('figure = { shaded = "2/5" }', 'figure = { shaded = "3/4" }').replace('answer = "2/5"', 'answer = "3/4"')
+    with pytest.raises(pack_file.PackError, match=re.escape(SAME_TEXT)):
+        pack_file.load(write(tmp_path, same))
+    # A picture on one of the two alone is not a picture question asked twice: the words are the problem.
+    with pytest.raises(pack_file.PackError, match=re.escape(SAME_TEXT)):
+        pack_file.load(write(tmp_path, GOOD.replace(
+            'en = "Maya ran 3/5 of a mile and then 4/5 of a mile."', 'en = "Ana walked 2/5 of a mile, then 3/5 of a mile. How far in all?"',
+        ).replace('answer = "1 2/5"\n', 'answer = "1 2/5"\nfigure = { shaded = "7/5" }\n')))
+    import shutil, subprocess
+    if shutil.which("node"):
+        root = Path(pack_file.__file__).resolve().parent.parent
+        for body in (SEATS, BARS_ASKED):
+            done = subprocess.run(["node", str(root / "src" / "check_answers.mjs"), str(write(tmp_path, body))], capture_output=True, text=True)
+            assert done.returncode == 0 and "2 of 2 answers confirmed." in done.stdout, done.stdout
+
+
+MANGOES = HAITIAN.replace('answer = "1 2/5"\ncheck = "return F(3, 5).add(F(4, 5));"', 'answer = "15"\ncheck = "return 3 * 5;"') \
+    .replace('ht = "Maya kouri 3/5 mil, apre sa 4/5 mil."', 'ht = "Gen twa bwat ak senk mango nan chak bwat. Konbyen mango ki genyen?"') \
+    .replace('ht = ["3 senkyèm ak 4 senkyèm fè 7 senkyèm.", "7 senkyèm se {} mil."]', 'ht = ["Gen menm kantite mango nan chak bwat.", "Miltipliye yo: {} mango."]')
+NUMBER_WORDS = '\n[number_words.ht]\ntwa = 3\nsenk = 5\n"ven senk" = 25\n'
+
+
+def test_a_pack_gives_the_number_words_of_a_language_the_kit_does_not_read_numbers_in(tmp_path):
+    assert "Gen twa bwat" in MANGOES and 'answer = "15"' in MANGOES
+    pack = pack_file.load(write(tmp_path, MANGOES + NUMBER_WORDS))
+    assert pack["number_words"] == {"ht": {"twa": 3, "senk": 5, "ven senk": 25}}
+    assert "number_words" in pack_file.PACK_FIELDS
+    import shutil, subprocess
+    if shutil.which("node"):
+        script = Path(pack_file.__file__).with_name("check_answers.mjs")
+        told = subprocess.run(["node", str(script), str(write(tmp_path, MANGOES + NUMBER_WORDS))], capture_output=True, text=True)
+        assert told.returncode == 0 and "ok    p1" in told.stdout and "look" not in told.stdout, told.stdout
+        # Without its words the pack's three and five are numbers the problem does not state.
+        untold = subprocess.run(["node", str(script), str(write(tmp_path, MANGOES))], capture_output=True, text=True)
+        assert untold.returncode == 1 and "look  p1" in untold.stdout and "check uses 3, 5, which the problem does not state" in untold.stdout, untold.stdout
+
+
+@pytest.mark.parametrize("table, message", [
+    ('\n[number_words.pt]\n"três" = 3\n', r"\[number_words.pt\] is for a language this pack is not in\. langs is ht\."),
+    ('\n[number_words]\n', r'number_words is a table per language of the words for numbers: \[number_words.pt\] with "três" = 3\.'),
+    ('\n[number_words]\nht = 3\n', r'\[number_words.ht\] lists a word in quotes and its number on each line, such as "três" = 3\.'),
+    ('\n[number_words.ht]\n', r"\[number_words.ht\] lists a word in quotes and its number on each line"),
+    ('\n[number_words.ht]\ntwa = "3"\n', r'\[number_words.ht\] twa needs a whole number, such as "três" = 3\.'),
+    ('\n[number_words.ht]\ntwa = 3.5\n', r"\[number_words.ht\] twa needs a whole number"),
+    ('\n[number_words.ht]\ntwa = -3\n', r"\[number_words.ht\] twa needs a whole number"),
+    ('\n[number_words.ht]\ntwa = true\n', r"\[number_words.ht\] twa needs a whole number"),
+    ('\n[number_words.ht]\n"3x" = 3\n', r"\[number_words.ht\] has '3x', which is not a word\."),
+    ('\n[number_words.ht]\n"twa!" = 3\n', r"\[number_words.ht\] has 'twa!', which is not a word\."),
+])
+def test_number_words_that_are_not_words_and_numbers_are_refused_with_a_reason(tmp_path, table, message):
+    with pytest.raises(pack_file.PackError, match=message):
+        pack_file.load(write(tmp_path, MANGOES + table))
+
+
+def test_number_words_are_for_a_language_the_kit_does_not_read_itself(tmp_path):
+    with pytest.raises(pack_file.PackError, match="number_words is a table per language of the words for numbers"):
+        pack_file.load(write(tmp_path, 'number_words = "twa"\n' + MANGOES))
+    with pytest.raises(pack_file.PackError, match=r"The kit reads number words in es itself\. \[number_words\] is for another language\."):
+        pack_file.load(write(tmp_path, GOOD + "\n[number_words.es]\ntres = 3\n"))
+
+
+STATED = Path(__file__).resolve().parent / "fixtures" / "stated_pack.toml"
+
+
+def test_the_answer_checker_confirms_checks_written_the_plain_way_with_nothing_to_look_at_again(tmp_path):
+    # A percent used as its decimal, the number in a shape's name, a number said in words or set in type, work in a
+    # template, text with other spacing, the problem's own number in another form, an order, facts the kit looks
+    # up, significant figures, a polynomial at an expression and the end of a range: none refused, none doubted.
+    done = checked(STATED)
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert "21 of 21 answers confirmed." in done.stdout and "look" not in done.stdout and "FAIL" not in done.stdout, done.stdout
+    for line in ("  ok    sale   (the gap gives $55.00)", "  ok    pentagon\n        takes as known: 180", "  ok    order   (the gap gives 1/2, 9/20, 81/200)",
+                 "  ok    shifted   (the gap gives a^2 + 3a + 1)", "  ok    coins", "  ok    ticket", "  ok    area", "  ok    stadium", "  ok    flour"):
+        assert line in done.stdout, (line, done.stdout)
+    # The only fact marked known in the whole pack is the 180 of an angle sum: the rest is stated or looked up.
+    assert done.stdout.count("takes as known") == 1, done.stdout

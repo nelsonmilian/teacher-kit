@@ -41,10 +41,12 @@ CHECK_NAMES = ("F", "range", "sum", "P", "root", "PI", "I", "Complex", "log", "r
                "ln", "exp", "E", "abs", "pow", "Integral", "Sigma",
                "Network", "Schedule", "packed", "apportion", "Election", "power",
                "words", "ordinal", "number", "roman", "scientific", "show", "tex",
+               # facts the kit owns, and rounding by figures
+               "sides", "polygon", "solid", "coin", "significant",
                "figure", "given", "keep", "known")
 # Every field a pack, a problem and the worked example can have. Any other name is refused: see unknown_fields.
 PACK_FIELDS = ("langs", "default_lang", "grade", "benchmarks", "standard", "title", "focus", "theme", "things", "words",
-               "sheet", "for_adult", "example", "problem", "activity", "material")
+               "number_words", "sheet", "for_adult", "example", "problem", "activity", "material")
 PROBLEM_FIELDS = ("id", "level", "form", "open", "answer", "show_as", "unit", "check", "cross_check", "trap", "given", "text",
                   "hints", "solution", "work", "steps", "key_steps", "look_for", "figure", "key_figure", "choices")
 EXAMPLE_FIELDS = ("answer", "show_as", "unit", "check", "cross_check", "given", "text", "steps", "figure")
@@ -1431,7 +1433,30 @@ def _check_langs(pack):
             raise PackError(f"[words.{code}] grade needs {{}} where the grade number goes, such as \"Grade {{}} content\".")
         if pack.get("activity") and "{}" not in given["minutes"]:
             raise PackError(f"[words.{code}] minutes needs {{}} where the number goes, such as \"About {{}} minutes\".")
+    _check_number_words(pack.get("number_words"), langs)
     return langs
+
+
+def _check_number_words(tables, langs):
+    """The words for numbers in a language the kit does not read numbers in: [number_words.pt] with "três" = 3. The
+    answer checks read them in a problem's text, so a number written as a word counts as stated."""
+    if tables is None:
+        return
+    if not isinstance(tables, dict) or not tables:
+        raise PackError('number_words is a table per language of the words for numbers: [number_words.pt] with "três" = 3.')
+    for code, table in tables.items():
+        if code not in langs:
+            raise PackError(f"[number_words.{code}] is for a language this pack is not in. langs is {', '.join(langs)}.")
+        if code in BUILT_IN:
+            raise PackError(f"The kit reads number words in {code} itself. [number_words] is for another language.")
+        if not isinstance(table, dict) or not table:
+            raise PackError(f'[number_words.{code}] lists a word in quotes and its number on each line, such as "três" = 3.')
+        for word, value in table.items():
+            if not re.fullmatch(r"[^\W\d_]+(?:[ -][^\W\d_]+)*", word):
+                raise PackError(f"[number_words.{code}] has {word!r}, which is not a word. Write the word for a number, "
+                                f'or the several words of one: "vinte e cinco" = 25.')
+            if isinstance(value, bool) or not isinstance(value, int) or not 0 <= value <= EXACT_MOST:
+                raise PackError(f'[number_words.{code}] {word} needs a whole number, such as "três" = 3.')
 
 
 def _check_mix(pack, problems):
@@ -1967,9 +1992,16 @@ def check(pack, name="pack", base_dir=None):
         _check_example(pack.get("example"), langs)
         example = pack.get("example")
         if isinstance(example, dict):
+            # The two are compared as the page prints them: each with its own givens written in. An example worded
+            # like a problem is what a worked example is for, so long as its numbers or its picture are its own.
+            shown = example.get("given") if isinstance(example.get("given"), dict) else {}
             for problem in problems:
+                given = problem.get("given") if isinstance(problem.get("given"), dict) else {}
+                if "figure" in example and "figure" in problem and \
+                        _given_in(example["figure"], shown, "The worked example") != _given_in(problem["figure"], given, f"Problem {problem['id']}"):
+                    continue
                 for language in langs:
-                    if problem["text"][language].strip() == example["text"][language].strip():
+                    if _filled(problem["text"][language], given).strip() == _filled(example["text"][language], shown).strip():
                         raise PackError(f"Problem {problem['id']} has the same text as the worked example in {language}. "
                                         f"Give the worked example its own numbers.")
     elif "example" in pack:
