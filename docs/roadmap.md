@@ -16,9 +16,9 @@ The gaps themselves are in the audit, [math-coverage-gaps.md](math-coverage-gaps
 
 70 of the audit's 263 rows are marked Fixed. 193 are open.
 
-## Next: algebra (part 1, 11 gaps left of 25)
+## Next: algebra (part 1, 8 gaps left of 25)
 
-The approach was chosen on 2026-12-06 for parts 1 and 2 together, 35 gaps. Part 2's ten are closed and fourteen of part 1's. Six things are done:
+The approach was chosen on 2026-12-06 for parts 1 and 2 together, 35 gaps. Part 2's ten are closed and seventeen of part 1's. Seven things are done:
 
 - **The library is in the repo, compressed.** See "How the library reaches the command line" below.
 - **Rational expressions (G03) are built**, in the kit's own engine and not on the library. See "What G03 showed" below.
@@ -26,6 +26,7 @@ The approach was chosen on 2026-12-06 for parts 1 and 2 together, 35 gaps. Part 
 - **Complex numbers, exact trigonometry and every solution with a whole number k (G06, G07, G42) are built**, in the kit's own engine as well. The library checks the first two in tests. See "What G06, G07 and G42 showed" below.
 - **What is done with a polynomial is built**, eleven gaps of part 1, in the kit's own engine again. The library checks the derivatives, divisions, limits and areas in a test. See "What the first batch of part 1 showed" below.
 - **Complete factoring is built**, two gaps of part 1, in the kit's own engine: any degree, one letter or several, over the whole numbers, the reals and the complex numbers, with the roots it gives. The library checks the factorings in one letter in a test. See "What the factoring batch showed" below.
+- **Letters and numbers as they print are built**, three gaps of part 1, in the kit's own engine: π or a root as the number in front of a letter, Greek letters and letters with a number below, and a given written into math so that the expression reads as its value does. The library checks the polynomials in a test. See "What the batch on letters and numbers showed" below.
 
 No answer check calls the library yet, and the page does not load it yet. Every gap built so far was built without it. Whether the rest need it is the open question under "Next step".
 
@@ -159,7 +160,7 @@ What the work closed beside the eleven gaps: whole powers of a letter below zero
 What it does not do:
 
 - Division with a remainder takes one letter. Exact division takes any number.
-- A vertical asymptote at a number that is not a fraction, such as x = √2, is refused with a message: an equation does not hold a root beside a letter yet (G05). A turning point is found where the derivative's roots are fractions or square roots, and refused past that.
+- A turning point is found where the derivative's roots are fractions or square roots, and refused past that. A vertical asymptote at a root, such as x = √2, was refused until G05 was closed, and is written now.
 - No one answer lists every zero beside its multiplicity. A check asks for the factored form or for one zero's count.
 - A polynomial written in powers of (x - a) is a form the check builds, and `.as()` proves it. No helper writes it.
 - An answer written with Σ or ∫ in it is still text.
@@ -188,12 +189,42 @@ What the work closed beside the two gaps: a form a check builds takes polynomial
 
 What it does not do:
 
-- Over the reals, a factor with a root beside the letter is refused: x^4 + 1 is (x^2 + √2x + 1)(x^2 - √2x + 1), and the engine does not hold √2x yet (G05).
+- Over the reals, a factor with a root beside the letter was refused until G05 was closed. x^4 + 1 is now written (x^2 - √2x + 1)(x^2 + √2x + 1).
 - The roots of a factor that cannot be factored and are not written with roots are refused, as x^3 - 3x + 1. `zeros()` gives them as decimals.
 - `complexRoots()` refuses where an angle is not kept exact: the seventh roots of 1.
 - A polynomial in several letters is refused past a size: its degrees in the letters, each plus one, multiply to more than 161 once what the terms share is out. One letter is refused past degree 160.
 - `factored("reals")` and `factored("complex")` take one letter.
 - The sign in front follows the engine's order of terms, so 9x^2y^2 - 16a^2b^2 prints as -(4ab + 3xy)(4ab - 3xy). Stated either way round it matches.
+
+### What the batch on letters and numbers showed
+
+This batch was built in the engine first, on the numbers part 2 had already built, and the library was tried on it afterwards. The trial was small, 15 problems of the kind the batch covers, chosen by hand. The library gave 13 in the form a key prints: (x + √2)(x - √2) multiplied out, √18x as 3√2x, x/(√2y) as √2x/(2y), 2πr/(πr^2) as 2/r, (x^2 - 2)/(x - √2) as x + √2, 2πr^2 + 2πrh and πR^2 - πr^2 factored with π in front, and a derivative. It did not solve V = πr^2h for h, where it handed back nothing, and it left √(50/π) as it is. It says whether two expressions are equal by value and has no test that one is in simplest form, so √18x and 3√2x are the same to it. So on working these out the library would have done most of what the engine now does. What it would not have given is the same as before: the tests of form, the reading of stated answers, and a refusal with a reason where it stops. This bears on the open question under "Next step".
+
+- **A polynomial's number is any exact number.** It was a fraction. It is now a fraction, or a number with roots or π in it, the same numbers part 2 built. Adding, multiplying, powers, values, derivatives, integrals, exact division and lowest terms go through those numbers' own arithmetic. What is worked out in whole numbers and fractions asks for them by name and refuses anything else, and a root or π read as a fraction stops with a message in place of going on with nothing.
+- **A number of several terms is written a term at a time.** (2 + π)r is 2r + πr, and is stated either way. The count of terms and the name follow the writing.
+- **Lowest terms with a root or π.** The bottom's first number is made 1, a number that is divided by a sum with π is multiplied away, the least power of π is taken out of both, and then whole numbers are cleared as before. So x/(√2y) is √2x/(2y) and C/(2π) stays as it is.
+- **A Greek letter is a letter whose name is its LaTeX command.** The mark and the two drawn forms are the same letter, and π is never one.
+- **A given is written into math by what stands on each side of it.** The rules are few and each keeps the value the author gave: a 1 in front of a letter is left out, a number below zero stands in brackets after a sign, after what it multiplies and before a power, and a kept sum stands in brackets where it is multiplied, divided or taken away. The sign the author wrote is never changed.
+
+The measurements, on polynomials made at random with five seeds, 300 rounds each:
+
+- 1,500 sums, products and powers came to what plain decimal arithmetic gives, with π, π², square roots, a cube root, a root times π and a number of two terms in front of up to three letters. The 1,485 that still held a letter were read by the library to the same value as written out and read back by the kit as written, and their derivatives agreed with the slope in decimals. 1,466 of more than one term read back with the terms turned round, and none was taken with a term added.
+- 1,049 quotients agreed with decimals, came out written the same with a factor put in above and below, and read back as stated. The library read 1,045 of them to the same value, and the other four had no value at the place tried.
+- 1,500 factorings with a root or π in front multiplied back by the library's reading, and 1,500 factorings over the reals had every factor of degree 1, or of degree 2 and never zero, and read back.
+- 1,500 quadratics with a root or π among their numbers were solved, and each of their 1,722 roots was put back.
+- 172 values are the library's own, in a test: products, powers, quotients, derivatives and factorings, each at four places.
+
+The trial found two faults before anything was written up, both fixed: a quotient with a sum of numbers on top did not read back as stated, and a number with π in a sum under it was divided in without end.
+
+What the work closed beside the three gaps: `factored("reals")` writes x^4 + 1, x^3 - 2, x^6 + 1 and x^5 - 1; a vertical asymptote stands at a root; `.as()` takes a form with a root beside a letter in several letters; a kept value prints inside an expression as a given does; a given under a root of any order, `\sqrt[3]{given.n}`, is the whole number, where the root took its first digit alone; and read as plain words a Greek letter is its own mark.
+
+What it does not do:
+
+- With a root or π still beside a letter once the shared number is out, `roots()` stops at degree 2, and complete factoring, long division with a remainder, turning points, a zero's multiplicity and limits are refused by name.
+- x + (-3) is not turned into x - 3. For that form the text writes the minus sign and the given is the size.
+- A kept value stays out of the problem's text.
+- An equation matches any equation that says the same thing, as it did, so a root not simplified inside one is not refused.
+- A factor whose number has several terms prints a term at a time: x^5 - 1 over the reals has x^2 + ½x - (√5/2)x + 1, which is stated that way or as x^2 + ((1 - √5)/2)x + 1.
 
 ### What has to be built around the library
 
@@ -220,12 +251,9 @@ A page gets the same release from the CDN. That side is not built.
 
 ### Next step
 
-Part 2 is closed. The 11 gaps left of these 35 are all in part 1. In the order they would be taken:
+Part 2 is closed. The 8 gaps left of these 35 are all in part 1, and they are one batch: **expressions that are not polynomials** (G08, G10, G11, G13, G14, G19, and what is left of G04 and G22). That is a letter under a root, in a power or inside a function. The engine has no type for these, and this is where the library would do work the engine has nothing for.
 
-1. **Letters and numbers as they print** (G05, G41, A27): π or a root beside a letter, givens printed inside an expression, and Greek letters. G05 would also let factoring over the reals write x^4 + 1.
-2. **Expressions that are not polynomials** (G08, G10, G11, G13, G14, G19, and what is left of G04 and G22): a letter under a root, in a power or inside a function. The engine has no type for these, and this is where the library would do work the engine has nothing for.
-
-**Open, and the owner's to decide:** whether the library still earns its place. It was chosen to work out what the engine's own numbers could not. Twenty-four gaps are built, all of part 2 and fourteen of part 1, and every one turned out to be within the engine's reach, proved, with no download. The library's only use so far is as a second opinion in five tests. The gaps where it would do work the engine has nothing for are in part 1: trigonometric expressions (G08), derivatives and integrals of functions that are not polynomials (G10), logarithms and e left exact (G13), and a letter in a power (G14). Trying the library on one of those, with the page's side built, would settle it either way. Until then the page's side stays unbuilt and the skills do not carry the library.
+**Open, and the owner's to decide:** whether the library still earns its place. It was chosen to work out what the engine's own numbers could not. Twenty-seven gaps are built, all of part 2 and seventeen of part 1, and every one turned out to be within the engine's reach, proved, with no download. The library's only use so far is as a second opinion in six tests. The last batch is the first where it was tried after the engine's side was built, and it worked out 13 of 15 trial problems in the form a key prints. The gaps where it would do work the engine has nothing for are in part 1: trigonometric expressions (G08), derivatives and integrals of functions that are not polynomials (G10), logarithms and e left exact (G13), and a letter in a power (G14). Trying the library on one of those, with the page's side built, would settle it either way. Until then the page's side stays unbuilt and the skills do not carry the library.
 
 ## Then: the rest of the audit (182 open rows)
 

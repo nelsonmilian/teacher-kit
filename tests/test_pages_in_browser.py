@@ -135,6 +135,11 @@ def server(tmp_path_factory):
     (guide / "factoring.toml").write_text((ROOT / "tests" / "fixtures" / "factoring_pack.toml").read_text(encoding="utf-8"), encoding="utf-8")
     for where in (folder, folder / "own"):
         (where / "factoring.html").write_text(build_page.build(guide / "factoring.toml"), encoding="utf-8")
+    # π or a root beside a letter, Greek letters and letters with a number below, and givens written inside
+    # expressions, served the same two ways.
+    (guide / "letters.toml").write_text((ROOT / "tests" / "fixtures" / "letters_pack.toml").read_text(encoding="utf-8"), encoding="utf-8")
+    for where in (folder, folder / "own"):
+        (where / "letters.html").write_text(build_page.build(guide / "letters.toml"), encoding="utf-8")
     # Every picture a worksheet can draw, with a script added that measures them once they are drawn.
     (guide / "pictures.toml").write_text(picture_pack(), encoding="utf-8")
     (folder / "pictures.html").write_text(build_page.build(guide / "pictures.toml").replace("</body>", MEASURE + "</body>"), encoding="utf-8")
@@ -615,7 +620,7 @@ def test_logarithms_and_a_rounded_decimal_are_checked_where_the_page_cannot_run_
     assert attributes.get("checks") == "ok" and attributes.get("checked-with") == "sval" and attributes.get("typeset") == "done", attributes
     key = dom.split('id="kit-key"')[1].split('id="kit-panel-checks"')[0]
     assert "Answer: 25.4 decibels" in printed(key) and "Answer: 5" in printed(key), printed(key)[:1500]
-    for answer in ('data-tex="\\frac{4}{3}"', 'data-tex="-\\frac{5}{2}"', 'data-tex="\\log_{3} {243}"'):
+    for answer in ('data-tex="\\frac{4}{3}"', 'data-tex="-\\frac{5}{2}"', 'data-tex="\\log_{3} 243"'):
         assert answer in key, answer
     checks = dom.split('id="kit-checks"')[1].split("</ul>")[0]
     assert "<b>p2</b> · backwards confirmed; the gap gives 3/4<" in checks
@@ -799,6 +804,40 @@ def test_factoring_in_any_degree_and_in_several_letters_is_confirmed_wherever_th
         checks = dom.split('id="kit-checks"')[1].split("</ul>")[0]
         assert checks.count('<li class="ok">') == 21 and "Look again" not in checks, (path, checks[:1500])
         assert re.search(r'<li class="ok"><b>example</b>[^<]*confirmed', checks), (path, checks[:300])      # the worked example at the top
+
+
+def test_formulas_with_pi_a_root_or_a_greek_letter_are_confirmed_and_printed_wherever_the_page_runs_its_checks(server):
+    # π and a root as the number in front of a letter, a Greek letter, a letter with a number below it, and x^4 + 9
+    # over the reals: the same answers where the page runs the checks itself and where the interpreter does. And each
+    # given is printed as the expression reads: a 1 in front of a letter left out, a number below zero in brackets.
+    for path, how in (("own/letters.html", "native"), ("letters.html", "sval")):
+        attributes, errors, dom = open_page(f"{server}/{path}#key")
+        assert errors == [], (path, errors)
+        assert attributes.get("checked-with") == how and attributes.get("checks") == "ok" and attributes.get("typeset") == "done", (path, attributes)
+        key = dom.split('id="kit-key"')[1].split('id="kit-panel-checks"')[0]
+        typeset = [html.unescape(source) for source in re.findall(r'data-tex="([^"]*)"', key)]
+        # Each answer is typeset as the pack states it, and what a gap gives as the engine writes it.
+        for answer in (r"36\pi r^3", r"9\sqrt{3}s^2", r"x^2 + 4\sqrt{3}x + 12", r"\frac{C^2}{4\pi}", r"\frac{1}{2}rs", r"\frac{3r}{2}", "x_2 = 2M - x_1",
+                       r"2\pi r(r + h)", r"\frac{5\sqrt{2}}{\sqrt{\pi}}", r"(x^2 + \sqrt{6}x + 3)(x^2 - \sqrt{6}x + 3)",
+                       r"4\pi r^3", r"\frac{3\sqrt{3}}{2}s^2", "x^2 + 12", r"\frac{C^2}{2\pi}", r"\frac{1}{2}r^2s", r"\frac{3\pi}{2}r", r"x_2 = \frac{1}{2}M - x_1"):
+            assert answer in typeset, (path, answer, typeset)
+        # The steps of a solution put a number below zero in brackets where the letter was, and after a sign.
+        for step in (r"(-3)^2 + 4 \cdot (-3)", r"(-3)^2 = 9", r"4 \cdot (-3) = -12", r"9 + (-12) = {}"):
+            assert step in typeset, (path, step, typeset)
+        assert "merror" not in key and "data-mjx-error" not in key, path
+        assert "Answer: -3" in printed(key), path
+        checks = dom.split('id="kit-checks"')[1].split("</ul>")[0]
+        assert checks.count('<li class="ok">') == 12 and "Look again" not in checks, (path, checks[:1500])
+        # On the worksheet a given of 1 in front of a letter is left out, and one that stands alone is written as it is.
+        attributes, errors, dom = open_page(f"{server}/{path}#worksheet")
+        assert errors == [] and attributes.get("typeset") == "done", (path, errors, attributes)
+        sheet = dom.split('id="kit-worksheet"')[1].split('id="kit-panel-key"')[0]
+        asked = [html.unescape(source) for source in re.findall(r'data-tex="([^"]*)"', sheet)]
+        for math in (r"\theta^2 + 4\theta", r"\theta = -3", r"(x + 2\sqrt{3})^2", r"\frac{4}{3}\pi R^3", "3r", r"\frac{\sqrt{3}}{4}a^2", r"C = 2\pi r", r"\pi r^{2}",
+                     r"2\pi r^{2} + 2\pi rh", r"M = \frac{x_1 + x_2}{2}", "x^4 + 9", "6x^2", r"V = \frac{1}{3}\pi r^{2}h"):
+            assert math in asked, (path, math, asked)
+        assert not any("1x" in math or r"1\theta" in math for math in asked), (path, asked)
+        assert "merror" not in sheet and "data-mjx-error" not in sheet, path
 
 
 def test_answers_with_a_structure_are_confirmed_and_printed_wherever_the_page_runs_its_checks(server):

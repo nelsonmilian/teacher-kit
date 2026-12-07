@@ -258,3 +258,65 @@ test("the kit's factors of a polynomial in one letter are the ones the library f
   }
   assert.ok(seen >= 60 && same >= seen - 3, `${same} of ${seen} were the same`);
 });
+
+// A second opinion on polynomials with a root or π beside a letter. The kit multiplies, divides and differentiates
+// them with exact numbers. The library is handed the same thing unworked, in LaTeX, and its value at several
+// places must be the kit's; and it reads what the kit wrote, which must have that value too.
+test("the kit's polynomials with a root or π beside a letter come to what the library gives", async () => {
+  const K = createRequire(import.meta.url)("../core.js");
+  const ce = new (await loadAlgebra()).ComputeEngine();
+  const letters = 'var x = P("x"), y = P("y"), r = P("r"), h = P("h"); ';
+  const places = [{ x: 2, y: 3, r: 5, h: 7 }, { x: -1.5, y: 0.25, r: 1.25, h: -2 }, { x: 0.75, y: -4, r: 3, h: 0.5 }, { x: 5, y: 1.5, r: -2.5, h: 4 }];
+  const close = (a, b) => Math.abs(a - b) < 1e-9 * Math.max(1, Math.abs(a), Math.abs(b));
+  const theirs = (latex, at) => ce.parse(latex).subs(at).N().re;
+  const cases = [
+    // sums, products and powers
+    ["x.add(root(2)).mul(x.sub(root(2)))", "(x + \\sqrt{2})(x - \\sqrt{2})"],
+    ["x.add(root(3)).pow(2)", "(x + \\sqrt{3})^2"],
+    ["x.mul(root(2)).add(1).pow(3)", "(\\sqrt{2}x + 1)^3"],
+    ["r.pow(2).mul(PI).mul(2).add(r.mul(h).mul(PI).mul(2))", "2\\pi r^2 + 2\\pi r h"],
+    ["x.pow(2).mul(PI).sub(x.mul(root(5))).mul(x.add(PI))", "(\\pi x^2 - \\sqrt{5}x)(x + \\pi)"],
+    ["x.mul(root(2)).add(y.mul(root(3))).mul(x.mul(root(2)).sub(y.mul(root(3))))", "(\\sqrt{2}x + \\sqrt{3}y)(\\sqrt{2}x - \\sqrt{3}y)"],
+    ["x.mul(root(2, 3)).add(1).mul(x.pow(2).mul(root(4, 3)).sub(x.mul(root(2, 3))).add(1))", "(\\sqrt[3]{2}x + 1)(\\sqrt[3]{4}x^2 - \\sqrt[3]{2}x + 1)"],
+    ["r.pow(3).mul(PI).mul(F(4, 3)).sub(r.pow(2).mul(h).mul(PI).div(3))", "\\frac{4}{3}\\pi r^3 - \\frac{1}{3}\\pi r^2 h"],
+    ["x.add(PI).pow(2).sub(x.sub(PI).pow(2))", "(x + \\pi)^2 - (x - \\pi)^2"],
+    ["x.mul(root(6)).mul(y.mul(root(10))).add(x.mul(y).mul(root(15)))", "\\sqrt{6}x \\cdot \\sqrt{10}y + \\sqrt{15}xy"],
+    // one over another, in lowest terms
+    ["x.pow(2).sub(2).div(x.sub(root(2)))", "\\frac{x^2 - 2}{x - \\sqrt{2}}"],
+    ["r.mul(2).mul(PI).div(r.pow(2).mul(PI))", "\\frac{2\\pi r}{\\pi r^2}"],
+    ["x.div(y.mul(root(2)))", "\\frac{x}{\\sqrt{2}y}"],
+    ["x.pow(2).mul(PI).sub(PI).div(x.mul(PI).add(PI))", "\\frac{\\pi x^2 - \\pi}{\\pi x + \\pi}"],
+    ["x.div(PI.add(1)).add(y.div(PI))", "\\frac{x}{\\pi + 1} + \\frac{y}{\\pi}"],
+    ["P(1).div(x.mul(root(2)).add(1)).add(P(1).div(x.mul(root(2)).sub(1)))", "\\frac{1}{\\sqrt{2}x + 1} + \\frac{1}{\\sqrt{2}x - 1}"],
+    ["x.pow(2).sub(3).div(x.pow(2).add(x.mul(root(3)).mul(2)).add(3))", "\\frac{x^2 - 3}{x^2 + 2\\sqrt{3}x + 3}"],
+    // derivatives, by the library's own rule
+    ["r.pow(3).mul(PI).mul(F(4, 3)).derivative()", null, ["D", ["Multiply", ["Rational", 4, 3], "Pi", ["Power", "r", 3]], "r"]],
+    ["x.pow(3).mul(root(2)).sub(x.mul(PI)).derivative()", null, ["D", ["Subtract", ["Multiply", ["Sqrt", 2], ["Power", "x", 3]], ["Multiply", "Pi", "x"]], "x"]],
+    // factored with the number every term holds in front
+    ["r.pow(2).mul(PI).mul(2).add(r.mul(h).mul(PI).mul(2)).factored()", "2\\pi r^2 + 2\\pi r h"],
+    ['x.pow(2).sub(y.pow(2)).mul(root(3)).div(4).factored()', "\\frac{\\sqrt{3}}{4}x^2 - \\frac{\\sqrt{3}}{4}y^2"],
+    ['P(1, 0, 0, 0, 1).factored("reals")', "x^4 + 1"],
+    ['P(1, 0, 0, -2).factored("reals")', "x^3 - 2"],
+    ['P(1, 0, 0, 0, 0, 0, 1).factored("reals")', "x^6 + 1"],
+  ];
+  let seen = 0;
+  for (const [code, latex, json] of cases) {
+    const out = K.runCheck(letters + "return " + code + ";");
+    assert.equal(out.error, undefined, code + ": " + out.error);
+    const written = K.tex(out.value), unworked = json ? ce.box(json).evaluate() : null;
+    for (const at of places) {
+      const library = unworked ? unworked.subs(at).N().re : theirs(latex, at);
+      const read = theirs(written, at);
+      assert.ok(close(read, library), `${code} is written ${written}, which at ${JSON.stringify(at)} is ${read}, and the library gives ${library}`);
+      // The kit's own value there, worked exactly.
+      if (out.value.at) {
+        const mine = K.runCheck(letters + `var made = ${code}; var at = {}; made.letters().forEach(function (name) { at[name] = F(String(${JSON.stringify(at)}[name])); }); return made.at(at);`);
+        assert.equal(mine.error, undefined, code + ": " + mine.error);
+        assert.ok(close(mine.value.toNumber(), library), `${code} at ${JSON.stringify(at)} is ${mine.value.toNumber()} here, and the library gives ${library}`);
+        seen += 1;
+      }
+      seen += 1;
+    }
+  }
+  assert.ok(seen >= 170, "only " + seen + " were compared");
+});
