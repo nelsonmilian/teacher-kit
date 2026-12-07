@@ -15,8 +15,9 @@ The gaps themselves are in the audit, [math-coverage-gaps.md](math-coverage-gaps
 - The factoring batch of part 1: factoring in two or more letters (G12), and factoring and solving past what rational roots give, with factoring over the reals and the complex numbers (G21).
 - Letters and numbers as they print, the third batch of part 1: π or a root as the number in front of a letter (G05), Greek letters and letters with a number below (A27), and a given written into math so that the expression reads as its value does (G41).
 - Expressions that are not polynomials, the last batch of part 1: trigonometric expressions (G08), the calculus of functions that are not polynomials (G10), a letter under a root (G11), logs and e left exact (G13), a letter in a power (G14), |x| and a root of x (G19), an integral or a sum left as it is written (G22), and powers of a letter that are fractions (the rest of G04). Part 1 is closed.
+- Part 12, checks that are right and were refused or sent back to be looked at (16 rows), and with them the table of facts of part 4 (G64): what a problem states is read as a percent, a shape's name, number words and numbers set in type; a pack gives the number words of its own language; work in a template, `1e-12` and the end of a range are read as the code they are; text is compared without the room around its signs; a fact is looked up with `sides`, `polygon`, `solid` and `coin`; `significant` rounds to figures; a polynomial takes an expression for its letter; and a worked example may be worded like a problem. Part 12 is closed.
 
-81 of the audit's 263 rows are marked Fixed. 182 are open.
+98 of the audit's 263 rows are marked Fixed. 165 are open.
 
 ## Algebra (parts 1 and 2): closed
 
@@ -334,13 +335,13 @@ Parts 1 and 2 are closed: 35 gaps, every one built in the kit's own engine.
 
 What could come next in algebra, if it is wanted: a call that finds every zero of a function of a letter exactly. It is the one thing in this batch a problem set would ask for that has no single call.
 
-## Next: the rest of the audit (182 open rows)
+## Next: the rest of the audit (165 open rows)
 
-The order among these is not set.
+The owner has not set an order. The one proposed to them on 2026-12-07, and followed so far: part 12 first (done), then how an answer prints (7), one answer in one form (6), the guards and ties (10 and 9, then 13), the pictures (8a first), and last parts 4, 11 and 14.
 
 | Part | Open | What it is |
 |---|---|---|
-| 4 | 7 | Answers that are a word, a judgment or a proof |
+| 4 | 6 | Answers that are a word, a judgment or a proof |
 | 6 | 11 | One answer, in one form, in one language, for each problem |
 | 7 | 16 | How an answer prints |
 | 8a | 22 | Pictures: graphs on the plane |
@@ -352,7 +353,6 @@ The order among these is not set.
 | 9 | 11 | The text, the picture and the check are not tied to one another |
 | 10 | 9 | Guards that a wrong check gets past |
 | 11 | 9 | Math on a page that no code reads |
-| 12 | 16 | Correct checks that are refused or warned about |
 | 13 | 14 | Three places to run, three behaviours |
 | 14 | 7 | Sheets and settings the kit does not offer |
 

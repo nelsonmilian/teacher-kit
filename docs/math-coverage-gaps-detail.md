@@ -1016,6 +1016,8 @@ Coin values, a square's 4 sides, a cube's faces, which solids roll, and the name
 
 **Benchmarks:** MA.1.M.2.2, MA.2.M.2.2, MA.K.GR.1.2, MA.1.GR.1.1, MA.2.GR.2.2
 
+**Since the audit (2026-12-07):** fixed. The kit owns the facts and a check looks them up. `coin("quarter")` is 25 cents, and the same four values are the ones the money picture prints on its coins, so `sum(figure.money.map(function (name) { return coin(name); }))` adds a picture up. `sides("square")` is 4 and `polygon(5)` is `"pentagon"`, in English or Spanish. `solid("cube")` has `.faces`, `.edges` and `.vertices`, for prisms, pyramids and the five regular solids, and `.rolls` says which have a curved surface. A cylinder, a cone and a sphere give `.flat` and `.curved` and refuse `.faces` and `.edges`, since books count those in different ways. A value typed wrong can no longer pass: the check no longer types it.
+
 ### G65. Repeating patterns: next item, unit of repeat, broken pattern
 
 *Holds in part · most sheets on the topic · PK-K · found by: pre-K to grade 2*
@@ -3677,7 +3679,7 @@ False alarms. Each teaches an assistant to work around a guard.
 
 *Confirmed · most sheets on the topic · 2-12 · found by: grades 3 to 5, grades 6 and 7, high-school algebra, high-school data and probability, high-school finance, logic and discrete, answer forms*
 
-**Fixed on 2026-12-05, after the audit.** `$13.21`, `40%` and `34,206` are read as the numbers they are, as are a true minus sign, `.75` and a given written with commas. `x = 5` is still text: an equation as an answer is G52.
+**Fixed on 2026-12-05, after the audit.** `$13.21`, `40%` and `34,206` are read as the numbers they are, as are a true minus sign, `.75` and a given written with commas. An answer with a letter is an equation, which a check builds (G52): where a pack states `x = 5` and its check gives the number 5, the note says the value is the same and that the check returns `Equation(P("x"), value)` for the key to print the letter (2026-12-07).
 
 Only bare numbers parse; usual marks make text, and the note reads 'states 40% but check gives 40%'. Givens with commas fail too.
 
@@ -3703,6 +3705,8 @@ Only bare numbers parse; usual marks make text, and the note reads 'states 40% b
 
 **Benchmarks:** MA.912.FL.1.2, MA.912.FL.2.6, MA.7.AR.3.1
 
+**Since the audit (2026-12-07):** fixed. A percent states its decimal and what an amount grows or shrinks by at that rate: `4.5%` states 0.045, 1.045 and 0.955, written with the sign, with `percent` or with `por ciento`. The five checks of this row pass as written. A number with no percent sign states no rate, and another rate than the one stated is still looked at. The 12 of interest added each month is a fact: `Amount(1, "year").to("months")` looks it up, or `known(12)` marks it.
+
 ### A23. A worked example worded like the problems is refused even when its numbers or picture differ
 
 *Confirmed · common · K-12 · found by: critic, by task*
@@ -3716,6 +3720,8 @@ The validator compares the example's raw text with each problem's text before {g
 **The run:** critic/ex3.toml gives "PACK NOT READY. Problem p1 has the same text as the worked example in en. Give the worked example its own numbers." The same happens for "What fraction of the bar is shaded?" with shaded "3/4" against "2/5" (ex.toml).
 
 **Today:** Reword the example's text. This loses the parallel wording a worked example is meant to model.
+
+**Since the audit (2026-12-07):** fixed. The example and each problem are compared as the page prints them, each with its own givens written in, and two pictures that differ are two problems whatever the words. The same words with the same numbers, or over the same picture, are still refused.
 
 ### G215. Short text answers are compared character for character
 
@@ -3733,6 +3739,8 @@ Times, expanded forms, sentences and lists accept one spelling; '10 + 4' cannot 
 
 **Benchmarks:** MA.K.NSO.2.2, MA.1.NSO.1.2, MA.2.NSO.1.1, MA.1.AR.2.1
 
+**Since the audit (2026-12-07):** fixed. Text is compared with what changes nothing left out of account: capitals, the room around a sign or a comma, which minus sign was typed, and how a.m. and p.m. are dotted. `300+20+5`, `7,12,15`, `8 − 3 = 5` and `7:45 AM` for `7:45 a.m.` match. Words keep their letters and digits their places: `300+2+5`, `30 0+20+5` and `7:45 p.m.` do not.
+
 ### G216. LaTeX strings a check builds are compared raw (spaces, \\dfrac, \\left, \\geq, \\rightarrow)
 
 *Confirmed · common · high school · found by: high-school functions and trigonometry, high-school geometry*
@@ -3746,6 +3754,8 @@ Math objects get normalised but strings do not.
 **Today:** Copy the string exactly.
 
 **Benchmarks:** MA.912.GR.7.2, MA.912.T.4.2, MA.912.F.2.6
+
+**Since the audit (2026-12-07):** fixed, by the work on parts 1 and 3: under `show_as = "math"` text a check builds is compared as math, so another spacing, `\dfrac`, `\left( \right)`, `\geq` and `\rightarrow` match. A test now holds this row's cases, and a wrong sign in the circle's equation is still refused.
 
 ### G217. Number words for geometric counts (cube, hexagon, pentagon, octagon) are not read as stated
 
@@ -3765,6 +3775,7 @@ Polygon names and cube/cubed do not state numbers; a given for them is refused a
 
 **Since the audit (2026-12-06):** `cube`, `cubed` and `cubic` state 3 (`cubo`, `cúbica`, `cúbico` in Spanish), so a cube root or a third power draws no `look`. The names of polygons are as the audit found.
 
+**Since the audit (2026-12-07):** fixed. The name of a shape states the number in it, in English and in Spanish: triangle 3, quadrilateral 4, pentagon 5 and so on to dodecagon 12, the words made from them (`hexagonal`, `triangular`), and tetrahedron 4, octahedron 8, dodecahedron 12, icosahedron 20. `cube`, `cubed` and `cubic` state the 3 of a third power. What is not in a name is looked up: `solid("cube").faces` is 6 and `sides("square")` is 4 (G214). The 180 of an angle sum is a fact to mark, `known(180)`.
 
 ### G218. Evaluating a polynomial at an expression, f(a + 1), fails with a misleading error
 
@@ -3779,6 +3790,8 @@ Polygon names and cube/cubed do not state numbers; a given for them is refused a
 **Today:** .at({ x: g }).
 
 **Benchmarks:** MA.912.AR.1.3, MA.912.F.3.4
+
+**Since the audit (2026-12-07):** fixed. With one letter, `.at` takes an expression: `P(1, 3, 0).at(P("a").add(1))` is a^2 + 5a + 4, for a polynomial and for one polynomial over another, and the expression may be a sine or a quotient. With several letters the kit asks for a value for each by name. Between the audit and this fix the same call had come to hand the polynomial back unchanged, on this branch only and never on `main`, so a pack stating x^2 + 3x for f(a + 1) was confirmed; a test holds that it is refused.
 
 ### G214. An answer that is a known fact or the ordinal the direction names is refused
 
@@ -3796,6 +3809,8 @@ Polygon names and cube/cubed do not state numbers; a given for them is refused a
 
 **Benchmarks:** V.D.2, MA.K.NSO.1.3, MA.K.GR.1.3, MA.1.GR.1.1
 
+**Since the audit (2026-12-07):** fixed, by looking the fact up in place of typing it. `sides("hexagon")` is 6, `solid("cube").faces` is 6, `coin("dime")` is 10 and `Amount(1, "week").to("days")` is 7. Each is a call that works something out, so it is not refused, and the kit owns the value, so a pack that states 5 sides for a hexagon fails. `return known(6);` alone is still refused, since it would confirm whatever number was typed, and its note names the lookups.
+
 ### A12. Typographic number forms the lint cannot read: superscript digits, vulgar fractions, space as thousands separator
 
 *Confirmed · occasional · K-12 · found by: critic, other curricula*
@@ -3809,6 +3824,8 @@ Only ASCII digits (and listed English or Spanish words) count as stated. x³, 2�
 **The run:** 'Expand (x + 1)³' with P('x').add(1).pow(3) gave 'look: check uses 3'. '12 500 people' with 12500 + 500 gave 'look: check uses 12500'. '2½ cups' with F(5, 2).mul(3) gave 'look: check uses 5'.
 
 **Today:** Write LaTeX powers, ASCII fractions ('2 1/2') and comma thousands. The sheet cannot use those forms.
+
+**Since the audit (2026-12-07):** fixed. A raised digit states its number (`x³` a 3, `x¹⁰` a 10), a one-piece fraction is read as the fraction (`2½` is 2 1/2), and a space in thousands joins the number: `12 500` with a non-breaking or a thin space is 12,500, and with a plain space it states 12,500 and also 12 and 500. A stated answer `13 000` or `7½` is read as the number. A check still writes the mixed number as the problem does, `F("2 1/2")`: `F(5, 2)` is looked at, as it is for a mixed number typed with a slash.
 
 ### G219. A trap that only gets the order wrong is refused
 
@@ -3826,6 +3843,8 @@ Lists match in any order, so an order trap 'gives the right answer'.
 
 **Benchmarks:** MA.4.NSO.1.5, MA.5.NSO.1.4
 
+**Since the audit (2026-12-07):** fixed for the trap. Where the order is the answer, check and trap each return `Ordered(list)`: it matches in its own order only, the trap in the reverse order is taken as a different answer, and a pack that states the wrong order fails. A trap that only turns a plain list round is told so, with `Ordered` named, in place of being told that it gives the right answer. That a plain list still matches in any order is G165 (part 6), and that a list ignores `show_as` on the key is G34 (part 7): the trap's answer above prints as 1/2, 9/20, 81/200.
+
 ### G220. A fraction stated in LaTeX under show\_as = math is refused
 
 *Confirmed · occasional · high school · found by: high-school algebra, high-school calculus*
@@ -3841,6 +3860,8 @@ Lists match in any order, so an order trap 'gives the right answer'.
 **Today:** Type 28/3.
 
 **Benchmarks:** MA.912.C.4.6, MA.912.AR.3.1
+
+**Since the audit (2026-12-07):** fixed, by the work on parts 2 and 3: `\frac{28}{3}` and `\dfrac{3}{4}` are read as the numbers they are under every `show_as` and with none, alone and in a list, and with a minus sign in front. A test now holds this row's cases.
 
 ### G221. Code-shaped numbers trip look (range end, tolerances, loop counts)
 
@@ -3858,6 +3879,8 @@ range(1, 7), 1e-12 read as 12 and 60 iterations count as unstated.
 
 **Benchmarks:** MA.7.DP.2.3, MA.912.AR.10.3
 
+**Since the audit (2026-12-07):** fixed, but for a loop's count. The end of a range is taken as stated where the number before it is: `range(1, 7)` passes for faces 1 to 6, and with a step below zero it is the number after. `1e-12` is read as one number, a power of ten, where it was read as a 1 and a 12. How many times a loop turns is still looked at: it can be a quantity of the problem, and the kit cannot tell a count that only makes a method settle from one that is. Such a check marks it, `known(60)`, or works to a tolerance.
+
 ### G222. A check whose only work is F(a, b) with literal numbers is refused
 
 *Confirmed · occasional · 6-12 · found by: grades 6 and 7, grade 8 and high-school number, high-school geometry*
@@ -3873,6 +3896,8 @@ F counts as a wrapper, so the division is not seen as work.
 **Today:** .div or givens.
 
 **Benchmarks:** MA.6.NSO.3.5, MA.8.NSO.1.1, MA.912.GR.2.3
+
+**Since the audit (2026-12-07):** fixed. A problem that asks for its own number in another form has nothing to work out but the form, so its check hands the number back as the problem writes it: `F(5, 8)` for 5/8 as a decimal, `F("0.35")` as a fraction, `F(6, 8)` in simplest form, `F(7, 4)` as a mixed number, `F(3, 5)` as a percent. The kit confirms the answer equals it. This holds where that is the only number in the problem's text and the answer is written another way. `F(7, 5)` for an answer stated 7/5, a number the problem does not state, and one of two numbers in a problem are each still the answer written down.
 
 ### G223. known() clears only a literal directly inside it (known(F(3, 2)), a later bare 60, table keys)
 
@@ -3908,6 +3933,8 @@ A correct check gets look.
 
 **Benchmarks:** MA.3.FR.1.3, MA.4.FR.1.3, MA.4.NSO.1.2
 
+**Since the audit (2026-12-07):** fixed, in English and in Spanish. A number said in several words is one number: `one hundred twenty`, `two thousand five hundred`, `one million two hundred thousand and six`, `dos mil quinientos`, `setecientos cuarenta y dos`. Fraction words go past tenths: `twelfths`, `fifteenths`, `twentieths`, `twenty-fifths`, `hundredths`, `doceavos`, `veinteavos`, `centésimos`. Two numbers side by side stay two: `two three-digit numbers` states a 2 and a 3, not 5 and not 23.
+
 ### G225. Number words in languages other than English and Spanish raise look
 
 *Confirmed · occasional · K-8 · found by: wrong answers that pass*
@@ -3921,6 +3948,8 @@ Portuguese and Haitian Creole words count as unstated.
 **The run:** 'check uses 3, 5'.
 
 **Today:** Digits or givens.
+
+**Since the audit (2026-12-07):** fixed. A pack in a language other than English and Spanish gives its own number words in `[number_words.<code>]`, one word or several, each in quotes: `"três" = 3`, `"vinte e cinco" = 25`. The answer checks read them in that language's text, whole words only, on the command line and on the page. The validator refuses a table for a language the pack is not in, for English or Spanish, and a word or a number that is not one.
 
 ### G226. A check that does its work inside a template literal is refused
 
@@ -3938,6 +3967,8 @@ The whole template counts as quoted text.
 
 **Benchmarks:** MA.4.NSO.2.4
 
+**Since the audit (2026-12-07):** fixed. What stands in a template's `${ }` is read as the code it is: work there is work, so the check is not refused, and a number written there is seen like any other, where before it was hidden from the check on stated numbers. A template with no work in it, with a place or without, is still the answer written down.
+
 ### G227. rounded() with a tiny float step is refused
 
 *Confirmed · rare · 8-12 · found by: high-school data and probability*
@@ -3953,6 +3984,8 @@ Math.pow(10, -10) is '1e-10' and cannot be read.
 **Today:** F(10).pow(k).
 
 **Benchmarks:** MA.912.DP.4.10
+
+**Since the audit (2026-12-07):** fixed. A step as small as you like rounds, whether written `1e-10`, `0.0000000001`, `Math.pow(10, -10)` or `F(10).pow(-10)`, and `log(1e-7, 10)` is −7. `significant(value, figures)` rounds to a number of significant figures and finds the step itself: `significant(F(1, 13983816), 3)` is 0.0000000715. It is exact on fractions, roots and π, and rounding up into the next power of ten keeps the count: 9.996 to three figures is 10.
 
 ## 13. Three places to run, three behaviours
 

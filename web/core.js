@@ -1151,10 +1151,10 @@
   Poly.prototype.degree = function () { return Math.max.apply(null, [0].concat(termsOf(this).map(degreeOf))); };
   // Its value: .at(3) for a polynomial in one letter, .at({ a: 2, b: 5 }) for one in several. A letter that is given
   // no value stays as it is, so .at({ h: 0 }) leaves what is in x, and a letter can be given an expression:
-  // .at({ x: P("x").add(P("h")) }).
+  // .at({ x: P("x").add(P("h")) }), or with one letter .at(P("a").add(1)) for f(a + 1).
   Poly.prototype.at = function (values) {
     var letters = this.letters();
-    if (typeof values !== "object" || values === null || isNumber(values) || values instanceof Complex) {
+    if (typeof values !== "object" || values === null || isNumber(values) || values instanceof Complex || lettered_(values)) {
       if (letters.length > 1) {
         throw new Error("This has the letters " + letters.join(" and ") + ": give each a value, as .at({ " + letters[0] + ": 2, " + letters[1] + ": 5 }).");
       }
@@ -2150,7 +2150,7 @@
   // Its value: .at(3) with one letter, .at({ a: 2, b: 5 }) with several.
   Rational.prototype.at = function (values) {
     var letters = this.letters();
-    if (typeof values !== "object" || values === null || isNumber(values) || values instanceof Complex) {
+    if (typeof values !== "object" || values === null || isNumber(values) || values instanceof Complex || lettered_(values)) {
       if (letters.length > 1) {
         throw new Error("This has the letters " + letters.join(" and ") + ": give each a value, as .at({ " + letters[0] + ": 2, " + letters[1] + ": 5 }).");
       }
@@ -5902,6 +5902,9 @@
   function readNumber(text) {
     text = String(text).trim();
     var m = /^([-−]?)(\$?)(.*?)(\s?\\?%)?$/.exec(text), body = m[3], marked = m[2] || m[4], part, value, form;
+    // 7½ is 7 1/2, and 13 000 with a space where English puts a comma is 13,000.
+    body = body.replace(/^(?:(\d+) ?)?([½⅓⅔¼¾⅕⅖⅗⅘⅙⅚⅐⅛⅜⅝⅞⅑⅒])$/, function (all, whole, half) { return (whole ? whole + " " : "") + HALVES[half]; });
+    if (/^\d{1,3}(?:[ \u00a0\u2009\u202f]\d{3})+(?:\.\d+)?$/.test(body)) { body = body.replace(/[ \u00a0\u2009\u202f]/g, ""); }
     if (m[2] && m[4]) { return null; }
     if (!m[2] && (part = MIXED.exec(body))) {
       if (/^0+$/.test(part[3])) { throw new Error("The answer " + text + " divides by zero."); }
@@ -6306,6 +6309,74 @@
       });
     });
     return out;
+  }
+
+  /* ---------- facts a problem takes as known ---------- */
+
+  // How many sides a shape has, the faces of a solid and what a coin is worth are not written in a problem. A check
+  // looks them up here, so the kit checks them like the rest: sides("hexagon") is 6, solid("cube").faces is 6 and
+  // coin("dime") is 10. A length or a time is turned into another by Amount: Amount(1, "week").to("days") is 7.
+  var POLYGONS = [null, null, null, ["triangle", "triángulo"], ["quadrilateral", "cuadrilátero"], ["pentagon", "pentágono"], ["hexagon", "hexágono"],
+    ["heptagon", "heptágono"], ["octagon", "octágono"], ["nonagon", "eneágono"], ["decagon", "decágono"], ["hendecagon", "endecágono"],
+    ["dodecagon", "dodecágono"]];
+  var SIDES = { square: 4, rectangle: 4, rhombus: 4, parallelogram: 4, trapezoid: 4, kite: 4, cuadrado: 4, "rectángulo": 4, rombo: 4,
+    paralelogramo: 4, trapecio: 4, cometa: 4, "octógono": 8, "nonágono": 9, circle: 0, oval: 0, ellipse: 0, "círculo": 0, "óvalo": 0, elipse: 0 };
+  POLYGONS.forEach(function (names, count) { (names || []).forEach(function (name) { SIDES[name] = count; }); });
+  function nameOf(text, what) {
+    if (typeof text !== "string" || !text.trim()) { throw new Error(what + ' takes a name in quotes, as ' + what + '("' + (what === "coin" ? "dime" : what === "solid" ? "cube" : "hexagon") + '").'); }
+    return text.trim().toLowerCase().replace(/\s+/g, " ");
+  }
+  function lookedUp(table, text, what) {
+    var name = nameOf(text, what), one = has(table, name) ? name : has(table, name.replace(/e?s$/, "")) ? name.replace(/e?s$/, "") : name.replace(/s$/, "");
+    if (!has(table, one)) { throw new Error(what + " does not know " + JSON.stringify(text) + ". It knows: " + Object.keys(table).join(", ") + "."); }
+    return table[one];
+  }
+  function sides(name) { return lookedUp(SIDES, name, "sides"); }
+  // polygon(5) is "pentagon", and polygon(5, "es") is "pentágono".
+  function polygon(count, language) {
+    var names = POLYGONS[typeof count === "number" ? count : Number(fractionOf(count, "polygon").n)];
+    if (!names) { throw new Error("polygon takes a number of sides from 3 to 12, and gives the name: polygon(5) is \"pentagon\"."); }
+    if (language !== undefined && language !== "en" && language !== "es") { throw new Error('polygon gives a name in "en" or "es". In another language the check holds its own list of names.'); }
+    return names[language === "es" ? 1 : 0];
+  }
+  // A solid with flat faces has faces, edges and vertices. One with a curved surface has flat faces and a curved
+  // one, and books do not agree on its edges, so those are not given. .rolls says whether it has a curved surface
+  // to roll on.
+  var SOLIDS = {};
+  function flatSolid(names, faces, edges, vertices) {
+    names.forEach(function (name) { SOLIDS[name] = Object.freeze({ faces: faces, edges: edges, vertices: vertices, flat: faces, curved: 0, rolls: false }); });
+  }
+  function roundSolid(names, flat) {
+    names.forEach(function (name) {
+      var solid = { flat: flat, curved: 1, rolls: true };
+      ["faces", "edges", "vertices"].forEach(function (part) {
+        Object.defineProperty(solid, part, { get: function () {
+          throw new Error("Books do not agree on the " + part + " of a " + names[0] + ". solid(\"" + names[0] + "\").flat is how many flat faces it has, " + flat + ", and .curved how many curved, 1.");
+        } });
+      });
+      SOLIDS[name] = Object.freeze(solid);
+    });
+  }
+  flatSolid(["cube", "cubo"], 6, 12, 8);
+  flatSolid(["rectangular prism", "cuboid", "box", "prisma rectangular", "caja"], 6, 12, 8);
+  flatSolid(["tetrahedron", "tetraedro"], 4, 6, 4);
+  flatSolid(["octahedron", "octaedro"], 8, 12, 6);
+  flatSolid(["dodecahedron", "dodecaedro"], 12, 30, 20);
+  flatSolid(["icosahedron", "icosaedro"], 20, 30, 12);
+  [[3, "triangular", "triangular"], [4, "square", "cuadrada"], [5, "pentagonal", "pentagonal"], [6, "hexagonal", "hexagonal"], [8, "octagonal", "octagonal"]].forEach(function (base) {
+    var n = base[0];
+    if (n !== 4) { flatSolid([base[1] + " prism", "prisma " + base[2]], n + 2, 3 * n, 2 * n); }
+    flatSolid([base[1] + " pyramid", "pirámide " + base[2]].concat(n === 4 ? ["pirámide cuadrangular"] : []), n + 1, 2 * n, n + 1);
+  });
+  roundSolid(["cylinder", "cilindro"], 2);
+  roundSolid(["cone", "cono"], 1);
+  roundSolid(["sphere", "esfera", "ball"], 0);
+  function solid(name) { return lookedUp(SOLIDS, name, "solid"); }
+  // What a coin of the United States is worth, in cents.
+  var COIN_CENTS = { penny: 1, nickel: 5, dime: 10, quarter: 25, "half dollar": 50, dollar: 100, "dollar coin": 100 };
+  function coin(name) {
+    var text = nameOf(name, "coin");
+    return lookedUp(COIN_CENTS, text === "pennies" ? "penny" : text, "coin");
   }
 
   /* ---------- answer checks ---------- */
@@ -8816,6 +8887,32 @@
   // nearest the value, as an exact number, a half going away from zero. A fraction, a root and π round exactly.
   // A decimal the computer worked out carries a small error, so one too near a half to call is refused.
   // rounded(x, 1, "up") is the next whole number above, and rounded(x, 0.25, "down") the multiple of 0.25 below.
+  // significant(0.0000000715112, 3) is 0.0000000715 and significant(299792458, 2) is 300000000: the value rounded to
+  // that many figures, counted from its first that is not zero. The step is found from the size of the value, and
+  // the rounding is rounded()'s, so it is exact and a half goes away from zero.
+  function significant(value, figures, way) {
+    if (typeof figures !== "number" || !Number.isInteger(figures) || figures < 1 || figures > 40) {
+      throw new Error("significant takes how many figures to keep, a whole number from 1: significant(value, 3).");
+    }
+    if (value instanceof Fn) { value = fnFraction(value); }
+    var power;
+    if (typeof value === "number") {
+      if (!isFinite(value)) { throw new Error(nothingToRound(value)); }
+      if (value === 0) { return F(0); }
+      var size = Math.abs(value);
+      power = Math.floor(Math.log10(size));
+      if (Math.pow(10, power) > size) { power -= 1; } else if (Math.pow(10, power + 1) <= size) { power += 1; }
+    } else {
+      var exact = exactOf(value, "significant");
+      if (exact instanceof F && exact.n === 0n) { return F(0); }
+      var positive = exact instanceof F ? exact.abs() : exact.sign() < 0 ? exact.neg() : exact;
+      power = exact instanceof F ? String(positive.n).length - String(positive.d).length : Math.floor(Math.log10(positive.toNumber()));
+      if (!isFinite(power)) { throw new Error("significant: " + value + " is too large or too small to count the figures of."); }
+      while (positive.lt(F(10).pow(power))) { power -= 1; }
+      while (!positive.lt(F(10).pow(power + 1))) { power += 1; }
+    }
+    return rounded(value, F(10).pow(power - figures + 1), way);
+  }
   function rounded(value, to, way) {
     var step = stepOf(to);
     // A number with a log, e or a sine in it is rounded from its value to 80 places.
@@ -8871,6 +8968,8 @@
       limit: limit, asymptotes: asymptotes, holes: holes, nthTerm: nthTerm, sigma: sigma,
       Network: Network, Schedule: Schedule, packed: packed, apportion: apportion, Election: Election, power: power,
       words: words, ordinal: ordinal, number: number, roman: roman, scientific: scientific, show: showFor, tex: texFor,
+      // Facts a problem takes as known, which the kit owns, and rounding by figures.
+      sides: sides, polygon: polygon, solid: solid, coin: coin, significant: significant,
       figure: figure === undefined ? null : figure, given: given === undefined || given === null ? null : Object.freeze(given),
       keep: function (name, value, form) {
         if (typeof name !== "string" || !NAME.test(name)) { throw new Error('keep takes a name in small letters and a value, as keep("groups", 3).'); }
@@ -8954,7 +9053,25 @@
       if (c === "/" && code[i + 1] === "/") { while (i < code.length && code[i] !== "\n") { i++; } continue; }
       if (c === "/" && code[i + 1] === "*") { j = code.indexOf("*/", i + 2); i = j < 0 ? code.length : j + 2; continue; }
       if (/\s/.test(c)) { i++; continue; }
-      if (c === '"' || c === "'" || c === "`") {
+      if (c === "`") {
+        // A template's words are text. What stands in ${ } is code like the rest, with its numbers and its work.
+        var from = i + 1, filled = 0;
+        j = from;
+        while (j < code.length && code[j] !== "`") {
+          if (code[j] === "\\") { j += 2; continue; }
+          if (code[j] !== "$" || code[j + 1] !== "{") { j++; continue; }
+          if (j > from) { out.push({ text: code.slice(from, j) }); }
+          var deep = 1, end = j + 2;
+          while (end < code.length && deep > 0) { deep += code[end] === "{" ? 1 : code[end] === "}" ? -1 : 0; end++; }
+          out = out.concat(piecesOf(code.slice(j + 2, deep === 0 ? end - 1 : end)));
+          filled += 1;
+          j = from = end;
+        }
+        if (j > from || !filled) { out.push({ text: code.slice(from, j) }); }
+        i = j + 1;
+        continue;
+      }
+      if (c === '"' || c === "'") {
         j = i + 1;
         while (j < code.length && code[j] !== c) { j += code[j] === "\\" ? 2 : 1; }
         out.push({ text: code.slice(i + 1, j) });
@@ -8972,7 +9089,10 @@
         j = i;
         while (j < code.length && /\d/.test(code[j])) { j++; }
         if (code[j] === "." && /\d/.test(code[j + 1] || "")) { j++; while (j < code.length && /\d/.test(code[j])) { j++; } }
-        out.push({ number: code.slice(i, j) });
+        // 1e-12 is one number, a power of ten, and not a 1 and a 12.
+        var power = /^[eE][-+]?\d{1,3}(?![\w.])/.exec(code.slice(j, j + 6));
+        if (power) { j += power[0].length; }
+        out.push({ number: power ? unpowered(code.slice(i, j)) : code.slice(i, j) });
         i = code[j] === "n" ? j + 1 : j;   // 12n is a number too
         continue;
       }
@@ -8980,6 +9100,17 @@
       i++;
     }
     return out;
+  }
+
+  // 2.5e3 written out is 2500, and 1e-12 is 0.000000000001.
+  function unpowered(token) {
+    var cut = token.toLowerCase().split("e"), power = Number(cut[1]), digits = cut[0].split("."), whole = digits[0], after = digits[1] || "";
+    if (power >= 0) {
+      while (after.length < power) { after += "0"; }
+      return whole + after.slice(0, power) + (after.length > power ? "." + after.slice(power) : "");
+    }
+    while (whole.length <= -power) { whole = "0" + whole; }
+    return whole.slice(0, whole.length + power) + "." + whole.slice(whole.length + power) + after;
   }
 
   // A check has to work the answer out. One that only writes a number or a word down is refused, however it is
@@ -9033,7 +9164,34 @@
       .map(function (token) { return token[0] === "." ? "0" + token : token; });
   }
   function readsAsNumber(text) { try { return readNumber(text) !== null; } catch (error) { return false; } }
-  function stateAll(set, text) { numbersIn(text).forEach(function (token) { state(set, token); }); }
+  // Numbers set in type the way a book sets them: x³ states a 3, 2½ is 2 1/2, and 12 500 with a thin space is 12500.
+  var RAISED = "⁰¹²³⁴⁵⁶⁷⁸⁹";
+  var HALVES = { "½": "1/2", "⅓": "1/3", "⅔": "2/3", "¼": "1/4", "¾": "3/4", "⅕": "1/5", "⅖": "2/5", "⅗": "3/5", "⅘": "4/5", "⅙": "1/6",
+    "⅚": "5/6", "⅐": "1/7", "⅛": "1/8", "⅜": "3/8", "⅝": "5/8", "⅞": "7/8", "⅑": "1/9", "⅒": "1/10" };
+  function setPlain(text) {
+    return String(text)
+      .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, function (run) { return "^" + run.split("").map(function (c) { return RAISED.indexOf(c); }).join("") + " "; })
+      .replace(/(\d*)([½⅓⅔¼¾⅕⅖⅗⅘⅙⅚⅐⅛⅜⅝⅞⅑⅒])/g, function (all, whole, part) { return (whole ? whole + " " : "") + HALVES[part] + " "; })
+      .replace(/(\d)[\u00a0\u2009\u202f](?=\d{3}(?!\d))/g, "$1");
+  }
+  function stateAll(set, text) {
+    text = setPlain(text);
+    numbersIn(text).forEach(function (token) { state(set, token); });
+    // 12 500 with a plain space may be one number or two, so it states both.
+    text.replace(/(^|[^\d.,])(\d{1,3}(?: \d{3})+)(?![\d])/g, function (all, lead, digits) { state(set, digits.replace(/ /g, "")); return all; });
+    statePercents(set, text);
+  }
+  // A percent states its decimal, and what something grows or shrinks by at that rate: 4.5% states 0.045, 1.045 and
+  // 0.955, so a check that multiplies by 1.045 is working from the problem's number.
+  function statePercents(set, text) {
+    String(text).replace(/(\d),(?=\d{3}(?!\d))/g, "$1").replace(/(\d+(?:\.\d+)?|\.\d+)\s*(?:\\?%|percent\b|per cent\b|por ciento\b|por cento\b)/gi, function (all, digits) {
+      try {
+        var rate = F(digits[0] === "." ? "0" + digits : digits).div(100);
+        [rate, F(1).add(rate), F(1).sub(rate)].forEach(function (x) { if (x.n > 0n) { set[plain(decimalText(x))] = true; } });
+      } catch (error) { /* a rate with too many places to write out states only itself */ }
+      return all;
+    });
+  }
   // Numbers written as words, in the two languages the kit ships: "Four of the ten strips" states 4 and 10.
   var SAID = {
     en: { zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12,
@@ -9048,16 +9206,108 @@
       tercero: 3, tercer: 3, tercera: 3, tercio: 3, tercios: 3, cuarto: 4, cuartos: 4, quinto: 5, quintos: 5, sexto: 6, sextos: 6,
       "séptimo": 7, "séptimos": 7, octavo: 8, octavos: 8, noveno: 9, novenos: 9, "décimo": 10, "décimos": 10 }
   };
-  function stateWords(set, text, language) {
-    var said = SAID[language];
-    if (!said) { return; }
-    var words = String(text).toLowerCase().split(/[^a-záéíóúñü]+/);
+  // The name of a shape states the number in it: a pentagon has five angles and an octahedron eight faces. Each
+  // row is the number, the names in English and the names in Spanish.
+  [[3, "triangle triangles triangular", "triángulo triángulos triangular triangulares"],
+    [4, "quadrilateral quadrilaterals tetrahedron tetrahedrons tetrahedra", "cuadrilátero cuadriláteros tetraedro tetraedros"],
+    [5, "pentagon pentagons pentagonal", "pentágono pentágonos pentagonal pentagonales"],
+    [6, "hexagon hexagons hexagonal", "hexágono hexágonos hexagonal hexagonales"],
+    [7, "heptagon heptagons heptagonal", "heptágono heptágonos heptagonal heptagonales"],
+    [8, "octagon octagons octagonal octahedron octahedrons octahedra", "octágono octágonos octógono octógonos octagonal octagonales octaedro octaedros"],
+    [9, "nonagon nonagons", "nonágono nonágonos eneágono eneágonos"],
+    [10, "decagon decagons", "decágono decágonos"],
+    [11, "hendecagon hendecagons", "endecágono endecágonos"],
+    [12, "dodecagon dodecagons dodecahedron dodecahedrons dodecahedra", "dodecágono dodecágonos dodecaedro dodecaedros"],
+    [20, "icosahedron icosahedrons icosahedra", "icosaedro icosaedros"]].forEach(function (row) {
+    row[1].split(" ").forEach(function (name) { SAID.en[name] = row[0]; });
+    row[2].split(" ").forEach(function (name) { SAID.es[name] = row[0]; });
+  });
+  // Fraction words past tenths: twelfths, twentieths, hundredths; doceavos, veinteavos, centésimos.
+  ["eleven", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"].forEach(function (word) {
+    SAID.en[word + "th"] = SAID.en[word + "ths"] = SAID.en[word];
+  });
+  ["twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"].forEach(function (word) {
+    SAID.en[word.slice(0, -1) + "ieth"] = SAID.en[word.slice(0, -1) + "ieths"] = SAID.en[word];
+  });
+  SAID.en.twelfth = SAID.en.twelfths = 12;
+  SAID.en.hundredth = SAID.en.hundredths = 100;
+  SAID.en.thousandth = SAID.en.thousandths = 1000;
+  SAID.en.million = SAID.en.millionth = SAID.en.millionths = 1000000;
+  [["onceavo", 11], ["doceavo", 12], ["treceavo", 13], ["catorceavo", 14], ["quinceavo", 15], ["dieciseisavo", 16], ["diecisieteavo", 17], ["dieciochoavo", 18],
+    ["diecinueveavo", 19], ["veinteavo", 20], ["veintavo", 20], ["treintavo", 30], ["cuarentavo", 40], ["cincuentavo", 50], ["centésimo", 100], ["centésima", 100],
+    ["milésimo", 1000], ["milésima", 1000], ["millonésimo", 1000000], ["millonésima", 1000000]].forEach(function (pair) {
+    SAID.es[pair[0]] = SAID.es[pair[0] + "s"] = pair[1];
+  });
+  // Spanish says 16 to 29 in one word, and each hundred in one word.
+  ["dieciséis", "diecisiete", "dieciocho", "diecinueve", "veinte", "veintiuno", "veintidós", "veintitrés", "veinticuatro", "veinticinco", "veintiséis", "veintisiete",
+    "veintiocho", "veintinueve"].forEach(function (word, i) { SAID.es[word] = 16 + i; });
+  SAID.es.dieciseis = 16;
+  SAID.es["veintiún"] = SAID.es.veintiuna = 21;
+  ["doscientos", "trescientos", "cuatrocientos", "quinientos", "seiscientos", "setecientos", "ochocientos", "novecientos"].forEach(function (word, i) {
+    SAID.es[word] = SAID.es[word.replace(/os$/, "as")] = (i + 2) * 100;
+  });
+  SAID.es["millón"] = SAID.es.millones = 1000000;
+  // The words that count, which can be said one after another to make one number, and the words that multiply.
+  var COUNTING = { en: {}, es: {} }, TIMES = { en: { hundred: 100, thousand: 1000, million: 1000000 }, es: { mil: 1000, "millón": 1000000, millones: 1000000 } };
+  ("one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen " +
+    "twenty thirty forty fifty sixty seventy eighty ninety").split(" ").forEach(function (word) { COUNTING.en[word] = SAID.en[word]; });
+  ("un uno una dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince dieciséis dieciseis diecisiete dieciocho diecinueve veinte " +
+    "veintiuno veintiún veintiuna veintidós veintitrés veinticuatro veinticinco veintiséis veintisiete veintiocho veintinueve treinta cuarenta cincuenta sesenta " +
+    "setenta ochenta noventa cien ciento doscientos doscientas trescientos trescientas cuatrocientos cuatrocientas quinientos quinientas seiscientos seiscientas " +
+    "setecientos setecientas ochocientos ochocientas novecientos novecientas").split(" ").forEach(function (word) {
+    if (has(SAID.es, word)) { COUNTING.es[word] = SAID.es[word]; }
+  });
+  // "one hundred twenty" is 120 and "dos mil quinientos" is 2500. A word that cannot go on with the number before
+  // it starts another: "two three-digit numbers" is a 2 and a 3.
+  function stateRuns(set, words, language) {
+    var counting = COUNTING[language], times = TIMES[language], total = 0, now = 0, room = 1000, last = Infinity, parts = 0;
+    function close() {
+      if (parts > 1) { state(set, String(total + now)); }
+      total = 0; now = 0; room = 1000; last = Infinity; parts = 0;
+    }
+    function take(word) {
+      if (language === "en" && word === "hundred") {
+        if (now > 9 || room === 100) { return false; }
+        now = (now || 1) * 100; room = 100; return true;
+      }
+      if (has(times, word)) {
+        if (times[word] >= last) { return false; }
+        total += (now || 1) * times[word]; now = 0; room = 1000; last = times[word]; return true;
+      }
+      var value = counting[word];
+      if (value >= room) { return false; }
+      now += value;
+      room = value >= 100 ? 100 : value >= 20 && value % 10 === 0 ? 10 : 1;
+      return true;
+    }
+    words.forEach(function (word, i) {
+      var counts = has(counting, word) || has(times, word) || (language === "en" && word === "hundred");
+      if (!counts) {
+        // "one hundred and twenty", "treinta y cinco": the word between goes with the number.
+        var next = words[i + 1];
+        if (parts && (word === "and" || word === "y") && (has(counting, next) || has(times, next))) { return; }
+        close();
+        return;
+      }
+      if (!take(word)) { close(); take(word); }
+      parts += 1;
+    });
+    close();
+  }
+  function stateWords(set, text, language, own) {
+    var said = SAID[language] || {}, words = String(text).toLowerCase().split(/[^\p{L}\p{M}]+/u);
     words.forEach(function (word, i) {
       if (!has(said, word)) { return; }
       state(set, String(said[word]));
       // "twenty-five" and "treinta y cinco": the tens and the ones together.
       var next = words[i + 1] === "y" ? words[i + 2] : words[i + 1];
       if (said[word] >= 20 && said[word] < 100 && has(said, next) && said[next] < 10) { state(set, String(said[word] + said[next])); }
+    });
+    if (COUNTING[language]) { stateRuns(set, words, language); }
+    // A pack in another language gives its own number words, one word or several: "três" = 3, "vinte e cinco" = 25.
+    var line = " " + words.join(" ") + " ";
+    Object.keys(own || {}).forEach(function (phrase) {
+      if (line.indexOf(" " + String(phrase).toLowerCase().split(/[^\p{L}\p{M}]+/u).join(" ").trim() + " ") >= 0) { state(set, String(own[phrase])); }
     });
   }
   // Every number a problem states: in its text, in a solution it shows on the sheet, in its picture and in its given.
@@ -9067,7 +9317,7 @@
       var table = problem[field];
       if (!table || typeof table !== "object") { return; }
       Object.keys(table).forEach(function (language) {
-        [].concat(table[language]).forEach(function (line) { stateAll(set, line); stateWords(set, line, language); });
+        [].concat(table[language]).forEach(function (line) { stateAll(set, line); stateWords(set, line, language, (problem.said || {})[language]); });
       });
     });
     if (problem.figure) { stateAll(set, JSON.stringify(problem.figure)); }
@@ -9109,6 +9359,22 @@
       if (piece.number !== undefined) { taken[plain(piece.number)] = true; }
       if (piece.text !== undefined) { numbersIn(piece.text).forEach(function (token) { taken[plain(token)] = true; }); }
     });
+    // range(1, 7) is the numbers 1 to 6: it stops before its end. So the end is taken as stated where the number
+    // before it is, and with a step below zero the number after it.
+    var ends = {};
+    all.forEach(function (piece, i) {
+      if (piece.word !== "range" || (all[i + 1] || {}).mark !== "(") { return; }
+      var inside = [[]], level = 0;
+      for (var j = i + 1; j < all.length; j++) {
+        var mark = all[j].mark;
+        if (mark && "([{".indexOf(mark) >= 0) { level += 1; if (level === 1) { continue; } }
+        if (mark && ")]}".indexOf(mark) >= 0) { level -= 1; if (level === 0) { break; } }
+        if (mark === "," && level === 1) { inside.push([]); continue; }
+        inside[inside.length - 1].push(j);
+      }
+      var end = inside.length > 1 ? inside[1] : inside[0], step = inside[2] || [];
+      if (end.length === 1 && /^\d{1,15}$/.test(all[end[0]].number || "")) { ends[end[0]] = (all[step[0]] || {}).mark === "-" ? 1 : -1; }
+    });
     all.forEach(function (piece, i) {
       var before = all[i - 1] || {}, after = all[i + 1] || {};
       // A time written in quotes states its hour and its minutes: "11:35 a.m.".
@@ -9121,6 +9387,7 @@
       if (piece.number !== undefined) {
         var opener = all[i - 2] || {};
         if (before.mark === "[" && after.mark === "]" && (opener.word || opener.mark === ")" || opener.mark === "]")) { return; }
+        if (ends[i] && stated[String(Number(piece.number) + ends[i])]) { return; }
         weigh(piece.number);
         return;
       }
@@ -9335,8 +9602,14 @@
     var stated = readValue(text);
     return stated !== null && worked instanceof F && stated.eq(worked);
   }
-  // Text with the differences that change nothing taken out: capitals, and how much room the words have.
-  function asRead(text) { return String(text).trim().toLowerCase().replace(/\s+/g, " "); }
+  // Text with the differences that change nothing taken out: capitals, how much room the words and the signs have,
+  // which minus sign was typed, and how a.m. and p.m. are dotted. So 300+20+5 is 300 + 20 + 5, 7,12,15 is 7, 12, 15,
+  // 8 − 3 = 5 is 8 - 3 = 5 and 7:45 AM is 7:45 a.m. Words keep their spelling, and digits their places: 1 000 is
+  // not 1000 here.
+  function asRead(text) {
+    return String(text).trim().toLowerCase().replace(/[\u2212\u2013]/g, "-").replace(/[\u00a0\u2009\u202f]/g, " ")
+      .replace(/(\d)\s*([ap])\.?\s?m\b\.?/g, "$1 $2m").replace(/\s*([-+=,;:×÷*\/<>()])\s*/g, "$1").replace(/\s+/g, " ");
+  }
   // text: the answer as the pack states it. A list of answers matches in any order.
   function same(text, worked, form) {
     text = String(text);
@@ -9402,8 +9675,10 @@
     });
     ["check", "cross_check"].forEach(function (name) {
       if (!problem[name]) { return; }
-      if (onlyRestates(problem[name])) {
-        note(name + " only writes the answer down. It has to work the answer out from the numbers in the problem.");
+      if (onlyRestates(problem[name]) && !restated(problem, name)) {
+        note(name + " only writes the answer down. It has to work the answer out from the numbers in the problem." +
+          (piecesOf(problem[name]).some(function (piece) { return piece.word === "known"; })
+            ? ' A fact the kit knows is looked up, and so is checked: sides("hexagon"), solid("cube").faces, coin("dime"), Amount(1, "week").to("days").' : ""));
         return;
       }
       var result = go(problem[name]);
@@ -9411,7 +9686,12 @@
       var worked = revive(result.value), built = worked instanceof Answer || (worked instanceof List && worked.items.some(function (item) { return item instanceof Answer; }));
       if (!same(problem.answer, worked, form)) {
         // Against text, the stated answer is quoted as the pack wrote it, since that is what was compared.
+        // "x = 5" stated against a 5 worked out: the same value, and what the key would print is the 5 alone.
+        var lettered = /^\s*(\\?[A-Za-z]+|[\u03b1-\u03c9])\s*=\s*(\S.*)$/.exec(String(problem.answer)), alike = false;
+        try { alike = !!lettered && !built && typeof worked !== "string" && !(worked instanceof List) && same(lettered[2], worked, form); } catch (error) { alike = false; }
         note("The pack states " + (typeof worked === "string" || built ? String(problem.answer).trim() : said(stated)) + " but " + name + " gives " + said(worked).replace(/\.$/, "") + "." +
+          (alike ? " The value is the same. For the key to print the letter with it, " + name + ' returns Equation(P("' + lettered[1].replace(/\\/g, "\\\\") + '"), value). ' +
+            'For the number alone, state answer = "' + lettered[2].trim() + '".' : "") +
           (built && form === "math" && /(^|[^\\])\{[^{}]*,/.test(String(problem.answer)) ? " In math a brace that prints is written \\{ and \\}." : ""));
       } else if (built) {
         // The key prints such an answer as the pack states it. Stated in LaTeX, it has to be typeset to be read.
@@ -9503,6 +9783,35 @@
     return wrote.every(function (piece) { return piece.number !== undefined || readsAsNumber(piece.text); }) &&
       wrote.some(isStated) && unstated(problem.trap, stated).length === 0;
   }
+  // A problem that asks for its own number in another form has nothing to work out but the form, and the kit does
+  // that: 5/8 as a decimal, 0.35 as a fraction, 6/8 in simplest form, 7/4 as a mixed number. Its check hands the
+  // number back, as F(5, 8) or F("0.35"), and the answer is confirmed equal to it. That is not the answer written
+  // down where the number is the only one the problem states, the check writes it as the problem does, and the
+  // answer is written another way. With a second number in the problem there is something to choose or to work out.
+  function restated(problem, name) {
+    var all = piecesOf(problem[name]), token;
+    var wrote = all.filter(function (piece) { return piece.number !== undefined || piece.text !== undefined; });
+    if (wrote.length === 1) {
+      token = String(wrote[0].number !== undefined ? wrote[0].number : wrote[0].text).trim();
+    } else if (wrote.length === 2) {
+      var at = all.indexOf(wrote[0]);
+      var shape = [all[at - 2], all[at - 1], all[at + 1], all[at + 2], all[at + 3]].map(function (piece) { return piece ? piece.word || piece.mark || (piece.number !== undefined ? "n" : "") : ""; });
+      if (shape.join(" ") !== "F ( , n )" || wrote[0].number === undefined) { return false; }
+      token = wrote[0].number + "/" + wrote[1].number;
+    }
+    if (!token || !problem.text || typeof problem.text !== "object") { return false; }
+    var body = token.replace(/^[-−]\s*/, ""), stated;
+    try { stated = readNumber(problem.answer); } catch (error) { return false; }
+    if (!stated || !readsAsNumber(body) || asRead(body) === asRead(String(problem.answer).replace(/^\s*[-−]\s*/, ""))) { return false; }
+    var marked = body.replace(/[.*+?^${}()|[\]\\\/]/g, "\\$&"), there = new RegExp("(^|[^\\d.,/])" + marked + "(?![\\d/]|[.,]\\d)", "g"), found = 0;
+    var alone = Object.keys(problem.text).every(function (language) {
+      return [].concat(problem.text[language]).every(function (line) {
+        var rest = setPlain(line).replace(there, function (all, lead) { found += 1; return lead + " "; });
+        return numbersIn(rest).length === 0;
+      });
+    });
+    return alone && found > 0;
+  }
   function trapped(problem, go, out) {
     if (onlyRestates(problem.trap) && !readsOff(problem)) {
       out.notes.push("trap only writes the wrong answer down. It has to work it out the way a student with the gap would.");
@@ -9512,7 +9821,12 @@
     if (result.error) { out.notes.push("trap could not be used. " + result.error); return; }
     var wrong = revive(result.value);
     if (same(problem.answer, wrong, formOf(problem))) {
-      out.notes.push("The trap gives the right answer, " + wrong + ", so this problem cannot show the gap. Change the numbers so the gap leads somewhere else.");
+      // A list matches in any order, so a trap that only puts it in another order is taken for the answer.
+      var turned = wrong instanceof List && wrong.items.length > 1 && !sameItems(String(problem.answer).trim(), wrong.items, true, formOf(problem));
+      out.notes.push(turned
+        ? "The trap gives the same list as the answer in another order, " + wrong + ", and a list matches in any order. Where the order is the answer, " +
+          "check and trap each return Ordered(list), which matches in its own order only."
+        : "The trap gives the right answer, " + wrong + ", so this problem cannot show the gap. Change the numbers so the gap leads somewhere else.");
       return;
     }
     try { out.trap = show(wrong, decimalsFor(wrong, problem) || formOf(problem)); } catch (error) { out.trap = show(wrong); }
@@ -9527,6 +9841,15 @@
       // Its steps are its solution, worked out, and not numbers the problem states.
       example.id = "example"; example.level = "practice"; example.example = true;
       all.unshift(example);
+    }
+    // Number words the pack gives for its own languages are read in every problem's text.
+    if (pack.number_words && typeof pack.number_words === "object") {
+      all = all.map(function (problem) {
+        var with_ = {};
+        Object.keys(problem).forEach(function (key) { with_[key] = problem[key]; });
+        with_.said = pack.number_words;
+        return with_;
+      });
     }
     return all.map(function (problem) { return checkProblem(problem, run); });
   }

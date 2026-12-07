@@ -24,6 +24,8 @@ The batch on letters and numbers as they print followed, the same day (G05, G41,
 
 The last batch of part 1 came on 2026-12-07: expressions that are not polynomials (G08, G10, G11, G13, G14, G19, G22 and the rest of G04). A check builds a sine, a log, eˣ, a power with the letter in it, a root of a letter and |x| as what they are, with `sin`, `ln`, `log`, `exp`, `E`, `pow`, `root` and `abs`, and they add, multiply, divide and simplify like polynomials: sin x cot x is cos x, √(12x³) is 2x√(3x), log₃ 5 stays exact. `.derivative()`, `.integral()` with its `+ C`, the exact area between two ends and `limit()` work on them, and each antiderivative is proved by its derivative before it is handed back. `solvedFor` undoes a power, a root, a log and a power with the letter in it, so A = πr² is solved for r and 2ˣ = 11 for x. `nthTerm` and `sigma` take a geometric sequence, and `Integral` and `Sigma` are an integral and a sum left as they are written. A stated answer matches in its usual writings and not as the question restated, as a decimal, or with something left to do. Part 1 has all twenty-five rows Fixed. What the batch does not reach is noted under each gap in the detail: no one call finds every zero of such a function exactly, an antiderivative past the methods it knows is refused by name, a check that gives cos 2x matches `\cos 2x` alone, and a complex number left in trigonometric form is still not built.
 
+Part 12 was closed on 2026-12-07: checks that are right and were refused or sent back to be looked at (16 rows, and G64 of part 4 with them). The numbers a problem states are read in more of the ways a problem states them: a percent states its decimal and its growth factors, the name of a shape the number in it, a number said in several words is one number, fraction words go past tenths, and a number set in type as `x³`, `2½` or `12 500` is read. A pack in a language other than English and Spanish gives its own number words in `[number_words.<code>]`. What a check writes is read as the code it is: work inside a template counts, `1e-12` is one number and the end of a range is the number after its last. Text is compared with the room around its signs, the kind of minus and the dots of a.m. left out of account. A fact the kit knows is looked up, and so checked, with `sides`, `polygon`, `solid` and `coin`; `significant` rounds to a number of figures; a polynomial takes an expression for its letter; a problem that asks for its one number in another form hands it back; and a worked example may be worded like a problem. Each rule has a test of what it must still stop. What is left of part 12, by design: a loop's count is looked at like any other number, and an answer stated `x = 5` against a number is told to return an `Equation`.
+
 ## What counts as covered
 
 A kind of problem is covered only when all of these hold:
@@ -215,7 +217,7 @@ No numbers lead to the word, so a check that returns it is refused as only writi
 | G01 | Answers that name or classify from definitions (shape hierarchy, cross-section, study type, sampling method, rule of inference) | Confirmed | most sheets on the topic | 3-12 |
 | G154 | Proofs and written explanations | Holds in part | most sheets on the topic | high school |
 | G155 | A proof problem cannot carry a check of the fact it rests on | Holds in part | most sheets on the topic | high school |
-| G64 | No table of facts children take as known (coin values, sides of shapes, faces of solids, shape names) | Holds in part | most sheets on the topic | PK-2 |
+| G64 | No table of facts children take as known (coin values, sides of shapes, faces of solids, shape names) | Fixed | most sheets on the topic | PK-2 |
 | G65 | Repeating patterns: next item, unit of repeat, broken pattern | Holds in part | most sheets on the topic | PK-K |
 | G66 | Naming shapes and counting lines of symmetry from a drawing | Holds in part | most sheets on the topic | 2-5 |
 | A18 | Universal claims: always, sometimes or never; true for every n? | Holds in part | occasional | 3-12 (challenge sets), high school logic |
@@ -474,26 +476,28 @@ Apart from the wording of steps, which the owner accepts as the assistant's own.
 
 False alarms. Each teaches an assistant to work around a guard.
 
+**Now:** every row is closed. A guard that stops a right check was either loosened by a rule that says what it still stops, or given a route that is checked: a fact is looked up in the kit where `known(6)` alone would only be typed, and an order is returned as `Ordered`. Two things stay as they are and are told plainly: how many times a loop turns is a number like any other (G221), and an answer stated with its letter needs an `Equation` from the check (G212).
+
 | | Gap | Verdict | How often | Grades |
 |---|---|---|---|---|
-| G212 | Answers written with %, $, thousands commas, a Unicode minus, a leading point or 'x =' are refused with a note showing equal values | Fixed, but for 'x =' (G52) | most sheets on the topic | 2-12 |
-| G213 | A stated percent written in the check as its decimal or growth factor gets look | Confirmed | most sheets on the topic | 6-12 |
-| A23 | A worked example worded like the problems is refused even when its numbers or picture differ | Confirmed | common | K-12 |
-| G215 | Short text answers are compared character for character | Confirmed | common | K-2 |
-| G216 | LaTeX strings a check builds are compared raw (spaces, \\dfrac, \\left, \\geq, \\rightarrow) | Confirmed | common | high school |
-| G217 | Number words for geometric counts (cube, hexagon, pentagon, octagon) are not read as stated | Confirmed | common | 6-12 |
-| G218 | Evaluating a polynomial at an expression, f(a + 1), fails with a misleading error | Confirmed | common | high school |
-| G214 | An answer that is a known fact or the ordinal the direction names is refused | Holds in part | common | PK-2 |
-| A12 | Typographic number forms the lint cannot read: superscript digits, vulgar fractions, space as thousands separator | Confirmed | occasional | K-12 |
-| G219 | A trap that only gets the order wrong is refused | Confirmed | occasional | 3-7 |
-| G220 | A fraction stated in LaTeX under show\_as = math is refused | Confirmed | occasional | high school |
-| G221 | Code-shaped numbers trip look (range end, tolerances, loop counts) | Confirmed | occasional | 7-12 |
-| G222 | A check whose only work is F(a, b) with literal numbers is refused | Confirmed | occasional | 6-12 |
+| G212 | Answers written with %, $, thousands commas, a Unicode minus, a leading point or 'x =' are refused with a note showing equal values | Fixed; 'x = 5' against a number worked out is told to return an Equation | most sheets on the topic | 2-12 |
+| G213 | A stated percent written in the check as its decimal or growth factor gets look | Fixed | most sheets on the topic | 6-12 |
+| A23 | A worked example worded like the problems is refused even when its numbers or picture differ | Fixed | common | K-12 |
+| G215 | Short text answers are compared character for character | Fixed | common | K-2 |
+| G216 | LaTeX strings a check builds are compared raw (spaces, \\dfrac, \\left, \\geq, \\rightarrow) | Fixed | common | high school |
+| G217 | Number words for geometric counts (cube, hexagon, pentagon, octagon) are not read as stated | Fixed | common | 6-12 |
+| G218 | Evaluating a polynomial at an expression, f(a + 1), fails with a misleading error | Fixed | common | high school |
+| G214 | An answer that is a known fact or the ordinal the direction names is refused | Fixed: a fact is looked up in the kit | common | PK-2 |
+| A12 | Typographic number forms the lint cannot read: superscript digits, vulgar fractions, space as thousands separator | Fixed | occasional | K-12 |
+| G219 | A trap that only gets the order wrong is refused | Fixed with Ordered; a plain list in any order is G165 | occasional | 3-7 |
+| G220 | A fraction stated in LaTeX under show\_as = math is refused | Fixed | occasional | high school |
+| G221 | Code-shaped numbers trip look (range end, tolerances, loop counts) | Fixed, but for a loop's count, which is looked at like any other number | occasional | 7-12 |
+| G222 | A check whose only work is F(a, b) with literal numbers is refused | Fixed | occasional | 6-12 |
 | G223 | known() clears only a literal directly inside it (known(F(3, 2)), a later bare 60, table keys) | Fixed | occasional | 3-12 |
-| G224 | Number words past tenths or 99 (twelfths, one hundred twenty) are not read | Confirmed | occasional | 3-5 |
-| G225 | Number words in languages other than English and Spanish raise look | Confirmed | occasional | K-8 |
-| G226 | A check that does its work inside a template literal is refused | Confirmed | occasional | all |
-| G227 | rounded() with a tiny float step is refused | Confirmed | rare | 8-12 |
+| G224 | Number words past tenths or 99 (twelfths, one hundred twenty) are not read | Fixed | occasional | 3-5 |
+| G225 | Number words in languages other than English and Spanish raise look | Fixed: a pack gives its own number words | occasional | K-8 |
+| G226 | A check that does its work inside a template literal is refused | Fixed | occasional | all |
+| G227 | rounded() with a tiny float step is refused | Fixed | rare | 8-12 |
 
 ### 13. Three places to run, three behaviours
 
