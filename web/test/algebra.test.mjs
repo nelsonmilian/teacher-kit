@@ -199,3 +199,62 @@ test("the kit's derivatives, divisions, limits and areas of polynomials are the 
   }
   assert.ok(seen > 240, "only " + seen + " were compared");
 });
+
+// A second opinion on factoring in one letter. The kit finds its factors by its own steps and multiplies them back.
+// The library factors the same polynomial its own way, and the two must find the same factors, each as often. A
+// factor is told by what it comes to at three numbers, one over another, so a number in front does not matter.
+test("the kit's factors of a polynomial in one letter are the ones the library finds", async () => {
+  const K = createRequire(import.meta.url)("../core.js");
+  const ce = new (await loadAlgebra()).ComputeEngine();
+  const near = (a, b) => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b));
+  const inOrder = (list) => list.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  function theirs(latex) {
+    let top = ce.box(["Factor", ce.box(["Expand", ce.parse(latex).json]).evaluate().json]).evaluate().json;
+    while (Array.isArray(top) && top[0] === "Negate") { top = top[1]; }
+    const out = [];
+    for (const part of Array.isArray(top) && top[0] === "Multiply" ? top.slice(1) : [top]) {
+      const [base, power] = Array.isArray(part) && part[0] === "Power" ? [part[1], part[2]] : [part, 1];
+      if (typeof base === "number" || (Array.isArray(base) && base[0] === "Rational")) { continue; }
+      const at = (x) => ce.box(base).subs({ x }).N().re;
+      out.push([at(7) / at(11), at(13) / at(11), power]);
+    }
+    return inOrder(out);
+  }
+  function mine(code) {
+    const out = K.runCheck(`return ${code}.factored();`);
+    assert.equal(out.error, undefined, code + ": " + out.error);
+    return [K.tex(out.value), inOrder(out.value.factors.map((pair) => {
+      const ratio = (a, b) => { const v = pair[0].at(a).div(pair[0].at(b)); return Number(v.n * 10n ** 15n / v.d) / 1e15; };
+      return [ratio(7, 11), ratio(13, 11), pair[1]];
+    }))];
+  }
+  // A polynomial as the kit writes it, for the library to read.
+  const latexOf = (code) => K.tex(K.runCheck(`return ${code};`).value);
+  const fixed = [
+    "P(1, 0, 5, 0, 4)", "P(1, 0, 0, 0, 4)", "P(4, 0, 0, 0, 1)", "P(1, 0, 1, 0, 1)", "P(1, 0, 0, 0, 0, 0, -1)", "P(1, 0, 0, 0, 0, 0, -64)", "P(1, 0, 0, 0, 0, 0, 0, 0, -256)",
+    "P(1, 0, 0, 0, 1, 0, 0, 0, 1)", "P(1, 0, -10, 0, 1)", "P(1, 0, 0, 0, 1)", "P(1, 1, 1, 1, 1)", "P(6, 0, 12, 0, 6, 0)", "P(1, 0, -5, 0, 6)", "P(1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1)",
+    "P(1, 0, 0, 0, 0, 0, 0, 0, 0, 1)", "P(1, 0, 0, 0, 0, 1, 1)", "P(1, 0, -40, 0, 352, 0, -960, 0, 576)", "P(2, 3, 5).mul(P(3, -1, 4)).mul(P(1, 0, 0, 2))", "P(6, 0, 6, 0, 6).mul(P(1, 0, -1, 1))",
+    "P(1, 1, 1).pow(2).mul(P(1, 0, 1))", "P(1, 0, -2).pow(3).mul(P(2, 1)).mul(P(1, 0, 0, 0, 2))", "P(3, -2, 5).mul(P(2, 4, 7)).mul(P(5, 0, 0, 1, -1))", "P(1, 0, 0, 1, 1).mul(P(1, 1, 0, 0, 1))",
+  ];
+  // And products made at random: three or four polynomials of degree 1 to 5, multiplied out.
+  let state = 77;
+  const rnd = () => { state = (state * 1664525 + 1013904223) >>> 0; return state / 4294967296; };
+  const int = (low, high) => low + Math.floor(rnd() * (high - low + 1));
+  const poly = () => "P(" + Array.from({ length: int(2, 6) }, (_, i) => (i ? int(-6, 6) : int(1, 4))).join(", ") + ")";
+  const made = Array.from({ length: 40 }, () => { const parts = Array.from({ length: int(2, 4) }, poly); return parts.join(".mul(") + ")".repeat(parts.length - 1); });
+  let seen = 0, same = 0;
+  for (const code of fixed.concat(made)) {
+    const latex = latexOf(code);
+    if (!/x/.test(latex)) { continue; }
+    const [written, kit] = mine(code), library = theirs(latex);
+    seen += 1;
+    // The library leaves a few unfactored that the kit factors, and the kit's are multiplied back before they are
+    // handed over. It must never find more than the kit does.
+    assert.ok(kit.length >= library.length, `${latex}: the library finds more factors than ${written}`);
+    if (kit.length === library.length) {
+      assert.ok(kit.every((one, i) => near(one[0], library[i][0]) && near(one[1], library[i][1]) && one[2] === library[i][2]), `${latex}: ${written} is not what the library finds`);
+      same += 1;
+    }
+  }
+  assert.ok(seen >= 60 && same >= seen - 3, `${same} of ${seen} were the same`);
+});

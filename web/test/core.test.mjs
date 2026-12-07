@@ -452,7 +452,8 @@ test("the solutions of an equation are a list, stated in any order, and none can
   assert.ok(roots("no real solutions", 'var found = P(1, 0, 1).roots(); return found.length ? found : "no real solutions";').ok);
   assert.ok(roots("7", 'var x = P("x"); return x.sub(2).mul(3).sub(15).roots();').ok, "one solution is one answer");
   // A root this cannot write exactly is refused, and never left out of the list.
-  assert.match(roots("1", "return P(1, -1, 0, -2, 2).roots();").notes.join(" "), /Cannot find these roots exactly/);
+  assert.match(roots("1", "return P(1, -1, 0, -2, 2).roots();").notes.join(" "), /states 1 but check gives 1, \\sqrt\[3\]\{2\}/);
+  assert.match(roots("1", "return P(1, 0, -3, 1).roots();").notes.join(" "), /Cannot find these roots exactly: x\^3 - 3x \+ 1 cannot be factored/);
 });
 
 test("text a check joins itself is compared as written, so an order that matters is kept", () => {

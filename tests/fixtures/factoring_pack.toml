@@ -1,0 +1,461 @@
+grade = 912
+benchmarks = ["MA.912.AR.1.7", "MA.912.AR.6.1"]
+
+[title]
+en = "Factoring completely, and solving by factoring"
+
+[focus]
+en = "Stops factoring part of the way, leaves out what the terms share, and keeps only the positive root of a square."
+
+# Each check builds the polynomial from the numbers the problem gives and factors it. .factored() factors completely
+# over the whole numbers, in one letter or several, whatever the degree. .factored("gcf") takes out only what every
+# term shares, .factored("reals") goes on to factors with a root in them, and .factored("complex") to the letter
+# less a number every time. .roots() and .complexRoots() solve from the same factoring. A stated factoring matches
+# with its brackets in any order.
+[example]
+answer = '6xy(2x + 3y)'
+show_as = "math"
+check = 'var x = P("x"), y = P("y"); return x.pow(2).mul(y).mul(given.a).add(x.mul(y.pow(2)).mul(given.b)).factored();'
+[example.given]
+a = 12
+b = 18
+[example.text]
+en = 'Factor \({given.a}x^2y + {given.b}xy^2\) completely.'
+[example.steps]
+en = ['The numbers 12 and 18 share 6, and every term has an \(x\) and a \(y\).', 'Take \(6xy\) out of each term: \(12x^2y = 6xy \cdot 2x\) and \(18xy^2 = 6xy \cdot 3y\).', 'So it is \({}\).']
+
+[[problem]]
+id = "shared"
+level = "practice"
+form = "direct"
+trap = 'var a = P("a"), b = P("b"); return a.pow(2).mul(b).mul(given.p).sub(a.mul(b.pow(2)).mul(given.q)).factored();'   # loses the term that is the common factor itself
+answer = '5ab(3a - 2b + 1)'
+show_as = "math"
+check = 'var a = P("a"), b = P("b"); return a.pow(2).mul(b).mul(given.p).sub(a.mul(b.pow(2)).mul(given.q)).add(a.mul(b).mul(given.r)).factored();'
+[problem.given]
+p = 15
+q = 10
+r = 5
+[problem.text]
+en = 'Factor \({given.p}a^2b - {given.q}ab^2 + {given.r}ab\) completely.'
+[problem.hints]
+en = ["What number goes into 15, 10 and 5?", "Which letters does every term have?", "When a whole term is taken out, what is left in its place?"]
+[problem.solution]
+en = ['Every term shares \(5ab\).', 'Dividing each term by \(5ab\) leaves \(3a\), \(-2b\) and \(1\).', 'So it is \({}\).']
+[problem.work]
+en = "Take out what every term shares, and leave a 1 where a whole term came out."
+
+[[problem]]
+id = "squares"
+level = "practice"
+form = "direct"
+trap = 'var x = P("x"), y = P("y"); return x.mul(root(given.p)).sub(y.mul(root(given.q))).pow(2).factored();'   # writes a difference of squares as a square
+answer = '(2x + 5y)(2x - 5y)'
+show_as = "math"
+check = 'var x = P("x"), y = P("y"); return x.pow(2).mul(given.p).sub(y.pow(2).mul(given.q)).factored();'
+[problem.given]
+p = 4
+q = 25
+[problem.text]
+en = 'Factor \({given.p}x^2 - {given.q}y^2\).'
+[problem.hints]
+en = ["What is squared to give 4x squared? And 25y squared?", "A difference of two squares factors into a sum and a difference.", "Multiply your factors back. Is there a middle term?"]
+[problem.solution]
+en = ['\(4x^2 = (2x)^2\) and \(25y^2 = (5y)^2\).', 'A difference of squares is a sum times a difference: \({}\).']
+[problem.work]
+en = "Write each term as a square, then use sum times difference."
+
+[[problem]]
+id = "trinomial"
+level = "practice"
+form = "direct"
+trap = 'var x = P("x"), y = P("y"); return x.pow(2).add(x.mul(y).mul(given.b)).sub(y.pow(2).mul(given.c)).factored();'   # gives the larger number the wrong sign
+answer = '(x + 3y)(x - 5y)'
+show_as = "math"
+check = 'var x = P("x"), y = P("y"); return x.pow(2).sub(x.mul(y).mul(given.b)).sub(y.pow(2).mul(given.c)).factored();'
+[problem.given]
+b = 2
+c = 15
+[problem.text]
+en = 'Factor \(x^2 - {given.b}xy - {given.c}y^2\).'
+[problem.hints]
+en = ["Which two numbers multiply to -15 and add to -2?", "The larger of the two takes the sign of the middle term.", "Each factor ends in a number times y."]
+[problem.solution]
+en = ['Two numbers that multiply to \(-15\) and add to \(-2\) are \(3\) and \(-5\).', 'So it is \({}\).']
+[problem.work]
+en = "Find two numbers with that product and that sum."
+
+[[problem]]
+id = "grouping"
+level = "practice"
+form = "direct"
+answer = '(3a - 2b)(x + 2y)'
+show_as = "math"
+check = 'var a = P("a"), b = P("b"), x = P("x"), y = P("y"); return a.mul(x).mul(given.p).add(a.mul(y).mul(given.q)).sub(b.mul(x).mul(given.r)).sub(b.mul(y).mul(given.s)).factored();'
+[problem.given]
+p = 3
+q = 6
+r = 2
+s = 4
+[problem.text]
+en = 'Factor by grouping: \({given.p}ax + {given.q}ay - {given.r}bx - {given.s}by\).'
+[problem.hints]
+en = ["Group the first two terms and the last two.", "What does each group share?", "After that, what do the two groups share?"]
+[problem.solution]
+en = ['The first two terms are \(3a(x + 2y)\) and the last two are \(-2b(x + 2y)\).', 'Both hold \(x + 2y\), so it is \({}\).']
+[problem.work]
+en = "Take a factor out of each pair, then out of both."
+
+[[problem]]
+id = "cubes"
+level = "stretch"
+form = "direct"
+trap = 'var x = P("x"), y = P("y"); return x.mul(root(given.p, 3)).add(y.mul(root(given.q, 3))).pow(3).factored();'   # takes a sum of cubes for the cube of a sum
+answer = '(2x + 3y)(4x^2 - 6xy + 9y^2)'
+show_as = "math"
+check = 'var x = P("x"), y = P("y"); return x.pow(3).mul(given.p).add(y.pow(3).mul(given.q)).factored();'
+[problem.given]
+p = 8
+q = 27
+[problem.text]
+en = 'Factor \({given.p}x^3 + {given.q}y^3\).'
+[problem.hints]
+en = ["What is cubed to give 8x cubed? And 27y cubed?", "A sum of two cubes has the sum of the two as one factor.", "The other factor has three terms, and its middle one is taken away."]
+[problem.solution]
+en = ['\(8x^3 = (2x)^3\) and \(27y^3 = (3y)^3\).', 'A sum of cubes \(u^3 + v^3\) is \((u + v)(u^2 - uv + v^2)\), which gives \({}\).']
+[problem.work]
+en = "Write each term as a cube, then use the pattern for a sum of cubes."
+
+[[problem]]
+id = "three"
+level = "stretch"
+form = "pattern"
+answer = '(a + b + c)^2'
+show_as = "math"
+check = 'var a = P("a"), b = P("b"), c = P("c"); return a.pow(2).add(b.pow(2)).add(c.pow(2)).add(a.mul(b).mul(given.n)).add(b.mul(c).mul(given.n)).add(a.mul(c).mul(given.n)).factored();'
+[problem.given]
+n = 2
+[problem.text]
+en = 'Factor \(a^2 + b^2 + c^2 + {given.n}ab + {given.n}bc + {given.n}ac\).'
+[problem.hints]
+en = ["Group it as a squared, plus terms with a, plus the rest.", "Is b squared plus 2bc plus c squared a square?", "Then it is a square of two things: a, and b + c."]
+[problem.solution]
+en = ['\(b^2 + 2bc + c^2 = (b + c)^2\), and \(2ab + 2ac = 2a(b + c)\).', 'So it is \(a^2 + 2a(b + c) + (b + c)^2\), which is \({}\).']
+[problem.work]
+en = "Look for the square of a sum of three things."
+
+[[problem]]
+id = "together"
+level = "stretch"
+form = "direct"
+answer = '(xy + 4ab)(xy - 4ab)'
+show_as = "math"
+check = 'var a = P("a"), b = P("b"), x = P("x"), y = P("y"); return x.pow(2).mul(y.pow(2)).sub(a.pow(2).mul(b.pow(2)).mul(given.q)).factored();'
+[problem.given]
+q = 16
+[problem.text]
+en = 'Factor \(x^2y^2 - {given.q}a^2b^2\).'
+[problem.hints]
+en = ["What is squared to give x squared y squared?", "What is squared to give 16 a squared b squared?", "It is a difference of two squares."]
+[problem.solution]
+en = ['\(x^2y^2 = (xy)^2\) and \(16a^2b^2 = (4ab)^2\).', 'So it is \({}\).']
+[problem.work]
+en = "Write each term as a square."
+
+[[problem]]
+id = "quartic"
+level = "practice"
+form = "direct"
+trap = 'var u = P(1, -given.b, given.c).roots(); return "(x^2 - " + u[0] + ")(x^2 - " + u[1] + ")";'   # stops with two factors that still factor
+answer = '(x + 3)(x + 2)(x - 2)(x - 3)'
+show_as = "math"
+check = 'var x = P("x"); return x.pow(4).sub(x.pow(2).mul(given.b)).add(given.c).factored();'
+[problem.given]
+b = 13
+c = 36
+[problem.text]
+en = 'Factor \(x^4 - {given.b}x^2 + {given.c}\) completely.'
+[problem.hints]
+en = ["Write u for x squared. What is it in u?", "Factor u^2 - 13u + 36.", "Is each factor you have a difference of squares?"]
+[problem.solution]
+en = ['With \(u = x^2\) it is \(u^2 - 13u + 36 = (u - 4)(u - 9)\).', 'Both \(x^2 - 4\) and \(x^2 - 9\) are differences of squares.', 'So it is \({}\).']
+[problem.work]
+en = "See it as a quadratic in x squared, then factor each factor again."
+
+[[problem]]
+id = "mixed"
+level = "stretch"
+form = "direct"
+answer = '(x + 1)(x - 1)(x^2 + 4)'
+show_as = "math"
+check = 'var x = P("x"); return x.pow(4).add(x.pow(2).mul(given.b)).sub(given.c).factored();'
+[problem.given]
+b = 3
+c = 4
+[problem.text]
+en = 'Factor \(x^4 + {given.b}x^2 - {given.c}\) completely over the whole numbers.'
+[problem.hints]
+en = ["Write u for x squared and factor u^2 + 3u - 4.", "Which of your two factors is a difference of squares?", "Can x^2 + 4 be factored?"]
+[problem.solution]
+en = ['With \(u = x^2\) it is \((u + 4)(u - 1)\), so \((x^2 + 4)(x^2 - 1)\).', '\(x^2 - 1\) factors and \(x^2 + 4\) is never zero, so it is \({}\).']
+[problem.work]
+en = "Factor as a quadratic in x squared, then go on where a factor still factors."
+
+[[problem]]
+id = "sixth"
+level = "challenge"
+form = "direct"
+answer = '(x + 2)(x - 2)(x^2 + 2x + 4)(x^2 - 2x + 4)'
+show_as = "math"
+check = 'var x = P("x"); return x.pow(6).sub(given.c).factored();'
+cross_check = '''
+// Find the zeros by trying whole numbers and divide them out. Then try whole numbers p and q until
+// (x^2 + px + q)(x^2 - px + q) is what is left. The factors found are multiplied back to see they come to it.
+var whole = P("x").pow(6).sub(given.c), left = whole, parts = [];
+for (var r = -known(8); r <= known(8); r++) {
+  if (left.at(r).eq(0)) { parts.push(P(1, -r)); left = P(left.quotient(P(1, -r))); }
+}
+for (var q = 1; q <= known(20); q++) {
+  for (var p = 1; p <= known(20); p++) {
+    if (P(1, p, q).mul(P(1, -p, q)).eq(left)) { parts.push(P(1, p, q), P(1, -p, q)); }
+  }
+}
+return whole.as(Product(parts));
+'''
+[problem.given]
+c = 64
+[problem.text]
+en = 'Factor \(x^6 - {given.c}\) completely over the whole numbers.'
+[problem.hints]
+en = ["It is a difference of squares: what is squared to give x to the sixth?", "Each of the two factors is a sum or a difference of cubes.", "You should end with four factors."]
+[problem.solution]
+en = ['\(x^6 - 64 = (x^3 - 8)(x^3 + 8)\).', '\(x^3 - 8 = (x - 2)(x^2 + 2x + 4)\) and \(x^3 + 8 = (x + 2)(x^2 - 2x + 4)\).', 'So it is \({}\).']
+[problem.work]
+en = "Use a difference of squares first, then cubes."
+
+[[problem]]
+id = "fourth"
+level = "challenge"
+form = "pattern"
+answer = '(x^2 + 2x + 2)(x^2 - 2x + 2)'
+show_as = "math"
+check = 'var x = P("x"); return x.pow(4).add(given.c).factored();'
+cross_check = '''
+// Try whole numbers p and q until (x^2 + px + q)(x^2 - px + q) multiplies out to it.
+var whole = P("x").pow(4).add(given.c);
+for (var q = 1; q <= known(20); q++) {
+  for (var p = 1; p <= known(20); p++) {
+    if (P(1, p, q).mul(P(1, -p, q)).eq(whole)) { return whole.as(Product(P(1, p, q), P(1, -p, q))); }
+  }
+}
+return "none";
+'''
+[problem.given]
+c = 4
+[problem.text]
+en = 'It has no real zero, and still \(x^4 + {given.c}\) factors over the whole numbers. Factor it.'
+[problem.hints]
+en = ["Add 4x squared and take it away again.", "x^4 + 4x^2 + 4 is a square.", "Now it is a difference of two squares."]
+[problem.solution]
+en = ['\(x^4 + 4 = (x^4 + 4x^2 + 4) - 4x^2 = (x^2 + 2)^2 - (2x)^2\).', 'A difference of squares: \({}\).']
+[problem.work]
+en = "Complete a square, then use a difference of squares."
+
+[[problem]]
+id = "common"
+level = "practice"
+form = "direct"
+answer = '6x(x^2 - 4)'
+show_as = "math"
+check = 'var x = P("x"); return x.pow(3).mul(given.a).sub(x.mul(given.b)).factored("gcf");'
+[problem.given]
+a = 6
+b = 24
+[problem.text]
+en = 'Take the greatest common factor out of \({given.a}x^3 - {given.b}x\). Do not factor further.'
+[problem.hints]
+en = ["What number goes into 6 and 24?", "What power of x does every term have?", "Divide each term by what you took out."]
+[problem.solution]
+en = ['Both terms share \(6x\).', 'Dividing each by \(6x\) leaves \(x^2\) and \(-4\): \({}\).']
+[problem.work]
+en = "Find the greatest number and power of x that go into every term."
+
+[[problem]]
+id = "reals"
+level = "stretch"
+form = "direct"
+answer = '(x + 2\sqrt{3})(x - 2\sqrt{3})'
+show_as = "math"
+check = 'return P(1, 0, -given.c).factored("reals");'
+[problem.given]
+c = 12
+[problem.text]
+en = 'Factor \(x^2 - {given.c}\) over the real numbers.'
+[problem.hints]
+en = ["12 is the square of which number?", "Simplify the square root of 12.", "It is a difference of squares once 12 is written as a square."]
+[problem.solution]
+en = ['\(12 = (\sqrt{12})^2\) and \(\sqrt{12} = 2\sqrt{3}\).', 'So it is \({}\).']
+[problem.work]
+en = "Write the number as the square of its root."
+
+[[problem]]
+id = "complex"
+level = "challenge"
+form = "direct"
+answer = '(x + 3 + 2i)(x + 3 - 2i)'
+show_as = "math"
+check = 'return P(1, given.b, given.c).factored("complex");'
+cross_check = '''
+// Complete the square: (x + h)^2 + k, with k above zero, is zero at -h + i root k and at -h - i root k.
+// The two factors are multiplied back, by their value, to see that they come to the polynomial.
+var h = F(given.b, known(2)), k = F(given.c).sub(h.mul(h)), zero = Complex(h.neg(), root(k));
+return P(1, given.b, given.c).as(Product(Difference("x", zero), Difference("x", zero.conj())));
+'''
+[problem.given]
+b = 6
+c = 13
+[problem.text]
+en = 'Factor \(x^2 + {given.b}x + {given.c}\) over the complex numbers.'
+[problem.hints]
+en = ["Find its two zeros with the quadratic formula.", "The number under the root is below zero, so the zeros have i in them.", "Each zero r gives a factor x - r."]
+[problem.solution]
+en = ['The zeros are \(\frac{-6 \pm \sqrt{36 - 52}}{2} = -3 \pm 2i\).', 'Each zero \(r\) gives a factor \(x - r\): \({}\).']
+[problem.work]
+en = "Find the two zeros, then write x less each one."
+
+[[problem]]
+id = "four"
+level = "practice"
+form = "cases"
+trap = 'return P(1, 0, -given.b, 0, given.c).roots().filter(function (r) { return r.gt(0); });'   # keeps only the positive root of each square
+answer = '-\sqrt{5}, -\sqrt{2}, \sqrt{2}, \sqrt{5}'
+show_as = "math"
+check = 'return P(1, 0, -given.b, 0, given.c).roots();'
+[problem.given]
+b = 7
+c = 10
+[problem.text]
+en = 'Solve \(x^4 - {given.b}x^2 + {given.c} = 0\).'
+[problem.hints]
+en = ["Write u for x squared and solve for u.", "Each value of u is x squared. How many x have that square?", "There are four solutions."]
+[problem.solution]
+en = ['With \(u = x^2\): \(u^2 - 7u + 10 = (u - 2)(u - 5)\), so \(x^2 = 2\) or \(x^2 = 5\).', 'Each has two solutions: \({}\).']
+[problem.work]
+en = "Solve for x squared, then take both roots of each."
+
+[[problem]]
+id = "cube"
+level = "stretch"
+form = "direct"
+answer = '3\sqrt[3]{2}'
+show_as = "math"
+check = 'return P(1, 0, 0, -given.c).roots();'
+[problem.given]
+c = 54
+[problem.text]
+en = 'Find the real solution of \(x^3 = {given.c}\), in simplest form.'
+[problem.hints]
+en = ["Take the cube root of both sides.", "Does a cube go into 54?", "54 is 27 times 2."]
+[problem.solution]
+en = ['\(x = \sqrt[3]{54} = \sqrt[3]{27 \cdot 2}\), which is \({}\).']
+[problem.work]
+en = "Take the cube root, and take out the cube that goes into it."
+
+[[problem]]
+id = "every"
+level = "challenge"
+form = "cases"
+trap = 'return P(1, 0, 0, -given.c).roots();'   # stops at the one real solution
+answer = '2, -1 + i\sqrt{3}, -1 - i\sqrt{3}'
+show_as = "math"
+check = 'return P(1, 0, 0, -given.c).complexRoots();'
+cross_check = '''
+// The cube roots of a number stand a third of a turn apart, each as far from zero as its real cube root.
+var far = root(given.c, 3), out = [];
+for (var k = 0; k < 3; k++) { out.push(Complex.polar(far, PI.mul(known(2) * k).div(3))); }
+return out;
+'''
+[problem.given]
+c = 8
+[problem.text]
+en = 'Find every complex solution of \(x^3 = {given.c}\).'
+[problem.hints]
+en = ["Bring everything to one side and factor a difference of cubes.", "One factor gives x = 2.", "Use the quadratic formula on the other factor."]
+[problem.solution]
+en = ['\(x^3 - 8 = (x - 2)(x^2 + 2x + 4)\).', 'The quadratic gives \(x = \frac{-2 \pm \sqrt{-12}}{2} = -1 \pm i\sqrt{3}\).', 'So the solutions are \({}\).']
+[problem.work]
+en = "Factor the difference of cubes, then solve each factor."
+
+[[problem]]
+id = "fifth"
+level = "practice"
+form = "backwards"
+answer = "-2"
+check = 'var x = P("x"); return x.pow(5).add(given.c).roots();'
+[problem.given]
+c = 32
+[problem.text]
+en = 'Find the real solution of \(x^5 + {given.c} = 0\).'
+[problem.hints]
+en = ["Move 32 to the other side.", "Which number to the fifth power is -32?", "An odd power keeps the sign."]
+[problem.solution]
+en = ['\(x^5 = -32\), and \((-2)^5 = -32\).', 'So \(x = {}\). The other four solutions are not real.']
+[problem.work]
+en = "Take the fifth root of both sides."
+
+[[problem]]
+id = "nested"
+level = "challenge"
+form = "direct"
+answer = '\sqrt{3} + \sqrt{2}, \sqrt{3} - \sqrt{2}, \sqrt{2} - \sqrt{3}, -\sqrt{2} - \sqrt{3}'
+show_as = "math"
+check = 'return P(1, 0, -given.b, 0, given.c).roots();'
+cross_check = '''
+// Try sums of two square roots of whole numbers, and keep the pair that is a solution. The other three
+// solutions are the same two roots with their signs changed.
+var p = P(1, 0, -given.b, 0, given.c);
+for (var a = 1; a <= given.b; a++) {
+  for (var b = a + 1; b <= given.b; b++) {
+    var plus = root(a).add(root(b));
+    if (p.at(plus).eq(0)) { return [plus, plus.neg(), root(b).sub(root(a)), root(a).sub(root(b))]; }
+  }
+}
+return "none";
+'''
+[problem.given]
+b = 10
+c = 1
+[problem.text]
+en = 'Solve \(x^4 - {given.b}x^2 + {given.c} = 0\). Write each solution as a sum or difference of two square roots.'
+[problem.hints]
+en = ["Solve for x squared with the quadratic formula.", "x squared is 5 plus or minus 2 root 6.", "Square root 3 plus root 2. What do you get?"]
+[problem.solution]
+en = ['\(x^2 = \frac{10 \pm \sqrt{96}}{2} = 5 \pm 2\sqrt{6}\).', 'Since \((\sqrt{3} \pm \sqrt{2})^2 = 5 \pm 2\sqrt{6}\), the solutions are \({}\).']
+[problem.work]
+en = "Solve for x squared, then find what squares to each value."
+
+[[problem]]
+id = "between"
+level = "challenge"
+form = "direct"
+answer = '-\sqrt{3} < x < -\sqrt{2} \text{ or } \sqrt{2} < x < \sqrt{3}'
+show_as = "math"
+check = 'return P(1, 0, -given.b, 0, given.c).where("<", 0);'
+cross_check = '''
+// With u for x squared it is u^2 - 5u + 6, below zero between its two zeros, found by trying whole numbers.
+// So x squared is between them, and x is between their roots on either side of zero.
+var ends = [];
+for (var u = 0; u <= given.c; u++) { if (u * u - given.b * u + given.c === 0) { ends.push(u); } }
+return Interval(root(ends[0]), root(ends[1])).or(Interval(root(ends[1]).neg(), root(ends[0]).neg())).of("x");
+'''
+[problem.given]
+b = 5
+c = 6
+[problem.text]
+en = 'For which \(x\) is \(x^4 - {given.b}x^2 + {given.c} < 0\)?'
+[problem.hints]
+en = ["Factor it as a quadratic in x squared.", "Where is each factor zero?", "Try one number in each stretch between the zeros."]
+[problem.solution]
+en = ['\(x^4 - 5x^2 + 6 = (x^2 - 2)(x^2 - 3)\), zero at \(\pm\sqrt{2}\) and \(\pm\sqrt{3}\).', 'It is below zero where exactly one factor is: \({}\).']
+[problem.work]
+en = "Find the zeros, then test a number between each pair."

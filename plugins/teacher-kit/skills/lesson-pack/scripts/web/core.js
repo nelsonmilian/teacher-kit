@@ -1194,83 +1194,600 @@
     return out;
   }
 
-  // A polynomial in one letter factored completely over the whole numbers, written one way only: a number in front,
-  // the letter itself, then each factor with its root from least to greatest, then what cannot be factored.
-  // P(2, 0, -8).factored() is 2(x + 2)(x - 2), so an answer left as 2(x^2 - 4) does not match.
-  function Factored(front, factors, letter) { this.front = front; this.factors = factors; this.letter = letter; }   // factors: [[whole coefficients, power]]
-  Poly.prototype.factored = function () {
-    var prim = primitive(this, "factor"), letter = prim.letter, factors = [], product = polyOf(1);
-    if (prim.whole.length === 1) { return new Factored(prim.front.mul(F(prim.whole[0])), [], letter); }
-    // A factor that repeats is found with its power, whatever it is: (x^2 + 1)^2 as well as (x - 2)^2.
-    repeatsIn(this).forEach(function (pair) {
-      var pieces = split(primitive(pair[0], "factor").whole);
-      if (pieces.letter) { factors.push([[0n, 1n], pieces.letter * pair[1]]); }
-      pieces.linear.forEach(function (found) { factors.push([[-found[0], found[1]], pair[1]]); });
-      // With no root that is a fraction, what is left cannot be factored if its degree is 2 or 3. Past that it might be.
-      if (pieces.left.length > 4) {
-        throw new Error("Cannot be sure this is factored completely: what is left has degree " + (pieces.left.length - 1) + " and no root that is a fraction.");
+  // --- factoring completely ---
+
+  // What follows finds every factor a polynomial of whole numbers has, of any degree, and not only the ones a
+  // fraction root gives away. It is done the way such programs do it: the polynomial is factored with its numbers
+  // taken modulo a small prime, where there are only so many polynomials to try; those factors are carried up to
+  // a modulus larger than any number a true factor could hold; and their products are tried against the polynomial
+  // itself by dividing. A factor is handed back only when it divides exactly, and what is left when every product
+  // has been tried cannot be factored.
+  //
+  // A list of whole numbers, the plain one first, is a polynomial in one letter. Modulo m its numbers run from 0
+  // up to m − 1.
+  function cut(list) { while (list.length && list[list.length - 1] === 0n) { list.pop(); } return list; }
+  function modOf(c, m) { c %= m; return c < 0n ? c + m : c; }
+  function listMod(list, m) { return cut(list.map(function (c) { return modOf(c, m); })); }
+  function listAdd(a, b, m) {
+    var out = [];
+    for (var i = 0; i < Math.max(a.length, b.length); i++) { out.push(modOf((a[i] || 0n) + (b[i] || 0n), m)); }
+    return cut(out);
+  }
+  function listSub(a, b, m) {
+    var out = [];
+    for (var i = 0; i < Math.max(a.length, b.length); i++) { out.push(modOf((a[i] || 0n) - (b[i] || 0n), m)); }
+    return cut(out);
+  }
+  // With no modulus the product is the plain one.
+  function listMul(a, b, m) {
+    if (!a.length || !b.length) { return []; }
+    var out = [];
+    for (var k = 0; k < a.length + b.length - 1; k++) { out.push(0n); }
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] === 0n) { continue; }
+      for (var j = 0; j < b.length; j++) { out[i + j] += a[i] * b[j]; }
+    }
+    return m ? listMod(out, m) : out;
+  }
+  function inverseOf(a, m) {
+    var r0 = m, r1 = modOf(a, m), t0 = 0n, t1 = 1n;
+    while (r1) {
+      var q = r0 / r1, r = r0 - q * r1, t = t0 - q * t1;
+      r0 = r1; r1 = r; t0 = t1; t1 = t;
+    }
+    if (r0 !== 1n) { throw new Error("Could not factor this."); }
+    return modOf(t0, m);
+  }
+  // a divided by b modulo m: what goes in, and what is left. The first number of b is 1, or m is a prime.
+  function listDivide(a, b, m) {
+    var left = a.slice(), out = [], lead = b[b.length - 1], turn = lead === 1n ? 1n : inverseOf(lead, m);
+    while (left.length >= b.length) {
+      var times = modOf(left[left.length - 1] * turn, m), shift = left.length - b.length;
+      out[shift] = times;
+      for (var i = 0; i < b.length; i++) { left[shift + i] = modOf(left[shift + i] - times * b[i], m); }
+      cut(left);
+    }
+    for (var k = 0; k < out.length; k++) { out[k] = out[k] || 0n; }
+    return { q: out, r: left };
+  }
+  // The greatest polynomial that goes into both modulo a prime, with first number 1.
+  function listGcd(a, b, p) {
+    while (b.length) { var r = listDivide(a, b, p).r; a = b; b = r; }
+    if (!a.length) { return a; }
+    var turn = inverseOf(a[a.length - 1], p);
+    return a.map(function (c) { return modOf(c * turn, p); });
+  }
+  // s and t with s·g + t·h = 1 modulo a prime, for g and h that share no factor there.
+  function bezout(g, h, p) {
+    var r0 = g, r1 = h, s0 = [1n], s1 = [], t0 = [], t1 = [1n];
+    while (r1.length) {
+      var d = listDivide(r0, r1, p), s2 = listSub(s0, listMul(d.q, s1, p), p), t2 = listSub(t0, listMul(d.q, t1, p), p);
+      r0 = r1; r1 = d.r; s0 = s1; s1 = s2; t0 = t1; t1 = t2;
+    }
+    if (r0.length !== 1) { throw new Error("Could not factor this."); }
+    var turn = inverseOf(r0[0], p);
+    return { s: listMod(s0.map(function (c) { return c * turn; }), p), t: listMod(t0.map(function (c) { return c * turn; }), p) };
+  }
+  // The factors, modulo a prime p, of a polynomial whose first number is 1 and which has no repeated factor there
+  // (Berlekamp's way). A polynomial v with v^p = v modulo f splits f: each factor of f goes into v − s for one
+  // number s. Such v are found by solving, and there are as many to find as f has factors.
+  function factorsModulo(f, p) {
+    var n = f.length - 1, rows = [], power = [1n], step = [1n], i, r, c;
+    for (var count = 0n; count < p; count++) { step = listDivide([0n].concat(step), f, p).r; }   // x^p
+    for (i = 0; i < n; i++) { rows.push(power); power = listDivide(listMul(power, step, p), f, p).r; }   // x^(ip)
+    var table = [];
+    for (r = 0; r < n; r++) {
+      table.push([]);
+      for (c = 0; c < n; c++) { table[r].push(modOf((rows[c][r] || 0n) - (r === c ? 1n : 0n), p)); }
+    }
+    var pivots = [], row = 0;
+    for (c = 0; c < n; c++) {
+      var at = -1;
+      for (r = row; r < n && at < 0; r++) { if (table[r][c] !== 0n) { at = r; } }
+      if (at < 0) { pivots.push(-1); continue; }
+      var held = table[at];
+      table[at] = table[row];
+      var turn = inverseOf(held[c], p);
+      table[row] = held = held.map(function (x) { return modOf(x * turn, p); });
+      for (r = 0; r < n; r++) {
+        var times = table[r][c];
+        if (r !== row && times !== 0n) { table[r] = table[r].map(function (x, k) { return modOf(x - times * held[k], p); }); }
       }
-      if (pieces.left.length > 1) { factors.push([pieces.left, pair[1]]); }
+      pivots.push(row);
+      row += 1;
+    }
+    var basis = [];
+    for (c = 0; c < n; c++) {
+      if (pivots[c] >= 0) { continue; }
+      var v = [];
+      for (var k = 0; k < n; k++) { v.push(k === c ? 1n : pivots[k] >= 0 ? modOf(-table[pivots[k]][c], p) : 0n); }
+      basis.push(cut(v));
+    }
+    var parts = [f];
+    for (i = 0; i < basis.length && parts.length < basis.length; i++) {
+      if (basis[i].length < 2) { continue; }   // a plain number splits nothing
+      for (var s = 0n; s < p && parts.length < basis.length; s++) {
+        var shifted = basis[i].slice(), next = [];
+        shifted[0] = modOf(shifted[0] - s, p);
+        parts.forEach(function (u) {
+          var g = u.length > 2 ? listGcd(u, shifted, p) : [];
+          if (g.length > 1 && g.length < u.length) { next.push(g, listDivide(u, g, p).q); } else { next.push(u); }
+        });
+        parts = next;
+      }
+    }
+    if (parts.length !== basis.length) { throw new Error("Could not factor this."); }
+    return parts;
+  }
+  // f = g·h modulo m, with s·g + t·h = 1 there, carried up to the same modulo m·m (Hensel's step). The first
+  // number of h is 1.
+  function liftedPair(f, pair, m) {
+    var mm = m * m, g = pair.g, h = pair.h, s = pair.s, t = pair.t;
+    var e = listSub(f, listMul(g, h, mm), mm), first = listDivide(listMul(s, e, mm), h, mm);
+    var g2 = listAdd(listAdd(g, listMul(t, e, mm), mm), listMul(first.q, g, mm), mm), h2 = listAdd(h, first.r, mm);
+    var b = listSub(listAdd(listMul(s, g2, mm), listMul(t, h2, mm), mm), [1n], mm), second = listDivide(listMul(s, b, mm), h2, mm);
+    return { g: g2, h: h2, s: listSub(s, second.r, mm), t: listSub(listSub(t, listMul(t, b, mm), mm), listMul(second.q, g2, mm), mm) };
+  }
+  // The factors of f modulo a prime, carried up to a modulus past the bound: p, p², p⁴ and so on.
+  function liftedAll(f, parts, p, bound) {
+    var m = p;
+    if (parts.length === 1) {
+      while (m <= bound) { m *= m; }
+      return [listMod(f, m)];
+    }
+    var half = parts.length >> 1, left = parts.slice(0, half), right = parts.slice(half);
+    var g = left.reduce(function (product, part) { return listMul(product, part, p); }, [1n]);
+    var h = right.reduce(function (product, part) { return listMul(product, part, p); }, [1n]);
+    var both = bezout(g, h, p), pair = { g: g, h: h, s: both.s, t: both.t };
+    while (m <= bound) { pair = liftedPair(f, pair, m); m *= m; }
+    return liftedAll(pair.g, left, p, bound).concat(liftedAll(pair.h, right, p, bound));
+  }
+  // a divided by b in whole numbers, where the first number of b is 1 and it goes in exactly. Null where it does not.
+  function wholeDivide(a, b) {
+    if (a.length < b.length) { return null; }
+    var left = a.slice(), out = [];
+    for (var shift = a.length - b.length; shift >= 0; shift--) {
+      var times = left[shift + b.length - 1];
+      out[shift] = times;
+      if (times !== 0n) { for (var i = 0; i < b.length; i++) { left[shift + i] -= times * b[i]; } }
+    }
+    return left.every(function (c) { return c === 0n; }) ? out : null;
+  }
+  var TOO_LARGE_TO_FACTOR = "This is too large to factor here.";
+  // The factors of a polynomial of whole numbers whose first number is 1 and which has no repeated factor.
+  function monicFactors(f) {
+    var n = f.length - 1, best = null, tried = 0;
+    function prime(p) { for (var i = 2n; i * i <= p; i++) { if (p % i === 0n) { return false; } } return true; }
+    for (var p = 2n; tried < 5 && p < 2000n; p++) {
+      if (!prime(p)) { continue; }
+      var here = listMod(f, p), slope = cut(here.slice(1).map(function (c, i) { return modOf(c * BigInt(i + 1), p); }));
+      // A prime where it has a repeated factor says nothing of its factors.
+      if (listGcd(here, slope, p).length !== 1) { continue; }
+      var parts = factorsModulo(here, p);
+      tried += 1;
+      if (!best || parts.length < best.parts.length) { best = { p: p, parts: parts }; }
+      if (parts.length === 1) { return [f]; }   // it cannot be factored modulo this prime, so it cannot be factored
+    }
+    if (!best) { throw new Error(TOO_LARGE_TO_FACTOR); }
+    // No factor holds a number larger than this (Mignotte's bound), so past twice it a factor is read off whole.
+    var bound = 2n * (1n << BigInt(n)) * f.reduce(function (total, c) { return total + absolute(c); }, 0n);
+    var pool = liftedAll(f, best.parts, best.p, bound), m = best.p, left = f, found = [], tries = 0;
+    while (m <= bound) { m *= m; }
+    for (var size = 1; 2 * size <= pool.length; size++) {
+      var pick = [];
+      for (var k = 0; k < size; k++) { pick.push(k); }
+      while (pick) {
+        if (++tries > 400000) { throw new Error(TOO_LARGE_TO_FACTOR); }
+        var last = pick.reduce(function (product, at) { return modOf(product * pool[at][0], m); }, 1n), rest = null;
+        if (last > m / 2n) { last -= m; }
+        // The plain number of a factor goes into the plain number of the whole, which is seen before anything is multiplied.
+        if (last !== 0n && left[0] % last === 0n) {
+          var g = pick.reduce(function (product, at) { return listMul(product, pool[at], m); }, [1n]).map(function (c) { return c > m / 2n ? c - m : c; });
+          rest = wholeDivide(left, g);
+        }
+        if (rest) {
+          found.push(g);
+          left = rest;
+          pool = pool.filter(function (part, at) { return pick.indexOf(at) < 0; });
+          pick = 2 * size <= pool.length ? pick.map(function (at, i) { return i; }) : null;
+          continue;
+        }
+        // The next choice of so many from the pool.
+        var at = size - 1;
+        while (at >= 0 && pick[at] === pool.length - size + at) { at -= 1; }
+        if (at < 0) { pick = null; } else { pick[at] += 1; for (var j = at + 1; j < size; j++) { pick[j] = pick[j - 1] + 1; } }
+      }
+    }
+    if (left.length > 1) { found.push(left); }
+    return found;
+  }
+  // The factors of whole numbers that share nothing, the first above zero, with no repeated factor. A first number
+  // other than 1 is taken away by counting in steps of it: with y for a·x, a^(n−1)·f is a polynomial in y that
+  // begins y^n, and each factor of that, read with a·x for y again, is a factor of f.
+  function irreducibles(whole) {
+    var n = whole.length - 1, lead = whole[n];
+    if (n > 160) { throw new Error(TOO_LARGE_TO_FACTOR); }
+    if (n < 2) { return [whole]; }
+    var monic = whole.map(function (c, i) { return i === n ? 1n : c * lead ** BigInt(n - 1 - i); });
+    var found = monicFactors(monic).map(function (g) {
+      var back = g.map(function (c, i) { return c * lead ** BigInt(i); });
+      var shared = back.reduce(function (most, c) { return gcd(most, c); }, 0n);
+      return back.map(function (c) { return c / shared; });
     });
-    // The letter itself, then each factor with a root from least to greatest, then what cannot be factored.
-    function rank(factor) { return factor[0].length > 2 ? 2 : factor[0][0] === 0n ? 0 : 1; }
-    factors.sort(function (a, b) {
+    // They are multiplied back to see that they come to what was given.
+    var product = found.reduce(function (all, g) { return listMul(all, g); }, [1n]);
+    if (product.length !== whole.length || product.some(function (c, i) { return c !== whole[i]; })) { throw new Error("Could not factor this."); }
+    return found;
+  }
+  // A polynomial in one letter as the factors that cannot be factored further, each as its whole numbers from the
+  // plain one up, with how often it is repeated. The number in front of them all is left out.
+  function factorParts(p, doing) {
+    var out = [];
+    // A factor that repeats is found with its power, whatever it is: (x^2 + 1)^2 as well as (x - 2)^2.
+    repeatsIn(p).forEach(function (pair) {
+      var whole = primitive(pair[0], doing).whole, pieces, sure = true;
+      // The letter itself, and every factor a fraction root gives, come out first. Where the numbers are too large
+      // to try each fraction, those factors are found with the rest.
+      try { pieces = split(whole); } catch (error) {
+        sure = false;
+        pieces = { letter: 0, linear: [], left: whole.slice() };
+        while (pieces.left.length > 1 && pieces.left[0] === 0n) { pieces.left.shift(); pieces.letter += 1; }
+      }
+      if (pieces.letter) { out.push([[0n, 1n], pieces.letter * pair[1]]); }
+      pieces.linear.forEach(function (found) { out.push([[-found[0], found[1]], pair[1]]); });
+      // With no root that is a fraction, what is left cannot be factored if its degree is 2 or 3. Past that it might be.
+      if (pieces.left.length > 1) {
+        (pieces.left.length > (sure ? 4 : 2) ? irreducibles(pieces.left) : [pieces.left]).forEach(function (one) { out.push([one, pair[1]]); });
+      }
+    });
+    return out;
+  }
+  function inLetter(list, letter) { return polyIn(list.map(function (c) { return F(c); }), letter); }
+  // The factors of a polynomial in one letter, in the one order they are written: each factor with a root from least
+  // to greatest, then what cannot be factored, the lowest degree first.
+  function factorsInOne(p, doing) {
+    var letter = p.letters()[0], pairs = factorParts(p, doing);
+    function rank(pair) { return pair[0].length > 2 ? 2 : pair[0][0] === 0n ? 0 : 1; }
+    pairs.sort(function (a, b) {
       if (rank(a) !== rank(b)) { return rank(a) - rank(b); }
       if (rank(a) === 1) { return F(-a[0][0], a[0][1]).cmp(F(-b[0][0], b[0][1])); }
       if (a[0].length !== b[0].length) { return a[0].length - b[0].length; }
       for (var i = a[0].length - 1; i >= 0; i--) { if (a[0][i] !== b[0][i]) { return a[0][i] < b[0][i] ? -1 : 1; } }
       return 0;
     });
-    factors.forEach(function (factor) { product = product.mul(polyIn(factor[0].map(function (c) { return F(c); }), letter).pow(factor[1])); });
+    return pairs.map(function (pair) { return [inLetter(pair[0], letter), pair[1]]; });
+  }
+  // The factors of a polynomial in several letters, of whole numbers that share nothing, with no letter in every term.
+  // Three ways are tried in turn, each exact.
+  function severalFactors(q) {
+    var letters = q.letters(), terms = termsOf(q), i;
+    function factorsOf(p) { return p.letters().length > 1 ? severalFactors(p) : factorsInOne(p, "factor"); }
+    // Letters that always come together, each with its own share of one power, are one letter: x^2y^2 - 9a^2 is a
+    // polynomial in xy and a, and a factor of it is one too.
+    for (i = 0; i < letters.length; i++) {
+      for (var j = i + 1; j < letters.length; j++) {
+        var first = letters[i], second = letters[j], share = null;
+        var together = terms.every(function (term) {
+          var one = term[1][first] || 0, two = term[1][second] || 0;
+          if (!one || !two) { return !one && !two; }
+          var most = Number(gcd(BigInt(one), BigInt(two)));
+          share = share || [one / most, two / most];
+          return one * share[1] === two * share[0];
+        });
+        if (!together || !share) { continue; }
+        var merged = polyFrom(terms.map(function (term) {
+          var powers = {};
+          Object.keys(term[1]).forEach(function (name) { if (name !== second) { powers[name] = name === first ? term[1][name] / share[0] : term[1][name]; } });
+          return [term[0], powers];
+        })), into = {};
+        into[first] = lettered(first).pow(share[0]).mul(lettered(second).pow(share[1]));
+        return factorsOf(merged).map(function (pair) { return [polyOf(pair[0].at(into)), pair[1]]; });
+      }
+    }
+    // A letter that is never squared: the polynomial is A times the letter, plus B. What A and B share is a factor,
+    // and what is left when it is taken out cannot be factored. This is factoring by grouping.
+    for (i = 0; i < letters.length; i++) {
+      if (q.degree(letters[i]) !== 1) { continue; }
+      var both = partsIn(q, letters[i]), common = commonFactor(both[0], both[1]);
+      if (!common.letters().length) { return [[q, 1]]; }
+      common = common.mul(wholeScale(common));
+      return [[dividedBy(q, common), 1]].concat(factorsOf(common));
+    }
+    return factorsAsOne(q);
+  }
+  // Several letters are factored as one (Kronecker's way). Each letter after the first is read as a power of the
+  // first, high enough that no two terms land on one power, so the polynomial becomes one in a single letter and
+  // each factor of it becomes a factor of that. The factors found in the one letter then say which products to
+  // try: each is read back into its letters and tried by dividing, the smallest first, so what divides cannot be
+  // factored further.
+  function factorsAsOne(q) {
+    var letters = q.letters(), sizes = letters.map(function (name) { return q.degree(name) + 1; }), places = [1], list = [], i;
+    for (i = 1; i < letters.length; i++) { places.push(places[i - 1] * sizes[i - 1]); }
+    var total = places[letters.length - 1] * sizes[letters.length - 1];
+    if (total > 161) { throw new Error(TOO_LARGE_TO_FACTOR); }
+    for (i = 0; i < total; i++) { list.push(0n); }
+    termsOf(q).forEach(function (term) {
+      list[letters.reduce(function (at, name, k) { return at + (term[1][name] || 0) * places[k]; }, 0)] = term[0].n;
+    });
+    function back(one) {
+      return polyFrom(one.map(function (c, at) {
+        var powers = {};
+        letters.forEach(function (name, k) { var power = Math.floor(at / places[k]) % sizes[k]; if (power) { powers[name] = power; } });
+        return [F(c), powers];
+      }));
+    }
+    var single = factorParts(inLetter(cut(list), "x"), "factor"), choices = [[]];
+    // Every choice of how many of each to take.
+    single.forEach(function (pair) {
+      var next = [];
+      choices.forEach(function (chosen) { for (var k = 0; k <= pair[1]; k++) { next.push(chosen.concat([k])); } });
+      if (next.length > 60000) { throw new Error(TOO_LARGE_TO_FACTOR); }
+      choices = next;
+    });
+    choices = choices.map(function (chosen) {
+      return [chosen.reduce(function (sum, k, at) { return sum + k * (single[at][0].length - 1); }, 0), chosen];
+    }).sort(function (a, b) { return a[0] - b[0]; });
+    var left = single.map(function (pair) { return pair[1]; }), out = [];
+    choices.forEach(function (entry) {
+      var chosen = entry[1];
+      if (!entry[0] || !q.letters().length || chosen.some(function (k, at) { return k > left[at]; })) { return; }
+      var product = chosen.reduce(function (all, k, at) { for (var j = 0; j < k; j++) { all = listMul(all, single[at][0]); } return all; }, [1n]);
+      if (product.length > total) { return; }
+      var g = back(product), rest = dividedBy(q, g), times = 0;
+      if (!rest) { return; }
+      while (rest) { q = rest; times += 1; rest = dividedBy(q, g); }
+      chosen.forEach(function (k, at) { left[at] -= k * times; });
+      out.push([g, times]);
+    });
+    // Every factor in the one letter has gone into a factor here, or something went wrong and nothing is handed back.
+    if (q.letters().length || left.some(function (k) { return k !== 0; })) { throw new Error("Could not factor this."); }
+    return out;
+  }
+  // Factors in several letters in one order: the lowest degree first, the fewest terms first, and then the greater
+  // number first, as x + 3y comes before x - 3y. Each begins with a term above zero.
+  function inFactorOrder(factors) {
+    return factors.map(function (pair) { return [termsInOrder(pair[0])[0][0].n < 0n ? pair[0].neg() : pair[0], pair[1]]; }).sort(function (a, b) {
+      if (a[0].degree() !== b[0].degree()) { return a[0].degree() - b[0].degree(); }
+      var mine = termsInOrder(a[0]), yours = termsInOrder(b[0]);
+      if (mine.length !== yours.length) { return mine.length - yours.length; }
+      for (var k = 0; k < mine.length; k++) {
+        var one = monomial(mine[k][1]), two = monomial(yours[k][1]);
+        if (one !== two) { return one < two ? -1 : 1; }
+        if (!mine[k][0].eq(yours[k][0])) { return yours[k][0].cmp(mine[k][0]); }
+      }
+      return 0;
+    });
+  }
+
+  // A polynomial factored completely over the whole numbers, in one letter or several, written one way only: a
+  // number in front, each letter that every term holds, then each factor. P(2, 0, -8).factored() is
+  // 2(x + 2)(x - 2), so an answer left as 2(x^2 - 4) does not match, and 12x^2y + 18xy^2 is 6xy(2x + 3y).
+  // factored("gcf") takes out only what every term shares, 2(x^2 - 4). factored("reals") goes on to factors with a
+  // root in them, (x + √2)(x - √2), and factored("complex") to the letter less a number every time, (x + 2i)(x - 2i).
+  function Factored(front, factors) { this.front = front; this.factors = factors; }   // factors: [[a polynomial, or { letter, root } for the letter less a number, its power]]
+  Poly.prototype.factored = function (how) {
+    if (how !== undefined && ["gcf", "reals", "complex"].indexOf(how) < 0) {
+      throw new Error('factored takes nothing, to factor completely over the whole numbers, or one of "gcf", "reals" and "complex": p.factored("gcf").');
+    }
+    if (!termsOf(this).length) { throw new Error("Cannot factor 0."); }
+    var letters = this.letters(), factors = [], shared = {};
+    if (!letters.length) { return new Factored(this.constant(), []); }
+    if (how === "reals" || how === "complex") { return factoredWide(this, how === "complex"); }
+    // What every term shares: a number, and each letter as often as every term has it.
+    var whole = this.mul(wholeScale(this));
+    letters.forEach(function (name) {
+      var least = termsOf(whole).reduce(function (low, term) { return Math.min(low, term[1][name] || 0); }, Infinity);
+      if (least) { shared[name] = least; factors.push([lettered(name), least]); }
+    });
+    var rest = dividedBy(whole, polyFrom([[F(1), shared]]));
+    if (termsInOrder(rest)[0][0].n < 0n) { rest = rest.neg(); }
+    if (how === "gcf") {
+      if (rest.letters().length) { factors.push([rest, 1]); }
+    } else if (rest.letters().length) {
+      factors = factors.concat(rest.letters().length > 1 ? inFactorOrder(severalFactors(rest)) : factorsInOne(rest, "factor"));
+    }
     // The number in front is whatever makes the factors come to the polynomial, and they are multiplied back to see that they do.
-    var front = this.leading().div(product.leading());
+    var product = factors.reduce(function (all, pair) { return all.mul(pair[0].pow(pair[1])); }, polyOf(1));
+    var front = termsInOrder(this)[0][0].div(termsInOrder(product)[0][0]);
     if (!product.mul(front).eq(this)) { throw new Error("Could not factor this."); }
-    return new Factored(front, factors, letter);
+    return new Factored(front, factors);
   };
+  // The letter less a number, as it is written: x - \sqrt{2}, x + 1 - 2i.
+  function lessTex(what) {
+    var back = tex(what.root.neg()), plain = tex(what.root);
+    if (back.charAt(0) === "-") { return what.letter + " - " + back.slice(1); }
+    // One fraction with a minus first on top reads better taken away: x - \frac{1 + \sqrt{3}}{2}.
+    if (back.indexOf("\\frac{-") === 0 && plain.indexOf("\\frac{") === 0 && plain.indexOf("\\frac{-") !== 0) { return what.letter + " - " + plain; }
+    return what.letter + " + " + back;
+  }
   Factored.prototype.tex = function () {
-    var letter = this.letter, front = this.front, nothing = front.d === 1n && front.n === 1n;
+    var front = this.front, nothing = front.d === 1n && front.n === 1n;
     var alone = nothing && this.factors.length === 1 && this.factors[0][1] === 1;   // one factor and nothing in front: no brackets
-    var body = this.factors.map(function (factor) {
-      var inside = polyFrom(factor[0].map(function (c, power) { var powers = {}; powers[letter] = power; return [F(c), powers]; })).tex();
-      var bare = alone || (factor[0].length === 2 && factor[0][0] === 0n && factor[0][1] === 1n);   // the letter itself
-      return (bare ? inside : "(" + inside + ")") + (factor[1] > 1 ? "^" + (factor[1] < 10 ? factor[1] : "{" + factor[1] + "}") : "");
+    var body = this.factors.map(function (pair) {
+      var what = pair[0], whole = what instanceof Poly, inside = whole ? what.tex() : lessTex(what);
+      var bare = alone || (whole && termsOf(what).length === 1);   // the letter itself
+      var tall = inside.indexOf("\\frac") >= 0;
+      return (bare ? inside : (tall ? "\\left(" : "(") + inside + (tall ? "\\right)" : ")")) + (pair[1] > 1 ? "^" + (pair[1] < 10 ? pair[1] : "{" + pair[1] + "}") : "");
     }).join("");
     var one = front.d === 1n && absolute(front.n) === 1n;
     return (front.n < 0n ? "-" : "") + (one && body ? "" : sizeTex(front)) + body;
   };
   Factored.prototype.toString = Factored.prototype.tex;
 
-  // Where a polynomial in one letter is zero, exactly, from least to greatest: fractions, and for a quadratic that
-  // does not factor, numbers with a root in them. None when it never is.
+  // Where a polynomial in one letter is zero, exactly, from least to greatest: fractions, and numbers with a root
+  // in them. None when it never is. It is factored completely first, so x^4 - 5x^2 + 6 gives the four roots of
+  // x^2 - 2 and x^2 - 3, and a root that repeats is given once.
   Poly.prototype.roots = function () { return rootsOf(this, false); };
   // Every root there is, the complex ones too: P(1, -2, 5).complexRoots() is 1 − 2i and 1 + 2i.
   Poly.prototype.complexRoots = function () { return rootsOf(this, true); };
-  function rootsOf(poly, complex) {
-    var prim = primitive(poly, "find the roots of"), found = [], pairs = [];
-    if (prim.whole.length === 1) { throw new Error("A number alone has no roots to find."); }
-    // A root that repeats is found once. The polynomial is taken apart by how often its factors repeat, which also
-    // parts factors that could not be told apart together: (x^2 + 3)(x^2 − 2)^2 is two quadratics.
-    repeatsIn(poly).forEach(function (pair) {
-      var pieces = split(primitive(pair[0], "find the roots of").whole), left = pieces.left;
-      if (pieces.letter) { found.push(F(0)); }
-      pieces.linear.forEach(function (one) { found.push(F(one[0], one[1])); });
-      if (left.length > 3) {
-        throw new Error("Cannot find these roots exactly: what is left has degree " + (left.length - 1) + " and no root that is a fraction.");
+  var NO_EXACT_ROOTS = "Cannot find these roots exactly: ";
+  // The roots of one factor that cannot be factored, of degree 2 or more, given as its whole numbers. It is taken
+  // as a polynomial in a power of the letter, the highest that fits: x^4 − 4x^2 + 1 is one in x^2, and x^3 − 2 is
+  // one in x^3. Where that is of degree 1 or 2 its roots are written with roots. Past that they are not.
+  function rootsOfPart(list, letter, complex) {
+    var step = Number(list.reduce(function (most, c, power) { return c === 0n ? most : gcd(most, BigInt(power)); }, 0n));
+    var inner = list.filter(function (c, power) { return power % step === 0; }), real = [], unreal = [], values = [], pairs = [];
+    if (inner.length > 3) {
+      var unknown = NO_EXACT_ROOTS + inLetter(list, letter) + " cannot be factored, and its roots are not written with roots here. zeros finds them as decimals: zeros(p, -10, 10).";
+      // A factor that is never zero adds no real root, whatever its complex ones are.
+      if (!complex) { if (realRootCount(list) === 0) { return { real: [], complex: [] }; } throw new Error(unknown); }
+      // Where a power of the letter leaves a plain number when it is divided by the factor, every root of the factor
+      // is a root of that number: x^5 leaves -1 over x^4 - x^3 + x^2 - x + 1. Each such root is tried in the factor.
+      var from = powerLeaving(list), whole = inLetter(list, letter);
+      if (!from) { throw new Error(unknown); }
+      try {
+        var away = rootOf(signOf(from.a) < 0 ? from.a.neg() : from.a, from.n);
+        for (var turn = 0; turn < from.n; turn++) {
+          var tried = complexOf.polar(away, PI.mul(F(2 * turn + (signOf(from.a) < 0 ? 1 : 0), from.n)));
+          if (isNothing(whole.at(tried))) { (tried instanceof Complex ? unreal : real).push(tried); }
+        }
+      } catch (error) {
+        throw new Error(NO_EXACT_ROOTS + "the roots of " + whole + " are not kept exact here. " + error.message);
       }
-      if (left.length === 3) {
-        var inside = left[1] * left[1] - 4n * left[2] * left[0];
-        var middle = F(-left[1]), twice = F(2n * left[2]);
+      if (real.length + unreal.length !== list.length - 1) { throw new Error(unknown); }
+      return { real: real, complex: unreal };
+    }
+    try {
+      if (inner.length === 2) {
+        values.push(F(-inner[0], inner[1]));
+      } else {
+        var inside = inner[1] * inner[1] - 4n * inner[2] * inner[0], middle = F(-inner[1]), twice = F(2n * inner[2]);
         if (inside > 0n) {
           var root = rootOf(F(inside));
-          found.push(middle.sub(root).div(twice), middle.add(root).div(twice));
-        } else if (complex) {
-          // Below zero under the root: the two roots are a − bi and a + bi.
+          values.push(middle.sub(root).div(twice), middle.add(root).div(twice));
+        } else {
+          // Below zero under the root: the two are a − bi and a + bi.
           var beside = rootOf(F(-inside)).div(twice), size = signOfReal(beside) < 0 ? beside.neg() : beside;
           pairs.push(new Complex(middle.div(twice), size.neg()), new Complex(middle.div(twice), size));
         }
       }
+      values.forEach(function (u) {
+        var below = signOfReal(u) < 0;
+        if (step === 1) { real.push(u); return; }
+        if (step % 2) { real.push(rootOf(u, step)); } else if (!below) { real.push(rootOf(u, step).neg(), rootOf(u, step)); }
+        if (!complex) { return; }
+        // The others stand around a circle, each a step of the full turn from the last.
+        var far = rootOf(below ? u.neg() : u, step);
+        for (var j = 0; j < step; j++) {
+          var z = complexOf.polar(far, PI.mul(F(2 * j + (below ? 1 : 0), step)));
+          if (z instanceof Complex) { unreal.push(z); }
+        }
+      });
+      if (complex) {
+        pairs.forEach(function (u) {
+          if (step === 1) { unreal.push(u); return; }
+          if (step === 2) { var w = complexOf.root(u); unreal.push(w.neg(), w); return; }
+          var far = rootOf(u.abs(), step), turn = u.arg();
+          for (var j = 0; j < step; j++) { unreal.push(complexOf.polar(far, turn.add(PI.mul(2 * j)).div(step))); }
+        });
+      }
+    } catch (error) {
+      throw new Error(NO_EXACT_ROOTS + "the roots of " + inLetter(list, letter) + " are not kept exact here. " + error.message);
+    }
+    // As many real roots as it is counted to have, and with the complex ones as many as its degree.
+    if (real.length !== realRootCount(list) || (complex && real.length + unreal.length !== list.length - 1)) { throw new Error("Could not find these roots."); }
+    return { real: real, complex: unreal };
+  }
+  // How many different real roots a polynomial with no repeated factor has (Sturm's count). Take the polynomial,
+  // its derivative, and then what is left, with its sign turned, when each is divided by the next. The signs along
+  // that row change so many times far to the left and so many far to the right, and the roots are the difference.
+  function realRootCount(list) {
+    var row = [list.map(function (c) { return F(c); }), list.slice(1).map(function (c, i) { return F(c * BigInt(i + 1)); })];
+    while (row[row.length - 1].length > 1) {
+      var a = row[row.length - 2].slice(), b = row[row.length - 1];
+      while (a.length >= b.length) {
+        var times = a[a.length - 1].div(b[b.length - 1]), shift = a.length - b.length;
+        for (var k = 0; k < b.length; k++) { a[shift + k] = a[shift + k].sub(times.mul(b[k])); }
+        a.pop();
+      }
+      while (a.length && a[a.length - 1].n === 0n) { a.pop(); }
+      if (!a.length) { break; }
+      row.push(a.map(function (c) { return c.neg(); }));
+    }
+    function changes(side) {
+      var signs = row.map(function (one) { var sign = signOf(one[one.length - 1]); return side < 0 && (one.length - 1) % 2 ? -sign : sign; });
+      return signs.reduce(function (count, sign, i) { return count + (i && sign !== signs[i - 1] ? 1 : 0); }, 0);
+    }
+    return changes(-1) - changes(1);
+  }
+  // The least power of the letter, up to the 60th, that leaves a plain number when it is divided by this polynomial.
+  function powerLeaving(list) {
+    var g = list.map(function (c) { return F(c); }), left = [F(1)];
+    for (var n = 1; n <= 60; n++) {
+      left = [F(0)].concat(left);
+      if (left.length >= g.length) {
+        var times = left[left.length - 1].div(g[g.length - 1]);
+        for (var k = 0; k < g.length; k++) { left[left.length - g.length + k] = left[left.length - g.length + k].sub(times.mul(g[k])); }
+        left.pop();
+      }
+      if (left.every(function (c, i) { return !i || c.n === 0n; }) && left[0].n !== 0n) { return { n: n, a: left[0] }; }
+    }
+    return null;
+  }
+  function rootsOf(poly, complex) {
+    var prim = primitive(poly, "find the roots of"), found = [], others = [];
+    if (prim.whole.length === 1) { throw new Error("A number alone has no roots to find."); }
+    factorParts(poly, "find the roots of").forEach(function (pair) {
+      var list = pair[0];
+      if (list.length === 2) { found.push(F(-list[0], list[1])); return; }
+      var all = rootsOfPart(list, prim.letter, complex);
+      found = found.concat(all.real);
+      others = others.concat(all.complex);
     });
-    return found.sort(function (a, b) { return a.cmp(b); }).concat(pairs);
+    return found.sort(function (a, b) { return a.cmp(b); }).concat(others.sort(acrossThenUp));
+  }
+  // Complex numbers in one order: from left to right, and at one place from the lower to the upper.
+  function acrossThenUp(a, b) { return compared(a.real, b.real) || compared(a.imag, b.imag); }
+  function isNothing(value) { var both = complexParts(value); return nothing(both.real) && nothing(both.imag); }
+  // Over the real numbers every factor is the letter less a number, or a quadratic that is never zero. Over the
+  // complex numbers every factor is the letter less a number. They are written in one order: the factors with a
+  // real root from least to greatest, then the quadratics, then the ones with i in them.
+  function factoredWide(p, complex) {
+    var over = complex ? "complex numbers" : "reals", letters = p.letters();
+    if (letters.length > 1) {
+      throw new Error('factored("' + (complex ? "complex" : "reals") + '") takes a polynomial in one letter, and this has ' + letters.join(" and ") + ".");
+    }
+    var letter = letters[0], found = [], front = p.leading();
+    factorParts(p, "factor").forEach(function (pair) {
+      var list = pair[0], whole = inLetter(list, letter), roots = [];
+      if (list.length > 2) {
+        try {
+          var all = rootsOfPart(list, letter, complex);
+          roots = all.real.concat(all.complex);
+        } catch (error) {
+          throw new Error("Cannot factor " + whole + " over the " + over + " here: its roots are not written with roots.");
+        }
+        if (roots.length === list.length - 1) {
+          roots.forEach(function (root) { found.push({ what: { letter: letter, root: root }, power: pair[1], rank: root instanceof Complex ? 3 : 1, root: root }); });
+          return;
+        }
+        // A quadratic that is never zero stays whole over the reals. Any other factor left would have a root beside the letter.
+        if (complex || list.length > 3 || roots.length) {
+          throw new Error("Cannot factor " + whole + " over the " + over + " here: a factor of it has a root beside the letter, as x^2 + \\sqrt{2}x + 1 does.");
+        }
+      }
+      front = front.div(F(list[list.length - 1]).pow(pair[1]));
+      found.push({ what: whole, power: pair[1], rank: list.length > 2 ? 2 : list[0] === 0n ? 0 : 1, root: list.length === 2 ? F(-list[0], list[1]) : null, list: list });
+    });
+    found.sort(function (a, b) {
+      if (a.rank !== b.rank) { return a.rank - b.rank; }
+      if (a.rank === 1) { return a.root.cmp(b.root); }
+      if (a.rank === 3) { return acrossThenUp(a.root, b.root); }
+      if (a.rank === 2) {
+        if (a.list.length !== b.list.length) { return a.list.length - b.list.length; }
+        for (var i = a.list.length - 1; i >= 0; i--) { if (a.list[i] !== b.list[i]) { return a.list[i] < b.list[i] ? -1 : 1; } }
+      }
+      return 0;
+    });
+    var factors = found.map(function (one) { return [one.what, one.power]; });
+    // Tried at more numbers than its degree, which is as good as multiplying it out.
+    for (var at = 0; at <= p.degree(); at++) {
+      var value = factors.reduce(function (all, pair) {
+        return all.mul((pair[0] instanceof Poly ? pair[0].at(at) : F(at).sub(pair[0].root)).pow(pair[1]));
+      }, front);
+      if (!isNothing(value.sub(p.at(at)))) { throw new Error("Could not factor this."); }
+    }
+    return new Factored(front, factors);
   }
 
   /* ---------- one polynomial over another ---------- */
@@ -1912,35 +2429,80 @@
     if (!worked.letters().length) { return sameOne(text, worked.constant()); }
     return statedTerms(text, worked) !== null;
   }
-  // A stated factoring is the same when it comes to the same thing and is written as the same factors: each bracket
-  // one of the factors, once, with its power, its terms in any order and either sign in front, and one number at
-  // most in front of them all. (x - 2)(x + 2), (2 + x)(x - 2) and -(2 - x)(x + 2) are x^2 - 4 factored.
+  // A stated factoring is the same when it is written as the same factors: each bracket one of the factors, once,
+  // with its power, its terms in any order and either sign in front, and one number at most in front of them all.
+  // (x - 2)(x + 2), (2 + x)(x - 2) and -(2 - x)(x + 2) are x^2 - 4 factored, and (3y + 2x)6xy is 6xy(2x + 3y).
   // (x - 2)(x - 2) for (x - 2)^2, 2(x^2 - 4) for 2(x - 2)(x + 2), and x^2 - 4 itself are not. A fraction in front
-  // can be written under them all: \frac{n(n - 1)}{2} is \frac{1}{2}n(n - 1).
+  // can be written under them all: \frac{n(n - 1)}{2} is \frac{1}{2}n(n - 1). A bracket with a root or i in it,
+  // (x - \sqrt{2}) or (x + 2i), is the letter once and a number that is written out.
   function sameFactored(text, worked) {
-    var tree, stated, letter = worked.letter;
+    var tree, sign = 1, top = null, under = null, numbers = 0, fine = true, seen = worked.factors.map(function () { return 0; });
     if (!worked.factors.length) { return sameOne(text, worked.front); }
-    try { tree = readMath(text); stated = ratioOf(tree); } catch (error) { return false; }
-    var mine = worked.factors.map(function (factor) { return polyIn(factor[0].map(function (c) { return F(c); }), letter); });
-    var whole = mine.reduce(function (product, factor, i) { return product.mul(factor.pow(worked.factors[i][1])); }, polyOf(worked.front));
-    if (stated.d.letters().length || !stated.n.eq(whole.mul(stated.d))) { return false; }
-    var numbers = 0, fine = true, seen = mine.map(function () { return 0; });
+    try { tree = readMath(text); } catch (error) { return false; }
+    var wide = worked.factors.filter(function (pair) { return !(pair[0] instanceof Poly); });
+    if (!wide.length) {
+      // With whole numbers all through, it is also worked out and set beside the polynomial.
+      try {
+        var stated = ratioOf(tree), whole = worked.factors.reduce(function (product, pair) { return product.mul(pair[0].pow(pair[1])); }, polyOf(worked.front));
+        if (stated.d.letters().length || !stated.n.eq(whole.mul(stated.d))) { return false; }
+      } catch (error) { return false; }
+    }
+    // Which factor a bracket is, and whether it is that factor with its signs turned.
+    function which(base) {
+      var inside = null, found = null;
+      try { inside = ratioOf(base); } catch (error) { inside = null; }
+      if (inside && !inside.d.letters().length && inside.d.constant().eq(1) && (base.t === "sym" || termsInTree(base, inside.n) !== null)) {
+        worked.factors.forEach(function (pair, at) {
+          if (!(pair[0] instanceof Poly)) { return; }
+          if (pair[0].eq(inside.n)) { found = { at: at, turned: false }; } else if (pair[0].eq(inside.n.neg())) { found = { at: at, turned: true }; }
+        });
+      }
+      if (found || !wide.length) { return found; }
+      // The letter less a number: the letter once, and beside it a number with a root or i in it, written out.
+      var letter = wide[0][0].letter, count = 0, turned = false, rest = null, value = F(0);
+      try {
+        addedWith(base, 1, []).forEach(function (part) {
+          if (part.node.t === "sym" && part.node.v === letter) { count += 1; turned = part.sign < 0; return; }
+          var one = constantOf(part.node, true);
+          value = part.sign < 0 ? value.sub(one) : value.add(one);
+          rest = rest ? { t: part.sign < 0 ? "-" : "+", a: rest, b: part.node } : part.sign < 0 ? { t: "neg", a: part.node } : part.node;
+        });
+        if (count !== 1 || !rest || !letterInPlace(rest, "i", true) || !sumWrittenOut(withoutLetter(rest))) { return null; }
+      } catch (error) { return null; }
+      // x + c has the root −c, and c − x is x − c with its signs turned.
+      var root = turned ? value : value.neg();
+      worked.factors.forEach(function (pair, at) {
+        if (!(pair[0] instanceof Poly) && isNothing(pair[0].root.sub(root))) { found = { at: at, turned: turned }; }
+      });
+      return found;
+    }
+    var inner = tree;
+    while (inner.t === "neg") { sign = -sign; inner = inner.a; }
+    // One whole number under them all: with the number on top, if there is one, it is the number in front.
+    if (inner.t === "/" && wholeNode(inner.b, 2n) && !wholeNode(inner.a)) { under = inner.b.v; inner = inner.a; }
     (function factors(node) {
       if (node.t === "*") { factors(node.a); factors(node.b); return; }
-      if (node.t === "neg") { factors(node.a); return; }
-      if (node.t === "num") { numbers += 1; if (node.v.d === 1n && absolute(node.v.n) === 1n) { fine = false; } return; }
-      // One whole number under them all, and none beside it: the two together are the number in front.
-      if (node === tree && node.t === "/" && wholeNode(node.b, 2n)) { numbers += 1; factors(node.a); return; }
-      var power = 1, base = node, inside;
+      if (node.t === "neg") { sign = -sign; factors(node.a); return; }
+      if (node.t === "num") { numbers += 1; top = node.v; if (node.v.d === 1n && absolute(node.v.n) === 1n) { fine = false; } return; }
+      // A fraction of two whole numbers, in lowest terms, is one number.
+      if (node.t === "/" && wholeNode(node.a) && wholeNode(node.b, 2n)) {
+        numbers += 1;
+        top = node.a.v.div(node.b.v);
+        if (gcd(node.a.v.n, node.b.v.n) !== 1n || under !== null) { fine = false; }
+        return;
+      }
+      var power = 1, base = node;
       if (node.t === "^" && wholeNode(node.b, 2n) && node.b.v.n <= 60n) { power = Number(node.b.v.n); base = node.a; }
-      try { inside = ratioOf(base); } catch (error) { fine = false; return; }
-      if (inside.d.letters().length || !inside.d.constant().eq(1)) { fine = false; return; }
-      var at = mine.reduce(function (found, factor, i) { return factor.eq(inside.n) || factor.eq(inside.n.neg()) ? i : found; }, -1);
-      // A bracket is one of the factors with its whole power, written out term by term.
-      if (at < 0 || power !== worked.factors[at][1] || (base.t !== "sym" && termsInTree(base, inside.n) === null)) { fine = false; return; }
-      seen[at] += 1;
-    })(tree);
-    return fine && numbers <= 1 && seen.every(function (count) { return count === 1; });
+      var found = which(base);
+      // A bracket is one of the factors with its whole power.
+      if (!found || power !== worked.factors[found.at][1]) { fine = false; return; }
+      if (found.turned && power % 2) { sign = -sign; }
+      seen[found.at] += 1;
+    })(inner);
+    if (!fine || numbers > 1 || !seen.every(function (count) { return count === 1; })) { return false; }
+    // Over a whole number, the number on top is whole and shares nothing with it: \frac{3n(n - 1)}{2}, and not \frac{2n(n - 1)}{4}.
+    if (under !== null && top !== null && (top.d !== 1n || gcd(top.n, under.n) !== 1n)) { return false; }
+    return (top === null ? F(1) : top).div(under === null ? F(1) : under).mul(sign).eq(worked.front);
   }
   // .standard() asks for standard form: the terms in the one order they are written here, highest power first.
   function Standard(whole) { this.whole = whole; }
@@ -1969,12 +2531,56 @@
   // come to this polynomial: P(6, -5).as(Sum(Product(6, Difference("n", 2)), 7)) with n for its letter.
   Poly.prototype.as = Rational.prototype.as = function (form) {
     if (!(form instanceof Expr)) { throw new Error('as takes a form put together with Sum, Product, Power, Difference and Quotient: p.as(Sum(Product(6, Difference("n", 2)), 7)).'); }
-    var stated = ratioOf(form.node), mine = splitOf(this);
+    var stated, mine = splitOf(this);
+    // An i in the form is the number i, unless the polynomial has a letter i of its own.
+    if (this instanceof Poly && this.letters().indexOf("i") < 0 && lettersIn(form.node, {}).i) { return sameByValue(this, form); }
+    try { stated = ratioOf(form.node); } catch (error) { return sameByValue(this, form); }
     if (!stated.n.mul(mine.below).eq(mine.above.mul(stated.d))) {
       throw new Error(form + " is not " + this + " written another way: it comes to " + quotientOf(stated.n, stated.d) + ".");
     }
     return form;
   };
+  // A form with a root or i in it, (x + \sqrt{2})(x - \sqrt{2}) or (x + 3 + 2i)(x + 3 - 2i), is not multiplied out
+  // with whole numbers. It is set beside the polynomial by its value, worked out exactly at one whole number more
+  // than the higher of the two degrees: two polynomials that agree at that many places are the same one.
+  function sameByValue(p, form) {
+    var said = "as sets a form with a root or i in it beside a polynomial in one letter, with the letter not under a root or below a fraction: " +
+      'P(1, 0, -2).as(Product(Sum("x", root(2)), Difference("x", root(2)))).';
+    if (!(p instanceof Poly) || p.letters().length > 1 || p.letters()[0] === "i") { throw new Error(said); }
+    var letter = p.letters()[0] || "x";
+    if (Object.keys(lettersIn(form.node, {})).some(function (name) { return name !== letter && name !== "i"; })) { throw new Error(said); }
+    function degree(part) {
+      switch (part.t) {
+        case "num": case "pi": return 0;
+        case "sym": return part.v === letter ? 1 : 0;
+        case "neg": return degree(part.a);
+        case "+": case "-": return Math.max(degree(part.a), degree(part.b));
+        case "*": return degree(part.a) + degree(part.b);
+        case "sqrt": if (degree(part.a)) { throw new Error(said); } return 0;
+        case "/": if (degree(part.b)) { throw new Error(said); } return degree(part.a);
+        case "^":
+          if (!degree(part.a)) { return 0; }
+          if (part.b.t !== "num" || part.b.v.d !== 1n || part.b.v.n < 0n || part.b.v.n > 60n) { throw new Error(said); }
+          return degree(part.a) * Number(part.b.v.n);
+        default: throw new Error(said);
+      }
+    }
+    function put(part, k) {
+      if (part.t === "sym") { return part.v === letter ? { t: "num", v: F(k) } : part; }
+      var copy = {}, key;
+      for (key in part) { copy[key] = part[key] && typeof part[key] === "object" && part[key].t ? put(part[key], k) : part[key]; }
+      return copy;
+    }
+    var places = Math.max(degree(form.node), p.letters().length ? p.degree(letter) : 0), k, mine, theirs;
+    for (k = 0; k <= places; k++) {
+      mine = p.letters().length ? p.at(k) : p.constant();
+      try { theirs = constantOf(put(form.node, k), true); } catch (error) { throw new Error(said); }
+      if (!isNothing(theirs.sub(mine))) {
+        throw new Error(form + " is not " + p + " written another way: at " + letter + " = " + k + " it comes to " + tex(theirs) + ", and " + p + " to " + tex(mine) + ".");
+      }
+    }
+    return form;
+  }
   // Every antiderivative at once: P(3, -4, 5).integral() is x^3 - 2x^2 + 5x + C. The C is stated last, first or
   // anywhere among the terms, and as C, c, K or k.
   function Family(whole, name) { this.whole = whole; this.name = name; }
@@ -2254,7 +2860,9 @@
       case "*":
         // A letter or a bracket with a letter in it is written next to what multiplies it: 3(x + 2)^{2} and 2x, where
         // two numbers keep their sign, 3 \\times 4.
-        text = nodeTex(node.a, "*") + (besideNode(node.b) ? "" : " \\times ") + nodeTex(node.b, "*");
+        // After \pi a letter needs a space, or the two read as one name: \pi x^{2}.
+        var left = nodeTex(node.a, "*"), right = nodeTex(node.b, "*");
+        text = left + (!besideNode(node.b) ? " \\times " : /\\[A-Za-z]+$/.test(left) && /^[A-Za-z]/.test(right) ? " " : "") + right;
         return wrap(inside === "/" || inside === "^");
       case "/": text = nodeTex(node.a, "*") + " \\div " + nodeTex(node.b, "/"); return wrap(inside === "/" || inside === "^");
       case "^": text = nodeTex(node.a, "^") + "^{" + nodeTex(node.b) + "}"; return wrap(inside === "^");
@@ -2895,6 +3503,10 @@
   Expr.prototype.value = function () { return constantOf(this.node); };
   function nodeOf(x, what) {
     if (x instanceof Expr) { return x.node; }
+    // A polynomial, or a number with a root or i in it, goes in as it is written: Product(P(1, 2), P(1, -2)) is
+    // (x + 2)(x - 2), and Difference("x", root(2)) is x - √2.
+    if ((x instanceof Poly && x.letters().length) || x instanceof Surd || x instanceof Exact || x instanceof Complex) { return readMath(tex(x)); }
+    if (x instanceof Poly) { x = x.constant(); }
     if (typeof x === "string") {
       if (/^[A-Za-z]$/.test(x)) { return { t: "sym", v: x }; }
       var read;
@@ -5065,7 +5677,8 @@
       .replace(/([∛∜])\s*(\d+(?:\.\d+)?|[A-Za-z])/g, function (all, sign, under) { return "\\sqrt[" + (sign === "∛" ? 3 : 4) + "]{" + under + "}"; })
       .replace(/√\s*(\d+(?:\.\d+)?|[A-Za-z])/g, "\\sqrt{$1}").replace(/√/g, "\\surd ")
       .replace(/(^|[^\\])([%$])/g, "$1\\$2")
-      .replace(/(^|[^\\A-Za-z])(or|and)(?![A-Za-z])/g, "$1\\text{ $2 }")
+      // Words the pack has set as words already, \text{ or } as the engine writes it, are left as they are.
+      .replace(/\\(?:text[a-z]*|mathrm|mbox)\{[^{}]*\}|(^|[^\\A-Za-z])(or|and)(?![A-Za-z])/g, function (all, before, word) { return word === undefined ? all : before + "\\text{ " + word + " }"; })
       .replace(/^(no solution|no solutions|all real numbers|sin solución|todos los números reales)$/i, "\\text{$1}")
       .replace(PLAIN_FRACTION, function (all, before, whole, top, bottom) { return before + (whole || "") + "\\frac{" + top + "}{" + bottom + "}"; });
   }

@@ -233,6 +233,8 @@ factored() takes one letter, so a GCF in several letters, x^2 - 9y^2, trinomials
 
 **Benchmarks:** MA.6.AR.1.4, MA.7.AR.1.1, MA.8.AR.1.3, MA.912.AR.1.7
 
+**Since the audit (2026-12-06):** fixed. `factored()` takes any number of letters. What every term shares comes out first, its number and its letters, and the rest is factored completely: 12x^2y + 18xy^2 is 6xy(2x + 3y), x^2 - 9y^2 is (x + 3y)(x - 3y), x^2 - 2xy - 15y^2 is (x + 3y)(x - 5y), 8x^3 + 27y^3 is (2x + 3y)(4x^2 - 6xy + 9y^2), 3ax + 6ay - 2bx - 4by is (3a - 2b)(x + 2y) by grouping, and a^2 + b^2 + c^2 + 2ab + 2bc + 2ac is (a + b + c)^2. Each factor left does not factor with whole numbers, and the factors are multiplied back before they are handed over. `factored("gcf")` takes out only what the terms share, for a problem that asks for that step alone. A stated factoring matches with its brackets in any order and each either way round, as in one letter. Not reached: a polynomial in several letters that is too large is refused with 'This is too large to factor here.' (its degrees in the letters, each plus one, multiply to more than 161 once what the terms share is out: a product of four trinomials in three letters, say), and `factored("reals")` and `factored("complex")` take one letter.
+
 ### G13. Exact answers with a logarithm that is not a fraction, or with e
 
 *Confirmed · common · 8-12 · found by: grade 8 and high-school number, high-school algebra, high-school calculus*
@@ -437,11 +439,11 @@ After rational roots are removed, factored() and roots() refuse degree 4 or more
 
 **Benchmarks:** MA.912.AR.1.7, MA.912.AR.6.1, MA.912.AR.6.4, MA.912.C.2.7
 
+**Since the audit (2026-12-06):** fixed. `factored()` factors completely over the whole numbers whatever the degree: x^4 + 5x^2 + 4 is (x^2 + 1)(x^2 + 4), x^4 + 4 is (x^2 - 2x + 2)(x^2 + 2x + 2), x^6 - 1 is (x + 1)(x - 1)(x^2 - x + 1)(x^2 + x + 1), and x^4 + x^2 + 1 is (x^2 - x + 1)(x^2 + x + 1), so that a factoring is complete is worked out and not taken on trust. A factor that repeats is found whatever its degree, (x^2 + 3)^2 and 6x(x^2 + 1)^2. `roots()` and `complexRoots()` work from that factoring: the four roots of x^4 - 5x^2 + 6, a biquadratic whose u is not a fraction (x^4 - 10x^2 + 1 has √3 + √2 and the three like it), a cube root or any root (x^3 = 54 has 3∛2), and nothing from a factor that is never zero (x^5 + 32 has -2 alone). `factored("reals")` is (x + √2)(x - √2) for x^2 - 2 and `factored("complex")` is (x + 2i)(x - 2i) for x^2 + 4, each stated with its brackets in any order and its number written out. Not reached, and refused with the reason: over the reals, a factor with a root beside the letter, as x^4 + 1 and x^3 - 2 have (G05); the roots of a factor that cannot be factored and are not written with roots, as x^3 - 3x + 1 (`zeros()` gives them as decimals); for `complexRoots()` an angle that is not kept exact, as the seventh roots of 1; and one letter past degree 160.
+
 ## 2. Exact numbers beyond a fraction, one square root or π
 
 A root keeps one radical, or π, at a time. There are no complex numbers, no exact trigonometric values, no cube roots that do not come out, and no number with two different irrationals in it.
-
-**Since the audit (2026-12-06):** a factor that repeats is found whatever its degree, so (x^2 + 3)^2 and 6x(x^2 + 1)^2 factor and (x^2 - 2)^2 gives its roots. A part of degree 4 or more with no rational root and no repeat (x^4 + 5x^2 + 4, x^4 + 4), and factoring over the reals, are as the audit found.
 
 ### G06. Complex numbers
 

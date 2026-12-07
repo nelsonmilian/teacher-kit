@@ -18,6 +18,8 @@ The rest of part 2 was closed the same day: complex numbers (G06), exact trigono
 
 The first batch of part 1 followed, also on 2026-12-06: what is done with a polynomial, and with one polynomial over another. `dividedBy()` is long division written out, `multiplicity()` counts a zero, `factored()` and `roots()` take a factor that repeats, `integral()` is every antiderivative with its `+ C`, `turningPoints()`, `vertexForm()`, `limit()`, `asymptotes()` and `holes()` do what they say, `nthTerm()` finds the rule of a sequence, `sigma()` adds up to n as a formula, and `factorial` and `choose` take a letter. A stated polynomial matches with its terms in any order, with a fraction or a decimal either way, and a factoring with its brackets in any order; `.standard()`, `.as(form)` and `.anyForm()` say when the form itself is asked. An equation takes `f'(x)`, `ŷ` or `dy/dx` on its left. Eleven rows of part 1 are marked Fixed for it (G55, G72, A14, G74, G53, G33, G54, G20, G23, G27, A13), G04 is fixed for whole powers, and thirteen rows of part 1 stay open. What the batch does not reach is noted in the detail of each.
 
+The factoring batch of part 1 came next, the same day (G12, G21). `factored()` factors a polynomial completely over the whole numbers, whatever its degree and with one letter or several: x⁴ + 4, x⁶ − 64, a difference of squares or a trinomial in x and y, a sum of cubes, grouping. `factored("gcf")` takes out only what the terms share, and in one letter `factored("reals")` and `factored("complex")` go on to factors with a root or i in them. `roots()` and `complexRoots()` solve from the complete factoring, so a biquadratic, a cube root and a root of a root come out, and a factor that is never zero adds nothing. A form a check builds takes polynomials and exact numbers as its parts, so a second way hands its factors back as a product. Part 1 has fourteen rows Fixed and eleven open. What the batch does not reach is refused with its reason and noted under G12 and G21 in the detail: a root beside a letter (x⁴ + 1 over the reals, which is G05), roots that are not written with roots (x³ − 3x + 1), and a polynomial in several letters past a size.
+
 ## What counts as covered
 
 A kind of problem is covered only when all of these hold:
@@ -126,7 +128,7 @@ Each gap's example, the run that shows it and what an assistant can do today are
 
 The engine holds a polynomial with whole-number or fraction coefficients, expanded or fully factored. An expression with a letter in a denominator, under a root, in an exponent or inside a function has no type, so a check can only paste text together.
 
-**Now:** a letter in a denominator has a type. `P(...).div(P(...))` is one polynomial over another in lowest terms, in one letter or several (G03). What is done with a polynomial or with one over another is covered: long division, repeated zeros, its parts and its name, derivatives and antiderivatives with `+ C`, turning points, limits and asymptotes, the rule of a sequence, sums as a formula, factorials of a letter, and a stated answer in any order, with decimals, or in a form the check asks for (G55, G72, A14, G74, G53, G33, G54, G20, G23, G27, A13). Twelve rows are Fixed and thirteen are open. The open ones are an expression that is not a polynomial or one over another (a letter under a root, in a power or inside a function: G04 in part, G05, G08, G10, G11, G13, G14, G19, G22), factoring past what rational roots give (G12, G21), and letters and givens as they print (G41, A27).
+**Now:** a letter in a denominator has a type. `P(...).div(P(...))` is one polynomial over another in lowest terms, in one letter or several (G03). What is done with a polynomial or with one over another is covered: long division, repeated zeros, its parts and its name, derivatives and antiderivatives with `+ C`, turning points, limits and asymptotes, the rule of a sequence, sums as a formula, factorials of a letter, and a stated answer in any order, with decimals, or in a form the check asks for (G55, G72, A14, G74, G53, G33, G54, G20, G23, G27, A13). Factoring is complete: `factored()` factors all the way over the whole numbers in any degree and in one letter or several, `factored("gcf")`, `factored("reals")` and `factored("complex")` say how far to go, and `roots()` and `complexRoots()` solve from the factoring (G12, G21). Fourteen rows are Fixed and eleven are open. The open ones are an expression that is not a polynomial or one over another (a letter under a root, in a power or inside a function: G04 in part, G05, G08, G10, G11, G13, G14, G19, G22), and letters and givens as they print (G41, A27).
 
 | | Gap | Verdict | How often | Grades |
 |---|---|---|---|---|
@@ -142,7 +144,7 @@ The engine holds a polynomial with whole-number or fraction coefficients, expand
 | G54 | Limits at a hole, one-sided and infinite limits, slant asymptotes | Fixed | most sheets on the topic | high school |
 | G55 | Dividing a polynomial by a polynomial (long or synthetic division, remainder) | Fixed | most sheets on the topic | high school |
 | G11 | A letter under a root (√(12x^3), solving A = πr^2 for r) | Confirmed | common | high school |
-| G12 | Factoring with two or more letters | Confirmed | common | 6-12 |
+| G12 | Factoring with two or more letters | Fixed | common | 6-12 |
 | G13 | Exact answers with a logarithm that is not a fraction, or with e | Confirmed | common | 8-12 |
 | G14 | Formulas with the variable in an exponent (a·b^x, geometric nth term, compound-interest function, closed forms) | Confirmed | common | high school |
 | G72 | Multiplicity of each zero | Fixed | common | high school |
@@ -154,7 +156,7 @@ The engine holds a polynomial with whole-number or fraction coefficients, expand
 | A13 | Factorials and binomial coefficients of a letter ((n+2)!/n!, C(n,2), ratio-test terms) | Fixed | occasional | high school (Algebra 2, Precalculus, AP Calculus BC) |
 | A14 | Reading parts of a polynomial: degree, leading coefficient, number of terms, a named coefficient | Fixed | occasional | 8-12 |
 | A27 | Expressions in Greek or subscripted letters (θ, x₁, y₁, b₁, v₀) | Holds in part | occasional | 8-12 |
-| G21 | Factoring and solving when a degree-4+ piece has no rational root; factoring over the reals | Holds in part | occasional | high school |
+| G21 | Factoring and solving when a degree-4+ piece has no rational root; factoring over the reals | Fixed | occasional | high school |
 
 ### 2. Exact numbers beyond a fraction, one square root or π
 
