@@ -33,6 +33,16 @@ CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.clou
        "https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; "
        "img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:")
 
+# A viewer with no network: the page may load nothing but itself, and may not run code from text. Its answers are
+# still checked, by the interpreter it carries. Its math cannot be drawn, and the page has to say so.
+SHUT = ("default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; "
+        "img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:")
+# A viewer with no workers, put before the page's own scripts.
+NO_WORKER = "<script>window.Worker = undefined;</script>"
+# One check of the pack that is checked the same everywhere, made into one that never ends.
+STUCK = ("var inOrder = given.times.slice().sort(function (a, b) { return a - b; });",
+         "var inOrder = given.times.slice().sort(function (a, b) { return a - b; });\nwhile (inOrder.length) { inOrder.push(inOrder[0]); inOrder.shift(); }")
+
 pytestmark = [pytest.mark.browser]
 
 # Chrome's virtual time (see open_page) stands still only while the page itself waits on the network. A page runs its
@@ -104,6 +114,12 @@ def server(tmp_path_factory):
     (folder / "guide-menu.html").write_text(build_page.build(guide / "pack.toml", guide / "menu.js"), encoding="utf-8")
     import build_map
     (folder / "standards-map.html").write_text(build_map.build(), encoding="utf-8")
+    # Pages for students: the worksheet drawn when the page was built, with no answers on the page, and the whole
+    # pack with a box to answer each problem on screen. And a drill sheet, its key the answers at a glance.
+    versions = ROOT / "tests" / "fixtures" / "versions_pack.toml"
+    (folder / "students.html").write_text(build_page.build(versions, students=True), encoding="utf-8")
+    (folder / "students-on-screen.html").write_text(build_page.build(versions, students=True, on_screen=True), encoding="utf-8")
+    (folder / "drill.html").write_text(build_page.build(ROOT / "tests" / "fixtures" / "drill_pack.toml"), encoding="utf-8")
     # A pack in a language the kit does not ship its own words in (the text is the pack tests', not a classroom's).
     from test_pack_file import HAITIAN
     (guide / "haitian.toml").write_text(HAITIAN, encoding="utf-8")
@@ -177,6 +193,75 @@ def server(tmp_path_factory):
     for where in (folder, folder / "own"):
         for name in ("stated", "mangoes", "unsaid"):
             (where / f"{name}.html").write_text(build_page.build(guide / f"{name}.toml"), encoding="utf-8")
+    # Answers printed the way their pack states them, and two packs whose language writes its numbers another way:
+    # a decimal comma, and digits of its own in a language written from right to left. Served the same two ways.
+    for name in ("forms", "numbers_es", "numbers_ar"):
+        (guide / f"{name}.toml").write_text((ROOT / "tests" / "fixtures" / f"{name}_pack.toml").read_text(encoding="utf-8"), encoding="utf-8")
+        for where in (folder, folder / "own"):
+            (where / f"{name}.html").write_text(build_page.build(guide / f"{name}.toml"), encoding="utf-8")
+    # Problems whose words, picture and check are tied to one another: an expression given once, the key's picture
+    # set beside the answer, a number given to be left out. Served the same two ways.
+    (guide / "ties.toml").write_text((ROOT / "tests" / "fixtures" / "ties_pack.toml").read_text(encoding="utf-8"), encoding="utf-8")
+    for where in (folder, folder / "own"):
+        (where / "ties.html").write_text(build_page.build(guide / "ties.toml"), encoding="utf-8")
+    # Graphs drawn from the math: a function, a circle, a unit circle, a normal curve, a sign chart, a line graph,
+    # rectangles under a graph, graphs to pick from, axes in space and a slope field. Served the same two ways.
+    (guide / "graphs.toml").write_text((ROOT / "tests" / "fixtures" / "graphs_pack.toml").read_text(encoding="utf-8"), encoding="utf-8")
+    for where in (folder, folder / "own"):
+        (where / "graphs.html").write_text(build_page.build(guide / "graphs.toml"), encoding="utf-8")
+    # Diagrams and solids drawn from their measures: a triangle, a tangent, a box with water, solids one on another
+    # and side by side, a cut, unit cubes, nets, tiles, cells and a region turned about an axis. Served the same two ways.
+    (guide / "shapes.toml").write_text((ROOT / "tests" / "fixtures" / "shapes_pack.toml").read_text(encoding="utf-8"), encoding="utf-8")
+    for where in (folder, folder / "own"):
+        (where / "shapes.html").write_text(build_page.build(guide / "shapes.toml"), encoding="utf-8")
+    # Data displays drawn from their data: a two-way table, bars stacked and below 0, histograms, box plots with their
+    # outliers, line plots, a stem-and-leaf plot, charts of jobs, a pictograph, spinners and a circle graph. Served
+    # the same two ways.
+    (guide / "data.toml").write_text((ROOT / "tests" / "fixtures" / "data_pack.toml").read_text(encoding="utf-8"), encoding="utf-8")
+    for where in (folder, folder / "own"):
+        (where / "data.html").write_text(build_page.build(guide / "data.toml"), encoding="utf-8")
+    # Diagrams of structure set out from what a check reads: trees, Venn diagrams, networks of places and of jobs,
+    # chips, algebra tiles, two columns to match, a factor tree, a mapping, a machine, a circuit, a number pyramid
+    # and Pascal's triangle. Served the same two ways.
+    (guide / "structure.toml").write_text((ROOT / "tests" / "fixtures" / "structure_pack.toml").read_text(encoding="utf-8"), encoding="utf-8")
+    for where in (folder, folder / "own"):
+        (where / "structure.html").write_text(build_page.build(guide / "structure.toml"), encoding="utf-8")
+    # Reasons: proofs read line by line, shapes by name with their lines of symmetry, claims, arguments; and patterns
+    # to ring on a young sheet. Served the same two ways.
+    for name in ("reasoning", "rings"):
+        (guide / f"{name}.toml").write_text((ROOT / "tests" / "fixtures" / f"{name}_pack.toml").read_text(encoding="utf-8"), encoding="utf-8")
+        for where in (folder, folder / "own"):
+            (where / f"{name}.html").write_text(build_page.build(guide / f"{name}.toml"), encoding="utf-8")
+    # Tools that are read, money, time and parts of a whole, set out from what a check reads. Served the same two ways.
+    (guide / "tools.toml").write_text((ROOT / "tests" / "fixtures" / "tools_pack.toml").read_text(encoding="utf-8"), encoding="utf-8")
+    for where in (folder, folder / "own"):
+        (where / "tools.html").write_text(build_page.build(guide / "tools.toml"), encoding="utf-8")
+    # One answer everywhere: logarithms and sines, random numbers from a seed, dates, a sorted list and a long count.
+    # Served the same two ways, and from /shut/, where the page may load nothing from the network. Then the same pack
+    # with a check that never ends; with no worker to check in; and with nothing at all that may run a check.
+    everywhere = (ROOT / "tests" / "fixtures" / "everywhere_pack.toml").read_text(encoding="utf-8")
+    assert everywhere.count(STUCK[0]) == 1
+    (guide / "everywhere.toml").write_text(everywhere, encoding="utf-8")
+    (guide / "stuck.toml").write_text(everywhere.replace(*STUCK), encoding="utf-8")
+    (folder / "shut").mkdir()
+    page, stuck = build_page.build(guide / "everywhere.toml"), build_page.build(guide / "stuck.toml")
+    without = page.replace("<script", NO_WORKER + "<script", 1)
+    carried = re.search(r'<script type="text/plain" id="kit-interpreter">.*?</script>', without, re.S).group(0)
+    for where in (folder, folder / "own", folder / "shut"):
+        (where / "everywhere.html").write_text(page, encoding="utf-8")
+    for where in (folder, folder / "own"):
+        (where / "stuck.html").write_text(stuck, encoding="utf-8")
+        (where / "no-worker.html").write_text(without, encoding="utf-8")
+    (folder / "nothing.html").write_text(without.replace(carried, ""), encoding="utf-8")
+    # A pack with math to draw, where the typesetter cannot be loaded.
+    (folder / "shut" / "ties.html").write_text(build_page.build(guide / "ties.toml"), encoding="utf-8")
+    # Problems with more than one answer to them: choices, parts, several known mistakes, answers that vary or are
+    # about right, two worked examples, and a pack whose answers are words in each of its two languages. Served the
+    # same two ways.
+    for name in ("several", "several_es"):
+        (guide / f"{name}.toml").write_text((ROOT / "tests" / "fixtures" / f"{name}_pack.toml").read_text(encoding="utf-8"), encoding="utf-8")
+        for where in (folder, folder / "own"):
+            (where / f"{name}.html").write_text(build_page.build(guide / f"{name}.toml"), encoding="utf-8")
     # Every picture a worksheet can draw, with a script added that measures them once they are drawn.
     (guide / "pictures.toml").write_text(picture_pack(), encoding="utf-8")
     (folder / "pictures.html").write_text(build_page.build(guide / "pictures.toml").replace("</body>", MEASURE + "</body>"), encoding="utf-8")
@@ -186,6 +271,32 @@ def server(tmp_path_factory):
         (folder / f"plan-{plan.parent.name}.html").write_text(lesson_plan.build(plan), encoding="utf-8")
     (guide / "plan.toml").write_text((ROOT / "tests" / "fixtures" / "example_plan.toml").read_text(encoding="utf-8"), encoding="utf-8")
     (folder / "plan-guide.html").write_text(lesson_plan.build(guide / "plan.toml"), encoding="utf-8")
+    # The same plan with a quick check whose answer is math, which the page typesets once it is confirmed.
+    (guide / "plan-root.toml").write_text(
+        (ROOT / "tests" / "fixtures" / "example_plan.toml").read_text(encoding="utf-8")
+        .replace("text.en = 'What is \\(\\frac{2}{3} + \\frac{1}{4}\\)?'", "text.en = 'Simplify \\(\\sqrt{12}\\).'")
+        .replace('answer = "11/12"\nshow_as = "fraction"\ncheck = \'return F(2, 3).add(F(1, 4));\'', 'answer = "2\\\\sqrt{3}"\nshow_as = "math"\ncheck = \'return root(12);\''),
+        encoding="utf-8")
+    assert "root(12)" in (guide / "plan-root.toml").read_text(encoding="utf-8")
+    (folder / "plan-root.html").write_text(lesson_plan.build(guide / "plan-root.toml"), encoding="utf-8")
+    # The same plan with a quick check that has given numbers, a picture and a unit.
+    (guide / "plan-rope.toml").write_text(
+        (ROOT / "tests" / "fixtures" / "example_plan.toml").read_text(encoding="utf-8")
+        .replace("text.en = 'What is \\(\\frac{2}{3} + \\frac{1}{4}\\)?'", "text.en = 'A rope is {given.long} m long. Cut it into {given.parts} equal pieces. How long is each piece?'")
+        .replace('answer = "11/12"\nshow_as = "fraction"\ncheck = \'return F(2, 3).add(F(1, 4));\'',
+                 'answer = "3/4"\nshow_as = "fraction"\nunit = { en = "m" }\ncheck = \'return F(given.long, given.parts);\'\ngiven = { long = 3, parts = 4 }\n'
+                 'figure = { strip = [{ parts = [[1, "?"], [1, ""], [1, ""], [1, ""]], total = "{given.long} m" }] }'),
+        encoding="utf-8")
+    assert "given.parts" in (guide / "plan-rope.toml").read_text(encoding="utf-8") and "strip" in (guide / "plan-rope.toml").read_text(encoding="utf-8")
+    (folder / "plan-rope.html").write_text(lesson_plan.build(guide / "plan-rope.toml"), encoding="utf-8")
+    # An open problem whose check keeps what its key shows, a number written into the key's picture.
+    (guide / "open-kept.toml").write_text(OPEN_KEPT, encoding="utf-8")
+    (folder / "open-kept.html").write_text(build_page.build(guide / "open-kept.toml"), encoding="utf-8")
+    # The guide's plan with no network, and where nothing may run its quick check.
+    plan = lesson_plan.build(guide / "plan.toml")
+    (folder / "shut" / "plan-guide.html").write_text(plan, encoding="utf-8")
+    plan = plan.replace("<script", NO_WORKER + "<script", 1)
+    (folder / "plan-nothing.html").write_text(plan.replace(re.search(r'<script type="text/plain" id="kit-interpreter">.*?</script>', plan, re.S).group(0), ""), encoding="utf-8")
 
     class Handler(http.server.SimpleHTTPRequestHandler):
         def do_GET(self):
@@ -209,7 +320,7 @@ def server(tmp_path_factory):
 
         def end_headers(self):
             if not self.path.startswith("/own/"):
-                self.send_header("Content-Security-Policy", CSP)
+                self.send_header("Content-Security-Policy", SHUT if self.path.startswith("/shut/") else CSP)
             super().end_headers()
 
         def log_message(self, *args):
@@ -228,7 +339,7 @@ CUT_STORY = """export default function story(S) {
   return {
     beats: [{ dur: 4, en: "A board.", es: "Un pizarrón." }],
     camera: [[0, 640, 360, 1]],
-    math: { cut: ["23 \\\\times 4 = 812", "#F4F0E6", { strut: false }] },
+    math: { cut: ["203 \\\\times 4 = 812", "#F4F0E6", { strut: false }] },
     draw(g, t, a) {
       g.fillStyle = "#2E3B35"; g.fillRect(0, 0, 1280, 720);
       g.fillStyle = "rgba(255,255,255,0.3)"; S.circle(g, 640 + Math.sin(a * 3) * 300, 360, 60);
@@ -266,17 +377,17 @@ id = "p{n}"
 level = "practice"
 form = "{form}"
 answer = "{answer}"
-check = "return {n} * 2;"
+check = "return figure === undefined ? 0 : {n} + {n};"
 figure = {figure}
 [problem.text]
-en = "Twice {n}."
-es = "El doble de {n}."
+en = "Twice {n}.{shown}"
+es = "El doble de {n}.{shown}"
 [problem.hints]
 en = ["A.", "B.", "C."]
 es = ["A.", "B.", "C."]
 [problem.solution]
-en = ['Twice {n} is \\({n} + {n}\\).', 'That is \\(2 \\times {n} = {{}}\\), which is {{}}.']
-es = ['El doble de {n} es \\({n} + {n}\\).', 'Es \\(2 \\times {n} = {{}}\\), o sea {{}}.']
+en = ['Twice {n} is \\({n} + {n}\\).', 'The picture gives \\({{}}\\), which is {{}}.']
+es = ['El doble de {n} es \\({n} + {n}\\).', 'El dibujo da \\({{}}\\), o sea {{}}.']
 [problem.work]
 en = "Use the picture."
 es = "Usa el dibujo."
@@ -366,7 +477,12 @@ def hands_back(answer):
     """A check for a problem that is here only for its picture to be measured: it hands the answer back, marked as
     known, since the problem's few words do not state its numbers and the page would say to look again."""
     written = f"String(known({answer}))" if re.fullmatch(r"\d+", str(answer)) else f"known('{answer}')"
-    return f"""check = "return {written}.split(', ').join(', ');\""""
+    # An inequality is built, as a real check builds one: a check that types its sign is asked which way it points.
+    unequal = re.fullmatch(r"([a-z]) ([<>]=?) (\d+)", str(answer))
+    if unequal:
+        return f"""check = "return figure === undefined ? '' : Inequality(P('{unequal.group(1)}'), '{unequal.group(2)}', known({unequal.group(3)}));\""""
+    # It names the picture, as a check that reads its picture does: one that never looks at it is asked why.
+    return f"""check = "return figure === undefined ? '' : {written}.split(', ').join(', ');\""""
 
 
 def picture_pack():
@@ -374,7 +490,7 @@ def picture_pack():
     shown = pictures_in_the_guide()[1] + ['{ strip = [{ name = "Omar WWW", parts = [[4, "MMMM WWWW"], [9, "9 white"]], total = "MMMM WWWW mmmm" }] }',
                                           '{ shape = [[0, 0], [6, 0], [6, 4], [0, 4]], sides = ["MMMM WWWW mm", "WWWW MMMM mm", "MMMM WWWW mm", "WWWW MMMM mm"] }',
                                           '{ line = [0, 1], points = [[0, "WWWW MMMM mm"], [1, "MMMM WWWW mm"]], hops = [[0, 1, "MMMM WWWW mm"]] }']
-    pack = PICTURE_PACK + "".join(PICTURE_PROBLEM.format(n=n, figure=figure, answer=2 * n, form=("direct", "missing", "compare")[n % 3])
+    pack = PICTURE_PACK + "".join(PICTURE_PROBLEM.format(n=n, figure=figure, answer=2 * n, form=("direct", "missing", "compare")[n % 3], shown="")
                                   for n, figure in enumerate(shown, 1))
     # A picture the child answers on comes with the answer that finishes it: the key circles, joins or draws it.
     # Its check here only has to hand that answer back, since these problems are for measuring the pictures.
@@ -382,23 +498,29 @@ def picture_pack():
     for n, figure in enumerate(shown, 1):
         answer = answer_in_the_guide(pictures_in_the_guide()[0], figure)
         if answer is not None:
-            pack = pack.replace(f'answer = "{2 * n}"\ncheck = "return {n} * 2;"\nfigure = {figure}\n',
+            pack = pack.replace(f'answer = "{2 * n}"\ncheck = "return figure === undefined ? 0 : {n} + {n};"\nfigure = {figure}\n',
                                 f'answer = "{answer}"\n{hands_back(answer)}\nfigure = {figure}\n')
     # The pictures the guide shows for a key, each on a problem that has none on its worksheet.
     finished = re.findall(r"^key_figure = (\{.*\})(?:\s+#.*)?$", pictures_in_the_guide()[0], re.M)
     from test_pack_file import answer_drawn_in
     for n, figure in enumerate(finished, len(shown) + 1):
-        problem = PICTURE_PROBLEM.format(n=n, figure=figure, answer=2 * n, form="direct").replace("figure = ", "key_figure = ", 1)
+        # A number the key's picture shows is one its problem states, or the checks would say that nothing checked it.
+        numbers = ", ".join(dict.fromkeys(re.findall(r"\d+(?:\.\d+)?", re.sub(r'"[^"]*[A-Za-z][^"]*"', "", figure))))
+        # An expression the key's picture is drawn from is one the problem states too, as a problem about it does.
+        stated = re.search(r'sign_chart = "([^"{}]+)"', figure)
+        problem = PICTURE_PROBLEM.format(n=n, figure=figure, answer=2 * n, form="direct",
+                                         shown=(f" ({numbers})" if numbers else "") + (f" \\\\({stated.group(1)}\\\\)" if stated else ""))
+        problem = problem.replace("figure = ", "key_figure = ", 1)
         # A picture the key draws from the answer, with "{}" where a number goes, takes an answer that fits it.
         answer = answer_drawn_in(figure)
         if answer is not None:
-            problem = problem.replace(f'answer = "{2 * n}"\ncheck = "return {n} * 2;"',
+            problem = problem.replace(f'answer = "{2 * n}"\ncheck = "return figure === undefined ? 0 : {n} + {n};"',
                                       f'answer = "{answer}"\n{hands_back(answer)}')
             assert f'answer = "{answer}"' in problem, problem
         pack += problem
     # One problem whose check reads its own picture: the answer is the number of objects drawn.
-    counted = PICTURE_PROBLEM.format(n=0, figure="{ objects = 7 }", answer=7, form="direct")
-    return pack + counted.replace('id = "p0"', 'id = "counted"').replace('check = "return 0 * 2;"', 'check = "return F(figure.objects);"') + OPEN_PROBLEM
+    counted = PICTURE_PROBLEM.format(n=0, figure="{ objects = 7 }", answer=7, form="direct", shown="")
+    return pack + counted.replace('id = "p0"', 'id = "counted"').replace('check = "return figure === undefined ? 0 : 0 + 0;"', 'check = "return F(figure.objects);"') + OPEN_PROBLEM
 
 
 def fenced(name, language, after=""):
@@ -597,6 +719,45 @@ def test_choosing_a_standard_lights_its_whole_chain_back_and_forward(server):
     assert re.search(r'class="gn[^"]*\bsel\b[^"]*" data-gnode="MA\.6\.AR\.3"', graph)
 
 
+OPEN_KEPT = """langs = ["en"]
+example = false
+
+[[problem]]
+id = "story"
+level = "practice"
+form = "direct"
+open = true
+given = { a = 3, b = 4 }
+check = 'keep("sum", given.a + given.b);'
+figure = { bond = ["?", "{given.a}", "{given.b}"] }
+key_figure = { bond = ["{kept.sum}", "{given.a}", "{given.b}"] }
+text = { en = "Make up a story for {given.a} + {given.b}, and finish the number bond." }
+look_for = { en = ["A story that puts {given.a} things and {given.b} things together, {kept.sum} in all."] }
+hints = { en = ["Who has some things?", "Who brings more?", "How many now?"] }
+work = { en = "Write the story under the bond." }
+"""
+
+
+def test_a_plan_page_draws_its_quick_checks_picture_with_the_numbers_it_states(server):
+    attributes, errors, dom = open_page(f"{server}/plan-rope.html")
+    assert errors == [] and attributes.get("checks") == "ok" and attributes.get("typeset") == "done", (errors, attributes)
+    quick = dom.split('id="kit-plan-quick"')[1].split("</section>")[0]
+    assert 'class="kit-quick"' in quick and "figure-strip" in quick, quick[:600]
+    assert "A rope is 3 m long. Cut it into 4 equal pieces." in printed(quick) and "3 m" in printed(quick)
+    answer = re.search(r'<p id="kit-plan-answer"[^>]*>(.*?)</p>', dom, re.S).group(1)
+    assert " m" in printed(answer), answer
+
+
+def test_an_open_problems_key_shows_what_its_check_kept(server):
+    attributes, errors, dom = open_page(f"{server}/open-kept.html#key")
+    assert errors == [] and attributes.get("checks") == "ok", (errors, attributes)
+    key = dom.split('id="kit-key"')[1].split('id="kit-panel-checks"')[0]
+    assert "figure-bond" in key and ">7<" in key.split("figure-bond")[1].split("</svg>")[0], key[:800]
+    assert "7 in all" in printed(key)
+    checks = dom.split('id="kit-checks"')[1].split("</ul>")[0]
+    assert "open: no answer to check, the teacher reads the response" in checks and "Look again" not in checks
+
+
 PLANS = ["plan-guide"] + [f"plan-{plan.parent.name}" for plan in sorted((ROOT / "samples").glob("*/plan.toml"))]
 
 
@@ -608,6 +769,151 @@ def test_a_plan_page_works_out_its_quick_check_and_typesets_its_math(server, nam
     assert not errors, errors
     answer = re.search(r'<p id="kit-plan-answer"[^>]*>(.*?)</p>', dom, re.S)
     assert answer and "hidden" not in re.search(r'<p id="kit-plan-answer"[^>]*>', dom).group(0)
+
+
+def test_a_plan_page_typesets_the_answer_of_its_quick_check(server):
+    # The answer is put on the page once it is confirmed, and the page says its math is done only after it is set.
+    for name, source, plain in (("plan-root", r"2\sqrt{3}", "2√3"), ("plan-guide", r"\frac{11}{12}", "11/12")):
+        attributes, errors, dom = open_page(f"{server}/{name}.html")
+        assert errors == [] and attributes.get("checks") == "ok" and attributes.get("typeset") == "done", (name, errors, attributes)
+        answer = re.search(r'<span id="kit-plan-answer-value">(.*?)</span></p>', dom, re.S).group(1)
+        found = re.fullmatch(r'<span class="tex done" data-tex="([^"]*)">(<svg.*</svg>)</span>', answer, re.S)
+        assert found and html.unescape(found.group(1)) == source, (name, answer[:300])
+        assert f'aria-label="{plain}"' in found.group(2) and "\\" not in printed(answer) and "merror" not in answer, (name, answer[:300])
+
+
+def test_answers_are_printed_the_way_their_pack_states_them_wherever_the_page_runs_its_checks(server):
+    for path, how in (("own/forms.html", "native"), ("forms.html", "sval")):
+        attributes, errors, dom = open_page(f"{server}/{path}#key")
+        assert errors == [], (path, errors)
+        assert attributes.get("checked-with") == how and attributes.get("checks") == "ok" and attributes.get("typeset") == "done", (path, attributes)
+        checks = dom.split('id="kit-checks"')[1].split("</ul>")[0]
+        assert checks.count('<li class="ok">') == 15 and "Look again" not in checks, (path, checks[:1500])
+        key = dom.split('id="kit-key"')[1].split('id="kit-panel-checks"')[0]
+        text = printed(key)
+        said = [answer.strip() for answer in re.findall(r"Answer: (.*?)(?=The gap gives|Hint 1)", text)]
+        # Each answer as its pack writes it: the zero a rounded number ends in, commas, the sign of the money and
+        # whether it has cents, a degree sign, a list item by item, a unit that agrees and a long decimal.
+        for answer in ("4.0", "$1,628.89", "$35", "$0.129", "€230.30", "47¢", "72°", "$1.25, $2.50", "1 hour", "7 games", "0.0000000000004"):
+            assert answer in said, path + ": " + answer + " is not among " + " | ".join(said)
+        typeset = [html.unescape(source) for source in re.findall(r'data-tex="([^"]*)"', key)]
+        # A fraction not in lowest terms is typeset as written, and so is what its gap gives.
+        for answer in (r"\frac{9}{12}", r"\frac{3}{12}", r"2\frac{6}{10}", r"\frac{1}{2}, \frac{3}{4}"):
+            assert answer in typeset, (path, answer, typeset)
+        for gap in ("The gap gives: 3.9", "The gap gives: $30", "The gap gives: 144 hours"):
+            assert gap in text, (path, gap)
+        assert "merror" not in key and "data-mjx-error" not in key and "{}" not in text, path
+        # A line break in a problem's words is kept on the sheet.
+        sheet = dom.split('id="kit-worksheet"')[1].split('id="kit-panel-key"')[0]
+        assert "Plan A: $21 to join, then $5 a game.<br>Plan B: $8 a game.<br><br>After how many games" in sheet, path
+        # Beside the blank, a unit by count is the word for many.
+        assert ">hours<" in sheet and ">hour<" not in sheet and ">games<" in sheet, path
+        # The worked example's last step takes its checked answer, a fraction left as the example writes it.
+        assert r"\frac{6}{8}" in [html.unescape(source) for source in re.findall(r'data-tex="([^"]*)"', sheet)] and "{}" not in printed(sheet), path
+
+
+def test_a_problem_with_more_than_one_answer_is_confirmed_and_printed_wherever_the_page_runs_its_checks(server):
+    for path, how in (("own/several.html", "native"), ("several.html", "sval")):
+        attributes, errors, dom = open_page(f"{server}/{path}#key")
+        assert errors == [], (path, errors)
+        assert attributes.get("checked-with") == how and attributes.get("checks") == "ok" and attributes.get("typeset") == "done", (path, attributes)
+        checks = dom.split('id="kit-checks"')[1].split("</ul>")[0]
+        # Two examples, six answers of problems, two parts with an answer and one part that is open.
+        assert checks.count('<li class="ok">') == 11 and "Look again" not in checks, (path, checks[:1500])
+        listed = printed(checks)
+        for line in ("example2 confirmed", "greatest · compare confirmed; the gap gives 5/12; 7/10", "multiples · cases confirmed; the gap gives 18, 26, 42, 54, 64",
+                     "garden.a · direct confirmed; the gap gives 13", "garden.b · direct confirmed", "garden.c · direct open: no answer to check", "split · backwards confirmed; the gap gives 12, 12"):
+            assert line in listed, (path, line, listed)
+        key = dom.split('id="kit-key"')[1].split('id="kit-panel-checks"')[0]
+        text = re.sub(r"\s+", " ", printed(key))
+        typeset = [html.unescape(source) for source in re.findall(r'data-tex="([^"]*)"', key)]
+        # The list at the top: a letter for a choice, every letter that fits, an example, what is accepted, and each part.
+        glance = text.split("Answers at a glance")[1].split("Practice")[0]
+        for said in ("1B ", "2A, C, D 18, 42, 54", "342 chairs", "4for example ", "5about 900 cans (accept 850 to 950)", "6(a) 26 m (b) 40 m²", "79, 15"):
+            assert said in glance, (path, said, glance)
+        # Choices: the letter of the answer, the letter each known mistake leads to with the words for the mistake,
+        # and the right ones filled in on the key.
+        for said in ("The gap gives: A picks the greatest bottom number", "The gap gives: C picks the greatest top number", "Answer: A, C, D 18, 42, 54",
+                     "The gap gives: A, B, C, D, E 18, 26, 42, 54, 64 circles every even number"):
+            assert said in text, (path, said)
+        assert key.count('<li class="right">') == 4 and r"\frac{3}{4}" in typeset and r"\frac{5}{12}" in typeset, path
+        # An answer with an explanation to read, answers that vary, and an answer that is about right.
+        assert "Answer: 42 chairsThe gap gives: 13 chairsWhat to look forSays the chairs are in 6 equal groups of 7." in text, path
+        assert text.count("A program checked the answer, not the explanation.") == 1 and "Answers vary. For example:" in text, path
+        assert "Answer: about 900 cans (accept 850 to 950)The gap gives: 700 cans" in text, path
+        # Parts: each with its answer, what its gap gives or what to look for, and one solution that states each answer.
+        assert ("(a)How long is the fence that goes all the way round it?Answer: 26 mThe gap gives: 13 m(b)What is its area?Answer: 40 m²(c)A second garden") in text, path
+        assert "No program can check this one." in text and "The fence is 2 × (8 + 5) = 26 m.The area is 8 × 5 = 40 m²." in text, path
+        # The key's pictures hold the answer of each part, and each thing of a list answer, in its own place.
+        assert "fence (m)26area (m²)40" in text and "24915Answer: 9, 15" in text and "Half of 18 is 9.The other is 9 + 6 = 15." in text, path
+        assert "merror" not in key and "data-mjx-error" not in key and "{}" not in text and "{answer." not in text, path
+        sheet = dom.split('id="kit-worksheet"')[1].split('id="kit-panel-key"')[0]
+        words = re.sub(r"\s+", " ", printed(sheet))
+        # Two worked examples, the first solved two ways side by side, and the second stating both things of its answer.
+        assert sheet.count('<section class="example">') == 2 and sheet.count('<div class="method">') == 2, path
+        assert "Partial products15 × 10 = 15015 × 4 = 60150 + 60 = 210" in words and "Double and halve" in words and "30 × 7 = 210" in words, (path, words[:900])
+        assert "So 23 boxes are filled and 4 pencils are left over." in words, path
+        # The sheet prints choices to circle and letters its parts, and gives nothing away.
+        assert sheet.count('<ol class="options">') == 2 and '<li class="right">' not in sheet, path
+        assert [found for found in re.findall(r'<span class="part">\((.)\)</span>', sheet)] == ["a", "b", "c"], path
+        assert "{}" not in words and "{answer." not in words, path
+
+
+def test_answers_that_are_words_are_confirmed_and_printed_in_each_language_wherever_the_checks_run(server):
+    for folder, how in (("own/", "native"), ("", "sval")):
+        attributes, errors, dom = open_page(f"{server}/{folder}several_es.html#key")
+        assert errors == [], (folder, errors)
+        assert attributes.get("checked-with") == how and attributes.get("checks") == "ok" and attributes.get("typeset") == "done", (folder, attributes)
+        checks = dom.split('id="kit-checks"')[1].split("</ul>")[0]
+        assert checks.count('<li class="ok">') == 5 and "day · direct confirmed; the gap gives Thursday / jueves" in printed(checks), (folder, printed(checks))
+        key = dom.split('id="kit-key"')[1].split('id="kit-panel-checks"')[0]
+        text = re.sub(r"\s+", " ", printed(key))
+        # The answer, what the gap gives and the last step of the solution, each in its own language.
+        for said in ("Answer: FridayRespuesta: viernes", "The gap gives: ThursdayEl error da: jueves", "Count on from Monday: it will be Friday.", "Cuenta a partir del lunes: será viernes.",
+                     "4 days are left.", "Quedan 4 días.", "Aeven / parBodd / impar", "Answer: B oddRespuesta: B impar", "Answer: yesRespuesta: sí", "Así que la respuesta es sí.",
+                     "Answer: 36 pencilsRespuesta: 36 lápices", "The gap gives: 15 pencilsEl error da: 15 lápices",
+                     "A program checked the answer, not the explanation. Read the student's thinking.Un programa revisó la respuesta, no la explicación."):
+            assert said in text, (folder, said, text[:2500])
+        glance = text.split("Respuestas de un vistazo")[1].split("Practice")[0]
+        assert "1Friday / viernes" in glance and "2B odd / impar" in glance and "3yes / sí" in glance, (folder, glance)
+        assert key.count('<li class="right">') == 1 and "{}" not in text, folder
+        sheet = dom.split('id="kit-worksheet"')[1].split('id="kit-panel-key"')[0]
+        words = re.sub(r"\s+", " ", printed(sheet))
+        # The worked example's answer is in each language too, and so is the day each problem gives.
+        assert "It will be Thursday." in words and "Será jueves." in words and "{}" not in words, (folder, words[:900])
+        assert "Today is Tuesday." in words and "Hoy es martes." in words and "Today is Monday." in words and "Hoy es lunes." in words, (folder, words[:900])
+        assert "{given." not in words and "{given." not in text and "[object" not in words + text, folder
+
+
+def test_a_language_that_writes_its_numbers_another_way_is_read_and_printed_that_way_wherever_the_checks_run(server):
+    for folder, how in (("own/", "native"), ("", "sval")):
+        attributes, errors, dom = open_page(f"{server}/{folder}numbers_es.html#key")
+        assert errors == [], (folder, errors)
+        assert attributes.get("checked-with") == how and attributes.get("checks") == "ok" and attributes.get("typeset") == "done", (folder, attributes)
+        assert dom.split('id="kit-checks"')[1].split("</ul>")[0].count('<li class="ok">') == 5, folder
+        key = dom.split('id="kit-key"')[1].split('id="kit-panel-checks"')[0]
+        text = printed(key)
+        said = [answer.strip() for answer in re.findall(r"Respuesta: (.*?)(?=La brecha|El error|Pista 1)", text)]
+        for answer in ("12.500 pasos", "3,75 €", "1,25; 3,75", "2,5"):
+            assert answer in said, folder + ": " + answer + " is not among " + " | ".join(said)
+        # What the gap gives is written the same way, and so are the numbers on the picture and in math.
+        assert "2.505 pasos" in text and "2,505" not in text, folder
+        ticks = re.findall(r"<text[^>]*>([^<]*)</text>", key.split('class="figure figure-line"')[1].split("</svg>")[0])
+        assert ticks[:5] == ["0", "0,5", "1", "1,5", "2"], (folder, ticks)
+        assert any(source == r"2{,}50 \times 1{,}5 = 3{,}75" for source in (html.unescape(found) for found in re.findall(r'data-tex="([^"]*)"', key))), folder
+
+        attributes, errors, dom = open_page(f"{server}/{folder}numbers_ar.html#key")
+        assert errors == [], (folder, errors)
+        assert attributes.get("checked-with") == how and attributes.get("checks") == "ok" and attributes.get("typeset") == "done", (folder, attributes)
+        assert dom.split('id="kit-checks"')[1].split("</ul>")[0].count('<li class="ok">') == 5, folder
+        key = dom.split('id="kit-key"')[1].split('id="kit-panel-checks"')[0]
+        # The sheet runs from right to left, and its numbers, the numbers of its problems included, are in its digits.
+        assert re.search(r'<article class="kit-sheet[^"]*" data-kind="key" dir="rtl"', key), folder
+        assert '<span class="num">١</span>' in key and '<span class="num">٤</span>' in key and '<span class="num">1</span>' not in key, folder
+        text = printed(key)
+        for answer in ("١٢ مقعدًا", "١٠ دنانير", "٧٫٥", "١٬٥٠٠"):
+            assert answer in text, (folder, answer)
+        assert "@counter-style kit-digits-ar" in key, folder
 
 
 def test_a_pack_with_no_lesson_opens_on_its_worksheet_with_every_answer_confirmed(server):
@@ -961,6 +1267,286 @@ def test_checks_written_the_plain_way_are_confirmed_with_nothing_to_look_at_wher
         assert "check uses 3, 5, which the problem does not state" in dom.split('id="kit-checks"')[1].split("</ul>")[0], folder
 
 
+def test_problems_tied_to_their_picture_and_their_givens_are_confirmed_wherever_the_page_runs_its_checks(server):
+    for path, how in (("own/ties.html", "native"), ("ties.html", "sval")):
+        attributes, errors, dom = open_page(f"{server}/{path}#key")
+        assert errors == [], (path, errors)
+        assert attributes.get("checked-with") == how and attributes.get("checks") == "ok" and attributes.get("typeset") == "done", (path, attributes)
+        checks = dom.split('id="kit-checks"')[1].split("</ul>")[0]
+        assert checks.count('<li class="ok">') == 9 and "Look again" not in checks, (path, printed(checks)[:1500])
+        key = dom.split('id="kit-key"')[1].split('id="kit-panel-checks"')[0]
+        assert "kit-look" not in key and "merror" not in key and "data-mjx-error" not in key, path
+        typeset = [html.unescape(source) for source in re.findall(r'data-tex="([^"]*)"', key)]
+        # An expression and a statement of logic given once print as math, and the answers worked from them.
+        for math in ("3(2x - 4) + 5x", "11x - 12", r"(p \land q) \to p", "x > 3", "(1, 3)", "y = 2x + 1"):
+            assert math in typeset, (path, math, typeset)
+        text = re.sub(r"\s+", " ", printed(key))
+        # The number given to be left out is printed in the words, and what using it gives is named.
+        assert "3 of the shirts in the shop are blue." in text and "The gap gives: $43.00" in text and "Answer: 28 cm²" in text, (path, text[:2500])
+        assert "Respuesta: sí" in text and "Answer: 70, 84" in text, (path, text[:2500])
+        # The key draws the ray, the two lines through the point and the box plot.
+        assert key.count("<svg") >= 5, (path, key.count("<svg"))
+
+
+def test_graphs_drawn_from_the_math_are_read_and_drawn_wherever_the_page_runs_its_checks(server):
+    for path, how in (("own/graphs.html", "native"), ("graphs.html", "sval")):
+        attributes, errors, dom = open_page(f"{server}/{path}#key")
+        assert errors == [], (path, errors)
+        assert attributes.get("checked-with") == how and attributes.get("checks") == "ok" and attributes.get("typeset") == "done", (path, attributes)
+        checks = dom.split('id="kit-checks"')[1].split("</ul>")[0]
+        assert checks.count('<li class="ok">') == 16 and "Look again" not in checks and "open: no answer to check" in checks, (path, printed(checks)[:1500])
+        key = dom.split('id="kit-key"')[1].split('id="kit-panel-checks"')[0]
+        assert "kit-look" not in key and "merror" not in key and "data-mjx-error" not in key, path
+        # Every kind of graph is drawn on the key, each as its own picture.
+        for kind in ("plane", "unit_circle", "normal_curve", "sign_chart", "line_graph", "bar_graph", "pick", "space"):
+            assert f'class="figure figure-{kind}"' in key, (path, kind)
+        # The key draws the line and the circle from the checked answers, and the curves are there to see.
+        assert key.count('<path class="graph"') >= 8, (path, key.count('<path class="graph"'))
+        text = re.sub(r"\s+", " ", printed(key))
+        # A rule in pieces and two inequalities are typeset as stated, and the key shades where the inequality holds.
+        typeset = [html.unescape(source) for source in re.findall(r'data-tex="([^"]*)"', key)]
+        for math in (r"\begin{cases} 2 - x & x \le 0 \\ x^2 - 1 & x > 0 \end{cases}", r"y \le 2x + 1", r"5x + 3y \le 60"):
+            assert math in typeset, (path, math, typeset)
+        assert key.count('<path class="region"') >= 3, (path, key.count('<path class="region"'))
+        # The point of the unit circle with its exact numbers, the share under the curve, and the signs the kit worked out.
+        assert "P (-√3/2, 1/2)" in text and "0.136" in text, (path, text[:3000])
+        assert key.count('<text class="sign"') == 3 and key.count('class="slab"') == 4 and 'class="slope"' in key, path
+        # The graph that is the answer is circled among the four to pick from.
+        assert 'class="ring"' in key, path
+    # The worksheet leaves the signs of the chart for the student, and shows the hollow dot where a piece ends.
+    attributes, errors, dom = open_page(f"{server}/own/graphs.html#worksheet")
+    sheet = dom.split('id="kit-worksheet"')[1].split('id="kit-key"')[0]
+    assert errors == [] and 'class="figure figure-sign_chart"' in sheet and '<text class="sign"' not in sheet, errors
+    assert 'class="point open"' in sheet and "P (-√3/2, 1/2)" not in re.sub(r"\s+", " ", printed(sheet))
+
+
+def test_diagrams_and_solids_are_built_from_their_measures_wherever_the_page_runs_its_checks(server):
+    for path, how in (("own/shapes.html", "native"), ("shapes.html", "sval")):
+        attributes, errors, dom = open_page(f"{server}/{path}#key")
+        assert errors == [], (path, errors)
+        assert attributes.get("checked-with") == how and attributes.get("checks") == "ok" and attributes.get("typeset") == "done", (path, attributes)
+        checks = dom.split('id="kit-checks"')[1].split("</ul>")[0]
+        assert checks.count('<li class="ok">') == 19 and "Look again" not in checks and "open: no answer to check" in checks, (path, printed(checks)[:1500])
+        key = dom.split('id="kit-key"')[1].split('id="kit-panel-checks"')[0]
+        assert "kit-look" not in key and "merror" not in key and "data-mjx-error" not in key, path
+        # Every kind of picture is drawn on the key, each as its own.
+        for kind in ("geometry", "box", "solid", "cubes", "net", "tiles", "plane"):
+            assert f'class="figure figure-{kind}"' in key, (path, kind)
+        # The diagrams carry their marks: the right angle where the tangent meets the radius, the one inside the box,
+        # and the arcs of a triangle's three angles.
+        assert key.count('<path class="corner"') == 2 and key.count('<path class="arc"') == 3, (path, key.count('<path class="corner"'), key.count('<path class="arc"'))
+        # Water in the tank and in the cone, the cubes the box is packed with, the cut through the pyramid and the eight slices.
+        assert key.count('class="water') == 4 and key.count('<line class="unit"') == 18, (path, key.count('class="water'), key.count('<line class="unit"'))
+        assert key.count('<polygon class="cut"') == 9 and key.count('<polygon class="plane"') == 2, (path, key.count('<polygon class="cut"'))
+        # The solid of five cubes shows four tops, and its view from above three squares. The two nets have six faces each.
+        assert key.count('<polygon class="iso-top"') == 4 and key.count('<rect class="iso-front"') == 3 and key.count('<rect class="net-face"') == 12, path
+        # The key sets the three tiles in their colours where the worksheet shows only the outline they make.
+        assert key.count('<polygon class="tile c-') == 3 and '<polygon class="tile bare"' not in key, path
+        # The cells about the three wells, and the region turned about the axis with its slice.
+        assert key.count('<polygon class="cell"') == 3 and key.count('<path class="region turned"') == 1 and key.count('<ellipse class="rim"') == 2 and key.count('<rect class="slab"') == 2, path
+        text = re.sub(r"\s+", " ", printed(key))
+        typeset = [html.unescape(source) for source in re.findall(r'data-tex="([^"]*)"', key)]
+        for math in (r"16 - \pi", r"84\pi", r"8\pi"):
+            assert math in typeset, (path, math, typeset)
+        for words in ("Answer: 65", "Answer: 3600", "Answer: hexagon", "Answer: no", "Answer: B", "The cut leaves a hexagon.", "4 layers hold 60 cubes."):
+            assert words in text, (path, words, text[:3000])
+    # The worksheet shows the outline of the tiles and not the tiles, and the edge the problem asks for as "?".
+    attributes, errors, dom = open_page(f"{server}/own/shapes.html#worksheet")
+    sheet = dom.split('id="kit-worksheet"')[1].split('id="kit-key"')[0]
+    assert errors == [] and sheet.count('<polygon class="tile bare"') == 1 and '<polygon class="tile c-' not in sheet, errors
+    assert 'class="figure figure-geometry"' in sheet and "Answer: 65" not in re.sub(r"\s+", " ", printed(sheet))
+
+
+def test_data_displays_are_drawn_from_their_data_wherever_the_page_runs_its_checks(server):
+    def drawn(page, kind):
+        # A picture can carry a class besides its kind: textured, where its colours carry textures too.
+        return re.findall(r'<svg class="figure figure-' + kind + r'[ "].*?</svg>', page, re.S)
+
+    for path, how in (("own/data.html", "native"), ("data.html", "sval")):
+        attributes, errors, dom = open_page(f"{server}/{path}#key")
+        assert errors == [], (path, errors)
+        assert attributes.get("checked-with") == how and attributes.get("checks") == "ok" and attributes.get("typeset") == "done", (path, attributes)
+        checks = dom.split('id="kit-checks"')[1].split("</ul>")[0]
+        assert checks.count('<li class="ok">') == 20 and "Look again" not in checks, (path, printed(checks)[:1500])
+        key = dom.split('id="kit-key"')[1].split('id="kit-panel-checks"')[0]
+        assert "kit-look" not in key and "merror" not in key and "data-mjx-error" not in key, path
+        # Every kind of display is drawn on the key, each as its own.
+        counts = {kind: len(drawn(key, kind)) for kind in ("bar_graph", "histogram", "box_plot", "line_plot", "stem_leaf", "gantt", "pictograph", "spinner", "circle_graph")}
+        assert counts == {"bar_graph": 3, "histogram": 3, "box_plot": 2, "line_plot": 2, "stem_leaf": 1, "gantt": 2, "pictograph": 1, "spinner": 2, "circle_graph": 1}, (path, counts)
+        assert key.count('<table class="figure figure-table">') == 2 and "figure-table dense" not in key, path
+        # The segmented bars stand one part on another, and a bar below 0 hangs from the line at 0.
+        stacked, below, chance = drawn(key, "bar_graph")
+        assert stacked.count('<rect class="column"') == 3 and stacked.count('<rect class="column second"') == 3, path
+        assert ">-5°C<" in below and ">4°C<" in below and ">3/8<" in chance, path
+        # The key draws the bar the worksheet leaves out, as tall as the answer.
+        assert [one.count('<rect class="column"') for one in drawn(key, "histogram")] == [5, 5, 3], path
+        # Two outliers beyond the whiskers, two box plots on one scale, a hundred dots, and two plots one over the other.
+        marked, beside = drawn(key, "box_plot")
+        assert marked.count('<circle class="outlier"') == 2 and beside.count('<rect class="column"') == 2 and beside.count('<line class="median"') == 2, path
+        two, runs = drawn(key, "line_plot")
+        assert two.count('<g transform="translate(0 ') == 2 and two.count('<path class="ex"') == 14 and runs.count('<circle class="dot"') == 100, path
+        # The key marks the jobs with no time to spare. Parts of a picture, and parts of a spinner of unequal sizes.
+        planned, given = drawn(key, "gantt")
+        assert planned.count('<rect class="column second"') == 4 and planned.count('<rect class="column"') == 1 and given.count('<rect class="column"') == 4, path
+        assert key.count('<svg class="portion"') == 3 and key.count('<svg class="portion" ') == len(re.findall(r'<svg class="portion"[^>]* overflow="hidden">', key)), path
+        unequal, ten = drawn(key, "spinner")
+        assert unequal.count('<path class="sector') == 3 and "A80 80 0 0 1 0 80 Z" in unequal and ten.count('<path class="sector') == 10, path
+        text = re.sub(r"\s+", " ", printed(key))
+        typeset = [html.unescape(source) for source in re.findall(r'data-tex="([^"]*)"', key)]
+        for math in (r"\frac{3}{5}", r"\frac{9}{50}", r"\frac{5}{36}"):
+            assert math in typeset, (path, math, typeset)
+        for words in ("Answer: 45", "Answer: 9", "Answer: 25", "Answer: 12", "Answer: 40", "Answer: 60", "Answer: 6", "Answer: 2", "Answer: 900", "3 | 8 = 38", "Rent 62.5%"):
+            assert words in text, (path, words, text[:3000])
+    # The worksheet leaves the bar for the student and does not mark the jobs, and it shows the worked example's plot.
+    attributes, errors, dom = open_page(f"{server}/own/data.html#worksheet")
+    sheet = dom.split('id="kit-worksheet"')[1].split('id="kit-key"')[0]
+    assert errors == [] and [one.count('<rect class="column"') for one in drawn(sheet, "histogram")] == [5, 4, 3], errors
+    assert all('<rect class="column second"' not in one for one in drawn(sheet, "gantt")) and len(drawn(sheet, "stem_leaf")) == 2
+    assert "3 | 4 = 34" in re.sub(r"\s+", " ", printed(sheet)) and "Answer: 12" not in re.sub(r"\s+", " ", printed(sheet))
+
+
+def test_diagrams_of_structure_are_set_out_from_what_a_check_reads_wherever_the_page_runs_its_checks(server):
+    def drawn(page, kind):
+        # A picture can carry a class besides its kind: textured, where its colours carry textures too.
+        return re.findall(r'<svg class="figure figure-' + kind + r'[ "].*?</svg>', page, re.S)
+
+    kinds = ("tree", "venn", "network", "chips", "algebra_tiles", "match", "factor_tree", "mapping", "machine", "circuit", "number_pyramid", "pascal")
+    for path, how in (("own/structure.html", "native"), ("structure.html", "sval")):
+        attributes, errors, dom = open_page(f"{server}/{path}#key")
+        assert errors == [], (path, errors)
+        assert attributes.get("checked-with") == how and attributes.get("checks") == "ok" and attributes.get("typeset") == "done", (path, attributes)
+        checks = dom.split('id="kit-checks"')[1].split("</ul>")[0]
+        assert checks.count('<li class="ok">') == 16 and "Look again" not in checks, (path, printed(checks)[:1500])
+        key = dom.split('id="kit-key"')[1].split('id="kit-panel-checks"')[0]
+        assert "kit-look" not in key and "merror" not in key and "data-mjx-error" not in key, path
+        # Every kind of diagram is drawn on the key, each as its own.
+        counts = {kind: len(drawn(key, kind)) for kind in kinds}
+        assert counts == {"tree": 1, "venn": 2, "network": 3, "chips": 1, "algebra_tiles": 1, "match": 1, "factor_tree": 1, "mapping": 1, "machine": 1, "circuit": 1,
+                          "number_pyramid": 1, "pascal": 1}, (path, counts)
+        # The chance of each whole way through the tree stands at its end, multiplied out by the page.
+        tree = drawn(key, "tree")[0]
+        assert tree.count('<line class="road"') == 6 and tree.count('<line class="dashed"') == 4 and tree.count('<line class="bar"') == 10, path
+        # The answer stands outside the two sets, and the parts a statement names are shaded in the three.
+        two, three = drawn(key, "venn")
+        assert two.count('<circle class="ring-set"') == 2 and re.search(r'<text class="checked"[^>]*>7</text>', two) and 'class="venn-on"' not in two, path
+        assert three.count('<circle class="ring-set"') == 3 and three.count('<path class="venn-on"') == 3, path
+        # The page finds the shortest tree, the shortest way and the jobs with no time to spare, and draws them heavy.
+        tree_of, way, jobs = drawn(key, "network")
+        assert [tree_of.count('<line class="heavy"'), tree_of.count('<line class="road"')] == [5, 4] and tree_of.count('<circle class="bond"') == 6, path
+        assert [way.count('<line class="heavy"'), way.count('<line class="road"')] == [3, 6], path
+        assert jobs.count('<rect class="bond critical"') == 4 and jobs.count('<rect class="bond"') == 3 and jobs.count('<polygon class="heavy-head"') == 3, path
+        # Zero pairs ringed, the tiles of the product inside its rectangle, and a line from each thing to its match.
+        assert drawn(key, "chips")[0].count('<rect class="ring"') == 4 and drawn(key, "chips")[0].count('<circle class="chip minus"') == 6, path
+        tiles = drawn(key, "algebra_tiles")[0]
+        assert [tiles.count('<rect class="atile t-square"'), tiles.count('<rect class="atile t-strip"'), tiles.count('<rect class="atile t-one"')] == [1, 7, 11], path
+        assert drawn(key, "match")[0].count('<line class="join"') == 3, path
+        # The whole factor tree, the number that went into the machine, the output of the circuit, the bricks and
+        # the number of Pascal's triangle.
+        assert drawn(key, "factor_tree")[0].count('<circle class="bond"') == 4 and 'class="blank"' not in drawn(key, "factor_tree")[0], path
+        assert drawn(key, "mapping")[0].count('<polygon class="arrow"') == 3, path
+        assert re.search(r'<text class="checked"[^>]*>4</text>', drawn(key, "machine")[0]), path
+        circuit = drawn(key, "circuit")[0]
+        assert circuit.count('<path class="gate"') == 2 and circuit.count('<text class="gate-name"') == 2 and re.search(r'<text class="checked"[^>]*>1</text>', circuit), path
+        assert drawn(key, "number_pyramid")[0].count('<rect class="brick on"') == 3 and ">17<" in drawn(key, "number_pyramid")[0], path
+        assert drawn(key, "pascal")[0].count('<rect class="brick on"') == 1 and 'class="blank"' not in drawn(key, "pascal")[0], path
+        text = re.sub(r"\s+", " ", printed(key))
+        typeset = [html.unescape(source) for source in re.findall(r'data-tex="([^"]*)"', key)]
+        for math in (r"\frac{3}{5}", "x^2 + 5x + 6", r"2^2 \times  3 \times  7"):
+            assert math in typeset, (path, math, typeset)
+        for words in ("Answer: 7", "Answer: 25", "Answer: 33", "Answer: 20", "Answer: -2", "Answer: no", "Answer: 4", "Answer: 1", "Answer: 17", "Answer: 10", "Answer: 13"):
+            assert words in text, (path, words, text[:3000])
+    # The worksheet leaves for the student what the key fills in: no heavy roads, no ringed pairs, an empty
+    # rectangle, no lines between the columns, an empty factor tree, boxes for the answers and empty bricks.
+    attributes, errors, dom = open_page(f"{server}/own/structure.html#worksheet")
+    sheet = dom.split('id="kit-worksheet"')[1].split('id="kit-key"')[0]
+    assert errors == [] and {kind: len(drawn(sheet, kind)) for kind in kinds} == {"tree": 2, "venn": 2, "network": 3, "chips": 1, "algebra_tiles": 1, "match": 1,
+                                                                                 "factor_tree": 1, "mapping": 1, "machine": 1, "circuit": 1, "number_pyramid": 1, "pascal": 1}, errors
+    assert all('class="heavy"' not in one and "critical" not in one for one in drawn(sheet, "network")) and all('class="dashed"' not in one for one in drawn(sheet, "tree"))
+    assert 'class="ring"' not in drawn(sheet, "chips")[0] and 'class="join"' not in drawn(sheet, "match")[0]
+    tiles = drawn(sheet, "algebra_tiles")[0]
+    assert 'class="atile t-square"' not in tiles and tiles.count('<rect class="atile t-strip"') == 2 and tiles.count('<rect class="blank"') == 1
+    assert drawn(sheet, "factor_tree")[0].count('class="blank"') == 6 and drawn(sheet, "number_pyramid")[0].count('<rect class="brick on"') == 0
+    assert all(one.count('<rect class="blank"') == 1 for one in (drawn(sheet, "machine")[0], drawn(sheet, "circuit")[0], drawn(sheet, "pascal")[0]))
+    assert 'class="checked"' not in sheet and "Answer: 17" not in re.sub(r"\s+", " ", printed(sheet))
+
+
+def test_what_a_device_once_did_its_own_way_comes_out_the_same_wherever_the_page_runs_its_checks(server):
+    # A worker that runs code, a worker that interprets, and the page itself where a viewer has no workers, with
+    # code and without: logarithms, a sine, random numbers from a seed, dates, a sorted list, a long count and a
+    # function that calls itself 100 deep, which is as deep as the interpreter is asked to go.
+    said = {}
+    for path, how in (("own/everywhere.html", "native"), ("everywhere.html", "sval"), ("own/no-worker.html", "page"), ("no-worker.html", "page-sval")):
+        attributes, errors, dom = open_page(f"{server}/{path}#key")
+        assert errors == [], (path, errors)
+        assert attributes.get("checked-with") == how and attributes.get("checks") == "ok" and attributes.get("typeset") == "done", (path, attributes)
+        checks = dom.split('id="kit-checks"')[1].split("</ul>")[0]
+        assert checks.count('<li class="ok">') == 8 and "Look again" not in checks, (path, printed(checks)[:1500])
+        key = dom.split('id="kit-key"')[1].split('id="kit-panel-checks"')[0]
+        text = re.sub(r"\s+", " ", printed(key))
+        for words in ("Half of 9900 is 4950 cans.", "After 9 hours the colony is 512 times as large", "it is 1024 times as large: 10 hours.", "5 times the sine of 50°: 3.83 m.",
+                      "the first spin lands on 1 and the last on 6.", "Of the 30 spins, 4 land on 6.", "That is 121 days.",
+                      "the times start at 55", "The middle one is 59 seconds.", "3000 - 1400 = 1600 stay.", "Answer: 3.83 m", "Answer: 121 days"):
+            assert words in text, (path, words, text[:3000])
+        said[how] = (printed(checks), text)
+    assert len(set(said.values())) == 1, "the four places print one key and one list of checks"
+
+
+def test_a_check_that_never_ends_is_stopped_and_named_and_the_problems_around_it_are_still_checked(server):
+    # Where the device runs the check, the page gives each problem 5 seconds and then a new worker checks the rest.
+    # The interpreter counts the check's turns, so there it is stopped by the count, the same on any device.
+    for path, how, why in (("own/stuck.html", "native", "Its checks were stopped after 5 seconds: one of them may never end. The other problems were still checked."),
+                           ("stuck.html", "sval", "check could not be used. It takes more than 1,000,000 turns of its loops and calls.")):
+        attributes, errors, dom = open_page(f"{server}/{path}#checks")
+        assert errors == [], (path, errors)
+        assert attributes.get("checked-with") == how and attributes.get("checks") == "failed", (path, attributes)
+        checks = dom.split('id="kit-checks"')[1].split("</ul>")[0]
+        assert checks.count('<li class="ok">') == 7 and checks.count('<li class="bad">') == 1, (path, printed(checks)[:1500])
+        assert re.search(r'<li class="bad"><b>p5</b>[^<]*' + re.escape(why), checks), (path, printed(checks)[:1500])
+        # The problems after the one that was stopped are confirmed, with what their checks kept.
+        assert re.search(r'<li class="ok"><b>p6</b>[^<]*confirmed', checks) and re.search(r'<li class="ok"><b>p7</b>[^<]*confirmed', checks) and re.search(r'<li class="ok"><b>p4</b>[^<]*confirmed; takes as known: 86400000', checks), path
+
+
+def test_where_nothing_may_run_a_check_the_answers_are_unchecked_and_not_called_wrong(server):
+    attributes, errors, dom = open_page(f"{server}/nothing.html#checks")
+    assert errors == [], errors
+    assert attributes.get("checks") == "unchecked" and attributes.get("checked-with") == "error", attributes
+    panel = dom.split('id="kit-panel-checks"')[1]
+    told = "The answers could not be checked in this viewer, so the key is hidden."
+    assert told in printed(panel) and "could not be confirmed" not in printed(panel), printed(panel)[:800]
+    checks = dom.split('id="kit-checks"')[1].split("</ul>")[0]
+    assert '<li class="bad">This viewer does not let a page run code, so the answers could not be checked here. Open the file in a browser.</li>' in checks, checks[:800]
+    # The worksheet has no answers on it, so it is still shown, with the same words; the key is what is hidden.
+    sheet = printed(dom.split('id="kit-worksheet"')[1].split('id="kit-panel-key"')[0])
+    assert "A ladder 5 m long leans on a wall" in sheet and told in sheet, sheet[:800]
+    key = printed(dom.split('id="kit-key"')[1].split('id="kit-panel-checks"')[0])
+    assert told in key and "3.83" not in key, key[:800]
+    # A lesson plan's quick check, the same.
+    attributes, errors, dom = open_page(f"{server}/plan-nothing.html")
+    assert attributes.get("checks") == "unchecked", attributes
+    assert "could not be checked" in printed(dom), "the plan says so"
+
+
+def test_a_page_with_no_network_still_checks_its_answers_and_says_its_math_could_not_be_drawn(server):
+    # The page carries the interpreter, so the answers are checked with nothing downloaded.
+    attributes, errors, dom = open_page(f"{server}/shut/everywhere.html#key")
+    assert all("Refused to load" in e for e in errors), errors
+    assert attributes.get("checked-with") == "sval" and attributes.get("checks") == "ok", attributes
+    assert "Of the 30 spins, 4 land on 6." in printed(dom.split('id="kit-key"')[1].split('id="kit-panel-checks"')[0])
+    assert "could not be drawn" not in printed(dom), "a sheet with no math on it has nothing to say about math"
+    # A sheet with math: the typesetter is not there, and the page says so in place of saying its math is done.
+    attributes, errors, dom = open_page(f"{server}/shut/ties.html#key")
+    assert all("Refused to load" in e for e in errors), errors
+    assert attributes.get("checked-with") == "sval" and attributes.get("checks") == "ok" and attributes.get("typeset") == "unavailable", attributes
+    for box in ("kit-worksheet", "kit-key"):
+        sheet = dom.split(f'id="{box}"')[1].split('id="kit-panel-')[0]
+        assert sheet.count('class="kit-sheet-note kit-bad kit-no-math"') == 1, box
+        # Its math is there as it was written, and none of it is marked as drawn.
+        assert "The math on this page could not be drawn" in printed(sheet) and 'class="tex"' in sheet and not re.search(r'class="tex[^"]*\bdone\b', sheet), box
+    attributes, errors, dom = open_page(f"{server}/shut/plan-guide.html")
+    assert attributes.get("checks") == "ok" and attributes.get("typeset") == "unavailable", attributes
+    assert len(re.findall(r'<p class="[^"]*kit-no-math">', re.sub(r"<script.*?</script>", "", dom, flags=re.S))) == 1 and "could not be drawn" in printed(dom)
+
+
 def test_answers_with_a_structure_are_confirmed_and_printed_wherever_the_page_runs_its_checks(server):
     # A point, a set, an inequality, an equation, a time, a matrix and the rest: each check builds the answer as what
     # it is, and the same answers come out where the page runs the checks itself and where the interpreter does.
@@ -1069,3 +1655,100 @@ def test_a_pack_with_no_worksheet_opens_on_its_activity_card_and_draws_its_pages
     # A standard from outside Florida's benchmarks is named at the foot of each page.
     assert pages.count('<footer class="foot"><span>V.A.3</span>') == 2
     assert re.search(r'<div id="kit-worksheet"[^>]*></div>', dom), "nothing is drawn where a worksheet would be"
+
+
+def test_tools_money_time_and_parts_of_a_whole_are_set_out_from_what_a_check_reads_wherever_the_page_runs_its_checks(server):
+    def drawn(page, kind):
+        return re.findall(r'<svg class="figure figure-' + kind + r'[ "].*?</svg>', page, re.S)
+
+    kinds = ("line", "clock", "money", "span", "shaded", "fraction_wall", "area_model", "thermometer", "beaker", "dial", "balance", "calendar", "growing", "dice", "path")
+    every = {"line": 2, "clock": 1, "money": 2, "span": 1, "shaded": 1, "fraction_wall": 1, "area_model": 4, "thermometer": 1, "beaker": 1, "dial": 1, "balance": 1,
+             "calendar": 1, "growing": 1, "dice": 1, "path": 1}
+    for path, how in (("own/tools.html", "native"), ("tools.html", "sval")):
+        attributes, errors, dom = open_page(f"{server}/{path}#key")
+        assert errors == [], (path, errors)
+        assert attributes.get("checked-with") == how and attributes.get("checks") == "ok" and attributes.get("typeset") == "done", (path, attributes)
+        checks = dom.split('id="kit-checks"')[1].split("</ul>")[0]
+        assert checks.count('<li class="ok">') == 21 and "Look again" not in checks, (path, printed(checks)[:1500])
+        key = dom.split('id="kit-key"')[1].split('id="kit-panel-checks"')[0]
+        assert "kit-look" not in key and "merror" not in key, path
+        assert {kind: len(drawn(key, kind)) for kind in kinds} == every, (path, {kind: len(drawn(key, kind)) for kind in kinds})
+        # The key fills in what the worksheet leaves: the box of the double line, the cells of the area models, the
+        # lattice's digits and the numbers left out of the path.
+        double = drawn(key, "line")[1]
+        assert re.search(r'<text class="checked"[^>]*>5</text>', double), path
+        models = drawn(key, "area_model")
+        assert all(re.search(r'<text class="checked"[^>]*>' + cell + "</text>", models[0]) for cell in ("200", "30", "80", "12")), path
+        assert re.search(r'<text class="checked"[^>]*>x²</text>', models[1]) and models[2].count('<line class="hatch"') > 4 and '<rect class="am-ring"' in models[2], path
+        assert len(re.findall(r'<text class="checked"', models[3])) == 6 * 2 + 5, path
+        assert len(re.findall(r'<text class="checked"[^>]*>1[67]</text>', drawn(key, "path")[0])) == 2, path
+        # Coins with no value on them, and the pound's coins with seven sides; 37 of 100 squares; the ringed day.
+        bare, pounds = drawn(key, "money")
+        assert "¢" not in bare and bare.count('<circle class="coin') == 4 and pounds.count('<polygon class="coin') == 3, path
+        assert drawn(key, "shaded")[0].count('<rect class="part on"') == 37 and drawn(key, "calendar")[0].count('<circle class="day-ring"') == 1, path
+        text = re.sub(r"\s+", " ", printed(key))
+        for words in ("Answer: 95", "Answer: 19:15", "Answer: 41", "Answer: 176", "Answer: 0.37", "Answer: 322", "Answer: 17,208", "Answer: Friday", "Answer: 13", "Answer: 17, 16"):
+            assert words in text, (path, words, text[:3000])
+    # The worksheet leaves the cells, the box and the numbers of the path empty for the student.
+    attributes, errors, dom = open_page(f"{server}/own/tools.html#worksheet")
+    sheet = dom.split('id="kit-worksheet"')[1].split('id="kit-key"')[0]
+    assert errors == [] and {kind: len(drawn(sheet, kind)) for kind in kinds} == every, errors
+    assert 'class="checked"' not in "".join(drawn(sheet, "area_model") + drawn(sheet, "line") + drawn(sheet, "path"))
+    assert ">200<" not in drawn(sheet, "area_model")[0] and ">17<" not in drawn(sheet, "path")[0]
+
+
+def test_a_proof_a_shape_by_name_and_a_ringed_pattern_are_confirmed_and_drawn_wherever_the_page_runs_its_checks(server):
+    for path, how in (("own/reasoning.html", "native"), ("reasoning.html", "sval")):
+        attributes, errors, dom = open_page(f"{server}/{path}#key")
+        assert errors == [], (path, errors)
+        assert attributes.get("checked-with") == how and attributes.get("checks") == "ok" and attributes.get("typeset") == "done", (path, attributes)
+        checks = dom.split('id="kit-checks"')[1].split("</ul>")[0]
+        assert checks.count('<li class="ok">') == 7 and "Look again" not in checks, (path, printed(checks)[:1500])
+        key = dom.split('id="kit-key"')[1].split('id="kit-panel-checks"')[0]
+        assert "kit-look" not in key and "merror" not in key and "data-mjx-error" not in key, path
+        # Each proof is a table on the key, whole, with the line that says a program read it.
+        assert key.count('<table class="proof">') == 2 and "Linear pair" in key and "SSS" in key and "checked that it follows by its reason" in key, path
+        # The hexagon's six lines of symmetry are on the key and not on the worksheet.
+        assert len(re.findall(r'class="mirror checked"', key)) == 6, path
+    attributes, errors, dom = open_page(f"{server}/own/reasoning.html#worksheet")
+    sheet = dom.split('id="kit-worksheet"')[1].split('id="kit-key"')[0]
+    assert errors == [] and sheet.count('<table class="proof">') == 2 and "Linear pair" not in sheet and 'class="mirror' not in sheet
+    for path, how in (("own/rings.html", "native"), ("rings.html", "sval")):
+        attributes, errors, dom = open_page(f"{server}/{path}#key")
+        assert errors == [] and attributes.get("checked-with") == how and attributes.get("checks") == "ok", (path, errors, attributes)
+        key = dom.split('id="kit-key"')[1].split('id="kit-panel-checks"')[0]
+        # The unit and the mistake are ringed where the checked answers say, and the third pattern's ring is the kit's.
+        assert len(re.findall(r'class="ring checked"', key)) == 3, path
+
+
+def drawn_part(dom):
+    """The page as drawn: its markup, without the scripts and styles it carries."""
+    return re.sub(r"<(script|style)\b.*?</\1>", "", dom, flags=re.S)
+
+
+def test_a_page_for_students_shows_its_worksheet_drawn_with_no_answers_and_typesets_it(server):
+    attributes, errors, dom = open_page(f"{server}/students.html")
+    assert errors == [], errors
+    assert attributes.get("checks") == "drawn" and attributes.get("typeset") == "done", attributes
+    shown = drawn_part(dom)
+    assert "A hall has 12 rows of 7 seats" in shown and 'class="on-screen"' not in shown and 'id="kit-key"></div>' not in shown.replace(" ", "")
+    assert re.findall(r'data-tab="(\w+)"', shown.split('id="kit-tabs"', 1)[1].split("</nav>", 1)[0].split("</div>", 1)[0]) == ["worksheet"]
+    assert "Answer: 84" not in shown and ">84<" not in shown
+
+
+def test_a_page_to_answer_on_screen_confirms_its_answers_and_gives_each_problem_a_box(server):
+    attributes, errors, dom = open_page(f"{server}/students-on-screen.html")
+    assert errors == [], errors
+    assert attributes.get("checks") == "ok" and attributes.get("typeset") == "done", attributes
+    shown = drawn_part(dom)
+    assert shown.count('class="on-screen"') == 2 and shown.count('class="check-typed">Check</button>') == 2
+    assert 'aria-label="Your answer to problem 2"' in shown
+
+
+def test_a_drill_sheet_confirms_its_facts_and_its_key_is_the_answers_at_a_glance(server):
+    attributes, errors, dom = open_page(f"{server}/drill.html#key")
+    assert errors == [], errors
+    assert attributes.get("checks") == "ok" and attributes.get("typeset") == "done", attributes
+    shown = drawn_part(dom)
+    drill = shown.split('<ol class="drill"', 1)[1].split("</ol>", 1)[0]
+    assert drill.count("<li>") == 16 and 'class="glance"' in shown and 'class="problems key"' not in shown

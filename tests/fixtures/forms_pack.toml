@@ -1,0 +1,239 @@
+benchmarks = ["MA.4.FR.1.3", "MA.5.NSO.1.5", "MA.4.M.2.2"]
+
+[title]
+en = "Answers printed the way they are stated"
+
+# The key prints each answer here the way the pack writes it: a fraction that is not in lowest terms, the zeros a
+# rounded number ends in, commas at the thousands, the sign of the money and whether it has cents, a degree sign.
+# A list is printed item by item, a unit agrees with its number, and a line break in a problem's words is kept.
+[example]
+answer = "6/8"
+check = 'return Fraction(3, 4).over(8);'
+[example.text]
+en = "Write 3/4 as a fraction with denominator 8."
+[example.steps]
+en = ["8 is 2 times 4.", "So multiply the top by 2 as well: 3 times 2 is 6.", "The fraction is {}."]
+
+[[problem]]
+id = "twelfths"
+level = "practice"
+form = "direct"
+answer = "9/12"
+check = 'return Fraction(3, 4).over(given.bottom);'
+trap = 'return Fraction(3, given.bottom);'      # changes the bottom and leaves the top
+[problem.given]
+bottom = 12
+[problem.text]
+en = "Write 3/4 as a fraction with denominator {given.bottom}."
+[problem.hints]
+en = ["How many times does 4 go into 12?", "12 is 3 times 4.", "Multiply the top by 3 as well."]
+[problem.solution]
+en = ["12 is 3 times 4.", "So the top is 3 times 3, which is 9.", "The fraction is {}."]
+[problem.work]
+en = "Write what the bottom was multiplied by."
+
+[[problem]]
+id = "tenths"
+level = "practice"
+form = "direct"
+answer = "2 6/10"
+check = 'return Fraction(F("2.6")).over(10).mixed();'
+[problem.text]
+en = "Write 2.6 as a mixed number in tenths."
+[problem.hints]
+en = ["What does the 6 after the point count?", "The 6 is 6 tenths.", "2 wholes and 6 tenths."]
+[problem.solution]
+en = ["The 2 is 2 wholes.", "The 6 is 6 tenths, 6/10.", "So 2.6 is {}."]
+[problem.work]
+en = "Say the number out loud, then write it."
+
+[[problem]]
+id = "rounded"
+level = "practice"
+form = "direct"
+answer = "4.0"
+check = 'return rounded(F("3.96"), F("0.1"));'
+trap = 'return F(floor(F("3.96").mul(10)), 10);'   # cuts the last digit off
+[problem.text]
+en = "Round 3.96 to the nearest 0.1."
+[problem.hints]
+en = ["Which two tenths is 3.96 between?", "It is between 3.9 and 4.0.", "Which one is nearer?"]
+[problem.solution]
+en = ["3.96 is between 3.9 and 4.0.", "It is 0.04 from 4.0 and 0.06 from 3.9.", "So it rounds to {}."]
+[problem.work]
+en = "Mark 3.96 on a number line from 3.9 to 4.0."
+
+[[problem]]
+id = "savings"
+level = "stretch"
+form = "direct"
+answer = "$1,628.89"
+check = 'return rounded(F(1000).mul(F("1.05").pow(10)), F("0.01"));'
+[problem.text]
+en = "$1,000 is saved at 5% interest a year. How much is there after 10 years, to the nearest cent?"
+[problem.hints]
+en = ["What does one year multiply the money by?", "Each year multiplies it by 1.05.", "Multiply by 1.05 ten times."]
+[problem.solution]
+en = ["A year at 5% multiplies the money by 1.05.", "Ten years multiply it by 1.05 ten times.", "That comes to {}."]
+[problem.work]
+en = "Write what one year multiplies by."
+
+[[problem]]
+id = "bills"
+level = "practice"
+form = "direct"
+answer = "$35"
+check = 'return 20 + 10 + 5;'
+trap = 'return 20 + 10;'                        # leaves the last bill out
+[problem.text]
+en = "Mia has a $20 bill, a $10 bill and a $5 bill. How much money does she have?"
+[problem.hints]
+en = ["Which two bills are easy to add first?", "20 and 10 make 30.", "5 more than 30."]
+[problem.solution]
+en = ["20 and 10 make 30.", "5 more makes 35.", "She has {}."]
+[problem.work]
+en = "Add the bills one at a time."
+
+[[problem]]
+id = "ounce"
+level = "stretch"
+form = "direct"
+answer = "$0.129"
+check = 'return F("3.87").div(30);'
+[problem.text]
+en = "A 30-ounce jar costs $3.87. What is the price of one ounce?"
+[problem.hints]
+en = ["What do you divide to find the price of one?", "Divide the price by the ounces.", "3.87 divided by 30."]
+[problem.solution]
+en = ["One ounce costs the price divided by 30.", "3.87 divided by 30 is 0.129.", "One ounce costs {}."]
+[problem.work]
+en = "Write the division."
+
+[[problem]]
+id = "euros"
+level = "stretch"
+form = "direct"
+answer = "€230.30"
+check = 'return F(250).mul(F("0.9212"));'
+[problem.text]
+en = "One dollar buys 0.9212 euros. How many euros do $250 buy?"
+[problem.hints]
+en = ["What does each dollar turn into?", "Each dollar is 0.9212 euros.", "250 times 0.9212."]
+[problem.solution]
+en = ["Each dollar buys 0.9212 euros.", "250 dollars buy 250 times as much.", "That is {}."]
+[problem.work]
+en = "Write the multiplication."
+
+[[problem]]
+id = "coins"
+level = "practice"
+form = "direct"
+answer = "47¢"
+check = 'return coin("quarter") + 2 * coin("dime") + 2 * coin("penny");'
+[problem.text]
+en = "Leo has a quarter, 2 dimes and 2 pennies. How many cents is that?"
+[problem.hints]
+en = ["What is a quarter worth?", "A quarter is 25 cents and a dime is 10.", "25, then 20 more, then 2 more."]
+[problem.solution]
+en = ["A quarter is 25 cents.", "2 dimes are 20 cents and 2 pennies are 2 cents.", "All together that is {}."]
+[problem.work]
+en = "Count on from the largest coin."
+
+[[problem]]
+id = "angle"
+level = "practice"
+form = "missing"
+answer = "72°"
+check = 'return known(180) - 48 - 60;'
+[problem.text]
+en = "Two angles of a triangle are 48° and 60°. What is the third angle?"
+[problem.hints]
+en = ["What do the three angles of a triangle add up to?", "They add up to 180°.", "Take 48 and 60 from 180."]
+[problem.solution]
+en = ["The angles of a triangle add up to 180°.", "48° and 60° make 108°.", "The third angle is {}."]
+[problem.work]
+en = "Write the sum of the three angles."
+
+[[problem]]
+id = "lunch"
+level = "practice"
+form = "direct"
+answer = "$1.25, $2.50"
+check = 'return [F("1.25"), F("1.25").mul(2)];'
+[problem.text]
+en = "A juice costs $1.25 and a sandwich costs twice as much. What does each cost? Write the juice first."
+[problem.hints]
+en = ["Which price does the problem give you?", "The juice is $1.25.", "The sandwich is 2 times 1.25."]
+[problem.solution]
+en = ["The juice costs $1.25.", "Twice that is $2.50.", "So the two prices are {}."]
+[problem.work]
+en = "Write the juice, then double it."
+
+[[problem]]
+id = "halves"
+level = "practice"
+form = "direct"
+answer = "1/2, 3/4"
+check = 'return [F(1, 4).add(F(1, 4)), F(1, 4).mul(3)];'
+[problem.text]
+en = "Ana walks 1/4 of a mile twice. Ben walks 1/4 of a mile 3 times. How far does each walk, in simplest form? Write Ana first."
+[problem.hints]
+en = ["How many fourths does Ana walk?", "Ana walks 2 fourths and Ben walks 3 fourths.", "Can 2/4 be written with smaller numbers?"]
+[problem.solution]
+en = ["Ana walks 2 fourths, which is one half.", "Ben walks 3 fourths.", "So they walk {} of a mile."]
+[problem.work]
+en = "Count the fourths each one walks."
+
+[[problem]]
+id = "boat"
+level = "practice"
+form = "direct"
+answer = "1"
+check = 'return 12 / 12;'
+trap = 'return 12 * 12;'                        # multiplies where the trip divides
+[problem.unit]
+en = { one = "hour", other = "hours" }
+[problem.text]
+en = "A boat goes 12 miles at 12 miles an hour. How long does the trip take?"
+[problem.hints]
+en = ["How far does the boat go in one hour?", "It goes 12 miles each hour.", "How many 12s are in 12?"]
+[problem.solution]
+en = ["The boat goes 12 miles each hour.", "12 miles is one lot of 12.", "The trip takes {} hour."]
+[problem.work]
+en = "Write the distance over the speed."
+
+[[problem]]
+id = "plans"
+level = "stretch"
+form = "compare"
+answer = "7"
+check = 'return 21 / (8 - 5);'
+[problem.unit]
+en = { one = "game", other = "games" }
+[problem.text]
+en = """
+Plan A: $21 to join, then $5 a game.
+Plan B: $8 a game.
+
+After how many games do the two plans cost the same?"""
+[problem.hints]
+en = ["How much more does a game cost on plan B?", "Each game costs $3 more on plan B.", "How many 3s make up the 21?"]
+[problem.solution]
+en = ["A game costs 8 − 5 = 3 dollars more on plan B.", "Plan A starts 21 dollars ahead, and 21 is 7 lots of 3.", "The plans cost the same after {} games."]
+[problem.work]
+en = "Write what each plan costs after one game, then two."
+
+[[problem]]
+id = "tiny"
+level = "stretch"
+form = "direct"
+answer = "0.0000000000004"
+check = 'return F(4).mul(F(10).pow(-13));'
+[problem.text]
+en = "Write 4 × 10^-13 as a decimal."
+[problem.hints]
+en = ["Which way does a power below zero move the point?", "It moves the point 13 places to the left.", "Write the 4 in the 13th place."]
+[problem.solution]
+en = ["A power of −13 moves the point 13 places to the left.", "The 4 lands in the 13th place after the point.", "So the number is {}."]
+[problem.work]
+en = "Count the places as you write the zeros."

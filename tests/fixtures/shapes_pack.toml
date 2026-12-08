@@ -1,0 +1,327 @@
+grade = 912
+benchmarks = ["MA.912.GR.4.5", "MA.912.GR.4.6", "MA.912.GR.6.1", "MA.912.T.1.2", "MA.912.C.5.7"]
+
+[title]
+en = "Diagrams and solids drawn from their measures"
+
+[focus]
+en = "Reads a measure off the wrong part of a figure: takes the full height of a tank for the depth of its water, the squares seen from the front for all the cubes of a solid, and the volume of a box for the area of its faces."
+
+# A picture builds a diagram from its measures: a triangle from its sides, a circle with a tangent, a region with a
+# hole in it. It draws a box of any size, solids one on another or side by side, water, a cut, a solid of unit
+# cubes, a net, tiles that make a shape, the cells about sites, and a region turned about a line. A check reads the
+# picture it is about, and looks up what a cut leaves, how many cubes there are and whether squares fold into a cube.
+[example]
+answer = "13"
+check = 'const [a, b] = figure.geometry[0].sides; return Math.sqrt(a * a + b * b);'
+figure = { geometry = [{ triangle = "ABC", sides = [5, 12, 13] }, { right = "ABC" }, { segment = "AB", label = "5 cm" }, { segment = "BC", label = "12 cm" }, { segment = "CA", label = "?" }] }
+[example.text]
+en = 'Triangle ABC has a right angle at B. How long is the side AC, in centimeters?'
+[example.steps]
+en = ["The sides that make the right angle are 5 cm and 12 cm long.", '\(5^2 + 12^2 = 169\).', "The root of 169 is {}."]
+
+[[problem]]
+id = "third"
+level = "practice"
+form = "missing"
+answer = "65"
+check = 'const [p, q] = figure.geometry[0].angles; return known(180) - p - q;'
+trap = 'const [p, q] = figure.geometry[0].angles; return p + q;'   # adds the two angles and stops
+figure = { geometry = [{ triangle = "ABC", side = 6, angles = [40, 75] }, { angle = "BAC", label = "40°" }, { angle = "ABC", label = "75°" }, { angle = "ACB", label = "?" }] }
+[problem.text]
+en = 'How many degrees is the angle at C?'
+[problem.hints]
+en = ["What do the three angles of a triangle add up to?", "Add the two angles you know.", "Take that sum from 180."]
+[problem.solution]
+en = ["The three angles of a triangle add up to 180°.", "40 + 75 = 115.", "180 − 115 = {}."]
+[problem.work]
+en = "Write the sum of the two angles you know."
+
+[[problem]]
+id = "tangent"
+level = "practice"
+form = "direct"
+answer = "4"
+check = 'const circle = figure.geometry[0], far = figure.geometry[1].at[0]; return Math.sqrt(far * far - circle.radius * circle.radius);'
+trap = 'const circle = figure.geometry[0], far = figure.geometry[1].at[0]; return far - circle.radius;'   # the gap from P to the circle, not the tangent
+figure = { geometry = [{ circle = "O", radius = 3 }, { point = "P", at = [5, 0] }, { point = "T", tangent = ["P", "O"], which = 1 }, { segment = "OT", label = "3" }, { segment = "OP", label = "5" }, { segment = "PT", label = "?" }, { right = "OTP" }] }
+[problem.text]
+en = 'PT touches the circle at T. The radius of the circle is 3 and P is 5 from its center O. How long is PT?'
+[problem.hints]
+en = ["A tangent meets the radius at a right angle.", "OP is the longest side of the right triangle OTP.", "Take the square of 3 from the square of 5."]
+[problem.solution]
+en = ["The tangent PT meets the radius OT at a right angle, so OTP is a right triangle with OP its longest side.", '\(5^2 - 3^2 = 16\).', "The root of 16 is {}."]
+[problem.work]
+en = "Write the squares you take apart."
+
+[[problem]]
+id = "hole"
+level = "stretch"
+form = "direct"
+answer = '16 - \pi'
+show_as = "math"
+check = 'const side = figure.geometry[0].side, r = figure.geometry[2].radius; return F(side * side).sub(PI.mul(r * r));'
+trap = 'const side = figure.geometry[0].side, r = figure.geometry[2].radius; return F(side * side).sub(PI.mul(2 * r));'   # takes away the way round the circle
+figure = { geometry = [{ regular = "ABCD", side = 4 }, { point = "O", mid = "AC" }, { circle = "O", radius = 1 }, { polygon = "ABCD", fill = true, less = ["circle O"] }, { segment = "AB", label = "4" }] }
+[problem.text]
+en = 'A circle of radius 1 is cut out of a square with sides of 4. What is the exact area of the shaded part that is left?'
+[problem.hints]
+en = ["Find the area of the whole square.", "Find the area of the circle, and leave π as it is.", "Take the circle from the square."]
+[problem.solution]
+en = ["The square has an area of 4 × 4 = 16.", 'The circle has an area of \(\pi \cdot 1^2 = \pi\).', 'What is left is \({}\).']
+[problem.work]
+en = "Write the two areas."
+
+[[problem]]
+id = "tank"
+level = "practice"
+form = "direct"
+answer = "3600"
+check = 'const [long, wide] = figure.box; return long * wide * figure.water;'
+trap = 'const [long, wide, high] = figure.box; return long * wide * high;'   # fills the tank to the top
+figure = { box = [20, 15, 30], water = 12, unit = "cm" }
+[problem.text]
+en = 'Water stands 12 cm deep in the tank. How many cubic centimeters of water are in it?'
+[problem.hints]
+en = ["Which of the numbers is the height of the water?", "The floor of the tank is 20 cm by 15 cm.", "Multiply the area of the floor by the depth of the water."]
+[problem.solution]
+en = ["The water is a box 20 cm long, 15 cm wide and 12 cm deep.", "20 × 15 = 300.", "300 × 12 = {}."]
+[problem.work]
+en = "Write the three numbers you multiply."
+
+[[problem]]
+id = "packed"
+level = "practice"
+form = "direct"
+answer = "60"
+check = 'const edge = F(figure.cube); return figure.box.map((side) => F(side).div(edge)).reduce((a, b) => a.mul(b));'
+figure = { box = ["2 1/2", "1 1/2", 2], cube = "1/2", unit = "in" }
+[problem.text]
+en = 'The box is packed with cubes that are half an inch on an edge. How many cubes fill it?'
+[problem.hints]
+en = ["How many half inches fit along each edge?", "5 fit along the length, 3 along the width and 4 up the height.", "Multiply the three counts."]
+[problem.solution]
+en = ["5 half inches fit along 2 1/2 in, 3 along 1 1/2 in and 4 along 2 in.", "5 × 3 = 15 cubes make one layer.", "4 layers hold {} cubes."]
+[problem.work]
+en = "Write how many cubes fit along each edge."
+
+[[problem]]
+id = "corner"
+level = "stretch"
+form = "direct"
+answer = "13"
+check = 'const [l, w, h] = figure.box; return Math.sqrt(l * l + w * w + h * h);'
+trap = 'const [l, w, h] = figure.box; return Math.sqrt(l * l + w * w) + h;'   # adds the height to the line across the floor
+figure = { box = [4, 3, 12], diagonal = "?", floor_diagonal = "5" }
+[problem.text]
+en = 'A box is 4 long, 3 wide and 12 high. How long is the line from one corner to the corner furthest from it?'
+[problem.hints]
+en = ["The line across the floor is 5 long.", "That line, the height and the line you want make a right triangle.", "The square of 5 and the square of 12 add up to the square of the line."]
+[problem.solution]
+en = ["The line across the floor is 5 long, since 3² + 4² = 25.", "With the height it makes a right triangle: 5² + 12² = 169.", "The root of 169 is {}."]
+[problem.work]
+en = "Write the two right triangles you use."
+
+[[problem]]
+id = "silo"
+level = "stretch"
+form = "direct"
+answer = '84\pi'
+show_as = "math"
+check = 'const [can, cone] = figure.stack; return PI.mul(can.radius * can.radius * can.height).add(PI.mul(F(cone.radius * cone.radius * cone.height, 3)));'
+trap = 'const [can, cone] = figure.stack; return PI.mul(can.radius * can.radius * can.height).add(PI.mul(cone.radius * cone.radius * cone.height));'   # leaves out the third of the cone
+figure = { solid = "stack", stack = [{ solid = "cylinder", radius = 3, height = 8 }, { solid = "cone", radius = 3, height = 4 }], unit = "m" }
+[problem.text]
+en = 'A silo is a cylinder with a cone on it. What is its exact volume, in cubic meters?'
+[problem.hints]
+en = ["Find the volume of the cylinder.", "A cone holds a third of the cylinder that is as wide and as high.", "Add the two volumes."]
+[problem.solution]
+en = ['The cylinder holds \(\pi \cdot 3^2 \cdot 8 = 72\pi\).', 'The cone holds \(\frac{1}{3}\pi \cdot 3^2 \cdot 4 = 12\pi\).', 'Together that is \({}\).']
+[problem.work]
+en = "Write the volume of each part."
+
+[[problem]]
+id = "twice"
+level = "practice"
+form = "compare"
+answer = "8"
+check = 'const [small, large] = figure.row, size = (one) => one.radius * one.radius * one.height; return size(large) / size(small);'
+trap = 'const [small, large] = figure.row; return large.height / small.height;'   # twice as high, so twice the volume
+figure = { solid = "row", row = [{ solid = "cylinder", radius = 2, height = 4 }, { solid = "cylinder", radius = 4, height = 8 }], unit = "cm" }
+[problem.text]
+en = 'The large cylinder is twice as wide and twice as high as the small one. How many times the volume of the small cylinder is its volume?'
+[problem.hints]
+en = ["Write the volume of each as π times the square of the radius times the height.", "The square of the radius is 4 times as large.", "The height is 2 times as large."]
+[problem.solution]
+en = ["The radius is twice as long, so its square is 4 times as large.", "The height is 2 times as large.", "4 × 2 = {} times the volume."]
+[problem.work]
+en = "Write each volume, or say how each measure changes."
+
+[[problem]]
+id = "sliced"
+level = "practice"
+form = "direct"
+answer = "hexagon"
+check = 'return cut(figure);'
+trap = 'return cut("pyramid", "perpendicular");'   # the shape of a face, not of the cut
+figure = { solid = "pyramid", sides = 6, base = 4, height = 9, cut = "parallel" }
+[problem.text]
+en = 'A flat sheet cuts the pyramid level with its base. What shape does the cut leave?'
+[problem.hints]
+en = ["Look at the base: how many sides has it?", "A cut level with the base is a smaller copy of the base.", "Name the shape with that many sides."]
+[problem.solution]
+en = ["The base has six sides.", "A cut level with the base is a smaller copy of the base.", "The cut leaves a {}."]
+[problem.work]
+en = "Name the shape."
+
+[[problem]]
+id = "built"
+level = "practice"
+form = "direct"
+answer = "5"
+check = 'return building(figure.cubes).cubes;'
+trap = 'return building(figure.cubes).seen.front;'   # counts only the squares seen from the front
+figure = { cubes = [[2, 1, 1], [1, 0, 0]] }
+[problem.text]
+en = 'How many cubes make this solid? Some of them may be hidden.'
+[problem.hints]
+en = ["Count the solid one spot at a time.", "A cube that stands on another has a cube under it.", "Add the cubes of the back row to those of the front row."]
+[problem.solution]
+en = ["The back row has 2 + 1 + 1 = 4 cubes.", "The front row has 1 cube.", "4 + 1 = {} cubes."]
+[problem.work]
+en = "Write the cubes at each spot."
+
+[[problem]]
+id = "above"
+level = "practice"
+form = "direct"
+answer = "3"
+check = 'return building(figure.cubes).seen.top;'
+trap = 'return building(figure.cubes).cubes;'   # counts every cube and not the squares seen
+figure = { cubes = [[2, 1], [0, 1]], view = "top" }
+[problem.text]
+en = 'A solid of cubes has 2 cubes at the back left, 1 at the back right and 1 at the front right. The picture is its view from above. How many squares does that view show?'
+[problem.hints]
+en = ["From above, a tower of cubes looks like one square.", "Count the spots where cubes stand.", "A spot with no cubes shows no square."]
+[problem.solution]
+en = ["From above, each spot where cubes stand shows one square.", "Cubes stand at the back left, the back right and the front right.", "The view shows {} squares."]
+[problem.work]
+en = "Sketch the squares."
+
+[[problem]]
+id = "wrap"
+level = "practice"
+form = "direct"
+answer = "52"
+check = 'const [l, w, h] = figure.edges; return 2 * (l * w + l * h + w * h);'
+trap = 'const [l, w, h] = figure.edges; return l * w * h;'   # the volume, not the area of the faces
+figure = { net = "box", edges = [2, 3, 4], unit = "cm" }
+[problem.text]
+en = 'The net folds into a box. What is the surface area of the box, in square centimeters?'
+[problem.hints]
+en = ["The net has six faces, in three pairs.", "Find the area of one face of each pair.", "Add the three areas and double the sum."]
+[problem.solution]
+en = ["The faces are 2 by 3, 2 by 4 and 3 by 4, two of each.", "6 + 8 + 12 = 26.", "2 × 26 = {}."]
+[problem.work]
+en = "Write the area of each pair of faces."
+
+[[problem]]
+id = "folds"
+level = "stretch"
+form = "always"
+answer = "no"
+check = 'return folds(figure.net) ? "yes" : "no";'
+figure = { net = [[1, 1, 0], [1, 1, 1], [0, 0, 1]] }
+[problem.text]
+en = 'Do these six squares fold into a cube? Answer yes or no.'
+[problem.hints]
+en = ["Look at the four squares that make a larger square.", "Fold three of them up round one corner.", "Can the fourth square lie flat with them?"]
+[problem.solution]
+en = ["Four of the squares make a larger square, 2 by 2.", "Three squares round one corner fold up into a corner of a cube, and the fourth cannot lie flat with them.", "The answer is {}."]
+[problem.work]
+en = "Say which squares get in each other's way, or none."
+
+[[problem]]
+id = "blocks"
+level = "practice"
+form = "direct"
+answer = "6"
+check = 'const worth = { trapezoid: 3, rhombus: 2, triangle: 1 }; return figure.tiles.reduce((sum, one) => sum + worth[one.tile], 0);'
+figure = { tiles = [{ tile = "trapezoid" }, { tile = "rhombus", join = [1, 1] }, { tile = "triangle", join = [2, 2] }], show = "outline" }
+key_figure = { tiles = [{ tile = "trapezoid" }, { tile = "rhombus", join = [1, 1] }, { tile = "triangle", join = [2, 2] }] }
+[problem.text]
+en = 'A trapezoid, a rhombus and a triangle from a set of pattern blocks make this shape. How many of the triangles would cover it?'
+[problem.hints]
+en = ["How many triangles cover the rhombus?", "How many cover the trapezoid?", "Add them, with the triangle itself."]
+[problem.solution]
+en = ["Three triangles cover the trapezoid and two cover the rhombus.", "The triangle is one more.", "3 + 2 + 1 = {}."]
+[problem.work]
+en = "Write how many triangles cover each block."
+
+[[problem]]
+id = "wells"
+level = "practice"
+form = "compare"
+answer = "B"
+check = 'return nearest(figure.points, [7, 4])[2];'
+figure = { plane = [[0, 10], [0, 10]], points = [[2, 2, "A"], [8, 2, "B"], [5, 8, "C"]], cells = true }
+[problem.text]
+en = 'Wells stand at A, B and C, and each cell holds the places nearest its well. A house is at (7, 4). Which well is nearest the house?'
+[problem.hints]
+en = ["Find (7, 4) on the plane.", "Which cell is it in?", "The well of that cell is the nearest."]
+[problem.solution]
+en = ["The house at (7, 4) lies in the cell of one well.", "Every place in a cell is nearer its own well than any other.", "The nearest well is {}."]
+[problem.work]
+en = "Mark the house on the picture."
+
+[[problem]]
+id = "turned"
+level = "challenge"
+form = "direct"
+answer = '8\pi'
+show_as = "math"
+check = 'const part = figure.shade[0]; return PI.mul(P("x").integral(part.from, part.to));'
+trap = 'const part = figure.shade[0]; return P("x").integral(part.from, part.to);'   # leaves out π
+cross_check = 'return PI.mul(P("2x(4 - x^2)").integral(0, 2));'   # by shells: a strip at height x is 4 - x^2 long and turns in a ring 2πx round
+figure = { plane = [[0, 5], [-3, 3]], curves = [{ fn = "sqrt(x)" }], shade = [{ between = ["sqrt(x)", 0], from = 0, to = 4 }], revolve = "x-axis", slice = 3 }
+[problem.text]
+en = 'The region under \(y = \sqrt{x}\) from 0 to 4 is turned about the x axis. What is the exact volume of the solid it sweeps out?'
+[problem.hints]
+en = ["A slice across the x axis is a disc.", 'The radius of the disc at x is \(\sqrt{x}\), so its area is \(\pi x\).', 'Integrate \(\pi x\) from 0 to 4.']
+[problem.solution]
+en = ['A slice at x is a disc of radius \(\sqrt{x}\), with area \(\pi x\).', 'The integral of \(\pi x\) from 0 to 4 is \(\pi \cdot \frac{4^2}{2}\).', 'The volume is \({}\).']
+[problem.work]
+en = "Write the integral."
+
+[[problem]]
+id = "slices"
+level = "challenge"
+form = "direct"
+answer = "16/3"
+show_as = "fraction"
+check = 'const side = P(figure.between[0]); return side.mul(side).integral(figure.from, figure.to);'
+cross_check = 'const base = P(figure.between[0]).at(figure.from); return F(1, known(3)).mul(base).mul(base).mul(figure.to - figure.from);'   # it is a pyramid on its side: a third of its base times how far it runs
+figure = { solid = "slices", between = ["2 - x/2", 0], from = 0, to = 4, slice = "square" }
+[problem.text]
+en = 'A solid stands on the region under \(y = 2 - \frac{x}{2}\) from 0 to 4. Every slice across the x axis is a square. What is its volume?'
+[problem.hints]
+en = ["The side of the square at x is as long as the region is high there.", 'The area of that square is \(\left(2 - \frac{x}{2}\right)^2\).', "Integrate the area from 0 to 4."]
+[problem.solution]
+en = ['The square at x has an area of \(\left(2 - \frac{x}{2}\right)^2\).', 'Its integral from 0 to 4 is \(\frac{2}{3} \cdot 2^3\).', "The volume is {}."]
+[problem.work]
+en = "Write the integral."
+
+[[problem]]
+id = "filling"
+level = "stretch"
+form = "direct"
+open = true
+figure = { solid = "cone", radius = 4, height = 10, flip = true, water = ["h", "r"], unit = "ft" }
+[problem.text]
+en = 'Water runs into a cone that stands on its tip. The cone is 10 ft high and 4 ft across at its rim from the middle. Explain why the radius r of the water is always two fifths of its depth h, and write the volume of the water with h as its only letter.'
+[problem.look_for]
+en = ["Says that the water makes a cone the same shape as the whole cone, so r is to h as 4 is to 10.", 'Writes the volume as \(\frac{4}{75}\pi h^3\), or as a third of π times the square of two fifths of h, times h.']
+[problem.hints]
+en = ["Look at the triangle the water makes and the triangle the whole cone makes.", "The two triangles have the same angles.", "Put two fifths of h in place of r in the volume of a cone."]
+[problem.work]
+en = "Write your reasons, then the volume."

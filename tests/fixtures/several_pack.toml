@@ -1,0 +1,228 @@
+benchmarks = ["MA.4.FR.1.4", "MA.4.NSO.2.2", "MA.4.GR.2.1"]
+
+[title]
+en = "More than one answer to a problem"
+
+# A problem here has more than one answer to it: choices to pick from, parts (a), (b), (c), several known mistakes,
+# an answer that may vary, an answer that is about right, and an answer with an explanation to read. The sheet shows
+# two worked examples, and the first solves its problem two ways, side by side.
+[[example]]
+answer = "210"
+check = '''
+keep("tens", given.a * known(10));
+keep("ones", given.a * (given.b - known(10)));
+keep("double", given.a * 2);
+keep("half", given.b / 2);
+return given.a * given.b;
+'''
+[example.given]
+a = 15
+b = 14
+[example.text]
+en = "Find {given.a} × {given.b} two ways."
+[[example.method]]
+[example.method.name]
+en = "Partial products"
+[example.method.steps]
+en = ["{given.a} × 10 = {kept.tens}", "{given.a} × 4 = {kept.ones}", "{kept.tens} + {kept.ones} = {}"]
+[[example.method]]
+[example.method.name]
+en = "Double and halve"
+[example.method.steps]
+en = ["Double {given.a} to get {kept.double}, and halve {given.b} to get {kept.half}.", "{kept.double} × {kept.half} = {}"]
+
+[[example]]
+answer = "23, 4"
+check = 'var boxes = Math.floor(given.all / given.each); return [boxes, given.all - boxes * given.each];'
+[example.given]
+all = 142
+each = 6
+[example.text]
+en = "{given.all} pencils go into boxes of {given.each}. How many boxes are filled, and how many pencils are left over?"
+[example.steps]
+en = ["{given.each} × 20 = 120, and 142 - 120 = 22.", "{given.each} × 3 = 18, and 22 - 18 = 4.", "So {answer.1} boxes are filled and {answer.2} pencils are left over."]
+
+[[problem]]
+id = "greatest"
+level = "practice"
+form = "compare"
+answer = "3/4"
+choices = ["5/12", "3/4", "7/10", "2/3"]
+check = 'return greatest([F(5, 12), F(3, 4), F(7, 10), F(2, 3)]);'
+[[problem.trap]]
+gives = 'return greatest([F(5, 12), F(3, 4), F(7, 10), F(2, 3)], function (f) { return Number(f.d); });'
+[problem.trap.mistake]
+en = "picks the greatest bottom number"
+[[problem.trap]]
+gives = 'return greatest([F(5, 12), F(3, 4), F(7, 10), F(2, 3)], function (f) { return Number(f.n); });'
+[problem.trap.mistake]
+en = "picks the greatest top number"
+[problem.text]
+en = "Which of these fractions is the greatest?"
+[problem.hints]
+en = ["Can you compare each one with 1/2?", "Write them all in twelfths or in sixtieths.", "3/4 is 45/60 and 7/10 is 42/60."]
+[problem.solution]
+en = ["In sixtieths the four are 25/60, 45/60, 42/60 and 40/60.", "45/60 is the most.", "The greatest is {}."]
+[problem.work]
+en = "Write each fraction with the same bottom number."
+
+[[problem]]
+id = "multiples"
+level = "practice"
+form = "cases"
+answer = "18, 42, 54"
+choices = [18, 26, 42, 54, 64]
+check = 'return [18, 26, 42, 54, 64].filter(function (n) { return n % given.of === 0; });'
+[[problem.trap]]
+gives = 'return [18, 26, 42, 54, 64].filter(function (n) { return n % 2 === 0; });'
+[problem.trap.mistake]
+en = "circles every even number"
+[problem.given]
+of = 6
+[problem.text]
+en = "Which of these numbers are multiples of {given.of}? Circle every one that is."
+[problem.hints]
+en = ["A multiple of 6 is in the 6 times table.", "It is even, and it is a multiple of 3.", "26 and 64 are even. Are they multiples of 3?"]
+[problem.solution]
+en = ["18 = 6 × 3, 42 = 6 × 7 and 54 = 6 × 9.", "26 and 64 are even, but neither is a multiple of 3.", "The multiples of 6 are {}."]
+[problem.work]
+en = "Divide each number by 6."
+
+[[problem]]
+id = "seats"
+level = "practice"
+form = "direct"
+answer = "42"
+check = 'return given.rows * given.seats;'
+trap = 'return given.rows + given.seats;'   # adds the two numbers
+[problem.unit]
+en = "chairs"
+[problem.given]
+rows = 6
+seats = 7
+[problem.text]
+en = "A hall has {given.rows} rows of {given.seats} chairs. How many chairs are there? Explain how you know."
+[problem.look_for]
+en = ["Says the chairs are in {given.rows} equal groups of {given.seats}.", "Multiplies, or adds {given.seats} six times."]
+[problem.hints]
+en = ["Draw the rows.", "Each row has the same number of chairs.", "How many groups of 7 are there?"]
+[problem.solution]
+en = ["There are {given.rows} equal rows of {given.seats}.", "{given.rows} × {given.seats} = {}."]
+[problem.work]
+en = "Draw the rows, or write a multiplication."
+
+[[problem]]
+id = "between"
+level = "stretch"
+form = "always"
+answer = "1/2"
+varies = true
+wrong = ["2/5", "3/5", "7/10", "1/5"]
+check = 'return answer.gt(F(given.low)) && answer.lt(F(given.high));'
+cross_check = '''
+// In hundredths: the answer lies strictly between the two.
+var low = F(given.low).mul(100), high = F(given.high).mul(100), mine = answer.mul(100);
+return mine.sub(low).gt(0) && high.sub(mine).gt(0);
+'''
+[problem.given]
+low = "2/5"
+high = "3/5"
+[problem.text]
+en = "Write a fraction that is greater than {given.low} and less than {given.high}."
+[problem.look_for]
+en = ["Any fraction between {given.low} and {given.high} is right, such as 1/2, 9/20 or 11/20."]
+[problem.hints]
+en = ["Write both fractions in tenths.", "They are 4/10 and 6/10.", "What is between 4 tenths and 6 tenths?"]
+[problem.solution]
+en = ["{given.low} is 4/10 and {given.high} is 6/10.", "5/10 is between them.", "5/10 is {}."]
+[problem.work]
+en = "Write both fractions with the same bottom number."
+
+[[problem]]
+id = "cans"
+level = "stretch"
+form = "direct"
+answer = "900"
+within = "50"
+check = 'return given.first + given.second;'
+trap = 'return Math.floor(given.first / 100) * 100 + Math.floor(given.second / 100) * 100;'   # cuts each number down to its hundreds
+[problem.unit]
+en = "cans"
+[problem.given]
+first = 398
+second = 487
+[problem.text]
+en = "A class collected {given.first} cans one week and {given.second} cans the next. About how many cans is that in all? Estimate, without adding exactly."
+[problem.hints]
+en = ["Which hundred is each number nearest to?", "398 is nearly 400.", "487 is nearly 500."]
+[problem.solution]
+en = ["{given.first} is about 400 and {given.second} is about 500.", "400 + 500 = 900.", "That is about {} cans."]
+[problem.work]
+en = "Round each number first."
+
+[[problem]]
+id = "garden"
+level = "challenge"
+form = "direct"
+figure = { shape = [[0, 0], [8, 0], [8, 5], [0, 5]], sides = ["{given.long} m", "{given.wide} m", "", ""] }
+key_figure = { table = [["fence (m)", "{answer.a}"], ["area (m²)", "{answer.b}"]] }
+[problem.given]
+long = 8
+wide = 5
+[problem.text]
+en = "A garden is a rectangle {given.long} m long and {given.wide} m wide."
+[[problem.part]]
+answer = "26"
+check = 'return 2 * (given.long + given.wide);'
+cross_check = 'return given.long + given.wide + given.long + given.wide;'
+trap = 'return given.long + given.wide;'   # adds two sides and stops
+[problem.part.unit]
+en = "m"
+[problem.part.text]
+en = "How long is the fence that goes all the way round it?"
+[[problem.part]]
+answer = "40"
+check = 'keep("area", given.long * given.wide); return given.long * given.wide;'
+cross_check = 'return sum(range(0, given.wide).map(function () { return given.long; }));'
+[problem.part.unit]
+en = "m²"
+[problem.part.text]
+en = "What is its area?"
+[[problem.part]]
+open = true
+[problem.part.text]
+en = "A second garden has the same area and a shorter fence. Draw one, and say how you know its fence is shorter."
+[problem.part.look_for]
+en = ["A rectangle with the same area that is nearer to a square, or a square.", "Adds its four sides and gets less than the first fence."]
+[problem.hints]
+en = ["Which measurement goes round the edge, and which covers the inside?", "The fence has two long sides and two short sides.", "The area is rows of square metres."]
+[problem.solution]
+en = ["The fence is 2 × ({given.long} + {given.wide}) = {answer.a} m.", "The area is {given.long} × {given.wide} = {answer.b} m²."]
+[problem.work]
+en = "Label what you find for each part."
+
+[[problem]]
+id = "split"
+level = "challenge"
+form = "backwards"
+answer = "9, 15"
+check = 'return solve([[1, 1, given.total], [-1, 1, given.gap]]);'
+cross_check = '''
+// Half of what is left once the gap is taken off is the smaller number.
+var small = (given.total - given.gap) / 2;
+return [small, small + given.gap];
+'''
+trap = 'return [given.total / 2, given.total / 2];'   # splits the total in half and forgets the gap
+figure = { bond = ["{given.total}", "?", "?"] }
+key_figure = { bond = ["{given.total}", "{answer.1}", "{answer.2}"] }
+[problem.given]
+total = 24
+gap = 6
+[problem.text]
+en = "Two numbers add to {given.total}. The second is {given.gap} more than the first. What are the two numbers, the smaller first?"
+[problem.hints]
+en = ["If the two were equal, what would each be?", "Take the extra 6 off first.", "Share what is left equally, then give the 6 back to one."]
+[problem.solution]
+en = ["Take the gap off: {given.total} - {given.gap} = 18.", "Half of 18 is {answer.1}.", "The other is {answer.1} + {given.gap} = {answer.2}."]
+[problem.work]
+en = "Show how you shared the total."

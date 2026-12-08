@@ -2,9 +2,9 @@
  "source": {
   "document": "Florida's B.E.S.T. Standards: Mathematics, Florida Department of Education",
   "url": "https://www.fldoe.org/academics/standards/subject-areas/math-science/mathematics",
-  "read_on": "2026-12-03",
-  "note": "Codes are the Department's. Each summary is this project's own one-line wording of the benchmark statement, for kindergarten (coded MA.K, grade 0 in this file), grades 1 to 8 and the high school (9 to 12) benchmarks, coded MA.912. Limits given only in a benchmark's clarifications are not in the summary. Read the official document for the full benchmark.",
-  "pdf": "https://cdn.fldoe.org/core/fileparse.php/18736/urlt/StandardsMathematics.pdf",
+  "read_on": "2026-12-08",
+  "note": "Codes are the Department's. Each summary is this project's own one-line wording of the benchmark statement, for kindergarten (coded MA.K, grade 0 in this file), grades 1 to 8 and the high school (9 to 12) benchmarks, coded MA.912. Limits given only in a benchmark's clarifications are not in the summary. The codes and their order are those of the document Florida's math page links on 8 December 2026, dated July 2025, which numbers some high school benchmarks differently from the February 2020 edition. Read the official document for the full benchmark.",
+  "pdf": "https://cpalmsmediaprod.blob.core.windows.net/uploads/docs/standards/best/ma/mathbeststandardsfinal.pdf",
   "pages": "Page numbers are the PDF's own pages, counted from its first page, as a browser opens them with #page=."
  },
  "strands": {
@@ -134,9 +134,10 @@
   "MA.912.F.1": "Properties of functions",
   "MA.912.F.2": "Transforming functions",
   "MA.912.F.3": "Combining, composing and inverting functions",
-  "MA.912.FL.1": "Interest and the value of money",
-  "MA.912.FL.2": "Credit, loans and mortgages",
-  "MA.912.FL.3": "Budgets, investing and personal finance",
+  "MA.912.FL.1": "Math foundations for money",
+  "MA.912.FL.2": "Accounting and the economy",
+  "MA.912.FL.3": "Interest, credit and borrowing",
+  "MA.912.FL.4": "Insurance, retirement and investing",
   "MA.912.GR.1": "Proving geometric theorems",
   "MA.912.GR.2": "Transformations, congruence and similarity",
   "MA.912.GR.3": "Geometry on the coordinate plane",
@@ -155,8 +156,8 @@
   "MA.912.DP.5": "Sampling, studies and inference",
   "MA.912.DP.6": "Probability distributions and expected value",
   "MA.912.LT.1": "Recursion and induction",
-  "MA.912.LT.2": "Graph theory",
-  "MA.912.LT.3": "Voting, fair division and games",
+  "MA.912.LT.2": "Graph theory and optimization",
+  "MA.912.LT.3": "Voting and fair division",
   "MA.912.LT.4": "Logic and proof",
   "MA.912.LT.5": "Set theory",
   "MA.912.C.1": "Limits and continuity",
@@ -2556,23 +2557,23 @@
    "strand": "NSO",
    "standard": "MA.912.NSO.1",
    "summary": "Use the exponent laws with rational exponents to evaluate numerical expressions and rewrite them in equal forms.",
-   "page": 123
+   "page": 124
   },
   {
    "code": "MA.912.NSO.1.2",
    "grade": 912,
    "strand": "NSO",
    "standard": "MA.912.NSO.1",
-   "summary": "Rewrite single-term algebraic expressions in equal forms using the rules of exponents.",
-   "page": 123
+   "summary": "Rewrite algebraic expressions in equal forms using the rules of exponents.",
+   "page": 124
   },
   {
    "code": "MA.912.NSO.1.3",
    "grade": 912,
    "strand": "NSO",
    "standard": "MA.912.NSO.1",
-   "summary": "Rewrite algebraic expressions with roots or rational exponents in equal forms, where the expression under the root is a single term.",
-   "page": 123
+   "summary": "Rewrite algebraic expressions with roots or rational exponents in equal forms using the rules of exponents.",
+   "page": 124
   },
   {
    "code": "MA.912.NSO.1.4",
@@ -2580,23 +2581,31 @@
    "strand": "NSO",
    "standard": "MA.912.NSO.1",
    "summary": "Add, subtract, multiply and divide numerical square roots and other radicals, building on rational number operations.",
-   "page": 123
+   "page": 124
   },
   {
    "code": "MA.912.NSO.1.5",
    "grade": 912,
    "strand": "NSO",
    "standard": "MA.912.NSO.1",
-   "summary": "Do all four operations on algebraic expressions containing roots, where each expression under a root is a single term.",
-   "page": 123
+   "summary": "Do all four operations on algebraic expressions containing roots.",
+   "page": 124
   },
   {
    "code": "MA.912.NSO.1.6",
    "grade": 912,
    "strand": "NSO",
    "standard": "MA.912.NSO.1",
+   "summary": "Evaluate numerical expressions with logarithms and rewrite them in equal forms using the rules of logarithms or exponents.",
+   "page": 125
+  },
+  {
+   "code": "MA.912.NSO.1.7",
+   "grade": 912,
+   "strand": "NSO",
+   "standard": "MA.912.NSO.1",
    "summary": "Rewrite an algebraic expression with logarithms in an equal form using the rules of logarithms or exponents.",
-   "page": 123
+   "page": 125
   },
   {
    "code": "MA.912.NSO.2.1",
@@ -2604,7 +2613,7 @@
    "strand": "NSO",
    "standard": "MA.912.NSO.2",
    "summary": "Extend the real numbers to the complex numbers and carry out all four operations on complex numbers.",
-   "page": 124
+   "page": 125
   },
   {
    "code": "MA.912.NSO.2.2",
@@ -2612,7 +2621,7 @@
    "strand": "NSO",
    "standard": "MA.912.NSO.2",
    "summary": "Show adding, subtracting, multiplying and conjugating complex numbers as moves on the complex plane.",
-   "page": 124
+   "page": 125
   },
   {
    "code": "MA.912.NSO.2.3",
@@ -2620,7 +2629,7 @@
    "strand": "NSO",
    "standard": "MA.912.NSO.2",
    "summary": "Find the distance between two complex numbers on the complex plane and the midpoint between them.",
-   "page": 124
+   "page": 125
   },
   {
    "code": "MA.912.NSO.2.4",
@@ -2628,15 +2637,15 @@
    "strand": "NSO",
    "standard": "MA.912.NSO.2",
    "summary": "Solve math and real-life problems with complex numbers written in symbols or plotted on the plane.",
-   "page": 124
+   "page": 125
   },
   {
    "code": "MA.912.NSO.2.5",
    "grade": 912,
    "strand": "NSO",
    "standard": "MA.912.NSO.2",
-   "summary": "Plot complex numbers in both rectangular and polar form on the complex plane, and explain why the two forms give one number.",
-   "page": 124
+   "summary": "Plot complex numbers in rectangular and polar form on the complex plane.",
+   "page": 125
   },
   {
    "code": "MA.912.NSO.2.6",
@@ -2644,7 +2653,7 @@
    "strand": "NSO",
    "standard": "MA.912.NSO.2",
    "summary": "Write complex numbers in trigonometric form and multiply them while in that form.",
-   "page": 124
+   "page": 125
   },
   {
    "code": "MA.912.NSO.3.1",
@@ -2652,7 +2661,7 @@
    "strand": "NSO",
    "standard": "MA.912.NSO.3",
    "summary": "Draw and label vectors in the plane as arrows, and find a vector's length and direction from its components.",
-   "page": 124
+   "page": 126
   },
   {
    "code": "MA.912.NSO.3.2",
@@ -2660,7 +2669,7 @@
    "strand": "NSO",
    "standard": "MA.912.NSO.3",
    "summary": "Write vectors in component, linear or trigonometric form and convert between these forms.",
-   "page": 124
+   "page": 126
   },
   {
    "code": "MA.912.NSO.3.3",
@@ -2668,7 +2677,7 @@
    "strand": "NSO",
    "standard": "MA.912.NSO.3",
    "summary": "Solve math and real-life problems about velocity and other quantities that vectors can describe.",
-   "page": 124
+   "page": 126
   },
   {
    "code": "MA.912.NSO.3.4",
@@ -2676,7 +2685,7 @@
    "strand": "NSO",
    "standard": "MA.912.NSO.3",
    "summary": "Solve math and real-life problems with two-dimensional vectors using the dot product and projections.",
-   "page": 124
+   "page": 126
   },
   {
    "code": "MA.912.NSO.3.5",
@@ -2684,39 +2693,39 @@
    "strand": "NSO",
    "standard": "MA.912.NSO.3",
    "summary": "Solve math and real-life problems with three-dimensional vectors using the dot product and the cross product.",
-   "page": 125
+   "page": 126
   },
   {
    "code": "MA.912.NSO.3.6",
    "grade": 912,
    "strand": "NSO",
    "standard": "MA.912.NSO.3",
-   "summary": "Add and subtract vectors, either with symbols or by drawing them.",
-   "page": 125
+   "summary": "Multiply a vector by a plain number, either with symbols or by drawing it.",
+   "page": 126
   },
   {
    "code": "MA.912.NSO.3.7",
    "grade": 912,
    "strand": "NSO",
    "standard": "MA.912.NSO.3",
-   "summary": "Find the length and direction of the sum of two or more vectors from their lengths and directions.",
-   "page": 125
+   "summary": "Find the length and direction of a vector after it is multiplied by a plain number.",
+   "page": 126
   },
   {
    "code": "MA.912.NSO.3.8",
    "grade": 912,
    "strand": "NSO",
    "standard": "MA.912.NSO.3",
-   "summary": "Multiply a vector by a plain number, either with symbols or by drawing it.",
-   "page": 125
+   "summary": "Add and subtract vectors, either with symbols or by drawing them.",
+   "page": 126
   },
   {
    "code": "MA.912.NSO.3.9",
    "grade": 912,
    "strand": "NSO",
    "standard": "MA.912.NSO.3",
-   "summary": "Find the length and direction of a vector after it is multiplied by a plain number.",
-   "page": 125
+   "summary": "Find the length and direction of the sum of two or more vectors from their lengths and directions.",
+   "page": 126
   },
   {
    "code": "MA.912.NSO.4.1",
@@ -2724,7 +2733,7 @@
    "strand": "NSO",
    "standard": "MA.912.NSO.4",
    "summary": "Organize and work with data from math or real-life settings in matrices.",
-   "page": 125
+   "page": 126
   },
   {
    "code": "MA.912.NSO.4.2",
@@ -2732,7 +2741,7 @@
    "strand": "NSO",
    "standard": "MA.912.NSO.4",
    "summary": "Write a system of linear equations in two or three unknowns as matrices and solve it that way.",
-   "page": 125
+   "page": 126
   },
   {
    "code": "MA.912.NSO.4.3",
@@ -2740,7 +2749,7 @@
    "strand": "NSO",
    "standard": "MA.912.NSO.4",
    "summary": "Solve math and real-life problems by adding, subtracting and multiplying matrices.",
-   "page": 125
+   "page": 127
   },
   {
    "code": "MA.912.NSO.4.4",
@@ -2748,23 +2757,15 @@
    "strand": "NSO",
    "standard": "MA.912.NSO.4",
    "summary": "Solve math and real-life problems using a matrix's inverse and its determinant.",
-   "page": 125
-  },
-  {
-   "code": "MA.912.NSO.4.5",
-   "grade": 912,
-   "strand": "NSO",
-   "standard": "MA.912.NSO.4",
-   "summary": "Recognize the identity matrices for addition and multiplication and use them to solve problems.",
-   "page": 125
+   "page": 127
   },
   {
    "code": "MA.912.AR.1.1",
    "grade": 912,
    "strand": "AR",
    "standard": "MA.912.AR.1",
-   "summary": "Name and explain what each part of an expression stands for in a setting, sometimes treating a group of parts as one quantity.",
-   "page": 126
+   "summary": "Name and explain what each part of an equation or expression stands for in a setting, sometimes treating a group of parts as one quantity.",
+   "page": 128
   },
   {
    "code": "MA.912.AR.1.2",
@@ -2772,7 +2773,7 @@
    "strand": "AR",
    "standard": "MA.912.AR.1",
    "summary": "Rearrange an equation or formula to get a chosen quantity by itself.",
-   "page": 126
+   "page": 128
   },
   {
    "code": "MA.912.AR.1.3",
@@ -2780,7 +2781,7 @@
    "strand": "AR",
    "standard": "MA.912.AR.1",
    "summary": "Add, subtract and multiply polynomials whose coefficients are rational numbers.",
-   "page": 126
+   "page": 128
   },
   {
    "code": "MA.912.AR.1.4",
@@ -2788,7 +2789,7 @@
    "strand": "AR",
    "standard": "MA.912.AR.1",
    "summary": "Divide a polynomial by a single-term expression, with rational number coefficients.",
-   "page": 126
+   "page": 129
   },
   {
    "code": "MA.912.AR.1.5",
@@ -2796,7 +2797,7 @@
    "strand": "AR",
    "standard": "MA.912.AR.1",
    "summary": "Divide one polynomial by another using long division, synthetic division or algebra.",
-   "page": 126
+   "page": 129
   },
   {
    "code": "MA.912.AR.1.6",
@@ -2804,39 +2805,47 @@
    "strand": "AR",
    "standard": "MA.912.AR.1",
    "summary": "Solve math and real-life problems that call for adding, subtracting, multiplying or dividing polynomials.",
-   "page": 127
+   "page": 129
   },
   {
    "code": "MA.912.AR.1.7",
    "grade": 912,
    "strand": "AR",
    "standard": "MA.912.AR.1",
-   "summary": "Factor a polynomial by writing it as a product of polynomials.",
-   "page": 127
+   "summary": "Factor a polynomial over the real numbers by writing it as a product of polynomials.",
+   "page": 129
   },
   {
    "code": "MA.912.AR.1.8",
    "grade": 912,
    "strand": "AR",
    "standard": "MA.912.AR.1",
-   "summary": "Add, subtract, multiply and divide rational expressions, building on operations with fractions.",
-   "page": 127
+   "summary": "Factor a polynomial over the real or complex numbers by writing it as a product of polynomials.",
+   "page": 129
   },
   {
    "code": "MA.912.AR.1.9",
    "grade": 912,
    "strand": "AR",
    "standard": "MA.912.AR.1",
-   "summary": "Solve math and real-life problems that call for any of the four operations on rational algebraic expressions.",
-   "page": 127
+   "summary": "Add, subtract, multiply and divide rational expressions, building on operations with fractions.",
+   "page": 129
   },
   {
    "code": "MA.912.AR.1.10",
    "grade": 912,
    "strand": "AR",
    "standard": "MA.912.AR.1",
+   "summary": "Solve math and real-life problems that call for any of the four operations on rational algebraic expressions.",
+   "page": 129
+  },
+  {
+   "code": "MA.912.AR.1.11",
+   "grade": 912,
+   "strand": "AR",
+   "standard": "MA.912.AR.1",
    "summary": "Use the Binomial Theorem to expand a power of a binomial into an equal polynomial.",
-   "page": 127
+   "page": 129
   },
   {
    "code": "MA.912.AR.2.1",
@@ -2844,7 +2853,7 @@
    "strand": "AR",
    "standard": "MA.912.AR.2",
    "summary": "Write and solve multi-step linear equations in one unknown that come from real-life situations.",
-   "page": 127
+   "page": 130
   },
   {
    "code": "MA.912.AR.2.2",
@@ -2852,7 +2861,7 @@
    "strand": "AR",
    "standard": "MA.912.AR.2",
    "summary": "Write a linear equation in two variables to describe a relationship given by a graph, a description or a table.",
-   "page": 127
+   "page": 130
   },
   {
    "code": "MA.912.AR.2.3",
@@ -2860,7 +2869,7 @@
    "strand": "AR",
    "standard": "MA.912.AR.2",
    "summary": "Write the equation of a line through a given point that is parallel or perpendicular to a given line.",
-   "page": 128
+   "page": 130
   },
   {
    "code": "MA.912.AR.2.4",
@@ -2868,15 +2877,15 @@
    "strand": "AR",
    "standard": "MA.912.AR.2",
    "summary": "Graph a linear function given as a table, equation or description, and find and explain its key features.",
-   "page": 128
+   "page": 130
   },
   {
    "code": "MA.912.AR.2.5",
    "grade": 912,
    "strand": "AR",
    "standard": "MA.912.AR.2",
-   "summary": "Solve and graph problems modeled by linear functions, explaining key features and sensible input limits for the situation.",
-   "page": 128
+   "summary": "Solve and graph problems modeled by linear functions, explaining key features and sensible limits for the situation.",
+   "page": 131
   },
   {
    "code": "MA.912.AR.2.6",
@@ -2884,7 +2893,7 @@
    "strand": "AR",
    "standard": "MA.912.AR.2",
    "summary": "Write and solve one-variable linear inequalities, including compound ones, and show the solutions in symbols or on a graph.",
-   "page": 128
+   "page": 131
   },
   {
    "code": "MA.912.AR.2.7",
@@ -2892,7 +2901,7 @@
    "strand": "AR",
    "standard": "MA.912.AR.2",
    "summary": "Write linear inequalities in two variables to describe relationships shown in a graph or a written description.",
-   "page": 129
+   "page": 131
   },
   {
    "code": "MA.912.AR.2.8",
@@ -2900,7 +2909,7 @@
    "strand": "AR",
    "standard": "MA.912.AR.2",
    "summary": "Graph all the solutions of a linear inequality in two variables.",
-   "page": 129
+   "page": 131
   },
   {
    "code": "MA.912.AR.3.1",
@@ -2908,7 +2917,7 @@
    "strand": "AR",
    "standard": "MA.912.AR.3",
    "summary": "Write and solve quadratic equations in one unknown, finding real solutions only.",
-   "page": 129
+   "page": 132
   },
   {
    "code": "MA.912.AR.3.2",
@@ -2916,7 +2925,7 @@
    "strand": "AR",
    "standard": "MA.912.AR.3",
    "summary": "Write and solve quadratic equations in one unknown, finding both real and complex solutions.",
-   "page": 129
+   "page": 132
   },
   {
    "code": "MA.912.AR.3.3",
@@ -2924,7 +2933,7 @@
    "strand": "AR",
    "standard": "MA.912.AR.3",
    "summary": "Write and solve quadratic inequalities in one unknown over the reals, showing solutions in symbols or on a graph.",
-   "page": 129
+   "page": 132
   },
   {
    "code": "MA.912.AR.3.4",
@@ -2932,7 +2941,7 @@
    "strand": "AR",
    "standard": "MA.912.AR.3",
    "summary": "Write a quadratic function for a relationship between two quantities given by a graph, a description or a table.",
-   "page": 130
+   "page": 132
   },
   {
    "code": "MA.912.AR.3.5",
@@ -2940,7 +2949,7 @@
    "strand": "AR",
    "standard": "MA.912.AR.3",
    "summary": "Write the equation of a quadratic function from its x-intercepts and one more point on its graph.",
-   "page": 130
+   "page": 132
   },
   {
    "code": "MA.912.AR.3.6",
@@ -2948,7 +2957,7 @@
    "strand": "AR",
    "standard": "MA.912.AR.3",
    "summary": "Find the vertex and zeros of a quadratic from its expression or equation, and explain what they mean in a real setting.",
-   "page": 130
+   "page": 132
   },
   {
    "code": "MA.912.AR.3.7",
@@ -2956,7 +2965,7 @@
    "strand": "AR",
    "standard": "MA.912.AR.3",
    "summary": "Graph a quadratic function given as a table, equation or description, and find and explain its key features.",
-   "page": 130
+   "page": 133
   },
   {
    "code": "MA.912.AR.3.8",
@@ -2964,7 +2973,7 @@
    "strand": "AR",
    "standard": "MA.912.AR.3",
    "summary": "Solve and graph problems modeled by quadratic functions, explaining key features and sensible limits for the situation.",
-   "page": 131
+   "page": 133
   },
   {
    "code": "MA.912.AR.3.9",
@@ -2972,7 +2981,7 @@
    "strand": "AR",
    "standard": "MA.912.AR.3",
    "summary": "Write quadratic inequalities in two variables to describe relationships shown in a graph or a description.",
-   "page": 131
+   "page": 133
   },
   {
    "code": "MA.912.AR.3.10",
@@ -2980,7 +2989,7 @@
    "strand": "AR",
    "standard": "MA.912.AR.3",
    "summary": "Graph all the solutions of a quadratic inequality in two variables.",
-   "page": 131
+   "page": 133
   },
   {
    "code": "MA.912.AR.4.1",
@@ -2988,7 +2997,7 @@
    "strand": "AR",
    "standard": "MA.912.AR.4",
    "summary": "Write and solve absolute value equations in one unknown from math or real-life settings.",
-   "page": 131
+   "page": 134
   },
   {
    "code": "MA.912.AR.4.2",
@@ -2996,7 +3005,7 @@
    "strand": "AR",
    "standard": "MA.912.AR.4",
    "summary": "Write and solve absolute value inequalities in one unknown, showing the solutions in symbols or on a graph.",
-   "page": 131
+   "page": 134
   },
   {
    "code": "MA.912.AR.4.3",
@@ -3004,15 +3013,15 @@
    "strand": "AR",
    "standard": "MA.912.AR.4",
    "summary": "Graph an absolute value function given as a table, equation or description, and find its key features.",
-   "page": 132
+   "page": 134
   },
   {
    "code": "MA.912.AR.4.4",
    "grade": 912,
    "strand": "AR",
    "standard": "MA.912.AR.4",
-   "summary": "Solve and graph problems modeled by absolute value functions, explaining key features and sensible input limits for the situation.",
-   "page": 132
+   "summary": "Solve and graph problems modeled by absolute value functions, explaining key features and sensible limits for the situation.",
+   "page": 134
   },
   {
    "code": "MA.912.AR.5.1",
@@ -3020,7 +3029,7 @@
    "strand": "AR",
    "standard": "MA.912.AR.5",
    "summary": "Solve exponential equations in one unknown using the rules of exponents.",
-   "page": 132
+   "page": 134
   },
   {
    "code": "MA.912.AR.5.2",
@@ -3028,7 +3037,7 @@
    "strand": "AR",
    "standard": "MA.912.AR.5",
    "summary": "Solve one-variable equations with logarithms or exponents, check which answers make sense, and spot false solutions.",
-   "page": 132
+   "page": 134
   },
   {
    "code": "MA.912.AR.5.3",
@@ -3036,7 +3045,7 @@
    "strand": "AR",
    "standard": "MA.912.AR.5",
    "summary": "Decide whether an exponential function in a given setting shows growth or decay.",
-   "page": 132
+   "page": 135
   },
   {
    "code": "MA.912.AR.5.4",
@@ -3044,7 +3053,7 @@
    "strand": "AR",
    "standard": "MA.912.AR.5",
    "summary": "Write an exponential function for a relationship between two quantities given by a graph, a description or a table.",
-   "page": 132
+   "page": 135
   },
   {
    "code": "MA.912.AR.5.5",
@@ -3052,7 +3061,7 @@
    "strand": "AR",
    "standard": "MA.912.AR.5",
    "summary": "Use exponent rules to bring out the constant percent rate of change in an exponential function, and explain it in a real setting.",
-   "page": 133
+   "page": 135
   },
   {
    "code": "MA.912.AR.5.6",
@@ -3060,15 +3069,15 @@
    "strand": "AR",
    "standard": "MA.912.AR.5",
    "summary": "Graph an exponential function given as a table, equation or description, and find its key features.",
-   "page": 133
+   "page": 135
   },
   {
    "code": "MA.912.AR.5.7",
    "grade": 912,
    "strand": "AR",
    "standard": "MA.912.AR.5",
-   "summary": "Solve and graph problems modeled by exponential functions, explaining key features and sensible input limits for the situation.",
-   "page": 133
+   "summary": "Solve and graph problems modeled by exponential functions, explaining key features and sensible limits for the situation.",
+   "page": 136
   },
   {
    "code": "MA.912.AR.5.8",
@@ -3076,7 +3085,7 @@
    "strand": "AR",
    "standard": "MA.912.AR.5",
    "summary": "Graph a logarithmic function given as a table, equation or description, and find its key features.",
-   "page": 133
+   "page": 136
   },
   {
    "code": "MA.912.AR.5.9",
@@ -3084,7 +3093,7 @@
    "strand": "AR",
    "standard": "MA.912.AR.5",
    "summary": "Solve and graph problems modeled by logarithmic functions, explaining key features and sensible limits for the situation.",
-   "page": 133
+   "page": 136
   },
   {
    "code": "MA.912.AR.6.1",
@@ -3092,39 +3101,47 @@
    "strand": "AR",
    "standard": "MA.912.AR.6",
    "summary": "Solve polynomial equations of degree 3 or more over the real and complex numbers, when they can be factored.",
-   "page": 134
+   "page": 136
   },
   {
    "code": "MA.912.AR.6.2",
    "grade": 912,
    "strand": "AR",
    "standard": "MA.912.AR.6",
-   "summary": "Explain the Remainder Theorem and use it.",
-   "page": 134
+   "summary": "Explain the Remainder Theorem and use it to solve math and real-life problems.",
+   "page": 137
   },
   {
    "code": "MA.912.AR.6.3",
    "grade": 912,
    "strand": "AR",
    "standard": "MA.912.AR.6",
-   "summary": "Graph a polynomial function of degree 3 or more given as a table, equation or description, and find its key features.",
-   "page": 134
+   "summary": "Explain theorems about polynomials and use them to solve math and real-life problems.",
+   "page": 137
   },
   {
    "code": "MA.912.AR.6.4",
    "grade": 912,
    "strand": "AR",
    "standard": "MA.912.AR.6",
-   "summary": "Sketch a rough graph of a polynomial of degree 3 or more from its zeros, their multiplicity and its end behavior.",
-   "page": 134
+   "summary": "Graph a polynomial function of degree 3 or more given as a table, equation or description, and find its key features.",
+   "page": 137
   },
   {
    "code": "MA.912.AR.6.5",
    "grade": 912,
    "strand": "AR",
    "standard": "MA.912.AR.6",
-   "summary": "Solve and graph problems modeled by polynomial functions of degree 3 or more, explaining key features in the situation.",
-   "page": 134
+   "summary": "Sketch a rough graph of a polynomial of degree 3 or more from its zeros, their multiplicity and its end behavior.",
+   "page": 137
+  },
+  {
+   "code": "MA.912.AR.6.6",
+   "grade": 912,
+   "strand": "AR",
+   "standard": "MA.912.AR.6",
+   "summary": "Solve and graph problems modeled by polynomial functions of degree 3 or more, explaining key features and sensible limits for the situation.",
+   "page": 137
   },
   {
    "code": "MA.912.AR.7.1",
@@ -3132,7 +3149,7 @@
    "strand": "AR",
    "standard": "MA.912.AR.7",
    "summary": "Solve radical equations in one unknown, check which answers make sense, and spot false solutions.",
-   "page": 134
+   "page": 137
   },
   {
    "code": "MA.912.AR.7.2",
@@ -3140,15 +3157,23 @@
    "strand": "AR",
    "standard": "MA.912.AR.7",
    "summary": "Graph a square root or cube root function given as a table, equation or description, and find its key features.",
-   "page": 135
+   "page": 138
   },
   {
    "code": "MA.912.AR.7.3",
    "grade": 912,
    "strand": "AR",
    "standard": "MA.912.AR.7",
-   "summary": "Solve and graph problems modeled by square root or cube root functions, explaining key features in the situation.",
-   "page": 135
+   "summary": "Solve and graph problems modeled by square root or cube root functions, explaining key features and sensible limits for the situation.",
+   "page": 138
+  },
+  {
+   "code": "MA.912.AR.7.4",
+   "grade": 912,
+   "strand": "AR",
+   "standard": "MA.912.AR.7",
+   "summary": "Solve and graph problems modeled by radical functions, explaining key features and sensible limits for the situation.",
+   "page": 138
   },
   {
    "code": "MA.912.AR.8.1",
@@ -3156,7 +3181,7 @@
    "strand": "AR",
    "standard": "MA.912.AR.8",
    "summary": "Write and solve rational equations in one unknown, check which answers make sense, and spot false solutions.",
-   "page": 135
+   "page": 138
   },
   {
    "code": "MA.912.AR.8.2",
@@ -3164,15 +3189,15 @@
    "strand": "AR",
    "standard": "MA.912.AR.8",
    "summary": "Graph a rational function given as a table, equation or description, and find its key features.",
-   "page": 135
+   "page": 139
   },
   {
    "code": "MA.912.AR.8.3",
    "grade": 912,
    "strand": "AR",
    "standard": "MA.912.AR.8",
-   "summary": "Solve and graph problems modeled by rational functions, explaining key features in the situation.",
-   "page": 135
+   "summary": "Solve and graph problems modeled by rational functions, explaining key features and sensible limits for the situation.",
+   "page": 139
   },
   {
    "code": "MA.912.AR.9.1",
@@ -3180,7 +3205,7 @@
    "strand": "AR",
    "standard": "MA.912.AR.9",
    "summary": "Write and solve a system of two linear equations in two variables, using algebra or a graph.",
-   "page": 136
+   "page": 139
   },
   {
    "code": "MA.912.AR.9.2",
@@ -3188,15 +3213,15 @@
    "strand": "AR",
    "standard": "MA.912.AR.9",
    "summary": "Solve a system made of one linear and one non-linear equation in two variables, using algebra or a graph.",
-   "page": 136
+   "page": 139
   },
   {
    "code": "MA.912.AR.9.3",
    "grade": 912,
    "strand": "AR",
    "standard": "MA.912.AR.9",
-   "summary": "Solve a system of non-linear equations in two variables, using algebra or a graph.",
-   "page": 136
+   "summary": "Solve a system of two equations in two variables, linear or non-linear, using algebra or a graph.",
+   "page": 140
   },
   {
    "code": "MA.912.AR.9.4",
@@ -3204,47 +3229,55 @@
    "strand": "AR",
    "standard": "MA.912.AR.9",
    "summary": "Graph the region of points that satisfy a system of linear inequalities in two variables.",
-   "page": 136
+   "page": 140
   },
   {
    "code": "MA.912.AR.9.5",
    "grade": 912,
    "strand": "AR",
    "standard": "MA.912.AR.9",
-   "summary": "Turn real-life constraints into systems of linear equations or inequalities, and judge whether solutions are workable options.",
-   "page": 136
+   "summary": "Graph the points that satisfy a system of inequalities in two variables.",
+   "page": 140
   },
   {
    "code": "MA.912.AR.9.6",
    "grade": 912,
    "strand": "AR",
    "standard": "MA.912.AR.9",
-   "summary": "Turn real-life constraints into systems of non-linear equations or inequalities, and judge whether solutions are workable options.",
-   "page": 136
+   "summary": "Turn real-life constraints into systems of linear equations or inequalities, and judge whether solutions are workable options.",
+   "page": 140
   },
   {
    "code": "MA.912.AR.9.7",
    "grade": 912,
    "strand": "AR",
    "standard": "MA.912.AR.9",
-   "summary": "Use linear programming to solve real-life problems.",
-   "page": 136
+   "summary": "Turn real-life constraints into systems of linear and non-linear equations or inequalities, and judge whether solutions are workable options.",
+   "page": 140
   },
   {
    "code": "MA.912.AR.9.8",
    "grade": 912,
    "strand": "AR",
    "standard": "MA.912.AR.9",
-   "summary": "Solve a system of three linear equations in three variables using algebra.",
-   "page": 137
+   "summary": "Use linear programming in two variables to solve real-life problems.",
+   "page": 140
   },
   {
    "code": "MA.912.AR.9.9",
    "grade": 912,
    "strand": "AR",
    "standard": "MA.912.AR.9",
+   "summary": "Solve a system of three linear equations in three variables using algebra.",
+   "page": 140
+  },
+  {
+   "code": "MA.912.AR.9.10",
+   "grade": 912,
+   "strand": "AR",
+   "standard": "MA.912.AR.9",
    "summary": "Graph and solve problems modeled by piecewise functions, explaining key features and sensible limits for the situation.",
-   "page": 137
+   "page": 141
   },
   {
    "code": "MA.912.AR.10.1",
@@ -3252,7 +3285,7 @@
    "strand": "AR",
    "standard": "MA.912.AR.10",
    "summary": "Write and solve problems about arithmetic sequences.",
-   "page": 137
+   "page": 141
   },
   {
    "code": "MA.912.AR.10.2",
@@ -3260,7 +3293,7 @@
    "strand": "AR",
    "standard": "MA.912.AR.10",
    "summary": "Write and solve problems about geometric sequences.",
-   "page": 137
+   "page": 141
   },
   {
    "code": "MA.912.AR.10.3",
@@ -3268,7 +3301,7 @@
    "strand": "AR",
    "standard": "MA.912.AR.10",
    "summary": "Know and use the formula for adding up a finite arithmetic series to solve problems.",
-   "page": 137
+   "page": 141
   },
   {
    "code": "MA.912.AR.10.4",
@@ -3276,7 +3309,7 @@
    "strand": "AR",
    "standard": "MA.912.AR.10",
    "summary": "Know and use the formulas for adding up finite or infinite geometric series to solve problems.",
-   "page": 137
+   "page": 141
   },
   {
    "code": "MA.912.AR.10.5",
@@ -3284,7 +3317,7 @@
    "strand": "AR",
    "standard": "MA.912.AR.10",
    "summary": "Write a sequence in function notation, either explicitly or recursively, from a written description of a relationship.",
-   "page": 137
+   "page": 141
   },
   {
    "code": "MA.912.AR.10.6",
@@ -3292,7 +3325,7 @@
    "strand": "AR",
    "standard": "MA.912.AR.10",
    "summary": "Find the domain of a sequence given by an explicit or recursive rule.",
-   "page": 137
+   "page": 142
   },
   {
    "code": "MA.912.F.1.1",
@@ -3300,7 +3333,7 @@
    "strand": "F",
    "standard": "MA.912.F.1",
    "summary": "Decide what type of function an equation or graph shows, and which type could fit an input-output table.",
-   "page": 138
+   "page": 143
   },
   {
    "code": "MA.912.F.1.2",
@@ -3308,7 +3341,7 @@
    "strand": "F",
    "standard": "MA.912.F.1",
    "summary": "Evaluate a function in function notation for an input in its domain, and explain the output in a real setting.",
-   "page": 138
+   "page": 143
   },
   {
    "code": "MA.912.F.1.3",
@@ -3316,47 +3349,55 @@
    "strand": "F",
    "standard": "MA.912.F.1",
    "summary": "Find and explain the average rate of change over a given interval for a real-life situation shown as a graph, equation or table.",
-   "page": 138
+   "page": 143
   },
   {
    "code": "MA.912.F.1.4",
    "grade": 912,
    "strand": "F",
    "standard": "MA.912.F.1",
-   "summary": "Show understanding of limits by estimating them from graphs and tables, linked to the idea of the derivative.",
-   "page": 138
+   "summary": "Write the difference quotient of a function and find its value for a given pair of points.",
+   "page": 143
   },
   {
    "code": "MA.912.F.1.5",
    "grade": 912,
    "strand": "F",
    "standard": "MA.912.F.1",
-   "summary": "Compare key features of a linear and a nonlinear function shown in the same form.",
-   "page": 138
+   "summary": "Compare key features of linear functions, each given by an equation, a graph, a table or a description.",
+   "page": 143
   },
   {
    "code": "MA.912.F.1.6",
    "grade": 912,
    "strand": "F",
    "standard": "MA.912.F.1",
-   "summary": "Compare key features of two functions shown in different forms, such as an equation and a graph.",
-   "page": 138
+   "summary": "Compare key features of linear and nonlinear functions, each given by an equation, a graph, a table or a description.",
+   "page": 144
   },
   {
    "code": "MA.912.F.1.7",
    "grade": 912,
    "strand": "F",
    "standard": "MA.912.F.1",
-   "summary": "Decide which of a linear, quadratic or exponential function fits a given real-life situation best.",
-   "page": 139
+   "summary": "Compare key features of two functions, each given by an equation, a graph, a table or a description.",
+   "page": 144
   },
   {
    "code": "MA.912.F.1.8",
    "grade": 912,
    "strand": "F",
    "standard": "MA.912.F.1",
+   "summary": "Decide which of a linear, quadratic or exponential function fits a given real-life situation best.",
+   "page": 144
+  },
+  {
+   "code": "MA.912.F.1.9",
+   "grade": 912,
+   "strand": "F",
+   "standard": "MA.912.F.1",
    "summary": "Decide whether a function shown by an equation, graph or table is even, odd or neither.",
-   "page": 139
+   "page": 144
   },
   {
    "code": "MA.912.F.2.1",
@@ -3364,7 +3405,7 @@
    "strand": "F",
    "standard": "MA.912.F.2",
    "summary": "Describe how a graph or table changes when f(x) becomes f(x) + k, kf(x) or f(x + k) for given k.",
-   "page": 139
+   "page": 144
   },
   {
    "code": "MA.912.F.2.2",
@@ -3372,7 +3413,7 @@
    "strand": "F",
    "standard": "MA.912.F.2",
    "summary": "Describe how a graph changes under two or more transformations that add to or multiply the x- or y-values.",
-   "page": 139
+   "page": 145
   },
   {
    "code": "MA.912.F.2.3",
@@ -3380,7 +3421,7 @@
    "strand": "F",
    "standard": "MA.912.F.2",
    "summary": "Compare a function with a transformed copy, such as f(x) + k or f(kx), name the transformation and find k.",
-   "page": 139
+   "page": 145
   },
   {
    "code": "MA.912.F.2.4",
@@ -3388,23 +3429,15 @@
    "strand": "F",
    "standard": "MA.912.F.2",
    "summary": "Name each transformation and find the number behind it, given graphs or tables of several transformed copies of a function.",
-   "page": 139
+   "page": 145
   },
   {
    "code": "MA.912.F.2.5",
    "grade": 912,
    "strand": "F",
    "standard": "MA.912.F.2",
-   "summary": "Make the table or graph of a function after applying two or more given transformations.",
-   "page": 140
-  },
-  {
-   "code": "MA.912.F.2.6",
-   "grade": 912,
-   "strand": "F",
-   "standard": "MA.912.F.2",
-   "summary": "Write the equation of a function that has gone through two or more transformations, from its graph or table.",
-   "page": 140
+   "summary": "Make the table, equation or graph of a function after adding a number to x or y, or multiplying x or y by a number.",
+   "page": 145
   },
   {
    "code": "MA.912.F.3.1",
@@ -3412,7 +3445,7 @@
    "strand": "F",
    "standard": "MA.912.F.3",
    "summary": "Combine a linear and a quadratic function with arithmetic operations, adding domain limits to the result when needed.",
-   "page": 140
+   "page": 145
   },
   {
    "code": "MA.912.F.3.2",
@@ -3420,7 +3453,7 @@
    "strand": "F",
    "standard": "MA.912.F.3",
    "summary": "Combine linear, quadratic, exponential or polynomial functions with arithmetic operations, adding domain limits to the result when needed.",
-   "page": 140
+   "page": 146
   },
   {
    "code": "MA.912.F.3.3",
@@ -3428,15 +3461,15 @@
    "strand": "F",
    "standard": "MA.912.F.3",
    "summary": "Solve math and real-life problems with functions built by adding, subtracting, multiplying or dividing other functions.",
-   "page": 140
+   "page": 146
   },
   {
    "code": "MA.912.F.3.4",
    "grade": 912,
    "strand": "F",
    "standard": "MA.912.F.3",
-   "summary": "Compose one function with another in a setting, and find the domain and range of the result.",
-   "page": 140
+   "summary": "Compose two functions with symbols or in a table, and find the domain and range of the result.",
+   "page": 146
   },
   {
    "code": "MA.912.F.3.5",
@@ -3444,7 +3477,7 @@
    "strand": "F",
    "standard": "MA.912.F.3",
    "summary": "Solve math and real-life problems that involve composite functions.",
-   "page": 140
+   "page": 146
   },
   {
    "code": "MA.912.F.3.6",
@@ -3452,7 +3485,7 @@
    "strand": "F",
    "standard": "MA.912.F.3",
    "summary": "Decide from tables, graphs or equations whether a function has an inverse.",
-   "page": 140
+   "page": 146
   },
   {
    "code": "MA.912.F.3.7",
@@ -3460,7 +3493,7 @@
    "strand": "F",
    "standard": "MA.912.F.3",
    "summary": "Show a function's inverse as an equation, graph or table, and check two functions are inverses by composing them.",
-   "page": 141
+   "page": 146
   },
   {
    "code": "MA.912.F.3.8",
@@ -3468,7 +3501,7 @@
    "strand": "F",
    "standard": "MA.912.F.3",
    "summary": "Limit the domain of a function that has no inverse so that the restricted function does have one.",
-   "page": 141
+   "page": 146
   },
   {
    "code": "MA.912.F.3.9",
@@ -3476,263 +3509,223 @@
    "strand": "F",
    "standard": "MA.912.F.3",
    "summary": "Solve math and real-life problems that involve inverse functions.",
-   "page": 141
+   "page": 146
   },
   {
    "code": "MA.912.FL.1.1",
    "grade": 912,
    "strand": "FL",
    "standard": "MA.912.FL.1",
-   "summary": "Compare how simple, compound and continuously compounded interest grow over time.",
-   "page": 142
+   "summary": "Use fractions, percents and decimals to solve real-life problems about money and business.",
+   "page": 147
   },
   {
    "code": "MA.912.FL.1.2",
    "grade": 912,
    "strand": "FL",
    "standard": "MA.912.FL.1",
-   "summary": "Solve problems with simple, compound and continuous interest, including finding what money is worth now and later.",
-   "page": 142
+   "summary": "Use ratios and proportional relationships to solve real-life problems about money and business.",
+   "page": 147
   },
   {
    "code": "MA.912.FL.1.3",
    "grade": 912,
    "strand": "FL",
    "standard": "MA.912.FL.1",
-   "summary": "Explain how simple interest is a form of linear growth.",
-   "page": 142
-  },
-  {
-   "code": "MA.912.FL.1.4",
-   "grade": 912,
-   "strand": "FL",
-   "standard": "MA.912.FL.1",
-   "summary": "Explain how compound interest and continuously compounded interest are both forms of exponential growth.",
-   "page": 142
-  },
-  {
-   "code": "MA.912.FL.1.5",
-   "grade": 912,
-   "strand": "FL",
-   "standard": "MA.912.FL.1",
-   "summary": "Work out the consumer price index for goods and explain what its value means.",
-   "page": 142
-  },
-  {
-   "code": "MA.912.FL.1.6",
-   "grade": 912,
-   "strand": "FL",
-   "standard": "MA.912.FL.1",
-   "summary": "Solve problems that compare possible profit with what things actually cost.",
-   "page": 142
+   "summary": "Solve real-life problems with weighted averages, using spreadsheets or other technology.",
+   "page": 147
   },
   {
    "code": "MA.912.FL.2.1",
    "grade": 912,
    "strand": "FL",
    "standard": "MA.912.FL.2",
-   "summary": "Weigh the pros and cons of paying cash against financing or electronic payment methods.",
-   "page": 142
+   "summary": "Work out net worth from a list of assets and debts, using spreadsheets or other technology.",
+   "page": 147
   },
   {
    "code": "MA.912.FL.2.2",
    "grade": 912,
    "strand": "FL",
    "standard": "MA.912.FL.2",
-   "summary": "Work out finance charges and the total owed on a bill paid with different kinds of credit.",
-   "page": 142
+   "summary": "Solve real-life problems about profit, cost and revenue, using spreadsheets or other technology.",
+   "page": 148
   },
   {
    "code": "MA.912.FL.2.3",
    "grade": 912,
    "strand": "FL",
    "standard": "MA.912.FL.2",
-   "summary": "Change several variables to compare the pros and cons of paying later.",
-   "page": 142
+   "summary": "Explain how the consumer price index, GDP, stock indices, the unemployment rate and the trade deficit are worked out, and what they mean.",
+   "page": 148
   },
   {
    "code": "MA.912.FL.2.4",
    "grade": 912,
    "strand": "FL",
    "standard": "MA.912.FL.2",
-   "summary": "Work out the full cost of buying long-lasting goods over time with different payments, down payments, financing and fees.",
-   "page": 143
+   "summary": "Convert between currencies with current exchange rates, and solve real-life problems with exchange rates.",
+   "page": 148
   },
   {
    "code": "MA.912.FL.2.5",
    "grade": 912,
    "strand": "FL",
    "standard": "MA.912.FL.2",
-   "summary": "Work out the fees that come with a mortgage.",
-   "page": 143
+   "summary": "Build budgets that fit different incomes, using spreadsheets or other technology.",
+   "page": 148
   },
   {
    "code": "MA.912.FL.2.6",
    "grade": 912,
    "strand": "FL",
    "standard": "MA.912.FL.2",
-   "summary": "Plug values into different mortgage formulas and evaluate them.",
-   "page": 143
-  },
-  {
-   "code": "MA.912.FL.2.7",
-   "grade": 912,
-   "strand": "FL",
-   "standard": "MA.912.FL.2",
-   "summary": "Solve problems about student, personal and car loans, including total repaid, changing rates and refinancing.",
-   "page": 143
-  },
-  {
-   "code": "MA.912.FL.2.8",
-   "grade": 912,
-   "strand": "FL",
-   "standard": "MA.912.FL.2",
-   "summary": "Work out the final lump sum owed at the end of a balloon mortgage.",
-   "page": 143
-  },
-  {
-   "code": "MA.912.FL.2.9",
-   "grade": 912,
-   "strand": "FL",
-   "standard": "MA.912.FL.2",
-   "summary": "Compare paying a higher rate with fewer mortgage points against a lower rate with more points.",
-   "page": 143
-  },
-  {
-   "code": "MA.912.FL.2.10",
-   "grade": 912,
-   "strand": "FL",
-   "standard": "MA.912.FL.2",
-   "summary": "Work out everything paid over the life of a loan, counting down payment, fees and interest.",
-   "page": 143
-  },
-  {
-   "code": "MA.912.FL.2.11",
-   "grade": 912,
-   "strand": "FL",
-   "standard": "MA.912.FL.2",
-   "summary": "Use functions to compare the total cost of one purchase price under fixed-rate, adjustable-rate and balloon mortgages.",
-   "page": 143
-  },
-  {
-   "code": "MA.912.FL.2.12",
-   "grade": 912,
-   "strand": "FL",
-   "standard": "MA.912.FL.2",
-   "summary": "Compare how interest rates and annual percentage rates are calculated, and tell the two apart.",
-   "page": 143
+   "summary": "Fill in and compute federal income tax for a situation, using spreadsheets or other technology.",
+   "page": 149
   },
   {
    "code": "MA.912.FL.3.1",
    "grade": 912,
    "strand": "FL",
    "standard": "MA.912.FL.3",
-   "summary": "Build personal budgets that work for different income levels.",
-   "page": 143
+   "summary": "Compare how simple, compound and continuously compounded interest grow over time.",
+   "page": 149
   },
   {
    "code": "MA.912.FL.3.2",
    "grade": 912,
    "strand": "FL",
    "standard": "MA.912.FL.3",
-   "summary": "Find the break-even point to judge whether buying a home, car or other lasting goods makes sense.",
-   "page": 143
+   "summary": "Solve real-life problems with simple, compound and continuously compounded interest.",
+   "page": 149
   },
   {
    "code": "MA.912.FL.3.3",
    "grade": 912,
    "strand": "FL",
    "standard": "MA.912.FL.3",
-   "summary": "Explain ways to manage cash, including checking and savings accounts.",
-   "page": 144
+   "summary": "Solve real-life problems about what money is worth now and later: its present and future value.",
+   "page": 149
   },
   {
    "code": "MA.912.FL.3.4",
    "grade": 912,
    "strand": "FL",
    "standard": "MA.912.FL.3",
-   "summary": "Work out net worth from a list of assets and debts.",
-   "page": 144
+   "summary": "Explain how simple interest is linear growth, and how compound and continuously compounded interest are exponential growth.",
+   "page": 149
   },
   {
    "code": "MA.912.FL.3.5",
    "grade": 912,
    "strand": "FL",
    "standard": "MA.912.FL.3",
-   "summary": "Make a plan to pay off debt for a given situation.",
-   "page": 144
+   "summary": "Weigh the pros and cons of paying cash against personal financing.",
+   "page": 150
   },
   {
    "code": "MA.912.FL.3.6",
    "grade": 912,
    "strand": "FL",
    "standard": "MA.912.FL.3",
-   "summary": "Fill in and compute federal income tax for a situation, comparing standard and itemized deductions and using tax brackets.",
-   "page": 144
+   "summary": "Work out finance charges and the total owed on a bill paid with different kinds of credit, by estimating or with spreadsheets or other technology.",
+   "page": 150
   },
   {
    "code": "MA.912.FL.3.7",
    "grade": 912,
    "strand": "FL",
    "standard": "MA.912.FL.3",
-   "summary": "Work out and compare choices and fees for health, car, home and life insurance.",
-   "page": 144
+   "summary": "Compare kinds of student loans by changing several variables and working out the total cost, using spreadsheets or other technology.",
+   "page": 150
   },
   {
    "code": "MA.912.FL.3.8",
    "grade": 912,
    "strand": "FL",
    "standard": "MA.912.FL.3",
-   "summary": "Gather and study data to choose a retirement savings plan that meets personal money goals.",
-   "page": 144
+   "summary": "Work out the full cost of buying long-lasting goods over time with different payments, down payments, financing and fees, using spreadsheets or other technology.",
+   "page": 151
   },
   {
    "code": "MA.912.FL.3.9",
    "grade": 912,
    "strand": "FL",
    "standard": "MA.912.FL.3",
-   "summary": "Solve problems about kinds of retirement plans, such as traditional and Roth IRAs, 401K, 403B and annuities.",
-   "page": 144
+   "summary": "Compare kinds of mortgage loans by changing several variables and working out fees and the total cost, using spreadsheets or other technology.",
+   "page": 151
   },
   {
    "code": "MA.912.FL.3.10",
    "grade": 912,
    "strand": "FL",
    "standard": "MA.912.FL.3",
-   "summary": "Compare ways to spread a portfolio across different investments and types of accounts.",
-   "page": 144
+   "summary": "Describe how credit scores work, how short- and long-term purchases, including paying later, raise or lower them, and how they affect buying power.",
+   "page": 151
   },
   {
    "code": "MA.912.FL.3.11",
    "grade": 912,
    "strand": "FL",
    "standard": "MA.912.FL.3",
-   "summary": "Buy stock with a fixed sum and track its value over time through gains, losses, selling and fees.",
-   "page": 144
+   "summary": "Make a plan to pay off debt for a given situation.",
+   "page": 152
   },
   {
    "code": "MA.912.FL.3.12",
    "grade": 912,
    "strand": "FL",
    "standard": "MA.912.FL.3",
-   "summary": "Compare the income earned from common stock, preferred stock and bonds.",
-   "page": 144
+   "summary": "Find the number of sales at which income covers cost, from the fixed costs, the cost of each item and the selling price.",
+   "page": 152
   },
   {
-   "code": "MA.912.FL.3.13",
+   "code": "MA.912.FL.4.1",
    "grade": 912,
    "strand": "FL",
-   "standard": "MA.912.FL.3",
-   "summary": "Convert money from one currency to another using current exchange rates.",
-   "page": 144
+   "standard": "MA.912.FL.4",
+   "summary": "Work out and compare the options, deductibles and fees of kinds of insurance, using spreadsheets or other technology.",
+   "page": 152
   },
   {
-   "code": "MA.912.FL.3.14",
+   "code": "MA.912.FL.4.2",
    "grade": 912,
    "strand": "FL",
-   "standard": "MA.912.FL.3",
-   "summary": "Compare past returns on investments with what sellers promise, to choose wisely and spot possible fraud.",
-   "page": 144
+   "standard": "MA.912.FL.4",
+   "summary": "Weigh the pros and cons of adding a one-time warranty to a purchase, using spreadsheets or other technology.",
+   "page": 152
+  },
+  {
+   "code": "MA.912.FL.4.3",
+   "grade": 912,
+   "strand": "FL",
+   "standard": "MA.912.FL.4",
+   "summary": "Compare the pros and cons of kinds of retirement savings plans, using spreadsheets or other technology.",
+   "page": 153
+  },
+  {
+   "code": "MA.912.FL.4.4",
+   "grade": 912,
+   "strand": "FL",
+   "standard": "MA.912.FL.4",
+   "summary": "Gather and study data to choose a retirement savings plan that meets personal money goals, using spreadsheets or other technology.",
+   "page": 153
+  },
+  {
+   "code": "MA.912.FL.4.5",
+   "grade": 912,
+   "strand": "FL",
+   "standard": "MA.912.FL.4",
+   "summary": "Compare ways to spread a portfolio across different investments.",
+   "page": 153
+  },
+  {
+   "code": "MA.912.FL.4.6",
+   "grade": 912,
+   "strand": "FL",
+   "standard": "MA.912.FL.4",
+   "summary": "Buy a pretend stock portfolio with a fixed sum and track its value over time through gains, losses, selling and fees.",
+   "page": 153
   },
   {
    "code": "MA.912.GR.1.1",
@@ -3740,7 +3733,7 @@
    "strand": "GR",
    "standard": "MA.912.GR.1",
    "summary": "Prove facts and theorems about lines and angles, and use them to solve math and real-life problems.",
-   "page": 145
+   "page": 154
   },
   {
    "code": "MA.912.GR.1.2",
@@ -3748,7 +3741,7 @@
    "strand": "GR",
    "standard": "MA.912.GR.1",
    "summary": "Prove triangles congruent or similar using SSS, SAS, ASA, AAS, AA or hypotenuse-leg.",
-   "page": 145
+   "page": 154
   },
   {
    "code": "MA.912.GR.1.3",
@@ -3756,7 +3749,7 @@
    "strand": "GR",
    "standard": "MA.912.GR.1",
    "summary": "Prove facts and theorems about triangles, and use them to solve math and real-life problems.",
-   "page": 145
+   "page": 154
   },
   {
    "code": "MA.912.GR.1.4",
@@ -3764,7 +3757,7 @@
    "strand": "GR",
    "standard": "MA.912.GR.1",
    "summary": "Prove facts and theorems about parallelograms, and use them to solve math and real-life problems.",
-   "page": 145
+   "page": 155
   },
   {
    "code": "MA.912.GR.1.5",
@@ -3772,7 +3765,7 @@
    "strand": "GR",
    "standard": "MA.912.GR.1",
    "summary": "Prove facts and theorems about trapezoids, and use them to solve math and real-life problems.",
-   "page": 146
+   "page": 155
   },
   {
    "code": "MA.912.GR.1.6",
@@ -3780,7 +3773,7 @@
    "strand": "GR",
    "standard": "MA.912.GR.1",
    "summary": "Solve math and real-life problems about congruent or similar flat figures.",
-   "page": 146
+   "page": 155
   },
   {
    "code": "MA.912.GR.2.1",
@@ -3788,7 +3781,7 @@
    "strand": "GR",
    "standard": "MA.912.GR.2",
    "summary": "Describe the transformation that turns one figure into another and write it as a rule on coordinates.",
-   "page": 146
+   "page": 156
   },
   {
    "code": "MA.912.GR.2.2",
@@ -3796,7 +3789,7 @@
    "strand": "GR",
    "standard": "MA.912.GR.2",
    "summary": "Tell which transformations keep distances the same and which do not.",
-   "page": 146
+   "page": 156
   },
   {
    "code": "MA.912.GR.2.3",
@@ -3804,71 +3797,79 @@
    "strand": "GR",
    "standard": "MA.912.GR.2",
    "summary": "Give a series of transformations that carries a figure onto itself or onto a congruent or similar figure.",
-   "page": 146
+   "page": 156
   },
   {
    "code": "MA.912.GR.2.4",
    "grade": 912,
    "strand": "GR",
    "standard": "MA.912.GR.2",
-   "summary": "Draw a figure on the coordinate plane after a given series of transformations.",
-   "page": 147
+   "summary": "Find a figure's reflection, rotation and translation symmetries.",
+   "page": 156
   },
   {
    "code": "MA.912.GR.2.5",
    "grade": 912,
    "strand": "GR",
    "standard": "MA.912.GR.2",
-   "summary": "Show two figures are congruent by moving one onto the other with rigid transformations.",
-   "page": 147
+   "summary": "Draw a figure on the coordinate plane after a given series of transformations.",
+   "page": 157
   },
   {
    "code": "MA.912.GR.2.6",
    "grade": 912,
    "strand": "GR",
    "standard": "MA.912.GR.2",
-   "summary": "Explain why the triangle congruence tests work, using the idea of congruence as rigid motion.",
-   "page": 147
+   "summary": "Show two figures are congruent by moving one onto the other with rigid transformations.",
+   "page": 157
   },
   {
    "code": "MA.912.GR.2.7",
    "grade": 912,
    "strand": "GR",
    "standard": "MA.912.GR.2",
-   "summary": "Show two figures are similar by mapping one onto the other with a suitable transformation.",
-   "page": 147
+   "summary": "Explain why the triangle congruence tests work, using the idea of congruence as rigid motion.",
+   "page": 157
   },
   {
    "code": "MA.912.GR.2.8",
    "grade": 912,
    "strand": "GR",
    "standard": "MA.912.GR.2",
+   "summary": "Show two figures are similar by mapping one onto the other with a suitable transformation.",
+   "page": 157
+  },
+  {
+   "code": "MA.912.GR.2.9",
+   "grade": 912,
+   "strand": "GR",
+   "standard": "MA.912.GR.2",
    "summary": "Explain why the triangle similarity tests work, using the idea of similarity as resizing transformations.",
-   "page": 147
+   "page": 157
   },
   {
    "code": "MA.912.GR.3.1",
    "grade": 912,
    "strand": "GR",
    "standard": "MA.912.GR.3",
-   "summary": "Use coordinates to classify shapes or justify definitions, properties and theorems about circles, triangles or quadrilaterals.",
-   "page": 147
+   "summary": "Find the weighted average of two or more points on a line.",
+   "page": 157
   },
   {
    "code": "MA.912.GR.3.2",
    "grade": 912,
    "strand": "GR",
    "standard": "MA.912.GR.3",
-   "summary": "Solve geometry problems about circles, triangles and quadrilaterals placed on the coordinate plane.",
-   "page": 147
+   "summary": "Use coordinates to classify shapes or justify definitions, properties and theorems about circles, triangles or quadrilaterals.",
+   "page": 158
   },
   {
    "code": "MA.912.GR.3.3",
    "grade": 912,
    "strand": "GR",
    "standard": "MA.912.GR.3",
-   "summary": "Solve problems on the coordinate plane that ask for a point along a segment, such as its midpoint.",
-   "page": 148
+   "summary": "Use coordinates to solve math and real-life problems about lines, circles, triangles and quadrilaterals.",
+   "page": 158
   },
   {
    "code": "MA.912.GR.3.4",
@@ -3876,7 +3877,7 @@
    "strand": "GR",
    "standard": "MA.912.GR.3",
    "summary": "Solve math and real-life problems about the perimeter or area of polygons drawn on the coordinate plane.",
-   "page": 148
+   "page": 158
   },
   {
    "code": "MA.912.GR.4.1",
@@ -3884,7 +3885,7 @@
    "strand": "GR",
    "standard": "MA.912.GR.4",
    "summary": "Name the flat shapes formed when a solid figure is sliced.",
-   "page": 148
+   "page": 159
   },
   {
    "code": "MA.912.GR.4.2",
@@ -3892,15 +3893,15 @@
    "strand": "GR",
    "standard": "MA.912.GR.4",
    "summary": "Name the solid shapes formed by spinning flat figures around a line.",
-   "page": 148
+   "page": 159
   },
   {
    "code": "MA.912.GR.4.3",
    "grade": 912,
    "strand": "GR",
    "standard": "MA.912.GR.4",
-   "summary": "Work out how changing dimensions alters the area of flat figures and the volume or surface area of solids.",
-   "page": 148
+   "summary": "Use scale factors to work out how a dilation changes the area of a flat figure and the surface area or volume of a solid.",
+   "page": 159
   },
   {
    "code": "MA.912.GR.4.4",
@@ -3908,7 +3909,7 @@
    "strand": "GR",
    "standard": "MA.912.GR.4",
    "summary": "Solve math and real-life problems about the area of flat figures.",
-   "page": 148
+   "page": 159
   },
   {
    "code": "MA.912.GR.4.5",
@@ -3916,7 +3917,7 @@
    "strand": "GR",
    "standard": "MA.912.GR.4",
    "summary": "Solve math and real-life problems about the volume of cylinders, pyramids, prisms, cones and spheres.",
-   "page": 148
+   "page": 159
   },
   {
    "code": "MA.912.GR.4.6",
@@ -3924,7 +3925,7 @@
    "strand": "GR",
    "standard": "MA.912.GR.4",
    "summary": "Solve math and real-life problems about the surface area of cylinders, pyramids, prisms, cones and spheres.",
-   "page": 148
+   "page": 160
   },
   {
    "code": "MA.912.GR.5.1",
@@ -3932,7 +3933,7 @@
    "strand": "GR",
    "standard": "MA.912.GR.5",
    "summary": "Construct an exact copy of a segment or an angle.",
-   "page": 149
+   "page": 160
   },
   {
    "code": "MA.912.GR.5.2",
@@ -3940,7 +3941,7 @@
    "strand": "GR",
    "standard": "MA.912.GR.5",
    "summary": "Construct the line or ray that cuts a segment or angle in half, including a segment's perpendicular bisector.",
-   "page": 149
+   "page": 160
   },
   {
    "code": "MA.912.GR.5.3",
@@ -3948,7 +3949,7 @@
    "strand": "GR",
    "standard": "MA.912.GR.5",
    "summary": "Construct the circle drawn inside a triangle and the circle drawn around it.",
-   "page": 149
+   "page": 160
   },
   {
    "code": "MA.912.GR.5.4",
@@ -3956,7 +3957,7 @@
    "strand": "GR",
    "standard": "MA.912.GR.5",
    "summary": "Construct an equilateral triangle, square or regular hexagon inside a circle.",
-   "page": 149
+   "page": 160
   },
   {
    "code": "MA.912.GR.5.5",
@@ -3964,7 +3965,7 @@
    "strand": "GR",
    "standard": "MA.912.GR.5",
    "summary": "Construct a tangent line to a circle from a point outside it.",
-   "page": 149
+   "page": 160
   },
   {
    "code": "MA.912.GR.6.1",
@@ -3972,15 +3973,15 @@
    "strand": "GR",
    "standard": "MA.912.GR.6",
    "summary": "Solve math and real-life problems about the lengths of secants, tangents, segments or chords in a circle.",
-   "page": 149
+   "page": 161
   },
   {
    "code": "MA.912.GR.6.2",
    "grade": 912,
    "strand": "GR",
    "standard": "MA.912.GR.6",
-   "summary": "Solve problems about arcs and their angles, limited to central and inscribed angles and where chords, secants or tangents cross.",
-   "page": 149
+   "summary": "Solve math and real-life problems about the measures of arcs and the angles related to them.",
+   "page": 161
   },
   {
    "code": "MA.912.GR.6.3",
@@ -3988,7 +3989,7 @@
    "strand": "GR",
    "standard": "MA.912.GR.6",
    "summary": "Solve math problems about triangles and quadrilaterals drawn inside a circle.",
-   "page": 150
+   "page": 161
   },
   {
    "code": "MA.912.GR.6.4",
@@ -3996,7 +3997,7 @@
    "strand": "GR",
    "standard": "MA.912.GR.6",
    "summary": "Solve math and real-life problems about arc length and the area of a sector of a circle.",
-   "page": 150
+   "page": 161
   },
   {
    "code": "MA.912.GR.6.5",
@@ -4004,15 +4005,15 @@
    "strand": "GR",
    "standard": "MA.912.GR.6",
    "summary": "Use transformations to prove that any two circles are similar.",
-   "page": 150
+   "page": 161
   },
   {
    "code": "MA.912.GR.7.1",
    "grade": 912,
    "strand": "GR",
    "standard": "MA.912.GR.7",
-   "summary": "Name the conic section made when a cone is sliced.",
-   "page": 150
+   "summary": "Describe how a given conic section comes from slicing a double cone.",
+   "page": 161
   },
   {
    "code": "MA.912.GR.7.2",
@@ -4020,7 +4021,7 @@
    "strand": "GR",
    "standard": "MA.912.GR.7",
    "summary": "Derive and write the equation of a circle from its key features.",
-   "page": 150
+   "page": 162
   },
   {
    "code": "MA.912.GR.7.3",
@@ -4028,7 +4029,7 @@
    "strand": "GR",
    "standard": "MA.912.GR.7",
    "summary": "Graph and solve problems modeled by a circle's equation, finding and explaining key features in context.",
-   "page": 150
+   "page": 162
   },
   {
    "code": "MA.912.GR.7.4",
@@ -4036,7 +4037,7 @@
    "strand": "GR",
    "standard": "MA.912.GR.7",
    "summary": "Derive and write the equation of a parabola from its key features.",
-   "page": 150
+   "page": 162
   },
   {
    "code": "MA.912.GR.7.5",
@@ -4044,7 +4045,7 @@
    "strand": "GR",
    "standard": "MA.912.GR.7",
    "summary": "Graph and solve problems modeled by a parabola's equation, finding and explaining key features in context.",
-   "page": 151
+   "page": 162
   },
   {
    "code": "MA.912.GR.7.6",
@@ -4052,7 +4053,7 @@
    "strand": "GR",
    "standard": "MA.912.GR.7",
    "summary": "Derive and write the equation of an ellipse from its key features.",
-   "page": 151
+   "page": 162
   },
   {
    "code": "MA.912.GR.7.7",
@@ -4060,7 +4061,7 @@
    "strand": "GR",
    "standard": "MA.912.GR.7",
    "summary": "Graph and solve problems modeled by an ellipse's equation, finding and explaining key features in context.",
-   "page": 151
+   "page": 162
   },
   {
    "code": "MA.912.GR.7.8",
@@ -4068,7 +4069,7 @@
    "strand": "GR",
    "standard": "MA.912.GR.7",
    "summary": "Derive and write the equation of a hyperbola from its key features.",
-   "page": 151
+   "page": 163
   },
   {
    "code": "MA.912.GR.7.9",
@@ -4076,7 +4077,7 @@
    "strand": "GR",
    "standard": "MA.912.GR.7",
    "summary": "Graph and solve problems modeled by a hyperbola's equation, finding and explaining key features in context.",
-   "page": 151
+   "page": 163
   },
   {
    "code": "MA.912.T.1.1",
@@ -4084,7 +4085,7 @@
    "strand": "T",
    "standard": "MA.912.T.1",
    "summary": "Define sine, cosine and tangent for the acute angles of a right triangle.",
-   "page": 152
+   "page": 164
   },
   {
    "code": "MA.912.T.1.2",
@@ -4092,7 +4093,7 @@
    "strand": "T",
    "standard": "MA.912.T.1",
    "summary": "Solve math and real-life right triangle problems with trigonometric ratios and the Pythagorean Theorem.",
-   "page": 152
+   "page": 164
   },
   {
    "code": "MA.912.T.1.3",
@@ -4100,7 +4101,7 @@
    "strand": "T",
    "standard": "MA.912.T.1",
    "summary": "Solve math and real-life triangle problems using the Laws of Sines and Cosines.",
-   "page": 152
+   "page": 164
   },
   {
    "code": "MA.912.T.1.4",
@@ -4108,7 +4109,7 @@
    "strand": "T",
    "standard": "MA.912.T.1",
    "summary": "Find a triangle's area from two sides and the angle between them.",
-   "page": 152
+   "page": 164
   },
   {
    "code": "MA.912.T.1.5",
@@ -4116,7 +4117,7 @@
    "strand": "T",
    "standard": "MA.912.T.1",
    "summary": "Prove the Pythagorean identities and use them to find trigonometric ratios and solve problems.",
-   "page": 152
+   "page": 164
   },
   {
    "code": "MA.912.T.1.6",
@@ -4124,7 +4125,7 @@
    "strand": "T",
    "standard": "MA.912.T.1",
    "summary": "Prove the double-angle, half-angle and angle sum and difference formulas for sine, cosine and tangent, then use them.",
-   "page": 152
+   "page": 164
   },
   {
    "code": "MA.912.T.1.7",
@@ -4132,111 +4133,95 @@
    "strand": "T",
    "standard": "MA.912.T.1",
    "summary": "Simplify expressions with the help of trigonometric identities.",
-   "page": 152
+   "page": 164
   },
   {
    "code": "MA.912.T.1.8",
    "grade": 912,
    "strand": "T",
    "standard": "MA.912.T.1",
-   "summary": "Solve trigonometric equations in a setting using inverse functions, with technology when it helps.",
-   "page": 152
+   "summary": "Solve math and real-life problems with trigonometric ratios in one variable.",
+   "page": 164
   },
   {
    "code": "MA.912.T.2.1",
    "grade": 912,
    "strand": "T",
    "standard": "MA.912.T.2",
-   "summary": "Define the trig functions for any angle with triangles in the unit circle, and use special triangles for pi/3, pi/4, pi/6 and multiples.",
-   "page": 153
+   "summary": "Find the angle from 0 to 360 degrees, or 0 to 2pi, that matches any positive or negative angle, and convert between degrees and radians.",
+   "page": 165
   },
   {
    "code": "MA.912.T.2.2",
    "grade": 912,
    "strand": "T",
    "standard": "MA.912.T.2",
-   "summary": "Define and find all six trigonometric functions of angles using the unit circle.",
-   "page": 153
+   "summary": "Define the six trigonometric functions for all real numbers, using matching angles and right triangles in the unit circle.",
+   "page": 165
   },
   {
    "code": "MA.912.T.2.3",
    "grade": 912,
    "strand": "T",
    "standard": "MA.912.T.2",
-   "summary": "Find the values of all six trigonometric functions for angles given in radians or degrees.",
-   "page": 153
+   "summary": "Find the six trigonometric functions of 0, pi/6, pi/3 and pi/4 and their multiples using special triangles.",
+   "page": 165
+  },
+  {
+   "code": "MA.912.T.2.4",
+   "grade": 912,
+   "strand": "T",
+   "standard": "MA.912.T.2",
+   "summary": "With the unit circle, write sine, cosine and tangent of pi - x, pi + x and 2pi - x from their values at x.",
+   "page": 165
+  },
+  {
+   "code": "MA.912.T.2.5",
+   "grade": 912,
+   "strand": "T",
+   "standard": "MA.912.T.2",
+   "summary": "Find the six trigonometric functions of angles in radians or degrees, using the unit circle, identities or technology.",
+   "page": 165
   },
   {
    "code": "MA.912.T.3.1",
    "grade": 912,
    "strand": "T",
    "standard": "MA.912.T.3",
-   "summary": "Describe and show how right triangle ratios connect to the trigonometric functions.",
-   "page": 153
+   "summary": "Choose a sine, cosine or tangent function to model a repeating pattern with a given amplitude, frequency, shift and midline.",
+   "page": 165
   },
   {
    "code": "MA.912.T.3.2",
    "grade": 912,
    "strand": "T",
    "standard": "MA.912.T.3",
-   "summary": "Write sine, cosine and tangent of pi - x, pi + x and 2pi - x in terms of their values at x.",
-   "page": 153
+   "summary": "Graph a trigonometric function given as a table, equation or description, and find its key features.",
+   "page": 165
   },
   {
    "code": "MA.912.T.3.3",
    "grade": 912,
    "strand": "T",
    "standard": "MA.912.T.3",
-   "summary": "Choose a sine, cosine or tangent function to model a repeating pattern with a given amplitude, frequency, shift and midline.",
-   "page": 153
-  },
-  {
-   "code": "MA.912.T.3.4",
-   "grade": 912,
-   "strand": "T",
-   "standard": "MA.912.T.3",
-   "summary": "Graph a trigonometric function given as a table, equation or description, and find its key features.",
-   "page": 153
-  },
-  {
-   "code": "MA.912.T.3.5",
-   "grade": 912,
-   "strand": "T",
-   "standard": "MA.912.T.3",
-   "summary": "Graph and solve problems modeled by trigonometric functions, explaining key features and sensible input limits for the situation.",
-   "page": 154
-  },
-  {
-   "code": "MA.912.T.3.6",
-   "grade": 912,
-   "strand": "T",
-   "standard": "MA.912.T.3",
-   "summary": "Check that limiting a trigonometric function to a stretch where it only rises or only falls lets you build its inverse.",
-   "page": 154
-  },
-  {
-   "code": "MA.912.T.3.7",
-   "grade": 912,
-   "strand": "T",
-   "standard": "MA.912.T.3",
-   "summary": "Solve math and real-life problems with trigonometric functions, using graphing technology when it helps.",
-   "page": 154
+   "summary": "Solve and graph problems modeled by trigonometric functions, explaining key features and sensible limits for the situation.",
+   "page": 166
   },
   {
    "code": "MA.912.T.4.1",
    "grade": 912,
    "strand": "T",
    "standard": "MA.912.T.4",
-   "summary": "Define polar coordinates and relate them to x-y coordinates, with or without technology.",
-   "page": 154
+   "summary": "Define and plot polar coordinates, and convert between polar and x-y coordinates, with or without technology.",
+   "page": 166
   },
   {
    "code": "MA.912.T.4.2",
    "grade": 912,
    "strand": "T",
    "standard": "MA.912.T.4",
-   "summary": "Rewrite equations in x and y as equations in polar coordinates.",
-   "page": 154
+   "summary": "Rewrite equations from x-y form to polar form and from polar form to x-y form.",
+   "page": 166
   },
   {
    "code": "MA.912.T.4.3",
@@ -4244,7 +4229,7 @@
    "strand": "T",
    "standard": "MA.912.T.4",
    "summary": "Graph polar equations with or without graphing technology.",
-   "page": 154
+   "page": 166
   },
   {
    "code": "MA.912.T.4.4",
@@ -4252,7 +4237,7 @@
    "strand": "T",
    "standard": "MA.912.T.4",
    "summary": "Recognize and graph special polar curves such as circles, cardioids, limacons, rose curves and lemniscates.",
-   "page": 154
+   "page": 166
   },
   {
    "code": "MA.912.T.4.5",
@@ -4260,7 +4245,7 @@
    "strand": "T",
    "standard": "MA.912.T.4",
    "summary": "Sketch a curve given by parametric equations and mark which way it is traced.",
-   "page": 154
+   "page": 166
   },
   {
    "code": "MA.912.T.4.6",
@@ -4268,7 +4253,7 @@
    "strand": "T",
    "standard": "MA.912.T.4",
    "summary": "Turn a parametric description of a plane curve into an equation in x and y, and the reverse.",
-   "page": 154
+   "page": 166
   },
   {
    "code": "MA.912.T.4.7",
@@ -4276,7 +4261,7 @@
    "strand": "T",
    "standard": "MA.912.T.4",
    "summary": "Use parametric equations to model things moving in the plane.",
-   "page": 154
+   "page": 166
   },
   {
    "code": "MA.912.DP.1.1",
@@ -4284,7 +4269,7 @@
    "strand": "DP",
    "standard": "MA.912.DP.1",
    "summary": "Pick a fitting way to display a data set, based on whether it is numerical or categorical and has one or two variables.",
-   "page": 155
+   "page": 167
   },
   {
    "code": "MA.912.DP.1.2",
@@ -4292,7 +4277,7 @@
    "strand": "DP",
    "standard": "MA.912.DP.1",
    "summary": "Read data displays of many kinds, saying whether data are numerical or categorical and one- or two-variable, and explain each part.",
-   "page": 155
+   "page": 167
   },
   {
    "code": "MA.912.DP.1.3",
@@ -4300,7 +4285,7 @@
    "strand": "DP",
    "standard": "MA.912.DP.1",
    "summary": "Explain how correlation differs from causation, for both numerical and categorical data.",
-   "page": 155
+   "page": 167
   },
   {
    "code": "MA.912.DP.1.4",
@@ -4308,7 +4293,7 @@
    "strand": "DP",
    "standard": "MA.912.DP.1",
    "summary": "Estimate a population total, mean or percentage from a sample survey, and use simulation to find a margin of error.",
-   "page": 155
+   "page": 168
   },
   {
    "code": "MA.912.DP.1.5",
@@ -4316,7 +4301,7 @@
    "strand": "DP",
    "standard": "MA.912.DP.1",
    "summary": "Explain the margin of error for a mean or percentage from data, and the confidence level that goes with it.",
-   "page": 156
+   "page": 168
   },
   {
    "code": "MA.912.DP.2.1",
@@ -4324,7 +4309,7 @@
    "strand": "DP",
    "standard": "MA.912.DP.2",
    "summary": "Compare two or more one-variable data sets using suitable center and spread measures, minding outliers and describing the shape.",
-   "page": 156
+   "page": 168
   },
   {
    "code": "MA.912.DP.2.2",
@@ -4332,55 +4317,63 @@
    "strand": "DP",
    "standard": "MA.912.DP.2",
    "summary": "Fit data to a normal curve using its mean and standard deviation, estimate percentages, and know when this does not apply.",
-   "page": 156
+   "page": 168
   },
   {
    "code": "MA.912.DP.2.3",
    "grade": 912,
    "strand": "DP",
    "standard": "MA.912.DP.2",
-   "summary": "Fit a line to two-variable data that look linear, explain its slope and y-intercept, and use it to solve problems.",
-   "page": 156
+   "summary": "Estimate population percentages from data fitted to a normal distribution.",
+   "page": 168
   },
   {
    "code": "MA.912.DP.2.4",
    "grade": 912,
    "strand": "DP",
    "standard": "MA.912.DP.2",
-   "summary": "Judge how well a line fits a scatter plot by plotting and studying the residuals.",
-   "page": 156
+   "summary": "Fit a line to two-variable data that look linear, explain its slope and y-intercept, and use it to solve problems.",
+   "page": 169
   },
   {
    "code": "MA.912.DP.2.5",
    "grade": 912,
    "strand": "DP",
    "standard": "MA.912.DP.2",
-   "summary": "Use a scatter plot with a fitted line and residuals to judge how strong the correlation is and its direction.",
-   "page": 156
+   "summary": "Judge how well a line fits a scatter plot by plotting and studying the residuals.",
+   "page": 169
   },
   {
    "code": "MA.912.DP.2.6",
    "grade": 912,
    "strand": "DP",
    "standard": "MA.912.DP.2",
-   "summary": "Explain what the correlation coefficient says about the strength and direction of a relationship.",
-   "page": 157
+   "summary": "Use a scatter plot with a fitted line and residuals to judge how strong the correlation is and its direction.",
+   "page": 169
   },
   {
    "code": "MA.912.DP.2.7",
    "grade": 912,
    "strand": "DP",
    "standard": "MA.912.DP.2",
-   "summary": "Fit a quadratic function to data with a curved pattern, explain its intercepts or vertex, and use it to solve problems.",
-   "page": 157
+   "summary": "Compute the correlation coefficient with technology and explain what it says about the strength and direction of a relationship.",
+   "page": 169
   },
   {
    "code": "MA.912.DP.2.8",
    "grade": 912,
    "strand": "DP",
    "standard": "MA.912.DP.2",
+   "summary": "Fit a quadratic function to data with a curved pattern, explain its intercepts or vertex, and use it to solve problems.",
+   "page": 169
+  },
+  {
+   "code": "MA.912.DP.2.9",
+   "grade": 912,
+   "strand": "DP",
+   "standard": "MA.912.DP.2",
    "summary": "Fit an exponential function to data with an exponential pattern and use it to solve real-life problems.",
-   "page": 157
+   "page": 170
   },
   {
    "code": "MA.912.DP.3.1",
@@ -4388,7 +4381,7 @@
    "strand": "DP",
    "standard": "MA.912.DP.3",
    "summary": "Build a two-way frequency table for two categorical variables, read its joint and marginal counts, and look for associations.",
-   "page": 157
+   "page": 170
   },
   {
    "code": "MA.912.DP.3.2",
@@ -4396,7 +4389,7 @@
    "strand": "DP",
    "standard": "MA.912.DP.3",
    "summary": "Build a two-way relative frequency table for categorical data from given marginal and conditional relative frequencies.",
-   "page": 158
+   "page": 171
   },
   {
    "code": "MA.912.DP.3.3",
@@ -4404,7 +4397,7 @@
    "strand": "DP",
    "standard": "MA.912.DP.3",
    "summary": "Read joint, marginal and conditional relative frequencies from a two-way table or segmented bar graph and explain them.",
-   "page": 158
+   "page": 171
   },
   {
    "code": "MA.912.DP.3.4",
@@ -4412,7 +4405,7 @@
    "strand": "DP",
    "standard": "MA.912.DP.3",
    "summary": "Make a segmented bar graph from a relative frequency table and explain what it shows.",
-   "page": 158
+   "page": 171
   },
   {
    "code": "MA.912.DP.3.5",
@@ -4420,7 +4413,7 @@
    "strand": "DP",
    "standard": "MA.912.DP.3",
    "summary": "Solve real-life problems with categorical data in one or two variables.",
-   "page": 159
+   "page": 172
   },
   {
    "code": "MA.912.DP.4.1",
@@ -4428,7 +4421,7 @@
    "strand": "DP",
    "standard": "MA.912.DP.4",
    "summary": "Describe events as parts of a sample space, by traits of their outcomes or by combining other events through union, intersection or complement.",
-   "page": 159
+   "page": 172
   },
   {
    "code": "MA.912.DP.4.2",
@@ -4436,7 +4429,7 @@
    "strand": "DP",
    "standard": "MA.912.DP.4",
    "summary": "Check whether two events are independent by multiplying their probabilities.",
-   "page": 159
+   "page": 172
   },
   {
    "code": "MA.912.DP.4.3",
@@ -4444,7 +4437,7 @@
    "strand": "DP",
    "standard": "MA.912.DP.4",
    "summary": "Find the conditional probability of two events and explain what it means in the setting.",
-   "page": 159
+   "page": 172
   },
   {
    "code": "MA.912.DP.4.4",
@@ -4452,15 +4445,15 @@
    "strand": "DP",
    "standard": "MA.912.DP.4",
    "summary": "Use conditional probability to explain whether two events are independent.",
-   "page": 159
+   "page": 172
   },
   {
    "code": "MA.912.DP.4.5",
    "grade": 912,
    "strand": "DP",
    "standard": "MA.912.DP.4",
-   "summary": "Use a two-way table as a sample space to estimate conditional probabilities and judge if events are roughly independent.",
-   "page": 159
+   "summary": "Read the joint, marginal and conditional relative frequencies of a two-way table as probabilities, and use them to judge whether two traits are roughly independent.",
+   "page": 172
   },
   {
    "code": "MA.912.DP.4.6",
@@ -4468,7 +4461,7 @@
    "strand": "DP",
    "standard": "MA.912.DP.4",
    "summary": "Explain conditional probability and independence in plain language with everyday examples.",
-   "page": 159
+   "page": 172
   },
   {
    "code": "MA.912.DP.4.7",
@@ -4476,7 +4469,7 @@
    "strand": "DP",
    "standard": "MA.912.DP.4",
    "summary": "Use the addition rule for probability, minding whether events can happen together, and explain the result in context.",
-   "page": 159
+   "page": 173
   },
   {
    "code": "MA.912.DP.4.8",
@@ -4484,23 +4477,23 @@
    "strand": "DP",
    "standard": "MA.912.DP.4",
    "summary": "Use the general multiplication rule for probability, minding whether events are independent, and explain the result in context.",
-   "page": 159
+   "page": 173
   },
   {
    "code": "MA.912.DP.4.9",
    "grade": 912,
    "strand": "DP",
    "standard": "MA.912.DP.4",
-   "summary": "Work out the right permutation or combination for a given situation.",
-   "page": 160
+   "summary": "Use the addition and multiplication rules for counting to solve problems, including problems about probability.",
+   "page": 173
   },
   {
    "code": "MA.912.DP.4.10",
    "grade": 912,
    "strand": "DP",
    "standard": "MA.912.DP.4",
-   "summary": "Find probabilities of compound events and solve problems with permutations and combinations.",
-   "page": 160
+   "summary": "Work out the right permutation or combination for a given situation.",
+   "page": 173
   },
   {
    "code": "MA.912.DP.5.1",
@@ -4508,7 +4501,7 @@
    "strand": "DP",
    "standard": "MA.912.DP.5",
    "summary": "Tell apart a number describing a whole population and one computed from a sample.",
-   "page": 160
+   "page": 173
   },
   {
    "code": "MA.912.DP.5.2",
@@ -4516,7 +4509,7 @@
    "strand": "DP",
    "standard": "MA.912.DP.5",
    "summary": "Explain why choosing a sample at random gives data that represent the population.",
-   "page": 160
+   "page": 173
   },
   {
    "code": "MA.912.DP.5.3",
@@ -4524,7 +4517,7 @@
    "strand": "DP",
    "standard": "MA.912.DP.5",
    "summary": "Compare different ways of sampling, noting how they are alike and different.",
-   "page": 160
+   "page": 173
   },
   {
    "code": "MA.912.DP.5.4",
@@ -4532,7 +4525,7 @@
    "strand": "DP",
    "standard": "MA.912.DP.5",
    "summary": "Draw many real or simulated samples of one size to see how much estimates or predictions vary.",
-   "page": 160
+   "page": 173
   },
   {
    "code": "MA.912.DP.5.5",
@@ -4540,7 +4533,7 @@
    "strand": "DP",
    "standard": "MA.912.DP.5",
    "summary": "Study data from a process to judge whether a given model fits that process.",
-   "page": 160
+   "page": 173
   },
   {
    "code": "MA.912.DP.5.6",
@@ -4548,7 +4541,7 @@
    "strand": "DP",
    "standard": "MA.912.DP.5",
    "summary": "Choose between a survey, experiment or observational study for a purpose, and say what questions suit each.",
-   "page": 160
+   "page": 173
   },
   {
    "code": "MA.912.DP.5.7",
@@ -4556,47 +4549,39 @@
    "strand": "DP",
    "standard": "MA.912.DP.5",
    "summary": "Compare surveys, experiments and observational studies, noting how they are alike and different.",
-   "page": 160
+   "page": 174
   },
   {
    "code": "MA.912.DP.5.8",
    "grade": 912,
    "strand": "DP",
    "standard": "MA.912.DP.5",
-   "summary": "Explain the role of random choice in surveys, experiments and observational studies.",
-   "page": 160
+   "summary": "Use data and statistics from two random samples to draw conclusions about two populations.",
+   "page": 174
   },
   {
    "code": "MA.912.DP.5.9",
    "grade": 912,
    "strand": "DP",
    "standard": "MA.912.DP.5",
-   "summary": "Use data and statistics from two random samples to draw conclusions about two populations.",
-   "page": 160
+   "summary": "Compare two treatments using data from an experiment that assigns the treatments at random.",
+   "page": 174
   },
   {
    "code": "MA.912.DP.5.10",
    "grade": 912,
    "strand": "DP",
    "standard": "MA.912.DP.5",
-   "summary": "Compare two treatments using data from a randomized experiment.",
-   "page": 160
+   "summary": "Use simulations to decide whether a difference between parameters is significant.",
+   "page": 174
   },
   {
    "code": "MA.912.DP.5.11",
    "grade": 912,
    "strand": "DP",
    "standard": "MA.912.DP.5",
-   "summary": "Use simulations to decide whether a difference between parameters is significant.",
-   "page": 161
-  },
-  {
-   "code": "MA.912.DP.5.12",
-   "grade": 912,
-   "strand": "DP",
-   "standard": "MA.912.DP.5",
-   "summary": "Judge data-based reports in the media by reading graphs and tables, testing arguments, checking sampling and interpreting statistics.",
-   "page": 161
+   "summary": "Judge media reports built on data by reading their graphs and tables, weighing their arguments, checking their sampling or interpreting their statistics.",
+   "page": 174
   },
   {
    "code": "MA.912.DP.6.1",
@@ -4604,7 +4589,7 @@
    "strand": "DP",
    "standard": "MA.912.DP.6",
    "summary": "Define a random variable by giving each event a number, and graph its probability distribution like a data display.",
-   "page": 161
+   "page": 174
   },
   {
    "code": "MA.912.DP.6.2",
@@ -4612,7 +4597,7 @@
    "strand": "DP",
    "standard": "MA.912.DP.6",
    "summary": "Build the probability distribution of a discrete random variable from theoretical probabilities, and find its expected value as the mean.",
-   "page": 161
+   "page": 174
   },
   {
    "code": "MA.912.DP.6.3",
@@ -4620,31 +4605,47 @@
    "strand": "DP",
    "standard": "MA.912.DP.6",
    "summary": "Build the probability distribution of a discrete random variable from observed probabilities, and find its expected value as the mean.",
-   "page": 161
+   "page": 175
   },
   {
    "code": "MA.912.DP.6.4",
    "grade": 912,
    "strand": "DP",
    "standard": "MA.912.DP.6",
-   "summary": "Weigh a decision by giving payoffs probabilities and finding expected values, then compare strategies by those values.",
-   "page": 161
+   "summary": "Find and explain the expected value of a binomial distribution, and solve real-life problems with binomial distributions.",
+   "page": 175
   },
   {
    "code": "MA.912.DP.6.5",
    "grade": 912,
    "strand": "DP",
    "standard": "MA.912.DP.6",
-   "summary": "Use probability to make fair choices among equal options, such as drawing lots or using random numbers.",
-   "page": 161
+   "summary": "Solve real-life problems with geometric distributions.",
+   "page": 175
   },
   {
    "code": "MA.912.DP.6.6",
    "grade": 912,
    "strand": "DP",
    "standard": "MA.912.DP.6",
-   "summary": "Look back at decisions and solve problems using ideas and strategies from probability.",
-   "page": 161
+   "summary": "Solve real-life problems with Poisson distributions.",
+   "page": 175
+  },
+  {
+   "code": "MA.912.DP.6.7",
+   "grade": 912,
+   "strand": "DP",
+   "standard": "MA.912.DP.6",
+   "summary": "Weigh a decision by giving payoffs probabilities and finding expected values and standard deviations, then compare strategies by them.",
+   "page": 175
+  },
+  {
+   "code": "MA.912.DP.6.8",
+   "grade": 912,
+   "strand": "DP",
+   "standard": "MA.912.DP.6",
+   "summary": "Use probability to make fair choices, such as drawing lots or using a random number generator.",
+   "page": 175
   },
   {
    "code": "MA.912.LT.1.1",
@@ -4652,15 +4653,15 @@
    "strand": "LT",
    "standard": "MA.912.LT.1",
    "summary": "Use recursive and step-by-step repeated thinking to solve problems.",
-   "page": 162
+   "page": 176
   },
   {
    "code": "MA.912.LT.1.2",
    "grade": 912,
    "strand": "LT",
    "standard": "MA.912.LT.1",
-   "summary": "Use finite differences to solve recurrence relations and find formulas for them.",
-   "page": 162
+   "summary": "Solve problems with recurrence relations.",
+   "page": 176
   },
   {
    "code": "MA.912.LT.1.3",
@@ -4668,79 +4669,95 @@
    "strand": "LT",
    "standard": "MA.912.LT.1",
    "summary": "Use proof by mathematical induction in different kinds of problems.",
-   "page": 162
+   "page": 176
   },
   {
    "code": "MA.912.LT.2.1",
    "grade": 912,
    "strand": "LT",
    "standard": "MA.912.LT.2",
-   "summary": "Solve scheduling problems with critical path analysis and Gantt charts, and build a schedule using critical paths.",
-   "page": 162
+   "summary": "Define and explain the basic ideas of graph theory.",
+   "page": 176
   },
   {
    "code": "MA.912.LT.2.2",
    "grade": 912,
    "strand": "LT",
    "standard": "MA.912.LT.2",
-   "summary": "Solve problems by coloring graphs.",
-   "page": 162
+   "summary": "Solve problems about paths in graphs.",
+   "page": 176
   },
   {
    "code": "MA.912.LT.2.3",
    "grade": 912,
    "strand": "LT",
    "standard": "MA.912.LT.2",
-   "summary": "Use spanning, rooted, binary and decision trees to solve problems.",
-   "page": 162
+   "summary": "Solve scheduling problems with critical path analysis and Gantt charts, and build a schedule using critical paths.",
+   "page": 176
   },
   {
    "code": "MA.912.LT.2.4",
    "grade": 912,
    "strand": "LT",
    "standard": "MA.912.LT.2",
-   "summary": "Make up problems that spanning, rooted, binary or decision trees can solve.",
-   "page": 162
+   "summary": "Solve problems by coloring graphs.",
+   "page": 176
   },
   {
    "code": "MA.912.LT.2.5",
    "grade": 912,
    "strand": "LT",
    "standard": "MA.912.LT.2",
+   "summary": "Use spanning, rooted, binary and decision trees to solve problems.",
+   "page": 176
+  },
+  {
+   "code": "MA.912.LT.2.6",
+   "grade": 912,
+   "strand": "LT",
+   "standard": "MA.912.LT.2",
    "summary": "Solve problems about making the best use of resources with bin-packing methods.",
-   "page": 162
+   "page": 177
+  },
+  {
+   "code": "MA.912.LT.2.7",
+   "grade": 912,
+   "strand": "LT",
+   "standard": "MA.912.LT.2",
+   "summary": "Solve problems about the best strategies in game theory.",
+   "page": 177
   },
   {
    "code": "MA.912.LT.3.1",
    "grade": 912,
    "strand": "LT",
    "standard": "MA.912.LT.3",
-   "summary": "Study election results using methods from election theory.",
-   "page": 162
+   "summary": "Define and explain the basic ideas of election theory and voting.",
+   "page": 177
   },
   {
    "code": "MA.912.LT.3.2",
    "grade": 912,
    "strand": "LT",
    "standard": "MA.912.LT.3",
-   "summary": "Work out each member's voting power with weighted voting, and give real examples with their strengths and weaknesses.",
-   "page": 162
+   "summary": "Study election results using methods from election theory, and explain how Arrow's Impossibility Theorem bears on whether an outcome is fair.",
+   "page": 177
   },
   {
    "code": "MA.912.LT.3.3",
    "grade": 912,
    "strand": "LT",
    "standard": "MA.912.LT.3",
-   "summary": "Solve problems with methods for dividing things fairly.",
-   "page": 163
+   "summary": "Work out each member's voting power with weighted voting, and give real examples with their strengths and weaknesses.",
+   "page": 177
   },
   {
    "code": "MA.912.LT.3.4",
    "grade": 912,
    "strand": "LT",
    "standard": "MA.912.LT.3",
-   "summary": "Use game theory to solve games, whether strictly determined or not.",
-   "page": 163
+   "summary": "Solve problems with methods for dividing things fairly and for apportionment.",
+   "page": 177
   },
   {
    "code": "MA.912.LT.4.1",
@@ -4748,7 +4765,7 @@
    "strand": "LT",
    "standard": "MA.912.LT.4",
    "summary": "Turn statements into logical arguments using letters for propositions and logical connectives.",
-   "page": 163
+   "page": 177
   },
   {
    "code": "MA.912.LT.4.2",
@@ -4756,7 +4773,7 @@
    "strand": "LT",
    "standard": "MA.912.LT.4",
    "summary": "Use truth tables to find whether simple and compound statements are true or false.",
-   "page": 163
+   "page": 177
   },
   {
    "code": "MA.912.LT.4.3",
@@ -4764,7 +4781,7 @@
    "strand": "LT",
    "standard": "MA.912.LT.4",
    "summary": "Read statements built with all, not, if-then and if-and-only-if correctly, and form a statement's converse, inverse and contrapositive.",
-   "page": 163
+   "page": 178
   },
   {
    "code": "MA.912.LT.4.4",
@@ -4772,7 +4789,7 @@
    "strand": "LT",
    "standard": "MA.912.LT.4",
    "summary": "Write logic operations such as XOR, NOR, AND, OR and NOT in symbols to solve problems.",
-   "page": 163
+   "page": 178
   },
   {
    "code": "MA.912.LT.4.5",
@@ -4780,7 +4797,7 @@
    "strand": "LT",
    "standard": "MA.912.LT.4",
    "summary": "Decide whether two propositions are logically equivalent.",
-   "page": 163
+   "page": 178
   },
   {
    "code": "MA.912.LT.4.6",
@@ -4788,7 +4805,7 @@
    "strand": "LT",
    "standard": "MA.912.LT.4",
    "summary": "Use direct and indirect proof, and decide whether a logical argument is valid.",
-   "page": 163
+   "page": 178
   },
   {
    "code": "MA.912.LT.4.7",
@@ -4796,7 +4813,7 @@
    "strand": "LT",
    "standard": "MA.912.LT.4",
    "summary": "Name and give examples of axioms, undefined terms, theorems, proofs including induction, and inductive and deductive reasoning.",
-   "page": 163
+   "page": 178
   },
   {
    "code": "MA.912.LT.4.8",
@@ -4804,7 +4821,7 @@
    "strand": "LT",
    "standard": "MA.912.LT.4",
    "summary": "Write proofs, including proofs by contradiction.",
-   "page": 163
+   "page": 178
   },
   {
    "code": "MA.912.LT.4.9",
@@ -4812,7 +4829,7 @@
    "strand": "LT",
    "standard": "MA.912.LT.4",
    "summary": "Build logical arguments with detachment, syllogism, tautology, contradiction and Euler diagrams.",
-   "page": 164
+   "page": 178
   },
   {
    "code": "MA.912.LT.4.10",
@@ -4820,15 +4837,15 @@
    "strand": "LT",
    "standard": "MA.912.LT.4",
    "summary": "Judge whether arguments are valid and find counterexamples that show a statement is false.",
-   "page": 164
+   "page": 178
   },
   {
    "code": "MA.912.LT.5.1",
    "grade": 912,
    "strand": "LT",
    "standard": "MA.912.LT.5",
-   "summary": "Decide whether two sets are equal, whether one is a subset of the other, or whether one is the other's power set.",
-   "page": 164
+   "summary": "Decide whether two sets are equivalent and whether one is a subset of the other, and find the power set of a set.",
+   "page": 178
   },
   {
    "code": "MA.912.LT.5.2",
@@ -4836,7 +4853,7 @@
    "strand": "LT",
    "standard": "MA.912.LT.5",
    "summary": "Decide whether a relation between two sets is a function, find its inverse if one exists, and tell if it is bijective.",
-   "page": 164
+   "page": 179
   },
   {
    "code": "MA.912.LT.5.3",
@@ -4844,7 +4861,7 @@
    "strand": "LT",
    "standard": "MA.912.LT.5",
    "summary": "Split a set into non-overlapping parts and find an equivalence class from an equivalence relation.",
-   "page": 164
+   "page": 179
   },
   {
    "code": "MA.912.LT.5.4",
@@ -4852,7 +4869,7 @@
    "strand": "LT",
    "standard": "MA.912.LT.5",
    "summary": "Find the union, intersection, difference, complement and cross product of sets.",
-   "page": 164
+   "page": 179
   },
   {
    "code": "MA.912.LT.5.5",
@@ -4860,7 +4877,7 @@
    "strand": "LT",
    "standard": "MA.912.LT.5",
    "summary": "Use Venn diagrams to explore patterns between sets and argue about how they relate.",
-   "page": 164
+   "page": 179
   },
   {
    "code": "MA.912.LT.5.6",
@@ -4868,7 +4885,7 @@
    "strand": "LT",
    "standard": "MA.912.LT.5",
    "summary": "Prove facts about sets, including DeMorgan's Laws and equivalence relations.",
-   "page": 164
+   "page": 179
   },
   {
    "code": "MA.912.C.1.1",
@@ -4876,15 +4893,15 @@
    "strand": "C",
    "standard": "MA.912.C.1",
    "summary": "Show understanding of limits and estimate them from graphs and tables.",
-   "page": 165
+   "page": 180
   },
   {
    "code": "MA.912.C.1.2",
    "grade": 912,
    "strand": "C",
    "standard": "MA.912.C.1",
-   "summary": "Find a limit with algebra, when it exists, using limits of sums, differences, products, quotients and compositions.",
-   "page": 165
+   "summary": "Find a limit with algebra, when it exists, using limits of sums, differences, products, quotients and compositions of continuous functions.",
+   "page": 180
   },
   {
    "code": "MA.912.C.1.3",
@@ -4892,7 +4909,7 @@
    "strand": "C",
    "standard": "MA.912.C.1",
    "summary": "Find limits of rational functions at a point where they are undefined.",
-   "page": 165
+   "page": 180
   },
   {
    "code": "MA.912.C.1.4",
@@ -4900,7 +4917,7 @@
    "strand": "C",
    "standard": "MA.912.C.1",
    "summary": "Find limits from one side.",
-   "page": 165
+   "page": 180
   },
   {
    "code": "MA.912.C.1.5",
@@ -4908,7 +4925,7 @@
    "strand": "C",
    "standard": "MA.912.C.1",
    "summary": "Find limits as the input grows without bound.",
-   "page": 165
+   "page": 180
   },
   {
    "code": "MA.912.C.1.6",
@@ -4916,7 +4933,7 @@
    "strand": "C",
    "standard": "MA.912.C.1",
    "summary": "Tell when a limit is infinite, and describe asymptotes using limits that involve infinity.",
-   "page": 165
+   "page": 180
   },
   {
    "code": "MA.912.C.1.7",
@@ -4924,7 +4941,7 @@
    "strand": "C",
    "standard": "MA.912.C.1",
    "summary": "Find special limits with the Squeeze Theorem or with algebra.",
-   "page": 165
+   "page": 180
   },
   {
    "code": "MA.912.C.1.8",
@@ -4932,7 +4949,7 @@
    "strand": "C",
    "standard": "MA.912.C.1",
    "summary": "Use L'Hopital's Rule to find limits of indeterminate forms.",
-   "page": 165
+   "page": 180
   },
   {
    "code": "MA.912.C.1.9",
@@ -4940,39 +4957,31 @@
    "strand": "C",
    "standard": "MA.912.C.1",
    "summary": "Define continuity using limits.",
-   "page": 165
+   "page": 181
   },
   {
    "code": "MA.912.C.1.10",
    "grade": 912,
    "strand": "C",
    "standard": "MA.912.C.1",
-   "summary": "Justify whether or not a function is continuous at a point.",
-   "page": 165
+   "summary": "Decide from a graph whether a function is continuous at a point, and if it is not, name the kind of discontinuity.",
+   "page": 181
   },
   {
    "code": "MA.912.C.1.11",
    "grade": 912,
    "strand": "C",
    "standard": "MA.912.C.1",
-   "summary": "Name the kinds of discontinuity a function has.",
-   "page": 165
-  },
-  {
-   "code": "MA.912.C.1.12",
-   "grade": 912,
-   "strand": "C",
-   "standard": "MA.912.C.1",
-   "summary": "Use the Extreme Value Theorem and the Intermediate Value Theorem.",
-   "page": 165
+   "summary": "Use the Intermediate Value Theorem and the Extreme Value Theorem.",
+   "page": 181
   },
   {
    "code": "MA.912.C.2.1",
    "grade": 912,
    "strand": "C",
    "standard": "MA.912.C.2",
-   "summary": "Use and explain derivatives both on graphs and with numbers.",
-   "page": 165
+   "summary": "State the definition of the derivative, and use and explain derivatives both on graphs and with numbers.",
+   "page": 181
   },
   {
    "code": "MA.912.C.2.2",
@@ -4980,103 +4989,79 @@
    "strand": "C",
    "standard": "MA.912.C.2",
    "summary": "Explain the derivative as the slope of a tangent line or as an instant rate of change.",
-   "page": 165
+   "page": 181
   },
   {
    "code": "MA.912.C.2.3",
    "grade": 912,
    "strand": "C",
    "standard": "MA.912.C.2",
-   "summary": "Prove the derivative rules for sums, products, quotients and the Chain Rule.",
-   "page": 166
+   "summary": "Prove the derivative rules for constants, sums, products, quotients and the Chain Rule.",
+   "page": 181
   },
   {
    "code": "MA.912.C.2.4",
    "grade": 912,
    "strand": "C",
    "standard": "MA.912.C.2",
-   "summary": "Use the sum, product, quotient and chain rules to differentiate algebraic, trig, inverse trig, logarithmic and exponential functions.",
-   "page": 166
+   "summary": "Use the rules for constants, sums, products, quotients and the Chain Rule to differentiate algebraic, trig, inverse trig, logarithmic and exponential functions.",
+   "page": 182
   },
   {
    "code": "MA.912.C.2.5",
    "grade": 912,
    "strand": "C",
    "standard": "MA.912.C.2",
-   "summary": "Prove the derivative rules for constants, constant multiples and powers.",
-   "page": 166
+   "summary": "Differentiate functions that are defined implicitly.",
+   "page": 182
   },
   {
    "code": "MA.912.C.2.6",
    "grade": 912,
    "strand": "C",
    "standard": "MA.912.C.2",
-   "summary": "Use the constant, constant multiple and power rules to differentiate algebraic, trig, inverse trig, logarithmic and exponential functions.",
-   "page": 166
+   "summary": "Find the derivatives of inverse functions.",
+   "page": 182
   },
   {
    "code": "MA.912.C.2.7",
    "grade": 912,
    "strand": "C",
    "standard": "MA.912.C.2",
-   "summary": "Differentiate composite functions with the Chain Rule.",
-   "page": 166
+   "summary": "Find second derivatives and higher derivatives.",
+   "page": 182
   },
   {
    "code": "MA.912.C.2.8",
    "grade": 912,
    "strand": "C",
    "standard": "MA.912.C.2",
-   "summary": "Differentiate functions that are defined implicitly.",
-   "page": 166
+   "summary": "Find derivatives by logarithmic differentiation.",
+   "page": 182
   },
   {
    "code": "MA.912.C.2.9",
    "grade": 912,
    "strand": "C",
    "standard": "MA.912.C.2",
-   "summary": "Find the derivatives of inverse functions.",
-   "page": 166
+   "summary": "Show and use how being differentiable and being continuous are related.",
+   "page": 182
   },
   {
    "code": "MA.912.C.2.10",
    "grade": 912,
    "strand": "C",
    "standard": "MA.912.C.2",
-   "summary": "Find second derivatives and higher derivatives.",
-   "page": 166
-  },
-  {
-   "code": "MA.912.C.2.11",
-   "grade": 912,
-   "strand": "C",
-   "standard": "MA.912.C.2",
-   "summary": "Find derivatives by taking logarithms first.",
-   "page": 166
-  },
-  {
-   "code": "MA.912.C.2.12",
-   "grade": 912,
-   "strand": "C",
-   "standard": "MA.912.C.2",
-   "summary": "Show and use how being differentiable relates to being continuous.",
-   "page": 166
-  },
-  {
-   "code": "MA.912.C.2.13",
-   "grade": 912,
-   "strand": "C",
-   "standard": "MA.912.C.2",
-   "summary": "State the Mean Value Theorem and use it.",
-   "page": 166
+   "summary": "Use the Mean Value Theorem.",
+   "page": 182
   },
   {
    "code": "MA.912.C.3.1",
    "grade": 912,
    "strand": "C",
    "standard": "MA.912.C.3",
-   "summary": "Find a curve's slope at a point, including points with a vertical tangent or no tangent.",
-   "page": 166
+   "summary": "Find a curve's slope at a point, including points with a vertical tangent.",
+   "page": 183
   },
   {
    "code": "MA.912.C.3.2",
@@ -5084,7 +5069,7 @@
    "strand": "C",
    "standard": "MA.912.C.3",
    "summary": "Find the equation of the line tangent to a curve at a point and use it as a local linear estimate.",
-   "page": 166
+   "page": 183
   },
   {
    "code": "MA.912.C.3.3",
@@ -5092,7 +5077,7 @@
    "strand": "C",
    "standard": "MA.912.C.3",
    "summary": "Use the derivative to find where a function rises and where it falls.",
-   "page": 166
+   "page": 183
   },
   {
    "code": "MA.912.C.3.4",
@@ -5100,7 +5085,7 @@
    "strand": "C",
    "standard": "MA.912.C.3",
    "summary": "Find the local and absolute highest and lowest points of a function.",
-   "page": 166
+   "page": 183
   },
   {
    "code": "MA.912.C.3.5",
@@ -5108,7 +5093,7 @@
    "strand": "C",
    "standard": "MA.912.C.3",
    "summary": "Use the second derivative to find where a function curves up or down and where that changes.",
-   "page": 166
+   "page": 183
   },
   {
    "code": "MA.912.C.3.6",
@@ -5116,7 +5101,7 @@
    "strand": "C",
    "standard": "MA.912.C.3",
    "summary": "Sketch graphs from the first and second derivatives and compare features of the graphs of f, f' and f''.",
-   "page": 167
+   "page": 183
   },
   {
    "code": "MA.912.C.3.7",
@@ -5124,7 +5109,7 @@
    "strand": "C",
    "standard": "MA.912.C.3",
    "summary": "Use derivatives to solve problems about finding the best value.",
-   "page": 167
+   "page": 183
   },
   {
    "code": "MA.912.C.3.8",
@@ -5132,7 +5117,7 @@
    "strand": "C",
    "standard": "MA.912.C.3",
    "summary": "Find average and instant rates of change, link them by limits, and apply derivatives to velocity, speed and acceleration.",
-   "page": 167
+   "page": 184
   },
   {
    "code": "MA.912.C.3.9",
@@ -5140,7 +5125,7 @@
    "strand": "C",
    "standard": "MA.912.C.3",
    "summary": "Find the velocity and acceleration of an object moving along a straight line.",
-   "page": 167
+   "page": 184
   },
   {
    "code": "MA.912.C.3.10",
@@ -5148,87 +5133,63 @@
    "strand": "C",
    "standard": "MA.912.C.3",
    "summary": "Set up and solve rate of change models, including related rates problems.",
-   "page": 167
+   "page": 184
   },
   {
    "code": "MA.912.C.4.1",
    "grade": 912,
    "strand": "C",
    "standard": "MA.912.C.4",
-   "summary": "Estimate integrals by adding up rectangles.",
-   "page": 167
+   "summary": "Explain a definite integral as the limit of Riemann sums, and compute Riemann sums over equal pieces using left endpoints, right endpoints and midpoints.",
+   "page": 184
   },
   {
    "code": "MA.912.C.4.2",
    "grade": 912,
    "strand": "C",
    "standard": "MA.912.C.4",
-   "summary": "Compute Riemann sums over equal pieces using left endpoints, right endpoints and midpoints.",
-   "page": 167
+   "summary": "Estimate definite integrals of functions given by equations, graphs or tables with Riemann sums, the Trapezoidal Rule and technology.",
+   "page": 185
   },
   {
    "code": "MA.912.C.4.3",
    "grade": 912,
    "strand": "C",
    "standard": "MA.912.C.4",
-   "summary": "Explain a definite integral as the limit of Riemann sums.",
-   "page": 167
+   "summary": "Explain that the definite integral of a rate of change over an interval is the total change over that interval.",
+   "page": 185
   },
   {
    "code": "MA.912.C.4.4",
    "grade": 912,
    "strand": "C",
    "standard": "MA.912.C.4",
-   "summary": "Estimate a definite integral with the Trapezoidal Rule.",
-   "page": 167
+   "summary": "Evaluate definite integrals with the Fundamental Theorem of Calculus.",
+   "page": 185
   },
   {
    "code": "MA.912.C.4.5",
    "grade": 912,
    "strand": "C",
    "standard": "MA.912.C.4",
-   "summary": "Explain that integrating a rate of change over an interval gives the total change, as the Fundamental Theorem of Calculus says.",
-   "page": 167
+   "summary": "Study a function's graph using its derivative's graph and the Fundamental Theorem of Calculus.",
+   "page": 185
   },
   {
    "code": "MA.912.C.4.6",
    "grade": 912,
    "strand": "C",
    "standard": "MA.912.C.4",
-   "summary": "Evaluate definite integrals with the Fundamental Theorem of Calculus.",
-   "page": 167
+   "summary": "Evaluate definite integrals and solve problems using the properties of definite integrals.",
+   "page": 185
   },
   {
    "code": "MA.912.C.4.7",
    "grade": 912,
    "strand": "C",
    "standard": "MA.912.C.4",
-   "summary": "Study a function's graph using its derivative's graph and the Fundamental Theorem of Calculus.",
-   "page": 167
-  },
-  {
-   "code": "MA.912.C.4.8",
-   "grade": 912,
-   "strand": "C",
-   "standard": "MA.912.C.4",
-   "summary": "Evaluate integrals using set properties: sums, constant multiples, zero-width and reversed or joined intervals, and comparing two functions.",
-   "page": 168
-  },
-  {
-   "code": "MA.912.C.4.9",
-   "grade": 912,
-   "strand": "C",
-   "standard": "MA.912.C.4",
    "summary": "Evaluate definite and indefinite integrals by substitution.",
-   "page": 168
-  },
-  {
-   "code": "MA.912.C.4.10",
-   "grade": 912,
-   "strand": "C",
-   "standard": "MA.912.C.4",
-   "summary": "Estimate definite integrals of functions given by formulas, graphs or tables with Riemann sums, the Trapezoidal Rule and technology.",
-   "page": 168
+   "page": 185
   },
   {
    "code": "MA.912.C.5.1",
@@ -5236,7 +5197,7 @@
    "strand": "C",
    "standard": "MA.912.C.5",
    "summary": "Find antiderivatives from starting conditions, such as velocity from acceleration or position from velocity, for motion along a line.",
-   "page": 168
+   "page": 186
   },
   {
    "code": "MA.912.C.5.2",
@@ -5244,7 +5205,7 @@
    "strand": "C",
    "standard": "MA.912.C.5",
    "summary": "Solve differential equations whose variables can be separated.",
-   "page": 168
+   "page": 186
   },
   {
    "code": "MA.912.C.5.3",
@@ -5252,7 +5213,7 @@
    "strand": "C",
    "standard": "MA.912.C.5",
    "summary": "Solve differential equations of the form dy/dt = ky for growth and decay problems.",
-   "page": 168
+   "page": 186
   },
   {
    "code": "MA.912.C.5.4",
@@ -5260,7 +5221,7 @@
    "strand": "C",
    "standard": "MA.912.C.5",
    "summary": "Draw slope fields to show solutions of a differential equation and pick out particular solutions.",
-   "page": 168
+   "page": 186
   },
   {
    "code": "MA.912.C.5.5",
@@ -5268,7 +5229,7 @@
    "strand": "C",
    "standard": "MA.912.C.5",
    "summary": "Use definite integrals to find the area between two curves or between a curve and the x-axis.",
-   "page": 168
+   "page": 186
   },
   {
    "code": "MA.912.C.5.6",
@@ -5276,7 +5237,7 @@
    "strand": "C",
    "standard": "MA.912.C.5",
    "summary": "Use definite integrals to find a function's average value over a closed interval.",
-   "page": 168
+   "page": 186
   },
   {
    "code": "MA.912.C.5.7",
@@ -5284,7 +5245,7 @@
    "strand": "C",
    "standard": "MA.912.C.5",
    "summary": "Use definite integrals to find volumes of solids with known cross-sections, including solids of revolution.",
-   "page": 168
+   "page": 187
   }
  ],
  "standard_descriptions": {
@@ -5393,43 +5354,44 @@
   "MA.912.AR.3": "Students write and solve quadratic equations and inequalities with real and complex solutions, write and graph quadratic functions, and interpret the vertex, zeros and other key features in context.",
   "MA.912.AR.4": "Students write and solve absolute value equations and inequalities in one variable, and graph absolute value functions and interpret their key features in real-life models.",
   "MA.912.AR.5": "Students solve exponential and logarithmic equations, identify growth and decay, write exponential functions and their percent rate of change, and graph and interpret exponential and logarithmic models.",
-  "MA.912.AR.6": "Students solve factorable polynomial equations of degree 3 or more, use the Remainder Theorem, and graph and sketch polynomial functions from zeros, multiplicity and end behavior.",
+  "MA.912.AR.6": "Students solve factorable polynomial equations of degree 3 or more, use the Remainder Theorem and other polynomial theorems, graph and sketch polynomial functions from zeros, multiplicity and end behavior, and solve problems they model.",
   "MA.912.AR.7": "Students solve radical equations, checking for false solutions, and graph square root and cube root functions, interpreting their key features in real-life models.",
   "MA.912.AR.8": "Students write and solve rational equations, checking for false solutions, and graph rational functions, interpreting their key features in math and real-life models.",
   "MA.912.AR.9": "Students solve systems of linear and non-linear equations and inequalities by algebra or graphing, model real-life constraints, use linear programming, and graph piecewise functions.",
   "MA.912.AR.10": "Students write and solve problems with arithmetic and geometric sequences, sum finite and infinite series, and write sequences explicitly or recursively in function notation.",
-  "MA.912.F.1": "Students identify function types, evaluate functions and average rates of change, estimate limits, compare key features across forms, pick linear, quadratic or exponential models, and test for even or odd.",
+  "MA.912.F.1": "Students identify function types, evaluate functions, difference quotients and average rates of change, compare key features across forms, pick linear, quadratic or exponential models, and test for even or odd.",
   "MA.912.F.2": "Students describe how adding to or multiplying the inputs or outputs of a function changes its graph or table, identify transformations and their constants, and write transformed equations.",
   "MA.912.F.3": "Students combine functions with arithmetic and composition, find domains and ranges of the results, determine and build inverse functions, and solve problems with combined, composite and inverse functions.",
-  "MA.912.FL.1": "Students compare simple, compound and continuous interest as linear and exponential growth, find present and future values, compute the consumer price index, and weigh profit against cost.",
-  "MA.912.FL.2": "Students compare cash, credit and financing, compute finance charges, loan totals and mortgage costs and fees, and compare interest rates with annual percentage rates.",
-  "MA.912.FL.3": "Students build budgets, compute net worth and income tax, plan debt payoff, compare insurance, retirement plans and investments, track stocks, convert currencies and spot possible investment fraud.",
+  "MA.912.FL.1": "Students use fractions, percents, decimals, ratios and proportions to solve problems about money and business, and find weighted averages with spreadsheets or other technology.",
+  "MA.912.FL.2": "Students work out net worth, profit, cost and revenue, build budgets, convert currencies, compute federal income tax, and explain how measures of the economy such as the consumer price index are worked out.",
+  "MA.912.FL.3": "Students compare simple, compound and continuous interest as linear and exponential growth, find present and future values, weigh cash against financing, compute finance charges and the cost of goods, compare student loans and mortgages, read credit scores, plan debt payoff and find break-even points.",
+  "MA.912.FL.4": "Students compare insurance options and warranties, weigh retirement savings plans, spread a portfolio across investments, and track a pretend stock portfolio over time.",
   "MA.912.GR.1": "Students prove theorems about lines, angles, triangles, parallelograms and trapezoids, prove triangles congruent or similar, and use these results to solve math and real-life problems.",
-  "MA.912.GR.2": "Students describe transformations with coordinate rules, tell which preserve distance, and use rigid motions and dilations to show figures congruent or similar and justify triangle congruence and similarity tests.",
-  "MA.912.GR.3": "Students use coordinates to classify shapes and justify properties of circles, triangles and quadrilaterals, find points along segments such as midpoints, and compute perimeters and areas of polygons.",
-  "MA.912.GR.4": "Students identify cross-sections and solids of revolution, see how changing dimensions affects area, surface area and volume, and solve area, surface area and volume problems for common solids.",
+  "MA.912.GR.2": "Students describe transformations with coordinate rules, tell which preserve distance, find a figure's symmetries, and use rigid motions and dilations to show figures congruent or similar and justify triangle congruence and similarity tests.",
+  "MA.912.GR.3": "Students find weighted averages of points on a line, use coordinates to classify shapes and justify properties of circles, triangles and quadrilaterals, and solve problems about lines, shapes, perimeters and areas on the coordinate plane.",
+  "MA.912.GR.4": "Students identify cross-sections and solids of revolution, see how dilations affect area, surface area and volume, and solve area, surface area and volume problems for common solids.",
   "MA.912.GR.5": "Students construct copies of segments and angles, bisectors, the inscribed and circumscribed circles of triangles, regular polygons inside a circle, and tangent lines from an outside point.",
   "MA.912.GR.6": "Students solve problems with chords, secants, tangents, arcs, central and inscribed angles, polygons inscribed in circles, arc length and sector area, and prove all circles are similar.",
-  "MA.912.GR.7": "Students identify conic sections as slices of a cone, derive equations of circles, parabolas, ellipses and hyperbolas from key features, and graph and interpret them in context.",
+  "MA.912.GR.7": "Students describe conic sections as slices of a double cone, derive equations of circles, parabolas, ellipses and hyperbolas from key features, and graph and interpret them in context.",
   "MA.912.T.1": "Students define trigonometric ratios, solve right and other triangles with them and the Laws of Sines and Cosines, find triangle areas, prove and use identities, and solve trigonometric equations.",
-  "MA.912.T.2": "Students define all six trigonometric functions for any angle on the unit circle, using special triangles, and find their values in radians or degrees.",
-  "MA.912.T.3": "Students connect triangle ratios to trigonometric functions, use symmetry relations, model periodic patterns with sine, cosine and tangent, graph their key features, and build inverses by restricting domains.",
+  "MA.912.T.2": "Students match any angle to one from 0 to 360 degrees, convert between degrees and radians, define all six trigonometric functions for all real numbers on the unit circle, and find their values with special triangles, symmetry, identities or technology.",
+  "MA.912.T.3": "Students model periodic patterns with sine, cosine and tangent, graph trigonometric functions and find their key features, and solve problems they model.",
   "MA.912.T.4": "Students relate polar and rectangular coordinates, graph polar equations and special polar curves, and sketch, convert and use parametric equations to model motion in the plane.",
   "MA.912.DP.1": "Students choose and interpret data displays for numerical or categorical data, separate correlation from causation, and estimate population values from samples with margins of error and confidence levels.",
   "MA.912.DP.2": "Students compare data sets by center, spread and shape, use the normal curve, and fit linear, quadratic and exponential models to two-variable data, judging fit with residuals and correlation.",
   "MA.912.DP.3": "Students build and read two-way frequency and relative frequency tables, interpret joint, marginal and conditional frequencies, make segmented bar graphs, and solve problems with categorical data.",
   "MA.912.DP.4": "Students describe events within sample spaces, find conditional probabilities, test for independence, apply the addition and multiplication rules, and use permutations and combinations for compound events.",
   "MA.912.DP.5": "Students tell population parameters from sample statistics, compare sampling methods and study designs, explain the role of randomness, use simulations to judge variation and significance, and evaluate media reports.",
-  "MA.912.DP.6": "Students define random variables, build probability distributions from theoretical or observed probabilities, find expected values to compare decisions, and use probability to make fair choices.",
-  "MA.912.LT.1": "Students use recursive and iterative thinking, solve recurrence relations with finite differences, and apply proof by mathematical induction to a range of problems.",
-  "MA.912.LT.2": "Students solve scheduling and resource problems with graph theory tools such as critical paths and Gantt charts, graph coloring, spanning and decision trees, and bin packing.",
-  "MA.912.LT.3": "Students analyze election results with voting methods, compute voting power in weighted systems, divide things fairly, and solve strictly and non-strictly determined games with game theory.",
+  "MA.912.DP.6": "Students define random variables, build probability distributions from theoretical or observed probabilities, work with binomial, geometric and Poisson distributions, weigh decisions by expected value and standard deviation, and use probability to make fair choices.",
+  "MA.912.LT.1": "Students use recursive and iterative thinking, solve problems with recurrence relations, and apply proof by mathematical induction to a range of problems.",
+  "MA.912.LT.2": "Students explain the basic ideas of graph theory and solve problems about paths, scheduling with critical paths and Gantt charts, graph coloring, spanning and decision trees, bin packing and the best strategies in games.",
+  "MA.912.LT.3": "Students explain election theory, study election results and whether they are fair, compute voting power in weighted systems, and divide things fairly, including apportionment.",
   "MA.912.LT.4": "Students write statements in symbolic logic, use truth tables, form converses and contrapositives, test equivalence and validity, and write direct, indirect and contradiction proofs.",
   "MA.912.LT.5": "Students compare sets and subsets, perform set operations, use Venn diagrams, study functions and equivalence relations between sets, and prove set facts such as DeMorgan's Laws.",
   "MA.912.C.1": "Students estimate and compute limits, including one-sided, infinite and indeterminate ones, define continuity with limits, classify discontinuities, and apply the Extreme Value and Intermediate Value Theorems.",
-  "MA.912.C.2": "Students interpret derivatives as slopes and rates of change, prove and apply differentiation rules including the Chain Rule, differentiate implicitly and repeatedly, and use the Mean Value Theorem.",
+  "MA.912.C.2": "Students interpret derivatives as slopes and rates of change, prove and apply differentiation rules including the Chain Rule, differentiate implicitly, logarithmically and repeatedly, and use the Mean Value Theorem.",
   "MA.912.C.3": "Students use derivatives to find tangent lines, where functions rise and fall, extrema and concavity, sketch graphs, solve optimization and related rates problems, and analyze straight-line motion.",
-  "MA.912.C.4": "Students estimate integrals with Riemann sums and the Trapezoidal Rule, interpret definite integrals as limits and total change, and evaluate integrals using the Fundamental Theorem and substitution.",
+  "MA.912.C.4": "Students estimate integrals with Riemann sums and the Trapezoidal Rule, interpret definite integrals as limits and total change, and evaluate integrals with the Fundamental Theorem, the properties of definite integrals and substitution.",
   "MA.912.C.5": "Students find antiderivatives from initial conditions, solve separable and growth differential equations, draw slope fields, and use definite integrals for areas, average values and volumes."
  },
  "standard_pages": {
@@ -5529,52 +5491,53 @@
   "MA.8.GR.2": 98,
   "MA.8.DP.1": 99,
   "MA.8.DP.2": 100,
-  "MA.912.NSO.1": 123,
-  "MA.912.NSO.2": 124,
-  "MA.912.NSO.3": 124,
-  "MA.912.NSO.4": 125,
-  "MA.912.AR.1": 126,
-  "MA.912.AR.2": 127,
-  "MA.912.AR.3": 129,
-  "MA.912.AR.4": 131,
-  "MA.912.AR.5": 132,
-  "MA.912.AR.6": 134,
-  "MA.912.AR.7": 134,
-  "MA.912.AR.8": 135,
-  "MA.912.AR.9": 136,
-  "MA.912.AR.10": 137,
-  "MA.912.F.1": 138,
-  "MA.912.F.2": 139,
-  "MA.912.F.3": 140,
-  "MA.912.FL.1": 142,
-  "MA.912.FL.2": 142,
-  "MA.912.FL.3": 143,
-  "MA.912.GR.1": 145,
-  "MA.912.GR.2": 146,
-  "MA.912.GR.3": 147,
-  "MA.912.GR.4": 148,
-  "MA.912.GR.5": 149,
-  "MA.912.GR.6": 149,
-  "MA.912.GR.7": 150,
-  "MA.912.T.1": 152,
-  "MA.912.T.2": 153,
-  "MA.912.T.3": 153,
-  "MA.912.T.4": 154,
-  "MA.912.DP.1": 155,
-  "MA.912.DP.2": 156,
-  "MA.912.DP.3": 157,
-  "MA.912.DP.4": 159,
-  "MA.912.DP.5": 160,
-  "MA.912.DP.6": 161,
-  "MA.912.LT.1": 162,
-  "MA.912.LT.2": 162,
-  "MA.912.LT.3": 162,
-  "MA.912.LT.4": 163,
-  "MA.912.LT.5": 164,
-  "MA.912.C.1": 165,
-  "MA.912.C.2": 165,
-  "MA.912.C.3": 166,
-  "MA.912.C.4": 167,
-  "MA.912.C.5": 168
+  "MA.912.NSO.1": 124,
+  "MA.912.NSO.2": 125,
+  "MA.912.NSO.3": 126,
+  "MA.912.NSO.4": 126,
+  "MA.912.AR.1": 128,
+  "MA.912.AR.2": 130,
+  "MA.912.AR.3": 132,
+  "MA.912.AR.4": 134,
+  "MA.912.AR.5": 134,
+  "MA.912.AR.6": 136,
+  "MA.912.AR.7": 137,
+  "MA.912.AR.8": 138,
+  "MA.912.AR.9": 139,
+  "MA.912.AR.10": 141,
+  "MA.912.F.1": 143,
+  "MA.912.F.2": 144,
+  "MA.912.F.3": 145,
+  "MA.912.FL.1": 147,
+  "MA.912.FL.2": 147,
+  "MA.912.FL.3": 149,
+  "MA.912.FL.4": 152,
+  "MA.912.GR.1": 154,
+  "MA.912.GR.2": 156,
+  "MA.912.GR.3": 157,
+  "MA.912.GR.4": 159,
+  "MA.912.GR.5": 160,
+  "MA.912.GR.6": 161,
+  "MA.912.GR.7": 161,
+  "MA.912.T.1": 164,
+  "MA.912.T.2": 165,
+  "MA.912.T.3": 165,
+  "MA.912.T.4": 166,
+  "MA.912.DP.1": 167,
+  "MA.912.DP.2": 168,
+  "MA.912.DP.3": 170,
+  "MA.912.DP.4": 172,
+  "MA.912.DP.5": 173,
+  "MA.912.DP.6": 174,
+  "MA.912.LT.1": 176,
+  "MA.912.LT.2": 176,
+  "MA.912.LT.3": 177,
+  "MA.912.LT.4": 177,
+  "MA.912.LT.5": 178,
+  "MA.912.C.1": 180,
+  "MA.912.C.2": 181,
+  "MA.912.C.3": 183,
+  "MA.912.C.4": 184,
+  "MA.912.C.5": 186
  }
 }

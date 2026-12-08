@@ -1,5 +1,5 @@
 grade = 912
-benchmarks = ["MA.912.AR.1.8"]
+benchmarks = ["MA.912.AR.1.9"]
 
 [title]
 en = "One polynomial over another, in lowest terms"

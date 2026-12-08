@@ -10,7 +10,7 @@ Replace `<skill-dir>` with this `SKILL.md`'s directory. Run commands from the te
 
 1. Interview in numbered rounds (only questions whose prerequisites are settled), each with a `Recommended:` line; stop and wait for teacher answers. Never write files until the teacher confirms the summary. Never include student names or family/health/home details.
 2. Run facts lookups between rounds: `python3 "<skill-dir>/scripts/lookup.py"` (`benchmark`, `links`, `topic`), `python3 "<skill-dir>/scripts/learner_plan.py" show`, and `python3 "<skill-dir>/scripts/privacy_scan.py" -` on any pasted student work (stop on `REMOVE`). Consult `reference/from-a-standard.md` when starting from a standard. Never invent non-Florida standard codes/wording from memory.
-3. Inspect schema with `python3 "<skill-dir>/scripts/lesson_plan.py" --schema`. Write `plan.toml` with original problems only and only agreed materials.
+3. Inspect schema with `python3 "<skill-dir>/scripts/lesson_plan.py" --schema`. Write `plan.toml` with original problems only and only agreed materials. The quick check is written as a pack's problem is (`reference/pack-format.md`, "Math and checks"): a `check` that works the answer out, and if wanted `given` numbers printed at `{given.name}`, a `figure` and a `unit`. The checker also works out every equation of numbers in the plan's words and reads their LaTeX: a mistake described under `mistake.seen` is left as it is, and one shown anywhere else goes in quotation marks.
 4. Validate & build:
    ```sh
    python3 "<skill-dir>/scripts/lesson_plan.py" check plan.toml

@@ -14,7 +14,9 @@ Work from the wording, not from a memory of it.
 
 - **Florida's B.E.S.T. mathematics, kindergarten to high school:** `lookup.py benchmark WORDS --grade N` prints the
   codes with a one-line description, and `lookup.py links CODE` what each builds on and leads to. Cite the codes in
-  `benchmarks`.
+  `benchmarks`. The search also gives each benchmark's Access Points, for students taught on Florida's alternate
+  standards, which are cited in `benchmarks` by their own codes, and Florida's thinking and reasoning practices
+  (`lookup.py benchmark MTR`), which are cited in `practices`.
 - **Florida's standards for four-year-olds:** `lookup.py benchmark WORDS --grade PK` prints the 23 Mathematical
   Thinking standards for age 4 to kindergarten (Florida Division of Early Learning 2017). They are not B.E.S.T.
   benchmarks: cite one in a `[[standard]]` table.
@@ -95,7 +97,9 @@ explains each one. Things by name come in colours and sizes, and a pack can draw
 | The standard asks the child to | On a sheet | In the hands |
 | --- | --- | --- |
 | Say how many at a glance | `objects` with `scatter`, a `five_frame`, a `card`; the child circles one of the `choices` | Dot cards shown for a moment: `pieces` of `objects` or `five_frame`, with `copies` |
-| Count how many | `objects` in a `row`, then with `scatter`; a `ten_frame`; a `tally`; `choices` or a numeral to write | Real things to count; a `path` to walk a marker along |
+| Count how many | `objects` in a `row`, then with `scatter`, and a group of 0 as an empty plate; a `ten_frame`; a `tally`; `dice`, a `domino`, `fingers`, `beads` or a `cube_train`; `choices` or a numeral to write | Real things to count; a `path` to walk a marker along; dice and dominoes |
+| Write numerals; count on and back | A numeral to `trace`; a `path` with numbers `missing`, counting on or back with `from` and `step`; a `pattern` of numbers | A number path on the floor; numerals in sand |
+| Find how a pattern grows | `growing` figures of tiles with `"?"` for the next; a `table` of the figure and its tiles | Square tiles or cubes to build each figure |
 | Count out a group | `objects` with `mark` and `any` ("Color 3 apples"); an `open` problem to draw so many | A `five_frame` or `ten_frame` to print whole (`cut` false) and fill with counters |
 | Read and write numerals, and tie each to its amount | `match` numerals to groups; a `path` with `missing` numbers to write | Cards to match: numerals, a `label` for each number word, and dots |
 | Count on, skip count and see a pattern in numbers | A `number_chart` with `missing` numbers to write, or with a pattern in `shade` | A `number_chart` printed whole as a board to count along |
@@ -103,21 +107,44 @@ explains each one. Things by name come in colours and sizes, and a pack can draw
 | Compare two groups or two numbers | Two groups to `pick` between; `match` to pair them one to one | Two handfuls to pair off; cards to compare |
 | Put together and take apart; add and subtract | A `bond`; a `ten_frame` in two colours; `objects` with some `crossed`; a `strip`; a `line` with `hops` | Two-colour counters; counters hidden under a cup; a `bond` printed whole as a mat |
 | Work with tens and ones | `blocks`; a `ten_frame` with more `frames` | `blocks` as `pieces` to cut out and build numbers with |
-| Copy, extend or fix a pattern | A `pattern` with a place left to draw in | Things in colours as `pieces`, to lay out and carry on |
+| Copy, extend or fix a pattern | A `pattern` with a place left to draw in; one that shows every thing, with `ask = "unit"` to ring the part that repeats or `ask = "mistake"` to circle the thing that breaks it; `ring = "unit"` to show the part that repeats | Things in colours as `pieces`, to lay out and carry on |
 | Name shapes, and tell a shape from what is not one | Things to `pick`, with a `mark` to circle, `cross` or `box` them; a `scene` with shapes of several sizes, turned | Shape cards to sort; shapes to find in the room |
 | Sort and classify | Things to `pick` with a list for `mark`: circle one kind and cross out another, or color each kind a colour | Cards to sort onto a mat: a `scene` with a `label` over each side |
-| Put shapes together, or share a shape into equal parts | A `scene` with shapes laid side by side; `shaded`; a `shape` with `dashed` lines | Shapes as `pieces` to cut out and fit together; paper to fold |
+| Put shapes together, or share a shape into equal parts | `tiles` set side by side, pattern blocks or the pieces of a tangram, with `show = "outline"` for the shape to make and the tiles themselves on the key; `shaded`; a `shape` with `dashed` lines | Shapes as `pieces` to cut out and fit together; paper to fold |
 | Use position words | A `scene` with a `mark` ("Circle what is under the tree"); scenes to `pick` between | Real things to place; the words to say, as the `ask` lines of a card |
 | Compare and order by length or height | Things to `pick` with `tall` or `long`, and a `mark`: `color` the longest, or a `number` by each to order them | Strips as `pieces` to cut out and order; real things to stand side by side |
-| Measure a length | A `ruler` with `measure`; a `scene` with a strip and blocks laid along it | Paper clips or cubes along a real thing; a `ruler` to print whole |
-| Tell time; count money | A `clock`; `money`; either inside `match` or `pick` | Clocks or coins as `pieces` to match and sort |
-| Collect and read data | A `tally`; a `pictograph` with `each`; a `bar_graph` with a `step`, on its side with `flat`, or with two bars to a name and a `legend`; a `line_plot`; a `circle_graph`; a `box_plot` over its `scale`; a `table` with `headers` | Real things to sort and count; a tally kept by the group; a `bar_graph` with every bar at 0 and a `top`, printed whole to fill in |
+| Measure a length | A `ruler` with `measure`, and `as` for a real thing laid along it; a `span` of cubes or paper clips laid end to end under a thing; a ruler at its true size with `life_size` | Paper clips or cubes along a real thing; a `ruler` with `life_size` to print and cut out |
+| Read a measuring tool | A `thermometer`, a `beaker` or a `dial` with its `scale`, read to the nearest mark; a `balance` with a `tilt`; a `line` that is `upright` | A real thermometer, jug or kitchen scale; a balance and things to weigh |
+| Read a calendar | A `calendar` of a month with days `marked`; a check works out the day of the week of a date | The classroom calendar; a month as `pieces` to put in order |
+| Tell time; count money | A `clock`, as a face or `as = "digital"`, with a.m. and p.m. or on a 24-hour clock; a `line` of times with `hops` for how long; `money` in dollars, euros or pounds, with `values = false` to name a coin by its look; either inside `match` or `pick` | Clocks or coins as `pieces` to match and sort |
+| Collect and read data | A `tally`; a `pictograph` with `each`, and part of a picture for what is left over; a `bar_graph` with a `step`, on its side with `flat`, with two bars to a name and a `legend`, `stacked` into one bar or drawn as a `share` of 100%, with bars below 0, or on a scale that starts above 0 with `from`; a `histogram` with its `edges`, and with `density` where the classes are of unequal width; a `line_graph`; a `line_plot`, two of them with `names`, or one of a few hundred values; a `stem_leaf` plot, or two back to back; a `circle_graph`; a `box_plot` over its `scale`, with its `outliers`, or several with `names`; a `normal_curve` with a `shade`; a `table` with `headers`, two-way with names on both sides; a `gantt` chart of jobs | Real things to sort and count; a tally kept by the group; a `bar_graph` with every bar at 0 and a `top`, printed whole to fill in |
 | Plot points and graph a relationship | A `plane` with `points`, `segments`, `lines` or `curves`, and names for its `axes`; a `table` of values beside it | An empty `plane` printed whole to plot on |
-| Name, measure and reason about angles, circles and other figures | A `protractor` with an angle to read, or bare for the child to draw one; a `scene` with an `arc` and its `rays`, a `polygon`, a `circle` and a `dot`, which a `mark` can circle; a `shape` with `sides` | Paper to fold and a real protractor; the faces of a net, each a `polygon` in a `scene`, printed whole to cut out and fold |
-| Find a fraction or an equal share | `shaded`; a `strip`; a `line` with `points` | Strips to cut and fold |
-| Find area, sides or volume | A `shape` with `grid` or `sides`; a `box` with `fill`; a `solid` with its `radius`, `height`, `slant` or `base` written on it | Tiles and cubes; cans, cones and balls to measure |
+| Graph and read a function, an equation or an inequality | A `plane` whose `curves` are drawn from the math: a function of x, an equation in x and y, a path traced as t goes on, a polar curve; `rays` and open or closed ends for pieces; `shade` for a region or an area; `rectangles`; a `slope_field`; axes in π, in fractions or with a log `scale`; graphs to `pick` between | A `plane` with its axes and no curve, printed whole to graph on |
+| Work with angles in standard position and with polar coordinates | A `unit_circle` with one angle or with several; a `polar` grid with `points` and `curves` | A bare `unit_circle` chart to fill in |
+| Decide where a function rises, falls or changes sign | A `sign_chart` with `signs = false` to fill in, and with `arrows` on the key | |
+| Place points and vectors in space | `space` with `points` and `segments` | |
+| Name, measure and reason about angles, circles and other figures | A `geometry` diagram built from its measures: triangles and polygons from sides and angles, lines against rays, circles with chords, tangents and sectors, with ticks, arrows, right-angle marks and names; a `protractor` with an angle to read, or bare for the child to draw one; a `shape` with `sides` | Paper to fold and a real protractor; a `net` printed whole to cut out and fold |
+| Prove, construct, or reason from a diagram | A `geometry` diagram whose points the kit works out: a midpoint, the foot of a perpendicular, where two lines or circles meet, a tangent, the arcs of a compass; `to_scale = false` for a sketch; a two-column proof, `prove` and `proof`, which the kit reads line by line, with `proof_show` for the column the student writes | A compass and a straightedge |
+| Classify shapes, find lines of symmetry, or say always, sometimes or never | A `shape` by its corners or by name, `shape = "hexagon"`, with `symmetry = true` on the key; a check with `Shape(...)`, `always(...)`, `claim(...)` or `divides(...)`, so the kit decides the word | Shapes cut out to fold along their lines |
+| Move a figure: translate, reflect, rotate, dilate | A `plane` with the figure as `segments` or points, its image on the key; a check with `image(points, moves...)` | Tracing paper over a grid |
+| Compare similar figures and solids | Two figures in one `geometry` diagram, or a `solid` that is a `row` of two or three, at one scale | |
+| Find a fraction or an equal share | `shaded` as a bar, a circle, a `grid` or another shape, with `unequal` parts to tell from equal ones; a `fraction_wall` to compare; a `strip`; a `line` with `points` | Strips to cut and fold; a fraction wall as `pieces` |
+| Show a decimal or a percent | `shaded` hundredths, `"0.37"` or `"37%"`; a `line` with a `unit`; a double number line with `double` | A hundred grid to colour |
+| Multiply by parts | An `area_model` of two numbers, two expressions or two fractions, its cells left to fill and worked out on the key; `as = "lattice"` for a lattice | Base-ten blocks laid out as a rectangle; algebra tiles |
+| Find area, sides or volume | A `shape` with `grid` or `sides`; a `geometry` diagram with a region shaded and holes cut out of it; a `box` with `fill`, with any edges, with small cubes, with `water`, or two or three joined; a `solid` with its measures written on it, alone or in a `stack` | Tiles and cubes; cans, cones and balls to measure |
+| Find surface area; fold and unfold solids | A `net` laid out from the solid's own measures; squares as a `net`, which the check's `folds(figure.net)` says fold into a cube or not; a pyramid with both slant heights | A `net` printed whole to cut out and fold |
+| Count cubes and draw views | `cubes`, a solid of unit cubes by its layout, and each `view` of it | Real cubes to build from a view |
+| Slice a solid, or turn a region into one | A `solid` with a `cut`, whose shape `cut(figure)` names; a `plane` whose shaded region is turned about a line with `revolve`, with a `slice` or a `shell`; `solid = "slices"`, a solid whose every slice is one shape | |
 | Graph an inequality, or show which numbers fit | A `line` with `shade`; or a bare `line`, with the `shade` in the `key_figure` | A number line taped to the floor to stand on |
-| Reason about chance | A `spinner`, whose parts a `check` can count | The `spinner` printed whole, with a tally of the spins |
+| Reason about chance | A `spinner` of up to 12 parts, equal or of the `sizes` given, whose parts a `check` can count; a `bar_graph` of the chance of each outcome; a `table` of every outcome of two dice; a `tree` with the chance on each branch, which `Tree(figure.tree)` multiplies along a way, and with `ends` on the key | The `spinner` printed whole, with a tally of the spins; a `tree` with no chances on it, to list the ways |
+| Sort into sets, and reason about what sets share | A `venn` diagram of two or three sets with what each part holds `inside`, and the parts a statement names in `shade`; a `table` with `headers = "both"` for a Carroll diagram | Hoops on the floor and cards to sort into them |
+| Add and subtract integers; model an expression or an equation | `chips` of the two signs, with zero `pairs` ringed on the key; `algebra_tiles` from an expression, the two sides of an equation on a mat with `as = "equation"`, or two factors and the tiles of their product with `as = "product"` | Two-colour counters; tiles as `pieces` to cut out |
+| Find prime factors | A `factor_tree`, whole or with `blank` numbers to write in, which `primes(figure.factor_tree)` checks | |
+| Say what a relation or a rule does | A `mapping` diagram of pairs, which `Relation(figure.mapping)` tests for a function; a `machine` with its rules, run forwards and backwards by `Machine(figure.machine)`, with one number or a list `in` and `out` | A box to be the machine, and cards to put through it |
+| Match things that are equal | `match` with `as = "text"`: two columns of numbers or expressions, which `pairing(figure.match)` pairs off | Cards to pair |
+| Find a shortest tree or way, or plan a project | A `network` of places and roads, with `highlight = "tree"` or `shortest` on the key, which the page finds; a `network` of jobs with `as = "jobs"`, and `critical` on the key | String between pins on a board |
+| Work with truth values and circuits | A `circuit` drawn from its statement, a gate for each not, and, or, xor, nand and nor, with values on its `inputs` and a box for `out` | |
+| See patterns in sums and in Pascal's triangle | A `number_pyramid` of bricks, each the sum of the two under it, `solved` on the key; `pascal` with numbers left `blank` or tinted with `highlight` | Bricks as `pieces` to fill in and stack |
 | Explain, draw, or give an example of their own | An `open` problem with `look_for` lines; a `key_figure` for a finished drawing | The questions to `ask`, and what to `watch` for, on a card |
 
 A check works the answer out from the picture wherever it can (`figure`), so the key cannot disagree with what is
@@ -136,18 +163,19 @@ Before saying the kit cannot do something, try these in order.
 4. **An open problem.** The child draws or explains, and the key says what to look for.
 5. **An activity card.** What paper cannot show, an adult can lead with real things.
 
-Then say plainly what is left. Today the kit does not draw these from their numbers: a stem-and-leaf plot (a
-`table` holds one), a solid that leans or is cut, or two solids joined into one. A scene can draw some of them from a polygon,
-a circle, an arc, lines and labels. Then every part is placed by you and not by the data, so work each position out
+Then say plainly what is left. A picture the kit does not draw from its numbers can sometimes be drawn as a scene,
+from a polygon, a circle, an arc, lines and labels. Then every part is placed by you and not by the data, so work each position out
 by running code, look at the page, and tell the teacher the picture was placed by hand. If it cannot be drawn
 well, say what the kit cannot make and offer the nearest thing it can.
 
 ## Check it and hand over
 
 - Every answer on a sheet has a check that works it out, and the page runs each check when it opens.
-- No program checks an activity card, a page to print, an open problem, the wording of anything, or whether a
-  child of that age can do what is asked. Build the page, look at every picture, and say which parts no program
-  checked.
+- The kit reads the math in every line of words, works out each equation of numbers there, and reads the LaTeX:
+  `check_answers.mjs` says where one does not add up or will not print. A page to print that says `match` or `fair`
+  has its sets and its spinners checked, and an open problem's key is held to its words. No program checks the
+  wording of anything, what an activity or an open problem asks, or whether a child of that age can do what is
+  asked. Build the page, look at every picture, and say which parts no program checked.
 - A standard cited in `[[standard]]` is printed as given. Say so, and ask the teacher to confirm the code and the
   wording against their document.
 - Say what the materials practise and which part of the standard they do not reach. One sheet rarely covers a

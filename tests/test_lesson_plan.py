@@ -93,9 +93,17 @@ def test_a_benchmark_must_be_a_real_code():
     refused(plan(benchmarks=["MA.5.FR.9.9"]), r"MA\.5\.FR\.9\.9")
 
 
+def test_the_grade_a_plan_states_is_the_grade_of_a_benchmark_it_cites():
+    refused(plan(grade=3), r"grade = 3 is the grade of the content, and none of the plan's benchmarks is a grade 3 benchmark: MA\.5\.FR\.2\.1 is grade 5\.")
+    refused(plan(grade="K"), r"none of the plan's benchmarks is a kindergarten benchmark")
+    # A benchmark of the grade beside one it builds on, a plan with standards from elsewhere and no benchmark, and pre-K.
+    lesson_plan.check(plan(grade=5, benchmarks=["MA.4.FR.2.2", "MA.5.FR.2.1"]))
+    lesson_plan.check(plan(grade=3, benchmarks=[], practices=[], standard=OTHER))
+
+
 def test_a_plan_may_name_a_benchmark_from_kindergarten_to_grade_2():
-    for code in ("MA.K.NSO.1.1", "MA.1.FR.1.1", "MA.2.GR.2.2"):
-        lesson_plan.check(plan(benchmarks=[code]))
+    for grade, code in (("K", "MA.K.NSO.1.1"), (1, "MA.1.FR.1.1"), (2, "MA.2.GR.2.2")):
+        lesson_plan.check(plan(grade=grade, benchmarks=[code]))
     refused(plan(benchmarks=["MA.K.NSO.9.9"]), r"from kindergarten to high school: MA\.K\.NSO\.9\.9")
 
 
@@ -210,7 +218,7 @@ def test_the_page_shows_everything_the_teacher_decided(tmp_path):
                  "Model 1/2 + 1/3 with strips", "Can we add halves and thirds", "Adds tops and bottoms", "Keep the strips out",
                  "Three fractions at once", "Subtracting", "Explicit instruction"]:
         assert text in page, text
-    assert "MA.5.FR.2.1" in page and "StandardsMathematics.pdf#page=" in page
+    assert "MA.5.FR.2.1" in page and "mathbeststandardsfinal.pdf#page=" in page
     assert "more than one way" in page                     # the practice, in words
     assert re.search(r"\b30 min\b", page)                    # the total time
 
@@ -280,6 +288,27 @@ def test_node_works_out_the_quick_check_the_same_way_the_page_does(tmp_path):
     source.write_text(toml_of(wrong), encoding="utf-8")
     run = subprocess.run(["node", str(ROOT / "src" / "check_answers.mjs"), "--plan", str(source)], capture_output=True, text=True)
     assert run.returncode == 1 and "FAIL" in run.stdout
+    # The command line runs the quick check both ways, as it does a pack's: one that would give another answer in a
+    # page that may not run code is refused before a page is built.
+    apart = plan()
+    apart["check"]["check"] = "function half() { return typeof this === 'undefined' ? F(1, 2) : F(1, 3); }\nreturn half().add(F(1, 3));"
+    source.write_text(toml_of(apart), encoding="utf-8")
+    run = subprocess.run(["node", str(ROOT / "src" / "check_answers.mjs"), "--plan", str(source)], capture_output=True, text=True)
+    assert run.returncode == 1 and "It gives 5/6 where the device runs the check itself and 2/3 in the interpreter" in run.stdout, run.stdout + run.stderr
+    # A quick check is read against the operation its words name, as a pack's problem is.
+    added = plan()
+    added["check"] = {"text": {"en": "A hall has 3 rows of 4 seats. How many seats are in the hall?"}, "answer": "7", "check": "return F(3).add(F(4));"}
+    source.write_text(toml_of(added), encoding="utf-8")
+    run = subprocess.run(["node", str(ROOT / "src" / "check_answers.mjs"), "--plan", str(source)], capture_output=True, text=True)
+    assert run.returncode == 1 and 'The en words ask for a product ("3 rows of 4")' in run.stdout, run.stdout + run.stderr
+
+
+def test_a_plan_page_carries_the_interpreter_its_quick_check_may_need(tmp_path):
+    page = page_of(plan(), tmp_path)
+    blocks = re.findall(r'<script type="text/plain" id="kit-interpreter">(.*?)</script>', page, re.S)
+    assert len(blocks) == 1 and "Copyright (c) 2018 Siubaak" in blocks[0]
+    assert blocks[0].endswith((ROOT / "web" / "sval.min.js").read_text(encoding="utf-8"))
+    assert not re.search(r"https://[^\s\"']*sval", page), "the interpreter is not fetched"
 
 
 def test_a_kindergarten_plan_is_called_kindergarten_and_never_grade_k(tmp_path):
@@ -393,11 +422,58 @@ def test_a_field_the_kit_does_not_know_is_refused_in_a_plan_and_in_each_of_its_t
         (lambda p: p.update(matrials=p.pop("materials")), "The plan has matrials, which is not one of its fields, so it would be ignored. Did you mean materials?"),
         (lambda p: p["step"][0].update(minute=5), "Step 1 has minute.*Did you mean minutes?"),
         (lambda p: p["mistake"][0].update(sen=T("x")), "Mistake 1 has sen.*Did you mean seen?"),
-        (lambda p: p["check"].update(given={"a": 8}), r"The quick check has given, which is not one of its fields, so it would be ignored\. Its fields are: text, answer, check, cross_check, show_as"),
+        (lambda p: p["check"].update(hints={"en": ["Add."]}), r"The quick check has hints, which is not one of its fields, so it would be ignored\. Its fields are: text, answer, check, cross_check, show_as, given, figure, unit"),
         (lambda p: p["check"].update(show_ass="mixed"), "The quick check has show_ass.*Did you mean show_as?"),
     ]:
         plan = copy.deepcopy(GOOD)
         change(plan)
         with pytest.raises(PlanError, match=message):
             lesson_plan.check(plan)
-    assert lesson_plan.schema()["quick_check_fields"] == ["text", "answer", "check", "cross_check", "show_as"]
+    assert lesson_plan.schema()["quick_check_fields"] == ["text", "answer", "check", "cross_check", "show_as", "given", "figure", "unit"]
+
+
+# ---------- the math in a plan's words, and a quick check with given numbers, a picture and a unit ----------
+
+def plan_checks(p, tmp_path):
+    source = tmp_path / "plan.toml"
+    source.write_text(toml_of(p), encoding="utf-8")
+    return subprocess.run(["node", str(ROOT / "src" / "check_answers.mjs"), "--plan", str(source)], capture_output=True, text=True)
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="node is not installed")
+def test_an_equation_of_numbers_in_a_plans_lines_is_worked_out_and_the_mistake_it_describes_is_left_alone(tmp_path):
+    # GOOD's mistake is seen as 1/2 + 1/3 = 2/5: wrong on purpose, and left as it is.
+    assert plan_checks(plan(), tmp_path).returncode == 0
+    slip = plan()
+    slip["step"][1]["do"] = T("Model 1/2 + 1/3 = 2/5 with strips, thinking aloud.")
+    run = plan_checks(slip, tmp_path)
+    assert run.returncode == 1 and "look  the lines" in run.stdout, run.stdout
+    assert "Step 2 (do) writes 1/2 + 1/3 = 2/5, where 1/2 + 1/3 is 5/6." in run.stdout, run.stdout
+    broken = plan(support=T("Keep the \\(\\frac{1}{2\\) strips out."))
+    run = plan_checks(broken, tmp_path)
+    assert run.returncode == 1 and "FAIL  the lines" in run.stdout and "Support has LaTeX a page cannot typeset" in run.stdout, run.stdout
+
+
+ROPE = {"text": T("A rope is {given.long} m long. Cut it into {given.parts} equal pieces. How long is each piece?"), "answer": "3/4",
+        "show_as": "fraction", "unit": {"en": "m"}, "given": {"long": 3, "parts": 4}, "check": "return F(given.long, given.parts);",
+        "figure": {"strip": [{"parts": [[1, "?"], [1, ""], [1, ""], [1, ""]], "total": "{given.long} m"}]}}
+
+
+def test_a_quick_check_takes_given_numbers_a_picture_and_a_unit(tmp_path):
+    rope = lesson_plan.check(plan(check=copy.deepcopy(ROPE)))
+    asked = lesson_plan.quick_check(rope)["problem"][0]
+    assert asked["given"] == {"long": 3, "parts": 4} and asked["unit"] == {"en": "m"} and "strip" in asked["figure"]
+    page = page_of(plan(check=copy.deepcopy(ROPE)), tmp_path)
+    assert "A rope is 3 m long. Cut it into 4 equal pieces." in page, "the page prints the numbers before its script runs"
+    loose = copy.deepcopy(ROPE)
+    loose["given"]["extra"] = 5
+    refused(plan(check=loose), r"given extra is not printed in its text")
+    if shutil.which("node"):
+        run = plan_checks(plan(check=copy.deepcopy(ROPE)), tmp_path)
+        assert run.returncode == 0 and "ok    check" in run.stdout, run.stdout + run.stderr
+
+
+def test_a_plan_cites_an_access_point_with_a_link_to_its_own_page(tmp_path):
+    page = page_of(plan(benchmarks=["MA.5.FR.2.AP.1b"]), tmp_path)
+    assert '<a href="https://cdn.fldoe.org/core/fileparse.php/20573/urlt/5-5.pdf#page=39"' in page and "An access point of MA.5.FR.2.1" in page
+    refused(plan(benchmarks=["MA.5.FR.2.1", "MA.K12.MTR.6.1"]), r"MA\.K12\.MTR\.6\.1: a thinking and reasoning practice, not a benchmark\. Cite it in practices")

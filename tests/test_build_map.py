@@ -19,7 +19,7 @@ def data(html):
 
 def test_the_map_holds_every_benchmark_and_standard():
     found = data(build_map.build({}))
-    assert len(found["benchmarks"]) == len(REFERENCE["benchmarks"]) == 640
+    assert len(found["benchmarks"]) == len(REFERENCE["benchmarks"]) == 635
     assert set(found["standards"]) == set(REFERENCE["standards"])
     assert found["grades"] == [0, 1, 2, 3, 4, 5, 6, 7, 8, 912]      # kindergarten is grade 0, so it sorts first
 
@@ -27,7 +27,7 @@ def test_the_map_holds_every_benchmark_and_standard():
 def test_the_map_reaches_high_school_with_its_own_strands():
     found = data(build_map.build({}))
     assert {"T", "FL", "LT", "C"} <= set(found["strands"])
-    assert sum(1 for b in found["benchmarks"] if b["grade"] == 912) == 342
+    assert sum(1 for b in found["benchmarks"] if b["grade"] == 912) == 337
 
 
 def test_a_benchmark_carries_the_mistakes_of_the_topics_it_is_mapped_to():
@@ -134,3 +134,20 @@ def test_a_link_is_listed_once_and_never_both_ways():
     pairs = [tuple(link) for link in links()]
     assert len(pairs) == len(set(pairs))
     assert not any((b, a) in set(pairs) for a, b in pairs)
+
+
+def test_a_benchmark_lists_its_access_points_and_the_page_names_the_practices():
+    found = build_map.data({})
+    assert found["access"]["MA.5.NSO.2.1"] == [["MA.5.NSO.2.AP.1", 38]]
+    assert found["accessPdf"].endswith("5-5.pdf")
+    assert [practice["code"] for practice in found["practices"]] == [f"MA.K12.MTR.{n}.1" for n in range(1, 8)]
+    assert all(practice["page"] and practice["words"] for practice in found["practices"])
+    script = (ROOT / "web" / "map.js").read_text(encoding="utf-8")
+    assert "Access points: " in script and "thinking and reasoning practices" in script
+
+
+def test_every_script_a_page_carries_parses():
+    """A slip in one script stops the whole page it is in, and only a browser would see it: Node reads each first."""
+    for script in sorted((ROOT / "web").glob("*.js")):
+        done = subprocess.run(["node", "--check", str(script)], capture_output=True, text=True)
+        assert done.returncode == 0, f"{script.name}: {done.stderr.strip()}"

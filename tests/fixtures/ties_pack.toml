@@ -1,0 +1,239 @@
+langs = ["en", "es"]
+default_lang = "both"
+grade = 8
+benchmarks = ["MA.8.AR.1.2", "MA.8.AR.2.2", "MA.8.AR.4.3"]
+
+[title]
+en = "The words, the picture and the check say one problem"
+es = "Las palabras, el dibujo y la comprobación dicen un solo problema"
+
+# Each problem here ties what the student reads to what the check works on. An expression is given once: the words
+# print it and the check reads it, P(given.e). The key's picture is set beside the answer: a ray that is the
+# inequality, a point where the lines meet, a line through the answer's own points, a box plot of the data's five
+# numbers. A number given to be left out is marked with extra( ). And each language states the same numbers.
+
+[example]
+answer = '13x - 10'
+show_as = "math"
+check = 'return P(given.e);'
+[example.given]
+e = "5(2x - 2) + 3x"
+[example.text]
+en = 'Simplify \({given.e}\).'
+es = 'Simplifica \({given.e}\).'
+[example.steps]
+en = ['The 5 multiplies both terms of the bracket: \(10x - 10 + 3x\).', 'Add the terms in x: \({}\).']
+es = ['El 5 multiplica los dos términos del paréntesis: \(10x - 10 + 3x\).', 'Suma los términos con x: \({}\).']
+
+[[problem]]
+id = "bracket"
+level = "practice"
+form = "direct"
+answer = '11x - 12'
+show_as = "math"
+check = 'return P(given.e);'
+trap = 'var x = P("x"); return x.mul(3 * 2).sub(4).add(x.mul(5));'   # multiplies only the first term of the bracket by 3
+[problem.given]
+e = "3(2x - 4) + 5x"
+[problem.text]
+en = 'Simplify \({given.e}\).'
+es = 'Simplifica \({given.e}\).'
+[problem.work]
+en = "Multiply the bracket out, then add the terms in x."
+es = "Multiplica el paréntesis y luego suma los términos con x."
+[problem.hints]
+en = ["Multiply the bracket out first.", "The 3 multiplies both terms inside it.", "Then add the terms in x."]
+es = ["Primero multiplica el paréntesis.", "El 3 multiplica los dos términos de dentro.", "Luego suma los términos con x."]
+[problem.solution]
+en = ['The 3 multiplies both terms of the bracket.', 'Add the terms in x: \({}\).']
+es = ['El 3 multiplica los dos términos del paréntesis.', 'Suma los términos con x: \({}\).']
+
+[[problem]]
+id = "ray"
+level = "practice"
+form = "missing"
+answer = 'x > 3'
+show_as = "math"
+check = 'return P("x").mul(given.a).where(">", given.b);'
+trap = 'return P("x").mul(given.a).where("<", given.b);'   # turns the sign for no reason
+figure = { line = [-5, 5], labels = "all" }
+key_figure = { line = [-5, 5], labels = "all", shade = [[3, "right", "open"]] }
+[problem.given]
+a = 2
+b = 6
+[problem.text]
+en = 'Solve \({given.a}x > {given.b}\) and graph the solutions on the number line.'
+es = 'Resuelve \({given.a}x > {given.b}\) y representa las soluciones en la recta numérica.'
+[problem.work]
+en = "Divide both sides, then shade the ray."
+es = "Divide ambos lados y luego sombrea el rayo."
+[problem.hints]
+en = ["Divide both sides by the number in front of x.", "Is the number where the ray starts a solution?", "Which way do the larger numbers lie?"]
+es = ["Divide ambos lados entre el número que acompaña a x.", "¿El número donde empieza el rayo es una solución?", "¿Hacia qué lado están los números mayores?"]
+[problem.solution]
+en = ['Divide both sides by {given.a}.', 'So \({}\): an open dot, and a ray to the right.']
+es = ['Divide ambos lados entre {given.a}.', 'Así que \({}\): un punto abierto y un rayo hacia la derecha.']
+
+[[problem]]
+id = "spare"
+level = "practice"
+form = "compare"
+answer = "$40.00"
+check = 'extra(given.blue); return F(given.shirts).mul(given.price);'
+trap = 'return F(given.shirts).mul(given.price).add(given.blue);'   # uses every number it sees
+[problem.given]
+shirts = 2
+price = 20
+blue = 3
+[problem.text]
+en = "Mia buys {given.shirts} shirts at ${given.price} each. {given.blue} of the shirts in the shop are blue. What does Mia pay?"
+es = "Mia compra {given.shirts} camisas a ${given.price} cada una. En la tienda hay {given.blue} camisas azules. ¿Cuánto paga Mia?"
+[problem.work]
+en = "Cross out the number you do not need."
+es = "Tacha el número que no necesitas."
+[problem.hints]
+en = ["Which numbers tell you what Mia pays?", "One number says nothing of the price.", "How much are 2 shirts at $20?"]
+es = ["¿Qué números dicen lo que paga Mia?", "Un número no dice nada del precio.", "¿Cuánto cuestan 2 camisas a $20?"]
+[problem.solution]
+en = ["How many shirts are blue does not change the price.", "{given.shirts} shirts at ${given.price} each cost {}."]
+es = ["Cuántas camisas son azules no cambia el precio.", "{given.shirts} camisas a ${given.price} cada una cuestan {}."]
+
+[[problem]]
+id = "area"
+level = "stretch"
+form = "direct"
+answer = "28"
+check = 'return given.long * given.wide;'
+trap = 'return 2 * (given.long + given.wide);'   # the distance round it
+figure = { shape = [[0, 0], [7, 0], [7, 4], [0, 4]], sides = ["{given.long} cm", "{given.wide} cm", "", ""] }
+[problem.unit]
+en = "cm²"
+es = "cm²"
+[problem.given]
+long = 7
+wide = 4
+[problem.text]
+en = "A rectangle is {given.long} cm long and {given.wide} cm wide. Find its area."
+es = "Un rectángulo mide {given.long} cm de largo y {given.wide} cm de ancho. Halla su área."
+[problem.work]
+en = "Write the multiplication."
+es = "Escribe la multiplicación."
+[problem.hints]
+en = ["Area counts the squares inside.", "How many squares are in one row?", "How many rows are there?"]
+es = ["El área cuenta los cuadrados de dentro.", "¿Cuántos cuadrados hay en una fila?", "¿Cuántas filas hay?"]
+[problem.solution]
+en = ['Multiply the two sides: \({given.long} \times {given.wide}\).', "The area is {} square centimeters."]
+es = ['Multiplica los dos lados: \({given.long} \times {given.wide}\).', "El área es {} centímetros cuadrados."]
+
+[[problem]]
+id = "meet"
+level = "stretch"
+form = "missing"
+answer = '(1, 3)'
+show_as = "math"
+check = '''
+// Where x + 2 is 3x: the 2 is what two more x make.
+var x = F(given.up).div(given.steep - 1);
+return Point(x, x.mul(given.steep));
+'''
+trap = 'return Point(given.up, given.steep);'   # reads the two numbers off the equations
+figure = { plane = [[-5, 5], [-5, 5]] }
+key_figure = { plane = [[-5, 5], [-5, 5]], lines = [[0, 2, 1, 3], [0, 0, 1, 3]], points = [[1, 3, "{}"]] }
+[problem.given]
+up = 2
+steep = 3
+[problem.text]
+en = 'Graph \(y = x + {given.up}\) and \(y = {given.steep}x\). At what point do they meet?'
+es = 'Representa \(y = x + {given.up}\) y \(y = {given.steep}x\). ¿En qué punto se cortan?'
+[problem.work]
+en = "Draw both lines and mark the point."
+es = "Dibuja las dos rectas y marca el punto."
+[problem.hints]
+en = ["Each line needs two points.", "Where both lines pass, both equations are true.", "Try x = 1 in each."]
+es = ["Cada recta necesita dos puntos.", "Por donde pasan las dos rectas, las dos ecuaciones son ciertas.", "Prueba x = 1 en cada una."]
+[problem.solution]
+en = ["Both lines pass through one point.", 'They meet at \({}\).']
+es = ["Las dos rectas pasan por un mismo punto.", 'Se cortan en \({}\).']
+
+[[problem]]
+id = "through"
+level = "stretch"
+form = "compare"
+answer = 'y = 2x + 1'
+show_as = "math"
+check = 'return Line(Point(given.x1, given.y1), Point(given.x2, given.y2));'
+trap = 'return Line(Point(given.x1, given.y1), F(given.x2 - given.x1, given.y2 - given.y1));'   # run over rise
+figure = { plane = [[-5, 5], [-5, 5]], points = [[0, 1], [2, 5]] }
+key_figure = { plane = [[-5, 5], [-5, 5]], points = [[0, 1], [2, 5]], lines = [[0, 1, 2, 5]] }
+[problem.given]
+x1 = 0
+y1 = 1
+x2 = 2
+y2 = 5
+[problem.text]
+en = 'A line passes through \(({given.x1}, {given.y1})\) and \(({given.x2}, {given.y2})\). Write its equation.'
+es = 'Una recta pasa por \(({given.x1}, {given.y1})\) y \(({given.x2}, {given.y2})\). Escribe su ecuación.'
+[problem.work]
+en = "Find the slope, then where the line crosses the y-axis."
+es = "Halla la pendiente y luego dónde corta la recta al eje y."
+[problem.hints]
+en = ["How far up does the line go for each step to the right?", "Rise over run.", "One of the points is on the y-axis."]
+es = ["¿Cuánto sube la recta por cada paso a la derecha?", "Lo que sube entre lo que avanza.", "Uno de los puntos está en el eje y."]
+[problem.solution]
+en = ["The line rises 4 while it runs 2.", 'It crosses the y-axis at the first point, so \({}\).']
+es = ["La recta sube 4 mientras avanza 2.", 'Corta el eje y en el primer punto, así que \({}\).']
+
+[[problem]]
+id = "always"
+level = "stretch"
+form = "direct"
+show_as = "text"
+check = 'return Logic(given.s).always() ? { en: "yes", es: "sí" }[language] : "no";'
+[problem.answer]
+en = "yes"
+es = "sí"
+[problem.given]
+s = "(p and q) -> p"
+[problem.text]
+en = 'Is \({given.s}\) true whatever p and q are? Answer yes or no.'
+es = '¿Es \({given.s}\) verdadera sean cuales sean p y q? Responde sí o no.'
+[problem.work]
+en = "Make a truth table."
+es = "Haz una tabla de verdad."
+[problem.hints]
+en = ["Make a truth table.", "When is an if-then false?", "Can p and q be true while p is false?"]
+es = ["Haz una tabla de verdad.", "¿Cuándo es falso un si-entonces?", "¿Pueden ser ciertas p y q siendo falsa p?"]
+[problem.solution]
+en = ["An if-then is false only when its first part is true and its second is false.", "When p and q is true, p is true. The answer is {}."]
+es = ["Un si-entonces solo es falso cuando su primera parte es cierta y la segunda es falsa.", "Cuando p y q es cierta, p es cierta. La respuesta es {}."]
+
+[[problem]]
+id = "box"
+level = "challenge"
+form = "direct"
+answer = "70, 84"
+check = '''
+var five = Data(given.times).five();
+keep("least", five[0]); keep("median", five[2]); keep("greatest", five[4]);
+return [five[1], five[3]];
+'''
+cross_check = '''
+// The other way: put them in order and take the middle of each half by hand.
+var sorted = Data(given.times).sorted(), half = Math.floor(sorted.length / 2);
+return [Data(sorted.slice(0, half)).median(), Data(sorted.slice(sorted.length - half)).median()];
+'''
+key_figure = { box_plot = [61, 70, 75, 84, 90], scale = [60, 90], step = 5 }
+[problem.given]
+times = [75, 61, 90, 70, 84, 72, 80]
+[problem.text]
+en = "Seven runners took these times, in seconds: {given.times}. What are the first and the third quartile? Then draw the box plot."
+es = "Siete corredores hicieron estos tiempos, en segundos: {given.times}. ¿Cuáles son el primer y el tercer cuartil? Luego dibuja el diagrama de caja."
+[problem.work]
+en = "Put the times in order first."
+es = "Primero ordena los tiempos."
+[problem.hints]
+en = ["Put the times in order.", "The median splits them into two halves.", "Each quartile is the middle of a half."]
+es = ["Ordena los tiempos.", "La mediana los parte en dos mitades.", "Cada cuartil es el centro de una mitad."]
+[problem.solution]
+en = ["In order, the times run from {kept.least} to {kept.greatest}, and the middle one is {kept.median}.", "The middle of each half gives the quartiles: {}."]
+es = ["En orden, los tiempos van de {kept.least} a {kept.greatest}, y el del centro es {kept.median}.", "El centro de cada mitad da los cuartiles: {}."]

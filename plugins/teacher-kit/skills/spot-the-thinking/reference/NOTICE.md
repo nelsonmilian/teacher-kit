@@ -30,8 +30,10 @@ treats them as suggestions for a teacher to weigh, never as a verdict on a child
 ## Florida B.E.S.T. benchmarks
 
 `best-math.json` lists the benchmark codes for kindergarten (MA.K), grades 1 to 8 and high school (MA.912) from the Florida Department
-of Education's "Florida's B.E.S.T. Standards: Mathematics"
-(https://www.fldoe.org/academics/standards/subject-areas/math-science/mathematics). The codes
+of Education's "Florida's B.E.S.T. Standards for Mathematics", the edition dated July 2025 that the Department's math page
+(https://www.fldoe.org/academics/standards/subject-areas/math-science/mathematics) links, read on 8 December 2026. It numbers
+some high school benchmarks differently from the February 2020 edition, and drops some and adds others; kindergarten to
+grade 8 are the same in both. `tools/find_pages.py` records each code's page in it. The codes
 are the Department's. Each one-line description was written for this project in our own words
 and is under the repository's MIT licence. A description is a pointer, not the standard: read
 the official document for the full benchmark and its clarifications.
@@ -41,6 +43,19 @@ Instructional Guides for Mathematics (B1G-M) list for each benchmark, from the f
 kindergarten to grade 8, Algebra 1, Geometry, Algebra 2, Mathematics for Data and Financial Literacy, and
 Mathematics for College Statistics. Only the codes are kept. The Department says the lists are not
 comprehensive, and a code a guide mistypes is dropped. `tools/find_alignment.py` is the whole process.
+
+## Florida's Access Points and thinking and reasoning practices
+
+`best-access.json` lists the codes of the Access Points that the Florida Department of Education's "B.E.S.T. Mathematics
+Access Points - Alternate Academic Achievement Standards (AP-AAAS), Kindergarten-12" (Rule 6A-1.09401, F.A.C.,
+https://cdn.fldoe.org/core/fileparse.php/20573/urlt/5-5.pdf) gives for students taught on Florida's alternate
+standards: for each, the benchmark it is the access point of and its page in that document. It also records the page
+of each of the seven Mathematical Thinking and Reasoning Standards (MA.K12.MTR) in the standards document above. Only
+codes and pages are kept, not the Department's wording: the kit points to the page. The one-line wording of each
+practice in `lookup.py` was written for this project in our own words and is under the repository's MIT licence.
+`tools/find_access_points.py` is the whole process. Where the access points document prints a benchmark beside its
+access point, the code is taken as printed: it prints MA.912.DP.2.6 with the wording of MA.912.DP.2.7, and its
+access point is that of MA.912.DP.2.6.
 
 ## Florida's standards for four-year-olds
 

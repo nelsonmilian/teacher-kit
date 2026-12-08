@@ -55,7 +55,7 @@ def test_best_map_has_every_benchmark_the_official_document_defines_from_kinderg
     for benchmark in best()["benchmarks"]:
         per_grade[benchmark["grade"]] = per_grade.get(benchmark["grade"], 0) + 1
     # Kindergarten is grade 0 in the data, so grades sort; its codes are Florida's own, MA.K.
-    assert per_grade == {0: 22, 1: 26, 2: 27, 3: 34, 4: 39, 5: 36, 6: 40, 7: 34, 8: 40, 912: 342}
+    assert per_grade == {0: 22, 1: 26, 2: 27, 3: 34, 4: 39, 5: 36, 6: 40, 7: 34, 8: 40, 912: 337}
 
 
 def test_benchmarks_are_listed_in_grade_order_from_kindergarten():

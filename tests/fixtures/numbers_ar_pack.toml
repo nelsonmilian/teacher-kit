@@ -1,0 +1,112 @@
+langs = ["ar"]
+benchmarks = ["MA.5.NSO.2.3", "MA.4.M.2.2"]
+
+[title]
+ar = "أعداد مكتوبة بالأرقام العربية"
+
+# A pack in a language written from right to left, with its own digits. [numbers.ar] gives the ten digits and the
+# marks of a number: answers are stated in them, the text is read in them and the sheet prints them. The checks
+# write numbers the kit's way. The unit has a word for each count Arabic tells apart.
+[numbers.ar]
+digits = "٠١٢٣٤٥٦٧٨٩"
+decimal = "٫"
+thousands = "٬"
+
+[words.ar]
+worksheet = "ورقة عمل"
+key = "مفتاح الإجابات"
+name = "الاسم"
+date = "التاريخ"
+answer = "الإجابة"
+hint = "تلميح"
+gap = "ما تتناوله هذه المجموعة"
+grade = "محتوى الصف {}"
+highSchool = "محتوى المرحلة الثانوية"
+benchmarks = "معايير فلوريدا B.E.S.T."
+solution = "طريقة للحل"
+glance = "الإجابات في لمحة"
+example = "هكذا نحل"
+showWork = "اكتب خطواتك:"
+directions = "اكتب خطوات الحل في الشبكة تحت كل مسألة."
+confirmed = "حُسبت كل إجابة في هذا المفتاح ببرنامج وطوبقت عند فتح هذه الصفحة. لم يراجع أي برنامج صياغة المسائل ولا خطوات الحلول. اقرأ كل واحدة قبل توزيعها."
+language = "العربية"
+practice = "تمرين"
+stretch = "خطوة أبعد"
+challenge = "تحدٍّ"
+score = "الدرجة"
+theme = "كلاسيكي"
+trap = "الخطأ الشائع يعطي"
+
+[example]
+answer = "٨"
+check = 'return 5 + 3;'
+[example.text]
+ar = "مع ليلى ٥ أقلام واشترت ٣ أقلام. كم قلمًا معها الآن؟"
+[example.steps]
+ar = ["معها ٥ أقلام.", "اشترت ٣ أقلام أخرى.", "صار معها {} أقلام."]
+
+[[problem]]
+id = "seats"
+level = "practice"
+form = "direct"
+answer = "١٢"
+check = 'return 3 * 4;'
+trap = 'return 3 + 4;'                  # adds where the rows multiply
+[problem.unit]
+ar = { few = "مقاعد", many = "مقعدًا", other = "مقعد" }
+[problem.text]
+ar = "يوجد ٣ صفوف، في كل صف ٤ مقاعد. كم عدد المقاعد؟"
+[problem.hints]
+ar = ["كم مقعدًا في الصف الواحد؟", "في كل صف ٤ مقاعد.", "اجمع ٤ ثلاث مرات."]
+[problem.solution]
+ar = ["في كل صف ٤ مقاعد.", "في ٣ صفوف ٣ × ٤ من المقاعد.", "عدد المقاعد {}."]
+[problem.work]
+ar = "ارسم الصفوف."
+
+[[problem]]
+id = "apples"
+level = "practice"
+form = "direct"
+answer = "١٠"
+check = 'return F("2.5").mul(4);'
+[problem.unit]
+ar = { few = "دنانير", many = "دينارًا", other = "دينار" }
+[problem.text]
+ar = "ثمن الكيلوغرام من التفاح ٤ دنانير. كم ثمن ٢٫٥ كيلوغرام؟"
+[problem.hints]
+ar = ["كم ثمن الكيلوغرام الواحد؟", "ثمن الكيلوغرام ٤ دنانير.", "اضرب ٤ في ٢٫٥."]
+[problem.solution]
+ar = ["ثمن الكيلوغرام ٤ دنانير.", "ثمن ٢٫٥ كيلوغرام هو ٤ × ٢٫٥.", "الثمن {} دنانير."]
+[problem.work]
+ar = "اكتب عملية الضرب."
+
+[[problem]]
+id = "half"
+level = "stretch"
+form = "missing"
+answer = "٧٫٥"
+check = 'return F(15).div(2);'
+trap = 'return 15 * 2;'                 # multiplies again where the product is to be undone
+[problem.text]
+ar = "عدد إذا ضربناه في ٢ كان الناتج ١٥. ما هذا العدد؟"
+[problem.hints]
+ar = ["ما العملية التي تعكس الضرب؟", "القسمة تعكس الضرب.", "اقسم ١٥ على ٢."]
+[problem.solution]
+ar = ["القسمة تعكس الضرب.", "نقسم ١٥ على ٢.", "العدد هو {}."]
+[problem.work]
+ar = "اكتب عملية القسمة."
+
+[[problem]]
+id = "pupils"
+level = "practice"
+form = "compare"
+answer = "١٬٥٠٠"
+check = 'return 2750 - 1250;'
+[problem.text]
+ar = "في مدرسة ١٬٢٥٠ تلميذًا وفي مدرسة أخرى ٢٬٧٥٠ تلميذًا. بكم يزيد عدد تلاميذ المدرسة الثانية؟"
+[problem.hints]
+ar = ["أي المدرستين فيها تلاميذ أكثر؟", "في الثانية ٢٬٧٥٠ تلميذًا.", "اطرح ١٬٢٥٠ من ٢٬٧٥٠."]
+[problem.solution]
+ar = ["في الثانية ٢٬٧٥٠ تلميذًا وفي الأولى ١٬٢٥٠.", "الفرق هو ٢٬٧٥٠ − ١٬٢٥٠.", "الفرق {} تلميذ."]
+[problem.work]
+ar = "اكتب عملية الطرح."

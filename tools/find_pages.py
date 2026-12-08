@@ -1,9 +1,10 @@
 """Record, for every standard and benchmark in reference/best-math.json, its page in the official PDF.
 
-    python3 tools/find_pages.py PATH/TO/StandardsMathematics.txt
+    python3 tools/find_pages.py PATH/TO/mathbeststandardsfinal.txt
 
 The text is `pdftotext -layout` output of the Florida Department of Education's "Florida's B.E.S.T.
-Standards: Mathematics", whose pages are separated by form feeds. A standard's page is where its
+Standards for Mathematics", as Florida's math page links it (the July 2025 edition, at the PDF below), whose pages
+are separated by form feeds. A standard's page is where its
 heading starts a line; a benchmark's is its first line-start appearance on or after that page, so
 the course lists earlier in the high school section are skipped.
 """
@@ -13,7 +14,7 @@ import sys
 from pathlib import Path
 
 REFERENCE = Path(__file__).resolve().parent.parent / "reference" / "best-math.json"
-PDF = "https://cdn.fldoe.org/core/fileparse.php/18736/urlt/StandardsMathematics.pdf"
+PDF = "https://cpalmsmediaprod.blob.core.windows.net/uploads/docs/standards/best/ma/mathbeststandardsfinal.pdf"
 
 
 def main(text_path):

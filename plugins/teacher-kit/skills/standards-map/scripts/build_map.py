@@ -13,6 +13,8 @@ import json
 import sys
 from pathlib import Path
 
+from lookup import PRACTICES, load_access
+
 HERE = Path(__file__).resolve().parent
 WEB = HERE / "web" if (HERE / "web").exists() else HERE.parent / "web"
 REFERENCE = HERE.parent / "reference"
@@ -149,6 +151,10 @@ def data(mapping):
     details = {code: {"description": descriptions.get(code, ""), "page": pages.get(code)} for code in reference["standards"]}
     alignment = _alignment()
     linked, order, dropped = links(benchmarks, alignment["benchmarks"])
+    access = load_access(REFERENCE) or {"access_points": {}, "source": {}, "practice_pages": {}}
+    points = {}
+    for code, point in access["access_points"].items():
+        points.setdefault(point["benchmark"], []).append([code, point["page"]])
     return {
         "grades": sorted({b["grade"] for b in benchmarks}),
         "strands": strands,
@@ -160,6 +166,9 @@ def data(mapping):
         "order": order,
         "alignment": {**alignment["source"], "dropped": dropped},
         "source": reference["source"],
+        "access": points,
+        "accessPdf": access["source"].get("access_points", ""),
+        "practices": [{"code": code, "words": words[0], "page": access["practice_pages"].get(code)} for code, words in PRACTICES.items()],
     }
 
 

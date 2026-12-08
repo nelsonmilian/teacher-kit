@@ -82,8 +82,26 @@ def test_text_that_looks_like_a_closing_script_tag_cannot_break_the_page(files):
     assert html.count("</script>") == html.count("<script")
 
 
+def test_the_page_carries_the_interpreter_its_checks_may_need_so_they_run_with_no_network(files):
+    # Where a viewer forbids a page to run code, an interpreter runs the answer checks. The page holds it as text,
+    # under its licence, and hands it to the worker that checks: nothing is downloaded before an answer is checked.
+    web = SCRIPT.parent.parent / "web"
+    for html in (build_page.build(files / "pack.toml", files / "lesson.js"), build_page.build(files / "pack.toml")):
+        blocks = re.findall(r'<script type="text/plain" id="kit-interpreter">(.*?)</script>', html, re.S)
+        assert len(blocks) == 1
+        licence, _, code = blocks[0].partition("*/\n")
+        assert licence == "/*\n" + (web / "sval.LICENSE").read_text(encoding="utf-8")
+        assert "Copyright (c) 2018 Siubaak" in licence and "acorn" in licence and licence.count("Permission is hereby granted") == 2
+        # The release's own file, unchanged: tools/get_interpreter.py --check holds it to the release's hash.
+        assert code == (web / "sval.min.js").read_text(encoding="utf-8")
+        assert html.index('id="kit-core"') < html.index('id="kit-interpreter"')
+        assert not re.search(r"https://[^\s\"']*sval", html), "the interpreter is not fetched"
+
+
 def test_the_page_loads_scripts_only_from_jsdelivr(files):
     html = build_page.build(files / "pack.toml", files / "lesson.js")
+    # The interpreter's licence names where its parser comes from: text the page carries, and no address it loads.
+    html = re.sub(r'<script type="text/plain" id="kit-interpreter">.*?</script>', "", html, flags=re.S)
     addresses = set(re.findall(r"https://[^\s\"'`)<>]+", html))
     allowed = ("https://cdn.jsdelivr.net/npm/", "https://fonts.googleapis.com", "https://fonts.gstatic.com")
     assert any(a.startswith("https://cdn.jsdelivr.net/npm/manim-web@") for a in addresses)
@@ -227,3 +245,75 @@ en = "Count the elves."
     done = subprocess.run(["node", str(check_script), str(pack_path)], capture_output=True, text=True)
     assert done.returncode == 0, done.stdout + done.stderr
     assert "1 of 1 answers confirmed." in done.stdout
+
+
+def test_the_sheets_print_on_the_printers_paper_unless_the_pack_or_the_build_names_one(files):
+    def carried(html):
+        data = re.search(r'<script type="application/json" id="kit-pack">(.*?)</script>', html, re.S).group(1)
+        return json.loads(data.replace("<\\/", "</")).get("paper")
+    assert carried(build_page.build(files / "pack.toml")) is None
+    assert carried(build_page.build(files / "pack.toml", paper="a4")) == "a4"
+    (files / "a4.toml").write_text('paper = "a4"\n' + PACK, encoding="utf-8")
+    assert carried(build_page.build(files / "a4.toml")) == "a4"
+    assert carried(build_page.build(files / "a4.toml", paper="letter")) == "letter"
+    with pytest.raises(build_page.PackError, match=r"--paper legal: the sheets print on letter or a4"):
+        build_page.build(files / "pack.toml", paper="legal")
+    (files / "legal.toml").write_text('paper = "legal"\n' + PACK, encoding="utf-8")
+    with pytest.raises(build_page.PackError, match=r'paper is "letter" or "a4"'):
+        build_page.build(files / "legal.toml")
+
+
+def test_a_page_shows_one_or_two_of_a_packs_languages_and_the_build_picks_which(files):
+    from test_pack_file import three_languages
+    (files / "three.toml").write_text(three_languages('langs = ["en", "es"]\n' + PACK), encoding="utf-8")
+    def carried(html):
+        return json.loads(re.search(r'<script type="application/json" id="kit-pack">(.*?)</script>', html, re.S).group(1).replace("<\\/", "</"))
+    first_two = carried(build_page.build(files / "three.toml"))
+    assert first_two["langs"] == ["en", "es"] and first_two["written_in"] == ["en", "es", "ht"]
+    creole = carried(build_page.build(files / "three.toml", langs=["en", "ht"], lang="ht"))
+    assert creole["langs"] == ["en", "ht"] and creole["default_lang"] == "ht"
+    assert creole["problem"][0]["answer"] == first_two["problem"][0]["answer"], "one pack, so one answer"
+    assert carried(build_page.build(files / "three.toml", langs=["ht"]))["langs"] == ["ht"]
+    assert "written_in" not in carried(build_page.build(files / "pack.toml")), "a page in all of the pack's languages needs no order"
+    for wrong in (["en", "pt"], ["en", "es", "ht"], ["en", "en"]):
+        with pytest.raises(build_page.PackError, match=r"a page shows one or two of the pack's languages, which are en, es, ht"):
+            build_page.build(files / "three.toml", langs=wrong)
+    with pytest.raises(build_page.PackError, match=r"--lang es: the page is in en and ht"):
+        build_page.build(files / "three.toml", langs=["en", "ht"], lang="es")
+    # A lesson says each line in each of the pack's languages, in its order, wherever the page is in two of them.
+    (files / "three.js").write_text(LESSON.replace('k.say("Three quarters.", "Tres cuartos.")', 'k.say("Three quarters.", "Tres cuartos.", "Twa ka.")'), encoding="utf-8")
+    assert "Twa ka." in build_page.build(files / "three.toml", files / "three.js", langs=["en", "ht"])
+
+
+def test_a_page_is_one_version_of_a_pack_with_versions(tmp_path):
+    fixture = Path(__file__).parent / "fixtures" / "versions_pack.toml"
+    def carried(html):
+        return json.loads(re.search(r'<script type="application/json" id="kit-pack">(.*?)</script>', html, re.S).group(1).replace("<\\/", "</"))
+    second = carried(build_page.build(fixture, version="B"))
+    assert second["version"] == "B" and [problem["answer"] for problem in second["problem"]] == ["104", "12"]
+    assert carried(build_page.build(fixture))["version"] == "A"
+    with pytest.raises(build_page.PackError, match=r"--version E"):
+        build_page.build(fixture, version="E")
+
+
+def test_a_page_for_students_carries_its_worksheet_drawn_and_none_of_its_answers(tmp_path):
+    fixture = Path(__file__).parent / "fixtures" / "versions_pack.toml"
+    def carried(html):
+        return json.loads(re.search(r'<script type="application/json" id="kit-pack">(.*?)</script>', html, re.S).group(1).replace("<\\/", "</"))
+    drawn = carried(build_page.build(fixture, students=True))
+    assert drawn["for"] == "students" and sorted(drawn["sheets"]) == ["both", "en", "es"]
+    assert "problem" not in drawn and "example" not in drawn and '"84"' not in json.dumps(drawn)
+    assert "A hall has 12 rows of 7 seats" in drawn["sheets"]["en"] and "Una sala tiene 12 filas" in drawn["sheets"]["both"]
+    assert "13 rows of 8 seats" in carried(build_page.build(fixture, students=True, version="B"))["sheets"]["en"]
+    # On screen, the whole pack, to read each typed answer against.
+    typed = carried(build_page.build(fixture, students=True, on_screen=True))
+    assert typed["on_screen"] is True and typed["problem"][0]["answer"] == "84"
+    with pytest.raises(build_page.PackError, match=r"--on-screen is for a page for students"):
+        build_page.build(fixture, on_screen=True)
+    # A pack with an answer not confirmed makes no page for students.
+    (tmp_path / "wrong.toml").write_text(fixture.read_text(encoding="utf-8").replace('answer = "84"', 'answer = "85"'), encoding="utf-8")
+    with pytest.raises(build_page.PackError, match=r"A page for students is built from a pack whose every answer is confirmed.*hall: The pack states 85"):
+        build_page.build(tmp_path / "wrong.toml", students=True)
+    young = Path(__file__).parent.parent / "samples" / "counting-to-five" / "pack.toml"
+    with pytest.raises(build_page.PackError, match=r"A young sheet is answered on paper"):
+        build_page.build(young, students=True, on_screen=True)

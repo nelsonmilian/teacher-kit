@@ -58,6 +58,7 @@ export default async function lesson(k, M) {
 - **Confirm every result** with `k.confirm` before showing it; use `k.morph` for algebra steps at a fixed position.
 - **Stage is 14×8** (x ∈ [-7, 7], y ∈ [-4, 4]); captions sit below. Keep text ≥ `size` 0.8 via `k.label` (one text per pack language in `langs` order), `FadeOut` finished items, and never rely on colour alone.
 - **Be kind about the mistake:** show it as a reasonable idea and why it breaks.
+- **What it shows is read:** every equation of numbers in a `k.tex`, a `k.label` or a `k.say` is worked out, and its LaTeX read, before it is shown; a lesson that would show something untrue, or math that will not typeset, stops there. Show the wrong idea with `k.tex(latex, { mistake: true })`, or in words in quotation marks. `check_answers.mjs pack.toml --lesson lesson.js` says it before the page is built.
 - **Consistent motion per lesson:** pick the picture/motion that matches the math; wrap overlays in `k.decorate` (dots on lines, graphs on axes, boxes around equations). Do not use `.animate` on a solid (leaves a copy behind) or move a single cube inside a rotated group.
 
 ## Pictures and motions to choose from

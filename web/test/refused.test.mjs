@@ -119,7 +119,7 @@ test("a number set in type the way a book sets it is read: a raised power, a one
   assert.equal(run({ text: "A stadium holds 12\u00a0500 people and 500 seats are added. How many does it hold now?", answer: "13 000", check: "return 12500 + 500;" }), "ok");
   assert.equal(run({ text: "A recipe takes 2½ cups of flour. How many cups for 3 batches?", answer: "7½", check: 'return F("2 1/2").mul(3);' }), "ok");
   assert.equal(run({ text: "A recipe takes 2½ cups of flour. How many cups for 3 batches?", answer: "7 ½", check: 'return F("2 1/2").mul(3);' }), "ok");
-  assert.equal(run({ text: "What is x¹⁰ when x is 2?", answer: "1024", check: "return 2 ** 10;" }), "ok");
+  assert.equal(run({ text: "What is x¹⁰ when x is 2?", answer: "1024", check: "return Math.pow(2, 10);" }), "ok");
   assert.equal(String(K.parseAnswer("13 000")), "13000");
   assert.equal(String(K.parseAnswer("¾")), "3/4");
   // Another power is not stated, a wrong answer is still wrong, and two numbers apart are not one number.
@@ -185,11 +185,14 @@ test("a check may hand back the one number its problem states, where the answer 
 
 /* ---------- a list in an order ---------- */
 
-test("where the order is the answer the check returns Ordered, and a trap that only turns a plain list round is told so", () => {
+test("a list is in the order its check builds it, so a trap in another order is another answer, and one that turns a list in no order is told so", () => {
   const order = { text: "Order 0.45, 0.5 and 0.405 from least to greatest.", show_as: "decimal" };
   const sorted = (way, wrap) => "return " + wrap + "([F(\"0.45\"), F(\"0.5\"), F(\"0.405\")].sort(function (a, b) { return " + way + "; }));";
-  const told = run({ ...order, answer: "0.405, 0.45, 0.5", check: sorted("a.cmp(b)", ""), trap: sorted("b.cmp(a)", "") });
-  assert.match(told, /^The trap gives the same list as the answer in another order, 1\/2, 9\/20, 81\/200, and a list matches in any order\. Where the order is the answer, check and trap each return Ordered\(list\)/);
+  const plain = K.checkProblem({ id: "p", level: "practice", ...order, text: { en: order.text }, answer: "0.405, 0.45, 0.5", check: sorted("a.cmp(b)", ""), trap: sorted("b.cmp(a)", "") });
+  assert.deepEqual([plain.ok, plain.notes, plain.trap], [true, [], "0.5, 0.45, 0.405"]);
+  assert.match(run({ ...order, answer: "0.5, 0.45, 0.405", check: sorted("a.cmp(b)", "") }), /^The pack states 0\.5, 0\.45, 0\.405 and check gives 0\.405, 0\.45, 0\.5: the same answers in another order\./);
+  const told = run({ ...order, answer: "0.405, 0.45, 0.5", check: sorted("a.cmp(b)", "AnyOrder"), trap: sorted("b.cmp(a)", "AnyOrder") });
+  assert.match(told, /^The trap gives the same list as the answer in another order, 1\/2, 9\/20, 81\/200, and it is a list whose order does not count\. Where the order is the answer, check and trap each return a plain list, \[a, b\]/);
   const result = K.checkProblem({ id: "p", level: "practice", ...order, text: { en: order.text }, answer: "0.405, 0.45, 0.5", check: sorted("a.cmp(b)", "Ordered"), trap: sorted("b.cmp(a)", "Ordered") });
   assert.deepEqual([result.ok, result.notes], [true, []]);
   assert.match(run({ ...order, answer: "0.5, 0.45, 0.405", check: sorted("a.cmp(b)", "Ordered") }), /The pack states 0\.5, 0\.45, 0\.405/);
@@ -216,7 +219,7 @@ test("a fact a problem takes as known is looked up in the kit: the sides of a sh
   const coins = ["quarter", "dime", "nickel", "penny"];
   assert.equal(run({ text: "How many cents are these coins worth?", answer: "41", figure: { money: coins }, check: "return sum(figure.money.map(function (name) { return coin(name); }));" }), "ok");
   for (const name of coins) { assert.ok(Figures.draw({ money: [name] }).html.includes(">" + value('coin("' + name + '")') + "¢<"), name); }
-  assert.deepEqual(Figures.COINS.map((name) => [name, Number(value('coin("' + name + '")'))]), [["penny", 1], ["nickel", 5], ["dime", 10], ["quarter", 25]]);
+  assert.deepEqual(Figures.COINS.map((name) => [name, Number(value('coin("' + name + '")'))]), [["penny", 1], ["nickel", 5], ["dime", 10], ["quarter", 25], ["half dollar", 50], ["dollar coin", 100]]);
 });
 
 test("an answer stated with its letter against a number worked out is told how to state it", () => {
@@ -307,7 +310,7 @@ test("math a check builds as text matches the answer however its LaTeX is spaced
   for (const answer of ["f(x) \\to 3", "f(x) \\rightarrow 3", "f(x)\\to 3"]) { assert.equal(run({ ...limit, answer }), "ok", answer); }
   const half = { text: "Write 6 over 4 as a fraction of x.", show_as: "math", check: 'return "\\\\frac{" + 6 / 2 + "x}{" + 4 / 2 + "}";' };
   for (const answer of ["\\frac{3x}{2}", "\\dfrac{3x}{2}", "\\frac{3x}{2} "]) { assert.equal(run({ ...half, answer }), "ok", answer); }
-  const least = { text: "Solve 2x \\ge 10 and write it with the sign.", show_as: "math", check: 'return "x \\\\ge " + 10 / 2;' };
+  const least = { text: "Solve 2x \\ge 10 and write it with the sign.", show_as: "math", check: 'return "x " + (2 > 0 ? "\\\\ge " : "\\\\le ") + 10 / 2;' };
   for (const answer of ["x \\ge 5", "x \\geq 5", "x\\ge5"]) { assert.equal(run({ ...least, answer }), "ok", answer); }
   assert.match(run({ ...least, answer: "x \\le 5" }), /The pack states/);
   // A number stated as a LaTeX fraction is read as the number, in every form.

@@ -129,7 +129,7 @@ export default function story(S) {
     ],
     math: {
       // Whole numbers only on this board, so every piece drops the fraction-height strut and its digits fill its height.
-      q: ["23 \\times 4 = ?", C.chalk, TIGHT], wrong: ["23 \\times 4 = 812", C.wrong, TIGHT],
+      q: ["23 \\times 4 = ?", C.chalk, TIGHT], wrong: ["23 \\times 4 = 812", C.wrong, { strut: false, mistake: true }],
       w2: ["2 \\times 4 = 8", C.wrong, TIGHT], w3: ["3 \\times 4 = 12", C.wrong, TIGHT],
       e20: ["20 \\times 4 = 80", C.chalk, TIGHT], e25: ["25 \\times 4 = 100", C.chalk, TIGHT],
       l20: ["20", C.tens, TIGHT], l3: ["3", C.ones, TIGHT], l4: ["4", C.chalk, TIGHT],

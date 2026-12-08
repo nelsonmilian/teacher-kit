@@ -1,5 +1,5 @@
 grade = 912
-benchmarks = ["MA.912.AR.1.5", "MA.912.AR.6.1", "MA.912.AR.8.2", "MA.912.C.1.9", "MA.912.C.2.5"]
+benchmarks = ["MA.912.AR.1.5", "MA.912.AR.6.1", "MA.912.AR.8.2", "MA.912.C.1.9", "MA.912.C.2.4"]
 
 [title]
 en = "Polynomials: dividing, zeros, turning points and limits"

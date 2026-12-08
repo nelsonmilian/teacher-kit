@@ -45,7 +45,8 @@ def test_python_sources_use_four_spaces_no_tabs_and_snake_case_functions():
 
 def test_javascript_sources_use_spaces_not_tabs():
     js_files = list((ROOT / "web").rglob("*.js")) + list((ROOT / "web").rglob("*.mjs")) + list((ROOT / "src").glob("*.mjs"))
-    for path in sorted(js_files):
+    # web/sval.min.js is another project's built file, carried unchanged: tools/get_interpreter.py holds it to its release.
+    for path in sorted(path for path in js_files if path.name != "sval.min.js"):
         assert "\t" not in path.read_text(encoding="utf-8"), f"Tab indentation in {path.relative_to(ROOT)}"
 
 

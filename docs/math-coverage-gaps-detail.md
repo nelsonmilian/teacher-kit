@@ -2,6 +2,8 @@
 
 The list, its grouping and how it was made are in [math-coverage-gaps.md](math-coverage-gaps.md). Here each gap has what an auditor found, what the agent told to disprove it found, an example, the run, what an assistant can do today, and the Florida benchmarks it touches. The examples are the auditors' own.
 
+**Benchmark codes.** The audit's high school codes follow the February 2020 edition of Florida's standards. On 2026-12-08 the kit moved to the July 2025 edition that Florida's math page links, which numbers some high school benchmarks differently, drops 25 and adds 20 (`reference/NOTICE.md`). A high school code named in this audit may now be another benchmark: `lookup.py benchmark CODE` gives what it is today. Kindergarten to grade 8 are the same in both.
+
 ## 1. Algebra beyond a polynomial in one letter at a time
 
 The engine holds a polynomial with whole-number or fraction coefficients, expanded or fully factored. An expression with a letter in a denominator, under a root, in an exponent or inside a function has no type, so a check can only paste text together.
@@ -778,6 +780,8 @@ Write an equation with a letter, an expression for words, the distributive form,
 
 **Fixed on 2026-12-05, after the audit.** `Logic("p -> q").contrapositive()` is a statement in logic, matched whatever its signs (`\lnot`, `\neg`, `~`, `not`), with `.converse()`, `.inverse()`, `.not()`, `.table()` and `.equivalent()`. `Equation("a_n", P("a_{n-1}").add(4))` is a recursive rule, and an interval matches set-builder notation. Left: a rule with a letter in a power, such as a_n = 3 · 2^(n - 1), and one defined in pieces, which are part 1.
 
+**Since the audit (2026-12-07):** nothing is left. A letter in a power is `pow` (G14), and the rule of a function in pieces is `Piecewise([rule, where it holds], ...)`, stated as cases or in a line, built with part 8a.
+
 No type; a literal is refused, gluing pieces passes without deriving anything, and equivalent notation (\\rightarrow, \\lnot, parts swapped) is refused.
 
 **After the attempt to disprove it:** There is no type for logic, sets or recurrences, so these answers are text compared character for character (only trimmed and lower-cased, and even spacing counts). For logic formulas the claim holds in full: a literal is refused, any glued string passes even when wrong (the converse passed as the contrapositive), and notation variants are refused. For recursive formulas and set-builder sets of linear inequalities, 'without deriving anything' is too strong. The numbers inside, and the direction of the inequality, can be worked out in a short check (d = b - a, boundary = (c - b)/a). What remains: the form is a hand-written template, variants and spacing are refused, and a glued fraction prints as 7/3 instead of \\frac{7}{3}.
@@ -956,6 +960,8 @@ No numbers lead to the word, so a check that returns it is refused as only writi
 
 *Confirmed · most sheets on the topic · 3-12 · found by: grades 3 to 5, high-school geometry, high-school data and probability, high-school finance, logic and discrete*
 
+**Since the audit (2026-12-08):** fixed. The kit works the word out and a check calls it. `always("square", "rhombus")` says whether a shape of one kind is always, sometimes or never one of another, from the definition of each kind (polygons by their sides up to 12, triangles by sides and by angles, the quadrilaterals, regular polygons), in English or Spanish; where a trapezoid is one of the kinds and the answer turns on its definition, the check says `"inclusive"` or `"exclusive"` and the kit refuses to guess. `Shape(corners)` names a shape from its corners, the most exact name first. `study({ assigned: true })` is an experiment, and a census, a survey or an observational study from what was done; `sampling(...)` names a simple random, systematic, stratified, cluster, convenience or voluntary response sample from how it was drawn. `inference(premises, conclusion)` names the rule (modus ponens, modus tollens, hypothetical and disjunctive syllogism, the dilemmas and the rest) or one of the two fallacies, from the forms of the statements, and `follows` tests any argument by its truth table. A check that returns always, sometimes or never without calling the kit is sent back. Cross-sections of solids are named with `solid` and `cut`, closed in part 8b.
+
 No numbers lead to the word. Returning it is refused as only writing it down, while a lookup table or flag holding the assistant's own belief passes, even when wrong. Only an open problem is honest.
 
 **After the attempt to disprove it:** Holds for names that come only from definitions: always/sometimes/never about shape classes, names of cross-sections, study type, sampling method, names of rules of inference. Nothing leads from numbers to the word, a literal is refused, and a flag or table of the assistant's belief passes even when it is wrong. It does not cover naming a specific figure from its coordinates or side lengths, or a valid/invalid verdict from a truth table: a short check works those out.
@@ -972,6 +978,8 @@ No numbers lead to the word. Returning it is refused as only writing it down, wh
 
 *Holds in part · most sheets on the topic · high school · found by: high-school geometry, answer forms*
 
+**Since the audit (2026-12-08):** fixed for a proof in two columns. A problem with `prove` and `proof` gives the proof as statements and reasons, and the kit reads each line: a statement is an equation in measures and letters or two triangles congruent or similar; a reason it knows (given, a linear pair, vertical, alternate and corresponding angles, the triangle sum, angle and segment addition, a midpoint, a bisector, a right angle, reflexive, the properties of equality, substitution, transitive, distributive, SSS, SAS, ASA, AAS, HL, AA and CPCTC, in English and Spanish) has to give the statement's form or follow from the lines before it, and the proof has to end on what it proves. A line that does not follow is refused with its number, and so is SSA. A reason the kit does not know, a statement in words and similarity by sides in proportion send the proof back to be read. The worksheet prints the table with the statements, the reasons or neither for the student to write (`proof_show`), and the key prints it whole. The kit reads the proof and not the picture: which angles form a linear pair is the proof's word. A sequence of moves is checked by its result with `image`. A written explanation stays open.
+
 Proofs and rigid-motion sequences can only be open; no code checks the math in their statements and reasons.
 
 **After the attempt to disprove it:** A proof's statements and reasons, and an open-ended 'describe a sequence of transformations' (where many sequences are correct), can only be open problems. No code checks their math, and false key\_steps build green. When the problem fixes the form of the sequence (for example, a reflection over an axis and then a translation), or asks for the result of an algebraic argument, it can be a checked problem: the check works out the answer from the figure's points or with P, with no look.
@@ -987,6 +995,8 @@ Proofs and rigid-motion sequences can only be open; no code checks the math in t
 ### G155. A proof problem cannot carry a check of the fact it rests on
 
 *Holds in part · most sheets on the topic · high school · found by: high-school finance, logic and discrete*
+
+**Since the audit (2026-12-08):** fixed. A proof problem is checked, not open, and an identity its step rests on is a line of it: `["k^2 + 2k + 1 = (k + 1)^2", "Factor"]` is read as polynomials, and a line that does not follow from the inductive hypothesis by algebra is refused. A sum written with dots is written as a letter, s, in the proof.
 
 Open problems may not have a check, so the identity in an induction step cannot be verified even though P could.
 
@@ -1022,6 +1032,8 @@ Coin values, a square's 4 sides, a cube's faces, which solids roll, and the name
 
 *Holds in part · most sheets on the topic · PK-K · found by: pre-K to grade 2*
 
+**Since the audit (2026-12-08):** fixed. `Pattern(figure.pattern)` gives `.unit`, `.period`, `.missing`, `.next`, `.at(k)`, `.mistake` (the place of the one thing that breaks the pattern) and `.belongs` (what goes there), for things by name or numbers, so no check carries a period search. A pattern takes 3 to 12 things. `ask = "unit"` and `ask = "mistake"` show every thing and the child rings the part that repeats or circles the mistake; the key rings the checked answer. `ring = "unit"` or `"mistake"` rings it where the kit finds it, to show a child what to look for, and a ring the pattern has no place for is refused.
+
 Next item needs the period, and writing it trips look (a pattern of things states no numbers); unit or mistake finding needs nested loops.
 
 **After the attempt to disprove it:** Nothing trips look and nothing is slow. The next item and the unit take a two-statement period search with no look. Finding the mistake takes a three-statement nested search. Only two things hold. The kit has no period helper, so every pattern check carries this search: the kit's own sample hard-codes '- 2', and a pattern that repeats every 3 written the same way trips look. Also, unit and mistake questions cannot use the pattern picture: they need pick (at most 6 things) or a scene laid out by hand.
@@ -1038,6 +1050,8 @@ Next item needs the period, and writing it trips look (a pattern of things state
 
 *Holds in part · most sheets on the topic · 2-5 · found by: pre-K to grade 2, grades 3 to 5*
 
+**Since the audit (2026-12-08):** fixed. `Shape(corners)` gives the name (`.name`, `.is("rhombus")`), `.symmetry` (lines of symmetry), `.turns`, `.regular`, `.convex`, `.parallel`, `.bySides` and `.byAngles`, exactly, with no classifier in the check. `symmetry = true` on a shape draws its lines of symmetry, worked out by the kit, so a line drawn wrong cannot be typed in. `shape = "hexagon"` draws a regular polygon by name, from a triangle to a dodecagon, standing on a side.
+
 A quadrilateral classifier is about 15 lines; an exact symmetry counter about 30; symmetry lines on the key are unchecked.
 
 **After the attempt to disprove it:** Symmetry counting is covered: an exact 3-statement check, no look, fast in sval. Two things hold. (1) Naming a quadrilateral from its corners needs a hand-written branching classifier of about 7 statements in every check. (2) Symmetry lines drawn on key\_figure are typed by hand and never checked: wrong lines, the diagonals of a rectangle, pass silently. Smaller point: regular polygons cannot be drawn as shape (corners must be whole numbers or halves). They need a scene polygon with decimal corners and a tolerance compare in the check.
@@ -1053,6 +1067,8 @@ A quadrilateral classifier is about 15 lines; an exact symmetry counter about 30
 ### A18. Universal claims: always, sometimes or never; true for every n?
 
 *Holds in part · occasional · 3-12 (challenge sets), high school logic · found by: critic, by task*
+
+**Since the audit (2026-12-08):** fixed for polynomials, and as far as trying cases can go otherwise. `claim(P("x^2"), ">", P("x"), domain)` decides always, sometimes or never exactly over the reals, the integers, whole, counting, even, odd, positive or negative numbers, or an interval, for any polynomial in one letter, and for an identity in several. `divides(3, P("n^3 - n"), "integer")` decides divisibility by residues. `claim(test, domain)` tries cases: a case each way proves sometimes, and over a finite list or span it decides any verdict; over numbers without end, every case true is refused, since it proves nothing. A check that returns the word itself is sent back. Claims such as 2^n > n for every n, which need induction, are proved in two columns (G155).
 
 The kit has its own form "always" for asking whether a claim holds for all numbers. A check can prove the claim only when it reduces to a polynomial identity or a finite case split. Anything else (primality, inequalities, divisibility) can only be sampled over a range, and a sampled check confirms a false "always" with no look.
 
@@ -1094,6 +1110,8 @@ No solver; Gauss-Jordan and vertex enumeration with constraints typed twice live
 
 **Fixed on 2026-12-05, after the audit.** `normal(mean, sd)` gives `.below(x)`, `.above(x)`, `.between(a, b)` and `.cutoff(area)`, to the places of a printed table once rounded. Left: a picture of the curve, which is part 8.
 
+**Since the audit (2026-12-07):** the picture is `normal_curve`, with regions shaded (G86).
+
 No erf or distribution function; each check carries a series and bisection; the usual approximation trips seven look warnings.
 
 **After the attempt to disprove it:** Accurate, except that the look warnings can be avoided. A power series plus a tolerance bisection (about 3 lines) runs clean and fast in both runtimes. It is still a numerical algorithm written by hand in every check. A normal curve with a shaded area cannot be drawn.
@@ -1110,7 +1128,7 @@ No erf or distribution function; each check carries a series and bisection; the 
 
 *Holds in part · most sheets on the topic · 4-12 · found by: grades 6 and 7, high-school data and probability, pictures*
 
-**Fixed on 2026-12-05, after the audit.** `Data(list)` gives the mean, median, mode, range, quartiles, IQR, five-number summary, outliers, MAD, variance and standard deviation exactly, the line of best fit and r. `sd` and `variance` ask which kind, sample or population. A given can be a list, so the data is typed once. `sort()` with nothing in its brackets is refused. Left: a box plot on the key is not compared with its data, which is part 9.
+**Fixed on 2026-12-05, after the audit.** `Data(list)` gives the mean, median, mode, range, quartiles, IQR, five-number summary, outliers, MAD, variance and standard deviation exactly, the line of best fit and r. `sd` and `variance` ask which kind, sample or population. A given can be a list, so the data is typed once. `sort()` with nothing in its brackets is refused. A box plot, on the key or the worksheet, is compared with the list its problem gives since part 9 was closed (G164).
 
 Every measure past the mean is hand sort-and-index or normal equations (3-12 lines); quartile convention not tied to box\_plot; default .sort() orders as text and a wrong median checks out.
 
@@ -1290,6 +1308,8 @@ Formula constants count as unstated; only known(), meant for world facts, clears
 
 A problem states one answer and one known mistake. Parts (a), (b), (c), a choice among options, an answer that may vary, an answer within a tolerance and a word answer in two languages have no place to go.
 
+**Now:** all eleven rows are closed, on 2026-12-07. What each fix does, and what it does not reach, is under its gap below.
+
 ### G165. Answers whose order matters match in any order when the check returns a list
 
 *Confirmed · most sheets on the topic · K-12 · found by: pre-K to grade 2, grades 3 to 5, grades 6 and 7, grade 8 and high-school number, high-school algebra, high-school functions and trigonometry, high-school geometry, high-school data and probability, high-school finance, logic and discrete, answer forms, wrong answers that pass*
@@ -1305,6 +1325,8 @@ Lists compare as sets and the key prints the stated order, so orderings, (x, y),
 **Today:** Return .join(', ') text (loses formatting).
 
 **Benchmarks:** MA.K.NSO.2.3, MA.3.NSO.1.3, MA.4.FR.1.4, MA.6.GR.1.1, MA.8.AR.4.3, MA.912.AR.9.1, MA.912.GR.2.4, MA.912.T.4.6, MA.912.DP.2.1, MA.912.LT.3.3, MA.912.LT.4.2
+
+**Since the audit (2026-12-07):** fixed. A list a check builds, `[a, b]`, is stated in the order it is built: an ordering, x then y of a system, a five-number summary, the terms that come next. Stated in another order it is refused, and the note says so and names the two ways out. Solutions come in no order, so a list the kit works out itself is stated in any: `roots()`, `complexRoots()`, `zeros`, `turningPoints()`, `within`, `mode()`, `outliers()`, `corners` and their like. `AnyOrder([a, b])` says the same of any other list, and `Ordered` puts one of the kit's lists in order. This changes what a pack written before can rely on: a list of solutions built by hand needs `AnyOrder`, as two of the kit's own fixtures did. A list made with `map` or `filter` from one of the kit's is in the order it was made.
 
 ### G183. Answers with several parts: a dropped root, a typed sign, a tie
 
@@ -1322,6 +1344,8 @@ Nothing knows how many answers a question has.
 
 **Since the audit (2026-12-06):** two answers that differ by a sign can be stated as one, `\pm 7` or `1 \pm 2i`, against a check that returns both, and `complexRoots()` gives every root of a polynomial where `roots()` gives the real ones. A check that returns one answer of two still passes, as the audit found.
 
+**Since the audit (2026-12-07):** fixed, as two things `check_answers.mjs` sends back to be looked at and one it refuses. Where the problem's words ask to solve, or for the solutions, roots or zeros (in English or Spanish), its text holds an equation in one letter of degree two or more that the kit solves, and the answer is one of its several solutions, the result is `look`, with the solutions named. Words that ask for one stop it: positive, negative, greater, least, `x > 0`, "is not 0". A check that returns an inequality in a letter as text, with signs typed that point one way only, is sent back too; choosing the sign in the code, or building the inequality with `where`, is not. `greatest` and `least` refuse a tie between two different things, and take what a tie gives: `greatest({ Rosa: a, Theo: b }, "Same")`. Not reached: an equation that is not a polynomial in one letter (a trigonometric one has `asin.all`), an equation that stands only in a picture, and a comparison a check writes by hand with `?:`, which still takes one of two equal things without a word.
+
 ### G190. Multiple-choice and select-all on worksheets
 
 *Confirmed · common · 3-12 · found by: grades 3 to 5*
@@ -1335,6 +1359,8 @@ choices only on young sheets; options live in text and nothing checks exactly on
 **Today:** Check every option and throw on ties.
 
 **Benchmarks:** MA.3.FR.2.2, MA.4.FR.1.4, MA.5.FR.2.3
+
+**Since the audit (2026-12-07):** fixed. `choices` on a sheet with a grid gives two to six answers to choose from, as numbers, math or words. The sheet letters them A, B, C in place of the answer line; the key prints the letter of the answer and of what each trap leads to, and fills the right one in. Exactly one choice has to be the answer: none, or a second one equal to it (6/8 beside 3/4), is refused. A problem that asks for every choice that fits states them all, and the key prints each letter. Word choices are given in each language, in one order. The numbers the choices print count as numbers the problem states. Not reached: a choice that is a picture on a sheet with a grid (a young sheet has those), and more than six choices.
 
 ### G228. Multi-part questions on one stem and one picture
 
@@ -1352,6 +1378,8 @@ No parts (a), (b), (c); AP-style questions split and repeat the stem and figure;
 
 **Benchmarks:** MA.912.C.3.6, MA.912.C.3.9
 
+**Since the audit (2026-12-07):** fixed. A problem gives two to eight `[[problem.part]]` tables, lettered (a), (b), (c) in the order given. The problem keeps the stem, the givens, the picture, the hints, the work line and one solution; each part has its text and its own answer, check, cross-check, trap, unit, choices and what to look for, or is open. Each part is checked alone and listed as `id.a`, so one wrong part fails alone. The sheet letters the parts and gives each room to work and a place to answer; the key prints each part's answer under its letter, and the solution states them at `{answer.a}`, `{answer.b}`. An unknown `parts` key is refused, as every unknown key now is. Not reached: a part has no picture, hints or solution of its own; parts do not nest, (a)(i); and a part's check cannot read another part's answer, so a later part works the earlier one out again from the givens. A young sheet has no parts.
+
 ### G38. A key picture cannot show an answer of more than one number
 
 *Confirmed · common · PK-12 · found by: pre-K to grade 2, grades 6 and 7, high-school functions and trigonometry, high-school finance, logic and discrete, answer forms, pictures*
@@ -1367,6 +1395,8 @@ Each "{}" in key\_figure is replaced by the whole answer, so two bond parts, two
 **Today:** One-blank problems, or typed values (unchecked).
 
 **Benchmarks:** MA.K.AR.1.2, MA.1.NSO.1.3, MA.6.AR.3.3, MA.912.F.2.5, MA.912.FL.2.6
+
+**Since the audit (2026-12-07):** fixed. `{answer.1}` to `{answer.9}` is the first to the ninth thing a list answer states, and `{answer.a}` the answer of a part. Each goes in `key_figure`, as a label or where the picture takes a number (the two parts of a bond, a bar, a cell, the x and y of a point), and in the steps of a solution. `{}` is still the whole answer. A place for a thing the answer does not state is refused. Not reached: an answer that is one thing with several numbers in it, such as the point (2, −1), a ratio or a quotient with what is left, is not taken apart. Where the picture needs its numbers one at a time, the check returns them as a list.
 
 ### G40. Word answers in a two-language pack print in one language
 
@@ -1384,6 +1414,8 @@ answer is one string, so day names, true/false and 'no solution' print the same 
 
 **Benchmarks:** MA.1.M.2.1, MA.3.M.2.2, MA.912.LT.4.2
 
+**Since the audit (2026-12-07):** fixed. An answer that is a word is stated in each language of the pack, `answer = { en = "Friday", es = "viernes" }`. Its check is run once for each and is handed `language`, so each is worked out and neither is only typed; a trap is run the same way. The key, the list at its top, the last step of each language's solution and the worked example print each language's own. Choices that are words are given in each language. A word the problem itself gives goes in `given` in each language, `start = { en = "Monday", es = "lunes" }`, so each text prints its own and the check reads the one being checked. A unit given in one language and not the other is refused. An answer in each language is for words: a number is stated once, and `[numbers.<code>]` says how a language writes it. Not reached: a word given in each language is printed in the text only, not on a picture, whose labels are the same in every language unless the picture takes one in each.
+
 ### L06. Several known mistakes on one problem (diagnostic distractors)
 
 *Confirmed · common · 3-12 · found by: critic, last pass*
@@ -1399,6 +1431,8 @@ A problem has one trap. A trap that returns a list prints as one unlabelled plai
 **Today:** One trap per problem. Describe the other mistakes in the solution's words, unchecked.
 
 **Benchmarks:** MA.5.FR.2.1
+
+**Since the audit (2026-12-07):** fixed. A problem gives up to four `[[problem.trap]]` tables, each with `gives`, the code for what the mistake leads to, and `mistake`, the words for it in each language. The key prints each on a line of its own, set in type as the answer is, with its words beside it. A trap that gives the right answer is refused, alone or inside a list; so are two traps that lead to one answer, and a `trap` that returns more answers than the problem has, which is told to give each mistake its table. One mistake that does lead to several answers is one table.
 
 ### L07. Solve and explain: a checked problem cannot say what to look for in the explanation
 
@@ -1416,6 +1450,8 @@ look\_for is allowed only on open problems. A problem with a checked answer that
 
 **Benchmarks:** MA.K.AR.2.1, MA.1.AR.2.2, MA.2.AR.2.1, MA.3.FR.1.1
 
+**Since the audit (2026-12-07):** fixed. `look_for` goes on a checked problem, and on a checked part. The key prints it under the answer, with a line that says a program checked the answer and not the explanation. A pack in a language of its own gives the words for the two (`lookFor`, `explanation`) only when a problem needs them.
+
 ### G37. Problems with many right answers
 
 *Holds in part · common · K-12 · found by: pre-K to grade 2, high-school functions and trigonometry, high-school finance, logic and discrete, answer forms*
@@ -1431,6 +1467,8 @@ One stated answer must equal the check's own pick and prints as 'Answer:'; no 'a
 **Today:** Word it to one answer, or open with look\_for.
 
 **Benchmarks:** MA.1.NSO.1.3, MA.4.FR.1.3, MA.8.NSO.1.2, MA.912.F.3.8, MA.912.LT.4.10, MA.912.LT.2.3
+
+**Since the audit (2026-12-07):** fixed. `varies = true` says many answers are right. The pack states one, lists one to six that are wrong in `wrong`, and its check tests an answer in place of working one out: it is handed `answer` and returns true or false, and `fits(value)` says whether the answer being tested is that value, for a problem with a few right answers. The check has to take the stated answer and refuse every answer listed as wrong and what each trap gives; one that does not look at the answer is refused. The key prints "Answers vary. For example:" and the answer, set in type and in each language's words, and `look_for` says what every right answer has. Not reached: the key shows one example and does not list every right answer; and the check is tried only on the wrong answers the pack lists, so one too loose in a way none of them shows still passes.
 
 ### G44. Approximate answers with a tolerance (line of fit by eye, estimates, readings)
 
@@ -1448,6 +1486,8 @@ Every answer is one exact value; no 'about 85' or 'any line close to'. Strength 
 
 **Benchmarks:** MA.8.DP.1.2, MA.8.DP.1.3, MA.1.M.1.1, MA.2.M.1.1
 
+**Since the audit (2026-12-07):** fixed for an answer that is a number or a list of numbers. `within = "50"` beside `answer = "900"` takes 850 to 950: the check works out the exact value, which has to land in that range and may be a decimal there, a trap has to land outside it, and the key prints "about 900 (accept 850 to 950)". A list takes one distance for all or one for each, so a line of fit by eye is its slope and its intercept, each with how far off it may be. A computed line of best fit already printed with decimals (`Data(xs).line(ys).equation()`, part 5), and a threshold a problem takes as known is marked `known(0.8)`. Not reached: an equation or an expression has no tolerance of its own.
+
 ### A29. Two worked examples, or two methods side by side
 
 *Holds in part · occasional · K-12 · found by: critic, by task*
@@ -1462,6 +1502,8 @@ A pack holds exactly one \[example\], and a second one is refused. Comparing two
 
 **Today:** Put the second method in a problem's steps. It prints below the first, not beside it.
 
+**Since the audit (2026-12-07):** fixed. `[[example]]` given twice is two worked examples, each checked and each with its own numbers. One example can solve its problem two ways: two `[[example.method]]` tables in place of `steps`, each with a name and two to five steps, which the sheet prints side by side over the one checked answer, with what the check kept written in. Not reached: more than two examples or two methods, and methods side by side on a problem, whose steps still print one under the other.
+
 ## 7. How an answer prints
 
 show_as is a short list of forms. What a teacher expects to see on a key often differs from what it prints.
@@ -1469,6 +1511,8 @@ show_as is a short list of forms. What a teacher expects to see on a key often d
 ### G172. Fractions whose written form is the answer print reduced; unsimplified or wrong-denominator answers pass
 
 *Confirmed · most sheets on the topic · 3-7 · found by: grades 3 to 5, grades 6 and 7, answer forms, wrong answers that pass*
+
+**Since the audit (2026-12-07):** fixed. A check's number says nothing of how it is written, so the writing is now something a check builds: `Fraction(9, 12)`, `Fraction(3, 4).over(12)`, `Fraction(F("2.6")).over(10).mixed()`, `Mixed(2, 6, 10)`, with `.improper()`, `.simplest()` and `.value()`. The key prints it as built, 9/12 or 2 6/10 or 4/1, and the stated answer has to be written that way: 3/4 against `Fraction(3, 4).over(12)` fails. Against a check that gives only a number, a stated fraction that is not in lowest terms is refused, and the note names `Fraction` and `Mixed`; in a list too. So 12/20 on a "simplest form" task no longer passes. A kept value built this way prints as built.
 
 The key reparses the stated answer and reduces it (even show\_as text, kept values too), so 30/100, 9/12, 2 6/10, 4/1 print reduced, and an unreduced answer on a 'simplest form' task is confirmed.
 
@@ -1486,6 +1530,8 @@ The key reparses the stated answer and reduces it (even show\_as text, kept valu
 
 *Confirmed · most sheets on the topic · 3-12 · found by: grades 3 to 5, grades 6 and 7, high-school algebra, high-school finance, logic and discrete, answer forms*
 
+**Since the audit (2026-12-07):** fixed. Money always has its commas ($1,628.89), a decimal has them from 10,000 (12,345.5), and a number stated with a comma keeps it and gives it to what is printed beside it: stated 4,206, the gap's 3,794 has one too. A bare 4206 stays as it is, as a year does. A given prints as the pack writes it, so `price = "12,500.50"` prints with its comma and is read as the number.
+
 show\_as money prints $1628.89; decimals print 12345.5; integers below 10,000 get no comma while 10,000+ do; a money given with cents prints 12500.50 next to 12,500.
 
 **After the attempt to disprove it:** Accurate. Also: an answer stated with commas ("34,206") or with $ under show\_as money is refused with a message showing two identical strings. A given written with a comma passes the validator but cannot be read by F.
@@ -1502,6 +1548,8 @@ show\_as money prints $1628.89; decimals print 12345.5; integers below 10,000 ge
 
 *Holds in part · most sheets on the topic · 1-12 · found by: pre-K to grade 2, grades 3 to 5, grades 6 and 7, high-school finance, logic and discrete*
 
+**Since the audit (2026-12-07):** fixed. Money is stated with its sign, in its place, and prints so: `€230.30`, `£3.20`, `2.50 €`, `R$ 5.00`, `MX$250`, and `47¢` in cents. The amount is checked as a number whatever the sign. A currency written as a word (`kr`, `CHF`, `pesos`) is a unit.
+
 show\_as money always prints $ with dollars; € or pesos cannot print, and 47¢ cannot print as cents.
 
 **After the attempt to disprove it:** The cents part does not hold: integer with unit "cents" prints "47 cents", checked as a number (and "47¢" works as one-line text). The non-dollar part holds: show\_as money always prints $, and decimal drops the trailing zero. Euros or pesos print only as text the check formats by hand (toNumber().toFixed(2), not documented). Locale formatting inserts a no-break space, so an identical-looking stated answer is refused.
@@ -1517,6 +1565,8 @@ show\_as money always prints $ with dollars; € or pesos cannot print, and 47¢
 ### G32. Angle answers with a degree sign
 
 *Holds in part · most sheets on the topic · 4-12 · found by: high-school functions and trigonometry, high-school geometry, answer forms*
+
+**Since the audit (2026-12-07):** fixed. `72°` and `72^\circ` are numbers with a degree sign, checked against the number a check gives and printed with the sign against the number, typeset as 72°. A unit that is a sign stands against its number too (`°`, `%`). A check that puts the number and the sign together as text is told to return the number.
 
 "72°" and "72^\\circ" are refused; a ° unit prints after a space ("53.1 °"); text built from rounded() prints 531/10°.
 
@@ -1535,6 +1585,8 @@ show\_as money always prints $ with dollars; € or pesos cannot print, and 47¢
 ### A19. Money in whole dollars prints with cents ($35.00)
 
 *Confirmed · common · 1-5 · found by: critic, by task*
+
+**Since the audit (2026-12-07):** fixed. Money prints the cents it is stated with: `$35` prints $35, and what its gap gives prints $30. `$35.00` still prints $35.00, and an amount with cents beside whole dollars shows them ($30.50).
 
 show\_as money always prints two decimal places. Whole-dollar answers (counting bills, estimates to the nearest dollar or ten dollars) print as $35.00, $13.00 or $130.00 where a key reads $35, $13 or $130.
 
@@ -1602,6 +1654,8 @@ Labels are not filled from given; validator and checker are green and the braces
 
 *Confirmed · common · 4-12 · found by: answer forms*
 
+**Since the audit (2026-12-07):** fixed. Any answer written in LaTeX that a check returns as text is refused unless the problem has `show_as = "math"` (or `"text"`, to print it as written): "The answer \frac{9}{12} is written in LaTeX. Add show_as = "math", so the key typesets it."
+
 The note asking for math fires only for P, root and PI objects.
 
 **Example:** 3/4 with denominator 12 as '\\frac{9}{12}' text.
@@ -1633,6 +1687,8 @@ Any a/b in text, hints and table cells is stacked, so √3/2 reads as √(3/2).
 
 *Confirmed · common · 4-12 · found by: grades 3 to 5, high-school geometry, high-school finance, logic and discrete, high-school calculus, answer forms, wrong answers that pass*
 
+**Since the audit (2026-12-07):** fixed. A number keeps the places it is stated to: `4.0`, `3.00`, `112.0`, `2.010` and `6.10%` print as stated, and are still compared as numbers. The places belong to the stated answer: what a gap gives beside it prints its own.
+
 The key prints the shortest form, so 4.0, 3.00, 112.0, 2.010 and 6.10% lose the place the problem asked for.
 
 **After the attempt to disprove it:** Stronger than stated for decimals: any answer that reads as a number prints in shortest form, whatever show\_as says (decimal, text and math all print '4'). So a toFixed text check does not help a decimal, and only a LaTeX hack such as '4{.}0' gets around it. A percent can keep its zeros through a toFixed text check with '%', compared as exact text. Money is not affected.
@@ -1648,6 +1704,8 @@ The key prints the shortest form, so 4.0, 3.00, 112.0, 2.010 and 6.10% lose the 
 ### G34. List answers ignore show\_as: money, percents, decimals, mixed numbers and fractions print as typed
 
 *Holds in part · common · 3-12 · found by: grades 3 to 5, grades 6 and 7, grade 8 and high-school number, high-school algebra, high-school data and probability, high-school finance, logic and discrete, answer forms, wrong answers that pass*
+
+**Since the audit (2026-12-07):** fixed. A list of numbers is read and printed item by item, each in its form: `$1.25, $2.50`, `25%, 50%`, `1/2, 3/4` stacked, mixed numbers, and `show_as` applied to each item. What the gap gives is written like the stated item in its place. A list is written with a space after each comma, which is what tells `7, 5` from a number with a comma in it.
 
 A list prints exactly as stated, with no $, %, cents or stacked fractions; '$1.25, $2.50' and '25%, 50%' cannot be stated; \\frac in a list is refused and a slash appears inside typeset math.
 
@@ -1677,9 +1735,13 @@ Validator and checker accept it in text cells but the key draws the placeholder;
 
 **Benchmarks:** MA.912.F.2.5, MA.912.FL.2.6
 
+**Since part 10 (2026-12-07):** a number typed where the key's picture takes one is no longer unchecked. The checks hold it to the answer, to a value the check kept and to the numbers the problem gives, and a number that is none of them is a `look`. So a kept value in a point or a bar is typed and checked, and the refusal of `{kept.name}` there says so.
+
 ### G47. Money to a fraction of a cent (unit prices)
 
 *Confirmed · occasional · 6-12 · found by: grades 6 and 7, high-school finance, logic and discrete*
+
+**Since the audit (2026-12-07):** fixed. Money prints past the cent when its value goes there: `$0.129` for an ounce. Money that never ends as a decimal is refused, with `rounded(value, 0.01)` named.
 
 show\_as money refuses values that are not whole cents.
 
@@ -1697,6 +1759,8 @@ show\_as money refuses values that are not whole cents.
 
 *Confirmed · occasional · 8-12 · found by: where checks run*
 
+**Since the audit (2026-12-07):** fixed. The plan page prints the answer as a key prints it and typesets it once it is confirmed, and says its math is done only after that.
+
 The quick check's answer is set with textContent, so show\_as math prints source.
 
 **Example:** Square of area 12, side: 2√3.
@@ -1711,6 +1775,8 @@ The quick check's answer is set with textContent, so show\_as math prints source
 
 *Holds in part · occasional · K-12 · found by: critic, other curricula*
 
+**Since the audit (2026-12-07):** fixed. `unit` takes a word for each count the language tells apart, `en = { one = "hour", other = "hours" }`, chosen by the language's own rule: `zero`, `one`, `two`, `few`, `many`, `other`, so Arabic's six all work. Beside the blank on the worksheet the word is `other`. A fraction below one written as a fraction takes `one`, or `fraction` when given.
+
 \[problem.unit\] is one fixed string per language, printed after any answer. An answer of 1, or of a fraction, takes the plural.
 
 **After the attempt to disprove it:** Each problem has one unit string per language, and the kit prints it after the key's answer, after the trap's wrong answer and beside the worksheet's blank or box. The author can pick the singular when the answer is 1 or a fraction below 1. That fixes the key's answer line, but then the trap value prints with the singular ("144 hour") and the worksheet blank ("\_\_\_\_ hour") reveals that the answer is singular. The plural gives "1 hours". The unit cannot change with the value printed beside it.
@@ -1724,6 +1790,8 @@ The quick check's answer is set with textContent, so show\_as math prints source
 ### A10, A22. Right-to-left languages and non-Latin digits
 
 *Holds in part · occasional · K-12 · found by: critic, other curricula*
+
+**Since the audit (2026-12-07):** fixed. A language written from right to left is laid out that way, on the sheet, the key, the cards and the plan's answer: the kit knows Arabic, Hebrew, Persian, Urdu and their like, and a pack says `direction = "rtl"` in `[words.<code>]` for another. Math and pictures stay left to right, and beside a left-to-right language each column runs its own way. `[numbers.ar]` with `digits = "٠١٢٣٤٥٦٧٨٩"` makes the language's digits numbers: answers and givens are stated in them, the text is read in them, and the sheet prints them, the numbers of the problems, the hints and the steps included. A pack that states `١٢` without the table is told how to say it.
 
 An Arabic (or Hebrew, Urdu) pack validates and builds but is laid out left to right. Eastern Arabic digits cannot be stated as answers and are not read as stated numbers. Givens and answers always print Western digits.
 
@@ -1741,6 +1809,8 @@ An Arabic (or Hebrew, Urdu) pack validates and builds but is laid out left to ri
 
 *Holds in part · occasional · 3-12 · found by: grades 3 to 5, grades 6 and 7, answer forms, wrong answers that pass*
 
+**Since the audit (2026-12-07):** fixed. `[numbers.es]` with `decimal = ","` says the language writes 1.234,5. Answer and given are then written that way, the language's text is read that way (2,5 is one number, 12.500 is twelve thousand five hundred), and the sheet, the key and the pictures print that way; a list takes semicolons. Each language of a sheet prints its own way. A check writes its numbers one way, `F("1.5")`. A pack that states `7,5` without the table is told how to say it.
+
 Numbers are read and printed with a point in every language: a given '2,5' cannot be read, '2,5' in text raises look (read as 2 and 5), the answer is refused and the Spanish key prints 2.5.
 
 **After the attempt to disprove it:** There is no decimal comma anywhere in the number forms. The decimal, money, percent and fraction forms, kept values and picture labels all print a point. A given '2,5' cannot go straight into F. The lint reads '2,5' as 2 and 5, and reads '2,500' as two thousand five hundred. A text answer can be made to work: the check reads given.x.replace(',', '.') and returns String(value.toNumber()).replace('.', ','). That reads, checks and prints '7,5' with no look. But it is compared as text, so '7,50' is refused. Each check has to carry the trick, and pictures and number forms still use a point.
@@ -1756,6 +1826,8 @@ Numbers are read and printed with a point in every language: a given '2,5' canno
 ### G49. Math in picture labels: key labels print raw LaTeX, SVG labels cannot typeset
 
 *Holds in part · occasional · 8-12 · found by: high-school functions and trigonometry, pictures*
+
+**Since the audit (2026-12-07):** fixed. A picture's labels are plain type, so math in one is drawn with its signs: `x^{2} + 5x + 6` is x² + 5x + 6, `\sqrt{3}/2` is √3/2, `a_1` is a₁, in a label the pack writes and in a math answer the key puts there at `{}`. The validator counts a label as it is drawn. A label is still at most 12 characters, so (-√3/2, -1/2), which is 13, does not fit beside a point: that is a matter for the pictures of the plane (part 8a).
 
 A math answer put on a picture through "{}" prints x^{2} raw; SVG and scene labels never typeset (√3/2 coordinates unwritable); only table cells written as \\({}\\) work.
 
@@ -1773,6 +1845,8 @@ A math answer put on a picture through "{}" prints x^{2} raw; SVG and scene labe
 
 *Holds in part · occasional · 3-12 · found by: critic, last pass*
 
+**Since the audit (2026-12-07):** fixed. A line break in a problem's words is kept and an empty line leaves a gap, on the sheet and on the key.
+
 A problem's text prints as one paragraph. A newline in it stays in the HTML, but the sheet CSS collapses it, so lists of conditions, two plans to compare, clues or a column of number sentences run together.
 
 **After the attempt to disprove it:** A newline in a problem's text (or its work line) is dropped without a warning, and no other way to break a line or start a paragraph inside the text exists. Structured conditions can still be shown with a table figure (6 rows at most), with LaTeX, or with steps/key\_steps. Steps print as a numbered list under the question, and the guide offers them only for a solution to study, finish or correct. So lines that come before the question, unnumbered lines, and a list of clues written as prose cannot be laid out as intended.
@@ -1786,6 +1860,8 @@ A problem's text prints as one paragraph. A newline in it stays in the HTML, but
 ### G51. Terminating decimals over 12 places refused as not exact
 
 *Confirmed · rare · 8 · found by: grade 8 and high-school number, answer forms*
+
+**Since the audit (2026-12-07):** fixed. A decimal that ends is printed however long it is, up to 40 places: 0.0000000000004. Past that the key asks for `show_as = "scientific"`.
 
 decimalText stops at 12 places.
 
@@ -1801,9 +1877,13 @@ decimalText stops at 12 places.
 
 The plane draws points, segments, lines, polynomial curves up to degree 4 and straight pieces through points.
 
+**Now:** all 22 rows are closed, on 2026-12-07; G137 was closed with part 8b. A plane draws a curve from the math itself, shades regions, draws rectangles and slope fields, and counts its axes in fractions, in π or in powers of ten; six pictures are new (`line_graph`, `polar`, `unit_circle`, `normal_curve`, `sign_chart`, `space`); and any of them can be a thing to pick or to match. The engine reads the math of a picture where it reads a check, and refuses what the page could not draw. Two kinds of answer were built with the graphs: `Inequality` and `Piecewise`. What each fix does is under its gap below.
+
 ### G80. Open (hollow) dots and pieces on a restricted domain (piecewise, step, holes, jumps, rays)
 
 *Confirmed · most sheets on the topic · 8-12 · found by: grade 8 and high-school number, high-school algebra, high-school functions and trigonometry, high-school calculus, pictures*
+
+**Since the audit (2026-12-07):** fixed. A curve drawn from its function takes a stretch and what stands at each end: `curves = [{ fn = "x + 1", to = 2, ends = ["arrow", "open"] }, { fn = "5", from = 2, ends = ["closed", "arrow"] }]` is the example, with a hollow dot at (2, 3) and a filled one at (2, 5). A function is broken where it has no value or jumps, so a step and a hole need no hand work. A point is `[x, y, "open"]`, a ray is `rays = [[x1, y1, x2, y2, "open"]]`, and a segment takes a dot at either end. A number line shades the whole of itself with `shade = [["all"]]`. Filled and hollow dots print differently: the fill fault was fixed with the twelve. A check reads the pieces, `P(figure.curves[0].fn)` and `figure.curves[0].to`, and the rule itself can be the answer: `Piecewise([P(line.fn), x.where("<", line.to)], [5, x.where(">=", 2)])`, stated as cases.
 
 Plane points are always filled; poly curves span the whole plane; lines run edge to edge with no rays; a number-line shade always ends in a dot.
 
@@ -1821,6 +1901,8 @@ Plane points are always filled; poly curves span the whole plane; lines run edge
 
 *Confirmed · most sheets on the topic · high school · found by: high-school algebra, pictures*
 
+**Since the audit (2026-12-07):** fixed. `shade = [{ where = ["y <= 2x + 1", "y > -x"] }]` fills where every inequality holds, up to 4 regions of up to 6 inequalities each, with the edge of ≤ and ≥ solid and the edge of < and > dashed (`edges = false` draws none). An edge can be a curve: `where = ["x^2 + y^2 < 4"]`. The inequality is a kind of answer, `Inequality(Line(Point(0, 1), 2), "<=")`, matched however it is arranged; a system is a list of them; `.has(Point(1, 3))` says whether a point fits. On the key `where = ["{}"]` shades where the answer holds, and a region typed there by hand is compared with the answer.
+
 The plane has no shading or polygon fill.
 
 **Example:** Shade y ≤ 2x + 1 and y \> -x.
@@ -1834,6 +1916,8 @@ The plane has no shading or polygon fill.
 ### G86. Normal curves with a shaded region
 
 *Confirmed · most sheets on the topic · high school · found by: high-school data and probability, pictures*
+
+**Since the audit (2026-12-07):** fixed. `normal_curve = [70, 4]` with `shade = [74, 78]` is the example: the bell over three standard deviations each way, marked in values or in z, with up to 4 regions, each with a label, and `"-inf"` and `"inf"` for the tails. The share is `normal(70, 4).between(74, 78)`, which is 0.136 to three places.
 
 No normal curve and no shading; heights must be scaled to whole axes.
 
@@ -1849,6 +1933,8 @@ No normal curve and no shading; heights must be scaled to whole axes.
 
 *Confirmed · most sheets on the topic · high school · found by: high-school functions and trigonometry, high-school calculus, pictures*
 
+**Since the audit (2026-12-07):** fixed. `curves = [{ x = "t + 1", y = "t^2 - 3", t = [-2, 2], arrows = true }]` is the example: the path is traced by the kit and its arrows point the way t goes on.
+
 Plane curves carry no arrows and a scene cannot hold a plane.
 
 **Example:** x = t + 1, y = t^2 - 3 for -2 ≤ t ≤ 2 with direction.
@@ -1862,6 +1948,8 @@ Plane curves carry no arrows and a scene cannot hold a plane.
 ### G79. Curves that are not polynomials of degree ≤ 4 (rational, radical, exponential, trig, circles, conics, semicircles, degree 5+)
 
 *Holds in part · most sheets on the topic · high school · found by: high-school algebra, high-school functions and trigonometry, high-school geometry, high-school calculus, pictures*
+
+**Since the audit (2026-12-07):** fixed. A curve is drawn from the math: `{ fn = "1/(x - 2) + 1" }` breaks at its asymptote, `{ relation = "(x - 1)^2 + (y + 1)^2 = 9" }` is the circle, and `{ fn = "2 sin(x)" }` is smooth on an axis counted in π (`plane = [["-2π", "2π"], [-3, 3]]`, `step = ["π/2", 1]`). The kit traces each one and clips it to the plane. `poly` goes to degree 11, `through` to 200 points, and a plane holds 8 curves. An expression the kit cannot read, or a curve none of which is on the plane, is refused where the answers are checked. A check reads the function from the picture, `P(figure.curves[0].fn)`, and on the key `fn = "{}"` or `relation = "{}"` draws the answer.
 
 The plane draws poly curves of degree ≤ 4; anything else is up to 60 hand-computed decimal points on the plane joined by straight pieces, unchecked, clipped by hand. Circles and arcs cannot sit on a plane.
 
@@ -1879,6 +1967,8 @@ The plane draws poly curves of degree ≤ 4; anything else is up to 60 hand-comp
 
 *Holds in part · most sheets on the topic · 8-12 · found by: grade 8 and high-school number, high-school algebra, high-school functions and trigonometry, high-school calculus, pictures*
 
+**Since the audit (2026-12-07):** fixed. `"dashed"` after the numbers of a line, a segment or a ray draws it dashed, and a curve takes `dashed = true`: `lines = [[2, 0, 2, 1, "dashed", "x = 2"]]` is an asymptote with its name. The edge of a region shaded with < or > is dashed by the kit, and a dashed edge shares the picture with its region.
+
 Lines, segments and curves have one solid style.
 
 **After the attempt to disprove it:** The plane has no dashed style for lines, segments or curves. A dashed line, asymptote or pre-image outline can only be faked by typing up to 12 short segments by hand. Those 12 are shared with every other segment in the picture. There is no dashed curve and no dashed infinite line, and a dashed boundary cannot share the picture with a shaded region.
@@ -1894,6 +1984,8 @@ Lines, segments and curves have one solid style.
 ### G83. Shaded area under or between curves
 
 *Holds in part · most sheets on the topic · high school · found by: high-school calculus, pictures*
+
+**Since the audit (2026-12-07):** fixed. `shade = [{ between = ["x^2", "x + 1"] }]` is the example: with no ends given, the region the two graphs close in, from where they first cross to where they last do. `from` and `to` cut it elsewhere, with an upright side at each, and `between = ["x^2/2", 0]` is the area under a curve.
 
 No fill on the plane, so the region for an area or volume cannot be shown.
 
@@ -1911,6 +2003,8 @@ No fill on the plane, so the region for an area or volume cannot be shown.
 
 *Holds in part · most sheets on the topic · high school · found by: high-school calculus, pictures*
 
+**Since the audit (2026-12-07):** fixed. `rectangles = { fn = "x^2 + 1", from = 0, to = 6, count = 6, at = "right" }` is the example: up to 50, filled, each as tall as the function at its `"left"` side, its `"right"` side or its `"middle"`, or `"trapezoid"` for trapezoids. A check reads the same numbers, `figure.rectangles.count` and `P(figure.rectangles.fn)`, so the sum is the picture's.
+
 At most 12 segments, so 5 rectangles, typed by hand with unchecked heights.
 
 **After the attempt to disprove it:** More than 5 rectangles can be drawn: one \`through\` path holds up to 19 (3n+1 ≤ 60 points), and the check can verify their heights by reading \`figure\`. What remains is that the rectangles are outlines only, with no fill or shading.
@@ -1926,6 +2020,8 @@ At most 12 segments, so 5 rectangles, typed by hand with unchecked heights.
 ### G85. Slope fields
 
 *Holds in part · most sheets on the topic · high school · found by: high-school calculus, pictures*
+
+**Since the audit (2026-12-07):** fixed. `slope_field = "x - y"` draws a short mark at every crossing of the grid, as steep as dy/dx is there: 25 marks on the example's 5 by 5 grid, and up to 441 on the largest plane. It can be written `"dy/dx = x - y"`.
 
 A field needs many short marks; the plane allows 12 segments.
 
@@ -1943,6 +2039,8 @@ A field needs many short marks; the plane allows 12 segments.
 
 *Holds in part · most sheets on the topic · high school · found by: grade 8 and high-school number, pictures*
 
+**Since the audit (2026-12-07):** fixed. `segments = [[0, 0, 3, 4, "arrow", "u"], [3, 4, 5, 1, "arrow", "v"], [0, 0, 5, 1, "arrow", "dashed", "u + v"]]` is the example, head to tail, each vector with its name. `space = [4, 4, 4]` draws x, y and z axes, with points found by dashed lines and vectors as arrows.
+
 Plane segments have no arrowheads; scene arrows have no axes and are placed by hand; no 3D axes.
 
 **After the attempt to disprove it:** There is no arrowhead option on the plane. 2D vectors can still be drawn on axes as \`through\` paths with hand-computed barbs, up to about 7 arrows. 3D axes and 3D vectors cannot be drawn.
@@ -1958,6 +2056,8 @@ Plane segments have no arrowheads; scene arrows have no axes and are placed by h
 ### G88. Polar grids and polar curves
 
 *Holds in part · most sheets on the topic · high school · found by: grade 8 and high-school number, high-school functions and trigonometry, high-school calculus, pictures*
+
+**Since the audit (2026-12-07):** fixed. `polar = 5` is a polar grid with rings and spokes, marked in radians or in degrees: `points = [[3, "2π/3", "A"]]` plots the example's point and `curves = [{ r = "2 + 2 cos(θ)" }]` its curve, traced by the kit. A plane draws a polar curve on x and y axes the same way.
 
 No polar picture; grids only as hand scene circles, curves only as hand through-points.
 
@@ -1975,6 +2075,8 @@ No polar picture; grids only as hand scene circles, curves only as hand through-
 
 *Holds in part · most sheets on the topic · high school · found by: high-school functions and trigonometry, pictures*
 
+**Since the audit (2026-12-07):** fixed. `unit_circle = "150°"` draws the angle in standard position, and with `coordinates = true` the kit works out the point and writes it: (-√3/2, 1/2), and (-√3/2, -1/2) at 210°, with no limit of 12 characters. `triangle = true` draws the reference triangle, and a list of up to 16 angles is the whole chart. Coordinates are exact where the kit holds the sine and cosine exactly, and to three places elsewhere.
+
 Only a hand scene; terminal point computed by hand; labels ≤ 12 characters without LaTeX.
 
 **After the attempt to disprove it:** There is no unit-circle kind, and the plane cannot serve (it takes only whole-number spans, so a unit circle comes out tiny and its circle is through-points typed by hand). In a hand scene the kit does draw the terminal side at the exact angle, ending on the circle (arc with rays equal to the radius). Only a dot at P, and where its label goes, need cos and sin worked by hand. Labels are plain text of at most 12 characters, with no LaTeX and no stacked radicals. That fits the 150 degree label '(-√3/2, 1/2)' (12 characters) but refuses third-quadrant ones such as '(-√3/2, -1/2)'.
@@ -1991,6 +2093,8 @@ Only a hand scene; terminal point computed by hand; labels ≤ 12 characters wit
 
 *Confirmed · common · 5-12 · found by: grades 3 to 5, grades 6 and 7, grade 8 and high-school number, high-school algebra, high-school functions and trigonometry, high-school calculus, pictures*
 
+**Since the audit (2026-12-07):** fixed. A step and an end can be a fraction or a number of π: `step = ["1/2", "1/2"]` with `points = [["1/2", "3/2", "A"], ["1/2", "-1/2", "B"]]` is the example, and `plane = [["-2π", "2π"], [-3, 3]]` with `step = ["π/2", 1]` marks the axis in π. A plane of fewer than 6 steps is drawn larger, so [0, 2] by [0, 1] in quarters is read with ease.
+
 Bounds and steps are whole, so no grid in halves, quarters or tenths, no π/2 ticks; a \[0,2\]×\[0,1\] plane renders 1.2 in wide with no inner ticks.
 
 **Example:** A(0.5, 1.5) and B(0.5, -0.5) on a half grid: 2 apart.
@@ -2004,6 +2108,8 @@ Bounds and steps are whole, so no grid in halves, quarters or tenths, no π/2 ti
 ### G132. Scatter plots with more than 12 points
 
 *Confirmed · common · 8-12 · found by: grade 8 and high-school number, high-school data and probability, pictures*
+
+**Since the audit (2026-12-07):** fixed. A plane holds 60 points, and an axis name 30 characters: the example's 15 students with `axes = ["Hours of practice", "Score on the test"]` and a line of fit.
 
 A plane holds 12 points; axis names ≤ 16 characters.
 
@@ -2019,6 +2125,8 @@ A plane holds 12 points; axis names ≤ 16 characters.
 
 *Confirmed · common · high school · found by: high-school algebra, high-school functions and trigonometry, high-school calculus, pictures*
 
+**Since the audit (2026-12-07):** fixed. A line and a curve take a name, `{ fn = "x^2", name = "f" }`, set beside it by the kit where no other line is as near, and a plane holds 8 curves. The example's four are told apart by their names and by `dashed = true`. Left: the curves are one colour, and there is no legend box.
+
 Lines and curves cannot be named (f, g, an equation); at most 3 curves.
 
 **Example:** Graph f and its three shifted copies, labelled.
@@ -2032,6 +2140,8 @@ Lines and curves cannot be named (f, g, an equation); at most 3 curves.
 ### G138. Line graphs with named periods on the axis (months, days, years)
 
 *Confirmed · common · 3-12 · found by: grades 3 to 5, high-school finance, logic and discrete, pictures*
+
+**Since the audit (2026-12-07):** fixed. `line_graph = [["Jan", 12], ["Feb", 14], ["Mar", 13], ["Apr", 16], ["May", 18]]` is the example: a dot over each name, joined in turn, with up to three lines and a `legend`, a `step`, a `top`, a scale that starts above 0 with `from`, and `""` for a value the student plots. A check reads the same rows.
 
 Plane ticks are numbers only.
 
@@ -2049,6 +2159,8 @@ Plane ticks are numbers only.
 
 *Holds in part · common · 8-12 · found by: high-school data and probability, high-school calculus*
 
+**Since the audit (2026-12-07):** fixed. A `pick` or a `match` holds any picture but a box, a pick, a match and a pattern, so four planes, each with its curve, are four things to choose from, and box plots or bar graphs are matched to numbers. Each is drawn small enough for two side by side. A curve has a name, and a plane 8 curves.
+
 pick and match cannot hold planes or data displays; curves cannot be named.
 
 **After the attempt to disprove it:** Choosing among scatter plots can be done with pick of scenes (dots plus axis lines), and a check can compute r from the drawn dots, though the r formula is hand-written because the kit has no statistics helper. Up to 3 curves on one plane can be named by labelled points. What holds: pick and match cannot hold plane, bar\_graph, line\_plot, box\_plot, circle\_graph or a number line, and a scene cannot draw curves or scales. So 'which of graphs A to D is f′' (4 separate function graphs), 'which box plot or histogram matches' and similar have no direct form. A plane allows at most 3 curves, all one colour, with no name or legend on a curve.
@@ -2064,6 +2176,8 @@ pick and match cannot hold planes or data displays; curves cannot be named.
 ### G129. Sign charts for derivative tests
 
 *Holds in part · common · high school · found by: high-school calculus*
+
+**Since the audit (2026-12-07):** fixed. `sign_chart = "3x^2 - 6x - 9"` with `at = [-1, 3]` is the example: the kit works out the sign over each stretch, +, − and +, and what happens at each number, and refuses a chart that leaves out a number where the sign changes. `signs = false` leaves them for the student, `arrows = true` draws how the function rises and falls, and `at = "{}"` on the key cuts the chart at the numbers of the checked answer.
 
 No number line with +/− over intervals; only hop arcs labelled '+' and '−'.
 
@@ -2081,6 +2195,8 @@ No number line with +/− over intervals; only hop arcs labelled '+' and '−'.
 
 *Holds in part · common · 5-12 · found by: grades 3 to 5, grade 8 and high-school number, high-school algebra, high-school data and probability, pictures*
 
+**Since the audit (2026-12-07):** fixed. An end of an axis is any number up to a billion: `plane = [[2018, 2024], [0, 50000]]` with `step = [1, 10000]`, and `curves = [{ fn = "1000(1.05)^x" }]` on `plane = [[0, 20], [0, 3000]]`. A bar stands for a number up to a billion. Left: an axis has at most 20 steps.
+
 Ends are whole numbers within ±1000 with at most 20 steps.
 
 **After the attempt to disprove it:** The plane (line graphs, scatter plots, graphs of functions) refuses an end past ±1000 or more than 20 steps along an axis, so it cannot plot over calendar years or values in the thousands, for example A = 1000(1.05)^t. Bar graphs take years as bar names and bars up to 10000, so the trees-per-year example works as a bar graph. A bar over 10000, such as a population, is refused, and so is a line graph over years.
@@ -2096,6 +2212,8 @@ Ends are whole numbers within ±1000 with at most 20 steps.
 ### G137. Related-rates diagrams (ladder, shadow, water level in a cone)
 
 *Holds in part · common · high school · found by: high-school calculus*
+
+**Since the audit (2026-12-07):** fixed, with part 8b. A ladder against a wall and a lamp post with a shadow are `geometry` diagrams, built from their measures with a right-angle mark the kit holds to the drawing, and a cone of water is `solid = "cone"` with `flip = true` and `water = ["h", "r"]`.
 
 Only hand scene parts.
 
@@ -2113,6 +2231,8 @@ Only hand scene parts.
 
 *Holds in part · occasional · high school (AP Precalculus, IB AI) · found by: critic, other curricula*
 
+**Since the audit (2026-12-07):** fixed. `scale = ["linear", "log"]` is a y axis that counts in powers of ten, with the lines between them, and `["log", "log"]` both axes: `plane = [[0, 5], [1, 1000]]` with `points = [[0, 10], [1, 20], [2, 40], [3, 80]]` is the example, each point placed by the kit.
+
 The plane has linear axes only, with whole-number ends within ±1000. A semi-log plot used to linearise exponential data cannot be drawn.
 
 **After the attempt to disprove it:** The plane has linear axes only, and no picture places values on a log scale from the numbers. A hand scene can draw power-of-ten gridlines and labels, but each point's height is a logarithm computed outside the kit and typed in unchecked, and minor log ticks do not fit in the 40-part scene.
@@ -2128,6 +2248,8 @@ The plane has linear axes only, with whole-number ends within ±1000. A semi-log
 ### G141. Graphs whose scale does not start at zero (truncated axes)
 
 *Holds in part · occasional · 6-12 · found by: high-school data and probability*
+
+**Since the audit (2026-12-07):** fixed. `bar_graph = [["2020", 520], ["2021", 540]]` with `from = 500` is the example: the scale starts at 500, the break is marked on the axis, and a check reads the two bars. A line graph takes `from` too.
 
 Bar scales always start at 0.
 
@@ -2145,9 +2267,13 @@ Bar scales always start at 0.
 
 Shapes are drawn from their corners and five solids from their measures. Marks, constructions, circle parts and most solids can only be placed by hand in a scene, where nothing checks them against the numbers.
 
+**Now:** all 18 rows are closed, on 2026-12-07, and G137 of part 8a with them. `geometry` builds a diagram from its measures and holds its marks and labels to what is drawn; a box takes any edges, small cubes, diagonals, water and other boxes; solids gained seven more kinds, a lean, water, cuts, stacks and rows; and `cubes`, `net`, `tiles`, the cells about sites and a region turned about a line are new. Each entry below says what closed it.
+
 ### G103. Solids of revolution, washers and known-cross-section solids
 
 *Confirmed · most sheets on the topic · high school · found by: high-school calculus, pictures*
+
+**Since the audit (2026-12-07):** fixed. A plane turns what it shades about a line: `shade = [{ between = ["sqrt(x)", 0], from = 0, to = 4 }]` with `revolve = "x-axis"` is the example, drawn with its mirror image beyond the axis and the rim its wide end sweeps out. `slice = 3` adds a slice across the axis with its disc, or its washer where the region stands clear of the axis, and `shell = 1` a strip along the axis with its shell; the line is `"x-axis"`, `"y-axis"`, `"y = -1"` or `"x = 2"`. A solid with known cross-sections is `solid = "slices"` with `between`, `from`, `to` and `slice`: a square, a semicircle, a triangle or a right triangle on every slice. A slice or a strip that stands clear of what is shaded is refused. The volume is the check's integral, `P("x").integral(0, 4)` times π: 8π for the example. Left: other shapes of slice.
 
 A flat region cannot be turned about a line; no washer or slices.
 
@@ -2163,6 +2289,8 @@ A flat region cannot be turned about a line; no washer or slices.
 
 *Confirmed · most sheets on the topic · 3-12 · found by: grades 3 to 5, grades 6 and 7, grade 8 and high-school number, high-school functions and trigonometry, high-school geometry, pictures*
 
+**Since the audit (2026-12-07):** fixed. `geometry` builds a diagram from its measures: `{ segment = "AB", ticks = 1 }` and the same on another side mark them equal, `arrows = 1` marks sides parallel, `{ right = "ABC" }` is the square of a right angle, `{ angle = "BAC", label = "50°", arcs = 1 }` an angle with its arc and size, and a capital letter is printed beside its point. `{ line = "AB" }` runs on past both points with arrowheads, `{ ray = "AC" }` past one, and `{ segment = "AB" }` stops at both. The kit holds every mark to the drawing: ticks on sides that are not equal, arrows on sides that are not parallel and a right-angle mark on any other angle are refused.
+
 shape takes sides, grid and dashed only; every mark is a hand scene part with hand arc directions; a scene line has one arrowhead; nothing ties marks to the shape.
 
 **Example:** Triangle ABC with ∠A = 40°, ∠B = 75°: ∠C = 65°.
@@ -2176,6 +2304,8 @@ shape takes sides, grid and dashed only; every mark is a hand scene part with ha
 ### G100. Rectangular prisms with fraction, decimal or large edges, units, or an unknown length
 
 *Holds in part · most sheets on the topic · 5-6 · found by: grades 6 and 7, pictures*
+
+**Since the audit (2026-12-07):** fixed. `box = ["2 1/2", 3, 4]` with `unit = "ft"` is the example: a box takes any edges up to 10000, a fraction or a decimal, a letter, or `"?"` for any one of them, and is drawn in proportion with each edge written beside it. `cube = "1/2"` rules it into the small cubes it is packed with. A box of whole edges from 1 to 20 is still drawn as unit cubes, with `fill`.
 
 box takes whole numbers 1-20 with bare labels and only the height may be '?'.
 
@@ -2193,6 +2323,8 @@ box takes whole numbers 1-20 with bare labels and only the height may be '?'.
 
 *Holds in part · most sheets on the topic · 5-7 · found by: grades 3 to 5, grades 6 and 7, pictures*
 
+**Since the audit (2026-12-07):** fixed. `net = "box"` with `edges = [2, 3, 4]` is the example: the six faces laid flat from the box's own measures, with a dashed line at each of the five folds, and a check works out 52 from `figure.edges`. There are nets of a cube, a cylinder (its side as long as 2πr), a cone, a pyramid on a square, a rectangle or a regular base, and a prism on a triangle. Squares joined edge to edge are `net = [[0, 1, 0], [1, 1, 1], [0, 1, 0], [0, 1, 0]]`, and `folds(figure.net)` says whether they fold into a cube.
+
 No net kind; shape allows 4 dashed folds; scene nets by hand are not tied to the solid.
 
 **After the attempt to disprove it:** There is no net picture, and none comes from the solid's measurements. A box or cube net has 5 folds, so it cannot be a shape, which allows at most 4 dashed folds. Nothing checks that a net folds into the solid named, and curved nets (a cylinder's 2πr side) need lengths rounded by hand. But a 5-face solid's net (a triangular prism or square pyramid) fits a shape with 4 dashed folds. A box net can be a scene of 6 rectangles on a grid, with plain lines for the folds. In both, the check can work out the surface area from the drawn faces, so the answer is tied to the net on the page.
@@ -2208,6 +2340,8 @@ No net kind; shape allows 4 dashed folds; scene nets by hand are not tied to the
 ### G102. Cross-sections of solids
 
 *Holds in part · most sheets on the topic · high school · found by: high-school geometry, pictures*
+
+**Since the audit (2026-12-07):** fixed. `cut = "parallel"`, `"perpendicular"` or `"slanted"` on a solid draws the flat sheet and the shape it leaves, and `cut(figure)` names that shape for the check: a circle for a cone cut level with its base, a triangle through its tip, an ellipse on a slant; a hexagon for a hexagonal pyramid cut level; a rectangle for any prism cut square to its base. `cut("cone", "parallel")` names one with no picture, in English or Spanish. Left: a slanted cut of a solid with flat faces, whose shape depends on where it runs.
 
 A solid cannot be cut by a plane.
 
@@ -2225,6 +2359,8 @@ A solid cannot be cut by a plane.
 
 *Holds in part · most sheets on the topic · 7-12 · found by: grade 8 and high-school number, high-school geometry*
 
+**Since the audit (2026-12-07):** fixed. Angles are drawn from their measures: `{ point = "C", from = "A", turn = 50, far = 5 }` sets a ray at 50°, `{ point = "X", meet = ["AB", "CD"] }` is where two lines cross, and each `{ angle = "BAC", label = "50°" }` is held to the angle drawn, within half a degree. Parallels take `arrows`, and a transversal is a line through a point on each.
+
 Only a scene; intersections and label positions computed by hand; drawn angle not tied to its label.
 
 **After the attempt to disprove it:** There is no angle-diagram kind, and labels are not tied to the drawn angles. Hand trig is needed only in some layouts. Rays from arc parts give exact angles from a chosen point, so parallels cut by an axis-aligned transversal can be drawn exactly with no computation. With horizontal parallels and a slanted transversal, the second intersection (for its arc mark) needs tan worked by hand. Rays built this way carry no arrowheads and come with arc marks of at least 0.2 units.
@@ -2240,6 +2376,8 @@ Only a scene; intersections and label positions computed by hand; drawn angle no
 ### G96. A 2-D circle with radius, chords, tangents, inscribed angles, sectors; composites with semicircles
 
 *Holds in part · most sheets on the topic · 7-12 · found by: grades 6 and 7, high-school geometry, pictures*
+
+**Since the audit (2026-12-07):** fixed. `{ circle = "O", radius = 3 }` with points `on` it, `{ segment = "AB" }` for a chord, `{ point = "T", tangent = ["P", "O"] }` for where a tangent from P touches, `{ angle = "ACB" }` for an inscribed angle, and `{ arc = "AOB" }` or `{ sector = "AOB", fill = true }` for a part of the circle. A semicircle on a side is a sector of 180°, filled.
 
 No circle kind; scene circles, arcs and labels by hand; chord ends computed on the circle outside the kit.
 
@@ -2257,6 +2395,8 @@ No circle kind; scene circles, arcs and labels by hand; chord ends computed on t
 
 *Holds in part · most sheets on the topic · high school · found by: high-school geometry*
 
+**Since the audit (2026-12-07):** fixed. The kit works a construction out: `{ point = "M", mid = "AB" }`, `{ point = "F", foot = ["C", "AB"] }`, `{ point = "X", meet = ["circle A", "circle B"], which = 1 }` for where two compass circles cross, and `{ arc = "A", through = "X", wide = 40 }` for the mark the compass leaves. A circle to build with and not to draw takes `as = "hidden"`.
+
 Constructions are open; the key is scene arcs at hand-computed positions, unchecked.
 
 **After the attempt to disprove it:** There is no construction picture that the kit works out from the construction. A scene can draw full circles centred on the given points, and with "{}" in a scene line it can draw the bisector at the checked answer. So the perpendicular bisector of a level segment can be drawn without placing anything by hand, and it checks a number (where the bisector crosses). The compass marks in key\_figure are still typed by hand and nothing checks them: a wrong key passes. Constructions whose arcs are centred where an earlier arc crosses a ray need centres worked out by hand, often irrational: angle bisector, copying an angle, a perpendicular from a point, an inscribed hexagon, a tangent. The plane picture has no circles or arcs at all.
@@ -2272,6 +2412,8 @@ Constructions are open; the key is scene arcs at hand-computed positions, unchec
 ### G117. Solids beyond cylinder, cone, sphere, square pyramid and isosceles triangular prism
 
 *Confirmed · common · 5-12 · found by: grades 3 to 5, high-school geometry, pictures*
+
+**Since the audit (2026-12-07):** fixed. A `solid` is also a `hemisphere`, a `frustum`, a pyramid on a regular base (`sides = 3`, 5, 6 or 8), and a prism on any triangle (`triangle = [4, 5, 3]`), on a trapezoid or standing on a regular base. `oblique = true` leans one and `flip = true` turns a cone or a dome over. `solid = "stack"` stands two or three one on another, a cone under a hemisphere or a cube under a pyramid, at one scale with what they share written once, and `box = [[4, 3, 5], [6, 3, 2]]` joins boxes.
 
 No hemisphere, frustum, triangular pyramid, other prisms, oblique or composite solids, measures as letters.
 
@@ -2289,6 +2431,8 @@ No hemisphere, frustum, triangular pyramid, other prisms, oblique or composite s
 
 *Confirmed · common · PK-1 · found by: pre-K to grade 2*
 
+**Since the audit (2026-12-07):** fixed. `tiles` sets pattern blocks and the pieces of a tangram side by side: `tiles = [{ tile = "small triangle" }, { tile = "small triangle", join = [1, 2, 2] }]` is the example's square, the second tile set against side 2 of the first. The kit works out where each tile lies and the outline of the shape they make, and refuses tiles that overlap, leave a gap, lie apart or meet only at a corner, unless `loose = true`. `show = "outline"` draws the shape to make, and the key draws the tiles. The seven pieces of a tangram are tested to make its square.
+
 Pieces are hand scene polygons; nothing tests they tile the outline.
 
 **Example:** Triangles that make this square: 2.
@@ -2302,6 +2446,8 @@ Pieces are hand scene polygons; nothing tests they tile the outline.
 ### G114. Polygons from side lengths or angles; regular polygons
 
 *Holds in part · common · 6-12 · found by: grades 6 and 7, grade 8 and high-school number, high-school functions and trigonometry, high-school geometry*
+
+**Since the audit (2026-12-07):** fixed. `{ triangle = "ABC", sides = [3, 4, 5] }`, `{ triangle = "ABC", sides = [3, 4], angle = 90 }` and `{ triangle = "ABC", side = 6, angles = [40, 75] }` build a triangle from its measures, and sides that make no triangle are refused. `{ regular = "ABCDEF", side = 2 }` is a regular polygon, and `{ polygon = "ABCD" }` joins points the diagram has made.
 
 Corners are whole or half units 0-24, so equilateral triangles, regular hexagons or a triangle from its angles need hand coordinates and are only approximate.
 
@@ -2319,6 +2465,8 @@ Corners are whole or half units 0-24, so equilateral triangles, regular hexagons
 
 *Holds in part · common · 7-12 · found by: grade 8 and high-school number, high-school geometry, pictures*
 
+**Since the audit (2026-12-07):** fixed. Every figure of a `geometry` diagram is drawn at one scale, so a triangle with a base of 8 beside one with a base of 24 is a third as wide. `solid = "row"` draws two or three solids side by side at one scale: of two cylinders, one twice the other, the larger is drawn twice as wide and twice as high.
+
 Each inset scales to fit, so a figure and its 3× image look equal; a scene cannot hold solids.
 
 **After the attempt to disprove it:** This holds for solids: each solid is drawn about 150 px whatever its size, and neither a scene nor a pick can hold a solid, so similar solids cannot be shown at one scale. It also holds for flat figures off the grid once a figure is wider than 5.2 units (or its shape needs coordinates that are not halves): insets are rescaled to 208 px, so the assistant must place scene polygons at a shared scale by hand. It does not hold for dilations and similar figures on a coordinate plane: plane with curves through draws both at one scale, and the check reads the coordinates. It also does not hold for small shape insets.
@@ -2334,6 +2482,8 @@ Each inset scales to fit, so a figure and its 3× image look equal; a scene cann
 ### G116. Shaded flat regions (sector, segment, ring, square minus circle, cut-outs)
 
 *Holds in part · common · 6-12 · found by: high-school geometry, pictures*
+
+**Since the audit (2026-12-07):** fixed. A triangle, a polygon, a circle and a sector take `fill`, and `less` for what is cut out of them: `{ polygon = "ABCD", fill = true, less = ["circle O"] }` is a square less a circle, and a circle less a smaller one is a ring. The cut-outs are drawn as holes.
 
 Shapes have no fill or holes; arcs take no fill; rings only by layering white over blue by hand.
 
@@ -2351,6 +2501,8 @@ Shapes have no fill or holes; arcs take no fill; rings only by layering white ov
 
 *Confirmed · occasional · 8-12 · found by: grade 8 and high-school number, high-school geometry*
 
+**Since the audit (2026-12-07):** fixed. `box = [4, 3, 12]` with `diagonal = "?"` and `floor_diagonal = "5"` is the example: the line from a corner to the one furthest from it, the line across the floor under it, and the right angle where the two meet an edge. A diagonal's label that is a number has to be the one the edges make: 13 here.
+
 box takes dimensions and fill only.
 
 **Example:** 4 by 3 by 12: diagonal 13.
@@ -2364,6 +2516,8 @@ box takes dimensions and fill only.
 ### A04. Solids built from unit cubes that are not boxes, and their plan and elevation views
 
 *Holds in part · occasional · 3-8 · found by: critic, other curricula*
+
+**Since the audit (2026-12-07):** fixed. `cubes = [[2, 1, 1]]` is the example: the layout of the solid, rows from the back to the front with how many cubes stand at each spot, drawn joined on the slant of isometric paper with each cube's faces. `view = "front"`, `"side"` or `"top"` draws the squares seen from there, worked out from the same layout. A check counts with `building(figure.cubes)`: `.cubes` is 4, and `.front`, `.side`, `.top`, `.seen` and `.surface` are the rest. Left: a cube that hangs in the air.
 
 box draws only one cuboid. L-shapes, steps and towers of unit cubes (count the cubes, draw the front, side and top views) cannot be drawn. This extends G117's 'composite solids' to cube buildings on isometric paper.
 
@@ -2381,6 +2535,8 @@ box draws only one cuboid. L-shapes, steps and towers of unit cubes (count the c
 
 *Holds in part · occasional · 5-8 (Singapore P5-P6 heavily) · found by: critic, other curricula*
 
+**Since the audit (2026-12-07):** fixed. `water` is how deep the water stands: `box = [20, 15, 30]` with `water = 20`, or a cylinder, a cone, a frustum or a bowl with the same. The surface is drawn as wide as the solid is at that depth, and `water = ["h", "r"]` names the depth and the radius of the surface with letters.
+
 No box or solid can show a liquid level at a height. 'Water is 20 cm deep, how much does it rise' problems have no picture.
 
 **After the attempt to disprove it:** No box or solid takes a water depth, and box stops at 20. A hand scene of filled polygons (rectangular tank) or a custom thing (cylinder) does draw a container with water at a level. But its proportions are placed by hand, and its labels can disagree with the givens unchecked.
@@ -2396,6 +2552,8 @@ No box or solid can show a liquid level at a height. 'Water is 20 cm deep, how m
 ### G144. Pyramid and prism pictures lack measures for surface area
 
 *Holds in part · occasional · 6-7 · found by: grades 6 and 7, pictures*
+
+**Since the audit (2026-12-07):** fixed. A pyramid on a base that is not square takes both slant heights, `slant = [5, "5.66"]` with `base = [8, 6]`, each drawn on its face and each held to the one the height makes. A prism is given by the three sides of its triangle, `triangle = [4, 5, 3]`, all written on it.
 
 Rectangular pyramid takes one slant; triangular prism is isosceles with no slanted-side label or right-triangle base.
 
@@ -2413,6 +2571,8 @@ Rectangular pyramid takes one slant; triangular prism is isosceles with no slant
 
 *Confirmed · rare · high school (IB Applications and Interpretation) · found by: critic, other curricula*
 
+**Since the audit (2026-12-07):** fixed. `cells = true` on a plane draws the cell about each of its points, up to 12: every place nearer that point than any other, worked out by the kit from the sites. `nearest(figure.points, [7, 4])[2]` is "B" for the example, and `voronoi(figure.points).vertices` gives where the cells meet, (5, 17/4), exactly.
+
 There is no picture that builds Voronoi cells from sites. The edges must be computed by hand and typed as plane segments (at most 12), which nothing checks against the sites.
 
 **Example:** Wells A(2,2), B(8,2) and C(5,8). Which well is nearest the house at (7,4)? Answer: B.
@@ -2425,9 +2585,13 @@ There is no picture that builds Voronoi cells from sites. The edges must be comp
 
 Bar graphs, line plots, circle graphs, box plots, pictographs and tables are drawn from their data, within fixed limits.
 
+**Now:** all 12 rows are closed, on 2026-12-07. `histogram`, `stem_leaf` and `gantt` are new pictures, and the table, the bar graph, the circle graph, the box plot, the line plot, the pictograph and the spinner take what they refused. Each entry below says what closed it.
+
 ### G91. Two distributions on one scale (parallel box plots, double dot plots, back-to-back)
 
 *Holds in part · most sheets on the topic · 6-12 · found by: grades 6 and 7, high-school data and probability, pictures*
+
+**Since the audit (2026-12-07):** fixed. `box_plot = [[2, 4, 7, 9, 12], [4, 5, 8, 11, 14]]` with `names = ["Class A", "Class B"]` draws two box plots over one number line, the first at the top, and up to four. `line_plot = [[1, 2, 2, 3], [2, 3, 3, 4, 5]]` with `names` draws two or three line plots, each over its own copy of the one scale. `stem_leaf = [[34, 41, 45], [38, 47, 47]]` with `names` is a back-to-back plot. A check reads each list from the picture: `const [a, b] = figure.box_plot; return (b[3] - b[1]) - (a[3] - a[1]);` is the example's. Beside as many lists as it has plots, each box plot is compared with its own list.
 
 A problem has one picture; box\_plot and line\_plot take one data set; a scene cannot hold them.
 
@@ -2445,6 +2609,8 @@ A problem has one picture; box\_plot and line\_plot take one data set; a scene c
 
 *Confirmed · common · 3-12 · found by: grades 3 to 5, grade 8 and high-school number, high-school data and probability, pictures*
 
+**Since the audit (2026-12-07):** fixed. A table has 2 to 13 rows of 2 to 13 cells, so a multiplication chart to 12 and the grid of two dice both fit with their names. `headers = "both"` names the rows and the columns, as a two-way table does. A table of more than 8 rows or 10 cells across is drawn with smaller cells, and in one more than 10 cells wide a cell holds up to 8 characters. The example's check counts the cells that are 8: `F(sums.filter((sum) => Number(sum) === 8).length, sums.length)` is 5/36.
+
 10×10 and 12×12 multiplication charts, the 7×7 two-dice grid, binomial tables and larger two-way tables are refused.
 
 **Example:** Two dice sum grid: P(sum 8) = 5/36.
@@ -2458,6 +2624,8 @@ A problem has one picture; box\_plot and line\_plot take one data set; a scene c
 ### G134. Dot plots of large or wide data sets (simulations)
 
 *Confirmed · common · 6-12 · found by: high-school data and probability, pictures*
+
+**Since the audit (2026-12-07):** fixed. A line plot takes up to 300 values and 40 over one number. A tall stack is drawn closer and its marks become dots, so 100 runs of a simulation are 100 dots. The scale has up to 60 steps, and past 24 it is drawn closer with a number at every second, fourth or fifth tick, so data from −5 to 5 in steps of 0.25 has a tick for each value. A value still sits on a tick.
 
 line\_plot: 40 values, 10 marks over a number, 24 ticks, values on ticks.
 
@@ -2473,6 +2641,8 @@ line\_plot: 40 values, 10 marks over a number, 24 ticks, values on ticks.
 
 *Confirmed · common · 6-12 · found by: high-school data and probability, pictures*
 
+**Since the audit (2026-12-07):** fixed. `box_plot = [30, 38, 45, 52, 60]` with `outliers = [10, 85]` draws the two as dots beyond the whiskers. The kit holds the picture to its own numbers: a value marked as an outlier is more than 1.5 times the width of the box beyond it, and a whisker ends within that reach. Beside the list the problem gives, the plot is compared with the list's quartiles, its outliers and where its whiskers then end, which `Data(list).whiskers()` finds for a check. A box plot whose median is not a value of the list no longer gets a `look` for showing a number the words do not state.
+
 Exactly five numbers; whiskers always to the extremes.
 
 **Example:** 12, 40, ..., 95: outliers 12 and 95.
@@ -2486,6 +2656,8 @@ Exactly five numbers; whiskers always to the extremes.
 ### G108. Bar and circle-graph values must be whole numbers 0-10,000 (decimals, cents, negatives, relative frequency, probability)
 
 *Holds in part · common · 3-12 · found by: grades 3 to 5, high-school data and probability, high-school finance, logic and discrete, pictures*
+
+**Since the audit (2026-12-07):** fixed. A bar stands for any number up to a billion, above 0 or below it: `["1", "3/8"]` on `step = "1/8"` is the example, a decimal is written in quotes, and a bar below 0 hangs from the line at 0 on a scale that runs below it. `unit = "$"` writes every number of the scale as money, `$1,000` or `$950.50`, and any other unit goes after the number (`"%"`, `"°C"`). A part of a circle graph is any number above 0, `["Rent", "62.5"]`, printed with its `unit`.
 
 Relative-frequency and probability histograms, money with cents or over 10,000, negative bars and parts like 62.5% are refused; scale steps are whole.
 
@@ -2503,6 +2675,8 @@ Relative-frequency and probability histograms, money with cents or over 10,000, 
 
 *Holds in part · common · 6-12 · found by: high-school data and probability, pictures*
 
+**Since the audit (2026-12-07):** fixed. `histogram = [3, 7, 12, 9, 4]` with `edges = [140, 145, 150, 155, 160, 165]` is a new picture: a bar over each class, the bars touching, and each edge named under the scale. It has 2 to 20 classes, and where the names of the edges would run together every second, fourth or fifth is named. A count can be a share of the whole, in quotes. `""` leaves a bar for the student to draw, and the key draws it as tall as the answer: `histogram = [3, 7, "{}", 9, 4]`. A check reads `figure.histogram` and `figure.edges`.
+
 2-8 bars, bins labelled by name rather than edges.
 
 **After the attempt to disprove it:** bar\_graph allows only 2-8 bars named by category. A histogram with up to 13 bins (20 without dividers) and labelled edges can be drawn on a plane as a step outline from its counts, and checked from that outline with no look. It has no fill, and it has no student-draws-the-bar key.
@@ -2518,6 +2692,8 @@ Relative-frequency and probability histograms, money with cents or over 10,000, 
 ### G111. Stem-and-leaf plots
 
 *Holds in part · common · 4-12 · found by: grades 3 to 5, high-school data and probability, pictures*
+
+**Since the audit (2026-12-07):** fixed. `stem_leaf = [34, 41, 45, 52, 58, 58, 63]` is a new picture, built from the data: the kit sorts the values, sets the last digit of each beside what stands before it, leaves a stem with no leaves empty, and writes the key under the plot, `3 | 4 = 34`. `leaf = "0.1"` makes 3.4 the stem 3 and the leaf 4, and `leaf` can be 10, 100 or `"0.01"` too. Two lists with `names` stand back to back. A check reads the data as given: `Data(figure.stem_leaf).median()`. Up to 15 stems and 20 leaves to a stem on a side.
 
 No kind; a table stands in with ≤ 5 stems, no key line or back-to-back form; checks parse leaf strings.
 
@@ -2535,6 +2711,8 @@ No kind; a table stands in with ≤ 5 stems, no key line or back-to-back form; c
 
 *Holds in part · common · high school · found by: high-school data and probability, pictures*
 
+**Since the audit (2026-12-07):** fixed. `stacked = true` sets the numbers of a name one on another in one bar, two to four of them, each in its own tone with a `legend`, against a scale of counts. `share = true` draws every such bar as 100%, each part its share, on a scale of percent. Both stand upright or lie on their side with `flat`, for 2 to 8 names. The example's check reads the parts: `F(row[1], row[1] + row[2])`.
+
 Bars stand side by side only.
 
 **After the attempt to disprove it:** A horizontal 100% segmented bar for at most 3 groups can be drawn with strip and read by the check. What holds: no stacked bar\_graph (vertical, with a percent or count scale and a legend); no segmented bars for 4 or more groups; strip segments all share one tint, so categories are told apart only by the text inside each segment, which will not fit a narrow segment; and there are no stacked count bars against a scale.
@@ -2550,6 +2728,8 @@ Bars stand side by side only.
 ### G126. Gantt charts (bars that start after zero)
 
 *Holds in part · common · high school · found by: high-school finance, logic and discrete, pictures*
+
+**Since the audit (2026-12-07):** fixed. `gantt = [["Dig", 0, 3], ["Pour", 3, 5], ["Frame", 5, 12]]` is a new picture: a bar for each job from when it starts to when it ends, over a scale of time with its `unit`. Jobs given as `Schedule` takes them, `gantt = ["A 3", "B 2 A", "C 4 A", "D 5 B C"]`, are set out by the kit, each as soon as the jobs before it are done, and `critical = true` draws the jobs with no time to spare in a darker tone. The check reads the same jobs, `Schedule(figure.gantt).length()`, which is 12 for the example. Jobs in a ring, or one that waits on a job that is not there, are refused. Up to 12 jobs.
 
 Bars always start at 0.
 
@@ -2567,6 +2747,8 @@ Bars always start at 0.
 
 *Holds in part · common · 3 · found by: grades 3 to 5, pictures*
 
+**Since the audit (2026-12-07):** fixed. A count that is not a whole number of pictures is drawn with part of one: 7 at 2 each is three stars and the left half of a fourth, and a quarter and three quarters of a picture are drawn the same way. A count that is none of those, 5 at 3 each, is still refused.
+
 A count that is not a multiple of the key is refused.
 
 **After the attempt to disprove it:** The pictograph picture refuses a count that is not a multiple of each. A scaled pictograph with half a picture can still be drawn as a scene with a custom half-picture thing (a \[things.NAME\] path written by hand). But each picture is then placed by hand, and the kit does not draw them from the counts.
@@ -2582,6 +2764,8 @@ A count that is not a multiple of the key is refused.
 ### A02. Histograms with unequal class widths (frequency density)
 
 *Holds in part · occasional · high school (UK GCSE, IB) · found by: critic, other curricula*
+
+**Since the audit (2026-12-07):** fixed. `histogram = [30, 40, 25]` with `edges = [0, 10, 30, 35]` and `density = true` is the example: each bar is as wide as its class and as tall as its count for each unit of its width, 3, 2 and 5, so its area is its count. The bars are filled, the scale counts in any step, an axis name has 24 characters, and classes of unequal width are refused without `density`.
 
 Bars of a joined bar\_graph are always equal width, so a histogram whose classes differ in width cannot be drawn. G109 covers bin count and edge labels, not width.
 
@@ -2599,6 +2783,8 @@ Bars of a joined bar\_graph are always equal width, so a histogram whose classes
 
 *Holds in part · occasional · 6-12 · found by: high-school data and probability, pictures*
 
+**Since the audit (2026-12-07):** fixed. A spinner has 2 to 12 parts, so `spinner = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]` is the example's, and a check counts its parts. `sizes = [3, 2, 1]` makes the parts a half, a third and a sixth of the circle, still with the pin and with each part in its colour or holding its number. A part of less than a fortieth of the circle is refused as too thin to see.
+
 2-8 equal parts only.
 
 **After the attempt to disprove it:** Spinners and circle graphs are both capped at 8 parts, so a 0-9 digit spinner cannot be drawn. Unequal chances with a common denominator of 8 or less can be drawn by repeating equal parts. Truly unequal sectors only come from circle\_graph, which has no pin, places its names outside the circle and colours parts by position, not by name.
@@ -2613,11 +2799,15 @@ Bars of a joined bar\_graph are always equal width, so a histogram whose classes
 
 ## 8d. Pictures: diagrams of structure
 
-Sets, networks, trees, mappings and tiles have no picture of their own.
+Sets, networks, trees, mappings and tiles had no picture of their own.
+
+**Now:** all 8 rows are closed, on 2026-12-08. `network`, `venn`, `chips`, `algebra_tiles`, `tree`, `factor_tree`, `mapping`, `machine`, `circuit`, `number_pyramid` and `pascal` are new pictures, each set out by the kit from what its check reads, and `match` takes two columns of written things. Each entry below says what closed it.
 
 ### G93. Vertex-edge graphs and networks (weighted, directed, project networks)
 
 *Confirmed · most sheets on the topic · high school · found by: high-school finance, logic and discrete, pictures*
+
+**Since the audit (2026-12-08):** fixed. `network = ["AB 7", "AC 9", "AF 14", "BC 10", "BD 15", "CD 11", "CF 2", "DE 6", "EF 9"]` is a new picture, drawn from the same roads a check gives to `Network`: a circle for each place, a line for each road, and its length on it. The picture and the check read one list, so a length drawn is the length used. `arrows = true` makes each road one-way, `weights = false` leaves the lengths off, and `places` says where each place stands; left out, they stand round a circle. On the key `highlight = "tree"` draws the shortest tree heavy and `shortest = ["A", "E"]` the shortest way, both found by the page, and `highlight = ["AB", "CF"]` the roads it names. With `as = "jobs"` the list is the jobs of a project as `Schedule` takes them, drawn as a box for each job with its time and an arrow from each job it waits on, and `critical = true` marks the longest chain. A network has up to 12 places and 24 roads, or 12 jobs. A road or a place that a setting names and the network lacks, two roads between the same places, a road drawn through a third place, a tie for the shortest tree or way and jobs that wait on each other in a ring are refused. The example's check is `Network(figure.network).tree().weight`, 33 for these six towns.
 
 No picture of vertices and edges; scene parts by hand (3 per edge) are not tied to the edge list the check uses.
 
@@ -2635,6 +2825,8 @@ No picture of vertices and edges; scene parts by hand (3 per edge) are not tied 
 
 *Holds in part · most sheets on the topic · K-12 · found by: pre-K to grade 2, grades 3 to 5, grades 6 and 7, high-school data and probability, high-school finance, logic and discrete, pictures*
 
+**Since the audit (2026-12-08):** fixed. `venn = ["Soccer", "Basketball"]` with `inside = { A = 15, AB = 7, B = 11, none = "?" }` is a new picture: a circle for each of two or three sets in a box, the name of each by its circle (up to 16 characters, so "multiples of 4" fits), and what each part holds written in it, a number, a label or a list of up to 8 things. A check calls the sets A, B and C and reads the same numbers: `given.all - v.A - v.AB - v.B` is the example's 7, so a 14 drawn where 15 belongs changes the answer the check gives. `shade` shades the parts a statement names, `"A and not B"`, `"A and B"` (the lens alone), `"not (A or B)"`, `"(A or B) and not C"`, or the parts by name. A part or a set the diagram does not have is refused. A Carroll diagram is a `table` with `headers = "both"`, and the guide says so. Nothing adds up what the parts hold against a total: that is the check's work.
+
 No kind; circles, region counts and labels hand-placed in a scene, labels ≤ 12 characters, no region shading, membership tested with hand code.
 
 **After the attempt to disprove it:** There is no Venn kind. Circles and region numbers are placed by hand in a scene, scene labels are at most 12 characters, and a wrong region number in the picture goes unchecked. Shading by layering filled and white shapes can show A only, B only, A union B and the outside. A lens (the A and B overlap) alone cannot be shaded. Carroll diagrams are covered by table, and membership tests are a one-line range().filter().
@@ -2650,6 +2842,8 @@ No kind; circles, region counts and labels hand-placed in a scene, labels ≤ 12
 ### A06. Algebra tiles, integer chips and equation mats
 
 *Holds in part · common · 6-9 · found by: critic, other curricula*
+
+**Since the audit (2026-12-08):** fixed. `chips = [4, 2]` is a new picture, 4 positive chips over 2 negative ones, each in the colour of its sign with the sign on it, and `pairs = 2` rings two zero pairs, as the key does; the example's check reads `figure.chips[0] - figure.chips[1]`. `algebra_tiles = "x^2 - 3x + 4"` is a new picture too: the kit reads the expression and draws its squares, strips and units, each in the colour of its sign, so the tiles are the expression. A list sets each expression in a row; `as = "equation"` sets two on the sides of a mat; and `as = "product"` sets two factors along the edges of a rectangle with the tiles of their product inside, each tile the sign of the two it stands between, or with `inside = false` an empty rectangle to fill. There are up to 20 chips of a sign, and 4 squares, 10 strips and 20 units; an expression in two letters, of a higher degree or with a fraction in it is refused. The fills this entry found lost were restored with G171.
 
 There is no picture of sign-coloured manipulatives: x² tiles, x tiles, unit tiles, positive and negative chips, zero pairs. A hand scene approximates them, but nothing ties the tiles to the expression or the givens.
 
@@ -2667,6 +2861,8 @@ There is no picture of sign-coloured manipulatives: x² tiles, x tiles, unit til
 
 *Holds in part · common · 3-12 · found by: critic, by task*
 
+**Since the audit (2026-12-08):** fixed. `match = [["2(x + 3)", "x + x", "3/4"], ["2x", "0.75", "2x + 6"]]` with `as = "text"` sets two columns of numbers or expressions side by side, a dot by each, 2 to 8 on a side and up to 30 characters each, with a fraction stacked and math written in LaTeX drawn with its signs. The answer says which goes with which, `"3, 1, 2"`, and the key draws the lines from the checked answer. `pairing(figure.match)` is a new fact that works the pairing out from the printed things: it joins each on the left to the one on the right equal to it, as a number or as an expression, and refuses a thing with no match or with more than one, so the pairing is one to one. The guide shows it.
+
 match and pick take pictures (things, cards, frames, shapes, scenes) and refuse text. "Match each expression to an equivalent one" or "match each fraction to its decimal" cannot be laid out, so the columns live in the problem text and the answer is hand-joined text. This is the matching counterpart of G190 (multiple choice and select-all).
 
 **After the attempt to disprove it:** match and pick refuse text and math items, so there is no matching picture with lines joining math items. A table figure does lay out two columns of typeset math items with a blank column to answer in. For number items (fraction to decimal), the check can read the cells with F and work the pairing out from the printed values. What is missing: - a key that fills each blank, or draws the joining lines, from the checked answer: "{}" puts the whole answer in every cell; - room for more than 5 pairs of short items (6 rows of 30-character cells); - any mention of this layout in the guide.
@@ -2682,6 +2878,8 @@ match and pick take pictures (things, cards, frames, shapes, scenes) and refuse 
 ### G112. Tree diagrams (probability trees, factor trees, rooted and decision trees)
 
 *Holds in part · common · 6-12 · found by: grades 6 and 7, grade 8 and high-school number, high-school data and probability, high-school finance, logic and discrete, pictures*
+
+**Since the audit (2026-12-08):** fixed. `tree = [{ to = "R", p = "3/5", then = [...] }, { to = "B", p = "2/5", then = [...] }]` is a new picture: the kit sets out the branches, stage after stage, with where each leads and the chance on it, up to 4 stages and 16 ends, and a tree to count ways leaves the chances out. `Tree(figure.tree)` is a new fact that reads the same branches: `.chance("R", "R")` is 3/10, `.chance(function (path) { return path[0] !== path[1]; })` adds up the ways a rule picks, and `.leaves` counts the ends. Every branch is held to account, on the way the check uses or off it: the chances from one point add up to 1, and a tree where they do not is refused. `"?"` is a chance to find, and on the key `ends = true` writes the chance of each whole way through at its end. `factor_tree = 60` is a new picture as well, split down to its primes by the kit, each in a circle, with `split` for the first split and `blank = "ends"` or `"all"` for numbers to write in; `primes(figure.factor_tree)` checks it.
 
 No kind; scene lines and labels by hand; branch probabilities not tied to the problem.
 
@@ -2699,6 +2897,8 @@ No kind; scene lines and labels by hand; branch probabilities not tied to the pr
 
 *Holds in part · common · 7-12 · found by: grade 8 and high-school number, high-school functions and trigonometry, high-school finance, logic and discrete, pictures*
 
+**Since the audit (2026-12-08):** fixed. `mapping = [[1, 4], [2, 5], [1, 6]]` is a new picture: the inputs in one oval and the outputs in another, each written once, an arrow with its head for each pair, and `names` over the ovals, so one input with two outputs shows as two arrows from it. `Relation(figure.mapping)` is a new fact that reads the same pairs: `.function()`, `.oneToOne()`, `.domain()`, `.range()`. `machine = ["× 3", "+ 2"]` with `in = 4, out = "?"` is a new picture, a box for each rule with what goes in and what comes out, or several numbers one under another through a machine whose rule is asked for. `Machine(figure.machine)` runs the rules forwards with `.out(4)` and backwards with `.in(14)`, and takes a letter. A machine that shows a number coming out that its rules do not give is refused.
+
 No kind; match expects partner answers and draws cards; ovals and arrows hand-placed.
 
 **After the attempt to disprove it:** The diagram can be drawn and checked today as a hand-placed scene. What is missing is a kind that draws a mapping diagram or function machine from its pairs. Today every oval, number and arrow is placed by hand at coordinates. Tying the check to the picture needs a short nearest-label routine in the check, which a kind could own. match cannot show given arrows, arrowheads, or one input with two outputs.
@@ -2714,6 +2914,8 @@ No kind; match expects partner answers and draws cards; ovals and arrows hand-pl
 ### G127. Logic circuit diagrams
 
 *Holds in part · common · high school · found by: high-school finance, logic and discrete*
+
+**Since the audit (2026-12-08):** fixed. `circuit = "(p and q) nor r"` is a new picture, drawn from the statement a check gives to `Logic`: an input for each letter, a gate of the usual shape for each not, and, or, xor, nand and nor, and wires as the statement is put together, so the wiring cannot differ from what the check works out. `inputs = { p = 1, q = 0, r = 0 }` writes a value on each input, `out` is a box or a name where the circuit ends, and `names = true` writes each gate's name in it. `Logic` now reads `xor`, `nand` and `nor` and takes 1 and 0 as truth values, so the example's check is `Logic(figure.circuit).value(figure.inputs) ? 1 : 0`. A circuit that shows an output its gates do not give is refused, on the worksheet and on the key with the answer written in. A circuit has up to 8 inputs and 5 gates in a row, and none for if-then.
 
 No gate symbols or wiring.
 
@@ -2731,6 +2933,8 @@ No gate symbols or wiring.
 
 *Holds in part · occasional · 1-5 and high school · found by: critic, other curricula*
 
+**Since the audit (2026-12-08):** fixed. `number_pyramid = [["?"], ["", ""], [3, 5, 4]]` is a new picture: rows of bricks from the top down, each set half a brick in from the row under it, 2 to 6 rows. `bricks(figure.number_pyramid)` is a new fact that works out every brick from the ones given, wherever they stand, and refuses bricks that leave more than one pyramid or that none has; the example's check is `bricks(figure.number_pyramid)[0][0]`, 17. On the key `solved = true` writes every brick in, so none is typed by hand; a brick that holds the answer (`"{}"`) is read as the answer; and bricks a key does type in are held to the pyramid: 9 and 8 where 8 and 9 belong is refused. `pascal = 6` draws six rows of Pascal's triangle, up to 13, with numbers left out by `blank = [[5, 2]]` or tinted by `highlight`, and a check reads one with `choose(5, 2)`.
+
 No picture stacks numbers in offset bricks. A table with blank cells is the only stand-in, and it is capped at 6 rows by 10 cells. The key's bricks are typed by hand.
 
 **After the attempt to disprove it:** There is no number-pyramid or Pascal picture, but a hand scene of rectangles and labels draws both, and a check can read the bottom row from the figure while the key draws the asked brick with '{}'. Missing: the layout is placed by hand, the 40-part cap limits size (pyramid at most 5 rows with bricks), and the key's intermediate bricks are typed by hand and unchecked.
@@ -2747,11 +2951,15 @@ No picture stacks numbers in offset bricks. A table with blank cells is the only
 
 ## 8e. Pictures: number and measurement models for the younger grades
 
-The young sheets draw a good deal. These are the models, tools and limits they stop at.
+The young sheets drew a good deal. These were the models, tools and limits they stopped at.
+
+**Now:** all 21 rows are closed, on 2026-12-08. Number lines take times, units, `upright`, `blank`, `double` and 12 points with names that never collide; clocks are digital or tell a.m. from p.m.; coins have no value on them with `values = false` and come in three moneys; rulers print at their true size and lay a real thing along them; `span`, `fraction_wall`, `area_model`, `thermometer`, `beaker`, `dial`, `balance`, `calendar`, `dice`, `domino`, `fingers`, `beads`, `cube_train`, `trace` and `growing` are new pictures; and `weekday` and a time's `.as` are new facts. Each row says what changed.
 
 ### G98. Measuring length: nothing life-size, units laid end to end placed by hand
 
 *Holds in part · most sheets on the topic · PK-2 · found by: pre-K to grade 2*
+
+**Since the audit (2026-12-08):** fixed. `ruler = 6, marks = "1/8", life_size = "in"` prints the ruler at its true size, an inch to the inch, and `life_size = "cm"` in centimetres: the drawing's width is set from the real length and a young sheet does not enlarge it, so a student can lay a real thing on it or check it with a real ruler (up to 6 in or 15 cm, printed at 100%). `as = "crayon"` lays a thing by name along the ruler's edge as long as `measure` says, so the picture of a real thing is tied to its length; a thing that is long and thin stays thin. `span = 5, of = "crayon", with = "cube"` is a new picture: a thing so many units long, and that many units under it, touching, from one end to the other, so the count is the length and a check reads `figure.span`. A crayon and a paper clip are new things to draw, to measure and to measure with.
 
 Rulers and objects are not to scale; N cubes under an object are a hand scene not tied to its length.
 
@@ -2769,6 +2977,8 @@ Rulers and objects are not to scale; N cubes under an object are a hand scene no
 
 *Holds in part · most sheets on the topic · 1-2 · found by: pre-K to grade 2, grades 3 to 5*
 
+**Since the audit (2026-12-08):** fixed. Coins are drawn in proportion to the real ones and in their metal: a penny in copper, a dollar coin in gold, a dime and a quarter with milled edges. `values = false` leaves the value off each coin, so naming a coin by its look is the task and nothing gives it away. The half dollar and the dollar coin are coins, and `currency = "euro"` or `"pound"` takes that money's coins, from 1c to €2 and 1p to £2, with the seven sides of a 20p and a 50p and the two metals of a €1 and a £1, and its notes. `coin("50c")` and `coin("£2")` are what each is worth, so a check adds up any picture of coins.
+
 Each coin is a disc labelled 5¢, so identifying coins by look gives the answer away; no half-dollar, dollar coin or other countries.
 
 **After the attempt to disprove it:** The built-in money picture works as claimed. Each coin is a disc with its value written on it (1¢, 10¢, 5¢). Only penny, nickel, dime and quarter are allowed, so a half dollar, a dollar coin or a pound is refused. But coins that show no value can be drawn as the pack's own things (the guide's "A thing of your own"), at their true relative sizes and in any currency. These can be pick or match items, and the check reads which item is which from the picture, so naming a coin by its look is checked. What still holds: a coin of the pack's own cannot go in money. Adding up a set of coins needs a name-to-value table with known() in the check, and so does the built-in money picture. The coin artwork is the assistant's own drawing.
@@ -2785,6 +2995,8 @@ Each coin is a disc labelled 5¢, so identifying coins by look gives the answer 
 
 *Confirmed · common · PK-7 · found by: pre-K to grade 2, grades 3 to 5, grades 6 and 7, pictures*
 
+**Since the audit (2026-12-08):** fixed. `upright = true` stands a number line on end, its numbers going up the page at its left and its points, hops and names at its right, as a thermometer or sea level is read; shade runs along it.
+
 A number line cannot stand upright (thermometer, sea level).
 
 **Example:** Sea level 0, diver at -12: plot on a vertical line.
@@ -2798,6 +3010,8 @@ A number line cannot stand upright (thermometer, sea level).
 ### G104. Time pictures beyond a 12-hour analog face (digital, 24-hour, a.m./p.m., time number line, time as a choice)
 
 *Holds in part · common · 1-4 · found by: pre-K to grade 2, grades 3 to 5, pictures*
+
+**Since the audit (2026-12-08):** fixed. A clock takes `"7:15 p.m."`, written under the face, and `"15:40"`, a 24-hour time, whose hands stand where they would for 3:40; `as = "digital"` shows the time on a display, with a.m. or p.m. beside it, and `""` is an empty one to write in. A number line runs from one time to another, `line = ["9:45", "11:20"]`, counting in minutes, a tick every 5 unless `step` says, and writes each tick as a time; a line through noon runs on past 12 on a 12-hour clock, and a line whose end is 0, past 12 or written with a leading 0 is a 24-hour one. Points, hops and shade take times. A clock is a thing to pick or to match, and so is a time written out, `{ label = "3:00" }`. `Time("7:15 p.m.").as("24")` writes 19:15, and `.as("12")` the other way.
 
 No digital clock; clock takes 'h:mm' only; a time cannot be a pick or match item; a number line cannot be labelled with times.
 
@@ -2815,6 +3029,8 @@ No digital clock; clock takes 'h:mm' only; a time cannot be a pick or match item
 
 *Holds in part · common · PK-7 · found by: pre-K to grade 2, grades 3 to 5, pictures*
 
+**Since the audit (2026-12-08):** fixed. `thermometer`, `beaker` (a measuring jug) and `dial` are new pictures of a tool that is read: each has a `scale` from one number to another, a number every `step` and smaller marks cutting each step into `marks` parts, its reading drawn as the liquid's height or the needle's place, and `""` for one with no reading to draw. `as = "scale"` makes the dial a weighing scale with a pan on top. `balance` is a new picture of two pans, what lies in each (things by name, or weights with words on them, "x" or "5 kg") and the side that goes down, `tilt`. A check reads the reading, `figure.thermometer`, and the tilt.
+
 No kind for these; a balance is hand lines with a hand tilt.
 
 **After the attempt to disprove it:** There is no kind for a thermometer, a beaker or measuring jug, or a dial scale. These can only be hand scenes whose check turns coordinates back into a reading. A balance comparison and a hanger equation can be drawn as short scenes whose check reads the tilt or counts the things, so those two are covered.
@@ -2830,6 +3046,8 @@ No kind for these; a balance is hand lines with a hand tilt.
 ### G107. Double number lines and number lines labelled with money
 
 *Holds in part · common · 2-7 · found by: grades 6 and 7, pictures*
+
+**Since the audit (2026-12-08):** fixed. `double = [0, 5]` draws a second scale under the line along the same ticks, with `double_labels` (a list, or "all"), `double_blank` for its boxes, `double_unit` and `names` for the two scales at the left. `unit = "$"` writes every number as money and `"%"`, `"°C"` or another short unit after each number.
 
 One line per picture, no line inside a scene, ticks plain numbers only.
 
@@ -2847,6 +3065,8 @@ One line per picture, no line inside a scene, ticks plain numbers only.
 
 *Holds in part · common · 1-3 · found by: pre-K to grade 2, grades 3 to 5, pictures*
 
+**Since the audit (2026-12-08):** fixed. `shaded` takes `as = "grid"`, rows and columns, with `across` for how many columns (fourths as 2 by 2, or 12 parts as 4 by 3), and a shape of equal sides, `"triangle"`, `"square"`, `"pentagon"`, `"hexagon"` or `"octagon"`, cut from its middle to its corners and the middles of its sides, so a square in halves is cut corner to corner. `unequal = true` cuts any of them into parts that are not equal, a non-example a check reads from `figure.unequal`.
+
 shaded draws equal strips or slices up to 24 parts; 2×2 grids, diagonal halves, parts of other shapes and unequal cuts need hand scenes and hand geometry.
 
 **After the attempt to disprove it:** Equal parts in other arrangements, and unequal non-examples, can be drawn with plain scene polygons and simple coordinates, and the check can work out from the picture which ones are equal. What holds: no kind cuts a shape into equal parts in another arrangement from a fraction. Each piece is a hand-placed polygon, and the check carries a shoelace area routine the kit could own. Curved unequal parts (a circle cut unequally) need polygons of up to 12 corners or a hand-drawn custom thing. shaded stops at 24 parts.
@@ -2862,6 +3082,8 @@ shaded draws equal strips or slices up to 24 parts; 2×2 grids, diagonal halves,
 ### G119. Hundredths grids (10 × 10) for decimals and percents
 
 *Holds in part · common · 4-7 · found by: grades 3 to 5, grades 6 and 7, pictures*
+
+**Since the audit (2026-12-08):** fixed. `shaded = "0.37"` and `shaded = "37%"` are hundredths, 37 of 100 small squares on a grid, filled a column of ten at a time, and `"0.7"` is tenths; a decimal past 1 runs on into a second grid. A grid takes up to 100 parts. `F(figure.shaded)` is the amount, whichever way it is written.
 
 shaded allows 24 parts; objects 20; only a number\_chart trick with 100 typed missing numbers fakes a grid.
 
@@ -2879,6 +3101,8 @@ shaded allows 24 parts; objects 20; only a number\_chart trick with 100 typed mi
 
 *Holds in part · common · 3-12 · found by: grades 3 to 5, pictures*
 
+**Since the audit (2026-12-08):** fixed. `area_model = [23, 14]` is a new picture: the kit takes each side apart, a whole number and a decimal by their places, a mixed number into its whole and its fraction, an expression into its terms, or a list of parts as given, and draws a column and a row for each part with every product in its cell, worked out by the kit; the worksheet leaves the cells empty unless `products = true`, and the key shows them, so no partial product is typed by hand. Two fractions, `["2/3", "1/4"]`, are a square cut both ways, one shaded and one hatched, and the key rings the part they share. `as = "lattice"` is the lattice of two whole numbers, with each cell's tens over its ones on the key and the product down the left and along the bottom. Up to 4 parts a side.
+
 shape takes 4 dashed lines and no inner labels or shading; shaded cuts one way; hand scenes with typed partial products.
 
 **After the attempt to disprove it:** Area models can be drawn: with shape for whole-number models with part labels (two dividers), or with a scene for inner labels and fills in several colours, not one. A check can also verify partial products shown on the worksheet. What holds: there is no area-model kind, and inner cells and labels are placed by hand. The key cannot fill the cells with checked partial products: "{}" carries only the one answer, so partial products typed into a key picture are never checked, and a wrong one passes. Lattice multiplication also needs hand-placed lines and digits.
@@ -2894,6 +3118,8 @@ shape takes 4 dashed lines and no inner labels or shading; shaded cuts one way; 
 ### G124. Tracing numerals and shapes
 
 *Holds in part · common · PK-K · found by: pre-K to grade 2, pictures*
+
+**Since the audit (2026-12-08):** fixed. `trace = 3` is a new picture: a numeral in dots to go over with a pencil, a dot where the pencil starts, on a line to write on, `times` over (up to 8). Each digit is one stroke drawn the way it is written. Any other character, `trace = "A"`, is its outline in dots. A young sheet adds no box to write in, since the child writes on the picture.
 
 No dotted numeral or shape to trace.
 
@@ -2911,6 +3137,8 @@ No dotted numeral or shape to trace.
 
 *Confirmed · occasional · 7-8 · found by: grade 8 and high-school number*
 
+**Since the audit (2026-12-08):** fixed. Names over dots that would run into one another are set out in a row over the middle of their dots, a little higher, with a thin line from each name to its dot; a cluster that then reaches its neighbour joins it. Where every tick has a number, the line is as long as its numbers need, and on a line too short for them they thin out to every second, fifth or tenth tick, with the two ends kept.
+
 Names do not stagger; π, √10 and 2√2 overlap.
 
 **Example:** Order 2√2, π, √10.
@@ -2924,6 +3152,8 @@ Names do not stagger; π, √10 and 2√2 overlap.
 ### A20. Fraction walls: more than four fraction bars on one picture
 
 *Holds in part · occasional · 3-4 · found by: critic, by task*
+
+**Since the audit (2026-12-08):** fixed. `fraction_wall = [1, 2, 3, 4, 6, 8, 12]` is a new picture: one whole in each row, every row the same length, cut into that many equal parts, each with its name in it (or only the first with `labels = "first"`, or none). `shade = ["1/6", "3/8"]` shades so many parts of a row. Up to 12 rows of up to 16 parts.
 
 shaded takes one fraction or a list of up to four. A fraction wall (one whole, then halves, thirds and so on to twelfths), or five or more fractions compared on wholes of one size, is refused. No label goes inside a part.
 
@@ -2941,6 +3171,8 @@ shaded takes one fraction or a list of up to four. A fraction wall (one whole, t
 
 *Holds in part · occasional · 6-7 · found by: grades 6 and 7, pictures*
 
+**Since the audit (2026-12-08):** fixed. A number line takes up to 12 points.
+
 Ordering 7+ rationals on one line is refused.
 
 **After the attempt to disprove it:** Dots, named or not, are capped at 6 per number line. Seven or more values can still go on one line as unnamed X marks with \`line\_plot\`, up to 40 values. Every value must sit on a tick, the scale allows at most 24 ticks, and every tick is numbered. So named points, values between ticks (such as 0.6 on a quarter scale) and finer scales cannot be shown.
@@ -2957,6 +3189,8 @@ Ordering 7+ rationals on one line is refused.
 
 *Holds in part · occasional · K-2 · found by: pre-K to grade 2, pictures*
 
+**Since the audit (2026-12-08):** fixed. `calendar = "2027-03"` is a new picture: the kit works out the day of the week of the month's first day and sets the weeks out, six rows where a month needs them, with the month and the days named in the sheet's language; `marked` rings days, `start = "monday"` begins the week on Monday, and `calendar = [30, "wednesday"]` is any month of so many days. `weekday(figure.calendar, 12)` is a new fact that gives the day of the week of a day of it, and `weekday("2027-03-12")` of a date.
+
 A month needs 7 rows; weekday lookup is hand code and cells reach the check as text.
 
 **After the attempt to disprove it:** Only months that need 6 week rows are refused (about a quarter of months), because a header plus 6 rows is 7 rows and the table allows 6. A 5-week month with a weekday header draws, and the weekday lookup is a one-line check with no 'look' warning. Cells arrive as strings, so a lookup must compare with String(given.date); comparing with the number fails visibly instead of passing wrong.
@@ -2970,6 +3204,8 @@ A month needs 7 rows; weekday lookup is hand code and cells reach the check as t
 ### G147. An empty group (zero objects)
 
 *Holds in part · occasional · K · found by: pre-K to grade 2*
+
+**Since the audit (2026-12-08):** fixed. `objects` takes 0, alone or in a list: every group then lies on a plate, and the empty group is an empty plate.
 
 objects runs 1-20.
 
@@ -2987,6 +3223,8 @@ objects runs 1-20.
 
 *Holds in part · occasional · PK-2 · found by: pre-K to grade 2*
 
+**Since the audit (2026-12-08):** fixed. A `path` takes `from` and `step`: it counts on or back from any number, by ones, fives or any whole step, and on a key the numbers left `missing` are written in, so a sequence with two blanks has a right key. A young sheet adds no box to write in where the child writes on the path or on a number line's boxes. A `pattern` can be numbers, written as numerals, with "?" for those to write.
+
 path from 1 only, number\_chart upward only, pattern takes things only.
 
 **After the attempt to disprove it:** Counting back, skip counting and numeral patterns can be drawn and worked out as a strip of equal boxes. The gap is narrower: (1) on a young sheet, a sequence with two or more blanks can't get a correct key picture. "{}" puts the whole answer in every blank, and numbers typed by hand into key\_figure pass unchecked. (2) The young sheet also adds a one-numeral write box to such a problem. (3) number\_chart, path and pattern themselves count up only, or take things only.
@@ -3002,6 +3240,8 @@ path from 1 only, number\_chart upward only, pattern takes things only.
 ### G149. Dot dice, dominoes, fingers, bead strings, cube trains
 
 *Holds in part · occasional · PK-1 · found by: pre-K to grade 2*
+
+**Since the audit (2026-12-08):** fixed. `dice`, `domino`, `fingers`, `beads` and `cube_train` are new pictures, each drawn from its numbers, so a check counts the dots, fingers, beads and cubes from the figure: dice of 1 to 6, dominoes of 0 to 9 a half, fingers 0 to 10 on one or two hands, a string of beads that changes colour every five, and cubes snapped together in a colour for each group, or standing as a tower. Dots print solid.
 
 No kinds; hand scenes with dots that print hollow.
 
@@ -3019,6 +3259,8 @@ No kinds; hand scenes with dots that print hollow.
 
 *Holds in part · occasional · PK-2 · found by: pre-K to grade 2*
 
+**Since the audit (2026-12-08):** fixed. A `shape` takes `open = true`, its last corner not joined back to its first, and `curved = true`, its sides curves through its corners; together they make an open curve. A check reads `figure.open` and `figure.curved` to sort them.
+
 shape is always closed and straight; others are hand scene lines and arcs.
 
 **After the attempt to disprove it:** shape is closed and straight only, and there is no kind for open figures. Closed or open and curved or straight figures can still be drawn and sorted with small scenes in a pick: polygon or circle for closed; an arc without rays for an open curve; an arc with rays for a closed curved-and-straight shape, such as a semicircle. The check reads closure from the item kinds in one line. Only an open figure made of straight lines needs the check to carry its own endpoint test, or else it trusts the drawing.
@@ -3034,6 +3276,8 @@ shape is always closed and straight; others are hand scene lines and arcs.
 ### G151. Young pictures that cannot be choices or matched (number lines, rulers, pyramids, boxes, words)
 
 *Holds in part · occasional · PK-2 · found by: pre-K to grade 2*
+
+**Since the audit (2026-12-08):** fixed. Something written is a thing to pick or to match, `{ label = "three" }`, up to 16 characters, and so is a box, `{ box = [4, 3, 2] }`. Number lines, rulers, pyramids and every other picture already stood among things to pick or to match, drawn small enough for two side by side.
 
 pick and match take only objects, frames, cards, blocks, tally, clock, money, shaded, shape and scene.
 
@@ -3051,6 +3295,8 @@ pick and match take only objects, frames, cards, blocks, tally, clock, money, sh
 
 *Holds in part · occasional · 3-5 · found by: grades 3 to 5*
 
+**Since the audit (2026-12-08):** fixed. `growing = [[1], [1, 3, 1], [1, 1, 5, 1, 1], "?"]` is a new picture: each figure of a pattern that grows is its columns of square tiles, standing on one line or, with `align = "middle"`, about its middle, its number under it, and "?" for room to draw the next. The numbers draw the tiles, so a check reads how many tiles each figure has, `sum(figure.growing[2])`, and works the next out from them.
+
 Each tile is a hand scene polygon (≤ 40); nothing ties it to the rule.
 
 **After the attempt to disprove it:** There is no growing-pattern kind, and every figure's tiles are placed by hand. But tile counts can be tied to the drawing: grid shapes in a scene (area by a one-line shoelace in the check) or objects in a scene (rows, arrays, staircases), and the check works out the next term from them. Limits remain: a shape has at most 12 corners and must be connected; objects tiles have gaps and print hollow; nothing checks that the later figures follow the same rule unless the check tests every difference.
@@ -3066,6 +3312,8 @@ Each tile is a hand scene polygon (≤ 40); nothing ties it to the rule.
 ### G153. Other picture caps (ten frames 20, tally 30, coins 12, rulers 20 units without 1/16, strips 3 rows, scenes 40 parts)
 
 *Holds in part · occasional · K-8 · found by: pictures*
+
+**Since the audit (2026-12-08):** fixed. A tally reaches 60 and a tally chart's row 60; a strip has up to 6 rows; a scene up to 80 parts; a ruler up to 30 units and 320 marks, with sixteenths. Ten frames, coins and tallies past these were already drawn several to a scene.
 
 Fixed caps below what ordinary problems need.
 
@@ -3123,6 +3371,8 @@ Labels get commas, are re-read as numbers and throw; validator, checker and buil
 
 *Confirmed · common · PK-7 · found by: critic, last pass*
 
+**Since the audit (2026-12-08):** fixed. Where a picture has two or more colours that a pack names, each colour carries a texture as well, drawn in fine ink over the colour: lines one way for red, dots for blue, lines across for green, upright lines for orange, crossed lines for purple, rings for pink and a grid for brown; yellow, gray, black and white differ in how light they are. It takes in the parts of a spinner, things by colour wherever they stand (to count, to pick, in a pattern, in a scene) and shapes and regions filled with a colour. On a grey copy each colour then reads apart, and on a colour copy the colour still shows under it. A colour a thing has of itself, an apple's red, is not textured, and nor is a picture of one colour. `in_colour = true`, a line at the top of a pack, leaves the textures off a sheet that is copied in colour. Bars of a graph and other pictures that tell series apart by tone are not in this row and are unchanged.
+
 Spinner parts and objects named by colour carry no letter, pattern or label. The kit's red, blue, purple and brown are nearly the same grey, so on the usual school photocopier a colour question cannot be answered. This holds even once the G171 fill bug is fixed.
 
 **After the attempt to disprove it:** Holds as stated. One workaround is accepted: a spinner or objects can pair each colour with a different shape, for example spinner = \["red circle", "blue star", "red circle", "green square"\]. The validator passes it and a check can read the colour word. The shapes then tell the parts apart on a grey copy, but the colour itself is still never labelled. Today circle and square things also print hollow because of the L01 rule (computed fill=none), and only the polygon 'blue star' fills.
@@ -3138,6 +3388,8 @@ Spinner parts and objects named by colour carry no letter, pattern or label. The
 ## 9. The text, the picture and the check are not tied to one another
 
 A check proves that some code gives the stated answer. Nothing compares what the code works out with what the text asks, what the picture shows, or what the second language says.
+
+**Now:** ten of the eleven rows are closed, on 2026-12-07, and G170 is narrowed: no program can decide whether a check answers the question the words ask. What each fix does, and what it does not reach, is under its gap below.
 
 ### G164. Key pictures with several values, or answers shown by position or shape, are typed by hand and not compared with the answer
 
@@ -3155,6 +3407,8 @@ Only a key\_figure differing from the sheet in one number is tied to the answer;
 
 **Benchmarks:** MA.1.DP.1.1, MA.2.GR.1.3, MA.5.GR.4.1, MA.6.AR.1.2, MA.6.AR.3.3, MA.8.AR.3.4, MA.912.AR.2.6, MA.912.GR.2.4, MA.912.DP.3.1, MA.912.F.2.5, MA.912.FL.2.6, MA.912.C.3.2
 
+**Since the audit (2026-12-07):** fixed where the answer has a shape the kit can set beside a picture. What `key_figure` adds is compared with the answer the check gives, and a key that shows another is refused: a ray or a stretch shaded on a number line is the inequality, with its end, its direction and whether the end is open (the audit's closed dot at 3 going left for x > 3 prints `key_figure shades x ≤ 3, and the answer is x > 3`); a point plotted on a plane is the point, and each line drawn there passes through it; where the answer is several points, as the corners of a reflected triangle are, the points the key plots and the ends of the segments that join them are those; a line through two points and a curve from its numbers are the equation or the polynomial; a box plot is the five numbers of the list the problem gives, with its quartiles found either way a book finds them. A list answer written into the blanks of a table or another picture has to be in its order: 5, 3, 7 for 3, 5, 7 gets a `look` that names `{answer.1}`, `{answer.2}`. The rest of a key's picture is read as part 10 left it: every number it adds or changes is the answer, a kept value, a given or a stated number, or it gets a `look`. What is left: the ties are for a problem with one answer, not for the parts of a problem; a histogram's bars, a line of symmetry and Riemann rectangles are numbers read that way and not shapes compared; and a value the check kept still cannot be written where the key's picture takes a number, a bar's height or a point, which is G195. Until then such a number is typed, and the `look` of part 10 is what stands behind it.
+
 ### G166. A picture's numbers, labels and marks are not tied to the text, the givens, the check or the drawing
 
 *Confirmed · most sheets on the topic · K-12 · found by: grades 3 to 5, grades 6 and 7, grade 8 and high-school number, high-school algebra, high-school geometry, high-school calculus, pictures, wrong answers that pass*
@@ -3168,6 +3422,8 @@ Side, angle, strip and probability labels are free text; drawn bars, curves and 
 **Today:** Have the check read the figure, or proofread.
 
 **Benchmarks:** MA.3.GR.2.3, MA.4.GR.1.3, MA.6.GR.2.2, MA.7.GR.1.5, MA.8.GR.1.1, MA.912.GR.1.3, MA.912.GR.6.2, MA.912.AR.3.7, MA.3.DP.1.2, MA.6.DP.1.3, MA.912.LT.5.5
+
+**Since the audit (2026-12-07):** fixed, but for how true to scale a drawing is. A picture that shows numbers the words do not state, while the words state numbers the picture does not show, has to be read by a check (`figure`) or have one of its numbers used by one; otherwise it gets a `look` that names both sets, 6 in the picture and 8 in the words for the audit's rectangle. A label written from a given, `"{given.long} cm"`, cannot differ. A picture that shows every number of the words and more, as a ratio table does, is left alone. What a picture says of itself is checked and refused where it does not hold: the labels of a strip's parts add up to its total (12 + 18 under 35), three numbers on a triangle's sides can be a triangle's (3, 4, 10 cannot), and a right-angle mark in a scene stands where two sides meet at 90°. An angle labelled 45° and drawn at 35° gets a `look`, and so does a curve or a line drawn beside a graph the words print when it is a sign or a number away from it (x² + 2x − 3 beside a printed x² − 2x − 3). The corners of a shape drawn off a grid no longer count as numbers the problem states. Not compared: whether a side labelled 8 is drawn twice as long as one labelled 4, the heights of bars against words that describe them, and an angle label in a scene that also draws a polygon, where the arc cannot be told from the corner it marks.
 
 ### G167. Expressions and equations printed in the problem are not tied to the one the check uses
 
@@ -3183,6 +3439,8 @@ given holds plain numbers; P cannot read text; the LaTeX the student reads and t
 
 **Benchmarks:** MA.6.AR.1.3, MA.7.AR.2.2, MA.912.AR.1.7, MA.912.AR.3.1, MA.912.C.2.4, MA.912.LT.4.5
 
+**Since the audit (2026-12-07):** fixed. An expression can be a given: `e = "3(2x - 4) + 5x"` under `[problem.given]`, `\({given.e}\)` in the text and `P(given.e)` in the check, so the two cannot differ. `P` reads what a problem prints: a product with no sign, brackets, a power, a fraction, one polynomial over another, several letters. Inside math such a given is set as the expression it is, with its brackets as typed. A statement of logic is given the same way, `s = "(p and q) -> p"`, and read with `Logic(given.s)`. For a check that still types its own: an expression typed whole, `P("3(2x + 4) + 5x")`, is the answer written down and is refused, with the given named as the way out; one built from numbers, `P(1, 5, 6)`, is compared with the math the text prints, and where it is a sign or one number away from an expression printed there it gets a `look` (the audit's x² + 5x + 6 beside a printed x² − 5x + 6); a statement of logic typed in a check that is not the one printed gets a `look` too. Limits: only math inside `\( ... \)` is read; "near" means the same degree and letter with one coefficient or its sign changed, so an expression that differs in two places is taken for another expression built on the way; a given holds 40 characters and no backslash, so a long expression or one with `\frac` is still typed in both places.
+
 ### G170. A check that works out a different problem from its text
 
 *Confirmed · most sheets on the topic · K-12 · found by: wrong answers that pass*
@@ -3195,6 +3453,10 @@ Any operation on the stated numbers confirms; nothing compares what is computed 
 
 **Today:** Truly independent cross\_check, not enforced.
 
+**Since 2026-12-08:** fixed where the words name the operation. Where the words of a problem of two numbers name what to do with them, the check's answer is set beside their sum, difference, product and quotient, and an answer that comes from another operation than the one named is a `look` that names both and gives the right result. The words read are "3 rows of 4", "each" with "in all", "times as many", "how many more", "how much longer", "left", "shared equally", "in each", "teams of 4" with "how many teams", "how many times", and the area or the perimeter of a figure of two measures, in English and in Spanish; a plan's quick check is read the same way. The audit's example, `return given.rows + given.seats;` for 3 rows of 4 seats, is sent back: `The en words ask for a product ("3 rows of 4"), and the check's answer, 7, is the sum of 3 and 4. Their product is 12.` So is the guide's, a perimeter worked out where the words ask for the area of a rectangle 6 by 4. Read on 426 problems in the repo's packs, it reads an operation in 29 and sends none back, since their checks are right, and a right check of other phrasings ("if each box holds 6", "gives 3 to each friend", "$8 per hour") is left alone. What words alone cannot say is still the writer's: a problem of several steps, or one whose words name no operation. The second way of working, required on a challenge problem, stands behind those.
+
+**Since the audit (2026-12-07):** narrowed, not closed. No program can decide whether a check answers the question the words ask: `return given.rows + given.seats;` reads every given, works its answer out and matches the stated 7. What this part and part 10 added catches the slips that leave a trace: a given the check never reads (G184), a picture it ignores or contradicts (G166), an expression typed apart from the printed one (G167), a unit that is not the one asked for (G186), a second language that states other numbers (G185), a second way that is the first again and a trap that gives the same answer (G169). A check that reads everything and does the wrong operation leaves none. The guide now says so under "Rules only you can keep": read the question, then read what the check returns. This is the line the kit draws on purpose: code gives the answer of the computation, and the writer chooses the computation.
+
 ### G162. Benchmarks, grade, level and form are not compared with the problems
 
 *Confirmed · common · PK-12 · found by: wrong answers that pass*
@@ -3206,6 +3468,8 @@ A code need only exist; standard text prints as typed.
 **The run:** 'The pack is well formed', 'ok p1'.
 
 **Today:** None.
+
+**Since the audit (2026-12-07):** fixed for the grade. A pack or a lesson plan that states a grade has to cite at least one Florida benchmark of that grade: `grade = 3` with only `MA.912.T.1.1` is refused, with the grade of each benchmark named. Benchmarks of two grades may stand together, as a skill and the one it builds on do; pre-K and a pack with no grade are left alone. Whether a problem is the work its benchmark, its level or its form names is not something code can say, so `pack_file.py` prints each benchmark in short when the pack is well formed, to be read against the problems, and the guide lists it among the rules only the writer can keep.
 
 ### G181. Numbers in a number bond, table or strip label reach the check as text
 
@@ -3223,6 +3487,8 @@ The validator turns cells, bond numbers and labels into strings; adding two join
 
 **Benchmarks:** MA.K.NSO.3.1, MA.1.AR.1.2, MA.1.NSO.2.1, MA.2.DP.1.2, MA.5.AR.3.2, MA.6.AR.3.3
 
+**Since the audit (2026-12-07):** fixed. A check is run twice where it reads its picture and the picture writes plain numbers as text: once as the pack has them, and once with those read as numbers. Where the two runs give different results the check is refused, and told why: `figure.bond[1] + figure.bond[2]` gives 53 with text and 8 with numbers, so it has to say which is meant, `Number(figure.bond[1])` or `F(figure.bond[1])`. The stated answer does not matter: 53 is refused as 8 is. A cell handed back as it is, a cell compared with text to find a row, and a blank looked for give one result either way and pass. The guide documents it.
+
 ### G184. A given or picture the check never reads
 
 *Confirmed · common · 3-12 · found by: wrong answers that pass*
@@ -3237,6 +3503,8 @@ Givens must be printed but need not be used.
 
 **Benchmarks:** MA.6.AR.3.4, MA.7.AR.3.1
 
+**Since the audit (2026-12-07):** fixed. A given that no `check` or `cross_check` reads, by its name, whole, through the picture it is printed in, or as its number written out, gets a `look`: the audit's tax that the check ignores prints `The problem gives tax, and no check reads it`. A number that is there to be left out, as in a problem that asks which number is not needed, is marked in the check, `extra(given.tax);`, and then nothing is said. A word the problem gives is not a number to work from. For a problem with parts, a given read by any part is read. A picture the check ignores is G166.
+
 ### G185. Second-language text is not compared with the first
 
 *Confirmed · common · PK-12 · found by: wrong answers that pass*
@@ -3248,6 +3516,8 @@ Numbers, roles of givens, number words and units can differ; the lint pools both
 **The run:** Spanish key prints the swapped text with 'Respuesta: 4'.
 
 **Today:** None.
+
+**Since the audit (2026-12-07):** fixed for what can be counted. Where a pack has two languages, the numbers each text states are compared: a number in digits in one has to be in the other, in digits or in words, and each prints the same givens. The same numbers in another order, 24 among 6 and 6 among 24, get a `look` that names givens as the cure. An amount keeps its unit: 7 cm in one and 7 m in the other gets a `look`, for a unit the kit knows by its name in English or Spanish or by its sign. The unit of the answer is one unit in both (G186). A language that writes numbers another way is read its own way. Not compared: what the sentences mean, the roles of two numbers each language states in the same order, and unit names in a language other than English and Spanish.
 
 ### G186. Units are free text, never compared with the question
 
@@ -3263,6 +3533,8 @@ An area in cm, km when meters were asked, or no unit all pass.
 
 **Benchmarks:** MA.3.M.1.2, MA.4.M.1.2, MA.6.GR.2.2
 
+**Since the audit (2026-12-07):** fixed for the units the kit knows. Where the words ask "how many hours" or "in meters?" and the unit of the answer is another unit the kit holds, it gets a `look`. Where they ask for an area or a volume and the unit is a length that is not square or cubic, it gets one too, with the unit to write: `cm²`. In two languages the unit has to be the same one in each, `meters` and `metros`. Not judged: a thing counted that is not a unit (`goals`), a missing unit, an abbreviation the kit's table does not hold, and a question in a language other than English and Spanish.
+
 ### G189. The number in a 'color N things' direction is not tied to the picture
 
 *Confirmed · common · PK-K · found by: pre-K to grade 2*
@@ -3277,6 +3549,8 @@ Count-out tasks require answer = figure.any; the N in the text is never compared
 
 **Benchmarks:** V.A.5, MA.K.NSO.1.2
 
+**Since the audit (2026-12-07):** fixed. Where the picture says how many to mark, `any = 3`, and the check reads it, the words of each language have to say that number, in digits or in words: "Color 4 apples." with `any = 3` is refused, and names both numbers. Words that say no number leave the count to the picture.
+
 ### L04. A worksheet picture that shows the answer is not caught
 
 *Confirmed · common · K-12 · found by: critic, last pass*
@@ -3290,6 +3564,8 @@ The guide says never let a picture give the answer away ('?' where asked). Nothi
 **The run:** figure = { strip = \[{ parts = \[\[12, "12"\], \[18, "18"\]\], total = "30" }\] } with check given.total - given.part: the validator passes, check\_answers prints 'ok p1', exit 0.
 
 **Today:** The assistant must write '?' by hand. Nothing checks it.
+
+**Since the audit (2026-12-07):** fixed where the picture writes the answer. A worksheet picture that prints the answer as one of its numbers gets a `look` that asks for `"?"` there and `"{}"` on the key: the audit's strip labelled 12 and 18 under 30 prints `The worksheet's picture shows 18, and that is the answer`. Left alone: a picture with a `"?"` or a blank in it, a problem whose check only reads the value off the picture, as from a table or a graph, a number the words state as well, the answers 0, 1 and 2, and a worked example. Not read: a value a picture draws and does not write, such as how many counters are in a row, where the count is often what the problem gives.
 
 ### G174. Data sets cannot be givens, so the check retypes them and a slip passes
 
@@ -3313,6 +3589,8 @@ given holds ≤ 12 single values; data, weights or a preference schedule in the 
 
 The rule against writing the answer down and the warning about unstated numbers read the code's words and numbers one by one. Each has ways through.
 
+**Now:** every row is closed, the last nine on 2026-12-07. What each fix does, and what reading code cannot reach, is under its gap below.
+
 ### G168. Any operation passes the 'only writes the answer down' guard (decoy sums, + 0, reading a part, gluing string literals)
 
 *Confirmed · most sheets on the topic · K-12 · found by: grades 3 to 5, grade 8 and high-school number, high-school algebra, high-school calculus, wrong answers that pass*
@@ -3329,6 +3607,8 @@ The guard is syntactic: a check that reads figure or given, adds 0, or glues lit
 
 **Benchmarks:** MA.3.GR.1.2, MA.5.GR.1.1, MA.8.AR.3.3, MA.912.AR.2.3, MA.912.C.4.9
 
+**Since the audit (2026-12-07):** fixed, as far as reading the code goes. Adding 0, taking 0 away, multiplying or dividing by 1, and two typed texts joined with `+` no longer count as work, so `return 47 + 0;` and `'x^3 - 2x^2 + 4x' + ' + C'` are the answer written down. A number in another base is read as the number it is, so `0x2A + 0` is 42 written down. And what a check returns has to come from its work: the statements tied to the `return` by the names they share are kept, the rest are left out, and what is left is judged. `var c = figure.shape; return "square";` and `var m = F(0 - 2, 6 - 2); return "2x + y = 6";` are refused with a note of their own. `cross_check` and each trap are held to the same rule. Not reached, and not reachable by reading code: a check with several `return`s of its own, or one inside an `if` or a loop, is not read for unused work; work tied to the answer by a name that changes nothing (`return c ? "square" : "square";`) passes; and a number the problem states can be returned behind a real sum of stated numbers. Reading a given or a part of the picture and returning it is still taken as work, since that answer is in the problem.
+
 ### G169. cross\_check and trap can be typed by hand, are not linted, and stretch problems need none
 
 *Confirmed · most sheets on the topic · 3-12 · found by: wrong answers that pass*
@@ -3340,6 +3620,8 @@ A cross\_check need only differ by more than whitespace and give the same value;
 **The run:** Both CONFIRMED, key 'The gap gives: 13'. Stretch problem with no cross\_check: CONFIRMED.
 
 **Today:** None.
+
+**Since the audit (2026-12-07):** fixed. `cross_check` and each trap are weighed for numbers the problem does not state, exactly as `check` is, and a fact one of them marks with `known` is known in the others. `return 12 + 0;` and `return 13 + 0;` are the answer and the wrong answer written down. A `cross_check` is refused where it is `check` again: the same code whatever its comments, its spacing and the names it gives its values, or one sum or one product with its numbers in another order. The kit's own samples had second ways with numbers worked out in someone's head (a common multiple, a renamed fraction, 60% as 6 tenths), and each now works them out. Not changed, by design: only a challenge problem has to have a `cross_check`; on the others it is offered. And two ways that are one way in other words, the same arithmetic regrouped, cannot be told from two ways.
 
 ### G173. Numbers the lint does not see: inside string literals, template literals, hex or binary
 
@@ -3356,6 +3638,8 @@ Digits inside text a check builds, inside ${}, or in 0x46 / 0b111 escape 'look',
 **Today:** None in tools.
 
 **Benchmarks:** MA.4.M.1.2, MA.912.AR.2.3
+
+**Since the audit (2026-12-07):** fixed. The check's code is read for every way a number can be written: `0x46`, `0b1000110`, `0o106`, `1_000`, `.5`, `1e-12` and `12n`, and the note says how it was written, `70 (written 0x46)`. Text a check writes is read for its numbers wherever it goes: put together with `+`, inside a template, handed to `parseInt` or `Number`, or in a line for `Network`. The length of a text or a list typed out, `"sevenss".length`, is a number too. Left alone, since they are not numbers of the problem: a place in a list, the name of a part of something or of a kept value, a digit that ends a name (`x_1`, `A2`) and the words of a message. Not reached: a number made from the shape of the code in some other way, such as how many times a statement is repeated or the code of a character.
 
 ### G177. Rounding outside rounded() passes misrounded answers, and the rounding place is not compared with the text
 
@@ -3375,6 +3659,8 @@ toFixed, String, Math.round, floor and ceil on floats are accepted; halves round
 
 **Benchmarks:** MA.3.NSO.1.4, MA.4.NSO.1.4, MA.5.NSO.1.5, MA.7.AR.3.1, MA.912.FL.3.1
 
+**Since the audit (2026-12-07):** the rest is fixed. `toFixed` and `toPrecision` are refused in any check, with the exact way to round. Text that holds a number as the computer holds it, thirteen places or more after its point, is refused. And the place a problem names, "to the nearest tenth", "two decimal places", "a la centena más cercana", "to the nearest 5", is compared with the place each `rounded( )` in `check` and `cross_check` rounds to: where none of them is the place named, `check_answers.mjs` prints `look`. A percent's place is read as a fraction of the whole. Not reached: a place named in other words than those, in a language other than English or Spanish, or a step that is worked out in the check and not written.
+
 ### G178. Conversion factors and known facts: 2, powers of ten and anything in known() are never questioned
 
 *Confirmed · common · 3-7 · found by: wrong answers that pass*
@@ -3388,6 +3674,8 @@ A wrong factor (decimal time, ×10 for feet, 14 oz to a pound, a head-worked 70%
 **Today:** Read every known() and 10/100/1000 factor.
 
 **Benchmarks:** MA.3.M.2.2, MA.4.M.1.2, MA.5.M.1.1, MA.6.AR.3.4, MA.7.AR.3.1
+
+**Since the audit (2026-12-07):** fixed where the kit holds the fact. The words of a problem are read for the facts they name: two units of one kind (minutes and hours, feet and inches, pounds and ounces, metres and millimetres), in English or Spanish, in the text and in `unit`; and a nickel, a dime or a quarter. Where the code never uses that fact's number, never has the kit look it up (`Amount`, `coin`), and puts in its place a number it takes as known without a name, or a power of ten the problem does not state, `check_answers.mjs` prints `look` and names the fact: 135 minutes over 100, feet times 10 and `known(14)` beside pounds and ounces are all sent back. `known(16, "ounces in a pound")` says which fact a number is; a named fact the kit holds is checked, and `known(14, "ounces in a pound")` is refused. A name also settles the doubt where the number is some other fact. Not reached: a fact the kit has no table for. `known(70)` for what is left after 25% off is the pack's word, printed in the run as `takes as known: 70` for whoever reads it. Units are read by their full names only, since `m`, `s` and `in` are words and letters of their own.
 
 ### G179. The lint counts every digit and place-value part of a stated number as stated
 
@@ -3403,6 +3691,8 @@ A stated 60 also states 6; 15 states 1, 5 and 10; head-worked partials pass. The
 
 **Benchmarks:** MA.6.AR.3.4, MA.7.AR.3.1
 
+**Since the audit (2026-12-07):** fixed. A stated number states itself, and a decimal the number after its point. Its digits, and what each stands for, are stated only to a check that takes the whole number apart, each digit there as itself or as its value: `40 + 6` and `4 + 6` for 46, `23 * 10 + 23 * 4` for 23 times 14. A number with one digit that is not 0 has nothing to take apart, so a stated 60 no longer states 6, and `return 6 + 2;` for 15% of 60 gets a `look`. The key's picture is held to the same rule. Not reached: a number counts as taken apart when each of its digits is written somewhere in the code, whatever for.
+
 ### G180. Layout numbers in a picture count as stated and silence look
 
 *Confirmed · common · K-12 · found by: high-school geometry, pictures, wrong answers that pass*
@@ -3416,6 +3706,8 @@ Scene positions, sizes, plane ranges and through-points count as stated, digit b
 **Today:** None.
 
 **Benchmarks:** MA.912.GR.6.1, MA.7.GR.1.4
+
+**Since the audit (2026-12-07):** fixed. A picture states what it writes and shows: its labels, its values, the points and lines on a plane, the numbers along a number line or the side of a graph. Where a thing is drawn in a scene, how large it is, which way it is turned, the lines, polygons, circles and arcs a scene is drawn with, the room it is drawn in, and how far the axes of a plane run and by what step, state nothing. A number in a picture is also one number now, where a position such as 3.072 stated 3, 72 and each of its digits. Kept as stated, since a student reads them off: the corners of a shape on a grid and the points a line on a plane passes through.
 
 ### G188. A typed key number with a unit or degree sign escapes the key guard
 
@@ -3432,6 +3724,8 @@ Only bare-number labels are read, so '81°' or '13 cm' on the key passes.
 **Today:** Write "{}°".
 
 **Benchmarks:** MA.912.GR.1.3, MA.912.GR.4.4
+
+**Since the audit (2026-12-07):** fixed, at both ends. `check_answers.mjs` reads a number on the key's picture with its sign or unit as it reads a bare one, so `81°`, `13 cm` and `$81.50` where the answer is 72, 12 or another get a `look`. And the pack file refuses the answer typed by hand with its sign or unit, `72°` where the answer is 72, and says what to write: `"{}°"`. A place the page fills, `{}` or `{kept.third}`, and the digit that ends a name are not numbers.
 
 ### G193. Whole numbers above 2^53 from plain JavaScript arithmetic are taken as exact
 
@@ -3480,6 +3774,8 @@ Only unstated typed numbers get a look.
 **Today:** Always "{}".
 
 **Benchmarks:** MA.6.AR.3.3, MA.2.DP.1.1
+
+**Since the audit (2026-12-07):** fixed. Every place the key's picture differs from the worksheet's is read, however many there are, and so is every number of a key's picture that has no picture under it. Where the worksheet's picture leaves a blank, the key's number is the answer, the answer added to what was there, a value the check kept, or one of the problem's givens: a number the problem only states, a digit of one, and 0, 1, 2 or a power of ten no longer pass there. Where the key adds a thing or changes a number, it may also be a number the problem states, or the parts of one taken apart whole. The key of a problem in parts takes the answer of any part. A longer number line, another scale and where a thing is drawn claim nothing. One of the kit's samples filled a ratio table's cells by hand; its check now keeps each cell and the key writes them as `{kept.name}`. Not reached: a given typed into the wrong blank, and a label the key adds that is wrong and happens to be a number the problem states.
 
 ### L02. Dates written with a slash are read as fractions
 
@@ -3531,6 +3827,8 @@ sameOne lowercases both sides, so an answer whose case is the meaning is confirm
 
 **Benchmarks:** MA.912.GR.1.1
 
+**Since the audit (2026-12-07):** fixed. Capitals count where they are the meaning: in a name of one letter, so side `a` is not vertex `A` and `r` is not `R`, and inside a word, so `mL` is not `ML`. The note says that capitals are the only difference. A whole word may still be stated small, with a capital first or all in capitals, and so may the word a phrase opens with, `a.m.` after a time and the T and F of a truth table. Not reached: a symbol whose only difference is all capitals against all small letters, `KG` for `kg`, is taken for the same word.
+
 ### G198. Big whole-number givens are silently rounded
 
 *Confirmed · rare · 5-12 · found by: where checks run*
@@ -3555,6 +3853,8 @@ Apart from the wording of steps, which the owner accepts as the assistant's own.
 
 *Confirmed · most sheets on the topic · 3-12 · found by: wrong answers that pass*
 
+**Since the audit (2026-12-08):** fixed for equations of numbers. Every line a problem prints (text, hints, solution, steps, key_steps, look_for, work, an example's steps) is read once its `{given.name}`, `{kept.name}` and `{}` are written in, and each equation made of numbers, in words or in math, is worked out: `9 - 3 = 3` gets a `look` that says 9 - 3 is 6. Fractions, mixed numbers, decimals, percents, money, units the same on each side, ×, ÷, roots and powers are read, and a language that writes 2,5 is read its way. A rounded number is written with ≈. An equation with a letter in it, with units that differ, or with words between its numbers is left alone. A mistake shown on purpose is left alone in a trap, choices, wrong, focus and a `form = "mistake"` problem's text and steps, and anywhere in quotation marks, as someone's words. The words of a step outside its numbers are still the writer's.
+
 Only {} and {kept.x} are filled; the equations around them print even when false, though made only of givens and kept values.
 
 **After the attempt to disprove it:** This is close to the exclusion the owner accepts (the words of steps and hints). The part that is a gap in its own right: an equation whose every number is a {given.x} or {kept.x} placeholder (for example '{given.eggs} - {given.per} = {kept.groups}' printing '9 - 3 = 3') could be evaluated mechanically, and is not. Typed equations on the sheet, in the worked example's steps and in hints are not evaluated either.
@@ -3569,6 +3869,8 @@ Only {} and {kept.x} are filled; the equations around them print even when false
 
 *Confirmed · common · K-12 · found by: critic, other curricula*
 
+**Since the audit (2026-12-08):** fixed. `check_answers.mjs --items items.toml` checks a few items given in a chat with no page: each `[[item]]` has text, answer and a check, read as a problem is, and `lines` holds the other words whose math is read. create-enrichment and create-lesson carry the checker and are told to run it on the guided item, the retry, the model and the transfer check before giving them. The pack format guide shows the file under "Items without a page".
+
 create-enrichment writes a guided item and an independent retry. create-lesson writes a model, a guided turn and a transfer check. Both go straight into chat with no checker, unless the assistant routes them to lesson-pack or lesson-plan.
 
 **After the attempt to disprove it:** The guided item, retry, model and transfer check that create-enrichment and create-lesson write in chat are not checked. The skills send only "formal math outputs" or "math deliverables" to checked skills. Routing costs less than a full pack: a pack of one checked \[example\] plus one problem is valid, and check\_answers.mjs checks it without building a page. The problem still needs 3 hints, a solution and a work line. Routing to lesson-plan checks only its closing quick check.
@@ -3582,6 +3884,8 @@ create-enrichment writes a guided item and an independent retry. create-lesson w
 ### G157. Open problems check nothing: key drawing and look\_for can contradict the text, and computable problems can be marked open
 
 *Confirmed · common · PK-12 · found by: pre-K to grade 2, pictures, wrong answers that pass*
+
+**Since the audit (2026-12-08):** fixed for numbers and graphs. An open problem's key is held to its words: a number in `look_for` or `key_figure` that the problem does not state, that no check kept and that no true equation on its line works out gets a `look` (the five frame of 3 beside "draw 4 dots", and 381 for 17 × 23). An open problem may have a check that keeps what its key shows, written `{kept.name}`, and a check on one must keep something. A line or a curve a key adds on a plane, open or checked, is one of the graphs the problem's words print, in its text, solution, key steps or look_for, or it gets a `look`. A problem with one answer is told to have answer and check, and one with `answer` and `open` is refused. A drawing that is not a number or a graph, such as a shape the child makes, is the teacher's to read.
 
 open = true skips every check and refuses "{}" in key\_figure.
 
@@ -3599,6 +3903,8 @@ open = true skips every check and refuses "{}" in key\_figure.
 
 *Confirmed · common · PK-5 · found by: pictures, wrong answers that pass*
 
+**Since the audit (2026-12-08):** fixed for what can be worked out. `match = 2` (up to 4) says a page's pieces come in sets to match, one after another; the kit reads the number, amount of money or time each piece shows (numerals, number words, fractions, cents, times, ten and five frames, cards, objects, tally marks, blocks, money, shaded parts and clocks) and refuses a set that shows two things or a piece it cannot read. `fair = true` says each spinner on the page gives each outcome the same chance, and one that does not is refused. The words of activity cards and pages to print are read for their math as a problem's are. Whether a game works, or a card teaches what it says, is still read by a person.
+
 Card sets, boards and spinners are never checked; mismatched pairs or an unfair spinner build green.
 
 **Example:** Fraction cards whose pictures do not match.
@@ -3613,6 +3919,8 @@ Card sets, boards and spinners are never checked; mismatched pairs or an unfair 
 
 *Confirmed · common · all · found by: where checks run*
 
+**Since the audit (2026-12-08):** fixed. The LaTeX in every line a page prints is read before the page is built: a brace or a `\(` left open, a bare % or #, `\left` without `\right`, an environment not closed or not known, & outside a table, two exponents or subscripts on one base, `\frac` and `\sqrt` without their parts, and a command MathJax does not know fail the problem with where it is. The commands and environments are the 1,127 and 65 that MathJax 3.2.2, as the page loads it, handles: asked of MathJax in a browser, and set against MathJax on 65 cases, where the kit and MathJax agree but for a bare % (which MathJax reads as the start of a comment, hiding the rest, and the kit refuses). A command the pack defines with `\newcommand` is known.
+
 Unbalanced braces, unknown macros, a bare % or an unclosed \\( print as errors or raw text while everything reports done.
 
 **Example:** Find \\(\\frac{25}{100\\) of 80.
@@ -3624,6 +3932,8 @@ Unbalanced braces, unknown macros, a bare % or an unclosed \\( print as errors o
 ### G160. Animated and story lessons show hand-typed math
 
 *Confirmed · common · 3-12 · found by: wrong answers that pass*
+
+**Since the audit (2026-12-08):** fixed. A lesson's `k.tex`, `k.label` and `k.say` and a story's math and captions are read as they are about to be shown: an equation of numbers that does not hold, or LaTeX that will not typeset, stops the lesson there with what it was about to show. A wrong idea shown on purpose says so: `k.tex(latex, { mistake: true })`, a story's math `{ mistake: true }`, or words in quotation marks. `S.confirm` takes only true or false, so a fraction passed without `.eq` fails. `check_answers.mjs pack.toml --lesson lesson.js` and `--story story.js` read a lesson's and a story's math before the page is built.
 
 Equations shown are typed; k.confirm and S.confirm test a separate statement, S.confirm accepts any truthy value, and no command runs them.
 
@@ -3639,6 +3949,8 @@ Equations shown are typed; k.confirm and S.confirm test a separate statement, S.
 
 *Confirmed · common · K-12 · found by: wrong answers that pass*
 
+**Since the audit (2026-12-08):** fixed. `check_answers.mjs --plan` reads every line of a plan (title, goal, success, start, materials, each step's do, ask and listen, subskills, mistakes, support, stretch, next) as a problem's words are, and the page does too. A mistake the plan describes under `mistake.seen` is left as it is.
+
 Only the quick check runs.
 
 **Example:** A step saying 3/6 + 2/6 = 5/12.
@@ -3651,6 +3963,8 @@ Only the quick check runs.
 
 *Confirmed · common · 3-12 · found by: wrong answers that pass*
 
+**Since the audit (2026-12-08):** fixed. spot-the-thinking carries the checker and solves the problem with it: the problem as an `[[item]]` with its right answer and a check, the report's lines with math in `lines`, and the student's work in quotation marks, as their words.
+
 The skill ships no checker and tells the assistant to solve in its own Python.
 
 **Example:** Report: 2/3 + 1/4 'should get 11/12'.
@@ -3662,6 +3976,8 @@ The skill ships no checker and tells the assistant to solve in its own Python.
 ### G75. A lesson plan's quick check cannot use givens, a picture or a unit
 
 *Confirmed · common · K-12 · found by: wrong answers that pass*
+
+**Since the audit (2026-12-08):** fixed. A plan's quick check takes `given`, `figure` and `unit` as a pack's problem does: the numbers print at `{given.name}` (on the page before its script runs, too), the picture is drawn beside the question, and a given the text does not print is refused.
 
 lesson\_plan.py accepts \[check.given\] silently but passes on only answer, check, text, show\_as and cross\_check.
 
@@ -3991,6 +4307,8 @@ Math.pow(10, -10) is '1e-10' and cannot be read.
 
 The command line, the page where eval is allowed and the page where it is not (an artifact viewer) do not always agree.
 
+**Now:** all fourteen rows are closed, on 2026-12-07, G208 with a limit: math is still not drawn without a network. The command line runs every check twice, as the computer runs it and in the interpreter, and refuses a difference. What each fix does, and what it does not reach, is under its gap below.
+
 ### G200. Local names that shadow a check helper break the page when eval is allowed
 
 *Confirmed · common · 3-12 · found by: where checks run*
@@ -4023,6 +4341,8 @@ V8 (the command line and Chrome) and JavaScriptCore (Safari and iPad, where both
 
 **Benchmarks:** MA.8.GR.1.1, MA.8.GR.1.2, MA.912.AR.5.1
 
+**Since the audit (2026-12-07):** fixed. The `Math` a check is handed is the kit's own: `sin`, `cos`, `tan`, their inverses, `exp`, `log`, `log2`, `log10`, `pow`, `hypot`, `cbrt` and the hyperbolic functions are worked out in whole-number arithmetic and rounded once, to the number nearest the true value. That number is the same on every device, since it depends on nothing a device does its own way. `sqrt`, `abs`, `floor` and the others a device already rounds correctly are the device's. The audit's `Math.hypot(20, 99)` is 101 and is confirmed everywhere, and so is `hypot(35, 120)`. `Math.floor(Math.log(243) / Math.log(3))` is refused in every place with the same words: the quotient is 4.999999999999999, too near 5 to settle, and the note names `log(243, 3)`, which is exactly 5. The results were compared with a reference library of arbitrary precision on 12,098 inputs, and every one was the correctly rounded number. **Limit:** this was tested in Node and Chrome. It was not run in Safari, where it holds by construction and not by test.
+
 ### G199. Newer JavaScript syntax than ES2019 fails only in the page interpreter
 
 *Confirmed · occasional · all · found by: grades 3 to 5, high-school functions and trigonometry, high-school finance, logic and discrete, answer forms, where checks run*
@@ -4036,6 +4356,8 @@ Beyond BigInt literals: ?., ??, logical assignment, numeric separators (1\_000\_
 **Today:** ES2019 only; guide never says.
 
 **Benchmarks:** MA.4.NSO.1.2
+
+**Since the audit (2026-12-07):** fixed. `?.`, `??`, `||=` and `&&=`, a number written `12n` or `1_000`, and a look-behind in a pattern are each refused by name in every place a check runs, with the older way to write it: the audit's `given?.a * given.b` gets `check uses ?. to read a part that may not be there. ... Write it out: value && value.part.` What the kit does not name (a field declared in a class, a pattern's `d` or `v` flag) is refused on the command line, which runs every check in the interpreter: `It is written in JavaScript that not every place a check runs can read`. The guide now says that a check is written in the JavaScript of 2019. **Limit:** a page that runs code itself would still run a class field; the command line is where it is refused.
 
 ### G201. Brute-force checks run out of the page's 5-second budget
 
@@ -4053,6 +4375,8 @@ sval runs about 1.2 M steps/s and the 5 s covers the whole pack plus the sval do
 
 **Benchmarks:** MA.8.GR.1.1, MA.912.DP.4.9, MA.912.LT.2.3
 
+**Since the audit (2026-12-07):** fixed. Three things changed. The page carries the interpreter, so none of a check's time goes to a download. Each problem has its own time, counted from when the checks are ready: a problem that runs past it is stopped and named, `Its checks were stopped after 5 seconds: one of them may never end. The other problems were still checked.`, and a new worker checks the problems after it. And the interpreter counts a check's turns: past 1,000,000 turns of its loops and calls, the check is refused in every place the interpreter runs and on the command line, with the shorter way. The audit's triples up to 200, tried three sides at a time, take 1.3 million turns and are refused so; the same count worked from two sides takes 20,000 and is confirmed. **Limit:** a page that runs code itself does not count turns. It gives each problem 5 seconds.
+
 ### G202. Time-zone and locale dependence (dates, DST, toLocaleString)
 
 *Confirmed · occasional · 3-12 · found by: answer forms, wrong answers that pass, where checks run*
@@ -4067,6 +4391,8 @@ Date parsing and day counts use the host zone and toLocaleString the host locale
 
 **Benchmarks:** MA.3.M.2.2, MA.4.M.2.1, MA.912.FL.3.2
 
+**Since the audit (2026-12-07):** fixed. The `Date` a check is handed has no time zone and no now. `new Date("2025-07-04")`, `new Date("2025-07-04T14:30")` and `new Date(2025, 6, 4)` are that date as written, `getDay()` and the other parts read it back the same way, and the audit's 4th of July 2025 is a Friday on every device. A count of days across the day the clocks change is a whole number. `new Date()` and `Date.now()` are refused, and so is a date not written year first (`"July 4, 2025"`), which devices read differently; the 30th of February is no date. `toLocaleString`, `toLocaleDateString`, `localeCompare`, `toLocaleUpperCase` and `Intl` are refused: the key writes a number each language's way itself. **Limit:** a date written with a zone, `"2025-07-04T14:30+02:00"`, is moved to the same moment with no zone, so its hour reads 12.
+
 ### G203. Random checks flip between runs; no seeded helper
 
 *Confirmed · occasional · 7-12 · found by: high-school data and probability, where checks run*
@@ -4080,6 +4406,8 @@ Math.random is allowed and unflagged.
 **Today:** Fixed data in a figure.
 
 **Benchmarks:** MA.7.DP.2.4, MA.912.DP.1.4, MA.912.DP.5.4
+
+**Since the audit (2026-12-07):** fixed. `Math.random` is refused: `Math.random gives another number every time, and a check gives the same answer every time it runs.` For a simulation, `random(seed)` gives numbers that look random and are the same on every run and every device: `var draw = random(7);` then `draw()`, `draw.whole(1, 6)`, `draw.pick(list)` and `draw.shuffled(list)`. The seed is a number the problem states or gives.
 
 ### G204. A boolean sort comparator gives different results by engine
 
@@ -4097,6 +4425,8 @@ Node leaves it unsorted, Safari sorts; a wrong median passes the CLI.
 
 **Benchmarks:** MA.6.DP.1.2, MA.912.DP.2.1
 
+**Since the audit (2026-12-07):** fixed. While a check runs, `sort` refuses a comparison that answers with anything but a number: `sort was handed a way to compare that answers true or false. It has to answer with a number ...`. The audit's median with `a > b` is refused in every place, where one engine confirmed a wrong median and another the right one. `sort()` with nothing in its brackets was already refused.
+
 ### G205. BigInt arithmetic fails in the artifact page even without literals
 
 *Confirmed · occasional · 6-12 · found by: where checks run*
@@ -4113,6 +4443,8 @@ Node leaves it unsorted, Safari sorts; a wrong median passes the CLI.
 
 **Benchmarks:** MA.8.NSO.1.4, MA.912.DP.4.9
 
+**Since the audit (2026-12-07):** fixed. `**` is refused by name in every place, with `F(2).pow(64)` and `Math.pow` in its place. `++` and `--` on a BigInt are refused on the command line, which runs the check in the interpreter and says what it cannot do: `It works where the device runs the check itself and fails in the interpreter ..., which cannot raise a BigInt to a power or step one with ++`. `12n` is refused by name (G199). `F` is exact at any size.
+
 ### G206. A slow CDN connection fails a pack of instant checks
 
 *Confirmed · occasional · all · found by: where checks run*
@@ -4126,6 +4458,8 @@ The 5 s timer starts before the sval download.
 **The run:** 5.2 s delay: all 'stopped after 5 seconds'.
 
 **Today:** Reopen on a faster network.
+
+**Since the audit (2026-12-07):** fixed. The page carries the interpreter as text (212 KB, under its licence and its parser's) and hands it to the worker that checks, so nothing is downloaded before an answer is checked. The time for a problem starts when the worker says it is ready. A page served with every address outside itself refused still confirms every answer.
 
 ### G207. The command-line vm makes global reads slow, failing correct loops
 
@@ -4141,6 +4475,8 @@ Each read of Math or given goes through the context; 2 s limit hit.
 
 **Benchmarks:** MA.8.GR.1.1
 
+**Since the audit (2026-12-07):** fixed. On the command line the names a check reads are now its own, as in a page, so a read of `Math` or `given` no longer goes through the sandbox. A count of the squares up to 900,000 takes a third of a second, and is confirmed. **What changed for the audit's example:** a loop of 3,000,000 turns is past the count of 1,000,000 that the interpreter allows (G201), so it is refused on the command line and wherever the interpreter runs, with the shorter way, and not by a clock that a slow computer loses.
+
 ### G208. With no network, sheets print raw LaTeX, the key is hidden and the page misreports
 
 *Holds in part · occasional · all · found by: where checks run*
@@ -4154,6 +4490,8 @@ MathJax and sval come from jsdelivr; typeset reports done; Checks tab says works
 **The run:** Offline: 'What is \\dfrac{3}{4} of 1?' printed raw.
 
 **Today:** A network that reaches jsdelivr.
+
+**Since the audit (2026-12-07):** fixed in part. Fixed: the answers are checked with no network, since the page carries the interpreter (G206), so the key is no longer hidden for want of one. Where the typesetter cannot be loaded, the page reports `data-kit-typeset="unavailable"` in place of `done`, and each sheet with math on it says at its top that its math could not be drawn and to open the page again with a connection before printing. The Checks tab no longer says the worksheet is hidden while it is shown, and a failure that belongs to no problem is listed without a `?` for its name. **Not fixed:** the math itself. The page draws math with a typesetter it loads from the network, and without it math shows as it was written, such as `\frac{3}{4}`. Carrying the typesetter in every page would add about 2 MB to each, which is the owner's to decide.
 
 ### G197. The artifact page prints kept values and trap answers the command line never produced
 
@@ -4181,6 +4519,8 @@ return in try with finally gives undefined; for-let shares one binding; this is 
 
 **Today:** Avoid these.
 
+**Since the audit (2026-12-07):** fixed. The loop was fixed and `finally` refused on 2026-12-05 (G197). The rest is closed by running both ways: the command line runs every check as the computer runs it and in the interpreter, and refuses one whose answer or kept values differ. The audit's `this` outside an object gets `It gives 20 where the device runs the check itself and 10 in the interpreter ... The two read some JavaScript differently: this outside an object, a function made inside a loop, a name that is never declared.` A check that passes the command line therefore prints the same key in every page.
+
 ### G210. Recursion deeper than about 500 calls fails in the artifact page
 
 *Confirmed · rare · high school · found by: where checks run*
@@ -4196,6 +4536,8 @@ sval overflows near 600; Node takes thousands.
 **Today:** Loops.
 
 **Benchmarks:** MA.912.AR.10.5, MA.912.LT.1.1
+
+**Since the audit (2026-12-07):** fixed. Where the interpreter runs a check, how deep it calls itself is counted, and past 100 the check is refused with the same words on every device: `It calls itself more than 100 deep. ... Use a loop in place of a function that calls itself that many times.` The command line refuses it too. The audit's sum from 1 to 600 is refused so; a function 100 deep is confirmed in a worker and in the page, in Chrome. **Limit:** a page that runs code itself does not count depth, and goes as deep as the browser lets it.
 
 ### G211. The command line refuses checks the page accepts (other realm, missing globals)
 
@@ -4213,6 +4555,8 @@ instanceof Array/Error and .constructor differ across the vm realm; structuredCl
 
 **Benchmarks:** MA.912.AR.3.1
 
+**Since the audit (2026-12-07):** fixed. On the command line the engine and the check now run in one sandbox and share its built-in types, so `r instanceof Array`, `.constructor === Array` and `instanceof Error` are true there as in a page; the audit's roots of x² − 5x + 6 are confirmed. Names that only some places have are refused in all of them by name: `structuredClone` (with `list.slice()` in its place), `URL`, `atob`, `console`, `setTimeout`, `fetch`, `window`, `globalThis`, `process`, `require` and the rest of the list in `web/core.js`. A name a check declares itself, `var window = ...`, is its own.
+
 ### G229. A viewer without workers runs checks in the page with no interpreter or time limit
 
 *Confirmed · rare · all · found by: where checks run*
@@ -4226,6 +4570,8 @@ Under no-eval every check fails with a CSP error reported as unconfirmed; with e
 **The run:** checked-with=page; 'violates the following Content Security Policy directive'.
 
 **Today:** None.
+
+**Since the audit (2026-12-07):** fixed. A viewer with no workers checks in the page with the interpreter the page carries. Where the page may run code, the check runs as the device runs it with its turns counted, so one that never ends is stopped at 1,000,000 turns and the page is not left frozen; where it may not, the interpreter runs it. Both give the key the other places give. Where nothing at all may run a check, the page reports `data-kit-checks="unchecked"`, says that the answers could not be checked in this viewer, hides only the key and shows the worksheet. It no longer says the answers need fixing.
 
 ## 14. Sheets and settings the kit does not offer
 
@@ -4249,6 +4595,8 @@ Every problem needs 3 hints, a solution and a work prompt, and gets its own bloc
 
 **Also reported as A26:** Every non-young problem needs three hints, a solution, a work line and a grid, and a pack of three or more problems must use three forms. A page of 20-40 facts of one form is refused, and there is no score chart. reference/worksheet-types.md itself says the kit does not make this sheet.
 
+**Since the audit (2026-12-08):** fixed. A pack with `sheet = "drill"` is a drill sheet: up to 100 facts, each a line of at most 40 characters with its answer and check, and no hints, solution, work line or forms asked of it. The sheet sets the facts in columns with a line for each answer, gives the time in `minutes` (1 to 20), and ends with a chart for eight scores. The key is the answers at a glance. Every fact is checked as any problem is. `tests/fixtures/drill_pack.toml` is 16 facts done in 3 minutes.
+
 ### L11. Handing a sheet to students on a screen: no student-only page and no answering on screen
 
 *Confirmed · common · K-12 · found by: critic, last pass*
@@ -4260,6 +4608,8 @@ Every built page carries the Key and Checks tabs and the pack with its answers, 
 **The run:** The built t.html embeds "answer": "12" and the solution text. app.js renders the key tab on every page. The page has no \<input\> or \<textarea\>. build\_page.py --help lists only --lesson, --story, --out, --fragment and --lang.
 
 **Today:** Print the Worksheet tab to PDF and share that. There is no checking on screen.
+
+**Since the audit (2026-12-08):** fixed. `build_page.py --students` builds a page to hand to students: the lesson, if there is one, and the worksheet, with no key, no checks and nothing for the adult. Its worksheet is drawn when the page is built, and the page carries none of the pack's answers, checks, hints or solutions. It is built only from a pack whose every answer `check_answers.mjs` confirms. `--students --on-screen` gives each problem a box to type an answer and a Check button: it says right or not yet, reading the answer as the kit reads a stated one (`7/5`, `1 2/5` and `1.4` are the same; a letter is taken for a choice), and each wrong try shows the next hint. That page carries the whole pack, so its answers are in its source: it is for practice, not a test, and the guide says so. A young sheet is answered on paper and is not built on screen.
 
 ### L08. Florida's Mathematical Thinking and Reasoning standards and Access Points cannot be looked up or cited
 
@@ -4277,6 +4627,8 @@ The reference holds only the B.E.S.T. content benchmarks. MA.K12.MTR, which ever
 
 **Benchmarks:** MA.K12.MTR.1.1, MA.K12.MTR.3.1, MA.K12.MTR.4.1, MA.K12.MTR.5.1, MA.K12.MTR.6.1
 
+**Since the audit (2026-12-08):** fixed. `lookup.py benchmark MTR` lists the seven practices and `lookup.py benchmark reasonableness` finds MA.K12.MTR.6.1, each with a link to its page in Florida's standards. A pack cites them in `practices`, beside the benchmarks, and the key prints them; one in `benchmarks` is sent there. The Access Points come from Florida's Access Points document (`reference/best-access.json`, 484 codes, with their pages and not their wording): a benchmark's search lists its own, a code with `.AP` finds them, and a pack or a lesson plan cites one in `benchmarks`, with its benchmark's grade and a link to its page. The standards map lists each benchmark's access points and the seven practices. While this was built the kit's high school benchmarks were found to follow Florida's 2020 numbering; they now follow the July 2025 edition (see the note at the top).
+
 ### A17. No second version of a sheet (form A/B, new numbers for a retake)
 
 *Confirmed · occasional · K-12 · found by: critic, other curricula*
@@ -4291,6 +4643,8 @@ Givens could renumber a problem, but there is no way to build a parallel version
 
 **Today:** Copy the pack and change every given by hand, then re-run the checks. Hints and steps need rewriting too.
 
+**Since the audit (2026-12-08):** fixed. A problem gives versions B, C and D in `[[problem.version]]` tables: its own givens, the answer they lead to, and its figure, key figure, choices or part answers where they hold numbers. Its words, hints and steps are the problem's and follow the givens. `pack_file.py` and `check_answers.mjs` check every version, each answer against its own check; `build_page.py --version B` builds one, and its sheet and key name the version on the masthead. `tests/fixtures/versions_pack.toml` is a two-problem pack in versions A and B.
+
 ### L12. Paper size is fixed at US Letter
 
 *Confirmed · occasional · K-12 · found by: critic, last pass*
@@ -4302,6 +4656,8 @@ The sheet CSS sets @page { size: letter }, so A4 cannot be chosen. On A4 the pri
 **The run:** The built page's CSS has '@page { size: letter; margin: .45in .5in; }'. Chrome print-to-PDF of the page gives MediaBox \[0 0 612 792\].
 
 **Today:** Rely on the printer's fit-to-page. Sizes set in inches (work space) shrink.
+
+**Since the audit (2026-12-08):** fixed. The sheets set no paper size, so they print on the printer's own, letter or A4, and fit its width. A pack for one kind of paper says `paper = "a4"` or `paper = "letter"`, and `build_page.py --paper a4` does the same for one build.
 
 ### L10. Sheets in more than two languages
 
@@ -4317,6 +4673,8 @@ langs takes one or two languages. A class with English, Spanish and Haitian Creo
 
 **Today:** Make two packs (en+es and en+ht) and check each. Nothing ties them together.
 
+**Since the audit (2026-12-08):** fixed. `langs` takes up to four languages, and every text in each is checked, with the numbers of each compared with the first language's. A page shows one of them or two side by side: `build_page.py pack.toml --langs en,ht` builds the English and Haitian Creole page from the same pack as the English and Spanish one, with the same givens and checks. A lesson gives each line in each of the pack's languages, in its order, and a page says the ones it shows.
+
 ### L13. Pictures have no text alternative that says what they show
 
 *Holds in part · rare · K-12 · found by: critic, last pass*
@@ -4330,6 +4688,8 @@ Each picture's aria-label gives only its range or a count: a plane gives its axi
 **The run:** Figures.draw aria-labels: plane 'x -5 – 5, y -5 – 5'; line '0 – 2'; scene '2'; pick '3'; spinner '4'; clock '3:30'; shaded '3/5'.
 
 **Today:** Describe the picture in the problem text, which then states the data twice.
+
+**Since the audit (2026-12-08):** fixed. A plane's label gives its points and segments at their coordinates, a number line's its points and hops, a number path its numbers and a number chart the numbers round each one left out: `x -5 – 5, y -5 – 5; A (2, 3)`. On the worksheet, a label that would say the problem's own answer says "?" there: a clock to read is "?", the key says its time. Any picture but a table takes `alt`, what it shows in words in each of the pack's languages, which is said in place of the kit's label: for a scene, a spinner or things to match, and for a reading question that should describe the hands of a clock without the time.
 
 ## Probed and found covered
 

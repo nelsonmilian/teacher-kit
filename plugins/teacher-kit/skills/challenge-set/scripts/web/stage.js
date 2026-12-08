@@ -4,11 +4,15 @@
 //   beats   [{ dur, en: "...", ... }]    the steps; each lasts `dur` seconds and has a caption in each pack language,
 //                                        keyed by its code (en, es, ht, ...)
 //   camera  [[t, x, y, zoom, "ease"]]    where the camera looks at story time t (world is 1280 x 720 at zoom 1)
-//   math    { key: [latex, colour] }     every piece of math the story draws, typeset once by MathJax
+//   math    { key: [latex, colour, o] }  every piece of math the story draws, typeset once by MathJax; o is optional:
+//                                        { strut: false } to set it tight, { mistake: true } for a mistake the story
+//                                        shows on purpose, whose equation is then not held to being true
 //   draw(g, t, a, lang, cam)             draws one frame: lang is the language words in the picture are in (the
 //                                        first of the two when both are shown); t is story time, a is ambient time (it keeps going when
 //                                        paused, so the world stays alive), cam is the camera at t
-//   S is the kit: S.F (exact fractions) and S.confirm(true, "words") to check every number before it is shown;
+//   S is the kit: S.F (exact fractions) and S.confirm(true, "words") to check every number before it is shown (it
+//   takes true or false, so a fraction compares with .eq, never by being there); every piece of math and every
+//   caption is read too, and an equation of numbers in them that does not hold stops the story before it plays;
 //   S.lang (the language words in the picture are in, as in draw); S.ease, S.span, S.clamp, S.lerp, S.rng; S.layer for parallax; S.poly, S.rrect, S.circle; S.words and S.math
 //   (both measured by the layout check); S.mathWidth.
 //
@@ -352,7 +356,15 @@
   function makeKit(core) {
     var S = { F: core && core.F, ease: ease, clamp: clamp, lerp: lerp, span: span, rng: rng, W: W, H: H,
       confirmed: [], failed: [], boxes: null, maths: {} };
-    S.confirm = function (ok, words) { (ok ? S.confirmed : S.failed).push(String(words)); return ok; };
+    S.confirm = function (ok, words) {
+      if (ok !== true && ok !== false) {
+        S.failed.push(String(words) + " (S.confirm was handed " + (ok === null || ok === undefined ? String(ok) : typeof ok === "object" ? "an object" : JSON.stringify(ok)) +
+          ", not true or false: compare with .eq, .lt or .gt)");
+        return false;
+      }
+      (ok ? S.confirmed : S.failed).push(String(words));
+      return ok;
+    };
     // A layer `depth` deep moves that fraction of the camera's move: 0 is the far sky, 1 is the ground the story is on.
     S.layer = function (g, cam, depth, fn) {
       g.save();
@@ -506,6 +518,28 @@
 
   function escapeHtml(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
 
+  // What a story shows that is not true or will not print: each piece of its math (spec.math, LaTeX whole) and each
+  // caption of each step, in each language, read for an equation of numbers that does not hold and for LaTeX that
+  // will not typeset. core: the kit's core (web/core.js).
+  function storyNotes(spec, langs, core) {
+    var out = [];
+    if (!core || !core.typedWrong || !spec) { return out; }
+    Object.keys(spec.math || {}).forEach(function (key) {
+      var entry = spec.math[key], latex = String(Array.isArray(entry) ? entry[0] : entry), read = "\\(" + latex + "\\)";
+      var shown = Array.isArray(entry) && entry[2] && entry[2].mistake === true;
+      if (!shown) { core.typedWrong(read).forEach(function (said) { out.push("math " + key + " shows " + said + " (a mistake shown on purpose says { mistake: true })"); }); }
+      core.texWrong(read).forEach(function (said) { out.push("math " + key + " has LaTeX that will not typeset: " + said); });
+    });
+    (spec.beats || []).forEach(function (beat, at) {
+      (langs || []).forEach(function (l) {
+        if (!beat || typeof beat[l] !== "string") { return; }
+        core.typedWrong(beat[l]).forEach(function (said) { out.push("step " + (at + 1) + " (" + l + ") says " + said); });
+        core.texWrong(beat[l]).forEach(function (said) { out.push("step " + (at + 1) + " (" + l + ") has LaTeX that will not typeset: " + said); });
+      });
+    });
+    return out;
+  }
+
   /* ---------- the player ---------- */
   function Player(opts) {
     this.opts = opts; this.langs = opts.langs || ["en"]; this.lang = opts.lang || this.langs[0];
@@ -536,6 +570,8 @@
     });
     this.confirmed = S.confirmed.slice();
     if (S.failed.length) { return Promise.reject(this.fail("A number in this story is not true: " + S.failed.join("; "))); }
+    var shown = storyNotes(spec, this.langs, this.opts.core);
+    if (shown.length) { return Promise.reject(this.fail("The story was about to show something untrue: " + shown.join("; "))); }
     this.spec = spec; this.list = starts(spec.beats); this.total = spec.beats.length;
     this.length = this.list[this.list.length - 1] + spec.beats[spec.beats.length - 1].dur;
     var canvas = this.canvas = document.createElement("canvas");
@@ -678,6 +714,6 @@
   // The languages on screen now: one, or the pack's two side by side.
   Player.prototype.shown = function () { return this.lang === "both" ? this.langs : [this.lang]; };
 
-  return { Player: Player, cameraAt: cameraAt, starts: starts, beatAt: beatAt, layoutProblems: layoutProblems, resting: resting, ease: ease,
+  return { Player: Player, makeKit: makeKit, storyNotes: storyNotes, cameraAt: cameraAt, starts: starts, beatAt: beatAt, layoutProblems: layoutProblems, resting: resting, ease: ease,
     outline: outline, cutEdge: cutEdge, lookOf: lookOf, LOOKS: LOOKS, gait: gait, scumbleRuns: scumbleRuns, runsDrawn: runsDrawn };
 });

@@ -168,8 +168,10 @@ form = "compare"
 answer = "Lila"
 check = 'return F(18, 30).gt(F(20, 35)) ? "Lila" : "Omar";'
 cross_check = '''
-// A second way: imagine both throwing 210 passes, a number both 30 and 35 go into.
-var lila = 18 * (210 / 30), omar = 20 * (210 / 35);
+// A second way: imagine both throwing the same number of passes, the first number both 30 and 35 go into, 210.
+var both = 30;
+while (both % 35) { both += 30; }
+var lila = 18 * (both / 30), omar = 20 * (both / 35);
 return lila > omar ? "Lila" : "Omar";
 '''
 

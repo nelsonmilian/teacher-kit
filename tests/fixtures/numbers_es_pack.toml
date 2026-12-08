@@ -1,0 +1,97 @@
+langs = ["es"]
+benchmarks = ["MA.5.NSO.2.3", "MA.4.M.2.2"]
+
+[title]
+es = "Números escritos con coma decimal"
+
+# Un paquete en un idioma que escribe 1.234,5: [numbers.es] lo dice. Las respuestas y los datos se escriben así, el
+# texto se lee así y la hoja imprime así cada número que el kit escribe.
+[numbers.es]
+decimal = ","
+
+[example]
+answer = "7,5"
+check = 'return F(given.litros).mul(3);'
+[example.given]
+litros = "2,5"
+[example.text]
+es = "Una botella tiene {given.litros} litros. ¿Cuántos litros hay en 3 botellas?"
+[example.steps]
+es = ["Cada botella tiene {given.litros} litros.", "3 botellas tienen 3 veces esa cantidad.", "Son {} litros."]
+
+[[problem]]
+id = "pasos"
+level = "practice"
+form = "direct"
+answer = "12.500"
+check = 'return F("2500").mul(5);'
+trap = 'return F("2500").add(5);'       # suma donde hay que multiplicar
+[problem.unit]
+es = { one = "paso", other = "pasos" }
+[problem.text]
+es = "Ana da 2.500 pasos cada día. ¿Cuántos pasos da en 5 días?"
+[problem.hints]
+es = ["¿Cuántos pasos da en un día?", "Cada día da 2.500 pasos.", "5 veces 2.500."]
+[problem.solution]
+es = ["Cada día da 2.500 pasos.", "En 5 días da 5 veces esa cantidad.", "Son {} pasos."]
+[problem.work]
+es = "Escribe la multiplicación."
+
+[[problem]]
+id = "precio"
+level = "practice"
+form = "direct"
+answer = "3,75 €"
+check = 'var total = F(given.kilo).mul(F("1.5")); keep("total", total, "decimal"); return total;'      # a check writes numbers the kit's way
+[problem.given]
+kilo = "2,50"
+[problem.text]
+es = "Un kilo de manzanas cuesta {given.kilo} €. ¿Cuánto cuestan 1,5 kilos?"
+[problem.hints]
+es = ["¿Cuánto cuesta un kilo?", "Un kilo cuesta 2,50 €.", "1,5 veces 2,50."]
+[problem.solution]
+es = ["Un kilo cuesta {given.kilo} €.", "1,5 kilos cuestan 1,5 veces eso: \\({given.kilo} \\times 1{,}5 = {kept.total}\\).", "Cuestan {}."]
+[problem.work]
+es = "Escribe la multiplicación."
+
+[[problem]]
+id = "mitades"
+level = "stretch"
+form = "cases"
+answer = "1,25; 3,75"
+check = 'return [F(given.cinta).div(4), F(given.cinta).mul(3).div(4)];'
+[problem.given]
+cinta = 5
+[problem.text]
+es = "Una cinta de {given.cinta} metros se corta en dos trozos. Uno mide 1/4 de la cinta y el otro 3/4. ¿Cuánto mide cada trozo, en metros? Escribe primero el más corto."
+[problem.hints]
+es = ["¿Cuánto es 1/4 de 5?", "Divide 5 entre 4.", "El otro trozo es 3 veces eso."]
+[problem.solution]
+es = ["1/4 de 5 es 5 entre 4.", "3/4 de 5 es 3 veces eso.", "Los trozos miden {} metros."]
+[problem.work]
+es = "Divide la cinta en cuartos."
+
+[[problem]]
+id = "recta"
+level = "practice"
+form = "missing"
+answer = "2,5"
+check = 'return F(figure.points[0][0]);'
+[problem.figure]
+line = [0, 5]
+step = "0.5"
+labels = [0, 5]
+points = [["2.5", "A"]]
+[problem.key_figure]
+line = [0, 5]
+step = "0.5"
+labels = "all"
+points = [["2.5", "{}"]]
+[problem.text]
+es = "¿Qué número marca el punto A?"
+[problem.hints]
+es = ["¿Cuánto vale cada salto de la recta?", "Cada salto vale la mitad de 1.", "Cuenta los saltos desde 0."]
+[problem.solution]
+es = ["Cada salto vale la mitad de 1.", "A está a 5 saltos de 0.", "A marca {}."]
+[problem.work]
+es = "Escribe el número de cada marca."

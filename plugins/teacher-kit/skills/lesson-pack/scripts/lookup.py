@@ -5,10 +5,15 @@
     python3 lookup.py benchmark count --grade K
     python3 lookup.py benchmark count --grade PK
     python3 lookup.py benchmark MA.6.AR.3
+    python3 lookup.py benchmark reasonableness
+    python3 lookup.py benchmark MA.5.NSO.2.AP
     python3 lookup.py links MA.912.T.1.1
 
 A topic comes with what it builds on and the mistakes children commonly make with it.
 Grade PK finds Florida's standards for four-year-olds, which a pack or a plan cites in a [[standard]] table.
+A benchmark search also finds Florida's thinking and reasoning practices (MA.K12.MTR), which a pack or a plan cites in
+practices, and gives each benchmark's Access Points, for students taught on Florida's alternate standards: a code with
+.AP in it finds those. A pack or a plan cites an access point in benchmarks.
 links gives the benchmarks Florida's instructional guides list before and after a benchmark.
 Ages are the usual ages for the topic: kindergarten is about ages 5 to 6, grade 3 about 8 to 9, grade 8 about 13 to 14.
 """
@@ -54,6 +59,70 @@ def load_early(folder=REFERENCE):
     return json.loads((Path(folder) / "early-learning-math.json").read_text(encoding="utf-8"))
 
 
+# Florida's Mathematical Thinking and Reasoning standards, in this project's own words. Florida expects them in every lesson.
+PRACTICES = {
+    "MA.K12.MTR.1.1": ("Take part in effortful learning, alone and with others.", "Participar en un aprendizaje exigente, solo y con otros."),
+    "MA.K12.MTR.2.1": ("Show understanding by representing a problem in more than one way.", "Mostrar comprensión representando un problema de más de una manera."),
+    "MA.K12.MTR.3.1": ("Complete tasks with fluency.", "Completar tareas con fluidez."),
+    "MA.K12.MTR.4.1": ("Discuss and reflect on their own and others' mathematical thinking.", "Discutir y reflexionar sobre el razonamiento matemático propio y ajeno."),
+    "MA.K12.MTR.5.1": ("Use patterns and structure to understand and connect ideas.", "Usar patrones y estructura para entender y conectar ideas."),
+    "MA.K12.MTR.6.1": ("Check whether a solution is reasonable.", "Comprobar si una solución es razonable."),
+    "MA.K12.MTR.7.1": ("Apply mathematics to real-world settings.", "Aplicar las matemáticas a situaciones reales."),
+}
+# Words a teacher may look a practice up by, beside its own.
+PRACTICE_WORDS = {
+    "MA.K12.MTR.1.1": "perseverance persevere effort effortful struggle collaborate together",
+    "MA.K12.MTR.2.1": "represent representations models pictures multiple ways",
+    "MA.K12.MTR.3.1": "fluency fluent procedures efficient accurate flexible",
+    "MA.K12.MTR.4.1": "discourse discussion discuss reflect explain justify communicate",
+    "MA.K12.MTR.5.1": "patterns structure generalize connect",
+    "MA.K12.MTR.6.1": "reasonableness reasonable estimate estimation check assess solutions answers",
+    "MA.K12.MTR.7.1": "real world contexts apply modeling application",
+}
+_LITTLE = {"a", "an", "and", "as", "at", "by", "for", "from", "in", "is", "of", "on", "or", "the", "to", "with"}
+
+
+def load_access(folder=REFERENCE):
+    """Florida's Access Points, each with the benchmark it is the access point of and its page in Florida's document,
+    and the page of each thinking and reasoning practice in the standards document. None where the file is not there."""
+    path = Path(folder) / "best-access.json"
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+
+
+def florida_codes(folder=REFERENCE):
+    """Every Florida code a pack or a plan may cite in benchmarks, by its code, with its grade and what it says in short:
+    the B.E.S.T. benchmarks, and their Access Points, which Florida writes for students taught on its alternate
+    standards. An access point has its benchmark's grade, says which benchmark it is for, and has its own page and
+    document, where its wording is. None where best-math.json is not there."""
+    path = Path(folder) / "best-math.json"
+    if not path.exists():
+        return None
+    records = {benchmark["code"]: benchmark for benchmark in json.loads(path.read_text(encoding="utf-8"))["benchmarks"]}
+    access = load_access(folder) or {}
+    for code, point in access.get("access_points", {}).items():
+        parent = records.get(point["benchmark"])
+        if parent:
+            records[code] = {"code": code, "grade": parent["grade"], "strand": parent["strand"], "standard": parent["standard"],
+                             "benchmark": parent["code"], "page": point["page"], "pdf": access["source"]["access_points"],
+                             "summary": f"An access point of {parent['code']}, for students taught on Florida's alternate "
+                                        f"standards. {parent['code']} is: {parent['summary']} The access point's own wording "
+                                        f"is on page {point['page']} of Florida's Access Points."}
+    return records
+
+
+def find_practices(query):
+    """Florida's thinking and reasoning practices whose words hold every word asked, or all seven for MTR, practices or
+    the start of their codes."""
+    asked = query.strip().upper()
+    if asked in ("MTR", "PRACTICE", "PRACTICES") or asked.startswith("MA.K12"):
+        return [code for code in PRACTICES if code.startswith(asked) or not asked.startswith("MA.")]
+    wanted = [word for word in _words(query) if word not in _LITTLE]
+    if not wanted:
+        return []
+    return [code for code in PRACTICES
+            if all(_strength(_words(PRACTICES[code][0] + " " + PRACTICE_WORDS[code]), word) for word in wanted)]
+
+
 def load_alignment(folder=REFERENCE):
     path = Path(folder) / "best-alignment.json"
     return json.loads(path.read_text(encoding="utf-8"))["benchmarks"] if path.exists() else {}
@@ -65,6 +134,25 @@ def links(code, alignment, benchmarks):
     lists = alignment.get(code, {"previous": [], "next": []})
     named = lambda codes: [known.get(c, {"code": c, "summary": ""}) for c in codes]
     return named(lists["previous"]), named(lists["next"])
+
+
+def grade_name(grade):
+    return "kindergarten" if grade == 0 else "high school" if grade == 912 else f"grade {grade}"
+
+
+def grade_and_benchmarks(grade, codes, benchmarks, what):
+    """grade is the grade of the content, and a Florida benchmark is of one grade. Where none of the benchmarks cited
+    is of the grade stated, one of the two is wrong: a grade 3 sheet that cites a high school benchmark. Benchmarks
+    of two grades may stand together, as a skill and the one it builds on do. benchmarks: each code's record."""
+    if grade is None or str(grade).strip().upper() == "PK" or not codes or any(code not in benchmarks for code in codes):
+        return None
+    mine = 0 if str(grade).strip().upper() in ("K", "0") else grade
+    theirs = [benchmarks[code]["grade"] for code in codes]
+    if any(str(one) == str(mine) for one in theirs):
+        return None
+    cited = ", ".join(f"{code} is {grade_name(benchmarks[code]['grade'])}" for code in codes)
+    return (f"grade = {grade!r} is the grade of the content, and none of {what}'s benchmarks is a {grade_name(mine)} "
+            f"benchmark: {cited}. Cite the benchmarks the content meets, or state the grade they are from.")
 
 
 OTHER_STANDARDS = ('A standard from anywhere else goes in a [[standard]] table, with its wording: another state\'s, '
@@ -216,9 +304,37 @@ def main(arguments):
                   f"or the standard's own wording from {early['source']['url']}).")
     else:
         reference = load_benchmarks()
-        found = find_benchmarks(query, reference["benchmarks"], options.grade, options.limit or 12)
-        for benchmark in found:
-            print(f"{benchmark['code']}  {benchmark['summary']}  ({reference['standards'].get(benchmark['standard'], '')})")
+        access = load_access() or {"access_points": {}, "source": {}, "practice_pages": {}}
+        named = {benchmark["code"]: benchmark for benchmark in reference["benchmarks"]}
+        if ".AP" in query.upper():
+            found = [code for code in access["access_points"] if code.startswith(query.strip().upper())][:options.limit or 12]
+            for code in found:
+                point = access["access_points"][code]
+                print(f"{code}  an access point of {point['benchmark']}, which is: {named.get(point['benchmark'], {}).get('summary', '')}  "
+                      f"(the access point's wording: {access['source']['access_points']}#page={point['page']})")
+            if found:
+                print("Access points are for students taught on Florida's alternate standards. Cite one in benchmarks, as a "
+                      "benchmark is cited; Florida's wording is at the page given.")
+        else:
+            points = {}
+            for code, point in access["access_points"].items():
+                points.setdefault(point["benchmark"], []).append(f"{code} (page {point['page']})")
+            found = find_benchmarks(query, reference["benchmarks"], options.grade, options.limit or 12)
+            for benchmark in found:
+                print(f"{benchmark['code']}  {benchmark['summary']}  ({reference['standards'].get(benchmark['standard'], '')})")
+                if benchmark["code"] in points:
+                    print("  Access points: " + ", ".join(points[benchmark["code"]]))
+            if any(benchmark["code"] in points for benchmark in found):
+                print(f"Access points are for students taught on Florida's alternate standards; cite one in benchmarks. "
+                      f"Their wording is on the page given of {access['source']['access_points']}")
+            practices = find_practices(query) if options.grade is None or options.grade != PRE_K else []
+            if practices:
+                print("Florida's thinking and reasoning practices, which every lesson is to use. Cite them in practices, beside "
+                      "the benchmarks:")
+                for code in practices:
+                    page = access["practice_pages"].get(code)
+                    print(f"{code}  {PRACTICES[code][0]}" + (f"  (Florida's wording: {reference['source']['pdf']}#page={page})" if page else ""))
+            found = found + practices
     if not found:
         print(f"Nothing found for {query!r}. Try fewer or different words.")
     return 0

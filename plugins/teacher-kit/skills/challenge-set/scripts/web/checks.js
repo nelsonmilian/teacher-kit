@@ -1,115 +1,123 @@
 // The answer checks, shared by the pack page and the lesson-plan page.
 //
-//   KitChecks.run(pack, coreSource).then(function (r) { r.results; r.how; });
+//   KitChecks.run(pack, coreSource, interpreterSource).then(function (r) { r.results; r.how; });
 //
 // coreSource is the text of web/core.js, which the worker needs to judge answers the same way the page does.
+// interpreterSource is the text of web/sval.min.js, the interpreter that runs a check where a page may not run code.
+// The page carries both, so the checks need no network.
+//
+// r.how says where the checks ran: "native" (a worker, as the device runs code), "sval" (a worker, in the
+// interpreter), "page" and "page-sval" (the same two in the page itself, where there is no worker), or "error"
+// (nowhere: this viewer lets a page run nothing).
 (function (root) {
   "use strict";
 
-  // The checks run in a worker, so a check that never ends cannot freeze the page: it is stopped after 5 seconds.
-  // Where the page's security rules forbid eval (some artifact viewers do), each check runs instead in sval,
-  // a JavaScript interpreter that needs no eval, loaded from jsdelivr. The answers are judged the same way.
-  var SVAL = "https://cdn.jsdelivr.net/npm/sval@0.6.12/dist/sval.min.js";
-
-  // JavaScript gives each turn of "for (let i = 0; i < n; i++)" its own i, so a function made in one turn keeps that
-  // turn's i. sval, to 0.6.12 at least, gives the loop one i for all its turns: such a function then sees the last
-  // i, and a check could keep other values in the interpreter than it did everywhere else. So before sval runs a
-  // check, each such loop is rewritten into one that sval runs the way JavaScript would:
-  //
-  //     for (let first = true, last; ; ) {
-  //       let was = first ? [] : last();                 where the turn before left i
-  //       let i = was[0];                                a new i for this turn
-  //       last = function () { return [i]; };
-  //       if (first) { first = false; i = (0); } else { i++; }
-  //       if (!(i < n)) { break; }
-  //       BODY
-  //     }
-  //
-  // The body stays a plain statement at the end, so break, continue and return in it do what they did. (A copy back
-  // in "finally" would be shorter, but sval also loses a break that passes through a finally.)
-  // parse: sval's own parser, which gives where each part of the code starts and ends. source: the code.
-  function eachTurnItsOwn(parse, source) {
-    var count = 0;
-    function isLoop(node) {
-      return node.type === "ForStatement" && node.init && node.init.type === "VariableDeclaration" && node.init.kind === "let" &&
-        node.init.declarations.every(function (one) { return one.id.type === "Identifier"; });
-    }
-    // The outermost such loops inside a node.
-    function loopsIn(node, out) {
-      Object.keys(node).forEach(function (key) {
-        [].concat(node[key]).forEach(function (child) {
-          if (!child || typeof child.type !== "string") { return; }
-          if (isLoop(child)) { out.push(child); } else { loopsIn(child, out); }
-        });
-      });
-      return out;
-    }
-    // A node's code, with every loop inside it rewritten.
-    function text(node) {
-      var out = "", at = node.start;
-      loopsIn(node, []).sort(function (a, b) { return a.start - b.start; }).forEach(function (loop) {
-        out += source.slice(at, loop.start) + turned(loop);
-        at = loop.end;
-      });
-      return out + source.slice(at, node.end);
-    }
-    function turned(loop) {
-      var mark = "__kit" + (++count) + "_", first = mark + "first", last = mark + "last", was = mark + "was", ones = loop.init.declarations;
-      var names = ones.map(function (one) { return one.id.name; });
-      return "for (let " + first + " = true, " + last + "; ; ) { " +
-        "let " + was + " = " + first + " ? [] : " + last + "(); " +
-        "let " + names.map(function (name, at) { return name + " = " + was + "[" + at + "]"; }).join(", ") + "; " +
-        last + " = function () { return [" + names.join(", ") + "]; }; " +
-        "if (" + first + ") { " + first + " = false; " +
-        ones.map(function (one) { return one.init ? one.id.name + " = (" + text(one.init) + "); " : ""; }).join("") + "} " +
-        (loop.update ? "else { " + text(loop.update) + "; } " : "") +
-        (loop.test ? "if (!(" + text(loop.test) + ")) { break; } " : "") +
-        text(loop.body) + " }";
-    }
-    return text(parse(source));
-  }
+  // The checks run in a worker, so a check that never ends cannot freeze the page. Each problem has its own time:
+  // one that takes longer is stopped and named, and the others are still checked. Where the page's security rules
+  // forbid eval (some artifact viewers do), each check runs instead in sval, a JavaScript interpreter that needs no
+  // eval, and is judged the same way. The interpreter is slower, and counts a check's turns to stop one that never
+  // ends: the count is its limit, the same on every device. Its time here is only for what no count sees, and is
+  // long enough for a slow tablet to finish a check that the count lets through (about 4 seconds on a fast laptop).
+  var BUDGET = { native: 5000, sval: 120000 };
+  // How long the worker has to load the engine and say so.
+  var TO_START = 20000;
 
   var WORKER = [
     "var evalAllowed = true;",
     "try { new Function('return 1')(); } catch (e) { evalAllowed = false; }",
-    // names: what a check can use, from the core: F, range, sum, the picture, the given numbers and the rest.
-    "var eachTurnItsOwn = " + eachTurnItsOwn.toString() + ";",
-    "function interpreted(code, names) {",
-    "  try {",
-    "    var it = new Sval({ ecmaVer: 2019, sandBox: true });",
-    "    it.import(names);",
-    "    var source = 'exports.answer = (function () {\\n' + code + '\\n})();';",
-    // Code that cannot be read is left as it is, and running it says what is wrong with it.
-    "    try { source = eachTurnItsOwn(function (text) { return it.parse(text); }, source); } catch (e) { /* as written */ }",
-    "    it.run(source);",
-    "    return KitCore.judge(it.exports.answer);",
-    "  } catch (e) { return { error: (e && e.message) || String(e) }; }",
-    "}",
+    "var how = evalAllowed ? 'native' : typeof Sval === 'function' ? 'sval' : 'none';",
     "onmessage = function (e) {",
-    "  if (!evalAllowed) { importScripts(e.data.sval); }",
-    "  postMessage({ results: KitCore.checkPack(e.data.pack, evalAllowed ? undefined : interpreted), how: evalAllowed ? 'native' : 'sval' });",
-    "};"
+    "  var have = e.data.have || {};",
+    "  var results = KitCore.checkPack(e.data.pack, how === 'native' ? undefined : KitCore.interpreter(Sval), {",
+    "    have: function (at) { return have[at] || null; },",
+    "    before: function (at, id) { postMessage({ start: at, id: id }); },",
+    "    after: function (at, results) { postMessage({ done: at, results: results }); }",
+    "  });",
+    "  postMessage({ end: true, results: results });",
+    "};",
+    // The engine is loaded: the page starts counting time from here.
+    "postMessage({ ready: true, how: how });"
   ].join("\n");
 
-  function run(pack, coreSource) {
-    return new Promise(function (resolve) {
-      var worker;
+  function canRunCode() {
+    try { return new Function("return 1")() === 1; } catch (e) { return false; }
+  }
+  // Nowhere to run a check: no worker that can, and a page that may not.
+  function cannot() {
+    return { how: "error", results: [{ id: "", ok: false, notes: ["This viewer does not let a page run code, so the answers could not be checked here. Open the file in a browser."] }] };
+  }
+  // The checks in the page itself, where there is no worker to run them in. With the interpreter at hand a check's
+  // turns are counted, so one that never ends is stopped and the page is not left frozen.
+  function inPage(pack, interpreterSource) {
+    var allowed = canRunCode();
+    if (typeof root.Sval !== "function" && interpreterSource && root.document) {
       try {
-        worker = new Worker(URL.createObjectURL(new Blob([coreSource + "\n" + WORKER], { type: "text/javascript" })));
-      } catch (e) {
-        resolve({ results: root.KitCore.checkPack(pack), how: "page" });   // no workers here: check in the page
-        return;
+        var script = root.document.createElement("script");
+        script.textContent = interpreterSource;
+        root.document.head.appendChild(script);
+        root.document.head.removeChild(script);
+      } catch (e) { /* the page goes on without it */ }
+    }
+    var Sval = typeof root.Sval === "function" ? root.Sval : null;
+    if (!Sval && !allowed) { return cannot(); }
+    try {
+      if (!Sval) { return { results: root.KitCore.checkPack(pack), how: "page" }; }
+      return { results: root.KitCore.checkPack(pack, allowed ? root.KitCore.counting(Sval) : root.KitCore.interpreter(Sval)), how: allowed ? "page" : "page-sval" };
+    } catch (e) {
+      return cannot();
+    }
+  }
+
+  function run(pack, coreSource, interpreterSource) {
+    return new Promise(function (resolve) {
+      var have = {}, tried = 0;
+      // The page draws "checking" first, and then the checks hold it for a moment.
+      function here() { setTimeout(function () { resolve(inPage(pack, interpreterSource)); }, 0); }
+      function start() {
+        var worker, timer = null, how = null, current = null;
+        tried += 1;
+        try {
+          worker = new Worker(URL.createObjectURL(new Blob([coreSource, "\n", interpreterSource || "", "\n", WORKER], { type: "text/javascript" })));
+        } catch (e) {
+          here();   // no workers here: check in the page
+          return;
+        }
+        function stop() { clearTimeout(timer); worker.onmessage = worker.onerror = null; worker.terminate(); }
+        function within(ms, late) { clearTimeout(timer); timer = setTimeout(late, ms); }
+        // A worker that never loads, or that fails before it has checked anything, leaves the page to check.
+        within(TO_START, function () { stop(); here(); });
+        worker.onerror = function (e) {
+          if (e && e.preventDefault) { e.preventDefault(); }
+          stop();
+          if (how === null && tried === 1) { here(); return; }
+          resolve({ how: "error", results: [{ id: "", ok: false, notes: [(e && e.message) || "The checks could not run."] }] });
+        };
+        worker.onmessage = function (e) {
+          var data = e.data;
+          if (data.ready) {
+            how = data.how;
+            if (how === "none") { stop(); here(); return; }
+            worker.postMessage({ pack: pack, have: have });
+            return;
+          }
+          if (data.start !== undefined) {
+            current = data;
+            within(BUDGET[how], function () {
+              stop();
+              // This problem is stopped and named, and a new worker checks the ones after it.
+              have[current.start] = [{ id: current.id, ok: false, stopped: true, notes: ["Its checks were stopped after " + BUDGET[how] / 1000 + " seconds: one of them may never end. " +
+                "The other problems were still checked."] }];
+              start();
+            });
+            return;
+          }
+          if (data.done !== undefined) { have[data.done] = data.results; clearTimeout(timer); return; }
+          if (data.end) { stop(); resolve({ results: data.results, how: how }); }
+        };
       }
-      var timer = setTimeout(function () {
-        worker.terminate();
-        resolve({ how: "stopped", results: (pack.problem || []).map(function (p) {
-          return { id: p.id, ok: false, notes: ["The checks were stopped after 5 seconds. One of them may never end."] }; }) });
-      }, 5000);
-      worker.onmessage = function (e) { clearTimeout(timer); worker.terminate(); resolve(e.data); };
-      worker.onerror = function (e) { clearTimeout(timer); worker.terminate(); resolve({ how: "error", results: [{ id: "?", ok: false, notes: [e.message || "The checks could not run."] }] }); };
-      worker.postMessage({ pack: pack, sval: SVAL });
+      start();
     });
   }
 
-  root.KitChecks = { run: run, SVAL: SVAL, eachTurnItsOwn: eachTurnItsOwn };
+  root.KitChecks = { run: run, BUDGET: BUDGET };
 })(typeof self !== "undefined" ? self : this);

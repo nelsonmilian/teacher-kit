@@ -1,0 +1,197 @@
+benchmarks = ["MA.912.T.1.2"]
+
+[title]
+en = "One answer everywhere"
+
+# A check runs on the command line, in a page that may run code, and in a page that may not, where an interpreter
+# runs it. These checks use what a device once did its own way: logarithms and sines, numbers drawn at random, dates,
+# the order of a sorted list and a long count. Each gives one answer, and keeps the same values, in all three.
+[example]
+answer = "58.3"
+check = '''
+return rounded(Math.hypot(given.long, given.wide), 0.1);
+'''
+[example.unit]
+en = "m"
+[example.given]
+long = 50
+wide = 30
+[example.text]
+en = "A field is {given.long} m long and {given.wide} m wide. How long is the path from one corner to the corner across from it, to the nearest tenth of a metre?"
+[example.steps]
+en = ["The path is the long side of a right triangle with legs 50 and 30.", "Its square is 2500 + 900 = 3400.", "The root of 3400 is about 58.3."]
+
+[[problem]]
+id = "p1"
+level = "practice"
+form = "backwards"
+answer = "10"
+check = '''
+// The first whole number of hours at which the factor to that power passes the size asked for.
+var hours = Math.ceil(Math.log(given.times) / Math.log(given.factor));
+keep("before", Math.pow(given.factor, hours - 1));
+keep("after", Math.pow(given.factor, hours));
+return hours;
+'''
+[problem.unit]
+en = "hours"
+[problem.given]
+factor = 2
+times = 1000
+[problem.text]
+en = "A colony of bacteria grows to {given.factor} times its size every hour. After how many whole hours is it first more than {given.times} times as large as at the start?"
+[problem.hints]
+en = ["Write the size after each hour as a power of 2.", "Which powers of 2 are near 1000?", "512 is too small."]
+[problem.solution]
+en = ["After 9 hours the colony is {kept.before} times as large, which is not yet enough.", "After one more hour it is {kept.after} times as large: {} hours."]
+[problem.work]
+en = "List the powers of 2."
+
+[[problem]]
+id = "p2"
+level = "practice"
+form = "direct"
+answer = "3.83"
+check = '''
+return rounded(given.ladder * Math.sin(given.angle * Math.PI / known(180)), 0.01);
+'''
+[problem.unit]
+en = "m"
+[problem.given]
+ladder = 5
+angle = 50
+[problem.text]
+en = "A ladder {given.ladder} m long leans on a wall and makes an angle of {given.angle}° with the ground. How high up the wall does it reach, to the nearest hundredth of a metre?"
+[problem.hints]
+en = ["Draw the right triangle the ladder makes with the wall and the ground.", "The height is the side across from the angle.", "Use the sine of the angle."]
+[problem.solution]
+en = ["The height is across from the angle, and the ladder is the longest side.", "So the height is 5 times the sine of 50°: {} m."]
+[problem.work]
+en = "Draw the triangle and mark the angle."
+
+[[problem]]
+id = "p3"
+level = "stretch"
+form = "direct"
+answer = "4"
+check = '''
+// The spins a computer makes from that seed: the same ones on every device.
+var spin = random(given.seed), spins = [], hits = 0;
+for (var turn = 0; turn < given.spins; turn++) { spins.push(spin.whole(1, given.sides)); }
+spins.forEach(function (landed) { if (landed === given.sides) { hits += 1; } });
+keep("first", spins[0]);
+keep("last", spins[spins.length - 1]);
+return hits;
+'''
+[problem.given]
+sides = 6
+spins = 30
+seed = 7
+[problem.text]
+en = "A spinner has the numbers 1 to {given.sides}. A computer spins it {given.spins} times, and draws its random numbers from seed {given.seed}. How many of those spins land on {given.sides}?"
+[problem.hints]
+en = ["Run the simulation with the seed the problem gives.", "Write down what each spin lands on.", "Count the spins that land on 6."]
+[problem.solution]
+en = ["From this seed the first spin lands on {kept.first} and the last on {kept.last}.", "Of the 30 spins, {} land on 6."]
+[problem.work]
+en = "Tally the spins."
+
+[[problem]]
+id = "p4"
+level = "stretch"
+form = "direct"
+answer = "121"
+check = '''
+return (new Date(given.end) - new Date(given.start)) / known(86400000);
+'''
+[problem.unit]
+en = "days"
+[problem.given]
+start = "2027-11-01"
+end = "2028-03-01"
+[problem.text]
+en = "A science project starts on {given.start} and ends on {given.end}. How many days after it starts does it end?"
+[problem.hints]
+en = ["Count the days left in each month, one month at a time.", "Is 2028 a leap year?", "November has 30 days, December and January 31, and this February 29."]
+[problem.solution]
+en = ["From the 1st of November to the 1st of March there are 30 + 31 + 31 + 29 days.", "That is {} days."]
+[problem.work]
+en = "Write one line for each month."
+
+[[problem]]
+id = "p5"
+level = "practice"
+form = "direct"
+answer = "59"
+check = '''
+var inOrder = given.times.slice().sort(function (a, b) { return a - b; });
+keep("fastest", inOrder[0]);
+return inOrder[(inOrder.length - 1) / 2];
+'''
+[problem.unit]
+en = "seconds"
+[problem.given]
+times = [58, 61, 55, 64, 59]
+[problem.text]
+en = "Five runners finish a lap in {given.times} seconds. What is the median time?"
+[problem.hints]
+en = ["Put the times in order.", "The median is the one in the middle.", "Of five times, the middle one is the third."]
+[problem.solution]
+en = ["In order, the times start at {kept.fastest} and go 55, 58, 59, 61, 64.", "The middle one is {} seconds."]
+[problem.work]
+en = "Write the times in order."
+
+[[problem]]
+id = "p6"
+level = "challenge"
+form = "cases"
+answer = "1600"
+check = '''
+// Every number in turn: one that either of the two divides is left out.
+var left = 0;
+for (var n = 1; n <= given.top; n++) {
+  if (n % given.a !== 0 && n % given.b !== 0) { left += 1; }
+}
+return left;
+'''
+cross_check = '''
+// Take away the multiples of each, and put back the ones taken away twice.
+function multiples(of) { return Math.floor(given.top / of); }
+return given.top - multiples(given.a) - multiples(given.b) + multiples(given.a * given.b);
+'''
+[problem.given]
+top = 3000
+a = 3
+b = 5
+[problem.text]
+en = "How many of the whole numbers from 1 to {given.top} can be divided by neither {given.a} nor {given.b}?"
+[problem.hints]
+en = ["How many multiples of 3 are there up to 3000? Of 5?", "Some numbers are multiples of both.", "A multiple of both is a multiple of 15."]
+[problem.solution]
+en = ["There are 1000 multiples of 3 and 600 multiples of 5, and 200 numbers are both.", "So 1000 + 600 - 200 = 1400 are left out, and 3000 - 1400 = {} stay."]
+[problem.work]
+en = "Count the multiples of 3, of 5 and of 15."
+
+[[problem]]
+id = "p7"
+level = "stretch"
+form = "pattern"
+answer = "4950"
+check = '''
+// One call for each number, 100 deep: as deep as a check may call itself where an interpreter runs it.
+function upTo(n) { return n === 0 ? 0 : n + upTo(n - 1); }
+return upTo(given.n);
+'''
+cross_check = '''
+return given.n * (given.n + 1) / 2;
+'''
+[problem.given]
+n = 99
+[problem.text]
+en = "A stack of cans has 1 can in its top row, 2 in the next, and one more in each row down to {given.n} cans in the bottom row. How many cans are in the stack?"
+[problem.hints]
+en = ["Pair the top row with the bottom row. How many cans do the two have together?", "Every such pair has the same number of cans.", "There are 99 rows, and two copies of the stack make 99 rows of 100."]
+[problem.solution]
+en = ["Two copies of the stack, one turned over, make 99 rows of 100 cans.", "Half of 9900 is {} cans."]
+[problem.work]
+en = "Pair the rows from each end."

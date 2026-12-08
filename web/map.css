@@ -85,6 +85,7 @@ h1 { margin: 0; font-size: clamp(1.8rem, 4.5vw, 2.6rem); line-height: 1.1; font-
 .bench-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .3rem 1rem; font-size: .85rem; }
 .bench-head b { color: var(--strand); letter-spacing: .03em; }
 .bench-text { margin: 0; font-weight: 500; }
+.bench-access { margin: 0; font-size: .8rem; }
 .ideas { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: .5rem; }
 .idea { background: var(--chip); border-radius: 9px; padding: .6rem .75rem; display: flex; flex-direction: column; gap: .3rem; }
 .idea .topic { font-size: .72rem; color: var(--muted); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }

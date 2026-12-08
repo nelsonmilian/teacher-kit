@@ -81,11 +81,12 @@ skill. The `examples` step of a worked-examples plan, and the `teach` and `guide
 **Caution.** The studies found this helps beginners most. For a student who can already do the steps, solving
 problems did more.
 
-**The kit today.** A pack opens with one worked example. Any problem can show a solution under its text, with its
+**The kit today.** A pack opens with one worked example or two, and an example can solve its problem two ways
+side by side, each method with its name. Any problem can show a solution under its text, with its
 `steps`: a whole one to study, one with blanks to fill in, or one with a mistake in it to find. The key can print
 the solution finished. An open problem can
-ask why a step is allowed, or which of two ways the student would use. Two solutions are shown one after the other,
-not side by side.
+ask why a step is allowed, or which of two ways the student would use, and a checked problem can say what to look
+for in the explanation it asks for. On a problem, two solutions are shown one after the other, not side by side.
 
 ### Pictures to symbols
 
@@ -123,15 +124,36 @@ whenever a gap goes back to what the symbols mean. The `pictures` step of a conc
 and circles, tables, flat shapes with or without a grid of unit squares, and boxes, each from the problem's own
 numbers. For the early years it draws objects to count in rows, arrays or scattered, as shapes, solids or small
 pictures of real things in a colour and a size; ten frames, five frames, number cards, number paths, base-ten
-blocks, number bonds, tally marks, pictographs, clocks, coins and bills, and rulers. A bar with nothing shaded, an
+blocks, number bonds, tally marks, pictographs, clocks (with a face or digital, a.m. and p.m. or 24-hour), coins and
+bills of the dollar, the euro or the pound, and rulers, at their true size if wanted, with a real thing along them.
+It draws units laid end to end under a thing, wholes cut into grids, shapes or unequal parts, hundredths, a fraction
+wall, an area model or a lattice whose cells the key works out, a thermometer, a measuring jug, a dial or scale, a
+balance, a calendar, dice, dominoes, fingers, a bead string, a cube train, numerals to trace and patterns that grow.
+Number lines can count in times or money, stand upright, carry a second scale and leave boxes to fill. A bar with nothing shaded, an
 empty cell, an empty frame, a clock with no hands or a bare number line leaves the picture for the student to
 complete. Three pictures are answered on: things in a row to circle, colour in or cross out, at different heights
 or lengths when they are to be compared; two rows to join with lines; and a pattern with an empty box. The key
 shows each one finished. A pack can draw a thing the kit's list lacks. From data it draws a bar graph (upright or
-on its side, with one, two or three bars to a name), a line plot, a circle graph, a box plot, a plane with axes
-for points, lines and curves, and a chart of numbers. It draws an inequality on a number line, a protractor with
-an angle to read, and a cylinder, cone, sphere, pyramid or prism with its measurements. A scene sets things and geometry
-down wherever the pack says: an angle with its arc, a circle with its radius, the net of a solid.
+on its side, with one, two or three bars to a name or their parts stacked into one, with bars below 0, on a scale
+that can start above 0), a histogram from its counts and the edges of its classes, a line graph, a line plot of
+up to a few hundred values, a stem-and-leaf plot, a circle graph, a box plot with its outliers, two distributions
+on one scale, a chart of jobs against time, and a chart of numbers. On a plane with axes it draws points, segments, rays, vectors
+and lines, and a curve from the function itself: a function of x with its breaks and its open and closed ends, an
+equation in x and y, a path traced as t goes on, a polar curve; the region where inequalities hold, the area
+between two graphs, the rectangles of a Riemann sum and a slope field. The axes can count in fractions, in π or in
+powers of ten. It draws a polar grid, a unit circle with an angle and the exact coordinates of its point, a normal
+curve with regions shaded, a sign chart whose signs the kit works out, and x, y and z axes with points and vectors.
+Any of these can be one of several to pick from or to match. It draws an inequality on a number line, a protractor with
+an angle to read, and a diagram built from its measures: triangles and polygons, circles with their chords and tangents,
+marks for what is equal, parallel or square, and constructions. It draws a box of any size, a cylinder, cone, sphere,
+hemisphere, frustum, pyramid or prism with its measurements, solids one on another or side by side at one scale,
+water in a solid, a flat cut through one, a solid of unit cubes and its views, the net of a solid, tiles that make
+a shape, the cells about sites on a plane, and a region turned about a line. It sets out diagrams of structure from
+what a check reads: a network of places and roads, with its shortest tree or shortest way drawn heavy on the key; a
+network of the jobs of a project; a Venn diagram of two or three sets with parts shaded; chips of two signs and algebra
+tiles; two columns of numbers or expressions to match; a tree with the chance on each branch; a factor tree; a
+mapping diagram; a function machine; a logic circuit from its statement; a number pyramid; and Pascal's triangle. A
+scene sets things down wherever the pack says.
 An animated lesson can show those on a screen.
 
 ### Problem first
@@ -211,8 +233,10 @@ work. A few minutes of the `review` step.
 **Caution.** The guide's aim is accurate answers in a short time, not speed alone, and it times only what the
 student already has an efficient strategy for.
 
-**The kit today.** The kit does not make this sheet. Every problem in a pack takes a line saying what work to show,
-three hints and a space to work in, which a page of forty facts has no use for, and no page keeps a score chart.
+**The kit today.** A pack with `sheet = "drill"` (see "A drill sheet" in `pack-format.md`). Each fact is a short
+question with its answer and its check, and nothing else; the sheet sets them in columns with a line for each answer,
+prints the time the pack gives in `minutes`, and has a chart of eight boxes for the scores. The key is the answers at
+a glance, each worked out by its check.
 
 ### Mixed review
 
@@ -274,7 +298,10 @@ teacher has to decide what to teach next.
 way of working out each mistake's answer in code.
 
 **The kit today.** A plan ends with one checked question. A pack's traps work out the answer each mistake gives,
-and the key prints it. There is no check sheet of its own and no second version.
+and the key prints it. A problem can name up to four mistakes, each with the words for it, and can give lettered
+choices, so the key says which letter each mistake picks. There is no check sheet of its own. A pack's problems can
+give a second version with other numbers, for the retry (see "A second version" in `pack-format.md`): every version is
+checked, and `build_page.py --version B` builds its page.
 
 ### Challenge set
 

@@ -317,3 +317,13 @@ test("a stage that kept its lights is not lit twice", async () => {
   await player.run(0, false);
   assert.equal(scene.threeScene.children.length, 2);
 });
+
+test("a lesson gives a text in each of the pack's languages, and a page in one or two of more says the ones it shows", () => {
+  const { player } = kitWithFakeManim(["en", "ht"], "en");
+  player.opts.order = ["en", "es", "ht"];
+  assert.deepEqual(JSON.parse(JSON.stringify(player.texts(["Three.", "Tres.", "Twa."], "say"))), { en: "Three.", ht: "Twa." });
+  assert.throws(() => player.texts(["Three.", "Tres."], "say"), /say needs a text in each of the pack's languages, in this order: en, es, ht\./);
+  // A page in all of the pack's languages has no order of its own: its languages are the pack's.
+  const { player: both } = kitWithFakeManim(["en", "es"], "en");
+  assert.deepEqual(JSON.parse(JSON.stringify(both.texts(["Three.", "Tres."], "say"))), { en: "Three.", es: "Tres." });
+});

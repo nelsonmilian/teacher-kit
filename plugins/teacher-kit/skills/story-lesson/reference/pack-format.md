@@ -48,7 +48,7 @@ en = ['Write the ratio as a fraction: \(\frac{2}{3} = \frac{c}{15}\).', 'Find wh
 id = "p1"
 level = "practice"                 # practice, stretch or challenge
 form = "direct"                    # what kind of problem it is. See "Forms" below
-answer = "6"                       # a whole number, a/b, a mixed number "1 2/5", a decimal "0.75", "$3.50", "40%", or words
+answer = "6"                       # a whole number, a/b, a mixed number "1 2/5", a decimal "0.75", "$3.50", "40%", "72°", or words
 show_as = "integer"                # optional, to print another form than the one stated: integer, fraction, mixed, decimal, money, percent, text, math
 check = '''
 // JavaScript that works the answer out from the problem's numbers and returns it.
@@ -68,7 +68,7 @@ flour = 2
 per = 3
 eggs = 9
 
-[problem.unit]                     # optional; printed after the answer
+[problem.unit]                     # optional; printed after the answer. Where 1 may be the answer: en = { one = "cup", other = "cups" }
 en = "cups"
 
 [problem.text]
@@ -115,8 +115,10 @@ answer = "Rosa"
 show_as = "text"
 check = 'return F(4, 6).gt(F(5, 8)) ? "Rosa" : F(5, 8).gt(F(4, 6)) ? "Theo" : "Same";'
 cross_check = '''
-// A second way: make both recipes for 24 eggs and compare the flour.
-var rosa = 4 * (24 / 6), theo = 5 * (24 / 8);
+// A second way: make both recipes for a number of eggs that 6 and 8 both go into, and compare the flour.
+var eggs = 6;
+while (eggs % 8) { eggs += 6; }
+var rosa = 4 * (eggs / 6), theo = 5 * (eggs / 8);
 return rosa > theo ? "Rosa" : theo > rosa ? "Theo" : "Same";
 '''
 [problem.text]
@@ -136,7 +138,7 @@ en = [
 
 ## Standards
 
-Cite Florida B.E.S.T. codes returned by `lookup.py benchmark` in `benchmarks`. For Florida Pre-K (`lookup.py benchmark WORDS --grade PK`) or any non-Florida standard, cite it in `[[standard]]` using the teacher's exact wording—never write a code or wording from memory (omit `code` if none).
+Cite Florida B.E.S.T. codes returned by `lookup.py benchmark` in `benchmarks`. An access point, for a student taught on Florida's alternate standards, is cited there too, by its own code (`MA.5.NSO.2.AP.1`): `lookup.py benchmark` lists each benchmark's, and a code with `.AP` finds them. Florida's thinking and reasoning practices go in `practices`, beside the benchmarks: `practices = ["MA.K12.MTR.6.1"]`. `lookup.py benchmark MTR` lists the seven, and `lookup.py benchmark reasonableness` finds one by its words. The key prints them after the benchmarks, and a pack in a language other than English or Spanish gives the word that heads them, `practices`, in `[words.<code>]`. For Florida Pre-K (`lookup.py benchmark WORDS --grade PK`) or any non-Florida standard, cite it in `[[standard]]` using the teacher's exact wording—never write a code or wording from memory (omit `code` if none).
 
 ```toml
 [[standard]]
@@ -145,9 +147,27 @@ from = "Common Core State Standards for Mathematics"   # whose standard it is
 text = "Understand the relationship between numbers and quantities; connect counting to cardinality."
 ```
 
+`grade` is the grade of the content, and a Florida benchmark is of one grade. A pack that states a grade cites at least one benchmark of that grade: `grade = 3` with only `MA.912.AR.1.2` is refused, since one of the two is wrong. Benchmarks of two grades may stand together, as a skill and the one it builds on do. No program can say whether a problem is the work its benchmark asks for, so `pack_file.py` prints each benchmark in short when the pack is well formed. Read each against the problems.
+
 ## Languages
 
-Write natural classroom language in `langs` (one language, or two side by side). For languages beyond `en`/`es`, supply `[words.<code>]` (run `pack_file.py` or `--schema` for required keys). Where such a pack writes a number as a word, give the word too, in quotes, in `[number_words.<code>]`: `"três" = 3`, `"vinte e cinco" = 25`. The answer checks then read it as a number the problem states. Disclose AI-written languages not yet reviewed by a fluent speaker.
+Each language says the same problem. Where a pack has two or more, the numbers each text states are compared with the first language's: a number in digits in one has to be in the other, in digits or in words (`six` beside `6`), and each prints the same givens. A number that differs gets a `look` from `check_answers.mjs`, and so do the same numbers in another order, 24 among 6 in one and 6 among 24 in the other. Givens settle it: `{given.apples}` is the same number wherever a language puts it in its sentence. An amount keeps its unit: 7 cm in one language and 7 m in the other gets a `look` too, where the kit knows the unit (its name in English or Spanish, or its sign). What the words mean is not compared, so read the two side by side.
+
+Write natural classroom language in `langs`: one language, or up to four. A page shows one, or two side by side; for a pack in more, `build_page.py --langs en,ht` picks the one or two a page shows (by default its first two), and each page built from the one pack has the same numbers, givens and checks. Every text is in every language, and the checks read each. A lesson gives a text in each of the pack's languages, in the pack's order, and the page says the ones it shows. For languages beyond `en`/`es`, supply `[words.<code>]` (run `pack_file.py` or `--schema` for required keys). Where such a pack writes a number as a word, give the word too, in quotes, in `[number_words.<code>]`: `"três" = 3`, `"vinte e cinco" = 25`. The answer checks then read it as a number the problem states. Disclose AI-written languages not yet reviewed by a fluent speaker.
+
+Where a language writes a number another way than 1,234.5, the pack says how, and the kit reads that language's text and prints its numbers that way: answers, what the gaps give, the numbers on a picture and the numbers of the problems.
+
+```toml
+[numbers.es]
+decimal = ","                      # 1.234,5: the thousands take the other mark, or thousands = " ", or "" for none
+
+[numbers.ar]
+digits = "٠١٢٣٤٥٦٧٨٩"              # a language's own ten digits, from zero to nine
+decimal = "٫"
+thousands = "٬"
+```
+
+`answer` and `given` are written the way the pack's first language writes numbers (`answer = "7,5"`, `"3,75 €"`, and a list with semicolons, `"1,25; 3,75"`). Each language's text is written its own way, so a sheet in English and Spanish prints 7.5 in one column and 7,5 in the other. A check is code and writes its numbers one way, whatever the language: `F("1.5")`. In math write the comma in braces, `\(2{,}5 \times 3\)`, as LaTeX takes it. A language written from right to left (Arabic, Hebrew, Persian, Urdu and their like) is laid out that way, with its math and its pictures left to right; for one the kit does not know, add `direction = "rtl"` to its `[words.<code>]`.
 
 ## Forms
 
@@ -155,7 +175,7 @@ Valid `form` values: `direct`, `missing`, `backwards`, `compare`, `mistake`, `al
 
 ## A solution to study, finish or correct
 
-Use `steps` (with `___` blanks or a stated mistake) and `key_steps` (completed, no blanks) on a problem. Work every line out—no program reads them.
+Use `steps` (with `___` blanks or a stated mistake) and `key_steps` (completed, no blanks) on a problem. The kit works out every equation of numbers on a line, as it does in a problem's words (see "Math and checks"), and leaves the steps of a `form = "mistake"` problem as they are. A line in words is yours to work out: no program reads what it says.
 
 ```
 [problem.steps]
@@ -173,16 +193,144 @@ en = [
 ]
 ```
 
+## More than one answer to a problem
+
+Each of these is a field on a problem (or on a part of one). `check_answers.mjs` checks every one, and the key prints what it found.
+
+**Choices.** `choices` gives two to six answers to choose from. The sheet letters them A, B, C in place of a line to write on, and the key prints the letter of the answer and of what each trap leads to. Exactly one choice is the answer: a second one equal to it (`6/8` beside `3/4`) is refused. Where the problem asks for every choice that fits, state them all (`answer = "18, 42, 54"`) and the key prints each letter. Numbers the choices print count as numbers the problem states. Choices that are words are given in each language, in one order, with an answer in each language.
+
+```
+answer = "3/4"
+choices = ["5/12", "3/4", "7/10", "2/3"]
+check = 'return greatest([F(5, 12), F(3, 4), F(7, 10), F(2, 3)]);'
+```
+
+**Several known mistakes.** One `trap` is one mistake and gives one answer. For more, give each a table, up to four: `gives` is the code, `mistake` the words the key prints beside what it leads to. Two that lead to the same answer are refused, since the key could not tell them apart. A `trap` that returns several answers as one list is refused too, unless one mistake does lead to them all (every even number circled): write that one as a table with its `mistake`.
+
+```
+[[problem.trap]]
+gives = 'var a = F(given.a), b = F(given.b); return F(a.n + b.n, a.d + b.d);'
+mistake = { en = "adds the tops and adds the bottoms" }
+[[problem.trap]]
+gives = 'return F(given.a).mul(F(given.b));'
+mistake = { en = "multiplies in place of adding" }
+```
+
+**An answer that is a word, in each language.** Where the pack has two languages and the answer is a word (a day, even or odd, yes or no), state it in each. The check is run once for each language and is handed `language`, the one being checked; it returns the answer in that one, so neither is typed without being worked out. A trap is run the same way. A word the problem itself gives, such as the day it starts from, goes in `given` in each language, `start = { en = "Monday", es = "lunes" }`: each language's text prints its own at `{given.start}`, and the check reads the one being checked (the first, where the answer is the same in every language). A number is stated or given once: `[numbers.<code>]` says how a language writes it. A `unit` is given in every language of the pack or in none.
+
+```
+answer = { en = "Friday", es = "viernes" }
+show_as = "text"
+check = """
+var days = { en: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+             es: ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"] };
+return days[language][(days[language].indexOf(given.start) + given.more) % known(7)];
+"""
+```
+
+**Answers that vary.** Where many answers are right ("write a fraction between 2/5 and 3/5"), say `varies = true`, state one right answer and list one to six wrong ones in `wrong`. The check then tests an answer in place of working one out: it is handed `answer` and returns true or false, and it has to take the stated answer and refuse every one in `wrong` and what each trap gives. `fits(value)` says whether the answer being tested is that value, for a problem with a few right answers. The key prints "Answers vary. For example:" and the answer; say what every right answer has in `look_for`.
+
+```
+answer = "1/2"
+varies = true
+wrong = ["2/5", "3/5", "7/10"]
+check = 'return answer.gt(F(given.low)) && answer.lt(F(given.high));'
+```
+
+**An answer that is about right.** For an estimate, a measurement or a reading from a graph, `within` says how far from the stated answer an answer may be: `answer = "900"` with `within = "50"` takes 850 to 950, and the key prints "about 900 (accept 850 to 950)". The check works out the exact value, which has to land in that range; it may return a decimal here. A trap has to land outside it. A list answer takes one distance for all or one for each: `within = ["0.5", "5"]`.
+
+**Solve and explain.** `look_for` on a checked problem lists what to look for in the explanation, as on an open one. The key prints it under the answer and says a program checked the answer and not the explanation.
+
+
+**Parts.** A problem that asks (a), (b), (c) of one situation gives two to eight `[[problem.part]]` tables, lettered in the order given. The problem keeps what the parts share: `id`, `level`, `form`, `given`, `text` (the stem), `figure`, `hints`, `work` and one `solution`. Each part has `text` and its own `answer` and `check`, and may have `show_as`, `unit`, `cross_check`, `trap`, `choices`, `varies`, `within` and `look_for`; or it is `open = true` with `look_for`. Each part is checked alone and listed as `garden.a`, `garden.b`, so an id has no point in it. The solution states each checked part's answer at `{answer.a}`, `{answer.b}`, and may print what any part kept. On a challenge problem each checked part needs its own `cross_check`. A young sheet has no parts.
+
+```
+[[problem]]
+id = "garden"
+level = "stretch"
+form = "direct"
+figure = { shape = [[0, 0], [8, 0], [8, 5], [0, 5]], sides = ["{given.long} m", "{given.wide} m", "", ""] }
+key_figure = { table = [["fence (m)", "{answer.a}"], ["area (m²)", "{answer.b}"]] }
+[problem.given]
+long = 8
+wide = 5
+[problem.text]
+en = "A garden is a rectangle {given.long} m long and {given.wide} m wide."
+[[problem.part]]
+answer = "26"
+check = 'return 2 * (given.long + given.wide);'
+trap = 'return given.long + given.wide;'
+unit = { en = "m" }
+text = { en = "How long is the fence that goes all the way round it?" }
+[[problem.part]]
+answer = "40"
+check = 'return given.long * given.wide;'
+unit = { en = "m²" }
+text = { en = "What is its area?" }
+[[problem.part]]
+open = true
+text = { en = "A second garden has the same area and a shorter fence. Draw one, and say how you know." }
+look_for = { en = ["A rectangle nearer to a square, with the same area.", "Adds its four sides and gets less than 26 m."] }
+[problem.hints]
+en = ["Which measurement goes round the edge?", "The fence has two long sides and two short sides.", "The area is rows of square metres."]
+[problem.solution]
+en = ["The fence is 2 × ({given.long} + {given.wide}) = {answer.a} m.", "The area is {given.long} × {given.wide} = {answer.b} m²."]
+[problem.work]
+en = "Label what you find for each part."
+```
+
+**The things of a list answer, one at a time.** `{}` is the whole answer. Where an answer states several things (`answer = "9, 15"`), `{answer.1}` is the first and `{answer.2}` the second, in the steps of the solution and in `key_figure`: `key_figure = { bond = ["{given.total}", "{answer.1}", "{answer.2}"] }`. A solution that states each thing in its place needs no `{}` in its last step. These places are for the key only: not the text, the hints or the sheet's own picture.
+
+**Two worked examples, or one solved two ways.** Give `[[example]]` twice for two examples (each with its own numbers). To show two methods side by side, give one example two `[[example.method]]` tables in place of `steps`, each with a `name` and two to five `steps`, which print the one checked answer at `{}` and what the check kept.
+
+```
+[[example.method]]
+name = { en = "Partial products" }
+steps = { en = ["{given.a} × 10 = {kept.tens}", "{given.a} × 4 = {kept.ones}", "{kept.tens} + {kept.ones} = {}"] }
+[[example.method]]
+name = { en = "Double and halve" }
+steps = { en = ["Double {given.a} to get {kept.double}, and halve {given.b} to get {kept.half}.", "{kept.double} × {kept.half} = {}"] }
+```
+
+A pack in a language beyond `en`/`es` gives a few more `[words.<code>]` keys, each only when it uses the field: `lookFor` and `explanation` (a checked problem with `look_for`), `varies` and `forExample`, `about` (with `{}`) and `accept` (with `{low}` and `{high}`).
+
+## An open problem
+
+`open = true` is a problem with no one answer for a program to work out: draw, explain, make up your own. It has no `answer`; `look_for` lists what the teacher looks for, and `key_figure` may show one response. What the key shows is held to the problem's words: a number in `look_for` or `key_figure` must be stated by the problem, written as `{given.name}`, or worked out on its own line (`17 × 20 = 340 and 17 × 3 = 51, and 340 + 51 = 391`); any other is a `look`; a number another part answers counts as worked out. A line or a curve the key draws on a plane is one of the graphs the words print in LaTeX, in the text, `look_for` or the key's steps, or it is a `look`. Where the key shows a number worked out from the problem's, a `check` keeps it and returns nothing, and the key writes `{kept.name}`:
+
+```
+open = true
+given = { a = 3, b = 4 }
+text = { en = "Make up a story for {given.a} + {given.b}, and finish the number bond." }
+figure = { bond = ["?", "{given.a}", "{given.b}"] }
+check = 'keep("sum", given.a + given.b);'
+key_figure = { bond = ["{kept.sum}", "{given.a}", "{given.b}"] }
+look_for = { en = ["A story that puts {given.a} things and {given.b} things together, {kept.sum} in all."] }
+```
+
+A kept value goes where a label of the key's picture or a line of `look_for` goes. A check on an open problem must keep something; where the problem does have one answer, give it `answer` and `check` and leave out `open`.
+
 ## Pictures
 
-Give numbers and the page draws the picture. When a problem asks about its picture, read the answer from `figure` in `check` so the key cannot disagree with what is drawn. Never let a picture give the answer away (`"?"` where asked). In `key_figure`, write `"{}"` for the checked answer, in a label or where a number goes (a bar's height, how many counters): the key draws it from the answer, and an answer typed there by hand is refused.
+Each picture has a label that a screen reader says in its place: its numbers, the points of a plane and of a number line with their coordinates, a path's numbers. On the worksheet, a label that would say the problem's own answer says `"?"` there, so a clock to read is "?" and not its time; the key says it. Where the label says too little, as for a scene, things to pick, a spinner, a pattern or things to match, or where a reading question should describe the drawing without the answer, give `alt`, in each of the pack's languages, and it is said instead: `alt = { en = "A clock. The short hand is between 3 and 4; the long hand points to 6.", es = "Un reloj. La aguja corta está entre el 3 y el 4; la larga señala el 6." }` (at most 300 characters each; plain text in a pack of one language). Any picture but a table takes it.
+
+Give numbers and the page draws the picture. When a problem asks about its picture, read the answer from `figure` in `check` so the key cannot disagree with what is drawn. Never let a picture give the answer away (`"?"` where asked). In `key_figure`, write `"{}"` for the checked answer, in a label or where a number goes (a bar's height, how many counters): the key draws it from the answer, and an answer typed there by hand is refused, alone or with its sign or unit (`"72°"` is written `"{}°"`). Every other number the key's picture adds or changes has to be vouched for: see **Numbers on the key's picture** under "Math and checks". Nothing typesets a picture's labels, so math in one is drawn with its signs: write `x^{2}`, `\sqrt{3}/2`, `\frac{1}{2}` or `a_1` and the label reads x², √3/2, 1/2 or a₁, and counts as that many characters.
 
 ```
 figure = { box = [5, 2, 3] }                      # [length, width, height], whole numbers from 1 to 20
 figure = { box = [5, 2, 3], fill = "full" }       # with the lines between its unit cubes
 figure = { box = [5, 3, 4], fill = "layer" }      # only the bottom layer of unit cubes
 figure = { box = [4, 3, "?"], fill = "layer" }    # the height is what the problem asks for: drawn open
+figure = { box = ["2 1/2", 3, 4], unit = "ft" }   # any edges, drawn in proportion: a fraction, a decimal in quotes, up to 10000
+figure = { box = [25, "?", 15], unit = "cm" }     # "?" for any one edge; a letter such as "w" is written as it is
+figure = { box = ["2 1/2", "1 1/2", 2], cube = "1/2", unit = "in" }   # packed with cubes half an inch on an edge
+figure = { box = [4, 3, 12], diagonal = "?", floor_diagonal = "5" }   # the line through the box, and the one across its floor
+figure = { box = [20, 15, 30], water = 20, unit = "cm" }              # a tank with water 20 deep
+figure = { box = [[4, 3, 5], [6, 3, 2]], unit = "cm" }                # two or three boxes joined side by side, backs in line
+figure = { box = [[6, 4, 2], [3, 4, 3]], join = "top", unit = "m" }   # or one on another
 ```
+
+A plain `box` of whole edges from 1 to 20 is drawn as unit cubes, and `fill` goes with that one only. With any other edge, or with `unit`, `cube`, `diagonal`, `floor_diagonal`, `water` or `join`, the box is drawn in proportion with each edge written beside it. A diagonal's label that is a number has to be the diagonal those edges make.
 
 ```
 figure = { solid = "cylinder", radius = 3, height = 8, unit = "cm" }               # the radius across its top, the height beside it
@@ -192,13 +340,77 @@ figure = { solid = "sphere", radius = "2.5", unit = "in" }                      
 figure = { solid = "pyramid", base = 6, height = 4, slant = 5, unit = "m" }        # a square base, 6 on a side
 figure = { solid = "pyramid", base = [8, 6], height = 5 }                          # a base 8 long and 6 wide
 figure = { solid = "prism", base = 6, height = 4, length = 10, unit = "ft" }       # a triangle 6 wide and 4 high, running back 10
+figure = { solid = "hemisphere", radius = 3, unit = "cm" }                         # a dome; flip = true turns it over, a bowl
+figure = { solid = "frustum", radius = 5, top = 3, height = 6, slant = "?" }       # a cone with its tip cut off: top is the radius up there
+figure = { solid = "pyramid", sides = 6, base = 4, height = 9 }                    # on a regular base of 3, 5, 6 or 8 sides, each 4 long
+figure = { solid = "pyramid", base = [8, 6], height = 4, slant = [5, "5.66"] }     # both slant heights, [front, side], for surface area
+figure = { solid = "prism", triangle = [4, 5, 3], length = 10, unit = "cm" }       # on any triangle, by its three sides, the floor first
+figure = { solid = "prism", trapezoid = [8, 4, 3], length = 10, unit = "m" }       # on a trapezoid: its bottom, its top and its height
+figure = { solid = "prism", sides = 6, base = 3, height = 8 }                      # standing on a regular base of 3, 5, 6 or 8 sides
+figure = { solid = "cylinder", radius = 3, height = 8, oblique = true }            # leaning: a cylinder, a cone, a pyramid or a standing prism
+figure = { solid = "cone", radius = "r", height = "h", slant = "l" }               # letters for measures, written as they are
+figure = { solid = "cylinder", radius = 5, height = 20, water = 12, unit = "cm" }  # water 12 deep, in a cylinder, a cone, a frustum or a bowl
+figure = { solid = "cone", radius = 4, height = 10, flip = true, water = ["h", "r"], unit = "ft" }   # a cone on its tip, with the depth and the radius of the water named
+figure = { solid = "cone", radius = 4, height = 9, cut = "parallel" }              # cut by a flat sheet level with its base, and the shape the cut leaves
+figure = { solid = "cylinder", radius = 3, height = 8, cut = "slanted" }           # cut = "parallel", "perpendicular", or "slanted" on a round solid
+figure = { solid = "stack", stack = [{ solid = "cylinder", radius = 4, height = 6 }, { solid = "cone", radius = 4, height = 5 }], unit = "m" }   # two or three solids, one on another, from the bottom up
+figure = { solid = "stack", stack = [{ box = [6, 6, 6] }, { solid = "pyramid", base = 6, height = 4 }], unit = "ft" }   # a box takes its three edges
+figure = { solid = "row", row = [{ solid = "cylinder", radius = 2, height = 4 }, { solid = "cylinder", radius = 4, height = 8 }], unit = "cm" }   # two or three solids side by side at one scale: similar solids
+figure = { solid = "slices", between = ["sqrt(x)", 0], from = 0, to = 4, slice = "square" }   # on the region between two graphs, with every slice across it a square, a semicircle, a triangle or a right triangle
 ```
+
+A slant height that is written has to be the one the other measures make, and so does the height of a prism's triangle. The shape a cut leaves is a fact the kit owns: the check returns `cut(figure)`, "circle" for the cone above, and `cut("cone", "perpendicular")` names it with no picture. The volume of a solid of slices is an integral the check works out with `integral`.
+
+```
+figure = { cubes = [[2, 1, 1], [1, 0, 0]] }                  # a solid of unit cubes: rows from the back to the front, with how many cubes stand at each spot
+figure = { cubes = [[3, 2, 1], [2, 1, 0], [1, 0, 0]], view = "front" }   # the squares seen from the front; view = "side" is from the right, and "top" from above
+```
+
+The check reads the solid with `building(figure.cubes)`: `.cubes` is how many cubes, `.surface` the squares on its outside, `.front`, `.side` and `.top` each view (the heights of the columns, and the plan as rows of 1 and 0), and `.seen.front`, `.seen.side` and `.seen.top` how many squares each view has.
+
+```
+figure = { net = "box", edges = [2, 3, 4], unit = "cm" }     # the faces of a solid laid flat, from its own measures, with a dashed line at each fold
+figure = { net = "cube", edge = 3 }
+figure = { net = "cylinder", radius = 3, height = 8, around = "?" }       # around is what is written along the long side of the rectangle
+figure = { net = "cone", radius = 3, slant = 5 }
+figure = { net = "pyramid", base = 6, slant = 5, unit = "cm" }            # base = [8, 6] with slant = [5, "5.66"] for a base that is not square
+figure = { net = "pyramid", sides = 3, base = 4, slant = 4, labels = false }   # on a regular base of 3, 5 or 6 sides; labels = false writes nothing on it
+figure = { net = "prism", triangle = [3, 5, 4], length = 7, unit = "cm" }
+figure = { net = [[0, 1, 0], [1, 1, 1], [0, 1, 0], [0, 1, 0]] }           # squares joined edge to edge: 1 where a square is
+```
+
+A net comes from the solid, so it folds into it, and the check works the surface area out from the same numbers: `figure.edges`, `figure.radius`. Whether squares fold into a cube is `folds(figure.net)`, true or false, for a check such as `return folds(figure.net) ? "yes" : "no";`.
+
+```
+figure = { tiles = [{ tile = "small triangle" }, { tile = "small triangle", join = [1, 2, 2] }] }   # tiles set side by side: the second against side 2 of the first, by its own side 2
+figure = { tiles = [{ tile = "trapezoid" }, { tile = "rhombus", join = [1, 1] }, { tile = "triangle", join = [2, 2] }], show = "outline" }   # only the outline of the shape they make: the puzzle
+figure = { tiles = [{ tile = "hexagon" }, { tile = "triangle", at = [2, 0], turn = 60, colour = "red" }, { tile = "rectangle", size = [2, 1], at = [4, 0] }, { tile = "parallelogram", at = [9, 0], flip = true }], loose = true }   # tiles that lie apart, each set by where its first corner goes
+figure = { tiles = [{ tile = "trapezoid" }, { tile = "triangle", join = [1, 1] }, { tile = "triangle", join = [1, 1], slide = 1 }], show = "lines" }   # the tiles with no colour; slide moves a tile along the side it is set against
+```
+
+The tiles are the pattern blocks, `triangle`, `square`, `rhombus`, `thin rhombus`, `trapezoid` and `hexagon`, with sides of 1 (2 along the foot of the trapezoid); the pieces of a tangram, `small triangle`, `medium triangle`, `large triangle`, `square` and `parallelogram`, measured by the side of its square; and a `rectangle` or a `right triangle` of any `size`. A tile's sides are counted anticlockwise from its first corner. The kit sets each tile and refuses the picture where two tiles overlap, or where they leave a gap or do not join into one shape, unless `loose = true` says they lie apart. The check counts from the picture: `figure.tiles.length`.
+
+```
+figure = { geometry = [{ triangle = "ABC", sides = [3, 4, 5] }, { right = "ABC" }, { segment = "AB", label = "3 cm" }, { segment = "BC", label = "4 cm" }, { segment = "CA", label = "?" }] }   # a diagram built step by step from its measures
+figure = { geometry = [{ triangle = "ABC", side = 6, angles = [40, 75] }, { angle = "BAC", label = "40°" }, { angle = "ABC", label = "75°" }, { angle = "ACB", label = "?" }] }   # a side and the angles at its two ends
+figure = { geometry = [{ regular = "ABCDEF", side = 2 }, { segment = "AD", as = "dashed" }, { point = "M", mid = "AD" }, { dot = "M" }] }   # a regular polygon, a diagonal and its midpoint
+figure = { geometry = [{ point = "A", at = [0, 0] }, { point = "B", at = [6, 0] }, { point = "C", from = "A", turn = 50, far = 5 }, { line = "AB" }, { ray = "AC" }, { angle = "BAC", label = "50°", arcs = 1 }] }   # a line, a ray and the angle between them
+figure = { geometry = [{ circle = "O", radius = 3 }, { point = "A", on = "O", turn = 20 }, { point = "B", on = "O", turn = 140 }, { point = "P", at = [6, 0] }, { point = "T", tangent = ["P", "O"], which = 1 }, { segment = "AB" }, { segment = "PT" }, { sector = "AOB", fill = true }] }   # a circle, a chord, a sector and a tangent from P
+figure = { geometry = [{ triangle = "ABC", sides = [5, 5, 6] }, { segment = "AB", label = "x + 2" }, { segment = "BC", label = "13" }, { segment = "CA", label = "2x" }], to_scale = false }   # a sketch: its labels are not held to what is drawn
+```
+
+Each step of a `geometry` diagram is a table that says what it is with one name: `point`, `triangle`, `regular`, `polygon`, `segment`, `ray`, `line`, `circle`, `arc`, `sector`, `angle`, `right`, `dot` or `text`. A capital letter is printed beside its point, and a small letter names a point to build with. A point is set by `at`, or `from` another with `turn` and `far`, or as the `mid` of two, a `part` of the way, the `foot` of a perpendicular, where two lines or circles `meet`, `on` a circle, or where a `tangent` touches. Marks say what is so: `ticks` for equal sides, `arrows` for parallel ones, `right` for a right angle, `arcs` on an angle. An angle known by a number, as angle 1 is in a proof, has it written in it with `name = "1"`, which is a name and not a size: `{ angle = "AOC", name = "1" }`. The kit holds a mark and a label that is a number to what is drawn, and refuses a diagram they contradict, unless `to_scale = false` says it is a sketch. The measures a diagram is built from state nothing to the student: only a `label` or a `text` does, and the check reads the measures from `figure.geometry`.
 
 ```
 figure = { shape = [[0, 0], [6, 0], [6, 2], [4, 2], [4, 5], [0, 5]], grid = true }       # on unit squares to count
 figure = { shape = [[0, 0], [6, 0], [6, 4], [0, 4]], sides = ["6 cm", "4 cm", "", ""] }  # a label for each side
 figure = { shape = [[0, 0], [5, 0], [5, 3], [0, 3]], sides = ["5 m", "?", "", ""] }      # "?" for the side asked for
 figure = { shape = [[0, 0], [8, 0], [3, 4]], sides = ["8 cm", "", ""], dashed = [[3, 0, 3, 4, "4 cm"]] }   # a height
+figure = { shape = [[0, 0], [4, 0], [4, 3], [1, 4]], open = true }                        # an open figure: the last corner is not joined back to the first
+figure = { shape = [[0, 0], [4, 0], [5, 3], [2, 5], [0, 3]], curved = true }              # a closed figure with curved sides, through its corners
+figure = { shape = [[0, 0], [2, 3], [4, 0], [6, 3]], curved = true, open = true }         # an open curve
+figure = { shape = "hexagon" }                                                             # a regular polygon by name, standing on a side: triangle to dodecagon
+figure = { shape = [[0, 0], [6, 0], [5, 2], [1, 2]], symmetry = true }                     # its lines of symmetry, dashed, worked out by the kit
 ```
 
 ```
@@ -208,8 +420,16 @@ figure = { line = [0, 1], step = "0.1", labels = "all" }                        
 figure = { line = [0, 2], step = "1/4", labels = [0, 1, 2], points = ["3/4", ["1 1/2", "A"]] }   # two dots, one named
 figure = { line = [0, 10], labels = "all", hops = [[2, 5, "+3"], [5, 4, "-1"]] }  # arcs from one number to another
 figure = { line = [-5, 5], labels = "all", shade = [[3, "right", "open"]] }       # x > 3: a hollow dot at 3 and a ray to the right
+figure = { line = [-5, 5], labels = "all", shade = [["all"]] }                    # every number: the whole line drawn heavy, on to both arrowheads
 figure = { line = [-5, 5], labels = "all", shade = [[-1, 3, "open", "closed"]] }  # -1 < x ≤ 3: hollow at -1, filled at 3
 figure = { line = [0, 10], labels = "all", shade = [[2, "left"], [7, "right"]] }  # x ≤ 2 or x ≥ 7
+figure = { line = [0, 20], step = 5, labels = "all", unit = "$", points = [["12.50", "lunch"]] }   # a unit written with every number: "$" before it, "%", "°C" or another after it
+figure = { line = [0, 100], step = 10, labels = "all", unit = "%", blank = [30, 70] }    # a box in place of a number, for the student to write it; the key writes it in
+figure = { line = [-20, 10], step = 5, labels = "all", upright = true, points = [[5, "bird"], [-12, "diver"]] }   # standing on end, as a thermometer or sea level
+figure = { line = ["9:45", "11:20"], labels = "all", hops = [["9:45", "10:00", "15"], ["10:00", "11:00", "60"], ["11:00", "11:20", "20"]] }   # a line of times: a tick every 5 minutes, written as times
+figure = { line = ["11:30", "1:30"], step = 30, labels = "all" }                         # through noon on a 12-hour clock; "13:00" to "18:00" is a 24-hour one
+figure = { line = [0, 20], step = 4, labels = "all", double = [0, 5], double_labels = [0, 1, 2, 3, 4], double_blank = [5], names = ["eggs", "cups"] }   # a double number line: a second scale along the same ticks
+figure = { line = [0, 60], step = 10, labels = "all", blank = [40], double = [0, 9], double_labels = "all", double_unit = "$", names = ["miles", "cost"] }
 ```
 
 ```
@@ -223,12 +443,42 @@ figure = { shaded = "3/8", as = "circle" }     # 3 of 8 slices
 figure = { shaded = "7/4" }                    # more than one whole runs on into a second bar; at most 4 wholes
 figure = { shaded = ["1/2", "2/4"] }           # up to four, one under the other on wholes of one size, to compare
 figure = { shaded = "0/8" }                    # nothing shaded: the student does the shading
+figure = { shaded = "3/4", as = "grid" }       # a rectangle cut into rows and columns: fourths as 2 by 2
+figure = { shaded = "5/12", as = "grid", across = 4 }   # how many columns: 12 parts as 4 across and 3 down
+figure = { shaded = "0.37" }                   # hundredths: 37 of 100 small squares, filled a column of ten at a time
+figure = { shaded = "45%" }                    # a percent is hundredths too; "0.7" is 7 of 10 strips
+figure = { shaded = "1/2", as = "square" }     # a square cut corner to corner; "3/4" cuts it by both diagonals
+figure = { shaded = "2/3", as = "triangle" }   # triangle, square, pentagon, hexagon or octagon, cut from its middle
+figure = { shaded = "1/4", unequal = true }    # four parts that are not equal: not fourths
 ```
+
+`as` is how the whole is cut: `"bar"` into strips, `"circle"` into slices, `"grid"` into rows and columns (up to 100 parts), or a shape of equal sides, cut from its middle to its corners and to the middles of its sides, so the number of parts divides twice its sides. A decimal or a percent is tenths or hundredths, and `F(figure.shaded)` is the amount in a check, whichever way it is written. `unequal = true` cuts the whole into parts of different sizes, to tell from equal ones: a check reads `figure.unequal`.
+
+```
+figure = { fraction_wall = [1, 2, 3, 4, 6, 8, 12] }                       # a fraction wall: one whole in each row, cut into that many equal parts, each with its name in it
+figure = { fraction_wall = [1, 2, 4, 8], shade = ["3/4", "5/8"] }         # shade so many parts of a row, to compare
+figure = { fraction_wall = [2, 3, 6], labels = false }                    # no names; labels = "first" names only the first part of each row
+```
+
+```
+figure = { area_model = [23, 14] }                                        # 23 × 14: a column for 20 and for 3, a row for 10 and for 4, and a cell for each product
+figure = { area_model = [345, 27], products = true }                      # the products printed on the worksheet too
+figure = { area_model = ["x + 3", "x + 2"] }                              # two expressions, taken apart by their terms
+figure = { area_model = ["2.4", "1.5"] }                                  # decimals by their places; "2 1/2" is 2 and 1/2
+figure = { area_model = [[10, 10, 3], 6] }                                # the parts as you give them
+figure = { area_model = ["2/3", "1/4"] }                                  # two fractions: a square cut both ways, one shaded and one hatched, and their product is the part with both
+figure = { area_model = [23, 14], as = "lattice" }                        # lattice multiplication: a cell for each pair of digits
+```
+
+The kit takes each number apart and works out every cell. The worksheet leaves the cells empty to fill in, unless `products = true`, and the key always shows them, so a partial product on a key is never typed by hand. A lattice's key has each cell's tens over its ones and the product down the left side and along the bottom.
 
 ```
 figure = { table = [["cups", 2, 4, 6], ["eggs", 3, 6, "?"]] }                  # names down the left side
 figure = { table = [["x", "y"], [1, 4], [2, 8], [3, ""]], headers = "top" }    # names across the top
+figure = { table = [["", "Walk", "Bus"], ["Grade 6", 12, 18], ["Grade 7", 20, 10]], headers = "both" }   # names down the side and across the top: a two-way table
 ```
+
+A table has up to 13 rows of 13 cells, which is a multiplication chart to 12 with its names. One of more than 8 rows or 10 cells across is drawn with smaller cells.
 
 ```
 figure = { bar_graph = [["dogs", 7], ["cats", 4], ["fish", 2]] }                             # a bar for each name, on a scale that counts in ones
@@ -236,23 +486,129 @@ figure = { bar_graph = [["Mon", 20], ["Tue", 35], ["Wed", 0]], step = 10, top = 
 figure = { bar_graph = [["0-9", 3], ["10-19", 6], ["20-29", 4]], joined = true }             # bars that touch: a histogram
 figure = { bar_graph = [["dogs", 7], ["cats", 4], ["fish", 2]], flat = true, axes = ["Pet", "Children"] }   # on its side
 figure = { bar_graph = [["Mon", 20, 15], ["Tue", 35, 30]], step = 5, legend = ["Grade 3", "Grade 4"] }      # two bars to a name
+figure = { bar_graph = [["2020", 520], ["2021", 540]], from = 500, step = 10, top = 550 }    # a scale that starts at 500, its break marked: a graph to judge
+figure = { bar_graph = [["0", "1/8"], ["1", "3/8"], ["2", "3/8"], ["3", "1/8"]], step = "1/8", joined = true }   # a decimal or a fraction in quotes: the chance of each number of heads
+figure = { bar_graph = [["Mon", 3], ["Tue", -2], ["Wed", 5]] }                               # a bar below 0 hangs from the line at 0
+figure = { bar_graph = [["Rent", "950.50"], ["Food", 420]], step = 250, unit = "$" }         # unit goes with each number of the scale: "$" before it, "%" or another after
+figure = { bar_graph = [["Grade 6", 12, 18], ["Grade 7", 20, 10]], step = 5, legend = ["Dog", "Cat"], stacked = true }   # the numbers of a name one on another, up to four: a segmented bar
+figure = { bar_graph = [["Grade 6", 12, 18], ["Grade 7", 20, 10]], legend = ["Dog", "Cat"], stacked = true, share = true }   # every bar as 100%, each part its share
+```
+
+```
+figure = { histogram = [3, 7, 12, 9, 4], edges = [140, 145, 150, 155, 160, 165], step = 2, axes = ["Height (cm)", "Students"] }   # how many in each class, and where the classes begin and end
+figure = { histogram = [30, 40, 25], edges = [0, 10, 30, 35], density = true }               # classes of unequal width: a bar is its count for each unit of its width, so its area is its count
+figure = { histogram = [3, 7, "", 9, 4], edges = [140, 145, 150, 155, 160, 165], step = 2, top = 12 }   # "" is a bar the student draws
+```
+
+A histogram has 2 to 20 classes. A count can be a share of the whole, written in quotes: `histogram = ["0.15", "0.35", "0.3", "0.2"]` with `step = "0.05"`. A check reads the counts and the edges: `figure.histogram[2]`, `figure.edges`.
+
+```
+figure = { line_graph = [["Jan", 12], ["Feb", 15], ["Mar", 9], ["Apr", 18]], step = 3, title = "Price ($)", axes = ["Month", "Dollars"] }   # a dot over each name, joined in turn
+figure = { line_graph = [["2019", 520, 505], ["2020", 540, 515], ["2021", 535, 530]], from = 500, step = 10, top = 550, legend = ["North", "South"] }   # two lines, on a scale from 500
+figure = { line_graph = [["Mon", "2.5"], ["Tue", "3.25"], ["Wed", ""], ["Thu", "1.75"]], step = "0.5", top = 4 }   # "" is a value the student plots; the line breaks there
 ```
 
 ```
 figure = { line_plot = [1, 2, 2, 3, 3, 3, 5], scale = [0, 6] }                               # one X for each value, stacked where a number repeats
 figure = { line_plot = ["1/2", "1/2", "3/4", 1, "1 1/4"], scale = [0, 2], step = "1/4", title = "Leaf lengths (in)" }
 figure = { line_plot = [], scale = [0, 10] }                                                 # no data: the student draws the marks
+figure = { line_plot = [[1, 2, 2, 3], [2, 3, 3, 4, 5]], names = ["Before", "After"], scale = [0, 6] }   # two or three plots, each over its own copy of the scale
 ```
+
+A line plot takes up to 300 values, as the results of a simulation are, and 40 over one number: a tall stack is drawn closer, as dots. Its scale has up to 60 steps, and past 24 only some are numbered.
+
+```
+figure = { stem_leaf = [34, 41, 45, 52, 58, 58, 63], title = "Scores" }                      # the kit sorts the data and writes a key under the plot: 3 | 4 = 34
+figure = { stem_leaf = ["3.4", "4.1", "4.5"], leaf = "0.1" }                                 # leaf is what the last digit counts: 1, 10, 100, "0.1" or "0.01"
+figure = { stem_leaf = [[34, 41, 45], [38, 47, 47]], names = ["Class A", "Class B"] }        # two lists back to back, the first to the left of the stems
+```
+
+A check reads the data of a stem-and-leaf plot as it is given: `Data(figure.stem_leaf).median()`.
 
 ```
 figure = { circle_graph = [["dogs", 6], ["cats", 4], ["fish", 2]] }                          # each part with its name and its number
 figure = { circle_graph = [["walk", 50], ["bus", 30], ["car", 20]], numbers = false, title = "How we get to school" }
+figure = { circle_graph = [["Rent", "62.5"], ["Food", 25], ["Other", "12.5"]], unit = "%" }  # any numbers above 0, each with its unit
 ```
 
 ```
 figure = { box_plot = [2, 5, 7, 9, 12], scale = [0, 14], step = 2 }                          # least, first quarter, median, third quarter, greatest
 figure = { box_plot = ["1.5", "2.5", 3, "4.5", 6], scale = [0, 6], title = "Hours of reading" }
+figure = { box_plot = [30, 38, 45, 52, 60], outliers = [10, 85], scale = [0, 90], step = 10 }   # outliers are dots of their own, and each whisker ends at the last value that is not one
+figure = { box_plot = [[2, 4, 7, 9, 12], [4, 5, 8, 11, 14]], names = ["Class A", "Class B"], scale = [0, 14], step = 2 }   # two to four on one scale, the first at the top
 ```
+
+A value marked as an outlier is one: more than 1.5 times the width of the box beyond it. `Data(list).outliers()` finds them and `Data(list).whiskers()` where the whiskers then end. With several box plots, `outliers` is a list for each in turn, `[]` for one with none.
+
+```
+figure = { gantt = [["Dig", 0, 3], ["Pour", 3, 5], ["Frame", 5, 12]], unit = "days" }         # a bar for each job, from when it starts to when it ends
+figure = { gantt = ["A 3", "B 2 A", "C 4 A", "D 5 B C"], critical = true, unit = "weeks" }   # jobs as Schedule takes them: each starts as soon as the jobs before it are done
+```
+
+A chart of 2 to 12 jobs. Given as `"B 2 A"`, the kit works out when each job starts, and `critical = true` draws the jobs with no time to spare in a darker tone. A check reads the same jobs: `Schedule(figure.gantt).length()`.
+
+**Diagrams of structure.** Each of these is set out by the kit from the same roads, sets, branches, pairs, rules or bricks its check reads, so the picture and the answer cannot differ, and nothing in it is placed by hand.
+
+```
+figure = { network = ["AB 7", "AC 9", "AF 14", "BC 10", "BD 15", "CD 11", "CF 2", "DE 6", "EF 9"] }   # places joined by roads, each road with its length on it
+figure = { network = ["Ana Ben 4", "Ben Cal 2", "Ana Cal 5"], places = { Ana = [0, 0], Ben = [4, 0], Cal = [2, 3] } }   # where each place stands, across and then up
+figure = { network = ["AB", "BC", "CA", "CD"], arrows = true }                                # one-way roads, each from its first end to its second, and no lengths
+figure = { network = ["A 3", "B 2", "C 4 A", "D 1 A B", "E 5 C D"], as = "jobs" }             # a project: a box for each job with its time, and an arrow from each job it waits on
+```
+
+A network of up to 12 places and 24 roads, written as a check gives them to `Network`: `Network(figure.network).tree().weight`. Left to itself, the kit stands the places round a circle in the order the roads name them, and `places` puts each where the pack says. `weights = false` leaves the lengths off. On a key, `highlight = "tree"` draws the shortest tree heavy and `shortest = ["A", "E"]` the shortest way between two places, both found by the kit, and `highlight = ["AB", "BC"]` the roads it names. With `as = "jobs"` the list is jobs as `Schedule` takes them, and `critical = true` draws the jobs with no time to spare heavy.
+
+```
+figure = { venn = ["Soccer", "Basketball"], inside = { A = 15, AB = 7, B = 11, none = "?" } }   # what each part holds: A is the first set only, AB both, none outside them
+figure = { venn = ["even", "prime", "under 6"], inside = { A = [6, 8, 10], B = [7, 11], C = [1], AC = [4], BC = [3, 5], ABC = [2], none = [9] } }   # three sets, and the things in each part
+figure = { venn = ["A", "B"], shade = "A and not B" }                                         # the part a statement about the sets names, shaded
+```
+
+A Venn diagram of two or three sets. A check calls the sets A, B and C in the order they are named, and reads what a part holds from the picture: `40 - figure.inside.A - figure.inside.AB - figure.inside.B`. A part holds a number, a label of up to 8 characters or a list of up to 8 things. `shade` is a statement written with A, B, C and the words and, or and not, as `"not (A or B)"` or `"(A or B) and not C"`, or the parts to shade by name, `shade = ["AB", "none"]`. A sorting grid with two questions, a Carroll diagram, is a `table` with `headers = "both"`.
+
+```
+figure = { chips = [4, 2] }                                                                   # 4 positive chips over 2 negative ones
+figure = { algebra_tiles = "x^2 - 3x + 4" }                                                   # a square, three strips and four units, each in the colour of its sign
+figure = { algebra_tiles = ["2x + 3", "7"], as = "equation" }                                 # the two sides of an equation on a mat
+figure = { algebra_tiles = ["x + 2", "x + 3"], as = "product" }                               # two factors along the edges of a rectangle, and the tiles of their product inside
+```
+
+Chips are up to 20 of each sign, and `pairs = 2` rings two zero pairs, as a key does. Algebra tiles are drawn from an expression in one letter, up to 4 squares, 10 strips and 20 units, and a list of expressions puts each in a row of its own. With `as = "product"`, `inside = false` leaves the rectangle empty to fill in. A check reads the same expression: `P(figure.algebra_tiles[0]).mul(P(figure.algebra_tiles[1]))`.
+
+```
+figure = { tree = [{ to = "R", p = "3/5", then = [{ to = "R", p = "2/4" }, { to = "B", p = "2/4" }] }, { to = "B", p = "2/5", then = [{ to = "R", p = "3/4" }, { to = "B", p = "1/4" }] }] }   # two draws without putting back
+figure = { tree = [{ to = "H", then = [{ to = "H" }, { to = "T" }] }, { to = "T", then = [{ to = "H" }, { to = "T" }] }] }   # no chances: a tree to count the ways
+figure = { factor_tree = 60 }                                                                 # 60 split down to its prime factors, each in a circle
+figure = { factor_tree = 360, split = [36, 10], blank = "ends" }                              # how the top is split first, and the prime factors left to write in
+```
+
+A tree of up to 4 stages and 16 ends. The chances on the branches from one point add up to 1, `"?"` is a chance to find, and on a key `ends = true` writes the chance of each whole way through at its end, multiplied out by the kit. A check reads the same branches: `Tree(figure.tree).chance("R", "R")` is 3/10. A factor tree is of a whole number from 4 to 100000; `blank = "all"` leaves everything under the top to write in.
+
+```
+figure = { mapping = [[1, 4], [2, 5], [1, 6]], names = ["Input", "Output"] }                  # each input and each output once, and an arrow for each pair
+figure = { machine = ["× 3", "+ 2"], in = 4, out = "?" }                                      # what goes in, a box for each rule, and a box to write what comes out
+figure = { machine = ["?"], in = [1, 2, 3], out = [5, 10, 15], names = ["in", "out"] }        # several numbers through one machine, and its rule to find
+```
+
+A mapping diagram of up to 12 pairs; `arrows = false` leaves the arrows for the student to draw. `Relation(figure.mapping).function()` says whether each input has one output. A function machine has 1 to 4 rules, each a sign and a number with `+ - × ÷ ^`, and what it shows going in and coming out has to agree with them. `Machine(figure.machine).out(figure.in)` runs it and `.in(14)` runs it backwards.
+
+```
+figure = { circuit = "(p and q) or not r" }                                                   # a gate for each sign of the statement, wired as it is put together
+figure = { circuit = "(p and q) nor r", inputs = { p = 1, q = 0, r = 0 }, out = "?", names = true }   # the value on each input, a box for the output, and each gate named
+```
+
+A logic circuit drawn from a statement with `not`, `and`, `or`, `xor`, `nand` and `nor`: up to 8 inputs and 5 gates in a row. A letter the statement uses twice is an input twice. `out` is what is written where the circuit ends: `"?"` for a box, a name such as `"X"`, or the 0 or 1 its gates give. A check reads the same statement: `Logic(figure.circuit).value(figure.inputs) ? 1 : 0`.
+
+```
+figure = { number_pyramid = [[""], ["", ""], [3, 5, 4]] }                                     # rows of bricks from the top down, each brick the sum of the two under it
+figure = { number_pyramid = [[20], [8, ""], ["", 5, ""]] }                                    # bricks given anywhere, as long as they settle the rest
+figure = { pascal = 6 }                                                                       # six rows of Pascal's triangle, from the 1 at the top, which is row 0
+figure = { pascal = 8, blank = [[4, 2], [6, 3]] }                                             # numbers left out by row and place, both counted from 0
+```
+
+A number pyramid of 2 to 6 rows. `bricks(figure.number_pyramid)` works out every brick, so `bricks(figure.number_pyramid)[0][0]` is the top one, and it refuses bricks that leave more than one pyramid or that none has. On a key, `solved = true` writes every empty brick in, tinted. Pascal's triangle has 2 to 13 rows, and `highlight = [[5, 2]]` tints a number, as a key does. A check reads a number of it with `choose(5, 2)`.
+
+A key's diagram is read with the answer in it. Where a `key_figure` writes `"{}"` in a brick, on a branch, or by what goes into or comes out of a machine or a circuit, the checker puts the answer there and holds the diagram to its own rule: the brick is the sum of the two under it, the chances from one point add up to 1, the machine's rules turn what went in into what came out, and the circuit's gates give the output for the inputs shown. An answer the diagram does not bear out stops the pack, as does a circuit on the worksheet that shows an output its gates do not give. Bricks a key types in are held to the pyramid as well, and those the worksheet's bricks settle need no `keep`.
 
 ```
 figure = { plane = [[0, 10], [0, 10]] }                                                      # the first quadrant, empty, to plot on
@@ -262,10 +618,64 @@ figure = { plane = [[-4, 4], [-5, 5]], curves = [{ poly = [-4, 0, 1] }], segment
 figure = { plane = [[-4, 4], [-2, 6]], curves = [{ through = [[-4, 4], [0, 0], [4, 4]] }] }  # straight pieces through points: y = |x|
 ```
 
+A curve can be drawn from the function itself. Write it as an answer is written: `2 sin(x)`, `1/(x - 2)`, `√(x + 3)` or `sqrt(x + 3)`, `|x - 1|` or `abs(x - 1)`, `e^x`, `ln(x)`, `log_2(x)`, `π` or `pi`. The graph breaks where the function jumps or has no value. `node scripts/check_answers.mjs` reads every expression of a picture and refuses one it cannot read or one that draws nothing on the plane.
+
+```
+figure = { plane = [["-2π", "2π"], [-3, 3]], step = ["π/2", 1], curves = [{ fn = "2 sin(x)", name = "y = 2 sin x" }] }   # a function of x, on an axis counted in π
+figure = { plane = [[-6, 6], [-6, 6]], curves = [{ fn = "1/(x - 2)" }], lines = [[2, -6, 2, 6, "dashed", "x = 2"]] }      # it breaks at x = 2; the asymptote is a dashed line with a name
+figure = { plane = [[-4, 4], [-2, 6]], curves = [{ fn = "x + 3", to = 1, ends = ["arrow", "open"] }, { fn = "x^2", from = 1, ends = ["closed", "arrow"] }] }   # two pieces: from and to, and what is at each end
+figure = { plane = [[-5, 5], [-5, 5]], curves = [{ relation = "x^2 + y^2 = 9" }, { relation = "x^2/16 - y^2/4 = 1", dashed = true }] }   # an equation in x and y: a circle, a hyperbola
+figure = { plane = [[-4, 4], [-4, 4]], curves = [{ x = "3 cos(t)", y = "2 sin(t)", t = [0, "2π"], arrows = true }] }   # a path traced as t goes on, with the way it is traced
+figure = { plane = [[-5, 5], [-5, 5]], curves = [{ r = "2 + 2 cos(θ)" }, { r = "θ/2", theta = [0, "2π"], dashed = true }] }   # polar curves on x and y axes
+figure = { plane = [[-5, 5], [-5, 5]], rays = [[1, 2, 4, 4, "open"]], segments = [[-4, -2, 1, 2, "closed", "open"], [0, 0, 3, -2, "arrow", "v"]], points = [[1, 3, "open"]] }
+figure = { plane = [[-5, 5], [-5, 5]], shade = [{ where = ["y <= 2x + 1", "y > -x"] }] }     # where every inequality holds; the edge of < or > is dashed
+figure = { plane = [[0, 4], [0, 8]], curves = [{ fn = "x^2/2" }], shade = [{ between = ["x^2/2", 0], from = 1, to = 3 }] }   # the area between two graphs, here a curve and the x axis
+figure = { plane = [[-2, 3], [-1, 4]], curves = [{ fn = "x^2" }, { fn = "x + 1" }], shade = [{ between = ["x^2", "x + 1"] }] }   # with no from and to: the region the two graphs close in, from where they first cross to where they last do
+figure = { plane = [[0, 4], [0, 8]], curves = [{ fn = "x^2/2" }], rectangles = { fn = "x^2/2", from = 0, to = 4, count = 4, at = "left" } }   # at = "left", "right", "middle" or "trapezoid"
+figure = { plane = [[-3, 3], [-3, 3]], slope_field = "x - y" }                               # a short mark at every crossing of the grid, as steep as dy/dx is there
+figure = { plane = [[0, 5], [-3, 3]], curves = [{ fn = "sqrt(x)" }], shade = [{ between = ["sqrt(x)", 0], from = 0, to = 4 }], revolve = "x-axis", slice = 3 }   # what is shaded, turned about a line: its mirror image, the rim each end sweeps out, and a slice at x = 3 with its disc or washer
+figure = { plane = [[-3, 3], [0, 5]], curves = [{ fn = "x^2" }], shade = [{ between = [4, "x^2"], from = 0, to = 2 }], revolve = "y-axis", shell = 1 }   # revolve = "x-axis", "y-axis", "y = -1" or "x = 2"; shell is a strip along the line, with the shell it sweeps out
+figure = { plane = [[0, 10], [0, 10]], points = [[2, 2, "A"], [8, 2, "B"], [5, 8, "C"]], cells = true }   # the cell about each point: every place nearer it than any other point
+figure = { plane = [[0, 5], [1, 1000]], scale = ["linear", "log"], curves = [{ fn = "4^x" }] }   # a y axis that counts in powers of ten
+figure = { plane = [[0, 2], [0, 2]], step = ["1/2", "1/2"], points = [["1/2", "3/2", "P"]] }  # a grid of halves
+```
+
+After the numbers of a point, a segment, a ray or a line come the words for how it is drawn, and then its name: `"open"` and `"closed"` are a hollow and a filled dot (a segment takes two, in the order of its ends, or one for both), `"dashed"` draws it dashed, and `"arrow"` puts an arrowhead at a segment's second point, which makes it a vector. A ray runs from its first point through its second to the edge of the plane. `ends` of a curve is one word for both ends or `[first, last]`, each `"open"`, `"closed"`, `"arrow"` or `"none"`.
+
+```
+figure = { polar = 5, points = [[3, "2π/3", "A"]], curves = [{ r = "2 + 2 cos(θ)" }] }       # a polar grid: rings to 5, a spoke every π/6, a point by its r and its angle
+figure = { polar = 8, step = 2, spokes = 8, angles = "degrees", points = [[4, "45°", "P", "open"]] }   # rings every 2, a spoke every 45°; angles = "none" writes none
+```
+
+```
+figure = { unit_circle = "7π/6" }                                                            # one angle turned from the x axis, to find its point
+figure = { unit_circle = "150°", coordinates = true, triangle = true, name = "P" }           # for a key: (-√3/2, 1/2) worked out by the kit, and the triangle it comes from
+figure = { unit_circle = ["0°", "30°", "45°", "60°", "90°", "120°", "135°", "150°", "180°"], coordinates = true }   # up to 16 angles, each with its point
+```
+
+```
+figure = { normal_curve = [70, 4], shade = [74, 78] }                                        # mean 70, standard deviation 4: the bell over 58 to 82, shaded from 74 to 78
+figure = { normal_curve = [100, 15], shade = [[85, 115, "68%"], [130, "inf", "2.5%"]], title = "Scores" }   # regions with labels; "-inf" and "inf" are the tails
+figure = { normal_curve = [0, 1], labels = "z", shade = [["-inf", "-1.5"]] }                 # the line marked in z from -3 to 3
+```
+
+```
+figure = { sign_chart = "3x^2 - 6x - 9", at = [-1, 3], name = "f′(x)" }                      # a number line cut at -1 and 3, with the sign over each stretch: the kit works the signs out
+figure = { sign_chart = "3x^2 - 6x - 9", at = [-1, 3], name = "f′(x)", signs = false }       # the same chart with no signs, for the student to fill
+figure = { sign_chart = "(x - 2)/(x + 1)", at = [-1, 2], arrows = true }                     # a hollow dot where there is no value; arrows that rise and fall with the sign
+figure = { sign_chart = "cos(x)", at = ["π/2", "3π/2"], from = 0, to = "2π" }                # the chart of one stretch of the line
+```
+
+```
+figure = { space = [4, 5, 4], points = [[2, 3, 4, "P"]] }                                    # x, y and z axes, and a point found by its dashed lines
+figure = { space = [4, 4, 4], step = 2, segments = [[0, 0, 0, 2, 4, 2, "arrow", "v"], [0, 0, 0, 4, 0, 2, "arrow", "dashed", "w"]] }   # vectors in space
+```
+
 ```
 figure = { objects = 7 }                           # seven counters in a row; more than ten start a second row
 figure = { objects = 14, row = 5 }                 # in rows of five
 figure = { objects = [4, 3] }                      # two groups, one under the other, lined up to match one to one
+figure = { objects = [3, 0], as = "apple" }        # a group of none: each group lies on a plate, and one plate is empty
 figure = { objects = [4, 4, 4], as = "star" }      # equal groups make an array: three rows of four stars
 figure = { objects = 9, scatter = true }           # spread about, not in rows
 figure = { objects = [3, 5, 2], as = ["circle", "star", "square"], scatter = true }    # mixed together, to sort and count
@@ -296,30 +706,76 @@ figure = { bond = [10, 2, 3, ""] }    # three parts; "" is an empty circle to fi
 
 ```
 figure = { tally = 7 }                                                              # a five and two more
+figure = { tally = 47 }                                                             # up to 60
 figure = { tally = [["dogs", 7], ["cats", 4], ["fish", 0]], title = "Our pets" }    # a chart; 0 leaves a row to fill in
 ```
 
 ```
 figure = { pictograph = [["dogs", 4], ["cats", 3], ["fish", 5]] }                              # one picture for each
 figure = { pictograph = [["red", 8], ["blue", 6]], each = 2, as = "star", title = "Votes" }    # each star stands for 2
+figure = { pictograph = [["red", 7], ["blue", 4]], each = 2, as = "star" }                     # 7 is three stars and half of one; a quarter and three quarters are drawn too
 ```
 
 ```
 figure = { clock = "3:30" }    # the long hand on the 6, the short hand halfway from the 3 to the 4
 figure = { clock = "" }        # a face with no hands, for the student to draw them
+figure = { clock = "7:15 p.m." }                 # a.m. or p.m. written under the face
+figure = { clock = "15:40" }                     # a time on a 24-hour clock: the hands stand at 3:40
+figure = { clock = "10:05 a.m.", as = "digital" }   # the time on a display, as it is written; "" is an empty display
 ```
 
 ```
 figure = { money = ["quarter", "dime", "dime", "penny"] }    # a name in quotes is a coin
 figure = { money = [10, 5, 1, 1] }                           # a number is a bill of that many dollars
+figure = { money = ["half dollar", "dollar coin", "nickel"] }
+figure = { money = ["quarter", "dime", "nickel", "penny"], values = false }    # no value written on a coin: it is told by its size, its colour and its edge
+figure = { money = ["€2", "€1", "50c", "20c", 5], currency = "euro" }          # euro coins from 1c to €2, and notes
+figure = { money = ["£1", "50p", "20p", "5p", 10], currency = "pound" }        # pound coins from 1p to £2: the 20p and 50p have seven sides
 ```
+
+Coins are drawn in proportion to the real ones, in their metal. `coin("dime")`, `coin("50c")` and `coin("£1")` are what each is worth in hundredths, so `sum(figure.money.map(function (name) { return coin(name); }))` adds a picture of coins up.
 
 ```
 figure = { ruler = 6, unit = "in" }                                                     # numbered from 0 to 6
 figure = { ruler = 12, unit = "cm", measure = [0, 7] }                                  # something to measure, from 0 to 7
 figure = { ruler = 6, unit = "in", marks = "1/2", measure = [[0, "3 1/2"], [0, 5]] }    # half-inch marks, two things to compare
 figure = { ruler = 8, measure = [1, 6] }                                                # a thing that does not start at 0
+figure = { ruler = 6, unit = "in", marks = "1/4", measure = [0, "4 3/4"], as = "crayon" }   # a thing by name laid along the ruler, as long as it measures
+figure = { ruler = 4, unit = "in", marks = "1/16", measure = [1, "2 5/16"], as = "paperclip" }   # sixteenths of an inch
+figure = { ruler = 30, unit = "cm", measure = [[0, 17], [0, 9]], as = ["green leaf", "fish"] }   # up to 30 units long
+figure = { ruler = 6, marks = "1/8", life_size = "in", measure = [0, "2 3/8"], as = "crayon" }   # printed at its true size: an inch on it is an inch on the paper
+figure = { ruler = 15, marks = "1/10", life_size = "cm" }                               # 15 centimetres with millimetres, at its true size
 ```
+
+A ruler is a picture unless `life_size` says `"in"` (up to 6) or `"cm"` (up to 15): then it prints at its true size on every sheet, the young sheet too, for a student to lay a real thing on or to check with a real ruler. Print at 100%, not "fit to page".
+
+```
+figure = { span = 5, of = "crayon", with = "cube" }      # units laid end to end: a crayon 5 cubes long, and 5 cubes touching under it
+figure = { span = 3, of = "leaf", with = "paperclip" }
+figure = { span = 8 }                                    # a bar, and 8 cubes
+```
+
+The one number draws the thing and the units, so the count is the length: a check reads `figure.span`.
+
+```
+figure = { thermometer = 23, scale = [-10, 40], marks = 5, unit = "°C" }           # the liquid stands at 23; a number every 5 and a small mark for each degree
+figure = { thermometer = "", scale = [0, 50], marks = 5 }                           # an empty tube, to colour in
+figure = { beaker = 350, scale = [0, 500], step = 100, marks = 4, unit = "mL" }     # a measuring jug filled to 350
+figure = { dial = "3.5", scale = [0, 10], marks = 2, unit = "kg" }                  # a dial with its needle at 3.5
+figure = { dial = 240, scale = [0, 500], step = 100, marks = 5, unit = "g", as = "scale" }   # a weighing scale: the dial with a pan on top
+figure = { balance = [["apple"], ["cube", "cube", "cube"]], tilt = "left" }         # a balance: what lies in each pan, and the side that goes down
+figure = { balance = [["x", "x", "1"], ["7"]] }                                     # level; anything that is not a thing by name is a weight with that written on it
+```
+
+A tool that is read has a `scale`, the numbers at its two ends. `step` is how far apart its numbers are (left out, the kit picks one that gives at most ten), and `marks` how many parts smaller marks cut a step into. The reading is the first number, so a check returns `figure.thermometer`, `figure.beaker` or `figure.dial`, and `""` is a tool with no reading. A check reads `figure.tilt` for the heavier side of a balance.
+
+```
+figure = { calendar = "2027-03", marked = [12, 25] }                     # March 2027, set out by the kit from the day its first falls on; two days ringed
+figure = { calendar = "2026-08", start = "monday" }                      # weeks that begin on Monday
+figure = { calendar = [30, "wednesday"], title = "June" }                # any month: 30 days, the first a Wednesday
+```
+
+`weekday(figure.calendar, 12)` is the day of the week of the 12th, as `"Friday"`, and `weekday("2027-03-12")` of a date. The month and the days are named in the sheet's language.
 
 ```
 figure = { protractor = 40 }                      # one side along the baseline to the right, the other at 40 degrees
@@ -342,7 +798,28 @@ figure = { card = 8 }    # past 5, a ten frame
 figure = { path = 5 }                       # boxes numbered 1 to 5
 figure = { path = 10, missing = [4, 7] }    # the boxes for 4 and 7 left empty, for the child to write them
 figure = { path = 20 }                      # past ten it runs on into a second row
+figure = { path = 10, from = 20, step = -1, missing = [17, 16] }    # counting back from 20: the key writes the numbers left out
+figure = { path = 12, from = 5, step = 5 }  # counting in fives
 ```
+
+```
+figure = { dice = 5 }                       # the face of a die
+figure = { dice = [3, 4] }                  # up to six dice
+figure = { domino = [3, 5] }                # a domino: 0 to 9 dots on each half
+figure = { domino = [[3, 5], [0, 2]] }      # up to four
+figure = { fingers = 7 }                    # fingers held up: five on one hand and two on the other
+figure = { fingers = 3, hands = 2 }         # both hands drawn, though one would do
+figure = { beads = 12 }                     # a string of beads, which change colour every five
+figure = { beads = [7, 5] }                 # a gap between the groups
+figure = { cube_train = [4, 3] }            # cubes snapped together, each group in a colour of its own
+figure = { cube_train = [2, 3, 1], upright = true }    # a tower
+figure = { trace = 3, times = 5 }           # a numeral to go over with a pencil, in dots, five times along a line, with a dot where the pencil starts
+figure = { trace = "A" }                    # anything else is its outline in dots
+figure = { growing = [[1], [1, 2], [1, 2, 3], "?"] }                              # a pattern that grows: each figure is its columns of tiles, and "?" is room to draw the next
+figure = { growing = [[1], [1, 3, 1], [1, 1, 5, 1, 1]], align = "middle" }        # columns about the middle: a cross that grows by 4
+```
+
+The numbers draw the dots, the fingers, the beads, the cubes and the tiles, so a check reads them: `sum(figure.dice)`, `figure.fingers`, `sum(figure.growing[2])` for how many tiles the third figure has. `labels = false` leaves the numbers off the figures of a pattern that grows.
 
 ```
 figure = { number_chart = [1, 100] }                                                 # a hundred chart, ten to a row
@@ -357,8 +834,16 @@ answer = "2"                                                          # the grou
 figure = { pick = [{ objects = 3, as = "frog" }, { objects = 5, as = "frog" }] }
 answer = "3"                                                          # the frame that shows 4
 figure = { pick = [{ ten_frame = 7 }, { five_frame = 2 }, { ten_frame = 4 }] }
+answer = "2"                                                          # graphs to choose from: any graph, chart or diagram can be a thing to pick or to match, drawn small enough for two side by side
+figure = { pick = [{ plane = [[-4, 4], [-4, 4]], curves = [{ fn = "x^2 + 2" }] }, { plane = [[-4, 4], [-4, 4]], curves = [{ fn = "x^2 - 2" }] }, { plane = [[-4, 4], [-4, 4]], curves = [{ fn = "2 - x^2" }] }] }
 answer = "2"                                                          # numerals to choose from
 figure = { pick = [3, 4, 5] }
+answer = "1"                                                          # something written to choose from: a word, a time, a fraction
+figure = { pick = [{ label = "three" }, { label = "five" }, { label = "3:00" }] }
+answer = "1"                                                          # number lines to choose from: the one with a dot on 7
+figure = { pick = [{ line = [0, 10], points = [7] }, { line = [0, 10], points = [4] }] }
+answer = "2"                                                          # boxes to choose from: the one that holds 27 cubes
+figure = { pick = [{ box = [4, 3, 2] }, { box = [3, 3, 3] }] }
 answer = "2"                                                          # the tallest: three heights, standing on one line
 figure = { pick = ["tree", "tree", "tree"], tall = [1, 2, 1.5] }
 answer = "3"                                                          # the longest: three lengths, one under another
@@ -386,7 +871,11 @@ answer = "2, 3, 1"                                                    # the appl
 figure = { match = [["apple", "fish", "ball"], ["ball", "apple", "fish"]] }
 answer = "2, 1, 2"                                                    # two groups may share a partner
 figure = { match = [[{ objects = 2, as = "duck" }, { objects = 3, as = "frog" }, { objects = 2, as = "cat" }], [{ card = 3 }, { card = 2 }]] }
+answer = "3, 1, 2"                                                    # written things, in two columns: the first on the left goes to the third on the right
+figure = { match = [["2(x + 3)", "x + x", "3/4"], ["2x", "0.75", "2x + 6"]], as = "text" }
 ```
+
+With `as = "text"` the two lists are columns of written things, 2 to 8 in each: expressions, numbers or words of up to 30 characters. The key draws the lines from the checked answer, and a check works the answer out from the same columns: `pairing(figure.match)` joins each thing on the left to the one thing on the right that is equal to it, as a number or as an expression, and refuses a thing with no partner or with two.
 
 ```
 answer = "red circle"                                                 # what goes in the box
@@ -395,7 +884,19 @@ answer = "heart, star"                                                # one for 
 figure = { pattern = ["star", "star", "heart", "star", "star", "?", "?"] }
 answer = "small frog"                                                 # a pattern can be one of size
 figure = { pattern = ["big frog", "small frog", "big frog", "?"] }
+answer = "8, 12"                                                      # a pattern of numbers, written in numerals
+figure = { pattern = [2, 4, 6, "?", 10, "?"] }
+check = 'return Pattern(figure.pattern).unit;'
+answer = "star, heart, heart"                                         # the child rings the part that repeats; the key rings the checked answer
+figure = { pattern = ["star", "heart", "heart", "star", "heart", "heart", "star", "heart", "heart"], ask = "unit" }
+check = 'return Pattern(figure.pattern).mistake;'
+answer = "5"                                                          # the child circles the thing that breaks the pattern: its place from the left
+figure = { pattern = ["red circle", "blue square", "red circle", "blue square", "blue square", "blue square"], ask = "mistake" }
+answer = "heart"                                                      # the part that repeats ringed, found by the kit, to show it
+figure = { pattern = ["star", "heart", "heart", "star", "heart", "?"], ring = "unit" }
 ```
+
+A pattern is 3 to 12 things. One that shows every thing, with no "?", asks the child to ring the part that repeats, `ask = "unit"`, or circle the thing that breaks it, `ask = "mistake"`, and the key rings the checked answer. `ring = "unit"` or `ring = "mistake"` on any pattern rings that part itself, where the kit finds it, to show a child what to look for; the kit refuses a ring where the pattern has no such part.
 
 ```
 figure = { scene = [{ thing = "tree", at = [3, 3], size = 4 }, { thing = "ball", at = [3, 0.5] }, { thing = "cat", at = [6.5, 0.6] }] }
@@ -423,7 +924,13 @@ figure = { spinner = [1, 2] }                                         # two halv
 figure = { spinner = [1, 2, 3, 1, 2, 3] }                             # six parts, each number twice
 figure = { spinner = ["red", "blue", "red", "green"] }                # parts in a colour
 figure = { spinner = ["apple", "fish", "cat"] }                       # a thing in each part
+figure = { spinner = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] }                 # up to 12 parts
+figure = { spinner = ["red", "blue", "green"], sizes = [3, 2, 1] }    # parts of unequal size: a half, a third and a sixth
 ```
+
+A picture with two or more colours that tell things apart (parts of a spinner, things by colour, shapes and regions filled with a colour) gives each colour a texture as well, so a black-and-white copy keeps them apart: lines one way for red, dots for blue, lines across for green, upright lines for orange, crossed lines for purple, rings for pink and a grid for brown. Yellow, gray, black and white differ in how light they are. A pack whose sheets are copied in colour can leave the textures off with `in_colour = true`, a line at the top of the pack.
+
+The sheets print on the printer's own paper, letter or A4, and fit its width. A pack for one kind of paper names it with `paper = "letter"` or `paper = "a4"`, a line at the top of the pack, and `build_page.py --paper a4` does the same for one build.
 
 ```
 figure = { shaded = ["0/5", "0/5"] }                                               # the worksheet: two bars to shade
@@ -437,9 +944,15 @@ key_figure = { clock = "{}" }                                                   
 key_figure = { path = 10 }                                                         # the missing numbers, written in
 key_figure = { bar_graph = [["Mon", 20], ["Tue", 35], ["Wed", "{}"]], step = 10, top = 50 }    # the bar the student drew, as tall as the answer
 key_figure = { line_plot = [1, 2, 2, 3, 3, 3, 5], scale = [0, 6] }                 # the marks the student drew
+key_figure = { histogram = [3, 7, "{}", 9, 4], edges = [140, 145, 150, 155, 160, 165], step = 2, top = 12 }   # the bar the student drew
 key_figure = { line = [-5, 5], labels = "all", shade = [[3, "right", "open"]] }    # the inequality the student graphed
 key_figure = { protractor = "{}" }                                                 # the angle the student drew, the answer in degrees
 key_figure = { plane = [[0, 10], [0, 10]], points = [[3, 4, "{}"]] }               # the point plotted, named with the answer
+key_figure = { plane = [[-5, 5], [-5, 5]], curves = [{ fn = "{}" }] }              # the graph of the answer, y = 2x - 3 or x^2 - 4, drawn from the answer itself
+key_figure = { plane = [[-6, 6], [-6, 6]], curves = [{ relation = "{}" }] }        # the same for an answer that is an equation in x and y, x^2 + y^2 = 25
+key_figure = { plane = [[-5, 5], [-5, 5]], shade = [{ where = ["{}"] }] }          # the region where the answer holds: x >= 2, y <= 2x + 1, or a system stated y <= 2x + 1, y > -x
+key_figure = { sign_chart = "3x^2 - 6x - 9", at = "{}", arrows = true }            # the chart cut at the numbers the answer lists, -1, 3
+key_figure = { unit_circle = "150°", coordinates = true, triangle = true }         # the point's exact numbers, worked out by the kit
 ```
 
 ```
@@ -573,9 +1086,56 @@ en = "Draw 4 dots in the frame."
 en = ["Four dots, one in a box. They need not start at the left."]
 ```
 
+## A drill sheet
+
+For facts the student already knows how to work out and is making quick: `sheet = "drill"`, and `minutes` for the time the sheet gives (1 to 20). Each `[[problem]]` is a short fact, at most 40 characters in each language, with its `id`, `answer`, `check` and `text`, and nothing else: no hints, solution, work line, picture, form or worked example. The sheet sets the facts in columns, each with a line for its answer, prints the time and a chart of eight boxes for the scores, to meet or beat the last one, and the key is the answers at a glance. Up to 100 facts; put the easier ones first. A pack in a language other than English or Spanish gives `time` (`"... {} ..."`, with `{}` for the minutes) and `tries` in `[words.<code>]`.
+
+```toml
+sheet = "drill"
+minutes = 3
+
+[[problem]]
+id = "f1"
+answer = "63"
+check = "return 9 * 7;"
+[problem.text]
+en = '\(9 \times 7 =\)'
+es = '\(9 \times 7 =\)'
+```
+
+## A second version
+
+For a retake or a form B: the same problems with other numbers. A problem gives each other version in a `[[problem.version]]` table, with its own value of every given and the answer they lead to; its words, hints and steps are the problem's, so write its numbers as givens (`{given.rows}`) and they follow. A version also changes the problem's `figure`, `key_figure` or `choices` where they hold numbers, and for a problem with parts it states each part's answer in `part = [{ answer = "..." }, ...]`. A problem with no version is the same in every version, and every problem with versions gives the same number of them, up to three: versions B, C and D. `pack_file.py` and `check_answers.mjs` check every version; `build_page.py --version B` builds the page of one, and its sheet and key say which on the masthead. A pack in a language other than English or Spanish gives `version` (`"... {}"`, with `{}` for the letter) in `[words.<code>]`.
+
+```toml
+[[problem]]
+id = "hall"
+answer = "84"
+check = "return given.rows * given.seats;"
+[problem.given]
+rows = 12
+seats = 7
+# ... its text, hints, solution and work, with {given.rows} and {given.seats}
+[[problem.version]]
+given = { rows = 13, seats = 8 }
+answer = "104"
+```
+
+## A page for students
+
+The page `build_page.py` makes by default is the teacher's: its key and the checks are on it, and its pack, answers and all, is in its source. For a page to hand to students, build with `--students`. The page is the lesson, if there is one, and the worksheet, with no key, no checks, and nothing for the adult. Its worksheet is drawn when the page is built, in each language the page shows, and the page carries none of the pack's answers, checks, hints or solutions. It is built only from a pack whose every answer `check_answers.mjs` confirms, with nothing to look at again; otherwise the build says what to put right.
+
+`--students --on-screen` gives each problem a box to answer on screen: the student types an answer and presses Check, and it says right or not yet, read the way the kit reads a stated answer (`7/5`, `1 2/5` and `1.4` are the same, a letter is taken for a choice, and an answer about right anywhere in its range). Each try that is not right shows the next hint, up to three. An open problem, a proof or one whose answers vary gets no box. This page carries the whole pack, to read each answer against, so a student who reads its source can find the answers: it is for practice, not a test. A young sheet is answered on paper and is not built on screen. Neither box nor button prints.
+
 ## Things to do and things to print
 
-Use `[[activity]]` (adult-led card: `title`, `goal`, `need`, `how`, optional `ask`, `watch`, `easier`, `harder`, `minutes`) and `[[material]]` (printable pieces: `title`, `pieces`, `across`, `copies`, `cut`, optional `note`). No program checks an activity card or a page to print; inspect the built page and never copy published games, boards, or characters.
+Use `[[activity]]` (adult-led card: `title`, `goal`, `need`, `how`, optional `ask`, `watch`, `easier`, `harder`, `minutes`) and `[[material]]` (printable pieces: `title`, `pieces`, `across`, `copies`, `cut`, optional `note`, `match`, `fair`).
+
+- `match = 2` (up to 4) says the pieces come in sets to match, one set after another, such as a numeral and then its dots. The kit reads the number, amount of money or time each piece shows (a numeral, number words, a fraction, `35¢`, a time, or a ten frame, five frame, card, objects, tally, blocks, money, shaded or clock picture) and refuses a set whose pieces show different things, or a piece it cannot read.
+- `fair = true` says each spinner on the page gives each of its outcomes the same chance; the kit refuses a spinner that does not.
+- The words of a card and a page are read as a problem's are (see "Math and checks"): an equation of numbers that does not hold is a look, and LaTeX a page cannot typeset fails.
+
+No program checks whether a game works or a card teaches what its goal says; inspect the built page and never copy published games, boards, or characters.
 
 ```toml
 grade = "PK"
@@ -621,6 +1181,7 @@ en = "Play back from 10 to 1, or ask before each move which square the marker wi
 [[material]]                       # a board and a spinner, used whole
 across = 1
 cut = false
+fair = true                        # each number comes up as often: the kit checks the spinner
 pieces = [{ path = 10 }, { spinner = [1, 2, 1, 2] }]
 [material.title]
 en = "The board and the spinner"
@@ -628,9 +1189,10 @@ en = "The board and the spinner"
 en = "To spin: hold a pencil point on the dot, through a paper clip, and flick the clip."
 
 [[material]]                       # cards to cut apart
-across = 5
+across = 4
 copies = 1
-pieces = [1, 2, 3, 4, 5, { five_frame = 1 }, { five_frame = 2 }, { five_frame = 3 }, { five_frame = 4 }, { five_frame = 5 }]
+match = 2                          # pairs, one after the other: the kit checks each numeral against its dots
+pieces = [1, { five_frame = 1 }, 2, { five_frame = 2 }, 3, { five_frame = 3 }, 4, { five_frame = 4 }, 5, { five_frame = 5 }]
 [material.title]
 en = "Numerals and dots, 1 to 5"
 [material.note]
@@ -640,9 +1202,26 @@ en = "After the game: match each numeral to its dots."
 ## Math and checks
 
 - Write LaTeX inside `\( ... \)` using single-quoted strings (`'...'`) so backslashes are preserved; use `\(\times\)` and `\(\div\)`, never letter `x`; avoid variable `p` if pairing with an animated lesson.
-- Checks run in a sandbox with `F(n, d)` (exact fractions: `add`, `sub`, `mul`, `div`, `pow`, `eq`, `lt`, `gt`, `le`, `ge`), `range(a, b)`, `sum(list)`, `log(number, base)`, `rounded(value, to)`, `figure`, and `given`, with the kinds of answer and the standard methods in the two tables below. Compute the answer—never return a literal or float. Work inside a template's `${ }` is work like any other. One kind of problem has nothing to work out but the form: it asks for its own number another way, as 5/8 as a decimal, 0.35 as a fraction, 6/8 in simplest form or 7/4 as a mixed number. There the check hands the number back as the problem writes it, `return F(5, 8);` or `return F("0.35");`, and the kit confirms the answer is equal to it. That holds where it is the only number in the problem's text; with a second number there is something to choose or to work out, and the check does it. Write no `finally`: where a page runs checks in an interpreter, a `return` or a `break` through one is lost.
-- **Answer forms:** the key prints an answer in the form it is stated in: `"0.75"`, `"1 3/4"`, `"34,206"`, `"$3.50"`, `"40%"`. `show_as` says another form, among them `"scientific"` (1.6 × 10^8, stated `1.6 \times 10^{8}` or `1.6 × 10^8`) and `"repeating"` (stated `0.\overline{45}`); an answer stated in either is read as that form without `show_as`. A percent with no exact decimal is stated `33 1/3%`. A percent and money are stated with their sign, and their check returns a percent as a fraction of the whole (`F(40, 100)` for 40%) and money in dollars (`F(350, 100)` for $3.50): a bare `40` shown as a percent is 4000%, and is refused. An answer may be stated as a book sets it, `7½` or `13 000`. Text a check returns is compared as text, with what changes nothing left out of account: capitals, the room around a sign or a comma, which minus sign was typed and how a.m. is dotted. So `300+20+5` matches `300 + 20 + 5`, `8 − 3 = 5` matches `8 - 3 = 5` and `7:45 AM` matches `7:45 a.m.`; words keep their letters and digits their places. When that text also reads as a number, as the date `6/12` does, add `show_as = "text"` and the key prints it as written; in that problem's words `6/1` is then printed as written too. In any other problem write a date as `June 12` or `6/12/2026`: a bare `6/12` is typeset as a fraction.
-- **Givens:** `[problem.given]` names the numbers a problem states (`eggs = 9`, `flour = "2 1/2"`). Its text prints each at `{given.eggs}` and its checks read `given.eggs`, so the words and the code cannot give different numbers. A picture takes them too: `"{given.long} cm"` in a label, and `"{given.long}"` alone where the picture takes a number, which is then drawn from it. Every given is printed in the text or in the picture. A given can be a list of up to 60 values, as a set of data or the roads of a network is: `times = [9, 72, 105]` prints as `9, 72, 105`, and `given.times` is the list.
+- Checks run in a sandbox with `F(n, d)` (exact fractions: `add`, `sub`, `mul`, `div`, `pow`, `eq`, `lt`, `gt`, `le`, `ge`), `range(a, b)`, `sum(list)`, `log(number, base)`, `rounded(value, to)`, `figure`, and `given`, with the kinds of answer and the standard methods in the two tables below. Compute the answer—never return a literal or float. Work inside a template's `${ }` is work like any other. One kind of problem has nothing to work out but the form: it asks for its own number another way, as 5/8 as a decimal, 0.35 as a fraction, 6/8 in simplest form or 7/4 as a mixed number. There the check hands the number back as the problem writes it, `return F(5, 8);` or `return F("0.35");`, and the kit confirms the answer is equal to it. That holds where it is the only number in the problem's text; with a second number there is something to choose or to work out, and the check does it. Several numbers asked for in another form ("write each as a decimal: 1/2, 3/4 and 5/8") are handed back as a list, `return [F(1, 2), F(3, 4), F(5, 8)];`, where they are the only numbers the text states. Write no `finally`: where a page runs checks in an interpreter, a `return` or a `break` through one is lost.
+- **Answer forms:** the key prints an answer in the form it is stated in, written as it is stated: `"0.75"`, `"1 3/4"`, `"34,206"`, `"$3.50"`, `"40%"`. That takes in the places a number is stated to (`"4.0"` rounded to the tenth, `"6.10%"`), the commas at its thousands (`"4,206"`; from 10,000 and in money the key adds them itself), the sign of its money and whether it has cents (`"$35"`, `"$1,628.89"`, `"€230.30"`, `"2.50 €"`, `"47¢"`, and `"$0.129"` for a price past the cent) and a degree sign (`"72°"`). What the gap gives is written the same way. A list of numbers is printed item by item, each in its form: `"$1.25, $2.50"`, `"1/2, 3/4"`; write a space after each comma of a list. `show_as` says another form, among them `"scientific"` (1.6 × 10^8, stated `1.6 \times 10^{8}` or `1.6 × 10^8`) and `"repeating"` (stated `0.\overline{45}`); an answer stated in either is read as that form without `show_as`. A percent with no exact decimal is stated `33 1/3%`. A percent and money are stated with their sign, and their check returns a percent as a fraction of the whole (`F(40, 100)` for 40%) and money in dollars (`F(350, 100)` for $3.50): a bare `40` shown as a percent is 4000%, and is refused. An answer may be stated as a book sets it, `7½` or `13 000`. Text a check returns is compared as text, with what changes nothing left out of account: capitals, the room around a sign or a comma, which minus sign was typed and how a.m. is dotted. So `300+20+5` matches `300 + 20 + 5`, `8 − 3 = 5` matches `8 - 3 = 5` and `7:45 AM` matches `7:45 a.m.`; words keep their letters and digits their places. When that text also reads as a number, as the date `6/12` does, add `show_as = "text"` and the key prints it as written; in that problem's words `6/1` is then printed as written too. In any other problem write a date as `June 12` or `6/12/2026`: a bare `6/12` is typeset as a fraction.
+- **A fraction as it is written:** a check's number says nothing of how it is written, so a stated fraction is in lowest terms: 12/20 against a check that gives 3/5 is refused. Where the writing is the answer (3/4 with denominator 12, 2.6 as a mixed number in tenths, 4 as a fraction), the check builds it from the problem's numbers and the key prints it so: `Fraction(9, 12)`, `Fraction(3, 4).over(12)` (the same fraction over 12), `Fraction(F("2.6")).over(10).mixed()` for `2 6/10`, `Mixed(2, 6, 10)`. `.improper()`, `.simplest()` and `.value()` (the number) go the other way. The stated answer then has to be written that way: `3/4` is not `9/12`.
+- **A unit that agrees:** `unit` is one word in each language, or a word for each count the language tells apart: `en = { one = "hour", other = "hours" }` prints `1 hour` and `144 hours`. The counts are `zero`, `one`, `two`, `few`, `many` and `other`, as the language uses them (Arabic uses all six), and `other` is always given. Beside the blank on the worksheet the word is `other`, which gives nothing away. A fraction below one written as a fraction takes `one` (`3/4 hour`), or `fraction` when given (`fraction = "of an hour"`); a decimal takes `other` (`0.75 hours`). A unit that is a sign stands against its number: `°`, `%`.
+- **The unit the question asks for:** where the words ask "how many hours" or "in meters?", the unit is that one, and where they ask for an area or a volume of lengths, it is square or cubic: `cm²`, `cm^2`, `sq cm` or `square centimeters`, not `cm`. In two languages the unit is the same one in each, `meters` and `metros`. Each of these gets a `look` when it does not hold. The kit reads the names and signs of units in English and Spanish; a thing counted (`goals`, `cups` of a count) is not a unit it holds, and is left to you.
+- **Math in the words:** every equation of numbers a page prints is worked out once its `{given...}`, `{kept...}` and `{}` are written in: in a problem's text, hints, solution, steps, `look_for` and `work`, an example's steps, the pack's title and focus, an activity card and a page to print. One that does not hold is a `look` that says what its sides come to: `3 × 6 = 15, where 3 × 6 is 18`. A number rounded on purpose is written with ≈ (`1/3 ≈ 0.33`). An equation with a letter, with different units on its sides, or with words between its numbers (`2:3 = 4:6`, `60 + 60 = 2 hours`) is left alone.
+  - **A mistake shown on purpose** is left alone in a `trap`, `choices`, `wrong`, `focus`, and the text and steps of a `form = "mistake"` problem. Anywhere else, put it in quotation marks, as someone's words: `Sam says "3 × 6 = 15". Is he right?`
+  - **LaTeX that will not typeset** fails the problem: a brace or a `\(` left open, a bare `%` or `#` (write `\%`), `\left` without `\right`, an environment that is not closed or not known, `&` outside a table, two exponents on one base (`x^2^3`), `\frac` or `\sqrt` without its parts, and a command MathJax does not know, which a page prints in red as it was typed. A command the pack defines with `\newcommand` is known.
+- **Line breaks:** a line break in a problem's words is kept, and an empty line leaves a gap, so two plans or the lines of a table can stand one under the other. Write the text in three quotes to break it.
+- **Givens:** `[problem.given]` names the numbers a problem states (`eggs = 9`, `flour = "2 1/2"`). Its text prints each at `{given.eggs}` and its checks read `given.eggs`, so the words and the code cannot give different numbers. A picture takes them too: `"{given.long} cm"` in a label, and `"{given.long}"` alone where the picture takes a number, which is then drawn from it. Every given is printed in the text or in the picture. A given can be a list of up to 60 values, as a set of data or the roads of a network is: `times = [9, 72, 105]` prints as `9, 72, 105`, and `given.times` is the list. A word that differs by language is given in each, `start = { en = "Monday", es = "lunes" }`, and is printed in the text only.
+- **Every given is used:** a number the problem gives is one its answer comes from, so a given that no `check` or `cross_check` reads, by name or by its number written out, gets a `look`. Where a number is there to be left out, as in a problem that asks which number is not needed, the check says so: `extra(given.blue);`. For a problem with parts, a given read by any part is read.
+- **An expression is given once:** where a problem prints an expression and its check works on it, give it as text, and both read the same one. `P(given.e)` reads it as the problem prints it: a product with no sign, brackets, a power, a fraction (`x/2 + 1`, `(x + 1)/(x - 1)`), several letters (`2ab + b^2`). A statement of logic is given in plain signs and words, `s = "(p and q) -> p"`, and read with `Logic(given.s)`. Inside `\( ... \)` such a given is set as math, with its brackets as typed; in a sentence it prints as typed. A given holds up to 40 characters and no backslash.
+
+```
+check = 'return P(given.e);'                       # Simplify \({given.e}\): the same expression the words print
+[problem.given]
+e = "3(2x - 4) + 5x"
+```
+
+  An expression typed whole in the check, `P("3(2x - 4) + 5x")` beside a text that prints it, is the answer written down, and is refused. One built from numbers, `P(1, 5, 6)`, is compared with the math the text prints: where it is a sign or one number away from an expression printed there (x² + 5x + 6 beside a printed x² − 5x + 6), it gets a `look`, and so does a statement of logic typed in the check that is not the one printed. Only math inside `\( ... \)` is read for this.
 - **Kept values:** `keep("groups", value)` in `check` hands a value worked out on the way to the hints and the solution, which print it at `{kept.groups}` (a third argument sets its form: `keep("rate", F(1, 4), "percent")` prints 25%). A label of `key_figure` prints one as well: `"{kept.around} cm"`. Keep every number a step works out, so no step states one typed by hand.
 - **A value inside math:** in `\( ... \)` a given prints so that the expression reads as its value does, and so does a kept value that is one number or one expression.
   - In front of a letter, a bracket, a root or π it is the number that multiplies it, so a 1 is left out and −1 is a minus sign: `{given.a}x^2 + {given.b}x` with 1 and 5 prints x² + 5x. A 1 anywhere else stays: alone, as a power, before a space or `\text{ cm}`, and in a sentence.
@@ -651,14 +1230,40 @@ en = "After the game: match each numeral to its dots."
   - Where LaTeX reads one group, the value is that group whatever its length: `\sqrt{given.n}`, `\sqrt[3]{given.n}`, `x^{given.n}` and `\frac{given.a}{given.b}` need no second pair of braces.
   - A 0 in front of a letter would print a term that is not there, 0x, so `check_answers.mjs` reports it: leave the term out of the text, or use another number. For the usual x − 3 where a given is below zero, write the minus sign in the text and give the size of the number: `x - {given.c}` with 3.
   - A letter straight after a given is read as a letter it multiplies. Write a unit in words outside the math, or in `\text{ }`.
-- **Numbers come from the problem:** a number `check` writes must be in the problem's text, picture or given, or be 0, 1, 2 or a power of ten (1000, 0.01). Work everything else out in the check, never in your head: write `17 * 17 - 8 * 8`, not `225`, and `F("1 3/4")`, not `F(7, 4)`. A problem states a number in more ways than digits, and each is read:
+- **The answer is worked out, and the work reaches it:** a check that only writes its answer down is refused, however the answer is dressed: `return 47 + 0;`, `return 47 * 1;`, a number in another base (`0x2A`), and one text typed in two pieces (`'x^3' + ' + C'`). So is a check that works something out and returns something else, `var m = F(0 - 2, 6 - 2); return "2x + y = 6";`: what it returns has to come from the work. A word answer is chosen or built by the code (`n % 2 ? "odd" : "even"`, `greatest({ Rosa: a, Theo: b })`, `polygon(5)`), never typed alone. `cross_check` and each trap are held to the same rule.
+- **A second way is another way:** `cross_check` is refused where it is `check` again: the same code under other names, comments or spacing, or one sum or one product with its numbers in another order (`4 * 3` for `3 * 4`). Count up where the check multiplies, build a table where it scales, try each value where it solves.
+- **Numbers come from the problem:** a number `check`, `cross_check` or a trap writes must be in the problem's text, picture or given, or be 0, 1, 2 or a power of ten (1000, 0.01). Work everything else out in the code, never in your head: write `17 * 17 - 8 * 8`, not `225`, and `F("1 3/4")`, not `F(7, 4)`. For a number both 30 and 35 go into, find it: `var both = 30; while (both % 35) { both += 30; }`. Every number the code writes is read, wherever it is written: in text it puts together (`"y = " + m + "x + 9"` writes a 9), in a template, in another base, and as the length of a text typed out. Left alone are a place in a list (`row[3]`), the name of a part or of a kept value, a digit that ends a name (`x_1`, `A2`) and the words of a message. A problem states a number in more ways than digits, and each is read:
   - a number word in English or Spanish, of one word or several, and a fraction word: `five twelfths`, `one hundred twenty`, `dos mil quinientos`, `siete centésimos`. Another language gives its words in `[number_words.<code>]`;
   - the name of a shape that has a number in it: `pentagon` states 5, `hexagonal` 6, `octaedro` 8, `icosahedron` 20. A square and a cube state no count: look those up, below;
   - a percent, which states its decimal and what an amount grows or shrinks by at that rate: `4.5%` states 0.045, 1.045 and 0.955, and so does `4.5 percent` or `4.5 por ciento`;
   - a number set in type: `x³` states 3, `2½` is 2 1/2, and `12 500` with a space is 12,500;
-  - the end of a range: `range(1, 7)` is the numbers 1 to 6, so its 7 is stated where 6 is. A power of ten may be written `1e-12`.
+  - the end of a range: `range(1, 7)` is the numbers 1 to 6, so its 7 is stated where 6 is, and so is the 5 of `made < 5` where 4 is. A power of ten may be written `1e-12`.
 
-  How many times a loop turns is looked at like any other number. A fact the kit knows is looked up, not typed, and so it is checked: `sides("hexagon")` is 6 (and 4 for a square, a rectangle, a rhombus, a trapezoid; 0 for a circle), `polygon(5)` is `"pentagon"` and `polygon(5, "es")` is `"pentágono"`, `solid("cube").faces` is 6 with `.edges` and `.vertices` beside it (prisms, pyramids and the five regular solids; a cylinder, a cone and a sphere have `.flat` and `.curved`, since books count their faces and edges in different ways, and `.rolls` is true for those three), `coin("dime")` is 10 cents (a penny, a nickel, a dime, a quarter, a half dollar, a dollar), and `Amount(1, "week").to("days")` is 7 for a time or a length. A shape or a solid is named in English or Spanish. A check that is `known(6)` and nothing else is the answer written down, and is refused. Mark any other fact the problem takes as known with `known(60)`: everything written inside its brackets is marked, as in `known(F(4, 3))`, and a fact marked once is known wherever the check writes it again. So is a number in a line a check writes out for `Network`, `Schedule` or `Election`: give those lines in a given. Otherwise `check_answers.mjs` prints `look` and exits 1, and the page's key says to look again in place of saying every answer was confirmed. The same goes for a number typed on `key_figure` that is not the answer: state it, or `keep` it in the check.
+  A stated number states itself, and a decimal the number after its point (0.75 states 75). Its digits are stated only to a check that takes the whole number apart: `40 + 6` and `4 + 6` for 46, `23 * 10 + 23 * 4` for 23 × 14, each digit there as itself or as what it stands for. One digit on its own, the 6 of a stated 60 or the 4 of 46, is a number someone worked out: write `60 / 10`, or `Math.floor(46 / 10)`.
+
+  A picture states what it writes and shows: its labels, its values, the points on a plane, the numbers along a number line. Where a thing is drawn in a scene, how large it is and which way it is turned, and how far the axes of a plane run, state nothing. Nor does an expression a graph is drawn from (`fn`, `relation`, `where`, the expression of a `sign_chart`): the graph of x² − 4 prints no 4. A check that is about the graph reads it, `P(figure.curves[0].fn)`, or the words print the function from a given that the picture draws too: `fn = "{given.f}"`.
+
+  How many times a loop turns is looked at like any other number. A fact the kit knows is looked up, not typed, and so it is checked: `sides("hexagon")` is 6 (and 4 for a square, a rectangle, a rhombus, a trapezoid; 0 for a circle), `polygon(5)` is `"pentagon"` and `polygon(5, "es")` is `"pentágono"`, `solid("cube").faces` is 6 with `.edges` and `.vertices` beside it (prisms, pyramids and the five regular solids; a cylinder, a cone and a sphere have `.flat` and `.curved`, since books count their faces and edges in different ways, and `.rolls` is true for those three), `cut("cone", "parallel")` is `"circle"`, the shape a flat cut leaves (`"parallel"` to the base, `"perpendicular"` to it through the middle, or `"slanted"` on a round solid; `cut(figure)` reads both from a picture of a solid with a cut), `building([[2, 1, 1]]).cubes` is 4 for a solid of unit cubes by its layout (with `.surface`, `.front`, `.side`, `.top` and `.seen`), `folds([[0, 1, 0], [1, 1, 1], [0, 1, 0], [0, 1, 0]])` is true where the squares fold into a cube, `nearest(figure.points, [7, 4])` is the site nearest a place and `voronoi(figure.points).vertices` the corners where the cells about the sites meet, `coin("dime")` is 10 cents (a penny, a nickel, a dime, a quarter, a half dollar, a dollar), and `Amount(1, "week").to("days")` is 7 for a time or a length. A shape or a solid is named in English or Spanish. A check that is `known(6)` and nothing else is the answer written down, and is refused. Mark any other fact the problem takes as known with `known(60)`: everything written inside its brackets is marked, as in `known(F(4, 3))`, and a fact marked once is known wherever the problem's code writes it again, in `check`, `cross_check` or a trap. A number in a line a check writes out for `Network`, `Schedule` or `Election` is looked at like any other: give those lines in a given. Otherwise `check_answers.mjs` prints `look` and exits 1, and the page's key says to look again in place of saying every answer was confirmed.
+- **A known fact can say which fact it is:** `known(180, "degrees in a triangle")` prints its name beside it in the run, `takes as known: 180 (degrees in a triangle)`. A name the kit holds is checked: `known(14, "ounces in a pound")` is refused, since a pound is 16 ounces. And the words of a problem name facts of their own. One that names minutes and hours has a 60 in it; one that names a nickel, a 5. Where the code never uses that number and never has the kit look it up (`Amount(135, "min").to("h")`, `coin("nickel")`), and puts in its place a number it takes as known without a name, or a power of ten the problem does not state, `check_answers.mjs` prints `look` and says which fact: 135 minutes divided by 100 is not hours. Use the fact, or name the other one. Unit names are read in English and Spanish, in the text and in `unit`.
+- **Numbers on the key's picture:** every place `key_figure` differs from `figure`, and every number of a `key_figure` with no `figure` under it, is read, with its sign or unit or without: `81°`, `13 cm`, `$4.50`. Where the worksheet's picture leaves a blank (`"?"` or `""`), the key's number there is the answer (`"{}"`, or `{answer.2}`, `{answer.b}`), a value the check kept, or one of the problem's givens. Where the key adds a thing or changes a number, it may also be any number the problem states, or the parts of one the key takes apart whole, 20 and 3 for 23 beside an area model. Anything else is a number nothing checked, and gets a `look`: `keep` it in the check, and better still write it `"{kept.name}"` in a label, so the key cannot show another. A longer number line, another scale on a graph and where a thing is drawn claim nothing.
+- **The key's picture shows the answer:** what `key_figure` adds is set beside the answer the check gives, and a picture that shows another is refused.
+  - A ray or a stretch shaded on a number line (`shade`) is the inequality that is the answer: its end, its direction, and whether the end is open or closed.
+  - A point the key plots on a plane, which the worksheet did not, is the point that is the answer, and each line the key draws there passes through it. Where the answer is several points, as the corners of a figure moved or turned are, the points the key plots are those, and so are the ends of the segments that join them.
+  - A line or a curve the key draws is the equation or the polynomial that is the answer: `lines = [[0, 1, 2, 5]]` for y = 2x + 1, `curves = [{ poly = [-3, -2, 1] }]` for x² − 2x − 3.
+  - A curve the key draws from an expression (`fn`, `relation`) is compared with the answer place by place where the answer is a function of x or an equation in x and y, and a region the key shades (`where`) where the answer is an inequality. Write `"{}"` for the expression and the key draws the answer itself: `curves = [{ fn = "{}" }]`. It goes there whole, and on the key only.
+  - A box plot (`box_plot`), on the key or the worksheet, beside one list the problem gives, is the five numbers of that list, with its quartiles found either way a book finds them. Otherwise it gets a `look`: `Data(given.times).five()` finds them. Where `outliers` are marked they are the outliers of the list, and the whiskers end where `Data(given.times).whiskers()` says. Several box plots beside as many lists are compared each with its own.
+
+  This is for a problem with one answer. Where the answer is none of these kinds (a number, a word), and for a problem with parts, the key's picture is read as the bullet above says. A list answer written into the blanks of a picture, as the cells of a table are, is written in its order: the same numbers in another order get a `look`. `"{answer.1}"`, `"{answer.2}"` in those places cannot be put another way.
+- **The picture and the words say one problem:**
+  - A picture that shows numbers the words do not state, while the words state numbers the picture does not show, has to be used: a check reads it (`figure`), or writes one of its numbers. Otherwise it gets a `look`, since the two may be about different things: a side labelled 6 cm beside a text that says 8 cm. Write a label that repeats the words from a given, `"{given.long} cm"`. A picture that shows every number of the words and more, as a table with a column between does, goes with them.
+  - A worksheet picture that prints the answer gives it away, and gets a `look`: write `"?"` where the answer goes, and show it on the key, `key_figure` with `"{}"` in that place. Not for a problem whose check only reads the value off the picture (a table, a graph), for a picture with a `"?"` or a blank in it, for a number the words state as well, or for a worked example.
+  - A picture holds together, or it is refused: the labels of a strip's parts add up to its `total`; three numbers labelled on a triangle's sides can be a triangle's; a right-angle mark in a `scene` stands where two sides meet at 90°. An angle labelled with one size and drawn at another gets a `look`.
+  - A curve or a line the picture draws beside a graph the words print, `\(y = x^2 - 2x - 3\)`, is that graph, whether it is drawn from `poly` or from `fn`. Where it is a sign or a number away, it gets a `look`: draw the one printed, or have the check read the one drawn, `figure.curves[0].poly` or `P(figure.curves[0].fn)`. A line or a curve the key adds is held the same way, to the graphs the text, the solution, `key_steps` and `look_for` print: a key that draws another line than the one in the text prints it in the solution, `\(y = 2x + 1\)`.
+  - An expression of a picture that the kit cannot read, a curve none of which lies on its plane, a region that is nowhere on it, and a sign chart that leaves out a number where the sign changes are refused: the page would draw nothing, or a chart with a wrong sign. That holds for a picture inside `pick` or `match`, for an open problem and for a piece of a page to print.
+  - The numbers a picture writes are text: `"5"` in a bond, a table or a label. A check that adds two of them joins them, `"5" + "3"` is `"53"`, so one whose result changes when they are read as numbers is refused. Say which is meant: `Number(figure.bond[1])` or `F(figure.bond[1])` for the number.
+  - Where the picture says how many to mark, `any = 3`, and the check reads it, the words say that number in each language, in digits or in words: "Color 3 apples." Another number there is refused.
+- **Rounding:** round with `rounded(value, 0.01)`, on the exact number. `toFixed` and `toPrecision` are refused, since they round the number as the computer holds it, and `(2.675).toFixed(2)` is 2.67; so is text with a computer's error written out, as `String(0.1 + 0.2)` is. Where the problem names the place, "to the nearest tenth", "two decimal places", "a la centena más cercana", "to the nearest 5", and the check rounds to another, `check_answers.mjs` prints `look`. A percent is held as a fraction of the whole, so the nearest tenth of a percent is `rounded(value, 0.001)`.
+- **Capitals in a text answer:** a word may be stated small, with a capital first or all in capitals (`odd`, `Odd`, `ODD`), and so may the word a phrase opens with. Capitals count where they are the meaning: in a name of one letter (side `a` is not vertex `A`) and inside a word (`mL` is not `ML`). State such an answer the way the check gives it.
 - **Large numbers:** plain arithmetic is exact only up to 9,007,199,254,740,991, and a whole number past that is refused. Work with `F` from the start (`F(3).pow(40)`, `F(a).mul(b)`), and write a given that large in quotes: `n = "12345678901234567"`.
 - **Math answers** (`show_as = "math"`, `answer` in LaTeX): `P("x")` is a letter and `P(1, -5, 6)` is x² − 5x + 6 (`add`, `sub`, `mul`, `pow`, `at`, `roots()`, `factored()`); `root(12)` is 2√3; `PI` is π. Each stays exact. A polynomial is stated multiplied out with its like terms combined, in any order and with a fraction either way: `7 - 2x + 3x^3` matches 3x³ − 2x + 7, and `\frac{x}{2} + \frac{2}{3}`, `0.5x + \frac{2}{3}` and `\frac{3x + 4}{6}` match ½x + ⅔. A factoring is stated as its factors, the brackets in any order and the terms in each either way round: `(2 + x)(x - 2)` and `-(2 - x)(x + 2)` match (x + 2)(x − 2). One left partly done does not match either way: like terms apart, a doubled sign (`3x + -2`), a bracket multiplied out, or a factor written twice where its power goes. A number with roots or π in it is stated in any usual way: see **Roots and π** below. A check may return a list, such as `P(1, -5, 6).roots()`, stated in any order: `answer = "3, 2"`. Where the order is the answer, `check` and `trap` each return `Ordered(list)`, which matches in its own order only: a plain list would take the trap's order for the answer, and `check_answers.mjs` says so. `roots()` gives every real solution or refuses, so none is dropped. `factored()` factors completely, in any degree and in one letter or several: see **Factoring** under **Polynomials** below.
 
@@ -885,7 +1490,9 @@ answer = '\int_2^5 x^3\,dx'                        # the limit of a Riemann sum,
 check = 'return Integral(P("x").pow(given.p), "x", given.start, given.start + given.width);'
 ```
 
-- **Answers of other kinds:** when the answer is more than one number or one expression, the check builds it as what it is, and the stated answer matches however it is usually written: order where order does not count, spacing, `>=` or `\ge`, a decimal or a fraction inside. State it the way the key should print it. Add `show_as = "math"` only when it is written in LaTeX (`\`, `^` or `_`); there a set's braces are `\{ \}`. A check may return a list of these, stated in any order, and `keep` takes one.
+- **Answers of other kinds:** when the answer is more than one number or one expression, the check builds it as what it is, and the stated answer matches however it is usually written: order where order does not count, spacing, `>=` or `\ge`, a decimal or a fraction inside. State it the way the key should print it. Add `show_as = "math"` only when it is written in LaTeX (`\`, `^` or `_`); there a set's braces are `\{ \}`. A check may return a list of these, and `keep` takes one.
+- **The order of a list:** a list a check builds, `[a, b]`, is stated in that order: "the smaller first", a quotient and then what is left, a table read down. Solutions come in no order, so a list the kit works out is stated in any order: `roots()`, `complexRoots()`, `zeros`, `turningPoints()`, `within`, `mode()`, `outliers()`, `corners` and their like. For any other list whose order does not count, say so: `return AnyOrder([a, b]);`. A stated answer that has the right things in another order is refused with that advice.
+- **How many answers a question has:** `greatest` and `least` pick one, and refuse a tie between two different things rather than take the first. `greatest({ Rosa: F(3, 4), Theo: F(5, 8) })` returns the name; a second argument says what a tie gives, `greatest({ Rosa: a, Theo: b }, "Same")`, and so does a third after `by`. Two things `check_answers.mjs` sends back to be looked at: a problem that asks to solve an equation with two solutions and states one (return them all, as `P(...).roots()` does, or say which is wanted, as "the positive solution" or "where x is not 0" does); and an inequality whose sign the check types itself, `"x > " + n`, since dividing by a number below zero turns it (build it, `P("x").mul(-2).where(">", 6)`, or choose the sign in the code).
 
 | The answer is | The check returns | Stated as, for example |
 |---|---|---|
@@ -894,15 +1501,18 @@ check = 'return Integral(P("x").pow(given.p), "x", given.start, given.start + gi
 | an inequality, an interval | `P("x").mul(3).sub(4).where(">=", 1)`, `Interval(3, Infinity, "[)")` | `x >= 5/3`, `x \ge \frac{5}{3}`, `[5/3, ∞)`, `x < -2 or x > 2` |
 | every solution, with a whole number k | `asin.all(F(1, 2))`, `Every(30, 360, "°")` | `\frac{\pi}{6} + 2\pi k, \frac{5\pi}{6} + 2\pi k`, `x = π/6 + 2πn, x = 5π/6 + 2πn`, `30° + 360°k` |
 | an equation | `Equation(left, right)`, `Line(Point(2, 2), Point(6, 0))` | `x + 2y = 6`, `y = -\frac{1}{2}x + 3`, `6 × n = 48` |
+| an inequality as it is written, in one letter or several | `Inequality(P("x").mul(2).add(3), "<=", 11)`, `Inequality(Line(Point(0, 1), 2), "<=")` | `2x + 3 <= 11`, `2x + 3 \le 11`; `y \le 2x + 1`, `2x - y >= -1` |
+| the rule of a function in pieces | `Piecewise([x.add(1), x.where("<", 2)], [5, x.where(">=", 2)])` | `\begin{cases} x + 1 & x < 2 \\ 5 & x \ge 2 \end{cases}`, `x + 1 if x < 2; 5 if x >= 2` |
 | numbers left unworked | `Product(2, Sum(8, 7))`, `Power(10, 3)`, `primes(360)`, `expanded(3425)` | `2 × (8 + 7)`, `10^3`, `2^3 \times 3^2 \times 5`, `3,000 + 400 + 20 + 5` |
-| answers in a set order | `Ordered([a, b, c])` | `1/4, 0.3, 2/5` |
+| answers in a set order, or in any | `[a, b, c]` or `Ordered([a, b, c])`; `AnyOrder([a, b])` | `1/4, 0.3, 2/5`; `3, -2` or `-2, 3` |
 | a time of day | `Time("11:35 a.m.").add(95)` | `1:10 p.m.`, `1:10 PM` |
 | an amount in units | `Amount(205, "min").as("h", "min")` | `3 h 25 min`, `3 hours 25 minutes`, `3 horas y 25 minutos` |
 | a quotient and what is left | `divide(23, 3)` | `7 R 2`, `7 remainder 2` |
 | a ratio | `Ratio(12, 20).simplest()` | `3:5`, `3 to 5` |
+| a fraction as it is written | `Fraction(3, 4).over(12)`, `Mixed(2, 6, 10)` | `9/12`, `\frac{9}{12}`; `2 6/10` |
 | things sorted into groups | `Groups({ even: [4, 10], odd: [7, 9] })`, `Groups([[1, 4], [2, 5]])` | `even: 4, 10; odd: 7, 9`; `1, 4; 2, 5` |
 | a matrix | `Matrix([[2, 2], [3, 4]]).inverse()` | `\begin{bmatrix} 2 & -1 \\ -\frac{3}{2} & 1 \end{bmatrix}`, `[[2, -1], [-3/2, 1]]` |
-| a statement in logic | `Logic("p -> q").contrapositive()` | `\lnot q \to \lnot p`, `~q -> ~p` |
+| a statement in logic | `Logic("p -> q").contrapositive()`, `Logic("p xor q")`, with `nand` and `nor` | `\lnot q \to \lnot p`, `~q -> ~p`, `p \oplus q` |
 | a number in words, a Roman numeral | `words(325)`, `words(325, "es")`, `ordinal(3)`, `roman(29)` | `three hundred twenty-five`, `trescientos veinticinco`, `third`, `XXIX` |
 
   What each can do on the way to the answer:
@@ -910,8 +1520,10 @@ check = 'return Integral(P("x").pow(given.p), "x", given.start, given.start + gi
   - `SetOf`: `.union .intersect .minus`, `.has(x)`, `.size`, `.subsets()`, `.list()`.
   - `Interval(low, high, ends)` with ends `"()"`, `"[]"`, `"[)"` or `"(]"` and `Infinity` for no end: `.or .and`, `.except(5)`, `.has(x)`, `.of("t")` to name its letter. `poly.where(sign, value)` solves a first- or second-degree inequality, and says `all real numbers` or `no solution`.
   - `Equation`: a side is a number, a letter, `P(...)`, one polynomial over another, an unworked `Sum`/`Product`, or a name such as `"f(x)"`, `"a_n"`, `"f'(x)"`, `"y'"`, `"\\hat{y}"` (stated `\hat{y}` or `ŷ`) or `"dy/dx"` (stated `\frac{dy}{dx}` or `dy/dx`). `P("a_{n-1}")` is a letter with a subscript. It matches any equation that says the same thing, so state the form the problem asks for. `.standard()`, `.solvedFor("y")` for a letter to the first power, with numbers or letters beside it or under a fraction (1/p + 1/q = 1/f solved for q is q = fp/(p − f)), `.solvedFor("y", "f^{-1}(x)")` to write a name on the left in its place (a letter that is squared, under a root, in a log or in a power is solved for as well: see **Functions of a letter** above), `.meets(other)`; `Line(point, point or slope)`.
+  - `Inequality(left, sign, right)` is an inequality left as it is written: the answer to "write an inequality", and the one a shaded region of a plane stands for. `where` is for solving one. The sign is `<`, `<=`, `>`, `>=` or `!=`, and a side is whatever a side of an `Equation` is, with no letter underneath. `Inequality(equation, sign)` puts the sign between the two sides of an equation, so `Inequality(Line(Point(0, 1), 2), "<=")` is y ≤ 2x + 1. It matches any inequality that says the same thing, `2x + 1 >= y` or `2x - y >= -1`, and never one turned round: −y ≤ −2x − 1 says y ≥ 2x + 1. `.has(Point(1, 3))` says whether a point fits, the letters taken in the order of the alphabet, and `.has({ a: 2, c: 5 })` names them. A system is a list: `AnyOrder([Inequality(...), Inequality(...)])`, stated `y <= 2x + 1, y > -x`. On the key, `shade = [{ where = ["{}"] }]` shades where the answer holds.
+  - `Piecewise([rule, where it holds], ...)` takes two to eight pieces. A rule is a number or anything with a letter in it, and where it holds is worked out with `where` or is an `Interval`: `Piecewise([x.mul(3), Interval(0, 5, "[]")], [x.mul(2).add(5), x.where(">", 5)])`. A name can come first, `Piecewise("C(x)", ...)`. Two pieces that both hold at a number are refused. It is stated as cases, with or without `f(x) =` before them and with `\text{if }` or a comma in a row, or in a line, `3x if 0 <= x <= 5; 2x + 5 if x > 5`; its pieces in any order, and `otherwise` for where one of them holds. `.at(4)` is its value at a number. A check reads the pieces from a graph it is about: `P(figure.curves[0].fn)` and `figure.curves[0].to`.
   - `Sum`, `Product`, `Difference`, `Quotient`, `Power` match by how they are put together, never by their value (`.value()` works it out). `primes(n).repeated()` is 2 × 2 × 3 and `.list()` the factors; `expanded(n).places()` is 3 × 1,000 + 4 × 100.
-  - `Time(text)` or `Time(11, 35, "a.m.")`: `.add(95)`, `.add(2, "h")`, `.sub`, `.until(later)` in minutes, `.hour .minute`. A time written with a.m. or p.m. is stated with one.
+  - `Time(text)` or `Time(11, 35, "a.m.")`: `.add(95)`, `.add(2, "h")`, `.sub`, `.until(later)` in minutes, `.hour .minute`, and `.as("24")` or `.as("12")` for the same time on the other clock, 7:15 p.m. as 19:15. A time written with a.m. or p.m. is stated with one.
   - `Amount(5, "ft", 3, "in")`: `.to("in")` is the number, `.as("ft", "in")` the amount in those units, `.add .sub .times .cmp`. Lengths, weights, capacities and times, customary and metric, each within its own kind.
   - `divide(a, b)`: `.quotient`, `.remainder`. `Ratio`: `.simplest()`, `.times(k)`, `.total()`, `.share(40)`.
   - `Matrix`: `.add .sub .mul` (a matrix or a number), `.transpose()`, `.det()`, `.inverse()`, `.entry(row, column)`.
@@ -922,16 +1534,23 @@ check = 'return Integral(P("x").pow(given.p), "x", given.start, given.start + gi
 
 | For | A check calls |
 |---|---|
-| a set of data | `Data(list)`: `.mean() .median() .mode() .range() .min() .max() .q1() .q3() .iqr() .five() .outliers() .mad() .sd(kind) .variance(kind)` with kind `"sample"` or `"population"`, `.frequency(x)`, `.count`. Quartiles are the medians of the halves with the middle value left out, or `.q1("inclusive")`. `.line(ys)` is the line of best fit (`.slope .intercept .at(x) .equation()`), `.r(ys)` the correlation |
+| a set of data | `Data(list)`: `.mean() .median() .mode() .range() .min() .max() .q1() .q3() .iqr() .five() .outliers() .whiskers() .mad() .sd(kind) .variance(kind)` with kind `"sample"` or `"population"`, `.frequency(x)`, `.count`. Quartiles are the medians of the halves with the middle value left out, or `.q1("inclusive")`. `.line(ys)` is the line of best fit (`.slope .intercept .at(x) .equation()`), `.r(ys)` the correlation |
 | counting and chance | `factorial(n)`, `arrange(n, r)`, `choose(n, r)`, exact however large, and with a letter for n; `binomial(n, p)`: `.exactly(k) .atMost(k) .atLeast(k) .between(a, b) .mean() .sd()` |
 | areas under a curve | `normal(mean, sd)`, `tDist(df)`, `chiSquare(df)`, `fDist(df1, df2)`: `.below(x) .above(x) .between(a, b) .outside(a, b) .beyond(x)` (both tails), `.cutoff(area below)`. Not exact: round them |
 | whole parts | `floor(x)`, `ceil(x)`, `mod(a, b)`, `rounded(x, to, "up")` or `"down"`, `significant(x, figures)`, exact on fractions. `Math.floor`, `Math.ceil` and `Math.round` refuse a worked-out decimal too near the line to call, as `0.7 / 0.1` is |
-| equations and regions | `solve(rows)`: each row the numbers in front of the letters, then what they come to. `corners(rows)`: each row `[a, b, "<=", c]` for ax + by ≤ c, giving the corners as points; `greatest(list, by)` and `least(list, by)` pick one |
+| equations and regions | `solve(rows)`: each row the numbers in front of the letters, then what they come to. `corners(rows)`: each row `[a, b, "<=", c]` for ax + by ≤ c, giving the corners as points; `greatest(list, by)` and `least(list, by)` pick one, and refuse a tie unless told what it gives |
 | zeros, slopes and areas of any curve | `zero(f, low, high)`, `zeros(f, low, high)`, `minimum(f, low, high)` and `maximum` (`.at .value`), `derivative(f, at)`, `integral(f, low, high)`, where `f` is a function, a `P`, or a function of a letter built with `sin`, `ln`, `root` and the rest. Not exact: round them. A `P` has `.derivative()`, `.integral()` and `.integral(a, b)`, `.turningPoints()` and `limit(f, at)`, exact: see **Polynomials** above |
 | networks | `Network(["AB 4", "BC 2", "AC 5"])`, each road its two ends and its length: `.tree()` (`.weight .roads`), `.shortest("A", "C")` (`.length .path`), `.colors()`, `.degree("A")`, `.odd()`, `.total()`, `.connected()` |
+| trees, relations, machines | `Tree(figure.tree)`, branches as the picture takes them: `.chance("R", "R")`, `.chance(function (path) { return path[0] !== path[1]; })`, `.paths()` (`.path .chance`), `.leaves`. `Relation([[1, 4], [2, 5], [1, 6]])`: `.function() .oneToOne() .domain() .range() .outputs(1)`. `Machine(["× 3", "+ 2"])`: `.out(4)`, `.in(14)`, and `.out(P("x"))` for its rule |
+| pyramids, matching | `bricks([[""], ["", ""], [3, 5, 4]])` fills a number pyramid in, rows from the top: `[0][0]` is its top brick. `pairing([["3/4", "1/2"], ["0.5", "0.75"]])` gives, for each thing of the first list, the place of its equal in the second: 2, 1 |
 | schedules, packing | `Schedule(["A 3", "B 2 A", "C 4 A B"])`, each job its name, its time and the jobs before it: `.length() .critical() .start("C") .finish .late .slack`. `packed(sizes, room)` fills bins first-fit, or with `"decreasing"`, `"next"`, `"best"`, `"worst"` |
 | votes and seats | `Election(["12 ABC", "8 BCA", "5 CAB"])`: `.plurality() .borda() .runoff() .pairwise() .condorcet()`, `.first("A") .points("A") .prefer("A", "B") .majority()`. `apportion(populations, seats, "hamilton")`, or `"jefferson"`, `"adams"`, `"webster"`, `"huntington-hill"`. `power(weights, quota, "banzhaf")` or `"shapley"` |
 | a number inside built text | `show(x, "decimal")`, `tex(x)`, `x.show(form)`, `x.tex()`; `scientific(x)` gives `.mantissa` and `.power` |
+| shapes and their kinds | `Shape([[0, 0], [5, 0], [8, 4], [3, 4]])` or `Shape("hexagon")`: `.name` (the most exact, `rhombus`), `.sides .regular .convex .right .acute .obtuse .parallel` (pairs of parallel sides), `.symmetry` (lines of symmetry) `.turns` (its order of turn symmetry), `.bySides` and `.byAngles` for a triangle, `.is("rectangle")`. `always("square", "rhombus")` says whether a shape of one kind is always, sometimes or never one of the other; `"es"` last gives `siempre`, `a veces`, `nunca` |
+| always, sometimes or never | `claim(P("x^2"), ">", P("x"), "real")` for polynomials, exact, over `"real"`, `"integer"`, `"whole"`, `"counting"`, `"even"`, `"odd"`, `"positive"`, `"negative"` or an `Interval`; `claim(function (n) { ... }, "whole")` tries cases, which shows sometimes when it finds a case each way and decides a list or a span such as `[1, 20]`; `divides(3, P("n^3 - n"), "integer")` |
+| patterns | `Pattern(["star", "heart", "heart", "star", "?"])`: `.unit .period .missing .next .at(k)`, `.mistake` (the place of the one thing that breaks it, from 1) and `.belongs` (what goes there) |
+| moves of the plane | `image([[1, 2], [4, 2]], "reflect over the x-axis", "translate 3, -2")`: each move in turn, `translate a, b`, `reflect over` the x-axis, the y-axis, `y = x`, `y = -x`, `x = 2` or `y = -1`, `rotate 90` (180, 270; `clockwise`; `about (1, 1)`), `dilate 2` (`about (1, 1)`) |
+| arguments, studies, samples | `inference(["p -> q", "~q"], "~p")` names the form: modus ponens, modus tollens, hypothetical syllogism, disjunctive syllogism and the rest, and the fallacies affirming the consequent and denying the antecedent; `follows(premises, conclusion)` is true or false from the truth table. `study({ assigned: true })` is an experiment (`whole`: a census, `asked`: a survey, else an observational study); `sampling({ every: 10 })` a systematic sample (`random`, `groups = "each"` stratified, `"whole"` cluster, `volunteers`, `easy` convenience) |
 
   Where two answers are equally right (two shortest trees, a tie for the last seat, a tied vote), the method refuses and says so: change the numbers or ask for what is not in doubt. `sort()` with nothing in its brackets orders numbers as words and is refused: use `Data(list).sorted()` or `sort(function (a, b) { return a - b; })`.
 
@@ -951,6 +1570,27 @@ show_as = "decimal"
 check = 'return rounded(normal().below(given.z), 0.0001);'
 ```
 
+- **Always, sometimes or never:** a check that answers with one of these words decides it with `always`, `claim` or `divides`. One that returns a word it typed is refused or sent back to be looked at: trying a few cases cannot show always, and a word typed in a check checks nothing. Where a trapezoid is one of the kinds and the answer turns on it, say which definition the class uses, `always("parallelogram", "trapezoid", "inclusive")` (at least one pair of parallel sides) or `"exclusive"` (exactly one), and the kit refuses to guess.
+- **A proof in two columns:** a problem that asks for a proof has `prove`, what it proves, and `proof`, its lines, each a statement and its reason, in place of `answer` and `check`. The kit reads each line. A statement is an equation in measures (`m∠1`, `∠ABC`, `AB`) and letters, or two triangles congruent or similar (`△ABC ≅ △DEF`, `△ABC ∼ △DEF`), written plainly or in LaTeX. The kit checks that each statement has the form its reason gives (a linear pair adds to 180, vertical angles are equal, the triangle's angles add to 180, the parts make the whole in angle and segment addition), that algebra (substitution, the properties of equality, transitive, distributive, simplifying) follows from the lines before it, that SSS, SAS, ASA, AAS, HL and AA have their pairs of parts shown equal before them in the order the triangles name their corners, and that CPCTC gives a pair of parts that correspond. It refuses SSA, a line that does not follow, and a proof whose last statement is not what it proves. A reason the kit does not know, or a statement in words, sends the proof back to be looked at. The kit reads the proof, not the picture: which angles form a linear pair is the proof's word. `proof_show` says what the worksheet prints for the student to finish: `"statements"` (they give the reasons), `"reasons"`, or `"none"`, an empty row for each line. The key prints the whole proof. A reason may be given in each language, `{ en = "Given", es = "Dado" }`.
+
+```
+prove = '\(\angle 1 \cong \angle 3\)'
+proof = [
+  ['\(m\angle 1 + m\angle 2 = 180\)', "Linear pair"],
+  ['\(m\angle 2 + m\angle 3 = 180\)', "Linear pair"],
+  ['\(m\angle 1 + m\angle 2 = m\angle 2 + m\angle 3\)', "Substitution"],
+  ['\(m\angle 1 = m\angle 3\)', "Subtraction property of equality"],
+  ['\(\angle 1 \cong \angle 3\)', "Definition of congruent angles"],
+]
+proof_show = "statements"
+answer = "sometimes"                               # Always, sometimes or never: a rhombus is a square
+check = 'return always("rhombus", "square");'
+answer = "always"                                  # Always, sometimes or never: n^2 + n is even, for a whole number n
+check = 'return divides(2, P("n^2 + n"), "whole");'
+answer = "affirming the consequent"                # If it rains the field is wet. The field is wet, so it rained.
+check = 'return inference(["p -> q", "q"], "p");'
+```
+
 - **Powers and logarithms:** `F(2).pow(-3)` is 1/8 and `F(8).pow(F(2, 3))` is 4. `log(8, 2)` is 3, the power of 2 that gives 8: the number first, then its base. Both are exact and never hand back a near decimal: `F(8).pow(F(1, 2))` is 2√2, and where no fraction is the power, the log stays as it is. `log(6, 2)` is log₂ 6, stated `\log_2 6`, `\frac{\ln 6}{\ln 2}` or `1 + \log_2 3`. `ln(x)` is the natural log, and `E` is e. `Math.E` is a decimal near e and `log` refuses it by name: `ln(3)`, not `log(3, Math.E)`.
 - **Rounded decimals:** where the answer is a decimal no fraction gives exactly, the problem's text says what to round to, the check works the value with `Math` and rounds it with `rounded(value, to)`, and the problem has `show_as = "decimal"`. `to` is what it rounds to: `0.001` for three decimal places, `100` for the nearest hundred, `F(1, 4)` for the nearest quarter, and nothing for the nearest whole number. A half rounds away from zero. `rounded` takes a fraction, `root(2)` or `PI` as well, and rounds those exactly. It refuses a decimal the computer worked out that lies too near a half to call: work that one with `F`. `significant(value, 3)` rounds to three significant figures the same way, finding the step from the size of the value: `significant(F(1, 13983816), 3)` is 0.0000000715, and a third argument `"up"` or `"down"` says which way.
 
@@ -967,6 +1607,52 @@ show_as = "decimal"
 check = 'return rounded(root(1 + 1), 0.01);'
 ```
 
+- **One answer wherever a check runs:** a check runs in three places: on the command line, in a page that may run code, and in a page that may not, where an interpreter the page carries runs the check a step at a time. `check_answers.mjs` runs every check both ways. It refuses a check that gives another answer, keeps another value or fails in the interpreter, so a check that passes there gives the same key on every page, with no network. What a device does its own way is taken out of a check's hands, and each refusal says what to write instead:
+  - **`Math` is the same on every device.** `Math.sin`, `Math.log`, `Math.exp`, `Math.pow`, `Math.hypot` and the rest give the correctly rounded number, where a device's own may differ in the last digit. `**` is refused, since a device rounds it its own way: write `Math.pow(1.05, 30)`, or `F(2).pow(64)`, which is exact at any size.
+  - **Numbers at random come from a seed.** `Math.random()` is refused, since the answer would change each time. `var draw = random(given.seed);` gives the same numbers every time, on every device: `draw()` is from 0 up to 1, `draw.whole(1, 6)` a whole number from 1 to 6, `draw.pick(list)` one of a list and `draw.shuffled(list)` the list in a drawn order. The problem states the seed.
+  - **A date has no time zone and no now.** `new Date("2028-03-01")`, `new Date("2028-03-01T14:30")` and `new Date(2028, 2, 1)` (the month counts from 0) are that date as written, on every device, and `getDay()`, `getHours()` and the rest read it back the same way. `new Date()` and `Date.now()` are refused, since the answer would change with the day. A date in text is written year first; `"March 1, 2028"` is refused, and the 30th of February is no date.
+  - **A sort compares with a number:** `sort(function (a, b) { return a - b; })`, and `a.cmp(b)` for exact numbers. A comparison that answers true or false (`a > b`) orders a list one way on one device and another way on the next, and is refused.
+  - **Nothing is written the device's way.** `toLocaleString`, `localeCompare` and `Intl` are refused. The key writes a number each language's way itself: return the number.
+  - **A check is written in the JavaScript of 2019,** which the interpreter reads: `var`, `let` and `const`, arrow functions, classes, templates, spread. Newer writing is refused by name, in every place, with the older way: `a?.b`, `a ?? b`, `a ||= b`, `12n` (`F` is exact at any size), `1_000` and a look-behind in a pattern. So is a function newer than some devices: `list.at(-1)` (write `list[list.length - 1]`), `findLast`, `toSorted`, `toReversed`, `Object.hasOwn`, the methods of a set. Anything else the interpreter cannot read, such as a field declared in a class, is refused on the command line.
+  - **A check has the names this guide lists and what it declares itself.** `console`, `setTimeout`, `fetch`, `structuredClone`, `window`, `globalThis`, `process` and `require` are there in some places and not in others, and are refused. A check's own `var window = ...` is its own.
+  - **How far a check may go:** 1,000,000 turns of its loops and calls, and calls 100 deep. The turns are counted, so a check is stopped at the same place on a fast device and a slow one. One that needs more is doing by brute force what a shorter way does: stop the loop where the answer is found, loop over fewer numbers, or count with a formula. A check that never ends is stopped after 2 seconds on the command line, and the rest of the pack is still checked; a page stops it, names its problem and still checks the others.
+
+```
+answer = "4"                                       # how many of 30 spins of a spinner numbered 1 to 6 land on 6, drawn from seed 7
+check = '''
+var spin = random(given.seed), sixes = 0;
+for (var turn = 0; turn < given.spins; turn++) { if (spin.whole(1, given.sides) === given.sides) { sixes += 1; } }
+return sixes;
+'''
+answer = "121"                                     # the days from start = "2027-11-01" to end = "2028-03-01"
+check = 'return (new Date(given.end) - new Date(given.start)) / known(86400000);'
+answer = "55, 58, 59"                              # the three fastest of times = [58, 61, 55, 64, 59], fastest first
+check = 'return given.times.slice().sort(function (a, b) { return a - b; }).slice(0, given.places);'
+answer = "4.32"                                    # 1 dollar at 5% a year for 30 years, to the nearest cent
+show_as = "decimal"
+check = 'return rounded(Math.pow(1 + given.percent / 100, given.years), 0.01);'
+```
+
+## Items without a page
+
+A few items given in a chat and not on a page (a guided item, a retry, a transfer check, the right answer a report gives) are checked the same way from an items file. `lines` comes first, before any `[[item]]`; each item is read as a problem is, with `text`, `answer` and `check`, and optionally `given`, `unit`, `show_as`, `figure`, `look_for`, `trap`, `choices`, `varies`, `within` and `cross_check`; up to 12 items.
+
+```toml
+langs = ["en"]                     # optional: en if left out
+lines = [                          # other words you will give whose math is to be read: equations and LaTeX
+  "Line up the twelfths: 8/12 + 3/12 = 11/12.",
+  'She added across: "2/3 + 1/4 = 3/7".',
+]
+
+[[item]]
+id = "retry"
+text = "Find 2/3 + 1/6."
+answer = "5/6"
+check = 'return F(2, 3).add(F(1, 6));'
+```
+
+Run `node check_answers.mjs --items items.toml`. Every item's answer is worked out by its check and every line is read as a problem's words are. Give nothing while the run ends with a `FAIL` or a `look`.
+
 ## Rules only you can keep
 
 - **Original problems only:** never copy or lightly reword contest, textbook, or website problems.
@@ -974,5 +1660,7 @@ check = 'return rounded(root(1 + 1), 0.01);'
 - **Hints never give the answer:** Hint 1 points to notice, Hint 2 names a first step, Hint 3 leaves only the last step.
 - **Solutions show all work:** only `{}` and each `{kept.name}` is code-checked; verify everything else a step says.
 - **No real people:** varied invented names, never a student's name.
-- **Authentic world & bilingual parity:** every themed fact must be true; bilingual pairs must ask the exact same problem with the same numbers and units.
+- **Authentic world & bilingual parity:** every themed fact must be true; bilingual pairs must ask the exact same problem with the same numbers and units. The numbers and the units are compared for you; whether the two sentences mean the same is not.
+- **The check answers the question asked:** where the words of a problem of two numbers name the operation ("3 rows of 4", "how many more", "shared equally", the area or the perimeter of a rectangle), an answer that another operation gives is sent back as a `look`. A problem of several steps, or one whose words name no operation, is not read that way: a check can read every given, use the picture and agree with a second way, and still work out something the problem did not ask. Read the question, then read what the check returns.
+- **The benchmark is the work:** `pack_file.py` prints each benchmark in short. Read it against the problems.
 - **Check disagreements:** solve a third way before changing an answer or check.
