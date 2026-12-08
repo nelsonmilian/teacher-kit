@@ -26,12 +26,26 @@ test("every kind of picture is a drawing with a size to print at and a name for 
     { scene: [{ thing: "ball", at: [1, 1] }] }, { spinner: [1, 2] }, { bar_graph: [["dogs", 7], ["cats", 4]] },
     { line_plot: [1, 2, 2], scale: [0, 4] }, { plane: [[0, 5], [0, 5]] }, { number_chart: [1, 20] },
     { circle_graph: [["dogs", 6], ["cats", 4]] }, { box_plot: [2, 5, 7, 9, 12], scale: [0, 14] }, { protractor: 40 },
-    { solid: "cylinder", radius: 3, height: 8 }]) {
-    assert.match(draw(figure), /^<svg class="figure figure-\w+" viewBox="[-\d. ]+" width="[\d.]+in" role="img" aria-label="[^"]+">[\s\S]*<\/svg>$/);
+    { solid: "cylinder", radius: 3, height: 8 }, { line_graph: [["Jan", 12], ["Feb", 15]] }, { polar: 5 }, { unit_circle: "150°" },
+    { normal_curve: [70, 4] }, { sign_chart: "x^2 - 4", at: [-2, 2] }, { space: [4, 5, 4] },
+    { geometry: [{ triangle: "ABC", sides: [3, 4, 5] }] }, { cubes: [[2, 1, 1]] }, { net: "box", edges: [2, 3, 4] }, { tiles: [{ tile: "hexagon" }] },
+    { histogram: [3, 7, 4], edges: [0, 10, 20, 30] }, { stem_leaf: [34, 41, 45] }, { gantt: [["A", 0, 3], ["B", 3, 5]] },
+    { network: ["AB 4", "BC 2", "AC 5"] }, { venn: ["A", "B"] }, { chips: [4, 2] }, { algebra_tiles: "x^2 - 3x + 4" },
+    { tree: [{ to: "H" }, { to: "T" }] }, { factor_tree: 60 }, { mapping: [[1, 4], [2, 5]] }, { machine: ["× 3"], in: 4 },
+    { circuit: "p and q" }, { number_pyramid: [[""], [3, 5]] }, { pascal: 4 },
+    { span: 5, of: "crayon", with: "cube" }, { fraction_wall: [1, 2, 4] }, { area_model: [23, 14] },
+    { thermometer: 23, scale: [-10, 40] }, { beaker: 350, scale: [0, 500] }, { dial: "3.5", scale: [0, 10] },
+    { balance: [["apple"], ["cube", "cube"]], tilt: "left" }, { calendar: "2027-03" }, { dice: [3, 4] }, { domino: [3, 5] },
+    { fingers: 7 }, { beads: [7, 5] }, { cube_train: [4, 3] }, { trace: 3, times: 2 }, { growing: [[1], [1, 2], "?"] }]) {
+    assert.match(draw(figure), /^<svg class="figure figure-\w+(?: \w+)*" viewBox="[-\d. ]+" width="[\d.]+in" role="img" aria-label="[^"]+">[\s\S]*<\/svg>$/);
   }
   assert.deepEqual(Figures.KINDS, ["shape", "line", "strip", "shaded", "table",
     "objects", "ten_frame", "blocks", "bond", "tally", "pictograph", "clock", "money", "ruler",
-    "five_frame", "card", "path", "pick", "match", "pattern", "scene", "spinner", "bar_graph", "line_plot", "plane", "number_chart", "circle_graph", "box_plot", "protractor", "solid"]);
+    "five_frame", "card", "path", "pick", "match", "pattern", "scene", "spinner", "bar_graph", "line_plot", "plane", "number_chart", "circle_graph", "box_plot", "protractor", "solid",
+    "line_graph", "polar", "unit_circle", "normal_curve", "sign_chart", "space", "geometry", "cubes", "net", "tiles", "histogram", "stem_leaf", "gantt",
+    "network", "venn", "chips", "algebra_tiles", "tree", "factor_tree", "mapping", "machine", "circuit", "number_pyramid", "pascal",
+    "span", "fraction_wall", "area_model", "thermometer", "beaker", "dial", "balance", "calendar", "dice", "domino", "fingers", "beads", "cube_train",
+    "trace", "growing"]);
 });
 
 test("a shape is drawn through its corners, to scale", () => {
@@ -688,7 +702,9 @@ test("a number path is a row of numbered boxes, and a missing number leaves its 
   const gaps = draw({ path: 10, missing: [4, 7] });
   assert.equal(all(gaps, "rect", "step").length, 10);
   assert.deepEqual(texts(gaps), ["1", "2", "3", "5", "6", "8", "9", "10"]);
-  assert.equal(label(gaps), "1 – 10");
+  // A screen reader hears each number, and "?" for one to write.
+  assert.equal(label(gaps), "1, 2, 3, ?, 5, 6, ?, 8, 9, 10");
+  assert.equal(label(draw({ path: 50 })), "1 – 50", "a long path gives its ends");
   const long = all(draw({ path: 20 }), "rect", "step");
   assert.equal(distinct(long.map((s) => s.y)).length, 2, "past ten it starts a second row");
 });
@@ -1282,6 +1298,11 @@ test("a plane that starts at 0 has its axes along its left and bottom edges, and
   assert.deepEqual(turnedTexts(plane), ["Miles"]);
 });
 
+// How far a place is from the straight piece between two others.
+function farFrom(p, a, b) {
+  const dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy || 1)));
+  return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy);
+}
 // Where a number pair lies in a drawn plane, from two of its grid lines.
 function placeIn(html, spans, steps) {
   const grid = all(html, "line", "grid");
@@ -1318,7 +1339,8 @@ test("a curve is drawn from the numbers of its polynomial, or through its points
   const pairs = (d) => d.match(/-?[\d.]+ -?[\d.]+/g).map((pair) => pair.split(" ").map(Number));
   const [bottom, top] = [at(0, -5)[1], at(0, 5)[1]];
   assert.ok(pairs(parabola).every(([, y]) => y <= bottom + 0.02 && y >= top - 0.02), "no part of the curve is outside the plane");
-  const closeTo = (target) => pairs(parabola).some(([x, y]) => Math.abs(x - target[0]) < 1.5 && Math.abs(y - target[1]) < 1.5);
+  // The curve is drawn with as few points as show its shape, so a place is on it when it is on a piece between two of them.
+  const closeTo = (target) => pairs(parabola).some((b, n, list) => n > 0 && farFrom(target, list[n - 1], b) < 1.5);
   assert.ok(closeTo(at(0, -4)) && closeTo(at(2, 0)) && closeTo(at(-3, 5)), "y = x² − 4 passes through (0, −4), (2, 0) and (−3, 5)");
   assert.deepEqual(pairs(vee).map((pair) => pair.map((v) => Math.round(v))), [at(-4, 4), at(0, 0), at(4, 4)].map((pair) => pair.map((v) => Math.round(v))));
 });
@@ -1445,6 +1467,11 @@ test("an inequality is drawn heavy along the number line, with a hollow dot wher
   const between = all(stretch, "line", "heavy")[0], dots = all(stretch, "circle", "end");
   assert.deepEqual([number(between.x1), number(between.x2)].sort((a, b) => a - b).map(Math.round), [at(-1), at(3)].map(Math.round));
   assert.ok(dots[0].class.split(" ").includes("open") && !dots[1].class.split(" ").includes("open"), "open at -1, filled at 3");
+  // Every number: the whole line, with an arrowhead at each end and no dot.
+  const whole = draw({ line: [-5, 5], shade: [["all"]] }), every = all(whole, "line", "heavy")[0];
+  assert.ok(Math.min(number(every.x1), number(every.x2)) < at(-5) && Math.max(number(every.x1), number(every.x2)) > at(5), "past both ends");
+  assert.equal(all(whole, "polygon", "heavy-head").length, 2);
+  assert.equal(all(whole, "circle", "end").length, 0);
   const left = all(draw({ line: [0, 10], shade: [[2, "left"]] }), "line", "heavy")[0];
   assert.ok(Math.min(number(left.x1), number(left.x2)) < 0, "a ray to the left runs past the start of the line");
 });
@@ -1548,4 +1575,55 @@ test("the rule that leaves a shape hollow is weaker than every rule that fills o
   }
   // A shape with a fill of its own keeps it: the rule does not reach it at all.
   assert.ok(hollow.filter((s) => /circle|rect|path|ellipse/.test(s)).every((s) => s.includes(":not([fill])")));
+});
+
+test("colours that tell things apart each carry a texture, so a copy in black and white keeps them apart", () => {
+  const textures = (html) => [...html.matchAll(/<pattern id="kit-texture-([a-z]+)-(\d+)"/g)].map((m) => m[1]);
+  const shapes = (html) => [...html.matchAll(/class="weave" style="fill: url\(#kit-texture-([a-z]+)-(\d+)\)"/g)].map((m) => m[1]);
+  // A spinner of three colours: a texture for each colour, and one textured copy of each part over its colour.
+  const spinner = draw({ spinner: ["red", "blue", "red", "green"] });
+  assert.match(spinner, /class="figure figure-spinner textured"/);
+  assert.deepEqual(textures(spinner).sort(), ["blue", "green", "red"]);
+  assert.deepEqual(shapes(spinner), ["red", "blue", "red", "green"]);
+  // Things by colour, wherever they stand: counted, to pick from, in a pattern, and shapes filled in a scene.
+  for (const figure of [{ objects: [3, 2], as: ["red circle", "purple circle"] }, { pick: ["red star", "brown star"] },
+    { pattern: ["red square", "blue square", "red square", "?"] }, { objects: [2, 2], as: ["red apple", "blue fish"] },
+    { scene: [{ polygon: [[0, 0], [2, 0], [2, 2]], fill: "red" }, { circle: 1, at: [4, 1], fill: "blue" }] }]) {
+    const html = draw(figure);
+    assert.match(html, /textured/, JSON.stringify(figure));
+    assert.ok(shapes(html).length >= 2 && new Set(shapes(html)).size === 2, JSON.stringify(figure));
+  }
+  // Each picture has textures of its own, so one on a tab that is hidden lends nothing to another.
+  const one = /kit-texture-red-(\d+)/.exec(draw({ spinner: ["red", "blue"] }))[1], two = /kit-texture-red-(\d+)/.exec(draw({ spinner: ["red", "blue"] }))[1];
+  assert.notEqual(one, two);
+  // One colour tells nothing apart, and numbers need no texture: the picture is as it was.
+  for (const figure of [{ objects: 5, as: "red circle" }, { spinner: [1, 2, 3] }, { spinner: ["apple", "fish"] }]) {
+    assert.doesNotMatch(draw(figure), /textur|class="weave"/, JSON.stringify(figure));
+  }
+  // A sheet copied in colour leaves them off.
+  Figures.own({}, null, true);
+  try { assert.doesNotMatch(draw({ spinner: ["red", "blue"] }), /textur|class="weave"/); } finally { Figures.own({}, null, false); }
+});
+
+test("a picture's label says what it marks, so a student who hears the sheet read aloud can work from it", () => {
+  assert.equal(label(draw({ plane: [[-5, 5], [-5, 5]], points: [[2, 3, "A"], [-1, 4]], segments: [[0, 0, 2, 3, "AB"]] })),
+    "x -5 – 5, y -5 – 5; A (2, 3), (-1, 4); AB (0, 0) – (2, 3)");
+  assert.equal(label(draw({ line: [0, 2], points: [["1/2", "A"], "3/2"], hops: [[0, 1, "+1"]] })), "0 – 2; A 1/2, 3/2; 0 → 1 +1");
+  assert.equal(label(draw({ line: [0, 10], upright: true, points: [4] })), "0 – 10; 4");
+  assert.equal(label(draw({ number_chart: [1, 100], missing: [24, 47] })), "1 – 100; 23, ?, 25; 46, ?, 48");
+  assert.equal(label(draw({ plane: [[0, 10], [0, 10]], points: Array.from({ length: 41 }, (_, n) => [n % 10, n % 7]) })), "x 0 – 10, y 0 – 10; 41");
+});
+
+test("on a worksheet a label does not say the problem's own answer: it says ? in its place", () => {
+  const asked = (figure, answers) => label(Figures.draw(figure, null, ["en"], undefined, answers).html);
+  assert.equal(asked({ clock: "3:30" }, ["3:30"]), "?");
+  assert.equal(asked({ clock: "3:30 p.m." }, ["3:30p.m."]), "?");
+  assert.equal(asked({ clock: "3:30" }, ["4:30"]), "3:30");
+  assert.equal(asked({ shaded: ["3/5", "2/5"] }, ["3/5"]), "?, 2/5");
+  assert.equal(asked({ thermometer: 23, scale: [-10, 40], unit: "°C" }, ["23"]), "? °C");
+  assert.equal(asked({ tally: 7 }, ["7"]), "?");
+  assert.equal(asked({ plane: [[-5, 5], [-5, 5]], points: [[2, 3, "A"]] }, ["(2,3)"]), "x -5 – 5, y -5 – 5; A ?");
+  assert.equal(asked({ line: [0, 2], points: [["3/4", "A"]] }, ["3/4"]), "0 – 2; A ?");
+  // The key, and a sheet whose problem asks something else, say it.
+  assert.equal(label(Figures.draw({ clock: "3:30" }, null, ["en"], "3:30").html), "3:30");
 });

@@ -44,7 +44,7 @@ answer = "3/5"
 show_as = "fraction"
 check = 'return F(6).div(10);'
 [problem.text]
-en = "In the same triangle, \\(\\theta\\) is across from the side of length 6. What is \\(\\sin\\theta\\)? Simplify it."
+en = "In the same triangle, with sides 6, 8 and 10, \\(\\theta\\) is across from the side of length 6. What is \\(\\sin\\theta\\)? Simplify it."
 [problem.hints]
 en = ["\\(\\sin\\theta = \\frac{O}{H}\\): opposite over hypotenuse.", "The opposite side is 6 and the hypotenuse is 10.", "Simplify \\(\\frac{6}{10}\\)."]
 [problem.solution]

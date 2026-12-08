@@ -40,7 +40,12 @@ test("show: decimals, money and percents", () => {
 });
 test("show: forms an answer cannot take are refused", () => {
   assert.throws(() => K.show(F(1, 3), "decimal"), /decimal/);
-  assert.throws(() => K.show(F(1, 8), "money"), /cent/);
+  // Money ends as a decimal, to the cent or past it where a price is: $0.125.
+  assert.equal(K.show(F(1, 8), "money"), "$0.125");
+  assert.throws(() => K.show(F(1, 3), "money"), /1\/3 dollars does not end as a decimal, so it is not an amount of money\. Round it in the check: rounded\(value, 0\.01\)\./);
+  // A decimal ends when what is under its line is made of twos and fives, however many places that takes.
+  assert.equal(K.show(F(4).mul(F(10).pow(-13)), "decimal"), "0.0000000000004");
+  assert.throws(() => K.show(F(1).div(F(2).pow(41)), "decimal"), /has 41 places after its point, more than a key prints\. Show it with show_as = "scientific"\./);
   assert.throws(() => K.show(F(1, 2), "roman"), /show_as/);
 });
 test("tex: a checked value written as LaTeX", () => {
@@ -293,9 +298,13 @@ test("a fact the problem takes as known is marked known, and the result says so"
   assert.match(doubted({ ...film, check: "return F(5, 2).mul(known(60));" }), /check uses 5,.*F\("1 3\/4"\)/);
 });
 
-test("a second check and a trap are not doubted: they are other ways through, and a problem with no text has nothing stated", () => {
-  const tan = { ...TAN, check: "return F(8).div(root(17 * 17 - 8 * 8));", cross_check: "var adj = 15; return F(8 * 3, adj * 3);", trap: "return F(8, 17 + 0);" };
-  assert.deepEqual(ok(tan).doubts, []);
+test("a second check and a trap are doubted like the check, a fact one marks as known is known in the others, and a problem with no text has nothing stated", () => {
+  const tan = { ...TAN, check: "return F(8).div(root(17 * 17 - 8 * 8));", cross_check: "var adj = 15; return F(8 * 3, adj * 3);", trap: "return F(8, 17).add(4);" };
+  assert.deepEqual(ok(tan).doubts.map((doubt) => doubt.split(", which")[0]), ["cross_check uses 15, 3", "trap uses 4"]);
+  assert.deepEqual(ok({ ...tan, cross_check: "var adj = root(17 * 17 - 8 * 8); return F(8, 17).div(F(adj, 17));", trap: "return F(8, 17);" }).doubts, []);
+  const hours = { id: "p1", level: "practice", answer: "150", text: { en: "How many minutes is 2.5 hours?" }, check: 'return F("2.5").mul(known(60));' };
+  assert.deepEqual(ok({ ...hours, cross_check: "return 2 * 60 + 60 / 2;", trap: 'return F("2.5").mul(60).add(60);' }).doubts, []);
+  assert.match(ok({ ...hours, check: 'return F("2.5").mul(60);' }).doubts.join(" "), /^check uses 60, which/);
   assert.deepEqual(ok({ id: "p1", level: "practice", answer: "35", check: "return 5 * 7;" }).doubts, []);
 });
 
@@ -338,7 +347,7 @@ const KEPT = { ...TAN, check: 'var adj = keep("adjacent", root(keep("difference"
 test("a check hands the values it works out on the way to the solution, which prints them", () => {
   const result = ok(KEPT);
   assert.ok(result.ok, result.notes.join(" "));
-  assert.deepEqual(result.kept, { difference: { text: "225", tex: "225", math: false, expression: true }, adjacent: { text: "15", tex: "15", math: false, expression: true } });
+  assert.deepEqual(result.kept, { difference: { text: "225", tex: "225", math: false, expression: true, number: true }, adjacent: { text: "15", tex: "15", math: false, expression: true, number: true } });
   assert.equal(K.fill(KEPT.solution.en[0], { kept: result.kept }), "\\(17^2 - 8^2 = 225\\), so the adjacent side is 15.");
 });
 
@@ -566,15 +575,17 @@ test("a number typed on the key's picture that is not the answer, stated or kept
   assert.equal(keyed("?"), "", "a label is not a number");
 });
 
-test("the key's picture may add the answer to what was there, or add one thing, and more than one change is left alone", () => {
+test("the key's picture may add the answer to what was there, or add one thing, and every place it differs is read", () => {
   const frame = { id: "p1", level: "practice", answer: "3", text: { en: "How many more make ten?" }, figure: { ten_frame: 7 }, check: "return 10 - figure.ten_frame;" };
   assert.deepEqual(ok({ ...frame, key_figure: { ten_frame: 10 } }).doubts, []);
   assert.match(ok({ ...frame, text: { en: "How many more fill it?" }, key_figure: { ten_frame: 9 } }).doubts.join(" "), /key_figure has 9 where the worksheet's picture has 7/);
   const plot = { id: "p2", level: "practice", answer: "3", text: { en: "Add a mark at the answer." }, figure: { line_plot: [1, 2, 2] }, check: "return figure.line_plot.length;" };
   assert.deepEqual(ok({ ...plot, key_figure: { line_plot: [1, 2, 2, 3] } }).doubts, []);
   assert.match(ok({ ...plot, key_figure: { line_plot: [1, 2, 2, 5] } }).doubts.join(" "), /key_figure has 5\. It is not the answer, 3/);
-  assert.deepEqual(ok({ ...plot, key_figure: { line_plot: [1, 2, 2, 5, 6] } }).doubts, []);
-  assert.deepEqual(ok({ ...plot, key_figure: { line_plot: [4, 5, 6] } }).doubts, []);
+  assert.match(ok({ ...plot, key_figure: { line_plot: [1, 2, 2, 5, 6] } }).doubts.join(" "), /key_figure has 5, and 6\. They are not the answer, 3, and the problem does not state them/);
+  assert.match(ok({ ...plot, key_figure: { line_plot: [4, 5, 6] } }).doubts.join(" "), /key_figure has 6 where the worksheet's picture has 2\. It is not the answer, 3/);
+  assert.match(ok({ ...plot, key_figure: { line_plot: [7, 8, 9] } }).doubts.join(" "), /key_figure has 7 where the worksheet's picture has 1, and 8 where the worksheet's picture has 2, and 9 where/);
+  assert.deepEqual(ok({ ...plot, key_figure: { line_plot: [1, 2, 2, 3, 3] } }).doubts, []);
 });
 
 
@@ -756,7 +767,7 @@ test("an exact logarithm is confirmed with no number of the check's own, and the
 const FROM = { id: "p", level: "practice", given: { a: 2, b: 5, c: 35, n: 10, year: 2026, month: 6, days: 11 },
   text: { en: "{given.a} of {given.b}; {given.n} pens at {given.c} cents; {given.year}, {given.month}, {given.days}." } };
 const judged = (more) => K.checkProblem({ ...FROM, ...more });
-const keyPrints = (more) => { const stated = K.statedOf({ ...FROM, ...more }); return K.show(stated.value, stated.form); };
+const keyPrints = (more) => { const stated = K.statedOf({ ...FROM, ...more }); return K.show(stated.value, stated.form, stated.style); };
 
 test("a check may give something of its own the name of a helper, with let, const or class", () => {
   for (const name of K.CHECK_NAMES) {
@@ -817,7 +828,7 @@ test("answers stated with a dollar sign, a percent sign or commas are confirmed 
   assert.deepEqual([judged(large).ok, keyPrints(large)], [true, "1,000,000"]);
   assert.equal(judged({ answer: "−3", check: "return given.a - given.b;" }).ok, true);
   assert.equal(K.show(F(1157625, 100), "money"), "$11,576.25", "money has its commas from ten thousand dollars");
-  assert.equal(K.show(F(109399, 100), "money"), "$1093.99");
+  assert.equal(K.show(F(109399, 100), "money"), "$1,093.99", "and from one thousand");
   assert.equal(K.tex(F(34206)), "34{,}206", "a comma in math leaves no gap");
   // A wrong one is refused with the two values, which differ.
   assert.deepEqual(judged({ ...money, answer: "$35.00" }).notes, ["The pack states $35.00 but check gives $3.50."]);
@@ -825,10 +836,10 @@ test("answers stated with a dollar sign, a percent sign or commas are confirmed 
 
 test("with no show_as the key prints an answer in the form the pack states it in", () => {
   assert.equal(keyPrints({ answer: "0.75" }), "0.75");
-  assert.equal(keyPrints({ answer: "3.50" }), "3.5");
+  assert.equal(keyPrints({ answer: "3.50" }), "3.50", "with the places it is stated to");
   assert.equal(keyPrints({ answer: "1 3/4" }), "1 3/4");
   assert.equal(keyPrints({ answer: "7/4" }), "7/4");
-  assert.equal(keyPrints({ answer: "6/8" }), "3/4", "a fraction is still printed in lowest terms");
+  assert.equal(keyPrints({ answer: "6/8" }), "6/8", "and a fraction as it is written, which its check then has to return: Fraction(6, 8)");
   assert.equal(keyPrints({ answer: "12500" }), "12,500");
   assert.equal(keyPrints({ answer: "Rosa" }), "Rosa");
   // show_as still says another form when the pack wants one.
@@ -867,8 +878,10 @@ test("an answer a check returns as text is compared as text: a date with a slash
   assert.equal(judged({ answer: "2", check: "return String(given.a);" }).ok, true);
   assert.equal(judged({ answer: "  rosa ", check: 'return given.a < given.b ? "Rosa" : "Leo";' }).ok, true);
   assert.equal(judged({ answer: "June 12", check: 'return ["June", given.days + 1].join("  ");' }).ok, true, "room between words changes nothing");
-  assert.deepEqual(judged({ answer: "0.5", check: 'return (given.a - 1) + "/" + given.a;' }).notes, ["The pack states 0.5 but check gives 1/2."],
-    "text is not read as a number to make it match");
+  // Text is not read as a number to make it match, and the pack is told what would: the number itself.
+  assert.deepEqual(judged({ answer: "0.5", check: 'return (given.a - 1) + "/" + given.a;' }).notes, ["The pack states 0.5 but check gives 1/2. The value is the same, and check " +
+    "returns it as text, which is compared as it is written. Return the number itself: the key writes it the way the pack states it."]);
+  assert.deepEqual(judged({ answer: "0.6", check: 'return (given.a - 1) + "/" + given.a;' }).notes, ["The pack states 0.6 but check gives 1/2."]);
 });
 
 test("a picture's labels carry the problem's given numbers, and the key's a value the check kept", () => {

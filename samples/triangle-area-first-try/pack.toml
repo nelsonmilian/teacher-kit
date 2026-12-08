@@ -112,7 +112,7 @@ return F(15 * 2, 6);
 '''
 cross_check = '''
 // A second way: try each whole height until half of the rectangle covers 15.
-for (var height = 1; height <= 20; height++) {
+for (var height = 1; height <= 15; height++) {
   if (F(6 * height, 2).eq(15)) { return height; }
 }
 '''

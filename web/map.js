@@ -329,7 +329,7 @@
         });
       });
       parts.push('<section class="bench"><div class="bench-head"><b>' + b.code + "</b>" + (b.page ? cite(b.page) : "") + "</div>" +
-        '<p class="bench-text">' + esc(b.summary) + "</p>" +
+        '<p class="bench-text">' + esc(b.summary) + "</p>" + accessOf(b.code) +
         (ideas.length ? '<ul class="ideas">' + ideas.join("") + "</ul>"
                       : '<p class="none">No common mistakes are listed for this benchmark. Describe the gap you see in your own words.</p>') +
         '<button type="button" class="copy plain" data-copy="' + b.code + '||">Copy a request with your own gap</button></section>');
@@ -337,6 +337,15 @@
     body.innerHTML = parts.join("");
     panel.hidden = false; $("map-backdrop").hidden = false;
     document.body.classList.add("panel-open");
+  }
+
+  // A benchmark's Access Points, for students taught on Florida's alternate standards, each linked to its page.
+  function accessOf(code) {
+    var points = (D.access || {})[code];
+    if (!points || !points.length) { return ""; }
+    return '<p class="bench-access">Access points: ' + points.map(function (one) {
+      return '<a href="' + esc(D.accessPdf) + "#page=" + one[1] + '" target="_blank" rel="noopener">' + esc(one[0]) + "</a>";
+    }).join(", ") + "</p>";
   }
 
   function drawFoot() {
@@ -348,7 +357,12 @@
       esc((D.alignment || {}).url || "") + "\" target=\"_blank\" rel=\"noopener\">B.E.S.T. Instructional Guides for Mathematics</a>, " +
       "from the " + ((D.alignment || {}).guides || []).length + " guides published as Word files. Lesson ideas come from <a href=\"https://github.com/withmarbleapp/os-taxonomy\" target=\"_blank\" rel=\"noopener\">" +
       "Marble's os-taxonomy</a> (CC BY-SA 4.0), matched to " + mapped + " of the benchmarks. They were written by AI models and are " +
-      "suggestions, not findings about any student.</p>";
+      "suggestions, not findings about any student.</p>" +
+      "<p>Florida's thinking and reasoning practices, which every lesson is to use: " + (D.practices || []).map(function (p) {
+        return (p.page ? '<a href="' + esc(D.source.pdf) + "#page=" + p.page + '" target="_blank" rel="noopener">' + esc(p.code) + "</a>" : esc(p.code)) +
+          " " + esc(p.words);
+      }).join(" ") + " A benchmark's access points, for students taught on Florida's alternate standards, link to their page in " +
+      'Florida\'s <a href="' + esc(D.accessPdf || "") + '" target="_blank" rel="noopener">Access Points</a>.</p>';
   }
 
   function copy(text, button) {

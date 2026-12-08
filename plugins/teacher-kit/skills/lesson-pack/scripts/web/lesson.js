@@ -13,6 +13,9 @@
 //     await k.zoom(times, [x, y], {duration})   show one place that many times bigger; k.zoom(1) is the whole stage
 //     await k.say(text, [text2])             the caption for this step, one per pack language; every say() is one step
 //     k.confirm(trueOrFalse, "words")        stop the lesson before it shows something untrue
+//   Every equation of numbers k.tex, k.say and k.label are handed is worked out before it is shown, and the lesson
+//   stops on one that does not hold, as it does on LaTeX that will not typeset. A mistake shown on purpose says so:
+//   k.tex(latex, { mistake: true }), or in words, in quotation marks as someone's: Sam wrote "3 × 6 = 15".
 //     k.value(F(7, 5), "mixed")              a checked value written as LaTeX
 //     k.F, k.colors, k.scene, k.decorate(mobject)   (decorate: allowed to overlap what it marks)
 //
@@ -217,15 +220,26 @@
 
   // The languages on screen now: one, or the pack's two side by side.
   Player.prototype.shown = function () { return this.lang === "both" ? this.langs : [this.lang]; };
-  // A text per pack language, given in langs order. Extra texts (a lesson written for two, in a one-language pack) are left out.
+  // A text per pack language, given in the pack's order. Extra texts (a lesson written for two, in a one-language
+  // pack) are left out. opts.order: the pack's languages, where the page shows one or two of more.
   Player.prototype.texts = function (given, what) {
-    var self = this;
-    if (given.length < this.langs.length) {
-      throw new Error(what + " needs a text in each of the pack's languages, in this order: " + this.langs.join(", ") + ".");
+    var self = this, order = this.opts.order || this.langs;
+    if (given.length < order.length) {
+      throw new Error(what + " needs a text in each of the pack's languages, in this order: " + order.join(", ") + ".");
     }
     var out = {};
-    this.langs.forEach(function (l, i) { out[l] = given[i]; });
+    this.langs.forEach(function (l) { var text = given[order.indexOf(l)]; out[l] = text; self.shows(String(text), what); });
     return out;
+  };
+  // What a lesson is about to show, read first: an equation of numbers that does not hold, and LaTeX that will not
+  // typeset, stop it. latex: the text is LaTeX whole, as k.tex takes it, and not words with math in \( \).
+  Player.prototype.shows = function (text, what, latex, mistake) {
+    var core = this.opts.core;
+    if (!core || !core.typedWrong) { return; }
+    var read = latex ? "\\(" + text + "\\)" : text;
+    var untrue = mistake ? [] : core.typedWrong(read), unprinted = core.texWrong(read);
+    if (untrue.length) { throw new Error("The lesson was about to show something untrue in " + what + ": " + untrue.join("; ")); }
+    if (unprinted.length) { throw new Error(what + " has LaTeX that will not typeset: " + unprinted.join("; ")); }
   };
   Player.prototype.setCaption = function (texts) {
     var box = this.opts.caption;
@@ -294,6 +308,7 @@
       },
       tex: function (latex, o) {
         o = o || {};
+        self.shows(String(latex), "k.tex", true, o.mistake === true);
         // manim-web measures equations in points; 48 is ordinary text. `size` scales that: 1.5 is half as big again.
         var m = new M.MathTex({ latex: latex, color: o.color || self.opts.colors.ink, fontSize: 48 * (o.size || 1) });
         return Promise.resolve(m.waitForRender && m.waitForRender()).then(function () { live(); return m; });

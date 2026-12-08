@@ -209,12 +209,12 @@ def test_two_languages_side_by_side_need_both_everywhere(tmp_path):
 
 
 @pytest.mark.parametrize("langs, message", [
-    ('["en", "es", "ht"]', "one or two"),
+    ('["en", "es", "ht", "fr", "pt"]', "one to 4"),
     ('["english"]', "language code"),
-    ('[]', "one or two"),
+    ('[]', "one to 4"),
     ('["en", "en"]', "twice"),
 ])
-def test_langs_is_one_or_two_language_codes(tmp_path, langs, message):
+def test_langs_is_one_to_four_language_codes(tmp_path, langs, message):
     with pytest.raises(pack_file.PackError, match=message):
         pack_file.load(write(tmp_path, GOOD.replace('langs = ["en", "es"]', f"langs = {langs}")))
 
@@ -231,8 +231,33 @@ def test_a_pack_may_name_a_benchmark_from_kindergarten_to_grade_2(tmp_path):
         pack_file.load(write(tmp_path, GOOD.replace('"MA.4.FR.2.2"', '"MA.K.NSO.9.9"')))
 
 
+def test_the_grade_a_pack_states_is_the_grade_of_a_benchmark_it_cites(tmp_path):
+    # A grade 3 sheet that cites only a high school benchmark has one of the two wrong.
+    with pytest.raises(pack_file.PackError, match=r"grade = 3 is the grade of the content, and none of the pack's benchmarks is a grade 3 benchmark: "
+                                                  r"MA\.4\.FR\.2\.2 is grade 4\. Cite the benchmarks the content meets, or state the grade they are from\."):
+        pack_file.load(write(tmp_path, "grade = 3\n" + GOOD))
+    with pytest.raises(pack_file.PackError, match=r"none of the pack's benchmarks is a kindergarten benchmark: MA\.912\.AR\.1\.2 is high school"):
+        pack_file.load(write(tmp_path, 'grade = "K"\n' + GOOD.replace('"MA.4.FR.2.2"', '"MA.912.AR.1.2"')))
+    # The grade of the benchmark, a skill cited beside the one it builds on, and a pack that states no grade.
+    assert pack_file.load(write(tmp_path, "grade = 4\n" + GOOD))["grade"] == 4
+    assert pack_file.load(write(tmp_path, "grade = 5\n" + GOOD.replace('["MA.4.FR.2.2"]', '["MA.4.FR.2.2", "MA.5.FR.2.1"]')))["grade"] == 5
+    assert "grade" not in pack_file.load(write(tmp_path, GOOD))
+    assert pack_file.load(write(tmp_path, "grade = 912\n" + GOOD.replace('"MA.4.FR.2.2"', '"MA.912.AR.1.2"')))["grade"] == 912
+    assert pack_file.load(write(tmp_path, 'grade = "K"\n' + GOOD.replace('"MA.4.FR.2.2"', '"MA.K.NSO.1.1"')))["grade"] == "K"
+
+
+def test_the_command_line_prints_each_benchmark_in_short_to_be_read_against_the_problems(tmp_path, capsys):
+    # Whether a problem is the work its benchmark asks for is not something a program can say: the reader is shown both.
+    assert pack_file.main([str(write(tmp_path, "grade = 5\n" + GOOD.replace('["MA.4.FR.2.2"]', '["MA.4.FR.2.2", "MA.5.FR.2.1"]')))]) == 0
+    said = capsys.readouterr().out
+    assert "Its benchmarks, in short. Read each against the problems: no program can say whether they are the work it asks for." in said
+    assert re.search(r"^  MA\.4\.FR\.2\.2 \(grade 4\): \S.{20,}$", said, re.M) and re.search(r"^  MA\.5\.FR\.2\.1 \(grade 5\): \S.{20,}$", said, re.M), said
+    assert pack_file.main([str(write(tmp_path, GOOD.replace('benchmarks = ["MA.4.FR.2.2"]', "benchmarks = []")))]) == 0
+    assert "Its benchmarks" not in capsys.readouterr().out
+
+
 def test_a_kindergarten_pack_in_another_language_gives_the_word_for_kindergarten(tmp_path):
-    kinder = 'grade = "K"\n' + HAITIAN
+    kinder = 'grade = "K"\n' + HAITIAN.replace('"MA.4.FR.2.2"', '"MA.K.NSO.1.1"')
     with pytest.raises(pack_file.PackError, match=r"words\.ht.*missing: kindergarten"):
         pack_file.load(write(tmp_path, kinder))
     body = kinder.replace('trap = "Ak erè a"\n', 'trap = "Ak erè a"\nkindergarten = "Kontni jadendanfan"\n')
@@ -251,8 +276,10 @@ def test_python_and_the_page_agree_on_the_words_a_sheet_prints():
               "console.log(JSON.stringify(Object.keys(P.WORDS.en).sort()))")
     done = subprocess.run(["node", "-e", script], cwd=root, capture_output=True, text=True, check=True)
     assert json.loads(done.stdout) == sorted(pack_file.WORDS + pack_file.WORDS_OPEN + pack_file.WORDS_KINDERGARTEN +
-                                             pack_file.WORDS_PRE_K + pack_file.WORDS_YOUNG + pack_file.WORDS_STANDARD +
-                                             pack_file.WORDS_ACTIVITY + pack_file.WORDS_MATERIAL)
+                                             pack_file.WORDS_PRE_K + pack_file.WORDS_YOUNG + pack_file.WORDS_STANDARD + pack_file.WORDS_PRACTICES +
+                                             pack_file.WORDS_ACTIVITY + pack_file.WORDS_MATERIAL +
+                                             tuple(word for word in pack_file.WORDS_EXPLAIN if word not in pack_file.WORDS_OPEN) +
+                                             pack_file.WORDS_VARIES + pack_file.WORDS_ABOUT + pack_file.WORDS_PROOF + pack_file.WORDS_DRILL + pack_file.WORDS_VERSION)
 
 
 def test_a_teachers_theme_named_in_one_language_is_refused_for_a_two_language_pack(tmp_path):
@@ -352,13 +379,23 @@ def test_a_box_picture_is_accepted(tmp_path, figure):
 
 @pytest.mark.parametrize("figure, message", [
     ('{ box = [4, 3] }', "three"),
-    ('{ box = [4, 3, 0] }', "three"),
-    ('{ box = [4, 3, 21] }', "three"),
-    ('{ box = [4, 3.5, 2] }', "three"),
-    ('{ box = ["?", 3, 2] }', "three"),
+    ('{ box = [4, 3, 0] }', "an edge of the box is a number above 0"),
+    ('{ box = [4, 3.5, 2] }', "write an edge of the box 3.5 in quotes"),
+    ('{ box = ["?", "?", 2] }', 'only one edge can be "\\?"'),
     ('{ box = [4, 3, 2], fill = "water" }', "empty, layer or full"),
     ('{ box = [4, 3, "?"], fill = "full" }', "show the answer"),
-    ('{ box = [4, 3, 2], colour = "red" }', "box and fill"),
+    ('{ box = [4, 3, 2], colour = "red" }', "box, fill, unit, cube, diagonal, floor_diagonal, water, join and alt"),
+    # A box of unit cubes is whole edges from 1 to 20: fill goes with that one, and with nothing added to it.
+    ('{ box = [4, 3, 21], fill = "full" }', "fill shows the unit cubes of a box whose edges are whole numbers from 1 to 20"),
+    ('{ box = ["2 1/2", 3, 2], fill = "layer" }', "fill shows the unit cubes"),
+    ('{ box = [4, 3, 2], fill = "layer", unit = "cm" }', "takes no other setting beside it"),
+    ('{ box = [4, 3, 2], join = "side" }', "join says how two or three boxes are joined"),
+    ('{ box = [[4, 3, 2]] }', "Two or three boxes joined are a list of them"),
+    ('{ box = [[4, 3, 2], [2, 3, 2]], water = 1 }', "boxes that are joined take unit and join only"),
+    ('{ box = [4, 3, 2], cube = "3/4" }', "Each edge of the box is a whole number of them"),
+    ('{ box = [4, 3, 12], diagonal = "14" }', "With these edges it is 13, not 14"),
+    ('{ box = [4, 3, 12], floor_diagonal = "6" }', "With these edges it is 5, not 6"),
+    ('{ box = [4, 3, 2], water = 5 }', "no deeper than the box is high"),
 ])
 def test_a_broken_box_picture_is_refused_with_a_reason(tmp_path, figure, message):
     with pytest.raises(pack_file.PackError, match=message):
@@ -406,23 +443,23 @@ def test_a_picture_of_each_other_kind_is_accepted(tmp_path, figure, kind):
     ('{ shape = [[0, 0], [6, 0], [0, 5]], sides = ["6", "5"] }', "one label for each side"),
     ('{ shape = [[0, 0], [6, 0], [0, 5]], grid = "yes" }', "grid is true or false"),
     ('{ shape = [[0, 0], [6, 0], [0, 5]], dashed = [[0, 0, 3]] }', "dashed"),
-    ('{ shape = [[0, 0], [6, 0], [0, 5]], colour = "red" }', "shape, grid, sides and dashed"),
+    ('{ shape = [[0, 0], [6, 0], [0, 5]], colour = "red" }', "shape, grid, sides, dashed, open, curved, symmetry and alt"),
     ('{ line = [2, 0] }', "the smaller number first"),
     ('{ line = [0, 1], step = "1/3", labels = ["1/2"] }', "is not on a tick"),
     ('{ line = [0, 100] }', "at most 40"),
     ('{ line = [0, 2], step = 0.25 }', "in quotes"),
     ('{ line = [0, 2], points = [3] }', "between 0 and 2"),
     ('{ line = [0, 2], hops = [[0, 0]] }', "hop"),
-    ('{ strip = [] }', "one to three rows"),
+    ('{ strip = [] }', "one to six rows"),
     ('{ strip = [{ parts = [] }] }', "1 to 12 parts"),
     ('{ strip = [{ parts = [[0, "x"]] }] }', "more than 0"),
     ('{ strip = [{ parts = [[2, "2"]], colour = "red" }] }', "parts, name and total"),
     ('{ shaded = "3/0" }', "such as"),
     ('{ shaded = "30/5" }', "at most 4 wholes"),
-    ('{ shaded = "3/5", as = "star" }', "bar or circle"),
-    ('{ table = [["x", 1]] }', "2 to 6 rows"),
+    ('{ shaded = "3/5", as = "star" }', "bar, circle, grid, triangle, square, pentagon, hexagon or octagon"),
+    ('{ table = [["x", 1]] }', "2 to 13 rows of 2 to 13 cells"),
     ('{ table = [["x", 1], ["y", 2, 3]] }', "the same number of cells"),
-    ('{ table = [["x", 1], ["y", 2]], headers = "bottom" }', "left or top"),
+    ('{ table = [["x", 1], ["y", 2]], headers = "bottom" }', "left, top or both"),
     ('{ shape = [[0, 0], [6, 0], [0, 5]], sides = ["a label far too long", "", ""] }', "12 characters"),
 ])
 def test_a_broken_picture_of_any_kind_is_refused_with_a_reason(tmp_path, figure, message):
@@ -493,9 +530,10 @@ def test_a_picture_of_the_early_years_is_accepted(tmp_path, figure, kind):
 
 
 @pytest.mark.parametrize("figure, message", [
-    ('{ objects = 0 }', "objects is a whole number from 1 to 20"),
-    ('{ objects = 25 }', "objects is a whole number from 1 to 20"),
-    ('{ objects = "7" }', "objects is a whole number from 1 to 20"),
+    ('{ objects = -1 }', "objects is a whole number from 0 to 20"),
+    ('{ objects = 25 }', "objects is a whole number from 0 to 20"),
+    ('{ objects = "7" }', "objects is a whole number from 0 to 20"),
+    ('{ objects = [3, 0], scatter = true }', "an empty group is an empty plate"),
     ('{ objects = [4] }', "two to five"),
     ('{ objects = [4, 3, 2, 1, 2, 3] }', "two to five"),
     ('{ objects = 7, as = "dragon" }', "'dragon' is not a thing the kit draws. The things: circle, square, rectangle"),
@@ -514,7 +552,7 @@ def test_a_picture_of_the_early_years_is_accepted(tmp_path, figure, kind):
     ('{ objects = 12, scatter = true, row = 5 }', "one or the other"),
     ('{ objects = 7, crossed = 8 }', "from 1 to 7"),
     ('{ objects = [4, 3], crossed = 2 }', "crossed is for one group"),
-    ('{ objects = 7, colour = "red" }', "objects, as, row, scatter, crossed, mark and any"),
+    ('{ objects = 7, colour = "red" }', "objects, as, row, scatter, crossed, mark, any and alt"),
     ('{ ten_frame = 21 }', "from 0 to 20"),
     ('{ ten_frame = [8, 5, 2] }', "from 0 to 20"),
     ('{ ten_frame = [15, 9] }', "from 0 to 20"),
@@ -527,29 +565,38 @@ def test_a_picture_of_the_early_years_is_accepted(tmp_path, figure, kind):
     ('{ blocks = [0, 0, 0] }', "9 hundreds, 20 tens and 20 ones"),
     ('{ bond = [8, 5] }', "the whole and its two or three parts"),
     ('{ bond = [8, 5, "three" ] }', "4 characters"),
-    ('{ tally = 0 }', "from 1 to 30"),
+    ('{ tally = 0 }', "from 1 to 60"),
     ('{ tally = [["dogs", 7]] }', "2 to 6 rows"),
-    ('{ tally = [["dogs", 40], ["cats", 2]] }', "from 0 to 30"),
+    ('{ tally = [["dogs", 70], ["cats", 2]] }', "from 0 to 60"),
     ('{ tally = [["dogs"], ["cats", 2]] }', "2 to 6 rows"),
     ('{ tally = 7, title = "Pets" }', "title is for a chart"),
     ('{ pictograph = [["dogs", 4]] }', "2 to 6 rows"),
-    ('{ pictograph = [["dogs", 5], ["cats", 4]], each = 2 }', "5 is not a whole number of pictures"),
+    ('{ pictograph = [["dogs", 5], ["cats", 4]], each = 3 }', "5 is not a number of pictures at 3 each that the page can draw"),
+    ('{ pictograph = [["dogs", 25], ["cats", 4]], each = 2 }', "at most 12 pictures in a row. 25 at 2 each is 12.5"),
     ('{ pictograph = [["dogs", 30], ["cats", 4]] }', "at most 12 pictures"),
     ('{ pictograph = [["dogs", 4], ["cats", 4]], each = 0 }', "each is how many"),
     ('{ pictograph = [["dogs", 4], ["cats", 4]], as = ["star", "heart"] }', "as is what to draw"),
     ('{ pictograph = [["dogs", 4], ["cats", 4]], as = "big star" }', "every picture in a chart is one size"),
-    ('{ clock = "13:00" }', "12-hour clock"),
-    ('{ clock = "3:60" }', "12-hour clock"),
-    ('{ clock = "0:30" }', "12-hour clock"),
-    ('{ clock = 3 }', "12-hour clock"),
+    ('{ clock = "25:00" }', "clock is a time, in quotes"),
+    ('{ clock = "3:60" }', "clock is a time, in quotes"),
+    ('{ clock = "13:05 p.m." }', "clock is a time, in quotes"),
+    ('{ clock = 3 }', "clock is a time, in quotes"),
+    ('{ clock = "3:30", as = "lcd" }', 'as = "digital" shows the time on a display'),
     ('{ money = [] }', "1 to 12"),
-    ('{ money = ["half dollar"] }', "penny, nickel, dime or quarter"),
+    ('{ money = ["peso"] }', "penny, nickel, dime, quarter, half dollar or dollar coin"),
+    ('{ money = ["£1", 1], currency = "pound" }', "a note is 5, 10, 20 or 50, a number of pounds"),
+    ('{ money = ["quarter"], currency = "yen" }', "dollar, euro or pound"),
+    ('{ money = ["quarter"], values = "no" }', "values is true or false"),
     ('{ money = [2] }', "1, 5, 10, 20, 50 or 100"),
-    ('{ money = ["dime", true] }', "penny, nickel, dime or quarter"),
-    ('{ ruler = 0 }', "from 1 to 20"),
-    ('{ ruler = 25 }', "from 1 to 20"),
+    ('{ money = ["dime", true] }', "penny, nickel, dime, quarter, half dollar or dollar coin"),
+    ('{ ruler = 0 }', "from 1 to 30"),
+    ('{ ruler = 35 }', "from 1 to 30"),
+    ('{ ruler = 8, life_size = "in" }', "at most 6 in long"),
+    ('{ ruler = 6, life_size = "feet" }', "life_size prints the ruler at its true size"),
+    ('{ ruler = 6, as = "crayon" }', "it goes with measure"),
+    ('{ ruler = 6, measure = [0, 4], as = "unicorn" }', "'unicorn' is not a thing the kit draws"),
     ('{ ruler = 6, marks = "1/3" }', "1/2"),
-    ('{ ruler = 20, marks = "1/10" }', "at most 160"),
+    ('{ ruler = 30, marks = "1/16" }', "at most 320"),
     ('{ ruler = 6, measure = [4, 2] }', "smaller number first"),
     ('{ ruler = 6, measure = [0, 7] }', "smaller number first"),
     ('{ ruler = 6, measure = [[0, 2], [0, 3], [0, 4]] }', "one or two"),
@@ -593,6 +640,10 @@ def acted(figure, answer):
     ('{ pick = ["blue fish", "red apple", "blue car"] }', "1, 3"),
     ('{ pick = [{ objects = 3, as = "frog" }, { objects = 5, as = "frog" }] }', "2"),
     ('{ pick = [3, 4, 5, { ten_frame = 7 }, { card = 2 }, { five_frame = 1 }] }', "2"),
+    # A graph, a chart or a diagram among the things to pick from or to match.
+    ('{ pick = [{ plane = [[-4, 4], [-4, 4]], curves = [{ fn = "x^2 - 2" }] }, { plane = [[-4, 4], [-4, 4]], curves = [{ fn = "2 - x^2" }] }] }', "1"),
+    ('{ pick = [{ box_plot = [2, 5, 7, 9, 12], scale = [0, 14], step = 2 }, { bar_graph = [["a", 3], ["b", 5]] }, { normal_curve = [0, 1] }, { table = [["x", 1], ["y", 2]] }] }', "2"),
+    ('{ match = [[{ plane = [[-3, 3], [-3, 3]], curves = [{ fn = "x" }] }, { sign_chart = "x", at = [0] }], [{ card = 1 }, { card = 2 }]] }', "2, 1"),
     ('{ match = [["apple", "fish", "ball"], ["ball", "apple", "fish"]] }', "2, 3, 1"),
     ('{ match = [[{ objects = 2, as = "duck" }, { objects = 3, as = "frog" }, { objects = 2, as = "cat" }], [{ card = 3 }, { card = 2 }]] }', "2, 1, 2"),
     ('{ pattern = ["red circle", "blue square", "red circle", "blue square", "?"] }', "red circle"),
@@ -613,9 +664,10 @@ def test_a_picture_a_child_answers_on_is_accepted(tmp_path, figure, answer):
     ('{ pick = ["apple"] }', "1", "two to six things"),
     ('{ pick = ["apple", "dragon"] }', "1", "'dragon' is not a thing the kit draws"),
     ('{ pick = ["apple", 200] }', "1", "a whole number from 0 to 100"),
-    ('{ pick = ["apple", { ruler = 6 }] }', "1", "a small picture of its own, one of: objects, ten_frame"),
+    ('{ pick = ["apple", { pattern = ["heart", "star", "?"] }] }', "1", "a small picture of its own, one of: objects, ten_frame"),
+    ('{ pick = ["apple", { pick = ["dog", "cat"] }] }', "1", "a small picture of its own, one of: objects, ten_frame"),
     ('{ pick = ["apple", { pick = ["fish", "cat"] }] }', "1", "a small picture of its own"),
-    ('{ pick = ["apple", { objects = 30 }] }', "1", "objects is a whole number from 1 to 20"),
+    ('{ pick = ["apple", { objects = 30 }] }', "1", "objects is a whole number from 0 to 20"),
     ('{ pick = ["apple", "fish", "cat"] }', "1 2/5", "its answer says which ones to circle"),
     ('{ pick = ["apple", "fish", "cat"] }', "4", "This row has 3 things"),
     ('{ pick = ["apple", "fish", "cat"] }', "3, 1", "in order"),
@@ -631,7 +683,7 @@ def test_a_picture_a_child_answers_on_is_accepted(tmp_path, figure, answer):
     ('{ pattern = ["red circle", "blue square", "red circle"] }', "red circle", 'needs a "\\?"'),
     ('{ pattern = ["red circle", "?", "?", "?", "?"] }', "red circle", 'needs a "\\?"'),
     ('{ pattern = ["red circle", "?", "?"] }', "red circle, red circle", "at least two things"),
-    ('{ pattern = ["red circle", "blue square", "?", 3] }', "red circle", "three to ten things in a row"),
+    ('{ pattern = ["red circle", "blue square", "?", 3] }', "red circle", "a pattern is things or it is numbers"),
     ('{ pattern = ["red circle", "blue dragon", "?"] }', "red circle", "'dragon' is not a thing the kit draws"),
     ('{ pattern = ["red circle", "blue square", "red circle", "?"] }', "blue dragon", "its answer names the thing"),
     ('{ pattern = ["red circle", "blue square", "red circle", "?"] }', "7", "its answer names the thing"),
@@ -729,7 +781,7 @@ def test_an_open_problem_needs_no_answer_and_no_check(tmp_path):
 
 @pytest.mark.parametrize("change, message", [
     (("open = true\n", 'open = true\nanswer = "yes"\n'), "open.*no answer for a program to work out"),
-    (("open = true\n", 'open = true\ncheck = "return 1 + 1;"\n'), "open.*no answer for a program to work out"),
+    (("open = true\n", 'open = true\ncheck = "return 1 + 1;"\n'), "the check of an open problem is code that works out the numbers its key shows and keeps each"),
     (("open = true\n", "open = true\ntrap = 'return 1 + 1;'\n"), "open.*no answer for a program to work out"),
     (("open = true\n", 'open = "yes"\n'), "open is true or false"),
     (("[problem.look_for]\n", "[problem.other]\n"), "look_for"),
@@ -740,12 +792,6 @@ def test_a_broken_open_problem_is_refused_with_a_reason(tmp_path, change, messag
     assert OPEN.count(change[0]) == 1
     with pytest.raises(pack_file.PackError, match=message):
         pack_file.load(write(tmp_path, GOOD + OPEN.replace(*change)))
-
-
-def test_a_checked_problem_cannot_carry_what_to_look_for(tmp_path):
-    body = GOOD + '[problem.look_for]\nen = ["Counts fifths."]\nes = ["Cuenta quintos."]\n'
-    with pytest.raises(pack_file.PackError, match="look_for.*open"):
-        pack_file.load(write(tmp_path, body))
 
 
 def test_a_pack_in_another_language_needs_the_words_for_an_open_problem_only_when_it_has_one(tmp_path):
@@ -840,7 +886,7 @@ def test_a_problem_can_carry_the_finished_picture_for_the_key(tmp_path, figure, 
 
 @pytest.mark.parametrize("figure, key_figure, message", [
     ('{ table = [["x", 1], ["y", "{}"]] }', None, r"\{\} is where the key prints the checked answer.*key_figure"),
-    (None, '{ shaded = "9/2", colour = "red" }', "key_figure.*shaded and as"),
+    (None, '{ shaded = "9/2", colour = "red" }', "key_figure.*shaded, as, across, unequal and alt"),
     (None, '{ box = [4, 3] }', "key_figure.*three"),
 ])
 def test_a_broken_picture_for_the_key_is_refused_with_a_reason(tmp_path, figure, key_figure, message):
@@ -857,7 +903,9 @@ def test_an_open_problems_key_picture_has_no_checked_answer_to_print(tmp_path):
 
 
 # An answer that fits each picture the guide draws from the answer: one with "{}" where a number goes.
-DRAWN_FROM = {"ten_frame": "7", "clock": "3:30", "protractor": "65", "bar_graph": "40"}
+DRAWN_FROM = {"ten_frame": "7", "clock": "3:30", "protractor": "65", "bar_graph": "40", "histogram": "12",
+              # An expression of the key's picture is the answer itself.
+              "fn": "y = 2x - 3", "relation": "x^2 + y^2 = 25", "where": "x >= 2", "sign_chart": "-1, 3"}
 
 
 def answer_drawn_in(figure):
@@ -993,6 +1041,7 @@ def test_a_young_sheet_needs_no_example_level_form_hints_solution_or_work_line(t
 
 @pytest.mark.parametrize("old, new, message", [
     ('sheet = "young"', 'sheet = "tiny"', 'sheet is "young"'),
+    ('sheet = "young"', 'sheet = "young"\nin_colour = "yes"', "in_colour is true or false"),
     ('figure = { objects = 4, as = "frog" }\n', '', "frogs needs a picture: a young sheet shows what it asks about"),
     ('en = "Count the frogs. Circle the number."', 'en = "' + "Count the frogs and then count them again. " * 3 + '"', "at most 80 characters"),
     ('en = ["Touch each frog as you count."]', 'en = ["a", "b", "c", "d"]', "at most three hints"),
@@ -1019,6 +1068,10 @@ def test_a_broken_young_sheet_is_refused_with_a_reason(tmp_path, old, new, messa
         pack_file.load(write(tmp_path, YOUNG.replace(old, new)))
 
 
+def test_a_sheet_copied_in_colour_says_so_and_its_pictures_drop_their_textures(tmp_path):
+    assert pack_file.load(write(tmp_path, YOUNG.replace('sheet = "young"', 'sheet = "young"\nin_colour = true')))["in_colour"] is True
+
+
 def test_a_young_sheet_may_still_name_levels_forms_and_a_solution(tmp_path):
     body = YOUNG.replace('id = "frogs"', 'id = "frogs"\nlevel = "practice"\nform = "direct"').replace(
         '[problem.hints]\nen = ["Touch each frog as you count."]', '[problem.solution]\nen = ["Count: 1, 2, 3, {}."]')
@@ -1026,8 +1079,7 @@ def test_a_young_sheet_may_still_name_levels_forms_and_a_solution(tmp_path):
 
 
 def test_the_things_of_a_young_sheet_are_refused_on_the_sheet_for_older_children(tmp_path):
-    with pytest.raises(pack_file.PackError, match='choices is for a young sheet'):
-        pack_file.load(write(tmp_path, GOOD.replace('id = "p1"', 'id = "p1"\nchoices = [1, 2]')))
+    # Choices are for both sheets: things to circle on a young one, and lettered answers on one with a grid.
     with pytest.raises(pack_file.PackError, match='for_adult is the line at the foot of a young sheet'):
         pack_file.load(write(tmp_path, 'for_adult = { en = "x", es = "x" }\n' + GOOD))
 
@@ -1269,7 +1321,7 @@ def test_things_to_pick_from_can_be_sized_to_compare_and_marked_in_other_ways(tm
     ('{ pick = ["tree", "tree"], long = "2" }', "long gives one number for each thing"),
     ('{ pick = ["tree", 4], tall = [1, 2] }', "only a thing by name can be drawn taller or longer"),
     ('{ pick = ["tree", "tree"], tall = [1, 2], long = [1, 2] }', "tall or long, not both"),
-    ('{ match = [["apple", "fish"], ["fish", "apple"]], mark = "color" }', "a match picture takes match only"),
+    ('{ match = [["apple", "fish"], ["fish", "apple"]], mark = "color" }', "a match picture takes match, as and alt only"),
 ])
 def test_a_broken_size_or_way_to_mark_is_refused_with_a_reason(tmp_path, figure, message):
     with pytest.raises(pack_file.PackError, match=message):
@@ -1389,6 +1441,7 @@ HOUSE = '{ thing = "house", at = [3, 2], size = 3 }, { thing = "ball", at = [3, 
     ('{ scene = [{ thing = "fish", at = [4, 1], long = 5, tall = 1.5 }, { label = "A", at = [1, 2] }, { line = [0, 0, 6, 0] }, '
      '{ line = [0, 1, 6, 1], as = "dashed" }, { line = [0, 2, 6, 2], as = "arrow" }, { ten_frame = 7, at = [3, 4] }, { card = 3, at = [8, 4] }] }', None),
     ('{ scene = [{ thing = "ball", at = [1, 1] }], room = [8, 4], grid = true }', None),
+    ('{ scene = [{ label = "multiples of 4", at = [2, 1] }, { label = "(-√3/2, -1/2)", at = [4, 3] }] }', None),
     ('{ scene = [{ thing = "ball", at = [12.5, 1] }], room = [14, 10] }', None),
     ('{ scene = [' + HOUSE + '], mark = "circle" }', "2"),
     ('{ scene = [' + HOUSE + '], mark = ["red", "cross"] }', "2; 3"),
@@ -1401,7 +1454,7 @@ def test_a_scene_is_accepted(tmp_path, figure, answer):
 
 
 @pytest.mark.parametrize("figure, answer, message", [
-    ('{ scene = [] }', None, "scene is 1 to 40 things"),
+    ('{ scene = [] }', None, "scene is 1 to 80 things"),
     ('{ scene = ["ball"] }', None, "each a table"),
     ('{ scene = [{ at = [1, 1] }] }', None, "says what it is"),
     ('{ scene = [{ thing = "ball", label = "A", at = [1, 1] }] }', None, "says what it is"),
@@ -1415,7 +1468,7 @@ def test_a_scene_is_accepted(tmp_path, figure, answer):
     ('{ scene = [{ thing = "ball", at = [1, 1], turn = "left" }] }', None, "turn is so many degrees"),
     ('{ scene = [{ thing = "ball", at = [1, 1], tall = 9 }] }', None, "from 1 to 8"),
     ('{ scene = [{ thing = "ball", at = [1, 1], color = "red" }] }', None, "takes thing, at, size, turn, tall and long only"),
-    ('{ scene = [{ label = "a label too long for it", at = [1, 1] }] }', None, "at most 12 characters"),
+    ('{ scene = [{ label = "a label far too long to stand in it", at = [1, 1] }] }', None, "at most 24 characters"),
     ('{ scene = [{ label = "A", at = [1, 1], size = 2 }] }', None, "takes label and at only"),
     ('{ scene = [{ line = [0, 0, 6] }] }', None, "line is"),
     ('{ scene = [{ line = [0, 0, 6, 0], as = "dotted" }] }', None, 'as is "dashed" or "arrow"'),
@@ -1428,7 +1481,7 @@ def test_a_scene_is_accepted(tmp_path, figure, answer):
     ('{ scene = [{ thing = "ball", at = [1, 1] }], room = [8, 4], grid = "yes" }', None, "grid is true or false"),
     ('{ scene = [' + HOUSE + '], mark = "number" }', "1, 2, 3", "a number to write goes with things to pick from"),
     ('{ scene = [' + HOUSE + ', { card = 3, at = [8, 4] }], mark = "color" }', "1", "only a thing by name can be coloured in"),
-    ('{ scene = [' + HOUSE + '], mark = "circle", any = 1 }', "1", "takes scene, room, grid and mark only"),
+    ('{ scene = [' + HOUSE + '], mark = "circle", any = 1 }', "1", "takes scene, room, grid, mark and alt only"),
     ('{ scene = [' + HOUSE + ', { label = "x", at = [0, 0] }], mark = "circle" }', "4", "place 4 in the scene is a label or a line"),
     ('{ scene = [' + HOUSE + '], mark = "circle" }', "4", "This picture has 3 things"),
 ])
@@ -1509,13 +1562,17 @@ def test_a_spinner_is_accepted(tmp_path, figure):
 
 
 @pytest.mark.parametrize("figure, message", [
-    ('{ spinner = [1] }', "spinner lists its 2 to 8 equal parts"),
-    ('{ spinner = [1, 2, 3, 4, 5, 6, 7, 8, 9] }', "spinner lists its 2 to 8 equal parts"),
-    ('{ spinner = 4 }', "spinner lists its 2 to 8 equal parts"),
-    ('{ spinner = [1, 2.5] }', "spinner lists its 2 to 8 equal parts"),
-    ('{ spinner = [1, { card = 2 }] }', "spinner lists its 2 to 8 equal parts"),
+    ('{ spinner = [1] }', "spinner lists its 2 to 12 parts"),
+    ('{ spinner = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13] }', "spinner lists its 2 to 12 parts"),
+    ('{ spinner = [1, 2, 3], sizes = [2, 1] }', "sizes says how large each part of the spinner is"),
+    ('{ spinner = [1, 2, 3], sizes = [2, 1, 0] }', "sizes says how large each part of the spinner is"),
+    ('{ spinner = [1, 2, 3], sizes = [2, 1, "1"] }', "sizes says how large each part of the spinner is"),
+    ('{ spinner = [1, 2], sizes = [99, 1] }', "less than a fortieth of it, too thin to see"),
+    ('{ spinner = 4 }', "spinner lists its 2 to 12 parts"),
+    ('{ spinner = [1, 2.5] }', "spinner lists its 2 to 12 parts"),
+    ('{ spinner = [1, { card = 2 }] }', "spinner lists its 2 to 12 parts"),
     ('{ spinner = [1, "dragon"] }', "is not a thing the kit draws"),
-    ('{ spinner = [1, 2], mark = "circle" }', "a spinner picture takes spinner only"),
+    ('{ spinner = [1, 2], mark = "circle" }', "a spinner picture takes spinner, sizes and alt only"),
 ])
 def test_a_broken_spinner_is_refused_with_a_reason(tmp_path, figure, message):
     with pytest.raises(pack_file.PackError, match=re.escape(message)):
@@ -1563,7 +1620,7 @@ def test_a_pack_can_have_pages_of_pieces_to_cut_out_and_boards_to_use_whole(tmp_
     (lambda s: s.replace("copies = 2", "copies = 0"), "copies is how many times to print the set, a whole number from 1 to 6"),
     (lambda s: s.replace("copies = 2", "copies = 2\ncut = 1"), "cut is true or false"),
     (lambda s: s.replace("[material.title]\nen = \"Number cards and dot cards\"\n", ""), "Material 1 needs a title in en"),
-    (lambda s: s.replace("across = 4", "across = 4\nshape = \"round\""), "Material 1 takes pieces, across, copies, cut, title and note only"),
+    (lambda s: s.replace("across = 4", "across = 4\nshape = \"round\""), "Material 1 takes pieces, across, copies, cut, title, note, match and fair only"),
     (lambda s: s + CARDS * 6, "a pack has at most 6"),
     (lambda s: s.replace("copies = 2", "copies = 6").replace("pieces = [1, 2, 3,", "pieces = [" + "4, " * 40 + "1, 2, 3,"), "more than 96 pieces"),
 ])
@@ -1646,7 +1703,7 @@ def test_the_answer_checker_says_a_pack_with_no_worksheet_has_no_answers_to_chec
     hands = YOUNG.split("[[problem]]", 1)[0] + ACTIVITY + CARDS
     done = subprocess.run(["node", str(script), str(write(tmp_path, hands))], capture_output=True, text=True)
     assert done.returncode == 0, done.stdout + done.stderr
-    assert "No answers to check: this pack has no worksheet. No program checks an activity card or a page to print." in done.stdout
+    assert "No answers to check: this pack has no worksheet. The math in its cards and pages to print was read." in done.stdout
     assert "0 of 0" not in done.stdout
 
 
@@ -1673,7 +1730,7 @@ def test_the_command_line_says_what_a_pack_holds(tmp_path, capsys):
     assert pack_file.main([str(write(tmp_path, hands))]) == 0
     said = capsys.readouterr().out
     assert "The pack is well formed: 1 activity card, 2 pages to print." in said and "problem" not in said
-    assert "No program checks an activity card or a page to print: build the page and look at them." in said
+    assert "no program reads the rest of what they ask: build the page and look at them." in said
     assert pack_file.main([str(write(tmp_path, YOUNG + ACTIVITY))]) == 0
     assert "3 problems, 1 activity card. The page checks every answer when it opens." in capsys.readouterr().out
 
@@ -1694,6 +1751,43 @@ def test_the_command_line_says_what_a_pack_holds(tmp_path, capsys):
     '{ plane = [[0, 10], [0, 50]], step = [1, 5], axes = ["Hours", "Miles"], lines = [[0, 0, 2, 10]] }',
     '{ plane = [[-4, 4], [-5, 5]], curves = [{ poly = [-4, 0, 1] }], segments = [[-2, 0, 2, 0]] }',
     '{ plane = [[-4, 4], [-2, 6]], curves = [{ through = [[-4, 4], [0, 0], [4, 4]] }, { poly = ["0.5", 1] }] }',
+    '{ bar_graph = [["2020", 520], ["2021", 540]], from = 500, step = 10, top = 550 }',
+    '{ bar_graph = [["a", 250000], ["b", 400000]], step = 100000 }',
+    # A plane drawn from the math, with ends and steps in π or in fractions, a log axis, and how each thing is drawn.
+    '{ plane = [["-2π", "2π"], [-3, 3]], step = ["π/2", 1], curves = [{ fn = "2 sin(x)", name = "y = 2 sin x" }] }',
+    '{ plane = [[-6, 6], [-6, 6]], curves = [{ fn = "y = 1/(x - 2)" }, { fn = 3, dashed = true }], lines = [[2, -6, 2, 6, "dashed", "x = 2"]] }',
+    '{ plane = [[-4, 4], [-2, 6]], curves = [{ fn = "x + 3", to = 1, ends = ["arrow", "open"] }, { fn = "x^2", from = 1, ends = "closed" }] }',
+    '{ plane = [[-4, 4], [-2, 6]], curves = [{ fn = "sqrt(x)", from = "(1 + √5)/2", to = "π" }, { poly = [0, 0, 0, 0, 0, 1], from = -1, to = 1 }] }',
+    '{ plane = [[-5, 5], [-5, 5]], curves = [{ relation = "x^2 + y^2 = 9" }, { relation = "x^2/16 - y^2/4 = 1", dashed = true, name = "H" }] }',
+    '{ plane = [[-4, 4], [-4, 4]], curves = [{ x = "3 cos(t)", y = "2 sin(t)", t = [0, "2π"], arrows = true }] }',
+    '{ plane = [[-5, 5], [-5, 5]], curves = [{ r = "2 + 2 cos(θ)" }, { r = "theta/2", theta = [0, "2π"], ends = ["closed", "none"] }] }',
+    '{ plane = [[-5, 5], [-5, 5]], rays = [[1, 2, 4, 4, "open"], [0, 0, -1, 0, "closed", "dashed", "r"]], segments = [[-4, -2, 1, 2, "closed", "open"], [0, 0, 3, -2, "arrow", "v"]], points = [[1, 3, "open"], [2, 2, "B", "closed"]] }',
+    '{ plane = [[-5, 5], [-5, 5]], shade = [{ where = ["y <= 2x + 1", "y > -x", "0 <= x <= 3"] }, { where = ["x^2 + y^2 < 4"], edges = false }] }',
+    '{ plane = [[0, 4], [0, 8]], curves = [{ fn = "x^2/2" }], shade = [{ between = ["x^2/2", 0], from = 1, to = 3 }] }',
+    '{ plane = [[0, 4], [0, 8]], rectangles = { fn = "x^2/2", from = 0, to = 4, count = 8, at = "trapezoid" } }',
+    '{ plane = [[-3, 3], [-3, 3]], slope_field = "dy/dx = x - y" }',
+    '{ plane = [[0, 5], [1, 1000]], scale = ["linear", "log"], curves = [{ fn = "4^x" }] }',
+    '{ plane = [["0.01", 100], ["0.1", 1000]], scale = ["log", "log"], points = [[1, 10, "A"]] }',
+    '{ plane = [[0, 2], [0, 2]], step = ["1/2", "0.25"], points = [["1/2", "3/2", "P"]] }',
+    '{ plane = [[1990, 2030], [0, 500000]], step = [5, 50000], axes = ["Year", "People living in the town"] }',
+    '{ plane = [[0, 10], [0, 10]], points = [' + ", ".join(f"[{n % 10}, {n // 6}]" for n in range(60)) + '] }',
+    # The kinds of graph and diagram past the plane.
+    '{ line_graph = [["Jan", 12], ["Feb", 15], ["Mar", 9]], step = 3, title = "Price ($)", axes = ["Month", "Dollars"] }',
+    '{ line_graph = [["2019", 520, 505], ["2020", 540, 515]], from = 500, step = 10, top = 550, legend = ["North", "South"] }',
+    '{ line_graph = [["Mon", "2.5"], ["Tue", ""], ["Wed", "1.75"]], step = "0.5", top = 4 }',
+    '{ polar = 5, points = [[3, "2π/3", "A"], [2, "45°", "open"], [0, 0]], curves = [{ r = "2 + 2 cos(θ)", name = "c" }] }',
+    '{ polar = 8, step = 2, spokes = 8, angles = "degrees" }',
+    '{ unit_circle = "7π/6" }',
+    '{ unit_circle = "150°", coordinates = true, triangle = true, name = "P" }',
+    '{ unit_circle = ["0°", "30°", "45°", "60°", "90°", "π", "-π/2"], coordinates = true }',
+    '{ normal_curve = [70, 4], shade = [74, 78] }',
+    '{ normal_curve = ["3.2", "0.4"], shade = [["-inf", "2.9"], ["3.5", "inf", "tail"]], title = "Weights (kg)" }',
+    '{ normal_curve = [0, 1], labels = "z", shade = [[-inf, 1]] }',
+    '{ sign_chart = "3x^2 - 6x - 9", at = [-1, 3], name = "f′(x)", arrows = true }',
+    '{ sign_chart = "(x - 2)/(x + 1)", at = [-1, 2], signs = false }',
+    '{ sign_chart = "cos(x)", at = ["π/2", "3π/2"], from = 0, to = "2π" }',
+    '{ space = [4, 5, 4], points = [[2, 3, 4, "P"], [-1, 0, 2, "open"]] }',
+    '{ space = [4, 4, 4], step = 2, segments = [[0, 0, 0, 2, 4, 2, "arrow", "v"], [0, 0, 0, 4, 0, 2, "arrow", "dashed"]] }',
     '{ number_chart = [1, 100] }',
     '{ number_chart = [1, 120], missing = [34, 57, 99], shade = [10, 20, 30] }',
     '{ number_chart = [0, 49], across = 5 }',
@@ -1706,8 +1800,30 @@ def test_a_graph_a_plane_or_a_chart_of_numbers_is_accepted(tmp_path, figure):
 @pytest.mark.parametrize("figure, message", [
     ('{ bar_graph = [["dogs", 7]] }', "bar_graph is 2 to 8 bars"),
     ('{ bar_graph = "dogs" }', "bar_graph is 2 to 8 bars"),
-    ('{ bar_graph = [["dogs", 7], ["cats", 2.5]] }', "a bar stands for a whole number from 0 to 10000"),
-    ('{ bar_graph = [["dogs", 7], ["cats", -1]] }', "a bar stands for a whole number from 0 to 10000"),
+    ('{ bar_graph = [["dogs", 7], ["cats", 2.5]] }', 'write the height of a bar 2.5 in quotes, "2.5"'),
+    ('{ bar_graph = [["dogs", 7], ["cats", "many"]] }', "the height of a bar is a number such as 3"),
+    ('{ bar_graph = [["dogs", 7], ["cats", 2000000000]] }', "a bar stands for a number up to a billion, above 0 or below it"),
+    ('{ bar_graph = [["dogs", 7], ["cats", -40]] }', "a scale from -40 to 7 in steps of 1 would have 47 lines"),
+    ('{ bar_graph = [["dogs", 7], ["cats", -4]], from = 2 }', "from is where the scale starts when no bar is below it"),
+    ('{ bar_graph = [["dogs", "2.5"], ["cats", 60]] }', "would have 60 lines, and a bar graph has at most 12. Use a larger step, such as step = 10."),
+    ('{ bar_graph = [["dogs", "0.2"], ["cats", "4.5"]], step = "0.1" }', 'Use a larger step, such as step = "0.5".'),
+    ('{ bar_graph = [["dogs", 7], ["cats", 4]], unit = "dollars" }', "unit is written with every number of the scale"),
+    ('{ bar_graph = [["dogs", 7], ["cats", 4]], unit = 5 }', "unit is written with every number of the scale"),
+    ('{ bar_graph = [["dogs", 7], ["cats", 4]], stacked = true }', "stacked = true stacks the numbers of a name into one bar"),
+    ('{ bar_graph = [["dogs", 7], ["cats", 4]], stacked = "yes" }', "stacked is true or false"),
+    ('{ bar_graph = [["dogs", 7, 2], ["cats", 4, 1]], stacked = true }', "legend names what each bar of a name stands for"),
+    ('{ bar_graph = [["dogs", 7, -2], ["cats", 4, 1]], stacked = true, legend = ["a", "b"] }', "a part of a stacked bar stands for a number that is 0 or more"),
+    ('{ bar_graph = [["dogs", 7, 2, 1, 1, 1], ["cats", 4, 1, 1, 1, 1]], stacked = true, legend = ["a", "b", "c", "d", "e"] }', "bar_graph is 2 to 8 bars"),
+    ('{ bar_graph = [["dogs", 7, 2, 1, 1], ["cats", 4, 1, 1, 1]], legend = ["a", "b", "c", "d"] }', "bar_graph is 2 to 8 bars"),
+    ('{ bar_graph = [["dogs", 7, 2], ["cats", 4, 1]], legend = ["a", "b"], share = true }', "share = true draws every stacked bar as 100%, so it goes with stacked = true"),
+    ('{ bar_graph = [["dogs", 7, 2], ["cats", 0, 0]], legend = ["a", "b"], stacked = true, share = true }', "the numbers of each name add up to more than 0"),
+    ('{ bar_graph = [["dogs", 7, 2], ["cats", 4, 1]], legend = ["a", "b"], stacked = true, share = true, top = 50 }', "with share = true the scale runs from 0% to 100%"),
+    ('{ bar_graph = [["dogs", 7, 2], ["cats", 4, 1]], legend = ["a", "b"], stacked = true, share = true, step = 30 }', "with share = true the scale runs from 0% to 100%"),
+    ('{ bar_graph = [["dogs", 7, 2], ["cats", 4, 1]], legend = ["a", "b"], stacked = true, share = true, unit = "%" }', "with share = true the scale is in percent already, so it takes no unit"),
+    ('{ bar_graph = [["dogs", 7, 9], ["cats", 4, 1]], legend = ["a", "b"], stacked = true, top = 10 }', "and at least the tallest bar, 16"),
+    ('{ bar_graph = [["2020", 520], ["2021", 480]], from = 500, step = 10 }', "from is where the scale starts when that is not 0"),
+    ('{ bar_graph = [["2020", 520], ["2021", 540]], from = 500, step = 15, top = 550 }', "top is the number the scale ends on: a whole number of steps of 15 above 500"),
+    ('{ bar_graph = [["2020", 520], ["2021", 540]], from = 500 }', "would have 40 lines"),
     ('{ bar_graph = [["dogs", 7], ["cats", 4]], step = 0 }', "step is what each line of the scale counts"),
     ('{ bar_graph = [["dogs", 70], ["cats", 4]] }', "would have 70 lines"),
     ('{ bar_graph = [["dogs", 7], ["cats", 4]], top = 5 }', "top is the number the scale ends on"),
@@ -1715,14 +1831,20 @@ def test_a_graph_a_plane_or_a_chart_of_numbers_is_accepted(tmp_path, figure):
     ('{ bar_graph = [["dogs", 0], ["cats", 0]] }', "Every bar is 0, so say where the scale ends"),
     ('{ bar_graph = [["dogs", 7], ["cats", 4]], axes = "Pets" }', "axes names the two sides of the graph"),
     ('{ bar_graph = [["dogs", 7], ["cats", 4]], joined = "yes" }', "joined is true or false"),
-    ('{ bar_graph = [["dogs", 7], ["cats", 4]], each = 2 }', "a bar_graph picture takes bar_graph, step, top, title, axes, joined, flat and legend only"),
+    ('{ bar_graph = [["dogs", 7], ["cats", 4]], each = 2 }', "a bar_graph picture takes bar_graph, step, top, from, title, axes, joined, flat, legend, unit, stacked, share and alt only"),
     ('{ line_plot = [1, 2], step = 1 }', "scale is where its number line starts and ends"),
     ('{ line_plot = [1, 2], scale = [6, 0] }', "scale gives the smaller number first"),
     ('{ line_plot = [1, 7], scale = [0, 6] }', "7 is not between 0 and 6"),
     ('{ line_plot = [1, "1/2"], scale = [0, 6] }', "1/2 is not on a tick"),
-    ('{ line_plot = [1, 2], scale = [0, 60] }', "at most 24 of them"),
+    ('{ line_plot = [1, 2], scale = [0, 61] }', "at most 60 of them"),
     ('{ line_plot = 3, scale = [0, 6] }', "line_plot lists its data"),
-    ('{ line_plot = [' + ", ".join(["2"] * 11) + '], scale = [0, 6] }', "at most 10 marks over one number"),
+    ('{ line_plot = [' + ", ".join(["2"] * 41) + '], scale = [0, 6] }', "at most 40 marks over one number"),
+    ('{ line_plot = [' + ", ".join(["1", "2", "3"] * 101) + '], scale = [0, 6] }', "line_plot lists its data, up to 300 numbers"),
+    ('{ line_plot = [[1, 2], [2, 3]], scale = [0, 6] }', "names says which of the line plots is which"),
+    ('{ line_plot = [[1, 2], [2, 3]], names = ["Before"], scale = [0, 6] }', "names says which of the line plots is which, in turn from the top: 2 of them here"),
+    ('{ line_plot = [[1], [2], [3], [4]], names = ["a", "b", "c", "d"], scale = [0, 6] }', "Two or three plots on one scale"),
+    ('{ line_plot = [1, 2], names = ["Before"], scale = [0, 6] }', "names goes with two or more line plots on one scale"),
+    ('{ line_plot = [[1, 2], [2, 9]], names = ["Before", "After"], scale = [0, 6] }', "9 is not between 0 and 6"),
     ('{ line_plot = [1, 1.5], scale = [0, 6] }', 'write a value 1.5 in quotes'),
     ('{ plane = [0, 10] }', "plane is [[x from, x to], [y from, y to]]"),
     ('{ plane = [[0, 10], [5, 5]] }', "plane is [[x from, x to], [y from, y to]]"),
@@ -1734,10 +1856,77 @@ def test_a_graph_a_plane_or_a_chart_of_numbers_is_accepted(tmp_path, figure):
     ('{ plane = [[0, 10], [0, 10]], points = [[1.5, 2]] }', "write x 1.5 in quotes"),
     ('{ plane = [[0, 10], [0, 10]], segments = [[1, 1, 1, 1]] }', "a segment is [x1, y1, x2, y2], between two different points"),
     ('{ plane = [[0, 10], [0, 10]], lines = [[1, 1, 2]] }', "a line is [x1, y1, x2, y2], two different points it passes through"),
-    ('{ plane = [[0, 10], [0, 10]], lines = [[0, 0, 1, 1], [0, 0, 1, 2], [0, 0, 1, 3], [0, 0, 1, 4], [0, 0, 1, 5]] }', "lines is up to 4"),
-    ('{ plane = [[0, 10], [0, 10]], curves = [{ poly = [1] }] }', "poly lists 2 to 5 numbers"),
-    ('{ plane = [[0, 10], [0, 10]], curves = [{ through = [[1, 1]] }] }', "through lists 2 to 60 points"),
-    ('{ plane = [[0, 10], [0, 10]], curves = [{ poly = [0, 1], through = [[1, 1], [2, 2]] }] }', "a curve is { poly = [...] } or { through = [...] }"),
+    ('{ plane = [[0, 10], [0, 10]], lines = [' + ", ".join(f"[0, 0, 1, {n}]" for n in range(1, 10)) + '] }', "lines is up to 8"),
+    ('{ plane = [[0, 10], [0, 10]], curves = [{ poly = [1] }] }', "poly lists 2 to 12 numbers"),
+    ('{ plane = [[0, 10], [0, 10]], curves = [{ through = [[1, 1]] }] }', "through lists 2 to 200 points"),
+    ('{ plane = [[0, 10], [0, 10]], curves = [{ poly = [0, 1], through = [[1, 1], [2, 2]] }] }', "a curve is one of { poly = [...] }"),
+    # What a plane draws from the math: the shape of each setting is looked at here, and the page reads the math.
+    ('{ plane = [[0, 10], [0, 10]], curves = [{ fn = "" }] }', "fn, a function of x is written as math in quotes"),
+    ('{ plane = [[0, 10], [0, 10]], curves = [{ fn = "import os; x" }] }', "fn, a function of x is written as math in quotes"),
+    ('{ plane = [[0, 10], [0, 10]], curves = [{ fn = "{}" }] }', 'holds "{}", the checked answer. That goes on the key'),
+    ('{ plane = [[0, 10], [0, 10]], curves = [{ fn = "x", colour = "red" }] }', "a curve is one of { poly = [...] }"),
+    ('{ plane = [[0, 10], [0, 10]], curves = [{ fn = "x", from = 4, to = 2 }] }', "a curve runs from its from to its to"),
+    ('{ plane = [[0, 10], [0, 10]], curves = [{ fn = "x", ends = "round" }] }', "ends says what is at the two ends of a curve"),
+    ('{ plane = [[0, 10], [0, 10]], curves = [{ fn = "x", dashed = "yes" }] }', "dashed is true or false"),
+    ('{ plane = [[0, 10], [0, 10]], curves = [{ relation = "x^2 + y^2" }] }', "relation is an equation in x and y"),
+    ('{ plane = [[0, 10], [0, 10]], curves = [{ relation = "x + y = 9", arrows = true }] }', "relation is an equation in x and y"),
+    ('{ plane = [[0, 10], [0, 10]], curves = [{ x = "t + 1" }] }', "a path traced as t goes on gives x and y as functions of t"),
+    ('{ plane = [[0, 10], [0, 10]], curves = [{ x = "t + 1", y = "t^2", t = [3, 1] }] }', "a path traced as t goes on gives x and y as functions of t"),
+    ('{ plane = [[-5, 5], [-5, 5]], curves = [{ r = "2 cos(θ)", theta = ["π", 0] }] }', "theta is [from, to]"),
+    ('{ plane = [[0, 10], [0, 10]], points = [[1, 2, "open", "dashed"]] }', "a point is [x, y] or [x, y, name]"),
+    ('{ plane = [[0, 10], [0, 10]], points = [[1, 2, "A", "B"]] }', "a point is [x, y] or [x, y, name]"),
+    ('{ plane = [[0, 10], [0, 10]], segments = [[1, 1, 2, 2, "open", "closed", "open"]] }', "a segment is [x1, y1, x2, y2], between two different points"),
+    ('{ plane = [[0, 10], [0, 10]], rays = [[1, 1, 1, 1]] }', "a ray is [x1, y1, x2, y2], from its first point through the second"),
+    ('{ plane = [[0, 10], [0, 10]], rays = [[1, 1, 2, 2, "arrow"]] }', "a ray is [x1, y1, x2, y2], from its first point through the second"),
+    ('{ plane = [[0, 10], [0, 10]], lines = [[1, 1, 2, 2, "open"]] }', "a line is [x1, y1, x2, y2], two different points it passes through"),
+    ('{ plane = [[0, 10], [0, 10]], shade = [{ where = ["y = 2x"] }] }', "has no <, >, ≤ or ≥"),
+    ('{ plane = [[0, 10], [0, 10]], shade = [{ where = [] }] }', "shade is up to 4 regions"),
+    ('{ plane = [[0, 10], [0, 10]], shade = [{ between = ["x"] }] }', "shade is up to 4 regions"),
+    ('{ plane = [[0, 10], [0, 10]], shade = [{ between = ["x", "x^2"], from = 3, to = 1 }] }', "a shaded region runs from its from to its to"),
+    ('{ plane = [[0, 10], [0, 10]], rectangles = { fn = "x", from = 0, to = 4 } }', "rectangles is the rectangles under a graph"),
+    ('{ plane = [[0, 10], [0, 10]], rectangles = { fn = "x", from = 0, to = 4, count = 60 } }', "rectangles is the rectangles under a graph"),
+    ('{ plane = [[0, 10], [0, 10]], rectangles = { fn = "x", from = 0, to = 14, count = 4 } }', "rectangles is the rectangles under a graph"),
+    ('{ plane = [[0, 10], [0, 10]], rectangles = { fn = "x", from = 0, to = 4, count = 4, at = "top" } }', "rectangles is the rectangles under a graph"),
+    ('{ plane = [[0, 10], [0, 10]], slope_field = ["x"] }', "slope_field, the slope at (x, y) is written as math in quotes"),
+    ('{ plane = [[0, 10], [0, 10]], scale = "log" }', "scale says how each axis counts"),
+    ('{ plane = [[0, 10], [0, 500]], scale = ["linear", "log"] }', "an axis that counts in powers of ten runs from one power of ten to a larger one"),
+    ('{ plane = [[0, 10], [1, 100]], scale = ["linear", "log"], slope_field = "x" }', "rectangles and a slope field are drawn on a plane whose axes count evenly"),
+    ('{ plane = [["-2π", 6], [-2, 2]], step = ["π/2", 1] }', "an axis counts in ones or in πs"),
+    ('{ plane = [["-2π", "2π"], [-2, 2]] }', "an axis counts in ones or in πs"),
+    ('{ plane = [[0, "2000000000"], [0, 10]], step = ["200000000", 1] }', "no end past a billion"),
+    # The new kinds of graph and diagram.
+    ('{ line_graph = [["Jan", 12]] }', "line_graph is 2 to 12 points"),
+    ('{ line_graph = [["Jan", 12], ["Feb", 15]], legend = ["a", "b"] }', "legend goes with two or three numbers to a name"),
+    ('{ line_graph = [["Jan", 12, 3], ["Feb", 15, 4]] }', "legend names what each line stands for"),
+    ('{ line_graph = [["Jan", 12], ["Feb", 15]], step = 0 }', "step is what each line of the scale counts, a number above 0"),
+    ('{ line_graph = [["Jan", 12], ["Feb", 15]], from = 13 }', "the scale runs from 13 to top in whole steps of 1"),
+    ('{ line_graph = [["Jan", 120], ["Feb", 150]] }', "a line graph has at most 12"),
+    ('{ line_graph = [["Jan", ""], ["Feb", ""]] }', "Nothing is above where the scale starts"),
+    ('{ polar = 0 }', "polar is how far out the grid reaches"),
+    ('{ polar = 30 }', "polar is how far out the grid reaches"),
+    ('{ polar = 5, spokes = 7 }', "spokes is how many spokes the grid has"),
+    ('{ polar = 5, angles = "turns" }', "angles says how the angle at the end of each spoke is written"),
+    ('{ polar = 5, points = [[6, "π/2"]] }', "is 6 from the middle, and the grid reaches 5"),
+    ('{ polar = 5, points = [[3, 90]] }', 'is written with its degree sign, such as "150°"'),
+    ('{ polar = 5, curves = [{ fn = "x" }] }', "curves is up to 4 polar curves"),
+    ('{ unit_circle = 150 }', 'is written with its degree sign, such as "150°"'),
+    ('{ unit_circle = ["30°", "390°"] }', "no two of them end at the same point"),
+    ('{ unit_circle = ["30°", "60°"], triangle = true }', "triangle and name go with one angle"),
+    ('{ unit_circle = "30°", coordinates = "yes" }', "coordinates is true or false"),
+    ('{ normal_curve = [70] }', "normal_curve is [mean, standard deviation]"),
+    ('{ normal_curve = [70, 0] }', "normal_curve is [mean, standard deviation]"),
+    ('{ normal_curve = [70, 4], shade = [78, 74] }', "shade is a region under the curve"),
+    ('{ normal_curve = [70, 4], shade = [[74, 78, "13.5%", "more"]] }', "shade is a region under the curve"),
+    ('{ normal_curve = [70, 4], labels = "sigma" }', "labels says what is written along the line"),
+    ('{ sign_chart = "", at = [1] }', "sign_chart, the expression whose sign is charted is written as math in quotes"),
+    ('{ sign_chart = "x - 1", at = [1, 1] }', "at lists the numbers the line is cut at"),
+    ('{ sign_chart = "x - 1", at = [1], from = 2, to = 5 }', "from and to are the ends of the line"),
+    ('{ sign_chart = "x - 1", at = [1], signs = "no" }', "signs is true or false"),
+    ('{ space = [4, 5] }', "space is how far the x, y and z axes reach"),
+    ('{ space = [4, 5, 40] }', "space is how far the x, y and z axes reach"),
+    ('{ space = [4, 5, 4], points = [[2, 3]] }', "a point is [x, y, z] or [x, y, z, name]"),
+    ('{ space = [4, 5, 4], points = [[2, 3, 9]] }', "is past the end of an axis"),
+    ('{ space = [4, 5, 4], segments = [[0, 0, 0, 0, 0, 0]] }', "a segment is [x1, y1, z1, x2, y2, z2], between two different points"),
     ('{ plane = [[0, 10], [0, 10]], axes = ["x"] }', "axes names the two axes"),
     ('{ number_chart = [1, 500] }', "at most 120 numbers"),
     ('{ number_chart = [10, 1] }', "number_chart is [from, to]"),
@@ -1761,6 +1950,36 @@ def test_a_broken_graph_plane_or_chart_of_numbers_is_refused_with_a_reason(tmp_p
 def test_a_graph_left_for_the_student_can_be_drawn_finished_on_the_key(tmp_path, figure, key_figure):
     problem = pack_file.load(write(tmp_path, with_pictures(figure, key_figure)))["problem"][0]
     assert "key_figure" in problem and "figure" in problem
+
+
+@pytest.mark.parametrize("answer, key_figure, where, drawn", [
+    # "{}" for an expression of the key's picture is the checked answer: the pack is handed on with the answer
+    # written there, so the page and the answer check both draw and read the answer itself.
+    ("y = 2x - 3", '{ plane = [[-5, 5], [-5, 5]], curves = [{ fn = "{}" }] }', ("curves", 0, "fn"), "y = 2x - 3"),
+    ("x^2 + y^2 = 25", '{ plane = [[-6, 6], [-6, 6]], curves = [{ relation = "{}" }] }', ("curves", 0, "relation"), "x^2 + y^2 = 25"),
+    ("x >= 2", '{ plane = [[-5, 5], [-5, 5]], shade = [{ where = ["{}"] }] }', ("shade", 0, "where", 0), "x >= 2"),
+    ("-1, 3", '{ sign_chart = "3x^2 - 6x - 9", at = "{}" }', ("at",), [-1, 3]),
+    ("x = -1 or x = 3", '{ sign_chart = "3x^2 - 6x - 9", at = "{}", arrows = true }', ("at",), [-1, 3]),
+    ("4", '{ sign_chart = "x - 4", at = "{}" }', ("at",), [4]),
+    ("π/2, 3π/2", '{ sign_chart = "cos(x)", at = "{}", from = 0, to = "2π" }', ("at",), ["π/2", "3π/2"]),
+])
+def test_an_expression_of_the_keys_picture_can_be_the_checked_answer(tmp_path, answer, key_figure, where, drawn):
+    body = GOOD.replace('answer = "1 2/5"\n', f'answer = "{answer}"\nshow_as = "math"\nkey_figure = {key_figure}\n')
+    key = pack_file.load(write(tmp_path, body))["problem"][0]["key_figure"]
+    for step in where:
+        key = key[step]
+    assert key == drawn
+
+
+@pytest.mark.parametrize("figure, key_figure, message", [
+    # The answer goes in whole, and on the key: not inside a longer expression, and not on the worksheet.
+    (None, '{ plane = [[-5, 5], [-5, 5]], curves = [{ fn = "y = {}" }] }', 'holds "{}", the checked answer. That goes on the key, and alone'),
+    ('{ plane = [[-5, 5], [-5, 5]], curves = [{ fn = "{}" }] }', None, 'holds "{}", the checked answer. That goes on the key, and alone'),
+    ('{ plane = [[-5, 5], [-5, 5]], shade = [{ where = ["{}"] }] }', None, 'holds "{}", the checked answer'),
+])
+def test_the_answer_in_an_expression_of_a_picture_goes_on_the_key_and_whole(tmp_path, figure, key_figure, message):
+    with pytest.raises(pack_file.PackError, match=re.escape(message)):
+        pack_file.load(write(tmp_path, with_pictures(figure, key_figure)))
 
 
 GEOMETRY = [
@@ -1824,14 +2043,30 @@ def test_a_circle_graph_or_a_box_plot_is_accepted(tmp_path, figure):
 
 @pytest.mark.parametrize("figure, message", [
     ('{ circle_graph = [["dogs", 6]] }', "circle_graph is 2 to 8 parts"),
-    ('{ circle_graph = [["dogs", 6], ["cats", 0]] }', "a part of a circle graph stands for a whole number from 1 to 10000"),
+    ('{ circle_graph = [["dogs", 6], ["cats", 0]] }', "a part of a circle graph stands for a number above 0, up to a billion"),
+    ('{ circle_graph = [["dogs", 6], ["cats", -2]] }', "a part of a circle graph stands for a number above 0, up to a billion"),
+    ('{ circle_graph = [["dogs", 6], ["cats", 2.5]] }', 'write the size of a part 2.5 in quotes, "2.5"'),
+    ('{ circle_graph = [["dogs", 999], ["cats", 1]] }', "less than half a percent of it, too thin to see"),
+    ('{ circle_graph = [["dogs", 6], ["cats", 4]], unit = "percent" }', "unit is written with each part's number"),
+    ('{ circle_graph = [["dogs", 6], ["cats", 4]], unit = "%", numbers = false }', "It goes with the numbers, so not with numbers = false"),
     ('{ circle_graph = [["dogs", 6], ["cats", 4]], numbers = "no" }', "numbers is true or false"),
-    ('{ circle_graph = [["dogs", 6], ["cats", 4]], step = 2 }', "a circle_graph picture takes circle_graph, numbers and title only"),
+    ('{ circle_graph = [["dogs", 6], ["cats", 4]], step = 2 }', "a circle_graph picture takes circle_graph, numbers, title, unit and alt only"),
     ('{ box_plot = [2, 5, 7, 9], scale = [0, 14] }', "box_plot is its five numbers"),
     ('{ box_plot = [2, 9, 7, 5, 12], scale = [0, 14] }', "box_plot is its five numbers"),
     ('{ box_plot = [2, 5, 7, 9, 12] }', "scale is where its number line starts and ends"),
     ('{ box_plot = [2, 5, 7, 9, 20], scale = [0, 14] }', "20 is not between 0 and 14"),
-    ('{ box_plot = [2, 5, 7, 9, 12], scale = [0, 140] }', "at most 24 of them"),
+    ('{ box_plot = [2, 5, 7, 9, 12], scale = [0, 140] }', "at most 60 of them"),
+    ('{ box_plot = [[2, 5, 7, 9, 12]], scale = [0, 14] }', "Two to four of them on one scale are a list of such lists, with names"),
+    ('{ box_plot = [[2, 5, 7, 9, 12], [3, 5, 8, 9]], names = ["A", "B"], scale = [0, 14] }', "box_plot is its five numbers"),
+    ('{ box_plot = [[2, 5, 7, 9, 12], [3, 9, 8, 5, 13]], names = ["A", "B"], scale = [0, 14] }', "box_plot is its five numbers"),
+    ('{ box_plot = [[2, 5, 7, 9, 12], [3, 5, 8, 9, 13]], scale = [0, 14] }', "names says which of the box plots is which, in turn from the top: 2 of them here"),
+    ('{ box_plot = [2, 5, 7, 9, 12], names = ["A"], scale = [0, 14] }', "names goes with two or more box plots on one scale"),
+    ('{ box_plot = [30, 38, 45, 52, 60], outliers = 10, scale = [0, 90], step = 10 }', "outliers lists the values that lie far outside"),
+    ('{ box_plot = [30, 38, 45, 52, 60], outliers = [], scale = [0, 90], step = 10 }', "outliers lists the values that lie far outside"),
+    ('{ box_plot = [30, 38, 45, 52, 60], outliers = [20], scale = [0, 90], step = 10 }', "20 is marked as an outlier, and it is not one. With quartiles of 38 and 52, an outlier is below 17 or above 73"),
+    ('{ box_plot = [10, 38, 45, 52, 60], outliers = [85], scale = [0, 90], step = 10 }', "with outliers marked, a whisker ends at the last value that is not an outlier"),
+    ('{ box_plot = [30, 38, 45, 52, 60], outliers = [95], scale = [0, 90], step = 10 }', "95 is not between 0 and 90"),
+    ('{ box_plot = [[30, 38, 45, 52, 60], [30, 38, 45, 52, 60]], names = ["A", "B"], outliers = [10], scale = [0, 90], step = 10 }', "With several box plots it is a list for each in turn"),
     ('{ box_plot = [2, 5, 7.5, 9, 12], scale = [0, 14] }', "write a value 7.5 in quotes"),
 ])
 def test_a_broken_circle_graph_or_box_plot_is_refused_with_a_reason(tmp_path, figure, message):
@@ -1849,6 +2084,7 @@ def test_a_broken_circle_graph_or_box_plot_is_refused_with_a_reason(tmp_path, fi
     '{ line = [-5, 5], shade = [[3, "right", "open"]] }',
     '{ line = [-5, 5], shade = [[-1, 3, "open", "closed"]] }',
     '{ line = [0, 10], shade = [[2, "left"], [7, "right", "open"]] }',
+    '{ line = [-5, 5], labels = "all", shade = [["all"]] }',
     '{ line = [0, 2], step = "1/4", shade = [["1/2", "1 1/2"]] }',
     '{ protractor = 40 }',
     '{ protractor = [30, 100] }',
@@ -1880,6 +2116,9 @@ def test_the_four_pictures_that_were_missing_are_accepted(tmp_path, figure):
     ('{ bar_graph = [["Mon", 20, 15], ["Tue", 35, 30]], legend = ["a", "b"], joined = true }', "joined is for one bar to a name"),
     ('{ bar_graph = [["Mon", 2], ["Tue", 3]], flat = "yes" }', "flat is true or false"),
     ('{ line = [-5, 5], shade = [[3]] }', "shade is up to 3 parts of the line"),
+    ('{ line = [-5, 5], shade = [["all"], [3, "right"]] }', "shade is up to 3 parts of the line"),
+    ('{ line = [-5, 5], shade = [["all", "open"]] }', "shade is up to 3 parts of the line"),
+    ('{ line = [-5, 5], shade = [["every"]] }', "shade is up to 3 parts of the line"),
     ('{ line = [-5, 5], shade = [[3, "up"]] }', "shade is up to 3 parts of the line"),
     ('{ line = [-5, 5], shade = [[3, 1]] }', "shade is up to 3 parts of the line"),
     ('{ line = [-5, 5], shade = [[3, "right", "ajar"]] }', "shade is up to 3 parts of the line"),
@@ -1894,7 +2133,7 @@ def test_the_four_pictures_that_were_missing_are_accepted(tmp_path, figure):
     ('{ solid = "blob", radius = 3 }', "solid is one of: cylinder, cone, sphere, pyramid, prism"),
     ('{ solid = "cylinder", radius = 3 }', "a cylinder needs radius or diameter, and height"),
     ('{ solid = "cylinder", radius = 3, diameter = 6, height = 8 }', "give radius or diameter, not both"),
-    ('{ solid = "sphere", radius = 3, height = 8 }', "a sphere takes radius, diameter and unit only"),
+    ('{ solid = "sphere", radius = 3, height = 8 }', "a sphere takes radius, diameter, unit and cut only"),
     ('{ solid = "cone", radius = 0, height = 4 }', "radius is a number above 0"),
     ('{ solid = "cone", radius = 3.5, height = 4 }', "write radius 3.5 in quotes"),
     ('{ solid = "cone", radius = "?", height = "?" }', 'only one measurement can be "?"'),
@@ -2005,7 +2244,7 @@ def test_python_and_the_page_agree_on_how_answers_show_what_a_check_can_use_and_
     assert written == list(pack_file.WRITTEN) and kept_in == list(pack_file.KEPT_IN)
     schema = pack_file.schema()
     assert schema["show_as"] == list(pack_file.SHOW_AS) and schema["check_names"] == list(pack_file.CHECK_NAMES)
-    assert set(schema["places"]) == {"{}", "{given.NAME}", "{kept.NAME}"}
+    assert set(schema["places"]) == {"{}", "{given.NAME}", "{kept.NAME}", "{answer.N}", "{answer.a}"}
 
 
 # ---------- the key's picture, drawn from the answer ----------
@@ -2042,6 +2281,11 @@ def test_an_answer_written_on_a_label_of_the_key_is_left_for_the_page_to_mark(tm
     ("{ ten_frame = 0 }", "{ ten_frame = 7 }", "7", r"typed in by hand"),
     ('{ line_plot = [1, 2, 2], scale = [0, 4] }', '{ line_plot = [1, 2, 2, 3], scale = [0, 4] }', "3", r"key_figure has 3 added to the picture on the worksheet"),
     ('{ bond = [8, 5, "?"] }', '{ bond = [8, 5, "13"] }', "13", r"typed in by hand"),
+    # The answer with its sign or its unit is the answer still, and so is one typed among other changes.
+    ('{ table = [["angle", "A"], ["size", "?"]] }', '{ table = [["angle", "A"], ["size", "72°"]] }', "72", r"key_figure has '72°' where the picture on the worksheet has '\?', and that is the answer, typed in by hand\. Write \"\{\}°\" there"),
+    ('{ table = [["side", "a"], ["long", "?"]] }', '{ table = [["side", "a"], ["long", "13 cm"]] }', "13", r'typed in by hand\. Write "\{\} cm" there'),
+    ('{ table = [["thing", "hat"], ["cost", "?"]] }', '{ table = [["thing", "hat"], ["cost", "$13"]] }', "13", r'typed in by hand\. Write "\$\{\}" there'),
+    ('{ table = [["cups", "2", "4", "6"], ["eggs", "3", "", "?"]] }', '{ table = [["cups", "2", "4", "6"], ["eggs", "3", "6", "9"]] }', "9", r"key_figure has '9' where the picture on the worksheet has '\?', and that is the answer, typed in by hand"),
     (BARS % 0, (BARS % '"{}"').replace("top = 35", "top = 20"), "25", r'at least the tallest bar, 25.*That is with the answer, 25, drawn where it has "\{\}"'),
     ("{ ten_frame = 0 }", '{ ten_frame = "{}" }', "25", r'That is with the answer, 25, drawn where it has "\{\}"'),
 ])
@@ -2053,6 +2297,18 @@ def test_an_answer_typed_on_the_key_by_hand_or_one_that_cannot_be_drawn_is_refus
 def test_a_key_picture_that_shows_something_other_than_the_answer_is_left_to_the_checks(tmp_path):
     """Ten filled where seven were, for "how many more make ten?": the checks look at a number like that, not the pack file."""
     assert pack_file.load(write(tmp_path, drawn("{ ten_frame = 7 }", "{ ten_frame = 10 }", "3")))["problem"][0]["key_figure"] == {"ten_frame": 10}
+
+
+@pytest.mark.parametrize("figure, key_figure, answer", [
+    # A key that already has a place for the answer may hold a number equal to it somewhere else.
+    ('{ table = [["blue", "3", "", "?"], ["white", "4", "", "12"]] }', '{ table = [["blue", "3", "6", "{}"], ["white", "4", "9", "12"]] }', "9"),
+    ('{ table = [["angle", "?"], ["other", ""]] }', '{ table = [["angle", "{}°"], ["other", "72°"]] }', "72"),
+    # A number that only holds the answer's digits is another number, and words are words.
+    ('{ table = [["angle", "A"], ["size", "?"]] }', '{ table = [["angle", "A"], ["size", "172°"]] }', "72"),
+    ('{ table = [["angle", "A"], ["size", "?"]] }', '{ table = [["angle", "A"], ["size", "72 and 18"]] }', "72"),
+])
+def test_a_number_on_the_key_that_is_not_the_answer_typed_by_hand_is_left_to_the_checks(tmp_path, figure, key_figure, answer):
+    assert pack_file.load(write(tmp_path, drawn(figure, key_figure, answer)))["problem"][0]["key_figure"]
 
 
 # ---------- the answer checker, on the command line ----------
@@ -2085,8 +2341,91 @@ def test_the_answer_checker_says_look_and_fails_for_a_number_the_problem_does_no
     assert re.search(r"^  look  p2$\n^        check uses 4, 3, which the problem does not state", done.stdout, re.M), done.stdout
     assert "4 of 4 answers confirmed. 1 problem has a number nothing checked: look at it again before you build the page." in done.stdout
     # A number the problem takes as known is said to be, and then it is not doubted.
-    known = checked(write(tmp_path, body.replace("root(4).mul(root(3))", "root(known(4)).mul(root(known(3)))")))
-    assert known.returncode == 0 and "takes as known: 4, 3" in known.stdout, known.stdout
+    known = checked(write(tmp_path, body.replace("root(4).mul(root(3))", "root(known(4)).mul(root(given.area / known(4)))")))
+    assert known.returncode == 0 and "takes as known: 4" in known.stdout, known.stdout
+    # And a check that reads none of what the problem gives is asked what the given is for.
+    unread = checked(write(tmp_path, body.replace("root(4).mul(root(3))", "root(known(4)).mul(root(known(3)))")))
+    assert unread.returncode == 1 and "The problem gives area, and no check reads it." in unread.stdout, unread.stdout
+
+
+TIES = Path(__file__).resolve().parent / "fixtures" / "ties_pack.toml"
+
+
+def test_the_answer_checker_holds_the_words_the_picture_and_the_check_to_one_problem(tmp_path):
+    # An expression given once and read by the check, a ray, a point, a line and a box plot the key draws from the
+    # answer, a number given to be left out, an area in square units, and two languages that state the same numbers.
+    assert len(pack_file.load(TIES)["problem"]) == 8
+    done = checked(TIES)
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert "9 of 9 answers confirmed." in done.stdout and "look" not in done.stdout and "FAIL" not in done.stdout, done.stdout
+    text = TIES.read_text(encoding="utf-8")
+
+    def changed(old, new):
+        assert text.count(old) == 1, old
+        return checked(write(tmp_path, text.replace(old, new)))
+    # The key's ray turned the other way, its point moved, its line through another point and its box plot off by one
+    # are each refused: the key's picture has to show the answer.
+    for old, new, said in (
+            ('shade = [[3, "right", "open"]]', 'shade = [[3, "left", "open"]]', "key_figure shades x < 3, and the answer is x > 3."),
+            ('points = [[1, 3, "{}"]]', 'points = [[3, 1, "{}"]]', "key_figure plots (3, 1), and the answer is (1, 3)."),
+            ("lines = [[0, 1, 2, 5]]", "lines = [[0, 1, 2, 4]]", "key_figure draws a line through (0, 1) and (2, 4), and the answer is y = 2x + 1, which does not pass through (2, 4).")):
+        done = changed(old, new)
+        assert done.returncode == 1 and "FAIL" in done.stdout and said in done.stdout, (new, done.stdout)
+    done = changed("box_plot = [61, 70, 75, 84, 90]", "box_plot = [61, 72, 75, 84, 90]")
+    assert done.returncode == 1 and "key_figure draws a box plot of 61, 72, 75, 84, 90, and the five numbers of given.times are 61, 70, 75, 84, 90." in done.stdout, done.stdout
+    # A given nothing reads, a unit of length for an area, and a number that differs between the languages are looked at again.
+    for old, new, said in (
+            ("check = 'extra(given.blue); return F(given.shirts).mul(given.price);'", "check = 'return F(given.shirts).mul(given.price);'", "The problem gives blue, and no check reads it."),
+            ('[problem.unit]\nen = "cm²"\nes = "cm²"', '[problem.unit]\nen = "cm"\nes = "cm"', 'asks for an area, and the unit of the answer is "cm". An area is in square units: "cm²".'),
+            ("Siete corredores hicieron estos tiempos", "8 corredores hicieron estos tiempos", "The text states 8 in es and not in en.")):
+        done = changed(old, new)
+        assert done.returncode == 1 and "  look  " in done.stdout and "FAIL" not in done.stdout and said in done.stdout, (new, done.stdout)
+
+
+def test_the_command_line_runs_each_check_both_ways_and_is_the_strictest_place_a_check_runs(tmp_path):
+    # A check runs on the command line, in a page that may run code, and in a page that may not, where an interpreter
+    # runs it. The command line runs it both ways, so what passes here passes on every page with the same answer.
+    # Logarithms and a sine, random numbers from a seed, dates, a sorted list, a long count and a function that calls
+    # itself 100 deep: one answer both ways.
+    done = checked(Path(__file__).resolve().parent / "fixtures" / "everywhere_pack.toml")
+    assert done.returncode == 0 and "8 of 8 answers confirmed." in done.stdout and "look" not in done.stdout, done.stdout + done.stderr
+    for kept in ("keeps before = 512, after = 1024", "keeps first = 1, last = 6", "keeps fastest = 55", "takes as known: 86400000"):
+        assert kept in done.stdout, done.stdout
+    old = 'answer = "1 2/5"\ncheck = "return F(3, 5).add(F(4, 5));"'
+    assert GOOD.count(old) == 1
+
+    def with_check(check, name="pack.toml"):
+        path = tmp_path / name
+        path.write_text(GOOD.replace(old, 'answer = "1 2/5"\ncheck = """\n' + check + '\n"""'), encoding="utf-8")
+        return path
+    # A list the check makes is a list to the check, as it is in a page: the command line once said it was not.
+    done = checked(with_check("var parts = [F(3, 5), F(4, 5)];\nif (!(parts instanceof Array) || parts.constructor !== Array) { throw new Error('not a list'); }\nreturn parts[0].add(parts[1]);"))
+    assert done.returncode == 0 and "2 of 2 answers confirmed." in done.stdout, done.stdout + done.stderr
+    # 900,000 turns that each read Math: the names are the check's own here, so the 2 seconds are not spent reading them.
+    long = "var far = 0;\nfor (var k = 0; k < 3 * 5 * 4 * 5 * 5 * 5 * 4 * 5 * 3 * 2; k++) { far += Math.sqrt(k) > 5 ? 1 : 0; }\nreturn F(3, 5).add(F(4, 5)).add(far).sub(far);"
+    done = checked(with_check(long))
+    assert done.returncode == 0 and "2 of 2 answers confirmed." in done.stdout, done.stdout + done.stderr
+    # What the device reads and the interpreter cannot, what each reads its own way, and how far a check may go.
+    for check, said in [
+        ("class Sum { total = F(3, 5); plus(x) { return this.total.add(x); } }\nreturn new Sum().plus(F(4, 5));",
+         "It is written in JavaScript that not every place a check runs can read. The interpreter that runs a check where a page may not run code reads the JavaScript of 2019, and stops at line 1: Unexpected token."),
+        ("function seen() { return typeof this === 'undefined' ? F(3, 5) : F(4, 5); }\nreturn seen().add(F(4, 5));",
+         "It gives 7/5 where the device runs the check itself and 8/5 in the interpreter that runs a check where a page may not run code."),
+        ("var n = BigInt(3); n++;\nreturn F(n, 5).add(F(3, 5));", "which cannot raise a BigInt to a power or step one with ++"),
+        ("function fifths(n) { return n === 0 ? F(0) : fifths(n - 1).add(F(1, 5)); }\nreturn fifths(3 + 4).add(fifths(3 * 5 * 4 * 5 * 2)).sub(fifths(3 * 5 * 4 * 5 * 2));",
+         "It calls itself more than 100 deep."),
+        ("var far = F(0);\nfor (var k = 0; k < 3 * 5 * 4 * 5 * 5 * 5 * 4 * 5 * 3 * 4; k++) { far = k; }\nreturn F(3, 5).add(F(4, 5)).add(far).sub(far);",
+         "It takes more than 1,000,000 turns of its loops and calls."),
+    ]:
+        done = checked(with_check(check))
+        assert done.returncode == 1 and "FAIL  p1" in done.stdout and said in done.stdout and "1 of 2 answers confirmed." in done.stdout, done.stdout + done.stderr
+    # A check that never ends is stopped, and the pack after it is checked as if nothing had happened.
+    import subprocess
+    stuck = with_check("var n = F(3, 5).add(F(4, 5));\nwhile (true) { n = n.add(0); }", "stuck.toml")
+    fine = with_check("var days = [F(4, 5), F(3, 5)].sort(function (a, b) { return a.cmp(b); });\nreturn days[0].add(days[1]);", "fine.toml")
+    done = subprocess.run(["node", str(Path(pack_file.__file__).with_name("check_answers.mjs")), str(stuck), str(fine)], capture_output=True, text=True)
+    assert done.returncode == 1 and "It was stopped after 2 seconds: it may never end." in done.stdout, done.stdout + done.stderr
+    assert done.stdout.count("ok    example") == 2 and "1 of 2 answers confirmed." in done.stdout and "2 of 2 answers confirmed." in done.stdout, done.stdout
 
 
 LOGS = Path(__file__).resolve().parent / "fixtures" / "logs_pack.toml"
@@ -3059,7 +3398,7 @@ def test_a_kept_value_cannot_stand_where_the_keys_picture_takes_a_number(tmp_pat
     old = 'key_figure = { shape = [[0, 0], ["{given.long}", 0], ["{given.long}", "{given.wide}"], [0, "{given.wide}"]]'
     assert body.count(old) == 1
     with pytest.raises(pack_file.PackError, match=r'A value a check kept can be written in a label of the key\'s picture\. Where the picture takes a '
-                                                   r'number, write the number, or "\{\}" for the answer\.'):
+                                                   r'number, write the number, or "\{\}" for the answer: a number written there is held to the answer and to the values the check kept\.'):
         pack_file.load(write(tmp_path, body.replace(old, 'key_figure = { shape = [[0, 0], ["{kept.around}", 0], ["{given.long}", "{given.wide}"], [0, "{given.wide}"]]')))
 
 
@@ -3222,3 +3561,1825 @@ def test_the_answer_checker_confirms_checks_written_the_plain_way_with_nothing_t
         assert line in done.stdout, (line, done.stdout)
     # The only fact marked known in the whole pack is the 180 of an angle sum: the rest is stated or looked up.
     assert done.stdout.count("takes as known") == 1, done.stdout
+
+
+FORMS = Path(__file__).resolve().parent / "fixtures" / "forms_pack.toml"
+NUMBERS_ES = Path(__file__).resolve().parent / "fixtures" / "numbers_es_pack.toml"
+NUMBERS_AR = Path(__file__).resolve().parent / "fixtures" / "numbers_ar_pack.toml"
+
+
+def test_the_answer_checker_confirms_answers_stated_the_way_the_key_is_to_print_them(tmp_path):
+    # A fraction not in lowest terms built as written, the zero a rounded number ends in, commas at the thousands,
+    # whole dollars, a fraction of a cent, euros, cents, a degree sign, two lists, a unit by count, line breaks and
+    # a long decimal: each is confirmed as stated, and what a gap gives is named the same way.
+    assert len(pack_file.load(FORMS)["problem"]) == 14
+    done = checked(FORMS)
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert "15 of 15 answers confirmed." in done.stdout and "look" not in done.stdout and "FAIL" not in done.stdout, done.stdout
+    for line in ("  ok    twelfths   (the gap gives 3/12)", "  ok    tenths", "  ok    rounded   (the gap gives 3.9)", "  ok    savings",
+                 "  ok    bills   (the gap gives $30)", "  ok    ounce", "  ok    euros", "  ok    coins", "  ok    angle\n        takes as known: 180",
+                 "  ok    lunch", "  ok    halves", "  ok    boat   (the gap gives 144)", "  ok    plans", "  ok    tiny"):
+        assert line in done.stdout, (line, done.stdout)
+    # The writing is checked: the same fraction in lowest terms is not the answer to "with denominator 12".
+    text = FORMS.read_text(encoding="utf-8")
+    done = checked(write(tmp_path, text.replace('answer = "9/12"', 'answer = "3/4"')))
+    assert done.returncode == 1 and "FAIL  twelfths   (the gap gives 3/12)\n        The pack states 3/4 but check gives 9/12." in done.stdout, done.stdout
+    # And a check that gives a plain number says nothing of how the stated fraction is written.
+    done = checked(write(tmp_path, text.replace("return Fraction(3, 4).over(given.bottom);", "return F(3, 4).mul(given.bottom).div(given.bottom);")))
+    assert done.returncode == 1, done.stdout
+    assert "The pack states 9/12, which is not in lowest terms, and check gives the number 3/4: a number says nothing of how it is written." in done.stdout, done.stdout
+    assert "Fraction(3, 4).over(12)" in done.stdout, done.stdout
+
+
+def test_the_answer_checker_reads_a_pack_whose_language_writes_its_numbers_another_way(tmp_path):
+    # A decimal comma with a point at the thousands, and a language with its own digits: answer and given are
+    # written the language's way, its text is read that way, and every answer is confirmed.
+    for path, lines in ((NUMBERS_ES, ("  ok    pasos   (the gap gives 2,505)", "  ok    precio\n        keeps total = 3.75", "  ok    mitades", "  ok    recta")),
+                        (NUMBERS_AR, ("  ok    seats   (the gap gives 7)", "  ok    apples", "  ok    half   (the gap gives 30)", "  ok    pupils"))):
+        assert len(pack_file.load(path)["problem"]) == 4
+        done = checked(path)
+        assert done.returncode == 0, done.stdout + done.stderr
+        assert "5 of 5 answers confirmed." in done.stdout and "look" not in done.stdout and "FAIL" not in done.stdout, done.stdout
+        for line in lines:
+            assert line in done.stdout, (line, done.stdout)
+    # Without the table the same answers are not what the checks give, 12.500 is twelve and a half, and the pack
+    # is told how to say that its language writes them so.
+    text = NUMBERS_ES.read_text(encoding="utf-8")
+    done = checked(write(tmp_path, text.replace('[numbers.es]\ndecimal = ","\n', "")))
+    how = "If that is how the pack's language writes its numbers, the pack says so and they are read that way: [numbers.es] with decimal = \",\"."
+    assert done.returncode == 1 and "The pack states 12.500 but check gives 12,500. " + how in done.stdout, done.stdout
+    assert ("Cannot make a number from 2,5. A check writes a decimal with a point, whatever the pack's language: F(\"2.5\"). "
+            "The problem's given writes it so. " + how) in done.stdout, done.stdout
+    # A wrong answer is still caught, read the language's way.
+    done = checked(write(tmp_path, text.replace('answer = "12.500"', 'answer = "12.505"')))
+    assert done.returncode == 1 and "FAIL  pasos   (the gap gives 2,505)\n        The pack states 12,505 but check gives 12,500." in done.stdout, done.stdout
+    arabic = NUMBERS_AR.read_text(encoding="utf-8")
+    done = checked(write(tmp_path, arabic.replace('answer = "١٢"', 'answer = "١٣"')))
+    assert done.returncode == 1 and "FAIL  seats   (the gap gives 7)\n        The pack states 13 but check gives 12." in done.stdout, done.stdout
+
+
+UNIT = GOOD + "[problem.unit]\n"
+
+
+@pytest.mark.parametrize("unit", [
+    'en = "miles"\nes = "millas"\n',
+    'en = { one = "mile", other = "miles" }\nes = { one = "milla", other = "millas" }\n',
+    'en = { one = "mile", other = "miles", fraction = "of a mile" }\nes = "millas"\n',
+    'en = { zero = "miles", one = "mile", two = "miles", few = "miles", many = "miles", other = "miles" }\nes = "millas"\n',
+])
+def test_a_unit_is_a_word_in_each_language_or_a_word_for_each_count(tmp_path, unit):
+    assert pack_file.load(write(tmp_path, UNIT + unit))["problem"][0]["unit"]["es"]
+
+
+@pytest.mark.parametrize("unit, message", [
+    ('en = { one = "mile" }\nes = "millas"\n', r'Problem p1: the unit in en needs other, the word for a count none of its other words is for: \{ one = "hour", other = "hours" \}\.'),
+    ('en = { one = "mile", lots = "miles", other = "miles" }\nes = "millas"\n', r"Problem p1: the unit in en has lots\. A unit's words go by zero, one, two, few, many, other or fraction\."),
+    ('en = { one = "mile", other = 2 }\nes = "millas"\n', r'Problem p1: unit gives the unit in each language, as en = "miles", or with a word for one and a word for any other count'),
+    ('en = { }\nes = "millas"\n', r"Problem p1: unit gives the unit in each language"),
+    ('en = ["mile", "miles"]\nes = "millas"\n', r"Problem p1: unit gives the unit in each language"),
+    ('en = { one = "mile", other = " " }\nes = "millas"\n', r"Problem p1: unit gives the unit in each language"),
+])
+def test_a_unit_by_count_that_cannot_be_used_is_refused_with_a_reason(tmp_path, unit, message):
+    with pytest.raises(pack_file.PackError, match=message):
+        pack_file.load(write(tmp_path, UNIT + unit))
+
+
+@pytest.mark.parametrize("table", [
+    '[numbers.es]\ndecimal = ","\n',
+    '[numbers.es]\ndecimal = ","\nthousands = " "\n',
+    '[numbers.es]\ndecimal = ","\nthousands = ""\n',
+    '[numbers.en]\nthousands = "\'"\n',
+    '[numbers.es]\ndecimal = "٫"\nthousands = "٬"\ndigits = "٠١٢٣٤٥٦٧٨٩"\n',
+    '[numbers.es]\ndigits = "०१२३४५६७८९"\n',
+])
+def test_a_pack_says_how_a_language_writes_its_numbers(tmp_path, table):
+    assert pack_file.load(write(tmp_path, GOOD.replace("\n[example]", "\n" + table + "\n[example]", 1)))["numbers"]
+
+
+@pytest.mark.parametrize("table, message", [
+    ('numbers = ","\n', r'numbers is a table per language of how it writes a number, where that is not 1,234\.5: \[numbers\.es\] with decimal = ","\.'),
+    ('[numbers.fr]\ndecimal = ","\n', r"\[numbers\.fr\] is for a language this pack is not in\. langs is en, es\."),
+    ('[numbers]\nes = ","\n', r'\[numbers\.es\] says how the language writes a number: decimal = ",", thousands = "\." and, where its digits are not 0 to 9, digits = "٠١٢٣٤٥٦٧٨٩"\.'),
+    ('[numbers.es]\ncomma = true\n', r"\[numbers\.es\] has comma\. It takes decimal, thousands and digits\."),
+    ('[numbers.es]\ndecimal = ";"\n', r'\[numbers\.es\] decimal is the mark before the decimal places: "\.", "," or "٫"\.'),
+    ('[numbers.es]\ndecimal = ","\nthousands = "x"\n', r"\[numbers\.es\] thousands is the mark at the thousands"),
+    ('[numbers.es]\ndecimal = ","\nthousands = ","\n', r"\[numbers\.es\] uses ',' for the decimal mark and for the thousands\. Give thousands another mark, or \"\" for none\."),
+    ('[numbers.es]\nthousands = "."\n', r"\[numbers\.es\] uses '\.' for the decimal mark and for the thousands"),
+    ('[numbers.es]\ndigits = "٠١٢٣٤٥٦٧٨"\n', r"\[numbers\.es\] digits is the language's ten digits in order, from zero to nine"),
+    ('[numbers.es]\ndigits = "١٠٢٣٤٥٦٧٨٩"\n', r"\[numbers\.es\] digits is the language's ten digits in order"),
+    ('[numbers.es]\ndigits = "abcdefghij"\n', r"\[numbers\.es\] digits is the language's ten digits in order"),
+    ('[numbers.es]\ndigits = 10\n', r"\[numbers\.es\] digits is the language's ten digits in order"),
+])
+def test_a_way_of_writing_numbers_that_cannot_be_read_is_refused_with_a_reason(tmp_path, table, message):
+    with pytest.raises(pack_file.PackError, match=message):
+        pack_file.load(write(tmp_path, GOOD.replace("\n[example]", "\n" + table + "\n[example]", 1)))
+
+
+def test_a_pack_says_which_way_a_language_is_written_when_the_kit_does_not_know(tmp_path):
+    assert pack_file.load(write(tmp_path, HAITIAN.replace('[words.ht]\n', '[words.ht]\ndirection = "ltr"\n')))["words"]["ht"]["direction"] == "ltr"
+    assert pack_file.load(write(tmp_path, HAITIAN.replace('[words.ht]\n', '[words.ht]\ndirection = "rtl"\n')))["words"]["ht"]["direction"] == "rtl"
+    with pytest.raises(pack_file.PackError, match=r'\[words\.ht\] direction is "rtl" for a language written from right to left, or "ltr"\.'):
+        pack_file.load(write(tmp_path, HAITIAN.replace('[words.ht]\n', '[words.ht]\ndirection = "right"\n')))
+    # The Arabic fixture says nothing of it: the kit knows which way Arabic runs.
+    assert "direction" not in pack_file.load(NUMBERS_AR)["words"]["ar"]
+
+
+def test_a_label_written_as_math_is_measured_as_it_is_drawn(tmp_path):
+    shape = '[problem.figure]\nshape = [[0, 0], [5, 0], [5, 3], [0, 3]]\nsides = ["{}", "x + 2", "", ""]\n'
+    # x^{2} + 5x + 6 is 14 characters typed and 11 drawn, and \\sqrt{3}/2 is 10 typed and 4 drawn.
+    for label in ("x^{2} + 5x + 6", "\\\\sqrt{3}/2 cm", "\\\\frac{1}{2} \\\\pi r^{2}", "\\\\(x^{2}\\\\) cm"):
+        assert pack_file.load(write(tmp_path, GOOD + shape.replace("{}", label)))["problem"][0]["figure"]["sides"][0]
+    for label in ("x^{2} + 5x + 600", "thirteen long", "\\\\sqrt{3}/2 of a mile"):
+        with pytest.raises(pack_file.PackError, match=r'is a label of at most 12 characters, such as "6 cm" or "\?"\.'):
+            pack_file.load(write(tmp_path, GOOD + shape.replace("{}", label)))
+
+
+# ---------- more than one answer to a problem ----------
+
+SEVERAL = Path(__file__).resolve().parent / "fixtures" / "several_pack.toml"
+SEVERAL_ES = Path(__file__).resolve().parent / "fixtures" / "several_es_pack.toml"
+ONE = only_english(GOOD)
+
+
+def answering(lines, body=GOOD, answer='answer = "1 2/5"\n'):
+    """GOOD with more lines under its problem's answer, or with that answer written another way."""
+    assert body.count('answer = "1 2/5"\n') == 1
+    return body.replace('answer = "1 2/5"\n', answer + lines)
+
+
+def test_the_answer_checker_confirms_a_pack_whose_problems_have_more_than_one_answer(tmp_path):
+    # Two worked examples, the first solved two ways. Choices with a letter each, and a problem that takes every
+    # choice that fits. Two known mistakes on one problem. An answer with an explanation to read, one that varies,
+    # one that is about right, a problem in three parts and a list answer printed thing by thing.
+    pack = pack_file.load(SEVERAL)
+    assert len(pack["example"]) == 2 and len(pack["example"][0]["method"]) == 2 and len(pack["problem"]) == 7
+    done = checked(SEVERAL)
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert "10 of 10 answers confirmed. 1 open problem has no answer to check" in done.stdout and "FAIL" not in done.stdout, done.stdout
+    for line in ("  ok    example\n        keeps tens = 150, ones = 60, double = 30, half = 7", "  ok    example2", "  ok    greatest   (the gap gives 5/12; 7/10)",
+                 "  ok    multiples   (the gap gives 18, 26, 42, 54, 64)", "  ok    seats   (the gap gives 13)", "  ok    between", "  ok    cans   (the gap gives 700)",
+                 "  ok    garden.a   (the gap gives 13)", "  ok    garden.b\n        keeps area = 40", "  open  garden.c", "  ok    split   (the gap gives 12, 12)"):
+        assert line in done.stdout, (line, done.stdout)
+    text = SEVERAL.read_text(encoding="utf-8")
+    # One part that is wrong fails alone.
+    done = checked(write(tmp_path, text.replace('answer = "40"', 'answer = "41"')))
+    assert done.returncode == 1 and "FAIL  garden.b\n        The pack states 41 but check gives 40." in done.stdout and "  ok    garden.a" in done.stdout, done.stdout
+    # A choice that is not the answer, an answer further off than within allows, and a wrong answer the check takes.
+    done = checked(write(tmp_path, text.replace('choices = ["5/12", "3/4", "7/10", "2/3"]', 'choices = ["5/12", "4/5", "7/10", "2/3"]')))
+    assert done.returncode == 1 and "None of the choices is the answer, 3/4." in done.stdout, done.stdout
+    done = checked(write(tmp_path, text.replace('within = "50"', 'within = "10"')))
+    assert done.returncode == 1 and "The pack states about 900, and takes 890 to 910, but check gives 885." in done.stdout, done.stdout
+    done = checked(write(tmp_path, text.replace('wrong = ["2/5", "3/5", "7/10", "1/5"]', 'wrong = ["2/5", "9/20", "7/10", "1/5"]')))
+    assert done.returncode == 1 and "check takes 9/20, which the pack lists as wrong. It has to refuse every answer that is not right." in done.stdout, done.stdout
+    # Two mistakes that lead to one answer could not be told apart on the key.
+    done = checked(write(tmp_path, text.replace("function (f) { return Number(f.n); }", "function (f) { return Number(f.d) * 2; }")))
+    assert done.returncode == 1 and "trap 1 and trap 2 both give 5/12, so the key could not tell the two mistakes apart." in done.stdout, done.stdout
+
+
+def test_the_answer_checker_confirms_answers_that_are_words_in_each_language_of_the_pack(tmp_path):
+    # A day of the week, even or odd and yes or no: stated in English and in Spanish, and worked out in each.
+    assert len(pack_file.load(SEVERAL_ES)["problem"]) == 4
+    done = checked(SEVERAL_ES)
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert "5 of 5 answers confirmed." in done.stdout and "FAIL" not in done.stdout, done.stdout
+    for line in ("  ok    example\n        takes as known: 7", "  ok    day   (the gap gives Thursday / jueves)\n        keeps left = 4", "  ok    parity", "  ok    greater",
+                 "  ok    pencils   (the gap gives 15)"):
+        assert line in done.stdout, (line, done.stdout)
+    text = SEVERAL_ES.read_text(encoding="utf-8")
+    done = checked(write(tmp_path, text.replace('answer = { en = "Friday", es = "viernes" }', 'answer = { en = "Friday", es = "jueves" }')))
+    assert done.returncode == 1 and "In es: The pack states jueves but check gives viernes." in done.stdout, done.stdout
+    done = checked(write(tmp_path, text.replace('es = ["par", "impar"]', 'es = ["impar", "par"]')))
+    assert done.returncode == 1 and "The answer is choice B in en and A in es. Give the choices in the same order in each language" in done.stdout, done.stdout
+
+
+TRAPS = ('[[problem.trap]]\ngives = "return F(3 + 4, 5 + 5);"\nmistake = { en = "adds the bottoms too", es = "suma también los denominadores" }\n'
+         '[[problem.trap]]\ngives = "return F(3 * 4, 5 * 5);"\nmistake = { en = "multiplies", es = "multiplica" }\n')
+
+
+def test_each_known_mistake_of_a_problem_has_a_table_of_its_own(tmp_path):
+    traps = pack_file.load(write(tmp_path, GOOD + TRAPS))["problem"][0]["trap"]
+    assert [trap["gives"] for trap in traps] == ["return F(3 + 4, 5 + 5);", "return F(3 * 4, 5 * 5);"]
+    assert traps[1]["mistake"] == {"en": "multiplies", "es": "multiplica"}
+    # A pack aimed at a gap counts a problem with trap tables as one that catches it.
+    body = pack_of(("practice", "direct", TRAP), ("stretch", "missing", None), ("challenge", "always", None))
+    assert body.count("[[problem]]") == 3
+    tables = '[[problem.trap]]\ngives = "return F(3 + 4, 5 + 5);"\nmistake = { en = "adds the bottoms too" }\n'
+    assert pack_file.load(write(tmp_path, body + tables))
+
+
+@pytest.mark.parametrize("old, new, message", [
+    ('gives = "return F(3 * 4, 5 * 5);"\n', '', r"Problem p1, trap 2 has no gives: the code that works out what this mistake leads to"),
+    (', es = "multiplica"', '', r"Problem p1, trap 2 needs mistake in es: a few words that say what the mistake is"),
+    ('mistake = { en = "multiplies"', 'why = "x"\nmistake = { en = "multiplies"', r"Problem p1, trap 2.*why"),
+    ('"multiplies"', '"' + "multiplies " * 12 + '"', r"Problem p1, trap 2: mistake in en is a few words, at most 120 characters\."),
+    ('gives = "return F(3 * 4, 5 * 5);"', 'gives = 12', r"Problem p1, trap 2 has no gives"),
+])
+def test_a_table_for_a_known_mistake_that_is_not_whole_is_refused_with_a_reason(tmp_path, old, new, message):
+    assert TRAPS.count(old) == 1
+    with pytest.raises(pack_file.PackError, match=message):
+        pack_file.load(write(tmp_path, GOOD + TRAPS.replace(old, new)))
+
+
+def test_a_problem_has_at_most_four_known_mistakes_and_a_trap_is_code_or_tables(tmp_path):
+    with pytest.raises(pack_file.PackError, match=r"For several known mistakes it is one to four \[\[problem\.trap\]\] tables, each with gives"):
+        pack_file.load(write(tmp_path, GOOD + TRAPS * 3))
+    with pytest.raises(pack_file.PackError, match=r"Problem p1: trap is code that works out the answer the gap gives"):
+        pack_file.load(write(tmp_path, answering("trap = 7\n")))
+
+
+def test_a_sheet_with_a_grid_can_give_answers_to_choose_from(tmp_path):
+    assert pack_file.load(write(tmp_path, answering('choices = ["1 2/5", "7/10", "2/5"]\n')))["problem"][0]["choices"] == ["1 2/5", "7/10", "2/5"]
+    assert pack_file.load(write(tmp_path, answering('choices = [1, 2, 3]\n')))["problem"][0]["choices"] == ["1", "2", "3"]   # a whole number is read as it is written
+    words = answering('choices = { en = ["even", "odd"], es = ["par", "impar"] }\n', answer='answer = { en = "odd", es = "impar" }\n')
+    assert pack_file.load(write(tmp_path, words))["problem"][0]["choices"]["es"] == ["par", "impar"]
+
+
+@pytest.mark.parametrize("lines, answer, message", [
+    ('choices = ["1 2/5"]\n', None, r"Problem p1: choices is two to six answers to choose from, each in quotes or a whole number"),
+    ('choices = ["a", "b", "c", "d", "e", "f", "g"]\n', None, r"Problem p1: choices is two to six answers to choose from"),
+    ('choices = "1 2/5"\n', None, r"Problem p1: choices is two to six answers to choose from"),
+    ('choices = ["1 2/5", "7/10", "1 2/5"]\n', None, r"Problem p1: two of its choices are the same\. Each choice is a different answer\."),
+    ('choices = ["1 2/5", "7/10"]\nwithin = "1"\n', None, r"Problem p1: choices are answers of which one is right, so they do not go with varies or within\."),
+    ('choices = [1.5, 2]\n', None, r'Problem p1: write the choice 1\.5 in quotes, "1\.5", so it is read exactly\.'),
+    ('choices = { en = ["even", "odd"], es = ["par", "impar"] }\n', None, r"Choices in each language go with an answer in each language"),
+    ('choices = { en = ["even", "odd"] }\n', 'answer = { en = "odd", es = "impar" }\n', r"there is a list for each of the pack's languages"),
+    ('choices = { en = ["even", "odd"], es = ["par", "impar", "otro"] }\n', 'answer = { en = "odd", es = "impar" }\n',
+     r"Problem p1: its choices are the same number of answers in each language, in the same order, so that one letter is the answer in both\."),
+])
+def test_choices_that_are_not_a_few_different_answers_are_refused_with_a_reason(tmp_path, lines, answer, message):
+    with pytest.raises(pack_file.PackError, match=message):
+        pack_file.load(write(tmp_path, answering(lines, answer=answer or 'answer = "1 2/5"\n')))
+
+
+def test_an_open_problem_takes_no_choices_and_nothing_else_that_goes_with_an_answer(tmp_path):
+    with pytest.raises(pack_file.PackError, match=r"Problem p2 is open, so it has no answer to choose: take out choices\."):
+        pack_file.load(write(tmp_path, GOOD + OPEN.replace("open = true\n", 'open = true\nchoices = ["yes", "no"]\n')))
+    for lines in ('varies = true\n', 'wrong = ["1/2"]\n', 'within = "1"\n'):
+        with pytest.raises(pack_file.PackError, match=rf"Problem p2 is open, so it has no answer for a program to work out: take out {lines.split(' ')[0]}\."):
+            pack_file.load(write(tmp_path, GOOD + OPEN.replace("open = true\n", "open = true\n" + lines)))
+
+
+def test_an_answer_that_is_a_word_is_given_in_each_language(tmp_path):
+    pack = pack_file.load(write(tmp_path, answering("", answer='answer = { en = "odd", es = "impar" }\n')))
+    assert pack["problem"][0]["answer"] == {"en": "odd", "es": "impar"}
+    assert pack_file.load(write(tmp_path, answering('show_as = "text"\n', answer='answer = { en = "odd", es = "impar" }\n')))
+
+
+@pytest.mark.parametrize("answer, lines, message", [
+    ('answer = { en = "odd" }\n', '', r'Problem p1: an answer given in each language has one for each of the pack\'s languages, as answer = \{ en = "Friday", es = "viernes" \}\. '
+                                      r'Its check is handed language, the one being checked'),
+    ('answer = { en = "odd", es = "impar", fr = "impair" }\n', '', r"an answer given in each language has one for each of the pack's languages"),
+    ('answer = { en = "7", es = "7" }\n', '', r"Problem p1: its answer is a number in each language\. A number is stated once, and \[numbers\.<code>\] says how a language writes its numbers"),
+    ('answer = { en = "odd", es = "impar" }\n', 'show_as = "math"\n', r'Problem p1: an answer given in each language is words, so it is shown as text: take out show_as'),
+    ('answer = { en = "odd", es = "impar" }\n', 'within = "1"\n', r"Problem p1: within goes with an answer that is a number, and an answer in each language is words\."),
+    ('answer = { en = "odd", es = "impar" }\n', 'varies = true\nwrong = ["even"]\n', r"Problem p1: where answers vary, the answer is one example, stated once and not in each language\."),
+    ('answer = 1.4\n', '', r'Problem p1: write the answer in quotes, "1\.4", so it is read exactly\.'),
+    ('answer = ["odd"]\n', '', r'Problem p1: answer is what the key prints, in quotes or a whole number: answer = "3/4"\. Words can be given in each language'),
+])
+def test_an_answer_in_each_language_that_is_not_words_in_every_one_is_refused_with_a_reason(tmp_path, answer, lines, message):
+    with pytest.raises(pack_file.PackError, match=message):
+        pack_file.load(write(tmp_path, answering(lines, answer=answer)))
+
+
+STARTS = (GOOD.replace('en = "Maya ran 3/5 of a mile and then 4/5 of a mile."', 'en = "On {given.start} Maya ran 3/5 of a mile and then 4/5 of a mile."')
+          .replace('es = "Maya corrió 3/5 de milla y luego 4/5."', 'es = "El {given.start} Maya corrió 3/5 de milla y luego 4/5."')
+          + '[problem.given]\nstart = { en = "Monday", es = "lunes" }\n')
+
+
+def test_a_word_that_differs_by_language_is_given_in_each(tmp_path):
+    assert pack_file.load(write(tmp_path, STARTS))["problem"][0]["given"]["start"] == {"en": "Monday", "es": "lunes"}
+
+
+@pytest.mark.parametrize("old, new, message", [
+    ('start = { en = "Monday", es = "lunes" }', 'start = { en = "Monday" }',
+     r'Problem p1: a given that differs by language is a word in each of the pack\'s languages and no other, as start = \{ en = "Monday", es = "lunes" \}\.'),
+    ('start = { en = "Monday", es = "lunes" }', 'start = { en = "Monday", es = "lunes", fr = "lundi" }', r"a given that differs by language is a word in each of the pack's languages and no other"),
+    ('start = { en = "Monday", es = "lunes" }', 'start = { en = "Monday", es = 2 }', r"a given that differs by language is a word in each of the pack's languages"),
+    ('start = { en = "Monday", es = "lunes" }', 'start = { en = "2.5", es = "2,5" }',
+     r"Problem p1: its given start is a number in each language\. A number is given once: \[numbers\.<code>\] says how a language writes it"),
+    ('start = { en = "Monday", es = "lunes" }', 'start = { en = "Monday", es = "" }', r"Problem p1: given is the numbers the problem gives"),
+    ('es = "El {given.start} Maya corrió', 'es = "Maya corrió', r"Problem p1: its given start is not printed in its text in es, nor in its picture\."),
+    ('[problem.given]', '[problem.figure]\nshape = [[0, 0], [5, 0], [5, 3], [0, 3]]\nsides = ["{given.start}", "", "", ""]\n[problem.given]',
+     r"its figure writes \{given\.start\}, a word given in each language\. A picture is the same in every language"),
+])
+def test_a_given_in_each_language_that_is_not_a_word_in_every_one_is_refused_with_a_reason(tmp_path, old, new, message):
+    assert STARTS.count(old) == 1, old
+    with pytest.raises(pack_file.PackError, match=message):
+        pack_file.load(write(tmp_path, STARTS.replace(old, new)))
+
+
+def test_a_unit_is_given_in_every_language_of_the_pack_or_in_none(tmp_path):
+    with pytest.raises(pack_file.PackError, match=r"Problem p1: its unit is given in en and not in es, so the answer would print with its unit in one language and "
+                                                  r"without it in the other\. Give the unit in each of the pack's languages\."):
+        pack_file.load(write(tmp_path, GOOD + '[problem.unit]\nen = "miles"\n'))
+    assert pack_file.load(write(tmp_path, GOOD + '[problem.unit]\nen = "miles"\nes = "millas"\n'))
+
+
+def test_a_problem_whose_answers_vary_gives_one_and_lists_some_that_are_wrong(tmp_path):
+    problem = pack_file.load(write(tmp_path, answering('varies = true\nwrong = ["1/2", 3]\n')))["problem"][0]
+    assert problem["varies"] is True and problem["wrong"] == ["1/2", "3"]   # a whole number is read as it is written
+
+
+@pytest.mark.parametrize("lines, message", [
+    ('varies = "yes"\n', r"Problem p1: varies is true where the problem has many right answers, and is left out otherwise\."),
+    ('varies = true\n', r'Problem p1: where answers vary \(varies = true\), answer is one right answer, for example, and wrong lists one to six answers that are not right'),
+    ('varies = true\nwrong = []\n', r"wrong lists one to six answers that are not right"),
+    ('varies = true\nwrong = ["1", "2", "3", "4", "5", "6", "7"]\n', r"wrong lists one to six answers that are not right"),
+    ('varies = true\nwrong = [1.5]\n', r"wrong lists one to six answers that are not right, each in quotes or a whole number"),
+    ('wrong = ["1/2"]\n', r"Problem p1: wrong lists answers that are not right for a problem whose answers vary \(varies = true\)\."),
+    ('varies = true\nwrong = ["1/2"]\nwithin = "1"\n', r"Problem p1: within is for one answer that is about right, and varies for many right answers\. Use one\."),
+])
+def test_answers_that_vary_without_a_wrong_answer_to_refuse_are_refused_with_a_reason(tmp_path, lines, message):
+    with pytest.raises(pack_file.PackError, match=message):
+        pack_file.load(write(tmp_path, answering(lines)))
+
+
+def test_an_answer_that_is_about_right_says_how_far_off_it_may_be(tmp_path):
+    assert pack_file.load(write(tmp_path, answering('within = "0.5"\n')))["problem"][0]["within"] == "0.5"
+    each = answering('within = ["0.5", "5"]\n').replace('answer = "1 2/5"', 'answer = "3.5, 50"')
+    assert pack_file.load(write(tmp_path, each))["problem"][0]["within"] == ["0.5", "5"]
+
+
+@pytest.mark.parametrize("lines, message", [
+    ('within = 0.5\n', r'Problem p1: within is how far from the stated answer an answer may be and still be taken, a number above 0 in quotes: within = "0\.5"\.'),
+    ('within = "0"\n', r"Problem p1: within is how far from the stated answer an answer may be"),
+    ('within = "-1"\n', r"Problem p1: within is how far from the stated answer an answer may be"),
+    ('within = "near"\n', r"Problem p1: within is how far from the stated answer an answer may be"),
+    ('within = []\n', r"Problem p1: within is how far from the stated answer an answer may be"),
+    ('show_as = "text"\nwithin = "1"\n', r"Problem p1: within goes with an answer that is a number, and this one is shown as text\."),
+    ('within = ["1", "2"]\n', r"Problem p1: within has 2 numbers and the answer states 1\. Give one for all, or one for each\."),
+])
+def test_a_distance_that_is_not_a_number_above_zero_is_refused_with_a_reason(tmp_path, lines, message):
+    with pytest.raises(pack_file.PackError, match=message):
+        pack_file.load(write(tmp_path, answering(lines)))
+
+
+PARTS = ONE[:ONE.index("[[problem]]")] + '''[[problem]]
+id = "garden"
+level = "practice"
+form = "direct"
+[problem.given]
+long = 8
+wide = 5
+[problem.text]
+en = "A garden is {given.long} m long and {given.wide} m wide."
+[[problem.part]]
+answer = "26"
+check = "return 2 * (given.long + given.wide);"
+trap = "return given.long + given.wide;"
+[problem.part.text]
+en = "How long is its fence?"
+[[problem.part]]
+answer = "40"
+check = "return given.long * given.wide;"
+[problem.part.text]
+en = "What is its area?"
+[[problem.part]]
+open = true
+[problem.part.text]
+en = "Which is more? Explain."
+[problem.part.look_for]
+en = ["Says they measure different things."]
+[problem.hints]
+en = ["A.", "B.", "C."]
+[problem.solution]
+en = ["The fence is {answer.a} m.", "The area is {answer.b} square metres."]
+[problem.work]
+en = "Label each part."
+'''
+
+
+def test_a_problem_can_ask_its_question_in_parts_each_with_an_answer_of_its_own(tmp_path):
+    problem = pack_file.load(write(tmp_path, PARTS))["problem"][0]
+    assert [part.get("answer") for part in problem["part"]] == ["26", "40", None]
+    assert "answer" not in problem and problem["part"][0]["trap"] == "return given.long + given.wide;"
+    # The key's picture can hold the answer of a part, as a number where the picture wants one.
+    table = PARTS.replace('form = "direct"\n', 'form = "direct"\nkey_figure = { table = [["fence", "{answer.a}"], ["area", "{answer.b}"]] }\n')
+    assert pack_file.load(write(tmp_path, table))["problem"][0]["key_figure"]["table"][1] == ["area", "{answer.b}"]
+    assert pack_file._answers_for(problem) == {"a": "26", "b": "40"}
+    assert pack_file._answer_in({"table": [["fence", "{answer.a}"], ["area", "{answer.b}"]]}, None, {"a": "26", "b": "40"}) == {"table": [["fence", 26], ["area", 40]]}
+
+
+@pytest.mark.parametrize("old, new, message", [
+    ('form = "direct"\n', 'form = "direct"\nopen = true\n',
+     r"Problem garden is open and has parts\. Leave open out of the problem, and say open = true in each part that has no answer for a program to work out\."),
+    ('form = "direct"\n', 'form = "direct"\nanswer = "26"\ncheck = "return 26;"\n',
+     r"Problem garden has parts, and each part has an answer and a check of its own: move answer, check into the parts, as \[\[problem\.part\]\] tables\."),
+    ('[problem.part.text]\nen = "What is its area?"\n', '', r"Problem garden, part \(b\) has no text in en: what this part asks\."),
+    ('open = true\n', 'open = true\nanswer = "5"\n', r"Problem garden, part \(c\) is open, so it has no answer for a program to work out: take out answer\. The key prints its look_for lines instead\."),
+    ('answer = "40"\ncheck = "return given.long * given.wide;"\n', 'answer = "40"\n',
+     r"Problem garden, part \(b\) has no check\. A part with no answer for a program to work out says open = true\."),
+    ('answer = "40"\n', 'answer = "40"\nshow_as = "sum"\n', r"Problem garden, part \(b\) has show_as 'sum'\. Use one of: "),
+    ('answer = "40"\n', 'answer = "40"\nhints = "x"\n', r"Problem garden, part \(b\).*hints"),
+    ('[problem.part.look_for]\nen = ["Says they measure different things."]\n', '', r"Problem garden, part \(c\).*look_for"),
+    ('"The area is {answer.b} square metres."', '"The area is 40 square metres."',
+     r"Problem garden: the solution in en states the answer of each part, and it does not state that of \(b\)\. Write \{answer\.b\} where the answer of part \(b\) goes"),
+    ('"The area is {answer.b} square metres."', '"The area is {answer.b}, so {}."',
+     r"Problem garden: its solution in en has \{\}, the one answer of a problem, and this one has an answer for each part\. Write \{answer\.a\} for part \(a\), and so on\."),
+    ('en = ["A.", "B.", "C."]', 'en = ["A.", "Is it {answer.a}?", "C."]',
+     r"Problem garden: its hints writes \{answer\.a\}\. An answer is printed on the key only: in the steps of the solution and in key_figure\."),
+    ('"The fence is {answer.a} m."', '"The fence is {answer.a} m, not {answer.d}."', r"writes \{answer\.d\}, the answer of part \(d\), and it has no part \(d\) with an answer\."),
+    ('"The fence is {answer.a} m."', '"The fence is {answer.a} m, and {answer.c}."', r"writes \{answer\.c\}, the answer of part \(c\), and it has no part \(c\) with an answer\."),
+    ('"The fence is {answer.a} m."', '"The fence is {answer.a} m, or {answer.1}."', r"writes \{answer\.1\}, and this problem has an answer for each part: write \{answer\.a\} for part \(a\), and so on\."),
+    ('form = "direct"\n', 'form = "direct"\nkey_figure = { table = [["fence", "{}"]] }\n',
+     r"Problem garden, key_figure: \{\} is the one answer of a problem, and this one has an answer for each part\. Write \{answer\.a\} where the answer of part \(a\) goes"),
+    ('id = "garden"', 'id = "garden.1"', r'Problem 1: id is a short name in quotes with no point in it, such as "p1"\. A point sets off the letter of a part: p1\.a\.'),
+])
+def test_parts_that_are_not_each_whole_are_refused_with_a_reason(tmp_path, old, new, message):
+    assert PARTS.count(old) == 1, old
+    with pytest.raises(pack_file.PackError, match=message):
+        pack_file.load(write(tmp_path, PARTS.replace(old, new)))
+
+
+def test_a_problem_has_two_to_eight_parts_and_a_young_sheet_has_none(tmp_path):
+    one = PARTS[:PARTS.index('[[problem.part]]\nanswer = "40"')] + PARTS[PARTS.index("[problem.hints]"):]
+    with pytest.raises(pack_file.PackError, match=r"Problem garden: part is two to eight \[\[problem\.part\]\] tables, lettered \(a\), \(b\), \(c\) in the order they are given\."):
+        pack_file.load(write(tmp_path, one))
+    part = '[[problem.part]]\nanswer = "1"\ncheck = "return 1;"\n[problem.part.text]\nen = "How many?"\n'
+    with pytest.raises(pack_file.PackError, match=r"a young sheet asks one thing at a time\. Give each part as an activity of its own\."):
+        pack_file.load(write(tmp_path, YOUNG + part * 2))
+    # Every part open: the key prints what to look for in each, and there is no solution to end on an answer.
+    opened = PARTS.replace('answer = "26"\ncheck = "return 2 * (given.long + given.wide);"\ntrap = "return given.long + given.wide;"\n',
+                           'open = true\nlook_for = { en = ["Adds all four sides."] }\n')
+    opened = opened.replace('answer = "40"\ncheck = "return given.long * given.wide;"\n', 'open = true\nlook_for = { en = ["Multiplies."] }\n')
+    with pytest.raises(pack_file.PackError, match=r"Problem garden: every one of its parts is open, so the key prints what to look for in each in place of a solution: take out solution\."):
+        pack_file.load(write(tmp_path, opened))
+
+
+SPLIT = ONE.replace('answer = "1 2/5"', 'answer = "9, 15"').replace(
+    'en = ["3 fifths and 4 fifths are 7 fifths.", "7 fifths is 1 whole and 2 fifths: {} miles."]', 'en = ["Half of 18 is {answer.1}.", "The other is {answer.2}."]')
+
+
+def test_a_list_answer_is_stated_thing_by_thing_where_the_key_has_a_place_for_each(tmp_path):
+    assert SPLIT.count("{answer.1}") == 1
+    assert pack_file.load(write(tmp_path, SPLIT))["problem"][0]["solution"]["en"][1] == "The other is {answer.2}."
+    drawn_ = SPLIT.replace('answer = "9, 15"\n', 'answer = "9, 15"\nfigure = { bond = [24, "?", "?"] }\nkey_figure = { bond = [24, "{answer.1}", "{answer.2}"] }\n')
+    problem = pack_file.load(write(tmp_path, drawn_))["problem"][0]
+    # Where the picture wants a number, the loaded pack holds each thing in its place, read from the stated answer.
+    assert pack_file._answers_for(problem) == {"1": "9", "2": "15"} and problem["key_figure"] == {"bond": ["24", "9", "15"]}
+    assert pack_file._answer_in({"bond": [24, "{answer.1}", "{answer.2}"]}, "9, 15", {"1": "9", "2": "15"}) == {"bond": [24, 9, 15]}
+    # A place for a thing the answer does not state stays as written, for the rule below to refuse.
+    assert pack_file._answer_in({"bond": [24, "{answer.3}", "{}"]}, "9", {}) == {"bond": [24, "{answer.3}", 9]}
+
+
+@pytest.mark.parametrize("old, new, message", [
+    ('"The other is {answer.2}."', '"The other is {answer.2}, then {answer.3}."',
+     r"Problem p1: its solution writes \{answer\.3\}, the thing numbered 3 of a list answer, and the answer states 2\. \{\} is the whole answer\."),
+    ('"The other is {answer.2}."', '"The other is 15."',
+     r"Problem p1: the last step of the solution in en states the answer\. Write \{\} where the answer goes, and the key prints the checked answer there\. "
+     r"Or state each of its 2 things in its place: \{answer\.1\}, \{answer\.2\} and so on\."),
+    ('"The other is {answer.2}."', '"The other is {answer.2}, part {answer.a}."', r"Problem p1: its solution writes \{answer\.a\}, the answer of part \(a\), and this problem has no parts\."),
+    ('"The other is {answer.2}."', '"The other is {answer.2}, {answer.x1}."',
+     r"Problem p1: its solution has a place for an answer that is not written as one\. Write \{answer\.1\} for the first thing a list answer states"),
+    ('en = ["A.", "B.", "C."]', 'en = ["A.", "B.", "Is it {answer.1}?"]', r"Problem p1: its hints writes \{answer\.1\}\. An answer is printed on the key only"),
+    ('en = "Maya ran 3/5 of a mile and then 4/5 of a mile."', 'en = "Maya ran {answer.1} miles."', r"Problem p1: its text writes \{answer\.1\}\. An answer is printed on the key only"),
+])
+def test_a_place_for_an_answer_that_the_problem_does_not_have_is_refused_with_a_reason(tmp_path, old, new, message):
+    assert SPLIT.count(old) == 1, old
+    with pytest.raises(pack_file.PackError, match=message):
+        pack_file.load(write(tmp_path, SPLIT.replace(old, new)))
+
+
+SECOND = '''[[example]]
+answer = "2"
+check = "return F(6, 5).add(F(4, 5));"
+[example.text]
+en = "Leo walked 6/5 of a mile, then 4/5 of a mile. How far in all?"
+es = "Leo caminó 6/5 de milla y luego 4/5. ¿Cuánto en total?"
+[example.steps]
+en = ["Count the fifths: 6 + 4 = 10 fifths.", "10 fifths make {}."]
+es = ["Cuenta los quintos: 6 + 4 = 10 quintos.", "10 quintos forman {}."]
+
+'''
+TWICE = GOOD.replace("[example]", "[[example]]", 1).replace("[[problem]]", SECOND + "[[problem]]", 1)
+EXAMPLE_STEPS = ('[example.steps]\nen = ["Count the fifths: 2 + 3 = 5 fifths.", "5 fifths make one whole."]\n'
+         'es = ["Cuenta los quintos: 2 + 3 = 5 quintos.", "5 quintos forman un entero."]\n')
+METHODS = '''[[example.method]]
+name = { en = "Count fifths", es = "Cuenta quintos" }
+steps = { en = ["2 + 3 = 5 fifths.", "5 fifths make one whole."], es = ["2 + 3 = 5 quintos.", "5 quintos forman un entero."] }
+[[example.method]]
+name = { en = "On a number line", es = "En una recta" }
+steps = { en = ["Start at 2/5.", "Jump 3/5 to land on 1."], es = ["Empieza en 2/5.", "Salta 3/5 y llegas a 1."] }
+'''
+
+
+def test_a_sheet_shows_one_worked_example_or_two(tmp_path):
+    assert GOOD.count(EXAMPLE_STEPS) == 1
+    examples = pack_file.load(write(tmp_path, TWICE))["example"]
+    assert [example["answer"] for example in examples] == ["1", "2"]
+    with pytest.raises(pack_file.PackError, match=r"A worksheet shows one worked example, or two: \[example\], or \[\[example\]\] given twice\."):
+        pack_file.load(write(tmp_path, TWICE.replace("[[problem]]", SECOND.replace("Leo", "Sam") + "[[problem]]", 1)))
+    same = SECOND.replace("Leo walked 6/5 of a mile, then 4/5 of a mile. How far in all?", "Ana walked 2/5 of a mile, then 3/5 of a mile. How far in all?")
+    with pytest.raises(pack_file.PackError, match=r"The two worked examples have the same text in en\. Give the second its own numbers\. "
+                                                  r"To solve one problem two ways, give one example two methods: \[\[example\.method\]\]\."):
+        pack_file.load(write(tmp_path, GOOD.replace("[example]", "[[example]]", 1).replace("[[problem]]", same + "[[problem]]", 1)))
+    # Each is checked as the one example is.
+    with pytest.raises(pack_file.PackError, match=r"The second worked example has no check\."):
+        pack_file.load(write(tmp_path, TWICE.replace('check = "return F(6, 5).add(F(4, 5));"\n', "")))
+
+
+def test_a_worked_example_can_solve_its_problem_two_ways_side_by_side(tmp_path):
+    example = pack_file.load(write(tmp_path, GOOD.replace(EXAMPLE_STEPS, METHODS)))["example"]
+    assert [method["name"]["en"] for method in example["method"]] == ["Count fifths", "On a number line"] and "steps" not in example
+
+
+@pytest.mark.parametrize("methods, message", [
+    (EXAMPLE_STEPS + METHODS, r"The worked example has steps and methods\. With two methods side by side, each method has its own steps: take out the example's steps\."),
+    (METHODS[:METHODS.index("[[example.method]]", 5)], r"The worked example: method is two \[\[example\.method\]\] tables, the same problem solved two ways"),
+    (METHODS + METHODS[:METHODS.index("[[example.method]]", 5)], r"The worked example: method is two \[\[example\.method\]\] tables"),
+    (METHODS.replace(', es = "En una recta"', ''), r'The worked example, method 2 needs a name in es, at most 40 characters, such as "Partial products"\.'),
+    (METHODS.replace('"Count fifths"', '"' + "Count fifths " * 4 + '"'), r"The worked example, method 1 needs a name in en, at most 40 characters"),
+    (METHODS.replace('en = ["2 + 3 = 5 fifths.", "5 fifths make one whole."]', 'en = ["5 fifths make one whole."]'), r"The worked example, method 1 needs two to five steps in en\."),
+    (METHODS.replace('name = { en = "Count fifths"', 'title = "x"\nname = { en = "Count fifths"'), r"The worked example, method 1.*title"),
+])
+def test_two_methods_that_are_not_each_whole_are_refused_with_a_reason(tmp_path, methods, message):
+    with pytest.raises(pack_file.PackError, match=message):
+        pack_file.load(write(tmp_path, GOOD.replace(EXAMPLE_STEPS, methods)))
+
+
+def test_a_checked_problem_can_say_what_to_look_for_in_its_explanation(tmp_path):
+    body = GOOD + '[problem.look_for]\nen = ["Counts fifths."]\nes = ["Cuenta quintos."]\n'
+    assert pack_file.load(write(tmp_path, body))["problem"][0]["look_for"]["es"] == ["Cuenta quintos."]
+    with pytest.raises(pack_file.PackError, match=r"Problem p1.*look_for"):
+        pack_file.load(write(tmp_path, GOOD + '[problem.look_for]\nen = ["Counts fifths."]\n'))
+
+
+@pytest.mark.parametrize("lines, missing, words", [
+    ('[problem.look_for]\nht = ["Konte senkyèm yo."]\n', "lookFor, explanation", 'lookFor = "Sa pou w chèche"\nexplanation = "Yon pwogram verifye repons lan, pa eksplikasyon an."\n'),
+    ('varies = true\nwrong = ["1/2"]\n', "varies, forExample", 'varies = "Repons yo ka diferan."\nforExample = "Pa egzanp"\n'),
+    ('within = "1"\n', "about, accept", 'about = "anviwon {}"\naccept = "aksepte {low} rive {high}"\n'),
+])
+def test_a_pack_in_another_language_gives_the_words_for_these_answers_only_when_it_has_one(tmp_path, lines, missing, words):
+    body = HAITIAN + lines if lines.startswith("[") else answering(lines, HAITIAN)
+    with pytest.raises(pack_file.PackError, match=rf"\[words\.ht\] is missing: {missing}\."):
+        pack_file.load(write(tmp_path, body))
+    assert pack_file.load(write(tmp_path, body.replace('trap = "Ak erè a"\n', 'trap = "Ak erè a"\n' + words)))
+    assert pack_file.load(write(tmp_path, HAITIAN))                   # and none is needed without one
+
+
+def test_the_words_for_an_answer_that_is_about_right_keep_places_for_its_numbers(tmp_path):
+    body = answering('within = "1"\n', HAITIAN)
+    with pytest.raises(pack_file.PackError, match=r'\[words\.ht\] accept needs \{low\} and \{high\} where the least and the greatest answer taken go, such as "accept \{low\} to \{high\}"\.'):
+        pack_file.load(write(tmp_path, body.replace('trap = "Ak erè a"\n', 'trap = "Ak erè a"\nabout = "anviwon {}"\naccept = "aksepte"\n')))
+    with pytest.raises(pack_file.PackError, match=r"\[words\.ht\] about needs \{\}"):
+        pack_file.load(write(tmp_path, body.replace('trap = "Ak erè a"\n', 'trap = "Ak erè a"\nabout = "anviwon"\naccept = "aksepte {low} rive {high}"\n')))
+
+
+def test_python_and_the_page_agree_on_the_letters_of_parts_and_on_what_the_schema_says_of_these_answers():
+    import json, subprocess
+    script = "var K = require('./web/core.js'); console.log(JSON.stringify([K.PART_LETTERS, K.CHOICE_LETTERS]))"
+    root = Path(pack_file.__file__).resolve().parent.parent
+    done = subprocess.run(["node", "-e", script], capture_output=True, text=True, cwd=root)
+    if done.returncode != 0:
+        pytest.skip("node is not installed")
+    parts, choices = json.loads(done.stdout)
+    assert parts == pack_file.PART_LETTERS and len(choices) >= pack_file.CHOICES_MOST
+    schema = pack_file.schema()
+    assert schema["part_fields"] == list(pack_file.PART_FIELDS) and schema["trap_fields"] == list(pack_file.TRAP_FIELDS)
+    assert schema["method_fields"] == list(pack_file.METHOD_FIELDS)
+    assert set(schema["check_names_when"]) == {"language", "answer", "fits"}
+    for field in ("varies", "wrong", "within", "part"):
+        assert field in schema["problem_fields"], field
+
+
+def several_in_the_guide():
+    guide = (Path(pack_file.__file__).resolve().parent.parent / "reference" / "pack-format.md").read_text(encoding="utf-8")
+    section = guide.split("\n## More than one answer to a problem\n", 1)[1].split("\n## ", 1)[0]
+    return section, section.split("```\n")[1::2]
+
+
+def test_the_guides_problems_with_more_than_one_answer_load_and_every_answer_in_them_is_confirmed(tmp_path):
+    # The guide's examples are what a pack is copied from: each is put in a pack as it stands and checked.
+    section, (choices, traps, day, varies, parts, methods) = several_in_the_guide()
+
+    def problem(pid, form, lines, text, given="", tables=""):
+        return (f'[[problem]]\nid = "{pid}"\nlevel = "practice"\nform = "{form}"\n' + lines + tables + given +
+                f'[problem.text]\nen = "{text}"\n[problem.hints]\nen = ["A.", "B.", "C."]\n[problem.solution]\nen = ["So {{}}."]\n'
+                '[problem.work]\nen = "Show it."\n')
+
+    body = ('benchmarks = ["MA.4.FR.1.4"]\n[example]\nanswer = "210"\n'
+            "check = 'keep(\"tens\", given.a * known(10)); keep(\"ones\", given.a * (given.b - known(10))); keep(\"double\", given.a * 2); "
+            "keep(\"half\", given.b / 2); return given.a * given.b;'\n"
+            '[example.given]\na = 15\nb = 14\n[example.text]\nen = "Find {given.a} × {given.b} two ways."\n' + methods +
+            problem("pick", "compare", choices, "Which of these fractions is the greatest?") +
+            problem("sum", "missing", 'answer = "7/12"\ncheck = "return F(given.a).add(F(given.b));"\n', "Add {given.a} and {given.b}.",
+                    given='[problem.given]\na = "1/4"\nb = "1/3"\n', tables=traps) +
+            problem("between", "always", varies, "Write a fraction between {given.low} and {given.high}.", given='[problem.given]\nlow = "2/5"\nhigh = "3/5"\n') +
+            parts)
+    pack = pack_file.load(write(tmp_path, body))
+    assert [len(item.get("part", [])) for item in pack["problem"]] == [0, 0, 0, 3] and len(pack["example"]["method"]) == 2
+    done = checked(tmp_path / "pack.toml")
+    assert done.returncode == 0 and "6 of 6 answers confirmed. 1 open problem has no answer to check" in done.stdout, done.stdout + done.stderr
+    for line in ("  ok    pick", "  ok    sum   (the gap gives 2/7; 1/12)", "  ok    between", "  ok    garden.a   (the gap gives 13)", "  ok    garden.b", "  open  garden.c"):
+        assert line in done.stdout, (line, done.stdout)
+    # The answer in each language goes in a pack with two.
+    both = (GOOD[:GOOD.index("[[problem]]")] + '[[problem]]\nid = "day"\nlevel = "practice"\nform = "direct"\n' + day +
+            '[problem.given]\nmore = 11\nstart = { en = "Monday", es = "lunes" }\n[problem.text]\nen = "Today is {given.start}. What day will it be in {given.more} days?"\n'
+            'es = "Hoy es {given.start}. ¿Qué día será dentro de {given.more} días?"\n[problem.hints]\nen = ["A.", "B.", "C."]\nes = ["A.", "B.", "C."]\n'
+            '[problem.solution]\nen = ["It will be {}."]\nes = ["Será {}."]\n[problem.work]\nen = "Count on."\nes = "Cuenta."\n')
+    assert pack_file.load(write(tmp_path, both))["problem"][0]["answer"] == {"en": "Friday", "es": "viernes"}
+    done = checked(tmp_path / "pack.toml")
+    assert done.returncode == 0 and "2 of 2 answers confirmed." in done.stdout and "  ok    day" in done.stdout, done.stdout + done.stderr
+    # Every field and every word the section names is one the kit has.
+    for field in ("choices", "trap", "varies", "wrong", "within", "look_for", "part"):
+        assert (f"`{field}`" in section or f"`[[problem.{field}]]`" in section) and field in pack_file.PROBLEM_FIELDS, field
+    for word in pack_file.WORDS_EXPLAIN + pack_file.WORDS_VARIES + pack_file.WORDS_ABOUT:
+        assert f"`{word}`" in section, word
+    for name in ("AnyOrder", "Ordered", "greatest", "least"):
+        assert name in pack_file.CHECK_NAMES, name
+
+
+# ---------- graphs drawn from the math ----------
+
+# A picture draws a graph from the function itself, and the answer check reads every expression of a picture the
+# way the page reads it to draw: one that cannot be read, or that draws nothing, is not handed out. On the key,
+# "{}" for an expression draws the checked answer, and an expression typed there by hand is compared with it.
+GRAPHS = Path(__file__).resolve().parent / "fixtures" / "graphs_pack.toml"
+
+
+def test_the_answer_checker_confirms_answers_read_from_graphs_the_kit_draws():
+    # Zeros read from a graph, a line and a circle the key draws from the answer, a value at a jump, a point of the
+    # unit circle, a share under a normal curve, where a function rises from the sign chart of its derivative, a
+    # line graph, a bar graph on a scale that starts above 0, rectangles under a graph, a graph to pick, a point in
+    # space, and a slope field to sketch on. And three answers a graph asks for: the rule of a function in pieces,
+    # the inequality a shaded region stands for, and one written from words, which the key shades.
+    done = checked(GRAPHS)
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert "15 of 15 answers confirmed. 1 open problem has no answer to check" in done.stdout and "look" not in done.stdout, done.stdout
+    for line in ("  ok    example", "  ok    line   (the gap gives y = -3x + 2)", "  ok    circle   (the gap gives x^2 + y^2 = 7)", "  ok    jump   (the gap gives 4)",
+                 r"  ok    rule   (the gap gives \begin{cases} -x + 2 & x < 0 \\ x^2 - 1 & x \ge 0 \end{cases})", r"  ok    region   (the gap gives y \ge 2x + 1)",
+                 r"  ok    tickets   (the gap gives 5x + 3y < 60)",
+                 r"  ok    corner   (the gap gives \left(\frac{1}{2}, -\frac{\sqrt{3}}{2}\right))", "  ok    share   (the gap gives 0.977)", "  ok    rising   (the gap gives -1 < x < 3)",
+                 "  ok    drop   (the gap gives 6)", "  ok    twice   (the gap gives 2)", "  ok    left   (the gap gives 15)", "  ok    which", r"  ok    far   (the gap gives \sqrt{13})", "  open  field"):
+        assert line in done.stdout, (line, done.stdout)
+
+
+LINE_KEY = 'key_figure = { plane = [[-5, 5], [-5, 5]], curves = [{ fn = "{}" }] }'
+CIRCLE_KEY = 'curves = [{ relation = "{}" }] }'
+TICKETS_KEY = 'shade = [{ where = ["{}"] }] }'
+
+
+@pytest.mark.parametrize("old, new, said", [
+    # The key draws another graph than the answer.
+    (LINE_KEY, LINE_KEY.replace('"{}"', '"2x + 3"'), "key_figure draws the curve y = 2x + 3, and the answer is y = 2x - 3: the two differ near"),
+    (LINE_KEY, LINE_KEY.replace('"{}"', '"-2x - 3"'), "key_figure draws the curve y = -2x - 3, and the answer is y = 2x - 3"),
+    (CIRCLE_KEY, CIRCLE_KEY.replace('"{}"', '"x^2 + y^2 = 16"'), "key_figure draws the curve x^2 + y^2 = 16, and the answer is x^2 + y^2 = 25"),
+    (CIRCLE_KEY, CIRCLE_KEY.replace('"{}"', '"(x - 1)^2 + y^2 = 25"'), "and the answer is x^2 + y^2 = 25: the two differ near"),
+    (CIRCLE_KEY, CIRCLE_KEY.replace('"{}"', '"x^2 + y^2 <= 25"'), "a relation is one equation in x and y"),
+    # A region the key shades that is not where the answer holds, and one that is no inequality at all.
+    (TICKETS_KEY, TICKETS_KEY.replace('"{}"', '"5x + 3y >= 60"'), "key_figure shades where 5x + 3y >= 60, and the answer is 5x + 3y \\le 60: the two differ at"),
+    (TICKETS_KEY, TICKETS_KEY.replace('"{}"', '"3x + 5y <= 60"'), "key_figure shades where 3x + 5y <= 60, and the answer is 5x + 3y \\le 60"),
+    # An inequality stated the other way round, or without its edge, and a piece stated with the wrong end.
+    ("answer = 'y \\le 2x + 1'", "answer = 'y \\ge 2x + 1'", "The pack states y \\ge 2x + 1 but check gives y \\le 2x + 1."),
+    ("answer = 'y \\le 2x + 1'", "answer = 'y < 2x + 1'", "The pack states y < 2x + 1 but check gives y \\le 2x + 1."),
+    ("answer = '5x + 3y \\le 60'", "answer = '3x + 5y \\le 60'", "The pack states 3x + 5y \\le 60 but check gives 5x + 3y \\le 60."),
+    ("2 - x & x \\le 0 \\\\ x^2 - 1 & x > 0", "2 - x & x < 0 \\\\ x^2 - 1 & x \\ge 0", "but check gives \\begin{cases} -x + 2 & x \\le 0 \\\\ x^2 - 1 & x > 0 \\end{cases}."),
+    ("2 - x & x \\le 0 \\\\ x^2 - 1 & x > 0", "2 - x & x \\le 0 \\\\ x^2 + 1 & x > 0", "but check gives \\begin{cases} -x + 2 & x \\le 0"),
+    # An expression the page could not read, and so would draw as nothing.
+    ('curves = [{ fn = "x + 3", to = 1,', 'curves = [{ fn = "x + (3", to = 1,', 'The worksheet\'s picture draws a curve from "x + (3", and it cannot be read as math.'),
+    ('curves = [{ fn = "x + 3", to = 1,', 'curves = [{ fn = "kx + 3", to = 1,', "it has the letter k, and what is drawn here is written with x alone"),
+    ('curves = [{ fn = "x + 3", to = 1,', 'curves = [{ fn = "floor(x) + 3", to = 1,', "it has floor, which is not drawn here"),
+    ('slope_field = "x - y"', 'slope_field = "x - "', 'The worksheet\'s picture draws a slope field from "x - ", and it cannot be read as math.'),
+    ('curves = [{ fn = "2 - x^2" }]', 'curves = [{ fn = "2 - x^" }]', 'The worksheet\'s picture draws a curve from "2 - x^", and it cannot be read as math.'),
+    ('figure = { sign_chart = "{given.slope}", at = [-1, 3], name = "f′(x)", signs = false }', 'figure = { sign_chart = "{given.slope} +", at = [-1, 3], name = "f′(x)", signs = false }',
+     "The worksheet's picture draws a sign chart from"),
+    # A graph none of which is on its plane, a region that is nowhere on it, and a sign chart that leaves out a number.
+    ('curves = [{ fn = "x^2/2" }], rectangles', 'curves = [{ fn = "x^2/2 + 40" }], rectangles', "none of it lies on the plane, which runs from 0 to 4 across and from 0 to 8 up."),
+    ('curves = [{ fn = "x^2/2" }], rectangles', 'curves = [{ relation = "x^2 + y^2 = 400" }], rectangles', 'draws a curve from "x^2 + y^2 = 400", and none of it lies on the plane'),
+    ('curves = [{ fn = "x^2/2" }], rectangles', 'curves = [{ x = "t - 9", y = "t", t = [0, 4] }], rectangles', 'draws a path from "x = t - 9, y = t", and none of it lies on the plane'),
+    ('curves = [{ fn = "x^2/2" }], rectangles', 'shade = [{ where = ["y > 9", "x > 1"] }], rectangles', "shades where y > 9 and x > 1, and that is nowhere on the plane"),
+    ('at = [-1, 3], name = "f′(x)", signs = false', 'at = [-1], name = "f′(x)", signs = false', "it changes sign near"),
+])
+def test_a_graph_the_page_could_not_draw_or_that_is_not_the_answer_is_not_confirmed(tmp_path, old, new, said):
+    body = GRAPHS.read_text(encoding="utf-8")
+    assert body.count(old) == 1, old
+    done = checked(write(tmp_path, body.replace(old, new)))
+    assert done.returncode == 1 and said in done.stdout and "Do not hand this pack out." in done.stdout, done.stdout
+
+
+@pytest.mark.parametrize("old, new", [
+    # The answer typed by hand as the function it is, the same circle written another way, and the same line as an equation.
+    (LINE_KEY, LINE_KEY.replace('"{}"', '"2x - 3"')),
+    (LINE_KEY, LINE_KEY.replace('"{}"', '"f(x) = 2(x - 1) - 1"')),
+    (LINE_KEY, LINE_KEY.replace('curves = [{ fn = "{}" }]', 'curves = [{ relation = "2x - y = 3" }]')),
+    (CIRCLE_KEY, CIRCLE_KEY.replace('"{}"', '"y^2 = 25 - x^2"')),
+    # The region typed by hand as the inequality it is, solved for y, and the answers stated another way.
+    (TICKETS_KEY, TICKETS_KEY.replace('"{}"', '"y <= 20 - 5x/3"')),
+    (TICKETS_KEY, TICKETS_KEY.replace('"{}"', '"5x + 3y <= 60"')),
+    ("answer = 'y \\le 2x + 1'", "answer = '2x - y \\ge -1'"),
+    ("2 - x & x \\le 0 \\\\ x^2 - 1 & x > 0", "x^2 - 1, & \\text{if } x > 0 \\\\ 2 - x, & \\text{otherwise}"),
+])
+def test_a_graph_typed_on_the_key_that_is_the_answer_is_confirmed(tmp_path, old, new):
+    body = GRAPHS.read_text(encoding="utf-8")
+    assert body.count(old) == 1, old
+    done = checked(write(tmp_path, body.replace(old, new)))
+    assert done.returncode == 0 and "15 of 15 answers confirmed." in done.stdout and "look" not in done.stdout, done.stdout
+
+
+def test_a_piece_to_print_that_the_page_could_not_draw_is_said(tmp_path):
+    body = GRAPHS.read_text(encoding="utf-8") + '''
+[[material]]
+across = 2
+cut = false
+pieces = [{ plane = [[-4, 4], [-4, 4]], curves = [{ fn = "x^2 - 2" }] }, { plane = [[-4, 4], [-4, 4]], curves = [{ fn = "x^2 -" }] }]
+[material.title]
+en = "Two graphs to sort"
+'''
+    done = checked(write(tmp_path, body))
+    assert done.returncode == 1 and "FAIL  material 1" in done.stdout and 'A piece draws a curve from "x^2 -", and it cannot be read as math.' in done.stdout, done.stdout
+    assert checked(write(tmp_path, body.replace('"x^2 -"', '"2 - x^2"'))).returncode == 0
+
+
+# ---------- boxes of any size, more solids, cube buildings, nets, tiles and diagrams built from their points ----------
+
+@pytest.mark.parametrize("figure", [
+    '{ box = ["2 1/2", 3, 4], unit = "ft" }', '{ box = [25, "?", 15], unit = "cm" }', '{ box = ["?", 3, 21] }', '{ box = ["l", "w", "h"] }',
+    '{ box = ["2 1/2", "1 1/2", 2], cube = "1/2", unit = "in" }', '{ box = [4, 3, 12], diagonal = "?", floor_diagonal = "5" }',
+    '{ box = [4, 3, 12], diagonal = "13" }', '{ box = [20, 15, 30], water = 20, unit = "cm" }',
+    '{ box = [[4, 3, 5], [6, 3, 2]], unit = "cm" }', '{ box = [[6, 4, 2], [3, 4, 3]], join = "top" }',
+    '{ solid = "hemisphere", radius = 3 }', '{ solid = "hemisphere", diameter = 10, flip = true, water = 2 }',
+    '{ solid = "frustum", radius = 5, top = 2, height = 4, slant = 5 }', '{ solid = "pyramid", sides = 6, base = 4, height = 9 }',
+    '{ solid = "pyramid", base = [8, 6], height = 4, slant = [5, "5.66"] }', '{ solid = "prism", triangle = [4, 5, 3], length = 10, height = 3 }',
+    '{ solid = "prism", trapezoid = [8, 4, 3], length = 10 }', '{ solid = "prism", sides = 6, base = 3, height = 8, oblique = true }',
+    '{ solid = "cone", radius = "r", height = "h", slant = "l" }', '{ solid = "cone", radius = 4, height = 10, flip = true, water = ["h", "r"] }',
+    '{ solid = "cylinder", radius = 3, height = 8, cut = "slanted" }', '{ solid = "pyramid", base = 6, height = 7, cut = "perpendicular" }',
+    '{ solid = "stack", stack = [{ solid = "cone", radius = 3, height = 8, flip = true }, { solid = "hemisphere", radius = 3 }], unit = "cm" }',
+    '{ solid = "stack", stack = [{ box = [6, 6, 6] }, { solid = "pyramid", base = 6, height = 4 }] }',
+    '{ solid = "row", row = [{ solid = "sphere", radius = 2 }, { solid = "sphere", radius = 3 }, { solid = "sphere", radius = 5 }] }',
+    '{ solid = "row", row = [{ solid = "prism", triangle = [3, 5, 4], length = 6 }, { box = [2, 1, 3] }] }',
+    '{ solid = "slices", between = ["sqrt(x)", 0], from = 0, to = 4, slice = "semicircle" }',
+    '{ cubes = [[2, 1, 1], [1, 0, 0]] }', '{ cubes = [[3]], view = "top" }',
+    '{ net = "box", edges = [2, 3, "?"], unit = "cm" }', '{ net = "cube", edge = 3, labels = false }', '{ net = "cylinder", radius = 3, height = 8, around = "?" }',
+    '{ net = "cone", radius = 3, slant = 5 }', '{ net = "pyramid", base = [8, 6], slant = [5, "5.66"] }', '{ net = "pyramid", sides = 3, base = 4, slant = 4 }',
+    '{ net = "prism", triangle = [3, 5, 4], length = 7 }', '{ net = [[0, 1, 0], [1, 1, 1], [0, 1, 0], [0, 1, 0]] }',
+    '{ tiles = [{ tile = "small triangle" }, { tile = "small triangle", join = [1, 2, 2] }], show = "outline" }',
+    '{ tiles = [{ tile = "hexagon" }, { tile = "rectangle", size = [2, 1], at = [3, 0], turn = 30, colour = "red" }], loose = true }',
+    '{ geometry = [{ triangle = "ABC", sides = [3, 4], angle = 90 }, { right = "BAC" }, { segment = "BC", label = "?", ticks = 1 }] }',
+    '{ geometry = [{ circle = "O", radius = 3, as = "hidden" }, { point = "A", on = "O", turn = 30 }, { dot = "A" }, { text = "A", at = [1, 1] }], to_scale = false }',
+    '{ plane = [[0, 10], [0, 10]], points = [[2, 2, "A"], [8, 2, "B"]], cells = true }',
+    '{ plane = [[0, 5], [-3, 3]], shade = [{ between = ["sqrt(x)", 0], from = 0, to = 4 }], revolve = "y = -1", slice = 3, shell = "1/2" }',
+])
+def test_a_wider_box_a_solid_a_building_a_net_tiles_or_a_diagram_is_accepted(tmp_path, figure):
+    assert pack_file.load(write(tmp_path, with_box(figure)))["problem"][0]["figure"]
+
+
+@pytest.mark.parametrize("figure, message", [
+    ('{ solid = "hemisphere", radius = 3, height = 4 }', "a hemisphere takes radius, diameter, unit, water, cut and flip only"),
+    ('{ solid = "frustum", radius = 5, height = 6 }', "a frustum needs radius or diameter, and top and height"),
+    ('{ solid = "frustum", radius = 5, top = 2, height = 4, slant = 6 }', "With these it is 5, not 6"),
+    ('{ solid = "pyramid", sides = 7, base = 4, height = 9 }', "sides is how many sides the regular base has: 3, 5, 6 or 8"),
+    ('{ solid = "pyramid", base = 6, height = 4, slant = [5, 5] }', "slant is one number. A pyramid on a base that is not square has two"),
+    ('{ solid = "pyramid", base = [8, 6], height = 4, slant = [5, 6] }', "at the middle of the side edge. With these it is 5.66, not 6"),
+    ('{ solid = "prism", triangle = [1, 2, 5], length = 10 }', "no triangle has the sides 1, 2 and 5"),
+    ('{ solid = "prism", triangle = [3, 4, 5], trapezoid = [8, 4, 3], length = 10 }', "a prism is given one way"),
+    ('{ solid = "prism", triangle = [4, 5, 3], height = 4, length = 10 }', "With these sides it is 3, not 4"),
+    ('{ solid = "prism", sides = 6, base = 3, height = 8, length = 4 }', "takes no length"),
+    ('{ solid = "prism", triangle = [3, 4, 5], length = 10, oblique = true }', "oblique leans a solid that stands on its base"),
+    ('{ solid = "sphere", radius = 3, flip = true }', "a sphere takes radius, diameter, unit and cut only"),
+    ('{ solid = "hemisphere", radius = 3, water = 2 }', "water stands in a hemisphere that is a bowl: flip = true"),
+    ('{ solid = "cylinder", radius = 3, height = 8, water = 9 }', "no deeper than the solid is high"),
+    ('{ solid = "pyramid", base = 6, height = 4, water = 2 }', "a pyramid takes base, height, slant, sides, unit, cut and oblique only"),
+    ('{ solid = "cone", radius = 3, height = 8, cut = "sideways" }', 'cut is how a flat sheet cuts the cone: "parallel" to its base'),
+    ('{ solid = "pyramid", base = 6, height = 4, cut = "slanted" }', "The shape a slanted cut leaves on a pyramid depends on where it runs"),
+    ('{ solid = "hemisphere", radius = 3, cut = "slanted" }', "The shape a slanted cut leaves on a hemisphere depends on where it runs"),
+    ('{ solid = "cylinder", radius = 3, height = 8, cut = "parallel", water = 2 }', "a solid is drawn with a cut or with water, not both"),
+    ('{ solid = "cylinder", radius = 3, height = 8, cut = "parallel", oblique = true }', "a solid is drawn with a cut or with a lean, not both"),
+    ('{ solid = "stack", stack = [{ solid = "cone", radius = 3, height = 8 }] }', "stack lists two or three solids from the bottom up"),
+    ('{ solid = "stack", radius = 3, stack = [{ solid = "cone", radius = 3, height = 8 }, { solid = "hemisphere", radius = 3 }] }', "a stack takes solid, stack and unit only"),
+    ('{ solid = "stack", stack = [{ solid = "cylinder", radius = 3, height = 8 }, { solid = "sphere", radius = 3 }] }', "solid 2 of the stack: solid is one of: cylinder, cone, pyramid, prism, hemisphere, frustum"),
+    ('{ solid = "stack", stack = [{ solid = "cylinder", radius = 3, height = 8, cut = "parallel" }, { solid = "cone", radius = 3, height = 4 }] }', "solid 1 of the stack: a cylinder takes radius, diameter, height and oblique only"),
+    ('{ solid = "stack", stack = [{ box = [6, 6, 4] }, { solid = "prism", base = 6, height = 3, length = 6 }] }', "a prism in a stack stands on a regular base"),
+    ('{ solid = "stack", stack = [{ box = [6, 6, 4], fill = "full" }, { solid = "pyramid", base = 6, height = 3 }] }', "a box in a stack is its three edges and nothing else"),
+    ('{ solid = "row", row = [{ solid = "sphere", radius = 2 }] }', "row lists two or three solids from left to right"),
+    ('{ solid = "row", row = [{ solid = "sphere", radius = 2 }, { solid = "row", row = [] }] }', "solid 2 of the row: solid is one of"),
+    ('{ solid = "slices", between = ["sqrt(x)"], from = 0, to = 4 }', "a solid of slices stands on the region between two graphs"),
+    ('{ solid = "slices", between = ["sqrt(x)", 0], from = 4, to = 0 }', "from is less than to"),
+    ('{ solid = "slices", between = ["sqrt(x)", 0], from = 0, to = 4, slice = "circle" }', "slice is the shape of every slice"),
+    ('{ solid = "slices", between = ["sqrt(x)", 0], from = 0, to = 4, unit = "cm" }', "a solid of slices takes between, from, to and slice only"),
+    ('{ cubes = [[2, 1], [1]] }', "cubes is the layout of a solid of unit cubes"),
+    ('{ cubes = [[0, 0]] }', "cubes is the layout of a solid of unit cubes"),
+    ('{ cubes = [[7]] }', "0 to 6"),
+    ('{ cubes = [[2, 1]], view = "back" }', 'view draws the squares seen from one side'),
+    ('{ net = "blob" }', "net is the solid whose faces are laid flat, one of: box, cube, cylinder, cone, pyramid, prism"),
+    ('{ net = "box" }', "the net of a box needs edges"),
+    ('{ net = "box", edges = [2, 3] }', "edges is three numbers"),
+    ('{ net = "box", edges = [2, 3, 4], radius = 3 }', "the net of a box takes edges, unit and labels only"),
+    ('{ net = "box", edges = [2, "?", "?"] }', 'only one measurement can be "?"'),
+    ('{ net = "cone", radius = 5, slant = 3 }', "the slant height of a cone is longer than its radius"),
+    ('{ net = "pyramid", base = 6, slant = 3 }', "the faces would not meet over the base"),
+    ('{ net = "pyramid", base = 6, slant = [5, 5] }', "slant is one number"),
+    ('{ net = "pyramid", sides = 4, base = 6, slant = 5 }', "sides is how many sides the regular base of the pyramid has: 3, 5 or 6"),
+    ('{ net = "prism", triangle = [1, 2, 5], length = 4 }', "no triangle has the sides 1, 2 and 5"),
+    ('{ net = [[0, 1, 0], [1, 2, 1]] }', "a net of squares is one to six rows from the top"),
+    ('{ net = [[1, 1], [1, 1]], unit = "cm" }', "a net of squares takes no other setting"),
+    ('{ tiles = [] }', "tiles lists one to forty tiles"),
+    ('{ tiles = [{ at = [0, 0] }] }', "tiles lists one to forty tiles"),
+    ('{ tiles = [{ tile = "hexagon", size = 2 }] }', "size is [across, up], for a rectangle or a right triangle"),
+    ('{ tiles = [{ tile = "hexagon" }, { tile = "triangle", join = [1, 2], at = [0, 0] }] }', "a tile is set against another with join, or by at and turn, not both"),
+    ('{ tiles = [{ tile = "hexagon" }, { tile = "triangle", join = [1] }] }', "join is [tile, its side] or [tile, its side, this tile's side]"),
+    ('{ tiles = [{ tile = "hexagon", colour = "teal" }] }', "colour is one of: red, orange"),
+    ('{ tiles = [{ tile = "hexagon", spin = 3 }] }', "a tile takes tile, at, turn, join, slide, flip, colour and size, and not spin"),
+    ('{ tiles = [{ tile = "hexagon" }], show = "shadow" }', 'show is "tiles", each in its colour'),
+    ('{ tiles = [{ tile = "hexagon" }], loose = 1 }', "loose is true or false"),
+    ('{ geometry = [] }', "geometry"),
+    ('{ geometry = [{ triangle = "ABC", sides = [3, 4, 5], segment = "AB" }] }', "one"),
+    ('{ geometry = [{ segment = "AB", ticks = 4 }] }', "ticks"),
+    ('{ geometry = [{ triangle = "ABC", sides = [3, 4, 5] }], to_scale = "no" }', "to_scale"),
+    ('{ plane = [[0, 10], [0, 10]], points = [[2, 2, "A"]], cells = true }', "cells = true draws the cell about each of the plane's points"),
+    ('{ plane = [[0, 5], [-3, 3]], revolve = "x-axis" }', "revolve is the line what is shaded turns about"),
+    ('{ plane = [[0, 5], [-3, 3]], shade = [{ between = ["sqrt(x)", 0], from = 0, to = 4 }], revolve = "the x axis" }', "revolve is the line what is shaded turns about"),
+    ('{ plane = [[0, 5], [-3, 3]], shade = [{ between = ["sqrt(x)", 0], from = 0, to = 4 }], slice = 3 }', "slice goes with revolve"),
+])
+def test_a_broken_solid_building_net_tiles_or_diagram_is_refused_with_a_reason(tmp_path, figure, message):
+    with pytest.raises(pack_file.PackError, match=re.escape(message)):
+        pack_file.load(write(tmp_path, with_box(figure)))
+
+
+# ---------- diagrams and solids drawn from their measures ----------
+
+# A picture builds a diagram from its measures, and draws a box of any size, solids one on another or side by
+# side, water, a cut, a solid of unit cubes, a net, tiles, the cells about sites and a region turned about a line.
+# A check reads the picture it is about, and a picture the kit cannot hold to its numbers is not handed out.
+SHAPES = Path(__file__).resolve().parent / "fixtures" / "shapes_pack.toml"
+
+
+def test_the_answer_checker_confirms_answers_read_from_diagrams_and_solids_the_kit_draws():
+    # A side and an angle of a triangle, a tangent, a square less a circle, water in a tank, a box packed with small
+    # cubes, the line through a box, a cone on a cylinder, two similar cylinders, the shape a cut leaves, a solid of
+    # cubes and its view from above, the net of a box, squares that do not fold into a cube, pattern blocks, the
+    # nearest of three wells, a region turned about an axis, a solid of square slices, and a cone filling with water.
+    done = checked(SHAPES)
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert "18 of 18 answers confirmed. 1 open problem has no answer to check" in done.stdout and "look" not in done.stdout, done.stdout
+    for line in ("  ok    example", "  ok    third   (the gap gives 115)", "  ok    tangent   (the gap gives 2)", r"  ok    hole   (the gap gives 16 - 2\pi)", "  ok    tank   (the gap gives 9000)",
+                 "  ok    packed", "  ok    corner   (the gap gives 17)", r"  ok    silo   (the gap gives 108\pi)", "  ok    twice   (the gap gives 2)", "  ok    sliced   (the gap gives triangle)",
+                 "  ok    built   (the gap gives 4)", "  ok    above   (the gap gives 4)", "  ok    wrap   (the gap gives 24)", "  ok    folds", "  ok    blocks", "  ok    wells",
+                 "  ok    turned   (the gap gives 8)", "  ok    slices", "  open  filling"):
+        assert line in done.stdout, (line, done.stdout)
+
+
+OUTLINE = '{ tile = "rhombus", join = [1, 1] }, { tile = "triangle", join = [2, 2] }], show = "outline" }'
+
+
+@pytest.mark.parametrize("old, new, said", [
+    # A mark or a label the diagram contradicts: a right angle that is not one, a side and an angle with other measures.
+    ('{ right = "ABC" }, { segment = "AB", label = "5 cm" }', '{ right = "BAC" }, { segment = "AB", label = "5 cm" }',
+     "The worksheet's picture: step 2 of the diagram: the angle BAC is drawn at 67.38°, so it does not take the mark of a right angle."),
+    ('{ segment = "AB", label = "5 cm" }', '{ segment = "AB", label = "6 cm" }', "AB is labelled 6 and BC 12, and BC is drawn 2.4 times as long as AB, not 2 times."),
+    ('{ angle = "BAC", label = "40°" }', '{ angle = "BAC", label = "50°" }', "the angle BAC is labelled 50° and drawn at 40°."),
+    ('{ right = "OTP" }', '{ right = "OPT" }', "step 7 of the diagram: the angle OPT is drawn at 36.87°, so it does not take the mark of a right angle."),
+    # A step that cannot be built: sides that make no triangle, a tangent from inside the circle, a circle no step draws.
+    ("sides = [5, 12, 13] }", "sides = [5, 12, 20] }", "step 1 of the diagram: no triangle has sides 5, 12, 20: the two shorter together are no longer than the longest."),
+    ('{ point = "P", at = [5, 0] }', '{ point = "P", at = [2, 0] }', "step 3 of the diagram: no tangent runs to the circle from a point on it or inside it."),
+    ('less = ["circle O"]', 'less = ["circle Q"]', "step 4 of the diagram: it builds on the circle Q, which no step before it draws."),
+    # A box and a solid whose numbers do not go together.
+    ('figure = { box = [20, 15, 30], water = 12, unit = "cm" }', 'figure = { box = [20, 15, 30], water = 40, unit = "cm" }', "Problem tank: water is how deep the water stands in the box, which is no deeper than the box is high."),
+    ('diagonal = "?", floor_diagonal = "5"', 'diagonal = "?", floor_diagonal = "6"', "With these edges it is 5, not 6."),
+    ('cube = "1/2"', 'cube = "2/3"', "Each edge of the box is a whole number of them, at most 40."),
+    ('base = 4, height = 9, cut = "parallel"', 'base = 4, height = 9, cut = "slanted"', "The shape a slanted cut leaves on a pyramid depends on where it runs, so the kit draws none."),
+    ('flip = true, water = ["h", "r"], unit = "ft"', 'flip = true, water = 12, unit = "ft"', "Problem filling: water is how deep the water stands, which is no deeper than the solid is high."),
+    # A layout, a net and tiles that are not what they say.
+    ("figure = { cubes = [[2, 1, 1], [1, 0, 0]] }", "figure = { cubes = [[2, 1, 1], [1, 0]] }", "Problem built: cubes is the layout of a solid of unit cubes"),
+    ('figure = { net = "box", edges = [2, 3, 4], unit = "cm" }', 'figure = { net = "box", edges = [2, 3], unit = "cm" }', "Problem wrap: edges is three numbers, such as edges = [3, 4, 5]."),
+    (OUTLINE, OUTLINE.replace("join = [1, 1]", "at = [5, 5]"), "The worksheet's picture: the tiles of the picture do not make one shape: they leave a gap, or some lie apart or meet only at a corner."),
+    (OUTLINE, OUTLINE.replace("join = [1, 1]", "at = [0, 0]"), "The worksheet's picture: tiles 1 and 2 of the picture lie one on the other. Tiles lie side by side."),
+    # A plane with cells or a turned region that cannot be drawn as asked.
+    ("cells = true", 'cells = "yes"', "Problem wells: cells = true draws the cell about each of the plane's points"),
+    ('revolve = "x-axis", slice = 3', 'revolve = "sideways", slice = 3', "Problem turned: revolve is the line what is shaded turns about"),
+    ('revolve = "x-axis", slice = 3', 'revolve = "x-axis", slice = 9', "The worksheet's picture has slice = 9, and nothing that is shaded lies there."),
+    ('between = ["2 - x/2", 0], from = 0, to = 4, slice = "square"', 'between = ["2 - x/", 0], from = 0, to = 4, slice = "square"', 'The worksheet\'s picture draws a solid from "2 - x/", and it cannot be read as math.'),
+    ('between = ["2 - x/2", 0], from = 0, to = 4, slice = "square"', 'between = ["2 - x/2", 0], from = 0, to = 4, slice = "star"', "Problem slices: slice is the shape of every slice"),
+    # What the kit looks up is not what the pack states, and a place that is as near one site as another.
+    ('answer = "hexagon"', 'answer = "triangle"', "The pack states triangle but check gives hexagon."),
+    ('answer = "no"', 'answer = "yes"', "The pack states yes but check gives no."),
+    ('answer = "5"\ncheck = \'return building(figure.cubes).cubes;\'', 'answer = "6"\ncheck = \'return building(figure.cubes).cubes;\'', "The pack states 6 but check gives 5."),
+    ("check = 'return nearest(figure.points, [7, 4])[2];'", "check = 'return nearest(figure.points, [5, 3])[2];'", "nearest: two sites are equally near (5, 3), which is on the edge between their cells."),
+])
+def test_a_diagram_or_a_solid_the_kit_cannot_hold_to_its_numbers_is_not_confirmed(tmp_path, old, new, said):
+    body = SHAPES.read_text(encoding="utf-8")
+    assert body.count(old) == 1, old
+    done = checked(write(tmp_path, body.replace(old, new)))
+    assert done.returncode == 1 and said in done.stdout and ("Do not hand this pack out." in done.stdout or "PACK NOT READY" in done.stdout), done.stdout
+
+
+# ---------- data displays beyond their first limits ----------
+
+CHART_TO_12 = "[" + ", ".join("[" + ", ".join('"×"' if row == column == 0 else str(row * column or row or column) for column in range(13)) + "]" for row in range(13)) + "]"
+
+
+@pytest.mark.parametrize("figure", [
+    '{ table = [["", "Walk", "Bus"], ["Grade 6", 12, 18], ["Grade 7", 20, 10]], headers = "both" }',
+    '{ table = ' + CHART_TO_12 + ', headers = "both" }',
+    '{ pictograph = [["red", 7], ["blue", 4]], each = 2, as = "star" }',
+    '{ pictograph = [["Mon", 10], ["Tue", 25], ["Wed", 35]], each = 20 }',
+    '{ spinner = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] }',
+    '{ spinner = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] }',
+    '{ spinner = ["red", "blue", "green"], sizes = [3, 2, 1] }',
+    '{ bar_graph = [["0", "1/8"], ["1", "3/8"], ["2", "3/8"], ["3", "1/8"]], step = "1/8", joined = true }',
+    '{ bar_graph = [["Mon", "2.5"], ["Tue", "-1.5"], ["Wed", 4], ["Thu", -3]] }',
+    '{ bar_graph = [["Mon", 3], ["Tue", -2], ["Wed", 5]], flat = true }',
+    '{ bar_graph = [["Rent", "950.50"], ["Food", 420]], step = 250, unit = "$" }',
+    '{ bar_graph = [["A", "62.5"], ["B", "37.5"]], step = 25, top = 100, unit = "%" }',
+    '{ bar_graph = [["2019", 400000], ["2020", 1250000]], step = 250000 }',
+    '{ bar_graph = [["Grade 6", 12, 18], ["Grade 7", 20, 10]], step = 5, legend = ["Dog", "Cat"], stacked = true }',
+    '{ bar_graph = [["Grade 6", 12, 18], ["Grade 7", 20, 10]], legend = ["Dog", "Cat"], stacked = true, share = true }',
+    '{ bar_graph = [["North", 3, 4, 2, 1], ["South", 2, 2, 5, 3]], legend = ["Q1", "Q2", "Q3", "Q4"], stacked = true, flat = true, step = 2 }',
+    '{ circle_graph = [["Rent", "62.5"], ["Food", 25], ["Other", "12.5"]], unit = "%" }',
+    '{ circle_graph = [["Rent", "950.50"], ["Food", "420.25"]], unit = "$" }',
+    '{ box_plot = [30, 38, 45, 52, 60], outliers = [10, 85], scale = [0, 90], step = 10 }',
+    '{ box_plot = [[2, 4, 7, 9, 12], [4, 5, 8, 11, 14]], names = ["Class A", "Class B"], scale = [0, 14], step = 2 }',
+    '{ box_plot = [[30, 40, 45, 50, 60], [35, 45, 55, 60, 70], [20, 30, 35, 45, 60]], names = ["A", "B", "C"], outliers = [[10], [], [80, 85]], scale = [0, 90], step = 10 }',
+    '{ line_plot = [[1, 2, 2, 3], [2, 3, 3, 4, 5]], names = ["Before", "After"], scale = [0, 6] }',
+    '{ line_plot = [' + ", ".join(str(n % 9) for n in range(300)) + '], scale = [0, 8] }',
+    '{ line_plot = [1, 2, 2], scale = [0, 60] }',
+    '{ line_plot = ["-2.5", "-2", "0", "4.5"], scale = [-5, 5], step = "0.25" }',
+    '{ histogram = [3, 7, 12, 9, 4], edges = [140, 145, 150, 155, 160, 165], step = 2, axes = ["Height (cm)", "Students"] }',
+    '{ histogram = [30, 40, 25], edges = [0, 10, 30, 35], density = true }',
+    '{ histogram = [3, 7, "", 9, 4], edges = [140, 145, 150, 155, 160, 165], step = 2, top = 12 }',
+    '{ histogram = [1, 2, 4, 6, 9, 12, 15, 17, 18, 18, 17, 15, 12, 9, 6, 4, 2, 1, 1, 1], edges = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100], step = 2, title = "Scores" }',
+    '{ histogram = [4, 6], edges = ["0.5", "1.5", "2.5"] }',
+    '{ histogram = ["0.15", "0.35", "0.3", "0.2"], edges = [0, 10, 20, 30, 40], step = "0.05", axes = ["Minutes", "Share of the calls"] }',
+    '{ histogram = ["1/8", "3/8", "3/8", "1/8"], edges = [0, 1, 2, 3, 4], step = "1/8" }',
+    '{ stem_leaf = [34, 41, 45, 52, 58, 58, 63], title = "Scores" }',
+    '{ stem_leaf = ["3.4", "4.1", "4.5"], leaf = "0.1" }',
+    '{ stem_leaf = [120, 130, 250], leaf = 10 }',
+    '{ stem_leaf = [[34, 41, 45], [38, 47, 47]], names = ["Class A", "Class B"] }',
+    '{ gantt = [["Dig", 0, 3], ["Pour", 3, 5], ["Frame", 5, 12]], unit = "days" }',
+    '{ gantt = [["Dig", 0, "2.5"], ["Pour", "2.5", 5]], step = "0.5" }',
+    '{ gantt = ["A 3", "B 2 A", "C 4 A", "D 5 B C"], critical = true, unit = "weeks", title = "A shed" }',
+])
+def test_a_data_display_beyond_its_first_limits_is_accepted(tmp_path, figure):
+    kind = figure.split()[1]
+    assert kind in pack_file.load(write(tmp_path, with_box(figure)))["problem"][0]["figure"]
+
+
+@pytest.mark.parametrize("figure, message", [
+    ('{ table = ' + CHART_TO_12.replace(", 144]", "]") + ' }', "the same number of cells"),
+    ('{ table = ' + CHART_TO_12[:-1] + ", " + CHART_TO_12[1:].split("], ")[0] + ']] }', "table is 2 to 13 rows of 2 to 13 cells"),
+    ('{ table = ' + CHART_TO_12.replace("144", '"a gross of them"') + ' }', "a cell of a table more than 10 cells wide"),
+    ('{ histogram = [3], edges = [0, 10] }', "histogram is how many fall in each class, 2 to 20 numbers of 0 or more"),
+    ('{ histogram = [3, 7.5], edges = [0, 10, 20] }', "write the count of a class 7.5 in quotes"),
+    ('{ histogram = [3, "many"], edges = [0, 10, 20] }', "the count of a class is a number such as 3"),
+    ('{ histogram = [3, -7], edges = [0, 10, 20] }', "histogram is how many fall in each class, 2 to 20 numbers of 0 or more"),
+    ('{ histogram = [3, 7] }', "edges is where the classes begin and end, in order: one more number than there are classes, 3 here"),
+    ('{ histogram = [3, 7], edges = [0, 10] }', "edges is where the classes begin and end"),
+    ('{ histogram = [3, 7], edges = [0, 10, 10] }', "edges go up from each one to the next"),
+    ('{ histogram = [3, 7], edges = [0, 10, 5.5] }', "write an edge of a class 5.5 in quotes"),
+    ('{ histogram = [3, 7], edges = [0, 1, 100] }', "the narrowest class is less than a fortieth of the whole scale"),
+    ('{ histogram = [3, 7], edges = [0, 10, 30] }', "the classes are not all as wide as one another"),
+    ('{ histogram = [3, 7], edges = [0, 10, 20], density = "yes" }', "density is true or false"),
+    ('{ histogram = [3, 70], edges = [0, 10, 20] }', "would have 70 lines, and a histogram has at most 12. Use a larger step, such as step = 10."),
+    ('{ histogram = [3, 7], edges = [0, 10, 20], step = 0 }', "step is what each line of the scale counts"),
+    ('{ histogram = [3, 7], edges = [0, 10, 20], top = 5 }', "top is the number the scale ends on: a whole number of steps of 1, and at least the tallest bar, 7"),
+    ('{ histogram = ["", ""], edges = [0, 10, 20] }', "no bar is drawn, so say where the scale ends, such as top = 10"),
+    ('{ histogram = [3, 7], edges = [0, 10, 20], axes = "Height" }', "axes names the two sides of the histogram"),
+    ('{ histogram = [3, 7], edges = [0, 10, 20], joined = true }', "a histogram picture takes histogram, edges, density, step, top, title, axes and alt only"),
+    ('{ stem_leaf = [] }', "stem_leaf lists its data, 1 to 80 numbers"),
+    ('{ stem_leaf = 34 }', "stem_leaf lists its data, 1 to 80 numbers"),
+    ('{ stem_leaf = [[34], [41], [45]], names = ["a", "b", "c"] }', "Two lists, with names, are a back-to-back plot"),
+    ('{ stem_leaf = [34, "41.5"] }', "the value 41.5 is not a whole number of leaves of 1, from 0 up"),
+    ('{ stem_leaf = [34, -41] }', "the value -41 is not a whole number of leaves of 1, from 0 up"),
+    ('{ stem_leaf = [34, 41], leaf = 5 }', 'leaf is what the last digit of a value counts: 1, 10, 100, "0.1" or "0.01"'),
+    ('{ stem_leaf = [34, 41], leaf = 0.1 }', 'leaf is what the last digit of a value counts'),
+    ('{ stem_leaf = [34, 410] }', "the data runs over 39 stems, from 3 to 41, and a stem-and-leaf plot has at most 15"),
+    ('{ stem_leaf = [' + ", ".join(["34"] * 21) + '] }', "a stem has at most 20 leaves on one side"),
+    ('{ stem_leaf = [[34, 41], [38, 47]] }', "names says which of the sides of the plot is which, in turn from the left: 2 of them here"),
+    ('{ stem_leaf = [34, 41], names = ["Class A"] }', "names goes with two or more sides of the plot on one scale"),
+    ('{ stem_leaf = [34, 41], scale = [0, 50] }', "a stem_leaf picture takes stem_leaf, leaf, names, title and alt only"),
+    ('{ gantt = [["Dig", 0, 3]] }', "gantt is 2 to 12 jobs"),
+    ('{ gantt = "A 3" }', "gantt is 2 to 12 jobs"),
+    ('{ gantt = [["Dig", 0, 3], ["Pour", 3]] }', "gantt is 2 to 12 jobs"),
+    ('{ gantt = [["Dig", 0, 3], "B 2 Dig"] }', "gantt is 2 to 12 jobs"),
+    ('{ gantt = ["A 3", "B two A"] }', "gantt is 2 to 12 jobs"),
+    ('{ gantt = [["Dig", 0, 3], ["Pour", 5, 3]] }', "a job starts at 0 or later and ends after it starts, by 10000 at the latest. Not 5 to 3."),
+    ('{ gantt = [["Dig", 0, 3], ["Pour", 3, 4.5]] }', "write the end of a job 4.5 in quotes"),
+    ('{ gantt = [["Dig", 0, 3], ["Pour", 3, 5]], step = 0 }', "step is what each line of the scale counts, a number above 0. Left out, the page picks one."),
+    ('{ gantt = [["Dig", 0, 3], ["Pour", 3, 5]], critical = true }', 'The page finds them, so it goes with jobs given as "B 2 A"'),
+    ('{ gantt = ["A 3", "B 2 A"], critical = "yes" }', "critical is true or false"),
+    ('{ gantt = ["A 3", "B 2 A"], axes = ["Weeks", "Jobs"] }', "a gantt picture takes gantt, step, unit, critical, title and alt only"),
+])
+def test_a_broken_table_histogram_stem_and_leaf_plot_or_chart_of_jobs_is_refused_with_a_reason(tmp_path, figure, message):
+    with pytest.raises(pack_file.PackError, match=re.escape(message)):
+        pack_file.load(write(tmp_path, with_box(figure)))
+
+
+DATA = Path(__file__).resolve().parent / "fixtures" / "data_pack.toml"
+
+
+def test_the_answer_checker_confirms_answers_read_from_data_displays_the_kit_draws():
+    # A two-way table, a segmented bar, bars below 0, bars of fractions, a histogram, one with a bar to draw and one
+    # of unequal classes, box plots with outliers and side by side, two line plots and one of a hundred runs, a
+    # back-to-back stem-and-leaf plot, two charts of jobs, a pictograph with parts of a picture, spinners of unequal
+    # and of ten parts, a circle graph of decimals and a table of every sum of two dice.
+    done = checked(DATA)
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert "20 of 20 answers confirmed." in done.stdout and "look" not in done.stdout, done.stdout
+    for line in ("  ok    example", "  ok    walkers   (the gap gives 9/20)", "  ok    segment   (the gap gives 45/2)", "  ok    below   (the gap gives -1)", "  ok    heads   (the gap gives 3/8)",
+                 "  ok    classes   (the gap gives 12)", "  ok    bar   (the gap gives 23)", "  ok    density   (the gap gives 2)", "  ok    whisker   (the gap gives 85)",
+                 "  ok    spread   (the gap gives 0)", "  ok    shift   (the gap gives 1)", "  ok    runs   (the gap gives 7/100)", "  ok    leaves   (the gap gives 5)",
+                 "  ok    spare   (the gap gives 7)", "  ok    overlap   (the gap gives 6)", "  ok    apples   (the gap gives 5/4)", "  ok    wheel   (the gap gives 1/3)",
+                 "  ok    digits   (the gap gives 2/5)", "  ok    budget   (the gap gives 600)", "  ok    dice"):
+        assert line in done.stdout, (line, done.stdout)
+
+
+JOBS = 'figure = { gantt = ["A 3", "B 2 A", "C 4 A", "D 5 B C", "E 1 D"], unit = "weeks" }'
+SHED = 'gantt = [["Dig", 0, 3], ["Pour", 3, 5], ["Frame", 5, 12], ["Wire", 8, 11]], unit = "days"'
+
+
+@pytest.mark.parametrize("old, new, said", [
+    # Jobs that cannot be set out, and a scale of time of too many lines.
+    (JOBS, JOBS.replace("B 2 A", "B 2 Z"), "The worksheet's picture: the jobs of the chart cannot be set out. The job B waits on Z, which is not one of the jobs."),
+    (SHED, SHED.replace(', unit = "days"', ', step = "0.25", unit = "days"'), "The worksheet's picture: a scale of time from 0 to 12 in steps of 0.25 would have more than 24 lines. Use a larger step, such as step = 1, or leave step out."),
+    (SHED, SHED.replace('["Pour", 3, 5]', '["Pour", 5, 3]'), "Problem overlap: a job starts at 0 or later and ends after it starts, by 10000 at the latest. Not 5 to 3."),
+    (SHED, SHED.replace(', unit = "days"', ', critical = true, unit = "days"'), 'Problem overlap: critical is true or false'),
+    # A box plot that is not the plot of the list beside it: an outlier left out, one that is none, a whisker that
+    # runs on to an outlier, a quartile that is not the list's.
+    ("outliers = [10, 85]", "outliers = [10]", "The worksheet's picture draws a box plot of 30, 38, 45, 52, 60 with 10 marked as outliers, and the five numbers of given.scores are 30, 38, 45, 52, 60, with 10, 85 beyond them."),
+    ("outliers = [10, 85]", "outliers = [20, 85]", "Problem whisker: 20 is marked as an outlier, and it is not one. With quartiles of 38 and 52, an outlier is below 17 or above 73"),
+    ("box_plot = [30, 38, 45, 52, 60], outliers = [10, 85]", "box_plot = [10, 38, 45, 52, 60], outliers = [85]", "and the whiskers here end at 10 and 60."),
+    ("box_plot = [30, 38, 45, 52, 60], outliers = [10, 85]", "box_plot = [30, 40, 45, 52, 60], outliers = [10, 85]", "The worksheet's picture draws a box plot of 30, 40, 45, 52, 60 with 10, 85 marked as outliers"),
+    ('names = ["Class A", "Class B"], scale = [0, 14]', "scale = [0, 14]", "Problem spread: names says which of the box plots is which, in turn from the top: 2 of them here"),
+    # A histogram whose classes and counts do not go together.
+    ("density = true, ", "", "Problem density: the classes are not all as wide as one another, so a bar as tall as its count would mislead."),
+    ("edges = [0, 10, 30, 35]", "edges = [0, 10, 30]", "Problem density: edges is where the classes begin and end, in order: one more number than there are classes, 4 here"),
+    ("edges = [0, 10, 30, 35]", "edges = [0, 30, 10, 35]", "Problem density: edges go up from each one to the next"),
+    # The key's bar is as tall as the answer, so an answer taller than the scale is caught there.
+    ('answer = "12"\ncheck', 'answer = "23"\ncheck', 'Problem bar, key_figure: top is the number the scale ends on: a whole number of steps of 2, and at least the tallest bar, 23.'),
+    # A stem-and-leaf plot, a segmented bar, a spinner, a pictograph, a circle graph, a table and two line plots.
+    ("stem_leaf = [34, 41, 45, 52, 58, 58, 63]", 'stem_leaf = [34, 41, 45, 52, 58, 58, "63.5"]', "The worked example: the value 63.5 is not a whole number of leaves of 1, from 0 up."),
+    ("stem_leaf = [34, 41, 45, 52, 58, 58, 63]", "stem_leaf = [34, 41, 45, 52, 58, 58, 630]", "The worked example: the data runs over 61 stems, from 3 to 63, and a stem-and-leaf plot has at most 15."),
+    ('names = ["Class A", "Class B"] }', 'names = ["Class A"] }', "Problem leaves: names says which of the sides of the plot is which, in turn from the left: 2 of them here"),
+    ('legend = ["Walk", "Bus"], stacked = true', "stacked = true", "Problem segment: legend names what each bar of a name stands for, in turn: 2 of them here"),
+    ("sizes = [3, 2, 1]", "sizes = [3, 2]", "Problem wheel: sizes says how large each part of the spinner is, a whole number from 1 to 100 for each of its 3 parts in turn"),
+    ('["Wed", 25]', '["Wed", 27]', "Problem apples: 27 is not a number of pictures at 20 each that the page can draw."),
+    ('["Other", "12.5"]], unit = "%"', '["Other", 0]], unit = "%"', "Problem budget: a part of a circle graph stands for a number above 0"),
+    ('unit = "°C"', 'unit = "degrees"', 'Problem below: unit is written with every number of the scale: "$" before it, and "%" or another unit of up to 4 characters after it'),
+    ('[6, 7, 8, 9, 10, 11, 12]], headers = "both"', '[6, 7, 8, 9, 10, 11, 12]], headers = "sides"', "Problem dice: headers is left, top or both"),
+    ('names = ["Before", "After"], ', "", "Problem shift: names says which of the line plots is which, in turn from the top: 2 of them here"),
+    # A stated answer that is not what the data gives, and a check that asks for a job the chart does not have.
+    ('answer = "60"', 'answer = "85"', "The pack states 85 but check gives 60."),
+    ("check = 'return Schedule(figure.gantt).slack(\"B\");'", "check = 'return Schedule(figure.gantt).slack(\"Z\");'", 'check could not be used. This schedule has no job named "Z".'),
+])
+def test_a_data_display_the_kit_cannot_hold_to_its_data_is_not_confirmed(tmp_path, old, new, said):
+    body = DATA.read_text(encoding="utf-8")
+    assert body.count(old) == 1, old
+    done = checked(write(tmp_path, body.replace(old, new)))
+    assert done.returncode == 1 and said in done.stdout, done.stdout
+    assert "Do not hand this pack out." in done.stdout or "PACK NOT READY" in done.stdout or "look at it again before you build the page" in done.stdout, done.stdout
+
+
+# --- diagrams of structure ---
+
+TOWNS = '["AB 7", "AC 9", "AF 14", "BC 10", "BD 15", "CD 11", "CF 2", "DE 6", "EF 9"]'
+DRAWS = ('[{ to = "R", p = "3/5", then = [{ to = "R", p = "2/4" }, { to = "B", p = "2/4" }] }, '
+         '{ to = "B", p = "2/5", then = [{ to = "R", p = "3/4" }, { to = "B", p = "1/4" }] }]')
+
+
+@pytest.mark.parametrize("figure", [
+    '{ network = ' + TOWNS + ' }',
+    '{ network = ' + TOWNS + ', highlight = "tree" }',
+    '{ network = ' + TOWNS + ', shortest = ["A", "E"] }',
+    '{ network = ["AB 4", "BC 2", "AC 5"], highlight = ["AB", "BC"], weights = false }',
+    '{ network = ["Ana Ben 4", "Ben Cal 2.5", "Ana Cal 5"], places = { Ana = [0, 0], Ben = [4, 0], Cal = [2, 3] } }',
+    '{ network = [["A", "B", 4], ["B", "C"]], arrows = true }',
+    '{ network = ["A 3", "B 2", "C 4 A", "D 1 A B"], as = "jobs" }',
+    '{ network = ["A 3", "B 2", "C 4 A", "D 1 A B"], as = "jobs", critical = true }',
+    '{ venn = ["Soccer", "Basketball"] }',
+    '{ venn = ["Soccer", "Basketball"], inside = { A = 15, AB = 7, B = 11, none = "?" } }',
+    '{ venn = ["Math", "Art", "Music"], inside = { A = 12, B = 9, C = 5, AB = 4, AC = 3, BC = 2, ABC = 1, none = 6 }, shade = "(A or B) and not C" }',
+    '{ venn = ["multiples of 4", "multiples of 6"], inside = { A = [4, 8, 16, 20], AB = [12, 24], B = [6, 18] } }',
+    '{ venn = ["A", "B"], shade = ["A", "AB"] }',
+    '{ venn = [{ en = "Even", es = "Par" }, { en = "Prime", es = "Primo" }], shade = "A ∩ B" }',
+    '{ chips = [4, 6] }',
+    '{ chips = [4, 6], pairs = 4 }',
+    '{ chips = [0, 20] }',
+    '{ algebra_tiles = "x^2 - 3x + 4" }',
+    '{ algebra_tiles = ["2x + 1", "x - 2"] }',
+    '{ algebra_tiles = ["2x + 3", "7"], as = "equation" }',
+    '{ algebra_tiles = ["x + 2", "x + 3"], as = "product" }',
+    '{ algebra_tiles = ["x + 2", "x + 3"], as = "product", inside = false }',
+    '{ tree = ' + DRAWS + ' }',
+    '{ tree = ' + DRAWS + ', ends = true }',
+    '{ tree = [{ to = "H", then = [{ to = "H" }, { to = "T" }] }, { to = "T", then = [{ to = "H" }, { to = "T" }] }] }',
+    '{ tree = [{ to = { en = "rain", es = "lluvia" }, p = "0.3" }, { to = { en = "dry", es = "seco" }, p = "?" }] }',
+    '{ factor_tree = 60 }',
+    '{ factor_tree = 360, split = [36, 10], blank = "ends" }',
+    '{ factor_tree = 84, blank = "all" }',
+    '{ mapping = [[1, 4], [2, 5], [1, 6]], names = ["Input", "Output"] }',
+    '{ mapping = [["a", 1], ["b", 2]], arrows = false }',
+    '{ machine = ["× 3", "+ 2"], in = 4, out = "?" }',
+    '{ machine = ["?"], in = [1, 2, 3], out = [5, 10, "?"], names = ["in", "out"] }',
+    '{ machine = ["- 5", "÷ 2", "^ 2"] }',
+    '{ circuit = "(p and q) or not r" }',
+    '{ circuit = "(p and q) nor r", inputs = { p = 1, q = 0, r = 0 }, out = "?", names = true }',
+    '{ circuit = "p xor q", out = "X" }',
+    '{ number_pyramid = [["?"], ["", ""], [3, 5, 4]] }',
+    '{ number_pyramid = [[""], ["", ""], [3, 5, 4]], solved = true }',
+    '{ number_pyramid = [[20], [8, ""], ["", 5, ""]] }',
+    '{ number_pyramid = [[""], ["1/2", "3/4"]] }',
+    '{ pascal = 6 }',
+    '{ pascal = 8, blank = [[4, 2], [6, 3]] }',
+    '{ pascal = 13, highlight = [[12, 6]] }',
+])
+def test_a_diagram_of_structure_is_accepted(tmp_path, figure):
+    kind = figure.split()[1]
+    assert kind in pack_file.load(write(tmp_path, with_box(figure)))["problem"][0]["figure"]
+
+
+@pytest.mark.parametrize("figure, message", [
+    ('{ network = [] }', "network is 1 to 24 roads, each its two ends and then its length"),
+    ('{ network = ["A"] }', "network is 1 to 24 roads"),
+    ('{ network = [["A", "B", 4, 5]] }', "network is 1 to 24 roads"),
+    ('{ network = ["AB 4"], as = "tasks" }', 'as = "jobs" makes network a project'),
+    ('{ network = ["AB 4"], critical = true }', 'critical goes with a network of jobs, as = "jobs".'),
+    ('{ network = ["AB 4"], places = { A = [0, 0], B = [1] } }', "places says where each place of the network stands, across and then up"),
+    ('{ network = ["AB 4"], arrows = "yes" }', "arrows is true or false: whether each road is an arrow from its first end to its second."),
+    ('{ network = ["AB 4"], weights = 0 }', "weights is true or false: whether each road has its length written on it."),
+    ('{ network = ["AB 4"], highlight = "path" }', 'highlight draws roads heavy: the ones it names by their two ends'),
+    ('{ network = ["AB 4"], shortest = ["A"] }', "shortest draws the shortest way between two places heavy"),
+    ('{ network = ["AB 4"], loops = true }', "a network picture takes network, places, arrows, weights, highlight, shortest, as, critical and alt only"),
+    ('{ network = ["A 3"], as = "jobs" }', "a network of jobs is 2 to 12 jobs"),
+    ('{ network = ["A 3", "B two A"], as = "jobs" }', "a network of jobs is 2 to 12 jobs"),
+    ('{ network = ["A 3", "B 2 A"], as = "jobs", arrows = true }', "a network of jobs takes network, as and critical only."),
+    ('{ network = ["A 3", "B 2 A"], as = "jobs", critical = "yes" }', "critical is true or false"),
+    ('{ venn = ["A"] }', "venn names its two or three sets"),
+    ('{ venn = ["A", "B", "C", "D"] }', "venn names its two or three sets"),
+    ('{ venn = ["A", "a name that runs on too long"] }', "the name of a set"),
+    ('{ venn = ["A", "B"], inside = { ABC = 3 } }', "The parts of this one are A, B, AB, none: AB is in both sets"),
+    ('{ venn = ["A", "B", "C"], inside = { D = 3 } }', "AB is in the first two sets only, ABC in all three"),
+    ('{ venn = ["A", "B"], inside = { A = [1, 2, 3, 4, 5, 6, 7, 8, 9] } }', "a list of up to 8 things that belong there"),
+    ('{ venn = ["A", "B"], inside = { A = "a long label" } }', "what a part of the diagram holds"),
+    ('{ venn = ["A", "B"], shade = ["C"] }', 'shade lists the parts to shade, from A, B, AB, none'),
+    ('{ venn = ["A", "B"], shade = 3 }', "shade is a statement about the sets, written with A, B, C and the words and, or and not"),
+    ('{ venn = ["A", "B"], total = 40 }', "a venn picture takes venn, inside, shade and alt only"),
+    ('{ chips = [4] }', "chips is how many positive chips and how many negative ones, each from 0 to 20"),
+    ('{ chips = [4, 21] }', "chips is how many positive chips and how many negative ones"),
+    ('{ chips = [0, 0] }', "chips is how many positive chips and how many negative ones"),
+    ('{ chips = [4, 6], pairs = 5 }', "pairs is how many zero pairs are ringed, a positive chip with a negative one: a whole number from 1 to 4 here"),
+    ('{ chips = [0, 6], pairs = 1 }', "pairs rings zero pairs, a positive chip with a negative one, and these chips are all of one kind."),
+    ('{ algebra_tiles = 5 }', "algebra_tiles is an expression in one letter"),
+    ('{ algebra_tiles = ["x", "x", "x", "x", "x"] }', "or a list of up to 4 of them"),
+    ('{ algebra_tiles = "x + 2", as = "product" }', "Each takes a list of two expressions."),
+    ('{ algebra_tiles = ["x + 2", "x + 3"], as = "area" }', 'as = "equation" sets two expressions on the two sides of a mat'),
+    ('{ algebra_tiles = ["x + 2", "x + 3"], inside = false }', 'inside is true or false: whether a product of tiles shows the tiles inside its rectangle. It goes with as = "product".'),
+    ('{ match = [["1/2"], ["0.5"]], as = "text" }', "2 to 8"),
+    ('{ match = [["1/2", "1/4"], ["0.25", "0.5"]], as = "words" }', 'as = "text"'),
+    ('{ tree = [{ to = "R" }] }', "A point has 2 to 6 branches, a tree at most 4 stages and 16 ends"),
+    ('{ tree = [{ p = "1/2" }, { to = "B", p = "1/2" }] }', "tree is its branches, each with where it leads, its chance and the branches after it"),
+    ('{ tree = [{ to = "R", chance = "1/2" }, { to = "B" }] }', "tree is its branches"),
+    ('{ tree = [{ to = "R", p = "a half of them" }, { to = "B" }] }', "the chance on a branch is a number or a label of at most 8 characters"),
+    ('{ tree = [{ to = "a branch with a long name" }, { to = "B" }] }', "where a branch leads"),
+    ('{ tree = ' + DRAWS + ', ends = "yes" }', "ends is true or false: whether the chance of each whole way through is written at its end"),
+    ('{ tree = [' + ", ".join('{ to = "a", then = [{ to = "x" }, { to = "y" }, { to = "z" }, { to = "w" }] }' for n in range(5)) + '] }', "a tree is drawn with at most 16 ends."),
+    ('{ factor_tree = 3 }', "factor_tree is the whole number at the top of the tree, from 4 to 100000"),
+    ('{ factor_tree = "60" }', "factor_tree is the whole number at the top of the tree"),
+    ('{ factor_tree = 60, split = [60] }', "split says how the number at the top is split first, two whole numbers above 1 whose product it is"),
+    ('{ factor_tree = 60, blank = "primes" }', 'blank leaves numbers of the tree out, to write in: blank = "ends" its prime factors, or blank = "all" everything under the top.'),
+    ('{ mapping = [] }', "mapping is 1 to 12 pairs, each an input and its output"),
+    ('{ mapping = [[1, 2, 3]] }', "mapping is 1 to 12 pairs"),
+    ('{ mapping = [[1, ""]] }', "each input and each output of a mapping is written out: none is empty."),
+    ('{ mapping = [[1, 1], [2, 1], [3, 1], [4, 1], [5, 1], [6, 1], [7, 1], [8, 1], [9, 1]] }', "a mapping diagram has at most 8 different inputs."),
+    ('{ mapping = [[1, 4]], names = ["Input"] }', 'names is what is written over the two ovals, such as names = ["Input", "Output"].'),
+    ('{ mapping = [[1, 4]], arrows = "no" }', "arrows is true or false: whether the arrows are drawn. With arrows = false the student draws them."),
+    ('{ machine = [] }', "machine is 1 to 4 rules in turn, each a sign and a number"),
+    ('{ machine = ["× 3", "+ 2", "- 1", "÷ 2", "+ 5"] }', "machine is 1 to 4 rules in turn"),
+    ('{ machine = ["× 3"], in = [1, 2], out = 6 }', "in and out are one number each, or two lists of the same length"),
+    ('{ machine = ["× 3"], in = [1, 2], out = [3, 6, 9] }', "in and out are one number each, or two lists of the same length"),
+    ('{ machine = ["× 3"], in = [1, 2, 3, 4, 5, 6, 7] }', "in is one number, or a list of up to 6, one under another."),
+    ('{ machine = ["× 3"], in = "a great many" }', "what goes in is a number or a label of at most 10 characters"),
+    ('{ machine = ["× 3"], names = ["in"] }', "names is what is written over what goes in and over what comes out"),
+    ('{ circuit = "p" }', "circuit is a statement of logic, as a check gives it to Logic"),
+    ('{ circuit = "p and q", inputs = { p = 2 } }', "inputs gives inputs of the circuit their values, 0 or 1"),
+    ('{ circuit = "p and q", inputs = { pq = 1 } }', "inputs gives inputs of the circuit their values, 0 or 1"),
+    ('{ circuit = "p and q", out = "the output" }', "what is written where the circuit ends"),
+    ('{ circuit = "p and q", names = "all" }', "names is true or false: whether each gate has its name written in it."),
+    ('{ number_pyramid = [[1]] }', "number_pyramid is its rows of bricks from the top down, 2 to 6 rows with one brick more in each"),
+    ('{ number_pyramid = [[""], [3, 5, 4]] }', "number_pyramid is its rows of bricks from the top down"),
+    ('{ number_pyramid = [[""], ["", ""]] }', "a number pyramid gives some of its bricks. This one gives none."),
+    ('{ number_pyramid = [[""], [3, "five"]] }', "a brick"),
+    ('{ number_pyramid = [[""], [3, 5]], solved = 1 }', "solved is true or false: whether the page writes in every empty brick, as on a key."),
+    ('{ pascal = 1 }', "pascal is how many rows of Pascal's triangle to draw, from 2 to 13"),
+    ('{ pascal = 14 }', "pascal is how many rows of Pascal's triangle to draw"),
+    ('{ pascal = 6, blank = [[6, 2]] }', "blank leaves numbers out, to write in, up to 12 of them, each by its row and its place in the row, both counted from 0"),
+    ('{ pascal = 6, highlight = [[4, 5]] }', "highlight tints numbers, up to 12 of them"),
+    ('{ pascal = 6, rows = 6 }', "a pascal picture takes pascal, blank, highlight and alt only"),
+])
+def test_a_broken_diagram_of_structure_is_refused_with_a_reason(tmp_path, figure, message):
+    with pytest.raises(pack_file.PackError, match=re.escape(message)):
+        pack_file.load(write(tmp_path, with_box(figure)))
+
+
+@pytest.mark.parametrize("figure, answer", [
+    ('{ match = [["2(x + 3)", "x + x", "3/4"], ["2x", "0.75", "2x + 6"]], as = "text" }', "3, 1, 2"),
+    ('{ match = [["1/2", "1/4"], ["0.25", "0.5", "0.75"]], as = "text" }', "2, 1"),
+    ('{ match = [["x^{2}", "\\\\sqrt{9}"], ["3", "x \\\\cdot x"]], as = "text" }', "2, 1"),
+])
+def test_written_things_to_match_are_accepted_with_an_answer_that_says_which_goes_with_which(tmp_path, figure, answer):
+    body = GOOD.replace('answer = "1 2/5"\n', f'answer = "{answer}"\nfigure = {figure}\n')
+    assert pack_file.load(write(tmp_path, body))["problem"][0]["figure"]["as"] == "text"
+
+
+@pytest.mark.parametrize("figure, answer, message", [
+    ('{ match = [["1/2", "1/4"], ["0.25", "0.5"]], as = "text" }', "1 2/5", "its picture is two columns to match, so its answer gives one number for each thing on the left"),
+    ('{ match = [["1/2", "1/4"], ["0.25", "0.5"]], as = "text" }', "2, 3", "its picture is two columns to match"),
+    ('{ match = [["1/2", "a label that runs on and on, too long to print"], ["0.25", "0.5"]], as = "text" }', "2, 1", "30"),
+])
+def test_written_things_to_match_with_an_answer_that_does_not_fit_them_are_refused(tmp_path, figure, answer, message):
+    body = GOOD.replace('answer = "1 2/5"\n', f'answer = "{answer}"\nfigure = {figure}\n')
+    with pytest.raises(pack_file.PackError, match=re.escape(message)):
+        pack_file.load(write(tmp_path, body))
+
+
+STRUCTURE = Path(__file__).resolve().parent / "fixtures" / "structure_pack.toml"
+
+
+def test_the_answer_checker_confirms_answers_read_from_diagrams_of_structure():
+    # A tree with its chances and one with the chance of each way on the key, a Venn diagram of two sets and one of
+    # three with parts shaded, a network with its shortest tree and its shortest way, chips with their zero pairs,
+    # a product of algebra tiles, two columns to match, a factor tree, a mapping diagram, a function machine run
+    # backwards, a logic circuit, a number pyramid, Pascal's triangle and a network of jobs.
+    done = checked(STRUCTURE)
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert "16 of 16 answers confirmed." in done.stdout and "look" not in done.stdout, done.stdout
+    for line in ("  ok    example", "  ok    differ   (the gap gives 3/10)", "  ok    neither   (the gap gives 0)", "  ok    shaded   (the gap gives 31)", "  ok    tree", "  ok    way   (the gap gives 23)",
+                 "  ok    chips   (the gap gives 2)", "  ok    product   (the gap gives x^2 + 6)", "  ok    pairs", "  ok    primes", "  ok    function", "  ok    machine   (the gap gives 44)",
+                 "  ok    circuit   (the gap gives 0)", "  ok    top   (the gap gives 12)", "  ok    pascal   (the gap gives 6)", "  ok    project"):
+        assert line in done.stdout, (line, done.stdout)
+
+
+TOP = 'figure = { number_pyramid = [["?"], ["", ""], [3, 5, 4]] }'
+TOP_KEY = 'key_figure = { number_pyramid = [[""], ["", ""], [3, 5, 4]], solved = true }'
+GATES = 'figure = { circuit = "(p and q) nor r", inputs = { p = 1, q = 0, r = 0 }, out = "?", names = true }'
+RULES = 'figure = { machine = ["× 3", "+ 2"], in = "?", out = 14 }'
+
+
+@pytest.mark.parametrize("old, new, said", [
+    # A tree whose chances do not add up, a set the diagram does not have, and a part it does not have.
+    ('p = "2/4" }, { to = "B", p = "2/4" }] }, { to = "B", p = "2/5", then = [{ to = "R", p = "3/4" }, { to = "B", p = "1/4" }] }] }\nkey_figure',
+     'p = "2/4" }, { to = "B", p = "1/4" }] }, { to = "B", p = "2/5", then = [{ to = "R", p = "3/4" }, { to = "B", p = "1/4" }] }] }\nkey_figure',
+     "The worksheet's picture: the branches after R have chances of 1/2 and 1/4, which add up to 3/4 and not to 1."),
+    ('shade = "(A or B) and not C"', 'shade = "(A or D) and not C"', "The worksheet's picture: shade speaks of D, and the sets of this diagram are A, B and C, in the order they are named."),
+    ('inside = { A = 15, AB = 7, B = 11, none = "?" }', 'inside = { A = 15, AB = 7, B = 11, ABC = "?" }', "Problem neither: inside says what each part of the diagram holds"),
+    # A road and a place the network does not have, and a job that waits on one that is not there.
+    ('highlight = "tree"', 'highlight = ["AE"]', "key_figure: highlight names a road from A to E, and the network has none."),
+    ('shortest = ["A", "E"]', 'shortest = ["A", "Z"]', 'key_figure: shortest marks the shortest way between two places. This network has no place named "Z". Its places are A, B, C, D, E, F.'),
+    ('"G 1 E F"], as = "jobs" }', '"G 1 E Z"], as = "jobs" }', "The worksheet's picture: the jobs of the network cannot be set out. The job G waits on Z, which is not one of the jobs."),
+    # Chips and tiles the page cannot draw.
+    ('figure = { chips = [4, 6] }', 'figure = { chips = [4, 26] }', "Problem chips: chips is how many positive chips and how many negative ones, each from 0 to 20"),
+    ('key_figure = { chips = [4, 6], pairs = 4 }', 'key_figure = { chips = [4, 6], pairs = 5 }', "Problem chips, key_figure: pairs is how many zero pairs are ringed"),
+    ('figure = { algebra_tiles = ["x + 2", "x + 3"], as = "product", inside = false }', 'figure = { algebra_tiles = ["x^2 + 2", "x + 3"], as = "product", inside = false }',
+     "The worksheet's picture: the two sides of a product of tiles are each at most 4 of the letter and 9 units, with no square, and x^2 + 2 is more."),
+    # Things to match that have no match, and an answer that joins them wrong.
+    ('"0.75", "2x + 6"]], as = "text" }', '"0.8", "2x + 6"]], as = "text" }', 'check could not be used. pairing: nothing in the second column is equal to thing 3 of the first, "3/4".'),
+    ('answer = "3, 1, 2"', 'answer = "1, 3, 2"', "The pack states 1, 3, 2 but check gives 3, 1, 2."),
+    # A factor tree of a prime, and a first split that is not one.
+    ('figure = { factor_tree = 84, blank = "all" }', 'figure = { factor_tree = 83, blank = "all" }', "The worksheet's picture: 83 is prime, so a factor tree of it has nothing to split."),
+    ('key_figure = { factor_tree = 84 }', 'key_figure = { factor_tree = 84, split = [5, 17] }', "key_figure: split says how 84 is split first: two whole numbers above 1 whose product is 84, as split = [2, 42]."),
+    ('figure = { mapping = [[1, 4], [2, 5], [1, 6]], names = ["Input", "Output"] }', 'figure = { mapping = [[1, 4], [2, 5], [1, 6, 7]], names = ["Input", "Output"] }', "Problem function: mapping is 1 to 12 pairs"),
+    # A rule that is none, a machine that shows what its rules do not give, and a key that writes another number.
+    (RULES, RULES.replace('"+ 2"', '"plus 2"'), 'The worksheet\'s picture: a rule of the machine is a sign and a number: ["× 3", "+ 2"]. The signs are + - × ÷ and ^. "plus 2" is not one.'),
+    (RULES, RULES.replace('in = "?"', "in = 5"), "The worksheet's picture: the machine shows 5 going in and 14 coming out, and its rules turn 5 into 17."),
+    ('key_figure = { machine = ["× 3", "+ 2"], in = "{}", out = 14 }', 'key_figure = { machine = ["× 3", "+ 2"], in = "{}", out = 15 }', "key_figure: the machine shows 4 going in and 15 coming out, and its rules turn 4 into 14."),
+    # A statement with no gate, a value for an input the circuit does not have, and an output its gates do not give.
+    (GATES, GATES.replace("nor r", "-> r"), "The worksheet's picture: a circuit has no gate for if-then. Write the statement with not, and, or, xor, nand and nor: p -> q is (not p) or q."),
+    (GATES, GATES.replace("r = 0", "s = 0"), "The worksheet's picture: inputs gives a value for s, and the circuit has no input of that name. Its inputs are p, q and r."),
+    (GATES, GATES.replace('out = "?"', "out = 0"), "The worksheet's picture: the circuit shows an output of 0, and with these inputs its gates give 1."),
+    # Bricks that leave more than one pyramid, bricks no pyramid has, and a key that types in a brick that is wrong.
+    (TOP, TOP.replace("[3, 5, 4]", '[3, "", 4]'), "check could not be used. bricks: these bricks do not settle the others: more than one pyramid has them. Give one more brick."),
+    (TOP_KEY, TOP_KEY.replace('[[""]', "[[16]"), "key_figure: no number pyramid has these bricks: each brick is the sum of the two under it."),
+    (TOP_KEY, 'key_figure = { number_pyramid = [["{}"], [9, 8], [3, 5, 4]] }', "key_figure: no number pyramid has these bricks: a brick of row 2 is 9, and the two under it add up to 8."),
+    (TOP_KEY, 'key_figure = { number_pyramid = [[17], [8, 9], [3, 5, 4]] }', 'Problem top: its key_figure has 17 where the picture on the worksheet has \'?\', and that is the answer, typed in by hand. Write "{}" there'),
+    ('figure = { pascal = 6, blank = [[5, 2]] }', 'figure = { pascal = 6, blank = [[6, 2]] }', "Problem pascal: blank leaves numbers out, to write in"),
+    # A stated answer that is not what the diagram gives.
+    ('answer = "33"', 'answer = "35"', "The pack states 35 but cross_check gives 33."),
+    ('answer = "no"', 'answer = "yes"', "The pack states yes but check gives no."),
+    ('answer = "17"', 'answer = "12"', "The pack states 12 but check gives 17."),
+])
+def test_a_diagram_the_kit_cannot_hold_to_what_it_shows_is_not_confirmed(tmp_path, old, new, said):
+    body = STRUCTURE.read_text(encoding="utf-8")
+    assert body.count(old) == 1, old
+    done = checked(write(tmp_path, body.replace(old, new)))
+    assert done.returncode == 1 and said in done.stdout, done.stdout
+    assert "Do not hand this pack out." in done.stdout or "PACK NOT READY" in done.stdout or "look at it again before you build the page" in done.stdout, done.stdout
+
+
+@pytest.mark.parametrize("key", [
+    'key_figure = { number_pyramid = [["{}"], ["", ""], [3, 5, 4]] }',
+    'key_figure = { number_pyramid = [["{}"], [8, 9], [3, 5, 4]] }',
+    'key_figure = { number_pyramid = [["{}"], ["", ""], [3, 5, 4]], solved = true }',
+])
+def test_a_key_that_writes_the_answer_or_the_bricks_into_its_pyramid_is_confirmed(tmp_path, key):
+    # The brick that holds the answer is a brick of the pyramid, and bricks the worksheet's bricks settle are worked
+    # out by the kit: a key that types them in right has typed in nothing that was not checked.
+    body = STRUCTURE.read_text(encoding="utf-8")
+    assert body.count(TOP_KEY) == 1
+    done = checked(write(tmp_path, body.replace(TOP_KEY, key)))
+    assert done.returncode == 0 and "16 of 16 answers confirmed." in done.stdout and "look" not in done.stdout, done.stdout + done.stderr
+
+
+# --- number and measurement pictures for the younger grades ---
+
+@pytest.mark.parametrize("figure", [
+    '{ line = ["9:45", "11:20"], labels = "all", points = [["9:45", "start"]], hops = [["9:45", "10:00", "15"]] }',
+    '{ line = ["11:30", "1:30"], step = 30, labels = "all" }',
+    '{ line = ["13:00", "18:00"], step = 30, labels = ["13:00", "18:00"] }',
+    '{ line = ["9:00", "11:00"], step = 15, shade = [["9:30", "10:15"]] }',
+    '{ line = [0, 20], step = 4, labels = "all", double = [0, 5], double_labels = [0, 1, 2, 3, 4], double_blank = [5], names = ["eggs", "cups"] }',
+    '{ line = [0, 60], step = 10, labels = "all", blank = [40], double = [0, 9], double_labels = "all", double_unit = "$", names = ["miles", "cost"] }',
+    '{ line = [0, 20], step = 5, labels = "all", unit = "$" }',
+    '{ line = [-20, 10], step = 5, labels = "all", upright = true, points = [[-12, "diver"]] }',
+    '{ line = [0, 100], step = 10, labels = "all", unit = "%", blank = [30, 70] }',
+    '{ line = [-3, 3], step = "1/4", points = [-2, "-1 1/2", "-3/4", 0, "0.5", "1 1/4", 2, "2.5", "-2.75", "2.75", "0.25", "-0.25"] }',
+    '{ clock = "7:15 p.m." }', '{ clock = "15:40" }', '{ clock = "10:05 a.m.", as = "digital" }', '{ clock = "", as = "digital" }',
+    '{ money = ["penny", "half dollar", "dollar coin", 5] }', '{ money = ["quarter", "dime"], values = false }',
+    '{ money = ["€2", "50c", 5], currency = "euro" }', '{ money = ["£1", "20p", 10], currency = "pound" }',
+    '{ ruler = 30, unit = "cm" }', '{ ruler = 4, marks = "1/16", measure = [1, "2 5/16"], as = "paperclip" }',
+    '{ ruler = 6, life_size = "in", marks = "1/8", measure = [0, "2 3/8"], as = "crayon" }', '{ ruler = 15, life_size = "cm", marks = "1/10" }',
+    '{ ruler = 30, unit = "cm", measure = [[0, 17], [0, 9]], as = ["green leaf", "fish"] }',
+    '{ span = 5, of = "crayon", with = "cube" }', '{ span = 12 }',
+    '{ shaded = "3/4", as = "grid" }', '{ shaded = "0.37" }', '{ shaded = "45%" }', '{ shaded = "43/100" }', '{ shaded = "1.25" }',
+    '{ shaded = "5/6", as = "grid", across = 2 }', '{ shaded = "3/4", as = "square" }', '{ shaded = "5/6", as = "triangle" }',
+    '{ shaded = "1/4", unequal = true }', '{ shaded = "1/3", as = "circle", unequal = true }',
+    '{ fraction_wall = [1, 2, 3, 4, 5, 6, 8, 10, 12], shade = ["1/6", "1/8"] }', '{ fraction_wall = [1, 2, 4], labels = "first" }',
+    '{ area_model = [23, 14] }', '{ area_model = ["x + 3", "x + 2"], products = true }', '{ area_model = ["2/3", "1/4"] }',
+    '{ area_model = [[10, 10, 3], 6] }', '{ area_model = [23, 14], as = "lattice" }', '{ area_model = ["2.4", "1 1/2"] }',
+    '{ thermometer = 23, scale = [-10, 40], marks = 5, unit = "°C" }', '{ thermometer = "", scale = [0, 50] }',
+    '{ beaker = 350, scale = [0, 500], step = 100, marks = 4, unit = "mL" }', '{ beaker = "1.5", scale = [0, 2], step = "0.5" }',
+    '{ dial = "3.5", scale = [0, 10], marks = 2, unit = "kg", as = "scale" }', '{ dial = "", scale = [0, 120], step = 20 }',
+    '{ balance = [["apple"], ["cube", "cube", "cube"]], tilt = "left" }', '{ balance = [["x", "x", "1"], ["7"]] }',
+    '{ calendar = "2027-03", marked = [12, 25] }', '{ calendar = "2026-08", start = "monday" }', '{ calendar = [30, "wednesday"], title = "June" }',
+    '{ dice = 5 }', '{ dice = [1, 2, 3, 4, 5, 6] }', '{ domino = [3, 5] }', '{ domino = [[3, 5], [0, 9]] }',
+    '{ fingers = 7 }', '{ fingers = 0, hands = 2 }', '{ beads = [7, 5] }', '{ cube_train = [2, 3, 1], upright = true }',
+    '{ trace = 3, times = 5 }', '{ trace = "A" }', '{ growing = [[1], [1, 2], [1, 2, 3], "?"] }', '{ growing = [[1], [1, 3, 1]], align = "middle", labels = false }',
+    '{ objects = [3, 0], as = "apple" }', '{ objects = 0 }', '{ path = 10, from = 20, step = -1, missing = [17, 16] }', '{ path = 12, from = 5, step = 5 }',
+    '{ shape = [[0, 0], [4, 0], [4, 3], [1, 4]], open = true }', '{ shape = [[0, 0], [4, 0], [5, 3], [2, 5], [0, 3]], curved = true }',
+    '{ shape = [[0, 0], [2, 0], [4, 0]], open = true }', '{ tally = 47 }', '{ tally = [["dogs", 52], ["cats", 60]] }',
+])
+def test_a_picture_for_the_younger_grades_is_accepted(tmp_path, figure):
+    kind = figure.split()[1]
+    assert kind in pack_file.load(write(tmp_path, with_box(figure)))["problem"][0]["figure"]
+
+
+@pytest.mark.parametrize("figure, message", [
+    ('{ line = ["9:45", "11:20"], step = 7 }', "From 9:45 to 11:20 in steps of 7 minutes does not"),
+    ('{ line = ["9:45", "11:20"], points = ["8:00"] }', "the point 8:00 is not between 9:45 and 11:20"),
+    ('{ line = ["9:45", "11:20"], points = [3] }', 'this line runs from one time to another, so the point is a time on it, such as "9:45", not 3'),
+    ('{ line = ["9:45", "11:20"], unit = "$" }', "a line of times takes no unit"),
+    ('{ line = [0, 20], step = 4, double = [0, 5], double_labels = ["2.5"] }', "the label 2.5 is not on a tick of the second scale"),
+    ('{ line = [0, 20], step = 4, double = [0, 5], points = [4] }', "a double number line is two scales and their numbers. It takes no points"),
+    ('{ line = [0, 20], step = 4, double = [3, 3] }', "the two ends of the second scale are different numbers"),
+    ('{ line = [0, 20], step = 4, double_labels = "all" }', "double_labels goes with double"),
+    ('{ line = [0, 20], step = 5, unit = "dollars" }', "unit is written with every number of the line"),
+    ('{ line = [-20, 10], step = 5, upright = "yes" }', "upright is true or false"),
+    ('{ line = [0, 100], step = 10, blank = [35] }', "each number in blank is on a tick of its scale, and is listed once"),
+    ('{ line = [0, 100], step = 10, blank = [30, 30] }', "each number in blank is on a tick of its scale, and is listed once"),
+    ('{ line = [-3, 3], step = "1/4", points = [-3, -2, -1, 0, 1, 2, 3, "0.5", "1.5", "2.5", "-0.5", "-1.5", "-2.5"] }', "points is up to 12 dots on the line"),
+    ('{ clock = "13:05 p.m." }', "clock is a time, in quotes"),
+    ('{ clock = "", as = "lcd" }', 'as = "digital" shows the time on a display'),
+    ('{ money = ["£1", 1], currency = "pound" }', "a note is 5, 10, 20 or 50, a number of pounds. Not 1"),
+    ('{ money = ["quarter"], currency = "euro" }', "a coin is 1c, 2c, 5c, 10c, 20c, 50c, €1 or €2"),
+    ('{ money = ["quarter"], currency = "yen" }', "currency is whose money it is: dollar, euro or pound"),
+    ('{ money = ["quarter"], values = "no" }', "values is true or false"),
+    ('{ ruler = 31 }', "a whole number from 1 to 30"),
+    ('{ ruler = 30, marks = "1/16" }', "a ruler has at most 320 marks, and 30 units marked in parts of 1/16 has 480"),
+    ('{ ruler = 16, life_size = "cm" }', "a ruler at its true size is at most 15 cm long"),
+    ('{ ruler = 6, life_size = "mm" }', "life_size prints the ruler at its true size"),
+    ('{ ruler = 6, as = "crayon" }', "as says what thing is laid along the ruler, so it goes with measure"),
+    ('{ span = 13 }', "span is how many units long the thing is, a whole number from 1 to 12"),
+    ('{ span = 4, of = "dragon" }', "of is the thing that is measured"),
+    ('{ span = 4, with = 3 }', "with is the unit it is measured with, a thing by name"),
+    ('{ shaded = "43/100", as = "bar" }', "A whole has at most 24 parts, or 100 on a grid"),
+    ('{ shaded = "0.375" }', "a decimal of tenths or hundredths"),
+    ('{ shaded = "5/6", as = "grid", across = 4 }', "across is how many columns the grid has, a whole number that the parts fill in whole rows"),
+    ('{ shaded = "5/6", across = 2 }', 'across is how many columns a grid has, so it goes with as = "grid"'),
+    ('{ shaded = "2/3", as = "square" }', "a square is cut from its middle to its corners and to the middles of its sides, into 1, 2, 4 or 8 equal parts. Not 3"),
+    ('{ shaded = "1/4", as = "star" }', "as is how the whole is cut: bar, circle, grid, triangle, square, pentagon, hexagon or octagon"),
+    ('{ shaded = "1/4", unequal = "yes" }', "unequal is true or false"),
+    ('{ fraction_wall = [1] }', "It has 2 to 12 rows, each once"),
+    ('{ fraction_wall = [1, 2, 2] }', "It has 2 to 12 rows, each once"),
+    ('{ fraction_wall = [1, 2, 17] }', "from 1 to 16"),
+    ('{ fraction_wall = [1, 2, 4], shade = ["1/3"] }', "Each is a row of this wall, named once"),
+    ('{ fraction_wall = [1, 2, 4], shade = ["1/4", "3/4"] }', "Each is a row of this wall, named once"),
+    ('{ fraction_wall = [1, 2, 4], labels = "some" }', 'labels is true, false or "first"'),
+    ('{ area_model = [23] }', "area_model is the two things multiplied, [across, down]"),
+    ('{ area_model = [23, [1, 2, 3, 4, 5]] }', "a list of 1 to 4 parts"),
+    ('{ area_model = [23, 14], as = "grid" }', 'as = "lattice" draws the lattice of digits of two whole numbers'),
+    ('{ area_model = ["x + 3", 14], as = "lattice" }', "a lattice multiplies two whole numbers of up to 4 digits"),
+    ('{ area_model = [23, 14], products = "yes" }', "products is true or false"),
+    ('{ thermometer = 23 }', "a thermometer has a scale: scale = [low, high]"),
+    ('{ thermometer = 50, scale = [-10, 40] }', "the reading 50 is not on the scale, which runs from -10 to 40"),
+    ('{ thermometer = 20, scale = [40, -10] }', "scale is [low, high], the smaller number first"),
+    ('{ beaker = 300, scale = [0, 500], step = 30 }', "from 0 to 500 in steps of 30 does not"),
+    ('{ beaker = 300, scale = [0, 500], marks = 11 }', "marks is how many parts smaller marks cut each step into"),
+    ('{ dial = 3, scale = [0, 10], as = "clock" }', 'as = "scale" draws the dial as a weighing scale'),
+    ('{ dial = 3, scale = [0, 10], unit = "kilograms" }', "the unit of a dial"),
+    ('{ balance = [["apple"]] }', "balance is what lies in its two pans, [left, right]"),
+    ('{ balance = [[], []] }', "balance is what lies in its two pans, [left, right]"),
+    ('{ balance = [["apple"], ["cube"]], tilt = "down" }', 'tilt is the side of the balance that goes down, "left" or "right"'),
+    ('{ calendar = "2027-13" }', 'calendar is a month of a year, calendar = "2027-03"'),
+    ('{ calendar = [32, "monday"] }', 'calendar is a month of a year, calendar = "2027-03"'),
+    ('{ calendar = [30, "someday"] }', 'calendar is a month of a year, calendar = "2027-03"'),
+    ('{ calendar = "2027-02", marked = [30] }', "marked is up to 10 days of the month to ring, each from 1 to 28 and once"),
+    ('{ calendar = "2027-02", start = "tuesday" }', 'start is the day each week of the calendar begins on, "sunday" or "monday"'),
+    ('{ dice = 7 }', "dice is the dots on a die, 1 to 6"),
+    ('{ dice = [1, 2, 3, 4, 5, 6, 1] }', "a list of up to six dice"),
+    ('{ domino = [3, 10] }', "domino is the dots on its two halves, each 0 to 9"),
+    ('{ domino = [3] }', "domino is the dots on its two halves, each 0 to 9"),
+    ('{ fingers = 11 }', "fingers is how many fingers are held up, a whole number from 0 to 10"),
+    ('{ fingers = 7, hands = 1 }', "One hand holds up at most 5 fingers"),
+    ('{ beads = [12, 12] }', "a string holds at most 20 beads, and this one has 24"),
+    ('{ beads = 0 }', "beads is how many beads are on the string"),
+    ('{ cube_train = [4, 3], upright = 1 }', "upright is true or false"),
+    ('{ cube_train = [10, 11] }', "a train holds at most 20 cubes, and this one has 21"),
+    ('{ trace = "two words" }', "trace is what the child goes over with a pencil"),
+    ('{ trace = 3, times = 9 }', "times is how many times it is printed along the line to go over"),
+    ('{ trace = "12345", times = 3 }', "at most 12 characters in all"),
+    ('{ growing = [[1]] }', "growing is 2 to 6 figures of a pattern that grows"),
+    ('{ growing = [[1], "?", "?"] }', "a pattern that grows shows at least two figures before it asks for one"),
+    ('{ growing = [[1], [1, 11]] }', "A figure has up to 10 columns of 0 to 10 tiles"),
+    ('{ growing = [[1], [1, 2]], align = "top" }', 'align is where each column of tiles stands: "bottom", on one line, or "middle"'),
+    ('{ objects = [3, 0], scatter = true }', "an empty group is an empty plate"),
+    ('{ objects = -1 }', "objects is a whole number from 0 to 20"),
+    ('{ path = 10, from = -1 }', "from is the number in the first box of the path, a whole number from 0 to 1000"),
+    ('{ path = 10, step = 0 }', "step is how far each box is from the one before"),
+    ('{ path = 10, from = 5, step = -1 }', "this path counts back past 0, to -4"),
+    ('{ path = 10, from = 20, step = -1, missing = [5] }', "each a number of the path (20 to 11) and each once, such as missing = [19, 11]"),
+    ('{ shape = [[0, 0], [4, 0], [4, 3]], open = "yes" }', "open is true or false"),
+    ('{ shape = [[0, 0], [4, 0], [4, 3]], curved = true, sides = ["a", "b", "c"] }', "a curved figure is one to look at and to sort. It takes no sides and no grid"),
+    ('{ shape = [[0, 0], [2, 0], [4, 0]] }', "the shape encloses nothing"),
+    ('{ tally = 61 }', "tally is a whole number from 1 to 60"),
+    ('{ strip = [{ parts = [[1, "1"]] }, { parts = [[1, "1"]] }, { parts = [[1, "1"]] }, { parts = [[1, "1"]] }, { parts = [[1, "1"]] }, { parts = [[1, "1"]] }, { parts = [[1, "1"]] }] }', "strip is one to six rows"),
+])
+def test_a_broken_picture_for_the_younger_grades_is_refused_with_a_reason(tmp_path, figure, message):
+    with pytest.raises(pack_file.PackError, match=re.escape(message)):
+        pack_file.load(write(tmp_path, with_box(figure)))
+
+
+@pytest.mark.parametrize("figure, answer, message", [
+    ('{ pick = [{ label = "three" }, { label = "five" }, { label = "3:00" }] }', "1", None),
+    ('{ pick = [{ line = [0, 10], points = [7] }, { line = [0, 10], points = [4] }] }', "1", None),
+    ('{ match = [[{ clock = "3:00" }, { clock = "6:30" }], [{ label = "6:30" }, { label = "3:00" }]] }', "2, 1", None),
+    ('{ pattern = [2, 4, 6, "?", 10, "?"] }', "8, 12", None),
+    ('{ pick = [{ box = [4, 3, 2] }, { box = [3, 3, 3] }] }', "2", None),
+    ('{ pick = [{ label = "" }, { label = "five" }] }', "1", "a thing to pick or to match that is written says something"),
+    ('{ pick = [{ label = "three", at = [1, 1] }, 4] }', "1", "a thing to pick or to match is a thing by name"),
+    ('{ pattern = [2, 4, 6, "?"] }', "eight", 'its picture is a pattern with 1 "?"'),
+    ('{ pattern = [2, "star", 6, "?"] }', "8", "a pattern is things or it is numbers, not both in one row"),
+])
+def test_written_things_and_numerals_are_things_a_child_picks_matches_or_continues(tmp_path, figure, answer, message):
+    body = acted(figure, answer)
+    if message is None:
+        assert pack_file.load(write(tmp_path, body))["problem"][0]["figure"]
+    else:
+        with pytest.raises(pack_file.PackError, match=re.escape(message)):
+            pack_file.load(write(tmp_path, body))
+
+
+TOOLS = Path(__file__).resolve().parent / "fixtures" / "tools_pack.toml"
+
+
+def test_the_answer_checker_confirms_answers_read_from_tools_money_time_and_parts_of_a_whole():
+    # A line of times, a double number line, a clock in the evening, coins of the dollar and of the pound, units laid
+    # end to end, hundredths, a fraction wall, area models of numbers, expressions and fractions and a lattice, a
+    # thermometer, a jug, a scale, a balance, a calendar, a pattern that grows, dice and a path that counts back.
+    done = checked(TOOLS)
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert "21 of 21 answers confirmed." in done.stdout and "look" not in done.stdout, done.stdout
+    for line in ("  ok    example", "  ok    minutes", "  ok    evening", "  ok    coins   (the gap gives 4)", "  ok    pence   (the gap gives 5)",
+                 "  ok    partial   (the gap gives 212)", "  ok    binomials", "  ok    lattice", "  ok    jug   (the gap gives 350)", "  ok    friday", "  ok    back"):
+        assert line in done.stdout, (line, done.stdout)
+
+
+@pytest.mark.parametrize("old, new, message", [
+    # A check that reads the clock's hour and not the time on a 24-hour clock gives the 12-hour hour.
+    ("""check = 'return Time(figure.clock).as("24");'""", """check = "var t = Time(figure.clock); return t.hour + ':' + t.minute;\"""", "The pack states 19:15 but check gives 7:15."),
+    # The worksheet's area model says 23 × 14, so an answer the cells do not add up to is stopped.
+    ('answer = "322"', 'answer = "312"', "The pack states 312 but check gives 322."),
+    # A reading off the scale of its tool is no picture.
+    ('figure = { dial = "3.5", scale = [0, 10], marks = 2, unit = "kg", as = "scale" }', 'figure = { dial = "13.5", scale = [0, 10], marks = 2, unit = "kg", as = "scale" }', "the reading 13.5 is not on the scale"),
+])
+def test_a_tool_or_a_model_that_does_not_bear_the_answer_out_is_not_confirmed(tmp_path, old, new, message):
+    body = TOOLS.read_text(encoding="utf-8")
+    assert body.count(old) == 1, old
+    done = checked(write(tmp_path, body.replace(old, new)))
+    assert done.returncode != 0 and message in done.stdout + done.stderr, done.stdout + done.stderr
+
+
+# ---------- reasons: proofs, shapes by name, patterns to ring, angles known by a number ----------
+
+REASONS = Path(__file__).resolve().parent / "fixtures" / "reasoning_pack.toml"
+RINGS = Path(__file__).resolve().parent / "fixtures" / "rings_pack.toml"
+
+
+def test_the_reasons_and_rings_packs_load_and_every_answer_and_proof_in_them_is_confirmed():
+    for path, count in ((REASONS, 7), (RINGS, 3)):
+        pack_file.load(path)
+        done = checked(path)
+        assert done.returncode == 0 and f"{count} of {count} answers confirmed." in done.stdout, done.stdout + done.stderr
+
+
+@pytest.mark.parametrize("old, new, message", [
+    ('proof_show = "statements"', 'proof_show = "statements"\nanswer = "x"', r"is a proof: .* Take out answer"),
+    ('proof_show = "statements"', 'proof_show = "both"', r"proof_show is what the worksheet prints"),
+    ('''  ['\\(\\angle 1 \\cong \\angle 3\\)', "Definition of congruent angles"],''', '''  ['\\(\\angle 1 \\cong \\angle 3\\)'],''', r"proof is two to 24 lines"),
+    ('''  ['\\(AB = CB\\)', "Given"],''', '''  ['\\(AB = CB\\)', ""],''', r"the reason on line 1 of the proof is words or math"),
+    ('''prove = '\\(\\angle 1 \\cong \\angle 3\\)'\n''', "", r"Problem 1 has no prove"),
+    ('''figure = { shape = "hexagon" }''', '''figure = { shape = "dragon" }''', r"a regular polygon by name: triangle"),
+    ('''figure = { shape = "hexagon" }''', '''figure = { shape = "hexagon", grid = true }''', r"takes sides and symmetry, and no grid"),
+    ('''key_figure = { shape = "hexagon", symmetry = true }''', '''key_figure = { shape = [[0, 0], [4, 0], [2, 3]], open = true, symmetry = true }''', r"closed"),
+    ('''{ angle = "AOC", name = "1" }''', '''{ angle = "AOC", name = "1", label = "1" }''', r"a name or a label, not both"),
+])
+def test_a_proof_a_shape_by_name_or_an_angle_name_that_is_not_well_formed_is_refused(tmp_path, old, new, message):
+    body = REASONS.read_text(encoding="utf-8")
+    assert body.count(old) == 1, old
+    with pytest.raises(pack_file.PackError, match=message):
+        pack_file.load(write(tmp_path, body.replace(old, new)))
+
+
+@pytest.mark.parametrize("old, new, message", [
+    ('"heart", "heart"], ask = "unit" }', '"heart", "?"], ask = "unit" }', r'shows every thing, with no "\?"'),
+    ('ask = "unit" }', 'ask = "repeat" }', r'ask is "unit" or "mistake"'),
+    ('ask = "unit" }', 'ask = "unit", ring = "unit" }', r"and no ring"),
+    ('answer = "star, heart, heart"', 'answer = "heart, star, heart"', r"names the things of that part, as the pattern starts"),
+    ('answer = "5"', 'answer = "9"', r"the place of that thing, counted from 1"),
+    ('ring = "unit" }', 'ring = "all" }', r'ring is "unit"'),
+    ('"heart", "?"], ring', '"heart", "heart"], ring', r"answer names the thing that goes at each one"),
+])
+def test_a_pattern_to_ring_that_is_not_well_formed_is_refused(tmp_path, old, new, message):
+    body = RINGS.read_text(encoding="utf-8")
+    assert body.count(old) == 1, old
+    with pytest.raises(pack_file.PackError, match=message):
+        pack_file.load(write(tmp_path, body.replace(old, new)))
+
+
+def test_a_young_sheet_takes_no_proof_and_a_pattern_takes_up_to_twelve_things(tmp_path):
+    body = RINGS.read_text(encoding="utf-8")
+    proof = body.replace('answer = "heart"\ncheck = \'return Pattern(figure.pattern).missing;\'\n',
+                         'prove = "x = 4"\nproof = [["x + 1 = 5", "Given"], ["x = 4", "Subtraction property"]]\n')
+    with pytest.raises(pack_file.PackError, match=r"a young sheet asks one thing at a time, and a proof is many"):
+        pack_file.load(write(tmp_path, proof))
+    twelve = '["star", "heart", "star", "heart", "star", "heart", "star", "heart", "star", "heart", "star", "?"]'
+    long = body.replace('["star", "heart", "heart", "star", "heart", "?"]', twelve).replace('answer = "heart"', 'answer = "heart"', 1)
+    pack_file.load(write(tmp_path, long))
+    with pytest.raises(pack_file.PackError, match=r"three to twelve things"):
+        pack_file.load(write(tmp_path, body.replace('["star", "heart", "heart", "star", "heart", "?"]', twelve.replace('["star", ', '["heart", "star", '))))
+
+
+def test_a_proof_pack_needs_the_words_of_its_table_in_a_language_the_kit_has_none_for(tmp_path):
+    body = REASONS.read_text(encoding="utf-8").replace("grade = 912", 'grade = 912\nlangs = ["fr"]').replace("\nen = ", "\nfr = ")
+    with pytest.raises(pack_file.PackError, match=r"statement"):
+        pack_file.load(write(tmp_path, body))
+
+
+# ---------- math typed on a page, an open problem's key, cards to match and spinners, items without a page ----------
+
+def node_checks(*arguments):
+    import subprocess
+    return subprocess.run(["node", str(Path(pack_file.__file__).with_name("check_answers.mjs")), *map(str, arguments)], capture_output=True, text=True)
+
+
+def test_an_equation_of_numbers_in_a_problems_words_that_does_not_hold_is_a_look_and_its_latex_is_read(tmp_path):
+    slip = GOOD.replace('en = ["A.", "B.", "C."]', 'en = ["A.", "3 + 4 = 8.", "C."]', 1)
+    done = node_checks(write(tmp_path, slip))
+    assert done.returncode == 1 and "Hint 2 (en) writes 3 + 4 = 8, where 3 + 4 is 7." in done.stdout, done.stdout
+    broken = GOOD.replace('en = ["A.", "B.", "C."]', "en = ['A.', 'Find \\(\\frac{3}{5\\).', 'C.']", 1)
+    done = node_checks(write(tmp_path, broken))
+    assert done.returncode == 1 and "FAIL  p1" in done.stdout and "leaves a brace open" in done.stdout, done.stdout
+    quoted = GOOD.replace('en = ["A.", "B.", "C."]', "en = ['A.', 'Sam says \"3 + 4 = 8\". Is he right?', 'C.']", 1)
+    assert node_checks(write(tmp_path, quoted)).returncode == 0
+
+
+def test_an_open_problem_may_keep_what_its_key_shows_and_a_number_nothing_ties_to_its_words_is_a_look(tmp_path):
+    kept = OPEN.replace('open = true\n', 'open = true\ncheck = \'keep("half", F(1, 2));\'\n').replace(
+        '"Tries more than one pair of fractions."', '"Tries more than one pair, such as {kept.half} and {kept.half}."')
+    pack = pack_file.load(write(tmp_path, GOOD + kept))
+    assert pack["problem"][1]["check"]
+    done = node_checks(write(tmp_path, GOOD + kept))
+    assert done.returncode == 0 and re.search(r"^  open  p2$", done.stdout, re.M), done.stdout
+    typed = OPEN.replace('"Tries more than one pair of fractions."', '"Finds that 1/3 + 1/4 is 7/12."')
+    done = node_checks(write(tmp_path, GOOD + typed))
+    assert done.returncode == 1 and re.search(r"^  look  p2$", done.stdout, re.M), done.stdout
+    assert "look_for (en) says 3, 4, 7 and 12, which the problem does not state, and nothing worked them out." in done.stdout, done.stdout
+    assert "1 open problem shows something nothing checked: look at it again." in done.stdout
+    with pytest.raises(pack_file.PackError, match="has no answer for a program to work out: take out answer"):
+        pack_file.load(write(tmp_path, GOOD + OPEN.replace("open = true\n", 'open = true\nanswer = "1"\n')))
+
+
+def hands(material):
+    return YOUNG.split("[[problem]]", 1)[0] + material
+
+
+def test_cards_to_match_show_one_number_a_set_and_a_fair_spinner_gives_each_outcome_the_same_chance(tmp_path):
+    pairs = '''
+[[material]]
+match = 2
+pieces = [7, { ten_frame = 7 }, { label = { en = "three" } }, { five_frame = 3 }, { label = "3/4" }, { shaded = "3/4" }, { label = "35¢" }, { money = ["quarter", "dime"] }]
+[material.title]
+en = "Pairs"
+'''
+    assert pack_file.load(write(tmp_path, hands(pairs)))["material"][0]["match"] == 2
+    for change, words in ((("{ five_frame = 3 }", "{ five_frame = 4 }"), "pieces 3 to 4 are a set to match, and they show 3 and 4"),
+                          (("match = 2", "match = 3"), "match = 3 takes the pieces 3 at a time, and it has 8"),
+                          (("{ label = \"35¢\" }", "\"red apple\""), "piece 7: the kit reads no one number"),
+                          (("match = 2", "match = 5"), "match is how many pieces show the same thing, 2 to 4")):
+        with pytest.raises(pack_file.PackError, match=re.escape(words)):
+            pack_file.load(write(tmp_path, hands(pairs.replace(*change))))
+    fair = '''
+[[material]]
+cut = false
+fair = true
+pieces = [{ path = 10 }, { spinner = ["red", "blue", "red", "blue"] }]
+[material.title]
+en = "The board and the spinner"
+'''
+    assert pack_file.load(write(tmp_path, hands(fair)))["material"][0]["fair"] is True
+    with pytest.raises(pack_file.PackError, match=re.escape("the spinner gives red 1/2, blue 1/4 and green 1/4 of the turns, so it is not fair")):
+        pack_file.load(write(tmp_path, hands(fair.replace('"blue", "red", "blue"', '"blue", "red", "green"'))))
+    with pytest.raises(pack_file.PackError, match="is about the spinners on the page, and it has none"):
+        pack_file.load(write(tmp_path, hands(fair.replace(', { spinner = ["red", "blue", "red", "blue"] }', ""))))
+
+
+def test_the_words_of_an_activity_card_are_read_for_their_math(tmp_path):
+    slip = hands(ACTIVITY.replace('"Put 2 counters under the cup."', '"Put 2 + 2 = 5 counters under the cup."'))
+    done = node_checks(write(tmp_path, slip))
+    assert done.returncode == 1 and "look  activity 1" in done.stdout and "What to do, line 1 writes 2 + 2 = 5, where 2 + 2 is 4." in done.stdout, done.stdout
+    assert "No answers to check: this pack has no worksheet." in done.stdout
+
+
+def test_items_written_in_a_chat_are_checked_without_a_page(tmp_path):
+    items = tmp_path / "items.toml"
+    items.write_text('''lines = ["She added across: \\"2/3 + 1/4 = 3/7\\".", "Common denominator: 8/12 + 3/12 = 11/12."]
+
+[[item]]
+id = "retry"
+text = "Find 2/3 + 1/6."
+answer = "5/6"
+check = 'return F(2, 3).add(F(1, 6));'
+''', encoding="utf-8")
+    done = node_checks("--items", items)
+    assert done.returncode == 0 and "ok    retry" in done.stdout and "1 of 1 answers confirmed." in done.stdout, done.stdout + done.stderr
+    items.write_text(items.read_text(encoding="utf-8").replace('answer = "5/6"', 'answer = "3/9"').replace("11/12.", "12/12."), encoding="utf-8")
+    done = node_checks("--items", items)
+    assert done.returncode == 1 and "FAIL  retry" in done.stdout and "Line 2 writes 8/12 + 3/12 = 12/12" in done.stdout, done.stdout
+    assert "Put them right before you give them." in done.stdout
+    items.write_text('[[item]]\nid = "retry"\ntext = "Find 2/3 + 1/6."\nanswer = "5/6"\n', encoding="utf-8")
+    done = node_checks("--items", items)
+    assert done.returncode == 1 and "ITEMS NOT READY. Item retry has no check." in done.stdout, done.stdout
+
+
+def test_a_lesson_or_a_story_is_read_for_the_math_it_shows(tmp_path):
+    lesson = tmp_path / "lesson.js"
+    lesson.write_text('async function lesson(k, M) {\n  await k.say("Two thirds and one third.");\n'
+                      '  const sum = await k.tex("\\\\frac{2}{3} + \\\\frac{1}{3} = \\\\frac{3}{6}");\n'
+                      '  const idea = await k.tex("\\\\frac{2 + 1}{3 + 3} = \\\\frac{3}{5}", { mistake: true });\n}\n', encoding="utf-8")
+    pack = write(tmp_path, GOOD)
+    done = node_checks(pack, "--lesson", lesson)
+    assert done.returncode == 1 and "shows 2/3 + 1/3 = 3/6, where 2/3 + 1/3 is 1" in done.stdout and "3/5" not in done.stdout, done.stdout
+    lesson.write_text(lesson.read_text(encoding="utf-8").replace("\\\\frac{3}{6}", "1"), encoding="utf-8")
+    done = node_checks(pack, "--lesson", lesson)
+    assert done.returncode == 0 and "Every equation of numbers the lesson writes holds" in done.stdout, done.stdout
+    story = tmp_path / "story.js"
+    story.write_text('export default function story(S) {\n  S.confirm(S.F(1, 2), "a half");\n'
+                     '  return { beats: [{ dur: 2, en: "So 2/5 + 1/5 = 3/10.", es: "Así." }], camera: [[0, 640, 360, 1]],\n'
+                     '    math: { sum: ["\\\\frac{2}{5} + \\\\frac{1}{5} = \\\\frac{3}{5}", "#000"] }, draw: function () {} };\n}\n', encoding="utf-8")
+    done = node_checks(pack, "--story", story)
+    assert done.returncode == 1 and "S.confirm: a half (S.confirm was handed an object" in done.stdout and "step 1 (en) says 2/5 + 1/5 = 3/10" in done.stdout, done.stdout
+
+
+def test_a_pack_cites_floridas_thinking_and_reasoning_practices_and_access_points(tmp_path):
+    pack = pack_file.load(write(tmp_path, GOOD.replace('benchmarks = ["MA.4.FR.2.2"]', 'benchmarks = ["MA.4.FR.2.2"]\npractices = ["MA.K12.MTR.6.1"]')))
+    assert pack["practices"] == ["MA.K12.MTR.6.1"]
+    # An access point is cited as a benchmark is, and has its benchmark's grade.
+    point = pack_file.load(write(tmp_path, "grade = 4\n" + GOOD.replace('"MA.4.FR.2.2"', '"MA.4.FR.2.AP.2"')))
+    assert point["benchmarks"] == ["MA.4.FR.2.AP.2"]
+    with pytest.raises(pack_file.PackError, match=r"grade = 5 is the grade of the content.*MA\.4\.FR\.2\.AP\.2 is grade 4"):
+        pack_file.load(write(tmp_path, "grade = 5\n" + GOOD.replace('"MA.4.FR.2.2"', '"MA.4.FR.2.AP.2"')))
+    # A practice in benchmarks is sent where it goes, and a practice that is not one of the seven is refused.
+    with pytest.raises(pack_file.PackError, match=r'MA\.K12\.MTR\.6\.1: a thinking and reasoning practice, not a benchmark\. Cite it in practices'):
+        pack_file.load(write(tmp_path, GOOD.replace('["MA.4.FR.2.2"]', '["MA.4.FR.2.2", "MA.K12.MTR.6.1"]')))
+    with pytest.raises(pack_file.PackError, match=r"seven thinking and reasoning practices .*MA\.K12\.MTR\.8\.1"):
+        pack_file.load(write(tmp_path, GOOD.replace('benchmarks = ["MA.4.FR.2.2"]', 'benchmarks = ["MA.4.FR.2.2"]\npractices = ["MA.K12.MTR.8.1"]')))
+    with pytest.raises(pack_file.PackError, match=r"practices lists the thinking and reasoning practices the work uses, each once"):
+        pack_file.load(write(tmp_path, GOOD.replace('benchmarks = ["MA.4.FR.2.2"]', 'benchmarks = ["MA.4.FR.2.2"]\npractices = "MA.K12.MTR.6.1"')))
+
+
+def test_a_pack_in_another_language_gives_the_word_that_heads_its_practices(tmp_path):
+    body = GOOD.replace('benchmarks = ["MA.4.FR.2.2"]', 'benchmarks = ["MA.4.FR.2.2"]\npractices = ["MA.K12.MTR.6.1"]')
+    words = "\n".join(f'{key} = "x {{}}"' if key == "grade" else f'{key} = "x"' for key in pack_file.WORDS)
+    haitian = re.sub(r"^es = ", "ht = ", body.replace('langs = ["en", "es"]', 'langs = ["en", "ht"]'), flags=re.M) + "\n[words.ht]\n" + words + "\n"
+    with pytest.raises(pack_file.PackError, match=r"practices"):
+        pack_file.load(write(tmp_path, haitian))
+    assert pack_file.load(write(tmp_path, haitian + 'practices = "x"\n'))["practices"] == ["MA.K12.MTR.6.1"]
+
+
+def test_a_well_formed_pack_prints_its_practices_in_words(tmp_path):
+    import subprocess
+    import sys
+    from pathlib import Path
+    path = write(tmp_path, GOOD.replace('benchmarks = ["MA.4.FR.2.2"]', 'benchmarks = ["MA.4.FR.2.2"]\npractices = ["MA.K12.MTR.6.1"]'))
+    done = subprocess.run([sys.executable, str(Path(pack_file.__file__)), str(path)], capture_output=True, text=True)
+    assert "  MA.K12.MTR.6.1: Check whether a solution is reasonable." in done.stdout, done.stdout
+
+
+def test_a_picture_may_say_in_words_what_it_shows_in_each_language(tmp_path):
+    figure = 'figure = { shaded = "7/5", alt = { en = "Two bars cut in fifths; 7 parts shaded.", es = "Dos barras en quintos; 7 partes sombreadas." } }\n'
+    body = GOOD.replace("[problem.text]\n", figure + "[problem.text]\n", 1)
+    pack = pack_file.load(write(tmp_path, body))
+    assert pack["problem"][0]["figure"]["alt"]["es"] == "Dos barras en quintos; 7 partes sombreadas."
+    for wrong in ('{ en = "Two bars." }', '"Two bars."', '{ en = "", es = "Dos." }', '{ en = "' + "x" * 301 + '", es = "Dos." }'):
+        with pytest.raises(pack_file.PackError, match=r"alt says in words what the picture shows.*in each of the pack's languages"):
+            pack_file.load(write(tmp_path, GOOD.replace("[problem.text]\n", f'figure = {{ shaded = "7/5", alt = {wrong} }}\n[problem.text]\n', 1)))
+    # A pack in one language may give it as plain text; a table is read as it is and takes none.
+    one = GOOD.replace('langs = ["en", "es"]', 'langs = ["en"]').replace("[problem.text]\n", 'figure = { clock = "3:30", alt = "A clock." }\n[problem.text]\n', 1)
+    assert pack_file.load(write(tmp_path, one))["problem"][0]["figure"]["alt"] == "A clock."
+    with pytest.raises(pack_file.PackError, match=r"a table picture takes table and headers only"):
+        pack_file.load(write(tmp_path, GOOD.replace("[problem.text]\n", 'figure = { table = [[1, 2]], alt = { en = "A.", es = "A." } }\n[problem.text]\n', 1)))
+
+
+def three_languages(body):
+    """The pack in English, Spanish and Haitian Creole: the Haitian text here is the Spanish, as the numbers are all a
+    test reads, and its sheet's words are given."""
+    words = "\n".join(f'{key} = "x {{}}"' if key == "grade" else f'{key} = "x"' for key in pack_file.WORDS)
+    tripled = re.sub(r"^es = (.*)$", r"es = \1\nht = \1", body.replace('langs = ["en", "es"]', 'langs = ["en", "es", "ht"]'), flags=re.M)
+    return tripled + "\n[words.ht]\n" + words + "\n"
+
+
+def test_one_pack_may_be_written_in_up_to_four_languages_each_checked(tmp_path):
+    assert pack_file.load(write(tmp_path, three_languages(GOOD)))["langs"] == ["en", "es", "ht"]
+    # Every text is in every language: a third language is checked like the first two.
+    lacking = three_languages(GOOD).replace('ht = "Maya corrió 3/5 de milla y luego 4/5."\n', "", 1)
+    with pytest.raises(pack_file.PackError, match=r"\bht\b"):
+        pack_file.load(write(tmp_path, lacking))
+    with pytest.raises(pack_file.PackError, match=r"langs lists the languages the pack is written in, one to 4.*build_page\.py --langs picks which"):
+        pack_file.load(write(tmp_path, GOOD.replace('langs = ["en", "es"]', 'langs = ["en", "es", "ht", "pt", "vi"]')))
+
+
+DRILL = (Path(__file__).parent / "fixtures" / "drill_pack.toml").read_text(encoding="utf-8")
+
+
+def test_a_drill_sheet_is_short_facts_each_with_its_answer_and_check_and_nothing_else(tmp_path):
+    pack = pack_file.load(write(tmp_path, DRILL))
+    assert pack["sheet"] == "drill" and pack["minutes"] == 3 and len(pack["problem"]) == 16
+    # A fact takes no hints, solution, work line, picture or worked example, and its text is short.
+    first = '[[problem]]\nid = "f1"\nanswer = "12"\ncheck = "return 2 * 6;"\n'
+    for extra, words in (('[problem.hints]\nen = ["A.", "B.", "C."]\nes = ["A.", "B.", "C."]\n', "takes no hints"),
+                         ('work = { en = "Draw.", es = "Dibuja." }\n', "takes no work"),
+                         ("figure = { objects = 12 }\n", "takes no figure")):
+        with pytest.raises(pack_file.PackError, match=rf"Problem f1: a drill sheet is a page of short facts.*{words}"):
+            pack_file.load(write(tmp_path, DRILL.replace(first, first + extra, 1)))
+    with pytest.raises(pack_file.PackError, match=r"a fact on a drill sheet is short.*at most 40 characters in en"):
+        pack_file.load(write(tmp_path, DRILL.replace("en = '\\(2 \\times 6 =\\)'", "en = 'Two rows of six chairs: how many chairs in all?'", 1)))
+    with pytest.raises(pack_file.PackError, match=r"so it has no worked example: take out \[example\]"):
+        pack_file.load(write(tmp_path, DRILL + '\n[example]\nanswer = "1"\ncheck = "return 1;"\n[example.text]\nen = "1"\nes = "1"\n'))
+    with pytest.raises(pack_file.PackError, match=r"a whole number of minutes from 1 to 20"):
+        pack_file.load(write(tmp_path, DRILL.replace("minutes = 3", "minutes = 45")))
+    with pytest.raises(pack_file.PackError, match=r'minutes is the time a drill sheet \(sheet = "drill"\) gives'):
+        pack_file.load(write(tmp_path, "minutes = 3\n" + GOOD))
+    with pytest.raises(pack_file.PackError, match=r'sheet is "young", for children who do not read yet, "drill"'):
+        pack_file.load(write(tmp_path, DRILL.replace('sheet = "drill"', 'sheet = "quiz"')))
+    many = DRILL + "".join(f'\n[[problem]]\nid = "m{n}"\nanswer = "{n}"\ncheck = "return {n};"\n[problem.text]\nen = "{n} + 0 ="\nes = "{n} + 0 ="\n' for n in range(1, 90))
+    with pytest.raises(pack_file.PackError, match=r"at most 100 facts, and this one has 105"):
+        pack_file.load(write(tmp_path, many))
+    # A drill sheet in another language gives the words of its time and its chart of scores.
+    words = "\n".join(f'{key} = "x {{}}"' if key == "grade" else f'{key} = "x"' for key in pack_file.WORDS)
+    haitian = re.sub(r"^es = ", "ht = ", DRILL.replace('langs = ["en", "es"]', 'langs = ["en", "ht"]'), flags=re.M)
+    with pytest.raises(pack_file.PackError, match=r"time, tries"):
+        pack_file.load(write(tmp_path, haitian + "\n[words.ht]\n" + words + '\npractices = "x"\n'))
+
+
+VERSIONS = (Path(__file__).parent / "fixtures" / "versions_pack.toml").read_text(encoding="utf-8")
+
+
+def test_a_pack_gives_a_second_version_of_its_sheet_with_other_numbers_and_each_is_checked(tmp_path):
+    first = pack_file.load(write(tmp_path, VERSIONS))
+    assert (first["version"], first["versions"]) == ("A", ["A", "B"])
+    assert [problem["answer"] for problem in first["problem"]] == ["84", "9"] and "version" not in first["problem"][0]
+    second = pack_file.load(write(tmp_path, VERSIONS), "B")
+    assert [problem["answer"] for problem in second["problem"]] == ["104", "12"]
+    assert second["problem"][0]["given"] == {"rows": 13, "seats": 8} and second["version"] == "B"
+    assert second["problem"][0]["hints"] == first["problem"][0]["hints"], "its words are the problem's"
+    with pytest.raises(pack_file.PackError, match=r"--version C: this pack has versions A, B\."):
+        pack_file.load(write(tmp_path, VERSIONS), "C")
+    with pytest.raises(pack_file.PackError, match=r"--version B: this pack has one version"):
+        pack_file.load(write(tmp_path, GOOD), "B")
+    hall = '[[problem.version]]\ngiven = { rows = 13, seats = 8 }\nanswer = "104"\n'
+    for changed, message in (
+            (hall.replace('answer = "104"\n', ""), r"Problem hall, version B: state the answer its own numbers lead to"),
+            (hall.replace("rows = 13, ", ""), r"Problem hall, version B: give its own value of each of the problem's givens, rows, seats"),
+            (hall + "[problem.version.text]\nen = \"x\"\nes = \"x\"\n", r"Problem hall, version B: a version changes .* and not text"),
+            (hall + '[[problem.version]]\ngiven = { rows = 2, seats = 3 }\nanswer = "6"\n', r"Every problem with versions gives the same number of them")):
+        with pytest.raises(pack_file.PackError, match=message):
+            pack_file.load(write(tmp_path, VERSIONS.replace(hall, changed)))
+    # A version is checked like the pack: a wrong number in it is caught, and named by its version.
+    with pytest.raises(pack_file.PackError, match=r"^Version B: "):
+        pack_file.load(write(tmp_path, VERSIONS.replace("given = { total = 168, seats = 14 }", "given = { total = 168, seats = true }")))
+
+
+def test_the_answer_checker_checks_every_version_and_names_the_one_that_fails(tmp_path):
+    import subprocess
+    script = Path(pack_file.__file__).with_name("check_answers.mjs")
+    done = subprocess.run(["node", str(script), str(write(tmp_path, VERSIONS))], capture_output=True, text=True)
+    assert done.returncode == 0 and done.stdout.count("3 of 3 answers confirmed.") == 2 and "(version B)" in done.stdout, done.stdout
+    wrong = subprocess.run(["node", str(script), str(write(tmp_path, VERSIONS.replace('answer = "104"', 'answer = "105"')))], capture_output=True, text=True)
+    assert wrong.returncode == 1, wrong.stdout
+    assert re.search(r"\(version B\)\n(?:.*\n)*?  FAIL  hall", wrong.stdout) and "2 of 3 answers confirmed." in wrong.stdout, wrong.stdout

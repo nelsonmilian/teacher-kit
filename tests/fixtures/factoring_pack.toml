@@ -373,7 +373,7 @@ cross_check = '''
 // The cube roots of a number stand a third of a turn apart, each as far from zero as its real cube root.
 var far = root(given.c, 3), out = [];
 for (var k = 0; k < 3; k++) { out.push(Complex.polar(far, PI.mul(known(2) * k).div(3))); }
-return out;
+return AnyOrder(out);   // solutions come in no order
 '''
 [problem.given]
 c = 8
@@ -417,7 +417,7 @@ var p = P(1, 0, -given.b, 0, given.c);
 for (var a = 1; a <= given.b; a++) {
   for (var b = a + 1; b <= given.b; b++) {
     var plus = root(a).add(root(b));
-    if (p.at(plus).eq(0)) { return [plus, plus.neg(), root(b).sub(root(a)), root(a).sub(root(b))]; }
+    if (p.at(plus).eq(0)) { return AnyOrder([plus, plus.neg(), root(b).sub(root(a)), root(a).sub(root(b))]); }   // solutions come in no order
   }
 }
 return "none";

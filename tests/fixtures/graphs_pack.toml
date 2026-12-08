@@ -1,0 +1,324 @@
+grade = 912
+benchmarks = ["MA.912.T.1.1", "MA.912.AR.5.4", "MA.912.F.3.7", "MA.912.C.2.4", "MA.912.C.3.1"]
+
+[title]
+en = "Graphs drawn from the math"
+
+[focus]
+en = "Reads a graph by its look and not by what it stands for: takes where it crosses the y axis for a zero, a hollow dot for a value, and the height of a bar on a scale that does not start at 0 for its size."
+
+# A picture draws a graph from the function itself: fn, relation, a path, a polar curve, a region where inequalities
+# hold, the rectangles under a graph, a unit circle, a normal curve, a sign chart, a line graph, axes in space. A
+# check reads the picture it is about, and on the key "{}" in an expression draws the checked answer.
+[example]
+answer = "-1, 3"
+check = 'return P(figure.curves[0].fn).roots();'
+figure = { plane = [[-4, 6], [-5, 5]], curves = [{ fn = "{given.f}" }] }
+[example.given]
+f = "x^2 - 2x - 3"
+[example.text]
+en = 'The graph shows \(y = {given.f}\). What are its zeros?'
+[example.steps]
+en = ["A zero is a number where the graph meets the x axis.", "This graph meets it at -1 and at 3.", "The zeros are {}."]
+
+[[problem]]
+id = "line"
+level = "practice"
+form = "direct"
+answer = 'y = 2x - 3'
+show_as = "math"
+check = 'return Line(Point(0, given.cut), given.steep);'
+trap = 'return Line(Point(0, given.steep), given.cut);'   # swaps the slope and where the line crosses
+figure = { plane = [[-5, 5], [-5, 5]] }
+key_figure = { plane = [[-5, 5], [-5, 5]], curves = [{ fn = "{}" }] }
+[problem.given]
+steep = 2
+cut = -3
+[problem.text]
+en = 'A line has slope {given.steep} and crosses the y axis at {given.cut}. Write its equation and graph it.'
+[problem.hints]
+en = ["Where it crosses the y axis is the number added at the end.", "The slope is the number that multiplies x.", "Start at the crossing and go up 2 for each 1 across."]
+[problem.solution]
+en = ["The slope multiplies x, and the crossing is added.", 'So \({}\).']
+[problem.work]
+en = "Write the equation, then plot the crossing and one more point."
+
+[[problem]]
+id = "circle"
+level = "practice"
+form = "missing"
+answer = 'x^2 + y^2 = 25'
+show_as = "math"
+check = 'var at = figure.points[0]; return Equation(P("x^2 + y^2"), at[0] * at[0] + at[1] * at[1]);'
+trap = 'var at = figure.points[0]; return Equation(P("x^2 + y^2"), Math.abs(at[0]) + Math.abs(at[1]));'   # adds the two numbers and does not square them
+figure = { plane = [[-6, 6], [-6, 6]], points = [[3, -4, "P"]] }
+key_figure = { plane = [[-6, 6], [-6, 6]], points = [[3, -4, "P"]], curves = [{ relation = "{}" }] }
+[problem.text]
+en = 'A circle has its centre at the origin and passes through the point P. Write its equation.'
+[problem.hints]
+en = ["Every point of the circle is the same distance from the centre.", "How far is P from the origin? Square each number and add.", 'The equation is \(x^2 + y^2 = r^2\).']
+[problem.solution]
+en = ['P is at (3, -4), so \(r^2 = 3^2 + (-4)^2 = 25\).', 'So \({}\).']
+[problem.work]
+en = "Find the square of the radius from P."
+
+[[problem]]
+id = "jump"
+level = "stretch"
+form = "compare"
+answer = "1"
+check = 'return P(figure.curves[1].fn).at({ x: given.at });'
+trap = 'return P(figure.curves[0].fn).at({ x: given.at });'   # reads the piece that ends in a hollow dot
+figure = { plane = [[-4, 4], [-2, 6]], curves = [{ fn = "x + 3", to = 1, ends = ["arrow", "open"] }, { fn = "x^2", from = 1, ends = ["closed", "arrow"] }] }
+[problem.given]
+at = 1
+[problem.text]
+en = 'The graph shows a function \(f\) made of two pieces. What is \(f({given.at})\)?'
+[problem.hints]
+en = ["Two pieces end above 1. Only one of them has a value there.", "A hollow dot is a point the graph leaves out.", "Read the height of the filled dot."]
+[problem.solution]
+en = ["At x = 1 one piece ends in a hollow dot and the other in a filled one.", "The filled dot is the value: {}."]
+[problem.work]
+en = "Find the filled dot above 1."
+
+[[problem]]
+id = "rule"
+level = "stretch"
+form = "direct"
+answer = '\begin{cases} 2 - x & x \le 0 \\ x^2 - 1 & x > 0 \end{cases}'
+show_as = "math"
+check = 'var x = P("x"), line = figure.curves[0], curve = figure.curves[1]; return Piecewise([P(line.fn), x.where(line.ends[1] === "open" ? "<" : "<=", line.to)], [P(curve.fn), x.where(curve.ends[0] === "open" ? ">" : ">=", curve.from)]);'
+trap = 'var x = P("x"), line = figure.curves[0], curve = figure.curves[1]; return Piecewise([P(line.fn), x.where(line.ends[1] === "open" ? "<=" : "<", line.to)], [P(curve.fn), x.where(curve.ends[0] === "open" ? ">=" : ">", curve.from)]);'   # the hollow dot taken for the filled one
+figure = { plane = [[-4, 4], [-2, 6]], curves = [{ fn = "2 - x", to = 0, ends = ["arrow", "closed"] }, { fn = "x^2 - 1", from = 0, ends = ["open", "arrow"] }] }
+[problem.text]
+en = 'The graph shows a function made of a piece of the line \(y = 2 - x\) and a piece of the curve \(y = x^2 - 1\). Write its rule in pieces.'
+[problem.hints]
+en = ["Each piece has its own rule and its own stretch of the x axis.", "Where do the two pieces end? Read the number below the dots.", "A hollow dot leaves its number out, and a filled dot takes it in."]
+[problem.solution]
+en = ["The line runs up to x = 0 and ends in a filled dot, so it holds for x ≤ 0.", "The curve starts at x = 0 with a hollow dot, so it holds for x > 0.", "The rule: {}."]
+[problem.work]
+en = "Write each piece's rule, then where it holds."
+
+[[problem]]
+id = "region"
+level = "practice"
+form = "direct"
+answer = 'y \le 2x + 1'
+show_as = "math"
+check = 'return Inequality(Line(Point(0, given.b), given.m), given.side);'
+trap = 'return Inequality(Line(Point(0, given.b), given.m), ">=");'   # the other side of the line
+figure = { plane = [[-5, 5], [-5, 5]], shade = [{ where = ["y {given.side} {given.m}x + {given.b}"] }] }
+[problem.given]
+m = 2
+b = 1
+side = "<="
+[problem.text]
+en = 'Part of the plane is shaded, and its edge is a solid line. Write the inequality whose solutions are shaded.'
+[problem.hints]
+en = ["Find the equation of the edge first: where does it cross the y axis, and how steep is it?", "Pick a point in the shaded part, such as (2, 0). Is its y below or above the line there?", "A solid edge is part of the region."]
+[problem.solution]
+en = ["The edge crosses the y axis at 1 and goes up 2 for each 1 across: y = 2x + 1.", "The shaded points are on the line or below it.", "So {}."]
+[problem.work]
+en = "Write the equation of the edge, then choose the sign."
+
+[[problem]]
+id = "tickets"
+level = "stretch"
+form = "direct"
+answer = '5x + 3y \le 60'
+show_as = "math"
+check = 'return Inequality(P("x").mul(given.adult).add(P("y").mul(given.child)), "<=", given.most);'
+trap = 'return Inequality(P("x").mul(given.adult).add(P("y").mul(given.child)), "<", given.most);'   # at most read as less than
+figure = { plane = [[0, 14], [0, 22]], step = [2, 2], axes = ["Adult tickets", "Child tickets"] }
+key_figure = { plane = [[0, 14], [0, 22]], step = [2, 2], axes = ["Adult tickets", "Child tickets"], shade = [{ where = ["{}"] }] }
+[problem.given]
+adult = 5
+child = 3
+most = 60
+[problem.text]
+en = 'An adult ticket costs {given.adult} dollars and a child ticket costs {given.child} dollars. A family can spend at most {given.most} dollars. Write an inequality for x adult tickets and y child tickets, and shade its solutions on the plane.'
+[problem.hints]
+en = ["What do x adult tickets cost? What do y child tickets cost?", "Add the two costs. The sum cannot pass what the family can spend.", "At most means that much or less."]
+[problem.solution]
+en = ["x adult tickets cost 5x dollars and y child tickets cost 3y dollars.", "The edge of the region runs from (0, 20) to (12, 0), and the region is on it and below it.", "Together the tickets cost at most 60 dollars: {}."]
+[problem.work]
+en = "Write the cost of each kind of ticket, then the inequality."
+
+[[problem]]
+id = "corner"
+level = "practice"
+form = "direct"
+answer = '\left(-\frac{\sqrt{3}}{2}, \frac{1}{2}\right)'
+show_as = "math"
+check = 'var turn = degrees(given.angle); return Point(cos(turn), sin(turn));'
+trap = 'var turn = degrees(given.angle); return Point(sin(turn), cos(turn));'   # the sine first
+figure = { unit_circle = "150°" }
+key_figure = { unit_circle = "150°", coordinates = true, triangle = true, name = "P" }
+[problem.given]
+angle = 150
+[problem.text]
+en = 'The picture shows an angle of {given.angle}° on the unit circle. Give the exact coordinates of the point where its side meets the circle.'
+[problem.hints]
+en = ["Drop a line from the point to the x axis: what triangle is that?", "The angle left to the x axis is 30°.", "x is the cosine and y is the sine: which one is below zero here?"]
+[problem.solution]
+en = ["The side is 30° short of the negative x axis, so the triangle is a 30-60-90 triangle.", 'The point is left of the y axis and above the x axis: \({}\).']
+[problem.work]
+en = "Use the triangle the point makes with the x axis."
+
+[[problem]]
+id = "share"
+level = "practice"
+form = "direct"
+answer = "0.136"
+check = 'return rounded(normal(figure.normal_curve[0], figure.normal_curve[1]).between(figure.shade[0][0], figure.shade[0][1]), 0.001);'
+trap = 'return rounded(normal(figure.normal_curve[0], figure.normal_curve[1]).below(figure.shade[0][1]), 0.001);'   # everything below the upper end
+figure = { normal_curve = [70, 4], shade = [74, 78] }
+key_figure = { normal_curve = [70, 4], shade = [[74, 78, "{}"]] }
+[problem.text]
+en = 'Scores on a test are normally distributed, as the curve shows. What share of the scores lies in the shaded part? Give three decimal places.'
+[problem.hints]
+en = ["How many standard deviations above the mean does the shading start, and where does it end?", "Find the share below the upper end.", "Take away the share below the lower end."]
+[problem.solution]
+en = ["The shading runs from 1 to 2 standard deviations above the mean.", "About 0.977 of the scores are below 78 and about 0.841 below 74.", "The difference is {}."]
+[problem.work]
+en = "Give each end as a number of standard deviations."
+
+[[problem]]
+id = "rising"
+level = "stretch"
+form = "compare"
+answer = 'x < -1 or x > 3'
+show_as = "math"
+check = 'return P(given.slope).where(">", 0);'
+trap = 'return P(given.slope).where("<", 0);'   # where it falls
+figure = { sign_chart = "{given.slope}", at = [-1, 3], name = "f′(x)", signs = false }
+key_figure = { sign_chart = "{given.slope}", at = [-1, 3], name = "f′(x)", arrows = true }
+[problem.given]
+slope = "3x^2 - 6x - 9"
+[problem.text]
+en = 'A function \(f\) has the derivative \(f′(x) = {given.slope}\), which is zero at -1 and at 3. Fill in the sign chart, and say where \(f\) is increasing.'
+[problem.hints]
+en = ["Try one number in each stretch of the line.", "A function rises where its derivative is above zero.", "There are two stretches with a plus."]
+[problem.solution]
+en = ["The derivative is above zero to the left of -1, below zero between -1 and 3, and above zero to the right of 3.", 'So \(f\) is increasing where \({}\).']
+[problem.work]
+en = "Write a sign over each stretch first."
+
+[[problem]]
+id = "drop"
+level = "practice"
+form = "direct"
+answer = "9"
+check = 'var prices = figure.line_graph.map(function (row) { return row[1]; }); return Math.max.apply(null, prices) - Math.min.apply(null, prices);'
+trap = 'var prices = figure.line_graph.map(function (row) { return row[1]; }); return prices[prices.length - 1] - prices[0];'   # the last less the first
+figure = { line_graph = [["Jan", 12], ["Feb", 15], ["Mar", 9], ["Apr", 18]], step = 3, title = "Price ($)", axes = ["Month", "Dollars"] }
+[problem.text]
+en = 'The line graph shows the price of a ticket over four months. How many dollars are there between the highest price and the lowest?'
+[problem.hints]
+en = ["Which dot is highest, and which is lowest?", "Read each of the two on the scale.", "Subtract."]
+[problem.solution]
+en = ["The highest price is 18 dollars and the lowest is 9.", "18 − 9 = {}."]
+[problem.work]
+en = "Read the two prices, then subtract."
+
+[[problem]]
+id = "twice"
+level = "stretch"
+form = "compare"
+answer = "20"
+check = 'return figure.bar_graph[1][1] - figure.bar_graph[0][1];'
+trap = 'return (figure.bar_graph[1][1] - figure.from) / (figure.bar_graph[0][1] - figure.from);'   # reads the bars by how tall they look: twice as tall
+figure = { bar_graph = [["2020", 520], ["2021", 540]], from = 500, step = 10, top = 550, title = "Tickets sold" }
+[problem.text]
+en = 'The second bar looks twice as tall as the first. How many more tickets were sold in 2021 than in 2020?'
+[problem.hints]
+en = ["Where does the scale start?", "Read what each bar stands for on the scale.", "Subtract the two numbers."]
+[problem.solution]
+en = ["The scale starts at 500, so the bars stand for 520 and 540.", "540 − 520 = {}."]
+[problem.work]
+en = "Read the scale before you compare the bars."
+
+[[problem]]
+id = "left"
+level = "challenge"
+form = "missing"
+answer = "7"
+# The second way: the rectangles on the right, less what the first and the last differ by.
+cross_check = '''
+var slabs = figure.rectangles, f = P(slabs.fn), wide = F(slabs.to - slabs.from, slabs.count), sum = F(0);
+for (var i = 1; i <= slabs.count; i++) { sum = sum.add(f.at({ x: wide.mul(i).add(slabs.from) }).mul(wide)); }
+return sum.sub(f.at({ x: slabs.to }).sub(f.at({ x: slabs.from })).mul(wide));
+'''
+check = '''
+var slabs = figure.rectangles, f = P(slabs.fn), wide = F(slabs.to - slabs.from, slabs.count), sum = F(0);
+for (var i = 0; i < slabs.count; i++) { sum = sum.add(f.at({ x: wide.mul(i).add(slabs.from) }).mul(wide)); }
+return sum;
+'''
+trap = '''
+var slabs = figure.rectangles, f = P(slabs.fn), wide = F(slabs.to - slabs.from, slabs.count), sum = F(0);
+for (var i = 1; i <= slabs.count; i++) { sum = sum.add(f.at({ x: wide.mul(i).add(slabs.from) }).mul(wide)); }
+return sum;
+'''
+figure = { plane = [[0, 4], [0, 8]], curves = [{ fn = "x^2/2" }], rectangles = { fn = "x^2/2", from = 0, to = 4, count = 4, at = "left" } }
+[problem.text]
+en = 'The picture shows four rectangles under the graph of \(y = \frac{x^2}{2}\), each as tall as the graph is at its left side. What is the sum of their areas?'
+[problem.hints]
+en = ["Each rectangle is 1 wide.", "Its height is the value of the function at its left side: 0, 1, 2 and 3.", "Add the four areas."]
+[problem.solution]
+en = ['The heights are \(0\), \(\frac{1}{2}\), \(2\) and \(\frac{9}{2}\).', "Each is 1 wide, so the sum is {}."]
+[problem.work]
+en = "List the four heights, then add."
+
+[[problem]]
+id = "which"
+level = "practice"
+form = "compare"
+answer = "3"
+check = '''
+var want = P(given.f);
+for (var i = 0; i < figure.pick.length; i++) { if (P(figure.pick[i].curves[0].fn).eq(want)) { return i + 1; } }
+'''
+figure = { pick = [{ plane = [[-4, 4], [-4, 4]], curves = [{ fn = "x^2 + 2" }] }, { plane = [[-4, 4], [-4, 4]], curves = [{ fn = "2 - x^2" }] }, { plane = [[-4, 4], [-4, 4]], curves = [{ fn = "x^2 - 2" }] }, { plane = [[-4, 4], [-4, 4]], curves = [{ fn = "(x - 2)^2" }] }] }
+[problem.given]
+f = "x^2 - 2"
+[problem.text]
+en = 'Circle the graph that shows \(y = {given.f}\).'
+[problem.hints]
+en = ["Does it open up or down?", "Where does it cross the y axis?", "Taking 2 away moves the graph down 2."]
+[problem.solution]
+en = ["It opens up, and it crosses the y axis at -2.", "That is the third graph: {}."]
+[problem.work]
+en = "Check the direction and the crossing."
+
+[[problem]]
+id = "far"
+level = "stretch"
+form = "missing"
+answer = '\sqrt{29}'
+show_as = "math"
+check = 'var p = figure.points[0]; return root(p[0] * p[0] + p[1] * p[1] + p[2] * p[2]);'
+trap = 'var p = figure.points[0]; return root(p[0] * p[0] + p[1] * p[1]);'   # leaves the height out
+figure = { space = [4, 5, 4], points = [[2, 3, 4, "P"]] }
+[problem.text]
+en = 'How far is the point P from the origin? Give the exact distance.'
+[problem.hints]
+en = ["Read the three numbers of P from the dashed lines.", "Square each of them.", "The distance is the root of their sum."]
+[problem.solution]
+en = ["P is at (2, 3, 4).", '\(2^2 + 3^2 + 4^2 = 29\), so the distance is \({}\).']
+[problem.work]
+en = "Write the three numbers of P first."
+
+[[problem]]
+id = "field"
+level = "stretch"
+form = "direct"
+open = true
+figure = { plane = [[-3, 3], [-3, 3]], slope_field = "x - y" }
+[problem.text]
+en = 'The picture is the slope field of \(\frac{dy}{dx} = x - y\). Sketch the solution that passes through (0, 1), and say what line the solutions come close to as x grows.'
+[problem.look_for]
+en = ["A curve through (0, 1) that follows the marks.", "Says that the solutions come close to the line y = x − 1."]
+[problem.hints]
+en = ["Start at (0, 1): which way does the mark there point?", "Follow the marks a little at a time, to the right and to the left.", "Where are the marks all as steep as 1?"]
+[problem.work]
+en = "Draw the curve on the picture."

@@ -1,0 +1,352 @@
+grade = 3
+benchmarks = ["MA.3.M.1.1", "MA.3.M.2.1", "MA.3.FR.1.1", "MA.3.NSO.2.2"]
+
+[title]
+en = "Tools that are read, money, time and parts of a whole, drawn from what a check reads"
+
+[focus]
+en = "Reads a tool or a picture for the wrong thing: the number at the nearest printed mark and not the reading, the count of coins and not what they are worth, the shaded parts and not the parts of the whole."
+
+# Each picture is set out by the kit from the numbers its check reads: a line of times, a double number line, a
+# clock, coins, a ruler with a real thing on it, units laid end to end, hundredths, a fraction wall, area models,
+# a thermometer, a jug, a dial, a balance, a calendar, a pattern that grows, dice and a number path.
+[example]
+answer = "4 3/4"
+unit = { en = { one = "inch", other = "inches" } }
+check = "return F(figure.measure[1]).sub(F(figure.measure[0]));"
+figure = { ruler = 6, unit = "in", marks = "1/4", measure = [0, "4 3/4"], as = "crayon" }
+[example.text]
+en = "How long is the crayon, to the nearest quarter inch?"
+[example.steps]
+en = ["The crayon starts at 0.", "Its tip is 3 small marks past 4, and each small mark is a quarter inch.", 'The crayon is \({}\) inches long.']
+
+[[problem]]
+id = "minutes"
+level = "practice"
+form = "direct"
+answer = "95"
+check = "return Time(figure.line[0]).until(Time(figure.line[1]));"
+figure = { line = ["9:45", "11:20"], labels = "all", hops = [["9:45", "10:00", ""], ["10:00", "11:00", ""], ["11:00", "11:20", ""]] }
+[problem.text]
+en = "The time line shows a trip that starts at 9:45 and ends at 11:20. How many minutes does the trip take?"
+[problem.hints]
+en = ["What does the picture show?", "Which numbers of the picture do you need?", "Work it out from those numbers."]
+[problem.solution]
+en = ["Read the picture.", 'The answer is \({}\).']
+[problem.work]
+en = "Write what you read from the picture."
+
+[[problem]]
+id = "cups"
+level = "practice"
+form = "missing"
+answer = "5"
+check = "return F(figure.double[1]);"
+figure = { line = [0, 20], step = 4, labels = "all", double = [0, 5], double_labels = [0, 1, 2, 3, 4], double_blank = [5], names = ["eggs", "cups"] }
+[problem.text]
+en = "A recipe uses 4 eggs for every cup of milk. The double number line shows this. How many cups of milk go with 20 eggs?"
+[problem.hints]
+en = ["What does the picture show?", "Which numbers of the picture do you need?", "Work it out from those numbers."]
+[problem.solution]
+en = ["Read the picture.", 'The answer is \({}\).']
+[problem.work]
+en = "Write what you read from the picture."
+
+[[problem]]
+id = "evening"
+level = "stretch"
+form = "direct"
+answer = "19:15"
+check = 'return Time(figure.clock).as("24");'
+figure = { clock = "7:15 p.m." }
+[problem.text]
+en = "The clock shows when the fair opens in the evening. Write this time on a 24-hour clock."
+[problem.hints]
+en = ["What does the picture show?", "Which numbers of the picture do you need?", "Work it out from those numbers."]
+[problem.solution]
+en = ["Read the picture.", 'The answer is \({}\).']
+[problem.work]
+en = "Write what you read from the picture."
+
+[[problem]]
+id = "coins"
+level = "practice"
+form = "direct"
+answer = "41"
+check = "return sum(figure.money.map(function (name) { return coin(name); }));"
+trap = "return F(figure.money.length);"
+figure = { money = ["quarter", "dime", "nickel", "penny"], values = false }
+[problem.text]
+en = "How many cents are these four coins worth together?"
+[problem.hints]
+en = ["What does the picture show?", "Which numbers of the picture do you need?", "Work it out from those numbers."]
+[problem.solution]
+en = ["Read the picture.", 'The answer is \({}\).']
+[problem.work]
+en = "Write what you read from the picture."
+
+[[problem]]
+id = "pence"
+level = "stretch"
+form = "direct"
+answer = "176"
+check = "return sum(figure.money.map(function (name) { return coin(name); }));"
+trap = "return F(figure.money.length);"
+figure = { money = ["£1", "50p", "20p", "5p", "1p"], currency = "pound" }
+[problem.text]
+en = "A visitor from London has these coins. How many pence are they worth together?"
+[problem.hints]
+en = ["What does the picture show?", "Which numbers of the picture do you need?", "Work it out from those numbers."]
+[problem.solution]
+en = ["Read the picture.", 'The answer is \({}\).']
+[problem.work]
+en = "Write what you read from the picture."
+
+[[problem]]
+id = "cubes"
+level = "practice"
+form = "direct"
+answer = "5"
+check = "return F(figure.span);"
+figure = { span = 5, of = "crayon", with = "cube" }
+[problem.text]
+en = "How many cubes long is the crayon?"
+[problem.hints]
+en = ["What does the picture show?", "Which numbers of the picture do you need?", "Work it out from those numbers."]
+[problem.solution]
+en = ["Read the picture.", 'The answer is \({}\).']
+[problem.work]
+en = "Write what you read from the picture."
+
+[[problem]]
+id = "grid"
+level = "practice"
+form = "direct"
+answer = "0.37"
+check = "return F(figure.shaded);"
+figure = { shaded = "37%" }
+[problem.text]
+en = "What part of the large square is shaded? Write it as a decimal."
+[problem.hints]
+en = ["What does the picture show?", "Which numbers of the picture do you need?", "Work it out from those numbers."]
+[problem.solution]
+en = ["Read the picture.", 'The answer is \({}\).']
+[problem.work]
+en = "Write what you read from the picture."
+
+[[problem]]
+id = "wall"
+level = "practice"
+form = "compare"
+answer = "1/6"
+check = "return greatest(figure.shade.map(function (part) { return F(part); }));"
+figure = { fraction_wall = [1, 2, 3, 4, 6, 8], shade = ["1/6", "1/8"] }
+[problem.text]
+en = "Use the fraction wall. Which is greater, 1/6 or 1/8?"
+[problem.hints]
+en = ["What does the picture show?", "Which numbers of the picture do you need?", "Work it out from those numbers."]
+[problem.solution]
+en = ["Read the picture.", 'The answer is \({}\).']
+[problem.work]
+en = "Write what you read from the picture."
+
+[[problem]]
+id = "partial"
+level = "practice"
+form = "direct"
+answer = "322"
+check = "return F(figure.area_model[0]).mul(figure.area_model[1]);"
+trap = "return F(20 * 10 + 3 * 4);"
+figure = { area_model = [23, 14] }
+[problem.text]
+en = "Use the area model to find 23 × 14."
+[problem.hints]
+en = ["What does the picture show?", "Which numbers of the picture do you need?", "Work it out from those numbers."]
+[problem.solution]
+en = ["Read the picture.", 'The answer is \({}\).']
+[problem.work]
+en = "Write what you read from the picture."
+
+[[problem]]
+id = "binomials"
+level = "challenge"
+form = "direct"
+answer = "x^2 + 5x + 6"
+check = "return P(figure.area_model[0]).mul(P(figure.area_model[1]));"
+cross_check = "var a = P(figure.area_model[0]), b = P(figure.area_model[1]); return a.mul(P('x')).add(a.mul(P('2')));"
+show_as = "math"
+figure = { area_model = ["x + 3", "x + 2"] }
+[problem.text]
+en = "Use the area model to multiply \\((x + 3)(x + 2)\\)."
+[problem.hints]
+en = ["What does the picture show?", "Which numbers of the picture do you need?", "Work it out from those numbers."]
+[problem.solution]
+en = ["Read the picture.", 'The answer is \({}\).']
+[problem.work]
+en = "Write what you read from the picture."
+
+[[problem]]
+id = "of"
+level = "stretch"
+form = "direct"
+answer = "1/6"
+check = "return F(figure.area_model[0]).mul(F(figure.area_model[1]));"
+figure = { area_model = ["2/3", "1/4"] }
+[problem.text]
+en = "The square shows 2/3 of 1/4. What fraction of the whole square is that?"
+[problem.hints]
+en = ["What does the picture show?", "Which numbers of the picture do you need?", "Work it out from those numbers."]
+[problem.solution]
+en = ["Read the picture.", 'The answer is \({}\).']
+[problem.work]
+en = "Write what you read from the picture."
+
+[[problem]]
+id = "lattice"
+level = "challenge"
+form = "direct"
+answer = "17,208"
+check = "return F(figure.area_model[0]).mul(figure.area_model[1]);"
+cross_check = "return F(478 * 30 + 478 * 6);"
+figure = { area_model = [478, 36], as = "lattice" }
+[problem.text]
+en = "Multiply 478 by 36 on the lattice."
+[problem.hints]
+en = ["What does the picture show?", "Which numbers of the picture do you need?", "Work it out from those numbers."]
+[problem.solution]
+en = ["Read the picture.", 'The answer is \({}\).']
+[problem.work]
+en = "Write what you read from the picture."
+
+[[problem]]
+id = "degrees"
+level = "practice"
+form = "direct"
+answer = "23"
+unit = { en = "°C" }
+check = "return F(figure.thermometer);"
+figure = { thermometer = 23, scale = [-10, 40], marks = 5, unit = "°C" }
+[problem.text]
+en = "What temperature does the thermometer show?"
+[problem.hints]
+en = ["What does the picture show?", "Which numbers of the picture do you need?", "Work it out from those numbers."]
+[problem.solution]
+en = ["Read the picture.", 'The answer is \({}\).']
+[problem.work]
+en = "Write what you read from the picture."
+
+[[problem]]
+id = "jug"
+level = "stretch"
+form = "missing"
+answer = "150"
+unit = { en = "mL" }
+check = "return F(figure.scale[1]).sub(figure.beaker);"
+trap = "return F(figure.beaker);"
+figure = { beaker = 350, scale = [0, 500], step = 100, marks = 4, unit = "mL" }
+[problem.text]
+en = "How much more water fills the jug to the 500 mL mark?"
+[problem.hints]
+en = ["What does the picture show?", "Which numbers of the picture do you need?", "Work it out from those numbers."]
+[problem.solution]
+en = ["Read the picture.", 'The answer is \({}\).']
+[problem.work]
+en = "Write what you read from the picture."
+
+[[problem]]
+id = "scale"
+level = "practice"
+form = "direct"
+answer = "3.5"
+unit = { en = "kg" }
+check = "return F(figure.dial);"
+figure = { dial = "3.5", scale = [0, 10], marks = 2, unit = "kg", as = "scale" }
+[problem.text]
+en = "What does the scale show?"
+[problem.hints]
+en = ["What does the picture show?", "Which numbers of the picture do you need?", "Work it out from those numbers."]
+[problem.solution]
+en = ["Read the picture.", 'The answer is \({}\).']
+[problem.work]
+en = "Write what you read from the picture."
+
+[[problem]]
+id = "heavier"
+level = "practice"
+form = "compare"
+answer = "left"
+check = "return figure.tilt;"
+figure = { balance = [["apple"], ["cube", "cube", "cube"]], tilt = "left" }
+[problem.text]
+en = "The apple is in the left pan and three cubes are in the right pan. Which pan holds more weight, left or right?"
+[problem.hints]
+en = ["What does the picture show?", "Which numbers of the picture do you need?", "Work it out from those numbers."]
+[problem.solution]
+en = ["Read the picture.", 'The answer is \({}\).']
+[problem.work]
+en = "Write what you read from the picture."
+
+[[problem]]
+id = "friday"
+level = "stretch"
+form = "direct"
+answer = "Friday"
+check = "return weekday(figure.calendar, figure.marked[0]);"
+figure = { calendar = "2027-03", marked = [12] }
+[problem.text]
+en = "What day of the week is the ringed day?"
+[problem.hints]
+en = ["What does the picture show?", "Which numbers of the picture do you need?", "Work it out from those numbers."]
+[problem.solution]
+en = ["Read the picture.", 'The answer is \({}\).']
+[problem.work]
+en = "Write what you read from the picture."
+
+[[problem]]
+id = "tiles"
+level = "challenge"
+form = "pattern"
+answer = "13"
+check = "var tiles = figure.growing.slice(0, 3).map(function (columns) { return sum(columns); }); return F(tiles[2] + (tiles[2] - tiles[1]));"
+cross_check = "return F(1 + 4 * 3);"
+figure = { growing = [[1], [1, 3, 1], [1, 1, 5, 1, 1], "?"], align = "middle" }
+[problem.text]
+en = "The pattern grows the same way each time. How many tiles does figure 4 have?"
+[problem.hints]
+en = ["What does the picture show?", "Which numbers of the picture do you need?", "Work it out from those numbers."]
+[problem.solution]
+en = ["Read the picture.", 'The answer is \({}\).']
+[problem.work]
+en = "Write what you read from the picture."
+
+[[problem]]
+id = "dice"
+level = "practice"
+form = "direct"
+answer = "7"
+check = "return F(sum(figure.dice));"
+figure = { dice = [3, 4] }
+[problem.text]
+en = "How many dots are on the two dice together?"
+[problem.hints]
+en = ["What does the picture show?", "Which numbers of the picture do you need?", "Work it out from those numbers."]
+[problem.solution]
+en = ["Read the picture.", 'The answer is \({}\).']
+[problem.work]
+en = "Write what you read from the picture."
+
+[[problem]]
+id = "back"
+level = "practice"
+form = "pattern"
+answer = "17, 16"
+check = "return Ordered(figure.missing);"
+figure = { path = 10, from = 20, step = -1, missing = [17, 16] }
+[problem.text]
+en = "The path counts back from 20. Write the two numbers that are left out, in order."
+[problem.hints]
+en = ["What does the picture show?", "Which numbers of the picture do you need?", "Work it out from those numbers."]
+[problem.solution]
+en = ["Read the picture.", 'The answer is \({}\).']
+[problem.work]
+en = "Write what you read from the picture."

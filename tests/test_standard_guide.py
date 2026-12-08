@@ -33,7 +33,8 @@ def test_the_guide_places_every_picture_the_kit_draws():
 
 def test_every_setting_the_guide_names_is_one_a_pack_has():
     known = (set(pack_file.PICTURES) | {setting for settings in pack_file.PICTURES.values() for setting in settings}
-             | set(pack_file.MATERIAL) | set(pack_file.ACTIVITY) | set(pack_file.WAYS) | set(pack_file.SCENE_PARTS) | {setting for settings in pack_file.SCENE_PARTS.values() for setting in settings} | PACK_WORDS)
+             | set(pack_file.MATERIAL) | set(pack_file.ACTIVITY) | set(pack_file.WAYS) | set(pack_file.SCENE_PARTS) | {setting for settings in pack_file.SCENE_PARTS.values() for setting in settings} | PACK_WORDS
+             | set(pack_file.PROBLEM_FIELDS))
     named = set(re.findall(r"`([a-z_]+)`", section("From what the child does to the tools")))
     assert len(named) > 25 and named <= known, sorted(named - known)
 

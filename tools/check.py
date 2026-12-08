@@ -1,6 +1,6 @@
-"""Run all repository checks: skill sync, the algebra library's copy, Python tests, Node tests, and optionally browser tests.
+"""Run all repository checks: skill sync, the algebra library's copy, the interpreter's copy, Python tests, Node tests, and optionally browser tests.
 
-    python3 tools/check.py             sync check + library copy + Python (non-browser) + Node tests
+    python3 tools/check.py             sync check + the two copies + Python (non-browser) + Node tests
     python3 tools/check.py --browser   also run headless Chrome browser tests
 """
 from __future__ import annotations
@@ -22,6 +22,7 @@ def main(arguments):
     steps = [
         [sys.executable, "tools/sync_skills.py", "--check"],
         [sys.executable, "tools/get_algebra.py", "--check"],
+        [sys.executable, "tools/get_interpreter.py", "--check"],
         ["uv", "run", "python", "-m", "pytest", "-m", "not browser"],
         ["node", "--test", *[str(path.relative_to(ROOT)) for path in sorted((ROOT / "web" / "test").glob("*.test.mjs"))]],
     ]

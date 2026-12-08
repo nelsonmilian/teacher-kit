@@ -1,0 +1,311 @@
+grade = 912
+benchmarks = ["MA.912.LT.2.1", "MA.912.LT.5.5", "MA.912.LT.4.4", "MA.912.DP.4.8", "MA.912.F.1.1"]
+
+[title]
+en = "Diagrams of structure drawn from what a check reads"
+
+[focus]
+en = "Reads a diagram for the wrong thing: adds the chances along a tree where they are multiplied, counts the part two sets share twice, and takes the way with the fewest roads for the shortest way through a network."
+
+# A diagram of structure is set out by the kit from what its check reads: the roads of a network, the parts of a
+# Venn diagram, chips and algebra tiles, two columns to match, the branches of a tree, a factor tree, the pairs
+# of a mapping, the rules of a machine, the statement of a circuit, the bricks of a pyramid and Pascal's triangle.
+[example]
+answer = "3/10"
+check = 'return Tree(figure.tree).chance("R", "R");'
+figure = { tree = [{ to = "R", p = "3/5", then = [{ to = "R", p = "2/4" }, { to = "B", p = "2/4" }] }, { to = "B", p = "2/5", then = [{ to = "R", p = "3/4" }, { to = "B", p = "1/4" }] }] }
+[example.text]
+en = 'A bag holds 3 red marbles and 2 blue ones. Two are drawn, one after the other, and not put back. The tree shows the chances. What is the chance that both are red?'
+[example.steps]
+en = ["Follow the branch to R, and then the branch to R after it.", 'Multiply the chances along the way: \(\frac{3}{5} \times \frac{2}{4}\).', 'The chance is \({}\).']
+
+[[problem]]
+id = "differ"
+level = "practice"
+form = "direct"
+answer = "3/5"
+check = 'return Tree(figure.tree).chance(function (path) { return path[0] !== path[1]; });'
+trap = 'return Tree(figure.tree).chance("R", "B");'   # one of the two ways only
+figure = { tree = [{ to = "R", p = "3/5", then = [{ to = "R", p = "2/4" }, { to = "B", p = "2/4" }] }, { to = "B", p = "2/5", then = [{ to = "R", p = "3/4" }, { to = "B", p = "1/4" }] }] }
+key_figure = { tree = [{ to = "R", p = "3/5", then = [{ to = "R", p = "2/4" }, { to = "B", p = "2/4" }] }, { to = "B", p = "2/5", then = [{ to = "R", p = "3/4" }, { to = "B", p = "1/4" }] }], ends = true }
+[problem.text]
+en = 'Two marbles are drawn from a bag of 3 red and 2 blue, and not put back. The tree shows the chances. What is the chance that the two marbles are of different colours?'
+[problem.hints]
+en = ["Which ways through the tree end with one marble of each colour?", "Multiply the chances along each of those ways.", "Add the chances of the ways."]
+[problem.solution]
+en = ['Red then blue: \(\frac{3}{5} \times \frac{2}{4} = \frac{3}{10}\).', 'Blue then red: \(\frac{2}{5} \times \frac{3}{4} = \frac{3}{10}\).', 'Together: \(\frac{3}{10} + \frac{3}{10} = {}\).']
+[problem.work]
+en = "Write the chance of each way you count."
+
+[[problem]]
+id = "neither"
+level = "practice"
+form = "missing"
+answer = "7"
+check = 'const v = figure.inside; return given.all - v.A - v.AB - v.B;'
+trap = 'const v = figure.inside; return given.all - (v.A + v.AB) - (v.B + v.AB);'   # takes the shared part away twice
+figure = { venn = ["Soccer", "Basketball"], inside = { A = 15, AB = 7, B = 11, none = "?" } }
+key_figure = { venn = ["Soccer", "Basketball"], inside = { A = 15, AB = 7, B = 11, none = "{}" } }
+[problem.given]
+all = 40
+[problem.text]
+en = 'A class of {given.all} students was asked which sports they play. The diagram shows the answers. How many students play neither sport?'
+[problem.hints]
+en = ["How many students are inside the two circles?", "Count the part the circles share once.", "Take the students inside the circles from the whole class."]
+[problem.solution]
+en = ["Inside the circles: 15 + 7 + 11 = 33.", "The class has 40 students.", "40 − 33 = {}."]
+[problem.work]
+en = "Write how many students are inside the circles."
+
+[[problem]]
+id = "shaded"
+level = "stretch"
+form = "direct"
+answer = "25"
+check = 'const v = figure.inside; return v.A + v.AB + v.B;'
+trap = 'const v = figure.inside; return v.A + v.AB + v.B + v.AC + v.BC + v.ABC;'   # every part of the two circles
+figure = { venn = ["Math", "Art", "Music"], inside = { A = 12, B = 9, C = 5, AB = 4, AC = 3, BC = 2, ABC = 1, none = 6 }, shade = "(A or B) and not C" }
+[problem.text]
+en = 'The diagram shows the clubs the students of one grade are in. How many students are in the shaded part?'
+[problem.hints]
+en = ["Which parts are shaded?", "Is any shaded part inside the Music circle?", "Add the numbers in the shaded parts."]
+[problem.solution]
+en = ["Three parts are shaded: Math only, Art only, and Math and Art without Music.", "They hold 12, 9 and 4 students.", "12 + 9 + 4 = {}."]
+[problem.work]
+en = "Write the numbers in the shaded parts."
+
+[[problem]]
+id = "tree"
+level = "challenge"
+form = "direct"
+answer = "33"
+check = 'return Network(figure.network).tree().weight;'
+cross_check = '''
+// Grow the tree from A: take the shortest road that reaches a new town, again and again.
+var roads = figure.network.map(function (road) { var parts = road.split(" "); return [parts[0][0], parts[0][1], Number(parts[1])]; }), reached = ["A"], total = 0;
+while (reached.length < 6) {
+  var best = null;
+  roads.forEach(function (road) {
+    var a = reached.indexOf(road[0]) >= 0, b = reached.indexOf(road[1]) >= 0;
+    if (a !== b && (best === null || road[2] < best[1])) { best = [a ? road[1] : road[0], road[2]]; }
+  });
+  reached.push(best[0]);
+  total += best[1];
+}
+return total;
+'''
+figure = { network = ["AB 7", "AC 9", "AF 14", "BC 10", "BD 15", "CD 11", "CF 2", "DE 6", "EF 9"] }
+key_figure = { network = ["AB 7", "AC 9", "AF 14", "BC 10", "BD 15", "CD 11", "CF 2", "DE 6", "EF 9"], highlight = "tree" }
+[problem.text]
+en = 'Six towns are joined by roads, and the network shows the length of each road in kilometres. Cable is to be laid along some of the roads so that every town is joined to every other. What is the least length of cable, in kilometres?'
+[problem.hints]
+en = ["Start with the shortest road.", "Take the next shortest road, unless both its ends are already joined.", "Stop when every town is reached, and add the roads you took."]
+[problem.solution]
+en = ["Take the roads from the shortest on: CF 2, DE 6, AB 7, AC 9 and EF 9.", "BC 10 is left out, because B and C are joined already, and now every town is reached.", "2 + 6 + 7 + 9 + 9 = {}."]
+[problem.work]
+en = "List the roads you take, in order."
+
+[[problem]]
+id = "way"
+level = "stretch"
+form = "direct"
+answer = "20"
+check = 'return Network(figure.network).shortest("A", "E").length;'
+trap = 'return known(14) + known(9);'   # the way with the fewest roads, A to F to E
+figure = { network = ["AB 7", "AC 9", "AF 14", "BC 10", "BD 15", "CD 11", "CF 2", "DE 6", "EF 9"] }
+key_figure = { network = ["AB 7", "AC 9", "AF 14", "BC 10", "BD 15", "CD 11", "CF 2", "DE 6", "EF 9"], shortest = ["A", "E"] }
+[problem.text]
+en = 'The network shows the length of each road between six towns, in kilometres. How long is the shortest way from A to E?'
+[problem.hints]
+en = ["The way with the fewest roads is not always the shortest.", "Try the way through C.", "Add the roads along each way and compare."]
+[problem.solution]
+en = ["A to F to E is 14 + 9 = 23.", "A to C to F to E is 9 + 2 + 9.", "That is {}, and no other way is shorter."]
+[problem.work]
+en = "Write two ways and how long each is."
+
+[[problem]]
+id = "chips"
+level = "practice"
+form = "direct"
+answer = "-2"
+check = 'return figure.chips[0] - figure.chips[1];'
+trap = 'return figure.chips[1] - figure.chips[0];'   # the size without its sign
+figure = { chips = [4, 6] }
+key_figure = { chips = [4, 6], pairs = 4 }
+[problem.text]
+en = 'A yellow chip stands for +1 and a red chip for −1. What number do the chips show together?'
+[problem.hints]
+en = ["A yellow chip and a red chip together make 0.", "How many such pairs are there?", "What is left when the pairs are taken away?"]
+[problem.solution]
+en = ["4 yellow chips pair with 4 red chips, and each pair is 0.", "2 red chips are left.", "The chips show {}."]
+[problem.work]
+en = "Ring the pairs that make 0."
+
+[[problem]]
+id = "product"
+level = "practice"
+form = "missing"
+answer = "x^2 + 5x + 6"
+show_as = "math"
+check = 'return P(figure.algebra_tiles[0]).mul(P(figure.algebra_tiles[1]));'
+trap = 'return P("x^2").add(known(6));'   # the squares and the units only
+figure = { algebra_tiles = ["x + 2", "x + 3"], as = "product", inside = false }
+key_figure = { algebra_tiles = ["x + 2", "x + 3"], as = "product" }
+[problem.text]
+en = 'The tiles along the edges show two factors. Fill the rectangle with tiles, and write the product as a sum.'
+[problem.hints]
+en = ["Each tile inside is as wide as the tile over it and as tall as the tile beside it.", "How many squares, strips and units fill the rectangle?", "Write the squares, then the strips, then the units."]
+[problem.solution]
+en = ['One square: \(x^2\).', "3 strips across and 2 down: 5x. And 2 rows of 3 units: 6.", 'The product is \({}\).']
+[problem.work]
+en = "Draw the tiles in the rectangle."
+
+[[problem]]
+id = "pairs"
+level = "practice"
+form = "compare"
+answer = "3, 1, 2"
+check = 'return pairing(figure.match);'
+figure = { match = [["2(x + 3)", "x + x", "3/4"], ["2x", "0.75", "2x + 6"]], as = "text" }
+[problem.text]
+en = 'Draw a line from each thing on the left to the thing on the right that is equal to it.'
+[problem.hints]
+en = ["Multiply the bracket out.", "Add the like terms.", "Write the fraction as a decimal."]
+[problem.solution]
+en = ['\(2(x + 3) = 2x + 6\), the third on the right.', '\(x + x = 2x\), the first, and \(\frac{3}{4} = 0.75\), the second.', "In order: {}."]
+[problem.work]
+en = "Rewrite each thing on the left."
+
+[[problem]]
+id = "primes"
+level = "practice"
+form = "direct"
+answer = "2^2 × 3 × 7"
+show_as = "math"
+check = 'return primes(figure.factor_tree);'
+figure = { factor_tree = 84, blank = "all" }
+key_figure = { factor_tree = 84 }
+[problem.text]
+en = 'Fill in the factor tree, and write 84 as a product of prime factors.'
+[problem.hints]
+en = ["Split 84 into 2 and another number.", "Go on until every end is prime.", "Write the primes at the ends as a product."]
+[problem.solution]
+en = ["84 = 2 × 42, and 42 = 2 × 21.", "21 = 3 × 7, and 3 and 7 are prime.", 'So 84 is \({}\).']
+[problem.work]
+en = "Write the numbers in the tree."
+
+[[problem]]
+id = "function"
+level = "practice"
+form = "cases"
+answer = "no"
+check = 'return Relation(figure.mapping).function() ? "yes" : "no";'
+figure = { mapping = [[1, 4], [2, 5], [1, 6]], names = ["Input", "Output"] }
+[problem.text]
+en = 'Does the mapping diagram show a function? Write yes or no.'
+[problem.hints]
+en = ["In a function, each input has one output.", "Follow the arrows from each input.", "Does any input have two arrows?"]
+[problem.solution]
+en = ["The input 1 has two arrows, to 4 and to 6.", "So one input has two outputs.", "The answer is {}."]
+[problem.work]
+en = "Write the input that decides it."
+
+[[problem]]
+id = "machine"
+level = "stretch"
+form = "backwards"
+answer = "4"
+check = 'return Machine(figure.machine).in(figure.out);'
+trap = 'return Machine(figure.machine).out(figure.out);'   # runs the machine forwards
+figure = { machine = ["× 3", "+ 2"], in = "?", out = 14 }
+key_figure = { machine = ["× 3", "+ 2"], in = "{}", out = 14 }
+[problem.text]
+en = 'A number goes into the machine and 14 comes out. What number went in?'
+[problem.hints]
+en = ["Work backwards from 14.", "Undo the last rule first.", "Then undo the rule before it."]
+[problem.solution]
+en = ["Undo + 2: 14 − 2 = 12.", "Undo × 3: 12 ÷ 3.", "The number that went in is {}."]
+[problem.work]
+en = "Write what each rule is undone by."
+
+[[problem]]
+id = "circuit"
+level = "practice"
+form = "direct"
+answer = "1"
+check = 'return Logic(figure.circuit).value(figure.inputs) ? 1 : 0;'
+trap = 'return Logic("(p and q) or r").value(figure.inputs) ? 1 : 0;'   # reads the last gate as OR
+figure = { circuit = "(p and q) nor r", inputs = { p = 1, q = 0, r = 0 }, out = "?", names = true }
+key_figure = { circuit = "(p and q) nor r", inputs = { p = 1, q = 0, r = 0 }, out = "{}", names = true }
+[problem.text]
+en = 'The circuit has the inputs p = 1, q = 0 and r = 0. What is its output, 0 or 1?'
+[problem.hints]
+en = ["What does the AND gate give for 1 and 0?", "A NOR gate gives 1 only when both of its inputs are 0.", "What goes into the NOR gate?"]
+[problem.solution]
+en = ["The AND gate gives 0, because q is 0.", "The NOR gate takes 0 and 0.", "Its output is {}."]
+[problem.work]
+en = "Write the output of the first gate."
+
+[[problem]]
+id = "top"
+level = "practice"
+form = "missing"
+answer = "17"
+check = 'return bricks(figure.number_pyramid)[0][0];'
+trap = 'const row = figure.number_pyramid[2]; return row[0] + row[1] + row[2];'   # adds the bottom row
+figure = { number_pyramid = [["?"], ["", ""], [3, 5, 4]] }
+key_figure = { number_pyramid = [[""], ["", ""], [3, 5, 4]], solved = true }
+[problem.text]
+en = 'Each brick is the sum of the two bricks under it. What number goes in the top brick?'
+[problem.hints]
+en = ["Fill in the middle row first.", "3 + 5 goes over 3 and 5.", "Add the two bricks of the middle row."]
+[problem.solution]
+en = ["The middle row is 3 + 5 = 8 and 5 + 4 = 9.", "The top brick is 8 + 9.", "It holds {}."]
+[problem.work]
+en = "Fill in the middle row."
+
+[[problem]]
+id = "pascal"
+level = "practice"
+form = "pattern"
+answer = "10"
+check = 'const at = figure.blank[0]; return choose(at[0], at[1]);'
+trap = 'const at = figure.blank[0]; return choose(at[0] - 1, at[1]);'   # copies the number above it
+figure = { pascal = 6, blank = [[5, 2]] }
+key_figure = { pascal = 6, highlight = [[5, 2]] }
+[problem.text]
+en = "In Pascal's triangle each number is the sum of the two numbers above it. What number is missing?"
+[problem.hints]
+en = ["Find the two numbers above the empty box.", "They are 4 and 6.", "Add them."]
+[problem.solution]
+en = ["The two numbers above the box are 4 and 6.", "4 + 6 is the missing number.", "It is {}."]
+[problem.work]
+en = "Write the two numbers above the box."
+
+[[problem]]
+id = "project"
+level = "challenge"
+form = "direct"
+answer = "13"
+check = 'return Schedule(figure.network).length();'
+cross_check = '''
+// The longest chain of jobs: each job ends its own time after the latest end of the jobs before it.
+var ends = {}, most = 0;
+figure.network.forEach(function (job) {
+  var parts = job.split(" "), start = 0;
+  parts.slice(2).forEach(function (before) { start = Math.max(start, ends[before]); });
+  ends[parts[0]] = start + Number(parts[1]);
+  most = Math.max(most, ends[parts[0]]);
+});
+return most;
+'''
+figure = { network = ["A 3", "B 2", "C 4 A", "D 1 A B", "E 5 C D", "F 2 D", "G 1 E F"], as = "jobs" }
+key_figure = { network = ["A 3", "B 2", "C 4 A", "D 1 A B", "E 5 C D", "F 2 D", "G 1 E F"], as = "jobs", critical = true }
+[problem.text]
+en = 'The network shows the jobs of a project. Each box has the name of a job and the days it takes, and an arrow leads to a job from each job that must be done before it. What is the least number of days for the whole project?'
+[problem.hints]
+en = ["A job can start when every job before it is done.", "Find the day on which each job ends.", "The project is done when its last job ends."]
+[problem.solution]
+en = ["A ends on day 3 and C on day 7. D ends on day 4.", "E starts after C and D, on day 7, and ends on day 12.", "G starts after E and takes 1 day: {} days."]
+[problem.work]
+en = "Write the day on which each job ends."

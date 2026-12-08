@@ -1,6 +1,7 @@
 """Build one page from a pack and its lesson: the animation, the worksheet, the answer key and the checks.
 
     python3 build_page.py PACK.toml [--lesson LESSON.js | --story STORY.js] [--out PAGE.html] [--fragment] [--lang CODE|both]
+                          [--paper letter|a4]
 
 The page needs nothing installed. Everything the kit does is inside it; it loads manim-web and fonts
 from the web when it opens. It works as a file opened in any browser (which can print it), and,
@@ -13,6 +14,7 @@ import argparse
 import html
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -66,6 +68,13 @@ BODY = """<div class="kit-wrap">
 def _json_safe(text):
     """JSON inside a <script> element: escape every "</" (a valid JSON escape), so nothing can close the element."""
     return text.replace("</", "<\\/").replace("<!--", "<\\u0021--")
+
+
+def _interpreter():
+    """The interpreter that runs the answer checks where a viewer forbids a page to run code (sval, MIT), under its
+    licence. It is text to the page, which hands it to the worker that runs the checks: so they need no network."""
+    licence = (WEB / "sval.LICENSE").read_text(encoding="utf-8")
+    return f'<script type="text/plain" id="kit-interpreter">/*\n{licence}*/\n{_code_safe((WEB / "sval.min.js").read_text(encoding="utf-8"))}</script>'
 
 
 def _code_safe(text):
@@ -132,22 +141,73 @@ def _story_script(path):
     return _STORY.sub("window.KIT_STORY = function story(S)", source, count=1)
 
 
-def build(pack_path, lesson_path=None, fragment=False, lang=None, story_path=None):
+# What a page for students keeps of its pack besides the drawn worksheet: what its header, its theme, its language
+# buttons and its lesson need, and none of its problems.
+FOR_STUDENTS = ("langs", "written_in", "default_lang", "grade", "benchmarks", "practices", "standard", "title", "theme",
+                "words", "numbers", "sheet", "paper", "in_colour", "version", "versions")
+
+
+def _for_students(pack, on_screen):
+    """The pack as a page for students has it. Its checks run first, as check_answers.mjs runs them, and every answer
+    must be confirmed with nothing to look at again. Then its worksheet is drawn in each language the page shows, and
+    the page carries the drawn sheet and none of the answers; or, on screen, the whole pack, to answer each problem."""
+    if not pack.get("problem"):
+        raise PackError("A page for students is its worksheet, and this pack has no problems.")
+    if on_screen and pack_file.is_young(pack):
+        raise PackError("A young sheet is answered on paper, with an adult who reads it aloud: build its page for students "
+                        "without --on-screen.")
+    try:
+        done = subprocess.run(["node", str(Path(__file__).with_name("check_answers.mjs")), "--sheets"], input=json.dumps(pack, ensure_ascii=False),
+                              capture_output=True, text=True, timeout=600)
+        found = json.loads(done.stdout)
+    except (OSError, subprocess.TimeoutExpired, ValueError) as error:
+        raise PackError(f"A page for students is built from a pack whose answers are checked here first, and they could not be: {error}") from None
+    if not found.get("ok"):
+        raise PackError("A page for students is built from a pack whose every answer is confirmed, with nothing to look at "
+                        "again. Run check_answers.mjs and put these right: " + " ".join(found.get("said", [])))
+    if on_screen:
+        return {**pack, "for": "students", "on_screen": True}
+    return {**{key: pack[key] for key in FOR_STUDENTS if key in pack}, "for": "students", "sheets": found["sheets"]}
+
+
+def build(pack_path, lesson_path=None, fragment=False, lang=None, story_path=None, paper=None, langs=None, version=None,
+          students=False, on_screen=False):
     """Return the page as text. Raise PackError if the pack, the lesson or the story is not usable.
 
-    A page plays either a lesson (manim-web, lesson.js) or a story (the story stage, story.js), not both."""
+    A page plays either a lesson (manim-web, lesson.js) or a story (the story stage, story.js), not both.
+    langs: the one or two of the pack's languages the page shows, where the pack has more (default: its first two).
+    version: which version of the sheet the page is, for a pack with [[problem.version]] tables (default: A).
+    students: a page for students, its lesson and worksheet only: the worksheet drawn here, from a pack whose every
+    answer check_answers.mjs confirms, and none of the pack's answers on the page. on_screen: the whole pack instead,
+    with a box to answer each problem on screen; its answers are then in the page."""
     if lesson_path and story_path:
         raise PackError("A page plays a lesson or a story: give one or the other.")
-    pack = pack_file.load(pack_path)
+    if on_screen and not students:
+        raise PackError("--on-screen is for a page for students: give --students too.")
+    pack = pack_file.load(pack_path, version)
+    written = list(pack["langs"])
+    if langs is not None and (not 1 <= len(langs) <= 2 or len(set(langs)) != len(langs) or any(code not in written for code in langs)):
+        raise PackError(f"--langs {','.join(langs)}: a page shows one or two of the pack's languages, which are {', '.join(written)}.")
+    shown = list(langs) if langs is not None else written[:2]
+    if shown != written:
+        # The page is in these. A lesson still gives a text in each of the pack's languages, in the pack's order.
+        pack["langs"], pack["written_in"] = shown, written
     if lang:
         if lang not in pack["langs"] + (["both"] if len(pack["langs"]) == 2 else []):
-            raise PackError(f"--lang {lang}: this pack is in {' and '.join(pack['langs'])}.")
+            raise PackError(f"--lang {lang}: the page is in {' and '.join(pack['langs'])}.")
         pack["default_lang"] = lang
+    if paper:
+        if paper not in pack_file.PAPERS:
+            raise PackError(f"--paper {paper}: the sheets print on letter or a4.")
+        pack["paper"] = paper
+    if students:
+        pack = _for_students(pack, on_screen)
     title = (pack.get("title") or {}).get("en") or Path(pack_path).parent.name.replace("-", " ").capitalize()
     scripts = [f'<script id="kit-core">{_code_safe((WEB / "core.js").read_text(encoding="utf-8"))}</script>']
+    scripts.append(_interpreter())
     scripts += [f"<script>{_code_safe((WEB / name).read_text(encoding='utf-8'))}</script>" for name in PARTS[1:]]
     if lesson_path:
-        scripts.append(f"<script>{_code_safe(_lesson_script(lesson_path, len(pack['langs'])))}</script>")
+        scripts.append(f"<script>{_code_safe(_lesson_script(lesson_path, len(written)))}</script>")
     if story_path:
         scripts.append(f"<script>{_code_safe(_story_script(story_path))}</script>")
     scripts.append(f"<script>{_code_safe((WEB / 'app.js').read_text(encoding='utf-8'))}</script>")
@@ -176,10 +236,16 @@ def main(arguments):
     parser.add_argument("--story", help="a story lesson instead, story.js")
     parser.add_argument("--out", help="where to write the page (default: next to the pack, as page.html)")
     parser.add_argument("--fragment", action="store_true", help="write the page as an artifact: no <html>, <head> or <body>")
-    parser.add_argument("--lang", help="the language the page opens in: one of the pack's langs, or both for its two side by side")
+    parser.add_argument("--lang", help="the language the page opens in: one of the page's languages, or both for its two side by side")
+    parser.add_argument("--langs", help="for a pack in more than two languages, the one or two the page shows, such as en,ht (default: its first two)")
+    parser.add_argument("--paper", help="letter or a4: the paper the sheets print on, in place of the pack's (default: the printer's own)")
+    parser.add_argument("--version", help="for a pack with [[problem.version]] tables, the version the page is: A, B, C or D (default: A)")
+    parser.add_argument("--students", action="store_true", help="a page to hand to students: the lesson and the worksheet, with no answers on the page")
+    parser.add_argument("--on-screen", action="store_true", help="with --students: a box to answer each problem on screen; the page then carries the answers")
     options = parser.parse_args(arguments)
     try:
-        page = build(options.pack, options.lesson, options.fragment, options.lang, options.story)
+        page = build(options.pack, options.lesson, options.fragment, options.lang, options.story, options.paper,
+                     options.langs.split(",") if options.langs else None, options.version, options.students, options.on_screen)
     except (PackError, OSError) as error:
         print(f"PAGE NOT BUILT. {error}")
         return 1

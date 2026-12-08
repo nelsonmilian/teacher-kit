@@ -1,0 +1,70 @@
+# Two versions of one quiz, for a retake: version B is the same problems with other numbers. Each problem's words,
+# hints and steps are written with {given.NAME}, so they follow its numbers; each version states its own answer,
+# and check_answers.mjs works out the answer of every version.
+grade = 4
+benchmarks = ["MA.4.NSO.2.2"]
+langs = ["en", "es"]
+
+[title]
+en = "Rows of seats"
+es = "Filas de asientos"
+
+[example]
+answer = "24"
+check = "return 4 * 6;"
+[example.text]
+en = "A van has 4 rows of 6 seats. How many seats does it have?"
+es = "Una camioneta tiene 4 filas de 6 asientos. ¿Cuántos asientos tiene?"
+[example.steps]
+en = ["4 rows of 6 seats is 4 × 6.", "4 × 6 = 24, so the van has 24 seats."]
+es = ["4 filas de 6 asientos es 4 × 6.", "4 × 6 = 24, así que la camioneta tiene 24 asientos."]
+
+[[problem]]
+id = "hall"
+level = "practice"
+form = "direct"
+answer = "84"
+check = "return given.rows * given.seats;"
+[problem.given]
+rows = 12
+seats = 7
+[problem.text]
+en = "A hall has {given.rows} rows of {given.seats} seats. How many seats are in the hall?"
+es = "Una sala tiene {given.rows} filas de {given.seats} asientos. ¿Cuántos asientos hay en la sala?"
+[problem.hints]
+en = ["Each row has the same number of seats.", "Equal rows are a multiplication.", "Multiply the rows by the seats in one row."]
+es = ["Cada fila tiene el mismo número de asientos.", "Filas iguales son una multiplicación.", "Multiplica las filas por los asientos de una fila."]
+[problem.solution]
+en = ["{given.rows} rows of {given.seats} seats is {given.rows} × {given.seats}.", "The hall has {} seats."]
+es = ["{given.rows} filas de {given.seats} asientos es {given.rows} × {given.seats}.", "La sala tiene {} asientos."]
+[problem.work]
+en = "Write the multiplication you use."
+es = "Escribe la multiplicación que usas."
+[[problem.version]]
+given = { rows = 13, seats = 8 }
+answer = "104"
+
+[[problem]]
+id = "rows"
+level = "stretch"
+form = "backwards"
+answer = "9"
+check = "return given.total / given.seats;"
+[problem.given]
+total = 135
+seats = 15
+[problem.text]
+en = "A stadium section has {given.total} seats in rows of {given.seats}. How many rows does it have?"
+es = "Una sección del estadio tiene {given.total} asientos en filas de {given.seats}. ¿Cuántas filas tiene?"
+[problem.hints]
+en = ["You know all the seats and the seats in one row.", "How many rows of that size make all the seats?", "Divide the seats by the seats in one row."]
+es = ["Sabes todos los asientos y los de una fila.", "¿Cuántas filas de ese tamaño forman todos los asientos?", "Divide los asientos entre los de una fila."]
+[problem.solution]
+en = ["The rows times {given.seats} make {given.total}, so the rows are {given.total} ÷ {given.seats}.", "The section has {} rows."]
+es = ["Las filas por {given.seats} dan {given.total}, así que las filas son {given.total} ÷ {given.seats}.", "La sección tiene {} filas."]
+[problem.work]
+en = "Write the division you use."
+es = "Escribe la división que usas."
+[[problem.version]]
+given = { total = 168, seats = 14 }
+answer = "12"

@@ -22,6 +22,20 @@ BENCHMARKS = [
 ]
 
 
+def test_a_stated_grade_is_the_grade_of_one_of_the_benchmarks_cited():
+    records = {record["code"]: record for record in BENCHMARKS + [{"code": "MA.K.NSO.1.1", "grade": 0}, {"code": "MA.912.AR.1.2", "grade": 912}]}
+    said = lookup.grade_and_benchmarks(3, ["MA.6.AR.3.1", "MA.7.AR.4.1"], records, "the pack")
+    assert said == ("grade = 3 is the grade of the content, and none of the pack's benchmarks is a grade 3 benchmark: MA.6.AR.3.1 is grade 6, "
+                    "MA.7.AR.4.1 is grade 7. Cite the benchmarks the content meets, or state the grade they are from.")
+    assert "is a kindergarten benchmark: MA.912.AR.1.2 is high school" in lookup.grade_and_benchmarks("K", ["MA.912.AR.1.2"], records, "the plan")
+    # One benchmark of the grade is enough, kindergarten is K or 0, and nothing is said of pre-K, of no grade, of no
+    # benchmark, or of a code that is not in the reference: that one is refused on its own.
+    for grade, codes in ((6, ["MA.6.AR.3.1"]), (7, ["MA.6.AR.3.2", "MA.7.AR.4.1"]), ("K", ["MA.K.NSO.1.1"]), ("k", ["MA.K.NSO.1.1"]), (0, ["MA.K.NSO.1.1"]),
+                         (912, ["MA.912.AR.1.2"]), ("PK", ["MA.K.NSO.1.1"]), (None, ["MA.6.AR.3.1"]), (3, []), (3, ["MA.3.XX.9.9"])):
+        assert lookup.grade_and_benchmarks(grade, codes, records, "the pack") is None, (grade, codes)
+    assert [lookup.grade_name(grade) for grade in (0, 4, 912)] == ["kindergarten", "grade 4", "high school"]
+
+
 def test_topic_whose_name_matches_comes_before_one_that_only_mentions_the_word():
     assert [topic["id"] for topic in lookup.find_topics("ratio", TOPICS)] == ["t1", "t2"]
 
@@ -127,3 +141,33 @@ def test_a_pre_k_code_finds_its_standard(capsys):
     assert lookup.main(["benchmark", "V.D", "--grade", "PK"]) == 0
     out = capsys.readouterr().out
     assert all(code in out for code in ("V.D.1", "V.D.2", "V.D.3", "V.D.4")) and "V.A.1" not in out
+
+
+def test_a_search_finds_floridas_thinking_and_reasoning_practices():
+    found = subprocess.run([sys.executable, str(SCRIPT), "benchmark", "reasonableness"], capture_output=True, text=True, check=True).stdout
+    assert "MA.K12.MTR.6.1  Check whether a solution is reasonable." in found and "Nothing found" not in found
+    assert "Cite them in practices" in found and "mathbeststandardsfinal.pdf#page=16" in found
+    every = subprocess.run([sys.executable, str(SCRIPT), "benchmark", "MTR"], capture_output=True, text=True, check=True).stdout
+    assert all(f"MA.K12.MTR.{n}.1" in every for n in range(1, 8))
+    # A word the practices share with everything, such as "with", finds none of them.
+    assert lookup.find_practices("add fractions with unlike denominators") == []
+    assert lookup.find_practices("real world") == ["MA.K12.MTR.7.1"]
+
+
+def test_a_benchmark_comes_with_its_access_points_and_an_access_point_is_found_by_its_code():
+    found = subprocess.run([sys.executable, str(SCRIPT), "benchmark", "MA.5.NSO.2.1"], capture_output=True, text=True, check=True).stdout
+    assert "  Access points: MA.5.NSO.2.AP.1 (page 38)" in found
+    point = subprocess.run([sys.executable, str(SCRIPT), "benchmark", "MA.5.NSO.2.AP.1"], capture_output=True, text=True, check=True).stdout
+    assert point.startswith("MA.5.NSO.2.AP.1  an access point of MA.5.NSO.2.1, which is: Multiply whole numbers") and "5-5.pdf#page=38" in point
+
+
+def test_every_access_point_belongs_to_a_benchmark_of_its_own_standard_and_takes_its_grade():
+    records, access = lookup.florida_codes(), lookup.load_access()
+    assert len(access["access_points"]) == 484 and sorted(access["practice_pages"]) == sorted(lookup.PRACTICES)
+    for code, point in access["access_points"].items():
+        benchmark = records[point["benchmark"]]
+        assert code.startswith(benchmark["standard"] + ".AP."), code
+        assert records[code]["grade"] == benchmark["grade"] and records[code]["page"] == point["page"] > 0
+        assert records[code]["summary"].startswith(f"An access point of {benchmark['code']}, ")
+    # A benchmark may have two, lettered, and a measurement one has its own letters after its number.
+    assert {"MA.5.FR.2.AP.1a", "MA.5.FR.2.AP.1b", "MA.1.M.1.AP.1.a", "MA.1.M.1.AP.1.b"} <= set(access["access_points"])

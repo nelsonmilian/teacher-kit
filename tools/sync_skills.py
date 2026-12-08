@@ -18,18 +18,22 @@ SKILLS = ROOT / "plugins" / "teacher-kit" / "skills"
 # skill: (scripts from src/, files and folders from reference/)
 # "web" means the page kit in web/ (its tests stay behind); it lands in the skill's scripts/web/.
 PAGE = ["pack_file.py", "build_page.py", "check_answers.mjs", "lookup.py", "privacy_scan.py", "web"]
+# What checks a few items given in a chat, with no page: check_answers.mjs --items, which reads them with pack_file.py.
+ITEMS = ["check_answers.mjs", "pack_file.py", "lookup.py", "privacy_scan.py", "web/core.js", "web/sval.min.js", "web/sval.LICENSE"]
 NEEDS = {
     "kit-check": (["env_check.py"], []),
-    "create-enrichment": (["privacy_scan.py"], []),
-    "spot-the-thinking": (["privacy_scan.py", "lookup.py"], ["topics", "best-math.json", "early-learning-math.json", "NOTICE.md"]),
-    "lesson-pack": (PAGE, ["topics", "best-math.json", "early-learning-math.json", "NOTICE.md", "pack-format.md", "animation-guide.md",
+    "create-enrichment": (ITEMS, ["pack-format.md"]),
+    "create-lesson": (ITEMS, ["pack-format.md"]),
+    "spot-the-thinking": (ITEMS, ["topics", "best-math.json", "best-access.json", "early-learning-math.json", "NOTICE.md", "pack-format.md"]),
+    "lesson-pack": (PAGE, ["topics", "best-math.json", "best-access.json", "early-learning-math.json", "NOTICE.md", "pack-format.md", "animation-guide.md",
                            "worksheet-types.md", "from-a-standard.md"]),
-    "challenge-set": (PAGE, ["best-math.json", "early-learning-math.json", "NOTICE.md", "pack-format.md"]),
-    "story-lesson": (PAGE, ["topics", "best-math.json", "early-learning-math.json", "NOTICE.md", "pack-format.md"]),
-    "learner-plan": (["learner_plan.py", "lookup.py"], ["topics", "graph.json", "best-math.json", "early-learning-math.json", "NOTICE.md"]),
-    "lesson-plan": (["lesson_plan.py", "privacy_scan.py", "lookup.py", "learner_plan.py", "check_answers.mjs", "web"],
-                    ["topics", "graph.json", "best-math.json", "early-learning-math.json", "best-alignment.json", "NOTICE.md", "from-a-standard.md"]),
-    "standards-map": (["build_map.py", "web/map.js", "web/map.css"], ["topics", "best-math.json", "best-topics.json", "best-alignment.json", "NOTICE.md"]),
+    "challenge-set": (PAGE, ["best-math.json", "best-access.json", "early-learning-math.json", "NOTICE.md", "pack-format.md"]),
+    "story-lesson": (PAGE, ["topics", "best-math.json", "best-access.json", "early-learning-math.json", "NOTICE.md", "pack-format.md"]),
+    "learner-plan": (["learner_plan.py", "lookup.py"], ["topics", "graph.json", "best-math.json", "best-access.json", "early-learning-math.json", "NOTICE.md"]),
+    "lesson-plan": (["lesson_plan.py", "pack_file.py", "privacy_scan.py", "lookup.py", "learner_plan.py", "check_answers.mjs", "web"],
+                    ["topics", "graph.json", "best-math.json", "best-access.json", "early-learning-math.json", "best-alignment.json", "NOTICE.md", "from-a-standard.md",
+                     "pack-format.md"]),
+    "standards-map": (["build_map.py", "lookup.py", "web/map.js", "web/map.css"], ["topics", "best-math.json", "best-access.json", "best-topics.json", "best-alignment.json", "NOTICE.md"]),
 }
 
 

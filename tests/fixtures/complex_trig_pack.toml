@@ -1,5 +1,5 @@
 grade = 912
-benchmarks = ["MA.912.NSO.2.1", "MA.912.AR.3.2", "MA.912.T.2.2", "MA.912.T.1.8"]
+benchmarks = ["MA.912.NSO.2.1", "MA.912.AR.3.2", "MA.912.T.2.3", "MA.912.T.1.8"]
 
 [title]
 en = "Complex numbers and exact trigonometry"
@@ -372,7 +372,7 @@ check = 'return P(1, 0, 0, -given.n).complexRoots();'
 cross_check = '''
 // The three numbers with size 2 whose angles are thirds of a full turn.
 var size = root(given.n, 3);
-return [0, 1, 2].map(function (k) { return Complex.polar(size, PI.mul(2 * k).div(3)); });
+return AnyOrder([0, 1, 2].map(function (k) { return Complex.polar(size, PI.mul(2 * k).div(3)); }));   // solutions come in no order
 '''
 [problem.given]
 n = 8

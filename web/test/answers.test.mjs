@@ -36,9 +36,13 @@ test("a point matches however its numbers are written, and only in its own order
 test("a point stated in LaTeX asks to be typeset", () => {
   assert.match(run({ ...MIDPOINT, answer: "(\\frac{1}{2}, 3)" }), /is written in LaTeX. Add show_as = "math"/);
 });
-test("several points are matched in any order, each as a point", () => {
+test("several points are stated in the order the check builds them, or in any order where it says so", () => {
   const turning = { words: "(-1, 9) and (3, -23)", given: { a: -1, b: 9, c: 3, d: -23 }, check: "return [Point(given.c, given.d), Point(given.a, given.b)];" };
-  states(turning, ["(-1,9), (3,-23)", "(3, -23), (-1, 9)"], ["(9, -1), (3, -23)"]);
+  states(turning, ["(3, -23), (-1, 9)", "(3,-23), (-1,9)"], ["(-1,9), (3,-23)", "(9, -1), (3, -23)"]);
+  states({ ...turning, check: "return AnyOrder([Point(given.c, given.d), Point(given.a, given.b)]);" }, ["(-1,9), (3,-23)", "(3, -23), (-1, 9)"], ["(9, -1), (3, -23)"]);
+  // The points the engine finds on a curve come in no order of their own.
+  states({ words: "x^3 - 3x^2 - 9x + 4", given: { a: 1, b: -3, c: -9, d: 4 }, check: "return P(given.a, given.b, given.c, given.d).turningPoints();" },
+    ["(-1,9), (3,-23)", "(3, -23), (-1, 9)"], ["(9, -1), (3, -23)", "(-1, 9)"]);
 });
 test("points measure distance, slope and area exactly, and vectors add and project", () => {
   assert.equal(worked("return Point(0, 0).distance(Point(4, 6));"), "2\\sqrt{13}");
@@ -121,7 +125,7 @@ test("an equation that models a situation matches however it is arranged", () =>
 test("an equation can name a function or a term of a sequence", () => {
   states({ words: "2 3", given: { m: 2, b: 3 }, check: 'return Equation("f(x)", P("x").mul(given.m).add(given.b));' }, ["f(x) = 2x + 3", "f(x) = 3 + 2x"], ["f(x) = 3x + 2", "y = 2x + 3"]);
   const sequence = { words: "3, 7, 11", given: { first: 3, second: 7 }, check: 'var d = given.second - given.first; return [Equation("a_1", given.first), Equation("a_n", P("a_{n-1}").add(d))];' };
-  states(sequence, [["a_1 = 3, a_n = a_{n-1} + 4", "math"], ["a_n = a_{n - 1} + 4, a_{1} = 3", "math"]], [["a_1 = 3, a_n = a_{n-1} + 3", "math"]]);
+  states(sequence, [["a_1 = 3, a_n = a_{n-1} + 4", "math"], ["a_{1} = 3, a_n = a_{n - 1} + 4", "math"]], [["a_1 = 3, a_n = a_{n-1} + 3", "math"], ["a_n = a_{n - 1} + 4, a_{1} = 3", "math"]]);
 });
 
 /* ---------- one polynomial over another ---------- */
@@ -372,7 +376,7 @@ test("roots and π go where a number goes: in a sum, in a point, in a list", () 
   states({ words: "legs 1 and 1, and 1 and 2", given: { a: 1, b: 2 }, check: "return Point(root(given.b).add(root(given.a + given.b)), PI.pow(given.b));", show_as: "math" },
     ["(\\sqrt{2} + \\sqrt{3}, \\pi^2)", "\\left(\\sqrt{3} + \\sqrt{2}, \\pi^2\\right)"], ["(\\sqrt{5}, \\pi^2)"]);
   states({ words: "2 and 3", given: { a: 2, b: 3 }, check: "return [root(given.a, 3), root(given.a).add(root(given.b))];", show_as: "math" },
-    ["\\sqrt[3]{2}, \\sqrt{2} + \\sqrt{3}", "\\sqrt{3} + \\sqrt{2}, \\sqrt[3]{2}"], ["\\sqrt[3]{2}, \\sqrt{5}"]);
+    ["\\sqrt[3]{2}, \\sqrt{2} + \\sqrt{3}", "\\sqrt[3]{2}, \\sqrt{3} + \\sqrt{2}"], ["\\sqrt[3]{2}, \\sqrt{5}", "\\sqrt{3} + \\sqrt{2}, \\sqrt[3]{2}"]);
 });
 test("math typed with plain marks is read the usual way around a power, a root and a slash", () => {
   exact("2", { n: 2 }, "return PI.pow(given.n).div(given.n);", ["π^2/2", "\\pi^{2}/2"], ["π^(2/2)"]);
@@ -1791,7 +1795,8 @@ test("a check can write a number the way the key prints it", () => {
   assert.match(value("return show(0.1 + 0.2);").error, /Round it first/);
 });
 test("text that is math matches however its signs are spelled and spaced", () => {
-  const built = { words: "5", given: { n: 5 }, check: 'return "x \\\\ge " + given.n;', show_as: "math" };
+  // The check works out which way the sign points: one it only types is sent back to be looked at.
+  const built = { words: "5", given: { n: 5 }, check: 'return "x " + (given.n > 0 ? "\\\\ge " : "\\\\le ") + given.n;', show_as: "math" };
   states(built, ["x \\ge 5", "x \\geq 5", "x >= 5", "x≥5"], ["x > 5"]);
   states({ words: "2 5", given: { a: 2, b: 5 }, check: 'return given.a + "^" + given.b + " \\\\cdot x";', show_as: "math" }, ["2^5 \\cdot x", "2^{5} \\times x"], ["2^6 \\cdot x"]);
 });
@@ -2027,4 +2032,72 @@ test("what a check keeps can be an answer of any of these kinds", () => {
   assert.ok(result.ok, result.notes.join(" "));
   assert.deepEqual(result.kept.middle, { text: "(3, 3)", tex: "(3, 3)", math: true });
   assert.deepEqual(result.kept.left, { text: "3:05 p.m.", tex: "\\text{3:05 p.m.}", math: false });
+});
+
+/* ---------- an inequality as it is written, and a rule in pieces ---------- */
+
+const AT_MOST = { words: "3 more than 2 times a number x is at most 11.", given: { a: 3, m: 2, c: 11 }, check: 'return Inequality(P("x").mul(given.m).add(given.a), "<=", given.c);' };
+const BELOW = { words: "The line through (0, 1) with slope 2, and the region on it or below it.", given: { m: 2, b: 1 }, check: 'return Inequality(Line(Point(0, given.b), given.m), "<=");' };
+
+test("an inequality left as it is written matches however it is arranged, and never turned round", () => {
+  states(AT_MOST, ["2x + 3 <= 11", ["2x + 3 \\le 11", "math"], ["2x + 3 \\leq 11", "math"], "2x + 3 ≤ 11", "11 >= 2x + 3", "3 + 2x <= 11", "2x <= 8", "x <= 4", "-2x >= -8"],
+    ["2x + 3 < 11", "2x + 3 >= 11", "-2x <= -8", "2x + 3 = 11", "2x + 3 <= 12", "3x + 2 <= 11", "2x + 3"]);
+  assert.equal(worked(AT_MOST.check, AT_MOST.given), "2x + 3 \\le 11");
+});
+test("an inequality in x and y is built from its sides or from a line, and a system is a list of them", () => {
+  states(BELOW, ["y <= 2x + 1", ["y \\le 2x + 1", "math"], "2x - y >= -1", "2x + 1 >= y", "y - 2x <= 1", "-y >= -2x - 1", "2y <= 4x + 2"],
+    ["y >= 2x + 1", "y < 2x + 1", "-y <= -2x - 1", "y <= 2x - 1", "y = 2x + 1", "x <= 2y + 1"]);
+  const both = { words: "On or below y = 2x + 1 and above y = -1x.", given: { m: 2, b: 1, k: -1 },
+    check: 'var x = P("x"), y = P("y"); return AnyOrder([Inequality(y, "<=", x.mul(given.m).add(given.b)), Inequality(y, ">", x.mul(given.k))]);' };
+  states(both, ["y <= 2x + 1, y > -x", "y > -x, y <= 2x + 1", ["y \\le 2x + 1, x + y > 0", "math"]], ["y <= 2x + 1, y >= -x", "y <= 2x + 1"]);
+  // A curve as the edge, and letters other than x and y.
+  states({ words: "Above the parabola y = x^2 - 4.", given: { c: 4 }, check: 'return Inequality(P("y"), ">", P("x").pow(2).sub(given.c));' }, [["y > x^2 - 4", "math"], ["x^2 - y < 4", "math"]], [["y >= x^2 - 4", "math"], ["y < x^2 - 4", "math"]]);
+  states({ words: "5 adult tickets a and 3 child tickets c cost no more than 60 dollars.", given: { a: 5, c: 3, most: 60 },
+    check: 'return Inequality(P("a").mul(given.a).add(P("c").mul(given.c)), "<=", given.most);' }, ["5a + 3c <= 60", "3c + 5a <= 60", "60 >= 5a + 3c"], ["5a + 3c < 60", "3a + 5c <= 60"]);
+});
+test("whether a point fits an inequality", () => {
+  const fits = (point) => value('return Inequality(P("y"), "<=", P("x").mul(given.m).add(given.b)).has(' + point + ') ? "yes" : "no";', { m: 2, b: 1 }).value;
+  assert.equal(fits("Point(1, 3)"), "yes", "on the edge of ≤");
+  assert.equal(fits("Point(1, 4)"), "no");
+  assert.equal(fits("Point(-2, -5)"), "yes");
+  assert.equal(fits("{ x: 0, y: 2 }"), "no");
+  assert.equal(value('return Inequality(P("y"), "<", P("x")).has(Point(1, 1)) ? "yes" : "no";').value, "no", "the edge of < is left out");
+  assert.equal(value('return Inequality(P("x").mul(2), ">", 6).has(4) ? "yes" : "no";').value, "yes");
+  assert.match(value('return Inequality(P("y"), "<", P("x")).has(3) ? "yes" : "no";').error, /has takes a point, as \.has\(Point\(1, 2\)\), or a number for each letter/);
+});
+test("an inequality refuses what it cannot be, and one only written down is refused like any answer that is", () => {
+  assert.match(value('return Inequality(P("y"), "=<", P("x"));').error, /^Inequality takes a side, a sign and a side: .* The signs are < <= > >= and !=\.$/);
+  assert.match(value('return Inequality(P("y"), "<");').error, /^Inequality takes a side, a sign and a side/);
+  assert.match(value('return Inequality(F(1).div(P("x")), "<", 2);').error, /^Inequality takes sides with no letter underneath: multiplying through by a letter could turn the sign round\.$/);
+  assert.match(value('return Inequality(3, "<", 5);').error, /^Inequality takes a letter on one side at least/);
+  assert.match(run({ words: "y is at most 2x + 1", answer: "y <= 2x + 1", check: 'return Inequality(P("y"), "<=", P("2x + 1"));' }), /^check only writes the answer down\./);
+  // Solving is another thing: where works the numbers out, and says so when it is handed two letters.
+  assert.match(value('return P("y").where("<=", P("x"));').error, /^where takes a polynomial in one letter, and this has x and y\. An inequality in several letters is left as it is written: Inequality\(left, "<=", right\)\.$/);
+});
+
+const FARE = { words: "A ride costs $3 a km for the first 5 km, and $2 a km after that.", given: { a: 3, b: 2, n: 5 },
+  check: 'var x = P("x"); return Piecewise("C(x)", [x.mul(given.a), Interval(0, given.n, "[]")], [x.sub(given.n).mul(given.b).add(given.a * given.n), x.where(">", given.n)]);' };
+
+test("a rule in pieces matches as cases or in a line, with its pieces in any order", () => {
+  states(FARE, [["C(x) = \\begin{cases} 3x & 0 \\le x \\le 5 \\\\ 2x + 5 & x > 5 \\end{cases}", "math"],
+    ["\\begin{cases} 2x + 5, & \\text{if } x > 5 \\\\ 3x, & \\text{if } 0 \\le x \\le 5 \\end{cases}", "math"],
+    ["C(x) = \\begin{cases} 3x & 0 \\le x \\le 5 \\\\ 5 + 2x & \\text{otherwise} \\end{cases}", "math"],
+    "3x if 0 <= x <= 5; 2x + 5 if x > 5", "C(x) = 3x for 0 <= x <= 5; 2x + 5 for x > 5", "2x + 5 if x > 5; 3x otherwise", "3x, 0 ≤ x ≤ 5; 2x + 5, x > 5"],
+    ["3x if 0 <= x < 5; 2x + 5 if x >= 5", "3x if 0 <= x <= 5; 2x + 15 if x > 5", "3x if 0 <= x <= 5", "3x otherwise; 2x + 5 otherwise", "3x if x > 5; 2x + 5 if 0 <= x <= 5",
+      ["\\begin{cases} 3x & 0 \\le x \\le 5 \\end{cases}", "math"]]);
+  assert.equal(worked(FARE.check, FARE.given), "C(x) = \\begin{cases} 3x & 0 \\le x \\le 5 \\\\ 2x + 5 & x > 5 \\end{cases}");
+});
+test("a rule in pieces has a value at a number, and each number has one piece", () => {
+  const at = (x) => value(FARE.check.replace("return ", "return (").replace(/;$/, ").at(" + x + ");"), FARE.given);
+  assert.equal(K.show(at(4).value), "12");
+  assert.equal(K.show(at(5).value), "15");
+  assert.equal(K.show(at("F(13, 2)").value), "18");
+  assert.match(at(-1).error, /^The function has no value at -1: no piece holds there\.$/);
+  // A number for a piece, and the step of a jump.
+  const jump = 'var x = P("x"); return Piecewise([x.add(given.up), x.where("<", given.at)], [given.flat, x.where(">=", given.at)])';
+  states({ words: "f is x + 1 below 2 and 5 from 2 on.", given: { up: 1, at: 2, flat: 5 }, check: jump + ";" }, [["\\begin{cases} x + 1 & x < 2 \\\\ 5 & x \\ge 2 \\end{cases}", "math"], "x + 1 if x < 2; 5 if x >= 2"], ["x + 1 if x <= 2; 5 if x > 2"]);
+  assert.equal(K.show(value(jump + ".at(2);", { up: 1, at: 2, flat: 5 }).value), "5");
+  assert.match(value('var x = P("x"); return Piecewise([x, x.where("<=", 2)], [5, x.where(">=", 2)]);').error, /^Piecewise: two pieces both hold where x = 2\. A function has one value at each number\.$/);
+  assert.match(value('var x = P("x"); return Piecewise([x, x.where("<", 2)]);').error, /^Piecewise takes its pieces, each a rule and where it holds/);
+  assert.match(value('return Piecewise([P("x"), 2], [5, 3]);').error, /^Piecewise takes its pieces/);
 });

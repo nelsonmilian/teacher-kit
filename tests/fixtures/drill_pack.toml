@@ -1,0 +1,140 @@
+# A drill sheet: short facts the student already knows how to work out, done against the clock, with a chart
+# for the score. Each fact has its answer and its check, and nothing else: no hints, no solution, no work line.
+grade = 3
+benchmarks = ["MA.3.NSO.2.4"]
+practices = ["MA.K12.MTR.3.1"]
+langs = ["en", "es"]
+sheet = "drill"
+minutes = 3
+
+[title]
+en = "Facts in three minutes"
+es = "Datos en tres minutos"
+
+[[problem]]
+id = "f1"
+answer = "12"
+check = "return 2 * 6;"
+[problem.text]
+en = '\(2 \times 6 =\)'
+es = '\(2 \times 6 =\)'
+
+[[problem]]
+id = "f2"
+answer = "15"
+check = "return 3 * 5;"
+[problem.text]
+en = '\(3 \times 5 =\)'
+es = '\(3 \times 5 =\)'
+
+[[problem]]
+id = "f3"
+answer = "16"
+check = "return 4 * 4;"
+[problem.text]
+en = '\(4 \times 4 =\)'
+es = '\(4 \times 4 =\)'
+
+[[problem]]
+id = "f4"
+answer = "35"
+check = "return 5 * 7;"
+[problem.text]
+en = '\(5 \times 7 =\)'
+es = '\(5 \times 7 =\)'
+
+[[problem]]
+id = "f5"
+answer = "18"
+check = "return 6 * 3;"
+[problem.text]
+en = '\(6 \times 3 =\)'
+es = '\(6 \times 3 =\)'
+
+[[problem]]
+id = "f6"
+answer = "28"
+check = "return 7 * 4;"
+[problem.text]
+en = '\(7 \times 4 =\)'
+es = '\(7 \times 4 =\)'
+
+[[problem]]
+id = "f7"
+answer = "48"
+check = "return 8 * 6;"
+[problem.text]
+en = '\(8 \times 6 =\)'
+es = '\(8 \times 6 =\)'
+
+[[problem]]
+id = "f8"
+answer = "63"
+check = "return 9 * 7;"
+[problem.text]
+en = '\(9 \times 7 =\)'
+es = '\(9 \times 7 =\)'
+
+[[problem]]
+id = "f9"
+answer = "42"
+check = "return 6 * 7;"
+[problem.text]
+en = '\(6 \times 7 =\)'
+es = '\(6 \times 7 =\)'
+
+[[problem]]
+id = "f10"
+answer = "72"
+check = "return 8 * 9;"
+[problem.text]
+en = '\(8 \times 9 =\)'
+es = '\(8 \times 9 =\)'
+
+[[problem]]
+id = "f11"
+answer = "4"
+check = "return 24 / 6;"
+[problem.text]
+en = '\(24 \div 6 =\)'
+es = '\(24 \div 6 =\)'
+
+[[problem]]
+id = "f12"
+answer = "7"
+check = "return 56 / 8;"
+[problem.text]
+en = '\(56 \div 8 =\)'
+es = '\(56 \div 8 =\)'
+
+[[problem]]
+id = "f13"
+answer = "7"
+check = "return 63 / 9;"
+[problem.text]
+en = '\(63 \div 9 =\)'
+es = '\(63 \div 9 =\)'
+
+[[problem]]
+id = "f14"
+answer = "6"
+check = "return 42 / 7;"
+[problem.text]
+en = '\(42 \div 7 =\)'
+es = '\(42 \div 7 =\)'
+
+[[problem]]
+id = "f15"
+answer = "84"
+check = "return 12 * 7;"
+[problem.text]
+en = '\(12 \times 7 =\)'
+es = '\(12 \times 7 =\)'
+
+[[problem]]
+id = "f16"
+answer = "12"
+check = "return 96 / 8;"
+[problem.text]
+en = '\(96 \div 8 =\)'
+es = '\(96 \div 8 =\)'

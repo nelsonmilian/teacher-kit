@@ -20,8 +20,9 @@ import sys
 import tomllib
 from pathlib import Path
 
+import pack_file
 import privacy_scan
-from lookup import OTHER_STANDARDS, check_standards, unknown_fields
+from lookup import OTHER_STANDARDS, PRACTICES, check_standards, florida_codes, grade_and_benchmarks, unknown_fields
 
 HERE = Path(__file__).resolve().parent
 REFERENCE = HERE.parent / "reference"
@@ -45,16 +46,6 @@ PHASES = {
     "discuss": ("Discuss", "Discutir"), "guided": ("Guided practice", "Práctica guiada"), "questions": ("Questioning", "Preguntas"),
     "concrete": ("Concrete", "Concreto"), "pictures": ("Pictures", "Dibujos"), "symbols": ("Symbols", "Símbolos"),
     "independent": ("On their own", "Por su cuenta"), "check": ("Quick check", "Comprobación rápida"),
-}
-# Florida's Mathematical Thinking and Reasoning standards, in this project's own words. Florida expects them in every lesson.
-PRACTICES = {
-    "MA.K12.MTR.1.1": ("Take part in effortful learning, alone and with others.", "Participar en un aprendizaje exigente, solo y con otros."),
-    "MA.K12.MTR.2.1": ("Show understanding by representing a problem in more than one way.", "Mostrar comprensión representando un problema de más de una manera."),
-    "MA.K12.MTR.3.1": ("Complete tasks with fluency.", "Completar tareas con fluidez."),
-    "MA.K12.MTR.4.1": ("Discuss and reflect on their own and others' mathematical thinking.", "Discutir y reflexionar sobre el razonamiento matemático propio y ajeno."),
-    "MA.K12.MTR.5.1": ("Use patterns and structure to understand and connect ideas.", "Usar patrones y estructura para entender y conectar ideas."),
-    "MA.K12.MTR.6.1": ("Check whether a solution is reasonable.", "Comprobar si una solución es razonable."),
-    "MA.K12.MTR.7.1": ("Apply mathematics to real-world settings.", "Aplicar las matemáticas a situaciones reales."),
 }
 WORDS = {
     "en": {"goal": "Goal", "success": "How you will know", "start": "Where they start", "benchmarks": "Florida B.E.S.T. benchmarks",
@@ -159,7 +150,7 @@ PLAN_FIELDS = ("langs", "grade", "benchmarks", "standard", "practices", "title",
 STEP_FIELDS = ("phase", "minutes", "do", "ask", "listen")
 MISTAKE_FIELDS = ("seen", "move")
 SUBSKILL_FIELDS = ("target", "start")          # and its name, in each of the plan's languages
-QUICK_FIELDS = ("text", "answer", "check", "cross_check", "show_as")
+QUICK_FIELDS = ("text", "answer", "check", "cross_check", "show_as", "given", "figure", "unit")
 
 
 def check(plan):
@@ -193,17 +184,22 @@ def check(plan):
         wrong.append(f"method must be one of: {', '.join(METHODS)}.")
     if plan.get("who") not in WHO:
         wrong.append(f"who must be one of: {', '.join(WHO)}.")
-    reference = _benchmarks()
+    records = florida_codes(REFERENCE)
     codes = plan.get("benchmarks") or []
     if not codes and not plan.get("standard"):
         wrong.append("The plan needs at least one standard: a Florida B.E.S.T. benchmark code in benchmarks, or a "
                      "[[standard]] table for a standard from anywhere else, with from and text.")
-    if reference is not None:
-        known = {b["code"] for b in reference["benchmarks"]}
-        unknown = [code for code in codes if code not in known]
+    misplaced = [code for code in codes if code in PRACTICES]
+    if misplaced:
+        wrong.append(f"{', '.join(misplaced)}: a thinking and reasoning practice, not a benchmark. Cite it in practices.")
+    if records is not None:
+        unknown = [code for code in codes if code not in records and code not in PRACTICES]
         if unknown:
             wrong.append(f"Not a Florida B.E.S.T. math benchmark from kindergarten to high school: {', '.join(unknown)}. "
                          f"{OTHER_STANDARDS}")
+        mismatch = grade_and_benchmarks(plan.get("grade"), codes, records, "the plan")
+        if mismatch:
+            wrong.append(mismatch)
     wrong += check_standards(plan.get("standard"))
     unknown = [code for code in plan.get("practices", []) if code not in PRACTICES]
     if unknown:
@@ -276,6 +272,19 @@ def check(plan):
             quick["answer"] = str(quick["answer"])
         if not quick.get("check"):
             wrong.append("The quick check needs a check: code that works the answer out, as in a pack.")
+        # Its given numbers, its picture and its unit, read as a pack reads a problem's.
+        if any(key in quick for key in ("given", "figure", "unit")) and isinstance(quick.get("text"), dict):
+            problem = {**quick, "id": "check", "level": "practice"}
+            try:
+                pack_file._check_unit(problem, "The quick check", langs)
+                if "figure" in problem:
+                    pack_file._check_figure(problem["figure"], "The quick check", langs)
+                given = pack_file._check_given(problem, "The quick check", langs, written=("text",), kept_in=(), stated_in=("text",))
+                pack_file._write_given(problem, given, "The quick check")
+                if "figure" in problem:
+                    quick["figure"] = problem["figure"]
+            except pack_file.PackError as error:
+                wrong.append(str(error))
 
     for value in _strings(plan):
         if _CONTROL.search(value):
@@ -313,16 +322,47 @@ def load(path):
 
 
 def quick_check(plan):
-    """The quick check, shaped like a pack's problem, so the same code checks it in Node and in the page."""
+    """The quick check, shaped like a pack's problem, so the same code checks it in Node and in the page; and every
+    other line of the plan, whose math the same code reads."""
     quick = plan["check"]
     problem = {"id": "check", "level": "practice", "answer": quick["answer"], "check": quick["check"]}
     # With its text, the checks can also say when the check uses a number the question does not state.
     if isinstance(quick.get("text"), dict):
         problem["text"] = quick["text"]
-    for key in ("show_as", "cross_check"):
+    for key in ("show_as", "cross_check", "given", "figure", "unit"):
         if key in quick:
             problem[key] = quick[key]
-    return {"problem": [problem]}
+    return {"langs": plan.get("langs", ["en"]), "problem": [problem], "lines": plan_lines(plan)}
+
+
+def plan_lines(plan):
+    """Every line of words the plan prints but its quick check, with where it is: the checks work out each equation
+    of numbers in them and read their LaTeX. What a mistake looks like (seen) shows the mistake on purpose."""
+    langs, out = plan.get("langs", ["en"]), []
+
+    def add(where, table, shown=False):
+        if not isinstance(table, dict):
+            return
+        lists = {lang: table[lang] if isinstance(table[lang], list) else [table[lang]] for lang in langs if lang in table}
+        most = max((len(lines) for lines in lists.values()), default=0)
+        for at in range(most):
+            text = {lang: lines[at] for lang, lines in lists.items() if at < len(lines) and isinstance(lines[at], str)}
+            if text:
+                out.append({"where": where + (f", line {at + 1}" if most > 1 else ""), "text": text, **({"shown": True} if shown else {})})
+
+    for key, where in (("title", "The title"), ("goal", "The goal"), ("success", "Success"), ("start", "The start"), ("materials", "Materials")):
+        add(where, plan.get(key))
+    for number, step in enumerate(plan.get("step") or [], 1):
+        for key in ("do", "ask", "listen"):
+            add(f"Step {number} ({key})", step.get(key))
+    for number, skill in enumerate(plan.get("subskill") or [], 1):
+        add(f"Subskill {number}", {lang: skill[lang] for lang in langs if lang in skill})
+    for number, mistake in enumerate(plan.get("mistake") or [], 1):
+        add(f"Mistake {number} (seen)", mistake.get("seen"), shown=True)
+        add(f"Mistake {number} (move)", mistake.get("move"))
+    for key, where in (("support", "Support"), ("stretch", "Stretch"), ("next", "What comes next")):
+        add(where, plan.get(key))
+    return out
 
 
 # ---------- the page ----------
@@ -359,7 +399,8 @@ def _lines(plan, value):
 
 def body(plan):
     reference = _benchmarks() or {"benchmarks": [], "source": {}}
-    summaries = {b["code"]: b for b in reference["benchmarks"]}
+    # An access point's page is in Florida's Access Points, not the standards: its record names its own document.
+    summaries = florida_codes(REFERENCE) or {}
     pdf = reference.get("source", {}).get("pdf", "")
     grade = plan.get("grade")
 
@@ -381,7 +422,7 @@ def body(plan):
         return f'<section class="plan-part {css}"><h2>{_words(plan, key)}</h2>{inner}</section>'
 
     benchmarks = "<ul>" + "".join(
-        f'<li><a href="{html.escape(pdf)}#page={summaries[c]["page"]}" target="_blank" rel="noopener"><b>{c}</b></a> {html.escape(summaries[c]["summary"])}</li>'
+        f'<li><a href="{html.escape(summaries[c].get("pdf", pdf))}#page={summaries[c]["page"]}" target="_blank" rel="noopener"><b>{c}</b></a> {html.escape(summaries[c]["summary"])}</li>'
         if c in summaries and summaries[c].get("page") else f"<li><b>{c}</b> {html.escape(summaries.get(c, {}).get('summary', ''))}</li>"
         for c in plan["benchmarks"]) + "</ul>"
     # A standard from anywhere else is printed as the plan gives it: its code if it has one, its wording, and whose it is.
@@ -411,7 +452,14 @@ def body(plan):
 
     mistakes = "".join(f'<div class="mistake"><p><b>{_words(plan, "seen")}</b> {_each(plan, _t(m["seen"]))}</p>'
                        f'<p><b>{_words(plan, "move")}</b> {_each(plan, _t(m["move"]))}</p></div>' for m in plan["mistake"])
-    quick = (f'<p>{_each(plan, _t(plan["check"]["text"]))}</p>'
+    # The quick check's words with its given numbers written in. The page writes them again as a pack's page does,
+    # math and all, beside the check's picture, once its script runs.
+    given = plan["check"].get("given") or {}
+    def filled(lang):
+        return _rich(re.sub(r"\{given\.([a-z][a-z0-9_]*)\}", lambda place: ", ".join(map(str, given[place[1]])) if isinstance(given.get(place[1]), list)
+                            else str(given.get(place[1], place[0])) if not isinstance(given.get(place[1]), dict) else str(given[place[1]].get(lang, place[0])),
+                            plan["check"]["text"][lang]))
+    quick = (f'<div id="kit-plan-quick"><p>{_each(plan, filled)}</p></div>'
              f'<p id="kit-plan-answer" hidden><b>{_words(plan, "answer")}:</b> <span id="kit-plan-answer-value"></span></p>'
              f'<p id="kit-plan-status" class="status">{_words(plan, "checking")}</p>')
     toggle = ""
@@ -447,6 +495,13 @@ def body(plan):
 </div>"""
 
 
+def _interpreter():
+    """The interpreter that runs the answer checks where a viewer forbids a page to run code (sval, MIT), under its
+    licence. It is text to the page, which hands it to the worker that runs the checks: so they need no network."""
+    licence = (WEB / "sval.LICENSE").read_text(encoding="utf-8")
+    return f'<script type="text/plain" id="kit-interpreter">/*\n{licence}*/\n{_code_safe((WEB / "sval.min.js").read_text(encoding="utf-8"))}</script>'
+
+
 def _code_safe(text):
     return re.sub(r"</(script)", r"<\\/\1", text, flags=re.I).replace("<!--", "<\\!--")
 
@@ -461,6 +516,7 @@ def build(path, fragment=False):
     data = {"langs": plan["langs"], "words": {lang: {key: word(plan, lang, key) for key in ("checking", "confirmed", "notOk")}
                                               for lang in plan["langs"]}, **quick_check(plan)}
     scripts = [f'<script id="kit-core">{_code_safe((WEB / "core.js").read_text(encoding="utf-8"))}</script>']
+    scripts.append(_interpreter())
     scripts += [f"<script>{_code_safe((WEB / name).read_text(encoding='utf-8'))}</script>" for name in PARTS[1:]]
     head = "\n".join([
         f"<title>{html.escape(title)}</title>",

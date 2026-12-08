@@ -322,14 +322,14 @@ form = "direct"
 answer = '2\sqrt{2 - \sqrt{2}}'
 show_as = "math"
 check = '''
-// The law of cosines, with two sides of r and 45° between them. The cosine of 45° is √2 over 2.
+// The law of cosines, with two sides of r and the angle between them. The cosine of 45° is √2 over 2.
 var both = 2 * given.r * given.r;
-return root(F(both).sub(root(2).div(2).mul(both)));
+return root(F(both).sub(cos(degrees(given.angle)).mul(both)));
 '''
 cross_check = '''
-// With coordinates: one corner at (r, 0), the next at r(√2/2, √2/2).
-var along = root(2).div(2).mul(given.r);
-return root(F(given.r).sub(along).pow(2).add(along.pow(2)));
+// With coordinates: one corner at (r, 0), the next at r(√2/2, √2/2), as far up as it is along.
+var along = cos(degrees(given.angle)).mul(given.r), up = sin(degrees(given.angle)).mul(given.r);
+return root(F(given.r).sub(along).pow(2).add(up.pow(2)));
 '''
 [problem.given]
 r = 2

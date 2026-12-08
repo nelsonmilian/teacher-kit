@@ -35,8 +35,9 @@ trap = 'var percent = 25, shots = 40; return F(percent);'   # reads 25% as 25 go
 answer = "10"
 check = 'return F(25, 100).mul(40);'
 cross_check = '''
-// A second way: 25% is 1 out of every 4, so count the groups of 4 shots.
-return range(1, 41).filter(function (shot) { return shot % 4 === 0; }).length;
+// A second way: 25% is 25 out of every 100, which is 1 out of every 4, so count the groups of 4 shots.
+var every = 100 / 25;
+return range(1, 41).filter(function (shot) { return shot % every === 0; }).length;
 '''
 
 [problem.unit]
@@ -104,7 +105,7 @@ answer = "54"
 check = 'return F(60, 100).mul(90);'
 cross_check = '''
 var tenPercent = F(90, 10);
-return tenPercent.mul(6);
+return tenPercent.mul(60 / 10);
 '''
 
 [problem.unit]
@@ -136,8 +137,10 @@ trap = 'return 10 > 7 ? "Leo" : "Ana";'   # compares the counts, not the percent
 answer = "Ana"
 check = 'return F(7, 10).gt(F(10, 15)) ? "Ana" : "Leo";'
 cross_check = '''
-// A second way: compare them out of 30 kicks, a number both 10 and 15 go into.
-var ana = 7 * (30 / 10), leo = 10 * (30 / 15);
+// A second way: compare them out of 30 kicks, the first number both 10 and 15 go into.
+var both = 10;
+while (both % 15) { both += 10; }
+var ana = 7 * (both / 10), leo = 10 * (both / 15);
 return ana > leo ? "Ana" : "Leo";
 '''
 
@@ -207,8 +210,9 @@ return wins.mul(3).add(draws.mul(1));
 cross_check = '''
 // A second way: write out all 20 results one by one and add up the points.
 var results = [], i;
-for (i = 0; i < 8; i++) { results.push("win"); }
-for (i = 0; i < 5; i++) { results.push("draw"); }
+var wins = 20 * 40 / 100, draws = 20 * 25 / 100;
+for (i = 0; i < wins; i++) { results.push("win"); }
+for (i = 0; i < draws; i++) { results.push("draw"); }
 while (results.length < 20) { results.push("loss"); }
 var points = { win: 3, draw: 1, loss: 0 };
 return sum(results.map(function (r) { return points[r]; }));

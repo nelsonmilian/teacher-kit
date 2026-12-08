@@ -1,0 +1,126 @@
+grade = 912
+benchmarks = ["MA.912.GR.1.1", "MA.912.LT.4.8"]
+
+[title]
+en = "Reasons: proofs, shapes and claims"
+
+[focus]
+en = "Writes a statement that does not follow from the lines before it, and calls a sometimes-true claim always true."
+
+[example]
+answer = "always"
+check = 'return always("square", "rectangle");'
+[example.text]
+en = "Always, sometimes or never: a square is a rectangle."
+[example.steps]
+en = ["A rectangle is a four-sided shape with four right angles.", "Every square has four right angles, so a square is always a rectangle."]
+
+[[problem]]
+id = "vertical"
+level = "practice"
+form = "direct"
+figure = { geometry = [{ point = "A", at = [0, 0] }, { point = "B", at = [6, 4] }, { point = "C", at = [0, 4] }, { point = "D", at = [6, 0] }, { point = "O", at = [3, 2] }, { line = "AB" }, { line = "CD" }, { angle = "AOC", name = "1" }, { angle = "COB", name = "2" }, { angle = "BOD", name = "3" }] }
+prove = '\(\angle 1 \cong \angle 3\)'
+proof = [
+  ['\(m\angle 1 + m\angle 2 = 180\)', "Linear pair"],
+  ['\(m\angle 2 + m\angle 3 = 180\)', "Linear pair"],
+  ['\(m\angle 1 + m\angle 2 = m\angle 2 + m\angle 3\)', "Substitution"],
+  ['\(m\angle 1 = m\angle 3\)', "Subtraction property of equality"],
+  ['\(\angle 1 \cong \angle 3\)', "Definition of congruent angles"],
+]
+proof_show = "statements"
+[problem.text]
+en = 'Lines AB and CD cross at O, making angles 1, 2 and 3 in turn. Prove that \(\angle 1 \cong \angle 3\). Give the reason for each statement.'
+[problem.hints]
+en = ["Angles 1 and 2 sit side by side on one line.", "So do angles 2 and 3.", "Two things equal to 180 are equal to each other."]
+[problem.work]
+en = "Write a reason beside each statement."
+
+[[problem]]
+id = "kite"
+level = "challenge"
+form = "backwards"
+figure = { geometry = [{ point = "A", at = [0, 3] }, { point = "B", at = [2, 6] }, { point = "C", at = [4, 3] }, { point = "D", at = [2, 0] }, { segment = "AB", ticks = 1 }, { segment = "BC", ticks = 1 }, { segment = "CD", ticks = 2 }, { segment = "DA", ticks = 2 }, { segment = "BD", as = "dashed" }] }
+prove = '\(\triangle ABD \cong \triangle CBD\)'
+proof = [
+  ['\(AB = CB\)', "Given"],
+  ['\(AD = CD\)', "Given"],
+  ['\(BD = BD\)', "Reflexive property"],
+  ['\(\triangle ABD \cong \triangle CBD\)', "SSS"],
+]
+look_for = { en = ["Names the shared side and says why it is equal to itself.", "Lists the three pairs of sides in the order the triangles name their corners."] }
+[problem.text]
+en = 'In kite ABCD, AB = CB and AD = CD. Diagonal BD cuts it into two triangles. Prove that \(\triangle ABD \cong \triangle CBD\).'
+[problem.hints]
+en = ["Which side do the two triangles share?", "How many pairs of equal sides can you name?", "Three pairs of equal sides make two triangles congruent."]
+[problem.work]
+en = "Write each statement and its reason."
+
+[[problem]]
+id = "rhombus"
+level = "practice"
+form = "always"
+trap = 'return always("square", "rhombus");'   # turns the claim around: every square is a rhombus
+answer = "sometimes"
+check = 'return always("rhombus", "square");'
+cross_check = '''
+// A square is a rhombus, so some rhombuses are squares; a rhombus need not be a rectangle, so some are not.
+return Shape("square").is("rhombus") && always("rhombus", "rectangle") !== "always" ? "sometimes" : "never";
+'''
+[problem.text]
+en = "Always, sometimes or never: a rhombus is a square."
+[problem.hints]
+en = ["What does a rhombus need? What does a square need?", "Draw a rhombus that is a square.", "Now draw one that is not."]
+[problem.solution]
+en = ["A rhombus has four equal sides; a square also needs four right angles.", "Some rhombuses have right angles and some do not, so the answer is {}."]
+[problem.work]
+en = "Draw one example of each kind."
+
+[[problem]]
+id = "mirrors"
+level = "practice"
+form = "direct"
+answer = 6
+check = 'return Shape(figure.shape).symmetry;'
+figure = { shape = "hexagon" }
+key_figure = { shape = "hexagon", symmetry = true }
+[problem.text]
+en = "How many lines of symmetry does a regular hexagon have?"
+[problem.hints]
+en = ["A line of symmetry folds the shape onto itself.", "Try lines through two opposite corners.", "Then try lines through the middles of two opposite sides."]
+[problem.solution]
+en = ["Three lines pass through opposite corners and three through the middles of opposite sides.", "That makes {} lines of symmetry."]
+[problem.work]
+en = "Draw each line on the hexagon."
+
+[[problem]]
+id = "even"
+level = "stretch"
+form = "always"
+answer = "always"
+check = 'return divides(2, P("n^2 + n"), "whole");'
+cross_check = 'return divides(2, P("n").mul(P("n + 1")), "integer");'   # as the product of two numbers in a row
+[problem.text]
+en = 'Always, sometimes or never: \(n^2 + n\) is even, for every whole number n.'
+[problem.hints]
+en = ["Try n = 1, 2 and 3.", "Write it as a product: n(n + 1).", "Of two whole numbers in a row, one is even."]
+[problem.solution]
+en = ['\(n^2 + n = n(n + 1)\), the product of two whole numbers in a row.', "One of them is even, so the product is even: {}."]
+[problem.work]
+en = "Factor it, then explain."
+
+[[problem]]
+id = "argument"
+level = "stretch"
+form = "mistake"
+trap = 'return inference(["p -> q", "p"], "q");'   # reads it as the form that does follow
+answer = "affirming the consequent"
+check = 'return inference(["p -> q", "q"], "p");'
+[problem.text]
+en = "If it rains, the field is wet. The field is wet, so it rained. Name the form of this argument."
+[problem.hints]
+en = ["Write it with p for 'it rains' and q for 'the field is wet'.", "Which part of the if-then is given as true?", "Could the field be wet for another reason?"]
+[problem.solution]
+en = ["The argument goes from 'if p then q' and q to p.", "That form is {}, and it does not follow."]
+[problem.work]
+en = "Write the argument with p and q."

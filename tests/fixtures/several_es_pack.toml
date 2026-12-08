@@ -1,0 +1,145 @@
+langs = ["en", "es"]
+default_lang = "both"
+benchmarks = ["MA.1.M.2.1", "MA.3.AR.3.1", "MA.4.FR.1.4"]
+
+[title]
+en = "Answers in words, in two languages"
+es = "Respuestas en palabras, en dos idiomas"
+
+# An answer that is a word is stated in each language of the pack, and its check is run for each: it is handed
+# language, the one being checked, and returns the answer in that one. So the key prints Friday under the English and
+# viernes under the Spanish, and neither was typed without being worked out. The day a problem starts from is a word
+# it gives in each language, so its text and its check read the same one.
+[example]
+answer = { en = "Thursday", es = "jueves" }
+show_as = "text"
+check = '''
+var days = { en: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+             es: ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"] };
+return days[language][(days[language].indexOf(given.start) + given.more) % known(7)];
+'''
+[example.given]
+more = 9
+start = { en = "Tuesday", es = "martes" }
+[example.text]
+en = "Today is {given.start}. What day of the week will it be in {given.more} days?"
+es = "Hoy es {given.start}. ¿Qué día de la semana será dentro de {given.more} días?"
+[example.steps]
+en = ["A week is 7 days, so 7 of the {given.more} days bring you back to {given.start}.", "2 days are left: Wednesday, then Thursday.", "It will be {}."]
+es = ["Una semana tiene 7 días, así que 7 de los {given.more} días te devuelven al {given.start}.", "Quedan 2 días: miércoles y luego jueves.", "Será {}."]
+
+[[problem]]
+id = "day"
+level = "practice"
+form = "direct"
+answer = { en = "Friday", es = "viernes" }
+show_as = "text"
+check = '''
+var days = { en: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+             es: ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"] };
+keep("left", given.more % known(7));
+return days[language][(days[language].indexOf(given.start) + given.more) % known(7)];
+'''
+trap = '''
+var days = { en: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+             es: ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"] };
+return days[language][(days[language].indexOf(given.start) + given.more - 1) % 7];   // counts today as the first day
+'''
+[problem.given]
+more = 11
+start = { en = "Monday", es = "lunes" }
+[problem.text]
+en = "Today is {given.start}. What day of the week will it be in {given.more} days?"
+es = "Hoy es {given.start}. ¿Qué día de la semana será dentro de {given.more} días?"
+[problem.hints]
+en = ["How many days are in a week?", "After 7 days it is Monday again.", "How many days are left after those 7?"]
+es = ["¿Cuántos días tiene una semana?", "Después de 7 días vuelve a ser lunes.", "¿Cuántos días quedan después de esos 7?"]
+[problem.solution]
+en = ["7 of the {given.more} days bring you back to {given.start}.", "{kept.left} days are left.", "Count on from {given.start}: it will be {}."]
+es = ["7 de los {given.more} días te devuelven al {given.start}.", "Quedan {kept.left} días.", "Cuenta a partir del {given.start}: será {}."]
+[problem.work]
+en = "Take whole weeks off first."
+es = "Quita primero las semanas completas."
+
+[[problem]]
+id = "parity"
+level = "practice"
+form = "always"
+answer = { en = "odd", es = "impar" }
+show_as = "text"
+check = 'return { en: ["even", "odd"], es: ["par", "impar"] }[language][(given.a + given.b) % known(2)];'
+[problem.choices]
+en = ["even", "odd"]
+es = ["par", "impar"]
+[problem.given]
+a = 38
+b = 47
+[problem.text]
+en = "Is {given.a} + {given.b} even or odd?"
+es = "¿Es {given.a} + {given.b} par o impar?"
+[problem.hints]
+en = ["Is 38 even or odd?", "Is 47 even or odd?", "What do you get when you add an even number and an odd number?"]
+es = ["¿38 es par o impar?", "¿47 es par o impar?", "¿Qué obtienes al sumar un número par y uno impar?"]
+[problem.solution]
+en = ["{given.a} is even and {given.b} is odd.", "An even number plus an odd number is odd.", "The sum is {}."]
+es = ["{given.a} es par y {given.b} es impar.", "Un número par más uno impar es impar.", "La suma es {}."]
+[problem.work]
+en = "Look at the last digit of each number."
+es = "Mira el último dígito de cada número."
+
+[[problem]]
+id = "greater"
+level = "stretch"
+form = "compare"
+answer = { en = "yes", es = "sí" }
+show_as = "text"
+check = 'return { en: ["no", "yes"], es: ["no", "sí"] }[language][F(given.a).gt(F(given.b)) ? 1 : 0];'
+cross_check = '''
+// Cross-multiplied: a/b is more than c/d when a times d is more than c times b.
+var a = F(given.a), b = F(given.b);
+return { en: ["no", "yes"], es: ["no", "sí"] }[language][a.n * b.d > b.n * a.d ? 1 : 0];
+'''
+[problem.given]
+a = "3/4"
+b = "2/3"
+[problem.text]
+en = "Is {given.a} greater than {given.b}? Write yes or no, and explain."
+es = "¿Es {given.a} mayor que {given.b}? Escribe sí o no, y explica."
+[problem.look_for]
+en = ["Writes both in twelfths, 9/12 and 8/12, or compares what each is short of 1."]
+es = ["Escribe ambas en doceavos, 9/12 y 8/12, o compara lo que le falta a cada una para llegar a 1."]
+[problem.hints]
+en = ["Write both with the same bottom number.", "Twelfths work for both.", "3/4 is 9/12. What is 2/3?"]
+es = ["Escribe ambas con el mismo denominador.", "Los doceavos sirven para las dos.", "3/4 es 9/12. ¿Cuánto es 2/3?"]
+[problem.solution]
+en = ["{given.a} is 9/12 and {given.b} is 8/12.", "9/12 is more than 8/12.", "So the answer is {}."]
+es = ["{given.a} es 9/12 y {given.b} es 8/12.", "9/12 es más que 8/12.", "Así que la respuesta es {}."]
+[problem.work]
+en = "Write both fractions with the same bottom number."
+es = "Escribe las dos fracciones con el mismo denominador."
+
+[[problem]]
+id = "pencils"
+level = "stretch"
+form = "direct"
+answer = "36"
+check = 'return given.packs * given.each;'
+trap = 'return given.packs + given.each;'   # adds the two numbers
+[problem.unit]
+en = { one = "pencil", other = "pencils" }
+es = { one = "lápiz", other = "lápices" }
+[problem.given]
+packs = 3
+each = 12
+[problem.text]
+en = "A box holds {given.packs} packs of {given.each} pencils. How many pencils is that?"
+es = "Una caja tiene {given.packs} paquetes de {given.each} lápices. ¿Cuántos lápices son?"
+[problem.hints]
+en = ["Draw the packs.", "Each pack has 12.", "What is 3 groups of 12?"]
+es = ["Dibuja los paquetes.", "Cada paquete tiene 12.", "¿Cuánto es 3 grupos de 12?"]
+[problem.solution]
+en = ["There are {given.packs} equal groups of {given.each}.", "{given.packs} × {given.each} = {}."]
+es = ["Hay {given.packs} grupos iguales de {given.each}.", "{given.packs} × {given.each} = {}."]
+[problem.work]
+en = "Write a multiplication."
+es = "Escribe una multiplicación."

@@ -34,15 +34,18 @@ level = "practice"
 form = "direct"
 trap = 'return 3 + (20 - 4);'   # adds the same 16 to both
 answer = "15"
-check = 'return F(20, 4).mul(3);'
-figure = { table = [["blue", 3, "", "", "", "?"], ["white", 4, "", "", "", 20]] }   # a table started, to fill in
-key_figure = { table = [["blue", 3, 6, 9, 12, "{}"], ["white", 4, 8, 12, 16, 20]] }   # on the key: the table filled in
-cross_check = '''
-// A second way: build the table up one batch at a time until the white reaches 20.
-var blue = 0, white = 0;
-while (white < 20) { blue += 3; white += 4; }
+check = '''
+// Build the table up one batch at a time until the white reaches 20, keeping each column for the key's table.
+var blue = 0, white = 0, columns = [];
+while (white < 20) { blue += 3; white += 4; columns.push([blue, white]); }
+keep("blue2", columns[1][0]); keep("blue3", columns[2][0]); keep("blue4", columns[3][0]);
+keep("white2", columns[1][1]); keep("white3", columns[2][1]); keep("white4", columns[3][1]);
 return blue;
 '''
+figure = { table = [["blue", 3, "", "", "", "?"], ["white", 4, "", "", "", 20]] }   # a table started, to fill in
+# On the key: the table filled in, each cell with the value the check kept for it, so the key cannot show another.
+key_figure = { table = [["blue", 3, "{kept.blue2}", "{kept.blue3}", "{kept.blue4}", "{}"], ["white", 4, "{kept.white2}", "{kept.white3}", "{kept.white4}", 20]] }
+cross_check = 'return F(20, 4).mul(3);'   # a second way: 20 scoops of white is 5 batches of 4, and each takes 3 of blue
 
 [problem.unit]
 en = "scoops of blue"
@@ -139,9 +142,10 @@ trap = 'return 4 + (9 - 6);'   # adds the same 3 to both
 answer = "6"
 check = 'return F(9, 6).mul(4);'
 cross_check = '''
-// A second way: 4 to 6 is the same as 2 to 3, and 9 is 3 groups of 3.
-var groups = Math.floor(9 / 3);
-return groups * 2;
+// A second way: build the mix up a scoop of white at a time and stop at 9. Each scoop of white takes 4/6 of a scoop of blue.
+var blue = F(0);
+for (var white = 1; white <= 9; white++) { blue = blue.add(F(4, 6)); }
+return blue;
 '''
 
 [problem.unit]

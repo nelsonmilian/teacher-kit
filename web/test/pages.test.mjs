@@ -81,9 +81,11 @@ test("challenge problems get more room to work than practice", () => {
   const page = sheet();
   assert.ok(page.includes("--space: 1.5in") && page.includes("--space: 2.5in"));
 });
-test("the sheet styles print their colours and fit letter paper", () => {
+test("the sheet styles print their colours on the printer's own paper, or on the paper the pack names", () => {
   const css = P.sheetCss(P.themeOf(PACK));
-  assert.ok(css.includes("print-color-adjust: exact") && css.includes("size: letter"));
+  assert.ok(css.includes("print-color-adjust: exact") && css.includes("@page { margin: .45in .5in; }") && !/@page \{[^}]*size:/.test(css));
+  assert.ok(P.sheetCss(P.themeOf(PACK), "a4").includes("@page { size: A4; margin: .45in .5in; }"));
+  assert.ok(P.sheetCss(P.themeOf(PACK), "letter").includes("@page { size: letter; margin: .45in .5in; }"));
 });
 test("a theme's own colour reaches the page", () =>
   assert.ok(P.sheetCss(P.themeOf({ ...PACK, theme: { base: "classic", accent: "#AA3300" } })).includes("#AA3300")));
@@ -534,6 +536,18 @@ test("without choices a young sheet prints a box to write the answer in, with it
   assert.ok(!blue.includes('class="write"') && !blue.includes('class="choices"'), "a picture the child answers on needs neither");
 });
 
+test("a ruler at its true size stays that size on a young sheet, and a picture the child writes on needs no box", () => {
+  const pack = { ...YOUNG, problem: [
+    { id: "crayon", answer: "3", check: "return F(figure.measure[1]);", figure: { ruler: 6, life_size: "in", measure: [0, 3], as: "crayon" },
+      text: { en: "How long is the crayon?", es: "¿Cuánto mide el crayón?" } },
+    { id: "back", answer: "17, 16", check: "return Ordered(figure.missing);", figure: { path: 10, from: 20, step: -1, missing: [17, 16] },
+      text: { en: "Write the missing numbers.", es: "Escribe los números que faltan." } }] };
+  const [crayon, back] = problems(sheet("en", pack));
+  const width = Number(/<svg class="figure figure-ruler life"[^>]*width="([\d.]+)in"/.exec(crayon)[1]);
+  assert.ok(width > 6.3 && width < 6.8, String(width));
+  assert.ok(crayon.includes('class="write"') && !back.includes('class="write"'), "the numbers left out of the path are written on it");
+});
+
 test("an open activity on a young sheet gets room to draw, and a picture only if it has one", () => {
   const [, , , draw] = problems(sheet("en", YOUNG));
   assert.ok(draw.includes('<div class="draw"></div>') && !draw.includes("<svg") && !draw.includes('class="write"'));
@@ -681,6 +695,11 @@ test("the key prints each such standard in full: its code, its wording and whose
   assert.ok(page.includes("<li><b>K.CC.B.4</b> Connect counting to cardinality. <i>Common Core State Standards for Mathematics</i></li>"));
   assert.ok(page.includes("<li>Counts a group of up to ten things &amp; says how many. <i>Our school's &lt;b&gt;pre-K&lt;/b&gt; goals</i></li>"));
   assert.ok(!key("en", ENGLISH).includes('class="standards'), "a pack with none prints no such heading");
+  const practised = { ...ENGLISH, practices: ["MA.K12.MTR.6.1"] };
+  assert.ok(key("en", practised).includes("Florida thinking and reasoning practices: MA.K12.MTR.6.1"));
+  assert.ok(key("es", { ...only(PACK, "es"), langs: ["es"], practices: ["MA.K12.MTR.6.1"] }).includes("Prácticas de pensamiento y razonamiento de Florida: MA.K12.MTR.6.1"));
+  assert.deepEqual(P.cited(practised), ["MA.4.FR.2.2", "MA.K12.MTR.6.1"]);
+  assert.ok(!key("en", ENGLISH).includes("reasoning practices"), "a pack with none prints no such line");
   const alone = key("en", { ...ENGLISH, benchmarks: [], standard: OTHER });
   assert.ok(!alone.includes("Florida B.E.S.T.") && alone.includes("K.CC.B.4"));
 });
@@ -884,4 +903,63 @@ test("in a problem whose answer is a date written with a slash, a date in its wo
   const keyMixed = P.answerKey({ ...pack, problem: [mixed] }, "en", {}, {});
   assert.match(keyMixed, /data-tex="\\frac\{1\}\{2\}"/);
   assert.match(keyMixed, /of June is past 6\/15\./);
+});
+
+test("a picture's label on the worksheet leaves out the problem's answer, and a pack's alt is said in its place", () => {
+  const drawn = (page) => /<svg class="figure figure-shaded"[^>]*aria-label="([^"]*)"/.exec(page)[1];
+  const shaded = (figure) => ({ ...ENGLISH, problem: [{ ...ENGLISH.problem[0], figure }, ENGLISH.problem[1]] });
+  // The first problem's answer is 7/5: the sheet's picture of it is "?" to a screen reader, and the key's is 7/5.
+  assert.equal(drawn(sheet("en", shaded({ shaded: "7/5" }))), "?");
+  assert.equal(drawn(key("en", shaded({ shaded: "7/5" }))), "7/5");
+  assert.equal(drawn(sheet("en", shaded({ shaded: "3/5" }))), "3/5", "a picture that is not the answer says what it is");
+  const told = shaded({ shaded: "7/5", alt: { en: "Two bars, each cut in 5 equal parts; 7 parts are shaded." } });
+  assert.equal(drawn(sheet("en", told)), "Two bars, each cut in 5 equal parts; 7 parts are shaded.");
+  assert.equal(drawn(key("en", told)), "Two bars, each cut in 5 equal parts; 7 parts are shaded.");
+  const both = { ...PACK, problem: [{ ...PACK.problem[0], figure: { shaded: "7/5", alt: { en: "Two bars", es: "Dos barras" } } }, PACK.problem[1]] };
+  assert.ok(["Two bars / Dos barras", "Two bars"].includes(drawn(sheet("en", both))));
+  assert.ok(!/alt/.test(drawn(sheet("en", both))));
+});
+
+test("a drill sheet sets its facts in columns, each with a line for the answer, and keeps the scores on a chart", () => {
+  const facts = [["7 \\times 9", "63"], ["56 \\div 8", "7"], ["6 \\times 8", "48"]];
+  const drill = { grade: 3, benchmarks: ["MA.3.NSO.2.4"], langs: ["en", "es"], sheet: "drill", minutes: 3, title: { en: "Facts", es: "Datos" },
+    problem: facts.map(([shown, answer], n) => ({ id: "f" + (n + 1), answer, check: "return 1;", text: { en: "\\(" + shown + " =\\)", es: "\\(" + shown + " =\\)" } })) };
+  const page = P.worksheet(drill, "both");
+  assert.equal((page.match(/<ol class="drill" style="--across: \d">([\s\S]*?)<\/ol>/)[1].match(/<li>/g) || []).length, 3);
+  assert.equal((page.match(/<span class="blank"><\/span>/g) || []).length, 3);
+  // A fact written the same in both languages is written once.
+  assert.ok(!/ \/ /.test(page.match(/<span class="fact">([\s\S]*?)<\/span><span class="blank">/)[1]));
+  assert.ok(page.includes("Time: 3 minutes") && page.includes("Tiempo: 3 minutos"));
+  assert.ok(page.includes("My scores") && (page.match(/<td class="box"><\/td>/g) || []).length === 8);
+  assert.ok(!page.includes("Show your work") && !page.includes('class="grid'), "no work line and no grid");
+  // The key is the answers at a glance.
+  const answers = P.answerKey(drill, "en");
+  assert.ok(answers.includes('class="glance"') && !answers.includes('class="problems key"'));
+  assert.deepEqual([...answers.matchAll(/<li><span class="num">\d+<\/span>([^<]*)<\/li>/g)].map((m) => m[1]), ["63", "7", "48"]);
+});
+
+test("a sheet and its key name the version they are, where the pack has versions", () => {
+  const second = { ...PACK, version: "B", versions: ["A", "B"] };
+  assert.match(sheet("en", second), /Worksheet · Grade 4 content · Version B/);
+  assert.match(key("es", second), /Versión B/);
+  assert.ok(!/Version/.test(sheet("en", PACK)), "a pack with one version names none");
+});
+
+test("an answer typed on screen is read as the kit reads a stated answer: the same value, written any usual way", () => {
+  const fits = (problem, typed) => Core.typedFits(problem, typed);
+  assert.deepEqual(["84", " 84 ", "84.0", "85", ""].map((t) => fits({ answer: "84" }, t)), [true, true, true, false, false]);
+  assert.deepEqual(["1 2/5", "7/5", "1.4"].map((t) => fits({ answer: "7/5", show_as: "mixed" }, t)), [true, true, true]);
+  assert.deepEqual(["(2,3)", "(3, 2)"].map((t) => fits({ answer: "(2, 3)" }, t)), [true, false]);
+  assert.deepEqual(["B", "b", "6", "A"].map((t) => fits({ answer: "6", choices: ["4", "6", "8"] }, t)), [true, true, true, false]);
+  assert.deepEqual(["11.5", "13.5"].map((t) => fits({ answer: "12", within: 1 }, t)), [true, false]);
+  assert.equal(fits({ open: true, answer: "4" }, "4"), null, "no program says whether an open answer is right");
+});
+
+test("a page for students has its worksheet alone, and on screen a box for each answer a program can check", () => {
+  assert.deepEqual(P.tabsOf({ ...PACK, for: "students" }, true), ["lesson", "worksheet"]);
+  assert.deepEqual(P.tabsOf({ title: PACK.title, for: "students", sheets: { en: "" } }, false), ["worksheet"]);
+  const onScreen = sheet("en", { ...ENGLISH, on_screen: true });
+  assert.equal((onScreen.match(/<div class="on-screen" data-item="p\d">/g) || []).length, 2);
+  assert.ok(!sheet("en", ENGLISH).includes("on-screen"));
+  assert.deepEqual(P.hintsOf(ENGLISH.problem[0], "en").length, 3);
 });

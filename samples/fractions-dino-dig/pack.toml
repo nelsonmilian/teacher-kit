@@ -121,8 +121,10 @@ answer = "2 5/12"
 show_as = "mixed"
 check = 'return F("1 3/4").add(F(2, 3));'
 cross_check = '''
-// Whole meters and parts separately: 1 + (3/4 + 2/3).
-return F(1).add(F(9, 12)).add(F(8, 12));
+// Whole meters and parts separately: 1 + (3/4 + 2/3), with both parts renamed in the first size 4 and 3 go into.
+var size = 4;
+while (size % 3) { size += 4; }
+return F(1).add(F(3 * (size / 4), size)).add(F(2 * (size / 3), size));
 '''
 [problem.unit]
 en = "meters"
@@ -148,9 +150,11 @@ answer = "1 1/12"
 show_as = "mixed"
 check = 'return F(1, 2).add(F(1, 3)).add(F(1, 4));'
 cross_check = '''
-// Count twelfths: 6 + 4 + 3.
-var twelfths = 12 / 2 + 12 / 3 + 12 / 4;
-return F(twelfths, 12);
+// Count pieces of the first size 2, 3 and 4 all go into, twelfths: 6 + 4 + 3.
+var size = 2;
+while (size % 3 || size % 4) { size += 2; }
+var pieces = size / 2 + size / 3 + size / 4;
+return F(pieces, size);
 '''
 [problem.unit]
 en = "bags"

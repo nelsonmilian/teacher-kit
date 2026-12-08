@@ -21,3 +21,26 @@ inside the archive. Its built files include code from two packages it depends on
 
 - [complex.js](https://github.com/rawify/Complex.js), Copyright (c) 2025 Robert Eisele
 - [@arnog/colors](https://github.com/arnog/colors)
+
+# The interpreter the kit carries
+
+`web/sval.min.js` is [sval](https://github.com/Siubaak/sval) by Siubaak, release 0.6.12, as npm publishes it: the
+file `dist/sval.min.js`, unchanged, 212 KB. It is JavaScript written in JavaScript. It is in `web/` and not in this
+folder because the pages and the skills use it, and `tools/sync_skills.py` leaves this folder out.
+
+Some viewers forbid a page to run code from text (no `eval`). There the interpreter runs the answer checks, a step at
+a time. Every page holds it as text and hands it to the worker that checks, so the answers are checked with no
+network. `src/check_answers.mjs` runs every check through it as well, beside running it as the computer does, and
+refuses a check that would give another answer in such a page. `web/test/everywhere.test.mjs` holds what the kit
+expects of it.
+
+`python3 tools/get_interpreter.py` makes the file again from npm's tarball, after checking the tarball against the
+hash npm publishes for the release. `python3 tools/get_interpreter.py --check` says whether the copy here is that
+release. `tools/check.py` runs the check. The docstring of the tool says how to move to a newer release.
+
+## Licence
+
+sval is under the MIT licence, Copyright (c) 2018 Siubaak. Its built file includes
+[acorn](https://github.com/acornjs/acorn) 8.14.1, the parser it reads code with, under the MIT licence,
+Copyright (C) 2012-2022 by various contributors. `web/sval.LICENSE` holds both licence texts. It travels with the file
+into the skills, and every page prints it above the interpreter it carries.
