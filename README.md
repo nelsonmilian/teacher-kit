@@ -84,7 +84,7 @@ An animated lesson is put together from pictures and motions that have each been
 
 The football worksheet asks how many passing plays go with 20 running plays when there are 3 passes for every 4 runs. The key shows why adding 16 to both numbers gives 19 and why scaling both by 5 gives 15. The optional animation shows the five groups of plays and changes the equation one step at a time. [Football lesson pack source](samples/football-game-plan)
 
-![Football-themed ratio worksheet with a worked example and a grid for showing work](samples/football-game-plan/worksheet.png)
+![Football-themed ratio worksheet with a worked example and six problems, each with a grid for showing work](samples/football-game-plan/worksheet.png)
 
 ### A sheet for children who do not read yet
 
