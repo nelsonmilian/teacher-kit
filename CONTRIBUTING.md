@@ -54,6 +54,7 @@ To try a local checkout, use one of these commands from the repository root.
 - **Codex.** In a profile without the GitHub marketplace of the same name, run `codex plugin marketplace add .` and then `codex plugin add teacher-kit@teacher-kit`.
 - **Claude Code.** Run `claude --plugin-dir ./plugins/teacher-kit`.
 - **Sample pages.** Run `python3 tools/build_site.py --out _site` and open `_site/index.html` to browse the samples and Standards Map.
+- **Sample pictures.** Each sample keeps its pictures in its own folder: `worksheet.png`, its lesson or story as `lesson.gif` or `story.gif`, and `plan.png` for a plan. After changing a sample, run `python3 tools/build_sample_pictures.py <sample>` to draw them again.
 
 Run `python3 tools/check.py --browser` before committing. The first command sets up the pinned browser once.
 

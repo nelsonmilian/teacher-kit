@@ -72,7 +72,7 @@ Specify the grade level of the material, which can differ from the student’s e
 
 Three of ten equal strips are shaded. How much of the square is that? This ten-step animation connects the picture to “three tenths,” then to 3/10 and 0.3. Learners finish by reading a fresh picture and drawing one for 0.8. [Lesson and worksheet source](samples/decimals-first-look)
 
-![Animated lesson showing one whole square divided into ten equal strips, with three strips shaded to represent 0.3.](docs/decimals-first-look.gif)
+![Animated lesson showing one whole square divided into ten equal strips, with three strips shaded to represent 0.3.](samples/decimals-first-look/lesson.gif)
 
 ### What an animation can show
 
@@ -84,27 +84,27 @@ An animated lesson is put together from pictures and motions that have each been
 
 The football worksheet asks how many passing plays go with 20 running plays when there are 3 passes for every 4 runs. The key shows why adding 16 to both numbers gives 19 and why scaling both by 5 gives 15. The optional animation shows the five groups of plays and changes the equation one step at a time. [Football lesson pack source](samples/football-game-plan)
 
-![Football-themed ratio worksheet with a worked example and a grid for showing work](docs/football-worksheet.png)
+![Football-themed ratio worksheet with a worked example and a grid for showing work](samples/football-game-plan/worksheet.png)
 
 ### A sheet for children who do not read yet
 
 For pre-K and kindergarten the worksheet is a different page. An adult reads each short direction aloud, and the child answers by circling, drawing a line, drawing, or writing one number. The kit has its own pictures of things to count and sort, and the assistant can draw one it lacks, so “Color the tallest candle” works even though the kit has no candle. It also draws the tools and models of the early grades from their numbers: clocks, coins of three moneys, a ruler at its true size, a thermometer, a measuring jug, a balance, a calendar, dice, fingers, bead strings, cube trains, fraction walls, area models and numerals to trace. The answer key shows the page finished. Each answer is still worked out by code, read off the picture itself. [Kindergarten sample source](samples/counting-to-five)
 
-![Kindergarten worksheet with large pictures: four frogs to count with the numbers 3, 4 and 5 to circle, five ducks with a box to write the number in, and groups to match to number cards.](docs/young-worksheet.png)
+![Kindergarten worksheet with large pictures: four frogs to count with the numbers 3, 4 and 5 to circle, five ducks with a box to write the number in, and groups to match to number cards.](samples/counting-to-five/worksheet.png)
 
 ### Things to do, and things to print
 
 Young children often meet an idea with things in their hands before they meet it on paper, and many standards ask for work with objects. So a pack can hold an activity card for the adult who leads the activity, and pages to print for it: cards to cut out, a board, a spinner, a mat. A pack can have these beside a worksheet or with no worksheet at all. No program checks a card or a page to print, so read them through before you use them. This sample works to three of Florida’s standards for four-year-olds. [Pre-K sample source](samples/shapes-sort-and-make)
 
-![Activity card for the adult: two activities on triangles, each with what it practises, what you need, what to do, what to ask, and what to watch and listen for.](docs/activity-card.png)
+![Activity card for the adult: two activities on triangles, each with what it practises, what you need, what to do, what to ask, and what to watch and listen for.](samples/shapes-sort-and-make/activity-card.png)
 
-![Twelve shape cards to cut out along dashed lines: triangles of several sizes turned several ways, and shapes that are not triangles.](docs/shape-cards.png)
+![Twelve shape cards to cut out along dashed lines: triangles of several sizes turned several ways, and shapes that are not triangles.](samples/shapes-sort-and-make/shape-cards.png)
 
 ### Graphs and geometry from the numbers
 
 A problem's picture is drawn from its own numbers, so the key cannot disagree with it: a bar graph, a histogram, a line plot, a stem-and-leaf plot, a circle graph, a box plot, a chart of jobs against time, a plane with axes for points, lines and curves, and a hundred chart. A bar graph can lie on its side, stand two bars to a name or stack them into one, and hang a bar below 0; a box plot marks its outliers, and two share a scale; a number line can show an inequality. A plane draws a curve from its function or its equation, in pieces with open and closed ends, shades the region of an inequality or the area between two curves, and draws rectangles under a graph, a field of slopes and vectors. There is a line graph over months or days, a polar grid, a unit circle, a normal curve with a part shaded, a chart of signs and three axes for points in space. A check reads the same numbers from the picture. For geometry there is a protractor with an angle to read, and a diagram built from its measures: triangles from their sides and angles, circles with chords and tangents, marks for equal sides, parallel lines and right angles, and constructions. The kit works out every point, and refuses a mark or a label the drawing contradicts. A box takes any edges, small cubes, a diagonal or water. A cylinder, cone, sphere, hemisphere, frustum, pyramid or prism is drawn with its measurements, alone, one on another or side by side at one scale, with water in it or a flat cut through it. There are solids of unit cubes with their views, nets, pattern blocks and tangram pieces that the kit tests for gaps and overlaps, the cells about points on a plane, and a region turned about a line. Diagrams of structure are set out from what a check reads: a network of places and roads or of the jobs of a project, a Venn diagram with parts shaded, chips and algebra tiles, two columns to match, a tree with its chances, a factor tree, a mapping diagram, a function machine, a logic circuit, a number pyramid and Pascal's triangle. The key marks the shortest tree, the shortest way or the jobs with no time to spare, which the kit finds, and a machine, a tree, a circuit or a pyramid that shows something its own rules do not give stops the pack. For anything else, the assistant sets down shapes, circles, angles and labels exactly where it says. [Grade 3 sample source](samples/garden-graphs)
 
-![Grade 3 worksheet on reading graphs: a worked example with a bar graph, then a bar graph to compare two bars, a line plot of sunflower heights, a bar graph with one bar left to draw, and a circle graph of seeds planted.](docs/graphs-worksheet.png)
+![Grade 3 worksheet on reading graphs: a worked example with a bar graph, then a bar graph to compare two bars, a line plot of sunflower heights, a bar graph with one bar left to draw, and a circle graph of seeds planted.](samples/garden-graphs/worksheet.png)
 
 ### Any standard
 

@@ -64,3 +64,12 @@ def test_the_lesson_is_valid_javascript(script, tmp_path):
     copy.write_text(script.read_text(encoding="utf-8"), encoding="utf-8")
     done = subprocess.run(["node", "--check", str(copy)], capture_output=True, text=True)
     assert done.returncode == 0, done.stderr
+
+
+@pytest.mark.parametrize("sample", SAMPLES, ids=lambda sample: sample.name)
+def test_the_sample_keeps_its_pictures_in_its_own_folder(sample):
+    """Its worksheet, its lesson or story as it plays, and its plan: tools/build_sample_pictures.py draws them."""
+    wanted = ["worksheet.png"] + [picture for source, picture in (("lesson.js", "lesson.gif"), ("story.js", "story.gif"),
+                                                                  ("plan.toml", "plan.png")) if (sample / source).exists()]
+    missing = [picture for picture in wanted if not (sample / picture).exists()]
+    assert not missing, f"run python3 tools/build_sample_pictures.py {sample.name} for {', '.join(missing)}"
