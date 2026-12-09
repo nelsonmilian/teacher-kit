@@ -1,0 +1,657 @@
+# A book for young children (sheet = "book"): a cover, a page for the adult, one activity to a page, and the answers at
+# the back. Its pictures print in outline, to be colored in. Every kindergarten benchmark has a chapter, and each page
+# is a moment of one story: a year with Princess Lila and Pip, her little dragon. Build it in one language at a time,
+# --lang en or --lang es, for two books.
+grade = "K"
+sheet = "book"
+langs = ["en", "es"]
+paper = "letter"
+benchmarks = ["MA.K.NSO.1.1", "MA.K.NSO.1.2", "MA.K.NSO.1.3", "MA.K.NSO.1.4", "MA.K.NSO.2.1", "MA.K.NSO.2.2", "MA.K.NSO.2.3",
+              "MA.K.NSO.3.1", "MA.K.NSO.3.2", "MA.K.AR.1.1", "MA.K.AR.1.2", "MA.K.AR.1.3", "MA.K.AR.2.1", "MA.K.M.1.1",
+              "MA.K.M.1.2", "MA.K.M.1.3", "MA.K.GR.1.1", "MA.K.GR.1.2", "MA.K.GR.1.3", "MA.K.GR.1.4", "MA.K.GR.1.5",
+              "MA.K.DP.1.1"]
+
+[layout]
+orientation = "portrait"
+style = "storybook"
+frame = "rounded"
+
+[theme]
+base = "classic"
+accent = "#5B3A8C"
+accent2 = "#B83D7A"
+tint = "#F5F0FA"
+font = "Baloo 2"
+strip = "band"
+emblem = '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path d="M14 74 L8 26 L32 48 L50 14 L68 48 L92 26 L86 74 Z" fill="#F2C94C" stroke="#2B2B2B" stroke-width="4" stroke-linejoin="round"/><rect x="14" y="74" width="72" height="12" rx="3" fill="#F7DE8B" stroke="#2B2B2B" stroke-width="4"/><circle cx="50" cy="60" r="7" fill="#B83D7A" stroke="#2B2B2B" stroke-width="3"/></svg>'
+[theme.name]
+en = "Princess Lila"
+es = "La princesa Lila"
+
+[title]
+en = "Princess Lila's Royal Year"
+es = "El año real de la princesa Lila"
+
+[for_adult]
+en = "A year of kindergarten math in one story. On each page, read the line of the story aloud, then the direction. Let your child answer on the page: coloring, circling, drawing a line, drawing, or writing one number. One or two pages at a time is plenty, and crayons are welcome everywhere. Each page is shown finished at the back of the book."
+es = "Un año de matemáticas de kínder en un solo cuento. En cada página, lea en voz alta la línea del cuento y luego la instrucción. Deje que su niño responda en la página: coloreando, encerrando, trazando una línea, dibujando o escribiendo un número. Una o dos páginas a la vez es suficiente, y los crayones son bienvenidos en todas partes. Al final del libro se ve cada página terminada."
+
+[cover]
+image = "assets/cover.png"
+outline = "assets/cover-outline.png"
+alt = { en = "Princess Lila and her dragon Pip in front of the castle", es = "La princesa Lila y su dragón Pip frente al castillo" }
+[cover.subtitle]
+en = "Kindergarten math to count, draw and color"
+es = "Matemáticas de kínder para contar, dibujar y colorear"
+
+[[chapter]]
+id = "count"
+benchmarks = ["MA.K.NSO.1.1", "MA.K.NSO.1.2"]
+title = { en = "Counting in the castle", es = "Contamos en el castillo" }
+
+[[chapter]]
+id = "parade"
+benchmarks = ["MA.K.NSO.1.3"]
+title = { en = "The royal parade", es = "El desfile real" }
+
+[[chapter]]
+id = "compare"
+benchmarks = ["MA.K.NSO.1.4", "MA.K.NSO.2.3"]
+title = { en = "More or fewer?", es = "¿Más o menos?" }
+
+[[chapter]]
+id = "shapes"
+benchmarks = ["MA.K.GR.1.1", "MA.K.GR.1.2", "MA.K.GR.1.4"]
+title = { en = "Shapes all around", es = "Figuras por todas partes" }
+
+[[chapter]]
+id = "solids"
+benchmarks = ["MA.K.GR.1.1", "MA.K.GR.1.3"]
+title = { en = "Shapes you can hold", es = "Figuras que puedes tocar" }
+
+[[chapter]]
+id = "build"
+benchmarks = ["MA.K.GR.1.5"]
+title = { en = "Build with shapes", es = "Construye con figuras" }
+
+[[chapter]]
+id = "measure"
+benchmarks = ["MA.K.M.1.1", "MA.K.M.1.2", "MA.K.M.1.3"]
+title = { en = "Tall and small", es = "Alto y bajito" }
+
+[[chapter]]
+id = "sort"
+benchmarks = ["MA.K.DP.1.1"]
+title = { en = "Sorting the treasure", es = "Ordenamos el tesoro" }
+
+[[chapter]]
+id = "party"
+benchmarks = ["MA.K.NSO.3.1", "MA.K.NSO.3.2", "MA.K.AR.1.3", "MA.K.AR.2.1"]
+title = { en = "The royal tea party", es = "La merienda real" }
+
+[[chapter]]
+id = "ten"
+benchmarks = ["MA.K.AR.1.1", "MA.K.AR.1.2"]
+title = { en = "Make ten", es = "Formamos diez" }
+
+[[chapter]]
+id = "big"
+benchmarks = ["MA.K.NSO.2.1", "MA.K.NSO.2.2"]
+title = { en = "Big numbers", es = "Números grandes" }
+
+# ---------- the things this book draws ----------
+# Every illustrated character, animal and object is a generated transparent PNG stamp with a black-and-white outline to
+# color in and a matching color version for colored answers (and for in_colour = true). Geometric shapes stay exact kit
+# vectors, and the kit stamps each exact count so every answer stays code-verified.
+
+[things.princess]
+image = "assets/princess.png"
+outline = "assets/princess-outline.png"
+
+[things.dragon]
+image = "assets/dragon.png"
+outline = "assets/dragon-outline.png"
+
+[things.tower]
+image = "assets/tower.png"
+outline = "assets/tower-outline.png"
+
+[things.crown]
+image = "assets/crown.png"
+outline = "assets/crown-outline.png"
+
+[things.gem]
+image = "assets/gem.png"
+outline = "assets/gem-outline.png"
+
+[things.wand]
+image = "assets/wand.png"
+outline = "assets/wand-outline.png"
+
+[things.present]
+image = "assets/present.png"
+outline = "assets/present-outline.png"
+
+[things.hat]
+image = "assets/hat.png"
+outline = "assets/hat-outline.png"
+
+[things.cupcake]
+image = "assets/cupcake.png"
+outline = "assets/cupcake-outline.png"
+
+[things.teapot]
+image = "assets/teapot.png"
+outline = "assets/teapot-outline.png"
+
+[things.bunny]
+image = "assets/bunny.png"
+outline = "assets/bunny-outline.png"
+
+[things.duck]
+image = "assets/duck.png"
+outline = "assets/duck-outline.png"
+
+[things.cat]
+image = "assets/cat.png"
+outline = "assets/cat-outline.png"
+
+[things.frog]
+image = "assets/frog.png"
+outline = "assets/frog-outline.png"
+
+[things.apple]
+image = "assets/apple.png"
+outline = "assets/apple-outline.png"
+
+[things.ball]
+image = "assets/ball.png"
+outline = "assets/ball-outline.png"
+
+[things.crayon]
+image = "assets/crayon.png"
+outline = "assets/crayon-outline.png"
+
+[things.star]
+image = "assets/star.png"
+outline = "assets/star-outline.png"
+
+[things.cookie]
+image = "assets/cookie.png"
+outline = "assets/cookie-outline.png"
+
+[things.cup]
+image = "assets/cup.png"
+outline = "assets/cup-outline.png"
+
+[things.balloon]
+image = "assets/balloon.png"
+outline = "assets/balloon-outline.png"
+
+# ---------- 1. Counting in the castle ----------
+
+[[problem]]
+id = "crowns"
+chapter = "count"
+answer = "4"
+check = 'return figure.objects;'          # read off the picture, so the key cannot disagree with what is drawn
+figure = { objects = 4, as = "big crown", row = 2 }
+story = { en = "Princess Lila keeps her crowns on a high shelf in the castle.", es = "La princesa Lila guarda sus coronas en un estante alto del castillo." }
+text = { en = "Count the crowns. Write the number.", es = "Cuenta las coronas. Escribe el número." }
+for_adult = { en = "Counting things and writing the number. Let your child touch each crown once as they count.", es = "Contar cosas y escribir el número. Deje que su niño toque cada corona una vez al contar." }
+
+[[problem]]
+id = "trace_three"
+chapter = "count"
+answer = "3"
+check = 'return figure.trace;'
+figure = { trace = 3, times = 5 }
+art = { image = "assets/scene-wishes.png", outline = "assets/scene-wishes-outline.png", alt = { en = "Princess Lila and Pip sitting on cushions on the castle balcony under a crescent moon", es = "La princesa Lila y Pip sentados en cojines en el balcón del castillo bajo la luna creciente" } }
+story = { en = "Pip the dragon has 3 wishes. Lila writes a 3 for each one.", es = "El dragón Pip tiene 3 deseos. Lila escribe un 3 por cada uno." }
+text = { en = "Trace the 3s. Start at the dot.", es = "Repasa los 3. Empieza en el punto." }
+for_adult = { en = "Writing a numeral. The dot shows where the pencil starts. Slow and wobbly is fine.", es = "Escribir un número. El punto muestra dónde empieza el lápiz. Despacio y temblando está bien." }
+
+[[problem]]
+id = "six_gems"
+chapter = "count"
+answer = "6"
+check = 'return figure.any;'
+figure = { objects = 9, as = "big gem", row = 3, mark = "color", any = 6 }
+story = { en = "Lila needs 6 gems for her new crown.", es = "Lila necesita 6 gemas para su corona nueva." }
+text = { en = "Color 6 gems.", es = "Colorea 6 gemas." }
+for_adult = { en = "Counting out a number from a bigger group. Ask your child to stop at 6, and how they knew to stop.", es = "Contar una cantidad de un grupo más grande. Pida a su niño que pare en 6, y que diga cómo supo cuándo parar." }
+
+[[problem]]
+id = "bunnies"
+chapter = "count"
+answer = "7"
+check = 'return figure.objects;'
+figure = { objects = 7, as = "big bunny", scatter = true }
+choices = [6, 7, 8]
+story = { en = "Bunnies hop all over the castle garden.", es = "Los conejitos saltan por todo el jardín del castillo." }
+text = { en = "Count the bunnies. Circle the number.", es = "Cuenta los conejitos. Encierra el número." }
+for_adult = { en = "Counting things that are not in a row. A small mark on each bunny once it is counted helps.", es = "Contar cosas que no están en fila. Una marquita en cada conejito ya contado ayuda." }
+
+[[problem]]
+id = "cupcakes"
+chapter = "count"
+answer = "12"
+check = 'return figure.objects;'
+figure = { objects = 12, as = "big cupcake", row = 4 }
+story = { en = "The cook bakes cupcakes for the whole castle.", es = "La cocinera hornea pastelitos para todo el castillo." }
+text = { en = "Count the cupcakes. Write the number.", es = "Cuenta los pastelitos. Escribe el número." }
+for_adult = { en = "Counting past 10. Counting one row at a time keeps the place.", es = "Contar más allá de 10. Contar una fila a la vez ayuda a no perderse." }
+
+[[problem]]
+id = "ducks_moved"
+chapter = "count"
+answer = "5"
+check = 'return figure.objects;'
+figure = { objects = 5, as = "big duck", scatter = true }
+choices = [4, 5, 6]
+story = { en = "Lila counted 5 ducks on the castle pond. Now they have swum to new places.", es = "Lila contó 5 patos en el estanque del castillo. Ahora nadaron a otros lugares." }
+text = { en = "How many ducks are there now? Circle the number.", es = "¿Cuántos patos hay ahora? Encierra el número." }
+for_adult = { en = "Ask before your child counts again: did any swim away? Moving things does not change how many there are.", es = "Pregunte antes de que vuelva a contar: ¿se fue alguno? Mover las cosas no cambia cuántas hay." }
+
+# ---------- 2. The royal parade ----------
+
+[[problem]]
+id = "duck_place"
+chapter = "parade"
+answer = "4"
+check = 'return figure.pick.indexOf("big duck") + 1;'
+figure = { pick = ["big princess", "big dragon", "big bunny", "big duck", "big cat"], mark = "circle" }
+art = { image = "assets/scene-parade.png", outline = "assets/scene-parade-outline.png", alt = { en = "The open castle archway decorated with festive bunting for the royal parade", es = "El arco abierto del castillo decorado con banderines para el desfile real" } }
+story = { en = "The parade marches to the left. Lila is first, at the front.", es = "El desfile marcha hacia la izquierda. Lila va primera, al frente." }
+text = { en = "Circle the duck. Is it first, second, third or fourth?", es = "Encierra el pato. ¿Es primero, segundo, tercero o cuarto?" }
+for_adult = { en = "Words for places in a row. Point to each one from the front as you say first, second, third, fourth together.", es = "Palabras para los lugares en una fila. Señalen cada uno desde el frente mientras dicen primero, segundo, tercero, cuarto." }
+
+[[problem]]
+id = "crown_fifth"
+chapter = "parade"
+open = true
+figure = { scene = [{ thing = "dragon", at = [1, 1], size = 1.6 }, { thing = "bunny", at = [3, 1], size = 1.6 }, { thing = "cat", at = [5, 1], size = 1.6 }, { thing = "duck", at = [7, 1], size = 1.6 }, { thing = "frog", at = [9, 1], size = 1.6 }], room = [10, 3] }
+key_figure = { scene = [{ thing = "dragon", at = [1, 1], size = 1.6 }, { thing = "bunny", at = [3, 1], size = 1.6 }, { thing = "cat", at = [5, 1], size = 1.6 }, { thing = "duck", at = [7, 1], size = 1.6 }, { thing = "frog", at = [9, 1], size = 1.6 }, { thing = "crown", at = [9, 2.4], size = 0.9 }], room = [10, 3] }
+art = { image = "assets/scene-parade.png", outline = "assets/scene-parade-outline.png", alt = { en = "The festive castle gate opening onto the garden path", es = "La puerta festiva del castillo que da al camino del jardín" } }
+story = { en = "The animals line up for the parade. The first one is at the front, on the left.", es = "Los animales se ponen en fila para el desfile. El primero está al frente, a la izquierda." }
+text = { en = "Draw a crown on the fifth one.", es = "Dibuja una corona en el quinto." }
+look_for = { en = ["A crown on the frog, the fifth from the left."], es = ["Una corona en la rana, la quinta desde la izquierda."] }
+for_adult = { en = "Counting places from the front: first, second, third, fourth, fifth. Any crown at all is a fine crown.", es = "Contar lugares desde el frente: primero, segundo, tercero, cuarto, quinto. Cualquier corona es una buena corona." }
+
+# ---------- 3. More or fewer? ----------
+
+[[problem]]
+id = "more_gems"
+chapter = "compare"
+answer = "2"
+check = '''
+var counts = figure.pick.map(function (group) { return group.objects; });
+return counts.indexOf(Math.max.apply(null, counts)) + 1;
+'''
+figure = { pick = [{ objects = 5, as = "big gem", row = 3 }, { objects = 8, as = "big gem", row = 3 }] }
+story = { en = "Lila and Pip each have a box of gems.", es = "Lila y Pip tienen cada uno una caja de gemas." }
+text = { en = "Circle the group with more gems.", es = "Encierra el grupo que tiene más gemas." }
+for_adult = { en = "Comparing two groups. Say it together: 8 is greater than 5, and 5 is less than 8.", es = "Comparar dos grupos. Díganlo juntos: 8 es mayor que 5, y 5 es menor que 8." }
+
+[[problem]]
+id = "apples_for_bunnies"
+chapter = "compare"
+open = true
+figure = { objects = [4, 0], as = ["big bunny", "apple"] }
+key_figure = { objects = [4, 4], as = ["big bunny", "apple"] }
+story = { en = "Every bunny in the garden wants an apple for lunch.", es = "Cada conejito del jardín quiere una manzana para el almuerzo." }
+text = { en = "Draw as many apples as there are bunnies.", es = "Dibuja tantas manzanas como conejitos hay." }
+look_for = { en = ["Four apples, one for each bunny. A line from each bunny to its apple shows it."], es = ["Cuatro manzanas, una para cada conejito. Una línea de cada conejito a su manzana lo muestra."] }
+for_adult = { en = "Making a group equal to another. Matching one apple to each bunny is the way to check.", es = "Hacer un grupo igual a otro. Unir una manzana con cada conejito es la manera de comprobarlo." }
+
+[[problem]]
+id = "fewer_cupcakes"
+chapter = "compare"
+answer = "1"
+check = '''
+var counts = figure.pick.map(function (group) { return group.objects; });
+return counts.indexOf(Math.min.apply(null, counts)) + 1;
+'''
+figure = { pick = [{ objects = 3, as = "big cupcake", row = 3 }, { objects = 6, as = "big cupcake", row = 3 }], mark = "cross" }
+story = { en = "Two plates of cupcakes are ready for the guests.", es = "Dos platos de pastelitos están listos para los invitados." }
+text = { en = "Cross out the plate with fewer cupcakes.", es = "Tacha el plato que tiene menos pastelitos." }
+for_adult = { en = "Fewer means less of something you count. Ask: how many fewer?", es = "Menos quiere decir una cantidad más chica. Pregunte: ¿cuántos menos?" }
+
+[[problem]]
+id = "number_line"
+chapter = "compare"
+answer = "13"
+check = 'return figure.blank[0];'
+figure = { line = [10, 20], labels = "all", blank = [13] }
+art = { image = "assets/scene-garden-path.png", outline = "assets/scene-garden-path-outline.png", alt = { en = "Pip the dragon hopping happily through the castle garden", es = "El dragón Pip saltando feliz por el jardín del castillo" } }
+story = { en = "Pip hops along the garden path, one stone at a time.", es = "Pip salta por el camino del jardín, una piedra a la vez." }
+text = { en = "Write the missing number on the path.", es = "Escribe el número que falta en el camino." }
+for_adult = { en = "Numbers in order on a number line. Then ask: is 13 greater or less than 15?", es = "Los números en orden en una recta numérica. Luego pregunte: ¿13 es mayor o menor que 15?" }
+
+# ---------- 4. Shapes all around ----------
+
+[[problem]]
+id = "triangles"
+chapter = "shapes"
+answer = "1, 3, 5"
+check = 'return figure.scene.map(function (item, place) { return /triangle/.test(item.thing) ? place + 1 : 0; }).filter(Boolean).join(", ");'
+figure = { scene = [{ thing = "triangle", at = [1.8, 4.2], size = 2.3 }, { thing = "circle", at = [4.4, 4.2], size = 2.0 }, { thing = "triangle", at = [7.0, 4.1], size = 1.8, turn = 180 }, { thing = "square", at = [3.0, 1.5], size = 2.0 }, { thing = "triangle", at = [6.0, 1.5], size = 2.3, turn = 90 }], room = [8.8, 5.8], mark = "color" }
+story = { en = "Pip finds shapes painted on the castle wall.", es = "Pip encuentra figuras pintadas en el muro del castillo." }
+text = { en = "Color every triangle.", es = "Colorea cada triángulo." }
+for_adult = { en = "A triangle is a triangle however big it is and whichever way it is turned. Count its sides together: three.", es = "Un triángulo es un triángulo sea del tamaño que sea y esté girado como esté. Cuenten sus lados juntos: tres." }
+
+[[problem]]
+id = "circles"
+chapter = "shapes"
+answer = "1, 3, 5"
+check = 'return figure.pick.map(function (thing, place) { return /circle$/.test(thing) ? place + 1 : 0; }).filter(Boolean).join(", ");'
+figure = { pick = ["big circle", "big oval", "big circle", "big square", "circle"], mark = "circle" }
+story = { en = "The castle windows are made in many shapes.", es = "Las ventanas del castillo tienen muchas formas." }
+text = { en = "Draw a ring around every circle.", es = "Dibuja un anillo alrededor de cada círculo." }
+for_adult = { en = "Telling a circle from an oval. Ask how they are alike and how they are different.", es = "Distinguir un círculo de un óvalo. Pregunte en qué se parecen y en qué son diferentes." }
+
+[[problem]]
+id = "match_solids"
+chapter = "shapes"
+answer = "2, 3, 1"
+check = '''
+// Each thing is joined to the shape it has: a present is a cube, a party hat a cone, a ball a sphere.
+var shape = { present: "cube", hat: "cone", ball: "sphere" }, plain = function (name) { return name.replace(/^big /, ""); };
+return figure.match[0].map(function (thing) { return figure.match[1].map(plain).indexOf(shape[plain(thing)]) + 1; }).join(", ");
+'''
+figure = { match = [["big present", "big hat", "big ball"], ["big sphere", "big cube", "big cone"]] }
+story = { en = "Lila gets ready for a party with a present, a party hat and a ball.", es = "Lila se prepara para una fiesta con un regalo, un gorro de fiesta y una pelota." }
+text = { en = "Draw a line from each thing to its shape.", es = "Traza una línea de cada cosa a su figura." }
+for_adult = { en = "Finding shapes in real things. Look for more at home: a cube box, a cone cup, a sphere orange.", es = "Encontrar figuras en cosas reales. Busquen más en casa: una caja cubo, un vaso cono, una naranja esfera." }
+
+[[problem]]
+id = "odd_shape"
+chapter = "shapes"
+answer = "3"
+check = 'return figure.pick.findIndex(function (name) { return figure.pick.filter(function (other) { return other === name; }).length === 1; }) + 1;'
+figure = { pick = ["big square", "big square", "big triangle", "big square"], mark = "cross" }
+story = { en = "Three tiles on the castle floor are the same. One is not.", es = "Tres losas del piso del castillo son iguales. Una no." }
+text = { en = "Cross out the shape that does not belong.", es = "Tacha la figura que no pertenece." }
+for_adult = { en = "Sorting shapes. Ask why it does not belong: it has three sides, and a square has four.", es = "Clasificar figuras. Pregunte por qué no pertenece: tiene tres lados, y un cuadrado tiene cuatro." }
+
+# ---------- 5. Shapes you can hold ----------
+
+[[problem]]
+id = "cones"
+chapter = "solids"
+answer = "1, 3"
+check = 'return figure.pick.map(function (thing, place) { return /cone/.test(thing) ? place + 1 : 0; }).filter(Boolean).join(", ");'
+figure = { pick = ["big cone", "big cube", "big cone", "big cylinder", "big sphere"], mark = "color" }
+story = { en = "The castle toy box is full of blocks.", es = "La caja de juguetes del castillo está llena de bloques." }
+text = { en = "Color the cones.", es = "Colorea los conos." }
+for_adult = { en = "A cone has a round face and a point. The towers of Lila's castle have cone roofs.", es = "Un cono tiene una cara redonda y una punta. Las torres del castillo de Lila tienen techos de cono." }
+
+[[problem]]
+id = "on_top"
+chapter = "solids"
+answer = "2"
+check = '''
+// The shape that stands on the cube: in line with it, and higher.
+var cube = figure.scene.filter(function (item) { return item.thing === "cube"; })[0];
+return figure.scene.findIndex(function (item) { return item.at[0] === cube.at[0] && item.at[1] > cube.at[1]; }) + 1;
+'''
+figure = { scene = [{ thing = "cube", at = [2, 1], size = 2 }, { thing = "sphere", at = [2, 2.7], size = 1.4 }, { thing = "cone", at = [5.2, 1.1], size = 2 }, { thing = "cylinder", at = [8.2, 1.1], size = 2 }], room = [10, 3.6], mark = "color" }
+story = { en = "Pip stacks blocks. One block sits on top of the cube.", es = "Pip apila bloques. Un bloque está encima del cubo." }
+text = { en = "Color the shape on top of the cube.", es = "Colorea la figura que está encima del cubo." }
+for_adult = { en = "Words for where things are: on top of, next to, under. Ask which shape could roll off.", es = "Palabras para decir dónde están las cosas: encima de, al lado de, debajo de. Pregunte qué figura podría rodar." }
+
+# ---------- 6. Build with shapes ----------
+
+[[problem]]
+id = "cut_square"
+chapter = "build"
+open = true
+figure = { scene = [{ polygon = [[1, 1], [5, 1], [5, 5], [1, 5]] }], room = [6, 6] }
+key_figure = { scene = [{ polygon = [[1, 1], [5, 1], [5, 5], [1, 5]] }, { line = [1, 1, 5, 5] }], room = [6, 6] }
+story = { en = "Lila has a square cracker. Pip wants half.", es = "Lila tiene una galleta cuadrada. Pip quiere la mitad." }
+text = { en = "Draw one line to make two triangles.", es = "Traza una línea para formar dos triángulos." }
+look_for = { en = ["One straight line from corner to corner. Either pair of corners works."], es = ["Una línea recta de esquina a esquina. Cualquier par de esquinas sirve."] }
+for_adult = { en = "Two triangles make a square. Cut a paper square on the line to see it.", es = "Dos triángulos forman un cuadrado. Corten un cuadrado de papel por la línea para verlo." }
+
+[[problem]]
+id = "copy_house"
+chapter = "build"
+open = true
+figure = { scene = [{ thing = "square", at = [2, 1.2], size = 2 }, { thing = "triangle", at = [2, 2.75], size = 2 }], room = [9, 4.2] }
+key_figure = { scene = [{ thing = "square", at = [2, 1.2], size = 2 }, { thing = "triangle", at = [2, 2.75], size = 2 }, { thing = "square", at = [6.6, 1.2], size = 2 }, { thing = "triangle", at = [6.6, 2.75], size = 2 }], room = [9, 4.2] }
+story = { en = "Lila builds a little house for the bunnies from two shapes.", es = "Lila construye una casita para los conejitos con dos figuras." }
+text = { en = "Draw a house just like Lila's, next to it.", es = "Dibuja una casa igual a la de Lila, al lado." }
+look_for = { en = ["A square with a triangle on top, the triangle's long side on the square."], es = ["Un cuadrado con un triángulo encima, con el lado largo del triángulo sobre el cuadrado."] }
+for_adult = { en = "Putting shapes together to make a bigger one. Ask which two shapes your child used.", es = "Juntar figuras para formar una más grande. Pregunte qué dos figuras usó su niño." }
+
+# ---------- 7. Tall and small ----------
+
+[[problem]]
+id = "teapot_tall"
+chapter = "measure"
+open = true
+figure = { scene = [{ thing = "teapot", at = [3, 2], size = 3.6 }], room = [7, 4.2] }
+key_figure = { scene = [{ thing = "teapot", at = [3, 2], size = 3.6 }, { line = [6, 0.35, 6, 3.65] }], room = [7, 4.2] }
+story = { en = "Lila wonders about her teapot. How tall is it? How much tea does it hold?", es = "Lila se pregunta sobre su tetera. ¿Qué tan alta es? ¿Cuánto té le cabe?" }
+text = { en = "Draw a line as tall as the teapot, next to it.", es = "Dibuja al lado una línea tan alta como la tetera." }
+look_for = { en = ["A line from the bottom of the teapot to the top of its lid."], es = ["Una línea desde la base de la tetera hasta la punta de la tapa."] }
+for_adult = { en = "Things we can measure: how tall, how long, how heavy, how much it holds. Name one more for the teapot.", es = "Cosas que podemos medir: qué tan alto, qué tan largo, cuánto pesa, cuánto le cabe. Nombren una más para la tetera." }
+
+[[problem]]
+id = "tallest_tower"
+chapter = "measure"
+answer = "2"
+check = 'var sizes = figure.tall; return sizes.indexOf(Math.max.apply(null, sizes)) + 1;'
+figure = { pick = ["big tower", "big tower", "big tower"], tall = [1.2, 2, 1.5], mark = "color" }
+story = { en = "The castle has three towers. Lila sleeps at the top of the tallest one.", es = "El castillo tiene tres torres. Lila duerme arriba de la más alta." }
+text = { en = "Color the tallest tower.", es = "Colorea la torre más alta." }
+for_adult = { en = "Comparing heights. The towers stand on one line, so the tops tell which is tallest.", es = "Comparar alturas. Las torres están sobre la misma línea, así que las puntas dicen cuál es la más alta." }
+
+[[problem]]
+id = "longest_crayon"
+chapter = "measure"
+answer = "2"
+check = 'var sizes = figure.long; return sizes.indexOf(Math.max.apply(null, sizes)) + 1;'
+figure = { pick = ["big crayon", "big crayon", "big crayon"], long = [2, 3, 1.4], mark = "circle" }
+story = { en = "Lila draws with her crayons every day. Some are worn down.", es = "Lila dibuja con sus crayones todos los días. Algunos ya están gastados." }
+text = { en = "Circle the longest crayon.", es = "Encierra el crayón más largo." }
+for_adult = { en = "Comparing lengths. The crayons start at one line, so the ends tell which is longest.", es = "Comparar largos. Los crayones empiezan en la misma línea, así que las puntas dicen cuál es el más largo." }
+
+[[problem]]
+id = "heavier"
+chapter = "measure"
+answer = "teapot"
+check = 'return (figure.tilt === "left" ? figure.balance[0] : figure.balance[1])[0];'
+figure = { balance = [["teapot"], ["cupcake"]], tilt = "left" }
+choices = ["teapot", "cupcake"]
+story = { en = "Pip puts the teapot and a cupcake on the castle scale.", es = "Pip pone la tetera y un pastelito en la balanza del castillo." }
+text = { en = "Which is heavier? Circle it.", es = "¿Cuál pesa más? Enciérralo." }
+for_adult = { en = "The heavier side of a scale goes down. Try it with two things in your hands.", es = "El lado que pesa más baja. Pruébenlo con dos cosas en las manos." }
+
+[[problem]]
+id = "wand_gems"
+chapter = "measure"
+answer = "5"
+check = 'return figure.span;'
+figure = { span = 5, of = "wand", with = "gem" }
+story = { en = "Lila measures her magic wand with gems, laid end to end.", es = "Lila mide su varita mágica con gemas, una tras otra." }
+text = { en = "How many gems long is the wand? Write the number.", es = "¿Cuántas gemas mide la varita? Escribe el número." }
+for_adult = { en = "Measuring with units that touch, with no gaps and no overlaps. Try it with paper clips.", es = "Medir con unidades que se tocan, sin huecos y sin encimarse. Pruébenlo con clips." }
+
+# ---------- 8. Sorting the treasure ----------
+
+[[problem]]
+id = "count_crowns"
+chapter = "sort"
+answer = "3"
+check = 'return figure.objects[0];'
+figure = { objects = [3, 5, 4], as = ["big crown", "big wand", "big gem"], scatter = true }
+story = { en = "The royal treasure is all mixed up: crowns, wands and gems.", es = "El tesoro real está todo revuelto: coronas, varitas y gemas." }
+text = { en = "Count the crowns. Write the number.", es = "Cuenta las coronas. Escribe el número." }
+for_adult = { en = "Counting one kind in a mix. Ask how many wands and gems there are too, and which kind has the most.", es = "Contar un tipo de cosa en una mezcla. Pregunte también cuántas varitas y gemas hay, y de cuál hay más." }
+
+[[problem]]
+id = "sort_treasure"
+chapter = "sort"
+answer = "1, 2, 1, 2, 2"
+check = 'return figure.match[0].map(function (thing) { return figure.match[1].indexOf(thing) + 1; }).join(", ");'
+figure = { match = [["crown", "gem", "crown", "gem", "gem"], ["crown", "gem"]] }
+story = { en = "Pip helps put the treasure away. Crowns go in one box, gems in the other.", es = "Pip ayuda a guardar el tesoro. Las coronas van en una caja y las gemas en la otra." }
+text = { en = "Draw a line from each thing to its box.", es = "Traza una línea de cada cosa a su caja." }
+for_adult = { en = "Sorting into groups, then counting each group: 2 crowns and 3 gems. Which group has more?", es = "Clasificar en grupos y contar cada grupo: 2 coronas y 3 gemas. ¿Qué grupo tiene más?" }
+
+[[problem]]
+id = "pip_stars"
+chapter = "sort"
+answer = "6"
+check = 'return figure.pictograph[1][1];'
+figure = { pictograph = [["Lila", 4], ["Pip", 6]], as = "star" }
+story = { en = "Lila and Pip collect stars that fall in the garden.", es = "Lila y Pip juntan estrellas que caen en el jardín." }
+text = { en = "How many stars does Pip have? Write the number.", es = "¿Cuántas estrellas tiene Pip? Escribe el número." }
+for_adult = { en = "Reading a picture graph: one star for each star found. Ask who has more, and how many more.", es = "Leer una gráfica de dibujos: una estrella por cada estrella encontrada. Pregunte quién tiene más, y cuántas más." }
+
+# ---------- 9. The royal tea party ----------
+
+[[problem]]
+id = "cupcakes_join"
+chapter = "party"
+answer = "5"
+check = 'return sum(figure.objects);'
+figure = { objects = [3, 2], as = "big cupcake" }
+story = { en = "Lila puts out 3 cupcakes for the tea party. Pip brings 2 more.", es = "Lila pone 3 pastelitos para la merienda. Pip trae 2 más." }
+text = { en = "How many cupcakes in all? Write the number.", es = "¿Cuántos pastelitos hay en total? Escribe el número." }
+for_adult = { en = "Adding by putting groups together: 3 and 2 make 5.", es = "Sumar juntando grupos: 3 y 2 son 5." }
+
+[[problem]]
+id = "cookies_left"
+chapter = "party"
+answer = "4"
+check = 'return figure.objects - figure.crossed;'
+figure = { objects = 6, as = "big cookie", crossed = 2, row = 3 }
+story = { en = "There were 6 cookies on the plate. Pip ate 2 of them!", es = "Había 6 galletas en el plato. ¡Pip se comió 2!" }
+text = { en = "How many cookies are left? Write the number.", es = "¿Cuántas galletas quedan? Escribe el número." }
+for_adult = { en = "Taking away: 6 take away 2 is 4. Count only the cookies that are not crossed out.", es = "Quitar: 6 menos 2 son 4. Cuenten solo las galletas que no están tachadas." }
+
+[[problem]]
+id = "more_cups"
+chapter = "party"
+answer = "7"
+check = 'return figure.objects[0] + given.more;'
+given = { more = 3 }
+figure = { objects = [4, 0], as = "big cup" }
+key_figure = { objects = [4, "{given.more}"], as = "big cup" }
+story = { en = "Four teacups are on the table, and 3 more guests are coming.", es = "Hay cuatro tazas en la mesa, y vienen 3 invitados más." }
+text = { en = "Draw {given.more} more cups. How many cups are there now?", es = "Dibuja {given.more} tazas más. ¿Cuántas tazas hay ahora?" }
+for_adult = { en = "Solving a story with a drawing: 4 and 3 more make 7. Counting on from 4 is a fine way.", es = "Resolver un cuento con un dibujo: 4 y 3 más son 7. Seguir contando desde 4 es una buena manera." }
+
+[[problem]]
+id = "five_and_three"
+chapter = "party"
+open = true
+figure = { ten_frame = 0 }
+key_figure = { ten_frame = [5, 3] }
+art = { image = "assets/scene-tea-table.png", outline = "assets/scene-tea-table-outline.png", alt = { en = "Princess Lila and Pip waving at a garden tea table under a flower arbor", es = "La princesa Lila y Pip saludando en una mesa de jardín bajo un arco de flores" } }
+story = { en = "Lila sets 5 plates, then 3 more. That makes 8 plates.", es = "Lila pone 5 platos, y luego 3 más. Eso hace 8 platos." }
+text = { en = "Show 5 + 3 = 8. Draw dots in the frame.", es = "Muestra 5 + 3 = 8. Dibuja puntos en el marco." }
+look_for = { en = ["5 dots, then 3 more: 8 dots, one to a box."], es = ["5 puntos y luego 3 más: 8 puntos, uno en cada casilla."] }
+for_adult = { en = "Showing why an equation is true with a drawing. Two colors of crayon make the 5 and the 3 easy to see.", es = "Mostrar con un dibujo por qué una igualdad es verdadera. Dos colores de crayón hacen que el 5 y el 3 se vean fácil." }
+
+[[problem]]
+id = "pip_hops"
+chapter = "party"
+answer = "7"
+check = 'var hop = figure.hops[0]; return hop[0] + Number(hop[2]);'
+figure = { line = [0, 10], labels = "all", hops = [[4, 7, "+3"]], blank = [7] }
+art = { image = "assets/scene-garden-path.png", outline = "assets/scene-garden-path-outline.png", alt = { en = "Pip the dragon mid-hop in the castle garden", es = "El dragón Pip en pleno salto en el jardín del castillo" } }
+story = { en = "Pip plays hopscotch after the party. He starts at 4 and hops 3 more.", es = "Pip juega rayuela después de la fiesta. Empieza en 4 y salta 3 más." }
+text = { en = "Where does Pip land? Write the number.", es = "¿Dónde cae Pip? Escribe el número." }
+for_adult = { en = "Adding by counting on: 4, then 5, 6, 7. Hop along the line with a finger.", es = "Sumar contando hacia adelante: 4, y luego 5, 6, 7. Salten por la recta con un dedo." }
+
+[[problem]]
+id = "dice"
+chapter = "party"
+answer = "7"
+check = 'return sum(figure.dice);'
+figure = { dice = [3, 4] }
+art = { image = "assets/scene-tea-table.png", outline = "assets/scene-tea-table-outline.png", alt = { en = "Princess Lila and Pip ready to play a game at the garden table", es = "La princesa Lila y Pip listos para jugar en la mesa del jardín" } }
+story = { en = "The guests play a game with two dice.", es = "Los invitados juegan con dos dados." }
+text = { en = "Count all the dots. Write the number.", es = "Cuenta todos los puntos. Escribe el número." }
+for_adult = { en = "Adding small numbers: 3 and 4 make 7. Roll real dice and play again.", es = "Sumar números pequeños: 3 y 4 son 7. Tiren dados de verdad y jueguen otra vez." }
+
+# ---------- 10. Make ten ----------
+
+[[problem]]
+id = "fill_ten"
+chapter = "ten"
+answer = "3"
+check = 'return 10 - figure.ten_frame;'
+figure = { ten_frame = 7 }
+key_figure = { ten_frame = [7, "{}"] }
+art = { image = "assets/scene-treasure-chest.png", outline = "assets/scene-treasure-chest-outline.png", alt = { en = "Princess Lila and Pip beside an open royal treasure chest", es = "La princesa Lila y Pip junto a un cofre del tesoro real abierto" } }
+story = { en = "Lila's gem box holds 10 gems. She has 7.", es = "La caja de gemas de Lila tiene lugar para 10 gemas. Tiene 7." }
+text = { en = "Draw more gems to fill the box. How many did you draw?", es = "Dibuja más gemas hasta llenar la caja. ¿Cuántas dibujaste?" }
+for_adult = { en = "Making 10: 7 and 3 more make 10. A dot in each empty box is plenty for a gem.", es = "Formar 10: 7 y 3 más son 10. Un punto en cada casilla vacía basta para una gema." }
+
+[[problem]]
+id = "gem_bond"
+chapter = "ten"
+answer = "3"
+check = 'return figure.bond[0] - figure.bond[1];'
+figure = { bond = [7, 4, "?"] }
+key_figure = { bond = [7, 4, "{}"] }
+story = { en = "Pip has 7 gems. 4 are on his collar. The rest are in his pocket.", es = "Pip tiene 7 gemas. 4 están en su collar. Las demás están en su bolsillo." }
+text = { en = "How many gems are in his pocket? Write it in the circle.", es = "¿Cuántas gemas hay en su bolsillo? Escríbelo en el círculo." }
+for_adult = { en = "Two parts make a whole: 4 and 3 make 7. Use 7 buttons, hide some, and guess how many are hiding.", es = "Dos partes forman un todo: 4 y 3 son 7. Usen 7 botones, escondan algunos y adivinen cuántos se esconden." }
+
+[[problem]]
+id = "balloons"
+chapter = "ten"
+open = true
+figure = { objects = 5, as = "big balloon", row = 3 }
+story = { en = "Lila has 5 balloons for the castle gate.", es = "Lila tiene 5 globos para la puerta del castillo." }
+text = { en = "Color some balloons red and the rest blue.", es = "Colorea algunos globos de rojo y los demás de azul." }
+look_for = { en = ["Some red and the rest blue. Every way of making 5 is right, even all of one color."], es = ["Algunos rojos y los demás azules. Toda manera de formar 5 está bien, aun todos de un color."] }
+for_adult = { en = "Different ways to make 5. Ask how many are red and how many are blue, then try another way.", es = "Distintas maneras de formar 5. Pregunte cuántos son rojos y cuántos azules, y prueben otra manera." }
+
+# ---------- 11. Big numbers ----------
+
+[[problem]]
+id = "ten_and_more"
+chapter = "big"
+answer = "4"
+check = 'return figure.ten_frame - 10;'
+figure = { ten_frame = 14 }
+art = { image = "assets/scene-treasure-chest.png", outline = "assets/scene-treasure-chest-outline.png", alt = { en = "Princess Lila and Pip smiling beside an open magic treasure chest", es = "La princesa Lila y Pip sonriendo junto a un cofre mágico abierto" } }
+story = { en = "Lila has 14 gems now: one full box of 10, and more.", es = "Ahora Lila tiene 14 gemas: una caja llena de 10, y más." }
+text = { en = "A full box is 10. How many more? Write the number.", es = "Una caja llena es 10. ¿Cuántas más? Escribe el número." }
+for_adult = { en = "14 is one ten and 4 ones. Ask what 15 would look like.", es = "14 es una decena y 4 unidades. Pregunte cómo se vería 15." }
+
+[[problem]]
+id = "count_tens"
+chapter = "big"
+answer = "40, 70"
+check = '''
+var missing = [];
+for (var i = 0; i < figure.path; i++) { var n = figure.from + i * figure.step; if (figure.missing.indexOf(n) >= 0) { missing.push(n); } }
+return missing.join(", ");
+'''
+figure = { path = 10, from = 10, step = 10, missing = [40, 70] }
+art = { image = "assets/scene-celebration.png", outline = "assets/scene-celebration-outline.png", alt = { en = "Princess Lila twirling a ribbon banner and Pip leaping happily in front of the castle", es = "La princesa Lila agitando una cinta festiva y Pip saltando feliz frente al castillo" } }
+story = { en = "At the end of the year, Lila counts all the way to 100 by tens.", es = "Al final del año, Lila cuenta hasta 100 de diez en diez." }
+text = { en = "Count by tens. Write the missing numbers.", es = "Cuenta de diez en diez. Escribe los números que faltan." }
+for_adult = { en = "Counting by tens to 100. Say it together, then try clapping on each ten.", es = "Contar de diez en diez hasta 100. Díganlo juntos y luego aplaudan en cada decena." }
+
+[[problem]]
+id = "count_back"
+chapter = "big"
+answer = "17, 14"
+check = '''
+var missing = [];
+for (var i = 0; i < figure.path; i++) { var n = figure.from + i * figure.step; if (figure.missing.indexOf(n) >= 0) { missing.push(n); } }
+return missing.join(", ");
+'''
+figure = { path = 10, from = 20, step = -1, missing = [17, 14] }
+art = { image = "assets/scene-fireworks.png", outline = "assets/scene-fireworks-outline.png", alt = { en = "Princess Lila and Pip cheering under fireworks over the castle", es = "La princesa Lila y Pip celebrando bajo los fuegos artificiales sobre el castillo" } }
+story = { en = "The royal fireworks start in 20 seconds. Everyone counts down with Lila and Pip!", es = "Los fuegos artificiales reales empiezan en 20 segundos. ¡Todos cuentan hacia atrás con Lila y Pip!" }
+text = { en = "Count back from 20. Write the missing numbers.", es = "Cuenta hacia atrás desde 20. Escribe los números que faltan." }
+for_adult = { en = "Counting back within 20. When you reach 11, keep going to 1 out loud, and cheer at the end!", es = "Contar hacia atrás hasta 20. Al llegar a 11, sigan en voz alta hasta 1, ¡y celebren al final!" }

@@ -5,12 +5,13 @@
 //
 // The job names the page, the folder to write to, the pictures to take ({ hash, selector, file }: the part of the
 // page the selector finds, once the page is open at that tab) and, for a page with a lesson or a story, the hash its
-// lesson opens at. A lesson's frames are written beside the pictures, and frames.json lists them with the moment of
+// lesson opens at, and any tabs to print to PDF ({ hash, file }: printed as a browser's Print prints that tab, on
+// the paper the page sets). A lesson's frames are written beside the pictures, and frames.json lists them with the moment of
 // the lesson each was taken at. A frame the same as the one before is not kept: the one before is shown for longer.
 // A story's stage never stands still, so a story is kept a step at a time instead (steps: true): each step as it
 // is just before the next begins, shown for as long as the step lasted.
 //
-// A picture is taken only once the page's answers are confirmed and its math is typeset. A page whose checks fail or
+// A picture is taken, or a tab printed, only once the page's answers are confirmed and its math is typeset. A page whose checks fail or
 // whose math cannot be drawn is not filmed, and neither is a lesson that stops.
 //
 // As in menu_shots.mjs, the page's clock is the recorder's while a lesson plays: time stands still until the recorder
@@ -124,23 +125,36 @@ try {
     return data;
   };
 
-  // Pictures of parts of the page, each once the page says its answers are confirmed and its math is typeset.
-  for (const still of job.stills) {
-    await open(still.hash);
+  // Opens the page at a tab and waits until it says its answers are confirmed, its math is typeset and its fonts
+  // and images are in.
+  const ready = async (hash, file) => {
+    await open(hash);
     const end = Date.now() + 120000;
     for (;;) {
-      if (Date.now() > end) { throw new Error(`${still.file}: the page did not finish drawing.`); }
+      if (Date.now() > end) { throw new Error(`${file}: the page did not finish drawing.`); }
       const [checks, typeset] = JSON.parse(await read("JSON.stringify(((d) => [d.kitChecks || '', d.kitTypeset || ''])((document.documentElement || {}).dataset || {}))"));
-      if (checks === "failed" || checks === "unchecked") { throw new Error(`${still.file}: the page's checks came out ${checks}.`); }
-      if (typeset === "unavailable") { throw new Error(`${still.file}: the page could not typeset its math.`); }
+      if (checks === "failed" || checks === "unchecked") { throw new Error(`${file}: the page's checks came out ${checks}.`); }
+      if (typeset === "unavailable") { throw new Error(`${file}: the page could not typeset its math.`); }
       if (checks && typeset === "done") { break; }
       await sleep(100);
     }
     await read("document.fonts.ready.then(() => Promise.all([...document.images].map((one) => one.decode().catch(() => null)))).then(() => true)");
     await sleep(400);
+  };
+
+  // Pictures of parts of the page.
+  for (const still of job.stills) {
+    await ready(still.hash, still.file);
     const clip = await box([still.selector], still.pad || { x: 0, y: 0 });
     if (!clip) { throw new Error(`${still.file}: nothing on the page at ${still.selector}.`); }
     await shoot(clip, still.width, still.file);
+  }
+
+  // Tabs printed to PDF, on the paper the page's print styles set.
+  for (const print of job.prints || []) {
+    await ready(print.hash, print.file);
+    const { data } = await send("Page.printToPDF", { preferCSSPageSize: true, printBackground: true });
+    fs.writeFileSync(path.join(job.folder, print.file), Buffer.from(data, "base64"));
   }
 
   // The lesson or story, from its first step to its last, on the recorder's clock.

@@ -120,6 +120,30 @@ def server(tmp_path_factory):
     (folder / "students.html").write_text(build_page.build(versions, students=True), encoding="utf-8")
     (folder / "students-on-screen.html").write_text(build_page.build(versions, students=True, on_screen=True), encoding="utf-8")
     (folder / "drill.html").write_text(build_page.build(ROOT / "tests" / "fixtures" / "drill_pack.toml"), encoding="utf-8")
+    # Customizable book layouts: landscape orientation + CSS override, and a completely custom layout.js script.
+    princess_pack = ROOT / "samples" / "princess-drawing-book" / "pack.toml"
+    custom_css = guide / "book_custom.css"
+    custom_css.write_text(".kit-sheet.book .say { letter-spacing: 0.01em; }\n", encoding="utf-8")
+    custom_layout = guide / "book_custom_layout.js"
+    custom_layout.write_text(
+        'export default function layout(book, kit) {\n'
+        '  const spreads = book.items.slice(0, 3).map((item) =>\n'
+        '    kit.page(\'<div class="custom-spread"><div class="left">\' + item.story + item.text + item.art + \'</div><div class="right">\' + item.fitFigure(4.5, 5) + item.writeBox + item.choices + \'</div></div>\', "activity custom-page", { problemId: item.id })\n'
+        '  );\n'
+        '  return {\n'
+        '    className: "custom-spread-book",\n'
+        '    css: ".custom-spread-book .custom-spread { display: grid; grid-template-columns: 1fr 1fr; gap: .3in; flex: 1; align-items: center; }",\n'
+        '    pages: [kit.cover(), ...spreads, kit.answers(6)]\n'
+        '  };\n'
+        '}\n',
+        encoding="utf-8",
+    )
+    (folder / "book-landscape.html").write_text(
+        build_page.build(princess_pack, lang="en", orientation="landscape", css_path=custom_css), encoding="utf-8"
+    )
+    (folder / "book-custom-layout.html").write_text(
+        build_page.build(princess_pack, lang="en", orientation="landscape", layout_path=custom_layout), encoding="utf-8"
+    )
     # A pack in a language the kit does not ship its own words in (the text is the pack tests', not a classroom's).
     from test_pack_file import HAITIAN
     (guide / "haitian.toml").write_text(HAITIAN, encoding="utf-8")
@@ -1752,3 +1776,22 @@ def test_a_drill_sheet_confirms_its_facts_and_its_key_is_the_answers_at_a_glance
     shown = drawn_part(dom)
     drill = shown.split('<ol class="drill"', 1)[1].split("</ol>", 1)[0]
     assert drill.count("<li>") == 16 and 'class="glance"' in shown and 'class="problems key"' not in shown
+
+
+def test_customizable_landscape_and_layout_script_books_render_cleanly_in_chrome(server):
+    attributes, errors, dom = open_page(f"{server}/book-landscape.html#worksheet")
+    assert errors == [], errors
+    assert attributes.get("checks") == "ok" and attributes.get("typeset") == "done", attributes
+    assert "size: letter landscape;" in dom
+    assert "letter-spacing: 0.01em;" in dom
+    shown = drawn_part(dom)
+    assert "book " in shown and "landscape" in shown and "with-art art-left" in shown
+    assert '--ans-cols: 3; --ans-rows: 2' in shown
+
+    attributes, errors, dom = open_page(f"{server}/book-custom-layout.html#worksheet")
+    assert errors == [], errors
+    assert attributes.get("checks") == "ok" and attributes.get("typeset") == "done", attributes
+    assert "custom-spread-book" in dom and ".custom-spread-book .custom-spread" in dom
+    shown = drawn_part(dom)
+    assert shown.count('class="page activity custom-page"') == 3
+    assert 'data-problem="crowns"' in shown and 'data-problem="trace_three"' in shown

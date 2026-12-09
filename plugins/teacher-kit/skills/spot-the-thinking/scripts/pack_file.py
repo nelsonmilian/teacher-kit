@@ -52,11 +52,27 @@ CHECK_NAMES = ("F", "range", "sum", "P", "root", "PI", "I", "Complex", "log", "r
                "figure", "given", "keep", "known")
 # Every field a pack, a problem and the worked example can have. Any other name is refused: see unknown_fields.
 PAPERS = ("letter", "a4")
+ORIENTATIONS = ("portrait", "landscape")
+BOOK_STYLES = ("classic", "storybook", "playful", "minimal")
+BOOK_FRAMES = ("none", "line", "double", "rounded", "dashed")
+ART_POSITIONS = ("auto", "top", "bottom", "left", "right")
+ANSWERS_PER_PAGE = (4, 6, 9)
+LAYOUT_FIELDS = ("orientation", "css", "style", "frame", "art_position", "chapter_pages", "answers_per_page", "script")
+BOOK_LAYOUT_FIELDS = ("style", "frame", "art_position", "chapter_pages", "answers_per_page", "script")
+CSS_MAX_BYTES = 64_000
+LAYOUT_JS_MAX_BYTES = 64_000
 PACK_FIELDS = ("langs", "default_lang", "grade", "benchmarks", "practices", "standard", "title", "focus", "theme", "things", "words",
-               "number_words", "numbers", "sheet", "minutes", "in_colour", "paper", "for_adult", "example", "problem", "activity", "material")
+               "number_words", "numbers", "sheet", "minutes", "in_colour", "paper", "layout", "for_adult", "example", "problem", "activity",
+               "material", "cover", "chapter")
 PROBLEM_FIELDS = ("id", "level", "form", "open", "answer", "show_as", "unit", "check", "cross_check", "trap", "given", "text",
                   "hints", "solution", "work", "steps", "key_steps", "look_for", "figure", "key_figure", "choices",
-                  "varies", "wrong", "within", "part", "prove", "proof", "proof_show", "version")
+                  "varies", "wrong", "within", "part", "prove", "proof", "proof_show", "version", "chapter", "story", "for_adult", "art")
+# What only a book has: a cover and chapters, and on each page a line of its story, an optional illustration and a line for the adult.
+BOOK_FIELDS = ("cover", "chapter")
+PAGE_FIELDS = ("chapter", "story", "for_adult", "art")
+COVER_FIELDS = ("figure", "image", "outline", "alt", "subtitle")
+ART_FIELDS = ("image", "outline", "alt")
+CHAPTER_FIELDS = ("id", "title", "benchmarks", "art")
 EXAMPLE_FIELDS = ("answer", "show_as", "unit", "check", "cross_check", "given", "text", "steps", "figure", "method")
 # One part of a problem with parts, [[problem.part]]: its own words, answer and check. The parts share the problem's
 # text, picture, given numbers, hints and solution. One known mistake of several, [[problem.trap]]. And one of the two
@@ -152,6 +168,11 @@ THINGS = ("circle", "square", "rectangle", "oval", "heart", "triangle", "diamond
           "octagon", "star", "sphere", "cube", "cone", "cylinder", "apple", "banana", "ball", "balloon", "fish", "cat",
           "dog", "bear", "frog", "duck", "bug", "butterfly", "car", "boat", "house", "tree", "flower", "leaf", "sun",
           "moon", "cup", "cookie", "crayon", "paperclip")
+# Geometric shapes and 3-D solids stay exact mathematical drawings; illustrated real-world things may be given
+# custom image stamps (e.g., [things.duck] image = "assets/duck.png") so every character in a book shares one art style.
+GEOMETRIC_THINGS = ("circle", "square", "rectangle", "oval", "heart", "triangle", "diamond", "trapezoid", "pentagon",
+                    "hexagon", "octagon", "sphere", "cube", "cone", "cylinder")
+THINGS_MOST = 24
 COLOURS = ("red", "orange", "yellow", "green", "blue", "purple", "pink", "brown", "gray", "black", "white")
 SIZES = ("small", "big")
 # A pack can draw a thing of its own. How a part of one is filled, besides a colour by name; and how a child marks
@@ -252,6 +273,121 @@ def _resolve_image(value, base_dir, who, max_bytes):
     if not mime:
         raise PackError(f"{who}: {value!r} is not a PNG, JPEG or WebP image.")
     return f"data:{mime};base64,{base64.b64encode(raw).decode('ascii')}"
+
+
+_CSS_FORBIDDEN = re.compile(r"</\s*style|@import\b|javascript:|expression\s*\(|-moz-binding|behavior\s*:", re.I)
+_CSS_URL = re.compile(r"url\(\s*(?:(['\"])(.*?)\1|([^)\s]+))\s*\)", re.I | re.S)
+_LAYOUT_EXPORT = re.compile(r"^\s*export\s+default\s+function\s+layout\s*\(\s*([A-Za-z_$][\w$]*)(?:\s*,\s*([A-Za-z_$][\w$]*))?\s*\)", re.M)
+_LAYOUT_FORBIDDEN = re.compile(r"\b(?:fetch|XMLHttpRequest|WebSocket|eval)\s*\(|\bnew\s+Function\b|\bimport\s*\(|\bdocument\.cookie\b|</\s*script", re.I)
+
+
+def _resolve_local_file(value, base_dir, who, suffix, max_bytes):
+    """Read a local UTF-8 file next to the pack (CSS or JS), enforcing containment and size limits."""
+    limit = f"{max_bytes // 1000} KB"
+    if not isinstance(value, str) or not value.strip():
+        raise PackError(f'{who} must be a local {suffix} file path next to the pack, such as "layout{suffix}".')
+    if "://" in value or "\x00" in value or value.startswith("~"):
+        raise PackError(f"{who}: {value!r} must be a local relative path inside the pack's folder, not a URL or home path.")
+    rel = Path(value)
+    if rel.is_absolute() or ".." in rel.parts or (rel.parts and ":" in rel.parts[0]):
+        raise PackError(f'{who}: {value!r} must be a relative path inside the pack\'s folder, such as "layout{suffix}".')
+    if rel.suffix.lower() != suffix:
+        raise PackError(f"{who}: {value!r} must end with {suffix}.")
+    if base_dir is None:
+        raise PackError(f"{who}: load the pack from disk to read local file {value!r}.")
+    root = Path(base_dir).resolve()
+    target = (root / rel).resolve()
+    if target != root and root not in target.parents:
+        raise PackError(f"{who}: {value!r} points outside the pack's folder.")
+    if not target.is_file():
+        raise PackError(f"{who}: file {value!r} was not found next to the pack.")
+    raw = target.read_bytes()
+    if len(raw) > max_bytes:
+        raise PackError(f"{who}: {value!r} is {len(raw):,} bytes, over the {limit} limit.")
+    try:
+        return raw.decode("utf-8")
+    except UnicodeDecodeError:
+        raise PackError(f"{who}: {value!r} must be UTF-8 text.") from None
+
+
+def check_css(css_text, who="Custom CSS"):
+    """Validate custom layout CSS so it stays self-contained, offline-safe, and cannot break out of <style>."""
+    if not isinstance(css_text, str):
+        raise PackError(f"{who} must be text.")
+    if len(css_text.encode("utf-8")) > CSS_MAX_BYTES:
+        raise PackError(f"{who} is over the {CSS_MAX_BYTES // 1000} KB limit.")
+    if _CSS_FORBIDDEN.search(css_text):
+        raise PackError(f"{who} contains a disallowed directive (@import, javascript:, expression(), or </style>).")
+    for match in _CSS_URL.finditer(css_text):
+        target = (match.group(2) if match.group(2) is not None else match.group(3) or "").strip()
+        if not target.startswith("#") and not _DATA_IMAGE.match(target):
+            raise PackError(f"{who} uses url({target!r}), which points outside the page. Only inline data:image PNG/JPEG/WebP URIs are allowed.")
+    return css_text
+
+
+def check_layout_script(source, who="layout.js"):
+    """Validate a custom book layout script (export default function layout(book, kit) { ... })."""
+    if not isinstance(source, str) or not source.strip():
+        raise PackError(f"{who} is empty.")
+    if len(source.encode("utf-8")) > LAYOUT_JS_MAX_BYTES:
+        raise PackError(f"{who} is over the {LAYOUT_JS_MAX_BYTES // 1000} KB limit.")
+    if not _LAYOUT_EXPORT.search(source):
+        raise PackError(f"{who} must define one default export: export default function layout(book, kit) {{ ... }}")
+    stripped = re.sub(r"//[^\n]*|/\*.*?\*/", "", source, flags=re.S)
+    if _LAYOUT_FORBIDDEN.search(stripped):
+        raise PackError(f"{who} uses a forbidden API (network call, eval, dynamic import, document.cookie, or </script>).")
+    return source
+
+
+def _check_art(art, who, langs, base_dir):
+    if not isinstance(art, dict):
+        raise PackError(f"{who}: art is a table with image (and optional outline and alt).")
+    for line in unknown_fields(art, ART_FIELDS, f"{who}, art"):
+        raise PackError(line)
+    if "image" not in art:
+        raise PackError(f'{who}, art: give image (a local PNG, JPEG or WebP file, such as image = "assets/scene.png").')
+    art["image"] = _resolve_image(art["image"], base_dir, f"{who}, art image", IMAGE_BANNER_MAX_BYTES)
+    if "outline" in art:
+        art["outline"] = _resolve_image(art["outline"], base_dir, f"{who}, art outline", IMAGE_BANNER_MAX_BYTES)
+    if "alt" in art:
+        art["alt"] = _alt(art["alt"], f"{who}, art", langs)
+
+
+def _check_layout(pack, base_dir=None):
+    """Validate optional [layout] settings: orientation and css on any sheet, plus book-specific styles and scripts."""
+    layout = pack.get("layout")
+    if layout is None:
+        return
+    if not isinstance(layout, dict):
+        raise PackError('[layout] is a table: orientation ("portrait" or "landscape"), css, and on a book: style, frame, '
+                        'art_position, chapter_pages, answers_per_page and script.')
+    allowed = LAYOUT_FIELDS if is_book(pack) else ("orientation", "css")
+    if not is_book(pack):
+        for field in BOOK_LAYOUT_FIELDS:
+            if field in layout:
+                raise PackError(f'[layout].{field} belongs to a book for young children (sheet = "book"). Take it out, or make the pack a book.')
+    for line in unknown_fields({k: v for k, v in layout.items() if k != "css_text"}, allowed, "[layout]"):
+        raise PackError(line)
+    if "orientation" in layout and layout["orientation"] not in ORIENTATIONS:
+        raise PackError(f'[layout]: orientation is "portrait" or "landscape", not {layout["orientation"]!r}.')
+    if "style" in layout and layout["style"] not in BOOK_STYLES:
+        raise PackError(f"[layout]: style is one of {', '.join(BOOK_STYLES)}, not {layout['style']!r}.")
+    if "frame" in layout and layout["frame"] not in BOOK_FRAMES:
+        raise PackError(f"[layout]: frame is one of {', '.join(BOOK_FRAMES)}, not {layout['frame']!r}.")
+    if "art_position" in layout and layout["art_position"] not in ART_POSITIONS:
+        raise PackError(f"[layout]: art_position is one of {', '.join(ART_POSITIONS)}, not {layout['art_position']!r}.")
+    if "chapter_pages" in layout and not isinstance(layout["chapter_pages"], bool):
+        raise PackError("[layout]: chapter_pages is true or false.")
+    if "answers_per_page" in layout and (type(layout["answers_per_page"]) is not int or layout["answers_per_page"] not in ANSWERS_PER_PAGE):
+        raise PackError(f"[layout]: answers_per_page is {', '.join(str(n) for n in ANSWERS_PER_PAGE)}.")
+    if "css" in layout:
+        css_text = _resolve_local_file(layout["css"], base_dir, "[layout].css", ".css", CSS_MAX_BYTES)
+        layout["css_text"] = check_css(css_text, "[layout].css")
+    elif "css_text" in layout:
+        layout["css_text"] = check_css(layout["css_text"], "[layout].css")
+    if "script" in layout:
+        script_text = _resolve_local_file(layout["script"], base_dir, "[layout].script", ".js", LAYOUT_JS_MAX_BYTES)
+        check_layout_script(script_text, "[layout].script")
 
 
 def _listed(names, last="and"):
@@ -980,21 +1116,24 @@ def _check_things(pack, base_dir=None):
     if not isinstance(things, dict) or not all(isinstance(thing, dict) for thing in things.values()):
         raise PackError('things holds the things this pack draws itself, each as [things.NAME] with parts or image. '
                         'See "A thing of your own" in pack-format.md.')
-    if len(things) > 12:
-        raise PackError("A pack draws at most 12 things of its own.")
+    if len(things) > THINGS_MOST:
+        raise PackError(f"A pack draws at most {THINGS_MOST} things of its own.")
     no_outline = set()
     for name, thing in things.items():
         who = f"things.{name}"
+        has_parts = "parts" in thing
+        has_image = "image" in thing
         if name in THINGS:
-            raise PackError(f"{who}: {name} is already a thing the kit draws. Give yours another name.")
+            if name in GEOMETRIC_THINGS:
+                raise PackError(f"{who}: {name} is a geometric shape the kit draws and cannot be replaced. Give yours another name.")
+            if not has_image:
+                raise PackError(f"{who}: {name} is already a thing the kit draws. Give yours another name, or give an image stamp to theme it.")
         if name in COLOURS + SIZES + PAINTS + PART_STYLES:
             raise PackError(f"{who}: {name} already means something where a thing is named. Give yours another name.")
         if not _THING_NAME.match(name):
             raise PackError(f"{who}: a thing's name is one word of 2 to 16 small letters, such as candle.")
         if set(thing) - set(THING_SETTINGS):
             raise PackError(f"{who} takes {_listed(THING_SETTINGS)} only.")
-        has_parts = "parts" in thing
-        has_image = "image" in thing
         if not has_parts and not has_image:
             raise PackError(f'{who}: give parts (1 to 48 shapes) or image (a local PNG, JPEG or WebP file, such as image = "assets/elf.png").')
         if has_parts or "main" in thing:
@@ -3303,6 +3442,9 @@ WORDS_KINDERGARTEN = ("kindergarten",)
 # One that only a pre-K sheet prints, and one that only a young sheet with a line for the adult prints.
 WORDS_PRE_K = ("preK",)
 WORDS_YOUNG = ("forAdult",)
+# The words only a book prints: the line on its cover for the child's name, the heading of its list of chapters, and
+# the heading of the answers at its back.
+WORDS_BOOK = ("belongsTo", "contents", "answers")
 # And one that only a pack citing a standard from outside Florida's benchmarks prints, above those standards on the key.
 WORDS_STANDARD = ("standards",)
 # And one that only a pack citing Florida's thinking and reasoning practices prints, before them on the key.
@@ -3323,6 +3465,11 @@ WORDS_ACTIVITY = ("activity", "goal", "need", "how", "ask", "watch", "easier", "
 WORDS_MATERIAL = ("materials", "cutOut")
 # How long a direction on a young sheet can be. An adult reads it aloud once, to a child who is looking at the picture.
 SAY = 80
+# And on a page of a book, how long the line of the story the adult reads before the direction can be, the line for
+# the adult at the foot of the page, and the title of a chapter.
+STORY = 200
+PAGE_NOTE = 240
+CHAPTER_TITLE = 60
 _CODE = re.compile(r"^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$")
 # TOML turns \f, \b and \t in a double-quoted string into control characters, so "\frac" would silently become
 # a form feed followed by "rac". Any of these in a pack's text means LaTeX was written in the wrong kind of string.
@@ -3334,8 +3481,14 @@ class PackError(Exception):
 
 
 def is_young(pack):
-    """Whether a pack asks for the sheet for young children, who do not read yet: sheet = "young"."""
-    return pack.get("sheet") == "young"
+    """Whether a pack is for young children, who do not read yet: sheet = "young", or a book of such pages."""
+    return pack.get("sheet") in ("young", "book")
+
+
+def is_book(pack):
+    """Whether a pack asks for a book for young children: sheet = "book". It keeps every rule of the young sheet and
+    prints one activity to a page, after a cover, with the answers at the back."""
+    return pack.get("sheet") == "book"
 
 
 def is_drill(pack):
@@ -3344,7 +3497,7 @@ def is_drill(pack):
 
 
 # The kinds of sheet a pack may ask for. Left out, it is the sheet with a grid to work in.
-SHEETS = ("young", "drill")
+SHEETS = ("young", "drill", "book")
 # What a fact on a drill sheet leaves out: it is a short question, its answer and its check.
 DRILL_LEAVES_OUT = ("open", "part", "prove", "proof", "hints", "solution", "work", "steps", "key_steps", "figure", "key_figure",
                     "choices", "look_for")
@@ -3464,7 +3617,8 @@ def _check_langs(pack):
     needed += WORDS_ABOUT if any("within" in item for item in asked) else ()
     needed += WORDS_KINDERGARTEN if is_kindergarten(pack.get("grade")) else ()
     needed += WORDS_PRE_K if is_pre_k(pack.get("grade")) else ()
-    needed += WORDS_YOUNG if is_young(pack) and pack.get("for_adult") else ()
+    needed += WORDS_YOUNG if is_young(pack) and (pack.get("for_adult") or any("for_adult" in problem for problem in problems)) else ()
+    needed += WORDS_BOOK if is_book(pack) else ()
     needed += WORDS_STANDARD if pack.get("standard") else ()
     needed += WORDS_PRACTICES if pack.get("practices") else ()
     needed += WORDS_DRILL if is_drill(pack) else ()
@@ -3472,7 +3626,7 @@ def _check_langs(pack):
     needed += WORDS_MATERIAL if pack.get("material") else ()
     for code in langs:
         given = words.get(code, {})
-        unknown = sorted(set(given) - set(WORDS + WORDS_OPEN + WORDS_EXPLAIN + WORDS_VARIES + WORDS_ABOUT + WORDS_KINDERGARTEN + WORDS_PRE_K + WORDS_YOUNG +
+        unknown = sorted(set(given) - set(WORDS + WORDS_OPEN + WORDS_EXPLAIN + WORDS_VARIES + WORDS_ABOUT + WORDS_KINDERGARTEN + WORDS_PRE_K + WORDS_YOUNG + WORDS_BOOK +
                                           WORDS_STANDARD + WORDS_PRACTICES + WORDS_DRILL + WORDS_VERSION + WORDS_ACTIVITY +
                                           WORDS_MATERIAL) - {"direction"})
         if unknown:
@@ -4299,6 +4453,95 @@ def _check_young(pack, langs):
                                 f"for the adult who reads the directions aloud.")
 
 
+def _short_texts(table, name, who, langs, what, most):
+    """One line of text in each language, at most so many characters long."""
+    _texts(table, name, who, langs, what)
+    for language in langs:
+        if len(table[language]) > most:
+            raise PackError(f"{who}: {name} is at most {most} characters in {language}: {what}.")
+
+
+def _check_book(pack, langs, problems, base_dir=None):
+    """What only a book has: a cover, chapters that group its pages in order, and on each page a line of the story and
+    a line for the adult. Every other rule of a young sheet holds on each page."""
+    cover = pack.get("cover")
+    if cover is not None:
+        if not isinstance(cover, dict):
+            raise PackError("[cover] is a table: the picture on the book's cover (figure or image) and a line under its title (subtitle).")
+        for line in unknown_fields(cover, COVER_FIELDS, "[cover]"):
+            raise PackError(line)
+        has_figure, has_image = "figure" in cover, "image" in cover
+        if has_figure and has_image:
+            raise PackError("[cover]: give figure or image for the cover's picture, not both.")
+        if has_image:
+            cover["image"] = _resolve_image(cover["image"], base_dir, "The cover's image", IMAGE_BANNER_MAX_BYTES)
+            if "outline" in cover:
+                cover["outline"] = _resolve_image(cover["outline"], base_dir, "The cover's outline", IMAGE_BANNER_MAX_BYTES)
+            if "alt" in cover:
+                cover["alt"] = _alt(cover["alt"], "The cover", langs)
+        else:
+            if "outline" in cover:
+                raise PackError("[cover]: outline is the black-and-white version of image, so it goes with image.")
+            if "alt" in cover:
+                raise PackError("[cover]: alt goes with image; put alt inside figure instead.")
+            _check_figure(cover.get("figure"), "The cover", langs)
+        if "subtitle" in cover:
+            _short_texts(cover["subtitle"], "subtitle", "[cover]", langs, "a line under the book's title", PAGE_NOTE)
+    chapters, ids = pack.get("chapter"), []
+    if chapters is not None:
+        if not isinstance(chapters, list) or not chapters or not all(isinstance(chapter, dict) for chapter in chapters):
+            raise PackError("chapter is given as [[chapter]] tables, one for each part of the book: its id, its title and "
+                            "the benchmarks its pages work to.")
+        cited = list(pack.get("benchmarks") or [])
+        for number, chapter in enumerate(chapters, 1):
+            for line in unknown_fields(chapter, CHAPTER_FIELDS, f"Chapter {number}"):
+                raise PackError(line)
+            cid = chapter.get("id")
+            if not isinstance(cid, str) or not cid.strip() or "." in cid or cid in ids:
+                raise PackError(f'Chapter {number} needs an id of its own, a short name in quotes such as "count", which '
+                                f'the problems on its pages give as their chapter.')
+            ids.append(cid)
+            _short_texts(chapter.get("title"), "title", f"Chapter {cid}", langs, "its name, printed on its first page", CHAPTER_TITLE)
+            codes = chapter.get("benchmarks", [])
+            if not isinstance(codes, list) or not all(isinstance(code, str) for code in codes):
+                raise PackError(f'Chapter {cid}: benchmarks is a list of the codes its pages work to, such as ["MA.K.NSO.1.1"].')
+            unlisted = [code for code in codes if code not in cited]
+            if unlisted:
+                raise PackError(f"Chapter {cid} works to {', '.join(unlisted)}, which the pack's benchmarks do not list. Add it there.")
+            if "art" in chapter:
+                _check_art(chapter["art"], f"Chapter {cid}", langs, base_dir)
+        # Where every chapter says what it works to, the pack names nothing that no chapter works to.
+        if all("benchmarks" in chapter for chapter in chapters):
+            unworked = [code for code in cited if not any(code in chapter["benchmarks"] for chapter in chapters)]
+            if unworked:
+                raise PackError(f"The pack's benchmarks list {', '.join(unworked)}, and no chapter works to it. Add it to "
+                                f"the chapter whose pages work to it, or take it out.")
+    order = []
+    for problem in problems:
+        pid, named = problem.get("id"), problem.get("chapter")
+        if not ids and named is not None:
+            raise PackError(f"Problem {pid} names chapter {named!r}, and the book has no [[chapter]] tables to name.")
+        if ids:
+            if named not in ids:
+                raise PackError(f"Problem {pid} needs chapter, the id of the chapter its page is in: {', '.join(ids)}.")
+            if not order or order[-1] != named:
+                if named in order or ids.index(named) < ids.index(order[-1] if order else ids[0]):
+                    raise PackError(f"Problem {pid} is in chapter {named}, out of turn: a chapter's pages come together, "
+                                    f"and the chapters come in the order of the [[chapter]] tables.")
+                order.append(named)
+        if "story" in problem:
+            _short_texts(problem["story"], "story", f"Problem {pid}", langs,
+                         "a sentence or two of the story, which the adult reads before the direction", STORY)
+        if "for_adult" in problem:
+            _short_texts(problem["for_adult"], "for_adult", f"Problem {pid}", langs,
+                         "the line for the adult at the foot of its page: what it practises, or what to say", PAGE_NOTE)
+        if "art" in problem:
+            _check_art(problem["art"], f"Problem {pid}", langs, base_dir)
+    empty = [cid for cid in ids if cid not in order]
+    if empty:
+        raise PackError(f"Chapter {empty[0]} has no pages: give a problem chapter = {empty[0]!r}, or take the chapter out.")
+
+
 def _texts(table, name, who, langs, what):
     """One line of text in each of the pack's languages."""
     for language in langs:
@@ -4623,8 +4866,13 @@ def _check_pack(pack, name="pack", base_dir=None):
     global _own, _no_outline
     _own, _no_outline = _check_things(pack, base_dir)
     if pack.get("sheet", "young") not in SHEETS:
-        raise PackError('sheet is "young", for children who do not read yet, "drill", for a page of short facts done '
-                        'against the clock, or it is left out for the sheet with a grid to work in.')
+        raise PackError('sheet is "young", for children who do not read yet, "book", for a book of such pages, one activity '
+                        'to a page, "drill", for a page of short facts done against the clock, or it is left out for the '
+                        'sheet with a grid to work in.')
+    if not is_book(pack):
+        for field in BOOK_FIELDS:
+            if field in pack:
+                raise PackError(f'[{field}] belongs to a book for young children (sheet = "book"). Take it out, or make the pack a book.')
     if not isinstance(pack.get("in_colour", False), bool):
         raise PackError("in_colour is true or false: true when the sheet is copied in colour, so the colours of its "
                         "pictures need no texture to tell them apart.")
@@ -4709,6 +4957,10 @@ def _check_pack(pack, name="pack", base_dir=None):
             # A young sheet's key shows the page finished, so a solution in steps is there only if the pack wants one.
             if not (young or drill) or "solution" in problem:
                 _check_solution(problem.get("solution"), langs, f"Problem {pid}", answer=problem["answer"])
+        if not is_book(pack):
+            for key in PAGE_FIELDS:
+                if key in problem:
+                    raise PackError(f'Problem {pid}: {key} belongs to a page of a book for young children (sheet = "book"). Take it out.')
         if young:
             for key, why in (("work", "prints no work line"), ("steps", "shows no solution to study"), ("key_steps", "shows no solution to study")):
                 if key in problem:
@@ -4782,8 +5034,11 @@ def _check_pack(pack, name="pack", base_dir=None):
         for language in () if young or drill else langs:
             if not isinstance(work.get(language), str) or not work[language].strip():
                 raise PackError(f"Problem {pid} needs a work line in {language}: what work to show, such as \"Make a ratio table.\"")
+    _check_layout(pack, base_dir)
     if young:
         _check_young(pack, langs)
+        if is_book(pack):
+            _check_book(pack, langs, problems, base_dir)
     elif drill:
         _check_drill(pack, problems)
     elif problems:
@@ -4964,6 +5219,13 @@ def schema():
         "material_fields": list(MATERIAL),
         "activity_fields": list(ACTIVITY),
         "young_max_text_chars": SAY,
+        "book": {"pack_fields": list(BOOK_FIELDS), "page_fields": list(PAGE_FIELDS), "cover_fields": list(COVER_FIELDS),
+                 "art_fields": list(ART_FIELDS), "chapter_fields": list(CHAPTER_FIELDS), "story_max_chars": STORY,
+                 "page_note_max_chars": PAGE_NOTE, "chapter_title_max_chars": CHAPTER_TITLE},
+        "layout": {"fields": list(LAYOUT_FIELDS), "book_only_fields": list(BOOK_LAYOUT_FIELDS),
+                   "orientations": list(ORIENTATIONS), "book_styles": list(BOOK_STYLES),
+                   "book_frames": list(BOOK_FRAMES), "art_positions": list(ART_POSITIONS),
+                   "answers_per_page": list(ANSWERS_PER_PAGE)},
         "built_in_langs": list(BUILT_IN),
         "words": {
             "required": list(WORDS),
@@ -4975,6 +5237,7 @@ def schema():
             "kindergarten": list(WORDS_KINDERGARTEN),
             "pre_k": list(WORDS_PRE_K),
             "young_for_adult": list(WORDS_YOUNG),
+            "book": list(WORDS_BOOK),
             "standard": list(WORDS_STANDARD),
             "practices": list(WORDS_PRACTICES),
             "drill": list(WORDS_DRILL),

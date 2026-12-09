@@ -3,10 +3,12 @@
     python3 tools/build_sample_pictures.py [sample ...]
 
 With no names, every folder in samples/ with a pack.toml. Each gets worksheet.png, the first sheet of its worksheet
-as the page shows it; lesson.gif or story.gif, its lesson or story played from the first step to the last, each step
+as the page shows it (for a book, four of its pages side by side: the cover, the first page, one from the middle and
+the first page of answers); lesson.gif or story.gif, its lesson or story played from the first step to the last, each step
 held for as long as the page holds it (a story a step at a time, as each step settles: its painted stage never stands
-still, and a GIF of every moment of it runs to megabytes); and plan.png, the top of its lesson plan, if it has a plan.toml. A picture the
-sample already has under one of these names is replaced. Pictures under any other name are left alone.
+still, and a GIF of every moment of it runs to megabytes); plan.png, the top of its lesson plan, if it has a plan.toml;
+and for a book, book-<lang>.pdf in each of its languages, the book as it prints. A picture the sample already has
+under one of these names is replaced. Pictures under any other name are left alone.
 
 The page is built from the sample as build_page.py builds it and filmed in Chrome by tools/sample_shots.mjs, which
 waits for every answer to be confirmed and the math typeset, and refuses a page whose checks fail or a lesson that
@@ -27,6 +29,8 @@ PLAN = {"hash": "", "selector": ".kit-wrap.plan", "pad": {"x": 0, "y": 0}, "widt
 LESSON_WIDTH = 896  # pixels across a lesson's clip, as in the README's first one
 LAST_HOLD = 3.0     # seconds the last frame of a lesson stays before the clip starts again
 PLAN_HEIGHT = 1400  # pixels of a plan kept, from its top: the plan's opening, not all of it
+BOOK_PAGE = 850     # pixels across one page of a book as it is filmed
+BOOK_SHOWN = 496    # and as it is shown, four side by side
 
 
 def clip(folder, to):
@@ -52,23 +56,54 @@ def flatten(picture, to, height=None):
                     "-pred", "mixed", str(to)], check=True)
 
 
+def book_pages(pack):
+    """The pages of a book that stand for it: the cover, its first page, one from the middle and the first answers."""
+    page = ".kit-sheet.book .sheet > section.page"
+    middle = len(pack["problem"]) // 2 + 1
+    # The cover and the page for the adult come before the first activity, so activity n is the page n + 2.
+    wanted = [f"{page}:nth-of-type(1)", f"{page}:nth-of-type(3)", f"{page}:nth-of-type({middle + 2})", f"{page}.answers"]
+    return [{"hash": "worksheet", "selector": selector, "pad": {"x": 0, "y": 0}, "width": BOOK_PAGE, "file": f"book{n}.png"}
+            for n, selector in enumerate(wanted, 1)]
+
+
+def side_by_side(work, files, to):
+    """Pages of a book in a row, each the same size and set in a grey margin, so that each reads as a page."""
+    inputs = [arg for name in files for arg in ("-i", str(work / name))]
+    framed = "".join(f"[{n}:v]scale={BOOK_SHOWN}:-2,pad=iw+16:ih+16:8:8:color=0xE2DFE6[p{n}];" for n in range(len(files)))
+    row = "".join(f"[p{n}]" for n in range(len(files))) + f"hstack=inputs={len(files)}"
+    subprocess.run(["ffmpeg", "-y", "-v", "error", *inputs, "-filter_complex", framed + row, "-frames:v", "1", str(to)],
+                   check=True)
+
+
 def film(job, work, chrome):
     (work / "job.json").write_text(json.dumps(job), encoding="utf-8")
     subprocess.run(["node", str(ROOT / "tools" / "sample_shots.mjs"), str(work / "job.json"), str(chrome)], check=True)
 
 
-def pictures(sample, work, chrome, build_page, lesson_plan):
+def pictures(sample, work, chrome, build_page, lesson_plan, pack_file):
     """Film one sample into work, and put its pictures in its folder."""
     lesson, story = sample / "lesson.js", sample / "story.js"
     page = build_page.build(sample / "pack.toml", lesson if lesson.exists() else None,
                             story_path=story if story.exists() else None)
     (work / "page.html").write_text(page, encoding="utf-8")
     moving = "lesson" if lesson.exists() else "story" if story.exists() else None
-    film({"page": str(work / "page.html"), "folder": str(work), "stills": [SHEET],
+    pack = pack_file.load(sample / "pack.toml")
+    stills = book_pages(pack) if pack_file.is_book(pack) else [SHEET]
+    film({"page": str(work / "page.html"), "folder": str(work), "stills": stills,
           "lesson": {"hash": "lesson", "prefix": "frame", "width": LESSON_WIDTH, "steps": moving == "story",
                      "every": 250 if moving == "story" else 100} if moving else None}, work, chrome)
     made = ["worksheet.png"]
+    if pack_file.is_book(pack):
+        side_by_side(work, [still["file"] for still in stills], work / "worksheet.png")
     flatten(work / "worksheet.png", sample / "worksheet.png")
+    if pack_file.is_book(pack):
+        # One book in each language, as a parent prints it from the Book tab.
+        for lang in pack["langs"]:
+            (work / f"book-{lang}.html").write_text(build_page.build(sample / "pack.toml", lang=lang), encoding="utf-8")
+            film({"page": str(work / f"book-{lang}.html"), "folder": str(work), "stills": [],
+                  "prints": [{"hash": "worksheet", "file": f"book-{lang}.pdf"}], "lesson": None}, work, chrome)
+            shutil.copyfile(work / f"book-{lang}.pdf", sample / f"book-{lang}.pdf")
+            made.append(f"book-{lang}.pdf")
     if moving:
         clip(work, sample / f"{moving}.gif")
         made.append(f"{moving}.gif")
@@ -86,6 +121,7 @@ def main(names):
     import build_page
     import get_chrome
     import lesson_plan
+    import pack_file
     chrome = get_chrome.find()
     if chrome is None:
         sys.exit(get_chrome.MISSING)
@@ -99,7 +135,7 @@ def main(names):
     for sample in folders:
         # Chrome may still be closing its profile when the folder goes.
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as work:
-            made = pictures(sample, Path(work), chrome, build_page, lesson_plan)
+            made = pictures(sample, Path(work), chrome, build_page, lesson_plan, pack_file)
         print(f"{sample.relative_to(ROOT)}: " + ", ".join(made))
 
 

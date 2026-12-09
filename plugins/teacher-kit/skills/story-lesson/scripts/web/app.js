@@ -9,6 +9,7 @@
   var pack = JSON.parse(document.getElementById("kit-pack").textContent);
   var isStory = typeof window.KIT_STORY === "function";
   var lessonFn = isStory ? window.KIT_STORY : typeof window.KIT_LESSON === "function" ? window.KIT_LESSON : null;
+  var layoutFn = typeof window.KIT_LAYOUT === "function" ? window.KIT_LAYOUT : null;
   var root = document.documentElement;
   var $ = function (id) { return document.getElementById(id); };
   var theme, checks = null, checkedWith = null, renderLatex = null, player = null;
@@ -37,6 +38,10 @@
       youngSteps: ["Present the lesson to the class or the child.",
         "Print the worksheet. Read each direction aloud. The child answers on the page.", "Check it against the answer key, which shows the page finished."],
       youngSheetNote: "Print one for each child. Read each direction aloud. The child answers on the page: circling, drawing a line, drawing, or writing one number in the box.",
+      book: "Book", bookSteps: ["Present the lesson to the class or the child.",
+        "Print the book. On each page, read the line of the story and then the direction aloud. The child answers on the page.",
+        "Check each page against the answers at the back of the book, which show each page finished."],
+      bookNote: "Print the whole book, or the pages you need. On each page, read the line of the story and the direction aloud. The child answers on the page: coloring, circling, drawing a line, drawing, or writing one number in the box.",
       drillSteps: ["Present the lesson to the class or the student.",
         "Print the drill sheet. Students write each answer on its line in the time given.", "Mark it with the answer key. Each student writes the score in the chart, to meet or beat it next time."],
       drillSheetNote: "Print one for each student. They write each answer on its line in the time given, then the score in the chart at the foot.",
@@ -64,6 +69,10 @@
       youngSteps: ["Presente la lección a la clase o al niño.",
         "Imprima la hoja de trabajo. Lea cada instrucción en voz alta. El niño responde en la hoja.", "Revísela con la clave de respuestas, que muestra la hoja terminada."],
       youngSheetNote: "Imprima una para cada niño. Lea cada instrucción en voz alta. El niño responde en la hoja: encierra, traza una línea, dibuja o escribe un número en el cuadro.",
+      book: "Libro", bookSteps: ["Presente la lección a la clase o al niño.",
+        "Imprima el libro. En cada página, lea en voz alta la línea del cuento y luego la instrucción. El niño responde en la página.",
+        "Revise cada página con las respuestas al final del libro, que muestran cada página terminada."],
+      bookNote: "Imprima el libro entero o las páginas que necesite. En cada página, lea en voz alta la línea del cuento y la instrucción. El niño responde en la página: colorea, encierra, traza una línea, dibuja o escribe un número en el cuadro.",
       drillSteps: ["Presente la lección a la clase o al estudiante.",
         "Imprima la hoja de práctica. Los estudiantes escriben cada respuesta en su línea en el tiempo dado.", "Corríjala con la clave. Cada estudiante anota su puntaje en la tabla, para igualarlo o superarlo la próxima vez."],
       drillSheetNote: "Imprima una para cada estudiante. Escriben cada respuesta en su línea en el tiempo dado y luego su puntaje en la tabla al pie.",
@@ -82,7 +91,9 @@
   function first() { return state.lang === "both" ? langs[0] : state.lang; }
   function ui(key) { return (UI[first()] || UI.en)[key]; }
   // A sheet for young children has no grid to show work in: an adult reads it aloud, and the child answers on the page.
-  var young = pack.sheet === "young";
+  // A book is such pages, one activity to a page, and its tab says so.
+  var young = pack.sheet === "young" || pack.sheet === "book", book = pack.sheet === "book";
+  function tabName(name) { return ui(book && name === "worksheet" ? "book" : name); }
   // A drill sheet has none either: each fact has a line for its answer, and the score goes on a chart.
   var drill = pack.sheet === "drill";
   // A page for students: its worksheet drawn when it was built, with none of the pack's answers on the page (sheets),
@@ -99,7 +110,7 @@
   function setTheme() {
     theme = Themes.resolve(pack.theme);
     var vars = Themes.cssVariables(theme).replace(":root", ".kit-theme");
-    $("kit-sheet-css").textContent = vars + "\n" + Pages.sheetCss(theme, pack.paper);
+    $("kit-sheet-css").textContent = vars + "\n" + Pages.sheetCss(theme, pack.paper, pack.layout);
     root.classList.add("kit-theme", "theme-" + theme.name);
     $("kit-emblem").innerHTML = theme.emblem;
     var link = document.createElement("link");
@@ -120,21 +131,21 @@
 
   function guide() {
     // One step for each thing the pack has, in the order of its tabs: the lesson, the card, the pages, the sheet, the key.
-    var all = ui(forStudents ? (onScreen ? "onScreenSteps" : "studentSteps") : young ? "youngSteps" : drill ? "drillSteps" : "steps"), steps = [], tabsFor = [];
+    var all = ui(forStudents ? (onScreen ? "onScreenSteps" : "studentSteps") : book ? "bookSteps" : young ? "youngSteps" : drill ? "drillSteps" : "steps"), steps = [], tabsFor = [];
     [["lesson", all[0]], ["activity", ui("activityStep")], ["materials", ui("materialsStep")], ["worksheet", all[1]], ["key", all[2]]].forEach(function (step) {
       if (TABS.indexOf(step[0]) >= 0) { tabsFor.push(step[0]); steps.push(step[1]); }
     });
     var focus = pack.focus && !forStudents ? Pages.rich(pack.focus[first()] || "") : "";
     $("kit-guide").innerHTML = (focus ? '<p class="gap"><b>' + ui("forGap") + "</b> " + focus + "</p>" : "") +
       "<ol>" + steps.map(function (text, i) {
-        return '<li><button type="button" class="kit-link" data-tab="' + tabsFor[i] + '">' + ui(tabsFor[i]) + "</button> " + Pages.esc(text) + "</li>";
+        return '<li><button type="button" class="kit-link" data-tab="' + tabsFor[i] + '">' + tabName(tabsFor[i]) + "</button> " + Pages.esc(text) + "</li>";
       }).join("") + "</ol>";
   }
 
   function tabs() {
     var names = TABS;
     $("kit-tabs").innerHTML = names.map(function (name) {
-      return '<button type="button" role="tab" data-tab="' + name + '" aria-selected="' + (state.tab === name) + '">' + ui(name) + "</button>";
+      return '<button type="button" role="tab" data-tab="' + name + '" aria-selected="' + (state.tab === name) + '">' + tabName(name) + "</button>";
     }).join("");
     ["lesson", "activity", "materials", "worksheet", "key", "checks"].forEach(function (name) { $("kit-panel-" + name).hidden = state.tab !== name; });
     root.dataset.kitTab = state.tab;
@@ -187,11 +198,11 @@
       // A key with a doubt in it does not say every answer was confirmed: it says where to look again.
       var note = kind === "key" && doubted().length ? '<p class="kit-sheet-note kit-look">' + Pages.esc(ui("lookKey") + " " + doubted().join(", ") + ".") + "</p>" :
         '<p class="kit-sheet-note">' + ui(kind !== "worksheet" ? "keyNote" : forStudents && !young ? (onScreen ? "onScreenNote" : "studentNote") :
-          young ? "youngSheetNote" : drill ? "drillSheetNote" : "sheetNote") + "</p>";
+          book ? "bookNote" : young ? "youngSheetNote" : drill ? "drillSheetNote" : "sheetNote") + "</p>";
       if (unchecked && kind === "worksheet") { note += '<p class="kit-sheet-note kit-bad">' + ui("cannotCheck") + "</p>"; }
       try {
         box.innerHTML = note + (kind !== "worksheet" ? Pages.answerKey(pack, state.lang, traps(), kept()) :
-          drawnSheets ? drawnSheets[state.lang] || "" : Pages.worksheet(pack, state.lang, kept()));
+          drawnSheets ? drawnSheets[state.lang] || "" : Pages.worksheet(pack, state.lang, kept(), layoutFn ? { layout: layoutFn } : undefined));
       }
       catch (error) { box.innerHTML = '<p class="kit-bad">' + Pages.esc(error.message) + "</p>"; return; }
       if (onScreen && kind === "worksheet") { labelTyped(box); }

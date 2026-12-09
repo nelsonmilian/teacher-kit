@@ -1,4 +1,5 @@
 """The website is the sample pages, built by the same code that builds a teacher's page, with a front page."""
+import html
 import sys
 from pathlib import Path
 
@@ -22,8 +23,11 @@ def test_the_front_page_links_every_sample_and_its_tabs(tmp_path):
     build_site.build(ROOT / "samples", tmp_path)
     front = (tmp_path / "index.html").read_text(encoding="utf-8")
     for sample in SAMPLES:
-        title = pack_file.load(sample / "pack.toml")["title"]["en"]
-        assert title in front and f'href="{sample.name}.html#key"' in front
+        pack = pack_file.load(sample / "pack.toml")
+        assert html.escape(pack["title"]["en"]) in front and f'href="{sample.name}.html#key"' in front
+        # The tab a book is printed from is called Book on its page, and so on the front page.
+        tab = "Book" if pack_file.is_book(pack) else "Worksheet"
+        assert f'href="{sample.name}.html#worksheet">{tab}</a>' in front
 
 
 def test_a_sample_with_a_lesson_opens_on_it(tmp_path):

@@ -961,7 +961,7 @@ figure = { table = [[{ en = "cups", es = "tazas" }, 2, 4], [{ en = "eggs", es = 
 
 ## A thing of your own
 
-Define custom things under `[things.NAME]` on a `[-11, 11]` square using flat vector `parts` (1 to 48 back-to-front parts, each a path, a circle, or an oval; fills: `main`, `light`, `dark`, `white`, `ink`, `line`, `dashed`, named colours with optional `light`/`dark`, or `#RRGGBB` hex colours, each optionally preceded by `soft` for no-stroke shading/highlights hidden in outline colouring mode or `thin` for a finer 0.9px stroke; optional `tall`/`long` stretch interval), OR a single isolated raster stamp `image = "assets/elf.png"` (local PNG, JPEG or WebP next to the pack, `<= 350 KB`, inlined by `build_page.py` and stamped exact N times by the kit so every count stays code-verified). Add `outline = "assets/elf-outline.png"` (a black-and-white version) or vector `parts` if any problem asks the child to colour the thing in (`mark = "color"` or a colour name). Never draw or generate trademarked characters, logos, or real people.
+Define custom things under `[things.NAME]` (up to 24 per pack) on a `[-11, 11]` square using flat vector `parts` (1 to 48 back-to-front parts, each a path, a circle, or an oval; fills: `main`, `light`, `dark`, `white`, `ink`, `line`, `dashed`, named colours with optional `light`/`dark`, or `#RRGGBB` hex colours, each optionally preceded by `soft` for no-stroke shading/highlights hidden in outline colouring mode or `thin` for a finer 0.9px stroke; optional `tall`/`long` stretch interval), OR a single isolated raster stamp `image = "assets/elf.png"` (local PNG, JPEG or WebP next to the pack, `<= 350 KB`, inlined by `build_page.py` and stamped exact N times by the kit so every count stays code-verified). An `image` stamp may also theme a built-in illustrated object such as `duck`, `cat`, `frog`, `apple`, or `cup` so every object in a book shares one art style; geometric shapes and solids (`triangle`, `circle`, `cube`, `cone`, etc.) cannot be replaced. Add `outline = "assets/elf-outline.png"` (a black-and-white version) or vector `parts` if any problem asks the child to colour the thing in (`mark = "color"` or a colour name). Never draw or generate trademarked characters, logos, or real people.
 
 ```toml
 grade = "K"
@@ -1085,6 +1085,72 @@ en = "Draw 4 dots in the frame."
 [problem.look_for]
 en = ["Four dots, one in a box. They need not start at the left."]
 ```
+
+## A book for young children
+
+`sheet = "book"` prints the pack as a book for a child who does not read yet, to work through at home with an adult: a cover with a line for the child's name, a page for the adult with what is in the book, one activity to a page with its page number, and the answers at the back, each page drawn as it looks finished, nine to a page. Every rule of the young sheet holds: one direction of at most 80 characters, `choices` to circle, a picture to mark or complete with `key_figure`, `open = true` to draw, or one numeral in a box. A page whose key has a picture is answered on the picture, so it gets no box: say so in the direction ("Write it in the circle", "Draw them"). Things print in outline, to be colored in, and a key's colored answer stays colored; `in_colour = true` prints them in color. `samples/princess-drawing-book` is a whole kindergarten year of 40 pages.
+
+A book adds a cover, chapters, and a story line and a note for the adult on each page:
+
+```toml
+grade = "K"
+sheet = "book"
+langs = ["en"]                     # with ["en", "es"], one book in each: build_page.py --lang en, then --lang es
+benchmarks = ["MA.K.NSO.1.1", "MA.K.NSO.1.3"]
+
+[title]
+en = "Princess Lila's Royal Year"  # the cover's title
+
+[for_adult]                        # on the page for the adult, above what is in the book
+en = "Read the line of the story on each page aloud, then the direction. The answers are at the back."
+
+[cover]
+figure = { scene = [{ thing = "house", at = [4.6, 2.4], size = 4 }, { thing = "tree", at = [1.6, 2], size = 3 }, { thing = "sun", at = [8, 5], size = 1.4 }], room = [9, 6] }
+subtitle = { en = "Kindergarten math to count, draw and color" }   # at most 240 characters
+
+[[chapter]]                        # the parts of the book, in order; the page for the adult lists each and its first page
+id = "count"
+title = { en = "Counting in the castle" }    # at most 60 characters, printed on the chapter's first page
+benchmarks = ["MA.K.NSO.1.1"]      # optional: the pack's codes its pages work to, at the foot of each
+
+[[chapter]]
+id = "parade"
+title = { en = "The royal parade" }
+benchmarks = ["MA.K.NSO.1.3"]
+
+[[problem]]
+id = "stars"
+chapter = "count"                  # every page names its chapter; a chapter's pages come together, in the chapters' order
+answer = "4"
+check = 'return figure.objects;'
+figure = { objects = 4, as = "big star", row = 2 }
+story = { en = "Princess Lila counts the stars from her window." }        # at most 200 characters, read before the direction
+text = { en = "Count the stars. Write the number." }
+for_adult = { en = "Let your child touch each star once as they count." }  # at most 240 characters, at the foot of the page
+
+[[problem]]
+id = "duck"
+chapter = "parade"
+answer = "3"
+check = 'return figure.pick.indexOf("big duck") + 1;'
+figure = { pick = ["big cat", "big dog", "big duck", "big frog"], mark = "circle" }
+story = { en = "The animals march in a parade. The cat is first." }
+text = { en = "Circle the duck. Is it first, second or third?" }
+```
+
+Where every chapter lists its benchmarks, together they cover all of the pack's. The cover's picture is either a `figure` (such as a `scene` of the pack's own things) or a local illustration `image = "assets/cover.png"` (PNG, JPEG or WebP, `<= 1.5 MB`, inlined by `build_page.py`, with optional `outline = "assets/cover-outline.png"` for the black-and-white colouring edition and optional `alt`). Any page of a book—or any `[[chapter]]` when `chapter_pages = true`—may also carry an optional storybook scene `art` (`image`, optional `outline`, optional `alt`) to accompany compact math diagrams like a number line, tracing row or number path (keep decorative story art free of conflicting countable groups; the finished answers grid shows only the math `figure`). Custom `[things.NAME]` stamps with `image` and `outline` work the same way throughout the book—including theming built-in objects like `duck`, `cat`, `frog` or `apple`—printing `outline` on coloring pages, `image` on colored answers, and `image` everywhere when `in_colour = true`. The book's characters are its own: draw or generate original characters, and never use a character from a book, a film or a toy. `story` and `for_adult` are optional on each page. Print the Book tab at 100%: each page is a sheet of paper. A pack in a language beyond English and Spanish gives `belongsTo`, `contents` and `answers` in `[words.<code>]`, and `forAdult` where a page has a note.
+
+### Customizing layout (`[layout]`, CSS and `layout.js`)
+
+Any sheet may include a `[layout]` table with `orientation = "portrait" | "landscape"` (also settable via `build_page.py --orientation`) and an optional local stylesheet `css = "layout.css"` (`<= 64 KB`, self-contained with no `@import` or remote URLs; also settable via `build_page.py --css`).
+
+A book (`sheet = "book"`) also supports declarative layout options and a custom layout script in `[layout]`:
+- `style = "classic" | "storybook" | "playful" | "minimal"` (default `"classic"`).
+- `frame = "none" | "line" | "double" | "rounded" | "dashed"` (defaults to `"double"` in `"storybook"`, `"none"` otherwise).
+- `art_position = "auto" | "top" | "bottom" | "left" | "right"` (`"auto"` puts art on top in portrait and on the left in landscape).
+- `chapter_pages = true | false`: inserts a dedicated chapter opener page before each `[[chapter]]` (using optional `chapter.art`).
+- `answers_per_page = 4 | 6 | 9` (defaults to `9` in portrait, `6` in landscape).
+- `script = "layout.js"` (or `build_page.py --layout layout.js`): a local ES module exporting `export default function layout(book, kit)` for completely custom page designs while keeping every math figure, choice, text and answer kit-verified. `book` provides `title`, `subtitle`, `orientation`, `layout`, `cover`, `chapters`, `items` (each with `id`, `number`, `story`, `text`, `art`, `figure`, `fitFigure(maxWide, maxScale)`, `writeBox`, `choices`, `fitChoices(scale)`, `forAdult`, `answer`), and `words`. `kit` provides `esc`, `page(inner, extraClass, attrs)`, `cover()`, `inside()`, `chapterPage(chapter)`, `activity(item)`, and `answers(perPage)`. Return an HTML string or `{ pages | html, css, className }`.
 
 ## A drill sheet
 

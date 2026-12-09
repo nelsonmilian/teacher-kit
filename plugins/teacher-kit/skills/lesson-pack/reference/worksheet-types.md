@@ -19,6 +19,11 @@ drawing, or writing one numeral. `pack-format.md` describes it under "A sheet fo
 printing a sheet, not a kind of sheet, and this page cites no study for it. What the sheet is for is still one of
 the kinds below, and still the teacher's choice.
 
+The same pages can be printed as a book for a young child to work through at home with an adult: a cover, one
+activity to a page in chapters that tell one story, a line on each page for the adult, and the answers at the back,
+drawn in outline to color in. `pack-format.md` describes it under "A book for young children". It too is a way of
+printing, and this page cites no study for it.
+
 A sheet is not the only thing a pack makes. It can also hold an activity card for the adult who leads a hands-on
 activity, and pages to print for it: cards to cut out, a board, a spinner, a mat. For the youngest children those
 often come before any sheet. `from-a-standard.md` goes from what a standard asks a child to do to the tools that

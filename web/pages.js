@@ -27,6 +27,7 @@
       explanation: "A program checked the answer, not the explanation. Read the student's thinking.",
       varies: "Answers vary. For example", forExample: "for example", about: "about {}", accept: "accept {low} to {high}",
       forAdult: "For the adult", preK: "Pre-K content",
+      belongsTo: "This book belongs to", contents: "In this book", answers: "Answers",
       activity: "Activity card", goal: "What it practises", need: "You need", how: "What to do", ask: "Ask",
       watch: "Watch and listen for", easier: "To make it easier", harder: "To make it harder", minutes: "About {} minutes",
       materials: "To print", cutOut: "Cut along the dashed lines.", time: "Time: {} minutes", tries: "My scores", version: "Version {}",
@@ -48,6 +49,7 @@
       explanation: "Un programa revisó la respuesta, no la explicación. Lea el razonamiento del estudiante.",
       varies: "Las respuestas varían. Por ejemplo", forExample: "por ejemplo", about: "aproximadamente {}", accept: "se acepta de {low} a {high}",
       forAdult: "Para el adulto", preK: "Contenido de prekínder",
+      belongsTo: "Este libro es de", contents: "En este libro", answers: "Respuestas",
       activity: "Tarjeta de actividad", goal: "Lo que se practica", need: "Necesita", how: "Qué hacer", ask: "Pregunte",
       watch: "Observe y escuche", easier: "Para hacerlo más fácil", harder: "Para hacerlo más difícil", minutes: "Unos {} minutos",
       materials: "Para imprimir", cutOut: "Recorte por las líneas punteadas.", time: "Tiempo: {} minutos", tries: "Mis puntajes", version: "Versión {}",
@@ -112,6 +114,9 @@
   function examplesOf(pack) { return [].concat(pack.example || []).filter(function (example) { return example && typeof example === "object"; }); }
   // The headings of an activity card, and the words on a page to print: only a pack with one needs them.
   var FOR_ACTIVITY = ["activity", "goal", "need", "how", "ask", "watch", "easier", "harder", "minutes"], FOR_MATERIAL = ["materials", "cutOut"];
+  // The words only a book prints: the line on its cover for the child's name, the heading of its chapters, and the
+  // heading of the answers at its back.
+  var FOR_BOOK = ["belongsTo", "contents", "answers"];
   // Kindergarten has a name where the other grades have a number. A pack says "K", as Florida's codes do (MA.K);
   // the reference numbers it 0.
   function isKindergarten(grade) {
@@ -122,7 +127,12 @@
   function isPreK(grade) { return String(grade).trim().toUpperCase() === "PK"; }
   // A sheet for young children, who do not read yet: the pack says sheet = "young". Each activity is one direction
   // to read aloud and a large picture, and the child answers by doing: circling, drawing a line, writing one numeral.
-  function isYoung(pack) { return pack.sheet === "young"; }
+  function isYoung(pack) { return pack.sheet === "young" || pack.sheet === "book"; }
+  // A book for young children: the pack says sheet = "book". Its pages are a young sheet's activities, one to a page,
+  // after a cover, each a moment of the book's story, and its answers are at the back.
+  function isBook(pack) { return pack.sheet === "book"; }
+  // Whether a young sheet prints a line for the adult: at its foot, or, in a book, inside its cover or on a page.
+  function forAdult(pack) { return !!pack.for_adult || (isBook(pack) && (pack.problem || []).some(function (problem) { return !!problem.for_adult; })); }
   // A drill sheet: short facts the student already knows how to work out, done against the clock. The pack says
   // sheet = "drill", and minutes for the time it gives.
   function isDrill(pack) { return pack.sheet === "drill"; }
@@ -150,7 +160,8 @@
         if (FOR_ABOUT.indexOf(key) >= 0 && !about) { return; }
         if (key === "kindergarten" && !isKindergarten(pack.grade)) { return; }
         if (key === "preK" && !isPreK(pack.grade)) { return; }
-        if (key === "forAdult" && !(isYoung(pack) && pack.for_adult)) { return; }
+        if (key === "forAdult" && !(isYoung(pack) && forAdult(pack))) { return; }
+        if (FOR_BOOK.indexOf(key) >= 0 && !isBook(pack)) { return; }
         if (key === "standards" && !(pack.standard || []).length) { return; }
         if (key === "practices" && !(pack.practices || []).length) { return; }
         if ((key === "time" || key === "tries") && !isDrill(pack)) { return; }
@@ -185,8 +196,9 @@
     pack = Core.plainPack(pack);
     NOW = { numbers: pack.numbers || null, right: {}, language: languages[0], pack: pack, young: isYoung(pack) };
     languagesIn(pack).forEach(function (l) { if (runsRight(pack, l)) { NOW.right[l] = true; } });
-    // Numbers on a picture are written the way the first language of the sheet writes them.
-    Figures.own(pack.things, Core.marksIn(NOW.numbers, languages[0]), pack.in_colour === true);
+    // Numbers on a picture are written the way the first language of the sheet writes them. A book is printed to be
+    // coloured in: its things are drawn in outline, unless the pack is copied in colour.
+    Figures.own(pack.things, Core.marksIn(NOW.numbers, languages[0]), pack.in_colour === true, isBook(pack) && pack.in_colour !== true);
     return pack;
   }
   function languagesIn(pack) { return pack.langs && pack.langs.length ? pack.langs : ["en"]; }
@@ -374,6 +386,10 @@
     return '<span class="level"><span class="pips">' + pips + "</span>" + both(languages, function (l) { return themeWord(theme, pack, l, name); }) + "</span>";
   }
 
+  var DATA_IMAGE = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
+  var IMAGE_LIMIT = 2100000;   // ~1.5 MB raw image as base64
+  function dataImage(uri) { return typeof uri === "string" && uri.length > 0 && uri.length <= IMAGE_LIMIT && DATA_IMAGE.test(uri) ? uri : ""; }
+
   function masthead(pack, theme, languages, kind) {
     var kicker = both(languages, function (l) { return wordsFor(pack, l)[kind]; });
     if (pack.grade !== undefined) { kicker += " · " + both(languages, function (l) { return gradeName(l, pack.grade, wordsFor(pack, l)); }); }
@@ -381,9 +397,8 @@
     if (pack.version) { kicker += " · " + both(languages, function (l) { return esc(wordsFor(pack, l).version.replace("{}", pack.version)); }); }
     var titles = languages.map(function (l) { return (pack.title || {})[l] || "Teacher Kit"; });
     var second = titles.length > 1 ? '<p class="title-2" lang="' + languages[1] + '"' + dirOf(languages[1]) + ">" + rich(titles[1]) + "</p>" : "";
-    var banner = theme.banner && (kind === "worksheet" || kind === "activity") &&
-      /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(theme.banner) ?
-      '\n<div class="banner"><img src="' + theme.banner + '" alt=""></div>' : "";
+    var bannerUri = (kind === "worksheet" || kind === "activity") ? dataImage(theme.banner) : "";
+    var banner = bannerUri ? '\n<div class="banner"><img src="' + bannerUri + '" alt=""></div>' : "";
     return '<header class="masthead"><div class="titles"><p class="kicker">' + kicker + "</p>" +
       '<h1 lang="' + languages[0] + '"' + dirOf(languages[0]) + ">" + rich(titles[0]) + "</h1>" + second + "</div>" +
       '<div class="emblem">' + theme.emblem + "</div></header>\n" + theme.strip.replace(/>(\d+)</g, function (all, n) { return ">" + counted(n, languages[0]) + "<"; }) + banner;
@@ -670,12 +685,52 @@
         ".kit-sheet ol[lang=" + l + "], .kit-sheet [lang=" + l + "] ol { list-style-type: kit-digits-" + l + "; }";
     }).filter(Boolean).join("\n");
   }
-  function page(theme, languages, kind, body, young) {
+  function page(theme, languages, kind, body, young, css, extraStyle) {
     var digits = listDigits(languages);
-    return '<article class="kit-sheet ' + (young ? "young " : "") + "theme-" + theme.name + " langs-" + languages.length + '" data-kind="' + kind +
-      '"' + sheetDir(languages) + ' style="--languages: ' + languages.length + '">' + (digits ? "<style>" + digits + "</style>" : "") +
+    var style = [digits, extraStyle || ""].filter(Boolean).join("\n");
+    return '<article class="kit-sheet ' + (young ? "young " : "") + (css ? css + " " : "") + "theme-" + theme.name + " langs-" + languages.length + '" data-kind="' + kind +
+      '"' + sheetDir(languages) + ' style="--languages: ' + languages.length + '">' + (style ? "<style>" + style + "</style>" : "") +
       '<div class="sheet">' + body + "</div></article>";
   }
+  var BOOK_STYLES = { classic: true, storybook: true, playful: true, minimal: true };
+  var BOOK_FRAMES = { none: true, line: true, double: true, rounded: true, dashed: true };
+  var ART_POSITIONS = { auto: true, top: true, bottom: true, left: true, right: true };
+  var CSS_FORBIDDEN = /<\/\s*style|@import\b|javascript:|expression\s*\(|-moz-binding|behavior\s*:/i;
+  var CSS_URL = /url\(\s*(?:(['"])([\s\S]*?)\1|([^)\s]+))\s*\)/gi;
+  function safeCss(text) {
+    if (!text || typeof text !== "string") { return ""; }
+    if (text.length > 64000) { throw new Error("Custom CSS exceeds the 64 KB limit."); }
+    if (CSS_FORBIDDEN.test(text)) { throw new Error("Custom CSS contains a disallowed directive."); }
+    CSS_URL.lastIndex = 0;
+    var match;
+    while ((match = CSS_URL.exec(text)) !== null) {
+      var target = String(match[2] !== undefined ? match[2] : match[3] || "").trim();
+      if (target.charAt(0) !== "#" && !DATA_IMAGE.test(target)) {
+        throw new Error("Custom CSS url() may only reference inline data:image URIs.");
+      }
+    }
+    return text;
+  }
+  function layoutOf(pack) {
+    var raw = (pack && typeof pack.layout === "object" && pack.layout) || {};
+    var orientation = raw.orientation === "landscape" ? "landscape" : "portrait";
+    var style = BOOK_STYLES[raw.style] ? raw.style : "classic";
+    var frame = BOOK_FRAMES[raw.frame] ? raw.frame : (style === "storybook" ? "double" : "none");
+    var pos = ART_POSITIONS[raw.art_position] ? raw.art_position : "auto";
+    var resolvedPos = pos === "auto" ? (orientation === "landscape" ? "left" : "top") : pos;
+    var perPage = raw.answers_per_page === 4 || raw.answers_per_page === 6 || raw.answers_per_page === 9 ?
+      raw.answers_per_page : (orientation === "landscape" ? 6 : 9);
+    return {
+      orientation: orientation,
+      style: style,
+      frame: frame,
+      art_position: resolvedPos,
+      chapter_pages: raw.chapter_pages === true,
+      answers_per_page: perPage,
+      css_text: typeof raw.css_text === "string" ? raw.css_text : ""
+    };
+  }
+  function orientClass(pack) { return layoutOf(pack).orientation === "landscape" ? "landscape" : ""; }
 
   // A drawing at another size: a young child's picture is drawn large, and the sheet never lets it run past its edge.
   // A ruler printed at its true size stays that size.
@@ -716,7 +771,222 @@
       return "<b>" + esc(wordsFor(pack, l).forAdult) + ":</b> " + rich(pack.for_adult[l] || "");
     }, "p", "for-adult") : "";
     return page(theme, languages, "worksheet", masthead(pack, theme, languages, "worksheet") + who +
-      '<ol class="problems">\n' + items + "\n</ol>" + adult + footer(pack, theme, languages), true);
+      '<ol class="problems">\n' + items + "\n</ol>" + adult + footer(pack, theme, languages), true, orientClass(pack));
+  }
+
+  // A book for young children, each of its pages a sheet of paper of its own. A cover, with the book's picture and a
+  // line for the child's name; a page for the adult, with what the book is for and the page each chapter starts on;
+  // then one activity to a page, each a moment of the book's story, with a line of the story to read first, the
+  // direction, the picture drawn as large as the page lets it be, and a line for the adult at its foot; and last the
+  // answers, each page shown finished as the key shows it. Its things are drawn in outline, to be coloured in.
+  var BOOK_WIDE = 7.5, BOOK_WIDE_LANDSCAPE = 9.8, BOOK_MOST = 7, BOOK_CHOICES = 2.0;
+  // A picture drawn as large as a page of the book lets it be, and never more than so many times its own size: a
+  // small picture made huge only makes its lines thick. The page's height stops it too: see the styles.
+  function fitted(drawn, wide, most) {
+    if (!drawn || !drawn.html) { return ""; }
+    if (/^<svg class="figure [^"]*\blife\b/.test(drawn.html)) { return drawn.html; }
+    return drawn.html.replace(/ width="([\d.]+)in"/, function (all, inches) {
+      return ' width="' + Math.round(Math.min(wide, inches * most) * 1000) / 1000 + 'in"';
+    });
+  }
+  function figureWidth(drawn) {
+    var m = drawn && drawn.html ? / width="([\d.]+)in"/.exec(drawn.html) : null;
+    return m ? Number(m[1]) : 0;
+  }
+  function bookImage(spec, pack, languages, css) {
+    if (!spec || !spec.image) { return ""; }
+    var uri = dataImage((pack.in_colour !== true && spec.outline) ? spec.outline : spec.image);
+    if (!uri) { return ""; }
+    var alt = spec.alt === undefined ? "" : typeof spec.alt === "string" ? spec.alt :
+      languages.map(function (l) { return spec.alt[l]; }).filter(Boolean).join(" / ");
+    return '<img class="' + css + '" src="' + uri + '" alt="' + esc(alt) + '">';
+  }
+  function book(pack, languages, theme, kept, options) {
+    var cfg = layoutOf(pack), isLandscape = cfg.orientation === "landscape";
+    var wide = isLandscape ? BOOK_WIDE_LANDSCAPE : BOOK_WIDE;
+    var chapters = pack.chapter || [], problems = pack.problem;
+    function words(key) { return both(languages, function (l) { return esc(wordsFor(pack, l)[key]); }); }
+    function line(table, css, tag) { return inEach(languages, function (l) { return rich((table || {})[l] || ""); }, tag || "p", "", css); }
+    function startsOn(chapter) { for (var i = 0; i < problems.length; i++) { if (problems[i].chapter === chapter.id) { return i + 1; } } return 0; }
+    var chapterModels = chapters.map(function (chapter, idx) {
+      return {
+        id: chapter.id,
+        index: idx,
+        number: counted(idx + 1),
+        title: languages.map(function (l) { return rich(chapter.title[l] || ""); }).join(" / "),
+        benchmarks: (chapter.benchmarks || []).slice(),
+        startsOn: startsOn(chapter),
+        art: bookImage(chapter.art, pack, languages, "chapter-art-image")
+      };
+    });
+    function chapterById(id) {
+      for (var i = 0; i < chapterModels.length; i++) { if (chapterModels[i].id === id) { return chapterModels[i]; } }
+      return null;
+    }
+    var cover = pack.cover || {}, coverDrawn = cover.figure ? picture(cover.figure, languages) : null;
+    var coverImg = bookImage(cover, pack, languages, "cover-image");
+    var coverSvg = coverDrawn ? fitted(coverDrawn, wide, 5) : "";
+    var coverArt = coverImg || coverSvg || '<div class="emblem">' + theme.emblem + "</div>";
+    var coverTitles = languages.map(function (l) {
+      return '<h1 lang="' + l + '"' + dirOf(l) + ">" + rich((pack.title || {})[l] || "") + "</h1>";
+    }).join("");
+    var coverSub = cover.subtitle ? line(cover.subtitle, "subtitle") : "";
+    var items = problems.map(function (problem, index) {
+      var chapter = chapterById(problem.chapter);
+      var opens = !!(chapter && (index === 0 || problems[index - 1].chapter !== problem.chapter));
+      var drawn = picture(problem.figure, languages, undefined, { given: problem.given }, answersOf(problem));
+      var sceneArt = bookImage(problem.art, pack, languages, "page-art-image");
+      var unit = problem.unit ? both(languages, function (l) { return unitOf(problem, l); }) : "";
+      var write = problem.open || problem.choices || answeredOn(problem) || Figures.writtenOn(problem.figure) ? "" :
+        '<div class="write"><span class="box"></span>' + (unit ? '<span class="unit">' + unit + "</span>" : "") + "</div>";
+      var keyDrawn = picture(problem.key_figure || problem.figure, languages, problem.open ? undefined : answerOn(problem, languages),
+        { given: problem.given, kept: (kept || {})[problem.id] });
+      var keyChoices = choices(problem, languages, 1, true);
+      var ansText = problem.open ? (problem.look_for ? inEach(languages, function (l) { return rich(problem.look_for[l][0]); }, "p", "", "look") : "") :
+        shownOnPicture(problem) || problem.choices ? "" : inEach(languages, function (l) { return esc(wordsFor(pack, l).answer) + ": " + answerHtml(problem, l); }, "p", "", "answer");
+      var sideWide = sceneArt && (cfg.art_position === "left" || cfg.art_position === "right") ? wide * 0.52 : wide;
+      return {
+        id: problem.id,
+        index: index,
+        number: counted(index + 1),
+        chapter: chapter,
+        opensChapter: opens,
+        open: !!problem.open,
+        story: problem.story ? line(problem.story, "story") : "",
+        text: inEach(languages, function (l) { return writer(problem).rich(problem.text[l]); }, "p", "", "say"),
+        forAdult: problem.for_adult ? inEach(languages, function (l) {
+          return "<b>" + esc(wordsFor(pack, l).forAdult) + ":</b> " + rich(problem.for_adult[l] || "");
+        }, "p", "for-adult") : "",
+        benchmarks: chapter ? chapter.benchmarks : [],
+        art: sceneArt,
+        figure: drawn ? drawn.html : "",
+        figureWidth: figureWidth(drawn),
+        fitFigure: function (maxWide, maxScale) { return drawn ? fitted(drawn, maxWide || sideWide, maxScale || BOOK_MOST) : ""; },
+        writeBox: write,
+        choices: choices(problem, languages, BOOK_CHOICES),
+        fitChoices: function (scale) { return choices(problem, languages, scale || BOOK_CHOICES); },
+        answer: {
+          figure: keyDrawn ? keyDrawn.html : "",
+          choices: keyChoices,
+          text: ansText,
+          isShownOnPicture: shownOnPicture(problem)
+        }
+      };
+    });
+    var wordMap = {};
+    ["belongsTo", "contents", "answers", "forAdult", "answer", "benchmarks"].forEach(function (k) { wordMap[k] = words(k); });
+    var kit = {
+      esc: esc,
+      page: function (inner, extraClass, attrs) {
+        var cls = "page" + (extraClass ? " " + String(extraClass).trim() : "");
+        var extra = attrs && attrs.problemId ? ' data-problem="' + esc(attrs.problemId) + '"' : "";
+        return '<section class="' + esc(cls) + '"' + extra + ">" + inner + "</section>";
+      },
+      cover: function () {
+        return '<section class="page cover">' +
+          '<div class="cover-titles">' + coverTitles + coverSub + "</div>" +
+          '<div class="cover-art">' + coverArt + "</div>" +
+          '<div class="belongs">' + words("belongsTo") + '<span class="line"></span></div>' +
+          '<p class="cover-foot">' + both(languages, function (l) { return gradeName(l, pack.grade, wordsFor(pack, l)); }) + " · Teacher Kit · " +
+          both(languages, function (l) { return themeWord(theme, pack, l, "theme"); }) + "</p></section>";
+      },
+      inside: function () {
+        if (!pack.for_adult && !chapterModels.length) { return ""; }
+        return '<section class="page inside">' +
+          (pack.for_adult ? '<section class="focus">' + inEach(languages, function (l) {
+            return '<span class="label">' + esc(wordsFor(pack, l).forAdult) + "</span><br>" + rich(pack.for_adult[l] || "");
+          }) + "</section>" : "") +
+          (chapterModels.length ? "<h2>" + words("contents") + '</h2><ol class="contents">' + chapterModels.map(function (chapter) {
+            return '<li><span class="chapter-name">' + chapter.title + '</span><span class="leader"></span><span class="at">' + counted(chapter.startsOn) + "</span></li>";
+          }).join("") + "</ol>" : "") +
+          ((pack.benchmarks || []).length ? '<p class="small">' + words("benchmarks") + ": " + esc(pack.benchmarks.join(", ")) + "</p>" : "") +
+          "</section>";
+      },
+      chapterPage: function (chapter) {
+        if (!chapter) { return ""; }
+        return '<section class="page chapter-opener" data-chapter="' + esc(chapter.id) + '">' +
+          '<span class="chapter-badge">' + chapter.number + "</span>" +
+          '<h2 class="chapter-opener-title">' + chapter.title + "</h2>" +
+          (chapter.art ? '<div class="chapter-art">' + chapter.art + "</div>" : '<div class="chapter-rule"></div>') +
+          (chapter.benchmarks.length ? '<p class="codes">' + esc(chapter.benchmarks.join(" · ")) + "</p>" : "") +
+          "</section>";
+      },
+      activity: function (item) {
+        var pos = item.art ? " with-art art-" + cfg.art_position : "";
+        var named = item.chapter ? item.chapter.title : "";
+        var showChapterHeading = item.opensChapter && !cfg.chapter_pages;
+        var fig = item.fitFigure();
+        var work = (fig || item.writeBox ? '<div class="act">' + fig + item.writeBox + "</div>" : "") +
+          item.choices + (item.open && !fig ? '<div class="draw"></div>' : "");
+        return '<section class="page activity' + pos + '" data-problem="' + esc(item.id) + '">' +
+          '<header class="page-head"><span class="chapter-name">' + (showChapterHeading ? "" : named) + '</span><span class="page-number">' + item.number + "</span></header>" +
+          (showChapterHeading ? '<h2 class="chapter">' + named + "</h2>" : "") +
+          item.story + item.text +
+          '<div class="page-body">' +
+            (item.art ? '<div class="page-art">' + item.art + "</div>" : "") +
+            '<div class="page-work">' + work + "</div>" +
+          "</div>" +
+          '<footer class="page-foot">' + item.forAdult + (item.benchmarks.length ? '<p class="codes">' + esc(item.benchmarks.join(" · ")) + "</p>" : "") + "</footer></section>";
+      },
+      answers: function (perPage) {
+        var per = perPage === 4 || perPage === 6 || perPage === 9 ? perPage : cfg.answers_per_page;
+        var cols = per === 4 ? 2 : (per === 6 && !isLandscape ? 2 : 3);
+        var rows = Math.ceil(per / cols);
+        var cells = items.map(function (item) {
+          return '<li><span class="num">' + item.number + '</span><div class="finished">' + item.answer.figure +
+            item.answer.choices + "</div>" + item.answer.text + "</li>";
+        });
+        var sheets = [];
+        for (var at = 0; at < cells.length; at += per) {
+          sheets.push('<section class="page answers">' + (at ? "" : "<h2>" + words("answers") + "</h2>") +
+            '<ol class="answer-grid" style="--ans-cols: ' + cols + "; --ans-rows: " + rows + '">' +
+            cells.slice(at, at + per).join("") + "</ol></section>");
+        }
+        return sheets.join("");
+      }
+    };
+    var bookClasses = ["book", "style-" + cfg.style, "frame-" + cfg.frame].concat(isLandscape ? ["landscape"] : []);
+    if (options && typeof options.layout === "function") {
+      var model = {
+        title: coverTitles,
+        subtitle: coverSub,
+        forAdult: pack.for_adult ? inEach(languages, function (l) { return rich(pack.for_adult[l] || ""); }) : "",
+        grade: both(languages, function (l) { return gradeName(l, pack.grade, wordsFor(pack, l)); }),
+        theme: theme,
+        paper: pack.paper || "",
+        orientation: cfg.orientation,
+        layout: cfg,
+        languages: languages.slice(),
+        benchmarks: (pack.benchmarks || []).slice(),
+        cover: { html: coverArt, image: coverImg, figure: coverSvg, subtitle: coverSub },
+        chapters: chapterModels,
+        items: items,
+        words: wordMap
+      };
+      var custom = options.layout(model, kit), htmlOut = "", cssOut = "", extraCls = "";
+      if (typeof custom === "string") { htmlOut = custom; }
+      else if (custom && typeof custom === "object") {
+        htmlOut = Array.isArray(custom.pages) ? custom.pages.filter(Boolean).join("") : typeof custom.html === "string" ? custom.html : "";
+        if (custom.css) { cssOut = safeCss(String(custom.css)); }
+        if (typeof custom.className === "string") {
+          extraCls = custom.className.split(/\s+/).filter(function (c) { return /^[A-Za-z][A-Za-z0-9_-]{0,39}$/.test(c); }).join(" ");
+        }
+      }
+      if (!htmlOut || !htmlOut.trim()) {
+        throw new Error("layout.js must return an HTML string, { html }, or { pages }.");
+      }
+      if (extraCls) { bookClasses.push(extraCls); }
+      return page(theme, languages, "worksheet", htmlOut, true, bookClasses.join(" "), cssOut);
+    }
+    var pages = [kit.cover()];
+    var inside = kit.inside();
+    if (inside) { pages.push(inside); }
+    items.forEach(function (item) {
+      if (cfg.chapter_pages && item.opensChapter && item.chapter) { pages.push(kit.chapterPage(item.chapter)); }
+      pages.push(kit.activity(item));
+    });
+    pages.push(kit.answers(cfg.answers_per_page));
+    return page(theme, languages, "worksheet", pages.join("\n"), true, bookClasses.join(" "));
   }
 
   // A drill sheet: the facts in columns, each with a line for its answer, the time they are done in, and a chart to
@@ -742,7 +1012,7 @@
     var chart = '<section class="tries"><p class="label">' + both(languages, function (l) { return esc(wordsFor(pack, l).tries); }) +
       "</p><table><tr>" + tries + "</tr><tr>" + boxes + "</tr></table></section>";
     return page(theme, languages, "worksheet", masthead(pack, theme, languages, "worksheet") + who + time +
-      '<ol class="drill" style="--across: ' + (longest <= 14 ? 4 : longest <= 28 ? 3 : 2) + '">' + items + "</ol>" + chart + footer(pack, theme, languages));
+      '<ol class="drill" style="--across: ' + (longest <= 14 ? 4 : longest <= 28 ? 3 : 2) + '">' + items + "</ol>" + chart + footer(pack, theme, languages), false, orientClass(pack));
   }
 
   // Things to do with the hands, which an adult leads: one card each, for that adult. No program checks a card.
@@ -799,10 +1069,11 @@
 
   // kept: what each problem's check kept, by id, from the checks: a worked example and a solution shown on the
   // sheet print those values in their steps.
-  function worksheet(pack, lang, kept) {
+  function worksheet(pack, lang, kept, options) {
     var languages = languagesOf(pack, lang), theme = themeOf(pack);
     requireWords(pack, languages);
     pack = begin(pack, languages);   // the things this pack draws itself, and no other pack's, among the rest
+    if (isBook(pack)) { return book(pack, languages, theme, kept, options); }
     if (isYoung(pack)) { return youngSheet(pack, languages, theme); }
     if (isDrill(pack)) { return drillSheet(pack, languages, theme); }
     var count = pack.problem.length;
@@ -836,7 +1107,7 @@
           beside(drawn, '<div class="work" style="--space: ' + (problem.open ? OPEN_SPACE : SPACE[problem.level]) + 'in"></div>')) + answerPlace(pack, problem, languages) + "</div></li>";
     }).join("\n");
     return page(theme, languages, "worksheet", masthead(pack, theme, languages, "worksheet") + who + directions + workedExamples(pack, languages, kept) +
-      '<ol class="problems">\n' + items + "\n</ol>" + footer(pack, theme, languages));
+      '<ol class="problems">\n' + items + "\n</ol>" + footer(pack, theme, languages), false, orientClass(pack));
   }
 
   // A proof in two columns, a statement and its reason on each line. show says what the worksheet prints for the
@@ -989,16 +1260,26 @@
     }
     parts.push(inEach(languages, function (l) { return esc(wordsFor(pack, l).confirmed); }, "p", "small note"));
     parts.push(footer(pack, theme, languages));
-    return page(theme, languages, "key", parts.join("\n"), young);
+    return page(theme, languages, "key", parts.join("\n"), young, orientClass(pack));
   }
 
   // Styles for the sheets. Everything is scoped to .kit-sheet so it cannot touch the rest of the page.
   // paper: "letter" or "a4" where the pack names one. Otherwise a sheet prints on the printer's own paper, letter or
   // A4, and flows to fit it: its pictures shrink to the width there is.
-  function sheetCss(theme, paper) {
+  // layout: optional [layout] settings (orientation, style, frame, css_text).
+  function sheetCss(theme, paper, layout) {
     var vars = Themes.cssVariables(theme).replace(":root", ".kit-sheet");
+    var cfg = layoutOf({ layout: layout }), isLandscape = cfg.orientation === "landscape";
+    var pageSize = paper === "a4" ? ("A4" + (isLandscape ? " landscape" : "")) :
+      paper === "letter" ? ("letter" + (isLandscape ? " landscape" : "")) :
+      isLandscape ? "landscape" : "";
+    var bookW = paper === "a4" ? (isLandscape ? "11.69in" : "8.27in") : (isLandscape ? "11in" : "8.5in");
+    var bookH = paper === "a4" ? (isLandscape ? "8.27in" : "11.69in") : (isLandscape ? "8.5in" : "11in");
+    var printH = paper === "a4" ? (isLandscape ? "7.37in" : "10.79in") : (isLandscape ? "7.6in" : "10.1in");
+    var sheetWide = isLandscape ? (paper === "a4" ? "11.69in" : "11in") : "8.5in";
+    var customCss = cfg.css_text ? safeCss(cfg.css_text) : "";
     return vars + "\n" + [
-      "@page { " + (paper === "a4" ? "size: A4; " : paper === "letter" ? "size: letter; " : "") + "margin: .45in .5in; }",
+      "@page { " + (pageSize ? "size: " + pageSize + "; " : "") + "margin: .45in .5in; }",
       ".kit-sheet { -webkit-print-color-adjust: exact; print-color-adjust: exact; background: var(--desk); color: var(--ink);",
       "  font: 11.5pt/1.5 var(--body); padding: .3in 0; }",
       ".kit-sheet * { box-sizing: border-box; }",
@@ -1006,7 +1287,7 @@
       ".kit-sheet [dir=rtl] .tex, .kit-sheet[dir=rtl] .tex, .kit-sheet[dir=rtl] svg, .kit-sheet [dir=rtl] svg { direction: ltr; unicode-bidi: isolate; }",
       ".kit-sheet[dir=rtl] [lang]:not([dir]) { direction: ltr; }",
       ".kit-sheet h1, .kit-sheet h2, .kit-sheet p { margin: 0; }",
-      ".kit-sheet .sheet { max-width: 8.5in; margin: 0 auto; background: #FFFFFF; padding: .55in .6in .45in; border-radius: 4px;",
+      ".kit-sheet .sheet { max-width: " + sheetWide + "; margin: 0 auto; background: #FFFFFF; padding: .55in .6in .45in; border-radius: 4px;",
       "  box-shadow: 0 1px 2px rgba(20,30,40,.08), 0 14px 36px rgba(20,30,40,.12); }",
       ".kit-sheet .masthead { display: flex; align-items: center; justify-content: space-between; gap: .25in; }",
       ".kit-sheet .titles { display: flex; flex-direction: column; gap: .05in; min-width: 0; }",
@@ -1163,6 +1444,114 @@
       ".kit-sheet.young .for-adult { margin-top: .12in; padding-top: .1in; border-top: 1px solid var(--grid-strong); font-size: 9.5pt; color: var(--muted); }",
       ".kit-sheet.young .for-adult b { color: var(--ink); font-weight: 600; }",
       '.kit-sheet.young[data-kind="key"] .choices { justify-content: flex-start; }',
+      // A book: every page a sheet of paper, the size of the page inside the margins when printed, and on screen a
+      // sheet of its own. Its picture takes whatever room the page has left, and its lines are thick, to colour inside.
+      ".kit-sheet.book .sheet { max-width: none; background: none; padding: 0; box-shadow: none; border-radius: 0;",
+      "  display: flex; flex-direction: column; align-items: center; gap: .3in; }",
+      ".kit-sheet.book .page { position: relative; width: " + bookW + "; max-width: 100%; height: " + bookH + ";",
+      "  padding: .45in .5in; background: #FFFFFF; border-radius: 4px; display: flex; flex-direction: column; gap: .14in; overflow: hidden;",
+      "  box-shadow: 0 1px 2px rgba(20,30,40,.08), 0 14px 36px rgba(20,30,40,.12); break-after: page; break-inside: avoid; }",
+      ".kit-sheet.book .page:last-child { break-after: auto; }",
+      ".kit-sheet.book .figure .thing path, .kit-sheet.book .figure .thing circle, .kit-sheet.book .figure .thing ellipse { stroke-width: 1.9; }",
+      ".kit-sheet.book .figure .thing .s { stroke-width: 1.6; }",
+      ".kit-sheet.book .figure .thing .thin { stroke-width: 1.1; }",
+      ".kit-sheet.book .cover { justify-content: space-between; align-items: stretch; text-align: center; padding-top: .5in; }",
+      ".kit-sheet.book .cover h1 { font-size: 44pt; line-height: 1.05; }",
+      ".kit-sheet.book.landscape .cover h1 { font-size: 38pt; }",
+      ".kit-sheet.book .cover .subtitle { font: 600 16pt/1.35 var(--body); color: var(--muted); margin-top: .1in; }",
+      ".kit-sheet.book .cover-art { flex: 1 1 0; min-height: 0; display: flex; align-items: center; justify-content: center; padding: .1in 0; }",
+      ".kit-sheet.book .cover-art > svg, .kit-sheet.book .act > svg { height: auto; max-height: 100%; max-width: 100%; min-width: 0; min-height: 0; }",
+      ".kit-sheet.book .cover-art > img, .kit-sheet.book .page-art > img, .kit-sheet.book .chapter-art > img { display: block; max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; }",
+      ".kit-sheet.book .cover-art .emblem { width: 3.4in; }",
+      ".kit-sheet.book .belongs { display: flex; align-items: flex-end; gap: .12in; font: 600 15pt/1.2 var(--body); text-align: start; }",
+      ".kit-sheet.book .belongs .line { flex: 1; height: .5in; border-bottom: 2px solid var(--ink); }",
+      ".kit-sheet.book .cover-foot { font-size: 9pt; color: var(--muted); }",
+      ".kit-sheet.book .inside h2, .kit-sheet.book .answers h2 { font: var(--display-weight) 22pt/1.2 var(--display); color: var(--accent); margin: .12in 0 0; }",
+      ".kit-sheet.book .contents { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .15in; font-size: 13.5pt; }",
+      ".kit-sheet.book.landscape .contents { gap: .08in; font-size: 12pt; column-count: 2; column-gap: .5in; }",
+      ".kit-sheet.book .contents li { display: flex; align-items: baseline; gap: .1in; break-inside: avoid; }",
+      ".kit-sheet.book .contents .leader { flex: 1; border-bottom: 1.5px dotted var(--grid-strong); }",
+      ".kit-sheet.book .contents .at { font-weight: 600; }",
+      ".kit-sheet.book .chapter-opener { align-items: center; justify-content: center; text-align: center; gap: .26in; }",
+      ".kit-sheet.book .chapter-badge { width: .78in; height: .78in; display: grid; place-items: center; border-radius: 50%;",
+      "  background: var(--tint); border: 2.5px solid var(--accent); color: var(--accent); font: var(--display-weight) 28pt/1 var(--display); }",
+      ".kit-sheet.book .chapter-opener-title { font: var(--display-weight) 38pt/1.12 var(--display); letter-spacing: var(--display-tracking); color: var(--accent); max-width: 90%; text-wrap: balance; }",
+      ".kit-sheet.book .chapter-rule { width: 2.2in; height: 4px; border-radius: 999px; background: var(--accent); opacity: .35; }",
+      ".kit-sheet.book .chapter-art { flex: 0 1 4.2in; min-height: 0; display: flex; align-items: center; justify-content: center; max-width: 85%; }",
+      ".kit-sheet.book .chapter-opener .codes { font-size: 9pt; color: var(--muted); }",
+      ".kit-sheet.book .page-head { display: flex; justify-content: space-between; align-items: center; min-height: .3in;",
+      "  font: 600 10.5pt/1.2 var(--body); color: var(--muted); }",
+      ".kit-sheet.book .page-number { width: .44in; height: .44in; display: grid; place-items: center; border: 2px solid var(--accent);",
+      "  border-radius: 50%; color: var(--accent); font: var(--display-weight) 14.5pt/1 var(--display); }",
+      ".kit-sheet.book h2.chapter { font: var(--display-weight) 26pt/1.15 var(--display); letter-spacing: var(--display-tracking); color: var(--accent); margin-top: -.32in; }",
+      ".kit-sheet.book .story { font: 500 14.5pt/1.4 var(--body); color: var(--ink); background: var(--tint); border-radius: 10px; padding: .1in .16in; }",
+      ".kit-sheet.book .say { font: 600 22pt/1.25 var(--body); }",
+      ".kit-sheet.book.landscape .say { font-size: 20pt; }",
+      ".kit-sheet.book .page-body { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: .16in; }",
+      ".kit-sheet.book .art-bottom .page-body { flex-direction: column-reverse; }",
+      ".kit-sheet.book .art-left .page-body { flex-direction: row; align-items: stretch; gap: .32in; }",
+      ".kit-sheet.book .art-right .page-body { flex-direction: row-reverse; align-items: stretch; gap: .32in; }",
+      ".kit-sheet.book .page-art { flex: 1.15 1 0; min-height: 0; min-width: 0; display: flex; align-items: center; justify-content: center; padding: .04in 0; }",
+      ".kit-sheet.book .page-work { flex: 1 1 0; min-height: 0; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: .16in; }",
+      ".kit-sheet.book .art-top .page-work, .kit-sheet.book .art-bottom .page-work { flex: 0 1 auto; }",
+      ".kit-sheet.book .art-left .page-art, .kit-sheet.book .art-right .page-art { flex: 1 1 0; }",
+      ".kit-sheet.book .art-left .page-work, .kit-sheet.book .art-right .page-work { flex: 1.08 1 0; }",
+      ".kit-sheet.book .act { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .26in; }",
+      ".kit-sheet.book.landscape .page:not(.with-art) .act { flex-direction: row; gap: .42in; }",
+      ".kit-sheet.book .art-top .act, .kit-sheet.book .art-bottom .act { flex: 0 1 auto; gap: .2in; padding-top: .08in; }",
+      ".kit-sheet.book .art-top .act > svg, .kit-sheet.book .art-bottom .act > svg { max-height: 2.35in; width: auto; max-width: 100%; }",
+      ".kit-sheet.book.landscape .act > svg { max-height: 4.3in; width: auto; max-width: 100%; }",
+      ".kit-sheet.book.landscape .art-left .act > svg, .kit-sheet.book.landscape .art-right .act > svg { max-height: 3.1in; }",
+      ".kit-sheet.book .write .box { width: 1.35in; height: 1.35in; border-width: 3px; }",
+      ".kit-sheet.book.landscape .write .box { width: 1.15in; height: 1.15in; }",
+      ".kit-sheet.book .choices { padding: .04in 0 .08in; }",
+      ".kit-sheet.book .choices svg { max-height: 1.8in; width: auto; max-width: 100%; }",
+      ".kit-sheet.book.landscape .choices svg { max-height: 1.35in; }",
+      ".kit-sheet.book .draw { flex: 1 1 0; height: auto; min-height: 2in; }",
+      ".kit-sheet.book .page-foot { margin-top: auto; display: flex; flex-direction: column; gap: .04in; padding-top: .08in; border-top: 1px solid var(--grid-strong); }",
+      ".kit-sheet.book .page-foot .for-adult { margin: 0; padding: 0; border: 0; }",
+      ".kit-sheet.book .page-foot .codes { font-size: 8pt; color: var(--muted); }",
+      ".kit-sheet.book .answer-grid { list-style: none; margin: 0; padding: 0; flex: 1 1 0; min-height: 0; display: grid;",
+      "  grid-template-columns: repeat(var(--ans-cols, 3), minmax(0, 1fr)); grid-template-rows: repeat(var(--ans-rows, 3), minmax(0, 1fr)); gap: .14in; }",
+      ".kit-sheet.book .answer-grid li { position: relative; display: flex; flex-direction: column; gap: .05in; min-height: 0; padding: .08in;",
+      "  border: 1.5px solid var(--grid-strong); border-radius: 10px; font-size: 9.5pt; }",
+      ".kit-sheet.book .answer-grid .num { position: absolute; top: .06in; left: .06in; width: .3in; height: .3in; font-size: 10.5pt; }",
+      ".kit-sheet.book .answer-grid .finished { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .04in; }",
+      ".kit-sheet.book .answer-grid .finished > svg { width: 100%; height: auto; max-height: 100%; min-height: 0; }",
+      ".kit-sheet.book .answer-grid .choices svg { max-height: .5in; width: auto; }",
+      ".kit-sheet.book .answer-grid .answer { font-size: 11pt; }",
+      ".kit-sheet.book .answer-grid .look { color: var(--muted); }",
+      // Built-in book design styles: storybook, playful, minimal (classic is the base above).
+      ".kit-sheet.book.style-storybook .cover-titles { padding-bottom: .12in; border-bottom: 2px solid color-mix(in srgb, var(--accent) 26%, transparent); }",
+      ".kit-sheet.book.style-storybook h2.chapter { text-align: center; margin-top: -.24in; padding-bottom: .06in; border-bottom: 1.5px solid color-mix(in srgb, var(--accent) 24%, transparent); }",
+      ".kit-sheet.book.style-storybook .story { text-align: center; font-style: italic; border: 1px solid color-mix(in srgb, var(--accent) 18%, transparent); }",
+      ".kit-sheet.book.style-storybook .say { text-align: center; }",
+      ".kit-sheet.book.style-storybook .page-number { background: var(--tint); }",
+      ".kit-sheet.book.style-playful .page-head { background: var(--tint); padding: .06in .12in; border-radius: 12px; color: var(--accent); }",
+      ".kit-sheet.book.style-playful .page-number { background: var(--accent); color: #FFFFFF; border: 0; }",
+      ".kit-sheet.book.style-playful h2.chapter { margin-top: .02in; }",
+      ".kit-sheet.book.style-playful .page-body { border: 2px solid var(--grid-strong); border-radius: 16px; padding: .14in; }",
+      ".kit-sheet.book.style-playful .write .box { border-radius: 16px; border-color: var(--accent); }",
+      ".kit-sheet.book.style-minimal .story { background: transparent; padding: 0; border-radius: 0; color: var(--muted); }",
+      ".kit-sheet.book.style-minimal .page-number { border: 1.5px solid var(--grid-strong); color: var(--muted); }",
+      // Decorative page frames around the printable page area.
+      ".kit-sheet.book:not(.frame-none) .page:not(.answers) { padding: .52in .56in; }",
+      '.kit-sheet.book:not(.frame-none) .page:not(.answers)::after { content: ""; position: absolute; inset: .28in .32in; pointer-events: none; }',
+      ".kit-sheet.book.frame-line .page:not(.answers)::after { border: 2px solid color-mix(in srgb, var(--accent) 55%, transparent); }",
+      ".kit-sheet.book.frame-double .page:not(.answers)::after { border: 4px double color-mix(in srgb, var(--accent) 55%, transparent); border-radius: 8px; }",
+      ".kit-sheet.book.frame-rounded .page:not(.answers)::after { border: 2.5px solid color-mix(in srgb, var(--accent) 50%, transparent); border-radius: 18px; }",
+      ".kit-sheet.book.frame-dashed .page:not(.answers)::after { border: 2.5px dashed color-mix(in srgb, var(--accent) 50%, transparent); border-radius: 16px; }",
+      "@media screen and (max-width: 720px) {",
+      "  .kit-sheet.book .page { height: auto; min-height: 9in; padding: .3in .22in; }",
+      "  .kit-sheet.book .art-left .page-body, .kit-sheet.book .art-right .page-body { flex-direction: column; }",
+      "  .kit-sheet.book:not(.frame-none) .page:not(.answers)::after { inset: .12in; }",
+      "}",
+      "@media print {",
+      "  .kit-sheet.book .sheet { display: block; }",
+      "  .kit-sheet.book .page { width: auto; height: " + printH + "; padding: 0; border-radius: 0; box-shadow: none; }",
+      "  .kit-sheet.book:not(.frame-none) .page:not(.answers) { padding: .2in .24in; }",
+      "  .kit-sheet.book:not(.frame-none) .page:not(.answers)::after { inset: 0; }",
+      "}",
       "@media screen and (max-width: 720px) {",
       "  .kit-sheet.young .act { flex-direction: column; align-items: flex-start; }",
       "  .kit-sheet.young .say { font-size: 16pt; }",
@@ -1191,8 +1580,9 @@
       "  .kit-sheet { background: #FFFFFF; padding: 0; }",
       "  .kit-sheet .sheet { margin: 0; padding: 0; max-width: none; border-radius: 0; box-shadow: none; }",
       "}",
-      theme.css
-    ].join("\n");
+      theme.css,
+      customCss
+    ].filter(Boolean).join("\n");
   }
 
   // Typeset every math span inside a container. `render` is KitTypeset's MathJax (LaTeX in, an SVG out).

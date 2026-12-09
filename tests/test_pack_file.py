@@ -279,7 +279,8 @@ def test_python_and_the_page_agree_on_the_words_a_sheet_prints():
                                              pack_file.WORDS_PRE_K + pack_file.WORDS_YOUNG + pack_file.WORDS_STANDARD + pack_file.WORDS_PRACTICES +
                                              pack_file.WORDS_ACTIVITY + pack_file.WORDS_MATERIAL +
                                              tuple(word for word in pack_file.WORDS_EXPLAIN if word not in pack_file.WORDS_OPEN) +
-                                             pack_file.WORDS_VARIES + pack_file.WORDS_ABOUT + pack_file.WORDS_PROOF + pack_file.WORDS_DRILL + pack_file.WORDS_VERSION)
+                                             pack_file.WORDS_VARIES + pack_file.WORDS_ABOUT + pack_file.WORDS_PROOF + pack_file.WORDS_DRILL + pack_file.WORDS_VERSION +
+                                             pack_file.WORDS_BOOK)
 
 
 def test_a_teachers_theme_named_in_one_language_is_refused_for_a_two_language_pack(tmp_path):
@@ -1116,6 +1117,142 @@ def test_the_guides_young_sheet_loads_and_every_answer_in_it_is_confirmed(tmp_pa
         assert done.returncode == 0, done.stdout
 
 
+# ---------- a book for young children: a cover, chapters, a line of the story on each page ----------
+
+BOOK = '''
+grade = "K"
+sheet = "book"
+langs = ["en"]
+benchmarks = ["MA.K.NSO.1.1", "MA.K.GR.1.1"]
+
+[title]
+en = "Lila counts"
+
+[cover]
+figure = { scene = [{ thing = "house", at = [3, 2], size = 3 }], room = [6, 4] }
+subtitle = { en = "Count and draw" }
+
+[[chapter]]
+id = "count"
+title = { en = "Counting" }
+benchmarks = ["MA.K.NSO.1.1"]
+
+[[chapter]]
+id = "shapes"
+title = { en = "Shapes" }
+benchmarks = ["MA.K.GR.1.1"]
+
+[[problem]]
+id = "frogs"
+chapter = "count"
+answer = "4"
+check = "return figure.objects;"
+figure = { objects = 4, as = "frog" }
+choices = [3, 4, 5]
+story = { en = "Lila meets frogs by the pond." }
+text = { en = "Count the frogs. Circle the number." }
+for_adult = { en = "Counting to 4." }
+
+[[problem]]
+id = "circles"
+chapter = "shapes"
+answer = "1, 3"
+check = "return figure.pick.map(function (t, i) { return /circle/.test(t) ? i + 1 : 0; }).filter(Boolean).join(', ');"
+figure = { pick = ["circle", "square", "circle"] }
+text = { en = "Circle the circles." }
+'''
+
+
+def test_a_book_keeps_the_rules_of_a_young_sheet_and_adds_a_cover_and_chapters(tmp_path):
+    pack = pack_file.load(write(tmp_path, BOOK))
+    assert pack_file.is_book(pack) and pack_file.is_young(pack)
+    assert [chapter["id"] for chapter in pack["chapter"]] == ["count", "shapes"]
+    assert pack["problem"][0]["story"]["en"] == "Lila meets frogs by the pond."
+
+
+@pytest.mark.parametrize("old, new, message", [
+    ('subtitle = { en = "Count and draw" }', 'subtitle = { en = "Count and draw" }\ncolour = "red"', r"\[cover\]"),
+    ('figure = { scene = [{ thing = "house", at = [3, 2], size = 3 }], room = [6, 4] }', 'figure = { pie = 3 }', "The cover"),
+    ('subtitle = { en = "Count and draw" }', 'subtitle = { en = "' + "Count and draw. " * 16 + '" }', "at most 240 characters"),
+    ('id = "shapes"', 'id = "count"', "Chapter 2 needs an id of its own"),
+    ('title = { en = "Shapes" }', 'title = { en = "' + "Shapes and more shapes " * 3 + '" }', "at most 60 characters"),
+    ('title = { en = "Shapes" }', '', "Chapter shapes needs title in en"),
+    ('benchmarks = ["MA.K.GR.1.1"]\n\n[[problem]]', 'benchmarks = ["MA.K.GR.1.2"]\n\n[[problem]]', "which the pack's benchmarks do not list"),
+    ('benchmarks = ["MA.K.GR.1.1"]\n\n[[problem]]', 'benchmarks = []\n\n[[problem]]', "MA.K.GR.1.1, and no chapter works to it"),
+    ('chapter = "count"', 'chapter = "castle"', "Problem frogs needs chapter, the id of the chapter its page is in: count, shapes"),
+    ('chapter = "count"', 'chapter = "shapes"', "Chapter count has no pages"),
+    ('id = "circles"\nchapter = "shapes"', 'id = "circles"\nchapter = "count"', "Chapter shapes has no pages"),
+    ('en = "Lila meets frogs by the pond."', 'en = "' + "Lila meets frogs by the pond. " * 7 + '"', "at most 200 characters"),
+    ('for_adult = { en = "Counting to 4." }', 'for_adult = { en = "' + "Counting to four. " * 14 + '" }', "at most 240 characters"),
+    ('sheet = "book"', 'sheet = "young"', r'\[cover\] belongs to a book'),
+])
+def test_a_broken_book_is_refused_with_a_reason(tmp_path, old, new, message):
+    assert old in BOOK
+    with pytest.raises(pack_file.PackError, match=message):
+        pack_file.load(write(tmp_path, BOOK.replace(old, new)))
+
+
+def test_a_books_chapters_come_in_order_and_its_page_lines_belong_to_a_book(tmp_path):
+    swapped = BOOK.replace('id = "count"', 'id = "first"').replace('id = "shapes"', 'id = "count"').replace('id = "first"', 'id = "shapes"')
+    with pytest.raises(pack_file.PackError, match="out of turn"):
+        pack_file.load(write(tmp_path, swapped))
+    with pytest.raises(pack_file.PackError, match="no \\[\\[chapter\\]\\] tables to name"):
+        pack_file.load(write(tmp_path, BOOK.split("[[chapter]]", 1)[0] + "[[problem]]" + BOOK.split("[[problem]]", 1)[1]))
+    young = YOUNG.replace('id = "frogs"', 'id = "frogs"\nstory = { en = "Once." }')
+    with pytest.raises(pack_file.PackError, match='story belongs to a page of a book'):
+        pack_file.load(write(tmp_path, young))
+
+
+def test_the_guides_book_loads_and_every_answer_in_it_is_confirmed(tmp_path):
+    import shutil
+    import subprocess
+    guide = (Path(pack_file.__file__).resolve().parent.parent / "reference" / "pack-format.md").read_text(encoding="utf-8")
+    section = guide.split("\n## A book for young children\n", 1)[1].split("\n## ", 1)[0]
+    path = write(tmp_path, section.split("```toml\n", 1)[1].split("```", 1)[0])
+    pack = pack_file.load(path)
+    assert pack_file.is_book(pack) and pack.get("cover") and len(pack["chapter"]) >= 2
+    for word in ("`[cover]`", "`subtitle`", "`[[chapter]]`", "`story`", "`for_adult`", "`--lang", "`in_colour = true`", "`belongsTo`"):
+        assert word.strip("`") in section, word
+    if shutil.which("node"):
+        root = Path(pack_file.__file__).resolve().parent.parent
+        done = subprocess.run(["node", str(root / "src" / "check_answers.mjs"), str(path)], capture_output=True, text=True)
+        assert done.returncode == 0, done.stdout
+
+
+def test_a_book_cover_inlines_local_image_and_outline_and_refuses_bad_covers(tmp_path):
+    assets = tmp_path / "assets"
+    assets.mkdir()
+    (assets / "cover.png").write_bytes(TINY_PNG)
+    (assets / "cover-outline.png").write_bytes(TINY_PNG)
+    (assets / "huge.png").write_bytes(TINY_PNG + b"\x00" * (pack_file.IMAGE_BANNER_MAX_BYTES + 1))
+    cover_fig = 'figure = { scene = [{ thing = "house", at = [3, 2], size = 3 }], room = [6, 4] }'
+    with_img = BOOK.replace(cover_fig, 'image = "assets/cover.png"\noutline = "assets/cover-outline.png"\nalt = "Lila and Pip"')
+    pack = pack_file.load(write(tmp_path, with_img))
+    assert pack["cover"]["image"].startswith("data:image/png;base64,")
+    assert pack["cover"]["outline"].startswith("data:image/png;base64,")
+    assert pack["cover"]["alt"] == "Lila and Pip"
+    for snippet, message in (
+        (cover_fig + '\nimage = "assets/cover.png"', "figure or image.*not both"),
+        (cover_fig + '\noutline = "assets/cover-outline.png"', "goes with image"),
+        (cover_fig + '\nalt = "A house"', "alt goes with image"),
+        ('image = "assets/missing.png"', "not found"),
+        ('image = "../outside.png"', "relative path inside the pack's folder"),
+        ('image = "https://example.com/c.png"', "not a URL"),
+        ('image = "assets/huge.png"', "over the 1.5 MB limit"),
+    ):
+        with pytest.raises(pack_file.PackError, match=message):
+            pack_file.load(write(tmp_path, BOOK.replace(cover_fig, snippet)))
+    # A book page may also carry an optional storybook illustration [problem.art], refused on non-book sheets.
+    with_art = BOOK.replace('id = "frogs"', 'id = "frogs"\nart = { image = "assets/cover.png", outline = "assets/cover-outline.png", alt = "Frogs by the pond" }')
+    pack_art = pack_file.load(write(tmp_path, with_art))
+    assert pack_art["problem"][0]["art"]["image"].startswith("data:image/png;base64,")
+    assert pack_art["problem"][0]["art"]["outline"].startswith("data:image/png;base64,")
+    with pytest.raises(pack_file.PackError, match='art belongs to a page of a book'):
+        pack_file.load(write(tmp_path, YOUNG.replace('id = "frogs"', 'id = "frogs"\nart = { image = "assets/cover.png" }')))
+    with pytest.raises(pack_file.PackError, match="give image"):
+        pack_file.load(write(tmp_path, BOOK.replace('id = "frogs"', 'id = "frogs"\nart = { outline = "assets/cover-outline.png" }')))
+
+
 # ---------- a thing a pack draws itself, heights and lengths to compare, and ways to mark ----------
 
 CANDLE = '''
@@ -1198,7 +1335,7 @@ def test_a_thing_no_one_draws_is_refused_and_the_reason_says_a_pack_can_draw_its
     (thing(more='main = "yellow"\ntall = [5, 2]'), "tall is the part of it that grows"),
     (thing(more='main = "yellow"\nlong = [0]'), "long is the part of it that grows"),
     (thing(more='main = "yellow"\ntall = [-12, 5]'), "tall is the part of it that grows"),
-    ("".join(thing(name="thing" + "abcdefghijklm"[n]) for n in range(13)), "at most 12 things"),
+    ("".join(thing(name="thing" + "abcdefghijklmnopqrstuvwxy"[n]) for n in range(25)), "at most 24 things"),
 ])
 def test_a_broken_thing_of_a_packs_own_is_refused_with_a_reason(tmp_path, things, message):
     with pytest.raises(pack_file.PackError, match=message):
@@ -1284,6 +1421,13 @@ def test_image_stamp_thing_inlines_and_enforces_coloring_outline_guard(tmp_path)
     # Adding vector parts also allows colouring without a separate outline raster.
     with_parts = '\n[things.elf]\nmain = "green"\nimage = "assets/elf.png"\nparts = [["main", 0, 0, 5]]\n'
     pack_file.load(write(tmp_path, acted('{ pick = ["elf", "elf"], mark = "color" }', "1") + with_parts))
+    # Built-in illustrated objects (like duck) can be themed with an image stamp; geometric shapes cannot.
+    duck_override = '\n[things.duck]\nimage = "assets/elf.png"\noutline = "assets/elf-outline.png"\n'
+    pack_duck = pack_file.load(write(tmp_path, acted('{ objects = 3, as = "duck", mark = "color", any = 2 }', "2") + duck_override))
+    assert pack_duck["things"]["duck"]["outline"].startswith("data:image/png;base64,")
+    for shape in ("triangle", "cube", "circle"):
+        with pytest.raises(pack_file.PackError, match="geometric shape the kit draws and cannot be replaced"):
+            pack_file.load(write(tmp_path, GOOD + f'\n[things.{shape}]\nimage = "assets/elf.png"\n'))
 
 
 def test_image_stamp_refuses_bad_paths_oversized_and_orphan_outline(tmp_path):
@@ -5335,7 +5479,7 @@ def test_a_drill_sheet_is_short_facts_each_with_its_answer_and_check_and_nothing
         pack_file.load(write(tmp_path, DRILL.replace("minutes = 3", "minutes = 45")))
     with pytest.raises(pack_file.PackError, match=r'minutes is the time a drill sheet \(sheet = "drill"\) gives'):
         pack_file.load(write(tmp_path, "minutes = 3\n" + GOOD))
-    with pytest.raises(pack_file.PackError, match=r'sheet is "young", for children who do not read yet, "drill"'):
+    with pytest.raises(pack_file.PackError, match=r'sheet is "young", for children who do not read yet, "book", for a book of such pages.*"drill"'):
         pack_file.load(write(tmp_path, DRILL.replace('sheet = "drill"', 'sheet = "quiz"')))
     many = DRILL + "".join(f'\n[[problem]]\nid = "m{n}"\nanswer = "{n}"\ncheck = "return {n};"\n[problem.text]\nen = "{n} + 0 ="\nes = "{n} + 0 ="\n' for n in range(1, 90))
     with pytest.raises(pack_file.PackError, match=r"at most 100 facts, and this one has 105"):
@@ -5383,3 +5527,99 @@ def test_the_answer_checker_checks_every_version_and_names_the_one_that_fails(tm
     wrong = subprocess.run(["node", str(script), str(write(tmp_path, VERSIONS.replace('answer = "104"', 'answer = "105"')))], capture_output=True, text=True)
     assert wrong.returncode == 1, wrong.stdout
     assert re.search(r"\(version B\)\n(?:.*\n)*?  FAIL  hall", wrong.stdout) and "2 of 3 answers confirmed." in wrong.stdout, wrong.stdout
+
+
+def test_layout_options_and_custom_css_and_script_are_validated_and_inlined(tmp_path):
+    tiny_png = (
+        b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01"
+        b"\x08\x06\x00\x00\x00\x1f\x15\xc4\x89\x00\x00\x00\nIDATx\x9cc\x00\x01"
+        b"\x00\x00\x05\x00\x01\r\n-\xb4\x00\x00\x00\x00IEND\xaeB`\x82"
+    )
+    (tmp_path / "custom.css").write_text(".kit-sheet.book .say { letter-spacing: 0.02em; }\n", encoding="utf-8")
+    (tmp_path / "layout.js").write_text("export default function layout(book, kit) { return kit.cover(); }\n", encoding="utf-8")
+    assets = tmp_path / "assets"
+    assets.mkdir()
+    (assets / "chap.png").write_bytes(tiny_png)
+
+    # Regular worksheet accepts orientation + css, rejects book-only layout keys.
+    ws = pack_file.load(write(tmp_path, GOOD + '\n[layout]\norientation = "landscape"\ncss = "custom.css"\n'))
+    assert ws["layout"]["orientation"] == "landscape"
+    assert "letter-spacing" in ws["layout"]["css_text"]
+    with pytest.raises(pack_file.PackError, match=r'\[layout\]\.style belongs to a book'):
+        pack_file.load(write(tmp_path, GOOD + '\n[layout]\nstyle = "storybook"\n'))
+
+    # Book accepts full [layout] + optional chapter art.
+    book_toml = '''
+grade = "K"
+sheet = "book"
+langs = ["en"]
+benchmarks = ["MA.K.NSO.1.1"]
+
+[title]
+en = "My Book"
+
+[layout]
+orientation = "landscape"
+style = "storybook"
+frame = "double"
+art_position = "left"
+chapter_pages = true
+answers_per_page = 6
+css = "custom.css"
+script = "layout.js"
+
+[[chapter]]
+id = "one"
+benchmarks = ["MA.K.NSO.1.1"]
+title = { en = "One" }
+art = { image = "assets/chap.png", alt = { en = "Chapter one art" } }
+
+[[problem]]
+id = "p1"
+chapter = "one"
+answer = "3"
+check = "return figure.objects;"
+figure = { objects = 3, as = "apple" }
+text = { en = "Count the apples." }
+'''
+    loaded = pack_file.load(write(tmp_path, book_toml))
+    assert loaded["layout"]["orientation"] == "landscape"
+    assert loaded["layout"]["style"] == "storybook"
+    assert loaded["layout"]["frame"] == "double"
+    assert loaded["layout"]["art_position"] == "left"
+    assert loaded["layout"]["chapter_pages"] is True
+    assert loaded["layout"]["answers_per_page"] == 6
+    assert loaded["chapter"][0]["art"]["image"].startswith("data:image/png;base64,")
+
+    # Invalid layout values are rejected with clear messages.
+    for old, snippet, msg in (
+        ('orientation = "landscape"', 'orientation = "diagonal"', r'orientation is "portrait" or "landscape"'),
+        ('style = "storybook"', 'style = "neon"', r"style is one of classic, storybook, playful, minimal"),
+        ('frame = "double"', 'frame = "gold"', r"frame is one of none, line, double, rounded, dashed"),
+        ('art_position = "left"', 'art_position = "center"', r"art_position is one of auto, top, bottom, left, right"),
+        ('chapter_pages = true', 'chapter_pages = "yes"', r"chapter_pages is true or false"),
+        ('answers_per_page = 6', 'answers_per_page = 5', r"answers_per_page is 4, 6, 9"),
+    ):
+        with pytest.raises(pack_file.PackError, match=msg):
+            pack_file.load(write(tmp_path, book_toml.replace(old, snippet)))
+
+    # Unsafe CSS and JS are rejected.
+    (tmp_path / "bad.css").write_text("@import url('https://evil.example/a.css');", encoding="utf-8")
+    with pytest.raises(pack_file.PackError, match=r"disallowed directive"):
+        pack_file.load(write(tmp_path, book_toml.replace('css = "custom.css"', 'css = "bad.css"')))
+    (tmp_path / "remote.css").write_text(".x { background: url(https://evil.example/a.png); }", encoding="utf-8")
+    with pytest.raises(pack_file.PackError, match=r"points outside the page"):
+        pack_file.load(write(tmp_path, book_toml.replace('css = "custom.css"', 'css = "remote.css"')))
+    (tmp_path / "bad_layout.js").write_text("export default function layout(book, kit) { fetch('https://x'); return kit.cover(); }", encoding="utf-8")
+    with pytest.raises(pack_file.PackError, match=r"forbidden API"):
+        pack_file.load(write(tmp_path, book_toml.replace('script = "layout.js"', 'script = "bad_layout.js"')))
+    (tmp_path / "no_export.js").write_text("function layout(book) { return ''; }", encoding="utf-8")
+    with pytest.raises(pack_file.PackError, match=r"export default function layout"):
+        pack_file.load(write(tmp_path, book_toml.replace('script = "layout.js"', 'script = "no_export.js"')))
+
+    # Schema exposes layout options.
+    live = pack_file.schema()
+    assert "layout" in live["pack_fields"]
+    assert live["layout"]["orientations"] == ["portrait", "landscape"]
+    assert "storybook" in live["layout"]["book_styles"]
+    assert "script" in live["layout"]["fields"]

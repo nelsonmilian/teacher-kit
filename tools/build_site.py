@@ -60,7 +60,7 @@ def build(samples, out, repo=None):
         tabs = ((["lesson"] if shown else []) + (["activity"] if pack.get("activity") else []) + (["materials"] if pack.get("material") else []) +
                 (["worksheet", "key"] if pack.get("problem") else []) + (["checks"] if pack.get("problem") or shown else []))
         names = {"lesson": "Story lesson" if story.exists() else "Animated lesson", "activity": "Activity card", "materials": "To print",
-                 "worksheet": "Worksheet", "key": "Answer key", "checks": "Checks"}
+                 "worksheet": "Book" if pack_file.is_book(pack) else "Worksheet", "key": "Answer key", "checks": "Checks"}
         links = "".join(f'<a href="{sample.name}.html#{tab}">{names[tab]}</a>' for tab in tabs)
         cards.append(
             f'<article><h2>{html.escape(pack["title"][first])}</h2>'

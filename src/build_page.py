@@ -141,13 +141,21 @@ def _story_script(path):
     return _STORY.sub("window.KIT_STORY = function story(S)", source, count=1)
 
 
+def _layout_script(path):
+    source = Path(path).read_text(encoding="utf-8")
+    pack_file.check_layout_script(source, Path(path).name)
+    return pack_file._LAYOUT_EXPORT.sub(
+        lambda m: f"window.KIT_LAYOUT = function layout({m.group(1)}" + (f", {m.group(2)}" if m.group(2) else "") + ")", source, count=1
+    )
+
+
 # What a page for students keeps of its pack besides the drawn worksheet: what its header, its theme, its language
 # buttons and its lesson need, and none of its problems.
 FOR_STUDENTS = ("langs", "written_in", "default_lang", "grade", "benchmarks", "practices", "standard", "title", "theme",
-                "words", "numbers", "sheet", "paper", "in_colour", "version", "versions")
+                "words", "numbers", "sheet", "paper", "layout", "in_colour", "version", "versions")
 
 
-def _for_students(pack, on_screen):
+def _for_students(pack, on_screen, layout_script=None):
     """The pack as a page for students has it. Its checks run first, as check_answers.mjs runs them, and every answer
     must be confirmed with nothing to look at again. Then its worksheet is drawn in each language the page shows, and
     the page carries the drawn sheet and none of the answers; or, on screen, the whole pack, to answer each problem."""
@@ -156,8 +164,11 @@ def _for_students(pack, on_screen):
     if on_screen and pack_file.is_young(pack):
         raise PackError("A young sheet is answered on paper, with an adult who reads it aloud: build its page for students "
                         "without --on-screen.")
+    cmd = ["node", str(Path(__file__).with_name("check_answers.mjs")), "--sheets"]
+    if layout_script:
+        cmd += ["--layout", str(layout_script)]
     try:
-        done = subprocess.run(["node", str(Path(__file__).with_name("check_answers.mjs")), "--sheets"], input=json.dumps(pack, ensure_ascii=False),
+        done = subprocess.run(cmd, input=json.dumps(pack, ensure_ascii=False),
                               capture_output=True, text=True, timeout=600)
         found = json.loads(done.stdout)
     except (OSError, subprocess.TimeoutExpired, ValueError) as error:
@@ -171,7 +182,7 @@ def _for_students(pack, on_screen):
 
 
 def build(pack_path, lesson_path=None, fragment=False, lang=None, story_path=None, paper=None, langs=None, version=None,
-          students=False, on_screen=False):
+          students=False, on_screen=False, orientation=None, css_path=None, layout_path=None):
     """Return the page as text. Raise PackError if the pack, the lesson or the story is not usable.
 
     A page plays either a lesson (manim-web, lesson.js) or a story (the story stage, story.js), not both.
@@ -200,9 +211,32 @@ def build(pack_path, lesson_path=None, fragment=False, lang=None, story_path=Non
         if paper not in pack_file.PAPERS:
             raise PackError(f"--paper {paper}: the sheets print on letter or a4.")
         pack["paper"] = paper
+    if orientation:
+        if orientation not in pack_file.ORIENTATIONS:
+            raise PackError(f"--orientation {orientation}: orientation is portrait or landscape.")
+        pack.setdefault("layout", {})["orientation"] = orientation
+    if css_path:
+        css_file = Path(css_path)
+        if not css_file.is_file():
+            raise PackError(f"--css {css_path}: file was not found.")
+        pack.setdefault("layout", {})["css_text"] = pack_file.check_css(css_file.read_text(encoding="utf-8"), css_file.name)
+    pack_script = (pack.get("layout") or {}).get("script")
+    chosen_layout = Path(layout_path) if layout_path else (Path(pack_path).resolve().parent / pack_script if pack_script else None)
+    if chosen_layout is not None:
+        if not pack_file.is_book(pack):
+            raise PackError('--layout is for a book for young children (sheet = "book").')
+        if not chosen_layout.is_file():
+            raise PackError(f"--layout {chosen_layout}: file was not found.")
+        # Validate before running --students or emitting script.
+        compiled_layout = _layout_script(chosen_layout)
+    else:
+        compiled_layout = None
     if students:
-        pack = _for_students(pack, on_screen)
-    title = (pack.get("title") or {}).get("en") or Path(pack_path).parent.name.replace("-", " ").capitalize()
+        pack = _for_students(pack, on_screen, chosen_layout)
+    # The tab's title, and a PDF printed from the page, are in the language the page opens in.
+    opens = pack.get("default_lang") if pack.get("default_lang") in pack["langs"] else pack["langs"][0]
+    titles = pack.get("title") or {}
+    title = titles.get(opens) or titles.get("en") or Path(pack_path).parent.name.replace("-", " ").capitalize()
     scripts = [f'<script id="kit-core">{_code_safe((WEB / "core.js").read_text(encoding="utf-8"))}</script>']
     scripts.append(_interpreter())
     scripts += [f"<script>{_code_safe((WEB / name).read_text(encoding='utf-8'))}</script>" for name in PARTS[1:]]
@@ -210,6 +244,8 @@ def build(pack_path, lesson_path=None, fragment=False, lang=None, story_path=Non
         scripts.append(f"<script>{_code_safe(_lesson_script(lesson_path, len(written)))}</script>")
     if story_path:
         scripts.append(f"<script>{_code_safe(_story_script(story_path))}</script>")
+    if compiled_layout and not (students and not on_screen):
+        scripts.append(f"<script>{_code_safe(compiled_layout)}</script>")
     scripts.append(f"<script>{_code_safe((WEB / 'app.js').read_text(encoding='utf-8'))}</script>")
     head = "\n".join([
         f"<title>{html.escape(title)}</title>",
@@ -239,13 +275,17 @@ def main(arguments):
     parser.add_argument("--lang", help="the language the page opens in: one of the page's languages, or both for its two side by side")
     parser.add_argument("--langs", help="for a pack in more than two languages, the one or two the page shows, such as en,ht (default: its first two)")
     parser.add_argument("--paper", help="letter or a4: the paper the sheets print on, in place of the pack's (default: the printer's own)")
+    parser.add_argument("--orientation", help="portrait or landscape: the page orientation, in place of the pack's [layout].orientation")
+    parser.add_argument("--css", help="a custom CSS file to layer over the sheet's styles, in place of [layout].css")
+    parser.add_argument("--layout", help="a custom book layout module (layout.js), in place of [layout].script")
     parser.add_argument("--version", help="for a pack with [[problem.version]] tables, the version the page is: A, B, C or D (default: A)")
     parser.add_argument("--students", action="store_true", help="a page to hand to students: the lesson and the worksheet, with no answers on the page")
     parser.add_argument("--on-screen", action="store_true", help="with --students: a box to answer each problem on screen; the page then carries the answers")
     options = parser.parse_args(arguments)
     try:
         page = build(options.pack, options.lesson, options.fragment, options.lang, options.story, options.paper,
-                     options.langs.split(",") if options.langs else None, options.version, options.students, options.on_screen)
+                     options.langs.split(",") if options.langs else None, options.version, options.students, options.on_screen,
+                     options.orientation, options.css, options.layout)
     except (PackError, OSError) as error:
         print(f"PAGE NOT BUILT. {error}")
         return 1

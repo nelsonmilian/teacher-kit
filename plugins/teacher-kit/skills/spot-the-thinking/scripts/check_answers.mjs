@@ -37,9 +37,10 @@ const kit = vm.runInContext(`KitRun = (function () {
     both: function (first, second) { return KitCore.bothWays(first, second); },
     check: function (text, run) { return KitCore.checkPack(JSON.parse(text), run); },
     // A page for students: its worksheet in each language the page shows, drawn with what the checks kept.
-    sheets: function (text, results) {
+    sheets: function (text, results, layoutFn) {
       var pack = JSON.parse(text), langs = KitPages.languages(pack), kept = KitPages.fromChecks(results).kept, out = {};
-      langs.concat(langs.length === 2 ? ["both"] : []).forEach(function (mode) { out[mode] = KitPages.worksheet(pack, mode, kept); });
+      var opts = layoutFn ? { layout: layoutFn } : undefined;
+      langs.concat(langs.length === 2 ? ["both"] : []).forEach(function (mode) { out[mode] = KitPages.worksheet(pack, mode, kept, opts); });
       return out;
     },
     off: function () { KitCore.steadyOff(true); }
@@ -78,10 +79,20 @@ const plans = process.argv[2] === "--plan", items = process.argv[2] === "--items
 // and none of the answers.
 if (process.argv[2] === "--sheets") {
   for (const file of ["themes.js", "figures.js", "pages.js"]) vm.runInContext(readFileSync(join(web, file), "utf8"), context, { filename: file });
+  let layoutFn = null;
+  const atLayout = process.argv.indexOf("--layout");
+  if (atLayout >= 0 && process.argv[atLayout + 1]) {
+    const src = readFileSync(process.argv[atLayout + 1], "utf8").replace(
+      /^\s*export\s+default\s+function\s+layout\s*\(\s*([A-Za-z_$][\w$]*)(?:\s*,\s*([A-Za-z_$][\w$]*))?\s*\)/m,
+      (_, a, b) => `globalThis.__kitLayout = function layout(${a}${b ? ", " + b : ""})`
+    );
+    vm.runInContext(src, context, { filename: process.argv[atLayout + 1] });
+    layoutFn = context.__kitLayout || null;
+  }
   const text = readFileSync(0, "utf8"), results = kit.check(text, bothWays);
   const said = results.filter((r) => !r.ok || (r.doubts || []).length).map((r) => `${r.id}: ${(r.ok ? r.doubts : r.notes).join(" ")}`);
   let out;
-  try { out = said.length ? { ok: false, said } : { ok: true, sheets: kit.sheets(text, results) }; } catch (error) { out = { ok: false, said: [error.message] }; }
+  try { out = said.length ? { ok: false, said } : { ok: true, sheets: kit.sheets(text, results, layoutFn) }; } catch (error) { out = { ok: false, said: [error.message] }; }
   process.stdout.write(JSON.stringify(out));
   process.exit(0);
 }

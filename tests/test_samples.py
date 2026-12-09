@@ -68,8 +68,11 @@ def test_the_lesson_is_valid_javascript(script, tmp_path):
 
 @pytest.mark.parametrize("sample", SAMPLES, ids=lambda sample: sample.name)
 def test_the_sample_keeps_its_pictures_in_its_own_folder(sample):
-    """Its worksheet, its lesson or story as it plays, and its plan: tools/build_sample_pictures.py draws them."""
+    """Its worksheet, its lesson or story as it plays, its plan, and a book in each of its languages to print:
+    tools/build_sample_pictures.py makes them."""
+    pack = pack_file.load(sample / "pack.toml")
     wanted = ["worksheet.png"] + [picture for source, picture in (("lesson.js", "lesson.gif"), ("story.js", "story.gif"),
                                                                   ("plan.toml", "plan.png")) if (sample / source).exists()]
+    wanted += [f"book-{lang}.pdf" for lang in pack["langs"]] if pack_file.is_book(pack) else []
     missing = [picture for picture in wanted if not (sample / picture).exists()]
     assert not missing, f"run python3 tools/build_sample_pictures.py {sample.name} for {', '.join(missing)}"
