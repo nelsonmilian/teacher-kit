@@ -116,6 +116,17 @@ def test_a_full_page_and_an_artifact_page(files):
     assert part.startswith("<title>Game plan")
 
 
+def test_the_page_is_titled_in_the_language_it_opens_in(files):
+    """So a tab, and a PDF printed from the page, are named in the page's language."""
+    import html as markup
+    from test_pack_file import three_languages
+    (files / "three.toml").write_text(three_languages('langs = ["en", "es"]\n' + PACK), encoding="utf-8")
+    titles = pack_file.load(files / "three.toml")["title"]
+    assert titles["es"] != titles["en"]
+    assert f"<title>{markup.escape(titles['es'])}</title>" in build_page.build(files / "three.toml", lang="es")
+    assert f"<title>{markup.escape(titles['en'])}</title>" in build_page.build(files / "three.toml", lang="both")
+
+
 def test_a_pack_without_a_lesson_still_makes_a_page(files):
     html = build_page.build(files / "pack.toml", None)
     assert "window.KIT_LESSON = async function" not in html and "KitPages" in html
@@ -317,3 +328,53 @@ def test_a_page_for_students_carries_its_worksheet_drawn_and_none_of_its_answers
     young = Path(__file__).parent.parent / "samples" / "counting-to-five" / "pack.toml"
     with pytest.raises(build_page.PackError, match=r"A young sheet is answered on paper"):
         build_page.build(young, students=True, on_screen=True)
+
+
+def test_build_supports_orientation_css_and_custom_book_layout_script(tmp_path):
+    book_toml = '''
+grade = "K"
+sheet = "book"
+langs = ["en"]
+benchmarks = ["MA.K.NSO.1.1"]
+
+[title]
+en = "Custom Layout Book"
+
+[[problem]]
+id = "apples"
+answer = "3"
+check = "return figure.objects;"
+figure = { objects = 3, as = "apple" }
+text = { en = "Count the apples." }
+'''
+    pack_path = tmp_path / "pack.toml"
+    pack_path.write_text(book_toml, encoding="utf-8")
+    css_path = tmp_path / "custom.css"
+    css_path.write_text(".kit-sheet.book .say { color: #333333; }\n", encoding="utf-8")
+    layout_path = tmp_path / "custom_layout.js"
+    layout_path.write_text(
+        'export default function layout(book, kit) {\n'
+        '  return { className: "custom-zine", css: ".custom-zine .say { font-style: italic; }",\n'
+        '           pages: [kit.cover(), ...book.items.map((it) => kit.page(it.text + it.fitFigure(), "zine-page", { problemId: it.id }))] };\n'
+        '}\n',
+        encoding="utf-8",
+    )
+    html = build_page.build(pack_path, orientation="landscape", css_path=css_path, layout_path=layout_path)
+    data = json.loads(re.search(r'<script type="application/json" id="kit-pack">(.*?)</script>', html, re.S).group(1).replace("<\\/", "</"))
+    assert data["layout"]["orientation"] == "landscape"
+    assert "#333333" in data["layout"]["css_text"]
+    assert "window.KIT_LAYOUT = function layout(book, kit)" in html
+
+    # --students pre-renders the custom layout.js into drawn sheets.
+    student_html = build_page.build(pack_path, orientation="landscape", layout_path=layout_path, students=True)
+    sdata = json.loads(re.search(r'<script type="application/json" id="kit-pack">(.*?)</script>', student_html, re.S).group(1).replace("<\\/", "</"))
+    assert sdata["for"] == "students" and sdata["layout"]["orientation"] == "landscape"
+    assert "custom-zine" in sdata["sheets"]["en"] and "zine-page" in sdata["sheets"]["en"]
+    assert "window.KIT_LAYOUT = function layout" not in student_html
+
+    # Invalid CLI flags fail cleanly.
+    with pytest.raises(build_page.PackError, match=r"--orientation sideways"):
+        build_page.build(pack_path, orientation="sideways")
+    regular = Path(__file__).parent / "fixtures" / "versions_pack.toml"
+    with pytest.raises(build_page.PackError, match=r"--layout is for a book"):
+        build_page.build(regular, layout_path=layout_path)

@@ -718,6 +718,9 @@
     orange: '<path d="M3 0 L3 6"/>', purple: '<path d="M0 6 L6 0 M0 0 L6 6"/>', pink: '<circle cx="3" cy="3" r="1.6" class="ring-dot"/>',
     brown: '<path d="M0 3 L6 3 M3 0 L3 6"/>' };
   var IN_COLOUR = false;
+  // A book is printed to be coloured in: a thing named with no colour is drawn in outline, as a thing to colour in is.
+  // A thing named in a colour keeps it, because its colour tells it apart.
+  var LINE_ART = false;
   function textures(colours) {
     return "<defs>" + colours.filter(function (colour) { return has(TEXTURE, colour); }).map(function (colour) {
       return '<pattern id="kit-texture-' + colour + '-N" class="texture" width="6" height="6" patternUnits="userSpaceOnUse">' + TEXTURE[colour] + "</pattern>";
@@ -878,9 +881,11 @@
   }
   // marks: how the sheet's first language writes numbers, where that is not the kit's way.
   // inColour: the sheet is copied in colour, so its colours need no texture.
-  function own(things, marks, inColour) {
+  // lineArt: the sheet is a book to colour in, so its things are drawn in outline where no colour is named.
+  function own(things, marks, inColour, lineArt) {
     MARKS = marks || null;
     IN_COLOUR = inColour === true;
+    LINE_ART = lineArt === true;
     mine = {};
     Object.keys(things || {}).forEach(function (name) {
       var given = things[name] || {};
@@ -934,6 +939,8 @@
   // how.colour draws it in that colour, whatever colour it is named with: the key's, for a thing to colour in.
   function thing(d, as, x, y, size, how) {
     var it = named(as), s = size || it.scale, kind = it.kind, custom = has(mine, kind) ? mine[kind] : null;
+    // A thing the key colours in, as the answer, is drawn coloured.
+    if (LINE_ART && !it.colour && !(how && (how.colour || how.filled))) { how = Object.assign({}, how || {}, { plain: true }); }
     var parts = partsOf(kind), way = ways(kind, how);
     var colour = (how && how.colour) || it.colour || (parts ? parts[0] : "");
     var css = "thing" + (how && how.plain ? " plain" : "") + (colour ? " c-" + colour : "");
@@ -1706,6 +1713,7 @@
         how = how || {};
         how.plain = paints && !colours(of[i]);
         how.colour = has(COLOURS, String(of[i])) ? of[i] : "";
+        how.filled = colours(of[i]);
         return how;
       } };
   }

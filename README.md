@@ -92,6 +92,10 @@ For pre-K and kindergarten the worksheet is a different page. An adult reads eac
 
 ![Kindergarten worksheet with large pictures: four frogs to count with the numbers 3, 4 and 5 to circle, five ducks with a box to write the number in, and groups to match to number cards.](samples/counting-to-five/worksheet.png)
 
+The same pages can make a book for a child to work through at home: a cover with a line for the child’s name, a page for the adult with what is in it, one activity to a page in chapters that tell one story, a note for the adult at the foot of each page, and every page shown finished at the back. Its pictures print in outline, to be colored in. The sample is a whole kindergarten year in 40 pages, one book in English and one in Spanish, that works to all 22 of Florida’s kindergarten benchmarks with a princess and her little dragon, both drawn by the assistant. [The book in English](samples/princess-drawing-book/book-en.pdf) · [El libro en español](samples/princess-drawing-book/book-es.pdf) · [Drawing book source](samples/princess-drawing-book)
+
+![Four pages of a kindergarten drawing book: a cover with a princess, a castle and a little dragon to color, a page of four crowns to count with a box for the number, a page with a teapot to draw a line beside, and a page of answers showing nine pages finished.](samples/princess-drawing-book/worksheet.png)
+
 ### Things to do, and things to print
 
 Young children often meet an idea with things in their hands before they meet it on paper, and many standards ask for work with objects. So a pack can hold an activity card for the adult who leads the activity, and pages to print for it: cards to cut out, a board, a spinner, a mat. A pack can have these beside a worksheet or with no worksheet at all. No program checks a card or a page to print, so read them through before you use them. This sample works to three of Florida’s standards for four-year-olds. [Pre-K sample source](samples/shapes-sort-and-make)

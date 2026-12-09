@@ -605,6 +605,108 @@ test("the styles for a young sheet are scoped to it, so the sheet for older chil
   }
 });
 
+/* ---------- a book for young children: a cover, one activity to a page, the answers at the back ---------- */
+
+const BOOK = {
+  grade: "K", sheet: "book", langs: ["en", "es"], benchmarks: ["MA.K.NSO.1.1", "MA.K.GR.1.1"],
+  title: { en: "Lila counts", es: "Lila cuenta" },
+  for_adult: { en: "Read each page aloud.", es: "Lea cada página en voz alta." },
+  cover: { figure: { scene: [{ thing: "house", at: [3, 2], size: 3 }], room: [6, 4] }, subtitle: { en: "Count and draw", es: "Contar y dibujar" } },
+  chapter: [{ id: "count", title: { en: "Counting", es: "Contamos" }, benchmarks: ["MA.K.NSO.1.1"] },
+            { id: "shapes", title: { en: "Shapes", es: "Figuras" }, benchmarks: ["MA.K.GR.1.1"] }],
+  problem: [
+    { ...YOUNG.problem[0], chapter: "count", story: { en: "Lila meets frogs by the pond.", es: "Lila ve ranas junto al estanque." },
+      for_adult: { en: "Counting to 4.", es: "Contar hasta 4." } },
+    { ...YOUNG.problem[1], chapter: "count" },
+    { id: "tri", chapter: "shapes", answer: "1, 3", check: "return '1, 3';", figure: { pick: ["triangle", "circle", "triangle"], mark: "color" },
+      text: { en: "Color the triangles.", es: "Colorea los triángulos." } },
+    { ...YOUNG.problem[3], chapter: "shapes" }]
+};
+const bookPages = (html) => html.split(/<section class="page /).slice(1).map((one) => ({ kind: /^\w+/.exec(one)[0], html: one }));
+
+test("a book is a cover, a page for the adult, one activity to a page, and the answers at the back", () => {
+  const html = sheet("en", BOOK);
+  assert.match(html, /<article class="kit-sheet young book /);
+  assert.deepEqual(bookPages(html).map((one) => one.kind), ["cover", "inside", "activity", "activity", "activity", "activity", "answers"]);
+  const [cover, inside] = bookPages(html);
+  assert.ok(cover.html.includes('<h1 lang="en">Lila counts</h1>') && cover.html.includes("Count and draw"));
+  assert.ok(cover.html.includes("This book belongs to") && cover.html.includes("figure-scene"), "a line for the child's name, under the cover's picture");
+  assert.ok(inside.html.includes("Read each page aloud."));
+  const contents = [...inside.html.matchAll(/<span class="chapter-name">([^<]*)<\/span><span class="leader"><\/span><span class="at">(\d+)</g)].map((m) => m[1] + " " + m[2]);
+  assert.deepEqual(contents, ["Counting 1", "Shapes 3"], "each chapter, and the page it starts on");
+});
+
+test("each page of a book has its number, its chapter, a line of the story, the direction and a line for the adult", () => {
+  const [, , frogs, ducks, tri, draw] = bookPages(sheet("en", BOOK));
+  assert.ok(frogs.html.includes('<h2 class="chapter">Counting</h2>') && !ducks.html.includes('<h2 class="chapter">'), "a chapter's title opens its first page");
+  assert.match(ducks.html, /<span class="chapter-name">Counting<\/span><span class="page-number">2<\/span>/);
+  assert.match(frogs.html, /<p lang="en" class="story">Lila meets frogs by the pond\.<\/p>[\s\S]*class="say">Count the frogs\. Circle the number\./);
+  assert.match(frogs.html, /<b>For the adult:<\/b> Counting to 4\.[\s\S]*<p class="codes">MA\.K\.NSO\.1\.1<\/p>/);
+  assert.ok(!ducks.html.includes("For the adult"), "a page with no note has none");
+  assert.ok(ducks.html.includes('class="write"') && !tri.html.includes('class="write"') && draw.html.includes('<div class="draw"></div>'));
+});
+
+test("a book prints its things in outline to color in, and the answers at the back keep a colored answer colored", () => {
+  const pages = bookPages(sheet("en", BOOK)), frogs = pages[2].html, tri = pages[4].html, answers = pages[6].html;
+  assert.equal((frogs.match(/class="thing plain/g) || []).length, 4, "frogs a young sheet draws green");
+  assert.equal((tri.match(/class="thing plain/g) || []).length, 3);
+  const finished = answers.split("<li>")[3];
+  assert.equal((finished.match(/class="thing plain/g) || []).length, 1, "the triangles colored, the circle left to color");
+  assert.ok(!bookPages(sheet("en", { ...BOOK, in_colour: true }))[2].html.includes("thing plain"), "in color where the pack says");
+  assert.ok(!sheet("en", YOUNG).includes("thing plain"), "a young sheet is not changed");
+});
+
+test("the answers at the back show each page finished, nine to a sheet of paper", () => {
+  const many = { ...BOOK, chapter: [BOOK.chapter[0]], problem: Array.from({ length: 10 }, (_, n) => ({ ...YOUNG.problem[0], id: "f" + n, chapter: "count" })) };
+  const answers = bookPages(sheet("en", many)).filter((one) => one.kind === "answers");
+  assert.equal(answers.length, 2);
+  assert.ok(answers[0].html.includes("<h2>Answers</h2>") && !answers[1].html.includes("<h2>"));
+  assert.deepEqual(answers.map((one) => (one.html.match(/<li>/g) || []).length), [9, 1]);
+  assert.equal((answers[0].html.split("<li>")[1].match(/class="ring"/g) || []).length, 1, "the 4 circled");
+});
+
+test("a book is in the language it is printed in, and its styles are its own", () => {
+  const html = sheet("es", BOOK);
+  for (const word of ["Este libro es de", "En este libro", "Respuestas", "Para el adulto:", "Lila ve ranas"]) { assert.ok(html.includes(word), word); }
+  const css = P.sheetCss(P.themeOf(BOOK));
+  for (const rule of [".kit-sheet.book .page", ".kit-sheet.book .cover", ".kit-sheet.book .cover-art", ".kit-sheet.book .cover-art > img"]) { assert.ok(css.includes(rule), rule); }
+});
+
+test("a book renders a cover image and raster stamps using outline in colouring mode and color for finished answers or in_colour", () => {
+  const colorImg = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGMAAQAABQABDQottAAAAABJRU5ErkJggg==";
+  const outlineImg = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
+  const illustrated = {
+    ...BOOK,
+    cover: { image: colorImg, outline: outlineImg, alt: { en: "Lila and Pip", es: "Lila y Pip" }, subtitle: BOOK.cover.subtitle },
+    things: { gem: { image: colorImg, outline: outlineImg } },
+    chapter: [BOOK.chapter[0]],
+    problem: [
+      { id: "gems", chapter: "count", answer: "2", check: "return figure.any;",
+        figure: { objects: 3, as: "gem", mark: "color", any: 2 },
+        text: { en: "Color 2 gems.", es: "Colorea 2 gemas." } }
+    ]
+  };
+  const [cover, , activity, answers] = bookPages(sheet("en", illustrated));
+  assert.ok(cover.html.includes('<img class="cover-image" src="' + outlineImg + '" alt="Lila and Pip">'), "coloring book cover uses outline");
+  assert.equal((activity.html.match(new RegExp(outlineImg.replace(/[+/=]/g, "\\$&"), "g")) || []).length, 3, "worksheet stamps use outline");
+  assert.equal((answers.html.match(new RegExp(colorImg.replace(/[+/=]/g, "\\$&"), "g")) || []).length, 2, "answered gems use color image");
+  assert.equal((answers.html.match(new RegExp(outlineImg.replace(/[+/=]/g, "\\$&"), "g")) || []).length, 1, "unanswered gem stays outline");
+  const [colorCover, , colorActivity] = bookPages(sheet("en", { ...illustrated, in_colour: true }));
+  assert.ok(colorCover.html.includes('<img class="cover-image" src="' + colorImg + '"'), "in_colour cover uses color image");
+  assert.equal((colorActivity.html.match(new RegExp(outlineImg.replace(/[+/=]/g, "\\$&"), "g")) || []).length, 3, "mark=color worksheet still uses outline");
+  const [esCover] = bookPages(sheet("es", illustrated));
+  assert.ok(esCover.html.includes('alt="Lila y Pip"'), "cover alt uses the book's language");
+  const [unsafeCover] = bookPages(sheet("en", { ...illustrated, cover: { image: "https://evil.example/c.png" } }));
+  assert.ok(!unsafeCover.html.includes("evil.example") && unsafeCover.html.includes('class="emblem"'), "unsafe cover URL falls back to emblem");
+  // Optional storybook scene art on a book page uses outline in colouring mode, color in in_colour, and stays off the answers grid.
+  const withArt = { ...illustrated, problem: [{ ...illustrated.problem[0], art: { image: colorImg, outline: outlineImg, alt: { en: "Castle scene", es: "Escena del castillo" } } }] };
+  const [, , artActivity, artAnswers] = bookPages(sheet("en", withArt));
+  assert.ok(artActivity.html.includes('class="page-art"') && artActivity.html.includes('src="' + outlineImg + '" alt="Castle scene"'));
+  assert.ok(!artAnswers.html.includes("page-art"), "answers grid keeps only the finished math picture");
+  const [, , colorArtActivity] = bookPages(sheet("en", { ...withArt, in_colour: true }));
+  assert.ok(colorArtActivity.html.includes('class="page-art"') && colorArtActivity.html.includes('src="' + colorImg + '"'));
+});
+
 test("content for four-year-olds is called pre-K, and a pack in another language gives the word for it", () => {
   assert.equal(P.gradeName("en", "PK"), "Pre-K content");
   assert.equal(P.gradeName("es", "pk"), "Contenido de prekínder");
@@ -962,4 +1064,57 @@ test("a page for students has its worksheet alone, and on screen a box for each 
   assert.equal((onScreen.match(/<div class="on-screen" data-item="p\d">/g) || []).length, 2);
   assert.ok(!sheet("en", ENGLISH).includes("on-screen"));
   assert.deepEqual(P.hintsOf(ENGLISH.problem[0], "en").length, 3);
+});
+
+test("orientation, book styles, frames, chapter opener pages, custom CSS and custom layout.js customize layout cleanly", () => {
+  const TINY_PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgAAIAAAUAAen63NgAAAAASUVORK5CYII=";
+  // Regular worksheet supports landscape orientation and custom CSS.
+  const wsCss = P.sheetCss(P.themeOf(ENGLISH), "letter", { orientation: "landscape", css_text: ".kit-sheet .say { color: #222; }" });
+  assert.match(wsCss, /@page \{ size: letter landscape;/);
+  assert.match(wsCss, /max-width: 11in;/);
+  assert.ok(wsCss.includes(".kit-sheet .say { color: #222; }"));
+  assert.ok(sheet("en", { ...ENGLISH, layout: { orientation: "landscape" } }).includes("landscape"));
+
+  // Book with landscape, storybook style, double frame, chapter opener pages, and 6-up answers.
+  const bookPack = {
+    grade: "K", sheet: "book", paper: "letter", langs: ["en"], benchmarks: ["MA.K.NSO.1.1"],
+    title: { en: "Landscape Book" },
+    layout: { orientation: "landscape", style: "storybook", frame: "rounded", chapter_pages: true, answers_per_page: 6 },
+    chapter: [{ id: "one", title: { en: "Chapter One" }, benchmarks: ["MA.K.NSO.1.1"], art: { image: TINY_PNG, alt: { en: "Chap art" } } }],
+    problem: [{ id: "p1", chapter: "one", answer: "3", check: "return figure.objects;", figure: { objects: 3, as: "apple" },
+      art: { image: TINY_PNG, alt: { en: "Scene" } }, story: { en: "A story." }, text: { en: "Count." } }]
+  };
+  const rendered = P.worksheet(bookPack, "en");
+  assert.ok(rendered.includes("book style-storybook frame-rounded landscape"));
+  assert.ok(rendered.includes('class="page chapter-opener" data-chapter="one"'));
+  assert.ok(rendered.includes("chapter-art-image"));
+  assert.ok(rendered.includes("with-art art-left"), "landscape defaults art_position to left");
+  assert.ok(rendered.includes('style="--ans-cols: 3; --ans-rows: 2"'));
+  const bookCss = P.sheetCss(P.themeOf(bookPack), "letter", bookPack.layout);
+  assert.match(bookCss, /width: 11in; max-width: 100%; height: 8\.5in;/);
+  assert.match(bookCss, /height: 7\.6in;/);
+
+  // Custom layout.js receives verified model & kit helpers, supports custom pages + scoped CSS, and blocks unsafe CSS.
+  const custom = P.worksheet(bookPack, "en", undefined, {
+    layout(book, kit) {
+      assert.equal(book.orientation, "landscape");
+      assert.equal(book.items.length, 1);
+      assert.ok(book.items[0].fitFigure().includes("<svg"));
+      return {
+        className: "my-custom-book",
+        css: ".my-custom-book .custom-card { border: 2px solid #5B3A8C; }",
+        pages: [
+          kit.cover(),
+          kit.page('<div class="custom-card">' + book.items[0].text + book.items[0].fitFigure(6, 5) + "</div>", "activity-custom", { problemId: book.items[0].id }),
+          kit.answers(4)
+        ]
+      };
+    }
+  });
+  assert.ok(custom.includes("my-custom-book"));
+  assert.ok(custom.includes("<style>.my-custom-book .custom-card { border: 2px solid #5B3A8C; }</style>"));
+  assert.ok(custom.includes('class="page activity-custom" data-problem="p1"'));
+  assert.ok(custom.includes('style="--ans-cols: 2; --ans-rows: 2"'));
+  assert.throws(() => P.worksheet(bookPack, "en", undefined, { layout() { return { html: "<section class='page'></section>", css: "@import url('https://x');" }; } }), /disallowed directive/);
+  assert.throws(() => P.worksheet(bookPack, "en", undefined, { layout() { return ""; } }), /must return an HTML string/);
 });
