@@ -47,6 +47,10 @@ export function reportToKitResults(report) {
     if (Array.isArray(r.traps) && r.traps.length) {
       out.traps = r.traps;
     }
+    // What the drawing engine needs to set the key's picture beside, and what the page groups and counts by.
+    for (const field of ["worked", "of", "open", "proof"]) {
+      if (r[field] !== undefined) out[field] = r[field];
+    }
     return out;
   });
 }

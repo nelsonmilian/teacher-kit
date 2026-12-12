@@ -9,12 +9,12 @@
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::sync::OnceLock;
 
-use kit_dsl::{Kept, bare, pieces, plain_math, read_poly, segments, solutions, typed_wrong, Piece};
+use kit_dsl::{Kept, bare, pieces, plain_math, read_poly, segments, solutions, typed_holding, typed_wrong, unquoted, Piece};
 use kit_math::{from_local, NumberMarks, Poly, Rational, ShowAs, Value};
 use regex_lite::Regex;
 use serde_json::Value as JsonValue;
 
-use crate::stated::{marks_in, numbers_in, plain, set_plain, shown_in, written_in, Stated};
+use crate::stated::{drawn_in, marks_in, numbers_in, plain, set_plain, written_in, Stated};
 
 /// A pattern of these checks. One that does not compile matches nothing, so a check is skipped and never stops the
 /// run; the test below compiles every one.
@@ -343,6 +343,8 @@ pub struct Line {
     pub language: Option<String>,
     pub text: String,
     pub shown: bool,
+    /// The part of a problem the line is in, from 0, where it is in one.
+    pub part: Option<usize>,
 }
 
 const NOT_WORDS: &[&str] = &[
@@ -420,6 +422,7 @@ pub fn texts_of(holder: &JsonValue, prefix: &str, langs: &[String]) -> Vec<Line>
                     language: language.map(str::to_string),
                     text: s.clone(),
                     shown,
+                    part: None,
                 });
             }
             JsonValue::Array(items) => {
@@ -447,8 +450,19 @@ pub fn texts_of(holder: &JsonValue, prefix: &str, langs: &[String]) -> Vec<Line>
         let shown = ["trap", "choices", "wrong", "focus"].contains(&key.as_str()) || (mistake && (key == "text" || key == "steps"));
         walk(value, key, None, None, shown, prefix, langs, &mut out);
     }
+    if let Some(JsonValue::Array(parts)) = map.get("part") {
+        for (i, part) in parts.iter().enumerate() {
+            let letter = PART_LETTERS.chars().nth(i).unwrap_or('?');
+            for mut line in texts_of(part, &format!("Part ({letter}), "), langs) {
+                line.part = Some(i);
+                out.push(line);
+            }
+        }
+    }
     out
 }
+
+pub const PART_LETTERS: &str = "abcdefgh";
 
 fn in_which(line: &Line, lines: &[Line]) -> String {
     match &line.language {
@@ -473,7 +487,16 @@ pub fn typed_doubts<'k>(
     fills: impl Fn(&Line) -> Fills<'k>,
     marks: impl Fn(Option<&str>) -> Option<NumberMarks>,
 ) -> Vec<String> {
-    let mut out = Vec::new();
+    typed_doubts_by_part(lines, fills, marks).into_iter().map(|(_, d)| d).collect()
+}
+
+/// The same doubts, each with the part of the problem its line is in.
+pub fn typed_doubts_by_part<'k>(
+    lines: &[Line],
+    fills: impl Fn(&Line) -> Fills<'k>,
+    marks: impl Fn(Option<&str>) -> Option<NumberMarks>,
+) -> Vec<(Option<usize>, String)> {
+    let mut out: Vec<(Option<usize>, String)> = Vec::new();
     for line in lines {
         if line.shown || TYPED_SKIP.contains(&line.place.as_str()) {
             continue;
@@ -491,14 +514,14 @@ pub fn typed_doubts<'k>(
             }
         }
         for said in typed_wrong(&text, m.as_ref()) {
-            push_once(
-                &mut out,
-                format!(
-                    "{} writes {said}. Put the line right; where it shows a mistake on purpose, put the equation in \
-                     quotation marks, as someone's words.",
-                    in_which(line, lines)
-                ),
+            let doubt = format!(
+                "{} writes {said}. Put the line right; where it shows a mistake on purpose, put the equation in \
+                 quotation marks, as someone's words.",
+                in_which(line, lines)
             );
+            if !out.iter().any(|(_, d)| *d == doubt) {
+                out.push((line.part, doubt));
+            }
         }
     }
     out
@@ -673,7 +696,7 @@ fn picture_ignored(problem: &JsonValue, working: &[&str], told: &Stated) -> Opti
     let told = words_only(told);
     let wrote = wrote_in(working);
     let (mut only, mut used, mut shown) = (Vec::<String>::new(), false, HashSet::<String>::new());
-    for value in shown_in(figure) {
+    for value in drawn_in(figure) {
         for number in numbers_on_text(&value) {
             let tokens: Vec<String> = numbers_in(&number.text).iter().map(|t| plain(t)).collect();
             shown.extend(tokens.iter().cloned());
@@ -714,7 +737,7 @@ fn picture_shows_answer(problem: &JsonValue, working: &[&str], answers: &[String
     if example || problem.get("varies").and_then(JsonValue::as_bool) == Some(true) || working.is_empty() || !working.iter().any(|c| works_out(c)) {
         return None;
     }
-    let printed = shown_in(figure);
+    let printed = drawn_in(figure);
     if printed.iter().any(|t| t.contains(['?', '□', '…']) || t.contains("__") || t.contains("...")) {
         return None;
     }
@@ -1727,8 +1750,9 @@ fn fact_doubts(problem: &JsonValue, codes: &[(String, String)], told: &Stated) -
 const WRITTEN: &[&str] = &["text", "work", "hints", "solution", "steps", "key_steps", "look_for"];
 const KEPT_IN: &[&str] = &["hints", "solution", "steps", "key_steps"];
 
-fn place_notes(problem: &JsonValue, kept: Option<&Kept>) -> Vec<String> {
+pub fn place_notes(problem: &JsonValue, kept: Option<&Kept>) -> Vec<String> {
     let mut out = Vec::new();
+    let open = problem.get("open").and_then(JsonValue::as_bool) == Some(true);
     let given = problem.get("given");
     let has_given = |name: &str| given.and_then(|g| g.get(name)).is_some();
     let place = regex!(r"\{(given|kept)\.([a-z][a-z0-9_]*)\}");
@@ -1772,7 +1796,7 @@ fn place_notes(problem: &JsonValue, kept: Option<&Kept>) -> Vec<String> {
                         if !has_given(&c[2]) {
                             push_once(&mut out, format!("{written} is written in {where_}, and the problem's given has no {}.", &c[2]));
                         }
-                    } else if !KEPT_IN.contains(field) {
+                    } else if !KEPT_IN.contains(field) && !(open && *field == "look_for") {
                         push_once(&mut out, format!("{written} is written in {where_}. A value a check kept goes in the steps of a solution or in a hint."));
                     } else if kept.is_some_and(|k| !k.contains_key(&c[2])) {
                         push_once(
@@ -1801,6 +1825,144 @@ fn place_notes(problem: &JsonValue, kept: Option<&Kept>) -> Vec<String> {
             );
         }
     }
+    // The key's picture may print a given and a value the check kept, as a number or words.
+    for (kind, name) in places_in_picture(problem.get("key_figure")) {
+        let written = format!("{{{kind}.{name}}}");
+        if kind == "given" {
+            if !has_given(&name) {
+                push_once(&mut out, format!("{written} is written in the problem's key_figure, and the problem's given has no {name}."));
+            }
+        } else if let Some(kept) = kept {
+            match kept.get(&name) {
+                None => push_once(
+                    &mut out,
+                    format!(
+                        "{written} is written in the problem's key_figure, and check keeps no value by that name. In check, \
+                         write keep(\"{name}\", value)."
+                    ),
+                ),
+                Some(entry) if entry.math => push_once(
+                    &mut out,
+                    format!(
+                        "{written} is written in the problem's key_figure, and {} is math. A picture's label prints a number \
+                         or words: keep a number for it.",
+                        entry.formatted
+                    ),
+                ),
+                Some(_) => {}
+            }
+        }
+    }
+    out
+}
+
+const OPEN_TIES: &str = "Write a number the words give as {given.name}, and one worked out as {kept.name}, kept by the \
+    problem's check. Where the problem has one answer, give it answer and check, and where any of several answers is \
+    right, varies = true with a check that tests one.";
+
+/// A number an open problem's look_for says that the problem does not state, nothing worked out and no equation that
+/// holds writes: typed in, and checked by nothing. kept: what its check kept; siblings: what the other parts answer.
+pub fn open_doubts(problem: &JsonValue, kept: &Kept, siblings: &[String], told: &Stated, numbers: Option<&JsonValue>, langs: &[String]) -> Vec<String> {
+    let mut vouched: HashSet<String> = HashSet::new();
+    for entry in kept.values() {
+        for token in numbers_in(&entry.formatted) {
+            vouched.insert(plain(&token));
+        }
+    }
+    for answer in siblings {
+        for token in numbers_in(answer) {
+            vouched.insert(plain(&token));
+        }
+    }
+    let Some(JsonValue::Object(lines)) = problem.get("look_for") else { return Vec::new() };
+    let mut odd: Vec<(String, Vec<String>)> = Vec::new();
+    for (language, said) in lines {
+        let marks = marks_in(numbers, language);
+        let given = given_for(problem.get("given"), language);
+        let mut mine: Vec<String> = Vec::new();
+        for line in lines_of(Some(said)) {
+            let mut text = unquoted(&fill(&line, given.as_ref(), kept, marks.as_ref()));
+            if let Some(m) = &marks {
+                text = from_local(&text, m);
+            }
+            let mut held: HashSet<String> = HashSet::new();
+            for written in typed_holding(&text, None) {
+                for token in numbers_in(&written) {
+                    held.insert(plain(&token));
+                }
+            }
+            let words: Vec<String> = segments(&text)
+                .into_iter()
+                .map(|(math, part)| {
+                    if math {
+                        let bare_of_commands = regex!(r"\\[A-Za-z]+").replace_all(&part, "");
+                        if bare_of_commands.chars().any(|c| c.is_ascii_alphabetic()) { " ".to_string() } else { part }
+                    } else {
+                        part
+                    }
+                })
+                .collect::<Vec<_>>()
+                .join(" ")
+                .split_whitespace()
+                .filter(|word| {
+                    let w = regex!(r"\\(?:frac|dfrac|tfrac|times|cdot|div|sqrt)").replace_all(word, "");
+                    !w.chars().any(|c| c.is_ascii_alphabetic() || ('\u{c0}'..='\u{24f}').contains(&c))
+                })
+                .map(str::to_string)
+                .collect();
+            for token in numbers_in(&set_plain(&words.join(" "))) {
+                let key = plain(&token);
+                if told.numbers.contains(&key) || vouched.contains(&key) || held.contains(&key) || COUNTED_RE.is_match(&key) {
+                    continue;
+                }
+                if !mine.contains(&token) {
+                    mine.push(token);
+                }
+            }
+        }
+        if !mine.is_empty() {
+            odd.push((language.clone(), mine));
+        }
+    }
+    let many = lines.len() > 1 && langs.len() > 1;
+    odd.into_iter()
+        .map(|(language, tokens)| {
+            format!(
+                "look_for{} says {}, which the problem does not state, and nothing worked {} out. {OPEN_TIES}",
+                if many { format!(" ({language})") } else { String::new() },
+                listed(&tokens),
+                if tokens.len() > 1 { "them" } else { "it" }
+            )
+        })
+        .collect()
+}
+
+static COUNTED_RE: std::sync::LazyLock<Regex> = std::sync::LazyLock::new(|| re(r"^(0|1|2|10+|0\.0*1)$"));
+
+/// The ties that belong to a whole problem, its parts taken together: a given no check reads, a picture no check
+/// looks at, a picture that shows the answer, and two languages that state different numbers. working: the code of
+/// every check and second way it has; answers: every answer it states.
+pub fn shared_ties(
+    problem: &JsonValue,
+    working: &[&str],
+    answers: &[String],
+    told_without_figure: &Stated,
+    numbers: Option<&JsonValue>,
+    number_words: Option<&JsonValue>,
+    example: bool,
+) -> Vec<String> {
+    let mut out = Vec::new();
+    for doubt in [
+        unread_givens(problem, working),
+        picture_ignored(problem, working, told_without_figure),
+        picture_shows_answer(problem, working, answers, told_without_figure, example),
+    ]
+    .into_iter()
+    .flatten()
+    {
+        out.push(doubt);
+    }
+    out.extend(languages_agree(problem, numbers, number_words));
     out
 }
 
@@ -1822,6 +1984,8 @@ pub struct Seen<'a> {
     pub told: &'a Stated,
     pub told_without_figure: &'a Stated,
     pub example: bool,
+    /// One part of a problem in parts: its lines and what the parts share are read once, for the whole problem.
+    pub part: bool,
 }
 
 #[derive(Default)]
@@ -1842,7 +2006,7 @@ pub fn problem_words(seen: &Seen) -> Said {
     let given = raw.get("given").cloned();
     let numbers = seen.numbers.cloned();
     let first = seen.langs.first().cloned().unwrap_or_else(|| "en".into());
-    said.doubts.extend(typed_doubts(
+    if !seen.part { said.doubts.extend(typed_doubts(
         &lines,
         |line| {
             let language = line.language.clone().unwrap_or_else(|| first.clone());
@@ -1857,7 +2021,7 @@ pub fn problem_words(seen: &Seen) -> Said {
             }
         },
         |language| marks_in(numbers.as_ref(), language.unwrap_or(&first)),
-    ));
+    )); }
 
     said.notes.extend(place_notes(raw, seen.kept));
 
@@ -1882,17 +2046,9 @@ pub fn problem_words(seen: &Seen) -> Said {
             Some(JsonValue::Object(by)) => by.values().filter_map(JsonValue::as_str).map(str::to_string).collect(),
             _ => Vec::new(),
         };
-        for doubt in [
-            unread_givens(raw, &working),
-            picture_ignored(raw, &working, seen.told_without_figure),
-            picture_shows_answer(raw, &working, &answers, seen.told_without_figure, seen.example),
-        ]
-        .into_iter()
-        .flatten()
-        {
-            said.doubts.push(doubt);
+        if !seen.part {
+            said.doubts.extend(shared_ties(raw, &working, &answers, seen.told_without_figure, seen.numbers, seen.number_words, seen.example));
         }
-        said.doubts.extend(languages_agree(raw, seen.numbers, seen.number_words));
         if let Some(worked) = seen.worked {
             for doubt in [dropped_solution(raw, worked), typed_sign(check, worked), verdict_doubt(worked)].into_iter().flatten() {
                 said.doubts.push(doubt);

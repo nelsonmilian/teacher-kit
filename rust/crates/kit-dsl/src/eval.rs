@@ -47,8 +47,18 @@ enum EnvVal {
     Json(JsonValue),
 }
 
+/// The answer a check that tests answers is handed, where answers vary: its value, and the text it was read from with
+/// how the key shows it, for fits(...).
+#[derive(Clone, Debug)]
+pub struct Candidate {
+    pub value: Value,
+    pub text: String,
+    pub show_as: Option<ShowAs>,
+}
+
 pub struct Evaluator {
     env: HashMap<String, EnvVal>,
+    candidate: Option<Candidate>,
     kept: Kept,
     steps: usize,
     work: u64,
@@ -70,10 +80,18 @@ impl Evaluator {
         }
         Self {
             work: 0,
+            candidate: None,
             env,
             kept: Kept::new(),
             steps: 0,
         }
+    }
+
+    /// Hand the check an answer to test, as `answer`, and fits(value) to say whether a value it works out is it.
+    pub fn with_candidate(mut self, candidate: Candidate) -> Self {
+        self.env.insert("answer".to_string(), EnvVal::Val(candidate.value.clone()));
+        self.candidate = Some(candidate);
+        self
     }
 
     pub fn eval_program(mut self, program: &Program) -> Result<EvalOutcome, DslError> {
@@ -316,6 +334,14 @@ impl Evaluator {
                 }
             },
             "known" | "extra" => vals[0].clone(),
+            "fits" => {
+                let Some(candidate) = &self.candidate else {
+                    return Err(DslError::Runtime(
+                        "fits(value) says whether a value is the answer a check is handed, and only a problem whose answers vary (varies = true) hands one".into(),
+                    ));
+                };
+                Value::Bool(vals[0].matches_answer(&candidate.text, candidate.show_as, None).unwrap_or(false))
+            }
             "keep" => {
                 let Value::Text(key) = &vals[0] else {
                     return Err(DslError::Runtime(

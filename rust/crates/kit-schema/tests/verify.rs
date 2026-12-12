@@ -189,19 +189,43 @@ fn every_language_is_checked_with_its_own_answer_marks_and_unit() {
     passes(pack(json!({"text": {"en": "A board is 2 ft long. How long is it in inches?"}, "answer": "24", "unit": {"en": "in"}, "check": "qty(given.ft, \"ft\") * 1", "given": {"ft": 2}})));
 }
 
+/// What this path once refused is worked out now: each passes when it is right, and fails, by the page engine's
+/// words, where it is wrong. A problem with no check is still never passed.
 #[test]
-fn what_this_path_does_not_check_yet_is_refused_never_passed() {
-    for extra in [
-        json!({"open": true}),
-        json!({"choices": ["40", "42", "44"]}),
-        json!({"varies": true, "wrong": ["41"]}),
-        json!({"within": "1"}),
-        json!({"proof": [["x = 1", "given"]]}),
-        json!({"check": null}),
-    ] {
-        let r = result(&pack(extra.clone()));
-        assert!(!r.ok, "{extra} passed");
-    }
+fn what_this_path_once_refused_is_worked_out() {
+    // Choices: the answer is one of them, once.
+    passes(pack(json!({"choices": ["40", "42", "44"]})));
+    fails(json!({"choices": ["40", "41", "44"]}), "None of the choices is the answer, 42");
+    // Answers that vary: the check takes the stated one and refuses each wrong one.
+    let varies = json!({"varies": true, "text": {"en": "Name a number of chairs between 40 and 44."}, "given": {"low": 40, "high": 44},
+        "check": "answer > given.low && answer < given.high"});
+    let mut ok = varies.clone();
+    ok["wrong"] = json!(["45"]);
+    passes(pack(ok));
+    let mut takes = varies;
+    takes["wrong"] = json!(["41"]);
+    fails(takes, "check takes 41, which the pack lists as wrong");
+    // About right: within takes a check's answer as near as it says.
+    passes(pack(json!({"answer": "42.5", "within": "1"})));
+    fails(json!({"answer": "44", "within": "1"}), "The pack states about 44, and takes 43 to 45, but check gives 42");
+    // A proof, read line by line, and an open problem's check, which keeps what its key shows.
+    passes(pack(json!({"check": null, "answer": null, "proof": [["m∠1 + m∠2 = 180", "Linear pair"], ["m∠2 + m∠3 = 180", "Linear pair"], ["m∠1 = m∠3", "Substitution"]], "prove": "∠1 ≅ ∠3"})));
+    fails(json!({"check": null, "answer": null, "proof": [["m∠1 + m∠2 = 90", "Linear pair"]]}), "does not have the form that reason gives");
+    passes(pack(json!({"open": true, "answer": null, "check": "keep(\"chairs\", given.rows * given.per_row)", "look_for": {"en": ["{kept.chairs} chairs."]}})));
+    fails(json!({"open": true, "answer": null}), "This one keeps nothing");
+    // A problem in parts: each part by its own id, and what they share once.
+    let parts = pack(json!({"answer": null, "check": null, "part": [
+        {"text": {"en": "How many in one row?"}, "answer": "7", "check": "given.per_row"},
+        {"text": {"en": "How many in all?"}, "answer": "43", "check": "given.rows * given.per_row"}
+    ]}));
+    let report = check_pack(&parts);
+    let ids: Vec<&str> = report.results.iter().map(|r| r.id.as_str()).collect();
+    assert_eq!(ids[..2], ["p1.a", "p1.b"]);
+    assert!(report.results[1].errors.iter().any(|e| e.contains("The pack states 43 but check gives 42")), "{report:?}");
+    assert_eq!(report.results[1].of.as_deref(), Some("p1"));
+
+    let r = result(&pack(json!({"check": null})));
+    assert!(!r.ok, "a problem with no check passed");
 }
 
 #[test]
@@ -306,4 +330,39 @@ fn the_words_outside_the_problems_are_read() {
     let report = kit_schema::check_pack_with(&pack(json!({})), Some(&lines));
     let planned = report.results.iter().find(|r| r.id == "the lines").expect("a result for the plan's lines");
     assert!(planned.doubts[0].starts_with("Warm-up, line 1 writes 5 × 5 = 30"), "{:?}", planned.doubts);
+}
+
+/// A pack with versions is checked in each: a wrong answer in version B fails there, by its own name.
+#[test]
+fn every_version_of_a_pack_is_checked() {
+    let two = pack(json!({"version": [{"given": {"rows": 5, "per_row": 7}, "answer": "35"}]}));
+    let report = check_pack(&two);
+    assert!(report.ok, "{report:?}");
+    assert!(report.results.iter().any(|r| r.id == "p1 (version B)" && r.ok));
+
+    let wrong = pack(json!({"version": [{"given": {"rows": 5, "per_row": 7}, "answer": "36"}]}));
+    let report = check_pack(&wrong);
+    let b = report.results.iter().find(|r| r.id == "p1 (version B)").expect("version B is checked");
+    assert!(!b.ok && b.errors.iter().any(|e| e.contains("The pack states 36 but check gives 35")), "{b:?}");
+    assert!(report.results.iter().any(|r| r.id == "p1" && r.ok));
+}
+
+/// An example worked more than one way has each method's steps read as its steps.
+#[test]
+fn an_examples_methods_are_read_as_its_steps() {
+    let example = json!({
+        "text": {"en": "A hall has 6 rows of 7 chairs. How many chairs are there?"},
+        "answer": "42",
+        "check": "given.rows * given.per_row",
+        "given": {"rows": 6, "per_row": 7},
+        "method": [
+            {"name": {"en": "Rows"}, "steps": {"en": ["\\(6 \\times 7 = 42\\)"]}},
+            {"name": {"en": "Columns"}, "steps": {"en": ["\\(7 \\times 6 = 43\\)"]}}
+        ]
+    });
+    let p = pack_with(json!({"example": example}), json!({}));
+    let report = check_pack(&p);
+    let ex = report.results.iter().find(|r| r.id == "example").expect("the example is checked");
+    assert!(ex.ok, "{ex:?}");
+    assert!(ex.doubts.iter().any(|d| d.contains("7 × 6 = 43, where 7 × 6 is 42")), "{:?}", ex.doubts);
 }

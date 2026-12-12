@@ -12717,8 +12717,68 @@
   // checks (checker = "dsl"): LaTeX a page cannot typeset, a picture it cannot draw or that disagrees with itself, a
   // box plot that is not its data, and a graph the picture draws that is not the one the words print. Each holder
   // with something to say is one result: { id, notes, doubts }, merged into that engine's result of the same id.
-  function drawnChecks(pack) {
+  // A value another engine worked out, as this one holds it: a number, a point, a list or a polynomial. Anything else
+  // comes back undefined.
+  function fromEngine(value) {
+    if (!value || typeof value !== "object") { return undefined; }
+    var inner = value.value, items;
+    switch (value.kind) {
+      case "rational": return readValue(String(inner)) || undefined;
+      case "point": return new Tuple([readValue(String(inner.x)), readValue(String(inner.y))]);
+      case "tuple":
+      case "list":
+        items = (Array.isArray(inner) ? inner : []).map(fromEngine);
+        if (items.some(function (item) { return item === undefined; })) { return undefined; }
+        return value.kind === "tuple" ? new Tuple(items) : new List(items);
+      case "poly":
+        var sum = null;
+        (inner && Array.isArray(inner.coeffs) ? inner.coeffs : []).forEach(function (c, i) {
+          var term = P(inner["var"] || "x").pow(i).mul(readValue(String(c)));
+          sum = sum ? sum.add(term) : term;
+        });
+        return sum || undefined;
+      default: return undefined;
+    }
+  }
+  // What a check kept, as another engine reports it, the way this one keeps it: { name: { text, math } }.
+  function keptOfResult(result) { return result && result.kept && typeof result.kept === "object" ? result.kept : {}; }
+  // The key's picture of one problem or part, set beside what its checks worked out and kept: a ray, a point or a line
+  // the key draws against the answer, a number typed on it that nothing checked, and a graph the words do not print.
+  function keyChecks(problem, result) {
+    var notes = [], doubts = [];
+    if (!problem.key_figure || typeof problem.key_figure !== "object" || problem.proof) { return { notes: notes, doubts: doubts }; }
+    var kept = keptOfResult(result);
+    if (problem.open) {
+      var typedOpen = typedOnKey(problem, [], kept);
+      if (typedOpen) { doubts.push(typedOpen.split(". ")[0] + ". The problem does not state it, and nothing worked it out. " + OPEN_TIES); }
+      keyGraphDoubts(problem, problem.key_figure, kept).forEach(function (doubt) { doubts.push(doubt); });
+      return { notes: notes, doubts: doubts };
+    }
+    // What check worked out: where it is a number, a point, a list or a polynomial, the value itself; where it is
+    // another thing, such as an inequality, the answer as the pack states it, which the key is read against.
+    var answered = result ? fromEngine(result.worked) : undefined;
+    if (answered === undefined && result && result.ok && typeof problem.answer === "string") { answered = problem.answer; }
+    var working = [problem.check, problem.cross_check].filter(Boolean), keyed = keyTies(problem, answered, working), rest = problem;
+    if (keyed.seen !== problem.key_figure) {
+      rest = {};
+      Object.keys(problem).forEach(function (key) { rest[key] = problem[key]; });
+      rest.key_figure = keyed.seen;
+    }
+    var typed = typedOnKey(rest, [problem.answer], kept) || blanksInOrder(rest);
+    if (typed) { doubts.push(typed); }
+    if (problem.check) {
+      keyed.notes.forEach(function (note) { notes.push(note); });
+      keyed.doubts.concat(keyGraphDoubts(problem, rest.key_figure, kept)).forEach(function (doubt) { doubts.push(doubt); });
+    }
+    return { notes: notes, doubts: doubts };
+  }
+
+  // What the page draws and typesets, checked by the engine that draws it. results: what another engine worked out
+  // for the same pack, with what each check kept, which the key's pictures are set beside.
+  function drawnChecks(pack, results) {
     pack = plainPack(pack);
+    var resultOf = {};
+    (Array.isArray(results) ? results : []).forEach(function (result) { if (result && result.id !== undefined) { resultOf[result.id] = result; } });
     var out = [], langs = Array.isArray(pack.langs) && pack.langs.length ? pack.langs : ["en"];
     function put(id, notes, doubts) {
       if (!notes.length && !doubts.length) { return; }
@@ -12742,6 +12802,30 @@
         });
       }
       put(problem.id, notes, doubts);
+      // The key's picture: the problem's own, beside its answer, or beside each part's, and the parts' together.
+      var parts = !problem.open && Array.isArray(problem.part) && problem.part.length ? problem.part : null;
+      if (!parts) {
+        var keyed = keyChecks(inLanguage(problem, langs[0]), resultOf[problem.id]);
+        put(problem.id, keyed.notes, keyed.doubts);
+        return;
+      }
+      var all = {}, answers = [], first = null;
+      parts.forEach(function (part, at) {
+        var unit = partOf(problem, at), result = resultOf[unit.id];
+        Object.keys(keptOfResult(result)).forEach(function (name) { all[name] = result.kept[name]; });
+        answers.push(part && !part.open ? part.answer : undefined);
+        if (first === null && result) { first = unit.id; }
+        if (part && part.key_figure) {
+          unit.key_figure = part.key_figure;
+          var own = keyChecks(inLanguage(unit, langs[0]), result);
+          put(unit.id, own.notes, own.doubts);
+        }
+      });
+      var shared = {};
+      Object.keys(problem).forEach(function (key) { if (key !== "part") { shared[key] = problem[key]; } });
+      var typedWhole = typedOnKey(shared, answers, all);
+      if (typedWhole) { put(first || problem.id, [], [typedWhole]); }
+      keyGraphDoubts(shared, shared.key_figure, all).forEach(function (doubt) { put(first || problem.id, [], [doubt]); });
     });
     (Array.isArray(pack.material) ? pack.material : []).forEach(function (material, at) {
       var unread = [];

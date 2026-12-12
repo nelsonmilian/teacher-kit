@@ -11,7 +11,7 @@ pub fn builtin_arity(name: &str) -> Option<(usize, Option<usize>)> {
     Some(match name {
         "F" => (1, Some(2)),
         "keep" => (2, Some(3)),
-        "known" | "extra" => (1, Some(1)),
+        "known" | "extra" | "fits" => (1, Some(1)),
         "qty" | "unit" => (2, Some(2)),
         "abs" | "floor" | "ceil" | "sqrt" | "sum" | "prod" | "len" | "poly_deriv" | "poly_anti"
         | "re" | "im" | "conj" | "deg" | "in_degrees" | "sin" | "cos" | "tan" | "sec" | "csc"
@@ -64,7 +64,7 @@ pub fn validate_static(program: &Program, roots: &[&str]) -> Result<(), DslError
 /// A let line gives a new name to a new value. It cannot give one to PI, I, figure, given, kept or a function, nor
 /// give a name a second value: `let figure = 62` would read as if the answer came from the figure.
 fn check_binding(name: &str, scope: &HashSet<String>) -> Result<(), DslError> {
-    if BUILTIN_CONSTS.contains(&name) || matches!(name, "figure" | "given" | "kept") || builtin_arity(name).is_some() {
+    if BUILTIN_CONSTS.contains(&name) || matches!(name, "figure" | "given" | "kept" | "answer") || builtin_arity(name).is_some() {
         return Err(DslError::Static(format!(
             "let {name} = ...: {name} already means something in a check. Give the value a name of its own"
         )));

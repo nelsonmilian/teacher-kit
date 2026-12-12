@@ -203,7 +203,7 @@ impl Value {
                 }
                 Value::Matrix(m) => Ok(m.to_string() == stated.trim()),
                 Value::Interval(iv) => {
-                    Ok(iv.format_latex() == stated.trim() || iv.to_string() == stated.trim())
+                    Ok(iv.format_latex() == stated.trim() || iv.to_string() == stated.trim() || Interval::read(stated).as_ref() == Some(iv))
                 }
                 Value::Point(pt) => {
                     Ok(pt.format_latex() == stated.trim() || pt.to_string() == stated.trim())
