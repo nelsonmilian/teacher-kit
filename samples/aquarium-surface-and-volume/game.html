@@ -1,0 +1,3260 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aquarium Studio 3D · Surface Area &amp; Volume</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+  <style>
+    :root {
+      --teal: #0D6E7A;
+      --teal-deep: #094D56;
+      --teal-soft: #EBF6F7;
+      --coral: #C85A17;
+      --coral-soft: #FDF1E8;
+      --gold: #C48B20;
+      --gold-soft: #FCF6E5;
+      --ink: #173038;
+      --muted: #526B73;
+      --paper: #FBF9F5;
+      --surface: #FFFFFF;
+      --line: #D8E4E6;
+      --ok: #147A53;
+      --ok-soft: #E7F7F0;
+      --warn: #B83A2D;
+      --warn-soft: #FDECEB;
+      --display: "Fredoka", ui-rounded, system-ui, sans-serif;
+      --body: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, monospace;
+      --radius: 14px;
+      --shadow: 0 12px 32px rgba(23, 48, 56, 0.10);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      background: #E8F2F4;
+      color: var(--ink);
+      font-family: var(--body);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 390px;
+      grid-template-rows: 58px minmax(0, 1fr);
+      height: 100vh;
+      width: 100vw;
+    }
+
+    /* Top bar */
+    .topbar {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 0 20px;
+      background: var(--paper);
+      border-bottom: 1px solid var(--line);
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      flex: 0 0 auto;
+    }
+
+    .brand-title {
+      font-family: var(--display);
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--ink);
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--teal);
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .mission-rail {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .mission-rail::-webkit-scrollbar { display: none; }
+
+    .rail-btn {
+      appearance: none;
+      border: 1.5px solid var(--line);
+      background: var(--surface);
+      color: var(--muted);
+      font-family: var(--body);
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.16s ease;
+      white-space: nowrap;
+    }
+
+    .rail-btn:hover {
+      border-color: var(--teal);
+      color: var(--teal);
+    }
+
+    .rail-btn.active {
+      background: var(--teal);
+      border-color: var(--teal);
+      color: #FFFFFF;
+      box-shadow: 0 3px 10px rgba(13, 110, 122, 0.25);
+    }
+
+    .rail-btn.done:not(.active) {
+      background: var(--ok-soft);
+      border-color: rgba(20, 122, 83, 0.35);
+      color: var(--ok);
+    }
+
+    .rail-btn.sandbox-btn.active {
+      background: var(--coral);
+      border-color: var(--coral);
+      box-shadow: 0 3px 10px rgba(200, 90, 23, 0.25);
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .progress-pill {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--teal-deep);
+      background: var(--teal-soft);
+      padding: 5px 11px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .icon-btn {
+      appearance: none;
+      border: 1.5px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      font-size: 15px;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--teal);
+      background: var(--teal-soft);
+    }
+
+    /* 3D Stage */
+    .stage-wrap {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(180deg, #DCEEF2 0%, #EFF6F7 52%, #F3ECE0 100%);
+    }
+
+    #viewport {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+    }
+
+    #viewport:active { cursor: grabbing; }
+
+    .stage-badges {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    .stage-chip {
+      background: rgba(251, 249, 245, 0.92);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(13, 110, 122, 0.16);
+      border-radius: 999px;
+      padding: 6px 13px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink);
+      box-shadow: 0 4px 14px rgba(23, 48, 56, 0.08);
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .stage-chip .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--teal);
+    }
+
+    .stage-chip.coral .dot { background: var(--coral); }
+
+    .face-toast {
+      position: absolute;
+      top: 58px;
+      left: 16px;
+      max-width: 310px;
+      background: rgba(23, 48, 56, 0.92);
+      color: #FFFFFF;
+      font-size: 12.5px;
+      line-height: 1.45;
+      padding: 9px 14px;
+      border-radius: 11px;
+      box-shadow: 0 8px 22px rgba(23, 48, 56, 0.22);
+      opacity: 0;
+      transform: translateY(-4px);
+      transition: opacity 0.2s, transform 0.2s;
+      pointer-events: none;
+      z-index: 6;
+    }
+
+    .face-toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Floating bottom 3D workbench controls */
+    .dock {
+      position: absolute;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      justify-content: center;
+      max-width: calc(100% - 28px);
+      background: rgba(251, 249, 245, 0.94);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(23, 48, 56, 0.12);
+      border-radius: 16px;
+      padding: 10px 15px;
+      box-shadow: var(--shadow);
+      z-index: 8;
+    }
+
+    .dock-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dock-sep {
+      width: 1px;
+      height: 24px;
+      background: var(--line);
+    }
+
+    .dock-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .dock-val {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--teal-deep);
+      min-width: 44px;
+      text-align: right;
+    }
+
+    input[type="range"] {
+      accent-color: var(--teal);
+      width: 118px;
+      cursor: pointer;
+    }
+
+    .dock-btn {
+      appearance: none;
+      border: 1.5px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: var(--body);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 11px;
+      border-radius: 9px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.14s ease, border-color 0.14s ease;
+    }
+
+    .dock-btn:hover {
+      border-color: var(--teal);
+      color: var(--teal);
+    }
+
+    .dock-btn.on {
+      background: var(--teal);
+      border-color: var(--teal);
+      color: #FFFFFF;
+    }
+
+    .dock-btn.coral-on {
+      background: var(--coral);
+      border-color: var(--coral);
+      color: #FFFFFF;
+    }
+
+    /* Right Panel */
+    .sidebar {
+      background: var(--paper);
+      border-left: 1px solid var(--line);
+      overflow-y: auto;
+      padding: 20px 22px 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .kicker-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .kicker {
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--teal);
+    }
+
+    .std-link {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      text-decoration: none;
+      background: var(--teal-soft);
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+
+    .std-link:hover {
+      color: var(--teal);
+      text-decoration: underline;
+    }
+
+    .mission-title {
+      margin: 0;
+      font-family: var(--display);
+      font-size: 22px;
+      font-weight: 600;
+      line-height: 1.2;
+      color: var(--ink);
+    }
+
+    .brief {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.55;
+      color: #2B454D;
+    }
+
+    .spec-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+      gap: 8px;
+      background: var(--surface);
+      border-radius: 12px;
+      padding: 10px 12px;
+      box-shadow: 0 2px 8px rgba(23, 48, 56, 0.05);
+    }
+
+    .spec-cell {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .spec-k {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+
+    .spec-v {
+      font-family: var(--mono);
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    /* Interactive Face Checklist / Workbench Note */
+    .discover-box {
+      background: var(--teal-soft);
+      border-radius: 12px;
+      padding: 11px 13px;
+      font-size: 12.5px;
+      line-height: 1.48;
+      color: var(--teal-deep);
+    }
+
+    .discover-box strong {
+      display: block;
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 4px;
+    }
+
+    .panel-tally {
+      margin-top: 7px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .tally-pill {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.85);
+      color: var(--ink);
+    }
+
+    .tally-pill.hit {
+      background: var(--teal);
+      color: #FFFFFF;
+    }
+
+    /* Answer Order Form */
+    .order-card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 15px;
+      box-shadow: 0 4px 16px rgba(23, 48, 56, 0.07);
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .order-label {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+
+    .input-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .ans-input {
+      flex: 1 1 auto;
+      min-width: 0;
+      font-family: var(--mono);
+      font-size: 17px;
+      font-weight: 600;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1.5px solid var(--line);
+      color: var(--ink);
+      background: var(--paper);
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .ans-input:focus {
+      border-color: var(--teal);
+      box-shadow: 0 0 0 3px rgba(13, 110, 122, 0.14);
+      background: #FFFFFF;
+    }
+
+    .unit-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .unit-pill {
+      appearance: none;
+      border: 1.5px solid var(--line);
+      background: var(--paper);
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 6px 11px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .unit-pill:hover { border-color: var(--teal); color: var(--teal); }
+
+    .unit-pill.selected {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: #FFFFFF;
+    }
+
+    .submit-btn {
+      appearance: none;
+      border: 0;
+      background: var(--teal);
+      color: #FFFFFF;
+      font-family: var(--display);
+      font-size: 16px;
+      font-weight: 600;
+      padding: 11px 16px;
+      border-radius: 11px;
+      cursor: pointer;
+      transition: transform 0.12s, background 0.15s;
+    }
+
+    .submit-btn:hover { background: var(--teal-deep); }
+    .submit-btn:active { transform: scale(0.985); }
+
+    .feedback {
+      border-radius: 11px;
+      padding: 11px 13px;
+      font-size: 13px;
+      line-height: 1.48;
+      display: none;
+    }
+
+    .feedback.show { display: block; }
+    .feedback.ok { background: var(--ok-soft); color: #0E563B; }
+    .feedback.warn { background: var(--warn-soft); color: #7C2219; }
+    .feedback.info { background: var(--gold-soft); color: #6B4909; }
+
+    .feedback-title {
+      font-weight: 700;
+      margin-bottom: 3px;
+      display: block;
+    }
+
+    .next-btn {
+      margin-top: 9px;
+      appearance: none;
+      border: 0;
+      background: var(--ok);
+      color: #FFFFFF;
+      font-family: var(--body);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 8px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .next-btn:hover { filter: brightness(0.92); }
+
+    /* Hints */
+    .hints-area {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .hint-trigger {
+      appearance: none;
+      border: 1.5px dashed var(--line);
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--body);
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 8px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.15s;
+    }
+
+    .hint-trigger:hover {
+      border-color: var(--coral);
+      color: var(--coral);
+      background: var(--coral-soft);
+    }
+
+    .hint-item {
+      background: var(--coral-soft);
+      border-left: 3px solid var(--coral);
+      border-radius: 0 9px 9px 0;
+      padding: 9px 11px;
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: #5C2B0C;
+    }
+
+    /* Sandbox Controls */
+    .sandbox-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .seg-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .seg-btn {
+      appearance: none;
+      border: 1.5px solid var(--line);
+      background: var(--surface);
+      color: var(--muted);
+      font-family: var(--body);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 8px 6px;
+      border-radius: 10px;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .seg-btn.active {
+      background: var(--teal);
+      border-color: var(--teal);
+      color: #FFFFFF;
+    }
+
+    .slider-card {
+      background: var(--surface);
+      border-radius: 12px;
+      padding: 13px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 2px 8px rgba(23, 48, 56, 0.05);
+    }
+
+    .slider-row {
+      display: grid;
+      grid-template-columns: 78px 1fr 68px;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+
+    .slider-row input[type="range"] { width: 100%; }
+
+    .slider-num {
+      font-family: var(--mono);
+      font-size: 12.5px;
+      color: var(--teal-deep);
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .readout-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .readout-card {
+      background: var(--surface);
+      border-radius: 12px;
+      padding: 12px 13px;
+      box-shadow: 0 2px 10px rgba(23, 48, 56, 0.06);
+      border-top: 3px solid var(--teal);
+    }
+
+    .readout-card.coral { border-top-color: var(--coral); }
+
+    .readout-k {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+
+    .readout-v {
+      font-family: var(--display);
+      font-size: 22px;
+      font-weight: 600;
+      color: var(--ink);
+      margin-top: 3px;
+    }
+
+    .readout-sub {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    /* WebGL Fallback */
+    .webgl-fallback {
+      position: absolute;
+      inset: 0;
+      display: none;
+      place-items: center;
+      padding: 28px;
+      text-align: center;
+      background: var(--teal-soft);
+      color: var(--ink);
+      z-index: 30;
+    }
+
+    /* Completion Banner */
+    .victory-card {
+      background: linear-gradient(135deg, #0D6E7A 0%, #094D56 100%);
+      color: #FFFFFF;
+      border-radius: var(--radius);
+      padding: 16px;
+      display: none;
+    }
+
+    .victory-card.show { display: block; }
+    .victory-card h3 {
+      margin: 0 0 6px;
+      font-family: var(--display);
+      font-size: 19px;
+    }
+    .victory-card p {
+      margin: 0 0 10px;
+      font-size: 13px;
+      line-height: 1.5;
+      color: rgba(255, 255, 255, 0.9);
+    }
+
+    @media (max-width: 920px) {
+      .app {
+        grid-template-columns: 1fr;
+        grid-template-rows: 54px 52vh minmax(0, 1fr);
+      }
+      .sidebar {
+        border-left: 0;
+        border-top: 1px solid var(--line);
+      }
+      .brand-sub { display: none; }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <svg class="brand-icon" viewBox="0 0 120 84" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <rect x="10" y="14" width="100" height="58" rx="8" fill="#D5F1F4" stroke="#0D6E7A" stroke-width="5"/>
+        <path d="M12 32 Q36 25 60 32 T108 32 L108 70 L12 70 Z" fill="#63C7D1"/>
+        <path d="M40 50 Q56 36 74 48 Q56 60 40 50 Z" fill="#E86A33" stroke="#173038" stroke-width="2.5"/>
+        <polygon points="39,50 28,42 28,58" fill="#F5C249" stroke="#173038" stroke-width="2.5"/>
+        <circle cx="65" cy="47" r="2.8" fill="#173038"/>
+        <circle cx="86" cy="40" r="3.5" fill="#FFFFFF"/>
+      </svg>
+      <div>
+        <div class="brand-title">Aquarium Studio 3D</div>
+        <div class="brand-sub">Grade 6 · Surface Area &amp; Volume</div>
+      </div>
+    </div>
+
+    <nav class="mission-rail" id="mission-rail" aria-label="Builds"></nav>
+
+    <div class="topbar-right">
+      <span class="progress-pill" id="progress-pill">0 / 6 Built</span>
+      <button type="button" class="icon-btn" id="sound-btn" title="Toggle workshop sound" aria-label="Toggle workshop sound">🔇</button>
+      <button type="button" class="icon-btn" id="reset-progress-btn" title="Reset progress" aria-label="Reset progress">↺</button>
+    </div>
+  </header>
+
+  <main class="stage-wrap">
+    <canvas id="viewport"></canvas>
+
+    <div class="stage-badges" id="stage-badges">
+      <span class="stage-chip"><span class="dot"></span><span id="badge-mode">Drag to orbit · Scroll to zoom</span></span>
+      <span class="stage-chip coral" id="badge-focus"><span class="dot"></span><span id="badge-focus-text">Outside Glass (Surface Area)</span></span>
+    </div>
+
+    <div class="face-toast" id="face-toast" role="status" aria-live="polite"></div>
+
+    <div class="dock" id="dock">
+      <div class="dock-group" id="dock-unfold">
+        <span class="dock-label">Unfold Net</span>
+        <input type="range" id="unfold-slider" min="0" max="100" value="0" aria-label="Unfold 3D net">
+        <span class="dock-val" id="unfold-val">3D</span>
+        <button type="button" class="dock-btn" id="unfold-toggle">Unfold</button>
+      </div>
+
+      <div class="dock-group" id="dock-cubes" style="display:none">
+        <span class="dock-label">½-ft Cubes</span>
+        <input type="range" id="cubes-slider" min="0" max="24" value="24" aria-label="Pack half-foot cubes">
+        <span class="dock-val" id="cubes-val">24</span>
+        <button type="button" class="dock-btn" id="cubes-layer">+1 Layer</button>
+        <button type="button" class="dock-btn" id="cubes-clear">Clear</button>
+      </div>
+
+      <div class="dock-group" id="dock-lid" style="display:none">
+        <button type="button" class="dock-btn on" id="lid-toggle">Top Lid: Removed (Open)</button>
+      </div>
+
+      <div class="dock-group" id="dock-height" style="display:none">
+        <span class="dock-label">Test Height</span>
+        <input type="range" id="height-slider" min="0.5" max="4" step="0.25" value="1" aria-label="Adjust tank height">
+        <span class="dock-val" id="height-val">1 ft</span>
+      </div>
+
+      <div class="dock-sep"></div>
+
+      <div class="dock-group">
+        <button type="button" class="dock-btn on" id="labels-btn">Labels</button>
+        <button type="button" class="dock-btn" id="water-btn">Water</button>
+        <button type="button" class="dock-btn" id="camera-btn">Reset View</button>
+      </div>
+    </div>
+
+    <div class="webgl-fallback" id="webgl-fallback">
+      <div>
+        <h2>3D View Unavailable</h2>
+        <p id="webgl-msg">This browser could not start WebGL or load Three.js from jsDelivr. Open in Chrome, Safari, or Firefox with internet access.</p>
+      </div>
+    </div>
+  </main>
+
+  <aside class="sidebar" id="sidebar">
+    <!-- Mission View -->
+    <div id="mission-view" style="display:flex; flex-direction:column; gap:15px;">
+      <div class="kicker-row">
+        <span class="kicker" id="m-kicker">Build 1 of 6 · Drafting</span>
+        <a class="std-link" id="m-std" href="https://cpalmsmediaprod.blob.core.windows.net/uploads/docs/standards/best/ma/mathbeststandardsfinal.pdf#page=80" target="_blank" rel="noopener">MA.6.GR.2.4</a>
+      </div>
+
+      <h1 class="mission-title" id="m-title">Closed Reptile Display Tank</h1>
+      <p class="brief" id="m-brief"></p>
+
+      <div class="spec-strip" id="m-specs"></div>
+
+      <div class="discover-box" id="m-discover">
+        <strong id="m-discover-title">Interactive Workbench</strong>
+        <span id="m-discover-text"></span>
+        <div class="panel-tally" id="panel-tally"></div>
+      </div>
+
+      <form class="order-card" id="order-form" autocomplete="off">
+        <span class="order-label" id="order-prompt">Submit Your Studio Order</span>
+        <div class="input-row">
+          <input class="ans-input" id="ans-input" type="text" inputmode="decimal" placeholder="e.g. 62 or 5 1/4" aria-label="Numeric answer">
+        </div>
+        <div>
+          <span class="order-label" style="display:block; margin-bottom:6px;">Choose the right unit</span>
+          <div class="unit-pills" id="unit-pills"></div>
+        </div>
+        <button type="submit" class="submit-btn" id="submit-btn">Build &amp; Test Tank</button>
+        <div class="feedback" id="feedback" role="status" aria-live="polite"></div>
+      </form>
+
+      <div class="hints-area" id="hints-area">
+        <button type="button" class="hint-trigger" id="hint-btn">Need a nudge? Show Hint 1 of 3</button>
+        <div id="hints-list" style="display:flex; flex-direction:column; gap:7px;"></div>
+      </div>
+
+      <div class="victory-card" id="victory-card">
+        <h3>Master Aquarium Builder!</h3>
+        <p>You completed all 6 studio orders — separating flat outside glass (square units) from water packed inside (cubic units).</p>
+        <button type="button" class="dock-btn" id="open-sandbox-victory">Explore Free-Build Sandbox →</button>
+      </div>
+    </div>
+
+    <!-- Sandbox View -->
+    <div id="sandbox-view" class="sandbox-panel" style="display:none;">
+      <div class="kicker-row">
+        <span class="kicker" style="color:var(--coral)">Free-Build Studio Sandbox</span>
+        <span class="std-link">MA.6.GR.2.3 &amp; 2.4</span>
+      </div>
+      <h1 class="mission-title">Design Your Own Tank</h1>
+      <p class="brief">Resize edges in half-foot steps, unfold the 3D glass net flat onto the drafting table, or pack ½-ft cubes to compare surface area and volume live.</p>
+
+      <div class="seg-row" id="sb-shape-row">
+        <button type="button" class="seg-btn active" data-shape="box">Closed Box</button>
+        <button type="button" class="seg-btn" data-shape="open">Open Top</button>
+        <button type="button" class="seg-btn" data-shape="pyramid">Pyramid</button>
+      </div>
+
+      <div class="slider-card" id="sb-sliders">
+        <div class="slider-row">
+          <span id="sb-l-label">Length (L)</span>
+          <input type="range" id="sb-l" min="1" max="6" step="0.5" value="5">
+          <span class="slider-num" id="sb-l-val">5 ft</span>
+        </div>
+        <div class="slider-row" id="sb-w-row">
+          <span>Width (W)</span>
+          <input type="range" id="sb-w" min="1" max="5" step="0.5" value="4">
+          <span class="slider-num" id="sb-w-val">4 ft</span>
+        </div>
+        <div class="slider-row">
+          <span id="sb-h-label">Height (H)</span>
+          <input type="range" id="sb-h" min="1" max="5" step="0.5" value="3">
+          <span class="slider-num" id="sb-h-val">3 ft</span>
+        </div>
+      </div>
+
+      <div class="readout-grid">
+        <div class="readout-card">
+          <div class="readout-k">Outside Glass (SA)</div>
+          <div class="readout-v" id="sb-sa">94 sq ft</div>
+          <div class="readout-sub" id="sb-sa-sub">6 faces on net</div>
+        </div>
+        <div class="readout-card coral">
+          <div class="readout-k">Inside Water (V)</div>
+          <div class="readout-v" id="sb-vol">60 cu ft</div>
+          <div class="readout-sub" id="sb-vol-sub">480 half-ft cubes</div>
+        </div>
+      </div>
+
+      <div class="discover-box">
+        <strong>Lesson Worked Example Presets</strong>
+        <span>Load either worked example from your worksheet directly onto the 3D workbench:</span>
+        <div class="preset-row" style="margin-top:8px;">
+          <button type="button" class="dock-btn" id="preset-ex1">Ex 1: 5×4×3 Net (94 sq ft)</button>
+          <button type="button" class="dock-btn" id="preset-ex2">Ex 2: 3½×1½×1 Cubes (5¼ cu ft)</button>
+          <button type="button" class="dock-btn" id="preset-cube">1×1×1 Unit Cube (8 small)</button>
+        </div>
+      </div>
+
+      <div class="discover-box" style="background:var(--coral-soft); color:#5C2B0C;">
+        <strong>Sandbox Tools</strong>
+        <div class="preset-row" style="margin-top:6px;">
+          <button type="button" class="dock-btn" id="sb-toggle-cubes">Show ½-ft Cubes</button>
+          <button type="button" class="dock-btn" id="sb-toggle-water">Fill Water &amp; Fish</button>
+        </div>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+/* ============================================================================
+   1. Exact Rational Math (matches samples/aquarium-surface-and-volume/pack.toml)
+   ============================================================================ */
+function gcd(a, b) {
+  a = Math.abs(a);
+  b = Math.abs(b);
+  while (b) { const t = a % b; a = b; b = t; }
+  return a || 1;
+}
+
+function makeFrac(n, d = 1) {
+  if (!Number.isFinite(n) || !Number.isFinite(d) || d === 0) return null;
+  if (d < 0) { n = -n; d = -d; }
+  const g = gcd(n, d);
+  return { n: n / g, d: d / g };
+}
+
+function parseExact(raw) {
+  const s = String(raw ?? "").trim().replace(/,/g, "");
+  if (!s) return null;
+  // Mixed number: e.g. "5 1/4" or "-5 1/4"
+  const mixed = /^([+-]?\d+)\s+(\d+)\s*\/\s*(\d+)$/.exec(s);
+  if (mixed) {
+    const whole = parseInt(mixed[1], 10);
+    const num = parseInt(mixed[2], 10);
+    const den = parseInt(mixed[3], 10);
+    if (den === 0) return null;
+    const sign = mixed[1].startsWith("-") ? -1 : 1;
+    return makeFrac(sign * (Math.abs(whole) * den + num), den);
+  }
+  // Simple fraction: e.g. "21/4"
+  const frac = /^([+-]?\d+)\s*\/\s*(\d+)$/.exec(s);
+  if (frac) {
+    const den = parseInt(frac[2], 10);
+    if (den === 0) return null;
+    return makeFrac(parseInt(frac[1], 10), den);
+  }
+  // Decimal or integer: e.g. "5.25", "62", "2.0"
+  const dec = /^([+-]?)(\d+)(?:\.(\d+))?$/.exec(s);
+  if (dec) {
+    const sign = dec[1] === "-" ? -1 : 1;
+    const intPart = dec[2];
+    const fracPart = dec[3] || "";
+    const den = Math.pow(10, fracPart.length);
+    const num = parseInt(intPart + fracPart, 10);
+    return makeFrac(sign * num, den);
+  }
+  return null;
+}
+
+function fracEq(a, b) {
+  return Boolean(a && b && a.n === b.n && a.d === b.d);
+}
+
+function formatSmart(val, style = "mixed") {
+  const f = parseExact(typeof val === "number" ? String(Number(val.toFixed(6))) : val);
+  if (!f) return String(val);
+  if (f.d === 1) return String(f.n);
+  if (style === "decimal") {
+    return String(Number((f.n / f.d).toFixed(4)));
+  }
+  const sign = f.n < 0 ? "-" : "";
+  const absN = Math.abs(f.n);
+  const whole = Math.floor(absN / f.d);
+  const rem = absN % f.d;
+  if (whole === 0) return `${sign}${rem}/${f.d}`;
+  return `${sign}${whole} ${rem}/${f.d}`;
+}
+
+/* ============================================================================
+   2. Verified Mission Definitions (1-to-1 with pack.toml p1..p6)
+   ============================================================================ */
+const STD_URLS = {
+  "MA.6.GR.2.4": "https://cpalmsmediaprod.blob.core.windows.net/uploads/docs/standards/best/ma/mathbeststandardsfinal.pdf#page=80",
+  "MA.6.GR.2.3": "https://cpalmsmediaprod.blob.core.windows.net/uploads/docs/standards/best/ma/mathbeststandardsfinal.pdf#page=80",
+};
+
+const MISSIONS = [
+  {
+    id: "p1",
+    short: "1 · Net",
+    level: "Drafting",
+    standard: "MA.6.GR.2.4",
+    focus: "Outside Glass (Surface Area)",
+    title: "Closed Reptile Display Tank",
+    brief: "A closed glass reptile tank is 5 ft long, 3 ft wide, and 2 ft tall. Unfold its 3D net onto the table and find how many square feet of glass cover all six faces.",
+    kind: "box",
+    dims: { l: 5, w: 3, h: 2 },
+    openTop: false,
+    lengthUnit: "ft",
+    specs: [
+      { k: "Length", v: "5 ft" },
+      { k: "Width", v: "3 ft" },
+      { k: "Height", v: "2 ft" },
+      { k: "Panels", v: "6 closed" },
+    ],
+    discoverTitle: "Unfold & Inspect Panels",
+    discoverText: "Slide Unfold Net to lay all 6 glass faces flat, then click any face to highlight its matching pair.",
+    orderPrompt: "Order Glass Panels for All 6 Faces",
+    answer: "62",
+    unit: "sq ft",
+    unitOptions: ["sq ft", "cu ft", "ft"],
+    traps: [
+      {
+        value: "30",
+        anim: "short_glass",
+        title: "Careful — 30 is the Volume!",
+        body: "5 × 3 × 2 = 30 cubic feet measures the space inside. Look at the unfolded net: covering all 6 outside panels takes 62 sq ft (30 leaves over half the tank missing glass!).",
+      },
+      {
+        value: "31",
+        anim: "half_faces",
+        title: "You only counted 3 faces!",
+        body: "15 + 10 + 6 = 31 covers only one face of each size. A closed prism has matching opposite pairs — double each pair for all 6 panels.",
+      },
+    ],
+    hints: [
+      "Covering a closed tank uses surface area, not volume. Unfold the net and count all 6 rectangles.",
+      "Pair the matching faces: two 5×3 faces (30), two 5×2 faces (20), and two 3×2 faces (12).",
+      "Add all three pair totals: 30 + 20 + 12 = ? sq ft.",
+    ],
+    successMsg: "Exact fit! Top/Bottom (30) + Front/Back (20) + Left/Right (12) = 62 sq ft of glass.",
+  },
+  {
+    id: "p2",
+    short: "2 · Cubes",
+    level: "Drafting",
+    standard: "MA.6.GR.2.3",
+    focus: "Inside Water (Fractional Volume)",
+    title: "Desktop Shrimp Nursery",
+    brief: "A desktop shrimp tank is 3/2 ft (1½ ft) long, 1 ft wide, and 2 ft tall. Pack it with ½-ft unit cubes and find how many cubic feet of saltwater fill the tank.",
+    kind: "cubes",
+    dims: { l: 1.5, w: 1, h: 2 },
+    cubeEdge: 0.5,
+    lengthUnit: "ft",
+    specs: [
+      { k: "Length", v: "3/2 ft" },
+      { k: "Width", v: "1 ft" },
+      { k: "Height", v: "2 ft" },
+      { k: "Small Cube", v: "1/2 ft" },
+    ],
+    discoverTitle: "Pack ½-ft Cubes Layer by Layer",
+    discoverText: "Use the ½-ft Cubes slider below to pack rows and layers. Compare against the 1 cu ft reference block (2 × 2 × 2 = 8 small cubes) beside the tank.",
+    orderPrompt: "Order Saltwater Volume to Fill Tank",
+    answer: "3",
+    unit: "cu ft",
+    unitOptions: ["cu ft", "sq ft", "ft"],
+    traps: [
+      {
+        value: "24",
+        anim: "pulse_ref_cube",
+        title: "24 is the small-cube count, not cubic feet!",
+        body: "3 × 2 × 4 = 24 half-foot cubes fit inside, and each small cube is only 1/8 cu ft. Look at the reference block: 8 small cubes make 1 full cubic foot, so divide 24 by 8.",
+      },
+    ],
+    hints: [
+      "Count how many ½-ft cubes fit along each edge: 3 long, 2 wide, and 4 tall (24 small cubes total).",
+      "Each ½-ft cube has volume ½ × ½ × ½ = 1/8 cu ft, so 8 small cubes build 1 full cubic foot.",
+      "Divide the 24 small cubes by 8 — or multiply V = (3/2) × 1 × 2.",
+    ],
+    successMsg: "Tank filled! 24 half-foot cubes ÷ 8 = 3 cu ft (matching 3/2 × 1 × 2 = 3 cu ft).",
+  },
+  {
+    id: "p3",
+    short: "3 · Open Top",
+    level: "Drafting",
+    standard: "MA.6.GR.2.4",
+    focus: "5-Face Glass (Open-Top Surface Area)",
+    title: "Open-Top Coral Reef Aquarium",
+    brief: "A coral reef aquarium is 6 ft long, 2 ft wide, and 3 ft tall, with an OPEN TOP so the keeper can feed the fish. How many square feet of glass make the bottom and four walls?",
+    kind: "box",
+    dims: { l: 6, w: 2, h: 3 },
+    openTop: true,
+    lengthUnit: "ft",
+    specs: [
+      { k: "Length", v: "6 ft" },
+      { k: "Width", v: "2 ft" },
+      { k: "Height", v: "3 ft" },
+      { k: "Panels", v: "5 (no lid)" },
+    ],
+    discoverTitle: "Watch the Missing Lid",
+    discoverText: "Toggle the Top Lid button or unfold the net to verify there are 5 glass faces — one bottom (6×2) and four side walls.",
+    orderPrompt: "Order Glass for Bottom & 4 Walls",
+    answer: "60",
+    unit: "sq ft",
+    unitOptions: ["sq ft", "cu ft", "ft"],
+    traps: [
+      {
+        value: "72",
+        anim: "flash_lid",
+        title: "That includes a glass lid!",
+        body: "72 sq ft covers all 6 faces, including a 6 × 2 = 12 sq ft top lid. Subtract the open top so the keeper can reach in to feed the fish!",
+      },
+      {
+        value: "36",
+        anim: "short_glass",
+        title: "36 is the Volume, not the Glass!",
+        body: "6 × 2 × 3 = 36 cu ft is how much water fits inside. Add the flat areas of the bottom (12) + front/back walls (36) + end walls (12).",
+      },
+    ],
+    hints: [
+      "An open-top tank has 5 glass panels, not 6 — leave out the top 6 × 2 rectangle.",
+      "Find bottom (6 × 2 = 12), front & back walls (2 × 18 = 36), and left & right walls (2 × 6 = 12).",
+      "Add all five panels together: 12 + 36 + 12 = ? sq ft.",
+    ],
+    successMsg: "Spot on! Bottom (12) + Long Walls (36) + End Walls (12) = 60 sq ft — with easy open-top feeding.",
+  },
+  {
+    id: "p4",
+    short: "4 · Pyramid",
+    level: "Tank Build",
+    standard: "MA.6.GR.2.4",
+    focus: "Pyramid Net (Square + 4 Triangles)",
+    title: "Glass Pyramid Terrarium",
+    brief: "A glass pyramid terrarium unfolds into a square base with 8 in sides and four identical triangular faces with slant height 6 in. Find its total surface area in square inches.",
+    kind: "pyramid",
+    dims: { base: 8, slant: 6 },
+    lengthUnit: "in",
+    specs: [
+      { k: "Square Base", v: "8 × 8 in" },
+      { k: "Triangle Height", v: "6 in" },
+      { k: "Faces", v: "1 sq + 4 tri" },
+    ],
+    discoverTitle: "Blossom the Pyramid Net",
+    discoverText: "Unfold the 4 glass triangles flat onto the workbench. Click any triangle to see its base (8 in) and height (6 in).",
+    orderPrompt: "Order Glass for Base & 4 Triangles",
+    answer: "160",
+    unit: "sq in",
+    unitOptions: ["sq in", "cu in", "in"],
+    traps: [
+      {
+        value: "256",
+        anim: "triangle_half",
+        title: "Don't forget the ½ for triangles!",
+        body: "8 × 6 = 48 is a full rectangle, not a triangle! Each triangular glass panel is HALF of that: ½ × 8 × 6 = 24 sq in.",
+      },
+    ],
+    hints: [
+      "Split the unfolded star net into 1 square in the middle (8 × 8) and 4 identical triangles around it.",
+      "Each triangle has area ½ × base × height = ½ × 8 × 6 = 24 sq in.",
+      "Multiply one triangle by 4 (4 × 24 = 96), then add the square base (64).",
+    ],
+    successMsg: "Crystal clear! Square base (64) + four triangles (4 × 24 = 96) = 160 sq in.",
+  },
+  {
+    id: "p5",
+    short: "5 · Height",
+    level: "Tank Build",
+    standard: "MA.6.GR.2.3",
+    focus: "Reverse Volume (Find Missing Height)",
+    title: "Kelp Forest Tank Height",
+    brief: "A rectangular kelp tank is 2.5 ft long and 1.5 ft wide, and it holds exactly 7.5 cu ft of water when full. Dial in the tank height or solve V = B × h to find how tall it must be.",
+    kind: "missing_height",
+    dims: { l: 2.5, w: 1.5, h: 2 },
+    targetVolume: 7.5,
+    lengthUnit: "ft",
+    specs: [
+      { k: "Length", v: "2.5 ft" },
+      { k: "Width", v: "1.5 ft" },
+      { k: "Volume", v: "7.5 cu ft" },
+      { k: "Height", v: "? ft" },
+    ],
+    discoverTitle: "Dial the Height & Watch Water Fill",
+    discoverText: "Drag Test Height below to resize the 3D walls. Notice the red target waterline for 7.5 cu ft and check with base area B = 2.5 × 1.5.",
+    orderPrompt: "Lock In Exact Tank Height",
+    answer: "2",
+    unit: "ft",
+    unitOptions: ["ft", "sq ft", "cu ft"],
+    traps: [
+      {
+        value: "3.5",
+        anim: "height_overflow",
+        title: "Check the 3D tank at 3.5 ft!",
+        body: "Subtracting 7.5 − (2.5 + 1.5) gives 3.5 ft, but a 2.5 × 1.5 × 3.5 tank holds 13.125 cu ft — way too much water! Divide volume (7.5) by base area (3.75).",
+      },
+    ],
+    hints: [
+      "Use V = B × h, where B is the area of the rectangular base floor.",
+      "Compute the base area first: 2.5 × 1.5 = 3.75 sq ft.",
+      "Solve 3.75 × h = 7.5 by dividing: 7.5 ÷ 3.75 = ? ft.",
+    ],
+    successMsg: "Perfect waterline! Base area 3.75 sq ft × height 2 ft = 7.5 cu ft of water.",
+  },
+  {
+    id: "p6",
+    short: "6 · Compare",
+    level: "Master Builder",
+    standard: "MA.6.GR.2.4",
+    focus: "Equal Volume, Different Surface Area",
+    title: "Two 24 cu ft Display Tanks",
+    brief: "Both closed tanks hold 24 cu ft of water: Tank A is 4 × 3 × 2 ft and Tank B is 6 × 2 × 2 ft. A rookie thinks they use the same glass. How many MORE square feet of glass does Tank B need?",
+    kind: "compare",
+    dimsA: { l: 4, w: 3, h: 2 },
+    dimsB: { l: 6, w: 2, h: 2 },
+    lengthUnit: "ft",
+    specs: [
+      { k: "Tank A", v: "4×3×2 ft" },
+      { k: "Tank B", v: "6×2×2 ft" },
+      { k: "Both Vol", v: "24 cu ft" },
+    ],
+    discoverTitle: "Unfold Both Nets Side by Side",
+    discoverText: "Slide Unfold Net to flatten BOTH 24 cu ft tanks at once! Compare their total glass panels and click faces to tally Tank A vs. Tank B.",
+    orderPrompt: "How Much Extra Glass Does Tank B Need?",
+    answer: "4",
+    unit: "sq ft",
+    unitOptions: ["sq ft", "cu ft", "ft"],
+    traps: [
+      {
+        value: "0",
+        anim: "compare_unfold",
+        title: "Equal volume does NOT mean equal glass!",
+        body: "24 − 24 = 0 compares water volume. Look at both unfolded nets: compact Tank A uses 52 sq ft of glass, while stretched Tank B needs 56 sq ft!",
+      },
+    ],
+    hints: [
+      "Verify both volumes equal 24 cu ft, then calculate each closed tank's surface area separately.",
+      "Tank A: 2(4×3 + 4×2 + 3×2) = 52 sq ft. Tank B: 2(6×2 + 6×2 + 2×2) = 56 sq ft.",
+      "Subtract the compact tank's glass from the stretched tank's glass: 56 − 52 = ? sq ft.",
+    ],
+    successMsg: "Master insight! Tank B (56 sq ft) needs 4 sq ft more glass than compact Tank A (52 sq ft) for the exact same 24 cu ft of water.",
+  },
+];
+
+/* ============================================================================
+   3. Subtle Optional Web Audio Synth (Muted by default)
+   ============================================================================ */
+let soundEnabled = false;
+let audioCtx = null;
+
+function playTone(kind) {
+  if (!soundEnabled) return;
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    if (kind === "click") {
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(520, now);
+      osc.frequency.exponentialRampToValueAtTime(760, now + 0.06);
+      gain.gain.setValueAtTime(0.06, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+      osc.start(now); osc.stop(now + 0.09);
+    } else if (kind === "ok") {
+      [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = "triangle";
+        o.frequency.setValueAtTime(freq, now + i * 0.075);
+        g.gain.setValueAtTime(0.08, now + i * 0.075);
+        g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.075 + 0.28);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(now + i * 0.075); o.stop(now + i * 0.075 + 0.3);
+      });
+    } else if (kind === "warn") {
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(220, now);
+      osc.frequency.linearRampToValueAtTime(175, now + 0.16);
+      gain.gain.setValueAtTime(0.05, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+      osc.start(now); osc.stop(now + 0.22);
+    }
+  } catch (_) {}
+}
+
+/* ============================================================================
+   4. Three.js Scene Engine — Studio Workbench, Hinged Nets, Cubes, Water, Fish
+   ============================================================================ */
+const canvas = document.getElementById("viewport");
+let renderer, scene, camera, controls;
+let worldGroup;
+let activeRig = null; // current 3D tank(s) controller
+let clickablePanels = [];
+let showLabels = true;
+let showWater = false;
+let waterTargetFill = 0;
+let waterCurrentFill = 0;
+let unfoldTarget = 0;
+let unfoldCurrent = 0;
+let cubesTarget = 0;
+let cubesVisible = 0;
+let testHeight = 1.0;
+let lidRemoved = true;
+let trapEffect = null; // { type, timer }
+let appMode = "mission"; // "mission" | "sandbox"
+let missionIndex = 0;
+let completed = new Set();
+let selectedUnit = "sq ft";
+let hintsShown = 0;
+let inspectedIds = new Set();
+
+const sandboxState = {
+  shape: "box", // "box" | "open" | "pyramid"
+  l: 5,
+  w: 4,
+  h: 3,
+  cubesOn: false,
+  waterOn: false,
+};
+
+const STORAGE_KEY = "teacherkit_aquarium_3d_v1";
+try {
+  const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+  if (Array.isArray(saved)) saved.forEach((id) => completed.add(id));
+} catch (_) {}
+
+function saveProgress() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify([...completed]));
+  } catch (_) {}
+}
+
+// High-DPI crisp CanvasTexture badge for panel labels & world annotations (auto-sized so text never clips!)
+function makeLabelSprite(lines, opts = {}) {
+  const { bg = "rgba(251,249,245,0.95)", border = "#0D6E7A", fg = "#173038", scale = 0.85, depthTest = false } = opts;
+  const height = lines.length === 1 ? 82 : 108;
+  const probe = document.createElement("canvas").getContext("2d");
+  let maxW = 180;
+  if (lines.length === 1) {
+    probe.font = "700 32px 'JetBrains Mono', monospace";
+    maxW = Math.max(maxW, probe.measureText(lines[0]).width + 58);
+  } else {
+    probe.font = "700 26px 'Plus Jakarta Sans', sans-serif";
+    maxW = Math.max(maxW, probe.measureText(lines[0]).width + 56);
+    probe.font = "700 28px 'JetBrains Mono', monospace";
+    maxW = Math.max(maxW, probe.measureText(lines[1]).width + 56);
+  }
+  const width = Math.ceil(Math.max(opts.minWidth || 210, maxW));
+
+  const c = document.createElement("canvas");
+  c.width = width;
+  c.height = height;
+  const ctx = c.getContext("2d");
+  const r = 18;
+  ctx.fillStyle = bg;
+  ctx.beginPath();
+  ctx.roundRect(5, 5, width - 10, height - 10, r);
+  ctx.fill();
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = border;
+  ctx.stroke();
+
+  ctx.fillStyle = fg;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  if (lines.length === 1) {
+    ctx.font = "700 32px 'JetBrains Mono', monospace";
+    ctx.fillText(lines[0], width / 2, height / 2);
+  } else {
+    ctx.font = "700 26px 'Plus Jakarta Sans', sans-serif";
+    ctx.fillText(lines[0], width / 2, height * 0.35);
+    ctx.font = "700 28px 'JetBrains Mono', monospace";
+    ctx.fillStyle = opts.subFg || border;
+    ctx.fillText(lines[1], width / 2, height * 0.70);
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest });
+  const sp = new THREE.Sprite(mat);
+  sp.scale.set((width / 185) * scale, (height / 185) * scale, 1);
+  sp.renderOrder = depthTest ? 6 : 15;
+  return sp;
+}
+
+// Outer architectural edge dimension callouts (L, W, H) for clean volume/cube views
+function createEdgeDimensionTags(L, H, W, unit = "ft", custom = {}) {
+  const g = new THREE.Group();
+  const lStr = custom.l || `L = ${formatSmart(L)} ${unit}`;
+  const wStr = custom.w || `W = ${formatSmart(W)} ${unit}`;
+  const hStr = custom.h || `H = ${formatSmart(H)} ${unit}`;
+
+  const sL = makeLabelSprite([lStr], { border: "#0D6E7A", scale: 0.68 });
+  sL.position.set(0, 0.14, W / 2 + 0.45);
+  const sW = makeLabelSprite([wStr], { border: "#C48B20", scale: 0.68 });
+  sW.position.set(0, 0.14, -W / 2 - 0.52);
+  const sH = makeLabelSprite([hStr], { border: "#C85A17", scale: 0.68 });
+  sH.position.set(-L / 2 - 0.58, Math.max(0.55, H / 2), W / 2 + 0.12);
+
+  g.add(sL, sW, sH);
+  return g;
+}
+
+// Build a clean rectangular glass panel with dark-teal frame edges + label sprite
+function createRectPanel(w, h, meta) {
+  const group = new THREE.Group();
+  const thickness = 0.04;
+  const geo = new THREE.BoxGeometry(w, h, thickness);
+  const baseColor = meta.color || 0x45B3BF;
+  const baseOpacity = meta.opacity !== undefined ? meta.opacity : 0.30;
+  // Note: avoid transmission > 0 so transparent water & cubes inside the glass stay 100% visible!
+  const mat = new THREE.MeshPhysicalMaterial({
+    color: baseColor,
+    transparent: true,
+    opacity: baseOpacity,
+    roughness: 0.12,
+    metalness: 0.04,
+    clearcoat: 0.85,
+    clearcoatRoughness: 0.12,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.receiveShadow = true;
+  mesh.renderOrder = 4;
+  mesh.userData.panelMeta = meta;
+  mesh.userData.baseColor = baseColor;
+  mesh.userData.baseOpacity = baseOpacity;
+  group.add(mesh);
+
+  // Crisp anodized aluminum frame outline
+  const edges = new THREE.EdgesGeometry(geo);
+  const line = new THREE.LineSegments(
+    edges,
+    new THREE.LineBasicMaterial({ color: meta.edgeColor || 0x0D6E7A })
+  );
+  line.renderOrder = 5;
+  group.add(line);
+
+  let sprite = null;
+  if (!meta.hideFaceLabel) {
+    const labelText = meta.showAreaNow
+      ? [meta.label, `${meta.dimText} = ${meta.areaText}`]
+      : [meta.label, meta.dimText];
+    const spriteScale = Math.min(0.84, Math.max(0.56, Math.min(w, h) * 0.30));
+    sprite = makeLabelSprite(labelText, {
+      border: meta.hexBorder || "#0D6E7A",
+      scale: spriteScale,
+      depthTest: true,
+    });
+    sprite.position.set(0, 0, thickness * 2.2);
+    sprite.visible = showLabels;
+    group.add(sprite);
+  }
+
+  meta.mesh = mesh;
+  meta.sprite = sprite;
+  meta.group = group;
+  clickablePanels.push(mesh);
+  return group;
+}
+
+function updatePanelLabel(meta, revealArea) {
+  if (!meta.sprite) return;
+  const parent = meta.sprite.parent;
+  const pos = meta.sprite.position.clone();
+  const baseScale = meta.sprite.scale.y;
+  const prevDepth = meta.sprite.material.depthTest;
+  parent.remove(meta.sprite);
+  meta.sprite.material.map.dispose();
+  meta.sprite.material.dispose();
+
+  const lines = revealArea
+    ? [meta.label, `${meta.dimText} = ${meta.areaText}`]
+    : [meta.label, meta.dimText];
+  const fresh = makeLabelSprite(lines, {
+    bg: revealArea ? "rgba(13,110,122,0.96)" : "rgba(251,249,245,0.95)",
+    border: revealArea ? "#FFFFFF" : (meta.hexBorder || "#0D6E7A"),
+    fg: revealArea ? "#FFFFFF" : "#173038",
+    subFg: revealArea ? "#DDF6F8" : (meta.hexBorder || "#0D6E7A"),
+    scale: 1,
+    depthTest: prevDepth,
+  });
+  const ratio = fresh.scale.x / fresh.scale.y;
+  fresh.scale.set(baseScale * ratio, baseScale, 1);
+  fresh.position.copy(pos);
+  fresh.visible = showLabels;
+  parent.add(fresh);
+  meta.sprite = fresh;
+}
+
+// Stylized 3D tropical fish swimming smoothly inside given tank bounds
+function createFish(bodyColor, stripeColor, scale = 0.24) {
+  const g = new THREE.Group();
+  const bodyGeo = new THREE.SphereGeometry(0.55, 16, 12);
+  bodyGeo.scale(1.45, 0.9, 0.55);
+  const body = new THREE.Mesh(bodyGeo, new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.35 }));
+  g.add(body);
+
+  const stripeGeo = new THREE.TorusGeometry(0.42, 0.09, 8, 18);
+  stripeGeo.scale(0.55, 1.0, 1.0);
+  const stripe = new THREE.Mesh(stripeGeo, new THREE.MeshStandardMaterial({ color: stripeColor, roughness: 0.4 }));
+  stripe.rotation.y = Math.PI / 2;
+  stripe.position.x = 0.05;
+  g.add(stripe);
+
+  const tailGeo = new THREE.ConeGeometry(0.38, 0.55, 4);
+  tailGeo.rotateZ(Math.PI / 2);
+  const tail = new THREE.Mesh(tailGeo, new THREE.MeshStandardMaterial({ color: stripeColor, roughness: 0.4 }));
+  tail.position.x = -0.82;
+  g.add(tail);
+
+  const eyeGeo = new THREE.SphereGeometry(0.08, 8, 8);
+  const eyeMat = new THREE.MeshBasicMaterial({ color: 0x173038 });
+  const eyeL = new THREE.Mesh(eyeGeo, eyeMat);
+  eyeL.position.set(0.48, 0.14, 0.22);
+  const eyeR = eyeL.clone();
+  eyeR.position.z = -0.22;
+  g.add(eyeL, eyeR);
+
+  g.scale.setScalar(scale);
+  return { group: g, tail };
+}
+
+// Create animated water volume + reef floor + fish + rising bubbles inside a box (L, H, W)
+function createWaterInterior(L, H, W, opts = {}) {
+  const group = new THREE.Group();
+  const inset = 0.08;
+  const iL = Math.max(0.2, L - inset * 2);
+  const iW = Math.max(0.2, W - inset * 2);
+  const iH = Math.max(0.2, H - inset);
+
+  // Warm sand bed
+  const sandGeo = new THREE.BoxGeometry(iL, 0.09, iW);
+  const sand = new THREE.Mesh(sandGeo, new THREE.MeshStandardMaterial({ color: 0xE7D4AE, roughness: 0.92 }));
+  sand.position.y = 0.05;
+  group.add(sand);
+
+  // Swaying coral stalks on sand bed
+  const corals = [];
+  const coralColors = [0xE3703B, 0x2B9E8F, 0xE8B44C];
+  const coralCount = Math.min(5, Math.max(2, Math.floor((L * W) / 3)));
+  for (let i = 0; i < coralCount; i++) {
+    const cx = ((i + 0.5) / coralCount - 0.5) * iL * 0.72;
+    const cz = ((i % 2 === 0 ? -1 : 1) * 0.22) * iW;
+    const ch = Math.min(iH * 0.34, 0.42 + (i % 3) * 0.12);
+    const stalk = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.05, 0.1, ch, 8),
+      new THREE.MeshStandardMaterial({ color: coralColors[i % coralColors.length], roughness: 0.65 })
+    );
+    stalk.position.set(cx, 0.08 + ch / 2, cz);
+    group.add(stalk);
+    corals.push({ mesh: stalk, phase: i * 1.3 });
+  }
+
+  // Water box (scaled vertically from bottom y = 0.04)
+  const waterPivot = new THREE.Group();
+  waterPivot.position.y = 0.04;
+  const waterGeo = new THREE.BoxGeometry(iL, iH * 0.90, iW);
+  const waterMat = new THREE.MeshPhysicalMaterial({
+    color: 0x2FB5C4,
+    transparent: true,
+    opacity: 0.38,
+    roughness: 0.12,
+    metalness: 0.02,
+    depthWrite: false,
+  });
+  const waterMesh = new THREE.Mesh(waterGeo, waterMat);
+  waterMesh.position.y = (iH * 0.90) / 2;
+  waterPivot.add(waterMesh);
+
+  // Shimmering top water plane
+  const surfGeo = new THREE.PlaneGeometry(iL, iW, 8, 8);
+  surfGeo.rotateX(-Math.PI / 2);
+  const surfMat = new THREE.MeshStandardMaterial({
+    color: 0x7AE1EC,
+    transparent: true,
+    opacity: 0.52,
+    roughness: 0.18,
+    side: THREE.DoubleSide,
+  });
+  const surfMesh = new THREE.Mesh(surfGeo, surfMat);
+  surfMesh.position.y = iH * 0.90;
+  waterPivot.add(surfMesh);
+  group.add(waterPivot);
+
+  // Swimming fish
+  const fishList = [];
+  const fishDefs = [
+    { body: 0xEE6D2E, stripe: 0xFFFFFF, speed: 0.95, yFrac: 0.56, rFrac: 0.32, phase: 0 },
+    { body: 0x2788C9, stripe: 0xF5C947, speed: 0.72, yFrac: 0.38, rFrac: 0.25, phase: 2.3 },
+    { body: 0xF0A830, stripe: 0x173038, speed: 1.10, yFrac: 0.68, rFrac: 0.22, phase: 4.1 },
+  ];
+  const fishCount = opts.fishCount ?? (L * W * H >= 8 ? 3 : 2);
+  const fishScale = Math.min(0.24, Math.max(0.13, Math.min(iL, iW, iH) * 0.16));
+  for (let i = 0; i < fishCount; i++) {
+    const def = fishDefs[i % fishDefs.length];
+    const f = createFish(def.body, def.stripe, fishScale);
+    group.add(f.group);
+    fishList.push({ ...f, ...def });
+  }
+
+  // Rising bubbles
+  const bubbles = [];
+  const bGeo = new THREE.SphereGeometry(0.045, 8, 8);
+  const bMat = new THREE.MeshBasicMaterial({ color: 0xFFFFFF, transparent: true, opacity: 0.65 });
+  for (let i = 0; i < 9; i++) {
+    const b = new THREE.Mesh(bGeo, bMat);
+    const bx = (Math.sin(i * 4.7) * 0.38) * iL;
+    const bz = (Math.cos(i * 3.1) * 0.38) * iW;
+    b.position.set(bx, 0.15 + (i / 9) * iH * 0.8, bz);
+    group.add(b);
+    bubbles.push({ mesh: b, speed: 0.35 + (i % 4) * 0.12, bx, bz });
+  }
+
+  return {
+    group,
+    update(t, fill) {
+      const clamped = Math.max(0, Math.min(1, fill));
+      group.visible = clamped > 0.01;
+      if (!group.visible) return;
+      waterPivot.scale.y = Math.max(0.01, clamped);
+      const topY = 0.04 + iH * 0.90 * clamped;
+      corals.forEach((c) => {
+        c.mesh.rotation.z = Math.sin(t * 1.6 + c.phase) * 0.06;
+      });
+      fishList.forEach((f) => {
+        const ang = t * f.speed + f.phase;
+        const rx = iL * f.rFrac;
+        const rz = iW * f.rFrac;
+        const x = Math.cos(ang) * rx;
+        const z = Math.sin(ang * 2) * rz * 0.55;
+        const dx = -Math.sin(ang) * rx;
+        const dz = Math.cos(ang * 2) * 2 * rz * 0.55;
+        const y = Math.min(topY - 0.14, Math.max(0.22, iH * f.yFrac * clamped + Math.sin(t * 2 + f.phase) * 0.05));
+        f.group.position.set(x, y, z);
+        f.group.rotation.y = Math.atan2(-dz, dx);
+        f.tail.rotation.y = Math.sin(t * 11 + f.phase) * 0.35;
+        f.group.visible = clamped > 0.3;
+      });
+      bubbles.forEach((b) => {
+        let ny = b.mesh.position.y + b.speed * 0.016;
+        if (ny > topY - 0.05) ny = 0.12;
+        b.mesh.position.set(b.bx + Math.sin(t * 2.5 + ny * 3) * 0.04, ny, b.bz);
+        b.mesh.visible = clamped > 0.25;
+      });
+    },
+  };
+}
+
+// Hinged 3D Rectangular Prism Tank (closed or open-top) with exact flat net unfolding
+function buildBoxTankRig(dims, opts = {}) {
+  const { l: L, w: W, h: H } = dims;
+  const openTop = Boolean(opts.openTop);
+  const unit = opts.lengthUnit || "ft";
+  const areaUnit = `sq ${unit}`;
+  const prefix = opts.prefix || "";
+  const revealAll = Boolean(opts.revealAll);
+  const edgeLabelMode = Boolean(opts.edgeLabelMode);
+  const panelOpacity = edgeLabelMode ? 0.16 : 0.30;
+
+  const root = new THREE.Group();
+  const panels = [];
+
+  const areaStr = (a, b) => `${formatSmart(a * b, "decimal")} ${areaUnit}`;
+  const dimStr = (a, b) => `${formatSmart(a)} × ${formatSmart(b)} ${unit}`;
+
+  // Bottom (flat on y = 0.025)
+  const bottomMeta = {
+    id: `${prefix}bottom`,
+    pair: `${prefix}tb`,
+    label: prefix ? `${prefix}Bottom` : "Bottom",
+    dimText: dimStr(L, W),
+    areaText: areaStr(L, W),
+    area: L * W,
+    color: 0x39A8B5,
+    edgeColor: 0x0D6E7A,
+    hexBorder: "#0D6E7A",
+    showAreaNow: revealAll,
+    hideFaceLabel: edgeLabelMode,
+    opacity: panelOpacity,
+  };
+  const bottomGroup = createRectPanel(L, W, bottomMeta);
+  bottomGroup.rotation.x = -Math.PI / 2;
+  bottomGroup.position.set(0, 0.025, 0);
+  root.add(bottomGroup);
+  panels.push(bottomMeta);
+
+  // Front (hinged at z = +W/2, rotates +alpha around +X to unfold flat along +Z)
+  const pivotFront = new THREE.Group();
+  pivotFront.position.set(0, 0.025, W / 2);
+  const frontMeta = {
+    id: `${prefix}front`,
+    pair: `${prefix}fb`,
+    label: prefix ? `${prefix}Front` : "Front",
+    dimText: dimStr(L, H),
+    areaText: areaStr(L, H),
+    area: L * H,
+    color: 0xE6884F,
+    edgeColor: 0xC85A17,
+    hexBorder: "#C85A17",
+    showAreaNow: revealAll,
+    hideFaceLabel: edgeLabelMode,
+    opacity: panelOpacity,
+  };
+  const frontPanel = createRectPanel(L, H, frontMeta);
+  frontPanel.position.set(0, H / 2, 0);
+  pivotFront.add(frontPanel);
+  root.add(pivotFront);
+  panels.push(frontMeta);
+
+  // Back (hinged at z = -W/2, rotates -alpha around +X to unfold flat along -Z)
+  const pivotBack = new THREE.Group();
+  pivotBack.position.set(0, 0.025, -W / 2);
+  const backMeta = {
+    id: `${prefix}back`,
+    pair: `${prefix}fb`,
+    label: prefix ? `${prefix}Back` : "Back",
+    dimText: dimStr(L, H),
+    areaText: areaStr(L, H),
+    area: L * H,
+    color: 0xE6884F,
+    edgeColor: 0xC85A17,
+    hexBorder: "#C85A17",
+    showAreaNow: revealAll,
+    hideFaceLabel: edgeLabelMode,
+    opacity: panelOpacity,
+  };
+  const backPanel = createRectPanel(L, H, backMeta);
+  backPanel.position.set(0, H / 2, 0);
+  pivotBack.add(backPanel);
+  root.add(pivotBack);
+  panels.push(backMeta);
+
+  // Top (attached to Back's top edge local (0, H, 0), rotates -alpha around +X)
+  const pivotTop = new THREE.Group();
+  pivotTop.position.set(0, H, 0);
+  const topMeta = {
+    id: `${prefix}top`,
+    pair: `${prefix}tb`,
+    label: prefix ? `${prefix}Top` : "Top",
+    dimText: dimStr(L, W),
+    areaText: areaStr(L, W),
+    area: L * W,
+    color: 0x39A8B5,
+    edgeColor: 0x0D6E7A,
+    hexBorder: "#0D6E7A",
+    showAreaNow: revealAll,
+    hideFaceLabel: edgeLabelMode,
+    opacity: panelOpacity,
+    isTopLid: true,
+  };
+  const topPanel = createRectPanel(L, W, topMeta);
+  topPanel.rotation.x = Math.PI / 2;
+  topPanel.position.set(0, 0, W / 2);
+  pivotTop.add(topPanel);
+  pivotBack.add(pivotTop);
+  if (!openTop) {
+    panels.push(topMeta);
+  } else {
+    topPanel.visible = false;
+  }
+
+  // Right (hinged at x = +L/2, rotates -alpha around +Z to unfold flat along +X)
+  const pivotRight = new THREE.Group();
+  pivotRight.position.set(L / 2, 0.025, 0);
+  const rightMeta = {
+    id: `${prefix}right`,
+    pair: `${prefix}lr`,
+    label: prefix ? `${prefix}Right` : "Right",
+    dimText: dimStr(W, H),
+    areaText: areaStr(W, H),
+    area: W * H,
+    color: 0xE4B655,
+    edgeColor: 0xB37D16,
+    hexBorder: "#C48B20",
+    showAreaNow: revealAll,
+    hideFaceLabel: edgeLabelMode,
+    opacity: panelOpacity,
+  };
+  const rightPanel = createRectPanel(W, H, rightMeta);
+  rightPanel.rotation.y = Math.PI / 2;
+  rightPanel.position.set(0, H / 2, 0);
+  pivotRight.add(rightPanel);
+  root.add(pivotRight);
+  panels.push(rightMeta);
+
+  // Left (hinged at x = -L/2, rotates +alpha around +Z to unfold flat along -X)
+  const pivotLeft = new THREE.Group();
+  pivotLeft.position.set(-L / 2, 0.025, 0);
+  const leftMeta = {
+    id: `${prefix}left`,
+    pair: `${prefix}lr`,
+    label: prefix ? `${prefix}Left` : "Left",
+    dimText: dimStr(W, H),
+    areaText: areaStr(W, H),
+    area: W * H,
+    color: 0xE4B655,
+    edgeColor: 0xB37D16,
+    hexBorder: "#C48B20",
+    showAreaNow: revealAll,
+    hideFaceLabel: edgeLabelMode,
+    opacity: panelOpacity,
+  };
+  const leftPanel = createRectPanel(W, H, leftMeta);
+  leftPanel.rotation.y = Math.PI / 2;
+  leftPanel.position.set(0, H / 2, 0);
+  pivotLeft.add(leftPanel);
+  root.add(pivotLeft);
+  panels.push(leftMeta);
+
+  // Optional clean outer edge labels for volume/cube views
+  let edgeTags = null;
+  if (edgeLabelMode) {
+    edgeTags = createEdgeDimensionTags(L, H, W, unit, opts.customEdgeLabels);
+    edgeTags.visible = showLabels;
+    root.add(edgeTags);
+  }
+
+  // Water interior
+  const water = createWaterInterior(L, H, W, { fishCount: opts.fishCount });
+  root.add(water.group);
+
+  // Optional 1/2-ft cube packer + 1 cu ft reference anchor block
+  let cubePack = null;
+  if (opts.withCubes) {
+    cubePack = buildCubePacker(L, H, W, opts.cubeEdge || 0.5, opts.withReferenceBlock !== false);
+    root.add(cubePack.group);
+  }
+
+  // Optional badge floating above tank (for Compare mission)
+  if (opts.headerBadge) {
+    const hSprite = makeLabelSprite(opts.headerBadge, {
+      bg: "rgba(23,48,56,0.92)",
+      border: "#63C7D1",
+      fg: "#FFFFFF",
+      subFg: "#9CE6EE",
+      scale: 0.96,
+    });
+    hSprite.position.set(0, H + 0.85, 0);
+    root.add(hSprite);
+  }
+
+  return {
+    root,
+    panels,
+    topPanel,
+    topMeta,
+    cubePack,
+    water,
+    setUnfold(u) {
+      const alpha = Math.max(0, Math.min(1, u)) * (Math.PI / 2);
+      pivotFront.rotation.x = alpha;
+      pivotBack.rotation.x = -alpha;
+      pivotTop.rotation.x = -alpha;
+      pivotRight.rotation.z = -alpha;
+      pivotLeft.rotation.z = alpha;
+      // When unfolded flat on table, let labels float cleanly above the net
+      const flat = u > 0.35;
+      panels.forEach((p) => {
+        if (p.sprite) {
+          p.sprite.material.depthTest = !flat;
+          p.sprite.renderOrder = flat ? 15 : 6;
+        }
+      });
+    },
+    setLidVisible(vis, ghost = false) {
+      topPanel.visible = vis;
+      if (ghost) {
+        topMeta.mesh.material.color.setHex(0xE04F3E);
+        topMeta.mesh.material.opacity = 0.55;
+        pivotTop.position.y = H + 0.55;
+      } else {
+        topMeta.mesh.material.color.setHex(topMeta.baseColor);
+        topMeta.mesh.material.opacity = topMeta.baseOpacity;
+        pivotTop.position.y = H;
+      }
+    },
+    setLabelsVisible(vis) {
+      panels.forEach((p) => { if (p.sprite) p.sprite.visible = vis; });
+      if (topMeta.sprite) topMeta.sprite.visible = vis && topPanel.visible;
+      if (edgeTags) edgeTags.visible = vis;
+    },
+    update(t, fill) {
+      const effectiveFill = fill * Math.max(0, 1 - unfoldCurrent * 3.5);
+      water.update(t, effectiveFill);
+      if (cubePack) cubePack.update(t);
+    },
+  };
+}
+
+// Build exact 1/2-ft cube packer + 2x2x2 = 8 reference 1 cu ft cube
+function buildCubePacker(L, H, W, edge = 0.5, withRef = true) {
+  const group = new THREE.Group();
+  const nx = Math.round(L / edge);
+  const ny = Math.round(H / edge);
+  const nz = Math.round(W / edge);
+  const total = nx * ny * nz;
+  const layerSize = nx * nz;
+
+  const pad = 0.025;
+  const cGeo = new THREE.BoxGeometry(edge - pad, edge - pad, edge - pad);
+  const edgeGeo = new THREE.EdgesGeometry(cGeo);
+  const cubes = [];
+
+  for (let iy = 0; iy < ny; iy++) {
+    for (let iz = 0; iz < nz; iz++) {
+      for (let ix = 0; ix < nx; ix++) {
+        const checker = (ix + iy + iz) % 2 === 0;
+        const mat = new THREE.MeshStandardMaterial({
+          color: checker ? 0x26A4B3 : 0x62D1DC,
+          roughness: 0.25,
+          metalness: 0.04,
+        });
+        const m = new THREE.Mesh(cGeo, mat);
+        const outline = new THREE.LineSegments(edgeGeo, new THREE.LineBasicMaterial({ color: 0xFFFFFF, transparent: true, opacity: 0.85 }));
+        m.add(outline);
+        m.position.set(
+          -L / 2 + (ix + 0.5) * edge,
+          0.04 + (iy + 0.5) * edge,
+          -W / 2 + (iz + 0.5) * edge
+        );
+        m.castShadow = true;
+        group.add(m);
+        cubes.push(m);
+      }
+    }
+  }
+
+  // Reference 1 cu ft block (2x2x2 = 8 half-ft cubes) right beside the tank
+  let refGroup = null;
+  if (withRef) {
+    refGroup = new THREE.Group();
+    refGroup.position.set(L / 2 + 1.55, 0.04, 0);
+    const outerGeo = new THREE.BoxGeometry(1, 1, 1);
+    const outerWire = new THREE.LineSegments(
+      new THREE.EdgesGeometry(outerGeo),
+      new THREE.LineBasicMaterial({ color: 0xC85A17 })
+    );
+    outerWire.position.y = 0.5;
+    refGroup.add(outerWire);
+
+    for (let iy = 0; iy < 2; iy++) {
+      for (let iz = 0; iz < 2; iz++) {
+        for (let ix = 0; ix < 2; ix++) {
+          const chk = (ix + iy + iz) % 2 === 0;
+          const rm = new THREE.Mesh(
+            cGeo,
+            new THREE.MeshStandardMaterial({
+              color: chk ? 0xE6884F : 0xF3B678,
+              transparent: true,
+              opacity: 0.86,
+              roughness: 0.28,
+            })
+          );
+          rm.position.set(-0.25 + ix * 0.5, 0.25 + iy * 0.5, -0.25 + iz * 0.5);
+          refGroup.add(rm);
+        }
+      }
+    }
+    const refLabel = makeLabelSprite(["1 cu ft Block", "2×2×2 = 8 small"], {
+      bg: "rgba(253,241,232,0.95)",
+      border: "#C85A17",
+      fg: "#5C2B0C",
+      scale: 0.82,
+      width: 340,
+      height: 108,
+    });
+    refLabel.position.set(0, 1.48, 0);
+    refGroup.add(refLabel);
+    group.add(refGroup);
+  }
+
+  let shownCount = total;
+  return {
+    group,
+    total,
+    layerSize,
+    nx,
+    ny,
+    nz,
+    refGroup,
+    setCount(n) {
+      shownCount = Math.max(0, Math.min(total, Math.round(n)));
+      for (let i = 0; i < total; i++) {
+        cubes[i].visible = i < shownCount;
+      }
+    },
+    getCount: () => shownCount,
+    update(t) {
+      if (refGroup && trapEffect && trapEffect.type === "pulse_ref_cube") {
+        const s = 1 + Math.sin(t * 9) * 0.12;
+        refGroup.scale.setScalar(s);
+      } else if (refGroup) {
+        refGroup.scale.setScalar(1);
+      }
+    },
+  };
+}
+
+// Build Hinged 3D Square Pyramid Terrarium (exact apex height h = sqrt(slant^2 - (base/2)^2))
+function buildPyramidRig(dims, opts = {}) {
+  const { base, slant } = dims;
+  const unit = opts.lengthUnit || "in";
+  const areaUnit = `sq ${unit}`;
+  const scale = opts.displayScale || 0.44;
+  const revealAll = Boolean(opts.revealAll);
+
+  const b = base * scale;
+  const s = Math.max(b * 0.55, slant * scale);
+  const beta = Math.acos(Math.min(0.99, (b / 2) / s)); // closed dihedral angle
+
+  const root = new THREE.Group();
+  const panels = [];
+
+  // Square Base flat on y = 0.025
+  const baseMeta = {
+    id: "pyr_base",
+    pair: "pyr_base",
+    label: "Square Base",
+    dimText: `${formatSmart(base)} × ${formatSmart(base)} ${unit}`,
+    areaText: `${formatSmart(base * base, "decimal")} ${areaUnit}`,
+    area: base * base,
+    color: 0x39A8B5,
+    edgeColor: 0x0D6E7A,
+    hexBorder: "#0D6E7A",
+    showAreaNow: revealAll,
+  };
+  const basePanel = createRectPanel(b, b, baseMeta);
+  basePanel.rotation.x = -Math.PI / 2;
+  basePanel.position.set(0, 0.025, 0);
+  root.add(basePanel);
+  panels.push(baseMeta);
+
+  // 4 symmetric triangular faces hinged around the 4 sides of the square base
+  const triPivots = [];
+  const rectOverlays = [];
+  const faceNames = ["Front Triangle", "Right Triangle", "Back Triangle", "Left Triangle"];
+
+  const triShape = new THREE.Shape();
+  triShape.moveTo(-b / 2, 0);
+  triShape.lineTo(b / 2, 0);
+  triShape.lineTo(0, s);
+  triShape.closePath();
+  const triGeo = new THREE.ExtrudeGeometry(triShape, { depth: 0.036, bevelEnabled: false });
+  triGeo.translate(0, 0, -0.018);
+
+  const rectOverlayGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(b, s, 0.05));
+
+  for (let i = 0; i < 4; i++) {
+    const rotWrapper = new THREE.Group();
+    rotWrapper.rotation.y = i * (Math.PI / 2);
+
+    const hinge = new THREE.Group();
+    hinge.position.set(0, 0.025, b / 2);
+
+    const triMeta = {
+      id: `pyr_tri_${i}`,
+      pair: "pyr_tris",
+      label: faceNames[i],
+      dimText: `b=${formatSmart(base)}, h=${formatSmart(slant)} ${unit}`,
+      areaText: `${formatSmart(0.5 * base * slant, "decimal")} ${areaUnit}`,
+      area: 0.5 * base * slant,
+      color: 0xE6884F,
+      edgeColor: 0xC85A17,
+      hexBorder: "#C85A17",
+      showAreaNow: revealAll,
+    };
+
+    const mat = new THREE.MeshPhysicalMaterial({
+      color: triMeta.color,
+      transparent: true,
+      opacity: 0.46,
+      roughness: 0.14,
+      side: THREE.DoubleSide,
+    });
+    const mesh = new THREE.Mesh(triGeo, mat);
+    mesh.castShadow = true;
+    mesh.userData.panelMeta = triMeta;
+    mesh.userData.baseColor = triMeta.color;
+    mesh.userData.baseOpacity = 0.46;
+    hinge.add(mesh);
+
+    const edges = new THREE.LineSegments(
+      new THREE.EdgesGeometry(triGeo),
+      new THREE.LineBasicMaterial({ color: 0xC85A17 })
+    );
+    hinge.add(edges);
+
+    // Optional dashed rectangle overlay (flashes when student drops 1/2!)
+    const rectOverlay = new THREE.LineSegments(
+      rectOverlayGeo,
+      new THREE.LineBasicMaterial({ color: 0xB83A2D })
+    );
+    rectOverlay.position.set(0, s / 2, 0);
+    rectOverlay.visible = false;
+    hinge.add(rectOverlay);
+    rectOverlays.push(rectOverlay);
+
+    // Label sprite at centroid of triangle (0, s * 0.38, 0.06)
+    const labelText = revealAll
+      ? [triMeta.label, `${triMeta.dimText} → ${triMeta.areaText}`]
+      : [triMeta.label, triMeta.dimText];
+    const sprite = makeLabelSprite(labelText, {
+      border: "#C85A17",
+      scale: 0.72,
+      width: 390,
+      height: 112,
+    });
+    sprite.position.set(0, s * 0.38, 0.08);
+    sprite.visible = showLabels;
+    hinge.add(sprite);
+
+    triMeta.mesh = mesh;
+    triMeta.sprite = sprite;
+    triMeta.group = hinge;
+    clickablePanels.push(mesh);
+    panels.push(triMeta);
+
+    rotWrapper.add(hinge);
+    root.add(rotWrapper);
+    triPivots.push(hinge);
+  }
+
+  // Cute succulent plant inside the glass pyramid terrarium
+  const plantGroup = new THREE.Group();
+  const soil = new THREE.Mesh(
+    new THREE.CylinderGeometry(b * 0.34, b * 0.38, 0.16, 16),
+    new THREE.MeshStandardMaterial({ color: 0x7A5B43, roughness: 0.95 })
+  );
+  soil.position.y = 0.1;
+  plantGroup.add(soil);
+  for (let i = 0; i < 6; i++) {
+    const leaf = new THREE.Mesh(
+      new THREE.ConeGeometry(0.18, 0.56, 6),
+      new THREE.MeshStandardMaterial({ color: i % 2 ? 0x2F9C72 : 0x45B88B, roughness: 0.6 })
+    );
+    const a = (i / 6) * Math.PI * 2;
+    leaf.position.set(Math.cos(a) * 0.24, 0.36, Math.sin(a) * 0.24);
+    leaf.rotation.z = -Math.cos(a) * 0.45;
+    leaf.rotation.x = Math.sin(a) * 0.45;
+    plantGroup.add(leaf);
+  }
+  root.add(plantGroup);
+
+  return {
+    root,
+    panels,
+    setUnfold(u) {
+      const clamped = Math.max(0, Math.min(1, u));
+      const closedTheta = beta - Math.PI / 2;
+      const openTheta = Math.PI / 2;
+      const theta = (1 - clamped) * closedTheta + clamped * openTheta;
+      triPivots.forEach((p) => { p.rotation.x = theta; });
+    },
+    setLabelsVisible(vis) {
+      panels.forEach((p) => { if (p.sprite) p.sprite.visible = vis; });
+    },
+    update(t) {
+      const showRect = Boolean(trapEffect && trapEffect.type === "triangle_half");
+      rectOverlays.forEach((o) => { o.visible = showRect; });
+      plantGroup.rotation.y = Math.sin(t * 0.5) * 0.08;
+    },
+  };
+}
+
+// Build Missing-Height Tank (Mission 5: 2.5 x 1.5 x h with live target 7.5 cu ft waterline!)
+function buildMissingHeightRig(mission) {
+  const L = mission.dims.l;
+  const W = mission.dims.w;
+  const targetH = mission.targetVolume / (L * W); // 2 ft
+
+  const root = new THREE.Group();
+  let currentBox = null;
+
+  // Target waterline ring at exact y = 0.04 + (targetH - 0.08) * 0.90
+  const ringGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(L + 0.14, 0.03, W + 0.14));
+  const targetRing = new THREE.LineSegments(ringGeo, new THREE.LineBasicMaterial({ color: 0xC85A17 }));
+  targetRing.position.y = targetH;
+  root.add(targetRing);
+
+  const targetTag = makeLabelSprite(["Target Waterline", "7.5 cu ft"], {
+    bg: "rgba(253,241,232,0.96)",
+    border: "#C85A17",
+    fg: "#5C2B0C",
+    scale: 0.78,
+    width: 340,
+    height: 108,
+  });
+  targetTag.position.set(L / 2 + 1.15, targetH, 0);
+  root.add(targetTag);
+
+  let currentTag = null;
+
+  function rebuildForHeight(h) {
+    if (currentBox) {
+      root.remove(currentBox.root);
+      clickablePanels = clickablePanels.filter((m) => !currentBox.panels.some((p) => p.mesh === m));
+    }
+    if (currentTag) {
+      root.remove(currentTag);
+      currentTag.material.map.dispose();
+      currentTag.material.dispose();
+    }
+    currentBox = buildBoxTankRig(
+      { l: L, w: W, h },
+      { openTop: true, lengthUnit: "ft", fishCount: 2, edgeLabelMode: true }
+    );
+    currentBox.setUnfold(unfoldCurrent);
+    currentBox.setLabelsVisible(showLabels);
+    root.add(currentBox.root);
+
+    const volNow = L * W * h;
+    const hit = Math.abs(volNow - mission.targetVolume) < 1e-6;
+    currentTag = makeLabelSprite(
+      [`Height = ${formatSmart(h, "decimal")} ft`, `Volume = ${formatSmart(volNow, "decimal")} cu ft`],
+      {
+        bg: hit ? "rgba(20,122,83,0.96)" : "rgba(23,48,56,0.92)",
+        border: hit ? "#FFFFFF" : "#63C7D1",
+        fg: "#FFFFFF",
+        subFg: hit ? "#DDF7EC" : "#9CE6EE",
+        scale: 0.80,
+      }
+    );
+    currentTag.position.set(0, h + 0.65, 0);
+    root.add(currentTag);
+  }
+
+  rebuildForHeight(testHeight);
+
+  return {
+    root,
+    get panels() { return currentBox ? currentBox.panels : []; },
+    setHeight(h) {
+      testHeight = h;
+      rebuildForHeight(h);
+    },
+    setUnfold(u) { if (currentBox) currentBox.setUnfold(u); },
+    setLabelsVisible(vis) {
+      if (currentBox) currentBox.setLabelsVisible(vis);
+      targetTag.visible = vis;
+      if (currentTag) currentTag.visible = vis;
+    },
+    update(t, fill) {
+      if (currentBox) currentBox.update(t, Math.max(0.85, fill));
+    },
+  };
+}
+
+// Build Dual-Tank Comparison Rig (Mission 6: 4x3x2 vs 6x2x2 side by side, unfold with zero overlap!)
+function buildCompareRig(mission) {
+  const root = new THREE.Group();
+  const rigA = buildBoxTankRig(mission.dimsA, {
+    prefix: "A · ",
+    lengthUnit: "ft",
+    fishCount: 2,
+    headerBadge: ["Tank A · 4×3×2 ft", "Volume = 24 cu ft"],
+  });
+  const rigB = buildBoxTankRig(mission.dimsB, {
+    prefix: "B · ",
+    lengthUnit: "ft",
+    fishCount: 2,
+    headerBadge: ["Tank B · 6×2×2 ft", "Volume = 24 cu ft"],
+  });
+
+  // Compact spacing when folded, smoothly widens when unfolded so nets never overlap and fit comfortably in frame!
+  rigA.root.position.set(-3.1, 0, 0);
+  rigB.root.position.set(3.5, 0, 0);
+  root.add(rigA.root, rigB.root);
+
+  return {
+    root,
+    panels: [...rigA.panels, ...rigB.panels],
+    setUnfold(u) {
+      rigA.setUnfold(u);
+      rigB.setUnfold(u);
+      rigA.root.position.x = -3.1 - u * 1.45;
+      rigB.root.position.x = 3.5 + u * 1.55;
+    },
+    setLabelsVisible(vis) {
+      rigA.setLabelsVisible(vis);
+      rigB.setLabelsVisible(vis);
+    },
+    update(t, fill) {
+      const f = Math.max(0.75, fill);
+      rigA.update(t, f);
+      rigB.update(t, f);
+    },
+  };
+}
+
+/* ============================================================================
+   5. Studio Environment & Three.js Initialization
+   ============================================================================ */
+function initThree() {
+  try {
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
+  } catch (err) {
+    showWebglFallback(String(err));
+    return false;
+  }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.08;
+
+  scene = new THREE.Scene();
+
+  camera = new THREE.PerspectiveCamera(40, 1, 0.1, 140);
+  camera.position.set(7.5, 6.2, 9.2);
+
+  controls = new OrbitControls(camera, canvas);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.08;
+  controls.maxPolarAngle = Math.PI * 0.485;
+  controls.minDistance = 3.2;
+  controls.maxDistance = 34;
+  controls.target.set(0, 1.1, 0);
+
+  // Bright warm daylight studio lighting
+  const hemi = new THREE.HemisphereLight(0xF5FCFD, 0xD8CEBC, 1.05);
+  scene.add(hemi);
+
+  const keyLight = new THREE.DirectionalLight(0xFFFDF8, 1.25);
+  keyLight.position.set(10, 16, 11);
+  keyLight.castShadow = true;
+  keyLight.shadow.mapSize.set(1024, 1024);
+  keyLight.shadow.camera.near = 1;
+  keyLight.shadow.camera.far = 45;
+  keyLight.shadow.camera.left = -14;
+  keyLight.shadow.camera.right = 14;
+  keyLight.shadow.camera.top = 14;
+  keyLight.shadow.camera.bottom = -14;
+  keyLight.shadow.bias = -0.0005;
+  scene.add(keyLight);
+
+  const fillLight = new THREE.DirectionalLight(0xB8E6EC, 0.55);
+  fillLight.position.set(-10, 8, -8);
+  scene.add(fillLight);
+
+  // Studio Drafting Table Surface + Subtle Blueprint Grid
+  const table = new THREE.Mesh(
+    new THREE.CircleGeometry(28, 64),
+    new THREE.MeshStandardMaterial({ color: 0xF5F1E8, roughness: 0.92, metalness: 0.0 })
+  );
+  table.rotation.x = -Math.PI / 2;
+  table.receiveShadow = true;
+  scene.add(table);
+
+  const grid = new THREE.GridHelper(32, 32, 0x99C4CB, 0xD6E6E9);
+  grid.position.y = 0.004;
+  scene.add(grid);
+
+  worldGroup = new THREE.Group();
+  scene.add(worldGroup);
+
+  resizeRenderer();
+  window.addEventListener("resize", resizeRenderer);
+  setupPointerPicking();
+  animate();
+  return true;
+}
+
+function showWebglFallback(msg) {
+  const el = document.getElementById("webgl-fallback");
+  document.getElementById("webgl-msg").textContent = msg;
+  el.style.display = "grid";
+}
+
+function resizeRenderer() {
+  if (!renderer || !camera) return;
+  const wrap = canvas.parentElement;
+  const w = Math.max(1, wrap.clientWidth);
+  const h = Math.max(1, wrap.clientHeight);
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+
+function resetCameraForCurrent() {
+  if (!camera || !controls) return;
+  if (appMode === "mission") {
+    const m = MISSIONS[missionIndex];
+    if (m.kind === "compare") {
+      camera.position.set(0.2, 12.2, 18.8);
+      controls.target.set(0.2, 0.5, -0.4);
+    } else if (m.kind === "cubes") {
+      camera.position.set(4.5, 3.6, 5.4);
+      controls.target.set(0.65, 0.95, 0);
+    } else if (m.kind === "pyramid") {
+      camera.position.set(5.6, 5.4, 6.6);
+      controls.target.set(0, 0.9, 0);
+    } else if (m.kind === "missing_height") {
+      camera.position.set(5.2, 4.1, 5.9);
+      controls.target.set(0.3, 1.05, 0);
+    } else {
+      const span = Math.max(m.dims.l, m.dims.w, m.dims.h);
+      camera.position.set(span * 1.5, span * 1.22, span * 1.72);
+      controls.target.set(0, m.dims.h * 0.42, 0);
+    }
+  } else {
+    const span = Math.max(sandboxState.l, sandboxState.w, sandboxState.h, 4);
+    camera.position.set(span * 1.5, span * 1.22, span * 1.72);
+    controls.target.set(0, sandboxState.h * 0.42, 0);
+  }
+  controls.update();
+}
+
+// Click on any 3D glass face to inspect its area & highlight matching pair
+function setupPointerPicking() {
+  const raycaster = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
+  let downPos = null;
+
+  canvas.addEventListener("pointerdown", (e) => {
+    downPos = { x: e.clientX, y: e.clientY };
+  });
+
+  canvas.addEventListener("pointerup", (e) => {
+    if (!downPos || !activeRig) return;
+    const dist = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
+    if (dist > 6) return; // dragged to orbit, not a click
+
+    const rect = canvas.getBoundingClientRect();
+    pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+    raycaster.setFromCamera(pointer, camera);
+    const hits = raycaster.intersectObjects(clickablePanels, false);
+    if (!hits.length) return;
+
+    const meta = hits[0].object.userData.panelMeta;
+    if (!meta) return;
+    inspectPanel(meta);
+  });
+}
+
+let toastTimer = null;
+function showToast(text) {
+  const el = document.getElementById("face-toast");
+  el.textContent = text;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 3200);
+}
+
+function inspectPanel(meta) {
+  playTone("click");
+  inspectedIds.add(meta.id);
+  updatePanelLabel(meta, true);
+  // Highlight matching pair briefly
+  if (activeRig && activeRig.panels) {
+    activeRig.panels.forEach((p) => {
+      if (p.pair === meta.pair) {
+        p.mesh.material.opacity = 0.72;
+        setTimeout(() => { if (p.mesh) p.mesh.material.opacity = p.baseOpacity; }, 900);
+      }
+    });
+  }
+  showToast(`${meta.label}: ${meta.dimText} = ${meta.areaText}`);
+  renderPanelTally();
+}
+
+/* ============================================================================
+   6. Scene Builders for Mission vs. Sandbox
+   ============================================================================ */
+function clearWorld() {
+  clickablePanels = [];
+  inspectedIds.clear();
+  trapEffect = null;
+  if (worldGroup) {
+    while (worldGroup.children.length) {
+      worldGroup.remove(worldGroup.children[0]);
+    }
+  }
+  activeRig = null;
+}
+
+function mountMissionScene(idx) {
+  clearWorld();
+  const m = MISSIONS[idx];
+  unfoldTarget = 0;
+  unfoldCurrent = 0;
+  showWater = completed.has(m.id) || m.kind === "compare" || m.kind === "missing_height";
+  waterTargetFill = showWater ? 1 : 0;
+  waterCurrentFill = showWater ? 1 : 0;
+  lidRemoved = Boolean(m.openTop);
+
+  if (m.kind === "box") {
+    activeRig = buildBoxTankRig(m.dims, { openTop: m.openTop, lengthUnit: m.lengthUnit });
+  } else if (m.kind === "cubes") {
+    activeRig = buildBoxTankRig(m.dims, {
+      openTop: true,
+      lengthUnit: m.lengthUnit,
+      withCubes: true,
+      cubeEdge: m.cubeEdge,
+      edgeLabelMode: true,
+      customEdgeLabels: { l: "L = 3/2 ft (3 cubes)", w: "W = 1 ft (2)", h: "H = 2 ft (4)" },
+    });
+    cubesTarget = activeRig.cubePack.total;
+    cubesVisible = cubesTarget;
+    activeRig.cubePack.setCount(cubesTarget);
+  } else if (m.kind === "pyramid") {
+    activeRig = buildPyramidRig(m.dims, { lengthUnit: m.lengthUnit });
+  } else if (m.kind === "missing_height") {
+    testHeight = completed.has(m.id) ? 2.0 : 1.0;
+    activeRig = buildMissingHeightRig(m);
+  } else if (m.kind === "compare") {
+    activeRig = buildCompareRig(m);
+  }
+
+  if (activeRig) {
+    worldGroup.add(activeRig.root);
+    activeRig.setLabelsVisible(showLabels);
+  }
+  syncDockForMission(m);
+  resetCameraForCurrent();
+}
+
+function mountSandboxScene() {
+  clearWorld();
+  unfoldTarget = Number(document.getElementById("unfold-slider").value) / 100;
+  unfoldCurrent = unfoldTarget;
+  showWater = sandboxState.waterOn;
+  waterTargetFill = showWater ? 1 : 0;
+  waterCurrentFill = waterTargetFill;
+
+  if (sandboxState.shape === "pyramid") {
+    const base = sandboxState.l;
+    const slant = Math.max(base * 0.65, sandboxState.h);
+    activeRig = buildPyramidRig({ base, slant }, { lengthUnit: "ft", displayScale: 0.72, revealAll: true });
+  } else {
+    activeRig = buildBoxTankRig(
+      { l: sandboxState.l, w: sandboxState.w, h: sandboxState.h },
+      {
+        openTop: sandboxState.shape === "open",
+        lengthUnit: "ft",
+        revealAll: true,
+        withCubes: sandboxState.cubesOn,
+        cubeEdge: 0.5,
+        edgeLabelMode: sandboxState.cubesOn,
+      }
+    );
+    if (activeRig.cubePack) {
+      cubesTarget = activeRig.cubePack.total;
+      cubesVisible = cubesTarget;
+      activeRig.cubePack.setCount(cubesTarget);
+    }
+  }
+
+  if (activeRig) {
+    activeRig.setUnfold(unfoldCurrent);
+    activeRig.setLabelsVisible(showLabels);
+    worldGroup.add(activeRig.root);
+  }
+  syncDockForSandbox();
+}
+
+/* ============================================================================
+   7. Animation Loop (smooth damping for nets, water, fish, trap visuals)
+   ============================================================================ */
+const clock = new THREE.Clock();
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(0.05, clock.getDelta());
+  const t = clock.elapsedTime;
+
+  // Smooth net unfold easing
+  if (Math.abs(unfoldTarget - unfoldCurrent) > 0.001) {
+    unfoldCurrent += (unfoldTarget - unfoldCurrent) * Math.min(1, dt * 8);
+    if (Math.abs(unfoldTarget - unfoldCurrent) < 0.002) unfoldCurrent = unfoldTarget;
+    if (activeRig && activeRig.setUnfold) activeRig.setUnfold(unfoldCurrent);
+  }
+
+  // Smooth water fill
+  if (Math.abs(waterTargetFill - waterCurrentFill) > 0.002) {
+    waterCurrentFill += (waterTargetFill - waterCurrentFill) * Math.min(1, dt * 3.5);
+  }
+
+  // Trap animation timer & effects
+  if (trapEffect) {
+    trapEffect.timer -= dt;
+    if (trapEffect.type === "short_glass" || trapEffect.type === "half_faces") {
+      const pulse = 0.5 + 0.5 * Math.sin(t * 8);
+      if (activeRig && activeRig.panels) {
+        activeRig.panels.forEach((p, idx) => {
+          const highlight = trapEffect.type === "half_faces" ? idx >= 3 : idx >= 2;
+          if (highlight) {
+            p.mesh.material.color.setHex(0xD94336);
+            p.mesh.material.opacity = 0.22 + pulse * 0.42;
+          }
+        });
+      }
+    }
+    if (trapEffect.timer <= 0) {
+      clearTrapEffect();
+    }
+  }
+
+  if (activeRig && activeRig.update) {
+    activeRig.update(t, waterCurrentFill);
+  }
+
+  if (controls) controls.update();
+  if (renderer && scene && camera) renderer.render(scene, camera);
+}
+
+function clearTrapEffect() {
+  if (activeRig && activeRig.panels) {
+    activeRig.panels.forEach((p) => {
+      if (p.mesh) {
+        p.mesh.material.color.setHex(p.baseColor);
+        p.mesh.material.opacity = p.baseOpacity;
+      }
+    });
+  }
+  if (activeRig && activeRig.setLidVisible && appMode === "mission" && MISSIONS[missionIndex].openTop) {
+    activeRig.setLidVisible(!lidRemoved, false);
+  }
+  trapEffect = null;
+}
+
+function triggerTrapVisual(animName) {
+  clearTrapEffect();
+  if (animName === "short_glass" || animName === "half_faces") {
+    setUnfoldUI(100);
+    trapEffect = { type: animName, timer: 4.5 };
+  } else if (animName === "pulse_ref_cube") {
+    trapEffect = { type: animName, timer: 4.0 };
+  } else if (animName === "flash_lid" && activeRig && activeRig.setLidVisible) {
+    setUnfoldUI(0);
+    activeRig.setLidVisible(true, true);
+    trapEffect = { type: animName, timer: 4.0 };
+  } else if (animName === "triangle_half") {
+    setUnfoldUI(100);
+    trapEffect = { type: animName, timer: 4.5 };
+  } else if (animName === "height_overflow" && activeRig && activeRig.setHeight) {
+    document.getElementById("height-slider").value = "3.5";
+    document.getElementById("height-val").textContent = "3.5 ft";
+    activeRig.setHeight(3.5);
+    trapEffect = { type: animName, timer: 3.5 };
+  } else if (animName === "compare_unfold") {
+    setUnfoldUI(100);
+    trapEffect = { type: animName, timer: 4.0 };
+  }
+}
+
+/* ============================================================================
+   8. UI Rendering, Dock Sync, Order Verification & Sandbox Live Readouts
+   ============================================================================ */
+function renderTopRail() {
+  const rail = document.getElementById("mission-rail");
+  rail.innerHTML = "";
+  MISSIONS.forEach((m, i) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    const isDone = completed.has(m.id);
+    btn.className = `rail-btn${appMode === "mission" && missionIndex === i ? " active" : ""}${isDone ? " done" : ""}`;
+    btn.textContent = (isDone ? "✓ " : "") + m.short;
+    btn.addEventListener("click", () => selectMission(i));
+    rail.appendChild(btn);
+  });
+
+  const sb = document.createElement("button");
+  sb.type = "button";
+  sb.className = `rail-btn sandbox-btn${appMode === "sandbox" ? " active" : ""}`;
+  sb.textContent = "✦ Sandbox";
+  sb.addEventListener("click", () => openSandbox());
+  rail.appendChild(sb);
+
+  document.getElementById("progress-pill").textContent = `${completed.size} / ${MISSIONS.length} Built`;
+  document.getElementById("victory-card").classList.toggle("show", completed.size === MISSIONS.length);
+}
+
+function renderPanelTally() {
+  const el = document.getElementById("panel-tally");
+  if (!activeRig || !activeRig.panels || !activeRig.panels.length) {
+    el.innerHTML = "";
+    return;
+  }
+  const m = MISSIONS[missionIndex];
+  if (appMode !== "mission" || m.kind === "cubes" || m.kind === "missing_height") {
+    el.innerHTML = "";
+    return;
+  }
+  el.innerHTML = activeRig.panels.map((p) => {
+    const hit = inspectedIds.has(p.id);
+    return `<span class="tally-pill${hit ? " hit" : ""}">${p.label}: ${hit ? p.areaText : "?"}</span>`;
+  }).join("");
+}
+
+function renderMissionSidebar() {
+  const m = MISSIONS[missionIndex];
+  document.getElementById("mission-view").style.display = "flex";
+  document.getElementById("sandbox-view").style.display = "none";
+
+  document.getElementById("m-kicker").textContent = `Build ${missionIndex + 1} of ${MISSIONS.length} · ${m.level}`;
+  const stdEl = document.getElementById("m-std");
+  stdEl.textContent = m.standard;
+  stdEl.href = STD_URLS[m.standard] || "#";
+
+  document.getElementById("m-title").textContent = m.title;
+  document.getElementById("m-brief").textContent = m.brief;
+  document.getElementById("badge-focus-text").textContent = m.focus;
+
+  document.getElementById("m-specs").innerHTML = m.specs.map((s) =>
+    `<div class="spec-cell"><span class="spec-k">${s.k}</span><span class="spec-v">${s.v}</span></div>`
+  ).join("");
+
+  document.getElementById("m-discover-title").textContent = m.discoverTitle;
+  document.getElementById("m-discover-text").textContent = m.discoverText;
+  document.getElementById("order-prompt").textContent = m.orderPrompt;
+
+  // Reset input & units
+  const input = document.getElementById("ans-input");
+  input.value = completed.has(m.id) ? m.answer : "";
+  selectedUnit = m.unitOptions[0];
+  renderUnitPills(m.unitOptions);
+
+  // Reset feedback & hints
+  const fb = document.getElementById("feedback");
+  fb.className = "feedback";
+  fb.innerHTML = "";
+  hintsShown = 0;
+  document.getElementById("hints-list").innerHTML = "";
+  const hintBtn = document.getElementById("hint-btn");
+  hintBtn.style.display = "block";
+  hintBtn.textContent = `Need a nudge? Show Hint 1 of ${m.hints.length}`;
+
+  if (completed.has(m.id)) {
+    selectedUnit = m.unit;
+    renderUnitPills(m.unitOptions);
+    showFeedback("ok", "Order Completed!", m.successMsg, missionIndex < MISSIONS.length - 1);
+  }
+  renderPanelTally();
+}
+
+function renderUnitPills(options) {
+  const wrap = document.getElementById("unit-pills");
+  wrap.innerHTML = "";
+  options.forEach((u) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `unit-pill${selectedUnit === u ? " selected" : ""}`;
+    btn.textContent = u;
+    btn.addEventListener("click", () => {
+      selectedUnit = u;
+      renderUnitPills(options);
+      playTone("click");
+    });
+    wrap.appendChild(btn);
+  });
+}
+
+function showFeedback(tone, title, body, showNext = false) {
+  const fb = document.getElementById("feedback");
+  fb.className = `feedback show ${tone}`;
+  fb.innerHTML = `<span class="feedback-title">${title}</span><span>${body}</span>` +
+    (showNext ? `<div><button type="button" class="next-btn" id="next-mission-btn">Next Client Build →</button></div>` : "");
+  const nextBtn = document.getElementById("next-mission-btn");
+  if (nextBtn) {
+    nextBtn.addEventListener("click", () => selectMission(missionIndex + 1));
+  }
+}
+
+function syncDockForMission(m) {
+  const showUnfold = m.kind === "box" || m.kind === "pyramid" || m.kind === "compare";
+  const showCubes = m.kind === "cubes";
+  const showLid = m.kind === "box" && m.openTop;
+  const showHeight = m.kind === "missing_height";
+
+  document.getElementById("dock-unfold").style.display = showUnfold ? "flex" : "none";
+  document.getElementById("dock-cubes").style.display = showCubes ? "flex" : "none";
+  document.getElementById("dock-lid").style.display = showLid ? "flex" : "none";
+  document.getElementById("dock-height").style.display = showHeight ? "flex" : "none";
+
+  setUnfoldUI(0);
+  if (showCubes && activeRig && activeRig.cubePack) {
+    const sl = document.getElementById("cubes-slider");
+    sl.max = String(activeRig.cubePack.total);
+    sl.value = String(activeRig.cubePack.total);
+    document.getElementById("cubes-val").textContent = String(activeRig.cubePack.total);
+  }
+  if (showLid) {
+    const btn = document.getElementById("lid-toggle");
+    btn.className = "dock-btn on";
+    btn.textContent = "Top Lid: Removed (Open)";
+  }
+  if (showHeight) {
+    const sl = document.getElementById("height-slider");
+    sl.value = String(testHeight);
+    document.getElementById("height-val").textContent = `${formatSmart(testHeight, "decimal")} ft`;
+  }
+  document.getElementById("water-btn").classList.toggle("on", showWater);
+  document.getElementById("water-btn").style.display = m.kind === "pyramid" ? "none" : "inline-block";
+}
+
+function syncDockForSandbox() {
+  const isPyr = sandboxState.shape === "pyramid";
+  document.getElementById("dock-unfold").style.display = "flex";
+  document.getElementById("dock-lid").style.display = "none";
+  document.getElementById("dock-height").style.display = "none";
+  const showCubes = !isPyr && sandboxState.cubesOn && activeRig && activeRig.cubePack;
+  document.getElementById("dock-cubes").style.display = showCubes ? "flex" : "none";
+  if (showCubes) {
+    const sl = document.getElementById("cubes-slider");
+    sl.max = String(activeRig.cubePack.total);
+    sl.value = String(activeRig.cubePack.getCount());
+    document.getElementById("cubes-val").textContent = String(activeRig.cubePack.getCount());
+  }
+  document.getElementById("water-btn").style.display = isPyr ? "none" : "inline-block";
+  document.getElementById("water-btn").classList.toggle("on", showWater);
+}
+
+function setUnfoldUI(pct) {
+  const v = Math.max(0, Math.min(100, Math.round(pct)));
+  document.getElementById("unfold-slider").value = String(v);
+  unfoldTarget = v / 100;
+  document.getElementById("unfold-val").textContent = v === 0 ? "3D" : v === 100 ? "Net" : `${v}%`;
+  const btn = document.getElementById("unfold-toggle");
+  btn.textContent = v >= 50 ? "Fold 3D" : "Unfold";
+  btn.classList.toggle("on", v >= 50);
+}
+
+function updateSandboxReadouts() {
+  const { shape, l, w, h } = sandboxState;
+  document.getElementById("sb-l-label").textContent = shape === "pyramid" ? "Base (b)" : "Length (L)";
+  document.getElementById("sb-h-label").textContent = shape === "pyramid" ? "Slant (s)" : "Height (H)";
+  document.getElementById("sb-w-row").style.display = shape === "pyramid" ? "none" : "grid";
+  document.getElementById("sb-l-val").textContent = `${formatSmart(l)} ft`;
+  document.getElementById("sb-w-val").textContent = `${formatSmart(w)} ft`;
+  const effectiveSlant = shape === "pyramid" ? Math.max(l * 0.65, h) : h;
+  document.getElementById("sb-h-val").textContent = `${formatSmart(effectiveSlant, "decimal")} ft`;
+
+  if (shape === "pyramid") {
+    const sa = l * l + 2 * l * effectiveSlant;
+    const apexH = Math.sqrt(Math.max(0, effectiveSlant * effectiveSlant - (l / 2) * (l / 2)));
+    const vol = (l * l * apexH) / 3;
+    document.getElementById("sb-sa").textContent = `${formatSmart(sa, "decimal")} sq ft`;
+    document.getElementById("sb-sa-sub").textContent = "1 square + 4 triangles";
+    document.getElementById("sb-vol").textContent = `${vol.toFixed(1)} cu ft`;
+    document.getElementById("sb-vol-sub").textContent = `apex height ≈ ${apexH.toFixed(2)} ft`;
+    document.getElementById("sb-toggle-cubes").style.display = "none";
+    document.getElementById("sb-toggle-water").style.display = "none";
+  } else {
+    const sa = shape === "open"
+      ? l * w + 2 * l * h + 2 * w * h
+      : 2 * (l * w + l * h + w * h);
+    const vol = l * w * h;
+    const smallCubes = Math.round((l * 2) * (w * 2) * (h * 2));
+    document.getElementById("sb-sa").textContent = `${formatSmart(sa)} sq ft`;
+    document.getElementById("sb-sa-sub").textContent = shape === "open" ? "5 faces (open top)" : "6 closed faces";
+    document.getElementById("sb-vol").textContent = `${formatSmart(vol)} cu ft`;
+    document.getElementById("sb-vol-sub").textContent = `${smallCubes} half-ft cubes (÷ 8)`;
+    document.getElementById("sb-toggle-cubes").style.display = "inline-block";
+    document.getElementById("sb-toggle-water").style.display = "inline-block";
+    document.getElementById("sb-toggle-cubes").classList.toggle("on", sandboxState.cubesOn);
+    document.getElementById("sb-toggle-water").classList.toggle("on", sandboxState.waterOn);
+  }
+}
+
+function selectMission(idx) {
+  appMode = "mission";
+  missionIndex = Math.max(0, Math.min(MISSIONS.length - 1, idx));
+  renderTopRail();
+  mountMissionScene(missionIndex);
+  renderMissionSidebar();
+}
+
+function openSandbox() {
+  appMode = "sandbox";
+  document.getElementById("mission-view").style.display = "none";
+  document.getElementById("sandbox-view").style.display = "flex";
+  document.getElementById("badge-focus-text").textContent = "Free-Build Studio Sandbox";
+  renderTopRail();
+  updateSandboxReadouts();
+  mountSandboxScene();
+  resetCameraForCurrent();
+}
+
+function handleOrderSubmit(rawVal, chosenUnit) {
+  const m = MISSIONS[missionIndex];
+  const parsed = parseExact(rawVal);
+  if (!parsed) {
+    playTone("warn");
+    showFeedback("info", "Enter a number first", "Try a whole number, decimal, or fraction like 62, 3.5, or 5 1/4.");
+    return { ok: false, reason: "parse" };
+  }
+
+  const expected = parseExact(m.answer);
+  if (fracEq(parsed, expected)) {
+    // Number is exact! Now check dimensional unit!
+    if (chosenUnit !== m.unit) {
+      playTone("warn");
+      const unitMsg = m.unit.startsWith("sq")
+        ? `${m.answer} is the right number, but ${chosenUnit} doesn't measure flat outside glass! Covering panels uses square units (${m.unit}).`
+        : m.unit.startsWith("cu")
+          ? `${m.answer} is the right number, but ${chosenUnit} doesn't measure water inside! Volume uses cubic units (${m.unit}).`
+          : `${m.answer} is the right number, but height is a 1D edge length — choose ${m.unit}.`;
+      showFeedback("warn", "Right number — check your unit!", unitMsg);
+      return { ok: false, reason: "unit" };
+    }
+
+    // Verified correct number AND unit!
+    clearTrapEffect();
+    completed.add(m.id);
+    saveProgress();
+    playTone("ok");
+
+    if (m.kind === "missing_height" && activeRig && activeRig.setHeight) {
+      document.getElementById("height-slider").value = "2";
+      document.getElementById("height-val").textContent = "2 ft";
+      activeRig.setHeight(2);
+    }
+    if (m.kind !== "pyramid") {
+      setUnfoldUI(0);
+      showWater = true;
+      waterTargetFill = 1;
+      document.getElementById("water-btn").classList.add("on");
+    }
+    renderTopRail();
+    showFeedback("ok", `Order Built · ${m.answer} ${m.unit}!`, m.successMsg, missionIndex < MISSIONS.length - 1);
+    return { ok: true };
+  }
+
+  // Check known misconception traps from pack.toml!
+  for (const trap of m.traps) {
+    if (fracEq(parsed, parseExact(trap.value))) {
+      playTone("warn");
+      triggerTrapVisual(trap.anim);
+      showFeedback("warn", trap.title, trap.body);
+      return { ok: false, reason: "trap", trap: trap.value };
+    }
+  }
+
+  playTone("warn");
+  showFeedback("warn", "Not quite there yet", "Try unfolding the 3D net, clicking faces to check their areas, or revealing a hint below.");
+  return { ok: false, reason: "wrong" };
+}
+
+/* ============================================================================
+   9. Wire Up Controls & Testing API
+   ============================================================================ */
+document.getElementById("order-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  handleOrderSubmit(document.getElementById("ans-input").value, selectedUnit);
+});
+
+document.getElementById("hint-btn").addEventListener("click", () => {
+  const m = MISSIONS[missionIndex];
+  if (hintsShown >= m.hints.length) return;
+  playTone("click");
+  const item = document.createElement("div");
+  item.className = "hint-item";
+  item.textContent = `Hint ${hintsShown + 1}: ${m.hints[hintsShown]}`;
+  document.getElementById("hints-list").appendChild(item);
+  hintsShown += 1;
+  const btn = document.getElementById("hint-btn");
+  if (hintsShown >= m.hints.length) {
+    btn.style.display = "none";
+  } else {
+    btn.textContent = `Need another nudge? Show Hint ${hintsShown + 1} of ${m.hints.length}`;
+  }
+});
+
+document.getElementById("unfold-slider").addEventListener("input", (e) => {
+  setUnfoldUI(Number(e.target.value));
+});
+
+document.getElementById("unfold-toggle").addEventListener("click", () => {
+  playTone("click");
+  setUnfoldUI(unfoldTarget >= 0.5 ? 0 : 100);
+});
+
+document.getElementById("cubes-slider").addEventListener("input", (e) => {
+  const n = Number(e.target.value);
+  document.getElementById("cubes-val").textContent = String(n);
+  if (activeRig && activeRig.cubePack) activeRig.cubePack.setCount(n);
+});
+
+document.getElementById("cubes-layer").addEventListener("click", () => {
+  if (!activeRig || !activeRig.cubePack) return;
+  playTone("click");
+  const cur = activeRig.cubePack.getCount();
+  const next = cur >= activeRig.cubePack.total
+    ? activeRig.cubePack.layerSize
+    : Math.min(activeRig.cubePack.total, cur + activeRig.cubePack.layerSize);
+  activeRig.cubePack.setCount(next);
+  document.getElementById("cubes-slider").value = String(next);
+  document.getElementById("cubes-val").textContent = String(next);
+});
+
+document.getElementById("cubes-clear").addEventListener("click", () => {
+  if (!activeRig || !activeRig.cubePack) return;
+  playTone("click");
+  activeRig.cubePack.setCount(0);
+  document.getElementById("cubes-slider").value = "0";
+  document.getElementById("cubes-val").textContent = "0";
+});
+
+document.getElementById("lid-toggle").addEventListener("click", () => {
+  if (!activeRig || !activeRig.setLidVisible) return;
+  playTone("click");
+  lidRemoved = !lidRemoved;
+  activeRig.setLidVisible(!lidRemoved, false);
+  const btn = document.getElementById("lid-toggle");
+  btn.classList.toggle("on", lidRemoved);
+  btn.textContent = lidRemoved ? "Top Lid: Removed (Open)" : "Top Lid: Shown (6 Faces)";
+});
+
+document.getElementById("height-slider").addEventListener("input", (e) => {
+  const h = Number(e.target.value);
+  document.getElementById("height-val").textContent = `${formatSmart(h, "decimal")} ft`;
+  if (activeRig && activeRig.setHeight) activeRig.setHeight(h);
+});
+
+document.getElementById("labels-btn").addEventListener("click", () => {
+  playTone("click");
+  showLabels = !showLabels;
+  document.getElementById("labels-btn").classList.toggle("on", showLabels);
+  if (activeRig && activeRig.setLabelsVisible) activeRig.setLabelsVisible(showLabels);
+});
+
+document.getElementById("water-btn").addEventListener("click", () => {
+  playTone("click");
+  showWater = !showWater;
+  waterTargetFill = showWater ? 1 : 0;
+  if (showWater && unfoldTarget > 0.1) setUnfoldUI(0);
+  if (appMode === "sandbox") {
+    sandboxState.waterOn = showWater;
+    updateSandboxReadouts();
+  }
+  document.getElementById("water-btn").classList.toggle("on", showWater);
+});
+
+document.getElementById("camera-btn").addEventListener("click", () => {
+  playTone("click");
+  resetCameraForCurrent();
+});
+
+document.getElementById("sound-btn").addEventListener("click", () => {
+  soundEnabled = !soundEnabled;
+  document.getElementById("sound-btn").textContent = soundEnabled ? "🔊" : "🔇";
+  if (soundEnabled) playTone("click");
+});
+
+document.getElementById("reset-progress-btn").addEventListener("click", () => {
+  completed.clear();
+  saveProgress();
+  selectMission(0);
+});
+
+document.getElementById("open-sandbox-victory").addEventListener("click", openSandbox);
+
+// Sandbox bindings
+document.querySelectorAll("#sb-shape-row .seg-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    playTone("click");
+    sandboxState.shape = btn.dataset.shape;
+    document.querySelectorAll("#sb-shape-row .seg-btn").forEach((b) => b.classList.toggle("active", b === btn));
+    updateSandboxReadouts();
+    mountSandboxScene();
+  });
+});
+
+["sb-l", "sb-w", "sb-h"].forEach((id) => {
+  document.getElementById(id).addEventListener("input", (e) => {
+    const key = id.split("-")[1];
+    sandboxState[key] = Number(e.target.value);
+    updateSandboxReadouts();
+    mountSandboxScene();
+  });
+});
+
+document.getElementById("sb-toggle-cubes").addEventListener("click", () => {
+  playTone("click");
+  sandboxState.cubesOn = !sandboxState.cubesOn;
+  updateSandboxReadouts();
+  mountSandboxScene();
+});
+
+document.getElementById("sb-toggle-water").addEventListener("click", () => {
+  playTone("click");
+  sandboxState.waterOn = !sandboxState.waterOn;
+  showWater = sandboxState.waterOn;
+  waterTargetFill = showWater ? 1 : 0;
+  if (showWater) setUnfoldUI(0);
+  updateSandboxReadouts();
+  document.getElementById("water-btn").classList.toggle("on", showWater);
+});
+
+document.getElementById("preset-ex1").addEventListener("click", () => {
+  Object.assign(sandboxState, { shape: "box", l: 5, w: 4, h: 3, cubesOn: false, waterOn: false });
+  syncSandboxInputs();
+  setUnfoldUI(100);
+});
+
+document.getElementById("preset-ex2").addEventListener("click", () => {
+  Object.assign(sandboxState, { shape: "open", l: 3.5, w: 1.5, h: 1, cubesOn: true, waterOn: false });
+  syncSandboxInputs();
+  setUnfoldUI(0);
+});
+
+document.getElementById("preset-cube").addEventListener("click", () => {
+  Object.assign(sandboxState, { shape: "open", l: 1, w: 1, h: 1, cubesOn: true, waterOn: false });
+  syncSandboxInputs();
+  setUnfoldUI(0);
+});
+
+function syncSandboxInputs() {
+  document.getElementById("sb-l").value = String(sandboxState.l);
+  document.getElementById("sb-w").value = String(sandboxState.w);
+  document.getElementById("sb-h").value = String(sandboxState.h);
+  document.querySelectorAll("#sb-shape-row .seg-btn").forEach((b) =>
+    b.classList.toggle("active", b.dataset.shape === sandboxState.shape)
+  );
+  updateSandboxReadouts();
+  mountSandboxScene();
+  resetCameraForCurrent();
+}
+
+// Programmatic verification & QA hook
+window.__AQUARIUM_GAME__ = {
+  missions: MISSIONS,
+  parseExact,
+  selectMission,
+  openSandbox,
+  setUnfold(pct) {
+    setUnfoldUI(pct);
+    unfoldCurrent = unfoldTarget;
+    if (activeRig && activeRig.setUnfold) activeRig.setUnfold(unfoldCurrent);
+  },
+  setCubes(n) {
+    if (activeRig && activeRig.cubePack) {
+      activeRig.cubePack.setCount(n);
+      document.getElementById("cubes-slider").value = String(n);
+      document.getElementById("cubes-val").textContent = String(n);
+    }
+  },
+  setWater(on) {
+    showWater = Boolean(on);
+    waterTargetFill = showWater ? 1 : 0;
+    waterCurrentFill = waterTargetFill;
+    document.getElementById("water-btn").classList.toggle("on", showWater);
+  },
+  submit(val, unit) {
+    document.getElementById("ans-input").value = String(val);
+    if (unit) {
+      selectedUnit = unit;
+      renderUnitPills(MISSIONS[missionIndex].unitOptions);
+    }
+    return handleOrderSubmit(val, selectedUnit);
+  },
+  getState() {
+    return {
+      mode: appMode,
+      missionIndex,
+      missionId: MISSIONS[missionIndex].id,
+      completed: [...completed],
+      unfold: unfoldCurrent,
+      showWater,
+      webglReady: Boolean(renderer),
+    };
+  },
+};
+
+if (initThree()) {
+  selectMission(0);
+}
+</script>
+</body>
+</html>

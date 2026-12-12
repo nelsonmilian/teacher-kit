@@ -52,16 +52,18 @@ CHECK_NAMES = ("F", "range", "sum", "P", "root", "PI", "I", "Complex", "log", "r
                "figure", "given", "keep", "known")
 # Every field a pack, a problem and the worked example can have. Any other name is refused: see unknown_fields.
 PAPERS = ("letter", "a4")
+CHECKERS = ("js", "dsl")
 ORIENTATIONS = ("portrait", "landscape")
+WORK_SPACES = ("grid", "blank", "lined", "none")
 BOOK_STYLES = ("classic", "storybook", "playful", "minimal")
 BOOK_FRAMES = ("none", "line", "double", "rounded", "dashed")
 ART_POSITIONS = ("auto", "top", "bottom", "left", "right")
 ANSWERS_PER_PAGE = (4, 6, 9)
-LAYOUT_FIELDS = ("orientation", "css", "style", "frame", "art_position", "chapter_pages", "answers_per_page", "script")
+LAYOUT_FIELDS = ("orientation", "css", "one_per_page", "work_space", "style", "frame", "art_position", "chapter_pages", "answers_per_page", "script")
 BOOK_LAYOUT_FIELDS = ("style", "frame", "art_position", "chapter_pages", "answers_per_page", "script")
 CSS_MAX_BYTES = 64_000
 LAYOUT_JS_MAX_BYTES = 64_000
-PACK_FIELDS = ("langs", "default_lang", "grade", "benchmarks", "practices", "standard", "title", "focus", "theme", "things", "words",
+PACK_FIELDS = ("checker", "langs", "default_lang", "grade", "benchmarks", "practices", "standard", "title", "focus", "theme", "things", "words",
                "number_words", "numbers", "sheet", "minutes", "in_colour", "paper", "layout", "for_adult", "example", "problem", "activity",
                "material", "cover", "chapter")
 PROBLEM_FIELDS = ("id", "level", "form", "open", "answer", "show_as", "unit", "check", "cross_check", "trap", "given", "text",
@@ -91,7 +93,7 @@ EXACT_MOST = 2 ** 53 - 1
 THEMES = ("classic", "football", "soccer")
 THEME_SETTINGS = ("base", "name", "accent", "accent2", "tint", "font", "emblem", "strip", "banner", "levels")
 THING_SETTINGS = ("main", "parts", "image", "outline", "tall", "long")
-STRIPS = ("ruler", "field", "pitch", "band")
+STRIPS = ("ruler", "field", "pitch", "band", "none")
 _HEX = re.compile(r"^#[0-9A-Fa-f]{6}$")
 _FONT = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 ]{1,39}$")
 IMAGE_BANNER_MAX_BYTES = 1_500_000
@@ -354,14 +356,14 @@ def _check_art(art, who, langs, base_dir):
 
 
 def _check_layout(pack, base_dir=None):
-    """Validate optional [layout] settings: orientation and css on any sheet, plus book-specific styles and scripts."""
+    """Validate optional [layout] settings: orientation, css, one_per_page and work_space on any sheet, plus book-specific styles and scripts."""
     layout = pack.get("layout")
     if layout is None:
         return
     if not isinstance(layout, dict):
-        raise PackError('[layout] is a table: orientation ("portrait" or "landscape"), css, and on a book: style, frame, '
+        raise PackError('[layout] is a table: orientation ("portrait" or "landscape"), css, one_per_page, work_space, and on a book: style, frame, '
                         'art_position, chapter_pages, answers_per_page and script.')
-    allowed = LAYOUT_FIELDS if is_book(pack) else ("orientation", "css")
+    allowed = LAYOUT_FIELDS if is_book(pack) else ("orientation", "css", "one_per_page", "work_space")
     if not is_book(pack):
         for field in BOOK_LAYOUT_FIELDS:
             if field in layout:
@@ -370,6 +372,10 @@ def _check_layout(pack, base_dir=None):
         raise PackError(line)
     if "orientation" in layout and layout["orientation"] not in ORIENTATIONS:
         raise PackError(f'[layout]: orientation is "portrait" or "landscape", not {layout["orientation"]!r}.')
+    if "one_per_page" in layout and not isinstance(layout["one_per_page"], bool):
+        raise PackError("[layout]: one_per_page is true or false.")
+    if "work_space" in layout and layout["work_space"] not in WORK_SPACES:
+        raise PackError(f"[layout]: work_space is one of {', '.join(WORK_SPACES)}, not {layout['work_space']!r}.")
     if "style" in layout and layout["style"] not in BOOK_STYLES:
         raise PackError(f"[layout]: style is one of {', '.join(BOOK_STYLES)}, not {layout['style']!r}.")
     if "frame" in layout and layout["frame"] not in BOOK_FRAMES:
@@ -5059,6 +5065,8 @@ def _check_pack(pack, name="pack", base_dir=None):
                                         f"Give the worked example its own numbers.")
     elif "example" in pack:
         raise PackError("A worked example goes with a worksheet, and this pack has no problems: take out [example].")
+    if "checker" in pack and pack["checker"] not in CHECKERS:
+        raise PackError(f'checker is "js" or "dsl", not {pack["checker"]!r}.')
     known = _known_benchmarks()
     misplaced = [code for code in pack.get("benchmarks", []) if code in PRACTICES]
     if misplaced:
@@ -5175,6 +5183,7 @@ def schema():
     """Return the live pack schema derived directly from the validator's constants."""
     return {
         "levels": list(LEVELS),
+        "checkers": list(CHECKERS),
         "forms": list(FORMS),
         "show_as": list(SHOW_AS),
         "check_names": list(CHECK_NAMES),
@@ -5223,7 +5232,8 @@ def schema():
                  "art_fields": list(ART_FIELDS), "chapter_fields": list(CHAPTER_FIELDS), "story_max_chars": STORY,
                  "page_note_max_chars": PAGE_NOTE, "chapter_title_max_chars": CHAPTER_TITLE},
         "layout": {"fields": list(LAYOUT_FIELDS), "book_only_fields": list(BOOK_LAYOUT_FIELDS),
-                   "orientations": list(ORIENTATIONS), "book_styles": list(BOOK_STYLES),
+                   "orientations": list(ORIENTATIONS), "work_spaces": list(WORK_SPACES),
+                   "book_styles": list(BOOK_STYLES),
                    "book_frames": list(BOOK_FRAMES), "art_positions": list(ART_POSITIONS),
                    "answers_per_page": list(ANSWERS_PER_PAGE)},
         "built_in_langs": list(BUILT_IN),

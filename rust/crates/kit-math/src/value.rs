@@ -1,0 +1,478 @@
+use std::fmt;
+
+use serde::{Deserialize, Serialize};
+
+use crate::{
+    Complex, Interval, MathError, Matrix, PiExpr, Point, Poly, RadicalSum, Rational, Unit, Vector2,
+};
+
+/// How a verified answer is formatted on the worksheet and answer key.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ShowAs {
+    Integer,
+    Fraction,
+    Mixed,
+    Decimal,
+    Money,
+    Percent,
+    Scientific,
+    Repeating,
+    Text,
+    Math,
+    Set,
+}
+
+/// Strongly typed runtime value for the Teacher Kit math engine.
+#[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
+#[serde(tag = "kind", content = "value", rename_all = "snake_case")]
+pub enum Value {
+    Rational(Rational),
+    Quantity { amount: Rational, unit: Unit },
+    Radical(RadicalSum),
+    Complex(Complex),
+    Pi(PiExpr),
+    Poly(Poly),
+    Matrix(Matrix),
+    Interval(Interval),
+    Point(Point),
+    Vector(Vector2),
+    Bool(bool),
+    Text(String),
+    List(Vec<Value>),
+    Set(Vec<Value>),
+    Tuple(Vec<Value>),
+}
+
+impl Value {
+    pub fn type_name(&self) -> &'static str {
+        match self {
+            Value::Rational(_) => "rational",
+            Value::Quantity { .. } => "quantity",
+            Value::Radical(_) => "radical",
+            Value::Complex(_) => "complex",
+            Value::Pi(_) => "pi_expr",
+            Value::Poly(_) => "polynomial",
+            Value::Matrix(_) => "matrix",
+            Value::Interval(_) => "interval",
+            Value::Point(_) => "point",
+            Value::Vector(_) => "vector",
+            Value::Bool(_) => "bool",
+            Value::Text(_) => "text",
+            Value::List(_) => "list",
+            Value::Set(_) => "set",
+            Value::Tuple(_) => "tuple",
+        }
+    }
+
+    /// Whether the answer is math, with a letter, a root or π in it, which the key has to typeset.
+    pub fn is_math(&self) -> bool {
+        match self {
+            Value::Radical(r) => r.as_rational().is_none(),
+            Value::Pi(p) => p.as_rational().is_none(),
+            Value::Complex(c) => !c.is_real(),
+            Value::Poly(p) => p.degree().unwrap_or(0) > 0,
+            Value::List(items) | Value::Set(items) | Value::Tuple(items) => items.iter().any(Value::is_math),
+            _ => false,
+        }
+    }
+
+    /// How big this value is to work with: the bits of its largest number, and for a polynomial its degree as well.
+    /// The evaluator refuses a step that makes a value past `MAX_BITS`, so no check can run for long.
+    pub fn size_bits(&self) -> u64 {
+        let many = |rs: &mut dyn Iterator<Item = &Rational>| rs.map(Rational::bits).max().unwrap_or(0);
+        match self {
+            Value::Rational(r) => r.bits(),
+            Value::Quantity { amount, .. } => amount.bits(),
+            Value::Radical(rad) => many(&mut rad.terms.values()).saturating_add(64),
+            Value::Complex(c) => c.re.bits().max(c.im.bits()),
+            Value::Pi(p) => p.rational.bits().max(p.pi_coeff.bits()),
+            Value::Poly(p) => many(&mut p.coeffs.iter()).saturating_add(p.coeffs.len() as u64 * 64),
+            Value::Matrix(m) => many(&mut m.data.iter().flatten()),
+            Value::Interval(iv) => many(&mut iv.low.iter().chain(iv.high.iter())),
+            Value::Point(pt) => pt.x.bits().max(pt.y.bits()),
+            Value::Vector(v) => v.dx.bits().max(v.dy.bits()),
+            Value::Bool(_) => 1,
+            Value::Text(s) => s.len() as u64,
+            Value::List(items) | Value::Set(items) | Value::Tuple(items) => {
+                items.iter().map(Value::size_bits).max().unwrap_or(0).saturating_add(items.len() as u64)
+            }
+        }
+    }
+
+    pub fn as_rational(&self) -> Option<&Rational> {
+        match self {
+            Value::Rational(r) => Some(r),
+            _ => None,
+        }
+    }
+
+    pub fn to_latex(&self, show_as: Option<ShowAs>) -> Option<String> {
+        match self {
+            Value::Rational(r) => Some(r.format_latex(show_as == Some(ShowAs::Mixed))),
+            Value::Quantity { amount, .. } => {
+                Some(amount.format_latex(show_as == Some(ShowAs::Mixed)))
+            }
+            Value::Radical(rad) => Some(rad.format_latex()),
+            Value::Complex(c) => Some(c.format_latex()),
+            Value::Pi(p) => Some(p.format_latex()),
+            Value::Poly(p) => Some(p.format_latex()),
+            Value::Interval(iv) => Some(iv.format_latex()),
+            Value::Point(pt) => Some(pt.format_latex()),
+            Value::Vector(v) => Some(v.format_latex()),
+            _ => None,
+        }
+    }
+
+    /// Compare a computed value against a stated pack answer string (with optional `show_as` and expected unit).
+    pub fn matches_answer(
+        &self,
+        stated: &str,
+        show_as: Option<ShowAs>,
+        expected_unit: Option<&str>,
+    ) -> Result<bool, MathError> {
+        if let Value::Quantity { amount, unit } = self {
+            let amount = match expected_unit {
+                Some(u_str) => {
+                    let want = Unit::parse(u_str).map_err(|_| {
+                        MathError::TypeError(format!(
+                            "the check gives {self}, in units, and the answer's unit {u_str:?} is not a unit the \
+                             checker knows. Return a plain number, or write the unit the way the checker reads it"
+                        ))
+                    })?;
+                    amount.clone() * unit.conversion_to(&want, "answer")?
+                }
+                None => amount.clone(),
+            };
+            return Value::Rational(amount).matches_answer(stated, show_as, None);
+        }
+
+        match show_as {
+            Some(ShowAs::Text) => {
+                let worked = match self {
+                    Value::Text(t) => t.clone(),
+                    other => other.to_string(),
+                };
+                Ok(crate::text::same_text(stated, &worked))
+            }
+            Some(ShowAs::Set) => match self {
+                Value::Set(items) | Value::List(items) | Value::Tuple(items) => unordered(items, stated),
+                Value::Rational(r) => Ok(r == &Rational::parse(stated)?),
+                _ => Ok(false),
+            },
+            _ => match self {
+                Value::Rational(got) => {
+                    if let Some(ShowAs::Integer) = show_as {
+                        if !got.is_integer() {
+                            return Err(MathError::FormatError(format!(
+                                "{got} is not an integer"
+                            )));
+                        }
+                    }
+                    if let Some(ShowAs::Decimal) = show_as {
+                        if !got.is_terminating_decimal() {
+                            return Err(MathError::NonTerminatingDecimal(got.format_fraction()));
+                        }
+                    }
+                    let want = Rational::parse(stated)?;
+                    Ok(got == &want)
+                }
+                Value::Radical(got) => {
+                    if let Some(q) = got.as_rational() {
+                        let want = Rational::parse(stated)?;
+                        return Ok(q == want);
+                    }
+                    Ok(got.format_latex() == stated.trim() || got.to_string() == stated.trim())
+                }
+                Value::Complex(got) => {
+                    if let Ok(want) = Complex::parse(stated) {
+                        return Ok(got == &want);
+                    }
+                    Ok(got.format_latex() == stated.trim() || got.to_string() == stated.trim())
+                }
+                Value::Pi(got) => {
+                    if let Some(q) = got.as_rational() {
+                        if let Ok(want) = Rational::parse(stated) {
+                            return Ok(q == want);
+                        }
+                    }
+                    Ok(got.format_latex() == stated.trim() || got.to_string() == stated.trim())
+                }
+                Value::Poly(p) => {
+                    Ok(p.format_latex() == stated.trim() || p.to_string() == stated.trim())
+                }
+                Value::Matrix(m) => Ok(m.to_string() == stated.trim()),
+                Value::Interval(iv) => {
+                    Ok(iv.format_latex() == stated.trim() || iv.to_string() == stated.trim())
+                }
+                Value::Point(pt) => {
+                    Ok(pt.format_latex() == stated.trim() || pt.to_string() == stated.trim())
+                }
+                Value::Vector(v) => {
+                    Ok(v.format_latex() == stated.trim() || v.to_string() == stated.trim())
+                }
+                Value::Bool(b) => Ok(crate::text::same_text(stated, if *b { "true" } else { "false" })),
+                Value::Text(t) => Ok(crate::text::same_text(stated, t)),
+                Value::Set(items) => unordered(items, stated),
+                Value::List(items) | Value::Tuple(items) => {
+                    let parts = answer_items(stated);
+                    if parts.len() != items.len() {
+                        return Ok(false);
+                    }
+                    for (item, part) in items.iter().zip(parts) {
+                        if !item.matches_answer(&part, None, None)? {
+                            return Ok(false);
+                        }
+                    }
+                    Ok(true)
+                }
+                Value::Quantity { .. } => unreachable!(),
+            },
+        }
+    }
+
+    pub fn format_as(&self, show_as: Option<ShowAs>) -> Result<String, MathError> {
+        match self {
+            Value::Rational(r) => match show_as {
+                Some(ShowAs::Decimal) => r.format_decimal(),
+                Some(ShowAs::Mixed) => Ok(r.format_mixed()),
+                Some(ShowAs::Percent) => r.format_percent(),
+                Some(ShowAs::Money) => r.format_money(),
+                Some(ShowAs::Integer) => {
+                    if !r.is_integer() {
+                        return Err(MathError::FormatError(format!("{r} is not an integer")));
+                    }
+                    Ok(r.numer().to_string())
+                }
+                Some(ShowAs::Scientific) => r.format_scientific(false),
+                Some(ShowAs::Repeating) => r.format_repeating(false),
+                _ => Ok(r.format_fraction()),
+            },
+            Value::Quantity { amount, unit } => match unit.single() {
+                Some("$") if matches!(show_as, None | Some(ShowAs::Money)) => amount.format_money(),
+                Some("¢") => Ok(format!("{}¢", Value::Rational(amount.clone()).format_as(show_as)?)),
+                Some("°") => Ok(format!("{}°", Value::Rational(amount.clone()).format_as(show_as)?)),
+                _ => {
+                    let num = Value::Rational(amount.clone()).format_as(show_as)?;
+                    if unit.is_scalar() {
+                        Ok(num)
+                    } else {
+                        Ok(format!("{num} {unit}"))
+                    }
+                }
+            },
+            Value::Radical(rad) => Ok(rad.to_string()),
+            Value::Complex(c) => Ok(c.to_string()),
+            Value::Pi(p) => Ok(p.to_string()),
+            Value::Poly(p) => Ok(p.to_string()),
+            Value::Matrix(m) => Ok(m.to_string()),
+            Value::Interval(iv) => Ok(iv.to_string()),
+            Value::Point(pt) => Ok(pt.to_string()),
+            Value::Vector(v) => Ok(v.to_string()),
+            Value::Bool(b) => Ok(b.to_string()),
+            Value::Text(t) => Ok(t.clone()),
+            Value::List(items) | Value::Tuple(items) => {
+                let parts: Result<Vec<_>, _> =
+                    items.iter().map(|v| v.format_as(show_as)).collect();
+                Ok(parts?.join(", "))
+            }
+            Value::Set(items) => {
+                let mut items = items.clone();
+                if items.iter().all(|v| v.as_rational().is_some()) {
+                    items.sort_by(|a, b| a.as_rational().cmp(&b.as_rational()));
+                }
+                let parts: Vec<String> = items
+                    .iter()
+                    .map(|v| v.format_as(show_as))
+                    .collect::<Result<_, _>>()?;
+                Ok(parts.join(", "))
+            }
+        }
+    }
+
+    /// Format a value as LaTeX suitable for insertion inside `\(...\)` math spans.
+    pub fn format_latex(&self, show_as: Option<ShowAs>) -> Result<String, MathError> {
+        match self {
+            Value::Rational(r) => match show_as {
+                Some(ShowAs::Decimal) => r.format_decimal(),
+                Some(ShowAs::Percent) => Ok(r.format_percent()?.replace('%', r"\%")),
+                Some(ShowAs::Money) => Ok(r.format_money()?.replace('$', r"\$")),
+                Some(ShowAs::Integer) => {
+                    if !r.is_integer() {
+                        return Err(MathError::FormatError(format!("{r} is not an integer")));
+                    }
+                    Ok(r.numer().to_string())
+                }
+                Some(ShowAs::Mixed) => {
+                    let s = r.format_mixed();
+                    Ok(fraction_str_to_latex(&s))
+                }
+                Some(ShowAs::Scientific) => r.format_scientific(true),
+                Some(ShowAs::Repeating) => r.format_repeating(true),
+                _ => Ok(fraction_str_to_latex(&r.format_fraction())),
+            },
+            Value::Quantity { amount, unit } => match unit.single() {
+                Some("$") if matches!(show_as, None | Some(ShowAs::Money)) => {
+                    Ok(amount.format_money()?.replace('$', r"\$"))
+                }
+                Some("¢") => Ok(format!(r"{}\text{{¢}}", Value::Rational(amount.clone()).format_latex(show_as)?)),
+                Some("°") => Ok(format!(r"{}^\circ", Value::Rational(amount.clone()).format_latex(show_as)?)),
+                _ => {
+                    let num = Value::Rational(amount.clone()).format_latex(show_as)?;
+                    if unit.is_scalar() {
+                        Ok(num)
+                    } else {
+                        Ok(format!(r"{num}\text{{ {unit}}}"))
+                    }
+                }
+            },
+            Value::Radical(rad) => Ok(rad.format_latex()),
+            Value::Complex(c) => Ok(c.format_latex()),
+            Value::Pi(p) => Ok(p.format_latex()),
+            Value::Poly(p) => Ok(p.format_latex()),
+            Value::Interval(iv) => Ok(iv.format_latex()),
+            Value::Point(pt) => Ok(pt.format_latex()),
+            Value::Vector(v) => Ok(v.format_latex()),
+            _ => self.format_as(show_as),
+        }
+    }
+
+    pub fn is_math_display(&self) -> bool {
+        match self {
+            Value::Rational(r) => !r.is_integer(),
+            Value::Radical(_)
+            | Value::Complex(_)
+            | Value::Pi(_)
+            | Value::Poly(_)
+            | Value::Matrix(_)
+            | Value::Interval(_)
+            | Value::Vector(_) => true,
+            _ => false,
+        }
+    }
+
+    pub fn is_expression_value(&self) -> bool {
+        matches!(
+            self,
+            Value::Rational(_)
+                | Value::Radical(_)
+                | Value::Complex(_)
+                | Value::Pi(_)
+                | Value::Poly(_)
+        )
+    }
+}
+
+fn fraction_str_to_latex(s: &str) -> String {
+    let trimmed = s.trim();
+    let (neg, rest) = if let Some(r) = trimmed.strip_prefix('-') {
+        ("-", r)
+    } else {
+        ("", trimmed)
+    };
+    if let Some((whole, frac)) = rest.split_once(' ') {
+        if let Some((n, d)) = frac.split_once('/') {
+            return format!(r"{neg}{whole}\frac{{{n}}}{{{d}}}");
+        }
+    }
+    if let Some((n, d)) = rest.split_once('/') {
+        return format!(r"{neg}\frac{{{n}}}{{{d}}}");
+    }
+    trimmed.to_string()
+}
+
+impl fmt::Display for Value {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Value::Rational(r) => write!(f, "{r}"),
+            Value::Quantity { amount, unit } => match unit.single() {
+                Some("$") => write!(f, "{}", amount.format_money().unwrap_or_else(|_| format!("${amount}"))),
+                Some(sym @ ("¢" | "°")) => write!(f, "{amount}{sym}"),
+                _ if unit.is_scalar() => write!(f, "{amount}"),
+                _ => write!(f, "{amount} {unit}"),
+            },
+            Value::Radical(rad) => write!(f, "{rad}"),
+            Value::Complex(c) => write!(f, "{c}"),
+            Value::Pi(p) => write!(f, "{p}"),
+            Value::Poly(p) => write!(f, "{p}"),
+            Value::Matrix(m) => write!(f, "{m}"),
+            Value::Interval(iv) => write!(f, "{iv}"),
+            Value::Point(pt) => write!(f, "{pt}"),
+            Value::Vector(v) => write!(f, "{v}"),
+            Value::Bool(b) => write!(f, "{b}"),
+            Value::Text(t) => f.write_str(t),
+            Value::List(items) => {
+                let s: Vec<String> = items.iter().map(ToString::to_string).collect();
+                write!(f, "[{}]", s.join(", "))
+            }
+            Value::Set(items) => {
+                let s: Vec<String> = items.iter().map(ToString::to_string).collect();
+                write!(f, "{{{}}}", s.join(", "))
+            }
+            Value::Tuple(items) => {
+                let s: Vec<String> = items.iter().map(ToString::to_string).collect();
+                write!(f, "({})", s.join(", "))
+            }
+        }
+    }
+}
+
+/// The items a stated list or set writes: split at "; " where there is one, else at a comma with room after it, so
+/// 1,500, 2,000 is two items. Braces around a set go, and the empty set may be written ∅, {} or \emptyset.
+pub fn answer_items(stated: &str) -> Vec<String> {
+    let mut s = stated.trim();
+    for (open, close) in [("\\{", "\\}"), ("\\left\\{", "\\right\\}"), ("{", "}"), ("[", "]")] {
+        if s.starts_with(open) && s.ends_with(close) && s.len() >= open.len() + close.len() {
+            s = s[open.len()..s.len() - close.len()].trim();
+            break;
+        }
+    }
+    if s.is_empty() || matches!(s, "∅" | "\\emptyset" | "\\varnothing" | "\\varnothing{}" | "\\emptyset{}") {
+        return Vec::new();
+    }
+    if s.contains(';') {
+        return s.split(';').map(|p| p.trim().to_string()).collect();
+    }
+    let chars: Vec<char> = s.chars().collect();
+    let mut out = Vec::new();
+    let mut cur = String::new();
+    for (i, &c) in chars.iter().enumerate() {
+        if c == ',' && chars.get(i + 1).is_some_and(|n| n.is_whitespace()) {
+            out.push(cur.trim().to_string());
+            cur.clear();
+            continue;
+        }
+        cur.push(c);
+    }
+    out.push(cur.trim().to_string());
+    out
+}
+
+/// Whether the items of a set are the stated ones, in any order, each used once.
+fn unordered(items: &[Value], stated: &str) -> Result<bool, MathError> {
+    let parts = answer_items(stated);
+    let mut distinct: Vec<&Value> = Vec::new();
+    for item in items {
+        if !distinct.iter().any(|d| *d == item) {
+            distinct.push(item);
+        }
+    }
+    if parts.len() != distinct.len() {
+        return Ok(false);
+    }
+    let mut used = vec![false; distinct.len()];
+    for part in &parts {
+        let mut matched = false;
+        for (idx, item) in distinct.iter().enumerate() {
+            if !used[idx] && item.matches_answer(part, None, None).unwrap_or(false) {
+                used[idx] = true;
+                matched = true;
+                break;
+            }
+        }
+        if !matched {
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}

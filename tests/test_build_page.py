@@ -103,7 +103,13 @@ def test_the_page_loads_scripts_only_from_jsdelivr(files):
     # The interpreter's licence names where its parser comes from: text the page carries, and no address it loads.
     html = re.sub(r'<script type="text/plain" id="kit-interpreter">.*?</script>', "", html, flags=re.S)
     addresses = set(re.findall(r"https://[^\s\"'`)<>]+", html))
-    allowed = ("https://cdn.jsdelivr.net/npm/", "https://fonts.googleapis.com", "https://fonts.gstatic.com")
+    allowed = (
+        "https://cdn.jsdelivr.net/npm/",
+        "https://fonts.googleapis.com",
+        "https://fonts.gstatic.com",
+        "https://cpalmsmediaprod.blob.core.windows.net/uploads/docs/standards/best/ma/",
+        "https://cdn.fldoe.org/core/fileparse.php/20573/urlt/",
+    )
     assert any(a.startswith("https://cdn.jsdelivr.net/npm/manim-web@") for a in addresses)
     assert all(a.startswith(allowed) for a in addresses), sorted(a for a in addresses if not a.startswith(allowed))
 
@@ -378,3 +384,31 @@ text = { en = "Count the apples." }
     regular = Path(__file__).parent / "fixtures" / "versions_pack.toml"
     with pytest.raises(build_page.PackError, match=r"--layout is for a book"):
         build_page.build(regular, layout_path=layout_path)
+
+
+def test_story_script_inlines_local_images_and_rejects_escape_paths(files):
+    tiny_png = (
+        b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01"
+        b"\x08\x06\x00\x00\x00\x1f\x15\xc4\x89\x00\x00\x00\nIDATx\x9cc\x00\x01"
+        b"\x00\x00\x05\x00\x01\r\n-\xb4\x00\x00\x00\x00IEND\xaeB`\x82"
+    )
+    assets = files / "assets"
+    assets.mkdir()
+    (assets / "bg.png").write_bytes(tiny_png)
+    story_src = (
+        'export default function story(S) {\n'
+        '  return {\n'
+        '    images: { bg: "assets/bg.png" },\n'
+        '    beats: [{ dur: 4, en: "Look.", es: "Mira." }],\n'
+        '    camera: [[0, 640, 360, 1]],\n'
+        '    draw(g) { S.image(g, "bg", 0, 0, 1280, 720); }\n'
+        '  };\n'
+        '}\n'
+    )
+    (files / "story.js").write_text(story_src, encoding="utf-8")
+    html = build_page.build(files / "pack.toml", story_path=files / "story.js")
+    assert '"data:image/png;base64,' in html and "assets/bg.png" not in html
+
+    (files / "bad_story.js").write_text(story_src.replace("assets/bg.png", "../outside.png"), encoding="utf-8")
+    with pytest.raises(build_page.PackError, match=r"relative path inside"):
+        build_page.build(files / "pack.toml", story_path=files / "bad_story.js")

@@ -111,3 +111,42 @@ test("the layout check finds words and math too small to read where they land on
   const small = Stage.layoutProblems(boxes, { w: 1280, h: 720 }).filter((p) => p.kind === "too small").map((p) => p.what[0]);
   assert.deepEqual(small.sort(), ["23 × 4", "a label"]);
 });
+
+test("S.image draws preloaded story images with contain/cover/fill fit and is a safe no-op when unloaded", () => {
+  const S = Stage.makeKit();
+  const calls = [];
+  const fakeG = {
+    globalAlpha: 1,
+    save() {},
+    restore() {},
+    translate() {},
+    rotate() {},
+    scale() {},
+    drawImage(...args) { calls.push(args); },
+  };
+  assert.equal(S.image(fakeG, "missing", 0, 0, 100, 100), false);
+  S.images.fish = { img: { naturalWidth: 200, naturalHeight: 100 }, w: 200, h: 100 };
+  assert.equal(S.image(fakeG, "fish", 10, 20, 100, 100, { fit: "contain" }), true);
+  // 200x100 contained inside 100x100 -> 100x50 centered vertically at y = 20 + 25 = 45
+  assert.deepEqual(calls[0].slice(5), [10, 45, 100, 50]);
+  assert.equal(S.image(fakeG, "fish", 50, 50, 100, 100, { anchor: "center", fit: "fill" }), true);
+  assert.deepEqual(calls[1].slice(5), [0, 0, 100, 100]);
+});
+
+test("story captions split inline LaTeX \\(...\\) segments and render them as inline MathJax SVG spans", async () => {
+  assert.deepEqual(Stage.captionSegments("Tank is \\(1\\frac{1}{2}\\text{ ft}\\) tall."), [
+    { text: "Tank is " },
+    { tex: "1\\frac{1}{2}\\text{ ft}" },
+    { text: " tall." },
+  ]);
+  const plain = await Stage.typesetCaption(() => { throw new Error("should not call render"); }, "Plain <text> & more");
+  assert.equal(plain, "Plain &lt;text&gt; &amp; more");
+
+  const rendered = await Stage.typesetCaption(async (latex, opts) => {
+    assert.equal(opts.color, "currentColor");
+    assert.match(latex, /\\displaystyle/);
+    return { svgElement: { outerHTML: `<svg data-tex="${latex}"></svg>` }, width: 3, height: 2 };
+  }, "Volume: \\(\\frac{72}{8} = 9\\) cu ft");
+  assert.match(rendered, /^Volume: <span class="kit-cap-tex"><svg /);
+  assert.match(rendered, /<\/svg><\/span> cu ft$/);
+});

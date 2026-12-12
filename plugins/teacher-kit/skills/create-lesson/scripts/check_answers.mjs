@@ -19,9 +19,16 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
+import { loadKitWasm, reportToKitResults } from "./kit_check.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const web = existsSync(join(here, "web")) ? join(here, "web") : join(here, "..", "web");
+let wasmKitPromise = null;
+async function checkWithWasm(text) {
+  wasmKitPromise = wasmKitPromise || loadKitWasm();
+  const wasm = await wasmKitPromise;
+  return reportToKitResults(wasm.checkPackJson(text));
+}
 
 // One sandbox holds the engine, the interpreter and every check, with nothing of Node in it. A check is handed its
 // names the way a page hands them, so it reads them as fast as it does there, and a list it makes is a list to the
@@ -89,7 +96,9 @@ if (process.argv[2] === "--sheets") {
     vm.runInContext(src, context, { filename: process.argv[atLayout + 1] });
     layoutFn = context.__kitLayout || null;
   }
-  const text = readFileSync(0, "utf8"), results = kit.check(text, bothWays);
+  const text = readFileSync(0, "utf8");
+  const parsed = JSON.parse(text);
+  const results = parsed.checker === "dsl" ? await checkWithWasm(text) : kit.check(text, bothWays);
   const said = results.filter((r) => !r.ok || (r.doubts || []).length).map((r) => `${r.id}: ${(r.ok ? r.doubts : r.notes).join(" ")}`);
   let out;
   try { out = said.length ? { ok: false, said } : { ok: true, sheets: kit.sheets(text, results, layoutFn) }; } catch (error) { out = { ok: false, said: [error.message] }; }
@@ -114,7 +123,8 @@ for (const path of process.argv.slice(plans || items ? 3 : 2)) {
     runs.push([`${path} (version ${letter})`, execFileSync("python3", [join(here, reader[0]), reader[1], "--version", letter, path], { encoding: "utf8", maxBuffer: 32 * 1024 * 1024 })]);
   }
   for (const [label, text] of runs) {
-    const results = kit.check(text, bothWays);
+    const parsedRun = JSON.parse(text);
+    const results = parsedRun.checker === "dsl" ? await checkWithWasm(text) : kit.check(text, bothWays);
     console.log(label);
     // The words outside the problems, the pack's own, an activity card's, a page to print's or a plan's, come as results
     // of their own, marked words: they are not answers, and are not counted as answers.

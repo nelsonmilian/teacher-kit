@@ -1118,3 +1118,39 @@ test("orientation, book styles, frames, chapter opener pages, custom CSS and cus
   assert.throws(() => P.worksheet(bookPack, "en", undefined, { layout() { return { html: "<section class='page'></section>", css: "@import url('https://x');" }; } }), /disallowed directive/);
   assert.throws(() => P.worksheet(bookPack, "en", undefined, { layout() { return ""; } }), /must return an HTML string/);
 });
+
+test("one_per_page, work_space, numbered multi-examples and clickable standard links work on worksheet and key", () => {
+  const URL_BENCH = "https://cpalmsmediaprod.blob.core.windows.net/uploads/docs/standards/best/ma/mathbeststandardsfinal.pdf#page=80";
+  const URL_MTR = "https://cpalmsmediaprod.blob.core.windows.net/uploads/docs/standards/best/ma/mathbeststandardsfinal.pdf#page=14";
+  const pack = {
+    ...ENGLISH,
+    practices: ["MA.K12.MTR.2.1"],
+    benchmark_links: { "MA.4.FR.2.2": URL_BENCH, "MA.K12.MTR.2.1": URL_MTR, "BAD": "javascript:alert(1)" },
+    example: [ENGLISH.example, ENGLISH.example],
+    layout: { one_per_page: true, work_space: "blank" }
+  };
+  const ws = P.worksheet(pack, "en");
+  assert.ok(ws.includes("one-per-page work-blank"));
+  assert.ok(ws.includes("Show your work in the space under each problem."));
+  assert.ok(!ws.includes("in the grid"));
+  assert.ok(ws.includes("Here's how · 1") && ws.includes("Here's how · 2"));
+  assert.ok(ws.includes('<section class="ws-page ws-intro">'));
+  assert.equal((ws.match(/class="page-run"/g) || []).length, 2);
+  assert.equal((ws.match(/class="work work-blank"/g) || []).length, 2);
+  assert.equal((ws.match(/<footer class="foot">/g) || []).length, 3, "intro page + 1 footer per problem page");
+  assert.ok(ws.includes('<a class="cite-link" href="' + URL_BENCH + '" target="_blank" rel="noopener">MA.4.FR.2.2</a>'));
+  assert.ok(ws.includes('<a class="cite-link" href="' + URL_MTR + '" target="_blank" rel="noopener">MA.K12.MTR.2.1</a>'));
+
+  const k = P.answerKey(pack, "en");
+  assert.ok(k.includes("one-per-page"));
+  assert.ok(k.includes('<section class="ws-page key-intro">'));
+  assert.equal((k.match(/class="page-run"/g) || []).length, 2);
+  assert.ok(k.includes('<a class="cite-link" href="' + URL_BENCH + '" target="_blank" rel="noopener">MA.4.FR.2.2</a>'));
+  assert.ok(k.includes('<a class="cite-link" href="' + URL_MTR + '" target="_blank" rel="noopener">MA.K12.MTR.2.1</a>'));
+
+  const noWork = P.worksheet({ ...ENGLISH, layout: { work_space: "none" } }, "en");
+  assert.ok(!noWork.includes('class="work'));
+  const lined = P.worksheet({ ...ENGLISH, layout: { work_space: "lined" } }, "en");
+  assert.ok(lined.includes('class="work work-lined"'));
+  assert.ok(!P.worksheet({ ...ENGLISH, benchmarks: ["BAD"], benchmark_links: { BAD: "javascript:alert(1)" } }, "en").includes("javascript:"));
+});

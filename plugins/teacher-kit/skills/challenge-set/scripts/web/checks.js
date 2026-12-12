@@ -68,7 +68,68 @@
     }
   }
 
+  function dslReportToResults(report) {
+    var schemaNotes = report.schema_errors || [];
+    if (schemaNotes.length && !(report.results || []).length) {
+      return [{ id: "pack", ok: false, notes: schemaNotes, doubts: [] }];
+    }
+    return (report.results || []).map(function (r, idx) {
+      var kept = {};
+      Object.keys(r.kept || {}).forEach(function (name) {
+        var entry = r.kept[name];
+        kept[name] = {
+          text: entry.formatted,
+          tex: entry.tex !== undefined ? entry.tex : entry.formatted,
+          math: Boolean(entry.math),
+          number: Boolean(entry.number),
+          expression: Boolean(entry.expression)
+        };
+      });
+      var notes = (idx === 0 ? schemaNotes : []).concat(r.errors || []);
+      var out = { id: r.id, ok: Boolean(r.ok && notes.length === 0), notes: notes, doubts: r.doubts || [], kept: kept };
+      if (Array.isArray(r.traps) && r.traps.length) { out.traps = r.traps; }
+      return out;
+    });
+  }
+
+  function runDslWasm(pack) {
+    var tag = root.document && root.document.getElementById("kit-wasm");
+    var b64 = tag ? tag.textContent.trim() : "";
+    if (!b64 || typeof WebAssembly !== "object" || typeof atob !== "function") {
+      if (Array.isArray(pack.dsl_verified)) {
+        return Promise.resolve({ how: "wasm-build", results: pack.dsl_verified });
+      }
+      return Promise.resolve(cannot());
+    }
+    try {
+      var bin = atob(b64), bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) { bytes[i] = bin.charCodeAt(i); }
+      return WebAssembly.instantiate(bytes, {}).then(function (loaded) {
+        var exp = loaded.instance.exports;
+        var enc = new TextEncoder().encode(JSON.stringify(pack));
+        var inPtr = exp.alloc(enc.length);
+        new Uint8Array(exp.memory.buffer, inPtr, enc.length).set(enc);
+        var packed;
+        try { packed = exp.check_pack_json(inPtr, enc.length); } finally { exp.dealloc(inPtr, enc.length); }
+        var outPtr = Number(packed >> 32n), outLen = Number(packed & 0xffffffffn), text;
+        try { text = new TextDecoder().decode(new Uint8Array(exp.memory.buffer, outPtr, outLen)); } finally { exp.dealloc(outPtr, outLen); }
+        return { how: "wasm", results: dslReportToResults(JSON.parse(text)) };
+      }).catch(function () {
+        if (Array.isArray(pack.dsl_verified)) {
+          return { how: "wasm-build", results: pack.dsl_verified };
+        }
+        return cannot();
+      });
+    } catch (e) {
+      if (Array.isArray(pack.dsl_verified)) {
+        return Promise.resolve({ how: "wasm-build", results: pack.dsl_verified });
+      }
+      return Promise.resolve(cannot());
+    }
+  }
+
   function run(pack, coreSource, interpreterSource) {
+    if (pack && pack.checker === "dsl") { return runDslWasm(pack); }
     return new Promise(function (resolve) {
       var have = {}, tried = 0;
       // The page draws "checking" first, and then the checks hold it for a moment.

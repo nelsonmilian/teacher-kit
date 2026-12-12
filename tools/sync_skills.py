@@ -17,9 +17,9 @@ SKILLS = ROOT / "plugins" / "teacher-kit" / "skills"
 
 # skill: (scripts from src/, files and folders from reference/)
 # "web" means the page kit in web/ (its tests stay behind); it lands in the skill's scripts/web/.
-PAGE = ["pack_file.py", "build_page.py", "check_answers.mjs", "lookup.py", "privacy_scan.py", "web"]
+PAGE = ["pack_file.py", "build_page.py", "check_answers.mjs", "kit_check.mjs", "lookup.py", "privacy_scan.py", "web", "web/wasm/kit_check.wasm"]
 # What checks a few items given in a chat, with no page: check_answers.mjs --items, which reads them with pack_file.py.
-ITEMS = ["check_answers.mjs", "pack_file.py", "lookup.py", "privacy_scan.py", "web/core.js", "web/sval.min.js", "web/sval.LICENSE"]
+ITEMS = ["check_answers.mjs", "kit_check.mjs", "pack_file.py", "lookup.py", "privacy_scan.py", "web/core.js", "web/sval.min.js", "web/sval.LICENSE", "web/wasm/kit_check.wasm"]
 NEEDS = {
     "kit-check": (["env_check.py"], []),
     "create-enrichment": (ITEMS, ["pack-format.md"]),
@@ -30,7 +30,7 @@ NEEDS = {
     "challenge-set": (PAGE, ["best-math.json", "best-access.json", "early-learning-math.json", "NOTICE.md", "pack-format.md"]),
     "story-lesson": (PAGE, ["topics", "best-math.json", "best-access.json", "early-learning-math.json", "NOTICE.md", "pack-format.md"]),
     "learner-plan": (["learner_plan.py", "lookup.py"], ["topics", "graph.json", "best-math.json", "best-access.json", "early-learning-math.json", "NOTICE.md"]),
-    "lesson-plan": (["lesson_plan.py", "pack_file.py", "privacy_scan.py", "lookup.py", "learner_plan.py", "check_answers.mjs", "web"],
+    "lesson-plan": (["lesson_plan.py", "pack_file.py", "privacy_scan.py", "lookup.py", "learner_plan.py", "check_answers.mjs", "kit_check.mjs", "web", "web/wasm/kit_check.wasm"],
                     ["topics", "graph.json", "best-math.json", "best-access.json", "early-learning-math.json", "best-alignment.json", "NOTICE.md", "from-a-standard.md",
                      "pack-format.md"]),
     "standards-map": (["build_map.py", "lookup.py", "web/map.js", "web/map.css"], ["topics", "best-math.json", "best-access.json", "best-topics.json", "best-alignment.json", "NOTICE.md"]),
@@ -55,7 +55,7 @@ def pairs():
                     # The map's own script and styles go only to the standards-map skill. The algebra library
                     # (web/vendor, loaded by algebra.mjs) is 1.8 MB a copy and no answer check calls it yet.
                     inside = file.relative_to(ROOT / "web").parts
-                    if file.is_file() and "test" not in inside and "vendor" not in inside and file.name != "algebra.mjs" and not file.name.startswith("map."):
+                    if file.is_file() and "test" not in inside and "vendor" not in inside and "wasm" not in inside and file.name != "algebra.mjs" and not file.name.startswith("map."):
                         yield file, SKILLS / skill / "scripts" / "web" / file.relative_to(ROOT / "web")
             else:
                 yield ROOT / "src" / name, SKILLS / skill / "scripts" / name

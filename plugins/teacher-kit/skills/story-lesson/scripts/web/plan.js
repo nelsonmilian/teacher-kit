@@ -39,6 +39,31 @@
     } catch (error) { console.error(error); }
   }
 
+  // Optional visual teaching figures ([[visual]] with figure = { ... }) and quick-check thumbnails in visual layouts.
+  var visualCssAdded = false;
+  function mountVisual(slot, fig) {
+    if (!slot || !fig || !window.KitPages.planVisual) { return; }
+    try {
+      var built = window.KitPages.planVisual(fig, data.langs);
+      slot.innerHTML = built.html;
+      if (!visualCssAdded && built.css) {
+        var st = document.createElement("style");
+        st.textContent = built.css;
+        document.head.appendChild(st);
+        visualCssAdded = true;
+      }
+    } catch (error) { console.error(error); }
+  }
+  if (Array.isArray(data.visuals)) {
+    data.visuals.forEach(function (fig, idx) {
+      if (!fig) { return; }
+      document.querySelectorAll('[data-kit-visual="' + idx + '"]').forEach(function (slot) { mountVisual(slot, fig); });
+    });
+  }
+  if (asked && asked.figure) {
+    document.querySelectorAll("[data-kit-quick-thumb]").forEach(function (slot) { mountVisual(slot, asked.figure); });
+  }
+
   var typesetting = window.KitTypeset.load();
   var checked = window.KitChecks.run(data, $("kit-core").textContent, ($("kit-interpreter") || {}).textContent).then(function (outcome) {
     var result = outcome.results[0], problem = data.problem[0];

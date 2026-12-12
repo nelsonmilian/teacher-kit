@@ -7,6 +7,8 @@
 //   math    { key: [latex, colour, o] }  every piece of math the story draws, typeset once by MathJax; o is optional:
 //                                        { strut: false } to set it tight, { mistake: true } for a mistake the story
 //                                        shows on purpose, whose equation is then not held to being true
+//   images  { key: "assets/..." }        optional local PNG/JPEG/WebP artwork inlined by build_page.py and preloaded
+//                                        before the first frame, drawn with S.image(g, key, x, y, w, h, opts)
 //   draw(g, t, a, lang, cam)             draws one frame: lang is the language words in the picture are in (the
 //                                        first of the two when both are shown); t is story time, a is ambient time (it keeps going when
 //                                        paused, so the world stays alive), cam is the camera at t
@@ -373,6 +375,40 @@
       fn(); g.restore();
     };
     S.look = "flat"; S.rough = null; S.roughCanvases = typeof WeakMap === "function" ? new WeakMap() : null;
+    S.images = {};
+    // Draw a preloaded story image (backdrop or transparent sprite) by key from spec.images.
+    // opts: { alpha, rotate, flipX, anchor: "tl" | "center", fit: "contain" | "cover" | "fill", radius }.
+    S.image = function (g, key, x, y, w, h, o) {
+      var entry = S.images[key];
+      if (!entry || !entry.img) { return false; }
+      o = o || {};
+      var alpha = o.alpha === undefined ? 1 : clamp(o.alpha);
+      if (alpha <= 0) { return true; }
+      var iw = entry.w || entry.img.naturalWidth || w || 1, ih = entry.h || entry.img.naturalHeight || h || 1;
+      var fit = o.fit || "contain", dx = 0, dy = 0, dw = w, dh = h, sx = 0, sy = 0, sw = iw, sh = ih;
+      if (fit === "contain") {
+        var scale = Math.min(w / iw, h / ih);
+        dw = iw * scale; dh = ih * scale; dx = (w - dw) / 2; dy = (h - dh) / 2;
+      } else if (fit === "cover") {
+        var cov = Math.max(w / iw, h / ih);
+        sw = w / cov; sh = h / cov; sx = (iw - sw) / 2; sy = (ih - sh) / 2;
+      }
+      var left = o.anchor === "center" ? x - w / 2 : x, top = o.anchor === "center" ? y - h / 2 : y;
+      g.save();
+      g.globalAlpha *= alpha;
+      if (o.rotate || o.flipX) {
+        g.translate(left + w / 2, top + h / 2);
+        if (o.rotate) { g.rotate(o.rotate); }
+        if (o.flipX) { g.scale(-1, 1); }
+        g.translate(-(left + w / 2), -(top + h / 2));
+      }
+      if (o.radius > 0 && g.roundRect) {
+        g.beginPath(); g.roundRect(left, top, w, h, o.radius); g.clip();
+      }
+      g.drawImage(entry.img, sx, sy, sw, sh, left + dx, top + dy, dw, dh);
+      g.restore();
+      return true;
+    };
     // Fill one shape in the current look. `size` is about how big it is; small specks (dust, pebbles) stay flat.
     function paint(g, kind, size, flatFill, points) {
       var fill = g.fillStyle;
@@ -498,6 +534,15 @@
     return S;
   }
 
+  var DATA_IMAGE = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
+  function loadStoryImage(key, uri) {
+    if (typeof uri !== "string" || !DATA_IMAGE.test(uri)) {
+      return Promise.reject(new Error("Story image '" + key + "' must be an inlined PNG, JPEG or WebP data URI."));
+    }
+    var img = new Image();
+    img.src = uri;
+    return img.decode().then(function () { return { img: img, w: img.naturalWidth, h: img.naturalHeight }; });
+  }
   // Typeset one piece of math as a picture. Every piece shares the same invisible fraction-height strut,
   // so a "+" drawn at the same height as a fraction keeps its true size next to it.
   function typeset(render, latex, color, strut) {
@@ -517,6 +562,40 @@
   }
 
   function escapeHtml(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+  // Split a caption string into plain text and inline LaTeX \(...\) segments for MathJax rendering.
+  function captionSegments(text) {
+    var out = [], rest = String(text || "");
+    while (rest.length) {
+      var open = rest.indexOf("\\(");
+      if (open < 0) { out.push({ text: rest }); break; }
+      var close = rest.indexOf("\\)", open + 2);
+      if (close < 0) { out.push({ text: rest }); break; }
+      if (open > 0) { out.push({ text: rest.slice(0, open) }); }
+      out.push({ tex: rest.slice(open + 2, close).trim() });
+      rest = rest.slice(close + 2);
+    }
+    return out;
+  }
+  function typesetCaption(render, text) {
+    var parts = captionSegments(text);
+    if (!parts.some(function (p) { return "tex" in p; })) { return Promise.resolve(escapeHtml(text)); }
+    return Promise.all(parts.map(function (part) {
+      if (!("tex" in part)) { return Promise.resolve(escapeHtml(part.text)); }
+      return render("{\\displaystyle " + part.tex + "}", { displayMode: false, color: "currentColor" }).then(function (r) {
+        var svg = r.svgElement;
+        var html = (svg && svg.outerHTML) || (typeof XMLSerializer !== "undefined" ? new XMLSerializer().serializeToString(svg) : "");
+        if (/mjx-error|merror/.test(html)) { throw new Error("MathJax could not typeset caption math " + part.tex + "."); }
+        if (svg && svg.setAttribute) {
+          if (!svg.getAttribute("width") && r.width) { svg.setAttribute("width", r.width + "ex"); }
+          if (!svg.getAttribute("height") && r.height) { svg.setAttribute("height", r.height + "ex"); }
+          svg.setAttribute("role", "img");
+          svg.setAttribute("aria-label", part.tex);
+          html = svg.outerHTML || new XMLSerializer().serializeToString(svg);
+        }
+        return '<span class="kit-cap-tex">' + html + "</span>";
+      });
+    })).then(function (bits) { return bits.join(""); });
+  }
 
   // What a story shows that is not true or will not print: each piece of its math (spec.math, LaTeX whole) and each
   // caption of each step, in each language, read for an equation of numbers that does not hold and for LaTeX that
@@ -545,7 +624,7 @@
     this.opts = opts; this.langs = opts.langs || ["en"]; this.lang = opts.lang || this.langs[0];
     this.state = "loading"; this.paused = false; this.step = 0; this.total = null;
     this.problems = []; this.confirmed = []; this.error = null;
-    this.t = 0; this.last = 0; this.motion = [];
+    this.t = 0; this.last = 0; this.motion = []; this.captions = [];
   }
   Player.prototype.emit = function () {
     if (this.opts.onState) {
@@ -601,14 +680,28 @@
     var asked = /[?&]look=(\w+)/.exec(location.search || "");
     var first = this.setLook(lookOf(asked ? asked[1] : spec.look));
     return Promise.all([fonts, load, first]).then(function (parts) {
-      var render = parts[1], math = spec.math || {};
-      return Promise.all(Object.keys(math).map(function (key) {
+      var render = parts[1], math = spec.math || {}, imgs = spec.images || {};
+      var mathJobs = Object.keys(math).map(function (key) {
         var options = math[key][2] || {};
         return typeset(render, math[key][0], math[key][1], options.strut).then(function (m) { S.maths[key] = m; });
-      }));
+      });
+      var imgJobs = Object.keys(imgs).map(function (key) {
+        return loadStoryImage(key, imgs[key]).then(function (loaded) { S.images[key] = loaded; });
+      });
+      self.captions = spec.beats.map(function () { return {}; });
+      var captionJobs = [];
+      spec.beats.forEach(function (beat, idx) {
+        self.langs.forEach(function (l) {
+          captionJobs.push(typesetCaption(render, beat[l]).then(function (html) { self.captions[idx][l] = html; }));
+        });
+      });
+      return Promise.all(mathJobs.concat(imgJobs).concat(captionJobs));
     }).then(function () {
       self.fit();
-      if (window.ResizeObserver) { new ResizeObserver(function () { self.fit(); }).observe(stage); }
+      self.fitCaption();
+      var onResize = function () { self.fit(); self.fitCaption(); };
+      if (window.ResizeObserver) { new ResizeObserver(onResize).observe(stage); }
+      window.addEventListener("resize", onResize);
       self.check();
       self.state = "playing"; self.paused = false; self.seek(0);
       // Story time runs on a timer, so it keeps time even where the browser draws few frames; drawing follows the screen.
@@ -622,7 +715,7 @@
         self.last = a;
       };
       setInterval(clock, 50);
-      var draw = function (now) { self.frame(self.canvas.getContext("2d"), self.t, now / 1000); requestAnimationFrame(draw); };
+      var draw = function (now) { clock(); self.frame(self.canvas.getContext("2d"), self.t, now / 1000); requestAnimationFrame(draw); };
       requestAnimationFrame(draw);
     }).catch(function (e) {
       if (!self.error) { self.error = e.message || String(e); self.state = "stopped"; self.emit(); }
@@ -644,7 +737,30 @@
   };
   Player.prototype.fit = function () {
     var r = this.opts.stage.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
-    if (r.width > 0) { this.canvas.width = Math.round(r.width * dpr); this.canvas.height = Math.round(r.width * 9 / 16 * dpr); }
+    if (r.width > 0) {
+      var nw = Math.round(r.width * dpr), nh = Math.round(r.width * 9 / 16 * dpr);
+      if (this.canvas.width !== nw || this.canvas.height !== nh) {
+        this.canvas.width = nw; this.canvas.height = nh;
+        if (this.spec && this.state !== "loading") { this.frame(this.canvas.getContext("2d"), this.t, performance.now() / 1000); }
+      }
+    }
+  };
+  // Measure the tallest beat caption up front so the caption dock never jumps or clips stacked fractions mid-story.
+  Player.prototype.fitCaption = function () {
+    var box = this.opts.caption, self = this;
+    if (!box || !this.captions || !this.captions.length) { return; }
+    var saved = box.innerHTML, tallest = 0;
+    box.style.minHeight = "";
+    this.captions.forEach(function (rendered, idx) {
+      var b = self.spec.beats[idx];
+      box.innerHTML = self.shown().map(function (l, k) {
+        var body = rendered && rendered[l] !== undefined ? rendered[l] : escapeHtml(b[l]);
+        return '<p lang="' + l + '"' + (k > 0 ? ' class="second"' : "") + ">" + body + "</p>";
+      }).join("");
+      tallest = Math.max(tallest, Math.ceil(box.getBoundingClientRect().height));
+    });
+    box.innerHTML = saved;
+    if (tallest > 0) { box.style.minHeight = tallest + "px"; }
   };
   Player.prototype.frame = function (g, t, a) {
     var cam = cameraAt(this.spec.camera, t);
@@ -687,8 +803,10 @@
     var i = beatAt(this.list, Math.min(this.t, this.length - 1e-3)), b = this.spec.beats[i];
     if (this.step !== i + 1 || this.captionLang !== this.lang) {
       this.step = i + 1; this.captionLang = this.lang;
+      var rendered = this.captions && this.captions[i];
       this.opts.caption.innerHTML = this.shown().map(function (l, k) {
-        return '<p lang="' + l + '"' + (k > 0 ? ' class="second"' : "") + ">" + escapeHtml(b[l]) + "</p>";
+        var body = rendered && rendered[l] !== undefined ? rendered[l] : escapeHtml(b[l]);
+        return '<p lang="' + l + '"' + (k > 0 ? ' class="second"' : "") + ">" + body + "</p>";
       }).join("");
       this.emit();
     }
@@ -710,10 +828,10 @@
     var i = beatAt(this.list, this.t);
     this.paused = true; this.seek(this.t - this.list[i] > 1 ? this.list[i] : this.list[Math.max(0, i - 1)]);
   };
-  Player.prototype.setLang = function (lang) { this.lang = lang; this.sync(); };
+  Player.prototype.setLang = function (lang) { this.lang = lang; this.fitCaption(); this.sync(); };
   // The languages on screen now: one, or the pack's two side by side.
   Player.prototype.shown = function () { return this.lang === "both" ? this.langs : [this.lang]; };
 
-  return { Player: Player, makeKit: makeKit, storyNotes: storyNotes, cameraAt: cameraAt, starts: starts, beatAt: beatAt, layoutProblems: layoutProblems, resting: resting, ease: ease,
+  return { Player: Player, makeKit: makeKit, storyNotes: storyNotes, captionSegments: captionSegments, typesetCaption: typesetCaption, cameraAt: cameraAt, starts: starts, beatAt: beatAt, layoutProblems: layoutProblems, resting: resting, ease: ease,
     outline: outline, cutEdge: cutEdge, lookOf: lookOf, LOOKS: LOOKS, gait: gait, scumbleRuns: scumbleRuns, runsDrawn: runsDrawn };
 });

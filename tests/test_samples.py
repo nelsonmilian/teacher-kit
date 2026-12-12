@@ -72,7 +72,7 @@ def test_the_sample_keeps_its_pictures_in_its_own_folder(sample):
     tools/build_sample_pictures.py makes them."""
     pack = pack_file.load(sample / "pack.toml")
     wanted = ["worksheet.png"] + [picture for source, picture in (("lesson.js", "lesson.gif"), ("story.js", "story.gif"),
-                                                                  ("plan.toml", "plan.png")) if (sample / source).exists()]
+                                                                  ("plan.toml", "plan.png"), ("plan.toml", "plan.pdf")) if (sample / source).exists()]
     wanted += [f"book-{lang}.pdf" for lang in pack["langs"]] if pack_file.is_book(pack) else []
     missing = [picture for picture in wanted if not (sample / picture).exists()]
     assert not missing, f"run python3 tools/build_sample_pictures.py {sample.name} for {', '.join(missing)}"

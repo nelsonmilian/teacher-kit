@@ -1,0 +1,326 @@
+use std::collections::{HashMap, HashSet};
+
+use crate::ast::{BinOp, Expr, Pattern, Program, Stmt};
+use crate::DslError;
+
+/// Built-in mathematical constants recognized by static scope validation.
+pub const BUILTIN_CONSTS: &[&str] = &["PI", "I"];
+
+/// Known built-in DSL functions and their `(min_args, max_args)` arity bounds.
+pub fn builtin_arity(name: &str) -> Option<(usize, Option<usize>)> {
+    Some(match name {
+        "F" => (1, Some(2)),
+        "keep" => (2, Some(3)),
+        "known" => (1, Some(1)),
+        "qty" | "unit" => (2, Some(2)),
+        "abs" | "floor" | "ceil" | "sqrt" | "sum" | "prod" | "len" | "poly_deriv" | "poly_anti"
+        | "re" | "im" | "conj" | "deg" | "in_degrees" | "sin" | "cos" | "tan" | "sec" | "csc"
+        | "cot" | "asin" | "acos" | "atan" | "solve" | "solve_complex" | "Matrix" | "det"
+        | "transpose" | "inv" | "polygon_area" | "factorial" | "primes" | "is_prime" | "mean"
+        | "median" | "mode" | "quartiles" | "variance" | "sample_variance" => (1, Some(1)),
+        "min" | "max" => (1, None),
+        "round" => (1, Some(2)),
+        "range" => (1, Some(3)),
+        "root" => (2, Some(2)),
+        "gcd" | "lcm" | "poly_eval" | "poly_gcd" | "Complex" | "Point"
+        | "Vector" | "dist" | "midpoint" | "slope" | "line_through" | "dot" | "cross"
+        | "solve_linear" | "contains" | "intersect" | "choose" | "arrange" | "mod" | "linreg" => {
+            (2, Some(2))
+        }
+        "poly_int" | "solve_ineq" | "binomial_pmf" | "binomial_cdf" => (3, Some(3)),
+        "Interval" => (4, Some(4)),
+        "P" => (1, None),
+        "set" => (0, None),
+        _ => return None,
+    })
+}
+
+/// Static validation: checks that every variable and function exists with valid arity before execution.
+pub fn validate_static(program: &Program, roots: &[&str]) -> Result<(), DslError> {
+    let mut scope: HashSet<String> = roots
+        .iter()
+        .chain(BUILTIN_CONSTS.iter())
+        .map(|s| (*s).to_string())
+        .collect();
+    for stmt in &program.statements {
+        match stmt {
+            Stmt::Let { pattern, value } => {
+                check_expr(value, &scope)?;
+                let names: Vec<&String> = match pattern {
+                    Pattern::Ident(name) => vec![name],
+                    Pattern::Tuple(names) => names.iter().collect(),
+                };
+                for name in names {
+                    check_binding(name, &scope)?;
+                    scope.insert(name.clone());
+                }
+            }
+            Stmt::Expr(e) => check_expr(e, &scope)?,
+        }
+    }
+    check_expr(&program.result, &scope)
+}
+
+/// A let line gives a new name to a new value. It cannot give one to PI, I, figure, given, kept or a function, nor
+/// give a name a second value: `let figure = 62` would read as if the answer came from the figure.
+fn check_binding(name: &str, scope: &HashSet<String>) -> Result<(), DslError> {
+    if BUILTIN_CONSTS.contains(&name) || matches!(name, "figure" | "given" | "kept") || builtin_arity(name).is_some() {
+        return Err(DslError::Static(format!(
+            "let {name} = ...: {name} already means something in a check. Give the value a name of its own"
+        )));
+    }
+    if scope.contains(name) {
+        return Err(DslError::Static(format!(
+            "let {name} = ... gives {name} a second value. Give each value its own name"
+        )));
+    }
+    Ok(())
+}
+
+fn check_expr(expr: &Expr, scope: &HashSet<String>) -> Result<(), DslError> {
+    match expr {
+        Expr::Number(_) | Expr::Str(_) | Expr::Bool(_) => Ok(()),
+        Expr::Ident(name) => {
+            if scope.contains(name) {
+                Ok(())
+            } else {
+                Err(DslError::Static(format!("unknown identifier '{name}'")))
+            }
+        }
+        Expr::List(items) | Expr::Tuple(items) => {
+            for item in items {
+                check_expr(item, scope)?;
+            }
+            Ok(())
+        }
+        Expr::Field { target, .. } => check_expr(target, scope),
+        Expr::Index { target, index } => {
+            check_expr(target, scope)?;
+            check_expr(index, scope)
+        }
+        Expr::Unary { expr, .. } => check_expr(expr, scope),
+        Expr::Binary { left, right, .. } => {
+            check_expr(left, scope)?;
+            check_expr(right, scope)
+        }
+        Expr::Call { name, args } => {
+            let (min, max) = builtin_arity(name)
+                .ok_or_else(|| DslError::Static(format!("unknown function '{name}'")))?;
+            if args.len() < min || max.is_some_and(|m| args.len() > m) {
+                return Err(DslError::Static(format!(
+                    "function '{name}' called with {} argument(s)",
+                    args.len()
+                )));
+            }
+            for arg in args {
+                check_expr(arg, scope)?;
+            }
+            Ok(())
+        }
+        Expr::If {
+            cond,
+            then_branch,
+            else_branch,
+        } => {
+            check_expr(cond, scope)?;
+            check_expr(then_branch, scope)?;
+            check_expr(else_branch, scope)
+        }
+    }
+}
+
+/// AST-level anti-restatement guard (closes Gap #1 from math-verification-handoff.md):
+/// refuses checks that merely restate the answer (even via `let a = 8; let b = 15; a / b`
+/// when `answer` is `"8/15"`, or `return 52` with no real computation or figure/given read).
+pub fn ensure_nontrivial(program: &Program, stated_answer: &str) -> Result<(), DslError> {
+    let mut stats = Metrics::default();
+    for stmt in &program.statements {
+        match stmt {
+            Stmt::Let { value, .. } => collect_metrics(value, &mut stats),
+            Stmt::Expr(e) => collect_metrics(e, &mut stats),
+        }
+    }
+    collect_metrics(&program.result, &mut stats);
+
+    // Reading from `figure` or `given` counts as grounded computation.
+    if stats.reads_external {
+        return Ok(());
+    }
+    if stats.known_only {
+        return Err(DslError::Restatement(
+            "check only wraps a literal in known(...) without computing it".into(),
+        ));
+    }
+    // Single bare literal or trivial single-fraction ratio matching the stated fraction directly.
+    if stats.real_ops == 0 {
+        return Err(DslError::Restatement(
+            "check restates the answer without computing it".into(),
+        ));
+    }
+    if stats.real_ops == 1 && stats.only_div_of_answer_parts(stated_answer) {
+        return Err(DslError::Restatement(format!(
+            "check trivially divides the stated fraction {stated_answer:?} without deriving it"
+        )));
+    }
+    Ok(())
+}
+
+#[derive(Default)]
+struct Metrics {
+    reads_external: bool,
+    real_ops: usize,
+    known_only: bool,
+    div_operands: Option<(String, String)>,
+}
+
+impl Metrics {
+    fn only_div_of_answer_parts(&self, stated: &str) -> bool {
+        let Some((a, b)) = &self.div_operands else {
+            return false;
+        };
+        let mut parts = stated.trim().split('/');
+        let (Some(n), Some(d), None) = (parts.next(), parts.next(), parts.next()) else {
+            return false;
+        };
+        a == n.trim() && b == d.trim()
+    }
+}
+
+fn collect_metrics(expr: &Expr, m: &mut Metrics) {
+    match expr {
+        Expr::Ident(name) if name == "figure" || name == "given" => {
+            m.reads_external = true;
+        }
+        Expr::Field { target, .. } => collect_metrics(target, m),
+        Expr::Index { target, index } => {
+            collect_metrics(target, m);
+            collect_metrics(index, m);
+        }
+        Expr::Unary { expr, .. } => collect_metrics(expr, m),
+        Expr::Binary { op, left, right } => {
+            m.real_ops += 1;
+            if *op == BinOp::Div {
+                if let (Expr::Number(a), Expr::Number(b)) = (left.as_ref(), right.as_ref()) {
+                    m.div_operands = Some((a.to_string(), b.to_string()));
+                }
+            }
+            collect_metrics(left, m);
+            collect_metrics(right, m);
+        }
+        Expr::Call { name, args } => {
+            if name == "known" && m.real_ops == 0 && !m.reads_external {
+                m.known_only = true;
+            } else if name != "F" && name != "keep" && name != "unit" && name != "qty" {
+                m.real_ops += 1;
+            }
+            if name == "F" && args.len() == 2 {
+                if let (Expr::Number(a), Expr::Number(b)) = (&args[0], &args[1]) {
+                    m.div_operands = Some((a.to_string(), b.to_string()));
+                }
+            }
+            for a in args {
+                collect_metrics(a, m);
+            }
+        }
+        Expr::List(items) | Expr::Tuple(items) => {
+            for item in items {
+                collect_metrics(item, m);
+            }
+        }
+        Expr::If {
+            cond,
+            then_branch,
+            else_branch,
+        } => {
+            m.real_ops += 1;
+            collect_metrics(cond, m);
+            collect_metrics(then_branch, m);
+            collect_metrics(else_branch, m);
+        }
+        _ => {}
+    }
+}
+
+/// Alpha-normalize a program so variable renaming cannot disguise a duplicate `cross_check`.
+pub fn alpha_normalize(program: &Program) -> Program {
+    let mut env = HashMap::new();
+    let mut next_id = 0usize;
+    let statements = program
+        .statements
+        .iter()
+        .map(|s| match s {
+            Stmt::Let { pattern, value } => {
+                let norm_val = norm_expr(value, &env);
+                let norm_pat = match pattern {
+                    Pattern::Ident(n) => {
+                        let fresh = format!("_v{next_id}");
+                        next_id += 1;
+                        env.insert(n.clone(), fresh.clone());
+                        Pattern::Ident(fresh)
+                    }
+                    Pattern::Tuple(names) => Pattern::Tuple(
+                        names
+                            .iter()
+                            .map(|n| {
+                                let fresh = format!("_v{next_id}");
+                                next_id += 1;
+                                env.insert(n.clone(), fresh.clone());
+                                fresh
+                            })
+                            .collect(),
+                    ),
+                };
+                Stmt::Let {
+                    pattern: norm_pat,
+                    value: norm_val,
+                }
+            }
+            Stmt::Expr(e) => Stmt::Expr(norm_expr(e, &env)),
+        })
+        .collect();
+    let result = norm_expr(&program.result, &env);
+    Program { statements, result }
+}
+
+fn norm_expr(expr: &Expr, env: &HashMap<String, String>) -> Expr {
+    match expr {
+        Expr::Ident(n) => Expr::Ident(env.get(n).cloned().unwrap_or_else(|| n.clone())),
+        Expr::List(items) => Expr::List(items.iter().map(|e| norm_expr(e, env)).collect()),
+        Expr::Tuple(items) => Expr::Tuple(items.iter().map(|e| norm_expr(e, env)).collect()),
+        Expr::Field { target, name } => Expr::Field {
+            target: Box::new(norm_expr(target, env)),
+            name: name.clone(),
+        },
+        Expr::Index { target, index } => Expr::Index {
+            target: Box::new(norm_expr(target, env)),
+            index: Box::new(norm_expr(index, env)),
+        },
+        Expr::Unary { op, expr } => Expr::Unary {
+            op: *op,
+            expr: Box::new(norm_expr(expr, env)),
+        },
+        Expr::Binary { op, left, right } => Expr::Binary {
+            op: *op,
+            left: Box::new(norm_expr(left, env)),
+            right: Box::new(norm_expr(right, env)),
+        },
+        Expr::Call { name, args } => Expr::Call {
+            name: name.clone(),
+            args: args.iter().map(|a| norm_expr(a, env)).collect(),
+        },
+        Expr::If {
+            cond,
+            then_branch,
+            else_branch,
+        } => Expr::If {
+            cond: Box::new(norm_expr(cond, env)),
+            then_branch: Box::new(norm_expr(then_branch, env)),
+            else_branch: Box::new(norm_expr(else_branch, env)),
+        },
+        other => other.clone(),
+    }
+}
+
+pub fn ast_equivalent(a: &Program, b: &Program) -> bool {
+    alpha_normalize(a) == alpha_normalize(b)
+}

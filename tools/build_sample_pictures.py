@@ -109,9 +109,11 @@ def pictures(sample, work, chrome, build_page, lesson_plan, pack_file):
         made.append(f"{moving}.gif")
     if (sample / "plan.toml").exists():
         (work / "plan.html").write_text(lesson_plan.build(sample / "plan.toml"), encoding="utf-8")
-        film({"page": str(work / "plan.html"), "folder": str(work), "stills": [PLAN], "lesson": None}, work, chrome)
+        film({"page": str(work / "plan.html"), "folder": str(work), "stills": [PLAN],
+              "prints": [{"hash": "", "file": "plan.pdf"}], "lesson": None}, work, chrome)
         flatten(work / "plan.png", sample / "plan.png", PLAN_HEIGHT)
-        made.append("plan.png")
+        shutil.copyfile(work / "plan.pdf", sample / "plan.pdf")
+        made.extend(["plan.png", "plan.pdf"])
     return made
 
 

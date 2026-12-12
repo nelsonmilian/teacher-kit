@@ -1,0 +1,451 @@
+# Sample pack: Grade 6 surface area from nets (MA.6.GR.2.4) and volume with rational edge lengths (MA.6.GR.2.3),
+# framed around building aquariums and glass terrariums. All problems are original.
+grade = 6
+checker = "dsl"
+langs = ["en"]
+paper = "letter"
+benchmarks = ["MA.6.GR.2.3", "MA.6.GR.2.4"]
+practices = ["MA.K12.MTR.2.1", "MA.K12.MTR.4.1", "MA.K12.MTR.7.1"]
+
+[theme]
+base = "classic"
+accent = "#0D6E7A"
+accent2 = "#C85A17"
+tint = "#EBF6F7"
+font = "Fredoka"
+strip = "none"
+banner = "assets/banner.jpg"
+emblem = '<svg viewBox="0 0 120 84" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect x="10" y="14" width="100" height="58" rx="6" fill="#D5F1F4" stroke="#0D6E7A" stroke-width="4"/><path d="M12 30 Q36 24 60 30 T108 30 L108 70 L12 70 Z" fill="#63C7D1"/><path d="M40 50 Q56 36 74 48 Q56 60 40 50 Z" fill="#E86A33" stroke="#173038" stroke-width="2.5"/><polygon points="39,50 28,42 28,58" fill="#F5C249" stroke="#173038" stroke-width="2.5"/><circle cx="65" cy="47" r="2.6" fill="#173038"/><circle cx="86" cy="40" r="3.5" fill="#FFFFFF"/><circle cx="92" cy="52" r="2.2" fill="#FFFFFF"/></svg>'
+[theme.name]
+en = "Aquarium Studio"
+[theme.levels]
+practice = { en = "Drafting" }
+stretch = { en = "Tank Build" }
+challenge = { en = "Master Builder" }
+
+[layout]
+one_per_page = true
+work_space = "blank"
+
+[title]
+en = "Aquarium Builder: Surface Area and Volume"
+
+[focus]
+en = "Confuses covering the outside of a prism or pyramid (surface area, found by adding face areas on a net in square units) with filling the space inside (volume, found by packing fractional unit cubes or multiplying length, width, and height in cubic units)."
+
+[[example]]
+answer = "94"
+check = '''
+let (l, w, h) = figure.edges
+let u = figure.unit
+keep("tb", 2 * l * w)
+keep("fb", 2 * l * h)
+keep("lr", 2 * w * h)
+let L = qty(l, u)
+let W = qty(w, u)
+let H = qty(h, u)
+2 * L * W + 2 * L * H + 2 * W * H
+'''
+cross_check = '''
+let (l, w, h) = figure.edges
+let u = figure.unit
+let L = qty(l, u)
+let W = qty(w, u)
+let H = qty(h, u)
+2 * (L * W + L * H + W * H)
+'''
+figure = { net = "box", edges = [5, 4, 3], unit = "ft" }
+unit = { en = "sq ft" }
+
+[example.text]
+en = "Surface Area (glass panels): A closed display tank is 5 ft long, 4 ft wide, and 3 ft tall. Use its net to find how much glass covers all six faces."
+
+[example.steps]
+en = [
+  "Surface area measures the flat glass covering the outside, so pair the matching rectangles on the net.",
+  'Top and bottom: \(2 \times (5 \times 4) = {kept.tb}\text{ sq ft}\). Front and back: \(2 \times (5 \times 3) = {kept.fb}\text{ sq ft}\). Left and right: \(2 \times (4 \times 3) = {kept.lr}\text{ sq ft}\).',
+  'Add all six panels together: \({kept.tb} + {kept.fb} + {kept.lr} = {}\) sq ft (square feet for covering, not \(5 \times 4 \times 3 = 60\) cubic feet).',
+]
+
+[[example]]
+answer = "5 1/4"
+show_as = "mixed"
+check = '''
+let (l, w, h) = figure.box
+let c = figure.cube
+let u = figure.unit
+let cubes = (l / c) * (w / c) * (h / c)
+keep("cubes", cubes)
+cubes * qty(c, u)^3
+'''
+cross_check = '''
+let (l, w, h) = figure.box
+let u = figure.unit
+qty(l, u) * qty(w, u) * qty(h, u)
+'''
+figure = { box = ["7/2", "3/2", 1], cube = "1/2", unit = "ft" }
+unit = { en = "cu ft" }
+
+[example.text]
+en = 'Volume (water inside): A shallow reef nursery is \(3\frac{1}{2}\) ft long, \(1\frac{1}{2}\) ft wide, and \(1\) ft tall. Find how many cubic feet of saltwater fill the tank.'
+
+[example.steps]
+en = [
+  'Count \(\frac{1}{2}\)-ft cubes along each edge: \(7\) long, \(3\) wide, and \(2\) tall, making \(7 \times 3 \times 2 = {kept.cubes}\) small cubes.',
+  'Because \(2 \times 2 \times 2 = 8\) half-foot cubes make \(1\) cu ft, divide by \(8\): \(\frac{{kept.cubes}}{8} = {}\) cu ft.',
+  'Check with \(V = lwh\): \(\frac{7}{2} \times \frac{3}{2} \times 1 = \frac{21}{4} = {}\) cu ft.',
+]
+
+[[problem]]
+id = "p1"
+level = "practice"
+form = "direct"
+answer = "62"
+check = '''
+let (l, w, h) = figure.edges
+let u = figure.unit
+keep("tb", 2 * l * w)
+keep("fb", 2 * l * h)
+keep("lr", 2 * w * h)
+let L = qty(l, u)
+let W = qty(w, u)
+let H = qty(h, u)
+2 * L * W + 2 * L * H + 2 * W * H
+'''
+cross_check = '''
+let (l, w, h) = figure.edges
+let u = figure.unit
+let L = qty(l, u)
+let W = qty(w, u)
+let H = qty(h, u)
+L * W + L * W + L * H + L * H + W * H + W * H
+'''
+figure = { net = "box", edges = [5, 3, 2], unit = "ft" }
+unit = { en = "sq ft" }
+
+[[problem.trap]]
+gives = '''
+let (l, w, h) = figure.edges
+l * w * h
+'''
+mistake = { en = "Multiplied length, width, and height to find volume instead of adding the areas of the six faces." }
+
+[[problem.trap]]
+gives = '''
+let (l, w, h) = figure.edges
+l * w + l * h + w * h
+'''
+mistake = { en = "Added only three face areas and forgot to double each pair for all six faces." }
+
+[problem.text]
+en = "A closed glass reptile tank unfolds into the rectangular net shown: 5 ft long, 3 ft wide, and 2 ft tall. How many square feet of glass cover the whole tank?"
+
+[problem.hints]
+en = [
+  "Covering a closed tank uses surface area, not volume. Count how many rectangles are on the net.",
+  "Pair the matching faces: two 5 ft by 3 ft faces, two 5 ft by 2 ft faces, and two 3 ft by 2 ft faces.",
+  "Find the area of each pair and add all three totals together.",
+]
+
+[problem.solution]
+en = [
+  'Top and bottom: \(2 \times (5 \times 3) = {kept.tb}\text{ sq ft}\).',
+  'Front and back: \(2 \times (5 \times 2) = {kept.fb}\text{ sq ft}\). Left and right: \(2 \times (3 \times 2) = {kept.lr}\text{ sq ft}\).',
+  'Add all six panels: \({kept.tb} + {kept.fb} + {kept.lr} = {}\) sq ft.',
+]
+
+[problem.work]
+en = "Label the area of each pair of rectangles on the net, then add all six faces."
+
+[[problem]]
+id = "p2"
+level = "practice"
+form = "direct"
+answer = "3"
+check = '''
+let (l, w, h) = figure.box
+let c = figure.cube
+let u = figure.unit
+let cubes = (l / c) * (w / c) * (h / c)
+keep("cubes", cubes)
+cubes * qty(c, u)^3
+'''
+cross_check = '''
+let (l, w, h) = figure.box
+let u = figure.unit
+qty(l, u) * qty(w, u) * qty(h, u)
+'''
+figure = { box = ["3/2", 1, 2], cube = "1/2", unit = "ft" }
+unit = { en = "cu ft" }
+
+[[problem.trap]]
+gives = '''
+let (l, w, h) = figure.box
+let c = figure.cube
+(l / c) * (w / c) * (h / c)
+'''
+mistake = { en = "Counted the 24 half-foot cubes as full cubic feet instead of multiplying by 1/8 cu ft per cube." }
+
+[problem.text]
+en = 'A desktop shrimp tank is \(\frac{3}{2}\) ft long, \(1\) ft wide, and \(2\) ft tall. The picture packs it with \(\frac{1}{2}\)-ft cubes. How many cubic feet of water fill the tank?'
+
+[problem.hints]
+en = [
+  'First count how many \(\frac{1}{2}\)-ft cubes fit along each edge: 3 by 2 by 4.',
+  'Each \(\frac{1}{2}\)-ft cube has volume \(\frac{1}{2} \times \frac{1}{2} \times \frac{1}{2} = \frac{1}{8}\text{ cu ft}\), so 8 small cubes make 1 full cubic foot.',
+  'Divide the number of half-foot cubes by 8, or multiply \(V = \frac{3}{2} \times 1 \times 2\).',
+]
+
+[problem.solution]
+en = [
+  'Along the edges fit \(3 \times 2 \times 4 = {kept.cubes}\) half-foot cubes.',
+  'Since \(8\) half-foot cubes fill \(1\) cu ft, the volume is \(\frac{{kept.cubes}}{8} = {}\) cu ft (which matches \(\frac{3}{2} \times 1 \times 2 = {}\)).',
+]
+
+[problem.work]
+en = "Count the half-foot cubes and divide by 8, or use V = lwh."
+
+[[problem]]
+id = "p3"
+level = "practice"
+form = "cases"
+answer = "60"
+check = '''
+let (l, w, h) = figure.box
+let u = figure.unit
+keep("bottom", l * w)
+keep("long_walls", 2 * l * h)
+keep("end_walls", 2 * w * h)
+let L = qty(l, u)
+let W = qty(w, u)
+let H = qty(h, u)
+L * W + 2 * L * H + 2 * W * H
+'''
+cross_check = '''
+let (l, w, h) = figure.box
+let u = figure.unit
+let L = qty(l, u)
+let W = qty(w, u)
+let H = qty(h, u)
+2 * (L * W + L * H + W * H) - L * W
+'''
+figure = { box = [6, 2, 3], unit = "ft" }
+unit = { en = "sq ft" }
+
+[[problem.trap]]
+gives = '''
+let (l, w, h) = figure.box
+2 * (l * w + l * h + w * h)
+'''
+mistake = { en = "Included all six faces and forgot that the aquarium has an open top." }
+
+[[problem.trap]]
+gives = '''
+let (l, w, h) = figure.box
+l * w * h
+'''
+mistake = { en = "Used length times width times height (volume) instead of finding the glass panel areas." }
+
+[problem.text]
+en = "A coral reef aquarium is 6 ft long, 2 ft wide, and 3 ft tall, with an open top so the keeper can feed the fish. How many square feet of glass make the bottom and four walls?"
+
+[problem.hints]
+en = [
+  "An open-top aquarium has 5 glass panels, not 6: leave out the top face.",
+  "Find the bottom (6 ft by 2 ft), the two long walls (each 6 ft by 3 ft), and the two end walls (each 2 ft by 3 ft).",
+  "Add the bottom and all four side walls together.",
+]
+
+[problem.solution]
+en = [
+  'Bottom (only one, since the top is open): \(6 \times 2 = {kept.bottom}\text{ sq ft}\).',
+  'Front and back walls: \(2 \times (6 \times 3) = {kept.long_walls}\text{ sq ft}\). Left and right walls: \(2 \times (2 \times 3) = {kept.end_walls}\text{ sq ft}\).',
+  'Total glass needed: \({kept.bottom} + {kept.long_walls} + {kept.end_walls} = {}\) sq ft.',
+]
+
+[problem.work]
+en = "Sketch a 5-face net (no top), find each panel's area, and add."
+
+[[problem]]
+id = "p4"
+level = "stretch"
+form = "direct"
+answer = "160"
+check = '''
+let b = figure.base
+let s = figure.slant
+let u = figure.unit
+let one_tri = b * s / 2
+keep("base_area", b * b, "decimal")
+keep("one_tri", one_tri)
+keep("four_tris", 4 * one_tri)
+let B = qty(b, u)
+let S = qty(s, u)
+B^2 + 4 * (B * S / 2)
+'''
+cross_check = '''
+let B = qty(figure.base, figure.unit)
+let S = qty(figure.slant, figure.unit)
+B * B + 2 * B * S
+'''
+figure = { net = "pyramid", base = 8, slant = 6, unit = "in" }
+unit = { en = "sq in" }
+
+[[problem.trap]]
+gives = 'figure.base * figure.base + 4 * figure.base * figure.slant'
+mistake = { en = "Forgot to divide by 2 when finding the area of each triangular glass face." }
+
+[problem.text]
+en = "A glass pyramid terrarium unfolds into a square base with 8 in sides and four identical triangular faces of height 6 in. Find its total surface area."
+
+[problem.hints]
+en = [
+  "Split the net into its two shapes: 1 square in the middle and 4 identical triangles around it.",
+  'Remember that a triangle has area \(\frac{1}{2} \times \text{base} \times \text{height}\), not just base times height.',
+  "Find the area of one triangle, multiply by 4, and add the square base.",
+]
+
+[problem.solution]
+en = [
+  'Square base: \(8 \times 8 = {kept.base_area}\text{ sq in}\).',
+  'One triangular face: \(\frac{1}{2} \times 8 \times 6 = {kept.one_tri}\text{ sq in}\), so four triangles make \(4 \times {kept.one_tri} = {kept.four_tris}\text{ sq in}\).',
+  'Total surface area: \({kept.base_area} + {kept.four_tris} = {}\) sq in.',
+]
+
+[problem.work]
+en = "Find the square base area and the area of all 4 triangles, then add."
+
+[[problem]]
+id = "p5"
+level = "stretch"
+form = "missing"
+given = { volume = "7.5" }
+answer = "2"
+show_as = "decimal"
+check = '''
+let l = figure.box[0]
+let w = figure.box[1]
+let u = figure.unit
+keep("base_area", l * w, "decimal")
+qty(given.volume, "cu ft") / (qty(l, u) * qty(w, u))
+'''
+cross_check = '''
+let u = figure.unit
+qty(given.volume, "cu ft") / qty(figure.box[0], u) / qty(figure.box[1], u)
+'''
+figure = { box = ["2.5", "1.5", "?"], unit = "ft" }
+unit = { en = "ft" }
+
+[[problem.trap]]
+gives = 'given.volume - (figure.box[0] + figure.box[1])'
+mistake = { en = "Added the length and width and subtracted from the volume instead of dividing by the base area." }
+
+[problem.text]
+en = "A rectangular kelp tank is 2.5 ft long and 1.5 ft wide, and it holds {given.volume} cu ft of water when full. How tall is the tank?"
+
+[problem.hints]
+en = [
+  'Use the volume relationship \(V = B \times h\), where \(B\) is the area of the rectangular base.',
+  'Multiply the base edges first: \(2.5 \times 1.5 = 3.75\text{ sq ft}\).',
+  'Divide the total volume by the base area to find the missing height.',
+]
+
+[problem.solution]
+en = [
+  'Find the base area: \(2.5 \times 1.5 = {kept.base_area}\text{ sq ft}\).',
+  'Since \(V = B \times h\), solve \({kept.base_area} \times h = {given.volume}\) by dividing: \(h = \frac{{given.volume}}{{kept.base_area}} = {}\) ft.',
+]
+
+[problem.work]
+en = "Write the volume equation with the unknown height, find the base area, and divide."
+
+[[problem]]
+id = "p6"
+level = "challenge"
+form = "compare"
+answer = "4"
+check = '''
+let (la, wa, ha) = figure.row[0].box
+let (lb, wb, hb) = figure.row[1].box
+let u = figure.unit
+keep("vol", la * wa * ha)
+keep("sa_a", 2 * (la * wa + la * ha + wa * ha))
+keep("sa_b", 2 * (lb * wb + lb * hb + wb * hb))
+let saA = 2 * (qty(la, u) * qty(wa, u) + qty(la, u) * qty(ha, u) + qty(wa, u) * qty(ha, u))
+let saB = 2 * (qty(lb, u) * qty(wb, u) + qty(lb, u) * qty(hb, u) + qty(wb, u) * qty(hb, u))
+saB - saA
+'''
+cross_check = '''
+let (la, wa, ha) = figure.row[0].box
+let (lb, wb, hb) = figure.row[1].box
+let u = figure.unit
+let La = qty(la, u)
+let Wa = qty(wa, u)
+let Ha = qty(ha, u)
+let Lb = qty(lb, u)
+let Wb = qty(wb, u)
+let Hb = qty(hb, u)
+(2 * Lb * Wb + 2 * Lb * Hb + 2 * Wb * Hb) - (2 * La * Wa + 2 * La * Ha + 2 * Wa * Ha)
+'''
+figure = { solid = "row", row = [{ box = [4, 3, 2] }, { box = [6, 2, 2] }], unit = "ft" }
+unit = { en = "sq ft" }
+
+[[problem.trap]]
+gives = '''
+let (la, wa, ha) = figure.row[0].box
+let (lb, wb, hb) = figure.row[1].box
+lb * wb * hb - la * wa * ha
+'''
+mistake = { en = "Subtracted the two volumes (24 - 24 = 0) instead of finding and subtracting the two surface areas." }
+
+[problem.text]
+en = "Two closed display tanks hold the same volume of water: a 4 ft by 3 ft by 2 ft tank and a 6 ft by 2 ft by 2 ft tank. A builder thinks both need the same glass. How many more square feet of glass does the longer tank need?"
+
+[problem.hints]
+en = [
+  "Check both volumes first (each holds 24 cu ft), then find each tank's surface area separately.",
+  "A long, stretched-out tank exposes more outside wall area than a compact tank of the same volume.",
+  "Subtract the smaller surface area from the larger surface area.",
+]
+
+[problem.solution]
+en = [
+  'Both tanks hold \(4 \times 3 \times 2 = {kept.vol}\text{ cu ft}\) and \(6 \times 2 \times 2 = {kept.vol}\text{ cu ft}\) of water.',
+  'First tank surface area: \(2(4 \times 3 + 4 \times 2 + 3 \times 2) = {kept.sa_a}\text{ sq ft}\). Longer tank surface area: \(2(6 \times 2 + 6 \times 2 + 2 \times 2) = {kept.sa_b}\text{ sq ft}\).',
+  'The longer tank needs \({kept.sa_b} - {kept.sa_a} = {}\) sq ft more glass—equal volume does not mean equal surface area.',
+]
+
+[problem.work]
+en = "Compute the surface area of each closed tank, then find the difference."
+
+[[activity]]
+minutes = 15
+[activity.title]
+en = "Unfold and Fill the Tank"
+[activity.goal]
+en = "Connect every face of a folded paper prism to its area on a flat net, and see firsthand that two prisms with equal volume can have different surface areas."
+[activity.need]
+en = [
+  "Centimeter grid paper, scissors, and tape",
+  "Two colored markers (teal for water/volume notes, orange for glass/surface area)",
+  "12 interlocking unit cubes per pair of students",
+]
+[activity.how]
+en = [
+  "Have each pair build two different rectangular tanks using all 12 cubes: a compact 3 by 2 by 2 tank and a long 6 by 2 by 1 tank.",
+  "Ask students to trace and cut a flat grid-paper net that wraps tightly around each tank, labeling every face with its dimensions and square-centimeter area.",
+  "Have pairs cross out the top face on one net to model an open-top aquarium, then recount how much glass is needed.",
+  "Compare both nets side by side: both hold 12 cubic units, yet the compact tank uses 32 square units of covering while the long tank uses 40.",
+]
+[activity.ask]
+en = [
+  "Which edges touch each other when your flat net folds up into the tank?",
+  "If you cut off the top face for feeding fish, how does the surface area change? Does the volume change?",
+  "Why did the long 6 by 2 by 1 tank need more paper than the 3 by 2 by 2 tank even though both held 12 cubes?",
+]
+[activity.watch]
+en = "Watch for students multiplying all three edges to find net area (point back to the flat grid squares they cut out) or forgetting that opposite faces match in size before folding."
+[activity.easier]
+en = "Start with an 8-cube tank (2 by 2 by 2 cube vs. 4 by 2 by 1 prism) so every face is small enough to count square by square."
+[activity.harder]
+en = "Challenge pairs to design the rectangular tank holding 24 unit cubes that uses the least possible glass (4 by 3 by 2 uses 52 square units)."
