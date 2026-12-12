@@ -477,3 +477,50 @@ def test_a_plan_cites_an_access_point_with_a_link_to_its_own_page(tmp_path):
     page = page_of(plan(benchmarks=["MA.5.FR.2.AP.1b"]), tmp_path)
     assert '<a href="https://cdn.fldoe.org/core/fileparse.php/20573/urlt/5-5.pdf#page=39"' in page and "An access point of MA.5.FR.2.1" in page
     refused(plan(benchmarks=["MA.5.FR.2.1", "MA.K12.MTR.6.1"]), r"MA\.K12\.MTR\.6\.1: a thinking and reasoning practice, not a benchmark\. Cite it in practices")
+
+
+TINY_PNG = (
+    b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01"
+    b"\x08\x02\x00\x00\x00\x90wS\xde\x00\x00\x00\x0cIDATx\x9cc\xf8\xcf\xc0"
+    b"\x00\x00\x03\x01\x01\x00\x18\xdd\x8d\xb0\x00\x00\x00\x00IEND\xaeB`\x82"
+)
+
+
+def test_plan_supports_selectable_layout_templates_and_refuses_unknown(tmp_path):
+    assert lesson_plan.schema()["layouts"] == ["editorial", "guide", "edition"]
+    assert lesson_plan.schema()["visual_fields"] == ["caption", "figure", "image"]
+    for chosen, page_rule in (("editorial", "size: 8.5in 11in"), ("guide", "size: 11in 8.5in"), ("edition", "size: 8.5in 11in")):
+        page = page_of(plan(layout=chosen), tmp_path)
+        assert f"plan-layout-{chosen}" in page and page_rule in page
+    # CLI / build() layout override switches templates without modifying plan.toml.
+    source = tmp_path / "override.toml"
+    source.write_text(toml_of(plan(layout="editorial")), encoding="utf-8")
+    overridden = lesson_plan.build(source, layout="guide")
+    assert "plan-layout-guide" in overridden and "size: 11in 8.5in" in overridden
+    refused(plan(layout="poster"), r"layout must be one of: editorial, guide, edition")
+
+
+def test_plan_validates_and_inlines_cover_preview_and_visual_plates(tmp_path):
+    assets = tmp_path / "assets"
+    assets.mkdir()
+    (assets / "art.png").write_bytes(TINY_PNG)
+    p = plan(
+        layout="edition",
+        cover="assets/art.png",
+        preview="assets/art.png",
+        visual=[
+            {"caption": T("Net diagram"), "figure": {"net": "box", "edges": [4, 3, 2], "unit": "ft"}},
+            {"caption": T("Custom plate"), "image": "assets/art.png"},
+        ],
+    )
+    page = page_of(p, tmp_path)
+    assert "data:image/png;base64," in page and "Net diagram" in page and "Custom plate" in page
+    data = json.loads(re.search(r'<script type="application/json" id="kit-plan">(.*?)</script>', page, re.S).group(1))
+    assert data["visuals"][0]["net"] == "box" and data["visuals"][1] is None
+    # Reject invalid image paths and invalid visual specs.
+    with pytest.raises(PlanError, match="relative path|outside"):
+        lesson_plan.check(plan(cover="../secret.png"), base_dir=tmp_path)
+    with pytest.raises(PlanError, match="either figure or image"):
+        lesson_plan.check(plan(visual=[{"caption": T("Empty")}]), base_dir=tmp_path)
+    with pytest.raises(PlanError, match="either figure or image"):
+        lesson_plan.check(plan(visual=[{"caption": T("Both"), "image": "assets/art.png", "figure": {"net": "box", "edges": [2, 2, 2]}}]), base_dir=tmp_path)

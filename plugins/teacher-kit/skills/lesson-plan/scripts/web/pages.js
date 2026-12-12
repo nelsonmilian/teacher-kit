@@ -57,6 +57,10 @@
         "Ningún programa revisó la redacción de los problemas ni los pasos de cada solución. Lea cada uno antes de entregarlo."
     }
   };
+  var BLANK_DIRECTIONS = {
+    en: "Show your work in the space under each problem.",
+    es: "Muestra tu trabajo en el espacio debajo de cada problema."
+  };
 
   function esc(text) {
     return String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -406,11 +410,20 @@
 
   // What a pack works to, in short: its Florida codes, then each standard from anywhere else by its code, or by
   // whose it is when it has none.
+  var LINK_URL = /^https:\/\/[^\s"'<>]+$/;
   function cited(pack) {
     return (pack.benchmarks || []).concat(pack.practices || [], (pack.standard || []).map(function (given) { return given.code || given.from; }));
   }
+  function citeCode(pack, code) {
+    var links = pack && pack.benchmark_links && typeof pack.benchmark_links === "object" ? pack.benchmark_links : null;
+    var href = links && typeof links[code] === "string" && LINK_URL.test(links[code]) ? links[code] : "";
+    return href ? '<a class="cite-link" href="' + esc(href) + '" target="_blank" rel="noopener">' + esc(code) + "</a>" : esc(code);
+  }
+  function citeJoin(pack, codes, sep) {
+    return (codes || []).map(function (code) { return citeCode(pack, code); }).join(sep);
+  }
   function footer(pack, theme, languages) {
-    return '<footer class="foot"><span>' + esc(cited(pack).join(" · ")) + "</span><span>Teacher Kit · " +
+    return '<footer class="foot"><span>' + citeJoin(pack, cited(pack), " · ") + "</span><span>Teacher Kit · " +
       both(languages, function (l) { return themeWord(theme, pack, l, "theme"); }) + "</span></footer>";
   }
 
@@ -612,9 +625,12 @@
 
   // The worked examples: one or two problems like the ones below, each solved step by step, with its checked answer.
   function workedExamples(pack, languages, kept) {
-    return examplesOf(pack).map(function (example, at) { return workedExample(pack, example, at ? "example" + (at + 1) : "example", languages, kept); }).join("");
+    var list = examplesOf(pack);
+    return list.map(function (example, at) {
+      return workedExample(pack, example, at ? "example" + (at + 1) : "example", languages, kept, list.length > 1 ? at + 1 : 0);
+    }).join("");
   }
-  function workedExample(pack, ex, id, languages, kept) {
+  function workedExample(pack, ex, id, languages, kept, num) {
     var write = writer(ex, kept, id), body;
     // A step takes the checked answer at {}, as a step of a solution does.
     function step(text) { return "<li>" + (HAS_ANSWER.test(text) ? solvedStep(write(text), ex) : write.rich(text)) + "</li>"; }
@@ -633,7 +649,8 @@
         return '<span class="ex-text">' + write.rich(ex.text[l]) + '</span><ol class="ex-steps">' + ex.steps[l].map(step).join("") + "</ol>" + answer(l);
       }, "div");
     }
-    return '<section class="example"><p class="label">' + both(languages, function (l) { return wordsFor(pack, l).example; }) + "</p>" + beside(picture(ex.figure, languages, undefined, { given: ex.given }), body, true) + "</section>";
+    var heading = both(languages, function (l) { return wordsFor(pack, l).example + (num ? " · " + counted(num, l) : ""); });
+    return '<section class="example"><p class="label">' + heading + "</p>" + beside(picture(ex.figure, languages, undefined, { given: ex.given }), body, true) + "</section>";
   }
 
   // Where a student answers: the choices to circle, lettered, or a line to write on with its unit after it. An open
@@ -692,6 +709,7 @@
       '"' + sheetDir(languages) + ' style="--languages: ' + languages.length + '">' + (style ? "<style>" + style + "</style>" : "") +
       '<div class="sheet">' + body + "</div></article>";
   }
+  var WORK_SPACES = { grid: true, blank: true, lined: true, none: true };
   var BOOK_STYLES = { classic: true, storybook: true, playful: true, minimal: true };
   var BOOK_FRAMES = { none: true, line: true, double: true, rounded: true, dashed: true };
   var ART_POSITIONS = { auto: true, top: true, bottom: true, left: true, right: true };
@@ -720,8 +738,11 @@
     var resolvedPos = pos === "auto" ? (orientation === "landscape" ? "left" : "top") : pos;
     var perPage = raw.answers_per_page === 4 || raw.answers_per_page === 6 || raw.answers_per_page === 9 ?
       raw.answers_per_page : (orientation === "landscape" ? 6 : 9);
+    var workSpace = WORK_SPACES[raw.work_space] ? raw.work_space : "grid";
     return {
       orientation: orientation,
+      one_per_page: raw.one_per_page === true,
+      work_space: workSpace,
       style: style,
       frame: frame,
       art_position: resolvedPos,
@@ -729,6 +750,13 @@
       answers_per_page: perPage,
       css_text: typeof raw.css_text === "string" ? raw.css_text : ""
     };
+  }
+  function sheetClasses(pack) {
+    var cfg = layoutOf(pack), cls = [];
+    if (cfg.orientation === "landscape") { cls.push("landscape"); }
+    if (cfg.one_per_page) { cls.push("one-per-page"); }
+    if (cfg.work_space !== "grid") { cls.push("work-" + cfg.work_space); }
+    return cls.join(" ");
   }
   function orientClass(pack) { return layoutOf(pack).orientation === "landscape" ? "landscape" : ""; }
 
@@ -899,7 +927,7 @@
           (chapterModels.length ? "<h2>" + words("contents") + '</h2><ol class="contents">' + chapterModels.map(function (chapter) {
             return '<li><span class="chapter-name">' + chapter.title + '</span><span class="leader"></span><span class="at">' + counted(chapter.startsOn) + "</span></li>";
           }).join("") + "</ol>" : "") +
-          ((pack.benchmarks || []).length ? '<p class="small">' + words("benchmarks") + ": " + esc(pack.benchmarks.join(", ")) + "</p>" : "") +
+          ((pack.benchmarks || []).length ? '<p class="small">' + words("benchmarks") + ": " + citeJoin(pack, pack.benchmarks, ", ") + "</p>" : "") +
           "</section>";
       },
       chapterPage: function (chapter) {
@@ -908,7 +936,7 @@
           '<span class="chapter-badge">' + chapter.number + "</span>" +
           '<h2 class="chapter-opener-title">' + chapter.title + "</h2>" +
           (chapter.art ? '<div class="chapter-art">' + chapter.art + "</div>" : '<div class="chapter-rule"></div>') +
-          (chapter.benchmarks.length ? '<p class="codes">' + esc(chapter.benchmarks.join(" · ")) + "</p>" : "") +
+          (chapter.benchmarks.length ? '<p class="codes">' + citeJoin(pack, chapter.benchmarks, " · ") + "</p>" : "") +
           "</section>";
       },
       activity: function (item) {
@@ -926,7 +954,7 @@
             (item.art ? '<div class="page-art">' + item.art + "</div>" : "") +
             '<div class="page-work">' + work + "</div>" +
           "</div>" +
-          '<footer class="page-foot">' + item.forAdult + (item.benchmarks.length ? '<p class="codes">' + esc(item.benchmarks.join(" · ")) + "</p>" : "") + "</footer></section>";
+          '<footer class="page-foot">' + item.forAdult + (item.benchmarks.length ? '<p class="codes">' + citeJoin(pack, item.benchmarks, " · ") + "</p>" : "") + "</footer></section>";
       },
       answers: function (perPage) {
         var per = perPage === 4 || perPage === 6 || perPage === 9 ? perPage : cfg.answers_per_page;
@@ -1076,16 +1104,27 @@
     if (isBook(pack)) { return book(pack, languages, theme, kept, options); }
     if (isYoung(pack)) { return youngSheet(pack, languages, theme); }
     if (isDrill(pack)) { return drillSheet(pack, languages, theme); }
+    var cfg = layoutOf(pack), onePerPage = cfg.one_per_page, workSpace = cfg.work_space;
     var count = pack.problem.length;
+    var runTitle = languages.map(function (l) { return esc((pack.title || {})[l] || "Teacher Kit"); }).join(" / ");
+    function workBox(spaceIn) {
+      if (workSpace === "none") { return ""; }
+      var cls = workSpace === "grid" ? "work" : "work work-" + workSpace;
+      return '<div class="' + cls + '" style="--space: ' + spaceIn + 'in"></div>';
+    }
     var who = '<section class="who">' +
       '<div class="field">' + both(languages, function (l) { return wordsFor(pack, l).name; }) + '<span class="line"></span></div>' +
       '<div class="field">' + both(languages, function (l) { return wordsFor(pack, l).date; }) + '<span class="line"></span></div>' +
       '<div class="score">' + both(languages, function (l) { return themeWord(theme, pack, l, "score"); }) + '<span class="box"></span>/ ' + counted(count) + "</div></section>";
-    var directions = inEach(languages, function (l) { return esc(wordsFor(pack, l).directions); }, "p", "directions");
+    var directions = inEach(languages, function (l) {
+      var own = ((pack.words || {})[l] || {}).directions;
+      return esc(workSpace === "grid" || own ? wordsFor(pack, l).directions : (BLANK_DIRECTIONS[l] || wordsFor(pack, l).directions));
+    }, "p", "directions");
     var items = pack.problem.map(function (problem, index) {
       var write = writer(problem), parts = partsOf(problem);
       var text = inEach(languages, function (l) { return write.rich(problem.text[l]); }, "p", "text");
       var drawn = picture(problem.figure, languages, undefined, { given: problem.given }, answersOf(problem)), asked;
+      var bodyInner;
       if (parts) {
         // Each part has its own words, its own room to work in and its own place to answer. The room of the whole
         // problem is shared out among them.
@@ -1093,21 +1132,34 @@
         asked = '<ol class="parts">' + parts.map(function (part, at) {
           return '<li><span class="part">(' + part.letter + ')</span><div class="part-body">' +
             inEach(languages, function (l) { return write.rich(problem.part[at].text[l]); }, "p", "text") +
-            '<div class="work" style="--space: ' + (part.open ? Math.max(each, 1.4) : each) + 'in"></div>' + answerPlace(pack, part, languages) + "</div></li>";
+            workBox(part.open ? Math.max(each, 1.4) : each) + answerPlace(pack, part, languages) + "</div></li>";
         }).join("") + "</ol>";
-        return '<li class="problem"><span class="num">' + counted(index + 1) + '</span><div class="body">' +
-          level(pack, theme, problem.level, languages) + text + shownSteps(problem, languages, false, kept) + workLine(pack, problem, languages) +
-          beside(drawn, asked) + "</div></li>";
+        bodyInner = level(pack, theme, problem.level, languages) + text + shownSteps(problem, languages, false, kept) + workLine(pack, problem, languages) +
+          (onePerPage ? underPicture(drawn, asked) : beside(drawn, asked));
+      } else {
+        // An open problem is answered in the space to work in: an explanation or a drawing does not fit on a line.
+        // A proof is written in its table.
+        var space = problem.open ? OPEN_SPACE : SPACE[problem.level];
+        var workspace = problem.proof ? underPicture(drawn, proofTable(pack, problem, languages, problem.proof_show || "none")) :
+          onePerPage ? (drawn ? '<div class="prob-figure">' + drawn.html + "</div>" : "") + workBox(space) :
+          beside(drawn, workBox(space));
+        bodyInner = level(pack, theme, problem.level, languages) + text + shownSteps(problem, languages, false, kept) + workLine(pack, problem, languages) +
+          workspace + answerPlace(pack, problem, languages);
       }
-      // An open problem is answered in the space to work in: an explanation or a drawing does not fit on a line.
-      // A proof is written in its table.
-      return '<li class="problem"><span class="num">' + counted(index + 1) + '</span><div class="body">' +
-        level(pack, theme, problem.level, languages) + text + shownSteps(problem, languages, false, kept) + workLine(pack, problem, languages) +
-        (problem.proof ? underPicture(drawn, proofTable(pack, problem, languages, problem.proof_show || "none")) :
-          beside(drawn, '<div class="work" style="--space: ' + (problem.open ? OPEN_SPACE : SPACE[problem.level]) + 'in"></div>')) + answerPlace(pack, problem, languages) + "</div></li>";
+      if (onePerPage) {
+        var run = '<header class="page-run"><span>' + runTitle + '</span><span class="page-of">' + counted(index + 1) + " / " + counted(count) + "</span></header>";
+        return '<li class="problem">' + run + '<div class="prob-row"><span class="num">' + counted(index + 1) + '</span><div class="body">' +
+          bodyInner + "</div></div>" + footer(pack, theme, languages) + "</li>";
+      }
+      return '<li class="problem"><span class="num">' + counted(index + 1) + '</span><div class="body">' + bodyInner + "</div></li>";
     }).join("\n");
-    return page(theme, languages, "worksheet", masthead(pack, theme, languages, "worksheet") + who + directions + workedExamples(pack, languages, kept) +
-      '<ol class="problems">\n' + items + "\n</ol>" + footer(pack, theme, languages), false, orientClass(pack));
+    var intro = masthead(pack, theme, languages, "worksheet") + who + directions + workedExamples(pack, languages, kept);
+    if (onePerPage) {
+      return page(theme, languages, "worksheet",
+        '<section class="ws-page ws-intro">' + intro + footer(pack, theme, languages) + "</section>\n" +
+        '<ol class="problems">\n' + items + "\n</ol>", false, sheetClasses(pack));
+    }
+    return page(theme, languages, "worksheet", intro + '<ol class="problems">\n' + items + "\n</ol>" + footer(pack, theme, languages), false, sheetClasses(pack));
   }
 
   // A proof in two columns, a statement and its reason on each line. show says what the worksheet prints for the
@@ -1204,6 +1256,10 @@
       parts.push('<section class="glance"><p class="label">' + both(languages, function (l) { return wordsFor(pack, l).glance; }) +
         "</p><ol>" + glance + "</ol></section>");
     }
+    var cfg = layoutOf(pack), onePerPage = cfg.one_per_page && !young && !isDrill(pack);
+    var count = pack.problem.length;
+    var runTitle = both(languages, function (l) { return wordsFor(pack, l).key; }) + " · " +
+      languages.map(function (l) { return esc((pack.title || {})[l] || "Teacher Kit"); }).join(" / ");
     // A drill sheet's key is its answers at a glance.
     var items = (isDrill(pack) ? [] : pack.problem).map(function (problem, index) {
       var write = writer(problem, kept), lettered = partsOf(problem);
@@ -1240,25 +1296,36 @@
         return '<li class="problem"><span class="num">' + counted(index + 1) + '</span><div class="body">' + text +
           beside(drawn, drawn ? '<div class="notes">' + notes + "</div>" : notes) + "</div></li>";
       }
-      return '<li class="problem"><span class="num">' + counted(index + 1) + '</span><div class="body">' +
-        level(pack, theme, problem.level, languages) + text + shownSteps(problem, languages, true, kept) + workLine(pack, problem, languages) +
-        (problem.proof ? underPicture(drawn, notes) : beside(drawn, drawn ? '<div class="notes">' + notes + "</div>" : notes)) + "</div></li>";
+      var bodyInner = level(pack, theme, problem.level, languages) + text + shownSteps(problem, languages, true, kept) + workLine(pack, problem, languages) +
+        (problem.proof ? underPicture(drawn, notes) : beside(drawn, drawn ? '<div class="notes">' + notes + "</div>" : notes));
+      if (onePerPage) {
+        var run = '<header class="page-run"><span>' + runTitle + '</span><span class="page-of">' + counted(index + 1) + " / " + counted(count) + "</span></header>";
+        return '<li class="problem">' + run + '<div class="prob-row"><span class="num">' + counted(index + 1) + '</span><div class="body">' +
+          bodyInner + "</div></div>" + footer(pack, theme, languages) + "</li>";
+      }
+      return '<li class="problem"><span class="num">' + counted(index + 1) + '</span><div class="body">' + bodyInner + "</div></li>";
     }).join("\n");
-    if (items) { parts.push('<ol class="problems key">\n' + items + "\n</ol>"); }
+    var refs = [];
     if ((pack.benchmarks || []).length) {
-      parts.push('<p class="small">' + both(languages, function (l) { return wordsFor(pack, l).benchmarks; }) + ": " + esc(pack.benchmarks.join(", ")) + "</p>");
+      refs.push('<p class="small">' + both(languages, function (l) { return wordsFor(pack, l).benchmarks; }) + ": " + citeJoin(pack, pack.benchmarks, ", ") + "</p>");
     }
     if ((pack.practices || []).length) {
-      parts.push('<p class="small">' + both(languages, function (l) { return wordsFor(pack, l).practices; }) + ": " + esc(pack.practices.join(", ")) + "</p>");
+      refs.push('<p class="small">' + both(languages, function (l) { return wordsFor(pack, l).practices; }) + ": " + citeJoin(pack, pack.practices, ", ") + "</p>");
     }
     // A standard from anywhere else is printed as the pack gives it. No list is here to check it against.
     if ((pack.standard || []).length) {
-      parts.push('<div class="standards small"><p><b>' + both(languages, function (l) { return wordsFor(pack, l).standards; }) + "</b></p><ul>" +
+      refs.push('<div class="standards small"><p><b>' + both(languages, function (l) { return wordsFor(pack, l).standards; }) + "</b></p><ul>" +
         pack.standard.map(function (given) {
           return "<li>" + (given.code ? "<b>" + esc(given.code) + "</b> " : "") + esc(given.text) + " <i>" + esc(given.from) + "</i></li>";
         }).join("") + "</ul></div>");
     }
-    parts.push(inEach(languages, function (l) { return esc(wordsFor(pack, l).confirmed); }, "p", "small note"));
+    refs.push(inEach(languages, function (l) { return esc(wordsFor(pack, l).confirmed); }, "p", "small note"));
+    if (onePerPage) {
+      var introHtml = '<section class="ws-page key-intro">' + parts.join("\n") + "\n" + refs.join("\n") + "\n" + footer(pack, theme, languages) + "</section>";
+      return page(theme, languages, "key", introHtml + (items ? '\n<ol class="problems key">\n' + items + "\n</ol>" : ""), young, sheetClasses(pack));
+    }
+    if (items) { parts.push('<ol class="problems key">\n' + items + "\n</ol>"); }
+    parts = parts.concat(refs);
     parts.push(footer(pack, theme, languages));
     return page(theme, languages, "key", parts.join("\n"), young, orientClass(pack));
   }
@@ -1360,6 +1427,10 @@
       ".kit-sheet .work { height: var(--space); border: 1.5px solid var(--grid-strong); border-radius: 8px; background-color: #FFFFFF;",
       "  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);",
       "  background-size: .25in .25in; background-position: -1px -1px; }",
+      ".kit-sheet .work.work-blank { border: 0; border-radius: 0; background: transparent; }",
+      ".kit-sheet .work.work-lined { border: 0; border-radius: 0; background-color: transparent;",
+      "  background-image: repeating-linear-gradient(to bottom, transparent 0, transparent calc(.34in - 1px), var(--grid-strong) calc(.34in - 1px), var(--grid-strong) .34in);",
+      "  background-size: 100% .34in; }",
       ".kit-sheet .answer-line { display: flex; justify-content: flex-end; align-items: flex-end; gap: .08in; font: 600 10pt/1.2 var(--body); }",
       ".kit-sheet .answer-line .blank { width: 1.6in; height: .3in; border-bottom: 1.5px solid var(--ink); }",
       ".kit-sheet .answer-line .unit { color: var(--muted); font-weight: 500; }",
@@ -1425,6 +1496,9 @@
       ".kit-sheet .piece svg { width: 100%; height: auto; max-height: 3.4in; }",
       ".kit-sheet .foot { display: flex; justify-content: space-between; gap: .2in; margin-top: .2in; padding-top: .08in;",
       "  border-top: 1px solid var(--grid-strong); font-size: 8pt; color: var(--muted); }",
+      ".kit-sheet a.cite-link { color: inherit; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--accent) 45%, transparent);",
+      "  text-underline-offset: 2px; text-decoration-thickness: 1px; }",
+      ".kit-sheet a.cite-link:hover { color: var(--accent); text-decoration-color: var(--accent); }",
       ".kit-sheet .tex svg { vertical-align: middle; max-width: 100%; }",
       ".kit-sheet .tex.done { white-space: nowrap; }",
       // The sheet for young children: large type and pictures, and room for a hand that is still learning to write.
@@ -1575,10 +1649,50 @@
       ".kit-sheet ol.drill .on-screen { flex: 1 1 0; min-width: 0; flex-wrap: nowrap; gap: .05in; margin: 0; }",
       ".kit-sheet ol.drill .on-screen input { flex: 1 1 0; width: auto; min-width: .4in; }",
       ".kit-sheet ol.drill .on-screen button { padding: .07in .09in; }",
+      // One-problem-per-page worksheet and answer key layout: each page is its own sheet, with generous room to work.
+      ".kit-sheet.one-per-page .sheet { max-width: none; background: none; padding: 0; box-shadow: none; border-radius: 0;",
+      "  display: flex; flex-direction: column; align-items: center; gap: .28in; }",
+      ".kit-sheet.one-per-page ol.problems { width: 100%; display: flex; flex-direction: column; align-items: center; gap: .28in; }",
+      ".kit-sheet.one-per-page .ws-page, .kit-sheet.one-per-page li.problem { width: " + bookW + "; max-width: 100%; min-height: " + bookH + ";",
+      "  padding: .5in .55in .42in; background: #FFFFFF; border-radius: 4px; display: flex; flex-direction: column; gap: .12in; border-top: 0;",
+      "  box-shadow: 0 1px 2px rgba(20,30,40,.08), 0 14px 36px rgba(20,30,40,.12); break-after: page; break-inside: avoid; }",
+      ".kit-sheet.one-per-page ol.problems > li.problem:last-child { break-after: auto; }",
+      ".kit-sheet.one-per-page .ws-intro { gap: .09in; }",
+      ".kit-sheet.one-per-page .ws-intro .banner { margin: .04in 0 .04in; border: 0; border-radius: 8px; }",
+      ".kit-sheet.one-per-page .ws-intro .banner img { max-height: 1.05in; }",
+      ".kit-sheet.one-per-page .ws-intro .who { margin-bottom: 0; }",
+      ".kit-sheet.one-per-page .ws-intro .score { border: 0; padding: 0; border-radius: 0; gap: .06in; font: 600 9.5pt/1.2 var(--body); color: var(--muted); }",
+      ".kit-sheet.one-per-page .ws-intro .score .box { width: .44in; height: .24in; border: 0; border-bottom: 1.5px solid var(--ink); border-radius: 0; background: transparent; }",
+      ".kit-sheet.one-per-page .ws-intro .example { margin: 0; padding: .1in .15in; border-radius: 0 6px 6px 0;",
+      "  background: color-mix(in srgb, var(--tint) 65%, #FFFFFF); border-left: 3px solid var(--accent); font-size: 10pt; line-height: 1.38; }",
+      ".kit-sheet.one-per-page .ws-intro .example .beside > .box-figure, .kit-sheet.one-per-page .ws-intro .example .beside > .figure { max-width: 38%; }",
+      ".kit-sheet.one-per-page .ws-intro .example .ex-steps { gap: .02in; }",
+      ".kit-sheet.one-per-page .ws-intro .example .label { margin-bottom: .03in; }",
+      ".kit-sheet.one-per-page .ws-intro .example .tex svg { max-height: 2.15em; width: auto; }",
+      ".kit-sheet.one-per-page .ws-page > .foot, .kit-sheet.one-per-page li.problem > .foot { margin-top: auto; padding-top: .06in; }",
+      ".kit-sheet.one-per-page .page-run { display: flex; justify-content: space-between; align-items: baseline; gap: .2in; padding-bottom: .08in;",
+      "  border-bottom: 1px solid var(--grid-strong); font: 600 8.5pt/1.2 var(--body); letter-spacing: .04em; color: var(--muted); }",
+      ".kit-sheet.one-per-page .page-run .page-of { font-variant-numeric: tabular-nums; color: var(--accent); }",
+      ".kit-sheet.one-per-page .prob-row { flex: 1 1 auto; display: grid; grid-template-columns: .44in minmax(0, 1fr); gap: 0 .18in; padding-top: .08in; }",
+      ".kit-sheet.one-per-page .prob-row > .body { display: flex; flex-direction: column; gap: .14in; min-width: 0; }",
+      ".kit-sheet.one-per-page .level { padding: 0; border-radius: 0; background: transparent; }",
+      ".kit-sheet.one-per-page[data-kind=worksheet] li.problem .text { font-size: 12.5pt; line-height: 1.55; }",
+      ".kit-sheet.one-per-page .prob-figure { display: flex; justify-content: center; align-items: center; padding: .16in 0 .08in; }",
+      ".kit-sheet.one-per-page .prob-figure > svg { max-width: 100%; height: auto; max-height: 3.1in; }",
+      ".kit-sheet.one-per-page .prob-row > .body > .work { flex: 1 1 auto; height: auto; min-height: 2.2in; }",
+      ".kit-sheet.one-per-page .prob-row > .body > .answer-line { margin-top: auto; padding-top: .1in; font-size: 11pt; }",
+      ".kit-sheet.one-per-page .prob-row > .body > .answer-line .blank { width: 2.1in; }",
+      ".kit-sheet.one-per-page .key-intro .focus { border-radius: 0 6px 6px 0; border-left: 3px solid var(--accent); background: color-mix(in srgb, var(--tint) 65%, #FFFFFF); }",
+      ".kit-sheet.one-per-page .key-intro .glance li { border: 0; background: color-mix(in srgb, var(--tint) 70%, #FFFFFF); padding: .04in .13in .04in .04in; border-radius: 6px; }",
+      "@media screen and (max-width: 720px) {",
+      "  .kit-sheet.one-per-page .ws-page, .kit-sheet.one-per-page li.problem { min-height: auto; padding: .3in .22in; border-radius: 0; box-shadow: none; }",
+      "}",
       "@media print {",
       "  .kit-sheet .on-screen { display: none; }",
       "  .kit-sheet { background: #FFFFFF; padding: 0; }",
       "  .kit-sheet .sheet { margin: 0; padding: 0; max-width: none; border-radius: 0; box-shadow: none; }",
+      "  .kit-sheet.one-per-page .sheet, .kit-sheet.one-per-page ol.problems { display: block; gap: 0; }",
+      "  .kit-sheet.one-per-page .ws-page, .kit-sheet.one-per-page li.problem { width: auto; min-height: calc(" + printH + " - .06in); padding: 0; border-radius: 0; box-shadow: none; }",
       "}",
       theme.css,
       customCss
@@ -1641,6 +1755,14 @@
     return { html: '<div class="kit-quick">' + (drawn ? beside(drawn, words) : words) + "</div>", css: css };
   }
 
-  return { worksheet: worksheet, answerKey: answerKey, planQuick: planQuick, sheetCss: sheetCss, typeset: typeset, themeOf: themeOf, gradeName: gradeName, answerValue: answerValue, fromChecks: fromChecks,
+  // A lesson plan's visual teaching figure (net, box of cubes, strip, graph, etc.), drawn with figures.js.
+  function planVisual(figure, languages) {
+    var drawn = picture(figure, languages, undefined, {}, []);
+    var css = Themes.cssVariables(Themes.resolve()).replace(":root", ".plan-visual-fig") + "\n" +
+      Figures.CSS.map(function (rule) { return rule.replace(/(^|, )(?=(table)?\.figure)/g, "$1.plan-visual-fig "); }).join("\n");
+    return { html: drawn && drawn.html ? drawn.html : "", css: css };
+  }
+
+  return { worksheet: worksheet, answerKey: answerKey, planQuick: planQuick, planVisual: planVisual, sheetCss: sheetCss, typeset: typeset, themeOf: themeOf, gradeName: gradeName, answerValue: answerValue, fromChecks: fromChecks,
     WORDS: WORDS, cited: cited, hintsOf: hintsOf, activityCards: activityCards, materials: materials, tabsOf: tabsOf, esc: esc, rich: rich, languages: languages, languagesOf: languagesOf, wordsFor: wordsFor, languageName: languageName, themeWord: themeWord };
 });

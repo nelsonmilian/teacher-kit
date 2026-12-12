@@ -46,12 +46,14 @@ body { margin: 0; background: var(--kit-bg); color: var(--kit-fg); font: 16px/1.
 .kit-seg button[aria-selected="true"], .kit-seg button[aria-pressed="true"] { background: var(--accent, var(--kit-focus)); color: #FFFFFF; }
 :focus-visible { outline: 3px solid var(--kit-focus); outline-offset: 2px; }
 .kit-panel { display: flex; flex-direction: column; gap: .8rem; min-width: 0; }
-#kit-stage { width: 100%; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: #0B0F0C; }
+#kit-stage { width: 100%; aspect-ratio: 16 / 9; border-radius: 12px 12px 0 0; overflow: hidden; background: #0B0F0C; }
 #kit-stage canvas { display: block; max-width: 100%; }
-#kit-caption { min-height: 4.6rem; padding: .7rem 1rem; border-radius: 10px; background: #0B0F0C; color: #F4F7F5;
-  font-size: clamp(1rem, 2.4vw, 1.3rem); line-height: 1.4; text-align: center; display: flex; flex-direction: column; justify-content: center; gap: .2rem; }
+#kit-caption { min-height: 5.4rem; margin-top: -.8rem; padding: .9rem 1.35rem 1.1rem; border-radius: 0 0 12px 12px; background: #0B0F0C; color: #F4F7F5;
+  font-size: clamp(1rem, 2.4vw, 1.3rem); line-height: 1.6; text-align: center; display: flex; flex-direction: column; justify-content: center; gap: .25rem; }
 #kit-caption p { margin: 0; }
 #kit-caption .second { color: #FFD479; }
+#kit-caption .kit-cap-tex { display: inline-block; margin: 0 .06em; }
+#kit-caption .kit-cap-tex svg { display: inline-block; max-width: 100%; }
 .kit-controls { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
 .kit-controls button { font: 600 .92rem "Lexend", system-ui, sans-serif; border: 1px solid var(--kit-line); background: var(--kit-surface);
   color: var(--kit-fg); border-radius: 8px; padding: .5rem .9rem; cursor: pointer; }

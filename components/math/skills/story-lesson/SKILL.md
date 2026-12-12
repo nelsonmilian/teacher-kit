@@ -9,7 +9,7 @@ license: MIT; the reference data has its own licences, see reference/NOTICE.md
 Replace `<skill-dir>` with this `SKILL.md`'s directory. Run commands from the teacher's working folder.
 
 1. Reuse an existing `pack.toml` or ask once for missing inputs (gap, content grade, language, themed world). Never ask for or write student names. Look up standards with `python3 "<skill-dir>/scripts/lookup.py"` and inspect schema with `python3 "<skill-dir>/scripts/pack_file.py" --schema` (examples in `reference/pack-format.md`).
-2. Write `story.js` (`export default function story(S)` — see `scripts/web/stage.js` header for live `S` API): map math onto world objects, show the wrong idea on an object (never a person/student) and mark its math `{ mistake: true }`, drive ambient motion via `a`, and verify every number with `S.confirm` (it takes true or false: compare with `.eq`).
+2. Write `story.js` (`export default function story(S)` — see `scripts/web/stage.js` header for live `S` API): map math onto world objects, optionally declare local PNG/JPEG/WebP artwork in `images: { key: "assets/..." }` (inlined by `build_page.py`, preloaded before frame 1, and drawn with `S.image(g, key, x, y, w, h, opts)`), show the wrong idea on an object (never a person/student) and mark its math `{ mistake: true }`, drive ambient motion via `a`, and verify every number with `S.confirm` (it takes true or false: compare with `.eq`).
 3. Validate & build:
    ```sh
    python3 "<skill-dir>/scripts/pack_file.py" pack.toml

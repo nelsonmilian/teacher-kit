@@ -5541,10 +5541,16 @@ def test_layout_options_and_custom_css_and_script_are_validated_and_inlined(tmp_
     assets.mkdir()
     (assets / "chap.png").write_bytes(tiny_png)
 
-    # Regular worksheet accepts orientation + css, rejects book-only layout keys.
-    ws = pack_file.load(write(tmp_path, GOOD + '\n[layout]\norientation = "landscape"\ncss = "custom.css"\n'))
+    # Regular worksheet accepts orientation, css, one_per_page and work_space, rejects book-only layout keys.
+    ws = pack_file.load(write(tmp_path, GOOD + '\n[layout]\norientation = "landscape"\none_per_page = true\nwork_space = "blank"\ncss = "custom.css"\n'))
     assert ws["layout"]["orientation"] == "landscape"
+    assert ws["layout"]["one_per_page"] is True
+    assert ws["layout"]["work_space"] == "blank"
     assert "letter-spacing" in ws["layout"]["css_text"]
+    with pytest.raises(pack_file.PackError, match=r"one_per_page is true or false"):
+        pack_file.load(write(tmp_path, GOOD + '\n[layout]\none_per_page = "yes"\n'))
+    with pytest.raises(pack_file.PackError, match=r"work_space is one of grid, blank, lined, none"):
+        pack_file.load(write(tmp_path, GOOD + '\n[layout]\nwork_space = "dots"\n'))
     with pytest.raises(pack_file.PackError, match=r'\[layout\]\.style belongs to a book'):
         pack_file.load(write(tmp_path, GOOD + '\n[layout]\nstyle = "storybook"\n'))
 

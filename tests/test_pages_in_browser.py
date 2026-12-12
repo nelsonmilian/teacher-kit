@@ -293,6 +293,9 @@ def server(tmp_path_factory):
     import lesson_plan
     for plan in sorted((ROOT / "samples").glob("*/plan.toml")):
         (folder / f"plan-{plan.parent.name}.html").write_text(lesson_plan.build(plan), encoding="utf-8")
+    aq_plan = ROOT / "samples" / "aquarium-surface-and-volume" / "plan.toml"
+    for alt_layout in ("guide", "edition"):
+        (folder / f"plan-aq-{alt_layout}.html").write_text(lesson_plan.build(aq_plan, layout=alt_layout), encoding="utf-8")
     (guide / "plan.toml").write_text((ROOT / "tests" / "fixtures" / "example_plan.toml").read_text(encoding="utf-8"), encoding="utf-8")
     (folder / "plan-guide.html").write_text(lesson_plan.build(guide / "plan.toml"), encoding="utf-8")
     # The same plan with a quick check whose answer is math, which the page typesets once it is confirmed.
@@ -566,14 +569,17 @@ def open_page(url):
 
 @pytest.mark.parametrize("sample", SAMPLES, ids=lambda sample: sample.name)
 def test_the_page_confirms_every_answer_typesets_its_math_and_runs_its_lesson(server, sample):
+    pack = pack_file.load(sample / "pack.toml")
     attributes, errors, dom = open_page(f"{server}/{sample.name}.html#checks")
     assert errors == [], errors
     assert attributes.get("checks") == "ok", attributes
-    # The artifact-like rules above forbid eval, so the checks must have run in the sval interpreter.
-    assert attributes.get("checked-with") == "sval", attributes
+    # The artifact-like rules above forbid eval: JS checks run in sval, typed-DSL packs verify via Rust/WASM.
+    if pack.get("checker") == "dsl":
+        assert attributes.get("checked-with") in ("wasm", "wasm-build"), attributes
+    else:
+        assert attributes.get("checked-with") == "sval", attributes
     assert attributes.get("typeset") == "done", attributes
     key = re.sub(r"<script.*?</script>", "", dom.split('id="kit-panel-key"', 1)[1].split('id="kit-panel-', 1)[0], flags=re.S)
-    pack = pack_file.load(sample / "pack.toml")
     if pack_file.is_young(pack):
         # A sheet for young children: the page tells the adult to read the directions aloud, and says nothing of a
         # grid, because the sheet has none. Its key shows the page finished, with something circled or joined.
@@ -585,7 +591,11 @@ def test_the_page_confirms_every_answer_typesets_its_math_and_runs_its_lesson(se
         assert "{}" not in printed(key), "every {} was given its answer"
         return
     # The page tells the teacher what the materials are for and where students show their work.
-    assert "Students show their work in the grid under each problem" in dom
+    work_space = (pack.get("layout") or {}).get("work_space", "grid")
+    if work_space == "grid":
+        assert "Students show their work in the grid under each problem" in dom
+    else:
+        assert "Show your work" in dom
     # The key works every problem that has an answer through in steps, and each solution ends on its checked answer.
     answers = [problem for problem in pack["problem"] if not problem.get("open")]
     solutions = re.findall(r'<ol lang="en" class="solution">(.*?)</ol>', key, flags=re.S)
@@ -793,6 +803,19 @@ def test_a_plan_page_works_out_its_quick_check_and_typesets_its_math(server, nam
     assert not errors, errors
     answer = re.search(r'<p id="kit-plan-answer"[^>]*>(.*?)</p>', dom, re.S)
     assert answer and "hidden" not in re.search(r'<p id="kit-plan-answer"[^>]*>', dom).group(0)
+
+
+@pytest.mark.parametrize("page_name,layout_class", [
+    ("plan-aquarium-surface-and-volume", "plan-layout-editorial"),
+    ("plan-aq-guide", "plan-layout-guide"),
+    ("plan-aq-edition", "plan-layout-edition"),
+])
+def test_plan_layouts_render_visual_figures_and_pass_checks(server, page_name, layout_class):
+    attributes, errors, dom = open_page(f"{server}/{page_name}.html")
+    assert errors == [] and attributes.get("checks") == "ok" and attributes.get("typeset") == "done", (page_name, errors, attributes)
+    assert layout_class in dom
+    assert "[object Object]" not in dom
+    assert 'data-kit-visual="1"><svg' in dom or 'data-kit-visual="0"><svg' in dom, page_name
 
 
 def test_a_plan_page_typesets_the_answer_of_its_quick_check(server):

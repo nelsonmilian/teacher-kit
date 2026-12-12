@@ -1,0 +1,13 @@
+[package]
+name = "kit-schema"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+kit-dsl = { path = "../kit-dsl" }
+kit-math = { path = "../kit-math" }
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+toml.workspace = true

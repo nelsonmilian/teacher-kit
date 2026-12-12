@@ -11,6 +11,7 @@ This script only puts the page together. It uses only what ships with Python 3.1
 from __future__ import annotations
 
 import argparse
+import base64
 import html
 import json
 import re
@@ -18,6 +19,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+import lookup
 import pack_file
 from pack_file import PackError
 
@@ -75,6 +77,30 @@ def _interpreter():
     licence. It is text to the page, which hands it to the worker that runs the checks: so they need no network."""
     licence = (WEB / "sval.LICENSE").read_text(encoding="utf-8")
     return f'<script type="text/plain" id="kit-interpreter">/*\n{licence}*/\n{_code_safe((WEB / "sval.min.js").read_text(encoding="utf-8"))}</script>'
+
+
+def _wasm_tag():
+    """Inline the prebuilt zero-install Rust/WASM checker as base64 text for checker = 'dsl' pages."""
+    wasm_path = WEB / "wasm" / "kit_check.wasm"
+    if not wasm_path.exists():
+        return ""
+    encoded = base64.b64encode(wasm_path.read_bytes()).decode("ascii")
+    return f'<script type="text/plain" id="kit-wasm">{encoded}</script>'
+
+
+def _verify_dsl_pack(pack):
+    """Run the zero-install Rust/WASM checker on a JSON pack and return KitChecks-shaped results."""
+    runner = HERE / "kit_check.mjs"
+    done = subprocess.run(
+        ["node", str(runner), "pack-json"],
+        input=json.dumps(pack, ensure_ascii=False),
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    if done.returncode != 0:
+        raise PackError(f"Rust/WASM DSL check failed: {(done.stderr or done.stdout).strip()}")
+    return json.loads(done.stdout)
 
 
 def _code_safe(text):
@@ -135,9 +161,31 @@ def _lesson_script(path, lang_count=1):
     return _LESSON.sub("window.KIT_LESSON = async function lesson(k, M)", source, count=1)
 
 
+_STORY_IMAGES_BLOCK = re.compile(r"(\bimages\s*:\s*\{)([^{}]*)(\})", re.S)
+_STORY_IMAGE_ENTRY = re.compile(r"""(['"]?)([A-Za-z_$][\w$-]*)\1\s*:\s*(['"])([^'"]+)\3""")
+
+
+def _inline_story_images(source, story_path):
+    """Inline local relative PNG/JPEG/WebP paths in a story's images: { ... } map as validated data URIs."""
+    base_dir = Path(story_path).resolve().parent
+
+    def replace_block(block_match):
+        head, body, tail = block_match.group(1), block_match.group(2), block_match.group(3)
+
+        def replace_entry(entry_match):
+            q, key, _, value = entry_match.group(1), entry_match.group(2), entry_match.group(3), entry_match.group(4)
+            uri = pack_file._resolve_image(value, base_dir, f"story.js image {key!r}", pack_file.IMAGE_BANNER_MAX_BYTES)
+            return f"{q}{key}{q}: {json.dumps(uri)}"
+
+        return head + _STORY_IMAGE_ENTRY.sub(replace_entry, body) + tail
+
+    return _STORY_IMAGES_BLOCK.sub(replace_block, source, count=1)
+
+
 def _story_script(path):
     source = Path(path).read_text(encoding="utf-8")
     check_story_source(source)
+    source = _inline_story_images(source, path)
     return _STORY.sub("window.KIT_STORY = function story(S)", source, count=1)
 
 
@@ -151,8 +199,36 @@ def _layout_script(path):
 
 # What a page for students keeps of its pack besides the drawn worksheet: what its header, its theme, its language
 # buttons and its lesson need, and none of its problems.
-FOR_STUDENTS = ("langs", "written_in", "default_lang", "grade", "benchmarks", "practices", "standard", "title", "theme",
+FOR_STUDENTS = ("checker", "langs", "written_in", "default_lang", "grade", "benchmarks", "practices", "benchmark_links", "standard", "title", "theme",
                 "words", "numbers", "sheet", "paper", "layout", "in_colour", "version", "versions")
+
+
+def _benchmark_links(pack):
+    """Map each cited Florida B.E.S.T. benchmark, access point, and MTR practice to its official PDF page URL."""
+    links = {}
+    benchmarks = pack.get("benchmarks") or []
+    practices = pack.get("practices") or []
+    if not benchmarks and not practices:
+        return links
+    ref_path = pack_file.REFERENCE / "best-math.json"
+    pdf = ""
+    if ref_path.exists():
+        pdf = json.loads(ref_path.read_text(encoding="utf-8")).get("source", {}).get("pdf", "")
+    codes = lookup.florida_codes(pack_file.REFERENCE) or {}
+    for code in benchmarks:
+        record = codes.get(code)
+        if record and record.get("page"):
+            url = record.get("pdf") or pdf
+            if url:
+                links[code] = f'{url}#page={record["page"]}'
+    access = lookup.load_access(pack_file.REFERENCE) or {}
+    practice_pdf = access.get("source", {}).get("practices") or pdf
+    practice_pages = access.get("practice_pages") or {}
+    for code in practices:
+        page = practice_pages.get(code)
+        if page and practice_pdf:
+            links[code] = f"{practice_pdf}#page={page}"
+    return links
 
 
 def _for_students(pack, on_screen, layout_script=None):
@@ -196,6 +272,9 @@ def build(pack_path, lesson_path=None, fragment=False, lang=None, story_path=Non
     if on_screen and not students:
         raise PackError("--on-screen is for a page for students: give --students too.")
     pack = pack_file.load(pack_path, version)
+    links = _benchmark_links(pack)
+    if links:
+        pack["benchmark_links"] = links
     written = list(pack["langs"])
     if langs is not None and (not 1 <= len(langs) <= 2 or len(set(langs)) != len(langs) or any(code not in written for code in langs)):
         raise PackError(f"--langs {','.join(langs)}: a page shows one or two of the pack's languages, which are {', '.join(written)}.")
@@ -233,12 +312,19 @@ def build(pack_path, lesson_path=None, fragment=False, lang=None, story_path=Non
         compiled_layout = None
     if students:
         pack = _for_students(pack, on_screen, chosen_layout)
+    elif pack.get("checker") == "dsl":
+        pack["dsl_verified"] = _verify_dsl_pack(pack)
     # The tab's title, and a PDF printed from the page, are in the language the page opens in.
     opens = pack.get("default_lang") if pack.get("default_lang") in pack["langs"] else pack["langs"][0]
     titles = pack.get("title") or {}
     title = titles.get(opens) or titles.get("en") or Path(pack_path).parent.name.replace("-", " ").capitalize()
     scripts = [f'<script id="kit-core">{_code_safe((WEB / "core.js").read_text(encoding="utf-8"))}</script>']
-    scripts.append(_interpreter())
+    if pack.get("checker") == "dsl":
+        tag = _wasm_tag()
+        if tag:
+            scripts.append(tag)
+    else:
+        scripts.append(_interpreter())
     scripts += [f"<script>{_code_safe((WEB / name).read_text(encoding='utf-8'))}</script>" for name in PARTS[1:]]
     if lesson_path:
         scripts.append(f"<script>{_code_safe(_lesson_script(lesson_path, len(written)))}</script>")

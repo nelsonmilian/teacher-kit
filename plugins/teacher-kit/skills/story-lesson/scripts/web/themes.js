@@ -213,7 +213,8 @@
     if ("emblem" in spec) { theme.emblem = checkPicture(spec.emblem); }
     if ("banner" in spec) { theme.banner = checkBanner(spec.banner); }
     if ("strip" in spec) {
-      var strips = { ruler: [ruler, RULER_CSS], field: [yardLines, FIELD_CSS], pitch: [pitch, PITCH_CSS], band: [band, BAND_CSS] };
+      var strips = { ruler: [ruler, RULER_CSS], field: [yardLines, FIELD_CSS], pitch: [pitch, PITCH_CSS], band: [band, BAND_CSS],
+        none: [function () { return ""; }, ""] };
       if (!strips[spec.strip]) { throw new Error("The theme's strip must be one of: " + Object.keys(strips).join(", ") + "."); }
       theme.strip = strips[spec.strip][0]();
       theme.css = strips[spec.strip][1];

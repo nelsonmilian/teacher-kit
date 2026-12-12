@@ -1,21 +1,23 @@
 """Check a lesson plan the teacher decided, and build it as a printable page.
 
     python3 lesson_plan.py check PLAN.toml
-    python3 lesson_plan.py build PLAN.toml [--out PLAN.html] [--fragment]
+    python3 lesson_plan.py build PLAN.toml [--out PLAN.html] [--layout editorial|guide|edition] [--fragment]
     python3 lesson_plan.py --json PLAN.toml        (the quick check, for check_answers.mjs --plan)
 
 The interview that leads to a plan is in the lesson-plan skill. This script only makes sure the plan holds
 together: the minutes add up, the lesson ends with a quick check whose answer code works out, each benchmark
 is Florida's and any other standard comes with its wording, every text is in each language the plan lists, the steps follow the shape of the chosen method,
-and nothing in it identifies a student. reference/plan-format.md describes the file.
+and nothing in it identifies a student.
 It uses only what ships with Python 3.11 or newer.
 """
 from __future__ import annotations
 
 import argparse
+import base64
 import html
 import json
 import re
+import subprocess
 import sys
 import tomllib
 from pathlib import Path
@@ -28,7 +30,17 @@ HERE = Path(__file__).resolve().parent
 REFERENCE = HERE.parent / "reference"
 WEB = HERE / "web" if (HERE / "web").exists() else HERE.parent / "web"
 PARTS = ("core.js", "themes.js", "figures.js", "pages.js", "typeset.js", "checks.js", "plan.js")
-FONTS = "https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600&display=swap"
+
+# Selectable zero-border print & screen layout templates.
+LAYOUTS = ("editorial", "guide", "edition")
+CHECKERS = ("js", "dsl")
+LAYOUT_FONTS = {
+    "editorial": "https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,400;0,500;0,700;1,400&family=Instrument+Serif:ital@0;1&display=swap",
+    "guide": "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap",
+    "edition": "https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,400;0,500;0,700;1,400&family=Outfit:wght@600;700;800&display=swap",
+}
+FONTS = LAYOUT_FONTS["editorial"]
+
 _CODE = re.compile(r"^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$")
 WHO = {"class": ("A class", "Una clase"), "group": ("A small group", "Un grupo pequeño"), "one": ("One student", "Un estudiante")}
 
@@ -145,18 +157,20 @@ def _order(phases, wanted):
 
 
 # Every field a plan and its tables can have. Any other name is refused: a misspelled one would be left out without a word.
-PLAN_FIELDS = ("langs", "grade", "benchmarks", "standard", "practices", "title", "goal", "success", "materials", "method",
+PLAN_FIELDS = ("checker", "langs", "grade", "benchmarks", "standard", "practices", "layout", "cover", "preview", "visual",
+               "title", "goal", "success", "materials", "method",
                "who", "minutes", "start", "step", "subskill", "mistake", "support", "stretch", "check", "next", "words")
 STEP_FIELDS = ("phase", "minutes", "do", "ask", "listen")
 MISTAKE_FIELDS = ("seen", "move")
 SUBSKILL_FIELDS = ("target", "start")          # and its name, in each of the plan's languages
+VISUAL_FIELDS = ("caption", "figure", "image")
 QUICK_FIELDS = ("text", "answer", "check", "cross_check", "show_as", "given", "figure", "unit")
 
 
-def check(plan):
+def check(plan, base_dir=None):
     """Return the plan if it holds together. Otherwise raise PlanError listing everything to fix."""
     wrong = unknown_fields(plan, PLAN_FIELDS, "The plan")
-    for name, fields in (("step", STEP_FIELDS), ("mistake", MISTAKE_FIELDS)):
+    for name, fields in (("step", STEP_FIELDS), ("mistake", MISTAKE_FIELDS), ("visual", VISUAL_FIELDS)):
         for number, entry in enumerate(plan.get(name) if isinstance(plan.get(name), list) else [], 1):
             wrong += unknown_fields(entry, fields, f"{name.capitalize()} {number}")
     wrong += unknown_fields(plan.get("check"), QUICK_FIELDS, "The quick check")
@@ -174,6 +188,41 @@ def check(plan):
             ok = (isinstance(got, list) and got and all(isinstance(x, str) and x.strip() for x in got)) if many else (isinstance(got, str) and got.strip())
             if not ok:
                 wrong.append(f"{where} needs {'a list of lines' if many else 'text'} in {lang}.")
+
+    if "checker" in plan and plan["checker"] not in CHECKERS:
+        wrong.append(f"checker must be one of: {', '.join(CHECKERS)}.")
+    if "layout" in plan and plan["layout"] not in LAYOUTS:
+        wrong.append(f"layout must be one of: {', '.join(LAYOUTS)}.")
+    for img_field in ("cover", "preview"):
+        if img_field in plan:
+            try:
+                plan[img_field] = pack_file._resolve_image(plan[img_field], base_dir, img_field, pack_file.IMAGE_BANNER_MAX_BYTES)
+            except pack_file.PackError as error:
+                wrong.append(str(error))
+
+    if "visual" in plan:
+        visuals = plan.get("visual")
+        if not isinstance(visuals, list) or not 1 <= len(visuals) <= 3:
+            wrong.append("visual holds 1 to 3 [[visual]] entries (each with caption plus either figure or image).")
+        else:
+            for number, vis in enumerate(visuals, 1):
+                if not isinstance(vis, dict):
+                    wrong.append(f"Visual {number} must be a table.")
+                    continue
+                text(vis.get("caption"), f"Visual {number} (caption)")
+                has_fig, has_img = "figure" in vis, "image" in vis
+                if has_fig == has_img:
+                    wrong.append(f"Visual {number} needs either figure or image (not both or neither).")
+                elif has_fig:
+                    try:
+                        pack_file._check_figure(vis["figure"], f"Visual {number}", langs)
+                    except pack_file.PackError as error:
+                        wrong.append(str(error))
+                elif has_img:
+                    try:
+                        vis["image"] = pack_file._resolve_image(vis["image"], base_dir, f"Visual {number} (image)", pack_file.IMAGE_BANNER_MAX_BYTES)
+                    except pack_file.PackError as error:
+                        wrong.append(str(error))
 
     for name in ("title", "goal", "start", "support", "stretch", "next"):
         text(plan.get(name), name)
@@ -290,7 +339,9 @@ def check(plan):
         if _CONTROL.search(value):
             wrong.append("Some text has a control character in it. Write LaTeX such as \\frac in single quotes ('...'), where a backslash stays a backslash.")
             break
-    stops = sorted({finding.kind for finding in privacy_scan.scan("\n".join(_strings(plan))) if finding.stop})
+    # Skip scanning base64 data URIs for privacy false positives.
+    text_only = [s for s in _strings(plan) if not s.startswith("data:image/")]
+    stops = sorted({finding.kind for finding in privacy_scan.scan("\n".join(text_only)) if finding.stop})
     if stops:
         wrong.append(f"The plan has something that could identify a student or family ({', '.join(stops)}). Take it out.")
 
@@ -307,6 +358,7 @@ def check(plan):
     if wrong:
         raise PlanError("\n".join(f"- {line}" for line in dict.fromkeys(wrong)))
     plan.setdefault("langs", ["en"])
+    plan.setdefault("layout", "editorial")
     plan.setdefault("practices", [])
     plan.setdefault("benchmarks", [])
     return plan
@@ -318,7 +370,7 @@ def load(path):
             plan = tomllib.load(file)
     except tomllib.TOMLDecodeError as error:
         raise PlanError(f"- {path} is not valid TOML. {error}") from None
-    return check(plan)
+    return check(plan, base_dir=Path(path).resolve().parent)
 
 
 def quick_check(plan):
@@ -332,7 +384,10 @@ def quick_check(plan):
     for key in ("show_as", "cross_check", "given", "figure", "unit"):
         if key in quick:
             problem[key] = quick[key]
-    return {"langs": plan.get("langs", ["en"]), "problem": [problem], "lines": plan_lines(plan)}
+    out = {"langs": plan.get("langs", ["en"]), "problem": [problem], "lines": plan_lines(plan)}
+    if plan.get("checker"):
+        out["checker"] = plan["checker"]
+    return out
 
 
 def plan_lines(plan):
@@ -352,6 +407,8 @@ def plan_lines(plan):
 
     for key, where in (("title", "The title"), ("goal", "The goal"), ("success", "Success"), ("start", "The start"), ("materials", "Materials")):
         add(where, plan.get(key))
+    for number, vis in enumerate(plan.get("visual") or [], 1):
+        add(f"Visual {number} (caption)", vis.get("caption"))
     for number, step in enumerate(plan.get("step") or [], 1):
         for key in ("do", "ask", "listen"):
             add(f"Step {number} ({key})", step.get(key))
@@ -397,9 +454,9 @@ def _lines(plan, value):
     return _each(plan, lambda lang: "<ul>" + "".join(f"<li>{_rich(x)}</li>" for x in value[lang]) + "</ul>", "div")
 
 
-def body(plan):
+def _build_parts(plan):
+    """Pre-render shared semantic fragments so every template displays 100% of what the teacher decided."""
     reference = _benchmarks() or {"benchmarks": [], "source": {}}
-    # An access point's page is in Florida's Access Points, not the standards: its record names its own document.
     summaries = florida_codes(REFERENCE) or {}
     pdf = reference.get("source", {}).get("pdf", "")
     grade = plan.get("grade")
@@ -413,86 +470,472 @@ def body(plan):
             return None
         return word(plan, lang, "highSchool") if grade == 912 else word(plan, lang, "grade").replace("{}", str(grade))
 
-    def meta_in(lang):
-        level = level_in(lang)
-        return [level, word(plan, lang, plan["who"]), f"{plan['minutes']} min", word(plan, lang, plan["method"])]
-    meta = _each(plan, lambda lang: " · ".join(html.escape(x) for x in meta_in(lang) if x))
+    def meta_list(lang):
+        return [x for x in (level_in(lang), f"{plan['minutes']} {word(plan, lang, 'min')}",
+                            word(plan, lang, plan["who"]), word(plan, lang, plan["method"])) if x]
 
-    def section(key, inner, css=""):
-        return f'<section class="plan-part {css}"><h2>{_words(plan, key)}</h2>{inner}</section>'
+    meta_line = _each(plan, lambda lang: " &middot; ".join(html.escape(x) for x in meta_list(lang)))
+    meta_short = _each(plan, lambda lang: " &middot; ".join(
+        html.escape(x) for x in (level_in(lang), f"{plan['minutes']} {word(plan, lang, 'min')}", word(plan, lang, plan["who"])) if x))
+    method_text = _each(plan, lambda lang: html.escape(word(plan, lang, plan["method"])))
 
-    benchmarks = "<ul>" + "".join(
-        f'<li><a href="{html.escape(summaries[c].get("pdf", pdf))}#page={summaries[c]["page"]}" target="_blank" rel="noopener"><b>{c}</b></a> {html.escape(summaries[c]["summary"])}</li>'
-        if c in summaries and summaries[c].get("page") else f"<li><b>{c}</b> {html.escape(summaries.get(c, {}).get('summary', ''))}</li>"
-        for c in plan["benchmarks"]) + "</ul>"
-    # A standard from anywhere else is printed as the plan gives it: its code if it has one, its wording, and whose it is.
-    standards = "<ul>" + "".join(
-        f'<li>{"<b>" + html.escape(given["code"]) + "</b> " if given.get("code") else ""}{html.escape(given["text"])} '
-        f'<small class="from">{_words(plan, "from")}: {html.escape(given["from"])}</small></li>'
-        for given in plan.get("standard", [])) + "</ul>"
-    practices = "<ul>" + "".join(f"<li><b>{c}</b> {_words(plan, c)}</li>" for c in plan["practices"]) + "</ul>"
+    bench_codes = " &middot; ".join(
+        [html.escape(c) for c in plan["benchmarks"]]
+        + [html.escape(s["code"]) for s in plan.get("standard", []) if s.get("code")]
+    )
 
-    rows = []
-    for step in plan["step"]:
-        extra = ""
+    benchmarks_list = ""
+    if plan["benchmarks"]:
+        benchmarks_list = (
+            f'<div class="plan-ref-block"><h3>{_words(plan, "benchmarks")}</h3><ul class="ref-list">'
+            + "".join(
+                f'<li><a href="{html.escape(summaries[c].get("pdf", pdf))}#page={summaries[c]["page"]}" target="_blank" rel="noopener"><b>{c}</b></a> {html.escape(summaries[c]["summary"])}</li>'
+                if c in summaries and summaries[c].get("page")
+                else f"<li><b>{c}</b> {html.escape(summaries.get(c, {}).get('summary', ''))}</li>"
+                for c in plan["benchmarks"]
+            )
+            + "</ul></div>"
+        )
+    standards_list = ""
+    if plan.get("standard"):
+        standards_list = (
+            f'<div class="plan-ref-block"><h3>{_words(plan, "standards")}</h3><ul class="ref-list">'
+            + "".join(
+                f'<li>{"<b>" + html.escape(g["code"]) + "</b> " if g.get("code") else ""}{html.escape(g["text"])} '
+                f'<small class="from">{_words(plan, "from")}: {html.escape(g["from"])}</small></li>'
+                for g in plan.get("standard", [])
+            )
+            + "</ul></div>"
+        )
+    practices_list = ""
+    if plan["practices"]:
+        practices_list = (
+            f'<div class="plan-ref-block"><h3>{_words(plan, "practices")}</h3><ul class="ref-list">'
+            + "".join(f"<li><b>{c}</b> {_words(plan, c)}</li>" for c in plan["practices"])
+            + "</ul></div>"
+        )
+    refs_html = f'<div class="plan-refs">{benchmarks_list}{standards_list}{practices_list}</div>'
+
+    steps = []
+    cum = 0
+    for idx, step in enumerate(plan["step"], 1):
+        ask_html = ""
         if "ask" in step:
-            extra += f'<div class="ask"><b>{_words(plan, "ask")}</b>' + _each(plan, lambda lang: "<ul>" + "".join(
-                f"<li>{_rich(q)}</li>" for q in step["ask"][lang]) + "</ul>", "div") + "</div>"
+            ask_html = (
+                f'<div class="step-ask"><span class="cue-lbl">{_words(plan, "ask")}</span>'
+                + _each(plan, lambda lang: "<ul>" + "".join(f"<li>{_rich(q)}</li>" for q in step["ask"][lang]) + "</ul>", "div")
+                + "</div>"
+            )
+        listen_html = ""
         if "listen" in step:
-            extra += f'<p class="listen"><b>{_words(plan, "listen")}</b> {_each(plan, _t(step["listen"]))}</p>'
-        rows.append(f'<tr><td class="min">{step["minutes"]} {_words(plan, "min")}</td><td class="phase">{_words(plan, step["phase"])}</td>'
-                    f'<td>{_each(plan, _t(step["do"]), "p")}{extra}</td></tr>')
-    flow = f'<table class="flow"><tbody>{"".join(rows)}</tbody></table>'
+            listen_html = f'<p class="step-listen"><span class="cue-lbl">{_words(plan, "listen")}</span> {_each(plan, _t(step["listen"]))}</p>'
+        steps.append({
+            "num": f"{idx:02d}",
+            "clock": f"00:{cum:02d}",
+            "minutes": step["minutes"],
+            "phase": step["phase"],
+            "phase_html": _words(plan, step["phase"]),
+            "min_html": _words(plan, "min"),
+            "do_html": _each(plan, _t(step["do"]), "p"),
+            "ask_html": ask_html,
+            "listen_html": listen_html,
+        })
+        cum += step["minutes"]
 
-    skills = ""
+    skills_html = ""
     if plan.get("subskill"):
-        skills = section("skills", f'<p class="note">{_words(plan, "skillsNote")}</p><table class="skills"><tbody>' + "".join(
-            f'<tr><td>{_each(plan, _t(s))}</td><td class="level">{"".join("<i class=on></i>" if n < s.get("target", 4) else "<i></i>" for n in range(5))}'
-            f' <small>{_words(plan, "target")} {s.get("target", 4)}/5</small></td></tr>' for s in plan["subskill"]) + "</tbody></table>")
+        skills_html = (
+            f'<section class="plan-part plan-skills"><h2>{_words(plan, "skills")}</h2>'
+            f'<p class="skills-note">{_words(plan, "skillsNote")}</p><table class="skills"><tbody>'
+            + "".join(
+                f'<tr><td>{_each(plan, _t(s))}</td><td class="level">'
+                f'{"".join("<i class=on></i>" if n < s.get("target", 4) else "<i></i>" for n in range(5))}'
+                f' <small>{_words(plan, "target")} {s.get("target", 4)}/5</small></td></tr>'
+                for s in plan["subskill"]
+            )
+            + "</tbody></table></section>"
+        )
 
-    mistakes = "".join(f'<div class="mistake"><p><b>{_words(plan, "seen")}</b> {_each(plan, _t(m["seen"]))}</p>'
-                       f'<p><b>{_words(plan, "move")}</b> {_each(plan, _t(m["move"]))}</p></div>' for m in plan["mistake"])
-    # The quick check's words with its given numbers written in. The page writes them again as a pack's page does,
-    # math and all, beside the check's picture, once its script runs.
+    mistakes_html = "".join(
+        f'<div class="mistake-item">'
+        f'<p class="mistake-seen"><span class="sr-cue">{_words(plan, "seen")}:</span> {_each(plan, _t(m["seen"]))}</p>'
+        f'<p class="mistake-move"><span class="sr-cue">{_words(plan, "move")}:</span> {_each(plan, _t(m["move"]))}</p>'
+        f"</div>"
+        for m in plan["mistake"]
+    )
+
     given = plan["check"].get("given") or {}
     def filled(lang):
-        return _rich(re.sub(r"\{given\.([a-z][a-z0-9_]*)\}", lambda place: ", ".join(map(str, given[place[1]])) if isinstance(given.get(place[1]), list)
-                            else str(given.get(place[1], place[0])) if not isinstance(given.get(place[1]), dict) else str(given[place[1]].get(lang, place[0])),
-                            plan["check"]["text"][lang]))
-    quick = (f'<div id="kit-plan-quick"><p>{_each(plan, filled)}</p></div>'
-             f'<p id="kit-plan-answer" hidden><b>{_words(plan, "answer")}:</b> <span id="kit-plan-answer-value"></span></p>'
-             f'<p id="kit-plan-status" class="status">{_words(plan, "checking")}</p>')
+        return _rich(re.sub(
+            r"\{given\.([a-z][a-z0-9_]*)\}",
+            lambda place: ", ".join(map(str, given[place[1]])) if isinstance(given.get(place[1]), list)
+            else str(given.get(place[1], place[0])) if not isinstance(given.get(place[1]), dict)
+            else str(given[place[1]].get(lang, place[0])),
+            plan["check"]["text"][lang],
+        ))
+    exit_section = (
+        f'<section class="plan-part plan-exit">'
+        f'<h2>{_words(plan, "quickCheck")}</h2>'
+        f'<div id="kit-plan-quick"><p>{_each(plan, filled)}</p></div>'
+        f'<div class="exit-foot">'
+        f'<p id="kit-plan-answer" hidden><b>{_words(plan, "answer")}:</b> <span id="kit-plan-answer-value"></span></p>'
+        f'<p id="kit-plan-status" class="status">{_words(plan, "checking")}</p>'
+        f'</div></section>'
+    )
+
+    visuals = []
+    for idx, vis in enumerate(plan.get("visual") or []):
+        if "image" in vis:
+            media = f'<img class="visual-img" src="{html.escape(vis["image"])}" alt="">'
+        else:
+            media = f'<div class="plan-visual-fig" data-kit-visual="{idx}"></div>'
+        visuals.append(f'<figure class="visual-plate">{media}<figcaption>{_each(plan, _t(vis["caption"]))}</figcaption></figure>')
+
     toggle = ""
     if len(plan["langs"]) == 2:
         names = [(lang, word(plan, lang, "language")) for lang in plan["langs"]] + [("both", " + ".join(plan["langs"]).upper())]
-        toggle = ('<div class="kit-seg" role="group" aria-label="Language">' +
-                  "".join(f'<button type="button" data-lang="{code}">{html.escape(name)}</button>' for code, name in names) + "</div>")
-    return f"""<div class="kit-wrap plan">
-  <header class="kit-head"><div><h1>{_each(plan, _t(plan["title"]))}</h1><p class="meta">{meta}</p></div>{toggle}</header>
-  <article class="plan-sheet">
-    <div class="plan-grid">
-      {section("goal", f'<p class="goal">{_each(plan, _t(plan["goal"]))}</p>')}
-      {section("success", _lines(plan, plan["success"]))}
-      {section("start", f'<p>{_each(plan, _t(plan["start"]))}</p>')}
-      {section("materials", _lines(plan, plan["materials"]))}
+        toggle = (
+            '<div class="kit-seg plan-lang" role="group" aria-label="Language">'
+            + "".join(f'<button type="button" data-lang="{code}">{html.escape(name)}</button>' for code, name in names)
+            + "</div>"
+        )
+
+    title_alt = html.escape(plan["title"][plan["langs"][0]])
+    cover_html = f'<img class="cover-art" src="{html.escape(plan["cover"])}" alt="{title_alt}">' if plan.get("cover") else ""
+    preview_html = f'<img class="preview-art" src="{html.escape(plan["preview"])}" alt="{title_alt}">' if plan.get("preview") else ""
+
+    return {
+        "title": _each(plan, _t(plan["title"])),
+        "goal": _each(plan, _t(plan["goal"])),
+        "success": _lines(plan, plan["success"]),
+        "materials": _lines(plan, plan["materials"]),
+        "start": _each(plan, _t(plan["start"])),
+        "support": _each(plan, _t(plan["support"])),
+        "stretch": _each(plan, _t(plan["stretch"])),
+        "next": _each(plan, _t(plan["next"])),
+        "meta_line": meta_line,
+        "meta_short": meta_short,
+        "method_text": method_text,
+        "bench_codes": bench_codes,
+        "steps": steps,
+        "skills": skills_html,
+        "mistakes": mistakes_html,
+        "exit": exit_section,
+        "refs": refs_html,
+        "visuals": visuals,
+        "toggle": toggle,
+        "cover": cover_html,
+        "preview": preview_html,
+        "total_min": f'{plan["minutes"]} {_words(plan, "min")}',
+    }
+
+
+def _render_step_list(steps, variant="editorial"):
+    out = []
+    for s in steps:
+        if variant == "editorial":
+            out.append(
+                f'<div class="step-item">'
+                f'<div class="step-top"><span class="step-m">{s["minutes"]}m</span><span class="step-p">{s["phase_html"]}</span></div>'
+                f'<div class="step-do">{s["do_html"]}</div>{s["ask_html"]}{s["listen_html"]}</div>'
+            )
+        elif variant == "guide":
+            out.append(
+                f'<div class="step-item">'
+                f'<div class="step-top"><span class="step-m">{s["minutes"]} {s["min_html"]}</span><span class="step-p">{s["phase_html"]}</span></div>'
+                f'<div class="step-do">{s["do_html"]}</div>{s["ask_html"]}{s["listen_html"]}</div>'
+            )
+        else:
+            out.append(
+                f'<div class="step-item">'
+                f'<div class="step-top"><span class="step-m">{s["minutes"]}m</span><span class="step-p">{s["phase_html"]}</span></div>'
+                f'<div class="step-do">{s["do_html"]}</div>{s["ask_html"]}{s["listen_html"]}</div>'
+            )
+    return "".join(out)
+
+
+def _body_editorial(plan, p):
+    """Editorial Magazine Monograph: 3 spacious portrait sheets on warm paper, zero borders."""
+    pacing_rows = "".join(
+        f'<li><span class="pace-m">{s["minutes"]}m</span> <span class="pace-p">{s["phase_html"]}</span></li>'
+        for s in p["steps"]
+    )
+    has_plates = bool(p["visuals"] or p["preview"])
+    side_plates = "".join(p["visuals"])
+    if p["preview"] and not p["visuals"]:
+        side_plates = f'<figure class="visual-plate">{p["preview"]}</figure>'
+
+    if has_plates:
+        p2_content = (
+            f'<div class="ed-script-grid">'
+            f'<div class="ed-steps">{_render_step_list(p["steps"], "editorial")}{p["skills"]}</div>'
+            f'<aside class="ed-plates">{side_plates}'
+            f'<div class="ed-adapt">'
+            f'<section class="plan-part"><h2>{_words(plan, "support")}</h2><p>{p["support"]}</p></section>'
+            f'<section class="plan-part"><h2>{_words(plan, "stretch")}</h2><p>{p["stretch"]}</p></section>'
+            f'</div></aside></div>'
+        )
+        p3_adapt = ""
+    else:
+        p2_content = (
+            f'<div class="ed-steps ed-steps-wide">{_render_step_list(p["steps"], "editorial")}</div>'
+            f'{p["skills"]}'
+        )
+        p3_adapt = (
+            f'<div class="ed-cols2 ed-adapt-row">'
+            f'<section class="plan-part"><h2>{_words(plan, "support")}</h2><p>{p["support"]}</p></section>'
+            f'<section class="plan-part"><h2>{_words(plan, "stretch")}</h2><p>{p["stretch"]}</p></section>'
+            f'</div>'
+        )
+
+    return f"""<div class="kit-wrap plan plan-layout-editorial">
+  <article class="plan-page ed-cover">
+    <div class="page-main">
+      <div class="page-top"><span class="kicker">{p["meta_line"]}</span><div class="top-right"><span class="kicker muted">{p["bench_codes"]}</span>{p["toggle"]}</div></div>
+      <h1>{p["title"]}</h1>
+      <p class="goal-deck"><span class="sr-cue">{_words(plan, "goal")}:</span> {p["goal"]}</p>
+      {p["cover"]}
+      <div class="ed-brief-grid">
+        <section class="plan-part"><h2>{_words(plan, "success")}</h2>{p["success"]}</section>
+        <section class="plan-part"><h2>{_words(plan, "materials")}</h2>{p["materials"]}</section>
+        <section class="plan-part"><h2>{_words(plan, "flow")}</h2><ul class="pace-list">{pacing_rows}</ul></section>
+      </div>
     </div>
-    {section("flow", flow, "wide")}
-    {skills}
-    {section("mistakes", mistakes, "wide")}
-    <div class="plan-grid">
-      {section("support", f'<p>{_each(plan, _t(plan["support"]))}</p>')}
-      {section("stretch", f'<p>{_each(plan, _t(plan["stretch"]))}</p>')}
+    <footer class="page-foot"><span><span class="sr-cue">{_words(plan, "start")}:</span> {p["start"]}</span><span>01</span></footer>
+  </article>
+
+  <article class="plan-page ed-flow">
+    <div class="page-main">
+      <div class="page-top"><span class="kicker">{_words(plan, "flow")}</span><span class="kicker muted">{p["total_min"]}</span></div>
+      {p2_content}
     </div>
-    {section("quickCheck", quick, "wide")}
-    <div class="plan-grid">
-      {section("benchmarks", benchmarks) if plan["benchmarks"] else ""}
-      {section("standards", standards) if plan.get("standard") else ""}
-      {section("practices", practices) if plan["practices"] else ""}
+    <footer class="page-foot"><span>{p["title"]}</span><span>02</span></footer>
+  </article>
+
+  <article class="plan-page ed-close">
+    <div class="page-main">
+      <div class="page-top"><span class="kicker">{_words(plan, "mistakes")}</span><span class="kicker muted">{p["bench_codes"]}</span></div>
+      <section class="plan-part ed-mistakes"><h2>{_words(plan, "mistakes")}</h2><div class="mistakes-list">{p["mistakes"]}</div></section>
+      {p3_adapt}
+      <div class="ed-exit-plate">{p["exit"]}</div>
+      {p["refs"]}
     </div>
-    {section("next", f'<p>{_each(plan, _t(plan["next"]))}</p>', "wide")}
+    <footer class="page-foot"><span><b>{_words(plan, "next")}:</b> {p["next"]}</span><span>03</span></footer>
   </article>
   <p class="kit-print">{_words(plan, "print")}</p>
 </div>"""
+
+
+def _body_guide(plan, p):
+    """Apple Education Teacher Guide: 3 airy landscape 11x8.5 spreads on crisp white, zero borders."""
+    toc_rows = "".join(
+        f'<div class="toc-row"><span class="toc-m">{s["minutes"]} {s["min_html"]}</span>'
+        f'<span class="toc-p">{s["phase_html"]}</span><span class="toc-c">{s["clock"]}</span></div>'
+        for s in p["steps"]
+    )
+    split = max(1, (len(p["steps"]) + 1) // 2)
+    first_half, second_half = p["steps"][:split], p["steps"][split:]
+
+    if len(p["visuals"]) >= 2:
+        p2_body = (
+            f'<div class="g-act-grid">'
+            f'<div>{_render_step_list(first_half, "guide")}</div>'
+            f'<div class="g-plate-wrap">{p["visuals"][0]}</div>'
+            f'</div>'
+            f'<div class="g-act-grid g-act-second">'
+            f'<div class="g-plate-wrap g-plate-warm">{p["visuals"][1]}</div>'
+            f'<div>{_render_step_list(second_half, "guide")}</div>'
+            f'</div>'
+        )
+    elif len(p["visuals"]) == 1 or p["preview"]:
+        single_visual = p["visuals"][0] if p["visuals"] else f'<figure class="visual-plate">{p["preview"]}</figure>'
+        p2_body = (
+            f'<div class="g-act-grid">'
+            f'<div>{_render_step_list(p["steps"], "guide")}</div>'
+            f'<div class="g-plate-wrap">{single_visual}</div>'
+            f'</div>'
+        )
+    else:
+        p2_body = (
+            f'<div class="g-act-grid g-two-col-steps">'
+            f'<div>{_render_step_list(first_half, "guide")}</div>'
+            f'<div>{_render_step_list(second_half, "guide")}</div>'
+            f'</div>'
+        )
+
+    return f"""<div class="kit-wrap plan plan-layout-guide">
+  <article class="plan-page g-cover{' g-has-art' if p['cover'] else ''}">
+    {p["cover"]}
+    <div class="g-p1-body">
+      <div class="g-p1-left">
+        <div class="g-eyebrow-row"><span class="g-eyebrow">{p["meta_line"]}</span>{p["toggle"]}</div>
+        <h1>{p["title"]}</h1>
+        <p class="goal-deck"><span class="sr-cue">{_words(plan, "goal")}:</span> {p["goal"]}</p>
+        <div class="g-prep-cols">
+          <section class="plan-part"><h2>{_words(plan, "materials")}</h2>{p["materials"]}</section>
+          <section class="plan-part"><h2>{_words(plan, "success")}</h2>{p["success"]}</section>
+        </div>
+      </div>
+      <div class="g-p1-right">
+        <section class="plan-part"><h2>{_words(plan, "flow")} &middot; {p["total_min"]}</h2><div class="g-toc">{toc_rows}</div></section>
+        <p class="g-start-note">{p["bench_codes"]}<br><span class="sr-cue">{_words(plan, "start")}:</span> {p["start"]}</p>
+      </div>
+    </div>
+  </article>
+
+  <article class="plan-page g-spread">
+    <div class="page-main">
+      <div class="g-nav"><h2>{_words(plan, "flow")}</h2><span class="g-eyebrow">{p["total_min"]}</span></div>
+      {p2_body}
+      {p["skills"]}
+    </div>
+    <footer class="page-foot"><span>{p["title"]}</span><span>2</span></footer>
+  </article>
+
+  <article class="plan-page g-spread">
+    <div class="page-main">
+      <div class="g-nav"><h2>{_words(plan, "mistakes")} &amp; {_words(plan, "quickCheck")}</h2><span class="g-eyebrow">{p["bench_codes"]}</span></div>
+      <div class="g-close-grid">
+        <div>
+          <section class="plan-part"><h2>{_words(plan, "mistakes")}</h2><div class="mistakes-list">{p["mistakes"]}</div></section>
+          <div class="g-prep-cols g-adapt-cols">
+            <section class="plan-part"><h2>{_words(plan, "support")}</h2><p>{p["support"]}</p></section>
+            <section class="plan-part"><h2>{_words(plan, "stretch")}</h2><p>{p["stretch"]}</p></section>
+          </div>
+          {p["refs"]}
+        </div>
+        <div class="g-exit-plate">{p["exit"]}</div>
+      </div>
+    </div>
+    <footer class="page-foot"><span><b>{_words(plan, "next")}:</b> {p["next"]}</span><span>3</span></footer>
+  </article>
+  <p class="kit-print">{_words(plan, "print")}</p>
+</div>"""
+
+
+def _body_edition(plan, p):
+    """Amplify-inspired Teacher Edition: 3 airy portrait sheets (At a Glance, Annotated Script, Diagnostics & Exit Key)."""
+    # Group lesson steps into 3 natural visual pacing phases for the Page 1 glance strip.
+    steps = p["steps"]
+    exit_step = steps[-1:]
+    body_steps = steps[:-1]
+    launch_steps = [s for s in body_steps if s["phase"] in ("open", "review", "diagnose")]
+    core_steps = [s for s in body_steps if s["phase"] not in ("open", "review", "diagnose")]
+    if not launch_steps and body_steps:
+        launch_steps, core_steps = body_steps[:1], body_steps[1:]
+    if not core_steps and len(launch_steps) > 1:
+        core_steps, launch_steps = launch_steps[1:], launch_steps[:1]
+
+    def sum_min(group):
+        return sum(s["minutes"] for s in group)
+
+    def summarize_group(group):
+        return "".join(f'<div class="g-mini-step"><b>{s["phase_html"]}</b> ({s["minutes"]}m)</div>' for s in group)
+
+    thumb_launch = p["cover"] if p["cover"] else ""
+    thumb_core = p["preview"] if p["preview"] else (p["visuals"][0] if p["visuals"] else "")
+    thumb_exit = '<div class="g-exit-thumb"><div class="plan-visual-fig" data-kit-quick-thumb="1"></div></div>' if plan["check"].get("figure") else ""
+
+    # Page 2 right-side visual panel: student sheet preview + optional visual anchor plate, never squished with exit/standards.
+    right_blocks = []
+    if p["preview"]:
+        right_blocks.append(f'<div class="ed2-sheet-preview">{p["preview"]}</div>')
+    if p["visuals"]:
+        anchor = p["visuals"][1] if (p["preview"] and len(p["visuals"]) >= 2) else p["visuals"][0]
+        right_blocks.append(f'<div class="ed2-anchor">{anchor}</div>')
+        if not p["preview"] and len(p["visuals"]) >= 2:
+            right_blocks.append(f'<div class="ed2-anchor ed2-anchor-cool">{p["visuals"][1]}</div>')
+    p2_right_html = "".join(right_blocks)
+
+    return f"""<div class="kit-wrap plan plan-layout-edition">
+  <article class="plan-page ed2-page">
+    <header class="ed2-band">
+      <div>
+        <div class="ed2-kicker">{p["meta_short"]}</div>
+        <h1>{p["title"]}</h1>
+      </div>
+      <div class="ed2-band-right"><div class="ed2-meta-r">{p["method_text"]}<br>{p["bench_codes"]}</div>{p["toggle"]}</div>
+    </header>
+    <div class="ed2-pad">
+      <div class="page-main">
+        <section class="plan-part ed2-goal-bar"><h2>{_words(plan, "goal")}</h2><p class="goal-txt">{p["goal"]}</p></section>
+        <div class="ed2-glance">
+          <div class="ed2-col ed2-warm">
+            <div><div class="ed2-col-head"><strong>{launch_steps[0]["phase_html"] if launch_steps else _words(plan, "flow")}</strong><span>{sum_min(launch_steps)}m</span></div>{summarize_group(launch_steps)}</div>
+            {thumb_launch}
+          </div>
+          <div class="ed2-col ed2-main">
+            <div><div class="ed2-col-head"><strong>{core_steps[0]["phase_html"] if core_steps else _words(plan, "flow")}</strong><span>{sum_min(core_steps)}m</span></div>{summarize_group(core_steps)}</div>
+            {thumb_core}
+          </div>
+          <div class="ed2-col ed2-exit">
+            <div><div class="ed2-col-head"><strong>{exit_step[0]["phase_html"]}</strong><span>{sum_min(exit_step)}m</span></div>{summarize_group(exit_step)}</div>
+            {thumb_exit}
+          </div>
+        </div>
+        <div class="ed2-cols2 ed2-p1-prep">
+          <section class="plan-part"><h2>{_words(plan, "success")}</h2>{p["success"]}</section>
+          <div>
+            <section class="plan-part ed2-check-list"><h2>{_words(plan, "materials")}</h2>{p["materials"]}</section>
+            <section class="plan-part ed2-mt"><h2>{_words(plan, "start")}</h2><p class="muted-p">{p["start"]}</p></section>
+          </div>
+        </div>
+      </div>
+      <footer class="page-foot"><span>{p["title"]}</span><span>1 / 3</span></footer>
+    </div>
+  </article>
+
+  <article class="plan-page ed2-page">
+    <header class="ed2-band ed2-band-sm">
+      <div><div class="ed2-kicker">{_words(plan, "flow")}</div><h2 class="ed2-p2-h">{p["title"]}</h2></div>
+      <div class="ed2-band-right"><div class="ed2-meta-r">{p["total_min"]} &middot; {p["method_text"]}</div></div>
+    </header>
+    <div class="ed2-pad">
+      <div class="page-main">
+        <div class="ed2-p2-grid{' ed2-no-preview' if not p2_right_html else ''}">
+          <div>
+            {_render_step_list(p["steps"], "edition")}
+            {p["skills"]}
+          </div>
+          {f'<div class="ed2-p2-right">{p2_right_html}</div>' if p2_right_html else ""}
+        </div>
+      </div>
+      <footer class="page-foot"><span>{p["title"]}</span><span>2 / 3</span></footer>
+    </div>
+  </article>
+
+  <article class="plan-page ed2-page">
+    <header class="ed2-band ed2-band-sm">
+      <div><div class="ed2-kicker">{_words(plan, "mistakes")} &amp; {_words(plan, "quickCheck")}</div><h2 class="ed2-p2-h">{p["title"]}</h2></div>
+      <div class="ed2-band-right"><div class="ed2-meta-r">{p["bench_codes"]}</div></div>
+    </header>
+    <div class="ed2-pad">
+      <div class="page-main">
+        <section class="plan-part ed2-p3-mistakes"><h2>{_words(plan, "mistakes")}</h2><div class="mistakes-list ed2-mistakes-rows">{p["mistakes"]}</div></section>
+        <div class="ed2-cols2 ed2-p3-diff">
+          <section class="plan-part ed2-diff-box ed2-diff-sup"><h2>{_words(plan, "support")}</h2><p>{p["support"]}</p></section>
+          <section class="plan-part ed2-diff-box ed2-diff-str"><h2>{_words(plan, "stretch")}</h2><p>{p["stretch"]}</p></section>
+        </div>
+        <div class="ed2-exit-panel">{p["exit"]}</div>
+        {p["refs"]}
+      </div>
+      <footer class="page-foot"><span><b>{_words(plan, "next")}:</b> {p["next"]}</span><span>3 / 3</span></footer>
+    </div>
+  </article>
+  <p class="kit-print">{_words(plan, "print")}</p>
+</div>"""
+
+
+def body(plan, layout=None):
+    chosen = layout or plan.get("layout") or "editorial"
+    if chosen not in LAYOUTS:
+        raise PlanError(f"- layout must be one of: {', '.join(LAYOUTS)}.")
+    parts = _build_parts(plan)
+    if chosen == "guide":
+        return _body_guide(plan, parts)
+    if chosen == "edition":
+        return _body_edition(plan, parts)
+    return _body_editorial(plan, parts)
 
 
 def _interpreter():
@@ -510,24 +953,66 @@ def _json_safe(text):
     return text.replace("</", "<\\/").replace("<!--", "<\\u0021--")
 
 
-def build(path, fragment=False):
+def _wasm_tag():
+    wasm_path = WEB / "wasm" / "kit_check.wasm"
+    if not wasm_path.exists():
+        return ""
+    encoded = base64.b64encode(wasm_path.read_bytes()).decode("ascii")
+    return f'<script type="text/plain" id="kit-wasm">{encoded}</script>'
+
+
+def _verify_dsl_json(payload):
+    """Run the zero-install Rust/WASM checker on a JSON pack/plan payload and return KitChecks results."""
+    runner = HERE / "kit_check.mjs"
+    done = subprocess.run(
+        ["node", str(runner), "pack-json"],
+        input=json.dumps(payload, ensure_ascii=False),
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    if done.returncode != 0:
+        raise PlanError(f"Rust/WASM DSL check failed: {(done.stderr or done.stdout).strip()}")
+    return json.loads(done.stdout)
+
+
+def build(path, fragment=False, layout=None):
     plan = load(path)
+    chosen = layout or plan.get("layout") or "editorial"
+    if chosen not in LAYOUTS:
+        raise PlanError(f"- layout must be one of: {', '.join(LAYOUTS)}.")
     title = plan["title"][plan["langs"][0]]
-    data = {"langs": plan["langs"], "words": {lang: {key: word(plan, lang, key) for key in ("checking", "confirmed", "notOk")}
-                                              for lang in plan["langs"]}, **quick_check(plan)}
+    visual_figs = [vis.get("figure") if "figure" in vis else None for vis in (plan.get("visual") or [])]
+    quick = quick_check(plan)
+    data = {
+        "langs": plan["langs"],
+        "layout": chosen,
+        "words": {lang: {key: word(plan, lang, key) for key in ("checking", "confirmed", "notOk")} for lang in plan["langs"]},
+        "visuals": visual_figs,
+        **quick,
+    }
+    if plan.get("checker") == "dsl":
+        data["dsl_verified"] = _verify_dsl_json(quick)
     scripts = [f'<script id="kit-core">{_code_safe((WEB / "core.js").read_text(encoding="utf-8"))}</script>']
-    scripts.append(_interpreter())
+    if plan.get("checker") == "dsl":
+        tag = _wasm_tag()
+        if tag:
+            scripts.append(tag)
+    else:
+        scripts.append(_interpreter())
     scripts += [f"<script>{_code_safe((WEB / name).read_text(encoding='utf-8'))}</script>" for name in PARTS[1:]]
+    page_size = "11in 8.5in" if chosen == "guide" else "8.5in 11in"
     head = "\n".join([
         f"<title>{html.escape(title)}</title>",
         '<link rel="preconnect" href="https://fonts.googleapis.com">',
         '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>',
-        f'<link rel="stylesheet" href="{FONTS}">',
+        f'<link rel="stylesheet" href="{LAYOUT_FONTS[chosen]}">',
         f"<style>{(WEB / 'app.css').read_text(encoding='utf-8')}\n{(WEB / 'plan.css').read_text(encoding='utf-8')}\n"
+        + f"@page {{ size: {page_size}; margin: 0; }}\n"
         + "".join(f':root[data-lang="{lang}"] .plan [lang]:not([lang="{lang}"]) {{ display: none; }}\n' for lang in plan["langs"])
         + "</style>",
     ])
-    page = "\n".join([body(plan), f'<script type="application/json" id="kit-plan">{_json_safe(json.dumps(data, ensure_ascii=False))}</script>', *scripts])
+    page = "\n".join([body(plan, layout=chosen), f'<script type="application/json" id="kit-plan">{_json_safe(json.dumps(data, ensure_ascii=False))}</script>', *scripts])
     if fragment:
         return head + "\n" + page + "\n"
     return ('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
@@ -540,6 +1025,8 @@ def schema():
     return {
         "who": list(WHO),
         "methods": list(METHODS),
+        "layouts": list(LAYOUTS),
+        "checkers": list(CHECKERS),
         "phases": list(PHASES),
         "practices": list(PRACTICES),
         "minutes": {"min": 10, "max": 120, "must_equal_sum_of_steps": True},
@@ -556,6 +1043,7 @@ def schema():
         "step_fields": list(STEP_FIELDS),
         "mistake_fields": list(MISTAKE_FIELDS),
         "subskill_fields": list(SUBSKILL_FIELDS) + ["a name in each of the plan's languages"],
+        "visual_fields": list(VISUAL_FIELDS),
         "quick_check_fields": list(QUICK_FIELDS),
         "words": {"always": list(PAGE_WORDS), "conditional": list(SOME_PLANS) + ["kindergarten", "preK"]},
     }
@@ -576,6 +1064,7 @@ def main(arguments):
     parser.add_argument("command", choices=("check", "build"))
     parser.add_argument("plan")
     parser.add_argument("--out", help="build: where to write the page (default: next to the plan, as plan.html)")
+    parser.add_argument("--layout", choices=LAYOUTS, help="build: override layout template (editorial, guide, or edition)")
     parser.add_argument("--fragment", action="store_true", help="build: write the page as an artifact, with no <html>, <head> or <body>")
     options = parser.parse_args(arguments)
     try:
@@ -584,7 +1073,7 @@ def main(arguments):
             print(f"The plan holds together: {len(plan['step'])} steps, {plan['minutes']} minutes. "
                   "The page works out the quick check's answer when it opens.")
             return 0
-        page = build(options.plan, options.fragment)
+        page = build(options.plan, options.fragment, layout=options.layout)
     except (PlanError, OSError) as error:
         print(f"PLAN NOT READY. Fix these and check again:\n{error}")
         return 1

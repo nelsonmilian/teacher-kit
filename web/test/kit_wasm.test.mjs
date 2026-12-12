@@ -1,0 +1,216 @@
+// Zero-install Rust/WASM checker tests + CortexJS Compute Engine differential oracle.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readdirSync, readFileSync, existsSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { loadKitWasm } from "../../src/kit_check.mjs";
+import { loadAlgebra } from "../algebra.mjs";
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const ROOT = join(HERE, "..", "..");
+
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+test("kit_check.wasm validates every sample pack.toml schema with zero Rust/Python runtime", async () => {
+  const kit = await loadKitWasm();
+  assert.match(kit.version(), /^\d+\.\d+\.\d+$/);
+  const samplesDir = join(ROOT, "samples");
+  let count = 0;
+  for (const name of readdirSync(samplesDir)) {
+    const packPath = join(samplesDir, name, "pack.toml");
+    if (!existsSync(packPath)) continue;
+    const res = kit.validatePackToml(readFileSync(packPath, "utf8"));
+    assert.equal(res.ok, true, `${name}: ${res.errors.join("; ")}`);
+    count += 1;
+  }
+  assert.ok(count >= 15, `expected >= 15 sample packs, validated ${count}`);
+});
+
+test("kit_check.wasm enforces dimensional units, anti-restatement, cross_check distinctness, and step math", async () => {
+  const kit = await loadKitWasm();
+
+  // Dimensional unit guard: area + volume is rejected at type/unit check time!
+  const badDim = kit.evalDsl('qty(4, "ft") * qty(3, "ft") + qty(2, "ft") * qty(3, "ft") * qty(1, "ft")');
+  assert.equal(badDim.ok, false);
+  assert.match(badDim.error, /incompatible units 'sq ft' and 'cu ft'/);
+
+  // Valid full typed-DSL pack check with kept values, trap, cross_check, and step equation verification.
+  const toml = `
+grade = 6
+langs = ["en"]
+benchmarks = ["MA.6.GR.2.4"]
+
+[title]
+en = "Unit Guard Test"
+
+[[example]]
+answer = "94"
+figure = { net = "box", edges = [5, 4, 3], unit = "ft" }
+unit = { en = "sq ft" }
+check = '''
+let (l, w, h) = figure.edges
+let u = figure.unit
+let tb = keep("tb", 2 * qty(l, u) * qty(w, u))
+let fb = keep("fb", 2 * qty(l, u) * qty(h, u))
+let lr = keep("lr", 2 * qty(w, u) * qty(h, u))
+tb + fb + lr
+'''
+text = { en = "Find the glass area of a 5 x 4 x 3 ft closed tank." }
+steps = { en = ['Add: \\(40 + 30 + 24 = {}\\) sq ft.'] }
+
+[[problem]]
+id = "p1"
+level = "challenge"
+form = "direct"
+answer = "62"
+figure = { net = "box", edges = [5, 3, 2], unit = "ft" }
+unit = { en = "sq ft" }
+check = '''
+let (l, w, h) = figure.edges
+let u = figure.unit
+2 * (qty(l, u) * qty(w, u) + qty(l, u) * qty(h, u) + qty(w, u) * qty(h, u))
+'''
+cross_check = '''
+let e = figure.edges
+e[0]*e[1] + e[0]*e[1] + e[0]*e[2] + e[0]*e[2] + e[1]*e[2] + e[1]*e[2]
+'''
+text = { en = "Find surface area of a 5 x 3 x 2 ft tank." }
+hints = { en = ["Use net.", "Pair faces.", "Add."] }
+solution = { en = ['Total: \\(30 + 20 + 12 = {}\\) sq ft.'] }
+work = { en = "Find face pairs and add." }
+
+[[problem.trap]]
+gives = '''
+let (l, w, h) = figure.edges
+l * w * h
+'''
+mistake = { en = "Found volume instead of surface area." }
+`;
+  const report = kit.checkPackToml(toml);
+  assert.equal(report.ok, true, JSON.stringify(report, null, 2));
+  assert.equal(report.results[0].computed, "94 sq ft");
+  assert.deepEqual(report.results[1].traps, ["30"]);
+
+  // Anti-restatement + wrong inline step equation are caught cleanly.
+  const badToml = toml
+    .replace("Total: \\(30 + 20 + 12 = {}\\) sq ft.", "Total: \\(30 + 20 + 12 = 65\\) sq ft. Answer {}.")
+    .replace('unit = { en = "sq ft" }', 'unit = { en = "cu ft" }');
+  const badReport = kit.checkPackToml(badToml);
+  assert.equal(badReport.ok, false);
+  assert.match(badReport.results[0].errors.join(" "), /incompatible units 'sq ft' and 'cu ft'/);
+  assert.match(badReport.results[1].doubts.join(" "), /62 != 65/);
+});
+
+test("differential oracle: kit_check.wasm agrees with CortexJS Compute Engine across randomized rationals, radicals, and polynomials", async () => {
+  const kit = await loadKitWasm();
+  const ce = new (await loadAlgebra()).ComputeEngine();
+  ce.precision = 40;
+  const rng = mulberry32(2026);
+  const randInt = (lo, hi) => lo + Math.floor(rng() * (hi - lo + 1));
+
+  // 1. Randomized exact rationals vs Compute Engine
+  for (let i = 0; i < 60; i++) {
+    const a = randInt(-15, 15), da = randInt(1, 11);
+    const b = randInt(1, 13), db = randInt(1, 11);
+    const c = randInt(-11, 11), dc = randInt(1, 9);
+    const wasmRes = kit.evalDsl(`(F(${a}, ${da}) + F(${b}, ${db}) * F(${c}, ${dc})) / F(${b}, ${db})`);
+    assert.equal(wasmRes.ok, true, wasmRes.error);
+
+    const ceVal = ce.box([
+      "Divide",
+      ["Add", ["Rational", a, da], ["Multiply", ["Rational", b, db], ["Rational", c, dc]]],
+      ["Rational", b, db],
+    ]).simplify();
+    const wasmCe = ce.parse(wasmRes.latex).simplify();
+    assert.equal(
+      ce.box(["Equal", ceVal, wasmCe]).evaluate().symbol,
+      "True",
+      `rational mismatch: wasm=${wasmRes.latex} ce=${ceVal.latex}`,
+    );
+  }
+
+  // 2. Randomized radicals & rationalizations vs Compute Engine (numerical 20+ digit agreement)
+  const rads = [2, 3, 5, 6, 7, 8, 12, 18, 20, 27, 32, 45];
+  for (let i = 0; i < 40; i++) {
+    const r1 = rads[randInt(0, rads.length - 1)];
+    const r2 = rads[randInt(0, rads.length - 1)];
+    const k1 = randInt(1, 5), k2 = randInt(1, 5);
+    const wasmRes = kit.evalDsl(`(${k1} * sqrt(${r1}) + ${k2} * sqrt(${r2})) / (${k1} + sqrt(2))`);
+    assert.equal(wasmRes.ok, true, wasmRes.error);
+
+    const expectedN = ce.parse(`\\frac{${k1}\\sqrt{${r1}} + ${k2}\\sqrt{${r2}}}{${k1} + \\sqrt{2}}`).N().valueOf();
+    const gotN = ce.parse(wasmRes.latex).N().valueOf();
+    assert.ok(
+      Math.abs(expectedN - gotN) < 1e-12,
+      `radical mismatch: wasm=${wasmRes.latex} (${gotN}) vs ce (${expectedN})`,
+    );
+  }
+
+  // 3. Randomized polynomials (product, derivative, definite integral) vs Compute Engine
+  for (let i = 0; i < 40; i++) {
+    const c0 = randInt(-6, 6), c1 = randInt(-6, 6), c2 = randInt(-5, 5), c3 = randInt(-4, 4);
+    const xv = randInt(-5, 5);
+    const wasmDeriv = kit.evalDsl(`poly_eval(poly_deriv(P(${c0}, ${c1}, ${c2}, ${c3})), ${xv})`);
+    assert.equal(wasmDeriv.ok, true, wasmDeriv.error);
+    const ceDeriv = ce.box(["D", ["Add", c0, ["Multiply", c1, "x"], ["Multiply", c2, ["Power", "x", 2]], ["Multiply", c3, ["Power", "x", 3]]], "x"]).subs({ x: xv }).evaluate();
+    assert.equal(
+      ce.box(["Equal", ceDeriv, ce.parse(wasmDeriv.latex)]).evaluate().symbol,
+      "True",
+      `poly deriv mismatch at x=${xv}: wasm=${wasmDeriv.latex} ce=${ceDeriv.latex}`,
+    );
+  }
+
+  // 4. Exact complex arithmetic vs Compute Engine
+  for (let i = 0; i < 30; i++) {
+    const a = randInt(-6, 6), b = randInt(-6, 6), c = randInt(1, 5), d = randInt(-5, 5);
+    const wasmC = kit.evalDsl(`Complex(${a}, ${b}) * Complex(${c}, ${d})`);
+    assert.equal(wasmC.ok, true, wasmC.error);
+    const ceC = ce.box(["Multiply", ["Complex", a, b], ["Complex", c, d]]).evaluate();
+    const gotRe = wasmC.value.kind === "complex" ? wasmC.value.value.re : wasmC.value.value;
+    const gotIm = wasmC.value.kind === "complex" ? wasmC.value.value.im : "0";
+    assert.equal(
+      ce.box(["Equal", ceC, ce.parse(`${gotRe} + (${gotIm})i`)]).evaluate().symbol,
+      "True",
+      `complex mismatch: wasm=${wasmC.formatted} ce=${ceC.latex}`,
+    );
+  }
+
+  // 5. Exact special-angle trig across all multiples of 15° vs Compute Engine
+  for (let deg = 0; deg < 360; deg += 15) {
+    const s = kit.evalDsl(`sin(${deg})`);
+    const c = kit.evalDsl(`cos(${deg})`);
+    assert.equal(s.ok && c.ok, true);
+    const rad = `\\frac{${deg}\\pi}{180}`;
+    assert.ok(Math.abs(ce.parse(s.latex).N().valueOf() - ce.parse(`\\sin(${rad})`).N().valueOf()) < 1e-12, `sin(${deg})`);
+    assert.ok(Math.abs(ce.parse(c.latex).N().valueOf() - ce.parse(`\\cos(${rad})`).N().valueOf()) < 1e-12, `cos(${deg})`);
+  }
+
+  // 6. Machine-verified two-column algebraic proofs via WASM (closing Gap #2)
+  const goodProof = kit.verifyProof([
+    { statement: "3(x - 2) + 4 = 13", reason: "Given" },
+    { statement: "3x - 6 + 4 = 13", reason: "Distributive Property" },
+    { statement: "3x - 2 = 13", reason: "Combine like terms" },
+    { statement: "3x = 15", reason: "Addition Property of Equality" },
+    { statement: "x = 5", reason: "Division Property of Equality" },
+  ]);
+  assert.equal(goodProof.ok, true, JSON.stringify(goodProof));
+
+  const badProof = kit.verifyProof([
+    { statement: "2x + 3 = 11", reason: "Given" },
+    { statement: "2x = 14", reason: "Subtraction Property of Equality" },
+    { statement: "x = 4", reason: "Division Property of Equality" },
+  ]);
+  assert.equal(badProof.ok, false);
+  assert.match(badProof.errors[0], /line 2/);
+});

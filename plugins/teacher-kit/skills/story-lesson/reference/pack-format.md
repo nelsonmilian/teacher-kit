@@ -1142,7 +1142,7 @@ Where every chapter lists its benchmarks, together they cover all of the pack's.
 
 ### Customizing layout (`[layout]`, CSS and `layout.js`)
 
-Any sheet may include a `[layout]` table with `orientation = "portrait" | "landscape"` (also settable via `build_page.py --orientation`) and an optional local stylesheet `css = "layout.css"` (`<= 64 KB`, self-contained with no `@import` or remote URLs; also settable via `build_page.py --css`).
+Any sheet may include a `[layout]` table with `orientation = "portrait" | "landscape"` (also settable via `build_page.py --orientation`), `one_per_page = true | false` (places the header and worked examples on Page 1 and each practice problem on its own full page, mirrored 1-to-1 on the answer key), `work_space = "grid" | "blank" | "lined" | "none"` (default `"grid"`; `"blank"` replaces the graph-paper grid with open white paper and updates directions accordingly), and an optional local stylesheet `css = "layout.css"` (`<= 64 KB`, self-contained with no `@import` or remote URLs; also settable via `build_page.py --css`). `[theme]` also accepts `strip = "none"` to omit the decorative bar under the masthead, and built pages automatically link cited Florida B.E.S.T. benchmarks and MTR practices to their official PDF page URLs.
 
 A book (`sheet = "book"`) also supports declarative layout options and a custom layout script in `[layout]`:
 - `style = "classic" | "storybook" | "playful" | "minimal"` (default `"classic"`).

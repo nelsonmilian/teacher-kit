@@ -1,0 +1,307 @@
+"""Dev-only differential oracle: cross-checks web/wasm/kit_check.wasm against SymPy.
+
+    uv run python tools/oracle_sympy.py [--seed 42] [--rounds 40]
+
+Generates randomized test cases across every K-12 & high-school math domain in kit_check.wasm
+(rationals, radicals, complex numbers, exact special-angle trig & pi, polynomials & calculus,
+equation solvers, matrices & linear systems, coordinate geometry, combinatorics, and statistics),
+evaluates them in one batched call to the zero-install WASM binary, and proves exact symbolic
+equivalence against SymPy.
+
+Dev-only: teachers installing plugins/teacher-kit never need SymPy or Rust.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import random
+import subprocess
+import sys
+from pathlib import Path
+
+import sympy as sp
+
+ROOT = Path(__file__).resolve().parent.parent
+WASM_RUNNER = ROOT / "src" / "kit_check.mjs"
+
+BATCH_JS = r"""
+import { loadKitWasm } from %RUNNER%;
+const chunks = [];
+for await (const c of process.stdin) chunks.push(c);
+const cases = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+const kit = await loadKitWasm();
+const out = cases.map((item) => kit.evalDsl(item.expr, item.opts || {}));
+process.stdout.write(JSON.stringify(out));
+"""
+
+
+def run_wasm_batch(cases: list[dict]) -> list[dict]:
+    script = BATCH_JS.replace("%RUNNER%", json.dumps(WASM_RUNNER.as_uri()))
+    done = subprocess.run(
+        ["node", "--input-type=module", "-e", script],
+        input=json.dumps(cases),
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    return json.loads(done.stdout)
+
+
+def wasm_value_to_sympy(val: dict):
+    kind = val["kind"]
+    body = val["value"]
+    if kind == "rational":
+        return sp.Rational(body)
+    if kind == "quantity":
+        return sp.Rational(body["amount"])
+    if kind == "radical":
+        total = sp.Integer(0)
+        for radicand, coeff in body["terms"].items():
+            total += sp.Rational(coeff) * sp.sqrt(int(radicand))
+        return total
+    if kind == "complex":
+        return sp.Rational(body["re"]) + sp.Rational(body["im"]) * sp.I
+    if kind == "pi":
+        return sp.Rational(body["rational"]) + sp.Rational(body["pi_coeff"]) * sp.pi
+    if kind == "poly":
+        x = sp.Symbol(body["var"])
+        total = sp.Integer(0)
+        for deg, coeff in enumerate(body["coeffs"]):
+            total += sp.Rational(coeff) * (x ** deg)
+        return total
+    if kind == "point":
+        return (sp.Rational(body["x"]), sp.Rational(body["y"]))
+    if kind == "vector":
+        return (sp.Rational(body["dx"]), sp.Rational(body["dy"]))
+    if kind == "matrix":
+        return sp.Matrix([[sp.Rational(c) for c in row] for row in body["data"]])
+    if kind in ("list", "tuple"):
+        return [wasm_value_to_sympy(item) for item in body]
+    if kind == "set":
+        return ("SET", [wasm_value_to_sympy(item) for item in body])
+    if kind == "bool":
+        return bool(body)
+    raise ValueError(f"Unsupported WASM value kind for SymPy oracle: {kind}")
+
+
+def build_cases(seed: int, rounds: int) -> list[tuple[str, dict, object]]:
+    rng = random.Random(seed)
+    cases: list[tuple[str, dict, object]] = []
+    x = sp.Symbol("x")
+
+    # 1. Exact rational expressions
+    for _ in range(rounds):
+        a = sp.Rational(rng.randint(-19, 19), rng.randint(1, 12))
+        b = sp.Rational(rng.randint(1, 17), rng.randint(1, 12))
+        c = sp.Rational(rng.randint(-15, 15), rng.randint(1, 9))
+        exp = rng.randint(-3, 4)
+        expr = f"(F({a.p}, {a.q}) + F({b.p}, {b.q}) * F({c.p}, {c.q})) / F({b.p}, {b.q}) + F({b.p}, {b.q}) ^ {exp}"
+        cases.append(("rational", {"expr": expr}, (a + b * c) / b + b ** exp))
+
+    # 2. Exact radicals & 2-term rationalization
+    rad_pool = [2, 3, 5, 6, 7, 8, 12, 18, 20, 24, 27, 32, 45, 50]
+    for _ in range(rounds):
+        r1, r2 = rng.choice(rad_pool), rng.choice(rad_pool)
+        k1, k2 = rng.randint(-5, 5), rng.randint(1, 5)
+        expr = f"({k1} * sqrt({r1}) + {k2} * sqrt({r2})) * sqrt({r1})"
+        cases.append(("radical_mul", {"expr": expr}, (k1 * sp.sqrt(r1) + k2 * sp.sqrt(r2)) * sp.sqrt(r1)))
+        p = rng.randint(1, 6)
+        q = rng.choice([2, 3, 5, 6, 7, 10])
+        if p * p != q:
+            cases.append(("radical_rat", {"expr": f"{k2} / ({p} + sqrt({q}))"}, sp.Integer(k2) / (sp.Integer(p) + sp.sqrt(q))))
+
+    # 3. Exact complex arithmetic, powers, modulus, conjugates
+    for _ in range(rounds):
+        a, b = rng.randint(-7, 7), rng.randint(-7, 7)
+        c, d = rng.randint(1, 6), rng.randint(-6, 6)
+        e = rng.randint(-2, 4)
+        z1 = sp.Integer(a) + sp.Integer(b) * sp.I
+        z2 = sp.Integer(c) + sp.Integer(d) * sp.I
+        expr = f"(Complex({a}, {b}) * Complex({c}, {d})) / Complex({c}, {d}) + Complex({c}, {d}) ^ {e}"
+        cases.append(("complex_arith", {"expr": expr}, (z1 * z2) / z2 + z2 ** e))
+        cases.append(("complex_mod", {"expr": f"abs(Complex({a}, {b}))"}, sp.sqrt(a * a + b * b)))
+
+    # 4. Exact trigonometry across all 24 multiples of 15 degrees + radians + inverses + pi geometry
+    for step in range(24):
+        deg = step * 15
+        rad_sp = sp.Rational(deg, 180) * sp.pi
+        rad_dsl = f"({deg} * PI) / 180"
+        cases.append(("trig_sin", {"expr": f"sin({deg})"}, sp.sin(rad_sp)))
+        cases.append(("trig_cos_rad", {"expr": f"cos({rad_dsl})"}, sp.cos(rad_sp)))
+        if deg % 180 != 90:
+            cases.append(("trig_tan", {"expr": f"tan({deg})"}, sp.tan(rad_sp)))
+            cases.append(("trig_sec", {"expr": f"sec({deg})"}, sp.sec(rad_sp)))
+        if deg % 180 != 0:
+            cases.append(("trig_csc", {"expr": f"csc({deg})"}, sp.csc(rad_sp)))
+            cases.append(("trig_cot", {"expr": f"cot({deg})"}, sp.cot(rad_sp)))
+    for deg in (-90, -75, -60, -45, -30, -15, 0, 15, 30, 45, 60, 75, 90):
+        cases.append(("trig_asin", {"expr": f"in_degrees(asin(sin({deg})))"}, sp.Integer(deg)))
+    for deg in (0, 15, 30, 45, 60, 75, 90, 105, 120, 135, 150, 165, 180):
+        cases.append(("trig_acos", {"expr": f"in_degrees(acos(cos({deg})))"}, sp.Integer(deg)))
+    for deg in (-75, -60, -45, -30, -15, 0, 15, 30, 45, 60, 75):
+        cases.append(("trig_atan", {"expr": f"in_degrees(atan(tan({deg})))"}, sp.Integer(deg)))
+    for r in (2, 3, 5, 7):
+        cases.append(("pi_sphere_vol", {"expr": f"F(4, 3) * PI * {r} ^ 3"}, sp.Rational(4, 3) * sp.pi * (r ** 3)))
+
+    # 5. Exact univariate polynomials, GCD, calculus, and exact root solving
+    for _ in range(rounds):
+        r = rng.randint(-6, 6)
+        u0, u1 = rng.randint(-5, 5), rng.randint(1, 5)
+        v0, v1 = rng.randint(-5, 5), rng.randint(1, 5)
+        g_sp = x + r
+        u_sp = u0 + u1 * x
+        v_sp = v0 + v1 * x
+        a_sp = sp.expand(g_sp * u_sp)
+        b_sp = sp.expand(g_sp * v_sp)
+        cases.append(("poly_mul", {"expr": f"P({r}, 1) * P({u0}, {u1})"}, a_sp))
+        cases.append(("poly_div", {"expr": f"(P({r}, 1) * P({u0}, {u1})) / P({r}, 1)"}, u_sp))
+        cases.append(("poly_gcd", {"expr": f"poly_gcd(P({r}, 1) * P({u0}, {u1}), P({r}, 1) * P({v0}, {v1}))"}, sp.monic(sp.gcd(a_sp, b_sp))))
+
+        c0, c1, c2, c3 = [rng.randint(-7, 7) for _ in range(4)]
+        poly_sp = c0 + c1 * x + c2 * x**2 + c3 * x**3
+        lo, hi = rng.randint(-4, 2), rng.randint(3, 7)
+        cases.append(("poly_deriv", {"expr": f"poly_deriv(P({c0}, {c1}, {c2}, {c3}))"}, sp.diff(poly_sp, x)))
+        cases.append(("poly_int", {"expr": f"poly_int(P({c0}, {c1}, {c2}, {c3}), {lo}, {hi})"}, sp.integrate(poly_sp, (x, lo, hi))))
+
+        # Quadratic with real roots (discriminant >= 0) -> solve()
+        qa = rng.randint(1, 4)
+        qb = rng.randint(-8, 8)
+        qc = rng.randint(-6, 4)
+        if qb * qb - 4 * qa * qc >= 0:
+            q_poly = qa * x**2 + qb * x + qc
+            expected_roots = sorted(sp.solve(q_poly, x), key=lambda z: float(z.evalf()))
+            cases.append(("solve_quad", {"expr": f"solve(P({qc}, {qb}, {qa}))"}, ("SET", expected_roots)))
+
+        # Factorable cubic (x - r1)(x - r2)(x - r3) -> solve()
+        r1, r2, r3 = rng.randint(-5, 5), rng.randint(-5, 5), rng.randint(-5, 5)
+        cub_poly = sp.Poly((x - r1) * (x - r2) * (x - r3), x)
+        cc = list(reversed(cub_poly.all_coeffs()))
+        unique_roots = sorted({sp.Integer(r1), sp.Integer(r2), sp.Integer(r3)}, key=int)
+        cases.append(("solve_cubic", {"expr": f"solve(P({cc[0]}, {cc[1]}, {cc[2]}, {cc[3]}))"}, ("SET", unique_roots)))
+
+    # 6. Matrices & linear systems (2x2 and 3x3)
+    for _ in range(rounds):
+        m_vals = [[rng.randint(-5, 5) for _ in range(3)] for _ in range(3)]
+        m_sp = sp.Matrix(m_vals)
+        b_vals = [rng.randint(-9, 9) for _ in range(3)]
+        b_sp = sp.Matrix(b_vals)
+        cases.append(("matrix_det", {"expr": f"det(Matrix({m_vals}))"}, m_sp.det()))
+        if m_sp.det() != 0:
+            sol = list(m_sp.LUsolve(b_sp))
+            cases.append(("matrix_solve", {"expr": f"solve_linear(Matrix({m_vals}), {b_vals})"}, sol))
+
+    # 7. Coordinate geometry & vectors
+    for _ in range(rounds):
+        x1, y1 = rng.randint(-6, 6), rng.randint(-6, 6)
+        x2, y2 = rng.randint(-6, 6), rng.randint(-6, 6)
+        x3, y3 = rng.randint(-6, 6), rng.randint(-6, 6)
+        cases.append(("geom_dist", {"expr": f"dist(Point({x1}, {y1}), Point({x2}, {y2}))"}, sp.sqrt((x2 - x1) ** 2 + (y2 - y1) ** 2)))
+        cases.append(("geom_mid", {"expr": f"midpoint(Point({x1}, {y1}), Point({x2}, {y2}))"}, (sp.Rational(x1 + x2, 2), sp.Rational(y1 + y2, 2))))
+        cases.append(("geom_dot", {"expr": f"dot(Vector({x1}, {y1}), Vector({x2}, {y2}))"}, sp.Integer(x1 * x2 + y1 * y2)))
+        tri_area = sp.Abs(sp.Rational((x2 - x1) * (y3 - y1) - (x3 - x1) * (y2 - y1), 2))
+        cases.append(("geom_poly_area", {"expr": f"polygon_area([Point({x1}, {y1}), Point({x2}, {y2}), Point({x3}, {y3})])"}, tri_area))
+
+    # 8. Combinatorics, prime factorization, binomial probabilities, and statistics
+    for _ in range(rounds):
+        n = rng.randint(2, 14)
+        k = rng.randint(0, n)
+        p = sp.Rational(rng.randint(1, 5), rng.randint(6, 10))
+        cases.append(("comb_choose", {"expr": f"choose({n}, {k})"}, sp.binomial(n, k)))
+        cases.append(("comb_arrange", {"expr": f"arrange({n}, {k})"}, sp.factorial(n) / sp.factorial(n - k)))
+        cases.append(("binom_pmf", {"expr": f"binomial_pmf({n}, {k}, F({p.p}, {p.q}))"}, sp.binomial(n, k) * (p ** k) * ((1 - p) ** (n - k))))
+
+        composite = rng.randint(6, 5000)
+        expected_primes = []
+        for prime, mult in sorted(sp.factorint(composite).items()):
+            expected_primes.extend([sp.Integer(prime)] * mult)
+        cases.append(("num_primes", {"expr": f"primes({composite})"}, expected_primes))
+
+        sample = [rng.randint(-10, 20) for _ in range(7)]
+        sample_sp = [sp.Rational(v) for v in sample]
+        mu = sum(sample_sp) / len(sample_sp)
+        pop_var = sum((v - mu) ** 2 for v in sample_sp) / len(sample_sp)
+        samp_var = sum((v - mu) ** 2 for v in sample_sp) / (len(sample_sp) - 1)
+        cases.append(("stat_mean", {"expr": f"mean({sample})"}, mu))
+        cases.append(("stat_median", {"expr": f"median({sample})"}, sorted(sample_sp)[3]))
+        cases.append(("stat_var", {"expr": f"variance({sample})"}, pop_var))
+        cases.append(("stat_svar", {"expr": f"sample_variance({sample})"}, samp_var))
+
+    # 9. Dimensional geometry (prism surface area & volume)
+    for _ in range(rounds):
+        l = sp.Rational(rng.randint(2, 12), 2)
+        w = sp.Rational(rng.randint(2, 10), 2)
+        h = sp.Rational(rng.randint(2, 8), 2)
+        fig = {"edges": [f"{l.p}/{l.q}", f"{w.p}/{w.q}", f"{h.p}/{h.q}"], "unit": "ft"}
+        sa_expr = (
+            "let (l, w, h) = figure.edges\n"
+            "let u = figure.unit\n"
+            "2 * (qty(l, u) * qty(w, u) + qty(l, u) * qty(h, u) + qty(w, u) * qty(h, u))"
+        )
+        cases.append(("geom_sa", {"expr": sa_expr, "opts": {"figure": fig}}, 2 * (l * w + l * h + w * h)))
+        vol_expr = "let (l, w, h) = figure.edges\nlet u = figure.unit\nqty(l, u) * qty(w, u) * qty(h, u)"
+        cases.append(("geom_vol", {"expr": vol_expr, "opts": {"figure": fig}}, l * w * h))
+
+    return cases
+
+
+def compare_sympy(got, expected) -> bool:
+    if isinstance(expected, tuple) and len(expected) == 2 and expected[0] == "SET":
+        if not (isinstance(got, tuple) and len(got) == 2 and got[0] == "SET"):
+            return False
+        g_list, e_list = got[1], expected[1]
+        if len(g_list) != len(e_list):
+            return False
+        used = [False] * len(e_list)
+        for g in g_list:
+            matched = False
+            for idx, e in enumerate(e_list):
+                if not used[idx] and sp.simplify(sp.expand(g - e)) == 0:
+                    used[idx] = True
+                    matched = True
+                    break
+            if not matched:
+                return False
+        return True
+    if isinstance(expected, (list, tuple)):
+        return isinstance(got, (list, tuple)) and len(got) == len(expected) and all(
+            compare_sympy(g, e) for g, e in zip(got, expected)
+        )
+    if isinstance(expected, sp.MatrixBase):
+        return isinstance(got, sp.MatrixBase) and got.shape == expected.shape and (got - expected).is_zero_matrix
+    if isinstance(expected, bool):
+        return got is expected
+    return sp.simplify(sp.expand(got - expected)) == 0
+
+
+def verify_against_sympy(seed: int = 42, rounds: int = 25) -> tuple[int, list[str]]:
+    cases = build_cases(seed, rounds)
+    batch_in = [payload for _, payload, _ in cases]
+    outputs = run_wasm_batch(batch_in)
+    failures: list[str] = []
+    for (kind, payload, expected), resp in zip(cases, outputs):
+        if not resp.get("ok"):
+            failures.append(f"[{kind}] WASM error on {payload['expr']}: {resp.get('error')}")
+            continue
+        got = wasm_value_to_sympy(resp["value"])
+        if not compare_sympy(got, expected):
+            failures.append(f"[{kind}] mismatch on {payload['expr']}: wasm={got} sympy={expected}")
+    return len(cases), failures
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Differential oracle comparing kit_check.wasm against SymPy.")
+    parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--rounds", type=int, default=25)
+    args = parser.parse_args(argv)
+    total, failures = verify_against_sympy(args.seed, args.rounds)
+    if failures:
+        for line in failures[:10]:
+            print(line, file=sys.stderr)
+        print(f"FAILED: {len(failures)} of {total} cases disagreed with SymPy.", file=sys.stderr)
+        return 1
+    print(f"OK: {total} of {total} randomized WASM cases across all Milestone 3 domains agreed symbolically with SymPy {sp.__version__}.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

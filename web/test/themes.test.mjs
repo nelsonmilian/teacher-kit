@@ -72,6 +72,7 @@ test("a teacher's own theme sets its name, colours, font, picture, strip and lev
 });
 test("any built-in strip can be used, and an unknown one is refused", () => {
   assert.match(T.resolve({ strip: "field" }).strip, /strip-field/);
+  assert.equal(T.resolve({ strip: "none" }).strip, "");
   assert.throws(() => T.resolve({ strip: "lasers" }), /strip/);
 });
 test("a font name that is not a plain font name is refused", () =>
