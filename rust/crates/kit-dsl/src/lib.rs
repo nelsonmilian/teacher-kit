@@ -8,10 +8,11 @@ pub mod restate;
 pub mod steps;
 
 pub use analyze::{alpha_normalize, ast_equivalent, ensure_nontrivial, validate_static};
-pub use eval::{EvalOutcome, Evaluator, KeptEntry};
+pub use eval::{EvalOutcome, Evaluator, Kept, KeptEntry};
 pub use parser::parse;
 pub use restate::{literal_text, marked_known, same_working, writes_down, written, Working, Written};
-pub use steps::audit_step_equations;
+pub use parser::{pieces, Piece};
+pub use steps::{bare, plain_math, read_poly, segments, solutions, typed_wrong, unaccent, unquoted, UNIT_NAMES};
 
 use kit_math::MathError;
 use thiserror::Error;
@@ -117,27 +118,9 @@ mod tests {
 
     #[test]
     fn step_equation_auditor_catches_wrong_arithmetic() {
-        let mut kept = std::collections::BTreeMap::new();
-        kept.insert(
-            "tb".into(),
-            KeptEntry {
-                value: Value::Rational(Rational::from_i64(40)),
-                formatted: "40".into(),
-                tex: "40".into(),
-                math: false,
-                number: true,
-                expression: true,
-            },
-        );
-        let good = vec![
-            r"Top and bottom: \(2 \times (5 \times 4) = {kept.tb}\text{ sq ft}\).".into(),
-            r"Total: \({kept.tb} + 30 + 24 = {}\) sq ft.".into(),
-        ];
-        assert!(audit_step_equations(&good, "94", &kept, None, None).is_empty());
-
-        let bad = vec![r"Add wrong: \(40 + 30 + 24 = 99\text{ sq ft}\).".into()];
-        let doubts = audit_step_equations(&bad, "94", &kept, None, None);
-        assert_eq!(doubts.len(), 1);
-        assert!(doubts[0].contains("94 != 99"));
+        assert!(typed_wrong(r"Top and bottom: \(2 \times (5 \times 4) = 40\text{ sq ft}\).", None).is_empty());
+        assert!(typed_wrong(r"Total: \(40 + 30 + 24 = 94\) sq ft.", None).is_empty());
+        let doubts = typed_wrong(r"Add wrong: \(40 + 30 + 24 = 99\text{ sq ft}\).", None);
+        assert_eq!(doubts, vec!["40 + 30 + 24 = 99 sq ft, where 40 + 30 + 24 is 94"]);
     }
 }

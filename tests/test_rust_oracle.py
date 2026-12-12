@@ -71,5 +71,5 @@ def test_dsl_pack_and_plan_build_embed_wasm_and_reject_dimensional_mismatch(tmp_
         "qty(l, u) * qty(w, u) * qty(h, u)"
     )
     bad_pack["problem"][0]["answer"] = "30"
-    with pytest.raises(pack_file.PackError, match="incompatible units 'cu ft' and 'sq ft'"):
+    with pytest.raises(pack_file.PackError, match="cu ft and sq ft measure different things"):
         build_page._verify_dsl_pack(bad_pack)

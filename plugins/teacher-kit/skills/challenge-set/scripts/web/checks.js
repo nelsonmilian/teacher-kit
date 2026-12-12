@@ -113,7 +113,11 @@
         try { packed = exp.check_pack_json(inPtr, enc.length); } finally { exp.dealloc(inPtr, enc.length); }
         var outPtr = Number(packed >> 32n), outLen = Number(packed & 0xffffffffn), text;
         try { text = new TextDecoder().decode(new Uint8Array(exp.memory.buffer, outPtr, outLen)); } finally { exp.dealloc(outPtr, outLen); }
-        return { how: "wasm", results: dslReportToResults(JSON.parse(text)) };
+        var results = dslReportToResults(JSON.parse(text));
+        // What the page draws and typesets is checked by the engine that draws it.
+        try { results = root.KitCore.withDrawn(results, root.KitCore.drawnChecks(pack)); }
+        catch (e) { results.push({ id: "pack", ok: false, notes: ["The page could not check its pictures and its LaTeX: " + (e && e.message || e) + "."], doubts: [] }); }
+        return { how: "wasm", results: results };
       }).catch(function () {
         if (Array.isArray(pack.dsl_verified)) {
           return { how: "wasm-build", results: pack.dsl_verified };

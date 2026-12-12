@@ -5,6 +5,7 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
+indexmap = { version = "2", features = ["serde"] }
 kit-math = { path = "../kit-math" }
 num-bigint.workspace = true
 num-integer.workspace = true

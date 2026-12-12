@@ -415,7 +415,7 @@ impl Parser {
         for (n, stmt) in stmts.iter().enumerate() {
             if !matches!(stmt, Stmt::Let { .. }) && n + 1 < stmts.len() && !is_keep(stmt) {
                 return Err(DslError::Parse(format!(
-                    "statement {} works something out and does nothing with it. Only let, keep(...) and the last \
+                    "statement {} works something out and does nothing with it. Only let, keep(...), extra(...) and the last \
                      line may stand alone; to break a long formula over lines, end the line with its operator, as 10 -",
                     n + 1
                 )));
@@ -772,7 +772,8 @@ impl Parser {
 }
 
 fn is_keep(stmt: &Stmt) -> bool {
-    matches!(stmt, Stmt::Expr(Expr::Call { name, .. }) if name == "keep")
+    // extra(given.tax) says a number the problem gives is there to be left out.
+    matches!(stmt, Stmt::Expr(Expr::Call { name, .. }) if name == "keep" || name == "extra")
 }
 
 fn describe(token: &Token) -> String {
@@ -830,4 +831,73 @@ pub fn expr_depth(root: &Expr) -> usize {
         stack.extend(children.into_iter().map(|c| (c, d + 1)));
     }
     deepest
+}
+
+/// One piece of a check's code as the words checks read it: a name, a mark, a number or a string. A check that
+/// does not lex has no pieces.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Piece {
+    Word(String),
+    Mark(&'static str),
+    Number(String),
+    Text(String),
+}
+
+impl Piece {
+    pub fn word(&self) -> Option<&str> {
+        if let Piece::Word(w) = self { Some(w) } else { None }
+    }
+    pub fn mark(&self) -> Option<&'static str> {
+        if let Piece::Mark(m) = self { Some(m) } else { None }
+    }
+    pub fn number(&self) -> Option<&str> {
+        if let Piece::Number(n) = self { Some(n) } else { None }
+    }
+    pub fn text(&self) -> Option<&str> {
+        if let Piece::Text(t) = self { Some(t) } else { None }
+    }
+}
+
+pub fn pieces(src: &str) -> Vec<Piece> {
+    let Ok(tokens) = Lexer::new(src).tokenize() else { return Vec::new() };
+    tokens
+        .into_iter()
+        .filter_map(|t| {
+            Some(match t {
+                Token::Let => Piece::Word("let".into()),
+                Token::If => Piece::Word("if".into()),
+                Token::Else => Piece::Word("else".into()),
+                Token::True => Piece::Word("true".into()),
+                Token::False => Piece::Word("false".into()),
+                Token::Ident(w) => Piece::Word(w),
+                Token::Number(n) => Piece::Number(n),
+                Token::Str(s) => Piece::Text(s),
+                Token::Plus => Piece::Mark("+"),
+                Token::Minus => Piece::Mark("-"),
+                Token::Star => Piece::Mark("*"),
+                Token::Slash => Piece::Mark("/"),
+                Token::Caret => Piece::Mark("^"),
+                Token::Eq => Piece::Mark("="),
+                Token::EqEq => Piece::Mark("=="),
+                Token::Ne => Piece::Mark("!="),
+                Token::Lt => Piece::Mark("<"),
+                Token::Le => Piece::Mark("<="),
+                Token::Gt => Piece::Mark(">"),
+                Token::Ge => Piece::Mark(">="),
+                Token::AndAnd => Piece::Mark("&&"),
+                Token::OrOr => Piece::Mark("||"),
+                Token::Bang => Piece::Mark("!"),
+                Token::LParen => Piece::Mark("("),
+                Token::RParen => Piece::Mark(")"),
+                Token::LBracket => Piece::Mark("["),
+                Token::RBracket => Piece::Mark("]"),
+                Token::LBrace => Piece::Mark("{"),
+                Token::RBrace => Piece::Mark("}"),
+                Token::Comma => Piece::Mark(","),
+                Token::Dot => Piece::Mark("."),
+                Token::Semi => Piece::Mark(";"),
+                Token::Newline | Token::Eof => return None,
+            })
+        })
+        .collect()
 }

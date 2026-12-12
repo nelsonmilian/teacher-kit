@@ -17,7 +17,7 @@ struct EvalResponse {
     value: Option<kit_math::Value>,
     formatted: Option<String>,
     latex: Option<String>,
-    kept: std::collections::BTreeMap<String, kit_dsl::KeptEntry>,
+    kept: kit_dsl::Kept,
     error: Option<String>,
 }
 
@@ -111,6 +111,8 @@ pub unsafe extern "C" fn check_pack_json(ptr: *const u8, len: usize) -> u64 {
         serde_json::from_str::<serde_json::Value>(&s).map_err(|e| format!("JSON error: {e}"))
     }) {
         Ok(mut val) => {
+            // A lesson plan read as a pack carries its words as lines, checked beside its quick check.
+            let lines = val.get("lines").cloned();
             // Strip runtime-only keys attached by build_page.py (e.g. benchmark_links, dsl_verified).
             if let Some(obj) = val.as_object_mut() {
                 for key in [
@@ -134,7 +136,7 @@ pub unsafe extern "C" fn check_pack_json(ptr: *const u8, len: usize) -> u64 {
                 }
             }
             match serde_json::from_value::<kit_schema::Pack>(val) {
-                Ok(pack) => kit_schema::check_pack(&pack),
+                Ok(pack) => kit_schema::check_pack_with(&pack, lines.as_ref()),
                 Err(e) => kit_schema::PackCheckReport {
                     ok: false,
                     schema_errors: vec![format!("Pack JSON schema error: {e}")],

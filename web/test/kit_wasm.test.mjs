@@ -108,8 +108,8 @@ mistake = { en = "Found volume instead of surface area." }
     .replace('unit = { en = "sq ft" }', 'unit = { en = "cu ft" }');
   const badReport = kit.checkPackToml(badToml);
   assert.equal(badReport.ok, false);
-  assert.match(badReport.results[0].errors.join(" "), /incompatible units 'sq ft' and 'cu ft'/);
-  assert.match(badReport.results[1].doubts.join(" "), /62 != 65/);
+  assert.match(badReport.results[0].errors.join(" "), /sq ft and cu ft measure different things/);
+  assert.match(badReport.results[1].doubts.join(" "), /30 \+ 20 \+ 12 = 65, where 30 \+ 20 \+ 12 is 62/);
 });
 
 test("differential oracle: kit_check.wasm agrees with CortexJS Compute Engine across randomized rationals, radicals, and polynomials", async () => {
@@ -213,4 +213,26 @@ test("differential oracle: kit_check.wasm agrees with CortexJS Compute Engine ac
   ]);
   assert.equal(badProof.ok, false);
   assert.match(badProof.errors[0], /line 2/);
+});
+
+test("a checker = \"dsl\" pack's pictures and LaTeX are checked by the engine that draws them", async () => {
+  const K = (await import("node:module")).createRequire(import.meta.url)("../core.js");
+  const pack = {
+    checker: "dsl", langs: ["en"], title: { en: "Tanks \\(\\frac{1}{2\\)" },
+    problem: [{
+      id: "p1", answer: "17", check: "given.a + given.b + given.c", given: { a: 3, b: 4, c: 10 },
+      text: { en: "A triangle has sides 3, 4 and 10. What is its perimeter?" },
+      hints: { en: ["Add \\(3 + 4 + 10\\).", "Add.", "Add all three \\(\\fracc{1}{2}\\)."] },
+      figure: { shape: [[0, 0], [4, 0], [0, 3]], sides: ["3", "4", "10"] },
+    }],
+  };
+  const drawn = K.drawnChecks(pack);
+  const p1 = drawn.find((one) => one.id === "p1");
+  assert.ok(p1.notes.some((n) => /no triangle has those/.test(n)), JSON.stringify(drawn));
+  assert.ok(p1.notes.some((n) => /Hint 3 has LaTeX a page cannot typeset/.test(n)), JSON.stringify(drawn));
+  assert.ok(drawn.some((one) => one.id === "the pack" && one.notes.some((n) => /The title has LaTeX/.test(n))), JSON.stringify(drawn));
+  // Merged into the answers' results, a note fails the problem it is about.
+  const merged = K.withDrawn([{ id: "p1", ok: true, notes: [], doubts: [] }], drawn);
+  assert.equal(merged.find((one) => one.id === "p1").ok, false);
+  assert.ok(merged.some((one) => one.id === "the pack" && !one.ok));
 });

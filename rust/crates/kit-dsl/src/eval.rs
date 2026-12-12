@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, HashMap};
+use std::collections::HashMap;
 
 use kit_math::approx;
 use kit_math::{
@@ -21,6 +21,9 @@ const MAX_STEPS: usize = 50_000;
 /// second, and past it the check stops rather than leave a teacher waiting.
 const MAX_WORK: u64 = 2_000_000_000;
 
+/// What a check kept, by name, in the order it kept them.
+pub type Kept = indexmap::IndexMap<String, KeptEntry>;
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct KeptEntry {
     pub value: Value,
@@ -34,7 +37,7 @@ pub struct KeptEntry {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct EvalOutcome {
     pub value: Value,
-    pub kept: BTreeMap<String, KeptEntry>,
+    pub kept: Kept,
     pub steps_used: usize,
 }
 
@@ -46,7 +49,7 @@ enum EnvVal {
 
 pub struct Evaluator {
     env: HashMap<String, EnvVal>,
-    kept: BTreeMap<String, KeptEntry>,
+    kept: Kept,
     steps: usize,
     work: u64,
 }
@@ -68,7 +71,7 @@ impl Evaluator {
         Self {
             work: 0,
             env,
-            kept: BTreeMap::new(),
+            kept: Kept::new(),
             steps: 0,
         }
     }
@@ -312,7 +315,7 @@ impl Evaluator {
                     ))
                 }
             },
-            "known" => vals[0].clone(),
+            "known" | "extra" => vals[0].clone(),
             "keep" => {
                 let Value::Text(key) = &vals[0] else {
                     return Err(DslError::Runtime(
