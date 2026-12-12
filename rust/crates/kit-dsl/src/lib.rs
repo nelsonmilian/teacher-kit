@@ -8,11 +8,11 @@ pub mod restate;
 pub mod steps;
 
 pub use analyze::{alpha_normalize, ast_equivalent, ensure_nontrivial, validate_static};
-pub use eval::{EvalOutcome, Evaluator, Kept, KeptEntry};
+pub use eval::{Candidate, EvalOutcome, Evaluator, Kept, KeptEntry};
 pub use parser::parse;
 pub use restate::{literal_text, marked_known, same_working, writes_down, written, Working, Written};
 pub use parser::{pieces, Piece};
-pub use steps::{bare, plain_math, read_poly, segments, solutions, typed_wrong, unaccent, unquoted, UNIT_NAMES};
+pub use steps::{bare, plain_math, read_poly, segments, solutions, typed_holding, typed_wrong, unaccent, unquoted, UNIT_NAMES};
 
 use kit_math::MathError;
 use thiserror::Error;
@@ -49,6 +49,26 @@ pub fn run(
     }
     validate_static(&program, &roots)?;
     Evaluator::new(figure, given).eval_program(&program)
+}
+
+/// Run a check that tests the answer it is handed, where answers vary: `answer` is that answer, and fits(value) says
+/// whether a value the check works out is it.
+pub fn run_testing(
+    src: &str,
+    figure: Option<&serde_json::Value>,
+    given: Option<&serde_json::Value>,
+    candidate: eval::Candidate,
+) -> Result<EvalOutcome, DslError> {
+    let program = parse(src)?;
+    let mut roots = vec!["answer"];
+    if figure.is_some() {
+        roots.push("figure");
+    }
+    if given.is_some() {
+        roots.push("given");
+    }
+    validate_static(&program, &roots)?;
+    Evaluator::new(figure, given).with_candidate(candidate).eval_program(&program)
 }
 
 #[cfg(test)]

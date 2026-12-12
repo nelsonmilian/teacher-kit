@@ -434,6 +434,19 @@ pub fn plain_math(side: &str) -> String {
 
 /// Each equation of numbers in a line of words that does not hold, said as "5 + 5 + 5 = 16, where 5 + 5 + 5 is 15".
 /// marks: how the line's language writes numbers, 2,5 for 2.5, where that is not the kit's way.
+/// The equations of numbers a line writes that hold, each as written: what a key's words may say because it is so.
+pub fn typed_holding(text: &str, marks: Option<&NumberMarks>) -> Vec<String> {
+    let mut out = Vec::new();
+    for equation in equations(text, marks) {
+        let values: Vec<Option<Value>> = equation.sides.iter().map(|s| side_value(s.trim(), equation.math)).collect();
+        let Some(Some(first)) = values.first() else { continue };
+        if values.iter().all(|v| v.as_ref().is_some_and(|v| values_equal(v, first).unwrap_or(false))) {
+            out.push(equation.sides.join(" = "));
+        }
+    }
+    out
+}
+
 pub fn typed_wrong(text: &str, marks: Option<&NumberMarks>) -> Vec<String> {
     let mut wrong = Vec::new();
     for equation in equations(text, marks) {

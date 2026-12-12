@@ -1,16 +1,16 @@
 use std::collections::{BTreeMap, HashSet};
 
 use kit_dsl::ast::Program;
-use kit_dsl::{marked_known, parse, run, same_working, writes_down, Kept, Working};
+use kit_dsl::{marked_known, parse, run, run_testing, same_working, writes_down, Candidate, Kept, Working};
 use kit_math::{from_local, Rational, ShowAs, Unit, Value};
 use serde::{Deserialize, Serialize};
 use serde_json::Value as JsonValue;
 
 use crate::stated::{marks_in, reads_off, restated, stated_in, unstated, unstated_doubt, Says};
 use crate::words::{pack_words, problem_words, Seen};
-use crate::types::{AnswerValue, LangListMap, LangMap, Level, Pack, Plan, TrapField, UnitSpec};
+use crate::types::{AnswerValue, LangListMap, LangMap, Level, Pack, Plan, ProblemSpec, TrapField, UnitSpec};
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ItemCheckResult {
     pub id: String,
     pub ok: bool,
@@ -19,6 +19,17 @@ pub struct ItemCheckResult {
     pub traps: Vec<String>,
     pub doubts: Vec<String>,
     pub errors: Vec<String>,
+    /// What check worked out, for the drawing engine to set the key's picture beside.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub worked: Option<Value>,
+    /// The problem a part is of: what the parts keep goes under its id.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub of: Option<String>,
+    /// An open problem, with no answer to work out, and a proof, read line by line.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub open: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub proof: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -131,6 +142,8 @@ struct Ctx<'a> {
     langs: Vec<String>,
     numbers: Option<&'a JsonValue>,
     number_words: Option<&'a JsonValue>,
+    /// A sheet for young children, whose choices are pictures to circle and have no letters.
+    young: bool,
 }
 
 /// One problem, or the worked example, as the checks read it.
@@ -152,6 +165,13 @@ struct Item<'a> {
     /// The problem as the pack writes it, for the checks of its words.
     raw: JsonValue,
     example: bool,
+    /// within: how far from the stated answer an answer may be.
+    within: Option<&'a JsonValue>,
+    /// Answers vary: each check tests the answer it is handed, and refuses each one wrong lists.
+    varies: bool,
+    wrong: Option<&'a JsonValue>,
+    /// One part of a problem in parts.
+    part: bool,
 }
 
 /// A problem as JSON, as the pack writes it: what it leaves out is not there.
@@ -170,23 +190,107 @@ pub fn check_pack(pack: &Pack) -> PackCheckReport {
     check_pack_with(pack, None)
 }
 
-/// A pack's checks, with the lines of a lesson plan it carries (pack.lines, each { where, text, shown }).
+/// A pack's checks, with the lines of a lesson plan it carries (pack.lines, each { where, text, shown }). A pack with
+/// versions is checked in each: the first as it is, and each other one with its results named for it.
 pub fn check_pack_with(pack: &Pack, lines: Option<&JsonValue>) -> PackCheckReport {
+    let count = pack.problem.iter().filter_map(|p| p.version.as_ref().map(Vec::len)).max().unwrap_or(0);
+    if count == 0 {
+        return check_one(pack, lines);
+    }
+    let mut report = match with_version(pack, 0) {
+        Ok(first) => check_one(&first, lines),
+        Err(e) => return PackCheckReport { ok: false, schema_errors: vec![e], results: Vec::new() },
+    };
+    for at in 1..=count {
+        let letter = VERSION_LETTERS.chars().nth(at).unwrap_or('?');
+        let other = match with_version(pack, at) {
+            Ok(other) => check_one(&other, None),
+            Err(e) => {
+                report.schema_errors.push(format!("Version {letter}: {e}"));
+                continue;
+            }
+        };
+        report.schema_errors.extend(other.schema_errors.into_iter().map(|e| format!("Version {letter}: {e}")));
+        let problems: HashSet<&str> = pack.problem.iter().map(|p| p.id.as_str()).collect();
+        for mut result in other.results {
+            // The words outside the problems are the same in every version.
+            let own = result.id.split('.').next().unwrap_or("");
+            if problems.contains(own) || result.id.starts_with("example") {
+                result.id = format!("{} (version {letter})", result.id);
+                report.results.push(result);
+            }
+        }
+    }
+    report.ok = report.schema_errors.is_empty() && report.results.iter().all(|r| r.ok && r.doubts.is_empty());
+    report
+}
+
+const VERSION_LETTERS: &str = "ABCD";
+
+/// The pack as one of its versions, from 0: each problem with versions takes that version's givens, answer, pictures
+/// and choices, and the [[problem.version]] tables are gone from it.
+fn with_version(pack: &Pack, at: usize) -> Result<Pack, String> {
+    let mut out = pack.clone();
+    for problem in &mut out.problem {
+        let Some(versions) = problem.version.take() else { continue };
+        if at == 0 {
+            continue;
+        }
+        let Some(JsonValue::Object(changes)) = versions.get(at - 1) else {
+            return Err(format!("Problem {} has no version {}.", problem.id, VERSION_LETTERS.chars().nth(at).unwrap_or('?')));
+        };
+        let mut raw = serde_json::to_value(&*problem).map_err(|e| e.to_string())?;
+        for (key, value) in changes {
+            if key == "part" {
+                if let (Some(JsonValue::Array(parts)), JsonValue::Array(changed)) = (raw.get_mut("part"), value) {
+                    for (part, change) in parts.iter_mut().zip(changed) {
+                        if let (JsonValue::Object(part), JsonValue::Object(change)) = (part, change) {
+                            for (k, v) in change {
+                                part.insert(k.clone(), v.clone());
+                            }
+                        }
+                    }
+                }
+            } else {
+                raw[key] = value.clone();
+            }
+        }
+        *problem = serde_json::from_value(strip_nulls(raw)).map_err(|e| format!("Problem {}: {e}", problem.id))?;
+    }
+    Ok(out)
+}
+
+fn strip_nulls(v: JsonValue) -> JsonValue {
+    match v {
+        JsonValue::Object(map) => JsonValue::Object(map.into_iter().filter(|(_, v)| !v.is_null()).map(|(k, v)| (k, strip_nulls(v))).collect()),
+        JsonValue::Array(items) => JsonValue::Array(items.into_iter().map(strip_nulls).collect()),
+        other => other,
+    }
+}
+
+fn check_one(pack: &Pack, lines: Option<&JsonValue>) -> PackCheckReport {
     let schema_errors = validate_pack_schema(pack);
     let ctx = Ctx {
         langs: pack.languages(),
         numbers: pack.numbers.as_ref(),
         number_words: pack.number_words.as_ref(),
+        young: pack.is_young(),
     };
     let mut results = Vec::new();
 
     if let Some(ex_field) = &pack.example {
         for (idx, ex) in ex_field.items().into_iter().enumerate() {
             let id = if idx == 0 { "example".to_string() } else { format!("example{}", idx + 1) };
-            if ex.method.is_some() {
-                results.push(refused(&id, "an example worked more than one way (method)"));
-                continue;
-            }
+            // An example worked more than one way has the steps of each method as its steps.
+            let methods: Option<LangListMap> = ex.method.as_ref().filter(|_| ex.steps.is_none()).map(|methods| {
+                let mut steps = LangListMap::new();
+                for method in methods {
+                    for (l, lines) in &method.steps {
+                        steps.entry(l.clone()).or_default().extend(lines.iter().cloned());
+                    }
+                }
+                steps
+            });
             let item = Item {
                 id,
                 check: &ex.check,
@@ -198,80 +302,327 @@ pub fn check_pack_with(pack: &Pack, lines: Option<&JsonValue>) -> PackCheckRepor
                 figure: ex.figure.as_ref(),
                 given: ex.given.as_ref(),
                 text: &ex.text,
-                printed: None,
+                printed: methods.as_ref().or(ex.steps.as_ref()),
                 choices: None,
-                raw: raw_of(ex),
+                raw: {
+                    // Its steps are what each method shows, read as its own steps too.
+                    let mut raw = raw_of(ex);
+                    if let (Some(steps), JsonValue::Object(map)) = (&methods, &mut raw) {
+                        map.insert("steps".into(), serde_json::to_value(steps).unwrap_or(JsonValue::Null));
+                    }
+                    raw
+                },
                 example: true,
+                within: None,
+                varies: false,
+                wrong: None,
+                part: false,
             };
             results.push(check_item(&item, &ctx));
         }
     }
 
     for prob in &pack.problem {
-        // What this path does not check yet is refused, never passed over: a problem it skipped would read as
-        // confirmed on a page that says every answer was worked out.
-        let unchecked = [
-            (prob.open == Some(true), "open problems (open = true)"),
-            (prob.part.is_some(), "problems in parts"),
-            (prob.choices.is_some(), "choices"),
-            (prob.varies == Some(true) || prob.wrong.is_some(), "answers that vary (varies = true)"),
-            (prob.within.is_some(), "answers that are about right (within)"),
-            (prob.key_figure.is_some(), "a picture on the key (key_figure)"),
-            (prob.proof.is_some() || prob.prove.is_some(), "proofs"),
-            (prob.version.is_some(), "versions of a problem"),
-        ];
-        if let Some((_, what)) = unchecked.iter().find(|(on, _)| *on) {
-            results.push(refused(&prob.id, what));
-            continue;
+        let raw = raw_of(prob);
+        match &prob.part {
+            Some(parts) if prob.open != Some(true) && !parts.is_empty() => results.extend(check_parts(prob, &raw, parts, &ctx)),
+            _ => results.push(check_problem(prob, &raw, &ctx, false, &[])),
         }
-        let (Some(check), Some(answer)) = (&prob.check, &prob.answer) else {
-            results.push(failed(
-                &prob.id,
-                if prob.check.is_none() {
-                    "has no check, so its answer is not worked out. Give it a check that works the answer out from the \
-                     problem's numbers."
-                } else {
-                    "has no answer for the check to confirm."
-                },
-            ));
-            continue;
-        };
-        let traps = match &prob.trap {
-            None => Vec::new(),
-            Some(TrapField::Expr(code)) => vec![("trap".to_string(), code.clone())],
-            Some(TrapField::One(t)) => vec![("trap".to_string(), t.gives.clone())],
-            Some(TrapField::Many(list)) => list
-                .iter()
-                .enumerate()
-                .map(|(i, t)| (if list.len() > 1 { format!("trap {}", i + 1) } else { "trap".to_string() }, t.gives.clone()))
-                .collect(),
-        };
-        let item = Item {
-            id: prob.id.clone(),
-            check,
-            cross: prob.cross_check.as_deref(),
-            traps,
-            answer,
-            show_as: prob.show_as,
-            unit: prob.unit.as_ref(),
-            figure: prob.figure.as_ref(),
-            given: prob.given.as_ref(),
-            text: &prob.text,
-            printed: prob.steps.as_ref(),
-            choices: prob.choices.as_ref(),
-            raw: raw_of(prob),
-            example: false,
-        };
-        results.push(check_item(&item, &ctx));
     }
 
     // The words a pack prints outside its problems.
     for (id, doubts) in pack_words(&raw_of(pack), lines, &ctx.langs) {
-        results.push(ItemCheckResult { id, ok: true, computed: None, kept: Kept::new(), traps: Vec::new(), doubts, errors: Vec::new() });
+        results.push(ItemCheckResult { id, ok: true, doubts, ..Default::default() });
     }
 
     let ok = schema_errors.is_empty() && results.iter().all(|r| r.ok && r.doubts.is_empty());
     PackCheckReport { ok, schema_errors, results }
+}
+
+/// One problem, or one part of a problem in parts: a proof, an open problem, or one with an answer to work out.
+/// siblings: what the other parts answer, which an open part's key may cite.
+fn check_problem(prob: &ProblemSpec, raw: &JsonValue, ctx: &Ctx, part: bool, siblings: &[String]) -> ItemCheckResult {
+    if let Some(proof) = &prob.proof {
+        let (mut errors, mut doubts) = crate::proof::proof_check(proof, prob.prove.as_ref());
+        let said = words_alone(raw, ctx, None, part);
+        errors.extend(said.notes);
+        doubts.extend(said.doubts);
+        return ItemCheckResult { id: prob.id.clone(), ok: errors.is_empty(), doubts, errors, proof: true, ..Default::default() };
+    }
+    if prob.open == Some(true) {
+        return check_open(prob, raw, ctx, part, siblings);
+    }
+    let (Some(check), Some(answer)) = (&prob.check, &prob.answer) else {
+        return failed(
+            &prob.id,
+            if prob.check.is_none() {
+                "has no check, so its answer is not worked out. Give it a check that works the answer out from the \
+                 problem's numbers."
+            } else {
+                "has no answer for the check to confirm."
+            },
+        );
+    };
+    let traps = match &prob.trap {
+        None => Vec::new(),
+        Some(TrapField::Expr(code)) => vec![("trap".to_string(), code.clone())],
+        Some(TrapField::One(t)) => vec![("trap".to_string(), t.gives.clone())],
+        Some(TrapField::Many(list)) => list
+            .iter()
+            .enumerate()
+            .map(|(i, t)| (if list.len() > 1 { format!("trap {}", i + 1) } else { "trap".to_string() }, t.gives.clone()))
+            .collect(),
+    };
+    let item = Item {
+        id: prob.id.clone(),
+        check,
+        cross: prob.cross_check.as_deref(),
+        traps,
+        answer,
+        show_as: prob.show_as,
+        unit: prob.unit.as_ref(),
+        figure: prob.figure.as_ref(),
+        given: prob.given.as_ref(),
+        text: &prob.text,
+        printed: prob.steps.as_ref(),
+        choices: prob.choices.as_ref(),
+        raw: raw.clone(),
+        example: false,
+        within: prob.within.as_ref(),
+        varies: prob.varies == Some(true),
+        wrong: prob.wrong.as_ref(),
+        part,
+    };
+    check_item(&item, ctx)
+}
+
+/// The words of a problem with nothing worked out to read them beside: its lines' equations, and where its values
+/// are written.
+fn words_alone(raw: &JsonValue, ctx: &Ctx, kept: Option<&Kept>, part: bool) -> crate::words::Said {
+    let told = stated_in(&Says { text: Vec::new(), steps: Vec::new(), figure: None, given: None, choices: None, numbers: ctx.numbers, number_words: ctx.number_words });
+    problem_words(&Seen {
+        raw,
+        langs: &ctx.langs,
+        numbers: ctx.numbers,
+        number_words: ctx.number_words,
+        worked: None,
+        kept,
+        codes: Vec::new(),
+        told: &told,
+        told_without_figure: &told,
+        example: false,
+        part,
+    })
+}
+
+/// An open problem asks for an explanation or a drawing. It states no answer, so there is nothing to work out. It may
+/// have a check that works out the numbers its key shows and keeps each, for {kept.name} on the key and in what to
+/// look for; and a number its key's words show that nothing states or worked out is for a person to look at.
+fn check_open(prob: &ProblemSpec, raw: &JsonValue, ctx: &Ctx, part: bool, siblings: &[String]) -> ItemCheckResult {
+    let mut errors = Vec::new();
+    let mut kept: Option<Kept> = None;
+    let given = prob.given.as_ref().map(|g| given_in(g, &ctx.langs[0], ctx));
+    if let Some(code) = &prob.check {
+        // What it returns is not used, so it need not end with a value.
+        let ran = run(code, prob.figure.as_ref(), given.as_ref()).or_else(|first| run(&format!("{code}\n0"), prob.figure.as_ref(), given.as_ref()).map_err(|_| first));
+        match ran {
+            Err(e) => errors.push(format!("check could not be used. {}", said_error(&e))),
+            Ok(out) if out.kept.is_empty() => errors.push(
+                "An open problem's check works out the numbers its key shows and keeps each, keep(\"dots\", given.a + given.b), \
+                 for {kept.dots} where the key shows it. This one keeps nothing: what it returns is not used."
+                    .to_string(),
+            ),
+            Ok(out) => kept = Some(out.kept),
+        }
+    }
+    let mut doubts = Vec::new();
+    if errors.is_empty() {
+        let said = words_alone(raw, ctx, kept.as_ref(), part);
+        errors.extend(said.notes);
+        doubts.extend(said.doubts);
+        let lines: Vec<(&str, Vec<&str>)> = prob.text.iter().map(|(l, s)| (l.as_str(), vec![s.as_str()])).collect();
+        let told = stated_in(&Says {
+            text: lines,
+            steps: Vec::new(),
+            figure: prob.figure.as_ref(),
+            given: given.as_ref(),
+            choices: prob.choices.as_ref(),
+            numbers: ctx.numbers,
+            number_words: ctx.number_words,
+        });
+        for doubt in crate::words::open_doubts(raw, kept.as_ref().unwrap_or(&Kept::new()), siblings, &told, ctx.numbers, &ctx.langs) {
+            if !doubts.contains(&doubt) {
+                doubts.push(doubt);
+            }
+        }
+    }
+    ItemCheckResult { id: prob.id.clone(), ok: errors.is_empty(), kept: kept.unwrap_or_default(), doubts, errors, open: true, ..Default::default() }
+}
+
+/// A problem in parts is checked part by part, each with the words, the picture and the given numbers they share.
+/// What the parts share is weighed once, for all of them: a given only part (b) reads is read.
+fn check_parts(prob: &ProblemSpec, raw: &JsonValue, parts: &[JsonValue], ctx: &Ctx) -> Vec<ItemCheckResult> {
+    let answer_of = |part: &JsonValue| -> Option<String> {
+        if part.get("open").and_then(JsonValue::as_bool) == Some(true) {
+            return None;
+        }
+        match part.get("answer")? {
+            JsonValue::String(s) => Some(s.clone()),
+            JsonValue::Number(n) => Some(n.to_string()),
+            JsonValue::Object(by) => by.get(&ctx.langs[0]).or_else(|| by.values().next()).and_then(JsonValue::as_str).map(str::to_string),
+            _ => None,
+        }
+    };
+    let mut results: Vec<ItemCheckResult> = Vec::new();
+    let mut all_kept = Kept::new();
+    for (at, part) in parts.iter().enumerate() {
+        let letter = crate::words::PART_LETTERS.chars().nth(at).unwrap_or('?');
+        let id = format!("{}.{letter}", prob.id);
+        let Some(own) = part.as_object() else {
+            results.push(failed(&id, "is not a table. Each [[problem.part]] is one, with its own text and answer."));
+            continue;
+        };
+        // The words all the parts share and then its own, the one picture and the given numbers, and its own answer
+        // and check.
+        let mut unit = serde_json::Map::new();
+        for key in ["level", "form", "figure", "given"] {
+            if let Some(v) = raw.get(key) {
+                unit.insert(key.into(), v.clone());
+            }
+        }
+        for (k, v) in own {
+            unit.insert(k.clone(), v.clone());
+        }
+        unit.insert("id".into(), JsonValue::String(id.clone()));
+        let mut text = serde_json::Map::new();
+        for (l, words) in &prob.text {
+            let mine = own.get("text").and_then(|t| t.get(l)).and_then(JsonValue::as_str).unwrap_or("");
+            text.insert(l.clone(), JsonValue::String([words.as_str(), mine].iter().filter(|s| !s.is_empty()).copied().collect::<Vec<_>>().join(" ")));
+        }
+        unit.insert("text".into(), JsonValue::Object(text));
+        let unit = JsonValue::Object(unit);
+        let spec: ProblemSpec = match serde_json::from_value(unit.clone()) {
+            Ok(spec) => spec,
+            Err(e) => {
+                results.push(failed(&id, &format!("could not be read: {e}.")));
+                continue;
+            }
+        };
+        let siblings: Vec<String> = parts.iter().enumerate().filter(|(i, _)| *i != at).filter_map(|(_, p)| answer_of(p)).collect();
+        let mut result = check_problem(&spec, &raw_of(&spec), ctx, true, &siblings);
+        result.of = Some(prob.id.clone());
+        for (name, entry) in &result.kept {
+            if let Some(mine) = all_kept.get(name) {
+                if mine.formatted != entry.formatted {
+                    result.errors.push(format!(
+                        "Two parts keep {name}: {} and {}. Give each value a name of its own.",
+                        mine.formatted, entry.formatted
+                    ));
+                    result.ok = false;
+                }
+            }
+            all_kept.insert(name.clone(), entry.clone());
+        }
+        results.push(result);
+    }
+    if results.is_empty() {
+        return results;
+    }
+
+    // What the parts share: where their values are written, the lines of the whole problem, and its ties.
+    let mut shared = raw.clone();
+    if let JsonValue::Object(map) = &mut shared {
+        map.remove("part");
+    }
+    let mut notes = crate::words::place_notes(&shared, Some(&all_kept));
+    let first = ctx.langs.first().cloned().unwrap_or_else(|| "en".into());
+    let lines = crate::words::texts_of(raw, "", &ctx.langs);
+    let kept_of: Vec<Kept> = results.iter().map(|r| r.kept.clone()).collect();
+    let given = raw.get("given").cloned();
+    let typed = crate::words::typed_doubts_by_part(
+        &lines,
+        |line| {
+            let language = line.language.clone().unwrap_or_else(|| first.clone());
+            let (kept, answer) = match line.part {
+                Some(i) => (kept_of.get(i).unwrap_or(&all_kept), parts.get(i).and_then(|p| {
+                    if p.get("open").and_then(JsonValue::as_bool) == Some(true) {
+                        return None;
+                    }
+                    match p.get("answer")? {
+                        JsonValue::String(s) => Some(s.clone()),
+                        JsonValue::Object(by) => by.get(&language).and_then(JsonValue::as_str).map(str::to_string),
+                        _ => None,
+                    }
+                })),
+                None => (&all_kept, None),
+            };
+            crate::words::Fills { given: crate::words::given_for(given.as_ref(), &language), kept, answer }
+        },
+        |language| marks_in(ctx.numbers, language.unwrap_or(&first)),
+    );
+    for (at, doubt) in typed {
+        let owner = at.filter(|i| *i < results.len()).unwrap_or(0);
+        if !results[owner].doubts.contains(&doubt) {
+            results[owner].doubts.push(doubt);
+        }
+    }
+    let mut working: Vec<&str> = Vec::new();
+    let mut answers: Vec<String> = Vec::new();
+    for part in parts {
+        if part.get("open").and_then(JsonValue::as_bool) == Some(true) {
+            continue;
+        }
+        for name in ["check", "cross_check"] {
+            if let Some(code) = part.get(name).and_then(JsonValue::as_str) {
+                working.push(code);
+            }
+        }
+        if let Some(answer) = answer_of(part) {
+            answers.push(answer);
+        }
+    }
+    let mut whole = shared.clone();
+    if let JsonValue::Object(map) = &mut whole {
+        let mut words = serde_json::Map::new();
+        for (l, text) in &prob.text {
+            let mut all = vec![text.clone()];
+            for part in parts {
+                if let Some(mine) = part.get("text").and_then(|t| t.get(l)).and_then(JsonValue::as_str) {
+                    all.push(mine.to_string());
+                }
+            }
+            words.insert(l.clone(), JsonValue::String(all.join(" ")));
+        }
+        map.insert("text".into(), JsonValue::Object(words));
+    }
+    let given_read = prob.given.as_ref().map(|g| given_in(g, &ctx.langs[0], ctx));
+    let whole_text: Vec<(String, String)> = whole
+        .get("text")
+        .and_then(JsonValue::as_object)
+        .map(|m| m.iter().map(|(l, s)| (l.clone(), s.as_str().unwrap_or("").to_string())).collect())
+        .unwrap_or_default();
+    let told_without_figure = stated_in(&Says {
+        text: whole_text.iter().map(|(l, s)| (l.as_str(), vec![s.as_str()])).collect(),
+        steps: Vec::new(),
+        figure: None,
+        given: given_read.as_ref(),
+        choices: None,
+        numbers: ctx.numbers,
+        number_words: ctx.number_words,
+    });
+    let ties = crate::words::shared_ties(&whole, &working, &answers, &told_without_figure, ctx.numbers, ctx.number_words, false);
+    let lead = results.iter().position(|r| !r.kept.is_empty() || r.computed.is_some()).unwrap_or(0);
+    for doubt in ties {
+        if !results[lead].doubts.contains(&doubt) {
+            results[lead].doubts.push(doubt);
+        }
+    }
+    notes.retain(|n| !results[lead].errors.contains(n));
+    if !notes.is_empty() {
+        results[lead].errors.extend(notes);
+        results[lead].ok = false;
+    }
+    results
 }
 
 /// Validate a `plan.toml` schema and check its quick-check item if present.
@@ -290,6 +641,7 @@ pub fn check_plan_toml(toml_src: &str) -> PackCheckReport {
         langs: plan.langs.clone().filter(|l| !l.is_empty()).unwrap_or_else(|| vec!["en".to_string()]),
         numbers: None,
         number_words: None,
+        young: false,
     };
     let mut results = Vec::new();
     if let Some(chk) = &plan.check {
@@ -308,6 +660,10 @@ pub fn check_plan_toml(toml_src: &str) -> PackCheckReport {
             choices: None,
             raw: raw_of(chk),
             example: false,
+            within: None,
+            varies: false,
+            wrong: None,
+            part: false,
         };
         results.push(check_item(&item, &ctx));
     }
@@ -324,21 +680,7 @@ fn failed(id: &str, why: &str) -> ItemCheckResult {
         traps: Vec::new(),
         doubts: Vec::new(),
         errors: vec![format!("{id} {why}")],
-    }
-}
-
-fn refused(id: &str, what: &str) -> ItemCheckResult {
-    ItemCheckResult {
-        id: id.to_string(),
-        ok: false,
-        computed: None,
-        kept: Kept::new(),
-        traps: Vec::new(),
-        doubts: Vec::new(),
-        errors: vec![format!(
-            "checker = \"dsl\" does not check {what} yet, so this problem is not confirmed. Leave checker out, and the \
-             page engine checks the pack."
-        )],
+        ..Default::default()
     }
 }
 
@@ -597,6 +939,233 @@ fn given_in(given: &JsonValue, lang: &str, ctx: &Ctx) -> JsonValue {
     }
 }
 
+
+const CHOICE_LETTERS: &str = "ABCDEFGH";
+
+/// within = "5": the stated answer is about right, and an answer that near to it is taken. One number for every
+/// number of a list, or one for each. What comes back is the least and the greatest answer taken, for each.
+fn accepted_range(item: &Item, answer: &str) -> Result<Option<Vec<(Rational, Rational)>>, String> {
+    let Some(within) = item.within else { return Ok(None) };
+    let how = "within is how far from the stated answer an answer may be, a number above 0: within = \"0.5\", or one for \
+               each number of a list, within = [\"0.5\", \"5\"].";
+    let list: Vec<&JsonValue> = match within {
+        JsonValue::Array(items) => items.iter().collect(),
+        one => vec![one],
+    };
+    let mut near = Vec::new();
+    for one in list {
+        let text = match one {
+            JsonValue::String(s) => s.clone(),
+            JsonValue::Number(n) => n.to_string(),
+            _ => return Err(how.to_string()),
+        };
+        match Rational::parse(text.trim()) {
+            Ok(v) if v > Rational::zero() => near.push(v),
+            _ => return Err(how.to_string()),
+        }
+    }
+    let items: Option<Vec<Rational>> = kit_math::value::answer_items(answer).iter().map(|one| Rational::parse(one).ok()).collect();
+    let Some(items) = items.filter(|i| !i.is_empty()) else {
+        return Err(format!("within goes with an answer that is a number or a list of numbers, and the answer is {}.", answer.trim()));
+    };
+    if near.len() != 1 && near.len() != items.len() {
+        return Err(format!("within has {} numbers and the answer has {}. {how}", near.len(), items.len()));
+    }
+    Ok(Some(
+        items
+            .into_iter()
+            .enumerate()
+            .map(|(i, item)| {
+                let by = near[if near.len() == 1 { 0 } else { i }].clone();
+                (item.clone() - by.clone(), item + by)
+            })
+            .collect(),
+    ))
+}
+
+/// Whether what a check worked out is in the range of answers taken, number by number.
+fn near_enough(range: &[(Rational, Rational)], worked: &Value) -> bool {
+    let items: Vec<&Value> = match worked {
+        Value::List(items) | Value::Tuple(items) => items.iter().collect(),
+        one => vec![one],
+    };
+    items.len() == range.len()
+        && items.iter().zip(range).all(|(item, (low, high))| {
+            let item = match item {
+                Value::Quantity { amount, .. } => Value::Rational(amount.clone()),
+                other => (*other).clone(),
+            };
+            if matches!(item, Value::Text(_) | Value::Bool(_)) {
+                return false;
+            }
+            use std::cmp::Ordering::*;
+            matches!(kit_math::approx::compare(&item, &Value::Rational(low.clone())), Ok(Greater | Equal))
+                && matches!(kit_math::approx::compare(&item, &Value::Rational(high.clone())), Ok(Less | Equal))
+        })
+}
+
+/// A stated answer as a check that tests answers is handed it: a number, a list of numbers, or its text.
+fn candidate(item: &Item, text: &str) -> Candidate {
+    let value = if matches!(item.show_as, Some(ShowAs::Text | ShowAs::Math)) {
+        Value::Text(text.trim().to_string())
+    } else {
+        let items: Option<Vec<Rational>> = kit_math::value::answer_items(text).iter().map(|one| Rational::parse(one).ok()).collect();
+        match items {
+            Some(mut list) if list.len() == 1 => Value::Rational(list.remove(0)),
+            Some(list) if !list.is_empty() => Value::List(list.into_iter().map(Value::Rational).collect()),
+            _ => Value::Text(text.trim().to_string()),
+        }
+    };
+    Candidate { value, text: text.trim().to_string(), show_as: item.show_as }
+}
+
+/// Where answers vary, a check tests the answer it is handed and says whether it is right.
+fn tested(code: &str, item: &Item, handed: Candidate) -> Result<(bool, Kept), String> {
+    match run_testing(code, item.figure, item.given, handed) {
+        Ok(out) => match out.value {
+            Value::Bool(b) => Ok((b, out.kept)),
+            _ => Err("Where answers vary (varies = true) a check tests the answer it is handed and returns true or false: \
+                      answer > 1/3 && answer < 1/2."
+                .to_string()),
+        },
+        Err(e) => Err(said_error(&e)),
+    }
+}
+
+/// Where answers vary: each check takes the answer the pack states as an example, and refuses each one the pack lists
+/// as wrong, so that it is seen to tell them apart. What check keeps comes back.
+fn vary(name: &str, code: &str, item: &Item, answer: &str, errors: &mut Vec<String>) -> Option<Kept> {
+    let looks = kit_dsl::pieces(code).iter().any(|p| matches!(p.word(), Some("answer" | "fits")));
+    if !looks {
+        errors.push(format!(
+            "{name} does not look at the answer. Where answers vary (varies = true), {name} tests the answer it is handed \
+             and returns true or false: answer > 1/3 && answer < 1/2."
+        ));
+        return None;
+    }
+    let wrong: Vec<String> = match item.wrong {
+        Some(JsonValue::Array(items)) => items
+            .iter()
+            .map(|v| match v {
+                JsonValue::String(s) => s.clone(),
+                other => other.to_string(),
+            })
+            .collect(),
+        _ => Vec::new(),
+    };
+    if wrong.is_empty() {
+        errors.push(
+            "Where answers vary (varies = true) the pack lists answers that are wrong, as wrong = [\"1/2\", \"1/4\"], and each \
+             check has to refuse them: that shows it tells a right answer from a wrong one."
+                .to_string(),
+        );
+        return None;
+    }
+    let kept = match tested(code, item, candidate(item, answer)) {
+        Err(e) => {
+            errors.push(format!("{name} could not be used. {e}"));
+            return None;
+        }
+        Ok((false, _)) => {
+            errors.push(format!("The pack states {} as a right answer, and {name} refuses it.", answer.trim()));
+            return None;
+        }
+        Ok((true, kept)) => kept,
+    };
+    for text in &wrong {
+        match tested(code, item, candidate(item, text)) {
+            Err(e) => errors.push(format!("{name} could not be used on {text}, which the pack lists as wrong. {e}")),
+            Ok((true, _)) => errors.push(format!("{name} takes {text}, which the pack lists as wrong. It has to refuse every answer that is not right.")),
+            Ok((false, _)) => {}
+        }
+    }
+    Some(kept)
+}
+
+/// Choices on a sheet with a grid: one choice for each thing the answer states, and no other choice that is right.
+/// What comes back is the letters of the choices the answer is, where nothing is wrong with them.
+fn choice_notes(item: &Item, choices: &[String], answer: &str, worked: &Value, errors: &mut Vec<String>) -> Option<String> {
+    let as_read = |s: &str| kit_math::text::as_read(s);
+    let alike = |choice: &str, one: &str| -> bool {
+        if item.show_as != Some(ShowAs::Text) {
+            if let (Ok(a), Ok(b)) = (Rational::parse(choice.trim()), Rational::parse(one.trim())) {
+                return a == b;
+            }
+        }
+        as_read(choice) == as_read(one)
+    };
+    let text = answer.trim();
+    let items: Vec<String> = if choices.iter().any(|c| alike(c, text)) {
+        vec![text.to_string()]
+    } else {
+        kit_math::value::answer_items(text)
+    };
+    let places = |fits: &dyn Fn(&str) -> bool| -> Vec<usize> { choices.iter().enumerate().filter(|(_, c)| fits(c)).map(|(i, _)| i).collect() };
+    let found: Vec<Vec<usize>> = items
+        .iter()
+        .map(|one| {
+            let written = places(&|c| as_read(c) == as_read(one));
+            if written.is_empty() { places(&|c| alike(c, one)) } else { written }
+        })
+        .collect();
+    let named = |at: usize| format!("{} ({})", CHOICE_LETTERS.chars().nth(at).unwrap_or('?'), choices[at]);
+    let before = errors.len();
+    for (at, places) in found.iter().enumerate() {
+        if places.is_empty() {
+            errors.push(format!(
+                "None of the choices is the answer, {}. One of them is the answer as the pack states it, and the key prints its letter.",
+                items[at]
+            ));
+        } else if places.len() > 1 {
+            errors.push(format!(
+                "Choices {} are both the answer, {}, so a student who circles either is right. Change one of them.",
+                places.iter().map(|p| named(*p)).collect::<Vec<_>>().join(" and "),
+                items[at]
+            ));
+        }
+    }
+    if errors.len() != before {
+        return None;
+    }
+    let right: Vec<usize> = found.iter().map(|f| f[0]).collect();
+    if let Some((i, _)) = right.iter().enumerate().find(|(i, at)| right[..*i].contains(at)) {
+        errors.push(format!("The answer states choice {} twice.", named(right[i])));
+        return None;
+    }
+    let worked_items: Vec<&Value> = match worked {
+        Value::List(items) => items.iter().collect(),
+        one => vec![one],
+    };
+    for (at, choice) in choices.iter().enumerate() {
+        if right.contains(&at) {
+            continue;
+        }
+        if worked_items.iter().any(|one| one.matches_answer(choice, item.show_as, None).unwrap_or(false)) {
+            errors.push(format!(
+                "Choice {} is the answer too, written another way, so a student who circles it is right and the key says otherwise. Change it.",
+                named(at)
+            ));
+        }
+    }
+    (errors.len() == before).then(|| right.iter().map(|at| CHOICE_LETTERS.chars().nth(*at).unwrap_or('?').to_string()).collect::<Vec<_>>().join(", "))
+}
+
+/// The choices as one language gives them: one list for every language, or a list in each.
+fn choices_in(choices: Option<&JsonValue>, lang: &str) -> Vec<String> {
+    let text = |v: &JsonValue| match v {
+        JsonValue::String(s) => s.clone(),
+        other => other.to_string(),
+    };
+    match choices {
+        Some(JsonValue::Array(items)) => items.iter().map(text).collect(),
+        Some(JsonValue::Object(by)) => match by.get(lang).or_else(|| by.values().next()) {
+            Some(JsonValue::Array(items)) => items.iter().map(text).collect(),
+            _ => Vec::new(),
+        },
+        _ => Vec::new(),
+    }
+}
+
 fn check_item(item: &Item, ctx: &Ctx) -> ItemCheckResult {
     let read_given = item.given.map(|g| given_in(g, &ctx.langs[0], ctx));
     let item = &Item { given: read_given.as_ref(), ..item.clone() };
@@ -604,6 +1173,39 @@ fn check_item(item: &Item, ctx: &Ctx) -> ItemCheckResult {
     let mut doubts: Vec<String> = Vec::new();
     let primary = ctx.langs[0].as_str();
     let answer = answer_in(item, primary).unwrap_or_default();
+    // An answer that is about right: the least and the greatest answer taken, for each number it states.
+    let range = match accepted_range(item, &answer) {
+        Ok(range) => range,
+        Err(note) => return ItemCheckResult { id: item.id.clone(), errors: vec![note], ..Default::default() },
+    };
+    let agrees = |name: &str, worked: &Value, errors: &mut Vec<String>| -> bool {
+        match &range {
+            None => compare(name, worked, item, ctx, errors),
+            Some(range) => {
+                let fits = near_enough(range, worked);
+                if !fits {
+                    let ends = range
+                        .iter()
+                        .map(|(low, high)| {
+                            format!(
+                                "{} to {}",
+                                shown_like(&Value::Rational(low.clone()), item.show_as, &answer),
+                                shown_like(&Value::Rational(high.clone()), item.show_as, &answer)
+                            )
+                        })
+                        .collect::<Vec<_>>()
+                        .join(", ");
+                    errors.push(format!(
+                        "The pack states about {}, and takes {ends}, but {name} gives {}. State what {name} works out, rounded as \
+                         the problem asks, or take answers further off with within.",
+                        answer.trim(),
+                        shown_like(worked, item.show_as, &answer).trim_end_matches('.')
+                    ));
+                }
+                fits
+            }
+        }
+    };
 
     let lines: Vec<(&str, Vec<&str>)> = item.text.iter().map(|(l, s)| (l.as_str(), vec![s.as_str()])).collect();
     let printed: Vec<(&str, Vec<&str>)> = item
@@ -662,13 +1264,20 @@ fn check_item(item: &Item, ctx: &Ctx) -> ItemCheckResult {
         }
     }
 
-    let check = run_code("check", item.check, item, false, &told, &mut errors);
+    // Where answers vary, each check tests the answer it is handed: it is run on the stated answer and on each wrong
+    // one, and not compared with anything.
+    let check = if item.varies {
+        let kept = vary("check", item.check, item, &answer, &mut errors);
+        parse(item.check).ok().map(|program| Ran { program, value: None, kept: kept.unwrap_or_default() })
+    } else {
+        run_code("check", item.check, item, false, &told, &mut errors)
+    };
     let mut computed = None;
-    let mut kept = Kept::new();
+    let mut kept = check.as_ref().map(|c| c.kept.clone()).unwrap_or_default();
     if let Some(Ran { value: Some(worked), kept: k, .. }) = &check {
         computed = Some(shown(worked, item.show_as));
         kept = k.clone();
-        if compare("check", worked, item, ctx, &mut errors) {
+        if agrees("check", worked, &mut errors) && range.is_none() {
             if worked.is_math() && item.show_as != Some(ShowAs::Math) {
                 errors.push(format!(
                     "The answer {} is math, with a letter, a root or π in it. Add show_as = \"math\", so the key typesets it.",
@@ -695,9 +1304,15 @@ fn check_item(item: &Item, ctx: &Ctx) -> ItemCheckResult {
                 errors.push("cross_check repeats check. It has to reach the answer a different way.".into());
             }
         }
-        if let Some(cross) = run_code("cross_check", cross_src, item, false, &told, &mut errors) {
+        let cross = if item.varies {
+            let kept = vary("cross_check", cross_src, item, &answer, &mut errors);
+            parse(cross_src).ok().map(|program| Ran { program, value: None, kept: kept.unwrap_or_default() })
+        } else {
+            run_code("cross_check", cross_src, item, false, &told, &mut errors)
+        };
+        if let Some(cross) = cross {
             if let Some(worked) = &cross.value {
-                compare("cross_check", worked, item, ctx, &mut errors);
+                agrees("cross_check", worked, &mut errors);
             }
             // A value both ways of working keep has to come out the same.
             for (key, entry) in &cross.kept {
@@ -723,8 +1338,25 @@ fn check_item(item: &Item, ctx: &Ctx) -> ItemCheckResult {
         programs.push((name.clone(), ran.program));
         let Some(wrong) = ran.value else { continue };
         let unit = unit_in(item, primary);
-        if wrong.matches_answer(&answer, item.show_as, unit).unwrap_or(false) {
-            let the = if name == "trap" { "The trap".to_string() } else { format!("Trap{}", &name[4..]) };
+        let the = if name == "trap" { "The trap".to_string() } else { format!("Trap{}", &name[4..]) };
+        if item.varies {
+            // Whether the key takes it as right is what check says of it.
+            let text = shown_like(&wrong, item.show_as, &answer);
+            let handed = Candidate { value: wrong.clone(), text: text.clone(), show_as: item.show_as };
+            if matches!(tested(item.check, item, handed), Ok((true, _))) {
+                errors.push(format!("{the} gives {text}, and check takes that as a right answer, so this problem cannot show the gap."));
+                continue;
+            }
+        } else if let Some(range) = &range {
+            if near_enough(range, &wrong) {
+                errors.push(format!(
+                    "{the} gives {}, which is as near the stated answer as within allows, so the key would take it. Change \
+                     the numbers so the gap leads further off.",
+                    shown_like(&wrong, item.show_as, &answer)
+                ));
+                continue;
+            }
+        } else if wrong.matches_answer(&answer, item.show_as, unit).unwrap_or(false) {
             errors.push(format!(
                 "{the} gives the right answer, {}, so this problem cannot show the gap. Change the numbers so the gap \
                  leads somewhere else.",
@@ -789,6 +1421,7 @@ fn check_item(item: &Item, ctx: &Ctx) -> ItemCheckResult {
         told: &told,
         told_without_figure: &no_figure,
         example: item.example,
+        part: item.part,
     });
     for note in said.notes {
         if !errors.contains(&note) {
@@ -801,6 +1434,37 @@ fn check_item(item: &Item, ctx: &Ctx) -> ItemCheckResult {
         }
     }
 
+    // Choices on a sheet with a grid: the key prints the letter of the one that is the answer, in each language.
+    if errors.is_empty() && !ctx.young && item.choices.is_some() {
+        if let Some(worked) = worked {
+            let mut chosen: Vec<(String, String)> = Vec::new();
+            for lang in &ctx.langs {
+                let choices = choices_in(item.choices, lang);
+                if choices.is_empty() {
+                    continue;
+                }
+                let stated = answer_in(item, lang).unwrap_or_default();
+                let mut notes = Vec::new();
+                if let Some(letters) = choice_notes(item, &choices, &stated, worked, &mut notes) {
+                    chosen.push((lang.clone(), letters));
+                }
+                for note in notes {
+                    let note = if ctx.langs.len() > 1 && matches!(item.choices, Some(JsonValue::Object(_))) { format!("In {lang}: {note}") } else { note };
+                    if !errors.contains(&note) {
+                        errors.push(note);
+                    }
+                }
+            }
+            // Where the answer is given in each language, the key prints one letter for both.
+            if errors.is_empty() && matches!(item.answer, AnswerValue::PerLang(_)) && chosen.iter().any(|(_, letters)| *letters != chosen[0].1) {
+                errors.push(format!(
+                    "The answer is choice {}. Give the choices in the same order in each language, so one letter is the answer in both.",
+                    chosen.iter().map(|(lang, letters)| format!("{letters} in {lang}")).collect::<Vec<_>>().join(" and ")
+                ));
+            }
+        }
+    }
+
     ItemCheckResult {
         id: item.id.clone(),
         ok: errors.is_empty(),
@@ -809,5 +1473,7 @@ fn check_item(item: &Item, ctx: &Ctx) -> ItemCheckResult {
         traps: trap_outputs,
         doubts,
         errors,
+        worked: worked.cloned(),
+        ..Default::default()
     }
 }

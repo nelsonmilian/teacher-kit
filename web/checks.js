@@ -88,6 +88,8 @@
       var notes = (idx === 0 ? schemaNotes : []).concat(r.errors || []);
       var out = { id: r.id, ok: Boolean(r.ok && notes.length === 0), notes: notes, doubts: r.doubts || [], kept: kept };
       if (Array.isArray(r.traps) && r.traps.length) { out.traps = r.traps; }
+      // What the drawing engine needs to set the key's picture beside, and what the page groups and counts by.
+      ["worked", "of", "open", "proof"].forEach(function (field) { if (r[field] !== undefined) { out[field] = r[field]; } });
       return out;
     });
   }
@@ -115,7 +117,7 @@
         try { text = new TextDecoder().decode(new Uint8Array(exp.memory.buffer, outPtr, outLen)); } finally { exp.dealloc(outPtr, outLen); }
         var results = dslReportToResults(JSON.parse(text));
         // What the page draws and typesets is checked by the engine that draws it.
-        try { results = root.KitCore.withDrawn(results, root.KitCore.drawnChecks(pack)); }
+        try { results = root.KitCore.withDrawn(results, root.KitCore.drawnChecks(pack, results)); }
         catch (e) { results.push({ id: "pack", ok: false, notes: ["The page could not check its pictures and its LaTeX: " + (e && e.message || e) + "."], doubts: [] }); }
         return { how: "wasm", results: results };
       }).catch(function () {

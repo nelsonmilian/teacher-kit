@@ -46,7 +46,7 @@ const kit = vm.runInContext(`KitRun = (function () {
     there: function () { slot.out = interpreted(slot.code, slot.names); },
     both: function (first, second) { return KitCore.bothWays(first, second); },
     check: function (text, run) { return KitCore.checkPack(JSON.parse(text), run); },
-    drawn: function (text, results) { return JSON.stringify(KitCore.withDrawn(JSON.parse(results), KitCore.drawnChecks(JSON.parse(text)))); },
+    drawn: function (text, results) { var done = JSON.parse(results); return JSON.stringify(KitCore.withDrawn(done, KitCore.drawnChecks(JSON.parse(text), done))); },
     // A page for students: its worksheet in each language the page shows, drawn with what the checks kept.
     sheets: function (text, results, layoutFn) {
       var pack = JSON.parse(text), langs = KitPages.languages(pack), kept = KitPages.fromChecks(results).kept, out = {};

@@ -588,6 +588,31 @@ fn expressed(holder: &serde_json::Map<String, JsonValue>, name: &str) -> bool {
 
 /// What a picture shows of numbers: its labels and its values, as text.
 pub fn shown_in(figure: &JsonValue) -> Vec<String> {
+    figure_values(figure, false)
+}
+
+/// The scale a kind of picture runs on, which it draws and does not state: a number line's ends and step, a bar
+/// graph's step and top.
+const SCALES: &[(&str, &[&str])] = &[
+    ("line", &["line", "step", "labels"]),
+    ("bar_graph", &["step", "top", "from"]),
+    ("line_graph", &["step", "top", "from"]),
+    ("line_plot", &["scale", "step"]),
+    ("box_plot", &["scale", "step"]),
+    ("histogram", &["step", "top"]),
+    ("gantt", &["step"]),
+    ("number_chart", &["number_chart", "across"]),
+    ("ruler", &["ruler", "marks"]),
+    ("protractor", &["from"]),
+];
+
+/// Every value a picture holds but for how it is laid out and how its scale runs: what it draws as part of the
+/// problem. A strip's part prints its label, and is as long as its number says.
+pub fn drawn_in(figure: &JsonValue) -> Vec<String> {
+    figure_values(figure, true)
+}
+
+fn figure_values(figure: &JsonValue, drawn: bool) -> Vec<String> {
     fn scalar(v: &JsonValue) -> Option<String> {
         match v {
             JsonValue::String(s) => Some(s.clone()),
@@ -595,17 +620,28 @@ pub fn shown_in(figure: &JsonValue) -> Vec<String> {
             _ => None,
         }
     }
-    fn walk(v: &JsonValue, placed: bool, out: &mut Vec<String>) {
+    fn walk(v: &JsonValue, placed: bool, drawn: bool, out: &mut Vec<String>) {
         match v {
             JsonValue::Null | JsonValue::Bool(_) => {}
-            JsonValue::Array(items) => items.iter().for_each(|i| walk(i, placed, out)),
+            JsonValue::Array(items) => items.iter().for_each(|i| walk(i, placed, drawn, out)),
             JsonValue::Object(map) => {
                 for (name, value) in map {
                     if name == "scene" {
                         match value {
-                            JsonValue::Array(parts) => parts.iter().for_each(|p| walk(p, true, out)),
-                            other => walk(other, true, out),
+                            JsonValue::Array(parts) => parts.iter().for_each(|p| walk(p, true, drawn, out)),
+                            other => walk(other, true, drawn, out),
                         }
+                        continue;
+                    }
+                    if drawn && name == "parts" {
+                        if let JsonValue::Array(parts) = value {
+                            if parts.iter().all(JsonValue::is_array) {
+                                parts.iter().for_each(|p| walk(p.get(1).unwrap_or(&JsonValue::Null), placed, drawn, out));
+                                continue;
+                            }
+                        }
+                    }
+                    if drawn && SCALES.iter().any(|(kind, names)| map.contains_key(*kind) && names.contains(&name.as_str())) {
                         continue;
                     }
                     if name == "geometry" {
@@ -617,7 +653,7 @@ pub fn shown_in(figure: &JsonValue) -> Vec<String> {
                             if let JsonValue::Object(step) = step {
                                 for key in ["label", "text"] {
                                     if let Some(label) = step.get(key) {
-                                        walk(label, placed, out);
+                                        walk(label, placed, drawn, out);
                                     }
                                 }
                             }
@@ -625,7 +661,7 @@ pub fn shown_in(figure: &JsonValue) -> Vec<String> {
                         continue;
                     }
                     if !laid_out(map, name, placed) && !expressed(map, name) {
-                        walk(value, placed, out);
+                        walk(value, placed, drawn, out);
                     }
                 }
             }
@@ -633,7 +669,7 @@ pub fn shown_in(figure: &JsonValue) -> Vec<String> {
         }
     }
     let mut out = Vec::new();
-    walk(figure, false, &mut out);
+    walk(figure, false, drawn, &mut out);
     out
 }
 

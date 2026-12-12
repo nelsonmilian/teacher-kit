@@ -86,6 +86,103 @@ impl Interval {
         Self::new(low, low_closed, high, high_closed).ok()
     }
 
+    /// An interval as a stated answer writes it: an inequality in one letter, x > 3, 3 < x, -2 \le x < 2 or x \geq 3,
+    /// interval notation, (3, \infty) or [-2, 2), or every number, all real numbers. None where it is none of these.
+    pub fn read(stated: &str) -> Option<Self> {
+        let mut s = stated.trim().replace("\\(", "").replace("\\)", "").replace('$', "");
+        for (from, to) in [
+            ("\\geqslant", ">="), ("\\leqslant", "<="), ("\\geq", ">="), ("\\leq", "<="), ("\\ge", ">="), ("\\le", "<="),
+            ("\\gt", ">"), ("\\lt", "<"), ("≥", ">="), ("≤", "<="), ("\\infty", "inf"), ("∞", "inf"), ("−", "-"),
+            ("\\left", ""), ("\\right", ""), ("\\,", ""),
+        ] {
+            s = s.replace(from, to);
+        }
+        let s: String = s.chars().filter(|c| !c.is_whitespace()).collect();
+        let lower = s.to_lowercase();
+        if matches!(lower.as_str(), "allrealnumbers" | "everyrealnumber" | "\\mathbb{r}" | "ℝ" | "(-inf,inf)") {
+            return Self::new(None, false, None, false).ok();
+        }
+        let number = |t: &str| -> Option<Option<Rational>> {
+            match t {
+                "inf" | "+inf" | "-inf" => Some(None),
+                _ => Rational::parse(t).ok().map(Some),
+            }
+        };
+        // Interval notation.
+        if let (Some(open), Some(close)) = (s.chars().next(), s.chars().last()) {
+            if matches!(open, '(' | '[') && matches!(close, ')' | ']') && s.len() > 2 {
+                if let Some((a, b)) = s[1..s.len() - 1].split_once(',') {
+                    if let (Some(low), Some(high)) = (number(a), number(b)) {
+                        if a.starts_with('-') || low.is_some() {
+                            return Self::new(low, open == '[', high, close == ']').ok();
+                        }
+                    }
+                }
+            }
+        }
+        // An inequality: what is between its signs, and the signs.
+        let mut parts: Vec<String> = Vec::new();
+        let mut signs: Vec<&str> = Vec::new();
+        let mut cur = String::new();
+        let chars: Vec<char> = s.chars().collect();
+        let mut i = 0;
+        while i < chars.len() {
+            let two = (chars[i], chars.get(i + 1).copied());
+            let sign = match two {
+                ('<', Some('=')) => Some(("<=", 2)),
+                ('>', Some('=')) => Some((">=", 2)),
+                ('<', _) => Some(("<", 1)),
+                ('>', _) => Some((">", 1)),
+                _ => None,
+            };
+            match sign {
+                Some((op, len)) => {
+                    parts.push(std::mem::take(&mut cur));
+                    signs.push(op);
+                    i += len;
+                }
+                None => {
+                    cur.push(chars[i]);
+                    i += 1;
+                }
+            }
+        }
+        parts.push(cur);
+        let letter = |t: &str| t.chars().count() == 1 && t.chars().all(|c| c.is_ascii_alphabetic());
+        let flip = |op: &str| match op {
+            "<" => ">",
+            ">" => "<",
+            "<=" => ">=",
+            _ => "<=",
+        };
+        // The letter on the left of one sign, against a number.
+        let one = |op: &str, v: &str| -> Option<Self> {
+            let v = Rational::parse(v).ok()?;
+            match op {
+                ">" => Self::new(Some(v), false, None, false).ok(),
+                ">=" => Self::new(Some(v), true, None, false).ok(),
+                "<" => Self::new(None, false, Some(v), false).ok(),
+                _ => Self::new(None, false, Some(v), true).ok(),
+            }
+        };
+        match (parts.as_slice(), signs.as_slice()) {
+            ([l, v], [op]) if letter(l) && !letter(v) => one(op, v),
+            ([v, l], [op]) if letter(l) && !letter(v) => one(flip(op), v),
+            ([a, l, b], [op1, op2]) if letter(l) => {
+                let (a, b) = (Rational::parse(a).ok()?, Rational::parse(b).ok()?);
+                let less = |op: &str| op.starts_with('<');
+                if less(op1) && less(op2) {
+                    Self::new(Some(a), *op1 == "<=", Some(b), *op2 == "<=").ok()
+                } else if !less(op1) && !less(op2) {
+                    Self::new(Some(b), *op2 == ">=", Some(a), *op1 == ">=").ok()
+                } else {
+                    None
+                }
+            }
+            _ => None,
+        }
+    }
+
     pub fn format_latex(&self) -> String {
         let l = if self.low_closed { "[" } else { "(" };
         let r = if self.high_closed { "]" } else { ")" };
@@ -282,5 +379,29 @@ pub fn solve_linear_inequality(a: &Rational, b: &Rational, op: &str) -> Result<I
         ">" => Interval::new(Some(bound), false, None, false),
         ">=" => Interval::new(Some(bound), true, None, false),
         _ => unreachable!(),
+    }
+}
+
+#[cfg(test)]
+mod interval_reading {
+    use super::*;
+
+    fn r(n: i64) -> Option<Rational> {
+        Some(Rational::from_i64(n))
+    }
+
+    #[test]
+    fn an_interval_is_read_as_it_is_stated() {
+        let above = Interval::new(r(3), false, None, false).unwrap();
+        for stated in ["x > 3", "3 < x", "\\(x \\gt 3\\)", "(3, \\infty)", "(3, ∞)"] {
+            assert_eq!(Interval::read(stated), Some(above.clone()), "{stated}");
+        }
+        assert_eq!(Interval::read("x \\geq 3"), Interval::new(r(3), true, None, false).ok());
+        assert_eq!(Interval::read("-2 \\le x < 2"), Interval::new(r(-2), true, r(2), false).ok());
+        assert_eq!(Interval::read("2 > x >= -2"), Interval::new(r(-2), true, r(2), false).ok());
+        assert_eq!(Interval::read("all real numbers"), Interval::new(None, false, None, false).ok());
+        assert_eq!(Interval::read("x > y"), None);
+        assert_eq!(Interval::read("-2 < x > 2"), None);
+        assert!(Value::Interval(above).matches_answer("x > 3", Some(crate::ShowAs::Math), None).unwrap());
     }
 }
