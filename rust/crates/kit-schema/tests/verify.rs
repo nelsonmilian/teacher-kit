@@ -214,6 +214,96 @@ fn a_false_step_is_doubted_in_every_language() {
             "solution": {"en": ["\\(6 \\times 7 = {}\\)"], "es": ["\\(6 \\times 7 = 43\\)", "Hay {} sillas."]}
         }),
     ));
-    assert!(r.doubts.iter().any(|d| d.starts_with("es step 1")), "{:?}", r.doubts);
-    assert!(!r.doubts.iter().any(|d| d.starts_with("en ")), "{:?}", r.doubts);
+    assert_eq!(
+        r.doubts,
+        vec!["The solution, step 1 (es) writes 6 × 7 = 43, where 6 × 7 is 42. Put the line right; where it shows a \
+              mistake on purpose, put the equation in quotation marks, as someone's words."]
+    );
+}
+
+/// The words, read beside the check: each check of web/core.js the DSL path now makes, from the parity probes.
+#[test]
+fn the_words_are_read_beside_the_check() {
+    // A false equation in any line: plain words, a hint, the text itself.
+    doubted(
+        json!({"hints": {"en": ["Count: 6 + 6 + 6 + 6 + 6 + 6 = 37, so keep going.", "Rows times seats.", "Multiply."]}}),
+        "Hint 1 writes 6 + 6 + 6 + 6 + 6 + 6 = 37",
+    );
+    doubted(json!({"work": {"en": "Each row: 6 × 7 = 43."}}), "The work line writes 6 × 7 = 43");
+    // ... and not one in quotation marks, shown on purpose.
+    passes(pack(json!({"hints": {"en": ["A student wrote \"6 × 7 = 43\". What went wrong?", "Rows times seats.", "Multiply."]}})));
+    // The words ask for a product, and the check adds.
+    doubted(json!({"check": "given.rows + given.per_row", "answer": "13"}), "ask for a product");
+    // A number the problem gives that no check reads, and one it leaves out on purpose.
+    doubted(json!({"given": {"rows": 6, "per_row": 7, "stand": 3}}), "The problem gives stand, and no check reads it");
+    passes(pack(json!({"given": {"rows": 6, "per_row": 7, "stand": 3}, "check": "extra(given.stand)\ngiven.rows * given.per_row"})));
+    // A picture with numbers the words do not state, that no check reads.
+    doubted(
+        json!({"figure": {"shape": [[0, 0], [9, 0], [9, 4]], "sides": ["9 m", "4 m", "?"]}}),
+        "The picture shows 9",
+    );
+    // A picture that prints the answer.
+    doubted(json!({"figure": {"tally": 42, "label": "42 chairs"}}), "and that is the answer, so the picture gives it away");
+    // Rounding to another place than the words name.
+    doubted(
+        json!({"text": {"en": "A rope 7.25 m long is cut in 3. How long is each piece, to the nearest tenth?"},
+               "given": {"long": 7.25, "parts": 3}, "check": "round(given.long / given.parts, 2)", "answer": "2.42"}),
+        "Round to the place the problem names: round(value, 1)",
+    );
+    // An equation with two solutions, and an answer that gives one.
+    doubted(
+        json!({"text": {"en": "Solve x^2 = 49."}, "given": {"n": 49}, "check": "root(given.n, 2)", "answer": "7"}),
+        "which has 2 solutions, -7 and 7",
+    );
+    // A verdict a check reaches by trying cases.
+    doubted(
+        json!({"text": {"en": "Is n^2 + n even always, sometimes or never? Try n = 1 to 5."}, "given": {"top": 6},
+               "check": "if sum(range(1, given.top)) > 0 { \"always\" } else { \"never\" }", "answer": "always", "show_as": "text"}),
+        "from cases it works through itself",
+    );
+    // A unit the question asks for, and an area in a unit of length.
+    doubted(
+        json!({"text": {"en": "A rug is 6 ft by 7 ft. What is the area of the rug?"}, "unit": {"en": "ft"}}),
+        "asks for an area, and the unit of the answer is \"ft\"",
+    );
+    // A unit fact the check gets wrong: 10 inches to a foot.
+    doubted(
+        json!({"text": {"en": "A board is 3 feet long. How many inches is that?"}, "given": {"feet": 3},
+               "check": "given.feet * 10", "answer": "30"}),
+        "1 ft is 12 in. check never uses 12: it uses 10",
+    );
+    // A polynomial the check types with a sign the words do not print.
+    doubted(
+        json!({"text": {"en": "Find the value of \\(x^2 - 5x + 6\\) when \\(x = {given.x}\\)."}, "given": {"x": 4},
+               "check": "poly_eval(P(6, 5, 1), given.x)"}),
+        "check builds x^2 + 5x + 6, and the problem prints x^2 - 5x + 6",
+    );
+    // A given of 0 in front of a letter, and a given the problem does not have.
+    fails(
+        json!({"text": {"en": "Simplify \\({given.zero}x + 6 \\times 7\\)."}, "given": {"rows": 6, "per_row": 7, "zero": 0}, "check": "extra(given.zero)\ngiven.rows * given.per_row"}),
+        "{given.zero} is written in front of a letter",
+    );
+    fails(json!({"check": "given.rows * given.seats"}), "check reads given.seats, and the problem's given has no seats");
+}
+
+#[test]
+fn two_languages_state_the_same_numbers() {
+    let two = json!({"langs": ["en", "es"]});
+    let r = result(&pack_with(
+        two,
+        json!({"text": {"en": "A hall has 6 rows of 7 chairs. How many chairs are there?",
+                        "es": "Un salón tiene 6 filas de 4 sillas. ¿Cuántas sillas hay?"}}),
+    ));
+    assert!(r.doubts.iter().any(|d| d.starts_with("The text states")), "{:?}", r.doubts);
+}
+
+#[test]
+fn the_words_outside_the_problems_are_read() {
+    let report = check_pack(&pack_with(json!({"title": {"en": "Rows: 6 × 7 = 48"}}), json!({})));
+    let words = report.results.iter().find(|r| r.id == "the pack").expect("a result for the pack's own words");
+    assert!(words.doubts[0].starts_with("The title writes 6 × 7 = 48, where 6 × 7 is 42"), "{:?}", words.doubts);
+    let lines = json!([{ "where": "Warm-up, line 1", "text": {"en": "Start with 5 × 5 = 30."} }]);
+    let report = kit_schema::check_pack_with(&pack(json!({})), Some(&lines));
+    let planned = report.results.iter().find(|r| r.id == "the lines").expect("a result for the plan's lines");
+    assert!(planned.doubts[0].starts_with("Warm-up, line 1 writes 5 × 5 = 30"), "{:?}", planned.doubts);
 }

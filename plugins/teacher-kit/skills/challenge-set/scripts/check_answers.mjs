@@ -24,10 +24,13 @@ import { loadKitWasm, reportToKitResults } from "./kit_check.mjs";
 const here = dirname(fileURLToPath(import.meta.url));
 const web = existsSync(join(here, "web")) ? join(here, "web") : join(here, "..", "web");
 let wasmKitPromise = null;
+// A pack whose answers the Rust engine checks (checker = "dsl"): what its page draws and typesets is still checked
+// by the engine that draws it, and said beside the answers.
 async function checkWithWasm(text) {
   wasmKitPromise = wasmKitPromise || loadKitWasm();
   const wasm = await wasmKitPromise;
-  return reportToKitResults(wasm.checkPackJson(text));
+  const results = reportToKitResults(wasm.checkPackJson(text));
+  return JSON.parse(kit.drawn(text, JSON.stringify(results)));
 }
 
 // One sandbox holds the engine, the interpreter and every check, with nothing of Node in it. A check is handed its
@@ -43,6 +46,7 @@ const kit = vm.runInContext(`KitRun = (function () {
     there: function () { slot.out = interpreted(slot.code, slot.names); },
     both: function (first, second) { return KitCore.bothWays(first, second); },
     check: function (text, run) { return KitCore.checkPack(JSON.parse(text), run); },
+    drawn: function (text, results) { return JSON.stringify(KitCore.withDrawn(JSON.parse(results), KitCore.drawnChecks(JSON.parse(text)))); },
     // A page for students: its worksheet in each language the page shows, drawn with what the checks kept.
     sheets: function (text, results, layoutFn) {
       var pack = JSON.parse(text), langs = KitPages.languages(pack), kept = KitPages.fromChecks(results).kept, out = {};

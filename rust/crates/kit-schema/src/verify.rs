@@ -1,12 +1,13 @@
 use std::collections::{BTreeMap, HashSet};
 
 use kit_dsl::ast::Program;
-use kit_dsl::{audit_step_equations, marked_known, parse, run, same_working, writes_down, KeptEntry, Working};
+use kit_dsl::{marked_known, parse, run, same_working, writes_down, Kept, Working};
 use kit_math::{from_local, Rational, ShowAs, Unit, Value};
 use serde::{Deserialize, Serialize};
 use serde_json::Value as JsonValue;
 
 use crate::stated::{marks_in, reads_off, restated, stated_in, unstated, unstated_doubt, Says};
+use crate::words::{pack_words, problem_words, Seen};
 use crate::types::{AnswerValue, LangListMap, LangMap, Level, Pack, Plan, TrapField, UnitSpec};
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -14,7 +15,7 @@ pub struct ItemCheckResult {
     pub id: String,
     pub ok: bool,
     pub computed: Option<String>,
-    pub kept: BTreeMap<String, KeptEntry>,
+    pub kept: Kept,
     pub traps: Vec<String>,
     pub doubts: Vec<String>,
     pub errors: Vec<String>,
@@ -147,12 +148,30 @@ struct Item<'a> {
     text: &'a LangMap,
     /// Steps a problem prints on the sheet: they state numbers.
     printed: Option<&'a LangListMap>,
-    /// Every set of worked steps whose equations are audited, in each language.
-    worked_steps: Vec<&'a LangListMap>,
     choices: Option<&'a JsonValue>,
+    /// The problem as the pack writes it, for the checks of its words.
+    raw: JsonValue,
+    example: bool,
+}
+
+/// A problem as JSON, as the pack writes it: what it leaves out is not there.
+fn raw_of(value: &impl Serialize) -> JsonValue {
+    fn strip(v: JsonValue) -> JsonValue {
+        match v {
+            JsonValue::Object(map) => JsonValue::Object(map.into_iter().filter(|(_, v)| !v.is_null()).map(|(k, v)| (k, strip(v))).collect()),
+            JsonValue::Array(items) => JsonValue::Array(items.into_iter().map(strip).collect()),
+            other => other,
+        }
+    }
+    strip(serde_json::to_value(value).unwrap_or(JsonValue::Null))
 }
 
 pub fn check_pack(pack: &Pack) -> PackCheckReport {
+    check_pack_with(pack, None)
+}
+
+/// A pack's checks, with the lines of a lesson plan it carries (pack.lines, each { where, text, shown }).
+pub fn check_pack_with(pack: &Pack, lines: Option<&JsonValue>) -> PackCheckReport {
     let schema_errors = validate_pack_schema(pack);
     let ctx = Ctx {
         langs: pack.languages(),
@@ -180,8 +199,9 @@ pub fn check_pack(pack: &Pack) -> PackCheckReport {
                 given: ex.given.as_ref(),
                 text: &ex.text,
                 printed: None,
-                worked_steps: ex.steps.iter().collect(),
                 choices: None,
+                raw: raw_of(ex),
+                example: true,
             };
             results.push(check_item(&item, &ctx));
         }
@@ -238,10 +258,16 @@ pub fn check_pack(pack: &Pack) -> PackCheckReport {
             given: prob.given.as_ref(),
             text: &prob.text,
             printed: prob.steps.as_ref(),
-            worked_steps: prob.solution.iter().chain(prob.steps.iter()).chain(prob.key_steps.iter()).collect(),
             choices: prob.choices.as_ref(),
+            raw: raw_of(prob),
+            example: false,
         };
         results.push(check_item(&item, &ctx));
+    }
+
+    // The words a pack prints outside its problems.
+    for (id, doubts) in pack_words(&raw_of(pack), lines, &ctx.langs) {
+        results.push(ItemCheckResult { id, ok: true, computed: None, kept: Kept::new(), traps: Vec::new(), doubts, errors: Vec::new() });
     }
 
     let ok = schema_errors.is_empty() && results.iter().all(|r| r.ok && r.doubts.is_empty());
@@ -279,8 +305,9 @@ pub fn check_plan_toml(toml_src: &str) -> PackCheckReport {
             given: chk.given.as_ref(),
             text: &chk.text,
             printed: None,
-            worked_steps: Vec::new(),
             choices: None,
+            raw: raw_of(chk),
+            example: false,
         };
         results.push(check_item(&item, &ctx));
     }
@@ -293,7 +320,7 @@ fn failed(id: &str, why: &str) -> ItemCheckResult {
         id: id.to_string(),
         ok: false,
         computed: None,
-        kept: BTreeMap::new(),
+        kept: Kept::new(),
         traps: Vec::new(),
         doubts: Vec::new(),
         errors: vec![format!("{id} {why}")],
@@ -305,7 +332,7 @@ fn refused(id: &str, what: &str) -> ItemCheckResult {
         id: id.to_string(),
         ok: false,
         computed: None,
-        kept: BTreeMap::new(),
+        kept: Kept::new(),
         traps: Vec::new(),
         doubts: Vec::new(),
         errors: vec![format!(
@@ -331,6 +358,16 @@ fn shown(v: &Value, show_as: Option<ShowAs>) -> String {
 }
 
 /// What the key prints for a stated answer, read as a number.
+/// A value written the way the stated answer is: 8.5 beside a stated 7.6, and not 17/2.
+fn shown_like(v: &Value, show_as: Option<ShowAs>, stated: &str) -> String {
+    if show_as.is_none() && matches!(v, Value::Rational(_)) && stated.trim().contains('.') && Rational::parse(stated.trim()).is_ok() {
+        if let Ok(text) = v.format_as(Some(ShowAs::Decimal)) {
+            return text;
+        }
+    }
+    shown(v, show_as)
+}
+
 fn stated_value(answer: &str) -> Option<Rational> {
     Rational::parse(answer).ok()
 }
@@ -359,10 +396,21 @@ fn not_lowest(answer: &str) -> Option<String> {
 struct Ran {
     program: Program,
     value: Option<Value>,
-    kept: BTreeMap<String, KeptEntry>,
+    kept: Kept,
 }
 
 /// Parse and run one piece of code, noting what keeps it from counting.
+/// What went wrong, as a sentence: without the engine's label for the kind of error.
+fn said_error(e: &impl std::fmt::Display) -> String {
+    let text = e.to_string();
+    for label in ["runtime error: ", "syntax error: ", "static check error: ", "restatement refused: ", "type error: ", "domain error: ", "parse error: "] {
+        if let Some(rest) = text.strip_prefix(label) {
+            return rest.to_string();
+        }
+    }
+    text
+}
+
 fn run_code(
     name: &str,
     code: &str,
@@ -380,10 +428,29 @@ fn run_code(
     let program = match parse(code) {
         Ok(p) => p,
         Err(e) => {
-            errors.push(format!("{name} could not be used. {e}"));
+            errors.push(format!("{name} could not be used. {}", said_error(&e)));
             return None;
         }
     };
+    // A given the problem does not have is named, before the check runs into it.
+    let all = kit_dsl::pieces(code);
+    let mut missing = false;
+    for (i, piece) in all.iter().enumerate() {
+        if piece.word() != Some("given") || (i > 0 && all[i - 1].mark() == Some(".")) || all.get(i + 1).and_then(kit_dsl::Piece::mark) != Some(".") {
+            continue;
+        }
+        let Some(field) = all.get(i + 2).and_then(kit_dsl::Piece::word) else { continue };
+        if item.given.and_then(|g| g.get(field)).is_none() {
+            let note = format!("{name} reads given.{field}, and the problem's given has no {field}.");
+            if !errors.contains(&note) {
+                errors.push(note);
+            }
+            missing = true;
+        }
+    }
+    if missing {
+        return Some(Ran { program, value: None, kept: Kept::new() });
+    }
     match writes_down(&program) {
         Working::Worked => {}
         Working::Unused => {
@@ -418,8 +485,8 @@ fn run_code(
     match run(code, item.figure, item.given) {
         Ok(out) => Some(Ran { program, value: Some(out.value), kept: out.kept }),
         Err(e) => {
-            errors.push(format!("{name} could not be used. {e}"));
-            Some(Ran { program, value: None, kept: BTreeMap::new() })
+            errors.push(format!("{name} could not be used. {}", said_error(&e)));
+            Some(Ran { program, value: None, kept: Kept::new() })
         }
     }
 }
@@ -468,7 +535,7 @@ fn compare(name: &str, worked: &Value, item: &Item, ctx: &Ctx, errors: &mut Vec<
                     _ => format!(
                         "The pack states {}{in_lang} but {name} gives {}.",
                         raw.trim(),
-                        shown(worked, item.show_as).trim_end_matches('.')
+                        shown_like(worked, item.show_as, &local).trim_end_matches('.')
                     ),
                 };
                 if said_once.insert(note.clone()) {
@@ -477,7 +544,20 @@ fn compare(name: &str, worked: &Value, item: &Item, ctx: &Ctx, errors: &mut Vec<
             }
             Err(e) => {
                 all = false;
-                let note = format!("{name} could not be compared with the stated answer {}{in_lang}. {e}", raw.trim());
+                let gives = shown(worked, item.show_as);
+                let note = match (worked, unit) {
+                    (Value::Quantity { unit: from, .. }, Some(to)) if e.to_string().contains("incompatible units") => format!(
+                        "The pack states {} {to}{} but {name} gives {gives}: {} and {to} measure different things.",
+                        raw.trim(),
+                        if ctx.langs.len() > 1 { format!(" (in {lang})") } else { String::new() },
+                        from
+                    ),
+                    _ if e.to_string().contains("parse error") || e.to_string().contains("invalid number") => format!(
+                        "The pack states {}{in_lang}, which the kit cannot read as an answer, and {name} gives {gives}.",
+                        raw.trim()
+                    ),
+                    _ => format!("{name} could not be compared with the stated answer {}{in_lang}. {}", raw.trim(), said_error(&e)),
+                };
                 if said_once.insert(note.clone()) {
                     errors.push(note);
                 }
@@ -584,7 +664,7 @@ fn check_item(item: &Item, ctx: &Ctx) -> ItemCheckResult {
 
     let check = run_code("check", item.check, item, false, &told, &mut errors);
     let mut computed = None;
-    let mut kept = BTreeMap::new();
+    let mut kept = Kept::new();
     if let Some(Ran { value: Some(worked), kept: k, .. }) = &check {
         computed = Some(shown(worked, item.show_as));
         kept = k.clone();
@@ -679,18 +759,45 @@ fn check_item(item: &Item, ctx: &Ctx) -> ItemCheckResult {
         }
     }
 
-    // The equations in the worked steps, in every language, with each language's own answer.
-    for steps in &item.worked_steps {
-        for lang in &ctx.langs {
-            let Some(lines) = steps.get(lang) else { continue };
-            let stated = answer_in(item, lang).unwrap_or_default();
-            let marks = marks_in(ctx.numbers, lang);
-            for doubt in audit_step_equations(lines, &stated, &kept, item.given, marks.as_ref()) {
-                let doubt = if ctx.langs.len() > 1 { format!("{lang} {doubt}") } else { doubt };
-                if !doubts.contains(&doubt) {
-                    doubts.push(doubt);
-                }
-            }
+    // The words, read beside what the check worked out.
+    let no_figure = stated_in(&Says {
+        text: item.text.iter().map(|(l, s)| (l.as_str(), vec![s.as_str()])).collect(),
+        steps: item
+            .printed
+            .map(|m| m.iter().map(|(l, s)| (l.as_str(), s.iter().map(String::as_str).collect())).collect())
+            .unwrap_or_default(),
+        figure: None,
+        given: item.given,
+        choices: item.choices,
+        numbers: ctx.numbers,
+        number_words: ctx.number_words,
+    });
+    let mut codes = vec![("check".to_string(), item.check.to_string())];
+    if let Some(cross) = item.cross {
+        codes.push(("cross_check".into(), cross.to_string()));
+    }
+    codes.extend(item.traps.iter().cloned());
+    let worked = check.as_ref().and_then(|c| c.value.as_ref());
+    let said = problem_words(&Seen {
+        raw: &item.raw,
+        langs: &ctx.langs,
+        numbers: ctx.numbers,
+        number_words: ctx.number_words,
+        worked,
+        kept: check.as_ref().filter(|c| c.value.is_some()).map(|_| &kept),
+        codes,
+        told: &told,
+        told_without_figure: &no_figure,
+        example: item.example,
+    });
+    for note in said.notes {
+        if !errors.contains(&note) {
+            errors.push(note);
+        }
+    }
+    for doubt in said.doubts {
+        if !doubts.contains(&doubt) {
+            doubts.push(doubt);
         }
     }
 

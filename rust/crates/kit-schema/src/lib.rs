@@ -1,6 +1,7 @@
 #![forbid(unsafe_code)]
 
 pub mod stated;
+pub mod words;
 pub mod types;
 pub mod verify;
 
@@ -8,7 +9,7 @@ pub use types::{
     ArtPosition, BookFrame, BookStyle, CheckerKind, Form, Grade, LayoutTable, Level, Orientation,
     Pack, Paper, Plan, PlanCheck, PlanLayout, SheetKind, Strip, WorkSpace,
 };
-pub use verify::{
+pub use verify::{check_pack_with, 
     check_pack, check_pack_toml, check_plan_toml, validate_pack_schema, ItemCheckResult,
     PackCheckReport,
 };

@@ -28,6 +28,8 @@ checksum = "cc4e190f5d26ca7051642629da2c52fc03bde85a03197c99408dcd291734c855"
 dependencies = [
  "equivalent",
  "hashbrown",
+ "serde",
+ "serde_core",
 ]
 
 [[package]]
@@ -50,6 +52,7 @@ dependencies = [
 name = "kit-dsl"
 version = "0.1.0"
 dependencies = [
+ "indexmap",
  "kit-math",
  "num-bigint",
  "num-integer",
@@ -75,8 +78,10 @@ dependencies = [
 name = "kit-schema"
 version = "0.1.0"
 dependencies = [
+ "indexmap",
  "kit-dsl",
  "kit-math",
+ "regex-lite",
  "serde",
  "serde_json",
  "thiserror",
@@ -157,6 +162,12 @@ checksum = "1fbf4db142a473a8d80c26bbf18454ed458bf8d26c8219c331daecfdbd079001"
 dependencies = [
  "proc-macro2",
 ]
+
+[[package]]
+name = "regex-lite"
+version = "0.1.9"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "cab834c73d247e67f4fae452806d17d3c7501756d98c8808d7c9c7aa7d18f973"
 
 [[package]]
 name = "serde"

@@ -12713,6 +12713,70 @@
     return out;
   }
 
+  // What the page draws and typesets, checked by the engine that draws it, for a pack whose answers another engine
+  // checks (checker = "dsl"): LaTeX a page cannot typeset, a picture it cannot draw or that disagrees with itself, a
+  // box plot that is not its data, and a graph the picture draws that is not the one the words print. Each holder
+  // with something to say is one result: { id, notes, doubts }, merged into that engine's result of the same id.
+  function drawnChecks(pack) {
+    pack = plainPack(pack);
+    var out = [], langs = Array.isArray(pack.langs) && pack.langs.length ? pack.langs : ["en"];
+    function put(id, notes, doubts) {
+      if (!notes.length && !doubts.length) { return; }
+      var same = out.filter(function (one) { return one.id === id; })[0];
+      if (!same) { out.push({ id: id, notes: notes.slice(), doubts: doubts.slice() }); return; }
+      notes.forEach(function (n) { if (same.notes.indexOf(n) < 0) { same.notes.push(n); } });
+      doubts.forEach(function (d) { if (same.doubts.indexOf(d) < 0) { same.doubts.push(d); } });
+    }
+    examplesOf(pack).concat(pack.problem || []).forEach(function (problem) {
+      if (!problem || typeof problem !== "object") { return; }
+      var notes = texNotes(textsOf(problem)).map(function (one) { return one.text; }), doubts = [];
+      var held = pictureNotes(problem);
+      held.notes.forEach(function (n) { if (notes.indexOf(n) < 0) { notes.push(n); } });
+      doubts = doubts.concat(held.doubts, boxPlotDoubts(problem));
+      var working = [problem.check, problem.cross_check].filter(Boolean);
+      var printed = printedIn(problem), figure = problem.figure && typeof problem.figure === "object" && has(problem.figure, "plane") ? problem.figure : null;
+      if (figure && printed.graphs.length && !mentions(working, "figure")) {
+        graphsApart(figure, printed.graphs, { given: problem.given }).forEach(function (drawn) {
+          doubts.push("The picture draws y = " + drawn + ", and the problem prints " + plainMath(printed.graphs[0].written) +
+            ". If the picture is that graph, draw the one the words print. If it is another, the check reads it: figure.");
+        });
+      }
+      put(problem.id, notes, doubts);
+    });
+    (Array.isArray(pack.material) ? pack.material : []).forEach(function (material, at) {
+      var unread = [];
+      (material && Array.isArray(material.pieces) ? material.pieces : []).forEach(function (piece) {
+        plotNotes(piece, "A piece").forEach(function (note) { if (unread.indexOf(note) < 0) { unread.push(note); } });
+      });
+      put("material " + (at + 1), unread, []);
+    });
+    var head = {};
+    ["title", "focus", "for_adult"].forEach(function (key) { if (pack[key] !== undefined) { head[key] = pack[key]; } });
+    put("the pack", texNotes(textsOf(head, "", langs)).map(function (one) { return one.text; }), []);
+    (Array.isArray(pack.activity) ? pack.activity : []).forEach(function (activity, at) { put("activity " + (at + 1), texNotes(textsOf(activity || {}, "", langs)).map(function (one) { return one.text; }), []); });
+    (Array.isArray(pack.material) ? pack.material : []).forEach(function (material, at) { put("material " + (at + 1), texNotes(textsOf(material || {}, "", langs)).map(function (one) { return one.text; }), []); });
+    if (Array.isArray(pack.lines)) {
+      var planned = [];
+      pack.lines.forEach(function (one) {
+        if (!one || typeof one !== "object") { return; }
+        textsOf({ text: one.text }, "", langs).forEach(function (line) { line.where = String(one.where || "A line"); planned.push(line); });
+      });
+      put("the lines", texNotes(planned).map(function (one) { return one.text; }), []);
+    }
+    return out;
+  }
+  // A result of another engine, with what the drawing engine says of the same holder added: a note makes it fail.
+  function withDrawn(results, drawn) {
+    drawn.forEach(function (said) {
+      var same = results.filter(function (one) { return one.id === said.id; })[0];
+      if (!same) { results.push({ id: said.id, ok: !said.notes.length, words: true, notes: said.notes, doubts: said.doubts }); return; }
+      same.notes = (same.notes || []).concat(said.notes.filter(function (n) { return (same.notes || []).indexOf(n) < 0; }));
+      same.doubts = (same.doubts || []).concat(said.doubts.filter(function (d) { return (same.doubts || []).indexOf(d) < 0; }));
+      if (said.notes.length) { same.ok = false; }
+    });
+    return results;
+  }
+
   function namesFor(figure, given, record) {
     return {
       F: F, range: range, sum: sum, P: P, root: fnRoot, PI: PI, I: I, Complex: complexOf, log: fnLog, rounded: rounded,
@@ -16999,7 +17063,7 @@
     diagram: { network: networkOf, venn: vennOf, tree: treeOf, factorTree: factorTreeOf, mapping: mappingOf, machine: machineOf,
       circuit: circuitOf, bricks: bricks, algebraTiles: algebraTilesOf, areaModel: areaModelOf, shapeLines: shapeLines, patternMarks: patternMarks },
     plot: { fn: plotOf, LEAD: PLOT_LEAD, notes: plotNotes, closed: plotClosed, sides: plotSides, number: plotNumber, label: plotLabel, angle: plotAngle, unit: plotUnit, signs: plotSigns },
-    typedWrong: typedWrong, texWrong: texWrong, texDefined: texDefined, checkProblem: checkProblem, checkPack: checkPack, range: range, sum: sum, proof: { check: proofCheck, reason: reasonKind, statement: readStatement },
+    typedWrong: typedWrong, texWrong: texWrong, drawnChecks: drawnChecks, withDrawn: withDrawn, texDefined: texDefined, checkProblem: checkProblem, checkPack: checkPack, range: range, sum: sum, proof: { check: proofCheck, reason: reasonKind, statement: readStatement },
     PART_LETTERS: PART_LETTERS, CHOICE_LETTERS: CHOICE_LETTERS, givenIn: givenIn, trapsOf: trapsOf, inLanguage: inLanguage, partOf: partOf, examplesOf: examplesOf,
     itemsStated: itemsStated, acceptedRange: acceptedRange, choicesOf: choicesOf, chosenLetters: chosenLetters, typedFits: typedFits, operationAsked: operationAsked
   };
