@@ -112,6 +112,12 @@ mistake = { en = "Found volume instead of surface area." }
   assert.match(badReport.results[1].doubts.join(" "), /30 \+ 20 \+ 12 = 65, where 30 \+ 20 \+ 12 is 62/);
 });
 
+// Perform the subtraction at the engine's precision before converting the residual to binary64.
+function agreesToTwentyPlaces(ce, expected, got) {
+  const residual = ce.box(["Subtract", expected.N(), got.N()]).N().valueOf();
+  return typeof residual === "number" && Math.abs(residual) < 1e-20;
+}
+
 test("differential oracle: kit_check.wasm agrees with CortexJS Compute Engine across randomized rationals, radicals, and polynomials", async () => {
   const kit = await loadKitWasm();
   const ce = new (await loadAlgebra()).ComputeEngine();
@@ -140,7 +146,7 @@ test("differential oracle: kit_check.wasm agrees with CortexJS Compute Engine ac
     );
   }
 
-  // 2. Randomized radicals & rationalizations vs Compute Engine (numerical 20+ digit agreement)
+  // 2. Randomized radicals & rationalizations vs Compute Engine (absolute residual below 1e-20)
   const rads = [2, 3, 5, 6, 7, 8, 12, 18, 20, 27, 32, 45];
   for (let i = 0; i < 40; i++) {
     const r1 = rads[randInt(0, rads.length - 1)];
@@ -149,10 +155,10 @@ test("differential oracle: kit_check.wasm agrees with CortexJS Compute Engine ac
     const wasmRes = kit.evalDsl(`(${k1} * sqrt(${r1}) + ${k2} * sqrt(${r2})) / (${k1} + sqrt(2))`);
     assert.equal(wasmRes.ok, true, wasmRes.error);
 
-    const expectedN = ce.parse(`\\frac{${k1}\\sqrt{${r1}} + ${k2}\\sqrt{${r2}}}{${k1} + \\sqrt{2}}`).N().valueOf();
-    const gotN = ce.parse(wasmRes.latex).N().valueOf();
+    const expectedN = ce.parse(`\\frac{${k1}\\sqrt{${r1}} + ${k2}\\sqrt{${r2}}}{${k1} + \\sqrt{2}}`);
+    const gotN = ce.parse(wasmRes.latex);
     assert.ok(
-      Math.abs(expectedN - gotN) < 1e-12,
+      agreesToTwentyPlaces(ce, expectedN, gotN),
       `radical mismatch: wasm=${wasmRes.latex} (${gotN}) vs ce (${expectedN})`,
     );
   }
@@ -235,4 +241,12 @@ test("a checker = \"dsl\" pack's pictures and LaTeX are checked by the engine th
   const merged = K.withDrawn([{ id: "p1", ok: true, notes: [], doubts: [] }], drawn);
   assert.equal(merged.find((one) => one.id === "p1").ok, false);
   assert.ok(merged.some((one) => one.id === "the pack" && !one.ok));
+});
+
+test("the radical oracle distinguishes a perturbation below binary64 resolution", async () => {
+  const ce = new (await loadAlgebra()).ComputeEngine();
+  ce.precision = 40;
+  const exact = ce.parse("\\sqrt{3}");
+  assert.ok(agreesToTwentyPlaces(ce, exact, ce.parse("\\sqrt{27}/3")));
+  assert.equal(agreesToTwentyPlaces(ce, exact, ce.parse("\\sqrt{3} + 10^{-18}")), false);
 });

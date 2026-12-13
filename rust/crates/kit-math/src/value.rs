@@ -124,6 +124,40 @@ impl Value {
         }
     }
 
+    /// Convert any quantity (including inside a list, tuple or set) into `expected_unit`,
+    /// returning a plain rational (or collection of rationals) in that unit, or an error
+    /// if `expected_unit` is unknown or measures a different kind of thing.
+    pub fn in_unit(&self, expected_unit: Option<&str>) -> Result<Value, MathError> {
+        match self {
+            Value::Quantity { amount, unit } => {
+                let amount = match expected_unit {
+                    Some(u_str) => {
+                        let (want, scale) = Unit::parse_scaled(u_str).map_err(|_| {
+                            MathError::TypeError(format!(
+                                "the check gives {self}, in units, and the answer's unit {u_str:?} is not a unit the \
+                                 checker knows. Return a plain number, or write the unit the way the checker reads it"
+                            ))
+                        })?;
+                        let factor = unit.conversion_to(&want, "answer")?.checked_div(&scale)?;
+                        amount.clone() * factor
+                    }
+                    None => amount.clone(),
+                };
+                Ok(Value::Rational(amount))
+            }
+            Value::List(items) => Ok(Value::List(
+                items.iter().map(|v| v.in_unit(expected_unit)).collect::<Result<_, _>>()?,
+            )),
+            Value::Tuple(items) => Ok(Value::Tuple(
+                items.iter().map(|v| v.in_unit(expected_unit)).collect::<Result<_, _>>()?,
+            )),
+            Value::Set(items) => Ok(Value::Set(
+                items.iter().map(|v| v.in_unit(expected_unit)).collect::<Result<_, _>>()?,
+            )),
+            other => Ok(other.clone()),
+        }
+    }
+
     /// Compare a computed value against a stated pack answer string (with optional `show_as` and expected unit).
     pub fn matches_answer(
         &self,
@@ -131,20 +165,8 @@ impl Value {
         show_as: Option<ShowAs>,
         expected_unit: Option<&str>,
     ) -> Result<bool, MathError> {
-        if let Value::Quantity { amount, unit } = self {
-            let amount = match expected_unit {
-                Some(u_str) => {
-                    let want = Unit::parse(u_str).map_err(|_| {
-                        MathError::TypeError(format!(
-                            "the check gives {self}, in units, and the answer's unit {u_str:?} is not a unit the \
-                             checker knows. Return a plain number, or write the unit the way the checker reads it"
-                        ))
-                    })?;
-                    amount.clone() * unit.conversion_to(&want, "answer")?
-                }
-                None => amount.clone(),
-            };
-            return Value::Rational(amount).matches_answer(stated, show_as, None);
+        if let Value::Quantity { .. } = self {
+            return self.in_unit(expected_unit)?.matches_answer(stated, show_as, None);
         }
 
         match show_as {
@@ -156,7 +178,9 @@ impl Value {
                 Ok(crate::text::same_text(stated, &worked))
             }
             Some(ShowAs::Set) => match self {
-                Value::Set(items) | Value::List(items) | Value::Tuple(items) => unordered(items, stated),
+                Value::Set(items) | Value::List(items) | Value::Tuple(items) => {
+                    unordered(items, stated, expected_unit)
+                }
                 Value::Rational(r) => Ok(r == &Rational::parse(stated)?),
                 _ => Ok(false),
             },
@@ -217,14 +241,14 @@ impl Value {
                 }
                 Value::Bool(b) => Ok(crate::text::same_text(stated, if *b { "true" } else { "false" })),
                 Value::Text(t) => Ok(crate::text::same_text(stated, t)),
-                Value::Set(items) => unordered(items, stated),
+                Value::Set(items) => unordered(items, stated, expected_unit),
                 Value::List(items) | Value::Tuple(items) => {
                     let parts = answer_items(stated);
                     if parts.len() != items.len() {
                         return Ok(false);
                     }
                     for (item, part) in items.iter().zip(parts) {
-                        if !item.matches_answer(&part, None, None)? {
+                        if !item.matches_answer(&part, None, expected_unit)? {
                             return Ok(false);
                         }
                     }
@@ -453,11 +477,12 @@ pub fn answer_items(stated: &str) -> Vec<String> {
 }
 
 /// Whether the items of a set are the stated ones, in any order, each used once.
-fn unordered(items: &[Value], stated: &str) -> Result<bool, MathError> {
+fn unordered(items: &[Value], stated: &str, expected_unit: Option<&str>) -> Result<bool, MathError> {
     let parts = answer_items(stated);
-    let mut distinct: Vec<&Value> = Vec::new();
+    let mut distinct: Vec<Value> = Vec::new();
     for item in items {
-        if !distinct.iter().any(|d| *d == item) {
+        let item = item.in_unit(expected_unit)?;
+        if !distinct.contains(&item) {
             distinct.push(item);
         }
     }
@@ -479,4 +504,56 @@ fn unordered(items: &[Value], stated: &str) -> Result<bool, MathError> {
         }
     }
     Ok(true)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn qty(n: i64, unit: &str) -> Value {
+        Value::Quantity {
+            amount: Rational::from_i64(n),
+            unit: Unit::parse(unit).unwrap(),
+        }
+    }
+
+    #[test]
+    fn converted_lists_tuples_and_sets_honor_target_unit() {
+        assert!(qty(3, "ft").matches_answer("36", None, Some("in")).unwrap());
+        assert!(!qty(3, "ft").matches_answer("3", None, Some("in")).unwrap());
+
+        let list = Value::List(vec![qty(2, "ft"), qty(3, "ft")]);
+        assert!(list.matches_answer("24, 36", None, Some("in")).unwrap());
+        assert!(!list.matches_answer("2, 3", None, Some("in")).unwrap());
+        assert!(matches!(
+            list.matches_answer("2, 3", None, Some("sq in")),
+            Err(MathError::DimensionMismatch { .. })
+        ));
+
+        let tuple = Value::Tuple(vec![qty(2, "ft"), qty(3, "ft")]);
+        assert!(tuple.matches_answer("24, 36", None, Some("in")).unwrap());
+        assert!(!tuple.matches_answer("2, 3", None, Some("in")).unwrap());
+
+        let set = Value::Set(vec![qty(2, "ft"), qty(3, "ft")]);
+        assert!(set.matches_answer("36, 24", Some(ShowAs::Set), Some("in")).unwrap());
+        assert!(set.matches_answer("36, 24", None, Some("in")).unwrap());
+        assert!(!set.matches_answer("2, 3", Some(ShowAs::Set), Some("in")).unwrap());
+        assert!(matches!(
+            set.matches_answer("2, 3", Some(ShowAs::Set), Some("cu ft")),
+            Err(MathError::DimensionMismatch { .. })
+        ));
+
+        let areas = Value::List(vec![qty(4, "sq ft"), qty(6, "sq ft")]);
+        assert!(matches!(
+            areas.matches_answer("4, 6", None, Some("cu ft")),
+            Err(MathError::DimensionMismatch { .. })
+        ));
+
+        let half_sq_ft = Value::Quantity {
+            amount: Rational::from_ratio(1, 2).unwrap(),
+            unit: Unit::parse("sq ft").unwrap(),
+        };
+        assert!(half_sq_ft.matches_answer("6", None, Some("ft*in")).unwrap());
+        assert!(half_sq_ft.matches_answer("72", None, Some("sq in")).unwrap());
+    }
 }

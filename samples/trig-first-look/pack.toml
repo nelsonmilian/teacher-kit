@@ -42,6 +42,7 @@ form = "direct"
 trap = 'return F(8).div(10);'   # takes the side next to the angle for the opposite
 answer = "3/5"
 show_as = "fraction"
+response = { kind = "fraction", simplified = true }
 check = 'return F(6).div(10);'
 [problem.text]
 en = "In the same triangle, with sides 6, 8 and 10, \\(\\theta\\) is across from the side of length 6. What is \\(\\sin\\theta\\)? Simplify it."
@@ -63,6 +64,7 @@ form = "direct"
 trap = 'return F(6).div(10);'   # takes the side across from the angle for the adjacent
 answer = "4/5"
 show_as = "fraction"
+response = { kind = "fraction", simplified = true }
 check = 'return F(8).div(10);'
 [problem.text]
 en = "In the same triangle, with sides 6, 8 and 10, what is \\(\\cos\\theta\\)? Simplify it."

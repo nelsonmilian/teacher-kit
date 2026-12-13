@@ -171,57 +171,80 @@ impl Unit {
     /// Read a unit as a pack or a check writes it: ft, feet, sq ft, square feet, ft^2, ft², cu in, cubic inches,
     /// mi/hr, miles per hour, mph, $/lb, dollars per pound, m/s^2.
     pub fn parse(raw: &str) -> Result<Self, MathError> {
+        Self::parse_scaled(raw).map(|(unit, _)| unit)
+    }
+
+    /// Read a unit together with the exact scale factor from any mixed compound bases:
+    /// `ft*in` is `(sq ft, 1/12)`, `ft/in` is `(scalar, 12)`, `cu m/L` is `(scalar, 1000)`.
+    pub fn parse_scaled(raw: &str) -> Result<(Self, Rational), MathError> {
         let unknown = || MathError::ParseError(format!("unknown unit: {raw:?}"));
         let s = raw.trim();
         if s.is_empty() {
-            return Ok(Self::scalar());
+            return Ok((Self::scalar(), Rational::one()));
         }
         if let Some((_, as_rate)) = RATES.iter().find(|(w, _)| w.eq_ignore_ascii_case(s)) {
             if as_rate.is_empty() {
                 return Err(unknown());
             }
-            return Self::parse(as_rate);
+            return Self::parse_scaled(as_rate);
         }
         let lowered = s.replace(" per ", "/").replace(" a ", "/");
         let mut sides = lowered.split('/');
         let top = sides.next().unwrap_or("");
-        let mut unit = if top.trim() == "1" { Self::scalar() } else { Self::parse_product(top).ok_or_else(unknown)? };
+        let (mut unit, mut scale) = if top.trim() == "1" {
+            (Self::scalar(), Rational::one())
+        } else {
+            Self::parse_product_scaled(top).ok_or_else(unknown)?
+        };
         for bottom in sides {
-            let below = Self::parse_product(bottom).ok_or_else(unknown)?;
-            unit = unit.combine(&below, -1).0;
+            let (below, below_scale) = Self::parse_product_scaled(bottom).ok_or_else(unknown)?;
+            let (combined, k) = unit.combine(&below, -1);
+            unit = combined;
+            scale = scale.checked_div(&below_scale)? * k;
         }
-        Ok(unit)
+        Ok((unit, scale))
     }
 
-    /// ft, sq ft, square feet, ft^2, ft², cubic inches, ft·lb, ft*lb.
-    fn parse_product(text: &str) -> Option<Self> {
+    /// ft, sq ft, square feet, ft^2, ft², cubic inches, ft·lb, ft*lb, sq ft*in, ft*in^2.
+    fn parse_product_scaled(text: &str) -> Option<(Self, Rational)> {
         let text = text.trim();
         if text.is_empty() {
             return None;
         }
         if let Some(b) = lookup(text) {
-            return Some(Self::from_base(b.symbol, 1));
+            return Some((Self::from_base(b.symbol, 1), Rational::one()));
+        }
+        if text.contains(['·', '*', '⋅']) {
+            let mut acc = Self::scalar();
+            let mut scale = Rational::one();
+            for piece in text.split(['·', '*', '⋅']) {
+                let (part, part_scale) = Self::parse_product_scaled(piece)?;
+                let (combined, k) = acc.combine(&part, 1);
+                acc = combined;
+                scale = scale * part_scale * k;
+            }
+            return Some((acc, scale));
+        }
+        if let Some((_, as_rate)) = RATES.iter().find(|(w, _)| w.eq_ignore_ascii_case(text)) {
+            if as_rate.is_empty() {
+                return None;
+            }
+            return Self::parse_scaled(as_rate).ok();
         }
         for (prefix, power) in [("sq ", 2), ("sq. ", 2), ("square ", 2), ("cu ", 3), ("cu. ", 3), ("cubic ", 3)] {
             if let Some(rest) = text.strip_prefix(prefix).or_else(|| {
                 text.to_lowercase().starts_with(prefix).then(|| &text[prefix.len()..])
             }) {
-                let inner = Self::parse_product(rest)?;
-                return Some(inner.pow(power).ok()?);
+                let (inner, inner_scale) = Self::parse_product_scaled(rest)?;
+                let scale = inner_scale.pow_i32(power).ok()?;
+                return Some((inner.pow(power).ok()?, scale));
             }
         }
         for (suffix, power) in [("²", 2), ("³", 3), ("^2", 2), ("^3", 3), ("^{2}", 2), ("^{3}", 3)] {
             if let Some(rest) = text.strip_suffix(suffix) {
-                return Self::parse_product(rest)?.pow(power).ok();
-            }
-        }
-        for sep in ['·', '*', '⋅'] {
-            if text.contains(sep) {
-                let mut acc = Self::scalar();
-                for piece in text.split(sep) {
-                    acc = acc.combine(&Self::parse_product(piece)?, 1).0;
-                }
-                return Some(acc);
+                let (inner, inner_scale) = Self::parse_product_scaled(rest)?;
+                let scale = inner_scale.pow_i32(power).ok()?;
+                return Some((inner.pow(power).ok()?, scale));
             }
         }
         None
@@ -268,6 +291,24 @@ impl Unit {
             *parts.entry(into).or_insert(0) += p * sign;
         }
         parts.retain(|_, p| *p != 0);
+        // Different bases with the same physical dimension (such as m^3 and L, or acre and sq ft)
+        // cancel completely when their net length power is zero.
+        if parts.keys().any(|sym| base(sym).dim.length != 0) {
+            let net_length: i32 = parts.iter().map(|(sym, p)| base(sym).dim.length * *p).sum();
+            if net_length == 0 {
+                for (sym, p) in &parts {
+                    let b = base(sym);
+                    if b.dim.length != 0 {
+                        let (n, d) = b.factor;
+                        let f = Rational::from_ratio(n, d)
+                            .and_then(|r| r.pow_i32(*p))
+                            .expect("unit factors are positive");
+                        scale = scale * f;
+                    }
+                }
+                parts.retain(|sym, _| base(sym).dim.length == 0);
+            }
+        }
         (Self { parts }, scale)
     }
 
@@ -390,5 +431,66 @@ mod tests {
         assert_eq!(u("sq ft").pow(6).unwrap().to_string(), "ft^12");
         assert!(u("sq ft").pow(64).is_err());
         assert_eq!(u("sq ft").sqrt().unwrap(), u("ft"));
+    }
+
+    #[test]
+    fn normalizes_dimensionless_ratios_across_bases() {
+        let (unit, k) = u("cu m").combine(&u("L"), -1);
+        assert!(unit.is_scalar(), "expected scalar, got {unit}");
+        assert_eq!(k, Rational::from_i64(1000));
+
+        let (unit, k) = u("L").combine(&u("cu m"), -1);
+        assert!(unit.is_scalar(), "expected scalar, got {unit}");
+        assert_eq!(k, Rational::from_ratio(1, 1000).unwrap());
+
+        let (unit, k) = u("acre").combine(&u("sq ft"), -1);
+        assert!(unit.is_scalar(), "expected scalar, got {unit}");
+        assert_eq!(k, Rational::from_i64(43_560));
+
+        let (unit, k) = u("sq ft").combine(&u("acre"), -1);
+        assert!(unit.is_scalar(), "expected scalar, got {unit}");
+        assert_eq!(k, Rational::from_ratio(1, 43_560).unwrap());
+
+        let (unit, k) = u("ha").combine(&u("sq m"), -1);
+        assert!(unit.is_scalar(), "expected scalar, got {unit}");
+        assert_eq!(k, Rational::from_i64(10_000));
+
+        let (unit, k) = u("gal").combine(&u("cu in"), -1);
+        assert!(unit.is_scalar(), "expected scalar, got {unit}");
+        assert_eq!(k, Rational::from_i64(231));
+
+        let (unit, k) = u("cu ft").combine(&u("gal"), -1);
+        assert!(unit.is_scalar(), "expected scalar, got {unit}");
+        assert_eq!(k, Rational::from_ratio(576, 77).unwrap());
+
+        let (unit, k) = u("mL").combine(&u("cu cm"), -1);
+        assert!(unit.is_scalar(), "expected scalar, got {unit}");
+        assert_eq!(k, Rational::one());
+
+        let (unit, k) = u("cu m/min").combine(&u("L/s"), -1);
+        assert!(unit.is_scalar(), "expected scalar, got {unit}");
+        assert_eq!(k, Rational::from_ratio(50, 3).unwrap());
+
+        let (unit, k) = u("gal/min").combine(&u("cu in/s"), -1);
+        assert!(unit.is_scalar(), "expected scalar, got {unit}");
+        assert_eq!(k, Rational::from_ratio(77, 20).unwrap());
+
+        let (unit, k) = u("cu m/hr").combine(&u("L"), -1);
+        assert_eq!(unit.to_string(), "1/hr");
+        assert_eq!(k, Rational::from_i64(1000));
+
+        let (unit, k) = u("mi/hr").combine(&u("ft/s"), -1);
+        assert!(unit.is_scalar(), "expected scalar, got {unit}");
+        assert_eq!(k, Rational::from_ratio(22, 15).unwrap());
+    }
+
+    #[test]
+    fn parses_compound_products_with_prefixes_and_powers() {
+        assert_eq!(u("sq ft*in"), u("cu ft"));
+        assert_eq!(u("ft*in^2"), u("cu ft"));
+        assert_eq!(u("ft*s^2").to_string(), "ft·s^2");
+        assert!(u("cu m/L").is_scalar());
+        assert!(u("acre/sq ft").is_scalar());
+        assert!(u("ft/in").is_scalar());
     }
 }

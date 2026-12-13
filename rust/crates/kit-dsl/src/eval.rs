@@ -403,14 +403,14 @@ impl Evaluator {
                         "unit(amount, unit_name): second arg must be a unit string".into(),
                     ));
                 };
-                let unit = Unit::parse(u)?;
+                let (unit, scale) = Unit::parse_scaled(u)?;
                 // unit(qty(3, "ft"), "in") is 36 in: an amount already in a unit is put into the other one, and refused
                 // where the two do not measure the same thing.
                 let r = match &vals[0] {
                     Value::Quantity { amount, unit: from } => {
                         amount.clone() * from.conversion_to(&unit, &format!("{name}(..., {u:?})"))?
                     }
-                    other => expect_rational(other)?,
+                    other => expect_rational(other)? * scale,
                 };
                 if unit.is_scalar() {
                     Value::Rational(r)
@@ -745,11 +745,11 @@ impl Evaluator {
                 Value::Interval(solve_linear_inequality(&a, &b, op)?)
             }
             "Interval" => {
-                let lo = parse_endpoint(&vals[0])?;
+                let lo = parse_endpoint(&vals[0], true)?;
                 let Value::Bool(lo_closed) = vals[1] else {
                     return Err(DslError::Runtime("Interval low_closed must be bool".into()));
                 };
-                let hi = parse_endpoint(&vals[2])?;
+                let hi = parse_endpoint(&vals[2], false)?;
                 let Value::Bool(hi_closed) = vals[3] else {
                     return Err(DslError::Runtime("Interval high_closed must be bool".into()));
                 };
@@ -988,12 +988,11 @@ fn as_radical(v: &Value) -> Result<RadicalSum, DslError> {
     }
 }
 
-fn parse_endpoint(v: &Value) -> Result<Option<Rational>, DslError> {
+fn parse_endpoint(v: &Value, low: bool) -> Result<Option<Rational>, DslError> {
     match v {
         Value::Rational(r) => Ok(Some(r.clone())),
-        Value::Text(s) if s == "inf" || s == "+inf" || s == "-inf" || s == "∞" || s == "-∞" => {
-            Ok(None)
-        }
+        Value::Text(s) if low && matches!(s.as_str(), "-inf" | "-∞" | "−∞") => Ok(None),
+        Value::Text(s) if !low && matches!(s.as_str(), "inf" | "+inf" | "∞" | "+∞") => Ok(None),
         other => Err(DslError::Runtime(format!(
             "Interval endpoint must be number or \"-inf\"/\"inf\", got {}",
             other.type_name()
@@ -1425,7 +1424,7 @@ fn fractional_power(base: Value, exp: &Rational) -> Result<Value, DslError> {
         .ok()
         .filter(|p| p.unsigned_abs() <= 10_000)
         .ok_or_else(|| DslError::Runtime("exponent out of range".into()))?;
-    if b.is_negative() {
+    if b.is_negative() && q % 2 == 0 {
         return Err(DslError::Runtime(format!("{b} to the power {exp} is not a real number")));
     }
     if let Ok(root) = exact_root(&b, q) {
@@ -1540,4 +1539,121 @@ pub fn values_equal(a: &Value, b: &Value) -> Result<bool, DslError> {
             )))
         }
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::run;
+    use kit_math::{Rational, Unit, Value};
+
+    fn eval(src: &str) -> Value {
+        run(src, None, None).unwrap().value
+    }
+
+    #[test]
+    fn normalizes_dimensionless_unit_ratios_to_exact_rationals() {
+        assert_eq!(eval(r#"qty(2, "cu m") / qty(1, "L")"#), Value::Rational(Rational::from_i64(2000)));
+        assert_eq!(eval(r#"qty(1, "L") / qty(2, "cu m")"#), Value::Rational(Rational::from_ratio(1, 2000).unwrap()));
+        assert_eq!(eval(r#"qty(1, "acre") / qty(1, "sq ft")"#), Value::Rational(Rational::from_i64(43_560)));
+        assert_eq!(eval(r#"qty(1, "sq ft") / qty(1, "acre")"#), Value::Rational(Rational::from_ratio(1, 43_560).unwrap()));
+        assert_eq!(eval(r#"qty(1, "ha") / qty(1, "sq m")"#), Value::Rational(Rational::from_i64(10_000)));
+        assert_eq!(eval(r#"qty(1, "gal") / qty(1, "cu in")"#), Value::Rational(Rational::from_i64(231)));
+        assert_eq!(eval(r#"qty(5, "mL") / qty(5, "cu cm")"#), Value::Rational(Rational::one()));
+        assert_eq!(eval(r#"qty(2, "cu m/L")"#), Value::Rational(Rational::from_i64(2000)));
+        assert_eq!(eval(r#"qty(1, "acre/sq ft")"#), Value::Rational(Rational::from_i64(43_560)));
+    }
+
+    #[test]
+    fn preserves_exact_mixed_compound_unit_scale() {
+        assert_eq!(
+            eval(r#"qty(6, "ft*in")"#),
+            Value::Quantity {
+                amount: Rational::from_ratio(1, 2).unwrap(),
+                unit: Unit::parse("sq ft").unwrap(),
+            }
+        );
+        assert_eq!(eval(r#"qty(6, "ft*in") == qty(72, "sq in")"#), Value::Bool(true));
+        assert_eq!(eval(r#"qty(6, "in*ft") == qty(6, "ft*in")"#), Value::Bool(true));
+        assert_eq!(
+            eval(r#"unit(qty(6, "ft*in"), "sq in")"#),
+            Value::Quantity {
+                amount: Rational::from_i64(72),
+                unit: Unit::parse("sq in").unwrap(),
+            }
+        );
+        assert_eq!(eval(r#"qty(1, "ft/in")"#), Value::Rational(Rational::from_i64(12)));
+        assert_eq!(eval(r#"qty(2, "ft/in")"#), Value::Rational(Rational::from_i64(24)));
+        assert_eq!(eval(r#"qty(1, "in/ft")"#), Value::Rational(Rational::from_ratio(1, 12).unwrap()));
+        assert_eq!(
+            eval(r#"qty(12, "sq ft*in")"#),
+            Value::Quantity {
+                amount: Rational::one(),
+                unit: Unit::parse("cu ft").unwrap(),
+            }
+        );
+        assert_eq!(
+            eval(r#"qty(144, "ft*in^2")"#),
+            Value::Quantity {
+                amount: Rational::one(),
+                unit: Unit::parse("cu ft").unwrap(),
+            }
+        );
+        assert_eq!(eval(r#"qty(1, "ft*in") / qty(1, "sq in")"#), Value::Rational(Rational::from_i64(12)));
+    }
+
+    #[test]
+    fn handles_exact_rates_and_mixed_rate_ratios() {
+        assert_eq!(eval(r#"qty(60, "mi/hr") / qty(88, "ft/s")"#), Value::Rational(Rational::one()));
+        assert_eq!(eval(r#"qty(60, "mph") / qty(88, "fps")"#), Value::Rational(Rational::one()));
+        assert_eq!(
+            eval(r#"unit(qty(60, "mi/hr"), "ft/s")"#),
+            Value::Quantity {
+                amount: Rational::from_i64(88),
+                unit: Unit::parse("ft/s").unwrap(),
+            }
+        );
+        assert_eq!(
+            eval(r#"qty(60, "mi/hr") * qty(30, "min")"#),
+            Value::Quantity {
+                amount: Rational::from_i64(30),
+                unit: Unit::parse("mi").unwrap(),
+            }
+        );
+        assert_eq!(
+            eval(r#"qty(2, "cu m/min") / qty(1, "L/s")"#),
+            Value::Rational(Rational::from_ratio(100, 3).unwrap())
+        );
+        assert_eq!(
+            eval(r#"unit(qty(2, "cu m/min"), "L/s")"#),
+            Value::Quantity {
+                amount: Rational::from_ratio(100, 3).unwrap(),
+                unit: Unit::parse("L/s").unwrap(),
+            }
+        );
+        assert_eq!(
+            eval(r#"qty(2, "cu m/hr") / qty(1, "L")"#),
+            Value::Quantity {
+                amount: Rational::from_i64(2000),
+                unit: Unit::parse("1/hr").unwrap(),
+            }
+        );
+        assert_eq!(
+            eval(r#"qty(1, "gal/min") / qty(1, "cu in/s")"#),
+            Value::Rational(Rational::from_ratio(77, 20).unwrap())
+        );
+        assert_eq!(
+            eval(r#"unit(qty(12, "ft*in/s"), "sq ft/s")"#),
+            Value::Quantity {
+                amount: Rational::one(),
+                unit: Unit::parse("sq ft/s").unwrap(),
+            }
+        );
+        assert_eq!(
+            eval(r#"unit(qty(1, "ft/min/s"), "ft/s^2")"#),
+            Value::Quantity {
+                amount: Rational::from_ratio(1, 60).unwrap(),
+                unit: Unit::parse("ft/s^2").unwrap(),
+            }
+        );
+    }
 }

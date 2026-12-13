@@ -381,3 +381,267 @@ fn the_unit_of_the_answer_is_the_one_asked_for_and_worked_into() {
         "gives its amounts in ft, and the answer is in in. check never turns one into the other: 1 ft is 12 in",
     );
 }
+
+fn board_problem(extra: Value) -> Value {
+    let mut p = json!({
+        "text": {"en": "A board is 3 ft long. How long is it in inches?"},
+        "answer": "36",
+        "unit": {"en": "in"},
+        "check": "qty(given.ft, \"ft\")",
+        "given": {"ft": 3}
+    });
+    for (k, v) in extra.as_object().unwrap() {
+        if v.is_null() {
+            p.as_object_mut().unwrap().remove(k);
+        } else {
+            p[k] = v.clone();
+        }
+    }
+    p
+}
+
+fn box_volume_problem(extra: Value) -> Value {
+    let mut p = json!({
+        "text": {"en": "A box is 4 ft by 3 ft by 2 ft. What is its volume in cubic feet?"},
+        "answer": "24",
+        "unit": {"en": "cu ft"},
+        "within": "1",
+        "check": "qty(given.l, \"ft\") * qty(given.w, \"ft\") * qty(given.h, \"ft\")",
+        "given": {"l": 4, "w": 3, "h": 2}
+    });
+    for (k, v) in extra.as_object().unwrap() {
+        if v.is_null() {
+            p.as_object_mut().unwrap().remove(k);
+        } else {
+            p[k] = v.clone();
+        }
+    }
+    p
+}
+
+fn boards_list_problem(extra: Value) -> Value {
+    let mut p = json!({
+        "text": {"en": "Two boards are 2 ft and 3 ft long. How long is each board in inches?"},
+        "answer": "24, 36",
+        "unit": {"en": "in"},
+        "check": "[qty(given.a, \"ft\"), qty(given.b, \"ft\")]",
+        "given": {"a": 2, "b": 3}
+    });
+    for (k, v) in extra.as_object().unwrap() {
+        if v.is_null() {
+            p.as_object_mut().unwrap().remove(k);
+        } else {
+            p[k] = v.clone();
+        }
+    }
+    p
+}
+
+#[test]
+fn within_honors_target_unit_for_check_and_cross_check() {
+    // Exact 3 ft in inches = 36 stays valid.
+    passes(pack(board_problem(json!({}))));
+
+    // With tolerance, 3 ft confirms 36 in (and a cross_check in yd confirms 36 in).
+    passes(pack(board_problem(json!({
+        "within": "1",
+        "cross_check": "unit(qty(given.ft, \"ft\"), \"yd\")"
+    }))));
+    passes(pack(board_problem(json!({"answer": "36.5", "within": "1"}))));
+
+    // With tolerance, 3 ft must NOT confirm 3 in.
+    fails(board_problem(json!({"answer": "3", "within": "1"})), "36");
+
+    // With tolerance, a cross_check in the wrong unit (36 ft = 432 in) must NOT confirm 36 in.
+    fails(
+        board_problem(json!({
+            "within": "1",
+            "cross_check": "qty(given.ft * known(12), \"ft\")"
+        })),
+        "432",
+    );
+
+    // Area vs volume is incompatible even with tolerance (for both check and cross_check).
+    passes(pack(box_volume_problem(json!({}))));
+    fails(
+        box_volume_problem(json!({"check": "qty(given.l, \"ft\") * qty(given.w * given.h, \"ft\")"})),
+        "measure different things",
+    );
+    fails(
+        box_volume_problem(json!({"cross_check": "qty(given.l, \"ft\") * qty(given.w * given.h, \"ft\")"})),
+        "measure different things",
+    );
+}
+
+#[test]
+fn choices_honor_target_unit_exact_and_within() {
+    // Exact: allow valid 36, 3, 42; reject duplicate 36 and 36.0.
+    passes(pack(board_problem(json!({"choices": ["36", "3", "42"]}))));
+    fails(
+        board_problem(json!({"choices": ["36", "36.0", "42"]})),
+        "Choice B (36.0) is the answer too",
+    );
+
+    // With within: allow valid 36, 3, 42; reject duplicate 36 and 36.0.
+    passes(pack(board_problem(json!({"within": "1", "choices": ["36", "3", "42"]}))));
+    fails(
+        board_problem(json!({"within": "1", "choices": ["36", "36.0", "42"]})),
+        "Choice B (36.0) is the answer too",
+    );
+
+    // With within and a rounded stated answer: allow unconverted distractor 3, reject duplicate 36 or 36.50.
+    passes(pack(board_problem(json!({"answer": "36.5", "within": "1", "choices": ["36.5", "3", "42"]}))));
+    fails(
+        board_problem(json!({"answer": "36.5", "within": "1", "choices": ["36.5", "36", "42"]})),
+        "Choice B (36) is the answer too",
+    );
+    fails(
+        board_problem(json!({"answer": "36.5", "within": "1", "choices": ["36.5", "36.50", "42"]})),
+        "Choice B (36.50) is the answer too",
+    );
+}
+
+#[test]
+fn traps_honor_target_unit_and_reject_correct_answer_in_other_units() {
+    // Exact: a trap giving the right answer in different units (1 yd = 36 in) is rejected.
+    fails(
+        board_problem(json!({"trap": "unit(qty(given.ft, \"ft\"), \"yd\")"})),
+        "gives the right answer",
+    );
+    // Exact without explicit answer unit: check gives 3 ft, trap gives 36 in (same quantity) -> rejected.
+    fails(
+        json!({
+            "text": {"en": "A board is 3 ft long. How long is it?"},
+            "answer": "3",
+            "check": "qty(given.ft, \"ft\")",
+            "trap": "unit(qty(given.ft, \"ft\"), \"in\")",
+            "given": {"ft": 3}
+        }),
+        "gives the right answer",
+    );
+
+    // With within: traps giving 3 ft or 1 yd match 36 in and must be rejected (whether check is qty or scalar).
+    fails(
+        board_problem(json!({"within": "1", "trap": "qty(given.ft, \"ft\")"})),
+        "within allows",
+    );
+    fails(
+        board_problem(json!({"within": "1", "trap": "unit(qty(given.ft, \"ft\"), \"yd\")"})),
+        "within allows",
+    );
+    fails(
+        board_problem(json!({
+            "within": "1",
+            "check": "given.ft * known(12)",
+            "trap": "qty(given.ft, \"ft\")"
+        })),
+        "within allows",
+    );
+
+    // With within: genuinely wrong traps (3 in, 36 ft = 432 in, or area 24 sq ft vs volume 24 cu ft) are allowed.
+    passes(pack(board_problem(json!({"within": "1", "trap": "qty(given.ft, \"in\")"}))));
+    passes(pack(board_problem(json!({"within": "1", "trap": "qty(given.ft * known(12), \"ft\")"}))));
+    passes(pack(box_volume_problem(json!({"trap": "qty(given.l, \"ft\") * qty(given.w * given.h, \"ft\")"}))));
+}
+
+#[test]
+fn converted_lists_honor_target_unit_exact_within_traps_and_choices() {
+    // Exact converted lists: [2 ft, 3 ft] confirms "24, 36" in inches, not "2, 3".
+    passes(pack(boards_list_problem(json!({}))));
+    fails(boards_list_problem(json!({"answer": "2, 3"})), "24");
+
+    // Exact area-vs-volume list mismatch is rejected.
+    let area_as_vol = json!({
+        "text": {"en": "Two boxes have volumes 2 cu ft and 3 cu ft. What are their volumes in cubic feet?"},
+        "answer": "2, 3",
+        "unit": {"en": "cu ft"},
+        "check": "[qty(given.a, \"sq ft\"), qty(given.b, \"sq ft\")]",
+        "given": {"a": 2, "b": 3}
+    });
+    fails(area_as_vol.clone(), "measure different things");
+
+    // With within: converted list check and cross_check pass; unconverted and incompatible fail.
+    passes(pack(boards_list_problem(json!({
+        "within": "1",
+        "cross_check": "[unit(qty(given.a, \"ft\"), \"yd\"), unit(qty(given.b, \"ft\"), \"yd\")]"
+    }))));
+    passes(pack(boards_list_problem(json!({"within": ["1", "2"]}))));
+    fails(boards_list_problem(json!({"answer": "2, 3", "within": "1"})), "24");
+    let mut area_as_vol_within = area_as_vol;
+    area_as_vol_within["within"] = json!("1");
+    fails(area_as_vol_within, "measure different things");
+
+    // Converted list traps in different units are rejected (exact and within); unconverted trap is allowed.
+    fails(
+        boards_list_problem(json!({
+            "trap": "[unit(qty(given.a, \"ft\"), \"yd\"), unit(qty(given.b, \"ft\"), \"yd\")]"
+        })),
+        "gives the right answer",
+    );
+    fails(
+        boards_list_problem(json!({
+            "within": "1",
+            "trap": "[unit(qty(given.a, \"ft\"), \"yd\"), unit(qty(given.b, \"ft\"), \"yd\")]"
+        })),
+        "within allows",
+    );
+    passes(pack(boards_list_problem(json!({
+        "within": "1",
+        "trap": "[qty(given.a, \"in\"), qty(given.b, \"in\")]"
+    }))));
+
+    // Converted list choices honor target unit (exact and within).
+    passes(pack(boards_list_problem(json!({"choices": ["24", "36", "2", "3"]}))));
+    fails(
+        boards_list_problem(json!({"choices": ["24", "36", "36.0", "2"]})),
+        "Choice C (36.0) is the answer too",
+    );
+    passes(pack(boards_list_problem(json!({"within": "1", "choices": ["24", "36", "2", "3"]}))));
+    fails(
+        boards_list_problem(json!({"within": "1", "choices": ["24", "36", "36.0", "2"]})),
+        "Choice C (36.0) is the answer too",
+    );
+}
+
+#[test]
+fn dimensionless_ratios_and_mixed_compound_units_verify_in_packs() {
+    passes(pack(json!({
+        "text": {"en": "A tank holds 2 cubic meters of water. How many 1 liter bottles does it fill?"},
+        "answer": "2000",
+        "check": "qty(given.m3, \"cu m\") / qty(given.l, \"L\")",
+        "given": {"m3": 2, "l": 1}
+    })));
+    passes(pack(json!({
+        "text": {"en": "A field has area 1 acre. How many 1 sq ft plots fit in it?"},
+        "answer": "43560",
+        "check": "qty(given.a, \"acre\") / qty(given.s, \"sq ft\")",
+        "given": {"a": 1, "s": 1}
+    })));
+    passes(pack(json!({
+        "text": {"en": "A strip measures 6 ft*in. What is its area in square feet?"},
+        "answer": "1/2",
+        "unit": {"en": "sq ft"},
+        "check": "qty(given.area, \"ft*in\")",
+        "given": {"area": 6}
+    })));
+    passes(pack(json!({
+        "text": {"en": "A strip measures 6 ft*in. What is its area in square inches?"},
+        "answer": "72",
+        "unit": {"en": "sq in"},
+        "check": "qty(given.area, \"ft*in\")",
+        "given": {"area": 6}
+    })));
+    passes(pack(json!({
+        "text": {"en": "How many inches are in 1 foot?"},
+        "answer": "12",
+        "check": "qty(given.n, \"ft/in\")",
+        "given": {"n": 1}
+    })));
+    passes(pack(json!({
+        "text": {"en": "A pipe flows at 2 cubic meters per minute. What is the flow rate in L/s?"},
+        "answer": "100/3",
+        "unit": {"en": "L/s"},
+        "check": "qty(given.flow, \"cu m/min\")",
+        "given": {"flow": 2}
+    })));
+}

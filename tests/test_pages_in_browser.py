@@ -8,6 +8,7 @@ commit cannot go through with its browser tests quietly skipped.
 import functools
 import html
 import http.server
+import json
 import re
 import socketserver
 import sys
@@ -1790,6 +1791,58 @@ def test_a_page_to_answer_on_screen_confirms_its_answers_and_gives_each_problem_
     shown = drawn_part(dom)
     assert shown.count('class="on-screen"') == 2 and shown.count('class="check-typed">Check</button>') == 2
     assert 'aria-label="Your answer to problem 2"' in shown
+
+
+@pytest.mark.parametrize(("source", "attempts"), [
+    ("tests/fixtures/forms_pack.toml", [
+        ("twelfths", "9/12", "yes"), ("twelfths", "3/4", "no", "12"),
+        ("coins", "47¢", "yes"), ("coins", "$47", "no"), ("angle", "$72", "no")]),
+    ("tests/fixtures/algebra_pack.toml", [("p1", "3, 0", "yes"), ("p1", "0, 0", "no")]),
+    ("tests/fixtures/several_pack.toml", [
+        ("multiples", "D, C, A", "yes"), ("multiples", "D, C, C", "no"),
+        ("cans", "850", "yes"), ("cans", "849", "no")]),
+    ("tests/fixtures/numbers_es_pack.toml", [
+        ("pasos", "12.500", "yes"), ("pasos", "12500", "yes"), ("pasos", "25/2", "no"),
+        ("mitades", "1,25; 3,75", "yes"), ("mitades", "3,75; 1,25", "no")]),
+    ("tests/fixtures/numbers_ar_pack.toml", [("seats", "١٢", "yes"), ("half", "٧٫٥", "yes"), ("half", "75", "no")]),
+    ("tests/fixtures/domain_pack.toml", [
+        ("hole", "3", "no"), ("hole", "2", "yes"), ("hole", "2, 3", "no"), ("both", "3, 2", "yes")]),
+    ("samples/decimals-first-look/pack.toml", [
+        ("p1", "0.4", "yes"), ("p1", "2/5", "no", "decimal"), ("p1", "40%", "no", "decimal")]),
+    ("samples/trig-first-look/pack.toml", [
+        ("p2", "3/5", "yes"), ("p2", "6/10", "no", "Simplify"), ("p2", "0.6", "no", "fraction")]),
+])
+def test_check_button_uses_the_verified_answer_and_the_requested_form(tmp_path, source, attempts):
+    if CHROME is None:
+        pytest.fail(get_chrome.MISSING, pytrace=False)
+    page = build_page.build(ROOT / source, students=True, on_screen=True)
+    # Click the actual student controls once the worker has supplied the verified answers.
+    probe = """<script>
+    function tryAnswers() {
+      const root = document.documentElement;
+      if (!root.dataset.kitChecks) return;
+      ready.disconnect();
+      const results = ATTEMPTS.map(([id, text]) => {
+        const box = document.querySelector('.on-screen[data-item="' + id + '"]');
+        box.querySelector('input').value = text;
+        box.querySelector('.check-typed').click();
+        return [box.dataset.right, box.querySelector('.said').textContent, box.querySelector('.hints-shown').textContent];
+      });
+      root.dataset.probe = JSON.stringify(results);
+    }
+    const ready = new MutationObserver(tryAnswers);
+    ready.observe(document.documentElement, {attributes:true, attributeFilter:['data-kit-checks']});
+    tryAnswers();
+    </script>""".replace("ATTEMPTS", json.dumps([a[:2] for a in attempts]))
+    target = tmp_path / "page.html"
+    target.write_text(page.replace("</body>", probe + "</body>"), encoding="utf-8")
+    attributes, errors, dom = open_page(target.as_uri() + "#worksheet")
+    assert not errors and attributes.get("checks") == "ok", (errors, attributes)
+    results = json.loads(html.unescape(re.search(r'data-probe="([^"]+)"', dom)[1]))
+    for attempt, (right, feedback, hints) in zip(attempts, results, strict=True):
+        assert right == attempt[2], (attempt, feedback)
+        if len(attempt) > 3:
+            assert attempt[3] in feedback and not hints, (attempt, feedback, hints)
 
 
 def test_a_drill_sheet_confirms_its_facts_and_its_key_is_the_answers_at_a_glance(server):

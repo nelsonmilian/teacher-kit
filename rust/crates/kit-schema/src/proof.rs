@@ -10,6 +10,7 @@
 use std::collections::BTreeMap;
 use std::sync::OnceLock;
 
+use kit_math::proof::explicit_scale_operand;
 use kit_math::Rational;
 use regex_lite::Regex;
 use serde_json::Value as JsonValue;
@@ -526,10 +527,18 @@ const PROOF_REASONS: &[(&str, &[&str])] = &[
     ("angleAddition", &["angle addition", "suma de ángulos"]),
     ("segmentAddition", &["segment addition", "suma de segmentos"]),
     ("reflexive", &["reflexive", "reflexiva"]),
-    ("algebra", &["substitution", "sustitución", "transitive", "transitiva", "symmetric", "simétrica", "addition", "subtraction",
-        "multiplication", "division", "suma", "resta", "multiplicación", "división", "propiedad de la suma", "propiedad de la resta", "propiedad de la multiplicación", "propiedad de la división",
-        "distributive", "distributiva", "simplify", "simplificar", "combine like terms", "términos semejantes", "algebra", "álgebra", "factor", "factorizar", "expand",
-        "desarrollar", "definition of congruent", "def of congruent", "definition of congruence", "definición de congruencia", "congruent angles", "congruent segments"]),
+    ("pythagorean", &["pythagorean", "pitágoras", "pitagoras"]),
+    ("addition", &["addition", "suma", "adición", "adicion", "propiedad de la suma", "propiedad de la adición", "propiedad de la adicion"]),
+    ("subtraction", &["subtraction", "resta", "sustracción", "sustraccion", "propiedad de la resta", "propiedad de la sustracción", "propiedad de la sustraccion"]),
+    ("multiplication", &["multiplication", "multiplicación", "multiplicacion", "propiedad de la multiplicación", "propiedad de la multiplicacion"]),
+    ("division", &["division", "división", "propiedad de la división", "propiedad de la division"]),
+    ("symmetric", &["symmetric", "simétrica", "simetrica"]),
+    ("transitive", &["transitive", "transitiva"]),
+    ("substitution", &["substitution", "sustitución", "sustitucion"]),
+    ("rewrite", &["distributive", "distributiva", "simplify", "simplificar", "combine like terms", "términos semejantes", "terminos semejantes",
+        "factor", "factorizar", "expand", "desarrollar", "commutative", "conmutativa", "associative", "asociativa", "additive identity", "multiplicative identity"]),
+    ("congruenceDef", &["definition of congruent", "def of congruent", "definition of congruence", "definición de congruencia", "congruent angles", "congruent segments"]),
+    ("algebra", &["algebra", "álgebra"]),
     ("SSS", &["sss", "side side side", "lll"]),
     ("SAS", &["sas", "side angle side", "lal"]),
     ("ASA", &["asa", "angle side angle", "ala"]),
@@ -561,6 +570,7 @@ fn json_text(value: &JsonValue) -> String {
 fn reason_text(text: &str) -> String {
     let lower = format!(" {} ", text.to_lowercase());
     let out = regex!(r"[.,;:()'’~∼≅\-–—]").replace_all(&lower, " ");
+    let out = regex!(r"\s(?:definition|def)\s+of\s+congruence\s").replace_all(&out, " congruent ");
     let mut out = regex!(r"\s(?:definition|def|definición)\s+(?:of|de)\s").replace_all(&out, "  ").to_string();
     // Words side by side are taken out one at a time: each leaves the space the next one starts from.
     let filler = regex!(
@@ -586,8 +596,11 @@ fn reason_kind(reason: &JsonValue) -> &'static str {
         return map.values().map(|v| reason_kind(&JsonValue::String(json_text(v)))).find(|k| !k.is_empty()).unwrap_or("");
     }
     let text = reason_text(&json_text(reason));
+    if text.is_empty() {
+        return "";
+    }
     for (kind, names) in reason_names() {
-        if names.iter().any(|name| text == *name || text.starts_with(&format!("{name} "))) {
+        if names.iter().any(|name| !name.is_empty() && (text == *name || text.starts_with(&format!("{name} ")))) {
             return kind;
         }
     }
@@ -687,6 +700,128 @@ fn lines_named(lines: &[usize]) -> String {
     lines.iter().map(usize::to_string).collect::<Vec<_>>().join(", ")
 }
 
+fn is_squared_length(key: &str) -> bool {
+    let Some(base) = key.strip_suffix("^2") else { return false };
+    (base.len() == 1 && base.chars().all(|c| c.is_ascii_lowercase()))
+        || (base.len() == 2 && base.chars().all(|c| c.is_ascii_uppercase()))
+}
+
+fn has_pythagorean_form(t: &Shape) -> bool {
+    t.keys.len() == 3 && t.number.is_zero() && t.keys.iter().all(|k| is_squared_length(k)) && sum_of_others(t, &t.keys)
+}
+
+fn terms_scale_factor(from: &Terms, to: &Terms) -> Option<Rational> {
+    if from.is_empty() || from.keys().ne(to.keys()) {
+        return None;
+    }
+    let first = from.keys().next()?;
+    let k = over(to[first].clone(), from[first].clone());
+    if k.is_zero() || !from.iter().all(|(key, v)| to[key] == v.clone() * k.clone()) {
+        return None;
+    }
+    Some(k)
+}
+
+fn sides_scale_factor(prev_l: &Terms, prev_r: &Terms, cur_l: &Terms, cur_r: &Terms) -> Option<Rational> {
+    let k = if !prev_l.is_empty() {
+        let k = terms_scale_factor(prev_l, cur_l)?;
+        if term_add(&Terms::new(), prev_r, &k) != *cur_r {
+            return None;
+        }
+        k
+    } else if !prev_r.is_empty() {
+        if !cur_l.is_empty() {
+            return None;
+        }
+        terms_scale_factor(prev_r, cur_r)?
+    } else {
+        return None;
+    };
+    if k.is_zero() || k.is_one() {
+        return None;
+    }
+    Some(k)
+}
+
+fn additive_follows(is_addition: bool, left: &Terms, right: &Terms, premises: &[(Terms, Terms, Terms)]) -> bool {
+    if premises.iter().any(|(pl, pr, _)| {
+        let dl = term_add(left, pl, &r(-1));
+        !dl.is_empty() && dl == term_add(right, pr, &r(-1))
+    }) {
+        return true;
+    }
+    let sign = if is_addition { r(1) } else { r(-1) };
+    premises.iter().any(|(l1, r1, _)| {
+        if left == l1 && right == r1 {
+            return false;
+        }
+        premises.iter().any(|(l2, r2, _)| {
+            (term_add(l1, l2, &sign) == *left && term_add(r1, r2, &sign) == *right)
+                || (term_add(l1, r2, &sign) == *left && term_add(r1, l2, &sign) == *right)
+        })
+    })
+}
+
+fn multiplicative_follows(
+    is_division: bool,
+    raw_reason: &str,
+    left: &Terms,
+    right: &Terms,
+    premises: &[(Terms, Terms, Terms)],
+) -> bool {
+    let Ok(explicit) = explicit_scale_operand(raw_reason) else {
+        return false;
+    };
+    if explicit.as_ref().is_some_and(Rational::is_zero) {
+        return false;
+    }
+    premises.iter().any(|(pl, pr, _)| {
+        let Some(k) = sides_scale_factor(pl, pr, left, right) else {
+            return false;
+        };
+        match &explicit {
+            None => true,
+            Some(v) if is_division => k.clone() * v.clone() == r(1),
+            Some(v) => k == *v,
+        }
+    })
+}
+
+fn transitive_follows(premises: &[(Terms, Terms, Terms)], left: &Terms, right: &Terms) -> bool {
+    for (first_idx, (fl, fr, _)) in premises.iter().enumerate() {
+        let start = if fl == left {
+            fr
+        } else if fr == left {
+            fl
+        } else {
+            continue;
+        };
+        let mut visited = vec![false; premises.len()];
+        visited[first_idx] = true;
+        let mut stack = vec![start];
+        while let Some(node) = stack.pop() {
+            for (j, (l, r, _)) in premises.iter().enumerate() {
+                if visited[j] {
+                    continue;
+                }
+                let next = if l == node {
+                    r
+                } else if r == node {
+                    l
+                } else {
+                    continue;
+                };
+                visited[j] = true;
+                if next == right {
+                    return true;
+                }
+                stack.push(next);
+            }
+        }
+    }
+    false
+}
+
 /// What a proof's lines say against what it is to prove: notes where a line does not follow, and doubts where the kit
 /// cannot read a line.
 pub fn proof_check(proof: &JsonValue, prove: Option<&JsonValue>) -> (Vec<String>, Vec<String>) {
@@ -702,8 +837,9 @@ pub fn proof_check(proof: &JsonValue, prove: Option<&JsonValue>) -> (Vec<String>
         _ => Vec::new(),
     };
     let mut rows: Vec<Terms> = Vec::new();
+    let mut premises: Vec<(Terms, Terms, Terms)> = Vec::new();
     let mut triangles: Vec<(char, String, String)> = Vec::new();
-    let (mut unread, mut free, mut ratios) = (Vec::new(), Vec::new(), Vec::new());
+    let (mut unread, mut free, mut ratios, mut pythagorean) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
     for (n, (statement_raw, reason_raw)) in lines.iter().enumerate() {
         let statement = read_statement(&proof_words(statement_raw));
         let kind = reason_kind(reason_raw);
@@ -752,7 +888,7 @@ pub fn proof_check(proof: &JsonValue, prove: Option<&JsonValue>) -> (Vec<String>
                 }
                 triangles.push((*same, a.clone(), b.clone()));
             }
-            Statement::Equal { terms, .. } => {
+            Statement::Equal { terms, left, right, .. } => {
                 let t = shape_of(terms);
                 if kind == "CPCTC" {
                     let corresponds = triangles.iter().filter(|(same, _, _)| *same == '≅').any(|(_, a, b)| {
@@ -763,6 +899,51 @@ pub fn proof_check(proof: &JsonValue, prove: Option<&JsonValue>) -> (Vec<String>
                     });
                     if !corresponds {
                         notes.push(format!("{said}is not a pair of parts that correspond in two triangles the proof has shown congruent."));
+                        continue;
+                    }
+                } else if kind == "pythagorean" {
+                    if !has_pythagorean_form(&t) {
+                        notes.push(format!("{said}does not have the form that reason gives: the sum of the squares of two sides equal to the square of the third."));
+                        continue;
+                    }
+                    pythagorean.push(n + 1);
+                } else if kind == "addition" || kind == "subtraction" {
+                    if !additive_follows(kind == "addition", left, right, &premises) {
+                        notes.push(format!("{said}does not follow from a line before it by {reason}."));
+                        continue;
+                    }
+                } else if kind == "multiplication" || kind == "division" {
+                    if !multiplicative_follows(kind == "division", &reason, left, right, &premises) {
+                        notes.push(format!("{said}does not follow from a line before it by {reason}."));
+                        continue;
+                    }
+                } else if kind == "symmetric" {
+                    if !premises.iter().any(|(pl, pr, _)| left == pr && right == pl) {
+                        notes.push(format!("{said}does not follow from a line before it by {reason}."));
+                        continue;
+                    }
+                } else if kind == "transitive" {
+                    if !transitive_follows(&premises, left, right) {
+                        notes.push(format!("{said}does not follow from the lines before it by {reason}."));
+                        continue;
+                    }
+                } else if kind == "substitution" {
+                    // Accept simplification on both sides, but exclude rescaling a single equation.
+                    let identity = terms.is_empty() && !left.is_empty();
+                    if !identity && (rows.len() < 2 || rows.iter().any(|row| same_equation(terms, row)) || !follows_from(terms, &rows)) {
+                        notes.push(format!("{said}does not follow from the lines before it."));
+                        continue;
+                    }
+                } else if kind == "rewrite" {
+                    if !((left == right && !left.is_empty()) || premises.iter().any(|(pl, pr, _)| left == pl && right == pr)) {
+                        notes.push(format!("{said}does not follow from a line before it by {reason}."));
+                        continue;
+                    }
+                } else if kind == "congruenceDef" {
+                    if !((has_form("equalAngles", &t) || has_form("equalSegments", &t))
+                        && premises.iter().any(|(_, _, pt)| same_equation(pt, terms)))
+                    {
+                        notes.push(format!("{said}does not follow from a line before it by {reason}."));
                         continue;
                     }
                 } else if kind == "algebra" {
@@ -780,6 +961,7 @@ pub fn proof_check(proof: &JsonValue, prove: Option<&JsonValue>) -> (Vec<String>
                     continue;
                 }
                 rows.push(terms.clone());
+                premises.push((left.clone(), right.clone(), terms.clone()));
             }
         }
     }
@@ -805,6 +987,16 @@ pub fn proof_check(proof: &JsonValue, prove: Option<&JsonValue>) -> (Vec<String>
             if many(&ratios) { "" } else { "s" },
             if many(&ratios) { "they are" } else { "it is" },
             if many(&ratios) { "them" } else { "it" }
+        ));
+    }
+    if !pythagorean.is_empty() {
+        doubts.push(format!(
+            "Line{}{} of the proof use{} the Pythagorean theorem, which needs a right triangle the kit does not read, so {} not checked. Read {}.",
+            if many(&pythagorean) { "s " } else { " " },
+            lines_named(&pythagorean),
+            if many(&pythagorean) { "" } else { "s" },
+            if many(&pythagorean) { "they are" } else { "it is" },
+            if many(&pythagorean) { "them" } else { "it" }
         ));
     }
     if !unread.is_empty() {
@@ -871,5 +1063,158 @@ mod tests {
         assert!(proof_check(&ssa, None).0[0].contains("do not make two triangles congruent"));
         let unknown = json!([["AB = DE", "Because I said so"]]);
         assert!(proof_check(&unknown, None).1[0].starts_with("The kit does not know the reason on line 1"));
+    }
+
+    fn pack_with_proof(proof_toml: &str, prove: &str) -> crate::PackCheckReport {
+        let toml_src = format!(
+            r#"
+langs = ["en"]
+
+[[problem]]
+id = "p1"
+text = {{ en = "Complete the proof." }}
+prove = {prove:?}
+proof = {proof_toml}
+"#
+        );
+        crate::check_pack_toml(&toml_src)
+    }
+
+    #[test]
+    fn pack_checker_rejects_mismatched_elementary_property_and_pythagorean() {
+        for (proof_toml, expect_ok) in [
+            (r#"[["2x = 6", "Given"], ["x = 3", "Subtraction Property of Equality"]]"#, false),
+            (r#"[["2x = 6", "Given"], ["x = 3", "Pythagorean Theorem"]]"#, false),
+            (r#"[["2x = 6", "Given"], ["x = 3", "Division Property of Equality"]]"#, true),
+        ] {
+            let report = pack_with_proof(proof_toml, "x = 3");
+            assert_eq!(report.ok, expect_ok, "{proof_toml}: {report:#?}");
+            assert_eq!(report.results[0].ok, expect_ok, "{proof_toml}: {report:#?}");
+            assert_eq!(report.results[0].errors.is_empty(), expect_ok, "{proof_toml}: {report:#?}");
+            assert!(report.results[0].doubts.is_empty(), "{proof_toml}: {report:#?}");
+        }
+
+        let rejected_cases: &[&[(&str, &str)]] = &[
+            &[("2x + 3 = 11", "Given"), ("2x = 8", "Division Property of Equality")],
+            &[("2x + 3 = 11", "Given"), ("2x = 8", "Multiplication Property of Equality")],
+            &[("2x + 3 = 11", "Given"), ("x = 4", "Division Property of Equality")],
+            &[("2x + 3 = 11", "Given"), ("x = 4", "Subtraction Property of Equality")],
+            &[("2x = 6", "Given"), ("x = 3", "Addition Property of Equality")],
+            &[("2x = 6", "Given"), ("x = 3", "Symmetric Property of Equality")],
+            &[("2x = 6", "Given"), ("x = 3", "Transitive Property of Equality")],
+            &[("2x = 6", "Given"), ("x = 3", "Substitution")],
+            &[("2x = 6", "Given"), ("x = 3", "Distributive Property")],
+            &[("2x = 6", "Given"), ("x = 3", "Simplify")],
+            &[("2x = 6", "Given"), ("x = 3", "Combine like terms")],
+            &[("2x = 6", "Given"), ("x = 3", "Definition of congruence")],
+            &[("2x = 6", "Given"), ("x = 3", "Propiedad de la resta")],
+            &[("2x = 6", "Given"), ("x = 3", "Teorema de Pitágoras")],
+            &[("2x = 6", "Given"), ("2x = 6", "Division Property of Equality")],
+            &[("2x = 6", "Given"), ("2x = 6", "Subtraction Property of Equality")],
+            &[("2(x + 1) = 6", "Given"), ("2x + 2 = 6", "Division Property of Equality")],
+            &[("2(x + 1) = 6", "Given"), ("2x + 2 = 6", "Subtraction Property of Equality")],
+            &[("2x = 6", "Given"), ("0 = 0", "Multiplication Property of Equality")],
+            &[("2x^2 = 6x", "Given"), ("2x = 6", "Division Property of Equality")],
+            &[("2x = 6", "Given"), ("x = 3", "Division Property of Equality (by 0)")],
+            &[("2x = 6", "Given"), ("x = 3", "Division Property of Equality (by 3)")],
+            &[("2x = 6", "Given"), ("x = 3", "Division Property of Equality (by x)")],
+            &[("2x = 6", "Given"), ("x = 3", "Division Property of Equality (by 2x)")],
+            &[("2x = 6", "Given"), ("x = 3", "Division Property of Equality (by 2 / 3)")],
+            &[("2x = 6", "Given"), ("x = 3", "Multiplication Property of Equality (by 0)")],
+            &[("a + b = c", "Pythagorean Theorem")],
+        ];
+        for case in rejected_cases {
+            let proof = JsonValue::Array(case.iter().map(|(s, r)| json!([s, r])).collect());
+            let (notes, doubts) = proof_check(&proof, None);
+            assert!(!notes.is_empty(), "expected rejection for {case:?}, got notes={notes:?} doubts={doubts:?}");
+            assert!(doubts.is_empty(), "expected explicit rejection without unknown-reason doubt for {case:?}: {doubts:?}");
+        }
+    }
+
+    #[test]
+    fn preserves_valid_algebra_and_geometry_proofs() {
+        type Case<'a> = (&'a [(&'a str, &'a str)], Option<&'a str>);
+        let valid_cases: &[Case] = &[
+            (
+                &[
+                    ("3x - 2 = x + 6", "Given"),
+                    ("2x - 2 = 6", "Subtraction Property of Equality"),
+                    ("2x = 8", "Addition Property of Equality"),
+                    ("x = 4", "Division Property of Equality"),
+                ],
+                Some("x = 4"),
+            ),
+            (
+                &[
+                    ("-2x + 4 = 10", "Given"),
+                    ("-2x = 6", "Subtraction Property of Equality"),
+                    ("x = -3", "Division Property of Equality"),
+                ],
+                Some("x = -3"),
+            ),
+            (&[("-x = 5", "Given"), ("x = -5", "Multiplication Property of Equality")], Some("x = -5")),
+            (
+                &[
+                    ("2x + 3 = 11", "Given"),
+                    ("2x = 8", "Addition Property of Equality"),
+                    ("x = 4", "Multiplication Property of Equality"),
+                ],
+                Some("x = 4"),
+            ),
+            (&[("2x = 0", "Given"), ("x = 0", "Division Property of Equality")], Some("x = 0")),
+            (
+                &[
+                    ("2(x + 3) = 10", "Given"),
+                    ("2x + 6 = 10", "Distributive Property"),
+                    ("2x = 4", "Subtraction Property of Equality"),
+                    ("x = 2", "Division Property of Equality"),
+                    ("2 = x", "Symmetric Property of Equality"),
+                ],
+                Some("x = 2"),
+            ),
+            (
+                &[
+                    ("AB = CD", "Given"),
+                    ("CD = EF", "Given"),
+                    ("AB = EF", "Transitive Property of Equality"),
+                ],
+                Some("AB = EF"),
+            ),
+            (
+                &[
+                    ("AB = CD", "Given"),
+                    ("EF = GH", "Given"),
+                    ("AB + EF = CD + GH", "Addition Property of Equality"),
+                ],
+                Some("AB + EF = CD + GH"),
+            ),
+            (&[("∠1 ≅ ∠2", "Given"), ("m∠1 = m∠2", "Definition of congruent angles")], Some("m∠1 = m∠2")),
+            (&[("2x = 6", "Dado"), ("x = 3", "Propiedad de la división")], Some("x = 3")),
+            (
+                &[
+                    ("m∠ABD + m∠DBC = m∠ABC", "Angle Addition Postulate"),
+                    ("AM = MB", "Definition of midpoint"),
+                    ("m∠1 = m∠2", "Vertical angles"),
+                ],
+                None,
+            ),
+        ];
+        for (case, prove) in valid_cases {
+            let proof = JsonValue::Array(case.iter().map(|(s, r)| json!([s, r])).collect());
+            let goal = prove.map(|p| json!(p));
+            let (notes, doubts) = proof_check(&proof, goal.as_ref());
+            assert!(notes.is_empty() && doubts.is_empty(), "{case:?}: notes={notes:?} doubts={doubts:?}");
+        }
+
+        // Pythagorean geometry statements remain subject to manual review (no right-triangle verification).
+        let pyth_geom = json!([
+            ["a^2 + b^2 = c^2", "Pythagorean Theorem"],
+            ["a = 3", "Given"],
+            ["b = 4", "Given"],
+            ["25 = c^2", "Substitution"]
+        ]);
+        let (notes, doubts) = proof_check(&pyth_geom, Some(&json!("c^2 = 25")));
+        assert!(notes.is_empty(), "{notes:?}");
+        assert_eq!(doubts.len(), 1, "expected manual review doubt for line 1: {doubts:?}");
     }
 }

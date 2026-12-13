@@ -1,6 +1,7 @@
 #![forbid(unsafe_code)]
 
 pub mod stated;
+pub mod statement;
 pub mod proof;
 pub mod words;
 pub mod types;

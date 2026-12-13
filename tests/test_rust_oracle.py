@@ -73,3 +73,54 @@ def test_dsl_pack_and_plan_build_embed_wasm_and_reject_dimensional_mismatch(tmp_
     bad_pack["problem"][0]["answer"] = "30"
     with pytest.raises(pack_file.PackError, match="cu ft and sq ft measure different things"):
         build_page._verify_dsl_pack(bad_pack)
+
+
+@pytest.mark.parametrize("fault", [
+    "seconds", "volume", "no_unit", "missing", "surplus", "bad_text", "bad_tex", "wrong_suffix", "missing_tex",
+])
+def test_oracle_detects_corrupted_or_incomplete_responses(monkeypatch, fault):
+    cases = [("geom_sa", {"expr": "qty(6, 'sq ft')"}, oracle_sympy.sp.Integer(6))]
+    result = {"ok": True, "formatted": "6 sq ft", "latex": "6",
+              "value": {"kind": "quantity", "value": {"unit": {"parts": {"ft": 2}}, "amount": "6"}}}
+    batch = [result]
+    monkeypatch.setattr(oracle_sympy, "build_cases", lambda *_: cases)
+    monkeypatch.setattr(oracle_sympy, "run_wasm_batch", lambda _: batch)
+    assert oracle_sympy.verify_against_sympy() == (1, [])
+    if fault == "missing":
+        batch.clear()
+    elif fault == "surplus":
+        batch.append(result)
+    elif fault == "no_unit":
+        result["value"] = {"kind": "rational", "value": "6"}
+    elif fault in ("seconds", "volume"):
+        result["value"]["value"]["unit"]["parts"] = {"s": 1} if fault == "seconds" else {"ft": 3}
+    elif fault == "bad_text":
+        result["formatted"] = "9 sq ft"
+    elif fault == "wrong_suffix":
+        result["formatted"] = "6 cu ft"
+    else:
+        result["latex"] = None if fault == "missing_tex" else "7"
+    compared, failures = oracle_sympy.verify_against_sympy()
+    assert failures, fault
+    assert compared == min(len(cases), len(batch))
+
+
+def test_oracle_checks_displayed_value_even_when_typed_value_is_correct(monkeypatch):
+    cases = [("rational", {"expr": "1 / 3 + 1 / 6"}, oracle_sympy.sp.Rational(1, 2))]
+    out = {"ok": True, "formatted": "1/2", "latex": r"\frac{1}{2}", "value": {"kind": "rational", "value": "1/2"}}
+    monkeypatch.setattr(oracle_sympy, "build_cases", lambda *_: cases)
+    monkeypatch.setattr(oracle_sympy, "run_wasm_batch", lambda _: [out])
+    assert oracle_sympy.verify_against_sympy() == (1, [])
+    for bad in ["1/3", "unknown(0)", "1/0", "1000000^99999999"]:
+        out["formatted"] = bad
+        assert oracle_sympy.verify_against_sympy()[1]
+
+
+def test_oracle_requires_ascending_real_roots_in_the_key_without_restricting_student_order():
+    expected = ("SET", [oracle_sympy.sp.Integer(-2), oracle_sympy.sp.Integer(2)])
+    roots = [{"kind": "rational", "value": str(n)} for n in (-2, 2)]
+    response = {"ok": True, "value": {"kind": "set", "value": roots}, "formatted": "-2, 2", "latex": None}
+    oracle_sympy.verify_response("solve_quad", response, expected)
+    with pytest.raises(ValueError, match="formatted"):
+        oracle_sympy.verify_response("solve_quad", {**response, "formatted": "2, -2"}, expected)
+    assert oracle_sympy.compare_sympy(("SET", list(reversed(expected[1]))), expected)

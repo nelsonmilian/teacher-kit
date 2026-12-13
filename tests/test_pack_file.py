@@ -2388,7 +2388,11 @@ def test_python_and_the_page_agree_on_how_answers_show_what_a_check_can_use_and_
     assert written == list(pack_file.WRITTEN) and kept_in == list(pack_file.KEPT_IN)
     schema = pack_file.schema()
     assert schema["show_as"] == list(pack_file.SHOW_AS) and schema["check_names"] == list(pack_file.CHECK_NAMES)
-    assert set(schema["places"]) == {"{}", "{given.NAME}", "{kept.NAME}", "{answer.N}", "{answer.a}"}
+    assert set(schema["places"]) == {"{}", "{math}", "{given.NAME}", "{kept.NAME}", "{answer.N}", "{answer.a}"}
+    assert schema["math"]["operations"] == ["evaluate", "solve"]
+    assert set(schema["response"]["kinds"]) == {"fraction", "decimal", "set", "list"}
+    for field in ("problem_fields", "part_fields"):
+        assert {"math", "response"} <= set(schema[field])
 
 
 # ---------- the key's picture, drawn from the answer ----------

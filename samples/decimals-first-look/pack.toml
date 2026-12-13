@@ -27,6 +27,7 @@ level = "practice"
 form = "direct"
 answer = "0.4"
 show_as = "decimal"
+response = { kind = "decimal" }
 check = 'return F(1, 10).mul(4);'
 trap = 'return F(1).mul(4);'
 [problem.text]
@@ -68,6 +69,7 @@ level = "practice"
 form = "direct"
 answer = "0.5"
 show_as = "decimal"
+response = { kind = "decimal" }
 check = 'return F(1 + 4, 10);'
 trap = 'return 1 + 4;'
 [problem.text]
@@ -89,6 +91,7 @@ level = "stretch"
 form = "mistake"
 answer = "0.1"
 show_as = "decimal"
+response = { kind = "decimal" }
 check = 'return F(10 - 9, 10);'
 [problem.text]
 en = "Nine of ten equal strips are blank. Sam writes 1 for the shaded amount because one strip is shaded. Which decimal shows the shaded part of the whole square?"
@@ -129,6 +132,7 @@ level = "challenge"
 form = "backwards"
 answer = "0.6"
 show_as = "decimal"
+response = { kind = "decimal" }
 check = 'return F(10 - 3 - 1, 10);'
 cross_check = '''
 for (var start = 0; start < 10; start++) {

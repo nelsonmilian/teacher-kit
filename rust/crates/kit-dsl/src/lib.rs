@@ -74,7 +74,7 @@ pub fn run_testing(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use kit_math::{Rational, ShowAs, Value};
+    use kit_math::ShowAs;
     use serde_json::json;
 
     #[test]

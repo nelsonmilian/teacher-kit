@@ -13,10 +13,14 @@ Dev-only: teachers installing plugins/teacher-kit never need SymPy or Rust.
 from __future__ import annotations
 
 import argparse
+import ast
 import json
+import operator
 import random
+import re
 import subprocess
 import sys
+from functools import lru_cache
 from pathlib import Path
 
 import sympy as sp
@@ -144,7 +148,7 @@ def build_cases(seed: int, rounds: int) -> list[tuple[str, dict, object]]:
         cases.append(("pi_sphere_vol", {"expr": f"F(4, 3) * PI * {r} ^ 3"}, sp.Rational(4, 3) * sp.pi * (r ** 3)))
 
     # 5. Exact univariate polynomials, GCD, calculus, and exact root solving
-    for _ in range(rounds):
+    for trial in range(rounds):
         r = rng.randint(-6, 6)
         u0, u1 = rng.randint(-5, 5), rng.randint(1, 5)
         v0, v1 = rng.randint(-5, 5), rng.randint(1, 5)
@@ -168,6 +172,8 @@ def build_cases(seed: int, rounds: int) -> list[tuple[str, dict, object]]:
         qb = rng.randint(-8, 8)
         qc = rng.randint(-6, 4)
         if qb * qb - 4 * qa * qc >= 0:
+            if trial % 2:
+                qa, qb, qc = -qa, -qb, -qc
             q_poly = qa * x**2 + qb * x + qc
             expected_roots = sorted(sp.solve(q_poly, x), key=lambda z: float(z.evalf()))
             cases.append(("solve_quad", {"expr": f"solve(P({qa}, {qb}, {qc}))"}, ("SET", expected_roots)))
@@ -273,18 +279,97 @@ def compare_sympy(got, expected) -> bool:
     return sp.simplify(sp.expand(got - expected)) == 0
 
 
+# This reader accepts only the grammar printed by the generated cases. It never
+# executes Python or calls a general expression parser on the engine's output.
+@lru_cache(maxsize=2048)
+def read_display(text: str):
+    if not isinstance(text, str) or len(text) > 2048:
+        raise ValueError("missing or oversized display")
+    text = text.replace(r"\pi", "pi").replace("π", "pi")
+    text = re.sub(r"\\sqrt\{(\d+)\}|√(\d+)", lambda m: f"sqrt({m[1] or m[2]})", text)
+    text = re.sub(r"\\frac\{([^{}]+)\}\{([^{}]+)\}", r"((\1)/(\2))", text)
+    text = re.sub(r"\^\{(\d+)\}", r"^\1", text).replace("^", "**")
+    text = re.sub(r"(?<=[\d)])(?=sqrt|pi|x|i)", "*", text)
+    operations = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv}
+
+    def read(node):
+        if isinstance(node, ast.Constant) and type(node.value) is int:
+            return sp.Integer(node.value)
+        if isinstance(node, ast.Name):
+            return {"x": sp.Symbol("x"), "i": sp.I, "pi": sp.pi}[node.id]
+        if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub):
+            return -read(node.operand)
+        if isinstance(node, ast.BinOp):
+            if isinstance(node.op, ast.Pow):
+                if not (isinstance(node.left, ast.Name) and node.left.id == "x" and
+                        isinstance(node.right, ast.Constant) and type(node.right.value) is int and 0 <= node.right.value <= 16):
+                    raise ValueError("unexpected power")
+                return sp.Symbol("x") ** node.right.value
+            return operations[type(node.op)](read(node.left), read(node.right))
+        if (isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "sqrt"
+                and len(node.args) == 1 and not node.keywords and isinstance(node.args[0], ast.Constant)):
+            return sp.sqrt(read(node.args[0]))
+        if isinstance(node, ast.Tuple):
+            return [read(item) for item in node.elts]
+        raise ValueError("unsupported expression in display")
+
+    return read(ast.parse(text.strip(), mode="eval").body)
+
+
+DIMENSIONS = {"geom_sa": ({"ft": 2}, " sq ft"), "geom_vol": ({"ft": 3}, " cu ft")}
+COLLECTIONS = {"solve_quad": "set", "solve_cubic": "set", "matrix_solve": "list", "num_primes": "list"}
+
+
+def verify_response(kind, resp, expected):
+    value = resp["value"]
+    if kind in DIMENSIONS:
+        powers, suffix = DIMENSIONS[kind]
+        if value["kind"] != "quantity" or value["value"]["unit"]["parts"] != powers:
+            raise ValueError(f"expected units {powers}, got {value}")
+    elif value["kind"] == "quantity":
+        raise ValueError("unexpected unit on scalar")
+    elif kind in COLLECTIONS and value["kind"] != COLLECTIONS[kind]:
+        raise ValueError(f"expected {COLLECTIONS[kind]}, got {value['kind']}")
+    elif kind == "geom_mid" and value["kind"] != "point":
+        raise ValueError("expected a midpoint")
+    got = wasm_value_to_sympy(value)
+    if not compare_sympy(got, expected):
+        raise ValueError(f"wasm={got} sympy={expected}")
+    for field in ("formatted", "latex"):
+        text = resp[field]
+        # The API returns LaTeX for a single value, with the unit printed separately.
+        if text is None and field == "latex" and kind in COLLECTIONS:
+            continue
+        if field == "formatted" and kind in DIMENSIONS:
+            if not text.endswith(suffix):
+                raise ValueError(f"expected suffix {suffix!r}, got {text!r}")
+            text = text.removesuffix(suffix)
+        shown = read_display(text)
+        if kind in COLLECTIONS:
+            shown = shown if isinstance(shown, list) else [shown]
+        # The printed key promises ascending roots. A student's solution set can be in either order.
+        printed = expected[1] if COLLECTIONS.get(kind) == "set" else expected
+        if not compare_sympy(shown, printed):
+            raise ValueError(f"{field}={text!r} sympy={printed}")
+
+
 def verify_against_sympy(seed: int = 42, rounds: int = 25) -> tuple[int, list[str]]:
     cases = build_cases(seed, rounds)
     batch_in = [payload for _, payload, _ in cases]
     outputs = run_wasm_batch(batch_in)
     failures: list[str] = []
-    for (kind, payload, expected), resp in zip(cases, outputs):
-        if not resp.get("ok"):
-            failures.append(f"[{kind}] WASM error on {payload['expr']}: {resp.get('error')}")
-            continue
-        got = wasm_value_to_sympy(resp["value"])
-        if not compare_sympy(got, expected):
-            failures.append(f"[{kind}] mismatch on {payload['expr']}: wasm={got} sympy={expected}")
+    if len(outputs) != len(cases):
+        failures.append(f"Expected {len(cases)} responses, received {len(outputs)}.")
+        # Report a missing or surplus result and still diagnose the shared prefix.
+        n = min(len(cases), len(outputs))
+        cases, outputs = cases[:n], outputs[:n]
+    for (kind, payload, expected), resp in zip(cases, outputs, strict=True):
+        try:
+            if not resp.get("ok"):
+                raise ValueError(f"WASM error {resp.get('error')}")
+            verify_response(kind, resp, expected)
+        except (ValueError, TypeError, KeyError, SyntaxError, ArithmeticError, AttributeError) as error:
+            failures.append(f"[{kind}] mismatch on {payload['expr']}: {error}")
     return len(cases), failures
 
 
