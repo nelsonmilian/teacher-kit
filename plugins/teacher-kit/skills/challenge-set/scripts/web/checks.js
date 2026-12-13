@@ -89,7 +89,7 @@
       var out = { id: r.id, ok: Boolean(r.ok && notes.length === 0), notes: notes, doubts: r.doubts || [], kept: kept };
       if (Array.isArray(r.traps) && r.traps.length) { out.traps = r.traps; }
       // What the drawing engine needs to set the key's picture beside, and what the page groups and counts by.
-      ["worked", "of", "open", "proof"].forEach(function (field) { if (r[field] !== undefined) { out[field] = r[field]; } });
+      ["worked", "of", "open", "proof", "words"].forEach(function (field) { if (r[field] !== undefined) { out[field] = r[field]; } });
       return out;
     });
   }

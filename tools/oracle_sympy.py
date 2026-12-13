@@ -153,15 +153,15 @@ def build_cases(seed: int, rounds: int) -> list[tuple[str, dict, object]]:
         v_sp = v0 + v1 * x
         a_sp = sp.expand(g_sp * u_sp)
         b_sp = sp.expand(g_sp * v_sp)
-        cases.append(("poly_mul", {"expr": f"P({r}, 1) * P({u0}, {u1})"}, a_sp))
-        cases.append(("poly_div", {"expr": f"(P({r}, 1) * P({u0}, {u1})) / P({r}, 1)"}, u_sp))
-        cases.append(("poly_gcd", {"expr": f"poly_gcd(P({r}, 1) * P({u0}, {u1}), P({r}, 1) * P({v0}, {v1}))"}, sp.monic(sp.gcd(a_sp, b_sp))))
+        cases.append(("poly_mul", {"expr": f"P(1, {r}) * P({u1}, {u0})"}, a_sp))
+        cases.append(("poly_div", {"expr": f"(P(1, {r}) * P({u1}, {u0})) / P(1, {r})"}, u_sp))
+        cases.append(("poly_gcd", {"expr": f"poly_gcd(P(1, {r}) * P({u1}, {u0}), P(1, {r}) * P({v1}, {v0}))"}, sp.monic(sp.gcd(a_sp, b_sp))))
 
         c0, c1, c2, c3 = [rng.randint(-7, 7) for _ in range(4)]
         poly_sp = c0 + c1 * x + c2 * x**2 + c3 * x**3
         lo, hi = rng.randint(-4, 2), rng.randint(3, 7)
-        cases.append(("poly_deriv", {"expr": f"poly_deriv(P({c0}, {c1}, {c2}, {c3}))"}, sp.diff(poly_sp, x)))
-        cases.append(("poly_int", {"expr": f"poly_int(P({c0}, {c1}, {c2}, {c3}), {lo}, {hi})"}, sp.integrate(poly_sp, (x, lo, hi))))
+        cases.append(("poly_deriv", {"expr": f"poly_deriv(P({c3}, {c2}, {c1}, {c0}))"}, sp.diff(poly_sp, x)))
+        cases.append(("poly_int", {"expr": f"poly_int(P({c3}, {c2}, {c1}, {c0}), {lo}, {hi})"}, sp.integrate(poly_sp, (x, lo, hi))))
 
         # Quadratic with real roots (discriminant >= 0) -> solve()
         qa = rng.randint(1, 4)
@@ -170,14 +170,14 @@ def build_cases(seed: int, rounds: int) -> list[tuple[str, dict, object]]:
         if qb * qb - 4 * qa * qc >= 0:
             q_poly = qa * x**2 + qb * x + qc
             expected_roots = sorted(sp.solve(q_poly, x), key=lambda z: float(z.evalf()))
-            cases.append(("solve_quad", {"expr": f"solve(P({qc}, {qb}, {qa}))"}, ("SET", expected_roots)))
+            cases.append(("solve_quad", {"expr": f"solve(P({qa}, {qb}, {qc}))"}, ("SET", expected_roots)))
 
         # Factorable cubic (x - r1)(x - r2)(x - r3) -> solve()
         r1, r2, r3 = rng.randint(-5, 5), rng.randint(-5, 5), rng.randint(-5, 5)
         cub_poly = sp.Poly((x - r1) * (x - r2) * (x - r3), x)
         cc = list(reversed(cub_poly.all_coeffs()))
         unique_roots = sorted({sp.Integer(r1), sp.Integer(r2), sp.Integer(r3)}, key=int)
-        cases.append(("solve_cubic", {"expr": f"solve(P({cc[0]}, {cc[1]}, {cc[2]}, {cc[3]}))"}, ("SET", unique_roots)))
+        cases.append(("solve_cubic", {"expr": f"solve(P({cc[3]}, {cc[2]}, {cc[1]}, {cc[0]}))"}, ("SET", unique_roots)))
 
     # 6. Matrices & linear systems (2x2 and 3x3)
     for _ in range(rounds):

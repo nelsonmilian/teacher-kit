@@ -145,6 +145,37 @@ fn tex_units(side: &str) -> String {
     units.join(" ")
 }
 
+/// Whether two sides of an equation, a unit written on some of them, are a conversion of that unit apart: 120 and 2
+/// beside hours, 144 and 1 beside sq ft.
+fn conversion_apart(sides: &[String], word: &str) -> bool {
+    const BASES: &[&str] = &[
+        "in", "ft", "yd", "mi", "mm", "cm", "m", "km", "oz", "lb", "T", "mg", "g", "kg", "fl oz", "c", "pt", "qt", "gal",
+        "mL", "L", "s", "min", "h", "d", "wk", "mo", "yr",
+    ];
+    let Ok(unit) = kit_math::Unit::parse(word) else { return false };
+    let values: Vec<Rational> = sides
+        .iter()
+        .filter_map(|s| match side_value(s, true) {
+            Some(Value::Rational(r)) => Some(r),
+            _ => None,
+        })
+        .collect();
+    let mut factors = Vec::new();
+    for base in BASES {
+        for prefix in ["", "sq ", "cu "] {
+            let Ok(other) = kit_math::Unit::parse(&format!("{prefix}{base}")) else { continue };
+            if let Ok(f) = unit.conversion_to(&other, "=") {
+                if f != Rational::one() {
+                    factors.push(f);
+                }
+            }
+        }
+    }
+    values.iter().any(|a| {
+        values.iter().any(|b| !b.is_zero() && a.checked_div(b).is_ok_and(|ratio| factors.contains(&ratio)))
+    })
+}
+
 struct Equation {
     sides: Vec<String>,
     math: bool,
@@ -208,6 +239,10 @@ fn equations(text: &str, marks: Option<&NumberMarks>) -> Vec<Equation> {
             let two_units = counted.iter().any(|u| *u != counted[0]);
             let scaling = units.iter().any(|u| u.split(' ').any(|w| SCALED.contains(&w) && !UNIT_NAMES.contains(&w)));
             if two_units || scaling {
+                continue;
+            }
+            // 60 + 60 = 2 \text{ h} is 120 minutes written in hours: sides a conversion of the unit apart are one amount.
+            if counted.len() != units.len() && !counted.is_empty() && conversion_apart(&sides, counted[0]) {
                 continue;
             }
             found.push(Equation { sides, math: true });
@@ -533,7 +568,7 @@ pub fn read_poly(side: &str) -> Option<(char, Poly)> {
                 return None;
             }
             letter = Some(c);
-            out.push_str("(P(0, 1))");
+            out.push_str("(P(1, 0))");
         } else {
             out.push(c);
         }
@@ -550,7 +585,7 @@ pub fn read_poly(side: &str) -> Option<(char, Poly)> {
 
 fn normalize_poly(src: &str) -> Option<String> {
     // Hide the P( ) the letter became from the check that refuses letters, and give it back after.
-    let hidden = src.replace("P(0, 1)", "@");
+    let hidden = src.replace("P(1, 0)", "@");
     let mut s = hidden
         .replace("\\dfrac", "\\frac").replace("\\tfrac", "\\frac").replace("\\times", "*").replace("\\cdot", "*")
         .replace('−', "-").replace('×', "*");
@@ -563,7 +598,7 @@ fn normalize_poly(src: &str) -> Option<String> {
     if s.contains('\\') || s.chars().any(|c| c.is_ascii_alphabetic()) {
         return None;
     }
-    let s = s.replace('@', "P(0, 1)");
+    let s = s.replace('@', "P(1, 0)");
     // 5x and 2(x + 1): what stands side by side is multiplied.
     let mut out = String::with_capacity(s.len() + 8);
     let mut prev: Option<char> = None;

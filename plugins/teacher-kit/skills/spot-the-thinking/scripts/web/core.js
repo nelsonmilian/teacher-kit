@@ -8503,6 +8503,50 @@
     });
     return out;
   }
+  // The answer in one unit and the problem's amounts in another of the same kind, with nothing that turns one into
+  // the other: a tank 2.5 ft long and 1.5 ft wide that holds 7.5 cu ft, a height asked in inches, and a check that
+  // divides 7.5 by 3.75 and gives 2, which is feet. The units the amounts are in are those written after a number in
+  // the text (2.5 ft, {given.v} cu ft, 3\(\text{ in}\)) and the picture's unit. "in" alone after a number is left out,
+  // since 5 in all is no length. Nothing is said where the problem states an amount in the answer's unit, where the
+  // check writes the number that turns one into the other or reads one the problem states, or where it has the kit do
+  // it with Amount.
+  function unconvertedDoubts(problem, code) {
+    if (!code || !problem.text || typeof problem.text !== "object") { return []; }
+    var languages = Object.keys(problem.text), answer = null;
+    languages.some(function (language) { var word = unitIn(problem, language); answer = word ? measured(word) : null; return !!answer; });
+    if (!answer) { return []; }
+    var named = {};
+    function add(word) {
+      var one = measured(word);
+      if (one && one.unit.family === answer.unit.family) { named[one.unit.name] = one.unit; }
+    }
+    if (problem.figure && typeof problem.figure === "object" && typeof problem.figure.unit === "string") { add(problem.figure.unit); }
+    var after = /(?:\d|\})\s*(?:\\\)\s*)?(?:\\(?:text|mathrm)\s*\{\s*)?((?:sq\.?|square|cu\.?|cubic)\s+)?([A-Za-zÀ-ÿ]+\.?)(\s*\})?/g;
+    languages.forEach(function (language) {
+      var words = [].concat(problem.text[language]).join(" "), hit;
+      after.lastIndex = 0;
+      while ((hit = after.exec(words))) {
+        if (bare(hit[2]) === "in" && !hit[3]) { continue; }
+        add((hit[1] || "") + hit[2]);
+      }
+    });
+    var names = Object.keys(named);
+    if (!names.length || has(named, answer.unit.name)) { return []; }
+    var stated = statedIn(problem), wrote = {}, called = {}, all = piecesOf(code);
+    all.forEach(function (piece, i) {
+      if (piece.number !== undefined) { wrote[plain(piece.number)] = true; }
+      if (piece.word && (all[i + 1] || {}).mark === "(") { called[piece.word] = true; }
+    });
+    if (called.Amount) { return []; }
+    var from = named[names[0]], factor = from.size.div(answer.unit.size), numbers = [];
+    [factor, factor.pow(answer.power)].forEach(function (one) {
+      [one.n, one.d].forEach(function (part) { if (part > 1n && numbers.indexOf(String(part)) < 0) { numbers.push(String(part)); } });
+    });
+    if (!numbers.length || numbers.some(function (number) { return wrote[number] || stated[number]; })) { return []; }
+    var big = factor.gt(1) ? from : answer.unit, small = big === from ? answer.unit : from, each = big.size.div(small.size);
+    return ["The problem gives its amounts in " + from.name + ", and the answer is in " + answer.word + ". check never turns one into the other: 1 " + big.name + " is " +
+      show(each) + " " + small.name + ". Use the fact, or have the kit do it: Amount(1, \"" + from.name + "\").to(\"" + answer.unit.name + "\"). Or give the answer in " + from.name + "."];
+  }
   // A fact a check names is checked where the kit holds it: known(14, "ounces in a pound") is refused, since a
   // pound is 16 ounces.
   function nameChecked(value, name) {
@@ -12356,7 +12400,7 @@
       .replace(/(\d+(?:\.\d+)?)\s*%/g, "($1/100)").replace(/\\?\$\s*(?=\d)/g, "").replace(/(\d),(?=\d{3}(?!\d))/g, "$1")
       .replace(/÷|\\div(?![A-Za-z])/g, "/").replace(/×|·/g, "*").replace(/−/g, "-").replace(/\\[dt]frac/g, "\\frac");
     // A unit after a number, 12 \text{ cm}, is set aside: the sides were found to carry the same ones.
-    if (inMath) { s = s.replace(/\\(?:text|mathrm|textrm|mbox)\s*\{[^{}]*\}/g, " "); }
+    if (inMath) { s = s.replace(/\\(?:text|mathrm|textrm|mbox)\s*\{[^{}]*\}(?:\s*\^\s*(?:\{\s*[23]\s*\}|[23]))?/g, " "); }
     // 1 1/2 is one and a half, as 1\frac{1}{2} is, and two numbers with only a space between them are two readings of
     // one: left alone.
     s = s.replace(/(^|[^\d.)}])(\d+)\s*\\frac\s*\{(\d+)\}\s*\{(\d+)\}/g, "$1($2+$3/$4)").replace(/(^|[^\d.\/])(\d+)\s+(\d+)\/(\d+)(?![\d.\/])/g, "$1($2+$3/$4)");
@@ -12371,6 +12415,38 @@
   function texUnits(side) {
     var units = (String(side).match(/\\(?:text|mathrm|textrm|mbox)\s*\{[^{}]*\}/g) || []).map(function (one) { return bare(one.replace(/^[^{]*\{|\}$/g, "")); });
     return units.filter(function (one, at) { return one && units.indexOf(one) === at; }).sort().join(" ");
+  }
+  // Whether the sides of an equation with a unit on some of them are to be read as one amount: false where the word
+  // scales its number (dozen, hundred) or where two sides are a unit's conversion apart (120 and 2 hours).
+  function oneAmount(sides, word) {
+    var power = 1, rest = [];
+    word.split(" ").forEach(function (one) {
+      if (/^(?:sq|square|cuadrad[oa]s?)$/.test(one)) { power = 2; } else if (/^(?:cu|cubic|cubic[oa]s?)$/.test(one)) { power = 3; } else if (one) { rest.push(one); }
+    });
+    var unit = UNITS[rest.join(" ")];
+    if (!unit && rest.some(function (one) { return TYPED_SCALED.test(one); })) { return false; }
+    var factors = [];
+    if (unit) {
+      Object.keys(UNITS).forEach(function (name) {
+        var other = UNITS[name];
+        if (other.family !== unit.family || other === unit) { return; }
+        var factor = unit.size.div(other.size).pow(power);
+        factors.push(factor, F(1).div(factor));
+      });
+    }
+    var values = sides.map(function (side) { return typedValue(side, true); });
+    if (values.some(function (value) { return value === null; })) { return false; }
+    for (var i = 0; i < values.length; i++) {
+      for (var j = 0; j < values.length; j++) {
+        if (i === j) { continue; }
+        try {
+          if (compared(values[j], F(0)) === 0) { continue; }
+          var ratio = values[i].div(values[j]);
+          if (factors.some(function (factor) { return compared(ratio, factor) === 0; })) { return false; }
+        } catch (error) { return false; }
+      }
+    }
+    return true;
   }
   function typedEquations(text, marks) {
     var found = [];
@@ -12391,6 +12467,12 @@
         // Sides with different units, 60 \text{ min} = 1 \text{ h}, are one amount written two ways.
         var units = sides.map(texUnits), counted = units.filter(Boolean);
         if (counted.length && (counted.length !== units.length || counted.some(function (one) { return one !== counted[0]; }))) {
+          // A unit on one side only, 2 \times 15 = 30\text{ sq ft}, names what the number counts, and the sides are read.
+          // Not where they are one amount in two units, 60 + 60 = 2\text{ h}, nor where the word scales the number.
+          if (counted.length !== units.length && counted.every(function (one) { return one === counted[0]; }) && oneAmount(sides, counted[0])) {
+            found.push({ sides: sides, math: true, written: part.tex });
+            return;
+          }
           if (units.some(function (one) { return one && one.split(" ").some(typedScaled); }) || counted.length !== units.length) { return; }
         }
         found.push({ sides: sides, math: true, written: part.tex });
@@ -14468,8 +14550,8 @@
   // Signs of units that are not also words: "in" is left out, since "5 in all" is no length.
   var UNIT_SIGNS = ["mm", "cm", "m", "km", "mg", "g", "kg", "ml", "l", "ft", "yd", "mi", "oz", "lb", "min", "h", "hr"];
   var ASKS_UNIT = {
-    en: [/\bhow many (?:more |fewer |total |whole |full |square |cubic )*([a-z]+)\b/g, /\bin (?:square |cubic )?([a-z]+)\s*\?/g],
-    es: [/\bcuant[oa]s (?:mas |menos )?([a-z]+)\b/g, /\ben ([a-z]+)(?: cuadrad[oa]s| cubic[oa]s)?\s*\?/g]
+    en: [/\bhow many (?:more |fewer |total |whole |full )*(?:(square|cubic) )?([a-z]+)\b/g, /\bin (?:(square|cubic) )?([a-z]+)\s*\?/g],
+    es: [/\bcuant[oa]s (?:mas |menos )?([a-z]+)(?: (cuadrad[oa]s|cubic[oa]s))?\b/g, /\ben ([a-z]+)(?: (cuadrad[oa]s|cubic[oa]s))?\s*\?/g]
   };
   var ASKS_AREA = { en: /\b(?:what is|find|calculate|work out) (?:the |its )?(?:total |surface )?area\b/, es: /\b(?:cual es|halla|hallar|encuentra|calcula|calcular) (?:el |su )?area\b/ };
   var ASKS_VOLUME = { en: /\b(?:what is|find|calculate|work out) (?:the |its )?volume\b/, es: /\b(?:cual es|halla|hallar|encuentra|calcula|calcular) (?:el |su )?volumen\b/ };
@@ -14478,7 +14560,11 @@
     (names ? ASKS_UNIT[language] : []).forEach(function (pattern) {
       var hit;
       pattern.lastIndex = 0;
-      while (!found && (hit = pattern.exec(words))) { if (names.indexOf(hit[1]) >= 0) { found = { unit: UNITS[hit[1]], word: hit[1] }; } }
+      // power: 2 where the question says square, 3 where it says cubic, and 0 where it says neither.
+      while (!found && (hit = pattern.exec(words))) {
+        var word = names.indexOf(hit[1]) >= 0 ? hit[1] : hit[2], how = word === hit[1] ? hit[2] : hit[1];
+        if (word && names.indexOf(word) >= 0) { found = { unit: UNITS[word], word: how ? (language === "es" ? word + " " + how : how + " " + word) : word, power: !how ? 0 : /^(?:square|cuadrad)/.test(how) ? 2 : 3 }; }
+      }
     });
     return found;
   }
@@ -14498,7 +14584,7 @@
     });
     known.forEach(function (one) {
       var asked = unitAsked(one.words, one.language);
-      if (asked && asked.unit.name !== one.measure.unit.name) {
+      if (asked && (asked.unit.name !== one.measure.unit.name || (asked.power && asked.power !== one.measure.power))) {
         out.push("The " + one.language + " text asks for " + asked.word + ', and the unit of the answer is "' + one.word + '". The answer is in the unit the question asks for.');
         return;
       }
@@ -16794,6 +16880,7 @@
         }
       });
       factDoubts(problem, codes, told).forEach(function (doubt) { doubts.push(doubt); });
+      unconvertedDoubts(problem, problem.check).forEach(function (doubt) { doubts.push(doubt); });
       ["check", "cross_check"].forEach(function (name) { var place = placeDoubt(problem, name); if (place) { doubts.push(place); } });
     }
     // The words, the picture and the check are about one problem. What the parts of a problem share is weighed once,

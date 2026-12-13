@@ -198,8 +198,12 @@ impl Value {
                     }
                     Ok(got.format_latex() == stated.trim() || got.to_string() == stated.trim())
                 }
+                // The same terms in the same order, however the room around the signs and the powers are written:
+                // x^2 + 5x + 6, x²+5x+6 and \(x^{2} + 5x + 6\) are one answer. (x + 2)(x + 3) is not: the form is the answer.
                 Value::Poly(p) => {
-                    Ok(p.format_latex() == stated.trim() || p.to_string() == stated.trim())
+                    let read = |s: &str| crate::text::as_read(&s.replace("\\(", "").replace("\\)", "").replace(['{', '}'], "").replace('²', "^2").replace('³', "^3"));
+                    let stated = read(stated);
+                    Ok(stated == read(&p.format_latex()) || stated == read(&p.to_string()))
                 }
                 Value::Matrix(m) => Ok(m.to_string() == stated.trim()),
                 Value::Interval(iv) => {

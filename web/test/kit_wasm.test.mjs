@@ -161,7 +161,7 @@ test("differential oracle: kit_check.wasm agrees with CortexJS Compute Engine ac
   for (let i = 0; i < 40; i++) {
     const c0 = randInt(-6, 6), c1 = randInt(-6, 6), c2 = randInt(-5, 5), c3 = randInt(-4, 4);
     const xv = randInt(-5, 5);
-    const wasmDeriv = kit.evalDsl(`poly_eval(poly_deriv(P(${c0}, ${c1}, ${c2}, ${c3})), ${xv})`);
+    const wasmDeriv = kit.evalDsl(`poly_eval(poly_deriv(P(${c3}, ${c2}, ${c1}, ${c0})), ${xv})`);
     assert.equal(wasmDeriv.ok, true, wasmDeriv.error);
     const ceDeriv = ce.box(["D", ["Add", c0, ["Multiply", c1, "x"], ["Multiply", c2, ["Power", "x", 2]], ["Multiply", c3, ["Power", "x", 3]]], "x"]).subs({ x: xv }).evaluate();
     assert.equal(

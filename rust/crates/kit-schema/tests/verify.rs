@@ -299,7 +299,7 @@ fn the_words_are_read_beside_the_check() {
     // A polynomial the check types with a sign the words do not print.
     doubted(
         json!({"text": {"en": "Find the value of \\(x^2 - 5x + 6\\) when \\(x = {given.x}\\)."}, "given": {"x": 4},
-               "check": "poly_eval(P(6, 5, 1), given.x)"}),
+               "check": "poly_eval(P(1, 5, 6), given.x)"}),
         "check builds x^2 + 5x + 6, and the problem prints x^2 - 5x + 6",
     );
     // A given of 0 in front of a letter, and a given the problem does not have.
@@ -365,4 +365,19 @@ fn an_examples_methods_are_read_as_its_steps() {
     let ex = report.results.iter().find(|r| r.id == "example").expect("the example is checked");
     assert!(ex.ok, "{ex:?}");
     assert!(ex.doubts.iter().any(|d| d.contains("7 × 6 = 43, where 7 × 6 is 42")), "{:?}", ex.doubts);
+}
+
+#[test]
+fn the_unit_of_the_answer_is_the_one_asked_for_and_worked_into() {
+    // A question that says cubic asks for cubic units.
+    doubted(
+        json!({"text": {"en": "A box is {given.rows} ft by {given.per_row} ft by 1 ft. How many cubic feet does it hold?"}, "unit": {"en": "sq ft"}}),
+        "asks for cubic feet, and the unit of the answer is \"sq ft\"",
+    );
+    passes(pack(json!({"text": {"en": "A box is {given.rows} ft by {given.per_row} ft by 1 ft. How many cubic feet does it hold?"}, "unit": {"en": "cu ft"}})));
+    // Amounts in feet and an answer in inches that the check never works into.
+    doubted(
+        json!({"text": {"en": "A wall is {given.rows} ft by {given.per_row} ft. How much is that?"}, "unit": {"en": "in"}}),
+        "gives its amounts in ft, and the answer is in in. check never turns one into the other: 1 ft is 12 in",
+    );
 }

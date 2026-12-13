@@ -775,21 +775,36 @@ fn picture_shows_answer(problem: &JsonValue, working: &[&str], answers: &[String
 
 /* ---------- what the question asks ---------- */
 
-fn unit_asked(words: &str, language: &str) -> Option<(UnitRow, String)> {
+/// The unit a question asks for, as it says it, and its power: 2 where it says square, 3 where it says cubic, and 0
+/// where it says neither.
+fn unit_asked(words: &str, language: &str) -> Option<(UnitRow, String, u8)> {
     let names = unit_words(language);
     let patterns: &[&Regex] = match language {
         "en" => &[
-            regex!(r"\bhow many (?:more |fewer |total |whole |full |square |cubic )*([a-z]+)\b"),
-            regex!(r"\bin (?:square |cubic )?([a-z]+)\s*\?"),
+            regex!(r"\bhow many (?:more |fewer |total |whole |full )*(?:(square|cubic) )?([a-z]+)\b"),
+            regex!(r"\bin (?:(square|cubic) )?([a-z]+)\s*\?"),
         ],
-        "es" => &[regex!(r"\bcuant[oa]s (?:mas |menos )?([a-z]+)\b"), regex!(r"\ben ([a-z]+)(?: cuadrad[oa]s| cubic[oa]s)?\s*\?")],
+        "es" => &[
+            regex!(r"\bcuant[oa]s (?:mas |menos )?([a-z]+)(?: (cuadrad[oa]s|cubic[oa]s))?\b"),
+            regex!(r"\ben ([a-z]+)(?: (cuadrad[oa]s|cubic[oa]s))?\s*\?"),
+        ],
         _ => &[],
     };
     for pattern in patterns {
         for caps in pattern.captures_iter(words) {
-            if names.contains(&&caps[1]) {
-                return unit_named(&caps[1]).map(|u| (u, caps[1].to_string()));
+            let one = caps.get(1).map_or("", |m| m.as_str());
+            let two = caps.get(2).map_or("", |m| m.as_str());
+            let (word, how) = if names.contains(&one) { (one, two) } else { (two, one) };
+            if word.is_empty() || !names.contains(&word) {
+                continue;
             }
+            let said = match (how.is_empty(), language) {
+                (true, _) => word.to_string(),
+                (false, "es") => format!("{word} {how}"),
+                (false, _) => format!("{how} {word}"),
+            };
+            let power = if how.is_empty() { 0 } else if how.starts_with("square") || how.starts_with("cuadrad") { 2 } else { 3 };
+            return unit_named(word).map(|u| (u, said, power));
         }
     }
     None
@@ -804,8 +819,8 @@ fn unit_doubts(problem: &JsonValue) -> Vec<String> {
         let word = unit_in(problem, &language);
         let Some(measure) = (!word.is_empty()).then(|| measured(&word)).flatten() else { continue };
         let words = bare(&text_in(problem, &language).join(" "));
-        if let Some((asked, said)) = unit_asked(&words, &language) {
-            if asked.name != measure.unit.name {
+        if let Some((asked, said, power)) = unit_asked(&words, &language) {
+            if asked.name != measure.unit.name || (power != 0 && power != measure.power) {
                 out.push(format!(
                     "The {language} text asks for {said}, and the unit of the answer is \"{}\". The answer is in the unit \
                      the question asks for.",
@@ -1119,7 +1134,7 @@ fn printed_ties(problem: &JsonValue, codes: &[(String, String)]) -> Vec<String> 
                 continue;
             }
             let Ok(coeffs) = numbers.iter().map(|n| Rational::parse(n)).collect::<Result<Vec<_>, _>>() else { continue };
-            let typed = Poly::new('x', coeffs);
+            let typed = Poly::new('x', coeffs.into_iter().rev().collect());
             let near = |other: &Poly| {
                 let (a, b) = (&typed.coeffs, &other.coeffs);
                 if a.len() != b.len() {
@@ -1137,13 +1152,13 @@ fn printed_ties(problem: &JsonValue, codes: &[(String, String)]) -> Vec<String> 
             if printed.iter().any(|(p, _)| near(p) == "same") {
                 continue;
             }
-            if let Some((poly, written)) = printed.iter().find(|(p, _)| near(p) == "near") {
-                let listed_coeffs = poly.coeffs.iter().map(|c| c.to_string()).collect::<Vec<_>>().join(", ");
+            if let Some((_, written)) = printed.iter().find(|(p, _)| near(p) == "near") {
                 push_once(
                     &mut out,
                     format!(
-                        "{name} builds {}, and the problem prints {}: a sign or a number differs. Build the one the words \
-                         print: P lists its numbers from the constant up, so {} is P({listed_coeffs}).",
+                        "{name} builds {}, and the problem prints {}: a sign or a number differs. Give the expression once, \
+                         in a given, and the words and the check read the same one: e = \"{}\" under [problem.given], \
+                         \\({{given.e}}\\) in the text and P(given.e) in the check.",
                         poly_plain(&typed),
                         plain_math(written),
                         plain_math(written)
@@ -1654,6 +1669,71 @@ fn facts_named(problem: &JsonValue) -> Vec<Fact> {
     facts
 }
 
+/// The answer in one unit and the problem's amounts in another of the same kind, with nothing that turns one into the
+/// other: the page engine's unconvertedDoubts. The amounts' units are those written after a number in the text and the
+/// picture's unit; "in" alone after a number is left out, since 5 in all is no length. A check that works in units
+/// (qty, unit) has them held to the answer's by the engine, and is left to it.
+fn unconverted_doubts(problem: &JsonValue, code: &str, told: &Stated) -> Vec<String> {
+    let languages = text_langs(problem);
+    let Some(answer) = languages.iter().find_map(|l| {
+        let word = unit_in(problem, l);
+        (!word.is_empty()).then(|| measured(&word)).flatten()
+    }) else {
+        return Vec::new();
+    };
+    let mut named: Vec<UnitRow> = Vec::new();
+    let mut add = |word: &str| {
+        if let Some(one) = measured(word) {
+            if one.unit.family == answer.unit.family && !named.iter().any(|u| u.name == one.unit.name) {
+                named.push(one.unit);
+            }
+        }
+    };
+    if let Some(JsonValue::String(unit)) = problem.get("figure").and_then(|f| f.get("unit")) {
+        add(unit);
+    }
+    let after = regex!(r"(?:\d|\})\s*(?:\\\)\s*)?(?:\\(?:text|mathrm)\s*\{\s*)?((?:sq\.?|square|cu\.?|cubic)\s+)?([A-Za-zÀ-ÿ]+\.?)(\s*\})?");
+    for language in &languages {
+        let words = text_in(problem, language).join(" ");
+        for caps in after.captures_iter(&words) {
+            if bare(&caps[2]) == "in" && caps.get(3).is_none() {
+                continue;
+            }
+            add(&format!("{}{}", caps.get(1).map_or("", |m| m.as_str()), &caps[2]));
+        }
+    }
+    if named.is_empty() || named.iter().any(|u| u.name == answer.unit.name) {
+        return Vec::new();
+    }
+    let all = pieces(code);
+    let mut wrote = HashSet::new();
+    for (i, piece) in all.iter().enumerate() {
+        if let Piece::Number(n) = piece {
+            wrote.insert(plain(n));
+        }
+        if let Some(w) = piece.word() {
+            if matches!(w, "qty" | "unit" | "Amount") && all.get(i + 1).and_then(Piece::mark) == Some("(") {
+                return Vec::new();
+            }
+        }
+    }
+    let from = &named[0];
+    let (big, small) = if from.size > answer.unit.size { (from, &answer.unit) } else { (&answer.unit, from) };
+    let each = big.size / small.size;
+    if big.size % small.size != 0 {
+        return Vec::new();
+    }
+    let numbers: Vec<String> = [each, each.pow(u32::from(answer.power))].iter().filter(|n| **n > 1).map(|n| n.to_string()).collect();
+    if numbers.is_empty() || numbers.iter().any(|n| wrote.contains(n) || told.has(n)) {
+        return Vec::new();
+    }
+    vec![format!(
+        "The problem gives its amounts in {}, and the answer is in {}. check never turns one into the other: 1 {} is {each} {}. \
+         Use the fact, or have the kit do it: unit(qty(1, \"{}\"), \"{}\"). Or give the answer in {}.",
+        from.name, answer.word, big.name, small.name, from.name, answer.unit.name, from.name
+    )]
+}
+
 fn fact_doubts(problem: &JsonValue, codes: &[(String, String)], told: &Stated) -> Vec<String> {
     let facts = facts_named(problem);
     let mut out = Vec::new();
@@ -2031,6 +2111,7 @@ pub fn problem_words(seen: &Seen) -> Said {
             said.notes.push(note);
         }
         said.doubts.extend(fact_doubts(raw, &seen.codes, seen.told));
+        said.doubts.extend(unconverted_doubts(raw, check, seen.told));
         for (name, code) in seen.codes.iter().filter(|(n, _)| n == "check" || n == "cross_check") {
             if let Some(d) = place_doubt(raw, name, code) {
                 said.doubts.push(d);

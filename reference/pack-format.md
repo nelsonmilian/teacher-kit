@@ -1699,9 +1699,37 @@ show_as = "decimal"
 check = 'return rounded(Math.pow(1 + given.percent / 100, given.years), 0.01);'
 ```
 
+## Checks in the DSL (`checker = "dsl"`)
+
+A pack, a plan or an items file can have its checks worked out by the kit's second engine: `checker = "dsl"` at the top. The checks are then written in a small math language that is not JavaScript, and everything else in the pack stays as it is: givens, kept values, traps, cross checks, pictures, parts, versions, the rules on numbers and on writing an answer down. `check_answers.mjs` runs it the same way, and so does a page.
+
+**Which one to use.** `"js"` is the default, and what every section above describes. Use `"dsl"` where each check in the pack fits the functions listed below. It reads numbers as exact (`2/3` is two thirds, `0.1` is a tenth), and it holds units to what they measure: an area in `ft` or a length in `sq ft` is refused. A pack uses one engine for all its checks, so where one problem needs something the DSL does not have, the whole pack stays on `"js"`. The DSL has none of these: `Fraction` and `Mixed` (a fraction as it is written), `Logic`, `Data`, `Amount`, `coin`, `sides`, `polygon`, `solid`, `cut`, `building`, `folds`, `nearest`, `voronoi`, `Network`, `Schedule`, `Election`, `greatest`, `zeros`. Its answers also cannot be an equation in x and y, or an inequality whose answer is more than one ray, as x < −2 or x > 2.
+
+**How a check reads.** Each line is `let name = value`. The last line is the answer, with no `return`. There is no `var`, no loop and no `;`. `#` starts a comment.
+
+```toml
+check = '''
+let left = given.slices - given.eaten   # slices still on the plate
+left / given.slices
+'''
+cross_check = "1 - given.eaten / given.slices"
+trap = "given.eaten / given.slices"      # what a student with the gap gives
+```
+
+- **Numbers and signs.** `+ - * /`, `^` for a power, and `mod(a, b)` for a remainder. A comparison is `== != < <= > >=`, joined with `&&`, `||` and `!`. A choice is written `if mod(given.n, 2) == 0 { "even" } else { "odd" }`, and an `else` is always given. Text is written in double quotes.
+- **Lists and points.** A list is `[a, b, c]`, and its first item is `xs[0]`. `let (l, w, h) = figure.edges` names the items of a list. `Point(x, y)` has `.x` and `.y`.
+- **Units.** A unit goes with its number: `qty(given.l, "ft")`. Quantities multiply into `sq ft` and `cu ft`, and adding a length to an area is refused. `unit(q, "in")` puts an amount into another unit of the same kind, and `q / qty(1, "min")` is the plain number of minutes in it. An answer whose `unit` is another unit of the same kind is turned into it before it is compared: a check that gives 3 ft confirms 36 with `unit = { en = "in" }`.
+- **Kept values, known facts and numbers to leave out.** `keep("each", each, "money")` stands alone on a line, and so does `extra(given.blue)`. The form named in a `keep` is one of `integer`, `fraction`, `mixed`, `decimal`, `money`, `percent`, `scientific`, `repeating`, `math`, `set` and `text`. `known(60)` marks a number the problem takes as known, inside the line that uses it: `given.h * known(60)`.
+- **Polynomials.** `P(given.e)` reads the expression a given holds, as the problem prints it: `e = "3(2x - 4) + 5x"`. `P(1, 5, 6)` is x² + 5x + 6, from the highest power down, as it is in a JavaScript check. Polynomials add, subtract and multiply. `solve(p)` gives the roots from lowest to highest, and `solve_complex(p)` gives the complex ones too. Then there are `poly_eval(p, x)`, `poly_deriv`, `poly_anti`, `poly_int(p, a, b)` and `poly_gcd`. The stated answer is the polynomial written out, `x^2 + 5x + 6`, however its spaces and powers are written. A factored form is a different answer.
+- **Inequalities.** `solve_ineq(a, b, ">")` solves a·x + b > 0, and the stated answer is `x > 3`, `3 < x` or `(3, \infty)`. `Interval(low, low_closed, high, high_closed)` takes `"inf"` and `"-inf"` for an end that has none: `Interval(3, false, "inf", false)`.
+- **Other functions.** `F(3, 4)` and `F("1 3/4")`, `abs`, `floor`, `ceil`, `round(x, places)`, `sqrt`, `root(x, n)`, `min`, `max`, `sum`, `prod`, `len`, `range(a, b)` (a up to b − 1), `gcd`, `lcm`, `factorial`, `choose`, `arrange`, `primes`, `is_prime`, `mean`, `median`, `mode`, `quartiles`, `variance`, `sample_variance` and `linreg`. Others are `binomial_pmf` and `binomial_cdf`, and `PI` and `I`. For angles there are `sin`, `cos`, `tan`, `sec`, `csc`, `cot`, `asin`, `acos`, `atan`, `deg` and `in_degrees`, exact at the special angles. `Complex(a, b)` takes `re`, `im` and `conj`. `Matrix([[…]])` takes `det`, `transpose`, `inv` and `solve_linear`. Then there are `Vector`, `dist`, `midpoint`, `slope`, `line_through`, `dot`, `cross` and `polygon_area`, and `set(...)`, `contains` and `intersect`.
+- **Answers that vary.** With `varies = true` the check is handed the student's answer as `answer` and returns true or false: `answer > 1/3 && answer < 1/2`. `fits(given.a / given.b)` is true when the answer is that number in any written form, for "write 3/4 another way".
+
+A message that names a JavaScript method names it as the page engine does. In the DSL the same thing is written in the forms above.
+
 ## Items without a page
 
-A few items given in a chat and not on a page (a guided item, a retry, a transfer check, the right answer a report gives) are checked the same way from an items file. `lines` comes first, before any `[[item]]`; each item is read as a problem is, with `text`, `answer` and `check`, and optionally `given`, `unit`, `show_as`, `figure`, `look_for`, `trap`, `choices`, `varies`, `within` and `cross_check`; up to 12 items.
+A few items given in a chat and not on a page (a guided item, a retry, a transfer check, the right answer a report gives) are checked the same way from an items file. `lines` comes first, before any `[[item]]`; each item is read as a problem is, with `text`, `answer` and `check`, and optionally `given`, `unit`, `show_as`, `figure`, `look_for`, `trap`, `choices`, `varies` with `wrong`, `within` and `cross_check`; up to 12 items.
 
 ```toml
 langs = ["en"]                     # optional: en if left out
@@ -1717,7 +1745,7 @@ answer = "5/6"
 check = 'return F(2, 3).add(F(1, 6));'
 ```
 
-Run `node check_answers.mjs --items items.toml`. Every item's answer is worked out by its check and every line is read as a problem's words are. Give nothing while the run ends with a `FAIL` or a `look`.
+With `checker = "dsl"` at the top, the checks are written as in the section above. Run `node check_answers.mjs --items items.toml`. Every item's answer is worked out by its check and every line is read as a problem's words are. Give nothing while the run ends with a `FAIL` or a `look`.
 
 ## Rules only you can keep
 

@@ -22,6 +22,9 @@ test("an equation of numbers that does not hold is said, with what its sides com
   assert.match(K.typedWrong("1/3 = 0.33")[0], /rounded number is written with ≈/);
   assert.deepEqual(K.typedWrong("\\(12 \\text{ cm} + 3 \\text{ cm} = 16 \\text{ cm}\\)"), ["12 cm + 3 cm = 16 cm, where 12 cm + 3 cm is 15"]);
   assert.deepEqual(K.typedWrong("\\(\\frac{\\color{#2F8F46}{24}}{\\color{#2C64A8}{18}} = \\frac{4}{5}\\)").length, 1);
+  // A unit on one side only names what the number counts.
+  assert.deepEqual(K.typedWrong("\\(2 \\times (5 \\times 3) = 31\\text{ sq ft}\\)"), ["2 × (5 × 3) = 31 sq ft, where 2 × (5 × 3) is 30"]);
+  assert.deepEqual(K.typedWrong("\\(3 + 4 = 8\\text{ apples}\\)"), ["3 + 4 = 8 apples, where 3 + 4 is 7"]);
 });
 
 test("an equation that holds, or that the kit cannot read as numbers alone, is left as it is", () => {
@@ -29,6 +32,7 @@ test("an equation that holds, or that the kit cannot read as numbers alone, is l
     "2:3 = 4:6", "1:30 = 90 minutes", "60 + 60 = 2 hours", "4 × 25 = 1 hundred", "4 x 3 + 1 = 13", "x + 3 = 7", "\\(2x + 3 = 11\\)", "page 10 = 5",
     "1/3 = 0.333...", "$3 + $4 = $7", "1 1/2 + 1/2 = 2", "\\(\\frac{7}{5} = 1\\frac{2}{5}\\)", "\\(\\sqrt{2} \\cdot \\sqrt{8} = 4\\)", "6/12 = June 12",
     "\\(10 - 3 = {}\\)", "\\(60 \\text{ min} = 1 \\text{ h}\\)", "\\(90^\\circ + 45^\\circ = 135^\\circ\\)", "\\(3 + 4 \\neq 8\\)",
+    "\\(60 + 60 = 2\\text{ hours}\\)", "\\(12 \\times 12 = 1\\text{ sq ft}\\)", "\\(5 \\times 6 = 30\\text{ ft}^2\\)", "\\(6 + 6 = 1\\text{ dozen}\\)",
     'Sam wrote "3 × 6 = 15" on the board.', "Sam wrote “3 × 6 = 15” on the board.", "\\(\\frac{\\color{#2F8F46}{24}}{\\color{#2C64A8}{18}} = \\frac{4}{3}\\)"]) {
     assert.deepEqual(K.typedWrong(line), [], line);
   }

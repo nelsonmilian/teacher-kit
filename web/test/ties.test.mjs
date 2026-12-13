@@ -372,4 +372,25 @@ test("the unit of the answer is the one the question asks for, the same in each 
   // A thing counted is not a unit the kit holds, and a question that names no unit asks for none.
   assert.equal(run({ text: "Ana scored 3 goals and Ben 4. How many goals in all?", answer: "7", unit: "goals", check: "return 3 + 4;" }), "ok");
   assert.equal(run({ text: "How many 250-milliliter cups fill a 2-liter bottle?", answer: "8", unit: "cups", check: 'return Amount(2, "L").to("mL") / 250;' }), "ok");
+  // A question that says square or cubic asks for that power of its unit.
+  const box = { text: "A box is 2 ft by 3 ft by 4 ft. How many cubic feet does it hold?", answer: "24", check: "return 2 * 3 * 4;" };
+  assert.equal(run({ ...box, unit: "sq ft" }), 'look: The en text asks for cubic feet, and the unit of the answer is "sq ft". The answer is in the unit the question asks for.');
+  assert.equal(run({ ...box, unit: "cu ft" }), "ok");
+  assert.equal(run({ text: { es: "Una caja mide 2 m por 3 m por 4 m. ¿Cuántos metros cúbicos caben?" }, answer: "24", check: "return 2 * 3 * 4;", unit: { es: "m²" } }),
+    'look: The es text asks for metros cubicos, and the unit of the answer is "m²". The answer is in the unit the question asks for.');
+});
+
+test("an answer in another unit than the amounts is one the check turns them into", () => {
+  const tank = { text: "A tank is 2.5 ft long and 1.5 ft wide, and it holds {given.v} cu ft of water. How tall is the tank?", given: { v: "7.5" }, answer: "2",
+    check: 'return F(given.v).div(F("2.5").mul(F("1.5")));' };
+  assert.equal(run({ ...tank, unit: "in" }),
+    'look: The problem gives its amounts in ft, and the answer is in in. check never turns one into the other: 1 ft is 12 in. Use the fact, or have the kit do it: Amount(1, "ft").to("in"). Or give the answer in ft.');
+  assert.equal(run({ ...tank, unit: "ft" }), "ok");
+  assert.equal(run({ ...tank, unit: "in", answer: "24", check: 'return F(given.v).div(F("2.5").mul(F("1.5"))).mul(known(12));' }), "ok");
+  assert.equal(run({ ...tank, unit: "in", answer: "24", check: 'return Amount(F(given.v).div(F("2.5").mul(F("1.5"))), "ft").to("in");' }), "ok");
+  // A length in the picture's unit, and "in" after a number that is no inches.
+  assert.equal(run({ text: "Ana has 5 in a bag and 3 in a box. How many in all?", answer: "8", unit: "in", check: "return 5 + 3;" }), "ok");
+  assert.match(run({ text: "How long is the side of the square?", figure: { square: 3, unit: "ft" }, answer: "3", unit: "in", check: "return figure.square;" }), /gives its amounts in ft, and the answer is in in/);
+  // A problem that states an amount in the answer's unit is left alone: its check may work in that unit.
+  assert.equal(run({ text: "A board is 2 ft long and a 6 in piece is cut off. How long is the rest?", answer: "18", unit: "in", check: "return 2 * known(12) - 6;" }), "ok");
 });
