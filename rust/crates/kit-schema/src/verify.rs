@@ -30,6 +30,10 @@ pub struct ItemCheckResult {
     pub open: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub proof: bool,
+    /// The words outside the problems (the pack's title and focus, an activity, a page to print, a plan's lines):
+    /// said beside the answers, and not counted as one.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub words: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -332,7 +336,7 @@ fn check_one(pack: &Pack, lines: Option<&JsonValue>) -> PackCheckReport {
 
     // The words a pack prints outside its problems.
     for (id, doubts) in pack_words(&raw_of(pack), lines, &ctx.langs) {
-        results.push(ItemCheckResult { id, ok: true, doubts, ..Default::default() });
+        results.push(ItemCheckResult { id, ok: true, doubts, words: true, ..Default::default() });
     }
 
     let ok = schema_errors.is_empty() && results.iter().all(|r| r.ok && r.doubts.is_empty());

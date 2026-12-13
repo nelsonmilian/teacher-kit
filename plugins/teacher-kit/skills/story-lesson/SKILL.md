@@ -8,7 +8,7 @@ license: MIT; the reference data has its own licences, see reference/NOTICE.md
 
 Replace `<skill-dir>` with this `SKILL.md`'s directory. Run commands from the teacher's working folder.
 
-1. Reuse an existing `pack.toml` or ask once for missing inputs (gap, content grade, language, themed world). Never ask for or write student names. Look up standards with `python3 "<skill-dir>/scripts/lookup.py"` and inspect schema with `python3 "<skill-dir>/scripts/pack_file.py" --schema` (examples in `reference/pack-format.md`).
+1. Reuse an existing `pack.toml` or ask once for missing inputs (gap, content grade, language, themed world). Never ask for or write student names. Look up standards with `python3 "<skill-dir>/scripts/lookup.py"` and inspect schema with `python3 "<skill-dir>/scripts/pack_file.py" --schema` (examples in `reference/pack-format.md`). Checks are JavaScript unless the file says otherwise. Where every check fits the kit's math language, put `checker = "dsl"` at the top of the file and write the checks in it: `reference/pack-format.md`, "Checks in the DSL", lists what that language has and what it lacks.
 2. Write `story.js` (`export default function story(S)` — see `scripts/web/stage.js` header for live `S` API): map math onto world objects, optionally declare local PNG/JPEG/WebP artwork in `images: { key: "assets/..." }` (inlined by `build_page.py`, preloaded before frame 1, and drawn with `S.image(g, key, x, y, w, h, opts)`), show the wrong idea on an object (never a person/student) and mark its math `{ mistake: true }`, drive ambient motion via `a`, and verify every number with `S.confirm` (it takes true or false: compare with `.eq`).
 3. Validate & build:
    ```sh

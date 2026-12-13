@@ -48,7 +48,7 @@ export function reportToKitResults(report) {
       out.traps = r.traps;
     }
     // What the drawing engine needs to set the key's picture beside, and what the page groups and counts by.
-    for (const field of ["worked", "of", "open", "proof"]) {
+    for (const field of ["worked", "of", "open", "proof", "words"]) {
       if (r[field] !== undefined) out[field] = r[field];
     }
     return out;

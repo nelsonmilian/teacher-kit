@@ -5102,9 +5102,9 @@ def _check_pack(pack, name="pack", base_dir=None):
 
 # A few items checked without a page, ITEMS.toml: [[item]] tables, each read as a problem is, and lines of any other
 # words whose math is read.
-ITEMS_FIELDS = ("langs", "item", "lines")
+ITEMS_FIELDS = ("checker", "langs", "item", "lines")
 ITEM_FIELDS = ("id", "text", "answer", "check", "cross_check", "show_as", "unit", "given", "figure", "look_for", "trap",
-               "choices", "varies", "within")
+               "choices", "varies", "wrong", "within")
 ITEMS_MOST = 12
 
 
@@ -5115,6 +5115,8 @@ def check_items(items, name="items"):
     whose LaTeX is read. Return them as the answer checks read a pack: the items are its problems."""
     for line in unknown_fields(items, ITEMS_FIELDS, name):
         raise PackError(line)
+    if "checker" in items and items["checker"] not in CHECKERS:
+        raise PackError(f'checker is "js" or "dsl", not {items["checker"]!r}.')
     langs = _check_langs(items)
     entries, lines = items.get("item", []), items.get("lines", [])
     said = (f"An items file has up to {ITEMS_MOST} [[item]] tables, each with text, answer and check, as a problem has: "
@@ -5156,7 +5158,10 @@ def check_items(items, name="items"):
         if not (set(text) <= set(langs) and text and all(isinstance(words, str) for words in text.values())):
             raise PackError(f"Line {number} of lines is words, \"...\", or words in each language, {{ en = \"...\", es = \"...\" }}.")
         written.append({"where": f"Line {number}", "text": text})
-    return {"langs": langs, "problem": problems, "lines": written}
+    out = {"langs": langs, "problem": problems, "lines": written}
+    if items.get("checker"):
+        out["checker"] = items["checker"]
+    return out
 
 
 def load_items(path):

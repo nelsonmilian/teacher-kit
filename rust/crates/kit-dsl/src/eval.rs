@@ -398,13 +398,20 @@ impl Evaluator {
                 val
             }
             "qty" | "unit" => {
-                let r = expect_rational(&vals[0])?;
                 let Value::Text(u) = &vals[1] else {
                     return Err(DslError::Runtime(
                         "unit(amount, unit_name): second arg must be a unit string".into(),
                     ));
                 };
                 let unit = Unit::parse(u)?;
+                // unit(qty(3, "ft"), "in") is 36 in: an amount already in a unit is put into the other one, and refused
+                // where the two do not measure the same thing.
+                let r = match &vals[0] {
+                    Value::Quantity { amount, unit: from } => {
+                        amount.clone() * from.conversion_to(&unit, &format!("{name}(..., {u:?})"))?
+                    }
+                    other => expect_rational(other)?,
+                };
                 if unit.is_scalar() {
                     Value::Rational(r)
                 } else {
@@ -643,8 +650,25 @@ impl Evaluator {
             "atan" => simplify_pi_value(exact_atan_rad(&as_radical(&vals[0])?)?),
             // ---------- Polynomials & Solvers & Intervals ----------
             "P" => {
-                let coeffs: Result<Vec<Rational>, _> = vals.iter().map(expect_rational).collect();
-                Value::Poly(Poly::new('x', coeffs?))
+                // P(given.e): the expression a given holds, read as the problem prints it.
+                if let [Value::Text(text)] = vals.as_slice() {
+                    let letters: std::collections::BTreeSet<char> = text.chars().filter(|c| c.is_ascii_alphabetic()).collect();
+                    let var = match letters.len() {
+                        0 => 'x',
+                        1 => *letters.iter().next().unwrap(),
+                        _ => {
+                            return Err(DslError::Runtime(format!(
+                                "P reads an expression in one letter, and {text:?} has {}",
+                                letters.iter().collect::<String>()
+                            )))
+                        }
+                    };
+                    Value::Poly(kit_math::proof::parse_linear_poly(text, var)?)
+                } else {
+                    // P(1, 5, 6) is x^2 + 5x + 6: the coefficients from the highest power down, as the page engine reads them.
+                    let coeffs: Result<Vec<Rational>, _> = vals.iter().rev().map(expect_rational).collect();
+                    Value::Poly(Poly::new('x', coeffs?))
+                }
             }
             "poly_deriv" => match &vals[0] {
                 Value::Poly(p) => Value::Poly(p.derivative()),

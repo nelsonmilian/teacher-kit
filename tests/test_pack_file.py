@@ -5371,6 +5371,35 @@ check = 'return F(2, 3).add(F(1, 6));'
     assert done.returncode == 1 and "ITEMS NOT READY. Item retry has no check." in done.stdout, done.stdout
 
 
+def test_items_may_be_checked_by_the_dsl_and_may_vary(tmp_path):
+    items = tmp_path / "items.toml"
+    items.write_text('''checker = "dsl"
+lines = ["Then \\\\(60 + 60 = 2\\\\text{ hours}\\\\) and \\\\(3 + 4 = 8\\\\text{ apples}\\\\)."]
+
+[[item]]
+id = "retry"
+text = "Find {given.a} + {given.b}."
+given = { a = "2/3", b = "1/6" }
+answer = "5/6"
+check = 'given.a + given.b'
+
+[[item]]
+id = "between"
+text = "Name a fraction between 1/3 and 1/2."
+answer = "2/5"
+varies = true
+wrong = ["1/2", "1/4"]
+check = 'answer > 1/3 && answer < 1/2'
+''', encoding="utf-8")
+    done = node_checks("--items", items)
+    # The lines are words, not an answer: two answers are counted, and only the false equation is said.
+    assert "ok    retry" in done.stdout and "ok    between" in done.stdout and "2 of 2 answers confirmed." in done.stdout, done.stdout
+    assert "3 + 4 = 8 apples, where 3 + 4 is 7" in done.stdout and "60 + 60" not in done.stdout, done.stdout
+    assert pack_file.check_items({"checker": "dsl", "item": [{"text": "Find 1 + 1.", "answer": "2", "check": "1 + 1"}]})["checker"] == "dsl"
+    with pytest.raises(pack_file.PackError, match=r'checker is "js" or "dsl"'):
+        pack_file.check_items({"checker": "rust", "item": [{"text": "Find 1 + 1.", "answer": "2", "check": "1 + 1"}]})
+
+
 def test_a_lesson_or_a_story_is_read_for_the_math_it_shows(tmp_path):
     lesson = tmp_path / "lesson.js"
     lesson.write_text('async function lesson(k, M) {\n  await k.say("Two thirds and one third.");\n'

@@ -89,6 +89,10 @@ fn units_convert_and_refuse_what_measures_something_else() {
     let area = value("qty(1, \"ft\") * qty(1, \"ft\")");
     assert!(area.matches_answer("144", None, Some("sq in")).unwrap());
     assert!(area.matches_answer("144", None, Some("cu in")).is_err());
+    // unit() puts an amount already in a unit into another one.
+    assert_eq!(shown("unit(qty(3, \"ft\"), \"in\")"), "36 in");
+    assert_eq!(shown("unit(qty(2, \"ft\") * qty(3, \"ft\"), \"sq in\")"), "864 sq in");
+    refused("unit(qty(3, \"ft\"), \"lb\")", "lb");
 }
 
 #[test]
@@ -247,4 +251,35 @@ fn complex_numbers_read_mixed_numbers_and_either_order() {
 fn trig_names_the_angle_it_cannot_give_exactly() {
     refused("cos(36)", "36");
     assert_eq!(value("cos(60)"), value("1/2"));
+}
+
+#[test]
+fn polynomials_read_as_the_page_engine_reads_them() {
+    // P lists its coefficients from the highest power down, as web/core.js does.
+    assert_eq!(shown("P(1, 5, 6)"), "x^2 + 5x + 6");
+    assert_eq!(shown("P(2, -1)"), "2x - 1");
+    // An expression a given holds is read as the problem prints it.
+    assert_eq!(shown("P(\"3(2x - 4) + 5x\")"), "11x - 12");
+    assert_eq!(shown("P(\"(t + 2)(t + 3)\")"), "t^2 + 5t + 6");
+    assert_eq!(shown("P(\"x + 2\") * P(\"x + 3\")"), "x^2 + 5x + 6");
+    refused("P(\"x + y\")", "one letter");
+    refused("P(\"x^100000\")", "small integer");
+    // The answer is matched however its room and its powers are written, and only in the same form.
+    let p = value("P(1, 5, 6)");
+    for stated in ["x^2 + 5x + 6", "x^2+5x+6", "x² + 5x + 6", "\\(x^{2} + 5x + 6\\)"] {
+        assert!(p.matches_answer(stated, Some(ShowAs::Math), None).unwrap(), "{stated}");
+    }
+    for stated in ["(x + 2)(x + 3)", "x^2 + 5x + 7", "6 + 5x + x^2"] {
+        assert!(!p.matches_answer(stated, Some(ShowAs::Math), None).unwrap_or(false), "{stated}");
+    }
+}
+
+#[test]
+fn a_unit_on_one_side_is_read_unless_the_sides_are_a_conversion_apart() {
+    use kit_dsl::typed_wrong;
+    assert_eq!(typed_wrong("\\(2 \\times (5 \\times 3) = 31\\text{ sq ft}\\)", None).len(), 1);
+    assert_eq!(typed_wrong("\\(3 + 4 = 8\\text{ apples}\\)", None).len(), 1);
+    for line in ["\\(60 + 60 = 2\\text{ hours}\\)", "\\(12 \\times 12 = 1\\text{ sq ft}\\)", "\\(2 \\times 15 = 30\\text{ sq ft}\\)", "\\(6 + 6 = 1\\text{ dozen}\\)"] {
+        assert!(typed_wrong(line, None).is_empty(), "{line}: {:?}", typed_wrong(line, None));
+    }
 }

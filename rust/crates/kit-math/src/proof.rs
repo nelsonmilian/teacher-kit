@@ -250,6 +250,9 @@ impl<'a> ExprParser<'a> {
             let exp: u32 = exp_str
                 .parse()
                 .map_err(|_| MathError::ParseError("exponent must be a small integer".into()))?;
+            if exp > 64 {
+                return Err(MathError::ParseError("exponent must be a small integer".into()));
+            }
             let mut acc = Poly::constant(self.var, Rational::one());
             for _ in 0..exp {
                 acc = acc.mul(&base)?;
