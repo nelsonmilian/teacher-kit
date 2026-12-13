@@ -2,13 +2,16 @@ use std::collections::{BTreeMap, HashSet};
 
 use kit_dsl::ast::Program;
 use kit_dsl::{marked_known, parse, run, run_testing, same_working, writes_down, Candidate, Kept, Working};
-use kit_math::{from_local, Rational, ShowAs, Unit, Value};
+use kit_math::rational::written_unit;
+use kit_math::value::answer_items;
+use kit_math::{from_local, MathError, NumberMarks, Rational, ShowAs, Unit, Value};
 use serde::{Deserialize, Serialize};
 use serde_json::Value as JsonValue;
 
+use crate::statement::Statement;
 use crate::stated::{marks_in, reads_off, restated, stated_in, unstated, unstated_doubt, Says};
 use crate::words::{pack_words, problem_words, Seen};
-use crate::types::{AnswerValue, LangListMap, LangMap, Level, Pack, Plan, ProblemSpec, TrapField, UnitSpec};
+use crate::types::{AnswerValue, LangListMap, LangMap, Level, Pack, Plan, ProblemSpec, Response, TrapField, UnitSpec};
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ItemCheckResult {
@@ -171,6 +174,8 @@ struct Item<'a> {
     example: bool,
     /// within: how far from the stated answer an answer may be.
     within: Option<&'a JsonValue>,
+    response: Option<&'a Response>,
+    math: Option<&'a Statement>,
     /// Answers vary: each check tests the answer it is handed, and refuses each one wrong lists.
     varies: bool,
     wrong: Option<&'a JsonValue>,
@@ -318,6 +323,8 @@ fn check_one(pack: &Pack, lines: Option<&JsonValue>) -> PackCheckReport {
                 },
                 example: true,
                 within: None,
+                response: None,
+                math: None,
                 varies: false,
                 wrong: None,
                 part: false,
@@ -346,6 +353,10 @@ fn check_one(pack: &Pack, lines: Option<&JsonValue>) -> PackCheckReport {
 /// One problem, or one part of a problem in parts: a proof, an open problem, or one with an answer to work out.
 /// siblings: what the other parts answer, which an open part's key may cite.
 fn check_problem(prob: &ProblemSpec, raw: &JsonValue, ctx: &Ctx, part: bool, siblings: &[String]) -> ItemCheckResult {
+    if (prob.response.is_some() || prob.math.is_some()) && (prob.open == Some(true) || prob.proof.is_some() || prob.choices.is_some()
+        || prob.varies == Some(true) || prob.show_as == Some(ShowAs::Text) || matches!(prob.answer, Some(AnswerValue::PerLang(_)))) {
+        return failed(&prob.id, "needs a fixed written answer to use response or math.");
+    }
     if let Some(proof) = &prob.proof {
         let (mut errors, mut doubts) = crate::proof::proof_check(proof, prob.prove.as_ref());
         let said = words_alone(raw, ctx, None, part);
@@ -393,6 +404,8 @@ fn check_problem(prob: &ProblemSpec, raw: &JsonValue, ctx: &Ctx, part: bool, sib
         raw: raw.clone(),
         example: false,
         within: prob.within.as_ref(),
+        response: prob.response.as_ref(),
+        math: prob.math.as_ref(),
         varies: prob.varies == Some(true),
         wrong: prob.wrong.as_ref(),
         part,
@@ -665,6 +678,8 @@ pub fn check_plan_toml(toml_src: &str) -> PackCheckReport {
             raw: raw_of(chk),
             example: false,
             within: None,
+            response: None,
+            math: None,
             varies: false,
             wrong: None,
             part: false,
@@ -837,80 +852,150 @@ fn run_code(
     }
 }
 
-/// Whether a worked value is the answer one language states, noting why not.
-fn compare(name: &str, worked: &Value, item: &Item, ctx: &Ctx, errors: &mut Vec<String>) -> bool {
-    let several = ctx.langs.len() > 1 && matches!(item.answer, AnswerValue::PerLang(_));
-    let mut all = true;
-    let mut said_once: HashSet<String> = HashSet::new();
-    for lang in &ctx.langs {
-        let Some(raw) = answer_in(item, lang) else {
-            errors.push(format!("The pack states no answer in {lang}."));
-            all = false;
-            continue;
-        };
-        let local = match marks_in(ctx.numbers, lang) {
-            Some(marks) if item.show_as != Some(ShowAs::Text) => from_local(&raw, &marks),
-            _ => raw.clone(),
-        };
+fn quantity_changes_unit(value: &Value, to: &Unit, scale: &Rational) -> bool {
+    match value {
+        Value::Quantity { unit: from, .. } => from
+            .conversion_to(to, "answer")
+            .and_then(|k| k.checked_div(scale))
+            .is_ok_and(|k| k != Rational::from_i64(1)),
+        Value::List(items) | Value::Tuple(items) | Value::Set(items) => {
+            items.iter().any(|item| quantity_changes_unit(item, to, scale))
+        }
+        _ => false,
+    }
+}
+
+fn converted_note(worked: &Value, unit: Option<&str>, show_as: Option<ShowAs>) -> Option<String> {
+    let u = unit?;
+    let (to, scale) = Unit::parse_scaled(u).ok()?;
+    if !quantity_changes_unit(worked, &to, &scale) {
+        return None;
+    }
+    let converted = worked.in_unit(Some(u)).ok()?;
+    Some(format!(", which is {} {u}", shown(&converted, show_as)))
+}
+
+#[allow(clippy::too_many_arguments)]
+fn unit_error_note(
+    name: &str,
+    worked: &Value,
+    raw: &str,
+    show_as: Option<ShowAs>,
+    unit: Option<&str>,
+    lang: &str,
+    multi_lang: bool,
+    in_lang: &str,
+    err: &MathError,
+) -> String {
+    let gives = shown(worked, show_as);
+    match (err, unit) {
+        (MathError::DimensionMismatch { left, .. }, Some(to)) => format!(
+            "The pack states {} {to}{} but {name} gives {gives}: {left} and {to} measure different things.",
+            raw.trim(),
+            if multi_lang { format!(" (in {lang})") } else { String::new() },
+        ),
+        _ if err.to_string().contains("parse error") || err.to_string().contains("invalid number") => format!(
+            "The pack states {}{in_lang}, which the kit cannot read as an answer, and {name} gives {gives}.",
+            raw.trim()
+        ),
+        _ => format!("{name} could not be compared with the stated answer {}{in_lang}. {}", raw.trim(), said_error(err)),
+    }
+}
+
+fn worked_unit_str(worked: Option<&Value>) -> Option<String> {
+    match worked? {
+        Value::Quantity { unit, .. } => Some(unit.to_string()),
+        Value::List(items) | Value::Tuple(items) | Value::Set(items) => {
+            let mut units = items.iter().map(|v| match v {
+                Value::Quantity { unit, .. } => Some(unit),
+                _ => None,
+            });
+            let first = units.next()??;
+            units.all(|u| u == Some(first)).then(|| first.to_string())
+        }
+        _ => None,
+    }
+}
+
+/// A shared key and all tolerances use the first language. A translated key uses its own marks.
+/// Read them once for the check, cross-check, and traps.
+struct AnswerKey {
+    raw: String,
+    plain: String,
+    range: Option<Vec<(Rational, Rational)>>,
+}
+
+fn read_key(item: &Item, ctx: &Ctx, lang: &str) -> Result<AnswerKey, String> {
+    let raw = answer_in(item, lang).ok_or_else(|| format!("The pack states no answer in {lang}."))?;
+    let plain = match marks_in(ctx.numbers, lang) {
+        Some(marks) if item.show_as != Some(ShowAs::Text) => from_local(&raw, &marks),
+        _ => raw.clone(),
+    };
+    let range = accepted_range(item, &plain, ctx)?;
+    Ok(AnswerKey { raw, plain, range })
+}
+
+/// A bare number inherits the unit. A written currency or angle mark must agree with it.
+fn conflicting_mark(worked: &Value, answer: &str, unit: Option<&str>) -> Option<String> {
+    if let Value::List(items) | Value::Tuple(items) | Value::Set(items) = worked {
+        return items.iter().zip(answer_items(answer)).find_map(|(v, a)| conflicting_mark(v, &a, unit));
+    }
+    let mark = written_unit(answer)?;
+    let declared = unit.and_then(|s| Unit::parse(s).ok());
+    let measured = match worked { Value::Quantity { unit, .. } => Some(unit), _ => None };
+    let expected = declared.as_ref().or(measured)?;
+    (expected.single() != Some(mark)).then(|| format!("gives an answer in {expected}, but the key uses {mark}. Check the unit."))
+}
+
+/// Compare both exact and approximate keys in the requested unit, in every language.
+fn compare(name: &str, worked: &Value, item: &Item, ctx: &Ctx, keys: &[AnswerKey], errors: &mut Vec<String>) -> bool {
+    let before = errors.len();
+    for (i, lang) in ctx.langs.iter().enumerate() {
+        let key = keys.get(i).unwrap_or(&keys[0]);
+        let (raw, local) = (key.raw.trim(), key.plain.as_str());
         let unit = unit_in(item, lang);
-        let in_lang = if several { format!(" (in {lang})") } else { String::new() };
-        match worked.matches_answer(&local, item.show_as, unit) {
-            Ok(true) => {}
-            Ok(false) => {
-                all = false;
-                let note = match worked {
-                    Value::Text(t) if kit_math::text::as_read(&raw) == kit_math::text::as_read(t) => format!(
-                        "The pack states {}{in_lang} but {name} gives {t}. They differ only in their capitals, which count \
-                         in a name of one letter and inside a word: a is not A, and mL is not ML. State the answer the \
-                         way {name} gives it.",
-                        raw.trim()
-                    ),
-                    Value::Quantity { amount, unit: from } => {
-                        let converted = unit.and_then(|u| Unit::parse(u).ok().map(|to| (u, to))).and_then(|(u, to)| {
-                            from.conversion_to(&to, "answer").ok().filter(|k| *k != Rational::from_i64(1)).map(|k| {
-                                format!(", which is {} {u}", shown(&Value::Rational(amount.clone() * k), item.show_as))
-                            })
-                        });
-                        format!(
-                            "The pack states {}{in_lang} but {name} gives {}{}.",
-                            raw.trim(),
-                            shown(worked, item.show_as).trim_end_matches('.'),
-                            converted.unwrap_or_default()
-                        )
+        let in_lang = if keys.len() > 1 { format!(" (in {lang})") } else { String::new() };
+        let verdict = if let Some(conflict) = conflicting_mark(worked, local, unit) {
+            errors.push(format!("{name} {conflict}"));
+            continue;
+        } else if let Some(range) = &key.range {
+            near_enough(range, worked, unit)
+        } else {
+            worked.matches_answer(local, item.show_as, unit)
+        };
+        let note = match verdict {
+            Ok(true) => continue,
+            Err(e) => unit_error_note(name, worked, raw, item.show_as, unit, lang, ctx.langs.len() > 1, &in_lang, &e),
+            Ok(false) => match worked {
+                Value::Text(t) if kit_math::text::as_read(raw) == kit_math::text::as_read(t) => format!(
+                    "The pack states {raw}{in_lang} but {name} gives {t}. They differ only in their capitals, which count \
+                     in a name of one letter and inside a word: a is not A, and mL is not ML. State the answer the way {name} gives it."
+                ),
+                _ => {
+                    let converted = converted_note(worked, unit, item.show_as);
+                    let printed = if converted.is_some() || matches!(worked, Value::Quantity { .. }) {
+                        shown(worked, item.show_as)
+                    } else {
+                        shown_like(worked, item.show_as, local)
+                    };
+                    let value = printed.trim_end_matches('.');
+                    let conversion = converted.unwrap_or_default();
+                    if let Some(range) = &key.range {
+                        let end = |n: &Rational| shown_like(&Value::Rational(n.clone()), item.show_as, local);
+                        let ends = range.iter().map(|(lo, hi)| format!("{} to {}", end(lo), end(hi))).collect::<Vec<_>>().join(", ");
+                        format!("The pack states about {raw}{in_lang}, and takes {ends}, but {name} gives {value}{conversion}. \
+                                 State what {name} works out, rounded as the problem asks, or take answers further off with within.")
+                    } else {
+                        format!("The pack states {raw}{in_lang} but {name} gives {value}{conversion}.")
                     }
-                    _ => format!(
-                        "The pack states {}{in_lang} but {name} gives {}.",
-                        raw.trim(),
-                        shown_like(worked, item.show_as, &local).trim_end_matches('.')
-                    ),
-                };
-                if said_once.insert(note.clone()) {
-                    errors.push(note);
                 }
-            }
-            Err(e) => {
-                all = false;
-                let gives = shown(worked, item.show_as);
-                let note = match (worked, unit) {
-                    (Value::Quantity { unit: from, .. }, Some(to)) if e.to_string().contains("incompatible units") => format!(
-                        "The pack states {} {to}{} but {name} gives {gives}: {} and {to} measure different things.",
-                        raw.trim(),
-                        if ctx.langs.len() > 1 { format!(" (in {lang})") } else { String::new() },
-                        from
-                    ),
-                    _ if e.to_string().contains("parse error") || e.to_string().contains("invalid number") => format!(
-                        "The pack states {}{in_lang}, which the kit cannot read as an answer, and {name} gives {gives}.",
-                        raw.trim()
-                    ),
-                    _ => format!("{name} could not be compared with the stated answer {}{in_lang}. {}", raw.trim(), said_error(&e)),
-                };
-                if said_once.insert(note.clone()) {
-                    errors.push(note);
-                }
-            }
+            },
+        };
+        if !errors[before..].contains(&note) {
+            errors.push(note);
         }
     }
-    all
+    errors.len() == before
 }
 
 /// The given as one language reads it: a value given in each language is that language's, and a number written
@@ -948,7 +1033,7 @@ const CHOICE_LETTERS: &str = "ABCDEFGH";
 
 /// within = "5": the stated answer is about right, and an answer that near to it is taken. One number for every
 /// number of a list, or one for each. What comes back is the least and the greatest answer taken, for each.
-fn accepted_range(item: &Item, answer: &str) -> Result<Option<Vec<(Rational, Rational)>>, String> {
+fn accepted_range(item: &Item, answer: &str, ctx: &Ctx) -> Result<Option<Vec<(Rational, Rational)>>, String> {
     let Some(within) = item.within else { return Ok(None) };
     let how = "within is how far from the stated answer an answer may be, a number above 0: within = \"0.5\", or one for \
                each number of a list, within = [\"0.5\", \"5\"].";
@@ -957,9 +1042,10 @@ fn accepted_range(item: &Item, answer: &str) -> Result<Option<Vec<(Rational, Rat
         one => vec![one],
     };
     let mut near = Vec::new();
+    let marks = marks_in(ctx.numbers, &ctx.langs[0]);
     for one in list {
         let text = match one {
-            JsonValue::String(s) => s.clone(),
+            JsonValue::String(s) => marks.as_ref().map(|m| from_local(s, m)).unwrap_or_else(|| s.clone()),
             JsonValue::Number(n) => n.to_string(),
             _ => return Err(how.to_string()),
         };
@@ -987,25 +1073,37 @@ fn accepted_range(item: &Item, answer: &str) -> Result<Option<Vec<(Rational, Rat
     ))
 }
 
-/// Whether what a check worked out is in the range of answers taken, number by number.
-fn near_enough(range: &[(Rational, Rational)], worked: &Value) -> bool {
-    let items: Vec<&Value> = match worked {
-        Value::List(items) | Value::Tuple(items) => items.iter().collect(),
-        one => vec![one],
+/// Whether what a check worked out is in the range of answers taken, number by number,
+/// converting quantities into `expected_unit` (and refusing incompatible units).
+fn near_enough(
+    range: &[(Rational, Rational)],
+    worked: &Value,
+    expected_unit: Option<&str>,
+) -> Result<bool, MathError> {
+    let items = match worked {
+        Value::List(items) | Value::Tuple(items) => items.as_slice(),
+        one => std::slice::from_ref(one),
     };
-    items.len() == range.len()
-        && items.iter().zip(range).all(|(item, (low, high))| {
-            let item = match item {
-                Value::Quantity { amount, .. } => Value::Rational(amount.clone()),
-                other => (*other).clone(),
-            };
-            if matches!(item, Value::Text(_) | Value::Bool(_)) {
-                return false;
-            }
-            use std::cmp::Ordering::*;
-            matches!(kit_math::approx::compare(&item, &Value::Rational(low.clone())), Ok(Greater | Equal))
-                && matches!(kit_math::approx::compare(&item, &Value::Rational(high.clone())), Ok(Less | Equal))
-        })
+    if items.len() != range.len() {
+        return Ok(false);
+    }
+    for (item, (low, high)) in items.iter().zip(range) {
+        let converted;
+        let amount = if matches!(item, Value::Quantity { .. }) {
+            converted = item.in_unit(expected_unit)?;
+            &converted
+        } else {
+            item
+        };
+        let fits = match amount {
+            Value::Rational(q) => low <= q && q <= high,
+            Value::Text(_) | Value::Bool(_) => false,
+            _ => kit_math::approx::compare(amount, &Value::Rational(low.clone())).is_ok_and(|p| p.is_ge())
+                && kit_math::approx::compare(amount, &Value::Rational(high.clone())).is_ok_and(|p| p.is_le()),
+        };
+        if !fits { return Ok(false); }
+    }
+    Ok(true)
 }
 
 /// A stated answer as a check that tests answers is handed it: a number, a list of numbers, or its text.
@@ -1088,11 +1186,31 @@ fn vary(name: &str, code: &str, item: &Item, answer: &str, errors: &mut Vec<Stri
 
 /// Choices on a sheet with a grid: one choice for each thing the answer states, and no other choice that is right.
 /// What comes back is the letters of the choices the answer is, where nothing is wrong with them.
-fn choice_notes(item: &Item, choices: &[String], answer: &str, worked: &Value, errors: &mut Vec<String>) -> Option<String> {
+fn choice_notes(
+    item: &Item,
+    choices: &[String],
+    answer: &str,
+    unit: Option<&str>,
+    marks: Option<&NumberMarks>,
+    worked: &Value,
+    errors: &mut Vec<String>,
+) -> Option<String> {
+    let normalize = |s: &str| match marks {
+        Some(m) if item.show_as != Some(ShowAs::Text) => from_local(s, m),
+        _ => s.to_string(),
+    };
     let as_read = |s: &str| kit_math::text::as_read(s);
+    let sign_agrees = |choice: &str, one: &str| {
+        match written_unit(choice) {
+            Some(mark) => written_unit(one) == Some(mark),
+            None => written_unit(one).is_none() || !choice.trim_end().ends_with('%'),
+        }
+    };
     let alike = |choice: &str, one: &str| -> bool {
+        if !sign_agrees(choice, one) { return false; }
         if item.show_as != Some(ShowAs::Text) {
-            if let (Ok(a), Ok(b)) = (Rational::parse(choice.trim()), Rational::parse(one.trim())) {
+            let (a, b) = (normalize(choice.trim()), normalize(one.trim()));
+            if let (Ok(a), Ok(b)) = (Rational::parse(a.trim()), Rational::parse(b.trim())) {
                 return a == b;
             }
         }
@@ -1137,14 +1255,22 @@ fn choice_notes(item: &Item, choices: &[String], answer: &str, worked: &Value, e
         return None;
     }
     let worked_items: Vec<&Value> = match worked {
-        Value::List(items) => items.iter().collect(),
+        Value::List(items) | Value::Tuple(items) | Value::Set(items) => items.iter().collect(),
         one => vec![one],
     };
     for (at, choice) in choices.iter().enumerate() {
         if right.contains(&at) {
             continue;
         }
-        if worked_items.iter().any(|one| one.matches_answer(choice, item.show_as, None).unwrap_or(false)) {
+        let local_choice = normalize(choice);
+        let matches_worked = if items.len() == 1 && sign_agrees(choice, &items[0]) {
+            worked.matches_answer(&local_choice, item.show_as, unit).unwrap_or(false)
+        } else {
+            worked_items.iter().zip(&items).any(|(one, key)| {
+                sign_agrees(choice, key) && one.matches_answer(&local_choice, item.show_as, unit).unwrap_or(false)
+            })
+        };
+        if items.iter().any(|one| alike(choice, one)) || matches_worked {
             errors.push(format!(
                 "Choice {} is the answer too, written another way, so a student who circles it is right and the key says otherwise. Change it.",
                 named(at)
@@ -1170,47 +1296,76 @@ fn choices_in(choices: Option<&JsonValue>, lang: &str) -> Vec<String> {
     }
 }
 
+/// Check the writing before reducing the fraction. A denominator is part of the task.
+fn response_matches(item: &Item, answer: &str) -> bool {
+    let Some(rule) = item.response else { return true };
+    let text = answer.trim().trim_start_matches(['-', '−']);
+    match rule {
+        Response::Set {} => {
+            // A bare number inherits the unit. Only two distinct explicit marks disambiguate equal magnitudes.
+            let values = answer_items(answer);
+            let mut members = BTreeMap::<_, HashSet<_>>::new();
+            item.within.is_none() && values.iter().all(|a| {
+                let id = Rational::parse(a).map(|r| r.to_string()).unwrap_or_else(|_| kit_math::text::as_read(a));
+                let marks = members.entry(id).or_default();
+                let mark = written_unit(a);
+                (marks.is_empty() || (mark.is_some() && !marks.contains(&None))) && marks.insert(mark)
+            })
+        }
+        Response::List {} => true,
+        Response::Decimal {} => {
+            matches!(item.show_as, None | Some(ShowAs::Decimal)) && Rational::parse(answer).is_ok()
+                && text.split_once('.').is_some_and(|(_, digits)| !digits.is_empty() && digits.bytes().all(|c| c.is_ascii_digit()))
+                && kit_math::rational::written_unit(answer).is_none()
+        }
+        Response::Fraction { denominator, simplified } => {
+            let Some((top, bottom)) = text.split_once('/') else { return false };
+            let Ok(value) = Rational::parse(answer) else { return false };
+            if !matches!(item.show_as, None | Some(ShowAs::Fraction)) ||
+                ![top, bottom].iter().all(|s| !s.is_empty() && s.bytes().all(|c| c.is_ascii_digit())) {
+                return false;
+            }
+            match denominator {
+                Some(n) => (1..=9_007_199_254_740_991).contains(n) && *simplified != Some(true)
+                    && bottom.parse::<u64>() == Ok(*n),
+                None => *simplified != Some(true) || bottom.trim_start_matches('0') == value.denom().to_string(),
+            }
+        }
+    }
+}
+
 fn check_item(item: &Item, ctx: &Ctx) -> ItemCheckResult {
     let read_given = item.given.map(|g| given_in(g, &ctx.langs[0], ctx));
     let item = &Item { given: read_given.as_ref(), ..item.clone() };
     let mut errors: Vec<String> = Vec::new();
     let mut doubts: Vec<String> = Vec::new();
     let primary = ctx.langs[0].as_str();
-    let answer = answer_in(item, primary).unwrap_or_default();
-    // An answer that is about right: the least and the greatest answer taken, for each number it states.
-    let range = match accepted_range(item, &answer) {
-        Ok(range) => range,
+    let languages = if matches!(item.answer, AnswerValue::PerLang(_)) { &ctx.langs[..] } else { &ctx.langs[..1] };
+    let keys = match languages.iter().map(|lang| read_key(item, ctx, lang)).collect::<Result<Vec<_>, _>>() {
+        Ok(keys) => keys,
         Err(note) => return ItemCheckResult { id: item.id.clone(), errors: vec![note], ..Default::default() },
     };
-    let agrees = |name: &str, worked: &Value, errors: &mut Vec<String>| -> bool {
-        match &range {
-            None => compare(name, worked, item, ctx, errors),
-            Some(range) => {
-                let fits = near_enough(range, worked);
-                if !fits {
-                    let ends = range
-                        .iter()
-                        .map(|(low, high)| {
-                            format!(
-                                "{} to {}",
-                                shown_like(&Value::Rational(low.clone()), item.show_as, &answer),
-                                shown_like(&Value::Rational(high.clone()), item.show_as, &answer)
-                            )
-                        })
-                        .collect::<Vec<_>>()
-                        .join(", ");
-                    errors.push(format!(
-                        "The pack states about {}, and takes {ends}, but {name} gives {}. State what {name} works out, rounded as \
-                         the problem asks, or take answers further off with within.",
-                        answer.trim(),
-                        shown_like(worked, item.show_as, &answer).trim_end_matches('.')
-                    ));
+    let AnswerKey { raw: answer, plain: local, range } = &keys[0];
+    if let Some(task) = item.math {
+        let accepts = matches!((task, item.response),
+            (_, None) | (Statement::Solve { .. }, Some(Response::Set {}))
+            | (Statement::Evaluate { .. }, Some(Response::Decimal {} | Response::Fraction { .. }))
+        );
+        if !accepts || item.within.is_some() {
+            errors.push("Check math. Give an exact number for evaluate or a set of solutions for solve.".into());
+        } else {
+            match task.result(item.given) {
+                Err(e) => errors.push(format!("Check math. {e}.")),
+                Ok(value) if !value.matches_answer(local, item.show_as, None).unwrap_or(false) => {
+                    errors.push("Check math. The key must give the exact value or all real solutions in the original domain.".into());
                 }
-                fits
+                Ok(_) => {}
             }
         }
-    };
-
+    }
+    if !keys.iter().all(|key| response_matches(item, &key.plain)) {
+        errors.push("Write the key in the requested response form. A set takes exact answers.".into());
+    }
     let lines: Vec<(&str, Vec<&str>)> = item.text.iter().map(|(l, s)| (l.as_str(), vec![s.as_str()])).collect();
     let printed: Vec<(&str, Vec<&str>)> = item
         .printed
@@ -1228,7 +1383,7 @@ fn check_item(item: &Item, ctx: &Ctx) -> ItemCheckResult {
 
     // A percent is held as a fraction of the whole and money in dollars, so a bare number shown as either prints a
     // hundred times what its writer meant.
-    if let (Some(form @ (ShowAs::Percent | ShowAs::Money)), Some(value)) = (item.show_as, stated_value(&answer)) {
+    if let (Some(form @ (ShowAs::Percent | ShowAs::Money)), Some(value)) = (item.show_as, stated_value(answer)) {
         let signed = match form {
             ShowAs::Percent => answer.contains('%') || answer.to_lowercase().contains("percent"),
             _ => answer.contains(['$', '¢', '€', '£']),
@@ -1256,8 +1411,11 @@ fn check_item(item: &Item, ctx: &Ctx) -> ItemCheckResult {
     let units: Vec<(&str, &str)> = ctx.langs.iter().filter_map(|l| unit_in(item, l).map(|u| (l.as_str(), u))).collect();
     if let Some((first_lang, first)) = units.first() {
         for (lang, unit) in &units[1..] {
-            if let (Ok(a), Ok(b)) = (Unit::parse(first), Unit::parse(unit)) {
-                let same = a.conversion_to(&b, "unit").is_ok_and(|k| k == Rational::from_i64(1));
+            if let (Ok((a, sa)), Ok((b, sb))) = (Unit::parse_scaled(first), Unit::parse_scaled(unit)) {
+                let same = a
+                    .conversion_to(&b, "unit")
+                    .and_then(|k| (k * sa).checked_div(&sb))
+                    .is_ok_and(|k| k == Rational::from_i64(1));
                 if !same {
                     doubts.push(format!(
                         "The unit is \"{first}\" in {first_lang} and \"{unit}\" in {lang}: two units. Each language gives \
@@ -1271,28 +1429,32 @@ fn check_item(item: &Item, ctx: &Ctx) -> ItemCheckResult {
     // Where answers vary, each check tests the answer it is handed: it is run on the stated answer and on each wrong
     // one, and not compared with anything.
     let check = if item.varies {
-        let kept = vary("check", item.check, item, &answer, &mut errors);
+        let kept = vary("check", item.check, item, answer, &mut errors);
         parse(item.check).ok().map(|program| Ran { program, value: None, kept: kept.unwrap_or_default() })
     } else {
         run_code("check", item.check, item, false, &told, &mut errors)
     };
     let mut computed = None;
     let mut kept = check.as_ref().map(|c| c.kept.clone()).unwrap_or_default();
+    let mut check_ok = false;
     if let Some(Ran { value: Some(worked), kept: k, .. }) = &check {
         computed = Some(shown(worked, item.show_as));
         kept = k.clone();
-        if agrees("check", worked, &mut errors) && range.is_none() {
+        check_ok = compare("check", worked, item, ctx, &keys, &mut errors);
+        if check_ok && range.is_none() {
             if worked.is_math() && item.show_as != Some(ShowAs::Math) {
                 errors.push(format!(
                     "The answer {} is math, with a letter, a root or π in it. Add show_as = \"math\", so the key typesets it.",
                     worked.format_latex(None).unwrap_or_else(|_| worked.to_string())
                 ));
-            } else if let (Value::Rational(_) | Value::Quantity { .. }, Some(lowest)) = (worked, not_lowest(&answer)) {
-                errors.push(format!(
-                    "The pack states {}, which is not in lowest terms, and check gives the number {lowest}: a number says \
-                     nothing of how it is written. State {lowest}.",
-                    answer.trim()
-                ));
+            } else if let (Value::Rational(_) | Value::Quantity { .. }, Some(lowest)) = (worked, not_lowest(local)) {
+                if !matches!(item.response, Some(Response::Fraction { denominator: Some(_), .. })) {
+                    errors.push(format!(
+                        "The pack states {}, which is not in lowest terms, and check gives the number {lowest}: a number says \
+                         nothing of how it is written. State {lowest}.",
+                        answer.trim()
+                    ));
+                }
             }
         }
     }
@@ -1309,14 +1471,14 @@ fn check_item(item: &Item, ctx: &Ctx) -> ItemCheckResult {
             }
         }
         let cross = if item.varies {
-            let kept = vary("cross_check", cross_src, item, &answer, &mut errors);
+            let kept = vary("cross_check", cross_src, item, answer, &mut errors);
             parse(cross_src).ok().map(|program| Ran { program, value: None, kept: kept.unwrap_or_default() })
         } else {
             run_code("cross_check", cross_src, item, false, &told, &mut errors)
         };
         if let Some(cross) = cross {
             if let Some(worked) = &cross.value {
-                agrees("cross_check", worked, &mut errors);
+                compare("cross_check", worked, item, ctx, &keys, &mut errors);
             }
             // A value both ways of working keep has to come out the same.
             for (key, entry) in &cross.kept {
@@ -1337,36 +1499,44 @@ fn check_item(item: &Item, ctx: &Ctx) -> ItemCheckResult {
     let mut trap_outputs: Vec<String> = Vec::new();
     let mut trap_names: Vec<&str> = Vec::new();
     let before = errors.len();
+    let worked_value = check.as_ref().and_then(|c| c.value.as_ref());
     for (name, code) in &item.traps {
         let Some(ran) = run_code(name, code, item, true, &told, &mut errors) else { continue };
         programs.push((name.clone(), ran.program));
         let Some(wrong) = ran.value else { continue };
         let unit = unit_in(item, primary);
+        let target_unit = unit.map(str::to_string).or_else(|| worked_unit_str(worked_value));
         let the = if name == "trap" { "The trap".to_string() } else { format!("Trap{}", &name[4..]) };
         if item.varies {
             // Whether the key takes it as right is what check says of it.
-            let text = shown_like(&wrong, item.show_as, &answer);
+            let text = shown_like(&wrong, item.show_as, answer);
             let handed = Candidate { value: wrong.clone(), text: text.clone(), show_as: item.show_as };
             if matches!(tested(item.check, item, handed), Ok((true, _))) {
                 errors.push(format!("{the} gives {text}, and check takes that as a right answer, so this problem cannot show the gap."));
                 continue;
             }
-        } else if let Some(range) = &range {
-            if near_enough(range, &wrong) {
+        } else if let Some(range) = range {
+            if near_enough(range, &wrong, target_unit.as_deref()).unwrap_or(false) {
+                let converted = converted_note(&wrong, target_unit.as_deref(), item.show_as).unwrap_or_default();
                 errors.push(format!(
-                    "{the} gives {}, which is as near the stated answer as within allows, so the key would take it. Change \
+                    "{the} gives {}{converted}, which is as near the stated answer as within allows, so the key would take it. Change \
                      the numbers so the gap leads further off.",
-                    shown_like(&wrong, item.show_as, &answer)
+                    shown_like(&wrong, item.show_as, answer)
                 ));
                 continue;
             }
-        } else if wrong.matches_answer(&answer, item.show_as, unit).unwrap_or(false) {
-            errors.push(format!(
-                "{the} gives the right answer, {}, so this problem cannot show the gap. Change the numbers so the gap \
-                 leads somewhere else.",
-                shown(&wrong, item.show_as)
-            ));
-            continue;
+        } else {
+            let matches_right = wrong.matches_answer(local, item.show_as, target_unit.as_deref()).unwrap_or(false)
+                || (check_ok && worked_value.is_some_and(|w| kit_dsl::eval::values_equal(&wrong, w).unwrap_or(false)));
+            if matches_right {
+                let converted = converted_note(&wrong, target_unit.as_deref(), item.show_as).unwrap_or_default();
+                errors.push(format!(
+                    "{the} gives the right answer, {}{converted}, so this problem cannot show the gap. Change the numbers so the gap \
+                     leads somewhere else.",
+                    shown(&wrong, item.show_as)
+                ));
+                continue;
+            }
         }
         trap_outputs.push(shown(&wrong, item.show_as));
         trap_names.push(name);
@@ -1448,8 +1618,10 @@ fn check_item(item: &Item, ctx: &Ctx) -> ItemCheckResult {
                     continue;
                 }
                 let stated = answer_in(item, lang).unwrap_or_default();
+                let unit = unit_in(item, lang);
+                let marks = marks_in(ctx.numbers, if keys.len() > 1 { lang } else { primary });
                 let mut notes = Vec::new();
-                if let Some(letters) = choice_notes(item, &choices, &stated, worked, &mut notes) {
+                if let Some(letters) = choice_notes(item, &choices, &stated, unit, marks.as_ref(), worked, &mut notes) {
                     chosen.push((lang.clone(), letters));
                 }
                 for note in notes {

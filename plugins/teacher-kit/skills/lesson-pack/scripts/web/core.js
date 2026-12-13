@@ -1097,11 +1097,14 @@
     // An expression as the problem prints it is read whole: P("3(2x - 4) + 5x") is 11x − 12. So a given can hold the
     // expression, the words print it and the check reads the same one: P(given.e).
     if (given.length === 1 && typeof first === "string" && LETTER_ANY.test(first) && /[\d+\-−*\/^()]/.test(first)) {
-      var read;
-      try { read = ratioOf(readMath(first)); } catch (error) {
+      var read, excluded = [];
+      try { read = ratioOf(readMath(first), excluded); } catch (error) {
         throw new Error('P("' + first + '") cannot be read as an expression: ' + error.message + '. Write it as the problem prints it, P("3(2x - 4) + 5x"), or build it: P("x").mul(2).sub(4).');
       }
       var made = quotientOf(read.n, read.d);
+      if (excluded.some(function (denom) { return !(made instanceof Rational) || !dividedBy(made.below, denom); })) {
+        throw new Error("Simplifying this denominator would lose an excluded value. Check the original domain with math before solving.");
+      }
       return made instanceof Poly || made instanceof Rational ? made : polyOf(made);
     }
     if (given.length === 1 && typeof first === "string" && LETTER_ANY.test(first)) {
@@ -2088,7 +2091,8 @@
     letter = letter[0];
     function shared(p) { return partsIn(p, letter).reduce(function (found, part) { return commonFactor(found, part); }, polyOf(0)); }
     function degree(p) { return partsIn(p, letter).length - 1; }
-    var front = commonFactor(shared(a), shared(b)), high = dividedBy(a, shared(a)), low = dividedBy(b, shared(b));
+    var leftFactor = shared(a), rightFactor = shared(b);
+    var front = commonFactor(leftFactor, rightFactor), high = dividedBy(a, leftFactor), low = dividedBy(b, rightFactor);
     while (termsOf(low).length) {
       // What is left when high is divided by low, with no fraction made on the way.
       var parts = partsIn(low, letter), left = high;
@@ -2100,7 +2104,14 @@
         if (termsOf(left).length > 3000) { throw new Error("These two are too large to put in lowest terms here."); }
       }
       high = low;
-      low = termsOf(left).length ? dividedBy(left, shared(left)) : left;
+      // A one-term remainder is its monomial times its entire coefficient.
+      // Remove that coefficient directly. Forming its reciprocal can expand thousands of terms.
+      var rest = termsOf(left);
+      if (rest.length === 1) {
+        var powers = {}, power = rest[0][1][letter];
+        if (power) { powers[letter] = power; }
+        low = polyFrom([[F(1), powers]]);
+      } else { low = rest.length ? dividedBy(left, shared(left)) : left; }
       // What is carried is kept small: whole numbers that share nothing, or with a root or π a first term of 1.
       low = termsOf(low).length && !plainNumbers(low) ? scaledBy(low, F(1).div(termsInOrder(low)[0][0])) : low.mul(wholeScale(low));
     }
@@ -3143,7 +3154,7 @@
     }
   }
   // A tree of letters and numbers as one polynomial over another, so that 48 ÷ n = 6 can be set beside 6n = 48.
-  function ratioOf(node) {
+  function ratioOf(node, excluded) {
     var a, b, one = polyOf(1);
     switch (node.t) {
       case "num": return { n: polyOf(node.v), d: one };
@@ -3151,14 +3162,15 @@
       // π, and a root with no letter under it, are numbers beside the letters.
       case "pi": return { n: polyOf(PI), d: one };
       case "sqrt": return { n: polyOf(constantOf(node)), d: one };
-      case "neg": a = ratioOf(node.a); return { n: a.n.neg(), d: a.d };
-      case "+": a = ratioOf(node.a); b = ratioOf(node.b); return { n: a.n.mul(b.d).add(b.n.mul(a.d)), d: a.d.mul(b.d) };
-      case "-": a = ratioOf(node.a); b = ratioOf(node.b); return { n: a.n.mul(b.d).sub(b.n.mul(a.d)), d: a.d.mul(b.d) };
-      case "*": a = ratioOf(node.a); b = ratioOf(node.b); return { n: a.n.mul(b.n), d: a.d.mul(b.d) };
+      case "neg": a = ratioOf(node.a, excluded); return { n: a.n.neg(), d: a.d };
+      case "+": a = ratioOf(node.a, excluded); b = ratioOf(node.b, excluded); return { n: a.n.mul(b.d).add(b.n.mul(a.d)), d: a.d.mul(b.d) };
+      case "-": a = ratioOf(node.a, excluded); b = ratioOf(node.b, excluded); return { n: a.n.mul(b.d).sub(b.n.mul(a.d)), d: a.d.mul(b.d) };
+      case "*": a = ratioOf(node.a, excluded); b = ratioOf(node.b, excluded); return { n: a.n.mul(b.n), d: a.d.mul(b.d) };
       case "/":
-        a = ratioOf(node.a);
-        b = ratioOf(node.b);
+        a = ratioOf(node.a, excluded);
+        b = ratioOf(node.b, excluded);
         if (!termsOf(b.n).length) { throw new Error("divides by zero"); }
+        if (excluded && b.n.degree()) { excluded.push(b.n); }
         return { n: a.n.mul(b.d), d: a.d.mul(b.n) };
       case "^":
         var power = constantOf(node.b);
@@ -3166,9 +3178,10 @@
           // A number to such a power is a number still: 2^{1/2}.
           try { return { n: polyOf(constantOf(node)), d: one }; } catch (error) { throw new Error("a power that is not a small whole number"); }
         }
-        a = ratioOf(node.a);
+        a = ratioOf(node.a, excluded);
         var up = Number(power.n < 0n ? -power.n : power.n);
         if (power.n < 0n && !termsOf(a.n).length) { throw new Error("divides by zero"); }
+        if (excluded && power.n < 0n && a.n.degree()) { excluded.push(a.n); }
         return power.n < 0n ? { n: a.d.pow(up), d: a.n.pow(up) } : { n: a.n.pow(up), d: a.d.pow(up) };
       default: throw new Error("something other than letters and numbers");
     }
@@ -3269,8 +3282,8 @@
   }
   // What stands between a pair of brackets that holds all of the text, or null when no such pair does.
   // pairs: the brackets that will do, each opener followed by its closer: "()" or "⟨⟩<>()".
-  function unwrapped(text, pairs) {
-    var s = plainMarks(text).trim();
+  function unwrapped(text, pairs, keepMarks) {
+    var s = (keepMarks ? text : plainMarks(text)).trim();
     for (var p = 0; p < pairs.length; p += 2) {
       if (s.length < 2 || s[0] !== pairs[p] || s[s.length - 1] !== pairs[p + 1]) { continue; }
       // The first bracket has to close at the very end: (1, 2), (3, 4) is two things, not one.
@@ -3663,7 +3676,8 @@
       if (ends.length !== 2) { ends = splitTop(m[2], false); }
       if (ends.length !== 2) { throw new Error("an interval has two ends"); }
       var low = endOf(ends[0], "low"), high = endOf(ends[1], "high");
-      pieces.push({ low: low, high: high, lowIn: low !== null && m[1] === "[", highIn: high !== null && m[3] === "]" });
+      if ((low === null && m[1] === "[") || (high === null && m[3] === "]")) { throw new Error("infinity is an open endpoint"); }
+      pieces.push({ low: low, high: high, lowIn: m[1] === "[", highIn: m[3] === "]" });
     });
     return { pieces: tidy(pieces), letter: null };
   }
@@ -7226,7 +7240,7 @@
     body = body.replace(/^(?:(\d+) ?)?([½⅓⅔¼¾⅕⅖⅗⅘⅙⅚⅐⅛⅜⅝⅞⅑⅒])$/, function (all, whole, half) { return (whole ? whole + " " : "") + HALVES[half]; });
     var spaced = /^\d{1,3}(?:[ \u00a0\u2009\u202f]\d{3})+(?:\.\d+)?$/.test(body);
     if (spaced) { body = body.replace(/[ \u00a0\u2009\u202f]/g, ""); }
-    if (m[2] && m[6]) { return null; }
+    if (m[2] && (m[6] || degree)) { return null; }
     if (!money && (part = MIXED.exec(body))) {
       if (/^0+$/.test(part[3])) { throw new Error("The answer " + text + " divides by zero."); }
       value = F(part[1]).add(F(part[2], part[3])); form = "mixed";
@@ -7397,12 +7411,18 @@
       // What is left of the language's own marks would be read the kit's way: with a decimal comma, 2.5 is not 2,5.
       try { return readNumber(plain) ? plain : null; } catch (error) { return null; }
     }
-    var whole = number(text);
-    if (whole !== null) { return whole; }
-    var parts = text.indexOf(";") >= 0 ? text.split(";") : text.split(/,\s+/);
-    if (parts.length < 2) { return text; }
-    var plain = parts.map(number);
-    return plain.every(function (part) { return part !== null; }) ? plain.join(", ") : text;
+    // Normalize the members before the braces are removed for grading. In Spanish
+    // {12.500} has one member worth twelve thousand five hundred.
+    var body = /[{⦃]/.test(text) ? setContents(text) : text;
+    var whole = number(body);
+    if (whole === null) {
+      var parts = body.indexOf(";") >= 0 ? body.split(";") : body.split(/,\s+/);
+      if (parts.length < 2) { return text; }
+      var plain = parts.map(number);
+      if (plain.some(function (part) { return part === null; })) { return text; }
+      whole = plain.join(", ");
+    }
+    return body === text ? whole : text.replace(body, function () { return whole; });
   }
   // The ways a number the kit does not read may be written: 7,5 with a decimal comma, or in a language's own digits.
   // Each comes with how a pack says so.
@@ -12226,10 +12246,18 @@
     ["angleAddition", ["angle addition", "suma de ángulos"]],
     ["segmentAddition", ["segment addition", "suma de segmentos"]],
     ["reflexive", ["reflexive", "reflexiva"]],
-    ["algebra", ["substitution", "sustitución", "transitive", "transitiva", "symmetric", "simétrica", "addition", "subtraction",
-      "multiplication", "division", "suma", "resta", "multiplicación", "división", "propiedad de la suma", "propiedad de la resta", "propiedad de la multiplicación", "propiedad de la división",
-      "distributive", "distributiva", "simplify", "simplificar", "combine like terms", "términos semejantes", "algebra", "álgebra", "factor", "factorizar", "expand",
-      "desarrollar", "definition of congruent", "def of congruent", "definition of congruence", "definición de congruencia", "congruent angles", "congruent segments"]],
+    ["pythagorean", ["pythagorean", "pitágoras", "pitagoras"]],
+    ["addition", ["addition", "suma", "adición", "adicion", "propiedad de la suma", "propiedad de la adición", "propiedad de la adicion"]],
+    ["subtraction", ["subtraction", "resta", "sustracción", "sustraccion", "propiedad de la resta", "propiedad de la sustracción", "propiedad de la sustraccion"]],
+    ["multiplication", ["multiplication", "multiplicación", "multiplicacion", "propiedad de la multiplicación", "propiedad de la multiplicacion"]],
+    ["division", ["division", "división", "propiedad de la división", "propiedad de la division"]],
+    ["symmetric", ["symmetric", "simétrica", "simetrica"]],
+    ["transitive", ["transitive", "transitiva"]],
+    ["substitution", ["substitution", "sustitución", "sustitucion"]],
+    ["rewrite", ["distributive", "distributiva", "simplify", "simplificar", "combine like terms", "términos semejantes", "terminos semejantes",
+      "factor", "factorizar", "expand", "desarrollar", "commutative", "conmutativa", "associative", "asociativa", "additive identity", "multiplicative identity"]],
+    ["congruenceDef", ["definition of congruent", "def of congruent", "definition of congruence", "definición de congruencia", "congruent angles", "congruent segments"]],
+    ["algebra", ["algebra", "álgebra"]],
     ["SSS", ["sss", "side side side", "lll"]], ["SAS", ["sas", "side angle side", "lal"]], ["ASA", ["asa", "angle side angle", "ala"]],
     ["AAS", ["aas", "angle angle side", "laa", "aal"]], ["HL", ["hl", "hypotenuse leg", "hc", "hipotenusa cateto"]],
     ["AA", ["aa", "angle angle", "aaa"]], ["SSA", ["ssa", "ass", "side side angle", "lla"]],
@@ -12240,7 +12268,9 @@
   // (definition of, postulate, theorem, property of equality), in English and in Spanish.
   var REASON_FILLER = /\s(?:the|a|an|postulate|theorem|property|properties|prop|of equality|of congruence|congruence|similarity|criterion|postulado|teorema|criterio|propiedad|de la igualdad|de la|del|de|el|la|los|las|por)(?=\s)/g;
   function reasonText(text) {
-    var out = (" " + String(text).toLowerCase() + " ").replace(/[.,;:()'’~∼≅\-–—]/g, " ").replace(/\s(?:definition|def|definición)\s+(?:of|de)(?=\s)/g, " ");
+    var out = (" " + String(text).toLowerCase() + " ").replace(/[.,;:()'’~∼≅\-–—]/g, " ")
+      .replace(/\s(?:definition|def)\s+of\s+congruence(?=\s)/g, " congruent ")
+      .replace(/\s(?:definition|def|definición)\s+(?:of|de)(?=\s)/g, " ");
     // Words side by side are taken out one at a time: each match leaves the space the next one starts from.
     for (var before = ""; before !== out;) { before = out; out = out.replace(REASON_FILLER, ""); }
     return out.replace(/\s+/g, " ").trim();
@@ -12251,8 +12281,9 @@
       return Object.keys(reason).map(function (key) { return reasonKind(String(reason[key])); }).filter(Boolean)[0] || "";
     }
     var text = reasonText(reason);
+    if (!text) { return ""; }
     for (var i = 0; i < REASON_NAMES.length; i++) {
-      if (REASON_NAMES[i][1].some(function (name) { return text === name || text.indexOf(name + " ") === 0; })) { return REASON_NAMES[i][0]; }
+      if (REASON_NAMES[i][1].some(function (name) { return name && (text === name || text.indexOf(name + " ") === 0); })) { return REASON_NAMES[i][0]; }
     }
     return "";
   }
@@ -12302,8 +12333,91 @@
   var RULE_SAYS = { SSS: "three pairs of sides shown equal", SAS: "two pairs of sides and the angles between them shown equal",
     ASA: "two pairs of angles and the sides between them shown equal", AAS: "two pairs of angles and a pair of sides not between them shown equal",
     HL: "a right angle in each, the hypotenuses and a pair of legs shown equal", AA: "two pairs of angles shown equal" };
+  function sameTerms(a, b) { return !Object.keys(termAdd(a, b, F(-1))).length; }
+  function hasPythagoreanForm(t) {
+    return t.keys.length === 3 && t.number.n === 0n &&
+      t.keys.every(function (key) { return /^(?:[a-z]|[A-Z]{2})\^2$/.test(key); }) &&
+      sumOfOthers(t, t.keys);
+  }
+  // An explicit operand is a single rational. Never infer one from the numeric prefix of "2x".
+  function explicitScaleOperand(raw) {
+    var words = String(raw).toLowerCase().replace(/−/g, "-").replace(/[(),;:]/g, " ").trim().split(/\s+/);
+    var at = words.findIndex(function (w, i) { return i && (w === "by" || w === "entre" || w === "por"); });
+    if (at < 0) { return null; }
+    var token = words.slice(at + 1).join(" ").replace(/\.$/, "").replace(/\s*\/\s*/, "/").replace(/^\+/, "");
+    if (!/^-?(?:\d+(?:\/\d+)?|\d*\.\d+)$/.test(token)) { return "invalid"; }
+    try { return F(token); } catch (error) { return "invalid"; }
+  }
+  function termsScaleFactor(from, to) {
+    var ka = Object.keys(from).sort(), kb = Object.keys(to).sort();
+    if (!ka.length || ka.join("|") !== kb.join("|")) { return null; }
+    var k = to[ka[0]].div(from[ka[0]]);
+    if (k.n === 0n || !ka.every(function (key) { return to[key].eq(from[key].mul(k)); })) { return null; }
+    return k;
+  }
+  function sidesScaleFactor(prevL, prevR, curL, curR) {
+    var k = null;
+    if (Object.keys(prevL).length) {
+      k = termsScaleFactor(prevL, curL);
+      if (!k || !sameTerms(termAdd({}, prevR, k), curR)) { return null; }
+    } else if (Object.keys(prevR).length) {
+      if (Object.keys(curL).length) { return null; }
+      k = termsScaleFactor(prevR, curR);
+    }
+    return k && k.n !== 0n && !k.eq(F(1)) ? k : null;
+  }
+  function additiveFollows(isAddition, left, right, premises) {
+    if (premises.some(function (p) {
+      var dl = termAdd(left, p.left, F(-1));
+      return Object.keys(dl).length > 0 && sameTerms(dl, termAdd(right, p.right, F(-1)));
+    })) { return true; }
+    var sign = isAddition ? F(1) : F(-1);
+    return premises.some(function (p1) {
+      if (sameTerms(left, p1.left) && sameTerms(right, p1.right)) { return false; }
+      return premises.some(function (p2) {
+        return (sameTerms(termAdd(p1.left, p2.left, sign), left) && sameTerms(termAdd(p1.right, p2.right, sign), right)) ||
+          (sameTerms(termAdd(p1.left, p2.right, sign), left) && sameTerms(termAdd(p1.right, p2.left, sign), right));
+      });
+    });
+  }
+  function multiplicativeFollows(isDivision, rawReason, left, right, premises) {
+    var explicit = explicitScaleOperand(rawReason);
+    if (explicit === "invalid" || (explicit && explicit.n === 0n)) { return false; }
+    return premises.some(function (p) {
+      var k = sidesScaleFactor(p.left, p.right, left, right);
+      if (!k) { return false; }
+      if (!explicit) { return true; }
+      return isDivision ? k.mul(explicit).eq(F(1)) : k.eq(explicit);
+    });
+  }
+  function transitiveFollows(premises, left, right) {
+    for (var i = 0; i < premises.length; i++) {
+      var start = sameTerms(premises[i].left, left) ? premises[i].right : sameTerms(premises[i].right, left) ? premises[i].left : null;
+      if (!start) { continue; }
+      var visited = premises.map(function () { return false; });
+      visited[i] = true;
+      var stack = [start];
+      while (stack.length) {
+        var node = stack.pop();
+        for (var j = 0; j < premises.length; j++) {
+          if (visited[j]) { continue; }
+          var next = sameTerms(premises[j].left, node) ? premises[j].right : sameTerms(premises[j].right, node) ? premises[j].left : null;
+          if (!next) { continue; }
+          visited[j] = true;
+          if (sameTerms(next, right)) { return true; }
+          stack.push(next);
+        }
+      }
+    }
+    return false;
+  }
+  // Keep the public reason categories stable while checking individual properties in a proof.
+  function reasonCategory(reason) {
+    var kind = reasonKind(reason);
+    return ["addition", "subtraction", "multiplication", "division", "symmetric", "transitive", "substitution", "rewrite", "congruenceDef"].includes(kind) ? "algebra" : kind;
+  }
   function proofCheck(problem) {
-    var notes = [], doubts = [], rows = [], triangles = [], unread = [], free = [], ratios = [];
+    var notes = [], doubts = [], rows = [], premises = [], triangles = [], unread = [], free = [], ratios = [], pythagorean = [];
     var lines = Array.isArray(problem.proof) ? problem.proof : [];
     lines.forEach(function (line, n) {
       var place = "Line " + (n + 1) + " of the proof", statement = readStatement(proofWords(line[0])), kind = reasonKind(line[1]), reason = proofWords(line[1]);
@@ -12336,6 +12450,33 @@
           });
         });
         if (!corresponds) { notes.push(said + "is not a pair of parts that correspond in two triangles the proof has shown congruent."); return; }
+      } else if (kind === "pythagorean") {
+        if (!hasPythagoreanForm(t)) { notes.push(said + "does not have the form that reason gives: the sum of the squares of two sides equal to the square of the third."); return; }
+        pythagorean.push(n + 1);
+      } else if (kind === "addition" || kind === "subtraction") {
+        if (!additiveFollows(kind === "addition", statement.left, statement.right, premises)) { notes.push(said + "does not follow from a line before it by " + reason + "."); return; }
+      } else if (kind === "multiplication" || kind === "division") {
+        if (!multiplicativeFollows(kind === "division", reason, statement.left, statement.right, premises)) { notes.push(said + "does not follow from a line before it by " + reason + "."); return; }
+      } else if (kind === "symmetric") {
+        if (!premises.some(function (p) { return sameTerms(statement.left, p.right) && sameTerms(statement.right, p.left); })) { notes.push(said + "does not follow from a line before it by " + reason + "."); return; }
+      } else if (kind === "transitive") {
+        if (!transitiveFollows(premises, statement.left, statement.right)) { notes.push(said + "does not follow from the lines before it by " + reason + "."); return; }
+      } else if (kind === "substitution") {
+        // A substitution can simplify both sides. A rescaling of one earlier row alone is insufficient.
+        var identity = !Object.keys(statement.terms).length && Object.keys(statement.left).length;
+        if (!identity && (rows.length < 2 || rows.some(function (row) { return sameEquation(statement.terms, row); }) || !followsFrom(statement.terms, rows))) {
+          notes.push(said + "does not follow from the lines before it."); return;
+        }
+      } else if (kind === "rewrite") {
+        if (!((sameTerms(statement.left, statement.right) && Object.keys(statement.left).length > 0) || premises.some(function (p) { return sameTerms(statement.left, p.left) && sameTerms(statement.right, p.right); }))) {
+          notes.push(said + "does not follow from a line before it by " + reason + ".");
+          return;
+        }
+      } else if (kind === "congruenceDef") {
+        if (!((PROOF_FORMS.equalAngles(t) || PROOF_FORMS.equalSegments(t)) && premises.some(function (p) { return sameEquation(p.terms, statement.terms); }))) {
+          notes.push(said + "does not follow from a line before it by " + reason + ".");
+          return;
+        }
       } else if (kind === "algebra") {
         if (!followsFrom(statement.terms, rows)) { notes.push(said + "does not follow from the lines before it."); return; }
       } else if (has(PROOF_FORMS, kind)) {
@@ -12345,10 +12486,12 @@
         return;
       }
       rows.push(statement.terms);
+      premises.push({ left: statement.left, right: statement.right, terms: statement.terms });
     });
     if (!lines.length) { return { notes: notes, doubts: doubts }; }
     if (free.length) { doubts.push("The kit does not know the reason" + (free.length > 1 ? "s" : "") + " on line" + (free.length > 1 ? "s " : " ") + free.join(", ") + " of the proof, so " + (free.length > 1 ? "those lines are" : "that line is") + " not checked. Read " + (free.length > 1 ? "them" : "it") + ", or give a reason the kit knows."); }
     if (ratios.length) { doubts.push("Line" + (ratios.length > 1 ? "s " : " ") + ratios.join(", ") + " of the proof show" + (ratios.length > 1 ? "" : "s") + " triangles similar by sides in proportion, which the kit does not read, so " + (ratios.length > 1 ? "they are" : "it is") + " not checked. Read " + (ratios.length > 1 ? "them" : "it") + "."); }
+    if (pythagorean.length) { doubts.push("Line" + (pythagorean.length > 1 ? "s " : " ") + pythagorean.join(", ") + " of the proof use" + (pythagorean.length > 1 ? "" : "s") + " the Pythagorean theorem, which needs a right triangle the kit does not read, so " + (pythagorean.length > 1 ? "they are" : "it is") + " not checked. Read " + (pythagorean.length > 1 ? "them" : "it") + "."); }
     if (unread.length) { doubts.push("Line" + (unread.length > 1 ? "s " : " ") + unread.join(", ") + " of the proof " + (unread.length > 1 ? "are statements" : "is a statement") + " the kit does not read, an equation or two triangles, so " + (unread.length > 1 ? "they are" : "it is") + " not checked. Read " + (unread.length > 1 ? "them" : "it") + "."); }
     if (problem.prove !== undefined) {
       var goal = readStatement(proofWords(problem.prove)), last = readStatement(proofWords(lines[lines.length - 1][0]));
@@ -12379,7 +12522,7 @@
   // number is followed by a word that changes it (60 + 60 = 2 hours, 4 × 25 = 1 hundred), a ratio (2:3), a time
   // (1:30), a number that goes on (0.333...), an equation where no side works anything out (page 10 = 5), and words
   // in quotation marks, which are someone's: Sam wrote "3 × 6 = 15".
-  var TYPED_SIGN = /.\s*[+\-−×·*÷\/^]|\\times|\\cdot|\\div|\\[dt]?frac|\\sqrt|√|\(/;
+  var TYPED_SIGN = /.\s*[+\-−×·*÷\/^²³]|\\times|\\cdot|\\div|\\[dt]?frac|\\sqrt|√|\(/;
   var TYPED_ONWARD = /^(?:of|de|del|times|veces|por|by|over|sobre|minus|plus|menos|más|mas|than|que|x|entre|divided|dividido|multiplied|multiplicado|squared|cubed|al)$/i;
   // Words after a number that make it another number: a place, a part of a whole, a percent, and money.
   var TYPED_SCALED = /^(?:hundreds?|thousands?|millions?|billions?|dozens?|tens|ones|score|cien|cientos?|centenas?|mil|miles|millón|millon|millones|decenas?|docenas?|unidades|percent|per|por|halves|half|thirds?|quarters?|fourths?|fifths?|sixths?|sevenths?|eighths?|ninths?|tenths?|twelfths?|hundredths?|thousandths?|medios?|tercios?|cuartos?|quintos?|sextos?|séptimos?|septimos?|octavos?|novenos?|décimos?|decimos?|centésimos?|centesimos?|milésimos?|milesimos?|cents?|dollars?|pennies|penny|nickels?|dimes?|centavos?|dólar|dolar|dólares|dolares|euros?|pounds?|pence|square|cubic|cuadrados?|cúbicos?|cubicos?)$/i;
@@ -12391,25 +12534,65 @@
   function unquoted(text) {
     return String(text).replace(/"[^"]*"|“[^”]*”|«[^»]*»|„[^“”]*[“”]|‘[^’]*’/g, " ");
   }
-  function typedValue(side, inMath) {
+  // Unambiguous superscript squares and cubes: 3² -> 3^2, (1 + 2)² -> (1 + 2)^2, 2/3² -> 2/3^2.
+  // Detached, chained (3²³) or exponent-stacked (2^3²) superscripts are left alone.
+  function expandSuperscripts(s) {
+    var out = "";
+    for (var i = 0; i < s.length; i++) {
+      var ch = s[i];
+      if (ch === "²" || ch === "³") {
+        var prev = i > 0 ? s[i - 1] : "", next = i + 1 < s.length ? s[i + 1] : "";
+        var baseOk = prev === ")" || prev === "}" || prev === "π";
+        if (!baseOk && /\d/.test(prev)) {
+          var j = i - 1;
+          while (j > 0 && /[\d.]/.test(s[j - 1])) { j--; }
+          while (j > 0 && /\s/.test(s[j - 1])) { j--; }
+          var before = j > 0 ? s[j - 1] : "";
+          if (before === "-" || before === "+") {
+            var k = j - 1;
+            while (k > 0 && /\s/.test(s[k - 1])) { k--; }
+            before = k > 0 ? s[k - 1] : "";
+          }
+          baseOk = before !== "^";
+        }
+        var rest = s.slice(i + 1).replace(/^\s+/, "");
+        var afterOk = !/^[²³^\d]/.test(next) && rest[0] !== "^";
+        if (baseOk && afterOk) { out += "^" + (ch === "²" ? "2" : "3"); continue; }
+      }
+      out += ch;
+    }
+    return out;
+  }
+  function typedEval(side, inMath) {
     var s = String(side).trim();
     if (!s || !/\d/.test(s) || /\{\}|\{(?:given|kept)\.|\.\.\.|…|\\overline|\\[lcv]?dots|[:<>≤≥≈≠&]/.test(s)) { return null; }
     // A colour says nothing of the number it colours: \color{#2F8F46}{24} is 24.
     s = s.replace(/\\(?:color|textcolor)\s*(?:\[[^\]]*\])?\s*\{[^{}]*\}/g, "").replace(/(\d)\\,(?=\d{3}(?!\d))/g, "$1").replace(/\\[,;:! ]|\\quad|\\qquad|\\left|\\right|\\[bB]igg?[lr]?|\\displaystyle/g, " ")
       .replace(/\^\s*\{?\s*\\circ\s*\}?|°|¢|\\%|%/g, function (mark) { return mark === "\\%" || mark === "%" ? "%" : " "; })
       .replace(/(\d+(?:\.\d+)?)\s*%/g, "($1/100)").replace(/\\?\$\s*(?=\d)/g, "").replace(/(\d),(?=\d{3}(?!\d))/g, "$1")
-      .replace(/÷|\\div(?![A-Za-z])/g, "/").replace(/×|·/g, "*").replace(/−/g, "-").replace(/\\[dt]frac/g, "\\frac");
+      .replace(/÷|\\div(?![A-Za-z])/g, " / ").replace(/×|·/g, "*").replace(/−/g, "-").replace(/\\[dt]frac/g, "\\frac");
     // A unit after a number, 12 \text{ cm}, is set aside: the sides were found to carry the same ones.
-    if (inMath) { s = s.replace(/\\(?:text|mathrm|textrm|mbox)\s*\{[^{}]*\}(?:\s*\^\s*(?:\{\s*[23]\s*\}|[23]))?/g, " "); }
+    if (inMath) { s = s.replace(/\\(?:text|mathrm|textrm|mbox)\s*\{[^{}]*\}(?:\s*(?:\^\s*(?:\{\s*[23]\s*\}|[23])|[²³]))?/g, " "); }
+    s = expandSuperscripts(s);
     // 1 1/2 is one and a half, as 1\frac{1}{2} is, and two numbers with only a space between them are two readings of
     // one: left alone.
-    s = s.replace(/(^|[^\d.)}])(\d+)\s*\\frac\s*\{(\d+)\}\s*\{(\d+)\}/g, "$1($2+$3/$4)").replace(/(^|[^\d.\/])(\d+)\s+(\d+)\/(\d+)(?![\d.\/])/g, "$1($2+$3/$4)");
+    s = s.replace(/(^|[^\d.)}])(\d+)\s*\\frac\s*\{(\d+)\}\s*\{(\d+)\}/g, "$1($2+$3/$4)").replace(/(^|[^\d.\/^])(\d+)\s+(\d+)\/(\d+)(?![\d.\/^])/g, "$1($2+$3/$4)");
+    // Prefer ordinary precedence for a slash beside an exponent: 2/3^2 is 2 / (3^2) and 3^-2/2 is (3^-2) / 2, while (2/3)^2 stays (2/3)^2.
+    s = s.replace(/(\d+)\/(\d+)(?=\s*\^)/g, "$1 / $2").replace(/(\^\s*[+-]?\s*\d+)\/(\d+)/g, "$1 / $2");
     if (/\d\s+\d/.test(s) || /\d\s*\\frac/.test(s)) { return null; }
     if (/[A-Za-zÀ-ɏ]/.test(s.replace(/\\(?:frac|sqrt|times|cdot)(?![A-Za-z])/g, ""))) { return null; }
+    var tree;
+    try { tree = readMath(s); } catch (error) { return null; }
     try {
-      var value = constantOf(readMath(s));
-      return value === undefined || value === null || typeof value === "number" ? null : value;
-    } catch (error) { return null; }
+      var value = constantOf(tree);
+      return value === undefined || value === null || typeof value === "number" ? null : { value: value };
+    } catch (error) {
+      return error && error.message === "divides by zero" ? { undefined: "divides by zero" } : null;
+    }
+  }
+  function typedValue(side, inMath) {
+    var result = typedEval(side, inMath);
+    return result && result.value !== undefined ? result.value : null;
   }
   // The units each side of an equation in math carries, \text{ cm} or \mathrm{kg}, each once, as one word.
   function texUnits(side) {
@@ -12434,8 +12617,10 @@
         factors.push(factor, F(1).div(factor));
       });
     }
-    var values = sides.map(function (side) { return typedValue(side, true); });
-    if (values.some(function (value) { return value === null; })) { return false; }
+    var evals = sides.map(function (side) { return typedEval(side, true); });
+    if (evals.some(function (one) { return one === null; })) { return false; }
+    if (evals.some(function (one) { return !!one.undefined; })) { return true; }
+    var values = evals.map(function (one) { return one.value; });
     for (var i = 0; i < values.length; i++) {
       for (var j = 0; j < values.length; j++) {
         if (i === j) { continue; }
@@ -12480,7 +12665,7 @@
       }
       part.text.split(/[;?!]|[.,](?=\s|$)|:(?=\s)/).forEach(function (piece) {
         var words = piece.split(/\s+/).filter(Boolean);
-        var token = /^[0-9()+\-−*\/.·×÷^%$,=]+$/;
+        var token = /^[0-9()+\-−*\/.·×÷^²³%$,=]+$/;
         var at = 0;
         while (at < words.length) {
           if (!token.test(words[at])) { at++; continue; }
@@ -12490,7 +12675,7 @@
           if (run.indexOf("=") < 0) { continue; }
           var sides = run.split("=");
           // A run that starts or ends on a sign goes on past it: x + 3 = 7, or 3 + 4 = 7 + y.
-          if (/^[+\-−*\/·×÷^]$/.test(words[start]) || /[+\-−*\/·×÷^]$/.test(run)) { continue; }
+          if (/^[+\-−*\/·×÷^]$/.test(words[start]) || /^[²³]/.test(words[start]) || /[+\-−*\/·×÷^]$/.test(run)) { continue; }
           // 1 and 1/2 is one number: an equation that starts on its fraction goes on from the 1.
           if (before && (TYPED_ONWARD.test(before) || (/^(?:and|y|e|et)$/i.test(before) && /^\d+$/.test(words[start - 2] || "") && /^\d+\/\d+$/.test(words[start])))) { continue; }
           if (after && (TYPED_ONWARD.test(after.replace(/[.,;:!?]+$/, "")) || typedScaled(after))) { continue; }
@@ -12508,23 +12693,29 @@
     typedEquations(text, marks).forEach(function (equation) {
       var sides = equation.sides.map(function (side) { return side.trim(); });
       if (!sides.some(function (side) { return TYPED_SIGN.test(side); })) { return; }
-      var values = sides.map(function (side) { return typedValue(side, equation.math); });
+      var evals = sides.map(function (side) { return typedEval(side, equation.math); });
       var written = function (side) { return equation.math ? plainMath(side).trim() : side; };
-      for (var i = 0; i + 1 < values.length; i++) {
-        if (values[i] === null || values[i + 1] === null) { continue; }
-        var same;
-        try { same = compared(values[i], values[i + 1]) === 0; } catch (error) { same = true; }
+      for (var i = 0; i + 1 < evals.length; i++) {
+        if (evals[i] === null || evals[i + 1] === null) { continue; }
+        if (evals[i].undefined || evals[i + 1].undefined) {
+          var bad = [i, i + 1].filter(function (k) { return !!evals[k].undefined; });
+          wrong.push(sides.map(written).join(" = ") + ", where " +
+            bad.map(function (k) { return written(sides[k]) + " is undefined (" + evals[k].undefined + ")"; }).join(" and "));
+          break;
+        }
+        var a = evals[i].value, b = evals[i + 1].value, same;
+        try { same = compared(a, b) === 0; } catch (error) { same = true; }
         if (same) { continue; }
         // A side that is one number as it is written, 15, 5/12 or \frac{5}{12}, needs no saying what it is.
         var worked = [i, i + 1].filter(function (k) {
           return TYPED_SIGN.test(sides[k]) && !/^-?\d+(?:\.\d+)?(?:\/\d+)?$|^\\[dt]?frac\s*\{\d+\}\s*\{\d+\}$/.test(sides[k].replace(/\s+/g, ""));
         });
-        var said = sides.map(written).join(" = ") + (worked.length ? ", where " + worked.map(function (k) { return written(sides[k]) + " is " + show(values[k]); }).join(" and ") :
+        var said = sides.map(written).join(" = ") + (worked.length ? ", where " + worked.map(function (k) { return written(sides[k]) + " is " + show(evals[k].value); }).join(" and ") :
           ", and " + written(sides[i]) + " is not " + written(sides[i + 1]));
         // A decimal that is the other side rounded: 1/3 = 0.33.
         var rounded = [i, i + 1].some(function (k) {
           var places = /^-?\d*\.(\d+)$/.exec(sides[k].replace(/\s+/g, ""));
-          return places && Math.abs(values[i].toNumber() - values[i + 1].toNumber()) <= 0.5 * Math.pow(10, -places[1].length) + 1e-12;
+          return places && Math.abs(a.toNumber() - b.toNumber()) <= 0.5 * Math.pow(10, -places[1].length) + 1e-12;
         });
         wrong.push(said + (rounded ? " (a rounded number is written with ≈)" : ""));
         break;
@@ -14570,7 +14761,19 @@
   }
   function unitDoubts(problem) {
     var text = problem.text, out = [];
-    if (!problem.unit || !text || typeof text !== "object") { return out; }
+    if (!text || typeof text !== "object") { return out; }
+    var style = styleOf(problem), sign = style.sign || (style.degree ? "°" : "");
+    if (sign) {
+      Object.keys(text).forEach(function (l) {
+        var words = bare([].concat(text[l]).join(" ")), asked = signOfUnit(unitIn(problem, l));
+        var money = /(?:how many|cuantos|in|en) (cents?|centavos?|dollars?|dolares?)\b/.exec(words);
+        if (!asked && money) { asked = signOfUnit(money[1]); }
+        if (!asked && /\b(?:angle|angulo)\b/.test(words) && /(?:°|\bdegrees?\b|\bgrados?\b)/.test(words) &&
+            !/(?:price|cost|precio|cuesta)/.test(words)) { asked = "°"; }
+        if (asked && sign !== asked) { out.push("The " + l + " question asks for " + asked + " and the answer uses " + sign + ". Check the unit."); }
+      });
+    }
+    if (!problem.unit) { return out; }
     var units = Object.keys(text).map(function (language) {
       var word = unitIn(problem, language);
       return { language: language, word: word, measure: word ? measured(word) : null, words: bare([].concat(text[language]).join(" ")) };
@@ -16455,7 +16658,7 @@
     function alike(choice, item) {
       if (form !== "text") {
         var one = readValue(choice), other = readValue(item);
-        if (one !== null && other !== null) { return one.eq(other); }
+        if (one !== null && other !== null) { return signsAgree(choice, item) && one.eq(other); }
       }
       if (asRead(choice) === asRead(item)) { return true; }
       try { return form !== "text" && mathKey(choice) === mathKey(item); } catch (error) { return false; }
@@ -16473,21 +16676,258 @@
   }
   // The letters of the choices an answer is, as the key prints them: B, or A, C. "" where a thing it states is no
   // one choice.
-  // An answer a student typed on screen, against the problem's stated answer, which its check confirmed before the
-  // page was handed out: whether it is the same, read as the kit reads a stated answer against a check. A letter is
-  // taken for a choice, and an answer about right anywhere in its range. null where no program can say: an open
-  // problem, a proof, or one whose answers vary.
-  function typedFits(problem, typed) {
+  // An independent, bounded statement check. Keep unreduced numerators and denominators
+  // until every division (even inside a reciprocal) has recorded its excluded zeros.
+  function statementError(problem) {
+    var task = problem.math;
+    if (task === undefined) { return ""; }
+    var solve = task && task.operation === "solve", variable = solve && task.variable;
+    var fields = solve ? ["operation", "statement", "domain", "variable", "requires"] : ["operation", "statement"];
+    var budget = 96, exclusions = [], one = polyOf(1), limit = 1000000000n;
+    function requireThat(ok, why) { if (!ok) { throw new Error(why); } }
+    function bounded(p) {
+      requireThat(p.degree() <= 8 && termsOf(p).every(function (term) {
+        return term[0].n >= -limit && term[0].n <= limit && term[0].d <= limit;
+      }), "use degree at most 8 and coefficients up to one billion");
+      return p;
+    }
+    function pair(n, d) { return {n: bounded(n), d: bounded(d)}; }
+    function exclude(p) {
+      requireThat(termsOf(p).length, "a denominator or required difference is identically zero");
+      if (p.degree()) { exclusions.push(p); }
+    }
+    function integer(node) {
+      if (Array.isArray(node) && node.length === 2 && node[0] === "Given" &&
+          typeof node[1] === "string" && /^[a-z][a-z0-9_]*$/.test(node[1]) && has(problem.given, node[1])) {
+        node = problem.given[node[1]];
+      }
+      return Number.isSafeInteger(node) && Math.abs(node) <= 1000000 ? node : null;
+    }
+    function read(node, depth) {
+      requireThat(--budget >= 0 && depth <= 16, "use at most 96 expressions and 16 levels");
+      var n = integer(node);
+      if (n !== null) { return {n: polyOf(n), d: one}; }
+      if (solve && node === variable) { return {n: lettered(variable), d: one}; }
+      requireThat(Array.isArray(node) && node.length === 3, "expected an integer, variable or expression");
+      var op = node[0], a = read(node[1], depth + 1), power = node[2];
+      if (op === "Power") {
+        requireThat(Number.isInteger(power) && power >= 1 && power <= 8, "a power takes an exponent from 1 to 8");
+        return pair(a.n.pow(power), a.d.pow(power));
+      }
+      var b = read(node[2], depth + 1);
+      switch (op) {
+        case "Add": return pair(a.n.mul(b.d).add(b.n.mul(a.d)), a.d.mul(b.d));
+        case "Subtract": return pair(a.n.mul(b.d).sub(b.n.mul(a.d)), a.d.mul(b.d));
+        case "Multiply": return pair(a.n.mul(b.n), a.d.mul(b.d));
+        case "Rational":
+          requireThat(integer(node[1]) !== null && integer(node[2]) !== null, "Rational takes two integers");
+          // fall through
+        case "Divide":
+          exclude(b.n);
+          return pair(a.n.mul(b.d), a.d.mul(b.n));
+        default: throw new Error("unknown operation in the expression");
+      }
+    }
+    function gap(node, op) {
+      requireThat(Array.isArray(node) && node.length === 3 && node[0] === op, "expected " + op + " with two sides");
+      var a = read(node[1], 0), b = read(node[2], 0);
+      return bounded(a.n.mul(b.d).sub(b.n.mul(a.d)));
+    }
+    try {
+      requireThat(task && (solve || task.operation === "evaluate") && Object.keys(task).every(function (k) { return fields.includes(k); }),
+        "use operation evaluate or solve with a statement");
+      var response = problem.response;
+      requireThat(!problem.open && !problem.proof && !problem.varies && !problem.choices && problem.within === undefined &&
+        problem.show_as !== "text" && (!response || (solve ? response.kind === "set" : ["decimal", "fraction"].includes(response.kind))),
+        "give an exact answer in the requested form");
+      if (!solve) {
+        var value = read(task.statement, 0);
+        requireThat(sameOne(problem.answer, value.n.constant().div(value.d.constant()), problem.show_as),
+          "the key differs from the exact value of the statement");
+        return "";
+      }
+      requireThat(task.domain === "real" && typeof variable === "string" && /^[A-Za-z]$/.test(variable),
+        "solve needs a single variable and the real domain");
+      var equation = gap(task.statement, "Equal"), guards = task.requires === undefined ? [] : task.requires;
+      requireThat(Array.isArray(guards) && guards.length <= 8, "use at most eight NotEqual conditions");
+      guards.forEach(function (guard) { exclude(gap(guard, "NotEqual")); });
+      requireThat(termsOf(equation).length, "an identity does not have a finite solution set");
+      // Remove all multiplicities of every forbidden factor, before finding any roots.
+      exclusions.forEach(function (denom) {
+        while (equation.degree()) {
+          var shared = commonFactor(equation, denom);
+          if (!shared.degree()) { break; }
+          // Use the same monic divisor as Poly::gcd in Rust before applying the coefficient limit.
+          var monic = scaledBy(shared, F(1).div(shared.leading()));
+          equation = bounded(dividedBy(equation, monic));
+        }
+      });
+      requireThat(equation.degree() <= 2, "after exclusions use a linear or quadratic equation");
+      var roots = equation.degree() ? equation.roots() : [];
+      var answer = String(problem.answer).trim();
+      requireThat(new Sett(roots).matches(answer, problem.show_as) ||
+        (roots.length && sameItems(answer, roots, false, problem.show_as)),
+        "the key must list every real solution exactly once and exclude values outside the original domain");
+      return "";
+    } catch (error) { return "Check math. " + error.message + "."; }
+  }
+
+  // Keep the original writing for the form check and the exact value for comparison.
+  function writtenNumber(text) {
+    return readNumber(String(text).trim().replace(/^([-−]?)\\[dt]?frac\s*\{(\d+)\}\s*\{(\d+)\}$/, "$1$2/$3")
+      .replace(/^([-−]?\d+)\s*\/\s*(\d+)$/, "$1/$2"));
+  }
+  function signsAgree(choice, item) {
+    var read = writtenNumber(choice), left = numberSign(read), right = numberSign(writtenNumber(item));
+    return left ? left === right : !(right && read && read.form === "percent");
+  }
+  function numberSign(read) { return read && (read.style.sign || (read.style.degree ? "°" : "")); }
+  function signOfUnit(unit) {
+    var name = bare(unit);
+    if (/^(?:¢|cents?|centavos?)$/.test(name)) { return "¢"; }
+    if (/^(?:\$|dollars?|dolares?)$/.test(name)) { return "$"; }
+    if (/^(?:°|degrees?|grados?)$/.test(name)) { return "°"; }
+    return /^\p{Sc}$/u.test(name) ? name : "";
+  }
+  function requiredForm(response, read) {
+    if (!response || response.kind === "list" || response.kind === "set") { return "right"; }
+    if (!read || read.form !== response.kind) { return response.kind; }
+    if (read.form === "fraction") {
+      var bottom = read.style.fraction ? BigInt(read.style.fraction.bottom) : read.value.d;
+      if (response.denominator && BigInt(response.denominator) !== bottom) { return "denominator"; }
+      if (response.simplified && bottom !== read.value.d) { return "simplify"; }
+    }
+    return "right";
+  }
+  function responseError(problem) {
+    var r = problem.response;
+    if (r === undefined) { return ""; }
+    if (!r || !["set", "list", "decimal", "fraction"].includes(r.kind) ||
+        Object.keys(r).some(function (k) { return k !== "kind" && !(r.kind === "fraction" && (k === "denominator" || k === "simplified")); }) ||
+        (r.denominator !== undefined && (!Number.isSafeInteger(r.denominator) || r.denominator < 1 || r.simplified)) ||
+        (r.simplified !== undefined && typeof r.simplified !== "boolean")) {
+      return "Use a response kind of decimal, fraction, list or set. A fraction can require a positive denominator or simplified = true.";
+    }
+    if (problem.varies || problem.choices || problem.open || problem.proof ||
+        (r.kind === "set" && problem.within !== undefined) || problem.show_as === "text") {
+      return "Use response with a fixed answer. A set needs exact values and no within.";
+    }
+    if (r.kind === "set") {
+      var seen = new Map(), values = itemsStated(setContents(problem.answer));
+      for (var i = 0; i < values.length; i++) {
+        var read = writtenNumber(values[i]), id = read ? String(read.value) : asRead(values[i]);
+        var marks = seen.get(id) || [], mark = numberSign(read) || "";
+        if (duplicateMember(marks, mark)) { return "List each member of a response set only once."; }
+        marks.push(mark);
+        seen.set(id, marks);
+      }
+      return "";
+    }
+    if (r.kind === "list") { return ""; }
+    if ((problem.show_as && problem.show_as !== r.kind) || requiredForm(r, readNumber(problem.answer)) !== "right") {
+      return "Write the answer in the requested response form so the printed key models it for students.";
+    }
+    return "";
+  }
+
+  // A repeated value must carry two different explicit units to count as two members.
+  function duplicateMember(marks, mark) {
+    return marks.length > 0 && (!mark || marks.includes("") || marks.includes(mark));
+  }
+  function setContents(text) {
+    // plainMarks removes dollar signs as TeX delimiters. Here they identify the currency.
+    var source = String(text).replace(/\\(?:left|right)(?=\\?[{}])/g, "").replace(/\\([{}])/g, "$1");
+    var inner = unwrapped(source, "{}⦃⦄", true);
+    return inner === null ? String(text) : inner;
+  }
+  function emptyAnswer(text) {
+    return /^(?:\{\s*\}|∅|\\(?:emptyset|varnothing)(?:\{\})?|no solutions?|sin solución)$/i.test(String(text).trim());
+  }
+  // Index exact numeric answers once. A bare number can fill the remaining place after
+  // matching the written units, so "47, $47" and "$47, 47" give the same result.
+  function numericSetFits(expected, parts, implied, distinct) {
+    var wants = expected.map(writtenNumber), got = parts.map(writtenNumber);
+    if (!wants.every(Boolean) || !got.every(Boolean)) { return null; }
+    var byValue = new Map();
+    for (var i = 0; i < wants.length; i++) {
+      var id = String(wants[i].value), bucket = byValue.get(id), mark = numberSign(wants[i]) || implied;
+      if (!bucket) { bucket = { signs: [], bare: 0 }; byValue.set(id, bucket); }
+      if (distinct && duplicateMember(bucket.signs, mark)) { return false; }
+      bucket.signs.push(mark);
+    }
+    return got.every(function (item) {
+      var bucket = byValue.get(String(item.value)), mark = numberSign(item);
+      if (!bucket || bucket.signs.length <= bucket.bare) { return false; }
+      if (!mark && item.form !== "percent") {
+        bucket.bare++;
+        return !distinct || bucket.bare === 1;
+      }
+      var at = bucket.signs.indexOf(mark || "");
+      if (at < 0) { return false; }
+      bucket.signs.splice(at, 1);
+      return true;
+    });
+  }
+  // The verified result supplies ordering and any required denominator without rerunning the author's check.
+  // A shared key uses the first language. Students type in the language they see.
+  function gradeTyped(problem, typed, options) {
     if (problem.open || problem.proof || problem.varies || problem.answer === undefined) { return null; }
     var text = String(typed === undefined || typed === null ? "" : typed).trim();
-    if (!text) { return false; }
+    if (!text || text.length > 4096) { return "notYet"; }
+    options = options || {};
+    var lang = options.language || problem.language || "en", source = problem.language || options.sourceLanguage || lang;
+    var key = problem, result = options.result || {}, response = problem.response || result.response;
     try {
-      var letters = choicesOf(problem).length ? chosenLetters(problem) : "";
-      if (letters && text.toUpperCase().replace(/[\s,]+/g, "") === letters.replace(/[\s,]+/g, "")) { return true; }
-      var range = acceptedRange(problem);
-      if (range) { return nearEnough(range, parseAnswer(text)); }
-      return same(text, statedOf(problem).value, formOf(problem));
-    } catch (error) { return false; }
+      if (options.numbers && problem.show_as !== "text") {
+        key = plainPack({ langs: [source], numbers: options.numbers, problem: [problem] }).problem[0];
+        text = toPlain(text, marksIn(options.numbers, lang));
+      }
+      var letters = choicesOf(key).length ? chosenLetters(key) : "";
+      if (letters) {
+        var sorted = function (s) { return s.toUpperCase().replace(/[\s,]+/g, "").split("").sort().join(""); };
+        if (sorted(text) === sorted(letters)) { return "right"; }
+      }
+      var form = formOf(key), range = acceptedRange(key);
+      var distinct = !!(letters.includes(",") || (key.math && key.math.operation === "solve") || (result.worked && result.worked.kind === "set"));
+      var unordered = !range && (response ? response.kind === "set" : distinct || (!letters && result.anyOrder));
+      if (unordered && emptyAnswer(key.answer)) { return emptyAnswer(text) ? "right" : "notYet"; }
+      var expected = itemsStated(unordered ? setContents(key.answer) : key.answer);
+      var parts = itemsStated(unordered ? setContents(text) : text);
+      if (unordered) {
+        expected = eitherSign(expected);
+        parts = eitherSign(parts);
+      }
+      if (expected.length !== parts.length) { return "notYet"; }
+      var implied = signOfUnit(unitIn(key, lang));
+      if (unordered && form !== "text") {
+        var fits = numericSetFits(expected, parts, implied, distinct || !!response);
+        if (fits !== null) { return fits ? "right" : "notYet"; }
+      }
+      function matches(part, item, i) {
+        var want = form !== "text" && writtenNumber(item);
+        if (!want) { return sameOne(part, item, form); }
+        var got = writtenNumber(part), sign = numberSign(want) || implied;
+        if (got && ((numberSign(got) && numberSign(got) !== sign) || (sign && got.form === "percent"))) { return false; }
+        if (!got && /[\p{Sc}°]/u.test(part)) { return false; }
+        var value = got ? got.value : readValue(part);
+        if (value === null) { return false; }
+        if (range) { return value.cmp(range[i].low) >= 0 && value.cmp(range[i].high) <= 0; }
+        return value.eq(want.value);
+      }
+      var correct = parts.every(function (part, i) {
+        if (!unordered) { return matches(part, expected[i], i); }
+        var at = expected.findIndex(function (item) { return matches(part, item); });
+        if (at < 0) { return false; }
+        expected.splice(at, 1);
+        return true;
+      });
+      if (!correct) { return "notYet"; }
+      return response ? requiredForm(response, writtenNumber(text)) : "right";
+    } catch (error) { return "notYet"; }
+  }
+  function typedFits(problem, typed, options) {
+    var grade = gradeTyped(problem, typed, options);
+    return grade === null ? null : grade === "right";
   }
   function chosenLetters(problem, text) {
     var picked = chosenBy(problem, text);
@@ -16513,7 +16953,7 @@
     choices.forEach(function (choice, at) {
       if (right.indexOf(at) >= 0) { return; }
       var also = false;
-      try { also = items.some(function (item) { return sameOne(choice, item, form); }); } catch (error) { also = false; }
+      try { also = items.some(function (item, i) { return signsAgree(choice, picked.items[i]) && sameOne(choice, item, form); }); } catch (error) { also = false; }
       if (also) { notes.push("Choice " + named(at) + " is the answer too, written another way, so a student who circles it is right and the key says otherwise. Change it."); }
     });
     if (!notes.length) { out.chosen = right.map(function (at) { return CHOICE_LETTERS.charAt(at); }).join(", "); }
@@ -16555,6 +16995,9 @@
   }
 
   function checkProblem(problem, run) {
+    var invalid;
+    try { invalid = responseError(problem) || statementError(problem); } catch (error) { invalid = error.message; }
+    if (invalid) { return { id: problem.id, ok: false, notes: [invalid] }; }
     // A proof states what it proves and the proof, a statement and a reason on each line: the kit reads each line,
     // and the picture is still one the page has to be able to draw.
     if (Array.isArray(problem.proof)) {
@@ -16836,7 +17279,7 @@
           /\\[A-Za-z]+|[\^_]\{/.test(String(problem.answer))) {
         // Text written in LaTeX and not typeset prints its code: \frac{9}{12} with its backslash and its braces.
         note("The answer " + String(problem.answer).trim() + ' is written in LaTeX. Add show_as = "math", so the key typesets it.');
-      } else if (worked instanceof F && ownWriting(problem.answer)) {
+      } else if (worked instanceof F && ownWriting(problem.answer) && !(problem.response && problem.response.denominator)) {
         note("The pack states " + String(problem.answer).trim() + ", which is not in lowest terms, and " + name + " gives the number " + lowest(problem.answer) +
           ": a number says nothing of how it is written. Where the written fraction is the answer, " + name + " builds it from the problem's numbers: " +
           "Fraction(9, 12), Fraction(3, 4).over(12), Mixed(2, 6, 10). Where it is not, state " + lowest(problem.answer) + ".");
@@ -16909,6 +17352,10 @@
       [droppedSolution(problem, answered), typedSign(problem, answered), verdictDoubt(problem, answered)].forEach(function (doubt) { if (doubt) { doubts.push(doubt); } });
     }
     var out = { id: problem.id, ok: false, notes: notes, doubts: doubts, known: known, kept: kept || {} };
+    if ((answered instanceof List && answered.anyOrder) || answered instanceof Sett) { out.anyOrder = true; }
+    if (answered instanceof Written && answered.whole === null && !problem.response) {
+      out.response = { kind: "fraction", denominator: String(answered.bottom) };
+    }
     if (trapsOf(problem).length) {
       trapped(problem, go, out, {
         // Whether an answer is one the key takes as right.
@@ -17234,8 +17681,8 @@
     diagram: { network: networkOf, venn: vennOf, tree: treeOf, factorTree: factorTreeOf, mapping: mappingOf, machine: machineOf,
       circuit: circuitOf, bricks: bricks, algebraTiles: algebraTilesOf, areaModel: areaModelOf, shapeLines: shapeLines, patternMarks: patternMarks },
     plot: { fn: plotOf, LEAD: PLOT_LEAD, notes: plotNotes, closed: plotClosed, sides: plotSides, number: plotNumber, label: plotLabel, angle: plotAngle, unit: plotUnit, signs: plotSigns },
-    typedWrong: typedWrong, texWrong: texWrong, drawnChecks: drawnChecks, withDrawn: withDrawn, texDefined: texDefined, checkProblem: checkProblem, checkPack: checkPack, range: range, sum: sum, proof: { check: proofCheck, reason: reasonKind, statement: readStatement },
+    typedWrong: typedWrong, texWrong: texWrong, drawnChecks: drawnChecks, withDrawn: withDrawn, texDefined: texDefined, checkProblem: checkProblem, checkPack: checkPack, range: range, sum: sum, proof: { check: proofCheck, reason: reasonCategory, statement: readStatement },
     PART_LETTERS: PART_LETTERS, CHOICE_LETTERS: CHOICE_LETTERS, givenIn: givenIn, trapsOf: trapsOf, inLanguage: inLanguage, partOf: partOf, examplesOf: examplesOf,
-    itemsStated: itemsStated, acceptedRange: acceptedRange, choicesOf: choicesOf, chosenLetters: chosenLetters, typedFits: typedFits, operationAsked: operationAsked
+    itemsStated: itemsStated, acceptedRange: acceptedRange, choicesOf: choicesOf, chosenLetters: chosenLetters, typedFits: typedFits, gradeTyped: gradeTyped, operationAsked: operationAsked
   };
 });

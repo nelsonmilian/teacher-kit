@@ -66,9 +66,10 @@ LAYOUT_JS_MAX_BYTES = 64_000
 PACK_FIELDS = ("checker", "langs", "default_lang", "grade", "benchmarks", "practices", "standard", "title", "focus", "theme", "things", "words",
                "number_words", "numbers", "sheet", "minutes", "in_colour", "paper", "layout", "for_adult", "example", "problem", "activity",
                "material", "cover", "chapter")
+RESPONSE_KINDS = ("decimal", "fraction", "list", "set")
 PROBLEM_FIELDS = ("id", "level", "form", "open", "answer", "show_as", "unit", "check", "cross_check", "trap", "given", "text",
                   "hints", "solution", "work", "steps", "key_steps", "look_for", "figure", "key_figure", "choices",
-                  "varies", "wrong", "within", "part", "prove", "proof", "proof_show", "version", "chapter", "story", "for_adult", "art")
+                  "varies", "wrong", "within", "response", "math", "part", "prove", "proof", "proof_show", "version", "chapter", "story", "for_adult", "art")
 # What only a book has: a cover and chapters, and on each page a line of its story, an optional illustration and a line for the adult.
 BOOK_FIELDS = ("cover", "chapter")
 PAGE_FIELDS = ("chapter", "story", "for_adult", "art")
@@ -80,7 +81,7 @@ EXAMPLE_FIELDS = ("answer", "show_as", "unit", "check", "cross_check", "given", 
 # text, picture, given numbers, hints and solution. One known mistake of several, [[problem.trap]]. And one of the two
 # methods a worked example shows side by side, [[example.method]].
 PART_FIELDS = ("text", "open", "answer", "show_as", "unit", "check", "cross_check", "trap", "look_for", "choices",
-               "varies", "wrong", "within")
+               "varies", "wrong", "within", "response", "math")
 TRAP_FIELDS = ("gives", "mistake")
 METHOD_FIELDS = ("name", "steps")
 PART_LETTERS = "abcdefgh"
@@ -4142,6 +4143,101 @@ def _check_grid_choices(item, who, langs, figure=None):
                         f"one letter is the answer in both.")
 
 
+# Deliberately small MathJSON-style subset shared by the JS and Rust checkers.
+MATH_OPS = ("Add", "Subtract", "Multiply", "Divide", "Rational", "Power", "Given")
+MATH_NODES = 96
+MATH_DEPTH = 16
+
+
+def _check_math(item, who):
+    """Validate the original tree and typeset it without evaluating or cancelling anything."""
+    math = item["math"]
+    if not isinstance(math, dict) or math.get("operation") not in ("evaluate", "solve"):
+        raise PackError(f"{who}: math.operation is evaluate or solve.")
+    solve = math["operation"] == "solve"
+    fields = ("operation", "statement", "variable", "domain", "requires") if solve else ("operation", "statement")
+    for problem in unknown_fields(math, fields, f"{who} math"):
+        raise PackError(problem)
+    if "within" in item or item.get("varies") or item.get("choices") or isinstance(item["answer"], dict) or item.get("show_as") == "text":
+        raise PackError(f"{who}: math checks a fixed, exact answer.")
+    kind = item.get("response", {}).get("kind")
+    if kind and ((solve and kind != "set") or (not solve and kind in ("list", "set"))):
+        raise PackError(f"{who}: math.solve takes a set of solutions and math.evaluate takes one number.")
+    variable = math.get("variable")
+    if solve and (math.get("domain") != "real" or not isinstance(variable, str) or not re.fullmatch("[a-zA-Z]", variable)):
+        raise PackError(f"{who}: math.solve needs one variable such as x and domain = \"real\".")
+    budget = MATH_NODES
+
+    def render(node, level=0, parent=0):
+        nonlocal budget
+        budget -= 1
+        if budget < 0 or level > MATH_DEPTH:
+            raise PackError(f"{who}: math supports {MATH_NODES} expressions nested at most {MATH_DEPTH} levels.")
+        if type(node) is int and abs(node) <= 1_000_000:
+            return f"({node})" if node < 0 and parent else str(node)
+        if solve and node == variable:
+            return node
+        if isinstance(node, list) and len(node) == 2 and node[0] == "Given" and isinstance(node[1], str) and re.fullmatch("[a-z][a-z0-9_]*", node[1]):
+            name = "{given." + node[1] + "}"
+            return f"({name})" if parent else name
+        if not isinstance(node, list) or len(node) != 3 or node[0] not in MATH_OPS[:-1]:
+            raise PackError(f"{who}: invalid math expression. Use integers up to 1000000, the variable, or {', '.join(MATH_OPS)}.")
+        op, a, b = node
+        if op == "Power":
+            if type(b) is not int or not 1 <= b <= 8:
+                raise PackError(f"{who}: math powers take a whole exponent from 1 to 8.")
+            power = render(a, level + 1, 4) + "^{" + str(b) + "}"
+            return f"({power})" if parent >= 4 else power
+        if op in ("Divide", "Rational"):
+            if b == 0:
+                raise PackError(f"{who}: math division needs a nonzero denominator.")
+            if op == "Rational" and not all(type(n) is int or (isinstance(n, list) and n[:1] == ["Given"]) for n in (a, b)):
+                raise PackError(f"{who}: math Rational takes two integers. Use Divide for expressions.")
+            return r"\frac{" + render(a, level + 1) + "}{" + render(b, level + 1) + "}"
+        precedence = 2 if op == "Multiply" else 1
+        sign = {"Add": " + ", "Subtract": " - ", "Multiply": r" \times "}[op]
+        line = render(a, level + 1, precedence) + sign + render(b, level + 1, precedence + (op == "Subtract"))
+        return "(" + line + ")" if precedence < parent else line
+
+    def relation(node, head, sign):
+        if not isinstance(node, list) or len(node) != 3 or node[0] != head:
+            raise PackError(f'{who}: math needs ["{head}", left, right].')
+        return render(node[1]) + sign + render(node[2])
+
+    formula = math.get("statement")
+    shown = relation(formula, "Equal", " = ") if solve else render(formula)
+    requires = math.get("requires", [])
+    if not isinstance(requires, list) or len(requires) > 8:
+        raise PackError(f"{who}: math.requires takes up to eight NotEqual conditions.")
+    for guard in requires:
+        shown += r",\quad " + relation(guard, "NotEqual", r" \ne ")
+    for lang, text in item["text"].items():
+        if isinstance(text, str) and "{math}" in text:
+            item["text"][lang] = text.replace("{math}", r"\(" + shown + r"\)")
+
+
+def _check_response(item, who):
+    rule = item["response"]
+    if not isinstance(rule, dict) or rule.get("kind") not in RESPONSE_KINDS:
+        raise PackError(f'{who}: response needs a kind from {", ".join(RESPONSE_KINDS)}.')
+    kind = rule["kind"]
+    for problem in unknown_fields(rule, ("kind", "denominator", "simplified") if kind == "fraction" else ("kind",),
+                                  f"{who} response"):
+        raise PackError(problem)
+    if "denominator" in rule:
+        n = rule["denominator"]
+        if type(n) is not int or not 1 <= n <= EXACT_MOST or rule.get("simplified"):
+            raise PackError(f"{who}: response can require a positive whole denominator or simplified = true.")
+    if not isinstance(rule.get("simplified", False), bool):
+        raise PackError(f"{who}: response.simplified is true or false.")
+    if item.get("varies") or "choices" in item or isinstance(item["answer"], dict) or item.get("show_as") == "text":
+        raise PackError(f"{who}: response goes with a fixed written answer.")
+    if kind == "set" and "within" in item:
+        raise PackError(f"{who}: within gives a tolerance for each number in order. Use it with a list or a number.")
+    if kind in ("fraction", "decimal") and item.get("show_as", kind) != kind:
+        raise PackError(f"{who}: show_as and the requested response form must agree.")
+
+
 def _check_answered(item, who, langs, young=False, figure=None):
     """What a problem, or one part of a problem, states as its answer, and what goes with an answer: what to look for
     in the explanation, the known mistakes, choices, answers that vary and an answer that is about right."""
@@ -4176,6 +4272,12 @@ def _check_answered(item, who, langs, young=False, figure=None):
         # A problem that is solved and explained: the key prints the checked answer, and what to look for in the words.
         _check_lines(item["look_for"], langs, who, "look_for", 4, "what a strong explanation shows")
     _check_traps(item, who, langs)
+    if "response" in item:
+        _check_response(item, who)
+    if "math" in item:
+        _check_math(item, who)
+    elif any("{math}" in text for text in item.get("text", {}).values()):
+        raise PackError(f"{who}: {{math}} needs a math statement.")
     varies = item.get("varies", False)
     if not isinstance(varies, bool):
         raise PackError(f"{who}: varies is true where the problem has many right answers, and is left out otherwise.")
@@ -4272,7 +4374,7 @@ def _check_proof(problem, who, langs, young):
         raise PackError(f"{who}: a young sheet asks one thing at a time, and a proof is many: take out proof.")
     if "part" in problem or problem.get("open"):
         raise PackError(f"{who} is a proof, which the kit checks line by line: it is a problem of its own, not open and with no parts.")
-    extra = [key for key in ("answer", "check", "cross_check", "trap", "show_as", "unit", "choices", "varies", "wrong", "within",
+    extra = [key for key in ("answer", "check", "cross_check", "trap", "show_as", "unit", "choices", "varies", "wrong", "within", "response", "math",
                              "solution", "steps", "key_steps", "given") if key in problem]
     if extra:
         raise PackError(f"{who} is a proof: the proof is its answer, printed on the key in two columns, and the kit checks each "
@@ -4303,7 +4405,7 @@ def _check_parts(problem, who, langs, young):
     if problem.get("open"):
         raise PackError(f"{who} is open and has parts. Leave open out of the problem, and say open = true in each part "
                         f"that has no answer for a program to work out.")
-    own = [key for key in ("answer", "check", "cross_check", "trap", "show_as", "unit", "choices", "varies", "wrong", "within", "look_for") if key in problem]
+    own = [key for key in ("answer", "check", "cross_check", "trap", "show_as", "unit", "choices", "varies", "wrong", "within", "response", "math", "look_for") if key in problem]
     if own:
         raise PackError(f"{who} has parts, and each part has an answer and a check of its own: move {', '.join(own)} into "
                         f"the parts, as [[problem.part]] tables.")
@@ -4941,7 +5043,7 @@ def _check_pack(pack, name="pack", base_dir=None):
                 raise PackError(f"Problem {pid}: every one of its parts is open, so the key prints what to look for in "
                                 f"each in place of a solution: take out solution.")
         elif is_open:
-            extra = [key for key in ("answer", "cross_check", "trap", "show_as", "unit", "varies", "wrong", "within") if key in problem]
+            extra = [key for key in ("answer", "cross_check", "trap", "show_as", "unit", "varies", "wrong", "within", "response", "math") if key in problem]
             if extra:
                 raise PackError(f"Problem {pid} is open, so it has no answer for a program to work out: take out "
                                 f"{', '.join(extra)}. The key prints its look_for lines instead. A check it has works out "
@@ -5104,7 +5206,7 @@ def _check_pack(pack, name="pack", base_dir=None):
 # words whose math is read.
 ITEMS_FIELDS = ("checker", "langs", "item", "lines")
 ITEM_FIELDS = ("id", "text", "answer", "check", "cross_check", "show_as", "unit", "given", "figure", "look_for", "trap",
-               "choices", "varies", "wrong", "within")
+               "choices", "varies", "wrong", "within", "response", "math")
 ITEMS_MOST = 12
 
 
@@ -5191,6 +5293,9 @@ def schema():
         "checkers": list(CHECKERS),
         "forms": list(FORMS),
         "show_as": list(SHOW_AS),
+        "math": {"operations": ["evaluate", "solve"], "expressions": list(MATH_OPS), "relation": "Equal",
+                 "domain": "real", "requires": "NotEqual", "nodes": MATH_NODES, "depth": MATH_DEPTH},
+        "response": {"kinds": list(RESPONSE_KINDS), "fraction": ["denominator", "simplified"]},
         "check_names": list(CHECK_NAMES),
         "pack_fields": list(PACK_FIELDS),
         "problem_fields": list(PROBLEM_FIELDS),
@@ -5203,7 +5308,8 @@ def schema():
         "check_names_when": {"language": "the answer is given in each language: the one being checked",
                              "answer": "varies = true: the answer the check is to test",
                              "fits": "varies = true: fits(value) is whether the answer being tested is that value"},
-        "places": {"{}": "the checked answer: in the last step of a solution, and in key_figure as a label or as a number",
+        "places": {"{math}": "the original math statement and its conditions in problem or part text",
+                   "{}": "the checked answer: in the last step of a solution, and in key_figure as a label or as a number",
                    "{answer.N}": "the Nth thing a list answer states, from 1: in the steps of a solution and in key_figure",
                    "{answer.a}": "the answer of part (a) of a problem with parts: in the steps of its solution and in key_figure",
                    "{given.NAME}": "a number from [problem.given], in " + ", ".join(WRITTEN) + ", and in figure and key_figure",

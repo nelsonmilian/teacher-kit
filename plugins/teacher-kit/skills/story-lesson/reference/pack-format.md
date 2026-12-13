@@ -1191,7 +1191,7 @@ answer = "104"
 
 The page `build_page.py` makes by default is the teacher's: its key and the checks are on it, and its pack, answers and all, is in its source. For a page to hand to students, build with `--students`. The page is the lesson, if there is one, and the worksheet, with no key, no checks, and nothing for the adult. Its worksheet is drawn when the page is built, in each language the page shows, and the page carries none of the pack's answers, checks, hints or solutions. It is built only from a pack whose every answer `check_answers.mjs` confirms, with nothing to look at again; otherwise the build says what to put right.
 
-`--students --on-screen` gives each problem a box to answer on screen: the student types an answer and presses Check, and it says right or not yet, read the way the kit reads a stated answer (`7/5`, `1 2/5` and `1.4` are the same, a letter is taken for a choice, and an answer about right anywhere in its range). Each try that is not right shows the next hint, up to three. An open problem, a proof or one whose answers vary gets no box. This page carries the whole pack, to read each answer against, so a student who reads its source can find the answers: it is for practice, not a test. A young sheet is answered on paper and is not built on screen. Neither box nor button prints.
+`--students --on-screen` gives each problem a box to answer on screen: the student types an answer and presses Check, and it says right or not yet, read the way the kit reads a stated answer (`7/5`, `1 2/5` and `1.4` are the same, a letter is taken for a choice, and an answer about right anywhere in its range). Each incorrect value shows the next hint, up to three. A correct value that needs a different form gets a prompt about the form. An open problem, a proof or one whose answers vary gets no box. This page carries the whole pack, to read each answer against, so a student who reads its source can find the answers: it is for practice, not a test. A young sheet is answered on paper and is not built on screen. Neither box nor button prints.
 
 ## Things to do and things to print
 
@@ -1267,10 +1267,71 @@ en = "After the game: match each numeral to its dots."
 
 ## Math and checks
 
+### Check the original expression
+
+On a problem, part or standalone item, `math` adds an exact check of the expression students see. Keep `answer` and `check`. The key must agree with both the original expression and the independent calculation. Put `{math}` in the question to typeset the expression and its conditions directly from the tree. The kit cannot tell whether a model fits a word problem, so read the wording alongside it.
+
+Save this example as `items.toml` and run `node src/check_answers.mjs --items items.toml`.
+
+```toml
+checker = "dsl"
+
+[[item]]
+id = "twelfths"
+text = "Write {math} in twelfths."
+given = { top = 3 }
+math = { operation = "evaluate", statement = ["Rational", ["Given", "top"], 4] }
+answer = "9/12"
+check = "given.top / 4"
+response = { kind = "fraction", denominator = 12 }
+
+[[item]]
+id = "hole"
+text = "Solve {math} over the real numbers."
+given = { a = 3, b = 2 }
+math.operation = "solve"
+math.variable = "x"
+math.domain = "real"
+math.statement = ["Equal",
+  ["Divide",
+    ["Multiply", ["Subtract", "x", ["Given", "a"]], ["Subtract", "x", ["Given", "b"]]],
+    ["Subtract", "x", ["Given", "a"]]],
+  0]
+answer = "2"
+check = "if given.a == given.b { set() } else { set(given.b) }"
+response = { kind = "set" }
+```
+
+Every divisor must be nonzero in the **original** expression. Cancelling `x − 3` leaves `x = 3` excluded. Changing `b` to 3 gives no solutions. Write `answer = "∅"` for that case. Use `math.requires = [["NotEqual", "x", 1]]` to add a separate restriction. Keep original denominators in `math` when the calculation uses a reduced polynomial.
+
+Both checkers read the same tree. For JavaScript use `checker = "js"` and change the checks to `return F(given.top, 4);` and `return given.a === given.b ? SetOf([]) : P(1, -given.b).roots();`.
+
+- Use integers or integer givens of magnitude at most 1,000,000. `Rational` takes two integers. `Add`, `Subtract`, `Multiply` and `Divide` each take two expressions. `Power` takes an expression and an integer exponent from 1 to 8.
+- `solve` takes an `Equal` relation in one real variable and up to eight `NotEqual` conditions. After exclusions the equation must reduce to degree at most two with finitely many solutions. Identities require teacher review.
+- Each tree allows 96 expression nodes and 16 nested levels. Intermediate polynomials allow degree 8 and coefficient numerators and denominators up to one billion in magnitude. Use a fixed, exact answer without `within` or choices.
+
+### Choose the form students must write
+
+`show_as` controls printing. Add `response` when the writing itself is part of the skill. With no form requirement, `0.4`, `2/5` and `40%` are equivalent. A correct value in the wrong form gets a specific prompt and keeps the next hint available.
+
+| Goal | Setting |
+| --- | --- |
+| Write a decimal | `response = { kind = "decimal" }` |
+| Write a fraction in lowest terms | `response = { kind = "fraction", simplified = true }` |
+| Use a given denominator | `response = { kind = "fraction", denominator = 12 }` |
+| List distinct solutions in either order | `response = { kind = "set" }` |
+| Keep a sequence in order | `response = { kind = "list" }` |
+
+Choose one fraction requirement. Model it in the key. Solution sets and multiple selections already allow reordering. For estimates list the answers in order and use one `within` for all entries or a tolerance for each position. In the DSL give tolerances in the requested unit. Use the first language's number marks for a shared key. Students type using the displayed language. A written currency or degree sign must agree with the question.
+
+### Check the calculation and the reasoning
+
+Use parentheses for division by a fraction, as in `2 ÷ (1/2) = 4`. In printed work the kit also reads `1/2 ÷ 1/4` as division of two fractions and flags division by zero. For an algebraic proof, name the property used at each step. Going from `2x = 6` to `x = 3` can use `Division Property of Equality (by 2)`. The checker tests the stated factor or divisor. A valid Pythagorean equation still needs a teacher to confirm that the triangle is right.
+
 - Write LaTeX inside `\( ... \)` using single-quoted strings (`'...'`) so backslashes are preserved; use `\(\times\)` and `\(\div\)`, never letter `x`; avoid variable `p` if pairing with an animated lesson.
 - Checks run in a sandbox with `F(n, d)` (exact fractions: `add`, `sub`, `mul`, `div`, `pow`, `eq`, `lt`, `gt`, `le`, `ge`), `range(a, b)`, `sum(list)`, `log(number, base)`, `rounded(value, to)`, `figure`, and `given`, with the kinds of answer and the standard methods in the two tables below. Compute the answer—never return a literal or float. Work inside a template's `${ }` is work like any other. One kind of problem has nothing to work out but the form: it asks for its own number another way, as 5/8 as a decimal, 0.35 as a fraction, 6/8 in simplest form or 7/4 as a mixed number. There the check hands the number back as the problem writes it, `return F(5, 8);` or `return F("0.35");`, and the kit confirms the answer is equal to it. That holds where it is the only number in the problem's text; with a second number there is something to choose or to work out, and the check does it. Several numbers asked for in another form ("write each as a decimal: 1/2, 3/4 and 5/8") are handed back as a list, `return [F(1, 2), F(3, 4), F(5, 8)];`, where they are the only numbers the text states. Write no `finally`: where a page runs checks in an interpreter, a `return` or a `break` through one is lost.
 - **Answer forms:** the key prints an answer in the form it is stated in, written as it is stated: `"0.75"`, `"1 3/4"`, `"34,206"`, `"$3.50"`, `"40%"`. That takes in the places a number is stated to (`"4.0"` rounded to the tenth, `"6.10%"`), the commas at its thousands (`"4,206"`; from 10,000 and in money the key adds them itself), the sign of its money and whether it has cents (`"$35"`, `"$1,628.89"`, `"€230.30"`, `"2.50 €"`, `"47¢"`, and `"$0.129"` for a price past the cent) and a degree sign (`"72°"`). What the gap gives is written the same way. A list of numbers is printed item by item, each in its form: `"$1.25, $2.50"`, `"1/2, 3/4"`; write a space after each comma of a list. `show_as` says another form, among them `"scientific"` (1.6 × 10^8, stated `1.6 \times 10^{8}` or `1.6 × 10^8`) and `"repeating"` (stated `0.\overline{45}`); an answer stated in either is read as that form without `show_as`. A percent with no exact decimal is stated `33 1/3%`. A percent and money are stated with their sign, and their check returns a percent as a fraction of the whole (`F(40, 100)` for 40%) and money in dollars (`F(350, 100)` for $3.50): a bare `40` shown as a percent is 4000%, and is refused. An answer may be stated as a book sets it, `7½` or `13 000`. Text a check returns is compared as text, with what changes nothing left out of account: capitals, the room around a sign or a comma, which minus sign was typed and how a.m. is dotted. So `300+20+5` matches `300 + 20 + 5`, `8 − 3 = 5` matches `8 - 3 = 5` and `7:45 AM` matches `7:45 a.m.`; words keep their letters and digits their places. When that text also reads as a number, as the date `6/12` does, add `show_as = "text"` and the key prints it as written; in that problem's words `6/1` is then printed as written too. In any other problem write a date as `June 12` or `6/12/2026`: a bare `6/12` is typeset as a fraction.
-- **A fraction as it is written:** a check's number says nothing of how it is written, so a stated fraction is in lowest terms: 12/20 against a check that gives 3/5 is refused. Where the writing is the answer (3/4 with denominator 12, 2.6 as a mixed number in tenths, 4 as a fraction), the check builds it from the problem's numbers and the key prints it so: `Fraction(9, 12)`, `Fraction(3, 4).over(12)` (the same fraction over 12), `Fraction(F("2.6")).over(10).mixed()` for `2 6/10`, `Mixed(2, 6, 10)`. `.improper()`, `.simplest()` and `.value()` (the number) go the other way. The stated answer then has to be written that way: `3/4` is not `9/12`.
+- **A fraction as it is written:** a check's number says nothing of how it is written, so a stated fraction is normally in lowest terms. To accept 12/20 with a check that gives 3/5, specify `response = { kind = "fraction", denominator = 20 }`. Where the writing is the answer (3/4 with denominator 12, 2.6 as a mixed number in tenths, 4 as a fraction), the check builds it from the problem's numbers and the key prints it so: `Fraction(9, 12)`, `Fraction(3, 4).over(12)` (the same fraction over 12), `Fraction(F("2.6")).over(10).mixed()` for `2 6/10`, `Mixed(2, 6, 10)`. `.improper()`, `.simplest()` and `.value()` (the number) go the other way. The stated answer then has to be written that way: `3/4` is not `9/12`.
 - **A unit that agrees:** `unit` is one word in each language, or a word for each count the language tells apart: `en = { one = "hour", other = "hours" }` prints `1 hour` and `144 hours`. The counts are `zero`, `one`, `two`, `few`, `many` and `other`, as the language uses them (Arabic uses all six), and `other` is always given. Beside the blank on the worksheet the word is `other`, which gives nothing away. A fraction below one written as a fraction takes `one` (`3/4 hour`), or `fraction` when given (`fraction = "of an hour"`); a decimal takes `other` (`0.75 hours`). A unit that is a sign stands against its number: `°`, `%`.
 - **The unit the question asks for:** where the words ask "how many hours" or "in meters?", the unit is that one, and where they ask for an area or a volume of lengths, it is square or cubic: `cm²`, `cm^2`, `sq cm` or `square centimeters`, not `cm`. In two languages the unit is the same one in each, `meters` and `metros`. Each of these gets a `look` when it does not hold. The kit reads the names and signs of units in English and Spanish; a thing counted (`goals`, `cups` of a count) is not a unit it holds, and is left to you.
 - **Math in the words:** every equation of numbers a page prints is worked out once its `{given...}`, `{kept...}` and `{}` are written in: in a problem's text, hints, solution, steps, `look_for` and `work`, an example's steps, the pack's title and focus, an activity card and a page to print. One that does not hold is a `look` that says what its sides come to: `3 × 6 = 15, where 3 × 6 is 18`. A number rounded on purpose is written with ≈ (`1/3 ≈ 0.33`). An equation with a letter, with different units on its sides, or with words between its numbers (`2:3 = 4:6`, `60 + 60 = 2 hours`) is left alone.

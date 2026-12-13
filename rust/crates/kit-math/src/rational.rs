@@ -185,7 +185,7 @@ impl Rational {
             marked_after = true;
             s = s[..s.len() - len].trim_end();
         }
-        if money_before && marked_after {
+        if money_before && (marked_after || degree) {
             return Err(bad());
         }
         let money = money_before || (marked_after && !percent);
@@ -677,6 +677,18 @@ fn repeating_value(whole: &str, once: &str, again: &str) -> Result<Rational, Mat
 
 /// The length in bytes of a sign of money that begins `s` ($, €, £, ¥, ₹, ¢, or up to three capitals before a
 /// dollar sign, as R$ and MX$), and whether a space follows it.
+/// The unit explicitly written on an amount. A bare amount may inherit its problem's unit.
+pub fn written_unit(raw: &str) -> Option<&str> {
+    let text = raw.trim().trim_start_matches(['-', '−', '+']);
+    if let Some((n, _)) = currency_prefix(text) {
+        return Some(&text[..n]);
+    }
+    if let Some(n) = currency_suffix(text) {
+        return Some(&text[text.len() - n..]);
+    }
+    strip_degree(text).map(|_| "°")
+}
+
 fn currency_prefix(s: &str) -> Option<(usize, bool)> {
     let caps = s.bytes().take_while(u8::is_ascii_uppercase).count();
     let len = if caps <= 3 && s[caps..].starts_with('$') {

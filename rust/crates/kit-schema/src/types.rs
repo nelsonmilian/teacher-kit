@@ -254,6 +254,16 @@ impl TrapField {
     }
 }
 
+/// The form a student must supply, independently of the key's display style.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+pub enum Response {
+    Decimal {},
+    Fraction { denominator: Option<u64>, simplified: Option<bool> },
+    List {},
+    Set {},
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ProblemSpec {
@@ -281,6 +291,8 @@ pub struct ProblemSpec {
     pub varies: Option<bool>,
     pub wrong: Option<JsonValue>,
     pub within: Option<JsonValue>,
+    pub response: Option<Response>,
+    pub math: Option<crate::statement::Statement>,
     pub part: Option<Vec<JsonValue>>,
     pub prove: Option<JsonValue>,
     pub proof: Option<JsonValue>,

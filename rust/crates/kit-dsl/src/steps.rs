@@ -1,6 +1,7 @@
-use kit_math::{from_local, NumberMarks, Poly, Rational, Value};
+use kit_math::{from_local, MathError, NumberMarks, Poly, Rational, Value};
 
 use crate::eval::values_equal;
+use crate::DslError;
 
 // The equations of numbers a line of words writes, each checked: "5 + 5 + 5 = 16, where 5 + 5 + 5 is 15". Math is
 // read between \( \) and \[ \], and among plain words an equation runs as far as its numbers and signs do. Someone's
@@ -9,7 +10,7 @@ use crate::eval::values_equal;
 /// A sign that makes a side something worked out, and not one number as it is written.
 fn typed_sign(side: &str) -> bool {
     let chars: Vec<char> = side.chars().collect();
-    chars.iter().enumerate().any(|(i, c)| i > 0 && "+-−×·*÷/^".contains(*c))
+    chars.iter().enumerate().any(|(i, c)| i > 0 && "+-−×·*÷/^²³".contains(*c))
         || ["\\times", "\\cdot", "\\div", "\\frac", "\\dfrac", "\\tfrac", "\\sqrt", "√", "("].iter().any(|s| side.contains(s))
 }
 
@@ -250,7 +251,7 @@ fn equations(text: &str, marks: Option<&NumberMarks>) -> Vec<Equation> {
         }
         for piece in split_pieces(&part) {
             let words: Vec<&str> = piece.split_whitespace().collect();
-            let token = |w: &str| !w.is_empty() && w.chars().all(|c| "0123456789()+-−*/.·×÷^%$,=".contains(c));
+            let token = |w: &str| !w.is_empty() && w.chars().all(|c| "0123456789()+-−*/.·×÷^²³%$,=".contains(c));
             let mut at = 0;
             while at < words.len() {
                 if !token(words[at]) {
@@ -266,7 +267,10 @@ fn equations(text: &str, marks: Option<&NumberMarks>) -> Vec<Equation> {
                     continue;
                 }
                 let is_sign = |w: &str| w.chars().count() == 1 && "+-−*/·×÷^".contains(w);
-                if is_sign(words[start]) || run.ends_with(|c: char| "+-−*/·×÷^".contains(c)) {
+                if is_sign(words[start])
+                    || words[start].starts_with(['²', '³'])
+                    || run.ends_with(|c: char| "+-−*/·×÷^".contains(c))
+                {
                     continue;
                 }
                 let before = start.checked_sub(1).map(|i| words[i]);
@@ -322,16 +326,31 @@ fn split_pieces(text: &str) -> Vec<String> {
     out
 }
 
+enum SideEval {
+    Value(Value),
+    Undefined(&'static str),
+    Unreadable,
+}
+
 /// The value one side of an equation is, or None where it is not numbers alone.
 fn side_value(side: &str, math: bool) -> Option<Value> {
+    match eval_side(side, math) {
+        SideEval::Value(v) => Some(v),
+        SideEval::Undefined(_) | SideEval::Unreadable => None,
+    }
+}
+
+/// Evaluate one side of an equation as pure arithmetic, distinguishing clearly numeric undefined
+/// calculations (such as division by zero) from symbolic or unreadable text.
+fn eval_side(side: &str, math: bool) -> SideEval {
     let s = side.trim();
     if s.is_empty() || !s.chars().any(|c| c.is_ascii_digit()) {
-        return None;
+        return SideEval::Unreadable;
     }
     if s.contains("{}") || s.contains("{given.") || s.contains("{kept.") || s.contains("...") || s.contains('…')
         || s.contains("\\overline") || s.contains("dots") || s.contains([':', '<', '>', '≤', '≥', '≈', '≠', '&'])
     {
-        return None;
+        return SideEval::Unreadable;
     }
     let mut s = drop_colour(s);
     for (from, to) in [
@@ -345,15 +364,19 @@ fn side_value(side: &str, math: bool) -> Option<Value> {
     if math {
         s = strip_latex_text(&s);
     }
-    let norm = normalize_latex_arith(&s)?;
-    if has_two_numbers_apart(&norm) {
-        return None;
-    }
-    let expr = crate::parse(&norm).ok()?;
-    let outcome = crate::Evaluator::new(None, None).eval_program(&expr).ok()?;
-    match outcome.value {
-        v @ (Value::Rational(_) | Value::Radical(_) | Value::Pi(_)) => Some(v),
-        _ => None,
+    let Some(norm) = normalize_latex_arith(&s) else {
+        return SideEval::Unreadable;
+    };
+    let Ok(expr) = crate::parse(&norm) else {
+        return SideEval::Unreadable;
+    };
+    match crate::Evaluator::new(None, None).eval_program(&expr) {
+        Ok(outcome) => match outcome.value {
+            v @ (Value::Rational(_) | Value::Radical(_) | Value::Pi(_)) => SideEval::Value(v),
+            _ => SideEval::Unreadable,
+        },
+        Err(DslError::Math(MathError::DivisionByZero)) => SideEval::Undefined("divides by zero"),
+        Err(_) => SideEval::Unreadable,
     }
 }
 
@@ -489,45 +512,61 @@ pub fn typed_wrong(text: &str, marks: Option<&NumberMarks>) -> Vec<String> {
         if !sides.iter().any(|s| typed_sign(s)) {
             continue;
         }
-        let values: Vec<Option<Value>> = sides.iter().map(|s| side_value(s, equation.math)).collect();
+        let evals: Vec<SideEval> = sides.iter().map(|s| eval_side(s, equation.math)).collect();
         let written = |s: &str| if equation.math { plain_math(s) } else { s.to_string() };
-        for i in 0..values.len().saturating_sub(1) {
-            let (Some(a), Some(b)) = (&values[i], &values[i + 1]) else { continue };
-            if values_equal(a, b).unwrap_or(true) {
-                continue;
-            }
-            let one_number = |s: &str| {
-                let s: String = s.chars().filter(|c| !c.is_whitespace()).collect();
-                let s = s.strip_prefix('-').unwrap_or(&s);
-                let (n, d) = s.split_once('/').unwrap_or((s, "1"));
-                let plain = |x: &str| !x.is_empty() && x.split_once('.').map_or(x.chars().all(|c| c.is_ascii_digit()), |(w, f)| {
-                    !w.is_empty() && w.chars().all(|c| c.is_ascii_digit()) && !f.is_empty() && f.chars().all(|c| c.is_ascii_digit())
-                });
-                (plain(n) && d.chars().all(|c| c.is_ascii_digit()) && !d.is_empty()) || is_tex_fraction(s)
-            };
-            let worked: Vec<usize> = [i, i + 1].into_iter().filter(|&k| typed_sign(&sides[k]) && !one_number(&sides[k])).collect();
-            let joined = sides.iter().map(|s| written(s)).collect::<Vec<_>>().join(" = ");
-            let said = if worked.is_empty() {
-                format!("{joined}, and {} is not {}", written(&sides[i]), written(&sides[i + 1]))
-            } else {
-                let vals = [a, b];
-                format!(
-                    "{joined}, where {}",
-                    worked.iter().map(|&k| format!("{} is {}", written(&sides[k]), vals[k - i])).collect::<Vec<_>>().join(" and ")
-                )
-            };
-            // A decimal that is the other side rounded: 1/3 = 0.33.
-            let rounded = [i, i + 1].iter().any(|&k| {
-                let s: String = sides[k].chars().filter(|c| !c.is_whitespace()).collect();
-                let Some((_, places)) = s.split_once('.') else { return false };
-                if places.is_empty() || !places.chars().all(|c| c.is_ascii_digit()) {
-                    return false;
+        for i in 0..evals.len().saturating_sub(1) {
+            match (&evals[i], &evals[i + 1]) {
+                (SideEval::Unreadable, _) | (_, SideEval::Unreadable) => continue,
+                (SideEval::Undefined(_), _) | (_, SideEval::Undefined(_)) => {
+                    let joined = sides.iter().map(|s| written(s)).collect::<Vec<_>>().join(" = ");
+                    let bad: Vec<String> = [i, i + 1]
+                        .into_iter()
+                        .filter_map(|k| match &evals[k] {
+                            SideEval::Undefined(why) => Some(format!("{} is undefined ({why})", written(&sides[k]))),
+                            _ => None,
+                        })
+                        .collect();
+                    wrong.push(format!("{joined}, where {}", bad.join(" and ")));
+                    break;
                 }
-                let (Some(x), Some(y)) = (approx_f64(a), approx_f64(b)) else { return false };
-                (x - y).abs() <= 0.5 * 10f64.powi(-(places.len() as i32)) + 1e-12
-            });
-            wrong.push(if rounded { format!("{said} (a rounded number is written with ≈)") } else { said });
-            break;
+                (SideEval::Value(a), SideEval::Value(b)) => {
+                    if values_equal(a, b).unwrap_or(true) {
+                        continue;
+                    }
+                    let one_number = |s: &str| {
+                        let s: String = s.chars().filter(|c| !c.is_whitespace()).collect();
+                        let s = s.strip_prefix('-').unwrap_or(&s);
+                        let (n, d) = s.split_once('/').unwrap_or((s, "1"));
+                        let plain = |x: &str| !x.is_empty() && x.split_once('.').map_or(x.chars().all(|c| c.is_ascii_digit()), |(w, f)| {
+                            !w.is_empty() && w.chars().all(|c| c.is_ascii_digit()) && !f.is_empty() && f.chars().all(|c| c.is_ascii_digit())
+                        });
+                        (plain(n) && d.chars().all(|c| c.is_ascii_digit()) && !d.is_empty()) || is_tex_fraction(s)
+                    };
+                    let worked: Vec<usize> = [i, i + 1].into_iter().filter(|&k| typed_sign(&sides[k]) && !one_number(&sides[k])).collect();
+                    let joined = sides.iter().map(|s| written(s)).collect::<Vec<_>>().join(" = ");
+                    let said = if worked.is_empty() {
+                        format!("{joined}, and {} is not {}", written(&sides[i]), written(&sides[i + 1]))
+                    } else {
+                        let vals = [a, b];
+                        format!(
+                            "{joined}, where {}",
+                            worked.iter().map(|&k| format!("{} is {}", written(&sides[k]), vals[k - i])).collect::<Vec<_>>().join(" and ")
+                        )
+                    };
+                    // A decimal that is the other side rounded: 1/3 = 0.33.
+                    let rounded = [i, i + 1].iter().any(|&k| {
+                        let s: String = sides[k].chars().filter(|c| !c.is_whitespace()).collect();
+                        let Some((_, places)) = s.split_once('.') else { return false };
+                        if places.is_empty() || !places.chars().all(|c| c.is_ascii_digit()) {
+                            return false;
+                        }
+                        let (Some(x), Some(y)) = (approx_f64(a), approx_f64(b)) else { return false };
+                        (x - y).abs() <= 0.5 * 10f64.powi(-(places.len() as i32)) + 1e-12
+                    });
+                    wrong.push(if rounded { format!("{said} (a rounded number is written with ≈)") } else { said });
+                    break;
+                }
+            }
         }
     }
     wrong
@@ -653,7 +692,7 @@ fn strip_latex_text(latex: &str) -> String {
         rest = &rest[idx + len..];
         let Some(end) = rest.find('}') else { break };
         rest = &rest[end + 1..];
-        for power in ["^{2}", "^{3}", "^2", "^3"] {
+        for power in ["^{2}", "^{3}", "^2", "^3", "²", "³"] {
             if let Some(r) = rest.strip_prefix(power) {
                 rest = r;
                 break;
@@ -664,11 +703,146 @@ fn strip_latex_text(latex: &str) -> String {
     out
 }
 
-/// Evaluate a pure numeric LaTeX expression (integers, decimals, `\frac{a}{b}`, mixed `a\frac{b}{c}`,
-/// `+`, `-`, `\times`, `\cdot`, `\div`, parentheses). Returns `None` if it contains variables.
+/// Preserve the division symbol until the school fractions on either side are grouped.
+fn replace_div_cmd(src: &str) -> String {
+    let mut out = String::with_capacity(src.len());
+    let mut rest = src;
+    while let Some(pos) = rest.find("\\div") {
+        let after = &rest[pos + 4..];
+        if after.chars().next().is_some_and(|c| c.is_ascii_alphabetic()) {
+            out.push_str(&rest[..pos + 4]);
+        } else {
+            out.push_str(&rest[..pos]);
+            out.push_str(" ÷ ");
+        }
+        rest = after;
+    }
+    out.push_str(rest);
+    out
+}
 
+fn prev_non_ws(chars: &[char], before: usize) -> Option<char> {
+    chars[..before].iter().rev().copied().find(|c| !c.is_whitespace())
+}
+
+fn next_non_ws(chars: &[char], from: usize) -> Option<char> {
+    chars[from..].iter().copied().find(|c| !c.is_whitespace())
+}
+
+fn preceded_by_caret(chars: &[char], before: usize) -> bool {
+    let Some(p) = chars[..before].iter().rposition(|c| !c.is_whitespace()) else {
+        return false;
+    };
+    chars[p] == '^' || (matches!(chars[p], '-' | '+') && prev_non_ws(chars, p) == Some('^'))
+}
+
+/// Rewrite unambiguous `²` and `³` powers attached to a number or grouped expression (`3²` -> `3^2`,
+/// `(1 + 2)²` -> `(1 + 2)^2`, `2/3²` -> `2/3^2`). Detached, chained (`3²³`), or exponent-stacked (`2^3²`)
+/// superscripts are left alone.
+fn rewrite_superscript_powers(s: &str) -> String {
+    let chars: Vec<char> = s.chars().collect();
+    let mut out = String::with_capacity(s.len() + 8);
+    for (i, &ch) in chars.iter().enumerate() {
+        let digit = match ch {
+            '²' => Some('2'),
+            '³' => Some('3'),
+            _ => None,
+        };
+        if let Some(exp) = digit {
+            let prev = i.checked_sub(1).map(|k| chars[k]);
+            let next = chars.get(i + 1).copied();
+            let base_ok = match prev {
+                Some(')') => true,
+                Some(c) if c.is_ascii_digit() => {
+                    let mut j = i - 1;
+                    while j > 0 && (chars[j - 1].is_ascii_digit() || chars[j - 1] == '.') {
+                        j -= 1;
+                    }
+                    !preceded_by_caret(&chars, j)
+                }
+                _ => false,
+            };
+            let after_ok = !matches!(next, Some('²' | '³' | '^'))
+                && !next.is_some_and(|c| c.is_ascii_digit())
+                && next_non_ws(&chars, i + 1) != Some('^');
+            if base_ok && after_ok {
+                out.push('^');
+                out.push(exp);
+                continue;
+            }
+        }
+        out.push(ch);
+    }
+    out
+}
+
+/// Group compact plain integer fractions (`1/2`, `3/4`) as atomic operands `(1/2)` before `÷` becomes `/`
+/// so `2 ÷ 1/2` is `2 / (1/2)` and `1/2 ÷ 1/4` is `(1/2) / (1/4)`, preserving ordinary precedence
+/// (`2^3/4`, `2/3^2`) and chained slashes (`8/4/2`).
+fn rewrite_plain_fractions(s: &str) -> String {
+    let chars: Vec<char> = s.chars().collect();
+    let mut out = String::with_capacity(s.len() + 8);
+    let mut i = 0;
+    let digits_at = |from: usize| -> usize {
+        let mut j = from;
+        while j < chars.len() && chars[j].is_ascii_digit() {
+            j += 1;
+        }
+        j
+    };
+    while i < chars.len() {
+        if chars[i].is_ascii_digit() {
+            let n_end = digits_at(i);
+            let prev = i.checked_sub(1).map(|k| chars[k]);
+            let before_ok = !prev.is_some_and(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '/' | ')' | '√'))
+                && !preceded_by_caret(&chars, i)
+                && prev_non_ws(&chars, i) != Some('√');
+            if before_ok && chars.get(n_end) == Some(&'/') {
+                let d_end = digits_at(n_end + 1);
+                let next = chars.get(d_end).copied();
+                let after_ok = d_end > n_end + 1
+                    && !next.is_some_and(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '/' | '^'))
+                    && next_non_ws(&chars, d_end) != Some('^');
+                if after_ok {
+                    let frac: String = chars[i..d_end].iter().collect();
+                    out.push('(');
+                    out.push_str(&frac);
+                    out.push(')');
+                    i = d_end;
+                    continue;
+                }
+            }
+            out.extend(&chars[i..n_end]);
+            i = n_end;
+            continue;
+        }
+        out.push(chars[i]);
+        i += 1;
+    }
+    out
+}
+
+/// Remove unary `+` before a numeric operand (`+1/2`, `(+1/2)`, `2 / +1/2`) since raw DSL has no unary `+`.
+fn strip_unary_plus(s: &str) -> String {
+    let chars: Vec<char> = s.chars().collect();
+    let mut out = String::with_capacity(s.len());
+    for (i, &ch) in chars.iter().enumerate() {
+        if ch == '+' {
+            let after_op = matches!(prev_non_ws(&chars, i), None | Some('(' | '*' | '/' | '^'));
+            let before_val = next_non_ws(&chars, i + 1)
+                .is_some_and(|c| c.is_ascii_digit() || matches!(c, '(' | '.' | 'P' | 's'));
+            if after_op && before_val {
+                continue;
+            }
+        }
+        out.push(ch);
+    }
+    out
+}
+
+/// Rewrite numeric LaTeX, mixed numbers, school fractions and powers for the arithmetic parser.
 fn normalize_latex_arith(src: &str) -> Option<String> {
-    let mut s = src
+    let mut s = replace_div_cmd(src)
         .replace("\\dfrac", "\\frac")
         .replace("\\tfrac", "\\frac")
         .replace("{,}", "")
@@ -678,17 +852,12 @@ fn normalize_latex_arith(src: &str) -> Option<String> {
         .replace("\\right", "")
         .replace("\\times", "*")
         .replace("\\cdot", "*")
-        .replace("\\div", "/")
         .replace("\\,", " ")
         .replace('×', "*")
-        .replace('÷', "/")
         .replace('−', "-");
 
     // Expand mixed numbers like `5\frac{1}{4}` -> `(5 + (1)/(4))` and standalone `\frac{a}{b}` -> `((a)/(b))`.
-    loop {
-        let Some(pos) = s.find("\\frac") else {
-            break;
-        };
+    while let Some(pos) = s.find("\\frac") {
         let after = &s[pos + 5..];
         let (num, rest1) = read_braced(after)?;
         let (den, rest2) = read_braced(rest1)?;
@@ -718,15 +887,20 @@ fn normalize_latex_arith(src: &str) -> Option<String> {
     }
 
     // \sqrt{n} is sqrt(n), \pi is PI, a braced power is a bracketed one.
-    loop {
-        let Some(pos) = s.find("\\sqrt") else { break };
+    while let Some(pos) = s.find("\\sqrt") {
         let (inner, rest) = read_braced(&s[pos + 5..])?;
         s = format!("{}(sqrt({inner})){rest}", &s[..pos]);
     }
     s = s.replace("\\pi", "(PI)").replace('π', "(PI)").replace("^{", "^(").replace('{', "(").replace('}', ")");
     let s = ungroup_thousands(&s);
+    let s = rewrite_superscript_powers(&s);
     // Mixed numbers like `5 1/4` -> `(5 + 1/4)`, wherever they stand.
     let s = rewrite_plain_mixed(&s);
+    if has_two_numbers_apart(&s) {
+        return None;
+    }
+    let s = rewrite_plain_fractions(&s);
+    let s = strip_unary_plus(&s.replace('÷', "/"));
 
     // Strip trailing unit words if a side ends with e.g. `sq ft`, `cu ft`, `ft`, `in`.
     let trimmed = s.trim();
@@ -734,6 +908,9 @@ fn normalize_latex_arith(src: &str) -> Option<String> {
 
     // Insert implicit multiplication for `2(4*3)` -> `2*(4*3)`.
     let trimmed = insert_implicit_mul(trimmed);
+    if has_two_numbers_apart(&trimmed) {
+        return None;
+    }
 
     // If any letter remains beyond sqrt and PI, it's symbolic (not purely numeric).
     if trimmed.replace("sqrt", "").replace("PI", "").chars().any(|c| c.is_ascii_alphabetic() || c == '\\') {
@@ -779,14 +956,18 @@ fn rewrite_plain_mixed(s: &str) -> String {
         j
     };
     while i < chars.len() {
-        let starts = chars[i].is_ascii_digit() && (i == 0 || !(chars[i - 1].is_ascii_digit() || chars[i - 1] == '.' || chars[i - 1] == '/'));
+        let starts = chars[i].is_ascii_digit()
+            && (i == 0 || !(chars[i - 1].is_ascii_digit() || chars[i - 1] == '.' || chars[i - 1] == '/'))
+            && !preceded_by_caret(&chars, i);
         if starts {
             let w = digits_at(i);
             if chars.get(w) == Some(&' ') {
                 let n = digits_at(w + 1);
                 if n > w + 1 && chars.get(n) == Some(&'/') {
                     let d = digits_at(n + 1);
-                    let ends = d > n + 1 && !chars.get(d).is_some_and(|c| c.is_ascii_digit() || *c == '.' || *c == '/');
+                    let ends = d > n + 1
+                        && !chars.get(d).is_some_and(|c| c.is_ascii_digit() || *c == '.' || *c == '/' || *c == '^')
+                        && next_non_ws(&chars, d) != Some('^');
                     if ends {
                         let whole: String = chars[i..w].iter().collect();
                         let frac: String = chars[w + 1..d].iter().collect();
@@ -906,5 +1087,123 @@ mod tests {
         assert!(read_poly("x^2 + y").is_none());
         let (_, roots) = solutions("x^2", "49").unwrap();
         assert_eq!(roots.len(), 2);
+    }
+
+    #[test]
+    fn school_fraction_division_and_precedence() {
+        // School fraction division passes when true and flags wrong answers, matching JS.
+        assert!(wrong("1/2 ÷ 1/4 = 2").is_empty());
+        assert!(wrong("2 ÷ 1/2 = 4").is_empty());
+        assert!(wrong("2÷1/2 = 4").is_empty());
+        assert!(wrong("1/2÷1/4 = 2").is_empty());
+        assert!(wrong("2 / 1/2 = 4").is_empty());
+        assert!(wrong("1/2 / 1/4 = 2").is_empty());
+        assert!(wrong(r"\(\frac{1}{2} \div \frac{1}{4} = 2\)").is_empty());
+        assert!(wrong(r"\(2 \div 1/2 = 4\)").is_empty());
+        assert!(wrong(r"\(1/2 \div 1/4 = 2\)").is_empty());
+        assert_eq!(wrong("1/2 ÷ 1/4 = 1/8"), vec!["1/2 ÷ 1/4 = 1/8, where 1/2 ÷ 1/4 is 2"]);
+        assert_eq!(wrong("2 ÷ 1/2 = 1"), vec!["2 ÷ 1/2 = 1, where 2 ÷ 1/2 is 4"]);
+        assert_eq!(
+            wrong(r"\(\frac{1}{2} \div \frac{1}{4} = \frac{1}{8}\)"),
+            vec!["1/2 ÷ 1/4 = 1/8, where 1/2 ÷ 1/4 is 2"]
+        );
+
+        // Mixed numbers, signed operands, parentheses, and operator precedence stay intact.
+        assert!(wrong("1 1/2 ÷ 3/4 = 2").is_empty());
+        assert!(wrong("2 ÷ 1 1/2 = 4/3").is_empty());
+        assert!(wrong("-1 1/2 ÷ 3/4 = -2").is_empty());
+        assert_eq!(wrong("1 1/2 ÷ 1/2 = 2"), vec!["1 1/2 ÷ 1/2 = 2, where 1 1/2 ÷ 1/2 is 3"]);
+        assert!(wrong("-1/2 ÷ 1/4 = -2").is_empty());
+        assert!(wrong("1/2 ÷ -1/4 = -2").is_empty());
+        assert!(wrong("-2 ÷ -1/2 = 4").is_empty());
+        assert!(wrong("2 ÷ (-1/2) = -4").is_empty());
+        assert!(wrong("2 ÷ (+1/2) = 4").is_empty());
+        assert_eq!(wrong("-2 ÷ 1/2 = -1"), vec!["-2 ÷ 1/2 = -1, where -2 ÷ 1/2 is -4"]);
+        assert!(wrong("(2 ÷ 1) / 2 = 1").is_empty());
+        assert!(wrong("2 / 1 / 2 = 1").is_empty());
+        assert!(wrong("8/4/2 = 1").is_empty());
+        assert!(wrong("1 + 1/2 * 4 = 3").is_empty());
+        assert!(wrong("2^3/4 = 2").is_empty());
+        assert!(wrong("2/3^2 = 2/9").is_empty());
+        assert!(wrong("(2/3)^2 = 4/9").is_empty());
+        assert!(wrong("3^2/2 = 9/2").is_empty());
+
+        // Raw DSL expressions keep left-to-right division semantics.
+        assert_eq!(crate::run("2 / 1 / 2", None, None).unwrap().value, Value::Rational(Rational::from_i64(1)));
+        assert_eq!(
+            crate::run("1 / 2 / 1 / 4", None, None).unwrap().value,
+            Value::Rational(Rational::from_ratio(1, 8).unwrap())
+        );
+    }
+
+    #[test]
+    fn undefined_numeric_calculations_warn_without_flagging_prose_or_quotes() {
+        assert_eq!(wrong("1 ÷ 0 = 0"), vec!["1 ÷ 0 = 0, where 1 ÷ 0 is undefined (divides by zero)"]);
+        assert_eq!(
+            wrong("1 / (3 - 3) = 1"),
+            vec!["1 / (3 - 3) = 1, where 1 / (3 - 3) is undefined (divides by zero)"]
+        );
+        assert_eq!(
+            wrong(r"\(\frac{1}{0} = 0\)"),
+            vec!["1/0 = 0, where 1/0 is undefined (divides by zero)"]
+        );
+        assert_eq!(
+            wrong(r"\(\frac{5}{2 - 2} = 5\)"),
+            vec!["5/(2 - 2) = 5, where 5/(2 - 2) is undefined (divides by zero)"]
+        );
+        assert_eq!(wrong("0 = 1 ÷ 0"), vec!["0 = 1 ÷ 0, where 1 ÷ 0 is undefined (divides by zero)"]);
+        assert_eq!(wrong("1/0 = 0"), vec!["1/0 = 0, where 1/0 is undefined (divides by zero)"]);
+        assert_eq!(
+            wrong("1 ÷ 0 = 2 ÷ 0"),
+            vec!["1 ÷ 0 = 2 ÷ 0, where 1 ÷ 0 is undefined (divides by zero) and 2 ÷ 0 is undefined (divides by zero)"]
+        );
+        assert!(typed_holding("1 ÷ 0 = 0", None).is_empty());
+
+        // Quoted intentional errors, symbolic prose, and bounded overflows stay quiet.
+        assert!(wrong(r#"A student wrote "1 ÷ 0 = 0" on the board."#).is_empty());
+        assert!(wrong(r"She wrote “\(\frac{1}{0} = 0\)” by mistake.").is_empty());
+        assert!(wrong(r#"He claimed "1 / (3 - 3) = 1"."#).is_empty());
+        assert!(wrong("In algebra, 1 / x = 0 has no solution.").is_empty());
+        assert!(wrong("1 ÷ 0 = undefined").is_empty());
+        assert!(wrong(r"\(1 \div 0 = \text{undefined}\)").is_empty());
+        assert!(wrong(r"\(m = \frac{4 - 2}{3 - 3}\)").is_empty());
+        assert!(wrong(r"\(\frac{1}{0} = \infty\)").is_empty());
+        assert!(wrong("a / (b - b) = 1").is_empty());
+        assert!(wrong("10^100000 = 0").is_empty());
+    }
+
+    #[test]
+    fn superscript_powers_work_in_unambiguous_arithmetic() {
+        assert_eq!(wrong("3² + 4² = 26"), vec!["3² + 4² = 26, where 3² + 4² is 25"]);
+        assert_eq!(wrong("3^2 + 4^2 = 26"), vec!["3^2 + 4^2 = 26, where 3^2 + 4^2 is 25"]);
+        assert_eq!(wrong("2³ = 6"), vec!["2³ = 6, where 2³ is 8"]);
+        assert_eq!(wrong("(1 + 2)² = 10"), vec!["(1 + 2)² = 10, where (1 + 2)² is 9"]);
+        assert_eq!(wrong(r"\(3² + 4² = 26\)"), vec!["3² + 4² = 26, where 3² + 4² is 25"]);
+        assert_eq!(wrong("-3² = 9"), vec!["-3² = 9, where -3² is -9"]);
+        assert_eq!(wrong("10 = 3²"), vec!["10 = 3², where 3² is 9"]);
+        assert_eq!(
+            wrong("1 ÷ (2² - 4) = 0"),
+            vec!["1 ÷ (2² - 4) = 0, where 1 ÷ (2² - 4) is undefined (divides by zero)"]
+        );
+
+        assert_eq!(wrong("2/3² = 4/9"), vec!["2/3² = 4/9, where 2/3² is 2/9"]);
+        assert_eq!(wrong("2/3^2 = 4/9"), vec!["2/3^2 = 4/9, where 2/3^2 is 2/9"]);
+
+        assert!(wrong("3² + 4² = 25").is_empty());
+        assert!(wrong("2³ = 8").is_empty());
+        assert!(wrong("(-3)² = 9").is_empty());
+        assert!(wrong("2 × 3² = 18").is_empty());
+        assert!(wrong("(1/2)² = 1/4").is_empty());
+        assert!(wrong("2/3² = 2/9").is_empty());
+        assert!(wrong("(2/3)² = 4/9").is_empty());
+        assert!(wrong("3²/2 = 9/2").is_empty());
+        assert!(wrong(r"\(2 \times 15 = 30\text{ ft}²\)").is_empty());
+        assert!(wrong("3 × 4 = 12 m²").is_empty());
+
+        // Ambiguous superscripts, symbolic prose, unit conversions, and quotes are left alone.
+        assert!(wrong("x² + 1 = 5").is_empty());
+        assert!(wrong("3²³ = 9").is_empty());
+        assert!(wrong("1 m² = 10000 cm²").is_empty());
+        assert!(wrong(r#"A student wrote "3² + 4² = 26"."#).is_empty());
     }
 }

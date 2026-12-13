@@ -48,6 +48,10 @@
       studentSteps: ["Watch the lesson.", "Work each problem, and show your work on paper. Your teacher has the answers.", ""],
       onScreenSteps: ["Watch the lesson.", "Work each problem on paper, then type the answer in its box and press Check. A wrong try shows a hint, where there is one.", ""],
       studentNote: "Show your work on paper, or print this page and work on it.", onScreenNote: "Type each answer in its box and press Check. A wrong try shows a hint, where there is one.",
+      decimal: "You have the right value. Write it as a decimal.",
+      fraction: "You have the right value. Write it as a fraction.",
+      simplify: "You have the right value. Simplify the fraction.",
+      denominator: "You have the right value. Use a denominator of {}.",
       checkTyped: "Check", right: "Right!", notYet: "Not yet. Try again.", typedLabel: "Your answer to problem", hint: "Hint",
       keyNote: "For the teacher. Every answer here was worked out by code and matched when this page opened.",
       allLook: "Every answer matched its check, but something in this pack was checked by nothing. Look again at:",
@@ -79,6 +83,10 @@
       studentSteps: ["Mira la lección.", "Resuelve cada problema y muestra tu trabajo en papel. Tu maestro tiene las respuestas.", ""],
       onScreenSteps: ["Mira la lección.", "Resuelve cada problema en papel, escribe la respuesta en su casilla y pulsa Comprobar. Un intento fallido muestra una pista, si la hay.", ""],
       studentNote: "Muestra tu trabajo en papel, o imprime esta página y trabaja en ella.", onScreenNote: "Escribe cada respuesta en su casilla y pulsa Comprobar. Un intento fallido muestra una pista, si la hay.",
+      decimal: "El valor es correcto. Escríbelo como decimal.",
+      fraction: "El valor es correcto. Escríbelo como fracción.",
+      simplify: "El valor es correcto. Simplifica la fracción.",
+      denominator: "El valor es correcto. Usa {} como denominador.",
       checkTyped: "Comprobar", right: "¡Correcto!", notYet: "Todavía no. Inténtalo otra vez.", typedLabel: "Tu respuesta al problema", hint: "Pista",
       keyNote: "Para el maestro. Un programa calculó y comprobó cada respuesta al abrir esta página.",
       allLook: "Cada respuesta coincidió con su comprobación, pero nada comprobó algo de este material. Revise:",
@@ -226,13 +234,17 @@
     var id = typed.dataset.item, parts = id.split("."), problem = (pack.problem || []).filter(function (p) { return p.id === parts[0]; })[0];
     if (!problem) { return; }
     var item = parts[1] ? Core.partOf(problem, Core.PART_LETTERS.indexOf(parts[1])) : problem;
-    var right = Core.typedFits(Core.inLanguage(item, first()), typed.querySelector("input").value) === true;
-    var tries = Number(typed.dataset.tries || 0) + (right ? 0 : 1);
+    var result = (checks || []).find(function (r) { return r.id === id; });
+    if (!result || !result.ok || checkedWith === "error") { typed.querySelector(".said").textContent = ui("cannotCheck"); return; }
+    var grade = Core.gradeTyped(Core.inLanguage(item, first()), typed.querySelector("input").value,
+      { numbers: pack.numbers, language: first(), sourceLanguage: (pack.langs || langs)[0], result: result });
+    var right = grade === "right", needsForm = grade && grade !== "notYet" && !right;
+    var tries = Number(typed.dataset.tries || 0) + (right || needsForm ? 0 : 1);
     typed.dataset.tries = String(tries);
     typed.dataset.right = right ? "yes" : "no";
-    typed.querySelector(".said").textContent = ui(right ? "right" : "notYet");
+    typed.querySelector(".said").textContent = ui(grade || "notYet").replace("{}", (item.response || result.response || {}).denominator);
     var hints = Pages.hintsOf(problem, first()), shown = typed.querySelector(".hints-shown");
-    shown.innerHTML = right ? "" : hints.slice(0, Math.min(tries, hints.length)).map(function (hint, n) {
+    shown.innerHTML = right || needsForm ? "" : hints.slice(0, Math.min(tries, hints.length)).map(function (hint, n) {
       return "<p><b>" + Pages.esc(ui("hint")) + " " + (n + 1) + ".</b> " + hint + "</p>";
     }).join("");
     typesetIn(shown);

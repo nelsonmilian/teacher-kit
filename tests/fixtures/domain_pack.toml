@@ -1,0 +1,39 @@
+checker = "dsl"
+grade = 912
+benchmarks = ["MA.912.AR.3.1"]
+langs = ["en"]
+title = { en = "Which roots are allowed?" }
+
+[example]
+answer = "2, 3"
+check = 'solve(P(1, -5, 6))'
+text = { en = 'Solve \(x^2 - 5x + 6 = 0\).' }
+steps = { en = ['Factor the left side into \((x - 2)(x - 3)\).', 'Either factor can be zero. The solutions are {}.'] }
+
+[[problem]]
+id = "hole"
+level = "practice"
+form = "cases"
+given = { a = 3, b = 2 }
+math = { operation = "solve", domain = "real", variable = "x", statement = ["Equal", ["Divide", ["Multiply", ["Subtract", "x", ["Given", "a"]], ["Subtract", "x", ["Given", "b"]]], ["Subtract", "x", ["Given", "a"]]], 0] }
+text = { en = 'Solve {math}.' }
+answer = "2"
+response = { kind = "set" }
+check = 'if given.a == given.b { set() } else { set(given.b) }'
+trap = 'solve(P(1, -(given.a + given.b), given.a * given.b))'
+hints = { en = ["When does the denominator vanish?", "Exclude that value.", "Which other factor can be zero?"] }
+solution = { en = ['The original denominator excludes \(x = {given.a}\).', 'Only the other factor can give a solution, so \(x = {}\).'] }
+work = { en = "Check each candidate in the original equation." }
+
+[[problem]]
+id = "both"
+level = "practice"
+form = "direct"
+given = { a = 3, b = 2 }
+math = { operation = "solve", domain = "real", variable = "x", statement = ["Equal", ["Multiply", ["Subtract", "x", ["Given", "a"]], ["Subtract", "x", ["Given", "b"]]], 0] }
+text = { en = 'Solve {math}.' }
+answer = "2, 3"
+check = 'solve(P(1, -(given.a + given.b), given.a * given.b))'
+hints = { en = ["Look at each factor.", "Try setting one factor to zero.", "Try the other factor too."] }
+solution = { en = ["Either factor can equal zero.", "Both values are allowed. The solutions are {}."] }
+work = { en = "Show how each factor gives a solution." }

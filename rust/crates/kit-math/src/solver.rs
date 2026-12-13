@@ -113,7 +113,7 @@ impl Interval {
             if matches!(open, '(' | '[') && matches!(close, ')' | ']') && s.len() > 2 {
                 if let Some((a, b)) = s[1..s.len() - 1].split_once(',') {
                     if let (Some(low), Some(high)) = (number(a), number(b)) {
-                        if a.starts_with('-') || low.is_some() {
+                        if (low.is_some() || a == "-inf") && (high.is_some() || b != "-inf") {
                             return Self::new(low, open == '[', high, close == ']').ok();
                         }
                     }
@@ -295,6 +295,19 @@ pub fn solve_poly(poly: &Poly, allow_complex: bool) -> Result<Vec<Value>, MathEr
         }
     }
 
+    // Rational factors come out in trial order. The final quadratic may have a
+    // negative leading coefficient. Insert its (at most two) surds by certified comparison.
+    if roots.len() > 1 && !matches!(roots.last(), Some(Value::Complex(_))) {
+        let first_surd = roots.partition_point(|v| v.as_rational().is_some());
+        roots[..first_surd].sort_by(|a, b| a.as_rational().cmp(&b.as_rational()));
+        for i in first_surd..roots.len() {
+            let mut j = i;
+            while j > 0 && crate::approx::compare(&roots[j], &roots[j - 1])?.is_lt() {
+                roots.swap(j, j - 1);
+                j -= 1;
+            }
+        }
+    }
     Ok(roots)
 }
 
