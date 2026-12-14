@@ -128,7 +128,7 @@ fn fractional_powers_and_roots() {
     assert_eq!(shown("8 ^ (2/3)"), "4");
     assert_eq!(shown("2 ^ (1/2) == sqrt(2)"), "true");
     assert_eq!(shown("root(27, 3)"), "3");
-    assert!(run("root(2, 3)", None, None).is_err());
+    assert_eq!(shown("root(2, 3) ^ 3"), "2");
     assert!(run("(-4) ^ (1/2)", None, None).is_err());
 }
 
@@ -249,7 +249,8 @@ fn complex_numbers_read_mixed_numbers_and_either_order() {
 
 #[test]
 fn trig_names_the_angle_it_cannot_give_exactly() {
-    refused("cos(36)", "36");
+    refused("cos(37)", "37");
+    assert_eq!(value("cos(36)"), value("(1 + sqrt(5)) / 4"));
     assert_eq!(value("cos(60)"), value("1/2"));
 }
 
@@ -262,14 +263,14 @@ fn polynomials_read_as_the_page_engine_reads_them() {
     assert_eq!(shown("P(\"3(2x - 4) + 5x\")"), "11x - 12");
     assert_eq!(shown("P(\"(t + 2)(t + 3)\")"), "t^2 + 5t + 6");
     assert_eq!(shown("P(\"x + 2\") * P(\"x + 3\")"), "x^2 + 5x + 6");
-    refused("P(\"x + y\")", "one letter");
+    assert_eq!(shown("P(\"x + y\")"), "x + y");
     refused("P(\"x^100000\")", "small integer");
     // The answer is matched however its room and its powers are written, and only in the same form.
     let p = value("P(1, 5, 6)");
-    for stated in ["x^2 + 5x + 6", "x^2+5x+6", "x² + 5x + 6", "\\(x^{2} + 5x + 6\\)"] {
+    for stated in ["6 + 5x + x^2", "x^2 + 5x + 6", "x^2+5x+6", "x² + 5x + 6", "\\(x^{2} + 5x + 6\\)"] {
         assert!(p.matches_answer(stated, Some(ShowAs::Math), None).unwrap(), "{stated}");
     }
-    for stated in ["(x + 2)(x + 3)", "x^2 + 5x + 7", "6 + 5x + x^2"] {
+    for stated in ["(x + 2)(x + 3)", "x^2 + 5x + 7", "6 + 5X + x^2", "x² + x + 4x + 6"] {
         assert!(!p.matches_answer(stated, Some(ShowAs::Math), None).unwrap_or(false), "{stated}");
     }
 }

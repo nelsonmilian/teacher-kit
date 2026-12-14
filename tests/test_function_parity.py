@@ -1,0 +1,35 @@
+"""Replay the function test programs against the two production checkers."""
+from collections import Counter
+import csv
+import json
+from pathlib import Path
+import subprocess
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_functions_are_executable_and_disagreements_have_evidence(tmp_path):
+    result = subprocess.run(
+        ["node", "tools/function_parity.mjs", "--out", str(tmp_path)], cwd=ROOT,
+        capture_output=True, text=True,
+    )
+    assert result.returncode == 0, (result.stdout + result.stderr)[-2200:]
+    data = json.loads((tmp_path / "functions.json").read_text())
+    with (tmp_path / "functions.csv").open(encoding="utf-8-sig") as stream:
+        rows = list(csv.DictReader(stream))
+    assert len(rows) == len(data["cases"]) >= 302
+    assert len({r["js"] for r in rows}) == len(rows)
+    assert Counter(r["disposition"] for r in rows) == data["counts"]
+    assert data["counts"]["shared key"] >= 232
+    assert data["counts"]["negative control"] == 1
+    assert all(r["js"] and r["code"] and r["line"].isdigit() for r in rows)
+    for row in rows:
+        assert row["disposition"] in {"shared key", "negative control", "different domains"}
+        if row["disposition"] == "shared key":
+            assert row["matchingKey"] and row["rustMath"]
+        elif row["disposition"] == "different domains":
+            assert row["witness"] and row["reason"]
+    assert any("tan(x).div(x)" in r["js"] and r["matchingKey"] == "1" for r in rows)
+    assert any("maximum(x.mul" in r["js"] and r["disposition"] == "shared key" for r in rows)
+    assert any("given.rate" in r["js"] and r["disposition"] == "shared key" for r in rows)
+

@@ -1,0 +1,73 @@
+checker = "dsl"
+grade = 912
+benchmarks = ["MA.912.AR.1.3", "MA.912.AR.1.7", "MA.912.T.1.8", "MA.912.C.4.7"]
+langs = ["en"]
+title = { en = "Equivalent forms and complete solutions" }
+
+[example]
+text = { en = 'Expand \(2(x + 3)\).' }
+answer = "2x+6"
+show_as = "math"
+check = '2 * P("x+3")'
+steps = { en = ['Multiply both terms inside the parentheses by 2.', 'The expanded form is \({}\).'] }
+
+[[problem]]
+id = "equivalent"
+level = "practice"
+form = "direct"
+text = { en = 'Write an expression equivalent to \(x+x+2\).' }
+answer = "2x+2"
+show_as = "math"
+check = 'P("x")+P("x")+2'
+hints = { en = ["Which terms are alike?", "Count the copies of x.", "Keep the constant term."] }
+solution = { en = ['Combine the two copies of \(x\).', 'One equivalent expression is \({}\).'] }
+work = { en = "Check by expanding or combining terms." }
+
+[[problem]]
+id = "expand"
+level = "practice"
+form = "direct"
+text = { en = 'Expand \(3(x+2)\).' }
+answer = "3x+6"
+show_as = "math"
+response = {kind = "expanded"}
+check = '3 * P("x+2")'
+hints = { en = ["Which factor is outside the parentheses?", "Distribute it.", "Multiply the constant too."] }
+solution = { en = ['Multiply both terms by 3.', 'The expanded form is \({}\).'] }
+work = { en = "Show both products." }
+
+[[problem]]
+id = "factor"
+level = "practice"
+form = "backwards"
+text = { en = 'Factor \(x^2-4\) completely.' }
+answer = "(x-2)(x+2)"
+show_as = "math"
+check = 'P("x^2-4").factored()'
+hints = { en = ["Which squares do you see?", "Write one sum and one difference.", "Check the middle terms cancel."] }
+solution = { en = ['The two squares have bases \(x\) and 2.', 'The factorization is \({}\).'] }
+work = { en = "Multiply to check." }
+
+[[problem]]
+id = "periods"
+level = "practice"
+form = "cases"
+text = { en = 'Solve \(\cos x = 0\) in radians. Use an integer parameter.' }
+answer = '\frac{\pi}{2}+\pi k'
+show_as = "math"
+check = 'acos.all(0)'
+hints = { en = ["Look for points on the vertical axis.", "Where is the first positive angle?", "Measure the gap from one solution to the next."] }
+solution = { en = ['Cosine vanishes at the top and bottom of the unit circle.', 'For integer \(k\), the angles are \({}\).'] }
+work = { en = "Sketch the unit circle." }
+
+[[problem]]
+id = "constant"
+level = "practice"
+form = "mistake"
+text = { en = 'A classmate gives \(x^3\) as the only antiderivative of \(3x^2\). Give the whole family.' }
+answer = 'x^3+C'
+show_as = "math"
+check = 'P("3x^2").integral()'
+hints = { en = ["Undo the power rule.", "Check the derivative.", "What is the derivative of any constant?"] }
+solution = { en = ['Adding a constant leaves the derivative unchanged.', 'The whole family is \({}\).'] }
+work = { en = "Differentiate your answer." }

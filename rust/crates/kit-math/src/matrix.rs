@@ -189,6 +189,80 @@ impl Matrix {
         Self::new(inv_data)
     }
 
+    /// Count pivots, skipping columns with no pivot. An augmented system
+    /// is inconsistent exactly when its last column adds a pivot.
+    fn pivots(&self) -> Result<(usize, bool), MathError> {
+        if self.rows.max(self.cols) > 64 {
+            return Err(MathError::DomainError("Rank takes at most 64 rows and columns.".into()));
+        }
+        let mut a = self.data.clone();
+        let mut rank = 0;
+        for col in 0..self.cols {
+            let Some(p) = (rank..self.rows).find(|&i| !a[i][col].is_zero()) else { continue };
+            if col + 1 == self.cols { return Ok((rank + 1, true)); }
+            a.swap(rank, p);
+            let (done, rest) = a.split_at_mut(rank + 1);
+            let pivot = &done[rank];
+            for row in rest {
+                if row[col].is_zero() { continue; }
+                let factor = row[col].checked_div(&pivot[col])?;
+                for j in col+1..self.cols {
+                    row[j] = row[j].clone() - factor.clone() * pivot[j].clone();
+                    if row[j].bits() > crate::MAX_BITS {
+                        return Err(MathError::DomainError("Matrix entries are too large.".into()));
+                    }
+                }
+            }
+            rank += 1;
+        }
+        Ok((rank, false))
+    }
+
+    pub fn rank(&self) -> Result<usize, MathError> { self.pivots().map(|p| p.0) }
+
+    pub fn solution_type(&self) -> Result<&'static str, MathError> {
+        if self.cols < 2 {
+            return Err(MathError::DomainError("Use an augmented matrix with at least one variable.".into()));
+        }
+        let (rank, inconsistent) = self.pivots()?;
+        Ok(if inconsistent { "none" } else if rank + 1 == self.cols { "one" } else { "infinitely many" })
+    }
+
+    /// Read rational entries in row order. Neither flattening nor transposition is allowed.
+    pub fn matches(&self, stated:&str) -> bool {
+        fn unwrap(s:&str)->Option<&str> {
+            s.strip_prefix('[').and_then(|v|v.strip_suffix(']'))
+                .or_else(||s.strip_prefix('(').and_then(|v|v.strip_suffix(')')))
+        }
+        let text = stated.trim();
+        let matches = |i:usize, cells:Vec<&str>| {
+            cells.len()==self.cols && cells.iter().zip(&self.data[i]).all(|(s,q)| {
+                !s.contains(['$', '£', '€', '¢', '°', '%']) && Rational::parse(s.trim()).as_ref()==Ok(q)
+            })
+        };
+        for style in ["matrix","bmatrix","pmatrix","Bmatrix","vmatrix","Vmatrix"] {
+            if let Some(body) = text.strip_prefix(&format!("\\begin{{{style}}}"))
+                    .and_then(|s|s.strip_suffix(&format!("\\end{{{style}}}"))) {
+                let rows:Vec<_> = body.trim().trim_end_matches("\\\\").split("\\\\").collect();
+                return rows.len()==self.rows && rows.iter().enumerate()
+                    .all(|(i,s)|matches(i,s.split('&').collect()));
+            }
+        }
+        let Some(mut body)=unwrap(text) else {return false};
+        for i in 0..self.rows {
+            body=body.trim();
+            let Some(end)=body.find([']',')']) else{return false};
+            let Some(inside)=unwrap(&body[..=end]) else{return false};
+            if !matches(i,inside.split(',').collect()) {return false}
+            body=body[end+1..].trim();
+            if i+1<self.rows {
+                let Some(next)=body.strip_prefix(',') else {return false};
+                body=next;
+            }
+        }
+        body.is_empty()
+    }
+
     /// Solve exact square linear system `A x = b` over Q.
     pub fn solve_linear(&self, b: &[Rational]) -> Result<Vec<Rational>, MathError> {
         if self.rows != self.cols || b.len() != self.rows {

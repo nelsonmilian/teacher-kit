@@ -20,10 +20,11 @@ fn real_fractional_powers_take_the_reduced_odd_root_first() {
         ("(-8)^(2/3)", "4"),
         ("(-8)^(-1/3)", "-1/2"),
         ("(-32/243)^(1/5)", "-2/3"),
+        ("(-3)^(1/3)", "-∛3"),
     ] {
         assert_eq!(run(expr, None, None).unwrap().value.to_string(), expected);
     }
-    for expr in ["(-8)^(1/2)", "0^(-1/3)", "(-3)^(1/3)"] {
+    for expr in ["(-8)^(1/2)", "0^(-1/3)", "(-3)^(1/4)"] {
         assert!(run(expr, None, None).is_err(), "{expr}");
     }
 }

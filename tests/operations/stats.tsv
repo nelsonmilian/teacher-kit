@@ -1,0 +1,19 @@
+code	form	family	prompt	answer	reject	js	dsl	show	also	rule	avoid	review	given
+Data.list	direct	Observed order	For the observations 2, 4, 1, 6, 2, 5, 21, 3, give the observations in the order recorded.	2, 4, 1, 6, 2, 5, 21, 3	1, 2, 2, 3, 4, 5, 6, 21	Data([2,4,1,6,2,5,21,3]).list()	=			list
+Data.mad	direct	Mean absolute deviation	For the observations 2, 4, 1, 6, 2, 5, 21, 3, give the mean absolute deviation about the mean.	4	5.5	Data([2,4,1,6,2,5,21,3]).mad()	=
+Data.max	direct	Maximum	For the observations 2, 4, 1, 6, 2, 5, 21, 3, give the maximum.	21	6	Data([2,4,1,6,2,5,21,3]).max()	=
+Data.min	direct	Minimum	For the observations 2, 4, 1, 6, 2, 5, 21, 3, give the minimum.	1	2	Data([2,4,1,6,2,5,21,3]).min()	=
+Data.mode	direct	Mode	For the observations 2, 4, 1, 6, 2, 5, 21, 3, give the mode.	2	3	Data([2,4,1,6,2,5,21,3]).mode()	=
+Data.outliers	direct	Interquartile fences	For the observations 2, 4, 1, 6, 2, 5, 21, 3, give the outliers using the 1.5 IQR rule.	21	6, 21	Data([2,4,1,6,2,5,21,3]).outliers()	=
+Data.q1	direct	Lower quartile	For the observations 2, 4, 1, 6, 2, 5, 21, 3, give the median of the lower half after sorting.	2	3	Data([2,4,1,6,2,5,21,3]).q1()	=
+Data.q3	direct	Upper quartile	For the observations 2, 4, 1, 6, 2, 5, 21, 3, give the median of the upper half after sorting.	11/2	5	Data([2,4,1,6,2,5,21,3]).q3()	=		5.5
+Data.sum	direct	Total	For the observations 2, 4, 1, 6, 2, 5, 21, 3, give the sum.	44	42	Data([2,4,1,6,2,5,21,3]).sum()	=
+Data.whiskers	direct	Box plot whiskers	For the observations 2, 4, 1, 6, 2, 5, 21, 3, give the lower and upper whisker endpoints in order, using the 1.5 IQR rule.	1, 6	1, 21	Data([2,4,1,6,2,5,21,3]).whiskers()	=			list
+Data.variance	direct	Population variance	Find the population variance for 2, 4, 4, 4, 5, 5, 7, 9.	4	32/7	Data([2,4,4,4,5,5,7,9]).variance("population")	=
+Data.sd	direct	Population spread	Find the population standard deviation for 2, 4, 4, 4, 5, 5, 7, 9.	2	4	Data([2,4,4,4,5,5,7,9]).sd("population")	=
+normal.below	direct	Normal lower tail	A normal score has mean 50 and standard deviation 5. Find the probability below 45 to the nearest 0.0001.	0.1587	0.8413	rounded(normal(50,5).below(45),0.0001)	=	decimal
+normal.beyond	direct	Normal symmetric tails	A normal score has mean 50 and standard deviation 5. Find the probability of a deviation at least as large as that of 55 in either direction to the nearest 0.0001.	0.3173	0.1587	rounded(normal(50,5).beyond(55),0.0001)	=	decimal
+normal.outside	direct	Normal tails	A normal score has mean 50 and standard deviation 5. Find the probability outside 45 to 60 to the nearest 0.0001.	0.1814	0.8186	rounded(normal(50,5).outside(45,60),0.0001)	=	decimal
+normal.cutoff	direct	Normal quantile	A normal score has mean 50 and standard deviation 5. Find the 9/10 quantile to the nearest 0.01.	56.41	43.59	rounded(normal(50,5).cutoff(F(9,10)),0.01)	=	decimal
+binomial.atLeast	direct	Upper binomial tail	If 5 independent trials have success probability 1/2, what is the probability of at least 4 successes?	3/16	1/32	binomial(5,F(1,2)).atLeast(4)	=	fraction	0.1875¦18.75%
+binomial.atMost	direct	Lower binomial tail	If 5 independent trials have success probability 1/2, what is the probability of at most 2 successes?	1/2	3/16	binomial(5,F(1,2)).atMost(2)	=	fraction	0.5¦50%

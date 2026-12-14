@@ -960,6 +960,10 @@ fn compare(name: &str, worked: &Value, item: &Item, ctx: &Ctx, keys: &[AnswerKey
             continue;
         } else if let Some(range) = &key.range {
             near_enough(range, worked, unit)
+        } else if matches!(item.response,Some(Response::Expanded{})) && !matches!(worked,Value::Poly(_) | Value::Multi(_)){
+            Ok(false)
+        } else if matches!(item.response,Some(Response::Factored{})) && !matches!(worked,Value::Factored(_)){
+            Ok(false)
         } else {
             worked.matches_answer(local, item.show_as, unit)
         };
@@ -1313,6 +1317,26 @@ fn response_matches(item: &Item, answer: &str) -> bool {
             })
         }
         Response::List {} => true,
+        Response::Expanded {} | Response::Factored {} => {
+            matches!(item.show_as, Some(ShowAs::Math)) && item.within.is_none()
+        }
+        Response::Scientific { figures } => {
+            let Some((coefficient, _)) = text.split_once(['×','·','*','x','X','\\']) else {return false};
+            let c = coefficient.trim_end();
+            let (front, rest) = c.split_once('.').unwrap_or((c, ""));
+            matches!(item.show_as, None | Some(ShowAs::Scientific)) && Rational::parse(answer).is_ok()
+                && front.len() == 1 && matches!(front.as_bytes()[0],b'1'..=b'9') && !c.ends_with('.')
+                && rest.bytes().all(|b|b.is_ascii_digit()) && text.contains('^')
+                && figures.is_none_or(|n| (1..=20).contains(&n) && n as usize == 1 + rest.len())
+        }
+        Response::Mixed {} => {
+            let Some((whole, fraction)) = text.split_once(' ') else { return false };
+            let Some((top, bottom)) = fraction.split_once('/') else { return false };
+            matches!(item.show_as, None | Some(ShowAs::Mixed))
+                && [whole, top, bottom].iter().all(|s| s.bytes().all(|c| c.is_ascii_digit()) && !s.trim_start_matches('0').is_empty())
+                && Rational::parse(answer).is_ok()
+                && Rational::parse(fraction).is_ok_and(|part| part < Rational::one())
+        }
         Response::Decimal {} => {
             matches!(item.show_as, None | Some(ShowAs::Decimal)) && Rational::parse(answer).is_ok()
                 && text.split_once('.').is_some_and(|(_, digits)| !digits.is_empty() && digits.bytes().all(|c| c.is_ascii_digit()))
@@ -1349,7 +1373,7 @@ fn check_item(item: &Item, ctx: &Ctx) -> ItemCheckResult {
     if let Some(task) = item.math {
         let accepts = matches!((task, item.response),
             (_, None) | (Statement::Solve { .. }, Some(Response::Set {}))
-            | (Statement::Evaluate { .. }, Some(Response::Decimal {} | Response::Fraction { .. }))
+            | (Statement::Evaluate { .. }, Some(Response::Decimal {} | Response::Mixed {} | Response::Scientific { .. } | Response::Fraction { .. }))
         );
         if !accepts || item.within.is_some() {
             errors.push("Check math. Give an exact number for evaluate or a set of solutions for solve.".into());

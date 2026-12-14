@@ -1,0 +1,391 @@
+//! Answers that retain the mathematical structure the question asks for.
+use crate::{Periodic, Region, Sparse, Value};
+use serde::{Deserialize, Serialize};
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case", tag = "form")]
+pub enum Structured {
+    Equation {
+        left: Value,
+        right: Value,
+    },
+    Notation {
+        sigma: bool,
+        #[serde(with = "crate::symbols::serde_name")]
+        var: char,
+        whole: Value,
+        lo: Value,
+        hi: Value,
+    },
+    Standard {
+        whole: Sparse,
+    },
+    Vertex {
+        #[serde(with = "crate::symbols::serde_name")]
+        var: char,
+        a: crate::Rational,
+        h: crate::Rational,
+        k: crate::Rational,
+    },
+    Divided {
+        quotient: crate::Poly,
+        remainder: crate::Poly,
+        by: crate::Poly,
+    },
+    Equivalent {
+        whole: Value,
+    },
+    Expression {
+        notation: crate::Expression,
+    },
+    ExactPoint {
+        x: Value,
+        y: Value,
+    },
+    Periodic {
+        series: Periodic,
+    },
+    Primitive {
+        whole: Value,
+        constant: char,
+        #[serde(default, with = "crate::symbols::serde_optional")]
+        variable: Option<char>,
+    },
+    Pieces {
+        name: String,
+        pieces: Vec<(Value, Region)>,
+    },
+    Groups {
+        groups: Vec<(Option<String>, Vec<Value>)>,
+    },
+    Sequence {
+        ordered: bool,
+        items: Vec<Value>,
+    },
+}
+
+fn bag(items: &[Value], stated: &str, ordered: bool) -> bool {
+    let s = stated.trim();
+    if items.is_empty() {
+        return matches!(
+            s.to_lowercase().as_str(),
+            "none" | "ninguno" | "ninguna" | "nada" | "∅" | "-" | "{}" | "[]"
+        );
+    }
+    let parts = crate::value::split_items(s, items.iter().all(Value::is_number));
+    if parts.len() != items.len() {
+        return false;
+    }
+    let mut used = vec![false; items.len()];
+    for (i, part) in parts.iter().enumerate() {
+        let Some(index) = items.iter().enumerate().position(|(j, x)| {
+            (!ordered || i == j) && !used[j] && x.matches_answer(part, None, None).unwrap_or(false)
+        }) else {
+            return false;
+        };
+        used[index] = true;
+    }
+    true
+}
+
+fn matches_groups(groups: &[(Option<String>, Vec<Value>)], stated: &str) -> bool {
+    let s = stated.trim();
+    let nested =
+        groups.len() > 1 && !s.contains([';', '\n']) && groups.iter().all(|(k, _)| k.is_none());
+    let parts = if nested {
+        s.split("},")
+            .enumerate()
+            .map(|(i, p)| {
+                if i + 1 < groups.len() {
+                    format!("{p}}}")
+                } else {
+                    p.to_owned()
+                }
+            })
+            .collect::<Vec<_>>()
+    } else {
+        s.split([';', '\n']).map(str::to_owned).collect::<Vec<_>>()
+    };
+    if parts.len() != groups.len() {
+        return false;
+    }
+    let mut open = groups.iter().collect::<Vec<_>>();
+    for part in parts {
+        let Some(i) = open.iter().position(|(name, items)| {
+            if let Some(label) = name {
+                let Some((given, body)) = part.split_once([':', '=']) else {
+                    return false;
+                };
+                label.trim().to_lowercase() == given.trim().to_lowercase()
+                    && bag(items, body, false)
+            } else {
+                bag(items, &part, false)
+            }
+        }) else {
+            return false;
+        };
+        open.remove(i);
+    }
+    open.is_empty()
+}
+
+fn matches_pieces(pieces: &[(Value, Region)], s: &str) -> bool {
+    let mut s = s.trim();
+    if let Some((lead, body)) = s.split_once('=') {
+        if !lead.contains(['<', '>', '≤', '≥', ';', '&']) && !lead.contains(" if ") {
+            s = body.trim()
+        }
+    }
+    let tex = s.starts_with("\\begin{cases}");
+    if tex {
+        let Some(body) = s
+            .strip_prefix("\\begin{cases}")
+            .and_then(|s| s.strip_suffix("\\end{cases}"))
+        else {
+            return false;
+        };
+        s = body;
+    }
+    let rows = if tex {
+        s.split("\\\\").collect::<Vec<_>>()
+    } else {
+        s.split(';').collect()
+    };
+    if rows.len() != pieces.len() {
+        return false;
+    }
+    let mut open = pieces.iter().collect::<Vec<_>>();
+    for row in rows {
+        let Some((rule, domain)) = [
+            "&", " if ", " when ", " for ", " where ", " si ", " cuando ", " para ",
+        ]
+        .iter()
+        .find_map(|separator| row.split_once(separator)) else {
+            return false;
+        };
+        let Some(i) = open.iter().position(|(v, r)| {
+            r.matches(domain) && v.matches_answer(rule.trim(), None, None).unwrap_or(false)
+        }) else {
+            return false;
+        };
+        open.remove(i);
+    }
+    open.is_empty()
+}
+
+impl Structured {
+    pub fn value(self) -> Value {
+        Value::Structured(Box::new(self))
+    }
+    pub fn math(&self) -> bool {
+        match self {
+            Self::Groups { .. } => false,
+            Self::Sequence { items, .. } => items.iter().any(Value::is_math),
+            _ => true,
+        }
+    }
+    pub fn size_bits(&self) -> u64 {
+        match self {
+            Self::Notation { whole, lo, hi, .. } => {
+                whole.size_bits().max(lo.size_bits()).max(hi.size_bits())
+            }
+            Self::Standard { whole } => whole.bits(),
+            Self::Equation { left, right } => left.size_bits().max(right.size_bits()),
+            Self::Equivalent { whole } => whole.size_bits(),
+            Self::Vertex { a, h, k, .. } => a.bits().max(h.bits()).max(k.bits()),
+            Self::Divided {
+                quotient,
+                remainder,
+                by,
+            } => [quotient, remainder, by]
+                .into_iter()
+                .flat_map(|p| &p.coeffs)
+                .map(crate::Rational::bits)
+                .max()
+                .unwrap_or(0),
+            Self::Expression { notation } => notation
+                .total
+                .as_ref()
+                .map(Value::size_bits)
+                .unwrap_or(0)
+                .max(notation.text.len() as u64),
+            Self::ExactPoint { x, y } => x.size_bits().max(y.size_bits()),
+            Self::Periodic { series } => {
+                series
+                    .starts
+                    .iter()
+                    .map(|q| q.bits())
+                    .max()
+                    .unwrap_or(0)
+                    .max(series.period.bits())
+                    + series.starts.len() as u64
+            }
+            Self::Primitive { whole, .. } => whole.size_bits(),
+            Self::Pieces { pieces, .. } => pieces
+                .iter()
+                .map(|(x, r)| x.size_bits().max(r.size_bits()))
+                .max()
+                .unwrap_or(0),
+            Self::Groups { groups } => groups
+                .iter()
+                .flat_map(|(_, items)| items)
+                .map(Value::size_bits)
+                .max()
+                .unwrap_or(0),
+            Self::Sequence { items, .. } => items.iter().map(Value::size_bits).max().unwrap_or(0),
+        }
+    }
+    pub fn format(&self, tex: bool) -> String {
+        let show = |v: &Value| {
+            if tex {
+                v.format_latex(None).unwrap_or_else(|_| v.to_string())
+            } else {
+                v.to_string()
+            }
+        };
+        let joined = |vs: &[Value]| vs.iter().map(&show).collect::<Vec<_>>().join(", ");
+        match self {
+            Self::Notation {
+                sigma,
+                var,
+                whole,
+                lo,
+                hi,
+            } => crate::notation::format(tex, *sigma, *var, whole, lo, hi),
+            Self::Standard { whole } => whole.format(tex),
+            Self::Equation { left, right } => format!("{} = {}", show(left), show(right)),
+            Self::Equivalent { whole } => show(whole),
+            Self::Vertex { var, a, h, k } => crate::presentation::vertex(*var, a, h, k, tex),
+            Self::Divided {
+                quotient,
+                remainder,
+                by,
+            } => crate::presentation::divided(quotient, remainder, by, tex),
+            Self::Expression { notation } => {
+                if tex {
+                    notation.latex.clone()
+                } else {
+                    notation.text.clone()
+                }
+            }
+            Self::ExactPoint { x, y } => format!("({}, {})", show(x), show(y)),
+            Self::Periodic { series } => series.format(tex),
+            Self::Primitive {
+                whole, constant, ..
+            } => {
+                let base = show(whole);
+                if base == "0" {
+                    constant.to_string()
+                } else {
+                    format!("{base} + {constant}")
+                }
+            }
+            Self::Pieces { name, pieces } => {
+                let prefix = if name.is_empty() {
+                    String::new()
+                } else {
+                    format!("{name} = ")
+                };
+                let body = pieces
+                    .iter()
+                    .map(|(rule, domain)| {
+                        format!(
+                            "{}{}{}",
+                            show(rule),
+                            if tex { " & " } else { " if " },
+                            domain.format(tex)
+                        )
+                    })
+                    .collect::<Vec<_>>()
+                    .join(if tex { " \\\\ " } else { "; " });
+                if tex {
+                    format!("{prefix}\\begin{{cases}}{body}\\end{{cases}}")
+                } else {
+                    prefix + &body
+                }
+            }
+            Self::Groups { groups } => groups
+                .iter()
+                .map(|(label, items)| {
+                    let s = if items.is_empty() {
+                        "none".into()
+                    } else {
+                        joined(items)
+                    };
+                    if let Some(label) = label {
+                        format!("{label}: {s}")
+                    } else {
+                        s
+                    }
+                })
+                .collect::<Vec<_>>()
+                .join("; "),
+            Self::Sequence { items, .. } => joined(items),
+        }
+    }
+    pub fn matches(&self, s: &str) -> bool {
+        if s.len() > 4096 {
+            return false;
+        }
+        match self {
+            Self::Notation {
+                sigma,
+                var,
+                whole,
+                lo,
+                hi,
+            } => crate::notation::matches(s, *sigma, *var, whole, lo, hi).unwrap_or(false),
+            Self::Standard { whole } => crate::presentation::standard(whole, s),
+            Self::Equation { left, right } => crate::equation::matches(left, right, s),
+            Self::Equivalent { whole } => crate::expression::equivalent(whole, s),
+            Self::Vertex { .. } => crate::expression::same_shape(&self.format(true), s),
+            Self::Divided {
+                quotient,
+                remainder,
+                by,
+            } => crate::presentation::matches_divided(quotient, remainder, by, s).unwrap_or(false),
+            Self::Expression { notation } => notation.matches(s),
+            Self::ExactPoint { x, y } => s
+                .trim()
+                .strip_prefix('(')
+                .and_then(|v| v.strip_suffix(')'))
+                .and_then(|v| v.split_once(','))
+                .is_some_and(|(a, b)| {
+                    x.matches_answer(a.trim(), None, None).unwrap_or(false)
+                        && y.matches_answer(b.trim(), None, None).unwrap_or(false)
+                }),
+            Self::Periodic { series } => series.matches(s),
+            Self::Primitive {
+                whole, variable, ..
+            } => {
+                if let Ok(p) = Sparse::from_value(whole) {
+                    return crate::expression::polynomial_family(&p, s);
+                }
+                let clean = s.trim();
+                ['C', 'K', 'c', 'k'].iter().any(|&c| {
+                    if *variable == Some(c) {
+                        return false;
+                    }
+                    clean
+                        .strip_suffix(c)
+                        .and_then(|s| s.trim_end().strip_suffix('+'))
+                        .or_else(|| {
+                            clean
+                                .strip_prefix(c)
+                                .and_then(|s| {
+                                    let tail = s.trim_start();
+                                    tail.strip_prefix('+').or_else(|| tail.starts_with(['-', '−']).then_some(tail))
+                                })
+                        })
+                        .is_some_and(|stripped| {
+                            crate::expression::matches_primitive(whole, stripped.trim())
+                                || whole.matches_answer(stripped.trim(), None, None).unwrap_or(false)
+                        })
+                })
+            }
+            Self::Pieces { pieces, .. } => matches_pieces(pieces, s),
+            Self::Groups { groups } => matches_groups(groups, s),
+            Self::Sequence { ordered, items } => bag(items, s, *ordered),
+        }
+    }
+}

@@ -1,0 +1,27 @@
+code	form	family	prompt	answer	reject	js	dsl	show	also	rule	avoid	review
+MA.1.NSO.1.1	pattern	Skip counting	Count by 5 from 25. What comes after 35?	40	36	35+5	=
+MA.1.NSO.1.2	direct	Number words	Write seventy-three in digits.	73	37	number("seventy-three")	=
+MA.1.NSO.1.3	missing	Regrouping tens	How many ones go with 3 tens to make 42?	12	2	42-3*10	=
+MA.1.NSO.1.4	direct	Ordering	Write 76, 67 and 72 from least to greatest.	67, 72, 76	76, 72, 67	Data([76,67,72]).sorted()	=
+MA.1.NSO.2.1	direct	Recall	What is 9 minus 4?	5	6	9-4	=					Check fluency separately from the written answer.
+MA.1.NSO.2.2	direct	Addition	Add 8 and 7.	15	14	8+7	=
+MA.1.NSO.2.3	direct	Place value	What number is 10 less than 54?	44	53	54-10	=
+MA.1.NSO.2.4	direct	Addition	Add 36 and 7 by making a ten.	43	33	36+7	=
+MA.1.NSO.2.5	direct	Subtraction	What is 41 minus 6?	35	45	41-6	=
+MA.1.FR.1.1	cases	Partitioning	Show two ways to divide a rectangle into fourths. Name a single part.									Check that each partition has four pieces of equal area and the name one fourth or one quarter.
+MA.1.AR.1.1	direct	Associativity	Add 6, 5 and 4. Which pair makes the sum easier? Enter the total.	15	14	6+4+5	=					Ask which addends make a ten and why reordering is allowed.
+MA.1.AR.1.2	backwards	Story subtraction	Some children were on a bus. 5 got on and now there are 18. How many were on it first?	13	23	18-5	=
+MA.1.AR.2.1	missing	Related facts	Write a missing-addend equation to solve 14 − 8. What number must you add to 8 to make 14?	6	5	14-8	=					Check that the student wrote addition with a missing addend.
+MA.1.AR.2.2	mistake	Equality	Lee says 9 plus 4 equals 12. What should be on the right?	13	12	9+4	=					Listen for an explanation of why the two sides were unequal.
+MA.1.AR.2.3	missing	Unknown minuend	Which number minus 6 equals 7?	13	1	7+6	=
+MA.1.M.1.1	direct	Measure length	Estimate the length of your pencil in inches. Then measure it to the nearest inch.									Check that zero aligns with the end, the student reads the nearest mark and labels inches.
+MA.1.M.1.2	compare	Length order	Lay three ribbons measuring 8, 5 and 9 inches side by side, starting at the same line. Put the ribbons in order and list their lengths from shortest to longest.	5, 8, 9	9, 8, 5	Data([8,5,9]).sorted()	=					Check that the starting ends line up and the student compares the opposite ends.
+MA.1.M.2.1	direct	Clock reading	Draw the hands for half past four. Then write the digital time.									Check that the minute hand points to six, the hour hand lies midway between four and five, and the time reads 4:30.
+MA.1.M.2.2	backwards	Coin values	How many quarters make 100 cents?	4	5	100/coin("quarter")	=
+MA.1.M.2.3	direct	Money	How many cents are 2 dimes, 3 nickels and a penny?	36	31	2*coin("dime")+3*coin("nickel")+coin("penny")	=
+MA.1.GR.1.1	compare	Solid attributes	How many more flat faces does a cube have than a cylinder?	4	5	solid("cube").flat-solid("cylinder").flat	=
+MA.1.GR.1.2	direct	Sketch shapes	Draw a hexagon with two sides of different lengths.									Count six straight sides and check that the figure closes. At least two sides should differ in length.
+MA.1.GR.1.3	cases	Compose shapes	Build a large rectangle with four identical squares. Find two shapes for the rectangle.									Accept a row of four and a two-by-two square. Check that the pieces do not overlap.
+MA.1.GR.1.4	direct	Identify parts	Describe the shapes of the faces on a soup can.									Look for two flat circles and one curved surface, with the student pointing to each.
+MA.1.DP.1.1	direct	Collect data	Ask classmates for a favorite fruit and make a tally chart.									Check one tally per classmate, labeled fruit categories and a total matching the number polled.
+MA.1.DP.1.2	compare	Tally comparison	A tally chart shows 9 votes for cats and 6 for dogs. How many more votes did cats get?	3	15	9-6	=

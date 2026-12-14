@@ -285,6 +285,14 @@ impl<'a> Lexer<'a> {
                             self.bump();
                         }
                     }
+                    if matches!(self.peek(),Some(b'e'|b'E')) {
+                        self.bump();
+                        if matches!(self.peek(),Some(b'+'|b'-')) { self.bump(); }
+                        if !self.peek().is_some_and(|c| c.is_ascii_digit()) {
+                            return Err(DslError::Parse("Expected digits for the power of ten.".into()));
+                        }
+                        while self.peek().is_some_and(|c| c.is_ascii_digit()) { self.bump(); }
+                    }
                     let text = std::str::from_utf8(&self.bytes[start..self.pos])
                         .unwrap()
                         .to_string();
@@ -662,9 +670,17 @@ impl Parser {
                     self.bump();
                     match self.bump() {
                         Token::Ident(name) => {
-                            expr = Expr::Field {
-                                target: Box::new(expr),
-                                name,
+                            // A dotted call is an allowlisted builtin with the receiver first.
+                            // It goes through the usual static, depth and work checks.
+                            expr = if matches!(self.peek(), Token::LParen) {
+                                if let Expr::Ident(ref f)=expr {
+                                    if name=="all" && matches!(f.as_str(),"asin"|"acos"|"atan") ||
+                                        f=="Complex" && matches!(name.as_str(),"root"|"polar") {
+                                        self.call(format!("{f}.{name}"),vec![])?
+                                    }else{self.call(format!(".{name}"),vec![expr])?}
+                                }else{self.call(format!(".{name}"), vec![expr])?}
+                            } else {
+                                Expr::Field { target: Box::new(expr), name }
                             };
                         }
                         other => {
@@ -689,35 +705,38 @@ impl Parser {
         Ok(expr)
     }
 
+    fn call(&mut self, name: String, mut args: Vec<Expr>) -> Result<Expr, DslError> {
+        self.bump();
+        self.skip_newlines();
+        if !matches!(self.peek(), Token::RParen) {
+            loop {
+                self.skip_newlines();
+                args.push(self.parse_expr()?);
+                self.skip_newlines();
+                if matches!(self.peek(), Token::Comma) {
+                    self.bump();
+                    self.skip_newlines();
+                    if matches!(self.peek(), Token::RParen) {
+                        break;
+                    }
+                } else {
+                    break;
+                }
+            }
+        }
+        self.expect(&Token::RParen)?;
+        Ok(Expr::Call { name, args })
+    }
+
     fn parse_primary(&mut self) -> Result<Expr, DslError> {
         match self.bump() {
-            Token::Number(raw) => Ok(Expr::Number(Rational::parse(&raw)?)),
+            Token::Number(raw) => Ok(Expr::Number(Rational::parse_exponent_form(&raw)?)),
             Token::Str(s) => Ok(Expr::Str(s)),
             Token::True => Ok(Expr::Bool(true)),
             Token::False => Ok(Expr::Bool(false)),
             Token::Ident(name) => {
                 if matches!(self.peek(), Token::LParen) {
-                    self.bump();
-                    let mut args = Vec::new();
-                    self.skip_newlines();
-                    if !matches!(self.peek(), Token::RParen) {
-                        loop {
-                            self.skip_newlines();
-                            args.push(self.parse_expr()?);
-                            self.skip_newlines();
-                            if matches!(self.peek(), Token::Comma) {
-                                self.bump();
-                                self.skip_newlines();
-                                if matches!(self.peek(), Token::RParen) {
-                                    break;
-                                }
-                            } else {
-                                break;
-                            }
-                        }
-                    }
-                    self.expect(&Token::RParen)?;
-                    Ok(Expr::Call { name, args })
+                    self.call(name, Vec::new())
                 } else {
                     Ok(Expr::Ident(name))
                 }

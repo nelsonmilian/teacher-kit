@@ -596,7 +596,8 @@ fn parse_grouped_decimal(s: &str) -> Option<Rational> {
 
 /// 1.6 × 10^8, with the sign written ×, x, X, *, · or in LaTeX, and the power bare or in braces.
 fn parse_scientific(s: &str) -> Option<Result<Rational, MathError>> {
-    let at = s.find("10")?;
+    let (before, _) = s.split_once('^')?;
+    let at = before.trim_end().strip_suffix("10")?.len();
     let (front, back) = (s[..at].trim_end(), s[at + 2..].trim_start());
     let front = ["×", "x", "X", "*", "·", "\\times", "\\cdot"]
         .iter()

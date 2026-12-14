@@ -258,6 +258,10 @@ impl TrapField {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Response {
+    Mixed {},
+    Scientific { figures: Option<u8> },
+    Expanded {},
+    Factored {},
     Decimal {},
     Fraction { denominator: Option<u64>, simplified: Option<bool> },
     List {},

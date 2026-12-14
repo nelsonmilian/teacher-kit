@@ -1337,7 +1337,7 @@ fn equations_in(text: &str) -> Vec<(String, String, String)> {
 }
 
 fn dropped_solution(problem: &JsonValue, worked: &Value) -> Option<String> {
-    if !matches!(worked, Value::Rational(_) | Value::Radical(_) | Value::Pi(_) | Value::Complex(_)) {
+    if !worked.is_number() {
         return None;
     }
     let solve = regex!(r"(?i)\b(?:solve|solutions?|roots|zeros|resuelve|resuelva|resolver|soluci[oó]n(?:es)?|ra[ií]ces|ceros)\b");
@@ -1396,8 +1396,7 @@ fn verdict_doubt(worked: &Value) -> Option<String> {
         format!(
             "check gives {} from cases it works through itself, and nothing the kit decides. Trying cases proves \
              sometimes at best, and never always or never, so a check like this can confirm a false always. \
-             checker = \"dsl\" cannot have the kit decide such a claim yet: leave checker out, and the page engine's \
-             always(), claim() and divides() decide it.",
+             Use always(), claim(), claim_divisors() or divides() to decide it.",
             worked.trim()
         )
     })

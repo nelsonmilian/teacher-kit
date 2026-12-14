@@ -10,6 +10,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { createRequire } from "node:module";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const WEB = existsSync(join(HERE, "web")) ? join(HERE, "web") : join(HERE, "..", "web");
@@ -17,43 +18,8 @@ const DEFAULT_WASM = join(WEB, "wasm", "kit_check.wasm");
 const ENCODER = new TextEncoder();
 const DECODER = new TextDecoder();
 
-/**
- * Convert a Rust PackCheckReport into the result array shape expected by check_answers.mjs & KitPages.fromChecks.
- */
-export function reportToKitResults(report) {
-  const schemaNotes = report.schema_errors || [];
-  if (schemaNotes.length && !(report.results || []).length) {
-    return [{ id: "pack", ok: false, notes: schemaNotes, doubts: [] }];
-  }
-  return (report.results || []).map((r, idx) => {
-    const kept = {};
-    for (const [name, entry] of Object.entries(r.kept || {})) {
-      kept[name] = {
-        text: entry.formatted,
-        tex: entry.tex ?? entry.formatted,
-        math: Boolean(entry.math),
-        number: Boolean(entry.number),
-        expression: Boolean(entry.expression),
-      };
-    }
-    const notes = (idx === 0 ? schemaNotes : []).concat(r.errors || []);
-    const out = {
-      id: r.id,
-      ok: Boolean(r.ok && notes.length === 0),
-      notes,
-      doubts: r.doubts || [],
-      kept,
-    };
-    if (Array.isArray(r.traps) && r.traps.length) {
-      out.traps = r.traps;
-    }
-    // What the drawing engine needs to set the key's picture beside, and what the page groups and counts by.
-    for (const field of ["worked", "of", "open", "proof", "words"]) {
-      if (r[field] !== undefined) out[field] = r[field];
-    }
-    return out;
-  });
-}
+// Share the conversion with the page so answer forms survive both paths.
+export const reportToKitResults = createRequire(import.meta.url)(join(WEB, "core.js")).dslReportToResults;
 
 /**
  * Instantiate the compiled Rust/WASM checker from a Uint8Array / Buffer (or default path in Node).

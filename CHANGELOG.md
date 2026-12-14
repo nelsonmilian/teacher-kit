@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Rust and WebAssembly checks now handle powers of π, logarithms, exact nth roots, complex roots with radicals and trig at multiples of ¾°. The [exact numbers pack](tests/fixtures/exact_numbers_pack.toml) gives examples for authors.
 - The skills now point to the second engine: `reference/pack-format.md` has a section, "Checks in the DSL", on writing checks for `checker = "dsl"`: how a check reads, the functions it has, and the ones only JavaScript has, which keep a pack on `"js"`. JavaScript stays the default. An items file takes `checker` too, and an item that varies takes `wrong`; before this it was refused, so no such item could pass. In the DSL, `P(1, 5, 6)` is now x² + 5x + 6, from the highest power down, as it is in JavaScript. `P(given.e)` reads the expression a given holds, a polynomial answer is matched however its spacing and powers are written, and `unit(qty(3, "ft"), "in")` converts to 36 in. On the DSL path the words outside the problems are no longer counted as an answer.
 - Both engines catch three kinds of unit mistake that only the DSL caught before:
   - a question that asks for square or cubic units, "how many cubic feet", with an answer in another power of that unit;

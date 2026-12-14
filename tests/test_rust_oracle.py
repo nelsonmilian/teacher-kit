@@ -1,4 +1,5 @@
 """Dev-only verification of the Rust/WASM checker stamp, SymPy differential oracle, and zero-install plugin wiring."""
+import random
 import subprocess
 import sys
 from pathlib import Path
@@ -119,8 +120,136 @@ def test_oracle_checks_displayed_value_even_when_typed_value_is_correct(monkeypa
 def test_oracle_requires_ascending_real_roots_in_the_key_without_restricting_student_order():
     expected = ("SET", [oracle_sympy.sp.Integer(-2), oracle_sympy.sp.Integer(2)])
     roots = [{"kind": "rational", "value": str(n)} for n in (-2, 2)]
-    response = {"ok": True, "value": {"kind": "set", "value": roots}, "formatted": "-2, 2", "latex": None}
+    response = {"ok": True, "value": {"kind": "set", "value": roots}, "formatted": "-2, 2", "latex": "-2, 2"}
     oracle_sympy.verify_response("solve_quad", response, expected)
     with pytest.raises(ValueError, match="formatted"):
         oracle_sympy.verify_response("solve_quad", {**response, "formatted": "2, -2"}, expected)
     assert oracle_sympy.compare_sympy(("SET", list(reversed(expected[1]))), expected)
+
+
+@pytest.mark.parametrize("expr, want", [
+    ("PI^2", oracle_sympy.sp.pi**2), ("exp(1/2)", oracle_sympy.sp.sqrt(oracle_sympy.sp.E)),
+    ("root(-3/2, 3)", -oracle_sympy.sp.root(oracle_sympy.sp.Rational(3, 2), 3)),
+    ("ln(12)", oracle_sympy.sp.log(12)), ("ln(PI)", oracle_sympy.sp.log(oracle_sympy.sp.pi)),
+    ("ln(2/3)", oracle_sympy.sp.log(oracle_sympy.sp.Rational(2, 3))),
+    ("sqrt(2*PI)", oracle_sympy.sp.sqrt(2 * oracle_sympy.sp.pi)),
+    ("root(PI,3)", oracle_sympy.sp.root(oracle_sympy.sp.pi, 3)),
+    ("PI^(3/4)", oracle_sympy.sp.pi**oracle_sympy.sp.Rational(3, 4)),
+    ("sqrt(3-2*sqrt(2))", oracle_sympy.sp.sqrt(2) - 1),
+    ("log(3,2)*PI", oracle_sympy.sp.log(3, 2) * oracle_sympy.sp.pi),
+    ("1/sqrt(18446744073709551557)", 1 / oracle_sympy.sp.sqrt(18446744073709551557)),
+    ("root(18446744073709551557,3)", oracle_sympy.sp.root(18446744073709551557, 3)),
+    ("root(1+sqrt(2),3)", oracle_sympy.sp.root(1 + oracle_sympy.sp.sqrt(2), 3)),
+    ("root(1+sqrt(2),3)^2", oracle_sympy.sp.root(1 + oracle_sympy.sp.sqrt(2), 3)**2),
+    ("root(1-sqrt(2),3)", -oracle_sympy.sp.root(oracle_sympy.sp.sqrt(2) - 1, 3)),
+    ("log(5,3)", oracle_sympy.sp.log(5, 3)), ("(E+PI)^2", (oracle_sympy.sp.E + oracle_sympy.sp.pi)**2),
+    ("I*sqrt(2)", oracle_sympy.sp.I * oracle_sympy.sp.sqrt(2)),
+])
+def test_oracle_reconstructs_exact_values_and_catches_corrupted_printing(expr, want):
+    result, = oracle_sympy.run_wasm_batch([{"expr": expr}])
+    assert result["ok"], result
+    oracle_sympy.verify_response("exact", result, want)
+    for field in ("formatted", "latex"):
+        with pytest.raises(ValueError):
+            oracle_sympy.verify_response("exact", {**result, field: "0"}, want)
+    wrong = {"kind": "rational", "value": "0"}
+    with pytest.raises(ValueError):
+        oracle_sympy.verify_response("exact", {**result, "value": wrong}, want)
+
+
+def test_oracle_checks_every_complex_root_in_both_key_formats():
+    s = oracle_sympy.sp
+    want = ("SET", [-s.I * s.sqrt(2), s.I * s.sqrt(2)])
+    result, = oracle_sympy.run_wasm_batch([{"expr": "solve_complex(P(1,0,2))"}])
+    assert result["ok"] and result["latex"]
+    oracle_sympy.verify_response("solve_complex", result, want)
+    for field in ("formatted", "latex"):
+        with pytest.raises(ValueError):
+            oracle_sympy.verify_response("solve_complex", {**result, field: result[field].split(",")[0]}, want)
+
+
+@pytest.mark.parametrize("text", ["x^9999", "e^9999", "ln(0)", "1/0", "root(7,0)", "root(2,9999)",
+                                  "ln(2,3)", "ln(2)**(20**20)", "a.b()", "pi*__import__('os')"])
+def test_display_reader_only_accepts_bounded_exact_math(text):
+    with pytest.raises((KeyError, ValueError, SyntaxError)):
+        oracle_sympy.read_display(text)
+
+
+@pytest.mark.parametrize("expr, angle, function", [
+    ("cos(36)", 36, "cos"), ("sin(18)", 18, "sin"), ("tan(18)", 18, "tan"),
+    ("tan(22.5)", "45/2", "tan"), ("cos(7.5)", "15/2", "cos"), ("sin(3)", 3, "sin"),
+])
+def test_oracle_checks_nested_radicals_in_exact_trig(expr, angle, function):
+    s = oracle_sympy.sp
+    target = getattr(s, function)(s.pi * s.Rational(angle) / 180)
+    result, = oracle_sympy.run_wasm_batch([{"expr": expr}])
+    oracle_sympy.verify_response("trig_exact", result, target)
+
+
+def test_oracle_checks_the_four_nonreal_roots_of_a_quadratic_in_x_squared():
+    s = oracle_sympy.sp
+    # These are the sixth roots of unity other than 1 and -1.
+    roots = [(a + b * s.I * s.sqrt(3)) / 2 for a in (-1, 1) for b in (-1, 1)]
+    result, = oracle_sympy.run_wasm_batch([{"expr": "solve_complex(P(1,0,1,0,1))"}])
+    oracle_sympy.verify_response("solve_complex", result, ("SET", roots))
+
+
+def test_oracle_requires_a_visible_empty_set_on_the_key():
+    result, = oracle_sympy.run_wasm_batch([{"expr": "solve(P(1,0,0,0,1,0,1))"}])
+    assert result["ok"]
+    oracle_sympy.verify_response("solve_power", result, ("SET", []))
+    for field in ("formatted", "latex"):
+        with pytest.raises(ValueError):
+            oracle_sympy.verify_response("solve_power", {**result, field: ""}, ("SET", []))
+
+
+def test_shared_roots_of_separate_factors_appear_once_in_both_key_formats():
+    s = oracle_sympy.sp
+    a, b = (1 - s.sqrt(3))/2, (1 + s.sqrt(3))/2
+    real, nonreal = oracle_sympy.run_wasm_batch([
+        {"expr": "solve(P(1,-2,-1)*P(1,0,0,-14,0,0,-1))"},
+        {"expr": "solve_complex(P(1,2,2)*P(1,0,0,-4,0,0,8))"},
+    ])
+    oracle_sympy.verify_response("solve_power", real, ("SET", [1 - s.sqrt(2), 1 + s.sqrt(2)]))
+    pairs = [-1-s.I, -1+s.I, a-b*s.I, a+b*s.I, b+a*s.I, b-a*s.I]
+    oracle_sympy.verify_response("solve_complex", nonreal, ("SET", pairs))
+
+
+def test_polynomial_solver_proves_empty_sets_and_never_drops_a_real_root():
+    """Use SymPy's real root count even when a formula for every root is unavailable."""
+    s = oracle_sympy.sp
+    rng = random.Random(20261213)
+    x = s.Symbol("x")
+    polynomials = []
+    for _ in range(60):
+        coeffs = [rng.choice([-2, -1, 1, 2])] + [rng.randint(-6, 6) for _ in range(3)]
+        p = s.Poly.from_list(coeffs, x)
+        # Odd and even powers, repeated factors, and a rational root in front
+        # of a factor the solver might be unable to finish.
+        for candidate in (p, p.compose(s.Poly(x**2, x)), p**2, p * s.Poly(x - 1, x)):
+            polynomials.append(candidate)
+    queries = [{"expr": f"solve(P({','.join(map(str, p.all_coeffs()))}))"} for p in polynomials]
+    for p, reply in zip(polynomials, oracle_sympy.run_wasm_batch(queries), strict=True):
+        count = int(p.sqf_part().count_roots(-s.oo, s.oo))
+        if not reply["ok"]:
+            # A hard cubic can be refused, but emptiness is decidable here.
+            assert count > 0 and "cannot find all roots" in reply["error"], (p, reply)
+            continue
+        kind, values = oracle_sympy.wasm_value_to_sympy(reply["value"])
+        assert kind == "SET" and len(values) == count, (p, values)
+        assert all(s.simplify(p.eval(v)) == 0 for v in values), (p, values)
+        assert all(a < b for a, b in zip(values, values[1:])), (p, values)
+
+
+@pytest.mark.parametrize("angle, function", [("0.75", "tan"), ("179.25", "sec"), ("270.75", "cot")])
+def test_long_trig_keys_print_the_value_independently_to_seventy_places(angle, function):
+    s = oracle_sympy.sp
+    target = getattr(s, function)(s.pi * s.Rational(angle) / 180).evalf(85)
+    result, = oracle_sympy.run_wasm_batch([{"expr": f"{function}({angle})"}])
+    assert result["ok"]
+    values = [oracle_sympy.wasm_value_to_sympy(result["value"])]
+    for field in ("formatted", "latex"):
+        assert len(result[field]) < 1024
+        values.append(oracle_sympy.read_display(result[field]))
+    for value in values:
+        assert abs(value.evalf(85) - target) < s.Rational(1, 10**70)

@@ -2,10 +2,9 @@ use std::collections::HashMap;
 
 use kit_math::approx;
 use kit_math::{
-    arrange, binomial_cdf, binomial_pmf, choose, exact_acos_rad, exact_asin_rad, exact_atan_rad,
-    exact_cos_deg, exact_cot_deg, exact_csc_deg, exact_sec_deg, exact_sin_deg, exact_tan_deg,
+    arrange, binomial_cdf, binomial_pmf, choose, trig,
     factorial, is_prime, linear_regression, mean, median, modes, polygon_area, prime_factors,
-    quartiles, solve_linear_inequality, solve_poly, variance, Complex, Interval, MathError, Matrix,
+    quartiles, solve_linear_inequality, solve_poly, variance, Complex, Exact, Interval, MathError, Matrix,
     PiExpr, Point, Poly, RadicalSum, Rational, ShowAs, Unit, Value, Vector2,
 };
 use serde::{Deserialize, Serialize};
@@ -15,11 +14,51 @@ use crate::ast::{BinOp, Expr, Pattern, Program, Stmt, UnaryOp};
 use crate::DslError;
 
 const MAX_STEPS: usize = 50_000;
+pub(crate) const ZERO_TO_ZERO: &str = "0 to the power 0 has no value";
 
 /// The work a check may do, counted as the square of each result's size in 64-bit words summed over its steps: the
 /// cost of reducing a fraction that size. A check of school numbers uses a few thousand; this many takes about a
 /// second, and past it the check stops rather than leave a teacher waiting.
 const MAX_WORK: u64 = 2_000_000_000;
+
+// The largest integer is only one cost. Bound the *whole* collection as
+// it is constructed, so a sequence of let bindings cannot double its size
+// unchecked by reusing the same value. Count scalar entries and large payloads.
+const MAX_ENTRIES: usize = 32_768;
+fn charge(v:&Value, remaining:&mut usize, depth:usize)->Result<(),DslError>{
+    let large=||DslError::Runtime("A collection in this check grew too large or too deeply nested.".into());
+    if depth>64 {return Err(large())}
+    let weight=match v{
+        Value::Text(s)|Value::Formula(s)|Value::Verdict(s)=>1+s.len()/16,
+        Value::Matrix(m)=>1+m.data.iter().flatten().map(|q|1+(q.bits()/128) as usize).sum::<usize>(),
+        Value::List(_)|Value::Set(_)|Value::Tuple(_)|Value::Record(_)|Value::Model{..}|Value::Function(_)=>1,
+        _=>1+(v.size_bits()/128) as usize,
+    };
+    *remaining=remaining.checked_sub(weight).ok_or_else(large)?;
+    let children=match v{
+        Value::List(items)|Value::Set(items)|Value::Tuple(items)|Value::Model{args:items,..}=>items,
+        Value::Function(f)=>&f.args,
+        Value::Record(fields)=>{
+            for (name,item) in fields{
+                *remaining=remaining.checked_sub(1+name.len()/16).ok_or_else(large)?;
+                charge(item,remaining,depth+1)?;
+            }
+            return Ok(())
+        }
+        _=>return Ok(()),
+    };
+    for child in children {charge(child,remaining,depth+1)?;}
+    Ok(())
+}
+
+fn finished(v:&Value)->Result<(),DslError>{
+    match v{
+        Value::Model{name,..}=>Err(DslError::Runtime(if name=="estimate"{"An estimate needs explicit rounding.".into()}else{format!("Select a result from {name}.")})),
+        Value::Record(_)=>Err(DslError::Runtime("Select a field from this result.".into())),
+        Value::List(items)|Value::Set(items)|Value::Tuple(items)=>items.iter().try_for_each(finished),
+        _=>Ok(()),
+    }
+}
 
 /// What a check kept, by name, in the order it kept them.
 pub type Kept = indexmap::IndexMap<String, KeptEntry>;
@@ -62,11 +101,14 @@ pub struct Evaluator {
     kept: Kept,
     steps: usize,
     work: u64,
+    rounding: bool,
+    calculus: bool,
 }
 
 impl Evaluator {
     pub fn new(figure: Option<&JsonValue>, given: Option<&JsonValue>) -> Self {
         let mut env = HashMap::new();
+        env.insert("E".to_string(), EnvVal::Val(Value::Exact(Exact::e())));
         env.insert("PI".to_string(), EnvVal::Val(Value::Pi(PiExpr::pi())));
         env.insert(
             "I".to_string(),
@@ -80,6 +122,8 @@ impl Evaluator {
         }
         Self {
             work: 0,
+            rounding: false,
+            calculus: false,
             candidate: None,
             env,
             kept: Kept::new(),
@@ -125,6 +169,8 @@ impl Evaluator {
         }
         let raw = self.eval_expr(&program.result)?;
         let value = self.into_value(raw)?;
+        let value=self.guard(value)?;
+        finished(&value)?;
         Ok(EvalOutcome {
             value,
             kept: self.kept,
@@ -135,6 +181,8 @@ impl Evaluator {
     /// A value past `kit_math::MAX_BITS` stops the check, and so does the work of every step together passing
     /// `MAX_WORK`.
     fn guard(&mut self, v: Value) -> Result<Value, DslError> {
+        let mut room=MAX_ENTRIES;
+        charge(&v,&mut room,0)?;
         let bits = v.size_bits();
         if bits > kit_math::MAX_BITS {
             return Err(DslError::Runtime(format!(
@@ -194,30 +242,59 @@ impl Evaluator {
                 .get(name)
                 .cloned()
                 .ok_or_else(|| DslError::Runtime(format!("unbound variable '{name}'"))),
-            Expr::List(items) => {
+            Expr::List(items) | Expr::Tuple(items) => {
                 let mut vals = Vec::with_capacity(items.len());
+                let mut room=MAX_ENTRIES;
                 for item in items {
                     let ev = self.eval_expr(item)?;
-                    vals.push(self.into_value(ev)?);
+                    let value=self.into_value(ev)?;
+                    charge(&value,&mut room,1)?;
+                    vals.push(value);
                 }
-                Ok(EnvVal::Val(Value::List(vals)))
-            }
-            Expr::Tuple(items) => {
-                let mut vals = Vec::with_capacity(items.len());
-                for item in items {
-                    let ev = self.eval_expr(item)?;
-                    vals.push(self.into_value(ev)?);
-                }
-                Ok(EnvVal::Val(Value::Tuple(vals)))
+                let out=if matches!(expr,Expr::List(_)){Value::List(vals)}else{Value::Tuple(vals)};
+                Ok(EnvVal::Val(self.guard(out)?))
             }
             Expr::Field { target, name } => {
                 let obj = self.eval_expr(target)?;
+                let obj=match obj {
+                    EnvVal::Val(Value::Model{name,args}) if name=="Shape" => EnvVal::Val(crate::shapes::shape(&args[0],None)?),
+                    other=>other
+                };
                 match obj {
                     EnvVal::Json(JsonValue::Object(map)) => map
                         .get(name)
                         .cloned()
                         .map(EnvVal::Json)
                         .ok_or_else(|| DslError::Runtime(format!("missing field '.{name}'"))),
+                    EnvVal::Val(Value::Structured(s)) if matches!(name.as_str(),"left"|"right")=>{
+                        let kit_math::Structured::Equation{left,right}=*s else{return Err(DslError::Runtime("Use an equation.".into()))};
+                        Ok(EnvVal::Val(if name=="left"{left}else{right}))
+                    }
+                    EnvVal::Val(Value::Comparison(c)) if matches!(name.as_str(),"left"|"right")=>{
+                        let side=if name=="left"{c.left}else{c.right};
+                        Ok(EnvVal::Val(if side.degree()==0{Value::Rational(side.coefficient(""))}else{side.into_value('x')}))
+                    }
+                    EnvVal::Val(Value::Model{name:kind,args}) if kind=="Tree" && name=="leaves" =>
+                        Ok(EnvVal::Val(crate::classroom::number(args.len() as i64))),
+                    EnvVal::Val(Value::Model{name:kind,args}) if kind=="Regression" && matches!(name.as_str(),"slope"|"intercept") =>
+                        Ok(EnvVal::Val(args[usize::from(name=="intercept")].clone())),
+                    EnvVal::Val(Value::Model{name:kind,args}) if kind=="Data" && name=="count" =>
+                        Ok(EnvVal::Val(crate::classroom::number(args.len() as i64))),
+                    EnvVal::Val(Value::Model{name:kind,args}) if kind=="Pattern" =>
+                        Ok(EnvVal::Val(crate::facts::pattern(crate::classroom::list(&args[0])?,name,None)?)),
+                    EnvVal::Val(Value::Written(w)) => w.field(name).map(EnvVal::Val)
+                        .ok_or_else(|| DslError::Runtime(format!("missing part '.{name}'"))),
+                    EnvVal::Val(Value::Record(mut map)) => map.remove(name)
+                        .map(EnvVal::Val)
+                        .ok_or_else(|| DslError::Runtime(format!("missing result field '.{name}'"))),
+                    EnvVal::Val(Value::List(items) | Value::Tuple(items) | Value::Set(items)) if name == "length" =>
+                        Ok(EnvVal::Val(Value::Rational(Rational::from_i64(items.len() as i64)))),
+                    EnvVal::Val(Value::Set(items)) if name=="size"=>Ok(EnvVal::Val(crate::classroom::number(items.len() as i64))),
+                    EnvVal::Val(Value::Coordinates(c)) => {
+                        let i = match name.as_str() { "x" | "dx"=>0, "y" | "dy"=>1, "z" | "dz"=>2, _=>4 };
+                        c.parts.get(i).cloned().map(|q|EnvVal::Val(Value::Rational(q)))
+                            .ok_or_else(||DslError::Runtime(format!("No field '.{name}'.")))
+                    },
                     EnvVal::Val(Value::Point(pt)) => match name.as_str() {
                         "x" => Ok(EnvVal::Val(Value::Rational(pt.x))),
                         "y" => Ok(EnvVal::Val(Value::Rational(pt.y))),
@@ -227,6 +304,10 @@ impl Evaluator {
                         "dx" | "x" => Ok(EnvVal::Val(Value::Rational(v.dx))),
                         "dy" | "y" => Ok(EnvVal::Val(Value::Rational(v.dy))),
                         _ => Err(DslError::Runtime(format!("Vector has no field '.{name}'"))),
+                    },
+                    EnvVal::Val(Value::Exact(x)) if !x.is_real() => match name.as_str() {
+                        "re" | "im" => Ok(EnvVal::Val(x.part(name == "im").into_value())),
+                        _ => Err(DslError::Runtime(format!("Complex has no field '.{name}'"))),
                     },
                     EnvVal::Val(Value::Complex(c)) => match name.as_str() {
                         "re" => Ok(EnvVal::Val(Value::Rational(c.re))),
@@ -249,6 +330,21 @@ impl Evaluator {
                         .cloned()
                         .map(EnvVal::Json)
                         .ok_or_else(|| DslError::Runtime(format!("index {idx} out of bounds"))),
+                    EnvVal::Val(Value::Matrix(m)) => m.data.get(idx)
+                        .map(|row|EnvVal::Val(Value::List(row.iter().cloned().map(Value::Rational).collect())))
+                        .ok_or_else(||DslError::Runtime(format!("matrix row {idx} out of bounds"))),
+                    EnvVal::Val(Value::Set(mut items)) if items.len()<=64 && items.iter().all(Value::is_real_number)=>{
+                        // Numerical solution sets are indexed in increasing order.
+                        for i in 1..items.len(){
+                            let mut j=i;
+                            while j>0 && approx::compare(&items[j-1],&items[j])?.is_gt(){items.swap(j-1,j);j-=1}
+                        }
+                        items.get(idx).cloned().map(EnvVal::Val).ok_or_else(||DslError::Runtime(format!("index {idx} out of bounds")))
+                    }
+                    EnvVal::Val(Value::Model { name, mut args }) if name == "zeros" && args.len() == 3 => {
+                        args.push(Value::Rational(Rational::from_i64(idx as i64)));
+                        Ok(EnvVal::Val(Value::Model { name: "zeros_at".into(), args }))
+                    }
                     EnvVal::Val(Value::List(items) | Value::Tuple(items)) => items
                         .get(idx)
                         .cloned()
@@ -287,7 +383,10 @@ impl Evaluator {
                 }
                 let re = self.eval_expr(right)?;
                 let rv = self.into_value(re)?;
-                Ok(EnvVal::Val(self.guard(eval_binary(*op, lv, rv)?)?))
+                let value=if self.calculus && matches!(op,BinOp::Div) && crate::analysis::symbolic(&rv){
+                    crate::analysis::combine(*op,lv,rv)?
+                }else{eval_binary(*op,lv,rv)?};
+                Ok(EnvVal::Val(self.guard(value)?))
             }
             Expr::If {
                 cond,
@@ -312,20 +411,197 @@ impl Evaluator {
     /// large: so a call nested in a call holds only the small frames while it recurses, and a check nested a hundred
     /// levels deep stays well inside the wasm module's stack.
     fn eval_call(&mut self, name: &str, args: &[Expr]) -> Result<EnvVal, DslError> {
+        let outer=self.rounding;
+        let outer_calculus=self.calculus;
+        self.calculus |= matches!(name,"derivative"|".derivative"|"poly_deriv"|"poly_anti"|".antiderivative"|"integral"|".integral"|"limit"|"sigma"|"solve"|"asymptotes"|"maximum"|"minimum"|"zeros"|"zero"|"ln"|"log"|"exp"|"sin"|"cos"|"tan"|"cot"|"sec"|"csc"|"asin"|"acos"|"atan"|"sqrt"|"root"|"abs"|"pow");
+        self.rounding |= matches!(name,"round"|"rounded"|"significant");
         let mut vals = Vec::with_capacity(args.len());
+        let mut room=MAX_ENTRIES;
         for arg in args {
             let ev = self.eval_expr(arg)?;
-            vals.push(self.into_value(ev)?);
+            let value=match ev {
+                EnvVal::Json(j) if matches!(name,"Tree"|"pairing")=>diagram_value(&j,0)?,
+                EnvVal::Json(JsonValue::Object(map)) if matches!(name,".at"|".value"|"greatest"|"least"|"study"|"sampling"|"Groups")=>{
+                    if map.len()>1024{return Err(DslError::Runtime("Record has too many fields.".into()))}
+                    Value::Record(map.iter().map(|(k,v)| Ok((k.clone(),json_to_value(v)?)))
+                        .collect::<Result<_,DslError>>()?)
+                }
+                v=>self.into_value(v)?,
+            };
+            charge(&value,&mut room,0)?;
+            vals.push(value);
         }
+        self.rounding=outer;
+        self.calculus=outer_calculus;
         self.apply(name, vals)
     }
 
     #[inline(never)]
-    fn apply(&mut self, name: &str, vals: Vec<Value>) -> Result<EnvVal, DslError> {
+    fn apply(&mut self, name: &str, mut vals: Vec<Value>) -> Result<EnvVal, DslError> {
+        if matches!(name,"Point"|"Vector") && vals.len()==1{
+            let Some(Value::List(items))=vals.pop()else{return Err(DslError::Runtime("Give two to four coordinates.".into()))};
+            if !(2..=4).contains(&items.len()){return Err(DslError::Runtime("Give two to four coordinates.".into()))}
+            vals=items;
+        }
+        if name=="rounded" && vals.len()==1{vals.push(crate::classroom::number(1))}
+        if name=="Complex" && vals.len()==1{vals.push(crate::classroom::number(0))}
+        if matches!(name,"mod"|"log"|"ln"|"exp"|"floor"|"ceil"|"Complex"|"Point"|"Vector"|"binomial"|"root"|"sqrt"|"degrees"|"inDegrees") ||
+            matches!(name,".add"|".sub"|".div"|".mul"|".pow"|".mod"|".eq"|".lt"|".le"|".gt"|".ge"|".cmp") && vals[0].is_number(){
+            for v in &mut vals{
+                if let Value::Text(s)=v{*v=Value::Rational(Rational::parse(s)?)}
+            }
+        }
+        if matches!(name,"rounded"|"significant") && matches!(&vals[0],Value::Text(_)){
+            vals[0]=Value::Rational(crate::data::rational(&vals[0])?);
+        }
+        let name=match name{
+            ".floor"|".ceil"|".abs"|".conj"|".im"|".re"|".mod"=>&name[1..],
+            _=>name,
+        };
         let result = match name {
+            "select"=>crate::finite::select(&vals)?,
+            "rounded" if matches!(&vals[0],Value::Model{name,..} if matches!(name.as_str(),"zeros"|"zero"|"zeros_at"))=>{
+                let Value::Model{name,args}=&vals[0] else{unreachable!()};
+                crate::analysis::rounded_zeros(name,args,&vals[1],vals.get(2))?
+            }
+            "pow"=>eval_binary(BinOp::Pow,vals[0].clone(),vals[1].clone())?,
+            ".eq"=>Value::Bool(values_equal(&vals[0],&vals[1])?),
+            ".letters" if crate::analysis::expression(&vals[0])=>{
+                let vars=crate::formulas::variables(&vals[0])?;
+                Value::List(vars.into_iter().map(|c|Value::Text(kit_math::symbols::show(c,false))).collect())
+            }
+            ".cmp"|".lt"|".le"|".gt"|".ge" if !matches!(vals[0],Value::Written(_))=>{
+                let ord=order_of(&vals[0],&vals[1])?;
+                match name{
+                    ".cmp"=>crate::classroom::number(ord as i64),
+                    ".lt"=>Value::Bool(ord.is_lt()),".le"=>Value::Bool(!ord.is_gt()),
+                    ".gt"=>Value::Bool(ord.is_gt()),_=>Value::Bool(!ord.is_lt()),
+                }
+            }
+            ".isWhole"=>Value::Bool(expect_rational(&vals[0])?.is_integer()),
+            ".sign"=>crate::classroom::number(order_of(&vals[0],&crate::classroom::number(0))? as i64),
+            ".arg"=>{
+                let z=Exact::from_value(&vals[0])?;
+                let length=nth_root(&z.mul(&z.conj())?.into_value(),2)?;
+                let ratio=eval_binary(BinOp::Div,z.part(false).into_value(),length)?;
+                let angle=simplify_pi_value(trig::inverse_angle("acos",&ratio)?);
+                if order_of(&z.part(true).into_value(),&crate::classroom::number(0))?.is_lt(){eval_unary(UnaryOp::Neg,angle)?}else{angle}
+            }
+            ".has" if matches!(vals[0],Value::Comparison(_))=>crate::formulas::contains(&vals[0],&vals[1])?,
+            ".or"|".and"|".except"|".of"|".has" if matches!(vals[0],Value::Region(_)|Value::Interval(_))=>crate::structure::region(name,&vals)?,
+            "Point" if vals.len()==2 && vals.iter().all(Value::is_real_number) && vals.iter().any(crate::coefficients::exact)=>
+                kit_math::Structured::ExactPoint{x:vals[0].clone(),y:vals[1].clone()}.value(),
+            "Line" if vals.iter().any(|v|crate::coefficients::exact(v) || matches!(v,Value::Structured(_)))=>
+                crate::coefficients::line(&vals[0],&vals[1])?,
+            ".at" if matches!(&vals[0],Value::Function(f) if f.quotient().is_none()) &&
+                matches!(&vals[1],Value::Record(_))=>crate::analysis::substitute(&vals[0],&vals[1])?,
+            ".at" if matches!(vals[0],Value::Poly(_)|Value::Multi(_)|Value::Fraction(_)|Value::Function(_)) &&
+                matches!(&vals[1],Value::Record(map) if map.values().any(crate::coefficients::exact))=>
+                crate::coefficients::at(&vals[0],&vals[1])?,
+            ".where" if matches!(&vals[0],Value::Poly(_)) && crate::coefficients::exact(&vals[2])=>
+                crate::coefficients::method(name,&vals)?,
+            ".top"|".bottom"|".at"|".derivative"|".antiderivative"|".degree"|".coef"|".termCount"|".constant"|".leading"|".roots"|".complexRoots"|".where"
+                if matches!(&vals[0],Value::Algebraic(_))=>crate::coefficients::method(name,&vals)?,
+            ".top"|".bottom"=>crate::fractions::part(&vals[0],name==".top")?,
+            ".meets"=>match (&vals[0],&vals[1]){
+                (Value::Comparison(a),Value::Comparison(b))=>Value::Point(a.meets(b)?),
+                _=>return Err(DslError::Runtime("Use two linear equations.".into()))
+            }
+            ".solvedFor"=>crate::formulas::isolate(&vals[0],crate::classroom::text(&vals[1])?,
+                vals.get(2).map(crate::classroom::text).transpose()?)?,
+            "Sum"|"Difference"|"Product"|"Power"|"Quotient"|"expanded"|"primePowers"|".repeated"=>crate::notation::written(name,&vals)?,
+            ".list" if matches!(vals[0],Value::List(_))=>vals[0].clone(),
+            "Every"|"asin.all"|"acos.all"|"atan.all"=>crate::structure::periodic(name,&vals)?,
+            "Groups"=>crate::structure::groups(&vals[0])?,
+            "AnyOrder"|"Ordered"=>crate::structure::sequence(name,&vals)?,
+            "Piecewise"=>crate::structure::piecewise(&vals)?,
+            ".integral" if vals.len()<=2=>crate::structure::primitive(&vals[0],vals.get(1))?,
+            ".integral" if vals.len()==4=>crate::analysis::integrate_in(&vals[0],&vals[1],&vals[2],crate::analysis::named(&vals[3])?)?,
+            method if method.starts_with('.') && matches!(vals.first(),Some(Value::Structured(_)))=>{
+                let Value::Structured(item)=&vals[0] else{unreachable!()};
+                crate::structure::apply(item,method,&vals[1..])?
+            }
+            ".where"=>{
+                let Value::Poly(p)=&vals[0] else{return Err(DslError::Runtime("Use .where on a polynomial.".into()))};
+                let rhs=match &vals[2]{Value::Poly(q)=>q.clone(),v=>Poly::constant(p.var,expect_rational(v)?)};
+                Value::Region(kit_math::Region::solve(&p.sub(&rhs)?,crate::classroom::text(&vals[1])?)?)
+            }
+            ".in"|".out"=>{
+                let Value::Model{name:kind,args}=&vals[0] else{return Err(DslError::Runtime("Use a function machine.".into()))};
+                if kind!="Machine"{return Err(DslError::Runtime("Use a function machine.".into()))}
+                crate::models::machine(args,&vals[1],name==".in")?
+            }
+            "log" if crate::analysis::expression(&vals[0])=>crate::formulas::log(vals[0].clone(),vals[1].clone())?,
+            "sin"|"cos"|"tan"|"sec"|"cot"|"csc"|"asin"|"acos"|"atan"|"ln"|"exp"|"sqrt"|"abs" if crate::analysis::expression(&vals[0])=>{
+                crate::analysis::unary(name,vals[0].clone())?
+            }
+            ".at" if matches!(vals[0],Value::Fraction(_))=>crate::fractions::at(&vals[0],&vals[1])?,
+            ".at" if matches!(vals[0],Value::Function(_)) && matches!(vals[1],Value::Record(_))=>{
+                let Value::Record(map)=&vals[1]else{unreachable!()};
+                let x=crate::analysis::variable(&vals[0])?.ok_or_else(||DslError::Runtime("No variable to replace.".into()))?;
+                let arg=map.iter().find_map(|(k,v)|(kit_math::symbols::one(k)==Some(x)).then_some(v))
+                    .ok_or_else(||DslError::Runtime("Give the value of the independent variable.".into()))?;
+                if map.len()!=1{return Err(DslError::Runtime("Give the value of one variable.".into()))}
+                if matches!(arg,Value::Poly(_)|Value::Multi(_)) && matches!(&vals[0],Value::Function(f) if f.quotient().is_some()){
+                    crate::fractions::at(&vals[0],&vals[1])?
+                }else{crate::analysis::at(&vals[0],arg)?}
+            }
+            ".derivative" if vals.len()==2 && matches!(vals[0],Value::Fraction(_)|Value::Function(_))=>
+                crate::analysis::slope(&vals[0],crate::analysis::named(&vals[1])?)?,
+            ".derivative"|".antiderivative" if vals.len()==2=>{
+                let letter=crate::classroom::text(&vals[1])?;
+                let var=kit_math::symbols::one(letter).ok_or_else(||DslError::Runtime("Use a single letter for a partial derivative.".into()))?;
+                let p=kit_math::Sparse::from_value(&vals[0])?;
+                if name==".antiderivative"{p.antiderivative(var)?.into_value(var)}else{p.derivative(var).into_value(var)}
+            }
+            "derivative"|".derivative"=>{
+                let d=crate::analysis::derivative(&vals[0])?;
+                if let Some(x)=vals.get(1){
+                    // A formal derivative can have a larger domain, e.g. d ln(x)/dx = 1/x.
+                    crate::analysis::at(&vals[0],x)?;
+                    crate::analysis::at(&d,x)?
+                }else{d}
+            }
+            "poly_deriv" if matches!(vals[0],Value::Function(_))=>crate::analysis::derivative(&vals[0])?,
+            "poly_anti" if matches!(vals[0],Value::Function(_))=>crate::analysis::anti(&vals[0])?,
+            ".antiderivative"=>crate::analysis::anti(&vals[0])?,
+            ".anyForm" if vals[0].is_number() || matches!(vals[0],Value::Poly(_)|Value::Multi(_)|Value::Function(_)|Value::Fraction(_)|Value::Algebraic(_))=>{
+                if matches!(vals[0],Value::Function(_)){crate::polynomial::quotient(&vals[0])?;}
+                kit_math::Structured::Equivalent{whole:vals[0].clone()}.value()
+            }
+            ".as" if matches!(vals[0],Value::Poly(_)|Value::Multi(_)|Value::Function(_)|Value::Fraction(_)|Value::Algebraic(_))=>{
+                let accepted=matches!(&vals[1..],[Value::Structured(item)] if matches!(item.as_ref(),kit_math::Structured::Expression{notation} if kit_math::expression::equivalent(&vals[0],&notation.text)));
+                if !accepted{return Err(DslError::Runtime("The proposed form differs in value or domain.".into()))}
+                vals[1].clone()
+            }
+            ".roots" if vals.len()==1 && matches!(vals[0],Value::Function(_)|Value::Fraction(_))=>crate::polynomial::solve(&vals[0])?,
+            ".dividedBy"|".standard"|".vertexForm"|
+            ".coef"|".multiplicity"|".turningPoints"|".minima"|".maxima"|".inflections"|
+            ".at"|".leading"|".constant"|".termCount"|".name"|".degree"|".quotient"|".remainder"|".roots"|".complexRoots"
+                if matches!(vals[0],Value::Poly(_)|Value::Multi(_)) =>crate::polynomial::method(name,&vals)?,
+            ".div" if matches!(&vals[0],Value::Model{name,..} if name=="factorial")=>crate::polynomial::factorial_ratio(&vals[0],&vals[1])?,
+            ".neg"=>eval_unary(UnaryOp::Neg,vals[0].clone())?,
+            ".mul"|".div"|".add"|".sub"|".pow" if vals.len()==2 &&
+                (vals[0].is_number()||matches!(vals[0],Value::Poly(_)|Value::Multi(_)|Value::Function(_)|Value::Fraction(_)|Value::Algebraic(_)))=>{
+                let op=match name{".mul"=>BinOp::Mul,".div"=>BinOp::Div,".add"=>BinOp::Add,".sub"=>BinOp::Sub,_=>BinOp::Pow};
+                if op==BinOp::Div && crate::analysis::symbolic(&vals[1]){
+                    crate::analysis::combine(op,vals[0].clone(),vals[1].clone())?
+                }else{eval_binary(op,vals[0].clone(),vals[1].clone())?}
+            },
+            ".at" if crate::analysis::symbolic(&vals[0])=>{
+                crate::analysis::variable(&vals[0])?;
+                crate::analysis::at(&vals[0],&vals[1])?
+            }
+            "integral"|".integral" if vals.len()==3=>crate::analysis::integral(&vals[0],&vals[1],&vals[2])?,
+            "Integral"|"Sigma"=>crate::notation::bounded_sum(name=="Sigma",&vals)?,
+            "sigma"=>crate::analysis::sigma(&vals[0],&vals[1],&vals[2],&vals[3])?,
+            "limit"=>crate::analysis::limit(&vals[0],&vals[1],vals.get(2))?,
+            "minimum"|"maximum"=>crate::analysis::extremum(name,&vals)?,
+            "zeros"|"zero"=>Value::Model{name:name.into(),args:vals},
             "F" => match vals.as_slice() {
                 [Value::Rational(r)] => Value::Rational(r.clone()),
                 [Value::Text(s)] => Value::Rational(Rational::parse(s)?),
+                [Value::Poly(p)] if p.degree().unwrap_or(0)==0=>Value::Rational(p.coeffs.first().cloned().unwrap_or_else(Rational::zero)),
                 [Value::Rational(n), Value::Rational(d)] => Value::Rational(n.checked_div(d)?),
                 _ => {
                     return Err(DslError::Runtime(
@@ -333,6 +609,8 @@ impl Evaluator {
                     ))
                 }
             },
+            "known" if vals.len()==2 && !matches!(&vals[1],Value::Text(s) if !s.trim().is_empty() && s.len()<=512)=>
+                return Err(DslError::Runtime("Use a short explanation for a known fact.".into())),
             "known" | "extra" => vals[0].clone(),
             "fits" => {
                 let Some(candidate) = &self.candidate else {
@@ -425,8 +703,13 @@ impl Evaluator {
                     unit: unit.clone(),
                 },
                 Value::Complex(c) => simplify_radical_value(c.modulus()?),
+                Value::Coordinates(c) if c.vector => c.apply("length",&[])?,
                 Value::Vector(v) => simplify_radical_value(v.magnitude()?),
-                v @ (Value::Radical(_) | Value::Pi(_)) => {
+                Value::Exact(z) if !z.is_real() => {
+                    let norm = z.mul(&z.conj())?.into_value();
+                    nth_root(&norm, 2)?
+                }
+                v @ (Value::Radical(_) | Value::Pi(_) | Value::Exact(_)) => {
                     if approx::compare(v, &Value::Rational(Rational::zero()))? == std::cmp::Ordering::Less {
                         eval_unary(UnaryOp::Neg, v.clone())?
                     } else {
@@ -457,18 +740,29 @@ impl Evaluator {
                         amount: approx::round_rational(amount, places)?,
                         unit: unit.clone(),
                     },
+                    Value::Model{name,args} if matches!(name.as_str(),"zeros"|"zero"|"zeros_at")=>crate::analysis::zeros(name,args,places)?,
+                    v if crate::numeric::is_estimate(v) || matches!(v,Value::Function(_))=>crate::numeric::round(v,places)?,
                     v => Value::Rational(approx::round_value(v, places)?),
                 }
             }
-            // The exact n-th root of a number that has one; sqrt gives roots that stay as roots.
-            "root" => {
-                let n = expect_nonneg_u64(&vals[1])?;
-                let r = expect_rational(&vals[0])?;
-                if n == 2 {
-                    simplify_radical_value(RadicalSum::sqrt_rational(&r)?)
-                } else {
-                    Value::Rational(exact_root(&r, n)?)
+            "root" if crate::analysis::expression(&vals[0])=>{
+                let n=vals.get(1).map(expect_nonneg_u64).transpose()?.unwrap_or(2);
+                match n{
+                    2=>crate::analysis::unary("sqrt",vals[0].clone())?,
+                    3..=60=>kit_math::equation::principal(vals[0].clone(),n as usize)?,
+                    _=>return Err(DslError::Runtime("Use a root index from 2 to 60.".into())),
                 }
+            },
+            "root" => nth_root(&vals[0], vals.get(1).map(expect_nonneg_u64).transpose()?.unwrap_or(2))?,
+            "ln" => Exact::from_value(&vals[0])?.ln()?.into_value(),
+            "exp" => Exact::from_value(&vals[0])?.exp()?.into_value(),
+            "log" => {
+                let arg = Exact::from_value(&vals[0])?.ln()?;
+                let base = Exact::from_value(&vals[1])?.ln()?;
+                if base.is_zero() {
+                    return Err(DslError::Runtime("a logarithm's base cannot be 1".into()));
+                }
+                arg.div(&base)?.into_value()
             }
             "sqrt" => match &vals[0] {
                 Value::Quantity { amount, unit } => {
@@ -480,11 +774,15 @@ impl Evaluator {
                     })?;
                     Value::Quantity { amount: root, unit: unit.sqrt()? }
                 }
-                v => simplify_radical_value(RadicalSum::sqrt_rational(&expect_rational(v)?)?),
+                v => nth_root(v, 2)?,
             },
             "gcd" => Value::Rational(expect_rational(&vals[0])?.gcd_int(&expect_rational(&vals[1])?)?),
             "lcm" => Value::Rational(expect_rational(&vals[0])?.lcm_int(&expect_rational(&vals[1])?)?),
-            "mod" => Value::Rational(expect_rational(&vals[0])?.mod_int(&expect_rational(&vals[1])?)?),
+            "mod" => {
+                let (a,b)=(expect_rational(&vals[0])?,expect_rational(&vals[1])?);
+                let count=Rational::new(a.checked_div(&b)?.floor(),1.into())?;
+                Value::Rational(a-b*count)
+            }
             "min" | "max" => {
                 let items: Vec<Value> = match vals.as_slice() {
                     [Value::List(items) | Value::Set(items) | Value::Tuple(items)] => items.clone(),
@@ -575,6 +873,8 @@ impl Evaluator {
                 }
                 Value::List(items)
             }
+            "SetOf"|".subsets"|".has"|".union"|".intersect"|".minus"=>crate::finite::apply(name,&vals)?,
+            ".list" if matches!(vals[0],Value::Set(_))=>crate::finite::apply(name,&vals)?,
             // A set holds each value once, however often it is written: set(1, 1, 2) is {1, 2}.
             "set" => {
                 let mut items: Vec<Value> = Vec::new();
@@ -593,42 +893,40 @@ impl Evaluator {
                 Value::Set(items)
             }
             // ---------- Complex numbers ----------
-            "Complex" => Value::Complex(Complex::new(
-                expect_rational(&vals[0])?,
-                expect_rational(&vals[1])?,
-            )),
-            "re" => match &vals[0] {
-                Value::Complex(c) => Value::Rational(c.re.clone()),
-                Value::Rational(r) => Value::Rational(r.clone()),
-                other => {
-                    return Err(DslError::Runtime(format!(
-                        "re() expects complex or rational, got {}",
-                        other.type_name()
-                    )))
-                }
+            "Complex.root" => principal_root(&vals[0])?,
+            "Complex.polar" => {
+                let radius=Exact::from_value(&vals[0])?;
+                let angle=angle_as_degrees(&vals[1])?;
+                let real=Exact::from_value(&trig::special_angle("cos",&angle)?)?;
+                let imag=Exact::from_value(&trig::special_angle("sin",&angle)?)?;
+                Exact::complex(&radius.mul(&real)?,&radius.mul(&imag)?)?.into_value()
             },
-            "im" => match &vals[0] {
-                Value::Complex(c) => Value::Rational(c.im.clone()),
-                Value::Rational(_) => Value::Rational(Rational::zero()),
-                other => {
-                    return Err(DslError::Runtime(format!(
-                        "im() expects complex or rational, got {}",
-                        other.type_name()
-                    )))
-                }
+            "Complex" => match (&vals[0], &vals[1]) {
+                (Value::Rational(a), Value::Rational(b)) => Value::Complex(Complex::new(a.clone(), b.clone())),
+                (a, b) => Exact::complex(&Exact::from_value(a)?, &Exact::from_value(b)?)?.into_value(),
+            },
+            "re" | "im" => match &vals[0] {
+                Value::Complex(c) => Value::Rational(if name == "re" { c.re.clone() } else { c.im.clone() }),
+                Value::Exact(x) => x.part(name == "im").into_value(),
+                v if v.is_real_number() => if name == "re" { v.clone() } else { Value::Rational(Rational::zero()) },
+                other => return Err(DslError::Runtime(format!("{name}() expects a number, got {}", other.type_name()))),
             },
             "conj" => match &vals[0] {
                 Value::Complex(c) => simplify_complex_value(c.conj()),
-                Value::Rational(r) => Value::Rational(r.clone()),
-                other => {
-                    return Err(DslError::Runtime(format!(
-                        "conj() expects complex or rational, got {}",
-                        other.type_name()
-                    )))
-                }
+                Value::Exact(x) => x.conj().into_value(),
+                v if v.is_real_number() => v.clone(),
+                other => return Err(DslError::Runtime(format!("conj() expects a number, got {}", other.type_name()))),
             },
             // ---------- Exact Pi & Special-Angle Trigonometry ----------
-            "deg" => simplify_pi_value(PiExpr::from_degrees(&expect_rational(&vals[0])?)?),
+            "deg"|"degrees" => simplify_pi_value(PiExpr::from_degrees(&expect_rational(&vals[0])?)?),
+            "inDegrees" if matches!(&vals[0],Value::Structured(_))=>{
+                let Value::Structured(item)=&vals[0] else{unreachable!()};
+                crate::structure::apply(item,".inDegrees",&[])?
+            }
+            "inDegrees" if vals[0].is_real_number()=>{
+                let numerator=eval_binary(BinOp::Mul,vals[0].clone(),crate::classroom::number(180))?;
+                eval_binary(BinOp::Div,numerator,Value::Pi(PiExpr::pi()))?
+            }
             "in_degrees" => match &vals[0] {
                 Value::Pi(p) => Value::Rational(p.to_degrees()?),
                 Value::Rational(r) if r.is_zero() => Value::Rational(Rational::zero()),
@@ -639,31 +937,29 @@ impl Evaluator {
                     )))
                 }
             },
-            "sin" => simplify_radical_value(exact_sin_deg(&angle_as_degrees(&vals[0])?)?),
-            "cos" => simplify_radical_value(exact_cos_deg(&angle_as_degrees(&vals[0])?)?),
-            "tan" => simplify_radical_value(exact_tan_deg(&angle_as_degrees(&vals[0])?)?),
-            "sec" => simplify_radical_value(exact_sec_deg(&angle_as_degrees(&vals[0])?)?),
-            "csc" => simplify_radical_value(exact_csc_deg(&angle_as_degrees(&vals[0])?)?),
-            "cot" => simplify_radical_value(exact_cot_deg(&angle_as_degrees(&vals[0])?)?),
-            "asin" => simplify_pi_value(exact_asin_rad(&as_radical(&vals[0])?)?),
-            "acos" => simplify_pi_value(exact_acos_rad(&as_radical(&vals[0])?)?),
-            "atan" => simplify_pi_value(exact_atan_rad(&as_radical(&vals[0])?)?),
+            "sin" | "cos" | "tan" | "sec" | "csc" | "cot" => {
+                let angle=angle_as_degrees(&vals[0])?;
+                match trig::special_angle(name,&angle){
+                    Ok(v)=>v,
+                    Err(_) if self.rounding && !angle.checked_div(&Rational::from_ratio(3,4)?)?.is_integer()=>crate::numeric::trig(name,&angle)?,
+                    Err(e)=>return Err(e.into()),
+                }
+            }
+            "asin" | "acos" | "atan" => simplify_pi_value(trig::inverse_angle(name, &vals[0])?),
             // ---------- Polynomials & Solvers & Intervals ----------
             "P" => {
                 // P(given.e): the expression a given holds, read as the problem prints it.
                 if let [Value::Text(text)] = vals.as_slice() {
-                    let letters: std::collections::BTreeSet<char> = text.chars().filter(|c| c.is_ascii_alphabetic()).collect();
-                    let var = match letters.len() {
-                        0 => 'x',
-                        1 => *letters.iter().next().unwrap(),
-                        _ => {
-                            return Err(DslError::Runtime(format!(
-                                "P reads an expression in one letter, and {text:?} has {}",
-                                letters.iter().collect::<String>()
-                            )))
-                        }
-                    };
-                    Value::Poly(kit_math::proof::parse_linear_poly(text, var)?)
+                    kit_math::expression::read_given(text)?
+                } else if vals.iter().any(crate::coefficients::exact) {
+                    if vals.len()>33{return Err(DslError::Runtime("Use at most 33 exact coefficients.".into()))}
+                    let mut p=kit_math::Terms::default();
+                    for value in &vals{
+                        let c=kit_math::Algebraic::from_value(value)?;
+                        if !value.is_real_number(){return Err(DslError::Runtime("Use real numeric coefficients.".into()))}
+                        p=p.mul(&kit_math::Terms::variable('x'))?.add(&c.top)?;
+                    }
+                    kit_math::Algebraic::polynomial(p).into_value()
                 } else {
                     // P(1, 5, 6) is x^2 + 5x + 6: the coefficients from the highest power down, as the page engine reads them.
                     let coeffs: Result<Vec<Rational>, _> = vals.iter().rev().map(expect_rational).collect();
@@ -689,7 +985,16 @@ impl Evaluator {
                 }
             },
             "poly_eval" => match &vals[0] {
-                Value::Poly(p) => Value::Rational(p.eval(&expect_rational(&vals[1])?)),
+                Value::Poly(p) if vals[1].as_rational().is_some() => Value::Rational(p.eval(&expect_rational(&vals[1])?)),
+                Value::Poly(p) => {
+                    let x = Exact::from_value(&vals[1])?;
+                    let mut result = Exact::rational(Rational::zero());
+                    for c in p.coeffs.iter().rev() {
+                        result = result.mul(&x)?.add(&Exact::rational(c.clone()))?;
+                        self.guard(result.clone().into_value())?;
+                    }
+                    result.into_value()
+                }
                 other => {
                     return Err(DslError::Runtime(format!(
                         "poly_eval expects polynomial, got {}",
@@ -716,15 +1021,19 @@ impl Evaluator {
                     )))
                 }
             },
-            "solve" => match &vals[0] {
-                Value::Poly(p) => Value::Set(solve_poly(p, false)?),
-                other => {
-                    return Err(DslError::Runtime(format!(
-                        "solve() expects polynomial, got {}",
-                        other.type_name()
-                    )))
-                }
+            "rational"=>{
+                let value=crate::analysis::combine(BinOp::Div,vals[0].clone(),vals[1].clone())?;
+                if !matches!(value,Value::Fraction(_)|Value::Algebraic(_)){crate::polynomial::quotient(&value)?;}
+                value
             },
+            ".vertex"=>match &vals[0]{
+                Value::Poly(p)=>crate::polynomial::vertex(p)?,
+                _=>return Err(DslError::Runtime("A vertex requires a quadratic.".into())),
+            },
+            "holes"=>crate::polynomial::holes(&vals[0],&vals[1])?,
+            "asymptotes"=>crate::polynomial::asymptotes(&vals[0])?,
+            "nthTerm"=>crate::polynomial::term(&vals)?,
+            "solve" => crate::polynomial::solutions(&vals)?,
             "solve_complex" => match &vals[0] {
                 Value::Poly(p) => Value::Set(solve_poly(p, true)?),
                 other => {
@@ -734,6 +1043,14 @@ impl Evaluator {
                     )))
                 }
             },
+            "solve_ineq" if matches!(vals[0], Value::Poly(_))=>{
+                let Value::Poly(p)=&vals[0] else{unreachable!()};
+                let rhs=match &vals[1]{
+                    Value::Poly(q)=>q.clone(),
+                    v=>Poly::constant(p.var,expect_rational(v)?)
+                };
+                Value::Region(kit_math::Region::solve(&p.sub(&rhs)?,crate::classroom::text(&vals[2])?)?)
+            }
             "solve_ineq" => {
                 let a = expect_rational(&vals[0])?;
                 let b = expect_rational(&vals[1])?;
@@ -743,6 +1060,15 @@ impl Evaluator {
                     ));
                 };
                 Value::Interval(solve_linear_inequality(&a, &b, op)?)
+            }
+            "Interval" if vals.len()<=3=>{
+                let marks=vals.get(2).map(crate::classroom::text).transpose()?.unwrap_or("()");
+                if !matches!(marks,"[]"|"()"|"[)"|"(]"){return Err(DslError::Runtime("Invalid interval brackets.".into()))}
+                if vals[..2].iter().any(|v|v.is_real_number()&&v.as_rational().is_none()){
+                    Value::Region(kit_math::Region::bounded(vals[0].clone(),vals[1].clone(),marks.starts_with('['),marks.ends_with(']'))?)
+                }else{
+                    Value::Interval(Interval::new(parse_endpoint(&vals[0],true)?,marks.starts_with('['),parse_endpoint(&vals[1],false)?,marks.ends_with(']'))?)
+                }
             }
             "Interval" => {
                 let lo = parse_endpoint(&vals[0], true)?;
@@ -756,6 +1082,7 @@ impl Evaluator {
                 Value::Interval(Interval::new(lo, lo_closed, hi, hi_closed)?)
             }
             "contains" => match &vals[0] {
+                Value::Region(r)=>Value::Bool(r.contains(&vals[1])?),
                 Value::Interval(iv) => Value::Bool(iv.contains(&expect_rational(&vals[1])?)),
                 other => {
                     return Err(DslError::Runtime(format!(
@@ -830,6 +1157,14 @@ impl Evaluator {
                 }
             },
             // ---------- Points, Vectors, & Coordinate Geometry ----------
+            "Point" | "Vector" if vals.len()>2 => Value::Coordinates(kit_math::Coordinates {
+                vector: name=="Vector", parts:vals.iter().map(expect_rational).collect::<Result<_,_>>()?,
+            }),
+            "dist" | "midpoint" | "dot" | "cross" if matches!(&vals[0], Value::Coordinates(_)) => {
+                let c=kit_math::Coordinates::from_value(&vals[0])?;
+                if c.vector != matches!(name,"dot"|"cross"){return Err(DslError::Runtime(format!("Wrong coordinate type for {name}.")))}
+                c.apply(if name=="dist" {"distance"} else {name}, &vals[1..])?
+            }
             "Point" => Value::Point(Point::new(
                 expect_rational(&vals[0])?,
                 expect_rational(&vals[1])?,
@@ -866,11 +1201,11 @@ impl Evaluator {
                 (Value::Vector(a), Value::Vector(b)) => Value::Rational(a.cross(b)),
                 _ => return Err(DslError::Runtime("cross() expects two Vectors".into())),
             },
-            "polygon_area" => {
-                let Value::List(pts) = &vals[0] else {
-                    return Err(DslError::Runtime(
-                        "polygon_area() expects list of Points".into(),
-                    ));
+            "polygon_area" | "area" => {
+                let pts=match vals.as_slice(){
+                    [Value::List(points)]=>points.as_slice(),
+                    points if name=="area"=>points,
+                    _=>return Err(DslError::Runtime("polygon_area() expects list of Points".into())),
                 };
                 let parsed: Result<Vec<Point>, _> = pts
                     .iter()
@@ -885,6 +1220,7 @@ impl Evaluator {
                 Value::Rational(polygon_area(&parsed?)?)
             }
             // ---------- Combinatorics, Number Theory & Statistics ----------
+            "factorial"|"choose"|"arrange" if matches!(vals[0],Value::Poly(_)|Value::Multi(_))=>crate::polynomial::counting(name,&vals)?,
             "factorial" => Value::Rational(factorial(expect_nonneg_u64(&vals[0])?)?),
             "choose" => Value::Rational(choose(
                 expect_nonneg_u64(&vals[0])?,
@@ -938,7 +1274,7 @@ impl Evaluator {
                 let (m, b) = linear_regression(&xs, &ys)?;
                 Value::Tuple(vec![Value::Rational(m), Value::Rational(b)])
             }
-            other => return Err(DslError::Runtime(format!("unknown function '{other}'"))),
+            other => crate::classroom::apply(other, vals)?,
         };
         Ok(EnvVal::Val(self.guard(result)?))
     }
@@ -959,11 +1295,23 @@ fn simplify_complex_value(c: Complex) -> Value {
     }
 }
 
-fn simplify_pi_value(p: PiExpr) -> Value {
+pub(crate) fn simplify_pi_value(p: PiExpr) -> Value {
     match p.as_rational() {
         Some(q) => Value::Rational(q),
         None => Value::Pi(p),
     }
+}
+
+// The principal square root has nonnegative real part. On the negative
+// real axis use the positive imaginary branch, including at the origin.
+fn principal_root(v:&Value)->Result<Value,DslError>{
+    let z=Exact::from_value(v)?;
+    let (a,b)=(z.part(false),z.part(true));
+    let size=z.mul(&z.conj())?.root(2)?;
+    let two=Exact::rational(Rational::from_i64(2));
+    let real=size.add(&a)?.div(&two)?.root(2)?;
+    let imag=size.add(&a.neg())?.div(&two)?.root(2)?;
+    Ok(Exact::complex(&real,&if b.sign()?.is_lt(){imag.neg()}else{imag})?.into_value())
 }
 
 fn angle_as_degrees(v: &Value) -> Result<Rational, DslError> {
@@ -972,17 +1320,6 @@ fn angle_as_degrees(v: &Value) -> Result<Rational, DslError> {
         Value::Pi(rad) => Ok(rad.to_degrees()?),
         other => Err(DslError::Runtime(format!(
             "trig angle must be degrees (rational) or exact π radians, got {}",
-            other.type_name()
-        ))),
-    }
-}
-
-fn as_radical(v: &Value) -> Result<RadicalSum, DslError> {
-    match v {
-        Value::Rational(r) => Ok(RadicalSum::from_rational(r.clone())),
-        Value::Radical(rad) => Ok(rad.clone()),
-        other => Err(DslError::Runtime(format!(
-            "expected rational or radical, got {}",
             other.type_name()
         ))),
     }
@@ -1014,6 +1351,19 @@ fn parse_show_as(s: &str) -> Result<ShowAs, DslError> {
         "scientific" => Ok(ShowAs::Scientific),
         "repeating" => Ok(ShowAs::Repeating),
         other => Err(DslError::Runtime(format!("unknown format {other:?}"))),
+    }
+}
+
+// Only the built-ins that consume diagram records can see a table here.
+// Preserve labels such as "01" verbatim. Numerical entries are read by the receiver.
+fn diagram_value(j:&JsonValue,depth:usize)->Result<Value,DslError>{
+    if depth>36{return Err(DslError::Runtime("Too many nested diagram entries.".into()))}
+    match j{
+        JsonValue::Object(map)=>Ok(Value::Record(map.iter().map(|(k,v)|
+            Ok((k.clone(),diagram_value(v,depth+1)?))).collect::<Result<_,DslError>>()?)),
+        JsonValue::Array(vs)=>Ok(Value::List(vs.iter().map(|v|diagram_value(v,depth+1)).collect::<Result<_,_>>()?)),
+        JsonValue::String(s)=>Ok(Value::Text(s.clone())),
+        _=>json_to_value(j)
     }
 }
 
@@ -1070,7 +1420,7 @@ fn expect_i64(v: &Value) -> Result<i64, DslError> {
         .map_err(|_| DslError::Runtime(format!("integer {r} out of i64 range")))
 }
 
-fn expect_nonneg_u64(v: &Value) -> Result<u64, DslError> {
+pub(crate) fn expect_nonneg_u64(v: &Value) -> Result<u64, DslError> {
     let r = expect_rational(v)?;
     if !r.is_integer() || r.is_negative() {
         return Err(DslError::Runtime(format!("expected a whole number 0 or more, got {r}")));
@@ -1079,13 +1429,13 @@ fn expect_nonneg_u64(v: &Value) -> Result<u64, DslError> {
         .map_err(|_| DslError::Runtime(format!("{r} is past the largest whole number this works with, 2^64 - 1")))
 }
 
-fn expect_nonneg_usize(v: &Value) -> Result<usize, DslError> {
+pub(crate) fn expect_nonneg_usize(v: &Value) -> Result<usize, DslError> {
     let n = expect_i64(v)?;
     usize::try_from(n).map_err(|_| DslError::Runtime(format!("expected non-negative index, got {n}")))
 }
 
 #[inline(never)]
-fn eval_unary(op: UnaryOp, v: Value) -> Result<Value, DslError> {
+pub(crate) fn eval_unary(op: UnaryOp, v: Value) -> Result<Value, DslError> {
     match (op, v) {
         (UnaryOp::Neg, Value::Rational(r)) => Ok(Value::Rational(-r)),
         (UnaryOp::Neg, Value::Quantity { amount, unit }) => Ok(Value::Quantity {
@@ -1094,9 +1444,16 @@ fn eval_unary(op: UnaryOp, v: Value) -> Result<Value, DslError> {
         }),
         (UnaryOp::Neg, Value::Radical(r)) => Ok(Value::Radical(r.neg())),
         (UnaryOp::Neg, Value::Complex(c)) => Ok(simplify_complex_value(c.neg())),
+        (UnaryOp::Neg, Value::Exact(x)) => Ok(x.neg().into_value()),
         (UnaryOp::Neg, Value::Pi(p)) => Ok(simplify_pi_value(p.neg())),
+        (UnaryOp::Neg, v) if crate::numeric::is_estimate(&v)=>Ok(crate::numeric::negate(&v)?),
+        (UnaryOp::Neg, v @ Value::Function(_))=>crate::analysis::unary("neg",v),
+        (UnaryOp::Neg, Value::Algebraic(f))=>Ok(f.neg().into_value()),
+        (UnaryOp::Neg, Value::Fraction(f))=>Ok(f.neg().into_value()?),
+        (UnaryOp::Neg, Value::Multi(p))=>Ok(Value::Multi(p.neg())),
         (UnaryOp::Neg, Value::Poly(p)) => Ok(Value::Poly(p.neg())),
         (UnaryOp::Neg, Value::Matrix(m)) => Ok(Value::Matrix(m.scale(&-Rational::one()))),
+        (UnaryOp::Neg, Value::Coordinates(c)) => Ok(Value::Coordinates(c.scale(&-Rational::one()))),
         (UnaryOp::Neg, Value::Vector(v)) => Ok(Value::Vector(v.scale(&-Rational::one()))),
         (UnaryOp::Not, Value::Bool(b)) => Ok(Value::Bool(!b)),
         (op, other) => Err(DslError::Runtime(format!(
@@ -1107,8 +1464,43 @@ fn eval_unary(op: UnaryOp, v: Value) -> Result<Value, DslError> {
 }
 
 #[inline(never)]
-fn eval_binary(op: BinOp, left: Value, right: Value) -> Result<Value, DslError> {
+pub(crate) fn eval_binary(op: BinOp, left: Value, right: Value) -> Result<Value, DslError> {
     use BinOp::*;
+    if op==Div && matches!(&left,Value::Model{name,..} if name=="factorial"){
+        return crate::polynomial::factorial_ratio(&left,&right)
+    }
+    if crate::numeric::is_estimate(&left) || crate::numeric::is_estimate(&right){
+        return Ok(crate::numeric::binary(op,&left,&right)?)
+    }
+    if op==Pow && crate::analysis::expression(&left) &&
+        matches!(&right,Value::Rational(q) if !q.is_integer()){
+        let Value::Rational(q)=&right else{unreachable!()};
+        if q.denom()>&60.into() || q.abs().numer()>&32.into(){
+            return Err(DslError::Runtime("A symbolic fractional power needs a small numerator and denominator.".into()))
+        }
+        return crate::analysis::node("^",vec![left,right])
+    }
+    if crate::coefficients::mixed(&left,&right){return crate::coefficients::binary(op,&left,&right)}
+    if crate::fractions::mixed(op,&left,&right){return crate::fractions::binary(op,&left,&right)}
+    if matches!(left,Value::Function(_)) || matches!(right,Value::Function(_)) || (matches!(op,Pow) && matches!(right,Value::Poly(_))){
+        return crate::analysis::combine(op,left,right)
+    }
+    if matches!(left,Value::Multi(_)) || matches!(right,Value::Multi(_)) ||
+        matches!((&left,&right),(Value::Poly(a),Value::Poly(b)) if a.var!=b.var) {
+        use kit_math::Sparse;
+        let a=Sparse::from_value(&left)?;
+        let b=Sparse::from_value(&right)?;
+        let p=match op{
+            Add=>a.add(&b)?,
+            Sub=>a.add(&b.neg())?,
+            Mul=>a.mul(&b)?,
+            Div if b.degree()==0=>a.scale(&Rational::one().checked_div(&b.coefficient(""))?)?,
+            Pow=>a.pow(u32::try_from(expect_nonneg_u64(&right)?).map_err(|_|DslError::Runtime("Exponent too large.".into()))?)?,
+            Eq|Ne=>return Ok(Value::Bool((a==b)==matches!(op,Eq))),
+            _=>return Err(DslError::Runtime("Unsupported operation on a multivariable polynomial.".into())),
+        };
+        return Ok(p.into_value('x'))
+    }
     match op {
         And => match (left, right) {
             (Value::Bool(a), Value::Bool(b)) => Ok(Value::Bool(a && b)),
@@ -1188,7 +1580,12 @@ fn eval_binary(op: BinOp, left: Value, right: Value) -> Result<Value, DslError> 
                 Ok(Value::Poly(Poly::constant(b.var, a).add(&b)?))
             }
             (Value::Matrix(a), Value::Matrix(b)) => Ok(Value::Matrix(a.add(&b)?)),
+            (Value::Coordinates(a), Value::Coordinates(b)) if a.vector == b.vector =>
+                Ok(a.apply("add",&[Value::Coordinates(b)])?),
             (Value::Vector(a), Value::Vector(b)) => Ok(Value::Vector(a.add(&b))),
+            (a, b) if a.is_number() && b.is_number() => {
+                Ok(Exact::from_value(&a)?.add(&Exact::from_value(&b)?)?.into_value())
+            }
             (a, b) => Err(DslError::Runtime(format!(
                 "cannot add {} and {}",
                 a.type_name(),
@@ -1221,7 +1618,15 @@ fn eval_binary(op: BinOp, left: Value, right: Value) -> Result<Value, DslError> 
                 amount: a * b,
                 unit,
             }),
-            (Value::Radical(a), Value::Radical(b)) => Ok(simplify_radical_value(a.mul(&b)?)),
+            (Value::Radical(a), Value::Radical(b)) => match a.mul(&b) {
+                Ok(x) => Ok(simplify_radical_value(x)),
+                Err(MathError::Overflow(_)) => {
+                    let x = Exact::from_value(&Value::Radical(a))?;
+                    let y = Exact::from_value(&Value::Radical(b))?;
+                    Ok(x.mul(&y)?.into_value())
+                }
+                Err(other) => Err(other.into()),
+            },
             (Value::Radical(a), Value::Rational(b)) | (Value::Rational(b), Value::Radical(a)) => {
                 Ok(simplify_radical_value(a.mul(&RadicalSum::from_rational(b))?))
             }
@@ -1240,8 +1645,13 @@ fn eval_binary(op: BinOp, left: Value, right: Value) -> Result<Value, DslError> 
             (Value::Matrix(a), Value::Rational(b)) | (Value::Rational(b), Value::Matrix(a)) => {
                 Ok(Value::Matrix(a.scale(&b)))
             }
+            (Value::Coordinates(c), Value::Rational(b)) | (Value::Rational(b), Value::Coordinates(c)) =>
+                Ok(Value::Coordinates(c.scale(&b))),
             (Value::Vector(a), Value::Rational(b)) | (Value::Rational(b), Value::Vector(a)) => {
                 Ok(Value::Vector(a.scale(&b)))
+            }
+            (a, b) if a.is_number() && b.is_number() => {
+                Ok(Exact::from_value(&a)?.mul(&Exact::from_value(&b)?)?.into_value())
             }
             (a, b) => Err(DslError::Runtime(format!(
                 "cannot multiply {} and {}",
@@ -1251,6 +1661,7 @@ fn eval_binary(op: BinOp, left: Value, right: Value) -> Result<Value, DslError> 
         },
         Div => match (left, right) {
             (Value::Rational(a), Value::Rational(b)) => Ok(Value::Rational(a.checked_div(&b)?)),
+            (Value::Poly(a), Value::Rational(b)) => Ok(Value::Poly(a.scale(&Rational::one().checked_div(&b)?))),
             (
                 Value::Quantity {
                     amount: a,
@@ -1278,11 +1689,13 @@ fn eval_binary(op: BinOp, left: Value, right: Value) -> Result<Value, DslError> 
                 amount: a.checked_div(&b)?,
                 unit: Unit::scalar().combine(&unit, -1).0,
             }),
-            (Value::Radical(a), Value::Radical(b)) => Ok(simplify_radical_value(a.div(&b)?)),
+            (v @ (Value::Vector(_) | Value::Coordinates(_)), Value::Rational(b)) =>
+                Ok(kit_math::Coordinates::from_value(&v)?.scale(&Rational::one().checked_div(&b)?).into_value()),
+            (Value::Radical(a), Value::Radical(b)) if b.terms.len() <= 2 => Ok(simplify_radical_value(a.div(&b)?)),
             (Value::Radical(a), Value::Rational(b)) => {
                 Ok(simplify_radical_value(a.div(&RadicalSum::from_rational(b))?))
             }
-            (Value::Rational(a), Value::Radical(b)) => {
+            (Value::Rational(a), Value::Radical(b)) if b.terms.len() <= 2 => {
                 Ok(simplify_radical_value(RadicalSum::from_rational(a).div(&b)?))
             }
             (Value::Complex(a), Value::Complex(b)) => Ok(simplify_complex_value(a.div(&b)?)),
@@ -1293,7 +1706,10 @@ fn eval_binary(op: BinOp, left: Value, right: Value) -> Result<Value, DslError> 
                 Ok(simplify_complex_value(Complex::from_real(a).div(&b)?))
             }
             (Value::Pi(a), Value::Rational(b)) => Ok(simplify_pi_value(a.div_rational(&b)?)),
-            (Value::Pi(a), Value::Pi(b)) => Ok(simplify_pi_value(a.div_pi_expr(&b)?)),
+            (Value::Pi(a), Value::Pi(b)) if a.rational.is_zero() && b.rational.is_zero() => {
+                Ok(simplify_pi_value(a.div_pi_expr(&b)?))
+            }
+            (Value::Rational(q),Value::Poly(p)) => crate::analysis::combine(Div,Value::Rational(q),Value::Poly(p)),
             (Value::Poly(a), Value::Poly(b)) => {
                 let (q, rem) = a.div_rem(&b)?;
                 if !rem.is_zero() {
@@ -1303,6 +1719,9 @@ fn eval_binary(op: BinOp, left: Value, right: Value) -> Result<Value, DslError> 
                 }
                 Ok(Value::Poly(q))
             }
+            (a, b) if a.is_number() && b.is_number() => {
+                Ok(Exact::from_value(&a)?.div(&Exact::from_value(&b)?)?.into_value())
+            }
             (a, b) => Err(DslError::Runtime(format!(
                 "cannot divide {} by {}",
                 a.type_name(),
@@ -1310,12 +1729,38 @@ fn eval_binary(op: BinOp, left: Value, right: Value) -> Result<Value, DslError> 
             ))),
         },
         Pow => {
+            if let (Value::Exact(base), Value::Exact(power)) = (&left, &right) {
+                if *base == Exact::e() {
+                    return Ok(power.exp()?.into_value());
+                }
+            }
             let exp_r = expect_rational(&right)?;
             if !exp_r.is_integer() {
                 return fractional_power(left, &exp_r);
             }
             let exp = i32::try_from(expect_i64(&right)?)
                 .map_err(|_| DslError::Runtime("exponent out of range".into()))?;
+            // Match the page's arithmetic rule here. Combinatorics still
+            // uses the empty product when computing a binomial probability.
+            if exp == 0 && left.is_number() {
+                if values_equal(&left, &Value::Rational(Rational::zero()))? {
+                    return Err(MathError::DomainError(ZERO_TO_ZERO.into()).into());
+                }
+                return Ok(Value::Rational(Rational::one()));
+            }
+            // Prove a short period before reducing a large exponent. This
+            // keeps i^2026 exact without relaxing bounds on growing powers.
+            if exp.unsigned_abs()>256 && matches!(left,Value::Complex(_)|Value::Exact(_)) && !left.is_real_number() && left.size_bits()<1024 {
+                let base=Exact::from_value(&left)?;
+                let one=Exact::rational(Rational::one());
+                if base.mul(&base.conj())?.add(&one.neg())?.is_zero(){
+                    for period in [4,6,8,10,12,16,24,36,48,60] {
+                        if base.pow(period)?.add(&one.neg())?.is_zero(){
+                            return Ok(base.pow(exp.rem_euclid(period))?.into_value())
+                        }
+                    }
+                }
+            }
             // A power whose result could pass the size every value keeps to is refused before it is worked out. A
             // number's power is bounded closely by `pow_i32`; for the rest this bound is generous, since the size of a
             // root, a complex number or a polynomial raised to a power is harder to know before it is worked out.
@@ -1342,7 +1787,7 @@ fn eval_binary(op: BinOp, left: Value, right: Value) -> Result<Value, DslError> 
                         return Err(DslError::Math(kit_math::MathError::DivisionByZero));
                     }
                     let odd = exp % 2 != 0;
-                    Ok(Value::Rational(if a.is_negative() && !odd { -a } else if a.is_zero() && exp == 0 { Rational::one() } else { a }))
+                    Ok(Value::Rational(if a.is_negative() && !odd { -a } else { a }))
                 }
                 Value::Rational(a) => Ok(Value::Rational(a.pow_i32(exp)?)),
                 Value::Quantity { amount, unit } => {
@@ -1357,7 +1802,11 @@ fn eval_binary(op: BinOp, left: Value, right: Value) -> Result<Value, DslError> 
                         })
                     }
                 }
+                v @ (Value::Pi(_) | Value::Exact(_)) => Ok(Exact::from_value(&v)?.pow(exp)?.into_value()),
                 Value::Complex(c) => Ok(simplify_complex_value(c.pow_i32(exp)?)),
+                Value::Radical(rad) if exp < 0 && rad.terms.len() > 2 => {
+                    Ok(Exact::from_value(&Value::Radical(rad))?.pow(exp)?.into_value())
+                }
                 Value::Radical(rad) => {
                     let base = if exp < 0 {
                         RadicalSum::from_rational(Rational::one()).div(&rad)?
@@ -1380,10 +1829,11 @@ fn eval_binary(op: BinOp, left: Value, right: Value) -> Result<Value, DslError> 
                 }
                 Value::Poly(p) => {
                     if exp < 0 {
-                        return Err(DslError::Runtime(
-                            "negative exponent on polynomial is not a polynomial".into(),
-                        ));
+                        let exponent=exp.checked_abs().ok_or_else(||DslError::Runtime("Exponent too large.".into()))?;
+                        let denominator=eval_binary(Pow,Value::Poly(p),crate::classroom::number(exponent.into()))?;
+                        return crate::analysis::combine(Div,crate::classroom::number(1),denominator);
                     }
+                    if exp==0 && p.is_zero(){return Err(MathError::DomainError(ZERO_TO_ZERO.into()).into())}
                     let mut acc = Poly::constant(p.var, Rational::one());
                     let mut sq = p;
                     let mut e = exp.unsigned_abs();
@@ -1407,62 +1857,33 @@ fn eval_binary(op: BinOp, left: Value, right: Value) -> Result<Value, DslError> 
     }
 }
 
-/// 4^(1/2) is 2, 8^(2/3) is 4, 2^(1/2) is √2: a power whose exponent is a fraction, where it comes out exact or as a
-/// square root.
+fn nth_root(v: &Value, n: u64) -> Result<Value, DslError> {
+    if !(1..=64).contains(&n) {
+        return Err(DslError::Runtime("root takes n from 1 to 64".into()));
+    }
+    Ok(match v {
+        Value::Rational(q) => Exact::nth_root(q, n)?,
+        _ => Exact::from_value(v)?.root(n as u32)?.into_value(),
+    })
+}
+
+// Root first, so the intermediate integer can never be a huge power of the radicand.
 fn fractional_power(base: Value, exp: &Rational) -> Result<Value, DslError> {
-    let Value::Rational(b) = base else {
-        return Err(DslError::Runtime(format!(
-            "a power with a fraction for its exponent takes a number, not {}",
-            base.type_name()
-        )));
-    };
     let q = u64::try_from(exp.denom().clone())
         .ok()
-        .filter(|q| *q <= 12)
-        .ok_or_else(|| DslError::Runtime("a fractional exponent's bottom must be 12 or less".into()))?;
-    let p = i32::try_from(exp.numer().clone())
+        .filter(|q| *q <= 64)
+        .ok_or_else(|| DslError::Runtime("a fractional exponent's bottom must be 64 or less".into()))?;
+    let p = i64::try_from(exp.numer().clone())
         .ok()
         .filter(|p| p.unsigned_abs() <= 10_000)
         .ok_or_else(|| DslError::Runtime("exponent out of range".into()))?;
-    if b.is_negative() && q % 2 == 0 {
-        return Err(DslError::Runtime(format!("{b} to the power {exp} is not a real number")));
+    if let Value::Rational(b) = &base {
+        let whole = p.div_euclid(q as i64);
+        let rest = p.rem_euclid(q as i64);
+        let small = eval_binary(BinOp::Pow, nth_root(&base, q)?, Value::Rational(Rational::from_i64(rest)))?;
+        return eval_binary(BinOp::Mul, Value::Rational(b.pow_i32(whole as i32)?), small);
     }
-    if let Ok(root) = exact_root(&b, q) {
-        return Ok(Value::Rational(root.pow_i32(p)?));
-    }
-    if q == 2 {
-        let raised = b.pow_i32(p.abs())?;
-        let rad = RadicalSum::sqrt_rational(&raised)?;
-        let rad = if p < 0 {
-            RadicalSum::from_rational(Rational::one()).div(&rad)?
-        } else {
-            rad
-        };
-        return Ok(simplify_radical_value(rad));
-    }
-    Err(DslError::Runtime(format!(
-        "{b} to the power {exp} is not exact, and only square roots are kept as roots"
-    )))
-}
-
-/// The n-th root of a rational whose top and bottom are both n-th powers.
-fn exact_root(r: &Rational, n: u64) -> Result<Rational, DslError> {
-    use num_traits::Signed;
-    if n == 0 || n > 64 {
-        return Err(DslError::Runtime("root takes n from 1 to 64".into()));
-    }
-    let n32 = n as u32;
-    let neg = r.is_negative();
-    if neg && n % 2 == 0 {
-        return Err(DslError::Runtime(format!("{r} has no real root of order {n}")));
-    }
-    let top = r.numer().abs();
-    let (t, d) = (top.nth_root(n32), r.denom().nth_root(n32));
-    if t.pow(n32) != top || d.pow(n32) != *r.denom() {
-        return Err(DslError::Runtime(format!("{r} has no exact root of order {n}")));
-    }
-    let out = Rational::new(t, d)?;
-    Ok(if neg { -out } else { out })
+    eval_binary(BinOp::Pow, nth_root(&base, q)?, Value::Rational(Rational::from_i64(p)))
 }
 
 /// The order of two values: numbers of any exact kind, or quantities in units of one kind.
@@ -1483,16 +1904,27 @@ fn order_of(a: &Value, b: &Value) -> Result<std::cmp::Ordering, DslError> {
 /// 2√2. Values that cannot be the same kind of thing are refused, not called different.
 pub fn values_equal(a: &Value, b: &Value) -> Result<bool, DslError> {
     use Value::*;
-    let real = |v: &Value| matches!(v, Rational(_) | Radical(_) | Pi(_));
-    let numeric = |v: &Value| real(v) || matches!(v, Complex(_));
     Ok(match (a, b) {
-        _ if real(a) && real(b) => approx::compare(a, b)? == std::cmp::Ordering::Equal,
-        _ if numeric(a) && numeric(b) => {
-            match eval_binary(BinOp::Add, a.clone(), eval_unary(UnaryOp::Neg, b.clone())?)? {
-                Rational(r) => r.is_zero(),
-                Complex(c) => c.is_zero(),
-                _ => false,
+        (Function(_),_)|(_,Function(_))=>crate::formulas::equal(a,b)?,
+        (Algebraic(_),_)|(_,Algebraic(_))=>{
+            let (x,y)=(kit_math::Algebraic::from_value(a)?,kit_math::Algebraic::from_value(b)?);
+            x.same_value(&y)? && x.same_domain(&y)
+        }
+        (Fraction(_),_)|(_,Fraction(_))=>kit_math::Fraction::from_value(a)?.equivalent(&kit_math::Fraction::from_value(b)?),
+        _ if a.is_real_number() && b.is_real_number() => approx::compare(a, b)? == std::cmp::Ordering::Equal,
+        _ if a.is_number() && b.is_number() => {
+            let left = kit_math::Exact::from_value(a)?;
+            let right = kit_math::Exact::from_value(b)?;
+            let mut same = true;
+            for imag in [false, true] {
+                let x = left.part(imag).into_value();
+                let y = right.part(imag).into_value();
+                if !approx::compare(&x, &y)?.is_eq() {
+                    same = false;
+                    break;
+                }
             }
+            same
         }
         (Quantity { .. }, _) | (_, Quantity { .. }) => order_of(a, b)? == std::cmp::Ordering::Equal,
         (Set(xs), Set(ys)) => {
@@ -1526,7 +1958,8 @@ pub fn values_equal(a: &Value, b: &Value) -> Result<bool, DslError> {
         }
         (Text(x), Text(y)) => x == y,
         (Bool(x), Bool(y)) => x == y,
-        (Poly(x), Poly(y)) => x == y,
+        (Poly(_) | Multi(_),Poly(_) | Multi(_) | Rational(_)) | (Rational(_),Poly(_) | Multi(_)) =>
+            kit_math::Sparse::from_value(a)? == kit_math::Sparse::from_value(b)?,
         (Matrix(x), Matrix(y)) => x == y,
         (Interval(x), Interval(y)) => x == y,
         (Point(x), Point(y)) => x == y,

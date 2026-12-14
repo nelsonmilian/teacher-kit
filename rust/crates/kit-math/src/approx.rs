@@ -11,13 +11,13 @@ use crate::{MathError, PiExpr, RadicalSum, Rational, Value};
 const PI_PLACES: &str = "141592653589793238462643383279502884197169399375105820974944592307816406286208998628034825342117067982148086513282306647093844609550582231725359408128481117450284102701938521105559644622948954930381964428810975";
 
 /// The places tried, one after another: questions about school numbers settle in the first.
-const PLACES: [u32; 5] = [12, 30, 60, 120, 200];
+pub(crate) const PLACES: [u32; 5] = [12, 30, 60, 120, 200];
 
 fn ten_pow(k: u32) -> BigInt {
     BigInt::from(10u8).pow(k)
 }
 
-fn pi_bounds(k: u32) -> (Rational, Rational) {
+pub(crate) fn pi_bounds(k: u32) -> (Rational, Rational) {
     let digits = format!("3{}", &PI_PLACES[..k as usize]);
     let n: BigInt = digits.parse().expect("digits of pi");
     let d = ten_pow(k);
@@ -61,13 +61,14 @@ fn pi_expr_bounds(p: &PiExpr, k: u32) -> (Rational, Rational) {
     (p.rational.clone() + x, p.rational.clone() + y)
 }
 
-/// Two rationals the value lies between, `k` places apart or closer. None for a value that is not a real number
-/// this module can bound.
+/// Enclose a real value using `k` places of working precision. A small
+/// denominator may require a second attempt with more places.
 pub fn bounds(v: &Value, k: u32) -> Option<(Rational, Rational)> {
     match v {
         Value::Rational(r) => Some((r.clone(), r.clone())),
         Value::Radical(r) => Some(radical_bounds(r, k)),
         Value::Pi(p) => Some(pi_expr_bounds(p, k)),
+        Value::Exact(x) => x.bounds(k),
         _ => None,
     }
 }
@@ -76,13 +77,19 @@ fn undecided(what: &str) -> MathError {
     MathError::DomainError(format!("could not decide {what} from 200 places of each number"))
 }
 
-/// Whether a is less than, equal to or greater than b, for any two of a rational, a sum of square roots and an
-/// expression in π. Equal is decided exactly: two values of one kind are compared by their difference, and values of
-/// two kinds are never equal unless both are rational.
+/// Order two real numbers. An equality requires an exact proof. Overlapping
+/// bounds at the precision limit leave the comparison undecided.
 pub fn compare(a: &Value, b: &Value) -> Result<std::cmp::Ordering, MathError> {
     use std::cmp::Ordering;
     if let (Value::Rational(x), Value::Rational(y)) = (a, b) {
         return Ok(x.cmp(y));
+    }
+    if matches!(a, Value::Exact(_)) || matches!(b, Value::Exact(_)) {
+        if !a.is_real_number() || !b.is_real_number() {
+            return Err(MathError::TypeError("only real numbers can be ordered".into()));
+        }
+        let d = crate::Exact::from_value(a)?.add(&crate::Exact::from_value(b)?.neg())?;
+        return d.sign();
     }
     let diff = match (a, b) {
         (Value::Radical(x), Value::Radical(y)) => Some(Value::Radical(x.sub(y))),
@@ -150,9 +157,12 @@ pub fn settle(v: &Value, what: &str, f: impl Fn(&Rational) -> Result<Rational, M
         return f(r);
     }
     for k in PLACES {
-        let (lo, hi) = bounds(v, k).ok_or_else(|| {
-            MathError::TypeError(format!("cannot take {what} of {}", v.type_name()))
-        })?;
+        let Some((lo, hi)) = bounds(v, k) else {
+            if v.is_real_number() {
+                continue;
+            }
+            return Err(MathError::TypeError(format!("cannot take {what} of {}", v.type_name())));
+        };
         let (a, b) = (f(&lo)?, f(&hi)?);
         if a == b {
             return Ok(a);

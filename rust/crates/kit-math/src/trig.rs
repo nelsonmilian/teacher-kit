@@ -5,7 +5,7 @@ use num_integer::Integer;
 use num_traits::ToPrimitive;
 use serde::{Deserialize, Serialize};
 
-use crate::{MathError, RadicalSum, Rational};
+use crate::{Exact, MathError, RadicalSum, Rational, Value};
 
 /// Exact linear combination `rational + pi_coeff * π` over Q.
 /// Handles circle circumference/area, sphere/cylinder/cone volume, arc lengths, and exact radians.
@@ -185,25 +185,24 @@ fn angle_mod_360_step15(deg: &Rational) -> Result<u32, MathError> {
 }
 
 fn sin_q1(deg: u32) -> Result<RadicalSum, MathError> {
-    let r2 = RadicalSum::sqrt_rational(&Rational::from_i64(2))?;
-    let r3 = RadicalSum::sqrt_rational(&Rational::from_i64(3))?;
-    let r6 = RadicalSum::sqrt_rational(&Rational::from_i64(6))?;
-    let quarter = RadicalSum::from_rational(Rational::from_ratio(1, 4)?);
-    let half = RadicalSum::from_rational(Rational::from_ratio(1, 2)?);
+    // All radicands in this table are already square-free.
     Ok(match deg {
         0 => RadicalSum::zero(),
-        15 => r6.sub(&r2).mul(&quarter)?,
-        30 => half,
-        45 => r2.mul(&half)?,
-        60 => r3.mul(&half)?,
-        75 => r6.add(&r2).mul(&quarter)?,
+        15 | 75 => RadicalSum {
+            terms: [
+                (6, Rational::from_ratio(1, 4)?),
+                (2, Rational::from_ratio(if deg == 15 { -1 } else { 1 }, 4)?),
+            ].into(),
+        },
+        30 => RadicalSum::from_rational(Rational::from_ratio(1, 2)?),
+        45 => RadicalSum { terms: [(2, Rational::from_ratio(1, 2)?)].into() },
+        60 => RadicalSum { terms: [(3, Rational::from_ratio(1, 2)?)].into() },
         90 => RadicalSum::from_rational(Rational::one()),
         _ => unreachable!(),
     })
 }
 
-pub fn exact_sin_deg(deg: &Rational) -> Result<RadicalSum, MathError> {
-    let d = angle_mod_360_step15(deg)?;
+fn sine_step15(d: u32) -> Result<RadicalSum, MathError> {
     match d {
         0..=90 => sin_q1(d),
         91..=180 => sin_q1(180 - d),
@@ -212,44 +211,47 @@ pub fn exact_sin_deg(deg: &Rational) -> Result<RadicalSum, MathError> {
     }
 }
 
+// Normalize an angle only once, including for ratios and reciprocals.
+fn common_angle(name: &str, d: u32, original: &Rational) -> Result<RadicalSum, MathError> {
+    let sin = || sine_step15(d);
+    let cos = || sine_step15((d + 90) % 360);
+    let (top, bottom) = match name {
+        "sin" => return sin(),
+        "cos" => return cos(),
+        "tan" => (sin()?, cos()?),
+        "cot" => (cos()?, sin()?),
+        "sec" => (RadicalSum::from_rational(Rational::one()), cos()?),
+        "csc" => (RadicalSum::from_rational(Rational::one()), sin()?),
+        _ => return Err(MathError::TypeError("unknown trigonometric function".into())),
+    };
+    if bottom.is_zero() {
+        return Err(MathError::DomainError(format!("{name}({original}°) is undefined")));
+    }
+    top.div(&bottom)
+}
+
+pub fn exact_sin_deg(deg: &Rational) -> Result<RadicalSum, MathError> {
+    sine_step15(angle_mod_360_step15(deg)?)
+}
+
 pub fn exact_cos_deg(deg: &Rational) -> Result<RadicalSum, MathError> {
-    // Checked on the angle as given, so a refusal names it: cos(36°), not the sin(126°) it is worked out from.
-    angle_mod_360_step15(deg)?;
-    exact_sin_deg(&(deg.clone() + Rational::from_i64(90)))
+    sine_step15((angle_mod_360_step15(deg)? + 90) % 360)
 }
 
 pub fn exact_tan_deg(deg: &Rational) -> Result<RadicalSum, MathError> {
-    let s = exact_sin_deg(deg)?;
-    let c = exact_cos_deg(deg)?;
-    if c.is_zero() {
-        return Err(MathError::DomainError(format!("tan({deg}°) is undefined")));
-    }
-    s.div(&c)
+    common_angle("tan", angle_mod_360_step15(deg)?, deg)
 }
 
 pub fn exact_sec_deg(deg: &Rational) -> Result<RadicalSum, MathError> {
-    let c = exact_cos_deg(deg)?;
-    if c.is_zero() {
-        return Err(MathError::DomainError(format!("sec({deg}°) is undefined")));
-    }
-    RadicalSum::from_rational(Rational::one()).div(&c)
+    common_angle("sec", angle_mod_360_step15(deg)?, deg)
 }
 
 pub fn exact_csc_deg(deg: &Rational) -> Result<RadicalSum, MathError> {
-    let s = exact_sin_deg(deg)?;
-    if s.is_zero() {
-        return Err(MathError::DomainError(format!("csc({deg}°) is undefined")));
-    }
-    RadicalSum::from_rational(Rational::one()).div(&s)
+    common_angle("csc", angle_mod_360_step15(deg)?, deg)
 }
 
 pub fn exact_cot_deg(deg: &Rational) -> Result<RadicalSum, MathError> {
-    let s = exact_sin_deg(deg)?;
-    let c = exact_cos_deg(deg)?;
-    if s.is_zero() {
-        return Err(MathError::DomainError(format!("cot({deg}°) is undefined")));
-    }
-    c.div(&s)
+    common_angle("cot", angle_mod_360_step15(deg)?, deg)
 }
 
 /// Exact principal-branch inverse sine in radians (`[-π/2, π/2]`) for multiples of 15°.
@@ -289,4 +291,118 @@ pub fn exact_atan_rad(val: &RadicalSum) -> Result<PiExpr, MathError> {
     Err(MathError::DomainError(format!(
         "atan({val}) is not an exact multiple of π/12"
     )))
+}
+
+// Every 3° angle is a multiple of 15° plus one of -36°, -18°, 0°, 18°, 36°.
+// Two applications of the half-angle identities then cover the JS special
+// angles, at intervals of 3/4°. Use integer ticks throughout to retain signs.
+fn ticks(deg: &Rational) -> Result<i64, MathError> {
+    // In lowest terms, 4a/(3b) is integral iff b divides 4 and 3 divides a.
+    let invalid = || MathError::DomainError(format!("exact trig needs a multiple of 3/4°, got {deg}°"));
+    let b = deg.denom().to_i64().filter(|b| matches!(b, 1 | 2 | 4)).ok_or_else(invalid)?;
+    let turn = 360 * b;
+    let a = match deg.numer().to_i64() {
+        Some(n) => n.rem_euclid(turn),
+        None => deg.numer().mod_floor(&BigInt::from(turn)).to_i64().unwrap(),
+    };
+    if a % 3 != 0 {
+        return Err(invalid());
+    }
+    Ok((a / 3) * (4 / b))
+}
+
+fn pair(j: i64) -> Result<(Exact, Exact), MathError> {
+    let num = |n| Exact::rational(Rational::from_i64(n));
+    if j % 4 != 0 {
+        let (_, twice) = pair((2 * j) % 480)?;
+        let half = Rational::from_ratio(1, 2)?;
+        let s = num(1).add(&twice.neg())?.scale(&half)?.root(2)?;
+        let c = num(1).add(&twice)?.scale(&half)?.root(2)?;
+        return Ok((if j > 240 { s.neg() } else { s }, if (121..360).contains(&j) { c.neg() } else { c }));
+    }
+    let m = (j / 4 + 2) % 5 - 2;
+    let a = (3 * j / 4 - 18 * m).rem_euclid(360) as u32;
+    let s = Exact::from_value(&Value::Radical(sine_step15(a)?))?;
+    let c = Exact::from_value(&Value::Radical(sine_step15((a + 90) % 360)?))?;
+    if m == 0 {
+        return Ok((s, c));
+    }
+
+    let five = num(5).root(2)?;
+    let twice = five.scale(&Rational::from_i64(2))?;
+    let (x, y) = if m.abs() == 1 {
+        (five.add(&num(-1))?, num(10).add(&twice)?.root(2)?)
+    } else {
+        (num(10).add(&twice.neg())?.root(2)?, five.add(&num(1))?)
+    };
+    let x = x.scale(&Rational::from_ratio(m.signum(), 4)?)?;
+    let y = y.scale(&Rational::from_ratio(1, 4)?)?;
+    Ok((s.mul(&y)?.add(&c.mul(&x)?)?, c.mul(&y)?.add(&s.mul(&x)?.neg())?))
+}
+
+pub(crate) fn sin_cos(deg: &Rational) -> Result<(Exact, Exact), MathError> {
+    pair(ticks(deg)?)
+}
+
+/// The common angles retain the small square-root representation. Use the
+/// extended exact arithmetic only for the additional angles.
+pub fn special_angle(name: &str, deg: &Rational) -> Result<Value, MathError> {
+    let j = ticks(deg)?;
+    if j % 20 == 0 {
+        let rad = common_angle(name, (j / 20 * 15) as u32, deg)?;
+        return Ok(match rad.as_rational() {
+            Some(q) => Value::Rational(q),
+            None => Value::Radical(rad),
+        });
+    }
+    let (s, c) = pair(j)?;
+    let one = Exact::rational(Rational::one());
+    Ok(match name {
+        "sin" => s,
+        "cos" => c,
+        "tan" | "cot" if j % 24 == 0 => {
+            // For fifths of a half-turn, cos(2θ) lies in Q(√5).
+            let (_, twice) = pair(2 * j % 480)?;
+            let (a, b) = (one.add(&twice.neg())?, one.add(&twice)?);
+            let ratio = if name == "tan" { a.div(&b)? } else { b.div(&a)? };
+            let root = ratio.rationalized().root(2)?;
+            if j % 240 > 120 {
+                root.neg()
+            } else {
+                root
+            }
+        }
+        "tan" | "cot" if j % 4 == 2 => {
+            let (double_s, double_c) = pair(2 * j % 480)?;
+            let adjacent = one.add(&double_c)?;
+            if name == "tan" { double_s.div(&adjacent)? } else { adjacent.div(&double_s)? }.rationalized()
+        }
+        "tan" => s.div(&c)?.rationalized(),
+        "csc" => one.div(&s)?.rationalized(),
+        "sec" => one.div(&c)?.rationalized(),
+        "cot" => c.div(&s)?.rationalized(),
+        _ => return Err(MathError::TypeError("unknown trigonometric function".into())),
+    }
+    .into_value())
+}
+
+/// A decimal only proposes the nearest candidate on the principal branch.
+/// Re-evaluate that angle exactly. A near miss never earns an exact answer.
+pub fn inverse_angle(name: &str, val: &Value) -> Result<PiExpr, MathError> {
+    let invalid = || MathError::DomainError(format!("{name}({val}) is not a supported exact angle"));
+    let (lo, hi) = crate::approx::bounds(val, 16).ok_or_else(invalid)?;
+    let v = ((lo + hi) * Rational::from_ratio(1, 2)?).to_f64_approx().ok_or_else(invalid)?;
+    let angle = match name {
+        "asin" => v.clamp(-1.0, 1.0).asin(),
+        "acos" => v.clamp(-1.0, 1.0).acos(),
+        "atan" => v.atan(),
+        _ => return Err(invalid()),
+    };
+    let index = (angle.to_degrees() * 4.0 / 3.0).round() as i64;
+    let deg = Rational::from_ratio(3 * index, 4)?;
+    let candidate = special_angle(&name[1..], &deg)?;
+    if !crate::approx::compare(&candidate, val)?.is_eq() {
+        return Err(invalid());
+    }
+    PiExpr::from_degrees(&deg)
 }

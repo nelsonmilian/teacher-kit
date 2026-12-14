@@ -19,7 +19,7 @@ pub enum Working {
 }
 
 /// The names that only wrap what is written: F(3, 4) is 3/4 written down, as P("x + 1") is x + 1.
-const WRAPS: &[&str] = &["F", "P", "known", "set", "Complex", "Point", "Vector", "Interval", "Matrix", "qty", "unit"];
+const WRAPS: &[&str] = &["F", "P", "known", "set", "Sum", "Product", "Difference", "Quotient", "Power", "Complex", "Point", "Vector", "Interval", "Matrix", "qty", "unit"];
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Status {
@@ -44,7 +44,7 @@ fn status(e: &Expr, env: &HashMap<String, Status>) -> Status {
         Expr::Number(_) | Expr::Str(_) | Expr::Bool(_) => Fixed,
         Expr::Ident(name) => match name.as_str() {
             "figure" | "given" => Worked,
-            "PI" | "I" => Fixed,
+            "PI" | "I" | "E" => Fixed,
             other => env.get(other).copied().unwrap_or(Worked),
         },
         Expr::Field { target, .. } => status(target, env),

@@ -3,7 +3,7 @@ use std::fmt;
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    Complex, Interval, MathError, Matrix, PiExpr, Point, Poly, RadicalSum, Rational, Unit, Vector2,
+    Complex, Exact, Interval, MathError, Matrix, PiExpr, Point, Poly, RadicalSum, Rational, Unit, Vector2,
 };
 
 /// How a verified answer is formatted on the worksheet and answer key.
@@ -32,33 +32,74 @@ pub enum Value {
     Radical(RadicalSum),
     Complex(Complex),
     Pi(PiExpr),
+    Exact(Exact),
     Poly(Poly),
+    Multi(crate::Sparse),
+    Fraction(Box<crate::Fraction>),
+    Algebraic(Box<crate::Algebraic>),
+    Comparison(crate::Comparison),
+    Factored(crate::Factored),
     Matrix(Matrix),
     Interval(Interval),
+    Region(crate::Region),
+    Structured(Box<crate::Structured>),
+    Function(crate::Function),
     Point(Point),
+    Coordinates(crate::Coordinates),
     Vector(Vector2),
     Bool(bool),
     Text(String),
+    /// A claim proved by a decision procedure (a literal string is never a proof).
+    Verdict(String),
+    Written(crate::Writing),
+    Formula(String),
+    /// Only the named fields of a computed result can be selected.
+    Record(std::collections::BTreeMap<String, Value>),
+    /// An intermediate, immutable receiver, never executable code or a worksheet key.
+    Model { name: String, args: Vec<Value> },
     List(Vec<Value>),
     Set(Vec<Value>),
     Tuple(Vec<Value>),
 }
 
 impl Value {
+    pub fn is_real_number(&self) -> bool {
+        matches!(self, Self::Rational(_) | Self::Radical(_) | Self::Pi(_))
+            || matches!(self, Self::Exact(x) if x.is_real())
+    }
+
+    pub fn is_number(&self) -> bool {
+        self.is_real_number() || matches!(self, Self::Complex(_) | Self::Exact(_))
+    }
+
     pub fn type_name(&self) -> &'static str {
         match self {
             Value::Rational(_) => "rational",
             Value::Quantity { .. } => "quantity",
             Value::Radical(_) => "radical",
             Value::Complex(_) => "complex",
+            Value::Exact(_) => "exact",
             Value::Pi(_) => "pi_expr",
-            Value::Poly(_) => "polynomial",
+            Value::Poly(_) | Value::Multi(_) => "polynomial",
+            Value::Algebraic(_) => "expression with exact coefficients",
+            Value::Fraction(_) => "rational expression",
+            Value::Comparison(_) => "equation or inequality",
+            Value::Factored(_) => "factored polynomial",
             Value::Matrix(_) => "matrix",
             Value::Interval(_) => "interval",
+            Value::Region(_)=>"region",
+            Value::Structured(_)=>"structured",
+            Value::Function(_)=>"function",
             Value::Point(_) => "point",
+            Value::Coordinates(c) => if c.vector { "vector" } else { "point" },
             Value::Vector(_) => "vector",
             Value::Bool(_) => "bool",
             Value::Text(_) => "text",
+            Value::Verdict(_) => "verdict",
+            Value::Written(_) => "written",
+            Value::Formula(_) => "formula",
+            Value::Record(_) => "record",
+            Value::Model { .. } => "model",
             Value::List(_) => "list",
             Value::Set(_) => "set",
             Value::Tuple(_) => "tuple",
@@ -71,6 +112,9 @@ impl Value {
             Value::Radical(r) => r.as_rational().is_none(),
             Value::Pi(p) => p.as_rational().is_none(),
             Value::Complex(c) => !c.is_real(),
+            Value::Structured(s)=>s.math(),
+            Value::Exact(_) | Value::Formula(_) => true,
+            Value::Function(_) | Value::Region(_) | Value::Multi(_) | Value::Fraction(_) | Value::Algebraic(_) | Value::Comparison(_) | Value::Factored(_) => true,
             Value::Poly(p) => p.degree().unwrap_or(0) > 0,
             Value::List(items) | Value::Set(items) | Value::Tuple(items) => items.iter().any(Value::is_math),
             _ => false,
@@ -86,14 +130,27 @@ impl Value {
             Value::Quantity { amount, .. } => amount.bits(),
             Value::Radical(rad) => many(&mut rad.terms.values()).saturating_add(64),
             Value::Complex(c) => c.re.bits().max(c.im.bits()),
+            Value::Exact(x) => x.size_bits(),
             Value::Pi(p) => p.rational.bits().max(p.pi_coeff.bits()),
+            Value::Multi(p)=>p.bits(),
+            Value::Algebraic(f)=>f.bits(),
+            Value::Fraction(f)=>f.bits(),
+            Value::Comparison(c)=>c.left.bits().max(c.right.bits()),
+            Value::Factored(p)=>p.bits(),
             Value::Poly(p) => many(&mut p.coeffs.iter()).saturating_add(p.coeffs.len() as u64 * 64),
             Value::Matrix(m) => many(&mut m.data.iter().flatten()),
+            Value::Structured(s)=>s.size_bits(),
+            Value::Function(f)=>f.size_bits(),
+            Value::Region(s)=>s.size_bits(),
             Value::Interval(iv) => many(&mut iv.low.iter().chain(iv.high.iter())),
             Value::Point(pt) => pt.x.bits().max(pt.y.bits()),
+            Value::Coordinates(c) => c.parts.iter().map(Rational::bits).max().unwrap_or(0),
             Value::Vector(v) => v.dx.bits().max(v.dy.bits()),
             Value::Bool(_) => 1,
-            Value::Text(s) => s.len() as u64,
+            Value::Written(w) => w.bits(),
+            Value::Text(s) | Value::Formula(s) | Value::Verdict(s) => s.len() as u64,
+            Value::Record(fields) => fields.values().map(Value::size_bits).max().unwrap_or(0).saturating_add(fields.len() as u64),
+            Value::Model { args, .. } => args.iter().map(Value::size_bits).max().unwrap_or(0).saturating_add(args.len() as u64),
             Value::List(items) | Value::Set(items) | Value::Tuple(items) => {
                 items.iter().map(Value::size_bits).max().unwrap_or(0).saturating_add(items.len() as u64)
             }
@@ -116,10 +173,22 @@ impl Value {
             Value::Radical(rad) => Some(rad.format_latex()),
             Value::Complex(c) => Some(c.format_latex()),
             Value::Pi(p) => Some(p.format_latex()),
+            Value::Exact(x) => Some(x.format_latex()),
+            Value::Structured(s)=>Some(s.format(true)),
+            Value::Function(f)=>Some(f.format()),
+            Value::Region(s)=>Some(s.format(true)),
             Value::Poly(p) => Some(p.format_latex()),
+            Value::Multi(p)=>Some(p.format(true)),
+            Value::Algebraic(f)=>Some(f.format()),
+            Value::Fraction(f)=>Some(f.format()),
+            Value::Comparison(c)=>Some(c.format(true)),
+            Value::Factored(p)=>Some(p.format(true)),
+            Value::Formula(s) => Some(s.clone()),
             Value::Interval(iv) => Some(iv.format_latex()),
             Value::Point(pt) => Some(pt.format_latex()),
+            Value::Coordinates(c) => Some(c.format_latex()),
             Value::Vector(v) => Some(v.format_latex()),
+            Value::Set(items) if items.iter().all(Value::is_number) => self.format_latex(show_as).ok(),
             _ => None,
         }
     }
@@ -165,6 +234,7 @@ impl Value {
         show_as: Option<ShowAs>,
         expected_unit: Option<&str>,
     ) -> Result<bool, MathError> {
+        if matches!(self, Value::Record(_) | Value::Model { .. }) { return Ok(false); }
         if let Value::Quantity { .. } = self {
             return self.in_unit(expected_unit)?.matches_answer(stated, show_as, None);
         }
@@ -173,6 +243,7 @@ impl Value {
             Some(ShowAs::Text) => {
                 let worked = match self {
                     Value::Text(t) => t.clone(),
+                    Value::List(_) | Value::Tuple(_) => self.format_as(show_as)?,
                     other => other.to_string(),
                 };
                 Ok(crate::text::same_text(stated, &worked))
@@ -206,41 +277,45 @@ impl Value {
                         let want = Rational::parse(stated)?;
                         return Ok(q == want);
                     }
-                    Ok(got.format_latex() == stated.trim() || got.to_string() == stated.trim())
+                    Ok(crate::exact::matches(self, stated))
                 }
                 Value::Complex(got) => {
                     if let Ok(want) = Complex::parse(stated) {
                         return Ok(got == &want);
                     }
-                    Ok(got.format_latex() == stated.trim() || got.to_string() == stated.trim())
+                    Ok(crate::exact::matches(self, stated))
                 }
+                Value::Exact(_) => Ok(crate::exact::matches(self, stated)),
                 Value::Pi(got) => {
                     if let Some(q) = got.as_rational() {
                         if let Ok(want) = Rational::parse(stated) {
                             return Ok(q == want);
                         }
                     }
-                    Ok(got.format_latex() == stated.trim() || got.to_string() == stated.trim())
+                    Ok(crate::exact::matches(self, stated))
                 }
-                // The same terms in the same order, however the room around the signs and the powers are written:
-                // x^2 + 5x + 6, x²+5x+6 and \(x^{2} + 5x + 6\) are one answer. (x + 2)(x + 3) is not: the form is the answer.
-                Value::Poly(p) => {
-                    let read = |s: &str| crate::text::as_read(&s.replace("\\(", "").replace("\\)", "").replace(['{', '}'], "").replace('²', "^2").replace('³', "^3"));
-                    let stated = read(stated);
-                    Ok(stated == read(&p.format_latex()) || stated == read(&p.to_string()))
-                }
-                Value::Matrix(m) => Ok(m.to_string() == stated.trim()),
+                Value::Poly(p) => Ok(crate::Sparse::from_poly(p).expanded(stated)),
+                Value::Multi(p) => Ok(p.expanded(stated)),
+                Value::Algebraic(f) => Ok(crate::expression::algebraic_matches(f,stated,true)),
+                Value::Fraction(f) => Ok(f.matches(stated)),
+            Value::Comparison(c) => Ok(c.matches(stated)),
+                Value::Factored(p) => Ok(p.matches(stated)),
+                Value::Matrix(m) => Ok(m.matches(stated)),
+                Value::Structured(x)=>Ok(x.matches(stated)),
+            Value::Function(f)=>Ok(f.matches(stated)),
+                Value::Region(s)=>Ok(s.matches(stated)),
                 Value::Interval(iv) => {
                     Ok(iv.format_latex() == stated.trim() || iv.to_string() == stated.trim() || Interval::read(stated).as_ref() == Some(iv))
                 }
-                Value::Point(pt) => {
-                    Ok(pt.format_latex() == stated.trim() || pt.to_string() == stated.trim())
-                }
-                Value::Vector(v) => {
-                    Ok(v.format_latex() == stated.trim() || v.to_string() == stated.trim())
+                Value::Point(_) | Value::Vector(_) | Value::Coordinates(_) => {
+                    let c = crate::Coordinates::from_value(self)?;
+                    Ok(c.format_latex() == stated.trim() || c.matches(stated))
                 }
                 Value::Bool(b) => Ok(crate::text::same_text(stated, if *b { "true" } else { "false" })),
-                Value::Text(t) => Ok(crate::text::same_text(stated, t)),
+                Value::Text(t) | Value::Verdict(t) => Ok(crate::text::same_text(stated, t)),
+                Value::Written(w) => Ok(w.matches(stated)),
+                Value::Formula(t) => Ok(crate::logic::logic(t, "matches", &[Value::Text(stated.into())])? == Value::Bool(true)),
+                Value::Record(_) | Value::Model { .. } => Ok(false),
                 Value::Set(items) => unordered(items, stated, expected_unit),
                 Value::List(items) | Value::Tuple(items) => {
                     let parts = answer_items(stated);
@@ -292,18 +367,33 @@ impl Value {
             Value::Radical(rad) => Ok(rad.to_string()),
             Value::Complex(c) => Ok(c.to_string()),
             Value::Pi(p) => Ok(p.to_string()),
+            Value::Exact(x) => Ok(x.to_string()),
             Value::Poly(p) => Ok(p.to_string()),
+            Value::Multi(p)=>Ok(p.format(false)),
+            Value::Algebraic(f)=>Ok(f.format()),
+            Value::Fraction(f)=>Ok(f.format()),
+            Value::Comparison(c)=>Ok(c.format(false)),
+            Value::Factored(p)=>Ok(p.format(false)),
             Value::Matrix(m) => Ok(m.to_string()),
+            Value::Function(f)=>Ok(f.format()),
+            Value::Structured(x)=>Ok(x.format(false)),
+            Value::Region(s)=>Ok(s.format(false)),
             Value::Interval(iv) => Ok(iv.to_string()),
             Value::Point(pt) => Ok(pt.to_string()),
+            Value::Coordinates(c) => Ok(c.to_string()),
             Value::Vector(v) => Ok(v.to_string()),
             Value::Bool(b) => Ok(b.to_string()),
-            Value::Text(t) => Ok(t.clone()),
+            Value::Written(w) => Ok(w.to_string()),
+            Value::Text(t) | Value::Verdict(t) | Value::Formula(t) => Ok(t.clone()),
+            Value::Record(_) | Value::Model { .. } => Err(MathError::TypeError(
+                "Select a field or method that gives the answer.".into()
+            )),
             Value::List(items) | Value::Tuple(items) => {
                 let parts: Result<Vec<_>, _> =
                     items.iter().map(|v| v.format_as(show_as)).collect();
                 Ok(parts?.join(", "))
             }
+            Value::Set(items) if items.is_empty() => Ok("∅".into()),
             Value::Set(items) => {
                 let mut items = items.clone();
                 if items.iter().all(|v| v.as_rational().is_some()) {
@@ -357,24 +447,49 @@ impl Value {
             Value::Radical(rad) => Ok(rad.format_latex()),
             Value::Complex(c) => Ok(c.format_latex()),
             Value::Pi(p) => Ok(p.format_latex()),
+            Value::Exact(x) => Ok(x.format_latex()),
             Value::Poly(p) => Ok(p.format_latex()),
+            Value::Function(f)=>Ok(f.format()),
+            Value::Structured(x)=>Ok(x.format(true)),
+            Value::Region(s)=>Ok(s.format(true)),
+            Value::Multi(p)=>Ok(p.format(true)),
+            Value::Algebraic(f)=>Ok(f.format()),
+            Value::Fraction(f)=>Ok(f.format()),
+            Value::Comparison(c)=>Ok(c.format(true)),
+            Value::Factored(p)=>Ok(p.format(true)),
             Value::Interval(iv) => Ok(iv.format_latex()),
             Value::Point(pt) => Ok(pt.format_latex()),
+            Value::Coordinates(c) => Ok(c.format_latex()),
             Value::Vector(v) => Ok(v.format_latex()),
+            Value::Set(items) if items.iter().all(Value::is_number) => {
+                if items.is_empty() { return Ok(r"\emptyset".into()); }
+                let mut values = items.iter().collect::<Vec<_>>();
+                if values.iter().all(|v| v.as_rational().is_some()) {
+                    values.sort_by(|a, b| a.as_rational().cmp(&b.as_rational()));
+                }
+                Ok(values.iter().map(|v| v.format_latex(show_as))
+                    .collect::<Result<Vec<_>, _>>()?.join(", "))
+            }
             _ => self.format_as(show_as),
         }
     }
 
     pub fn is_math_display(&self) -> bool {
         match self {
+            Value::Structured(s)=>s.math(),
             Value::Rational(r) => !r.is_integer(),
             Value::Radical(_)
             | Value::Complex(_)
             | Value::Pi(_)
+            | Value::Exact(_)
             | Value::Poly(_)
             | Value::Matrix(_)
+            | Value::Function(_)
+            | Value::Region(_)
             | Value::Interval(_)
-            | Value::Vector(_) => true,
+            | Value::Multi(_) | Value::Fraction(_) | Value::Algebraic(_) | Value::Comparison(_) | Value::Factored(_)
+            | Value::Coordinates(_) | Value::Formula(_) | Value::Vector(_) => true,
+            Value::Set(items) => items.iter().all(Value::is_number) && items.iter().any(Value::is_math_display),
             _ => false,
         }
     }
@@ -386,6 +501,7 @@ impl Value {
                 | Value::Radical(_)
                 | Value::Complex(_)
                 | Value::Pi(_)
+                | Value::Exact(_)
                 | Value::Poly(_)
         )
     }
@@ -422,13 +538,26 @@ impl fmt::Display for Value {
             Value::Radical(rad) => write!(f, "{rad}"),
             Value::Complex(c) => write!(f, "{c}"),
             Value::Pi(p) => write!(f, "{p}"),
+            Value::Exact(x) => write!(f, "{x}"),
             Value::Poly(p) => write!(f, "{p}"),
+            Value::Multi(p)=>write!(f,"{p}"),
+            Value::Algebraic(v)=>f.write_str(&v.format()),
+            Value::Fraction(v)=>f.write_str(&v.format()),
+            Value::Comparison(c)=>f.write_str(&c.format(false)),
+            Value::Factored(p)=>f.write_str(&p.format(false)),
             Value::Matrix(m) => write!(f, "{m}"),
+            Value::Structured(v)=>f.write_str(&v.format(false)),
+            Value::Function(v)=>f.write_str(&v.format()),
+            Value::Region(s)=>f.write_str(&s.format(false)),
             Value::Interval(iv) => write!(f, "{iv}"),
             Value::Point(pt) => write!(f, "{pt}"),
+            Value::Coordinates(c) => write!(f, "{c}"),
             Value::Vector(v) => write!(f, "{v}"),
             Value::Bool(b) => write!(f, "{b}"),
-            Value::Text(t) => f.write_str(t),
+            Value::Written(w) => write!(f, "{w}"),
+            Value::Text(t) | Value::Verdict(t) | Value::Formula(t) => f.write_str(t),
+            Value::Record(_) => f.write_str("record"),
+            Value::Model { name, .. } => f.write_str(name),
             Value::List(items) => {
                 let s: Vec<String> = items.iter().map(ToString::to_string).collect();
                 write!(f, "[{}]", s.join(", "))
@@ -448,6 +577,10 @@ impl fmt::Display for Value {
 /// The items a stated list or set writes: split at "; " where there is one, else at a comma with room after it, so
 /// 1,500, 2,000 is two items. Braces around a set go, and the empty set may be written ∅, {} or \emptyset.
 pub fn answer_items(stated: &str) -> Vec<String> {
+    split_items(stated, false)
+}
+
+pub(crate) fn split_items(stated: &str, numeric_set: bool) -> Vec<String> {
     let mut s = stated.trim();
     for (open, close) in [("\\{", "\\}"), ("\\left\\{", "\\right\\}"), ("{", "}"), ("[", "]")] {
         if s.starts_with(open) && s.ends_with(close) && s.len() >= open.len() + close.len() {
@@ -458,17 +591,30 @@ pub fn answer_items(stated: &str) -> Vec<String> {
     if s.is_empty() || matches!(s, "∅" | "\\emptyset" | "\\varnothing" | "\\varnothing{}" | "\\emptyset{}") {
         return Vec::new();
     }
-    if s.contains(';') {
-        return s.split(';').map(|p| p.trim().to_string()).collect();
-    }
+    let semicolon = s.contains(';');
+    let mut depth = 0usize;
+    let mut vector = false;
     let chars: Vec<char> = s.chars().collect();
     let mut out = Vec::new();
     let mut cur = String::new();
     for (i, &c) in chars.iter().enumerate() {
-        if c == ',' && chars.get(i + 1).is_some_and(|n| n.is_whitespace()) {
-            out.push(cur.trim().to_string());
-            cur.clear();
-            continue;
+        match c {
+            '(' | '[' | '{' | '⟨' => depth += 1,
+            ')' | ']' | '}' | '⟩' => depth = depth.saturating_sub(1),
+            '<' if depth == 0 && cur.trim().is_empty() => vector = true,
+            '>' if vector => vector = false,
+            _ => {}
+        }
+        if depth == 0 && !vector && (c == ';' || (!semicolon && c == ',')) {
+            // Accept compact root sets like 0,±√2. Preserve the comma in
+            // 1,000 even if the problem happens to have two solutions.
+            let grouped = i > 0 && chars[i - 1].is_ascii_digit()
+                && chars[i + 1..].iter().take(4).take_while(|d| d.is_ascii_digit()).count() == 3;
+            if semicolon || (numeric_set && !grouped) || chars.get(i + 1).is_some_and(|n| n.is_whitespace()) {
+                out.push(cur.trim().to_string());
+                cur.clear();
+                continue;
+            }
         }
         cur.push(c);
     }
@@ -476,15 +622,45 @@ pub fn answer_items(stated: &str) -> Vec<String> {
     out
 }
 
+/// Expand a single ± in a set element. In a list the order matters, so
+/// this shorthand is confined to the unordered comparison.
+fn either_sign(part: String) -> Vec<String> {
+    let (left, right) = if let Some(pair) = part.split_once('±') {
+        pair
+    } else if let Some((left, right)) = part.split_once(r"\pm") {
+        if right.starts_with(|c: char| c.is_ascii_alphabetic()) {
+            return vec![part];
+        }
+        (left, right)
+    } else {
+        return vec![part];
+    };
+    let left = left.trim_end();
+    let right = right.trim_start();
+    if right.is_empty() || right.contains('±') || right.contains(r"\pm") {
+        return vec![part];
+    }
+    let plus = if left.is_empty() || left.ends_with(['{', '(']) { "" } else { "+" };
+    vec![format!("{left}{plus}{right}"), format!("{left}-{right}")]
+}
+
 /// Whether the items of a set are the stated ones, in any order, each used once.
 fn unordered(items: &[Value], stated: &str, expected_unit: Option<&str>) -> Result<bool, MathError> {
-    let parts = answer_items(stated);
+    // A blank response gives no evidence that the student found an empty set.
+    if stated.trim().is_empty() {
+        return Ok(false);
+    }
     let mut distinct: Vec<Value> = Vec::new();
     for item in items {
         let item = item.in_unit(expected_unit)?;
         if !distinct.contains(&item) {
             distinct.push(item);
         }
+    }
+    let numeric = distinct.iter().all(Value::is_number);
+    let mut parts = split_items(stated, numeric);
+    if numeric && parts.len() < distinct.len() {
+        parts = parts.into_iter().flat_map(either_sign).collect();
     }
     if parts.len() != distinct.len() {
         return Ok(false);
@@ -514,6 +690,18 @@ mod tests {
         Value::Quantity {
             amount: Rational::from_i64(n),
             unit: Unit::parse(unit).unwrap(),
+        }
+    }
+
+    #[test]
+    fn coordinates_belong_to_one_item_even_in_a_set() {
+        let p = |x,y|Value::Point(Point::new(Rational::from_i64(x), Rational::from_i64(y)));
+        let set = Value::Set(vec![p(1,2),p(3,4)]);
+        for s in ["(1, 2), (3, 4)", "{(3,4), (1,2)}", "(3,4); (1, 2)"] {
+            assert!(set.matches_answer(s, None, None).unwrap(),"{s}");
+        }
+        for s in ["1, 2, 3, 4","(1, 2), (4, 3)", "(1,2), (1,2)"] {
+            assert!(!set.matches_answer(s, None, None).unwrap(),"{s}");
         }
     }
 
