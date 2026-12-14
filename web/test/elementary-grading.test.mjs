@@ -210,7 +210,7 @@ test("JS and serialized DSL reports grade radical and absolute-value answers con
       ["3x-6", "3|x|-6", "-3|x-2|"],
     ],
     [
-      'root(P("x").pow(2))', 'root(P("x").pow(2))', "|x|", "\\sqrt{x^{2}}",
+      'root(P("x").pow(2))', 'root(P("x").pow(2))', "|x|", "|x|",
       ["|x|", "abs(x)", "sqrt(x^2)", "|-x|", "(x^2)^(1/2)"],
       ["x", "-x", "(sqrt(x))^2", "|x|+0*sqrt(x)"],
     ],
@@ -236,17 +236,17 @@ test("JS and serialized DSL reports grade radical and absolute-value answers con
     ],
     [
       'root(P("x").mul(12)).add(root(P("x").mul(27)))', 'root(P("x").mul(12)).add(root(P("x").mul(27)))',
-      "5\\sqrt{3x}", "\\sqrt{12x} + \\sqrt{27x}",
+      "5\\sqrt{3x}", "5\\sqrt{3x}",
       ["5sqrt(3x)", "5√3√x", "sqrt(12x)+sqrt(27x)", "sqrt(75x)", "5*sqrt(3)*x^(1/2)"],
       ["sqrt(39x)", "5sqrt(3)*x", "5sqrt(3x)+0/x", "-5sqrt(3x)"],
     ],
     [
-      'root(P("x").pow(3).mul(12))', 'root(P("x").pow(3).mul(12))', "2x\\sqrt{3x}", "\\sqrt{12x^{3}}",
+      'root(P("x").pow(3).mul(12))', 'root(P("x").pow(3).mul(12))', "2x\\sqrt{3x}", "2x\\sqrt{3x}",
       ["2x*sqrt(3x)", "2sqrt(3)*x^(3/2)", "sqrt(12x^3)", "2|x|sqrt(3x)"],
       ["2x*sqrt(3)", "4x*sqrt(3x)", "2x*sqrt(3x)+0/x"],
     ],
     [
-      'root(P("x").pow(4).mul(16), 3)', 'root(P("x").pow(4).mul(16), 3)', "2x\\sqrt[3]{2x}", "\\sqrt[3]{16x^{4}}",
+      'root(P("x").pow(4).mul(16), 3)', 'root(P("x").pow(4).mul(16), 3)', "2x\\sqrt[3]{2x}", "2x\\sqrt[3]{2x}",
       ["2x*cbrt(2x)", "cbrt(16x^4)", "2*cbrt(2)*x^(4/3)"],
       ["2|x|*cbrt(2x)", "4x*cbrt(2x)", "2x*cbrt(2x)+0*sqrt(x)"],
     ],
@@ -362,5 +362,30 @@ test("logs an antiderivative or an area brings in are graded in all their writin
       for (const s of right) assert.equal(grade(s), "right", checker + ": " + s + " = " + answer);
       for (const s of wrong) assert.equal(grade(s), "notYet", checker + ": " + s + " != " + answer);
     }
+  }
+});
+
+test("a number such as π beside the letters under a root or in a log comes out of it as a whole number does", () => {
+  const cases = [
+    ["\\sqrt{\\pi x}", ["\\sqrt{\\pi}\\sqrt{x}", "sqrt(pi)*sqrt(x)", "\\sqrt{x\\pi}"], ["\\sqrt{\\pi}x", "\\pi\\sqrt{x}", "\\sqrt{\\pi}\\sqrt{-x}"]],
+    ["\\sqrt{\\pi}\\sqrt{x}", ["\\sqrt{\\pi x}"], ["\\sqrt{\\pi}|x|"]],
+    ["\\sqrt{-\\pi x}", ["\\sqrt{\\pi}\\sqrt{-x}"], ["\\sqrt{\\pi}\\sqrt{x}"]],
+    ["\\sqrt[3]{-\\pi x}", ["-\\sqrt[3]{\\pi}\\sqrt[3]{x}"], ["\\sqrt[3]{\\pi}\\sqrt[3]{x}"]],
+    ["\\sqrt{\\pi(x+1)}", ["\\sqrt{\\pi}\\sqrt{x+1}"], ["\\sqrt{x+1}"]],
+    // So do logs: ln(πx) is ln π + ln x, as ln(2x) is ln 2 + ln x.
+    ["\\ln(\\pi x)", ["\\ln\\pi + \\ln x"], ["\\ln x"]],
+    ["\\ln\\pi + \\ln(x+1)", ["\\ln(\\pi(x+1))"], ["\\ln(x+1)"]],
+    ["\\ln(\\sqrt{2}x)", ["\\frac{1}{2}\\ln 2 + \\ln x"], ["\\ln 2 + \\ln x"]],
+    // A root of a number over letters is the root of the number over the root of the letters.
+    ["\\sqrt{\\frac{1}{x}}", ["\\frac{1}{\\sqrt{x}}"], ["\\frac{1}{x}"]],
+    ["\\sqrt{\\frac{2}{x}}", ["\\frac{\\sqrt{2}}{\\sqrt{x}}", "\\frac{\\sqrt{2x}}{x}"], ["\\frac{\\sqrt{2}}{\\sqrt{-x}}"]],
+    ["\\sqrt{\\frac{\\pi}{x}}", ["\\frac{\\sqrt{\\pi}}{\\sqrt{x}}"], ["\\frac{\\pi}{\\sqrt{x}}"]],
+    ["\\sqrt{\\frac{-2}{x}}", ["\\frac{\\sqrt{2}}{\\sqrt{-x}}"], ["\\frac{\\sqrt{2}}{\\sqrt{x}}"]],
+    ["\\sqrt{\\frac{1}{x^2}}", ["\\frac{1}{|x|}"], ["\\frac{1}{x}"]],
+  ];
+  for (const [answer, right, wrong] of cases) {
+    const grade = direct(answer);
+    for (const s of right) assert.equal(grade(s), "right", s + " = " + answer);
+    for (const s of wrong) assert.equal(grade(s), "notYet", s + " != " + answer);
   }
 });

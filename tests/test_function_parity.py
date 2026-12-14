@@ -17,10 +17,10 @@ def test_functions_are_executable_and_disagreements_have_evidence(tmp_path):
     data = json.loads((tmp_path / "functions.json").read_text())
     with (tmp_path / "functions.csv").open(encoding="utf-8-sig") as stream:
         rows = list(csv.DictReader(stream))
-    assert len(rows) == len(data["cases"]) >= 348
+    assert len(rows) == len(data["cases"]) >= 353
     assert len({r["js"] for r in rows}) == len(rows)
     assert Counter(r["disposition"] for r in rows) == data["counts"]
-    assert data["counts"]["shared key"] >= 334 and data["counts"].get("different domains", 0) <= 13
+    assert data["counts"]["shared key"] >= 339 and data["counts"].get("different domains", 0) <= 13
     assert data["counts"]["negative control"] == 1
     assert all(r["js"] and r["code"] and r["line"].isdigit() for r in rows)
     for row in rows:

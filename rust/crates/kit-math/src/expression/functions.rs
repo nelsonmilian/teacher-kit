@@ -1455,6 +1455,15 @@ pub(crate) fn matches_function(v: &Value, text: &str) -> bool {
         && finished_function(v, text, 0)
 }
 
+/// Whether a printing of v reads back as v, where that can be told: a printing that the proof reads as another value
+/// does not.
+pub(crate) fn reads_back(v: &Value, text: &str) -> bool {
+    let Some(shape) = parse_with(text, true, true) else {
+        return true;
+    };
+    Proof::default().compare(v, Either::Shape(&shape)).unwrap_or(true)
+}
+
 /// Whether a stated key of a function with the value of v is finished: nothing is left to do in it, and it has no
 /// more terms than the answer has, and spare ones at most: sin²x and not 1 − cos²x. Where it cannot be told, it is.
 pub(crate) fn finished_function(v: &Value, text: &str, spare: usize) -> bool {
