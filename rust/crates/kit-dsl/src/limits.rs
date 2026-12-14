@@ -240,6 +240,7 @@ fn subst(expr: &Value, var: char, replacement: &Value, depth: usize) -> Result<V
 
 /// Top-level entry point called by `analysis::limit`.
 pub fn limit(f: &Value, x: &Value, side: Option<&Value>) -> Result<Value> {
+    let f = &crate::analysis::roots_as_sizes(f);
     let var = variable(f)?;
     let direction = match side.map(crate::classroom::text).transpose()? {
         None => 0,

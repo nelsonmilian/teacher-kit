@@ -6,10 +6,11 @@ import {loadKitWasm, reportToKitResults} from "../../src/kit_check.mjs";
 const K = createRequire(import.meta.url)("../core.js");
 const wasm = await loadKitWasm();
 
-function key(checker, js, dsl, answer, response, given) {
+function key(checker, js, dsl, answer, response, given, letters) {
   const item = {id:"equiv", text:{en:"Write an equivalent expression using 1, 2, 3 and x."},
     answer, show_as:response?.kind==="mixed"?"mixed":"math", check: checker === "js" ? "return "+js+";" : dsl, response};
   if(given) item.given=given;
+  if(letters) item.letters=letters;
   const pack = {checker, langs:["en"],problem:[item]};
   const [check] = checker === "js" ? K.checkPack(pack) : reportToKitResults(wasm.checkPackJson(pack));
   assert.ok(check.ok, checker+" "+JSON.stringify(check.notes));
@@ -434,6 +435,23 @@ for (const checker of ["js","dsl"]) {
     const log=key(checker,'Equation(pow(3,P("x")),2).solvedFor("x")','Equation(3^P("x"),2).solvedFor("x")',"x=\\log_{3}2");
     for(const s of ["x=ln(2)/ln(3)","x=log_3(2)","x=\\frac{\\log 2}{\\log 3}"])assert.equal(log(s),"right",s);
     for(const s of ["x=ln(3)/ln(2)","x=0.63093","x=log_2(3)","x=ln(2)/ln(3)+0/x","x=ln(2)/ln(3)=x"])assert.equal(log(s),"notYet",s);
+  });
+  test(checker+" splits a log of letters only where the problem says they are above zero",()=>{
+    const js='Equation(P("A"),P("P").mul(exp(P("r").mul(P("t"))))).solvedFor("t")';
+    const dsl='Equation(P("A"),P("P")*exp(P("r")*P("t"))).solvedFor("t")';
+    const AP={A:"positive",P:"positive"};
+    // A and P may be below zero together, where ln A and ln P have no value and ln(A/P) has one.
+    const whole=key(checker,js,dsl,"t = \\frac{\\ln\\left(\\frac{A}{P}\\right)}{r}");
+    assert.equal(whole("t=ln(A/P)/r"),"right");
+    for(const s of ["t=(ln A - ln P)/r","t=ln(A)/r-ln(P)/r","t=ln(P/A)/r"])assert.equal(whole(s),"notYet",s);
+    for(const answer of ["t = \\frac{\\ln A - \\ln P}{r}","t = \\frac{\\ln\\left(\\frac{A}{P}\\right)}{r}"]){
+      const split=key(checker,js,dsl,answer,undefined,undefined,AP);
+      for(const s of ["t=(ln A - ln P)/r","t=ln(A/P)/r","t=ln(A)/r-ln(P)/r"])assert.equal(split(s),"right",answer+": "+s);
+      assert.equal(split("t=ln(P/A)/r"),"notYet");
+    }
+    const root=key(checker,'root(P("x").pow(2))','root(P("x")^2)',"x",undefined,undefined,{x:"positive"});
+    for(const s of ["x","|x|","sqrt(x^2)"])assert.equal(root(s),"right",s);
+    assert.equal(root("-x"),"notYet");
   });
 }
 

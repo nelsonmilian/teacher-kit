@@ -577,9 +577,16 @@ impl Algebraic {
             == 0)
     }
     pub fn same_domain(&self, b: &Self) -> bool {
+        // A letter the pack says is above zero is never zero: x ≠ 0 is given, and a hole there is no hole.
+        let given = |p: &Terms| {
+            crate::assume::any()
+                && p.count() == 1
+                && p.degree() > 0
+                && p.terms().next().is_some_and(|(key, _)| key.chars().all(crate::assume::positive))
+        };
         let included = |a: &[Terms], items: &[Terms]| {
             a.iter().all(|p| {
-                if items.contains(p) {
+                if given(p) || items.contains(p) {
                     return true;
                 }
                 let Some(p) = p.rational() else { return false };

@@ -17,10 +17,10 @@ def test_functions_are_executable_and_disagreements_have_evidence(tmp_path):
     data = json.loads((tmp_path / "functions.json").read_text())
     with (tmp_path / "functions.csv").open(encoding="utf-8-sig") as stream:
         rows = list(csv.DictReader(stream))
-    assert len(rows) == len(data["cases"]) >= 302
+    assert len(rows) == len(data["cases"]) >= 320
     assert len({r["js"] for r in rows}) == len(rows)
     assert Counter(r["disposition"] for r in rows) == data["counts"]
-    assert data["counts"]["shared key"] >= 232
+    assert data["counts"]["shared key"] >= 306 and data["counts"].get("different domains", 0) <= 13
     assert data["counts"]["negative control"] == 1
     assert all(r["js"] and r["code"] and r["line"].isdigit() for r in rows)
     for row in rows:
@@ -32,4 +32,9 @@ def test_functions_are_executable_and_disagreements_have_evidence(tmp_path):
     assert any("tan(x).div(x)" in r["js"] and r["matchingKey"] == "1" for r in rows)
     assert any("maximum(x.mul" in r["js"] and r["disposition"] == "shared key" for r in rows)
     assert any("given.rate" in r["js"] and r["disposition"] == "shared key" for r in rows)
+    # A letter may be below zero: the root of x squared is |x| and ln(x^2 y) is 2 ln|x| + ln y in both checkers.
+    shared = {r["js"]: r["matchingKey"] for r in rows if r["disposition"] == "shared key"}
+    assert shared.get("return root(x.pow(2));") == "|x|"
+    assert shared.get("return ln(x.pow(2).mul(y));") in {"2\\ln|x| + \\ln y", "2 ln|x| + ln y"}, shared.get("return ln(x.pow(2).mul(y));")
+    assert shared.get("return root(x.pow(2)).integral(-1, 1);") == "1"
 

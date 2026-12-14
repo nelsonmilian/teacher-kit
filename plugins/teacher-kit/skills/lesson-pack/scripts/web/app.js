@@ -245,7 +245,7 @@
     var result = (checks || []).find(function (r) { return r.id === id; });
     if (!result || !result.ok || checkedWith === "error") { typed.querySelector(".said").textContent = ui("cannotCheck"); return; }
     var grade = Core.gradeTyped(Core.inLanguage(item, first()), typed.querySelector("input").value,
-      { numbers: pack.numbers, language: first(), sourceLanguage: (pack.langs || langs)[0], result: result });
+      { numbers: pack.numbers, language: first(), sourceLanguage: (pack.langs || langs)[0], result: result, letters: pack.letters });
     var right = grade === "right", needsForm = grade && grade !== "notYet" && !right;
     var tries = Number(typed.dataset.tries || 0) + (right || needsForm ? 0 : 1);
     typed.dataset.tries = String(tries);

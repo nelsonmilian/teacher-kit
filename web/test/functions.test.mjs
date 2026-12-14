@@ -12,9 +12,10 @@ function run(problem) {
   const result = K.checkProblem({ id: "p", level: "practice", text: { en: problem.words || "" }, show_as: "math", ...problem });
   return !result.ok ? result.notes.join(" ") : "ok";
 }
-// Every way of stating an answer that is right, and every way that is wrong.
-function states(check, right, wrong = []) {
-  const problem = { check: PRE + check };
+// Every way of stating an answer that is right, and every way that is wrong. letters is what the pack says of its
+// letters, as { x: "positive" }.
+function states(check, right, wrong = [], letters) {
+  const problem = { check: PRE + check, ...(letters ? { letters } : {}) };
   for (const text of right) { assert.equal(run({ ...problem, answer: text }), "ok", text); }
   for (const text of wrong) { assert.match(run({ ...problem, answer: text }), /The pack states/, text); }
 }
@@ -23,7 +24,8 @@ const value = (code) => K.runCheck(PRE + code, null, null);
 const worked = (code) => { const out = value(code); assert.equal(out.error, undefined, out.error); return K.show(out.value); };
 const refused = (code, why) => assert.match(value(code).error || "no error", why, code);
 // What a check gives is read back as itself: the key never prints an answer it would refuse.
-function printed(code, text) {
+function printed(code, text, letters) {
+  if (letters) { return K.withLetters(letters, () => printed(code, text)); }
   const out = value(code);
   assert.equal(out.error, undefined, out.error);
   assert.equal(K.tex(out.value), text, code);
@@ -217,9 +219,53 @@ test("a limit that grows without end, or that has none, says so", () => {
 
 /* ---------- a letter under a root ---------- */
 
+// What a pack says of its letters: letters = { x = "positive" }, and with y too.
+const X = { x: "positive" }, BOTH = { x: "positive", y: "positive" };
+
+test("a letter stands for any real number, so nothing it works out is wrong where the letter is below zero", () => {
+  printed("return root(x.pow(2));", "|x|");
+  printed("return root(x.pow(6));", "x^2|x|");
+  printed("return root(x.pow(3));", "x\\sqrt{x}");
+  printed("return root(x.sub(1).pow(2));", "|x - 1|");
+  printed('return root(P("x^2-2x+1"));', "|x - 1|");
+  printed("return root(x.pow(2), 6);", "\\sqrt[3]{|x|}");
+  printed("return root(x.sub(1).pow(2), 6);", "\\sqrt[3]{|x - 1|}");
+  printed("return root(sin(x).pow(2));", "|\\sin x|");
+  printed("return pow(x.pow(2), F(1, 2));", "|x|");
+  printed("return ln(x.pow(2));", "2\\ln|x|");
+  printed("return ln(x.pow(3));", "3\\ln x");
+  printed("return ln(x.mul(y));", "\\ln(xy)");
+  assert.equal(worked("return root(x.pow(2)).at(-3);"), "3");
+  assert.equal(worked("return root(x.pow(2)).integral(-1, 1);"), "1");
+  assert.equal(worked("return limit(root(x.pow(2)).div(x), 0);"), "does not exist");
+  assert.equal(worked("return abs(x).sub(root(x.pow(2)));"), "0");
+  refused('return Equation(root(x), -3).solvedFor("x");', /never below zero, so this has no solution/);
+  states("return root(x.pow(2));", ["|x|", "|-x|"], ["x", "-x", "\\sqrt{x^2}"]);
+  states("return root(x.sub(1).pow(2));", ["|x - 1|", "|1 - x|"], ["x - 1", "1 - x"]);
+  states("return ln(x.mul(y));", ["\\ln(xy)", "\\ln xy"], ["\\ln x + \\ln y"]);
+});
+test("a letter the pack says is above zero is worked with as a book that says so works with it", () => {
+  printed("return root(x.pow(2));", "x", X);
+  printed("return root(x.pow(6));", "x^3", X);
+  printed("return ln(x.pow(2));", "2\\ln x", X);
+  printed("return ln(x.mul(y));", "\\ln x + \\ln y", BOTH);
+  printed("return abs(x);", "x", X);
+  printed("return P(1).div(x).integral();", "\\ln x + C", X);
+  // A factor that is not a letter it names is still any real number.
+  printed("return root(x.sub(1).pow(2));", "|x - 1|", X);
+  // The key is in simplest form: bars on a letter above zero are left to take off. A student who writes |x| is
+  // still right (elementary-grading.test.mjs).
+  states("return root(x.pow(2));", ["x"], ["|x|", "-x", "x^2", "\\sqrt{x^2}"], X);
+  states("return ln(x.mul(y));", ["\\ln x + \\ln y", "\\ln(xy)"], ["\\ln x - \\ln y"], BOTH);
+  // Only the letters named: y is still any real number.
+  states("return root(x.pow(2).mul(y.pow(2)));", ["x|y|", "|y|x", "|xy|"], ["xy", "x^2|y|"], X);
+});
+
 test("a root of letters brings out what it can, and roots multiply and add", () => {
   printed("return root(x.pow(3).mul(12));", "2x\\sqrt{3x}");
-  printed("return root(x.pow(5).mul(y.pow(2)).mul(18));", "3x^2y\\sqrt{2x}");
+  // y comes out of the root as |y|, for y may be below zero; x is not, for the root of 2x has a value only where it is not.
+  printed("return root(x.pow(5).mul(y.pow(2)).mul(18));", "3x^2|y|\\sqrt{2x}");
+  printed("return root(x.pow(5).mul(y.pow(2)).mul(18));", "3x^2y\\sqrt{2x}", BOTH);
   printed("return root(x.pow(4).mul(16), 3);", "2x\\sqrt[3]{2x}");
   printed("return root(x.mul(12)).add(root(x.mul(27)));", "5\\sqrt{3x}");
   printed("return P(1).div(root(x));", "\\frac{1}{\\sqrt{x}}");
@@ -228,8 +274,9 @@ test("a root of letters brings out what it can, and roots multiply and add", () 
   assert.equal(worked("return x.div(root(x));"), "\\sqrt{x}");
   assert.equal(worked("return root(x.add(1)).pow(2);"), "x + 1");
   assert.equal(worked("return root(x).add(1).mul(root(x).sub(1));"), "x - 1");
-  // A letter under a root is taken above zero.
-  assert.equal(worked("return root(x.pow(2));"), "x");
+  // A letter stands for any real number: the root of its square is |x|, unless the pack says it is above zero.
+  assert.equal(worked("return root(x.pow(2));"), "|x|");
+  assert.equal(K.withLetters(X, () => worked("return root(x.pow(2));")), "x");
 });
 test("a root of letters is stated in simplest form or as a fraction power, and not with a factor left under it", () => {
   states("return root(x.pow(3).mul(12));", ["2x\\sqrt{3x}", "2x\\sqrt{3}\\sqrt{x}", "2\\sqrt{3}x^{3/2}", "2\\sqrt{3}x^{\\frac{3}{2}}"], ["\\sqrt{12x^3}", "2\\sqrt{3x^3}", "x\\sqrt{12x}", "2x\\sqrt{3}", "4x\\sqrt{3x}"]);
@@ -279,13 +326,16 @@ test("the logs of numbers are one log, and the log of a product of letters is wr
   printed("return ln(2).add(ln(3).mul(2));", "\\ln 18");
   printed("return ln(8);", "3\\ln 2");
   printed("return ln(F(1, 2));", "-\\ln 2");
-  printed("return ln(x.pow(2).mul(y));", "2\\ln x + \\ln y");
+  printed("return ln(x.pow(2).mul(y));", "2\\ln|x| + \\ln y");
+  printed("return ln(x.pow(2).mul(y));", "2\\ln x + \\ln y", BOTH);
   printed("return ln(x.mul(E));", "\\ln x + 1");
   // One log of a number too long to read is kept as the logs it is made of.
   printed("return ln(5).mul(F(25, 32)).sub(ln(2).mul(F(23, 16)));", "\\frac{25}{32}\\ln 5 - \\frac{23}{16}\\ln 2");
   states("return ln(2).add(ln(3).mul(2));", ["\\ln 18", "\\ln(18)"], ["\\ln 2 + 2\\ln 3", "\\ln 2 + \\ln 9", "2.89", "\\ln 12"]);
   states("return ln(8);", ["3\\ln 2", "\\ln 8"], ["\\ln 4 + \\ln 2", "2.079", "\\ln 6"]);
-  states("return ln(x.pow(2).mul(y));", ["2\\ln x + \\ln y", "\\ln(x^2y)", "\\ln x^2 + \\ln y"], ["2\\ln x + y", "\\ln(2x + y)", "2\\ln(xy)"]);
+  states("return ln(x.pow(2).mul(y));", ["2\\ln|x| + \\ln y", "\\ln(x^2y)", "\\ln x^2 + \\ln y"], ["2\\ln x + \\ln y", "2\\ln x + y", "\\ln(2x + y)", "2\\ln(xy)"]);
+  // Bars on a letter above zero are left to take off, as a factor left under a root is.
+  states("return ln(x.pow(2).mul(y));", ["2\\ln x + \\ln y", "\\ln(x^2y)"], ["2\\ln|x| + \\ln y", "2\\ln x + y", "\\ln(2x + y)", "2\\ln(xy)"], BOTH);
 });
 test("an exact log is stated in any base, and a decimal for it is not confirmed", () => {
   states("return log(5, 3);", ["\\log_3 5", "\\log_{3} 5", "\\frac{\\ln 5}{\\ln 3}", "\\frac{\\log 5}{\\log 3}"], ["\\log_5 3", "1.465", "\\frac{\\ln 3}{\\ln 5}", "\\frac{5}{3}", "\\ln 5 - \\ln 3"]);
@@ -298,7 +348,8 @@ test("an equation with the letter in a power or in a log is solved exactly", () 
   printed('return Equation(exp(x.mul(2)), 7).solvedFor("x");', "x = \\frac{1}{2}\\ln 7");
   printed('return Equation(ln(x), 2).solvedFor("x");', "x = e^{2}");
   printed('return Equation(pow(2, x.add(1)), 20).solvedFor("x");', "x = \\log_{2} 10");
-  printed('return Equation(P("A"), P("P").mul(exp(r.mul(t)))).solvedFor("t");', "t = \\frac{\\ln A - \\ln P}{r}");
+  printed('return Equation(P("A"), P("P").mul(exp(r.mul(t)))).solvedFor("t");', "t = \\frac{\\ln\\left(\\frac{A}{P}\\right)}{r}");
+  printed('return Equation(P("A"), P("P").mul(exp(r.mul(t)))).solvedFor("t");', "t = \\frac{\\ln A - \\ln P}{r}", { A: "positive", P: "positive" });
   assert.equal(worked('return Equation(log(x, 2), 5).solvedFor("x");'), "x = 32");
   assert.equal(worked('return Equation(pow(F(1, 2), t.div(8)).mul(80), 10).solvedFor("t");'), "t = 24");
   states('return Equation(pow(3, x), 5).solvedFor("x");', ["x = \\log_3 5", "x = \\frac{\\ln 5}{\\ln 3}", "x = \\frac{\\log 5}{\\log 3}"], ["x = \\log_5 3", "x = 1.46", "x = \\frac{5}{3}", "x = \\ln 5 - \\ln 3"]);

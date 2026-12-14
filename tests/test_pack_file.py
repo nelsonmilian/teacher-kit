@@ -5662,3 +5662,57 @@ text = { en = "Count the apples." }
     assert live["layout"]["orientations"] == ["portrait", "landscape"]
     assert "storybook" in live["layout"]["book_styles"]
     assert "script" in live["layout"]["fields"]
+
+
+LETTERED = '''checker = "{checker}"
+{top}
+[[item]]
+id = "root"
+text = "Simplify the square root of x squared."
+answer = "x"
+show_as = "math"
+check = '{check}'
+{item}
+'''
+
+
+@pytest.mark.parametrize("checker, check", [("js", 'return root(P("x").pow(2));'), ("dsl", 'root(P("x")^2)')])
+def test_a_letter_said_to_be_above_zero_is_worked_with_as_the_book_says_and_any_other_is_any_real_number(tmp_path, checker, check):
+    items = tmp_path / "items.toml"
+    for top, item, ready in [("", "", False), ('letters = { x = "positive" }', "", True), ("", 'letters = { x = "positive" }', True),
+                             ('letters = { y = "positive" }', "", False)]:
+        items.write_text(LETTERED.format(checker=checker, top=top, item=item, check=check), encoding="utf-8")
+        done = node_checks("--items", items)
+        assert (done.returncode == 0) == ready, (top, item, done.stdout)
+        if not ready:
+            # JS gives |x| and the DSL keeps the root of x squared: either way, not x.
+            assert "The item states x but check gives" in done.stdout, done.stdout
+
+
+@pytest.mark.parametrize("letters, message", [
+    ({}, "letters says which letters"),
+    ([], "letters says which letters"),
+    ({"xy": "positive"}, "'xy' in letters is not a letter"),
+    ({"e": "positive"}, "not e, i or π"),
+    ({"π": "positive"}, "not e, i or π"),
+    ({"2": "positive"}, "not a letter"),
+    ({"x": "nonnegative"}, '"positive", a number above zero'),
+    ({"x": True}, '"positive", a number above zero'),
+])
+def test_letters_name_single_letters_each_said_to_be_positive(tmp_path, letters, message):
+    item = {"text": "Find x.", "answer": "x", "check": 'return P("x");'}
+    for where in ("file", "item"):
+        whole = {"item": [{**item, "letters": letters}]} if where == "item" else {"letters": letters, "item": [item]}
+        with pytest.raises(pack_file.PackError, match=re.escape(message)):
+            pack_file.check_items(whole)
+    with pytest.raises(pack_file.PackError, match=re.escape(message)):
+        pack_file._check_letters({"letters": letters}, "The pack")
+
+
+def test_letters_may_be_said_for_a_pack_a_problem_a_part_or_the_worked_example():
+    for fields in (pack_file.PACK_FIELDS, pack_file.PROBLEM_FIELDS, pack_file.PART_FIELDS, pack_file.EXAMPLE_FIELDS,
+                   pack_file.ITEMS_FIELDS, pack_file.ITEM_FIELDS):
+        assert "letters" in fields
+    said = pack_file.check_items({"letters": {"x": "positive", "θ": "positive"}, "item": [{"text": "Find x.", "answer": "x", "check": 'return P("x");'}]})
+    assert said["letters"] == {"x": "positive", "θ": "positive"}
+    assert pack_file.schema()["letters"]["kinds"] == ["positive"]
