@@ -42,20 +42,20 @@ The matrix also records 187 checks outside the catalog. Together the fixtures ex
 
 ## Function parity audit
 
-The repeatable audit (`node tools/function_parity.mjs`, enforced by `tests/test_function_parity.py`) evaluates 303 programs extracted from [the JavaScript function tests](../web/test/functions.test.mjs) in both engines:
+The repeatable audit (`node tools/function_parity.mjs`, enforced by `tests/test_function_parity.py`) evaluates 320 programs extracted from [the JavaScript function tests](../web/test/functions.test.mjs) in both engines, with no letter said to be above zero:
 
-- **286 shared key:** Rust and JavaScript both accept the same verified key.
-- **16 verified real-domain differences:** In each, JavaScript works the check out to a simplified form under an implicit positive-variable assumption, and Rust keeps it as written, preserving the real domain. Rust does not simplify these: `root(x.pow(2))` comes to `x` in JavaScript and `\sqrt{x^{2}}` in Rust, not `|x|`. Two give a wrong value where the expression is defined (`\sqrt{x^2} \to x` and `\sqrt{18x^5y^2} \to 3x^2y\sqrt{2x}`, wrong for negative `x` or `y`), two lose part of the domain (`\ln(x^2y) \to 2\ln x + \ln y` and `\ln A - \ln P` for `\ln(A/P)`), and twelve drop a hole or widen the domain, as a textbook does (`\sin x \cot x \to \cos x`, `(\sqrt{x+1})^2 \to x + 1`).
+- **306 shared key:** Rust and JavaScript both accept the same verified key.
+- **13 verified real-domain differences:** In each, JavaScript prints a simplified form whose value is right wherever the original has one, and Rust keeps the check as written. Twelve add points where the original has no value, as a textbook does (`\sin x \cot x \to \cos x`, `(\sqrt{x+1})^2 \to x + 1`). One leaves out points where it has one: `\sqrt{18x^5y^2} \to 3x^2|y|\sqrt{2x}` drops the line `y = 0` for `x < 0`.
 - **1 negative control:** Intentional failing domain control.
 - **0 execution errors** (down from 20) and **0 unresolved review mismatches** (down from 32).
 
 ## Remaining work in priority order
 
-1. **Decide what to do about the 16 JS-side positive-variable simplifications & optionally deepen toward 50%+ applicable coverage.** Making JavaScript match Rust would leave these expressions unsimplified; it would not print `|x|`. Under the JavaScript checker a pack whose check is `root(x.pow(2))` can state `x` and is refused if it states `|x|`. The choices: keep the positive-letter assumption; use the all-reals form when nothing is assumed (`|x|`, `3x^2|y|\sqrt{2x}`, `2\ln|x| + \ln y`); or let a pack say that a letter is positive ([roadmap.md](roadmap.md), "Kinds of letter") and simplify only then, in both engines. Optionally expand high-priority algebra, calculus, and geometry benchmarks toward 4+ auto-graded forms.
+1. **Optionally deepen toward 50%+ applicable coverage.** Expand high-priority algebra, calculus, and geometry benchmarks toward 4+ auto-graded forms. The positive-letter assumption is settled (2026-12-14): a letter is any real number unless a pack says `letters = { x = "positive" }` ([roadmap.md](roadmap.md), "Kinds of letter"). That removed the two wrong values and the two lost domains among the 16 differences found before, and four more wrong values found while planning it: `root((x-1)^2)` gave `x - 1`, `root(x.pow(2)).at(-3)` gave −3, the limit of √(x²)/x at 0 gave 1, the integral of √(x²) from −1 to 1 gave 0, and √x = −3 gave x = 9. Rust now proves `\ln(x^2) = 2\ln|x|` and `|xy| = |x||y|`, and integrates and takes limits of an even root of a power as a size.
 
 ## Verification results
 
-All 232 Rust tests, 2,573 non-browser Python tests, 1,051 Node tests and 102 headless browser tests passed on this checkpoint. The repository checks also validated the bundled skill copies, vendored assets and WASM hashes.
+All 238 Rust tests, 2,585 non-browser Python tests, 1,056 Node tests and 104 headless browser tests passed on this checkpoint (2026-12-14, after letters said to be above zero). The classroom oracle matrix gave 10,300 of 10,300 with seed 42. The random battery's functions kind finds 4 round trips of cube roots of products that JavaScript prints and does not read back as themselves; `main` had the same 4 before this change. The repository checks also validated the bundled skill copies, vendored assets and WASM hashes.
 
 ## Reproduce the verification
 

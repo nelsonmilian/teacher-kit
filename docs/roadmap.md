@@ -342,7 +342,7 @@ This is what a check that calls the library would have needed. Since 2026-12-14 
 - **A result that is not worked out has to be caught.** When the library cannot do something it hands the question back, with no error. A check must count that as not worked out.
 - **Helpers where the library stops short.** Solving a formula for a letter fails often (V = ⅓πr²h for h), factoring and cancelling stop at one letter, and it does not turn sin x cot x into cos x. The trial wrote a helper for each. A recurrence with a constant term, and a sum with n inside it, it does not do at all.
 - **Inequalities stay with the kit's engine.** The library solves none. The engine already solves those of first and second degree.
-- **Kinds of letter.** A pack has no way to say that a letter is positive, whole or complex. About one trial problem in eight needed it.
+- **Kinds of letter.** About one trial problem in eight needed a way to say that a letter is positive, whole or complex. Positive is built (2026-12-14): `letters = { x = "positive" }` on a pack, a problem, a part, the example, an items file or a plan's quick check, in both engines and in grading. A letter left out is any real number, so the JavaScript engine no longer takes every letter as positive. Whole and complex are still to come.
 - **The guards on a check.** A check has to work the answer out from the problem's numbers and not only write it down. Those rules read the engine's own names today. They have not been tried on a check that calls the library.
 - **Where a page may not build code from text**, the library leaves some trig equations unsolved: 3 of the 48 harder problems. Node and the real viewer allow it. The kit's own browser test forbids it.
 
