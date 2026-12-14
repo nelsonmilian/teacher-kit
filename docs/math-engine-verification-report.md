@@ -1,14 +1,15 @@
 # Math engine verification report
 
-Checkpoint for December 13, 2026 (Miami), WASM SHA-256 beginning `5631813f367d`.
+Checkpoint for December 14, 2026 (Miami), WASM SHA-256 beginning `5631813f367d`.
 
-**Every Florida B.E.S.T. math benchmark in this repository has at least one passing example in JavaScript and Rust/WASM, and all 303 extracted function-parity programs now run with zero execution errors and zero unresolved output mismatches.** Complete multi-form coverage of student work across all nine forms remains ongoing. Of the 635 benchmarks, 433 have auto-scored passing evidence in just one problem form (373 when including teacher-review-only cells), down from 579 on the previous checkpoint.
+**Every Florida B.E.S.T. math benchmark in this repository (635 of 635 across all 144 parent standards) now has at least two passing auto-graded examples in both JavaScript and Rust/WASM, and all 303 extracted function-parity programs run with zero execution errors and zero unresolved output mismatches.** Single-form benchmarks dropped from 579 (previous baseline) → 433 → **0**.
 
 ## What changed
 
-- **Equivalent answers and strict real domains.** Both Rust (`kit-math`) and the browser grader (`web/core.js`) now prove exact equivalence with original real domains preserved across logarithms, positive scaling, absolute values, radicals, rational exponents, and constant-base variable-exponent identities (such as `2^{n+3} = 8 \cdot 2^n` and `8(-1/2)^{n-1} = -16(-1/2)^n`). Both engines enforce real-domain restrictions (for example, `\sqrt{x^2}` matches `|x|` and refuses bare `x`, `(\sqrt{x})^2` refuses `x`, `(-2)^{n+1/2}` refuses `\sqrt{2}(-2)^n`, and `\ln(x) + x/x - 1` keeps the hole `x \ne 0`).
-- **Rust computation.** Closed all 20 previously open execution gaps in the function-parity audit: added exact directed symbolic limits (`limits.rs`: Hardy-scale asymptotics, L'Hôpital's rule with oscillation guards, squeeze theorem, one-sided and infinite limits) and exact/bounded critical-point analysis (`critical.rs`: elementary derivative `.roots()`, two-sided `Equation(...).solvedFor(...)`, bounded `maximum`/`minimum`, and indexed `zeros(...)[k]` before rounding), alongside earlier substitution, integration by parts, partial fractions, and selected improper integrals.
-- **Verification and authoring reference.** Added 126 paired K–4 multi-form cases (`tests/verification/k4-depth.tsv`) and 20 paired high-school calculus/exact-math parity cases (`tests/verification/hs-parity.tsv`), promoted the repeatable function-parity check into `tests/test_function_parity.py`, updated [reference/pack-format.md](../reference/pack-format.md) for the expanded DSL and response rules, rebuilt the WebAssembly checker, and synchronized all bundled skills.
+- **100% K–12 multi-form auto-graded coverage.** Added 433 paired JS + Rust/WASM cases across 11 depth fixtures (`g45-depth.tsv`, `g6-depth.tsv`, `g7-depth.tsv`, `g8-depth.tsv`, `hs-ar-depth.tsv`, `hs-gr-depth.tsv`, `hs-cf-depth.tsv`, `hs-tn-depth.tsv`, `hs-dp-depth.tsv`, `hs-lt-depth.tsv`, `hs-fl-depth.tsv`), bringing every K–12 benchmark to ≥2 auto-graded forms (`623` at 2, `7` at 3, `2` at 5, `3` at all 9) and expanding grading depth across `also` (223 → **470** cases), `avoid` (154 → **586** cases), and `response` `rule` enforcement (82 → **209** cases).
+- **Equivalent answers and strict real domains.** Both Rust (`kit-math`) and the browser grader (`web/core.js`) prove exact equivalence with original real domains preserved across logarithms, positive scaling, absolute values, radicals, rational exponents, and constant-base variable-exponent identities (`2^{n+3} = 8 \cdot 2^n`, `8(-1/2)^{n-1} = -16(-1/2)^n`). Both engines enforce real-domain restrictions (`\sqrt{x^2}` matches `|x|` and refuses bare `x`, `(\sqrt{x})^2` refuses `x`, `(-2)^{n+1/2}` refuses `\sqrt{2}(-2)^n`, and `\ln(x) + x/x - 1` keeps the hole `x \ne 0`).
+- **Rust computation.** Closed all 20 previously open execution gaps in the function-parity audit: exact directed symbolic limits (`limits.rs`) and exact/bounded critical-point analysis (`critical.rs`: elementary derivative `.roots()`, two-sided `Equation(...).solvedFor(...)`, bounded `maximum`/`minimum`, and indexed `zeros(...)[k]` before rounding), alongside substitution, integration by parts, partial fractions, and selected improper integrals.
+- **Verification and authoring reference.** Promoted the repeatable function-parity check into `tests/test_function_parity.py`, updated [reference/pack-format.md](../reference/pack-format.md) for the expanded DSL and response rules, recorded the decision in [roadmap.md](roadmap.md) to keep Compute Engine and SymPy strictly as independent test/oracle checkers, rebuilt the WebAssembly checker, and synchronized all bundled skills.
 
 ## What the matrix establishes
 
@@ -16,18 +17,18 @@ The [interactive matrix](../dist/math-verification-matrix/index.html) and [CSV](
 
 | Problem form | Both pass | Teacher review only | Untested |
 |---|---:|---:|---:|
-| Direct | 371 | 69 | 195 |
-| Missing value | 118 | 0 | 517 |
-| Work backwards | 60 | 0 | 575 |
-| Compare | 121 | 5 | 509 |
-| Find the mistake | 92 | 2 | 541 |
-| Always true | 16 | 4 | 615 |
-| Cases | 37 | 3 | 595 |
-| Most or least | 29 | 0 | 606 |
-| Pattern | 27 | 0 | 608 |
-| **Total** | **871** | **83** | **4,761** |
+| Direct | 372 | 69 | 194 |
+| Missing value | 177 | 0 | 458 |
+| Work backwards | 119 | 0 | 516 |
+| Compare | 174 | 5 | 456 |
+| Find the mistake | 170 | 2 | 463 |
+| Always true | 55 | 4 | 576 |
+| Cases | 93 | 3 | 539 |
+| Most or least | 75 | 0 | 560 |
+| Pattern | 69 | 0 | 566 |
+| **Total** | **1,304** | **83** | **4,328** |
 
-The 871 passing cells (15.2%) contain 917 scored examples. Multiple examples can occupy the same cell. Another 103 examples have rubrics only. Among the scored examples, 418 also ask teachers to review reasoning, diagrams or other work. Some combinations may be inappropriate for a benchmark and still need classification.
+The 1,304 passing cells (22.8%) contain 1,350 scored examples. Multiple examples can occupy the same cell. Another 103 examples have rubrics only. Among the scored examples, 738 also ask teachers to review reasoning, diagrams or other work. Of the 1,350 scored examples, **470** verify alternate equivalent student responses (`also`), **586** verify domain/form/misconception exclusions (`avoid`), and **209** enforce explicit `response` writing rules (`list`: 73, `set`: 41, `simplified`: 32, `expanded`: 19, `decimal`: 18, `factored`: 12, `fraction`: 5, `scientific`: 5, `mixed`: 4). Some untested benchmark × form combinations may be inapplicable and still need classification.
 
 Each scored example checks a correct key, a wrong key and student responses. Both calculation engines feed the same browser grader through serialized results. The grader therefore has a shared source of possible errors. A passing calculation does not establish that a student has demonstrated the whole standard.
 
@@ -44,9 +45,11 @@ The repeatable audit (`node tools/function_parity.mjs`, enforced by `tests/test_
 
 ## Remaining work in priority order
 
-1. **Deepen Grade 5–12 multi-form coverage.** Continue reviewing benchmark alignment, identifying applicable forms, and adding distinct correct and incorrect paired examples across the remaining 433 single-form benchmarks (especially grades 5–12 and under-represented forms such as `always`, `most`, `pattern`, and `cases`). Preserve teacher review for proof, construction, interpretation and modeling tasks.
-2. **Audit JS positive-domain legacy simplifications.** Evaluate whether any of the 16 remaining JS-side positive-variable simplifications should eventually align with Rust's stricter real-domain convention without breaking existing packs.
-3. **Classify non-applicable matrix cells.** Distinguish genuinely inapplicable benchmark × form pairs from genuinely untested ones so coverage percentages reflect applicable classroom work.
+1. **Polish cross-engine edge cases surfaced by K–12 multi-form expansion.** Fix minor JS-vs-Rust/grader inconsistencies identified while authoring the 433 new cases:
+   - Rust DSL: accept `Interval` directly in `select(...)`; align constant `right` polynomial variable in `claim(...)` (e.g. `P("1-p")` vs `P(1/2)`); support radical components in `Vector(...)`, π endpoints in `maximum`/`minimum`, `Repeating.div(PI/k)` unit conversion, multivariate division under `response = { kind = "expanded" }`, and factored exact log sums like `4(\ln 2 + 1)`.
+   - Serialization & browser grading (`web/core.js` / `src/kit_check.mjs`): unify `holes(...)` single-point `coordinates`, `Point(6, 2\pi/3)` vs `(6, 2pi/3)`, `SetOf(...)` bare vs braced `rule=set` matching, `Logic` `Formula` structure serialization, `Relation.domain()`/`range()` interop with `SetOf`, `rule=mixed` acceptance of LaTeX `1\frac{5}{8}`, and `elementaryFits` parsing of `x^x`.
+2. **Classify non-applicable matrix cells.** Distinguish genuinely inapplicable benchmark × form pairs from genuinely untested ones in `tools/verification_matrix.py` so coverage percentages reflect applicable classroom tasks.
+3. **Deepen remaining under-represented forms & audit JS legacy positive-domain simplifications.** Expand `always`, `pattern`, `most`, `cases`, and `backwards` to ≥3 forms on core algebra/calculus/geometry benchmarks where natural, and evaluate whether any of the 16 JS-side positive-variable simplifications should align with Rust's stricter real-domain convention.
 
 ## Verification results
 
