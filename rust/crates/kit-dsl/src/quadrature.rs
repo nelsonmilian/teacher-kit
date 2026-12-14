@@ -1,0 +1,271 @@
+//! Adaptive Simpson integration with an interval bound on the fourth derivative.
+//! Taylor coefficients through order four bound every point of a panel, including
+//! points between the samples. Never integrate across an unresolved singularity.
+use crate::numeric::{guarded, real};
+use crate::DslError;
+use kit_math::Value;
+
+#[derive(Clone, Copy)]
+struct Span(f64, f64);
+const ZERO: Span = Span(0., 0.);
+const ONE: Span = Span(1., 1.);
+impl Span {
+    fn wide(a: f64, b: f64) -> Self {
+        let r = 8. * f64::EPSILON * a.abs().max(b.abs()) + f64::MIN_POSITIVE;
+        Self(a - r, b + r)
+    }
+    fn times(self, n: f64) -> Self {
+        self * Span(n, n)
+    }
+    fn magnitude(self) -> f64 {
+        self.0.abs().max(self.1.abs())
+    }
+    fn inverse(self) -> Option<Self> {
+        if self.0 <= 0. && self.1 >= 0. {
+            return None;
+        }
+        Some(Self::wide(1. / self.1, 1. / self.0))
+    }
+}
+impl std::ops::Add for Span {
+    type Output = Self;
+    fn add(self, b: Self) -> Self {
+        Self::wide(self.0 + b.0, self.1 + b.1)
+    }
+}
+impl std::ops::Neg for Span {
+    type Output = Self;
+    fn neg(self) -> Self {
+        Self(-self.1, -self.0)
+    }
+}
+impl std::ops::Mul for Span {
+    type Output = Self;
+    fn mul(self, b: Self) -> Self {
+        let ends = [self.0 * b.0, self.0 * b.1, self.1 * b.0, self.1 * b.1];
+        Self::wide(
+            ends.into_iter().fold(f64::INFINITY, f64::min),
+            ends.into_iter().fold(f64::NEG_INFINITY, f64::max),
+        )
+    }
+}
+
+type Series = [Span; 5];
+fn constant(x: f64) -> Series {
+    [Span::wide(x, x), ZERO, ZERO, ZERO, ZERO]
+}
+fn product(a: Series, b: Series) -> Series {
+    std::array::from_fn(|n| (0..=n).fold(ZERO, |s, i| s + a[i] * b[n - i]))
+}
+fn reciprocal(a: Series) -> Option<Series> {
+    let mut r = [ZERO; 5];
+    r[0] = a[0].inverse()?;
+    for n in 1..5 {
+        r[n] = -r[0] * (1..=n).fold(ZERO, |s, k| s + a[k] * r[n - k]);
+    }
+    Some(r)
+}
+
+// Compile once. Repeatedly converting exact coefficients inside each panel
+// dominates the cost for high-degree expressions.
+enum Expr {
+    Constant(f64),
+    Poly(Vec<f64>),
+    Call(String, Vec<Expr>),
+}
+impl Expr {
+    fn new(v: &Value) -> Option<Self> {
+        Some(match v {
+            Value::Poly(p) if p.coeffs.len() <= 65 => Self::Poly(
+                p.coeffs
+                    .iter()
+                    .map(|q| q.to_f64_approx())
+                    .collect::<Option<_>>()?,
+            ),
+            Value::Function(f)
+                if matches!(
+                    f.op.as_str(),
+                    "+" | "-"
+                        | "*"
+                        | "/"
+                        | "^"
+                        | "exp"
+                        | "ln"
+                        | "neg"
+                        | "sin"
+                        | "cos"
+                        | "tan"
+                        | "sec"
+                        | "cot"
+                        | "csc"
+                ) =>
+            {
+                if f.op == "^" && !f.args[1].as_rational()?.is_integer() {
+                    return None;
+                }
+                Self::Call(
+                    f.op.clone(),
+                    f.args.iter().map(Self::new).collect::<Option<_>>()?,
+                )
+            }
+            _ => Self::Constant(real(v).ok()?),
+        })
+    }
+    fn eval(&self, x: Span) -> Option<Series> {
+        let (op, children) = match self {
+            Self::Constant(v) => return Some(constant(*v)),
+            Self::Poly(coeff) => {
+                let mut p = [ZERO; 5];
+                for &q in coeff.iter().rev() {
+                    for n in (1..=4).rev() {
+                        p[n] = p[n] * x + p[n - 1];
+                    }
+                    p[0] = p[0] * x + Span::wide(q, q);
+                }
+                return Some(p);
+            }
+            Self::Call(s, c) => (s.as_str(), c),
+        };
+        let a = children[0].eval(x)?;
+        let mut out = [ZERO; 5];
+        match op {
+            "neg" => out = a.map(std::ops::Neg::neg),
+            "exp" => {
+                out[0] = Span::wide(a[0].0.exp(), a[0].1.exp());
+                for n in 1..5 {
+                    out[n] = (1..=n)
+                        .fold(ZERO, |s, i| s + a[i].times(i as f64) * out[n - i])
+                        .times(1. / n as f64);
+                }
+            }
+            "ln" => {
+                if a[0].0 <= 0. {
+                    return None;
+                }
+                out[0] = Span::wide(a[0].0.ln(), a[0].1.ln());
+                let inv = reciprocal(a)?;
+                for n in 1..5 {
+                    out[n] = (1..=n)
+                        .fold(ZERO, |s, i| s + a[i].times(i as f64) * inv[n - i])
+                        .times(1. / n as f64);
+                }
+            }
+            "sin" | "cos" | "tan" | "sec" | "cot" | "csc" => {
+                let mut sin = [ZERO; 5];
+                let mut cos = [ZERO; 5];
+                let w = a[0].1 - a[0].0;
+                let bound = |t: f64| Span::wide((t - w).max(-1.), (t + w).min(1.));
+                sin[0] = bound(a[0].0.sin());
+                cos[0] = bound(a[0].0.cos());
+                for n in 1..5 {
+                    for k in 1..=n {
+                        let term = a[k].times(k as f64 / n as f64);
+                        sin[n] = sin[n] + term * cos[n - k];
+                        cos[n] = cos[n] + (-term) * sin[n - k];
+                    }
+                }
+                out = match op {
+                    "sin" => sin,
+                    "cos" => cos,
+                    "tan" => product(sin, reciprocal(cos)?),
+                    "cot" => product(cos, reciprocal(sin)?),
+                    "sec" => reciprocal(cos)?,
+                    _ => reciprocal(sin)?,
+                }
+            }
+            "^" => {
+                let Self::Constant(n) = children[1] else {
+                    return None;
+                };
+                if n.abs() > 32. || n.fract() != 0. || n == 0. && a[0].0 <= 0. && a[0].1 >= 0. {
+                    return None;
+                }
+                let base = if n < 0. { reciprocal(a)? } else { a };
+                out[0] = ONE;
+                for _ in 0..n.abs() as usize {
+                    out = product(out, base);
+                }
+            }
+            _ => {
+                let b = children[1].eval(x)?;
+                out = match op {
+                    "+" => std::array::from_fn(|i| a[i] + b[i]),
+                    "-" => std::array::from_fn(|i| a[i] + (-b[i])),
+                    "*" => product(a, b),
+                    "/" => product(a, reciprocal(b)?),
+                    _ => return None,
+                }
+            }
+        }
+        out.iter()
+            .all(|p| p.0.is_finite() && p.1.is_finite())
+            .then_some(out)
+    }
+}
+fn failure() -> DslError {
+    DslError::Runtime("Cannot bound this integral continuously to the requested precision.".into())
+}
+/// Check a closed interval, bisecting when an interval bound alone cannot
+/// rule out a pole. No point samples are used to assert continuity.
+pub fn regular(f: &Value, a: &Value, b: &Value) -> bool {
+    let (Some(expr), Ok(a), Ok(b)) = (Expr::new(f), real(a), real(b)) else {
+        return false;
+    };
+    let mut panels = vec![(a.min(b), a.max(b), 0)];
+    let mut budget = 4096;
+    while let Some((l, r, depth)) = panels.pop() {
+        budget -= 1;
+        if budget == 0 {
+            return false;
+        }
+        if expr.eval(Span::wide(l, r)).is_some() {
+            continue;
+        }
+        let mid = (l + r) / 2.;
+        if depth >= 24 || mid <= l || mid >= r {
+            return false;
+        }
+        panels.push((l, mid, depth + 1));
+        panels.push((mid, r, depth + 1));
+    }
+    true
+}
+pub fn integrate(f: &Value, a: &Value, b: &Value) -> Result<Value, DslError> {
+    let expr = Expr::new(f).ok_or_else(failure)?;
+    let (a, b) = (real(a)?, real(b)?);
+    let width = (b - a).abs();
+    let mut panels = vec![(a.min(b), a.max(b), 0)];
+    let mut sum = ZERO;
+    let mut count = 0;
+    while let Some((l, r, depth)) = panels.pop() {
+        count += 1;
+        if count > 32768 || depth > 32 {
+            return Err(failure());
+        }
+        let mid = (l + r) / 2.;
+        let h = r - l;
+        if let Some(bounds) = expr.eval(Span::wide(l, r)) {
+            let error = bounds[4].magnitude() * h.powi(5) / 120.;
+            if error <= 1e-10 * h / width.max(1.) {
+                let point = |x| {
+                    expr.eval(Span::wide(x, x))
+                        .map(|v| v[0])
+                        .ok_or_else(failure)
+                };
+                let estimate = (point(l)? + point(mid)?.times(4.) + point(r)?).times(h / 6.);
+                sum = sum + estimate + Span(-error, error);
+                continue;
+            }
+        }
+        if mid <= l || mid >= r {
+            return Err(failure());
+        }
+        panels.push((l, mid, depth + 1));
+        panels.push((mid, r, depth + 1));
+    }
+    let center = (sum.0 + sum.1) * 0.5;
+    Ok(guarded(
+        if a > b { -center } else { center },
+        (sum.1 - sum.0) * 0.5,
+    )?)
+}

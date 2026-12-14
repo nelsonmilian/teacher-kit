@@ -1,0 +1,28 @@
+code	form	family	prompt	answer	reject	js	dsl	show	also	rule	avoid	review
+MA.2.NSO.1.1	direct	Number words	Write 325 in words.	three hundred twenty-five	three hundred fifty-two	words(325)	=	text
+MA.2.NSO.1.2	missing	Regrouping	How many ones with 2 hundreds and 12 tens make 327?	7	27	327-2*100-12*10	=
+MA.2.NSO.1.3	compare	Ordering	Which of 709, 790 and 719 lies farthest left on a number line?	709	790	least([709,790,719])	=
+MA.2.NSO.1.4	direct	Rounding	A jar has 80 red and 5 green marbles. Round the total to the nearest ten.	90	80	rounded(80+5,10)	round(80+5,-1)
+MA.2.NSO.2.1	direct	Recall	What is 16 minus 9?	7	8	16-9	=
+MA.2.NSO.2.2	backwards	Place value	After adding 100 to a number you get 612. What was the starting number?	512	602	612-100	=
+MA.2.NSO.2.3	direct	Subtraction	Subtract 38 from 91.	53	63	91-38	=
+MA.2.NSO.2.4	direct	Regrouping	Add 384 and 247.	631	621	384+247	=
+MA.2.FR.1.1	direct	Unit fractions	A circle is cut into equal thirds. How many thirds make one whole?	3	2	F(1).div(F(1,3))	1/(1/3)
+MA.2.FR.1.2	cases	Partitioning	Draw two copies of a rectangle. Divide one into halves with a diagonal and one with a vertical line.									Check that both divisions give equal areas and the student distinguishes shape from area.
+MA.2.AR.1.1	backwards	Two-step story	After 14 children leave and 8 arrive there are 36. How many were there at the start?	42	30	36-8+14	=
+MA.2.AR.2.1	mistake	Equality	Sam says 35 minus 9 is 24. Correct the result and explain.	26	24	35-9	=					Ask for the matching addition fact or a model.
+MA.2.AR.2.2	missing	Balance equations	What must you add to 28 to match 50 minus 7?	15	29	50-7-28	=
+MA.2.AR.3.1	direct	Parity	Divide 17 counters into 2 equal groups. How many counters are left over?	1	0	divide(17,2).remainder	=
+MA.2.AR.3.2	direct	Arrays	Add 4 red, 4 green and 4 blue tiles arranged in three equal rows. How many tiles?	12	16	4+4+4	=					Check that each row has four tiles.
+MA.2.M.1.1	direct	Measurement	Choose a tool and unit to measure the classroom door. Estimate its height, then measure.									Check tool choice, alignment, units and the estimate against the reading.
+MA.2.M.1.2	compare	Length differences	A pencil measures 16 cm and a crayon 9 cm. Find the difference in centimeters.	7	25	16-9	=
+MA.2.M.1.3	direct	Length story	A 75 cm strip loses 18 cm, then 9 cm. How many centimeters are left?	48	66	75-18-9	=
+MA.2.M.2.1	direct	Clock reading	Show 7:35 in the morning on an analog clock and write the time with a.m. or p.m.									Check that the minute hand points to seven, the hour hand is between seven and eight and the label is a.m.
+MA.2.M.2.2	direct	Coin totals	You spend a dime from 2 quarters. How many cents are left?	40	60	2*coin("quarter")-coin("dime")	=
+MA.2.GR.1.1	direct	Polygon names	Name the polygon with 5 straight sides.	pentagon	hexagon	polygon(5)	=	text
+MA.2.GR.1.2	compare	Counting sides	How many more sides does an octagon have than a hexagon?	2	3	sides("octagon")-sides("hexagon")	=
+MA.2.GR.1.3	cases	Reflection symmetry	Draw every line of symmetry of a square. How many did you draw?	4	2	Shape("square").symmetry	=					Check that both midlines and both diagonals are drawn.
+MA.2.GR.2.1	direct	Perimeter	A rectangle has 5 unit segments on each long side and 3 on each short side. Count the segments around it.	16	15	5+3+5+3	=
+MA.2.GR.2.2	missing	Perimeter	A triangle with perimeter 21 cm has sides of 6 and 8 cm. How long is the third side in centimeters?	7	14	21-6-8	=
+MA.2.DP.1.1	direct	Bar graph	Survey preferred playground games and draw a bar graph.									Check the title, category labels, equal scale intervals and agreement between responses and bars.
+MA.2.DP.1.2	direct	Read a graph	A chart shows 18 rainy days and 12 sunny days. How many days were counted?	30	6	18+12	=

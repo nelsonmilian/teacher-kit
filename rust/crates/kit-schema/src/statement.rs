@@ -188,9 +188,8 @@ impl Statement {
                         equation = bounded(equation.div_rem(&common)?.0)?;
                     }
                 }
-                if equation.degree().unwrap_or(0) > 2 {
-                    return Err(invalid("after exclusions use a linear or quadratic equation"));
-                }
+                // The degree and coefficient bounds apply to every intermediate.
+                // The solver either returns a complete real set or an error.
                 Ok(Value::Set(solve_poly(&equation, false)?))
             }
         }

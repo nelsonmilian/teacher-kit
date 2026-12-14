@@ -1,0 +1,17 @@
+code	form	family	prompt	answer	reject	js	dsl	show	also	rule	avoid	review	given
+tDist	direct	Student t distribution	For 10 degrees of freedom find P(T < 2) to the nearest 0.0001.	0.9633	0.0367	rounded(tDist(10).below(2),0.0001)	=	decimal		decimal
+chiSquare	direct	Chi-square distribution	Find P(X < 2) for a chi-square variable with 2 degrees of freedom. Round to 0.00001.	0.63212	0.36788	rounded(chiSquare(2).below(2),0.00001)	=	decimal		decimal
+fDist	direct	F distribution	For 5 numerator and 10 denominator degrees of freedom find the upper-tail probability at 2. Round to 0.00001.	0.16419	0.83581	rounded(fDist(5,10).above(2),0.00001)	=	decimal		decimal
+roman	direct	Roman numerals	Write 1994 as a Roman numeral.	MCMXCIV	MCMXCV	roman(1994)	=	text
+weekday	direct	Leap day	Which day of the week was February 29, 2000?	Tuesday	Wednesday	weekday("2000-02-29")	=	text
+folds	compare	Cube net	Can a cube be folded from a rectangle of 2 rows of 3 squares? Answer yes or no.	no	yes	folds([[1,1,1],[1,1,1]])?"yes":"no"	if folds([[1,1,1],[1,1,1]]) {"yes"} else {"no"}	text
+nearest	compare	Nearest site	Of A(2, 2), B(8, 2) and C(5, 8), which site is closest to (7, 4)? Give its letter.	B	A	nearest([[2,2,"A"],[8,2,"B"],[5,8,"C"]],[7,4])[2]	=	text
+voronoi	direct	Voronoi vertices	For sites at (0,0), (4,0), (0,4) and (4,4), how many finite Voronoi vertices are there?	1	4	voronoi([[0,0],[4,0],[0,4],[4,4]]).vertices.length	=
+bricks	missing	Number pyramid	The bottom row is 3, 5, 4. Each brick above is the sum of the two below. Find the top brick.	17	12	bricks([["?"],["",""],[3,5,4]])[0][0]	=
+factorial	direct	Symbolic factorial quotient	For whole n ≥ 0 simplify (n+2)!/n! as an expanded polynomial.	n^2+3n+2	n^2+2	factorial(P("n+2")).div(factorial(P("n")))	=	math	2+3n+n²	expanded	(n+2)(n+1)
+choose	direct	Symbolic combinations	Write the number of pairs from n objects, n ≥ 2, as a polynomial.	n^2/2-n/2	n^2-n	choose(P("n"),2)	=	math	n(n-1)/2¦(n^2-n)/2		n^2/2
+arrange	direct	Symbolic permutations	Write an expression for the number of ordered triples of distinct people from a group of n, for n ≥ 3.	n^3-3n^2+2n	n^3	arrange(P("n"),3)	=	math	n(n-1)(n-2)		n(n-1)(n-2)/6
+zero	direct	Rounding an isolated root	Round the zero of x² − 2 in [1,2] to the nearest 0.05.	1.40	1.45	rounded(zero(P("x^2-2"),1,2),0.05)	=	decimal	1.4	decimal	1.414
+P	direct	Radian arc length	Write the length of an arc with radius r and central angle θ in radians.	rθ	r+θ	P("r").mul(P("θ"))	=	math	θr¦r\theta¦\theta r¦ϑ*r		rΘ¦rπ¦rt¦r\thetax
+P	direct	Midpoint coordinates	Find the mean of the endpoints x_1 and x_2.	x_1/2+x_2/2	x_1+x_2	P("x_1").add(P("x_2")).div(2)	=	math	(x_1+x_2)/2¦\frac{x_{2}+x_{1}}{2}		x_1¦(x_1+x_3)/2¦(x+x_2)/2
+P	direct	Angle over time	An initial angle θ_0 changes at rate ω per second. Give the angle at t seconds.	θ_0 + tω	θ + tω	P("θ_0").add(P("ω").mul(P("t")))	=	math	ωt+θ_0¦\theta_0+t\omega		θ_0+tw¦θ_1+ωt

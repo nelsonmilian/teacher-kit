@@ -68,32 +68,6 @@
     }
   }
 
-  function dslReportToResults(report) {
-    var schemaNotes = report.schema_errors || [];
-    if (schemaNotes.length && !(report.results || []).length) {
-      return [{ id: "pack", ok: false, notes: schemaNotes, doubts: [] }];
-    }
-    return (report.results || []).map(function (r, idx) {
-      var kept = {};
-      Object.keys(r.kept || {}).forEach(function (name) {
-        var entry = r.kept[name];
-        kept[name] = {
-          text: entry.formatted,
-          tex: entry.tex !== undefined ? entry.tex : entry.formatted,
-          math: Boolean(entry.math),
-          number: Boolean(entry.number),
-          expression: Boolean(entry.expression)
-        };
-      });
-      var notes = (idx === 0 ? schemaNotes : []).concat(r.errors || []);
-      var out = { id: r.id, ok: Boolean(r.ok && notes.length === 0), notes: notes, doubts: r.doubts || [], kept: kept };
-      if (Array.isArray(r.traps) && r.traps.length) { out.traps = r.traps; }
-      // What the drawing engine needs to set the key's picture beside, and what the page groups and counts by.
-      ["worked", "of", "open", "proof", "words"].forEach(function (field) { if (r[field] !== undefined) { out[field] = r[field]; } });
-      return out;
-    });
-  }
-
   function runDslWasm(pack) {
     var tag = root.document && root.document.getElementById("kit-wasm");
     var b64 = tag ? tag.textContent.trim() : "";
@@ -115,7 +89,7 @@
         try { packed = exp.check_pack_json(inPtr, enc.length); } finally { exp.dealloc(inPtr, enc.length); }
         var outPtr = Number(packed >> 32n), outLen = Number(packed & 0xffffffffn), text;
         try { text = new TextDecoder().decode(new Uint8Array(exp.memory.buffer, outPtr, outLen)); } finally { exp.dealloc(outPtr, outLen); }
-        var results = dslReportToResults(JSON.parse(text));
+        var results = root.KitCore.dslReportToResults(JSON.parse(text));
         // What the page draws and typesets is checked by the engine that draws it.
         try { results = root.KitCore.withDrawn(results, root.KitCore.drawnChecks(pack, results)); }
         catch (e) { results.push({ id: "pack", ok: false, notes: ["The page could not check its pictures and its LaTeX: " + (e && e.message || e) + "."], doubts: [] }); }

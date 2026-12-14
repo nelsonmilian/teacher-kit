@@ -67,6 +67,31 @@ def wasm_value_to_sympy(val: dict):
         return sp.Rational(body["re"]) + sp.Rational(body["im"]) * sp.I
     if kind == "pi":
         return sp.Rational(body["rational"]) + sp.Rational(body["pi_coeff"]) * sp.pi
+    if kind == "exact":
+        def atom(a):
+            if isinstance(a, str):
+                return {"pi": sp.pi, "e": sp.E, "ln_pi": sp.log(sp.pi)}[a]
+            if set(a) == {"prime"}:
+                return sp.Integer(a["prime"])
+            if set(a) == {"ln"}:
+                return sp.log(sp.Integer(a["ln"]))
+            if set(a) == {"radicand"}:
+                return wasm_value_to_sympy({"kind": "exact", "value": a["radicand"]})
+            raise ValueError("unknown exact factor")
+
+        def terms(items):
+            result = sp.Integer(0)
+            for factors, c in items:
+                term = sp.Rational(c) * (sp.I if factors["imag"] else 1)
+                for a, power in factors["powers"]:
+                    term *= atom(a) ** sp.Rational(power)
+                result += term
+            return result
+
+        denominator = terms(body["den"])
+        if denominator == 0:
+            raise ValueError("zero denominator in exact value")
+        return terms(body["num"]) / denominator
     if kind == "poly":
         x = sp.Symbol(body["var"])
         total = sp.Integer(0)
@@ -247,6 +272,36 @@ def build_cases(seed: int, rounds: int) -> list[tuple[str, dict, object]]:
         vol_expr = "let (l, w, h) = figure.edges\nlet u = figure.unit\nqty(l, u) * qty(w, u) * qty(h, u)"
         cases.append(("geom_vol", {"expr": vol_expr, "opts": {"figure": fig}}, l * w * h))
 
+    # Keep older sequences reproducible by appending new families after them.
+    for _ in range(rounds):
+        a = rng.choice([2, 3, 5, 7, 11, 17, 19, 23])
+        n = rng.randint(2, 5)
+        sign = rng.choice([-1, 1])
+        b = rng.randint(-4, 4)
+        k = rng.choice([3, 5, 7])
+        q = sp.Rational(sign * a, n)
+        t = sp.real_root(q, 3)
+        # Supply expanded coefficients. The expected roots come independently
+        # from (x²-a)((x-b)²+k) and (x-b)(x⁴+x+k). For k >= 3 the latter
+        # quartic has no real zero, including when x is between -1 and 0.
+        c = b*b + k
+        cases.extend([
+            ("pi_power", {"expr": f"({a} * PI)^{n}"}, (a * sp.pi)**n),
+            ("pi_surd", {"expr": f"PI * sqrt({a})"}, sp.pi * sp.sqrt(a)),
+            ("change_base", {"expr": f"ln({a**n})/ln({a})"}, sp.Integer(n)),
+            ("logarithm", {"expr": f"log({a}, {k})"}, sp.log(a, k)),
+            ("exponential", {"expr": f"exp({b}/{n})"}, sp.exp(sp.Rational(b, n))),
+            ("odd_root", {"expr": f"root({q}, {k})"}, sp.real_root(q, k)),
+            ("solve_power", {"expr": f"solve(P({n},0,0,{-sign*a}))"}, ("SET", [t])),
+            ("solve_complex", {"expr": f"solve_complex(P(1,{-2*b},{b*b+a}))"},
+             ("SET", [b - sp.I * sp.sqrt(a), b + sp.I * sp.sqrt(a)])),
+            ("cubic_complex", {"expr": f"solve_complex(P({n},0,0,{-sign*a}))"},
+             ("SET", [t, -t/2-sp.I*abs(t)*sp.sqrt(3)/2, -t/2+sp.I*abs(t)*sp.sqrt(3)/2])),
+            ("mixed_quartic", {"expr": f"solve_complex(P(1,{-2*b},{c-a},{2*a*b},{-a*c}))"},
+             ("SET", [-sp.sqrt(a), sp.sqrt(a), b - sp.I*sp.sqrt(k), b + sp.I*sp.sqrt(k)])),
+            ("one_real_root", {"expr": f"solve(P(1,{-b},0,1,{k-b},{-k*b}))"}, ("SET", [sp.Integer(b)])),
+        ])
+
     return cases
 
 
@@ -283,41 +338,76 @@ def compare_sympy(got, expected) -> bool:
 # executes Python or calls a general expression parser on the engine's output.
 @lru_cache(maxsize=2048)
 def read_display(text: str):
-    if not isinstance(text, str) or len(text) > 2048:
+    if not isinstance(text, str) or not text.strip() or len(text) > 2048:
         raise ValueError("missing or oversized display")
-    text = text.replace(r"\pi", "pi").replace("π", "pi")
+    if text in ("∅", r"\emptyset"):
+        return []
+    text = text.replace(r"\pi", "pi").replace("π", "pi").replace("·", "*")
+    text = re.sub(r"(?:\\sqrt|√)\[(\d+)\]\{(\d+)\}", r"root(\2,\1)", text)
+    text = re.sub(r"([∛∜])(\d+)", lambda m: f"root({m[2]},{3 if m[1] == '∛' else 4})", text)
     text = re.sub(r"\\sqrt\{(\d+)\}|√(\d+)", lambda m: f"sqrt({m[1] or m[2]})", text)
-    text = re.sub(r"\\frac\{([^{}]+)\}\{([^{}]+)\}", r"((\1)/(\2))", text)
-    text = re.sub(r"\^\{(\d+)\}", r"^\1", text).replace("^", "**")
-    text = re.sub(r"(?<=[\d)])(?=sqrt|pi|x|i)", "*", text)
+    text = re.sub(r"\\ln(?:\^\{(-?\d+)\})?\s*(\d+|pi)",
+                  lambda m: f"ln({m[2]})" + (f"^{m[1]}" if m[1] else ""), text)
+    text = text.replace("√(", "sqrt(").replace(r"\ln(", "ln(")
+    for _ in range(12):
+        text = re.sub(r"(?:\\sqrt|√)\[(\d+)\]\{([^{}]+)\}", r"root(\2,\1)", text)
+        text = re.sub(r"\\sqrt\{([^{}]+)\}", r"sqrt(\1)", text)
+        text = re.sub(r"\\frac\{([^{}]+)\}\{([^{}]+)\}", r"((\1)/(\2))", text)
+        text = re.sub(r"\^\{([^{}]+)\}", r"^(\1)", text)
+    text = text.replace("^", "**")
+    # A factored exact answer can leave a product of parenthesized sums.
+    text = re.sub(r"(?<=\))\s+(?=\()", "*", text)
+    text = re.sub(r"(?<=[\d)])\s*(?=sqrt|root|ln|pi|x|i|e)", "*", text)
+    text = re.sub(r"\b(pi|e|i)\s*(?=sqrt|root|ln|pi|e)", r"\1*", text)
     operations = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv}
 
     def read(node):
         if isinstance(node, ast.Constant) and type(node.value) is int:
             return sp.Integer(node.value)
         if isinstance(node, ast.Name):
-            return {"x": sp.Symbol("x"), "i": sp.I, "pi": sp.pi}[node.id]
+            return {"x": sp.Symbol("x"), "i": sp.I, "pi": sp.pi, "e": sp.E}[node.id]
         if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub):
             return -read(node.operand)
         if isinstance(node, ast.BinOp):
             if isinstance(node.op, ast.Pow):
-                if not (isinstance(node.left, ast.Name) and node.left.id == "x" and
-                        isinstance(node.right, ast.Constant) and type(node.right.value) is int and 0 <= node.right.value <= 16):
+                # The kit prints powers of an atom. Never accept a power tower.
+                if not (isinstance(node.left, ast.Name) or
+                        (isinstance(node.left, ast.Call) and isinstance(node.left.func, ast.Name)
+                         and node.left.func.id in {"ln", "root"})):
                     raise ValueError("unexpected power")
-                return sp.Symbol("x") ** node.right.value
-            return operations[type(node.op)](read(node.left), read(node.right))
-        if (isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "sqrt"
-                and len(node.args) == 1 and not node.keywords and isinstance(node.args[0], ast.Constant)):
-            return sp.sqrt(read(node.args[0]))
+                power = read(node.right)
+                if not isinstance(power, sp.Rational) or abs(power) > 256 or power.q > 120:
+                    raise ValueError("unbounded exponent")
+                return read(node.left) ** power
+            right = read(node.right)
+            if isinstance(node.op, ast.Div) and right == 0:
+                raise ValueError("division by zero in display")
+            return operations[type(node.op)](read(node.left), right)
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and not node.keywords:
+            if node.func.id == "ln" and len(node.args) == 1:
+                arg = read(node.args[0])
+                if (arg == sp.pi or isinstance(arg, sp.Rational)) and arg.is_positive:
+                    return sp.log(arg)
+            if node.func.id == "sqrt" and len(node.args) == 1:
+                return sp.sqrt(read(node.args[0]))
+            if node.func.id == "root" and len(node.args) == 2 and isinstance(node.args[1], ast.Constant):
+                radicand, index = map(read, node.args)
+                if 2 <= index <= 120 and radicand.is_positive:
+                    return sp.root(radicand, index)
         if isinstance(node, ast.Tuple):
             return [read(item) for item in node.elts]
         raise ValueError("unsupported expression in display")
 
-    return read(ast.parse(text.strip(), mode="eval").body)
+    tree = ast.parse(text.strip(), mode="eval")
+    if sum(1 for _ in ast.walk(tree)) > 512:
+        raise ValueError("oversized display expression")
+    return read(tree.body)
 
 
 DIMENSIONS = {"geom_sa": ({"ft": 2}, " sq ft"), "geom_vol": ({"ft": 3}, " cu ft")}
-COLLECTIONS = {"solve_quad": "set", "solve_cubic": "set", "matrix_solve": "list", "num_primes": "list"}
+COLLECTIONS = {"solve_quad": "set", "solve_cubic": "set", "solve_power": "set", "solve_complex": "set",
+               "cubic_complex": "set", "mixed_quartic": "set", "one_real_root": "set",
+               "matrix_solve": "list", "num_primes": "list"}
 
 
 def verify_response(kind, resp, expected):
@@ -338,7 +428,7 @@ def verify_response(kind, resp, expected):
     for field in ("formatted", "latex"):
         text = resp[field]
         # The API returns LaTeX for a single value, with the unit printed separately.
-        if text is None and field == "latex" and kind in COLLECTIONS:
+        if text is None and field == "latex" and COLLECTIONS.get(kind) == "list":
             continue
         if field == "formatted" and kind in DIMENSIONS:
             if not text.endswith(suffix):

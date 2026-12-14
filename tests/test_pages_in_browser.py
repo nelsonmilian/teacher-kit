@@ -1805,6 +1805,17 @@ def test_a_page_to_answer_on_screen_confirms_its_answers_and_gives_each_problem_
         ("pasos", "12.500", "yes"), ("pasos", "12500", "yes"), ("pasos", "25/2", "no"),
         ("mitades", "1,25; 3,75", "yes"), ("mitades", "3,75; 1,25", "no")]),
     ("tests/fixtures/numbers_ar_pack.toml", [("seats", "١٢", "yes"), ("half", "٧٫٥", "yes"), ("half", "75", "no")]),
+    ("tests/fixtures/equivalence_pack.toml", [
+        ("equivalent", "2(x+1)", "yes"), ("equivalent", "(2x^2+2x)/x", "no"),
+        ("expand", "6+3x", "yes"), ("expand", "3(x+2)", "no", "Expand"),
+        ("factor", "(2+x)(x-2)", "yes"), ("factor", "x^2-4", "no", "factored"),
+        ("periods", "-π/2+πn", "yes"), ("periods", "π/2+2πk", "no"),
+        ("constant", "K+x³", "yes"), ("constant", "x³", "no")]),
+    ("tests/fixtures/exact_numbers_pack.toml", [
+        ("pi", "π²", "yes"), ("pi", "π³", "no"), ("pi", "9.87", "no"), ("logs", "3", "yes"),
+        ("cube", "∛2", "yes"), ("cube", "2^(1/3)", "yes"), ("cube", "√2", "no"),
+        ("complex", "±i√2", "yes"), ("complex", "√2i, -√2i", "yes"),
+        ("complex", "i√2", "no"), ("complex", "i√2, i√2", "no")]),
     ("tests/fixtures/domain_pack.toml", [
         ("hole", "3", "no"), ("hole", "2", "yes"), ("hole", "2, 3", "no"), ("both", "3, 2", "yes")]),
     ("samples/decimals-first-look/pack.toml", [

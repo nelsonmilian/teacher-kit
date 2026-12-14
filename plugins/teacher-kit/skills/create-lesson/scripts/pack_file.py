@@ -66,7 +66,7 @@ LAYOUT_JS_MAX_BYTES = 64_000
 PACK_FIELDS = ("checker", "langs", "default_lang", "grade", "benchmarks", "practices", "standard", "title", "focus", "theme", "things", "words",
                "number_words", "numbers", "sheet", "minutes", "in_colour", "paper", "layout", "for_adult", "example", "problem", "activity",
                "material", "cover", "chapter")
-RESPONSE_KINDS = ("decimal", "fraction", "list", "set")
+RESPONSE_KINDS = ("decimal", "fraction", "mixed", "scientific", "list", "set", "expanded", "factored")
 PROBLEM_FIELDS = ("id", "level", "form", "open", "answer", "show_as", "unit", "check", "cross_check", "trap", "given", "text",
                   "hints", "solution", "work", "steps", "key_steps", "look_for", "figure", "key_figure", "choices",
                   "varies", "wrong", "within", "response", "math", "part", "prove", "proof", "proof_show", "version", "chapter", "story", "for_adult", "art")
@@ -4221,9 +4221,11 @@ def _check_response(item, who):
     if not isinstance(rule, dict) or rule.get("kind") not in RESPONSE_KINDS:
         raise PackError(f'{who}: response needs a kind from {", ".join(RESPONSE_KINDS)}.')
     kind = rule["kind"]
-    for problem in unknown_fields(rule, ("kind", "denominator", "simplified") if kind == "fraction" else ("kind",),
-                                  f"{who} response"):
+    options = {"fraction": ("denominator", "simplified"), "scientific": ("figures",)}
+    for problem in unknown_fields(rule, ("kind", *options.get(kind, ())), f"{who} response"):
         raise PackError(problem)
+    if "figures" in rule and (type(rule["figures"]) is not int or not 1 <= rule["figures"] <= 20):
+        raise PackError(f"{who}: response.figures must be an integer from 1 to 20.")
     if "denominator" in rule:
         n = rule["denominator"]
         if type(n) is not int or not 1 <= n <= EXACT_MOST or rule.get("simplified"):
@@ -4232,9 +4234,11 @@ def _check_response(item, who):
         raise PackError(f"{who}: response.simplified is true or false.")
     if item.get("varies") or "choices" in item or isinstance(item["answer"], dict) or item.get("show_as") == "text":
         raise PackError(f"{who}: response goes with a fixed written answer.")
+    if kind in ("expanded", "factored") and (item.get("show_as") != "math" or "within" in item):
+        raise PackError(f'{who}: use show_as = "math" without within for a {kind} response.')
     if kind == "set" and "within" in item:
         raise PackError(f"{who}: within gives a tolerance for each number in order. Use it with a list or a number.")
-    if kind in ("fraction", "decimal") and item.get("show_as", kind) != kind:
+    if kind in ("fraction", "decimal", "mixed", "scientific") and item.get("show_as", kind) != kind:
         raise PackError(f"{who}: show_as and the requested response form must agree.")
 
 
@@ -5295,7 +5299,7 @@ def schema():
         "show_as": list(SHOW_AS),
         "math": {"operations": ["evaluate", "solve"], "expressions": list(MATH_OPS), "relation": "Equal",
                  "domain": "real", "requires": "NotEqual", "nodes": MATH_NODES, "depth": MATH_DEPTH},
-        "response": {"kinds": list(RESPONSE_KINDS), "fraction": ["denominator", "simplified"]},
+        "response": {"kinds": list(RESPONSE_KINDS), "fraction": ["denominator", "simplified"], "scientific": ["figures"]},
         "check_names": list(CHECK_NAMES),
         "pack_fields": list(PACK_FIELDS),
         "problem_fields": list(PROBLEM_FIELDS),

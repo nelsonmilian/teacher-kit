@@ -1,0 +1,64 @@
+checker = "dsl"
+grade = 912
+benchmarks = ["MA.912.NSO.1.1", "MA.912.NSO.1.6", "MA.912.AR.3.2", "MA.912.AR.6.1"]
+langs = ["en"]
+title = { en = "Exact powers and roots" }
+
+[example]
+text = { en = 'What is the positive square root of \(8\)?' }
+answer = '2\sqrt{2}'
+show_as = "math"
+check = "sqrt(8)"
+steps = { en = ['Split \(8\) into a square factor and the remaining factor.', 'Since \(8 = 4 \times 2\), the positive root is \({}\).'] }
+
+[[problem]]
+id = "pi"
+level = "practice"
+form = "direct"
+text = { en = 'A square has side length \(\pi\). Find its exact area in square units.' }
+answer = '\pi^2'
+show_as = "math"
+check = 'PI * PI'
+hints = { en = ["How do you find the area of a square?", "Multiply the side length by itself.", "Use a power to show the product."] }
+solution = { en = ['Multiply \(\pi\) by itself.', 'The exact area is \({}\) square units.'] }
+work = { en = "Write the product before simplifying." }
+
+[[problem]]
+id = "logs"
+level = "practice"
+form = "direct"
+given = { a = 8, b = 2 }
+text = { en = 'Evaluate \(\ln {given.a} \div \ln {given.b}\).' }
+answer = "3"
+check = 'ln(given.a) / ln(given.b)'
+cross_check = 'log(given.a, given.b)'
+hints = { en = ["Recall the change of base formula.", "The logarithm in the denominator tells you the base.", "Which power of that base gives the numerator’s argument?"] }
+solution = { en = ['Write the quotient as a logarithm to base {given.b}.', 'Since \({given.b}^3 = {given.a}\), the answer is {}.'] }
+work = { en = "Show the matching power." }
+
+[[problem]]
+id = "cube"
+level = "practice"
+form = "backwards"
+given = { a = 2 }
+text = { en = 'Solve \(x^3 = {given.a}\) over the real numbers.' }
+answer = '\sqrt[3]{2}'
+show_as = "math"
+check = 'solve(P(1, 0, 0, -given.a))'
+hints = { en = ["Which operation undoes cubing?", "Take the cube root of both sides.", "Keep the answer exact."] }
+solution = { en = ["A real number has one real cube root.", 'That root gives \(x = {}\).'] }
+work = { en = "Check your answer by cubing it." }
+
+[[problem]]
+id = "complex"
+level = "challenge"
+form = "cases"
+given = { a = 2 }
+text = { en = 'Solve \(x^2 + {given.a} = 0\) over the complex numbers.' }
+answer = '-i\sqrt{2}, i\sqrt{2}'
+show_as = "math"
+check = 'solve_complex(P(1, 0, given.a))'
+cross_check = 'set(-I * sqrt(given.a), I * sqrt(given.a))'
+hints = { en = ["Isolate the square.", "Which number squares to negative one?", "Check both signs."] }
+solution = { en = ['A square equal to \(-{given.a}\) has two imaginary roots.', 'The solutions are \({}\).'] }
+work = { en = "Substitute each root into the equation." }

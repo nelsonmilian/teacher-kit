@@ -1,0 +1,32 @@
+code	form	family	prompt	answer	reject	js	dsl	show	also	rule	avoid	review	given
+P.antiderivative	direct	Polynomial antiderivative	Find an antiderivative of 2x³ − 6x + 5 with zero constant term.	x^4/2-3x^2+5x	2x^4-6x^2+5x	P("2x^3-6x+5").antiderivative()	=	math
+P.bottom	direct	Polynomial denominator	What is the denominator of x² − 3 over the integers when written as a reduced fraction with positive denominator?	1	3	P("x^2-3").bottom()	=
+P.coef	direct	Coefficient extraction	Find the coefficient of x in 2x³ − 6x + 5.	-6	6	P("2x^3-6x+5").coef(1)	=
+P.constant	direct	Constant term	Find the constant term of 2x³ − 6x + 5.	5	2	P("2x^3-6x+5").constant()	=
+P.degree	direct	Polynomial degree	Find the degree of 2x³ − 6x + 5.	3	2	P("2x^3-6x+5").degree()	=
+P.eq	direct	Polynomial identity	Is (x+1)² equal to x² + 2x + 1 for every real x? Answer yes or no.	yes	no	P("(x+1)^2").eq(P("x^2+2x+1"))?"yes":"no"	if P("(x+1)^2").eq(P("x^2+2x+1")) { "yes" } else { "no" }	text
+P.inflections	direct	Inflection coordinates	Find the inflection point of y = 2x³ − 6x + 5.	(0, 5)	(0, 0)	P("2x^3-6x+5").inflections()	=	math
+P.leading	direct	Leading coefficient	Find the leading coefficient of 5 − 6x + 2x³.	2	5	P("5-6x+2x^3").leading()	=
+P.letters	direct	Polynomial variables	List the variables of x² − 2xy + y² in alphabetical order.	x, y	x, z	P("x^2-2xy+y^2").letters()	=	text
+P.maxima	direct	Local maximum	Find the local maximum point of y = 2x³ − 6x + 5.	(-1, 9)	(1, 1)	P("2x^3-6x+5").maxima()	=	math
+P.minima	direct	Local minimum	Find the local minimum point of y = 2x³ − 6x + 5.	(1, 1)	(-1, 9)	P("2x^3-6x+5").minima()	=	math
+P.multiplicity	direct	Repeated zero	Find the multiplicity of 1 as a zero of x³ − 3x² + 3x − 1.	3	1	P("x^3-3x^2+3x-1").multiplicity(1)	=
+P.name	direct	Polynomial classification	Classify 2x³ − 6x + 5 by degree and number of terms.	cubic trinomial	quadratic trinomial	P("2x^3-6x+5").name()	=	text
+P.quotient	direct	Polynomial long division	Find the polynomial quotient of 2x³ − 6x + 5 by x − 2.	2x²+4x+2	2x²+4x-2	P("2x^3-6x+5").quotient(P("x-2"))	=	math
+P.remainder	direct	Remainder theorem	Find the remainder when 2x³ − 6x + 5 is divided by x − 2.	9	5	P("2x^3-6x+5").remainder(P("x-2"))	=
+P.standard	direct	Descending powers	Write 5 − 6x + 2x³ in descending order of degree.	2x^3-6x+5	5-6x+2x^3	P("5-6x+2x^3").standard()	=	math
+P.termCount	direct	Terms after combining	How many terms remain after combining like terms in 2x³ − 6x + 5 + 6x?	2	4	P("2x^3-6x+5+6x").termCount()	=
+P.top	direct	Polynomial numerator	Expand (x−2)² and give the numerator when written over 1.	x^2-4x+4	x^2+4	P("(x-2)^2").top()	=	math
+P.turningPoints	direct	Turning points	Find the turning points of y = 2x³ − 6x + 5 in order of increasing x.	(-1, 9), (1, 1)	(1, 1), (-1, 9)	P("2x^3-6x+5").turningPoints()	=	math		list
+P.div.as	direct	Written rational quotient	Write 1 divided by x using the division sign, for nonzero x.	1 \div x	x \div 1	P(1).div(P("x")).as(Quotient(1,"x"))	=	math
+P.div.bottom	direct	Reduced denominator	What denominator remains after simplifying (x+2)/(x²−4) for x other than −2 and 2?	x-2	x+2	P("x+2").div(P("x^2-4")).bottom()	=	math
+P.div.derivative	direct	Rational derivative	Differentiate (x + 1)/(x − 1).	-2/(x^2-2x+1)	2/(x^2-2x+1)	P("x+1").div(P("x-1")).derivative()	=	math	-2/(x-1)^2
+P.div.div	direct	Divide a quotient	For nonzero x, divide 1/x by 2.	1/(2x)	2/x	P(1).div(P("x")).div(2)	=	math
+P.div.eq	direct	Rational equality	Do (x + 1)/(x − 1) and (2x + 2)/(2x − 2) agree on their common domain? Answer yes or no.	yes	no	P("x+1").div(P("x-1")).eq(P("2x+2").div(P("2x-2")))?"yes":"no"	if P("x+1").div(P("x-1")).eq(P("2x+2").div(P("2x-2"))) { "yes" } else { "no" }	text
+P.div.integral	direct	Reciprocal integral	Evaluate the definite integral of 1/x from 1 to 2 exactly.	\ln 2	1/2	P(1).div(P("x")).integral(1,2)	=	math	ln(2)
+P.div.letters	direct	Rational variables	List the variables of (x+2)/(y−1) in alphabetical order.	x, y	x	P("x+2").div(P("y-1")).letters()	=	text
+P.div.mul	direct	Multiply a quotient	For nonzero x, simplify (1/x) times x.	1	x	P(1).div(P("x")).mul(P("x"))	=	math
+P.div.neg	direct	Negate a quotient	Give the additive inverse of 1/x.	-1/x	1/x	P(1).div(P("x")).neg()	=	math
+P.div.pow	direct	Power of a quotient	For nonzero x, square 1/x.	1/x^2	1/(2x)	P(1).div(P("x")).pow(2)	=	math
+P.div.sub	direct	Subtract from a quotient	Subtract 1 from 1/x and give a single fraction.	(1-x)/x	(x-1)/x	P(1).div(P("x")).sub(1)	=	math
+P.div.top	direct	Reduced numerator	For x other than 1, give the numerator of the reduced form of (x²−1)/(x−1).	x+1	x-1	P("x^2-1").div(P("x-1")).top()	=	math

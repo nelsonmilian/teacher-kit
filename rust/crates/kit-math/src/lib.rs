@@ -1,21 +1,48 @@
 #![forbid(unsafe_code)]
 
 pub mod approx;
+pub mod algebra;
+pub mod symbols;
+pub use algebra::{Algebraic, Comparison, Factored, Fraction, Sparse, Terms};
 pub mod complex;
+pub mod coordinates;
+pub use coordinates::Coordinates;
+mod exact;
 pub mod geom;
 pub mod matrix;
 pub mod poly;
 pub mod proof;
 pub mod radical;
 pub mod rational;
+pub mod quotient;
+pub use quotient::Quotient;
+pub mod roots;
+pub mod function;
+pub use function::Function;
+pub mod periodic;
+pub use periodic::Periodic;
+pub mod structured;
+pub mod expression;
+pub mod equation;
+mod presentation;
+mod notation;
+pub use expression::Expression;
+pub use structured::Structured;
+pub mod region;
+pub use region::Region;
+pub mod logic;
 pub mod solver;
 pub mod stats;
 pub mod text;
 pub mod trig;
 pub mod unit;
+pub mod writing;
+mod clock;
+pub use writing::Writing;
 pub mod value;
 
 pub use complex::Complex;
+pub use exact::Exact;
 pub use geom::{polygon_area, Point, Vector2};
 pub use matrix::Matrix;
 pub use poly::Poly;

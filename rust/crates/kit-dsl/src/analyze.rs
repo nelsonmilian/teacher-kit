@@ -4,34 +4,36 @@ use crate::ast::{BinOp, Expr, Pattern, Program, Stmt};
 use crate::DslError;
 
 /// Built-in mathematical constants recognized by static scope validation.
-pub const BUILTIN_CONSTS: &[&str] = &["PI", "I"];
+pub const BUILTIN_CONSTS: &[&str] = &["PI", "I", "E"];
 
 /// Known built-in DSL functions and their `(min_args, max_args)` arity bounds.
 pub fn builtin_arity(name: &str) -> Option<(usize, Option<usize>)> {
     Some(match name {
+        "Point" | "Vector" => (1, Some(4)),
+        "Complex" => (1, Some(2)),
         "F" => (1, Some(2)),
         "keep" => (2, Some(3)),
-        "known" | "extra" | "fits" => (1, Some(1)),
+        "known" => (1, Some(2)),
+        "extra" | "fits" => (1, Some(1)),
         "qty" | "unit" => (2, Some(2)),
-        "abs" | "floor" | "ceil" | "sqrt" | "sum" | "prod" | "len" | "poly_deriv" | "poly_anti"
+        "ln" | "exp" | "abs" | "floor" | "ceil" | "sqrt" | "sum" | "prod" | "len" | "poly_deriv" | "poly_anti"
         | "re" | "im" | "conj" | "deg" | "in_degrees" | "sin" | "cos" | "tan" | "sec" | "csc"
-        | "cot" | "asin" | "acos" | "atan" | "solve" | "solve_complex" | "Matrix" | "det"
+        | "cot" | "asin" | "acos" | "atan" | "solve_complex" | "Matrix" | "det"
         | "transpose" | "inv" | "polygon_area" | "factorial" | "primes" | "is_prime" | "mean"
         | "median" | "mode" | "quartiles" | "variance" | "sample_variance" => (1, Some(1)),
         "min" | "max" => (1, None),
         "round" => (1, Some(2)),
         "range" => (1, Some(3)),
-        "root" => (2, Some(2)),
-        "gcd" | "lcm" | "poly_eval" | "poly_gcd" | "Complex" | "Point"
-        | "Vector" | "dist" | "midpoint" | "slope" | "line_through" | "dot" | "cross"
+        "root" => (1, Some(2)),
+        "log" | "gcd" | "lcm" | "poly_eval" | "poly_gcd" | "dist" | "midpoint" | "slope" | "line_through" | "dot" | "cross"
         | "solve_linear" | "contains" | "intersect" | "choose" | "arrange" | "mod" | "linreg" => {
             (2, Some(2))
         }
         "poly_int" | "solve_ineq" | "binomial_pmf" | "binomial_cdf" => (3, Some(3)),
-        "Interval" => (4, Some(4)),
+        "Interval" => (2, Some(4)),
         "P" => (1, None),
         "set" => (0, None),
-        _ => return None,
+        _ => return crate::classroom::arity(name),
     })
 }
 
@@ -61,7 +63,7 @@ pub fn validate_static(program: &Program, roots: &[&str]) -> Result<(), DslError
     check_expr(&program.result, &scope)
 }
 
-/// A let line gives a new name to a new value. It cannot give one to PI, I, figure, given, kept or a function, nor
+/// A let line gives a new name to a new value. It cannot give one to PI, E, I, figure, given, kept or a function, nor
 /// give a name a second value: `let figure = 62` would read as if the answer came from the figure.
 fn check_binding(name: &str, scope: &HashSet<String>) -> Result<(), DslError> {
     if BUILTIN_CONSTS.contains(&name) || matches!(name, "figure" | "given" | "kept" | "answer") || builtin_arity(name).is_some() {

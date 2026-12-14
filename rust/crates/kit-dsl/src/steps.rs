@@ -11,7 +11,8 @@ use crate::DslError;
 fn typed_sign(side: &str) -> bool {
     let chars: Vec<char> = side.chars().collect();
     chars.iter().enumerate().any(|(i, c)| i > 0 && "+-−×·*÷/^²³".contains(*c))
-        || ["\\times", "\\cdot", "\\div", "\\frac", "\\dfrac", "\\tfrac", "\\sqrt", "√", "("].iter().any(|s| side.contains(s))
+        || ["\\times", "\\cdot", "\\div", "\\frac", "\\dfrac", "\\tfrac", "\\sqrt", "\\ln", "\\log",
+            "\\pi", "π", "√", "∛", "∜", "("].iter().any(|s| side.contains(s))
 }
 
 const ONWARD: &[&str] = &[
@@ -344,7 +345,7 @@ fn side_value(side: &str, math: bool) -> Option<Value> {
 /// calculations (such as division by zero) from symbolic or unreadable text.
 fn eval_side(side: &str, math: bool) -> SideEval {
     let s = side.trim();
-    if s.is_empty() || !s.chars().any(|c| c.is_ascii_digit()) {
+    if !s.chars().any(|c| c.is_ascii_digit() || c == 'π') && !s.contains(r"\pi") {
         return SideEval::Unreadable;
     }
     if s.contains("{}") || s.contains("{given.") || s.contains("{kept.") || s.contains("...") || s.contains('…')
@@ -372,10 +373,13 @@ fn eval_side(side: &str, math: bool) -> SideEval {
     };
     match crate::Evaluator::new(None, None).eval_program(&expr) {
         Ok(outcome) => match outcome.value {
-            v @ (Value::Rational(_) | Value::Radical(_) | Value::Pi(_)) => SideEval::Value(v),
+            v if v.is_real_number() => SideEval::Value(v),
             _ => SideEval::Unreadable,
         },
         Err(DslError::Math(MathError::DivisionByZero)) => SideEval::Undefined("divides by zero"),
+        Err(DslError::Math(MathError::DomainError(message))) if message == crate::eval::ZERO_TO_ZERO => {
+            SideEval::Undefined(crate::eval::ZERO_TO_ZERO)
+        }
         Err(_) => SideEval::Unreadable,
     }
 }
@@ -886,10 +890,43 @@ fn normalize_latex_arith(src: &str) -> Option<String> {
         }
     }
 
-    // \sqrt{n} is sqrt(n), \pi is PI, a braced power is a bracketed one.
+    // Root notation in lessons includes both \sqrt[3]{8} and ∛8.
+    s = s.replace('√', r"\sqrt").replace('∛', r"\sqrt[3]").replace('∜', r"\sqrt[4]");
     while let Some(pos) = s.find("\\sqrt") {
-        let (inner, rest) = read_braced(&s[pos + 5..])?;
-        s = format!("{}(sqrt({inner})){rest}", &s[..pos]);
+        let after = s[pos + 5..].trim_start();
+        let (index, arg) = if let Some(indexed) = after.strip_prefix('[') {
+            let (n, arg) = indexed.split_once(']')?;
+            (n.parse::<u32>().ok()?, arg)
+        } else {
+            (2, after)
+        };
+        if !(2..=64).contains(&index) { return None; }
+        let (inner, rest) = school_argument(arg)?;
+        s = format!("{}(root({inner}, {index})){rest}", &s[..pos]);
+    }
+    // Only read a stated base. A bare log can depend on classroom convention.
+    for command in [r"\log_", r"\ln"] {
+        while let Some(pos) = s.find(command) {
+            let after = &s[pos + command.len()..];
+            let (base, arg) = if command == r"\log_" {
+                let (base, rest) = school_argument(after)?;
+                (Some(base), rest)
+            } else {
+                (None, after)
+            };
+            let (inner, rest) = school_argument(arg)?;
+            // An ungrouped log can claim a following power or factor.
+            if !arg.trim_start().starts_with(['{', '('])
+                && rest.trim_start().starts_with(['^', '²', '³', 'π', '{', '('])
+            {
+                return None;
+            }
+            let call = match base {
+                Some(base) => format!("log({inner}, {base})"),
+                None => format!("ln({inner})"),
+            };
+            s = format!("{}({call}){rest}", &s[..pos]);
+        }
     }
     s = s.replace("\\pi", "(PI)").replace('π', "(PI)").replace("^{", "^(").replace('{', "(").replace('}', ")");
     let s = ungroup_thousands(&s);
@@ -912,8 +949,12 @@ fn normalize_latex_arith(src: &str) -> Option<String> {
         return None;
     }
 
-    // If any letter remains beyond sqrt and PI, it's symbolic (not purely numeric).
-    if trimmed.replace("sqrt", "").replace("PI", "").chars().any(|c| c.is_ascii_alphabetic() || c == '\\') {
+    // The rest of the lesson can contain variables. Only compare numbers.
+    let mut marks = trimmed.clone();
+    for token in ["sqrt", "root", "PI", "ln", "log"] {
+        marks = marks.replace(token, "");
+    }
+    if marks.chars().any(|c| c.is_ascii_alphabetic() || c == '\\') {
         return None;
     }
     if trimmed.trim().is_empty() {
@@ -923,18 +964,30 @@ fn normalize_latex_arith(src: &str) -> Option<String> {
 }
 
 fn read_braced(s: &str) -> Option<(String, &str)> {
+    read_group(s, '{', '}')
+}
+
+fn school_argument(s: &str) -> Option<(String, &str)> {
     let s = s.trim_start();
-    if !s.starts_with('{') {
+    if s.starts_with('{') { return read_braced(s); }
+    if s.starts_with('(') { return read_group(s, '(', ')'); }
+    let n = s.bytes().take_while(|c| c.is_ascii_digit() || *c == b'.').count();
+    (n != 0).then(|| (s[..n].to_string(), &s[n..]))
+}
+
+fn read_group(s: &str, open: char, close: char) -> Option<(String, &str)> {
+    let s = s.trim_start();
+    if !s.starts_with(open) {
         return None;
     }
     let mut depth = 0usize;
     for (i, ch) in s.char_indices() {
         match ch {
-            '{' => depth += 1,
-            '}' => {
+            c if c == open => depth += 1,
+            c if c == close => {
                 depth -= 1;
                 if depth == 0 {
-                    return Some((s[1..i].to_string(), &s[i + 1..]));
+                    return Some((s[open.len_utf8()..i].to_string(), &s[i + close.len_utf8()..]));
                 }
             }
             _ => {}

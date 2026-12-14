@@ -1,0 +1,24 @@
+code	form	family	prompt	answer	reject	js	dsl	show	also	rule	avoid	review
+MA.912.T.1.1	direct	Right triangle ratios	An acute angle has opposite side 8 and adjacent side 15. Find its tangent.	8/15	15/8	F(8).div(15)	8/15	fraction				Ask for sine and cosine after finding the hypotenuse.
+MA.912.T.1.2	missing	Right triangle	A 14 meter ladder makes a 30 degree angle with the ground. How high does it reach in meters?	7	14	sin(degrees(30)).mul(14)	sin(30)*14
+MA.912.T.1.3	missing	Law of cosines	Find the length opposite a 60 degree angle between sides 5 and 8.	7	√89	root(F(5*5+8*8).sub(cos(degrees(60)).mul(2*5*8)))	sqrt(5^2+8^2-2*5*8*cos(60))
+MA.912.T.1.4	direct	Triangle area	Sides 8 and 9 enclose an angle of 30 degrees. Find the area.	18	36	sin(degrees(30)).mul(8*9).div(2)	8*9*sin(30)/2
+MA.912.T.1.5	missing	Pythagorean identity	For an acute angle with sine 3/5, find the cosine.	4/5	-4/5	root(F(1).sub(F(3,5).pow(2)))	sqrt(1-(3/5)^2)	fraction	0.8			Check a derivation of the identity and why the positive square root applies.
+MA.912.T.1.6	direct	Double angle	For an acute angle with sine 3/5 and cosine 4/5, find the sine of twice the angle.	24/25	12/25	F(3,5).mul(F(4,5)).mul(2)	2*(3/5)*(4/5)	fraction				Check a derivation from the sine addition identity.
+MA.912.T.1.7	direct	Trig identity	Give a trig expression equivalent to 1 − 2 sin²(x). Then explain how the double-angle identity applies.	cos(2x)	sin(2x)	cos(P("x").mul(2))	cos(2*P("x"))	math	\cos 2x¦2cos²(x)-1¦cos²(x)-sin²(x)		2cos²(x)¦sin(2x)+1	Ask the student to derive the double-angle expression.
+MA.912.T.1.8	direct	Inverse sine	An acute angle has sine 1/2. Find its measure in degrees.	30	60	inDegrees(asin(F(1,2)))	in_degrees(asin(1/2))
+MA.912.T.2.1	direct	Coterminal angles	Find the angle from 0 inclusive to 360 exclusive coterminal with 795 degrees. Give degrees.	75	15	mod(795,360)	=
+MA.912.T.2.2	direct	Unit circle	A unit circle point is (−3/5, 4/5). Find the tangent of its angle.	-4/3	-3/4	F(4,5).div(F(-3,5))	(4/5)/(-3/5)	fraction
+MA.912.T.2.3	direct	Special angle	Find the exact sine of π/3.	√3/2	1/2	sin(PI.div(3))	sin(PI/3)	math	\frac{\sqrt{3}}{2}
+MA.912.T.2.4	direct	Reference angle	If cos x = 5/13, find cos(π − x).	-5/13	5/13	F(5,13).neg()	-(5/13)	fraction				Check the unit-circle reflection that reverses only the horizontal coordinate.
+MA.912.T.2.5	direct	Rounded trigonometry	Find sin 17 degrees to the nearest 0.001. Use 180 degrees per π radians.	0.292	0.291	rounded(Math.sin(17*Math.PI/180),0.001)	rounded(sin(17),0.001)	decimal
+MA.912.T.3.1	direct	Sinusoidal model	Write a sinusoid of amplitude 3, midline 5 and period 12 hours with a maximum at hour 0.									Check the range 2 to 8, period 12 and phase. Accept equivalent sine and cosine models.
+MA.912.T.3.2	direct	Trig graph	Graph y = 2 sin x − 1 from 0 to 2π and label its extrema.									Check the midline −1, maximum 1 at π/2, minimum −3 at 3π/2 and endpoint values.
+MA.912.T.3.3	most	Periodic model	A tide has height 6 + 2 cos(t) in feet, with t in radians over a full cycle. Find its maximum height.	8	4	F(6).add(cos(0).mul(2))	6+2*cos(0)					Check a graph over a full cycle, including where the maximum is attained.
+MA.912.T.4.1	direct	Polar coordinates	Convert radius 10 and angle 60 degrees to Cartesian coordinates. Give x only.	5	10	cos(degrees(60)).mul(10)	cos(60)*10					Ask for the exact y-coordinate and the plotted point.
+MA.912.T.4.2	direct	Polar equation	A polar curve satisfies r = 4. Write its Cartesian equation.	x^2+y^2=16	x^2+y^2=4	Equation(P("x").pow(2).add(P("y").pow(2)),4*4)	Equation(P("x")^2+P("y")^2,4^2)	math	16=y²+x²
+MA.912.T.4.3	direct	Polar graph	Sketch r = 2 + cos θ over a full turn. Label the radii at 0 and π.									Check symmetry across the polar axis, radii 3 and 1 at the named angles and no inner loop.
+MA.912.T.4.4	direct	Rose curve	Graph r = 3 cos(2θ) and identify the curve.									Check a four-petaled rose, petal length 3, petals on coordinate axes and correct treatment of negative radii.
+MA.912.T.4.5	direct	Parametric sketch	Sketch x = cos t, y = sin t for 0 ≤ t ≤ 2π, marking its direction.									Look for the unit circle, a start at (1,0), counterclockwise arrows and one complete turn.
+MA.912.T.4.6	direct	Eliminate a parameter	Given x = t + 2 and y = t², write y as a polynomial in x.	x^2-4x+4	x^2+4x+4	P("x").sub(2).pow(2)	(P("x")-2)^2	math	(x−2)²
+MA.912.T.4.7	direct	Parametric motion	A drone follows x = 4t and y = 9t − t². Where is it at t = 3?	(12, 18)	(12, 27)	Point(4*3,9*3-3*3)	Point(4*3,9*3-3^2)	math

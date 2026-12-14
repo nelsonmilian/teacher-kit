@@ -2,6 +2,7 @@ use std::collections::BTreeMap;
 use std::fmt;
 
 use num_bigint::BigInt;
+use num_integer::Integer;
 use num_traits::{One, ToPrimitive};
 use serde::{Deserialize, Serialize};
 
@@ -141,16 +142,16 @@ impl RadicalSum {
         let mut out = Self::zero();
         for (&r1, c1) in &self.terms {
             for (&r2, c2) in &rhs.terms {
-                let prod_r = r1
-                    .checked_mul(r2)
+                // Both inputs are square-free. Their gcd is the entire
+                // outside factor. Cancel it before multiplying, so √n·√n
+                // also works when n² is too large to represent as a u64.
+                let outside = r1.gcd(&r2);
+                let sf = (r1 / outside).checked_mul(r2 / outside)
                     .ok_or_else(|| MathError::Overflow("radical product overflow".into()))?;
-                let (outside, sf) = simplify_radicand(prod_r);
-                let coeff = c1.clone() * c2.clone() * Rational::from_i64(outside as i64);
-                let mut term = BTreeMap::new();
-                if !coeff.is_zero() {
-                    term.insert(sf, coeff);
-                }
-                out = out.add(&Self { terms: term });
+                let coeff = c1.clone() * c2.clone()
+                    * Rational::new(BigInt::from(outside), BigInt::one())?;
+                let next = out.terms.remove(&sf).unwrap_or_else(Rational::zero) + coeff;
+                if !next.is_zero() { out.terms.insert(sf, next); }
             }
         }
         Ok(out)
@@ -168,7 +169,7 @@ impl RadicalSum {
         if rhs.terms.len() == 1 {
             let (&r, c) = rhs.terms.iter().next().unwrap();
             // 1 / (c * sqrt(r)) = sqrt(r) / (c * r)
-            let denom = c.clone() * Rational::from_i64(r as i64);
+            let denom = c.clone() * Rational::new(BigInt::from(r), BigInt::one())?;
             let factor = Rational::one().checked_div(&denom)?;
             let mut inv_terms = BTreeMap::new();
             inv_terms.insert(r, factor);

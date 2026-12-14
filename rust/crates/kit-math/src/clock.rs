@@ -1,0 +1,163 @@
+//! Clock arithmetic preserves the difference between a twelve-hour face
+//! and a known time of day. Only the latter can be converted to 24-hour time.
+use crate::{MathError, Rational, Value, Writing};
+use num_traits::ToPrimitive;
+use serde::{Deserialize, Serialize};
+use std::fmt;
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
+pub enum Style {
+    Face,
+    Day,
+    Military,
+}
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
+pub struct Clock {
+    minutes: i64,
+    style: Style,
+}
+
+fn bad() -> MathError {
+    MathError::DomainError("Expected a valid clock time and a whole number of minutes.".into())
+}
+fn whole(v: &Value) -> Result<i64, MathError> {
+    v.as_rational()
+        .filter(|q| q.is_integer())
+        .and_then(|q| q.numer().to_i64())
+        .ok_or_else(bad)
+}
+impl Clock {
+    fn read(raw: &str, full: bool) -> Option<Self> {
+        let plain = raw.trim().to_ascii_lowercase();
+        // Punctuation belongs to the suffix. Never turn "1.4:5 5" into 14:55.
+        let i = plain.find(['a', 'p']).unwrap_or(plain.len());
+        let core = plain[..i].trim_end();
+        let suffix = plain[i..].replace(' ', "");
+        let half = match suffix.as_str() {
+            "am" | "am." | "a.m" | "a.m." => Some(0),
+            "pm" | "pm." | "p.m" | "p.m." => Some(12),
+            "" => None,
+            _ => return None,
+        };
+        let (h, m) = if let Some(pair) = core.split_once(':') {
+            pair
+        } else if half.is_some() {
+            (core, "00")
+        } else {
+            return None;
+        };
+        if h.is_empty()
+            || h.len() > 2
+            || m.len() != 2
+            || !h.bytes().chain(m.bytes()).all(|b| b.is_ascii_digit())
+        {
+            return None;
+        }
+        let hour = h.parse::<i64>().ok()?;
+        let minute = m.parse::<i64>().ok()?;
+        if minute > 59 || hour > 23 {
+            return None;
+        }
+        let (hr, style) = if let Some(half) = half {
+            if !(1..=12).contains(&hour) {
+                return None;
+            }
+            (hour % 12 + half, Style::Day)
+        } else if full || hour > 12 || h.starts_with('0') {
+            (hour, Style::Military)
+        } else {
+            (hour % 12, Style::Face)
+        };
+        Some(Self {
+            minutes: 60 * hr + minute,
+            style,
+        })
+    }
+    pub fn new(args: &[Value]) -> Result<Self, MathError> {
+        match args {
+            [Value::Written(Writing::Time { clock })] => Ok(*clock),
+            [Value::Text(s)] => Self::read(s, false).ok_or_else(bad),
+            [Value::Text(s), style] if style.to_string() == "24" => {
+                Self::read(s, true).ok_or_else(bad)
+            }
+            [h, ..] => {
+                let h = whole(h)?;
+                let m = args.get(1).map(whole).transpose()?.unwrap_or(0);
+                let suffix = args.get(2).map(ToString::to_string).unwrap_or_default();
+                Self::read(&format!("{h}:{m:02}{suffix}"), false).ok_or_else(bad)
+            }
+            _ => Err(bad()),
+        }
+    }
+    fn hour(self) -> i64 {
+        let h = self.minutes / 60;
+        if self.style == Style::Military {
+            h
+        } else {
+            (h + 11) % 12 + 1
+        }
+    }
+    fn half(self) -> &'static str {
+        if self.minutes < 720 {
+            "a.m."
+        } else {
+            "p.m."
+        }
+    }
+    pub fn field(self, name: &str) -> Option<Value> {
+        let n = match name {
+            "hour" => self.hour(),
+            "minute" => self.minutes % 60,
+            "half" if self.style == Style::Day => return Some(Value::Text(self.half().into())),
+            _ => return None,
+        };
+        Some(Value::Rational(Rational::from_i64(n)))
+    }
+    pub fn matches(self, text: &str) -> bool {
+        Self::read(text, self.style == Style::Military).is_some_and(|c| {
+            c.minutes == self.minutes && (c.style == Style::Face) == (self.style == Style::Face)
+        })
+    }
+    pub fn apply(mut self, method: &str, args: &[Value]) -> Result<Value, MathError> {
+        let cycle = if self.style == Style::Face { 720 } else { 1440 };
+        match (method, args) {
+            ("add" | "sub", [_] | [_, _]) => {
+                let amount = match args {
+                    [Value::Written(w @ Writing::Amount { .. })] => w.clone(),
+                    [v] => Writing::new("Amount", &[v.clone(), Value::Text("min".into())])?,
+                    _ => Writing::new("Amount", args)?,
+                };
+                let by = whole(&amount.apply("to", &[Value::Text("min".into())])?)? % cycle;
+                self.minutes =
+                    (self.minutes + if method == "add" { by } else { -by }).rem_euclid(cycle);
+            }
+            ("until", [_]) => {
+                let end = Self::new(args)?;
+                if (end.style == Style::Face) != (self.style == Style::Face) {
+                    return Err(bad());
+                }
+                return Ok(Value::Rational(Rational::from_i64(
+                    (end.minutes - self.minutes).rem_euclid(cycle),
+                )));
+            }
+            ("as", [style]) if self.style != Style::Face => {
+                self.style = match style.to_string().as_str() {
+                    "12" => Style::Day,
+                    "24" => Style::Military,
+                    _ => return Err(bad()),
+                }
+            }
+            _ => return Err(bad()),
+        }
+        Ok(Value::Written(Writing::Time { clock: self }))
+    }
+}
+impl fmt::Display for Clock {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}:{:02}", self.hour(), self.minutes % 60)?;
+        if self.style == Style::Day {
+            write!(f, " {}", self.half())?
+        }
+        Ok(())
+    }
+}

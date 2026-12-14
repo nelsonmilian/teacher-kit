@@ -1,0 +1,644 @@
+//! Some exercises ask for a particular decomposition, including its units or denominator.
+//! Preserve those parts through serialization instead of reducing everything to a scalar.
+use crate::{MathError, Rational, Value};
+use num_bigint::BigInt;
+use num_integer::Integer;
+use num_traits::One;
+use serde::{Deserialize, Serialize};
+use std::fmt;
+
+#[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
+#[serde(tag = "form", rename_all = "snake_case")]
+pub enum Writing {
+    Time {
+        clock: crate::clock::Clock,
+    },
+    Fraction {
+        negative: bool,
+        whole: Option<Rational>,
+        top: Rational,
+        bottom: Rational,
+    },
+    Division {
+        quotient: Rational,
+        remainder: Rational,
+    },
+    Ratio {
+        parts: Vec<Rational>,
+    },
+    Amount {
+        parts: Vec<(Rational, String)>,
+    },
+}
+
+type Result<T> = std::result::Result<T, MathError>;
+fn invalid(why: &str) -> MathError {
+    MathError::DomainError(why.into())
+}
+fn rat(x: &Value) -> Result<Rational> {
+    match x {
+        Value::Rational(q) => Ok(q.clone()),
+        Value::Text(s) => Rational::parse(s),
+        _ => Err(invalid("Expected a number.")),
+    }
+}
+fn integer(n: BigInt) -> Result<Rational> {
+    Rational::new(n, BigInt::one())
+}
+fn name(x: &Value) -> Result<&str> {
+    if let Value::Text(s) = x {
+        Ok(s.trim())
+    } else {
+        Err(invalid("Expected a unit name."))
+    }
+}
+
+impl Writing {
+    pub fn new(which: &str, args: &[Value]) -> Result<Self> {
+        match (which, args) {
+            ("Time", args) => Ok(Self::Time {
+                clock: crate::clock::Clock::new(args)?,
+            }),
+            ("Fraction", [Value::Written(w @ Self::Fraction { .. })]) => Ok(w.clone()),
+            ("Fraction", [v]) => {
+                let r = rat(v)?;
+                Ok(Self::Fraction {
+                    negative: r.is_negative(),
+                    whole: None,
+                    top: integer(r.abs().numer().clone())?,
+                    bottom: integer(r.denom().clone())?,
+                })
+            }
+            ("Fraction" | "Mixed" | "divide", [.., a, b]) => {
+                let (n, d) = (rat(a)?, rat(b)?);
+                if !n.is_integer() || !d.is_integer() || d <= Rational::zero() {
+                    return Err(invalid("Use whole numbers and a positive divisor."));
+                }
+                if which == "divide" {
+                    let quotient = integer(n.checked_div(&d)?.floor())?;
+                    let remainder = n - quotient.clone() * d;
+                    return Ok(Self::Division {
+                        quotient,
+                        remainder,
+                    });
+                }
+                let (negative, whole) = if which == "Mixed" {
+                    let w = rat(&args[0])?;
+                    if !w.is_integer() || n.is_negative() {
+                        return Err(invalid("Use a whole part and a nonnegative numerator."));
+                    }
+                    (w.is_negative(), Some(w.abs()))
+                } else {
+                    (n.is_negative(), None)
+                };
+                Ok(Self::Fraction {
+                    negative,
+                    whole,
+                    top: n.abs(),
+                    bottom: d,
+                })
+            }
+            ("Ratio", args) => {
+                let args = if let [Value::List(v)] = args {
+                    v.as_slice()
+                } else {
+                    args
+                };
+                let parts = args.iter().map(rat).collect::<Result<Vec<_>>>()?;
+                if parts.len() < 2
+                    || parts.iter().any(Rational::is_negative)
+                    || parts.iter().all(Rational::is_zero)
+                {
+                    return Err(invalid(
+                        "Use two or more nonnegative parts with a positive total.",
+                    ));
+                }
+                Ok(Self::Ratio { parts })
+            }
+            ("Amount", args) if !args.is_empty() && args.len() % 2 == 0 => {
+                let parts = args
+                    .chunks_exact(2)
+                    .map(|pair| Ok((rat(&pair[0])?, name(&pair[1])?.to_string())))
+                    .collect::<Result<Vec<_>>>()?;
+                measure(&parts)?;
+                Ok(Self::Amount { parts })
+            }
+            _ => Err(invalid("Check the number of parts and their units.")),
+        }
+    }
+
+    pub fn bits(&self) -> u64 {
+        match self {
+            Self::Time { .. } => 16,
+            Self::Fraction {
+                whole, top, bottom, ..
+            } => whole
+                .iter()
+                .chain([top, bottom])
+                .map(Rational::bits)
+                .max()
+                .unwrap_or(0),
+            Self::Division {
+                quotient,
+                remainder,
+            } => quotient.bits().max(remainder.bits()),
+            Self::Amount { parts } => {
+                parts
+                    .iter()
+                    .map(|(x, s)| x.bits() + s.len() as u64)
+                    .max()
+                    .unwrap_or(0)
+                    + parts.len() as u64
+            }
+            Self::Ratio { parts } => {
+                parts.iter().map(Rational::bits).max().unwrap_or(0) + parts.len() as u64
+            }
+        }
+    }
+
+    pub fn field(&self, field: &str) -> Option<Value> {
+        if let Self::Time { clock } = self {
+            return clock.field(field);
+        }
+        Some(Value::Rational(match (self, field) {
+            (Self::Division { quotient, .. }, "quotient") => quotient.clone(),
+            (Self::Division { remainder, .. }, "remainder") => remainder.clone(),
+            (Self::Fraction { top, .. }, "top") => top.clone(),
+            (Self::Fraction { bottom, .. }, "bottom") => bottom.clone(),
+            (Self::Fraction { whole, .. }, "whole") => whole.clone()?,
+            _ => return None,
+        }))
+    }
+
+    pub fn apply(&self, method: &str, args: &[Value]) -> Result<Value> {
+        if let Self::Time { clock } = self {
+            return clock.apply(method, args);
+        }
+        let bad = || invalid("That method does not apply to these parts.");
+        match self {
+            Self::Fraction {
+                negative,
+                whole,
+                top,
+                bottom,
+            } => {
+                let n = whole.clone().unwrap_or_else(Rational::zero) * bottom.clone() + top.clone();
+                let mut w = None;
+                let (t, d) = match (method, args) {
+                    ("value", []) => {
+                        let q = n.checked_div(bottom)?;
+                        return Ok(Value::Rational(if *negative { -q } else { q }));
+                    }
+                    ("over", [v]) => {
+                        let d = rat(v)?;
+                        let new_top = (n * d.clone()).checked_div(bottom)?;
+                        if d <= Rational::zero() || !d.is_integer() || !new_top.is_integer() {
+                            return Err(invalid(
+                                "The new denominator must give a whole numerator.",
+                            ));
+                        }
+                        (new_top, d)
+                    }
+                    ("mixed", []) => {
+                        let q = integer(n.checked_div(bottom)?.floor())?;
+                        let r = n - q.clone() * bottom.clone();
+                        w = Some(q);
+                        (r, bottom.clone())
+                    }
+                    ("improper", []) => (n, bottom.clone()),
+                    ("simplest", []) => {
+                        w = whole.clone();
+                        let q = top.checked_div(bottom)?;
+                        (integer(q.numer().clone())?, integer(q.denom().clone())?)
+                    }
+                    _ => return Err(bad()),
+                };
+                Ok(Value::Written(Self::Fraction {
+                    negative: *negative,
+                    whole: w,
+                    top: t,
+                    bottom: d,
+                }))
+            }
+            Self::Ratio { parts } => {
+                let total = parts.iter().cloned().fold(Rational::zero(), |a, b| a + b);
+                let list =
+                    |xs: Vec<Rational>| Value::List(xs.into_iter().map(Value::Rational).collect());
+                let parts = match (method, args) {
+                    ("total", []) => return Ok(Value::Rational(total)),
+                    ("list", []) => return Ok(list(parts.clone())),
+                    ("times" | "share", [v]) => {
+                        let factor = rat(v)?;
+                        if method == "share" {
+                            let each = factor.checked_div(&total)?;
+                            return Ok(list(
+                                parts.iter().map(|p| p.clone() * each.clone()).collect(),
+                            ));
+                        }
+                        if factor <= Rational::zero() {
+                            return Err(invalid("Multiply a ratio by a positive number."));
+                        }
+                        parts.iter().map(|p| p.clone() * factor.clone()).collect()
+                    }
+                    ("simplest", []) => {
+                        let mut lcm = BigInt::one();
+                        for p in parts {
+                            lcm = lcm.lcm(p.denom());
+                            if lcm.bits() > crate::MAX_BITS {
+                                return Err(invalid("Ratio is too large."));
+                            }
+                        }
+                        let terms: Vec<_> = parts
+                            .iter()
+                            .map(|p| p.numer() * (&lcm / p.denom()))
+                            .collect();
+                        let g = terms.iter().fold(BigInt::from(0), |a, b| a.gcd(b));
+                        if g == BigInt::from(0) {
+                            return Err(invalid("Ratio has no positive part."));
+                        }
+                        terms
+                            .into_iter()
+                            .map(|t| integer(t / &g))
+                            .collect::<Result<_>>()?
+                    }
+                    _ => return Err(bad()),
+                };
+                Ok(Value::Written(Self::Ratio { parts }))
+            }
+            Self::Amount { parts } => {
+                let (family, mut total) = measure(parts)?;
+                let mut labels: Vec<_> = parts.iter().map(|(_, s)| s.as_str()).collect();
+                match (method, args) {
+                    ("total", []) => return Ok(Value::Rational(total)),
+                    ("to", [v]) => {
+                        return Ok(Value::Rational(
+                            total.checked_div(&scale(name(v)?, family)?)?,
+                        ))
+                    }
+                    ("as", vs) if !vs.is_empty() => {
+                        let vs = if let [Value::List(names)] = vs {
+                            names.as_slice()
+                        } else {
+                            vs
+                        };
+                        labels = vs.iter().map(name).collect::<Result<_>>()?;
+                    }
+                    ("times", [v]) => total = total * rat(v)?,
+                    ("add" | "sub" | "cmp", [Value::Written(Self::Amount { parts: rhs })]) => {
+                        let (other, x) = measure(rhs)?;
+                        if other != family {
+                            return Err(invalid("Use compatible units."));
+                        }
+                        if method == "cmp" {
+                            return Ok(Value::Rational(Rational::from_i64(total.cmp(&x) as i64)));
+                        }
+                        total = if method == "add" {
+                            total + x
+                        } else {
+                            total - x
+                        };
+                    }
+                    _ => return Err(bad()),
+                }
+                if labels.is_empty() {
+                    return Err(bad());
+                }
+                let mut rest = total.abs();
+                let mut out = Vec::new();
+                let mut last = None;
+                for (i, label) in labels.iter().enumerate() {
+                    let unit = scale(label, family)?;
+                    if last.as_ref().is_some_and(|s| &unit >= s) {
+                        return Err(invalid("Order the units from largest to smallest."));
+                    }
+                    let mut n = rest.checked_div(&unit)?;
+                    if i + 1 < labels.len() {
+                        n = integer(n.floor())?
+                    }
+                    rest = rest - n.clone() * unit.clone();
+                    out.push((if total.is_negative() { -n } else { n }, label.to_string()));
+                    last = Some(unit);
+                }
+                Ok(Value::Written(Self::Amount { parts: out }))
+            }
+            _ => Err(bad()),
+        }
+    }
+
+    pub fn matches(&self, text: &str) -> bool {
+        let s = text.trim().replace(['−', '–'], "-");
+        match self {
+            Self::Time { clock } => clock.matches(text),
+            Self::Fraction {
+                negative,
+                whole,
+                top,
+                bottom,
+            } => {
+                let plain = s
+                    .replace("\\tfrac", "\\frac")
+                    .replace("\\dfrac", "\\frac")
+                    .replace("\\frac{", " ")
+                    .replace("}{", "/")
+                    .replace('}', "");
+                let sign = if *negative { "-" } else { "" };
+                let prefix = whole.as_ref().map(|w| format!("{w} ")).unwrap_or_default();
+                let expected = if whole.is_some() && top.is_zero() {
+                    format!("{sign}{}", prefix.trim())
+                } else {
+                    format!("{sign}{prefix}{top}/{bottom}")
+                };
+                plain
+                    .trim()
+                    .replace("- ", "-")
+                    .split_whitespace()
+                    .eq(expected.split_whitespace())
+            }
+            Self::Division {
+                quotient,
+                remainder,
+            } => {
+                let s = s
+                    .to_lowercase()
+                    .replace("remainder", "r")
+                    .replace("residuo", "r")
+                    .replace("resto", "r")
+                    .replace("rem", "r");
+                let (a, b) = s.split_once('r').unwrap_or((&s, "0"));
+                Rational::parse(a.trim()).as_ref() == Ok(quotient)
+                    && Rational::parse(b.trim().trim_start_matches('.').trim()).as_ref()
+                        == Ok(remainder)
+            }
+            Self::Ratio { parts } => {
+                let s = s.to_lowercase().replace(" to ", ":").replace(" a ", ":");
+                let sep = if parts.len() == 2 && !s.contains(':') {
+                    '/'
+                } else {
+                    ':'
+                };
+                s.split(sep)
+                    .map(|p| Rational::parse(p.trim()).ok())
+                    .eq(parts.iter().cloned().map(Some))
+            }
+            Self::Amount { parts } => {
+                let s = s
+                    .replace(" and ", " ")
+                    .replace(" y ", " ")
+                    .replace(',', " ");
+                let mut it = s.split_whitespace().peekable();
+                for (v, u) in counted(parts) {
+                    if it.next().and_then(|s| Rational::parse(s).ok()).as_ref() != Some(v) {
+                        return false;
+                    }
+                    let Some(mut label) = it.next().map(str::to_string) else {
+                        return false;
+                    };
+                    if let Some(next) = it.peek() {
+                        let pair = format!("{label} {next}");
+                        if unit(&pair).is_ok() {
+                            label = pair;
+                            it.next();
+                        }
+                    }
+                    if unit(u).ok() != unit(&label).ok() {
+                        return false;
+                    }
+                }
+                it.next().is_none()
+            }
+        }
+    }
+}
+
+fn counted(parts: &[(Rational, String)]) -> impl Iterator<Item = &(Rational, String)> {
+    let zero = parts.iter().all(|(n, _)| n.is_zero());
+    parts
+        .iter()
+        .enumerate()
+        .filter(move |(i, (n, _))| !n.is_zero() || (zero && i + 1 == parts.len()))
+        .map(|(_, part)| part)
+}
+impl fmt::Display for Writing {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Time { clock } => write!(f, "{clock}"),
+            Self::Fraction {
+                negative,
+                whole,
+                top,
+                bottom,
+            } => {
+                if *negative {
+                    write!(f, "-")?
+                }
+                if let Some(w) = whole {
+                    write!(f, "{w}")?;
+                    if top.is_zero() {
+                        return Ok(());
+                    }
+                    write!(f, " ")?
+                }
+                write!(f, "{top}/{bottom}")
+            }
+            Self::Division {
+                quotient,
+                remainder,
+            } => {
+                write!(f, "{quotient}")?;
+                if !remainder.is_zero() {
+                    write!(f, " R {remainder}")?
+                }
+                Ok(())
+            }
+            Self::Ratio { parts } => f.write_str(
+                &parts
+                    .iter()
+                    .map(ToString::to_string)
+                    .collect::<Vec<_>>()
+                    .join(":"),
+            ),
+            Self::Amount { parts } => f.write_str(
+                &counted(parts)
+                    .map(|(v, u)| format!("{v} {u}"))
+                    .collect::<Vec<_>>()
+                    .join(" "),
+            ),
+        }
+    }
+}
+
+fn measure(parts: &[(Rational, String)]) -> Result<(&'static str, Rational)> {
+    let family = unit(&parts.first().ok_or_else(|| invalid("Missing amount."))?.1)?.0;
+    let mut total = Rational::zero();
+    for (count, label) in parts {
+        total = total + count.clone() * scale(label, family)?;
+    }
+    Ok((family, total))
+}
+fn scale(label: &str, family: &str) -> Result<Rational> {
+    let (kind, n) = unit(label)?;
+    if family != kind {
+        return Err(invalid("Use compatible units."));
+    }
+    Ok(Rational::from_i64(n))
+}
+fn unit(label: &str) -> Result<(&'static str, i64)> {
+    let key = label
+        .trim_end_matches('.')
+        .to_lowercase()
+        .replace('á', "a")
+        .replace('é', "e")
+        .replace('í', "i")
+        .replace('ó', "o")
+        .replace('ú', "u")
+        .replace('ñ', "n");
+    UNITS
+        .iter()
+        .find(|(_, _, names)| names.contains(&key.as_str()))
+        .map(|(family, n, _)| (*family, *n))
+        .ok_or_else(|| invalid("Unknown classroom unit."))
+}
+
+// Textbook unit families are separate. The general qty API also converts across systems.
+const UNITS: &[(&str, i64, &[&str])] = &[
+    (
+        "length",
+        1,
+        &["in", "inch", "inches", "pulgada", "pulgadas", "pulg"],
+    ),
+    ("length", 12, &["ft", "foot", "feet", "pie", "pies"]),
+    ("length", 36, &["yd", "yard", "yards", "yarda", "yardas"]),
+    ("length", 63360, &["mi", "mile", "miles", "milla", "millas"]),
+    (
+        "metric length",
+        1,
+        &[
+            "mm",
+            "millimeter",
+            "millimeters",
+            "millimetre",
+            "millimetres",
+            "milimetro",
+            "milimetros",
+        ],
+    ),
+    (
+        "metric length",
+        10,
+        &[
+            "cm",
+            "centimeter",
+            "centimeters",
+            "centimetre",
+            "centimetres",
+            "centimetro",
+            "centimetros",
+        ],
+    ),
+    (
+        "metric length",
+        1000,
+        &["m", "meter", "meters", "metre", "metres", "metro", "metros"],
+    ),
+    (
+        "metric length",
+        1000000,
+        &[
+            "km",
+            "kilometer",
+            "kilometers",
+            "kilometre",
+            "kilometres",
+            "kilometro",
+            "kilometros",
+        ],
+    ),
+    ("weight", 1, &["oz", "ounce", "ounces", "onza", "onzas"]),
+    (
+        "weight",
+        16,
+        &["lb", "lbs", "pound", "pounds", "libra", "libras"],
+    ),
+    (
+        "weight",
+        32000,
+        &["t", "ton", "tons", "tonelada", "toneladas"],
+    ),
+    (
+        "mass",
+        1,
+        &["mg", "milligram", "milligrams", "miligramo", "miligramos"],
+    ),
+    ("mass", 1000, &["g", "gram", "grams", "gramo", "gramos"]),
+    (
+        "mass",
+        1000000,
+        &["kg", "kilogram", "kilograms", "kilogramo", "kilogramos"],
+    ),
+    (
+        "capacity",
+        1,
+        &[
+            "fl oz",
+            "fluid ounce",
+            "fluid ounces",
+            "onza liquida",
+            "onzas liquidas",
+        ],
+    ),
+    ("capacity", 8, &["c", "cup", "cups", "taza", "tazas"]),
+    ("capacity", 16, &["pt", "pint", "pints", "pinta", "pintas"]),
+    (
+        "capacity",
+        32,
+        &["qt", "quart", "quarts", "cuarto", "cuartos"],
+    ),
+    (
+        "capacity",
+        128,
+        &["gal", "gallon", "gallons", "galon", "galones"],
+    ),
+    (
+        "metric capacity",
+        1,
+        &[
+            "ml",
+            "milliliter",
+            "milliliters",
+            "millilitre",
+            "millilitres",
+            "mililitro",
+            "mililitros",
+        ],
+    ),
+    (
+        "metric capacity",
+        1000,
+        &["l", "liter", "liters", "litre", "litres", "litro", "litros"],
+    ),
+    (
+        "time",
+        1,
+        &[
+            "s", "sec", "second", "seconds", "segundo", "segundos", "seg",
+        ],
+    ),
+    (
+        "time",
+        60,
+        &["min", "minute", "minutes", "minuto", "minutos"],
+    ),
+    (
+        "time",
+        3600,
+        &["h", "hr", "hrs", "hour", "hours", "hora", "horas"],
+    ),
+    ("time", 86400, &["d", "day", "days", "dia", "dias"]),
+    (
+        "time",
+        604800,
+        &["wk", "week", "weeks", "semana", "semanas"],
+    ),
+    ("months", 1, &["mo", "month", "months", "mes", "meses"]),
+    ("months", 12, &["yr", "year", "years", "ano", "anos"]),
+];

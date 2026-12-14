@@ -1,0 +1,228 @@
+//! Construct and use typed answers. No evaluation of student-supplied code.
+use crate::classroom::list;
+use crate::{analysis, DslError};
+use kit_math::{Periodic, Region, Structured, Value};
+type Result<T> = std::result::Result<T, DslError>;
+fn bad(s: &str) -> DslError {
+    DslError::Runtime(s.into())
+}
+
+fn simple(items: &[Value]) -> Result<Vec<Value>> {
+    if items.len() > 512 {
+        return Err(bad("Use at most 512 values."));
+    }
+    items
+        .iter()
+        .map(|x| match x {
+            Value::List(_)
+            | Value::Set(_)
+            | Value::Tuple(_)
+            | Value::Record(_)
+            | Value::Model { .. }
+            | Value::Structured(_) => Err(bad("Give individual answers.")),
+            Value::Text(s) => Ok(kit_math::Rational::parse(s)
+                .map(Value::Rational)
+                .unwrap_or_else(|_| x.clone())),
+            _ => Ok(x.clone()),
+        })
+        .collect()
+}
+
+pub fn groups(v: &Value) -> Result<Value> {
+    let mut groups = Vec::new();
+    if let Value::Record(map) = v {
+        for (name, vs) in map {
+            if name.is_empty() || name.contains([';', ':', '=']) || name.len() > 100 {
+                return Err(bad("Give each group a short label."));
+            }
+            groups.push((Some(name.clone()), simple(list(vs)?)?))
+        }
+    } else {
+        for vs in list(v)? {
+            groups.push((None, simple(list(vs)?)?))
+        }
+    }
+    if !(1..=64).contains(&groups.len()) {
+        return Err(bad("Use 1 to 64 groups."));
+    }
+    Ok(Structured::Groups { groups }.value())
+}
+
+pub fn sequence(name: &str, vs: &[Value]) -> Result<Value> {
+    let items = simple(match vs {
+        [Value::List(items) | Value::Tuple(items) | Value::Set(items)] => items.as_slice(),
+        other => other,
+    })?;
+    let ordered = name == "Ordered";
+    if items.len() < if ordered { 1 } else { 2 } {
+        return Err(bad("Give the answers to put in order."));
+    }
+    Ok(Structured::Sequence { ordered, items }.value())
+}
+
+pub fn primitive(f: &Value, name: Option<&Value>) -> Result<Value> {
+    let mut variable = name.map(analysis::named).transpose()?;
+    let whole = if let Some(var) = variable {
+        analysis::primitive(f, var)?
+    } else {
+        analysis::anti(f)?
+    };
+    if variable.is_none() {
+        variable = analysis::variable(&whole)?
+    }
+    let used = crate::formulas::variables(&whole)?;
+    let constant = ['C', 'K', 'c', 'k']
+        .into_iter()
+        .find(|c| !used.contains(c))
+        .ok_or_else(|| bad("Rename a parameter to leave room for the integration constant."))?;
+    Ok(Structured::Primitive {
+        whole,
+        constant,
+        variable,
+    }
+    .value())
+}
+pub fn piecewise(args: &[Value]) -> Result<Value> {
+    let (name, items) = match args {
+        [Value::Text(s), rest @ ..] => {
+            let compact = s.split_whitespace().collect::<String>();
+            if !matches!(compact.as_bytes(),[a] if a.is_ascii_alphabetic())
+                && !matches!(compact.as_bytes(),[a,b'(',x,b')'] if a.is_ascii_alphabetic() && x.is_ascii_alphabetic())
+            {
+                return Err(bad("Give the function a name such as f(x)."));
+            }
+            (compact, rest)
+        }
+        _ => (String::new(), args),
+    };
+    let items = match items {
+        [Value::List(v)] => v.as_slice(),
+        items => items,
+    };
+    if !(2..=8).contains(&items.len()) {
+        return Err(bad("Give two to eight pieces."));
+    }
+    let mut pairs = vec![];
+    let mut letter = name.chars().nth(2);
+    for item in items {
+        let [rule, where_] = list(item)? else {
+            return Err(bad("Each piece needs a rule and its region."));
+        };
+        let variable = analysis::variable(rule)?;
+        let region_letter = match where_ {
+            Value::Region(r) => Some(r.variable()),
+            _ => None,
+        };
+        for v in [variable, region_letter].into_iter().flatten() {
+            if letter.is_some_and(|l| l != v) {
+                return Err(bad("Use the same variable for all pieces."));
+            }
+            letter = Some(v);
+        }
+        pairs.push((rule, where_));
+    }
+    let mut pieces: Vec<(Value, Region)> = vec![];
+    for (rule, where_) in pairs {
+        let domain = match where_ {
+            Value::Interval(iv) => Region::from_interval(iv, letter.unwrap_or('x')),
+            Value::Region(r) => r.clone(),
+            _ => return Err(bad("Give each piece an interval or solved inequality.")),
+        };
+        if domain.is_empty() {
+            return Err(bad("A piece has an empty domain."));
+        }
+        for (_, prev) in &pieces {
+            if prev.overlaps(&domain)? {
+                return Err(bad("Two pieces overlap."));
+            }
+        }
+        pieces.push((rule.clone(), domain));
+    }
+    Ok(Structured::Pieces { name, pieces }.value())
+}
+pub fn periodic(name: &str, args: &[Value]) -> Result<Value> {
+    let series = match name {
+        "Every" => Periodic::every(args)?,
+        name => Periodic::inverse(name.trim_end_matches(".all"), &args[0])?,
+    };
+    Ok(Structured::Periodic { series }.value())
+}
+pub fn apply(v: &Structured, name: &str, args: &[Value]) -> Result<Value> {
+    match v {
+        Structured::Notation {
+            sigma,
+            var,
+            whole,
+            lo,
+            hi,
+        } if name == ".value" && args.is_empty() => {
+            if *sigma {
+                analysis::sigma(
+                    whole,
+                    &Value::Text(kit_math::symbols::show(*var, false)),
+                    lo,
+                    hi,
+                )
+            } else {
+                analysis::integrate_in(whole, lo, hi, *var)
+            }
+        }
+        Structured::Expression { notation } => crate::notation::method(notation, name, args),
+        Structured::Pieces { pieces, .. } if name == ".at" => {
+            for (rule, domain) in pieces {
+                if domain.contains(&args[0])? {
+                    return analysis::at(rule, &args[0]);
+                }
+            }
+            Err(bad("No piece covers this value."))
+        }
+        Structured::Periodic { series } if name == ".within" => Ok(series.within(args)?),
+        Structured::Periodic { series } => Ok(Structured::Periodic {
+            series: series.transform(name.trim_start_matches('.'), args)?,
+        }
+        .value()),
+        _ => Err(bad("Invalid method for this answer.")),
+    }
+}
+
+pub fn region(name: &str, vals: &[Value]) -> Result<Value> {
+    let letter = vals
+        .iter()
+        .find_map(|v| {
+            if let Value::Region(r) = v {
+                Some(r.variable())
+            } else {
+                None
+            }
+        })
+        .unwrap_or('x');
+    let region = |v: &Value| match v {
+        Value::Region(r) => Ok(r.clone()),
+        Value::Interval(iv) => Ok(Region::from_interval(iv, letter)),
+        _ => Err(bad("Use intervals or inequality solutions.")),
+    };
+    let mut out = region(&vals[0])?;
+    match name {
+        ".or" | ".and" => out = out.combine(&region(&vals[1])?, name == ".or")?,
+        ".of" => {
+            let letter = crate::classroom::text(&vals[1])?.trim();
+            let c = kit_math::symbols::one(letter).ok_or_else(|| bad("Use a single variable."))?;
+            out = out.renamed(c);
+        }
+        ".has" if vals[1].is_real_number() => return Ok(Value::Bool(out.contains(&vals[1])?)),
+        ".except" => {
+            let xs = match &vals[1..] {
+                [Value::List(items) | Value::Set(items)] => items.as_slice(),
+                items => items,
+            };
+            if xs.len() > 128 {
+                return Err(bad("Exclude at most 128 numbers."));
+            }
+            for x in xs {
+                out = out.excluding(x)?
+            }
+        }
+        _ => return Err(bad("Invalid interval operation.")),
+    }
+    Ok(Value::Region(out))
+}

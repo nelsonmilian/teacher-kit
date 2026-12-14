@@ -5,7 +5,10 @@ use num_integer::Integer;
 use num_traits::{Signed, ToPrimitive};
 use serde::{Deserialize, Serialize};
 
-use crate::{Complex, MathError, Poly, RadicalSum, Rational, Value};
+use crate::{trig, Exact, MathError, Poly, RadicalSum, Rational, Value};
+
+mod factors;
+pub(crate) use factors::rational_parts;
 
 /// Exact real interval `(low, high)` with optional open/closed endpoints and ±infinity.
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
@@ -216,8 +219,8 @@ impl fmt::Display for Interval {
 
 /// Find exact roots of a polynomial `p(x) = 0`:
 /// - Deflates exact rational roots via the Rational Root Theorem.
-/// - Solves remaining linear or quadratic factor exactly via quadratic formula
-///   (returning `Rational`, `RadicalSum`, or optionally `Complex` when `allow_complex = true`).
+/// - Solves linear and quadratic factors and equations in a single power of x.
+/// - Returns an error if it cannot produce the complete requested set.
 pub fn solve_poly(poly: &Poly, allow_complex: bool) -> Result<Vec<Value>, MathError> {
     if poly.is_zero() {
         return Err(MathError::DomainError(
@@ -228,21 +231,44 @@ pub fn solve_poly(poly: &Poly, allow_complex: bool) -> Result<Vec<Value>, MathEr
     let mut roots: Vec<Value> = Vec::new();
 
     // Peel off x = 0 roots first.
-    while rem.coeffs.first().is_some_and(|c| c.is_zero()) {
-        push_unique(&mut roots, Value::Rational(Rational::zero()));
-        rem = Poly::new(rem.var, rem.coeffs[1..].to_vec());
+    let zeros = rem.coeffs.iter().take_while(|c| c.is_zero()).count();
+    if zeros > 0 {
+        roots.push(Value::Rational(Rational::zero()));
+        rem.coeffs.drain(..zeros);
     }
 
-    // Peel off rational roots via Rational Root Theorem while degree >= 3 (or to keep rational roots exact).
+    // Prefer y = x^n before removing rational roots: division by x-1 would
+    // hide the structure of x^6-1, losing four of its complex roots.
     while rem.degree().unwrap_or(0) >= 3 {
-        let Some(root) = find_rational_root(&rem) else {
-            break;
-        };
-        push_unique(&mut roots, Value::Rational(root.clone()));
-        let factor = Poly::new(rem.var, vec![-root, Rational::one()]);
-        let (q, r) = rem.div_rem(&factor)?;
-        debug_assert!(r.is_zero());
-        rem = q;
+        // Test the original variable first. A real zero in y need not
+        // give a real zero in x if y = x².
+        if !allow_complex && factors::no_real_roots(&rem)? {
+            return ordered(roots);
+        }
+        if let Some(values) = power_roots(&rem, allow_complex)? {
+            roots.extend(values);
+            return ordered(roots);
+        }
+        if let Some(root) = find_rational_root(&rem) {
+            roots.push(Value::Rational(root.clone()));
+            let factor = Poly::new(rem.var, vec![-root, Rational::one()]);
+            let (q, r) = rem.div_rem(&factor)?;
+            debug_assert!(r.is_zero());
+            rem = q;
+            continue;
+        }
+        if let Some((factor, quotient)) = factors::split(&rem) {
+            roots.extend(solve_poly(&factor, allow_complex)?);
+            rem = quotient;
+            continue;
+        }
+        if allow_complex {
+            if let Some(values) = factors::from_binomial(&rem)? {
+                roots.extend(values);
+                return ordered(roots);
+            }
+        }
+        break;
     }
 
     match rem.degree().unwrap_or(0) {
@@ -251,7 +277,7 @@ pub fn solve_poly(poly: &Poly, allow_complex: bool) -> Result<Vec<Value>, MathEr
             let b = rem.coeffs[0].clone();
             let a = rem.coeffs[1].clone();
             let r = (-b).checked_div(&a)?;
-            push_unique(&mut roots, Value::Rational(r));
+            roots.push(Value::Rational(r));
         }
         2 => {
             let c = rem.coeffs[0].clone();
@@ -261,7 +287,7 @@ pub fn solve_poly(poly: &Poly, allow_complex: bool) -> Result<Vec<Value>, MathEr
             let two_a = Rational::from_i64(2) * a.clone();
             if disc.is_zero() {
                 let r = (-b).checked_div(&two_a)?;
-                push_unique(&mut roots, Value::Rational(r));
+                roots.push(Value::Rational(r));
             } else if !disc.is_negative() {
                 let sqrt_d = RadicalSum::sqrt_rational(&disc)?;
                 let neg_b = RadicalSum::from_rational(-b);
@@ -273,48 +299,154 @@ pub fn solve_poly(poly: &Poly, allow_complex: bool) -> Result<Vec<Value>, MathEr
                         Some(q) => Value::Rational(q),
                         None => Value::Radical(r),
                     };
-                    push_unique(&mut roots, val);
+                    roots.push(val);
                 }
             } else if allow_complex {
-                let pos_d = -disc;
-                let Some(im_num) = pos_d.exact_sqrt() else {
-                    return Err(MathError::DomainError(
-                        "non-rational imaginary radical roots require radical-complex extension".into(),
-                    ));
-                };
-                let re_part = (-b).checked_div(&two_a)?;
-                let im_part = im_num.checked_div(&two_a)?.abs();
-                push_unique(&mut roots, Value::Complex(Complex::new(re_part.clone(), -im_part.clone())));
-                push_unique(&mut roots, Value::Complex(Complex::new(re_part, im_part)));
+                let real = Exact::rational((-b).checked_div(&two_a)?);
+                let imag = Exact::from_value(&Exact::nth_root(&(-disc), 2)?)?
+                    .scale(&Rational::one().checked_div(&two_a.abs())?)?;
+                roots.push(Exact::complex(&real, &imag.neg())?.into_value());
+                roots.push(Exact::complex(&real, &imag)?.into_value());
             }
         }
         deg => {
             return Err(MathError::DomainError(format!(
-                "irreducible degree-{deg} polynomial has no closed-form rational/quadratic roots"
+                "cannot find all roots of the remaining degree-{deg} polynomial exactly"
             )));
         }
     }
-
-    // Rational factors come out in trial order. The final quadratic may have a
-    // negative leading coefficient. Insert its (at most two) surds by certified comparison.
-    if roots.len() > 1 && !matches!(roots.last(), Some(Value::Complex(_))) {
-        let first_surd = roots.partition_point(|v| v.as_rational().is_some());
-        roots[..first_surd].sort_by(|a, b| a.as_rational().cmp(&b.as_rational()));
-        for i in first_surd..roots.len() {
-            let mut j = i;
-            while j > 0 && crate::approx::compare(&roots[j], &roots[j - 1])?.is_lt() {
-                roots.swap(j, j - 1);
-                j -= 1;
-            }
-        }
-    }
-    Ok(roots)
+    ordered(roots)
 }
 
-fn push_unique(list: &mut Vec<Value>, v: Value) {
-    if !list.contains(&v) {
-        list.push(v);
+/// Substitute y = x^n and solve the smaller polynomial in y.
+/// A real solve takes only the real branches. For complex solutions use all
+/// n rotations, including when the real target is negative.
+fn power_roots(poly: &Poly, complex: bool) -> Result<Option<Vec<Value>>, MathError> {
+    let n = poly
+        .coeffs
+        .iter()
+        .enumerate()
+        .skip(1)
+        .filter(|(_, c)| !c.is_zero())
+        .fold(0usize, |g, (j, _)| g.gcd(&j));
+    if !(2..=64).contains(&n) {
+        return Ok(None);
     }
+    let reduced = Poly::new(poly.var, poly.coeffs.iter().step_by(n).cloned().collect());
+    let targets = solve_poly(&reduced, complex)?;
+    let mut roots = vec![];
+    for target in targets {
+        let t = Exact::from_value(&target)?;
+        if !t.is_real() {
+            let length = t.mul(&t.conj())?.root(2)?;
+            let u = t.part(false);
+            let below = t.part(true).sign()?.is_lt();
+            if n > 2 {
+                // The inverse checks the proposed angle exactly. An unsupported
+                // angle stops the solve before any subset of roots can escape.
+                let cosine = u.div(&length)?.into_value();
+                let degrees = trig::inverse_angle("acos", &cosine)?.to_degrees()?;
+                let phase = if below { -degrees } else { degrees };
+                rotations(&mut roots, &length.root(n as u32)?, phase, n)?;
+                continue;
+            }
+            // For u + iv the two square roots are ±(a+ib), with
+            // a² = (|z|+u)/2 and b² = (|z|-u)/2. Choose the sign of b
+            // from v so their product has the correct imaginary part.
+            let half = Rational::from_ratio(1, 2)?;
+            let a = length.add(&u)?.scale(&half)?.root(2)?;
+            let b = length.add(&u.neg())?.scale(&half)?.root(2)?;
+            let b = if below { b.neg() } else { b };
+            let z = Exact::complex(&a, &b)?;
+            roots.push(z.neg().into_value());
+            roots.push(z.into_value());
+            continue;
+        }
+        let sign = t.sign()?;
+        if sign.is_eq() {
+            roots.push(Value::Rational(Rational::zero()));
+            continue;
+        }
+        if !complex && n % 2 == 0 && sign.is_lt() {
+            continue;
+        }
+        let radius = match &target {
+            Value::Rational(q) => Exact::from_value(&Exact::nth_root(&q.abs(), n as u64)?)?,
+            _ if sign.is_lt() => t.neg().root(n as u32)?,
+            _ => t.root(n as u32)?,
+        };
+        if !complex {
+            if n % 2 == 0 || sign.is_lt() {
+                roots.push(radius.neg().into_value());
+            }
+            if sign.is_gt() {
+                roots.push(radius.into_value());
+            }
+            continue;
+        }
+        rotations(&mut roots, &radius, Rational::from_i64(if sign.is_lt() { 180 } else { 0 }), n)?;
+    }
+    Ok(Some(roots))
+}
+
+fn rotations(roots: &mut Vec<Value>, radius: &Exact, phase: Rational, n: usize) -> Result<(), MathError> {
+    let step = Rational::from_ratio(360, n as i64)?;
+    let first = phase.checked_div(&Rational::from_i64(n as i64))?;
+    for j in 0..n {
+        let angle = first.clone() + step.clone() * Rational::from_i64(j as i64);
+        let (y, x) = trig::sin_cos(&angle)?;
+        roots.push(radius.mul(&Exact::complex(&x, &y)?)?.into_value());
+    }
+    Ok(())
+}
+
+// An equal root can arrive in two forms from different factors, such
+// as 1+√2 and ∛(7+5√2). Use the same exact comparison for insertion and
+// deduplication. A comparison that cannot be certified fails the solve.
+fn insert_distinct<T>(
+    items: &mut Vec<T>,
+    value: T,
+    compare: impl Fn(&T, &T) -> Result<std::cmp::Ordering, MathError>,
+) -> Result<(), MathError> {
+    use std::cmp::Ordering;
+    let (mut lo, mut hi) = (0, items.len());
+    while lo < hi {
+        let mid = lo + (hi - lo) / 2;
+        match compare(&value, &items[mid])? {
+            Ordering::Equal => return Ok(()),
+            Ordering::Less => hi = mid,
+            Ordering::Greater => lo = mid + 1,
+        }
+    }
+    items.insert(lo, value);
+    Ok(())
+}
+
+// Ascending real roots, then non-real roots ordered left to right and bottom to top.
+fn ordered(roots: Vec<Value>) -> Result<Vec<Value>, MathError> {
+    if roots.len() <= 1 {
+        return Ok(roots);
+    }
+    let mut real = Vec::with_capacity(roots.len());
+    let mut others = Vec::new();
+    for root in roots {
+        if root.is_real_number() {
+            insert_distinct(&mut real, root, crate::approx::compare)?;
+        } else {
+            let z = Exact::from_value(&root)?;
+            let entry = (z.part(false).into_value(), z.part(true).into_value(), root);
+            insert_distinct(&mut others, entry, |a, b| {
+                let re = crate::approx::compare(&a.0, &b.0)?;
+                if re.is_eq() {
+                    crate::approx::compare(&a.1, &b.1)
+                } else {
+                    Ok(re)
+                }
+            })?;
+        }
+    }
+    real.extend(others.into_iter().map(|(_, _, root)| root));
+    Ok(real)
 }
 
 fn find_rational_root(poly: &Poly) -> Option<Rational> {
@@ -353,7 +485,7 @@ fn positive_divisors(n: u64) -> Vec<u64> {
     let mut high = Vec::new();
     let mut d = 1u64;
     while d.saturating_mul(d) <= n {
-        if n % d == 0 {
+        if n.is_multiple_of(d) {
             low.push(d);
             if d != n / d {
                 high.push(n / d);

@@ -125,6 +125,18 @@ pub fn capitals_agree(one: &str, other: &str) -> bool {
 }
 
 pub fn same_text(stated: &str, worked: &str) -> bool {
+    if matches!(worked, "∞" | "-∞") {
+        let s = stated.trim().replace('−', "-").to_ascii_lowercase();
+        let (sign, word) = match s.strip_prefix('-') {
+            Some(t) => (-1, t),
+            None => (1, s.strip_prefix('+').unwrap_or(&s)),
+        };
+        return (sign < 0) == (worked == "-∞") && matches!(word.trim(), "∞" | "\\infty" | "inf" | "infinity");
+    }
+    if worked == "does not exist" {
+        let words = stated.trim().trim_end_matches('.').split_whitespace().collect::<Vec<_>>().join(" ");
+        return matches!(words.to_ascii_lowercase().as_str(), "does not exist" | "dne" | "no existe");
+    }
     as_read(stated) == as_read(worked) && capitals_agree(stated, worked)
 }
 

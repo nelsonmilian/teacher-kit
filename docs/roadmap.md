@@ -404,3 +404,9 @@ These were seen in the reading and have not been run against the kit, so they ar
 ### First step when its turn comes
 
 A trial like the two for algebra: three original problems for each of the 16 subjects, written as a pack, counting which draw and which check. That replaces the reading above with a measured result. The audit's rows are then marked, and what is new joins the audit under its own numbers.
+
+## Later exploration of math visualizations
+
+Review [GLSL Studies](https://github.com/gokayfem/glsl-studies) for WebGL2 examples and [Shader Skills](https://github.com/gokayfem/shader-skills) for its `shader-art-coding` skill, bundler and checks. Try one lesson where students move a point around the unit circle and see its height trace the sine curve.
+
+Use the same angle for the picture, labels and exact checker. Compare the marked values at 0°, 30°, 90° and 270°. Before adopting a shader, check the license, offline playback, keyboard controls, reduced motion and a static diagram for print or devices without WebGL2.

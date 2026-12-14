@@ -1,6 +1,32 @@
 #![forbid(unsafe_code)]
 
 pub mod analyze;
+mod classroom;
+mod models;
+mod structure;
+mod notation;
+mod claims;
+mod shapes;
+mod discrete;
+mod finite;
+mod pyramid;
+mod allocation;
+mod data;
+mod numeric;
+mod vocabulary;
+mod analysis;
+mod critical;
+mod limits;
+mod integration;
+mod formulas;
+mod polynomial;
+mod fractions;
+mod coefficients;
+mod quadrature;
+mod probability;
+mod election;
+mod facts;
+mod spatial;
 pub mod ast;
 pub mod eval;
 pub mod parser;

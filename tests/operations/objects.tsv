@@ -1,0 +1,37 @@
+code	form	family	prompt	answer	reject	js	dsl	show	also	rule	avoid	review	given
+Point.add	direct	Translation	Translate the point (1,2) by the vector with components 3 and 4.	(4, 6)	(3, 4)	Point(1,2).add(Vector(3,4))	=	math
+Point.sub	direct	Coordinate differences	Subtract the coordinates of (2,5) from the corresponding coordinates of (1,2). Give the ordered pair.	(-1, -3)	(1, 3)	Point(1,2).sub(Point(2,5))	=	math
+SetOf.has	direct	Membership	Does the set {2, 4, 6} contain 4? Answer yes or no.	yes	no	SetOf([2,4,6]).has(4)?"yes":"no"	if SetOf([2,4,6]).has(4) { "yes" } else { "no" }	text
+SetOf.list	direct	Remove duplicates	List the distinct numbers in 2, 5, 3, 5 and 2.	2, 3, 5	2, 5	SetOf([2,5,3,5,2]).list()	=		5,3,2	set	2,3,5,5
+SetOf.minus	direct	Set difference	Remove the set {2,4} from {1,2,3}. Give the resulting set.	\{1,3\}	\{1,2\}	SetOf([1,2,3]).minus([2,4])	=	math	{3,1}	set	1,3,4
+SetOf.union	direct	Set union	Find the union of {1,2,3} and {3,4}.	\{1,2,3,4\}	\{1,2,4\}	SetOf([1,2,3]).union([3,4])	=	math	{4,3,2,1}	set	1,2,3,3,4
+Interval.and	direct	Interval intersection	Find the intersection of (1,4) and (2,5).	(2, 4)	(1, 5)	Interval(1,4).and(Interval(2,5))	=	math	2<x<4		[2,4]
+Interval.except	direct	Excluded value	Remove 3 from the open interval (1,4).	(1, 3) \cup (3, 4)	(1, 4)	Interval(1,4).except(3)	=	math	(3,4)∪(1,3)		(1,3]∪(3,4)
+Interval.has	direct	Endpoint membership	Does the open interval (1,4) include 4? Answer yes or no.	no	yes	Interval(1,4).has(4)?"yes":"no"	if Interval(1,4).has(4) { "yes" } else { "no" }	text
+Interval.of	direct	Inequality from interval	Write 1 to 4 with both endpoints excluded as a compound inequality in x.	1<x<4	1≤x≤4	Interval(1,4).of("x")	=	math	4>x>1		1<x≤4
+Interval.or	direct	Interval union	Find the union of (1,4) and (2,5).	(1, 5)	(2, 4)	Interval(1,4).or(Interval(2,5))	=	math	1<x<5
+Equation.meets	direct	Intersect lines	Find the intersection of y = 2x + 1 and y = x + 3.	(2, 5)	(5, 2)	Equation(P("y"),P("2x+1")).meets(Equation(P("y"),P("x+3")))	=	math
+Equation.standard	direct	Linear standard form	Convert y = 2x + 1 to the form Ax + By = C with relatively prime integers and positive A.	2x-y=-1	2x-y=1	Equation(P("y"),P("2x+1")).standard()	=	math
+Inequality.has	direct	Half-plane test	Does (3,7) satisfy y ≤ 2x + 1? Answer yes or no.	yes	no	Inequality(P("y"),"<=",P("2x+1")).has(Point(3,7))?"yes":"no"	if Inequality(P("y"),"<=",P("2x+1")).has(Point(3,7)) { "yes" } else { "no" }	text
+primes.repeated	direct	Repeated prime factors	Write 12 as a product of prime factors with repetitions, using no exponents.	2 × 2 × 3	2 × 6	primes(12).repeated()	=	math	3*2*2		12
+Sum.value	direct	Evaluate a written sum	What is the value of the sum of 2 and 5?	7	10	Sum(2,5).value()	=
+Amount.add	direct	Combine lengths	Add 45 cm and 5 cm and include the unit.	50 cm	40 cm	Amount(45,"cm").add(Amount(5,"cm"))	=	text
+Amount.cmp	direct	Compare units	Compare 45 cm with 5 m, giving −1, 0 or 1 for less, equal or greater.	-1	1	Amount(45,"cm").cmp(Amount(5,"m"))	=
+Amount.sub	direct	Length difference	Subtract 5 cm from 45 cm and include the unit.	40 cm	50 cm	Amount(45,"cm").sub(Amount(5,"cm"))	=	text
+Amount.times	direct	Scale a measure	Double a length of 45 cm and include the unit.	90 cm	47 cm	Amount(45,"cm").times(2)	=	text
+Amount.total	direct	Base units	How many millimeters are in 45 cm?	450	4500	Amount(45,"cm").total()	=
+Time.add	direct	Elapsed time	Start at 8:25 and advance 50 minutes. Give the time on a 12-hour clock without a.m. or p.m.	9:15	9:25	Time(8,25).add(50)	=	text
+Time.as	direct	Change clock style	Write 8:25 p.m. as a 24-hour time.	20:25	08:25	Time(8,25,"p.m.").as("24")	=	text
+Time.sub	direct	Count back	Count back 15 minutes from 8:25. Give the time without a.m. or p.m.	8:10	8:40	Time(8,25).sub(15)	=	text
+Fraction.mixed	direct	Mixed number	Write 7/3 as a mixed number.	2 1/3	2 2/3	Fraction(7,3).mixed()	=	mixed		mixed	7/3
+Fraction.simplest	direct	Reduce a fraction	Reduce 6/8 to lowest terms.	3/4	2/3	Fraction(6,8).simplest()	=	fraction		simplified	6/8
+Fraction.value	direct	Value of a fraction	Give the value of 7/3 divided by 2.	7/6	14/3	Fraction(7,3).value().div(2)	=
+Ratio.list	direct	Ratio components	List the first and second parts of the ratio 2:3 in order.	2, 3	3, 2	Ratio(2,3).list()	=			list
+Ratio.share	direct	Proportional allocation	Split 25 in the ratio 2:3. Give the shares in order.	10, 15	15, 10	Ratio(2,3).share(25)	=			list
+Ratio.times	direct	Scale a ratio	Multiply both parts of 2:3 by 4. Leave the answer in that form.	8:12	2:3	Ratio(2,3).times(4)	=	text
+Ratio.total	direct	Count ratio parts	How many parts in total does the ratio 2:3 represent?	5	6	Ratio(2,3).total()	=
+Matrix.add	direct	Matrix addition	Add the matrices [[1,2],[3,5]] and [[2,1],[1,2]].	[[3,3],[4,7]]	[[3,3],[4,6]]	Matrix([[1,2],[3,5]]).add(Matrix([[2,1],[1,2]]))	=	math
+Matrix.inverse	direct	Matrix inverse	Invert the matrix [[1,2],[3,5]].	[[-5,2],[3,-1]]	[[5,-2],[-3,1]]	Matrix([[1,2],[3,5]]).inverse()	=	math	\begin{bmatrix}-5&2\\3&-1\end{bmatrix}
+Matrix.rank	direct	Matrix rank	Find the rank of [[1,2],[3,6]].	1	2	Matrix([[1,2],[3,6]]).rank()	=
+Matrix.sub	direct	Matrix subtraction	Subtract [[2,1],[1,2]] from [[1,2],[3,5]].	[[-1,1],[2,3]]	[[1,-1],[-2,-3]]	Matrix([[1,2],[3,5]]).sub(Matrix([[2,1],[1,2]]))	=	math
+Matrix.transpose	direct	Matrix transpose	Transpose [[1,2,3],[4,5,6]].	[[1,4],[2,5],[3,6]]	[[1,2,3],[4,5,6]]	Matrix([[1,2,3],[4,5,6]]).transpose()	=	math

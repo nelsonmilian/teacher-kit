@@ -8,6 +8,7 @@ use crate::{MathError, Rational};
 /// Stored ascending: `coeffs[i]` is the coefficient of `var^i`, with no trailing zeros.
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 pub struct Poly {
+    #[serde(with="crate::symbols::serde_name")]
     pub var: char,
     pub coeffs: Vec<Rational>,
 }
@@ -233,7 +234,7 @@ impl Poly {
                 if !abs.is_one() {
                     out.push_str(&abs.format_latex(false));
                 }
-                out.push(self.var);
+                out.push_str(&crate::symbols::show(self.var,true));
                 if deg > 1 {
                     out.push_str(&format!("^{{{deg}}}"));
                 }
@@ -275,7 +276,7 @@ impl fmt::Display for Poly {
                         write!(f, "({abs})")?;
                     }
                 }
-                write!(f, "{}", self.var)?;
+                write!(f, "{}", crate::symbols::show(self.var,false))?;
                 if deg > 1 {
                     write!(f, "^{deg}")?;
                 }
