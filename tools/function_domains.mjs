@@ -10,7 +10,7 @@ export const witnesses = new Map([
   ["P(1).sub(cos(x).pow(2)).div(sin(x))", "sin(x)", "0", null, "0"],
   ["sec(x).pow(2).sub(tan(x).pow(2))", "1", "PI/2", null, "1"],
   ["root(x.pow(5).mul(y.pow(2)).mul(18))", "3*x^2*abs(y)*root(2*x)", 'record("x",-1,"y",0)', "0", null],
-  ["root(x).div(root(x.add(1)))", "root(x.div(x+1))", "-2", null, "√2"],
+  ["root(x.pow(2).mul(y).mul((-8)))", "2*abs(x)*root(-2*y)", 'record("x",0,"y",1)', "0", null],
   ["root(x.mul(3)).mul(root(x.mul(12)))", "6*x", "-1", null, "-6"],
   ["x.div(root(x))", "root(x)", "0", null, "0"],
   ["root(x.add(1)).pow(2)", "x+1", "-2", null, "-1"],

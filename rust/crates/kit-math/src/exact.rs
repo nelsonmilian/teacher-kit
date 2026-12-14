@@ -330,6 +330,134 @@ impl Exact {
         self.num.iter().map(|(_, q)| q)
     }
 
+    /// How many terms this number has when written out, where nothing divides it.
+    pub(crate) fn written_size(&self) -> Option<usize> {
+        is_unit(&self.den).then_some(self.num.len())
+    }
+
+    /// The whole number every term has in front, as 2 in 2√3π + 4, where every term has a whole number in front.
+    pub(crate) fn integer_content(&self) -> Option<BigInt> {
+        if !is_unit(&self.den) {
+            return None;
+        }
+        let mut gcd = BigInt::from(0);
+        for (_, q) in &self.num {
+            if !q.is_integer() {
+                return None;
+            }
+            gcd = gcd.gcd(q.numer());
+        }
+        Some(gcd)
+    }
+
+    /// Whether this number is one root with nothing whole outside or under it: √3 and ∛(2π), and not 2√3 or √(3π²).
+    pub(crate) fn bare_root(&self, index: u32) -> bool {
+        let [(p, c)] = self.num.as_slice() else {
+            return false;
+        };
+        if !is_unit(&self.den) || !c.is_one() || p.imag {
+            return false;
+        }
+        let one = Rational::one();
+        if p.powers.iter().any(|(_, k)| k.abs() >= one) {
+            return false;
+        }
+        p.powers.iter().fold(BigInt::one(), |all, (_, k)| all.lcm(k.denom())) == BigInt::from(index)
+    }
+
+    /// Whether a fraction of these two numbers is written out: whole numbers that share nothing in front, no whole π
+    /// in every term above and below, and no root below.
+    pub(crate) fn fraction_written_out(&self, bottom: &Exact) -> bool {
+        if !is_unit(&self.den) || !is_unit(&bottom.den) {
+            return false;
+        }
+        let mut shared = BigInt::from(0);
+        let mut least: Option<Rational> = None;
+        for (p, c) in self.num.iter().chain(&bottom.num) {
+            if !c.is_integer() {
+                return false;
+            }
+            shared = shared.gcd(c.numer());
+            let pi = p.powers.iter().find(|(atom, _)| *atom == Atom::Pi).map_or_else(Rational::zero, |(_, k)| k.clone());
+            if least.as_ref().is_none_or(|l| pi < *l) {
+                least = Some(pi);
+            }
+        }
+        let rooted = bottom.num.iter().any(|(p, _)| p.powers.iter().any(|(atom, _)| *atom != Atom::Pi));
+        shared.is_one() && least.is_some_and(|l| l < Rational::one()) && !rooted
+    }
+
+    /// Whether this number has no function in it: made of whole numbers, their roots and π, with no e and no log.
+    pub(crate) fn plain(&self) -> bool {
+        self.num.iter().chain(&self.den).all(|(p, _)| {
+            !p.imag && p.powers.iter().all(|(atom, _)| matches!(atom, Atom::Pi | Atom::Prime(_) | Atom::Radicand(_)))
+        })
+    }
+
+    /// The logs of primes this number is made of, with what each is multiplied by, where it is nothing else: ln 18
+    /// is ln 2 + 2 ln 3.
+    fn log_parts(&self) -> Option<Vec<(u64, Rational)>> {
+        if !is_unit(&self.den) || self.num.is_empty() {
+            return None;
+        }
+        self.num
+            .iter()
+            .map(|(p, c)| match p.powers.as_slice() {
+                [(Atom::Ln(q), k)] if k.is_one() && !p.imag => Some((*q, c.clone())),
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// Whether terms that are each logs of plain numbers are left apart where they go together as one short log:
+    /// ln 2 + 2 ln 3 is ln 18, and (25/32) ln 5 − (23/16) ln 2 stays as it is, the one log being of a long number.
+    pub(crate) fn logs_apart(terms: &[Exact]) -> bool {
+        let logs: Vec<Vec<(u64, Rational)>> = terms.iter().filter_map(Exact::log_parts).collect();
+        if logs.len() < 2 {
+            return false;
+        }
+        let mut total: BTreeMap<u64, Rational> = BTreeMap::new();
+        for (q, c) in logs.into_iter().flatten() {
+            let sum = total.remove(&q).unwrap_or_else(Rational::zero) + c;
+            if !sum.is_zero() {
+                total.insert(q, sum);
+            }
+        }
+        if total.is_empty() {
+            return true;
+        }
+        // What every power shares, so that the one log is that times the log of a number with whole powers.
+        let (mut top, mut bottom) = (BigInt::from(0), BigInt::one());
+        for c in total.values() {
+            bottom = bottom.lcm(c.denom());
+        }
+        for c in total.values() {
+            top = top.gcd(&(c.numer() * (&bottom / c.denom())));
+        }
+        let (mut above, mut below) = (BigInt::one(), BigInt::one());
+        let most = BigInt::from(1000);
+        for (q, c) in &total {
+            let Some(k) = (c.numer() * &bottom / c.denom() / &top).to_i32() else {
+                return false;
+            };
+            let side = if k > 0 { &mut above } else { &mut below };
+            for _ in 0..k.unsigned_abs() {
+                *side *= BigInt::from(*q);
+                if *side > most {
+                    return false;
+                }
+            }
+        }
+        true
+    }
+
+    /// Whether every term of this number has π to a whole power, as 2π + π√3 has.
+    pub(crate) fn pi_in_every_term(&self) -> bool {
+        is_unit(&self.den)
+            && !self.num.is_empty()
+            && self.num.iter().all(|(p, _)| p.powers.iter().any(|(atom, k)| *atom == Atom::Pi && *k >= Rational::one()))
+    }
+
     pub(crate) fn as_scalar(&self) -> Option<Rational> {
         if self.is_zero(){return Some(Rational::zero())}
         match self.num.as_slice(){

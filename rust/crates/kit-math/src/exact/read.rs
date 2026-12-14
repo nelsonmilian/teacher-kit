@@ -6,6 +6,11 @@ use super::*;
 /// A printed fraction must already be reduced. In particular 2π²/2 is
 /// an intermediate step. Roots of integers should be rationalized.
 fn fraction(a: Exact, b: Exact) -> Option<Exact> {
+    // Logs to one base over each other, \frac{\log 5}{\log 3}: what each is divided by, the log of the base, goes.
+    if !is_unit(&a.den) && a.den == b.den {
+        let one = Exact::rational(Rational::one()).den;
+        return fraction(Exact { num: a.num, den: one.clone() }, Exact { num: b.num, den: one });
+    }
     if !is_unit(&a.den)
         || !is_unit(&b.den)
         || !b.is_real()
@@ -92,10 +97,50 @@ impl<'a> Reader<'a> {
         let brace = self.take("{");
         let negative = self.take("-");
         let n = i32::try_from(self.number()?).ok()?;
-        if !(1..=64).contains(&n) || (brace && !self.take("}")) {
+        // A power of 1 written out is left to drop: e^1.
+        if !(2..=64).contains(&n) && !(negative && n == 1) || (brace && !self.take("}")) {
             return None;
         }
         Some(if negative { -n } else { n })
+    }
+
+    /// A power of e that is a fraction in lowest terms, e^{-1/2} or e^{\frac{3}{2}}: its top and its bottom, or
+    /// nothing read where it is not one.
+    fn fraction_exponent(&mut self) -> Option<(i32, u32)> {
+        let before = self.text;
+        let read = |me: &mut Self| -> Option<(i32, u32)> {
+            if !me.take("^") || !me.take("{") {
+                return None;
+            }
+            let negative = me.take("-");
+            let (p, q) = if me.take(r"\frac") {
+                if !me.take("{") {
+                    return None;
+                }
+                let p = me.number()?;
+                if !me.take("}") || !me.take("{") {
+                    return None;
+                }
+                let q = me.number()?;
+                me.take("}").then_some((p, q))?
+            } else {
+                let p = me.number()?;
+                if !me.take("/") {
+                    return None;
+                }
+                (p, me.number()?)
+            };
+            if !me.take("}") || q < 2 || p == 0 || num_integer::Integer::gcd(&p, &q) != 1 {
+                return None;
+            }
+            let p = i32::try_from(p).ok().filter(|p| *p <= 64)?;
+            Some((if negative { -p } else { p }, u32::try_from(q).ok().filter(|q| *q <= 64)?))
+        };
+        let out = read(self);
+        if out.is_none() {
+            self.text = before;
+        }
+        out
     }
 
     fn argument(&mut self, depth: u8) -> Option<Exact> {
@@ -108,6 +153,11 @@ impl<'a> Reader<'a> {
         });
         if self.take(r"\pi") || self.take("π") || (is_ascii_pi && self.take("pi")) {
             return Some(Exact::atom(Atom::Pi));
+        }
+        // The base of a log written e, \log_e 3.
+        if self.text.trim_start().strip_prefix('e').is_some_and(|rest| !rest.starts_with(|c: char| c.is_ascii_alphabetic())) {
+            self.take("e");
+            return Some(Exact::e());
         }
         self.decimal().or_else(|| self.number().map(|v| Exact::rational(integer(v))))
     }
@@ -242,6 +292,9 @@ impl<'a> Reader<'a> {
             return Exact::atom(Atom::Pi).pow(n).ok();
         }
         if self.take("e") {
+            if let Some((p, q)) = self.fraction_exponent() {
+                return Exact::e().pow(p).ok()?.root(q).ok();
+            }
             return Exact::e().pow(self.exponent()?).ok();
         }
         if self.take("i") {
@@ -351,10 +404,12 @@ impl<'a> Reader<'a> {
         if negative {
             x = x.neg();
         }
+        let mut terms = vec![x.clone()];
         loop {
             let sub = self.take("-");
             if !sub && !self.take("+") {
-                return Some(x);
+                // Logs of plain numbers go together: ln 2 + 2 ln 3 is ln 18.
+                return (!Exact::logs_apart(&terms)).then_some(x);
             }
             let mut y = self.term(depth)?;
             if x.is_zero() || y.is_zero() {
@@ -363,6 +418,7 @@ impl<'a> Reader<'a> {
             if sub {
                 y = y.neg();
             }
+            terms.push(y.clone());
             let terms = x.num.len() + y.num.len();
             x = x.add(&y).ok()?;
             if x.num.len() < terms {

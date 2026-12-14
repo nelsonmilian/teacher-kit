@@ -67,7 +67,8 @@ fn states(check: &str, stated: &str, positive: &str) -> bool {
 fn a_log_of_one_term_is_the_logs_of_its_letters_sizes_on_the_same_domain() {
     let x = "let x=P(\"x\"); let y=P(\"y\"); ";
     for (check, right, wrong) in [
-        ("ln(x^2)", vec![r"2\ln|x|", r"\ln(x^2)", r"\ln|x^2|"], vec![r"2\ln x", r"\ln x"]),
+        // Bars on a square are left to take off: |x^2| is x^2.
+        ("ln(x^2)", vec![r"2\ln|x|", r"\ln(x^2)"], vec![r"2\ln x", r"\ln x", r"\ln|x^2|"]),
         ("ln(x^3)", vec![r"3\ln x", r"\ln(x^3)"], vec![r"3\ln|x|"]),
         ("ln(x^2*y)", vec![r"2\ln|x| + \ln y", r"\ln(x^2y)"], vec![r"2\ln x + \ln y", r"\ln|x| + \ln y"]),
         // xy is above zero where both are below zero too: ln x + ln y has a smaller domain, and ln|x| + ln|y| a
@@ -75,7 +76,9 @@ fn a_log_of_one_term_is_the_logs_of_its_letters_sizes_on_the_same_domain() {
         ("ln(x*y)", vec![r"\ln(xy)", r"\ln(yx)"], vec![r"\ln x + \ln y", r"\ln|x| + \ln|y|"]),
         ("ln(x/y)", vec![r"\ln\left(\frac{x}{y}\right)", r"-\ln\left(\frac{y}{x}\right)"], vec![r"\ln x - \ln y", r"\ln|x| - \ln|y|"]),
         ("ln(-x)", vec![r"\ln(-x)"], vec![r"\ln x", r"\ln|x|"]),
-        ("root(x^2*y^2)", vec!["|x||y|", "|xy|", r"\sqrt{x^2y^2}"], vec!["xy", "x|y|"]),
+        // What comes out from under the root is left to take out.
+        // (The engine's own printing, \sqrt{x^2y^2}, is its key: a writing of its own is not.)
+        ("root(x^2*y^2)", vec!["|x||y|", "|xy|"], vec!["xy", "x|y|", r"\sqrt{y^2x^2}"]),
     ] {
         let check = format!("{x}{check}");
         for s in right {
@@ -85,11 +88,13 @@ fn a_log_of_one_term_is_the_logs_of_its_letters_sizes_on_the_same_domain() {
             assert!(!states(&check, s, ""), "{check} != {s}");
         }
     }
-    // Said to be above zero, the letters need no bars, and the forms without them are the same.
+    // Said to be above zero, the letters need no bars, and a key with them has bars left to take off. A student
+    // who writes them is still right: that is the grader's.
     let check = format!("{x}ln(x^2*y)");
-    for s in [r"2\ln x + \ln y", r"2\ln|x| + \ln y", r"\ln(x^2y)"] {
+    for s in [r"2\ln x + \ln y", r"\ln(x^2y)"] {
         assert!(states(&check, s, "xy"), "{s}");
     }
+    assert!(!states(&check, r"2\ln|x| + \ln y", "xy"));
     // With x above zero, both have a value where y is: the same function. With only y, ln x leaves out x below zero.
     assert!(states(&check, r"2\ln x + \ln y", "x"));
     assert!(!states(&check, r"2\ln x + \ln y", "y"));
@@ -174,5 +179,98 @@ fn an_area_under_a_root_is_worked_in_decimals_where_the_root_is_smooth() {
         "rounded(integral(1/root(1-x^2), 0, 1), 0.001)",
     ] {
         assert!(run(&format!("let x=P(\"x\"); {check}"), None, None).is_err(), "{check}");
+    }
+}
+
+/// Whether the check's value takes the stated key, every letter any real number.
+fn key(check: &str, stated: &str) -> bool {
+    let value = run(check, None, None).unwrap_or_else(|e| panic!("{check}: {e}")).value;
+    value.matches_answer(stated, Some(kit_math::ShowAs::Math), None).unwrap_or(false)
+}
+
+#[test]
+fn a_key_with_something_left_to_do_is_refused_and_its_finished_writings_are_taken() {
+    let x = "let x=P(\"x\"); let y=P(\"y\"); let V=P(\"V\"); let r=P(\"r\"); ";
+    for (check, right, wrong) in [
+        // Sines and cosines that a shorter writing does without, and more terms than the answer has.
+        ("sin(x)*cot(x)", vec![], vec![r"\sin x \cot x", r"\frac{\sin x\cos x}{\sin x}"]),
+        ("sec(x)*csc(x)", vec![r"\sec x\csc x", r"\frac{1}{\sin x\cos x}"], vec![r"\tan x\csc^2 x", r"\frac{\sin x}{\sin^2 x\cos x}"]),
+        ("csc(x)*cos(x)", vec![r"\cot x"], vec![r"\csc x\cos x", r"\frac{\cos x}{\sin x}"]),
+        ("tan(x)^2", vec![r"\tan^2 x"], vec![r"\frac{\sin^2 x}{\cos^2 x}", r"\sec^2 x - 1"]),
+        // Something whole left under a root.
+        ("root(x^3*12)", vec![r"2x\sqrt{3x}"], vec![r"\sqrt{12x^3}", r"2\sqrt{3x^3}", r"x\sqrt{12x}"]),
+        ("root(x^2)", vec!["|x|"], vec![r"\sqrt{x^2}"]),
+        ("Equation(V, r^3*PI*F(4,3)).solvedFor(\"r\")", vec![r"r = \sqrt[3]{\frac{3V}{4\pi}}"], vec![r"r = \sqrt[3]{\frac{6V}{8\pi}}"]),
+        // Not in lowest terms: a number or a π above and below.
+        ("sin(x)*F(3,2)", vec![r"\frac{3\sin x}{2}", r"\frac{3}{2}\sin x"], vec![r"\frac{6\sin x}{4}", r"\frac{3\pi\sin x}{2\pi}"]),
+        ("sin(x)*PI/2", vec![r"\frac{\pi\sin x}{2}"], vec![r"\frac{2\pi\sin x}{4}", r"\frac{\pi^2\sin x}{2\pi}"]),
+        ("root(2*x).derivative()", vec![r"\frac{\sqrt{2}}{2\sqrt{x}}", r"\frac{1}{\sqrt{2x}}", r"\frac{\sqrt{2x}}{2x}"], vec![r"\frac{2}{2\sqrt{2x}}", r"\frac{2\sqrt{2}}{4\sqrt{x}}"]),
+        ("root(3*x)*2/((x+1)*3)", vec![r"\frac{2\sqrt{3x}}{3x + 3}", r"\frac{2\sqrt{3x}}{3(x + 1)}"], vec![r"\frac{4\sqrt{3x}}{6x + 6}"]),
+        ("x*PI*root(3)/((x+2)*2)", vec![r"\frac{\sqrt{3}\pi x}{2x + 4}", r"\frac{\sqrt{3}\pi x}{2(x + 2)}"], vec![r"\frac{2\sqrt{3}\pi x}{4x + 8}"]),
+        ("(root(2)+1)/(x*2)", vec![r"\frac{1 + \sqrt{2}}{2x}", r"\frac{\sqrt{2} + 1}{2x}"], vec![r"\frac{2 + 2\sqrt{2}}{4x}"]),
+        // The powers of x that roots hide, shared by every term above and the one below.
+        (
+            "(root(x)+root(x,3)+ln(x)).derivative()",
+            vec![r"\frac{1}{2\sqrt{x}} + \frac{1}{3\sqrt[3]{x^2}} + \frac{1}{x}"],
+            vec![r"\frac{2x\sqrt{x} + 3x\sqrt[3]{x^2} + 6\sqrt{x}\sqrt[3]{x^2}}{6x\sqrt{x}\sqrt[3]{x^2}}"],
+        ),
+        // Numbers: logs of plain numbers left apart, and a power of 1.
+        ("ln(2)+ln(3)*2", vec![r"\ln 18"], vec![r"\ln 2 + 2\ln 3", r"\ln 2 + \ln 9"]),
+        ("ln(5)*F(25,32)-ln(2)*F(23,16)", vec![r"\frac{25}{32}\ln 5 - \frac{23}{16}\ln 2"], vec![]),
+        ("exp(1)-1", vec!["e - 1"], vec!["e^1 - 1", "e^{1} - 1"]),
+    ] {
+        let check = format!("{x}{check}");
+        for s in right {
+            assert!(key(&check, s), "{check} = {s}");
+        }
+        for s in wrong {
+            assert!(!key(&check, s), "{check} != {s}");
+        }
+    }
+}
+
+#[test]
+fn a_key_is_read_in_its_usual_writings() {
+    let x = "let x=P(\"x\"); let y=P(\"y\"); let r=P(\"r\"); ";
+    for (check, right, wrong) in [
+        // A log with no base is of base 10, and a log to the base e is ln.
+        ("log(5, 3)", vec![r"\log_3 5", r"\frac{\ln 5}{\ln 3}", r"\frac{\log 5}{\log 3}"], vec![r"\frac{\log 10}{\log 3}"]),
+        ("ln(3)", vec![r"\ln 3", r"\log_e 3", r"\log_{e} 3"], vec![]),
+        ("ln(2)/ln(F(26,25))", vec![r"\frac{\ln 2}{\ln 1.04}", r"\frac{\log 2}{\log 1.04}"], vec![]),
+        // A power of e that is a fraction.
+        ("exp(F(-1,2))", vec![r"e^{-1/2}", r"e^{-\frac{1}{2}}", r"\frac{1}{\sqrt{e}}"], vec![r"e^{-2/4}", r"e^{1/2}"]),
+        ("exp(F(3,2))", vec![r"e^{3/2}"], vec![]),
+        // The sides of an equation the other way round.
+        ("Equation(r, sin(P(\"θ\"))*6)", vec![r"r = 6\sin\theta", r"6\sin\theta = r"], vec![r"r = 6\cos\theta"]),
+        // Two letters whose signs are not known under one root stay there together: xy is above zero where both are
+        // below it.
+        ("root(x^3*y)", vec![r"|x|\sqrt{xy}"], vec![r"x\sqrt{xy}", r"\sqrt{yx^3}"]),
+        ("root(x*y)", vec![r"\sqrt{xy}"], vec![r"\sqrt{x}\sqrt{y}"]),
+        ("root(x)*root(y)", vec![r"\sqrt{x}\sqrt{y}"], vec![r"\sqrt{xy}"]),
+        // √(2E/m) has a value where E and m are both below zero, and √(2E)/√m has none there.
+        ("Equation(P(\"E\"), P(\"m\")*P(\"v\")^2/2).solvedFor(\"v\")", vec![r"v = \sqrt{\frac{2E}{m}}"], vec![r"v = \frac{\sqrt{2E}}{\sqrt{m}}", r"v = \frac{\sqrt{2Em}}{m}"]),
+        // A letter that comes out whole while something stays under the root would take with it the points where it
+        // is 0: √(-8x^2 y) has a value at x = 0 for every y.
+        ("root(x^2*y*(-8))", vec![], vec![r"2|x|\sqrt{-2y}"]),
+        ("root(x^5*y^2*18)", vec![], vec![r"3x^2|y|\sqrt{2x}"]),
+    ] {
+        let check = format!("{x}{check}");
+        for s in right {
+            assert!(key(&check, s), "{check} = {s}");
+        }
+        for s in wrong {
+            assert!(!key(&check, s), "{check} != {s}");
+        }
+    }
+    // Said to be above zero, E and m come out of the root.
+    let energy = format!("{x}Equation(P(\"E\"), P(\"m\")*P(\"v\")^2/2).solvedFor(\"v\")");
+    for s in [r"v = \sqrt{\frac{2E}{m}}", r"v = \frac{\sqrt{2E}}{\sqrt{m}}", r"v = \frac{\sqrt{2Em}}{m}"] {
+        assert!(states(&energy, s, "Em"), "{s}");
+    }
+    let radius = format!("{x}Equation(P(\"V\"), r^2*P(\"h\")*PI).solvedFor(\"r\")");
+    assert!(states(&radius, r"r = \sqrt{\frac{V}{\pi h}}", ""));
+    assert!(!states(&radius, r"r = \frac{\sqrt{V}}{\sqrt{\pi h}}", ""));
+    for s in [r"r = \frac{\sqrt{V}}{\sqrt{\pi h}}", r"r = \frac{\sqrt{\pi hV}}{\pi h}"] {
+        assert!(states(&radius, s, "Vh"), "{s}");
     }
 }

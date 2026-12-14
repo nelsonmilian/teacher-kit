@@ -4,7 +4,7 @@ use crate::{Rational as Q, Value};
 use serde::{Deserialize, Serialize};
 mod functions;
 pub use functions::same_functions;
-pub(crate) use functions::{matches_bound, matches_function, matches_primitive};
+pub(crate) use functions::{finished_function, matches_bound, matches_function, matches_primitive};
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Expression {
@@ -578,11 +578,40 @@ fn covered(p: &Poly, others: &[Poly]) -> Option<bool> {
             .contains(&std::cmp::Ordering::Equal),
     )
 }
+/// Whether two polynomials with numbers that have roots or π in them share a number that could go from both: 2√3πx
+/// and 4x + 8 share 2, and π and π√2 x share π.
+fn share_a_number(a: &Algebraic, b: &Algebraic) -> bool {
+    let (Ok(a), Ok(b)) = (a.as_polynomial(), b.as_polynomial()) else {
+        return false;
+    };
+    let numbers: Vec<&Exact> = a.terms().chain(b.terms()).map(|(_, c)| c).collect();
+    if numbers.iter().all(|c| c.pi_in_every_term()) {
+        return true;
+    }
+    let mut gcd = num_bigint::BigInt::from(0);
+    for q in numbers.iter().flat_map(|c| c.scales()) {
+        if !q.is_integer() {
+            return false;
+        }
+        gcd = num_integer::Integer::gcd(&gcd, q.numer());
+    }
+    gcd > num_bigint::BigInt::from(1)
+}
 impl Shape {
     fn algebraic(
         &self,
         names: &std::collections::BTreeSet<char>,
         strict: bool,
+        work: &mut usize,
+    ) -> Option<Algebraic> {
+        self.algebraic_at(names, strict, false, work)
+    }
+    // below: this is what a fraction is divided by, which may be written factored, 2(x + 2).
+    fn algebraic_at(
+        &self,
+        names: &std::collections::BTreeSet<char>,
+        strict: bool,
+        below: bool,
         work: &mut usize,
     ) -> Option<Algebraic> {
         let scalar = |c| Algebraic::polynomial(Terms::number(c));
@@ -594,7 +623,7 @@ impl Shape {
             }
             Self::Number(q) => Some(scalar(Exact::rational(q.clone()))),
             Self::Root(n, x) => {
-                let a = x.algebraic(names, strict, work)?;
+                let a = x.algebraic_at(names, strict, false, work)?;
                 if !a.variables().is_empty() || a.bits() > 1024 {
                     return None;
                 }
@@ -607,26 +636,30 @@ impl Shape {
                 }
                 Some(scalar(value))
             }
-            Self::Neg(x) => Some(x.algebraic(names, strict, work)?.neg()),
+            Self::Neg(x) => Some(x.algebraic_at(names, strict, below, work)?.neg()),
             Self::Sum(xs) | Self::Product(xs) => {
                 let mul = matches!(self, Self::Product(_));
                 let mut f = scalar(Exact::rational(if mul { Q::one() } else { Q::zero() }));
                 for x in xs {
-                    let y = x.algebraic(names, strict, work)?;
-                    if strict && mul && y.top.count() > 1 && y.top.degree() > 0 {
+                    let y = x.algebraic_at(names, strict, below && mul, work)?;
+                    if strict && !below && mul && y.top.count() > 1 && y.top.degree() > 0 {
                         return None;
                     }
                     f = f.combine(if mul { "*" } else { "+" }, y).ok()?;
                 }
                 Some(f)
             }
-            Self::Division(a, b) => a
-                .algebraic(names, strict, work)?
-                .combine("/", b.algebraic(names, strict, work)?)
-                .ok(),
+            Self::Division(a, b) => {
+                let (a, b) = (a.algebraic_at(names, strict, false, work)?, b.algebraic_at(names, strict, true, work)?);
+                // In lowest terms: no number or π left in every term above and below.
+                if strict && share_a_number(&a, &b) {
+                    return None;
+                }
+                a.combine("/", b).ok()
+            }
             Self::Power(a, b) => {
-                let base = a.algebraic(names, strict, work)?;
-                if strict && base.top.count() > 1 && base.top.degree() > 0 {
+                let base = a.algebraic_at(names, strict, below, work)?;
+                if strict && !below && base.top.count() > 1 && base.top.degree() > 0 {
                     return None;
                 }
                 let k = b.power()?;
