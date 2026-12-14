@@ -61,12 +61,12 @@ The approach was chosen on 2026-12-06 for parts 1 and 2 together, 35 gaps. All 3
 
 - **Expressions that are not polynomials are built**, the last eight gaps of part 1, in the kit's own engine: a sine, a log, e^x, a power with the letter in it, a root of a letter and |x|, with their derivatives, antiderivatives, areas and limits. The library was tried on them first, and it checks their values in a test. See "What the batch on functions showed" below.
 
-No answer check calls the library, and the page does not load it. All 35 gaps were built without it. Whether it stays is the open question under "Next step".
+No answer check calls the library, and the page does not load it. All 35 gaps were built without it. On 2026-12-14 the owner decided that it stays, as a second opinion in tests and nothing more: see "Next step".
 
-The approach:
+The approach, as chosen on 2026-12-06 and as it stands since 2026-12-14:
 
-- **The kit's engine stays the only engine a check is written against.** A JavaScript algebra library, the [Compute Engine](https://github.com/cortex-js/compute-engine), sits behind it and works out what the engine's four kinds of exact value cannot. It is pinned to one version, 0.212.0.
-- **A page loads the library only when its pack needs algebra.** Such an answer is checked again in the page like any other. The real artifact viewer loaded the library from the CDN and ran it on 2026-12-06.
+- **The kit's engine stays the only engine a check is written against.** A JavaScript algebra library, the [Compute Engine](https://github.com/cortex-js/compute-engine), was to sit behind it and work out what the engine's four kinds of exact value cannot. It never had to: every gap was built in the engine. Since 2026-12-14 the library only checks the engines' answers in tests. It is pinned to one version, 0.212.0.
+- **A page never loads the library.** The plan was for a page to load it only when its pack needed algebra, and the real artifact viewer did load it from the CDN and run it on 2026-12-06. That side was never built, and on 2026-12-14 it was dropped: a page checks every answer with the kit's own engines.
 - **The engine's own numbers stay where they are.** When this was decided, fractions, a root or π, and polynomials were 464 of the engine's 3,987 lines, and the rest of the engine used them in about 376 places. Moving them onto the library would also make every page load it, a grade 3 fractions sheet included.
 
 ### Why this and not the others
@@ -334,6 +334,8 @@ What it does not do:
 
 ### What has to be built around the library
 
+This is what a check that calls the library would have needed. Since 2026-12-14 no check calls it, so none of it is to be built. One item stands without the library: "Kinds of letter".
+
 - **A thin reader of stated answers.** The library reads school LaTeX. The kit first cuts a list at its commas, takes off a label such as `y =`, writes each ± out both ways, and puts a function's argument in brackets. Without the last step the library reads `\sin x \cdot 3` as sin 3x.
 - **Sameness by trying numbers.** The library does not say whether two expressions with letters in them are equal. The kit puts numbers in for the letters, at 8 points to 50 digits, and only then asks the library to confirm. In the trial 10 of the 309 right statements were found equal by this alone.
 - **Tests of form.** Lowest terms, factored, simplest radical and the rest are the kit's own: the trial needed fifteen. The library can check a form it cannot always produce. It leaves the cube root of 54 as it is.
@@ -351,9 +353,9 @@ Decided on 2026-12-06: the repo carries it, compressed.
 - `web/vendor/compute-engine-0.212.0.tgz` is the release's own built files, 26 modules and its licence: 5.9 MB, 1.8 MB compressed.
 - `tools/get_algebra.py` makes it from npm's tarball, after checking the tarball against the hash npm publishes. With `--check` it says whether the copy in the repo is that release, and `tools/check.py` runs that.
 - `web/algebra.mjs` unpacks it into a folder of the run's own and loads it, with no network, in about 0.1 s.
-- The four skills do not carry it yet. `tools/sync_skills.py` leaves it out until a check calls it. Then it adds 1.8 MB to each.
+- The skills do not carry it, and since 2026-12-14 they will not: `tools/sync_skills.py` leaves it out.
 
-A page gets the same release from the CDN. That side is not built.
+A page does not load it, from the CDN or anywhere else (decided 2026-12-14).
 
 ### Next step
 

@@ -4,9 +4,10 @@
 release 0.212.0, as npm publishes it: the module `dist/esm-min/compute-engine.js` and the 25 modules it loads,
 unchanged, with the release's `LICENSE`. It is 5.9 MB of JavaScript, 1.8 MB compressed.
 
-It is here so that algebra the kit's own engine cannot do can be worked on the command line with no network. A page
-would load the same release from a CDN. `web/algebra.mjs` unpacks and loads it. No answer check calls it yet, and the
-skills do not carry it yet (`tools/sync_skills.py` leaves this folder out): `docs/roadmap.md` says what it is for.
+It is here as a second opinion in tests, run on the command line with no network: it works answers out another way,
+and the tests compare them with what the kit's own engines give. `web/algebra.mjs` unpacks and loads it. No answer
+check calls it, no page loads it, and the skills do not carry it (`tools/sync_skills.py` leaves this folder out). The
+owner decided this on 2026-12-14: see "Next step" in `docs/roadmap.md`.
 Three tests use it today, as a second opinion: `web/test/algebra.test.mjs` has it work out the kit's exact numbers
 with roots and π, its exact sines, cosines and tangents, and its complex numbers another way, and compares.
 

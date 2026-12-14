@@ -4,10 +4,11 @@
     python3 tools/get_algebra.py --check   change nothing; exit 1 if the copy in web/vendor is not that release
 
 For development only: a teacher using the plugin never runs this. The library is the Compute Engine
-(https://github.com/cortex-js/compute-engine, MIT). It is for the algebra that is past what the kit's own engine
-holds. A page can load it from a CDN. A check run on the command line has no CDN, so the kit carries the same
-files: the one module a page would ask for and the modules that one loads, compressed. web/algebra.mjs loads the
-copy. No answer check calls the library yet: docs/roadmap.md says what it is for.
+(https://github.com/cortex-js/compute-engine, MIT). It is a second opinion in tests only: it works answers out
+another way, and the tests compare them with what the kit's own engines give. No answer check calls it, no page
+loads it and the skills do not carry it (decided 2026-12-14; docs/roadmap.md, "Next step"). The kit carries its
+files so that the tests run with no network: the library's main module and the modules that one loads,
+compressed. web/algebra.mjs loads the copy.
 
 To move to a newer release: change VERSION, then INTEGRITY to what `npm view @cortex-js/compute-engine@VERSION
 dist.integrity` prints, run this, and put the hash it prints in CONTENTS. Change VERSION in web/algebra.mjs and
