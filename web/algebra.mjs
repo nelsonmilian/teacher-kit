@@ -5,8 +5,8 @@
 //
 // The copy is web/vendor/compute-engine-VERSION.tgz, made and checked by tools/get_algebra.py: the Compute Engine's
 // own built files, compressed. It is unpacked into a new folder of this run's own, which is taken away when the run
-// ends, so nothing another program left behind is ever loaded. No answer check calls it yet: web/vendor/README.md
-// says what it is for.
+// ends, so nothing another program left behind is ever loaded. Only tests load it, as a second opinion: no answer
+// check calls it and no page loads it (decided 2026-12-14). web/vendor/README.md says more.
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";

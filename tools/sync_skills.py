@@ -53,7 +53,7 @@ def pairs():
             elif name == "web":
                 for file in sorted((ROOT / "web").rglob("*")):
                     # The map's own script and styles go only to the standards-map skill. The algebra library
-                    # (web/vendor, loaded by algebra.mjs) is 1.8 MB a copy and no answer check calls it yet.
+                    # (web/vendor, loaded by algebra.mjs) is a second opinion for tests only and never ships.
                     inside = file.relative_to(ROOT / "web").parts
                     if file.is_file() and "test" not in inside and "vendor" not in inside and "wasm" not in inside and file.name != "algebra.mjs" and not file.name.startswith("map."):
                         yield file, SKILLS / skill / "scripts" / "web" / file.relative_to(ROOT / "web")
