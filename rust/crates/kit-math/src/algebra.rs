@@ -208,6 +208,13 @@ impl Sparse {
     pub fn bits(&self) -> u64 {
         self.0.values().map(Q::bits).max().unwrap_or(0) + (self.degree() + self.0.len()) as u64 * 64
     }
+    /// The one term of a polynomial of one term: its letters, one for each power, and its number.
+    pub(crate) fn single(&self) -> Option<(&str, &Q)> {
+        if self.0.len() != 1 {
+            return None;
+        }
+        self.0.iter().next().map(|(k, q)| (k.as_str(), q))
+    }
     pub fn coefficient(&self, k: &str) -> Q {
         self.0.get(k).cloned().unwrap_or_else(Q::zero)
     }

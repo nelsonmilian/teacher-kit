@@ -8939,6 +8939,16 @@
     termsOf(p).forEach(function (term) { shared = gcd(shared, absolute(term[0].n * (bottom / term[0].d))); });
     return F(shared, bottom);
   }
+  // The number above zero that every term has as a factor, of whatever kind: 2 in 2x + 4, π in πx + π, √2 in √2 x.
+  // What is left has whole numbers with nothing in common.
+  function fnScale(p) {
+    var terms = termsOf(p);
+    if (!terms.length || terms[0][0] instanceof F) { return fnContent(p); }
+    var size = signOfReal(terms[0][0]) > 0 ? terms[0][0] : terms[0][0].neg(), ratios;
+    try { ratios = terms.map(function (term) { return term[0].div(size); }); } catch (error) { return fnContent(p); }
+    if (!ratios.every(function (ratio) { return ratio instanceof F; })) { return fnContent(p); }
+    return size.mul(fnContent(polyFrom(terms.map(function (term, at) { return [ratios[at], term[1]]; }))));
+  }
   function fnNoValue(error) {
     return /not a real number|divides by zero|is zero there|has no value|above 0/.test(error.message) ? new Error("This has no value there: " + error.message) : error;
   }
@@ -9579,7 +9589,14 @@
     } catch (error) {
       return null;
     }
-    return { front: front, under: under.mul(parts.pi) };
+    // A power of π that comes out whole stays in front: π√x, and not √(π²x).
+    var pi = parts.pi;
+    if (parts.k && parts.k % n === 0) {
+      for (var out = 0; out < Math.abs(parts.k) / n; out++) { front = parts.k > 0 ? front.mul(PI) : front.div(PI); }
+      pi = F(1);
+    }
+    if (pi instanceof F && nothing(under.sub(F(1)))) { return null; }
+    return { front: front, under: under.mul(pi) };
   }
   // Several logs of plain numbers as one: [[1, 2], [2, 3]], which is ln 2 + 2 ln 3, is 1 times the log of 18, and
   // −(1/6) ln 2 stays as it is.
@@ -17441,8 +17458,16 @@
             }
           }
         }
-        var c = fnContent(arg), rest = c.eq(1) ? arg : scaledBy(arg, F(1).div(c));
-        var scaleRoot = polyOf(rootOf(c, n));
+        // A number every term has comes out, of whatever kind: √(2x) is √2 √x, and √(πx) is √π √x.
+        var c = fnScale(arg), rest = arg, scaleRoot = polyOf(1);
+        try {
+          scaleRoot = polyOf(rootOf(c, n));
+          rest = c instanceof F && c.eq(1) ? arg : scaledBy(arg, F(1).div(c));
+        } catch (error) {
+          c = fnContent(arg);
+          scaleRoot = polyOf(rootOf(c, n));
+          rest = c.eq(1) ? arg : scaledBy(arg, F(1).div(c));
+        }
         if (!even && fnBelowZero(rest)) { rest = rest.neg(); scaleRoot = scaleRoot.neg(); }
         // Letters the pack says are above zero come out of the root as the kit's own roots take them out:
         // √(18x^5y^2) is 3x^2y√(2x).
@@ -17476,6 +17501,15 @@
         if (even) { addNonnegGuard(rest); }
         return {n: scaleRoot.mul(fnKernel("root", rest, n)), d: polyOf(1)};
       }
+      // A number over letters is the root of the number over the root of the letters: √(2/x) is √2/√x, each with a
+      // value where x is above zero. A number below zero under an even root goes to the bottom with its sign.
+      if (arg instanceof Rational && arg.above instanceof Poly && !arg.above.letters().length && signOfReal(arg.above.constant())) {
+        var top = arg.above.constant(), flip = even && signOfReal(top) < 0;
+        try {
+          var outTop = rootOf(flip ? top.neg() : top, n), low = rootOfArg(flip ? arg.below.neg() : arg.below, n);
+          return {n: polyOf(outTop).mul(low.d), d: low.n};
+        } catch (error) { /* left whole */ }
+      }
       if (even) { addNonnegGuard(arg); }
       return {n: fnKernel("root", arg, n), d: polyOf(1)};
     }
@@ -17498,7 +17532,7 @@
     function stripPositiveScale(p) {
       var terms = termsOf(p);
       if (!terms.length) { throw new Error("undefined"); }
-      var c = fnContent(p), shift = fnLnNumber(c), rest = c.eq(1) ? p : scaledBy(p, F(1).div(c));
+      var c = fnScale(p), shift = fnLnNumber(c), rest = c instanceof F && c.eq(1) ? p : scaledBy(p, F(1).div(c));
       var expNames = Object.keys(terms[0][1]).filter(function (name) {
         var k = FN_KERNELS[name];
         return k && k.kind === "exp" && !k.arg.letters().length;

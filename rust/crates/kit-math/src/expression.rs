@@ -4,7 +4,7 @@ use crate::{Rational as Q, Value};
 use serde::{Deserialize, Serialize};
 mod functions;
 pub use functions::same_functions;
-pub(crate) use functions::{finished_function, matches_bound, matches_function, matches_primitive};
+pub(crate) use functions::{finished_function, matches_bound, matches_function, matches_primitive, reads_back};
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Expression {

@@ -662,6 +662,12 @@ test("a root or π in front of a fraction is written over the whole bottom, and 
   printed("return root(x.mul(2)).derivative();", "\\frac{\\sqrt{2}}{2\\sqrt{x}}");
   printed("return root(x.mul(4), 3).derivative();", "\\frac{\\sqrt[3]{4}}{3\\sqrt[3]{x^2}}");
   printed("return PI.div(2).div(root(x));", "\\frac{\\pi}{2\\sqrt{x}}");
+  // A power of π that comes out of the root whole stays in front of it: π√x, not √(π²x).
+  printed("return PI.mul(root(x));", "\\pi\\sqrt{x}");
+  printed("return PI.mul(2).mul(root(x));", "2\\pi\\sqrt{x}");
+  printed("return root(2).mul(PI).mul(root(x));", "\\pi\\sqrt{2x}");
+  printed("return PI.mul(root(x, 3));", "\\pi\\sqrt[3]{x}");
+  printed("return root(PI).mul(root(x));", "\\sqrt{\\pi x}");
   printed("return root(2).sub(3).div(root(x));", "-\\frac{3 - \\sqrt{2}}{\\sqrt{x}}");
   printed("return root(2).sub(3).mul(sin(x)).div(root(x));", "-\\frac{(3 - \\sqrt{2})\\sin x}{\\sqrt{x}}");
   printed("return root(x).sub(root(x.mul(2))).derivative();", "-\\frac{-1 + \\sqrt{2}}{2\\sqrt{x}}");

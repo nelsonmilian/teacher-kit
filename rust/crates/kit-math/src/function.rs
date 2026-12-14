@@ -78,7 +78,8 @@ impl Function {
                 Value::Algebraic(f) => f.bottom.degree() == 0 && f.top.written_terms() > 1,
                 _ => false,
             };
-            if group {
+            // A number of more than one term, as √2 − 3 or π + 1, is grouped too: (π + 1) sin x and not 1 + π sin x.
+            if group || sum_at_top(&s) {
                 format!("({s})")
             } else {
                 s
@@ -86,7 +87,7 @@ impl Function {
         };
         match (self.op.as_str(), self.args.as_slice()) {
             ("neg", [x]) => format!("-{}", atom(x)),
-            ("sqrt", [x]) => format!("\\sqrt{{{}}}", display(x)),
+            ("sqrt", [x]) => root_of_term_tex(x, 2).unwrap_or_else(|| format!("\\sqrt{{{}}}", display(x))),
             ("abs", [x]) => format!("|{}|", display(x)),
             ("exp", [x]) => format!("e^{{{}}}", display(x)),
             ("log", [x, b]) => format!("\\log_{{{}}}({})", display(b), display(x)),
@@ -113,26 +114,53 @@ impl Function {
                 Some(rest) => format!("{} + {}", display(x), rest),
                 None => format!("{} - {}", display(x), atom(y)),
             },
-            ("*", [x, y]) => {
-                let a = atom(x);
-                let b = atom(y);
-                if b.starts_with('-')
-                    || (a.ends_with(|c: char| c.is_ascii_digit())
-                        && b.starts_with(|c: char| c.is_ascii_digit()))
-                {
-                    format!("{a}\\cdot ({b})")
-                } else if matches!(x,Value::Function(f) if matches!(f.op.as_str(),"sin"|"cos"|"tan"|"sec"|"csc"|"cot"|"ln"))
-                    // x beside x^n is x · x^n, not xx^n.
-                    || (a.ends_with(|c: char| c.is_alphabetic()) && a.chars().last() == b.chars().next())
-                {
-                    format!("{a}\\cdot {b}")
+            ("*", [_, _]) => {
+                // The whole numbers of a product are one number in front, and other numbers stand before the letters:
+                // 6 sin 3x cos 3x, and not 2 sin(3x) 3 cos(3x).
+                let mut factors = Vec::new();
+                self.factors(&mut factors);
+                let mut number = crate::Rational::one();
+                let (mut constants, mut rest) = (Vec::new(), Vec::new());
+                for f in factors {
+                    match f {
+                        Value::Rational(q) => number = number * q.clone(),
+                        Value::Radical(_) | Value::Pi(_) | Value::Exact(_) => constants.push(f),
+                        _ => rest.push(f),
+                    }
+                }
+                constants.extend(rest);
+                let mut text = String::new();
+                let mut last: Option<&Value> = None;
+                for f in constants {
+                    let b = atom(f);
+                    text = match last {
+                        None => b,
+                        Some(x) => times(x, &text, &b),
+                    };
+                    last = Some(f);
+                }
+                if number.is_one() || last.is_none() {
+                    if last.is_none() {
+                        number.to_string()
+                    } else {
+                        text
+                    }
+                } else if number == -crate::Rational::one() {
+                    if text.starts_with('-') {
+                        format!("-({text})")
+                    } else {
+                        format!("-{text}")
+                    }
                 } else {
-                    format!("{a}{b}")
+                    let a = display(&Value::Rational(number.clone()));
+                    times(&Value::Rational(number), &a, &text)
                 }
             }
             ("/", [x, y]) => format!("\\frac{{{}}}{{{}}}", display(x), display(y)),
             ("^", [x, Value::Rational(q)]) if q.numer() == &1.into() && !q.is_integer() => {
-                if q.denom() == &2.into() {
+                if let Some(text) = num_traits::ToPrimitive::to_u32(q.denom()).and_then(|n| root_of_term_tex(x, n)) {
+                    text
+                } else if q.denom() == &2.into() {
                     format!("\\sqrt{{{}}}", display(x))
                 } else {
                     format!("\\sqrt[{}]{{{}}}", q.denom(), display(x))
@@ -152,15 +180,24 @@ impl Function {
             _ => String::new(),
         }
     }
+    /// The factors of a product, each product in it taken apart.
+    fn factors<'a>(&'a self, out: &mut Vec<&'a Value>) {
+        for x in &self.args {
+            match x {
+                Value::Function(f) if f.op == "*" && f.args.len() == 2 => f.factors(out),
+                _ => out.push(x),
+            }
+        }
+    }
     pub fn matches(&self, text: &str) -> bool {
         if let Some(q) = self.quotient() {
             return q.format() == text.trim() || q.matches(text);
         }
 
-        // What the engine prints is its own key.
+        // What the engine prints is its own key, where it reads back as the same function.
         let printed = self.format();
         if !printed.is_empty() && text.trim() == printed {
-            return true;
+            return crate::expression::reads_back(&Value::Function(self.clone()), text);
         }
         let principal = match (self.op.as_str(), self.args.as_slice()) {
             ("sqrt", [v]) => Some((v, 2)),
@@ -176,4 +213,130 @@ impl Function {
         }
         text.len() <= 4096 && crate::expression::matches_function(&Value::Function(self.clone()), text)
     }
+}
+
+/// Whether a printed value is a sum or a difference at its top level, outside every bracket and bar: −3 + √2 is, and
+/// −3, \frac{a + b}{2} and |x − 1| are not.
+fn sum_at_top(s: &str) -> bool {
+    let (mut depth, mut bar) = (0i32, false);
+    let mut last = ' ';
+    for (at, c) in s.char_indices() {
+        match c {
+            '{' | '(' | '[' => depth += 1,
+            '}' | ')' | ']' => depth -= 1,
+            '|' => bar = !bar,
+            '+' | '-' if depth == 0 && !bar && at > 0 && !matches!(last, '^' | '_' | '(' | '{') => return true,
+            _ => {}
+        }
+        if !c.is_whitespace() {
+            last = c;
+        }
+    }
+    false
+}
+
+/// Two factors side by side, a printed as it stands and b after it: a dot between two numbers, before a sign and after
+/// a sine or a log, and between x and x^n.
+fn times(x: &Value, a: &str, b: &str) -> String {
+    if b.starts_with('-') || (a.ends_with(|c: char| c.is_ascii_digit()) && b.starts_with(|c: char| c.is_ascii_digit())) {
+        format!("{a}\\cdot ({b})")
+    } else if b.starts_with(|c: char| c.is_ascii_digit())
+        || matches!(x, Value::Function(f) if matches!(f.op.as_str(), "sin" | "cos" | "tan" | "sec" | "csc" | "cot" | "ln"))
+        // x beside x^n is x · x^n, not xx^n.
+        || (a.ends_with(|c: char| c.is_alphabetic()) && a.chars().last() == b.chars().next())
+    {
+        format!("{a}\\cdot {b}")
+    } else {
+        format!("{a}{b}")
+    }
+}
+
+/// The nth root of one term of letters with what is whole taken out of it, as the proof takes it out (`root_of_term`
+/// and an odd root's sign): √(12x³) is 2x√(3x), √(x²) is |x|, √(x³y) is |x|√(xy) and ∛(−16x⁴) is −2x∛(2x). None where
+/// nothing comes out, and where a letter would come out whole while something stays under an even root: √(18x⁵y²)
+/// has a value where y is 0 and x is below zero, and 3x²|y|√(2x) has none.
+fn root_of_term_tex(x: &Value, n: u32) -> Option<String> {
+    use num_traits::{Signed, ToPrimitive};
+    if !(2..=64).contains(&n) {
+        return None;
+    }
+    let p = crate::Sparse::from_value(x).ok()?;
+    let (key, q) = p.single()?;
+    if key.is_empty() || !q.is_integer() {
+        return None;
+    }
+    let even = n % 2 == 0;
+    let negative = q.is_negative();
+    let size = q.numer().abs().to_u64()?;
+    let (mut front, mut under) = (1u64, 1u64);
+    if size > 1 {
+        let mut counts = std::collections::BTreeMap::new();
+        for prime in crate::prime_factors(size).ok()? {
+            *counts.entry(prime).or_insert(0u32) += 1;
+        }
+        for (prime, e) in counts {
+            front = front.checked_mul(prime.checked_pow(e / n)?)?;
+            under = under.checked_mul(prime.checked_pow(e % n)?)?;
+        }
+    }
+    let mut counts = std::collections::BTreeMap::new();
+    for c in key.chars() {
+        *counts.entry(c).or_insert(0u32) += 1;
+    }
+    let letters_out = counts.values().any(|&e| e >= n);
+    if !letters_out && front == 1 {
+        return None;
+    }
+    let mut plain = crate::Sparse::constant(crate::Rational::one());
+    let mut bars = Vec::new();
+    let mut inside = crate::Sparse::constant(crate::Rational::from_i64(
+        if even && negative { -1i64 } else { 1 } * i64::try_from(under).ok()?,
+    ));
+    if even {
+        let stays = counts.values().any(|&e| e % n > 0) || negative;
+        if letters_out && stays && counts.iter().any(|(c, e)| e % n == 0 && !crate::assume::positive(*c)) {
+            return None;
+        }
+    }
+    let signed = counts.iter().filter(|(c, e)| *e % 2 == 1 && !crate::assume::positive(**c)).count();
+    let together = negative || signed > 1;
+    for (&c, &e) in &counts {
+        let (up, rest) = (e / n, e % n);
+        if up > 0 {
+            let open = !even || crate::assume::positive(c) || up % 2 == 0 || (!together && e % 2 == 1);
+            if open {
+                plain = plain.mul(&crate::Sparse::variable(c).pow(up).ok()?).ok()?;
+            } else {
+                plain = plain.mul(&crate::Sparse::variable(c).pow(up - 1).ok()?).ok()?;
+                bars.push(format!("|{}|", crate::Sparse::variable(c).format(true)));
+            }
+        }
+        if rest > 0 {
+            inside = inside.mul(&crate::Sparse::variable(c).pow(rest).ok()?).ok()?;
+        }
+    }
+    let mut text = String::new();
+    if !even && negative {
+        text.push('-');
+    }
+    let plain = plain.format(true);
+    let root = match inside.format(true).as_str() {
+        "1" => String::new(),
+        inner if n == 2 => format!("\\sqrt{{{inner}}}"),
+        inner => format!("\\sqrt[{n}]{{{inner}}}"),
+    };
+    if front > 1 {
+        text.push_str(&front.to_string());
+    }
+    if plain != "1" {
+        text.push_str(&plain);
+    }
+    for bar in &bars {
+        text.push_str(bar);
+    }
+    text.push_str(&root);
+    if text.is_empty() || text == "-" {
+        text.push('1');
+    }
+    Some(text)
 }
