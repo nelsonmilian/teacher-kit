@@ -73,6 +73,11 @@ pub fn bounds(v: &Value, k: u32) -> Option<(Rational, Rational)> {
     }
 }
 
+/// ln of every number from lo to hi, both above zero, between two rationals: `k` places of working precision.
+pub fn ln_bounds(lo: &Rational, hi: &Rational, k: u32) -> Option<(Rational, Rational)> {
+    crate::exact::bounds::ln_range(lo, hi, k)
+}
+
 fn undecided(what: &str) -> MathError {
     MathError::DomainError(format!("could not decide {what} from 200 places of each number"))
 }
@@ -206,5 +211,17 @@ mod tests {
         assert_eq!(compare(&Value::Pi(PiExpr::pi()), &Value::Rational(Rational::from_i64(3))).unwrap(), Ordering::Greater);
         assert_eq!(compare(&Value::Pi(PiExpr::pi()), &sqrt(10)).unwrap(), Ordering::Less);
         assert_eq!(compare(&sqrt(8), &Value::Radical(RadicalSum::sqrt_rational(&Rational::from_i64(2)).unwrap().add(&RadicalSum::sqrt_rational(&Rational::from_i64(2)).unwrap()))).unwrap(), Ordering::Equal);
+    }
+
+    #[test]
+    fn a_log_of_numbers_from_one_end_to_the_other_is_held_between_two_rationals() {
+        let q = |n: i64, d: i64| Rational::new(n.into(), d.into()).unwrap();
+        let (lo, hi) = ln_bounds(&q(1, 2), &q(3, 1), 20).unwrap();
+        // ln(1/2) = -0.693147180559945..., ln 3 = 1.098612288668109...
+        assert!(lo <= q(-693_147_180_559_945, 1_000_000_000_000_000) && lo > q(-693_147_180_559_946, 1_000_000_000_000_000));
+        assert!(hi >= q(1_098_612_288_668_109, 1_000_000_000_000_000) && hi < q(1_098_612_288_668_110, 1_000_000_000_000_000));
+        assert_eq!(ln_bounds(&q(1, 1), &q(1, 1), 20), Some((Rational::zero(), Rational::zero())));
+        assert!(ln_bounds(&q(0, 1), &q(1, 1), 20).is_none());
+        assert!(ln_bounds(&q(-1, 1), &q(1, 1), 20).is_none());
     }
 }
