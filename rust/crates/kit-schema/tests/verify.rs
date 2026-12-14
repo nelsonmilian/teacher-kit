@@ -645,3 +645,59 @@ fn dimensionless_ratios_and_mixed_compound_units_verify_in_packs() {
         "given": {"flow": 2}
     })));
 }
+
+/// A problem in letters with no numbers to state: its answer is worked out from the letters alone.
+fn lettered(check: &str, answer: &str, letters: Value) -> Value {
+    json!({
+        "text": {"en": format!("Simplify {}.", check.replace("P(\"", "").replace("\")", ""))},
+        "answer": answer,
+        "show_as": "math",
+        "check": check,
+        "given": null,
+        "letters": letters,
+    })
+}
+
+#[test]
+fn letters_said_to_be_above_zero_take_the_forms_a_book_gives_them() {
+    let both = json!({"x": "positive", "y": "positive"});
+    for (check, answer) in [
+        (r#"root(P("x").pow(2))"#, "x"),
+        (r#"root(P("x").pow(5).mul(P("y").pow(2)).mul(18))"#, r"3x^2y\sqrt{2x}"),
+        (r#"ln(P("x").pow(2).mul(P("y")))"#, r"2\ln x + \ln y"),
+    ] {
+        passes(pack(lettered(check, answer, both.clone())));
+        // Said once for the whole pack, it holds in each problem.
+        passes(pack_with(json!({"letters": both}), lettered(check, answer, Value::Null)));
+        // Not said, a letter may be below zero, and these are not the same.
+        let r = result(&pack(lettered(check, answer, Value::Null)));
+        assert!(!r.ok, "{check} gave {answer} with no letters said: {r:?}");
+    }
+    // A key that only leaves out a point where the check has no value is a key either way.
+    passes(pack(lettered(r#"P("x").pow(2).div(P("x"))"#, "x", both)));
+    passes(pack(lettered(r#"P("x").pow(2).div(P("x"))"#, "x", Value::Null)));
+    // Only the letters said: y may still be below zero.
+    let r = result(&pack(lettered(r#"root(P("x").pow(2).mul(P("y").pow(2)))"#, "xy", json!({"x": "positive"}))));
+    assert!(!r.ok, "{r:?}");
+}
+
+#[test]
+fn a_part_says_its_letters_beside_the_problems() {
+    let mut whole: Value = serde_json::to_value(pack(json!({
+        "text": {"en": "Simplify each expression in x and y."},
+        "answer": null, "check": null, "given": null,
+        "letters": {"x": "positive"},
+        "part": [
+            {"text": {"en": "(a)"}, "answer": "x", "show_as": "math", "check": r#"root(P("x").pow(2))"#},
+            {"text": {"en": "(b)"}, "answer": "xy", "show_as": "math", "check": r#"root(P("x").pow(2).mul(P("y").pow(2)))"#,
+             "letters": {"y": "positive"}},
+        ],
+    })))
+    .unwrap();
+    whole["checker"] = json!("dsl");
+    let report = check_pack(&serde_json::from_value(whole).unwrap());
+    assert!(report.schema_errors.is_empty(), "{:?}", report.schema_errors);
+    for r in &report.results {
+        assert!(r.ok, "{r:?}");
+    }
+}

@@ -8780,10 +8780,29 @@
   // "kernels": one name for each function of something, such as sin 3x. So the arithmetic of polynomials does the
   // work, like terms combine and common factors cancel. What ties kernels to one another is put in when each is
   // made (tan is sin over cos, e^{a + b} is e^a e^b, ln 18 is ln 2 + 2 ln 3, √(12x^3) is 2x√3√x) and after each step
-  // (√x squared is x). Letters under a root or in a log are taken to be above zero.
+  // (√x squared is x). A letter stands for any real number, so the square root of x squared is |x|, unless the pack
+  // says the letter is above zero: letters = { x = "positive" }. Then it is x, as a book that says "assume the letters
+  // are positive" has it. FN_POSITIVE holds the letters said to be above zero while a problem is checked.
   function Fn(whole) { this.whole = whole; }
   kind(Fn, true);
-  var FN_KERNELS = {}, FN_BY_KEY = {};
+  var FN_KERNELS = {}, FN_BY_KEY = {}, FN_POSITIVE = {};
+  // letters = { x = "positive" } as the set of letters above zero, and the work done with them so.
+  function positiveOf(letters) {
+    var out = {};
+    if (letters && typeof letters === "object") { Object.keys(letters).forEach(function (name) { if (letters[name] === "positive") { out[name] = true; } }); }
+    return out;
+  }
+  function withLetters(letters, work) {
+    var before = FN_POSITIVE;
+    FN_POSITIVE = positiveOf(letters);
+    try { return work(); } finally { FN_POSITIVE = before; }
+  }
+  // Whether a letter or a function of something is never below zero: a letter said to be above zero, e^u, |u| and
+  // an even root.
+  function fnNeverNegative(name) {
+    var k = FN_KERNELS[name];
+    return k ? k.kind === "exp" || k.kind === "abs" || (k.kind === "root" && k.n % 2 === 0) : has(FN_POSITIVE, name);
+  }
 
   // --- decimals to 80 places, as whole numbers of 10^-80: enough to tell two expressions apart by their values ---
   var DEC = 10n ** 80n, DEC_PI = null, DEC_LN = {}, NO_DECIMAL = "no value there";
@@ -8989,9 +9008,15 @@
     below.forEach(function (pair) { out = out.sub(fnKernel("ln", polyOf(F(pair[0]))).mul(F(pair[1]))); });
     return out;
   }
+  // A log is split where that keeps every place it has a value: ln(x^2) is 2 ln|x|, ln(x^3) is 3 ln x and ln(x^2 y) is
+  // 2 ln|x| + ln y. ln(xy) and ln(A/P) stay one log, since both letters may be below zero, unless the pack says they
+  // are above zero: then they are ln x + ln y and ln A − ln P.
   function fnLnWhole(w) {
     w = fnW(w);
-    if (w instanceof Rational) { return fnLnWhole(w.above).sub(fnLnWhole(w.below)); }
+    if (w instanceof Rational) {
+      if (fnNeverBelow(w.above) || fnNeverBelow(w.below)) { return fnLnWhole(w.above).sub(fnLnWhole(w.below)); }
+      return fnKernel("ln", w);
+    }
     var terms = termsOf(w);
     if (!terms.length) { throw new Error("The log of 0 is not a number. A log takes a number above 0."); }
     if (terms.length > 1) {
@@ -9002,17 +9027,29 @@
       if (!Object.keys(terms[0][1]).length) { fnLnNumber(terms[0][0]); }
       return fnKernel("ln", w);
     }
-    var out = fnLnNumber(terms[0][0]);
-    Object.keys(terms[0][1]).forEach(function (name) {
+    var out = fnLnNumber(terms[0][0]), powers = terms[0][1];
+    var odd = Object.keys(powers).filter(function (name) {
+      var k = FN_KERNELS[name];
+      return powers[name] % 2 !== 0 && !fnNeverNegative(name) && !(k && (k.kind === "exp" || k.kind === "root"));
+    });
+    if (odd.length > 1) {
+      var together = polyOf(1);
+      odd.forEach(function (name) { together = together.mul(lettered(name).pow(powers[name])); });
+      out = out.add(fnKernel("ln", together));
+    }
+    Object.keys(powers).forEach(function (name) {
+      if (odd.length > 1 && odd.indexOf(name) >= 0) { return; }
       var k = FN_KERNELS[name], part;
       if (k && k.kind === "exp") {
         part = k.n === "e" ? k.arg : k.arg.mul(fnLnNumber(F(BigInt(k.n))));
       } else if (k && k.kind === "root") {
         part = fnLnWhole(k.arg).div(k.n);
+      } else if (powers[name] % 2 === 0 && !fnNeverNegative(name)) {
+        part = fnKernel("ln", fnAbsWhole(lettered(name)));
       } else {
         part = fnKernel("ln", lettered(name));
       }
-      out = out.add(part.mul(F(terms[0][1][name])));
+      out = out.add(part.mul(F(powers[name])));
     });
     return out;
   }
@@ -9053,7 +9090,7 @@
     if (!termsOf(w).length) { return polyOf(0); }
     if (one) {
       out = polyOf(rootOf(one[0], n));
-      Object.keys(one[1]).forEach(function (name) { out = out.mul(fnLetterRoot(name, F(one[1][name], n))); });
+      Object.keys(one[1]).forEach(function (name) { out = out.mul(fnLetterRoot(name, F(one[1][name], n), n)); });
       return out;
     }
     var content = fnContent(w), rest = scaledBy(w, F(1).div(content)), inside = polyOf(1);
@@ -9062,8 +9099,12 @@
     var parts = null;
     if (!fnHas(rest) && plainNumbers(rest)) { try { parts = rest.factored(); } catch (error) { parts = null; } }
     if (parts instanceof Factored && isNumber(parts.front) && parts.front instanceof F && parts.front.eq(1) && parts.factors.some(function (pair) { return pair[1] >= n; })) {
+      // Out of an even root a factor comes as |u|, the root of (x − 1)^2 being |x − 1|, unless it is never below zero,
+      // or it is the one factor left under the root to an odd power: there the root has a value only where it is not.
+      var oddLeft = parts.factors.filter(function (pair) { return (pair[1] % n) % 2 === 1; });
       parts.factors.forEach(function (pair) {
-        out = out.mul(pair[0].pow(Math.floor(pair[1] / n)));
+        var up = Math.floor(pair[1] / n), barred = n % 2 === 0 && up % 2 === 1 && !fnNeverBelow(pair[0]) && !(oddLeft.length === 1 && oddLeft[0] === pair);
+        out = out.mul(fnW(barred ? fnAbsWhole(pair[0]) : pair[0]).pow(up));
         inside = inside.mul(pair[0].pow(pair[1] % n));
       });
       return inside.letters().length ? out.mul(fnTerm(inside) ? fnRootWhole(inside, n) : fnKernel("root", inside, n)) : out;
@@ -9071,14 +9112,22 @@
     // One factor to a power under the root is that power of the factor's root: the sixth root of (x^2 + 1)^2 is
     // the cube root of x^2 + 1.
     if (parts instanceof Factored && isNumber(parts.front) && parts.front instanceof F && parts.front.eq(1) && parts.factors.length === 1 && parts.factors[0][1] > 1) {
-      var shared = Number(gcd(BigInt(parts.factors[0][1]), BigInt(n)));
-      return out.mul(fnKernel("root", parts.factors[0][0], n / shared).pow(parts.factors[0][1] / shared));
+      var shared = Number(gcd(BigInt(parts.factors[0][1]), BigInt(n))), base = parts.factors[0][0];
+      // An even power under an even root is of |u|: the sixth root of (x − 1)^2 is the cube root of |x − 1|.
+      if (n % 2 === 0 && parts.factors[0][1] % 2 === 0 && !fnNeverBelow(base)) { return out.mul(fnRootWhole(fnAbsWhole(base), n / shared).pow(parts.factors[0][1] / shared)); }
+      return out.mul(fnKernel("root", base, n / shared).pow(parts.factors[0][1] / shared));
     }
     return out.mul(fnKernel("root", rest, n));
   }
-  // A letter to a fraction: x^{7/2} is x^3 times the kernel √x.
-  function fnLetterRoot(name, q) {
+  // A letter to a fraction: x^{7/2} is x^3 times the kernel √x. Out of an even root (n) a letter to an even power is
+  // of |x|: the square root of x^2 is |x| and the sixth root of x^2 the cube root of |x|. To an odd power it is above
+  // zero wherever the root has a value, and a root of it stays.
+  function fnLetterRoot(name, q, n) {
     var k = FN_KERNELS[name];
+    if (n % 2 === 0 && q.d % 2n === 1n && !fnNeverNegative(name)) {
+      var bar = fnAbsWhole(lettered(name)), whole = q.n / q.d, rest = q.n - whole * q.d, out = fnW(bar).pow(Number(whole));
+      return rest ? out.mul(fnRootWhole(bar, Number(q.d)).pow(Number(rest))) : out;
+    }
     if (k && k.kind === "root") { return fnRootWhole(k.arg, k.n * Number(q.d)).pow(Number(q.n)); }
     if (k && k.kind === "exp") { return fnExpOf(k.n, k.arg.mul(q)); }
     var whole = q.n / q.d, left = q.n - whole * q.d, out = lettered(name).pow(Number(whole));
@@ -9093,7 +9142,7 @@
       var out = polyOf(signOfReal(one[0]) < 0 ? one[0].neg() : one[0]);
       Object.keys(one[1]).forEach(function (name) {
         var k = FN_KERNELS[name], power = one[1][name];
-        var above = !!k && (k.kind === "exp" || k.kind === "abs" || (k.kind === "root" && k.n % 2 === 0));
+        var above = fnNeverNegative(name);
         out = out.mul(lettered(name).pow(above ? power : power - power % 2));
         if (!above && power % 2) { out = out.mul(fnKernel("abs", lettered(name))); }
       });
@@ -9407,6 +9456,8 @@
     var bars = !!one && names.length === 1 && one[1][names[0]] === 1 && fnIs(names[0]) && FN_KERNELS[names[0]].kind === "abs" && one[0] instanceof F && one[0].eq(1);
     // A number of several parts stands in brackets: \ln(1 + \sqrt{2}), which is not \ln 1 + \sqrt{2}.
     var plain = !!one && !fnHas(arg) && !/\\frac|^-/.test(text) && !(names.length && /^\d*\.\d/.test(text)) && numberPieces(one[0]).length < 2;
+    // A log of several letters stands in brackets, \ln(xy), as a log of one stands bare, \ln x.
+    if (word === "\\ln" && names.length > 1) { plain = false; }
     if (barred && !bars) { return word + (power > 1 ? "^{" + power + "}" : "") + (/\\frac/.test(text) ? "\\left|" + text + "\\right|" : "|" + text + "|"); }
     return word + (power > 1 ? "^{" + power + "}" : "") + (plain ? (/^\\/.test(text) ? "" : " ") + text : bars ? text : fnBracketed(text));
   }
@@ -9489,7 +9540,7 @@
   // One term: its number, its letters, and its kernels. down: what it is divided by, when that is one term.
   function fnTermTex(term) {
     var c = term.c, minus = signOfReal(c) < 0, top = [], bottom = [];
-    var exps = {}, angles = {}, rootsUp = {}, rootsDown = {}, lettersUp = [], lettersDown = [], laterUp = [], laterDown = [], signs = [];
+    var exps = {}, angles = {}, rootsUp = {}, rootsDown = {}, lettersUp = [], lettersDown = [], barsUp = [], barsDown = [], laterUp = [], laterDown = [], signs = [];
     if (minus) { c = c.neg(); }
     function each(side, sign) {
       Object.keys(side).sort(byLetter).forEach(function (name) {
@@ -9509,7 +9560,7 @@
           case "alt": signs.push({ key: fnKey(k.arg), text: "(-1)^{" + fnTex(k.arg) + "}" }); break;
           case "abs":
             var inside = fnInsideTex(k.arg);
-            (sign > 0 ? laterUp : laterDown).push("0" + (/\\frac/.test(inside) ? "\\left|" + inside + "\\right|" : "|" + inside + "|") + (power > 1 ? "^{" + power + "}" : ""));
+            (sign > 0 ? barsUp : barsDown).push((/\\frac/.test(inside) ? "\\left|" + inside + "\\right|" : "|" + inside + "|") + (power > 1 ? "^{" + power + "}" : ""));
             break;
           case "ln": (sign > 0 ? laterUp : laterDown).push("1" + fnOfTex("\\ln", k.arg, power, !!FN_BARS && FN_BARS[name] === true)); break;
           default: (sign > 0 ? laterUp : laterDown).push("2" + fnOfTex("\\arc" + k.kind.slice(1), k.arg, power));
@@ -9518,7 +9569,10 @@
     }
     each(term.up, 1);
     each(term.down, -1);
-    // Bars, then logs, then angles, each kind in the order of its writing: never in the order they were made.
+    // Bars beside the letters, before a root: 3x^2|y|\sqrt{2x}. Then logs, then angles, each kind in the order of its
+    // writing: never in the order they were made.
+    barsUp.sort();
+    barsDown.sort();
     laterUp = laterUp.sort().map(function (text) { return text.slice(1); });
     laterDown = laterDown.sort().map(function (text) { return text.slice(1); });
     signs.sort(function (a, b) { return a.text < b.text ? -1 : a.text > b.text ? 1 : 0; });
@@ -9624,8 +9678,8 @@
         if (pair[1] > 0) { trig.push(fnOfTex(pair[0], angles[key].arg, pair[1])); }
       });
     });
-    var below = lettersDown.concat(radicals(rootsDown), laterDown), front = "";
-    var pieces = term.piece ? [term.piece] : lettersUp.concat(signs, powerTexts, radicals(rootsUp), laterUp, trig);
+    var below = lettersDown.concat(barsDown, radicals(rootsDown), laterDown), front = "";
+    var pieces = term.piece ? [term.piece] : lettersUp.concat(barsUp, signs, powerTexts, radicals(rootsUp), laterUp, trig);
     if (c instanceof F) {
       if (below.length) {
         if (c.d !== 1n) { below.unshift(String(c.d)); }
@@ -10817,7 +10871,7 @@
     return w instanceof Poly && termsOf(w).every(function (term) {
       return !fnBelowZero(term[0]) && Object.keys(term[1]).every(function (name) {
         var k = FN_KERNELS[name];
-        return term[1][name] % 2 === 0 || (!!k && (k.kind === "exp" || k.kind === "abs" || (k.kind === "root" && k.n % 2 === 0)));
+        return term[1][name] % 2 === 0 || fnNeverNegative(name) || (!!k && (k.kind === "exp" || k.kind === "abs" || (k.kind === "root" && k.n % 2 === 0)));
       });
     });
   }
@@ -10935,6 +10989,8 @@
     if (powers.length) { throw new Error("solvedFor: " + name + " is both inside a function and outside it here, which is past what is worked out. Solve it in decimals with zero()."); }
     function holds(other) { return inside.indexOf(other) >= 0; }
     var all = grouped(holds);
+    // The powers on the left: 1500 · 1.04^t = 3000 is t ln 1.04 = ln 2, and A = P e^{rt} is rt = ln(A/P).
+    if (all.length === 2 && all[0].bare) { all = [all[1], all[0]]; }
     if (all.length === 2 && inside.every(function (other) { return FN_KERNELS[other].kind === "exp"; })) {
       // Powers with the letter in them: the log of each side. 1500 · 1.04^t = 3000 is t ln 1.04 = ln 2.
       var powerOf = function (group) {
@@ -10950,7 +11006,10 @@
     var part = held[0], names = Object.keys(part), is = fnDiv(held[2].neg(), held[1]), k = FN_KERNELS[names[0]];
     if (names.length !== 1) { throw new Error("solvedFor: " + name + " is inside more than one function here, which is past what is worked out. Solve it in decimals with zero()."); }
     if (part[names[0]] !== 1) { is = fnRootWhole(is, part[names[0]]); }
-    if (k.kind === "root") { return new Equation(fnOut(k.arg), fnOut(fnInt(is, k.n))).solvedFor(name, called); }
+    if (k.kind === "root") {
+      if (k.n % 2 === 0 && isNumber(fnOut(is)) && compared(fnOut(is), F(0)) < 0) { throw new Error("solvedFor: an even root is never below zero, so this has no solution."); }
+      return new Equation(fnOut(k.arg), fnOut(fnInt(is, k.n))).solvedFor(name, called);
+    }
     if (k.kind === "ln") { return new Equation(fnOut(k.arg), fnOut(fnExpOf("e", is))).solvedFor(name, called); }
     if (k.kind === "asin" || k.kind === "acos" || k.kind === "atan") {
       // arctan x = π/4 is x = 1: the tangent of the other side, where that is an angle the function can give.
@@ -12923,7 +12982,7 @@
   // purpose: a known mistake, a choice to weigh, a wrong answer, the words and steps of a problem whose form is
   // "mistake", which a student corrects, and a pack's focus, which names the mistake it is about. An equation in such
   // a line that does not hold is meant.
-  var NOT_WORDS = ["id", "level", "form", "open", "siblings", "check", "cross_check", "show_as", "unit", "varies", "within", "given", "numbers", "said", "young", "example", "of", "letter", "language", "proof_show"];
+  var NOT_WORDS = ["id", "level", "form", "open", "siblings", "check", "cross_check", "show_as", "unit", "varies", "within", "given", "numbers", "said", "young", "example", "of", "letter", "letters", "language", "proof_show"];
   var PLACE_NAMES = { text: "The words", hints: "Hint", solution: "The solution, step", steps: "The shown steps, line", key_steps: "key_steps, line", look_for: "look_for, line",
     work: "The work line", answer: "The answer", trap: "A known mistake", choices: "A choice", wrong: "A wrong answer", figure: "The worksheet's picture", key_figure: "key_figure",
     proof: "The proof, line", prove: "What the proof proves", method: "A method's steps", title: "The title", focus: "The focus", for_adult: "The line for the adult",
@@ -13743,7 +13802,11 @@
     return ranHere("(function () {\n" + code + "\n})();", handedTo(names));
   }
   // The same, for a check run on its own: figure and given are what its problem has.
-  function runCheck(code, figure, given) { return runIn(code, namesFor(figure, given, { kept: {}, known: [] })); }
+  // letters, as { x: "positive" }, says which letters are above zero while it runs; left out, those said already hold.
+  function runCheck(code, figure, given, letters) {
+    function run() { return runIn(code, namesFor(figure, given, { kept: {}, known: [] })); }
+    return letters === undefined ? run() : withLetters(letters, run);
+  }
 
   // A way to run a check where a page may not run code: Sval, an interpreter written in JavaScript, runs it a step
   // at a time, with its turns and its depth counted. limits: { turns, deep }, for a test.
@@ -16678,8 +16741,9 @@
   // one picture and the given numbers, and its own answer and check. Its id is the problem's and its letter: p4.b.
   function partOf(problem, at) {
     var part = problem.part[at] || {}, out = {}, letter = PART_LETTERS.charAt(at);
-    ["level", "form", "figure", "given", "numbers", "said", "young"].forEach(function (key) { if (problem[key] !== undefined) { out[key] = problem[key]; } });
+    ["level", "form", "figure", "given", "numbers", "said", "young", "letters"].forEach(function (key) { if (problem[key] !== undefined) { out[key] = problem[key]; } });
     Object.keys(part).forEach(function (key) { out[key] = part[key]; });
+    if (problem.letters && part.letters) { out.letters = lettersBoth(problem.letters, part.letters); }
     out.id = problem.id + "." + letter; out.of = problem.id; out.letter = letter;
     // What the other parts answer, each worked out by its own check: an open part's key may cite it.
     out.siblings = (problem.part || []).filter(function (other, i) { return i !== at && other && !other.open && other.answer !== undefined; })
@@ -17087,7 +17151,7 @@
           if (k && (k.kind === "root" || k.kind === "abs")) {
             var inner = k.arg instanceof Rational ? k.arg.above : k.arg;
             recordHolePoly(inner, (depth || 0) + 1);
-          } else { holes.push(lettered(name)); }
+          } else if (!has(FN_POSITIVE, name)) { holes.push(lettered(name)); }
         });
         return;
       }
@@ -17111,7 +17175,7 @@
       if (one && signOfReal(one[0]) > 0) {
         return Object.keys(one[1]).every(function (name) {
           var k = FN_KERNELS[name];
-          return one[1][name] % 2 === 0 || (k && (k.kind === "abs" || k.kind === "exp" || (k.kind === "root" && k.n % 2 === 0)));
+          return one[1][name] % 2 === 0 || fnNeverNegative(name) || (k && (k.kind === "abs" || k.kind === "exp" || (k.kind === "root" && k.n % 2 === 0)));
         });
       }
       return false;
@@ -17140,7 +17204,7 @@
         out = out.mul(polyOf(absCoef));
         Object.keys(one[1]).forEach(function (name) {
           var k = FN_KERNELS[name], pw = one[1][name];
-          var nonneg = !!k && (k.kind === "abs" || k.kind === "exp" || (k.kind === "root" && k.n % 2 === 0));
+          var nonneg = fnNeverNegative(name);
           if (nonneg) { out = out.mul(lettered(name).pow(pw)); }
           else if (k && k.kind === "root" && k.n % 2 === 1 && k.arg instanceof Poly) {
             out = out.mul(fnKernel("root", absOfPoly(k.arg), k.n).pow(pw));
@@ -17226,6 +17290,13 @@
         var c = fnContent(arg), rest = c.eq(1) ? arg : scaledBy(arg, F(1).div(c));
         var scaleRoot = polyOf(rootOf(c, n));
         if (!even && fnBelowZero(rest)) { rest = rest.neg(); scaleRoot = scaleRoot.neg(); }
+        // Letters the pack says are above zero come out of the root as the kit's own roots take them out:
+        // √(18x^5y^2) is 3x^2y√(2x).
+        var declared = fnTerm(rest);
+        if (even && declared && signOfReal(declared[0]) > 0 && Object.keys(declared[1]).length &&
+            Object.keys(declared[1]).every(function (name) { return has(FN_POSITIVE, name); })) {
+          return {n: scaleRoot.mul(fnRootWhole(rest, n)), d: polyOf(1)};
+        }
         var pp = extractPurePower(rest);
         if (pp) {
           var g = Number(gcd(BigInt(n), BigInt(pp.k))), nr = n / g, kr = pp.k / g;
@@ -17323,6 +17394,12 @@
         }
         var uNum = unit instanceof Rational ? unit.above : unit;
         var uDen = unit instanceof Rational ? unit.below : polyOf(1);
+        // A log of letters the pack says are above zero has a value everywhere, and is split: ln(x^2 y) is 2 ln x + ln y.
+        var aboveZero = function (p) {
+          var one = fnTerm(p);
+          return !!one && signOfReal(one[0]) > 0 && Object.keys(one[1]).every(function (name) { return has(FN_POSITIVE, name); });
+        };
+        if (aboveZero(uNum) && aboveZero(uDen)) { return {n: shift.add(fnLnWhole(unit)), d: polyOf(1), size: a.size + 1}; }
         forbid(uNum);
         if (uDen.degree()) { forbid(uDen); }
         guards.add("ln " + fnKey(unit));
@@ -17966,7 +18043,15 @@
 
   // The verified result supplies ordering and any required denominator without rerunning the author's check.
   // A shared key uses the first language. Students type in the language they see.
+  // A typed answer is read with the letters the pack and the problem say are above zero: options.letters is the pack's.
+  // A call that says no letters keeps the ones in force: the grader asks itself about a row, a list or an answer
+  // without its constant of integration, and those are read with the letters of the problem.
   function gradeTyped(problem, typed, options) {
+    var outer = options && options.letters, inner = problem && problem.letters;
+    if (outer === undefined && inner === undefined) { return gradeTypedIn(problem, typed, options); }
+    return withLetters(lettersBoth(outer, inner), function () { return gradeTypedIn(problem, typed, options); });
+  }
+  function gradeTypedIn(problem, typed, options) {
     if (problem.open || problem.proof || problem.varies || problem.answer === undefined) { return null; }
     var text = String(typed === undefined || typed === null ? "" : typed).trim();
     if (!text || text.length > 4096) { return "notYet"; }
@@ -18146,7 +18231,20 @@
   });
   }
 
+  // The letters a problem says are above zero hold while it is checked: in its check, its cross_check, its traps and
+  // the reading of its key.
   function checkProblem(problem, run) {
+    var out = withLetters(problem.letters, function () { return checkProblemIn(problem, run); });
+    if (out && problem.letters) { out.letters = problem.letters; }
+    return out;
+  }
+  // The pack's letters, with a problem's own beside them: letters = { x = "positive" } in either.
+  function lettersBoth(outer, inner) {
+    var out = {};
+    [outer, inner].forEach(function (one) { if (one && typeof one === "object") { Object.keys(one).forEach(function (name) { out[name] = one[name]; }); } });
+    return out;
+  }
+  function checkProblemIn(problem, run) {
     var invalid;
     try { invalid = responseError(problem) || statementError(problem); } catch (error) { invalid = error.message; }
     if (invalid) { return { id: problem.id, ok: false, notes: [invalid] }; }
@@ -18740,12 +18838,14 @@
     var all = examplesOf(pack).concat(pack.problem || []), out = [];
     // Number words the pack gives for its own languages are read in every problem's text. A young sheet's choices
     // are things to circle, and its own rules look at them.
-    if ((pack.number_words && typeof pack.number_words === "object") || pack.sheet === "young") {
+    if ((pack.number_words && typeof pack.number_words === "object") || pack.sheet === "young" || (pack.letters && typeof pack.letters === "object")) {
       all = all.map(function (problem) {
         var with_ = {};
         Object.keys(problem).forEach(function (key) { with_[key] = problem[key]; });
         if (pack.number_words && typeof pack.number_words === "object") { with_.said = pack.number_words; }
         if (pack.sheet === "young") { with_.young = true; }
+        // The letters the pack says are above zero, and a problem's own beside them.
+        if (pack.letters && typeof pack.letters === "object") { with_.letters = lettersBoth(pack.letters, problem.letters); }
         return with_;
       });
     }
@@ -18874,7 +18974,7 @@
     diagram: { network: networkOf, venn: vennOf, tree: treeOf, factorTree: factorTreeOf, mapping: mappingOf, machine: machineOf,
       circuit: circuitOf, bricks: bricks, algebraTiles: algebraTilesOf, areaModel: areaModelOf, shapeLines: shapeLines, patternMarks: patternMarks },
     plot: { fn: plotOf, LEAD: PLOT_LEAD, notes: plotNotes, closed: plotClosed, sides: plotSides, number: plotNumber, label: plotLabel, angle: plotAngle, unit: plotUnit, signs: plotSigns },
-    typedWrong: typedWrong, texWrong: texWrong, drawnChecks: drawnChecks, withDrawn: withDrawn, texDefined: texDefined, checkProblem: checkProblem, checkPack: checkPack, range: range, sum: sum, proof: { check: proofCheck, reason: reasonCategory, statement: readStatement },
+    typedWrong: typedWrong, texWrong: texWrong, drawnChecks: drawnChecks, withDrawn: withDrawn, texDefined: texDefined, checkProblem: checkProblem, checkPack: checkPack, withLetters: withLetters, range: range, sum: sum, proof: { check: proofCheck, reason: reasonCategory, statement: readStatement },
     PART_LETTERS: PART_LETTERS, CHOICE_LETTERS: CHOICE_LETTERS, givenIn: givenIn, trapsOf: trapsOf, inLanguage: inLanguage, partOf: partOf, examplesOf: examplesOf,
     dslReportToResults: dslReportToResults, itemsStated: itemsStated, acceptedRange: acceptedRange, choicesOf: choicesOf, chosenLetters: chosenLetters, typedFits: typedFits, gradeTyped: gradeTyped, operationAsked: operationAsked
   };

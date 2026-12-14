@@ -229,6 +229,26 @@ fn extract_power(p: &Terms) -> Option<(Terms, u32)> {
     Some((rad_terms, k))
 }
 
+/// A single term with a coefficient above zero whose every letter the pack says is above zero, as its letters and
+/// their powers: 18x^5y^2 is {x: 5, y: 2}.
+fn declared_monomial(p: &Terms) -> Option<std::collections::BTreeMap<char, u32>> {
+    if !crate::assume::any() || p.count() != 1 || p.degree() == 0 {
+        return None;
+    }
+    let (key, coeff) = p.terms().next()?;
+    if !coeff.sign().ok()?.is_gt() {
+        return None;
+    }
+    let mut counts = std::collections::BTreeMap::new();
+    for c in key.chars() {
+        if !crate::assume::positive(c) {
+            return None;
+        }
+        *counts.entry(c).or_default() += 1;
+    }
+    Some(counts)
+}
+
 fn is_always_nonneg_univariate(p: &Terms) -> bool {
     let Some(sp) = p.rational() else {
         return false;
@@ -263,6 +283,10 @@ struct Domain {
 impl Domain {
     fn exclude(&mut self, p: Terms) -> Result<()> {
         if p.degree() == 0 {
+            return Ok(());
+        }
+        // A letter said to be above zero is never zero.
+        if declared_monomial(&p).is_some() {
             return Ok(());
         }
         let norm = normalize_hole(p.clone()).unwrap_or(p);
@@ -381,7 +405,7 @@ impl Proof {
             if let Some((key, _)) = rest.terms().next() {
                 let mut seen = BTreeSet::new();
                 for ch in key.chars() {
-                    if seen.insert(ch) {
+                    if seen.insert(ch) && !crate::assume::positive(ch) {
                         self.domain.exclude(Terms::variable(ch))?;
                     }
                 }
@@ -415,6 +439,76 @@ impl Proof {
         Ok(letter)
     }
 
+    /// A single term with a coefficient above zero that is never below zero: each of its letters is said to be above
+    /// zero, is a size, an even root or a power of e, or comes with an even power.
+    fn never_below(&self, p: &Terms) -> bool {
+        if p.count() != 1 {
+            return false;
+        }
+        let Some((key, coeff)) = p.terms().next() else { return false };
+        if !coeff.sign().is_ok_and(|s| s.is_gt()) {
+            return false;
+        }
+        let mut powers: std::collections::BTreeMap<char, u32> = std::collections::BTreeMap::new();
+        for c in key.chars() {
+            *powers.entry(c).or_default() += 1;
+        }
+        powers.into_iter().all(|(c, e)| e % 2 == 0 || self.never_negative(c))
+    }
+
+    /// A letter said to be above zero, or a size, an even root or a power of e.
+    fn never_negative(&self, c: char) -> bool {
+        crate::assume::positive(c)
+            || self.atom_of(c).is_some_and(|(op, _)| op == "abs" || op == "exp" || is_even_root_op(op))
+    }
+
+    /// The log of one term, or of one term over another, as the logs of the sizes of its letters: ln(x^2 y) is
+    /// 2 ln|x| + ln|y|, where x^2 y is above zero. Which signs make it above zero is kept as one guard, so ln(xy) is
+    /// ln|x| + ln|y| where xy is above zero, and not ln x + ln y. A letter said to be above zero needs no bars.
+    fn ln_of_term(&mut self, unit: &A) -> Result<Option<A>> {
+        if unit.top.count() != 1 || unit.bottom.count() != 1 {
+            return Ok(None);
+        }
+        let (Some((top, above)), Some((bottom, below))) = (unit.top.terms().next(), unit.bottom.terms().next()) else {
+            return Ok(None);
+        };
+        let negative = above.sign()?.is_lt() != below.sign()?.is_lt();
+        let mut powers: std::collections::BTreeMap<char, i64> = std::collections::BTreeMap::new();
+        for c in top.chars() {
+            *powers.entry(c).or_default() += 1;
+        }
+        for c in bottom.chars() {
+            *powers.entry(c).or_default() -= 1;
+        }
+        self.record_hole_terms(unit.top.clone(), 0)?;
+        self.record_hole_terms(unit.bottom.clone(), 0)?;
+        let mut sign = Terms::number(Exact::rational(if negative { -Q::one() } else { Q::one() }));
+        let mut out = number(0);
+        for (c, e) in powers {
+            if e == 0 {
+                continue;
+            }
+            let size = if self.never_negative(c) {
+                name(c)
+            } else {
+                if e % 2 != 0 {
+                    sign = sign.mul(&Terms::variable(c))?;
+                }
+                self.abs(name(c))?
+            };
+            let log = self.symbol("ln", &size)?;
+            out = out.combine("+", name(log).combine("*", number(e))?)?;
+        }
+        if sign.degree() > 0 {
+            let guard = self.symbol("positive", &A::polynomial(sign))?;
+            self.domain.guards.insert(guard);
+        } else if negative {
+            // Never above zero: the log has no value anywhere.
+            return Err(bad());
+        }
+        Ok(Some(out))
+    }
+
     fn guard_nonneg(&mut self, unit: &A) -> Result<()> {
         if unit.bottom.degree() == 0 {
             if let Some(ch) = self.atom_single_char(unit) {
@@ -427,6 +521,9 @@ impl Proof {
             if is_always_nonneg_univariate(&unit.top) {
                 return Ok(());
             }
+        }
+        if self.never_below(&unit.top) && self.never_below(&unit.bottom) {
+            return Ok(());
         }
         let g = self.symbol("nonneg", unit)?;
         self.domain.guards.insert(g);
@@ -541,9 +638,7 @@ impl Proof {
                 )?;
                 let mut inside_chars = Vec::new();
                 for (ch, e) in counts {
-                    let always_nonneg = self
-                        .atom_of(ch)
-                        .is_some_and(|(op, _)| op == "abs" || op == "exp" || is_even_root_op(op));
+                    let always_nonneg = self.never_negative(ch);
                     if always_nonneg {
                         outside = outside.combine("*", name(ch).pow(e as i32)?)?;
                     } else {
@@ -556,15 +651,12 @@ impl Proof {
                         }
                     }
                 }
-                if inside_chars.is_empty() {
-                    return Ok(outside);
-                }
-                let mut inside = number(1);
+                // |xy| is |x||y|: one bar for each letter, so either way of writing it is one form.
                 for ch in inside_chars {
-                    inside = inside.combine("*", name(ch))?;
+                    let sym = self.symbol("abs", &name(ch))?;
+                    outside = outside.combine("*", name(sym))?;
                 }
-                let sym = self.symbol("abs", &inside)?;
-                return outside.combine("*", name(sym));
+                return Ok(outside);
             }
         }
         // Check if unit is always nonnegative (e.g. x^2 + 1) or an exact power u^k.
@@ -630,6 +722,29 @@ impl Proof {
             }
         };
 
+        // Letters said to be above zero come out of an even root as far as they can: the square root of x^5 y^2 is
+        // x^2 y times the square root of x.
+        if even && unit.bottom.degree() == 0 {
+            if let Some(counts) = declared_monomial(&unit.top) {
+                if counts.values().any(|&e| e >= n as u32) {
+                    let mut out = constant(scale_root);
+                    let mut left = Terms::number(unit.top.leading());
+                    for (&ch, &e) in &counts {
+                        let q = e / n as u32;
+                        if q > 0 {
+                            out = out.combine("*", name(ch).pow(q as i32)?)?;
+                        }
+                        if e % n as u32 > 0 {
+                            left = left.mul(&Terms::variable(ch).pow(e % n as u32)?)?;
+                        }
+                    }
+                    if left.degree() > 0 {
+                        out = out.combine("*", self.root(A::polynomial(left), n)?)?;
+                    }
+                    return Ok(out);
+                }
+            }
+        }
         // Check if `unit` is a pure power `base^k` (k >= 2).
         if unit.bottom.degree() == 0 {
             if let Some((base_terms, k)) = extract_power(&unit.top) {
@@ -702,6 +817,12 @@ impl Proof {
             Some((scale, shift)) => (arg.combine("/", constant(scale))?, Some(shift)),
             None => (arg, None),
         };
+        if let Some(out) = self.ln_of_term(&unit)? {
+            return match shift {
+                Some(c) => out.combine("+", constant(c)),
+                None => Ok(out),
+            };
+        }
         self.record_hole_terms(unit.top.clone(), 0)?;
         let symbol = self.symbol("ln", &unit)?;
         self.domain.guards.insert(symbol);
@@ -1015,7 +1136,7 @@ impl Proof {
     }
 
     /// Reduce exact identities on the already-verified shared domain:
-    /// 1. Under a shared `nonneg(u)` or `ln(u)` guard, `|u| == u` and `|-u| == u`.
+    /// 1. Under a shared `nonneg(u)`, `ln(u)` or `positive(u)` guard, `|u| == u` and `|-u| == u`.
     /// 2. `|u|^2 == u^2` for any `abs(u)` atom.
     /// 3. Unify roots of the same radicand `u` via `t = root_L(u)` (`L = lcm <= 12`) and `t^L = u`.
     /// 4. `cos^2 u == 1 - sin^2 u`.
@@ -1025,7 +1146,7 @@ impl Proof {
         let mut nonneg_args: Vec<A> = Vec::new();
         for &g in guards {
             if let Some((op, arg)) = self.atom_of(g) {
-                if op == "nonneg" || op == "ln" {
+                if op == "nonneg" || op == "ln" || op == "positive" {
                     nonneg_args.push(arg.clone());
                 }
             }

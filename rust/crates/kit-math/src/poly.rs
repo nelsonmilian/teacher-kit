@@ -102,6 +102,38 @@ impl Poly {
         Ok(Self::new(var, out))
     }
 
+    /// The polynomial whose `n`th power this is, with rational coefficients, if there is one: (x - 1)^2 gives x - 1.
+    /// Its coefficients are worked out from the top down, and the answer is checked by raising it to the `n`th power.
+    pub fn exact_root(&self, n: u32) -> Option<Self> {
+        let d = self.degree()?;
+        if n < 2 || d == 0 || d % n as usize != 0 || d > 64 {
+            return None;
+        }
+        let m = d / n as usize;
+        // Read from the top: P(y) = y^d p(1/y) starts with the leading coefficient, and its nth root is a series
+        // whose first m + 1 terms are the root's coefficients (J. C. P. Miller's recurrence for a power of a series).
+        let p: Vec<Rational> = self.coeffs.iter().rev().cloned().collect();
+        let crate::Value::Rational(lead) = crate::Exact::nth_root(&p[0], n as u64).ok()? else {
+            return None;
+        };
+        let above = Rational::from_ratio(n as i64 + 1, n as i64).ok()?;
+        let mut f = vec![lead];
+        for k in 1..=m {
+            let mut sum = Rational::zero();
+            for j in 1..=k {
+                let weight = above.clone() * Rational::from_i64(j as i64) + Rational::from_i64(-(k as i64));
+                sum = sum + weight * p[j].clone() * f[k - j].clone();
+            }
+            f.push(sum.checked_div(&(Rational::from_i64(k as i64) * p[0].clone())).ok()?);
+        }
+        let root = Self::new(self.var, f.into_iter().rev().collect());
+        let mut power = root.clone();
+        for _ in 1..n {
+            power = power.mul(&root).ok()?;
+        }
+        (power == *self).then_some(root)
+    }
+
     pub fn scale(&self, k: &Rational) -> Self {
         if k.is_zero() {
             return Self::zero(self.var);
@@ -283,5 +315,27 @@ impl fmt::Display for Poly {
             }
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod exact_root_tests {
+    use super::*;
+
+    fn p(coeffs: &[i64]) -> Poly {
+        Poly::new('x', coeffs.iter().map(|&c| Rational::from_i64(c)).collect())
+    }
+
+    #[test]
+    fn a_power_of_a_polynomial_gives_back_its_base() {
+        assert_eq!(p(&[1, -2, 1]).exact_root(2), Some(p(&[-1, 1])));
+        assert_eq!(p(&[0, 0, 4]).exact_root(2), Some(p(&[0, 2])));
+        assert_eq!(p(&[-1, 3, -3, 1]).exact_root(3), Some(p(&[-1, 1])));
+        assert_eq!(p(&[1, 0, 2, 0, 1]).exact_root(2), Some(p(&[1, 0, 1])));
+        assert_eq!(p(&[0, 0, 0, 0, 1]).exact_root(4), Some(p(&[0, 1])));
+        assert_eq!(p(&[1, 0, 1]).exact_root(2), None);
+        assert_eq!(p(&[0, 0, 2]).exact_root(2), None);
+        assert_eq!(p(&[0, 0, -1]).exact_root(2), None);
+        assert_eq!(p(&[0, 1]).exact_root(2), None);
     }
 }

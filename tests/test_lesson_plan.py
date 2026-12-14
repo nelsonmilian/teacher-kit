@@ -429,7 +429,7 @@ def test_a_field_the_kit_does_not_know_is_refused_in_a_plan_and_in_each_of_its_t
         change(plan)
         with pytest.raises(PlanError, match=message):
             lesson_plan.check(plan)
-    assert lesson_plan.schema()["quick_check_fields"] == ["text", "answer", "check", "cross_check", "show_as", "given", "figure", "unit"]
+    assert lesson_plan.schema()["quick_check_fields"] == ["text", "answer", "check", "cross_check", "show_as", "given", "figure", "unit", "letters"]
 
 
 # ---------- the math in a plan's words, and a quick check with given numbers, a picture and a unit ----------
@@ -524,3 +524,22 @@ def test_plan_validates_and_inlines_cover_preview_and_visual_plates(tmp_path):
         lesson_plan.check(plan(visual=[{"caption": T("Empty")}]), base_dir=tmp_path)
     with pytest.raises(PlanError, match="either figure or image"):
         lesson_plan.check(plan(visual=[{"caption": T("Both"), "image": "assets/art.png", "figure": {"net": "box", "edges": [2, 2, 2]}}]), base_dir=tmp_path)
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="node is not installed")
+def test_a_quick_check_may_say_its_letters_are_above_zero(tmp_path):
+    source = tmp_path / "plan.toml"
+    for checker, code in [("js", 'return root(P("x").pow(2));'), ("dsl", 'root(P("x")^2)')]:
+        for letters, ready in [(None, False), ({"x": "positive"}, True)]:
+            p = plan(checker=checker)
+            p["check"] = {"text": T("Simplify the square root of x squared."), "answer": "x", "show_as": "math", "check": code}
+            if letters:
+                p["check"]["letters"] = letters
+            assert lesson_plan.quick_check(lesson_plan.check(p))["problem"][0].get("letters") == letters
+            source.write_text(toml_of(p), encoding="utf-8")
+            run = subprocess.run(["node", str(ROOT / "src" / "check_answers.mjs"), "--plan", str(source)], capture_output=True, text=True)
+            assert (run.returncode == 0) == ready, (checker, letters, run.stdout + run.stderr)
+    p = plan()
+    p["check"]["letters"] = {"x": "whole"}
+    with pytest.raises(PlanError, match='"positive", a number above zero'):
+        lesson_plan.check(p)

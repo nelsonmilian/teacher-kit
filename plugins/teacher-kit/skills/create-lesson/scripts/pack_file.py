@@ -53,6 +53,8 @@ CHECK_NAMES = ("F", "range", "sum", "P", "root", "PI", "I", "Complex", "log", "r
 # Every field a pack, a problem and the worked example can have. Any other name is refused: see unknown_fields.
 PAPERS = ("letter", "a4")
 CHECKERS = ("js", "dsl")
+# What a letter in a check may be said to stand for: letters = { x = "positive" }. A letter left out is any real number.
+LETTER_KINDS = ("positive",)
 ORIENTATIONS = ("portrait", "landscape")
 WORK_SPACES = ("grid", "blank", "lined", "none")
 BOOK_STYLES = ("classic", "storybook", "playful", "minimal")
@@ -63,25 +65,25 @@ LAYOUT_FIELDS = ("orientation", "css", "one_per_page", "work_space", "style", "f
 BOOK_LAYOUT_FIELDS = ("style", "frame", "art_position", "chapter_pages", "answers_per_page", "script")
 CSS_MAX_BYTES = 64_000
 LAYOUT_JS_MAX_BYTES = 64_000
-PACK_FIELDS = ("checker", "langs", "default_lang", "grade", "benchmarks", "practices", "standard", "title", "focus", "theme", "things", "words",
+PACK_FIELDS = ("checker", "letters", "langs", "default_lang", "grade", "benchmarks", "practices", "standard", "title", "focus", "theme", "things", "words",
                "number_words", "numbers", "sheet", "minutes", "in_colour", "paper", "layout", "for_adult", "example", "problem", "activity",
                "material", "cover", "chapter")
 RESPONSE_KINDS = ("decimal", "fraction", "mixed", "scientific", "list", "set", "expanded", "factored")
 PROBLEM_FIELDS = ("id", "level", "form", "open", "answer", "show_as", "unit", "check", "cross_check", "trap", "given", "text",
                   "hints", "solution", "work", "steps", "key_steps", "look_for", "figure", "key_figure", "choices",
-                  "varies", "wrong", "within", "response", "math", "part", "prove", "proof", "proof_show", "version", "chapter", "story", "for_adult", "art")
+                  "varies", "wrong", "within", "response", "math", "letters", "part", "prove", "proof", "proof_show", "version", "chapter", "story", "for_adult", "art")
 # What only a book has: a cover and chapters, and on each page a line of its story, an optional illustration and a line for the adult.
 BOOK_FIELDS = ("cover", "chapter")
 PAGE_FIELDS = ("chapter", "story", "for_adult", "art")
 COVER_FIELDS = ("figure", "image", "outline", "alt", "subtitle")
 ART_FIELDS = ("image", "outline", "alt")
 CHAPTER_FIELDS = ("id", "title", "benchmarks", "art")
-EXAMPLE_FIELDS = ("answer", "show_as", "unit", "check", "cross_check", "given", "text", "steps", "figure", "method")
+EXAMPLE_FIELDS = ("answer", "show_as", "unit", "check", "cross_check", "given", "text", "steps", "figure", "method", "letters")
 # One part of a problem with parts, [[problem.part]]: its own words, answer and check. The parts share the problem's
 # text, picture, given numbers, hints and solution. One known mistake of several, [[problem.trap]]. And one of the two
 # methods a worked example shows side by side, [[example.method]].
 PART_FIELDS = ("text", "open", "answer", "show_as", "unit", "check", "cross_check", "trap", "look_for", "choices",
-               "varies", "wrong", "within", "response", "math")
+               "varies", "wrong", "within", "response", "math", "letters")
 TRAP_FIELDS = ("gives", "mistake")
 METHOD_FIELDS = ("name", "steps")
 PART_LETTERS = "abcdefgh"
@@ -4242,6 +4244,24 @@ def _check_response(item, who):
         raise PackError(f"{who}: show_as and the requested response form must agree.")
 
 
+def _check_letters(item, who):
+    """letters says which letters stand for numbers above zero, as a problem that says "assume the letters are
+    positive" does. A check then takes the square root of x squared as x, and ln(x^2 y) as 2 ln x + ln y. A letter
+    left out stands for any real number: the square root of x squared is |x|."""
+    letters = item["letters"]
+    if not (isinstance(letters, dict) and letters):
+        raise PackError(f'{who}: letters says which letters stand for numbers above zero, as a problem that says '
+                        f'"assume the letters are positive" does: letters = {{ x = "positive", y = "positive" }}. A letter '
+                        f'left out stands for any real number.')
+    for name, kind in letters.items():
+        if not (isinstance(name, str) and len(name) == 1 and name.isalpha() and name not in "eiπ"):
+            raise PackError(f"{who}: {name!r} in letters is not a letter a check works with. Name one letter, such as x, "
+                            f"A or θ, and not e, i or π, which are numbers.")
+        if kind not in LETTER_KINDS:
+            raise PackError(f'{who}: a letter in letters is "positive", a number above zero: letters = {{ {name} = '
+                            f'"positive" }}, not {kind!r}. A letter left out stands for any real number.')
+
+
 def _check_answered(item, who, langs, young=False, figure=None):
     """What a problem, or one part of a problem, states as its answer, and what goes with an answer: what to look for
     in the explanation, the known mistakes, choices, answers that vary and an answer that is about right."""
@@ -4276,6 +4296,8 @@ def _check_answered(item, who, langs, young=False, figure=None):
         # A problem that is solved and explained: the key prints the checked answer, and what to look for in the words.
         _check_lines(item["look_for"], langs, who, "look_for", 4, "what a strong explanation shows")
     _check_traps(item, who, langs)
+    if "letters" in item:
+        _check_letters(item, who)
     if "response" in item:
         _check_response(item, who)
     if "math" in item:
@@ -5023,6 +5045,8 @@ def _check_pack(pack, name="pack", base_dir=None):
         if not isinstance(is_open, bool):
             raise PackError(f"Problem {number}: open is true or false.")
         has_parts = "part" in problem
+        if "letters" in problem:
+            _check_letters(problem, f"Problem {problem.get('id', number)}")
         # A proof is answered by the proof itself, which the kit reads line by line.
         is_proof = "proof" in problem or "prove" in problem
         for key in ("id", "level", "prove", "proof") if is_proof else ("id", "level") if is_open or has_parts else ("id", "level", "answer", "check"):
@@ -5173,6 +5197,8 @@ def _check_pack(pack, name="pack", base_dir=None):
         raise PackError("A worked example goes with a worksheet, and this pack has no problems: take out [example].")
     if "checker" in pack and pack["checker"] not in CHECKERS:
         raise PackError(f'checker is "js" or "dsl", not {pack["checker"]!r}.')
+    if "letters" in pack:
+        _check_letters(pack, "The pack")
     known = _known_benchmarks()
     misplaced = [code for code in pack.get("benchmarks", []) if code in PRACTICES]
     if misplaced:
@@ -5208,9 +5234,9 @@ def _check_pack(pack, name="pack", base_dir=None):
 
 # A few items checked without a page, ITEMS.toml: [[item]] tables, each read as a problem is, and lines of any other
 # words whose math is read.
-ITEMS_FIELDS = ("checker", "langs", "item", "lines")
+ITEMS_FIELDS = ("checker", "letters", "langs", "item", "lines")
 ITEM_FIELDS = ("id", "text", "answer", "check", "cross_check", "show_as", "unit", "given", "figure", "look_for", "trap",
-               "choices", "varies", "wrong", "within", "response", "math")
+               "choices", "varies", "wrong", "within", "response", "math", "letters")
 ITEMS_MOST = 12
 
 
@@ -5223,6 +5249,8 @@ def check_items(items, name="items"):
         raise PackError(line)
     if "checker" in items and items["checker"] not in CHECKERS:
         raise PackError(f'checker is "js" or "dsl", not {items["checker"]!r}.')
+    if "letters" in items:
+        _check_letters(items, name)
     langs = _check_langs(items)
     entries, lines = items.get("item", []), items.get("lines", [])
     said = (f"An items file has up to {ITEMS_MOST} [[item]] tables, each with text, answer and check, as a problem has: "
@@ -5267,6 +5295,8 @@ def check_items(items, name="items"):
     out = {"langs": langs, "problem": problems, "lines": written}
     if items.get("checker"):
         out["checker"] = items["checker"]
+    if items.get("letters"):
+        out["letters"] = items["letters"]
     return out
 
 
@@ -5300,6 +5330,8 @@ def schema():
         "math": {"operations": ["evaluate", "solve"], "expressions": list(MATH_OPS), "relation": "Equal",
                  "domain": "real", "requires": "NotEqual", "nodes": MATH_NODES, "depth": MATH_DEPTH},
         "response": {"kinds": list(RESPONSE_KINDS), "fraction": ["denominator", "simplified"], "scientific": ["figures"]},
+        "letters": {"kinds": list(LETTER_KINDS), "where": ["pack", "problem", "part", "example", "items", "item"],
+                    "example": {"x": "positive"}},
         "check_names": list(CHECK_NAMES),
         "pack_fields": list(PACK_FIELDS),
         "problem_fields": list(PROBLEM_FIELDS),

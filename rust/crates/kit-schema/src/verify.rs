@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 use kit_dsl::ast::Program;
 use kit_dsl::{marked_known, parse, run, run_testing, same_working, writes_down, Candidate, Kept, Working};
@@ -11,7 +11,7 @@ use serde_json::Value as JsonValue;
 use crate::statement::Statement;
 use crate::stated::{marks_in, reads_off, restated, stated_in, unstated, unstated_doubt, Says};
 use crate::words::{pack_words, problem_words, Seen};
-use crate::types::{AnswerValue, LangListMap, LangMap, Level, Pack, Plan, ProblemSpec, Response, TrapField, UnitSpec};
+use crate::types::{AnswerValue, LangListMap, LangMap, LetterKind, Letters, Level, Pack, Plan, ProblemSpec, Response, TrapField, UnitSpec};
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ItemCheckResult {
@@ -151,6 +151,21 @@ struct Ctx<'a> {
     number_words: Option<&'a JsonValue>,
     /// A sheet for young children, whose choices are pictures to circle and have no letters.
     young: bool,
+    /// The letters the pack says are above zero.
+    letters: BTreeSet<char>,
+}
+
+/// letters = { x = "positive" } as the set of letters above zero.
+fn positive_letters(letters: Option<&Letters>) -> BTreeSet<char> {
+    letters
+        .into_iter()
+        .flatten()
+        .filter(|(_, kind)| **kind == LetterKind::Positive)
+        .filter_map(|(name, _)| {
+            let mut chars = name.chars();
+            chars.next().filter(|_| chars.next().is_none())
+        })
+        .collect()
 }
 
 /// One problem, or the worked example, as the checks read it.
@@ -181,6 +196,8 @@ struct Item<'a> {
     wrong: Option<&'a JsonValue>,
     /// One part of a problem in parts.
     part: bool,
+    /// The letters it says are above zero, beside the pack's.
+    letters: Option<&'a Letters>,
 }
 
 /// A problem as JSON, as the pack writes it: what it leaves out is not there.
@@ -284,6 +301,7 @@ fn check_one(pack: &Pack, lines: Option<&JsonValue>) -> PackCheckReport {
         numbers: pack.numbers.as_ref(),
         number_words: pack.number_words.as_ref(),
         young: pack.is_young(),
+        letters: positive_letters(pack.letters.as_ref()),
     };
     let mut results = Vec::new();
 
@@ -328,6 +346,7 @@ fn check_one(pack: &Pack, lines: Option<&JsonValue>) -> PackCheckReport {
                 varies: false,
                 wrong: None,
                 part: false,
+                letters: ex.letters.as_ref(),
             };
             results.push(check_item(&item, &ctx));
         }
@@ -409,6 +428,7 @@ fn check_problem(prob: &ProblemSpec, raw: &JsonValue, ctx: &Ctx, part: bool, sib
         varies: prob.varies == Some(true),
         wrong: prob.wrong.as_ref(),
         part,
+        letters: prob.letters.as_ref(),
     };
     check_item(&item, ctx)
 }
@@ -502,12 +522,19 @@ fn check_parts(prob: &ProblemSpec, raw: &JsonValue, parts: &[JsonValue], ctx: &C
         // The words all the parts share and then its own, the one picture and the given numbers, and its own answer
         // and check.
         let mut unit = serde_json::Map::new();
-        for key in ["level", "form", "figure", "given"] {
+        for key in ["level", "form", "figure", "given", "letters"] {
             if let Some(v) = raw.get(key) {
                 unit.insert(key.into(), v.clone());
             }
         }
         for (k, v) in own {
+            // A part's letters are said beside the problem's.
+            if let (Some(JsonValue::Object(mine)), Some(JsonValue::Object(shared))) = (Some(v).filter(|_| k == "letters"), raw.get("letters")) {
+                let mut both = shared.clone();
+                both.extend(mine.clone());
+                unit.insert(k.clone(), JsonValue::Object(both));
+                continue;
+            }
             unit.insert(k.clone(), v.clone());
         }
         unit.insert("id".into(), JsonValue::String(id.clone()));
@@ -659,6 +686,7 @@ pub fn check_plan_toml(toml_src: &str) -> PackCheckReport {
         numbers: None,
         number_words: None,
         young: false,
+        letters: BTreeSet::new(),
     };
     let mut results = Vec::new();
     if let Some(chk) = &plan.check {
@@ -683,6 +711,7 @@ pub fn check_plan_toml(toml_src: &str) -> PackCheckReport {
             varies: false,
             wrong: None,
             part: false,
+            letters: chk.letters.as_ref(),
         };
         results.push(check_item(&item, &ctx));
     }
@@ -1393,7 +1422,14 @@ fn response_matches(item: &Item, answer: &str) -> bool {
     }
 }
 
+/// Each check runs with the letters the pack and the item say are above zero.
 fn check_item(item: &Item, ctx: &Ctx) -> ItemCheckResult {
+    let mut letters = ctx.letters.clone();
+    letters.extend(positive_letters(item.letters));
+    kit_math::assume::with_positive(letters, || check_item_in(item, ctx))
+}
+
+fn check_item_in(item: &Item, ctx: &Ctx) -> ItemCheckResult {
     let read_given = item.given.map(|g| given_in(g, &ctx.langs[0], ctx));
     let item = &Item { given: read_given.as_ref(), ..item.clone() };
     let mut errors: Vec<String> = Vec::new();

@@ -9,6 +9,8 @@ struct EvalRequest {
     figure: Option<JsonValue>,
     given: Option<JsonValue>,
     show_as: Option<kit_math::ShowAs>,
+    /// The letters said to be above zero while it runs, as { "x": "positive" }.
+    letters: Option<std::collections::BTreeMap<String, String>>,
 }
 
 #[derive(Serialize)]
@@ -167,13 +169,21 @@ pub unsafe extern "C" fn check_plan_toml(ptr: *const u8, len: usize) -> u64 {
     write_output(serde_json::to_vec(&report).unwrap_or_default())
 }
 
-/// Evaluate one typed-DSL expression given JSON `{ expr, figure?, given?, show_as? }`.
+/// Evaluate one typed-DSL expression given JSON `{ expr, figure?, given?, show_as?, letters? }`.
 #[no_mangle]
 pub unsafe extern "C" fn eval_dsl(ptr: *const u8, len: usize) -> u64 {
     let resp = match read_utf8(ptr, len)
         .and_then(|s| serde_json::from_str::<EvalRequest>(&s).map_err(|e| format!("JSON error: {e}")))
     {
-        Ok(req) => match kit_dsl::run(&req.expr, req.figure.as_ref(), req.given.as_ref()) {
+        Ok(req) => match kit_math::assume::with_positive(
+            req.letters
+                .iter()
+                .flatten()
+                .filter(|(_, kind)| kind.as_str() == "positive")
+                .filter_map(|(name, _)| name.chars().next().filter(|_| name.chars().count() == 1))
+                .collect(),
+            || kit_dsl::run(&req.expr, req.figure.as_ref(), req.given.as_ref()),
+        ) {
             Ok(out) => {
                 let formatted = out
                     .value

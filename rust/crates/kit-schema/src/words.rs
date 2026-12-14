@@ -349,7 +349,7 @@ pub struct Line {
 
 const NOT_WORDS: &[&str] = &[
     "id", "level", "form", "open", "siblings", "check", "cross_check", "show_as", "unit", "varies", "within", "given",
-    "numbers", "said", "young", "example", "of", "letter", "language", "proof_show", "part",
+    "numbers", "said", "young", "example", "of", "letter", "letters", "language", "proof_show", "part",
 ];
 
 fn place_name(place: &str) -> String {

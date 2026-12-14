@@ -18,6 +18,16 @@ pub enum CheckerKind {
     Dsl,
 }
 
+/// What a letter of the checks stands for: letters = { x = "positive" }. A letter left out is any real number.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum LetterKind {
+    Positive,
+}
+
+/// The letters a pack, a problem, a part, an example or a quick check says are above zero.
+pub type Letters = BTreeMap<String, LetterKind>;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Paper {
@@ -224,6 +234,7 @@ pub struct ExampleSpec {
     pub steps: Option<LangListMap>,
     pub figure: Option<JsonValue>,
     pub method: Option<Vec<ExampleMethod>>,
+    pub letters: Option<Letters>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -297,6 +308,7 @@ pub struct ProblemSpec {
     pub within: Option<JsonValue>,
     pub response: Option<Response>,
     pub math: Option<crate::statement::Statement>,
+    pub letters: Option<Letters>,
     pub part: Option<Vec<JsonValue>>,
     pub prove: Option<JsonValue>,
     pub proof: Option<JsonValue>,
@@ -320,6 +332,7 @@ pub struct StandardCitation {
 #[serde(deny_unknown_fields)]
 pub struct Pack {
     pub checker: Option<CheckerKind>,
+    pub letters: Option<Letters>,
     pub langs: Option<Vec<String>>,
     pub default_lang: Option<String>,
     pub grade: Option<Grade>,
@@ -391,6 +404,7 @@ pub struct PlanCheck {
     pub cross_check: Option<String>,
     pub given: Option<JsonValue>,
     pub figure: Option<JsonValue>,
+    pub letters: Option<Letters>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

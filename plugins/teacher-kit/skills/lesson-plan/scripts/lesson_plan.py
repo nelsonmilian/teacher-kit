@@ -164,7 +164,7 @@ STEP_FIELDS = ("phase", "minutes", "do", "ask", "listen")
 MISTAKE_FIELDS = ("seen", "move")
 SUBSKILL_FIELDS = ("target", "start")          # and its name, in each of the plan's languages
 VISUAL_FIELDS = ("caption", "figure", "image")
-QUICK_FIELDS = ("text", "answer", "check", "cross_check", "show_as", "given", "figure", "unit")
+QUICK_FIELDS = ("text", "answer", "check", "cross_check", "show_as", "given", "figure", "unit", "letters")
 
 
 def check(plan, base_dir=None):
@@ -321,6 +321,11 @@ def check(plan, base_dir=None):
             quick["answer"] = str(quick["answer"])
         if not quick.get("check"):
             wrong.append("The quick check needs a check: code that works the answer out, as in a pack.")
+        if "letters" in quick:
+            try:
+                pack_file._check_letters(quick, "The quick check")
+            except pack_file.PackError as error:
+                wrong.append(str(error))
         # Its given numbers, its picture and its unit, read as a pack reads a problem's.
         if any(key in quick for key in ("given", "figure", "unit")) and isinstance(quick.get("text"), dict):
             problem = {**quick, "id": "check", "level": "practice"}
@@ -381,7 +386,7 @@ def quick_check(plan):
     # With its text, the checks can also say when the check uses a number the question does not state.
     if isinstance(quick.get("text"), dict):
         problem["text"] = quick["text"]
-    for key in ("show_as", "cross_check", "given", "figure", "unit"):
+    for key in ("show_as", "cross_check", "given", "figure", "unit", "letters"):
         if key in quick:
             problem[key] = quick[key]
     out = {"langs": plan.get("langs", ["en"]), "problem": [problem], "lines": plan_lines(plan)}

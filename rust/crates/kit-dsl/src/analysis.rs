@@ -503,8 +503,29 @@ pub fn sigma(f: &Value, letter: &Value, start: &Value, end: &Value) -> Result<Va
     Ok(sum)
 }
 
+/// An even root of an exact power is a size: the square root of (x - 1)^2 is |x - 1|, and the 4th root of x^4 is |x|.
+/// The two are one function on every real number, and integrals and limits know sizes.
+pub fn roots_as_sizes(f: &Value) -> Value {
+    let Value::Function(t) = f else { return f.clone() };
+    let args: Vec<Value> = t.args.iter().map(roots_as_sizes).collect();
+    let index = match (t.op.as_str(), args.as_slice()) {
+        ("sqrt", [Value::Poly(_)]) => Some(2),
+        ("^", [Value::Poly(_), Value::Rational(r)]) if r.numer() == &1.into() => r.denom().to_u32().filter(|n| n % 2 == 0),
+        _ => None,
+    };
+    if let (Some(n), Value::Poly(p)) = (index, &args[0]) {
+        if let Some(base) = p.exact_root(n) {
+            if let Ok(size) = unary("abs", Value::Poly(base)) {
+                return size;
+            }
+        }
+    }
+    node(&t.op, args).unwrap_or_else(|_| f.clone())
+}
+
 pub fn integral(f: &Value, l: &Value, r: &Value) -> Result<Value> {
     variable(f)?;
+    let f = &roots_as_sizes(f);
     if let (Value::Poly(p), Value::Rational(a), Value::Rational(b)) = (f, l, r) {
         return Ok(Value::Rational(p.definite_integral(a, b)?));
     }

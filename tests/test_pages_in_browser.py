@@ -1816,6 +1816,9 @@ def test_a_page_to_answer_on_screen_confirms_its_answers_and_gives_each_problem_
         ("cube", "∛2", "yes"), ("cube", "2^(1/3)", "yes"), ("cube", "√2", "no"),
         ("complex", "±i√2", "yes"), ("complex", "√2i, -√2i", "yes"),
         ("complex", "i√2", "no"), ("complex", "i√2, i√2", "no")]),
+    *[(f"tests/fixtures/{name}.toml", [
+        ("said", "x", "yes"), ("said", "|x|", "yes"), ("said", "sqrt(x^2)", "yes"), ("said", "-x", "no"),
+        ("any", "|x|", "yes"), ("any", "sqrt(x^2)", "yes"), ("any", "x", "no")]) for name in ("positive_letters_pack", "positive_letters_dsl_pack")],
     ("tests/fixtures/domain_pack.toml", [
         ("hole", "3", "no"), ("hole", "2", "yes"), ("hole", "2, 3", "no"), ("both", "3, 2", "yes")]),
     ("samples/decimals-first-look/pack.toml", [

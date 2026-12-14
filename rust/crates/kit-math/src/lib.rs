@@ -1,6 +1,7 @@
 #![forbid(unsafe_code)]
 
 pub mod approx;
+pub mod assume;
 pub mod algebra;
 pub mod symbols;
 pub use algebra::{Algebraic, Comparison, Factored, Fraction, Sparse, Terms};

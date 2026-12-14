@@ -7,13 +7,15 @@ import {loadKitWasm, reportToKitResults} from "../../src/kit_check.mjs";
 const K = createRequire(import.meta.url)("../core.js");
 const wasm = await loadKitWasm();
 
-function key(checker, js, dsl, answer) {
+// letters is what the problem says of its letters, as {x: "positive"}.
+function key(checker, js, dsl, answer, letters) {
   const item = {
     id: "elem",
-    text: {en: "Write an equivalent expression using 1, 2, 3, 4, 6, 12, 16, 27 and x."},
+    text: {en: "Write an equivalent expression using 1, 2, 3, 4, 6, 12, 16, 18, 27, x and y."},
     answer,
     show_as: "math",
     check: checker === "js" ? "return " + js + ";" : dsl,
+    ...(letters ? {letters} : {}),
   };
   const pack = {checker, langs: ["en"], problem: [item]};
   const [check] = checker === "js" ? K.checkPack(pack) : reportToKitResults(wasm.checkPackJson(pack));
@@ -208,7 +210,7 @@ test("JS and serialized DSL reports grade radical and absolute-value answers con
       ["3x-6", "3|x|-6", "-3|x-2|"],
     ],
     [
-      'abs(P("x"))', 'root(P("x").pow(2))', "|x|", "\\sqrt{x^{2}}",
+      'root(P("x").pow(2))', 'root(P("x").pow(2))', "|x|", "\\sqrt{x^{2}}",
       ["|x|", "abs(x)", "sqrt(x^2)", "|-x|", "(x^2)^(1/2)"],
       ["x", "-x", "(sqrt(x))^2", "|x|+0*sqrt(x)"],
     ],
@@ -256,6 +258,35 @@ test("JS and serialized DSL reports grade radical and absolute-value answers con
       for (const s of wrong) assert.equal(grade(s), "notYet", checker + ": " + s + " != " + answer);
     }
   }
+});
+
+test("letters the pack says are above zero are graded as a book that says so grades them, in JS and WASM", () => {
+  const X = {x: "positive"}, BOTH = {x: "positive", y: "positive"};
+  const cases = [
+    [X, 'root(P("x").pow(2))', "x",
+      ["x", "|x|", "sqrt(x^2)", "(x^2)^(1/2)", "x^2/x"],
+      ["-x", "x^2", "|x|+1"]],
+    [BOTH, 'root(P("x").pow(5).mul(P("y").pow(2)).mul(18))', "3x^2y\\sqrt{2x}",
+      ["3x^2y\\sqrt{2x}", "sqrt(18x^5y^2)", "3x^2|y|sqrt(2x)", "3|x^2y|sqrt(2x)"],
+      ["3x^2y\\sqrt{x}", "-3x^2y\\sqrt{2x}", "3xy\\sqrt{2x}"]],
+    [BOTH, 'ln(P("x").pow(2).mul(P("y")))', "2\\ln x + \\ln y",
+      ["2\\ln x + \\ln y", "\\ln(x^2y)", "\\ln x^2 + \\ln y", "2\\ln|x| + \\ln y"],
+      ["2\\ln x", "\\ln(2xy)", "\\ln x + \\ln y"]],
+  ];
+  for (const [letters, code, answer, right, wrong] of cases) {
+    for (const checker of ["js", "dsl"]) {
+      const grade = key(checker, code, code, answer, letters);
+      for (const s of right) assert.equal(grade(s), "right", checker + ": " + s + " = " + answer);
+      for (const s of wrong) assert.equal(grade(s), "notYet", checker + ": " + s + " != " + answer);
+    }
+  }
+  // The grader takes off + C and asks itself again: the letters hold there too.
+  const family = key("js", 'F(1).div(P("x")).integral()', "", "\\ln x + C", X);
+  for (const s of ["ln x + C", "ln|x| + C", "ln(x)+C"]) assert.equal(family(s), "right", s);
+  // Without the letters said, the same answer is refused where a letter may be below zero.
+  const strict = key("js", 'root(P("x").pow(2))', "", "|x|");
+  assert.equal(strict("x"), "notYet");
+  assert.equal(strict("|x|"), "right");
 });
 
 test("constant-base variable-exponent identities keep exact values and domains", () => {
