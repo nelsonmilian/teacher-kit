@@ -3557,7 +3557,7 @@
     return inside !== null && (inside === "" ? this.items.length === 0 : sameItems(inside, this.items, false, form));
   };
   function SetOf() {
-    var given = arguments.length === 1 && arguments[0] instanceof Sett ? arguments[0].items : listOf(arguments);
+    var given = arguments.length === 1 && (arguments[0] instanceof Sett || arguments[0] instanceof List) ? arguments[0].items : listOf(arguments);
     return new Sett(given.map(function (item) { return itemOf(item, "SetOf"); }));
   }
   function settOf(o) { return o instanceof Sett ? o : SetOf(o); }
@@ -16882,7 +16882,9 @@
   // Keep the original writing for the form check and the exact value for comparison.
   function writtenNumber(text) {
     if (/10[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]/.test(text)) { text = writtenPowers(text); }
-    return readNumber(String(text).trim().replace(/^([-−]?)\\[dt]?frac\s*\{(\d+)\}\s*\{(\d+)\}$/, "$1$2/$3")
+    return readNumber(String(text).trim()
+      .replace(/^([-−]?\d+)\s*\\[dt]?frac\s*\{\s*(\d+)\s*\}\s*\{\s*(\d+)\s*\}$/, "$1 $2/$3")
+      .replace(/^([-−]?)\\[dt]?frac\s*\{\s*(\d+)\s*\}\s*\{\s*(\d+)\s*\}$/, "$1$2/$3")
       .replace(/^([-−]?\d+)\s*\/\s*(\d+)$/, "$1/$2"));
   }
   function signsAgree(choice, item) {
@@ -17411,6 +17413,12 @@
             return {n: polyOf(shiftFactor).mul(fnKernel("power", normB, String(baseQ))), d: polyOf(1), size: baseVal.size + expVal.size + 2};
           }
         }
+        if (!baseQ && (baseVal.n.degree() || baseVal.d.degree())) {
+          var expVal = read(node.b);
+          if (baseVal.size + expVal.size + 2 > 512) { throw new Error("answer is too large"); }
+          var lnBase = call("ln", baseVal);
+          return call("exp", {n: times(expVal.n, lnBase.n), d: times(expVal.d, lnBase.d), size: baseVal.size + expVal.size + 2});
+        }
       }
       return null;
     }
@@ -17805,6 +17813,18 @@
           else if (value.form !== "equation") { out.structure = value.form; }
           break;
         case "region": case "interval": out.region = true; break;
+        case "set":
+          out.anyOrder = true;
+          if (Array.isArray(value) && value.length === 1) {
+            var only = value[0] || {};
+            if (only.kind === "point" && only.value) {
+              out.coordinates = { vector: false, parts: [only.value.x, only.value.y] };
+            } else if (only.kind === "structured" && only.value && only.value.form === "exact_point") {
+              out.structure = "exact_point";
+            }
+          }
+          break;
+        case "formula": out.structure = "formula"; break;
         case "point": out.coordinates = { vector: false, parts: [value.x, value.y] }; break;
         case "vector": out.coordinates = { vector: true, parts: [value.dx, value.dy] }; break;
         case "coordinates": out.coordinates = value; break;
@@ -17868,7 +17888,16 @@
       var sigma = kind === "sigma";
       return sameNotation(readNotation(answer, sigma, false), readNotation(text, sigma, true), true);
     }
-    if (kind === "exact_point") { return new Tuple(itemsStated(answer.slice(1,-1)).map(function (x) { return constantOf(readMath(x)); }),false).matches(text,form); }
+    if (kind === "exact_point" || kind === "exact_vector") {
+      var isVec = kind === "exact_vector";
+      var normPi = function (s) { return String(s).replace(/(^|[^a-zA-Z\\])pi(?![a-zA-Z])/g, "$1π"); };
+      var inner = unwrapped(normPi(answer), isVec ? "⟨⟩<>()" : "()");
+      if (inner === null) { return false; }
+      var rawItems = splitTop(inner, true);
+      if (rawItems.length < 2) { rawItems = splitTop(inner, false); }
+      return new Tuple(rawItems.map(function (x) { return constantOf(readMath(x)); }), isVec).matches(normPi(text), form);
+    }
+    if (kind === "formula") { return Logic(answer).matches(text); }
     if (kind === "periodic") {
       if (emptyAnswer(answer)) { return emptyAnswer(text); }
       // Terms in a periodic family are linear in the integer parameter.
@@ -17955,10 +17984,12 @@
         if (sorted(text) === sorted(letters)) { return "right"; }
       }
       var form = formOf(key), range = acceptedRange(key);
-      if (result.ok && result.structure && !letters && !response && !range) {
+      var braced = setContents(key.answer) !== String(key.answer);
+      if (result.ok && result.structure && !letters && !response && !range &&
+          !(braced && (result.structure === "exact_point" || result.structure === "exact_vector"))) {
         return structuredFits(result.structure, key.answer, text, form, result) ? "right" : "notYet";
       }
-      if (result.ok && (result.matrix || result.coordinates) && !letters && !response && !range) {
+      if (result.ok && (result.matrix || (result.coordinates && !braced)) && !letters && !response && !range) {
         if (/[\p{Sc}°%]/u.test(text)) { return "notYet"; }
         var shapeKey = result.matrix ? Matrix(result.matrix) :
           new Tuple(result.coordinates.parts.map(function (s) { return F(s); }), result.coordinates.vector);
@@ -18226,6 +18257,10 @@
       if (worked instanceof List && problem.response && problem.response.kind === "list") {
         return sameItems(String(problem.answer).trim(), worked.items, true, form);
       }
+      if (worked instanceof Sett && problem.response && problem.response.kind === "set") {
+        return worked.matches(problem.answer, form) ||
+          (worked.items.length > 0 && sameItems(String(problem.answer).trim(), worked.items, false, form));
+      }
       return same(problem.answer, worked, form);
     }
     function ends(low, high) { return said(low) + " to " + said(high); }
@@ -18483,7 +18518,10 @@
     if (answered instanceof Region) { out.region = true; }
     if (answered instanceof Tuple && answered.items.every(function (x) { return x instanceof F; })) {
       out.coordinates = { vector: answered.vector, parts: answered.items.map(String) };
+    } else if (answered instanceof Tuple && answered.items.every(isNumber)) {
+      out.structure = answered.vector ? "exact_vector" : "exact_point";
     }
+    if (answered instanceof Formula) { out.structure = "formula"; }
     if (answered instanceof Expr) { out.structure = "expression"; out.expressionShape = shapeOf(answered.node); }
     if (answered instanceof Equal) { out.anyForm = true; }
     if (answered instanceof Vertex) { out.structure = "vertex"; }

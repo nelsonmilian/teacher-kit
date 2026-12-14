@@ -960,8 +960,15 @@ fn compare(name: &str, worked: &Value, item: &Item, ctx: &Ctx, keys: &[AnswerKey
             continue;
         } else if let Some(range) = &key.range {
             near_enough(range, worked, unit)
-        } else if matches!(item.response,Some(Response::Expanded{})) && !matches!(worked,Value::Poly(_) | Value::Multi(_)){
-            Ok(false)
+        } else if matches!(item.response, Some(Response::Expanded {})) {
+            match worked {
+                Value::Poly(_) | Value::Multi(_) => worked.matches_answer(local, item.show_as, unit),
+                Value::Fraction(f) => match f.as_polynomial() {
+                    Ok(p) => Ok(p.expanded(local)),
+                    Err(_) => Ok(false),
+                },
+                _ => Ok(false),
+            }
         } else if matches!(item.response,Some(Response::Factored{})) && !matches!(worked,Value::Factored(_)){
             Ok(false)
         } else {
@@ -1330,11 +1337,39 @@ fn response_matches(item: &Item, answer: &str) -> bool {
                 && figures.is_none_or(|n| (1..=20).contains(&n) && n as usize == 1 + rest.len())
         }
         Response::Mixed {} => {
-            let Some((whole, fraction)) = text.split_once(' ') else { return false };
+            let normalized;
+            let mixed_text = if text.contains(r"\frac") || text.contains(r"\dfrac") || text.contains(r"\tfrac") {
+                let body = text
+                    .replace(r"\dfrac", r"\frac")
+                    .replace(r"\tfrac", r"\frac");
+                if let Some((w, rest)) = body.split_once(r"\frac") {
+                    let r = rest.trim();
+                    if let Some((a, b)) = r
+                        .strip_prefix('{')
+                        .and_then(|s| s.split_once('}'))
+                        .and_then(|(num, tail)| {
+                            tail.trim()
+                                .strip_prefix('{')
+                                .and_then(|s| s.strip_suffix('}'))
+                                .map(|den| (num.trim(), den.trim()))
+                        })
+                    {
+                        normalized = format!("{} {}/{}", w.trim(), a, b);
+                        normalized.as_str()
+                    } else {
+                        return false;
+                    }
+                } else {
+                    return false;
+                }
+            } else {
+                text
+            };
+            let Some((whole, fraction)) = mixed_text.split_once(' ') else { return false };
             let Some((top, bottom)) = fraction.split_once('/') else { return false };
             matches!(item.show_as, None | Some(ShowAs::Mixed))
                 && [whole, top, bottom].iter().all(|s| s.bytes().all(|c| c.is_ascii_digit()) && !s.trim_start_matches('0').is_empty())
-                && Rational::parse(answer).is_ok()
+                && Rational::parse(mixed_text).is_ok()
                 && Rational::parse(fraction).is_ok_and(|part| part < Rational::one())
         }
         Response::Decimal {} => {

@@ -226,3 +226,127 @@ test("a checked exact key accepts the same written numbers at the keyboard", () 
     }
   }
 });
+
+test("cross-engine parity for intervals, claims, exact tuples, sets, logic, relations, mixed LaTeX, and expanded quotients", () => {
+  const cases = [
+    {
+      name: "select with Interval",
+      js: 'return [45, 55, 65].filter(function(x){ return Interval(50, 60, "[]").has(x); });',
+      dsl: 'select([45, 55, 65], Interval(50, 60, "[]"))',
+      problem: { id: "p1", text: { en: "Select." }, answer: "55" },
+      grades: [["55", "right"], ["45", "notYet"]],
+    },
+    {
+      name: "claim constant RHS variable alignment",
+      js: 'return claim(P("1 - p"), "<", P(F(1, 2)), Interval(F(1, 2), 1, "()"));',
+      dsl: 'claim(P("1 - p"), "<", P(1/2), Interval(1/2, 1, "()"))',
+      problem: { id: "p2", text: { en: "Classify." }, answer: "always" },
+      grades: [["always", "right"], ["sometimes", "notYet"]],
+    },
+    {
+      name: "Vector with radical components",
+      js: 'return Vector(F(-10).mul(cos(PI.div(3))), F(10).mul(sin(PI.div(3))));',
+      dsl: 'Vector(-10 * cos(PI/3), 10 * sin(PI/3))',
+      problem: { id: "p3", text: { en: "Find the vector." }, answer: "\\langle -5, 5\\sqrt{3} \\rangle", show_as: "math" },
+      grades: [["<-5, 5√3>", "right"], ["⟨-5, 5√3⟩", "right"], ["\\langle -5, 5\\sqrt{3} \\rangle", "right"], ["<5√3, -5>", "notYet"]],
+    },
+    {
+      name: "maximum with pi endpoints",
+      js: 'return maximum(sin(P("x")).mul(63), 0, PI).value;',
+      dsl: 'maximum(sin(P("x")).mul(63), 0, PI).value',
+      problem: { id: "p4", text: { en: "Find the maximum." }, answer: "63" },
+      grades: [["63", "right"], ["0", "notYet"]],
+    },
+    {
+      name: "Repeating.div(PI/k)",
+      js: 'return acos.all(F(-1, 2)).div(PI.div(6)).within(0, 12);',
+      dsl: 'acos.all(-1/2).div(PI/6).within(0, 12)',
+      problem: { id: "p5", text: { en: "Solve." }, answer: "4, 8", response: { kind: "set" } },
+      grades: [["4, 8", "right"], ["8, 4", "right"], ["4, 8, 12", "notYet"]],
+    },
+    {
+      name: "multivariate polynomial division under response = expanded",
+      js: 'return P("x^2").at({x: P("x + h")}).sub(P("x^2")).div(P("h"));',
+      dsl: '(P("x^2").at(record("x", P("x + h"))) - P("x^2")) / P("h")',
+      problem: { id: "p6", text: { en: "Simplify." }, answer: "2x + h", show_as: "math", response: { kind: "expanded" } },
+      grades: [["2x + h", "right"], ["h + 2x", "right"], ["x + x + h", "expanded"], ["2x", "notYet"]],
+    },
+    {
+      name: "factored exact log sum",
+      js: 'return ln(2).mul(4).add(4);',
+      dsl: '4 * ln(2) + 4',
+      problem: { id: "p7", text: { en: "Evaluate." }, answer: "4(\\ln 2 + 1)", show_as: "math" },
+      grades: [["4(\\ln 2 + 1)", "right"], ["4 + 4\\ln 2", "right"], ["4ln(2)+4", "right"], ["4ln(2)", "notYet"]],
+    },
+    {
+      name: "holes single-point coordinates",
+      js: 'return holes(P("x^2 - 9"), P("x^2 - 2x - 3"));',
+      dsl: 'holes(P("x^2 - 9"), P("x^2 - 2x - 3"))',
+      problem: { id: "p8", text: { en: "Find the hole." }, answer: "(3, 3/2)", show_as: "math" },
+      grades: [["(3, 1.5)", "right"], ["(3, 6/4)", "right"], ["\\left(3, \\frac{3}{2}\\right)", "right"], ["(3/2, 3)", "notYet"]],
+    },
+    {
+      name: "braced single-point set keeps set semantics",
+      js: 'return SetOf(Point(1 + 2, F(3, 2)));',
+      dsl: 'SetOf(Point(1 + 2, 3/2))',
+      problem: { id: "p8b", text: { en: "Write the singleton set." }, answer: "\\{(3, 3/2)\\}", show_as: "math" },
+      grades: [["{(3, 3/2)}", "right"], ["{(3/2, 3)}", "notYet"]],
+    },
+    {
+      name: "exact_point with pi and \\left...\\right",
+      js: 'return Point(3 + 3, PI.mul(2).div(3));',
+      dsl: 'Point(3 + 3, 2 * PI / 3)',
+      problem: { id: "p9", text: { en: "Convert to polar." }, answer: "\\left(6, \\frac{2\\pi}{3}\\right)", show_as: "math" },
+      grades: [["(6, 2\\pi/3)", "right"], ["(6, 2pi/3)", "right"], ["(6, 2π/3)", "right"], ["\\left(6, \\frac{2\\pi}{3}\\right)", "right"], ["(2pi/3, 6)", "notYet"]],
+    },
+    {
+      name: "SetOf with bare answer under response = set",
+      js: 'return SetOf(2 * 4, 2 * 9);',
+      dsl: 'SetOf(2 * 4, 2 * 9)',
+      problem: { id: "p10", text: { en: "List the values." }, answer: "8, 18", response: { kind: "set" } },
+      grades: [["8, 18", "right"], ["18, 8", "right"], ["{18, 8}", "right"], ["8, 18, 18", "notYet"]],
+    },
+    {
+      name: "Logic Formula structure grading",
+      js: 'return Logic("p").and("q");',
+      dsl: 'Logic("p").and("q")',
+      problem: { id: "p11", text: { en: "Write the conjunction." }, answer: "p \\land q", show_as: "math" },
+      grades: [["p \\land q", "right"], ["q \\land p", "right"], ["p and q", "right"], ["q and p", "right"], ["(p ∧ q)", "right"], ["p \\lor q", "notYet"]],
+    },
+    {
+      name: "Relation.range() interop with SetOf",
+      js: 'return SetOf(1, 2, 3).minus(Relation([[1, 2]]).range());',
+      dsl: 'SetOf(1, 2, 3).minus(Relation([[1, 2]]).range())',
+      problem: { id: "p12", text: { en: "Find the difference." }, answer: "\\{1, 3\\}", show_as: "math" },
+      grades: [["{1, 3}", "right"], ["{3, 1}", "right"], ["{1, 2}", "notYet"]],
+    },
+    {
+      name: "response = mixed accepts LaTeX mixed fractions",
+      js: 'return F(5, 8).add(1);',
+      dsl: '5/8 + 1',
+      problem: { id: "p13", text: { en: "Add." }, answer: "1 5/8", response: { kind: "mixed" } },
+      grades: [["1 5/8", "right"], ["1⅝", "right"], ["1\\frac{5}{8}", "right"], ["1 \\frac{5}{8}", "right"], ["1\\dfrac{5}{8}", "right"], ["13/8", "mixed"], ["0\\frac{13}{8}", "mixed"]],
+    },
+  ];
+  for (const c of cases) {
+    const jsRes = K.checkPack({ langs: ["en"], problem: [{ ...c.problem, check: c.js }] })[0];
+    const wasmRes = reportToKitResults(wasm.checkPackJson({ checker: "dsl", langs: ["en"], problem: [{ ...c.problem, check: c.dsl }] }))[0];
+    assert.ok(jsRes.ok, c.name + " (js): " + jsRes.notes.join("; "));
+    assert.ok(wasmRes.ok, c.name + " (wasm): " + wasmRes.notes.join("; "));
+    for (const [typed, expected] of c.grades) {
+      assert.equal(K.gradeTyped(c.problem, typed, { result: jsRes }), expected, c.name + " js graded " + typed);
+      assert.equal(K.gradeTyped(c.problem, typed, { result: wasmRes }), expected, c.name + " wasm graded " + typed);
+    }
+  }
+  // Non-polynomial rational quotient must still be rejected under response = expanded.
+  const badExpanded = {
+    id: "bad-exp",
+    text: { en: "Simplify." },
+    answer: "x + 1/x",
+    show_as: "math",
+    response: { kind: "expanded" },
+    check: '(P("x^2") + P("1")) / P("x")',
+  };
+  const badRes = reportToKitResults(wasm.checkPackJson({ checker: "dsl", langs: ["en"], problem: [badExpanded] }))[0];
+  assert.equal(badRes.ok, false, "non-polynomial quotient must fail response = expanded");
+});

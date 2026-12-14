@@ -138,6 +138,14 @@ pub fn select(args: &[Value]) -> Result<Value, DslError> {
                 }
             }
         }
+        [Value::Interval(iv)] => {
+            let region = kit_math::Region::from_interval(iv, 'x');
+            for x in source {
+                if region.contains(x)? {
+                    out.push(x.clone())
+                }
+            }
+        }
         [Value::Text(mode), Value::Rational(m), Value::Rational(r)] if mode == "mod" => {
             if !m.is_integer() || !r.is_integer() || m <= &Q::zero() || r < &Q::zero() || r >= m {
                 return Err(invalid());
