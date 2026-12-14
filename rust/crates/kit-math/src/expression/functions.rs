@@ -7,6 +7,8 @@ use num_integer::Integer;
 use num_traits::ToPrimitive;
 use std::collections::BTreeSet;
 
+mod finished;
+
 impl Reader<'_> {
     pub(super) fn function_name(&mut self) -> Option<&'static str> {
         let s = self.rest.strip_prefix('\\').unwrap_or(self.rest);
@@ -722,28 +724,24 @@ impl Proof {
             }
         };
 
-        // Letters said to be above zero come out of an even root as far as they can: the square root of x^5 y^2 is
-        // x^2 y times the square root of x.
-        if even && unit.bottom.degree() == 0 {
-            if let Some(counts) = declared_monomial(&unit.top) {
-                if counts.values().any(|&e| e >= n as u32) {
-                    let mut out = constant(scale_root);
-                    let mut left = Terms::number(unit.top.leading());
-                    for (&ch, &e) in &counts {
-                        let q = e / n as u32;
-                        if q > 0 {
-                            out = out.combine("*", name(ch).pow(q as i32)?)?;
-                        }
-                        if e % n as u32 > 0 {
-                            left = left.mul(&Terms::variable(ch).pow(e % n as u32)?)?;
-                        }
-                    }
-                    if left.degree() > 0 {
-                        out = out.combine("*", self.root(A::polynomial(left), n)?)?;
-                    }
-                    return Ok(out);
-                }
+        // A term of letters under an even root: what is whole comes out, as far as it can.
+        if even && unit.bottom.degree() == 0 && unit.top.count() == 1 {
+            if let Some(out) = self.root_of_term(&unit.top, n, &scale_root)? {
+                return Ok(out);
             }
+        }
+        // An even root of a fraction is the root above over the root below where one of them is never below zero:
+        // √(2E/m) is √(2E)/√m where m is said to be above zero. Elsewhere it stays one root, which has a value where
+        // both are below zero.
+        if even
+            && unit.bottom.degree() > 0
+            && (declared_monomial(&unit.bottom).is_some()
+                || is_always_nonneg_univariate(&unit.bottom)
+                || declared_monomial(&unit.top).is_some())
+        {
+            let above = self.root(A::polynomial(unit.top.clone()), n)?;
+            let below = self.root(A::polynomial(unit.bottom.clone()), n)?;
+            return constant(scale_root).combine("*", above)?.combine("/", below);
         }
         // An odd root of a product is the product of the roots for every real number, so each factor has one root
         // however the product was written: the cube root of 2x(x + 2)^2 is ∛2 · ∛x · (∛(x + 2))^2. An even root of a
@@ -824,6 +822,75 @@ impl Proof {
         }
         let symbol = self.symbol(&format!("root{n}"), &unit)?;
         constant(scale_root).combine("*", name(symbol))
+    }
+
+    /// The even root of one term of letters, where something whole comes out of it on the same domain, scale being
+    /// the root of the number taken out already. A letter said to be above zero comes out as itself: the square root of x^5 y^2 is
+    /// x^2 y √x. Any other letter to an even power comes out as its size, √(x^2 y) being |x| √y. Letters whose signs
+    /// are not known that stand to odd powers stay under one root together, as does a number below zero: √(x^3 y) is
+    /// |x| √(xy), which has a value where x and y are both below zero. One such letter alone is above zero wherever
+    /// the root has a value, and comes out as itself: √(x^3) is x √x.
+    fn root_of_term(&mut self, p: &Terms, n: u8, scale: &Exact) -> Result<Option<A>> {
+        let Some((key, coeff)) = p.terms().next() else {
+            return Ok(None);
+        };
+        if key.is_empty() || key.chars().any(|c| self.atom_of(c).is_some()) {
+            return Ok(None);
+        }
+        let mut counts = std::collections::BTreeMap::new();
+        for c in key.chars() {
+            *counts.entry(c).or_insert(0u32) += 1;
+        }
+        let index = u32::from(n);
+        // The root of a product of letters said to be above zero, and something else, is the product of their roots:
+        // √(Em) is √E √m.
+        if counts.len() > 1 && counts.keys().any(|c| crate::assume::positive(*c)) {
+            let mut out = constant(scale.clone());
+            let mut rest = Terms::number(coeff.clone());
+            for (&c, &e) in &counts {
+                if crate::assume::positive(c) {
+                    out = out.combine("*", self.root(A::polynomial(Terms::variable(c).pow(e)?), n)?)?;
+                } else {
+                    rest = rest.mul(&Terms::variable(c).pow(e)?)?;
+                }
+            }
+            if rest.degree() > 0 {
+                out = out.combine("*", self.root(A::polynomial(rest), n)?)?;
+            } else if rest.leading().sign()?.is_lt() {
+                return Err(bad());
+            }
+            return Ok(Some(out));
+        }
+        if counts.values().all(|&e| e < index) {
+            return Ok(None);
+        }
+        // A letter that comes out whole while something stays under the root would take with it the points where it
+        // is 0: √(x^5 y^2) has a value where y is 0 and x is below zero, and x^2 |y| √x has none.
+        let stays = counts.values().any(|&e| e % index > 0) || coeff.sign()?.is_lt();
+        if stays && counts.iter().any(|(c, e)| *e % index == 0 && !crate::assume::positive(*c)) {
+            return Ok(None);
+        }
+        let signed = counts.iter().filter(|(c, e)| *e % 2 == 1 && !crate::assume::positive(**c)).count();
+        let together = coeff.sign()?.is_lt() || signed > 1;
+        let mut out = constant(scale.clone());
+        let mut left = Terms::number(coeff.clone());
+        for (&c, &e) in &counts {
+            let (up, rest) = (e / index, e % index);
+            if up > 0 {
+                let plain = crate::assume::positive(c) || up % 2 == 0 || (!together && e % 2 == 1);
+                let base = if plain { name(c) } else { self.abs(name(c))? };
+                out = out.combine("*", base.pow(up as i32)?)?;
+            }
+            if rest > 0 {
+                left = left.mul(&Terms::variable(c).pow(rest)?)?;
+            }
+        }
+        if left.degree() > 0 {
+            out = out.combine("*", self.root(A::polynomial(left), n)?)?;
+        } else if left.leading().sign()?.is_lt() {
+            return Err(bad());
+        }
+        Ok(Some(out))
     }
 
     fn ln(&mut self, arg: A) -> Result<A> {
@@ -1385,6 +1452,21 @@ pub(crate) fn matches_function(v: &Value, text: &str) -> bool {
     Proof::default()
         .compare(v, Either::Shape(&shape))
         .unwrap_or(false)
+        && finished_function(v, text, 0)
+}
+
+/// Whether a stated key of a function with the value of v is finished: nothing is left to do in it, and it has no
+/// more terms than the answer has, and spare ones at most: sin²x and not 1 − cos²x. Where it cannot be told, it is.
+pub(crate) fn finished_function(v: &Value, text: &str, spare: usize) -> bool {
+    // Here a fraction of whole numbers is read as written, so that 6/4 is not taken for 3/2.
+    let Some(shape) = parse_with(text, false, true) else {
+        return true;
+    };
+    let mut proof = Proof::default();
+    let (Ok(value), Ok(stated)) = (proof.value(v), proof.read(&shape)) else {
+        return true;
+    };
+    finished::terms(&stated) <= finished::terms(&value) + spare && !proof.left_to_do(&shape)
 }
 
 pub(crate) fn matches_primitive(v: &Value, text: &str) -> bool {
@@ -1397,6 +1479,7 @@ pub(crate) fn matches_primitive(v: &Value, text: &str) -> bool {
     }
     .compare(v, Either::Shape(&shape))
     .unwrap_or(false)
+        && finished_function(v, text, 1)
 }
 
 /// The same expression after a capture-free renaming or translation of

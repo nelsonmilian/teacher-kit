@@ -9091,10 +9091,26 @@
   // A root of a whole. What can come out from under it does: a number, a letter's power, a factor that repeats.
   function fnRootWhole(w, n) {
     w = fnW(w);
-    if (w instanceof Rational) { return fnRootWhole(w.above, n).div(fnRootWhole(w.below, n)); }
+    if (w instanceof Rational) {
+      // An even root of a fraction is the root above over the root below where one of them is never below zero.
+      // Elsewhere it is not: √(x/y) has a value where x and y are both below zero, and √x/√y has none.
+      if (n % 2 || fnNeverBelow(w.below) || fnNeverBelow(w.above)) { return fnRootWhole(w.above, n).div(fnRootWhole(w.below, n)); }
+      var top = fnTerm(w.above), bottom = fnTerm(w.below);
+      if (top && bottom) {
+        var powers = {};
+        Object.keys(top[1]).forEach(function (name) { powers[name] = top[1][name]; });
+        Object.keys(bottom[1]).forEach(function (name) { powers[name] = (powers[name] || 0) - bottom[1][name]; });
+        return fnRootTogether(top[0], bottom[0], powers, n);
+      }
+      return fnKernel("root", w, n);
+    }
     var one = fnTerm(w), out;
     if (!termsOf(w).length) { return polyOf(0); }
     if (one) {
+      // Under an even root, letters whose signs are not known and that stand to odd powers go together, as does a
+      // number below zero in front: what has to be at least zero is their product. √(xy) has a value at x = y = −1.
+      var signed = Object.keys(one[1]).filter(function (name) { return one[1][name] % 2 !== 0 && !fnNeverNegative(name); });
+      if (n % 2 === 0 && (signed.length > 1 || signOfReal(one[0]) < 0)) { return fnRootTogether(one[0], F(1), one[1], n); }
       out = polyOf(rootOf(one[0], n));
       Object.keys(one[1]).forEach(function (name) { out = out.mul(fnLetterRoot(name, F(one[1][name], n), n)); });
       return out;
@@ -9130,6 +9146,48 @@
       return out.mul(fnKernel("root", base, n / shared).pow(parts.factors[0][1] / shared));
     }
     return out.mul(fnKernel("root", rest, n));
+  }
+  // An even root of c times letters to powers (below zero for a letter under the bar), kept as one root: what comes
+  // out is a whole power of each letter, the size of it where its sign is not known, and the rest stays under the
+  // one root. √(x^3 y) is |x|√(xy), √(-2x) is √(-2x) and √(2E/m) is √(2E/m).
+  function fnRootTogether(top, bottom, powers, n) {
+    var out = polyOf(1), above = polyOf(1), below = polyOf(1);
+    if (!(top instanceof F) || !(bottom instanceof F)) {
+      // A number with π or a root in it stays under the root as it is: √(V/(πh)).
+      above = polyOf(top);
+      below = polyOf(bottom);
+    } else {
+    var c = top.div(bottom), size = signOfReal(c) < 0 ? c.neg() : c;
+    above = polyOf(signOfReal(c) < 0 ? -1 : 1);
+    // The part of the number that comes out whole comes out: √(8xy) is 2√(2xy).
+    var number = rootOf(size, n);
+    if (number instanceof F) { out = polyOf(number); } else {
+      var whole = F(1);
+      [size.n, size.d].forEach(function (part, at) {
+        primesOf(part).forEach(function (pair) {
+          var up = F(pair[0]).pow(Number(pair[1] / BigInt(n)));
+          whole = at ? whole.div(up) : whole.mul(up);
+        });
+      });
+      out = polyOf(whole);
+      var left = size.div(whole.pow(n));
+      above = above.mul(polyOf(F(left.n))); below = below.mul(polyOf(F(left.d)));
+    }
+    }
+    Object.keys(powers).forEach(function (name) {
+      var p = powers[name];
+      if (!p) { return; }
+      var up = p < 0 ? -Math.floor(-p / n) : Math.floor(p / n), rest = p - up * n, letter = lettered(name);
+      if (up) { out = out.mul(fnW(up % 2 && !fnNeverNegative(name) ? fnAbsWhole(letter) : letter).pow(up)); }
+      if (rest > 0) { above = above.mul(letter.pow(rest)); } else if (rest < 0) { below = below.mul(letter.pow(-rest)); }
+    });
+    var inside = below.letters().length || !below.constant().eq(1) ? fnW(above.div(below)) : above;
+    if (!Object.keys(fnLetters(inside, {})).length) {
+      var value = fnW(inside).constant();
+      if (signOfReal(value) < 0) { throw new Error("The square root of " + value + " is not a real number."); }
+      return out.mul(polyOf(rootOf(value, n)));
+    }
+    return out.mul(fnKernel("root", inside, n));
   }
   // A letter to a fraction: x^{7/2} is x^3 times the kernel √x. Out of an even root (n) a letter to an even power is
   // of |x|: the square root of x^2 is |x| and the sixth root of x^2 the cube root of |x|. To an odd power it is above
@@ -9594,8 +9652,9 @@
       var joined = fnUnderRoot(c, Number(indexes[0]));
       if (joined) { rootsUp[indexes[0]].push([polyOf(joined.under), 1]); c = joined.front; }
     }
-    // A root above and the same root below are one root of a fraction: √(2E) over √m is √(2E/m). An even root joins
-    // them only where each side is one root, as the printing of a product below keeps it.
+    // A root above and the same root below are one root of a fraction: √(2E) over √m is √(2E/m) where m is above
+    // zero. An even root joins them only where each side is one root, as the printing of a product below keeps it, and
+    // one side is never below zero: √x over √(x + 1) is not √(x/(x + 1)), which has a value at x = −2.
     function oneRoot(pairs) {
       var sums = pairs.filter(function (pair) { return !(pair[0] instanceof Poly) || !fnTerm(pair[0]); });
       return !sums.length || sums.length === 1 && sums[0][0] instanceof Poly && pairs.every(function (pair) { return pair === sums[0] || !pair[0].letters().length; });
@@ -9603,6 +9662,8 @@
     Object.keys(rootsDown).forEach(function (n) {
       if (!rootsUp[n]) { return; }
       if (Number(n) % 2 === 0 && !(oneRoot(rootsUp[n]) && oneRoot(rootsDown[n]))) { return; }
+      var signed = function (pairs) { return pairs.some(function (pair) { return !fnNeverBelow(pair[0]); }); };
+      if (Number(n) % 2 === 0 && signed(rootsUp[n]) && signed(rootsDown[n])) { return; }
       var under = rootsDown[n].reduce(function (product, pair) { return fnMul(product, fnInt(pair[0], pair[1])); }, polyOf(1));
       rootsUp[n].push([fnDiv(polyOf(1), under), 1]);
       delete rootsDown[n];
@@ -9687,7 +9748,19 @@
           var terms = roots[n].filter(function (pair) { return fnTerm(pair[0]); }), sums = roots[n].filter(function (pair) { return !fnTerm(pair[0]); });
           var number = terms.every(function (pair) { return !(pair[0] instanceof Poly) || !pair[0].letters().length; });
           groups = sums.map(function (pair) { return [pair]; }).sort(function (a, b) { var p = fnTex(a[0][0]), q = fnTex(b[0][0]); return p < q ? -1 : p > q ? 1 : 0; });
-          if (!groups.length) { groups = [terms]; } else if (number) { groups[0] = terms.concat(groups[0]); } else { groups.unshift(terms); }
+          // Roots of terms join only where the one root reads back as them: √2 √x is √(2x), and √x √y is not √(xy),
+          // which has a value at x = y = −1.
+          var lettered = terms.filter(function (pair) { return pair[0] instanceof Poly && pair[0].letters().length; });
+          if (lettered.length > 1) {
+            var apart = polyOf(1), whole = polyOf(1);
+            lettered.forEach(function (pair) { apart = apart.mul(fnKernel("root", pair[0], Number(n)).pow(pair[1])); whole = whole.mul(pair[0].pow(pair[1])); });
+            if (fnKey(fnRootWhole(whole, Number(n))) !== fnKey(apart)) {
+              var numbers = terms.filter(function (pair) { return lettered.indexOf(pair) < 0; });
+              groups = lettered.map(function (pair, at) { return at ? [pair] : numbers.concat([pair]); }).concat(groups);
+              number = null;
+            }
+          }
+          if (number === null) { /* each root of letters is its own */ } else if (!groups.length) { groups = [terms]; } else if (number) { groups[0] = terms.concat(groups[0]); } else { groups.unshift(terms); }
         }
         groups.forEach(function (group) {
           var plain = polyOf(1), raised = [];

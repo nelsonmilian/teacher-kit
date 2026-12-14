@@ -157,6 +157,11 @@ impl Function {
             return q.format() == text.trim() || q.matches(text);
         }
 
+        // What the engine prints is its own key.
+        let printed = self.format();
+        if !printed.is_empty() && text.trim() == printed {
+            return true;
+        }
         let principal = match (self.op.as_str(), self.args.as_slice()) {
             ("sqrt", [v]) => Some((v, 2)),
             ("^", [v, Value::Rational(q)]) if q.numer() == &1.into() && !q.is_integer() => {
@@ -166,12 +171,9 @@ impl Function {
         };
         if let Some((value, n)) = principal {
             if crate::expression::principal_root(value, n, text) {
-                return true;
+                return crate::expression::finished_function(&Value::Function(self.clone()), text, 0);
             }
         }
-        let printed = self.format();
-        text.len() <= 4096
-            && ((!printed.is_empty() && text.trim() == printed)
-                || crate::expression::matches_function(&Value::Function(self.clone()), text))
+        text.len() <= 4096 && crate::expression::matches_function(&Value::Function(self.clone()), text)
     }
 }

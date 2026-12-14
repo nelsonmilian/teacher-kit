@@ -93,11 +93,16 @@ pub(crate) fn matches(left: &Value, right: &Value, raw: &str) -> bool {
     if b.contains('=') {
         return false;
     }
-    let same = match left {
-        Value::Text(s) => label(a).as_ref() == Some(s),
-        _ => left.matches_answer(a.trim(), None, None).unwrap_or(false),
+    let both = |a: &str, b: &str| {
+        let same = match left {
+            Value::Text(s) => label(a).as_ref() == Some(s),
+            _ => left.matches_answer(a.trim(), None, None).unwrap_or(false),
+        };
+        same && right.matches_answer(b.trim(), None, None).unwrap_or(false)
     };
-    same && right.matches_answer(b.trim(), None, None).unwrap_or(false)
+    // The same equation with its sides the other way round, 6 sin θ = r for r = 6 sin θ. A name such as f(x) stays
+    // on the left.
+    both(a, b) || (!matches!(left, Value::Text(_)) && both(b, a))
 }
 /// The formula helper takes a principal root. The equation solver and
 /// polynomial root APIs keep all real solutions, including both signs.

@@ -304,13 +304,30 @@ test("a root of letters brings out what it can, and roots multiply and add", () 
   printed("return root(x.pow(4).mul(16), 3);", "2x\\sqrt[3]{2x}");
   printed("return root(x.mul(12)).add(root(x.mul(27)));", "5\\sqrt{3x}");
   printed("return P(1).div(root(x));", "\\frac{1}{\\sqrt{x}}");
-  printed("return root(x).div(root(x.add(1)));", "\\sqrt{\\frac{x}{x + 1}}");
+  // Two even roots are one root of the product or the fraction only where that reads back as them: √x √y has no value
+  // at x = y = −1, and √(xy) has one.
+  printed("return root(x).div(root(x.add(1)));", "\\frac{\\sqrt{x}}{\\sqrt{x + 1}}");
+  printed("return root(x.div(x.add(1)));", "\\sqrt{\\frac{x}{x + 1}}");
+  printed("return root(x).mul(root(y));", "\\sqrt{x}\\sqrt{y}");
+  printed("return root(x).mul(root(y));", "\\sqrt{xy}", BOTH);
+  printed("return root(x).mul(root(x.add(1).pow(2).add(1)));", "\\sqrt{x}\\sqrt{x^2 + 2x + 2}");
   assert.equal(worked("return root(x.mul(3)).mul(root(x.mul(12)));"), "6x");
   assert.equal(worked("return x.div(root(x));"), "\\sqrt{x}");
   assert.equal(worked("return root(x.add(1)).pow(2);"), "x + 1");
   assert.equal(worked("return root(x).add(1).mul(root(x).sub(1));"), "x - 1");
   // A letter stands for any real number: the root of its square is |x|, unless the pack says it is above zero.
   assert.equal(worked("return root(x.pow(2));"), "|x|");
+  // So two letters under one even root stay under it together: xy is above zero where both are below it.
+  printed("return root(x.pow(3).mul(y));", "|x|\\sqrt{xy}");
+  printed("return root(x.pow(3).mul(y));", "x\\sqrt{xy}", BOTH);
+  printed("return root(x.mul(-2));", "\\sqrt{-2x}");
+  printed("return root(x.pow(2).mul(y).mul(-8));", "2|x|\\sqrt{-2y}");
+  printed("return root(x.mul(y)).div(y);", "\\frac{\\sqrt{xy}}{y}");
+  assert.equal(worked("return root(x.mul(y)).at({x: -1, y: -4});"), "2");
+  assert.equal(worked("return root(x.pow(3).mul(y)).at({x: -1, y: -4});"), "2");
+  assert.equal(worked("return root(x.div(y)).at({x: -1, y: -4});"), "1/2");
+  assert.equal(worked("return root(x.mul(y)).div(y).at({x: -1, y: -4});"), "-1/2");
+  refused("return root(x).mul(root(y)).at({x: -1, y: -4});", /no value/);
   assert.equal(K.withLetters(X, () => worked("return root(x.pow(2));")), "x");
 });
 test("a root of letters is stated in simplest form or as a fraction power, and not with a factor left under it", () => {
@@ -325,7 +342,12 @@ test("a formula is solved for a letter that is squared, cubed or under a root", 
   printed('return Equation(P("E"), P("m").mul(P("v").pow(2)).div(2)).solvedFor("v");', "v = \\sqrt{\\frac{2E}{m}}");
   assert.equal(worked('return Equation(root(x.add(3)), 5).solvedFor("x");'), "x = 22");
   states('return Equation(P("A"), r.pow(2).mul(PI)).solvedFor("r");', ["r = \\sqrt{\\frac{A}{\\pi}}", "r = \\frac{\\sqrt{A}}{\\sqrt{\\pi}}", "r = \\frac{\\sqrt{A\\pi}}{\\pi}"], ["r = \\frac{A}{\\pi}", "r = \\sqrt{A\\pi}", "r = \\sqrt{\\frac{\\pi}{A}}", "r = \\frac{\\sqrt{A}}{\\pi}"]);
-  states('return Equation(P("E"), P("m").mul(P("v").pow(2)).div(2)).solvedFor("v");', ["v = \\sqrt{\\frac{2E}{m}}", "v = \\frac{\\sqrt{2E}}{\\sqrt{m}}", "v = \\frac{\\sqrt{2Em}}{m}"], ["v = \\frac{2E}{m}", "v = \\sqrt{\\frac{4E}{2m}}", "v = \\sqrt{\\frac{E}{m}}", "v = \\sqrt{2Em}"]);
+  // √(2E/m) has a value where E and m are both below zero: √(2E) over √m has none there, and √(2Em) over m is below
+  // zero there. They are the answer where the pack says E and m are above zero.
+  const energy = 'return Equation(P("E"), P("m").mul(P("v").pow(2)).div(2)).solvedFor("v");';
+  states(energy, ["v = \\sqrt{\\frac{2E}{m}}"], ["v = \\frac{2E}{m}", "v = \\sqrt{\\frac{4E}{2m}}", "v = \\sqrt{\\frac{E}{m}}", "v = \\sqrt{2Em}", "v = \\frac{\\sqrt{2E}}{\\sqrt{m}}", "v = \\frac{\\sqrt{2Em}}{m}"]);
+  states(energy, ["v = \\sqrt{\\frac{2E}{m}}", "v = \\frac{\\sqrt{2E}}{\\sqrt{m}}", "v = \\frac{\\sqrt{2Em}}{m}"], ["v = \\sqrt{\\frac{4E}{2m}}", "v = \\sqrt{2Em}"], { E: "positive", m: "positive" });
+  printed(energy, "v = \\sqrt{\\frac{2E}{m}}", { E: "positive", m: "positive" });
 });
 test("solving for a letter to an even power gives the root above zero, and a letter in two powers is refused by name", () => {
   assert.equal(worked('return Equation(x.pow(2), 4).solvedFor("x");'), "x = 2");
@@ -499,8 +521,10 @@ test("a sum left as it is written matches in any counting letter, and its value 
 test("a formula solved for a letter keeps π under the root with what divides it, and a shared number or π is not left in", () => {
   const radius = 'return Equation(P("V"), r.pow(2).mul(P("h")).mul(PI)).solvedFor("r");';
   printed(radius, "r = \\sqrt{\\frac{V}{\\pi h}}");
+  states(radius, ["r = \\sqrt{\\frac{V}{h\\pi}}"],
+    ["r = \\frac{V}{\\pi h}", "r = \\sqrt{\\frac{V}{h}}", "r = \\sqrt{\\frac{2V}{2\\pi h}}", "r = \\sqrt{\\frac{\\pi V}{\\pi^2 h}}", "r = \\frac{\\sqrt{V}}{\\sqrt{\\pi h}}", "r = \\frac{\\sqrt{\\pi hV}}{\\pi h}"]);
   states(radius, ["r = \\frac{\\sqrt{V}}{\\sqrt{\\pi h}}", "r = \\sqrt{\\frac{V}{h\\pi}}", "r = \\frac{\\sqrt{\\pi hV}}{\\pi h}"],
-    ["r = \\frac{V}{\\pi h}", "r = \\sqrt{\\frac{V}{h}}", "r = \\sqrt{\\frac{2V}{2\\pi h}}", "r = \\sqrt{\\frac{\\pi V}{\\pi^2 h}}"]);
+    ["r = \\sqrt{\\frac{2V}{2\\pi h}}", "r = \\sqrt{\\frac{\\pi V}{\\pi^2 h}}"], { V: "positive", h: "positive" });
   const sphere = 'return Equation(P("S"), r.pow(2).mul(PI).mul(4)).solvedFor("r");';
   printed(sphere, "r = \\frac{1}{2}\\sqrt{\\frac{S}{\\pi}}");
   states(sphere, ["r = \\frac{\\sqrt{S}}{2\\sqrt{\\pi}}"], ["r = \\sqrt{\\frac{S}{4\\pi}}"]);

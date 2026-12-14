@@ -2724,9 +2724,12 @@ fn logarithms_preserve_domains_under_positive_scaling() {
     key_variants(r#"ln(P("x")*E)"#, &["ln(x)+1","ln(x*e)"], &["ln(x)","ln(x)+1+1/(x-1)-1/(x-1)"]);
     key_variants(r#"ln(P("-6x"))"#,&["ln(-x)+ln(6)"], &["ln(x)+ln(6)","ln(6x)"]);
     key_variants(r#"(P("x")*ln(P("x"))-P("x")).derivative()"#, &["ln(x)"], &["ln(-x)", "ln(x)+1/(x-1)-1/(x-1)"]);
-    key_variants(r#"ln(P("x^2"))"#, &["ln(x*x)"], &["2*ln(x)", "ln(x)"]);
-    key_variants(r#"ln(P("x"))"#, &["ln(x)+x/x-1"], &["ln(x/x)", "ln(x+1)"]);
-    key_variants(r#"ln(P("x")/P("x"))"#,&["ln(x/x)"], &["0", "ln(1)"]);
+    // ln(x^2) is 2 ln|x|. x·x under the log is left to multiply, whatever its domain.
+    key_variants(r#"ln(P("x^2"))"#, &["ln(x^2)", r"2\ln|x|"], &["2*ln(x)", "ln(x)", "ln(x*x)"]);
+    // The hole at 0 that x/x makes, ln x has already: the domain is the same, and x/x is still left to cancel.
+    key_variants(r#"ln(P("x"))"#, &["ln(x)"], &["ln(x/x)", "ln(x+1)", "ln(x)+x/x-1"]);
+    // ln(x/x) is 0 away from 0, and no finished writing has that domain.
+    key_variants(r#"ln(P("x")/P("x"))"#, &[], &["0", "ln(1)", "ln(x/x)"]);
 }
 
 #[test]

@@ -203,6 +203,7 @@ form = "backwards"
 trap = 'return Equation(P("r"), P("V").div(PI.mul(P("h"))));'   # leaves out the root
 answer = 'r = \sqrt{\frac{V}{\pi h}}'
 show_as = "math"
+letters = { V = "positive", h = "positive" }   # a volume and a height: other writings of the root hold for these
 check = 'var r = P("r"), h = P("h"); return Equation(P("V"), r.pow(given.p).mul(h).mul(PI)).solvedFor("r");'
 [problem.given]
 p = 2

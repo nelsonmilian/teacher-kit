@@ -55,8 +55,9 @@ pow(2, n.add(3))"#,
     check_answers(
         r#"let n = P("n")
 pow(2, n).mul(pow(2, 3))"#,
-        &[r"2^{n + 3}", r"8 \cdot 2^{n}", r"2^{3} \cdot 2^{n}"],
-        &[r"2^{n + 2}", r"2^{3n}", r"16^{n}", r"2^{n + 3} + 0/n"],
+        &[r"2^{n + 3}", r"8 \cdot 2^{n}"],
+        // 2^3 is left to work out.
+        &[r"2^{n + 2}", r"2^{3n}", r"16^{n}", r"2^{n + 3} + 0/n", r"2^{3} \cdot 2^{n}"],
     );
 
     // examples.txt 326: pow(2, n + 1) / pow(2, n) == 2 (exp never vanishes on real domain)
@@ -68,8 +69,9 @@ pow(2, n.add(1)).div(pow(2, n))"#,
     check_answers(
         r#"let n = P("n")
 pow(2, n.add(1)).div(pow(2, n))"#,
-        &["2", r"\frac{4}{2}", r"2^{n + 1} / 2^{n}"],
-        &["1", "4", "2 + 0/n", r"2^{n}"],
+        &["2"],
+        // The same value, with something left to do.
+        &["1", "4", "2 + 0/n", r"2^{n}", r"\frac{4}{2}", r"2^{n + 1} / 2^{n}"],
     );
 
     // examples.txt 327: pow(4, n) / pow(2, n) == 2^n
@@ -282,8 +284,8 @@ pow(2, n.sub(1)).mul(5)"#,
     check_answers(
         r#"let n = P("n")
 pow(2, n)"#,
-        &[r"2^{n}", r"2^{n + 1} / 2"],
-        &[r"2^{n + 1/60}", r"2^{n} + 2^{n}/10^{50}", r"3^{n}"],
+        &[r"2^{n}"],
+        &[r"2^{n + 1/60}", r"2^{n} + 2^{n}/10^{50}", r"3^{n}", r"2^{n + 1} / 2"],
     );
     check_ne(
         r#"let n = P("n")

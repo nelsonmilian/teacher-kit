@@ -204,7 +204,7 @@ impl Terms {
         }
         Ok((q, r))
     }
-    fn cancel(&self, den: &Self) -> Result<(Self, Self)> {
+    pub(crate) fn cancel(&self, den: &Self) -> Result<(Self, Self)> {
         if den.degree() == 0 || self.0.is_empty() {
             return Ok((self.divided(&den.leading())?, Self::number(n(1))));
         }
