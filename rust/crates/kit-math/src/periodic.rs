@@ -166,7 +166,15 @@ impl Periodic {
             ("add", [v]) => (Q::one(), coefficient(v, pi)?),
             ("sub", [v]) => (Q::one(), -coefficient(v, pi)?),
             ("mul", [Value::Rational(v)]) => (v.clone(), Q::zero()),
+            ("mul", [Value::Pi(v)]) if !pi && !degrees && v.rational.is_zero() => {
+                pi = true;
+                (v.pi_coeff.clone(), Q::zero())
+            }
             ("div", [Value::Rational(v)]) => (Q::one().checked_div(v)?, Q::zero()),
+            ("div", [Value::Pi(v)]) if pi && !degrees && v.rational.is_zero() => {
+                pi = false;
+                (Q::one().checked_div(&v.pi_coeff)?, Q::zero())
+            }
             ("inDegrees", []) if degrees => return Ok(self.clone()),
             ("inDegrees", []) if pi => {
                 pi = false;

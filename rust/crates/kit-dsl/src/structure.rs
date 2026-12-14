@@ -181,6 +181,111 @@ pub fn apply(v: &Structured, name: &str, args: &[Value]) -> Result<Value> {
             series: series.transform(name.trim_start_matches('.'), args)?,
         }
         .value()),
+        Structured::ExactVector { parts } => exact_vector_method(parts, name, args),
+        _ => Err(bad("Invalid method for this answer.")),
+    }
+}
+
+fn exact_vector_parts(v: &Value) -> Result<Vec<kit_math::Exact>> {
+    match v {
+        Value::Structured(s) => match s.as_ref() {
+            Structured::ExactVector { parts } => parts.iter().map(|x| Ok(kit_math::Exact::from_value(x)?)).collect(),
+            _ => Err(bad("Use a vector of the same dimension.")),
+        },
+        Value::Vector(u) => Ok(vec![
+            kit_math::Exact::rational(u.dx.clone()),
+            kit_math::Exact::rational(u.dy.clone()),
+        ]),
+        Value::Coordinates(c) if c.vector => Ok(c
+            .parts
+            .iter()
+            .cloned()
+            .map(kit_math::Exact::rational)
+            .collect()),
+        _ => Err(bad("Use a vector of the same dimension.")),
+    }
+}
+
+fn exact_vector_value(parts: Vec<kit_math::Exact>) -> Value {
+    let vals: Vec<Value> = parts.into_iter().map(kit_math::Exact::into_value).collect();
+    if vals.iter().all(|v| matches!(v, Value::Rational(_))) {
+        let qs: Vec<kit_math::Rational> = vals
+            .into_iter()
+            .map(|v| match v {
+                Value::Rational(q) => q,
+                _ => unreachable!(),
+            })
+            .collect();
+        if qs.len() == 2 {
+            return Value::Vector(kit_math::Vector2::new(qs[0].clone(), qs[1].clone()));
+        }
+        return Value::Coordinates(kit_math::Coordinates {
+            parts: qs,
+            vector: true,
+        });
+    }
+    Structured::ExactVector { parts: vals }.value()
+}
+
+fn exact_vector_method(parts: &[Value], name: &str, args: &[Value]) -> Result<Value> {
+    use kit_math::Exact;
+    let mine: Vec<Exact> = parts
+        .iter()
+        .map(|x| Ok(Exact::from_value(x)?))
+        .collect::<Result<_>>()?;
+    match (name, args) {
+        (".add" | ".sub", [other]) => {
+            let theirs = exact_vector_parts(other)?;
+            if mine.len() != theirs.len() {
+                return Err(bad("Use vectors of the same dimension."));
+            }
+            let out = mine
+                .iter()
+                .zip(&theirs)
+                .map(|(a, b)| Ok(if name == ".add" { a.add(b)? } else { a.add(&b.neg())? }))
+                .collect::<Result<Vec<_>>>()?;
+            Ok(exact_vector_value(out))
+        }
+        (".times", [scalar]) => {
+            let k = Exact::from_value(scalar)?;
+            let out = mine
+                .iter()
+                .map(|a| Ok(a.mul(&k)?))
+                .collect::<Result<Vec<_>>>()?;
+            Ok(exact_vector_value(out))
+        }
+        (".dot", [other]) => {
+            let theirs = exact_vector_parts(other)?;
+            if mine.len() != theirs.len() {
+                return Err(bad("Use vectors of the same dimension."));
+            }
+            let mut total = Exact::rational(kit_math::Rational::zero());
+            for (a, b) in mine.iter().zip(&theirs) {
+                total = total.add(&a.mul(b)?)?;
+            }
+            Ok(total.into_value())
+        }
+        (".cross", [other]) => {
+            let theirs = exact_vector_parts(other)?;
+            if mine.len() != theirs.len() || !(2..=3).contains(&mine.len()) {
+                return Err(bad("cross takes two vectors in two or three dimensions."));
+            }
+            let det = |i: usize, j: usize| -> Result<Exact> {
+                Ok(mine[i].mul(&theirs[j])?.add(&mine[j].mul(&theirs[i])?.neg())?)
+            };
+            if mine.len() == 2 {
+                Ok(det(0, 1)?.into_value())
+            } else {
+                Ok(exact_vector_value(vec![det(1, 2)?, det(2, 0)?, det(0, 1)?]))
+            }
+        }
+        (".length", []) => {
+            let mut total = Exact::rational(kit_math::Rational::zero());
+            for a in &mine {
+                total = total.add(&a.mul(a)?)?;
+            }
+            Ok(total.root(2)?.into_value())
+        }
         _ => Err(bad("Invalid method for this answer.")),
     }
 }

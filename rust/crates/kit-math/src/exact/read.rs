@@ -103,7 +103,10 @@ impl<'a> Reader<'a> {
         if s.starts_with(['{', '(']) {
             return self.group(depth);
         }
-        if self.take(r"\pi") || self.take("π") {
+        let is_ascii_pi = self.text.trim_start().strip_prefix("pi").is_some_and(|rest| {
+            !rest.as_bytes().first().is_some_and(u8::is_ascii_alphabetic)
+        });
+        if self.take(r"\pi") || self.take("π") || (is_ascii_pi && self.take("pi")) {
             return Some(Exact::atom(Atom::Pi));
         }
         self.decimal().or_else(|| self.number().map(|v| Exact::rational(integer(v))))
@@ -228,7 +231,10 @@ impl<'a> Reader<'a> {
         if self.take("∜") {
             return self.radical(depth, 4);
         }
-        if self.take(r"\pi") || self.take("π") {
+        let is_ascii_pi = self.text.trim_start().strip_prefix("pi").is_some_and(|rest| {
+            !rest.as_bytes().first().is_some_and(u8::is_ascii_alphabetic)
+        });
+        if self.take(r"\pi") || self.take("π") || (is_ascii_pi && self.take("pi")) {
             let n = self.exponent()?;
             if n < 1 {
                 return None;
@@ -270,6 +276,36 @@ impl<'a> Reader<'a> {
             }
             let _ = self.take("·") || self.take(r"\cdot");
             if self.text.trim_start().starts_with(|c: char| c.is_ascii_digit()) {
+                return None;
+            }
+            // Allow a rational factor times a simplified parenthesized sum,
+            // e.g. 4(\ln 2 + 1) or 6(\sqrt{2} - 1), while still rejecting
+            // unsimplified powers, products of sums, or unreduced integer gcds.
+            let x_is_rat = x.num.len() == 1
+                && x.num[0].0.powers.is_empty()
+                && !x.num[0].0.imag
+                && x.den.len() == 1
+                && x.den[0].0.powers.is_empty()
+                && !x.den[0].0.imag
+                && !x.is_zero()
+                && (!is_unit(&x.num) || !is_unit(&x.den));
+            if x_is_rat && self.text.trim_start().starts_with('(') {
+                let y = self.group(depth)?;
+                if !self.text.trim_start().starts_with('^')
+                    && is_unit(&y.den)
+                    && y.num.len() >= 2
+                {
+                    let all_int = y.num.iter().all(|(_, c)| c.is_integer());
+                    let common = if all_int {
+                        y.num.iter().fold(num_bigint::BigInt::from(0), |g, (_, c)| g.gcd(&c.numer().abs()))
+                    } else {
+                        num_bigint::BigInt::from(1)
+                    };
+                    if common == num_bigint::BigInt::from(1) {
+                        x = x.mul(&y).ok()?;
+                        continue;
+                    }
+                }
                 return None;
             }
             // A log with a stated base is represented by a quotient,

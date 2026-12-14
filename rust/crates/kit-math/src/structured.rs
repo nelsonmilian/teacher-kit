@@ -42,6 +42,9 @@ pub enum Structured {
         x: Value,
         y: Value,
     },
+    ExactVector {
+        parts: Vec<Value>,
+    },
     Periodic {
         series: Periodic,
     },
@@ -210,6 +213,7 @@ impl Structured {
                 .unwrap_or(0)
                 .max(notation.text.len() as u64),
             Self::ExactPoint { x, y } => x.size_bits().max(y.size_bits()),
+            Self::ExactVector { parts } => parts.iter().map(Value::size_bits).max().unwrap_or(0),
             Self::Periodic { series } => {
                 series
                     .starts
@@ -269,6 +273,13 @@ impl Structured {
                 }
             }
             Self::ExactPoint { x, y } => format!("({}, {})", show(x), show(y)),
+            Self::ExactVector { parts } => {
+                if tex {
+                    format!("\\langle {} \\rangle", joined(parts))
+                } else {
+                    format!("⟨{}⟩", joined(parts))
+                }
+            }
             Self::Periodic { series } => series.format(tex),
             Self::Primitive {
                 whole, constant, ..
@@ -345,15 +356,47 @@ impl Structured {
                 by,
             } => crate::presentation::matches_divided(quotient, remainder, by, s).unwrap_or(false),
             Self::Expression { notation } => notation.matches(s),
-            Self::ExactPoint { x, y } => s
-                .trim()
-                .strip_prefix('(')
-                .and_then(|v| v.strip_suffix(')'))
-                .and_then(|v| v.split_once(','))
-                .is_some_and(|(a, b)| {
-                    x.matches_answer(a.trim(), None, None).unwrap_or(false)
-                        && y.matches_answer(b.trim(), None, None).unwrap_or(false)
-                }),
+            Self::ExactPoint { x, y } => {
+                let t = s
+                    .trim()
+                    .replace(r"\left(", "(")
+                    .replace(r"\right)", ")");
+                t.trim()
+                    .strip_prefix('(')
+                    .and_then(|v| v.strip_suffix(')'))
+                    .and_then(|v| {
+                        let items = crate::value::split_items(v, false);
+                        (items.len() == 2).then_some(items)
+                    })
+                    .is_some_and(|items| {
+                        x.matches_answer(items[0].trim(), None, None).unwrap_or(false)
+                            && y.matches_answer(items[1].trim(), None, None).unwrap_or(false)
+                    })
+            }
+            Self::ExactVector { parts } => {
+                let t = s
+                    .trim()
+                    .replace(r"\left\langle", "⟨")
+                    .replace(r"\right\rangle", "⟩")
+                    .replace(r"\langle", "⟨")
+                    .replace(r"\rangle", "⟩")
+                    .replace(r"\left(", "(")
+                    .replace(r"\right)", ")");
+                let inner = t
+                    .trim()
+                    .strip_prefix('⟨')
+                    .and_then(|v| v.strip_suffix('⟩'))
+                    .or_else(|| t.trim().strip_prefix('<').and_then(|v| v.strip_suffix('>')))
+                    .or_else(|| t.trim().strip_prefix('(').and_then(|v| v.strip_suffix(')')));
+                inner.is_some_and(|body| {
+                    let items = crate::value::split_items(body, false);
+                    items.len() == parts.len()
+                        && parts
+                            .iter()
+                            .zip(items)
+                            .all(|(p, it)| p.matches_answer(it.trim(), None, None).unwrap_or(false))
+                })
+            }
             Self::Periodic { series } => series.matches(s),
             Self::Primitive {
                 whole, variable, ..

@@ -300,6 +300,14 @@ impl Evaluator {
                         "y" => Ok(EnvVal::Val(Value::Rational(pt.y))),
                         _ => Err(DslError::Runtime(format!("Point has no field '.{name}'"))),
                     },
+                    EnvVal::Val(Value::Structured(s)) => match (s.as_ref(), name.as_str()) {
+                        (kit_math::Structured::ExactPoint { x, .. }, "x") => Ok(EnvVal::Val(x.clone())),
+                        (kit_math::Structured::ExactPoint { y, .. }, "y") => Ok(EnvVal::Val(y.clone())),
+                        (kit_math::Structured::ExactVector { parts }, "x" | "dx") => parts.first().cloned().map(EnvVal::Val).ok_or_else(|| DslError::Runtime(format!("Vector has no field '.{name}'"))),
+                        (kit_math::Structured::ExactVector { parts }, "y" | "dy") => parts.get(1).cloned().map(EnvVal::Val).ok_or_else(|| DslError::Runtime(format!("Vector has no field '.{name}'"))),
+                        (kit_math::Structured::ExactVector { parts }, "z" | "dz") => parts.get(2).cloned().map(EnvVal::Val).ok_or_else(|| DslError::Runtime(format!("Vector has no field '.{name}'"))),
+                        _ => Err(DslError::Runtime(format!("cannot read field '.{name}' on this value"))),
+                    },
                     EnvVal::Val(Value::Vector(v)) => match name.as_str() {
                         "dx" | "x" => Ok(EnvVal::Val(Value::Rational(v.dx))),
                         "dy" | "y" => Ok(EnvVal::Val(Value::Rational(v.dy))),
@@ -491,6 +499,8 @@ impl Evaluator {
             ".or"|".and"|".except"|".of"|".has" if matches!(vals[0],Value::Region(_)|Value::Interval(_))=>crate::structure::region(name,&vals)?,
             "Point" if vals.len()==2 && vals.iter().all(Value::is_real_number) && vals.iter().any(crate::coefficients::exact)=>
                 kit_math::Structured::ExactPoint{x:vals[0].clone(),y:vals[1].clone()}.value(),
+            "Vector" if (2..=4).contains(&vals.len()) && vals.iter().all(Value::is_real_number) && vals.iter().any(crate::coefficients::exact)=>
+                kit_math::Structured::ExactVector{parts:vals}.value(),
             "Line" if vals.iter().any(|v|crate::coefficients::exact(v) || matches!(v,Value::Structured(_)))=>
                 crate::coefficients::line(&vals[0],&vals[1])?,
             ".at" if matches!(&vals[0],Value::Function(f) if f.quotient().is_none()) &&

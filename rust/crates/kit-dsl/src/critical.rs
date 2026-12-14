@@ -1936,48 +1936,245 @@ fn domain_continuous_on(
     }
 }
 
-/// Exact global maximum or minimum of a continuous elementary function on `[a, b]`.
+/// Extract an exact affine expression `a * var + b` where `a` and `b` are exact constants.
+fn extract_affine_exact(expr: &Value, var: char, depth: usize) -> Option<(Exact, Exact)> {
+    if depth > 24 {
+        return None;
+    }
+    if !has_var(expr, var).ok()? {
+        return Some((Exact::rational(Q::zero()), eval_const(expr).ok()?));
+    }
+    match expr {
+        Value::Poly(p) if p.var == var && p.degree().unwrap_or(0) <= 1 => {
+            let b = p.coeffs.first().cloned().unwrap_or_else(Q::zero);
+            let a = p.coeffs.get(1).cloned().unwrap_or_else(Q::zero);
+            Some((Exact::rational(a), Exact::rational(b)))
+        }
+        Value::Multi(s) => {
+            let p = s.univariate(var).ok()?;
+            extract_affine_exact(&Value::Poly(p), var, depth + 1)
+        }
+        Value::Algebraic(alg) if alg.bottom.count() == 1 && alg.bottom.variables().is_empty() => {
+            let d = alg.bottom.leading();
+            if d.is_zero() || alg.top.degree_in(var) > 1 || alg.top.variables().iter().any(|&v| v != var) {
+                return None;
+            }
+            let a_t = alg.top.coefficient_in(var, 1);
+            let b_t = alg.top.coefficient_in(var, 0);
+            let a = if a_t.count() == 0 { Exact::rational(Q::zero()) } else { a_t.leading() };
+            let b = if b_t.count() == 0 { Exact::rational(Q::zero()) } else { b_t.leading() };
+            Some((a.div(&d).ok()?, b.div(&d).ok()?))
+        }
+        Value::Function(f) => match (f.op.as_str(), f.args.as_slice()) {
+            ("neg", [u]) => {
+                let (a, b) = extract_affine_exact(u, var, depth + 1)?;
+                Some((a.neg(), b.neg()))
+            }
+            ("+" | "-", [u, v]) => {
+                let (a1, b1) = extract_affine_exact(u, var, depth + 1)?;
+                let (a2, b2) = extract_affine_exact(v, var, depth + 1)?;
+                if f.op == "+" {
+                    Some((a1.add(&a2).ok()?, b1.add(&b2).ok()?))
+                } else {
+                    Some((a1.add(&a2.neg()).ok()?, b1.add(&b2.neg()).ok()?))
+                }
+            }
+            ("*", [u, v]) => {
+                let (a1, b1) = extract_affine_exact(u, var, depth + 1)?;
+                let (a2, b2) = extract_affine_exact(v, var, depth + 1)?;
+                if a1.is_zero() {
+                    Some((b1.mul(&a2).ok()?, b1.mul(&b2).ok()?))
+                } else if a2.is_zero() {
+                    Some((a1.mul(&b2).ok()?, b1.mul(&b2).ok()?))
+                } else {
+                    None
+                }
+            }
+            ("/", [u, v]) => {
+                let (a1, b1) = extract_affine_exact(u, var, depth + 1)?;
+                let (a2, b2) = extract_affine_exact(v, var, depth + 1)?;
+                if !a2.is_zero() || b2.is_zero() {
+                    return None;
+                }
+                Some((a1.div(&b2).ok()?, b1.div(&b2).ok()?))
+            }
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
+/// Extract `c * trig(a*var + b) + d` (`trig` in `"sin" | "cos"`) for bounded critical-point solving.
+fn extract_single_trig(expr: &Value, var: char, depth: usize) -> Option<(String, Exact, Exact, Exact, Exact)> {
+    if depth > 24 {
+        return None;
+    }
+    let Value::Function(f) = expr else {
+        return None;
+    };
+    match (f.op.as_str(), f.args.as_slice()) {
+        ("sin" | "cos", [arg]) => {
+            let (a, b) = extract_affine_exact(arg, var, depth + 1)?;
+            if a.is_zero() {
+                return None;
+            }
+            Some((f.op.clone(), a, b, Exact::rational(Q::one()), Exact::rational(Q::zero())))
+        }
+        ("neg", [u]) => {
+            let (kind, a, b, c, d) = extract_single_trig(u, var, depth + 1)?;
+            Some((kind, a, b, c.neg(), d.neg()))
+        }
+        ("+" | "-", [u, v]) => {
+            let u_has = has_var(u, var).ok()?;
+            let v_has = has_var(v, var).ok()?;
+            if u_has && !v_has {
+                let (kind, a, b, c, d) = extract_single_trig(u, var, depth + 1)?;
+                let k = eval_const(v).ok()?;
+                let nd = if f.op == "+" { d.add(&k).ok()? } else { d.add(&k.neg()).ok()? };
+                Some((kind, a, b, c, nd))
+            } else if !u_has && v_has {
+                let k = eval_const(u).ok()?;
+                let (kind, a, b, c, d) = extract_single_trig(v, var, depth + 1)?;
+                if f.op == "+" {
+                    Some((kind, a, b, c, d.add(&k).ok()?))
+                } else {
+                    Some((kind, a, b, c.neg(), k.add(&d.neg()).ok()?))
+                }
+            } else {
+                None
+            }
+        }
+        ("*", [u, v]) => {
+            let u_has = has_var(u, var).ok()?;
+            let v_has = has_var(v, var).ok()?;
+            if u_has && !v_has {
+                let (kind, a, b, c, d) = extract_single_trig(u, var, depth + 1)?;
+                let k = eval_const(v).ok()?;
+                if k.is_zero() { return None; }
+                Some((kind, a, b, c.mul(&k).ok()?, d.mul(&k).ok()?))
+            } else if !u_has && v_has {
+                let k = eval_const(u).ok()?;
+                if k.is_zero() { return None; }
+                let (kind, a, b, c, d) = extract_single_trig(v, var, depth + 1)?;
+                Some((kind, a, b, c.mul(&k).ok()?, d.mul(&k).ok()?))
+            } else {
+                None
+            }
+        }
+        ("/", [u, v]) => {
+            if has_var(v, var).ok()? {
+                return None;
+            }
+            let k = eval_const(v).ok()?;
+            if k.is_zero() {
+                return None;
+            }
+            let (kind, a, b, c, d) = extract_single_trig(u, var, depth + 1)?;
+            Some((kind, a, b, c.div(&k).ok()?, d.div(&k).ok()?))
+        }
+        _ => None,
+    }
+}
+
+fn bounded_trig_roots(df: &Value, var: char, lo: &Value, hi: &Value) -> Result<Vec<Value>> {
+    let Some((kind, a, b, c, d)) = extract_single_trig(df, var, 0) else {
+        return Err(unsupported());
+    };
+    if c.is_zero() {
+        return Err(unsupported());
+    }
+    let rhs = d.neg().div(&c)?.into_value();
+    let inv_name = if kind == "sin" { "asin" } else { "acos" };
+    let mut series = kit_math::Periodic::inverse(inv_name, &rhs)?;
+    if !b.is_zero() {
+        series = series.transform("sub", &[b.into_value()])?;
+    }
+    series = series.transform("div", &[a.into_value()])?;
+    let Value::List(candidates) = series.within(&[lo.clone(), hi.clone(), Value::Text("()".into())])? else {
+        return Err(unsupported());
+    };
+    let zero = Value::Rational(Q::zero());
+    let mut verified = Vec::new();
+    for r in candidates {
+        if approx::compare(&at(df, &r)?, &zero)?.is_eq() {
+            verified.push(r);
+        }
+    }
+    Ok(verified)
+}
+
+/// Exact global maximum or minimum of a continuous elementary function on `[lo, hi]`.
 /// Checks endpoints, intermediate holes/poles/domain boundaries, interior critical points,
 /// and uniqueness of the extremal location.
-pub fn extremum(name: &str, f: &Value, a: &Q, b: &Q) -> Result<Value> {
-    if a >= b || a.bits().max(b.bits()) > 512 {
-        return Err(bad("Use an increasing rational interval."));
+pub fn extremum(name: &str, f: &Value, lo: &Value, hi: &Value) -> Result<Value> {
+    if !lo.is_real_number() || !hi.is_real_number() || !approx::compare(lo, hi)?.is_lt() {
+        return Err(bad("Use an increasing real interval."));
     }
+    let a = match lo {
+        Value::Rational(q) => {
+            if q.bits() > 512 {
+                return Err(bad("Use an increasing rational interval."));
+            }
+            q.clone()
+        }
+        _ => approx::bounds(lo, 32).ok_or_else(|| bad("Could not bound interval endpoint."))?.0,
+    };
+    let b = match hi {
+        Value::Rational(q) => {
+            if q.bits() > 512 {
+                return Err(bad("Use an increasing rational interval."));
+            }
+            q.clone()
+        }
+        _ => approx::bounds(hi, 32).ok_or_else(|| bad("Could not bound interval endpoint."))?.1,
+    };
     let vars: BTreeSet<char> = crate::formulas::variables(f)?;
     if vars.len() > 1 {
         return Err(bad("Use a function of one variable."));
     }
-    let lo = Value::Rational(a.clone());
-    let hi = Value::Rational(b.clone());
     let Some(&var) = vars.first() else {
         let value = eval_const(f)?.into_value();
         return Ok(Value::Record(BTreeMap::from([("value".into(), value)])));
     };
 
     let mut nondiff = Vec::new();
-    domain_continuous_on(f, var, a, b, &mut nondiff, 0)?;
+    domain_continuous_on(f, var, &a, &b, &mut nondiff, 0)?;
 
     let df = slope(f, var)?;
-    let interior = match solve_outcome(&df, var)? {
-        SolveResult::Identity => {
+    let interior = match solve_outcome(&df, var) {
+        Ok(SolveResult::Identity) => {
             if !nondiff.is_empty() {
                 return Err(bad("Cannot certify constant behavior across a corner."));
             }
-            let value = at(f, &lo)?;
+            let value = at(f, lo)?;
             if !value.is_real_number() {
                 return Err(bad("Could not evaluate extremal value."));
             }
             return Ok(Value::Record(BTreeMap::from([("value".into(), value)])));
         }
-        SolveResult::Roots(mut crit) => {
+        Ok(SolveResult::Roots(mut crit)) => {
             crit.extend(nondiff);
             let mut inside = Vec::new();
             for c in crit {
-                if approx::compare(&c, &lo)?.is_gt() && approx::compare(&c, &hi)?.is_lt() {
+                if approx::compare(&c, lo)?.is_gt() && approx::compare(&c, hi)?.is_lt() {
                     inside.push(c);
                 }
             }
             sort_dedup_real(inside)?
+        }
+        Err(err) => {
+            if let Ok(mut crit) = bounded_trig_roots(&df, var, lo, hi) {
+                crit.extend(nondiff);
+                let mut inside = Vec::new();
+                for c in crit {
+                    if approx::compare(&c, lo)?.is_gt() && approx::compare(&c, hi)?.is_lt() {
+                        inside.push(c);
+                    }
+                }
+                sort_dedup_real(inside)?
+            } else {
+                return Err(err);
+            }
         }
     };
 
@@ -1988,7 +2185,7 @@ pub fn extremum(name: &str, f: &Value, a: &Q, b: &Q) -> Result<Value> {
     }
     let mut unique = true;
 
-    for other in interior.into_iter().chain(std::iter::once(hi)) {
+    for other in interior.into_iter().chain(std::iter::once(hi.clone())) {
         let y = at(f, &other)?;
         if !y.is_real_number() {
             return Err(bad("Could not evaluate function at critical point or endpoint."));

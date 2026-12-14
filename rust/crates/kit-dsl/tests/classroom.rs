@@ -2728,3 +2728,59 @@ fn logarithms_preserve_domains_under_positive_scaling() {
     key_variants(r#"ln(P("x"))"#, &["ln(x)+x/x-1"], &["ln(x/x)", "ln(x+1)"]);
     key_variants(r#"ln(P("x")/P("x"))"#,&["ln(x/x)"], &["0", "ln(1)"]);
 }
+
+#[test]
+fn select_interval_and_claim_constant_rhs_align_variables() {
+    answer(r#"select([45, 55, 65], Interval(50, 60, "[]"))"#, "55");
+    answer(r#"select([50, 55, 60], Interval(50, 60, "()"))"#, "55");
+    answer(r#"select([50, 55, 60], Interval(50, 60, "[)"))"#, "50, 55");
+    answer(r#"select([-2, 0, 3], Interval(0, "inf", "()"))"#, "3");
+    answer(r#"claim(P("1 - p"), "<", P(1/2), Interval(1/2, 1, "()"))"#, "always");
+    answer(r#"claim(P("1 - p"), ">", P(1/2), Interval(1/2, 1, "()"))"#, "never");
+    answer(r#"claim(P(1/2), ">", P("1 - p"), Interval(1/2, 1, "()"))"#, "always");
+}
+
+#[test]
+fn exact_vectors_and_repeating_pi_scaling() {
+    key_variants(
+        r#"Vector(-10 * cos(PI/3), 10 * sin(PI/3))"#,
+        &[r"\langle -5, 5\sqrt{3} \rangle", "⟨-5, 5√3⟩", "<-5, 5√3>", r"(-5, 5\sqrt{3})"],
+        &["<5√3, -5>", "<-5, 5>", "<-5, 5√2>"],
+    );
+    answer(r#"Vector(-5, 5 * sqrt(3)).length()"#, "10");
+    answer(r#"Vector(-5, 5 * sqrt(3)).x"#, "-5");
+    answer(r#"Vector(-5, 5 * sqrt(3)).y"#, "5√3");
+    answer(r#"Vector(-5, 5 * sqrt(3)).add(Vector(5, -5 * sqrt(3)))"#, "<0, 0>");
+    answer(r#"Vector(1, sqrt(3)).dot(Vector(2, sqrt(3)))"#, "5");
+    answer(r#"Vector(1, 0, sqrt(2)).cross(Vector(0, 1, 0))"#, "⟨-√2, 0, 1⟩");
+    answer(r#"acos.all(-1/2).div(PI/6).within(0, 12)"#, "4, 8");
+    key_variants(
+        r#"acos.all(-1/2).div(PI/6).mul(PI/6).within(0, 2 * PI)"#,
+        &[r"\frac{2\pi}{3}, \frac{4\pi}{3}", r"2\pi/3, 4\pi/3"],
+        &[r"\frac{\pi}{3}, \frac{5\pi}{3}"],
+    );
+}
+
+#[test]
+fn factored_exact_log_sums_and_ascii_pi_keys() {
+    key_variants(
+        r#"4 * ln(2) + 4"#,
+        &[r"4(\ln 2 + 1)", r"4(1 + \ln 2)", r"4 + 4\ln 2", r"4\ln(2) + 4"],
+        &[r"2(2\ln 2 + 2)", r"4(\ln 2 + 1)^2", r"4\ln 2 + 3"],
+    );
+    key_variants(
+        r#"6 * sqrt(2) - 6"#,
+        &[r"6(\sqrt{2} - 1)", r"6\sqrt{2} - 6"],
+        &[r"3(2\sqrt{2} - 2)", r"(1 + \sqrt{2})(1 - \sqrt{2})", r"(\sqrt{2} + 1)^2"],
+    );
+    key_variants(
+        r#"(ln(2) + 1) / 2"#,
+        &[r"\frac{1}{2}(\ln 2 + 1)", r"\frac{\ln 2 + 1}{2}"],
+        &[r"2(3 + 4)"],
+    );
+    key_variants(
+        r#"Point(6, 2 * PI / 3)"#,
+        &[r"(6, 2\pi/3)", "(6, 2pi/3)", "(6, 2π/3)", r"\left(6, \frac{2\pi}{3}\right)"],
+        &["(2pi/3, 6)", "(6, pi/3)"],
+    );
+}

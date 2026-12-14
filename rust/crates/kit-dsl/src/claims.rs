@@ -171,9 +171,11 @@ pub fn decide(name: &str, args: &[Value]) -> Result<Value> {
         }
         ("claim", [a, op, b, rest @ ..]) if rest.len() <= 1 => {
             let mut left = poly(a, 'x')?;
-            let right = poly(b, left.var)?;
+            let mut right = poly(b, left.var)?;
             if left.degree().unwrap_or(0) == 0 {
                 left.var = right.var;
+            } else if right.degree().unwrap_or(0) == 0 {
+                right.var = left.var;
             }
             let gap = left.sub(&right)?;
             let holds: fn(Ordering) -> bool = match text(op)?.trim() {

@@ -402,18 +402,33 @@ pub fn limit(f: &Value, x: &Value, side: Option<&Value>) -> Result<Value> {
 /// Include both endpoints and all real critical points. A tie determines the
 /// extremal value but cannot justify reporting a single location.
 pub fn extremum(name: &str, vals: &[Value]) -> Result<Value> {
-    let [f, lo @ Value::Rational(a), hi @ Value::Rational(b)] = vals else {
-        return Err(bad("Give a function and two rational endpoints."));
+    let [f, lo, hi] = vals else {
+        return Err(bad("Give a function and two real endpoints."));
     };
-    if a >= b {
+    if !lo.is_real_number() || !hi.is_real_number() {
+        return Err(bad("Give a function and two real endpoints."));
+    }
+    if !approx::compare(lo, hi)?.is_lt() {
         return Err(bad("Use an increasing interval."));
     }
     let Ok(q) = crate::polynomial::quotient(f) else {
-        return crate::critical::extremum(name, f, a, b);
+        return crate::critical::extremum(name, f, lo, hi);
+    };
+    let a_out = match lo {
+        Value::Rational(a) => a.clone(),
+        _ => approx::bounds(lo, 32).ok_or_else(|| bad("Could not bound interval endpoint."))?.0,
+    };
+    let b_out = match hi {
+        Value::Rational(b) => b.clone(),
+        _ => approx::bounds(hi, 32).ok_or_else(|| bad("Could not bound interval endpoint."))?.1,
     };
     for p in &q.excluded {
-        if !Sturm::new(p)?.isolate(a, b)?.is_empty() {
-            return Err(bad("The interval contains an excluded input."));
+        for (r_lo, r_hi) in Sturm::new(p)?.isolate(&a_out, &b_out)? {
+            let inside_lo = !approx::compare(&Value::Rational(r_hi), lo)?.is_lt();
+            let inside_hi = !approx::compare(&Value::Rational(r_lo), hi)?.is_gt();
+            if inside_lo && inside_hi {
+                return Err(bad("The interval contains an excluded input."));
+            }
         }
     }
     let slope = q

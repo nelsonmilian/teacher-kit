@@ -1,11 +1,14 @@
 # Math engine verification report
 
-Checkpoint for December 14, 2026 (Miami), WASM SHA-256 beginning `5631813f367d`.
+Checkpoint for December 14, 2026 (Miami), WASM SHA-256 beginning `658d377d0af1`.
 
 **Every Florida B.E.S.T. math benchmark in this repository (635 of 635 across all 144 parent standards) now has at least two passing auto-graded examples in both JavaScript and Rust/WASM, and all 303 extracted function-parity programs run with zero execution errors and zero unresolved output mismatches.** Single-form benchmarks dropped from 579 (previous baseline) → 433 → **0**.
 
 ## What changed
 
+- **Cross-engine parity polish (all 14 surfaced edge cases closed).** Closed every JS-vs-Rust and browser-grader discrepancy surfaced during K–12 multi-form expansion:
+  - *Rust DSL & exact matcher*: accepted `Interval` directly in `select(...)`; aligned constant RHS/LHS polynomial variables in `claim(...)`; added exact radical/π vector support (`ExactVector`, `.x`/`.y`/`.z`, `.add`/`.sub`/`.times`/`.dot`/`.cross`/`.length`); enabled exact real endpoints (such as `0, PI`) and bounded trig critical-point solving in `maximum`/`minimum`; added `Repeating.div(PI/k)` and `.mul(PI/k)` unit conversion; allowed exact multivariate polynomial quotients under `response = { kind = "expanded" }`; and accepted simplified factored exact log/radical sums (`4(\ln 2 + 1)`, `6(\sqrt{2} - 1)`) plus ASCII `pi` in exact expressions and points.
+  - *Serialization & browser grading (`web/core.js`)*: unified single-point `holes(...)` coordinate serialization (while preserving braced singleton set semantics), upgraded `exact_point`/`exact_vector` grading for `\left(...\right)` and ASCII `pi`, accepted bare and braced `SetOf(...)` answers under `response = { kind = "set" }`, serialized `Logic` `Formula` structure for equivalence grading, accepted `Relation.domain()`/`range()` lists in `SetOf(...)`, accepted LaTeX mixed numbers (`1\frac{5}{8}`, `1 \frac{5}{8}`) under `response = { kind = "mixed" }`, and added domain-safe `a^b = \exp(b \ln a)` handling in `elementaryFits` for variable-base variable-exponent identities such as `x^x(\ln x + 1)`.
 - **Non-applicable cell classification.** Added first-class `na` ("Not applicable") support to [tools/verification_matrix.py](../tools/verification_matrix.py) and [tools/verification_matrix.html](../tools/verification_matrix.html) with anti-conflict validation (no cell with an example may be marked `na`), SHA-256 fingerprinting, `not_applicable.csv` export, and drawer explanations. Reviewed all 635 benchmarks conservatively across eight files in `tests/applicability/`, classifying **1,075** of 5,715 cells (18.8%) as genuinely non-applicable with 1,075 distinct benchmark-specific justifications and **4,640** cells as applicable (**1,304 / 4,640 = 28.1%** passing both engines).
 - **100% K–12 multi-form auto-graded coverage.** Added 433 paired JS + Rust/WASM cases across 11 depth fixtures (`g45-depth.tsv`, `g6-depth.tsv`, `g7-depth.tsv`, `g8-depth.tsv`, `hs-ar-depth.tsv`, `hs-gr-depth.tsv`, `hs-cf-depth.tsv`, `hs-tn-depth.tsv`, `hs-dp-depth.tsv`, `hs-lt-depth.tsv`, `hs-fl-depth.tsv`), bringing every K–12 benchmark to ≥2 auto-graded forms (`623` at 2, `7` at 3, `2` at 5, `3` at all 9) and expanding grading depth across `also` (223 → **470** cases), `avoid` (154 → **586** cases), and `response` `rule` enforcement (82 → **209** cases).
 - **Equivalent answers and strict real domains.** Both Rust (`kit-math`) and the browser grader (`web/core.js`) prove exact equivalence with original real domains preserved across logarithms, positive scaling, absolute values, radicals, rational exponents, and constant-base variable-exponent identities (`2^{n+3} = 8 \cdot 2^n`, `8(-1/2)^{n-1} = -16(-1/2)^n`). Both engines enforce real-domain restrictions (`\sqrt{x^2}` matches `|x|` and refuses bare `x`, `(\sqrt{x})^2` refuses `x`, `(-2)^{n+1/2}` refuses `\sqrt{2}(-2)^n`, and `\ln(x) + x/x - 1` keeps the hole `x \ne 0`).
@@ -46,14 +49,11 @@ The repeatable audit (`node tools/function_parity.mjs`, enforced by `tests/test_
 
 ## Remaining work in priority order
 
-1. **Polish cross-engine edge cases surfaced by K–12 multi-form expansion.** Fix minor JS-vs-Rust/grader inconsistencies identified while authoring the 433 new cases:
-   - Rust DSL: accept `Interval` directly in `select(...)`; align constant `right` polynomial variable in `claim(...)` (e.g. `P("1-p")` vs `P(1/2)`); support radical components in `Vector(...)`, π endpoints in `maximum`/`minimum`, `Repeating.div(PI/k)` unit conversion, multivariate division under `response = { kind = "expanded" }`, and factored exact log sums like `4(\ln 2 + 1)`.
-   - Serialization & browser grading (`web/core.js` / `src/kit_check.mjs`): unify `holes(...)` single-point `coordinates`, `Point(6, 2\pi/3)` vs `(6, 2pi/3)`, `SetOf(...)` bare vs braced `rule=set` matching, `Logic` `Formula` structure serialization, `Relation.domain()`/`range()` interop with `SetOf`, `rule=mixed` acceptance of LaTeX `1\frac{5}{8}`, and `elementaryFits` parsing of `x^x`.
-2. **Deepen remaining under-represented applicable forms & audit JS legacy positive-domain simplifications.** Expand `always` (currently 11.5% of applicable), `most` (17.9%), `cases` (18.9%), and `backwards` (22.3%) across applicable core algebra/calculus/geometry benchmarks, and evaluate whether any of the 16 JS-side positive-variable simplifications should align with Rust's stricter real-domain convention.
+1. **Deepen remaining under-represented applicable forms & audit JS legacy positive-domain simplifications.** Expand `always` (currently 11.5% of applicable), `most` (17.9%), `cases` (18.9%), and `backwards` (22.3%) across applicable core algebra/calculus/geometry benchmarks, and evaluate whether any of the 16 JS-side positive-variable simplifications should align with Rust's stricter real-domain convention.
 
 ## Verification results
 
-All 228 Rust tests, 2,573 non-browser Python tests, 1,049 Node tests and 102 headless browser tests passed on this checkpoint. The repository checks also validated the bundled skill copies, vendored assets and WASM hashes.
+All 232 Rust tests, 2,573 non-browser Python tests, 1,051 Node tests and 102 headless browser tests passed on this checkpoint. The repository checks also validated the bundled skill copies, vendored assets and WASM hashes.
 
 ## Reproduce the verification
 

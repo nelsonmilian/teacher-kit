@@ -346,3 +346,15 @@ fn adversarial_domain_poles_holes_and_identities_are_guarded() {
         reject(src);
     }
 }
+
+#[test]
+fn extrema_with_exact_pi_endpoints_and_bounded_trig_critical_points() {
+    answer(r#"maximum(sin(P("x")).mul(63), 0, PI).value"#, "63");
+    answer(r#"maximum(sin(P("x")).mul(63), 0, PI).at"#, "π/2");
+    answer(r#"minimum(cos(P("x")), 0, PI).value"#, "-1");
+    answer(r#"minimum(cos(P("x")), 0, PI).at"#, "π");
+    answer(r#"maximum(sin(P("x").mul(PI)), 0, 1).value"#, "1");
+    answer(r#"maximum(sin(P("x").mul(PI)), 0, 1).at"#, "1/2");
+    answer(r#"maximum(P("x^2"), 0, PI).value"#, "π^2");
+    answer(r#"maximum(P("x^2"), 0, PI).at"#, "π");
+}

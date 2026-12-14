@@ -286,3 +286,22 @@ test("constant-base variable-exponent identities keep exact values and domains",
   assert.equal(direct("2^{n + 3}")("2^(n+999999)"), "notYet");
   assert.equal(direct("2^{n}")("9999999999999^n"), "notYet");
 });
+
+test("variable-base variable-exponent identities preserve positivity domains across JS and WASM", () => {
+  for (const checker of ["js", "dsl"]) {
+    const grade = key(
+      checker,
+      'pow(P("x"), P("x")).derivative()',
+      'pow(P("x"), P("x")).derivative()',
+      "x^x(\\ln x + 1)",
+    );
+    for (const s of ["x^x(\\ln x + 1)", "(1 + ln(x))*x^x", "e^{x\\ln x}(1 + \\ln x)", "(ln(x) + 1)e^(x*ln(x))"]) {
+      assert.equal(grade(s), "right", checker + ": " + s);
+    }
+    for (const s of ["x^x(\\ln x + 1) + 0/(x-1)", "x^x\\ln x", "x^{x-1}"]) {
+      assert.equal(grade(s), "notYet", checker + ": " + s);
+    }
+  }
+  assert.equal(direct("(x + 1)^{x}")("e^{x\\ln(x+1)}"), "right");
+  assert.equal(direct("x^{2x}")("(x^2)^x"), "notYet");
+});
