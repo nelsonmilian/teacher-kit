@@ -9098,6 +9098,12 @@
     if (n % 2 && fnBelowZero(rest)) { rest = rest.neg(); out = out.neg(); }
     var parts = null;
     if (!fnHas(rest) && plainNumbers(rest)) { try { parts = rest.factored(); } catch (error) { parts = null; } }
+    // An odd root of a product is the product of the roots for every real number: the cube root of 2x(x + 2)^2 is
+    // ∛2 · ∛x · (∛(x + 2))^2. So each factor has one root, however the product was written. An even root of a product
+    // stays whole: √(x(x + 1)) has a value at x = −2, where √x does not.
+    if (n % 2 && parts instanceof Factored && isNumber(parts.front) && parts.front instanceof F && parts.front.eq(1) && parts.factors.length > 1) {
+      return parts.factors.reduce(function (product, pair) { return product.mul(fnRootWhole(pair[0].pow(pair[1]), n)); }, out);
+    }
     if (parts instanceof Factored && isNumber(parts.front) && parts.front instanceof F && parts.front.eq(1) && parts.factors.some(function (pair) { return pair[1] >= n; })) {
       // Out of an even root a factor comes as |u|, the root of (x − 1)^2 being |x − 1|, unless it is never below zero,
       // or it is the one factor left under the root to an odd power: there the root has a value only where it is not.
@@ -9582,9 +9588,15 @@
       var joined = fnUnderRoot(c, Number(indexes[0]));
       if (joined) { rootsUp[indexes[0]].push([polyOf(joined.under), 1]); c = joined.front; }
     }
-    // A root above and the same root below are one root of a fraction: √(2E) over √m is √(2E/m).
+    // A root above and the same root below are one root of a fraction: √(2E) over √m is √(2E/m). An even root joins
+    // them only where each side is one root, as the printing of a product below keeps it.
+    function oneRoot(pairs) {
+      var sums = pairs.filter(function (pair) { return !(pair[0] instanceof Poly) || !fnTerm(pair[0]); });
+      return !sums.length || sums.length === 1 && sums[0][0] instanceof Poly && pairs.every(function (pair) { return pair === sums[0] || !pair[0].letters().length; });
+    }
     Object.keys(rootsDown).forEach(function (n) {
       if (!rootsUp[n]) { return; }
+      if (Number(n) % 2 === 0 && !(oneRoot(rootsUp[n]) && oneRoot(rootsDown[n]))) { return; }
       var under = rootsDown[n].reduce(function (product, pair) { return fnMul(product, fnInt(pair[0], pair[1])); }, polyOf(1));
       rootsUp[n].push([fnDiv(polyOf(1), under), 1]);
       delete rootsDown[n];
@@ -9657,17 +9669,31 @@
       }
     }
     var powerTexts = powers.map(function (one) { return one.e ? one.text : fnBaseTex(one.base) + "^{" + fnTex(one.unit) + "}"; });
-    // Under one root: what is one term each is multiplied out, x^2y, and a sum to a power keeps its brackets.
+    // Under one root: what is one term each is multiplied out, x^2y, and a sum to a power keeps its brackets. An odd
+    // root of a product is the product of the roots, so all go under one. An even root is not: √x √(x + 1) is not
+    // √(x^2 + x), which has a value at x = −2. There each sum has its own root, and a number joins one: √(2x + 2).
     function radicals(roots) {
-      return Object.keys(roots).sort(function (a, b) { return a - b; }).map(function (n) {
-        var plain = polyOf(1), raised = [];
-        roots[n].forEach(function (pair) {
-          if (pair[1] > 1 && !fnTerm(pair[0])) { raised.push("(" + fnTex(pair[0]) + ")^{" + pair[1] + "}"); } else { plain = fnMul(plain, fnInt(pair[0], pair[1])); }
+      var out = [];
+      Object.keys(roots).sort(function (a, b) { return a - b; }).forEach(function (n) {
+        var groups = [roots[n]];
+        // A root above and below already joined into one root of a fraction stays one: √(x/(x + 1)).
+        if (Number(n) % 2 === 0 && roots[n].every(function (pair) { return pair[0] instanceof Poly; })) {
+          var terms = roots[n].filter(function (pair) { return fnTerm(pair[0]); }), sums = roots[n].filter(function (pair) { return !fnTerm(pair[0]); });
+          var number = terms.every(function (pair) { return !(pair[0] instanceof Poly) || !pair[0].letters().length; });
+          groups = sums.map(function (pair) { return [pair]; }).sort(function (a, b) { var p = fnTex(a[0][0]), q = fnTex(b[0][0]); return p < q ? -1 : p > q ? 1 : 0; });
+          if (!groups.length) { groups = [terms]; } else if (number) { groups[0] = terms.concat(groups[0]); } else { groups.unshift(terms); }
+        }
+        groups.forEach(function (group) {
+          var plain = polyOf(1), raised = [];
+          group.forEach(function (pair) {
+            if (pair[1] > 1 && !fnTerm(pair[0])) { raised.push("(" + fnTex(pair[0]) + ")^{" + pair[1] + "}"); } else { plain = fnMul(plain, fnInt(pair[0], pair[1])); }
+          });
+          var first = fnInsideTex(plain), lone = plain instanceof Poly && !plain.letters().length && nothing(plain.constant().sub(F(1)));
+          if (raised.length && !lone && !fnTerm(plain)) { first = "(" + first + ")"; }
+          out.push("\\sqrt" + (Number(n) === 2 ? "" : "[" + n + "]") + "{" + (raised.length && lone ? "" : first) + raised.sort().join("") + "}");
         });
-        var first = fnInsideTex(plain), lone = plain instanceof Poly && !plain.letters().length && nothing(plain.constant().sub(F(1)));
-        if (raised.length && !lone && !fnTerm(plain)) { first = "(" + first + ")"; }
-        return "\\sqrt" + (Number(n) === 2 ? "" : "[" + n + "]") + "{" + (raised.length && lone ? "" : first) + raised.sort().join("") + "}";
       });
+      return out;
     }
     var trig = [];
     Object.keys(angles).sort().forEach(function (key) {

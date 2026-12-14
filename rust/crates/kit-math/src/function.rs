@@ -112,6 +112,8 @@ impl Function {
                 {
                     format!("{a}\\cdot ({b})")
                 } else if matches!(x,Value::Function(f) if matches!(f.op.as_str(),"sin"|"cos"|"tan"|"sec"|"csc"|"cot"|"ln"))
+                    // x beside x^n is x · x^n, not xx^n.
+                    || (a.ends_with(|c: char| c.is_alphabetic()) && a.chars().last() == b.chars().next())
                 {
                     format!("{a}\\cdot {b}")
                 } else {
@@ -120,7 +122,11 @@ impl Function {
             }
             ("/", [x, y]) => format!("\\frac{{{}}}{{{}}}", display(x), display(y)),
             ("^", [x, Value::Rational(q)]) if q.numer() == &1.into() && !q.is_integer() => {
-                format!("\\sqrt[{}]{{{}}}", q.denom(), display(x))
+                if q.denom() == &2.into() {
+                    format!("\\sqrt{{{}}}", display(x))
+                } else {
+                    format!("\\sqrt[{}]{{{}}}", q.denom(), display(x))
+                }
             }
             ("^", [x, y]) => {
                 let a = display(x);
