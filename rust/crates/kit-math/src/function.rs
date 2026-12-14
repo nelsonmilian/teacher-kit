@@ -97,12 +97,22 @@ impl Function {
                 let s = display(x);
                 if s.len() == 1 {
                     format!("\\{op} {s}")
+                } else if matches!(x, Value::Function(f) if f.op == "abs") {
+                    // ln|x|, as a book writes it, and not ln(|x|).
+                    format!("\\{op}{s}")
                 } else {
                     format!("\\{op}({s})")
                 }
             }
-            ("+", [x, y]) => format!("{} + {}", display(x), display(y)),
-            ("-", [x, y]) => format!("{} - {}", display(x), atom(y)),
+            // a + -b is a - b, and a - -b is a + b.
+            ("+", [x, y]) => match display(y).strip_prefix('-') {
+                Some(rest) => format!("{} - {}", display(x), rest),
+                None => format!("{} + {}", display(x), display(y)),
+            },
+            ("-", [x, y]) => match atom(y).strip_prefix('-') {
+                Some(rest) => format!("{} + {}", display(x), rest),
+                None => format!("{} - {}", display(x), atom(y)),
+            },
             ("*", [x, y]) => {
                 let a = atom(x);
                 let b = atom(y);

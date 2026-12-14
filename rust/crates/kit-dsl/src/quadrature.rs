@@ -3,7 +3,8 @@
 //! points between the samples. Never integrate across an unresolved singularity.
 use crate::numeric::{guarded, real};
 use crate::DslError;
-use kit_math::Value;
+use kit_math::{roots::signs, Rational as Q, Value};
+use std::cmp::Ordering::Less;
 
 #[derive(Clone, Copy)]
 struct Span(f64, f64);
@@ -102,8 +103,35 @@ enum Expr {
     Constant(f64),
     Poly(Vec<f64>),
     Call(String, Vec<Expr>),
+    /// What is under a root, shown exactly to be at least zero from one end to the other: 1 - x^2 from 0 to 1.
+    /// Its least value on a panel is then never below zero, whatever rounding says.
+    Sure(Box<Expr>),
 }
 impl Expr {
+    /// The function, with each polynomial under a root that is shown exactly to be at least zero between
+    /// the ends marked so.
+    fn on(v: &Value, ends: Option<(&Q, &Q)>) -> Option<Self> {
+        let mut out = Self::new(v)?;
+        if let Some((a, b)) = ends {
+            out.settle(v, a, b);
+        }
+        Some(out)
+    }
+    fn settle(&mut self, v: &Value, a: &Q, b: &Q) {
+        let (Self::Call(op, children), Value::Function(f)) = (self, v) else {
+            return;
+        };
+        let root = op == "sqrt" || op == "^" && f.args[1].as_rational().is_some_and(|q| !q.is_integer() && !q.is_negative());
+        for (child, arg) in children.iter_mut().zip(&f.args) {
+            child.settle(arg, a, b);
+        }
+        if let (true, Value::Poly(p)) = (root, &f.args[0]) {
+            if signs(p, Some(a), true, Some(b), true).is_ok_and(|s| !s.contains(&Less)) {
+                let inner = std::mem::replace(&mut children[0], Self::Constant(0.));
+                children[0] = Self::Sure(Box::new(inner));
+            }
+        }
+    }
     fn new(v: &Value) -> Option<Self> {
         Some(match v {
             Value::Poly(p) if p.coeffs.len() <= 65 => Self::Poly(
@@ -142,9 +170,68 @@ impl Expr {
             _ => Self::Constant(real(v).ok()?),
         })
     }
+    /// The least and greatest values on a panel, and nothing of the slopes: where a slope has no bound, as
+    /// that of the root of 1 - x^2 at 1, the panel's area is still between its width times each.
+    fn range(&self, x: Span) -> Option<Span> {
+        let (op, children) = match self {
+            Self::Constant(v) => return Some(Span::wide(*v, *v)),
+            Self::Poly(coeff) => {
+                return Some(coeff.iter().rev().fold(ZERO, |p, &q| p * x + Span::wide(q, q)));
+            }
+            Self::Sure(inner) => {
+                let r = inner.range(x)?;
+                return Some(Span(r.0.max(0.), r.1.max(0.)));
+            }
+            Self::Call(s, c) => (s.as_str(), c),
+        };
+        let a = children[0].range(x)?;
+        let angle = |t: f64| Span::wide((t - (a.1 - a.0)).max(-1.), (t + (a.1 - a.0)).min(1.));
+        let out = match op {
+            "neg" => -a,
+            "exp" => Span::wide(a.0.exp(), a.1.exp()),
+            "ln" if a.0 > 0. => Span::wide(a.0.ln(), a.1.ln()),
+            "sqrt" if a.0 >= 0. => Span::wide(a.0.sqrt(), a.1.sqrt()),
+            "sin" => angle(a.0.sin()),
+            "cos" => angle(a.0.cos()),
+            "tan" => angle(a.0.sin()) * angle(a.0.cos()).inverse()?,
+            "cot" => angle(a.0.cos()) * angle(a.0.sin()).inverse()?,
+            "sec" => angle(a.0.cos()).inverse()?,
+            "csc" => angle(a.0.sin()).inverse()?,
+            "^" => {
+                let Self::Constant(n) = children[1] else {
+                    return None;
+                };
+                if n.fract() != 0. {
+                    if n.abs() > 32. || a.0 < 0. || n < 0. && a.0 <= 0. {
+                        return None;
+                    }
+                    let (low, high) = (a.0.powf(n), a.1.powf(n));
+                    Span::wide(low.min(high), low.max(high))
+                } else {
+                    if n.abs() > 32. || n == 0. && a.0 <= 0. && a.1 >= 0. {
+                        return None;
+                    }
+                    let base = if n < 0. { a.inverse()? } else { a };
+                    (0..n.abs() as usize).fold(ONE, |p, _| p * base)
+                }
+            }
+            "+" | "-" | "*" | "/" => {
+                let b = children[1].range(x)?;
+                match op {
+                    "+" => a + b,
+                    "-" => a + (-b),
+                    "*" => a * b,
+                    _ => a * b.inverse()?,
+                }
+            }
+            _ => return None,
+        };
+        (out.0.is_finite() && out.1.is_finite()).then_some(out)
+    }
     fn eval(&self, x: Span) -> Option<Series> {
         let (op, children) = match self {
             Self::Constant(v) => return Some(constant(*v)),
+            Self::Sure(inner) => return inner.eval(x),
             Self::Poly(coeff) => {
                 let mut p = [ZERO; 5];
                 for &q in coeff.iter().rev() {
@@ -248,7 +335,11 @@ pub fn regular(f: &Value, a: &Value, b: &Value) -> bool {
     true
 }
 pub fn integrate(f: &Value, a: &Value, b: &Value) -> Result<Value, DslError> {
-    let expr = Expr::new(f).ok_or_else(failure)?;
+    let ends = match (a, b) {
+        (Value::Rational(a), Value::Rational(b)) => Some(if a <= b { (a, b) } else { (b, a) }),
+        _ => None,
+    };
+    let expr = Expr::on(f, ends).ok_or_else(failure)?;
     let (a, b) = (real(a)?, real(b)?);
     let width = (b - a).abs();
     let mut panels = vec![(a.min(b), a.max(b), 0)];
@@ -271,6 +362,14 @@ pub fn integrate(f: &Value, a: &Value, b: &Value) -> Result<Value, DslError> {
                 };
                 let estimate = (point(l)? + point(mid)?.times(4.) + point(r)?).times(h / 6.);
                 sum = sum + estimate + Span(-error, error);
+                continue;
+            }
+        }
+        // Near a point where the slope has no bound the panels get small, and then the least and greatest
+        // values bound the area well enough: each such panel adds at most a fixed small error.
+        if let Some(v) = expr.range(Span::wide(l, r)) {
+            if h * (v.1 - v.0) <= 2e-11 * width.max(1.) {
+                sum = sum + v.times(h);
                 continue;
             }
         }

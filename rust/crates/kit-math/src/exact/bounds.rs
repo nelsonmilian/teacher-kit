@@ -164,6 +164,35 @@ fn sum(terms: &Sum, k: u32, s: &BigInt, cache: &mut BTreeMap<Atom, Pair>) -> Opt
     Some((lo, hi))
 }
 
+/// ln of every number from lo to hi, both above zero, between two rationals and rounded outward.
+pub(crate) fn ln_range(lo: &Rational, hi: &Rational, places: u32) -> Option<Range> {
+    if lo.is_negative() || lo.is_zero() || lo > hi {
+        return None;
+    }
+    let k = places.min(200) + 8;
+    let s = BigInt::from(10u8).pow(k);
+    // ln r for r at least 1: r is 2^j times a number from 1 to 2.
+    let above = |r: &Rational| -> Pair {
+        let mut j = r.numer().bits() - r.denom().bits();
+        if (r.denom() << j) > *r.numer() {
+            j -= 1
+        }
+        let (a, b) = ln_unit(r.numer(), &(r.denom() << j), &s);
+        let (x, y) = ln_unit(&2.into(), &1.into(), &s);
+        (a + x * j, b + y * j)
+    };
+    let ln = |r: &Rational| -> Option<Pair> {
+        if r >= &Rational::one() {
+            return Some(above(r));
+        }
+        let (a, b) = above(&Rational::one().checked_div(r).ok()?);
+        Some((-b, -a))
+    };
+    let (a, _) = ln(lo)?;
+    let (_, b) = ln(hi)?;
+    Some((Rational::new(a, s.clone()).ok()?, Rational::new(b, s).ok()?))
+}
+
 impl Exact {
     pub fn bounds(&self, places: u32) -> Option<Range> {
         let k = places.min(200) + 8;

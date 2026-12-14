@@ -336,3 +336,31 @@ test("variable-base variable-exponent identities preserve positivity domains acr
   assert.equal(direct("(x + 1)^{x}")("e^{x\\ln(x+1)}"), "right");
   assert.equal(direct("x^{2x}")("(x^2)^x"), "notYet");
 });
+
+test("logs an antiderivative or an area brings in are graded in all their writings, with bars where a letter may be below zero, in JS and WASM", () => {
+  const cases = [
+    ['P(1).div(P("x")).integral()', 'let x=P("x"); (1/x).integral()', "\\ln|x| + C",
+      ["\\ln|x| + C", "\\ln|2x| + C", "\\ln|x| + \\ln 2 + C", "\\frac{1}{2}\\ln(x^2) + C", "C + \\ln|-x|"],
+      ["\\ln x + C", "\\ln(-x) + C", "\\ln|x|", "\\frac{1}{x} + C"]],
+    ['tan(P("x")).integral()', 'let x=P("x"); tan(x).integral()', "-\\ln|\\cos x| + C",
+      ["-\\ln|\\cos x| + C", "\\ln|\\sec x| + C", "C - \\ln|\\cos x|"],
+      ["-\\ln(\\cos x) + C", "\\ln(\\sec x) + C", "\\ln|\\cos x| + C"]],
+    // An area takes the antiderivative with its bars: cos 2 and cos 3 are below zero.
+    ['tan(P("x")).integral(2, 3)', 'let x=P("x"); tan(x).integral(2, 3)', "\\ln|\\cos 2| - \\ln|\\cos 3|",
+      ["\\ln|\\cos 2| - \\ln|\\cos 3|", "-\\ln|\\cos 3| + \\ln|\\cos 2|", "\\ln\\left|\\frac{\\cos 2}{\\cos 3}\\right|", "\\ln(-\\cos 2) - \\ln(-\\cos 3)"],
+      ["\\ln(\\cos 2) - \\ln(\\cos 3)", "\\ln|\\cos 3| - \\ln|\\cos 2|", "-0.867"]],
+    ['tan(P("x")).integral(0, 1)', 'let x=P("x"); tan(x).integral(0, 1)', "-\\ln|\\cos 1|",
+      ["-\\ln|\\cos 1|", "-\\ln(\\cos 1)", "\\ln|\\sec 1|", "\\ln\\frac{1}{\\cos 1}"],
+      ["\\ln|\\cos 1|", "\\ln(\\cos 1)"]],
+    ['P(1).div(P("x")).integral(-3, -1)', 'let x=P("x"); (1/x).integral(-3, -1)', "-\\ln 3",
+      ["-\\ln 3", "\\ln\\frac{1}{3}", "\\ln 1 - \\ln 3"],
+      ["\\ln 3", "0"]],
+  ];
+  for (const [js, dsl, answer, right, wrong] of cases) {
+    for (const checker of ["js", "dsl"]) {
+      const grade = key(checker, js, dsl, answer);
+      for (const s of right) assert.equal(grade(s), "right", checker + ": " + s + " = " + answer);
+      for (const s of wrong) assert.equal(grade(s), "notYet", checker + ": " + s + " != " + answer);
+    }
+  }
+});

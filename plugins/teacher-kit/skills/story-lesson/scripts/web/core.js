@@ -9013,6 +9013,12 @@
   // are above zero: then they are ln x + ln y and ln A − ln P.
   function fnLnWhole(w) {
     w = fnW(w);
+    // The log of a number below zero is not real, however the number is written: \ln(\cos 2) has no value.
+    if (fnHas(w) && !Object.keys(fnLetters(w, {})).length) {
+      var sign = 1;
+      try { sign = fnSign(w); } catch (error) { sign = 1; }
+      if (sign < 0) { throw new Error("The log of " + fnTex(w) + " is not a real number. A log takes a number above 0."); }
+    }
     if (w instanceof Rational) {
       if (fnNeverBelow(w.above) || fnNeverBelow(w.below)) { return fnLnWhole(w.above).sub(fnLnWhole(w.below)); }
       return fnKernel("ln", w);
@@ -9890,7 +9896,9 @@
       if (p.below.degree()) { upToConstant = false; }
       p = p.above;
     }
-    if (!termsOf(p).length || (upToConstant === true && !p.degree())) { return true; }
+    // Up to a constant, a log or a sine of a number is a number: ln|2x| and ln|x| differ by ln 2.
+    function constant(w) { return !Object.keys(fnLetters(w, {})).length; }
+    if (!termsOf(p).length || (upToConstant === true && constant(p))) { return true; }
     if (!fnHas(p) || termsOf(p).length > 128) { return false; }
     var out = polyOf(0), work = 0;
     function times(a,b) {
@@ -9913,7 +9921,7 @@
       out = fnAdd(out,times(rest,polyFrom([[F(1),powers]])));
     });
     out = fnReduce(out);
-    return out instanceof Poly && (!termsOf(out).length || (upToConstant === true && !out.degree()));
+    return out instanceof Poly && (!termsOf(out).length || (upToConstant === true && constant(out)));
   }
   function fnSame(a, b) {
     try { return fnIdentity(fnReduce(fnSub(a,b))); }
@@ -10904,22 +10912,25 @@
   // f.integral() is every antiderivative, and f.integral(low, high) the area, exact: e − 1, ln 3, 2 − √2.
   function fnIntegral(f, low, high, letter) {
     if (typeof low === "string" && high === undefined) { letter = low; low = undefined; }
-    var w = fnReduce(fnWhole(f, "integral")), x = fnLetterFor(new Fn(w), letter, "integrate"), whole = fnAntiOf(w, x);
+    var w = fnReduce(fnWhole(f, "integral")), x = fnLetterFor(new Fn(w), letter, "integrate"), whole = fnAntiOf(w, x), given = {}, bars = {};
+    // A log that the integral brought in is written with bars, ln|x| + C, unless what it is of is never
+    // below zero. A log the function had already keeps its own writing.
+    (function logs(part) {
+      fnW(part).letters().forEach(function (name) { if (fnIs(name)) { if (FN_KERNELS[name].kind === "ln") { given[name] = true; } logs(FN_KERNELS[name].arg); } });
+    })(w);
+    fnW(whole).letters().forEach(function (name) {
+      if (fnIs(name) && FN_KERNELS[name].kind === "ln" && !given[name] && !fnNeverBelow(FN_KERNELS[name].arg)) { bars[name] = true; }
+    });
     if (low === undefined && high === undefined) {
       var taken = Object.keys(fnLetters(whole, {}));
-      var family = new Family(fnOut(whole), taken.indexOf("C") < 0 ? "C" : "K", x), given = {}, bars = {};
-      // A log that the integral brought in is written with bars, ln|x| + C, unless what it is of is never
-      // below zero. A log the function had already keeps its own writing.
-      (function logs(part) {
-        fnW(part).letters().forEach(function (name) { if (fnIs(name)) { if (FN_KERNELS[name].kind === "ln") { given[name] = true; } logs(FN_KERNELS[name].arg); } });
-      })(w);
-      fnW(whole).letters().forEach(function (name) {
-        if (fnIs(name) && FN_KERNELS[name].kind === "ln" && !given[name] && !fnNeverBelow(FN_KERNELS[name].arg)) { bars[name] = true; }
-      });
+      var family = new Family(fnOut(whole), taken.indexOf("C") < 0 ? "C" : "K", x);
       family.bars = bars;
       return family;
     }
     if (low === undefined || high === undefined) { throw new Error("integral takes both ends, as .integral(0, 2), or none for every antiderivative."); }
+    // The area takes the antiderivative with its bars: ln|x| is one wherever 1/x has a value, from -3 to -1 too, and
+    // ln x is one only above 0. Where the function breaks between the ends, the area is refused below.
+    whole = fnBarred(whole, bars);
     function end(value, inward) {
       var far = value === Infinity ? 1 : value === -Infinity ? -1 : 0, to, map = {};
       if (!far) {
@@ -11076,10 +11087,36 @@
       var rest = fnSub(stated.whole, lettered(extra[0]));
       if (fnDepends(rest, extra[0])) { return false; }
       var x = family.letter || known[0] || "x";
-      return fnSame(fnReduce(fnSlope(rest, x)), fnReduce(fnSlope(mine, x))) && !fnLeftToDo(stated.tree, stated.e) && fnTermCount(stated.raw) <= fnTermCount(mine) + 2;
+      return fnSame(fnReduce(fnSlope(rest, x)), fnReduce(fnSlope(mine, x))) && !fnLeftToDo(stated.tree, stated.e) && fnTermCount(stated.raw) <= fnTermCount(mine) + 2 &&
+        !fnNarrower(rest, mine, family.bars, x);
     } catch (error) {
       return false;
     }
+  }
+  // An antiderivative with each log in bars that bars marks: ln x as ln|x|.
+  function fnBarred(whole, bars) {
+    var map = {}, any = false;
+    Object.keys(bars || {}).forEach(function (name) { if (fnIs(name)) { map[name] = fnW(fnLnWhole(fnAbsWhole(FN_KERNELS[name].arg))); any = true; } });
+    return any ? fnPut(whole, map) : whole;
+  }
+  // Whether a stated antiderivative has no value at a place where the worked one has: \ln x + C has none at -2,
+  // where \ln|x| + C, every antiderivative of 1/x, has. Their slopes are the same wherever both have a value, so
+  // only their values tell them apart. A letter said to be above zero is tried above zero only, and any other
+  // letter of the problem is 2.
+  var FN_TRIED = ["-7/2", "-2", "-1", "-1/2", "-1/3", "1/3", "1/2", "1", "2", "7/2"];
+  function fnNarrower(stated, mine, bars, x) {
+    var wide = fnBarred(mine, bars), others = {};
+    [wide, stated].forEach(function (w) { Object.keys(fnLetters(fnW(w), {})).forEach(function (name) { if (name !== x) { others[name] = true; } }); });
+    function valued(w, at) {
+      var map = {};
+      Object.keys(others).forEach(function (name) { map[name] = polyOf(F(2)); });
+      map[x] = polyOf(F(at));
+      try { fnPut(w, map); return true; } catch (error) { return /not a real number|divides by zero|is zero there|has no value|above 0/.test(error.message) ? false : null; }
+    }
+    return FN_TRIED.some(function (at) {
+      if (has(FN_POSITIVE, x) && at.charAt(0) === "-") { return false; }
+      return valued(wide, at) === true && valued(stated, at) === false;
+    });
   }
 
   // --- an answer that is itself an integral or a sum, not worked out ---
@@ -17083,6 +17120,23 @@
   // with the same rules as the author checker, so ∛2 and 2^(1/3) still agree.
   // Only closed, bounded expressions qualify. Leave variables, named units,
   // equations and requests about form to their own comparisons.
+  // A number in bars whose sign is known, without its bars: |\cos 1| is \cos 1 and |\cos 2| is -\cos 2. The key
+  // keeps the bars an area brought in, and a student may write the log without them.
+  function fnSettled(w) {
+    var map = {}, any = false;
+    (function walk(part) {
+      fnW(part).letters().forEach(function (name) {
+        if (!fnIs(name) || has(map, name)) { return; }
+        var k = FN_KERNELS[name];
+        walk(k.arg);
+        if (k.kind !== "abs" || Object.keys(fnLetters(fnW(k.arg), {})).length) { return; }
+        var sign = 0;
+        try { sign = fnSign(k.arg); } catch (error) { sign = 0; }
+        if (sign) { map[name] = sign > 0 ? fnW(k.arg) : fnW(k.arg).neg(); any = true; }
+      });
+    })(w);
+    return any ? fnPut(w, map) : w;
+  }
   function samePrintedNumber(part, item, anyForm) {
     if (part.length > 512 || item.length > 512 || /[\p{Sc}°%]/u.test(part + item)) { return false; }
     var left = 96, maxInteger = (1n << 64n) - 1n;
@@ -17091,7 +17145,8 @@
       if (node.t === "sym") { return node.v === "i" || node.v === "e"; }
       if (node.t === "num") { return node.v.d <= maxInteger && absolute(node.v.n) <= maxInteger; }
       if (node.t === "pi") { return true; }
-      if (node.t === "fn" && !["ln", "log", "exp"].includes(node.f)) { return false; }
+      // A sine or a cosine of a number is a number too: ln|cos 2| is the area under tan x from 2 to 3.
+      if (node.t === "fn" && !["ln", "log", "exp", "sin", "cos", "tan", "sec", "csc", "cot", "asin", "acos", "atan"].includes(node.f)) { return false; }
       if (node.t === "^" && (node.b.t !== "num" || absolute(node.b.v.n) > 64n || node.b.v.d > 60n)) { return false; }
       if (node.t === "^") { scale *= Math.max(1, Number(absolute(node.b.v.n))); }
       if (node.t === "sqrt") { scale *= node.n || 2; }
@@ -17106,7 +17161,7 @@
       if (/(?:ln|log)/.test(part + item)) {
         // Ratios of logs can reduce to a rational. Compare their exact
         // prime exponents, including when both logs have a common factor.
-        return fnSame(fnOfNode(entered,true), fnOfNode(key,true));
+        return fnSame(fnSettled(fnOfNode(entered,true)), fnSettled(fnOfNode(key,true)));
       }
       if (anyForm && isNumber(value)) { return isNothing(constantOf(entered, true).sub(value)); }
       return (value instanceof Surd || value instanceof Exact || value instanceof Complex || value instanceof Fn) &&
@@ -17428,8 +17483,12 @@
         if (aboveZero(uNum) && aboveZero(uDen)) { return {n: shift.add(fnLnWhole(unit)), d: polyOf(1), size: a.size + 1}; }
         forbid(uNum);
         if (uDen.degree()) { forbid(uDen); }
-        guards.add("ln " + fnKey(unit));
-        return {n: shift.add(fnKernel("ln", unit)), d: polyOf(1), size: a.size + 1};
+        // The log split as the checker splits it, only where every point with a value keeps it: ln(x^2) is
+        // 2 ln|x| and ln(1/|cos x|) is -ln|cos x|. Each log that comes out is above zero where it has a value.
+        var split = fnW(fnLnWhole(unit)), logs = fnW(split).letters().filter(function (name) { return fnIs(name) && FN_KERNELS[name].kind === "ln"; });
+        if (!logs.length) { guards.add("ln " + fnKey(unit)); }
+        logs.forEach(function (name) { guards.add("ln " + fnKey(FN_KERNELS[name].arg)); });
+        return {n: shift.add(split), d: polyOf(1), size: a.size + 1};
       }
       if (op === "abs") {
         if (arg instanceof Rational) {

@@ -4,7 +4,7 @@
 //! We use identities in one direction only. Distinct formal expressions in e, π
 //! and logarithms are *not* assumed to have distinct numerical values.
 
-mod bounds;
+pub(crate) mod bounds;
 mod display;
 mod read;
 pub(crate) use read::matches;

@@ -17,10 +17,10 @@ def test_functions_are_executable_and_disagreements_have_evidence(tmp_path):
     data = json.loads((tmp_path / "functions.json").read_text())
     with (tmp_path / "functions.csv").open(encoding="utf-8-sig") as stream:
         rows = list(csv.DictReader(stream))
-    assert len(rows) == len(data["cases"]) >= 330
+    assert len(rows) == len(data["cases"]) >= 337
     assert len({r["js"] for r in rows}) == len(rows)
     assert Counter(r["disposition"] for r in rows) == data["counts"]
-    assert data["counts"]["shared key"] >= 316 and data["counts"].get("different domains", 0) <= 13
+    assert data["counts"]["shared key"] >= 323 and data["counts"].get("different domains", 0) <= 13
     assert data["counts"]["negative control"] == 1
     assert all(r["js"] and r["code"] and r["line"].isdigit() for r in rows)
     for row in rows:
@@ -37,4 +37,9 @@ def test_functions_are_executable_and_disagreements_have_evidence(tmp_path):
     assert shared.get("return root(x.pow(2));") == "|x|"
     assert shared.get("return ln(x.pow(2).mul(y));") in {"2\\ln|x| + \\ln y", "2 ln|x| + ln y"}, shared.get("return ln(x.pow(2).mul(y));")
     assert shared.get("return root(x.pow(2)).integral(-1, 1);") == "1"
+    # An area takes the antiderivative with its bars, and a quarter circle is worked in decimals, in both.
+    assert shared.get("return P(1).div(x).integral(-3, -1);") == "-\\ln 3"
+    assert shared.get("return tan(x).integral(2, 3);") == "\\ln|\\cos 2| - \\ln|\\cos 3|"
+    assert shared.get("return rounded(tan(x).integral(2, 3), 0.001);") == "-867/1000"
+    assert shared.get("return rounded(integral(root(P(1).sub(x.pow(2))), 0, 1), 0.001);") == "157/200"
 

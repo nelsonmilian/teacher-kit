@@ -35,6 +35,23 @@ fn bounds(v: &Value) -> Result<(Q, Q)> {
             ("/", [a, b]) => binary(BinOp::Div, a, b)?,
             ("^", [a, b]) => binary(BinOp::Pow, a, b)?,
             (op @ ("sin" | "cos" | "tan" | "sec" | "csc" | "cot"), [a]) => radians(op, a)?,
+            // The area under tan x from 2 to 3 is ln|cos 2| - ln|cos 3|: a log of a size of a cosine.
+            ("abs", [a]) => {
+                let (lo, hi) = bounds(a)?;
+                if !lo.is_negative() {
+                    interval(lo, hi)?
+                } else if hi.is_negative() || hi.is_zero() {
+                    interval(-hi, -lo)?
+                } else {
+                    interval(Q::zero(), (-lo).max(hi))?
+                }
+            }
+            ("ln", [a]) => {
+                let (lo, hi) = bounds(a)?;
+                let (lo, hi) = approx::ln_bounds(&lo, &hi, 45)
+                    .ok_or_else(|| error("A log takes a number above zero."))?;
+                interval(lo, hi)?
+            }
             _ => return Err(error("Give each variable a value before rounding.")),
         };
         return bounds(&measured);

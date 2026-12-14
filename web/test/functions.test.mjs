@@ -137,9 +137,14 @@ test("a log that an integral brings in is written with bars, and one the functio
   printed("return P(1).div(x.mul(ln(x))).integral();", "\\ln|\\ln x| + C");
   printed("return exp(x).div(exp(x).add(1)).integral();", "\\ln(e^{x} + 1) + C");
 });
-test("an antiderivative is stated with any constant, with or without bars, and not without its constant", () => {
-  states("return P(1).div(x).integral();", ["\\ln|x| + C", "\\ln x + C", "\\ln |x| + c", "\\ln\\left|x\\right| + C", "\\ln|x| + K"], ["\\ln x", "\\frac{1}{x} + C", "-\\frac{1}{x^2} + C", "\\ln|x| + x"]);
-  states("return tan(x).integral();", ["-\\ln|\\cos x| + C", "\\ln|\\sec x| + C", "-\\ln(\\cos x) + C"], ["\\ln|\\cos x| + C", "\\sec^2 x + C", "-\\ln|\\sin x| + C"]);
+test("an antiderivative is stated with any constant, with its bars, and not without its constant", () => {
+  states("return P(1).div(x).integral();", ["\\ln|x| + C", "\\ln |x| + c", "\\ln\\left|x\\right| + C", "\\ln|x| + K", "\\ln|2x| + C", "\\frac{1}{2}\\ln(x^2) + C"],
+    ["\\ln x", "\\frac{1}{x} + C", "-\\frac{1}{x^2} + C", "\\ln|x| + x", "\\ln x + C", "\\ln(-x) + C"]);
+  states("return tan(x).integral();", ["-\\ln|\\cos x| + C", "\\ln|\\sec x| + C"], ["\\ln|\\cos x| + C", "\\sec^2 x + C", "-\\ln|\\sin x| + C", "-\\ln(\\cos x) + C", "\\ln(\\sec x) + C"]);
+  states("return P(1).div(x.add(1)).integral();", ["\\ln|x + 1| + C"], ["\\ln(x + 1) + C"]);
+  states("return cot(x).integral();", ["\\ln|\\sin x| + C"], ["\\ln(\\sin x) + C"]);
+  // With x said to be above zero, ln x + C is every antiderivative of 1/x there, and the key prints it so.
+  states("return P(1).div(x).integral();", ["\\ln x + C"], ["\\ln(-x) + C"], { x: "positive" });
   states("return cos(x.mul(3)).integral();", ["\\frac{1}{3}\\sin 3x + C", "\\frac{\\sin 3x}{3} + C", "C + \\frac{1}{3}\\sin(3x)"], ["3\\sin 3x + C", "\\sin 3x + C", "-\\frac{1}{3}\\sin 3x + C", "\\frac{1}{3}\\sin 3x"]);
   states("return x.mul(exp(x)).integral();", ["xe^x - e^x + C", "e^x(x - 1) + C", "(x - 1)e^{x} + C"], ["xe^x + e^x + C", "xe^x + C", "\\frac{1}{2}x^2e^x + C"]);
   states("return P(1).div(x.pow(2).sub(1)).integral();", ["\\frac{1}{2}\\ln|x - 1| - \\frac{1}{2}\\ln|x + 1| + C", "\\frac{1}{2}\\ln\\left|\\frac{x-1}{x+1}\\right| + C"], ["\\frac{1}{2}\\ln|x - 1| + \\frac{1}{2}\\ln|x + 1| + C", "\\ln|x^2 - 1| + C"]);
@@ -156,6 +161,9 @@ test("an antiderivative past what is worked out is refused by name, and points a
   refused("return sin(x).pow(4).integral();", /The antiderivative of \\sin\^\{4\} x is past what is worked out here/);
   refused("return P(1).div(ln(x)).integral();", /is past what is worked out here/);
   assert.equal(worked("return rounded(integral(exp(x.pow(2).neg()), 0, 1), 0.001);"), "747/1000");
+  // A quarter circle has no antiderivative here, and its area in decimals is π/4, its slope unbounded at 1.
+  refused("return root(P(1).sub(x.pow(2))).integral();", /is past what is worked out here/);
+  assert.equal(worked("return rounded(integral(root(P(1).sub(x.pow(2))), 0, 1), 0.001);"), "157/200");
 });
 test("an area is exact: a log, a power of e, π, or a plain number", () => {
   assert.equal(worked("return P(1).div(x).integral(1, 3);"), "\\ln 3");
@@ -179,6 +187,15 @@ test("an area with an end far out or at a break is the limit, and one that grows
   assert.equal(worked("return ln(x).integral(0, 1);"), "-1");
   assert.equal(worked("return P(1).div(root(x)).integral(0, 4);"), "4");
   refused("return P(1).div(x).integral(1, Infinity);", /This area has no value: it grows without end, so the integral diverges\./);
+});
+test("an area takes the antiderivative with its bars, so a log of a number below zero never comes into it", () => {
+  assert.equal(worked("return P(1).div(x).integral(-3, -1);"), "-\\ln 3");
+  assert.equal(worked("return tan(x).integral(2, 3);"), "\\ln|\\cos 2| - \\ln|\\cos 3|");
+  assert.equal(worked("return cot(x).integral(4, 5);"), "\\ln|\\sin 5| - \\ln|\\sin 4|");
+  assert.equal(worked("return rounded(tan(x).integral(2, 3), 0.001);"), "-867/1000");
+  states("return tan(x).integral(2, 3);", ["\\ln|\\cos 2| - \\ln|\\cos 3|"], ["\\ln(\\cos 2) - \\ln(\\cos 3)"]);
+  refused("return P(1).div(x).integral(-1, 1);", /breaks off/);
+  refused("return ln(cos(x)).at(2);", /no value there: The log of \\cos 2 is not a real number/);
 });
 test("an area across a break in the function is refused, also where the bottom only touches zero", () => {
   const breaks = /this function breaks off, so the area is not its antiderivative at the two ends\. Split it where it breaks, or work in decimals\./;
