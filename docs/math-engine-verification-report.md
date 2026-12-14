@@ -2,10 +2,11 @@
 
 Checkpoint for December 14, 2026 (Miami), WASM SHA-256 beginning `658d377d0af1`.
 
-**Every Florida B.E.S.T. math benchmark in this repository (635 of 635 across all 144 parent standards) now has at least two passing auto-graded examples in both JavaScript and Rust/WASM, and all 303 extracted function-parity programs run with zero execution errors and zero unresolved output mismatches.** Single-form benchmarks dropped from 579 (previous baseline) → 433 → **0**.
+**Every Florida B.E.S.T. math benchmark in this repository (635 of 635 across all 144 parent standards) now has at least three passing auto-graded forms in both JavaScript and Rust/WASM — or 100% of its applicable cells covered (the three hands-on/construction benchmarks `MA.4.M.1.1`, `MA.5.GR.4.1`, and `MA.912.GR.5.2` each have 2 passing forms, 1 review-only direct form, and 6 non-applicable forms, with 0 untested cells). All 303 extracted function-parity programs run with zero execution errors and zero unresolved output mismatches.** Every non-direct problem form is now balanced uniformly at **39.3%–39.6%** of applicable cells (with `direct` at **58.6%** and **42.0%** overall).
 
 ## What changed
 
+- **Balanced K–12 Tier-3 coverage (+333 paired cases).** Added 333 paired JS + Rust/WASM auto-graded cases across ten new Tier-3 fixtures (`k1-tier3.tsv`, `g23-tier3.tsv`, `g45-tier3.tsv`, `g68-tier3.tsv`, `hs-ar-tier3.tsv`, `hs-cf-tier3.tsv`, `hs-gr-tier3.tsv`, `hs-tn-tier3.tsv`, `hs-dp-tier3.tsv`, `hs-ltfl-tier3.tsv`), moving all 333 remaining two-form benchmarks with untested cells to ≥3 auto-graded forms (`605` at 3, `21` at 4, `2` at 5, `1` at 6, `3` at all 9; the remaining 3 benchmarks have 0 untested cells left). Every non-direct form now sits uniformly at **39.3%–39.6%** of applicable cells, lifting total applicable coverage from 34.8% to **42.0%** (**1,948 / 4,640** passing cells across **1,994** scored cases).
 - **Deepened under-represented problem forms across K–12 (+311 paired cases).** Added 311 paired JS + Rust/WASM auto-graded cases across eight new form-depth fixtures (`k3-forms.tsv`, `g45-forms.tsv`, `g67-forms.tsv`, `g8-forms.tsv`, `hs-ar-forms.tsv`, `hs-cf-forms.tsv`, `hs-grtn-forms.tsv`, `hs-dpltfl-forms.tsv`), lifting every previously under-represented form above 33% of applicable cells: `always` (11.5% → **33.8%**), `most` (17.9% → **35.0%**), `cases` (18.9% → **33.6%**), and `backwards` (22.3% → **33.7%**). Total applicable coverage rose from 28.1% to **34.8%** (**1,615 / 4,640** passing cells across **1,661** scored cases), and benchmarks with ≥3 auto-graded forms jumped from 12 to **299** (`336` at 2, `272` at 3, `21` at 4, `2` at 5, `1` at 6, `3` at all 9).
 - **Cross-engine parity polish (all 14 surfaced edge cases closed).** Closed every JS-vs-Rust and browser-grader discrepancy surfaced during K–12 multi-form expansion:
   - *Rust DSL & exact matcher*: accepted `Interval` directly in `select(...)`; aligned constant RHS/LHS polynomial variables in `claim(...)`; added exact radical/π vector support (`ExactVector`, `.x`/`.y`/`.z`, `.add`/`.sub`/`.times`/`.dot`/`.cross`/`.length`); enabled exact real endpoints (such as `0, PI`) and bounded trig critical-point solving in `maximum`/`minimum`; added `Repeating.div(PI/k)` and `.mul(PI/k)` unit conversion; allowed exact multivariate polynomial quotients under `response = { kind = "expanded" }`; and accepted simplified factored exact log/radical sums (`4(\ln 2 + 1)`, `6(\sqrt{2} - 1)`) plus ASCII `pi` in exact expressions and points.
@@ -23,17 +24,17 @@ The [interactive matrix](../dist/math-verification-matrix/index.html) and [CSV](
 | Problem form | Both pass | Teacher review only | Untested (applicable) | Not applicable | Applicable total | Pass / applicable |
 |---|---:|---:|---:|---:|---:|---:|
 | Direct | 372 | 69 | 194 | 0 | 635 | 58.6% |
-| Missing value | 177 | 0 | 410 | 48 | 587 | 30.2% |
-| Work backwards | 180 | 0 | 354 | 101 | 534 | 33.7% |
-| Compare | 174 | 5 | 427 | 29 | 606 | 28.7% |
-| Find the mistake | 170 | 2 | 463 | 0 | 635 | 26.8% |
-| Always true | 161 | 4 | 312 | 158 | 477 | 33.8% |
-| Cases | 165 | 3 | 323 | 144 | 491 | 33.6% |
-| Most or least | 147 | 0 | 273 | 215 | 420 | 35.0% |
-| Pattern | 69 | 0 | 186 | 380 | 255 | 27.1% |
-| **Total** | **1,615** | **83** | **2,942** | **1,075** | **4,640** | **34.8%** |
+| Missing value | 231 | 0 | 356 | 48 | 587 | 39.4% |
+| Work backwards | 210 | 0 | 324 | 101 | 534 | 39.3% |
+| Compare | 238 | 5 | 363 | 29 | 606 | 39.3% |
+| Find the mistake | 250 | 2 | 383 | 0 | 635 | 39.4% |
+| Always true | 188 | 4 | 285 | 158 | 477 | 39.4% |
+| Cases | 193 | 3 | 295 | 144 | 491 | 39.3% |
+| Most or least | 165 | 0 | 255 | 215 | 420 | 39.3% |
+| Pattern | 101 | 0 | 154 | 380 | 255 | 39.6% |
+| **Total** | **1,948** | **83** | **2,609** | **1,075** | **4,640** | **42.0%** |
 
-The 1,615 passing cells (**34.8%** of 4,640 applicable cells; 28.3% of 5,715 raw cells) contain 1,661 scored examples. Multiple examples can occupy the same cell. Another 103 examples have rubrics only, and 1,075 cells are classified as not applicable with per-cell justifications in [not_applicable.csv](../dist/math-verification-matrix/not_applicable.csv) (zero `direct` or `mistake` cells marked not applicable; no cell with an existing example may be marked `na`). Among the scored examples, 948 also ask teachers to review reasoning, diagrams or other work. Of the 1,661 scored examples, **605** verify alternate equivalent student responses (`also`), **897** verify domain/form/misconception exclusions (`avoid`), and **301** enforce explicit `response` writing rules (`list`: 97, `set`: 86, `simplified`: 39, `expanded`: 26, `decimal`: 22, `factored`: 12, `mixed`: 7, `scientific`: 6, `fraction`: 6).
+The 1,948 passing cells (**42.0%** of 4,640 applicable cells; 34.1% of 5,715 raw cells) contain 1,994 scored examples. Multiple examples can occupy the same cell. Another 103 examples have rubrics only, and 1,075 cells are classified as not applicable with per-cell justifications in [not_applicable.csv](../dist/math-verification-matrix/not_applicable.csv) (zero `direct` or `mistake` cells marked not applicable; no cell with an existing example may be marked `na`). Among the scored examples, 1,269 also ask teachers to review reasoning, diagrams or other work. Of the 1,994 scored examples, **762** verify alternate equivalent student responses (`also`), **1,229** verify domain/form/misconception exclusions (`avoid`), and **375** enforce explicit `response` writing rules (`list`: 118, `set`: 104, `simplified`: 55, `decimal`: 32, `expanded`: 31, `factored`: 12, `mixed`: 10, `fraction`: 7, `scientific`: 6).
 
 Each scored example checks a correct key, a wrong key and student responses. Both calculation engines feed the same browser grader through serialized results. The grader therefore has a shared source of possible errors. A passing calculation does not establish that a student has demonstrated the whole standard.
 
@@ -50,7 +51,7 @@ The repeatable audit (`node tools/function_parity.mjs`, enforced by `tests/test_
 
 ## Remaining work in priority order
 
-1. **Continue broadening applicable matrix coverage & audit JS legacy positive-domain simplifications.** Every one of the nine forms now exceeds 26.8% of applicable cells (with five above 30% and 34.8% overall); next priorities are raising `mistake` (26.8%), `pattern` (27.1%), and `compare` (28.7%) above 35%, expanding the remaining 336 two-form benchmarks to 3+ forms, and evaluating whether any of the 16 JS-side positive-variable simplifications should align with Rust's stricter real-domain convention.
+1. **Audit JS legacy positive-domain simplifications & optionally deepen toward 50%+ applicable coverage.** Evaluate whether any of the 16 JS-side positive-variable simplifications (e.g. `\sqrt{x^2} \to x` vs Rust's real-domain `|x|`) should align with Rust's stricter real-domain convention, and optionally expand high-priority algebra, calculus, and geometry benchmarks toward 4+ auto-graded forms.
 
 ## Verification results
 
