@@ -6,6 +6,7 @@ Checkpoint for December 14, 2026 (Miami), WASM SHA-256 beginning `5631813f367d`.
 
 ## What changed
 
+- **Non-applicable cell classification.** Added first-class `na` ("Not applicable") support to [tools/verification_matrix.py](../tools/verification_matrix.py) and [tools/verification_matrix.html](../tools/verification_matrix.html) with anti-conflict validation (no cell with an example may be marked `na`), SHA-256 fingerprinting, `not_applicable.csv` export, and drawer explanations. Reviewed all 635 benchmarks conservatively across eight files in `tests/applicability/`, classifying **1,075** of 5,715 cells (18.8%) as genuinely non-applicable with 1,075 distinct benchmark-specific justifications and **4,640** cells as applicable (**1,304 / 4,640 = 28.1%** passing both engines).
 - **100% K–12 multi-form auto-graded coverage.** Added 433 paired JS + Rust/WASM cases across 11 depth fixtures (`g45-depth.tsv`, `g6-depth.tsv`, `g7-depth.tsv`, `g8-depth.tsv`, `hs-ar-depth.tsv`, `hs-gr-depth.tsv`, `hs-cf-depth.tsv`, `hs-tn-depth.tsv`, `hs-dp-depth.tsv`, `hs-lt-depth.tsv`, `hs-fl-depth.tsv`), bringing every K–12 benchmark to ≥2 auto-graded forms (`623` at 2, `7` at 3, `2` at 5, `3` at all 9) and expanding grading depth across `also` (223 → **470** cases), `avoid` (154 → **586** cases), and `response` `rule` enforcement (82 → **209** cases).
 - **Equivalent answers and strict real domains.** Both Rust (`kit-math`) and the browser grader (`web/core.js`) prove exact equivalence with original real domains preserved across logarithms, positive scaling, absolute values, radicals, rational exponents, and constant-base variable-exponent identities (`2^{n+3} = 8 \cdot 2^n`, `8(-1/2)^{n-1} = -16(-1/2)^n`). Both engines enforce real-domain restrictions (`\sqrt{x^2}` matches `|x|` and refuses bare `x`, `(\sqrt{x})^2` refuses `x`, `(-2)^{n+1/2}` refuses `\sqrt{2}(-2)^n`, and `\ln(x) + x/x - 1` keeps the hole `x \ne 0`).
 - **Rust computation.** Closed all 20 previously open execution gaps in the function-parity audit: exact directed symbolic limits (`limits.rs`) and exact/bounded critical-point analysis (`critical.rs`: elementary derivative `.roots()`, two-sided `Equation(...).solvedFor(...)`, bounded `maximum`/`minimum`, and indexed `zeros(...)[k]` before rounding), alongside substitution, integration by parts, partial fractions, and selected improper integrals.
@@ -15,20 +16,20 @@ Checkpoint for December 14, 2026 (Miami), WASM SHA-256 beginning `5631813f367d`.
 
 The [interactive matrix](../dist/math-verification-matrix/index.html) and [CSV](../dist/math-verification-matrix/matrix.csv) cover 144 parent standards and 635 benchmarks. The nine forms give 5,715 possible combinations.
 
-| Problem form | Both pass | Teacher review only | Untested |
-|---|---:|---:|---:|
-| Direct | 372 | 69 | 194 |
-| Missing value | 177 | 0 | 458 |
-| Work backwards | 119 | 0 | 516 |
-| Compare | 174 | 5 | 456 |
-| Find the mistake | 170 | 2 | 463 |
-| Always true | 55 | 4 | 576 |
-| Cases | 93 | 3 | 539 |
-| Most or least | 75 | 0 | 560 |
-| Pattern | 69 | 0 | 566 |
-| **Total** | **1,304** | **83** | **4,328** |
+| Problem form | Both pass | Teacher review only | Untested (applicable) | Not applicable | Applicable total | Pass / applicable |
+|---|---:|---:|---:|---:|---:|---:|
+| Direct | 372 | 69 | 194 | 0 | 635 | 58.6% |
+| Missing value | 177 | 0 | 410 | 48 | 587 | 30.2% |
+| Work backwards | 119 | 0 | 415 | 101 | 534 | 22.3% |
+| Compare | 174 | 5 | 427 | 29 | 606 | 28.7% |
+| Find the mistake | 170 | 2 | 463 | 0 | 635 | 26.8% |
+| Always true | 55 | 4 | 418 | 158 | 477 | 11.5% |
+| Cases | 93 | 3 | 395 | 144 | 491 | 18.9% |
+| Most or least | 75 | 0 | 345 | 215 | 420 | 17.9% |
+| Pattern | 69 | 0 | 186 | 380 | 255 | 27.1% |
+| **Total** | **1,304** | **83** | **3,253** | **1,075** | **4,640** | **28.1%** |
 
-The 1,304 passing cells (22.8%) contain 1,350 scored examples. Multiple examples can occupy the same cell. Another 103 examples have rubrics only. Among the scored examples, 738 also ask teachers to review reasoning, diagrams or other work. Of the 1,350 scored examples, **470** verify alternate equivalent student responses (`also`), **586** verify domain/form/misconception exclusions (`avoid`), and **209** enforce explicit `response` writing rules (`list`: 73, `set`: 41, `simplified`: 32, `expanded`: 19, `decimal`: 18, `factored`: 12, `fraction`: 5, `scientific`: 5, `mixed`: 4). Some untested benchmark × form combinations may be inapplicable and still need classification.
+The 1,304 passing cells (**28.1%** of 4,640 applicable cells; 22.8% of 5,715 raw cells) contain 1,350 scored examples. Multiple examples can occupy the same cell. Another 103 examples have rubrics only, and 1,075 cells are classified as not applicable with per-cell justifications in [not_applicable.csv](../dist/math-verification-matrix/not_applicable.csv) (zero `direct` or `mistake` cells marked not applicable; no cell with an existing example may be marked `na`). Among the scored examples, 738 also ask teachers to review reasoning, diagrams or other work. Of the 1,350 scored examples, **470** verify alternate equivalent student responses (`also`), **586** verify domain/form/misconception exclusions (`avoid`), and **209** enforce explicit `response` writing rules (`list`: 73, `set`: 41, `simplified`: 32, `expanded`: 19, `decimal`: 18, `factored`: 12, `fraction`: 5, `scientific`: 5, `mixed`: 4).
 
 Each scored example checks a correct key, a wrong key and student responses. Both calculation engines feed the same browser grader through serialized results. The grader therefore has a shared source of possible errors. A passing calculation does not establish that a student has demonstrated the whole standard.
 
@@ -48,12 +49,11 @@ The repeatable audit (`node tools/function_parity.mjs`, enforced by `tests/test_
 1. **Polish cross-engine edge cases surfaced by K–12 multi-form expansion.** Fix minor JS-vs-Rust/grader inconsistencies identified while authoring the 433 new cases:
    - Rust DSL: accept `Interval` directly in `select(...)`; align constant `right` polynomial variable in `claim(...)` (e.g. `P("1-p")` vs `P(1/2)`); support radical components in `Vector(...)`, π endpoints in `maximum`/`minimum`, `Repeating.div(PI/k)` unit conversion, multivariate division under `response = { kind = "expanded" }`, and factored exact log sums like `4(\ln 2 + 1)`.
    - Serialization & browser grading (`web/core.js` / `src/kit_check.mjs`): unify `holes(...)` single-point `coordinates`, `Point(6, 2\pi/3)` vs `(6, 2pi/3)`, `SetOf(...)` bare vs braced `rule=set` matching, `Logic` `Formula` structure serialization, `Relation.domain()`/`range()` interop with `SetOf`, `rule=mixed` acceptance of LaTeX `1\frac{5}{8}`, and `elementaryFits` parsing of `x^x`.
-2. **Classify non-applicable matrix cells.** Distinguish genuinely inapplicable benchmark × form pairs from genuinely untested ones in `tools/verification_matrix.py` so coverage percentages reflect applicable classroom tasks.
-3. **Deepen remaining under-represented forms & audit JS legacy positive-domain simplifications.** Expand `always`, `pattern`, `most`, `cases`, and `backwards` to ≥3 forms on core algebra/calculus/geometry benchmarks where natural, and evaluate whether any of the 16 JS-side positive-variable simplifications should align with Rust's stricter real-domain convention.
+2. **Deepen remaining under-represented applicable forms & audit JS legacy positive-domain simplifications.** Expand `always` (currently 11.5% of applicable), `most` (17.9%), `cases` (18.9%), and `backwards` (22.3%) across applicable core algebra/calculus/geometry benchmarks, and evaluate whether any of the 16 JS-side positive-variable simplifications should align with Rust's stricter real-domain convention.
 
 ## Verification results
 
-All 228 Rust tests, 2,572 non-browser Python tests, 1,049 Node tests and 102 headless browser tests passed on this checkpoint. The repository checks also validated the bundled skill copies, vendored assets and WASM hashes.
+All 228 Rust tests, 2,573 non-browser Python tests, 1,049 Node tests and 102 headless browser tests passed on this checkpoint. The repository checks also validated the bundled skill copies, vendored assets and WASM hashes.
 
 ## Reproduce the verification
 

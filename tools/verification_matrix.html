@@ -63,6 +63,8 @@ button,select,summary {cursor:pointer}
 .failed {background:#ffe1de; color:#a31f23}
 .js,.rust {background:#e4e8fc; color:#3d4997}
 .untested {color:#768b98; background:#f2f5f7}
+.na {color:#6b7e8a; background:#e9eff2}
+#detail .na-note {background:#edf2f5; padding:.75rem; border-radius:7px; margin-top:.9rem; color:#354d5b}
 .panel {border:1px solid #cddade; border-radius:10px; background:white; overflow:auto; max-height:max(55vh,360px)}
 table {border-spacing:0; font-size:.88rem; width:100%; min-width:980px; table-layout:fixed}
 th,td {border-bottom:1px solid var(--line); padding:5px 4px}
@@ -79,6 +81,8 @@ td button.dim:not(:hover,:focus) {opacity:.4}
 td button:hover {border-color:currentColor}
 td button.untested {background:transparent; font-size:1.2rem}
 td button.untested:hover {background:var(--paper)}
+td button.na {background:#f4f7f8; color:#90a3af; font-weight:500}
+td button.na:hover {background:#e7eef1; color:#4a6370}
 .empty {padding:2rem; text-align:center}
 footer {font-size:.87rem; color:var(--muted); margin-top:.85rem}
 details {margin-top:.6rem}
@@ -153,6 +157,7 @@ dialog::backdrop {background:#0e263871}
       <a download href="grades.csv">Grades CSV</a>
       <a download href="forms.csv">Forms CSV</a>
       <a download href="cases.csv">Cases CSV</a>
+      <a download href="not_applicable.csv">Not applicable CSV</a>
       <a href="#calculations">Computations</a>
       <a download href="evidence.json">Evidence JSON</a>
     </div>
@@ -164,8 +169,8 @@ dialog::backdrop {background:#0e263871}
   <section class="stats" aria-label="Full catalog totals">
     <div><strong id="paired"></strong>Benchmarks with a passing pair</div>
     <div><strong id="rubric"></strong>Benchmarks with teacher review</div>
-    <div><strong id="passed"></strong>Cells passing both engines</div>
-    <div><strong id="gaps"></strong>Untested cells</div>
+    <div><strong id="passed"></strong>Applicable cells passing both engines</div>
+    <div><strong id="gaps"></strong>Untested applicable cells</div>
   </section>
   <form class="filters" role="search">
     <label>Search<input type="search" id="search" placeholder="Code, skill or problem text" autocomplete="off"></label>
@@ -202,7 +207,7 @@ dialog::backdrop {background:#0e263871}
         For example, the engines can verify a midpoint while a teacher inspects a perpendicular bisector construction.
         The matrix CSV lists these forms and all other human checks under reviewForms.</p>
       <p>Teacher review means the cell contains only tasks for human evaluation. A scored task may also include a part to discuss.
-        Untested means there is no example for that combination. Some forms may not suit the benchmark.</p>
+        Untested means there is no example yet for an applicable combination. Not applicable marks combinations where the form does not naturally fit the benchmark, with a per-cell justification.</p>
       <p>JS only and Rust only flag a disagreement. Failed covers all other failures, including cases in which different engines pass different examples.</p>
       <p id="catalog"></p>
       <div id="hashes"></div>
@@ -224,7 +229,7 @@ const displayState = (r,f) => isMixed(r,f) ? "mixed" : r.cells[f];
 const matches = (r,f,status) => !status || r.cells[f] === status ||
   (status === "mixed" && isMixed(r,f)) || (status === "rubric" && r.reviewForms.includes(f));
 const drawer = byId("drawer"), grid = byId("grid"), filters = document.querySelector(".filters");
-const icons = {both:"✓", mixed:"✓", js:"JS", rust:"R", failed:"!", review:"T", untested:"·"};
+const icons = {both:"✓", mixed:"✓", js:"JS", rust:"R", failed:"!", review:"T", untested:"·", na:"—"};
 const capitalize = s => s.charAt(0).toUpperCase() + s.slice(1);
 const number = n => n.toLocaleString("en-US");
 function add(parent, tag, content, className) {
@@ -243,10 +248,13 @@ function meter(id, n, total) {
   byId(id).textContent = number(n) + " ";
   if (total) add(byId(id), "span", "/ " + number(total));
 }
+const totalCells = rows.length * forms.length;
+const naCells = data.totals.reduce((total, item) => total + (item.na || 0), 0);
+const applicableCells = totalCells - naCells;
 meter("paired", rows.filter(r => Object.values(r.cells).includes("both")).length, rows.length);
 meter("rubric", rows.filter(r => r.reviewForms.length).length);
-meter("passed", data.totals.reduce((total, item) => total + item.both, 0), rows.length * forms.length);
-meter("gaps", data.totals.reduce((total, item) => total + item.untested, 0), rows.length * forms.length);
+meter("passed", data.totals.reduce((total, item) => total + item.both, 0), applicableCells);
+meter("gaps", data.totals.reduce((total, item) => total + item.untested, 0), applicableCells);
 function badge(parent, state) {
   add(parent,"i",icons[state],"badge " + state).setAttribute("aria-hidden","true");
   parent.append(" " + labels[state]);
@@ -266,7 +274,7 @@ function standardOptions() {
 }
 standardOptions();
 for (const form of forms) byId("form").add(new Option(capitalize(form), form));
-for (const state of ["both","mixed","review","js","rust","failed","untested","rubric"]) {
+for (const state of ["both","mixed","review","js","rust","failed","untested","na","rubric"]) {
   byId("status").add(new Option(labels[state], state));
   if (data.totals.some(t => t[state]) || (state === "mixed" && rows.some(r => r.reviewForms.some(f => isMixed(r,f))))) badge(add(byId("legend"),"span"), state);
 }
@@ -275,7 +283,9 @@ byId("parents").textContent = number(data.standards.filter(s => s.paired > 0).le
   "The grade and standard summaries count each benchmark once per form. The totals above cover the entire catalog. " +
   number(cases.filter(c => c.state === "both").length) + " scored examples passed both engines. " +
   number(cases.filter(c => c.state === "review").length) + " tasks rely entirely on a teacher rubric. " +
-  number(data.totals.reduce((total, item) => total + item.review, 0)) + " cells contain only those tasks.";
+  number(data.totals.reduce((total, item) => total + item.review, 0)) + " cells contain only those tasks. " +
+  number(naCells) + " of " + number(totalCells) + " cells are classified as not applicable (" +
+  number(applicableCells) + " applicable cells).";
 const helpers = data.operations.filter(e => e.group === "math"), methods = data.methods;
 const countPaired = group => group.filter(e => e.paired).length + "/" + group.length;
 byId("helpers").textContent = "Passing examples · " + countPaired(helpers) + " helpers · " + countPaired(methods) + " methods";
@@ -433,7 +443,12 @@ function inspect() {
   pdf.rel = "noopener";
   badge(add(body,"div",null,"indicator"), displayState(row,form));
   const examples = row.examples.map(i => cases[i]).filter(c => c.form === form);
-  if (!examples.length) add(body,"p","There is no example for this combination yet. Coverage is unknown.");
+  const naReason = row.naReasons && row.naReasons[form];
+  if (!examples.length && naReason) {
+    labeled(body, "Not applicable", naReason, "na-note");
+  } else if (!examples.length) {
+    add(body,"p","There is no example for this combination yet. Coverage is unknown.");
+  }
   for (const c of examples) {
     const box = add(body,"article");
     add(box,"h3",c.family);
@@ -451,7 +466,7 @@ function inspect() {
     if (c.review) labeled(box,"Teacher review",c.review,"rubric");
     add(box,"p",c.source,"source");
   }
-  const others = forms.filter(f => f !== form && row.cells[f] !== "untested");
+  const others = forms.filter(f => f !== form && row.cells[f] !== "untested" && row.cells[f] !== "na");
   if (others.length) {
     add(body,"h3","Other examples for this benchmark");
     for (const f of others) link(body,capitalize(f),"#" + code + "/" + f);

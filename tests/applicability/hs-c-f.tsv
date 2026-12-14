@@ -1,0 +1,102 @@
+code	form	reason
+MA.912.F.1.1	most	Classifying an equation, graph, or table into a function family is a categorical choice with no extremum, bound, or optimization structure.
+MA.912.F.1.2	always	Evaluating f(x) at one domain input and interpreting the contextual output is a single-value calculation rather than testing a universal identity.
+MA.912.F.1.2	most	Plugging a given domain value into function notation produces one contextual output rather than finding a maximum, minimum, or bound.
+MA.912.F.1.2	pattern	Evaluating a function at a specified domain input is a single substitution rather than extending a sequence or iterative progression.
+MA.912.F.1.4	cases	Writing and evaluating the difference quotient for a given pair of points uses one algebraic formula with no piecewise or regime case split.
+MA.912.F.1.4	most	Simplifying a difference quotient or computing it between two given points yields one rate expression with no optimization or extremum goal.
+MA.912.F.1.9	most	Testing whether an equation, graph, or table is even, odd, or neither checks symmetry rather than finding a greatest or least value.
+MA.912.F.1.9	pattern	Classifying a function as even, odd, or neither compares f(-x) with f(x) and -f(x) at once rather than following an indexed sequence.
+MA.912.F.2.1	most	Describing how f(x) + k, kf(x), or f(x + k) shifts or scales a graph or table involves geometric motion rather than optimization or bounds.
+MA.912.F.2.1	pattern	Describing a single shift or stretch of a graph or table for a given k is a one-step mapping rather than a sequential or iterative pattern.
+MA.912.F.2.2	missing	Describing qualitatively how a graph changes under given combined transformations does not ask students to solve for an unknown parameter.
+MA.912.F.2.2	most	Explaining how combined shifts, reflections, and stretches reshape a graph has no natural maximum, minimum, or optimization structure.
+MA.912.F.2.2	pattern	Describing the effect of two or more fixed transformations on one graph is a single geometric sequence of moves, not an n-indexed pattern.
+MA.912.F.2.3	most	Naming a transformation between a function and its transformed copy and finding k identifies one parameter with no extremum or bound.
+MA.912.F.2.3	pattern	Comparing one function with one transformed copy to name the move and find k is a single-pair lookup rather than a repeating pattern.
+MA.912.F.2.4	always	Reading specific shift or scale numbers from several given transformed graphs or tables is a concrete identification task, not a general theorem.
+MA.912.F.2.4	most	Identifying each transformation and its parameter k from given transformed copies does not involve finding a largest, smallest, or optimal value.
+MA.912.F.2.4	pattern	Matching several given transformed graphs or tables to their individual parameters is a finite lookup rather than an indexed sequence.
+MA.912.F.2.5	always	Constructing the table, equation, or graph after shifting or scaling x or y is a concrete procedural task with no universal claim to prove.
+MA.912.F.2.5	most	Producing a transformed table, equation, or graph from given shifts or dilations has no extremum, ordering, or optimization goal.
+MA.912.F.2.5	pattern	Building one transformed table, equation, or graph applies fixed shifts or multipliers once rather than generating an n-indexed sequence.
+MA.912.F.3.1	most	Combining a linear and quadratic function symbolically and stating domain exclusions builds an expression without optimizing an output.
+MA.912.F.3.1	pattern	Adding, subtracting, multiplying, or dividing one linear and one quadratic function is a single algebraic combination, not an iterative sequence.
+MA.912.F.3.2	most	Forming arithmetic combinations of polynomial or exponential functions with domain limits builds a combined rule rather than finding extrema.
+MA.912.F.3.2	pattern	Combining two given algebraic or exponential functions with one arithmetic operation is a one-off construction rather than a sequential pattern.
+MA.912.F.3.3	pattern	Solving a concrete applied problem built from sums, products, or quotients of functions models one situation rather than an n-indexed sequence.
+MA.912.F.3.6	backwards	Deciding from a table, graph, or equation whether a function has an inverse is a yes-or-no one-to-one test with no calculation to invert.
+MA.912.F.3.6	most	Testing whether a function is one-to-one so that an inverse exists is a binary property check with no optimization or extremum structure.
+MA.912.F.3.6	pattern	Checking a table, graph, or equation for repeated outputs to test invertibility is a static check rather than a sequential or iterative pattern.
+MA.912.F.3.7	most	Writing a function's inverse rule, table, or graph and verifying it by composition has no extremum, bound, or optimization structure.
+MA.912.F.3.7	pattern	Finding a function's inverse and confirming f(g(x)) = g(f(x)) = x is a one-off algebraic check rather than an indexed or recursive pattern.
+MA.912.F.3.8	pattern	Restricting a non-invertible function to a one-to-one domain branch selects a single interval rather than extending a sequential pattern.
+MA.912.F.3.9	pattern	Solving a real-life problem by evaluating an inverse function recovers one input from an output rather than following an iterative sequence.
+MA.912.C.1.1	most	Estimating a function's limit from a graph or table identifies the value approached near a point, with no optimization or extremum goal.
+MA.912.C.1.2	most	Evaluating a limit algebraically with sum, product, quotient, and composition limit laws finds one target value rather than an extremum.
+MA.912.C.1.2	pattern	Applying algebraic limit laws to continuous functions at a single point is a direct substitution procedure, not an n-indexed sequence.
+MA.912.C.1.3	most	Evaluating a rational function's limit at an undefined point resolves a local hole or blowup rather than finding a maximum or minimum.
+MA.912.C.1.3	pattern	Factoring and canceling a common factor to evaluate a rational limit at one undefined point is a single algebraic step, not a sequential pattern.
+MA.912.C.1.4	most	Finding a one-sided limit as x approaches a point from the left or right determines local directional behavior, not an extremum or bound.
+MA.912.C.1.6	most	Determining whether a limit is infinite and writing limit statements for asymptotes describes unbounded behavior, not a finite extremum.
+MA.912.C.1.7	most	Finding a special limit by algebra or the Squeeze Theorem pins down one limit value rather than solving an optimization problem.
+MA.912.C.1.7	pattern	Evaluating a special trigonometric limit or applying the Squeeze Theorem at a single point is not an indexed sequence or iterative process.
+MA.912.C.1.8	most	Applying L'Hopital's Rule to resolve an indeterminate form computes a specific limit value with no optimization or extremum structure.
+MA.912.C.1.9	most	Defining and verifying continuity at a point through the three limit conditions is a logical check with no greatest or least value to find.
+MA.912.C.1.9	pattern	Checking that f(a) and the two-sided limit exist and agree at one point is a local test rather than an indexed or recursive pattern.
+MA.912.C.1.10	missing	Reading a graph to decide continuity at a point and classify any discontinuity is a qualitative identification with no unknown parameter to solve for.
+MA.912.C.1.10	most	Naming whether a graph is continuous or has a removable, jump, or infinite discontinuity at a point has no ordering or extremum structure.
+MA.912.C.1.10	pattern	Classifying a point on a graph as continuous or as a type of discontinuity is a single-point visual check, not a sequential pattern.
+MA.912.C.1.11	pattern	Applying the Intermediate Value Theorem or Extreme Value Theorem checks hypotheses on one closed interval rather than extending a sequence.
+MA.912.C.2.2	pattern	Explaining a derivative at a point as tangent slope or instantaneous rate of change is a local geometric interpretation, not an indexed pattern.
+MA.912.C.2.3	backwards	Proving the constant, sum, product, quotient, and chain differentiation rules from the limit definition is a forward derivation, not an invertible calculation.
+MA.912.C.2.3	most	Deriving symbolic differentiation rules from the limit definition establishes algebraic identities with no optimization or extremum structure.
+MA.912.C.2.4	most	Differentiating algebraic, trig, inverse trig, log, and exponential expressions via standard rules computes derivatives without optimizing a quantity.
+MA.912.C.2.5	compare	Differentiating an implicitly defined equation is a single symbolic procedure where comparing two implicit results adds no distinct concept.
+MA.912.C.2.5	always	Carrying out implicit differentiation on a specific equation is a mechanical calculation rather than testing a generalizable theorem.
+MA.912.C.2.5	most	Finding dy/dx implicitly from an equation in x and y computes a slope formula with no natural optimization or extremum objective.
+MA.912.C.2.5	pattern	Applying implicit differentiation to a single relation in x and y is a one-off calculation rather than an indexed or iterative pattern.
+MA.912.C.2.6	most	Finding the derivative of an inverse function via 1/f'(f^-1(x)) evaluates one reciprocal slope rather than finding an extremum or bound.
+MA.912.C.2.6	pattern	Computing an inverse function's derivative at a point is a single reciprocal-slope lookup rather than a sequential or cyclic pattern.
+MA.912.C.2.7	most	Computing symbolic second or higher-order derivatives applies differentiation rules repeatedly without searching for a maximum or minimum.
+MA.912.C.2.8	always	Taking logarithms to differentiate a specific product, quotient, or variable power is a concrete technique rather than a universal theorem.
+MA.912.C.2.8	cases	Logarithmic differentiation follows one algebraic routine on a positive expression without splitting into piecewise branches or regimes.
+MA.912.C.2.8	most	Using logarithmic differentiation to find y' produces a single derivative expression or slope with no extremum or optimization goal.
+MA.912.C.2.8	pattern	Applying logarithmic differentiation to a function like x^x is a one-off symbolic method rather than a sequential or n-indexed pattern.
+MA.912.C.2.9	most	Using the implication that differentiability implies continuity tests local smoothness with no optimization, ordering, or extremum structure.
+MA.912.C.2.9	pattern	Testing continuity and differentiability at a point examines local smoothness rather than generating an indexed sequence or iterative pattern.
+MA.912.C.2.10	pattern	Applying the Mean Value Theorem finds a tangent point matching the secant slope on one interval rather than extending a sequence.
+MA.912.C.3.1	pattern	Evaluating a curve's slope or identifying a vertical tangent at a single point is a local derivative check rather than an indexed pattern.
+MA.912.C.3.2	most	Writing a tangent line equation at a point and computing one local linear estimate does not involve maximizing, minimizing, or optimizing a value.
+MA.912.C.3.2	pattern	Forming one tangent line and evaluating a nearby linear approximation is a single-point estimate rather than an iterative sequence.
+MA.912.C.3.3	pattern	Using the sign of f'(x) to determine intervals where a function rises and falls is a sign-chart analysis, not a sequential pattern.
+MA.912.C.3.4	pattern	Locating local and absolute extrema from critical points and endpoints tests a finite candidate list rather than an n-indexed sequence.
+MA.912.C.3.5	pattern	Using the sign of f''(x) to locate concavity intervals and inflection points is a sign-chart test rather than a sequential or iterative pattern.
+MA.912.C.3.6	missing	Sketching curves qualitatively from f' and f'' and matching features across graphs has no unknown numeric parameter to solve for.
+MA.912.C.3.6	pattern	Sketching a curve from its first and second derivatives and comparing f, f', and f'' analyzes shape rather than an indexed sequence.
+MA.912.C.3.7	pattern	Solving a calculus optimization problem locates one best feasible value with derivatives rather than extending a sequential or iterative rule.
+MA.912.C.3.9	pattern	Differentiating a position function once for velocity and twice for acceleration at given times is not an n-indexed sequence or cyclic pattern.
+MA.912.C.3.10	always	Setting up and solving a concrete related-rates snapshot is a procedural calculation rather than a generalizable always-sometimes-never theorem.
+MA.912.C.3.10	most	Computing one unknown instantaneous rate from related quantities at a given moment has no optimization or extremum objective.
+MA.912.C.3.10	pattern	Differentiating a geometric relation with respect to time at one snapshot is a one-off related-rates computation, not a sequential pattern.
+MA.912.C.4.3	pattern	Integrating a rate function over an interval to find total net change computes a single accumulation rather than an indexed sequence.
+MA.912.C.4.4	most	Evaluating a definite integral via F(b) - F(a) under the Fundamental Theorem of Calculus yields one number with no optimization goal.
+MA.912.C.4.5	pattern	Analyzing the graph of f from signed areas under the graph of f' uses geometric accumulation rather than an n-indexed or iterative sequence.
+MA.912.C.4.6	pattern	Combining given definite integrals using linearity, additivity, and reversed-limit rules applies fixed identities rather than a sequence.
+MA.912.C.4.7	compare	Evaluating integrals by u-substitution is a single symbolic integration method where comparing two substituted results adds no distinct concept.
+MA.912.C.4.7	always	Performing u-substitution on a definite or indefinite integral is a concrete integration procedure rather than a generalizable theorem.
+MA.912.C.4.7	cases	Substituting u = g(x) into a smooth composite integrand follows one algebraic routine without splitting into piecewise branches or regimes.
+MA.912.C.4.7	most	Computing an antiderivative or definite integral via u-substitution yields one expression or number with no optimization or extremum structure.
+MA.912.C.4.7	pattern	Evaluating an integral by a single u-substitution is a one-off integration technique rather than an n-indexed sequence or iterative rule.
+MA.912.C.5.1	pattern	Antidifferentiating acceleration or velocity with starting conditions for line motion solves a continuous model rather than an indexed sequence.
+MA.912.C.5.2	most	Separating variables and integrating to solve a differential equation produces a family or curve with no optimization or extremum objective.
+MA.912.C.5.2	pattern	Solving a separable differential equation by integrating each variable side is a one-off analytical procedure, not a sequential pattern.
+MA.912.C.5.4	most	Sketching a slope field and tracing a particular solution curve visualizes local tangents rather than finding an extremum or optimal value.
+MA.912.C.5.4	pattern	Plotting slope segments from dy/dx at grid points shows geometric direction fields rather than generating an indexed or recursive sequence.
+MA.912.C.5.5	most	Integrating the difference of two curves or a curve and the x-axis computes one fixed geometric area with no optimization structure.
+MA.912.C.5.5	pattern	Finding the area bounded by specific curves with definite integrals is a one-off geometric calculation rather than an indexed sequence.
+MA.912.C.5.6	pattern	Computing a function's average value (1/(b - a)) times its definite integral over [a, b] evaluates one interval, not a sequential pattern.
+MA.912.C.5.7	always	Setting up and evaluating a disk, washer, or cross-section volume integral is a concrete geometric computation, not a general theorem.
+MA.912.C.5.7	cases	Computing the volume of a solid of revolution or known cross-sections integrates one area formula over a region with no branch split.
+MA.912.C.5.7	most	Integrating cross-sectional areas to compute a solid's volume finds one fixed measurement with no optimization or extremum objective.
+MA.912.C.5.7	pattern	Computing a volume of revolution or known cross-sections with a definite integral is a one-off calculation, not an n-indexed sequence.

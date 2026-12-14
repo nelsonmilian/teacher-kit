@@ -1,0 +1,173 @@
+code	form	reason
+MA.912.FL.1.1	pattern	Applying fractions, decimals, and percents to one-off money and business calculations has no recursive or n-indexed sequence structure.
+MA.912.FL.1.2	cases	Proportional money and business problems follow one constant-ratio relationship rather than distinct branching regimes or tiered cases.
+MA.912.FL.1.3	cases	Computing a weighted average applies one fixed sum-of-products formula with no branching cases, brackets, or parameter regimes.
+MA.912.FL.1.3	pattern	Finding a weighted average from fixed spreadsheet values and weights is a one-off calculation rather than an iterative or n-indexed sequence.
+MA.912.FL.2.1	cases	Working out net worth applies one fixed assets-minus-debts accounting formula with no branching cases or multi-regime splits.
+MA.912.FL.2.1	pattern	Calculating net worth from a list of assets and debts snapshots one balance sheet rather than generating a multi-period sequence.
+MA.912.FL.2.3	pattern	Explaining and computing static indicators like CPI, GDP, stock indices, unemployment, and trade deficit does not form an n-indexed sequence.
+MA.912.FL.2.4	cases	Converting currencies at an exchange rate applies one multiplicative conversion factor with no distinct branching cases or bracket regimes.
+MA.912.FL.2.4	pattern	Converting amounts between currencies at given exchange rates is a direct rate calculation rather than an iterative or multi-period pattern.
+MA.912.FL.2.5	always	Building a personal budget for an income level is a concrete spreadsheet allocation exercise with no universal mathematical theorem or law.
+MA.912.FL.2.5	pattern	Allocating an income into budget categories covers one fixed spending period rather than an iterative or n-indexed mathematical sequence.
+MA.912.FL.2.6	always	Filling in and computing federal income tax for a specific household is a concrete tax-table calculation rather than a universal theorem.
+MA.912.FL.2.6	pattern	Computing one year's federal income tax from bracket tables is a single-period tax calculation with no recursive or n-indexed sequence.
+MA.912.FL.3.5	pattern	Weighing the pros and cons of paying cash versus personal financing compares a single purchase choice rather than an n-indexed sequence.
+MA.912.FL.3.6	always	Working out finance charges and total owed on a specific credit bill is concrete billing arithmetic rather than a general universal theorem.
+MA.912.FL.3.10	pattern	Describing how credit scores work and how purchases affect buying power examines qualitative scoring factors rather than an n-indexed sequence.
+MA.912.FL.3.12	cases	Finding break-even sales from fixed cost, unit cost, and selling price solves one linear equation with no branching regimes or tiers.
+MA.912.FL.3.12	pattern	Solving for the break-even number of sales evaluates one static cost-revenue balance rather than an iterative or multi-period pattern.
+MA.912.FL.4.1	pattern	Comparing insurance options, deductibles, and fees evaluates claims within one policy period rather than an n-indexed sequence.
+MA.912.FL.4.2	pattern	Weighing a one-time extended warranty compares single-purchase failure costs rather than a recursive or multi-period sequence.
+MA.912.FL.4.5	pattern	Comparing static ways to spread a portfolio across investment types weighs fixed allocation shares rather than an n-indexed sequence.
+MA.912.FL.4.6	always	Tracking a pretend stock portfolio through specific gains, losses, sales, and fees is concrete transaction accounting rather than a universal law.
+MA.912.DP.1.1	missing	Choosing a fitting graphical display from variable count and type classifies a data set rather than solving for an unknown numerical slot.
+MA.912.DP.1.1	backwards	Picking a fitting data display is a many-to-one categorical choice (several displays fit one variable type) rather than an invertible calculation.
+MA.912.DP.1.1	most	Selecting an appropriate display for numerical or categorical data is a classification judgment with no numerical extremum or optimization target.
+MA.912.DP.1.1	pattern	Picking a suitable graph type for a data set is a one-off classification choice with no sequential or n-indexed pattern.
+MA.912.DP.1.2	missing	Reading a data display to classify variable types and explain its parts is interpretive rather than solving for an unknown numeric slot.
+MA.912.DP.1.2	backwards	Reading and classifying a summary display is descriptive and non-invertible because many raw data sets share the same display.
+MA.912.DP.1.2	always	Reading a specific data display and explaining its labeled parts is a concrete chart-reading task with no universal statistical theorem.
+MA.912.DP.1.2	pattern	Interpreting one data display and identifying its variable types is a single-display reading task rather than an n-indexed sequence.
+MA.912.DP.1.3	missing	Explaining how correlation differs from causation is qualitative causal reasoning with no unknown numerical quantity or slot to solve for.
+MA.912.DP.1.3	backwards	Distinguishing correlation from causation is a conceptual classification rather than an invertible mathematical calculation.
+MA.912.DP.1.3	most	Explaining why correlation does not establish causation is a conceptual judgment with no numerical maximum, minimum, or optimization value.
+MA.912.DP.1.3	pattern	Contrasting correlation with causation examines an association in a study rather than generating an iterative or n-indexed sequence.
+MA.912.DP.1.5	pattern	Explaining the margin of error and confidence level interprets a single interval estimate rather than an iterative or n-indexed pattern.
+MA.912.DP.2.1	pattern	Comparing one-variable data sets by shape, center, spread, and outliers analyzes static distributions rather than an n-indexed sequence.
+MA.912.DP.2.2	pattern	Fitting data to a continuous normal curve and estimating percentages from mean and standard deviation has no discrete n-indexed sequence.
+MA.912.DP.2.3	pattern	Estimating population percentages under a fitted normal curve computes continuous tail or interval areas rather than an n-indexed sequence.
+MA.912.DP.2.4	always	Fitting a line to a specific two-variable data set and explaining its slope and intercept is empirical modeling rather than a universal law.
+MA.912.DP.2.4	cases	Fitting one linear model to two-variable data uses a single constant-slope relationship with no piecewise branches or case splits.
+MA.912.DP.2.4	most	Fitting a single straight line and interpreting its slope and y-intercept describes a constant rate of change with no interior extremum.
+MA.912.DP.2.5	most	Judging how well a line fits by studying a residual plot checks for random scatter around zero rather than solving an optimization problem.
+MA.912.DP.2.5	pattern	Plotting and inspecting residuals for a single scatter plot is a one-off fit diagnostic rather than an iterative or n-indexed sequence.
+MA.912.DP.2.6	backwards	Judging correlation strength and direction from a scatter plot and residuals is many-to-one and cannot be inverted to recover raw data.
+MA.912.DP.2.6	pattern	Assessing correlation strength and direction from one scatter plot and residual plot is a one-off visual check rather than an n-indexed pattern.
+MA.912.DP.2.7	backwards	Computing Pearson's correlation coefficient r from paired data is many-to-one, so raw data points cannot be recovered backward from r.
+MA.912.DP.2.7	pattern	Computing and interpreting the correlation coefficient summarizes one paired data set rather than an iterative or n-indexed sequence.
+MA.912.DP.2.8	always	Fitting a quadratic model to a specific curved data set and interpreting its intercepts or vertex is empirical modeling rather than a universal law.
+MA.912.DP.2.9	always	Fitting an exponential curve to a specific real-life data set is an empirical modeling procedure rather than a general universal theorem.
+MA.912.DP.3.1	always	Building a two-way frequency table and reading its joint and marginal counts is concrete data tabulation rather than a universal theorem.
+MA.912.DP.3.1	pattern	Organizing two categorical variables into one two-way frequency table summarizes static counts with no iterative or n-indexed sequence.
+MA.912.DP.3.2	always	Constructing a two-way relative frequency table from given marginal and conditional entries is concrete tabulation rather than a universal law.
+MA.912.DP.3.2	pattern	Building a two-way relative frequency table computes static proportions for one categorical data set rather than an n-indexed sequence.
+MA.912.DP.3.3	always	Reading and explaining joint, marginal, and conditional relative frequencies from one table or graph is concrete display reading, not a universal law.
+MA.912.DP.3.3	pattern	Reading relative frequencies from a two-way table or segmented bar graph examines one static display rather than an n-indexed sequence.
+MA.912.DP.3.4	backwards	Making a segmented bar graph scales every group to 100% and discards raw group counts, so it is a non-invertible display construction.
+MA.912.DP.3.4	always	Constructing a segmented bar graph from a relative frequency table is a concrete visual-display procedure with no universal theorem.
+MA.912.DP.3.4	pattern	Drawing a segmented bar graph from one relative frequency table builds a single categorical display rather than an n-indexed sequence.
+MA.912.DP.3.5	always	Solving concrete real-life problems with categorical survey or table counts applies contextual arithmetic rather than a universal theorem.
+MA.912.DP.3.5	pattern	Solving a real-life problem using static one- or two-variable categorical counts does not involve a recursive or n-indexed sequence.
+MA.912.DP.4.1	pattern	Describing events as sample-space subsets via union, intersection, and complement classifies one fixed sample space rather than an n-indexed sequence.
+MA.912.DP.4.2	most	Testing independence of two events via P(A and B) = P(A)P(B) checks a probability equality rather than finding a maximum, minimum, or bound.
+MA.912.DP.4.2	pattern	Checking whether one pair of events satisfies the independence product rule does not form an iterative or n-indexed sequence.
+MA.912.DP.4.3	most	Computing and interpreting the conditional probability of one pair of events evaluates a single ratio with no optimization or extremum structure.
+MA.912.DP.4.3	pattern	Finding the conditional probability of two events examines a single conditioning relationship rather than an n-indexed sequence.
+MA.912.DP.4.4	most	Using conditional probability to check whether P(A | B) equals P(A) tests an equality condition rather than finding an extremum.
+MA.912.DP.4.4	pattern	Testing independence of two events through conditional probability evaluates one pair of events with no iterative or n-indexed sequence.
+MA.912.DP.4.5	pattern	Reading two-way table frequencies as probabilities to judge rough independence evaluates one static table rather than an n-indexed sequence.
+MA.912.DP.4.6	missing	Explaining conditional probability and independence in plain everyday language is qualitative interpretation with no missing numerical slot to solve for.
+MA.912.DP.4.6	backwards	Explaining conditional probability and independence through everyday examples is conceptual exposition rather than an invertible calculation.
+MA.912.DP.4.6	most	Giving plain-language everyday explanations of conditional probability and independence involves no numerical extremum or optimization target.
+MA.912.DP.4.6	pattern	Illustrating conditional probability and independence with everyday examples is conceptual and situational rather than an n-indexed sequence.
+MA.912.DP.4.7	pattern	Applying the addition rule P(A or B) = P(A) + P(B) - P(A and B) combines one pair of events rather than forming an n-indexed sequence.
+MA.912.DP.4.10	cases	Working out the single permutation or combination formula for a given counting situation follows one regime with no branching case splits.
+MA.912.DP.5.1	missing	Telling apart a population parameter from a sample statistic classifies a summary's source with no unknown numerical slot to solve for.
+MA.912.DP.5.1	backwards	Classifying a reported number as a population parameter or a sample statistic is categorical identification, not an invertible operation.
+MA.912.DP.5.1	cases	Distinguishing a population parameter from a sample statistic assigns a single binary label rather than analyzing multi-regime cases.
+MA.912.DP.5.1	most	Identifying whether a summary number describes a population or a sample has no ordering, bound, or optimization quantity.
+MA.912.DP.5.1	pattern	Telling apart a parameter and a statistic evaluates one reported measure rather than an iterative or n-indexed sequence.
+MA.912.DP.5.2	missing	Explaining why random sampling produces representative data is conceptual reasoning about bias with no missing numerical quantity to solve for.
+MA.912.DP.5.2	backwards	Justifying why random selection avoids selection bias is a conceptual explanation with no invertible numerical procedure.
+MA.912.DP.5.2	most	Explaining why random sampling represents a population is a conceptual argument about fairness rather than an extremum or optimization problem.
+MA.912.DP.5.2	pattern	Explaining why choosing a sample at random avoids bias states a static design principle rather than an n-indexed sequence.
+MA.912.DP.5.3	missing	Comparing sampling methods such as stratified, cluster, and systematic designs is qualitative method classification with no numeric gap.
+MA.912.DP.5.3	backwards	Comparing how sampling methods work is descriptive classification and cannot be inverted from raw numbers back to a sampling plan.
+MA.912.DP.5.3	cases	Naming and contrasting fixed sampling methods classifies qualitative selection procedures rather than splitting calculations into parameter regimes.
+MA.912.DP.5.3	most	Noting how sampling methods are alike and different evaluates qualitative design trade-offs with no numerical maximum or minimum.
+MA.912.DP.5.3	pattern	Comparing different sampling designs describes static selection procedures rather than generating an iterative or n-indexed pattern.
+MA.912.DP.5.4	cases	Drawing repeated samples of one fixed size to observe sampling variability explores one distribution regime with no branching case splits.
+MA.912.DP.5.5	always	Judging whether observed data from a specific process match a proposed model is an empirical goodness-of-fit test rather than a universal law.
+MA.912.DP.5.5	pattern	Testing whether data from a process fit a given model is a one-off goodness-of-fit evaluation rather than an n-indexed sequence.
+MA.912.DP.5.6	missing	Choosing among a survey, experiment, or observational study for a research purpose is qualitative design selection with no numeric slot.
+MA.912.DP.5.6	backwards	Matching a research question to a survey, experiment, or observational study is categorical classification rather than an invertible operation.
+MA.912.DP.5.6	most	Choosing the best-fitting study type for a research question is a qualitative design match with no numerical extremum or optimization target.
+MA.912.DP.5.6	pattern	Selecting between a survey, experiment, and observational study is a one-off design classification with no sequential or n-indexed pattern.
+MA.912.DP.5.7	missing	Comparing surveys, experiments, and observational studies examines qualitative design features with no unknown numerical value to solve for.
+MA.912.DP.5.7	backwards	Noting how surveys, experiments, and observational studies are alike and different is descriptive comparison, not an invertible procedure.
+MA.912.DP.5.7	cases	Comparing fixed characteristics of surveys, experiments, and observational studies contrasts definitions rather than branching calculation regimes.
+MA.912.DP.5.7	most	Comparing similarities and differences among the three study types involves qualitative attributes with no numerical extremum.
+MA.912.DP.5.7	pattern	Contrasting surveys, experiments, and observational studies examines static design types rather than an iterative or n-indexed sequence.
+MA.912.DP.5.8	always	Using data from two specific random samples to draw conclusions about two populations is empirical inference rather than a universal theorem.
+MA.912.DP.5.8	pattern	Inferring about two populations from one pair of random samples is a one-off two-sample inference task with no n-indexed sequence.
+MA.912.DP.5.9	pattern	Comparing two randomly assigned treatments from an experiment analyzes one study's outcomes rather than an iterative or n-indexed sequence.
+MA.912.DP.5.10	always	Running a simulation to test whether one observed difference between parameters is significant is an empirical test rather than a universal law.
+MA.912.DP.5.10	pattern	Simulating a null distribution to judge significance of one parameter difference is a one-off hypothesis test rather than an n-indexed sequence.
+MA.912.DP.5.11	backwards	Critiquing a media report's graphs, sampling, and statistical arguments is evaluative analysis rather than an invertible calculation.
+MA.912.DP.5.11	most	Judging the statistical validity of a media report evaluates bias and misleading claims with no natural numerical optimization or extremum.
+MA.912.DP.5.11	pattern	Evaluating a specific media report's graphs, tables, and sampling inspects a one-off article rather than an iterative or n-indexed sequence.
+MA.912.DP.6.1	backwards	Defining a random variable and graphing its probability distribution is a display construction; many sample spaces yield the same graph.
+MA.912.DP.6.1	pattern	Assigning numbers to events and graphing one discrete probability distribution builds a static display rather than an n-indexed sequence.
+MA.912.DP.6.2	pattern	Building a discrete probability distribution from theoretical probabilities and finding its mean evaluates one fixed trial, not an n-indexed sequence.
+MA.912.DP.6.3	pattern	Building an empirical probability distribution and expected value from observed frequencies summarizes one fixed dataset, not an n-indexed sequence.
+MA.912.DP.6.7	pattern	Weighing decision strategies by payoff expected values and standard deviations compares one-stage choices rather than an n-indexed sequence.
+MA.912.DP.6.8	pattern	Using probability tools like drawing lots or random numbers to make a fair choice evaluates one-shot fairness rather than an n-indexed sequence.
+MA.912.LT.1.3	backwards	Proof by mathematical induction reasons forward from a base case through the inductive step and has no meaningful inverse computation.
+MA.912.LT.2.3	always	Building a Gantt chart and computing the critical path for a specific task list is a concrete scheduling procedure rather than a universal theorem.
+MA.912.LT.2.3	pattern	Scheduling fixed project tasks with critical path analysis and a Gantt chart solves one project network rather than an n-indexed sequence.
+MA.912.LT.2.4	backwards	Coloring a graph is many-to-one because infinitely many graphs share the same chromatic number, so a graph cannot be inverted from its color count.
+MA.912.LT.2.6	backwards	Bin-packing heuristics map item lists many-to-one to bin counts, so the original item sizes cannot be recovered backward from the bins used.
+MA.912.LT.2.6	always	Running bin-packing heuristics such as First-Fit or Next-Fit on a specific item list is a concrete packing procedure rather than a universal law.
+MA.912.LT.2.6	pattern	Packing one fixed set of items into fixed-capacity bins is a one-off resource-allocation problem rather than an n-indexed sequence.
+MA.912.LT.2.7	pattern	Finding dominant strategies, saddle points, or mixed-strategy equilibria in a payoff matrix solves one static game rather than an n-indexed sequence.
+MA.912.LT.3.1	backwards	Finding election tallies or winners from preference schedules is many-to-one, so ballot profiles cannot be uniquely inverted from a winner.
+MA.912.LT.3.1	pattern	Defining basic election-theory terms and tallying one preference schedule analyzes a single election rather than an n-indexed sequence.
+MA.912.LT.3.2	backwards	Applying voting methods to election results is non-invertible because many distinct preference schedules produce the same winning candidate.
+MA.912.LT.3.2	pattern	Studying one election under different voting methods and Arrow's theorem evaluates a single ballot profile rather than an n-indexed sequence.
+MA.912.LT.3.3	backwards	Computing weighted voting power indices is scale-invariant and many-to-one, so exact voter weights and quotas cannot be inverted from power shares.
+MA.912.LT.3.3	pattern	Working out Banzhaf or Shapley-Shubik voting power for a weighted voting system examines fixed coalitions rather than an n-indexed sequence.
+MA.912.LT.3.4	backwards	Apportionment and fair-division methods map many population or bid profiles to the same allocation, so inputs cannot be uniquely recovered backward.
+MA.912.LT.3.4	pattern	Solving a fair-division or apportionment problem allocates one fixed pool of items or seats rather than forming an n-indexed sequence.
+MA.912.LT.4.1	missing	Translating English statements into symbolic propositions and connectives is symbolic encoding with no unknown numerical quantity to solve for.
+MA.912.LT.4.1	always	Turning statements into propositional letters and connectives is a symbolic translation skill rather than proving a universal logical law.
+MA.912.LT.4.1	cases	Symbolizing statements with logical connectives maps phrasing directly to symbols without splitting into distinct numerical or parameter cases.
+MA.912.LT.4.1	most	Translating verbal statements into symbolic logic propositions has no natural ordering, extremum, bound, or optimization structure.
+MA.912.LT.4.1	pattern	Turning a verbal argument into symbolic logic is a one-off translation task with no iterative, recursive, or n-indexed pattern.
+MA.912.LT.4.2	compare	Mechanically evaluating the truth table of a single compound statement adds no benchmark-relevant comparison insight; equivalence belongs to LT.4.5.
+MA.912.LT.4.2	most	Building a truth table determines true/false values across input rows with no numerical extremum, ranking, or optimization quantity.
+MA.912.LT.4.2	pattern	Evaluating a truth table for one given compound proposition checks a fixed set of rows rather than an iterative or n-indexed sequence.
+MA.912.LT.4.3	missing	Interpreting quantifiers and forming a statement's converse, inverse, and contrapositive is a symbolic transformation with no numeric gap.
+MA.912.LT.4.3	most	Reading conditional statements and forming converses, inverses, and contrapositives involves truth relations with no numerical extremum.
+MA.912.LT.4.3	pattern	Forming the converse, inverse, and contrapositive of a conditional statement is a one-off logical rewrite rather than an n-indexed sequence.
+MA.912.LT.4.4	most	Writing and evaluating Boolean logic operations (XOR, NOR, AND, OR, NOT) yields true/false outputs with no numerical extremum or optimization.
+MA.912.LT.4.4	pattern	Applying symbolic logic gates like XOR and NOR to given Boolean inputs is a one-off evaluation rather than an iterative or n-indexed sequence.
+MA.912.LT.4.5	missing	Deciding whether two given propositions are logically equivalent is a Boolean comparison with no missing numerical quantity to solve for.
+MA.912.LT.4.5	backwards	Testing logical equivalence is many-to-one because infinitely many formulas share each truth table, so equivalence cannot be uniquely inverted.
+MA.912.LT.4.5	most	Checking whether two propositions are logically equivalent tests exact truth-table agreement rather than finding a maximum or minimum.
+MA.912.LT.4.5	pattern	Deciding logical equivalence compares one pair of propositional formulas rather than generating an iterative or n-indexed sequence.
+MA.912.LT.4.6	backwards	Using direct or indirect proof and judging argument validity moves deductively from premises to conclusions rather than inverting a computation.
+MA.912.LT.4.6	most	Constructing a direct or indirect proof and judging logical validity evaluates deductive truth with no numerical extremum or optimization target.
+MA.912.LT.4.6	pattern	Proving one claim directly or indirectly and checking an argument's validity is a one-off logical task rather than an n-indexed sequence.
+MA.912.LT.4.7	missing	Naming and giving examples of axioms, undefined terms, theorems, and reasoning types is conceptual vocabulary work with no numeric gap.
+MA.912.LT.4.7	backwards	Classifying mathematical statements as axioms, undefined terms, theorems, or reasoning types is purely definitional and non-invertible.
+MA.912.LT.4.7	cases	Defining foundational proof concepts such as axioms, undefined terms, and theorems classifies terminology rather than splitting problem regimes.
+MA.912.LT.4.7	most	Identifying axioms, undefined terms, theorems, and inductive versus deductive reasoning has no ordering, bound, or optimization quantity.
+MA.912.LT.4.8	missing	Writing a formal proof or proof by contradiction is deductive exposition with no unknown numerical quantity or arithmetic slot to solve for.
+MA.912.LT.4.8	backwards	Writing a deductive proof or proof by contradiction establishes a theorem from assumptions rather than inverting a mathematical calculation.
+MA.912.LT.4.8	most	Proving a mathematical statement directly or by contradiction establishes logical truth rather than solving for a maximum or minimum.
+MA.912.LT.4.8	pattern	Writing a proof or proof by contradiction for a fixed theorem does not build an iterative or n-indexed sequence; induction is LT.1.3.
+MA.912.LT.4.9	backwards	Building deductive arguments via detachment, syllogism, and Euler diagrams is non-invertible because many premise sets yield the same conclusion.
+MA.912.LT.4.9	most	Constructing arguments with detachment, syllogism, tautology, contradiction, and Euler diagrams checks validity with no optimization quantity.
+MA.912.LT.4.10	missing	Judging argument validity and finding counterexamples tests truth and refutes false claims rather than solving for a missing numeric slot.
+MA.912.LT.4.10	backwards	Determining whether an argument is valid or exhibiting a counterexample is evaluative logic rather than an invertible calculation.
+MA.912.LT.4.10	pattern	Checking whether one argument is valid or finding a counterexample to a false claim is a one-off check rather than an n-indexed sequence.
+MA.912.LT.5.2	pattern	Testing whether one relation is a function, finding its inverse, and checking bijectivity analyzes a fixed mapping rather than an n-indexed sequence.
+MA.912.LT.5.3	pattern	Partitioning a given set and finding equivalence classes from one equivalence relation examines a fixed set structure, not an n-indexed sequence.
+MA.912.LT.5.4	pattern	Computing union, intersection, difference, complement, and cross product of given sets applies static operations rather than an n-indexed sequence.
+MA.912.LT.5.5	most	Using Venn diagrams to explore relationships and argue about sets evaluates visual set inclusion rather than finding a numerical extremum.
+MA.912.LT.5.5	pattern	Drawing Venn diagrams to compare set regions and relationships examines static sets rather than an iterative or n-indexed sequence.
+MA.912.LT.5.6	missing	Proving set identities such as De Morgan's Laws and equivalence-relation properties is deductive proof with no missing numerical slot.
+MA.912.LT.5.6	backwards	Proving universal facts about sets and equivalence relations reasons deductively from definitions rather than inverting a computation.
+MA.912.LT.5.6	most	Proving set laws and equivalence-relation properties establishes logical truth with no numerical maximum, minimum, or optimization target.
+MA.912.LT.5.6	pattern	Proving fixed set theorems like De Morgan's Laws or equivalence-relation properties does not form an iterative or n-indexed sequence.
