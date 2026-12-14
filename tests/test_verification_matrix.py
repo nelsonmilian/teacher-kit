@@ -64,11 +64,15 @@ def test_matrix_is_complete_and_only_attributes_tests_to_their_actual_cell(tmp_p
         for form, state in row["cells"].items():
             linked = [data["cases"][i] for i in row["examples"] if data["cases"][i]["form"] == form]
             assert all(c["code"] == row["code"] for c in linked)
-            assert state == matrix.cell(linked)
+            assert state == matrix.cell(linked, row.get("naReasons", {}).get(form))
     assert matrix.cell([]) == "untested"
+    assert matrix.cell([], "Not naturally applicable to this benchmark.") == "na"
+    assert matrix.cell([{"state": "both"}], "Ignored when evidence exists.") == "both"
     assert matrix.cell([{"state": "review"}]) == "review"
     assert matrix.cell([{"state": "both"}, {"state": "failed"}]) == "failed"
     assert matrix.cell([{"state": "js"}, {"state": "rust"}]) != "both"
+    with (tmp_path / "not_applicable.csv").open(encoding="utf-8-sig") as fp:
+        assert len(list(csv.DictReader(fp))) == len(data["notApplicable"])
 
 
 def test_bad_key_or_false_positive_is_exposed():
@@ -90,6 +94,23 @@ def test_invalid_evidence_is_rejected(tmp_path):
                     "MA.9.BAD.99\tinvented\tx\tWhat?\t2\t0\t1+1\t1+1\n")
     with pytest.raises(ValueError, match="cases.tsv"):
         matrix.load_cases(tmp_path, {"MA.6.AR.1.4"})
+
+
+def test_invalid_not_applicable_classifications_are_rejected(tmp_path):
+    bad = tmp_path / "bad.tsv"
+    bad.write_text("code\tform\treason\nMA.6.AR.1.4\tdirect\tAlready has a passing example here.\n")
+    with pytest.raises(ValueError, match="already has an example"):
+        matrix.load_not_applicable(tmp_path, {"MA.6.AR.1.4"}, covered={("MA.6.AR.1.4", "direct")})
+    bad.write_text("code\tform\treason\nMA.6.AR.1.4\tpattern\ttoo short\n")
+    with pytest.raises(ValueError, match="specific reason"):
+        matrix.load_not_applicable(tmp_path, {"MA.6.AR.1.4"})
+    bad.write_text("code\tform\treason\nMA.9.BAD.99\tpattern\tUnknown benchmark code in catalog.\n")
+    with pytest.raises(ValueError, match="known benchmark"):
+        matrix.load_not_applicable(tmp_path, {"MA.6.AR.1.4"})
+    bad.write_text("code\tform\treason\nMA.6.AR.1.4\tpattern\tValid reason for first entry.\n"
+                   "MA.6.AR.1.4\tpattern\tDuplicate cell classification.\n")
+    with pytest.raises(ValueError, match="repeats a not-applicable cell"):
+        matrix.load_not_applicable(tmp_path, {"MA.6.AR.1.4"})
 
 
 @pytest.mark.browser
@@ -144,8 +165,26 @@ def test_matrix_filters_and_offline_evidence_in_chrome(tmp_path):
       document.querySelector(".reset").click();
       setTimeout(() => {
         check(table.rows.length === 635, "reset");
-        table.querySelector("button.review").click();
-        setTimeout(() => check(document.querySelector("dialog[open] .rubric"), "review"), 100);
+        if (data.notApplicable && data.notApplicable.length) {
+          find("status", "na");
+          const naBtn = table.querySelector("button.na:not(.dim)");
+          check(table.rows.length > 0 && !!naBtn, "nafilter");
+          naBtn.click();
+          setTimeout(() => {
+            check(!!document.querySelector("dialog[open] .na-note"), "nadetail");
+            document.querySelector("button.close").click();
+            document.querySelector(".reset").click();
+            setTimeout(() => {
+              table.querySelector("button.review").click();
+              setTimeout(() => check(document.querySelector("dialog[open] .rubric"), "review"), 100);
+            }, 100);
+          }, 100);
+        } else {
+          check(true, "nafilter");
+          check(true, "nadetail");
+          table.querySelector("button.review").click();
+          setTimeout(() => check(document.querySelector("dialog[open] .rubric"), "review"), 100);
+        }
       }, 100);
     })();
     </script>
@@ -153,7 +192,7 @@ def test_matrix_filters_and_offline_evidence_in_chrome(tmp_path):
     page.write_text(page.read_text().replace("</html>", script + "</html>"))
     results, errors, _ = open_page(page.as_uri() + "#MA.6.AR.1.4/direct")
     assert not errors
-    assert results == dict.fromkeys(("all", "example", "standards", "parent", "helper", "method", "partial", "rubric", "keyboard", "filter", "empty", "reset", "review"), "yes")
+    assert results == dict.fromkeys(("all", "example", "standards", "parent", "helper", "method", "partial", "rubric", "keyboard", "filter", "empty", "reset", "nafilter", "nadetail", "review"), "yes")
 
 
 def test_math_helper_index_counts_only_matched_executable_examples(tmp_path):

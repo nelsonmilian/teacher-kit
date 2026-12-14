@@ -24,10 +24,12 @@ from pack_file import CHECK_NAMES, FORMS, RESPONSE_KINDS, SHOW_AS
 
 FIXTURES = ROOT / "tests/verification"
 CONTROLS = ROOT / "tests/operations"
+APPLICABILITY = ROOT / "tests/applicability"
 FIELDS = ("code", "form", "family", "prompt", "answer", "reject", "js", "dsl", "show", "also", "rule", "avoid", "review")
+NA_FIELDS = ("code", "form", "reason")
 LABELS = {
     "both": "Both pass", "js": "JS only", "rust": "Rust only", "failed": "Failed",
-    "review": "Teacher review", "untested": "Untested",
+    "review": "Teacher review", "untested": "Untested", "na": "Not applicable",
 }
 
 
@@ -205,6 +207,36 @@ def load_cases(folder, codes):
     return cases
 
 
+def load_not_applicable(folder, codes, covered=()):
+    if not folder.exists():
+        return []
+    entries = []
+    seen = set()
+    covered_cells = set(covered)
+    for file in sorted(folder.glob("*.tsv")):
+        with file.open(encoding="utf-8") as stream:
+            reader = csv.DictReader(stream, delimiter="\t", quoting=csv.QUOTE_NONE, restval="")
+            if tuple(reader.fieldnames or []) != NA_FIELDS:
+                raise ValueError(f"{file.name} needs the header {' '.join(NA_FIELDS)}")
+            for row in reader:
+                ref = f"{file.name}#{reader.line_num}"
+                if None in row:
+                    raise ValueError(f"{ref} has too many fields")
+                entry = {k: row.get(k, "").strip() for k in NA_FIELDS}
+                if entry["code"] not in codes or entry["form"] not in FORMS:
+                    raise ValueError(f"{ref} needs a known benchmark and form")
+                if len(entry["reason"]) < 12:
+                    raise ValueError(f"{ref} needs a specific reason for marking not applicable")
+                key = (entry["code"], entry["form"])
+                if key in seen:
+                    raise ValueError(f"{ref} repeats a not-applicable cell")
+                if key in covered_cells:
+                    raise ValueError(f"{ref} marks a cell not applicable that already has an example")
+                seen.add(key)
+                entries.append(dict(entry, source=ref))
+    return entries
+
+
 def execute(cases):
     reports = subprocess.run(
         ["node", str(ROOT / "tools/verify_cases.mjs")], input=json.dumps(cases), text=True, capture_output=True, cwd=ROOT
@@ -214,9 +246,9 @@ def execute(cases):
     return [dict(c, **result) for c, result in zip(cases, json.loads(reports.stdout), strict=True)]
 
 
-def cell(cases):
+def cell(cases, na_reason=None):
     if not cases:
-        return "untested"
+        return "na" if na_reason else "untested"
     states = {case["state"] for case in cases} - {"review"}
     if not states:
         return "review"
@@ -246,7 +278,11 @@ def fingerprints():
     fixtures = hashlib.sha256()
     for file in sorted([*FIXTURES.glob("*.tsv"), *CONTROLS.glob("*.tsv")]):
         fixtures.update(str(file.relative_to(ROOT)).encode() + b"\0" + file.read_bytes() + b"\0")
-    return dict(hashes, fixtures=fixtures.hexdigest())
+    applicability = hashlib.sha256()
+    if APPLICABILITY.exists():
+        for file in sorted(APPLICABILITY.glob("*.tsv")):
+            applicability.update(str(file.relative_to(ROOT)).encode() + b"\0" + file.read_bytes() + b"\0")
+    return dict(hashes, fixtures=fixtures.hexdigest(), applicability=applicability.hexdigest())
 
 
 def summaries(rows, cases, field, titles=None):
@@ -261,12 +297,15 @@ def summaries(rows, cases, field, titles=None):
         group = {field: code}
         if titles is not None:
             group.update(grade=members[0]["grade"], strand=members[0]["strand"], summary=titles[code])
+        na_count = sum(row["cells"][form] == "na" for row in members for form in FORMS)
         yield dict(
             **group, benchmarks=len(members),
             paired=sum("both" in row["cells"].values() for row in members),
             reviewOnly=sum(bool(row["examples"]) and all(cases[i]["state"] == "review" for i in row["examples"])
                            for row in members),
             withReview=sum(bool(row["reviewForms"]) for row in members),
+            na=na_count,
+            applicable=len(members) * len(FORMS) - na_count,
             **{form: sum(row["cells"][form] == "both" for row in members) for form in FORMS},
         )
 
@@ -277,6 +316,8 @@ def build():
     links = json.loads((reference / "best-topics.json").read_text())
     codes = {b["code"] for b in best["benchmarks"]}
     items = load_cases(FIXTURES, codes)
+    na_entries = load_not_applicable(APPLICABILITY, codes, covered={(c["code"], c["form"]) for c in items})
+    na_by_cell = {(e["code"], e["form"]): e["reason"] for e in na_entries}
     results = execute(items + load_cases(CONTROLS, (*CHECK_NAMES, *METHODS)))
     cases, controls = results[:len(items)], results[len(items):]
     by_code = defaultdict(list)
@@ -285,18 +326,23 @@ def build():
     rows = []
     for b in best["benchmarks"]:
         indices = by_code[b["code"]]
-        cells = {form: cell([cases[i] for i in indices if cases[i]["form"] == form]) for form in FORMS}
+        na_reasons = {f: na_by_cell[(b["code"], f)] for f in FORMS if (b["code"], f) in na_by_cell}
+        cells = {form: cell([cases[i] for i in indices if cases[i]["form"] == form], na_reasons.get(form))
+                 for form in FORMS}
         rows.append(dict(b, grade={0: "K", 912: "9–12"}.get(b["grade"], str(b["grade"])),
                          topicCount=len(links[b["code"]]), examples=indices, cells=cells,
+                         naReasons=na_reasons,
                          reviewForms=[f for f in FORMS if any(cases[i]["form"] == f and cases[i]["review"]
                                                               for i in indices)]))
     totals = []
     for form in FORMS:
         counts = Counter(row["cells"][form] for row in rows)
         totals.append(dict(form=form, cases=sum(c["form"] == form for c in cases),
+                           applicable=len(rows) - counts["na"],
                            **{key: counts[key] for key in LABELS}))
     return dict(source=best["source"], strands=best["strands"], forms=list(FORMS), labels=LABELS,
                 fingerprints=fingerprints(), totals=totals, rows=rows, cases=cases,
+                notApplicable=na_entries,
                 standards=list(summaries(rows, cases, "standard", best["standards"])),
                 grades=list(summaries(rows, cases, "grade")),
                 controls=controls, operations=operations(cases, controls),
@@ -304,11 +350,16 @@ def build():
 
 
 def failures(data):
+    cases = data.get("cases", [])
     for row in data.get("rows", []):
         if not row.get("examples"):
             yield f'{row["code"]} has no examples'
         elif "both" not in row["cells"].values():
             yield f'{row["code"]} has no passing pair'
+        na_forms = set(row.get("naReasons", {}))
+        for idx in row.get("examples", []):
+            if cases[idx]["form"] in na_forms:
+                yield f'{row["code"]} {cases[idx]["form"]} has both an example and a not-applicable classification'
     for group in data.get("grades", []):
         for form in FORMS:
             if not group[form]:
@@ -316,7 +367,7 @@ def failures(data):
     for entry in (*data.get("operations", []), *data.get("methods", [])):
         if entry["group"] in ("math","method") and not entry["paired"]:
             yield f'{entry["helper"]} has no paired calculation'
-    for c in (*data["cases"], *data.get("controls", [])):
+    for c in (*cases, *data.get("controls", [])):
         if c["state"] == "review":
             continue
         for key in ("jsCheck", "rust"):
@@ -342,6 +393,7 @@ def export(data, out):
     for name in ("grades", "standards", "operations", "methods", "totals"):
         dest = "forms" if name == "totals" else name
         write_csv(out / f"{dest}.csv", list(data[name][0]), data[name])
+    write_csv(out / "not_applicable.csv", ("source", *NA_FIELDS), data.get("notApplicable", []))
     def details(c):
         row = {key: c[key] for key in ("source", *FIELDS, "given", "state")}
         for engine in ("jsCheck", "rust"):
@@ -367,6 +419,8 @@ def main():
     if not args.check:
         export(data, args.out)
     failed = list(failures(data))
+    cell_counts = Counter(s for r in data["rows"] for s in r["cells"].values())
+    applicable = len(data["rows"]) * len(data["forms"]) - cell_counts["na"]
     print(f"{len(data['rows'])} benchmarks × {len(data['forms'])} problem forms")
     print("Standards with a paired example", sum(bool(g["paired"]) for g in data["standards"]), "of", len(data["standards"]))
     print("Cases", dict(Counter(c["state"] for c in data["cases"])))
@@ -374,7 +428,8 @@ def main():
     print("Computational helpers with paired examples", sum(bool(e["paired"]) for e in math), "of", len(math))
     print("Methods with paired examples", sum(bool(m["paired"]) for m in data["methods"]), "of", len(METHODS))
     print("Additional checks outside the catalog", dict(Counter(c["state"] for c in data["controls"])))
-    print("Cells", dict(Counter(s for r in data["rows"] for s in r["cells"].values())))
+    print("Cells", dict(cell_counts))
+    print(f"Applicable cells {cell_counts['both']} passing / {applicable} applicable ({100 * cell_counts['both'] / applicable:.1f}%), {cell_counts['na']} not applicable")
     print("Benchmarks with at least one passing pair", sum("both" in r["cells"].values() for r in data["rows"]))
     if not args.check:
         print(args.out / "index.html")
