@@ -359,7 +359,7 @@ A page gets the same release from the CDN. That side is not built.
 
 Parts 1 and 2 are closed: 35 gaps, every one built in the kit's own engine.
 
-**Open, and the owner's to decide:** whether the library still earns its place. It was chosen to work out what the engine's own numbers could not. No gap turned out to need it. On the last batch, the one it was kept for, its calculus was right 30 times of 30 and the batch was built in the engine all the same, for the reasons under "What the batch on functions showed". Its use today is a second opinion: in seven tests, and in four of the six kinds of the random battery, `tools/random_battery.mjs`. The other two kinds, `complex` and `polynomials`, run without it. Random runs against it found faults in the last two batches before they were written up, and the first run of all six kinds found four more, in exact numbers. Keeping it costs 1.8 MB in the repo and one pinned release to watch. Removing it costs that second opinion, and four kinds of the battery with it. The page's side stays unbuilt and the skills do not carry it, either way, until this is answered.
+**Decided (2026-12-14):** Keep Compute Engine (`web/vendor/compute-engine-0.212.0.tgz`) and SymPy strictly as independent test and oracle checkers. Neither is loaded by generated pages or bundled into the skills; both stay in the repository's verification harness (tests, `tools/random_battery.mjs`, `tools/oracle_sympy.py`, and `tools/oracle_classroom.py`) as an independent second opinion against both the JavaScript and Rust/WASM engines.
 
 What could come next in algebra, if it is wanted: a call that finds every zero of a function of a letter exactly. It is the one thing in this batch a problem set would ask for that has no single call.
 
