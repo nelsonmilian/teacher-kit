@@ -42,9 +42,9 @@ The matrix also records 187 checks outside the catalog. Together the fixtures ex
 
 ## Function parity audit
 
-The repeatable audit (`node tools/function_parity.mjs`, enforced by `tests/test_function_parity.py`) evaluates 320 programs extracted from [the JavaScript function tests](../web/test/functions.test.mjs) in both engines, with no letter said to be above zero:
+The repeatable audit (`node tools/function_parity.mjs`, enforced by `tests/test_function_parity.py`) evaluates 330 programs extracted from [the JavaScript function tests](../web/test/functions.test.mjs) in both engines, with no letter said to be above zero:
 
-- **306 shared key:** Rust and JavaScript both accept the same verified key.
+- **316 shared key:** Rust and JavaScript both accept the same verified key.
 - **13 verified real-domain differences:** In each, JavaScript prints a simplified form whose value is right wherever the original has one, and Rust keeps the check as written. Twelve add points where the original has no value, as a textbook does (`\sin x \cot x \to \cos x`, `(\sqrt{x+1})^2 \to x + 1`). One leaves out points where it has one: `\sqrt{18x^5y^2} \to 3x^2|y|\sqrt{2x}` drops the line `y = 0` for `x < 0`.
 - **1 negative control:** Intentional failing domain control.
 - **0 execution errors** (down from 20) and **0 unresolved review mismatches** (down from 32).
@@ -55,7 +55,7 @@ The repeatable audit (`node tools/function_parity.mjs`, enforced by `tests/test_
 
 ## Verification results
 
-All 238 Rust tests, 2,585 non-browser Python tests, 1,056 Node tests and 104 headless browser tests passed on this checkpoint (2026-12-14, after letters said to be above zero). The classroom oracle matrix gave 10,300 of 10,300 with seed 42. The random battery's functions kind finds 4 round trips of cube roots of products that JavaScript prints and does not read back as themselves; `main` had the same 4 before this change. The repository checks also validated the bundled skill copies, vendored assets and WASM hashes.
+All 238 Rust tests, 2,585 non-browser Python tests, 1,056 Node tests and 104 headless browser tests passed on this checkpoint (2026-12-14, after letters said to be above zero). The classroom oracle matrix gave 10,300 of 10,300 with seed 42. The random battery's functions kind had found 4 round trips of cube roots of products that JavaScript printed and did not read back as themselves; they are fixed, and the battery finds no fault on seeds 1 to 5. The repository checks also validated the bundled skill copies, vendored assets and WASM hashes.
 
 ## Reproduce the verification
 

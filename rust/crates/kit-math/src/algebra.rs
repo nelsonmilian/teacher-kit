@@ -785,6 +785,11 @@ impl Factored {
     pub fn new(p: &Poly) -> Result<Self> {
         Self::of(Sparse::from_poly(p), false)
     }
+    /// The number in front and each factor with its power.
+    pub(crate) fn parts(&self) -> (&Q, &[(Sparse, u32)]) {
+        (&self.front, &self.factors)
+    }
+
     pub fn of(value: Sparse, only_common: bool) -> Result<Self> {
         if !matches!(value.degree(), 1..=16) {
             return Err(bad("Factor a polynomial of degree 1 to 16."));

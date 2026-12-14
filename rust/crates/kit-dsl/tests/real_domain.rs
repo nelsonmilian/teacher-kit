@@ -109,3 +109,52 @@ fn an_even_root_of_a_power_is_integrated_and_taken_to_a_limit_as_a_size() {
     let none = run("let x=P(\"x\"); limit(root(x^2)/x, 0)", None, None).unwrap().value.to_string();
     assert!(none.contains("not exist"), "{none}");
 }
+
+#[test]
+fn an_odd_root_of_a_product_is_one_radical_however_it_is_written() {
+    let x = "let x=P(\"x\"); ";
+    for (check, right, wrong) in [
+        ("root(2*x,3)*root(x+2,3)^2", vec![r"\sqrt[3]{2x(x + 2)^{2}}", r"\sqrt[3]{2x^3 + 8x^2 + 8x}"], vec![r"\sqrt[3]{2x(x + 2)}"]),
+        ("root(x^2-1,3)", vec![r"\sqrt[3]{x^2 - 1}", r"\sqrt[3]{x + 1}\sqrt[3]{x - 1}"], vec![r"\sqrt[3]{x^2 + 1}"]),
+        // An even root of a product is not the product of the roots: √(x^2 - 1) has a value at x = -2.
+        ("root(x+1)*root(x-1)", vec![r"\sqrt{x + 1}\sqrt{x - 1}"], vec![r"\sqrt{x^2 - 1}"]),
+    ] {
+        let check = format!("{x}{check}");
+        for s in right {
+            assert!(states(&check, s, ""), "{check} = {s}");
+        }
+        for s in wrong {
+            assert!(!states(&check, s, ""), "{check} != {s}");
+        }
+    }
+}
+
+#[test]
+fn a_root_and_a_letter_beside_its_power_print_as_a_book_writes_them() {
+    for (check, expected) in [
+        ("let x=P(\"x\"); x^(1/2)", r"\sqrt{x}"),
+        ("let x=P(\"x\"); 3*x^(1/2)", r"3\sqrt{x}"),
+        ("let x=P(\"x\"); x^(1/4)", r"\sqrt[4]{x}"),
+        ("let x=P(\"x\"); let n=P(\"n\"); x*pow(x,n)", r"x\cdot x^{n}"),
+        ("let x=P(\"x\"); let y=P(\"y\"); x*pow(y,x)", "xy^{x}"),
+    ] {
+        assert_eq!(run(check, None, None).unwrap().value.to_latex(None).unwrap(), expected, "{check}");
+    }
+}
+
+#[test]
+fn an_area_under_a_root_is_worked_in_decimals_where_the_root_is_smooth() {
+    for (check, expected) in [
+        ("rounded(integral(root(x^2+1), 0, 1), 0.001)", "287/250"),
+        ("rounded(integral(root(x^3+1), 0, 1), 0.0001)", "5557/5000"),
+        ("rounded(integral((x^2+1)^(1/3), 0, 2), 0.0001)", "6443/2500"),
+        ("rounded(integral(1/root(x^2+1), 0, 1), 0.0001)", "4407/5000"),
+    ] {
+        let value = run(&format!("let x=P(\"x\"); {check}"), None, None).unwrap().value;
+        assert_eq!(value.to_string(), expected, "{check}");
+    }
+    // Where the root comes to zero its slope has no bound, and below zero it has no value: refused, not guessed.
+    for check in ["rounded(integral(root(1-x^2), 0, 1), 0.001)", "rounded(integral(root(x), -1, 1), 0.001)"] {
+        assert!(run(&format!("let x=P(\"x\"); {check}"), None, None).is_err(), "{check}");
+    }
+}

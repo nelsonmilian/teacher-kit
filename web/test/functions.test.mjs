@@ -244,6 +244,24 @@ test("a letter stands for any real number, so nothing it works out is wrong wher
   states("return root(x.sub(1).pow(2));", ["|x - 1|", "|1 - x|"], ["x - 1", "1 - x"]);
   states("return ln(x.mul(y));", ["\\ln(xy)", "\\ln xy"], ["\\ln x + \\ln y"]);
 });
+test("a product of roots is printed so that it is read back as itself", () => {
+  // An odd root of a product is the product of the roots, for every real number, so one radical holds them all.
+  printed("return root(x.mul(2), 3).mul(root(x.add(2), 3).pow(2));", "\\sqrt[3]{2x(x + 2)^{2}}");
+  printed("return root(x.add(1), 3).mul(root(x.sub(1), 3));", "\\sqrt[3]{x^2 - 1}");
+  printed("return root(x.add(1), 3).div(root(x.sub(1), 3).mul(root(x, 3)));", "\\sqrt[3]{\\frac{x + 1}{x^2 - x}}");
+  states("return root(x.pow(2).sub(1), 3);", ["\\sqrt[3]{x^2 - 1}", "\\sqrt[3]{x + 1}\\sqrt[3]{x - 1}"]);
+  // An even root is not: √x √(x + 1) has no value at x = −2, and √(x^2 + x) has one. Each sum keeps its own root.
+  printed("return root(x.add(1)).mul(root(x.sub(1)));", "\\sqrt{x + 1}\\sqrt{x - 1}");
+  printed("return root(x.mul(2)).mul(root(x.add(1)));", "\\sqrt{2x}\\sqrt{x + 1}");
+  printed("return root(x, 4).mul(root(x.add(1), 4));", "\\sqrt[4]{x}\\sqrt[4]{x + 1}");
+  printed("return root(x.add(1)).div(root(x.sub(1)).mul(root(x)));", "\\frac{\\sqrt{x + 1}}{\\sqrt{x}\\sqrt{x - 1}}");
+  printed("return root(x.mul(2).add(2));", "\\sqrt{2x + 2}");
+  states("return root(x.add(1)).mul(root(x.sub(1)));", ["\\sqrt{x + 1}\\sqrt{x - 1}"], ["\\sqrt{x^2 - 1}"]);
+  // The root of the product has a value below −1, and the product of the roots does not.
+  assert.equal(worked("return root(x.pow(2).sub(1)).at(-2);"), "\\sqrt{3}");
+  refused("return root(x.add(1)).mul(root(x.sub(1))).at(-2);", /real|value|below/);
+});
+
 test("a letter the pack says is above zero is worked with as a book that says so works with it", () => {
   printed("return root(x.pow(2));", "x", X);
   printed("return root(x.pow(6));", "x^3", X);

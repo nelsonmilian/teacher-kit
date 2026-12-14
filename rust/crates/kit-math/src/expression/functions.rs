@@ -745,6 +745,28 @@ impl Proof {
                 }
             }
         }
+        // An odd root of a product is the product of the roots for every real number, so each factor has one root
+        // however the product was written: the cube root of 2x(x + 2)^2 is ∛2 · ∛x · (∛(x + 2))^2. An even root of a
+        // product stays whole: √(x(x + 1)) has a value at x = −2, where √x does not.
+        // So is an odd root of a fraction the root above over the root below.
+        if !even && unit.bottom.degree() > 0 {
+            let above = self.root(A::polynomial(unit.top.clone()), n)?;
+            let below = self.root(A::polynomial(unit.bottom.clone()), n)?;
+            return constant(scale_root).combine("*", above)?.combine("/", below);
+        }
+        if !even && unit.bottom.degree() == 0 {
+            if let Some(f) = unit.top.rational().and_then(|p| crate::Factored::of(p, false).ok()) {
+                let (front, factors) = f.parts();
+                if factors.len() > 1 {
+                    let mut out = constant(scale_root).combine("*", self.root(constant(Exact::rational(front.clone())), n)?)?;
+                    for (factor, k) in factors {
+                        let piece = A::polynomial(Terms::from_sparse(factor)).pow(*k as i32)?;
+                        out = out.combine("*", self.root(piece, n)?)?;
+                    }
+                    return Ok(out);
+                }
+            }
+        }
         // Check if `unit` is a pure power `base^k` (k >= 2).
         if unit.bottom.degree() == 0 {
             if let Some((base_terms, k)) = extract_power(&unit.top) {

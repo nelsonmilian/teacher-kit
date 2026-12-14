@@ -66,6 +66,36 @@ fn reciprocal(a: Series) -> Option<Series> {
     Some(r)
 }
 
+fn exp_series(a: Series) -> Series {
+    let mut out = [ZERO; 5];
+    out[0] = Span::wide(a[0].0.exp(), a[0].1.exp());
+    for n in 1..5 {
+        out[n] = (1..=n)
+            .fold(ZERO, |s, i| s + a[i].times(i as f64) * out[n - i])
+            .times(1. / n as f64);
+    }
+    out
+}
+fn ln_series(a: Series) -> Option<Series> {
+    if a[0].0 <= 0. {
+        return None;
+    }
+    let mut out = [ZERO; 5];
+    out[0] = Span::wide(a[0].0.ln(), a[0].1.ln());
+    let inv = reciprocal(a)?;
+    for n in 1..5 {
+        out[n] = (1..=n)
+            .fold(ZERO, |s, i| s + a[i].times(i as f64) * inv[n - i])
+            .times(1. / n as f64);
+    }
+    Some(out)
+}
+/// u^p for a power p that is not whole, as e^(p ln u): only where u is above zero, for its slopes have no bound
+/// where it comes to zero.
+fn power_series(a: Series, p: f64) -> Option<Series> {
+    Some(exp_series(ln_series(a)?.map(|s| s.times(p))))
+}
+
 // Compile once. Repeatedly converting exact coefficients inside each panel
 // dominates the cost for high-degree expressions.
 enum Expr {
@@ -91,6 +121,7 @@ impl Expr {
                         | "^"
                         | "exp"
                         | "ln"
+                        | "sqrt"
                         | "neg"
                         | "sin"
                         | "cos"
@@ -100,7 +131,7 @@ impl Expr {
                         | "csc"
                 ) =>
             {
-                if f.op == "^" && !f.args[1].as_rational()?.is_integer() {
+                if f.op == "^" && f.args[1].as_rational().is_none() {
                     return None;
                 }
                 Self::Call(
@@ -130,26 +161,9 @@ impl Expr {
         let mut out = [ZERO; 5];
         match op {
             "neg" => out = a.map(std::ops::Neg::neg),
-            "exp" => {
-                out[0] = Span::wide(a[0].0.exp(), a[0].1.exp());
-                for n in 1..5 {
-                    out[n] = (1..=n)
-                        .fold(ZERO, |s, i| s + a[i].times(i as f64) * out[n - i])
-                        .times(1. / n as f64);
-                }
-            }
-            "ln" => {
-                if a[0].0 <= 0. {
-                    return None;
-                }
-                out[0] = Span::wide(a[0].0.ln(), a[0].1.ln());
-                let inv = reciprocal(a)?;
-                for n in 1..5 {
-                    out[n] = (1..=n)
-                        .fold(ZERO, |s, i| s + a[i].times(i as f64) * inv[n - i])
-                        .times(1. / n as f64);
-                }
-            }
+            "exp" => out = exp_series(a),
+            "ln" => out = ln_series(a)?,
+            "sqrt" => out = power_series(a, 0.5)?,
             "sin" | "cos" | "tan" | "sec" | "cot" | "csc" => {
                 let mut sin = [ZERO; 5];
                 let mut cos = [ZERO; 5];
@@ -177,6 +191,9 @@ impl Expr {
                 let Self::Constant(n) = children[1] else {
                     return None;
                 };
+                if n.fract() != 0. && n.abs() <= 32. {
+                    return power_series(a, n);
+                }
                 if n.abs() > 32. || n.fract() != 0. || n == 0. && a[0].0 <= 0. && a[0].1 >= 0. {
                     return None;
                 }
