@@ -152,3 +152,24 @@ def test_no_broken_internal_markdown_links():
         for target in link_re.findall(text):
             resolved = (path.parent / target).resolve()
             assert resolved.exists(), f"Broken markdown link in {path.name}: {target}"
+
+
+def test_every_guide_a_source_names_is_in_the_repo():
+    # A guide named in a comment, a skill or a docstring must still exist: a guide that was removed leaves the
+    # agent, or the next reader, looking for it. The changelog keeps the names of guides that are gone, and the
+    # skill copies are checked through their sources.
+    tracked = subprocess.run(["git", "ls-files"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split()
+    guides = {Path(name).name for name in tracked if name.endswith(".md")}
+    named = re.compile(r"[A-Za-z0-9_-]+\.md\b")
+    missing = []
+    for name in tracked:
+        if name == "CHANGELOG.md" or name.startswith(("plugins/", "tests/fixtures/")):
+            continue
+        if Path(name).suffix not in {".md", ".py", ".mjs", ".js", ".toml", ".json", ".rs", ".html", ".txt"}:
+            continue
+        path = ROOT / name
+        if not path.is_file():
+            continue
+        for number, line in enumerate(path.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+            missing += [f"{name}:{number} names {guide}" for guide in named.findall(line) if guide not in guides]
+    assert not missing, "Guides named but not in the repo:\n" + "\n".join(missing)

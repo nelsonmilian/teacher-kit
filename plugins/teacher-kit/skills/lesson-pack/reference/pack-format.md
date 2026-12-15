@@ -9,7 +9,7 @@ grade = 6                          # the grade level of the content, not the stu
 benchmarks = ["MA.6.AR.3.3"]       # only codes that scripts/lookup.py returned. Any other standard: see "Standards" below
 langs = ["en"]                     # the language the students read: any code, one or two. See "Languages" below
 
-[theme]                            # any interest: here, baking. See reference/themes.md
+[theme]                            # any interest: here, baking. scripts/pack_file.py --schema lists the settings and built-in looks
 base = "classic"
 accent = "#8E3B5E"
 accent2 = "#B5541C"

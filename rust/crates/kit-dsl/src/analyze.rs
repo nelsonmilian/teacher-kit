@@ -131,7 +131,7 @@ fn check_expr(expr: &Expr, scope: &HashSet<String>) -> Result<(), DslError> {
     }
 }
 
-/// AST-level anti-restatement guard (closes Gap #1 from math-verification-handoff.md):
+/// AST-level anti-restatement guard (closes the first gap of the math verification audit):
 /// refuses checks that merely restate the answer (even via `let a = 8; let b = 15; a / b`
 /// when `answer` is `"8/15"`, or `return 52` with no real computation or figure/given read).
 pub fn ensure_nontrivial(program: &Program, stated_answer: &str) -> Result<(), DslError> {

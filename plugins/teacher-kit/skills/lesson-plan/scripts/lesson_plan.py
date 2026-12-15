@@ -44,7 +44,7 @@ FONTS = LAYOUT_FONTS["editorial"]
 _CODE = re.compile(r"^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$")
 WHO = {"class": ("A class", "Una clase"), "group": ("A small group", "Un grupo pequeño"), "one": ("One student", "Un estudiante")}
 
-# The teaching methods a plan can follow. reference/teaching-methods.md says when each fits and where it comes from.
+# The teaching methods a plan can follow. check() holds the order of steps each one asks for.
 METHODS = {
     "explicit": ("Explicit instruction: I do, we do, you do", "Enseñanza explícita: yo hago, hacemos juntos, tú haces"),
     "worked-examples": ("Worked examples", "Ejemplos resueltos"),
