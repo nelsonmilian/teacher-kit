@@ -17,7 +17,8 @@ function verify(c, checker) {
   if (c.rule) {
     const [kind, figures] = c.rule.split(":");
     item.response = kind === "simplified" ? {kind:"fraction", simplified:true} : {kind};
-    if (figures) item.response.figures = Number(figures);
+    if (kind === "isolated") item.response.variable = figures;
+    else if (figures) item.response.figures = Number(figures);
   }
   function check(answer) {
     const pack = {checker, langs:["en"], problem:[{...item, answer}]};
@@ -41,7 +42,7 @@ function verify(c, checker) {
     const failures = inputs.split("¦").filter(s => {
       const outcome = grade(s);
       return accepts ? outcome !== "right" :
-        !["notYet", "fraction", "mixed", "decimal", "scientific", "simplify", "denominator", "expanded", "factored"].includes(outcome);
+        !["notYet", "fraction", "mixed", "decimal", "scientific", "simplify", "denominator", "expanded", "factored", "isolated"].includes(outcome);
     });
     if (failures.length) notes.push("Unexpected grade for " + failures.join(" / "));
     return !failures.length;

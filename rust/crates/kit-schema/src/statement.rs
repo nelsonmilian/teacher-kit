@@ -7,6 +7,7 @@ use serde_json::Value as Json;
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "operation", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Statement {
+    Isolate(crate::linear::Lesson),
     Evaluate {
         statement: Json,
     },
@@ -152,6 +153,7 @@ impl Statement {
             excluded: Vec::new(),
         };
         match self {
+            Self::Isolate(_) => Err(invalid("isolate is a complete lesson, use a top-level DSL problem")),
             Self::Evaluate { statement } => {
                 let r = reader.read(statement, 0)?;
                 let n = r.n.coeffs.first().cloned().unwrap_or_else(Rational::zero);

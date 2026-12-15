@@ -2,9 +2,11 @@
 
     python3 tools/check.py             sync + vendored/WASM hashes + cargo test + parallel Python + Node tests
     python3 tools/check.py --browser   also run headless Chrome browser tests
+    python3 tools/check.py --proof     also check fresh Rust results with Lean 4.26.0
 """
 from __future__ import annotations
 
+import argparse
 import shutil
 import subprocess
 import sys
@@ -19,7 +21,10 @@ def run(command):
 
 
 def main(arguments):
-    include_browser = "--browser" in arguments
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    parser.add_argument("--browser", action="store_true", help="include headless Chrome tests")
+    parser.add_argument("--proof", action="store_true", help="prove the generated MA.7.AR.2 cases with Lean 4.26.0")
+    options = parser.parse_args(arguments)
     steps = [
         [sys.executable, "tools/sync_skills.py", "--check"],
         [sys.executable, "tools/get_algebra.py", "--check"],
@@ -32,8 +37,11 @@ def main(arguments):
         ["uv", "run", "python", "-m", "pytest", "-m", "not browser", "-n", "auto", "--dist", "worksteal"],
         ["node", "--test", *[str(path.relative_to(ROOT)) for path in sorted((ROOT / "web" / "test").glob("*.test.mjs"))]],
     ]
-    if include_browser:
+    if options.browser:
         steps.append(["uv", "run", "python", "-m", "pytest", "-m", "browser"])
+    if options.proof:
+        steps.append([sys.executable, "tools/standard_audit/prove.py", "--fresh"])
+        steps.append([sys.executable, "tools/standard_audit/coverage/verify.py"])
     for step in steps:
         code = run(step)
         if code != 0:

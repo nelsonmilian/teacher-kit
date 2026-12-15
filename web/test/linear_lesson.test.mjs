@@ -1,0 +1,423 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { loadKitWasm, reportToKitResults } from "../../src/kit_check.mjs";
+import Core from "../core.js";
+
+const kit = await loadKitWasm();
+
+test("a single DSL call isolates a variable, preserving the original relation", () => {
+  for (const [problem, answer] of [["3x+2=5","x = 1"],["7/2=(-3/4)*(u-2/3)","u = -4"],["-2/3*x>=5/6","x ≤ -5/4"],["14 > 15-y","y > 1"]]) {
+    const result = kit.evalDsl("isolate(" + JSON.stringify(problem) + ")");
+    assert.equal(result.ok, true, result.error);
+    assert.equal(result.formatted, answer);
+  }
+});
+
+test("WASM returns a trace tied to the assignment, with independently replayable moves", () => {
+  assert.equal(typeof kit.solveLinear, "function");
+  const response = kit.solveLinear("3x+2=5");
+  assert.equal(response.ok, true, response.error);
+  const d = response.derivation;
+  assert.equal(d.benchmark, "MA.7.AR.2.2");
+  assert.deepEqual(d.steps, [
+    {rule:"subtract", operand:"2", after:["3x","=","3"]},
+    {rule:"divide", operand:"3", after:["x","=","1"]},
+  ]);
+  assert.equal(kit.verifyLinear("3x+2=5", d).ok, true);
+  assert.equal(kit.verifyLinear("3x-2=5", d).ok, false);
+  for (const change of [
+    c => c.steps[0].operand = "99",
+    c => c.steps[0].after[2] = "7",
+    c => c.steps.pop(),
+    c => c.steps[1].operand = "0",
+    c => c.steps[1].rule = "assume",
+    c => c.steps[1].after = ["2x", "=", "2"],
+    c => c.answer.value.right[""] = "42",
+    c => c.steps[0].note = "trust me",
+    c => c.benchmark = "MA.7.AR.2.1",
+  ]) {
+    const bad = structuredClone(d);
+    change(bad);
+    assert.equal(kit.verifyLinear("3x+2=5",bad).ok, false, String(change));
+  }
+  const alternative = structuredClone(d);
+  alternative.steps = [
+    {rule:"divide", operand:"3", after:["x+2/3","=","5/3"]},
+    {rule:"subtract", operand:"2/3", after:["x","=","1"]},
+  ];
+  assert.equal(kit.verifyLinear("3x+2=5",alternative).ok, true);
+});
+
+test("the witness for a decreasing operation verifies the whole ray", () => {
+  assert.equal(typeof kit.solveLinear, "function");
+  const original = "-2/3*x≥5/6";
+  const d = kit.solveLinear(original).derivation;
+  assert.equal(d.benchmark, "MA.7.AR.2.1");
+  assert.deepEqual(d.shade, ["-5/4","left","closed"]);
+  assert.deepEqual(d.steps.at(-1).after, ["x","<=","-5/4"]);
+  for (const change of [c=>c.shade[0]="1", c=>c.shade[1]="right", c=>c.shade[2]="open", c=>c.steps[0].after[1]=">="]) {
+    const bad=structuredClone(d);
+    change(bad);
+    assert.equal(kit.verifyLinear(original,bad).ok, false);
+  }
+  assert.deepEqual(kit.solveLinear("14>15-x").derivation.shade, ["1","right","open"]);
+});
+
+test("a specified subtraction is checked by both proof entry points", () => {
+  const given = ["3x+2=5","Given"], final = ["x=1","Division by 3"];
+  for (const reason of ["Subtraction by 99","Subtraction by 2x","Addition by 2","Subtraction by 2"]) {
+    const proof = [given, ["3x=3",reason], final];
+    const valid = reason === "Subtraction by 2";
+    assert.equal(kit.verifyProof(proof.map(([statement,reason])=>({statement,reason}))).ok,valid,reason);
+    const p = {id:"p",text:{en:"Solve."},prove:"x=1",proof};
+    assert.equal(kit.checkPackJson({langs:["en"],checker:"dsl",problem:[p]}).ok,valid,reason);
+    assert.equal(Core.checkPack({langs:["en"],problem:[p]})[0].ok,valid,reason);
+  }
+});
+
+test("zero slopes, malformed input and unsupported tasks are different outcomes", () => {
+  assert.equal(typeof kit.solveLinear, "function");
+  for (const [text,outcome] of [["0x=0","all"],["0x=3","empty"],["x=x","all"],["x=x+1","empty"],["0x<1","all"],["0x>1","empty"]]) {
+    const r=kit.solveLinear(text);
+    assert.equal(r.ok,true,text);
+    assert.equal(r.derivation.outcome,outcome,text);
+    assert.equal(r.derivation.benchmark,null);
+    assert.equal(kit.verifyLinear(text,r.derivation).ok,true);
+  }
+  for(const [text,status] of [["x/0=3","invalid"],["1/x=2","unsupported"],["x*x=4","unsupported"],["x+y=1","unsupported"],["2x=2=3","invalid"],["1".repeat(600)+"x=5","limit"],["2 x 3=6","invalid"]]){
+    const result=kit.solveLinear(text);
+    assert.equal(result.ok,false,text);
+    assert.equal(result.status,status,text);
+    assert.equal(result.derivation,undefined);
+  }
+});
+
+function packResults(problem, checker="dsl"){
+  const pack={langs:["en"], checker, problem:[{id:"p",form:"direct",...problem}]};
+  const report = checker === "dsl" ? kit.checkPackJson(pack) : null;
+  const results=report ? reportToKitResults(report,pack) : Core.checkPack(pack);
+  return {report, result:JSON.parse(JSON.stringify(results[0]))};
+}
+
+test("isolated is a written response form shared by both checkers", () => {
+  for(const checker of ["js","dsl"]){
+    const p={text:{en:"Solve 3x+2=5. Give x alone."},answer:"x = 1",show_as:"math",
+      check:(checker==="js"?"return ":"")+'Equation(P("3x+2"),5).solvedFor("x")'+(checker==="js"?";":""),
+      response:{kind:"isolated",variable:"x"}};
+    const {result}=packResults(p,checker);
+    assert.equal(result.ok,true,JSON.stringify(result));
+    const grade=text=>Core.gradeTyped(p,text,{result});
+    for(const text of ["x=1","1.0=x","x=2/2","x=\\frac{3}{3}"]) assert.equal(grade(text),"right",text);
+    for(const text of ["3x+2=5","2x=2","x+0=1"]) assert.equal(grade(text),"isolated",text);
+    for(const text of ["x=3","x=1%","x=$1","y=1","x=1/0","1","x<1","x=x+1","x=1=1"]) assert.notEqual(grade(text),"right",text);
+    for(const answer of ["3x+2=5","2x=2","y=1"]){
+      assert.equal(packResults({...p,answer},checker).result.ok,false,answer);
+    }
+    const {response: _,...equivalence}=p;
+    assert.equal(Core.gradeTyped(equivalence,"2x=2",{result:packResults(equivalence,checker).result}),"right");
+  }
+});
+
+test("the Rust pack checker itself verifies the exact key ray against a solved region",()=>{
+  const p={text:{en:"Solve -3x <= 12 and graph the result."}, answer:"x >= -4", show_as:"math",
+    check:'solve_ineq(P("-3x"),12,"<=")', figure:{line:[-6,6]}};
+  for(const [at,ray,dot,ok] of [[-4,"right","closed",true],["-8/2","right","closed",true],[-3,"right","closed",false],
+    [-4,"left","closed",false],[-4,"right","open",false],["-4.0000000000000000001","right","closed",false]]){
+    const {report}=packResults({...p,key_figure:{line:[-6,6],shade:[[at,ray,dot]]}});
+    assert.equal(report.ok,ok,JSON.stringify([at,ray,dot,report.results[0]?.errors]));
+  }
+});
+
+function lesson(statement, options={}, fields={}, settings={}) {
+  const problem={id:"p",level:"practice",form:"direct",math:{operation:"isolate",statement,...options},...fields};
+  const pack={langs:["en","es"],checker:"dsl",problem:[problem],...settings};
+  const report=kit.checkPackJson(pack);
+  return {report,r:report.results[0],problem,pack};
+}
+
+test("one assigned statement generates the key, moves, prompts and hints in both languages",()=>{
+  const {r,report,problem}=lesson("3x+2=5");
+  assert.equal(report.ok,true,JSON.stringify(report));
+  const f=r.lesson;
+  assert.equal(f.answer,"x = 1");
+  assert.equal(f.check,'isolate("3x+2=5")');
+  assert.deepEqual(f.response,{kind:"isolated",variable:"x"});
+  assert.deepEqual(r.derivation,kit.solveLinear("3x+2=5").derivation);
+  assert.deepEqual(r.worked,r.derivation.answer);
+  assert.match(f.text.en,/3x\+2/);
+  assert.match(f.solution.en.join(" "),/Subtract .*2.*both sides.*3x.*3.*Divide .*3.*\{\}/);
+  assert.match(f.solution.es.join(" "),/Resta .*2.*ambos lados/);
+  assert.equal(f.hints.en.length,3);
+  const expanded={...problem,...f};
+  assert.equal(lesson("3x+2=5",{},expanded).report.ok,true);
+  for(const edit of [
+    p=>p.text.en="Solve 3x-2=5.",p=>p.solution.es[0]="Suma 2.",p=>p.hints.en[1]="Add 2.",
+    p=>p.work.en="Write x=7/3.",p=>p.response.variable="y",p=>p.answer="x=7/3",
+    p=>{p.check='isolate("3x-2=5")';p.answer="x = 7/3";},
+    p=>p.check='isolate("2x+4=6")',p=>p.math.statement="2x+4=6",
+    p=>p.proof=[["x=1","Given"]],p=>p.part=[{text:{en:"Anything"}}],
+    p=>p.given={x:1},p=>p.show_as="text",p=>p.letters={x:"positive"},
+  ]){
+    const bad=structuredClone(expanded);
+    edit(bad);
+    assert.equal(lesson("",{},bad).report.ok,false,String(edit));
+  }
+});
+
+test("a generated lesson replay accepts a second route and refuses changed operations or scope",()=>{
+  const steps=[{rule:"divide",operand:"3",after:["x+2/3","=","5/3"]},
+    {rule:"subtract",operand:"2/3",after:["x","=","1"]}];
+  const {r,report}=lesson("3x+2=5",{steps,benchmark:"MA.7.AR.2.2",variable:"x",domain:"real"});
+  assert.equal(report.ok,true,JSON.stringify(report));
+  assert.deepEqual(r.derivation.steps,steps);
+  assert.match(r.lesson.solution.en.join(" "),/Divide .*3.*Subtract .*2\/3/);
+  for(const options of [{steps:[]},{steps:steps.slice(1)},{steps:[{...steps[0],operand:"4"},steps[1]]},
+    {domain:"integer"},{variable:"w"},{benchmark:"MA.7.AR.2.1"},{graph:true},{prompt:"unknown"},{claim:"x=6"}]){
+    assert.equal(lesson("3x+2=5",options).report.ok,false,JSON.stringify(options));
+  }
+  for(const text of ["x=1","3x=4","3x+2<5","x*x=3","x=x","0x+2=5","0x<3"]) {
+    assert.equal(lesson(text).report.ok,false,text);
+  }
+  for(const settings of [{langs:["fr"]},{checker:"js"},{letters:{x:"positive"}},{benchmarks:["MA.7.AR.2.1"]}]) {
+    assert.equal(lesson("3x+2=5",{},{},settings).report.ok,false,JSON.stringify(settings));
+  }
+});
+
+test("the ordered relation controls the verbal model, ray and reason for reversing",()=>{
+  const {report,r,problem}=lesson("5/6<=-2/3*x",{prompt:"words",graph:true});
+  assert.equal(report.ok,true,JSON.stringify(report));
+  const f=r.lesson;
+  assert.match(f.text.en,/Multiply .*x.*-2\/3.*greater than or equal to.*5\/6/);
+  assert.match(f.solution.en.join(" "),/negative.*reverse/i);
+  assert.match(f.solution.en.join(" "),/closed.*left/i);
+  assert.deepEqual(f.key_figure.shade,[["-5/4","left","closed"]]);
+  assert.deepEqual(f.figure.line,f.key_figure.line);
+  const wrong=structuredClone(f);
+  wrong.key_figure.shade[0][2]="open";
+  assert.equal(lesson("",{},{...problem,...wrong}).report.ok,false);
+  const flip=lesson("14>15-x",{prompt:"words"}).r.lesson;
+  assert.match(flip.text.en,/Subtract .*x.*from .*15.*less than.*14/);
+  assert.match(flip.solution.en.join(" "),/reverse/i);
+});
+
+test("ticket stories have exact plausible dollar amounts and keep the scope of the fee",()=>{
+  for(const [statement,story] of [["3x+5=23",/one.*fee/i],["24=3(x+2)",/each ticket/i],["3x-2.50=15.50",/discount/i]]){
+    const {r,report}=lesson(statement,{prompt:"tickets"});
+    assert.equal(report.ok,true,JSON.stringify(report));
+    assert.match(r.lesson.text.en,story);
+    assert.match(r.lesson.solution.en.join(" "),/\$6.00/);
+    assert.equal(r.lesson.answer,"x = 6");
+  }
+  for(const text of ["-3x+5=23","3x+5=4","3x+5=24","2/3*x+5=23","x/2+5=23","3x<=9","20-3x=2"]){
+    assert.equal(lesson(text,{prompt:"tickets"}).report.ok,false,text);
+  }
+});
+
+function exercise(statement,fields){
+  const {pack,problem,r,report}=lesson(statement,fields);
+  assert.equal(report.ok,true,JSON.stringify(report));
+  Object.assign(problem,r.lesson);
+  const results=reportToKitResults(kit.checkPackJson(pack),pack);
+  const result=JSON.parse(JSON.stringify(results[0]));
+  assert.deepEqual(result.derivation,r.derivation);
+  return (answer,options={})=>Core.gradeTyped(problem,answer,{result,...options});
+}
+
+test("the model, the meaning of the answer and its isolated form each matter",()=>{
+  const grade=exercise("3x+5=23",{prompt:"tickets"});
+  const valid={model:"3x+5=23",meaning:"price"};
+  for(const model of ["3x+5=23","23=5+3*x","3(x)+5=23","3x+5=46/2"]){
+    assert.equal(grade("6=x",{...valid,model}),"right",model);
+  }
+  for(const model of [undefined,"x=6","3x=18","2x+11=23","3x-5=23","3y+5=23","3x+5=23+0/y",
+    "3x+5+x/x=24","3x+5=23+(x-6)/(x-6)-1","3x+5<23","3x+5=23=23","$3x+5=23"]){
+    assert.equal(grade("x=6",{...valid,model}),"model",model);
+  }
+  assert.equal(grade("x=6",{model:valid.model}),"meaning");
+  assert.equal(grade("x=6",{...valid,meaning:"tickets"}),"meaning");
+  assert.equal(grade("3x+5=23",valid),"isolated");
+  assert.equal(grade("x=6",{...valid,result:{ok:false}}),"notYet");
+  assert.equal(grade("x=6",{...valid,result:{ok:true}}),"notYet");
+  const grouped=exercise("24=3(t+2)",{prompt:"tickets"});
+  assert.equal(grouped("t=6",{model:"3t+6=24",meaning:"price"}),"right");
+  assert.equal(grouped("t=6",{model:"3t+2=24",meaning:"price"}),"model");
+});
+
+test("student inequality requires the assigned model and the complete ray",()=>{
+  const grade=exercise("5/6<=-2/3*x",{prompt:"words",graph:true});
+  const valid={model:"-2/3*x>=5/6",shade:["-5/4","left","closed"]};
+  assert.equal(grade("x <= -1.25",valid),"right");
+  assert.equal(grade("-5/4>=x",{model:"5/6 ≤ (-2/3)x",shade:["-10/8","left","closed"]}),"right");
+  assert.equal(grade("x ≤ -5/4",{...valid,model:"-2/3*x<=5/6"}),"model");
+  for(const shade of [undefined,["-1.25","right","closed"],["-1.25","left","open"],["-1","left","closed"],
+    ["-1.2500000000000000001","left","closed"],["-125%","left","closed"],["-5/0","left","closed"]]){
+    assert.equal(grade("x <= -1.25",{...valid,shade}),"graph",JSON.stringify(shade));
+  }
+  assert.equal(grade("x >= -1.25",valid),"notYet");
+  assert.equal(grade("x < -1.25",valid),"notYet");
+});
+
+test("identity operations still require writing the model, but a completed shorter route is valid",()=>{
+  const grade=exercise("1*x<4",{prompt:"words"});
+  assert.equal(grade("x<4",{model:"x<4"}),"model");
+  assert.equal(grade("x<4",{model:"x*1<4"}),"right");
+  const statement="3(x+0)=9", d=kit.solveLinear(statement).derivation;
+  assert.equal(kit.verifyLinear(statement,{...d,steps:d.steps.slice(0,1)}).ok,true);
+  assert.equal(kit.verifyLinear(statement,{...d,steps:[]}).ok,false);
+});
+
+test("ordinary fractional coefficients work on either side without losing grouping",()=>{
+  for (const [text,answer,code] of [
+    ["-x/5>3","x < -15","1"],["-3x/4<=-5/6","x ≥ 10/9","1"],
+    ["3x/4+2=5","x = 4","2"],["5=2(x+1)/3","x = 13/2","2"],
+    ["4>=-(y/2)","y ≥ -8","1"],["2=(3X-1)/4","X = 3",null],
+  ]){
+    const r=kit.solveLinear(text);
+    if (!code) {assert.notEqual(r.derivation?.benchmark,"MA.7.AR.2.2",text);continue;}
+    assert.equal(r.formatted,answer,text);
+    assert.equal(r.derivation.benchmark,"MA.7.AR.2."+code,text);
+    assert.equal(kit.verifyLinear(text,r.derivation).ok,true);
+    const response=lesson(text,{prompt:"words"});
+    assert.equal(response.report.ok,true,JSON.stringify(response.report));
+  }
+  assert.equal(kit.solveLinear("3x/0+2=5").status,"invalid");
+  assert.equal(kit.solveLinear("5/(2x)=3").status,"unsupported");
+});
+
+test("an isolated legacy proof goal requires reaching that form",()=>{
+  for(const [rows,ok] of [
+    [[["3x+2=5","Given"]],false],
+    [[["3x+2=5","Given"],["3x=3","Subtraction by 2"]],false],
+    [[["3x+2=5","Given"],["3x=3","Subtraction by 2"],["x=1","Division by 3"]],true],
+    [[["3x+2=5","Given"],["3x=3","Subtraction by 2"],["x=1","Division by 3"],["1=x","Symmetric"]],true],
+  ]){
+    const p={text:{en:"Solve."},proof:rows,prove:"x=1"};
+    for(const checker of ["dsl","js"]) assert.equal(packResults(p,checker).result.ok,ok,checker+JSON.stringify(rows));
+  }
+});
+
+test("signed elapsed times give a second real context for rational rates",()=>{
+  const {r,report}=lesson("3=(-3/2)*t+6",{prompt:"temperature"});
+  assert.equal(report.ok,true,JSON.stringify(report));
+  assert.match(r.lesson.text.en,/noon.*6.*3\/2.*before noon.*3/);
+  assert.match(r.lesson.text.es,/antes del mediodía/);
+  assert.match(r.lesson.solution.en.join(" "),/2.*°C per hour/);
+  assert.equal(r.lesson.answer,"t = 2");
+  const grade=exercise("3=(-3/2)*t+6",{prompt:"temperature"});
+  const fields={model:"6-1.5t=3",meaning:"rate"};
+  assert.equal(grade("t=2",fields),"right");
+  assert.equal(grade("t=2",{...fields,meaning:"hours"}),"meaning");
+  assert.equal(grade("t=2",{meaning:"rate",model:"6+1.5t=3"}),"model");
+  const grouped=lesson("3/2*(u-1/2)=-3",{prompt:"temperature"});
+  assert.equal(grouped.report.ok,true,JSON.stringify(grouped.report));
+  assert.match(grouped.r.lesson.text.en,/1\/2.*lower.*3\/2.*after noon/);
+  assert.equal(grouped.r.lesson.answer,"u = -3/2");
+  for (const statement of ["3x>4","6-3x=4","3(x+0)=9"]) {
+    assert.equal(lesson(statement,{prompt:"temperature"}).report.ok,false,statement);
+  }
+});
+
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+
+const cli = (args, input) => spawnSync(process.execPath, [
+  fileURLToPath(new URL("../../src/kit_check.mjs", import.meta.url)), ...args,
+], {encoding:"utf8", input});
+
+test("a lesson request keeps the caller's assignment and checked work together",()=>{
+  const statement="3x+2=5";
+  const result=kit.linearLesson(statement);
+  assert.equal(result.ok,true,JSON.stringify(result));
+  assert.equal(result.lesson.answer,"x = 1");
+  assert.deepEqual(result.derivation,kit.solveLinear(statement).derivation);
+  const steps=[{rule:"divide",operand:"3",after:["x+2/3","=","5/3"]},
+    {rule:"subtract",operand:"2/3",after:["x","=","1"]}];
+  const spanish=kit.linearLesson(statement,{lang:"es",steps});
+  assert.equal(spanish.ok,true);
+  assert.match(spanish.lesson.solution.es[0],/Divide/);
+  for (const options of [{statement:"3x-2=5"}, {operation:"solve"}, {lang:"xx"}, {lang:null},
+    {steps:[]},{steps:[{...steps[0], operand:"9"},steps[1]]}, [], null, "x"]) {
+    assert.equal(kit.linearLesson(statement,options).ok,false,JSON.stringify(options));
+  }
+  assert.equal(kit.linearLesson("3x+2>5").ok,false);
+});
+
+test("teach prints a readable solution in either language and fails without inventing a lesson",()=>{
+  const example=cli(["teach","3x+2=5"]);
+  assert.equal(example.status,0,example.stderr);
+  assert.match(example.stdout,/Solve 3x\+2 = 5.*\n.*Subtract 2 from both sides\..*3x = 3.*\n.*Divide both sides by 3\..*x = 1\. Check by substitution 3\(1\)\+2 = 5/);
+  for (const lang of ["es","en"]) {
+    const result=cli(["teach","-2/3*x>=5/6",JSON.stringify({lang,prompt:"words",graph:true})]);
+    assert.equal(result.status,0,result.stderr);
+    assert.match(result.stdout,/x ≤ -5\/4/);
+    assert.match(result.stdout,lang==="es" ? /invierte.*izquierda/ : /reverse.*left/);
+    assert.doesNotMatch(result.stdout,/\\|\{\}/);
+  }
+  for (const args of [["3x=2"],["3x+2=5","{"],["3x+2=5",'{"statement":"2x+1=7"}']]) {
+    const r=cli(["teach",...args]);
+    assert.equal(r.status,1);
+    assert.equal(r.stdout,"");
+    assert.doesNotMatch(r.stderr,/at runCli/);
+  }
+});
+
+test("verify-linear accepts a full solver response or certificate against the original statement",()=>{
+  const raw=cli(["linear","3x+2=5"]).stdout, r=JSON.parse(raw);
+  for(const input of [raw,JSON.stringify(r.derivation)]) {
+    const res=cli(["verify-linear","3x+2=5"],input);
+    assert.equal(res.status,0,res.stderr);
+    assert.equal(JSON.parse(res.stdout).formatted,"x = 1");
+  }
+  for(const [assignment,input] of [["3x-2=5",raw],["3x+2=5",raw.replace('"operand": "2"','"operand": "9"')],
+    ["3x+2=5","null"],["3x+2=5",""],["3x+2=5",JSON.stringify({...r,formatted:"x = 2"})]]){
+    const res=cli(["verify-linear",assignment],input);
+    assert.equal(res.status,1);
+    assert.equal(JSON.parse(res.stdout).ok,false);
+  }
+});
+
+test("explanations state the equality and order properties behind a move",()=>{
+  const example=kit.linearLesson("3x+2=5").lesson;
+  assert.match(example.solution.en[0],/same.*equal/i);
+  assert.match(example.solution.en[1],/nonzero/i);
+  assert.match(kit.linearLesson("3x+2=5",{lang:"es"}).lesson.solution.es[1],/distinto de cero/i);
+  assert.match(kit.linearLesson("3x<6").lesson.solution.en[0],/positive.*order/i);
+  assert.match(kit.linearLesson("y-4>3").lesson.solution.en[0],/same.*order/i);
+  assert.match(kit.linearLesson("x\/(-2)<3").lesson.solution.en[0],/negative.*reverse/i);
+});
+
+test("the browser and CLI use the same standalone WASM interface and lesson text",async()=>{
+  const {readFileSync} = await import("node:fs");
+  const {instantiateKit, lessonText} = await import("../../src/kit_wasm.mjs");
+  const browser = await instantiateKit(readFileSync(new URL("../wasm/kit_check.wasm",import.meta.url)));
+  for (const statement of ["3x+2=5","5/6<=-2/3*x"]) {
+    const options={lang:"es",prompt:"words",graph:statement.includes("<")};
+    const expected=kit.linearLesson(statement,options);
+    assert.deepEqual(browser.linearLesson(statement,options),expected);
+    const text=lessonText(expected.lesson, "es");
+    assert.equal([text.prompt,...text.steps].join("\n"),cli(["teach",statement,JSON.stringify(options)]).stdout.trim());
+    assert.equal(text.hints.length,3);
+    assert.doesNotMatch(text.hints.join(" "),/\\/);
+  }
+});
+
+test("letter choice and classroom notation survive the complete student grading path",()=>{
+  const forms = ["3x+2=5","1.5x-1=2","(-1/5)x≤3","1/3*x<2","4(x-3)=2","-x/4>1","x÷(-2)≥5",
+    "2·x−1=3","-.5x+1=2","20 - 3x = 14","3×x+2 = 5","x / (-1/2) >= 3","2(x+1)/3=4",
+    "1/2x+1=3/2","-x>4","-x+2=5","0.000001*x+0.33333333333333333=0.000002",
+    "6=x/2+3","(-2/3)*x+(-5/6)=-1/4","x--1>7","3x/4+2=5","3x+2=0.0",
+    "03x+02=05","x(3)+2=5","x (1/004) >= 03","02.050x+0.0001=04.2"];
+  for(const variable of "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"){
+    for(const form of forms){
+      const statement=form.replaceAll("x",variable);
+      const options={variable,prompt:"words",graph:/[<>≤≥]/.test(statement)};
+      const {report,r,pack,problem}=lesson(statement,options);
+      assert.equal(report.ok,true,statement);
+      Object.assign(problem,r.lesson);
+      const result=JSON.parse(JSON.stringify(reportToKitResults(kit.checkPackJson(pack),pack)[0]));
+      const args={result,model:statement,shade:r.derivation.shade};
+      assert.equal(Core.gradeTyped(problem,problem.answer,args),"right",statement);
+      assert.notEqual(Core.gradeTyped(problem,statement,args),"right",statement);
+    }
+  }
+});

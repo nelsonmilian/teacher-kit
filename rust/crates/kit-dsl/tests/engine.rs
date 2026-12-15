@@ -284,3 +284,38 @@ fn a_unit_on_one_side_is_read_unless_the_sides_are_a_conversion_apart() {
         assert!(typed_wrong(line, None).is_empty(), "{line}: {:?}", typed_wrong(line, None));
     }
 }
+
+#[test]
+fn a_check_written_as_javascript_is_told_what_this_language_writes_instead() {
+    // What a pack moved from the JavaScript engine leaves behind, each said by name and not as two things side by side.
+    refused("return given.rows * given.each;", "has no return");
+    refused("var n = 4 * 6; n + 1", "named with let");
+    refused("const n = 4 * 6\nn + 1", "named with let");
+    refused("let t = 0\nfor (let k = 1; k <= 4; k++) { t += k }\nt", "no loop");
+    // A check with several of them is told each, the loop first: it is the most to change.
+    refused("var t = 0; for (var k = 1; k <= 4; k++) { t += k; } return t;", "no loop, no function of your own and no value that changes");
+    refused("var t = 0; for (var k = 1; k <= 4; k++) { t += k; } return t;", "JavaScript; a check has no return");
+    refused("var t = 0; for (var k = 1; k <= 4; k++) { t += k; } return t;", "the answer, and each line before it is let name = value; a value is named with let");
+    refused("return range(1, 41).filter(function (n) { return n % 8 === 0; }).length;", "range(a, b, step)");
+    refused("17 % 5", "mod(a, b)");
+    refused("if 3 === 3 { 1 } else { 2 }", "equal is ==");
+    refused("3 > 2 ? 3 : 2", "if a > b { a } else { b }");
+    refused("greatest({ Rosa: 5, Theo: 7 })", "record(\"Rosa\", 5, \"Theo\", 7)");
+    refused("Math.pow(2, 10)", "Math is JavaScript's");
+    refused("Math.floor(7 / 2)", "Math is JavaScript's");
+    refused("2 * Math.PI", "Math is JavaScript's");
+    // A check that reads is left alone, whatever its values are called, and so is one with those words in its text.
+    assert_eq!(shown("let var = 3\nvar + 1"), "4");
+    assert_eq!(shown("if 2 > 1 { \"return\" } else { \"for\" }"), "return");
+    // A formula broken before its operator says so, whichever the operator.
+    refused("10\n+ 4", "+ has nothing in front of it");
+    refused("10\n* 4", "end the line with its operator, as 10 *");
+    refused("10\n- 4", "works something out and does nothing with it");
+    assert_eq!(shown("10 +\n4"), "14");
+    refused("3 = 3", "two values are compared with ==");
+    refused("2 * (3 + )", "a bracket ) stands where a value is expected");
+    refused("2 *", "stops where a value is expected");
+    // One that does not read and has nothing of JavaScript in it keeps the message it had.
+    refused("2 (3 + 4) # 50% off", "side by side");
+    refused("keep(\"té\" 3) // return", "expected");
+}

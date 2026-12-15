@@ -77,6 +77,9 @@ pub struct KeptEntry {
 pub struct EvalOutcome {
     pub value: Value,
     pub kept: Kept,
+    /// The facts the check marked as known, each once and in the order it met them: "60", or "180 (degrees in a
+    /// triangle)" where the check says which fact it is.
+    pub known: Vec<String>,
     pub steps_used: usize,
 }
 
@@ -99,6 +102,7 @@ pub struct Evaluator {
     env: HashMap<String, EnvVal>,
     candidate: Option<Candidate>,
     kept: Kept,
+    known: Vec<String>,
     steps: usize,
     work: u64,
     rounding: bool,
@@ -127,6 +131,7 @@ impl Evaluator {
             candidate: None,
             env,
             kept: Kept::new(),
+            known: Vec::new(),
             steps: 0,
         }
     }
@@ -174,6 +179,7 @@ impl Evaluator {
         Ok(EvalOutcome {
             value,
             kept: self.kept,
+            known: self.known,
             steps_used: self.steps,
         })
     }
@@ -621,7 +627,20 @@ impl Evaluator {
             },
             "known" if vals.len()==2 && !matches!(&vals[1],Value::Text(s) if !s.trim().is_empty() && s.len()<=512)=>
                 return Err(DslError::Runtime("Use a short explanation for a known fact.".into())),
-            "known" | "extra" => vals[0].clone(),
+            "isolate" => kit_math::linear::derive(crate::classroom::text(&vals[0])?, None)?.answer,
+            "known" => {
+                // Said beside the answer when the pack is checked: takes as known 60, or 180 (degrees in a triangle).
+                let fact = vals[0].format_as(None).unwrap_or_else(|_| vals[0].to_string());
+                let said = match vals.get(1) {
+                    Some(Value::Text(which)) => format!("{fact} ({})", which.trim()),
+                    _ => fact,
+                };
+                if !self.known.contains(&said) {
+                    self.known.push(said);
+                }
+                vals[0].clone()
+            }
+            "extra" => vals[0].clone(),
             "fits" => {
                 let Some(candidate) = &self.candidate else {
                     return Err(DslError::Runtime(
@@ -1489,6 +1508,16 @@ pub(crate) fn eval_binary(op: BinOp, left: Value, right: Value) -> Result<Value,
             return Err(DslError::Runtime("A symbolic fractional power needs a small numerator and denominator.".into()))
         }
         return crate::analysis::node("^",vec![left,right])
+    }
+    // A number that is no fraction, raised to a power with a letter in it: e to the x is exp(x), and π or a root to the
+    // x is that power as it stands. Only a whole power of such a number is a polynomial's business, and the polynomial
+    // path below refused these, where JavaScript writes E.pow(x) and pow(PI, x).
+    if op==Pow && left.is_real_number() && !matches!(left,Value::Rational(_)) && crate::analysis::expression(&right){
+        // A power read from the problem's words, P(given.n), may be a plain number.
+        let power=crate::analysis::scalar(right);
+        if matches!(power,Value::Rational(_)){return eval_binary(op,left,power)}
+        if left==Value::Exact(Exact::e()){return crate::analysis::unary("exp",power)}
+        return crate::analysis::node("^",vec![left,power])
     }
     if crate::coefficients::mixed(&left,&right){return crate::coefficients::binary(op,&left,&right)}
     if crate::fractions::mixed(op,&left,&right){return crate::fractions::binary(op,&left,&right)}

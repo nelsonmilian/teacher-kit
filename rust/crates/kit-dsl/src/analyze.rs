@@ -14,7 +14,7 @@ pub fn builtin_arity(name: &str) -> Option<(usize, Option<usize>)> {
         "F" => (1, Some(2)),
         "keep" => (2, Some(3)),
         "known" => (1, Some(2)),
-        "extra" | "fits" => (1, Some(1)),
+        "isolate" | "extra" | "fits" => (1, Some(1)),
         "qty" | "unit" => (2, Some(2)),
         "ln" | "exp" | "abs" | "floor" | "ceil" | "sqrt" | "sum" | "prod" | "len" | "poly_deriv" | "poly_anti"
         | "re" | "im" | "conj" | "deg" | "in_degrees" | "sin" | "cos" | "tan" | "sec" | "csc"
@@ -36,6 +36,11 @@ pub fn builtin_arity(name: &str) -> Option<(usize, Option<usize>)> {
         _ => return crate::classroom::arity(name),
     })
 }
+
+/// Math is JavaScript's, and the first thing a check moved from it leaves behind.
+const MATH: &str = "Math is JavaScript's, and a check here is in the kit's math language: a power is a ^ b, and sqrt, \
+                    root, abs, floor, ceil, round, min, max, sin, ln and PI are written with no Math in front. Numbers \
+                    are exact, so nothing has to be kept from becoming a decimal";
 
 /// Static validation: checks that every variable and function exists with valid arity before execution.
 pub fn validate_static(program: &Program, roots: &[&str]) -> Result<(), DslError> {
@@ -85,6 +90,8 @@ fn check_expr(expr: &Expr, scope: &HashSet<String>) -> Result<(), DslError> {
         Expr::Ident(name) => {
             if scope.contains(name) {
                 Ok(())
+            } else if name == "Math" {
+                Err(DslError::Static(MATH.into()))
             } else {
                 Err(DslError::Static(format!("unknown identifier '{name}'")))
             }
@@ -106,6 +113,10 @@ fn check_expr(expr: &Expr, scope: &HashSet<String>) -> Result<(), DslError> {
             check_expr(right, scope)
         }
         Expr::Call { name, args } => {
+            // Math.pow(2, 3) reads as .pow called on Math with one thing too many: say what Math is first.
+            if name.starts_with('.') && matches!(args.first(), Some(Expr::Ident(first)) if first == "Math" && !scope.contains(first)) {
+                return Err(DslError::Static(MATH.into()));
+            }
             let (min, max) = builtin_arity(name)
                 .ok_or_else(|| DslError::Static(format!("unknown function '{name}'")))?;
             if args.len() < min || max.is_some_and(|m| args.len() > m) {

@@ -785,9 +785,36 @@ impl Parser {
                 self.expect(&Token::RBracket)?;
                 Ok(Expr::List(items))
             }
-            other => Err(DslError::Parse(format!("unexpected token {other:?}"))),
+            // A sign with nothing in front of it: most often a formula broken before its operator, as + 4 on a line of
+            // its own. (A - there reads as a number below zero, and is caught as a line that does nothing.)
+            other if sign(&other).is_some() => Err(DslError::Parse(format!(
+                "{} has nothing in front of it. To break a long formula over lines, end the line with its operator, as 10 {}",
+                sign(&other).unwrap(),
+                sign(&other).unwrap()
+            ))),
+            Token::Eof => Err(DslError::Parse("the check stops where a value is expected".into())),
+            other => Err(DslError::Parse(format!("{} stands where a value is expected", describe(&other)))),
         }
     }
+}
+
+/// A sign as it is written, for a message.
+fn sign(token: &Token) -> Option<&'static str> {
+    Some(match token {
+        Token::Plus => "+",
+        Token::Star => "*",
+        Token::Slash => "/",
+        Token::Caret => "^",
+        Token::EqEq => "==",
+        Token::Ne => "!=",
+        Token::Lt => "<",
+        Token::Le => "<=",
+        Token::Gt => ">",
+        Token::Ge => ">=",
+        Token::AndAnd => "&&",
+        Token::OrOr => "||",
+        _ => return None,
+    })
 }
 
 fn is_keep(stmt: &Stmt) -> bool {
@@ -802,11 +829,105 @@ fn describe(token: &Token) -> String {
         Token::Str(s) => format!("the text {s:?}"),
         Token::LParen => "a bracket (".into(),
         Token::LBracket => "a bracket [".into(),
-        other => format!("{other:?}"),
+        Token::RParen => "a bracket )".into(),
+        Token::RBracket => "a bracket ]".into(),
+        Token::LBrace => "a brace {".into(),
+        Token::RBrace => "a brace }".into(),
+        Token::Eq => "the sign = (a value is named with let name = value, and two values are compared with ==)".into(),
+        Token::Comma => "a comma".into(),
+        Token::Dot => "a dot".into(),
+        Token::Let => "the word let".into(),
+        Token::If => "the word if".into(),
+        Token::Else => "the word else".into(),
+        other => sign(other).map(|s| format!("the sign {s}")).unwrap_or_else(|| format!("{other:?}")),
     }
 }
 
+/// A check that will not read here, and reads as JavaScript: what this language writes in its place. A pack moved from
+/// one engine to the other leaves these behind more often than anything else, and "two things stand side by side" says
+/// nothing to whoever left a `return`. Only a check that does not parse is looked at, so a value named `var` in one
+/// that does is left alone. Strings and comments are passed over.
+pub fn javascript(src: &str) -> Option<String> {
+    let bytes = src.as_bytes();
+    let (mut words, mut marks): (Vec<&str>, Vec<&str>) = (Vec::new(), Vec::new());
+    let mut at = 0;
+    while at < bytes.len() {
+        let b = bytes[at];
+        if b == b'"' || b == b'\'' {
+            at += 1;
+            while at < bytes.len() && bytes[at] != b {
+                at += if bytes[at] == b'\\' { 2 } else { 1 };
+            }
+            at += 1;
+        } else if b == b'#' || (b == b'/' && bytes.get(at + 1) == Some(&b'/')) {
+            while at < bytes.len() && bytes[at] != b'\n' {
+                at += 1;
+            }
+        } else if b.is_ascii_alphabetic() || b == b'_' {
+            let start = at;
+            while at < bytes.len() && (bytes[at].is_ascii_alphanumeric() || bytes[at] == b'_') {
+                at += 1;
+            }
+            words.push(&src[start..at]);
+        } else {
+            for mark in ["===", "!==", "=>", "++", "+=", "-=", "?", "%", ":"] {
+                if src[at..].starts_with(mark) {
+                    marks.push(mark);
+                    break;
+                }
+            }
+            // Past one whole character, which may be longer than a byte.
+            at += 1;
+            while at < bytes.len() && !src.is_char_boundary(at) {
+                at += 1;
+            }
+        }
+    }
+    let word = |names: &[&str]| words.iter().any(|w| names.contains(w));
+    let mark = |signs: &[&str]| marks.iter().any(|m| signs.contains(m));
+    // Each thing of JavaScript's the check has, with what is written here in its place: the one hardest to put right
+    // first, since a loop is more to change than a return.
+    let mut instead: Vec<&str> = Vec::new();
+    if word(&["function", "for", "while"]) || mark(&["=>", "++", "+=", "-="]) {
+        instead.push(
+            "there is no loop, no function of your own and no value that changes: use range(a, b, step), sum(list), \
+             len(list), sigma(term, \"k\", from, to), solve(...), lcm, gcd or another helper, or keep this file's checks in \
+             JavaScript",
+        );
+    }
+    if word(&["return"]) {
+        instead.push("a check has no return: its last line is the answer, and each line before it is let name = value");
+    }
+    if word(&["var", "const"]) {
+        instead.push("a value is named with let, and named once, as let total = given.a + given.b");
+    }
+    if mark(&["===", "!=="]) {
+        instead.push("equal is == and not equal is !=");
+    }
+    if mark(&["?"]) {
+        instead.push("a choice is written if a > b { a } else { b }, always with its else");
+    }
+    if mark(&["%"]) {
+        instead.push("a remainder is mod(a, b), and a percent is a fraction of the whole, as 15 / 100");
+    }
+    // A colon is a choice's, said above, or else it names values.
+    if mark(&[":"]) && !mark(&["?"]) {
+        instead.push("values with names are written record(\"Rosa\", 5, \"Theo\", 7), and one is read as scores.Rosa");
+    }
+    if instead.is_empty() {
+        return None;
+    }
+    Some(format!("this reads as JavaScript, and a check here is in the kit's math language, where {}", instead.join("; ")))
+}
+
 pub fn parse(src: &str) -> Result<Program, DslError> {
+    read(src).map_err(|e| match (e, javascript(src)) {
+        (DslError::Parse(_), Some(said)) => DslError::Parse(said),
+        (e, _) => e,
+    })
+}
+
+fn read(src: &str) -> Result<Program, DslError> {
     let tokens = Lexer::new(src).tokenize()?;
     if tokens.len() > MAX_TOKENS {
         return Err(DslError::Parse(format!(

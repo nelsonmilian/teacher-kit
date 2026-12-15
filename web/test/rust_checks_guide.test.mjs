@@ -1,0 +1,176 @@
+// The guide to the kit's math language, reference/rust-checks.md, is what teaches an assistant to write checks for the
+// Rust engine. Every example in it is run here, so it cannot say a thing the engine does not do:
+//   - each line of a ```check block gives what it says after "# gives", or is refused for what it says after "# refused:";
+//   - each ```toml block of items is checked whole by check_answers.mjs, with every answer confirmed and nothing to look at;
+//   - each row of the table under "From a JavaScript check" gives the same value in both engines;
+//   - each message in the table under "What a message means" is one the engine really says.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { loadKitWasm, tried } from "../../src/kit_check.mjs";
+
+const root = fileURLToPath(new URL("../..", import.meta.url));
+const guide = readFileSync(join(root, "reference", "rust-checks.md"), "utf8");
+const K = createRequire(import.meta.url)("../core.js");
+const kit = await loadKitWasm();
+
+const fenced = (tag) => [...guide.matchAll(new RegExp("```" + tag + "\\n([\\s\\S]*?)```", "g"))].map((found) => found[1]);
+// The rows of the table under a heading, each as its cells with the code marks taken off.
+function rows(heading) {
+  const section = guide.split("## " + heading)[1].split("\n## ")[0];
+  return section.split("\n").filter((line) => line.startsWith("| `"))
+    .map((line) => line.slice(1, -1).split(" | ").map((cell) => cell.trim().replace(/^`|`$/g, "")));
+}
+
+test("every line of the guide's check blocks gives what the guide says, or is refused for the reason it gives", () => {
+  const lines = fenced("check").flatMap((block) => block.split("\n")).filter((line) => line.trim());
+  assert.ok(lines.length > 80, `the guide has ${lines.length} example lines`);
+  for (const line of lines) {
+    const said = line.match(/^(.*?)\s+# (gives|refused:) (.*)$/);
+    assert.ok(said, `"${line}" says neither what it gives nor why it is refused`);
+    const [, code, verb, what] = said, out = kit.evalDsl(code);
+    if (verb === "gives") assert.equal(out.ok ? out.formatted : "refused: " + out.error, what, code);
+    else assert.ok(!out.ok && out.error.includes(what), `${code} is to be refused for "${what}", and ${out.ok ? "gives " + out.formatted : "is refused for " + out.error}`);
+  }
+});
+
+test("the guide's worked items are confirmed whole by the checker, with nothing left to look at", () => {
+  const blocks = fenced("toml").filter((block) => block.includes("[[item]]"));
+  assert.equal(blocks.length, 4);
+  assert.match(blocks[3], /operation = "isolate"/);
+  const folder = mkdtempSync(join(tmpdir(), "rust-checks-"));
+  let items = 0;
+  for (const [at, block] of blocks.entries()) {
+    assert.ok(block.startsWith('checker = "dsl"'), "a worked block names its engine");
+    const file = join(folder, `items${at}.toml`);
+    writeFileSync(file, block);
+    let out;
+    try {
+      out = execFileSync("node", [join(root, "src", "check_answers.mjs"), "--items", file], { encoding: "utf8" });
+    } catch (error) {
+      assert.fail(`block ${at + 1} of the guide's worked items is not confirmed:\n${error.stdout}`);
+    }
+    const count = block.split("[[item]]").length - 1;
+    assert.match(out, new RegExp(`${count} of ${count} answers confirmed\\.\\n$`));
+    assert.doesNotMatch(out, /FAIL|look /);
+    items += count;
+  }
+  assert.ok(items >= 28, `the guide works ${items} items`);
+});
+
+test("a file's run prints what a trap gives, what a check keeps and what it takes as known, as the guide says of moving a file", () => {
+  assert.match(guide, /the same `the gap gives`, the same `keeps` and the same `takes as known`/);
+  const [first, , third] = fenced("toml").filter((block) => block.includes("[[item]]"));
+  const folder = mkdtempSync(join(tmpdir(), "rust-checks-lines-"));
+  const run = (block) => {
+    const file = join(folder, "items.toml");
+    writeFileSync(file, block);
+    return execFileSync("node", [join(root, "src", "check_answers.mjs"), "--items", file], { encoding: "utf8" });
+  };
+  assert.match(run(first), /  ok    muffins   \(the gap gives 5\)\n        keeps baked = 24\n/);
+  // What a trap gives is written like the stated answer, 110° beside 70°, and a fact taken as known is named.
+  assert.match(run(third), /  ok    third-angle   \(the gap gives 110°\)\n        takes as known: 180 \(degrees in a triangle\)\n/);
+});
+
+test("each row of the guide's table from JavaScript gives the same value in both engines", () => {
+  const table = rows("From a JavaScript check");
+  assert.ok(table.length >= 22, `the table has ${table.length} rows`);
+  for (const [js, dsl] of table) {
+    const left = K.runCheck(js.includes("return ") ? js : `return ${js};`);
+    assert.ok(!left.error, `${js}: ${left.error}`);
+    const right = kit.evalDsl(dsl);
+    assert.ok(right.ok, `${dsl}: ${right.error}`);
+    assert.equal(right.formatted, String(K.show(left.value)), `${js}  and  ${dsl}`);
+    // And the JavaScript column, handed to this engine as it stands, is told what to write, where it will not read.
+    const asIs = kit.evalDsl(js);
+    if (!asIs.ok && js !== dsl) assert.match(asIs.error, /JavaScript|unknown function|unknown identifier|Expected|called with/, js);
+  }
+});
+
+test("the JavaScript writing the guide says is read here as it stands is read", () => {
+  assert.match(guide, /`F\(3, 4\)\.add\(F\(1, 6\)\)` and the other methods on a number, a `;` at the end of a line, a `\/\/` comment and `list\.length`/);
+  for (const [code, gives] of [["F(3, 4).add(F(1, 6))", "11/12"], ["F(3, 4).div(F(1, 2)).mul(5)", "15/2"], ["F(2, 3).pow(3)", "8/27"], ["F(7, 2).gt(3)", "true"],
+      ["let total = 3; let more = total + 1; more", "4"], ["3 + 4 // seven", "7"], ["[9, 72, 105].length", "3"]]) {
+    const out = kit.evalDsl(code);
+    assert.equal(out.ok ? out.formatted : "refused: " + out.error, gives, code);
+  }
+});
+
+test("the guide's words on what changes in more than writing hold", () => {
+  assert.equal(kit.evalDsl("sin(30)").formatted, kit.evalDsl("sin(degrees(30))").formatted);
+  assert.equal(String(K.show(K.runCheck("return sin(degrees(30));").value)), "1/2");
+  assert.ok(K.runCheck("return sin(30);").error, "a JavaScript check does not read a bare 30 as degrees");
+  assert.equal(kit.evalDsl("primes(20)").formatted, "2, 2, 5");
+  assert.equal(kit.evalDsl("primePowers(20)").formatted, "2^{2} × 5");
+  assert.equal(kit.evalDsl("root(P(\"x\") ^ 2)").formatted, "|x|");
+});
+
+test("each message the guide explains is one the engine says", () => {
+  const said = rows("What a message means").map(([message]) => message);
+  assert.ok(said.length >= 24);
+  // What brings each message out: one line for the engine, or an item for the checker.
+  const lines = {
+    "this reads as JavaScript": "return 4 * 6;",
+    "Math is JavaScript's": "Math.pow(2, 10)",
+    "two things stand side by side": "2 (3 + 4)",
+    "works something out and does nothing with it": "10\n- 4\n3",
+    "unknown identifier 'x'": "x + 1",
+    "unknown function": "foo(3)",
+    "a second value. Give each value its own name": "let a = 3\nlet a = 4\na",
+    "has nothing in front of it": "let total = 10\n  + 4\ntotal",
+    "stands where a value is expected": "2 * (3 + )",
+    "Name a single variable": 'sigma(P("k"), "kk", 1, 4)',
+    "Solve for a single letter": 'Equation(P("2x + 3y"), 11).solvedFor("xy")',
+    "cannot multiply pi_expr and quantity": 'PI * qty(4, "cm")',
+    "expected Else": 'if 3 > 2 { "yes" }',
+    "cannot add incompatible units": 'qty(3, "ft") + qty(2, "sq ft")',
+    "Select a field from this result": 'maximum(P("-x^2 + 4x"), 0, 5)',
+    "An estimate needs explicit rounding": "normal().below(1.96)",
+  };
+  const muffins = 'text = "A tray holds {given.rows} rows of {given.each} muffins. How many muffins?"\ngiven = { rows = 4, each = 6 }\n';
+  const items = {
+    "sq ft and ft measure different things": 'text = "A rug is {given.l} ft long and {given.w} ft wide. What is its area?"\ngiven = { l = 5, w = 3 }\nanswer = "15"\nunit = { en = "ft" }\ncheck = \'qty(given.l, "ft") * qty(given.w, "ft")\'\n',
+    "states yes but check gives true": 'text = "Is {given.a} greater than {given.b}?"\ngiven = { a = 5, b = 3 }\nanswer = "yes"\ncheck = "given.a > given.b"\n',
+    "only writes the answer down": muffins + 'answer = "24"\ncheck = "24"\n',
+    "uses 7, which the problem does not state": muffins + 'answer = "31"\ncheck = "given.rows * given.each + 7"\n',
+    "gives each, and no check reads it": muffins + 'answer = "4"\ncheck = "given.rows * 1"\n',
+    "which is not in lowest terms": 'text = "What is {given.a} + {given.b}?"\ngiven = { a = "1/4", b = "2/4" }\nanswer = "6/8"\ncheck = "given.a + given.b"\n',
+    "states 26 but check gives 24": muffins + 'answer = "26"\ncheck = "given.rows * given.each"\n',
+    "states 4 but check gives x = 4": 'text = "Solve \\\\({given.left} = {given.right}\\\\)."\ngiven = { left = "2x + 3", right = 11 }\nanswer = "4"\ncheck = \'Equation(P(given.left), given.right).solvedFor("x")\'\n',
+  };
+  assert.deepEqual(said.filter((message) => !(message in lines) && !(message in items)), [], "a message the guide explains is not tried here");
+  for (const [message, code] of Object.entries(lines)) {
+    assert.ok(said.includes(message), `the guide no longer explains "${message}"`);
+    const line = tried(kit.evalDsl(code));
+    assert.ok(line.startsWith("refused: ") && line.includes(message), `${JSON.stringify(code)} is to say "${message}", and says: ${line}`);
+  }
+  const folder = mkdtempSync(join(tmpdir(), "rust-messages-")), file = join(folder, "items.toml");
+  const names = Object.keys(items);
+  writeFileSync(file, 'checker = "dsl"\n\n' + names.map((message, at) => `[[item]]\nid = "m${at}"\n${items[message]}`).join("\n"));
+  let out = "";
+  try { execFileSync("node", [join(root, "src", "check_answers.mjs"), "--items", file], { encoding: "utf8" }); } catch (error) { out = error.stdout; }
+  for (const [at, message] of names.entries()) {
+    assert.ok(said.includes(message), `the guide no longer explains "${message}"`);
+    const mine = out.split(new RegExp(`\\n  (?:FAIL|look|ok  )  m${at}\\n`))[1]?.split(/\n  (?:FAIL|look|ok  )  m/)[0] || "";
+    assert.ok(mine.includes(message), `item ${at} is to say "${message}", and the checker says:\n${mine || out}`);
+  }
+});
+
+test("try says a check in a line or two", () => {
+  assert.equal(tried(kit.evalDsl("solve(P(1, -5, 6))")), "set: 2, 3");
+  assert.equal(tried(kit.evalDsl("given.top / 4", { given: { top: 3 } })), "rational: 3/4   (LaTeX: \\frac{3}{4})");
+  assert.equal(tried(kit.evalDsl('keep("half", 10 / 2)\n10 / 2 + 1')), "rational: 6\nkeeps half = 5");
+  assert.equal(tried(kit.evalDsl('qty(3, "ft") + qty(2, "sq ft")')), "refused: cannot add incompatible units 'ft' and 'sq ft'");
+  // The three lines the guide shows under "Try a line" print what it says they print.
+  const shown = guide.split("## Try a line")[1].split("```sh\n")[1].split("```")[0].trim().split("\n");
+  assert.equal(shown.length, 3);
+  for (const line of shown) {
+    const [, code, opts, prints] = line.match(/^node kit_check\.mjs try '([^']*)'(?: '([^']*)')?\s+# (.*)$/);
+    assert.equal(tried(kit.evalDsl(code, opts ? JSON.parse(opts) : {})), prints, code);
+  }
+});

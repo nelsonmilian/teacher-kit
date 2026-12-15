@@ -12720,12 +12720,15 @@
     }
     return k && k.n !== 0n && !k.eq(F(1)) ? k : null;
   }
-  function additiveFollows(isAddition, left, right, premises) {
+  function additiveFollows(isAddition, rawReason, left, right, premises) {
+    var explicit = explicitScaleOperand(rawReason), sign = isAddition ? F(1) : F(-1);
+    if (explicit === "invalid") { return false; }
     if (premises.some(function (p) {
       var dl = termAdd(left, p.left, F(-1));
-      return Object.keys(dl).length > 0 && sameTerms(dl, termAdd(right, p.right, F(-1)));
+      return Object.keys(dl).length > 0 && sameTerms(dl, termAdd(right, p.right, F(-1))) &&
+        (!explicit || (Object.keys(dl).length === 1 && dl[""] && dl[""].eq(sign.mul(explicit))));
     })) { return true; }
-    var sign = isAddition ? F(1) : F(-1);
+    if (explicit) { return false; }
     return premises.some(function (p1) {
       if (sameTerms(left, p1.left) && sameTerms(right, p1.right)) { return false; }
       return premises.some(function (p2) {
@@ -12808,7 +12811,7 @@
         if (!hasPythagoreanForm(t)) { notes.push(said + "does not have the form that reason gives: the sum of the squares of two sides equal to the square of the third."); return; }
         pythagorean.push(n + 1);
       } else if (kind === "addition" || kind === "subtraction") {
-        if (!additiveFollows(kind === "addition", statement.left, statement.right, premises)) { notes.push(said + "does not follow from a line before it by " + reason + "."); return; }
+        if (!additiveFollows(kind === "addition", reason, statement.left, statement.right, premises)) { notes.push(said + "does not follow from a line before it by " + reason + "."); return; }
       } else if (kind === "multiplication" || kind === "division") {
         if (!multiplicativeFollows(kind === "division", reason, statement.left, statement.right, premises)) { notes.push(said + "does not follow from a line before it by " + reason + "."); return; }
       } else if (kind === "symmetric") {
@@ -12852,6 +12855,10 @@
       var same = goal.kind === "triangles" ? last.kind === "triangles" && last.same === goal.same && ((last.a === goal.a && last.b === goal.b) || (last.a === goal.b && last.b === goal.a)) :
         goal.kind === "equal" ? last.kind === "equal" && (sameEquation(last.terms, goal.terms) || sameSides(last, goal)) :
         proofText(goal.text) === proofText(last.text);
+      var variable = goal.text.match(/[a-zA-Z]/);
+      if (same && variable && isolatedRelation(goal.text, variable[0])) {
+        same = !!isolatedRelation(last.text, variable[0]);
+      }
       if (!same) { notes.push("The proof ends with " + last.text + ", and what it is to prove is " + goal.text + "."); }
     }
     return { notes: notes, doubts: doubts };
@@ -14073,6 +14080,13 @@
       var other = spare();
       return agreed(one, second(code, other.names), other.apart);
     };
+  }
+
+  // A check that would not run and has no return in it may be written in the kit's math language, in a file that does
+  // not say so: there the last line is the answer. What to add, to say beside the error.
+  function otherLanguage(code) {
+    return /\breturn\b/.test(String(code || "")) ? "" :
+      ' This check has no return. If it is written in the kit\'s math language, where the last line is the answer, the file needs checker = "dsl" at its top.';
   }
 
   // What a check returned, judged as an answer: an exact number, text, math, or a list of them, and nothing else.
@@ -17170,15 +17184,79 @@
     }
     return "right";
   }
+  function splitRelation(text) {
+    var match = plainMarks(text).match(/^([^=<>≤≥]+)([=<>≤≥])([^=<>≤≥]+)$/);
+    return match && [match[1].trim(), match[2], match[3].trim()];
+  }
+  function reverseOrder(sign) {
+    return { "=": "=", "<": ">", ">": "<", "≤": "≥", "≥": "≤" }[sign];
+  }
+  function isolatedRelation(text, variable) {
+    if (typeof text !== "string" || text.length > 512 || /[\p{Sc}%°]/u.test(text)) { return null; }
+    var sides = splitRelation(text);
+    if (!sides || (sides[0] !== variable && sides[2] !== variable)) { return null; }
+    var swap = sides[2] === variable, number = writtenNumber(sides[swap ? 0 : 2]);
+    if (!number || numberSign(number) || number.form === "percent") { return null; }
+    return { sign: swap ? reverseOrder(sides[1]) : sides[1], value: number.value };
+  }
+  // The requested model keeps both given quantities. Comparing solution
+  // sets alone would also accept the solved answer in the model box.
+  function modelMatches(text, input, variable) {
+    if (typeof text !== "string" || text.length > 512 || /[\p{Sc}°%]/u.test(text)) { return false; }
+    try {
+      var model = splitRelation(text), original = splitRelation(input.join(" "));
+      if (!model || !original || isolatedRelation(text, variable)) { return false; }
+      function side(expr, given) {
+        var a = algebraAnswer(expr, true), b = algebraAnswer(given, true);
+        return a && b && a.letters.size === b.letters.size && algebraFits(a, b);
+      }
+      return (model[1] === original[1] && side(model[0], original[0]) && side(model[2], original[2])) ||
+        (model[1] === reverseOrder(original[1]) && side(model[0], original[2]) && side(model[2], original[0]));
+    } catch (error) { return false; }
+  }
+  function readEndpoint(text) {
+    if (typeof text !== "string" && typeof text !== "number") { return null; }
+    try {
+      var at = isolatedRelation("x=" + text, "x");
+      return at && at.sign === "=" ? at.value : null;
+    } catch (error) { return null; }
+  }
+  function rayMatches(shade, expected) {
+    if (!expected || !Array.isArray(shade) || shade.length !== 3 || shade[1] !== expected[1] || shade[2] !== expected[2]) { return false; }
+    try {
+      var at = readEndpoint(shade[0]);
+      return !!at && at.eq(F(expected[0]));
+    } catch (error) { return false; }
+  }
+  function linearGrade(task, required, variable, options) {
+    var result = options.result || {}, d = result.derivation;
+    if (!result.ok || !d || d.variable !== variable || !d.steps.length ||
+        plainMarks(task.statement).replace(/÷/g, "/").replace(/\s/g, "") !== plainMarks(d.input.join("")).replace(/\s/g, "")) {
+      return "notYet";
+    }
+    var end = isolatedRelation(d.steps[d.steps.length-1].after.join(" "), variable);
+    if (!end || end.sign !== required.sign || !end.value.eq(required.value)) { return "notYet"; }
+    var model = options.model, shade = options.shade;
+    if (options.numbers) {
+      var marks = marksIn(options.numbers, options.language || "en");
+      if (model) { model = toPlain(model, marks); }
+      if (Array.isArray(shade)) { shade = [toPlain(String(shade[0]), marks), shade[1], shade[2]]; }
+    }
+    if ((task.prompt && task.prompt !== "symbols") && !modelMatches(model, d.input, variable)) { return "model"; }
+    if (task.prompt === "tickets" && options.meaning !== "price") { return "meaning"; }
+    if (task.prompt === "temperature" && options.meaning !== "rate") { return "meaning"; }
+    if (task.graph && !rayMatches(shade, d.shade)) { return "graph"; }
+    return "right";
+  }
   function responseError(problem) {
     var r = problem.response;
     if (r === undefined) { return ""; }
-    if (!r || !["set", "list", "decimal", "fraction", "mixed", "scientific", "expanded", "factored"].includes(r.kind) ||
-        Object.keys(r).some(function (k) { return k !== "kind" && !(r.kind === "fraction" && (k === "denominator" || k === "simplified")) && !(r.kind === "scientific" && k === "figures"); }) ||
+    if (!r || !["set", "list", "decimal", "fraction", "mixed", "scientific", "expanded", "factored", "isolated"].includes(r.kind) ||
+        Object.keys(r).some(function (k) { return k !== "kind" && !(r.kind === "isolated" && k === "variable") && !(r.kind === "fraction" && (k === "denominator" || k === "simplified")) && !(r.kind === "scientific" && k === "figures"); }) ||
         (r.figures !== undefined && (!Number.isInteger(r.figures) || r.figures < 1 || r.figures > 20)) ||
         (r.denominator !== undefined && (!Number.isSafeInteger(r.denominator) || r.denominator < 1 || r.simplified)) ||
         (r.simplified !== undefined && typeof r.simplified !== "boolean")) {
-      return "Use decimal, fraction, mixed, scientific, list, set, expanded or factored. Scientific notation can require 1 to 20 figures. A fraction can require a positive denominator or simplified = true.";
+      return "Use decimal, fraction, mixed, scientific, list, set, expanded, factored or isolated. Scientific notation can require 1 to 20 figures. A fraction can require a positive denominator or simplified = true.";
     }
     if (problem.varies || problem.choices || problem.open || problem.proof ||
         (r.kind === "set" && problem.within !== undefined) || problem.show_as === "text") {
@@ -17194,6 +17272,11 @@
         seen.set(id, marks);
       }
       return "";
+    }
+    if (r.kind === "isolated") {
+      return problem.show_as === "math" && problem.within === undefined && typeof r.variable === "string" &&
+        /^[a-zA-Z]$/.test(r.variable) && isolatedRelation(problem.answer, r.variable) ? "" :
+        "Give the requested letter alone on one side and an exact number on the other.";
     }
     if (r.kind === "list") { return ""; }
     if (r.kind === "expanded" || r.kind === "factored") {
@@ -18077,10 +18160,27 @@
   }
 
   // One adapter for live WebAssembly, build-time verification and the Node CLI.
-  function dslReportToResults(report) {
+  // pack: the pack the report is of, where the caller has it. What a trap gives is then written the way the stated
+  // answer is, as it is where JavaScript works the checks out: 15% beside 75%, $1,262.00 beside $2.10, 110° beside 70°.
+  function dslReportToResults(report, pack) {
     var schemaNotes = report.schema_errors || [];
     if (schemaNotes.length && !(report.results || []).length) {
       return [{ id: "pack", ok: false, notes: schemaNotes, doubts: [] }];
+    }
+    var stated = {};
+    if (pack && typeof pack === "object") {
+      try {
+        var plain = plainPack(pack), first = Array.isArray(plain.langs) && plain.langs.length ? plain.langs[0] : "en";
+        examplesOf(plain).concat(plain.problem || []).forEach(function (problem) {
+          if (problem && typeof problem === "object" && problem.id !== undefined) { stated[problem.id] = inLanguage(problem, first); }
+        });
+      } catch (error) { stated = {}; }
+    }
+    function likeTheAnswer(problem, number, written) {
+      if (!problem || number === null || number === undefined || problem.answer === undefined || typeof problem.answer === "object") { return written; }
+      try {
+        return shownLike(problem, Array.isArray(number) ? new List(number.map(function (one) { return F(one); }), false) : F(number));
+      } catch (error) { return written; }
     }
     return (report.results || []).map(function (r, idx) {
       var kept = {};
@@ -18096,9 +18196,13 @@
       });
       var notes = (idx === 0 ? schemaNotes : []).concat(r.errors || []);
       var out = { id: r.id, ok: Boolean(r.ok && notes.length === 0), notes: notes, doubts: r.doubts || [], kept: kept };
-      if (Array.isArray(r.traps) && r.traps.length) { out.traps = r.traps; }
+      if (Array.isArray(r.traps) && r.traps.length) {
+        var numbers = Array.isArray(r.trap_numbers) ? r.trap_numbers : [];
+        out.traps = r.traps.map(function (written, at) { return likeTheAnswer(stated[r.id], numbers[at], written); });
+      }
+      if (Array.isArray(r.known) && r.known.length) { out.known = r.known; }
       // What the drawing engine needs to set the key's picture beside, and what the page groups and counts by.
-      ["worked", "of", "open", "proof", "words"].forEach(function (field) { if (r[field] !== undefined) { out[field] = r[field]; } });
+      ["worked", "of", "open", "proof", "words", "derivation"].forEach(function (field) { if (r[field] !== undefined) { out[field] = r[field]; } });
       var worked = r.worked || {}, value = worked.value;
       switch (worked.kind) {
         case "structured":
@@ -18293,6 +18397,16 @@
       if (options.numbers && problem.show_as !== "text") {
         key = plainPack({ langs: [source], numbers: options.numbers, problem: [problem] }).problem[0];
         text = toPlain(text, marksIn(options.numbers, lang));
+      }
+      if (response && response.kind === "isolated") {
+        var required = isolatedRelation(key.answer, response.variable), submitted = isolatedRelation(text, response.variable);
+        if (!required) { return "notYet"; }
+        if (!submitted) {
+          var equivalent = gradeTypedIn({answer:key.answer, show_as:"math"}, text, {result:{ok:true}});
+          return equivalent === "right" ? "isolated" : "notYet";
+        }
+        if (submitted.sign !== required.sign || !submitted.value.eq(required.value)) { return "notYet"; }
+        return key.math && key.math.operation === "isolate" ? linearGrade(key.math, required, response.variable, options) : "right";
       }
       var letters = choicesOf(key).length ? chosenLetters(key) : "";
       if (letters) {
@@ -18682,7 +18796,7 @@
         return;
       }
       var mine = tested(code, problem.answer);
-      if (mine.error) { if (!absent[name]) { note(name + " could not be used. " + mine.error); } return; }
+      if (mine.error) { if (!absent[name]) { note(name + " could not be used. " + mine.error + otherLanguage(code)); } return; }
       if (mine.value !== "accepted") {
         note("The pack states " + String(problem.answer).trim() + " as a right answer, and " + name + " refuses it.");
         return;
@@ -18720,7 +18834,7 @@
         var written = unread && Object.keys(problem.given || {}).map(function (key) { return problem.given[key]; })
           .filter(function (value) { return typeof value === "string" && value.trim() === unread[1].trim(); })[0];
         var way = written === undefined ? "" : writingHint(problem, written, readsAsNumber);
-        if (!absent[name]) { note(name + " could not be used. " + result.error + (way ? " The problem's given writes it so." + way : "")); }
+        if (!absent[name]) { note(name + " could not be used. " + result.error + (way ? " The problem's given writes it so." + way : "") + otherLanguage(problem[name])); }
         return;
       }
       var worked = revive(result.value), built = worked instanceof Answer || (worked instanceof List && worked.items.some(function (item) { return item instanceof Answer; }));
@@ -19031,7 +19145,7 @@
       var result = go(trap.code);
       if (result.error) {
         // A trap already refused for what it is written with is not refused once more for failing where that is not read.
-        if (!everywhereNotes(name, trap.code).length && !piecesOf(trap.code).some(function (piece) { return piece.word === "finally"; })) { out.notes.push(name + " could not be used. " + result.error); }
+        if (!everywhereNotes(name, trap.code).length && !piecesOf(trap.code).some(function (piece) { return piece.word === "finally"; })) { out.notes.push(name + " could not be used. " + result.error + otherLanguage(trap.code)); }
         return;
       }
       var wrong = revive(result.value);
@@ -19204,6 +19318,7 @@
   return {
     LEVELS: LEVELS, SHOW_AS: SHOW_AS, WRITTEN: WRITTEN, KEPT_IN: KEPT_IN,
     CHECK_NAMES: Object.keys(namesFor(null, null, { kept: {}, known: [] })),
+    readEndpoint: readEndpoint,
     F: F, P: P, root: rootOf, PI: PI, log: logOf, rounded: rounded, parseAnswer: parseAnswer, formOf: formOf, statedOf: statedOf, show: show, tex: tex, readNumber: readNumber, readCoded: readCoded, readItems: readItems, showItem: showItem, styleOf: styleOf, plainPack: plainPack, marksIn: marksIn, localMarks: localMarks, labelMath: labelMath, fromLocal: fromLocal,
     mathText: mathText, plainMath: plainMath, same: same, segments: segments, fill: fill, fillFigure: fillFigure, runCheck: runCheck, runIn: runIn, judge: judge, onlyRestates: onlyRestates,
     // One behaviour wherever a check runs: the interpreter's runner, a check run both ways, and what they count.

@@ -1267,6 +1267,50 @@ en = "After the game: match each numeral to its dots."
 
 ## Math and checks
 
+### Generate a checked equation or inequality lesson
+
+Use `checker = "dsl"` with the bundled Node checker. For a two-step equation or a one-step inequality in Florida MA.7.AR.2, write a top-level problem like this. Standalone `[[item]]` entries need only the `math` field.
+
+```toml
+[[problem]]
+id = "balance"
+level = "practice"
+form = "direct"
+math = { operation = "isolate", statement = "3x+2=5" }
+
+[[problem]]
+id = "reverse"
+level = "practice"
+form = "backwards"
+math = { operation = "isolate", statement = "5/6<=-2/3*x", prompt = "words", graph = true }
+```
+
+Put the original expression on either side of the comparison. Use one real letter, exact numbers, parentheses and `+ - * /`. Write `3x`, `3(x-1)` or explicit products. Group fractional divisors as in `x/(2/3)`. Use `< <= > >=` or the corresponding inequality symbols. The two-step equations combine a shift with multiplication or division. Zero coefficients that leave no unknown are outside this lesson type.
+
+The kit generates the text, work instruction, hints, solution, check, key and requested response from the statement. Omit those fields when authoring. A changed generated field fails verification. Use English, Spanish or both. The optional `variable`, `domain = "real"` and `benchmark` must agree with the problem. MA.7.AR.2.1 is the one-step inequality benchmark and MA.7.AR.2.2 is the two-step equation benchmark.
+
+| Optional field inside `math` | What the learner does |
+|---|---|
+| `prompt = "symbols"` (default) | Solve the displayed relation and write the letter alone. |
+| `prompt = "words"` | Write the mathematical relation from words, then solve it. |
+| `prompt = "tickets"` | Write an equation about a fee or discount, solve it and identify the price per ticket. Use 2–100 tickets and positive cent amounts. Group a per-ticket adjustment inside the parentheses. |
+| `prompt = "temperature"` | Use hours relative to noon and a nonzero shift. Identify the unknown rate in °C per hour. Use up to 12 hours before or after noon. |
+| `graph = true` | For an inequality, also enter the endpoint, direction and open or closed point. The key shows the matching ray. |
+
+To propose a different solution route for `3x+2=5`, use the following table in place of the first inline `math`. The answer and wording still come from the checker.
+
+```toml
+[problem.math]
+operation = "isolate"
+statement = "3x+2=5"
+steps = [
+  { rule = "divide", operand = "3", after = ["x+2/3", "=", "5/3"] },
+  { rule = "subtract", operand = "2/3", after = ["x", "=", "1"] }
+]
+```
+
+Use `add`, `subtract`, `multiply`, `divide` or `subtract_from` with an exact operand string. `subtract_from` subtracts each side from the operand. `swap` exchanges sides and omits the operand. Use ASCII comparisons in `after`. Finish with the letter on the left. A worksheet allows eight solution lines including the model line for a written prompt. Student answers accept either orientation. Hints and worked solutions come from the verified moves. Free responses and explanations on paper still need teacher review.
+
 ### Check the original expression
 
 On a problem, part or standalone item, `math` adds an exact check of the expression students see. Keep `answer` and `check`. The key must agree with both the original expression and the independent calculation. Put `{math}` in the question to typeset the expression and its conditions directly from the tree. The kit cannot tell whether a model fits a word problem, so read the wording alongside it.
@@ -1321,6 +1365,7 @@ Both checkers read the same tree. For JavaScript use `checker = "js"` and change
 | Use a given denominator | `response = { kind = "fraction", denominator = 12 }` |
 | Write a mixed number | `response = { kind = "mixed" }` |
 | Write in scientific notation (optional significant figures) | `response = { kind = "scientific" }` or `{ kind = "scientific", figures = 3 }` |
+| Leave one variable alone in a comparison | `response = { kind = "isolated", variable = "x" }` with `show_as = "math"` |
 | Write an expression multiplied out | `response = { kind = "expanded" }` (with `show_as = "math"`) |
 | Write an expression factored | `response = { kind = "factored" }` (with `show_as = "math"`) |
 | List distinct solutions in either order | `response = { kind = "set" }` |
@@ -1775,7 +1820,7 @@ check = 'return rounded(Math.pow(1 + given.percent / 100, given.years), 0.01);'
 
 ## Checks in the DSL (`checker = "dsl"`)
 
-A pack, a plan or an items file can have its checks worked out by the kit's second engine: `checker = "dsl"` at the top. The checks are then written in a small math language that is not JavaScript, and everything else in the pack stays as it is: givens, kept values, traps, cross checks, pictures, parts, versions, the rules on numbers and on writing an answer down. `check_answers.mjs` runs it the same way, and so does a page.
+A pack, a plan or an items file can have its checks worked out by the kit's second engine: `checker = "dsl"` at the top. The checks are then written in a small math language that is not JavaScript, and everything else in the pack stays as it is: givens, kept values, traps, cross checks, pictures, parts, versions, the rules on numbers and on writing an answer down. `check_answers.mjs` runs it the same way, and so does a page. The `rust-checks` skill teaches this language in full, with worked items, the way from a JavaScript check and what each message means; this section is its summary.
 
 **Which one to use.** `"js"` is the default, and what every section above describes. Use `"dsl"` when each check fits the kit's declarative math language. It reads numbers as exact (`2/3` is two thirds, `0.1` is a tenth), preserves strict real domains throughout, and holds units to what they measure: an area in `ft` or a length in `sq ft` is refused. The DSL now covers the full classroom helper surface (exact arithmetic, units, polynomials and rational expressions, equations and inequalities, elementary functions and calculus, geometry, data and distributions, matrices, sequences, logic and discrete math). A pack uses one engine for all its checks; stay on `"js"` when a check needs arbitrary JavaScript loops, custom closures, `Date`, `random`, or procedural `Math` code.
 

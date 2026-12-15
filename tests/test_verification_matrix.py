@@ -276,3 +276,17 @@ def test_method_pairs_are_attributed_to_the_receiver_and_not_an_argument(tmp_pat
         assert [r["code"] for r in csv.DictReader(fp)] == [c["code"] for c in data["controls"]]
     methods["Matrix.transpose"]["paired"] = 0
     assert any("Matrix.transpose" in f for f in matrix.failures(data))
+
+
+def test_ma7_ar2_pairs_use_both_solvers_and_require_a_finished_answer():
+    entries = matrix.load_cases(matrix.FIXTURES, {b["code"] for b in json.loads((ROOT / "reference/best-math.json").read_text())["benchmarks"]})
+    new = [r for r in entries if r["source"].startswith("g7-linear.tsv#")]
+    assert {r["form"] for r in new if r["code"] == "MA.7.AR.2.1"} == {"direct", "missing", "backwards", "compare", "mistake", "most", "always", "cases"}
+    assert {r["form"] for r in new if r["code"] == "MA.7.AR.2.2"} == {"direct", "missing", "backwards", "compare", "mistake"}
+    assert all("isolate(" in r["dsl"] or "solve_ineq(" in r["dsl"] for r in new)
+    results = matrix.execute(new)
+    assert all(r["state"] == "both" for r in results), results
+    solved = [r for r in results if r["rule"].startswith("isolated:")]
+    assert len(solved) >= 8
+    assert not any(r["review"] for r in new)
+    assert all(r["rust"]["exclusions"] and r["jsCheck"]["exclusions"] for r in solved)

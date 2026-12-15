@@ -273,6 +273,7 @@ pub enum Response {
     Scientific { figures: Option<u8> },
     Expanded {},
     Factored {},
+    Isolated { variable: char },
     Decimal {},
     Fraction { denominator: Option<u64>, simplified: Option<bool> },
     List {},
@@ -293,6 +294,7 @@ pub struct ProblemSpec {
     pub cross_check: Option<String>,
     pub trap: Option<TrapField>,
     pub given: Option<JsonValue>,
+    #[serde(default)]
     pub text: LangMap,
     pub hints: Option<LangListMap>,
     pub solution: Option<LangListMap>,

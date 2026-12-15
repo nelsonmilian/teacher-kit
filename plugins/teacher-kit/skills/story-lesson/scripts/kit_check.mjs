@@ -1,5 +1,5 @@
 // Zero-install JavaScript loader and CLI for Teacher Kit's Rust/WASM checker (web/wasm/kit_check.wasm).
-// Requires only Node 20+ (or any modern browser) — no Rust, no Cargo, no Python, no npm packages.
+// Requires only Node 20+ — no Rust, no Cargo, no Python, no npm packages.
 //
 // CLI usage:
 //   node src/kit_check.mjs validate samples/*/pack.toml
@@ -7,16 +7,20 @@
 //   node src/kit_check.mjs plan path/to/plan.toml
 //   node src/kit_check.mjs pack-json          (reads pack JSON on stdin, prints KitChecks results JSON)
 //   node src/kit_check.mjs eval '2 * (5 * 4 + 5 * 3 + 4 * 3)'
+//   node src/kit_check.mjs teach '3x+2=5'
+//   node src/kit_check.mjs teach '14>15-x' '{"lang":"es","graph":true,"prompt":"words"}'
+//   node src/kit_check.mjs linear '3x+2=5' | node src/kit_check.mjs verify-linear '3x+2=5'
+//   node src/kit_check.mjs try 'given.top / 4' '{"given":{"top":3}}'
+//                                         (one check, said in a line or two: its kind, its value, what it kept)
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { instantiateKit, lessonText } from "./kit_wasm.mjs";
 import { createRequire } from "node:module";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const WEB = existsSync(join(HERE, "web")) ? join(HERE, "web") : join(HERE, "..", "web");
 const DEFAULT_WASM = join(WEB, "wasm", "kit_check.wasm");
-const ENCODER = new TextEncoder();
-const DECODER = new TextDecoder();
 
 // Share the conversion with the page so answer forms survive both paths.
 export const reportToKitResults = createRequire(import.meta.url)(join(WEB, "core.js")).dslReportToResults;
@@ -26,73 +30,84 @@ export const reportToKitResults = createRequire(import.meta.url)(join(WEB, "core
  */
 export async function loadKitWasm(wasmBytes) {
   const bytes = wasmBytes || readFileSync(DEFAULT_WASM);
-  const { instance } = await WebAssembly.instantiate(bytes, {});
-  const {
-    memory,
-    alloc,
-    dealloc,
-    kit_version,
-    validate_pack_toml,
-    check_pack_toml,
-    check_pack_json,
-    check_plan_toml,
-    eval_dsl,
-    verify_proof,
-  } = instance.exports;
-
-  function readPacked(packed) {
-    const ptr = Number(packed >> 32n);
-    const len = Number(packed & 0xffffffffn);
-    try {
-      const view = new Uint8Array(memory.buffer, ptr, len);
-      return DECODER.decode(view);
-    } finally {
-      dealloc(ptr, len);
-    }
-  }
-
-  function callText(fn, text) {
-    const encoded = ENCODER.encode(text);
-    const inPtr = alloc(encoded.length);
-    new Uint8Array(memory.buffer, inPtr, encoded.length).set(encoded);
-    let packed;
-    try {
-      packed = fn(inPtr, encoded.length);
-    } finally {
-      dealloc(inPtr, encoded.length);
-    }
-    return readPacked(packed);
-  }
-
-  return {
-    version: () => readPacked(kit_version()),
-    validatePackToml: (toml) => JSON.parse(callText(validate_pack_toml, toml)),
-    checkPackToml: (toml) => JSON.parse(callText(check_pack_toml, toml)),
-    checkPackJson: (pack) =>
-      JSON.parse(callText(check_pack_json, typeof pack === "string" ? pack : JSON.stringify(pack))),
-    checkPlanToml: (toml) => JSON.parse(callText(check_plan_toml, toml)),
-    evalDsl: (expr, opts = {}) => JSON.parse(callText(eval_dsl, JSON.stringify({ expr, ...opts }))),
-    verifyProof: (steps, varName = "x") =>
-      JSON.parse(callText(verify_proof, JSON.stringify({ steps, var: varName }))),
-  };
+  return instantiateKit(bytes);
 }
+
+/**
+ * What one check gives, in a line or two for whoever is writing it: the kind of value, the value in plain marks and,
+ * where it differs, in LaTeX, then what the check kept. A check the engine refuses is said with its reason.
+ */
+export function tried(res) {
+  if (!res.ok) return `refused: ${res.error}`;
+  const kept = Object.entries(res.kept || {}).map(([name, one]) => `${name} = ${one.formatted}`);
+  const typeset = res.latex && res.latex !== res.formatted ? `   (LaTeX: ${res.latex})` : "";
+  return `${res.value.kind}: ${res.formatted}${typeset}${kept.length ? `\nkeeps ${kept.join(", ")}` : ""}`;
+}
+
+function verifyInput(kit, statement, source) {
+  let input;
+  try {
+    input = JSON.parse(source);
+  } catch {
+    return {ok: false, error: "Expected a JSON derivation on stdin"};
+  }
+  if (!input || !Object.hasOwn(input, "derivation")) return kit.verifyLinear(statement, input);
+  const checked = kit.verifyLinear(statement, input.derivation);
+  if (!checked.ok) return checked;
+  if (input.ok !== true || input.formatted !== checked.formatted || Object.keys(input).length !== 3) {
+    return {ok: false, error: "The solver response differs from the checked result"};
+  }
+  return checked;
+}
+
+function teach(kit, statement, rawOptions) {
+  let options;
+  try {
+    options = JSON.parse(rawOptions ?? "{}");
+  } catch {
+    return {ok: false, error: "Expected lesson options as JSON"};
+  }
+  const result = kit.linearLesson(statement, options);
+  if (!result.ok) return result;
+  const {prompt, steps} = lessonText(result.lesson, options.lang);
+  return {ok: true, text: [prompt, ...steps].join("\n")};
+}
+
+const usage = "usage: node src/kit_check.mjs <validate|pack|plan|pack-json|linear-pack|eval|try|linear|verify-linear|teach> <args...>";
 
 async function runCli() {
   const [cmd, ...rest] = process.argv.slice(2);
   if (!cmd) {
-    console.error("usage: node src/kit_check.mjs <validate|pack|plan|pack-json|eval> <args...>");
+    console.error(usage);
     process.exit(2);
   }
   const kit = await loadKitWasm();
-  if (cmd === "pack-json") {
+  if (cmd === "linear-pack") {
+    // The authoring loader needs the checked fields, before validating the
+    // rest of a worksheet. No user-supplied program is evaluated here.
+    const report = kit.checkPackJson(readFileSync(0, "utf8"));
+    const output = report.ok ? report.results.map(r => r.lesson) :
+      report.schema_errors.concat(report.results.flatMap(r => [...r.errors, ...r.doubts]));
+    process.stdout.write(JSON.stringify(output));
+    process.exitCode = report.ok ? 0 : 1;
+  } else if (cmd === "pack-json") {
     const raw = readFileSync(0, "utf8");
     const report = kit.checkPackJson(raw);
-    const results = reportToKitResults(report);
+    const results = reportToKitResults(report, JSON.parse(raw));
     process.stdout.write(JSON.stringify(results));
-    process.exit(report.ok ? 0 : 1);
+    process.exitCode = report.ok ? 0 : 1;
   } else if (!rest.length) {
-    console.error("usage: node src/kit_check.mjs <validate|pack|plan|pack-json|eval> <args...>");
+    console.error(usage);
     process.exit(2);
+  } else if (cmd === "teach") {
+    const result = teach(kit, rest[0], rest[1]);
+    if (result.ok) console.log(result.text);
+    else console.error(result.error);
+    process.exitCode = result.ok ? 0 : 1;
+  } else if (cmd === "linear" || cmd === "verify-linear") {
+    const result = cmd === "linear" ? kit.solveLinear(rest[0]) : verifyInput(kit, rest[0], readFileSync(0, "utf8"));
+    console.log(JSON.stringify(result, null, 2));
+    process.exitCode = result.ok ? 0 : 1;
   } else if (cmd === "validate") {
     let failed = 0;
     for (const file of rest) {
@@ -108,15 +123,19 @@ async function runCli() {
   } else if (cmd === "pack") {
     const report = kit.checkPackToml(readFileSync(rest[0], "utf8"));
     console.log(JSON.stringify(report, null, 2));
-    process.exit(report.ok ? 0 : 1);
+    process.exitCode = report.ok ? 0 : 1;
   } else if (cmd === "plan") {
     const report = kit.checkPlanToml(readFileSync(rest[0], "utf8"));
     console.log(JSON.stringify(report, null, 2));
-    process.exit(report.ok ? 0 : 1);
+    process.exitCode = report.ok ? 0 : 1;
   } else if (cmd === "eval") {
     const opts = rest[1] ? JSON.parse(rest[1]) : {};
     const res = kit.evalDsl(rest[0], opts);
     console.log(JSON.stringify(res, null, 2));
+    process.exit(res.ok ? 0 : 1);
+  } else if (cmd === "try") {
+    const res = kit.evalDsl(rest[0], rest[1] ? JSON.parse(rest[1]) : {});
+    console.log(tried(res));
     process.exit(res.ok ? 0 : 1);
   } else {
     console.error(`unknown command: ${cmd}`);

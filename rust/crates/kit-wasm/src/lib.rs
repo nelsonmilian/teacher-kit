@@ -240,3 +240,42 @@ pub unsafe extern "C" fn verify_proof(ptr: *const u8, len: usize) -> u64 {
     };
     write_output(serde_json::to_vec(&report).unwrap_or_default())
 }
+
+/// Check a certificate against a separately supplied problem, or derive one.
+/// Deserialize only the bounded steps. Never trust a serialized algebra value.
+fn linear_report(text: &str) -> Result<JsonValue, kit_math::MathError> {
+    use kit_math::{linear::{derive, Step}, MathError};
+    let invalid = |why: &str| MathError::ParseError(why.into());
+    if text.len() > 65536 {
+        return Err(MathError::Overflow("linear request exceeds 64 KiB".into()));
+    }
+    let request: JsonValue = serde_json::from_str(text).map_err(|_| invalid("invalid linear request"))?;
+    let statement = request.get("statement").and_then(JsonValue::as_str).ok_or_else(|| invalid("expected a statement"))?;
+    let proof = request.get("derivation");
+    let steps: Option<Vec<Step>> = proof.map(|d| {
+        serde_json::from_value(d.get("steps").cloned().unwrap_or_default())
+            .map_err(|_| invalid("expected a typed derivation"))
+    }).transpose()?;
+    let checked = derive(statement, steps.as_deref())?;
+    let value = serde_json::to_value(&checked).map_err(|_| invalid("could not serialize the derivation"))?;
+    if proof.is_some_and(|provided| provided != &value) {
+        return Err(invalid("the derivation, result or ray does not belong to this statement"));
+    }
+    Ok(serde_json::json!({"ok":true,"derivation":value,"formatted":checked.answer.to_string()}))
+}
+
+/// Input {statement, derivation?}. Uses the same allocation contract as eval_dsl.
+#[no_mangle]
+pub unsafe extern "C" fn linear_problem(ptr: *const u8, len: usize) -> u64 {
+    use kit_math::MathError;
+    let report = read_utf8(ptr, len).map_err(MathError::ParseError)
+        .and_then(|text| linear_report(&text)).unwrap_or_else(|error| {
+            let status = match error {
+                MathError::Overflow(_) => "limit",
+                MathError::TypeError(_) => "unsupported",
+                _ => "invalid",
+            };
+            serde_json::json!({"ok":false,"status":status,"error":error.to_string()})
+        });
+    write_output(serde_json::to_vec(&report).unwrap_or_default())
+}

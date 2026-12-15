@@ -32,6 +32,7 @@ pub use structured::Structured;
 pub mod region;
 pub use region::Region;
 pub mod logic;
+pub mod linear;
 pub mod solver;
 pub mod stats;
 pub mod text;
