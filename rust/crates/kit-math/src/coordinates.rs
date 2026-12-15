@@ -131,7 +131,7 @@ impl Coordinates {
         values.len() == self.parts.len()
             && values.iter().zip(&self.parts).all(|(s, q)| {
                 let t = s.trim();
-                Rational::parse(t).as_ref() == Ok(q)
+                Rational::parse_written(t).as_ref() == Ok(q)
                     || crate::exact::matches(&Value::Rational(q.clone()), t)
             })
     }

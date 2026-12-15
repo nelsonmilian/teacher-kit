@@ -1,7 +1,8 @@
 //! Whether something is left to do in a stated key of a function: a number not worked out, like terms not combined,
-//! a factor left under a root, a fraction not in lowest terms, a function of a number that has a plain value, two
-//! factors that cancel, as in sin x cot x, or more sines and cosines than the answer needs. The stated key has the
-//! answer's value already: this is about its writing, as the JavaScript engine's `fnLeftToDo` is.
+//! a factor left under a root, a root that is a size or a lower root, bars to an even power, a fraction not in lowest
+//! terms, a function of a number that has a plain value, two factors that cancel, as in sin x cot x, or more sines
+//! and cosines than the answer needs. The stated key has the answer's value already: this is about its writing, as
+//! the JavaScript engine's `fnLeftToDo` is.
 use super::{bad, parse_root_op, scalar, Proof, Result, A};
 use crate::expression::Shape;
 use crate::{Exact, Terms};
@@ -155,7 +156,7 @@ impl Proof {
         }
         match s {
             Shape::Neg(a) => self.left(a),
-            Shape::Root(n, a) => Ok(self.left(a)? || self.root_left(*n, a)?),
+            Shape::Root(n, a) => Ok(self.left(a)? || self.root_left(*n, a)? || !self.one_root(*n, s)?),
             Shape::Call(_, a) => {
                 if self.left(a)? {
                     return Ok(true);
@@ -175,6 +176,10 @@ impl Proof {
                     if k >= i64::from(*n) {
                         return Ok(true);
                     }
+                }
+                // A size to an even power is the power with no bars: |x|² is x².
+                if matches!(&**a, Shape::Call("abs", _)) && integer(b).is_some_and(|k| k >= 2 && k % 2 == 0) {
+                    return Ok(true);
                 }
                 if matches!(&**a, Shape::Letter('e')) && !self.names.contains(&'e') {
                     let whole = self.read(s)?;
@@ -340,6 +345,43 @@ impl Proof {
             })
             .sum();
         Ok(stated > fewest)
+    }
+    /// Whether a root with a letter or a function under it reads as one root of its own index, with nothing brought
+    /// out of it: not √(x² − 2x + 1), which is |x − 1|, nor the sixth root of x², which is ∛|x|, nor √(√x), which is
+    /// the fourth root of x, nor the cube root of 1 − x, which is −∛(x − 1). The cube root of a product reads as the
+    /// product of the cube roots, each of them such a root. A root of a power of e is that power of e, halved.
+    fn one_root(&mut self, n: u8, s: &Shape) -> Result<bool> {
+        let whole = self.read(s)?;
+        let (Some((above, c)), Some((below, d))) = (whole.top.terms().next(), whole.bottom.terms().next()) else {
+            return Ok(false);
+        };
+        if whole.top.count() != 1 || whole.bottom.count() != 1 {
+            return Ok(false);
+        }
+        let index = usize::from(n);
+        let roots = |key: &str| {
+            key.chars().all(|c| match self.atom_of(c) {
+                Some((op, _)) => op == "exp" || (parse_root_op(op).or((op == "sqrt").then_some(2)) == Some(n) && key.matches(c).count() < index),
+                None => false,
+            })
+        };
+        if !roots(above) || !roots(below) {
+            return Ok(false);
+        }
+        // The number in front is what came out from under the root. A fraction there came out whole: 2 from √(4 sin x).
+        // Any other, to the power of the root, is the number that stood under it, which holds no power of the root
+        // and is whole unless it has π in it: √(S/4π) is ½√(S/π).
+        let front = c.div(d)?;
+        if let Some(q) = front.as_scalar() {
+            return Ok(q.is_one());
+        }
+        if !front.sign()?.is_gt() {
+            return Ok(false);
+        }
+        let Some((under, pi)) = front.pow(i32::from(n))?.fraction_and_pi() else {
+            return Ok(true);
+        };
+        Ok((pi != 0 || under.denom().is_one()) && !has_power(under.numer(), n.into()) && !has_power(under.denom(), n.into()))
     }
     /// Whether something comes out from under a root of letters: a letter to the power of the root or more, or a
     /// number with a power of the root in it, or a fraction of plain numbers under it, as in √(x/2).

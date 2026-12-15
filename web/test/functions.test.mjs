@@ -249,6 +249,20 @@ test("a letter stands for any real number, so nothing it works out is wrong wher
   printed("return root(x.sub(1).pow(2), 6);", "\\sqrt[3]{|x - 1|}");
   printed("return root(sin(x).pow(2));", "|\\sin x|");
   printed("return pow(x.pow(2), F(1, 2));", "|x|");
+  // An even root of an even power is of the size of the letter also where the root left is even: the fourth root
+  // of x^2 is √|x|, which has a value where x is below zero, and √x has none.
+  printed("return root(x.pow(2), 4);", "\\sqrt{|x|}");
+  printed("return root(x.pow(4), 8);", "\\sqrt{|x|}");
+  printed("return root(x.pow(2), 8);", "\\sqrt[4]{|x|}");
+  printed("return root(x.pow(6), 4);", "|x|\\sqrt{|x|}");
+  printed("return root(sin(x).pow(2), 4);", "\\sqrt{|\\sin x|}");
+  printed("return pow(x.pow(2), F(1, 4));", "\\sqrt{|x|}");
+  printed("return root(x.pow(3), 4);", "\\sqrt[4]{x^3}");
+  assert.equal(worked("return root(x.pow(2), 4).at(-4);"), "2");
+  assert.equal(worked("return root(x.pow(6), 4).at(-4);"), "8");
+  states("return root(x.pow(2), 4);", ["\\sqrt{|x|}"], ["\\sqrt{x}", "\\sqrt[4]{x^2}"]);
+  states("return root(x.pow(2), 4);", ["\\sqrt{x}"], ["\\sqrt{|x|}"], X);
+  printed("return root(x.pow(6), 4);", "x\\sqrt{x}", X);
   printed("return ln(x.pow(2));", "2\\ln|x|");
   printed("return ln(x.pow(3));", "3\\ln x");
   printed("return ln(x.mul(y));", "\\ln(xy)");
@@ -330,6 +344,14 @@ test("a root of letters brings out what it can, and roots multiply and add", () 
   refused("return root(x).mul(root(y)).at({x: -1, y: -4});", /no value/);
   assert.equal(K.withLetters(X, () => worked("return root(x.pow(2));")), "x");
 });
+test("bars to an even power are left to drop in a stated answer", () => {
+  states("return abs(sin(x)).pow(2);", ["\\sin^2 x", "(\\sin x)^2"], ["|\\sin x|^2", "(|\\sin x|)^{2}"]);
+  states("return abs(x.add(1)).pow(2).mul(sin(x));", ["(x^2 + 2x + 1)\\sin x", "(x + 1)^2\\sin x"], ["|x + 1|^2\\sin x"]);
+  states("return abs(sin(x)).pow(4);", ["\\sin^4 x"], ["|\\sin x|^4"]);
+  // To an odd power the bars stay.
+  states("return abs(x).pow(3);", ["|x|^3", "x^2|x|"], ["x^3"]);
+});
+
 test("a root of letters is stated in simplest form or as a fraction power, and not with a factor left under it", () => {
   states("return root(x.pow(3).mul(12));", ["2x\\sqrt{3x}", "2x\\sqrt{3}\\sqrt{x}", "2\\sqrt{3}x^{3/2}", "2\\sqrt{3}x^{\\frac{3}{2}}"], ["\\sqrt{12x^3}", "2\\sqrt{3x^3}", "x\\sqrt{12x}", "2x\\sqrt{3}", "4x\\sqrt{3x}"]);
   states("return root(x.sub(4)).add(1);", ["\\sqrt{x - 4} + 1", "1 + \\sqrt{x-4}", "(x-4)^{1/2} + 1"], ["\\sqrt{x + 4} + 1", "\\sqrt{x} - 2 + 1", "\\sqrt{x - 3}"]);

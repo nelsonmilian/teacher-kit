@@ -124,18 +124,54 @@ pub fn capitals_agree(one: &str, other: &str) -> bool {
     })
 }
 
+/// The commands of LaTeX that wrap words and say nothing more.
+pub(crate) const WRAPS: &[&str] = &["text", "textrm", "mathrm", "mathit", "operatorname"];
+
+/// A stated answer with what LaTeX wraps round words taken off, where nothing is wrapped inside it: with "text",
+/// \text{does not exist} is does not exist, and \textbf{no} stays as it is.
+pub(crate) fn unwrapped(stated: &str, commands: &[&str]) -> String {
+    let mut out = String::new();
+    let mut rest = stated;
+    while let Some(at) = rest.find('\\') {
+        out.push_str(&rest[..at]);
+        let after = &rest[at + 1..];
+        let name: String = after.chars().take_while(char::is_ascii_alphabetic).collect();
+        let inside = after[name.len()..].trim_start().strip_prefix('{').and_then(|s| s.split_once('}'));
+        match inside {
+            Some((words, more)) if commands.contains(&name.as_str()) && !words.contains('{') => {
+                out.push(' ');
+                out.push_str(words);
+                out.push(' ');
+                rest = more;
+            }
+            _ => {
+                out.push('\\');
+                rest = after;
+            }
+        }
+    }
+    out + rest
+}
+
+/// What a stated answer says with no room in it and no capitals: a limit that is no number is read by its words.
+fn said(stated: &str, commands: &[&str]) -> String {
+    unwrapped(stated, commands).split_whitespace().collect::<String>().to_lowercase()
+}
+
 pub fn same_text(stated: &str, worked: &str) -> bool {
+    // As web/core.js reads them: \infty, ∞, inf and infinity with or without a sign, also inside \text{…} or $…$,
+    // and does not exist, DNE or no existe, also inside \text{…} and with a full stop.
     if matches!(worked, "∞" | "-∞") {
-        let s = stated.trim().replace('−', "-").to_ascii_lowercase();
+        let s = said(stated, WRAPS).replace(['−', '–', '—'], "-").replace('$', "");
         let (sign, word) = match s.strip_prefix('-') {
             Some(t) => (-1, t),
             None => (1, s.strip_prefix('+').unwrap_or(&s)),
         };
-        return (sign < 0) == (worked == "-∞") && matches!(word.trim(), "∞" | "\\infty" | "inf" | "infinity");
+        return (sign < 0) == (worked == "-∞") && matches!(word, "∞" | "\\infty" | "inf" | "infinity");
     }
     if worked == "does not exist" {
-        let words = stated.trim().trim_end_matches('.').split_whitespace().collect::<Vec<_>>().join(" ");
-        return matches!(words.to_ascii_lowercase().as_str(), "does not exist" | "dne" | "no existe");
+        let words = said(stated, &["text"]);
+        return matches!(words.strip_suffix('.').unwrap_or(&words), "doesnotexist" | "dne" | "noexiste");
     }
     as_read(stated) == as_read(worked) && capitals_agree(stated, worked)
 }

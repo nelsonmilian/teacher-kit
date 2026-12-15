@@ -8,6 +8,8 @@ use num_traits::ToPrimitive;
 use std::collections::BTreeSet;
 
 mod finished;
+mod written;
+pub(crate) use written::{fewer_parts, finished_print};
 
 impl Reader<'_> {
     pub(super) fn function_name(&mut self) -> Option<&'static str> {
@@ -325,6 +327,9 @@ struct Proof {
     primitive: bool,
     // (letter written by the student, original bound letter, affine replacement)
     binding: Option<(char, char, A)>,
+    // A sine or a cosine of twice an angle stays as it is written, for counting terms: cos 2x is one term there, and
+    // 1 − 2 sin²x is two.
+    whole_angles: bool,
 }
 
 impl Proof {
@@ -553,7 +558,8 @@ impl Proof {
             if negative {
                 arg = arg.neg()
             }
-            let twice = arg.bottom.degree() == 0
+            let twice = !self.whole_angles
+                && arg.bottom.degree() == 0
                 && arg.top.degree() == 1
                 && arg.top.count() == 1
                 && lead
@@ -1467,15 +1473,31 @@ pub(crate) fn reads_back(v: &Value, text: &str) -> bool {
 /// Whether a stated key of a function with the value of v is finished: nothing is left to do in it, and it has no
 /// more terms than the answer has, and spare ones at most: sin²x and not 1 − cos²x. Where it cannot be told, it is.
 pub(crate) fn finished_function(v: &Value, text: &str, spare: usize) -> bool {
+    told_finished(v, text, spare).unwrap_or(true)
+}
+
+/// The same, and nothing where it cannot be told.
+fn told_finished(v: &Value, text: &str, spare: usize) -> Option<bool> {
     // Here a fraction of whole numbers is read as written, so that 6/4 is not taken for 3/2.
-    let Some(shape) = parse_with(text, false, true) else {
-        return true;
-    };
+    let shape = parse_with(text, false, true)?;
     let mut proof = Proof::default();
-    let (Ok(value), Ok(stated)) = (proof.value(v), proof.read(&shape)) else {
-        return true;
+    proof.value(v).ok()?;
+    proof.read(&shape).ok()?;
+    if proof.left_to_do(&shape) {
+        return Some(false);
+    }
+    // The answer's terms are those of its finished form, whatever the check built: 1 for sin²x + cos²x, and three
+    // for |x − 1|². An angle doubled is counted as it is written, so that cos 2x is one term and 1 − 2 sin²x two.
+    let mut count = Proof {
+        whole_angles: true,
+        ..Proof::default()
     };
-    finished::terms(&stated) <= finished::terms(&value) + spare && !proof.left_to_do(&shape)
+    let (value, stated) = (count.value(v).ok()?, count.read(&shape).ok()?);
+    let answer = match count.lowest(value.top.clone(), value.bottom.clone()) {
+        Ok(lowest) => finished::terms(&lowest),
+        Err(_) => finished::terms(&value),
+    };
+    Some(finished::terms(&stated) <= answer + spare)
 }
 
 pub(crate) fn matches_primitive(v: &Value, text: &str) -> bool {

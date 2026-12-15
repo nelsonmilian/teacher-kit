@@ -252,7 +252,7 @@ impl Value {
                 Value::Set(items) | Value::List(items) | Value::Tuple(items) => {
                     unordered(items, stated, expected_unit)
                 }
-                Value::Rational(r) => Ok(r == &Rational::parse(stated)?),
+                Value::Rational(r) => Ok(r == &Rational::parse_written(stated)?),
                 _ => Ok(false),
             },
             _ => match self {
@@ -269,12 +269,13 @@ impl Value {
                             return Err(MathError::NonTerminatingDecimal(got.format_fraction()));
                         }
                     }
-                    let want = Rational::parse(stated)?;
+                    // A number is the same number however it is written: 0.5, 1/2, 50% and \frac{1}{2}.
+                    let want = Rational::parse_written(stated)?;
                     Ok(got == &want)
                 }
                 Value::Radical(got) => {
                     if let Some(q) = got.as_rational() {
-                        let want = Rational::parse(stated)?;
+                        let want = Rational::parse_written(stated)?;
                         return Ok(q == want);
                     }
                     Ok(crate::exact::matches(self, stated))
@@ -288,7 +289,7 @@ impl Value {
                 Value::Exact(_) => Ok(crate::exact::matches(self, stated)),
                 Value::Pi(got) => {
                     if let Some(q) = got.as_rational() {
-                        if let Ok(want) = Rational::parse(stated) {
+                        if let Ok(want) = Rational::parse_written(stated) {
                             return Ok(q == want);
                         }
                     }
@@ -318,16 +319,26 @@ impl Value {
                 Value::Record(_) | Value::Model { .. } => Ok(false),
                 Value::Set(items) => unordered(items, stated, expected_unit),
                 Value::List(items) | Value::Tuple(items) => {
-                    let parts = answer_items(stated);
-                    if parts.len() != items.len() {
-                        return Ok(false);
-                    }
-                    for (item, part) in items.iter().zip(parts) {
-                        if !item.matches_answer(&part, None, expected_unit)? {
+                    let each_in_its_place = |parts: Vec<String>| -> Result<bool, MathError> {
+                        if parts.len() != items.len() {
                             return Ok(false);
                         }
+                        for (item, part) in items.iter().zip(parts) {
+                            if !item.matches_answer(&part, None, expected_unit)? {
+                                return Ok(false);
+                            }
+                        }
+                        Ok(true)
+                    };
+                    let spaced = each_in_its_place(answer_items(stated));
+                    // Numbers may stand with no room after the comma between them, 1/2,3/4 and
+                    // \frac{1}{2},\frac{3}{4}: a comma at the thousands of a number, 1,250, is still no cut.
+                    if !matches!(spaced, Ok(true)) && !items.is_empty() && items.iter().all(Value::is_number) {
+                        if let Ok(true) = each_in_its_place(split_items(stated, true)) {
+                            return Ok(true);
+                        }
                     }
-                    Ok(true)
+                    spaced
                 }
                 Value::Quantity { .. } => unreachable!(),
             },
@@ -578,6 +589,12 @@ impl fmt::Display for Value {
 /// 1,500, 2,000 is two items. Braces around a set go, and the empty set may be written ∅, {} or \emptyset.
 pub fn answer_items(stated: &str) -> Vec<String> {
     split_items(stated, false)
+}
+
+/// The items a stated list of numbers writes, cut as web/core.js cuts it: at each comma but one at the thousands of
+/// a number, so 1/2,3/4 is two items and 1,250 is one.
+pub fn number_items(stated: &str) -> Vec<String> {
+    split_items(stated, true)
 }
 
 pub(crate) fn split_items(stated: &str, numeric_set: bool) -> Vec<String> {

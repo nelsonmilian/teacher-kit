@@ -251,6 +251,10 @@
     if ((form === "math" || worked) && typeof value === "string") {
       return { shown: mathPlain(value), source: Core.tex(value, "math"), math: true, label: Core.labelMath(Core.tex(value, "math")) };
     }
+    // A number written in LaTeX, \frac{28}{3}, is typeset as it stands where the answer is math. In any other form it
+    // is the number, printed in that form, or else in the form it is written in.
+    var coded = typeof value === "string" && form !== "text" ? Core.readCoded(value) : null;
+    if (coded) { value = coded.value; }
     // Only real math is typeset. A plain number or word stays text, so it matches the type around it: 72° and $35
     // are plain.
     function real(source) { return /\\(frac|times|div|sqrt|cdot|overline)|[\^_]/.test(source.replace(/\^\\circ/g, "")); }
@@ -267,7 +271,7 @@
     // A number is written the way this text writes it: its places, its commas, the sign of its money, its degree
     // sign, a fraction that is not in lowest terms.
     var style = {};
-    if (typeof value !== "string") { try { style = Core.readNumber(raw).style; } catch (error) { style = {}; } }
+    if (typeof value !== "string" && !coded) { try { style = Core.readNumber(raw).style; } catch (error) { style = {}; } }
     style.marks = marks;
     try { Core.show(value, form, style); } catch (error) { form = undefined; }
     var shown = Core.show(value, form, style), source = Core.tex(value, form, style);

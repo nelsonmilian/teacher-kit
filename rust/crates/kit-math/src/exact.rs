@@ -458,6 +458,28 @@ impl Exact {
             && self.num.iter().all(|(p, _)| p.powers.iter().any(|(atom, k)| *atom == Atom::Pi && *k >= Rational::one()))
     }
 
+    /// The fraction and the whole power of π that this number is made of, where it is made of only those: 3/(4π) is
+    /// 3/4 and π to the −1.
+    pub(crate) fn fraction_and_pi(&self) -> Option<(Rational, i64)> {
+        let ([(above, c)], [(below, d)]) = (self.num.as_slice(), self.den.as_slice()) else {
+            return None;
+        };
+        if above.imag || below.imag || d.is_zero() {
+            return None;
+        }
+        let mut power = Rational::zero();
+        for (powers, up) in [(&above.powers, true), (&below.powers, false)] {
+            for (atom, k) in powers {
+                if *atom != Atom::Pi {
+                    return None;
+                }
+                power = if up { power + k.clone() } else { power - k.clone() };
+            }
+        }
+        let whole = power.is_integer().then(|| power.numer().to_i64()).flatten()?;
+        Some(((c.clone() / d.clone()).ok()?, whole))
+    }
+
     pub(crate) fn as_scalar(&self) -> Option<Rational> {
         if self.is_zero(){return Some(Rational::zero())}
         match self.num.as_slice(){
