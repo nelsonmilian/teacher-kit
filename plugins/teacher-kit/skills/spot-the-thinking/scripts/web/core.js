@@ -13520,16 +13520,16 @@
 
   /* ---------- one behaviour wherever a check runs ---------- */
 
-  // A check runs in three places: on the command line, in a page that may run code, and in a page that may not,
-  // where an interpreter runs it a step at a time. What follows makes the three give one answer, or one refusal:
-  // names and functions that only some devices have are taken away, what a device does its own way (the time zone,
-  // the language, an order that is not a number) is made the same or refused, and an interpreter's limits are
-  // counted and not met by chance. The command line runs every check both ways and refuses a difference, so what
-  // passes there passes on every page with the same answer.
+  // A check runs when a pack is checked and when its page is built, on whatever computer does it, and twice there:
+  // as the computer runs it, and in an interpreter that runs it a step at a time. What follows makes the two give one
+  // answer, or one refusal, on every computer: names and functions that only some devices have are taken away, what
+  // a device does its own way (the time zone, the language, an order that is not a number) is made the same or
+  // refused, and an interpreter's limits are counted and not met by chance. A difference between the two ways is
+  // refused, so the key is the same whichever computer builds the page.
 
   var LATER = "A check works its answer out and returns it at once.";
   var ITS_NAMES = "A check has the names the guide lists, and what it declares itself.";
-  var AS_CODE = "A page that may not run code cannot make a function from text. Write the function out.";
+  var AS_CODE = "The interpreter that checks each answer again as the page is built cannot make a function from text. Write the function out.";
   var BY_LANGUAGE = "The key writes a number each language's way itself: return the number.";
   // Names a device has in some of the places a check runs and not in others, each with what to do instead.
   var HOST_ONLY = {
@@ -13597,9 +13597,9 @@
       say(name + " uses " + word + ", which is not part of a check: it is there in some of the places a check runs and not in others, so the check would work in one and fail in another." +
         (HOST_ONLY[word] ? " " + HOST_ONLY[word] : ""));
     });
-    var NEWER = "The interpreter that runs a check where a page may not run code reads the JavaScript of 2019, so the check would fail there. ";
+    var NEWER = "The interpreter that checks each answer again as the page is built reads the JavaScript of 2019, so the check would fail there. ";
     if (/\*\*/.test(bare)) {
-      say(name + " uses **. A device raises a decimal to a power its own way, to the last digit, and the interpreter that runs a check where a page may not run code " +
+      say(name + " uses **. A device raises a decimal to a power its own way, to the last digit, and the interpreter that checks each answer again as the page is built " +
         "cannot raise a large whole number that way at all. F(2).pow(64) is exact at any size, and Math.pow(1.05, 30) is the same decimal on every device.");
     }
     if (/\?\.(?!\d)/.test(bare)) { say(name + " uses ?. to read a part that may not be there. " + NEWER + "Write it out: value && value.part."); }
@@ -13784,8 +13784,8 @@
     function turn() {
       made += 1;
       if (made > turns) {
-        over = over || "It takes more than " + withCommas(BigInt(turns)) + " turns of its loops and calls. Where a page may not run code, an interpreter runs a check a step at a time, " +
-          "and that many would keep a slow tablet waiting. Find a shorter way: stop the loop where the answer is found, loop over fewer numbers, or count with a formula.";
+        over = over || "It takes more than " + withCommas(BigInt(turns)) + " turns of its loops and calls. The interpreter that checks each answer again as the page is built runs a check a step at a time, " +
+          "and that many would keep the build waiting. Find a shorter way: stop the loop where the answer is found, loop over fewer numbers, or count with a formula.";
         throw new Error(over);
       }
     }
@@ -13799,7 +13799,7 @@
           turn();
           depth += 1;
           if (depth > deep + 1) {
-            over = over || "It calls itself more than " + deep + " deep. The interpreter that runs a check where a page may not run code cannot go much deeper on every device. " +
+            over = over || "It calls itself more than " + deep + " deep. The interpreter that checks each answer again as the page is built cannot go much deeper on every computer. " +
               "Use a loop in place of a function that calls itself that many times.";
             throw new Error(over);
           }
@@ -13961,8 +13961,8 @@
     return letters === undefined ? run() : withLetters(letters, run);
   }
 
-  // A way to run a check where a page may not run code: Sval, an interpreter written in JavaScript, runs it a step
-  // at a time, with its turns and its depth counted. limits: { turns, deep }, for a test.
+  // The second way the build runs a check: Sval, an interpreter written in JavaScript, runs it a step at a time,
+  // with its turns and its depth counted, the same on every computer. limits: { turns, deep }, for a test.
   function interpreter(Sval, limits) {
     limits = limits || {};
     return function (code, names) {
@@ -13999,7 +13999,7 @@
   }
 
   // What the interpreter said, for whoever wrote the check.
-  var WHERE_NOT = "the interpreter that runs a check where a page may not run code";
+  var WHERE_NOT = "the interpreter that checks each answer again as the page is built";
   function interpreterSaid(said) {
     var at = /\s*\((\d+):\d+\)\s*$/.exec(said);
     if (at) {

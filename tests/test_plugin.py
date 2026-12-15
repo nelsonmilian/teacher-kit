@@ -123,7 +123,7 @@ def test_the_plan_skill_checks_and_builds_a_plan_from_inside_the_skill(tmp_path)
     done = subprocess.run([sys.executable, str(scripts / "lesson_plan.py"), "build", str(plan), "--out", str(out)], capture_output=True, text=True)
     assert done.returncode == 0, done.stdout + done.stderr
     page = out.read_text(encoding="utf-8")
-    assert "KitChecks" in page and "MA.912.T.1.1" in page and "Skill map" in page
+    assert 'id="kit-plan"' in page and '"drawn"' in page and "MA.912.T.1.1" in page and "Skill map" in page
 
 
 def test_the_map_skill_builds_its_page_from_inside_the_skill(tmp_path):

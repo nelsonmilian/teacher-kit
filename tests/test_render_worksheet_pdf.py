@@ -39,10 +39,11 @@ def test_resolve_pack_inputs_raises_for_missing_pack(tmp_path):
 def test_build_page_attaches_clickable_benchmark_and_practice_links():
     sample = ROOT / "samples" / "aquarium-surface-and-volume" / "pack.toml"
     built = build_page.build(sample)
-    match = re.search(r'<script type="application/json" id="kit-pack">(.*?)</script>', built, re.S)
+    match = re.search(r'<script type="application/json" id="kit-page">(.*?)</script>', built, re.S)
     assert match
-    pack = json.loads(match.group(1).replace("<\\/", "</"))
-    links = pack.get("benchmark_links") or {}
+    sheet = json.loads(match.group(1).replace("<\\/", "</"))["modes"]["en"]["worksheet"]
+    # Each benchmark on the sheet links to its page of the standards.
+    links = dict((code, href) for href, code in re.findall(r'<a class="cite-link" href="([^"]+)"[^>]*>([^<]+)</a>', sheet))
     assert links["MA.6.GR.2.3"].endswith("mathbeststandardsfinal.pdf#page=80")
     assert links["MA.6.GR.2.4"].endswith("mathbeststandardsfinal.pdf#page=80")
     assert links["MA.K12.MTR.2.1"].endswith("mathbeststandardsfinal.pdf#page=14")

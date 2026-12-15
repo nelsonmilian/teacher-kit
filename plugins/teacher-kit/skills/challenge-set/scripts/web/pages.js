@@ -1,6 +1,7 @@
 // The worksheet and the answer key, built as HTML from a pack, drawn in its theme.
-// Math is left as LaTeX in <span class="tex" data-tex="..."> for the page to typeset; the plain text inside
-// each span is what shows if typesetting is not possible. Runs in the page and under Node (for tests).
+// Math is left as LaTeX in <span class="tex" data-tex="..."> for the page to typeset (web/typeset.js); the plain
+// text inside each span is what shows if typesetting is not possible. Runs under Node, where a page is drawn when it
+// is built (src/check_answers.mjs --page), and in a browser for tests.
 (function (root, factory) {
   var api = factory(root.KitCore || (typeof require === "function" ? require("./core.js") : null),
                     root.KitThemes || (typeof require === "function" ? require("./themes.js") : null),
@@ -31,7 +32,7 @@
       activity: "Activity card", goal: "What it practises", need: "You need", how: "What to do", ask: "Ask",
       watch: "Watch and listen for", easier: "To make it easier", harder: "To make it harder", minutes: "About {} minutes",
       materials: "To print", cutOut: "Cut along the dashed lines.", time: "Time: {} minutes", tries: "My scores", version: "Version {}",
-      confirmed: "Every answer on this key was worked out by a program and matched when this page opened. " +
+      confirmed: "Every answer on this key was worked out by a program and matched when this page was built. " +
         "The wording of the problems and the steps of each solution were not checked by a program. Read each one before you hand it out."
     },
     es: {
@@ -53,7 +54,7 @@
       activity: "Tarjeta de actividad", goal: "Lo que se practica", need: "Necesita", how: "Qué hacer", ask: "Pregunte",
       watch: "Observe y escuche", easier: "Para hacerlo más fácil", harder: "Para hacerlo más difícil", minutes: "Unos {} minutos",
       materials: "Para imprimir", cutOut: "Recorte por las líneas punteadas.", time: "Tiempo: {} minutos", tries: "Mis puntajes", version: "Versión {}",
-      confirmed: "Un programa calculó y comprobó cada respuesta de esta clave al abrir esta página. " +
+      confirmed: "Un programa calculó y comprobó cada respuesta de esta clave al crear esta página. " +
         "Ningún programa revisó la redacción de los problemas ni los pasos de cada solución. Lea cada uno antes de entregarlo."
     }
   };
@@ -1699,25 +1700,6 @@
     ].filter(Boolean).join("\n");
   }
 
-  // Typeset every math span inside a container. `render` is KitTypeset's MathJax (LaTeX in, an SVG out).
-  function typeset(container, render, color) {
-    var spans = Array.prototype.slice.call(container.querySelectorAll(".tex:not(.done)"));
-    return Promise.all(spans.map(function (span) {
-      var source = span.getAttribute("data-tex");
-      // \displaystyle keeps fractions in a sentence full size, so a child can read them on paper.
-      return render("{\\displaystyle " + source + "}", { displayMode: false, color: color || "currentColor" }).then(function (result) {
-        var svg = result.svgElement;
-        if (!svg.getAttribute("width") && result.width) { svg.setAttribute("width", result.width + "ex"); }
-        if (!svg.getAttribute("height") && result.height) { svg.setAttribute("height", result.height + "ex"); }
-        svg.setAttribute("role", "img");
-        svg.setAttribute("aria-label", span.textContent);
-        span.textContent = "";
-        span.appendChild(svg);
-        span.classList.add("done");
-      }).catch(function () { span.classList.add("plain"); });
-    }));
-  }
-
   // Florida codes high school benchmarks MA.912: one band for grades 9 to 12, called high school, not "grade 912".
   // Kindergarten is MA.K, called kindergarten, not "grade K".
   // words: the language's words (wordsFor); without them, the kit's own for en and es.
@@ -1763,6 +1745,6 @@
     return { html: drawn && drawn.html ? drawn.html : "", css: css };
   }
 
-  return { worksheet: worksheet, answerKey: answerKey, planQuick: planQuick, planVisual: planVisual, sheetCss: sheetCss, typeset: typeset, themeOf: themeOf, gradeName: gradeName, answerValue: answerValue, fromChecks: fromChecks,
+  return { worksheet: worksheet, answerKey: answerKey, planQuick: planQuick, planVisual: planVisual, sheetCss: sheetCss, themeOf: themeOf, gradeName: gradeName, answerValue: answerValue, fromChecks: fromChecks,
     WORDS: WORDS, cited: cited, hintsOf: hintsOf, activityCards: activityCards, materials: materials, tabsOf: tabsOf, esc: esc, rich: rich, languages: languages, languagesOf: languagesOf, wordsFor: wordsFor, languageName: languageName, themeWord: themeWord };
 });

@@ -9,4 +9,4 @@ license: MIT
 Replace `<skill-dir>` with this `SKILL.md`'s directory.
 
 1. Run `python3 "<skill-dir>/scripts/env_check.py"` (read-only; installs nothing; only pings jsdelivr).
-2. Summarize Python 3.11+ page building, Node local answer checking (optional), and jsdelivr reachability, then show `RESULT-START`..`RESULT-END` verbatim.
+2. Summarize Python 3.11+ and Node (both needed: Node checks every answer and draws the page as it is built) and jsdelivr reachability, then show `RESULT-START`..`RESULT-END` verbatim.

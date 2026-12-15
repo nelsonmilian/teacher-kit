@@ -1869,14 +1869,14 @@ def test_the_guides_hands_on_pack_loads_and_the_guide_names_every_setting(tmp_pa
 
 def test_the_command_line_says_what_a_pack_holds(tmp_path, capsys):
     assert pack_file.main([str(write(tmp_path, GOOD))]) == 0
-    assert "The pack is well formed: 1 problem. The page checks every answer when it opens." in capsys.readouterr().out
+    assert "The pack is well formed: 1 problem. check_answers.mjs checks every answer, and build_page.py checks them again as it builds the page." in capsys.readouterr().out
     hands = YOUNG.split("[[problem]]", 1)[0] + ACTIVITY + CARDS + BOARD
     assert pack_file.main([str(write(tmp_path, hands))]) == 0
     said = capsys.readouterr().out
     assert "The pack is well formed: 1 activity card, 2 pages to print." in said and "problem" not in said
     assert "no program reads the rest of what they ask: build the page and look at them." in said
     assert pack_file.main([str(write(tmp_path, YOUNG + ACTIVITY))]) == 0
-    assert "3 problems, 1 activity card. The page checks every answer when it opens." in capsys.readouterr().out
+    assert "3 problems, 1 activity card. check_answers.mjs checks every answer, and build_page.py checks them again as it builds the page." in capsys.readouterr().out
 
 
 # ---------- graphs drawn from data, a plane with axes, a chart of numbers, and geometry set down in a scene ----------
@@ -2531,8 +2531,8 @@ def test_the_answer_checker_holds_the_words_the_picture_and_the_check_to_one_pro
 
 
 def test_the_command_line_runs_each_check_both_ways_and_is_the_strictest_place_a_check_runs(tmp_path):
-    # A check runs on the command line, in a page that may run code, and in a page that may not, where an interpreter
-    # runs it. The command line runs it both ways, so what passes here passes on every page with the same answer.
+    # The command line runs a check both ways, as the computer runs it and in an interpreter, as the build does, so
+    # what passes here gives the same key whichever computer builds the page.
     # Logarithms and a sine, random numbers from a seed, dates, a sorted list, a long count and a function that calls
     # itself 100 deep: one answer both ways.
     done = checked(Path(__file__).resolve().parent / "fixtures" / "everywhere_pack.toml")
@@ -2556,9 +2556,9 @@ def test_the_command_line_runs_each_check_both_ways_and_is_the_strictest_place_a
     # What the device reads and the interpreter cannot, what each reads its own way, and how far a check may go.
     for check, said in [
         ("class Sum { total = F(3, 5); plus(x) { return this.total.add(x); } }\nreturn new Sum().plus(F(4, 5));",
-         "It is written in JavaScript that not every place a check runs can read. The interpreter that runs a check where a page may not run code reads the JavaScript of 2019, and stops at line 1: Unexpected token."),
+         "It is written in JavaScript that not every place a check runs can read. The interpreter that checks each answer again as the page is built reads the JavaScript of 2019, and stops at line 1: Unexpected token."),
         ("function seen() { return typeof this === 'undefined' ? F(3, 5) : F(4, 5); }\nreturn seen().add(F(4, 5));",
-         "It gives 7/5 where the device runs the check itself and 8/5 in the interpreter that runs a check where a page may not run code."),
+         "It gives 7/5 where the device runs the check itself and 8/5 in the interpreter that checks each answer again as the page is built."),
         ("var n = BigInt(3); n++;\nreturn F(n, 5).add(F(3, 5));", "which cannot raise a BigInt to a power or step one with ++"),
         ("function fifths(n) { return n === 0 ? F(0) : fifths(n - 1).add(F(1, 5)); }\nreturn fifths(3 + 4).add(fifths(3 * 5 * 4 * 5 * 2)).sub(fifths(3 * 5 * 4 * 5 * 2));",
          "It calls itself more than 100 deep."),

@@ -13,7 +13,6 @@ It uses only what ships with Python 3.11 or newer.
 from __future__ import annotations
 
 import argparse
-import base64
 import html
 import json
 import re
@@ -29,7 +28,8 @@ from lookup import OTHER_STANDARDS, PRACTICES, check_standards, florida_codes, g
 HERE = Path(__file__).resolve().parent
 REFERENCE = HERE.parent / "reference"
 WEB = HERE / "web" if (HERE / "web").exists() else HERE.parent / "web"
-PARTS = ("core.js", "themes.js", "figures.js", "pages.js", "typeset.js", "checks.js", "plan.js")
+# What the page carries: its plan and its quick check were checked and drawn when it was built.
+PARTS = ("typeset.js", "plan.js")
 
 # Selectable zero-border print & screen layout templates.
 LAYOUTS = ("editorial", "guide", "edition")
@@ -67,7 +67,7 @@ WORDS = {
            "3 can do with help, 4 can do alone, 5 can teach it. A level is raised only after two separate checks, one of them from memory.",
            "target": "target", "mistakes": "Mistakes to watch for", "seen": "What you see", "move": "What to do",
            "support": "Support", "stretch": "Stretch", "next": "What comes next", "quickCheck": "Quick check at the end", "answer": "Answer",
-           "checking": "Working the answer out.", "confirmed": "The answer was worked out by code when this page opened.",
+           "checking": "Working the answer out.", "confirmed": "The answer was worked out by code when this page was built.",
            "notOk": "The answer could not be confirmed. Fix the plan's check before using it.",
            "method": "Method", "print": "To print, use your browser's Print command. If you are viewing it in chat, open the file in a browser tab first."},
     "es": {"goal": "Objetivo", "success": "Cómo lo sabrá", "start": "Punto de partida", "benchmarks": "Puntos de referencia B.E.S.T. de Florida",
@@ -77,7 +77,7 @@ WORDS = {
            "2 lo sigue, 3 lo hace con ayuda, 4 lo hace solo, 5 lo puede enseñar. Un nivel sube solo tras dos comprobaciones separadas, una de memoria.",
            "target": "meta", "mistakes": "Errores que vigilar", "seen": "Lo que verá", "move": "Qué hacer",
            "support": "Apoyo", "stretch": "Reto", "next": "Lo que sigue", "quickCheck": "Comprobación rápida al final", "answer": "Respuesta",
-           "checking": "Calculando la respuesta.", "confirmed": "Un programa calculó y comprobó la respuesta al abrir esta página.",
+           "checking": "Calculando la respuesta.", "confirmed": "Un programa calculó y comprobó la respuesta al crear esta página.",
            "notOk": "No se pudo comprobar la respuesta. Corrija la comprobación del plan antes de usarlo.",
            "method": "Método", "print": "Para imprimir, use el comando Imprimir del navegador. Si está viendo el archivo en el chat, ábralo primero en una pestaña del navegador."},
 }
@@ -943,13 +943,6 @@ def body(plan, layout=None):
     return _body_editorial(plan, parts)
 
 
-def _interpreter():
-    """The interpreter that runs the answer checks where a viewer forbids a page to run code (sval, MIT), under its
-    licence. It is text to the page, which hands it to the worker that runs the checks: so they need no network."""
-    licence = (WEB / "sval.LICENSE").read_text(encoding="utf-8")
-    return f'<script type="text/plain" id="kit-interpreter">/*\n{licence}*/\n{_code_safe((WEB / "sval.min.js").read_text(encoding="utf-8"))}</script>'
-
-
 def _code_safe(text):
     return re.sub(r"</(script)", r"<\\/\1", text, flags=re.I).replace("<!--", "<\\!--")
 
@@ -958,27 +951,18 @@ def _json_safe(text):
     return text.replace("</", "<\\/").replace("<!--", "<\\u0021--")
 
 
-def _wasm_tag():
-    wasm_path = WEB / "wasm" / "kit_check.wasm"
-    if not wasm_path.exists():
-        return ""
-    encoded = base64.b64encode(wasm_path.read_bytes()).decode("ascii")
-    return f'<script type="text/plain" id="kit-wasm">{encoded}</script>'
-
-
-def _verify_dsl_json(payload):
-    """Run the zero-install Rust/WASM checker on a JSON pack/plan payload and return KitChecks results."""
-    runner = HERE / "kit_check.mjs"
-    done = subprocess.run(
-        ["node", str(runner), "pack-json"],
-        input=json.dumps(payload, ensure_ascii=False),
-        capture_output=True,
-        text=True,
-        timeout=60,
-    )
-    if done.returncode != 0:
-        raise PlanError(f"Rust/WASM DSL check failed: {(done.stderr or done.stdout).strip()}")
-    return json.loads(done.stdout)
+def _drawn(data):
+    """Check the plan's quick check and the math in its words, and draw its quick check, pictures and answer, as
+    check_answers.mjs --plan-page does: the page carries what was drawn and none of the engine that drew it."""
+    cmd = ["node", str(HERE / "check_answers.mjs"), "--plan-page"]
+    try:
+        done = subprocess.run(cmd, input=json.dumps(data, ensure_ascii=False), capture_output=True, text=True, timeout=600)
+        found = json.loads(done.stdout)
+    except (OSError, subprocess.TimeoutExpired, ValueError) as error:
+        raise PlanError(f"- The quick check is checked when the page is built, and it could not be: {error}") from None
+    if "page" not in found:
+        raise PlanError(f"- The page could not be drawn: {' '.join(found.get('said', []))}")
+    return found["page"]
 
 
 def build(path, fragment=False, layout=None):
@@ -996,16 +980,8 @@ def build(path, fragment=False, layout=None):
         "visuals": visual_figs,
         **quick,
     }
-    if plan.get("checker") == "dsl":
-        data["dsl_verified"] = _verify_dsl_json(quick)
-    scripts = [f'<script id="kit-core">{_code_safe((WEB / "core.js").read_text(encoding="utf-8"))}</script>']
-    if plan.get("checker") == "dsl":
-        tag = _wasm_tag()
-        if tag:
-            scripts.append(tag)
-    else:
-        scripts.append(_interpreter())
-    scripts += [f"<script>{_code_safe((WEB / name).read_text(encoding='utf-8'))}</script>" for name in PARTS[1:]]
+    data["drawn"] = _drawn(data)
+    scripts = [f"<script>{_code_safe((WEB / name).read_text(encoding='utf-8'))}</script>" for name in PARTS]
     page_size = "11in 8.5in" if chosen == "guide" else "8.5in 11in"
     head = "\n".join([
         f"<title>{html.escape(title)}</title>",
@@ -1076,7 +1052,7 @@ def main(arguments):
         if options.command == "check":
             plan = load(options.plan)
             print(f"The plan holds together: {len(plan['step'])} steps, {plan['minutes']} minutes. "
-                  "The page works out the quick check's answer when it opens.")
+                  "Its quick check's answer is worked out when its page is built.")
             return 0
         page = build(options.plan, options.fragment, layout=options.layout)
     except (PlanError, OSError) as error:

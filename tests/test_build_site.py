@@ -16,7 +16,7 @@ def test_every_sample_gets_its_own_page(tmp_path):
     build_site.build(ROOT / "samples", tmp_path)
     for sample in SAMPLES:
         page = (tmp_path / f"{sample.name}.html").read_text(encoding="utf-8")
-        assert page.startswith("<!doctype html>") and 'id="kit-pack"' in page
+        assert page.startswith("<!doctype html>") and 'id="kit-page"' in page
 
 
 def test_the_front_page_links_every_sample_and_its_tabs(tmp_path):

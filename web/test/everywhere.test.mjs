@@ -1,5 +1,5 @@
-// A check runs in three places: on the command line, in a page that may run code, and in a page that may not, where
-// an interpreter runs it. Each test holds a way the three once gave different answers, and what must still pass.
+// A check runs twice wherever a pack is checked or its page built: as the computer runs it, and in an interpreter.
+// Each test holds a way the two, or two computers, once gave different answers, and what must still pass.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -168,7 +168,7 @@ test("a function newer than some devices is refused, with the older way to write
 
 test("JavaScript newer than the interpreter reads is refused by name in every place, with the way to write it", () => {
   const twelve = { text: "What is {given.a} times {given.b}?", given: { a: 3, b: 4 }, answer: "12" };
-  const NEWER = "The interpreter that runs a check where a page may not run code reads the JavaScript of 2019, so the check would fail there. ";
+  const NEWER = "The interpreter that checks each answer again as the page is built reads the JavaScript of 2019, so the check would fail there. ";
   assert.equal(here({ ...twelve, check: "return given?.a * given.b;" }), "check uses ?. to read a part that may not be there. " + NEWER + "Write it out: value && value.part.");
   assert.equal(here({ ...twelve, check: "return (given.a ?? 1) * given.b;" }), "check uses ?? for a value that may be missing. " + NEWER + "Write it out: value === undefined ? other : value.");
   assert.equal(here({ ...twelve, check: "var a = 0; a ||= given.a; return a * given.b;" }), "check uses ||= or &&=. " + NEWER + "Write it out: a = a || b.");
@@ -188,13 +188,13 @@ test("what the interpreter cannot read at all is refused on the command line, wh
   const twelve = { text: "What is {given.a} times {given.b}?", given: { a: 3, b: 4 }, answer: "12" };
   const field = "class Pair { a = given.a; times(b) { return this.a * b; } }\nreturn new Pair().times(given.b);";
   assert.equal(here({ ...twelve, check: field }), "ok", "the device itself reads a field in a class");
-  assert.equal(both({ ...twelve, check: field }), "check could not be used. It is written in JavaScript that not every place a check runs can read. The interpreter that runs a check where a page may not run code " +
+  assert.equal(both({ ...twelve, check: field }), "check could not be used. It is written in JavaScript that not every place a check runs can read. The interpreter that checks each answer again as the page is built " +
     "reads the JavaScript of 2019, and stops at line 1: Unexpected token. Write it without ?., ??, ||=, 1_000, 12n, a name that starts with # and fields in a class.");
   // The same class written the 2019 way.
   assert.equal(both({ ...twelve, check: "class Pair { constructor() { this.a = given.a; } times(b) { return this.a * b; } }\nreturn new Pair().times(given.b);" }), "ok");
   // A large whole number stepped with ++ works on the device and not in the interpreter.
   assert.match(both({ ...twelve, check: "var n = BigInt(given.a * given.b - 1); n++; return n;" }),
-    /^check could not be used\. It works where the device runs the check itself and fails in the interpreter that runs a check where a page may not run code, which cannot raise a BigInt to a power or step one with \+\+ .* F is exact at any size: F\(2\)\.pow\(64\), F\(n\)\.add\(1\)\.$/);
+    /^check could not be used\. It works where the device runs the check itself and fails in the interpreter that checks each answer again as the page is built, which cannot raise a BigInt to a power or step one with \+\+ .* F is exact at any size: F\(2\)\.pow\(64\), F\(n\)\.add\(1\)\.$/);
   assert.equal(both({ ...twelve, check: "return F(given.a * given.b - 1).add(1);" }), "ok");
 });
 
@@ -202,7 +202,7 @@ test("a check that gives one answer on the device and another in the interpreter
   const one = asks(1, "function f() { return typeof this; }\nreturn f() === 'undefined' ? 1 : 2;");
   assert.equal(here(one), "ok");
   assert.equal(there({ ...one, answer: "2" }), "ok", "the interpreter hands a plain function something as its this");
-  assert.equal(both(one), "check could not be used. It gives 1 where the device runs the check itself and 2 in the interpreter that runs a check where a page may not run code. " +
+  assert.equal(both(one), "check could not be used. It gives 1 where the device runs the check itself and 2 in the interpreter that checks each answer again as the page is built. " +
     "The two read some JavaScript differently: this outside an object, a function made inside a loop, a name that is never declared. Write that part more plainly, so that the check gives one answer in every place.");
   // A value kept for the steps is compared as the answer is.
   const kept = { text: "What is {given.a} minus 2? (Use 3 and 4.)", given: { a: 3 }, answer: "1", solution: { en: ["It sees {kept.seen}.", "So {}."] },
@@ -221,8 +221,8 @@ test("the interpreter counts a check's turns and stops it by the count, the same
   const loop = "var s = 0; for (var i = 1; i <= given.n; i++) { s += i; } return s;";
   assert.equal(there({ ...sum, check: loop }), "ok");
   assert.equal(there({ ...sum, check: loop }, { turns: 402 }), "ok", "400 turns and the check itself");
-  assert.equal(there({ ...sum, check: loop }, { turns: 300 }), "check could not be used. It takes more than 300 turns of its loops and calls. Where a page may not run code, an interpreter runs a check a step at a time, " +
-    "and that many would keep a slow tablet waiting. Find a shorter way: stop the loop where the answer is found, loop over fewer numbers, or count with a formula.");
+  assert.equal(there({ ...sum, check: loop }, { turns: 300 }), "check could not be used. It takes more than 300 turns of its loops and calls. The interpreter that checks each answer again as the page is built runs a check a step at a time, " +
+    "and that many would keep the build waiting. Find a shorter way: stop the loop where the answer is found, loop over fewer numbers, or count with a formula.");
   // A loop without braces, a while, a do, a call in each turn and a loop in a loop are all counted.
   for (const code of ["var s = 0; for (var i = 1; i <= given.n; i++) s += i; return s;", "var s = 0, i = 0; while (i < given.n) s += ++i; return s;", "var s = 0, i = 0; do s += ++i; while (i < given.n); return s;",
     "var s = 0, list = []; for (var i = 1; i <= given.n; i++) { list.push(i); } list.forEach(function (x) { s += x; }); return s;",
@@ -253,7 +253,7 @@ test("a function may call itself 100 deep and no deeper, wherever the interprete
   const sum = (n) => ({ text: "Add the whole numbers from 1 to {given.n}.", given: { n }, answer: String(n * (n + 1) / 2), check: "function s(n) { return n === 0 ? 0 : n + s(n - 1); }\nreturn s(given.n);" });
   assert.equal(both(sum(99)), "ok");
   assert.equal(here(sum(600)), "ok", "the device itself goes deeper");
-  const DEEP = "check could not be used. It calls itself more than 100 deep. The interpreter that runs a check where a page may not run code cannot go much deeper on every device. " +
+  const DEEP = "check could not be used. It calls itself more than 100 deep. The interpreter that checks each answer again as the page is built cannot go much deeper on every computer. " +
     "Use a loop in place of a function that calls itself that many times.";
   assert.equal(both(sum(600)), DEEP);
   assert.equal(there(sum(100)), DEEP);
@@ -312,7 +312,7 @@ test("what a device does its own way is put back after a check, whether it ends,
 
 test("the guide's examples of a check that gives one answer everywhere are confirmed both ways, and what it says is refused is", () => {
   const guide = readFileSync(new URL("../../reference/pack-format.md", import.meta.url), "utf8");
-  const part = guide.split("- **One answer wherever a check runs:**")[1].split("\n## ")[0];
+  const part = guide.split("- **One answer on every computer:**")[1].split("\n## ")[0];
   const shown = part.split("```\n")[1].split("```")[0];
   const examples = [...shown.matchAll(/^answer = "([^"]*)".*\n(?:show_as = "(\w+)"\n)?check = (?:'''\n([\s\S]*?)'''|'(.*)')$/gm)].map((m) => ({ answer: m[1], show_as: m[2], check: m[3] || m[4] }));
   // What each example's problem says, in the order the guide shows them.

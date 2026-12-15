@@ -56,14 +56,13 @@ def test_dsl_pack_and_plan_build_embed_wasm_and_reject_dimensional_mismatch(tmp_
     pack = pack_file.load(sample / "pack.toml")
     assert pack.get("checker") == "dsl"
 
+    # The Rust engine checks the pack and its plan when their pages are built: neither page carries it.
     page_html = build_page.build(sample / "pack.toml")
-    assert 'id="kit-wasm"' in page_html
-    assert 'id="kit-interpreter"' not in page_html
-    assert '"dsl_verified"' in page_html
+    assert 'id="kit-wasm"' not in page_html and 'id="kit-interpreter"' not in page_html
+    assert '"status": "ok"' in page_html
 
     plan_html = lesson_plan.build(sample / "plan.toml")
-    assert 'id="kit-wasm"' in plan_html
-    assert 'id="kit-interpreter"' not in plan_html
+    assert 'id="kit-wasm"' not in plan_html and 'id="kit-interpreter"' not in plan_html
 
     bad_pack = pack_file.load(sample / "pack.toml")
     bad_pack["problem"][0]["check"] = (
@@ -72,8 +71,9 @@ def test_dsl_pack_and_plan_build_embed_wasm_and_reject_dimensional_mismatch(tmp_
         "qty(l, u) * qty(w, u) * qty(h, u)"
     )
     bad_pack["problem"][0]["answer"] = "30"
-    with pytest.raises(pack_file.PackError, match="cu ft and sq ft measure different things"):
-        build_page._verify_dsl_pack(bad_pack)
+    found = build_page.drawn(bad_pack)
+    assert not found["ok"] and "cu ft and sq ft measure different things" in " ".join(found["said"]), found["said"]
+    assert found["page"]["status"] == "failed"
 
 
 @pytest.mark.parametrize("fault", [
