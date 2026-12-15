@@ -17,9 +17,9 @@ SKILLS = ROOT / "plugins" / "teacher-kit" / "skills"
 
 # skill: (scripts from src/, files and folders from reference/)
 # "web" means the page kit in web/ (its tests stay behind); it lands in the skill's scripts/web/.
-PAGE = ["pack_file.py", "build_page.py", "check_answers.mjs", "kit_check.mjs", "lookup.py", "privacy_scan.py", "web", "web/wasm/kit_check.wasm"]
+PAGE = ["pack_file.py", "build_page.py", "check_answers.mjs", "kit_check.mjs", "kit_wasm.mjs", "lookup.py", "privacy_scan.py", "web", "web/wasm/kit_check.wasm"]
 # What checks a few items given in a chat, with no page: check_answers.mjs --items, which reads them with pack_file.py.
-ITEMS = ["check_answers.mjs", "kit_check.mjs", "pack_file.py", "lookup.py", "privacy_scan.py", "web/core.js", "web/sval.min.js", "web/sval.LICENSE", "web/wasm/kit_check.wasm"]
+ITEMS = ["check_answers.mjs", "kit_check.mjs", "kit_wasm.mjs", "pack_file.py", "lookup.py", "privacy_scan.py", "web/core.js", "web/sval.min.js", "web/sval.LICENSE", "web/wasm/kit_check.wasm"]
 NEEDS = {
     "kit-check": (["env_check.py"], []),
     "create-enrichment": (ITEMS, ["pack-format.md"]),
@@ -28,9 +28,11 @@ NEEDS = {
     "lesson-pack": (PAGE, ["topics", "best-math.json", "best-access.json", "early-learning-math.json", "NOTICE.md", "pack-format.md", "animation-guide.md",
                            "worksheet-types.md", "from-a-standard.md"]),
     "challenge-set": (PAGE, ["best-math.json", "best-access.json", "early-learning-math.json", "NOTICE.md", "pack-format.md"]),
+    # The guide to the Rust engine's language, with what checks a pack or items written in it.
+    "rust-checks": (ITEMS, ["pack-format.md", "rust-checks.md"]),
     "story-lesson": (PAGE, ["topics", "best-math.json", "best-access.json", "early-learning-math.json", "NOTICE.md", "pack-format.md"]),
     "learner-plan": (["learner_plan.py", "lookup.py"], ["topics", "graph.json", "best-math.json", "best-access.json", "early-learning-math.json", "NOTICE.md"]),
-    "lesson-plan": (["lesson_plan.py", "pack_file.py", "privacy_scan.py", "lookup.py", "learner_plan.py", "check_answers.mjs", "kit_check.mjs", "web", "web/wasm/kit_check.wasm"],
+    "lesson-plan": (["lesson_plan.py", "pack_file.py", "privacy_scan.py", "lookup.py", "learner_plan.py", "check_answers.mjs", "kit_check.mjs", "kit_wasm.mjs", "web", "web/wasm/kit_check.wasm"],
                     ["topics", "graph.json", "best-math.json", "best-access.json", "early-learning-math.json", "best-alignment.json", "NOTICE.md", "from-a-standard.md",
                      "pack-format.md"]),
     "standards-map": (["build_map.py", "lookup.py", "web/map.js", "web/map.css"], ["topics", "best-math.json", "best-access.json", "best-topics.json", "best-alignment.json", "NOTICE.md"]),

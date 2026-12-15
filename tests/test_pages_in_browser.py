@@ -1793,3 +1793,66 @@ def test_customizable_landscape_and_layout_script_books_render_cleanly_in_chrome
     shown = drawn_part(dom)
     assert shown.count('class="page activity custom-page"') == 3
     assert 'data-problem="crowns"' in shown and 'data-problem="trace_three"' in shown
+
+
+def test_linear_lesson_student_controls_and_teacher_key(tmp_path):
+    if CHROME is None:
+        pytest.fail(get_chrome.MISSING, pytrace=False)
+    source = ROOT / "tests/fixtures/ma7_linear.toml"
+    paper = build_page.build(source, students=True)
+    assert 'id="kit-pack"' not in paper and '"derivation"' not in paper and "One ticket cost" not in paper
+    teacher = tmp_path / "teacher.html"
+    teacher.write_text(build_page.build(source), encoding="utf-8")
+    attrs, errors, dom = open_page(teacher.as_uri() + "#key")
+    assert not errors and attrs.get("checks") == "ok" and attrs.get("typeset") == "done", (errors, attrs)
+    shown = drawn_part(dom)
+    assert "Check by substitution" in shown and "reverse the inequality" in shown and "before the adjustment" in shown
+
+    page = build_page.build(source, students=True, on_screen=True)
+    probe = """<script>
+    const root = document.documentElement;
+    const box = id => document.querySelector('.on-screen[data-item="' + id + '"]');
+    function grade(id, values) {
+      const b = box(id);
+      for (const [field, value] of Object.entries(values)) {
+        const c = b.querySelector('.typed-' + field);
+        if (!c) return ['missing ' + field];
+        c.value = value;
+        c.dispatchEvent(new Event('input',{bubbles:true}));
+      }
+      b.querySelector('.check-typed').click();
+      const solution = b.querySelector('details');
+      return [b.dataset.right, b.querySelector('.said').textContent, solution && !solution.hidden];
+    }
+    const results = [
+      grade('balance', {answer:'3x+2=5'}), grade('balance', {answer:'x=1'}),
+      grade('total', {model:'x=6', answer:'x=6', meaning:'price'}),
+      grade('total', {model:'5+3x=23', meaning:'tickets'}), grade('total', {meaning:'price'}),
+      grade('reverse', {answer:'x<=-5/4', at:'-1.25', direction:'right', dot:'closed'}),
+      grade('reverse', {direction:'left', dot:'open'}), grade('reverse', {at:'-\\\\frac{5}{4}',dot:'closed'}),
+      grade('difference', {model:'15-y<14',answer:'y>1',at:'1',direction:'right',dot:'open'}),
+      grade('fraction', {model:'-3/4*(z-2/3)=7/2',answer:'z=-4'}),
+      grade('group', {model:'3(t+2)=24',answer:'t=6',meaning:'price'}),
+      grade('noon', {model:'6-1.5t=3',answer:'t=2',meaning:'hours'}),
+      grade('noon', {meaning:'rate'}),
+      grade('forecast', {model:'1.5(u-0.5)=-3',answer:'u=-1.5',meaning:'rate'})
+    ];
+    const drawn = document.querySelectorAll('.student-ray .end').length;
+    const paperOnly = Array.from(document.querySelectorAll('.kit-sheet .who, .kit-sheet .directions')).every(node => node.getClientRects().length === 0);
+    document.querySelector('button[data-lang="es"]').click();
+    results.push(grade('reverse', {answer:'x<=-5/4', at:'-1.25', direction:'right', dot:'closed'}));
+    results.push(grade('reverse', {direction:'left'}));
+    root.dataset.probe = JSON.stringify({results,drawn,paperOnly});
+    </script>"""
+    target = tmp_path / "on-screen.html"
+    target.write_text(page.replace("</body>", probe + "</body>"), encoding="utf-8")
+    attrs, errors, dom = open_page(target.as_uri() + "#worksheet")
+    assert not errors and attrs.get("checks") == "ok", (errors, attrs)
+    data = json.loads(html.unescape(re.search(r'data-probe="([^"]+)"', dom)[1]))
+    attempts = data["results"]
+    assert [row[0] for row in attempts] == ["no", "yes", "no", "no", "yes", "no", "no", "yes", "yes", "yes", "yes", "no", "yes", "yes", "no", "yes"], attempts
+    assert all(revealed == (right == "yes") for right, _, revealed in attempts)
+    assert "alone" in attempts[0][1] and "model" in attempts[2][1] and "quantity" in attempts[3][1]
+    assert "endpoint" in attempts[5][1] and "extremo" in attempts[-2][1] and "Correcto" in attempts[-1][1]
+    assert data["drawn"] == 2
+    assert data["paperOnly"]

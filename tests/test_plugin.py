@@ -19,7 +19,7 @@ def fields(skill):
 
 def test_packaged_math_skills_match_the_component():
     sources = ROOT / "components" / "math" / "skills"
-    math_skills = {"challenge-set", "learner-plan", "lesson-pack", "lesson-plan", "spot-the-thinking",
+    math_skills = {"challenge-set", "learner-plan", "lesson-pack", "lesson-plan", "rust-checks", "spot-the-thinking",
                    "standards-map", "story-lesson"}
     assert math_skills <= {path.parent.name for path in sources.glob("*/SKILL.md")}
     for name in math_skills:
@@ -124,6 +124,44 @@ def test_the_plan_skill_checks_and_builds_a_plan_from_inside_the_skill(tmp_path)
     assert done.returncode == 0, done.stdout + done.stderr
     page = out.read_text(encoding="utf-8")
     assert 'id="kit-plan"' in page and '"drawn"' in page and "MA.912.T.1.1" in page and "Skill map" in page
+
+
+def test_the_rust_checks_skill_tries_a_line_and_checks_a_file_from_inside_the_skill(tmp_path):
+    # The skill is read alone, so what it tells an assistant to run has to run with nothing but its own folder.
+    scripts = PLUGIN / "skills" / "rust-checks" / "scripts"
+    done = subprocess.run(["node", str(scripts / "kit_check.mjs"), "try", "given.top / 4", '{"given":{"top":3}}'], capture_output=True, text=True)
+    assert done.returncode == 0 and done.stdout.strip() == "rational: 3/4   (LaTeX: \\frac{3}{4})", done.stdout + done.stderr
+    refused = subprocess.run(["node", str(scripts / "kit_check.mjs"), "try", "return 4 * 6;"], capture_output=True, text=True)
+    assert refused.returncode == 1 and "this reads as JavaScript" in refused.stdout, refused.stdout + refused.stderr
+    pack = ROOT / "samples" / "aquarium-surface-and-volume" / "pack.toml"
+    assert 'checker = "dsl"' in pack.read_text(encoding="utf-8")
+    done = subprocess.run([sys.executable, str(scripts / "pack_file.py"), str(pack)], capture_output=True, text=True)
+    assert done.returncode == 0, done.stdout + done.stderr
+    done = subprocess.run(["node", str(scripts / "check_answers.mjs"), str(pack)], capture_output=True, text=True)
+    assert done.returncode == 0 and "8 of 8 answers confirmed." in done.stdout, done.stdout + done.stderr
+    explanation = subprocess.check_output(["node", str(scripts / "kit_check.mjs"), "teach", "3x+2=5"],
+                                          text=True, cwd=tmp_path)
+    assert "3x = 3" in explanation and "x = 1" in explanation and "3(1)+2 = 5" in explanation
+    lesson = ROOT / "tests/fixtures/ma7_linear.toml"
+    answers = subprocess.check_output(["node", str(scripts / "check_answers.mjs"), str(lesson)],
+                                      text=True, cwd=tmp_path)
+    assert "8 of 8 answers confirmed." in answers
+    # The guide's own worked items, from the copy inside the skill.
+    guide = (PLUGIN / "skills" / "rust-checks" / "reference" / "rust-checks.md").read_text(encoding="utf-8")
+    items = tmp_path / "items.toml"
+    worked = [block.split("```")[0] for block in guide.split("```toml\n")[1:] if "[[item]]" in block.split("```")[0]]
+    items.write_text(worked[0], encoding="utf-8")
+    done = subprocess.run(["node", str(scripts / "check_answers.mjs"), "--items", str(items)], capture_output=True, text=True)
+    assert done.returncode == 0 and "9 of 9 answers confirmed." in done.stdout, done.stdout + done.stderr
+
+
+def test_every_skill_that_writes_checks_names_the_skill_that_teaches_the_rust_engines_language():
+    told = [skill.name for skill in SKILLS if 'checker = "dsl"' in (skill / "SKILL.md").read_text(encoding="utf-8")]
+    assert len(told) == 8 and "rust-checks" in told
+    for name in told:
+        if name != "rust-checks":
+            assert "The `rust-checks` skill teaches that language in full." in (PLUGIN / "skills" / name / "SKILL.md").read_text(encoding="utf-8"), name
+    assert "The `rust-checks` skill teaches this language in full" in (ROOT / "reference" / "pack-format.md").read_text(encoding="utf-8")
 
 
 def test_the_map_skill_builds_its_page_from_inside_the_skill(tmp_path):

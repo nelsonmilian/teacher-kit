@@ -47,6 +47,14 @@
       scientific: "You have the right value. Use scientific notation and check the number of significant figures.",
       mixed: "You have the right value. Write a whole number and a proper fraction.",
       expanded: "You have the right value. Expand and combine like terms.",
+      writeModel: "Model", writeAnswer: "Solution", writeMeaning: "What does it represent?", showMethod: "See the steps",
+      rate: "Degrees Celsius per hour", hours: "Hours", temperature: "Degrees Celsius",
+      price: "Dollars per ticket", totalCost: "Total dollars", tickets: "Number of tickets",
+      writeEndpoint: "Endpoint", writeDirection: "Shade", writeDot: "Point", open: "Open", closed: "Closed", left: "Left", rightRay: "Right",
+      model: "Check your model. Write the original quantities on the two sides before solving.",
+      meaning: "Check which quantity the unknown represents.",
+      graph: "Check the endpoint, the direction and whether the point is included.",
+      isolated: "Write the letter alone on one side and a number on the other.",
       factored: "You have the right value. Write it in factored form.",
       simplify: "You have the right value. Simplify the fraction.",
       denominator: "You have the right value. Use a denominator of {}.",
@@ -86,6 +94,14 @@
       scientific: "El valor es correcto. Usa la notación científica y revisa las cifras significativas.",
       mixed: "El valor es correcto. Escribe un número entero y una fracción propia.",
       expanded: "El valor es correcto. Desarrolla y combina los términos semejantes.",
+      writeModel: "Modelo", writeAnswer: "Solución", writeMeaning: "¿Qué representa?", showMethod: "Ver los pasos",
+      rate: "Grados Celsius por hora", hours: "Horas", temperature: "Grados Celsius",
+      price: "Dólares por entrada", totalCost: "Costo total en dólares", tickets: "Número de entradas",
+      writeEndpoint: "Extremo", writeDirection: "Sombreado", writeDot: "Punto", open: "Abierto", closed: "Cerrado", left: "Izquierda", rightRay: "Derecha",
+      model: "Revisa tu modelo. Escribe las cantidades originales en ambos lados antes de resolver.",
+      meaning: "Revisa qué cantidad representa la incógnita.",
+      graph: "Revisa el extremo, la dirección y si se incluye el punto.",
+      isolated: "Escribe la letra sola en un lado y un número en el otro.",
       factored: "El valor es correcto. Escribe la expresión factorizada.",
       simplify: "El valor es correcto. Simplifica la fracción.",
       denominator: "El valor es correcto. Usa {} como denominador.",
@@ -101,7 +117,9 @@
   // The words the page still says as it runs, once it is built: its lesson's buttons, what it says of an answer typed
   // on screen, and that its math could not be drawn.
   var LIVE = ["play", "pause", "back", "next", "restart", "step", "of", "checkTyped", "right", "notYet", "typedLabel", "hint", "cannotCheck",
-    "noMath", "decimal", "fraction", "scientific", "mixed", "expanded", "factored", "simplify", "denominator"];
+    "writeModel", "writeAnswer", "writeMeaning", "showMethod", "rate", "hours", "temperature", "price", "totalCost", "tickets",
+    "writeEndpoint", "writeDirection", "writeDot", "open", "closed", "left", "rightRay", "model", "meaning", "graph",
+    "noMath", "decimal", "fraction", "scientific", "mixed", "expanded", "factored", "isolated", "simplify", "denominator"];
 
   // The page, from its pack and the results of its checks. options.lesson: the page plays a lesson or a story.
   // options.layout: a book's own layout (layout.js). Each tab is drawn in each language the page shows, and side by
@@ -193,6 +211,9 @@
           var note = kind === "key" && look.length ? '<p class="kit-sheet-note kit-look">' + Pages.esc(ui.lookKey + " " + look.join(", ") + ".") + "</p>" :
             '<p class="kit-sheet-note">' + ui[kind !== "worksheet" ? "keyNote" : forStudents && !young ? (onScreen ? "onScreenNote" : "studentNote") :
               book ? "bookNote" : young ? "youngSheetNote" : drill ? "drillSheetNote" : "sheetNote"] + "</p>";
+          if (kind === "worksheet" && onScreen && pack.problem.every(function (p) { return p.math && p.math.operation === "isolate"; })) {
+            note = "";
+          }
           try {
             one[kind] = note + (kind !== "worksheet" ? Pages.answerKey(pack, mode, found.traps, found.kept) :
               Pages.worksheet(pack, mode, found.kept, options.layout ? { layout: options.layout } : undefined));

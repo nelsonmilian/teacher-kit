@@ -86,6 +86,10 @@ The football worksheet asks how many passing plays go with 20 running plays when
 
 ![Football-themed ratio worksheet with a worked example and six problems, each with a grid for showing work](samples/football-game-plan/worksheet.png)
 
+### Checked equations and inequalities
+
+Ask for a two-step equation or a one-step inequality from Florida MA.7.AR.2. The Rust engine can produce a worked solution in English or Spanish and check a proposed method against the original problem. In the repository, try `node src/kit_check.mjs teach '3x+2=5'`. The [lesson guide](docs/ma7-ar2.md) includes a bilingual pack, an interactive solver and the scope of the independent mathematical proof.
+
 ### A sheet for children who do not read yet
 
 For pre-K and kindergarten the worksheet is a different page. An adult reads each short direction aloud, and the child answers by circling, drawing a line, drawing, or writing one number. The kit has its own pictures of things to count and sort, and the assistant can draw one it lacks, so “Color the tallest candle” works even though the kit has no candle. It also draws the tools and models of the early grades from their numbers: clocks, coins of three moneys, a ruler at its true size, a thermometer, a measuring jug, a balance, a calendar, dice, fingers, bead strings, cube trains, fraction walls, area models and numerals to trace. The answer key shows the page finished. Each answer is still worked out by code, read off the picture itself. [Kindergarten sample source](samples/counting-to-five)

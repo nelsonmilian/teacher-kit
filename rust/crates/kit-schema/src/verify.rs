@@ -20,11 +20,23 @@ pub struct ItemCheckResult {
     pub computed: Option<String>,
     pub kept: Kept,
     pub traps: Vec<String>,
+    /// What each trap gives where it is a plain number, "3/20", or a list of them, beside its writing in `traps`: the
+    /// page writes it the way the stated answer is written, 15% beside 75%, in the marks of each language.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub trap_numbers: Vec<JsonValue>,
+    /// The facts check and cross_check take as known, as the run says them: 60, or 180 (degrees in a triangle).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub known: Vec<String>,
     pub doubts: Vec<String>,
     pub errors: Vec<String>,
     /// What check worked out, for the drawing engine to set the key's picture beside.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub worked: Option<Value>,
+    /// A replayed, task-bound certificate and the classroom fields it generates.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub derivation: Option<JsonValue>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lesson: Option<JsonValue>,
     /// The problem a part is of: what the parts keep goes under its id.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub of: Option<String>,
@@ -80,8 +92,12 @@ pub fn validate_pack_schema(pack: &Pack) -> Vec<String> {
         if !seen_ids.insert(prob.id.clone()) {
             errs.push(format!("duplicate problem id '{}'", prob.id));
         }
+        let generated = matches!(prob.math, Some(Statement::Isolate(_)));
+        if generated && (pack.checker != Some(crate::CheckerKind::Dsl) || pack.sheet.is_some()) {
+            errs.push(format!("problem '{}' needs a standard worksheet and checker = \"dsl\"", prob.id));
+        }
         for lang in &langs {
-            if !prob.text.contains_key(lang) {
+            if !generated && !prob.text.contains_key(lang) {
                 errs.push(format!("problem '{}' is missing text in '{lang}'", prob.id));
             }
         }
@@ -354,6 +370,11 @@ fn check_one(pack: &Pack, lines: Option<&JsonValue>) -> PackCheckReport {
 
     for prob in &pack.problem {
         let raw = raw_of(prob);
+        if let Some(Statement::Isolate(task)) = &prob.math {
+            let result = crate::linear::check(&prob.id, task, &raw, &ctx.langs, pack.benchmarks.as_deref(), &ctx.letters);
+            results.push(result.unwrap_or_else(|why| failed(&prob.id, &why)));
+            continue;
+        }
         match &prob.part {
             Some(parts) if prob.open != Some(true) && !parts.is_empty() => results.extend(check_parts(prob, &raw, parts, &ctx)),
             _ => results.push(check_problem(prob, &raw, &ctx, false, &[])),
@@ -372,6 +393,9 @@ fn check_one(pack: &Pack, lines: Option<&JsonValue>) -> PackCheckReport {
 /// One problem, or one part of a problem in parts: a proof, an open problem, or one with an answer to work out.
 /// siblings: what the other parts answer, which an open part's key may cite.
 fn check_problem(prob: &ProblemSpec, raw: &JsonValue, ctx: &Ctx, part: bool, siblings: &[String]) -> ItemCheckResult {
+    if matches!(prob.math, Some(Statement::Isolate(_))) {
+        return failed(&prob.id, "isolate requires a top-level DSL problem.");
+    }
     if (prob.response.is_some() || prob.math.is_some()) && (prob.open == Some(true) || prob.proof.is_some() || prob.choices.is_some()
         || prob.varies == Some(true) || prob.show_as == Some(ShowAs::Text) || matches!(prob.answer, Some(AnswerValue::PerLang(_)))) {
         return failed(&prob.id, "needs a fixed written answer to use response or math.");
@@ -747,15 +771,46 @@ fn shown(v: &Value, show_as: Option<ShowAs>) -> String {
     v.format_as(show_as).unwrap_or_else(|_| v.to_string())
 }
 
-/// What the key prints for a stated answer, read as a number.
-/// A value written the way the stated answer is: 8.5 beside a stated 7.6, and not 17/2.
+/// A value written the way the stated answer is, where no form is asked for: 8.5 beside a stated 7.6 and not 17/2,
+/// 15% beside 75%, 4 1/8 beside 4 1/4, $6.35 beside $2.10. What a trap gives is said so, and what a check gives where
+/// it comes to another answer. (The page writes a trap's number with the whole of the answer's writing, its commas,
+/// its degree sign and its currency, from `trap_numbers`.)
 fn shown_like(v: &Value, show_as: Option<ShowAs>, stated: &str) -> String {
-    if show_as.is_none() && matches!(v, Value::Rational(_)) && stated.trim().contains('.') && Rational::parse(stated.trim()).is_ok() {
-        if let Ok(text) = v.format_as(Some(ShowAs::Decimal)) {
+    let stated = stated.trim();
+    if show_as.is_none() && matches!(v, Value::Rational(_)) && Rational::parse(stated).is_ok() {
+        let mixed = {
+            let mut parts = stated.trim_start_matches('-').split_whitespace();
+            matches!((parts.next(), parts.next(), parts.next()), (Some(whole), Some(rest), None)
+                if whole.bytes().all(|b| b.is_ascii_digit()) && rest.contains('/'))
+        };
+        let form = if stated.contains('%') {
+            Some(ShowAs::Percent)
+        } else if stated.contains('$') {
+            Some(ShowAs::Money)
+        } else if mixed {
+            Some(ShowAs::Mixed)
+        } else if stated.contains('.') {
+            Some(ShowAs::Decimal)
+        } else {
+            None
+        };
+        if let Some(text) = form.and_then(|form| v.format_as(Some(form)).ok()) {
             return text;
         }
     }
     shown(v, show_as)
+}
+
+/// A value that is a plain number, or a list of them, as text the page reads back: "3/20", ["1/2", "3/4"]. Anything
+/// else is null, and is printed as the engine writes it.
+fn plain_number(v: &Value) -> JsonValue {
+    match v {
+        Value::Rational(q) => JsonValue::String(q.to_string()),
+        Value::List(items) | Value::Tuple(items) if !items.is_empty() && items.iter().all(|i| matches!(i, Value::Rational(_))) => {
+            JsonValue::Array(items.iter().map(plain_number).collect())
+        }
+        _ => JsonValue::Null,
+    }
 }
 
 fn stated_value(answer: &str) -> Option<Rational> {
@@ -832,6 +887,7 @@ struct Ran {
     program: Program,
     value: Option<Value>,
     kept: Kept,
+    known: Vec<String>,
 }
 
 /// Parse and run one piece of code, noting what keeps it from counting.
@@ -884,7 +940,7 @@ fn run_code(
         }
     }
     if missing {
-        return Some(Ran { program, value: None, kept: Kept::new() });
+        return Some(Ran { program, value: None, kept: Kept::new(), known: Vec::new() });
     }
     match writes_down(&program) {
         Working::Worked => {}
@@ -918,10 +974,10 @@ fn run_code(
         }
     }
     match run(code, item.figure, item.given) {
-        Ok(out) => Some(Ran { program, value: Some(out.value), kept: out.kept }),
+        Ok(out) => Some(Ran { program, value: Some(out.value), kept: out.kept, known: out.known }),
         Err(e) => {
             errors.push(format!("{name} could not be used. {}", said_error(&e)));
-            Some(Ran { program, value: None, kept: Kept::new() })
+            Some(Ran { program, value: None, kept: Kept::new(), known: Vec::new() })
         }
     }
 }
@@ -1207,10 +1263,10 @@ fn candidate(item: &Item, text: &str) -> Candidate {
 }
 
 /// Where answers vary, a check tests the answer it is handed and says whether it is right.
-fn tested(code: &str, item: &Item, handed: Candidate) -> Result<(bool, Kept), String> {
+fn tested(code: &str, item: &Item, handed: Candidate) -> Result<(bool, Kept, Vec<String>), String> {
     match run_testing(code, item.figure, item.given, handed) {
         Ok(out) => match out.value {
-            Value::Bool(b) => Ok((b, out.kept)),
+            Value::Bool(b) => Ok((b, out.kept, out.known)),
             _ => Err("Where answers vary (varies = true) a check tests the answer it is handed and returns true or false: \
                       answer > 1/3 && answer < 1/2."
                 .to_string()),
@@ -1220,8 +1276,8 @@ fn tested(code: &str, item: &Item, handed: Candidate) -> Result<(bool, Kept), St
 }
 
 /// Where answers vary: each check takes the answer the pack states as an example, and refuses each one the pack lists
-/// as wrong, so that it is seen to tell them apart. What check keeps comes back.
-fn vary(name: &str, code: &str, item: &Item, answer: &str, errors: &mut Vec<String>) -> Option<Kept> {
+/// as wrong, so that it is seen to tell them apart. What check keeps comes back, with the facts it takes as known.
+fn vary(name: &str, code: &str, item: &Item, answer: &str, errors: &mut Vec<String>) -> Option<(Kept, Vec<String>)> {
     let looks = kit_dsl::pieces(code).iter().any(|p| matches!(p.word(), Some("answer" | "fits")));
     if !looks {
         errors.push(format!(
@@ -1253,17 +1309,17 @@ fn vary(name: &str, code: &str, item: &Item, answer: &str, errors: &mut Vec<Stri
             errors.push(format!("{name} could not be used. {e}"));
             return None;
         }
-        Ok((false, _)) => {
+        Ok((false, ..)) => {
             errors.push(format!("The pack states {} as a right answer, and {name} refuses it.", answer.trim()));
             return None;
         }
-        Ok((true, kept)) => kept,
+        Ok((true, kept, known)) => (kept, known),
     };
     for text in &wrong {
         match tested(code, item, candidate(item, text)) {
             Err(e) => errors.push(format!("{name} could not be used on {text}, which the pack lists as wrong. {e}")),
-            Ok((true, _)) => errors.push(format!("{name} takes {text}, which the pack lists as wrong. It has to refuse every answer that is not right.")),
-            Ok((false, _)) => {}
+            Ok((true, ..)) => errors.push(format!("{name} takes {text}, which the pack lists as wrong. It has to refuse every answer that is not right.")),
+            Ok((false, ..)) => {}
         }
     }
     Some(kept)
@@ -1386,6 +1442,8 @@ fn response_matches(item: &Item, answer: &str) -> bool {
     let Some(rule) = item.response else { return true };
     let text = answer.trim().trim_start_matches(['-', '−']);
     match rule {
+        Response::Isolated { variable } => item.show_as == Some(ShowAs::Math) && item.within.is_none()
+            && variable.is_ascii_alphabetic() && kit_math::linear::isolated(answer, *variable),
         Response::Set {} => {
             // A bare number inherits the unit. Only two distinct explicit marks disambiguate equal magnitudes.
             let values = answer_items(answer);
@@ -1472,6 +1530,26 @@ fn check_item(item: &Item, ctx: &Ctx) -> ItemCheckResult {
     let mut letters = ctx.letters.clone();
     letters.extend(positive_letters(item.letters));
     kit_math::assume::with_positive(letters, || check_item_in(item, ctx))
+}
+
+/// A checked number line for a single real half-line. The diagram's
+/// endpoint is read as a rational even when it is a quoted fraction.
+fn check_ray(raw: &JsonValue, value: &Value) -> bool {
+    let Some(figure) = raw.get("key_figure").filter(|f| f.get("line").is_some()) else { return true };
+    let Some(shade) = figure.get("shade") else { return true };
+    let Value::Region(region) = value else { return true };
+    let Some((bound, direction, closed)) = region.rational_ray() else { return true };
+    let Some([piece]) = shade.as_array().map(Vec::as_slice) else { return false };
+    let Some(row) = piece.as_array() else { return false };
+    if !(2..=3).contains(&row.len()) || row[1] != direction { return false; }
+    let edge = if closed { "closed" } else { "open" };
+    if !row.get(2).map_or(closed, |v| v == edge) { return false; }
+    let endpoint = match &row[0] {
+        JsonValue::String(s) => s.clone(),
+        JsonValue::Number(n) => n.to_string(),
+        _ => return false,
+    };
+    endpoint.len() <= 512 && Rational::parse_written(&endpoint).as_ref() == Ok(bound)
 }
 
 fn check_item_in(item: &Item, ctx: &Ctx) -> ItemCheckResult {
@@ -1569,15 +1647,19 @@ fn check_item_in(item: &Item, ctx: &Ctx) -> ItemCheckResult {
     // Where answers vary, each check tests the answer it is handed: it is run on the stated answer and on each wrong
     // one, and not compared with anything.
     let check = if item.varies {
-        let kept = vary("check", item.check, item, answer, &mut errors);
-        parse(item.check).ok().map(|program| Ran { program, value: None, kept: kept.unwrap_or_default() })
+        let (kept, known) = vary("check", item.check, item, answer, &mut errors).unwrap_or_default();
+        parse(item.check).ok().map(|program| Ran { program, value: None, kept, known })
     } else {
         run_code("check", item.check, item, false, &told, &mut errors)
     };
     let mut computed = None;
+    let mut known: Vec<String> = check.as_ref().map(|c| c.known.clone()).unwrap_or_default();
     let mut kept = check.as_ref().map(|c| c.kept.clone()).unwrap_or_default();
     let mut check_ok = false;
     if let Some(Ran { value: Some(worked), kept: k, .. }) = &check {
+        if !check_ray(&item.raw, worked) {
+            errors.push("The number-line answer must match the exact bound, direction and open or closed endpoint.".into());
+        }
         computed = Some(shown(worked, item.show_as));
         kept = k.clone();
         check_ok = compare("check", worked, item, ctx, &keys, &mut errors);
@@ -1624,12 +1706,17 @@ fn check_item_in(item: &Item, ctx: &Ctx) -> ItemCheckResult {
             }
         }
         let cross = if item.varies {
-            let kept = vary("cross_check", cross_src, item, answer, &mut errors);
-            parse(cross_src).ok().map(|program| Ran { program, value: None, kept: kept.unwrap_or_default() })
+            let (kept, known) = vary("cross_check", cross_src, item, answer, &mut errors).unwrap_or_default();
+            parse(cross_src).ok().map(|program| Ran { program, value: None, kept, known })
         } else {
             run_code("cross_check", cross_src, item, false, &told, &mut errors)
         };
         if let Some(cross) = cross {
+            for fact in &cross.known {
+                if !known.contains(fact) {
+                    known.push(fact.clone());
+                }
+            }
             if let Some(worked) = &cross.value {
                 compare("cross_check", worked, item, ctx, &keys, &mut errors);
             }
@@ -1650,6 +1737,7 @@ fn check_item_in(item: &Item, ctx: &Ctx) -> ItemCheckResult {
 
     // What each known mistake leads to: never the answer, and never what another mistake leads to.
     let mut trap_outputs: Vec<String> = Vec::new();
+    let mut trap_numbers: Vec<JsonValue> = Vec::new();
     let mut trap_names: Vec<&str> = Vec::new();
     let before = errors.len();
     let worked_value = check.as_ref().and_then(|c| c.value.as_ref());
@@ -1664,7 +1752,7 @@ fn check_item_in(item: &Item, ctx: &Ctx) -> ItemCheckResult {
             // Whether the key takes it as right is what check says of it.
             let text = shown_like(&wrong, item.show_as, answer);
             let handed = Candidate { value: wrong.clone(), text: text.clone(), show_as: item.show_as };
-            if matches!(tested(item.check, item, handed), Ok((true, _))) {
+            if matches!(tested(item.check, item, handed), Ok((true, ..))) {
                 errors.push(format!("{the} gives {text}, and check takes that as a right answer, so this problem cannot show the gap."));
                 continue;
             }
@@ -1691,7 +1779,8 @@ fn check_item_in(item: &Item, ctx: &Ctx) -> ItemCheckResult {
                 continue;
             }
         }
-        trap_outputs.push(shown(&wrong, item.show_as));
+        trap_outputs.push(shown_like(&wrong, item.show_as, answer));
+        trap_numbers.push(plain_number(&wrong));
         trap_names.push(name);
     }
     if errors.len() == before {
@@ -1800,6 +1889,8 @@ fn check_item_in(item: &Item, ctx: &Ctx) -> ItemCheckResult {
         computed,
         kept,
         traps: trap_outputs,
+        trap_numbers: if trap_numbers.iter().all(JsonValue::is_null) { Vec::new() } else { trap_numbers },
+        known,
         doubts,
         errors,
         worked: worked.cloned(),

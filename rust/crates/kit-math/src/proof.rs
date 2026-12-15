@@ -77,8 +77,9 @@ pub fn verify_algebraic_proof(steps: &[ProofStep], var: char) -> ProofReport {
         let valid = match classify_reason(&steps[i].reason) {
             Some(AlgebraReason::Reflexive) => cur_l == cur_r,
             Some(AlgebraReason::Symmetric) => cur_l == prev_r && cur_r == prev_l,
-            Some(AlgebraReason::Addition | AlgebraReason::Subtraction) => {
-                match sides_shifted_by_same_nonzero(prev_l, prev_r, cur_l, cur_r) {
+            Some(kind @ (AlgebraReason::Addition | AlgebraReason::Subtraction)) => {
+                let operand = explicit_scale_operand(&steps[i].reason);
+                match sides_shifted_by_same_nonzero(prev_l, prev_r, cur_l, cur_r, operand, matches!(kind, AlgebraReason::Addition)) {
                     Ok(ok) => ok,
                     Err(e) => {
                         errors.push(format!("line {}: {e}", i + 1));
@@ -261,7 +262,7 @@ fn classify_reason(raw: &str) -> Option<AlgebraReason> {
     None
 }
 
-/// The constant named in a scale step, if supplied. Reject partial matches like "by 2x".
+/// The constant named in a scale or shift step, if supplied. Reject partial matches like "by 2x".
 pub fn explicit_scale_operand(raw: &str) -> Result<Option<Rational>, MathError> {
     let text = raw.to_lowercase().replace('−', "-").replace(['(', ')', ',', ';', ':'], " ");
     let mut words = text.split_whitespace().skip(1);
@@ -279,7 +280,7 @@ pub fn explicit_scale_operand(raw: &str) -> Result<Option<Rational>, MathError> 
     } else if digits(body) || body.split_once('.').is_some_and(|(a,b)| (a.is_empty() || digits(a)) && digits(b)) {
         return Rational::parse(token).map(Some);
     }
-    Err(MathError::ParseError("give a single rational factor or divisor".into()))
+    Err(MathError::ParseError("give a single rational operand".into()))
 }
 
 fn sides_shifted_by_same_nonzero(
@@ -287,10 +288,13 @@ fn sides_shifted_by_same_nonzero(
     prev_r: &Poly,
     cur_l: &Poly,
     cur_r: &Poly,
+    operand: Result<Option<Rational>, MathError>,
+    addition: bool,
 ) -> Result<bool, MathError> {
     let dl = cur_l.sub(prev_l)?;
     let dr = cur_r.sub(prev_r)?;
-    Ok(!dl.is_zero() && dl == dr)
+    let agrees = operand?.is_none_or(|n| dl == Poly::constant(prev_l.var, if addition { n } else { -n }));
+    Ok(!dl.is_zero() && dl == dr && agrees)
 }
 
 fn poly_scalar_ratio(from: &Poly, to: &Poly) -> Option<Rational> {

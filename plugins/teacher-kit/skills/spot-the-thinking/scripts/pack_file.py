@@ -3,9 +3,9 @@
     python3 pack_file.py PACK.toml          check it
     python3 pack_file.py --json PACK.toml   check it and print it as JSON (used by check_answers.mjs)
 
-This checks that everything a page needs is there and well formed. It does not run the answer
-checks: those are JavaScript, and the page runs them every time it opens (and so does CI).
-It uses only what ships with Python 3.11 or newer.
+This checks that everything a page needs is there and well formed. The optional math.isolate
+shorthand uses the bundled Rust engine through Node to generate checked classroom fields.
+Other structural checks require only Python 3.11 or newer. check_answers.mjs verifies full packs.
 """
 from __future__ import annotations
 
@@ -14,6 +14,7 @@ import copy
 import json
 import math
 import re
+import subprocess
 import unicodedata
 import sys
 import tomllib
@@ -68,7 +69,7 @@ LAYOUT_JS_MAX_BYTES = 64_000
 PACK_FIELDS = ("checker", "letters", "langs", "default_lang", "grade", "benchmarks", "practices", "standard", "title", "focus", "theme", "things", "words",
                "number_words", "numbers", "sheet", "minutes", "in_colour", "paper", "layout", "for_adult", "example", "problem", "activity",
                "material", "cover", "chapter")
-RESPONSE_KINDS = ("decimal", "fraction", "mixed", "scientific", "list", "set", "expanded", "factored")
+RESPONSE_KINDS = ("isolated", "decimal", "fraction", "mixed", "scientific", "list", "set", "expanded", "factored")
 PROBLEM_FIELDS = ("id", "level", "form", "open", "answer", "show_as", "unit", "check", "cross_check", "trap", "given", "text",
                   "hints", "solution", "work", "steps", "key_steps", "look_for", "figure", "key_figure", "choices",
                   "varies", "wrong", "within", "response", "math", "letters", "part", "prove", "proof", "proof_show", "version", "chapter", "story", "for_adult", "art")
@@ -4151,6 +4152,36 @@ MATH_NODES = 96
 MATH_DEPTH = 16
 
 
+def _linear(item):
+    math = item.get("math") if isinstance(item, dict) else None
+    return isinstance(math, dict) and math.get("operation") == "isolate"
+
+
+def _prepare_linear(entries, owner, langs):
+    """Ask Rust for all generated fields in one pass. It checks any fields already present."""
+    selected = [entry for entry in entries if _linear(entry)]
+    if not selected:
+        return
+    if owner.get("checker") != "dsl":
+        raise PackError('math.isolate needs checker = "dsl".')
+    request = {k: owner[k] for k in ("checker", "letters", "benchmarks", "sheet") if k in owner}
+    request.update(langs=langs, problem=selected)
+    try:
+        process = subprocess.run(["node", str(Path(__file__).with_name("kit_check.mjs")), "linear-pack"],
+                                 input=json.dumps(request, allow_nan=False), capture_output=True, text=True, timeout=30)
+        if process.returncode not in (0, 1) or not process.stdout:
+            raise PackError(f"math.isolate could not run the bundled checker. {process.stderr.strip()[:320]}")
+        fields = json.loads(process.stdout)
+    except (OSError, subprocess.TimeoutExpired, ValueError, TypeError) as error:
+        raise PackError(f"math.isolate needs a valid assignment, Node and the bundled checker. {error}") from None
+    if process.returncode:
+        raise PackError("math.isolate failed. " + " ".join(fields))
+    if len(fields) != len(selected) or not all(isinstance(f, dict) for f in fields):
+        raise PackError("math.isolate did not return a checked lesson for each assignment.")
+    for entry, generated in zip(selected, fields):
+        entry.update(generated)
+
+
 def _check_math(item, who):
     """Validate the original tree and typeset it without evaluating or cancelling anything."""
     math = item["math"]
@@ -4223,7 +4254,7 @@ def _check_response(item, who):
     if not isinstance(rule, dict) or rule.get("kind") not in RESPONSE_KINDS:
         raise PackError(f'{who}: response needs a kind from {", ".join(RESPONSE_KINDS)}.')
     kind = rule["kind"]
-    options = {"fraction": ("denominator", "simplified"), "scientific": ("figures",)}
+    options = {"isolated": ("variable",), "fraction": ("denominator", "simplified"), "scientific": ("figures",)}
     for problem in unknown_fields(rule, ("kind", *options.get(kind, ())), f"{who} response"):
         raise PackError(problem)
     if "figures" in rule and (type(rule["figures"]) is not int or not 1 <= rule["figures"] <= 20):
@@ -4236,7 +4267,9 @@ def _check_response(item, who):
         raise PackError(f"{who}: response.simplified is true or false.")
     if item.get("varies") or "choices" in item or isinstance(item["answer"], dict) or item.get("show_as") == "text":
         raise PackError(f"{who}: response goes with a fixed written answer.")
-    if kind in ("expanded", "factored") and (item.get("show_as") != "math" or "within" in item):
+    if kind == "isolated" and not (isinstance(rule.get("variable"), str) and re.fullmatch("[A-Za-z]", rule["variable"])):
+        raise PackError(f"{who}: response.variable names the single letter to isolate.")
+    if kind in ("expanded", "factored", "isolated") and (item.get("show_as") != "math" or "within" in item):
         raise PackError(f'{who}: use show_as = "math" without within for a {kind} response.')
     if kind == "set" and "within" in item:
         raise PackError(f"{who}: within gives a tolerance for each number in order. Use it with a list or a number.")
@@ -4262,7 +4295,7 @@ def _check_letters(item, who):
                             f'"positive" }}, not {kind!r}. A letter left out stands for any real number.')
 
 
-def _check_answered(item, who, langs, young=False, figure=None):
+def _check_answered(item, who, langs, young=False, figure=None, *, generated=False):
     """What a problem, or one part of a problem, states as its answer, and what goes with an answer: what to look for
     in the explanation, the known mistakes, choices, answers that vary and an answer that is about right."""
     answer = item["answer"]
@@ -4301,7 +4334,8 @@ def _check_answered(item, who, langs, young=False, figure=None):
     if "response" in item:
         _check_response(item, who)
     if "math" in item:
-        _check_math(item, who)
+        if not generated:
+            _check_math(item, who)
     elif any("{math}" in text for text in item.get("text", {}).values()):
         raise PackError(f"{who}: {{math}} needs a math statement.")
     varies = item.get("varies", False)
@@ -5026,6 +5060,7 @@ def _check_pack(pack, name="pack", base_dir=None):
     if not problems and "problem" in pack:
         raise PackError("problem is given as [[problem]] tables. Leave it out of a pack that has no worksheet.")
     problems = problems or []
+    _prepare_linear(problems, pack, langs)
     _check_activities(pack, langs)
     _check_materials(pack, langs)
     for where, text in _strings(pack, name):
@@ -5086,7 +5121,7 @@ def _check_pack(pack, name="pack", base_dir=None):
                 raise PackError(f"Problem {pid} is open, so the key prints what to look for (look_for) in place of "
                                 f"a solution that ends on a checked answer: take out solution.")
         else:
-            _check_answered(problem, f"Problem {pid}", langs, young, problem.get("figure"))
+            _check_answered(problem, f"Problem {pid}", langs, young, problem.get("figure"), generated=_linear(problem))
             if young and isinstance(problem["answer"], dict) and ("choices" in problem or _answered_on(problem.get("figure")) or problem.get("key_figure")):
                 raise PackError(f"Problem {pid}: on a young sheet an answer in each language is words to say or to write. "
                                 f"What a child circles or marks on a picture is the same in every language: state that answer once.")
@@ -5260,12 +5295,16 @@ def check_items(items, name="items"):
         raise PackError(said)
     if not (isinstance(lines, list) and all(isinstance(line, (str, dict)) for line in lines)) or not (entries or lines):
         raise PackError(said)
-    problems, seen = [], set()
+    entries = copy.deepcopy(entries)
     for number, entry in enumerate(entries, 1):
-        pid = entry.get("id", f"item{number}")
-        who = f"Item {pid}"
-        for line in unknown_fields(entry, ITEM_FIELDS, who):
+        pid = entry.setdefault("id", f"item{number}")
+        for line in unknown_fields(entry, ITEM_FIELDS, f"Item {pid}"):
             raise PackError(line)
+    _prepare_linear(entries, items, langs)
+    problems, seen = [], set()
+    for entry in entries:
+        pid = entry["id"]
+        who = f"Item {pid}"
         if not isinstance(pid, str) or "." in pid or pid in seen:
             raise PackError(f'{who}: id is a short name in quotes, with no point in it, and each item has its own: id = "retry".')
         seen.add(pid)
@@ -5279,7 +5318,7 @@ def check_items(items, name="items"):
             if key not in entry:
                 raise PackError(f"{who} has no {key}. An item states its answer, and its check works the answer out.")
         problem = {**{key: value for key, value in entry.items() if key != "text"}, "id": pid, "level": "practice", "text": text}
-        _check_answered(problem, who, langs, False, problem.get("figure"))
+        _check_answered(problem, who, langs, False, problem.get("figure"), generated=_linear(problem))
         _check_unit(problem, who, langs)
         if "figure" in problem:
             _check_figure(problem["figure"], who, langs)
@@ -5327,9 +5366,12 @@ def schema():
         "checkers": list(CHECKERS),
         "forms": list(FORMS),
         "show_as": list(SHOW_AS),
-        "math": {"operations": ["evaluate", "solve"], "expressions": list(MATH_OPS), "relation": "Equal",
+        "math": {"operations": ["evaluate", "solve", "isolate"],
+                 "isolate": {"checker": "dsl", "required": ["statement"], "prompt": ["symbols", "words", "tickets", "temperature"],
+                             "optional": ["variable", "domain", "benchmark", "prompt", "graph", "steps"],
+                             "benchmarks": ["MA.7.AR.2.1", "MA.7.AR.2.2"], "langs": ["en", "es"]}, "expressions": list(MATH_OPS), "relation": "Equal",
                  "domain": "real", "requires": "NotEqual", "nodes": MATH_NODES, "depth": MATH_DEPTH},
-        "response": {"kinds": list(RESPONSE_KINDS), "fraction": ["denominator", "simplified"], "scientific": ["figures"]},
+        "response": {"kinds": list(RESPONSE_KINDS), "isolated": ["variable"], "fraction": ["denominator", "simplified"], "scientific": ["figures"]},
         "letters": {"kinds": list(LETTER_KINDS), "where": ["pack", "problem", "part", "example", "items", "item"],
                     "example": {"x": "positive"}},
         "check_names": list(CHECK_NAMES),

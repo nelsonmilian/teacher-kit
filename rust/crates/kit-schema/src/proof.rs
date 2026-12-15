@@ -743,14 +743,17 @@ fn sides_scale_factor(prev_l: &Terms, prev_r: &Terms, cur_l: &Terms, cur_r: &Ter
     Some(k)
 }
 
-fn additive_follows(is_addition: bool, left: &Terms, right: &Terms, premises: &[(Terms, Terms, Terms)]) -> bool {
+fn additive_follows(is_addition: bool, raw_reason: &str, left: &Terms, right: &Terms, premises: &[(Terms, Terms, Terms)]) -> bool {
+    let Ok(explicit) = explicit_scale_operand(raw_reason) else { return false };
+    let sign = if is_addition { r(1) } else { r(-1) };
     if premises.iter().any(|(pl, pr, _)| {
         let dl = term_add(left, pl, &r(-1));
         !dl.is_empty() && dl == term_add(right, pr, &r(-1))
+            && explicit.as_ref().is_none_or(|n| dl.len() == 1 && dl.get("") == Some(&(sign.clone() * n.clone())))
     }) {
         return true;
     }
-    let sign = if is_addition { r(1) } else { r(-1) };
+    if explicit.is_some() { return false; }
     premises.iter().any(|(l1, r1, _)| {
         if left == l1 && right == r1 {
             return false;
@@ -908,7 +911,7 @@ pub fn proof_check(proof: &JsonValue, prove: Option<&JsonValue>) -> (Vec<String>
                     }
                     pythagorean.push(n + 1);
                 } else if kind == "addition" || kind == "subtraction" {
-                    if !additive_follows(kind == "addition", left, right, &premises) {
+                    if !additive_follows(kind == "addition", &reason, left, right, &premises) {
                         notes.push(format!("{said}does not follow from a line before it by {reason}."));
                         continue;
                     }
@@ -1025,7 +1028,12 @@ pub fn proof_check(proof: &JsonValue, prove: Option<&JsonValue>) -> (Vec<String>
             (Statement::Equal { .. }, _) => false,
             _ => proof_text(goal.text()) == proof_text(last.text()),
         };
-        if !same {
+        // Equivalence permits rearrangement in general, but an explicit
+        // isolated goal (x = 1) must actually be reached in the last row.
+        let finished = goal.text().chars().find(char::is_ascii_alphabetic).is_none_or(|x| {
+            !kit_math::linear::isolated(goal.text(), x) || kit_math::linear::isolated(last.text(), x)
+        });
+        if !same || !finished {
             notes.push(format!("The proof ends with {}, and what it is to prove is {}.", last.text(), goal.text()));
         }
     }

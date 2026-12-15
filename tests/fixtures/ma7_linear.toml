@@ -1,0 +1,57 @@
+checker = "dsl"
+example = false
+grade = 7
+benchmarks = ["MA.7.AR.2.1", "MA.7.AR.2.2"]
+langs = ["en", "es"]
+
+[title]
+en = "What does the unknown stand for?"
+es = "¿Qué representa la incógnita?"
+
+[[problem]]
+id = "balance"
+level = "practice"
+form = "direct"
+math = { operation = "isolate", statement = "3x+2=5" }
+
+[[problem]]
+id = "reverse"
+level = "practice"
+form = "direct"
+math = { operation = "isolate", statement = "5/6<=-2/3*x", graph = true }
+
+[[problem]]
+id = "difference"
+level = "stretch"
+form = "missing"
+math = { operation = "isolate", statement = "14>15-y", prompt = "words", graph = true }
+
+[[problem]]
+id = "total"
+level = "stretch"
+form = "backwards"
+math = { operation = "isolate", statement = "3x+5=23", prompt = "tickets" }
+
+[[problem]]
+id = "group"
+level = "stretch"
+form = "backwards"
+math = { operation = "isolate", statement = "24=3(t+2)", prompt = "tickets" }
+
+[[problem]]
+id = "fraction"
+level = "stretch"
+form = "missing"
+math = { operation = "isolate", statement = "7/2=(-3/4)*(z-2/3)", prompt = "words" }
+
+[[problem]]
+id = "noon"
+level = "stretch"
+form = "backwards"
+math = { operation = "isolate", statement = "3=(-3/2)*t+6", prompt = "temperature" }
+
+[[problem]]
+id = "forecast"
+level = "stretch"
+form = "missing"
+math = { operation = "isolate", statement = "3/2*(u-1/2)=-3", prompt = "temperature" }

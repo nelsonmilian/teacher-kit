@@ -163,3 +163,57 @@ fn a_percent_is_not_a_money_or_angle_choice() {
         assert!(!choice(json!(["40%", "0.5"])));
     }
 }
+
+/// One problem of a pack in the kit's math language, checked, as the report says it.
+fn reported(item: Value) -> Value {
+    let pack: Pack = serde_json::from_value(json!({"checker":"dsl","langs":["en"],"problem":[item]})).unwrap();
+    serde_json::to_value(&check_pack(&pack).results[0]).unwrap()
+}
+
+#[test]
+fn what_a_trap_gives_is_written_the_way_the_answer_is_stated_and_reported_as_a_number() {
+    // What the report says a trap gives, for an answer stated one way and a mistake that leads to wrong.
+    let gap = |answer: &str, right: &str, wrong: &str| {
+        let said = reported(json!({"id":"q", "level":"practice", "answer":answer,
+            "text":{"en":"Work it out from {given.a}, {given.b}, {given.c} and {given.d}."},
+            "given":{"a":right.split('/').next().unwrap().parse::<i64>().unwrap(), "b":right.split('/').nth(1).unwrap_or("1").parse::<i64>().unwrap(),
+                     "c":wrong.split('/').next().unwrap().parse::<i64>().unwrap(), "d":wrong.split('/').nth(1).unwrap_or("1").parse::<i64>().unwrap()},
+            "check":"given.a / given.b", "trap":"given.c / given.d"}));
+        assert_eq!(said["ok"], json!(true), "{said}");
+        (said["traps"][0].as_str().unwrap().to_string(), said["trap_numbers"][0].clone())
+    };
+    // A percent beside a percent, money beside money, a mixed number beside a mixed number, a decimal beside a decimal.
+    assert_eq!(gap("75%", "3/4", "3/20"), ("15%".to_string(), json!("3/20")));
+    assert_eq!(gap("75%", "3/4", "4"), ("400%".to_string(), json!("4")));
+    assert_eq!(gap("$2.10", "21/10", "127/20"), ("$6.35".to_string(), json!("127/20")));
+    assert_eq!(gap("4 1/4", "17/4", "33/8"), ("4 1/8".to_string(), json!("33/8")));
+    assert_eq!(gap("0.75", "3/4", "1/8"), ("0.125".to_string(), json!("1/8")));
+    // A fraction and a whole number are written as the engine writes any number.
+    assert_eq!(gap("3/4", "3/4", "1/8").0, "1/8");
+    assert_eq!(gap("3", "3", "33/8").0, "33/8");
+    // A trap that gives no plain number reports none: the page prints what the engine wrote.
+    let roots = reported(json!({"id":"q", "level":"practice", "answer":"2, 3", "text":{"en":"Solve \\(x^2 - 5x + 6 = 0\\)."},
+        "given":{"e":"x^2 - 5x + 6", "f":"x^2 + 5x + 6"}, "check":"solve(P(given.e))", "trap":"solve(P(given.f))"}));
+    assert_eq!(roots["traps"], json!(["-3, -2"]), "{roots}");
+    assert_eq!(roots.get("trap_numbers"), None, "{roots}");
+}
+
+#[test]
+fn the_facts_a_check_takes_as_known_are_reported_each_once() {
+    let said = reported(json!({"id":"q", "level":"practice", "answer":"70",
+        "text":{"en":"Two angles of a triangle are {given.a}° and {given.b}°. What is the third?"}, "given":{"a":50, "b":60},
+        "check":"known(180, \"degrees in a triangle\") - given.a - given.b",
+        "cross_check":"let both = given.a + given.b\nknown(180, \"degrees in a triangle\") - both + 0 * known(60)"}));
+    assert_eq!(said["ok"], json!(true), "{said}");
+    assert_eq!(said["known"], json!(["180 (degrees in a triangle)", "60"]), "{said}");
+    // A check that marks nothing reports nothing.
+    let plain = reported(json!({"id":"q", "level":"practice", "answer":"110", "text":{"en":"Add {given.a} and {given.b}."},
+        "given":{"a":50, "b":60}, "check":"given.a + given.b"}));
+    assert_eq!(plain.get("known"), None, "{plain}");
+    // Where answers vary, the check that tests the answer says its facts too.
+    let varies = reported(json!({"id":"q", "level":"practice", "answer":"45", "varies":true, "wrong":["75"],
+        "text":{"en":"Name a number of minutes less than an hour and more than {given.a}."}, "given":{"a":30},
+        "check":"answer > given.a && answer < known(60, \"minutes in an hour\")"}));
+    assert_eq!(varies["ok"], json!(true), "{varies}");
+    assert_eq!(varies["known"], json!(["60 (minutes in an hour)"]), "{varies}");
+}

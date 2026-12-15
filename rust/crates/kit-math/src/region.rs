@@ -333,6 +333,16 @@ impl Region {
     pub fn variable(&self) -> char {
         self.letter
     }
+    /// A single rational ray for a number-line answer key. Other sets need
+    /// their full representation and stay with the general drawing checker.
+    pub fn rational_ray(&self) -> Option<(&crate::Rational, &'static str, bool)> {
+        let [b] = self.pieces.as_slice() else { return None };
+        match (&b.low, &b.high) {
+            (Some(Value::Rational(n)), None) => Some((n, "right", b.low_in)),
+            (None, Some(Value::Rational(n))) => Some((n, "left", b.high_in)),
+            _ => None,
+        }
+    }
     pub fn is_empty(&self) -> bool {
         self.pieces.is_empty()
     }

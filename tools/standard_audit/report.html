@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teaching with verified math · MA.7.AR.2</title>
+<style>
+:root{--ink:#142f34;--jade:#00695d;--tint:#e2f3e8;--line:#d1ddd6;--paper:#f7f8f3;--muted:#4d6162;--gold:#ffdb88}
+*{box-sizing:border-box}body{margin:auto;background:var(--paper);color:var(--ink);font:16px/1.52 system-ui,sans-serif;max-width:1130px;padding:0 4% 64px}
+header,nav,.actions,footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header,footer{justify-content:space-between;border-bottom:1px solid var(--line);padding:18px 0}
+header b,small,.tag,th{font:700 .74rem/1.5 system-ui;letter-spacing:.08em;text-transform:uppercase}header b,small,.tag,a{color:var(--jade)}a{font-weight:620;text-underline-offset:3px}
+h1,h2,h3,p{margin:0}h1,h2,.math{font-family:Georgia,serif;font-weight:400;line-height:1.12;letter-spacing:-.022em}h1{font-size:clamp(2.1rem,5vw,3.8rem);margin:32px 0 12px}h2{font-size:2rem;margin:0 0 16px}h3{font-size:1.1rem;line-height:1.35}
+p{max-width:78ch;color:var(--muted);margin:10px 0}main>p:first-of-type{font-size:1.09rem}section{margin-top:34px}nav{gap:6px;margin-bottom:12px}
+button{font:600 .91rem system-ui;cursor:pointer;padding:11px 15px;border-radius:9px;border:1px solid #b1c6bf;background:#fff;color:var(--ink)}button[aria-pressed=true]{background:var(--jade);color:white;border-color:var(--jade)}button:focus-visible,a:focus-visible{outline:3px solid #c06112;outline-offset:3px}button:disabled{opacity:.5;cursor:default}
+.spread,.cards{display:grid;grid-template-columns:1.28fr 1fr;gap:16px}article,aside,.card{padding:clamp(18px,2.6vw,30px);border-radius:16px;min-width:0}
+article{background:#103937;color:white;display:flex;flex-direction:column;min-height:338px}article .tag{color:#a7e5ce}
+.math{font-size:clamp(1.7rem,3.7vw,2.48rem);margin:18px 0;overflow-wrap:anywhere;font-variant-numeric:lining-nums}
+article p{color:#dfefea;margin:0 0 16px}article .actions{margin-top:auto;padding-top:12px}#next{background:var(--gold);border-color:var(--gold)}#count{color:#c7ddda;font-size:.86rem;margin-left:auto}#ray svg{display:block;width:100%;max-width:350px}
+aside,.card{background:#fff;border:1px solid var(--line)}aside p{font-size:.94rem}aside h3{margin:12px 0 8px}code,pre{font: .88rem/1.5 ui-monospace,monospace;overflow-wrap:anywhere;white-space:pre-wrap}pre{background:var(--tint);padding:13px;border-radius:10px;margin:12px 0}
+.cards{grid-template-columns:repeat(3,1fr)}.metric{display:block;color:var(--jade);font:2.12rem Georgia;margin-bottom:7px}.card p,footer,.note{font-size:.9rem}footer{margin-top:28px;border-top:1px solid var(--line);border-bottom:none;color:var(--muted)}.bar{height:13px;background:#dde1dc;border-radius:20px;overflow:hidden;display:flex;margin:18px 0}
+.bar i{background:var(--jade)}.bar b{background:#dd9227}.warn{background:#fff1d3;color:#53390e;border-left:4px solid #cb8422;padding:14px 18px;max-width:none;margin-top:15px}
+table{border-collapse:collapse;width:100%;margin:12px 0;font-variant-numeric:tabular-nums}td,th{text-align:right;padding:10px 8px;border-bottom:1px solid var(--line)}td:first-child,th:first-child{text-align:left}th{color:var(--muted)}
+@media(max-width:730px){.spread,.cards{grid-template-columns:1fr}body{padding:0 5% 22px}header{gap:3px}article{min-height:306px}nav button{flex:1 1 45%;padding:10px 5px}td,th{font-size:.83rem;padding:8px 3px}#count{margin-left:0}section{margin-top:26px}}
+@media print{body{background:white;padding:0}.actions,nav,footer{display:none}article,article p,article .tag{background:#eff5ef;color:var(--ink)}section,.spread,.cards,table{break-inside:avoid}*{print-color-adjust:exact}}
+.links{display:flex;align-items:center;gap:12px 19px;flex-wrap:wrap;margin:18px 0;font-size:.95rem}
+.open{background:var(--jade);color:white;padding:11px 17px;border-radius:9px;text-decoration:none}
+summary{cursor:pointer;color:var(--jade);font-weight:650}details{margin:19px 0}
+@media(max-width:440px){th{letter-spacing:0}nav button{font-size:.84rem}.links{gap:10px 15px}.cards{gap:10px}}
+</style>
+<header><b>Teacher Kit &nbsp; / &nbsp; Engine evaluation</b><span>Florida B.E.S.T. &nbsp;·&nbsp; MA.7.AR.2</span></header>
+<main>
+<h1>Can Rust show why a solution works?</h1>
+<p>The checker starts from the assigned problem, checks every operation and returns the full solution. Try a two-step equation or a one-step inequality with one real unknown.</p>
+<div class="links"><a class="open" href="solve.html">Solve a problem</a><a href="practice.html">Student practice</a><a href="teacher.html#key">Teacher key</a><a href="worksheet.html">Print worksheet</a><a href="lesson.toml" download>Lesson source</a></div>
+<section aria-label="Worked examples">
+<nav id="examples" aria-label="Choose a worked example"></nav>
+<div class="spread">
+<article>
+<div aria-live="polite"><p id="before" hidden></p><div class="tag" id="rule"></div><div class="math" id="line"></div><p id="why"></p><div id="ray"></div></div>
+<div class="actions"><button id="back">Back</button><button id="next">Show next step</button><span id="count"></span></div>
+</article>
+<aside><small id="benchmark"></small><h3>What the LLM gives Rust</h3>
+<pre id="dsl"></pre><p id="goal"></p>
+<h3>What Rust checked</h3><p>Each saved example includes the original statement, the operation and operand at each step, the exact answer and any ray. A second calculation in Python checked the steps independently.</p>
+</aside></div>
+</section>
+<section>
+<h2>What passed for MA.7.AR.2</h2>
+<div class="cards">
+<div class="card"><strong class="metric" id="grid"></strong><h3>Checked lessons</h3><p id="mix"></p></div>
+<div class="card"><strong class="metric" id="source"></strong><h3>Number-line answers</h3><p id="graphs"></p></div>
+<div class="card"><strong class="metric" id="laws"></strong><h3>Lean theorems checked</h3><p id="scope"></p></div>
+</div>
+<p id="student"></p>
+<p id="paired-cases"></p>
+<h3>What the proof establishes</h3>
+<p>For any accepted rational certificate, a value solves the original relation exactly when it belongs to the returned solution. This also holds for non-rational real values. A negative multiplier or divisor reverses order. An included endpoint has a closed dot.</p>
+<p id="replayed"></p>
+<p class="warn">Lean proves the checker’s mathematics. The Rust implementation, text parsing, worksheet drawings and translations from unrestricted stories still need testing or review. A teacher should review added explanations and reasoning on paper.</p>
+<p><a href="Linear.lean" download>Lean source</a> &nbsp; · &nbsp; <a href="proof.json">Proof record</a> &nbsp; · &nbsp; <a href="lessons.json">Lesson checks</a> &nbsp; · &nbsp; <a href="traces.txt" download>Proof inputs</a></p>
+<details><summary>Additional checks and known limits</summary>
+<p id="algebra"></p><p id="families"></p><p id="copied"></p><p id="curated"></p>
+</details>
+</section>
+<section>
+<h2>Can a model pick the right standard?</h2>
+<p>The scores below count matches to provisional labels. The three choices are one-step inequality, two-step equation and other. The eight-choice test names nearby skills separately before grouping them as other.</p>
+<table><thead><tr><th>Selection method</th><th id="pilot"></th><th id="fresh"></th></tr></thead><tbody id="routing"></tbody></table>
+<p class="note">Nano is one local model from the Jev Decision Index. The structural rules share assumptions with the provisional labels and answered only one of the four target inequalities in this pilot. Have teachers review the deferrals and an independent test set before automating selection.</p>
+</section>
+<section>
+<h2>How far does the evidence reach?</h2>
+<p id="catalog"></p><div class="bar" aria-hidden="true"><i id="paired"></i><b id="review"></b></div><p id="matrix" class="note"></p>
+<p><a href="matrix/index.html">Inspect the matrix</a> &nbsp; · &nbsp; <a href="standards-map.html">Browse the standards map</a> &nbsp; · &nbsp; <a href="replay.json">Read the checked steps</a> &nbsp; · &nbsp; <a href="family-prompts.jsonl" download>Get the family prompts</a></p>
+<p class="note">In the map, open a standard for its benchmarks and common mistakes. Use “Copy request” to start a lesson pack. The descriptions are summaries and the lesson ideas are AI suggestions.</p>
+</section>
+</main>
+<footer><span>Development audit &nbsp;·&nbsp; 15 December 2026</span><span id="build"></span></footer>
+<script>
+const data=/*AUDIT*/;
+const el=id=>document.getElementById(id);
+const set=(id,v)=>{el(id).textContent=v};
+const fmt=n=>n.toLocaleString("en-US");
+const prompts=[
+  ["Two-step equation","What could you remove from both sides to leave just three groups of x?","Isolate x and check the result by substituting it into the original equation."],
+  ["Grouped fractions","Which operation is on the outside of the parentheses? Start there.","Preserve the grouping so the learner sees why division comes before addition."],
+  ["Negative factor","What will happen to the order of the two sides when you divide by a negative number?","Give the whole set of solutions. Show whether the endpoint belongs to that set."],
+  ["Unknown on the right","Can you put the expression containing x on the left while keeping the comparison true?","Distinguish exchanging the two sides from subtracting both expressions from a constant."],
+];
+let selected=0, position=0;
+const show=s=>s.replaceAll(">=","≥").replaceAll("<=","≤").replaceAll("-","−").replaceAll("*","·");
+function drawRay([at,dir,kind]){
+  const left=dir==="left",end=left?14:306,near=left?26:294;
+  const ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg");
+  svg.setAttribute("viewBox","0 0 320 64");svg.setAttribute("role","img");svg.setAttribute("aria-label",kind+" endpoint at "+at+", shade "+dir);
+  function add(tag,params){const n=document.createElementNS(ns,tag);Object.entries(params).forEach(([k,v])=>n.setAttribute(k,v));svg.append(n);return n}
+  add("path",{d:"M10 21H310",stroke:"#91b4af","stroke-width":1.5});
+  add("path",{d:"M160 21H"+end+"M"+near+" 12L"+end+" 21L"+near+" 30",stroke:"#ffdb88","stroke-width":4,fill:"none"});
+  add("circle",{cx:160,cy:21,r:7,stroke:"#ffdb88","stroke-width":3,fill:kind==="closed"?"#ffdb88":"#103937"});
+  add("text",{x:160,y:53,fill:"white","text-anchor":"middle"}).textContent=show(at);
+  el("ray").append(svg);
+}
+function render(){
+  const demo=data.demos[selected], step=demo.steps[position-1], last=position===demo.steps.length;
+  const line=step?step.after:demo.input;
+  el("before").hidden=!position;
+  set("before",position?"From   "+show((position>1?demo.steps[position-2].after:demo.input).join(" ")):"");
+  set("line",show(line.join(" ")));set("count",position+" of "+demo.steps.length+" steps");
+  set("benchmark",demo.shade?"MA.7.AR.2.1 · Inequality":"MA.7.AR.2.2 · Equation");
+  set("dsl",demo.dsl);set("goal",prompts[selected][2]);el("ray").replaceChildren();
+  let action="Starting problem",reason=prompts[selected][1];
+  if(step){
+    const n=show(step.operand||"");
+    [action,reason]={
+      swap:["Exchange sides",demo.shade?"Read the same comparison from the other side. The direction of the symbol reverses.":"Equality works in both directions. The grouped expression is now on the left."],
+      divide:["Divide both sides by "+n,demo.shade?"A negative divisor reverses the order. Equality is allowed, so the endpoint is included.":last?"There is one group of x left. Check by substitution. 3(1) + 2 = 5.":"Division removes the outer factor and leaves the expression in parentheses."],
+      add:["Add "+n+" to both sides","This undoes the subtraction. Check by substitution. (−3/4)(−4 − 2/3) = 7/2."],
+      subtract:["Subtract "+n+" from both sides","Taking away the same amount keeps the two sides equal. Now three groups of x have a total of three."],
+      subtract_from:["Subtract both expressions from "+n,"A larger amount taken from 15 leaves less. The order reverses, and the strict comparison excludes the endpoint."],
+    }[step.rule];
+  }
+  set("rule",action);set("why",reason);
+  if(last&&demo.shade)drawRay(demo.shade);
+  el("next").textContent=last?"Start again":"Show next step";el("back").disabled=!position;
+  Array.from(el("examples").children).forEach((b,i)=>b.setAttribute("aria-pressed",i===selected?"true":"false"));
+}
+prompts.forEach(([name],i)=>{const b=document.createElement("button");b.textContent=name;b.onclick=()=>{selected=i;position=0;render()};el("examples").append(b)});
+el("back").onclick=()=>{if(position)position--;render()};
+el("next").onclick=()=>{position=(position+1)%(data.demos[selected].steps.length+1);render()};
+render();
+const prod=data.production, groups=prod.lessons;
+set("grid",fmt(prod.total));
+set("mix",fmt(groups.grid+groups.zero)+" generated math problems, "+fmt(groups.tickets+groups.temperature)+" real-world scenarios and "+fmt(groups.external+groups.order)+" public calculations. Some inputs simplify to the same problem.");
+set("source",fmt(prod.tests.endpoint));
+set("graphs","The grader checked the endpoint, open or closed dot and direction. A separate key test rejected "+fmt(data.graphs)+" altered diagrams.");
+set("laws",prod.theorems);
+set("scope","Lean replayed every lesson transcript and "+fmt(prod.constants)+" constant comparisons. It rejected all "+prod.mutants+" intentionally broken examples.");
+set("student","The grader required a model in "+fmt(prod.tests.noModel)+" cases and a quantity interpretation in "+fmt(prod.tests.unit)+". Copying the original statement into the solution box failed in all "+fmt(prod.tests.copied)+" trials.");
+set("paired-cases","There is a paired JavaScript and Rust example for each of the "+prod.paired+" applicable task categories. The tests exercise both benchmarks with the variable on either side, exact fractions, signed coefficients and all four inequality signs.");
+set("replayed","The nonzero-coefficient proof constructs a solution after normalization. When the variable cancels, a separate proof checks whether every real number or no real number works. Rust also refused "+prod.invalid+" divisions by zero.");
+set("algebra",fmt(data.grid.total)+" inputs passed two algebra paths. Python proposed a second route for Rust to check for each input. Z3 checked "+data.laws+" identities and produced counterexamples for "+data.counterexamples+" incorrect laws.");
+set("families","All "+data.families+" reference programs worked across the grid when the numbers changed. A deliberately faulty program dropped parentheses. It still got "+data.grouping.match+" answers right, but failed on "+data.grouping.wrong+" others.");
+const q=data.packs.inequality;
+set("copied","The legacy equivalence mode still accepts an unchanged inequality in "+fmt(q.original_credited)+" of "+fmt(q.total)+" cases. Use the generated lesson or explicitly require an isolated response when students must solve.");
+set("curated","The broader calculation test includes "+fmt(data.source)+" public equations with source answers and "+data.curated+" curated calculations. Only "+groups.external+" target calculations enter the lesson set. Another "+groups.order+" one-step inequalities were extracted from public material, including exercises and answer options. They are separate from the classification pilot.");
+set("pilot","Pilot · "+data.routing[0].total);set("fresh","Second · "+data.routing[1].total);
+for(const [k,label] of [["other","Always choose other"],["three","Nano · 3 choices"],["eight","Nano · 8 choices"],["correct","Structural rules"]]){
+  const row=el("routing").insertRow();row.insertCell().textContent=label;
+  for(const d of data.routing)row.insertCell().textContent=d[k]+(k==="correct"?" ("+d.review+" deferred)":"");
+}
+const m=data.matrix,total=m.both+m.review+m.untested;
+set("catalog","The K–12 matrix is a broader test. Each of the "+data.benchmarks+" benchmarks across "+data.standards+" standards has at least one paired JavaScript and Rust example. Each cell below represents one benchmark and one kind of task.");
+el("paired").style.width=(100*m.both/total)+"%";el("review").style.width=(100*m.review/total)+"%";
+set("matrix",fmt(m.both)+" paired passes · "+m.review+" review only · "+fmt(m.untested)+" untested. The "+fmt(m.na)+" inapplicable cells are excluded. This is a count of tested examples. Complete support requires additional evidence.");
+set("build","WASM · "+data.grid.wasm_sha256.slice(0,12));
+</script>
+</html>

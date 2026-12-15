@@ -504,3 +504,26 @@ pow(-2, n - 1 + 0 / n)"#,
         "1",
     );
 }
+
+#[test]
+fn e_pi_or_a_root_to_a_power_with_a_letter_in_it_is_that_power() {
+    // E ^ x went to the polynomial path, which takes whole powers only, and was refused with "Use a small integer
+    // exponent", where a JavaScript check writes E.pow(x) or pow(E, x). It is exp(x), by either writing.
+    check_eq(r#"E ^ P("x")"#, r#"exp(P("x"))"#);
+    check_eq(r#"pow(E, P("x"))"#, r#"exp(P("x"))"#);
+    check_eq(r#"E ^ (2 * P("x"))"#, r#"exp(2 * P("x"))"#);
+    check_eq(r#"(E ^ P("x")).derivative()"#, r#"exp(P("x"))"#);
+    check_answers(r#"E ^ P("x")"#, &["e^x", "e^{x}"], &["e", "x^e", "e^{2x}"]);
+    check_answers(r#"(P("x") * E ^ P("x")).derivative()"#, &["e^x + xe^x", "(x + 1)e^x"], &["xe^x", "e^x"]);
+    check_answers(r#"(E ^ P("x")).integral(0, 1)"#, &["e - 1"], &["e", "1"]);
+    check_answers(r#"(E ^ P("x")).at(0)"#, &["1"], &["e"]);
+    // π and a root as the base stay as they are written, and take a value where the letter is given one.
+    check_answers(r#"(PI ^ P("x")).at(2)"#, &[r"\pi^2"], &[r"2\pi"]);
+    check_answers(r#"(sqrt(2) ^ P("n")).at(4)"#, &["4"], &["8"]);
+    check_ne(r#"PI ^ P("x")"#, r#"E ^ P("x")"#);
+    // A whole power is still a number, also where it was read from the problem's words.
+    check_answers("E ^ 2", &["e^2"], &["2e"]);
+    check_answers(r#"E ^ P("2")"#, &["e^2"], &["2e"]);
+    check_answers("sqrt(2) ^ 3", &[r"2\sqrt{2}"], &["8"]);
+    check_answers("(1 + sqrt(2)) ^ 2", &[r"3 + 2\sqrt{2}"], &["3"]);
+}

@@ -176,7 +176,11 @@ def load_cases(folder, codes):
                     raise ValueError(f"{ref} needs a known benchmark, form, family and prompt")
                 if case["show"] and case["show"] not in SHOW_AS:
                     raise ValueError(f"{ref} unknown display format")
-                if case["rule"] and case["rule"] not in (*RESPONSE_KINDS, "simplified", *(f"scientific:{n}" for n in range(1, 21))):
+                if case["rule"] and not (
+                    (case["rule"] in RESPONSE_KINDS and case["rule"] != "isolated")
+                    or case["rule"] in ("simplified", *(f"scientific:{n}" for n in range(1, 21)))
+                    or re.fullmatch(r"isolated:[a-zA-Z]", case["rule"])
+                ):
                     raise ValueError(f"{ref} unknown response rule")
                 case["given"] = row.get("given", "").strip()
                 if case["given"]:
@@ -266,6 +270,7 @@ def fingerprints():
         "wasm": ROOT / "web/wasm/kit_check.wasm",
         "core": ROOT / "web/core.js",
         "bridge": ROOT / "src/kit_check.mjs",
+        "loader": ROOT / "src/kit_wasm.mjs",
         "runner": ROOT / "tools/verify_cases.mjs",
         "matrix": Path(__file__),
         "template": Path(__file__).with_suffix(".html"),

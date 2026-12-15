@@ -32,7 +32,7 @@ let wasmKitPromise = null;
 async function checkWithWasm(text) {
   wasmKitPromise = wasmKitPromise || loadKitWasm();
   const wasm = await wasmKitPromise;
-  const results = reportToKitResults(wasm.checkPackJson(text));
+  const results = reportToKitResults(wasm.checkPackJson(text), JSON.parse(text));
   return JSON.parse(kit.drawn(text, JSON.stringify(results)));
 }
 
@@ -118,9 +118,16 @@ if (process.argv[2] === "--page" || process.argv[2] === "--plan-page") {
   process.stdout.write(JSON.stringify(out), () => process.exit(0));
   await new Promise(() => {});
 }
+// With no file there is nothing to check, and saying nothing would read as nothing being wrong.
+const USAGE = `usage: node check_answers.mjs PACK.toml [PACK.toml ...] [--lesson LESSON.js | --story STORY.js]
+       node check_answers.mjs --items ITEMS.toml      (items written in a chat, each with its check)
+       node check_answers.mjs --plan PLAN.toml        (a lesson plan's quick check and the math in its words)`;
+const named = process.argv.slice(plans || items ? 3 : 2);
+if (named.includes("--help") || named.includes("-h")) { console.log(USAGE); process.exit(0); }
+if (!named.length) { console.log(`No file to check.\n${USAGE}`); process.exit(2); }
 const reader = plans ? ["lesson_plan.py", "--json"] : items ? ["pack_file.py", "--items"] : ["pack_file.py", "--json"];
 let failed = 0;
-for (const path of process.argv.slice(plans || items ? 3 : 2)) {
+for (const path of named) {
   let pack;
   try {
     pack = execFileSync("python3", [join(here, reader[0]), reader[1], path], { encoding: "utf8", maxBuffer: 32 * 1024 * 1024 });

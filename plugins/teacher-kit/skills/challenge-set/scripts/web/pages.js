@@ -662,15 +662,40 @@
   // problem is answered in the space to work in, and one answered on its picture needs neither.
   function answerPlace(pack, problem, languages) {
     if (problem.open || problem.proof || marksPicture(problem)) { return ""; }
-    if (Core.choicesOf(Core.inLanguage(problem, languages[0])).length) { return options(problem, languages) + typedBox(pack, problem); }
+    if (Core.choicesOf(Core.inLanguage(problem, languages[0])).length) { return options(problem, languages) + typedBox(pack, problem, languages); }
     var unit = problem.unit ? both(languages, function (l) { return unitOf(problem, l); }) : "";
     return '<div class="answer-line">' + both(languages, function (l) { return wordsFor(pack, l).answer; }) +
-      '<span class="blank"></span>' + (unit ? '<span class="unit">' + unit + "</span>" : "") + "</div>" + typedBox(pack, problem);
+      '<span class="blank"></span>' + (unit ? '<span class="unit">' + unit + "</span>" : "") + "</div>" + typedBox(pack, problem, languages);
   }
   // On a page for students to answer on screen (on_screen), a box for each answer a program can tell is right, a
   // button, and room for what it says and for a hint. The page's own controls name them. None of it prints.
-  function typedBox(pack, item) {
+  function linearBox(pack, item, languages) {
+    var task = item.math, fields = [];
+    function field(name, label, choices) {
+      var control = choices ?
+        '<select class="typed-' + name + '"><option value="">—</option>' + choices.map(function (value) {
+          return '<option value="' + value + '" data-ui="' + (value === "right" ? "rightRay" : value) + '"></option>';
+        }).join("") + "</select>" :
+        '<input type="text" class="typed-' + name + '" autocomplete="off" spellcheck="false" maxlength="512">';
+      fields.push('<label><span data-ui="' + label + '"></span>' + control + "</label>");
+    }
+    if (task.prompt && task.prompt !== "symbols") { field("model", "writeModel"); }
+    field("answer", "writeAnswer");
+    if (task.prompt === "tickets") { field("meaning", "writeMeaning", ["totalCost","price","tickets"]); }
+    if (task.prompt === "temperature") { field("meaning", "writeMeaning", ["rate","hours","temperature"]); }
+    if (task.graph) {
+      field("at", "writeEndpoint");
+      field("direction", "writeDirection", ["left","right"]);
+      field("dot", "writeDot", ["open","closed"]);
+    }
+    return '<div class="on-screen linear-response" data-item="' + esc(item.id) + '">' +
+      '<div class="linear-fields">' + fields.join("") + "</div>" +
+      '<button type="button" class="check-typed"></button><span class="said" aria-live="polite"></span><div class="hints-shown"></div>' +
+      '<details hidden><summary data-ui="showMethod"></summary>' + solutionSteps(pack, item, languages, {}) + "</details></div>";
+  }
+  function typedBox(pack, item, languages) {
     if (!pack.on_screen || item.open || item.proof || item.varies || item.answer === undefined) { return ""; }
+    if (item.math && item.math.operation === "isolate") { return linearBox(pack, item, languages); }
     return '<div class="on-screen" data-item="' + esc(item.id) + '"><input type="text" autocomplete="off" spellcheck="false">' +
       '<button type="button" class="check-typed"></button><span class="said" aria-live="polite"></span><div class="hints-shown"></div></div>';
   }
@@ -758,6 +783,12 @@
   }
   function sheetClasses(pack) {
     var cfg = layoutOf(pack), cls = [];
+    if (pack.on_screen && pack.problem.every(function (p) { return p.math && p.math.operation === "isolate"; })) {
+      cls.push("linear-screen");
+      if (!(pack.langs || []).some(function (l) { return ((pack.words || {})[l] || {}).directions; })) {
+        cls.push("paper-directions");
+      }
+    }
     if (cfg.orientation === "landscape") { cls.push("landscape"); }
     if (cfg.one_per_page) { cls.push("one-per-page"); }
     if (cfg.work_space !== "grid") { cls.push("work-" + cfg.work_space); }
@@ -1645,6 +1676,15 @@
       "}",
       ".kit-sheet .on-screen { display: flex; flex-wrap: wrap; align-items: center; gap: .08in; margin-top: .08in; }",
       ".kit-sheet .on-screen input { font: 600 12pt/1.2 var(--body); width: 1.7in; padding: .05in .09in; border: 1.5px solid var(--ink); border-radius: 6px; }",
+      ".kit-sheet .linear-fields { display: flex; flex: 1 1 100%; align-items: flex-end; flex-wrap: wrap; gap: .1in; }",
+      ".kit-sheet .linear-fields label { display: grid; flex: 1 0 1.2in; min-width: 0; gap: .04in; font: 600 10pt/1.35 var(--body); }",
+      ".kit-sheet .linear-fields input, .kit-sheet .linear-fields select { font: 500 12pt/1.2 var(--body); color: var(--ink); background: white; width: 100%; min-width: 0; box-sizing: border-box; height: .4in; border: 1px solid var(--ink); border-radius: 6px; padding: 0 .07in; }",
+      ".kit-sheet .linear-fields label:has(.typed-meaning) { flex-basis: 2in; }",
+      ".kit-sheet .linear-response details { flex: 1 1 100%; font-size: 11pt; }",
+      ".kit-sheet .linear-response summary { color: var(--accent); cursor: pointer; font-weight: 600; }",
+      "@media screen { .kit-sheet .body:has(.linear-response) :is(.work, .answer-line) { display: none; } }",
+      "@media screen { .kit-sheet.linear-screen :is(.masthead,.strip,.who), .kit-sheet.linear-screen.paper-directions .directions { display: none; } }",
+      "@media print { .kit-sheet .student-ray { display: none; } }",
       ".kit-sheet .on-screen button { font: 600 10pt/1 var(--body); padding: .07in .14in; border: 0; border-radius: 6px; background: var(--accent); color: #FFFFFF; cursor: pointer; }",
       ".kit-sheet .on-screen .said { font: 600 10pt/1.2 var(--body); }",
       ".kit-sheet .on-screen[data-right=yes] .said { color: #1D6B43; }",
