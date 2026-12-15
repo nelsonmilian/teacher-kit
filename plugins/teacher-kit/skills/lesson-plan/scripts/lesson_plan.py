@@ -379,7 +379,7 @@ def load(path):
 
 
 def quick_check(plan):
-    """The quick check, shaped like a pack's problem, so the same code checks it in Node and in the page; and every
+    """The quick check, shaped like a pack's problem, so the code that checks a pack checks it as the page is built; and every
     other line of the plan, whose math the same code reads."""
     quick = plan["check"]
     problem = {"id": "check", "level": "practice", "answer": quick["answer"], "check": quick["check"]}
