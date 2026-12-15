@@ -81,8 +81,8 @@ is shared under the same ODbL 1.0 terms. A match is a judgement, not an official
 
 The lesson-plan skill's interview (rounds of questions, each with a recommended answer, asked once the decisions
 they depend on are settled, and nothing written until the teacher confirms) is adapted from the `grilling` skill
-in https://github.com/mattpocock/skills. The `socratic` method in `teaching-methods.md` (a diagnostic first, a skill
-map with levels 0 to 5, one question at a time, levels earned by two checks) is adapted from the `socratic-tutor`
+in https://github.com/mattpocock/skills. The lesson plan's `socratic` method (a diagnostic first, a skill map of
+subskills with levels 0 to 5, one question at a time) is adapted from the `socratic-tutor`
 skill in https://github.com/janestreet/agent_skills. Both were rewritten for a teacher planning a lesson; neither
 project endorses this kit. Both are under the MIT licence:
 

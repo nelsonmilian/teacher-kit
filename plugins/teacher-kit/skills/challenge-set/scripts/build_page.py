@@ -140,7 +140,7 @@ def check_lesson_source(source, lang_count=1):
 
 
 def check_story_source(source):
-    """Static checks for story.js enforcing rules previously held only in story-guide.md."""
+    """Static checks for story.js: the rules a story must follow before it is built."""
     if not _STORY.search(source):
         raise PackError("A story file must define one function: export default function story(S) { ... }")
     code = _strip_js_comments(source)

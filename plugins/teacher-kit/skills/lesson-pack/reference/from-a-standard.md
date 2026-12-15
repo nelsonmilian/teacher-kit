@@ -26,7 +26,7 @@ Work from the wording, not from a memory of it.
   the wrong standard. When the teacher only describes what they need, write their words as the text and leave the
   code out.
 
-`pack-format.md` and `plan-format.md` show the table under "Standards".
+`pack-format.md` shows the table under "Standards"; a plan takes the same table.
 
 ## 2. Read what it asks the child to do
 
@@ -53,7 +53,7 @@ These are the forms the kit makes. Say which would fit and why in a few plain li
 | A sheet for young children | One direction read aloud and a large picture, answered by circling, coloring, crossing out, joining, drawing or writing one numeral | Children who do not read yet, once they have done the thing with objects. A quick look at what a child can do alone. |
 | A worksheet | Problems with a grid to work in, a worked example and a key (`worksheet-types.md` lists the kinds) | Children who read: practice, review, a problem to try first. |
 | A lesson to present | An animated lesson or a story lesson, shown by the teacher | Introducing an idea to a group. |
-| A lesson plan | The steps, the minutes, the questions and a quick check (`teaching-methods.md` lists the methods) | Planning the whole lesson, with or without any printed page. |
+| A lesson plan | The steps, the minutes, the questions and a quick check (`lesson_plan.py --schema` lists the methods) | Planning the whole lesson, with or without any printed page. |
 
 A pack can hold a card, pages to print and a sheet together. For pre-K and kindergarten, offer the card and the
 pages to print first and the sheet as a second thing: say why (below), and build what the teacher chooses.
