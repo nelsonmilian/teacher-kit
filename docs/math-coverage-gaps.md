@@ -615,6 +615,8 @@ A page carries the interpreter (212 KB, under its licence) and downloads nothing
 
 Three limits. A page that runs code itself does not count turns or depth: it gives each problem 5 seconds, so a check the command line refuses for its count may still run there. Math is still not drawn without a network (G208): the page carries the interpreter and not the typesetter. And the kit's tests open pages in Chrome only; nothing here was run in Safari, where `Math` is the kit's own arithmetic by construction and not by test.
 
+**Since 2026-12-14, a page runs no check.** The build runs every check, both ways as above, and draws each tab in each language the page shows; the page carries what was drawn. So the parts of this section that happened in the page are gone with it: the interpreter it carried, the 5 seconds and 2 minutes, the worker and the page with none, and the page that said its answers could not be checked. The command line, the strictest of the three places, is now the one that makes the page, and the first of the three limits goes: no check runs where its turns are not counted. A page with a lesson, a story or answers typed on screen carries the engine's arithmetic (`core.js`, 1.2 MB) for what those work out as they run, and no interpreter. Any other page is about 0.1 to 0.3 MB with its pictures, where every page was over 2 MB. Building a page now needs Node.
+
 | | Gap | Verdict | How often | Grades |
 |---|---|---|---|---|
 | G200 | Local names that shadow a check helper break the page when eval is allowed | Fixed | common | 3-12 |

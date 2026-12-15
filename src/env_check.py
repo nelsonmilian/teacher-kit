@@ -2,8 +2,8 @@
 
     python3 env_check.py
 
-The kit installs nothing. Pages are built with Python's standard library, and everything else
-(the animation, the math, the answer checks) runs in the browser that opens the page.
+The kit installs nothing. Pages are built with Python's standard library and Node: Node runs every answer check and
+draws the page before it is built. The animation and the typesetting of the math run in the browser that opens it.
 """
 from __future__ import annotations
 
@@ -53,8 +53,8 @@ def describe(facts):
     return "\n".join([
         "Teacher Kit: environment check. The kit installs nothing.",
         f"  System            {facts['system']}, Python {facts['python']}",
-        f"  Build pages       {'ready' if facts['python_ok'] else 'NOT ready: needs Python 3.11 or newer'}",
-        f"  Check answers     {'here too, with Node ' + facts['node'] if facts['node'] else 'in the page when it opens (Node is not here, which is fine)'}",
+        f"  Build pages       {'ready' if facts['python_ok'] and facts['node'] else 'NOT ready: ' + ' and '.join(need for need, ok in (('Python 3.11 or newer', facts['python_ok']), ('Node, which checks every answer and draws the page', facts['node'])) if not ok)}",
+        f"  Check answers     {'with Node ' + facts['node'] if facts['node'] else 'NOT here: Node is not installed'}",
         f"  Reach jsdelivr    {yes(facts['jsdelivr']['ok'])} ({facts['jsdelivr']['note']}). The page loads its animation engine from there when it opens.",
     ])
 
@@ -65,7 +65,7 @@ def main():
     print("\nRESULT-START")
     print(json.dumps(facts, indent=1))
     print("RESULT-END")
-    return 0 if facts["python_ok"] else 1
+    return 0 if facts["python_ok"] and facts["node"] else 1
 
 
 if __name__ == "__main__":

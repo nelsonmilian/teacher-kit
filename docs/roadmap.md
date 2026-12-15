@@ -276,7 +276,7 @@ This is the batch the library was kept for: a letter under a root, in a power or
 
 Its calculus was right every time. Its form was not the key's. √(12x^3) came back as 2√3|x|√x, which holds for any x and is not what a key prints. Solving A = πr^2 for r gave both roots. Solving an equation with the letter in a power added the complex solutions. `isEqual` gave no answer on sin x cot x and cos x. And it reads a typed `2e - 3` as 0.002, so the tests hand it e by name.
 
-The batch was built in the kit's own engine all the same. This was a call made during the build, for two reasons. A check is run again in the page, by the kit's interpreter, where no library is loaded and that side is not built. And one engine is what a check is written against: the rules for how an answer is stated are the kit's own, and they have to read the same value the check worked out. What it cost is size. The engine went from 7,033 lines to 9,508, and from 125 KB compressed to 165 KB, and every page with checks carries it.
+The batch was built in the kit's own engine all the same. This was a call made during the build, for two reasons. A check is run again in the page, by the kit's interpreter, where no library is loaded and that side is not built. And one engine is what a check is written against: the rules for how an answer is stated are the kit's own, and they have to read the same value the check worked out. What it cost is size. The engine went from 7,033 lines to 9,508, and from 125 KB compressed to 165 KB, and every page with checks carries it. (Since 2026-12-14 a page carries it only for a lesson, a story or answers typed on screen: its checks run when it is built.)
 
 How it is built:
 
@@ -369,7 +369,7 @@ What could come next in algebra, if it is wanted: a call that finds every zero o
 
 The owner has not set an order. The one proposed to them on 2026-12-07, and followed so far: part 12 first (done), then how an answer prints (7, done), one answer in one form (6, done), the guards (10, done), the ties between the words, the picture and the check (9, done, G170 on 2026-12-08), then the three places to run (13, done), the pictures (8a to 8f done), and last parts 4, 11 and 14 (all done, on 2026-12-08). With the pictures goes what part 9 left for them: a value a check kept, written where the key's picture takes a number (G195).
 
-**Open, and the owner's to decide,** from part 13: whether a page should carry the typesetter as it now carries the interpreter. Today a page draws math with MathJax from the network, and without a network it says so and shows the math as written (G208). Carrying it would add about 2 MB to every page.
+**Open, and the owner's to decide,** from part 13: whether a page should carry the typesetter. Today a page draws math with MathJax from the network, and without a network it says so and shows the math as written (G208). Carrying it would add about 2 MB to every page. Since 2026-12-14 a page carries no interpreter: its checks run when it is built, and it shows what they worked out.
 
 
 ## After that: problems that need their picture

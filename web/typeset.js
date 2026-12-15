@@ -3,6 +3,7 @@
 //   KitTypeset.load().then(function (render) {
 //     render("\\frac{1}{2}", { displayMode: false, color: "#1F8A7A" }).then(function (r) { r.svgElement; r.width; r.height; });
 //   });
+//   KitTypeset.typeset(container, render)   every math span in a container, as the page draws it
 //
 // The worksheet, the answer key and story lessons typeset with it. Animated lessons draw their own equations with
 // manim-web. This build (tex-svg-full) carries every TeX extension, \color included, so nothing more is fetched while
@@ -46,5 +47,24 @@
     return ready;
   }
 
-  return { load: load, URL: URL };
+  // Typeset every math span inside a container. `render` is the MathJax load() gives (LaTeX in, an SVG out).
+  function typeset(container, render, color) {
+    var spans = Array.prototype.slice.call(container.querySelectorAll(".tex:not(.done)"));
+    return Promise.all(spans.map(function (span) {
+      var source = span.getAttribute("data-tex");
+      // \displaystyle keeps fractions in a sentence full size, so a child can read them on paper.
+      return render("{\\displaystyle " + source + "}", { displayMode: false, color: color || "currentColor" }).then(function (result) {
+        var svg = result.svgElement;
+        if (!svg.getAttribute("width") && result.width) { svg.setAttribute("width", result.width + "ex"); }
+        if (!svg.getAttribute("height") && result.height) { svg.setAttribute("height", result.height + "ex"); }
+        svg.setAttribute("role", "img");
+        svg.setAttribute("aria-label", span.textContent);
+        span.textContent = "";
+        span.appendChild(svg);
+        span.classList.add("done");
+      }).catch(function () { span.classList.add("plain"); });
+    }));
+  }
+
+  return { load: load, typeset: typeset, URL: URL };
 });

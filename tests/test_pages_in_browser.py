@@ -14,7 +14,6 @@ import socketserver
 import sys
 import subprocess
 import threading
-import time
 from pathlib import Path
 
 import pytest
@@ -34,8 +33,8 @@ CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.clou
        "https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; "
        "img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:")
 
-# A viewer with no network: the page may load nothing but itself, and may not run code from text. Its answers are
-# still checked, by the interpreter it carries. Its math cannot be drawn, and the page has to say so.
+# A viewer with no network: the page may load nothing but itself, and may not run code from text. Its answers were
+# checked when it was built, so its key still shows. Its math cannot be drawn, and the page has to say so.
 SHUT = ("default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; "
         "img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:")
 # A viewer with no workers, put before the page's own scripts.
@@ -45,28 +44,6 @@ STUCK = ("var inOrder = given.times.slice().sort(function (a, b) { return a - b;
          "var inOrder = given.times.slice().sort(function (a, b) { return a - b; });\nwhile (inOrder.length) { inOrder.push(inOrder[0]); inOrder.shift(); }")
 
 pytestmark = [pytest.mark.browser]
-
-# Chrome's virtual time (see open_page) stands still only while the page itself waits on the network. A page runs its
-# answer checks in a worker and gives them 5 seconds. With nothing else for the page to wait on, virtual time runs those
-# 5 seconds off in a few real milliseconds: whether the worker had loaded the interpreter and run the checks by then
-# was a race, which a busy machine or a pack with more to work out lost. So the server adds this script to every page
-# it serves. Until the checks have reported, the page waits on one short request after another, each HOLD_SLICE real
-# seconds long, with a moment of virtual time between two of them: what a worker posted while virtual time stood still
-# is handed to the page only once it moves. The checks' 5 seconds then last some 135 such waits, about 15 real
-# seconds, and a check that never ends is still stopped.
-HOLD_SLICE = 0.1
-HOLD = """<script>
-(function () {
-  var root = document.documentElement, waits = 0;
-  function hold() {
-    if (root.hasAttribute("data-kit-checks") || ++waits > 400) { return; }
-    fetch("/hold", { cache: "no-store" }).then(again, again);
-  }
-  function again() { setTimeout(hold, 25); }
-  if (document.getElementById("kit-core")) { hold(); }
-})();
-</script>"""
-
 
 def printed(html):
     """The words a piece of the page prints: its markup taken away. (Math that ends "= {}" keeps an empty group in
@@ -165,128 +142,100 @@ def server(tmp_path_factory):
     for name in ("labels", "loops"):
         (guide / f"{name}.toml").write_text((ROOT / "tests" / "fixtures" / f"{name}_pack.toml").read_text(encoding="utf-8"), encoding="utf-8")
         (folder / f"{name}.html").write_text(build_page.build(guide / f"{name}.toml"), encoding="utf-8")
-    # The loops again, with a check that names things of its own after helpers. It is served twice: under an
-    # artifact's rules, and from /own/ with no rules, where the page runs the checks itself as a file opened from disk does.
+    # The loops again, with a check that names things of its own after helpers.
     loops = (ROOT / "tests" / "fixtures" / "loops_pack.toml").read_text(encoding="utf-8")
     assert SHADOWED[0] in loops
     (guide / "shadowed.toml").write_text(loops.replace(*SHADOWED), encoding="utf-8")
-    (folder / "own").mkdir()
-    for where in (folder, folder / "own"):
-        (where / "shadowed.html").write_text(build_page.build(guide / "shadowed.toml"), encoding="utf-8")
-    # Answers that are more than a number (a point, a set, an interval, a time, a matrix) and standard methods, served
-    # the same two ways.
+    (folder / "shadowed.html").write_text(build_page.build(guide / "shadowed.toml"), encoding="utf-8")
+    # Answers that are more than a number (a point, a set, an interval, a time, a matrix) and standard methods.
     (guide / "answers.toml").write_text((ROOT / "tests" / "fixtures" / "answers_pack.toml").read_text(encoding="utf-8"), encoding="utf-8")
-    for where in (folder, folder / "own"):
-        (where / "answers.html").write_text(build_page.build(guide / "answers.toml"), encoding="utf-8")
-    # One polynomial over another, in lowest terms, served the same two ways.
+    (folder / "answers.html").write_text(build_page.build(guide / "answers.toml"), encoding="utf-8")
+    # One polynomial over another, in lowest terms.
     (guide / "rational.toml").write_text((ROOT / "tests" / "fixtures" / "rational_pack.toml").read_text(encoding="utf-8"), encoding="utf-8")
-    for where in (folder, folder / "own"):
-        (where / "rational.html").write_text(build_page.build(guide / "rational.toml"), encoding="utf-8")
-    # Exact answers with several roots, roots of any kind and π anywhere, served the same two ways.
+    (folder / "rational.html").write_text(build_page.build(guide / "rational.toml"), encoding="utf-8")
+    # Exact answers with several roots, roots of any kind and π anywhere.
     (guide / "roots.toml").write_text((ROOT / "tests" / "fixtures" / "roots_pack.toml").read_text(encoding="utf-8"), encoding="utf-8")
-    for where in (folder, folder / "own"):
-        (where / "roots.html").write_text(build_page.build(guide / "roots.toml"), encoding="utf-8")
-    # Complex numbers, exact sines and cosines, and every solution of a trigonometric equation, served the same two ways.
+    (folder / "roots.html").write_text(build_page.build(guide / "roots.toml"), encoding="utf-8")
+    # Complex numbers, exact sines and cosines, and every solution of a trigonometric equation.
     (guide / "complex.toml").write_text((ROOT / "tests" / "fixtures" / "complex_trig_pack.toml").read_text(encoding="utf-8"), encoding="utf-8")
-    for where in (folder, folder / "own"):
-        (where / "complex.html").write_text(build_page.build(guide / "complex.toml"), encoding="utf-8")
-    # Polynomials divided, their repeated zeros, turning points, limits and forms, served the same two ways.
+    (folder / "complex.html").write_text(build_page.build(guide / "complex.toml"), encoding="utf-8")
+    # Polynomials divided, their repeated zeros, turning points, limits and forms.
     (guide / "polynomial.toml").write_text((ROOT / "tests" / "fixtures" / "polynomial_pack.toml").read_text(encoding="utf-8"), encoding="utf-8")
-    for where in (folder, folder / "own"):
-        (where / "polynomial.html").write_text(build_page.build(guide / "polynomial.toml"), encoding="utf-8")
-    # Factoring in any degree and in several letters, and the roots it gives, served the same two ways.
+    (folder / "polynomial.html").write_text(build_page.build(guide / "polynomial.toml"), encoding="utf-8")
+    # Factoring in any degree and in several letters, and the roots it gives.
     (guide / "factoring.toml").write_text((ROOT / "tests" / "fixtures" / "factoring_pack.toml").read_text(encoding="utf-8"), encoding="utf-8")
-    for where in (folder, folder / "own"):
-        (where / "factoring.html").write_text(build_page.build(guide / "factoring.toml"), encoding="utf-8")
+    (folder / "factoring.html").write_text(build_page.build(guide / "factoring.toml"), encoding="utf-8")
     # π or a root beside a letter, Greek letters and letters with a number below, and givens written inside
-    # expressions, served the same two ways.
+    # expressions.
     (guide / "letters.toml").write_text((ROOT / "tests" / "fixtures" / "letters_pack.toml").read_text(encoding="utf-8"), encoding="utf-8")
-    for where in (folder, folder / "own"):
-        (where / "letters.html").write_text(build_page.build(guide / "letters.toml"), encoding="utf-8")
+    (folder / "letters.html").write_text(build_page.build(guide / "letters.toml"), encoding="utf-8")
     # Answers that are not polynomials: a sine, a log, a power with the letter in it, a root of a letter, |x|, and
-    # their derivatives, areas and limits, served the same two ways.
+    # their derivatives, areas and limits.
     (guide / "functions.toml").write_text((ROOT / "tests" / "fixtures" / "functions_pack.toml").read_text(encoding="utf-8"), encoding="utf-8")
-    for where in (folder, folder / "own"):
-        (where / "functions.html").write_text(build_page.build(guide / "functions.toml"), encoding="utf-8")
+    (folder / "functions.html").write_text(build_page.build(guide / "functions.toml"), encoding="utf-8")
     # Checks written the plain way, which were once refused or doubted: a percent as its decimal, a number in words or
-    # set in type, work inside a template, facts the kit looks up and the rest, served the same two ways. And a pack
+    # set in type, work inside a template, facts the kit looks up and the rest. And a pack
     # in another language whose problem writes its numbers as words, with its number words and without them.
     (guide / "stated.toml").write_text((ROOT / "tests" / "fixtures" / "stated_pack.toml").read_text(encoding="utf-8"), encoding="utf-8")
     from test_pack_file import MANGOES, NUMBER_WORDS
     (guide / "mangoes.toml").write_text(MANGOES + NUMBER_WORDS, encoding="utf-8")
     (guide / "unsaid.toml").write_text(MANGOES, encoding="utf-8")
-    for where in (folder, folder / "own"):
-        for name in ("stated", "mangoes", "unsaid"):
-            (where / f"{name}.html").write_text(build_page.build(guide / f"{name}.toml"), encoding="utf-8")
+    for name in ("stated", "mangoes", "unsaid"):
+        (folder / f"{name}.html").write_text(build_page.build(guide / f"{name}.toml"), encoding="utf-8")
     # Answers printed the way their pack states them, and two packs whose language writes its numbers another way:
-    # a decimal comma, and digits of its own in a language written from right to left. Served the same two ways.
+    # a decimal comma, and digits of its own in a language written from right to left.
     for name in ("forms", "numbers_es", "numbers_ar"):
         (guide / f"{name}.toml").write_text((ROOT / "tests" / "fixtures" / f"{name}_pack.toml").read_text(encoding="utf-8"), encoding="utf-8")
-        for where in (folder, folder / "own"):
-            (where / f"{name}.html").write_text(build_page.build(guide / f"{name}.toml"), encoding="utf-8")
+        (folder / f"{name}.html").write_text(build_page.build(guide / f"{name}.toml"), encoding="utf-8")
     # Problems whose words, picture and check are tied to one another: an expression given once, the key's picture
-    # set beside the answer, a number given to be left out. Served the same two ways.
+    # set beside the answer, a number given to be left out.
     (guide / "ties.toml").write_text((ROOT / "tests" / "fixtures" / "ties_pack.toml").read_text(encoding="utf-8"), encoding="utf-8")
-    for where in (folder, folder / "own"):
-        (where / "ties.html").write_text(build_page.build(guide / "ties.toml"), encoding="utf-8")
+    (folder / "ties.html").write_text(build_page.build(guide / "ties.toml"), encoding="utf-8")
     # Graphs drawn from the math: a function, a circle, a unit circle, a normal curve, a sign chart, a line graph,
-    # rectangles under a graph, graphs to pick from, axes in space and a slope field. Served the same two ways.
+    # rectangles under a graph, graphs to pick from, axes in space and a slope field.
     (guide / "graphs.toml").write_text((ROOT / "tests" / "fixtures" / "graphs_pack.toml").read_text(encoding="utf-8"), encoding="utf-8")
-    for where in (folder, folder / "own"):
-        (where / "graphs.html").write_text(build_page.build(guide / "graphs.toml"), encoding="utf-8")
+    (folder / "graphs.html").write_text(build_page.build(guide / "graphs.toml"), encoding="utf-8")
     # Diagrams and solids drawn from their measures: a triangle, a tangent, a box with water, solids one on another
-    # and side by side, a cut, unit cubes, nets, tiles, cells and a region turned about an axis. Served the same two ways.
+    # and side by side, a cut, unit cubes, nets, tiles, cells and a region turned about an axis.
     (guide / "shapes.toml").write_text((ROOT / "tests" / "fixtures" / "shapes_pack.toml").read_text(encoding="utf-8"), encoding="utf-8")
-    for where in (folder, folder / "own"):
-        (where / "shapes.html").write_text(build_page.build(guide / "shapes.toml"), encoding="utf-8")
+    (folder / "shapes.html").write_text(build_page.build(guide / "shapes.toml"), encoding="utf-8")
     # Data displays drawn from their data: a two-way table, bars stacked and below 0, histograms, box plots with their
-    # outliers, line plots, a stem-and-leaf plot, charts of jobs, a pictograph, spinners and a circle graph. Served
-    # the same two ways.
+    # outliers, line plots, a stem-and-leaf plot, charts of jobs, a pictograph, spinners and a circle graph.
     (guide / "data.toml").write_text((ROOT / "tests" / "fixtures" / "data_pack.toml").read_text(encoding="utf-8"), encoding="utf-8")
-    for where in (folder, folder / "own"):
-        (where / "data.html").write_text(build_page.build(guide / "data.toml"), encoding="utf-8")
+    (folder / "data.html").write_text(build_page.build(guide / "data.toml"), encoding="utf-8")
     # Diagrams of structure set out from what a check reads: trees, Venn diagrams, networks of places and of jobs,
     # chips, algebra tiles, two columns to match, a factor tree, a mapping, a machine, a circuit, a number pyramid
-    # and Pascal's triangle. Served the same two ways.
+    # and Pascal's triangle.
     (guide / "structure.toml").write_text((ROOT / "tests" / "fixtures" / "structure_pack.toml").read_text(encoding="utf-8"), encoding="utf-8")
-    for where in (folder, folder / "own"):
-        (where / "structure.html").write_text(build_page.build(guide / "structure.toml"), encoding="utf-8")
+    (folder / "structure.html").write_text(build_page.build(guide / "structure.toml"), encoding="utf-8")
     # Reasons: proofs read line by line, shapes by name with their lines of symmetry, claims, arguments; and patterns
-    # to ring on a young sheet. Served the same two ways.
+    # to ring on a young sheet.
     for name in ("reasoning", "rings"):
         (guide / f"{name}.toml").write_text((ROOT / "tests" / "fixtures" / f"{name}_pack.toml").read_text(encoding="utf-8"), encoding="utf-8")
-        for where in (folder, folder / "own"):
-            (where / f"{name}.html").write_text(build_page.build(guide / f"{name}.toml"), encoding="utf-8")
-    # Tools that are read, money, time and parts of a whole, set out from what a check reads. Served the same two ways.
+        (folder / f"{name}.html").write_text(build_page.build(guide / f"{name}.toml"), encoding="utf-8")
+    # Tools that are read, money, time and parts of a whole, set out from what a check reads.
     (guide / "tools.toml").write_text((ROOT / "tests" / "fixtures" / "tools_pack.toml").read_text(encoding="utf-8"), encoding="utf-8")
-    for where in (folder, folder / "own"):
-        (where / "tools.html").write_text(build_page.build(guide / "tools.toml"), encoding="utf-8")
+    (folder / "tools.html").write_text(build_page.build(guide / "tools.toml"), encoding="utf-8")
     # One answer everywhere: logarithms and sines, random numbers from a seed, dates, a sorted list and a long count.
-    # Served the same two ways, and from /shut/, where the page may load nothing from the network. Then the same pack
-    # with a check that never ends; with no worker to check in; and with nothing at all that may run a check.
+    # Served also from /shut/, where the page may load nothing from the network, and with no worker. Then the same
+    # pack with a check that never ends.
     everywhere = (ROOT / "tests" / "fixtures" / "everywhere_pack.toml").read_text(encoding="utf-8")
     assert everywhere.count(STUCK[0]) == 1
     (guide / "everywhere.toml").write_text(everywhere, encoding="utf-8")
     (guide / "stuck.toml").write_text(everywhere.replace(*STUCK), encoding="utf-8")
     (folder / "shut").mkdir()
     page, stuck = build_page.build(guide / "everywhere.toml"), build_page.build(guide / "stuck.toml")
-    without = page.replace("<script", NO_WORKER + "<script", 1)
-    carried = re.search(r'<script type="text/plain" id="kit-interpreter">.*?</script>', without, re.S).group(0)
-    for where in (folder, folder / "own", folder / "shut"):
+    for where in (folder, folder / "shut"):
         (where / "everywhere.html").write_text(page, encoding="utf-8")
-    for where in (folder, folder / "own"):
-        (where / "stuck.html").write_text(stuck, encoding="utf-8")
-        (where / "no-worker.html").write_text(without, encoding="utf-8")
-    (folder / "nothing.html").write_text(without.replace(carried, ""), encoding="utf-8")
+    (folder / "stuck.html").write_text(stuck, encoding="utf-8")
+    (folder / "no-worker.html").write_text(page.replace("<script", NO_WORKER + "<script", 1), encoding="utf-8")
     # A pack with math to draw, where the typesetter cannot be loaded.
     (folder / "shut" / "ties.html").write_text(build_page.build(guide / "ties.toml"), encoding="utf-8")
     # Problems with more than one answer to them: choices, parts, several known mistakes, answers that vary or are
-    # about right, two worked examples, and a pack whose answers are words in each of its two languages. Served the
-    # same two ways.
+    # about right, two worked examples, and a pack whose answers are words in each of its two languages.
     for name in ("several", "several_es"):
         (guide / f"{name}.toml").write_text((ROOT / "tests" / "fixtures" / f"{name}_pack.toml").read_text(encoding="utf-8"), encoding="utf-8")
-        for where in (folder, folder / "own"):
-            (where / f"{name}.html").write_text(build_page.build(guide / f"{name}.toml"), encoding="utf-8")
+        (folder / f"{name}.html").write_text(build_page.build(guide / f"{name}.toml"), encoding="utf-8")
     # Every picture a worksheet can draw, with a script added that measures them once they are drawn.
     (guide / "pictures.toml").write_text(picture_pack(), encoding="utf-8")
     (folder / "pictures.html").write_text(build_page.build(guide / "pictures.toml").replace("</body>", MEASURE + "</body>"), encoding="utf-8")
@@ -320,42 +269,19 @@ def server(tmp_path_factory):
     # An open problem whose check keeps what its key shows, a number written into the key's picture.
     (guide / "open-kept.toml").write_text(OPEN_KEPT, encoding="utf-8")
     (folder / "open-kept.html").write_text(build_page.build(guide / "open-kept.toml"), encoding="utf-8")
-    # The guide's plan with no network, and where nothing may run its quick check.
-    plan = lesson_plan.build(guide / "plan.toml")
-    (folder / "shut" / "plan-guide.html").write_text(plan, encoding="utf-8")
-    plan = plan.replace("<script", NO_WORKER + "<script", 1)
-    (folder / "plan-nothing.html").write_text(plan.replace(re.search(r'<script type="text/plain" id="kit-interpreter">.*?</script>', plan, re.S).group(0), ""), encoding="utf-8")
+    # The guide's plan with no network.
+    (folder / "shut" / "plan-guide.html").write_text(lesson_plan.build(guide / "plan.toml"), encoding="utf-8")
 
     class Handler(http.server.SimpleHTTPRequestHandler):
-        def do_GET(self):
-            path = self.path.split("?")[0].split("#")[0]
-            if path == "/hold":
-                time.sleep(HOLD_SLICE)
-                self.send_response(204)
-                self.end_headers()
-                return
-            file = Path(self.translate_path(path))
-            if path.endswith(".html") and file.is_file():
-                before, body, after = file.read_text(encoding="utf-8").rpartition("</body>")
-                page = (before + HOLD + body + after).encode("utf-8")
-                self.send_response(200)
-                self.send_header("Content-Type", self.guess_type(str(file)))
-                self.send_header("Content-Length", str(len(page)))
-                self.end_headers()
-                self.wfile.write(page)
-                return
-            super().do_GET()
-
         def end_headers(self):
-            if not self.path.startswith("/own/"):
-                self.send_header("Content-Security-Policy", SHUT if self.path.startswith("/shut/") else CSP)
+            self.send_header("Content-Security-Policy", SHUT if self.path.startswith("/shut/") else CSP)
             super().end_headers()
 
         def log_message(self, *args):
             pass
 
     class Server(socketserver.ThreadingTCPServer):
-        daemon_threads = True      # a request held open must not keep the next page waiting
+        daemon_threads = True
 
     httpd = Server(("127.0.0.1", 0), functools.partial(Handler, directory=str(folder)))
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
@@ -573,18 +499,16 @@ def test_the_page_confirms_every_answer_typesets_its_math_and_runs_its_lesson(se
     pack = pack_file.load(sample / "pack.toml")
     attributes, errors, dom = open_page(f"{server}/{sample.name}.html#checks")
     assert errors == [], errors
-    assert attributes.get("checks") == "ok", attributes
-    # The artifact-like rules above forbid eval: JS checks run in sval, typed-DSL packs verify via Rust/WASM.
-    if pack.get("checker") == "dsl":
-        assert attributes.get("checked-with") in ("wasm", "wasm-build"), attributes
-    else:
-        assert attributes.get("checked-with") == "sval", attributes
+    # Its answers were checked, by the engine its pack names, when the page was built.
+    assert attributes.get("checks") == "ok" and attributes.get("checked-with") == "build", attributes
     assert attributes.get("typeset") == "done", attributes
     key = re.sub(r"<script.*?</script>", "", dom.split('id="kit-panel-key"', 1)[1].split('id="kit-panel-', 1)[0], flags=re.S)
     if pack_file.is_young(pack):
         # A sheet for young children: the page tells the adult to read the directions aloud, and says nothing of a
         # grid, because the sheet has none. Its key shows the page finished, with something circled or joined.
-        assert "Read each direction aloud" in dom and "in the grid" not in printed(dom.split('id="kit-pack"', 1)[0])
+        shown = printed(re.sub(r"<script.*?</script>", "", dom, flags=re.S))
+        aloud = "the direction aloud" if pack.get("sheet") == "book" else "Read each direction aloud"
+        assert aloud in shown and "in the grid" not in shown, shown[:1500]
         drawn = {kind for problem in pack["problem"] for kind in (problem.get("figure") or {})}
         for kind, mark in (("pick", 'class="ring"'), ("match", 'class="join"'), ("pattern", 'class="blank checked"')):
             assert kind not in drawn or mark in key, f"the key finishes its {kind} picture"
@@ -830,8 +754,8 @@ def test_a_plan_page_typesets_the_answer_of_its_quick_check(server):
         assert f'aria-label="{plain}"' in found.group(2) and "\\" not in printed(answer) and "merror" not in answer, (name, answer[:300])
 
 
-def test_answers_are_printed_the_way_their_pack_states_them_wherever_the_page_runs_its_checks(server):
-    for path, how in (("own/forms.html", "native"), ("forms.html", "sval")):
+def test_answers_are_printed_the_way_their_pack_states_them(server):
+    for path, how in (("forms.html", "build"),):
         attributes, errors, dom = open_page(f"{server}/{path}#key")
         assert errors == [], (path, errors)
         assert attributes.get("checked-with") == how and attributes.get("checks") == "ok" and attributes.get("typeset") == "done", (path, attributes)
@@ -860,8 +784,8 @@ def test_answers_are_printed_the_way_their_pack_states_them_wherever_the_page_ru
         assert r"\frac{6}{8}" in [html.unescape(source) for source in re.findall(r'data-tex="([^"]*)"', sheet)] and "{}" not in printed(sheet), path
 
 
-def test_a_problem_with_more_than_one_answer_is_confirmed_and_printed_wherever_the_page_runs_its_checks(server):
-    for path, how in (("own/several.html", "native"), ("several.html", "sval")):
+def test_a_problem_with_more_than_one_answer_is_confirmed_and_printed(server):
+    for path, how in (("several.html", "build"),):
         attributes, errors, dom = open_page(f"{server}/{path}#key")
         assert errors == [], (path, errors)
         assert attributes.get("checked-with") == how and attributes.get("checks") == "ok" and attributes.get("typeset") == "done", (path, attributes)
@@ -907,8 +831,8 @@ def test_a_problem_with_more_than_one_answer_is_confirmed_and_printed_wherever_t
         assert "{}" not in words and "{answer." not in words, path
 
 
-def test_answers_that_are_words_are_confirmed_and_printed_in_each_language_wherever_the_checks_run(server):
-    for folder, how in (("own/", "native"), ("", "sval")):
+def test_answers_that_are_words_are_confirmed_and_printed_in_each_language(server):
+    for folder, how in (("", "build"),):
         attributes, errors, dom = open_page(f"{server}/{folder}several_es.html#key")
         assert errors == [], (folder, errors)
         assert attributes.get("checked-with") == how and attributes.get("checks") == "ok" and attributes.get("typeset") == "done", (folder, attributes)
@@ -933,8 +857,8 @@ def test_answers_that_are_words_are_confirmed_and_printed_in_each_language_where
         assert "{given." not in words and "{given." not in text and "[object" not in words + text, folder
 
 
-def test_a_language_that_writes_its_numbers_another_way_is_read_and_printed_that_way_wherever_the_checks_run(server):
-    for folder, how in (("own/", "native"), ("", "sval")):
+def test_a_language_that_writes_its_numbers_another_way_is_read_and_printed_that_way(server):
+    for folder, how in (("", "build"),):
         attributes, errors, dom = open_page(f"{server}/{folder}numbers_es.html#key")
         assert errors == [], (folder, errors)
         assert attributes.get("checked-with") == how and attributes.get("checks") == "ok" and attributes.get("typeset") == "done", (folder, attributes)
@@ -988,7 +912,7 @@ def test_a_pack_in_a_language_the_kit_does_not_ship_prints_its_own_words(server)
 def test_the_key_says_what_answer_the_gap_gives_and_the_checks_name_each_form(server):
     # The guide's example has traps on p1 and p2. Under the artifact-like rules the checks run in sval.
     attributes, errors, dom = open_page(f"{server}/guide-plain.html")
-    assert attributes.get("checks") == "ok" and attributes.get("checked-with") == "sval", attributes
+    assert attributes.get("checks") == "ok" and attributes.get("checked-with") == "build", attributes
     assert not errors, errors
     key = dom.split('id="kit-key"')[1].split('id="kit-panel-checks"')[0]
     assert re.findall(r"The gap gives: (\d+)", key) == ["8", "9"]
@@ -1000,7 +924,7 @@ def test_the_key_says_what_answer_the_gap_gives_and_the_checks_name_each_form(se
 def test_the_key_prints_the_values_a_check_kept_in_the_steps_of_its_solution(server):
     # The trigonometry sample's last problem works out the adjacent side on the way, and its solution prints it.
     attributes, errors, dom = open_page(f"{server}/trig-tree-shadow.html#key")
-    assert errors == [] and attributes.get("checks") == "ok" and attributes.get("checked-with") == "sval", (attributes, errors)
+    assert errors == [] and attributes.get("checks") == "ok" and attributes.get("checked-with") == "build", (attributes, errors)
     key = dom.split('id="kit-key"')[1].split('id="kit-panel-checks"')[0]
     assert 'data-tex="17^2 - 8^2 = 289 - 64 = 225"' in key and 'data-tex="\\sqrt{225} = 15"' in key
     assert "so the adjacent side is 15." in printed(key)
@@ -1013,7 +937,7 @@ def test_the_key_prints_the_values_a_check_kept_in_the_steps_of_its_solution(ser
 def test_answers_with_a_letter_or_a_root_are_checked_and_typeset_and_no_solution_is_dropped(server):
     attributes, errors, dom = open_page(f"{server}/algebra.html#key")
     assert errors == [], errors
-    assert attributes.get("checks") == "ok" and attributes.get("checked-with") == "sval" and attributes.get("typeset") == "done", attributes
+    assert attributes.get("checks") == "ok" and attributes.get("checked-with") == "build" and attributes.get("typeset") == "done", attributes
     key = dom.split('id="kit-key"')[1].split('id="kit-panel-checks"')[0]
     # The numbers each problem gives are written into its text, in words and in math.
     assert 'data-tex="x^2 = 3x"' in key and "an area of 12 square centimeters" in printed(key) and 'data-tex="2x^2 - 8"' in key
@@ -1027,10 +951,10 @@ def test_answers_with_a_letter_or_a_root_are_checked_and_typeset_and_no_solution
     assert "Look again" not in checks
 
 
-def test_logarithms_and_a_rounded_decimal_are_checked_where_the_page_cannot_run_code_itself(server):
+def test_logarithms_and_a_rounded_decimal_are_checked(server):
     attributes, errors, dom = open_page(f"{server}/logs.html#key")
     assert errors == [], errors
-    assert attributes.get("checks") == "ok" and attributes.get("checked-with") == "sval" and attributes.get("typeset") == "done", attributes
+    assert attributes.get("checks") == "ok" and attributes.get("checked-with") == "build" and attributes.get("typeset") == "done", attributes
     key = dom.split('id="kit-key"')[1].split('id="kit-panel-checks"')[0]
     assert "Answer: 25.4 decibels" in printed(key) and "Answer: 5" in printed(key), printed(key)[:1500]
     for answer in ('data-tex="\\frac{4}{3}"', 'data-tex="-\\frac{5}{2}"', 'data-tex="\\log_{3} 243"'):
@@ -1064,7 +988,7 @@ def test_a_check_that_uses_a_number_its_problem_does_not_state_is_listed_to_look
 def test_a_pictures_labels_print_the_given_numbers_and_the_keys_print_what_the_check_kept(server):
     attributes, errors, dom = open_page(f"{server}/labels.html#key")
     assert errors == [], errors
-    assert attributes.get("checks") == "ok" and attributes.get("checked-with") == "sval" and attributes.get("typeset") == "done", attributes
+    assert attributes.get("checks") == "ok" and attributes.get("checked-with") == "build" and attributes.get("typeset") == "done", attributes
     sheet = dom.split('id="kit-worksheet"')[1].split('id="kit-panel-key"')[0]
     key = dom.split('id="kit-key"')[1].split('id="kit-panel-checks"')[0]
     labels = lambda part: re.findall(r"<text[^>]*>([^<]*)</text>|<t[dh][^>]*>([^<]*)</t[dh]>", part)
@@ -1077,12 +1001,12 @@ def test_a_pictures_labels_print_the_given_numbers_and_the_keys_print_what_the_c
     assert "The distance around, 30 cm, is another thing." in printed(key)
 
 
-def test_a_function_made_on_each_turn_of_a_loop_keeps_its_own_turn_where_the_interpreter_runs_the_checks(server):
+def test_a_function_made_on_each_turn_of_a_loop_keeps_its_own_turn(server):
     # The interpreter gave every such function the loop's last turn, so the key printed other values than the
     # command line had: 16 seats by the end of the first row, and a gap answer of 8.
     attributes, errors, dom = open_page(f"{server}/loops.html#key")
     assert errors == [], errors
-    assert attributes.get("checks") == "ok" and attributes.get("checked-with") == "sval", attributes
+    assert attributes.get("checks") == "ok" and attributes.get("checked-with") == "build", attributes
     key = printed(dom.split('id="kit-key"')[1].split('id="kit-panel-checks"')[0])
     assert "By the end of the first row there are 4 seats, and by the end of the second, 8." in key, key[:1500]
     assert "The rows have 2, 4, 6 and 8 seats." in key and "Together that is 20 seats." in key
@@ -1090,10 +1014,10 @@ def test_a_function_made_on_each_turn_of_a_loop_keeps_its_own_turn_where_the_int
     assert "<b>p1</b> · direct confirmed; the gap gives 7<" in checks, checks[:800]
 
 
-def test_a_check_may_name_its_own_things_after_helpers_wherever_the_page_runs_it(server):
+def test_a_check_may_name_its_own_things_after_helpers(server):
     # "const P = ..." in a check was an error only where the page runs code itself: there the helpers were the
     # arguments of the very function the check's own names were declared in.
-    for path, how in (("own/shadowed.html", "native"), ("shadowed.html", "sval")):
+    for path, how in (("shadowed.html", "build"),):
         attributes, errors, dom = open_page(f"{server}/{path}#key")
         assert errors == [], (path, errors)
         assert attributes.get("checked-with") == how and attributes.get("checks") == "ok", (path, attributes)
@@ -1103,10 +1027,9 @@ def test_a_check_may_name_its_own_things_after_helpers_wherever_the_page_runs_it
         assert re.search(r'<li class="ok"><b>example</b>[^<]*confirmed', checks), (path, checks[:300])      # the check with the names
 
 
-def test_one_polynomial_over_another_is_confirmed_in_lowest_terms_wherever_the_page_runs_its_checks(server):
-    # The engine takes out what a top and a bottom share, in one letter or two, and the same answers come out where
-    # the page runs the checks itself and where the interpreter does.
-    for path, how in (("own/rational.html", "native"), ("rational.html", "sval")):
+def test_one_polynomial_over_another_is_confirmed_in_lowest_terms(server):
+    # The engine takes out what a top and a bottom share, in one letter or two, and the same answers come out when the page is built, as each check is run both ways.
+    for path, how in (("rational.html", "build"),):
         attributes, errors, dom = open_page(f"{server}/{path}#key")
         assert errors == [], (path, errors)
         assert attributes.get("checked-with") == how and attributes.get("checks") == "ok" and attributes.get("typeset") == "done", (path, attributes)
@@ -1123,10 +1046,10 @@ def test_one_polynomial_over_another_is_confirmed_in_lowest_terms_wherever_the_p
         assert re.search(r'<li class="ok"><b>example</b>[^<]*confirmed', checks), (path, checks[:300])      # the worked example at the top
 
 
-def test_exact_answers_with_roots_and_pi_are_confirmed_wherever_the_page_runs_its_checks(server):
+def test_exact_answers_with_roots_and_pi_are_confirmed(server):
     # Two different roots at once, a cube root, a root inside a root and π under a fraction: the engine holds each
-    # exactly, and the same answers come out where the page runs the checks itself and where the interpreter does.
-    for path, how in (("own/roots.html", "native"), ("roots.html", "sval")):
+    # exactly, and the same answers come out when the page is built, as each check is run both ways.
+    for path, how in (("roots.html", "build"),):
         attributes, errors, dom = open_page(f"{server}/{path}#key")
         assert errors == [], (path, errors)
         assert attributes.get("checked-with") == how and attributes.get("checks") == "ok" and attributes.get("typeset") == "done", (path, attributes)
@@ -1144,11 +1067,10 @@ def test_exact_answers_with_roots_and_pi_are_confirmed_wherever_the_page_runs_it
         assert re.search(r'<li class="ok"><b>example</b>[^<]*confirmed', checks), (path, checks[:300])      # the worked example at the top
 
 
-def test_complex_numbers_and_exact_trigonometry_are_confirmed_wherever_the_page_runs_its_checks(server):
+def test_complex_numbers_and_exact_trigonometry_are_confirmed(server):
     # A complex quotient, complex roots stated with ±, exact sines and cosines, solutions in a stretch and every
-    # solution with a whole number k: the same answers come out where the page runs the checks itself and where the
-    # interpreter does.
-    for path, how in (("own/complex.html", "native"), ("complex.html", "sval")):
+    # solution with a whole number k: the same answers come out when the page is built, as each check is run both ways.
+    for path, how in (("complex.html", "build"),):
         attributes, errors, dom = open_page(f"{server}/{path}#key")
         assert errors == [], (path, errors)
         assert attributes.get("checked-with") == how and attributes.get("checks") == "ok" and attributes.get("typeset") == "done", (path, attributes)
@@ -1168,11 +1090,10 @@ def test_complex_numbers_and_exact_trigonometry_are_confirmed_wherever_the_page_
         assert re.search(r'<li class="ok"><b>example</b>[^<]*confirmed', checks), (path, checks[:300])      # the worked example at the top
 
 
-def test_polynomials_divided_turned_and_taken_to_a_limit_are_confirmed_wherever_the_page_runs_its_checks(server):
+def test_polynomials_divided_turned_and_taken_to_a_limit_are_confirmed(server):
     # A division written out, a factor that repeats, every antiderivative, limits, vertex form, the rule of a sequence,
-    # turning points, asymptotes and a hole: the same answers come out where the page runs the checks itself and where
-    # the interpreter does.
-    for path, how in (("own/polynomial.html", "native"), ("polynomial.html", "sval")):
+    # turning points, asymptotes and a hole: the same answers come out when the page is built, as each check is run both ways.
+    for path, how in (("polynomial.html", "build"),):
         attributes, errors, dom = open_page(f"{server}/{path}#key")
         assert errors == [], (path, errors)
         assert attributes.get("checked-with") == how and attributes.get("checks") == "ok" and attributes.get("typeset") == "done", (path, attributes)
@@ -1193,11 +1114,11 @@ def test_polynomials_divided_turned_and_taken_to_a_limit_are_confirmed_wherever_
         assert re.search(r'<li class="ok"><b>example</b>[^<]*confirmed', checks), (path, checks[:300])      # the worked example at the top
 
 
-def test_factoring_in_any_degree_and_in_several_letters_is_confirmed_wherever_the_page_runs_its_checks(server):
+def test_factoring_in_any_degree_and_in_several_letters_is_confirmed(server):
     # What the terms share, squares, cubes and grouping in several letters, a quartic and a sixth power factored all the
     # way, factoring over the reals and the complex numbers, and the roots it gives: the factoring modulo a prime and the
-    # lifting behind it give the same answers where the page runs the checks itself and where the interpreter does.
-    for path, how in (("own/factoring.html", "native"), ("factoring.html", "sval")):
+    # lifting behind it give the same answers when the page is built, as each check is run both ways.
+    for path, how in (("factoring.html", "build"),):
         attributes, errors, dom = open_page(f"{server}/{path}#key")
         assert errors == [], (path, errors)
         assert attributes.get("checked-with") == how and attributes.get("checks") == "ok" and attributes.get("typeset") == "done", (path, attributes)
@@ -1219,11 +1140,11 @@ def test_factoring_in_any_degree_and_in_several_letters_is_confirmed_wherever_th
         assert re.search(r'<li class="ok"><b>example</b>[^<]*confirmed', checks), (path, checks[:300])      # the worked example at the top
 
 
-def test_formulas_with_pi_a_root_or_a_greek_letter_are_confirmed_and_printed_wherever_the_page_runs_its_checks(server):
+def test_formulas_with_pi_a_root_or_a_greek_letter_are_confirmed_and_printed(server):
     # π and a root as the number in front of a letter, a Greek letter, a letter with a number below it, and x^4 + 9
-    # over the reals: the same answers where the page runs the checks itself and where the interpreter does. And each
+    # over the reals: the same answers when the page is built, as each check is run both ways. And each
     # given is printed as the expression reads: a 1 in front of a letter left out, a number below zero in brackets.
-    for path, how in (("own/letters.html", "native"), ("letters.html", "sval")):
+    for path, how in (("letters.html", "build"),):
         attributes, errors, dom = open_page(f"{server}/{path}#key")
         assert errors == [], (path, errors)
         assert attributes.get("checked-with") == how and attributes.get("checks") == "ok" and attributes.get("typeset") == "done", (path, attributes)
@@ -1253,12 +1174,11 @@ def test_formulas_with_pi_a_root_or_a_greek_letter_are_confirmed_and_printed_whe
         assert "merror" not in sheet and "data-mjx-error" not in sheet, path
 
 
-def test_answers_that_are_not_polynomials_are_confirmed_and_printed_wherever_the_page_runs_its_checks(server):
+def test_answers_that_are_not_polynomials_are_confirmed_and_printed(server):
     # A trigonometric expression, a sine model, derivatives, a limit, an exact area, an antiderivative, a root of
     # letters, a formula solved for a squared letter, growth and the time to double, a geometric sequence and its sum,
-    # |x|, an inverse, fraction powers, and an integral and a sum left as written: the same answers where the page
-    # runs the checks itself and where the interpreter does.
-    for path, how in (("own/functions.html", "native"), ("functions.html", "sval")):
+    # |x|, an inverse, fraction powers, and an integral and a sum left as written: the same answers when the page is built, as each check is run both ways.
+    for path, how in (("functions.html", "build"),):
         attributes, errors, dom = open_page(f"{server}/{path}#key")
         assert errors == [], (path, errors)
         assert attributes.get("checked-with") == how and attributes.get("checks") == "ok" and attributes.get("typeset") == "done", (path, attributes)
@@ -1288,8 +1208,8 @@ def test_answers_that_are_not_polynomials_are_confirmed_and_printed_wherever_the
         assert "merror" not in sheet and "data-mjx-error" not in sheet, path
 
 
-def test_checks_written_the_plain_way_are_confirmed_with_nothing_to_look_at_wherever_the_page_runs_them(server):
-    for path, how in (("own/stated.html", "native"), ("stated.html", "sval")):
+def test_checks_written_the_plain_way_are_confirmed_with_nothing_to_look_at(server):
+    for path, how in (("stated.html", "build"),):
         attributes, errors, dom = open_page(f"{server}/{path}#key")
         assert errors == [], (path, errors)
         assert attributes.get("checked-with") == how and attributes.get("checks") == "ok" and attributes.get("typeset") == "done", (path, attributes)
@@ -1306,8 +1226,8 @@ def test_checks_written_the_plain_way_are_confirmed_with_nothing_to_look_at_wher
         for answer in (r"\frac{7}{12}", r"7\frac{1}{2}", r"\frac{3}{4}", r"\frac{1}{2}", "x^3 + 3x^2 + 3x + 1", "a^2 + 5a + 4", "a^2 + 3a + 1"):
             assert answer in typeset, (path, answer, typeset)
         assert "The gap gives: $55.00" in text and "merror" not in key and "data-mjx-error" not in key, path
-    # Number words a pack gives for its own language are read where the page runs the checks, both ways.
-    for folder, how in (("own/", "native"), ("", "sval")):
+    # Number words a pack gives for its own language are read when the page is built.
+    for folder, how in (("", "build"),):
         attributes, errors, dom = open_page(f"{server}/{folder}mangoes.html#checks")
         assert errors == [] and attributes.get("checked-with") == how and attributes.get("checks") == "ok", (folder, errors, attributes)
         attributes, errors, dom = open_page(f"{server}/{folder}unsaid.html#checks")
@@ -1315,8 +1235,8 @@ def test_checks_written_the_plain_way_are_confirmed_with_nothing_to_look_at_wher
         assert "check uses 3, 5, which the problem does not state" in dom.split('id="kit-checks"')[1].split("</ul>")[0], folder
 
 
-def test_problems_tied_to_their_picture_and_their_givens_are_confirmed_wherever_the_page_runs_its_checks(server):
-    for path, how in (("own/ties.html", "native"), ("ties.html", "sval")):
+def test_problems_tied_to_their_picture_and_their_givens_are_confirmed(server):
+    for path, how in (("ties.html", "build"),):
         attributes, errors, dom = open_page(f"{server}/{path}#key")
         assert errors == [], (path, errors)
         assert attributes.get("checked-with") == how and attributes.get("checks") == "ok" and attributes.get("typeset") == "done", (path, attributes)
@@ -1336,8 +1256,8 @@ def test_problems_tied_to_their_picture_and_their_givens_are_confirmed_wherever_
         assert key.count("<svg") >= 5, (path, key.count("<svg"))
 
 
-def test_graphs_drawn_from_the_math_are_read_and_drawn_wherever_the_page_runs_its_checks(server):
-    for path, how in (("own/graphs.html", "native"), ("graphs.html", "sval")):
+def test_graphs_drawn_from_the_math_are_read_and_drawn(server):
+    for path, how in (("graphs.html", "build"),):
         attributes, errors, dom = open_page(f"{server}/{path}#key")
         assert errors == [], (path, errors)
         assert attributes.get("checked-with") == how and attributes.get("checks") == "ok" and attributes.get("typeset") == "done", (path, attributes)
@@ -1362,14 +1282,14 @@ def test_graphs_drawn_from_the_math_are_read_and_drawn_wherever_the_page_runs_it
         # The graph that is the answer is circled among the four to pick from.
         assert 'class="ring"' in key, path
     # The worksheet leaves the signs of the chart for the student, and shows the hollow dot where a piece ends.
-    attributes, errors, dom = open_page(f"{server}/own/graphs.html#worksheet")
+    attributes, errors, dom = open_page(f"{server}/graphs.html#worksheet")
     sheet = dom.split('id="kit-worksheet"')[1].split('id="kit-key"')[0]
     assert errors == [] and 'class="figure figure-sign_chart"' in sheet and '<text class="sign"' not in sheet, errors
     assert 'class="point open"' in sheet and "P (-√3/2, 1/2)" not in re.sub(r"\s+", " ", printed(sheet))
 
 
-def test_diagrams_and_solids_are_built_from_their_measures_wherever_the_page_runs_its_checks(server):
-    for path, how in (("own/shapes.html", "native"), ("shapes.html", "sval")):
+def test_diagrams_and_solids_are_built_from_their_measures(server):
+    for path, how in (("shapes.html", "build"),):
         attributes, errors, dom = open_page(f"{server}/{path}#key")
         assert errors == [], (path, errors)
         assert attributes.get("checked-with") == how and attributes.get("checks") == "ok" and attributes.get("typeset") == "done", (path, attributes)
@@ -1399,18 +1319,18 @@ def test_diagrams_and_solids_are_built_from_their_measures_wherever_the_page_run
         for words in ("Answer: 65", "Answer: 3600", "Answer: hexagon", "Answer: no", "Answer: B", "The cut leaves a hexagon.", "4 layers hold 60 cubes."):
             assert words in text, (path, words, text[:3000])
     # The worksheet shows the outline of the tiles and not the tiles, and the edge the problem asks for as "?".
-    attributes, errors, dom = open_page(f"{server}/own/shapes.html#worksheet")
+    attributes, errors, dom = open_page(f"{server}/shapes.html#worksheet")
     sheet = dom.split('id="kit-worksheet"')[1].split('id="kit-key"')[0]
     assert errors == [] and sheet.count('<polygon class="tile bare"') == 1 and '<polygon class="tile c-' not in sheet, errors
     assert 'class="figure figure-geometry"' in sheet and "Answer: 65" not in re.sub(r"\s+", " ", printed(sheet))
 
 
-def test_data_displays_are_drawn_from_their_data_wherever_the_page_runs_its_checks(server):
+def test_data_displays_are_drawn_from_their_data(server):
     def drawn(page, kind):
         # A picture can carry a class besides its kind: textured, where its colours carry textures too.
         return re.findall(r'<svg class="figure figure-' + kind + r'[ "].*?</svg>', page, re.S)
 
-    for path, how in (("own/data.html", "native"), ("data.html", "sval")):
+    for path, how in (("data.html", "build"),):
         attributes, errors, dom = open_page(f"{server}/{path}#key")
         assert errors == [], (path, errors)
         assert attributes.get("checked-with") == how and attributes.get("checks") == "ok" and attributes.get("typeset") == "done", (path, attributes)
@@ -1446,20 +1366,20 @@ def test_data_displays_are_drawn_from_their_data_wherever_the_page_runs_its_chec
         for words in ("Answer: 45", "Answer: 9", "Answer: 25", "Answer: 12", "Answer: 40", "Answer: 60", "Answer: 6", "Answer: 2", "Answer: 900", "3 | 8 = 38", "Rent 62.5%"):
             assert words in text, (path, words, text[:3000])
     # The worksheet leaves the bar for the student and does not mark the jobs, and it shows the worked example's plot.
-    attributes, errors, dom = open_page(f"{server}/own/data.html#worksheet")
+    attributes, errors, dom = open_page(f"{server}/data.html#worksheet")
     sheet = dom.split('id="kit-worksheet"')[1].split('id="kit-key"')[0]
     assert errors == [] and [one.count('<rect class="column"') for one in drawn(sheet, "histogram")] == [5, 4, 3], errors
     assert all('<rect class="column second"' not in one for one in drawn(sheet, "gantt")) and len(drawn(sheet, "stem_leaf")) == 2
     assert "3 | 4 = 34" in re.sub(r"\s+", " ", printed(sheet)) and "Answer: 12" not in re.sub(r"\s+", " ", printed(sheet))
 
 
-def test_diagrams_of_structure_are_set_out_from_what_a_check_reads_wherever_the_page_runs_its_checks(server):
+def test_diagrams_of_structure_are_set_out_from_what_a_check_reads(server):
     def drawn(page, kind):
         # A picture can carry a class besides its kind: textured, where its colours carry textures too.
         return re.findall(r'<svg class="figure figure-' + kind + r'[ "].*?</svg>', page, re.S)
 
     kinds = ("tree", "venn", "network", "chips", "algebra_tiles", "match", "factor_tree", "mapping", "machine", "circuit", "number_pyramid", "pascal")
-    for path, how in (("own/structure.html", "native"), ("structure.html", "sval")):
+    for path, how in (("structure.html", "build"),):
         attributes, errors, dom = open_page(f"{server}/{path}#key")
         assert errors == [], (path, errors)
         assert attributes.get("checked-with") == how and attributes.get("checks") == "ok" and attributes.get("typeset") == "done", (path, attributes)
@@ -1505,7 +1425,7 @@ def test_diagrams_of_structure_are_set_out_from_what_a_check_reads_wherever_the_
             assert words in text, (path, words, text[:3000])
     # The worksheet leaves for the student what the key fills in: no heavy roads, no ringed pairs, an empty
     # rectangle, no lines between the columns, an empty factor tree, boxes for the answers and empty bricks.
-    attributes, errors, dom = open_page(f"{server}/own/structure.html#worksheet")
+    attributes, errors, dom = open_page(f"{server}/structure.html#worksheet")
     sheet = dom.split('id="kit-worksheet"')[1].split('id="kit-key"')[0]
     assert errors == [] and {kind: len(drawn(sheet, kind)) for kind in kinds} == {"tree": 2, "venn": 2, "network": 3, "chips": 1, "algebra_tiles": 1, "match": 1,
                                                                                  "factor_tree": 1, "mapping": 1, "machine": 1, "circuit": 1, "number_pyramid": 1, "pascal": 1}, errors
@@ -1518,12 +1438,11 @@ def test_diagrams_of_structure_are_set_out_from_what_a_check_reads_wherever_the_
     assert 'class="checked"' not in sheet and "Answer: 17" not in re.sub(r"\s+", " ", printed(sheet))
 
 
-def test_what_a_device_once_did_its_own_way_comes_out_the_same_wherever_the_page_runs_its_checks(server):
-    # A worker that runs code, a worker that interprets, and the page itself where a viewer has no workers, with
-    # code and without: logarithms, a sine, random numbers from a seed, dates, a sorted list, a long count and a
-    # function that calls itself 100 deep, which is as deep as the interpreter is asked to go.
+def test_what_a_device_once_did_its_own_way_comes_out_the_same_wherever_the_page_is_opened(server):
+    # Logarithms, a sine, random numbers from a seed, dates, a sorted list, a long count and a function that calls
+    # itself 100 deep, worked out when the page was built: the page shows them the same in a viewer with no workers.
     said = {}
-    for path, how in (("own/everywhere.html", "native"), ("everywhere.html", "sval"), ("own/no-worker.html", "page"), ("no-worker.html", "page-sval")):
+    for path, how in (("everywhere.html", "build"), ("no-worker.html", "build")):
         attributes, errors, dom = open_page(f"{server}/{path}#key")
         assert errors == [], (path, errors)
         assert attributes.get("checked-with") == how and attributes.get("checks") == "ok" and attributes.get("typeset") == "done", (path, attributes)
@@ -1535,15 +1454,14 @@ def test_what_a_device_once_did_its_own_way_comes_out_the_same_wherever_the_page
                       "the first spin lands on 1 and the last on 6.", "Of the 30 spins, 4 land on 6.", "That is 121 days.",
                       "the times start at 55", "The middle one is 59 seconds.", "3000 - 1400 = 1600 stay.", "Answer: 3.83 m", "Answer: 121 days"):
             assert words in text, (path, words, text[:3000])
-        said[how] = (printed(checks), text)
-    assert len(set(said.values())) == 1, "the four places print one key and one list of checks"
+        said[path] = (printed(checks), text)
+    assert len(set(said.values())) == 1, "one key and one list of checks, wherever the page is opened"
 
 
 def test_a_check_that_never_ends_is_stopped_and_named_and_the_problems_around_it_are_still_checked(server):
-    # Where the device runs the check, the page gives each problem 5 seconds and then a new worker checks the rest.
-    # The interpreter counts the check's turns, so there it is stopped by the count, the same on any device.
-    for path, how, why in (("own/stuck.html", "native", "Its checks were stopped after 5 seconds: one of them may never end. The other problems were still checked."),
-                           ("stuck.html", "sval", "check could not be used. It takes more than 1,000,000 turns of its loops and calls.")):
+    # The build gives each check 2 seconds as the computer runs it, and counts its turns in the interpreter: either
+    # stops it, and the other problems are still checked.
+    for path, how, why in (("stuck.html", "build", "It was stopped after 2 seconds: it may never end. A loop needs a turn at which it stops."),):
         attributes, errors, dom = open_page(f"{server}/{path}#checks")
         assert errors == [], (path, errors)
         assert attributes.get("checked-with") == how and attributes.get("checks") == "failed", (path, attributes)
@@ -1554,37 +1472,27 @@ def test_a_check_that_never_ends_is_stopped_and_named_and_the_problems_around_it
         assert re.search(r'<li class="ok"><b>p6</b>[^<]*confirmed', checks) and re.search(r'<li class="ok"><b>p7</b>[^<]*confirmed', checks) and re.search(r'<li class="ok"><b>p4</b>[^<]*confirmed; takes as known: 86400000', checks), path
 
 
-def test_where_nothing_may_run_a_check_the_answers_are_unchecked_and_not_called_wrong(server):
-    attributes, errors, dom = open_page(f"{server}/nothing.html#checks")
+def test_a_page_runs_no_code_from_text_and_needs_no_worker_to_show_its_key(server):
+    # A viewer that forbids a page to build code from text (the rules every page here is served under) and gives it
+    # no worker: the page shows the key its build checked, and says nothing could not be checked.
+    attributes, errors, dom = open_page(f"{server}/no-worker.html#key")
     assert errors == [], errors
-    assert attributes.get("checks") == "unchecked" and attributes.get("checked-with") == "error", attributes
-    panel = dom.split('id="kit-panel-checks"')[1]
-    told = "The answers could not be checked in this viewer, so the key is hidden."
-    assert told in printed(panel) and "could not be confirmed" not in printed(panel), printed(panel)[:800]
-    checks = dom.split('id="kit-checks"')[1].split("</ul>")[0]
-    assert '<li class="bad">This viewer does not let a page run code, so the answers could not be checked here. Open the file in a browser.</li>' in checks, checks[:800]
-    # The worksheet has no answers on it, so it is still shown, with the same words; the key is what is hidden.
-    sheet = printed(dom.split('id="kit-worksheet"')[1].split('id="kit-panel-key"')[0])
-    assert "A ladder 5 m long leans on a wall" in sheet and told in sheet, sheet[:800]
+    assert attributes.get("checks") == "ok" and attributes.get("checked-with") == "build", attributes
     key = printed(dom.split('id="kit-key"')[1].split('id="kit-panel-checks"')[0])
-    assert told in key and "3.83" not in key, key[:800]
-    # A lesson plan's quick check, the same.
-    attributes, errors, dom = open_page(f"{server}/plan-nothing.html")
-    assert attributes.get("checks") == "unchecked", attributes
-    assert "could not be checked" in printed(dom), "the plan says so"
+    assert "3.83" in key and "could not be checked" not in printed(dom), key[:800]
 
 
-def test_a_page_with_no_network_still_checks_its_answers_and_says_its_math_could_not_be_drawn(server):
-    # The page carries the interpreter, so the answers are checked with nothing downloaded.
+def test_a_page_with_no_network_still_shows_its_checked_answers_and_says_its_math_could_not_be_drawn(server):
+    # The answers were checked when the page was built: nothing is downloaded to show them.
     attributes, errors, dom = open_page(f"{server}/shut/everywhere.html#key")
     assert all("Refused to load" in e for e in errors), errors
-    assert attributes.get("checked-with") == "sval" and attributes.get("checks") == "ok", attributes
+    assert attributes.get("checked-with") == "build" and attributes.get("checks") == "ok", attributes
     assert "Of the 30 spins, 4 land on 6." in printed(dom.split('id="kit-key"')[1].split('id="kit-panel-checks"')[0])
     assert "could not be drawn" not in printed(dom), "a sheet with no math on it has nothing to say about math"
     # A sheet with math: the typesetter is not there, and the page says so in place of saying its math is done.
     attributes, errors, dom = open_page(f"{server}/shut/ties.html#key")
     assert all("Refused to load" in e for e in errors), errors
-    assert attributes.get("checked-with") == "sval" and attributes.get("checks") == "ok" and attributes.get("typeset") == "unavailable", attributes
+    assert attributes.get("checked-with") == "build" and attributes.get("checks") == "ok" and attributes.get("typeset") == "unavailable", attributes
     for box in ("kit-worksheet", "kit-key"):
         sheet = dom.split(f'id="{box}"')[1].split('id="kit-panel-')[0]
         assert sheet.count('class="kit-sheet-note kit-bad kit-no-math"') == 1, box
@@ -1595,10 +1503,10 @@ def test_a_page_with_no_network_still_checks_its_answers_and_says_its_math_could
     assert len(re.findall(r'<p class="[^"]*kit-no-math">', re.sub(r"<script.*?</script>", "", dom, flags=re.S))) == 1 and "could not be drawn" in printed(dom)
 
 
-def test_answers_with_a_structure_are_confirmed_and_printed_wherever_the_page_runs_its_checks(server):
+def test_answers_with_a_structure_are_confirmed_and_printed(server):
     # A point, a set, an inequality, an equation, a time, a matrix and the rest: each check builds the answer as what
-    # it is, and the same answers come out where the page runs the checks itself and where the interpreter does.
-    for path, how in (("own/answers.html", "native"), ("answers.html", "sval")):
+    # it is, and the same answers come out when the page is built, as each check is run both ways.
+    for path, how in (("answers.html", "build"),):
         attributes, errors, dom = open_page(f"{server}/{path}#key")
         assert errors == [], (path, errors)
         assert attributes.get("checked-with") == how and attributes.get("checks") == "ok" and attributes.get("typeset") == "done", (path, attributes)
@@ -1648,7 +1556,7 @@ def test_an_open_problem_passes_the_checks_as_open_and_the_key_says_what_to_look
     assert attributes.get("checks") == "ok", attributes
     assert re.search(r"<b>open</b> · always open: no answer to check, the teacher reads the response</li>", dom), re.findall(r"<b>open</b>[^<]*", dom)
     # A check can read its problem's picture, here under an artifact's rules, where the interpreter runs it.
-    assert attributes.get("checked-with") == "sval" and "<b>counted</b> · direct confirmed<" in dom, re.findall(r"<b>counted</b>[^<]*", dom)
+    assert attributes.get("checked-with") == "build" and "<b>counted</b> · direct confirmed<" in dom, re.findall(r"<b>counted</b>[^<]*", dom)
     assert "What to look for / Qué buscar" in dom and "No program can check this one." in dom
     assert dom.count('<span class="fill"></span>.</li>') == 8   # two blanks, in two languages, on the worksheet and on the key
 
@@ -1705,14 +1613,14 @@ def test_a_pack_with_no_worksheet_opens_on_its_activity_card_and_draws_its_pages
     assert re.search(r'<div id="kit-worksheet"[^>]*></div>', dom), "nothing is drawn where a worksheet would be"
 
 
-def test_tools_money_time_and_parts_of_a_whole_are_set_out_from_what_a_check_reads_wherever_the_page_runs_its_checks(server):
+def test_tools_money_time_and_parts_of_a_whole_are_set_out_from_what_a_check_reads(server):
     def drawn(page, kind):
         return re.findall(r'<svg class="figure figure-' + kind + r'[ "].*?</svg>', page, re.S)
 
     kinds = ("line", "clock", "money", "span", "shaded", "fraction_wall", "area_model", "thermometer", "beaker", "dial", "balance", "calendar", "growing", "dice", "path")
     every = {"line": 2, "clock": 1, "money": 2, "span": 1, "shaded": 1, "fraction_wall": 1, "area_model": 4, "thermometer": 1, "beaker": 1, "dial": 1, "balance": 1,
              "calendar": 1, "growing": 1, "dice": 1, "path": 1}
-    for path, how in (("own/tools.html", "native"), ("tools.html", "sval")):
+    for path, how in (("tools.html", "build"),):
         attributes, errors, dom = open_page(f"{server}/{path}#key")
         assert errors == [], (path, errors)
         assert attributes.get("checked-with") == how and attributes.get("checks") == "ok" and attributes.get("typeset") == "done", (path, attributes)
@@ -1738,15 +1646,15 @@ def test_tools_money_time_and_parts_of_a_whole_are_set_out_from_what_a_check_rea
         for words in ("Answer: 95", "Answer: 19:15", "Answer: 41", "Answer: 176", "Answer: 0.37", "Answer: 322", "Answer: 17,208", "Answer: Friday", "Answer: 13", "Answer: 17, 16"):
             assert words in text, (path, words, text[:3000])
     # The worksheet leaves the cells, the box and the numbers of the path empty for the student.
-    attributes, errors, dom = open_page(f"{server}/own/tools.html#worksheet")
+    attributes, errors, dom = open_page(f"{server}/tools.html#worksheet")
     sheet = dom.split('id="kit-worksheet"')[1].split('id="kit-key"')[0]
     assert errors == [] and {kind: len(drawn(sheet, kind)) for kind in kinds} == every, errors
     assert 'class="checked"' not in "".join(drawn(sheet, "area_model") + drawn(sheet, "line") + drawn(sheet, "path"))
     assert ">200<" not in drawn(sheet, "area_model")[0] and ">17<" not in drawn(sheet, "path")[0]
 
 
-def test_a_proof_a_shape_by_name_and_a_ringed_pattern_are_confirmed_and_drawn_wherever_the_page_runs_its_checks(server):
-    for path, how in (("own/reasoning.html", "native"), ("reasoning.html", "sval")):
+def test_a_proof_a_shape_by_name_and_a_ringed_pattern_are_confirmed_and_drawn(server):
+    for path, how in (("reasoning.html", "build"),):
         attributes, errors, dom = open_page(f"{server}/{path}#key")
         assert errors == [], (path, errors)
         assert attributes.get("checked-with") == how and attributes.get("checks") == "ok" and attributes.get("typeset") == "done", (path, attributes)
@@ -1758,10 +1666,10 @@ def test_a_proof_a_shape_by_name_and_a_ringed_pattern_are_confirmed_and_drawn_wh
         assert key.count('<table class="proof">') == 2 and "Linear pair" in key and "SSS" in key and "checked that it follows by its reason" in key, path
         # The hexagon's six lines of symmetry are on the key and not on the worksheet.
         assert len(re.findall(r'class="mirror checked"', key)) == 6, path
-    attributes, errors, dom = open_page(f"{server}/own/reasoning.html#worksheet")
+    attributes, errors, dom = open_page(f"{server}/reasoning.html#worksheet")
     sheet = dom.split('id="kit-worksheet"')[1].split('id="kit-key"')[0]
     assert errors == [] and sheet.count('<table class="proof">') == 2 and "Linear pair" not in sheet and 'class="mirror' not in sheet
-    for path, how in (("own/rings.html", "native"), ("rings.html", "sval")):
+    for path, how in (("rings.html", "build"),):
         attributes, errors, dom = open_page(f"{server}/{path}#key")
         assert errors == [] and attributes.get("checked-with") == how and attributes.get("checks") == "ok", (path, errors, attributes)
         key = dom.split('id="kit-key"')[1].split('id="kit-panel-checks"')[0]

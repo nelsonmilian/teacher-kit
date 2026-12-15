@@ -5444,7 +5444,7 @@ def main(arguments):
     if len(pack.get("versions", [])) > 1:
         holds += f", in {len(pack['versions'])} versions ({', '.join(pack['versions'])}), each checked"
     print(f"The pack is well formed: {holds}."
-          + (" The page checks every answer when it opens." if pack.get("problem") else "")
+          + (" check_answers.mjs checks every answer, and build_page.py checks them again as it builds the page." if pack.get("problem") else "")
           + (" check_answers.mjs reads the math in the words of the activity cards and the pages to print, and a page that"
              " says match or fair was checked here; no program reads the rest of what they ask: build the page and look at them."
              if pack.get("activity") or pack.get("material") else ""))

@@ -170,7 +170,8 @@ well, say what the kit cannot make and offer the nearest thing it can.
 
 ## Check it and hand over
 
-- Every answer on a sheet has a check that works it out, and the page runs each check when it opens.
+- Every answer on a sheet has a check that works it out. `check_answers.mjs` runs each check, and `build_page.py` runs them
+  again as it builds the page, which shows what they found.
 - The kit reads the math in every line of words, works out each equation of numbers there, and reads the LaTeX:
   `check_answers.mjs` says where one does not add up or will not print. A page to print that says `match` or `fair`
   has its sets and its spinners checked, and an open problem's key is held to its words. No program checks the

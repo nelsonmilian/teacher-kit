@@ -55,6 +55,21 @@ LESSON = '''export default async function lesson(k, M) {
 '''
 
 
+def page_of(html):
+    """What a page carries, drawn when it was built: each tab in each language, its theme, its words. A long picture
+    is carried once, and put back here wherever a tab shows it, as the page puts it back."""
+    def carried(name):
+        return re.search(rf'<script type="application/json" id="{name}">(.*?)</script>', html, re.S).group(1).replace("<\\/", "</")
+    images = json.loads(carried("kit-images"))
+    return json.loads(re.sub(r"@kit-image:(\d+)@", lambda found: images[int(found.group(1))], carried("kit-page")))
+
+
+def pack_in(html):
+    """The pack a page carries: only a page with a box to answer on screen does, to read each answer against."""
+    found = re.search(r'<script type="application/json" id="kit-pack">(.*?)</script>', html, re.S)
+    return json.loads(found.group(1).replace("<\\/", "</")) if found else None
+
+
 @pytest.fixture
 def files(tmp_path):
     (tmp_path / "pack.toml").write_text(PACK, encoding="utf-8")
@@ -62,19 +77,29 @@ def files(tmp_path):
     return tmp_path
 
 
-def test_the_page_carries_the_pack_and_the_kit(files):
+def test_the_page_carries_its_tabs_drawn_and_the_engine_only_for_its_lesson(files):
+    # The build checks every answer and draws each tab in each language: the key holds the checked answer.
     html = build_page.build(files / "pack.toml", files / "lesson.js")
-    data = re.search(r'<script type="application/json" id="kit-pack">(.*?)</script>', html, re.S).group(1)
-    assert json.loads(data.replace("<\\/", "</"))["problem"][0]["answer"] == "15"
-    for part in ("KitCore", "KitThemes", "KitPages", "KitLesson", "window.KIT_LESSON = async function lesson(k, M)"):
+    page = page_of(html)
+    assert page["status"] in ("ok", "look") and sorted(page["modes"]) == ["en"]
+    assert page["tabs"] == ["lesson", "worksheet", "key", "checks"]
+    assert '<span class="checked">15</span>' in page["modes"]["en"]["key"] or ">15<" in page["modes"]["en"]["key"]
+    # A lesson works math out as it plays, so its page carries the engine; it carries nothing that draws a sheet.
+    for part in ("KitCore", "KitLesson", "window.KIT_LESSON = async function lesson(k, M)"):
         assert part in html
+    for part in ("root.KitPages = api", "root.KitFigures = api", "root.KitThemes = api", "root.KitView = api", "KitChecks.run", 'id="kit-interpreter"'):
+        assert part not in html
+    assert pack_in(html) is None, "the pack stays with the build"
 
 
-def test_the_page_can_draw_a_packs_pictures_before_it_builds_the_sheets(files):
-    # web/pages.js draws a pack's pictures with web/figures.js, so the page must load that one first.
-    html = build_page.build(files / "pack.toml", files / "lesson.js")
-    assert "root.KitFigures = api" in html
-    assert html.index("root.KitFigures = api") < html.index("root.KitPages = api")
+def test_a_page_with_nothing_to_work_out_as_it_runs_carries_none_of_the_engine(files):
+    # Its answers were checked, and its tabs drawn, when it was built: it needs no engine, no interpreter and no
+    # Rust engine to show them.
+    html = build_page.build(files / "pack.toml")
+    for part in ('id="kit-core"', "root.KitCore", 'id="kit-interpreter"', 'id="kit-wasm"', "root.KitPages = api", "KitChecks"):
+        assert part not in html
+    assert page_of(html)["status"] in ("ok", "look")
+    assert len(html.encode("utf-8")) < 200_000, "a page with no lesson stays small"
 
 
 def test_text_that_looks_like_a_closing_script_tag_cannot_break_the_page(files):
@@ -82,26 +107,17 @@ def test_text_that_looks_like_a_closing_script_tag_cannot_break_the_page(files):
     assert html.count("</script>") == html.count("<script")
 
 
-def test_the_page_carries_the_interpreter_its_checks_may_need_so_they_run_with_no_network(files):
-    # Where a viewer forbids a page to run code, an interpreter runs the answer checks. The page holds it as text,
-    # under its licence, and hands it to the worker that checks: nothing is downloaded before an answer is checked.
-    web = SCRIPT.parent.parent / "web"
-    for html in (build_page.build(files / "pack.toml", files / "lesson.js"), build_page.build(files / "pack.toml")):
-        blocks = re.findall(r'<script type="text/plain" id="kit-interpreter">(.*?)</script>', html, re.S)
-        assert len(blocks) == 1
-        licence, _, code = blocks[0].partition("*/\n")
-        assert licence == "/*\n" + (web / "sval.LICENSE").read_text(encoding="utf-8")
-        assert "Copyright (c) 2018 Siubaak" in licence and "acorn" in licence and licence.count("Permission is hereby granted") == 2
-        # The release's own file, unchanged: tools/get_interpreter.py --check holds it to the release's hash.
-        assert code == (web / "sval.min.js").read_text(encoding="utf-8")
-        assert html.index('id="kit-core"') < html.index('id="kit-interpreter"')
-        assert not re.search(r"https://[^\s\"']*sval", html), "the interpreter is not fetched"
+def test_a_page_whose_answer_is_not_confirmed_says_so_and_hides_its_sheets(files):
+    (files / "wrong.toml").write_text(PACK.replace('answer = "15"', 'answer = "16"'), encoding="utf-8")
+    page = page_of(build_page.build(files / "wrong.toml"))
+    assert page["status"] == "failed"
+    for kind in ("worksheet", "key"):
+        assert page["modes"]["en"][kind] == '<p class="kit-bad">Some answers were not confirmed. The worksheet and key are hidden until they are fixed.</p>'
+    assert "The pack states 16" in page["modes"]["en"]["checks"]
 
 
 def test_the_page_loads_scripts_only_from_jsdelivr(files):
     html = build_page.build(files / "pack.toml", files / "lesson.js")
-    # The interpreter's licence names where its parser comes from: text the page carries, and no address it loads.
-    html = re.sub(r'<script type="text/plain" id="kit-interpreter">.*?</script>', "", html, flags=re.S)
     addresses = set(re.findall(r"https://[^\s\"'`)<>]+", html))
     allowed = (
         "https://cdn.jsdelivr.net/npm/",
@@ -135,7 +151,7 @@ def test_the_page_is_titled_in_the_language_it_opens_in(files):
 
 def test_a_pack_without_a_lesson_still_makes_a_page(files):
     html = build_page.build(files / "pack.toml", None)
-    assert "window.KIT_LESSON = async function" not in html and "KitPages" in html
+    assert "window.KIT_LESSON = async function" not in html and 'id="kit-page"' in html
 
 
 def test_a_lesson_must_be_one_default_function(files):
@@ -255,9 +271,9 @@ en = "Count the elves."
     pack_path = tmp_path / "pack.toml"
     pack_path.write_text(pack_toml, encoding="utf-8")
     html = build_page.build(pack_path)
-    data = json.loads(re.search(r'<script type="application/json" id="kit-pack">(.*?)</script>', html, re.S).group(1))
-    assert data["theme"]["banner"].startswith("data:image/png;base64,")
-    assert data["things"]["elf"]["image"].startswith("data:image/png;base64,")
+    sheet = page_of(html)["modes"]["en"]["worksheet"]
+    assert '<div class="banner"><img src="data:image/png;base64,' in sheet
+    assert sheet.count("data:image/png;base64,") >= 4, "the banner and the three elves"
     check_script = SCRIPT.with_name("check_answers.mjs")
     done = subprocess.run(["node", str(check_script), str(pack_path)], capture_output=True, text=True)
     assert done.returncode == 0, done.stdout + done.stderr
@@ -266,12 +282,12 @@ en = "Count the elves."
 
 def test_the_sheets_print_on_the_printers_paper_unless_the_pack_or_the_build_names_one(files):
     def carried(html):
-        data = re.search(r'<script type="application/json" id="kit-pack">(.*?)</script>', html, re.S).group(1)
-        return json.loads(data.replace("<\\/", "</")).get("paper")
+        found = re.search(r"@page \{ size: (\S+); ", page_of(html)["theme"]["css"])
+        return found.group(1) if found else None
     assert carried(build_page.build(files / "pack.toml")) is None
-    assert carried(build_page.build(files / "pack.toml", paper="a4")) == "a4"
+    assert carried(build_page.build(files / "pack.toml", paper="a4")) == "A4"
     (files / "a4.toml").write_text('paper = "a4"\n' + PACK, encoding="utf-8")
-    assert carried(build_page.build(files / "a4.toml")) == "a4"
+    assert carried(build_page.build(files / "a4.toml")) == "A4"
     assert carried(build_page.build(files / "a4.toml", paper="letter")) == "letter"
     with pytest.raises(build_page.PackError, match=r"--paper legal: the sheets print on letter or a4"):
         build_page.build(files / "pack.toml", paper="legal")
@@ -283,15 +299,13 @@ def test_the_sheets_print_on_the_printers_paper_unless_the_pack_or_the_build_nam
 def test_a_page_shows_one_or_two_of_a_packs_languages_and_the_build_picks_which(files):
     from test_pack_file import three_languages
     (files / "three.toml").write_text(three_languages('langs = ["en", "es"]\n' + PACK), encoding="utf-8")
-    def carried(html):
-        return json.loads(re.search(r'<script type="application/json" id="kit-pack">(.*?)</script>', html, re.S).group(1).replace("<\\/", "</"))
-    first_two = carried(build_page.build(files / "three.toml"))
-    assert first_two["langs"] == ["en", "es"] and first_two["written_in"] == ["en", "es", "ht"]
-    creole = carried(build_page.build(files / "three.toml", langs=["en", "ht"], lang="ht"))
-    assert creole["langs"] == ["en", "ht"] and creole["default_lang"] == "ht"
-    assert creole["problem"][0]["answer"] == first_two["problem"][0]["answer"], "one pack, so one answer"
-    assert carried(build_page.build(files / "three.toml", langs=["ht"]))["langs"] == ["ht"]
-    assert "written_in" not in carried(build_page.build(files / "pack.toml")), "a page in all of the pack's languages needs no order"
+    first_two = page_of(build_page.build(files / "three.toml"))
+    assert first_two["langs"] == ["en", "es"] and first_two["order"] == ["en", "es", "ht"] and sorted(first_two["modes"]) == ["both", "en", "es"]
+    creole = page_of(build_page.build(files / "three.toml", langs=["en", "ht"], lang="ht"))
+    assert creole["langs"] == ["en", "ht"] and creole["opening"] == "ht" and sorted(creole["modes"]) == ["both", "en", "ht"]
+    assert creole["modes"]["en"]["key"] == first_two["modes"]["en"]["key"], "one pack, so one key"
+    assert page_of(build_page.build(files / "three.toml", langs=["ht"]))["langs"] == ["ht"]
+    assert page_of(build_page.build(files / "pack.toml")).get("order") is None, "a page in all of the pack's languages needs no order"
     for wrong in (["en", "pt"], ["en", "es", "ht"], ["en", "en"]):
         with pytest.raises(build_page.PackError, match=r"a page shows one or two of the pack's languages, which are en, es, ht"):
             build_page.build(files / "three.toml", langs=wrong)
@@ -304,27 +318,28 @@ def test_a_page_shows_one_or_two_of_a_packs_languages_and_the_build_picks_which(
 
 def test_a_page_is_one_version_of_a_pack_with_versions(tmp_path):
     fixture = Path(__file__).parent / "fixtures" / "versions_pack.toml"
-    def carried(html):
-        return json.loads(re.search(r'<script type="application/json" id="kit-pack">(.*?)</script>', html, re.S).group(1).replace("<\\/", "</"))
-    second = carried(build_page.build(fixture, version="B"))
-    assert second["version"] == "B" and [problem["answer"] for problem in second["problem"]] == ["104", "12"]
-    assert carried(build_page.build(fixture))["version"] == "A"
+    second = page_of(build_page.build(fixture, version="B"))["modes"]["en"]
+    assert "13 rows of 8 seats" in second["worksheet"] and ">104<" in second["key"] and "Version B" in second["worksheet"]
+    assert "Version A" in page_of(build_page.build(fixture))["modes"]["en"]["worksheet"]
     with pytest.raises(build_page.PackError, match=r"--version E"):
         build_page.build(fixture, version="E")
 
 
 def test_a_page_for_students_carries_its_worksheet_drawn_and_none_of_its_answers(tmp_path):
     fixture = Path(__file__).parent / "fixtures" / "versions_pack.toml"
-    def carried(html):
-        return json.loads(re.search(r'<script type="application/json" id="kit-pack">(.*?)</script>', html, re.S).group(1).replace("<\\/", "</"))
-    drawn = carried(build_page.build(fixture, students=True))
-    assert drawn["for"] == "students" and sorted(drawn["sheets"]) == ["both", "en", "es"]
-    assert "problem" not in drawn and "example" not in drawn and '"84"' not in json.dumps(drawn)
-    assert "A hall has 12 rows of 7 seats" in drawn["sheets"]["en"] and "Una sala tiene 12 filas" in drawn["sheets"]["both"]
-    assert "13 rows of 8 seats" in carried(build_page.build(fixture, students=True, version="B"))["sheets"]["en"]
-    # On screen, the whole pack, to read each typed answer against.
-    typed = carried(build_page.build(fixture, students=True, on_screen=True))
-    assert typed["on_screen"] is True and typed["problem"][0]["answer"] == "84"
+    html = build_page.build(fixture, students=True)
+    drawn = page_of(html)
+    assert drawn["status"] == "drawn" and drawn["tabs"] == ["worksheet"] and sorted(drawn["modes"]) == ["both", "en", "es"]
+    assert pack_in(html) is None and "results" not in drawn and 'id="kit-core"' not in html
+    assert all("key" not in mode and "checks" not in mode for mode in drawn["modes"].values())
+    assert "A hall has 12 rows of 7 seats" in drawn["modes"]["en"]["worksheet"] and "Una sala tiene 12 filas" in drawn["modes"]["both"]["worksheet"]
+    assert ">84<" not in json.dumps(drawn), "no answer on the page"
+    assert "13 rows of 8 seats" in page_of(build_page.build(fixture, students=True, version="B"))["modes"]["en"]["worksheet"]
+    # On screen, the whole pack, to read each typed answer against, and the engine that reads it.
+    html = build_page.build(fixture, students=True, on_screen=True)
+    typed = pack_in(html)
+    assert typed["on_screen"] is True and typed["problem"][0]["answer"] == "84" and 'id="kit-core"' in html
+    assert page_of(html)["hints"]["es"]["hall"][0] == "Cada fila tiene el mismo número de asientos."
     with pytest.raises(build_page.PackError, match=r"--on-screen is for a page for students"):
         build_page.build(fixture, on_screen=True)
     # A pack with an answer not confirmed makes no page for students.
@@ -366,16 +381,18 @@ text = { en = "Count the apples." }
         encoding="utf-8",
     )
     html = build_page.build(pack_path, orientation="landscape", css_path=css_path, layout_path=layout_path)
-    data = json.loads(re.search(r'<script type="application/json" id="kit-pack">(.*?)</script>', html, re.S).group(1).replace("<\\/", "</"))
-    assert data["layout"]["orientation"] == "landscape"
-    assert "#333333" in data["layout"]["css_text"]
-    assert "window.KIT_LAYOUT = function layout(book, kit)" in html
+    data = page_of(html)
+    assert "size: letter landscape" in data["theme"]["css"] or "landscape" in data["theme"]["css"]
+    assert "#333333" in data["theme"]["css"]
+    # The book's own layout draws its pages when the page is built: the page carries what it drew, not the layout.
+    assert "custom-zine" in data["modes"]["en"]["worksheet"] and "zine-page" in data["modes"]["en"]["worksheet"]
+    assert "window.KIT_LAYOUT" not in html
 
-    # --students pre-renders the custom layout.js into drawn sheets.
+    # So does a page for students.
     student_html = build_page.build(pack_path, orientation="landscape", layout_path=layout_path, students=True)
-    sdata = json.loads(re.search(r'<script type="application/json" id="kit-pack">(.*?)</script>', student_html, re.S).group(1).replace("<\\/", "</"))
-    assert sdata["for"] == "students" and sdata["layout"]["orientation"] == "landscape"
-    assert "custom-zine" in sdata["sheets"]["en"] and "zine-page" in sdata["sheets"]["en"]
+    sdata = page_of(student_html)
+    assert sdata["status"] == "drawn" and "landscape" in sdata["theme"]["css"]
+    assert "custom-zine" in sdata["modes"]["en"]["worksheet"] and "zine-page" in sdata["modes"]["en"]["worksheet"]
     assert "window.KIT_LAYOUT = function layout" not in student_html
 
     # Invalid CLI flags fail cleanly.

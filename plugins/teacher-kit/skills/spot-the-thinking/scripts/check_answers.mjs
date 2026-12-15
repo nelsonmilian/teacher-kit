@@ -1,4 +1,4 @@
-// Run every answer check in a pack, the same checks the page runs when it opens.
+// Run every answer check in a pack, the same checks build_page.py runs as it builds the page.
 //
 //     node check_answers.mjs PACK.toml [PACK.toml ...]
 //     node check_answers.mjs --plan PLAN.toml     (a lesson plan: its quick check, and the math in its words)
@@ -10,10 +10,13 @@
 // or if a number nothing checked is to be looked at again: one a check uses that its problem does not state and has
 // not marked as known, or one typed on the key's picture.
 //
-// This is the strictest place a check runs, so that what passes here passes on every page with the same answer.
-// Each check is run twice: as this computer runs it, and in the interpreter that runs it where a page may not run
-// code (web/sval.min.js). Where the two differ, or the interpreter cannot read the check or follow it to its end,
-// the check is refused here, before a page is built. A check that never ends is stopped after 2 seconds.
+// build_page.py and lesson_plan.py hand it a pack or a plan on stdin with --page or --plan-page: it checks the
+// answers and draws the page's tabs from what they worked out, so the page itself runs no check.
+//
+// Each check is run twice: as this computer runs it, and in the interpreter (web/sval.min.js), which counts the
+// check's turns so that one that never ends is stopped the same way on every computer. Where the two differ, or the
+// interpreter cannot read the check or follow it to its end, the check is refused, so the key comes out the same
+// whichever computer builds the page. A check that never ends is stopped after 2 seconds.
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -47,13 +50,12 @@ const kit = vm.runInContext(`KitRun = (function () {
     both: function (first, second) { return KitCore.bothWays(first, second); },
     check: function (text, run) { return KitCore.checkPack(JSON.parse(text), run); },
     drawn: function (text, results) { var done = JSON.parse(results); return JSON.stringify(KitCore.withDrawn(done, KitCore.drawnChecks(JSON.parse(text), done))); },
-    // A page for students: its worksheet in each language the page shows, drawn with what the checks kept.
-    sheets: function (text, results, layoutFn) {
-      var pack = JSON.parse(text), langs = KitPages.languages(pack), kept = KitPages.fromChecks(results).kept, out = {};
-      var opts = layoutFn ? { layout: layoutFn } : undefined;
-      langs.concat(langs.length === 2 ? ["both"] : []).forEach(function (mode) { out[mode] = KitPages.worksheet(pack, mode, kept, opts); });
-      return out;
+    // A page, drawn from its pack and the results of its checks: each tab in each language it shows (web/view.js).
+    page: function (text, results, plays, layoutFn) {
+      return JSON.stringify(KitView.page(JSON.parse(text), results, { lesson: plays, layout: layoutFn || null }));
     },
+    // A lesson plan's page: its quick check's words and picture, its teaching figures and its answer.
+    plan: function (text, results) { return JSON.stringify(KitView.plan(JSON.parse(text), results)); },
     off: function () { KitCore.steadyOff(true); }
   };
 })()`, context);
@@ -69,7 +71,7 @@ function timed(script, code, names, seconds) {
   } catch (error) {
     kit.off();   // a check stopped where it stood put nothing back
     return { error: error && error.code === "ERR_SCRIPT_EXECUTION_TIMEOUT"
-      ? `It was stopped after ${seconds} seconds${script === THERE ? " in the interpreter that runs a check where a page may not run code" : ""}: it may never end. A loop needs a turn at which it stops.`
+      ? `It was stopped after ${seconds} seconds${script === THERE ? " in the interpreter" : ""}: it may never end. A loop needs a turn at which it stops.`
       : (error && error.message) || String(error) };
   }
 }
@@ -84,12 +86,15 @@ const args = process.argv.slice(2).filter((arg, at, all) => {
 });
 process.argv = process.argv.slice(0, 2).concat(args);
 const plans = process.argv[2] === "--plan", items = process.argv[2] === "--items";
-// --sheets: for build_page.py --students. The pack, as build_page.py reads it, comes on stdin and its checks run as
-// above. Where every answer is confirmed with nothing to look at again, its worksheet is drawn in each language the page
-// shows, and printed as JSON with ok; otherwise ok is false and said says why. The page then carries the drawn sheet
-// and none of the answers.
-if (process.argv[2] === "--sheets") {
-  for (const file of ["themes.js", "figures.js", "pages.js"]) vm.runInContext(readFileSync(join(web, file), "utf8"), context, { filename: file });
+// --page: for build_page.py. The pack, as build_page.py reads it, comes on stdin and its checks run as above. Then the
+// page is drawn, each of its tabs in each language it shows, with what the checks found (web/view.js), and printed as
+// JSON: results, page, and ok, which says whether every answer is confirmed with nothing to look at again, with said
+// saying why where it is not. The page carries what is drawn here, and of the engine only what a lesson, a story or
+// answers typed on screen work out as they run.
+// --plays: the page plays a lesson or a story. --layout LAYOUT.js: a book's own layout.
+// --plan-page: the same for lesson_plan.py, from the data its page carries: its quick check, pictures and answer.
+if (process.argv[2] === "--page" || process.argv[2] === "--plan-page") {
+  for (const file of ["themes.js", "figures.js", "pages.js", "view.js"]) vm.runInContext(readFileSync(join(web, file), "utf8"), context, { filename: file });
   let layoutFn = null;
   const atLayout = process.argv.indexOf("--layout");
   if (atLayout >= 0 && process.argv[atLayout + 1]) {
@@ -105,9 +110,13 @@ if (process.argv[2] === "--sheets") {
   const results = parsed.checker === "dsl" ? await checkWithWasm(text) : kit.check(text, bothWays);
   const said = results.filter((r) => !r.ok || (r.doubts || []).length).map((r) => `${r.id}: ${(r.ok ? r.doubts : r.notes).join(" ")}`);
   let out;
-  try { out = said.length ? { ok: false, said } : { ok: true, sheets: kit.sheets(text, results, layoutFn) }; } catch (error) { out = { ok: false, said: [error.message] }; }
-  process.stdout.write(JSON.stringify(out));
-  process.exit(0);
+  try {
+    const drawn = process.argv[2] === "--plan-page" ? kit.plan(text, results) : kit.page(text, results, process.argv.includes("--plays"), layoutFn);
+    out = { ok: !said.length, said, results, page: JSON.parse(drawn) };
+  } catch (error) { out = { ok: false, said: said.concat([error.message]), results }; }
+  // A page drawn is larger than a pipe holds: Node ends only once all of it is written.
+  process.stdout.write(JSON.stringify(out), () => process.exit(0));
+  await new Promise(() => {});
 }
 const reader = plans ? ["lesson_plan.py", "--json"] : items ? ["pack_file.py", "--items"] : ["pack_file.py", "--json"];
 let failed = 0;

@@ -223,11 +223,6 @@ def test_the_page_shows_everything_the_teacher_decided(tmp_path):
     assert re.search(r"\b30 min\b", page)                    # the total time
 
 
-def test_the_plan_page_loads_the_picture_code_the_sheet_code_is_built_on(tmp_path):
-    page = page_of(plan(), tmp_path)
-    assert page.index("root.KitFigures = api") < page.index("root.KitPages = api")
-
-
 def test_the_quick_checks_answer_stays_hidden_until_the_page_has_worked_it_out(tmp_path):
     page = page_of(plan(), tmp_path)
     assert re.search(r'id="kit-plan-answer"[^>]*hidden', page)
@@ -288,8 +283,8 @@ def test_node_works_out_the_quick_check_the_same_way_the_page_does(tmp_path):
     source.write_text(toml_of(wrong), encoding="utf-8")
     run = subprocess.run(["node", str(ROOT / "src" / "check_answers.mjs"), "--plan", str(source)], capture_output=True, text=True)
     assert run.returncode == 1 and "FAIL" in run.stdout
-    # The command line runs the quick check both ways, as it does a pack's: one that would give another answer in a
-    # page that may not run code is refused before a page is built.
+    # The command line runs the quick check both ways, as it does a pack's: one that gives another answer in the
+    # interpreter is refused before a page is built.
     apart = plan()
     apart["check"]["check"] = "function half() { return typeof this === 'undefined' ? F(1, 2) : F(1, 3); }\nreturn half().add(F(1, 3));"
     source.write_text(toml_of(apart), encoding="utf-8")
@@ -303,12 +298,14 @@ def test_node_works_out_the_quick_check_the_same_way_the_page_does(tmp_path):
     assert run.returncode == 1 and 'The en words ask for a product ("3 rows of 4")' in run.stdout, run.stdout + run.stderr
 
 
-def test_a_plan_page_carries_the_interpreter_its_quick_check_may_need(tmp_path):
+def test_a_plan_page_carries_its_quick_check_checked_and_none_of_the_engine(tmp_path):
+    # The quick check is checked, and its answer drawn, when the page is built: the page needs no engine to show it.
     page = page_of(plan(), tmp_path)
-    blocks = re.findall(r'<script type="text/plain" id="kit-interpreter">(.*?)</script>', page, re.S)
-    assert len(blocks) == 1 and "Copyright (c) 2018 Siubaak" in blocks[0]
-    assert blocks[0].endswith((ROOT / "web" / "sval.min.js").read_text(encoding="utf-8"))
-    assert not re.search(r"https://[^\s\"']*sval", page), "the interpreter is not fetched"
+    for part in ('id="kit-core"', 'id="kit-interpreter"', 'id="kit-wasm"', "root.KitPages = api", "KitChecks"):
+        assert part not in page
+    data = json.loads(re.search(r'<script type="application/json" id="kit-plan">(.*?)</script>', page, re.S).group(1).replace("<\\/", "</"))
+    assert data["drawn"]["results"][0]["ok"] is True and data["drawn"]["answer"]
+    assert len(page.encode("utf-8")) < 200_000
 
 
 def test_a_kindergarten_plan_is_called_kindergarten_and_never_grade_k(tmp_path):

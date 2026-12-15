@@ -3,15 +3,15 @@
     python3 build_page.py PACK.toml [--lesson LESSON.js | --story STORY.js] [--out PAGE.html] [--fragment] [--lang CODE|both]
                           [--paper letter|a4]
 
-The page needs nothing installed. Everything the kit does is inside it; it loads manim-web and fonts
-from the web when it opens. It works as a file opened in any browser (which can print it), and,
-with --fragment, as an artifact in claude.ai or Claude Code.
-This script only puts the page together. It uses only what ships with Python 3.11 or newer.
+The page needs nothing installed. Its answers are checked, and its tabs drawn, here, by check_answers.mjs (so this
+needs Node, as the checks do): the page carries what was drawn and none of the engine that drew it. Only a page that
+plays a lesson or a story, or has a box to answer each problem on screen, carries the engine (web/core.js), for what it
+works out as it runs. The page loads manim-web, its typesetter and fonts from the web when it opens. It works as a
+file opened in any browser (which can print it), and, with --fragment, as an artifact in claude.ai or Claude Code.
 """
 from __future__ import annotations
 
 import argparse
-import base64
 import html
 import json
 import re
@@ -26,7 +26,9 @@ from pack_file import PackError
 HERE = Path(__file__).resolve().parent
 # Inside the plugin the web files sit next to this script; in the repository they are in web/.
 WEB = HERE / "web" if (HERE / "web").exists() else HERE.parent / "web"
-PARTS = ("core.js", "themes.js", "figures.js", "pages.js", "typeset.js", "checks.js", "lesson.js", "stage.js")
+# A base64 picture this long or longer is kept once in the page, however many tabs and languages show it.
+IMAGE_SHARED = 1024
+_IMAGE = re.compile(r"data:image/[a-z0-9.+-]+;base64,[A-Za-z0-9+/=]{%d,}" % IMAGE_SHARED)
 FONTS = "https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600&display=swap"
 _LESSON = re.compile(r"^\s*export\s+default\s+async\s+function\s+lesson\s*\(\s*k\s*,\s*M\s*\)", re.M)
 _STORY = re.compile(r"^\s*export\s+default\s+function\s+story\s*\(\s*S\s*\)", re.M)
@@ -72,35 +74,33 @@ def _json_safe(text):
     return text.replace("</", "<\\/").replace("<!--", "<\\u0021--")
 
 
-def _interpreter():
-    """The interpreter that runs the answer checks where a viewer forbids a page to run code (sval, MIT), under its
-    licence. It is text to the page, which hands it to the worker that runs the checks: so they need no network."""
-    licence = (WEB / "sval.LICENSE").read_text(encoding="utf-8")
-    return f'<script type="text/plain" id="kit-interpreter">/*\n{licence}*/\n{_code_safe((WEB / "sval.min.js").read_text(encoding="utf-8"))}</script>'
+def drawn(payload, mode="--page", extra=(), why="Its answers are checked here, before the page is built"):
+    """Run check_answers.mjs on a pack (or a plan's data) as its page carries it: its checks, and the page drawn from
+    them. Return what it printed: ok, said, results and page."""
+    cmd = ["node", str(HERE / "check_answers.mjs"), mode, *extra]
+    try:
+        done = subprocess.run(cmd, input=json.dumps(payload, ensure_ascii=False), capture_output=True, text=True, timeout=600)
+        found = json.loads(done.stdout)
+    except (OSError, subprocess.TimeoutExpired, ValueError) as error:
+        raise PackError(f"{why}, and they could not be: {error}") from None
+    if "page" not in found:
+        raise PackError(f"The page could not be drawn: {' '.join(found.get('said', []))}")
+    return found
 
 
-def _wasm_tag():
-    """Inline the prebuilt zero-install Rust/WASM checker as base64 text for checker = 'dsl' pages."""
-    wasm_path = WEB / "wasm" / "kit_check.wasm"
-    if not wasm_path.exists():
-        return ""
-    encoded = base64.b64encode(wasm_path.read_bytes()).decode("ascii")
-    return f'<script type="text/plain" id="kit-wasm">{encoded}</script>'
+def shared_images(text):
+    """The page's drawn tabs, with each long base64 picture kept once: (text with @kit-image:N@ in its place, pictures).
+    A picture in a book or a theme shows on every tab and in every language, and is carried once."""
+    images, at = [], {}
 
+    def keep(match):
+        uri = match.group(0)
+        if uri not in at:
+            at[uri] = len(images)
+            images.append(uri)
+        return f"@kit-image:{at[uri]}@"
 
-def _verify_dsl_pack(pack):
-    """Run the zero-install Rust/WASM checker on a JSON pack and return KitChecks-shaped results."""
-    runner = HERE / "kit_check.mjs"
-    done = subprocess.run(
-        ["node", str(runner), "pack-json"],
-        input=json.dumps(pack, ensure_ascii=False),
-        capture_output=True,
-        text=True,
-        timeout=60,
-    )
-    if done.returncode != 0:
-        raise PackError(f"Rust/WASM DSL check failed: {(done.stderr or done.stdout).strip()}")
-    return json.loads(done.stdout)
+    return _IMAGE.sub(keep, text), images
 
 
 def _code_safe(text):
@@ -197,12 +197,6 @@ def _layout_script(path):
     )
 
 
-# What a page for students keeps of its pack besides the drawn worksheet: what its header, its theme, its language
-# buttons and its lesson need, and none of its problems.
-FOR_STUDENTS = ("checker", "langs", "written_in", "default_lang", "grade", "benchmarks", "practices", "benchmark_links", "standard", "title", "theme",
-                "words", "numbers", "sheet", "paper", "layout", "in_colour", "version", "versions")
-
-
 def _benchmark_links(pack):
     """Map each cited Florida B.E.S.T. benchmark, access point, and MTR practice to its official PDF page URL."""
     links = {}
@@ -231,30 +225,15 @@ def _benchmark_links(pack):
     return links
 
 
-def _for_students(pack, on_screen, layout_script=None):
-    """The pack as a page for students has it. Its checks run first, as check_answers.mjs runs them, and every answer
-    must be confirmed with nothing to look at again. Then its worksheet is drawn in each language the page shows, and
-    the page carries the drawn sheet and none of the answers; or, on screen, the whole pack, to answer each problem."""
+def _for_students(pack, on_screen):
+    """The pack as a page for students is drawn from it: its worksheet with none of the answers on the page, or, on
+    screen, a box to answer each problem, and the whole pack in the page to read each answer against."""
     if not pack.get("problem"):
         raise PackError("A page for students is its worksheet, and this pack has no problems.")
     if on_screen and pack_file.is_young(pack):
         raise PackError("A young sheet is answered on paper, with an adult who reads it aloud: build its page for students "
                         "without --on-screen.")
-    cmd = ["node", str(Path(__file__).with_name("check_answers.mjs")), "--sheets"]
-    if layout_script:
-        cmd += ["--layout", str(layout_script)]
-    try:
-        done = subprocess.run(cmd, input=json.dumps(pack, ensure_ascii=False),
-                              capture_output=True, text=True, timeout=600)
-        found = json.loads(done.stdout)
-    except (OSError, subprocess.TimeoutExpired, ValueError) as error:
-        raise PackError(f"A page for students is built from a pack whose answers are checked here first, and they could not be: {error}") from None
-    if not found.get("ok"):
-        raise PackError("A page for students is built from a pack whose every answer is confirmed, with nothing to look at "
-                        "again. Run check_answers.mjs and put these right: " + " ".join(found.get("said", [])))
-    if on_screen:
-        return {**pack, "for": "students", "on_screen": True}
-    return {**{key: pack[key] for key in FOR_STUDENTS if key in pack}, "for": "students", "sheets": found["sheets"]}
+    return {**pack, "for": "students", **({"on_screen": True} if on_screen else {})}
 
 
 def build(pack_path, lesson_path=None, fragment=False, lang=None, story_path=None, paper=None, langs=None, version=None,
@@ -311,27 +290,30 @@ def build(pack_path, lesson_path=None, fragment=False, lang=None, story_path=Non
     else:
         compiled_layout = None
     if students:
-        pack = _for_students(pack, on_screen, chosen_layout)
-    elif pack.get("checker") == "dsl":
-        pack["dsl_verified"] = _verify_dsl_pack(pack)
+        pack = _for_students(pack, on_screen)
+    # Read and checked before anything is run: a lesson or a story the page plays.
+    lesson = _lesson_script(lesson_path, len(written)) if lesson_path else None
+    story = _story_script(story_path) if story_path else None
+    found = drawn(pack, extra=(["--plays"] if lesson or story else []) + (["--layout", str(chosen_layout)] if compiled_layout else []))
+    if students and not found["ok"]:
+        raise PackError("A page for students is built from a pack whose every answer is confirmed, with nothing to look at "
+                        "again. Run check_answers.mjs and put these right: " + " ".join(found.get("said", [])))
     # The tab's title, and a PDF printed from the page, are in the language the page opens in.
     opens = pack.get("default_lang") if pack.get("default_lang") in pack["langs"] else pack["langs"][0]
     titles = pack.get("title") or {}
     title = titles.get(opens) or titles.get("en") or Path(pack_path).parent.name.replace("-", " ").capitalize()
-    scripts = [f'<script id="kit-core">{_code_safe((WEB / "core.js").read_text(encoding="utf-8"))}</script>']
-    if pack.get("checker") == "dsl":
-        tag = _wasm_tag()
-        if tag:
-            scripts.append(tag)
-    else:
-        scripts.append(_interpreter())
-    scripts += [f"<script>{_code_safe((WEB / name).read_text(encoding='utf-8'))}</script>" for name in PARTS[1:]]
-    if lesson_path:
-        scripts.append(f"<script>{_code_safe(_lesson_script(lesson_path, len(written)))}</script>")
-    if story_path:
-        scripts.append(f"<script>{_code_safe(_story_script(story_path))}</script>")
-    if compiled_layout and not (students and not on_screen):
-        scripts.append(f"<script>{_code_safe(compiled_layout)}</script>")
+    # The engine goes only where something works math out as the page runs: a lesson or a story it plays, and an
+    # answer typed on screen.
+    scripts = []
+    if lesson or story or on_screen:
+        scripts.append(f'<script id="kit-core">{_code_safe((WEB / "core.js").read_text(encoding="utf-8"))}</script>')
+    scripts.append(f"<script>{_code_safe((WEB / 'typeset.js').read_text(encoding='utf-8'))}</script>")
+    if lesson:
+        scripts.append(f"<script>{_code_safe((WEB / 'lesson.js').read_text(encoding='utf-8'))}</script>")
+        scripts.append(f"<script>{_code_safe(lesson)}</script>")
+    if story:
+        scripts.append(f"<script>{_code_safe((WEB / 'stage.js').read_text(encoding='utf-8'))}</script>")
+        scripts.append(f"<script>{_code_safe(story)}</script>")
     scripts.append(f"<script>{_code_safe((WEB / 'app.js').read_text(encoding='utf-8'))}</script>")
     head = "\n".join([
         f"<title>{html.escape(title)}</title>",
@@ -342,8 +324,13 @@ def build(pack_path, lesson_path=None, fragment=False, lang=None, story_path=Non
         f"<style>{(WEB / 'app.css').read_text(encoding='utf-8')}</style>",
         '<style id="kit-sheet-css"></style>',
     ])
-    data = f'<script type="application/json" id="kit-pack">{_json_safe(json.dumps(pack, ensure_ascii=False))}</script>'
-    body = "\n".join([BODY, data, *scripts])
+    text, images = shared_images(json.dumps(found["page"], ensure_ascii=False))
+    data = [f'<script type="application/json" id="kit-page">{_json_safe(text)}</script>',
+            f'<script type="application/json" id="kit-images">{_json_safe(json.dumps(images))}</script>']
+    if on_screen:
+        # A box to answer on screen reads each answer against the pack, as the kit reads a stated answer.
+        data.append(f'<script type="application/json" id="kit-pack">{_json_safe(json.dumps(pack, ensure_ascii=False))}</script>')
+    body = "\n".join([BODY, *data, *scripts])
     if fragment:
         return head + "\n" + body + "\n"
     return ('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
