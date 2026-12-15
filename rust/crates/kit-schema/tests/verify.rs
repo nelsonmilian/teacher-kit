@@ -701,3 +701,171 @@ fn a_part_says_its_letters_beside_the_problems() {
         assert!(r.ok, "{r:?}");
     }
 }
+
+/// One problem whose check gives 3/4, stated one way and printed in one form.
+fn three_fourths(answer: &str, show_as: Value) -> Pack {
+    pack(json!({"text": {"en": "6 of 8 seats are full. What part is full?"}, "answer": answer, "show_as": show_as,
+        "check": "given.full / given.seats", "given": {"full": 6, "seats": 8}}))
+}
+
+#[test]
+fn a_number_written_in_latex_is_read_as_the_number_in_every_form() {
+    for show_as in [Value::Null, json!("math"), json!("fraction"), json!("decimal")] {
+        for answer in ["\\frac{3}{4}", "\\dfrac{3}{4}", "\\tfrac{3}{4}", "\\left(\\frac{3}{4}\\right)", "$\\frac{3}{4}$"] {
+            let r = result(&three_fourths(answer, show_as.clone()));
+            assert!(r.ok, "{answer} as {show_as}: {:?}", r.errors);
+        }
+    }
+    // A mixed number, and a sign in front of a fraction or inside it.
+    let rope = |answer: &str, show_as: Value| pack(json!({"text": {"en": "A rope of 26 feet is cut into 3 equal pieces. How many feet is each?"},
+        "answer": answer, "show_as": show_as, "check": "given.feet / given.pieces", "given": {"feet": 26, "pieces": 3}}));
+    for show_as in [Value::Null, json!("math"), json!("mixed"), json!("fraction")] {
+        for answer in ["8\\frac{2}{3}", "8 \\frac{2}{3}", "8\\tfrac{2}{3}", "\\frac{26}{3}"] {
+            let r = result(&rope(answer, show_as.clone()));
+            assert!(r.ok, "{answer} as {show_as}: {:?}", r.errors);
+        }
+    }
+    let below = |answer: &str| pack(json!({"text": {"en": "It was 3 degrees and fell 4 degrees an hour for 2 hours. How many degrees fell, as a part of 16 below?"},
+        "answer": answer, "show_as": "math", "check": "0 - given.fell * given.hours / given.below", "given": {"fell": 4, "hours": 2, "below": 16}}));
+    for answer in ["-\\frac{1}{2}", "\\frac{-1}{2}", "\\frac{1}{-2}", "−\\frac{1}{2}", "-\\left(\\frac{1}{2}\\right)"] {
+        let r = result(&below(answer));
+        assert!(r.ok, "{answer}: {:?}", r.errors);
+    }
+    // What only comes to the number is not the number written down, and another number is another number.
+    for answer in ["\\frac12", "\\frac{1.5}{2}", "\\frac{1}{2} + \\frac{1}{4}", "3 \\times \\frac{1}{4}", "\\frac{3}{5}", "1\\frac{3}{4}", "\\frac{3}{4}."] {
+        let r = result(&three_fourths(answer, json!("math")));
+        assert!(!r.ok, "{answer} was taken");
+    }
+}
+
+#[test]
+fn a_fraction_in_latex_is_held_to_lowest_terms_as_a_plain_one_is() {
+    // Where the key prints the fraction as the pack writes it, the writing has to be the check's own.
+    for show_as in [Value::Null, json!("math"), json!("fraction")] {
+        for answer in ["6/8", "\\frac{6}{8}", "\\dfrac{6}{8}", "\\left(\\frac{6}{8}\\right)", "(6/8)"] {
+            let r = result(&three_fourths(answer, show_as.clone()));
+            assert!(!r.ok && r.errors.iter().any(|e| e.contains("not in lowest terms") && e.contains("State 3/4.")), "{answer} as {show_as}: {r:?}");
+        }
+    }
+    // Asked for as a decimal, the key prints the number, 0.75, and the writing says nothing.
+    for answer in ["6/8", "\\frac{6}{8}"] {
+        let r = result(&three_fourths(answer, json!("decimal")));
+        assert!(r.ok, "{answer}: {:?}", r.errors);
+    }
+    // A percent is stated with its sign, however the number is written.
+    for answer in ["3/4", "0.75", "\\frac{3}{4}", "\\frac{6}{8}"] {
+        fails_in(three_fourths(answer, json!("percent")), "prints as 75%");
+    }
+    let r = result(&three_fourths("75\\%", json!("percent")));
+    assert!(r.ok, "{:?}", r.errors);
+    let rope = |answer: &str, show_as: Value| pack(json!({"text": {"en": "A rope of 26 feet is cut into 3 equal pieces. How many feet is each?"},
+        "answer": answer, "show_as": show_as, "check": "given.feet / given.pieces", "given": {"feet": 26, "pieces": 3}}));
+    for (answer, show_as, lowest) in [
+        ("8\\frac{4}{6}", Value::Null, Some("8 2/3")), ("8\\frac{4}{6}", json!("math"), Some("8 2/3")), ("8\\frac{4}{6}", json!("mixed"), Some("8 2/3")),
+        ("8 4/6", json!("mixed"), Some("8 2/3")), ("\\frac{52}{6}", json!("fraction"), Some("26/3")), ("\\frac{52}{6}", json!("math"), Some("26/3")),
+        ("8\\frac{4}{6}", json!("fraction"), None), ("\\frac{52}{6}", json!("mixed"), None), ("52/6", json!("mixed"), None),
+    ] {
+        let r = result(&rope(answer, show_as.clone()));
+        match lowest {
+            Some(lowest) => assert!(!r.ok && r.errors.iter().any(|e| e.contains(&format!("State {lowest}."))), "{answer} as {show_as}: {r:?}"),
+            None => assert!(r.ok, "{answer} as {show_as}: {:?}", r.errors),
+        }
+    }
+    // A whole number over 1, or over what divides it, is a way of writing it too.
+    for answer in ["\\frac{42}{1}", "\\frac{84}{2}", "84/2"] {
+        fails(json!({"answer": answer}), "State 42.");
+    }
+    for answer in ["{42}", "(42)", "\\text{42}"] {
+        let r = result(&pack(json!({"answer": answer, "show_as": "math"})));
+        assert!(r.ok, "{answer}: {:?}", r.errors);
+    }
+}
+
+/// One problem whose check gives the list 1/2, 3/4.
+fn halves_and_fourths(answer: &str, show_as: Value) -> Pack {
+    pack(json!({"text": {"en": "A pie is cut in 4. Jo eats 2 pieces and Sam eats 3. What part does each eat?"}, "answer": answer, "show_as": show_as,
+        "check": "[given.jo / given.cut, given.sam / given.cut]", "given": {"cut": 4, "jo": 2, "sam": 3}}))
+}
+
+#[test]
+fn a_list_reads_the_numbers_written_in_latex_in_it() {
+    for show_as in [Value::Null, json!("math"), json!("fraction"), json!("decimal")] {
+        for answer in ["\\frac{1}{2}, \\frac{3}{4}", "\\frac{1}{2},\\frac{3}{4}", "\\dfrac{1}{2}, 0.75", "0.5, \\frac{3}{4}", "1/2,3/4", "0.5,0.75"] {
+            let r = result(&halves_and_fourths(answer, show_as.clone()));
+            assert!(r.ok, "{answer} as {show_as}: {:?}", r.errors);
+        }
+    }
+    for answer in ["\\frac{3}{4}, \\frac{1}{2}", "\\frac{1}{2}, \\frac{3}{4}, 1", "\\frac{1}{2} \\frac{3}{4}", "\\frac{1}{2}"] {
+        let r = result(&halves_and_fourths(answer, json!("math")));
+        assert!(!r.ok, "{answer} was taken");
+    }
+    // A fraction of the list that is not in lowest terms, in LaTeX or plain.
+    for show_as in [Value::Null, json!("math"), json!("fraction")] {
+        for answer in ["\\frac{2}{4}, \\frac{3}{4}", "2/4, 3/4", "1/2, \\frac{6}{8}", "\\frac{1}{2}, 6/8"] {
+            let r = result(&halves_and_fourths(answer, show_as.clone()));
+            assert!(!r.ok && r.errors.iter().any(|e| e.contains("with a fraction that is not in lowest terms")), "{answer} as {show_as}: {r:?}");
+        }
+    }
+    let r = result(&halves_and_fourths("2/4, \\frac{6}{8}", json!("decimal")));
+    assert!(r.ok, "{:?}", r.errors);
+    // Roots stated as one with ±, and in either order.
+    let roots = |answer: &str, show_as: Value| pack(json!({"text": {"en": "Solve 4x^2 - 1 = 0."}, "answer": answer, "show_as": show_as,
+        "check": "solve(P(given.e))", "given": {"e": "4x^2 - 1"}}));
+    for answer in ["-\\frac{1}{2}, \\frac{1}{2}", "\\frac{1}{2}, -\\frac{1}{2}", "\\pm\\frac{1}{2}", "\\pm \\frac{1}{2}", "±\\frac{1}{2}", "-0.5, \\frac{1}{2}"] {
+        let r = result(&roots(answer, json!("math")));
+        assert!(r.ok, "{answer}: {:?}", r.errors);
+    }
+    let r = result(&roots("-\\frac{2}{4}, \\frac{1}{2}", json!("math")));
+    assert!(!r.ok && r.errors.iter().any(|e| e.contains("with a fraction that is not in lowest terms")), "{r:?}");
+    let r = result(&roots("-\\frac{1}{2}, \\frac{1}{2}", Value::Null));
+    assert!(r.ok, "{:?}", r.errors);
+}
+
+#[test]
+fn an_answer_in_latex_that_is_no_number_has_to_be_typeset() {
+    let typeset = "is written in LaTeX. Add show_as = \"math\", so the key typesets it.";
+    // Roots as one with \pm: the key would print the code.
+    let roots = |answer: &str, show_as: Value| pack(json!({"text": {"en": "Solve 4x^2 - 1 = 0."}, "answer": answer, "show_as": show_as,
+        "check": "solve(P(given.e))", "given": {"e": "4x^2 - 1"}}));
+    fails_in(roots("\\pm\\frac{1}{2}", Value::Null), typeset);
+    fails_in(roots("\\pm 1/2", Value::Null), typeset);
+    let r = result(&roots("±1/2", Value::Null));
+    assert!(r.ok, "{:?}", r.errors);
+    // A point.
+    let point = |answer: &str, show_as: Value| pack(json!({"text": {"en": "A line joins (0, 2) and (3, 4). What is its midpoint?"}, "answer": answer, "show_as": show_as,
+        "check": "midpoint(Point(given.a, given.b), Point(given.c, given.d))", "given": {"a": 0, "b": 2, "c": 3, "d": 4}}));
+    fails_in(point("(\\frac{3}{2}, 3)", Value::Null), typeset);
+    fails_in(point("(1\\frac{1}{2}, 3)", Value::Null), typeset);
+    for answer in ["(\\frac{3}{2}, 3)", "(1\\frac{1}{2}, 3)", "(\\dfrac{3}{2}, 3)", "\\left(\\frac{3}{2}, 3\\right)", "(3/2, 3)", "(1.5, 3)"] {
+        let r = result(&point(answer, json!("math")));
+        assert!(r.ok, "{answer}: {:?}", r.errors);
+    }
+    let r = result(&point("(3/2, 3)", Value::Null));
+    assert!(r.ok, "{:?}", r.errors);
+    // A limit that is no number, in words and wrapped as words.
+    let limit = |check: &str, answer: &str, show_as: Value| pack(json!({"text": {"en": "What does 1 over x, or 1 over x squared, come near as x comes near 0?"},
+        "answer": answer, "show_as": show_as, "check": check, "given": Value::Null}));
+    let (none, grows) = (r#"limit(P("x").pow(-1), 0)"#, r#"limit(P("x").pow(-2), 0)"#);
+    for answer in ["\\text{does not exist}", "\\text{Does not exist.}", "\\text{ does not exist }", "\\text{DNE}", "does not exist", "DNE"] {
+        let r = result(&limit(none, answer, json!("math")));
+        assert!(r.ok, "{answer}: {:?}", r.errors);
+    }
+    for answer in ["\\textbf{does not exist}", "\\mathrm{does not exist}", "\\text{undefined}", "does not exist.."] {
+        let r = result(&limit(none, answer, json!("math")));
+        assert!(!r.ok, "{answer} was taken");
+    }
+    for answer in ["\\infty", "+\\infty", "\\text{infinity}", "\\mathrm{inf}", "$\\infty$", "∞", "infinity"] {
+        let r = result(&limit(grows, answer, json!("math")));
+        assert!(r.ok, "{answer}: {:?}", r.errors);
+    }
+    for answer in ["-\\infty", "\\textbf{infinity}", "\\infty."] {
+        let r = result(&limit(grows, answer, json!("math")));
+        assert!(!r.ok, "{answer} was taken");
+    }
+    fails_in(limit(none, "\\text{does not exist}", Value::Null), typeset);
+    fails_in(limit(grows, "\\infty", Value::Null), typeset);
+    for (check, answer) in [(none, "does not exist"), (grows, "∞"), (grows, "infinity")] {
+        let r = result(&limit(check, answer, Value::Null));
+        assert!(r.ok, "{answer}: {:?}", r.errors);
+    }
+}

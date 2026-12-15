@@ -255,6 +255,104 @@ fn a_key_with_something_left_to_do_is_refused_and_its_finished_writings_are_take
 }
 
 #[test]
+fn a_key_has_no_more_terms_than_the_finished_answer_however_the_check_built_it() {
+    let x = "let x=P(\"x\"); ";
+    for (check, right, wrong) in [
+        // The check builds two terms, and the answer is one.
+        ("sin(x)^2 + cos(x)^2", vec!["1"], vec![r"\sin^2 x + \cos^2 x", r"(\sin x)^{2} + (\cos x)^{2}"]),
+        ("1 - sin(x)^2", vec![r"\cos^2 x"], vec![r"1 - \sin^2 x"]),
+        ("1 - cos(x)^2", vec![r"\sin^2 x"], vec![r"1 - \cos^2 x"]),
+        ("csc(x)^2 - 1", vec![r"\cot^2 x"], vec![r"\csc^2 x - 1", r"(\csc x)^{2} - 1", r"\frac{\cos^2 x}{\sin^2 x}"]),
+        ("sec(x)^2 - 1", vec![r"\tan^2 x"], vec![r"\sec^2 x - 1"]),
+        ("tan(x)^2 + 1", vec![r"\sec^2 x", r"\frac{1}{\cos^2 x}"], vec![r"\tan^2 x + 1"]),
+        // An angle doubled is one term as it is written, and its two terms are no key for it.
+        ("cos(2*x)", vec![r"\cos(2x)", r"\cos 2x"], vec![r"\cos^2 x - \sin^2 x", r"1 - 2\sin^2 x"]),
+        ("cos(x)^2 - sin(x)^2", vec![r"\cos^2 x - \sin^2 x", r"\cos(2x)", r"1 - 2\sin^2 x", r"2\cos^2 x - 1"], vec![]),
+        ("sin(2*x)", vec![r"\sin(2x)", r"2\sin x\cos x"], vec![]),
+        ("2*sin(x)^2 + cos(x)^2", vec![r"\sin^2 x + 1", r"2 - \cos^2 x", r"2\sin^2 x + \cos^2 x"], vec![]),
+        // The check builds one term, and the finished answer has three.
+        ("abs(x + 1)^2*sin(x)", vec![r"(x^2 + 2x + 1)\sin x", r"(x + 1)^2\sin x"], vec![r"|x + 1|^2\sin x"]),
+    ] {
+        let check = format!("{x}{check}");
+        for s in right {
+            assert!(key(&check, s), "{check} = {s}");
+        }
+        for s in wrong {
+            assert!(!key(&check, s), "{check} != {s}");
+        }
+    }
+}
+
+#[test]
+fn bars_to_an_even_power_are_left_to_drop() {
+    let x = "let x=P(\"x\"); ";
+    for (check, right, wrong) in [
+        ("abs(x)^2", vec!["x^2"], vec!["|x|^2", "|x|^{2}", "(|x|)^{2}"]),
+        ("abs(x)^4", vec!["x^4"], vec!["|x|^4"]),
+        ("abs(x - 1)^2", vec!["x^2 - 2x + 1"], vec!["|x - 1|^2"]),
+        ("abs(sin(x))^2", vec![r"\sin^2 x"], vec![r"|\sin x|^2"]),
+        // To an odd power the bars stay.
+        ("abs(x)^3", vec!["|x|^3", "x^2|x|"], vec!["x^3"]),
+    ] {
+        let check = format!("{x}{check}");
+        for s in right {
+            assert!(key(&check, s), "{check} = {s}");
+        }
+        for s in wrong {
+            assert!(!key(&check, s), "{check} != {s}");
+        }
+    }
+}
+
+#[test]
+fn a_root_that_reads_as_another_root_or_as_none_is_left_to_do() {
+    let x = "let x=P(\"x\"); let y=P(\"y\"); ";
+    for (check, right, wrong) in [
+        // A root of a square is a size, and a root of a power is a lower root.
+        ("root((x - 1)^2)", vec!["|x - 1|"], vec![r"\sqrt{x^2 - 2x + 1}", r"\sqrt{(x - 1)^2}"]),
+        ("root(sin(x)^2)", vec![r"|\sin x|"], vec![r"\sqrt{\sin^2 x}", r"\sqrt{(\sin x)^{2}}"]),
+        ("root(x^2, 6)", vec![r"\sqrt[3]{|x|}"], vec![r"\sqrt[6]{x^2}"]),
+        ("root((x - 1)^2, 6)", vec![r"\sqrt[3]{|x - 1|}"], vec![r"\sqrt[6]{x^2 - 2x + 1}"]),
+        ("root(x^2, 4)", vec![r"\sqrt{|x|}"], vec![r"\sqrt[4]{x^2}", r"\sqrt{x}"]),
+        ("root(x^3, 6)", vec![r"\sqrt{x}"], vec![r"\sqrt[6]{x^3}"]),
+        ("root(root(x))", vec![r"\sqrt[4]{x}"], vec![r"\sqrt{\sqrt{x}}"]),
+        // The sign under an odd root comes out.
+        ("root(-x, 3)", vec![r"-\sqrt[3]{x}"], vec![r"\sqrt[3]{-x}"]),
+        ("root(1 - x, 3)", vec![r"-\sqrt[3]{x - 1}"], vec![r"\sqrt[3]{1 - x}", r"\sqrt[3]{-x + 1}"]),
+        ("root(-sin(x), 3)", vec![r"-\sqrt[3]{\sin x}"], vec![r"\sqrt[3]{-\sin x}"]),
+        // A number that comes out from under a root of a function, and a fraction that stays under one only with π.
+        ("root(4*sin(x))", vec![r"2\sqrt{\sin x}"], vec![r"\sqrt{4\sin x}"]),
+        ("root(sin(x)/2)", vec![r"\frac{\sqrt{2\sin x}}{2}"], vec![r"\sqrt{\frac{\sin x}{2}}"]),
+        ("root(x/(4*PI))", vec![r"\frac{1}{2}\sqrt{\frac{x}{\pi}}", r"\frac{\sqrt{x}}{2\sqrt{\pi}}"], vec![r"\sqrt{\frac{x}{4\pi}}"]),
+        // One root of its own index, with nothing to bring out, is finished.
+        ("root(x^2 + 1)", vec![r"\sqrt{x^2 + 1}"], vec![]),
+        ("root(2*x)", vec![r"\sqrt{2x}", r"\sqrt{2}\sqrt{x}"], vec![]),
+        ("root(2*x + 2)", vec![r"\sqrt{2x + 2}", r"\sqrt{2}\sqrt{x + 1}"], vec![]),
+        ("root(1 - x)", vec![r"\sqrt{1 - x}", r"\sqrt{-x + 1}"], vec![]),
+        ("root(-x)", vec![r"\sqrt{-x}"], vec![]),
+        ("root(x*y)", vec![r"\sqrt{xy}"], vec![]),
+        ("root(x/y)", vec![r"\sqrt{\frac{x}{y}}"], vec![]),
+        ("root(x/y, 3)", vec![r"\sqrt[3]{\frac{x}{y}}", r"\frac{\sqrt[3]{x}}{\sqrt[3]{y}}"], vec![]),
+        ("root(x^2, 3)", vec![r"\sqrt[3]{x^2}", r"(\sqrt[3]{x})^2", r"x^{\frac{2}{3}}"], vec![]),
+        ("root(x^2 - 1, 3)", vec![r"\sqrt[3]{x^2 - 1}", r"\sqrt[3]{x + 1}\sqrt[3]{x - 1}"], vec![]),
+        ("root(4*x, 6)", vec![r"\sqrt[6]{4x}"], vec![]),
+        ("root(x/PI)", vec![r"\sqrt{\frac{x}{\pi}}"], vec![]),
+        ("root(3*x/(4*PI), 3)", vec![r"\sqrt[3]{\frac{3x}{4\pi}}"], vec![]),
+        ("root(2*PI*x)", vec![r"\sqrt{2\pi x}"], vec![]),
+        ("root(abs(x), 3)", vec![r"\sqrt[3]{|x|}"], vec![]),
+        ("root(ln(x))", vec![r"\sqrt{\ln x}"], vec![]),
+    ] {
+        let check = format!("{x}{check}");
+        for s in right {
+            assert!(key(&check, s), "{check} = {s}");
+        }
+        for s in wrong {
+            assert!(!key(&check, s), "{check} != {s}");
+        }
+    }
+}
+
+#[test]
 fn a_key_is_read_in_its_usual_writings() {
     let x = "let x=P(\"x\"); let y=P(\"y\"); let r=P(\"r\"); ";
     for (check, right, wrong) in [

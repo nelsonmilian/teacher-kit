@@ -2999,7 +2999,7 @@
       var rest = s.slice(i), c = s[i];
       if (/\s/.test(c)) { i++; continue; }
       if ((m = /^(\d+) (\d+)\/(\d+)(?![\d\/.])/.exec(rest)) && !/^0+$/.test(m[3])) {
-        out.push({ num: F(m[1]).add(F(m[2], m[3])) });
+        out.push({ num: F(m[1]).add(F(m[2], m[3])), mixed: true, own: gcd(BigInt(m[2]), BigInt(m[3])) !== 1n || BigInt(m[2]) >= BigInt(m[3]) });
         i += m[0].length;
         continue;
       }
@@ -3014,10 +3014,16 @@
         // In school notation an explicit ÷ can introduce a fraction, as in 2 ÷ 1/2.
         var divide = previous >= 0 && ["^","√","/","]"].includes(out[previous].mark);
         var under = divide ? null : /^\/(\d+)(?![\d.]|\s*\^)/.exec(s.slice(i));
-        if (under && !decimal && !/^0+$/.test(under[1])) { value = value.div(F(under[1])); i += under[0].length; }
+        // own: a fraction that is not in lowest terms, 2/4 or 4/1, which is a way of writing a number and not a number.
+        var own = false;
+        if (under && !decimal && !/^0+$/.test(under[1])) {
+          own = gcd(value.n, BigInt(under[1])) !== 1n || /^0*1$/.test(under[1]);
+          value = value.div(F(under[1]));
+          i += under[0].length;
+        }
         var percent = /^\s?%/.exec(s.slice(i));
         if (percent) { value = value.div(100); i += percent[0].length; }
-        out.push({ num: value, decimal: decimal });
+        out.push({ num: value, decimal: decimal, own: own });
         continue;
       }
       if (c >= "\uE000" && c <= "\uF8FF") { out.push({ sym: names[c.charCodeAt(0) - 0xE000].replace(/\s+/g, "") }); i++; continue; }
@@ -3040,8 +3046,10 @@
   // 2 × (8 + 7) stays a product of 2 and a sum, and can be told from 30.
   // A node is { t: "num", v }, { t: "sym", v }, { t: "pi" }, { t: "sqrt", a } with n for a root other than the
   // square root, { t: "neg", a }, or { t, a, b } with t one of + - * / ^.
+  // A number keeps how it was written: with a point (decimal), as a mixed number (mixed), and with a fraction not in
+  // lowest terms (own).
   function negated(node) {
-    return node.t === "num" ? { t: "num", v: node.v.neg(), decimal: node.decimal } : { t: "neg", a: node };
+    return node.t === "num" ? { t: "num", v: node.v.neg(), decimal: node.decimal, mixed: node.mixed, own: node.own } : { t: "neg", a: node };
   }
   var FN_WORDS = { sin: "sin", cos: "cos", tan: "tan", sec: "sec", csc: "csc", cot: "cot", arcsin: "asin", arccos: "acos", arctan: "atan", ln: "ln", log: "log", exp: "exp", abs: "abs" };
   function readMath(text, names, preserveDivision) {
@@ -3053,7 +3061,7 @@
     function whole(node) { return node.t === "num" && node.v.d === 1n && !node.decimal; }
     function atom() {
       var token = peek(), inside;
-      if (token.num !== undefined) { at++; return { t: "num", v: token.num, decimal: token.decimal }; }
+      if (token.num !== undefined) { at++; return { t: "num", v: token.num, decimal: token.decimal, mixed: token.mixed, own: token.own }; }
       if (token.sym) { at++; return { t: "sym", v: token.sym }; }
       if (token.mark === "π") { at++; return { t: "pi" }; }
       if (token.mark === "√") {
@@ -3071,7 +3079,9 @@
       if (token.word === "frac") {
         at++;
         var top = group(), bottom = group();
-        if (!preserveDivision && whole(top) && whole(bottom) && bottom.v.n !== 0n) { return { t: "num", v: top.v.div(bottom.v), stacked: true }; }
+        if (!preserveDivision && whole(top) && whole(bottom) && bottom.v.n !== 0n) {
+          return { t: "num", v: top.v.div(bottom.v), stacked: true, own: gcd(top.v.n, bottom.v.n) !== 1n || absolute(bottom.v.n) === 1n };
+        }
         return { t: "/", a: top, b: bottom };
       }
       if (token.mark === "(") { at++; inside = sum(); need(")"); return inside; }
@@ -3130,7 +3140,7 @@
         var right = power();
         // 1\frac{2}{5} is a mixed number: one and two fifths.
         if (whole(left) && right.t === "num" && right.stacked && right.v.n > 0n && right.v.n < right.v.d) {
-          left = { t: "num", v: left.v.n < 0n ? left.v.sub(right.v) : left.v.add(right.v) };
+          left = { t: "num", v: left.v.n < 0n ? left.v.sub(right.v) : left.v.add(right.v), mixed: true, own: right.own };
         } else {
           left = { t: "*", a: left, b: right };
         }
@@ -3275,6 +3285,23 @@
     try { read = readNumber(text); } catch (error) { return null; }
     if (read) { return read.value; }
     try { var node = readMath(text); return node.t === "num" ? node.v : null; } catch (error) { return null; }
+  }
+  // A number that only math writes, \frac{3}{4}, 8\frac{2}{3} or -\left(\frac{1}{2}\right), and no plain writing does:
+  // its value, the form it is written in, and whether a fraction in it is not in lowest terms (own). Null for a
+  // number written plainly, 3/4, and for what is no number.
+  function readCoded(text) {
+    var node;
+    try { if (readNumber(text)) { return null; } node = readMath(text); } catch (error) { return null; }
+    if (node.t !== "num") { return null; }
+    return { value: node.v, form: node.mixed ? "mixed" : node.decimal ? "decimal" : node.v.d === 1n ? undefined : "fraction", own: !!node.own };
+  }
+  // Whether a stated answer is written in LaTeX that the key prints as its code where it is not typeset: a command
+  // or a raised or lowered group, \pm 3, x^{2}. A number is not, nor a list of numbers, since the key prints each
+  // from its value: \frac{1}{2}, \frac{3}{4}.
+  function printsItsCode(text) {
+    text = String(text);
+    if (!/\\[A-Za-z]+|[\^_]\{/.test(text)) { return false; }
+    try { return !(readNumber(text) || readCoded(text) || readItems(text)); } catch (error) { return false; }
   }
   // The same, and a number with roots or π in it as well: 2\sqrt{3}, \frac{\pi}{2}, 1 + √5, \sqrt{2} + \sqrt[3]{5}.
   function readExact(text) {
@@ -7392,19 +7419,26 @@
     if (style.places !== undefined) { style.form = form; }
     return { value: m[1] ? value.neg() : value, form: form, style: style };
   }
-  // A stated list of numbers, each read with its own form and writing: "$1.25, $2.50", "1/2, 3/4", "25%, 50%".
-  // null for one number, and for a list with anything in it that is not a number.
+  // A stated list of numbers, each read with its own form and writing: "$1.25, $2.50", "1/2, 3/4", "25%, 50%",
+  // "\frac{1}{2}, \frac{3}{4}". null for one number, and for a list with anything in it that is not a number.
   function readItems(text) {
     text = String(text).trim();
     try { if (readNumber(text)) { return null; } } catch (error) { return null; }
     var cuts = [splitTop(text, true), splitTop(text, false)], found = null;
     // A list is written with room after each comma. 7,5 with none may be one number as another country writes it.
-    if (/,(?=\S)/.test(text.replace(/(\d),(?=\d{3}(?!\d))/g, "$1"))) { return null; }
+    // Not so where a number in it is written in LaTeX, which no country writes with a comma: \frac{1}{2},\frac{3}{4}.
+    var tight = /,(?=\S)/.test(text.replace(/(\d),(?=\d{3}(?!\d))/g, "$1"));
     cuts.some(function (parts) {
-      var reads;
+      var reads, coded = false;
       if (parts.length < 2) { return false; }
-      try { reads = parts.map(readNumber); } catch (error) { return false; }
-      if (reads.some(function (read) { return !read; })) { return false; }
+      try {
+        reads = parts.map(function (part) {
+          var read = readNumber(part), math = read ? null : readCoded(part);
+          if (math) { coded = true; }
+          return math ? { value: math.value, form: math.form, style: {} } : read;
+        });
+      } catch (error) { return false; }
+      if (reads.some(function (read) { return !read; }) || (tight && !coded)) { return false; }
       // In a list each number keeps the commas it was written with, and gets no others: they would read as more items.
       reads.forEach(function (read) { read.style.grouped = !!read.style.grouped; });
       found = reads;
@@ -7451,7 +7485,7 @@
     return read ? read.value : String(text).trim();
   }
   // The form the key prints a problem's answer in: what its show_as says, or else the form the pack states it in.
-  // So 0.75 stays a decimal, 1 3/4 a mixed number, 40% a percent and $3.50 money.
+  // So 0.75 stays a decimal, 1 3/4 a mixed number, 40% a percent and $3.50 money, and 8\frac{2}{3} a mixed number.
   // A polynomial or an equation is written with decimals where the pack states its answer with them: what the check
   // gives for a stated 2.5x + 10 is said the same way.
   function decimalsFor(value, problem) {
@@ -7459,7 +7493,7 @@
   }
   function formOf(problem) {
     var read, said = problem.show_as;
-    try { read = (readNumber(problem.answer) || {}).form; } catch (error) { read = undefined; }
+    try { read = (readNumber(problem.answer) || readCoded(problem.answer) || {}).form; } catch (error) { read = undefined; }
     if (said === undefined || said === null) { return read; }
     // A number stated in scientific notation or with a bar over its digits is math already, and keeps that form.
     return said === "math" && (read === "scientific" || read === "repeating") ? read : said;
@@ -7767,8 +7801,10 @@
         .replace(/\\overline\{([^{}]*)\}/g, function (all, digits) { return digits.split("").join("\u0305") + "\u0305"; })
         .replace(/\\[dt]?frac\{([^{}]*)\}\{([^{}]*)\}/g, function (all, top, bottom, at, whole) {
           // What stands under the line is one thing: 1/(π + 1) and 5/(2π), not 1/π + 1 and 5/2π. And what comes
-          // after the fraction is not under it: 5/2 i, not 5/2i.
-          return (/ [+-] /.test(top) ? "(" + top + ")" : top) + "/" + (PLAIN_ONE.test(bottom.trim()) ? bottom.trim() : "(" + bottom + ")") +
+          // after the fraction is not under it: 5/2 i, not 5/2i. Nor is a number before it part of what stands
+          // above: 8\frac{2}{3} is 8 2/3, not 82/3.
+          return (/\d$/.test(whole.slice(0, at)) ? " " : "") +
+            (/ [+-] /.test(top) ? "(" + top + ")" : top) + "/" + (PLAIN_ONE.test(bottom.trim()) ? bottom.trim() : "(" + bottom + ")") +
             (/^[A-Za-z\\√]/.test(whole.slice(at + all.length)) ? " " : "");
         })
         .replace(/([\^_])\{([^{}]*)\}/g, "$1$2");
@@ -9200,11 +9236,12 @@
     return out.mul(fnKernel("root", inside, n));
   }
   // A letter to a fraction: x^{7/2} is x^3 times the kernel √x. Out of an even root (n) a letter to an even power is
-  // of |x|: the square root of x^2 is |x| and the sixth root of x^2 the cube root of |x|. To an odd power it is above
-  // zero wherever the root has a value, and a root of it stays.
+  // of |x|: the square root of x^2 is |x|, the sixth root of x^2 the cube root of |x|, and the fourth root of x^2 the
+  // square root of |x|. To an odd power it is above zero wherever the root has a value, and a root of it stays.
   function fnLetterRoot(name, q, n) {
     var k = FN_KERNELS[name];
-    if (n % 2 === 0 && q.d % 2n === 1n && !fnNeverNegative(name)) {
+    // The power the letter had under the root: q is that power over n, in lowest terms.
+    if (n % 2 === 0 && (q.n * BigInt(n) / q.d) % 2n === 0n && !fnNeverNegative(name)) {
       var bar = fnAbsWhole(lettered(name)), whole = q.n / q.d, rest = q.n - whole * q.d, out = fnW(bar).pow(Number(whole));
       return rest ? out.mul(fnRootWhole(bar, Number(q.d)).pow(Number(rest))) : out;
     }
@@ -10217,6 +10254,8 @@
           if (left(part.a) || left(part.b)) { return true; }
           if (part.b.t === "num" && part.b.v.eq(1)) { return true; }
           if (part.a.t === "sqrt" && part.b.t === "num" && part.b.v.d === 1n && part.b.v.n >= BigInt(part.a.n || 2)) { return true; }
+          // A size to an even power is the power with no bars: |x|² is x².
+          if (part.a.t === "abs" && part.b.t === "num" && part.b.v.d === 1n && part.b.v.n >= 2n && part.b.v.n % 2n === 0n) { return true; }
           return part.a.t === "sym" && part.a.v === "e" && e && !fnHas(whole(part));
         case "+": case "-":
           var terms = listed(part, "+-", []);
@@ -16934,7 +16973,7 @@
   function statedNumbers(problem) {
     var items = readItems(problem.answer), one = null;
     if (items) { return items.map(function (item) { return item.value; }); }
-    try { one = readNumber(problem.answer); } catch (error) { one = null; }
+    try { one = readNumber(problem.answer) || readCoded(problem.answer); } catch (error) { one = null; }
     return one && one.value instanceof F ? [one.value] : null;
   }
   // within = "5": the stated answer is about right, and an answer that near to it is taken. One number for every
@@ -16968,8 +17007,8 @@
   function candidate(problem, text) {
     var form = formOf({ answer: text, show_as: problem.show_as });
     if (form === "text" || form === "math") { return String(text).trim(); }
-    var items = readItems(text);
-    return items ? items.map(function (item) { return item.value; }) : parseAnswer(text);
+    var items = readItems(text), coded = items ? null : readCoded(text);
+    return items ? items.map(function (item) { return item.value; }) : coded ? coded.value : parseAnswer(text);
   }
   // The choices a problem gives to choose from, as the pack wrote them.
   function choicesOf(problem) { return problem && Array.isArray(problem.choices) ? problem.choices.map(String) : []; }
@@ -18532,12 +18571,14 @@
     }
     // A stated fraction that is not in lowest terms, where the key prints it as it is written: the check has to say
     // that this writing is the answer, and a number cannot.
+    // So is one written in LaTeX, \frac{2}{4} or 8\frac{4}{6}: a number says no more of that writing than of 2/4.
     function ownWriting(text) {
       var read;
       try { read = readNumber(text); } catch (error) { return false; }
-      return !!read && !!read.style.fraction && ownForm(read.style.fraction, problem.show_as);
+      if (!read) { read = readCoded(text); return !!read && read.own && ownForm(read.form === "mixed" ? { whole: "" } : {}, problem.show_as); }
+      return !!read.style.fraction && ownForm(read.style.fraction, problem.show_as);
     }
-    function lowest(text) { var read = readNumber(text); return show(read.value, read.form, {}); }
+    function lowest(text) { var read = readNumber(text) || readCoded(text); return show(read.value, read.form, {}); }
     try { form = formOf(problem); stated = statedOf(problem).value; } catch (error) { return { id: problem.id, ok: false, notes: [error.message] }; }
     // An answer that is about right: the least and the greatest answer taken, for each number it states.
     var range = null;
@@ -18576,11 +18617,14 @@
     // A percent is held as a fraction of the whole and money in dollars, so a bare number shown as either can print a
     // hundred times what its writer meant: 40 shown as a percent is 4000%. The pack says such an answer with its
     // sign, and then what it states is what the key prints.
-    if (printable && stated instanceof F && (problem.show_as === "percent" || problem.show_as === "money") && readNumber(problem.answer).form !== problem.show_as) {
-      note("The answer " + String(problem.answer).trim() + ' with show_as = "' + problem.show_as + '" prints as ' + show(stated, problem.show_as) +
+    // So is a number written in LaTeX: \frac{3}{4} shown as a percent is 75%.
+    var bare = stated instanceof F ? { value: stated, form: readNumber(problem.answer).form } : null;
+    if (!bare && typeof stated === "string" && form !== "text" && !/[%$¢€£]/.test(stated)) { bare = readCoded(stated); }
+    if (printable && bare && (problem.show_as === "percent" || problem.show_as === "money") && bare.form !== problem.show_as) {
+      note("The answer " + String(problem.answer).trim() + ' with show_as = "' + problem.show_as + '" prints as ' + show(bare.value, problem.show_as) +
         (problem.show_as === "percent"
-          ? '. State a percent the way the key prints it, with its sign: answer = "' + show(stated, "percent") + '". A check returns a percent as a fraction of the whole: F(40, 100) for 40%.'
-          : '. State money the way the key prints it, with its sign: answer = "' + show(stated, "money") + '". A check returns money in dollars: F(350, 100) for $3.50.'));
+          ? '. State a percent the way the key prints it, with its sign: answer = "' + show(bare.value, "percent") + '". A check returns a percent as a fraction of the whole: F(40, 100) for 40%.'
+          : '. State money the way the key prints it, with its sign: answer = "' + show(bare.value, "money") + '". A check returns money in dollars: F(350, 100) for $3.50.'));
     }
     if (problem.level === "challenge" && !problem.cross_check) {
       note("A challenge problem needs a cross_check: a second, different way of working the answer out.");
@@ -18730,6 +18774,9 @@
       } else if (typeof worked === "string" && !(stated instanceof F) && problem.show_as !== "math" && problem.show_as !== "text" &&
           /\\[A-Za-z]+|[\^_]\{/.test(String(problem.answer))) {
         // Text written in LaTeX and not typeset prints its code: \frac{9}{12} with its backslash and its braces.
+        note("The answer " + String(problem.answer).trim() + ' is written in LaTeX. Add show_as = "math", so the key typesets it.');
+      } else if (problem.show_as !== "math" && problem.show_as !== "text" && printsItsCode(problem.answer)) {
+        // So does any other answer in LaTeX, such as roots stated as one with \pm.
         note("The answer " + String(problem.answer).trim() + ' is written in LaTeX. Add show_as = "math", so the key typesets it.');
       } else if (worked instanceof F && ownWriting(problem.answer) && !(problem.response && problem.response.denominator)) {
         note("The pack states " + String(problem.answer).trim() + ", which is not in lowest terms, and " + name + " gives the number " + lowest(problem.answer) +
@@ -19157,7 +19204,7 @@
   return {
     LEVELS: LEVELS, SHOW_AS: SHOW_AS, WRITTEN: WRITTEN, KEPT_IN: KEPT_IN,
     CHECK_NAMES: Object.keys(namesFor(null, null, { kept: {}, known: [] })),
-    F: F, P: P, root: rootOf, PI: PI, log: logOf, rounded: rounded, parseAnswer: parseAnswer, formOf: formOf, statedOf: statedOf, show: show, tex: tex, readNumber: readNumber, readItems: readItems, showItem: showItem, styleOf: styleOf, plainPack: plainPack, marksIn: marksIn, localMarks: localMarks, labelMath: labelMath, fromLocal: fromLocal,
+    F: F, P: P, root: rootOf, PI: PI, log: logOf, rounded: rounded, parseAnswer: parseAnswer, formOf: formOf, statedOf: statedOf, show: show, tex: tex, readNumber: readNumber, readCoded: readCoded, readItems: readItems, showItem: showItem, styleOf: styleOf, plainPack: plainPack, marksIn: marksIn, localMarks: localMarks, labelMath: labelMath, fromLocal: fromLocal,
     mathText: mathText, plainMath: plainMath, same: same, segments: segments, fill: fill, fillFigure: fillFigure, runCheck: runCheck, runIn: runIn, judge: judge, onlyRestates: onlyRestates,
     // One behaviour wherever a check runs: the interpreter's runner, a check run both ways, and what they count.
     interpreter: interpreter, counting: counting, bothWays: bothWays, steadyOff: steadyOff, eachTurnItsOwn: eachTurnItsOwn, turnsCounted: turnsCounted,

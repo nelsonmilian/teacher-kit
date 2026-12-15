@@ -759,11 +759,20 @@ fn shown_like(v: &Value, show_as: Option<ShowAs>, stated: &str) -> String {
 }
 
 fn stated_value(answer: &str) -> Option<Rational> {
-    Rational::parse(answer).ok()
+    Rational::parse_written(answer).ok()
 }
 
-/// A stated fraction not in lowest terms, 6/2 or 2 6/10, with how it reads in lowest terms.
-fn not_lowest(answer: &str) -> Option<String> {
+/// A stated fraction not in lowest terms, 6/2, 2 6/10, \frac{2}{4} or 8\frac{4}{6}, with how it reads in lowest terms,
+/// where the key prints the fraction the way the pack writes it: where no form is asked for, or math, or the form the
+/// fraction is written in. Asked for as a decimal, 2/4 is printed 0.5, and says nothing of how it is written.
+fn not_lowest(answer: &str, show_as: Option<ShowAs>) -> Option<String> {
+    let own_form = |mixed: bool| match show_as {
+        None | Some(ShowAs::Math) => true,
+        Some(form) => form == if mixed { ShowAs::Mixed } else { ShowAs::Fraction },
+    };
+    if let Some(coded) = Rational::parse_coded(answer) {
+        return (!coded.lowest && own_form(coded.mixed)).then(|| coded.plainly());
+    }
     let a = answer.trim().trim_start_matches(['-', '−']).trim();
     let frac = a.rsplit(' ').next()?;
     let (n, d) = frac.split_once('/')?;
@@ -780,7 +789,43 @@ fn not_lowest(answer: &str) -> Option<String> {
     }
     let value = Rational::parse(answer).ok()?;
     let mixed = a.contains(' ');
-    Some(if mixed { value.format_mixed() } else { value.format_fraction() })
+    own_form(mixed).then(|| if mixed { value.format_mixed() } else { value.format_fraction() })
+}
+
+/// Whether a stated answer is written in LaTeX that the key prints as its code where it is not typeset: a command
+/// or a raised or lowered group, \infty, \text{does not exist}, (\frac{1}{2}, 3), x^{2}. A number is not, nor a list
+/// of numbers, since the key prints each from its value: \frac{1}{2}, \frac{3}{4}.
+fn prints_its_code(answer: &str) -> bool {
+    let chars: Vec<char> = answer.chars().collect();
+    let coded = chars.windows(2).any(|w| (w[0] == '\\' && w[1].is_ascii_alphabetic()) || (matches!(w[0], '^' | '_') && w[1] == '{'));
+    if !coded || Rational::parse_written(answer).is_ok() {
+        return false;
+    }
+    // The items between the commas that stand outside every bracket, as the key cuts a list.
+    let (mut parts, mut deep, mut from) = (Vec::new(), 0usize, 0usize);
+    for (i, c) in chars.iter().enumerate() {
+        match c {
+            '(' | '[' | '{' => deep += 1,
+            ')' | ']' | '}' => deep = deep.saturating_sub(1),
+            ',' if deep == 0 => {
+                parts.push(chars[from..i].iter().collect::<String>());
+                from = i + 1;
+            }
+            _ => {}
+        }
+    }
+    parts.push(chars[from..].iter().collect::<String>());
+    !(parts.len() > 1 && parts.iter().all(|part| Rational::parse_written(part.trim()).is_ok()))
+}
+
+/// Whether a stated list of numbers has in it a fraction not in lowest terms that the check did not build as written.
+fn list_not_lowest(answer: &str, items: &[Value], show_as: Option<ShowAs>) -> bool {
+    let parts = kit_math::value::number_items(answer);
+    parts.len() > 1
+        && parts.iter().all(|part| Rational::parse_written(part).is_ok())
+        && parts.iter().any(|part| {
+            not_lowest(part, show_as).is_some() && !items.iter().any(|one| matches!(one, Value::Written(w) if w.matches(part)))
+        })
 }
 
 struct Ran {
@@ -1094,7 +1139,7 @@ fn accepted_range(item: &Item, answer: &str, ctx: &Ctx) -> Result<Option<Vec<(Ra
             _ => return Err(how.to_string()),
         }
     }
-    let items: Option<Vec<Rational>> = kit_math::value::answer_items(answer).iter().map(|one| Rational::parse(one).ok()).collect();
+    let items: Option<Vec<Rational>> = kit_math::value::answer_items(answer).iter().map(|one| Rational::parse_written(one).ok()).collect();
     let Some(items) = items.filter(|i| !i.is_empty()) else {
         return Err(format!("within goes with an answer that is a number or a list of numbers, and the answer is {}.", answer.trim()));
     };
@@ -1151,7 +1196,7 @@ fn candidate(item: &Item, text: &str) -> Candidate {
     let value = if matches!(item.show_as, Some(ShowAs::Text | ShowAs::Math)) {
         Value::Text(text.trim().to_string())
     } else {
-        let items: Option<Vec<Rational>> = kit_math::value::answer_items(text).iter().map(|one| Rational::parse(one).ok()).collect();
+        let items: Option<Vec<Rational>> = kit_math::value::answer_items(text).iter().map(|one| Rational::parse_written(one).ok()).collect();
         match items {
             Some(mut list) if list.len() == 1 => Value::Rational(list.remove(0)),
             Some(list) if !list.is_empty() => Value::List(list.into_iter().map(Value::Rational).collect()),
@@ -1542,11 +1587,24 @@ fn check_item_in(item: &Item, ctx: &Ctx) -> ItemCheckResult {
                     "The answer {} is math, with a letter, a root or π in it. Add show_as = \"math\", so the key typesets it.",
                     worked.format_latex(None).unwrap_or_else(|_| worked.to_string())
                 ));
-            } else if let (Value::Rational(_) | Value::Quantity { .. }, Some(lowest)) = (worked, not_lowest(local)) {
+            } else if !matches!(item.show_as, Some(ShowAs::Math | ShowAs::Text)) && prints_its_code(local) {
+                errors.push(format!(
+                    "The answer {} is written in LaTeX. Add show_as = \"math\", so the key typesets it.",
+                    answer.trim()
+                ));
+            } else if let (Value::Rational(_) | Value::Quantity { .. }, Some(lowest)) = (worked, not_lowest(local, item.show_as)) {
                 if !matches!(item.response, Some(Response::Fraction { denominator: Some(_), .. })) {
                     errors.push(format!(
                         "The pack states {}, which is not in lowest terms, and check gives the number {lowest}: a number says \
                          nothing of how it is written. State {lowest}.",
+                        answer.trim()
+                    ));
+                }
+            } else if let Value::List(items) | Value::Tuple(items) | Value::Set(items) = worked {
+                if list_not_lowest(local, items, item.show_as) {
+                    errors.push(format!(
+                        "The pack states {}, with a fraction that is not in lowest terms, and check gives numbers: a number \
+                         says nothing of how it is written. State each fraction in lowest terms.",
                         answer.trim()
                     ));
                 }

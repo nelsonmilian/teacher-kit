@@ -84,8 +84,9 @@ pow(2, n)"#,
     check_answers(
         r#"let n = P("n")
 pow(4, n).div(pow(2, n))"#,
-        &[r"2^{n}", r"\frac{4^{n}}{2^{n}}", r"\frac{1}{2^{-n}}"],
-        &[r"4^{n}", r"2^{2n}", r"2", r"2^{n} + 0/n"],
+        &[r"2^{n}", r"\frac{1}{2^{-n}}"],
+        // The quotient is left to work out: the engine writes 2^n.
+        &[r"\frac{4^{n}}{2^{n}}", r"4^{n}", r"2^{2n}", r"2", r"2^{n} + 0/n"],
     );
 
     // examples.txt 329: 3 * 2^n - 2^n == 2^(n + 1)

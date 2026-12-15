@@ -63,12 +63,34 @@ impl Function {
         let q = crate::Quotient::expression(self, letter(self)?).ok()?;
         (!q.excluded.is_empty()).then_some(q)
     }
+    /// The function written out. It is written as it was built, unless the proof's normal form gives a finished writing
+    /// that reads back as the same function on the same domain, and either the built one has something left to do in
+    /// it or that one has fewer parts: ln x and not ln x + 1 − 1, |x − 1| and not √(x² − 2x + 1). sin x · cot x has no
+    /// value at 0, where cos x has one, so it is written as it was built.
     pub fn format(&self) -> String {
+        let built = self.as_built();
+        if built.is_empty() || self.quotient().is_some() {
+            return built;
+        }
+        let whole = Value::Function(self.clone());
+        // A finished printing from the normal form replaces one with something left to do, or with more parts: |x − 1|
+        // for √(x² − 2x + 1).
+        match crate::expression::finished_print(&whole) {
+            Some(text) if crate::expression::fewer_parts(&text, &built) || !crate::expression::finished_function(&whole, &built, 0) => text,
+            _ => built,
+        }
+    }
+
+    /// The function written as it was built, each part in turn.
+    fn as_built(&self) -> String {
         if let Some(q) = self.quotient() {
             return q.format();
         }
 
-        let display = |v: &Value| v.format_latex(None).unwrap_or_else(|_| v.to_string());
+        let display = |v: &Value| match v {
+            Value::Function(f) => f.as_built(),
+            _ => v.format_latex(None).unwrap_or_else(|_| v.to_string()),
+        };
         let atom = |v: &Value| {
             let s = display(v);
             let group = match v {

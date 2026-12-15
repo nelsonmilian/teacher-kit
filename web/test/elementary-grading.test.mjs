@@ -190,7 +190,7 @@ test("adversarial unsound simplifications and domain-changing rewrites are rejec
 test("JS and serialized DSL reports grade radical and absolute-value answers consistently", () => {
   const dualCases = [
     [
-      'abs(P("x")).pow(2)', 'abs(P("x")).pow(2)', "x^2", "(|x|)^{2}",
+      'abs(P("x")).pow(2)', 'abs(P("x")).pow(2)', "x^2", "x^2",
       ["x^2", "|x|^2", "abs(x)^2", "sqrt(x^4)"],
       ["|x|", "x", "(sqrt(x))^4", "x^2+0/x"],
     ],
@@ -225,7 +225,7 @@ test("JS and serialized DSL reports grade radical and absolute-value answers con
       ["x^2", "x^(2/3)", "(-x)^(3/2)", "x*sqrt(x)+0/x"],
     ],
     [
-      'P("x").pow(F(1, 3)).pow(3)', 'P("x").pow(F(1, 3)).pow(3)', "x", "(\\sqrt[3]{x})^{3}",
+      'P("x").pow(F(1, 3)).pow(3)', 'P("x").pow(F(1, 3)).pow(3)', "x", "x",
       ["x", "(cbrt(x))^3", "cbrt(x^3)", "(x^(1/3))^3", "x^(1/3)*x^(2/3)"],
       ["(sqrt(x))^2", "|x|", "sqrt(x^2)", "x^2/x"],
     ],

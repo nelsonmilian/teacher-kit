@@ -218,6 +218,23 @@ impl Rational {
         Ok(value)
     }
 
+    /// A number however it is written, as `readValue` in web/core.js reads it: every plain writing `parse` takes, and
+    /// one number written as math, \frac{3}{4}, 8\frac{2}{3} or -\left(\frac{1}{2}\right). Nothing is worked out:
+    /// 1 + 2 and 2^3 are not numbers written down.
+    pub fn parse_written(raw: &str) -> Result<Self, MathError> {
+        Self::parse(raw).or_else(|e| AsMath::read(raw).map(|read| read.value).ok_or(e))
+    }
+
+    /// A number that only math writes, as `readCoded` in web/core.js reads it: nothing for a number written plainly,
+    /// 3/4, and for what is no number.
+    pub fn parse_coded(raw: &str) -> Option<Coded> {
+        if Self::parse(raw).is_ok() {
+            return None;
+        }
+        let read = AsMath::read(raw)?;
+        Some(Coded { value: read.value, mixed: read.mixed, decimal: read.decimal, lowest: !read.own })
+    }
+
     /// A number written in exponent form, as a JSON or TOML number may be: 1e-7, 2.5E+21.
     pub fn parse_exponent_form(raw: &str) -> Result<Self, MathError> {
         let s = raw.trim();
@@ -493,6 +510,269 @@ impl Rational {
 }
 
 /// `whole top/bottom`, digits only, one space.
+/// One number written as math, read as `readMath` in web/core.js reads it where the whole text comes to one number:
+/// a fraction of whole numbers stacked, a whole number before one for a mixed number, a sign in front, and brackets
+/// or braces around any of these. \frac{1.0}{2}, 7\frac{5}{3} and \frac{1}{4} + \frac{1}{4} are not one number.
+struct AsMath {
+    tokens: Vec<Mark>,
+    at: usize,
+}
+
+/// A number written as math: its value, whether it is written as a mixed number or with a point, and whether every
+/// fraction in it is in lowest terms, which \frac{2}{4}, 8\frac{4}{6} and \frac{4}{1} are not.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Coded {
+    pub value: Rational,
+    pub mixed: bool,
+    pub decimal: bool,
+    pub lowest: bool,
+}
+
+impl Coded {
+    /// The number written plainly, in the form it was written in and in lowest terms: 1/2, 8 2/3, 0.75.
+    pub fn plainly(&self) -> String {
+        match (self.mixed, self.decimal) {
+            (true, _) => self.value.format_mixed(),
+            (_, true) => self.value.format_decimal().unwrap_or_else(|_| self.value.format_fraction()),
+            _ => self.value.format_fraction(),
+        }
+    }
+}
+
+#[derive(Clone, PartialEq)]
+enum Mark {
+    Number(Read),
+    Frac,
+    Open(char),
+    Close(char),
+    Minus,
+    Plus,
+}
+
+/// A number as it was read: its value, whether it is written with a point, as a fraction stacked or as a mixed
+/// number, and whether a fraction in it is not in lowest terms (own).
+#[derive(Clone, PartialEq)]
+struct Read {
+    value: Rational,
+    decimal: bool,
+    stacked: bool,
+    mixed: bool,
+    own: bool,
+}
+
+impl Read {
+    // A whole number written with no point: what stands above and below in a fraction, and before one in a mixed number.
+    fn whole(&self) -> bool {
+        self.value.is_integer() && !self.decimal
+    }
+}
+
+fn coprime(top: &BigInt, bottom: &BigInt) -> bool {
+    top.gcd(bottom).is_one()
+}
+
+impl AsMath {
+    fn read(raw: &str) -> Option<Read> {
+        if raw.len() > 256 {
+            return None;
+        }
+        let mut reader = AsMath { tokens: marks(raw)?, at: 0 };
+        let read = reader.sum()?;
+        (reader.at == reader.tokens.len()).then_some(read)
+    }
+    fn peek(&self) -> Option<&Mark> {
+        self.tokens.get(self.at)
+    }
+    fn take(&mut self, mark: &Mark) -> bool {
+        let found = self.peek() == Some(mark);
+        if found {
+            self.at += 1;
+        }
+        found
+    }
+    // A sum of two numbers is not a number written down.
+    fn sum(&mut self) -> Option<Read> {
+        let one = self.product()?;
+        (!matches!(self.peek(), Some(Mark::Minus | Mark::Plus))).then_some(one)
+    }
+    // 1\frac{2}{5} is a mixed number: a whole number, then a stacked fraction below 1. Any other two numbers side by
+    // side are a product.
+    fn product(&mut self) -> Option<Read> {
+        let mut left = self.unary()?;
+        while matches!(self.peek(), Some(Mark::Number(..) | Mark::Frac | Mark::Open(_))) {
+            let right = self.atom()?;
+            let below_one = right.value > Rational::zero() && right.value < Rational::one();
+            if !(left.whole() && right.stacked && below_one) {
+                return None;
+            }
+            let value = if left.value.is_negative() { left.value - right.value } else { left.value + right.value };
+            left = Read { value, decimal: false, stacked: false, mixed: true, own: right.own };
+        }
+        Some(left)
+    }
+    fn unary(&mut self) -> Option<Read> {
+        if self.take(&Mark::Minus) {
+            let one = self.unary()?;
+            return Some(Read { value: -one.value, stacked: false, ..one });
+        }
+        if self.take(&Mark::Plus) {
+            return self.unary();
+        }
+        self.atom()
+    }
+    fn group(&mut self) -> Option<Read> {
+        if !self.take(&Mark::Open('{')) {
+            return None;
+        }
+        let inside = self.sum()?;
+        self.take(&Mark::Close('}')).then_some(inside)
+    }
+    fn atom(&mut self) -> Option<Read> {
+        match self.peek()?.clone() {
+            Mark::Number(read) => {
+                self.at += 1;
+                Some(read)
+            }
+            Mark::Frac => {
+                self.at += 1;
+                let (top, bottom) = (self.group()?, self.group()?);
+                if !top.whole() || !bottom.whole() || bottom.value.is_zero() {
+                    return None;
+                }
+                let own = !coprime(top.value.numer(), bottom.value.numer()) || bottom.value.abs().is_one();
+                let value = top.value.checked_div(&bottom.value).ok()?;
+                Some(Read { value, decimal: false, stacked: true, mixed: false, own })
+            }
+            Mark::Open('(') => {
+                self.at += 1;
+                let inside = self.sum()?;
+                self.take(&Mark::Close(')')).then_some(inside)
+            }
+            Mark::Open(_) => self.group(),
+            _ => None,
+        }
+    }
+}
+
+/// The marks of a number written as math, or nothing where something else is written. \left, \right and the
+/// spaces of LaTeX say nothing, \text{…} is what it wraps, and \dfrac and \tfrac are \frac. A number is read with its commas at the thousands,
+/// with the slash and the whole number of a fraction written plainly after it, 3/4, and with its percent sign.
+fn marks(raw: &str) -> Option<Vec<Mark>> {
+    let chars: Vec<char> = crate::text::unwrapped(raw, crate::text::WRAPS).chars().collect();
+    let digits = |from: usize| chars[from.min(chars.len())..].iter().take_while(|c| c.is_ascii_digit()).count();
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i < chars.len() {
+        let c = chars[i];
+        match c {
+            _ if c.is_whitespace() => i += 1,
+            '$' => i += 1,
+            '-' | '−' | '–' | '—' => {
+                out.push(Mark::Minus);
+                i += 1;
+            }
+            '+' => {
+                out.push(Mark::Plus);
+                i += 1;
+            }
+            '(' | '{' => {
+                out.push(Mark::Open(c));
+                i += 1;
+            }
+            ')' | '}' => {
+                out.push(Mark::Close(c));
+                i += 1;
+            }
+            '\\' => {
+                let word: String = chars[i + 1..].iter().take_while(|c| c.is_ascii_alphabetic()).collect();
+                match word.as_str() {
+                    "" if chars.get(i + 1).is_some_and(|c| ",;!: ".contains(*c)) => i += 2,
+                    "left" | "right" | "displaystyle" | "quad" | "qquad" => i += 1 + word.len(),
+                    "frac" | "dfrac" | "tfrac" => {
+                        out.push(Mark::Frac);
+                        i += 1 + word.len();
+                    }
+                    _ => return None,
+                }
+            }
+            _ if c.is_ascii_digit() || c == '.' => {
+                // The whole part, with commas at its thousands where it has them, then the places after its point.
+                let mut whole = String::new();
+                let first = digits(i);
+                let mut end = i + first;
+                if (1..=3).contains(&first) {
+                    let mut grouped = end;
+                    while chars.get(grouped) == Some(&',') && digits(grouped + 1) >= 3 {
+                        if digits(grouped + 1) > 3 {
+                            grouped = end;
+                            break;
+                        }
+                        grouped += 4;
+                    }
+                    end = end.max(grouped);
+                }
+                whole.extend(chars[i..end].iter().filter(|c| c.is_ascii_digit()));
+                let places = if chars.get(end) == Some(&'.') { digits(end + 1) } else { 0 };
+                if whole.is_empty() && places == 0 {
+                    return None;
+                }
+                let after: String = chars[end + usize::from(places > 0)..end + usize::from(places > 0) + places].iter().collect();
+                end += if places > 0 { places + 1 } else { 0 };
+                let top = format!("{whole}{after}").parse::<BigInt>().ok()?;
+                let mut value = Rational::new(top, BigInt::from(10u8).pow(places as u32)).ok()?;
+                // 1 2/5 written plainly is one number, where its whole number has no commas.
+                if places == 0 && end == i + first && chars.get(end) == Some(&' ') && digits(end + 1) > 0 {
+                    let (over, slash) = (digits(end + 1), end + 1 + digits(end + 1));
+                    let (under, stop) = (digits(slash + 1), slash + 1 + digits(slash + 1));
+                    let part = |from: usize, to: usize| chars[from..to].iter().collect::<String>().parse::<BigInt>().ok();
+                    let more = chars.get(stop).is_some_and(|c| "/.".contains(*c));
+                    if chars.get(slash) == Some(&'/') && under > 0 && !more {
+                        if let (Some(top), Some(bottom)) = (part(end + 1, end + 1 + over), part(slash + 1, stop)) {
+                            if !bottom.is_zero() {
+                                let own = !coprime(&top, &bottom) || top >= bottom;
+                                let value = value + Rational::new(top, bottom).ok()?;
+                                out.push(Mark::Number(Read { value, decimal: false, stacked: false, mixed: true, own }));
+                                i = stop;
+                                continue;
+                            }
+                        }
+                    }
+                }
+                // 3/4 written plainly is one number where nothing more of a number follows it.
+                let mut own = false;
+                if places == 0 && chars.get(end) == Some(&'/') {
+                    let under = digits(end + 1);
+                    let stop = end + 1 + under;
+                    let more = chars.get(stop).is_some_and(|c| c.is_ascii_digit() || *c == '.')
+                        || chars[stop.min(chars.len())..].iter().find(|c| !c.is_whitespace()) == Some(&'^');
+                    let bottom = chars[end + 1..stop].iter().collect::<String>().parse::<BigInt>().ok();
+                    if let (true, false, Some(bottom)) = (under > 0, more, bottom) {
+                        if !bottom.is_zero() {
+                            own = !coprime(value.numer(), &bottom) || bottom.is_one();
+                            value = value.checked_div(&Rational::new(bottom, BigInt::one()).ok()?).ok()?;
+                            end = stop;
+                        }
+                    }
+                }
+                let spaced = usize::from(chars.get(end).is_some_and(|c| c.is_whitespace()));
+                let percent = match (chars.get(end + spaced), chars.get(end + spaced + 1)) {
+                    (Some('%'), _) => 1,
+                    (Some('\\'), Some('%')) => 2,
+                    _ => 0,
+                };
+                if percent > 0 {
+                    value = value.checked_div(&Rational::from_i64(100)).ok()?;
+                    end += spaced + percent;
+                }
+                out.push(Mark::Number(Read { value, decimal: places > 0, stacked: false, mixed: false, own }));
+                i = end;
+            }
+            _ => return None,
+        }
+    }
+    Some(out)
+}
+
 fn split_mixed(s: &str) -> Option<(&str, &str, &str)> {
     let (whole, frac) = s.split_once(' ')?;
     let (top, bottom) = frac.split_once('/')?;
@@ -869,5 +1149,119 @@ impl<'de> Deserialize<'de> for Rational {
     fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         let s = String::deserialize(deserializer)?;
         Rational::parse(&s).map_err(serde::de::Error::custom)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn written(text: &str) -> Option<String> {
+        Rational::parse_written(text).ok().map(|r| r.format_fraction())
+    }
+
+    #[test]
+    fn one_number_written_as_math_is_read() {
+        for (text, value) in [
+            ("\\frac{1}{2}", "1/2"),
+            ("\\dfrac{1}{2}", "1/2"),
+            ("\\tfrac{1}{2}", "1/2"),
+            ("\\frac{2}{4}", "1/2"),
+            ("\\frac{ 1 }{ 2 }", "1/2"),
+            ("\\left(\\frac{1}{2}\\right)", "1/2"),
+            ("(\\frac{1}{2})", "1/2"),
+            ("{\\frac{1}{2}}", "1/2"),
+            ("+\\frac{1}{2}", "1/2"),
+            ("$\\frac{1}{2}$", "1/2"),
+            ("-\\frac{1}{2}", "-1/2"),
+            ("−\\frac{1}{2}", "-1/2"),
+            ("- \\frac{1}{2}", "-1/2"),
+            ("\\frac{-1}{2}", "-1/2"),
+            ("\\frac{1}{-2}", "-1/2"),
+            ("-\\left(\\frac{1}{2}\\right)", "-1/2"),
+            ("8\\frac{2}{3}", "26/3"),
+            ("8 \\frac{2}{3}", "26/3"),
+            ("8\\,\\frac{2}{3}", "26/3"),
+            ("8\\tfrac{2}{3}", "26/3"),
+            ("8\\frac{4}{6}", "26/3"),
+            ("-2\\frac{1}{2}", "-5/2"),
+            ("1,250\\frac{1}{2}", "2501/2"),
+            ("\\frac{26}{3}", "26/3"),
+            ("\\frac{7}{1}", "7"),
+            ("\\frac{14}{2}", "7"),
+            ("\\frac{1,000}{4}", "250"),
+            ("{7}", "7"),
+            ("(1 1/2)", "3/2"),
+            ("-(3/4)", "-3/4"),
+            ("(0.75)", "3/4"),
+            ("(75\\%)", "3/4"),
+            ("\\text{1/2}", "1/2"),
+            ("\\mathrm{7}", "7"),
+        ] {
+            assert_eq!(written(text).as_deref(), Some(value), "{text}");
+        }
+    }
+
+    #[test]
+    fn a_number_written_as_math_keeps_how_it_is_written() {
+        let coded = |text: &str| Rational::parse_coded(text).map(|c| (c.plainly(), c.lowest));
+        for (text, plainly, lowest) in [
+            ("\\frac{1}{2}", "1/2", true),
+            ("\\frac{2}{4}", "1/2", false),
+            ("-\\frac{2}{4}", "-1/2", false),
+            ("\\frac{-2}{4}", "-1/2", false),
+            ("\\frac{14}{2}", "7", false),
+            ("\\frac{7}{1}", "7", false),
+            ("8\\frac{2}{3}", "8 2/3", true),
+            ("8\\frac{4}{6}", "8 2/3", false),
+            ("-\\left(2\\frac{2}{4}\\right)", "-2 1/2", false),
+            ("\\frac{26}{3}", "26/3", true),
+            ("{7}", "7", true),
+            ("(0.75)", "0.75", true),
+            ("(2/4)", "1/2", false),
+            ("(1 2/4)", "1 1/2", false),
+            ("(1 1/2)", "1 1/2", true),
+        ] {
+            assert_eq!(coded(text), Some((plainly.to_string(), lowest)), "{text}");
+        }
+        // A number written plainly is not one that only math writes.
+        for text in ["1/2", "2/4", "8 2/3", "0.75", "75%", "7", "x", "\\frac{x}{2}"] {
+            assert_eq!(coded(text), None, "{text}");
+        }
+    }
+
+    #[test]
+    fn what_only_comes_to_a_number_is_not_one_written_down() {
+        for text in [
+            "\\frac12",
+            "\\frac{1.0}{2}",
+            "\\frac{0.5}{1}",
+            "\\frac{\\frac{1}{2}}{1}",
+            "\\frac{1}{0}",
+            "\\frac{1}{2}.",
+            "{1 \\over 2}",
+            "7\\frac{5}{3}",
+            "7\\frac{0}{3}",
+            "1.5\\frac{1}{2}",
+            "\\frac{1}{2}\\frac{1}{2}",
+            "8\\frac{2}{3}\\frac{1}{2}",
+            "\\frac{1}{4} + \\frac{1}{4}",
+            "8 + \\frac{2}{3}",
+            "1 - \\frac{1}{2}",
+            "2 \\times \\frac{1}{4}",
+            "2(\\frac{1}{4})^2",
+            "2^{-1}",
+            "\\sqrt{\\frac{1}{4}}",
+            "\\frac{x}{2}",
+            "\\frac{1}{2}x",
+            "\\frac{1}{2}, \\frac{3}{4}",
+            "(\\frac{1}{2}",
+            "\\frac{1}{2})",
+            "\\$8",
+            "",
+            "()",
+        ] {
+            assert_eq!(written(text), None, "{text}");
+        }
     }
 }
