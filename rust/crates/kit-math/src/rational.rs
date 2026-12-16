@@ -226,7 +226,19 @@ impl Rational {
                 "the power would have more than {MAX_DIGITS} digits"
             )));
         }
-        Ok(Self(self.0.pow(exp)))
+        let out = Self(self.0.pow(exp));
+        if exp.unsigned_abs() <= 32 {
+            assert!(
+                crate::school::exponents::check_int_pow(
+                    &self.to_ratio(),
+                    exp < 0,
+                    exp.unsigned_abs(),
+                    &out.to_ratio(),
+                ),
+                "pow_i32 failed proved check"
+            );
+        }
+        Ok(out)
     }
 
     /// Round half away from zero to `places` decimal digits (exact Rational result).
@@ -260,55 +272,6 @@ impl Rational {
         Ok(out)
     }
 
-    pub fn proportion_of(&self, b: &Self, c: &Self, d: &Self) -> bool {
-        crate::school::proportion::check_proportion(
-            &self.to_ratio(),
-            &b.to_ratio(),
-            &c.to_ratio(),
-            &d.to_ratio(),
-        )
-    }
-
-    pub fn unit_rate_of(&self, den: &Self, rate: &Self) -> bool {
-        crate::school::proportion::check_unit_rate(
-            &self.to_ratio(),
-            &den.to_ratio(),
-            &rate.to_ratio(),
-        )
-    }
-
-    pub fn percent_of(&self, whole: &Self, rate: &Self) -> bool {
-        crate::school::proportion::check_percent(
-            &self.to_ratio(),
-            &whole.to_ratio(),
-            &rate.to_ratio(),
-        )
-    }
-
-    pub fn check_place_value(digits_lsb: &[u8], out: u128) -> bool {
-        crate::school::numeration::check_place_value(digits_lsb, out)
-    }
-
-    pub fn check_count_sum(groups: &[u128], total: u128) -> bool {
-        crate::school::numeration::check_count_sum(groups, total)
-    }
-
-    pub fn check_partition(&self, parts: u128, share: &Self) -> bool {
-        crate::school::numeration::check_partition(&self.to_ratio(), parts, &share.to_ratio())
-    }
-
-    pub fn check_divides(d: u128, a: u128, k: u128) -> bool {
-        crate::school::divisibility::check_divides(d, a, k)
-    }
-
-    pub fn check_factor_product(n: u128, factors: &[u128]) -> bool {
-        crate::school::divisibility::check_factor_product(n, factors)
-    }
-
-    pub fn check_parity(n: u128, is_even: bool, half: u128) -> bool {
-        crate::school::divisibility::check_parity(n, is_even, half)
-    }
-
     pub fn eval_subst(expr: SubstExpr, env: &[Self]) -> Result<Self, MathError> {
         let mut ratios = Vec::with_capacity(env.len());
         for item in env {
@@ -334,15 +297,6 @@ impl Rational {
             Ok(truth) => Ok(truth),
             Err(crate::school::subst::EvalErr) => Err(MathError::DivisionByZero),
         }
-    }
-
-    pub fn check_missing(op: ArithOp, left: &Self, right: &Self, result: &Self) -> bool {
-        crate::school::subst::check_missing(
-            op,
-            &left.to_ratio(),
-            &right.to_ratio(),
-            &result.to_ratio(),
-        )
     }
 
     /// Read a number the way a person writes it, by the rules of the kit's page engine (`readNumber` in
@@ -572,6 +526,17 @@ impl Rational {
 
     pub fn format_scientific(&self, latex: bool) -> Result<String, MathError> {
         let (mantissa, power) = self.scientific_parts()?;
+        if !self.is_zero() && power.unsigned_abs() <= 64 {
+            assert!(
+                crate::school::exponents::check_scientific(
+                    &mantissa.to_ratio(),
+                    power < 0,
+                    power.unsigned_abs() as u32,
+                    &self.to_ratio(),
+                ),
+                "scientific notation failed proved check"
+            );
+        }
         let m = mantissa.format_decimal()?;
         Ok(if latex {
             format!("{m} \\times 10^{{{power}}}")
@@ -667,6 +632,14 @@ impl Rational {
 
     pub fn format_percent(&self) -> Result<String, MathError> {
         let pct = self.clone() * Self::from_i64(100);
+        assert!(
+            crate::school::proportion::check_percent(
+                &self.to_ratio(),
+                &Self::one().to_ratio(),
+                &pct.to_ratio(),
+            ),
+            "percent formatting failed proved check"
+        );
         // A percent that does not end as a decimal is written with a fraction: 33 1/3%.
         let body = if pct.is_terminating_decimal() {
             pct.format_decimal()?
@@ -729,6 +702,13 @@ impl Rational {
                     crate::school::divisibility::check_gcd(a, b, gv, qa, qb, s, t, sub_ab),
                     "rational gcd failed proved check"
                 );
+                if gv > 0 {
+                    assert!(
+                        crate::school::divisibility::check_divides(gv, a, qa)
+                            && crate::school::divisibility::check_divides(gv, b, qb),
+                        "rational gcd divisibility failed proved check"
+                    );
+                }
             }
         }
         Ok(Self(BigRational::from_integer(g)))

@@ -40,6 +40,47 @@ IMPLEMENTATION = {
     "units": ["own fractions exact", "checked unit convert", "checked dim op"],
     "time": ["checked clock hm", "checked elapsed minutes"],
     "money": ["own fractions exact", "checked money cents"],
+    "complex": ["own fractions exact", "checked complex add", "checked complex sub", "checked complex mul",
+                "checked complex div", "checked complex conj", "checked complex norm sq"],
+    "vector": ["own fractions exact", "checked vec2 op", "checked vec2 scale", "checked vec2 dot",
+               "checked vec2 cross"],
+    "matrix": ["own fractions exact", "checked mat2 det", "checked mat2 inv", "checked dot eq"],
+    "system": ["own fractions exact", "checked system 2x2", "checked dot eq"],
+    "polynomial": ["own fractions exact", "checked poly eval", "checked poly eq", "checked poly div rem at"],
+    "quadratic": ["own fractions exact", "checked quadratic disc", "checked quadratic root",
+                  "checked quadratic vieta"],
+    "rational.expr": ["own fractions exact", "checked rational expr at", "checked domain excluded"],
+    "rewrite": ["own fractions exact", "checked poly eq"],
+    "line": ["own fractions exact", "checked slope", "checked point on line", "checked line rel"],
+    "halfplane": ["own fractions exact", "checked halfplane"],
+    "plane": ["own fractions exact", "checked midpoint", "checked dist sq", "checked section point"],
+    "angle": ["own fractions exact", "checked angle pair", "checked polygon angle sum"],
+    "perimeter": ["own fractions exact", "checked perimeter"],
+    "area": ["own fractions exact", "checked rect area", "checked triangle area", "checked trapezoid area",
+             "checked shoelace area"],
+    "solid": ["own fractions exact", "checked prism volume", "checked box surface area",
+              "checked pyramid volume"],
+    "shape": ["own fractions exact", "checked triangle class", "checked quad class"],
+    "circle": ["own fractions exact", "checked point on circle", "checked circle arc sector"],
+    "transform": ["own fractions exact", "checked rigid transform", "checked translate", "checked dilation"],
+    "similar": ["own fractions exact", "checked similar sss"],
+    "power": ["own fractions exact", "checked int pow"],
+    "radical": ["own fractions exact", "checked radical product", "checked sqrt bracket"],
+    "scientific": ["own fractions exact", "checked scientific"],
+    "pythagoras": ["own fractions exact", "checked pythagoras"],
+    "real.order": ["own fractions exact", "checked sqrt bracket", "checked sqrt order"],
+    "frequency": ["own fractions exact", "checked relative freq"],
+    "summary": ["own fractions exact", "checked mean", "checked variance", "checked sorted median"],
+    "probability": ["own fractions exact", "checked prob event", "checked cond prob"],
+    "enumerate": ["checked factorial", "checked perm comb"],
+    "association": ["own fractions exact", "checked residual", "checked lsrl"],
+    "inference": ["own fractions exact", "checked sample inference"],
+    "plot.data": ["own fractions exact", "checked plot axis", "checked bin counts"],
+    "compound": ["own fractions exact", "checked interval mem", "checked compound op"],
+    "sequence": ["own fractions exact", "checked arith seq", "checked geom seq"],
+    "finance": ["own fractions exact", "checked simple interest", "checked compound interest"],
+    "function": ["own fractions exact", "checked function table", "checked avg rate"],
+    "express": ["own fractions exact", "checked affine model"],
     "linear.read": ["linear grammar", "linear rejection", "unique interpretation"],
     "linear.row": ["affine row"],
     "linear.step": ["each step", "each step any number", "each step own fractions", "own fractions exact"],
@@ -50,6 +91,17 @@ IMPLEMENTATION = {
     "roots.read": ["power grammar", "power rejection"],
     "roots.solve": ["power dispatch", "integer extraction", "power solutions", "compact powers"],
 }
+
+# Capabilities whose distinctive proved checkers live in `kit_math::school::*` as standalone
+# library checkers (not yet invoked by a dedicated runtime caller; user DSL scripts using those
+# concepts still get runtime certification from the proved Rational arithmetic/order checkers).
+STANDALONE_LIBRARY = frozenset({
+    "ratio", "place", "count", "partition", "missing",
+    "angle", "perimeter", "solid", "shape", "circle", "similar",
+    "pythagoras", "real.order", "frequency", "inference", "plot.data",
+    "sequence", "finance", "function", "express",
+})
+RUNTIME_ENFORCED = frozenset(IMPLEMENTATION) - STANDALONE_LIBRARY
 
 
 def records(path, fields):
@@ -106,11 +158,18 @@ def load(codes, proofs):
         raise ValueError(f"Review benchmark catalog changes {set(codes) ^ set(routes)}")
     if set(IMPLEMENTATION) - caps.keys():
         raise ValueError("Unknown capability in the proof index")
+    if STANDALONE_LIBRARY - IMPLEMENTATION.keys():
+        raise ValueError("Unknown capability in STANDALONE_LIBRARY")
     for key, cap in caps.items():
         if not re.fullmatch(r"[a-z]+(?:\.[a-z]+)*", key):
             raise ValueError(f"Unknown ID format {key}")
+        enforcement = (
+            "enforced" if key in RUNTIME_ENFORCED
+            else "library" if key in STANDALONE_LIBRARY
+            else "unproved"
+        )
         cap.update(dependencies=names(cap["dependencies"], caps, key), proofs=IMPLEMENTATION.get(key, []),
-                   targets=[], uses=[], linked=[])
+                   enforcement=enforcement, targets=[], uses=[], linked=[])
         if set(cap["proofs"]) - proofs.keys():
             raise ValueError(f"Unknown proof for {key}")
     closure(caps, caps)
@@ -210,7 +269,8 @@ def export(data, folder):
     folder.mkdir(parents=True, exist_ok=True)
     write_csv(folder/"capabilities.csv", [
         dict(id=key, name=c["name"], direct=len(c["targets"]), including_dependencies=len(c["uses"]),
-             lesson_links=len(c["linked"]), dependencies=" ".join(c["dependencies"]),
+             lesson_links=len(c["linked"]), enforcement=c["enforcement"],
+             dependencies=" ".join(c["dependencies"]),
              rust_proofs=" ".join(data["proofs"][k]["claim"] for k in c["proofs"]),
              scope=c["scope"])
         for key,c in data["capabilities"].items()

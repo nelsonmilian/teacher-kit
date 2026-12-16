@@ -114,11 +114,22 @@ impl Matrix {
                 *cell = sum;
             }
         }
-        Ok(Self {
+        let out = Self {
             rows: self.rows,
             cols: rhs.cols,
             data,
-        })
+        };
+        for r in 0..self.rows {
+            let row_a: Vec<_> = self.data[r].iter().map(Rational::to_ratio).collect();
+            for c in 0..rhs.cols {
+                let col_b: Vec<_> = (0..self.cols).map(|k| rhs.data[k][c].to_ratio()).collect();
+                assert!(
+                    crate::school::linalg::check_dot_eq(&row_a, &col_b, &out.data[r][c].to_ratio()),
+                    "matrix mul entry failed proved dot check"
+                );
+            }
+        }
+        Ok(out)
     }
 
     /// Exact determinant over Q via Gaussian elimination.
@@ -150,6 +161,18 @@ impl Matrix {
                     }
                 }
             }
+        }
+        if n == 2 {
+            assert!(
+                crate::school::linalg::check_mat2_det(
+                    &self.data[0][0].to_ratio(),
+                    &self.data[0][1].to_ratio(),
+                    &self.data[1][0].to_ratio(),
+                    &self.data[1][1].to_ratio(),
+                    &det.to_ratio(),
+                ),
+                "2x2 matrix det failed proved check"
+            );
         }
         Ok(det)
     }
@@ -186,7 +209,23 @@ impl Matrix {
             }
         }
         let inv_data = aug.into_iter().map(|row| row[n..].to_vec()).collect();
-        Self::new(inv_data)
+        let inv = Self::new(inv_data)?;
+        if n == 2 {
+            assert!(
+                crate::school::linalg::check_mat2_inv(
+                    &self.data[0][0].to_ratio(),
+                    &self.data[0][1].to_ratio(),
+                    &self.data[1][0].to_ratio(),
+                    &self.data[1][1].to_ratio(),
+                    &inv.data[0][0].to_ratio(),
+                    &inv.data[0][1].to_ratio(),
+                    &inv.data[1][0].to_ratio(),
+                    &inv.data[1][1].to_ratio(),
+                ),
+                "2x2 matrix inverse failed proved check"
+            );
+        }
+        Ok(inv)
     }
 
     /// Count pivots, skipping columns with no pivot. An augmented system
@@ -276,7 +315,32 @@ impl Matrix {
         let inv = self.inverse()?;
         let rhs = Self::new(b.iter().map(|x| vec![x.clone()]).collect())?;
         let sol = inv.mul(&rhs)?;
-        Ok(sol.data.into_iter().map(|mut row| row.remove(0)).collect())
+        let x: Vec<Rational> = sol.data.into_iter().map(|mut row| row.remove(0)).collect();
+        if self.rows == 2 {
+            assert!(
+                crate::school::linalg::check_system_2x2(
+                    &self.data[0][0].to_ratio(),
+                    &self.data[0][1].to_ratio(),
+                    &b[0].to_ratio(),
+                    &self.data[1][0].to_ratio(),
+                    &self.data[1][1].to_ratio(),
+                    &b[1].to_ratio(),
+                    &x[0].to_ratio(),
+                    &x[1].to_ratio(),
+                ),
+                "2x2 linear system failed proved check"
+            );
+        } else {
+            let xr: Vec<_> = x.iter().map(Rational::to_ratio).collect();
+            for r in 0..self.rows {
+                let row_a: Vec<_> = self.data[r].iter().map(Rational::to_ratio).collect();
+                assert!(
+                    crate::school::linalg::check_dot_eq(&row_a, &xr, &b[r].to_ratio()),
+                    "linear system row failed proved dot check"
+                );
+            }
+        }
+        Ok(x)
     }
 }
 

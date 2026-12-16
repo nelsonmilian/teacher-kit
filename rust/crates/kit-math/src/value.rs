@@ -252,7 +252,7 @@ impl Value {
                 Value::Set(items) | Value::List(items) | Value::Tuple(items) => {
                     unordered(items, stated, expected_unit)
                 }
-                Value::Rational(r) => Ok(r == &Rational::parse_written(stated)?),
+                Value::Rational(r) => Ok(r.checked_equiv(&Rational::parse_written(stated)?)),
                 _ => Ok(false),
             },
             _ => match self {
@@ -271,7 +271,7 @@ impl Value {
                     }
                     // A number is the same number however it is written: 0.5, 1/2, 50% and \frac{1}{2}.
                     let want = Rational::parse_written(stated)?;
-                    Ok(got == &want)
+                    Ok(got.checked_equiv(&want))
                 }
                 Value::Radical(got) => {
                     if let Some(q) = got.as_rational() {

@@ -36,10 +36,26 @@ impl Coordinates {
         }
     }
     pub fn scale(&self, k: &Rational) -> Self {
-        Self {
+        let out = Self {
             vector: self.vector,
             parts: self.parts.iter().map(|v| v.clone() * k.clone()).collect(),
+        };
+        if self.parts.len() == 2 && !k.is_zero() {
+            let zero = Rational::zero().to_ratio();
+            assert!(
+                crate::school::shapes::check_dilation(
+                    &zero,
+                    &zero,
+                    &k.to_ratio(),
+                    &self.parts[0].to_ratio(),
+                    &self.parts[1].to_ratio(),
+                    &out.parts[0].to_ratio(),
+                    &out.parts[1].to_ratio(),
+                ),
+                "2D coordinate scale failed proved dilation check"
+            );
         }
+        out
     }
     pub fn apply(&self, op: &str, args: &[Value]) -> Result<Value, MathError> {
         let scalar = |q: Rational| Value::Rational(q);
@@ -75,7 +91,23 @@ impl Coordinates {
             parts,
         };
         match op {
-            "add" => Ok(with(pairs.map(|(x, y)| x + y).collect()).into_value()),
+            "add" => {
+                let parts: Vec<Rational> = pairs.map(|(x, y)| x + y).collect();
+                if self.parts.len() == 2 {
+                    assert!(
+                        crate::school::shapes::check_translate(
+                            &self.parts[0].to_ratio(),
+                            &self.parts[1].to_ratio(),
+                            &b.parts[0].to_ratio(),
+                            &b.parts[1].to_ratio(),
+                            &parts[0].to_ratio(),
+                            &parts[1].to_ratio(),
+                        ),
+                        "2D coordinate translation failed proved check"
+                    );
+                }
+                Ok(with(parts).into_value())
+            }
             "sub" => Ok(with(pairs.map(|(x, y)| x - y).collect()).into_value()),
             "distance" => magnitude(&with(pairs.map(|(x, y)| x - y).collect())),
             "midpoint" => Ok(Self {

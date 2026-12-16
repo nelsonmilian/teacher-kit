@@ -15,8 +15,21 @@ pub struct Poly {
 
 impl Poly {
     pub fn new(var: char, mut coeffs: Vec<Rational>) -> Self {
+        let had_trailing = coeffs.last().is_some_and(|c| c.is_zero());
+        let raw_ratios: Vec<_> = if had_trailing {
+            coeffs.iter().map(Rational::to_ratio).collect()
+        } else {
+            Vec::new()
+        };
         while coeffs.last().is_some_and(|c| c.is_zero()) {
             coeffs.pop();
+        }
+        if had_trailing {
+            let trimmed: Vec<_> = coeffs.iter().map(Rational::to_ratio).collect();
+            assert!(
+                crate::school::poly::check_poly_eq(&raw_ratios, &trimmed),
+                "poly normalization failed proved equality check"
+            );
         }
         Self { var, coeffs }
     }
@@ -169,7 +182,23 @@ impl Poly {
                 rem.coeffs.pop();
             }
         }
-        Ok((Self::new(var, quot), rem))
+        let quot_poly = Self::new(var, quot);
+        // Find an integer witness point where divisor(x) != 0 and certify p(x) = q(x)*d(x) + r(x).
+        for k in 0..=(divisor.coeffs.len() as i64) {
+            let pt = Rational::from_i64(k);
+            if !divisor.eval(&pt).is_zero() {
+                let pr: Vec<_> = self.coeffs.iter().map(Rational::to_ratio).collect();
+                let dr: Vec<_> = divisor.coeffs.iter().map(Rational::to_ratio).collect();
+                let qr: Vec<_> = quot_poly.coeffs.iter().map(Rational::to_ratio).collect();
+                let rr: Vec<_> = rem.coeffs.iter().map(Rational::to_ratio).collect();
+                assert!(
+                    crate::school::poly::check_poly_div_rem_at(&pr, &dr, &qr, &rr, &pt.to_ratio()),
+                    "poly div_rem failed proved pointwise check"
+                );
+                break;
+            }
+        }
+        Ok((quot_poly, rem))
     }
 
     pub fn monic(&self) -> Result<Self, MathError> {
@@ -231,6 +260,11 @@ impl Poly {
         for c in self.coeffs.iter().rev() {
             acc = acc * x.clone() + c.clone();
         }
+        let cs: Vec<_> = self.coeffs.iter().map(Rational::to_ratio).collect();
+        assert!(
+            crate::school::poly::check_poly_eval(&cs, &x.to_ratio(), &acc.to_ratio()),
+            "poly eval failed proved check"
+        );
         acc
     }
 

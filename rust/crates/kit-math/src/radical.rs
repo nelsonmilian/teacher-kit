@@ -48,6 +48,15 @@ pub fn simplify_radicand(n: u64) -> (u64, u64) {
     } else {
         inside *= m;
     }
+    assert!(
+        crate::school::exponents::check_radical_product(
+            &Rational::new(BigInt::from(n), BigInt::one()).unwrap().to_ratio(),
+            &Rational::one().to_ratio(),
+            &Rational::new(BigInt::from(outside), BigInt::one()).unwrap().to_ratio(),
+            &Rational::new(BigInt::from(inside), BigInt::one()).unwrap().to_ratio(),
+        ),
+        "simplify_radicand failed proved check"
+    );
     (outside, inside)
 }
 

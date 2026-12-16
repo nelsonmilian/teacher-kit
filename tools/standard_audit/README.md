@@ -7,7 +7,7 @@
 | Part | Files | What it does |
 |---|---|---|
 | The map | [standards.py](standards.py), [reviewed.py](reviewed.py), [capabilities.py](capabilities.py), [capabilities.tsv](capabilities.tsv), [capability_routes.tsv](capability_routes.tsv) | Says what each of the 635 benchmarks requires, which of 84 capabilities it needs, and which theorems about the Rust code it rests on |
-| The proofs | [rust_proof](rust_proof/README.md) | Translates the Rust source into Lean on every run, checks 299 theorems about it, and has Lean’s judge accept [the 68 claims](rust_proof/Claims.lean) the map cites |
+| The proofs | [rust_proof](rust_proof/README.md) | Translates the Rust source into Lean on every run, checks 374 theorems about it, and has Lean’s judge accept [the 143 claims](rust_proof/Claims.lean) the map cites |
 | The drafts | [dispatch.py](dispatch.py) | Has Pi draft what a standard requires, for a reviewer to correct |
 
 Run from the repository root with Python 3.11+ and Node 20+. Generated files go under the ignored `dist/` folder.

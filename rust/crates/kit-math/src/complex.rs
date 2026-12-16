@@ -39,14 +39,33 @@ impl Complex {
     }
 
     pub fn conj(&self) -> Self {
-        Self {
+        let out = Self {
             re: self.re.clone(),
             im: -self.im.clone(),
-        }
+        };
+        assert!(
+            crate::school::complex::check_complex_conj(
+                &self.re.to_ratio(),
+                &self.im.to_ratio(),
+                &out.re.to_ratio(),
+                &out.im.to_ratio(),
+            ),
+            "complex conj failed proved check"
+        );
+        out
     }
 
     pub fn norm_sq(&self) -> Rational {
-        self.re.clone() * self.re.clone() + self.im.clone() * self.im.clone()
+        let out = self.re.clone() * self.re.clone() + self.im.clone() * self.im.clone();
+        assert!(
+            crate::school::complex::check_complex_norm_sq(
+                &self.re.to_ratio(),
+                &self.im.to_ratio(),
+                &out.to_ratio(),
+            ),
+            "complex norm_sq failed proved check"
+        );
+        out
     }
 
     pub fn modulus(&self) -> Result<RadicalSum, MathError> {
@@ -54,10 +73,22 @@ impl Complex {
     }
 
     pub fn add(&self, rhs: &Self) -> Self {
-        Self {
+        let out = Self {
             re: self.re.clone() + rhs.re.clone(),
             im: self.im.clone() + rhs.im.clone(),
-        }
+        };
+        assert!(
+            crate::school::complex::check_complex_add(
+                &self.re.to_ratio(),
+                &self.im.to_ratio(),
+                &rhs.re.to_ratio(),
+                &rhs.im.to_ratio(),
+                &out.re.to_ratio(),
+                &out.im.to_ratio(),
+            ),
+            "complex add failed proved check"
+        );
+        out
     }
 
     pub fn neg(&self) -> Self {
@@ -68,14 +99,38 @@ impl Complex {
     }
 
     pub fn sub(&self, rhs: &Self) -> Self {
-        self.add(&rhs.neg())
+        let out = self.add(&rhs.neg());
+        assert!(
+            crate::school::complex::check_complex_sub(
+                &self.re.to_ratio(),
+                &self.im.to_ratio(),
+                &rhs.re.to_ratio(),
+                &rhs.im.to_ratio(),
+                &out.re.to_ratio(),
+                &out.im.to_ratio(),
+            ),
+            "complex sub failed proved check"
+        );
+        out
     }
 
     pub fn mul(&self, rhs: &Self) -> Self {
-        Self {
+        let out = Self {
             re: self.re.clone() * rhs.re.clone() - self.im.clone() * rhs.im.clone(),
             im: self.re.clone() * rhs.im.clone() + self.im.clone() * rhs.re.clone(),
-        }
+        };
+        assert!(
+            crate::school::complex::check_complex_mul(
+                &self.re.to_ratio(),
+                &self.im.to_ratio(),
+                &rhs.re.to_ratio(),
+                &rhs.im.to_ratio(),
+                &out.re.to_ratio(),
+                &out.im.to_ratio(),
+            ),
+            "complex mul failed proved check"
+        );
+        out
     }
 
     pub fn div(&self, rhs: &Self) -> Result<Self, MathError> {
@@ -84,10 +139,22 @@ impl Complex {
             return Err(MathError::DivisionByZero);
         }
         let num = self.mul(&rhs.conj());
-        Ok(Self {
+        let out = Self {
             re: num.re.checked_div(&denom)?,
             im: num.im.checked_div(&denom)?,
-        })
+        };
+        assert!(
+            crate::school::complex::check_complex_div(
+                &self.re.to_ratio(),
+                &self.im.to_ratio(),
+                &rhs.re.to_ratio(),
+                &rhs.im.to_ratio(),
+                &out.re.to_ratio(),
+                &out.im.to_ratio(),
+            ),
+            "complex div failed proved check"
+        );
+        Ok(out)
     }
 
     pub fn pow_i32(&self, exp: i32) -> Result<Self, MathError> {

@@ -28,8 +28,8 @@ def test_proof_dependencies_are_shared_between_grades_without_promoting_proposal
     assert {c for c, r in rows.items() if r["plan"]["linked"]} == {
         "MA.7.AR.2.1","MA.7.AR.2.2","MA.8.AR.2.1","MA.8.AR.2.2","MA.8.AR.2.3"}
     # A list of library facts that no proof uses is not evidence, so the map carries none.
-    assert "imports" not in data["capabilities"]["shape"]
-    assert not data["capabilities"]["shape"]["proofs"]
+    assert "imports" not in data["capabilities"]["trig"]
+    assert not data["capabilities"]["trig"]["proofs"]
 
 
 def test_planner_unions_proof_work_instead_of_counting_each_benchmark():
@@ -102,7 +102,7 @@ def test_offline_planner_expands_coverage_without_conferring_credit(tmp_path):
     assert caps["multiply"]["rust_proofs"].split() == [
         "Kit.own_fractions_exact", "Kit.checked_product", "Kit.checked_quotient", "Kit.checked_zero_divisor",
         "Kit.checked_same", "Kit.arith_grammar", "Kit.arith_eval", "Kit.arith_eval_fractions"]
-    assert not caps["shape"]["rust_proofs"] and "library" not in caps["shape"]
+    assert not caps["trig"]["rust_proofs"] and "library" not in caps["trig"]
     assert caps["linear.solve"]["rust_proofs"].split()[-4:] == [
         "Kit.answer_any_number", "Kit.answer_own_fractions", "Kit.own_fractions_exact", "Kit.lesson_own_fractions"]
     assert caps["linear.step"]["rust_proofs"].split() == [
@@ -188,13 +188,65 @@ def test_the_order_of_proof_work_counts_benchmarks_whose_every_capability_is_pro
     proved = {key for key, cap in caps.items() if cap["proofs"]}
     needs = [set(row["plan"]["needs"]) for row in data["rows"]]
     order = standards.capabilities.order(data)
-    assert (order["proved"], order["complete"]) == (len(proved), sum(need <= proved for need in needs)) == (28, 170)
+    assert (order["proved"], order["complete"]) == (len(proved), sum(need <= proved for need in needs)) == (64, 471)
     steps = order["steps"]
-    assert len(steps) == len(caps)-28 and proved.isdisjoint(step["id"] for step in steps)
-    assert steps[-1]["complete"] == 635 and sum(step["added"] for step in steps) == 635-170
+    assert len(steps) == len(caps)-64 and proved.isdisjoint(step["id"] for step in steps)
+    assert steps[-1]["complete"] == 635 and sum(step["added"] for step in steps) == 635-471
     have = set(proved)
     for step in steps[:6]:
         best = max(sum(need <= have | {key} for need in needs) for key in caps if key not in have)
         have.add(step["id"])
         assert step["complete"] == best == sum(need <= have for need in needs)
-    assert [(step["id"], step["complete"]) for step in steps[:2]] == [("finance", 191), ("shape", 207)]
+    assert [(step["id"], step["complete"]) for step in steps[:2]] == [("logic", 488), ("trig", 505)]
+
+
+def test_runtime_enforced_capabilities_have_live_callers_and_no_dead_wrappers():
+    import re
+    cap_mod = standards.capabilities
+    root = Path(__file__).resolve().parents[1]
+    crates = root / "rust/crates"
+    non_school = {
+        str(p.relative_to(root)): p.read_text(encoding="utf8")
+        for p in crates.rglob("*.rs")
+        if "/school/" not in str(p) and p.name != "school.rs"
+    }
+    all_runtime = "\n".join(non_school.values())
+    rat_key = "rust/crates/kit-math/src/rational.rs"
+    rat_src = non_school[rat_key]
+    other_runtime = "\n".join(v for k, v in non_school.items() if k != rat_key)
+
+    # 1. No dead pub fn wrappers in rational.rs that call crate::school::* without any caller.
+    dead = []
+    for m in re.finditer(r"pub fn (\w+)\s*\([^{]*\{(.*?)\n    \}", rat_src, re.S):
+        fn, body = m.group(1), m.group(2)
+        if "crate::school::" in body:
+            if not re.search(rf"\b{fn}\b", other_runtime) and len(re.findall(rf"\b{fn}\b", rat_src)) <= 1:
+                dead.append(fn)
+    assert dead == [], f"Dead school wrapper(s) in rational.rs: {dead}"
+
+    # 2. Every capability in RUNTIME_ENFORCED has a live non-school runtime caller.
+    school_dir = crates / "kit-math/src/school"
+    live_fns = {
+        fn
+        for f in school_dir.glob("*.rs")
+        for fn in re.findall(r"(?m)^pub fn (\w+)", f.read_text(encoding="utf8"))
+        if re.search(rf"\b{fn}\b", all_runtime)
+    }
+    claims_map = standards.CLAIMS
+    for cid in sorted(cap_mod.RUNTIME_ENFORCED):
+        if cid.startswith(("linear.", "roots.")):
+            continue
+        distinctive = [c for c in cap_mod.IMPLEMENTATION[cid] if c != "own fractions exact"]
+        has_live = False
+        for lbl in distinctive:
+            mod, thm = claims_map[lbl.replace(" ", "_")]
+            rfn = thm.removesuffix("_ok")
+            if mod == "ArithEval" or (mod == "SubstEval" and rfn == "eval_subst") or rfn in live_fns:
+                has_live = True
+                break
+        assert has_live, f"Capability {cid!r} is marked RUNTIME_ENFORCED but has no live runtime caller"
+
+    # 3. Partition sanity: enforced + library == proved.
+    assert cap_mod.RUNTIME_ENFORCED | cap_mod.STANDALONE_LIBRARY == set(cap_mod.IMPLEMENTATION)
+    assert cap_mod.RUNTIME_ENFORCED.isdisjoint(cap_mod.STANDALONE_LIBRARY)
+    assert len(cap_mod.RUNTIME_ENFORCED) == 44 and len(cap_mod.STANDALONE_LIBRARY) == 20

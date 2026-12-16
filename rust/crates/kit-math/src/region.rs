@@ -479,14 +479,14 @@ impl Region {
         self.letter = letter;
         self
     }
-    pub fn combine(&self, b: &Self, union: bool) -> Result<Self, MathError> {
-        if self.letter != b.letter {
+    pub fn combine(&self, other: &Self, union: bool) -> Result<Self, MathError> {
+        if self.letter != other.letter {
             return Err(MathError::DomainError(
                 "Use the same variable for both intervals.".into(),
             ));
         }
         let mut pieces = Vec::new();
-        let (mut a, mut b) = (self.pieces.as_slice(), b.pieces.as_slice());
+        let (mut a, mut b) = (self.pieces.as_slice(), other.pieces.as_slice());
         while let (Some(x), Some(y)) = (a.first(), b.first()) {
             if union {
                 let cmp = endpoint(&x.low, &y.low, true)?;
@@ -521,10 +521,30 @@ impl Region {
                 "Use at most 128 separate intervals.".into(),
             ));
         }
-        Ok(Self {
+        let out = Self {
             letter: self.letter,
             pieces,
-        })
+        };
+        let set_op = if union {
+            crate::school::series::SetOp::Union
+        } else {
+            crate::school::series::SetOp::Intersect
+        };
+        for piece in self.pieces.iter().chain(other.pieces.iter()) {
+            for pt in [&piece.low, &piece.high].into_iter().flatten() {
+                if let (Ok(in_a), Ok(in_b), Ok(in_out)) = (
+                    self.contains(pt),
+                    other.contains(pt),
+                    out.contains(pt),
+                ) {
+                    assert!(
+                        crate::school::series::check_compound_op(set_op, in_a, in_b, in_out),
+                        "region combine failed proved compound set op check"
+                    );
+                }
+            }
+        }
+        Ok(out)
     }
     pub fn excluding(&self, x: &Value) -> Result<Self, MathError> {
         if !x.is_real_number() {
