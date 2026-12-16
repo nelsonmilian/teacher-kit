@@ -1,0 +1,85 @@
+id	name	scope	dependencies
+count	Count and match	Finite collections, cardinality, equal groups, ordinal positions and rearrangements.	-
+place	Place value	Base-ten digits, regrouping, expanded forms and powers of ten.	-
+represent	Convert number representations	Exact decimal and fraction spellings, mixed numbers and equivalent representations.	-
+order	Compare numbers	Compare two exact rational values, including equality, signs and reversed order.	-
+add	Add and subtract	Compute the sum or difference of two exact rational values.	-
+multiply	Multiply and divide	Compute the product or quotient of rational values, with a nonzero divisor.	-
+divide.remainder	Euclidean division	Integer quotient, remainder and divisibility with a positive divisor.	-
+factors	Factors and multiples	Prime powers, common factors, common multiples and parity.	-
+round	Approximate and round	Rounding intervals with explicit tie rules, error bounds and estimates.	-
+absolute	Absolute value	Signed distances from zero and between two real points.	-
+partition	Equal parts	Partition a specified whole or collection into equal shares and recombine them.	-
+ratio	Ratios and rates	Equivalent ratios, unit rates and proportions, with nonzero denominators and compatible quantities.	multiply
+percent	Percent calculations	Part, whole, rate and relative change, with an explicit reference quantity.	ratio
+expr	Evaluate expressions	Substitute exact values in a parsed expression, respecting grouping, precedence and undefined operations.	-
+rewrite	Equivalent expressions	Prove a rewrite by identity while preserving the original domain.	-
+power	Powers and radicals	Evaluate or simplify real powers and radicals under exponent and sign restrictions.	-
+log	Logarithms	Evaluate and transform real logarithms with positive arguments and a valid base.	-
+complex	Complex arithmetic	Complex operations, modulus, arguments, polar form and roots.	-
+vector	Vector arithmetic	Components, lengths, directions, projections, dot and cross products.	-
+matrix	Matrices	Matrix operations, dimensions, determinants and inverses with shape and rank guards.	-
+truth	Evaluate a relation	Check whether a statement is true, optionally after substitution of each supplied value, on the original domain.	expr
+missing	Find a missing value	Invert one operation with the unknown in any requested position and enforce the number domain.	-
+linear.solve	Solve a linear relation	At most one x on each side and two operations on each x, rational components up to 127 bits and real solutions. The numeric interface assumes exact arithmetic.	linear.read linear.row linear.step
+linear.balance	Balance two variable sides	Clear the right variable term, including cancellation to all or no solutions.	linear.solve
+linear.ray	Describe a solution ray	Boundary, direction and endpoint membership for an isolated inequality over the reals. Drawing and scoring the display are separate.	-
+roots.solve	Invert a square or cube	An integer target of magnitude at most 4,294,967,295. Negative nonzero square targets are refused.	roots.read
+compound	Combine solution sets	Unions, intersections, complements, interval endpoints and excluded points.	-
+line	Lines and rates of change	Slope, intercepts, point incidence, parallel and perpendicular lines including vertical lines.	-
+halfplane	Linear inequalities in the plane	Boundary equation, strictness and side of a line.	-
+polynomial	Polynomial algebra	Polynomial normal forms, identities, division, factorization and multiplicity.	-
+quadratic	Quadratic equations	Discriminant, complete real or complex roots and inequality intervals.	-
+nonlinear	Nonlinear equations	Solve within the specified function family and check extraneous and missing solutions.	-
+system	Simultaneous constraints	Solve a system or determine feasibility and solution multiplicity.	-
+sequence	Patterns, sequences and series	Rule, term, recurrence and sums, including convergence where required.	-
+function	Function values and features	Domain, range, zeros, extrema, variation and values from a rule, graph or table.	-
+transform.function	Transform a function	Relate stretches, translations and reflections to a parent graph.	-
+compose	Compose or invert functions	Combine functions, compose them or recover inputs under explicit domain and injectivity conditions.	-
+units	Measure and convert	Dimensions, unit scales, conversion factors and instrument precision.	-
+time	Clock and elapsed time	Clock readings, durations and conversions across time units.	-
+money	Money amounts	Denominations, totals, change and rounding in minor units.	-
+finance	Financial quantities	Budget, interest, cash flow, credit, investments and explicit financial assumptions.	money
+shape	Classify shapes	Geometric properties, attributes, inclusion and decomposition in two or three dimensions.	-
+angle	Angles and incidence	Angle measures, intersections, transversals and polygon angle sums.	-
+perimeter	Boundary length	Add segment lengths or apply a circumference rule, preserving units.	add
+area	Area	Area by dissection or a stated formula with valid dimensions and square units.	multiply
+solid	Volume and surface area	Nets, bases, heights, volumes and surface areas of solids and composites.	multiply
+plane	Coordinate geometry	Coordinates, distances, midpoints, partitions and coordinate proofs.	-
+pythagoras	Right triangles	Squared side lengths, right-angle criterion and the nonnegative length branch.	power
+transform	Geometric transformations	Mappings of points and figures, symmetries, rigid motions and dilations.	-
+similar	Similarity and congruence	Correspondence, similarity ratios, congruence conditions and invariants.	-
+circle	Circle geometry	Angles, arcs, chords, tangents and sectors under incidence hypotheses.	-
+construction	Geometric constructions	Validate a sequence of geometric constructions and its target properties.	-
+conic	Conic sections	Equations and features of circles, ellipses, parabolas and hyperbolas.	-
+trig	Triangle and circle trigonometry	Angles, ratios, identities, trigonometric equations and triangle solutions.	-
+polar	Polar and parametric forms	Coordinate conversion, parameter domains and curves.	-
+frequency	Count and tabulate data	Categories, frequencies, joint tables, marginal and relative frequencies.	-
+summary	Descriptive statistics	Means, medians, quantiles, spread and outlier rules for a finite data set.	-
+association	Association and regression	Fit and interpret bivariate models, correlations and residuals.	summary
+probability	Probability of events	Sample spaces, event rules, conditional probabilities and independence.	-
+enumerate	Count outcomes	Counting principles, permutations, combinations and restricted arrangements.	-
+distribution	Distributions and expectations	Random variables, distribution functions, expectation and variation.	-
+inference	Statistical inference	Sampling design, simulations, estimators, tests, intervals and limits of inference.	summary
+logic	Logical inference	Truth conditions, quantifiers, valid deductions, counterexamples and proof steps.	-
+induction	Induction and recursion	Base cases, induction steps and recursively defined objects.	-
+sets	Set operations	Membership, subsets, equality, set operations and cardinality.	-
+network	Graph algorithms	Incidence, paths, trees, coloring, connectivity and scheduling constraints.	-
+optimize	Optimization	Feasible domains, candidate extrema, endpoints and a global comparison.	-
+voting	Voting and fair division	Tabulations, allocation rules, fairness and counterexamples.	-
+limit	Limits and continuity	One-sided, finite and infinite limits and continuity conditions.	-
+differentiate	Differentiation	Derivative rules, differentiability, tangents and rates.	-
+integrate	Integration	Antiderivatives, definite integrals, bounds, accumulation and change of variable.	-
+diffeq	Differential equations	Check solutions, initial conditions, slope fields and approximations.	differentiate
+express	Interpret or build expressions	Identify quantities, operations, variables and constraints in a stated model or expression.	-
+equivalence	Equivalent fractions	Compare representations of a rational number, with nonzero denominators.	order
+real.order	Real number classification and order	Identify irrational quantities, find rational bounds and compare real values.	-
+scientific	Scientific notation	Normalize the significand and exponent, track the scale and check rounding.	power
+radical	Radical expressions	Operate on exact radicals with principal-root and domain restrictions.	-
+rational.expr	Rational expressions	Perform polynomial fraction operations, retaining exclusions even after cancellation.	polynomial
+linear.read	Read a linear assignment	Each byte belongs to one valid compact or grouped assignment, or the caller receives a grammar miss.	-
+linear.step	Check an algebra step	Validate a submitted transition on exact affine rows, with side and sign guards.	-
+linear.row	Solve an affine row	Solve ax+b compared with cx+d over the reals, including equal slopes.	-
+roots.read	Read a power assignment	One ASCII letter, exponent 2 or 3 and a signed integer target in either order.	-
+plot.data	Display data	Choose scales and encode observations, coordinates or frequencies in an appropriate chart.	-
+motion	Motion and related rates	Relate position, velocity, acceleration and other varying quantities in a given model.	differentiate

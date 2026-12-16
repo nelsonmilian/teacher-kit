@@ -1,10 +1,9 @@
 """Compile the Lean proof, check every recorded transcript and test deliberate errors.
 
-LEAN=/path/to/lean python3 tools/standard_audit/prove.py
+KIT_MATHLIB=/path/to/prepared/project python3 tools/standard_audit/prove.py
 """
 import argparse
 import json
-import os
 import re
 import subprocess
 import sys
@@ -12,22 +11,34 @@ import tempfile
 from pathlib import Path
 
 import lessons
+import power_certificates as powers
 from audit import HERE, OUT, ROOT, WASM, digest, write_json
+from lean_checks import (LINEAR_THEOREMS as THEOREMS, MATHLIB, VerificationError,
+                         check_log, prepare as toolchain)
 
 PROOF = HERE / "Linear.lean"
-THEOREMS = {"normalize_sound","accepts_sound","certificate_sound","solve_iff",
-            "constant_iff","left_complete","right_complete","rational_certificate_sound","rational_constant_sound"}
+
+
+def fingerprints():
+    return {name: digest(HERE/name) for name in ("prove.py", "lean_checks.py")}
 
 
 def controls():
     plus = "= 3 X * 2 + ; 5 | subtract 2 = 3 X * ; 3 | divide 3 = X ; 1 | = 1 none"
     order = "<= 3 neg X * ; 12 | divide -3 >= X ; 4 neg | >= -4 -4 right closed"
+    collect = "= 2 X 1 + * ; 2 X * 2 + | simplify _ = 2 X * 2 + ; 2 X * 2 + | subtract_term 2 = 2 ; 2 | all"
+    both = "= 3 X * 2 + ; 5 X * 6 + | subtract_term 5 = 2 neg X * 2 + ; 6 | subtract 2 = 2 neg X * ; 4 | divide -2 = X ; 2 neg | = -2 none"
     good = [
+        collect, both,
         plus, order, "= 0 X * ; 0 | all", "< 3 ; 0 X * | empty",
         "= 3 X * 2 + ; 5 | divide 3 = X 2 3 / + ; 5 3 / | subtract 2/3 = X ; 1 | = 1 none",
         "> 14 ; 15 X - | swap _ < 15 X - ; 14 | subtract_from 15 > X ; 1 | > 1 1 right open",
     ]
     bad = {
+        "incorrect distribution": collect.replace("X 1 +", "X 2 +"),
+        "uncancelled variable": collect.replace("subtract_term 2 = 2 ; 2", "subtract_term 1 = X 2 + ; X 2 +"),
+        "changed variable coefficient": both.replace("subtract_term 5", "subtract_term 3"),
+        "lost numerical equality": collect.replace("= 2 ; 2 | all", "= 2 ; 3 | empty"),
         "changed sign": plus.replace("2 +","2 -"),
         "changed grouping": plus.replace("3 X * 2 +","3 X 2 + *"),
         "wrong operand": plus.replace("subtract 2","subtract 99"),
@@ -54,15 +65,23 @@ def controls():
     return good, bad
 
 
+def is_power(statement):
+    return any(mark in statement for mark in "^²³")
+
+
 def single(statement, certificate=None):
     """Bind one certificate to the caller's assignment before independent export."""
-    mode = "verify-linear" if certificate is not None else "linear"
+    mode = "roots" if is_power(statement) else "linear"
+    if certificate is not None:
+        mode = "verify-" + mode
     cli = ["node", str(ROOT/"src/kit_check.mjs"), mode, statement]
     result = subprocess.run(cli, input=certificate, capture_output=True, text=True, timeout=30)
     response = json.loads(result.stdout)
     if result.returncode or not response.get("ok"):
         raise ValueError(response.get("error", "Rust rejected the certificate"))
     d = response["derivation"]
+    if is_power(statement):
+        return response, powers.single(statement, d)
     raw = statement.translate(str.maketrans({"≤": "<=", "≥": ">=", "−": "-", "·": "*", "×": "*", "÷": "/"}))
     original = [s.strip() for s in re.split(r"(<=|>=|[=<>])", raw)]
     if len(original) != 3 or set(re.findall("[a-zA-Z]", raw)) != {d["variable"]}:
@@ -70,18 +89,18 @@ def single(statement, certificate=None):
     return response, lessons.encode(dict(original=original, derivation=d, expected=d["outcome"]))
 
 
-def check(binary, cases, errors=0):
-    result = subprocess.run([binary, "--run", str(PROOF)], input="\n".join(cases)+"\n",
+def check(env, cases, errors=0, *, power=False):
+    proof, namespace, names = ((powers.PROOF, "Powers", powers.THEOREMS) if power
+                               else (PROOF, "Linear", THEOREMS))
+    result = subprocess.run(["lean", "--run", str(proof)], env=env, input="\n".join(cases)+"\n",
                             text=True, capture_output=True, timeout=120)
     out = result.stdout + result.stderr
-    deps = re.findall(r"'Linear\.(\w+)' depends on axioms: \[(.*?)\]", out)
-    allowed = {"propext", "Classical.choice", "Quot.sound"}
-    if ({name for name, _ in deps} != THEOREMS or any(set(d.split(", ")) - allowed for _, d in deps)
-            or "warning:" in out or "error:" in result.stdout
+    if ("warning:" in out or "error:" in result.stdout
             or f"Certificates {len(cases)}, rejected {errors}" not in out.splitlines()
             or bool(result.returncode) != bool(errors)):
         raise ValueError(out[-1500:])
-    return dict(deps)
+    found = check_log(out, {f"{namespace}.{name}" for name in names})
+    return {key.removeprefix(namespace + "."): value for key, value in found.items()}
 
 
 def records(summary, data, traces, *, edges=False, out=OUT):
@@ -114,31 +133,30 @@ def records(summary, data, traces, *, edges=False, out=OUT):
 
 
 def run(statement=None, certificate=None, *, regenerate=False):
-    binary = os.environ.get("LEAN", "lean")
-    version = subprocess.check_output([binary, "--version"], text=True).strip()
-    if "version 4.26.0," not in version:
-        raise ValueError("Reproduce with Lean 4.26.0")
+    env, version = toolchain()
     if regenerate:
-        return fresh(binary, version)
+        return fresh(env, version)
     if statement is not None:
         result, transcript = single(statement, certificate)
-        check(binary, [transcript])
-        print(json.dumps({**result, "lean": version, "proof": digest(PROOF), "trace": transcript},
+        power = is_power(statement)
+        check(env, [transcript], power=power)
+        proof = powers.PROOF if power else PROOF
+        print(json.dumps({**result, "lean": version, "mathlib": MATHLIB, "proof": digest(proof), "trace": transcript},
                          indent=2, ensure_ascii=False))
         return
-    batch(binary, version, OUT)
+    batch(env, version, OUT)
 
 
-def fresh(binary, version):
+def fresh(env, version):
     """Run from the shipped build without consulting or replacing an existing audit."""
     with tempfile.TemporaryDirectory(prefix="teacher-kit-ma7-") as directory:
         out = Path(directory)
         if lessons.run(out=out):
             raise ValueError("Generated lessons failed production checks")
-        batch(binary, version, out, local_only=True)
+        batch(env, version, out, local_only=True)
 
 
-def batch(binary, version, out, *, local_only=False):
+def batch(env, version, out, *, local_only=False):
     summary = json.loads((out/"lessons.json").read_text())
     edges = json.loads((out/"edges.json").read_text())
     base = {"grid": 8640, "zero": 288, "tickets": 288, "temperature": 288}
@@ -152,11 +170,12 @@ def batch(binary, version, out, *, local_only=False):
     lines = records(summary, "lessons.jsonl", "traces.txt", out=out)
     constants = records(edges, "edges.jsonl", "constant-traces.txt", edges=True, out=out)
     good, bad = controls()
-    proofs = check(binary, lines + constants + good)
-    check(binary, list(bad.values()), len(bad))
-    evidence = dict(lean=version, proof=digest(PROOF), wasm=summary["wasm"], grader=summary["grader"],
+    proofs = check(env, lines + constants + good)
+    check(env, list(bad.values()), len(bad))
+    evidence = dict(lean=version, mathlib=MATHLIB, runner=fingerprints(), proof=digest(PROOF),
+                    wasm=summary["wasm"], grader=summary["grader"],
                     traces=summary["traces"], constant_traces=edges["traces"], export=digest(HERE/"lessons.py"),
-                    axioms=proofs, accepted=len(lines), constants=len(constants),
+                    replay=digest(HERE/"replay.py"), axioms=proofs, accepted=len(lines), constants=len(constants),
                     valid_controls=len(good), rejected=list(bad))
     write_json(out/"proof.json", evidence)
     print(f"Lean checked {len(proofs)} theorems, {len(lines):,} lessons and {len(constants)} constant comparisons. "
@@ -174,5 +193,5 @@ if __name__ == "__main__":
         parser.error("--stdin requires --statement")
     try:
         run(args.statement, sys.stdin.read() if args.stdin else None, regenerate=args.fresh)
-    except (ValueError, OSError, SyntaxError) as exc:
+    except (VerificationError, ValueError, OSError, SyntaxError) as exc:
         parser.error(str(exc))

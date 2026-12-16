@@ -1,0 +1,57 @@
+checker = "dsl"
+example = false
+grade = 8
+benchmarks = ["MA.8.AR.2.1", "MA.8.AR.2.2", "MA.8.AR.2.3"]
+langs = ["en", "es"]
+
+[title]
+en = "How many solutions are there?"
+es = "¿Cuántas soluciones hay?"
+
+[[problem]]
+id = "balance"
+level = "practice"
+form = "direct"
+math = { operation = "isolate", statement = "3x+2=5x+6" }
+
+[[problem]]
+id = "every"
+level = "practice"
+form = "always"
+math = { operation = "isolate", statement = "2(x+1)=2x+2" }
+
+[[problem]]
+id = "none"
+level = "practice"
+form = "cases"
+math = { operation = "isolate", statement = "2(x+1)=2x+3" }
+
+[[problem]]
+id = "ray"
+level = "practice"
+form = "backwards"
+math = { operation = "isolate", statement = "1/2>=-2/3*(x-1)", graph = true }
+
+[[problem]]
+id = "square"
+level = "practice"
+form = "direct"
+math = { operation = "power_roots", statement = "x^2=225" }
+
+[[problem]]
+id = "cube"
+level = "practice"
+form = "direct"
+math = { operation = "power_roots", statement = "t^3=-125" }
+
+[[problem]]
+id = "zero"
+level = "practice"
+form = "missing"
+math = { operation = "power_roots", statement = "z^2=0" }
+
+[[problem]]
+id = "root"
+level = "stretch"
+form = "backwards"
+math = { operation = "power_roots", statement = "12=y^2" }

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'wasm-unsafe-eval'">
-<title>Teacher Kit · MA.7.AR.2</title>
+<title>Teacher Kit · Algebra 7–8</title>
 <style>
 :root{--paper:#f6f7f2;--ink:#153738;--muted:#4e6766;--jade:#006a59;--light:#e1f2e7;--line:#cfdbd4;--deep:#123f3f;--gold:#ffdb88;--red:#8e3022}
 *{box-sizing:border-box}
@@ -81,12 +81,12 @@ footer{margin-top:25px;border-top:1px solid var(--line);border-bottom:0;font-siz
 </head>
 <body>
 <header>
-<div class="brand"><span class="mark" aria-hidden="true">x</span><b>Teacher Kit · MA.7.AR.2</b></div>
+<div class="brand"><span class="mark" aria-hidden="true">x</span><b>Teacher Kit · Algebra 7–8</b></div>
 <div class="picker" aria-label="Language"><button id="en" aria-pressed="true" lang="en">EN</button><button id="es" aria-pressed="false" lang="es">ES</button></div>
 </header>
 <main>
 <h1 data-es="Resuelve paso a paso">Solve it step by step</h1>
-<p class="sub" data-es="Escribe una ecuación de dos pasos o una desigualdad de un paso. Elige cómo presentar el problema y comprueba cada paso.">Enter a two-step equation or a one-step inequality. Choose how to present it and check each move.</p>
+<p class="sub" data-es="Prueba una ecuación, una desigualdad o una raíz. Elige un ejemplo o escribe tu propio problema.">Try an equation, an inequality or a root. Choose an example or enter your own problem.</p>
 <form class="tools" id="form">
 <label><span data-es="Problema original">Original problem</span><input id="source" type="text" maxlength="512" spellcheck="false" autocomplete="off" autocapitalize="off" value="3x+2=5" required></label>
 <label><span data-es="Presentación">Present as</span><select id="prompt">
@@ -121,12 +121,12 @@ footer{margin-top:25px;border-top:1px solid var(--line);border-bottom:0;font-siz
 <div class="card">
 <div class="tag" data-es="Expresión en el DSL">Math DSL</div>
 <pre id="dsl"></pre>
-<button id="download" data-es="Descargar prueba en JSON">Download certificate</button>
+<button id="download" data-es="Descargar certificado">Download certificate</button>
 </div>
 </aside>
 <details class="card" id="edit">
 <summary data-es="Comprueba otro método">Verify another solution path</summary>
-<p data-es="Edita los pasos en JSON. Cada operación debe dar la línea indicada. Termina con la incógnita sola a la izquierda.">Edit the JSON steps. Each operation must produce its stated line. Finish with the variable alone on the left.</p>
+<p data-es="Edita los pasos en JSON. Cada operación debe dar la línea indicada. Termina con la incógnita sola o con una igualdad numérica si se cancela.">Edit the JSON steps. Each operation must produce its stated line. Finish with the variable alone on the left or a numerical equality if it cancels.</p>
 <label><span data-es="Pasos propuestos">Proposed steps</span><textarea id="moves" rows="7" maxlength="24000" spellcheck="false"></textarea></label>
 <div class="row"><button id="verify" class="primary" data-es="Comprobar pasos">Check steps</button>
 <button id="reset" data-es="Recuperar el método original">Reset method</button></div>
@@ -134,7 +134,7 @@ footer{margin-top:25px;border-top:1px solid var(--line);border-bottom:0;font-siz
 </details>
 </section>
 </main>
-<footer><span data-es="Cálculo local con fracciones exactas. No se envían datos.">Runs locally with exact fractions. No data is sent.</span><span>Rust / WASM · @DIGEST@</span></footer>
+<footer><span data-es="Cálculo local con números exactos. No se envían datos.">Runs locally with exact numbers. No data is sent.</span><span>Rust / WASM · @DIGEST@</span></footer>
 <script type="module">
 /*MODULE*/
 const byId = id => document.getElementById(id);
@@ -147,6 +147,12 @@ const examples = [
   ["14>15-y","words","From words","En palabras"],
   ["24=3(t+2)","tickets","Ticket prices","Entradas"],
   ["3=(-3/2)*t+6","temperature","Temperature","Temperatura"],
+  ["3x+2=5x+6","symbols","Both sides","Ambos lados"],
+  ["2(x+1)=2x+2","symbols","All solutions","Todos los reales"],
+  ["2(x+1)=2x+3","symbols","No solution","Sin solución"],
+  ["1/2>=-2/3*(x-1)","symbols","Solve and graph","Resuelve y grafica"],
+  ["x^2=225","symbols","Square roots","Raíces cuadradas"],
+  ["x^3=-16","symbols","Cube root","Raíz cúbica"],
 ];
 let kit, current, lang="en", shown=0, hint=0;
 const say = (en, es) => lang==="es" ? es : en;
@@ -187,6 +193,10 @@ function progress() {
   byId("ray").replaceChildren();
   for(let i=0;i<shown;i++){
     const n=item(list,"li","");
+    if (!d.steps) {
+      item(n,"p",text.steps[i]);
+      continue;
+    }
     const j=i-(text.steps.length-d.steps.length);
     const row=j<0 ? d.input : d.steps[j].after;
     const math=i===text.steps.length-1 ? lesson.answer : signs(row.join(" "));
@@ -206,7 +216,9 @@ function render(result, all) {
   byId("answer").textContent=result.formatted;
   byId("code").textContent=result.derivation.benchmark;
   byId("dsl").textContent=result.lesson.check;
-  byId("moves").value=JSON.stringify(result.derivation.steps,null,2);
+  const linear=Array.isArray(result.derivation.steps);
+  byId("edit").hidden=!linear;
+  byId("moves").value=linear ? JSON.stringify(result.derivation.steps,null,2) : "";
   byId("result").hidden=false;
   byId("error").hidden=true;
   hint=0;
@@ -228,16 +240,23 @@ function solve(steps, all=false) {
   for(const [i,button] of Array.from(byId("examples").children).entries()) {
     button.setAttribute("aria-pressed",String(examples[i][0]===source.value&&examples[i][1]===mode.value));
   }
+  if (/[²³^]/.test(source.value)) {
+    if (mode.value!=="symbols" || verifying) return reject(say(
+      "Use Symbols for square and cube equations.", "Usa Símbolos para las ecuaciones con cuadrados y cubos."));
+    const roots=kit.powerLesson(source.value,{lang});
+    if (!roots.ok) return reject(roots.error);
+    return render(roots,all);
+  }
   const start=kit.solveLinear(source.value);
   const guidance=say("Use one letter, exact numbers and a single comparison.","Usa una letra, números exactos y una sola comparación.");
   if (!start.ok) return reject(guidance+" "+start.error);
-  if(start.derivation.outcome!=="isolated") {
+  if(!start.derivation.benchmark && start.derivation.outcome!=="isolated") {
     const all=start.derivation.outcome==="all";
     return reject(all?say("All real numbers work. The variable cancels out.","Todos los números reales son soluciones. La incógnita se cancela."):
       say("No real number works. The variable cancels out.","Ningún número real es solución. La incógnita se cancela."));
   }
   if(!start.derivation.benchmark) {
-    return reject(say("This lesson needs a two-step equation or a one-step inequality.","Esta lección requiere una ecuación de dos pasos o una desigualdad de un paso."));
+    return reject(say("Use a multistep equation or a one- or two-step inequality.","Usa una ecuación de varios pasos o una desigualdad de uno o dos pasos."));
   }
   const options={lang, prompt:mode.value, graph:!!start.derivation.shade};
   if(verifying) options.steps=steps;
@@ -310,7 +329,7 @@ byId("download").onclick=()=>{
   const text=JSON.stringify(current.derivation,null,2);
   const href=URL.createObjectURL(new Blob([text],{type:"application/json"}));
   const a=document.createElement("a");
-  a.download="certificate.json";
+  a.download=current.derivation.steps ? "certificate.json" : "roots.json";
   a.href=href;
   a.click();
   setTimeout(()=>URL.revokeObjectURL(href),1000);

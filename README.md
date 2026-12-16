@@ -86,9 +86,11 @@ The football worksheet asks how many passing plays go with 20 running plays when
 
 ![Football-themed ratio worksheet with a worked example and six problems, each with a grid for showing work](samples/football-game-plan/worksheet.png)
 
-### Checked equations and inequalities
+### Checked algebra lessons
 
-Ask for a two-step equation or a one-step inequality from Florida MA.7.AR.2. The Rust engine can produce a worked solution in English or Spanish and check a proposed method against the original problem. In the repository, try `node src/kit_check.mjs teach '3x+2=5'`. The [lesson guide](docs/ma7-ar2.md) includes a bilingual pack, an interactive solver and the scope of the independent mathematical proof.
+Try `node src/kit_check.mjs teach '3x+2=5'` or `node src/kit_check.mjs teach 'x^2=12'`. Rust generates an English or Spanish lesson and checks proposed linear steps against the original assignment. [Grade 7](docs/ma7-ar2.md) covers one-step inequalities and two-step equations. [Grade 8](docs/ma8-ar2.md) adds variables on both sides, all or no solutions, inequalities with graphs and exact square and cube roots. Read [what Lean proves about the Rust code](tools/standard_audit/rust_proof/README.md) for the supported input forms and remaining assumptions.
+
+The [math capability map](docs/math-capabilities.md) groups the 635 Florida benchmarks by shared work. Find an existing Mathlib result, check a Rust calculation and see which parts of a lesson still need review.
 
 ### A sheet for children who do not read yet
 

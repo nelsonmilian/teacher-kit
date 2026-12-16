@@ -21,6 +21,19 @@ def test_prebuilt_kit_check_wasm_matches_sha256_stamp():
     assert build_wasm.check_wasm() == 0
 
 
+def test_freshness_compares_the_isolated_build_in_the_active_cargo_target(tmp_path, monkeypatch):
+    path = tmp_path / "target/wasm32-unknown-unknown/release/kit_wasm.wasm"
+    path.parent.mkdir(parents=True)
+    path.write_bytes(b"different from the shipped checker")
+    monkeypatch.setenv("CARGO_TARGET_DIR", str(tmp_path/"target"))
+    monkeypatch.setattr(build_wasm.shutil, "which", lambda name: name if name == "cargo" else None)
+    monkeypatch.setattr(build_wasm, "_rustc", lambda: build_wasm.OUT_SHA.read_text().splitlines()[1])
+    monkeypatch.setattr(build_wasm.subprocess, "run", lambda *a, **kw: subprocess.CompletedProcess([], 0))
+    assert build_wasm.check_fresh() == 1
+    path.write_bytes(build_wasm.OUT_WASM.read_bytes())
+    assert build_wasm.check_fresh() == 0
+
+
 def test_kit_check_wasm_agrees_symbolically_with_sympy_oracle():
     total, failures = oracle_sympy.verify_against_sympy(seed=42, rounds=25)
     assert total >= 700

@@ -92,7 +92,7 @@ pub fn validate_pack_schema(pack: &Pack) -> Vec<String> {
         if !seen_ids.insert(prob.id.clone()) {
             errs.push(format!("duplicate problem id '{}'", prob.id));
         }
-        let generated = matches!(prob.math, Some(Statement::Isolate(_)));
+        let generated = matches!(prob.math, Some(Statement::Isolate(_) | Statement::PowerRoots(_)));
         if generated && (pack.checker != Some(crate::CheckerKind::Dsl) || pack.sheet.is_some()) {
             errs.push(format!("problem '{}' needs a standard worksheet and checker = \"dsl\"", prob.id));
         }
@@ -370,8 +370,14 @@ fn check_one(pack: &Pack, lines: Option<&JsonValue>) -> PackCheckReport {
 
     for prob in &pack.problem {
         let raw = raw_of(prob);
-        if let Some(Statement::Isolate(task)) = &prob.math {
-            let result = crate::linear::check(&prob.id, task, &raw, &ctx.langs, pack.benchmarks.as_deref(), &ctx.letters);
+        let generated = match &prob.math {
+            Some(Statement::Isolate(task)) => Some(crate::linear::check(
+                &prob.id, task, &raw, &ctx.langs, pack.benchmarks.as_deref(), &ctx.letters)),
+            Some(Statement::PowerRoots(task)) => Some(crate::power::check(
+                &prob.id, task, &raw, &ctx.langs, pack.benchmarks.as_deref(), &ctx.letters)),
+            _ => None,
+        };
+        if let Some(result) = generated {
             results.push(result.unwrap_or_else(|why| failed(&prob.id, &why)));
             continue;
         }
@@ -393,8 +399,8 @@ fn check_one(pack: &Pack, lines: Option<&JsonValue>) -> PackCheckReport {
 /// One problem, or one part of a problem in parts: a proof, an open problem, or one with an answer to work out.
 /// siblings: what the other parts answer, which an open part's key may cite.
 fn check_problem(prob: &ProblemSpec, raw: &JsonValue, ctx: &Ctx, part: bool, siblings: &[String]) -> ItemCheckResult {
-    if matches!(prob.math, Some(Statement::Isolate(_))) {
-        return failed(&prob.id, "isolate requires a top-level DSL problem.");
+    if matches!(prob.math, Some(Statement::Isolate(_) | Statement::PowerRoots(_))) {
+        return failed(&prob.id, "Generated lessons require a top-level DSL problem.");
     }
     if (prob.response.is_some() || prob.math.is_some()) && (prob.open == Some(true) || prob.proof.is_some() || prob.choices.is_some()
         || prob.varies == Some(true) || prob.show_as == Some(ShowAs::Text) || matches!(prob.answer, Some(AnswerValue::PerLang(_)))) {

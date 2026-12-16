@@ -1,4 +1,5 @@
 import importlib.util
+import os
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -12,6 +13,54 @@ SPEC = importlib.util.spec_from_file_location("ma7_coverage_verify", RUNNER)
 assert SPEC is not None and SPEC.loader is not None
 verify = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(verify)
+
+
+def test_prepared_mathlib_is_pinned_and_isolated(tmp_path, monkeypatch):
+    backend = tmp_path / "backend"
+    checkout = backend / ".lake/packages/mathlib"
+    modules = checkout / ".lake/build/lib/lean"
+    modules.mkdir(parents=True)
+    (checkout / "Mathlib.lean").touch()
+    work = tmp_path / "work"
+    work.mkdir()
+    version = "Lean (version 4.36.0, test)"
+    revision = "fc4f59e577feb1a4956671bc04ac18aaaf8cd842"
+    dirty = ""
+    paths = str(modules)
+    monkeypatch.setenv("KIT_MATHLIB", str(backend))
+    monkeypatch.setenv("LEAN_PATH", str(tmp_path / "untrusted"))
+    monkeypatch.delenv("LEAN", raising=False)
+
+    def output(args, *, cwd, env, **kwargs):
+        assert "LEAN_PATH" not in env
+        if args[0] == "lean":
+            return version
+        if args[0] == "git":
+            assert cwd == checkout
+            return revision if args[1] == "rev-parse" else dirty
+        assert args == ["lake", "env", "printenv", "LEAN_PATH"] and cwd in (backend, checkout)
+        return paths
+
+    monkeypatch.setattr(verify.subprocess, "check_output", output)
+    env, selected = verify.prepare(work=work)
+    assert selected == version
+    assert env["LEAN_PATH"].split(os.pathsep) == [str(work), str(modules)]
+    assert os.environ["LEAN_PATH"] == str(tmp_path / "untrusted")
+    assert verify.prepare(checkout, work=work)[1] == version
+    paths = str(tmp_path / "wrong-mathlib")
+    with pytest.raises(verify.VerificationError, match="LEAN_PATH"):
+        verify.prepare()
+    paths = str(modules)
+    dirty = " M Mathlib.lean"
+    with pytest.raises(verify.VerificationError, match="Mathlib"):
+        verify.prepare()
+    dirty = ""
+    revision = "a"*40
+    with pytest.raises(verify.VerificationError, match="Mathlib"):
+        verify.prepare()
+    version = "Lean (version 4.26.0, test)"
+    with pytest.raises(verify.VerificationError, match="4.36.0"):
+        verify.prepare()
 
 
 def test_missing_theorem_fails():
@@ -80,7 +129,8 @@ def test_default_includes_comparison_and_all_proofs():
     assert verify.parse_args(["--proofs-only"])
     with pytest.raises(verify.VerificationError):
         verify.parse_args(["--proof"])
-    assert len(verify.EXPECTED_THEOREMS) == 18
+    assert len(verify.EXPECTED_THEOREMS) == 19
+    assert "Linear.rational_constant_trace_sound" in verify.EXPECTED_THEOREMS
     assert "GradeSeven.verified_all" in verify.EXPECTED_THEOREMS
     assert "TeacherKit.Size.counterexample_128" in verify.EXPECTED_THEOREMS
     good = [(name, "propext, Classical.choice, Quot.sound") for name in verify.EXPECTED_THEOREMS]

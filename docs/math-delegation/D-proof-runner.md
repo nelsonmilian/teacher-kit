@@ -1,5 +1,7 @@
 # D · Make the existing Lean prototype reproducible from source
 
+> This is the archived 14-result assignment. For current work use the [19-result runner](../../tools/standard_audit/coverage/README.md) and [shared Mathlib environment](../../tools/standard_audit/README.md#prepare-mathlib-once).
+
 Use an implementation model comfortable with Python. Follow `AGENTS.md` in the current Teacher Kit checkout. Work only under `tools/standard_audit/coverage/` and in `tests/test_ma7_coverage_runner.py`. Leave the production engine and `tools/check.py` unchanged.
 
 **Inputs.** Use the verified prototype from `dist/ma7-coverage/` or the matching `ma7-coverage.zip` supplied with this task. Check `SHA256SUMS` from the extracted directory and compare `Linear.lean` byte for byte with `tools/standard_audit/Linear.lean`. Stop on missing inputs, mismatches or absent Lean 4.26.0. Report the specific prerequisite. Never recreate a missing proof from memory.

@@ -4,7 +4,7 @@
     python3 pack_file.py --json PACK.toml   check it and print it as JSON (used by check_answers.mjs)
 
 This checks that everything a page needs is there and well formed. The optional math.isolate
-shorthand uses the bundled Rust engine through Node to generate checked classroom fields.
+and math.power_roots shorthands use the bundled Rust engine through Node to generate checked classroom fields.
 Other structural checks require only Python 3.11 or newer. check_answers.mjs verifies full packs.
 """
 from __future__ import annotations
@@ -4152,32 +4152,33 @@ MATH_NODES = 96
 MATH_DEPTH = 16
 
 
-def _linear(item):
+def _generated_lesson(item):
     math = item.get("math") if isinstance(item, dict) else None
-    return isinstance(math, dict) and math.get("operation") == "isolate"
+    return isinstance(math, dict) and math.get("operation") in ("isolate", "power_roots")
 
 
-def _prepare_linear(entries, owner, langs):
+def _prepare_lessons(entries, owner, langs):
     """Ask Rust for all generated fields in one pass. It checks any fields already present."""
-    selected = [entry for entry in entries if _linear(entry)]
+    selected = [entry for entry in entries if _generated_lesson(entry)]
     if not selected:
         return
+    kind = " or ".join(sorted({"math."+entry["math"]["operation"] for entry in selected}))
     if owner.get("checker") != "dsl":
-        raise PackError('math.isolate needs checker = "dsl".')
+        raise PackError(f'{kind} needs checker = "dsl".')
     request = {k: owner[k] for k in ("checker", "letters", "benchmarks", "sheet") if k in owner}
     request.update(langs=langs, problem=selected)
     try:
-        process = subprocess.run(["node", str(Path(__file__).with_name("kit_check.mjs")), "linear-pack"],
+        process = subprocess.run(["node", str(Path(__file__).with_name("kit_check.mjs")), "lesson-pack"],
                                  input=json.dumps(request, allow_nan=False), capture_output=True, text=True, timeout=30)
         if process.returncode not in (0, 1) or not process.stdout:
-            raise PackError(f"math.isolate could not run the bundled checker. {process.stderr.strip()[:320]}")
+            raise PackError(f"{kind} could not run the bundled checker. {process.stderr.strip()[:320]}")
         fields = json.loads(process.stdout)
     except (OSError, subprocess.TimeoutExpired, ValueError, TypeError) as error:
-        raise PackError(f"math.isolate needs a valid assignment, Node and the bundled checker. {error}") from None
+        raise PackError(f"{kind} needs a valid assignment, Node and the bundled checker. {error}") from None
     if process.returncode:
-        raise PackError("math.isolate failed. " + " ".join(fields))
+        raise PackError(f"{kind} failed. " + " ".join(fields))
     if len(fields) != len(selected) or not all(isinstance(f, dict) for f in fields):
-        raise PackError("math.isolate did not return a checked lesson for each assignment.")
+        raise PackError(f"{kind} did not return a checked lesson for each assignment.")
     for entry, generated in zip(selected, fields):
         entry.update(generated)
 
@@ -5060,7 +5061,7 @@ def _check_pack(pack, name="pack", base_dir=None):
     if not problems and "problem" in pack:
         raise PackError("problem is given as [[problem]] tables. Leave it out of a pack that has no worksheet.")
     problems = problems or []
-    _prepare_linear(problems, pack, langs)
+    _prepare_lessons(problems, pack, langs)
     _check_activities(pack, langs)
     _check_materials(pack, langs)
     for where, text in _strings(pack, name):
@@ -5121,7 +5122,7 @@ def _check_pack(pack, name="pack", base_dir=None):
                 raise PackError(f"Problem {pid} is open, so the key prints what to look for (look_for) in place of "
                                 f"a solution that ends on a checked answer: take out solution.")
         else:
-            _check_answered(problem, f"Problem {pid}", langs, young, problem.get("figure"), generated=_linear(problem))
+            _check_answered(problem, f"Problem {pid}", langs, young, problem.get("figure"), generated=_generated_lesson(problem))
             if young and isinstance(problem["answer"], dict) and ("choices" in problem or _answered_on(problem.get("figure")) or problem.get("key_figure")):
                 raise PackError(f"Problem {pid}: on a young sheet an answer in each language is words to say or to write. "
                                 f"What a child circles or marks on a picture is the same in every language: state that answer once.")
@@ -5300,7 +5301,7 @@ def check_items(items, name="items"):
         pid = entry.setdefault("id", f"item{number}")
         for line in unknown_fields(entry, ITEM_FIELDS, f"Item {pid}"):
             raise PackError(line)
-    _prepare_linear(entries, items, langs)
+    _prepare_lessons(entries, items, langs)
     problems, seen = [], set()
     for entry in entries:
         pid = entry["id"]
@@ -5318,7 +5319,7 @@ def check_items(items, name="items"):
             if key not in entry:
                 raise PackError(f"{who} has no {key}. An item states its answer, and its check works the answer out.")
         problem = {**{key: value for key, value in entry.items() if key != "text"}, "id": pid, "level": "practice", "text": text}
-        _check_answered(problem, who, langs, False, problem.get("figure"), generated=_linear(problem))
+        _check_answered(problem, who, langs, False, problem.get("figure"), generated=_generated_lesson(problem))
         _check_unit(problem, who, langs)
         if "figure" in problem:
             _check_figure(problem["figure"], who, langs)
@@ -5366,10 +5367,14 @@ def schema():
         "checkers": list(CHECKERS),
         "forms": list(FORMS),
         "show_as": list(SHOW_AS),
-        "math": {"operations": ["evaluate", "solve", "isolate"],
+        "math": {"operations": ["evaluate", "solve", "isolate", "power_roots"],
+                 "power_roots": {"checker": "dsl", "required": ["statement"],
+                                 "optional": ["variable", "domain", "benchmark"],
+                                 "benchmarks": ["MA.8.AR.2.3"], "langs": ["en", "es"],
+                                 "forms": ["x^2=p", "x^3=q"], "max_magnitude": 4294967295},
                  "isolate": {"checker": "dsl", "required": ["statement"], "prompt": ["symbols", "words", "tickets", "temperature"],
                              "optional": ["variable", "domain", "benchmark", "prompt", "graph", "steps"],
-                             "benchmarks": ["MA.7.AR.2.1", "MA.7.AR.2.2"], "langs": ["en", "es"]}, "expressions": list(MATH_OPS), "relation": "Equal",
+                             "benchmarks": ["MA.7.AR.2.1", "MA.7.AR.2.2", "MA.8.AR.2.1", "MA.8.AR.2.2"], "langs": ["en", "es"]}, "expressions": list(MATH_OPS), "relation": "Equal",
                  "domain": "real", "requires": "NotEqual", "nodes": MATH_NODES, "depth": MATH_DEPTH},
         "response": {"kinds": list(RESPONSE_KINDS), "isolated": ["variable"], "fraction": ["denominator", "simplified"], "scientific": ["figures"]},
         "letters": {"kinds": list(LETTER_KINDS), "where": ["pack", "problem", "part", "example", "items", "item"],

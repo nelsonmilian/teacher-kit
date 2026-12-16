@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Teaching with verified math · MA.7.AR.2</title>
+<title>Teaching with verified math · Grades 7 and 8</title>
 <style>
 :root{--ink:#142f34;--jade:#00695d;--tint:#e2f3e8;--line:#d1ddd6;--paper:#f7f8f3;--muted:#4d6162;--gold:#ffdb88}
 *{box-sizing:border-box}body{margin:auto;background:var(--paper);color:var(--ink);font:16px/1.52 system-ui,sans-serif;max-width:1130px;padding:0 4% 64px}
@@ -26,11 +26,11 @@ table{border-collapse:collapse;width:100%;margin:12px 0;font-variant-numeric:tab
 summary{cursor:pointer;color:var(--jade);font-weight:650}details{margin:19px 0}
 @media(max-width:440px){th{letter-spacing:0}nav button{font-size:.84rem}.links{gap:10px 15px}.cards{gap:10px}}
 </style>
-<header><b>Teacher Kit &nbsp; / &nbsp; Engine evaluation</b><span>Florida B.E.S.T. &nbsp;·&nbsp; MA.7.AR.2</span></header>
+<header><b>Teacher Kit &nbsp; / &nbsp; Engine evaluation</b><span>Florida B.E.S.T. &nbsp;·&nbsp; Grades 7 and 8</span></header>
 <main>
 <h1>Can Rust show why a solution works?</h1>
-<p>The checker starts from the assigned problem, checks every operation and returns the full solution. Try a two-step equation or a one-step inequality with one real unknown.</p>
-<div class="links"><a class="open" href="solve.html">Solve a problem</a><a href="practice.html">Student practice</a><a href="teacher.html#key">Teacher key</a><a href="worksheet.html">Print worksheet</a><a href="lesson.toml" download>Lesson source</a></div>
+<p>The checker starts from the assigned problem, checks every operation and returns the full solution. Try equations, inequalities and exact roots with one real unknown.</p>
+<div class="links"><a class="open" href="solve.html">Solve a problem</a><a href="capabilities.html">Explore shared proofs</a><a href="practice.html">Grade 7 practice</a><a href="teacher.html#key">Grade 7 key</a><a href="worksheet.html">Grade 7 worksheet</a><a href="lesson.toml" download>Grade 7 pack</a><a href="#eight">Grade 8 materials</a></div>
 <section aria-label="Worked examples">
 <nav id="examples" aria-label="Choose a worked example"></nav>
 <div class="spread">
@@ -55,11 +55,36 @@ summary{cursor:pointer;color:var(--jade);font-weight:650}details{margin:19px 0}
 <h3>What the proof establishes</h3>
 <p>For any accepted rational certificate, a value solves the original relation exactly when it belongs to the returned solution. This also holds for non-rational real values. A negative multiplier or divisor reverses order. An included endpoint has a closed dot.</p>
 <p id="replayed"></p>
-<p class="warn">Lean proves the checker’s mathematics. The Rust implementation, text parsing, worksheet drawings and translations from unrestricted stories still need testing or review. A teacher should review added explanations and reasoning on paper.</p>
+<p class="warn">This replay starts from a mathematical expression. It cannot check whether an LLM faithfully modeled a story. Ask a teacher to review the model and any added explanation.</p>
 <p><a href="Linear.lean" download>Lean source</a> &nbsp; · &nbsp; <a href="proof.json">Proof record</a> &nbsp; · &nbsp; <a href="lessons.json">Lesson checks</a> &nbsp; · &nbsp; <a href="traces.txt" download>Proof inputs</a></p>
 <details><summary>Additional checks and known limits</summary>
 <p id="algebra"></p><p id="families"></p><p id="copied"></p><p id="curated"></p>
 </details>
+</section>
+<section id="eight">
+<h2>What passed for MA.8.AR.2</h2>
+<div class="links"><a class="open" href="grade-eight/practice.html">Grade 8 practice</a><a href="grade-eight/teacher.html#key">Grade 8 key</a><a href="grade-eight/worksheet.html">Grade 8 worksheet</a><a href="grade-eight/lesson.toml" download>Grade 8 pack</a></div>
+<div class="cards">
+<div class="card"><strong class="metric" id="eq8"></strong><h3>Linear equations</h3><p id="counts8"></p></div>
+<div class="card"><strong class="metric" id="ray8"></strong><h3>Two-step inequalities</h3><p>Each lesson needs both a symbolic answer and a matching number line. The checker tested the endpoint, direction and open or closed dot separately.</p></div>
+<div class="card"><strong class="metric" id="root8"></strong><h3>Square and cube equations</h3><p id="roots8"></p></div>
+</div>
+<p>Lean replayed each linear lesson and each exact root set. A separate test compared root sets with a polynomial solver and an independent exact calculation, then graded answers in the worksheet. Repeated spellings and reversed equations count as separate inputs.</p>
+<p><a href="grade-eight/proof.json">Grade 8 record</a> &nbsp; · &nbsp; <a href="grade-eight/traces.txt" download>Linear certificates</a> &nbsp; · &nbsp; <a href="grade-eight/roots.json">Exact roots</a> &nbsp; · &nbsp; <a href="grade-eight/root-traces.txt" download>Root certificates</a> &nbsp; · &nbsp; <a href="Powers.lean" download>Root proof</a></p>
+</section>
+<section>
+<h2>What is proved about the Rust code?</h2>
+<p id="implementation"></p>
+<p>The proof checks which byte strings the two specialized readers accept and reject. For linear forms such as <code>3x+2=5</code>, it checks the resulting steps and assumes exact rational arithmetic. The power proof gives every real solution for supported integer targets. The wider parser, number libraries, translation tools, compiled WebAssembly and display still rely on tests or trust.</p>
+<p><!--RUST--></p>
+</section>
+<section>
+<h2>How do benchmarks share proofs?</h2>
+<p id="reuse"></p>
+<p id="mathlib"></p>
+<p id="reviewed"></p>
+<div class="links"><a class="open" href="capabilities.html">Compare benchmarks</a><a href="standards.json">Inspect actions and proof dependencies</a><a href="benchmark-plan.csv">Download the plan</a></div>
+<p><!--MATHLIB--></p>
 </section>
 <section>
 <h2>Can a model pick the right standard?</h2>
@@ -133,6 +158,18 @@ set("mix",fmt(groups.grid+groups.zero)+" generated math problems, "+fmt(groups.t
 set("source",fmt(prod.tests.endpoint));
 set("graphs","The grader checked the endpoint, open or closed dot and direction. A separate key test rejected "+fmt(data.graphs)+" altered diagrams.");
 set("laws",prod.theorems);
+const eq8=data.eight["MA.8.AR.2.1"], roots8=data.powers;
+set("eq8",fmt(eq8.isolated+eq8.all+eq8.empty));
+set("counts8",fmt(eq8.isolated)+" have one solution, "+fmt(eq8.all)+" hold for every real number, and "+fmt(eq8.empty)+" have no solution.");
+set("ray8",fmt(data.eight["MA.8.AR.2.2"].isolated));
+set("root8",fmt(roots8.squares+roots8.cubes));
+set("roots8",fmt(roots8.integer)+" have integer answers. The other "+fmt(roots8.radical)+" require exact radicals. A positive square target requires both signs.");
+const proofRun=data.implementation;
+set("implementation",proofRun ? "Aeneas translated the production Rust source. Lean checked "+proofRun.theorems+" named implementation results and rejected all "+proofRun.mutations+" deliberately broken versions after translation." : "The separate Aeneas and Mathlib proof run is outside this bundle. The records above document the classroom tests and independent Lean replay.");
+set("reuse","The proposed map groups "+data.benchmarks+" benchmarks by "+data.capabilities+" mathematical capabilities. The "+data.linked+" benchmarks with lesson links make "+data.references+" references to "+data.distinct+" distinct Rust theorems. For example, a two-step equation and a two-step inequality share the same linear solver.");
+const lib=data.library;
+set("mathlib",lib ? "Lean checked "+lib.declarations+" existing library declarations and verified "+lib.calculations+" distinct results from "+lib.examples+" Rust DSL examples across "+lib.benchmarks+" benchmarks in "+lib.standards+" standards. These include "+lib.identities+" polynomial identities valid for every real input. Of the "+fmt(lib.fixtures)+" fixtures, "+fmt(lib.omitted)+" fall outside this check. The map explains each exclusion." : "The map lists candidate library declarations. This bundle omits the separate Mathlib calculation checks.");
+set("reviewed","We reviewed what students must do for "+data.reviewed+" benchmarks across grades 6, 7, 8 and high school. The other "+data.unreviewed+" still need an action review. A theorem can support one part of a benchmark while other parts remain open.");
 set("scope","Lean replayed every lesson transcript and "+fmt(prod.constants)+" constant comparisons. It rejected all "+prod.mutants+" intentionally broken examples.");
 set("student","The grader required a model in "+fmt(prod.tests.noModel)+" cases and a quantity interpretation in "+fmt(prod.tests.unit)+". Copying the original statement into the solution box failed in all "+fmt(prod.tests.copied)+" trials.");
 set("paired-cases","There is a paired JavaScript and Rust example for each of the "+prod.paired+" applicable task categories. The tests exercise both benchmarks with the variable on either side, exact fractions, signed coefficients and all four inequality signs.");

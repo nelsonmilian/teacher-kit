@@ -1,5 +1,5 @@
 import Linear
-import Order
+import School
 import Bounds
 import Mathlib.Basic.Real.Basic
 import Mathlib.Data.Rat.Cast.Order
@@ -9,7 +9,7 @@ import Mathlib.Data.Rat.Cast.Order
 namespace TeacherKit.Reflected
 open Linear
 open Aeneas.Std (Result)
-open order (Sign)
+open school (Sign)
 
 def rel : Sign → Rel
   | .Eq => .eq
@@ -18,11 +18,11 @@ def rel : Sign → Rel
   | .Gt => .gt
   | .Ge => .ge
 
-def shade (b : ℚ) : Option order.Ray → Shade ℚ
+def shade (b : ℚ) : Option school.Ray → Shade ℚ
   | none => .none
   | some ray => .ray b ray.left ray.closed
 
-def exactSub : order.core.ops.arith.Sub ℚ ℚ ℚ :=
+def exactSub : school.core.ops.arith.Sub ℚ ℚ ℚ :=
   ⟨fun p r => .ok (p - r)⟩
 
 /-- Typed problem p − x ⋈ r or r ⋈ p − x, with the comparator in written order. -/
@@ -35,7 +35,7 @@ def problem (op : Sign) (right : Bool) (p r : ℚ) : Source ℚ :=
 def run (op : Sign) (right : Bool) (p r : ℚ) :
     Result (Answer ℚ × List (Step ℚ)) := do
   let (facing, bound) ← op.orient right (if right then r else p) (if right then p else r)
-  let (final, b) ← order.Sign.subtract_from exactSub facing p bound
+  let (final, b) ← school.Sign.subtract_from exactSub facing p bound
   let ray ← final.ray
   let afterSwap : Row ℚ := ⟨⟨-1,p⟩, rel facing, ⟨0,bound⟩⟩
   let goal : Answer ℚ := ⟨rel final,b,shade b ray⟩
@@ -85,13 +85,10 @@ def original (op : Sign) (right : Bool) (p r : ℚ) (x : ℝ) : Prop :=
   if right then (rel op).test (r : ℝ) ((p : ℝ) - x)
   else (rel op).test ((p : ℝ) - x) (r : ℝ)
 
-theorem as_real (q : ℚ) : (embed q : ℝ) = (q : ℝ) :=
-  (Rat.cast_def q).symm
-
 theorem reads_real (op : Sign) (right : Bool) (p r : ℚ) (x : ℝ) :
     original op right p r x ↔ (problem op right p r).over.holds x := by
   cases right <;> simp [original, problem, Source.over, Source.holds, Expr.over, Expr.eval,
-    Binary.eval, as_real]
+    Binary.eval]
 
 /-- The measured 127-bit input box also gives a component-size guarantee
     for this specific Rust route, including its single optional swap. -/
@@ -114,9 +111,8 @@ theorem exact_real (op : Sign) (right : Bool) (p r : ℚ) :
         (original op right p r x ↔ g.over.contains x) := by
   obtain ⟨s, g, moves, hr, hrun, hcheck, hb, _⟩ := complete op right p r
   refine ⟨s, g, moves, hr, hrun, hcheck, hb, fun x => ?_⟩
-  have h := rational_certificate_sound hr hcheck x
-  rw [reads_real, ← as_real g.bound]
-  exact h
+  rw [reads_real]
+  exact rational_certificate_sound hr hcheck x
 
 #print axioms run_left
 #print axioms run_right

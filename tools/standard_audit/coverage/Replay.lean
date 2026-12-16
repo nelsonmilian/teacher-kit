@@ -41,7 +41,7 @@ def replay : IO Unit := do
       unless (verifiedSolve src "").isNone do throw (IO.userError "undefined problem solved")
       invalid.modify (· + 1)
     | some s =>
-      let raw := (← file.getLine).trim
+      let raw := (← file.getLine).trimAscii.toString
       -- Never use fallback to count a Rust success.
       let some c := validate s raw | throw (IO.userError s!"rejected certificate {(← n.get) + 1}")
       unless c.checked s do throw (IO.userError "internal check failed")

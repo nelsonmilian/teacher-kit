@@ -40,6 +40,10 @@ impl Rational {
         Self(BigRational::from_integer(BigInt::from(n)))
     }
 
+    pub(crate) fn from_u128(n: u128) -> Self {
+        Self(BigRational::from_integer(BigInt::from(n)))
+    }
+
     pub fn from_ratio(n: i64, d: i64) -> Result<Self, MathError> {
         Self::new(BigInt::from(n), BigInt::from(d))
     }

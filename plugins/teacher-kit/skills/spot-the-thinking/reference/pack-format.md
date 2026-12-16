@@ -1267,7 +1267,7 @@ en = "After the game: match each numeral to its dots."
 
 ## Math and checks
 
-### Generate a checked equation or inequality lesson
+### Generate a checked algebra lesson
 
 Use `checker = "dsl"` with the bundled Node checker. For a two-step equation or a one-step inequality in Florida MA.7.AR.2, write a top-level problem like this. Standalone `[[item]]` entries need only the `math` field.
 
@@ -1310,6 +1310,36 @@ steps = [
 ```
 
 Use `add`, `subtract`, `multiply`, `divide` or `subtract_from` with an exact operand string. `subtract_from` subtracts each side from the operand. `swap` exchanges sides and omits the operand. Use ASCII comparisons in `after`. Finish with the letter on the left. A worksheet allows eight solution lines including the model line for a written prompt. Student answers accept either orientation. Hints and worked solutions come from the verified moves. Free responses and explanations on paper still need teacher review.
+
+#### Grade 8 equations, graphs and roots
+
+For Florida MA.8.AR.2, choose the operation that fits the original question. Keep both sides intact when the variable occurs on both sides. Include each requested benchmark in the pack's `benchmarks` list if that list is present.
+
+```toml
+[[problem]]
+id = "compare"
+level = "practice"
+form = "direct"
+math = { operation = "isolate", statement = "2(x+1)=2x+3", benchmark = "MA.8.AR.2.1" }
+
+[[problem]]
+id = "ray"
+level = "practice"
+form = "backwards"
+math = { operation = "isolate", statement = "1/2>=-2/3(x-1)", graph = true, benchmark = "MA.8.AR.2.2" }
+
+[[problem]]
+id = "roots"
+level = "practice"
+form = "direct"
+math = { operation = "power_roots", statement = "x^2=12", benchmark = "MA.8.AR.2.3" }
+```
+
+- Use a symbolic prompt for a multi-step equation. A proposed `simplify` step preserves each side. A `subtract_term` step subtracts a variable term from both sides. Give only its nonzero coefficient as `operand`. If the variable cancels, finish on a numerical equality. The kit distinguishes one solution, all real numbers and no solution.
+- A two-step inequality needs `graph = true`. The student enters an isolated inequality and marks the endpoint, inclusion and direction. Use `symbols` or `words`. Keep the floor of the endpoint between −10,000 and 10,000.
+- For `power_roots` give a square equal to a nonnegative integer or a cube equal to an integer, with absolute value up to 4,294,967,295. Either side can contain the power. Use one ASCII letter, `^2` or `^3`. The lesson accepts `variable`, `domain = "real"` and `benchmark`. Omit `steps`, `prompt` and `graph`. The answer is a set of exact real values. For `x^2=12` both `±√12` and `-2√3, 2√3` work. A decimal approximation or a single positive root fails.
+
+In JSON each `after` is an array of three separate strings, for example `["3x","=","3"]`. A saved certificate uses `"operand": null` for `swap` and `simplify`. In TOML omit that operand.
 
 ### Check the original expression
 

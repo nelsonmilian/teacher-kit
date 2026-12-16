@@ -18447,6 +18447,11 @@
           text.length <= 512 && !/[\p{Sc}°%]/u.test(text) &&
           (result.region || /[<>≤≥≠∞∪\[\]]|\\(?:le|ge|lt|gt|cup|infty|ne)|\s(?:or|o)\s/.test(key.answer))) {
         var region = readRegion(key.answer);
+        // Whole/empty intervals omit the variable. Preserve it from the checked
+        // assignment so a predicate in a different variable cannot earn credit.
+        if (region && result.derivation && key.math && key.math.operation === "isolate") {
+          return new Region(region.pieces, result.derivation.variable).matches(text) ? "right" : "notYet";
+        }
         if (region && new Region(region.pieces, region.letter).matches(text)) { return "right"; }
       }
       var expected = itemsStated(unordered ? setContents(key.answer) : key.answer);
@@ -18463,6 +18468,14 @@
       }
       var shape = response && (response.kind === "expanded" || response.kind === "factored"), grade = "right";
       function matches(part, item, i) {
+        if (key.math && key.math.operation === "power_roots" && result.ok && unordered) {
+          // Every member is an exact real constant. Accept unsimplified radicals
+          // as well as the printed form, including the names used by the DSL.
+          var rootText = part.replace(/(^|[^\\A-Za-z])sqrt(?=\s*\()/g, "$1√")
+            .replace(/(^|[^\\A-Za-z])cbrt(?=\s*\()/g, "$1∛")
+            .replace(/(^|[^\\A-Za-z])root\(\s*([+-]?\d+)\s*,\s*([23])\s*\)/g, "$1√[$3]($2)");
+          return samePrintedNumber(rootText, item, true);
+        }
         if (form === "math" && !letters && plainMarks(item).includes("π")) {
           part = part.replace(/(^|[^a-zA-Z\\])pi(?![a-zA-Z])/g, "$1π");
         }

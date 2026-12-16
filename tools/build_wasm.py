@@ -10,6 +10,7 @@ they execute the prebuilt web/wasm/kit_check.wasm directly via Node or the brows
 from __future__ import annotations
 
 import hashlib
+import os
 import shutil
 import subprocess
 import sys
@@ -17,7 +18,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 MANIFEST = ROOT / "rust" / "Cargo.toml"
-BUILT = ROOT / "rust" / "target" / "wasm32-unknown-unknown" / "release" / "kit_wasm.wasm"
 OUT_DIR = ROOT / "web" / "wasm"
 OUT_WASM = OUT_DIR / "kit_check.wasm"
 OUT_SHA = OUT_DIR / "kit_check.wasm.sha256"
@@ -25,6 +25,11 @@ OUT_SHA = OUT_DIR / "kit_check.wasm.sha256"
 
 def sha256_of(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def built_wasm() -> Path:
+    target = Path(os.environ.get("CARGO_TARGET_DIR") or ROOT / "rust" / "target")
+    return target / "wasm32-unknown-unknown" / "release" / "kit_wasm.wasm"
 
 
 def build_wasm() -> Path:
@@ -42,10 +47,11 @@ def build_wasm() -> Path:
         ],
         check=True,
     )
-    if not BUILT.exists():
-        raise FileNotFoundError(f"Expected compiled WASM at {BUILT}")
+    built = built_wasm()
+    if not built.is_file():
+        raise FileNotFoundError(f"Expected compiled WASM at {built}")
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(BUILT, OUT_WASM)
+    shutil.copyfile(built, OUT_WASM)
     digest = sha256_of(OUT_WASM)
     OUT_SHA.write_text(f"{digest}  kit_check.wasm\n{_rustc() or 'rustc unknown'}\n", encoding="utf-8")
     size_kb = OUT_WASM.stat().st_size / 1024
@@ -93,7 +99,11 @@ def check_fresh() -> int:
     if done.returncode != 0:
         print(f"Could not build rust/ to compare with kit_check.wasm:\n{done.stderr.strip()}")
         return 1
-    if sha256_of(BUILT) != sha256_of(OUT_WASM):
+    built = built_wasm()
+    if not built.is_file():
+        print(f"Expected compiled WASM at {built}")
+        return 1
+    if sha256_of(built) != sha256_of(OUT_WASM):
         print("web/wasm/kit_check.wasm is not what rust/ builds now: the source changed and the binary was not rebuilt. "
               "Run: python3 tools/build_wasm.py && python3 tools/sync_skills.py")
         return 1

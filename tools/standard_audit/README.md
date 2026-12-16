@@ -1,6 +1,6 @@
-# Reproduce the MA.7.AR.2 audit
+# Reproduce the Grade 7 and 8 algebra audits
 
-[Verified lessons and scope](../../docs/ma7-ar2.md) · [Original assessment and classifier pilot](../../docs/rust-standard-audit.md)
+[Reusable capabilities](../../docs/math-capabilities.md) · [Grade 7](../../docs/ma7-ar2.md) · [Grade 8](../../docs/ma8-ar2.md) · [Rust implementation proofs](rust_proof/README.md) · [Original assessment and classifier pilot](../../docs/rust-standard-audit.md)
 
 Run from the repository root with Python 3.11+ and Node 20+. The production checker is `web/wasm/kit_check.wasm`. All generated audit files go under the ignored `dist/standard-audit/` folder. The public data, decision model and proof toolchain are optional for teaching.
 
@@ -8,9 +8,12 @@ Run from the repository root with Python 3.11+ and Node 20+. The production chec
 
 ```sh
 node src/kit_check.mjs teach '3x+2=5'
+node src/kit_check.mjs teach '3x+2=5x+6'
+node src/kit_check.mjs teach 'x^2=12'
 node src/kit_check.mjs teach '5/6<=-2/3*x' '{"prompt":"words","lang":"es","graph":true}'
 node src/kit_check.mjs linear '3x+2=5' | node src/kit_check.mjs verify-linear '3x+2=5'
 node src/check_answers.mjs tests/fixtures/ma7_linear.toml
+node src/check_answers.mjs tests/fixtures/ma8_ar2.toml
 python3 tools/standard_audit/playground.py
 python3 src/build_page.py tests/fixtures/ma7_linear.toml --students --on-screen --out dist/standard-audit/practice.html
 python3 src/build_page.py tests/fixtures/ma7_linear.toml --students --out dist/standard-audit/worksheet.html
@@ -19,31 +22,87 @@ python3 src/build_page.py tests/fixtures/ma7_linear.toml --out dist/standard-aud
 
 Open [the solver](../../dist/standard-audit/solve.html) locally. The same Rust/WASM module and plain-text renderer also serve the CLI. The application never sends a problem to a model. The practice and teacher pages have the usual Teacher Kit typesetting dependencies. To distribute a copy without the embedded key, use the printable student worksheet.
 
+## Prepare Mathlib once
+
+All the proof runners use [Lean 4.36.0](https://github.com/leanprover/lean4/releases/tag/v4.36.0) and [one Mathlib revision](https://github.com/leanprover-community/mathlib4/tree/fc4f59e577feb1a4956671bc04ac18aaaf8cd842). Teaching, grading and the ordinary repository checks still run without them.
+
+**For repeated runs**, put the matching `lean` and `lake` on PATH. Point `KIT_MATHLIB` to a prepared Mathlib checkout or a Lake project that contains it in `.lake/packages/mathlib`. The [Aeneas release](rust_proof/README.md#reproduce-the-translation) already pins this revision. If `AENEAS_HOME` is set, the certificate runners can use its `backends/lean` directory by default.
+
+```sh
+export KIT_MATHLIB=/absolute/path/to/prepared/project
+python3 tools/standard_audit/prove.py --statement '3x+2=5'
+```
+
+If the pinned checkout needs its compiled dependencies, run this once from the Teacher Kit repository root. It discovers the direct Mathlib imports of the certificate and DSL checks and fetches the matching modules and dependencies. The [shared runner](lean_checks.py) checks the Lean version, Mathlib commit, tracked changes and Lake module path. It ignores any inherited `LEAN_PATH`.
+
+```sh
+awk '/^import Mathlib\./ {print $2}' tools/standard_audit/*.lean \
+  tools/standard_audit/coverage/*.lean tools/standard_audit/mathlib/Library.lean | \
+  sort -u | (cd "$KIT_MATHLIB" && xargs lake exe cache get)
+```
+
+**For a one-off check on Apple silicon**, the following downloads the pinned toolchain, runs the three fresh classroom checks and then removes the temporary installation. It needs Python 3.11+, Node 20+, Git, curl, tar, zstd and several GiB of temporary storage. It uses the Aeneas release for its pinned Lake manifest and skips installing nightly Rust. Use `--checks all` to include the Rust translation in the same installation.
+
+```sh
+python3 tools/standard_audit/rust_proof/reproduce_macos.py --fetch --checks certificates
+```
+
 ## Prove one answer or the generated set
 
-Install [Lean 4.26.0](https://github.com/leanprover/lean4/releases/tag/v4.26.0) or set `LEAN` to that version's `bin/lean`. The standalone module [Linear.lean](Linear.lean) imports only `Init`. These commands need no model or dataset.
+[Linear.lean](Linear.lean) uses Mathlib’s rational casts and ordered-field laws to check each typed move. [Powers.lean](Powers.lean) uses Mathlib’s power and root laws to check the exact values in an answer. Both proofs use the [same setup](#prepare-mathlib-once). These commands need no model or dataset.
 
-Run `python3 tools/check.py --proof` to require a fresh Lean verification alongside the repository checks. Add `--browser` to include classroom page tests. The proof step runs `python3 tools/standard_audit/prove.py --fresh` and `python3 tools/standard_audit/coverage/verify.py` in temporary storage and leaves the saved audit intact. Missing Lean, an incomplete grid, a rejected answer or an accepted corruption fails the check. A plain `python3 tools/check.py` does not require Lean.
+Run `python3 tools/check.py --proof` to require a fresh Lean verification alongside the repository checks. Add `--browser` to include classroom page tests. The proof step runs `python3 tools/standard_audit/prove.py --fresh`, `python3 tools/standard_audit/coverage/verify.py` and `python3 tools/standard_audit/grade_eight.py --fresh` in temporary storage and leaves the saved audit intact. Missing Lean, an incomplete grid, a rejected answer or an accepted corruption fails the check. A plain `python3 tools/check.py` does not require Lean.
 
-The [reference proof and replay](coverage/README.md) cover ten forms and an overlapping comparison of 9,720 distinct statements. For a direct proof about the Rust implementation of affine elimination, run the [translation check](rust_proof/README.md) separately. That optional check uses Aeneas, Lean 4.36.0 and Mathlib.
+The [reference proof and replay](coverage/README.md) cover ten forms and an overlapping comparison of 9,720 distinct statements. For proofs about the Rust parsers, affine operations, step verifier and power solver, run the [translation check](rust_proof/README.md) separately. That check adds Aeneas to the same Lean and Mathlib environment.
 
 To check a single answer or save a new local batch, use the commands below. The last two replace the saved lesson and proof files, including any public-data run.
 
 ```sh
 python3 tools/standard_audit/prove.py --statement '7/2=(-3/4)*(t-2/3)'
+node src/kit_check.mjs roots 'x^2=12' | python3 tools/standard_audit/prove.py --statement 'x^2=12' --stdin
 node src/kit_check.mjs linear '3x+2=5' | python3 tools/standard_audit/prove.py --statement '3x+2=5' --stdin
 python3 tools/standard_audit/lessons.py
 python3 tools/standard_audit/prove.py
 ```
 
-The first two commands prove individual results. The second accepts a full solver response or the downloaded derivation. Keep the original assignment separate. For a problem beginning with a minus sign, use `--statement='-2/3*x>=5/6'`.
+The first three commands prove individual results. Both pipelines accept a full solver response or the downloaded derivation. Keep the original assignment separate. For a problem beginning with a minus sign, use `--statement='-2/3*x>=5/6'`.
 
-The local batch contains 9,504 lessons, 720 constant comparisons and 72 invalid divisions. It exercises the full bilingual lesson, the serialized result, alternate student answers and deliberate errors. The proof runner checks source expressions, every step and the final point or full ray. It verifies the SHA-256 hashes, rejects incomplete data and checks the allowed axioms of nine theorems. Six correct examples and 22 corruptions test the executable checker separately. It cannot certify the meaning of additional prose.
+The Grade 7 local batch contains 9,504 lessons, 720 constant comparisons and 72 invalid divisions. It exercises the full bilingual lesson, the serialized result, alternate student answers and deliberate errors. The proof runner checks source expressions, every step and the final point or full ray. It verifies the SHA-256 hashes, rejects incomplete data and checks the allowed axioms of ten theorems. Eight correct examples and 26 corruptions test the executable checker separately. It cannot certify the meaning of additional prose.
 
 `lessons.jsonl` and `edges.jsonl` contain individual results. `traces.txt` and `constant-traces.txt` are mathematical data for the independent Lean checker. Each expression uses postfix order and X denotes the same single variable throughout a record. The exporter supplies operands, after-lines, answer and ray exactly from the record. Each `|` separates a move or result. A semicolon separates the sides. The first and last parts of a constant comparison are the source and `all` or `empty`.
 
-## Run the remaining local checks
+## Check Grade 8 and the standards inventory
 
+```sh
+python3 tools/standard_audit/grade_eight.py
+python3 tools/standard_audit/standards.py
+```
+
+The first command saves 686 equations and 1,728 inequalities with Lean replay in `grade-eight/`. Another 954 checks compare the exact real roots, both orders of the equation and the shared grader. These use Rust, JavaScript, Python and Lean. In `root-traces.txt` each pair of integers after the assignment denotes a signed coefficient and a radicand. The [exporter](power_certificates.py) reads these from the serialized result. Lean rechecks the complete set and rejects 16 deliberate errors. The standards index records reviewed learner actions, their prerequisites, representative assignments and remaining work. A passing assignment gives no automatic credit to a related benchmark.
+
+To record a separate implementation proof, use the [pinned macOS setup](rust_proof/README.md). Allow roughly 8 GiB of temporary space. With the tools already installed use the shorter `verify.py` command from that guide with `--control --report dist/standard-audit/rust-proof.json`.
+
+```sh
+python3 tools/standard_audit/rust_proof/reproduce_macos.py --fetch --report dist/standard-audit/rust-proof.json
+python3 tools/standard_audit/standards.py --rust-report dist/standard-audit/rust-proof.json
+```
+
+## Find and reuse proofs
+
+The [capability guide](../../docs/math-capabilities.md) explains the evidence levels, shared dependencies and remaining learner actions. For a map without the external data pipeline, run the first three commands. The last three use the [prepared environment](#prepare-mathlib-once) and the imports in [Library.lean](mathlib/Library.lean).
+
+```sh
+python3 tools/standard_audit/standards.py --plan MA.7.AR.2 MA.8.AR.2
+python3 tools/standard_audit/standards.py --priorities
+python3 tools/standard_audit/standards.py --export dist/proof-map
+python3 tools/standard_audit/mathlib_audit.py
+python3 tools/standard_audit/mathlib_audit.py --reuse --dsl 'P("x+3").mul(P("x-2"))'
+python3 tools/standard_audit/standards.py --export dist/proof-map --mathlib-report dist/standard-audit/mathlib.json
+```
+
+The output includes `capabilities.html`, `standards.json`, `benchmark-plan.csv` and `capabilities.csv`. Pass `--rust-report dist/standard-audit/rust-proof.json` to the export for implementation evidence. Add `--mathlib-report dist/standard-audit/mathlib.json` to the macOS setup in the previous section to run both proofs in the same temporary installation. Use `--reuse` with a trusted local Mathlib record to check only new declarations and changed or new calculations. Shared assignments still run through Rust. The [theorem lookup guide](../../docs/math-capabilities.md#find-a-theorem-before-writing-one) shows how to ask Lean for existing results and share them across capabilities. Omit `--reuse` for a fully fresh verification.
+
+## Run the remaining local checks
 
 ```sh
 python3 tools/standard_audit/audit.py
@@ -142,6 +201,6 @@ run_standard_decider --fresh --neighbors
 python3 tools/standard_audit/report.py
 ```
 
-The four `routing*.json` files contain the exact task, options, scores, decisions and confusion tables. The larger choice set takes the top individual choice and maps adjacent skills to `other`. A softmax score is not a calibrated probability of curriculum alignment. Run the report command after the **full** lesson and proof runs, local checks, matrix and routing runs. It verifies the fingerprints and row counts, rebuilds [the interactive solver](../../dist/standard-audit/solve.html), the three classroom pages and the map, then creates [the report](../../dist/standard-audit/index.html) and [the portable ZIP](../../dist/standard-audit/teacher-kit-audit.zip). The solver and report run offline. The ZIP includes the Lean source and replay inputs, a SHA-256 manifest and [source notes](bundle.md). It leaves out model weights, the raw public files and unrelated workspace material.
+The four `routing*.json` files contain the exact task, options, scores, decisions and confusion tables. The larger choice set takes the top individual choice and maps adjacent skills to `other`. A softmax score is not a calibrated probability of curriculum alignment. Run the report command after the **full** lesson and proof runs, Grade 8 run, local checks, matrix and routing runs. Use `python3 tools/standard_audit/report.py --rust-proof --mathlib-proof` to include both the Rust translation and independent Mathlib checks. Each flag independently requires a matching record. The default omits both optional records. It verifies the fingerprints and row counts, rebuilds [the interactive solver](../../dist/standard-audit/solve.html), three classroom pages per grade and the map, then creates [the report](../../dist/standard-audit/index.html) and [the portable ZIP](../../dist/standard-audit/teacher-kit-audit.zip). The solver and report run offline. The ZIP includes the Lean source and replay inputs, a SHA-256 manifest and [source notes](bundle.md). It leaves out model weights, the raw public files and unrelated workspace material.
 
 For the full regression suite, synchronize with `python3 tools/sync_skills.py`, run `python3 tools/check.py` and use `uv run --frozen python -m pytest -m browser` with the repository's pinned Chromium build. If modifying the Rust sources, rebuild with `python3 tools/build_wasm.py` first.

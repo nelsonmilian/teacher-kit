@@ -7,6 +7,8 @@
 from __future__ import annotations
 
 import argparse
+import ast
+import operator
 import copy
 import json
 import re
@@ -14,7 +16,7 @@ import subprocess
 from fractions import Fraction as Q
 
 from audit import HERE, OUT, REVERSE, WASM, cases, comparison, digest, write_json
-from structure import inspect_relation, parse_side
+from structure import classroom_source, inspect_relation
 
 
 def linear(ops):
@@ -78,26 +80,101 @@ def graph(sign, bound):
     return [str(bound), "left" if sign.startswith("<") else "right", "closed" if "=" in sign else "open"]
 
 
+def constant_answer(variable, outcome):
+    if outcome not in ("all", "empty"):
+        raise ValueError("Unknown constant comparison result")
+    pieces = [dict(low=None, high=None, low_in=False, high_in=False)] if outcome == "all" else []
+    return dict(kind="region", value=dict(letter=variable, pieces=pieces))
+
+
+def expression(text, variable):
+    """Read an independent syntax tree. Keep every arithmetic operation and explicit divisor."""
+    source = classroom_source(text)
+    if len(source) > 1024 or not re.fullmatch(r"[0-9a-zA-Z.()+*/ -]+", source):
+        raise ValueError("Unsupported syntax")
+
+    def visit(node):
+        if isinstance(node, ast.Name) and node.id == variable:
+            return "X"
+        if isinstance(node, ast.Constant):
+            literal = ast.get_source_segment(source, node)
+            if re.fullmatch(r"(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)",literal):
+                return str(Q(literal))
+        if isinstance(node, ast.UnaryOp):
+            if isinstance(node.op,ast.UAdd):
+                return visit(node.operand)
+            if isinstance(node.op,ast.USub):
+                return visit(node.operand) + " neg"
+        if isinstance(node,ast.BinOp):
+            op = {ast.Add:"+",ast.Sub:"-",ast.Mult:"*",ast.Div:"/"}.get(type(node.op))
+            if op:
+                return f"{visit(node.left)} {visit(node.right)} {op}"
+        raise ValueError("Unexpected operator or variable")
+
+    return visit(ast.parse(source,mode="eval").body)
+
+
+def affine(text, variable):
+    """Exact arithmetic on the original syntax, including repeated variable terms."""
+    stack = []
+    for token in expression(text, variable).split():
+        if token == "X":
+            stack.append((Q(1), Q(0), True))
+        elif token == "neg":
+            a, b, x = stack.pop()
+            stack.append((-a, -b, x))
+        elif token in ("+", "-", "*", "/"):
+            c, d, y = stack.pop()
+            a, b, x = stack.pop()
+            if token == "+":
+                pair = a+c, b+d
+            elif token == "-":
+                pair = a-c, b-d
+            elif token == "*" and not (x and y):
+                pair = a*d+b*c, b*d
+            elif token == "/" and not y:
+                pair = a/d, b/d
+            else:
+                # A canceled variable is still a syntactic variable. Do not
+                # widen the domain by reducing it before checking products.
+                raise ValueError("Nonlinear operation or variable divisor")
+            stack.append((*pair, x or y))
+        else:
+            stack.append((Q(0), Q(token), False))
+    (value,) = stack
+    return value[:2]
+
+
+def number(arg):
+    if (not isinstance(arg, str) or len(arg) > 235 or
+            not re.fullmatch(r"-?(?:[0-9]+(?:/[0-9]+)?|[0-9]*\.[0-9]+)", arg)):
+        raise ValueError("Expected a single rational operand")
+    return Q(arg)
+
+
 def read(line, var="x"):
     if not isinstance(line, list) or len(line) != 3 or not all(isinstance(s, str) for s in line):
         raise ValueError("Expected two expressions and a relation")
     l, op, r = line
     if op not in REVERSE:
         raise ValueError(op)
-    return (linear(parse_side(l, var)), op, linear(parse_side(r, var)))
+    return affine(l, var), op, affine(r, var)
 
 
 def verify(original, steps, rust, ray, variable="x"):
     """Check a proposed path from the caller's statement, never from a model-supplied 'Given'."""
     try:
         return replay(original, steps, rust, ray, variable)
-    except (ValueError, TypeError, SyntaxError, KeyError, ZeroDivisionError, IndexError):
+    except (ValueError, TypeError, SyntaxError, KeyError, ZeroDivisionError, IndexError, RecursionError):
         return False
 
 
 def replay(original, steps, rust, ray, variable="x"):
     left, op, right = read(original, variable)
-    if not isinstance(steps, list) or not steps or len(steps) > 16:
+    if (not isinstance(steps, list) or len(steps) > 16 or
+            not re.fullmatch(r"[a-zA-Z]", variable) or variable not in original[0]+original[2]):
+        return False
+    if not isinstance(rust, dict):
         return False
     for step in steps:
         if not isinstance(step, dict) or set(step) != {"rule", "operand", "after"}:
@@ -105,13 +182,16 @@ def replay(original, steps, rust, ray, variable="x"):
         rule, arg = step["rule"], step["operand"]
         if rule == "swap" and arg is None:
             expected = right, REVERSE[op], left
+        elif rule == "simplify" and arg is None:
+            expected = left, op, right
+        elif rule == "subtract_term":
+            factor = number(arg)
+            if not factor:
+                return False
+            expected = (left[0]-factor, left[1]), op, (right[0]-factor, right[1])
         else:
-            if not isinstance(arg, str) or not re.fullmatch(r"-?[0-9]{1,60}(?:/[0-9]{1,60})?", arg):
-                return False
-            n = Q(arg)
-            if rule == "divide" and not n:
-                return False
-            # Every permitted move is the same invertible affine map on both sides.
+            n = number(arg)
+            # These rules apply the same invertible affine map on both sides.
             maps = {"add": (1, n), "subtract": (1, -n), "subtract_from": (-1, n),
                     "multiply": (n, 0), "divide": (1/n if n else 0, 0)}
             slope, offset = maps.get(rule, (0, 0))
@@ -125,8 +205,21 @@ def replay(original, steps, rust, ray, variable="x"):
         left, op, right = read(step["after"], variable)
         if (left, op, right) != expected:
             return False
-    # The last written line must actually isolate x, even if another line is equivalent.
-    if steps[-1]["after"] != [variable, op, str(right[1])] or right[0]:
+    last = steps[-1]["after"] if steps else original
+    if rust.get("kind") == "region":
+        if ray is not None or left[0] != right[0]:
+            return False
+        if steps and (left[0] or op != "=" or number(last[0]) != left[1] or number(last[2]) != right[1]):
+            return False
+        test = {"=": operator.eq, "<": operator.lt, ">": operator.gt, "<=": operator.le, ">=": operator.ge}
+        verdict = "all" if test[op](left[1], right[1]) else "empty"
+        return rust == constant_answer(variable, verdict)
+    # An isolated source may have its original bound grouped in parentheses.
+    bound = last[2]
+    if (not steps or len(steps) == 1 and steps[0]["rule"] == "swap") and bound in original[::2]:
+        if bound.startswith("(") and bound.endswith(")"):
+            bound = bound[1:-1]
+    if last[0] != variable or number(bound) != right[1] or right[0]:
         return False
     return rust == comparison(variable, op, right[1]) and ray == graph(op, right[1])
 
@@ -138,7 +231,10 @@ def rust_steps(batch):
         if not res["ok"]:
             raise ValueError(f"{req['statement']} failed replay in Rust. {res['error']}")
         d = res["derivation"]
-        if d["outcome"] != "isolated" or not verify(d["input"], d["steps"], d["answer"], d["shade"], d["variable"]):
+        if (d["outcome"] not in ("isolated", "all", "empty") or
+                (d["outcome"] != "isolated" and d["answer"] != constant_answer(d["variable"], d["outcome"])) or
+                (d["outcome"] == "isolated") != (d["answer"]["kind"] == "comparison") or
+                not verify(d["input"], d["steps"], d["answer"], d["shade"], d["variable"])):
             raise ValueError(f"No independently verified derivation for {req['statement']}")
         yield d
 

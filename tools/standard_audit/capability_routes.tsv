@@ -1,0 +1,636 @@
+code	targets	review
+MA.K.NSO.1.1	count	notation
+MA.K.NSO.1.2	count	-
+MA.K.NSO.1.3	count	-
+MA.K.NSO.1.4	count order	-
+MA.K.NSO.2.1	count	-
+MA.K.NSO.2.2	place represent	construct notation
+MA.K.NSO.2.3	order	graph
+MA.K.NSO.3.1	add	-
+MA.K.NSO.3.2	add	-
+MA.K.AR.1.1	missing add	-
+MA.K.AR.1.2	add	notation
+MA.K.AR.1.3	add	construct model notation
+MA.K.AR.2.1	truth add	construct explain
+MA.K.M.1.1	units	-
+MA.K.M.1.2	units	-
+MA.K.M.1.3	units	method
+MA.K.GR.1.1	shape	-
+MA.K.GR.1.2	shape	-
+MA.K.GR.1.3	shape	-
+MA.K.GR.1.4	shape	-
+MA.K.GR.1.5	shape	construct
+MA.K.DP.1.1	frequency count	data notation
+MA.1.NSO.1.1	count	-
+MA.1.NSO.1.2	place represent	notation
+MA.1.NSO.1.3	place represent	construct notation
+MA.1.NSO.1.4	order	graph
+MA.1.NSO.2.1	add	-
+MA.1.NSO.2.2	add	-
+MA.1.NSO.2.3	add	-
+MA.1.NSO.2.4	add	-
+MA.1.NSO.2.5	add	-
+MA.1.FR.1.1	partition	-
+MA.1.AR.1.1	add	method
+MA.1.AR.1.2	add	construct model notation
+MA.1.AR.2.1	missing add	method notation
+MA.1.AR.2.2	truth add	explain
+MA.1.AR.2.3	missing add	-
+MA.1.M.1.1	units	-
+MA.1.M.1.2	units order	method
+MA.1.M.2.1	time	notation
+MA.1.M.2.2	money	-
+MA.1.M.2.3	money add	-
+MA.1.GR.1.1	shape	-
+MA.1.GR.1.2	shape	construct
+MA.1.GR.1.3	shape	construct
+MA.1.GR.1.4	shape	-
+MA.1.DP.1.1	frequency plot.data	data graph
+MA.1.DP.1.2	frequency order plot.data	graph
+MA.2.NSO.1.1	place represent	notation
+MA.2.NSO.1.2	place represent	construct notation
+MA.2.NSO.1.3	order	graph
+MA.2.NSO.1.4	round	-
+MA.2.NSO.2.1	add	-
+MA.2.NSO.2.2	place add	-
+MA.2.NSO.2.3	add	-
+MA.2.NSO.2.4	add	-
+MA.2.FR.1.1	partition	-
+MA.2.FR.1.2	partition	construct
+MA.2.AR.1.1	add	model
+MA.2.AR.2.1	truth add	explain
+MA.2.AR.2.2	missing add	-
+MA.2.AR.3.1	divide.remainder partition	notation
+MA.2.AR.3.2	multiply	construct method notation
+MA.2.M.1.1	units	method
+MA.2.M.1.2	units add	-
+MA.2.M.1.3	add units	model
+MA.2.M.2.1	time	notation
+MA.2.M.2.2	money add	model
+MA.2.GR.1.1	shape	construct
+MA.2.GR.1.2	shape	-
+MA.2.GR.1.3	transform	-
+MA.2.GR.2.1	perimeter count	method
+MA.2.GR.2.2	perimeter	-
+MA.2.DP.1.1	frequency plot.data	data graph
+MA.2.DP.1.2	frequency add plot.data	graph
+MA.3.NSO.1.1	place	notation
+MA.3.NSO.1.2	place	construct
+MA.3.NSO.1.3	order	graph
+MA.3.NSO.1.4	round	-
+MA.3.NSO.2.1	add	method
+MA.3.NSO.2.2	multiply	-
+MA.3.NSO.2.3	multiply	-
+MA.3.NSO.2.4	multiply	-
+MA.3.FR.1.1	partition	explain
+MA.3.FR.1.2	partition	explain
+MA.3.FR.1.3	represent	notation
+MA.3.FR.2.1	order	graph
+MA.3.FR.2.2	equivalence	explain
+MA.3.AR.1.1	multiply	method
+MA.3.AR.1.2	add multiply	model
+MA.3.AR.2.1	missing multiply	-
+MA.3.AR.2.2	truth multiply	explain
+MA.3.AR.2.3	missing multiply	-
+MA.3.AR.3.1	factors	explain
+MA.3.AR.3.2	factors	-
+MA.3.AR.3.3	sequence	-
+MA.3.M.1.1	units	-
+MA.3.M.1.2	add multiply units	model
+MA.3.M.2.1	time	-
+MA.3.M.2.2	time	model
+MA.3.GR.1.1	shape	construct
+MA.3.GR.1.2	shape	construct
+MA.3.GR.1.3	shape	construct
+MA.3.GR.2.1	area	-
+MA.3.GR.2.2	area multiply	method
+MA.3.GR.2.3	perimeter area	method model
+MA.3.GR.2.4	perimeter area	model
+MA.3.DP.1.1	frequency plot.data	data graph
+MA.3.DP.1.2	frequency plot.data	graph
+MA.4.NSO.1.1	place	explain
+MA.4.NSO.1.2	place	notation
+MA.4.NSO.1.3	order	graph
+MA.4.NSO.1.4	round	-
+MA.4.NSO.1.5	order	graph
+MA.4.NSO.2.1	multiply	-
+MA.4.NSO.2.2	multiply	-
+MA.4.NSO.2.3	multiply	method
+MA.4.NSO.2.4	divide.remainder represent	notation
+MA.4.NSO.2.5	multiply round place	method
+MA.4.NSO.2.6	add place	-
+MA.4.NSO.2.7	add	-
+MA.4.FR.1.1	equivalence represent	notation
+MA.4.FR.1.2	represent	notation
+MA.4.FR.1.3	equivalence	explain
+MA.4.FR.1.4	order	graph
+MA.4.FR.2.1	partition add	construct
+MA.4.FR.2.2	add	-
+MA.4.FR.2.3	equivalence add	method
+MA.4.FR.2.4	multiply	-
+MA.4.AR.1.1	multiply divide.remainder	model
+MA.4.AR.1.2	add	model
+MA.4.AR.1.3	multiply	model
+MA.4.AR.2.1	truth add multiply	explain
+MA.4.AR.2.2	missing multiply	model notation
+MA.4.AR.3.1	factors	-
+MA.4.AR.3.2	sequence	-
+MA.4.M.1.1	units	-
+MA.4.M.1.2	units	-
+MA.4.M.2.1	add multiply time	model
+MA.4.M.2.2	add money	model
+MA.4.GR.1.1	angle	-
+MA.4.GR.1.2	angle units add	construct
+MA.4.GR.1.3	angle linear.solve	model notation
+MA.4.GR.2.1	perimeter area missing	model
+MA.4.GR.2.2	perimeter area	-
+MA.4.DP.1.1	frequency plot.data	data graph
+MA.4.DP.1.2	summary plot.data	graph
+MA.4.DP.1.3	summary	model
+MA.5.NSO.1.1	place	explain
+MA.5.NSO.1.2	place	notation
+MA.5.NSO.1.3	place	construct
+MA.5.NSO.1.4	order	graph
+MA.5.NSO.1.5	round	-
+MA.5.NSO.2.1	multiply	method
+MA.5.NSO.2.2	divide.remainder	method notation
+MA.5.NSO.2.3	add	method
+MA.5.NSO.2.4	multiply round place	method
+MA.5.NSO.2.5	multiply place	-
+MA.5.FR.1.1	represent	model notation
+MA.5.FR.2.1	add	-
+MA.5.FR.2.2	multiply	-
+MA.5.FR.2.3	multiply	explain
+MA.5.FR.2.4	multiply	-
+MA.5.AR.1.1	add multiply divide.remainder	model
+MA.5.AR.1.2	add multiply	model
+MA.5.AR.1.3	multiply	model
+MA.5.AR.2.1	express	model notation
+MA.5.AR.2.2	expr	method
+MA.5.AR.2.3	truth add multiply	explain
+MA.5.AR.2.4	missing add multiply	model notation
+MA.5.AR.3.1	sequence	notation
+MA.5.AR.3.2	function	notation
+MA.5.M.1.1	units	model
+MA.5.M.2.1	money	model
+MA.5.GR.1.1	shape	explain
+MA.5.GR.1.2	shape	-
+MA.5.GR.2.1	perimeter area	method
+MA.5.GR.3.1	solid	-
+MA.5.GR.3.2	solid multiply	method
+MA.5.GR.3.3	solid linear.solve	model notation
+MA.5.GR.4.1	plane	graph
+MA.5.GR.4.2	plane	explain graph model
+MA.5.DP.1.1	frequency plot.data	data graph
+MA.5.DP.1.2	summary plot.data	graph
+MA.6.NSO.1.1	order	graph
+MA.6.NSO.1.2	order	explain graph model
+MA.6.NSO.1.3	absolute	explain graph
+MA.6.NSO.1.4	absolute order	model
+MA.6.NSO.2.1	multiply	method
+MA.6.NSO.2.2	multiply	-
+MA.6.NSO.2.3	add multiply	model
+MA.6.NSO.3.1	factors	model
+MA.6.NSO.3.2	factors rewrite	-
+MA.6.NSO.3.3	power	-
+MA.6.NSO.3.4	factors power	notation
+MA.6.NSO.3.5	represent percent	notation
+MA.6.NSO.4.1	add	-
+MA.6.NSO.4.2	multiply	-
+MA.6.AR.1.1	express	model
+MA.6.AR.1.2	express linear.ray	graph model
+MA.6.AR.1.3	expr	method
+MA.6.AR.1.4	rewrite	-
+MA.6.AR.2.1	truth expr	-
+MA.6.AR.2.2	linear.solve add	model
+MA.6.AR.2.3	linear.solve multiply	model
+MA.6.AR.2.4	missing add multiply	-
+MA.6.AR.3.1	ratio	explain model notation
+MA.6.AR.3.2	ratio units	explain model
+MA.6.AR.3.3	ratio	construct
+MA.6.AR.3.4	ratio percent	model
+MA.6.AR.3.5	ratio units	model
+MA.6.GR.1.1	plane transform	graph
+MA.6.GR.1.2	plane	-
+MA.6.GR.1.3	plane perimeter area	graph model
+MA.6.GR.2.1	area	explain
+MA.6.GR.2.2	area	model
+MA.6.GR.2.3	solid	graph model
+MA.6.GR.2.4	solid	graph model
+MA.6.DP.1.1	inference	data
+MA.6.DP.1.2	summary	explain model
+MA.6.DP.1.3	plot.data summary	explain graph model
+MA.6.DP.1.4	plot.data summary	explain graph model
+MA.6.DP.1.5	plot.data summary frequency	construct graph model
+MA.6.DP.1.6	summary	explain model
+MA.7.NSO.1.1	power rewrite expr	-
+MA.7.NSO.1.2	represent percent	model notation
+MA.7.NSO.2.1	expr power absolute	method
+MA.7.NSO.2.2	add multiply	-
+MA.7.NSO.2.3	add multiply	model
+MA.7.AR.1.1	polynomial rewrite	-
+MA.7.AR.1.2	rewrite	-
+MA.7.AR.2.1	linear.solve linear.ray	graph model notation
+MA.7.AR.2.2	linear.solve	model
+MA.7.AR.3.1	percent ratio	model
+MA.7.AR.3.2	ratio	model
+MA.7.AR.3.3	units ratio	model
+MA.7.AR.4.1	ratio	graph
+MA.7.AR.4.2	ratio	graph
+MA.7.AR.4.3	line ratio	construct graph model
+MA.7.AR.4.4	ratio	construct model
+MA.7.AR.4.5	ratio	model
+MA.7.GR.1.1	area	-
+MA.7.GR.1.2	area	model
+MA.7.GR.1.3	circle perimeter ratio	explain model
+MA.7.GR.1.4	circle area	explain model
+MA.7.GR.1.5	area similar	graph model
+MA.7.GR.2.1	solid	graph model
+MA.7.GR.2.2	solid	model
+MA.7.GR.2.3	solid	model
+MA.7.DP.1.1	summary	graph method
+MA.7.DP.1.2	summary inference	explain graph
+MA.7.DP.1.3	ratio inference	model
+MA.7.DP.1.4	plot.data ratio	construct graph
+MA.7.DP.1.5	plot.data	construct graph model
+MA.7.DP.2.1	enumerate	-
+MA.7.DP.2.2	probability order	explain
+MA.7.DP.2.3	probability	-
+MA.7.DP.2.4	probability order	data
+MA.8.NSO.1.1	real.order round	graph
+MA.8.NSO.1.2	real.order represent	graph
+MA.8.NSO.1.3	power rewrite expr	-
+MA.8.NSO.1.4	scientific round ratio	notation
+MA.8.NSO.1.5	scientific add multiply	-
+MA.8.NSO.1.6	scientific add multiply	model
+MA.8.NSO.1.7	expr power radical	method model
+MA.8.AR.1.1	power rewrite	-
+MA.8.AR.1.2	polynomial	-
+MA.8.AR.1.3	rewrite polynomial	-
+MA.8.AR.2.1	linear.solve linear.balance	-
+MA.8.AR.2.2	linear.solve linear.ray	graph notation
+MA.8.AR.2.3	roots.solve	-
+MA.8.AR.3.1	ratio line	-
+MA.8.AR.3.2	line	graph
+MA.8.AR.3.3	line	graph notation
+MA.8.AR.3.4	line	construct graph
+MA.8.AR.3.5	line	explain graph model
+MA.8.AR.4.1	truth system	-
+MA.8.AR.4.2	system	graph
+MA.8.AR.4.3	system	construct graph model
+MA.8.F.1.1	function	graph
+MA.8.F.1.2	function line	graph
+MA.8.F.1.3	function	explain graph model
+MA.8.GR.1.1	pythagoras	model
+MA.8.GR.1.2	pythagoras plane	model
+MA.8.GR.1.3	shape pythagoras	-
+MA.8.GR.1.4	angle	-
+MA.8.GR.1.5	angle	-
+MA.8.GR.1.6	angle	explain
+MA.8.GR.2.1	transform	-
+MA.8.GR.2.2	transform similar	-
+MA.8.GR.2.3	transform plane	graph
+MA.8.GR.2.4	similar ratio	model
+MA.8.DP.1.1	plot.data	construct graph model
+MA.8.DP.1.2	association plot.data	explain graph model
+MA.8.DP.1.3	association plot.data line	construct graph method
+MA.8.DP.2.1	enumerate	-
+MA.8.DP.2.2	probability	-
+MA.8.DP.2.3	probability	model
+MA.912.NSO.1.1	power rewrite expr	method
+MA.912.NSO.1.2	rewrite power	method
+MA.912.NSO.1.3	rewrite power radical	method
+MA.912.NSO.1.4	radical	-
+MA.912.NSO.1.5	radical rewrite	-
+MA.912.NSO.1.6	log expr rewrite	method
+MA.912.NSO.1.7	log rewrite	method
+MA.912.NSO.2.1	complex	-
+MA.912.NSO.2.2	complex	graph
+MA.912.NSO.2.3	complex plane	-
+MA.912.NSO.2.4	complex	model
+MA.912.NSO.2.5	complex polar	graph notation
+MA.912.NSO.2.6	complex trig	notation
+MA.912.NSO.3.1	vector	graph
+MA.912.NSO.3.2	vector trig	notation
+MA.912.NSO.3.3	vector	model
+MA.912.NSO.3.4	vector	method model
+MA.912.NSO.3.5	vector	method model
+MA.912.NSO.3.6	vector	graph
+MA.912.NSO.3.7	vector	-
+MA.912.NSO.3.8	vector	graph
+MA.912.NSO.3.9	vector	-
+MA.912.NSO.4.1	matrix	data
+MA.912.NSO.4.2	system matrix	method notation
+MA.912.NSO.4.3	matrix	model
+MA.912.NSO.4.4	matrix	method model
+MA.912.AR.1.1	express	explain model
+MA.912.AR.1.2	rewrite	-
+MA.912.AR.1.3	polynomial	-
+MA.912.AR.1.4	polynomial	-
+MA.912.AR.1.5	polynomial	method
+MA.912.AR.1.6	polynomial	model
+MA.912.AR.1.7	polynomial rewrite	-
+MA.912.AR.1.8	polynomial complex	-
+MA.912.AR.1.9	rational.expr	-
+MA.912.AR.1.10	rational.expr	model
+MA.912.AR.1.11	polynomial enumerate	method
+MA.912.AR.2.1	linear.solve	model
+MA.912.AR.2.2	line	graph notation
+MA.912.AR.2.3	line	notation
+MA.912.AR.2.4	line function	explain graph
+MA.912.AR.2.5	line function	explain graph model
+MA.912.AR.2.6	linear.solve linear.ray compound	graph model notation
+MA.912.AR.2.7	halfplane	graph notation
+MA.912.AR.2.8	halfplane	graph
+MA.912.AR.3.1	quadratic	-
+MA.912.AR.3.2	quadratic complex	-
+MA.912.AR.3.3	quadratic compound	graph notation
+MA.912.AR.3.4	quadratic function	graph notation
+MA.912.AR.3.5	quadratic function	graph notation
+MA.912.AR.3.6	quadratic function	explain model
+MA.912.AR.3.7	quadratic function	explain graph
+MA.912.AR.3.8	quadratic function	explain graph model
+MA.912.AR.3.9	quadratic	graph notation
+MA.912.AR.3.10	quadratic	graph
+MA.912.AR.4.1	absolute nonlinear	model
+MA.912.AR.4.2	absolute nonlinear compound	graph notation
+MA.912.AR.4.3	absolute function	graph
+MA.912.AR.4.4	absolute function	explain graph model
+MA.912.AR.5.1	nonlinear power	method
+MA.912.AR.5.2	nonlinear log truth	-
+MA.912.AR.5.3	power function	model
+MA.912.AR.5.4	power function	graph model notation
+MA.912.AR.5.5	power rewrite percent function	explain model
+MA.912.AR.5.6	power function	graph
+MA.912.AR.5.7	power function	explain graph model
+MA.912.AR.5.8	function log	graph
+MA.912.AR.5.9	function log	explain graph model
+MA.912.AR.6.1	polynomial nonlinear	method
+MA.912.AR.6.2	polynomial	explain method model
+MA.912.AR.6.3	polynomial	explain model
+MA.912.AR.6.4	polynomial function	graph
+MA.912.AR.6.5	polynomial function	graph
+MA.912.AR.6.6	polynomial function	explain graph model
+MA.912.AR.7.1	radical nonlinear truth	-
+MA.912.AR.7.2	radical function	graph
+MA.912.AR.7.3	radical function	explain graph model
+MA.912.AR.7.4	radical function	explain graph model
+MA.912.AR.8.1	rational.expr nonlinear truth	-
+MA.912.AR.8.2	rational.expr function	graph
+MA.912.AR.8.3	rational.expr function	explain graph model
+MA.912.AR.9.1	system	-
+MA.912.AR.9.2	system nonlinear	-
+MA.912.AR.9.3	system nonlinear	-
+MA.912.AR.9.4	halfplane system	graph
+MA.912.AR.9.5	halfplane system	graph
+MA.912.AR.9.6	system	explain model
+MA.912.AR.9.7	system nonlinear	explain model
+MA.912.AR.9.8	system halfplane optimize	model
+MA.912.AR.9.9	system	-
+MA.912.AR.9.10	function	explain graph model
+MA.912.AR.10.1	sequence	-
+MA.912.AR.10.2	sequence	-
+MA.912.AR.10.3	sequence	method
+MA.912.AR.10.4	sequence	method
+MA.912.AR.10.5	sequence function induction	notation
+MA.912.AR.10.6	sequence function	-
+MA.912.F.1.1	function	graph
+MA.912.F.1.2	function expr	explain model notation
+MA.912.F.1.3	line function	explain graph model
+MA.912.F.1.4	function line	method notation
+MA.912.F.1.5	line function	explain graph
+MA.912.F.1.6	line function	explain graph
+MA.912.F.1.7	function	explain graph
+MA.912.F.1.8	function	model
+MA.912.F.1.9	function	graph
+MA.912.F.2.1	transform.function	explain graph
+MA.912.F.2.2	transform.function	explain graph
+MA.912.F.2.3	transform.function function	-
+MA.912.F.2.4	transform.function	graph
+MA.912.F.2.5	transform.function	construct graph notation
+MA.912.F.3.1	compose function	-
+MA.912.F.3.2	compose function	-
+MA.912.F.3.3	compose function	model
+MA.912.F.3.4	compose function	notation
+MA.912.F.3.5	compose	model
+MA.912.F.3.6	function compose	graph
+MA.912.F.3.7	compose function	graph notation
+MA.912.F.3.8	function compose	-
+MA.912.F.3.9	compose	model
+MA.912.FL.1.1	percent finance money	model
+MA.912.FL.1.2	ratio finance money	model
+MA.912.FL.1.3	summary finance	model
+MA.912.FL.2.1	finance	-
+MA.912.FL.2.2	finance	model
+MA.912.FL.2.3	finance summary	explain
+MA.912.FL.2.4	ratio finance money	model
+MA.912.FL.2.5	finance money	construct model
+MA.912.FL.2.6	percent finance money	model
+MA.912.FL.3.1	finance function	model
+MA.912.FL.3.2	finance percent	model
+MA.912.FL.3.3	finance money	model
+MA.912.FL.3.4	finance function	explain
+MA.912.FL.3.5	finance	explain
+MA.912.FL.3.6	finance percent money	method model
+MA.912.FL.3.7	finance money	model
+MA.912.FL.3.8	finance money	model
+MA.912.FL.3.9	finance money	model
+MA.912.FL.3.10	finance	explain
+MA.912.FL.3.11	finance optimize	construct model
+MA.912.FL.3.12	linear.solve linear.balance finance	model
+MA.912.FL.4.1	finance money	model
+MA.912.FL.4.2	finance money	explain model
+MA.912.FL.4.3	finance	explain model
+MA.912.FL.4.4	finance summary	data model
+MA.912.FL.4.5	finance	explain
+MA.912.FL.4.6	finance money	data model
+MA.912.GR.1.1	angle logic	explain model
+MA.912.GR.1.2	similar logic	explain
+MA.912.GR.1.3	shape logic	explain model
+MA.912.GR.1.4	shape logic	explain model
+MA.912.GR.1.5	shape logic	explain model
+MA.912.GR.1.6	similar shape	model
+MA.912.GR.2.1	transform plane	model notation
+MA.912.GR.2.2	transform	explain
+MA.912.GR.2.3	transform similar	model
+MA.912.GR.2.4	transform	model
+MA.912.GR.2.5	transform plane	graph
+MA.912.GR.2.6	transform similar	explain
+MA.912.GR.2.7	transform similar logic	explain
+MA.912.GR.2.8	transform similar	explain
+MA.912.GR.2.9	transform similar logic	explain
+MA.912.GR.3.1	summary plane	-
+MA.912.GR.3.2	plane shape circle logic	explain
+MA.912.GR.3.3	plane line circle shape	model
+MA.912.GR.3.4	plane perimeter area	model
+MA.912.GR.4.1	shape solid	model
+MA.912.GR.4.2	solid shape	model
+MA.912.GR.4.3	similar transform area solid	model
+MA.912.GR.4.4	area	model
+MA.912.GR.4.5	solid	model
+MA.912.GR.4.6	solid	model
+MA.912.GR.5.1	construction	construct
+MA.912.GR.5.2	construction	construct
+MA.912.GR.5.3	construction circle	construct
+MA.912.GR.5.4	construction shape circle	construct
+MA.912.GR.5.5	construction circle	construct
+MA.912.GR.6.1	circle	model
+MA.912.GR.6.2	circle angle	model
+MA.912.GR.6.3	circle shape	model
+MA.912.GR.6.4	circle perimeter area	model
+MA.912.GR.6.5	circle transform similar	explain
+MA.912.GR.7.1	conic	explain
+MA.912.GR.7.2	conic circle	notation
+MA.912.GR.7.3	conic circle	explain graph model
+MA.912.GR.7.4	conic	notation
+MA.912.GR.7.5	conic	explain graph model
+MA.912.GR.7.6	conic	notation
+MA.912.GR.7.7	conic	explain graph model
+MA.912.GR.7.8	conic	notation
+MA.912.GR.7.9	conic	explain graph model
+MA.912.T.1.1	trig	explain
+MA.912.T.1.2	trig pythagoras	model
+MA.912.T.1.3	trig	model
+MA.912.T.1.4	area trig	model
+MA.912.T.1.5	trig logic	explain model
+MA.912.T.1.6	trig logic	explain
+MA.912.T.1.7	trig rewrite	method
+MA.912.T.1.8	trig nonlinear	model
+MA.912.T.2.1	trig angle units	-
+MA.912.T.2.2	trig circle	explain
+MA.912.T.2.3	trig	-
+MA.912.T.2.4	trig circle	explain
+MA.912.T.2.5	trig circle	-
+MA.912.T.3.1	trig function	model
+MA.912.T.3.2	trig function	graph
+MA.912.T.3.3	trig function	explain graph model
+MA.912.T.4.1	polar plane	graph
+MA.912.T.4.2	polar rewrite	notation
+MA.912.T.4.3	polar	graph
+MA.912.T.4.4	polar	graph
+MA.912.T.4.5	polar	graph
+MA.912.T.4.6	polar rewrite	notation
+MA.912.T.4.7	polar	model
+MA.912.DP.1.1	frequency	graph
+MA.912.DP.1.2	frequency	explain graph
+MA.912.DP.1.3	association	explain
+MA.912.DP.1.4	inference summary	data method
+MA.912.DP.1.5	inference	explain
+MA.912.DP.2.1	summary	explain
+MA.912.DP.2.2	distribution summary inference	model
+MA.912.DP.2.3	distribution inference	-
+MA.912.DP.2.4	association line	explain graph model
+MA.912.DP.2.5	association	graph
+MA.912.DP.2.6	association	explain graph
+MA.912.DP.2.7	association	explain
+MA.912.DP.2.8	association quadratic function	explain model
+MA.912.DP.2.9	association function	model
+MA.912.DP.3.1	frequency association	construct
+MA.912.DP.3.2	frequency	construct
+MA.912.DP.3.3	frequency	explain graph
+MA.912.DP.3.4	frequency	construct explain graph
+MA.912.DP.3.5	frequency association	model
+MA.912.DP.4.1	probability sets	-
+MA.912.DP.4.2	probability	-
+MA.912.DP.4.3	probability	explain
+MA.912.DP.4.4	probability	explain
+MA.912.DP.4.5	frequency probability	explain
+MA.912.DP.4.6	probability	explain
+MA.912.DP.4.7	probability	explain
+MA.912.DP.4.8	probability	explain
+MA.912.DP.4.9	enumerate probability	model
+MA.912.DP.4.10	enumerate	model
+MA.912.DP.5.1	summary inference	explain
+MA.912.DP.5.2	inference	explain
+MA.912.DP.5.3	inference	method
+MA.912.DP.5.4	inference	data
+MA.912.DP.5.5	inference	explain model
+MA.912.DP.5.6	inference	data explain method
+MA.912.DP.5.7	inference	data explain method
+MA.912.DP.5.8	inference summary	explain
+MA.912.DP.5.9	inference summary	data method
+MA.912.DP.5.10	inference	data method
+MA.912.DP.5.11	inference summary	explain graph
+MA.912.DP.6.1	probability distribution	graph
+MA.912.DP.6.2	probability distribution summary	construct
+MA.912.DP.6.3	probability distribution summary	construct
+MA.912.DP.6.4	distribution probability summary	explain model
+MA.912.DP.6.5	distribution probability	model
+MA.912.DP.6.6	distribution probability	model
+MA.912.DP.6.7	probability distribution summary	model
+MA.912.DP.6.8	probability	model
+MA.912.LT.1.1	induction	method
+MA.912.LT.1.2	induction sequence	method
+MA.912.LT.1.3	induction	explain
+MA.912.LT.2.1	network	explain
+MA.912.LT.2.2	network	model
+MA.912.LT.2.3	network	construct graph model
+MA.912.LT.2.4	network	model
+MA.912.LT.2.5	network	model
+MA.912.LT.2.6	optimize	method model
+MA.912.LT.2.7	optimize	model
+MA.912.LT.3.1	voting	explain
+MA.912.LT.3.2	voting	explain method
+MA.912.LT.3.3	voting	explain model
+MA.912.LT.3.4	voting	method model
+MA.912.LT.4.1	logic	model notation
+MA.912.LT.4.2	logic	method
+MA.912.LT.4.3	logic	construct explain
+MA.912.LT.4.4	logic	model notation
+MA.912.LT.4.5	logic	method
+MA.912.LT.4.6	logic	explain method
+MA.912.LT.4.7	logic induction	explain
+MA.912.LT.4.8	logic	explain method
+MA.912.LT.4.9	logic	construct graph
+MA.912.LT.4.10	logic	explain
+MA.912.LT.5.1	sets	construct
+MA.912.LT.5.2	sets function compose	-
+MA.912.LT.5.3	sets	construct
+MA.912.LT.5.4	sets	-
+MA.912.LT.5.5	sets	explain graph
+MA.912.LT.5.6	sets logic	explain method
+MA.912.C.1.1	limit	graph
+MA.912.C.1.2	limit	method
+MA.912.C.1.3	limit	method
+MA.912.C.1.4	limit	-
+MA.912.C.1.5	limit	-
+MA.912.C.1.6	limit	explain
+MA.912.C.1.7	limit	method
+MA.912.C.1.8	limit	method
+MA.912.C.1.9	limit	explain
+MA.912.C.1.10	limit	explain graph
+MA.912.C.1.11	limit function	explain method
+MA.912.C.2.1	differentiate	explain graph
+MA.912.C.2.2	differentiate line	explain
+MA.912.C.2.3	differentiate	explain
+MA.912.C.2.4	differentiate	method
+MA.912.C.2.5	differentiate	method
+MA.912.C.2.6	differentiate	method
+MA.912.C.2.7	differentiate	-
+MA.912.C.2.8	differentiate	method
+MA.912.C.2.9	differentiate limit	explain
+MA.912.C.2.10	differentiate line	method
+MA.912.C.3.1	differentiate	-
+MA.912.C.3.2	differentiate line	method notation
+MA.912.C.3.3	differentiate function	method
+MA.912.C.3.4	differentiate function optimize	method
+MA.912.C.3.5	differentiate function	method
+MA.912.C.3.6	differentiate function	explain graph
+MA.912.C.3.7	differentiate optimize	method model
+MA.912.C.3.8	differentiate motion limit	explain model
+MA.912.C.3.9	differentiate motion	model
+MA.912.C.3.10	differentiate motion	method model
+MA.912.C.4.1	integrate limit	explain method
+MA.912.C.4.2	integrate	graph method
+MA.912.C.4.3	integrate	explain
+MA.912.C.4.4	integrate	method
+MA.912.C.4.5	function differentiate integrate	explain graph method
+MA.912.C.4.6	integrate	method
+MA.912.C.4.7	integrate	method
+MA.912.C.5.1	integrate motion	method model
+MA.912.C.5.2	diffeq	method
+MA.912.C.5.3	diffeq	method model
+MA.912.C.5.4	diffeq	construct graph
+MA.912.C.5.5	integrate area	-
+MA.912.C.5.6	integrate function	-
+MA.912.C.5.7	integrate solid	-

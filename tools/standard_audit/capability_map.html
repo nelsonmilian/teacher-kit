@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Teacher Kit · Reusable math proofs</title>
+<style>
+:root{color-scheme:light;--ink:#173533;--muted:#465e5c;--teal:#096053;--wash:#e4f3ed;--paper:#f6f5ee;--rule:#d7e1dc;--sand:#fff2d0;--white:#fff;--amber:#844411}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.48 system-ui,sans-serif}
+main{width:min(1230px,94%);margin:auto;padding:24px 0 56px}header,.flex,nav,.tools,.stats,.chips,summary{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+header{justify-content:space-between;padding-bottom:14px;border-bottom:1px solid #c0d1c8;font-size:.85rem}header b,.eyebrow{font-size:.76rem;text-transform:uppercase;letter-spacing:.11em;color:var(--teal)}
+h1,h2,h3,p{margin:0}h1,h2{font:400 clamp(2rem,4.8vw,3.4rem)/1.08 Georgia,serif;letter-spacing:-.025em}h1{margin:23px 0 10px}h2{font-size:1.6rem;margin-bottom:7px}h3{font-size:1.08rem}
+p{max-width:83ch;margin:6px 0 11px;color:var(--muted)}small,.note{font-size:.86rem;color:var(--muted)}
+a{color:var(--teal);text-underline-offset:3px}nav{gap:14px;font-size:.9rem}
+input,button,select{font:inherit;background:white;color:var(--ink);border:1px solid #aebfb9;padding:9px 12px;border-radius:8px;max-width:100%;min-width:0}
+button{cursor:pointer;font-size:.9rem;font-weight:600}button:hover{border-color:var(--teal);background:var(--wash)}
+button[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:#fff}
+:focus-visible{outline:3px solid #d98032;outline-offset:3px}
+.tools{margin:18px 0 10px;align-items:end}.tools label{display:grid;gap:4px;font-size:.84rem;font-weight:600}.tools label:first-child{flex:1 0 35%}
+input,select{line-height:1.4;font-size:1rem;font-weight:400}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;background:#103e39;color:white;margin:18px 0;border-radius:14px;padding:19px 0}
+.stat{padding:0 19px;min-width:0;font-size:.93rem}.stat+.stat{border-left:1px solid #47706b}.stat b{display:block;font:2.1rem/1.1 Georgia;color:white}.stat small{display:block;color:#bcdcd3}
+.grid{display:grid;grid-template-columns:minmax(255px,31%) minmax(0,1fr);gap:18px;align-items:start}aside,article,.panel{border:1px solid var(--rule);border-radius:13px;background:white;min-width:0;padding:19px}
+aside{position:sticky;top:10px}#caps{max-height:58vh;overflow:auto;padding:4px;scrollbar-gutter:stable}
+#caps button{display:grid;grid-template-columns:1fr auto;gap:3px 6px;margin:3px 0;width:100%;text-align:left;border:1px solid transparent;padding:9px 10px}
+#caps span{font-weight:500;min-width:0}#caps i{grid-column:1/-1;height:4px;border-radius:3px;background:#85b7a7}
+#caps button[aria-pressed=true] i{background:#fee1a1}#caps button:focus-visible{outline-offset:0}
+#capfind{width:100%;margin:5px 0 10px}#showAll{width:100%;text-align:left}article{margin-bottom:14px}
+.panel{padding:0;overflow:hidden}#rowHead{padding:16px 18px;justify-content:space-between}details{border-top:1px solid var(--rule)}summary{cursor:pointer;gap:6px;padding:15px 18px}
+summary::-webkit-details-marker{display:none}summary::before{content:'+';font-weight:700;color:var(--teal);font-size:1.13rem;line-height:1}
+details[open]>summary::before{content:'−'}details[open]>summary,summary:hover{background:#f0f8f5}
+summary .task{flex-basis:100%;line-height:1.4;margin-top:3px}summary b{margin-right:auto}
+.inner{padding:13px 18px 18px}.inner a{font-size:.86rem}.inner p{font-size:.95rem}
+.chips{margin:9px 0;gap:5px}.chip,code{background:#eef2ef;border-radius:5px;font:500 .82rem/1.45 system-ui;padding:4px 8px;overflow-wrap:anywhere}
+.live{color:#085447;background:var(--wash)}.review{color:var(--amber);background:var(--sand)}
+code{display:inline-block;font-family:ui-monospace,monospace;max-width:100%;white-space:pre-wrap}
+article details{margin-top:12px}article summary,.inner summary{padding:10px 0;font-size:.93rem;font-weight:600}.inner details{margin:9px 0}.op{padding:6px 0}
+footer{margin-top:24px;border-top:1px solid #c0d1c8;padding:15px 0}.empty{padding:18px}
+@media(max-width:830px){.grid{grid-template-columns:minmax(0,1fr)}aside{position:static}#caps{max-height:230px}main{width:92%}.tools label:first-child{flex-basis:100%}.stats{grid-template-columns:repeat(2,1fr);row-gap:18px}.stat:nth-child(3){border-left:0}.tools label{flex:1 1 155px}}
+@media(max-width:450px){.stat{font-size:.84rem;padding:0 10px}.stat small{font-size:.78rem}aside,article{padding:14px}summary,.inner{padding:12px}button{font-size:.84rem}nav{gap:8px}}
+</style>
+<main>
+<header><b>Teacher Kit &nbsp; / &nbsp; Math engine</b><nav><a href="standards.json">Evidence index</a><a href="benchmark-plan.csv">Benchmark CSV</a><a href="capabilities.csv">Capability CSV</a></nav></header>
+<h1>Which proofs can we reuse?</h1>
+<p>Find the math behind a group of benchmarks. A proposed match identifies work to review. A checked calculation establishes the result of a specific Rust expression. A lesson link identifies a formal result with a stated scope.</p>
+<div class="tools">
+<label>Benchmark, standard or words<input type="search" id="query" placeholder="Try MA.7.AR.2, MA.8.AR.2 or fractions"></label>
+<label>Grade<select id="grade"><option value="">All grades</option></select></label>
+<label>Evidence<select id="evidence"><option value="">All benchmarks</option><option value="lesson">Lesson links</option><option value="sample">Mathlib calculations</option><option value="identity">Polynomial identities</option><option value="review">Awaiting review</option><option value="open">No examples in this map</option></select></label>
+<button id="reset">Reset</button>
+</div>
+<div class="flex"><button id="algebra">Compare grades 7 and 8</button><button id="allAR">Compare reviewed AR.2 standards</button><span id="filter"></span></div>
+<div class="stats" role="status" aria-live="polite">
+<div class="stat"><b id="nBench"></b>Benchmarks<small id="nParents"></small></div>
+<div class="stat"><b id="nCaps"></b>Capabilities<small>Including dependencies</small></div>
+<div class="stat"><b id="nProof"></b>Rust theorem links<small id="nRefs"></small></div>
+<div class="stat"><b id="nCalc"></b>Distinct calculations<small id="nExamples"></small></div>
+</div>
+<div class="grid">
+<aside>
+<h2>Shared capabilities</h2>
+<p class="note">Counts include proposed uses through dependencies. Select a capability to inspect proposed matches and reviewed lesson links.</p>
+<input id="capfind" type="search" aria-label="Find a capability" placeholder="Find a capability">
+<button id="showAll">All capabilities</button>
+<div id="caps"></div>
+</aside>
+<div>
+<article id="focus"></article>
+<div class="panel"><div class="flex" id="rowHead"><h3>Benchmark details</h3><span class="note" id="rowsInfo"></span></div><div id="rows"></div></div>
+</div></div>
+<footer><nav><!--RECORDS--></nav>
+<p class="note" id="boundary"></p>
+<p class="note">The summaries are paraphrases. Use the linked Florida B.E.S.T. pages to check clarifications and grade limits. Counts describe dependencies and examples. A whole benchmark requires evidence for every required student action.</p></footer>
+</main>
+<script>
+"use strict";
+const data=/*INDEX*/;
+const $=id=>document.getElementById(id), caps=data.capabilities, own=(xs)=>[...new Set(xs)], set=(id,x)=>{$(id).textContent=x};
+const make=(tag,txt,cls)=>{const el=document.createElement(tag);if(txt!==undefined)el.textContent=txt;if(cls)el.className=cls;return el};
+const chip=(txt,cls="")=>make("span",txt,"chip "+cls);
+const shown=x=>x.toLocaleString("en-US");
+const button=(text,fn)=>{const el=make("button",text);el.onclick=fn;return el};
+const detail=(name,content)=>{const el=make("details");el.append(make("summary",name),content);return el};
+const codes=items=>{const block=make("div",undefined,"chips");for(const value of items)block.append(make("code",value));return block};
+const declarations=names=>codes(names.map(n=>data.mathlib?.statements[n]||n));
+const links=(keys)=>{const list=make("div",undefined,"chips");for(const k of keys)list.append(button(caps[k].name,()=>pick(k,true)));return list};
+let selected="";
+for(const g of own(data.rows.map(r=>r.grade)))$("grade").append(new Option(g===0?"K":g===912?"9–12":g,String(g)));
+set("boundary",(data.implementation?"The Rust record matches this checkout and its "+data.implementation.mutations+" mutation checks. ":"Rust theorem names are listed without a verification record. ")+(data.mathlib?"The Mathlib record checks the listed Rust results independently.":"The Mathlib record is absent. Library references identify possible tools."));
+if(!data.mathlib)for(const v of ["identity","sample"])$("evidence").querySelector("option[value="+v+"]").disabled=true;
+const identity=t=>data.mathlib.tasks[t.name].result.kind==="poly";
+function match(r,filters){
+  const e=$("evidence").value, g=$("grade").value;
+  if(g!==""&&String(r.grade)!==g)return false;
+  if(e==="identity"&&!r.calculations?.some(identity))return false;
+  if(e==="lesson"&&!r.links?.length||e==="sample"&&!r.calculations||e==="review"&&r.reviewed||e==="open"&&(r.calculations||r.links?.length))return false;
+  return !filters.length||filters.some(q=>/^ma[.]/.test(q)?[r.code,r.standard].some(x=>x.toLowerCase()===q):[r.code,r.summary,...r.plan.targets.map(k=>caps[k].name)].join(" ").toLowerCase().includes(q));
+}
+function pick(k,jump=false){
+  selected=k;$("capfind").value="";draw();
+  if(jump||window.innerWidth<831)$("focus").scrollIntoView({block:"start"});
+}
+function reset(q=""){
+  $("query").value=q;$("grade").value=$("evidence").value=$("capfind").value="";
+  selected="";draw();
+}
+function menu(pool){
+  const host=$("caps"), search=$("capfind").value.toLowerCase().trim(), scope=new Set(pool.map(r=>r.code));
+  const avail=Object.entries(caps).map(([k,c])=>[k,c.uses.filter(v=>scope.has(v)).length]).filter(([k,n])=>n&&(caps[k].name+" "+k).toLowerCase().includes(search));
+  avail.sort(([a,n],[b,m])=>m-n||a.localeCompare(b));
+  host.replaceChildren();
+  $("showAll").setAttribute("aria-pressed",String(!selected));
+  for(const [k,n] of avail){
+    const el=button(undefined,()=>pick(k));el.dataset.cap=k;
+    el.setAttribute("aria-pressed",String(k===selected));
+    const bar=make("i");bar.style.width=(100*n/avail[0][1])+"%";
+    el.append(make("span",caps[k].name),make("b",shown(n)),bar);host.append(el);
+  }
+  if(!avail.length)host.append(make("p","No matching capabilities."));
+}
+function showFocus(rows,summary){
+  const host=$("focus");host.replaceChildren();
+  if(selected){
+    const c=caps[selected],direct=rows.filter(r=>r.plan.targets.includes(selected)).length;
+    const bound=rows.filter(r=>c.linked.includes(r.code)).length;
+    host.append(make("b",selected,"eyebrow"),make("h2",c.name),make("p",c.scope));
+    const tags=make("div",undefined,"chips");
+    tags.append(chip(direct+" direct targets"),chip((rows.length-direct)+" through dependencies"),chip(bound+" lesson links",bound?"live":"review"));
+    host.append(tags);
+    if(c.dependencies.length)host.append(make("small","Uses these capabilities"),links(c.dependencies));
+    if(c.imports.length)host.append(detail(c.imports.length+" declarations in Lean and Mathlib",declarations(c.imports)));
+    if(c.proofs.length)host.append(detail("Rust implementation theorems",codes(c.proofs.map(k=>data.proofs[k].theorem))));
+    else host.append(make("p","This capability still needs an implementation proof for its stated scope.","note"));
+  }else{
+    host.append(make("b","Reuse across this selection","eyebrow"),make("h2",summary.references.length+" references to "+summary.proofs.length+" Rust theorems"));
+    host.append(make("p","The reviewed lessons share "+(summary.references.length-summary.proofs.length)+" repeated theorem references. "+rows.filter(r=>!r.reviewed).length+" benchmarks still need an action review."));
+    if(data.mathlib){
+      const identities=own(rows.flatMap(r=>(r.calculations||[]).filter(identity).map(t=>t.name))).length;
+      const excluded=rows.reduce((n,r)=>n+(r.omissions||[]).length,0);
+      host.append(make("p",identities+" distinct polynomial identities hold for every real input. "+shown(excluded)+" fixture rows in this selection fall outside the Mathlib check. Expand a benchmark to see why.","note"));
+    }else host.append(make("p","For a new assignment, first check the mathematical inputs and domain. Then check the requested representation, method and interpretation.","note"));
+  }
+  if(summary.proofs.length)host.append(detail("All theorem links for these benchmarks",codes(summary.proofs.map(n=>data.proofs[n].theorem))));
+  if(summary.facts.length)host.append(detail(summary.facts.length+" available library declarations for this selection",declarations(summary.facts)));
+}
+function value(v){
+  if(v.kind==="poly")return "coefficients in "+v.value.var+" from constant up ["+v.value.coeffs.join(", ")+"]";
+  return v.kind==="list"?"["+v.value.map(value).join(", ")+"]":v.value;
+}
+function rowView(r){
+  const d=make("details"), head=make("summary");
+  head.append(make("b",r.code));
+  if(r.links?.length)head.append(chip("Lesson link","live"));
+  if(r.calculations)head.append(chip(r.calculations.length+" calculated","live"));
+  if(!r.reviewed)head.append(chip("Review open","review"));
+  head.append(make("span",r.summary,"task"));d.append(head);
+  d.ontoggle=()=>{
+    if(!d.open||d.childElementCount>1)return;
+    const body=make("div",undefined,"inner");
+    body.append(make("small","Proposed mathematical targets"),links(r.plan.targets));
+    if(r.reviewed){
+      body.append(make("h3","Required work"),make("p",r.requires.map(g=>g.join(" or ")).join(" · ")),make("p",r.scope));
+      body.append(make("h3","Still to check"),make("p",r.remaining));
+    }else if(r.plan.review.length)body.append(make("p","Check these possible requirements in the official text."),make("p",r.plan.review.map(k=>data.tags[k]).join(" · "),"note"));
+    if(r.assignments)body.append(detail("Checked lesson inputs",codes(Object.values(r.assignments))));
+    if(r.links?.length)body.append(detail("Linked Rust theorems",codes(r.links.map(k=>data.proofs[k].theorem))));
+    if(r.calculations){
+      const list=make("div");
+      for(const ref of r.calculations){
+        const t=data.mathlib.tasks[ref.name],block=make("div",undefined,"op");
+        block.append(make("code",t.dsl+"  →  "+value(t.result)),make("p",ref.source+" · "+ref.name,"note"),
+          detail(identity(ref)?"Identity for every real input":"Exact Lean statement",make("code",t.claim)));list.append(block);
+      }
+      body.append(detail("Exact Rust calculations checked in Lean",list));
+    }
+    if(r.omissions){
+      const list=make("div");
+      for(const ref of r.omissions)list.append(make("p",ref.source+" · "+ref.reason,"note"));
+      body.append(detail(r.omissions.length+" fixture rows outside this Mathlib check",list));
+    }
+    const doc=make("a","View the benchmark and clarifications in the Florida B.E.S.T. PDF ↗");doc.href=r.source;doc.rel="noreferrer";doc.target="_blank";
+    body.append(doc);d.append(body);
+  };
+  return d;
+}
+function pool(){
+  const filters=$("query").value.toLowerCase().split(",").map(s=>s.trim()).filter(Boolean);
+  return data.rows.filter(r=>match(r,filters));
+}
+function draw(){
+  const base=pool(),rows=base.filter(r=>!selected||r.plan.needs.includes(selected));
+  const refs=rows.flatMap(r=>r.links||[]),calcs=rows.flatMap(r=>r.calculations||[]),needs=own(rows.flatMap(r=>r.plan.needs));
+  const summary={references:refs,proofs:own(refs),facts:own(needs.flatMap(k=>caps[k].imports))};
+  set("filter",selected?caps[selected].name+" selected":"");
+  set("nBench",shown(rows.length));set("nParents",own(rows.map(r=>r.standard)).length+" standards");set("nCaps",needs.length);
+  set("nProof",summary.proofs.length);set("nRefs",refs.length+" references in lessons");
+  set("nCalc",data.mathlib?own(calcs.map(c=>c.name)).length:"—");set("nExamples",data.mathlib?calcs.length+" fixture examples":"No record loaded");
+  menu(base);showFocus(rows,summary);set("rowsInfo",rows.length+" of "+data.benchmarks);
+  const host=$("rows");host.replaceChildren();
+  if(!rows.length)host.append(make("p","No benchmarks match. Try resetting the filters.","empty"));
+  let n=0;
+  function more(){
+    host.querySelector("button.more")?.remove();
+    for(const r of rows.slice(n,n+40))host.append(rowView(r));n+=40;
+    if(n<rows.length){const btn=button("Show more benchmarks",more);btn.className="more";btn.style.margin="15px";host.append(btn)}
+  }
+  more();
+}
+for(const k of ["query","grade","evidence"])$(k).oninput=()=>{selected="";draw()};
+$("capfind").oninput=()=>menu(pool());
+$("showAll").onclick=()=>pick("");
+$("reset").onclick=()=>reset();
+$("algebra").onclick=()=>reset("MA.7.AR.2, MA.8.AR.2");
+$("allAR").onclick=()=>reset("MA.6.AR.2, MA.7.AR.2, MA.8.AR.2, MA.912.AR.2");
+draw();
+</script>
+</html>

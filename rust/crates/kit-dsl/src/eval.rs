@@ -627,6 +627,7 @@ impl Evaluator {
             },
             "known" if vals.len()==2 && !matches!(&vals[1],Value::Text(s) if !s.trim().is_empty() && s.len()<=512)=>
                 return Err(DslError::Runtime("Use a short explanation for a known fact.".into())),
+            "power_roots" => kit_math::power::solve(crate::classroom::text(&vals[0])?)?.answer,
             "isolate" => kit_math::linear::derive(crate::classroom::text(&vals[0])?, None)?.answer,
             "known" => {
                 // Said beside the answer when the pack is checked: takes as known 60, or 180 (degrees in a triangle).

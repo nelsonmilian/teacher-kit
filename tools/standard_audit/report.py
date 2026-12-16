@@ -1,4 +1,5 @@
-"""Render a small offline summary. Refuse to combine incomplete runs and unrelated builds."""
+"""Render an offline summary. Refuse to combine incomplete runs and unrelated builds."""
+import argparse
 import json
 import re
 import shutil
@@ -8,8 +9,11 @@ import zipfile
 from collections import Counter
 
 from audit import HERE, OUT, ROOT, WASM, digest
+import grade_eight
 import prove
+from lean_checks import matches_inventory, matches_toolchain
 from replay import verify
+import standards
 
 
 def read(path):
@@ -20,14 +24,14 @@ def validate_proof(proof, lessons, edges):
     good, bad = prove.controls()
     if (any(proof[k] != lessons[k] for k in ("wasm", "traces", "grader"))
             or proof["constant_traces"] != edges["traces"]
+            or proof.get("runner") != prove.fingerprints()
             or proof["proof"] != digest(prove.PROOF) or proof["export"] != digest(HERE/"lessons.py")
+            or proof["replay"] != digest(HERE/"replay.py")
             or proof["accepted"] != sum(lessons["groups"].values())
             or proof["constants"] != edges["groups"]["all"] + edges["groups"]["empty"]
             or lessons["tests"] != lessons["passed_tests"]
             or proof["valid_controls"] != len(good) or proof["rejected"] != list(bad)
-            or set(proof["axioms"]) != prove.THEOREMS
-            or any(set(value.split(", ")) - {"propext", "Classical.choice", "Quot.sound"}
-                   for value in proof["axioms"].values())):
+            or not matches_toolchain(proof) or not matches_inventory(proof.get("axioms"), prove.THEOREMS)):
         raise ValueError("Missing or stale Lean evidence")
 
 
@@ -118,49 +122,84 @@ PACKAGE = (
     "matrix/index.html", "matrix/cases.csv", "matrix/controls.csv", "matrix/evidence.json",
     "matrix/forms.csv", "matrix/grades.csv", "matrix/matrix.csv", "matrix/methods.csv",
     "matrix/not_applicable.csv", "matrix/operations.csv", "matrix/standards.csv",
+    "standards.json", "grade-eight/lesson.toml", "grade-eight/practice.html",
+    "grade-eight/worksheet.html", "grade-eight/teacher.html", "grade-eight/proof.json",
+    "grade-eight/roots.json", "grade-eight/traces.txt", "grade-eight/lessons.jsonl",
+    "Powers.lean", "grade-eight/root-traces.txt", "capabilities.html", "benchmark-plan.csv", "capabilities.csv",
 )
 
 
-def package():
-    page = (OUT/"index.html").read_text(encoding="utf8")
-    for link in re.findall(r'href="([^"]+)"', page):
-        local = link.split("#", 1)[0]
-        if local and not local.startswith("https://") and local not in PACKAGE:
-            raise ValueError(f"Unpackaged link {local}")
-    for name in PACKAGE:
+def package(include_rust=False, include_mathlib=False):
+    files = PACKAGE + (("rust-proof.json",) if include_rust else ())
+    if include_mathlib:
+        files += ("mathlib.lean", "mathlib.json")
+    for name in files:
         path = OUT/name
         if not path.is_file() or path.is_symlink() or path.resolve() != OUT.resolve()/name:
             raise ValueError(f"Missing or unexpected artifact {name}")
-    manifest = "".join(f"{digest(OUT/name)}  {name}\n" for name in PACKAGE)
+    for name in ("index.html", "capabilities.html"):
+        page = (OUT/name).read_text(encoding="utf8")
+        for link in re.findall(r'href="([^"]+)"', page):
+            local = link.split("#", 1)[0]
+            if local and not local.startswith("https://") and local not in files:
+                raise ValueError(f"Unpackaged link {local}")
+    manifest = "".join(f"{digest(OUT/name)}  {name}\n" for name in files)
     archive = OUT/"teacher-kit-audit.zip"
     with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED, compresslevel=7) as bundle:
-        for name in PACKAGE:
+        for name in files:
             bundle.write(OUT/name, name)
         bundle.writestr("SHA256SUMS", manifest)
     with zipfile.ZipFile(archive) as bundle:
-        if bundle.testzip() or set(bundle.namelist()) != set(PACKAGE) | {"SHA256SUMS"}:
+        if bundle.testzip() or set(bundle.namelist()) != set(files) | {"SHA256SUMS"}:
             raise ValueError("Incomplete archive")
     return archive
 
 
-def build():
+def pages(folder, fixture):
+    shutil.copyfile(ROOT/"tests/fixtures"/fixture, folder/"lesson.toml")
+    for name, options in [("teacher", []), ("practice", ["--students","--on-screen"]), ("worksheet", ["--students"])]:
+        subprocess.run([sys.executable, str(ROOT/"src/build_page.py"), str(folder/"lesson.toml"),
+                        *options, "--out", str(folder/(name+".html"))], check=True, cwd=ROOT)
+
+
+def build(include_rust=False, include_mathlib=False):
     from playground import build as solver
-    content = json.dumps(collect(), ensure_ascii=False).replace("<", r"\u003c")
+    data = collect()
+    eight = grade_eight.validate(OUT/"grade-eight")
+    index = standards.export_map(OUT, OUT/"rust-proof.json" if include_rust else None,
+                                 OUT/"mathlib.json" if include_mathlib else None)
+    plan = standards.work_plan(index, [])
+    library = index.get("mathlib")
+    data.update(eight=eight["results"], powers=eight["powers"], implementation=index["implementation"],
+                reviewed=index["reviewed"], unreviewed=index["unreviewed"],
+                capabilities=len(index["capabilities"]), references=plan["references"],
+                distinct=len(plan["proofs"]), linked=sum(bool(r.get("links")) for r in index["rows"]),
+                library={k: library[k] for k in ("declarations","calculations","examples","benchmarks",
+                                                  "standards","fixtures","identities","omitted")}
+                if library else None)
+    content = json.dumps(data, ensure_ascii=False).replace("<", r"\u003c")
     template = (HERE/"report.html").read_text(encoding="utf8")
+    link = '<a href="rust-proof.json">Inspect the Rust proof record</a>' if include_rust else ""
+    math_links = ('<a href="mathlib.lean" download>Lean calculations</a> &nbsp; · &nbsp; '
+                  '<a href="mathlib.json">Mathlib record</a>') if include_mathlib else ""
     solver(OUT/"solve.html")
-    shutil.copyfile(ROOT/"tests/fixtures/ma7_linear.toml", OUT/"lesson.toml")
     shutil.copyfile(prove.PROOF, OUT/"Linear.lean")
+    shutil.copyfile(prove.powers.PROOF, OUT/"Powers.lean")
     shutil.copyfile(ROOT/"LICENSE", OUT/"LICENSE")
     shutil.copyfile(HERE/"bundle.md", OUT/"README.md")
-    for name, options in [("teacher", []), ("practice", ["--students","--on-screen"]), ("worksheet", ["--students"])]:
-        subprocess.run([sys.executable, str(ROOT/"src/build_page.py"), str(OUT/"lesson.toml"),
-                        *options, "--out", str(OUT/(name+".html"))], check=True, cwd=ROOT)
+    pages(OUT, standards.FIXTURES["MA.7.AR.2"])
+    pages(OUT/"grade-eight", standards.FIXTURES["MA.8.AR.2"])
     subprocess.run([sys.executable, str(ROOT/"src/build_map.py"), "--out", str(OUT/"standards-map.html")],
                    check=True, cwd=ROOT)
+    template = template.replace("<!--RUST-->", link).replace("<!--MATHLIB-->", math_links)
     (OUT/"index.html").write_text(template.replace("/*AUDIT*/", content), encoding="utf8")
     print(OUT/"index.html")
-    print(package())
+    print(package(include_rust, include_mathlib))
 
 
 if __name__ == "__main__":
-    build()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--rust-proof", action="store_true", help="require and package the Rust translation record")
+    parser.add_argument("--mathlib-proof", action="store_true", help="bind the Mathlib record to the current DSL results")
+    args = parser.parse_args()
+    build(args.rust_proof, args.mathlib_proof)

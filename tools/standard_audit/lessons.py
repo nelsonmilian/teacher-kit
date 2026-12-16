@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import argparse
-import ast
 import json
 import operator
 import re
@@ -11,8 +10,7 @@ from collections import Counter
 from fractions import Fraction as Q
 
 from audit import Case, HERE, OUT, ROOT, WASM, NUMBERS, REVERSE, cases, digest, write_json
-from replay import graph, verify
-from structure import classroom_source
+from replay import constant_answer, expression, graph, verify
 
 
 def request(c, prompt):
@@ -25,14 +23,20 @@ def request(c, prompt):
                 expected=c.checks()[0][1], shade=graph(s,n))
 
 
-def check_batch(rows, prompt="words"):
-    requests = [request(c, prompt) for c in rows]
+def run_requests(requests):
+    """Use the actual lesson generator, serialized result and student grader."""
     result = subprocess.run(["node", str(HERE / "lessons.mjs")], input=json.dumps(requests),
                             text=True, capture_output=True, check=True, timeout=120)
-    for req, res, case in zip(requests, json.loads(result.stdout), rows, strict=True):
+    for req, res in zip(requests, json.loads(result.stdout), strict=True):
         d = res.get("derivation")
         res["tests"]["independent"] = bool(d and d["variable"] == req["variable"] and
             verify(req["original"], d["steps"], d["answer"], d["shade"], req["variable"]))
+        yield res
+
+
+def check_batch(rows, prompt="words"):
+    requests = [request(c, prompt) for c in rows]
+    for req, res, case in zip(requests, run_requests(requests), rows, strict=True):
         record = dict(original=req["original"], family=case.family, kind=prompt, **res)
         if prompt == "symbols" and len(case.parameters) == 1:
             record["source_id"] = case.parameters[0]
@@ -71,13 +75,6 @@ def check_edges(cases):
         yield dict(**request, **res)
 
 
-def constant_answer(variable, outcome):
-    if outcome not in ("all", "empty"):
-        raise ValueError("Unknown constant comparison result")
-    pieces = [dict(low=None, high=None, low_in=False, high_in=False)] if outcome == "all" else []
-    return dict(kind="region", value=dict(letter=variable, pieces=pieces))
-
-
 def edges(out_dir):
     data = list(check_edges([*constants(), *undefined()]))
     groups, passed = Counter(), Counter()
@@ -94,33 +91,6 @@ def edges(out_dir):
                                          evidence=digest(out_dir/"edges.jsonl"), traces=digest(out_dir/"constant-traces.txt")))
     print("Degenerate and undefined inputs", dict(passed))
     return groups != passed
-
-
-def expression(text, variable):
-    """Read an independent syntax tree. Keep every arithmetic operation and explicit divisor."""
-    source = classroom_source(text)
-    if len(source) > 1024 or not re.fullmatch(r"[0-9a-zA-Z.()+*/ -]+", source):
-        raise ValueError("Unsupported syntax")
-
-    def visit(node):
-        if isinstance(node, ast.Name) and node.id == variable:
-            return "X"
-        if isinstance(node, ast.Constant):
-            literal = ast.get_source_segment(source, node)
-            if re.fullmatch(r"(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)",literal):
-                return str(Q(literal))
-        if isinstance(node, ast.UnaryOp):
-            if isinstance(node.op,ast.UAdd):
-                return visit(node.operand)
-            if isinstance(node.op,ast.USub):
-                return visit(node.operand) + " neg"
-        if isinstance(node,ast.BinOp):
-            op = {ast.Add:"+",ast.Sub:"-",ast.Mult:"*",ast.Div:"/"}.get(type(node.op))
-            if op:
-                return f"{visit(node.left)} {visit(node.right)} {op}"
-        raise ValueError("Unexpected operator or variable")
-
-    return visit(ast.parse(source,mode="eval").body)
 
 
 def encode(row):
@@ -141,14 +111,14 @@ def encode(row):
         return f"{op} {expression(left,var)} ; {expression(right,var)}"
 
     parts = [relation(row["original"])]
-    if d["outcome"] != "isolated":
-        if (d["outcome"] != row.get("expected") or d["shade"] is not None or d["steps"] or
-                d["answer"] != constant_answer(var, d["outcome"])):
-            raise ValueError("Unexpected constant solution")
-        return parts[0] + " | " + d["outcome"]
     for move in d["steps"]:
         operand = move["operand"]
         parts.append(f"{move['rule']} {Q(operand) if operand is not None else '_'} " + relation(move["after"]))
+    if d["outcome"] != "isolated":
+        if (d["outcome"] != row.get("expected") or d["shade"] is not None or
+                d["answer"] != constant_answer(var, d["outcome"])):
+            raise ValueError("Unexpected constant solution")
+        return " | ".join([*parts, d["outcome"]])
     last = d["steps"][-1]["after"] if d["steps"] else d["input"]
     value = d["answer"]["value"]
     if (d["answer"]["kind"] != "comparison" or value["left"] != {var: "1"}

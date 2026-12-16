@@ -2,7 +2,7 @@ import Elimination
 
 namespace TeacherKit.Elimination
 open Linear GradeSeven Size
-open order (Solution)
+open school (Solution)
 
 set_option exponentiation.threshold 512
 

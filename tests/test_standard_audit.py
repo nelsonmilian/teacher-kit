@@ -15,8 +15,11 @@ import order_components
 import evalset
 from families import evaluate, family
 import lessons
+import grade_eight
+import standards
 import pack
 import prove
+import proposals
 import replay
 import report as summary
 import stories
@@ -286,15 +289,27 @@ def test_proof_report_binds_the_actual_cases_and_lean_source():
              "wasm": "wasm", "grader": "grader", "passed_tests": {"copied": 3}, "tests": {"copied": 3}}
     edges = {"groups": {"empty": 1, "all": 1, "invalid": 1}, "traces": "constant"}
     info = {"accepted": 3, "constants": 2, "valid_controls": len(prove.controls()[0]),
+            "lean": "Lean (version 4.36.0, test)", "mathlib": "fc4f59e577feb1a4956671bc04ac18aaaf8cd842",
+            "runner": prove.fingerprints(),
             "rejected": list(prove.controls()[1]), "axioms": {k:"propext" for k in prove.THEOREMS},
             "proof": audit.digest(prove.PROOF), "export": audit.digest(HERE / "lessons.py"),
+            "replay": audit.digest(HERE / "replay.py"),
             "wasm": "wasm", "grader": "grader", "traces": "lesson", "constant_traces": "constant"}
     summary.validate_proof(info, cases, edges)
     for change in [{"traces":"different"}, {"constant_traces":"changed"}, {"accepted":1}, {"constants":3},
-                   {"proof":"stale"}, {"export":"stale"}, {"grader":"different"}, {"rejected":[]},
+                   {"lean":"Lean (version 4.26.0, test)"}, {"mathlib":"unknown"}, {"runner":{}},
+                   {"proof":"stale"}, {"export":"stale"}, {"replay":"stale"}, {"grader":"different"}, {"rejected":[]},
                    {"axioms":{**info["axioms"], "certificate_sound":"sorryAx"}}]:
         with pytest.raises(ValueError):
             summary.validate_proof({**info, **change}, cases, edges)
+
+
+def test_power_certificates_prove_every_term_has_a_unique_real_value_and_the_full_set():
+    names = prove.powers.THEOREMS
+    assert {"unique", "real_value", "real_exact_set", "exact_set", "distinct"} <= names
+    assert not {"square_eq", "cube_eq"} & names
+    assert names == {line.split()[-1] for line in prove.powers.PROOF.read_text().splitlines()
+                     if line.startswith("#print axioms ")}
 
 
 def test_repository_proof_check_is_explicit_and_propagates_failure(monkeypatch):
@@ -317,6 +332,9 @@ def test_repository_proof_check_is_explicit_and_propagates_failure(monkeypatch):
     assert checks.main(["--proof"]) == 7
     assert commands[-2:] == [[sys.executable, "tools/standard_audit/prove.py", "--fresh"],
                              [sys.executable, "tools/standard_audit/coverage/verify.py"]]
+    failures.clear()
+    assert checks.main(["--proof"]) == 0
+    assert commands[-1] == [sys.executable, "tools/standard_audit/grade_eight.py", "--fresh"]
     with pytest.raises(SystemExit):
         checks.main(["--prooof"])
 
@@ -396,12 +414,34 @@ def test_offline_solver_and_proposed_route_use_the_shipped_checker(tmp_path):
       $("prompt").value="tickets"; solve("24=3(t+2)");
       assert("story",$("answer").textContent==="t = 6" && $("problem").textContent.includes("each ticket"));
       $("prompt").value="symbols";
+      solve("3x+2=5x+6");
+      $("show-all").click();
+      assert("both",$("answer").textContent==="x = -2" && $("steps").textContent.includes("5x"));
+      solve("2(x+1)=2x+2");
+      $("show-all").click();
+      assert("identity",$("answer").textContent==="(-∞, ∞)" && $("steps").textContent.includes("2 = 2"));
+      solve("2(x+1)=2x+3");
+      $("show-all").click();
+      assert("empty",$("answer").textContent==="∅" && $("steps").textContent.includes("2 = 3"));
+      solve("1/2>=-2/3*(x-1)");
+      $("show-all").click();
+      assert("graph",$("code").textContent==="MA.8.AR.2.2" && !!$("ray").querySelector("svg"));
+      solve("x^2=225");
+      $("show-all").click();
+      const square = $("steps").textContent;
+      assert("square",$("edit").hidden && $("answer").textContent==="-15, 15"
+        && square.includes("distance from zero") && square.includes("(-15)^2 = 225") && square.includes("(15)^2 = 225"));
+      $("es").click();
+      solve("x^3=-16");
+      $("show-all").click();
+      assert("cube",$("edit").hidden && $("answer").textContent==="-2∛2" && $("steps").textContent.includes("raíz cúbica"));
+      $("en").click();
       solve("x/0<1");
       assert("invalid", !$("error").hidden && $("result").hidden);
       solve("0x<1");
       assert("constant", !$("error").hidden && $("error").textContent.includes("real") && $("result").hidden);
       solve("3x+2=5");
-      assert("recover", $("error").hidden && !$("result").hidden && $("dsl").textContent==='isolate("3x+2=5")');
+      assert("recover", !$("edit").hidden && $("error").hidden && !$("result").hidden && $("dsl").textContent==='isolate("3x+2=5")');
       assert("width", document.documentElement.scrollWidth <= innerWidth);
     });
     </script>"""
@@ -409,7 +449,7 @@ def test_offline_solver_and_proposed_route_use_the_shipped_checker(tmp_path):
     file.write_text(page.replace("</body>",test + "</body>"),encoding="utf8")
     results, errors, _ = open_page(file.as_uri())
     assert not errors, errors
-    assert results == dict.fromkeys("loaded method reject accept order language story invalid constant recover width".split(), "yes")
+    assert results == dict.fromkeys("loaded method reject accept order language story both identity empty graph square cube invalid constant recover width".split(), "yes")
 
 
 def test_offline_bundle_excludes_raw_sources_and_checks_all_links(tmp_path, monkeypatch):
@@ -427,6 +467,192 @@ def test_offline_bundle_excludes_raw_sources_and_checks_all_links(tmp_path, monk
     with zipfile.ZipFile(archive) as z:
         assert set(z.namelist()) == set(summary.PACKAGE) | {"SHA256SUMS"}
         assert "solve.html" in z.read("SHA256SUMS").decode()
+    assert {"capabilities.html","benchmark-plan.csv","capabilities.csv"} <= set(summary.PACKAGE)
+    (tmp_path/"capabilities.html").write_text('<a href="mathlib.lean">Mathlib</a>')
+    with pytest.raises(ValueError, match="Unpackaged"):
+        summary.package()
+    for name in ["mathlib.lean", "mathlib.json", "rust-proof.json"]:
+        (tmp_path/name).write_text(name)
+    with zipfile.ZipFile(summary.package(include_mathlib=True)) as z:
+        assert set(z.namelist()) == set(summary.PACKAGE) | {"SHA256SUMS","mathlib.lean","mathlib.json"}
+    with zipfile.ZipFile(summary.package(include_mathlib=True, include_rust=True)) as z:
+        assert "rust-proof.json" in z.namelist()
+    (tmp_path/"capabilities.html").write_text('<a href="benchmark-plan.csv">Map</a>')
     (tmp_path/"index.html").write_text('<a href="other-notes.html">unlisted</a>')
     with pytest.raises(ValueError):
         summary.package()
+
+
+def test_grade_eight_grid_covers_signs_placements_and_all_solution_counts():
+    from collections import Counter
+    from itertools import product
+
+    rows = grade_eight.cases()
+    assert len(rows) == len({tuple(row["original"]) for row in rows}) == 2414
+    assert Counter(r["spelling"] for r in rows) == {"spaced": 810, "grouped": 802, "compact": 802}
+    assert Counter(r["group"] for r in rows) == grade_eight.GROUPS
+    assert Counter(r["outcome"] for r in rows if r["code"] == grade_eight.EQUATIONS) == {
+        "isolated": 547, "all": 47, "empty": 92}
+    assert {(r["group"], r["original"][1], "x" in r["original"][2], r["spelling"],
+             r["shade"][1]) for r in rows if r["code"] == grade_eight.INEQUALITIES} == set(
+        product(("px+q", "px-q", "p(x+q)", "p(x-q)"), ("<", "<=", ">", ">="),
+                (True, False), ("compact", "spaced", "grouped"), ("left", "right")))
+
+
+def test_grade_eight_requires_exact_results_and_each_applicable_control():
+    import copy
+    rows = grade_eight.cases()
+    sample = [next(r for r in rows if r["group"] == family and r["outcome"] == outcome)
+              for family, outcome in (("both", "all"), ("both", "empty"), ("boundary", "isolated"),
+                                      ("classroom", "isolated"), ("px-q", "isolated"), ("p(x+q)", "isolated"))]
+    for req, result in zip(sample, lessons.run_requests(sample), strict=True):
+        assert grade_eight.review(req, result)
+        bad = copy.deepcopy(result)
+        bad["derivation"]["answer"] = {}
+        with pytest.raises(ValueError, match="Incorrect result"):
+            grade_eight.review(req, bad)
+        del result["tests"]["dotKey" if req["shade"] else "copied"]
+        with pytest.raises(ValueError, match="failed"):
+            grade_eight.review(req, result)
+
+
+def test_replay_checks_each_operation_and_the_true_or_false_final_line():
+    d = replay.demonstrate("2(x+1)=2x+2")
+    assert d["outcome"] == "all"
+    assert [s["rule"] for s in d["steps"]] == ["simplify", "subtract_term"]
+    assert not replay.verify(d["input"], d["steps"][:-1], d["answer"], None)
+    assert not replay.verify(d["input"], d["steps"], lessons.constant_answer("x", "empty"), None)
+    assert not replay.verify(d["input"], d["steps"], d["answer"], ["1", "left", "open"])
+    for edit in ({"rule": "divide"}, {"operand": "3"}, {"operand": "0"}, {"after": ["2", "=", "1"]}):
+        assert not replay.verify(d["input"], [d["steps"][0], {**d["steps"][1], **edit}], d["answer"], None)
+    assert replay.demonstrate("x=(1/3)")["steps"] == []
+    for expression in ("(x-x)*x", "x/(x-x+1)", "x/0", "x**2", "x+y", "3x+2e4"):
+        assert not replay.verify([expression, "=", "0"], [], lessons.constant_answer("x", "all"), None)
+
+
+def test_standards_keep_action_requirements_and_untested_work_separate(monkeypatch):
+    index = standards.build()
+    assert (index["parents"], index["benchmarks"], index["reviewed"], index["unreviewed"]) == (144,635,17,618)
+    rows = {r["code"]:r for r in index["rows"]}
+    assert ["symbols","graph"] in rows["MA.7.AR.2.1"]["requires"]
+    assert ["symbols","graph"] in rows["MA.912.AR.2.6"]["requires"]
+    eight = rows["MA.8.AR.2.2"]["requires"]
+    assert ["symbols"] in eight and ["graph"] in eight
+    assert rows["MA.6.AR.2.4"]["candidate"] and not rows["MA.6.AR.2.4"]["links"]
+    assert len([r for r in rows.values() if r.get("links")]) == 5
+    assert all("links" not in r and "requires" not in r for r in rows.values() if not r["reviewed"])
+    standards.check_examples(index)
+    rows["MA.8.AR.2.2"]["examples"] = ["square"]
+    with pytest.raises(ValueError, match="misclassified"):
+        standards.check_examples(index)
+    monkeypatch.setitem(standards.PROOFS, "one unknown", ("VerifiedInput", "not_a_theorem"))
+    with pytest.raises(ValueError, match="Missing audited theorem"):
+        standards.build()
+
+
+def test_blind_proposals_bind_steps_to_an_external_statement_and_required_method():
+    assignment = proposals.assignments()[0]
+    row = {"id":"H01", "steps":[
+        {"rule":"divide", "operand":"3", "after":["x+2/3","=","5/3"]},
+        {"rule":"subtract", "operand":"2/3", "after":["x","=","1"]},
+    ]}
+    status, trace = proposals.trial(assignment, row)
+    assert status == "accepted" and "divide 3" in trace and trace.endswith("= 1 none")
+    assert proposals.trial(assignment, {**row, "statement":"x=1"})[0] == "record"
+    assert proposals.trial(assignment, {**row, "steps":row["steps"][1:]})[0] == "method"
+    row["steps"][0]["after"][0] = "x+2"
+    assert proposals.trial(assignment, row)[0] == "rejected"
+    row["steps"][0]["after"] = ["x+2/3=5/3"]
+    assert proposals.trial(assignment, row)[0] == "format"
+
+
+def test_power_grid_requires_both_orders_and_all_exact_roots():
+    import copy
+    rows = json.loads(subprocess.check_output(["node", HERE/"roots.mjs"]))
+    assert grade_eight.validate_roots(rows) == dict(squares=452, cubes=502, integer=54, radical=900)
+    with pytest.raises(ValueError):
+        grade_eight.validate_roots(rows[:-1])
+    for statement, edited in [
+        ("x^2=12", lambda r: r["roots"].pop(0)),
+        ("x^2=0", lambda r: r["roots"].append(r["roots"][0])),
+        ("x^3=-16", lambda r: r["roots"][0]["value"]["num"][0].__setitem__(1,"2")),
+        ("225 = t^2", lambda r: r.update(statement="225 = x^2")),
+        ("-125 = t^3", lambda r: r.update(integer=False)),
+    ]:
+        changed = copy.deepcopy(rows)
+        edited(next(r for r in changed if r["statement"] == statement))
+        with pytest.raises(ValueError, match="Incorrect root set"):
+            grade_eight.validate_roots(changed)
+
+
+def test_action_index_separates_checked_assignments_from_proof_records(tmp_path):
+    index = standards.checked_index()
+    assert index["implementation"] is None
+    assert index["runtime"]["wasm"] == audit.digest(audit.WASM)
+    rows = {r["code"]: r for r in index["rows"]}
+    assert rows["MA.8.AR.2.3"]["assignments"]["square"] == "x^2=225"
+    assert "assignments" not in rows["MA.6.AR.2.4"]
+    report = tmp_path/"partial.json"
+    report.write_text('{"inputs":{}}')
+    with pytest.raises(RuntimeError, match="Stale sources"):
+        standards.checked_index(report)
+
+
+@pytest.mark.parametrize("statement,expected", [
+    ("x^2=12", "x ^ 2 = 12 | -2 3 | 2 3"),
+    ("Z² = 0", "Z ^ 2 = 0 | 0 1"),
+    ("-16 = t³", "-16 = t ^ 3 | -2 2"),
+    ("a^3=36", "a ^ 3 = 36 | 1 36"),
+    ("X ^ 2 = + 000225", "X ^ 2 = 225 | -15 1 | 15 1"),
+    ("-4294967295 = Y^3", "-4294967295 = Y ^ 3 | -1 4294967295"),
+])
+def test_power_certificate_round_trip_and_replay_from_an_independent_statement(statement, expected):
+    record, trace = prove.single(statement)
+    assert trace == expected
+    for submitted in (record, record["derivation"]):
+        assert prove.single(statement, json.dumps(submitted)) == (record, expected)
+
+
+def test_saved_power_answer_cannot_change_its_assignment_or_omit_roots():
+    record, _ = prove.single("x^2=12")
+    for other in ("t^2=12", "12=x^2", "x^3=12", "x^2=16"):
+        with pytest.raises(ValueError):
+            prove.single(other, json.dumps(record))
+    with pytest.raises(ValueError):
+        prove.single("x^2=12", json.dumps({**record, "formatted": "2√3"}))
+    record["derivation"]["answer"]["value"].pop()
+    with pytest.raises(ValueError):
+        prove.single("x^2=12", json.dumps(record["derivation"]))
+    for invalid in ("x^2=-4", "x^3=4294967296", "x^2=1.0", "xy^3=8"):
+        with pytest.raises(ValueError):
+            prove.single(invalid)
+
+
+def test_power_export_preserves_edits_for_lean_and_refuses_unsupported_terms():
+    import copy
+    from prove import powers
+    square = grade_eight.root_set(2, 12)
+    square[0]["value"]["terms"]["3"] = "-3"
+    assert powers.encode("x^2=12", "x", 2, 12, square) == "x ^ 2 = 12 | -3 3 | 2 3"
+    assert powers.encode("x^2=12", "x", 2, 12, square[1:]) == "x ^ 2 = 12 | 2 3"
+    cube = grade_eight.root_set(3, -16)[0]
+    for key, value in (("den", []), ("num", []), ("extra", "x")):
+        changed = copy.deepcopy(cube)
+        changed["value"][key] = value
+        with pytest.raises(ValueError):
+            powers.term(changed, 3)
+    for factors in ([], [[{"prime":"2"}, "1/2"]], [[{"prime":"-2"}, "1/3"]],
+                    [[{"prime":"2", "imag":True}, "1/3"]], [[{"prime":"4294967295"}, "2/3"]]):
+        changed = copy.deepcopy(cube)
+        changed["value"]["num"][0][0]["powers"] = factors
+        with pytest.raises(ValueError):
+            powers.term(changed, 3)
+    for key, value in (("imag", True), ("imag", 0), ("extra", "x")):
+        changed = copy.deepcopy(cube)
+        changed["value"]["num"][0][0][key] = value
+        with pytest.raises(ValueError):
+            powers.term(changed, 3)
+    for args in [("x^2=12", "t", 2, 12), ("x^2=9", "x", 2, 12), ("x^2=12", "x", 3, 12),
+                 ("x^2=12=12", "x", 2, 12), ("x^2=-12", "x", 2, -12), ("x^2=1", "x", 2, True)]:
+        with pytest.raises(ValueError):
+            powers.encode(*args, square)
