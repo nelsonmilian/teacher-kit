@@ -421,3 +421,27 @@ test("letter choice and classroom notation survive the complete student grading 
     }
   }
 });
+
+test("the pack report identifies the reader that produced each exact linear lesson", () => {
+  for (const [canonical, general, letter, op, rhs, benchmark, shade] of [
+    ["5/6<=-2/3x", "5/6<=-2/3*x", "x", "≤", "-5/4", "MA.7.AR.2.1", ["-5/4","left","closed"]],
+    ["14>15-x", "14>15-y", "y", ">", "1", "MA.7.AR.2.1", ["1","right","open"]],
+    ["3=-3/2x+6", "3=(-3/2)*t+6", "t", "=", "2", "MA.7.AR.2.2", null],
+    ["1/2>=-2/3(x-1)", "1/2>=-2/3*(x-1)", "x", "≥", "1/4", "MA.8.AR.2.2", ["1/4","right","closed"]],
+  ]) {
+    for (const [statement, reader, variable] of [[canonical, "canonical", "x"], [general, "general", letter]]) {
+      const {report, result} = packResults({
+        level: "practice", math: {operation: "isolate", statement, graph: op !== "="},
+      });
+      assert.equal(report.ok, true, JSON.stringify(report.errors));
+      assert.equal(report.results[0].linear_reader, reader, statement);
+      assert.equal(result.linear_reader, reader, statement);
+      const d = result.derivation;
+      assert.deepEqual(d.answer.value, {left: {[variable]: "1"}, op, right: {"": rhs}});
+      assert.deepEqual(d.shade, shade);
+      assert.equal(d.variable, variable);
+      assert.equal(d.benchmark, benchmark);
+      assert.equal(kit.verifyLinear(statement, d).ok, true, statement);
+    }
+  }
+});

@@ -27,7 +27,7 @@ id = "order"
 math = { operation = "isolate", statement = "5/6<=-2/3*x", prompt = "words", graph = true, benchmark = "MA.7.AR.2.1" }
 ```
 
-Run `node src/check_answers.mjs --items items.toml`. The [eight-problem pack](../tests/fixtures/ma7_linear.toml) uses the same shorthand under `[[problem]]` with an ID, level and form. The [pack format](../reference/pack-format.md#generate-a-checked-equation-or-inequality-lesson) includes a proposed route.
+Run `node src/check_answers.mjs --items items.toml`. The [eleven-problem pack](../tests/fixtures/ma7_linear.toml) uses the same shorthand under `[[problem]]` with an ID, level and form. The [pack format](../reference/pack-format.md#generate-a-checked-equation-or-inequality-lesson) includes a proposed route.
 
 ## What belongs to the model and the engine
 
@@ -91,8 +91,8 @@ With reduced input numerators in magnitude and denominators at most 2^127−1, e
 
 The compact linear reader uses `x` and no spaces. The [grammar proof](../tools/standard_audit/rust_proof/SpellAssignment.lean) also covers unreduced fractions and signed zero. For any byte slice the [dispatch proof](../tools/standard_audit/rust_proof/AllAssigned.lean) distinguishes a grammar miss, undefined arithmetic and a checked solution. The [capability map](math-capabilities.md) shows which other benchmarks share these results.
 
-The general reader, including decimal notation and alternate letters, relies on tests. The proof assumes exact arithmetic. The external caller and general fallback, string formatting, re-reading a printed step, serialization, display and classroom language remain outside the formal result. [Grade 8](ma8-ar2.md) reuses the checked operations with a different assignment and output contract.
+The general reader, including decimal notation and alternate letters, relies on tests. The linear core now computes with [the kit’s own fractions](../rust/crates/kit-math/src/school/fraction.rs), proved exact in [Fractions.lean](../tools/standard_audit/rust_proof/Fractions.lean) and wired from raw input bytes through solving, teaching and step checking in [FractionLesson.lean](../tools/standard_audit/rust_proof/FractionLesson.lean), conditional on the Rust calls returning. The external caller and general fallback, display reduction and size capping, string formatting, re-reading a printed step, serialization, display and classroom language remain outside the formal result. [Grade 8](ma8-ar2.md) reuses the checked operations with a different assignment and output contract.
 
 ## What is tested and not proved
 
-The general reader, the lesson text, the grader and the pages rest on ordinary tests: [lessons](../web/test/linear_lesson.test.mjs), [what a student may rewrite](../web/test/linear_assignment.test.mjs), [the size limits](../web/test/linear_limits.test.mjs), [large exact fractions](../tests/test_linear_large_fractions.py) and [the eight-problem pack](../tests/fixtures/ma7_linear.toml). A passing test says the engine was right on that input. It guarantees nothing about the next one.
+The general reader, the lesson text, the grader and the pages rest on ordinary tests: [lessons](../web/test/linear_lesson.test.mjs), [what a student may rewrite](../web/test/linear_assignment.test.mjs), [the size limits](../web/test/linear_limits.test.mjs), [large exact fractions](../tests/test_linear_large_fractions.py) and [the eleven-problem pack](../tests/fixtures/ma7_linear.toml). A passing test says the engine was right on that input. It guarantees nothing about the next one.

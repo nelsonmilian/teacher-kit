@@ -2,6 +2,7 @@
 //! A grammar miss lets the caller try another reader. Once a problem was
 //! recognized, an arithmetic error must never be reinterpreted as a miss.
 use super::canonical::{self, Parsed};
+use super::fraction::{Ratio, ZeroDivisor};
 use super::lesson::{Balance, History, Number, Tutorial};
 use super::{Affine, Sign, Solution};
 
@@ -75,7 +76,12 @@ fn multistep<N>(l: History<N>, r: History<N>) -> bool {
     )
 }
 
-pub fn solve<N: Number>(input: &[u8]) -> Result<Option<Work<N>>, N::Error> {
+/// The lesson adapter always enters through this concrete choice of arithmetic.
+pub fn solve_fractions(input: &[u8]) -> Result<Option<Work<Ratio>>, ZeroDivisor> {
+    solve::<Ratio>(input)
+}
+
+fn solve<N: Number>(input: &[u8]) -> Result<Option<Work<N>>, N::Error> {
     let Ok(parsed) = canonical::parse(input) else {
         return Ok(None);
     };

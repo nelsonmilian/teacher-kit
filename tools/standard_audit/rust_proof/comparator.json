@@ -1,0 +1,43 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Proved",
+  "theorem_names": [
+    "Kit.linear_grammar",
+    "Kit.linear_rejection",
+    "Kit.unique_interpretation",
+    "Kit.linear_dispatch",
+    "Kit.grammar_miss",
+    "Kit.arithmetic_refusal",
+    "Kit.exact_lesson",
+    "Kit.exact_ray",
+    "Kit.power_grammar",
+    "Kit.power_rejection",
+    "Kit.power_dispatch",
+    "Kit.one_unknown",
+    "Kit.both_sides",
+    "Kit.each_step",
+    "Kit.affine_row",
+    "Kit.grade_seven",
+    "Kit.compact_grade_seven",
+    "Kit.undefined",
+    "Kit.two_slopes",
+    "Kit.compact_two_slopes",
+    "Kit.inequality_and_ray",
+    "Kit.compact_inequality_and_ray",
+    "Kit.integer_extraction",
+    "Kit.power_solutions",
+    "Kit.compact_powers",
+    "Kit.each_step_any_number",
+    "Kit.answer_any_number",
+    "Kit.own_fractions_exact",
+    "Kit.answer_own_fractions",
+    "Kit.each_step_own_fractions",
+    "Kit.lesson_own_fractions"
+  ],
+  "definition_names": [],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ]
+}

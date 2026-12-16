@@ -18202,7 +18202,7 @@
       }
       if (Array.isArray(r.known) && r.known.length) { out.known = r.known; }
       // What the drawing engine needs to set the key's picture beside, and what the page groups and counts by.
-      ["worked", "of", "open", "proof", "words", "derivation"].forEach(function (field) { if (r[field] !== undefined) { out[field] = r[field]; } });
+      ["worked", "of", "open", "proof", "words", "derivation", "linear_reader"].forEach(function (field) { if (r[field] !== undefined) { out[field] = r[field]; } });
       var worked = r.worked || {}, value = worked.value;
       switch (worked.kind) {
         case "structured":

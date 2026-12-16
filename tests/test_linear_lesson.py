@@ -12,7 +12,10 @@ ROOT = SAMPLE.parents[2]
 
 def test_linear_pack_builds_from_a_statement():
     pack = pack_file.load(SAMPLE)
-    assert [p["answer"] for p in pack["problem"]] == ["x = 1", "x ≤ -5/4", "y > 1", "x = 6", "t = 6", "z = -4", "t = 2", "u = -3/2"]
+    assert [p["answer"] for p in pack["problem"]] == [
+        "x = 1", "x ≤ -5/4", "y > 1", "x = 6", "t = 6", "z = -4", "t = 2", "u = -3/2",
+        "x ≤ -5/4", "x > 1", "x = 2",
+    ]
     assert pack["problem"][1]["key_figure"]["shade"] == [["-5/4", "left", "closed"]]
     for p in pack["problem"]:
         assert all("{}" in p["solution"][lang][-1] for lang in pack["langs"])
@@ -20,7 +23,11 @@ def test_linear_pack_builds_from_a_statement():
     result = subprocess.run(["node", "src/check_answers.mjs", str(SAMPLE)], cwd=ROOT, text=True, capture_output=True)
     assert result.returncode == 0, result.stdout + result.stderr
     checked = json.loads(subprocess.check_output(["node", "src/kit_check.mjs", "pack-json"], input=json.dumps(pack), cwd=ROOT, text=True))
-    assert len([r for r in checked if r.get("derivation")]) == 8
+    assert len([r for r in checked if r.get("derivation")]) == 11
+    assert [r["linear_reader"] for r in checked] == [
+        "canonical", "general", "general", "canonical", "general", "general", "general", "general",
+        "canonical", "canonical", "canonical",
+    ]
 
 
 def test_short_item_and_typed_moves():

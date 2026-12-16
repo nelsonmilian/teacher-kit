@@ -97,7 +97,10 @@ def test_offline_planner_expands_coverage_without_conferring_credit(tmp_path):
     assert int(caps["linear.solve"]["lesson_links"]) == 4
     assert int(caps["linear.solve"]["direct"]) > 4
     assert not caps["add"]["rust_proofs"] and "library" not in caps["add"]
-    assert "CheckedSteps" not in caps["add"]["rust_proofs"] and "checks" in caps["linear.step"]["rust_proofs"]
+    assert caps["linear.solve"]["rust_proofs"].split()[-4:] == [
+        "Kit.answer_any_number", "Kit.answer_own_fractions", "Kit.own_fractions_exact", "Kit.lesson_own_fractions"]
+    assert caps["linear.step"]["rust_proofs"].split() == [
+        "Kit.each_step", "Kit.each_step_any_number", "Kit.each_step_own_fractions", "Kit.own_fractions_exact"]
 
 
 @pytest.mark.browser
@@ -121,7 +124,7 @@ def test_offline_proof_map_collapses_duplicates_and_separates_unreviewed_work(tm
       click("allAR");
       check("all",text("nBench")==="17");
       click("algebra");
-      check("shared",text("nBench")==="5" && text("nProof")==="25" && text("nRefs").startsWith("58 "));
+      check("shared",text("nBench")==="5" && text("nProof")==="31" && text("nRefs").startsWith("82 "));
       get("caps").querySelector("[data-cap='linear.solve']").click();
       check("uses",text("nBench")==="4" && text("focus").includes("4 lesson links"));
       click("showAll");
@@ -136,14 +139,21 @@ def test_offline_proof_map_collapses_duplicates_and_separates_unreviewed_work(tm
       setTimeout(()=>{
         check("details",text("rows").includes("Still to check") && text("rows").includes("x^2=") &&
           get("rows").querySelector("a").href.endsWith("#page=95"));
-        check("width",document.documentElement.scrollWidth<=innerWidth);
+        set("query","MA.7.AR.2.1");
+        get("rows").querySelector("summary").click();
+        setTimeout(()=>{
+          const labels=[...get("rows").querySelectorAll(".inner")].map(e=>e.textContent).join(" ");
+          check("readers",labels.includes("Canonical reader") && labels.includes("5/6<=-2/3x") &&
+            labels.includes("General reader") && labels.includes("5/6<=-2/3*x"));
+          check("width",document.documentElement.scrollWidth<=innerWidth);
+        },50);
       },50);
     })();
     </script>"""
     file.write_text(file.read_text()+test)
     results, errors, _ = open_page(file.as_uri())
     assert not errors, errors
-    assert results == dict.fromkeys("initial more all shared uses grade review empty details width".split(), "yes")
+    assert results == dict.fromkeys("initial more all shared uses grade review empty details readers width".split(), "yes")
 
 
 def test_plan_shows_outstanding_obligations_without_duplicating_implementation_work():

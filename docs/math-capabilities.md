@@ -21,10 +21,10 @@ python3 tools/standard_audit/standards.py --export dist/proof-map
 | What the map records | What it establishes |
 |---|---|
 | Proposed targets | Pi suggested matches from curriculum summaries. The edited [routes](../tools/standard_audit/capability_routes.tsv) cover all 635 benchmarks in 144 parent standards using [84 capabilities](../tools/standard_audit/capabilities.tsv). They prioritize review. |
-| Rust implementation | [Aeneas](https://github.com/AeneasVerif/aeneas) translates the production Rust core. Lean checks the code under stated assumptions. Eight capabilities have links to these results. The linear solver assumes exact rational operations. |
+| Rust implementation | [Aeneas](https://github.com/AeneasVerif/aeneas) translates the production Rust core. Lean checks the code under stated assumptions. Eight capabilities have links to these results. The linear solver computes with the kit’s own proved fractions; display reduction, size capping and the general reader remain outside the proof. |
 | Student actions | [All 635 benchmarks](../tools/standard_audit/reviewed.py) have a review of their requirements: what the student hands in, within what limits, and what a check must still establish. Pi drafted 618 of them and the strongest model approved each against Florida’s text. Five have checked lesson examples and named Rust proof links. A review says what a benchmark asks. It does not say the kit covers it. |
 
-Never add these counts together. Across the five linked grade 7 and 8 benchmarks, 58 references reduce to **25 distinct Rust theorems**. Four use `linear.solve`. Two also use `linear.ray`. The fifth uses the power solver. Grade 7 allows symbols **or** a graph for its one-step inequalities. Grade 8 requires symbols **and** a graph for its two-step inequalities.
+Never add these counts together. Across the five linked grade 7 and 8 benchmarks, 82 references reduce to **31 distinct claims**. Four use `linear.solve`. Two also use `linear.ray`. The fifth uses the power solver. Grade 7 allows symbols **or** a graph for its one-step inequalities. Grade 8 requires symbols **and** a graph for its two-step inequalities.
 
 ## Reproduce and extend the map
 
@@ -61,4 +61,4 @@ The learner’s device runs the shipped checker. The following work happens duri
 2. Check `--plan` and `--impact`. [Search Mathlib](#find-a-theorem-before-writing-one) for a fact before writing a lemma. Add only the binding from the engine’s representation, domains and checked output to that mathematics.
 3. Put provisional matches in `capability_routes.tsv`. Keep the shared dependencies in `capabilities.tsv` and the theorem bindings in [capabilities.py](../tools/standard_audit/capabilities.py). The validator rejects unknown names, duplicate or missing benchmarks and dependency cycles.
 4. Add examples and proof links to the benchmark’s entry in [reviewed.py](../tools/standard_audit/reviewed.py) only after checking the intended benchmark, its boundaries and the actual lesson result. Keep requirements that remain open explicit. Each group in `requires` offers one or more alternatives. Every group must be satisfied.
-5. Add a change to the Rust that the new proof must reject. Twenty such mutations exercise the proofs today. A match proposed by a model can never promote a benchmark.
+5. Add a change to the Rust that the new proof must reject. Twenty-three such mutations exercise the proofs today. A match proposed by a model can never promote a benchmark.

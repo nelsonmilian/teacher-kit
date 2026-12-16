@@ -55,3 +55,22 @@ id = "forecast"
 level = "stretch"
 form = "missing"
 math = { operation = "isolate", statement = "3/2*(u-1/2)=-3", prompt = "temperature" }
+
+# The same arithmetic in the canonical reader's notation.
+[[problem]]
+id = "reverse-compact"
+level = "practice"
+form = "direct"
+math = { operation = "isolate", statement = "5/6<=-2/3x", graph = true }
+
+[[problem]]
+id = "difference-compact"
+level = "stretch"
+form = "missing"
+math = { operation = "isolate", statement = "14>15-x", prompt = "words", graph = true }
+
+[[problem]]
+id = "noon-compact"
+level = "stretch"
+form = "backwards"
+math = { operation = "isolate", statement = "3=-3/2x+6", prompt = "temperature" }

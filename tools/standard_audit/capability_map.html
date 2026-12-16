@@ -41,7 +41,7 @@ footer{margin-top:24px;border-top:1px solid #c0d1c8;padding:15px 0}.empty{paddin
 <main>
 <header><b>Teacher Kit &nbsp; / &nbsp; Math engine</b><nav><a href="standards.json">Evidence index</a><a href="benchmark-plan.csv">Benchmark CSV</a><a href="capabilities.csv">Capability CSV</a></nav></header>
 <h1>Which proofs can we reuse?</h1>
-<p>Find the math behind a group of benchmarks. A proposed match identifies work to review. A lesson link names a theorem that Lean proved about the Rust code, with a stated scope.</p>
+<p>Find the math behind a group of benchmarks. A proposed match identifies work to review. A lesson link names a claim that Lean proved about the Rust code, with a stated scope.</p>
 <div class="tools">
 <label>Benchmark, standard or words<input type="search" id="query" placeholder="Try MA.7.AR.2, MA.8.AR.2 or fractions"></label>
 <label>Grade<select id="grade"><option value="">All grades</option></select></label>
@@ -52,7 +52,7 @@ footer{margin-top:24px;border-top:1px solid #c0d1c8;padding:15px 0}.empty{paddin
 <div class="stats" role="status" aria-live="polite">
 <div class="stat"><b id="nBench"></b>Benchmarks<small id="nParents"></small></div>
 <div class="stat"><b id="nCaps"></b>Capabilities<small>Including dependencies</small></div>
-<div class="stat"><b id="nProof"></b>Rust theorem links<small id="nRefs"></small></div>
+<div class="stat"><b id="nProof"></b>Links to proved claims<small id="nRefs"></small></div>
 </div>
 <div class="grid">
 <aside>
@@ -83,7 +83,7 @@ const codes=items=>{const block=make("div",undefined,"chips");for(const value of
 const links=(keys)=>{const list=make("div",undefined,"chips");for(const k of keys)list.append(button(caps[k].name,()=>pick(k,true)));return list};
 let selected="";
 for(const g of own(data.rows.map(r=>r.grade)))$("grade").append(new Option(g===0?"K":g===912?"9–12":g,String(g)));
-set("boundary",data.implementation?"The Rust record matches this checkout and its "+data.implementation.mutations+" mutation checks.":"Rust theorem names are listed without a verification record.");
+set("boundary",data.implementation?"The Rust record matches this checkout and its "+data.implementation.mutations+" mutation checks.":"Claims are listed without a verification record.");
 function match(r,filters){
   const e=$("evidence").value, g=$("grade").value;
   if(g!==""&&String(r.grade)!==g)return false;
@@ -122,14 +122,14 @@ function showFocus(rows,summary){
     tags.append(chip(direct+" direct targets"),chip((rows.length-direct)+" through dependencies"),chip(bound+" lesson links",bound?"live":"review"));
     host.append(tags);
     if(c.dependencies.length)host.append(make("small","Uses these capabilities"),links(c.dependencies));
-    if(c.proofs.length)host.append(detail("Rust implementation theorems",codes(c.proofs.map(k=>data.proofs[k].theorem))));
+    if(c.proofs.length)host.append(detail("Claims proved about the Rust code",codes(c.proofs.map(k=>data.proofs[k].claim))));
     else host.append(make("p","This capability still needs an implementation proof for its stated scope.","note"));
   }else{
-    host.append(make("b","Reuse across this selection","eyebrow"),make("h2",summary.references.length+" references to "+summary.proofs.length+" Rust theorems"));
-    host.append(make("p","The reviewed lessons share "+(summary.references.length-summary.proofs.length)+" repeated theorem references. "+rows.filter(r=>!r.reviewed).length+" benchmarks still need an action review."));
+    host.append(make("b","Reuse across this selection","eyebrow"),make("h2",summary.references.length+" references to "+summary.proofs.length+" proved claims"));
+    host.append(make("p","The reviewed lessons share "+(summary.references.length-summary.proofs.length)+" repeated references. "+rows.filter(r=>!r.reviewed).length+" benchmarks still need an action review."));
     host.append(make("p","For a new assignment, first check the mathematical inputs and domain. Then check the requested representation, method and interpretation.","note"));
   }
-  if(summary.proofs.length)host.append(detail("All theorem links for these benchmarks",codes(summary.proofs.map(n=>data.proofs[n].theorem))));
+  if(summary.proofs.length)host.append(detail("All claims linked to these benchmarks",codes(summary.proofs.map(n=>data.proofs[n].claim))));
 }
 function rowView(r){
   const d=make("details"), head=make("summary");
@@ -145,8 +145,14 @@ function rowView(r){
       body.append(make("h3","Required work"),make("p",r.requires.map(g=>g.join(" or ")).join(" · ")),make("p",r.scope));
       body.append(make("h3","Still to check"),make("p",r.remaining));
     }else if(r.plan.review.length)body.append(make("p","Check these possible requirements in the official text."),make("p",r.plan.review.map(k=>data.tags[k]).join(" · "),"note"));
-    if(r.assignments)body.append(detail("Checked lesson inputs",codes(Object.values(r.assignments))));
-    if(r.links?.length)body.append(detail("Linked Rust theorems",codes(r.links.map(k=>data.proofs[k].theorem))));
+    if(r.readers){
+      for(const [reader,label] of [["canonical","Canonical reader"],["general","General reader"]]){
+        const inputs=Object.entries(r.assignments).filter(([id])=>r.readers[id]===reader).map(([,line])=>line.join(""));
+        if(inputs.length)body.append(detail(label,codes(inputs)));
+      }
+      body.append(make("p","The grammar proof applies to the canonical reader. Both readers use the same arithmetic and step checker.","note"));
+    }else if(r.assignments)body.append(detail("Checked lesson inputs",codes(Object.values(r.assignments))));
+    if(r.links?.length)body.append(detail("Linked claims about the Rust code",codes(r.links.map(k=>data.proofs[k].claim))));
     const doc=make("a","View the benchmark and clarifications in the Florida B.E.S.T. PDF ↗");doc.href=r.source;doc.rel="noreferrer";doc.target="_blank";
     body.append(doc);d.append(body);
   };

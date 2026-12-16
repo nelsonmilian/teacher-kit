@@ -1,5 +1,8 @@
 """The inexpensive proof-runner checks work without a Rust or Lean toolchain."""
+import json
+import os
 from pathlib import Path
+import re
 import sys
 
 import pytest
@@ -13,7 +16,8 @@ finally:
 
 def test_every_lean_file_is_part_of_the_one_proof_of_the_rust_engine():
     audit = verify.HERE.parent
-    assert set(audit.rglob("*.lean")) == {verify.HERE / f"{module}.lean" for module in verify.THEOREMS}
+    assert set(audit.rglob("*.lean")) == {verify.HERE / f"{module}.lean"
+                                          for module in (*verify.THEOREMS, *verify.CLAIM_MODULES)}
     assert [p.name for p in audit.rglob("lean_checks.py")] == ["lean_checks.py"]
     assert (verify.HERE / "lean_checks.py").is_file()
 
@@ -22,7 +26,7 @@ def test_rust_translation_uses_the_entire_specification_and_each_mutation_is_uni
     verify.copy_sources(tmp_path)
     assert (tmp_path / "Linear.lean").read_bytes() == (verify.HERE / "Linear.lean").read_bytes()
     assert "namespace Decode" in (tmp_path / "Linear.lean").read_text()
-    assert sorted(p.stem for p in tmp_path.glob("*.lean")) == sorted(verify.THEOREMS)
+    assert sorted(p.stem for p in tmp_path.glob("*.lean")) == sorted((*verify.THEOREMS, *verify.CLAIM_MODULES))
     for file, before, after, module, _ in verify.CONTROLS:
         assert verify.SOURCES[file].read_bytes().count(before) == 1
         assert before != after and module in verify.THEOREMS
@@ -170,7 +174,8 @@ def test_control_requires_proof_failure_in_the_intended_case(tmp_path):
 
 
 def test_all_proof_modules_and_translated_submodules_are_audited():
-    assert {p.stem for p in verify.HERE.glob("*.lean")} == set(verify.BASE) | set(verify.BRIDGES)
+    assert ({p.stem for p in verify.HERE.glob("*.lean")}
+            == set(verify.BASE) | set(verify.BRIDGES) | set(verify.CLAIM_MODULES))
     assert {verify.RUST, *verify.RUST.with_suffix("").glob("*.rs")} == set(verify.SOURCES.values())
     for module in verify.BRIDGES:
         prereqs = verify.prerequisites(module)
@@ -194,14 +199,23 @@ def test_saved_rust_evidence_must_match_sources_inventory_and_every_control():
     import copy
 
     record = dict(
-        inputs=verify.fingerprints(), rejected=verify.controls(), charon=verify.CHARON,
+        inputs=verify.fingerprints(), runtime=verify.runtime_fingerprints(),
+        rejected=verify.controls(), charon=verify.CHARON,
         lean="Lean (version 4.36.0, test)", mathlib="fc4f59e577feb1a4956671bc04ac18aaaf8cd842",
         aeneas="a"*64, backend_manifest="b"*64, translation="c"*64,
         axioms={m: {f"{ns}.{name}": "propext, Quot.sound" for name in names}
                 for m, (ns, names) in verify.THEOREMS.items()},
+        claims=dict(theorems=verify.config()["theorem_names"], accepted=list(verify.CHECKERS), sandbox=False,
+                    rests_on={"translated Rust": 131, "specification": 64, "proof files": 162}),
     )
     verify.validate_record(record)
+    assert record["inputs"].keys().isdisjoint(record["runtime"])
+    assert {"rust/crates/kit-math/src/linear.rs", "rust/crates/kit-math/src/linear/numbers.rs",
+            "rust/crates/kit-schema/src/linear.rs", "web/wasm/kit_check.wasm"} <= record["runtime"].keys()
     for edit in [
+        lambda r: r.pop("runtime"),
+        lambda r: r["runtime"].update({"web/wasm/kit_check.wasm": "d"*64}),
+        lambda r: r["runtime"].pop("rust/crates/kit-math/src/linear.rs"),
         lambda r: r["inputs"].pop(str(verify.RUST.relative_to(verify.ROOT))),
         lambda r: r["inputs"].update({"extra": "abc"}),
         lambda r: r["rejected"].pop(),
@@ -214,8 +228,169 @@ def test_saved_rust_evidence_must_match_sources_inventory_and_every_control():
         lambda r: r.update(translation=""),
         lambda r: r.update(charon="unverified"),
         lambda r: r.update(mathlib="unverified"),
+        lambda r: r.pop("claims"),
+        lambda r: r["claims"]["theorems"].pop(),
+        lambda r: r["claims"]["accepted"].remove("nanoda"),
+        lambda r: r["claims"].update(sandbox=True),
+        lambda r: r["claims"].pop("rests_on"),
+        lambda r: r["claims"]["rests_on"].update({"proof files": 0}),
+        lambda r: r["claims"]["rests_on"].update({"elsewhere": 3}),
     ]:
         changed = copy.deepcopy(record)
         edit(changed)
         with pytest.raises(verify.VerificationError):
             verify.validate_record(changed)
+
+
+def test_each_claim_is_stated_once_left_unproved_in_the_challenge_and_proved_from_its_theorem():
+    here = verify.HERE
+    claims, challenge, proved = ((here / f"{m}.lean").read_text() for m in verify.CLAIM_MODULES)
+    assert verify.CLAIM_MODULES == ("Claims", "Challenge", "Proved")
+    assert len(verify.CLAIMS) == 31
+    # These claims hold for every exact implementation of numbers.
+    assert verify.CLAIMS["each_step_any_number"] == ("AnyNumber", "checks_any")
+    assert verify.CLAIMS["answer_any_number"] == ("AnyNumber", "eliminate_any")
+    # The proof translates the kit's own fractions alongside the solver.
+    assert verify.CLAIMS["own_fractions_exact"] == ("Fractions", "sound")
+    assert verify.CLAIMS["answer_own_fractions"] == ("Fractions", "answer")
+    assert verify.CLAIMS["each_step_own_fractions"] == ("Fractions", "step")
+    assert "Claims.own_fractions_exact : Prop :=\n  Sound number same valid val" in claims
+    assert verify.SOURCES["fraction.rs"].name == "fraction.rs"
+    assert {(module, case) for file, _, _, module, case in verify.CONTROLS if file == "fraction.rs"} == {
+        ("Digits", "isTrue.refine_2"), ("Fractions", "⊢ False")}
+    assert "(_ : Sound I same valid val)" in claims
+    # A claim is a statement with its meaning in plain words above it, and nothing else.
+    stated = re.findall(r"(?m)^/-- [^\n]*(?:\n[^\n]+)*? -/\ndef _root_\.Claims\.(\w+) : Prop :=$", claims)
+    assert stated == list(verify.CLAIMS)
+    assert not re.search(r"(?m)^\s*(theorem|lemma|axiom|opaque|instance|example)\b|\bsorry\b", claims)
+    assert len(re.findall(r"(?m)^def ", claims)) == len(verify.CLAIMS)
+    # The challenge reads the claims alone, and nothing reads the challenge.
+    assert re.findall(r"(?m)^import (\w+)$", challenge) == ["Claims"]
+    assert re.findall(r"(?m)^theorem .*$", challenge) == [
+        f"theorem Kit.{name} : Claims.{name} := by sorry" for name in verify.CLAIMS]
+    for path in here.glob("*.lean"):
+        assert "import Challenge" not in path.read_text(), path.name
+    # Each proof is the theorem the claim restates, with no step of its own.
+    assert re.findall(r"(?m)^theorem .*$", proved) == [
+        f"theorem Kit.{name} : Claims.{name} := @{verify.THEOREMS[module][0]}.{theorem}"
+        for name, (module, theorem) in verify.CLAIMS.items()]
+    assert "sorry" not in proved and not re.search(r"(?m)^\s*(axiom|opaque)\b", proved)
+    for module, theorem in verify.CLAIMS.values():
+        assert theorem in verify.THEOREMS[module][1]
+        assert f"import {module}\n" in claims
+
+
+def test_the_judge_is_told_the_claims_and_the_three_standard_axioms_and_nothing_else():
+    config = verify.config()
+    assert json.loads(verify.CONFIG.read_text()) == config
+    assert config == dict(challenge_module="Challenge", solution_module="Proved",
+                          theorem_names=[f"Kit.{name}" for name in verify.CLAIMS], definition_names=[],
+                          permitted_axioms=["propext", "Quot.sound", "Classical.choice"])
+    assert set(config["permitted_axioms"]) == verify.AXIOMS
+    inputs = verify.fingerprints()
+    for name in ("Claims.lean", "Challenge.lean", "Proved.lean", "comparator.json", "claims.py"):
+        assert f"tools/standard_audit/rust_proof/{name}" in inputs
+
+
+def fake_tools(folder, verdict, status=0):
+    """Stand-ins for Lean's export tool and its judge that record how they were called."""
+    tools = folder / "bin"
+    tools.mkdir()
+    (tools / "leanexport").write_text(
+        f"#!{sys.executable}\nimport json, sys\n"
+        f"open({str(folder / 'exports.jsonl')!r}, 'a').write(json.dumps(sys.argv[1:]) + '\\n')\n"
+        "print('{\"exported\": \"' + sys.argv[1] + '\"}')\n")
+    (tools / "lake").write_text(
+        f"#!{sys.executable}\nimport json, sys\n"
+        f"open({str(folder / 'judge.json')!r}, 'w').write(json.dumps(sys.argv[1:]))\n"
+        f"print({verdict!r})\nraise SystemExit({status})\n")
+    for tool in tools.iterdir():
+        tool.chmod(0o755)
+    return {**os.environ, "PATH": os.pathsep.join((str(tools), os.environ["PATH"]))}
+
+
+ACCEPTED = "\n".join(["WARNING: Sandbox disabled, this run is not trustworthy.",
+                      *(f"Running {c} kernel on solution\n{c} kernel accepts the solution"
+                        for c in ("Lean paranoid", "lean4lean", "nanoda", "con-leche", "con-ron", "Lean default")),
+                      "Your solution is okay!"])
+
+
+def test_the_judge_compares_exports_of_the_challenge_and_the_proofs_with_every_checker(tmp_path):
+    env = fake_tools(tmp_path, ACCEPTED)
+    verdict = verify.judge(tmp_path, env)
+    names = verify.config()["theorem_names"]
+    assert verdict == dict(theorems=names, sandbox=False,
+                           accepted=["Lean paranoid", "lean4lean", "nanoda", "con-leche", "con-ron", "Lean default"])
+    assert verify.judged({"translated Rust": 1, "specification": 2, "proof files": 3}) == {
+        **verdict, "rests_on": {"translated Rust": 1, "specification": 2, "proof files": 3}}
+    assert verify.CHECKERS == tuple(verdict["accepted"])
+    exports = [json.loads(line) for line in (tmp_path / "exports.jsonl").read_text().splitlines()]
+    assert [e[0] for e in exports] == ["Challenge", "Proved"]
+    for module, mark, *constants in exports:
+        # The judge looks up each claim, the permitted axioms and what the kernel treats specially.
+        assert mark == "--" and constants[:len(names)] == names
+        assert {"propext", "Quot.sound", "Classical.choice", "Quot", "Nat", "String", "eagerReduce"} <= set(constants)
+        assert json.loads((tmp_path / f"{module}.ndjson").read_text()) == {"exported": module}
+    assert json.loads((tmp_path / "judge.json").read_text()) == [
+        "comparator", "--config", "comparator.json", "--challenge-from-export", "Challenge.ndjson",
+        "--solution-from-export", "Proved.ndjson", "--inadvisably-no-sandbox", "--paranoid"]
+    assert json.loads((tmp_path / "comparator.json").read_text()) == verify.config()
+
+
+@pytest.mark.parametrize("verdict, status, message", [
+    ("error: Challenge and solution theorem statement do not match: 'Kit.each_step'", 1, "do not match"),
+    ("error: Illegal axiom detected: 'cheat'", 1, "Illegal axiom"),
+    (ACCEPTED, 1, "judge"),
+    (ACCEPTED.replace("Your solution is okay!", ""), 0, "verdict"),
+    (ACCEPTED.replace("nanoda kernel accepts the solution", ""), 0, "nanoda"),
+])
+def test_a_refusal_a_missing_verdict_or_a_checker_that_did_not_run_fails_the_proof(tmp_path, verdict, status,
+                                                                                    message):
+    with pytest.raises(verify.VerificationError, match=message):
+        verify.judge(tmp_path, fake_tools(tmp_path, verdict, status))
+
+
+def fake_lean(folder, listing, status=0):
+    tools = folder / "bin"
+    tools.mkdir()
+    (tools / "lean").write_text(
+        f"#!{sys.executable}\nimport sys\n"
+        f"open({str(folder / 'asked.txt')!r}, 'w').write(' '.join(sys.argv[1:]))\n"
+        f"print({listing!r}, end='')\nraise SystemExit({status})\n")
+    (tools / "lean").chmod(0o755)
+    return {**os.environ, "PATH": os.pathsep.join((str(tools), os.environ["PATH"]))}
+
+
+def test_the_definitions_the_claims_rest_on_are_listed_and_counted_by_where_a_reader_finds_them(tmp_path):
+    listing = ("School\tdefinition\tschool.replay.Line.checks\nSchool\tstructure\tschool.replay.Line\n"
+               "Linear\tdefinition\tLinear.applyMove\nBounds\tdefinition\tTeacherKit.Size.Small\n"
+               "Families\tinductive\tGradeSeven.Form\nLineCheck\tdefinition\tTeacherKit.Check.line\n")
+    found = verify.rests_on(tmp_path, fake_lean(tmp_path, listing))
+    assert found == [line.split("\t") for line in listing.splitlines()]
+    assert verify.grouped(found) == {"translated Rust": 2, "specification": 3, "proof files": 1}
+    # The script reads the claims and is told which files are ours.
+    assert (tmp_path / "asked.txt").read_text() == "RestsOn.lean"
+    assert "import Claims\n" in (tmp_path / "RestsOn.lean").read_text()
+    assert (tmp_path / "ours.txt").read_text().split() == ["School", *verify.THEOREMS, *verify.CLAIM_MODULES]
+    for bad in ("", "Mathlib\tdefinition\tNat.add\n", "School\tdefinition\n"):
+        other = tmp_path / str(len(bad))
+        other.mkdir()
+        with pytest.raises(verify.VerificationError, match="rest on"):
+            verify.rests_on(other, fake_lean(other, bad))
+    failed = tmp_path / "failed"
+    failed.mkdir()
+    with pytest.raises(verify.VerificationError):
+        verify.rests_on(failed, fake_lean(failed, listing, 1))
+
+
+def test_the_fraction_lesson_starts_at_the_public_rust_reader_and_reaches_teaching():
+    assert verify.CLAIMS.get("lesson_own_fractions") == ("FractionLesson", "lesson_exact")
+    assert {"AllAssigned", "Fractions", "SolveNumber", "TeachNumber"} <= set(
+        verify.prerequisites("FractionLesson"))
+    statement = (verify.HERE / "Claims.lean").read_text().split(
+        "def _root_.Claims.lesson_own_fractions : Prop :=\n")[1].split("\n\n")[0]
+    assert "assignment.solve_fractions" in statement and "Work.teach number" in statement
+    assert "realSolutions" in statement and "passed" in statement
+    assert "rational" not in statement
+    assert any(source == "assignment.rs" and module == "FractionEntry"
+               for source, _, _, module, _ in verify.CONTROLS)

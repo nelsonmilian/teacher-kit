@@ -3,10 +3,13 @@
 use crate::{Comparison, MathError, Rational as Q, Region, Sparse, Value};
 use serde::{Deserialize, Serialize};
 
+mod numbers;
+
 use crate::school;
 use school::assignment::{self, Plan, Work};
 use school::canonical::Op;
-use school::lesson::{History, Instruction, Instructions, Undo};
+use school::fraction::Ratio;
+use school::lesson::{History, Instruction, Instructions, Number, Undo};
 use school::{Sign, Solution};
 
 type Result<T> = std::result::Result<T, MathError>;
@@ -87,24 +90,6 @@ pub struct Derivation {
     pub outcome: Outcome,
 }
 
-impl school::Scalar for Q {
-    type Error = MathError;
-
-    fn cmp_zero(&self) -> std::cmp::Ordering {
-        self.cmp(&Q::zero())
-    }
-
-    fn quotient(self, divisor: Self) -> Result<Self> {
-        self.checked_div(&divisor)
-    }
-}
-
-impl school::lesson::Number for Q {
-    fn natural(n: u128) -> Self {
-        Self::from_u128(n)
-    }
-}
-
 impl From<Undo> for Rule {
     fn from(op: Undo) -> Self {
         match op {
@@ -117,40 +102,51 @@ impl From<Undo> for Rule {
     }
 }
 
-type Affine = school::Affine<Q>;
+type Affine = school::Affine<Ratio>;
 
 impl Affine {
-    fn constant(n: Q) -> Self {
-        Self { a: Q::zero(), b: n }
-    }
-    fn show(&self, x: char) -> String {
-        if self.a.is_zero() {
-            return self.b.to_string();
+    fn constant(n: Ratio) -> Self {
+        Self {
+            a: Ratio::natural(0),
+            b: n,
         }
-        let term = if self.a.is_one() {
+    }
+    fn bounded(self) -> Result<Self> {
+        Ok(Self {
+            a: self.a.bounded()?,
+            b: self.b.bounded()?,
+        })
+    }
+    fn show(&self, x: char) -> Result<String> {
+        let a = self.a.reduced()?;
+        let b = self.b.reduced()?;
+        if a.is_zero() {
+            return Ok(b.to_string());
+        }
+        let term = if a.is_one() {
             x.to_string()
-        } else if self.a == Q::from_i64(-1) {
+        } else if a == Q::from_i64(-1) {
             format!("-{x}")
-        } else if self.a.is_integer() {
-            format!("{}{x}", self.a)
+        } else if a.is_integer() {
+            format!("{a}{x}")
         } else {
-            format!("({})*{x}", self.a)
+            format!("({a})*{x}")
         };
-        if self.b.is_zero() {
-            term
+        if b.is_zero() {
+            Ok(term)
         } else {
-            format!(
+            Ok(format!(
                 "{term} {} {}",
-                if self.b.is_negative() { "-" } else { "+" },
-                self.b.abs()
-            )
+                if b.is_negative() { "-" } else { "+" },
+                b.abs()
+            ))
         }
     }
 }
 
 // An inverse operation records what was inside it, so dividing a grouped
 // expression first and subtracting a shift first have different witnesses.
-type Inverse = school::lesson::Inverse<Q>;
+type Inverse = school::lesson::Inverse<Ratio>;
 
 struct Expression {
     value: Affine,
@@ -159,7 +155,7 @@ struct Expression {
     inverses: Vec<Inverse>,
 }
 impl Expression {
-    fn constant(n: Q) -> Self {
+    fn constant(n: Ratio) -> Self {
         Self {
             value: Affine::constant(n),
             variable: false,
@@ -185,9 +181,7 @@ impl Expression {
                 },
                 _ => return Err(outside("a product of variable expressions is not linear")),
             };
-            if value.a.bits() > 384 || value.b.bits() > 384 {
-                return Err(limit());
-            }
+            let value = value.bounded()?;
             return Ok(Self {
                 value,
                 variable: true,
@@ -212,16 +206,12 @@ impl Expression {
             _ => return Err(invalid("unknown arithmetic operator")),
         };
         let (value, inverse) = operation.apply(expr.value, n)?;
-        if value.a.bits() > 384 || value.b.bits() > 384 {
-            return Err(limit());
-        }
+        let value = value.bounded()?;
         if expr.variable && !expr.repeated {
             if let Some(previous) = expr.inverses.pop() {
                 match History::Two(previous, inverse).compact()? {
-                    History::One(merged) => {
-                        if merged.operand.bits() > 384 {
-                            return Err(limit());
-                        }
+                    History::One(mut merged) => {
+                        merged.operand = merged.operand.bounded()?;
                         expr.inverses.push(merged);
                     }
                     History::Two(first, last) => expr.inverses.extend([first, last]),
@@ -272,7 +262,7 @@ impl Reader<'_> {
                 self.pos += 1;
                 let x = self.expression(3, depth + 1)?;
                 if start == b'-' {
-                    Expression::constant(Q::from_i64(-1)).combine(b'*', x)?
+                    Expression::constant(-Ratio::natural(1)).combine(b'*', x)?
                 } else {
                     x
                 }
@@ -287,10 +277,10 @@ impl Reader<'_> {
                     return Err(limit());
                 }
                 let n = Q::parse(token)?;
-                if n.bits() > 384 {
+                if n.bits() > numbers::MAX_BITS {
                     return Err(limit());
                 }
-                Expression::constant(n)
+                Expression::constant(Ratio::from(&n))
             }
             c if c.is_ascii_alphabetic() => {
                 self.pos += 1;
@@ -300,8 +290,8 @@ impl Reader<'_> {
                 }
                 Expression {
                     value: Affine {
-                        a: Q::one(),
-                        b: Q::zero(),
+                        a: Ratio::natural(1),
+                        b: Ratio::natural(0),
                     },
                     variable: true,
                     repeated: false,
@@ -353,10 +343,19 @@ fn read_side(text: &str, variable: &mut Option<char>) -> Result<Expression> {
     Ok(value)
 }
 
+/// Which syntax the original statement matched. Both routes use the same school fractions.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum LinearReader {
+    Canonical,
+    General,
+}
+
 struct Task {
     input: Line,
     variable: char,
-    work: Work<Q>,
+    work: Work<Ratio>,
+    reader: LinearReader,
 }
 impl Task {
     fn parse(raw: &str) -> Result<Self> {
@@ -384,11 +383,12 @@ impl Task {
         ];
         // Only a grammar miss can use the general reader. The typed solver
         // distinguishes that from a recognized problem with undefined arithmetic.
-        if let Some(work) = assignment::solve(raw.as_bytes())? {
+        if let Some(work) = assignment::solve_fractions(raw.as_bytes())? {
             return Ok(Self {
                 input,
                 variable: 'x',
                 work,
+                reader: LinearReader::Canonical,
             });
         }
         let sign = Sign::read(&input[1])?;
@@ -418,6 +418,7 @@ impl Task {
             input,
             variable,
             work,
+            reader: LinearReader::General,
         })
     }
 
@@ -443,12 +444,12 @@ impl Task {
         }
     }
 
-    fn line(&self, left: &Affine, right: &Affine) -> Line {
-        [
-            left.show(self.variable),
+    fn line(&self, left: &Affine, right: &Affine) -> Result<Line> {
+        Ok([
+            left.show(self.variable)?,
             self.work.sign.text().into(),
-            right.show(self.variable),
-        ]
+            right.show(self.variable)?,
+        ])
     }
 
     fn propose(&self) -> Result<Vec<Step>> {
@@ -457,7 +458,7 @@ impl Task {
             return Ok(steps);
         };
         if let Some(balance) = route.balance {
-            let normalized = self.line(&self.work.left, &self.work.right);
+            let normalized = self.line(&self.work.left, &self.work.right)?;
             let compact = |line: &Line| line.concat().replace(char::is_whitespace, "");
             if compact(&normalized) != compact(&self.input) {
                 steps.push(Step {
@@ -469,8 +470,8 @@ impl Task {
             if !balance.term.is_zero() {
                 steps.push(Step {
                     rule: Rule::SubtractTerm,
-                    operand: Some(balance.term.to_string()),
-                    after: self.line(&balance.left, &balance.right),
+                    operand: Some(balance.term.reduced()?.to_string()),
+                    after: self.line(&balance.left, &balance.right)?,
                 });
             }
         }
@@ -486,30 +487,31 @@ impl Task {
                 ],
             });
         }
-        let mut emit = |instruction: Instruction<Q>| {
+        let mut emit = |instruction: Instruction<Ratio>| -> Result<()> {
             steps.push(Step {
                 rule: instruction.rule.into(),
-                operand: Some(instruction.operand.to_string()),
+                operand: Some(instruction.operand.reduced()?.to_string()),
                 after: [
-                    instruction.left.show(self.variable),
+                    instruction.left.show(self.variable)?,
                     instruction.sign.text().into(),
-                    instruction.right.to_string(),
+                    instruction.right.reduced()?.to_string(),
                 ],
             });
+            Ok(())
         };
         match tutorial.steps {
             Instructions::Done => {}
-            Instructions::One(op) => emit(op),
+            Instructions::One(op) => emit(op)?,
             Instructions::Two(first, last) => {
-                emit(first);
-                emit(last);
+                emit(first)?;
+                emit(last)?;
             }
         }
         Ok(steps)
     }
 }
 
-fn operand(raw: &str) -> Result<Q> {
+fn operand(raw: &str) -> Result<Ratio> {
     if raw.len() > 235 || raw.is_empty() {
         return Err(limit());
     }
@@ -525,7 +527,8 @@ fn operand(raw: &str) -> Result<Q> {
     {
         return Err(invalid("the operand must be one rational number"));
     }
-    Q::parse(raw)
+    let q = Q::parse(raw)?;
+    Ok(Ratio::from(&q))
 }
 
 /// A written isolated answer has a single bare letter at one end, with
@@ -542,7 +545,7 @@ pub fn isolated(raw: &str, variable: char) -> bool {
 impl Step {
     // Keep lesson-specific permissions and the shape of the written operand
     // outside the arithmetic checker. Never infer a move from its claimed result.
-    fn action(&self, plan: &Plan<Q>) -> Result<school::replay::Action<Q>> {
+    fn action(&self, plan: &Plan<Ratio>) -> Result<school::replay::Action<Ratio>> {
         use school::replay::Action;
         let number = || {
             operand(
@@ -603,7 +606,7 @@ fn replay_rows(t: &Task, steps: &[Step]) -> Result<(Affine, Sign, Affine)> {
     Ok((row.left, row.sign, row.right))
 }
 
-fn replay(t: &Task, steps: &[Step], goal: Sign, bound: &Q) -> Result<()> {
+fn replay(t: &Task, steps: &[Step], goal: Sign, bound: &Ratio) -> Result<()> {
     let (_, sign, _) = replay_rows(t, steps)?;
     let final_line = steps.last().map(|s| &s.after).unwrap_or(&t.input);
     // An already isolated assignment may arrive with a grouped literal.
@@ -628,10 +631,24 @@ fn replay(t: &Task, steps: &[Step], goal: Sign, bound: &Q) -> Result<()> {
     Ok(())
 }
 
+/// Return the reader chosen for the original bytes alongside the checked lesson.
+/// The reader is independent of the step certificate a caller can supply.
+pub fn derive_with_reader(
+    statement: &str,
+    proposed: Option<&[Step]>,
+) -> Result<(Derivation, LinearReader)> {
+    let t = Task::parse(statement)?;
+    let reader = t.reader;
+    Ok((derive_task(t, proposed)?, reader))
+}
+
 /// Check an alleged derivation against an external statement. The endpoint
 /// comes from elimination, independently of the proposed sequence of moves.
 pub fn derive(statement: &str, proposed: Option<&[Step]>) -> Result<Derivation> {
-    let t = Task::parse(statement)?;
+    Ok(derive_with_reader(statement, proposed)?.0)
+}
+
+fn derive_task(t: Task, proposed: Option<&[Step]>) -> Result<Derivation> {
     let variable = t.variable;
     let (goal, bound) = match &t.work.answer {
         Solution::Isolated(goal, bound) => (*goal, bound),
@@ -688,10 +705,12 @@ pub fn derive(statement: &str, proposed: Option<&[Step]>) -> Result<Derivation> 
         None => t.propose()?,
     };
     replay(&t, &steps, goal, bound)?;
+    let bound = bound.reduced()?;
+    let shade = goal.shade(&bound);
     let answer = Value::Comparison(Comparison::new(
         Sparse::variable(variable),
         goal.text(),
-        Sparse::constant(bound.clone()),
+        Sparse::constant(bound),
     )?);
     let benchmark = t.benchmark();
     Ok(Derivation {
@@ -700,7 +719,7 @@ pub fn derive(statement: &str, proposed: Option<&[Step]>) -> Result<Derivation> 
         benchmark,
         steps,
         answer,
-        shade: goal.shade(bound),
+        shade,
         outcome: Outcome::Isolated,
     })
 }

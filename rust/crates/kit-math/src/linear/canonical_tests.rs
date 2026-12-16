@@ -35,29 +35,38 @@ fn reflected_inputs_keep_their_exact_parts() {
                     else {
                         panic!("{statement}")
                     };
-                    let data = decoded.prepare::<Q>().unwrap();
+                    let data = decoded.prepare::<Ratio>().map_err(MathError::from).unwrap();
                     assert!(data.sign == sign && data.swap == swap);
                     let (x, y) = if swap {
                         (data.right, data.left)
                     } else {
                         (data.left, data.right)
                     };
-                    assert_eq!(x.a, Q::from_i64(-1));
-                    assert_eq!(x.b.to_string(), p.strip_suffix("/1").unwrap_or(p));
-                    assert_eq!(y.a, Q::zero());
-                    assert_eq!(y.b.to_string(), r.strip_suffix("/1").unwrap_or(r));
+                    assert_eq!(x.a.reduced().unwrap(), Q::from_i64(-1));
+                    assert_eq!(
+                        x.b.reduced().unwrap().to_string(),
+                        p.strip_suffix("/1").unwrap_or(p)
+                    );
+                    assert!(y.a.is_zero());
+                    assert_eq!(
+                        y.b.reduced().unwrap().to_string(),
+                        r.strip_suffix("/1").unwrap_or(r)
+                    );
                     let History::One(inverse) = data.history else {
                         panic!("{statement}")
                     };
                     assert!(inverse.rule == Undo::SubtractFrom);
-                    assert_eq!(inverse.operand, x.b);
+                    assert!(inverse.operand == x.b);
                     let task = Task::parse(&statement).unwrap();
                     assert_eq!(task.input, line);
                     assert_eq!(task.variable, 'x');
                     let d = derive(&statement, None).unwrap();
                     assert_eq!(d.steps.len(), if swap { 2 } else { 1 });
                     assert_eq!(d.steps.last().unwrap().rule, Rule::SubtractFrom);
-                    assert_eq!(d.steps.last().unwrap().after[2], (x.b - y.b).to_string());
+                    assert_eq!(
+                        d.steps.last().unwrap().after[2],
+                        (x.b - y.b).reduced().unwrap().to_string()
+                    );
                 }
             }
         }
@@ -261,4 +270,47 @@ fn compact_spelling_matches_the_general_reader() {
             .after[2],
         "2/3"
     );
+}
+
+#[test]
+fn both_readers_solve_and_replay_with_school_fractions() {
+    use school::fraction::Ratio;
+    for (source, answer, shade) in [
+        ("3x+2=5", "x = 1", None),
+        (
+            "1/2>=-2/3(x-1)",
+            "x ≥ 1/4",
+            Some(["1/4", "right", "closed"]),
+        ),
+        (
+            "1/2>=-2/3*(t-1)",
+            "t ≥ 1/4",
+            Some(["1/4", "right", "closed"]),
+        ),
+    ] {
+        let task = Task::parse(source).unwrap();
+        let work: &Work<Ratio> = &task.work;
+        let d = derive(source, None).unwrap();
+        assert_eq!(d.answer.to_string(), answer, "{source}");
+        assert_eq!(d.shade, shade.map(|row| row.map(str::to_owned)));
+        let mut proposed = d.steps.clone();
+        let step = proposed.iter_mut().find(|s| s.operand.is_some()).unwrap();
+        let _: school::replay::Action<Ratio> = step.action(&work.plan).unwrap();
+        assert_eq!(derive(source, Some(&d.steps)).unwrap(), d);
+        step.operand = Some("7".into());
+        assert!(derive(source, Some(&proposed)).is_err(), "{source}");
+    }
+}
+
+#[test]
+fn division_by_negative_zero_is_not_a_grammar_miss() {
+    for source in ["x/-0=1", "(x/(-0/1))=(1/1)"] {
+        assert!(canonical::parse(source.as_bytes()).is_ok(), "{source}");
+        assert_eq!(derive(source, None), Err(MathError::DivisionByZero));
+    }
+    assert!(canonical::parse(b"x/=1").is_err());
+    assert!(matches!(
+        derive("x/=1", None),
+        Err(MathError::ParseError(_))
+    ));
 }

@@ -14,39 +14,14 @@ import capabilities
 from capabilities import work_plan
 from files import HERE, OUT, ROOT, WASM, digest, write_json
 from reviewed import DRAFT, REVIEW, entry
-from rust_proof.verify import THEOREMS, BRIDGES, validate_record
+from rust_proof.verify import BRIDGES, CLAIMS, THEOREMS, validate_record
 
 SOURCE = ROOT/"reference/best-math.json"
+STATED = HERE/"rust_proof/Claims.lean"
 PDF = "https://cpalmsmediaprod.blob.core.windows.net/uploads/docs/standards/best/ma/mathbeststandardsfinal.pdf"
 
-# These names are checked against the runner's required axiom inventory.
-PROOFS = {
-    "linear grammar": ("SpellAssignment", "parse_iff"),
-    "linear rejection": ("SpellAssignment", "reject_iff"),
-    "unique interpretation": ("SpellAssignment", "unique"),
-    "linear dispatch": ("AllAssigned", "solve_total"),
-    "grammar miss": ("AllAssigned", "fallback_iff"),
-    "arithmetic refusal": ("AllAssigned", "refused_iff"),
-    "exact lesson": ("AllAssigned", "taught"),
-    "exact ray": ("GradeEight", "ray_exact"),
-    "power grammar": ("AllRead", "parse_iff"),
-    "power rejection": ("AllRead", "reject_iff"),
-    "power dispatch": ("AllRead", "solve_total"),
-    "one unknown": ("Taught", "grouped"),
-    "both sides": ("Taught", "grouped_pair"),
-    "each step": ("CheckedSteps", "checks"),
-    "affine row": ("Rows", "all_rows"),
-    "grade seven": ("GradeSevenInput", "grade_seven"),
-    "compact grade seven": ("Taught", "classroom_seven"),
-    "undefined": ("Taught", "divide_zero"),
-    "two slopes": ("RowBounds", "grade_eight_equations"),
-    "compact two slopes": ("Taught", "classroom_equations"),
-    "inequality and ray": ("GradeEight", "grade_eight"),
-    "compact inequality and ray": ("Taught", "classroom_inequalities"),
-    "integer extraction": ("PowerChoice", "choose_exact"),
-    "power solutions": ("PowerReal", "real_solutions"),
-    "compact powers": ("PowerInput", "grade_eight_roots"),
-}
+# The claims of the statement list, as the map names them. The runner has Lean's comparator judge each one.
+PROOFS = {name.replace("_", " "): pair for name, pair in CLAIMS.items()}
 
 FIXTURES = {"MA.7.AR.2": "ma7_linear.toml", "MA.8.AR.2": "ma8_ar2.toml"}
 
@@ -64,7 +39,8 @@ def build():
         path = HERE/"rust_proof"/(module+".lean")
         if theorem not in names or f"#print axioms {theorem}" not in path.read_text().splitlines():
             raise ValueError(f"Missing audited theorem {name}")
-        proofs[name] = dict(theorem=f"{namespace}.{theorem}", file=str(path.relative_to(ROOT)), source=digest(path))
+        proofs[name] = dict(claim="Kit." + name.replace(" ", "_"), stated=str(STATED.relative_to(ROOT)),
+                            theorem=f"{namespace}.{theorem}", file=str(path.relative_to(ROOT)), source=digest(path))
     caps, routes = capabilities.load(codes, proofs)
     rows = []
     for code, b in codes.items():
@@ -89,7 +65,7 @@ def build():
 
 
 def check_examples(index):
-    """Require a live assignment in the correct benchmark for each named example."""
+    """Attach checked inputs to each benchmark and record the reader selected by the shipped checker."""
     import subprocess
     import sys
 
@@ -101,25 +77,36 @@ def check_examples(index):
                                                       input=pack, text=True))
         for r in results:
             if r.get("ok") and r.get("derivation"):
-                examples[parent,r["id"]] = r["derivation"]
+                examples[parent, r["id"]] = r
     for row in index["rows"]:
+        linear = "linear grammar" in row.get("links", [])
+        assignments, readers = {}, {}
         for problem in row.get("examples", []):
-            d = examples.get((row["standard"], problem))
-            if not d or d["benchmark"] != row["code"]:
+            result = examples.get((row["standard"], problem))
+            if not result or result["derivation"]["benchmark"] != row["code"]:
                 raise ValueError(f"Missing or misclassified example {problem} for {row['code']}")
+            d = result["derivation"]
             if ["graph"] in row["requires"] and not d.get("shade"):
                 raise ValueError(f"Missing required graph in {problem}")
-    return examples
+            assignments[problem] = d["input"]
+            if linear:
+                reader = result.get("linear_reader")
+                if reader not in ("canonical", "general"):
+                    raise ValueError(f"Missing or unknown linear reader in {problem} for {row['code']}")
+                readers[problem] = reader
+        if linear and "canonical" not in readers.values():
+            raise ValueError(f"No canonical reader example for {row['code']}")
+        if assignments:
+            row["assignments"] = assignments
+        if readers:
+            row["readers"] = readers
 
 
 def checked_index(rust_report=None):
     data = build()
-    examples = check_examples(data)
+    check_examples(data)
     data["runtime"] = dict(wasm=digest(WASM), fixtures={
         name: digest(ROOT/"tests/fixtures"/name) for name in FIXTURES.values()})
-    for row in data["rows"]:
-        if row.get("examples"):
-            row["assignments"] = {key: examples[row["standard"],key]["input"] for key in row["examples"]}
     data["implementation"] = None
     if rust_report:
         record = json.loads(rust_report.read_text())
