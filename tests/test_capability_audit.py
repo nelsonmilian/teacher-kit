@@ -200,22 +200,93 @@ def test_the_order_of_proof_work_counts_benchmarks_whose_every_capability_is_pro
     assert [(step["id"], step["complete"]) for step in steps[:2]] == [("logic", 488), ("trig", 505)]
 
 
+def _strip_rust_comments_and_tests(text: str) -> str:
+    """Strip Rust // and /* */ comments and #[cfg(test)] items from production source text."""
+    import re
+
+    out = []
+    i, n = 0, len(text)
+    in_str = False
+    while i < n:
+        ch = text[i]
+        if in_str:
+            out.append(ch)
+            if ch == "\\" and i + 1 < n:
+                out.append(text[i + 1])
+                i += 2
+                continue
+            if ch == '"':
+                in_str = False
+            i += 1
+            continue
+        if ch == '"':
+            in_str = True
+            out.append(ch)
+            i += 1
+            continue
+        if text.startswith("//", i):
+            nl = text.find("\n", i)
+            i = n if nl == -1 else nl
+            continue
+        if text.startswith("/*", i):
+            end = text.find("*/", i + 2)
+            i = n if end == -1 else end + 2
+            continue
+        out.append(ch)
+        i += 1
+    no_comments = "".join(out)
+
+    # Remove each #[cfg(test)] item (balanced {...} block or ;-terminated mod ...;).
+    res = []
+    pos = 0
+    for m in re.finditer(r"#\[cfg\(test\)\]", no_comments):
+        if m.start() < pos:
+            continue
+        res.append(no_comments[pos:m.start()])
+        j = m.end()
+        # Skip attribute whitespace and additional attributes.
+        while j < len(no_comments):
+            if no_comments[j] == ";":
+                j += 1
+                break
+            if no_comments[j] == "{":
+                depth = 1
+                j += 1
+                while j < len(no_comments) and depth > 0:
+                    if no_comments[j] == "{":
+                        depth += 1
+                    elif no_comments[j] == "}":
+                        depth -= 1
+                    j += 1
+                break
+            j += 1
+        pos = j
+    res.append(no_comments[pos:])
+    return "".join(res)
+
+
 def test_runtime_enforced_capabilities_have_live_callers_and_no_dead_wrappers():
     import re
+    from rust_proof import verify
+
     cap_mod = standards.capabilities
     root = Path(__file__).resolve().parents[1]
     crates = root / "rust/crates"
-    non_school = {
-        str(p.relative_to(root)): p.read_text(encoding="utf8")
-        for p in crates.rglob("*.rs")
-        if "/school/" not in str(p) and p.name != "school.rs"
-    }
-    all_runtime = "\n".join(non_school.values())
-    rat_key = "rust/crates/kit-math/src/rational.rs"
-    rat_src = non_school[rat_key]
-    other_runtime = "\n".join(v for k, v in non_school.items() if k != rat_key)
+    non_school_prod = {}
+    for p in sorted(crates.rglob("*.rs")):
+        rel = str(p.relative_to(root))
+        parts = p.parts
+        if ("/school/" in rel or p.name == "school.rs"
+                or "tests" in parts or p.name.endswith("_tests.rs") or p.name == "tests.rs"):
+            continue
+        non_school_prod[rel] = _strip_rust_comments_and_tests(p.read_text(encoding="utf8"))
 
-    # 1. No dead pub fn wrappers in rational.rs that call crate::school::* without any caller.
+    all_runtime = "\n".join(non_school_prod.values())
+    rat_key = "rust/crates/kit-math/src/rational.rs"
+    rat_src = non_school_prod[rat_key]
+    other_runtime = "\n".join(v for k, v in non_school_prod.items() if k != rat_key)
+
+    # 1. No dead pub fn wrappers in rational.rs that call crate::school::* without a production caller.
     dead = []
     for m in re.finditer(r"pub fn (\w+)\s*\([^{]*\{(.*?)\n    \}", rat_src, re.S):
         fn, body = m.group(1), m.group(2)
@@ -224,29 +295,41 @@ def test_runtime_enforced_capabilities_have_live_callers_and_no_dead_wrappers():
                 dead.append(fn)
     assert dead == [], f"Dead school wrapper(s) in rational.rs: {dead}"
 
-    # 2. Every capability in RUNTIME_ENFORCED has a live non-school runtime caller.
-    school_dir = crates / "kit-math/src/school"
-    live_fns = {
-        fn
-        for f in school_dir.glob("*.rs")
-        for fn in re.findall(r"(?m)^pub fn (\w+)", f.read_text(encoding="utf8"))
-        if re.search(rf"\b{fn}\b", all_runtime)
-    }
+    # 2. Every production file calling school::* must be fingerprinted in verify.RUNTIME.
+    runtime_set = set(verify.RUNTIME)
+    unfingerprinted = [
+        rel for rel, src in non_school_prod.items()
+        if re.search(r"\bschool::", src) and rel not in runtime_set
+    ]
+    assert unfingerprinted == [], f"Runtime files calling school::* missing from verify.RUNTIME: {unfingerprinted}"
+
+    # 3. STRICT GATE: EVERY distinctive checker bound in IMPLEMENTATION for a RUNTIME_ENFORCED
+    #    capability must have a live call site `check_<name>(` in production Rust code.
     claims_map = standards.CLAIMS
+    missing_by_cap = {}
     for cid in sorted(cap_mod.RUNTIME_ENFORCED):
         if cid.startswith(("linear.", "roots.")):
             continue
         distinctive = [c for c in cap_mod.IMPLEMENTATION[cid] if c != "own fractions exact"]
-        has_live = False
+        missing = []
         for lbl in distinctive:
             mod, thm = claims_map[lbl.replace(" ", "_")]
             rfn = thm.removesuffix("_ok")
-            if mod == "ArithEval" or (mod == "SubstEval" and rfn == "eval_subst") or rfn in live_fns:
-                has_live = True
-                break
-        assert has_live, f"Capability {cid!r} is marked RUNTIME_ENFORCED but has no live runtime caller"
+            if mod == "ArithEval":
+                if not re.search(r"\beval_fractions\s*\(", all_runtime):
+                    missing.append("eval_fractions")
+                continue
+            if mod == "SubstEval" and rfn == "eval_subst":
+                if not re.search(r"\beval_subst\s*\(", all_runtime):
+                    missing.append("eval_subst")
+                continue
+            if not re.search(rf"\b{re.escape(rfn)}\s*\(", all_runtime):
+                missing.append(rfn)
+        if missing:
+            missing_by_cap[cid] = missing
+    assert missing_by_cap == {}, f"RUNTIME_ENFORCED capabilities missing production callers: {missing_by_cap}"
 
-    # 3. Partition sanity: enforced + library == proved.
+    # 4. Partition sanity: enforced + library == proved.
     assert cap_mod.RUNTIME_ENFORCED | cap_mod.STANDALONE_LIBRARY == set(cap_mod.IMPLEMENTATION)
     assert cap_mod.RUNTIME_ENFORCED.isdisjoint(cap_mod.STANDALONE_LIBRARY)
-    assert len(cap_mod.RUNTIME_ENFORCED) == 44 and len(cap_mod.STANDALONE_LIBRARY) == 20
+    assert len(cap_mod.RUNTIME_ENFORCED) == 63 and len(cap_mod.STANDALONE_LIBRARY) == 1

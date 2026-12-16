@@ -530,18 +530,80 @@ impl Region {
         } else {
             crate::school::series::SetOp::Intersect
         };
-        for piece in self.pieces.iter().chain(other.pieces.iter()) {
+        // Complete cell-decomposition check: collect all sorted distinct finite endpoints across
+        // self, other, and out, then certify every endpoint, every inter-endpoint open interval,
+        // and both outer rays with `check_compound_op`.
+        let mut pts: Vec<Value> = Vec::new();
+        for piece in self
+            .pieces
+            .iter()
+            .chain(other.pieces.iter())
+            .chain(out.pieces.iter())
+        {
             for pt in [&piece.low, &piece.high].into_iter().flatten() {
-                if let (Ok(in_a), Ok(in_b), Ok(in_out)) = (
-                    self.contains(pt),
-                    other.contains(pt),
-                    out.contains(pt),
-                ) {
-                    assert!(
-                        crate::school::series::check_compound_op(set_op, in_a, in_b, in_out),
-                        "region combine failed proved compound set op check"
-                    );
+                let mut dup = false;
+                for existing in &pts {
+                    if matches!(compare(existing, pt), Ok(std::cmp::Ordering::Equal)) {
+                        dup = true;
+                        break;
+                    }
                 }
+                if !dup {
+                    pts.push(pt.clone());
+                }
+            }
+        }
+        // Sort distinct finite endpoints ascending.
+        for i in 1..pts.len() {
+            let mut j = i;
+            while j > 0 && matches!(compare(&pts[j], &pts[j - 1]), Ok(std::cmp::Ordering::Less)) {
+                pts.swap(j, j - 1);
+                j -= 1;
+            }
+        }
+        let mut witnesses: Vec<Value> = Vec::new();
+        if pts.is_empty() {
+            witnesses.push(Value::Rational(crate::Rational::zero()));
+        } else {
+            if let Some((lo, _)) = crate::approx::bounds(&pts[0], 12) {
+                witnesses.push(Value::Rational(lo - crate::Rational::one()));
+            }
+            for i in 0..pts.len() {
+                witnesses.push(pts[i].clone());
+                if i + 1 < pts.len() {
+                    let mid = match (&pts[i], &pts[i + 1]) {
+                        (Value::Rational(a), Value::Rational(b)) => (a.clone() + b.clone())
+                            .checked_div(&crate::Rational::from_i64(2))
+                            .ok(),
+                        _ => crate::approx::PLACES.iter().find_map(|&k| {
+                            let (_, ahi) = crate::approx::bounds(&pts[i], k)?;
+                            let (blo, _) = crate::approx::bounds(&pts[i + 1], k)?;
+                            if ahi < blo {
+                                (ahi + blo)
+                                    .checked_div(&crate::Rational::from_i64(2))
+                                    .ok()
+                            } else {
+                                None
+                            }
+                        }),
+                    };
+                    if let Some(m) = mid {
+                        witnesses.push(Value::Rational(m));
+                    }
+                }
+            }
+            if let Some((_, hi)) = crate::approx::bounds(pts.last().unwrap(), 12) {
+                witnesses.push(Value::Rational(hi + crate::Rational::one()));
+            }
+        }
+        for pt in &witnesses {
+            if let (Ok(in_a), Ok(in_b), Ok(in_out)) =
+                (self.contains(pt), other.contains(pt), out.contains(pt))
+            {
+                assert!(
+                    crate::school::series::check_compound_op(set_op, in_a, in_b, in_out),
+                    "region combine failed proved cell-decomposition compound set op check"
+                );
             }
         }
         Ok(out)

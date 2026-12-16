@@ -75,7 +75,7 @@ pub(crate) fn arity(name: &str) -> Option<(usize, Option<usize>)> {
         ".q1" | ".q3" | ".iqr" | ".five" | ".whiskers" | ".outliers" | ".outputs" => {
             return Some((1, Some(2)))
         }
-        ".frequency" | ".line" | ".r" | ".at" => 2,
+        ".frequency" | ".relativeFrequency" | ".line" | ".r" | ".at" => 2,
         ".standard" | ".vertexForm" | ".anyForm" => 1,
         ".dividedBy" => 2,
         ".factored" => return Some((1, Some(2))),
@@ -224,10 +224,10 @@ pub(crate) fn apply(name: &str, vals: Vec<Value>) -> Result<Value, MathError> {
                     return line(coefficient(&source[0])?, coefficient(&source[1])?);
                 }
                 "Regression" if method == "at" => {
-                    return Ok(Value::Rational(
-                        crate::data::rational(&source[0])? * crate::data::rational(&args[0])?
-                            + crate::data::rational(&source[1])?,
-                    ))
+                    let m = crate::data::rational(&source[0])?;
+                    let x = crate::data::rational(&args[0])?;
+                    let b = crate::data::rational(&source[1])?;
+                    return Ok(Value::Rational(kit_math::affine_model(&m, &x, &b)));
                 }
                 "Pattern" if method == "at" => {
                     return crate::facts::pattern(list(&source[0])?, "at", args.first())

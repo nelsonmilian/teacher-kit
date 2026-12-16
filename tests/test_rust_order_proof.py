@@ -504,7 +504,7 @@ def test_control_subset_selection_and_provenance_report_guard():
 def test_changed_since_skips_tier1_when_only_tier2_changes(tmp_path):
     base_inputs = verify.fingerprints()
     prev = tmp_path / "prev-proof.json"
-    prev.write_text(json.dumps({"inputs": base_inputs}))
+    prev.write_text(json.dumps({"inputs": base_inputs, "rejected": verify.controls()}))
 
     assert verify.changed_control_indices(prev, current_inputs=base_inputs) == []
 
@@ -524,6 +524,21 @@ def test_changed_since_skips_tier1_when_only_tier2_changes(tmp_path):
     mods = {m for _, _, _, m, _ in selected_order}
     assert {"Order", "Stats"} <= mods
     assert {"Complex", "Divisibility", "LinAlg", "Poly", "Measure"}.isdisjoint(mods)
+
+    # Mutating crate root school.rs affects every control.
+    school_root = {**base_inputs, "rust/crates/kit-math/src/school.rs": "3" * 64}
+    assert len(verify.changed_control_indices(prev, current_inputs=school_root)) == len(verify.CONTROLS)
+
+    # Grouped `use super::{...}` imports are parsed cleanly (including nested braces).
+    grouped_src = "use super::{fraction::{Ratio, is_zero}, order::CmpOp, Scalar};\nuse super::poly::check_poly_eval;\n"
+    assert verify._extract_super_modules(grouped_src) == {"fraction", "order", "poly"}
+
+    # New or modified controls compared against record["rejected"] are selected even if inputs match.
+    prev_missing = tmp_path / "prev-missing-ctrl.json"
+    older_rejected = verify.controls()[:-1]
+    older_rejected[0] = {**older_rejected[0], "case": "DifferentCase"}
+    prev_missing.write_text(json.dumps({"inputs": base_inputs, "rejected": older_rejected}))
+    assert verify.changed_control_indices(prev_missing, current_inputs=base_inputs) == [0, len(verify.CONTROLS) - 1]
 
 
 def test_if_stale_skips_fresh_record_and_forwards_speedup_flags(tmp_path, monkeypatch):

@@ -19,17 +19,24 @@ pub fn builtin_arity(name: &str) -> Option<(usize, Option<usize>)> {
         "ln" | "exp" | "abs" | "floor" | "ceil" | "sqrt" | "sum" | "prod" | "len" | "poly_deriv" | "poly_anti"
         | "re" | "im" | "conj" | "deg" | "in_degrees" | "sin" | "cos" | "tan" | "sec" | "csc"
         | "cot" | "asin" | "acos" | "atan" | "solve_complex" | "Matrix" | "det"
-        | "transpose" | "inv" | "polygon_area" | "factorial" | "primes" | "is_prime" | "mean"
+        | "transpose" | "inv" | "polygon_area" | "polygon_perimeter" | "polygon_angle_sum"
+        | "count_groups" | "factorial" | "primes" | "is_prime" | "mean"
         | "median" | "mode" | "quartiles" | "variance" | "sample_variance" => (1, Some(1)),
         "min" | "max" => (1, None),
         "round" => (1, Some(2)),
         "range" => (1, Some(3)),
         "root" => (1, Some(2)),
         "log" | "gcd" | "lcm" | "poly_eval" | "poly_gcd" | "dist" | "midpoint" | "slope" | "line_through" | "dot" | "cross"
-        | "solve_linear" | "contains" | "intersect" | "choose" | "arrange" | "mod" | "linreg" => {
+        | "solve_linear" | "contains" | "intersect" | "choose" | "arrange" | "mod" | "linreg"
+        | "rect_area" | "triangle_area" | "line_relation" | "cond_prob" | "unit_rate"
+        | "relative_freq" | "prism_volume" | "pyramid_volume" | "angle_pair" | "similar_sss"
+        | "hypotenuse" | "arc_sector" | "equal_share" => {
             (2, Some(2))
         }
-        "poly_int" | "solve_ineq" | "binomial_pmf" | "binomial_cdf" => (3, Some(3)),
+        "poly_int" | "solve_ineq" | "binomial_pmf" | "binomial_cdf" | "trapezoid_area"
+        | "proportion" | "triangle_class" | "box_surface_area" | "point_on_circle"
+        | "arith_seq" | "geom_seq" | "affine_model" => (3, Some(3)),
+        "section_point" | "histogram" | "avg_rate" | "sample_inference" => (4, Some(4)),
         "Interval" => (2, Some(4)),
         "P" => (1, None),
         "set" => (0, None),

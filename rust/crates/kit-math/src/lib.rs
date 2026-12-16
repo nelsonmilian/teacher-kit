@@ -47,7 +47,12 @@ pub mod value;
 
 pub use complex::Complex;
 pub use exact::Exact;
-pub use geom::{polygon_area, Point, Vector2};
+pub use geom::{
+    affine_model, angle_pair, arc_sector, avg_rate, box_surface_area, hypotenuse, line_relation,
+    point_on_circle, polygon_angle_sum, polygon_area, polygon_perimeter, prism_volume,
+    pyramid_volume, rect_area, similar_sss, trapezoid_area, triangle_area, triangle_class, Point,
+    Vector2,
+};
 pub use matrix::Matrix;
 pub use poly::Poly;
 pub use proof::{parse_equation, parse_linear_poly, verify_algebraic_proof, ProofReport, ProofStep};
@@ -55,8 +60,9 @@ pub use radical::{simplify_radicand, RadicalSum};
 pub use rational::{from_local, NumberMarks, Rational, MAX_BITS, MAX_DIGITS};
 pub use solver::{solve_linear_inequality, solve_poly, Interval};
 pub use stats::{
-    arrange, binomial_cdf, binomial_pmf, choose, factorial, is_prime, linear_regression, mean,
-    median, modes, prime_factors, quartiles, variance,
+    arith_seq, arrange, binomial_cdf, binomial_pmf, choose, cond_prob, count_groups, equal_share,
+    factorial, geom_seq, histogram, is_prime, linear_regression, mean, median, modes,
+    prime_factors, proportion, quartiles, relative_freq, sample_inference, unit_rate, variance,
 };
 pub use trig::{
     exact_acos_rad, exact_asin_rad, exact_atan_rad, exact_cos_deg, exact_cot_deg, exact_csc_deg,
@@ -256,5 +262,146 @@ mod tests {
         };
         assert!(vol.matches_answer("24", None, Some("cu ft")).unwrap());
         assert!(vol.matches_answer("24", None, Some("sq ft")).is_err());
+    }
+
+    #[test]
+    fn track_a_hardened_windows_and_k8_runtime_paths() {
+        // Arbitrary-precision (> u128::MAX) gcd, lcm, mod (incl. negative), round, money, decimals, mixed.
+        let big_a = Rational::parse("10000000000000000000000000000000000000000").unwrap(); // 10^40
+        let big_b = Rational::parse("6000000000000000000000000000000000000000").unwrap(); // 6*10^39
+        assert_eq!(
+            big_a.gcd_int(&big_b).unwrap(),
+            Rational::parse("2000000000000000000000000000000000000000").unwrap()
+        );
+        assert_eq!(
+            big_a.lcm_int(&big_b).unwrap(),
+            Rational::parse("30000000000000000000000000000000000000000").unwrap()
+        );
+        assert_eq!(
+            Rational::from_i64(-7).mod_int(&Rational::from_i64(5)).unwrap(),
+            Rational::from_i64(3)
+        );
+        assert_eq!(
+            big_a.mod_int(&big_b).unwrap(),
+            Rational::parse("4000000000000000000000000000000000000000").unwrap()
+        );
+        let big_dec = Rational::parse("1234567890123456789012345678901234567890.5").unwrap();
+        assert_eq!(
+            big_dec.round_places(0).unwrap(),
+            Rational::parse("1234567890123456789012345678901234567891").unwrap()
+        );
+        assert_eq!(
+            approx::round_rational(&(-big_dec.clone()), 0).unwrap(),
+            Rational::parse("-1234567890123456789012345678901234567891").unwrap()
+        );
+        assert!(big_dec.format_money().unwrap().ends_with(".50"));
+        assert!(Rational::parse("0.0000000000000000000000000000000000000001").unwrap() > Rational::zero());
+        assert_eq!(Rational::parse("2 5/3").unwrap(), Rational::from_ratio(11, 3).unwrap());
+        assert_eq!(Rational::from_i64(5).pow_i32(0).unwrap(), Rational::one());
+
+        // Large factorial/arrange/choose (> n=34) certified via Rational arithmetic.
+        assert!(factorial(50).unwrap() > Rational::zero());
+        assert!(arrange(40, 5).unwrap() > Rational::zero());
+        assert_eq!(
+            choose(40, 5).unwrap() * factorial(5).unwrap(),
+            arrange(40, 5).unwrap()
+        );
+
+        // 3x3 matrix inverse certified via A * A^-1 == I.
+        let m3 = Matrix::new(vec![
+            vec![Rational::from_i64(2), Rational::from_i64(1), Rational::from_i64(0)],
+            vec![Rational::from_i64(1), Rational::from_i64(3), Rational::from_i64(1)],
+            vec![Rational::from_i64(0), Rational::from_i64(1), Rational::from_i64(2)],
+        ])
+        .unwrap();
+        let inv3 = m3.inverse().unwrap();
+        assert_eq!(m3.mul(&inv3).unwrap(), Matrix::identity(3).unwrap());
+
+        // Unbounded and half-bounded Interval::contains certified.
+        let all = Interval::new(None, false, None, false).unwrap();
+        assert!(all.contains(&Rational::from_i64(-99)));
+        let ray_hi = Interval::new(None, false, Some(Rational::from_i64(4)), true).unwrap();
+        assert!(ray_hi.contains(&Rational::from_i64(4)));
+        assert!(!ray_hi.contains(&Rational::from_i64(5)));
+
+        // Irrational and complex quadratic roots certified.
+        let irrat = Poly::new('x', vec![Rational::from_i64(-2), Rational::zero(), Rational::one()]);
+        assert_eq!(solve_poly(&irrat, false).unwrap().len(), 2);
+        let cplx_rat = Poly::new('x', vec![Rational::from_i64(4), Rational::zero(), Rational::one()]);
+        assert_eq!(solve_poly(&cplx_rat, true).unwrap().len(), 2);
+        let cplx_irrat = Poly::new('x', vec![Rational::from_i64(5), Rational::from_i64(2), Rational::one()]);
+        assert_eq!(solve_poly(&cplx_irrat, true).unwrap().len(), 2);
+
+        // Complete Region::combine cell decomposition (incl. open subintervals & rays).
+        let r1 = Region::solve(&Poly::new('x', vec![Rational::from_i64(-1), Rational::one()]), ">").unwrap();
+        let r2 = Region::solve(&Poly::new('x', vec![Rational::from_i64(-5), Rational::one()]), "<=").unwrap();
+        let inter = r1.combine(&r2, false).unwrap();
+        assert!(inter.contains(&Value::Rational(Rational::from_i64(3))).unwrap());
+        assert!(!inter.contains(&Value::Rational(Rational::from_i64(1))).unwrap());
+        assert!(inter.contains(&Value::Rational(Rational::from_i64(5))).unwrap());
+
+        // Newly wired K-8 runtime functions.
+        assert_eq!(rect_area(&Rational::from_i64(4), &Rational::from_i64(7)).unwrap(), Rational::from_i64(28));
+        assert_eq!(triangle_area(&Rational::from_i64(6), &Rational::from_i64(5)).unwrap(), Rational::from_i64(15));
+        assert_eq!(trapezoid_area(&Rational::from_i64(3), &Rational::from_i64(5), &Rational::from_i64(4)).unwrap(), Rational::from_i64(16));
+        assert_eq!(
+            Point::new(Rational::zero(), Rational::zero())
+                .section_point(&Point::new(Rational::from_i64(6), Rational::from_i64(3)), &Rational::from_i64(1), &Rational::from_i64(2))
+                .unwrap(),
+            Point::new(Rational::from_i64(2), Rational::from_i64(1))
+        );
+        assert_eq!(line_relation(&Rational::from_i64(2), &Rational::from_ratio(-1, 2).unwrap()), "perpendicular");
+        assert_eq!(cond_prob(&Rational::from_ratio(1, 6).unwrap(), &Rational::from_ratio(1, 2).unwrap()).unwrap(), Rational::from_ratio(1, 3).unwrap());
+        assert_eq!(unit_rate(&Rational::from_i64(150), &Rational::from_i64(3)).unwrap(), Rational::from_i64(50));
+        assert_eq!(proportion(&Rational::from_i64(2), &Rational::from_i64(3), &Rational::from_i64(8)).unwrap(), Rational::from_i64(12));
+        assert_eq!(relative_freq(3, 12).unwrap(), Rational::from_ratio(1, 4).unwrap());
+        assert_eq!(
+            histogram(
+                &[Rational::from_i64(1), Rational::from_i64(2), Rational::from_i64(6), Rational::from_i64(10)],
+                &Rational::zero(),
+                &Rational::from_i64(10),
+                &Rational::from_i64(5),
+            ).unwrap(),
+            vec![2, 2]
+        );
+        assert_eq!(triangle_class(&Rational::from_i64(3), &Rational::from_i64(4), &Rational::from_i64(5)).unwrap(), "scalene");
+        assert_eq!(polygon_perimeter(&[Rational::from_i64(3), Rational::from_i64(4), Rational::from_i64(5)]).unwrap(), Rational::from_i64(12));
+        assert_eq!(prism_volume(&Rational::from_i64(12), &Rational::from_i64(5)).unwrap(), Rational::from_i64(60));
+        assert_eq!(box_surface_area(&Rational::from_i64(2), &Rational::from_i64(3), &Rational::from_i64(4)).unwrap(), Rational::from_i64(52));
+        assert_eq!(pyramid_volume(&Rational::from_i64(12), &Rational::from_i64(5)).unwrap(), Rational::from_i64(20));
+        assert_eq!(angle_pair("complementary", &Rational::from_i64(35)).unwrap(), Rational::from_i64(55));
+        assert_eq!(polygon_angle_sum(5).unwrap(), 540);
+        assert_eq!(
+            similar_sss(
+                &Rational::from_i64(3), &Rational::from_i64(4), &Rational::from_i64(5),
+                &Rational::from_i64(6), &Rational::from_i64(8), &Rational::from_i64(10),
+            ).unwrap(),
+            Some(Rational::from_i64(2))
+        );
+        assert_eq!(hypotenuse(&Rational::from_i64(3), &Rational::from_i64(4)).unwrap().as_rational(), Some(Rational::from_i64(5)));
+        assert!(point_on_circle(&Point::new(Rational::zero(), Rational::zero()), &Rational::from_i64(5), &Point::new(Rational::from_i64(3), Rational::from_i64(4))).unwrap());
+        assert_eq!(arc_sector(&Rational::from_i64(90), &Rational::from_i64(36)).unwrap(), Rational::from_i64(9));
+        assert_eq!(count_groups(&[4, 4, 4]).unwrap(), 12);
+        assert_eq!(equal_share(&Rational::from_i64(15), 4).unwrap(), Rational::from_ratio(15, 4).unwrap());
+        assert_eq!(avg_rate(&Rational::from_i64(1), &Rational::from_i64(3), &Rational::from_i64(4), &Rational::from_i64(15)).unwrap(), Rational::from_i64(4));
+        assert_eq!(affine_model(&Rational::from_i64(3), &Rational::from_i64(4), &Rational::from_i64(2)), Rational::from_i64(14));
+        assert_eq!(arith_seq(&Rational::from_i64(2), &Rational::from_i64(3), 4).unwrap(), (Rational::from_i64(14), Rational::from_i64(40)));
+        assert_eq!(geom_seq(&Rational::from_i64(2), &Rational::from_i64(3), 3).unwrap(), (Rational::from_i64(54), Rational::from_i64(80)));
+        assert_eq!(
+            sample_inference(15, 50, 400, &Rational::from_ratio(1, 20).unwrap()).unwrap(),
+            (
+                Rational::from_ratio(3, 10).unwrap(),
+                Rational::from_ratio(1, 4).unwrap(),
+                Rational::from_ratio(7, 20).unwrap(),
+                Rational::from_i64(120),
+            )
+        );
+        assert_eq!(
+            approx::compare(
+                &Value::Radical(RadicalSum::sqrt_rational(&Rational::from_i64(2)).unwrap()),
+                &Value::Rational(Rational::from_ratio(3, 2).unwrap()),
+            ).unwrap(),
+            std::cmp::Ordering::Less
+        );
     }
 }

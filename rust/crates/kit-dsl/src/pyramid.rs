@@ -125,7 +125,17 @@ pub fn bricks(raw: &Value) -> Result<Value, MathError> {
         let under = &out[out.len() - 1];
         let mut above = Vec::with_capacity(under.len() - 1);
         for pair in under.windows(2) {
-            above.push(check_bits(pair[0].clone() + pair[1].clone())?);
+            let sum = check_bits(pair[0].clone() + pair[1].clone())?;
+            assert!(
+                kit_math::school::subst::check_missing(
+                    kit_math::school::subst::ArithOp::Add,
+                    &pair[0].to_ratio(),
+                    &pair[1].to_ratio(),
+                    &sum.to_ratio(),
+                ),
+                "bricks sum failed proved missing-operand check"
+            );
+            above.push(sum);
         }
         out.push(above);
     }

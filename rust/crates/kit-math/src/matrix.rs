@@ -224,6 +224,20 @@ impl Matrix {
                 ),
                 "2x2 matrix inverse failed proved check"
             );
+        } else {
+            let zero_r = Rational::zero().to_ratio();
+            let one_r = Rational::one().to_ratio();
+            for r in 0..n {
+                let row_a: Vec<_> = self.data[r].iter().map(Rational::to_ratio).collect();
+                for c in 0..n {
+                    let col_inv: Vec<_> = (0..n).map(|k| inv.data[k][c].to_ratio()).collect();
+                    let expected = if r == c { &one_r } else { &zero_r };
+                    assert!(
+                        crate::school::linalg::check_dot_eq(&row_a, &col_inv, expected),
+                        "n×n matrix inverse failed proved A * A^-1 == I check"
+                    );
+                }
+            }
         }
         Ok(inv)
     }

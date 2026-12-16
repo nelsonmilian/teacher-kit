@@ -19,7 +19,7 @@ impl Point {
     pub fn dist(&self, other: &Self) -> Result<RadicalSum, MathError> {
         let dx = other.x.clone() - self.x.clone();
         let dy = other.y.clone() - self.y.clone();
-        let d2 = dx.clone() * dx + dy.clone() * dy;
+        let d2 = dx.clone() * dx.clone() + dy.clone() * dy.clone();
         assert!(
             crate::school::geometry::check_dist_sq(
                 &self.x.to_ratio(),
@@ -30,7 +30,20 @@ impl Point {
             ),
             "point dist_sq failed proved check"
         );
-        RadicalSum::sqrt_rational(&d2)
+        let rad = RadicalSum::sqrt_rational(&d2)?;
+        if !dx.is_zero() && !dy.is_zero() {
+            if let Some(c) = rad.as_rational() {
+                assert!(
+                    crate::school::exponents::check_pythagoras(
+                        &dx.abs().to_ratio(),
+                        &dy.abs().to_ratio(),
+                        &c.to_ratio(),
+                    ),
+                    "point dist Pythagorean triple failed proved check"
+                );
+            }
+        }
+        Ok(rad)
     }
 
     pub fn midpoint(&self, other: &Self) -> Result<Self, MathError> {
@@ -49,6 +62,40 @@ impl Point {
                 &out.y.to_ratio(),
             ),
             "point midpoint failed proved check"
+        );
+        Ok(out)
+    }
+
+    /// Exact point partitioning segment `self -> other` in positive ratio `p : q`:
+    /// `((q*x1 + p*x2)/(p + q), (q*y1 + p*y2)/(p + q))`.
+    pub fn section_point(
+        &self,
+        other: &Self,
+        p: &Rational,
+        q: &Rational,
+    ) -> Result<Self, MathError> {
+        if *p <= Rational::zero() || *q <= Rational::zero() {
+            return Err(MathError::DomainError(
+                "section_point requires positive ratio weights p and q".into(),
+            ));
+        }
+        let denom = p.clone() + q.clone();
+        let out = Self {
+            x: (q.clone() * self.x.clone() + p.clone() * other.x.clone()).checked_div(&denom)?,
+            y: (q.clone() * self.y.clone() + p.clone() * other.y.clone()).checked_div(&denom)?,
+        };
+        assert!(
+            crate::school::geometry::check_section_point(
+                &self.x.to_ratio(),
+                &self.y.to_ratio(),
+                &other.x.to_ratio(),
+                &other.y.to_ratio(),
+                &p.to_ratio(),
+                &q.to_ratio(),
+                &out.x.to_ratio(),
+                &out.y.to_ratio(),
+            ),
+            "point section_point failed proved check"
         );
         Ok(out)
     }
@@ -244,4 +291,422 @@ pub fn polygon_area(points: &[Point]) -> Result<Rational, MathError> {
         "polygon_area failed proved shoelace check"
     );
     Ok(area)
+}
+
+/// Classify the relation between two non-vertical lines by their slopes (`m1`, `m2`).
+pub fn line_relation(m1: &Rational, m2: &Rational) -> &'static str {
+    let r1 = m1.to_ratio();
+    let r2 = m2.to_ratio();
+    if *m1 == *m2 {
+        assert!(
+            crate::school::geometry::check_line_rel(
+                crate::school::geometry::LineRel::Parallel,
+                &r1,
+                &r2,
+            ),
+            "parallel line_relation failed proved check"
+        );
+        "parallel"
+    } else if m1.clone() * m2.clone() == Rational::from_i64(-1) {
+        assert!(
+            crate::school::geometry::check_line_rel(
+                crate::school::geometry::LineRel::Perpendicular,
+                &r1,
+                &r2,
+            ),
+            "perpendicular line_relation failed proved check"
+        );
+        "perpendicular"
+    } else {
+        assert!(
+            !crate::school::geometry::check_line_rel(
+                crate::school::geometry::LineRel::Parallel,
+                &r1,
+                &r2,
+            ) && !crate::school::geometry::check_line_rel(
+                crate::school::geometry::LineRel::Perpendicular,
+                &r1,
+                &r2,
+            ),
+            "intersecting line_relation failed proved check"
+        );
+        "intersecting"
+    }
+}
+
+/// Exact area of a rectangle with positive length and width.
+pub fn rect_area(length: &Rational, width: &Rational) -> Result<Rational, MathError> {
+    if *length <= Rational::zero() || *width <= Rational::zero() {
+        return Err(MathError::DomainError(
+            "rect_area requires positive length and width".into(),
+        ));
+    }
+    let area = length.clone() * width.clone();
+    assert!(
+        crate::school::mensuration::check_rect_area(
+            &length.to_ratio(),
+            &width.to_ratio(),
+            &area.to_ratio(),
+        ),
+        "rect_area failed proved check"
+    );
+    Ok(area)
+}
+
+/// Exact area of a triangle with positive base and height.
+pub fn triangle_area(base: &Rational, height: &Rational) -> Result<Rational, MathError> {
+    if *base <= Rational::zero() || *height <= Rational::zero() {
+        return Err(MathError::DomainError(
+            "triangle_area requires positive base and height".into(),
+        ));
+    }
+    let area = (base.clone() * height.clone()).checked_div(&Rational::from_i64(2))?;
+    assert!(
+        crate::school::mensuration::check_triangle_area(
+            &base.to_ratio(),
+            &height.to_ratio(),
+            &area.to_ratio(),
+        ),
+        "triangle_area failed proved check"
+    );
+    Ok(area)
+}
+
+/// Exact area of a trapezoid with positive bases `b1`, `b2` and positive height.
+pub fn trapezoid_area(
+    b1: &Rational,
+    b2: &Rational,
+    height: &Rational,
+) -> Result<Rational, MathError> {
+    if *b1 <= Rational::zero() || *b2 <= Rational::zero() || *height <= Rational::zero() {
+        return Err(MathError::DomainError(
+            "trapezoid_area requires positive bases and height".into(),
+        ));
+    }
+    let area = ((b1.clone() + b2.clone()) * height.clone()).checked_div(&Rational::from_i64(2))?;
+    assert!(
+        crate::school::mensuration::check_trapezoid_area(
+            &b1.to_ratio(),
+            &b2.to_ratio(),
+            &height.to_ratio(),
+            &area.to_ratio(),
+        ),
+        "trapezoid_area failed proved check"
+    );
+    Ok(area)
+}
+
+/// Classify a triangle by its three positive side lengths (`"equilateral"`, `"isosceles"`, or `"scalene"`).
+pub fn triangle_class(
+    a: &Rational,
+    b: &Rational,
+    c: &Rational,
+) -> Result<&'static str, MathError> {
+    if *a <= Rational::zero() || *b <= Rational::zero() || *c <= Rational::zero() {
+        return Err(MathError::DomainError(
+            "triangle_class requires positive side lengths".into(),
+        ));
+    }
+    if a.clone() + b.clone() <= *c
+        || a.clone() + c.clone() <= *b
+        || b.clone() + c.clone() <= *a
+    {
+        return Err(MathError::DomainError(
+            "side lengths do not satisfy the triangle inequality".into(),
+        ));
+    }
+    let (kind, label) = if a == b && b == c {
+        (crate::school::shapes::TriangleKind::Equilateral, "equilateral")
+    } else if a == b || b == c || a == c {
+        (crate::school::shapes::TriangleKind::Isosceles, "isosceles")
+    } else {
+        (crate::school::shapes::TriangleKind::Scalene, "scalene")
+    };
+    assert!(
+        crate::school::shapes::check_triangle_class(
+            &a.to_ratio(),
+            &b.to_ratio(),
+            &c.to_ratio(),
+            kind,
+        ),
+        "triangle_class failed proved check"
+    );
+    Ok(label)
+}
+
+/// Exact perimeter of a polygon given positive side lengths.
+pub fn polygon_perimeter(sides: &[Rational]) -> Result<Rational, MathError> {
+    if sides.is_empty() {
+        return Err(MathError::DomainError(
+            "polygon_perimeter requires at least one side".into(),
+        ));
+    }
+    let mut total = Rational::zero();
+    for s in sides {
+        if *s <= Rational::zero() {
+            return Err(MathError::DomainError(
+                "polygon_perimeter requires positive side lengths".into(),
+            ));
+        }
+        total = total + s.clone();
+    }
+    let sr: Vec<_> = sides.iter().map(Rational::to_ratio).collect();
+    assert!(
+        crate::school::mensuration::check_perimeter(&sr, &total.to_ratio()),
+        "polygon_perimeter failed proved check"
+    );
+    Ok(total)
+}
+
+/// Exact volume of a prism or cylinder (`base_area * height`, both positive).
+pub fn prism_volume(base_area: &Rational, height: &Rational) -> Result<Rational, MathError> {
+    if *base_area <= Rational::zero() || *height <= Rational::zero() {
+        return Err(MathError::DomainError(
+            "prism_volume requires positive base_area and height".into(),
+        ));
+    }
+    let vol = base_area.clone() * height.clone();
+    assert!(
+        crate::school::mensuration::check_prism_volume(
+            &base_area.to_ratio(),
+            &height.to_ratio(),
+            &vol.to_ratio(),
+        ),
+        "prism_volume failed proved check"
+    );
+    Ok(vol)
+}
+
+/// Exact surface area of a rectangular prism `2 * (l*w + l*h + w*h)` for positive `l, w, h`.
+pub fn box_surface_area(
+    l: &Rational,
+    w: &Rational,
+    h: &Rational,
+) -> Result<Rational, MathError> {
+    if *l <= Rational::zero() || *w <= Rational::zero() || *h <= Rational::zero() {
+        return Err(MathError::DomainError(
+            "box_surface_area requires positive length, width, and height".into(),
+        ));
+    }
+    let sa = Rational::from_i64(2)
+        * (l.clone() * w.clone() + l.clone() * h.clone() + w.clone() * h.clone());
+    assert!(
+        crate::school::mensuration::check_box_surface_area(
+            &l.to_ratio(),
+            &w.to_ratio(),
+            &h.to_ratio(),
+            &sa.to_ratio(),
+        ),
+        "box_surface_area failed proved check"
+    );
+    Ok(sa)
+}
+
+/// Exact volume of a pyramid or cone `(base_area * height) / 3` for positive `base_area, height`.
+pub fn pyramid_volume(base_area: &Rational, height: &Rational) -> Result<Rational, MathError> {
+    if *base_area <= Rational::zero() || *height <= Rational::zero() {
+        return Err(MathError::DomainError(
+            "pyramid_volume requires positive base_area and height".into(),
+        ));
+    }
+    let vol = (base_area.clone() * height.clone()).checked_div(&Rational::from_i64(3))?;
+    assert!(
+        crate::school::mensuration::check_pyramid_volume(
+            &base_area.to_ratio(),
+            &height.to_ratio(),
+            &vol.to_ratio(),
+        ),
+        "pyramid_volume failed proved check"
+    );
+    Ok(vol)
+}
+
+/// Exact complementary (`90 - alpha`) or supplementary (`180 - alpha`) partner of a positive angle.
+pub fn angle_pair(kind: &str, alpha: &Rational) -> Result<Rational, MathError> {
+    let (pair_kind, target) = match kind {
+        "complementary" | "complement" => (
+            crate::school::geometry::AnglePairKind::Complementary,
+            Rational::from_i64(90),
+        ),
+        "supplementary" | "supplement" => (
+            crate::school::geometry::AnglePairKind::Supplementary,
+            Rational::from_i64(180),
+        ),
+        _ => {
+            return Err(MathError::DomainError(
+                "angle_pair kind must be \"complementary\" or \"supplementary\"".into(),
+            ))
+        }
+    };
+    if *alpha <= Rational::zero() || *alpha >= target {
+        return Err(MathError::DomainError(
+            "angle must lie strictly between 0 and the pair sum".into(),
+        ));
+    }
+    let beta = target - alpha.clone();
+    assert!(
+        crate::school::geometry::check_angle_pair(pair_kind, &alpha.to_ratio(), &beta.to_ratio()),
+        "angle_pair failed proved check"
+    );
+    Ok(beta)
+}
+
+/// Exact interior angle sum `(n - 2) * 180` degrees for an `n`-gon (`n >= 3`).
+pub fn polygon_angle_sum(n: u32) -> Result<u64, MathError> {
+    if n < 3 {
+        return Err(MathError::DomainError(
+            "polygon_angle_sum requires n >= 3".into(),
+        ));
+    }
+    let total = u64::from(n - 2)
+        .checked_mul(180)
+        .ok_or_else(|| MathError::Overflow("polygon_angle_sum overflow".into()))?;
+    assert!(
+        crate::school::geometry::check_polygon_angle_sum(n, total),
+        "polygon_angle_sum failed proved check"
+    );
+    Ok(total)
+}
+
+/// Check SSS triangle similarity between corresponding positive side triples `(a1,b1,c1)` and `(a2,b2,c2)`,
+/// returning the positive scale factor `k` (`a2 = k*a1`, etc.) or `None` if not similar.
+pub fn similar_sss(
+    a1: &Rational,
+    b1: &Rational,
+    c1: &Rational,
+    a2: &Rational,
+    b2: &Rational,
+    c2: &Rational,
+) -> Result<Option<Rational>, MathError> {
+    for s in [a1, b1, c1, a2, b2, c2] {
+        if *s <= Rational::zero() {
+            return Err(MathError::DomainError(
+                "similar_sss requires positive side lengths".into(),
+            ));
+        }
+    }
+    let k = a2.checked_div(a1)?;
+    let same = k.clone() * b1.clone() == *b2 && k.clone() * c1.clone() == *c2;
+    let ok = crate::school::shapes::check_similar_sss(
+        &a1.to_ratio(),
+        &b1.to_ratio(),
+        &c1.to_ratio(),
+        &a2.to_ratio(),
+        &b2.to_ratio(),
+        &c2.to_ratio(),
+        &k.to_ratio(),
+    );
+    assert_eq!(ok, same, "similar_sss failed proved check");
+    Ok(if same { Some(k) } else { None })
+}
+
+/// Exact hypotenuse `sqrt(a^2 + b^2)` of a right triangle with positive legs `a` and `b`.
+pub fn hypotenuse(a: &Rational, b: &Rational) -> Result<RadicalSum, MathError> {
+    if *a <= Rational::zero() || *b <= Rational::zero() {
+        return Err(MathError::DomainError(
+            "hypotenuse requires positive leg lengths".into(),
+        ));
+    }
+    let c2 = a.clone() * a.clone() + b.clone() * b.clone();
+    let c = RadicalSum::sqrt_rational(&c2)?;
+    if let Some(cr) = c.as_rational() {
+        assert!(
+            crate::school::exponents::check_pythagoras(
+                &a.to_ratio(),
+                &b.to_ratio(),
+                &cr.to_ratio(),
+            ),
+            "hypotenuse failed proved Pythagorean check"
+        );
+    }
+    Ok(c)
+}
+
+/// Decide whether point `pt` lies on the circle with center `center` and positive radius `r`.
+pub fn point_on_circle(center: &Point, r: &Rational, pt: &Point) -> Result<bool, MathError> {
+    if *r <= Rational::zero() {
+        return Err(MathError::DomainError(
+            "point_on_circle requires positive radius".into(),
+        ));
+    }
+    let dx = pt.x.clone() - center.x.clone();
+    let dy = pt.y.clone() - center.y.clone();
+    let on = dx.clone() * dx + dy.clone() * dy == r.clone() * r.clone();
+    assert_eq!(
+        crate::school::shapes::check_point_on_circle(
+            &center.x.to_ratio(),
+            &center.y.to_ratio(),
+            &r.to_ratio(),
+            &pt.x.to_ratio(),
+            &pt.y.to_ratio(),
+        ),
+        on,
+        "point_on_circle failed proved check"
+    );
+    Ok(on)
+}
+
+/// Exact arc/sector portion `(angle_deg / 360) * total` for `0 <= angle_deg <= 360` and `total > 0`.
+pub fn arc_sector(angle_deg: &Rational, total: &Rational) -> Result<Rational, MathError> {
+    if *total <= Rational::zero() {
+        return Err(MathError::DomainError(
+            "arc_sector requires positive total circumference or area".into(),
+        ));
+    }
+    if angle_deg.is_negative() || *angle_deg > Rational::from_i64(360) {
+        return Err(MathError::DomainError(
+            "arc_sector requires 0 <= angle_deg <= 360".into(),
+        ));
+    }
+    let part = (angle_deg.clone() * total.clone()).checked_div(&Rational::from_i64(360))?;
+    assert!(
+        crate::school::shapes::check_circle_arc_sector(
+            &angle_deg.to_ratio(),
+            &total.to_ratio(),
+            &part.to_ratio(),
+        ),
+        "arc_sector failed proved check"
+    );
+    Ok(part)
+}
+
+/// Average rate of change `(y2 - y1) / (x2 - x1)` for `x1 != x2`, certified by `series::check_avg_rate`.
+pub fn avg_rate(
+    x1: &Rational,
+    y1: &Rational,
+    x2: &Rational,
+    y2: &Rational,
+) -> Result<Rational, MathError> {
+    if x1 == x2 {
+        return Err(MathError::DomainError(
+            "avg_rate requires x1 != x2".into(),
+        ));
+    }
+    let rate = (y2.clone() - y1.clone()).checked_div(&(x2.clone() - x1.clone()))?;
+    assert!(
+        crate::school::series::check_avg_rate(
+            &x1.to_ratio(),
+            &y1.to_ratio(),
+            &x2.to_ratio(),
+            &y2.to_ratio(),
+            &rate.to_ratio(),
+        ),
+        "avg_rate failed proved check"
+    );
+    Ok(rate)
+}
+
+/// Evaluate exact affine model `rate * x + base`, certified by `series::check_affine_model`.
+pub fn affine_model(rate: &Rational, x: &Rational, base: &Rational) -> Rational {
+    let total = rate.clone() * x.clone() + base.clone();
+    assert!(
+        crate::school::series::check_affine_model(
+            &rate.to_ratio(),
+            &x.to_ratio(),
+            &base.to_ratio(),
+            &total.to_ratio(),
+        ),
+        "affine_model failed proved check"
+    );
+    total
 }

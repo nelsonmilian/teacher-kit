@@ -9,18 +9,25 @@ pub fn factorial(n: u64) -> Result<Rational, MathError> {
     if n > 200 {
         return Err(MathError::Overflow("factorial argument exceeds 200".into()));
     }
-    let mut acc = BigInt::one();
-    for k in 2..=n {
-        acc *= k;
-    }
     if n <= 34 {
+        let mut acc = BigInt::one();
+        for k in 2..=n {
+            acc *= k;
+        }
         let f: u128 = (&acc).try_into().expect("n <= 34 fits u128");
         assert!(
             crate::school::stats::check_factorial(n as u32, f),
             "factorial failed proved check"
         );
+        return Rational::new(acc, BigInt::one());
     }
-    Rational::new(acc, BigInt::one())
+    // Above u128 (35 <= n <= 200): multiply on certified Rational arithmetic so every step
+    // passes `fraction::check_product`.
+    let mut acc = Rational::one();
+    for k in 2..=n {
+        acc = acc * Rational::from_i64(k as i64);
+    }
+    Ok(acc)
 }
 
 pub fn arrange(n: u64, k: u64) -> Result<Rational, MathError> {
@@ -30,11 +37,11 @@ pub fn arrange(n: u64, k: u64) -> Result<Rational, MathError> {
     if n > 500 {
         return Err(MathError::Overflow("arrange n exceeds 500".into()));
     }
-    let mut acc = BigInt::one();
-    for j in 0..k {
-        acc *= n - j;
-    }
     if n <= 34 {
+        let mut acc = BigInt::one();
+        for j in 0..k {
+            acc *= n - j;
+        }
         let fact = |m: u64| -> u128 { (1..=m as u128).product() };
         let fn_ = fact(n);
         let fnk = fact(n - k);
@@ -45,8 +52,13 @@ pub fn arrange(n: u64, k: u64) -> Result<Rational, MathError> {
             crate::school::stats::check_perm_comb(n as u32, k as u32, fn_, fnk, fk, perm, comb),
             "arrange failed proved perm/comb check"
         );
+        return Rational::new(acc, BigInt::one());
     }
-    Rational::new(acc, BigInt::one())
+    let mut acc = Rational::one();
+    for j in 0..k {
+        acc = acc * Rational::from_i64((n - j) as i64);
+    }
+    Ok(acc)
 }
 
 pub fn choose(n: u64, k: u64) -> Result<Rational, MathError> {
@@ -57,11 +69,11 @@ pub fn choose(n: u64, k: u64) -> Result<Rational, MathError> {
         return Err(MathError::Overflow("choose n exceeds 500".into()));
     }
     let r = k.min(n - k);
-    let mut acc = BigInt::one();
-    for j in 1..=r {
-        acc = (acc * (n - r + j)) / j;
-    }
     if n <= 34 {
+        let mut acc = BigInt::one();
+        for j in 1..=r {
+            acc = (acc * (n - r + j)) / j;
+        }
         let fact = |m: u64| -> u128 { (1..=m as u128).product() };
         let fn_ = fact(n);
         let fnk = fact(n - k);
@@ -72,8 +84,14 @@ pub fn choose(n: u64, k: u64) -> Result<Rational, MathError> {
             crate::school::stats::check_perm_comb(n as u32, k as u32, fn_, fnk, fk, perm, comb),
             "choose failed proved perm/comb check"
         );
+        return Rational::new(acc, BigInt::one());
     }
-    Rational::new(acc, BigInt::one())
+    let mut acc = Rational::one();
+    for j in 1..=r {
+        acc = (acc * Rational::from_i64((n - r + j) as i64))
+            .checked_div(&Rational::from_i64(j as i64))?;
+    }
+    Ok(acc)
 }
 
 /// Exact prime factorization of `n >= 2` in ascending order with multiplicity. Trial division goes up to the cube
@@ -238,6 +256,24 @@ pub fn binomial_pmf(n: u64, k: u64, p: &Rational) -> Result<Rational, MathError>
             crate::school::stats::check_prob_event(fav, tot, &p.to_ratio(), &q.to_ratio()),
             "binomial_pmf probability event failed proved check"
         );
+    } else {
+        let pr = p.to_ratio();
+        assert!(
+            crate::school::order::check_order(
+                &Rational::zero().to_ratio(),
+                &pr,
+                crate::school::order::CmpOp::Le,
+            ) && crate::school::order::check_order(
+                &pr,
+                &Rational::one().to_ratio(),
+                crate::school::order::CmpOp::Le,
+            ) && crate::school::fraction::check_sum(
+                &pr,
+                &q.to_ratio(),
+                &Rational::one().to_ratio(),
+            ),
+            "large binomial_pmf probability failed proved bounds/complement check"
+        );
     }
     let pk = p.pow_i32(i32::try_from(k).map_err(|_| MathError::Overflow("k too large".into()))?)?;
     let qnk = q.pow_i32(i32::try_from(n - k).map_err(|_| MathError::Overflow("n-k too large".into()))?)?;
@@ -251,6 +287,254 @@ pub fn binomial_cdf(n: u64, k: u64, p: &Rational) -> Result<Rational, MathError>
         total = total + binomial_pmf(n, j, p)?;
     }
     Ok(total)
+}
+
+/// Exact conditional probability `P(A | B) = P(A ∩ B) / P(B)` for `0 < P(B) <= 1` and `0 <= P(A ∩ B) <= P(B)`.
+pub fn cond_prob(p_ab: &Rational, p_b: &Rational) -> Result<Rational, MathError> {
+    if *p_b <= Rational::zero() || *p_b > Rational::one() {
+        return Err(MathError::DomainError(
+            "conditioning probability P(B) must be in (0, 1]".into(),
+        ));
+    }
+    if p_ab.is_negative() || p_ab > p_b {
+        return Err(MathError::DomainError(
+            "joint probability P(A ∩ B) must lie in [0, P(B)]".into(),
+        ));
+    }
+    let out = p_ab.checked_div(p_b)?;
+    assert!(
+        crate::school::stats::check_cond_prob(
+            &out.to_ratio(),
+            &p_b.to_ratio(),
+            &p_ab.to_ratio(),
+            &out.to_ratio(),
+            true,
+        ),
+        "cond_prob failed proved check"
+    );
+    Ok(out)
+}
+
+/// Exact unit rate `num / den` for nonzero `den`, certified by `proportion::check_unit_rate`.
+pub fn unit_rate(num: &Rational, den: &Rational) -> Result<Rational, MathError> {
+    if den.is_zero() {
+        return Err(MathError::DivisionByZero);
+    }
+    let out = num.checked_div(den)?;
+    assert!(
+        crate::school::proportion::check_unit_rate(
+            &num.to_ratio(),
+            &den.to_ratio(),
+            &out.to_ratio(),
+        ),
+        "unit_rate failed proved check"
+    );
+    Ok(out)
+}
+
+/// Solve proportion `a / b = c / d` for `d = (b * c) / a` (`a != 0`, `b != 0`, `c != 0`),
+/// certified by `proportion::check_proportion`.
+pub fn proportion(a: &Rational, b: &Rational, c: &Rational) -> Result<Rational, MathError> {
+    if a.is_zero() || b.is_zero() || c.is_zero() {
+        return Err(MathError::DomainError(
+            "proportion requires nonzero a, b, and c".into(),
+        ));
+    }
+    let d = (b.clone() * c.clone()).checked_div(a)?;
+    assert!(
+        crate::school::proportion::check_proportion(
+            &a.to_ratio(),
+            &b.to_ratio(),
+            &c.to_ratio(),
+            &d.to_ratio(),
+        ),
+        "proportion failed proved check"
+    );
+    Ok(d)
+}
+
+/// Exact relative frequency `count / total` (`total > 0`, `count <= total`),
+/// certified by `stats::check_relative_freq`.
+pub fn relative_freq(count: u64, total: u64) -> Result<Rational, MathError> {
+    if total == 0 || count > total {
+        return Err(MathError::DomainError(
+            "relative_freq requires total > 0 and count <= total".into(),
+        ));
+    }
+    let out = Rational::new(BigInt::from(count), BigInt::from(total))?;
+    assert!(
+        crate::school::stats::check_relative_freq(count as u128, total as u128, &out.to_ratio()),
+        "relative_freq failed proved check"
+    );
+    Ok(out)
+}
+
+/// Equal-width histogram bin counts on `[min_val, max_val]` with positive bin width `step`.
+/// Every value must lie in `[min_val, max_val]`, and `(max_val - min_val) / step` must be a
+/// positive integer `ticks <= 1024`. Certified by `data::check_plot_axis` and `data::check_bin_counts`.
+pub fn histogram(
+    data: &[Rational],
+    min_val: &Rational,
+    max_val: &Rational,
+    step: &Rational,
+) -> Result<Vec<u128>, MathError> {
+    if *step <= Rational::zero() || max_val <= min_val {
+        return Err(MathError::DomainError(
+            "histogram requires step > 0 and max_val > min_val".into(),
+        ));
+    }
+    let span = max_val.clone() - min_val.clone();
+    let ticks_rat = span.checked_div(step)?;
+    let ticks = if ticks_rat.is_integer() {
+        ticks_rat
+            .numer()
+            .to_usize()
+            .filter(|&k| k >= 1 && k <= 1024)
+            .ok_or_else(|| MathError::DomainError("histogram requires 1 to 1024 bins".into()))?
+    } else {
+        return Err(MathError::DomainError(
+            "histogram range (max - min) must be an exact positive integer multiple of step".into(),
+        ));
+    };
+    let mut bins = vec![0u128; ticks];
+    for x in data {
+        if x < min_val || x > max_val {
+            return Err(MathError::DomainError(
+                "histogram value lies outside [min, max]".into(),
+            ));
+        }
+        let offset = (x.clone() - min_val.clone()).checked_div(step)?;
+        let idx = offset.floor().to_usize().unwrap_or(0).min(ticks - 1);
+        bins[idx] += 1;
+    }
+    let vals_r: Vec<_> = data.iter().map(Rational::to_ratio).collect();
+    assert!(
+        crate::school::data::check_plot_axis(
+            &min_val.to_ratio(),
+            &max_val.to_ratio(),
+            &step.to_ratio(),
+            ticks as u128,
+            &vals_r,
+        ),
+        "histogram axis failed proved plot_axis check"
+    );
+    assert!(
+        crate::school::data::check_bin_counts(&bins, data.len() as u128),
+        "histogram bin counts failed proved check"
+    );
+    Ok(bins)
+}
+
+/// Exact total of finite group counts, certified by `numeration::check_count_sum`.
+pub fn count_groups(groups: &[u128]) -> Result<u128, MathError> {
+    let mut total = 0u128;
+    for &g in groups {
+        total = total
+            .checked_add(g)
+            .ok_or_else(|| MathError::Overflow("count_groups overflow".into()))?;
+    }
+    assert!(
+        crate::school::numeration::check_count_sum(groups, total),
+        "count_groups failed proved check"
+    );
+    Ok(total)
+}
+
+/// Exact equal-share partition `total / parts` (`parts > 0`), certified by `numeration::check_partition`.
+pub fn equal_share(total: &Rational, parts: u128) -> Result<Rational, MathError> {
+    if parts == 0 {
+        return Err(MathError::DivisionByZero);
+    }
+    let share = total.checked_div(&Rational::new(BigInt::from(parts), BigInt::one())?)?;
+    assert!(
+        crate::school::numeration::check_partition(&total.to_ratio(), parts, &share.to_ratio()),
+        "equal_share failed proved partition check"
+    );
+    Ok(share)
+}
+
+/// Exact 0-based arithmetic sequence term `a_n = a0 + n*d` and partial sum `S_n = (n+1)*(a0 + a_n)/2`.
+pub fn arith_seq(a0: &Rational, d: &Rational, n: u32) -> Result<(Rational, Rational), MathError> {
+    let n_rat = Rational::from_i64(i64::from(n));
+    let term = a0.clone() + n_rat.clone() * d.clone();
+    let n_plus_one = Rational::from_i64(i64::from(n) + 1);
+    let sum = (n_plus_one * (a0.clone() + term.clone())).checked_div(&Rational::from_i64(2))?;
+    assert!(
+        crate::school::series::check_arith_seq(
+            &a0.to_ratio(),
+            &d.to_ratio(),
+            n,
+            &term.to_ratio(),
+            &sum.to_ratio(),
+        ),
+        "arith_seq failed proved check"
+    );
+    Ok((term, sum))
+}
+
+/// Exact 0-based geometric sequence term `a_n = a0 * r^n` and partial sum `S_n = Σ_{k=0..n} a0 * r^k`
+/// (`n <= 256`).
+pub fn geom_seq(a0: &Rational, r: &Rational, n: u32) -> Result<(Rational, Rational), MathError> {
+    if n > 256 {
+        return Err(MathError::Overflow("geom_seq index n exceeds 256".into()));
+    }
+    let rn = r.pow_i32(n as i32)?;
+    let term = a0.clone() * rn.clone();
+    let sum = if *r == Rational::one() {
+        Rational::from_i64(i64::from(n) + 1) * a0.clone()
+    } else {
+        let rn1 = rn * r.clone();
+        (a0.clone() * (Rational::one() - rn1)).checked_div(&(Rational::one() - r.clone()))?
+    };
+    assert!(
+        crate::school::series::check_geom_seq(
+            &a0.to_ratio(),
+            &r.to_ratio(),
+            n,
+            &term.to_ratio(),
+            &sum.to_ratio(),
+        ),
+        "geom_seq failed proved check"
+    );
+    Ok((term, sum))
+}
+
+/// Sample-proportion estimate, confidence interval `[p_hat - margin, p_hat + margin]`,
+/// and scaled population estimate `(sample_k / sample_n) * pop_size`.
+pub fn sample_inference(
+    sample_k: u128,
+    sample_n: u128,
+    pop_size: u128,
+    margin: &Rational,
+) -> Result<(Rational, Rational, Rational, Rational), MathError> {
+    if sample_n == 0 || sample_k > sample_n {
+        return Err(MathError::DomainError(
+            "sample_inference requires sample_n > 0 and sample_k <= sample_n".into(),
+        ));
+    }
+    if margin.is_negative() {
+        return Err(MathError::DomainError(
+            "sample_inference requires margin >= 0".into(),
+        ));
+    }
+    let p_hat = Rational::new(BigInt::from(sample_k), BigInt::from(sample_n))?;
+    let lo = p_hat.clone() - margin.clone();
+    let hi = p_hat.clone() + margin.clone();
+    let pop_est = p_hat.clone() * Rational::new(BigInt::from(pop_size), BigInt::one())?;
+    assert!(
+        crate::school::data::check_sample_inference(
+            sample_k,
+            sample_n,
+            pop_size,
+            &p_hat.to_ratio(),
+            &margin.to_ratio(),
+            &lo.to_ratio(),
+            &hi.to_ratio(),
+            &pop_est.to_ratio(),
+        ),
+        "sample_inference failed proved check"
+    );
+    Ok((p_hat, lo, hi, pop_est))
 }
 
 pub fn mean(data: &[Rational]) -> Result<Rational, MathError> {

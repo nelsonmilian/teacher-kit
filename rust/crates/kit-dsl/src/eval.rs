@@ -3,9 +3,13 @@ use std::collections::HashMap;
 use kit_math::approx;
 use kit_math::rational::{subst_literal, CmpOp, RelOp};
 use kit_math::{
-    arrange, binomial_cdf, binomial_pmf, choose, trig,
-    factorial, is_prime, linear_regression, mean, median, modes, polygon_area, prime_factors,
-    quartiles, solve_linear_inequality, solve_poly, variance, Complex, Exact, Interval, MathError, Matrix,
+    affine_model, angle_pair, arc_sector, arith_seq, arrange, avg_rate, binomial_cdf, binomial_pmf,
+    box_surface_area, choose, cond_prob, count_groups, equal_share, trig, factorial, geom_seq,
+    histogram, hypotenuse, is_prime, line_relation, linear_regression, mean, median, modes,
+    point_on_circle, polygon_angle_sum, polygon_area, polygon_perimeter, prime_factors,
+    prism_volume, proportion, pyramid_volume, quartiles, rect_area, relative_freq,
+    sample_inference, similar_sss, solve_linear_inequality, solve_poly, trapezoid_area,
+    triangle_area, triangle_class, unit_rate, variance, Complex, Exact, Interval, MathError, Matrix,
     PiExpr, Point, Poly, RadicalSum, Rational, ShowAs, Unit, Value, Vector2,
 };
 use serde::{Deserialize, Serialize};
@@ -1249,6 +1253,201 @@ impl Evaluator {
                     })
                     .collect();
                 Value::Rational(polygon_area(&parsed?)?)
+            }
+            "rect_area" => Value::Rational(rect_area(
+                &expect_rational(&vals[0])?,
+                &expect_rational(&vals[1])?,
+            )?),
+            "triangle_area" => Value::Rational(triangle_area(
+                &expect_rational(&vals[0])?,
+                &expect_rational(&vals[1])?,
+            )?),
+            "trapezoid_area" => Value::Rational(trapezoid_area(
+                &expect_rational(&vals[0])?,
+                &expect_rational(&vals[1])?,
+                &expect_rational(&vals[2])?,
+            )?),
+            "section_point" => match (&vals[0], &vals[1]) {
+                (Value::Point(a), Value::Point(b)) => Value::Point(a.section_point(
+                    b,
+                    &expect_rational(&vals[2])?,
+                    &expect_rational(&vals[3])?,
+                )?),
+                _ => {
+                    return Err(DslError::Runtime(
+                        "section_point() expects two Points and two positive weights".into(),
+                    ))
+                }
+            },
+            "line_relation" => Value::Text(
+                line_relation(&expect_rational(&vals[0])?, &expect_rational(&vals[1])?).into(),
+            ),
+            "cond_prob" => Value::Rational(cond_prob(
+                &expect_rational(&vals[0])?,
+                &expect_rational(&vals[1])?,
+            )?),
+            "unit_rate" => Value::Rational(unit_rate(
+                &expect_rational(&vals[0])?,
+                &expect_rational(&vals[1])?,
+            )?),
+            "proportion" => Value::Rational(proportion(
+                &expect_rational(&vals[0])?,
+                &expect_rational(&vals[1])?,
+                &expect_rational(&vals[2])?,
+            )?),
+            "triangle_class" => Value::Text(
+                triangle_class(
+                    &expect_rational(&vals[0])?,
+                    &expect_rational(&vals[1])?,
+                    &expect_rational(&vals[2])?,
+                )?
+                .into(),
+            ),
+            "polygon_perimeter" => {
+                Value::Rational(polygon_perimeter(&expect_rational_list(&vals[0])?)?)
+            }
+            "prism_volume" => Value::Rational(prism_volume(
+                &expect_rational(&vals[0])?,
+                &expect_rational(&vals[1])?,
+            )?),
+            "box_surface_area" => Value::Rational(box_surface_area(
+                &expect_rational(&vals[0])?,
+                &expect_rational(&vals[1])?,
+                &expect_rational(&vals[2])?,
+            )?),
+            "pyramid_volume" => Value::Rational(pyramid_volume(
+                &expect_rational(&vals[0])?,
+                &expect_rational(&vals[1])?,
+            )?),
+            "angle_pair" => Value::Rational(angle_pair(
+                crate::classroom::text(&vals[0])?,
+                &expect_rational(&vals[1])?,
+            )?),
+            "polygon_angle_sum" => {
+                let n = u32::try_from(expect_nonneg_u64(&vals[0])?)
+                    .map_err(|_| DslError::Runtime("polygon_angle_sum n too large".into()))?;
+                let total = polygon_angle_sum(n)?;
+                Value::Rational(Rational::new(total.into(), 1.into()).expect("nonzero"))
+            }
+            "similar_sss" => {
+                let t1 = expect_rational_list(&vals[0])?;
+                let t2 = expect_rational_list(&vals[1])?;
+                if t1.len() != 3 || t2.len() != 3 {
+                    return Err(DslError::Runtime(
+                        "similar_sss() expects two 3-side lists".into(),
+                    ));
+                }
+                match similar_sss(&t1[0], &t1[1], &t1[2], &t2[0], &t2[1], &t2[2])? {
+                    Some(k) => Value::Rational(k),
+                    None => Value::Bool(false),
+                }
+            }
+            "hypotenuse" => {
+                let c = hypotenuse(&expect_rational(&vals[0])?, &expect_rational(&vals[1])?)?;
+                match c.as_rational() {
+                    Some(q) => Value::Rational(q),
+                    None => Value::Radical(c),
+                }
+            }
+            "point_on_circle" => match (&vals[0], &vals[2]) {
+                (Value::Point(center), Value::Point(pt)) => {
+                    Value::Bool(point_on_circle(center, &expect_rational(&vals[1])?, pt)?)
+                }
+                _ => {
+                    return Err(DslError::Runtime(
+                        "point_on_circle() expects (center Point, radius, query Point)".into(),
+                    ))
+                }
+            },
+            "arc_sector" => Value::Rational(arc_sector(
+                &expect_rational(&vals[0])?,
+                &expect_rational(&vals[1])?,
+            )?),
+            "count_groups" => {
+                let items = match &vals[0] {
+                    Value::List(vs) => vs,
+                    _ => {
+                        return Err(DslError::Runtime(
+                            "count_groups() expects a list of nonnegative integer counts".into(),
+                        ))
+                    }
+                };
+                let mut gs = Vec::with_capacity(items.len());
+                for item in items {
+                    gs.push(u128::from(expect_nonneg_u64(item)?));
+                }
+                let total = count_groups(&gs)?;
+                Value::Rational(Rational::new(total.into(), 1.into()).expect("nonzero"))
+            }
+            "equal_share" => Value::Rational(equal_share(
+                &expect_rational(&vals[0])?,
+                u128::from(expect_nonneg_u64(&vals[1])?),
+            )?),
+            "avg_rate" => Value::Rational(avg_rate(
+                &expect_rational(&vals[0])?,
+                &expect_rational(&vals[1])?,
+                &expect_rational(&vals[2])?,
+                &expect_rational(&vals[3])?,
+            )?),
+            "affine_model" => Value::Rational(affine_model(
+                &expect_rational(&vals[0])?,
+                &expect_rational(&vals[1])?,
+                &expect_rational(&vals[2])?,
+            )),
+            "arith_seq" => {
+                let n = u32::try_from(expect_nonneg_u64(&vals[2])?)
+                    .map_err(|_| DslError::Runtime("arith_seq n too large".into()))?;
+                let (term, sum) =
+                    arith_seq(&expect_rational(&vals[0])?, &expect_rational(&vals[1])?, n)?;
+                Value::Record(std::collections::BTreeMap::from([
+                    ("term".into(), Value::Rational(term)),
+                    ("sum".into(), Value::Rational(sum)),
+                ]))
+            }
+            "geom_seq" => {
+                let n = u32::try_from(expect_nonneg_u64(&vals[2])?)
+                    .map_err(|_| DslError::Runtime("geom_seq n too large".into()))?;
+                let (term, sum) =
+                    geom_seq(&expect_rational(&vals[0])?, &expect_rational(&vals[1])?, n)?;
+                Value::Record(std::collections::BTreeMap::from([
+                    ("term".into(), Value::Rational(term)),
+                    ("sum".into(), Value::Rational(sum)),
+                ]))
+            }
+            "sample_inference" => {
+                let (p_hat, lo, hi, pop_est) = sample_inference(
+                    u128::from(expect_nonneg_u64(&vals[0])?),
+                    u128::from(expect_nonneg_u64(&vals[1])?),
+                    u128::from(expect_nonneg_u64(&vals[2])?),
+                    &expect_rational(&vals[3])?,
+                )?;
+                Value::Record(std::collections::BTreeMap::from([
+                    ("p_hat".into(), Value::Rational(p_hat)),
+                    ("lo".into(), Value::Rational(lo)),
+                    ("hi".into(), Value::Rational(hi)),
+                    ("pop_est".into(), Value::Rational(pop_est)),
+                ]))
+            }
+            "relative_freq" => Value::Rational(relative_freq(
+                expect_nonneg_u64(&vals[0])?,
+                expect_nonneg_u64(&vals[1])?,
+            )?),
+            "histogram" => {
+                let bins = histogram(
+                    &expect_rational_list(&vals[0])?,
+                    &expect_rational(&vals[1])?,
+                    &expect_rational(&vals[2])?,
+                    &expect_rational(&vals[3])?,
+                )?;
+                Value::List(
+                    bins.into_iter()
+                        .map(|c| {
+                            Value::Rational(
+                                Rational::new(c.into(), 1.into()).expect("nonzero"),
+                            )
+                        })
+                        .collect(),
+                )
             }
             // ---------- Combinatorics, Number Theory & Statistics ----------
             "factorial"|"choose"|"arrange" if matches!(vals[0],Value::Poly(_)|Value::Multi(_))=>crate::polynomial::counting(name,&vals)?,
