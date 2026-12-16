@@ -250,3 +250,91 @@ test("the radical oracle distinguishes a perturbation below binary64 resolution"
   assert.ok(agreesToTwentyPlaces(ce, exact, ce.parse("\\sqrt{27}/3")));
   assert.equal(agreesToTwentyPlaces(ce, exact, ce.parse("\\sqrt{3} + 10^{-18}")), false);
 });
+
+test("kit_check.wasm evaluates pure rational arithmetic through the proved fraction path", async () => {
+  const kit = await loadKitWasm();
+  for (const [expr, expected] of [
+    ["3/4 + 2/5", "23/20"],
+    ["0.8 / 0.008", "100"],
+    ["(-3/4) / (9/8)", "-2/3"],
+    ["(1/2 + 1/3) * 12 - 7", "3"],
+    ["2.5 - 3 * 0.25 + 1/4", "2"],
+  ]) {
+    const res = kit.evalDsl(expr);
+    assert.equal(res.ok, true, `${expr}: ${res.error}`);
+    assert.equal(res.formatted, expected, `${expr}: got ${res.formatted}`);
+  }
+  const divZero = kit.evalDsl("5 / (3 - 3)");
+  assert.equal(divZero.ok, false);
+  assert.match(divZero.error, /divide by zero|division by zero/i);
+});
+
+test("kit_check.wasm exercises Tier 1 proved checker paths (order, divisibility, rounding, numeration, subst, measure)", async () => {
+  const kit = await loadKitWasm();
+  for (const [expr, expected] of [
+    ["abs(-7/3)", "7/3"],
+    ["gcd(48, 18)", "6"],
+    ["lcm(12, 18)", "36"],
+    ["mod(17, 5)", "2"],
+    ["round(2.5)", "3"],
+    ["round(-2.5)", "-3"],
+    ["round(3.145, 2)", "63/20"],
+    ['qty(2, "ft") + qty(6, "in")', "5/2 ft"],
+    ['qty(10, "mi") / qty(2, "hr")', "5 mi/hr"],
+    ["if 3/4 < 4/5 { 1 } else { 0 }", "1"],
+    ["if 2/3 <= 4/6 { 1 } else { 0 }", "1"],
+  ]) {
+    const res = kit.evalDsl(expr);
+    assert.equal(res.ok, true, `${expr}: ${res.error}`);
+    assert.equal(res.formatted, expected, `${expr}: got ${res.formatted}`);
+  }
+  const substToml = `
+grade = 6
+langs = ["en"]
+benchmarks = ["MA.6.AR.1.3"]
+
+[title]
+en = "Tier 1 Checked Paths"
+
+[[problem]]
+id = "p1"
+level = "practice"
+form = "direct"
+answer = "17"
+given = { a = 3, b = 4, c = 5 }
+check = "given.a * given.b + given.c"
+text = { en = "Evaluate 3 * 4 + 5." }
+hints = { en = ["Multiply first.", "Add 5.", "Check."] }
+solution = { en = ["Result is {}."] }
+work = { en = "3 * 4 + 5 = 17." }
+
+[[problem]]
+id = "p2"
+level = "practice"
+form = "direct"
+answer = "$30.75"
+show_as = "money"
+check = "123 / 4"
+text = { en = "Divide $123 equally among 4 friends." }
+hints = { en = ["Divide 123 by 4.", "Write as dollars and cents.", "Check."] }
+solution = { en = ["Each share is {}."] }
+work = { en = "123 / 4 = $30.75." }
+
+[[problem]]
+id = "p3"
+level = "practice"
+form = "direct"
+answer = "2 3/4"
+show_as = "mixed"
+check = "11 / 4"
+text = { en = "Write 11/4 as a mixed number." }
+hints = { en = ["Divide 11 by 4.", "Keep remainder over 4.", "Check."] }
+solution = { en = ["Mixed form is {}."] }
+work = { en = "11/4 = 2 3/4." }
+`;
+  const report = kit.checkPackToml(substToml);
+  assert.equal(report.ok, true, JSON.stringify(report, null, 2));
+  assert.equal(report.results[0].computed, "17");
+  assert.equal(report.results[1].computed, "$30.75");
+  assert.equal(report.results[2].computed, "2 3/4");
+});

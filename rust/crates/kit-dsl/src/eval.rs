@@ -1,6 +1,7 @@
 use std::collections::HashMap;
 
 use kit_math::approx;
+use kit_math::rational::{subst_literal, CmpOp, RelOp};
 use kit_math::{
     arrange, binomial_cdf, binomial_pmf, choose, trig,
     factorial, is_prime, linear_regression, mean, median, modes, polygon_area, prime_factors,
@@ -1540,6 +1541,23 @@ pub(crate) fn eval_binary(op: BinOp, left: Value, right: Value) -> Result<Value,
             _=>return Err(DslError::Runtime("Unsupported operation on a multivariable polynomial.".into())),
         };
         return Ok(p.into_value('x'))
+    }
+    if let (Value::Rational(a), Value::Rational(b)) = (&left, &right) {
+        let rel = match op {
+            Eq => Some((RelOp::Eq, CmpOp::Eq)),
+            Ne => Some((RelOp::Ne, CmpOp::Ne)),
+            Lt => Some((RelOp::Lt, CmpOp::Lt)),
+            Le => Some((RelOp::Le, CmpOp::Le)),
+            Gt => Some((RelOp::Gt, CmpOp::Gt)),
+            Ge => Some((RelOp::Ge, CmpOp::Ge)),
+            _ => None,
+        };
+        if let Some((rel_op, cmp_op)) = rel {
+            if let (Some(lhs), Some(rhs)) = (subst_literal(a), subst_literal(b)) {
+                return Ok(Value::Bool(Rational::check_relation_subst(lhs, rel_op, rhs, &[])?));
+            }
+            return Ok(Value::Bool(a.checked_order(b, cmp_op)));
+        }
     }
     match op {
         And => match (left, right) {

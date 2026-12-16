@@ -68,8 +68,18 @@ impl Clock {
         } else {
             (hour % 12, Style::Face)
         };
+        let total = 60 * hr + minute;
+        assert!(
+            crate::school::measure::check_clock_hm(
+                hr as u32,
+                minute as u32,
+                style != Style::Face,
+                total as u32,
+            ),
+            "clock reading failed proved check"
+        );
         Some(Self {
-            minutes: 60 * hr + minute,
+            minutes: total,
             style,
         })
     }
@@ -136,9 +146,17 @@ impl Clock {
                 if (end.style == Style::Face) != (self.style == Style::Face) {
                     return Err(bad());
                 }
-                return Ok(Value::Rational(Rational::from_i64(
-                    (end.minutes - self.minutes).rem_euclid(cycle),
-                )));
+                let elapsed = (end.minutes - self.minutes).rem_euclid(cycle);
+                assert!(
+                    crate::school::measure::check_elapsed_minutes(
+                        self.minutes as u32,
+                        end.minutes as u32,
+                        cycle as u32,
+                        elapsed as u32,
+                    ),
+                    "elapsed clock duration failed proved check"
+                );
+                return Ok(Value::Rational(Rational::from_i64(elapsed)));
             }
             ("as", [style]) if self.style != Style::Face => {
                 self.style = match style.to_string().as_str() {

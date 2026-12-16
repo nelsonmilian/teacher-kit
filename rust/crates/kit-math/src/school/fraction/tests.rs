@@ -136,3 +136,71 @@ fn a_long_chain_of_operations_stays_exact() {
         assert_eq!(theirs(&left), (a + b) * (a - b));
     }
 }
+
+#[test]
+fn arithmetic_checkers_accept_exact_results_and_reject_wrong_or_invalid_ones() {
+    let invalid = Ratio { negative: false, top: vec![1], bottom: vec![0, 0] };
+    let zero_pos = Ratio { negative: false, top: vec![], bottom: vec![1] };
+    let zero_neg = Ratio { negative: true, top: vec![0, 0], bottom: vec![7] };
+    let half = Ratio { negative: false, top: vec![1], bottom: vec![2] };
+    let half_unreduced = Ratio { negative: false, top: vec![3, 0], bottom: vec![6, 0] };
+    let third = Ratio { negative: false, top: vec![1], bottom: vec![3] };
+    let five_sixths = Ratio { negative: false, top: vec![5], bottom: vec![6] };
+    let sixth = Ratio { negative: false, top: vec![1], bottom: vec![6] };
+    let three_halves = Ratio { negative: false, top: vec![3], bottom: vec![2] };
+
+    assert!(check_same(&half, &half_unreduced));
+    assert!(check_same(&zero_pos, &zero_neg));
+    assert!(!check_same(&half, &third));
+    assert!(!check_same(&invalid, &invalid));
+    assert!(!check_same(&half, &invalid));
+
+    assert!(check_sum(&half, &third, &five_sixths));
+    assert!(!check_sum(&half, &third, &sixth));
+    assert!(!check_sum(&invalid, &third, &five_sixths));
+    assert!(!check_sum(&half, &invalid, &five_sixths));
+    assert!(!check_sum(&half, &third, &invalid));
+
+    assert!(check_difference(&half, &third, &sixth));
+    assert!(!check_difference(&half, &third, &five_sixths));
+    assert!(!check_difference(&half, &third, &invalid));
+
+    assert!(check_product(&half, &third, &sixth));
+    assert!(!check_product(&half, &third, &five_sixths));
+    assert!(!check_product(&half, &third, &invalid));
+
+    assert!(check_quotient(&half, &third, &three_halves));
+    assert!(!check_quotient(&half, &third, &sixth));
+    assert!(!check_quotient(&half, &zero_pos, &zero_pos));
+    assert!(!check_quotient(&zero_pos, &zero_neg, &zero_pos));
+    assert!(!check_quotient(&half, &third, &invalid));
+
+    assert!(check_zero_divisor(&zero_pos));
+    assert!(check_zero_divisor(&zero_neg));
+    assert!(!check_zero_divisor(&half));
+    assert!(!check_zero_divisor(&invalid));
+
+    let samples = samples();
+    for pair in samples.windows(2) {
+        let (a, b) = (&pair[0], &pair[1]);
+        let (ra, rb) = (ours(a), ours(b));
+        let sum = ours(&(a + b));
+        let diff = ours(&(a - b));
+        let prod = ours(&(a * b));
+        let wrong_sum = ours(&(a + b + BigRational::from_integer(1.into())));
+        assert!(check_sum(&ra, &rb, &sum));
+        assert!(!check_sum(&ra, &rb, &wrong_sum));
+        assert!(check_difference(&ra, &rb, &diff));
+        assert!(check_product(&ra, &rb, &prod));
+        if b.is_zero() {
+            assert!(check_zero_divisor(&rb));
+            assert!(!check_quotient(&ra, &rb, &zero_pos));
+        } else {
+            assert!(!check_zero_divisor(&rb));
+            let quot = ours(&(a / b));
+            assert!(check_quotient(&ra, &rb, &quot));
+            let wrong_quot = ours(&(a / b + BigRational::from_integer(1.into())));
+            assert!(!check_quotient(&ra, &rb, &wrong_quot));
+        }
+    }
+}

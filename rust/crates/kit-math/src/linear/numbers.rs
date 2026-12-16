@@ -4,7 +4,6 @@
 use super::{limit, MathError, Result, Q};
 use crate::school::fraction::{Ratio, ZeroDivisor};
 use crate::school::Scalar;
-use num_bigint::{BigInt, Sign};
 use std::cmp::Ordering;
 
 pub(super) const MAX_BITS: u64 = 384;
@@ -17,11 +16,7 @@ impl From<ZeroDivisor> for MathError {
 
 impl From<&Q> for Ratio {
     fn from(q: &Q) -> Self {
-        Ratio {
-            negative: q.is_negative(),
-            top: q.numer().magnitude().to_u32_digits(),
-            bottom: q.denom().magnitude().to_u32_digits(),
-        }
+        q.to_ratio()
     }
 }
 
@@ -31,14 +26,7 @@ impl Ratio {
     }
 
     pub(super) fn reduced(&self) -> Result<Q> {
-        let sign = if self.negative {
-            Sign::Minus
-        } else {
-            Sign::Plus
-        };
-        let numer = BigInt::new(sign, self.top.clone());
-        let denom = BigInt::new(Sign::Plus, self.bottom.clone());
-        Q::new(numer, denom)
+        Q::from_ratio_checked(self)
     }
 
     pub(super) fn bounded(self) -> Result<Self> {

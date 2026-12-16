@@ -6,14 +6,14 @@
 
 ## Where the work stands
 
-Counts from December 15, 2026. Each one has a command, so run it again before you plan from it.
+Counts from December 16, 2026. Each one has a command, so run it again before you plan from it.
 
 | What | Count | Command |
 |---|---:|---|
 | Benchmarks in standards | 635 in 144 | `standards.py` |
 | Capabilities they need | 84 | `standards.py --priorities` |
-| Capabilities with a proof of the Rust code | 8 | `standards.py --order` |
-| Benchmarks whose every capability is proved | 6 | `standards.py --order` |
+| Capabilities with a proof of the Rust code | 28 | `standards.py --order` |
+| Benchmarks whose every capability is proved | 170 | `standards.py --order` |
 | Benchmarks with reviewed requirements | 635 | `standards.py` |
 | Benchmarks with a Pi draft of their requirements | 635 | `dispatch.py` |
 
@@ -38,16 +38,16 @@ A reviewed requirement says what a benchmark asks. Only the fourth row says the 
 
 | Next proofs | Benchmarks complete |
 |---|---:|
-| Today’s 8 | 6 |
-| Add and subtract, multiply and divide | 53 |
-| The first 10 | 149 |
-| The first 25 | 293 |
-| The first 40 | 425 |
-| All 76 | 635 |
+| Today’s 28 | 170 |
+| The next 5 (`finance`, `shape`, `function`, `line`, `differentiate`) | 249 |
+| The next 10 (through `polynomial`) | 307 |
+| The next 25 (through `plot.data`) | 452 |
+| The next 40 (through `construction`) | 569 |
+| All 56 remaining | 635 |
 
-Start with the first two. Linear lessons now compute with [the kit’s own proved fractions](../../rust/crates/kit-math/src/school/fraction.rs), removing the fraction-library assumption from the proved linear core; the wider DSL evaluator still computes through [rational.rs](../../rust/crates/kit-math/src/rational.rs). Connecting the evaluator to the proved fraction arithmetic opens the two capabilities with the most uses. [The sort by kind of answer](#what-the-work-is-now) says what each capability after them needs.
+The base rational arithmetic (`add`, `multiply`) and the first 18 foundational capabilities (`order`, `equivalence`, `absolute`, `divide.remainder`, `factors`, `ratio`, `percent`, `round`, `place`, `represent`, `count`, `partition`, `expr`, `truth`, `missing`, `units`, `time`, `money`) are now proved and wired into the Rust runtime, taking proved capabilities from 8 to 28 and benchmarks whose every capability is proved from 6 to 170. [The sort by kind of answer](#what-the-work-is-now) says what the remaining 56 capabilities need.
 
-The eight finished capabilities took 57 Lean files in `rust_proof`, because their solvers and readers were proved line by line. A checker is far smaller than the code it checks: the proved step checker is 74 lines.
+The first eight solver/reader capabilities took 57 Lean files in `rust_proof`, because their solvers and readers were proved line by line. Proving the next 20 capabilities on the checker-on-a-proved-base pattern took only 8 Lean files (`Arithmetic`, `ArithEval`, `Order`, `Divisibility`, `Proportion`, `Numeration`, `SubstEval`, `Measure`), confirming that checkers are far smaller than full solver proofs.
 
 ## What a proof does not settle
 
@@ -71,7 +71,7 @@ The aim is a sound engine: whatever it returns as the answer is right, for every
 
 **The owner chose the third, on a proved base,** on December 15, 2026. It was the intent from the start. The first two rows are what had been built instead. The first was then removed, so the repository holds one system.
 
-1. **Prove the base for every input:** the exact fraction arithmetic (done for the linear core in [fraction.rs](../../rust/crates/kit-math/src/school/fraction.rs), still to connect to the wider DSL in [rational.rs](../../rust/crates/kit-math/src/rational.rs)), the reader and the evaluator of the DSL. Checking a sum is as hard as finding it, so no checker can stand in for these. Everything else rests on them.
+1. **Prove the base for every input:** the exact fraction arithmetic and standalone rational evaluators in [fraction.rs](../../rust/crates/kit-math/src/school/fraction.rs), [arith.rs](../../rust/crates/kit-math/src/school/arith.rs), and [subst.rs](../../rust/crates/kit-math/src/school/subst.rs) (now proved and connected to [rational.rs](../../rust/crates/kit-math/src/rational.rs) and the pure-rational fast paths in [kit-dsl/src/lib.rs](../../rust/crates/kit-dsl/src/lib.rs); general non-rational DSL paths remain to prove or check). Checking a sum is as hard as finding it, so no checker can stand in for these. Everything else rests on them.
 2. **Prove one checker for each kind of claim.** A root is checked by substitution and a count of roots. A factorization is checked by multiplying back. A quotient is checked by `a = bq + r` with `0 ≤ r < b`. An ordering is checked by sortedness and equal contents. The engine returns an answer only after its checker accepts it. The 74-line step checker in [replay.rs](../../rust/crates/kit-math/src/school/replay.rs) already has such a proof.
 3. **Let tests stay tests.** The Rust, Node and Python suites find a solver that refuses too much. Never count a passing example as a guarantee.
 
@@ -81,10 +81,10 @@ Four things stay outside under any choice: whether the engine finds an answer at
 
 Be exact about this, because “Grades 7 and 8 are done” has been said and is wrong.
 
-- **Five benchmarks have a guarantee:** MA.7.AR.2.1, MA.7.AR.2.2, MA.8.AR.2.1, MA.8.AR.2.2 and MA.8.AR.2.3. They cover one-step and two-step linear equations and inequalities, and `x² = n` and `x³ = n`. Lean proved the Rust that reads and solves those forms, the second row of the table. The linear core now computes with [the kit’s own proved fractions](../../rust/crates/kit-math/src/school/fraction.rs) from raw input bytes through solving, teaching and step checking (conditional on the Rust calls returning); display reduction, size capping and the general reader remain outside the proof.
-- **One proved checker runs in the product:** every step of a linear lesson passes the step checker before it is shown. Roots are also substituted back before they are returned. That check is not proved.
-- **The other 630 benchmarks have no guarantee.** Ordinary tests cover their calculations.
-- **What is proved is one list:** [Claims.lean](../../tools/standard_audit/rust_proof/Claims.lean) states 31 claims, each with its meaning in plain words, and every proof run has Lean’s own judge accept them. Four of them hold directly for [the kit’s own fractions](../../rust/crates/kit-math/src/school/fraction.rs), including the end-to-end linear lesson claim from raw input bytes through teaching and step checking. Two hold for every exact implementation of numbers. The earlier 25 use a mathematical fraction model in place of the number type. The standards map cites these claims and nothing else. A capability counts as proved when its claims are in that list.
+- **Five benchmarks have reviewed lesson-linked proof evidence:** MA.7.AR.2.1, MA.7.AR.2.2, MA.8.AR.2.1, MA.8.AR.2.2 and MA.8.AR.2.3. They cover one-step and two-step linear equations and inequalities, and `x² = n` and `x³ = n`. Lean proved the Rust that reads and solves those forms, the second row of the table. The linear core computes with [the kit’s own proved fractions](../../rust/crates/kit-math/src/school/fraction.rs) from raw input bytes through solving, teaching and step checking (conditional on the Rust calls returning); display reduction, size capping and the general reader remain outside the proof.
+- **28 of 84 capabilities now have proved Rust checkers or solvers** (completing every capability dependency for **170 of 635 benchmarks** in `standards.py --order`, though reviewed lesson examples and benchmark-level links in [reviewed.py](../../tools/standard_audit/reviewed.py) remain at those 5 benchmarks until lesson-level checks are reviewed). Proved checkers now run in the product across linear steps, exact rational arithmetic, ordering/absolute value, Euclidean division/GCD/LCM/factor product/parity, proportions/unit rates/percents/rounding, place value/mixed numbers/decimals/counts/partitions, pure-rational substitution and relations, and units/dimensions/clock/elapsed time/money.
+- **The other 56 capabilities (465 benchmarks in `--order`) remain unproved.** Ordinary tests cover their calculations.
+- **What is proved is one list:** [Claims.lean](../../tools/standard_audit/rust_proof/Claims.lean) states 68 claims, each with its meaning in plain words, and every proof run has Lean’s own judge accept them. Forty-one of them hold directly for [the kit’s own fractions](../../rust/crates/kit-math/src/school/fraction.rs) and machine-integer/rational checkers and evaluators, including the end-to-end linear lesson claim and the pure-rational expression/substitution evaluators. Two hold for every exact implementation of numbers. The earlier 25 use a mathematical fraction model in place of the number type. The standards map cites these claims and nothing else. A capability counts as proved when its claims are in that list.
 
 ### What the work is now
 

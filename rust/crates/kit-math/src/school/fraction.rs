@@ -28,7 +28,7 @@ fn longer(a: &[u32], b: &[u32]) -> usize {
 }
 
 /// a + b
-fn sum(a: &[u32], b: &[u32]) -> Vec<u32> {
+pub(super) fn sum(a: &[u32], b: &[u32]) -> Vec<u32> {
     let n = longer(a, b);
     let mut out: Vec<u32> = Vec::new();
     let mut carry: u32 = 0;
@@ -44,7 +44,7 @@ fn sum(a: &[u32], b: &[u32]) -> Vec<u32> {
 }
 
 /// The digits of a − b and `false` when a ≥ b. Otherwise `true`, and the digits mean nothing.
-fn difference(a: &[u32], b: &[u32]) -> (Vec<u32>, bool) {
+pub(super) fn difference(a: &[u32], b: &[u32]) -> (Vec<u32>, bool) {
     let n = longer(a, b);
     let mut out: Vec<u32> = Vec::new();
     let mut borrow = false;
@@ -85,7 +85,7 @@ fn scaled(a: &[u32], d: u32, shift: usize) -> Vec<u32> {
 }
 
 /// a × b, one digit of b at a time.
-fn product(a: &[u32], b: &[u32]) -> Vec<u32> {
+pub(super) fn product(a: &[u32], b: &[u32]) -> Vec<u32> {
     let mut total: Vec<u32> = Vec::new();
     let mut j: usize = 0;
     while j < b.len() {
@@ -96,7 +96,7 @@ fn product(a: &[u32], b: &[u32]) -> Vec<u32> {
     total
 }
 
-fn is_zero(a: &[u32]) -> bool {
+pub(super) fn is_zero(a: &[u32]) -> bool {
     let mut i: usize = 0;
     while i < a.len() {
         if a[i] != 0 {
@@ -108,7 +108,7 @@ fn is_zero(a: &[u32]) -> bool {
 }
 
 /// The four digits of a 128-bit whole number.
-fn whole(n: u128) -> Vec<u32> {
+pub(super) fn whole(n: u128) -> Vec<u32> {
     let mut out: Vec<u32> = Vec::new();
     out.push((n % 4294967296) as u32);
     out.push((n / 4294967296 % 4294967296) as u32);
@@ -214,6 +214,56 @@ impl Number for Ratio {
         one.push(1);
         Ratio { negative: false, top: whole(n), bottom: one }
     }
+}
+
+/// A nonnegative fraction `num / den` from 128-bit parts. The caller guarantees `den != 0`.
+pub(super) fn from_u128_pair(num: u128, den: u128) -> Ratio {
+    Ratio { negative: false, top: whole(num), bottom: whole(den) }
+}
+
+/// True when both fractions have nonzero denominators and equal values.
+pub fn check_same(a: &Ratio, b: &Ratio) -> bool {
+    if is_zero(&a.bottom) || is_zero(&b.bottom) {
+        return false;
+    }
+    *a == *b
+}
+
+/// True when all three fractions have nonzero denominators and `a + b = out`.
+pub fn check_sum(a: &Ratio, b: &Ratio, out: &Ratio) -> bool {
+    if is_zero(&a.bottom) || is_zero(&b.bottom) || is_zero(&out.bottom) {
+        return false;
+    }
+    (a.clone() + b.clone()) == *out
+}
+
+/// True when all three fractions have nonzero denominators and `a - b = out`.
+pub fn check_difference(a: &Ratio, b: &Ratio, out: &Ratio) -> bool {
+    if is_zero(&a.bottom) || is_zero(&b.bottom) || is_zero(&out.bottom) {
+        return false;
+    }
+    (a.clone() - b.clone()) == *out
+}
+
+/// True when all three fractions have nonzero denominators and `a * b = out`.
+pub fn check_product(a: &Ratio, b: &Ratio, out: &Ratio) -> bool {
+    if is_zero(&a.bottom) || is_zero(&b.bottom) || is_zero(&out.bottom) {
+        return false;
+    }
+    (a.clone() * b.clone()) == *out
+}
+
+/// True when all three fractions have nonzero denominators, `b` is nonzero, and `out * b = a`.
+pub fn check_quotient(a: &Ratio, b: &Ratio, out: &Ratio) -> bool {
+    if is_zero(&a.bottom) || is_zero(&b.bottom) || is_zero(&out.bottom) || is_zero(&b.top) {
+        return false;
+    }
+    (out.clone() * b.clone()) == *a
+}
+
+/// True when `b` has a nonzero denominator and zero numerator, so dividing by `b` is undefined.
+pub fn check_zero_divisor(b: &Ratio) -> bool {
+    !is_zero(&b.bottom) && is_zero(&b.top)
 }
 
 #[cfg(test)]

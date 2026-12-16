@@ -145,6 +145,7 @@ pub fn compare(a: &Value, b: &Value) -> Result<std::cmp::Ordering, MathError> {
 /// x to the nearest 10^-places (places may be below zero: −2 rounds to the nearest hundred), halves away from zero,
 /// as the page engine rounds.
 pub fn round_rational(x: &Rational, places: i32) -> Result<Rational, MathError> {
+    use num_traits::{Signed, ToPrimitive};
     let unit = Rational::from_i64(10).pow_i32(-places)?;
     let scaled = x.checked_div(&unit)?;
     let half = Rational::from_ratio(1, 2)?;
@@ -153,7 +154,20 @@ pub fn round_rational(x: &Rational, places: i32) -> Result<Rational, MathError> 
     } else {
         (scaled + half).floor()
     };
-    Ok(Rational::new(n, BigInt::one())? * unit)
+    let out = Rational::new(n.clone(), BigInt::one())? * unit.clone();
+    if let Some(k_mag) = n.magnitude().to_u128() {
+        assert!(
+            crate::school::proportion::check_round_half_away(
+                &x.to_ratio(),
+                &unit.to_ratio(),
+                n.is_negative(),
+                k_mag,
+                &out.to_ratio(),
+            ),
+            "approx round_rational failed proved check"
+        );
+    }
+    Ok(out)
 }
 
 /// A value rounded, floored or ceiled to a rational, decided only where every bound gives the same result.

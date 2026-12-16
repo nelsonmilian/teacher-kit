@@ -246,7 +246,7 @@ def test_each_claim_is_stated_once_left_unproved_in_the_challenge_and_proved_fro
     here = verify.HERE
     claims, challenge, proved = ((here / f"{m}.lean").read_text() for m in verify.CLAIM_MODULES)
     assert verify.CLAIM_MODULES == ("Claims", "Challenge", "Proved")
-    assert len(verify.CLAIMS) == 31
+    assert len(verify.CLAIMS) == 68
     # These claims hold for every exact implementation of numbers.
     assert verify.CLAIMS["each_step_any_number"] == ("AnyNumber", "checks_any")
     assert verify.CLAIMS["answer_any_number"] == ("AnyNumber", "eliminate_any")
@@ -257,7 +257,7 @@ def test_each_claim_is_stated_once_left_unproved_in_the_challenge_and_proved_fro
     assert "Claims.own_fractions_exact : Prop :=\n  Sound number same valid val" in claims
     assert verify.SOURCES["fraction.rs"].name == "fraction.rs"
     assert {(module, case) for file, _, _, module, case in verify.CONTROLS if file == "fraction.rs"} == {
-        ("Digits", "isTrue.refine_2"), ("Fractions", "⊢ False")}
+        ("Digits", "isTrue.refine_2"), ("Fractions", "⊢ False"), ("Arithmetic", "false.false.false.true")}
     assert "(_ : Sound I same valid val)" in claims
     # A claim is a statement with its meaning in plain words above it, and nothing else.
     stated = re.findall(r"(?m)^/-- [^\n]*(?:\n[^\n]+)*? -/\ndef _root_\.Claims\.(\w+) : Prop :=$", claims)
@@ -394,3 +394,44 @@ def test_the_fraction_lesson_starts_at_the_public_rust_reader_and_reaches_teachi
     assert "rational" not in statement
     assert any(source == "assignment.rs" and module == "FractionEntry"
                for source, _, _, module, _ in verify.CONTROLS)
+
+
+def test_arithmetic_checkers_and_byte_level_evaluator_are_claimed_and_controlled():
+    for claim, target in [
+        ("checked_same", ("Arithmetic", "check_same_ok")),
+        ("checked_sum", ("Arithmetic", "check_sum_ok")),
+        ("checked_difference", ("Arithmetic", "check_difference_ok")),
+        ("checked_product", ("Arithmetic", "check_product_ok")),
+        ("checked_quotient", ("Arithmetic", "check_quotient_ok")),
+        ("checked_zero_divisor", ("Arithmetic", "check_zero_divisor_ok")),
+        ("arith_grammar", ("ArithEval", "parse_ok")),
+        ("arith_eval", ("ArithEval", "eval_ok")),
+        ("arith_eval_fractions", ("ArithEval", "eval_fractions_ok")),
+        ("arith_digit_add", ("ArithEval", "parse_digit_add")),
+    ]:
+        assert verify.CLAIMS.get(claim) == target
+    assert {"Fractions"} <= set(verify.prerequisites("Arithmetic"))
+    assert {"Arithmetic", "ReadBack"} <= set(verify.prerequisites("ArithEval"))
+    assert verify.SOURCES["arith.rs"].name == "arith.rs"
+    assert "rust/crates/kit-dsl/src/lib.rs" in verify.runtime_fingerprints()
+    assert {(module, case) for file, _, _, module, case in verify.CONTROLS if file == "arith.rs"} == {
+        ("ArithEval", "neg"), ("ArithEval", "⊢ False")}
+
+
+def test_tier1_checkers_and_subst_evaluator_are_claimed_and_controlled():
+    tier1_modules = {
+        "order.rs": "Order",
+        "divisibility.rs": "Divisibility",
+        "proportion.rs": "Proportion",
+        "numeration.rs": "Numeration",
+        "subst.rs": "SubstEval",
+        "measure.rs": "Measure",
+    }
+    for src, mod in tier1_modules.items():
+        assert verify.SOURCES[src].name == src
+        assert mod in verify.THEOREMS
+        assert any(file == src and m == mod for file, _, _, m, _ in verify.CONTROLS)
+    assert {"rust/crates/kit-math/src/approx.rs", "rust/crates/kit-math/src/clock.rs",
+            "rust/crates/kit-math/src/unit.rs", "rust/crates/kit-dsl/src/eval.rs"} <= set(
+        verify.runtime_fingerprints())
+    assert len(verify.CONTROLS) == 32
