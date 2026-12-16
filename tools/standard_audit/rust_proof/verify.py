@@ -294,6 +294,160 @@ def prerequisites(module: str) -> tuple[str, ...]:
     return tuple(m for m in BRIDGES if m in required)
 
 
+def physical_memory_bytes() -> int | None:
+    """Best-effort physical RAM size in bytes, used to keep parallel Lean workers out of swap."""
+    if sys.platform == "darwin":
+        try:
+            out = subprocess.check_output(["sysctl", "-n", "hw.memsize"], text=True, timeout=5)
+            return int(out.strip())
+        except (OSError, ValueError, subprocess.SubprocessError):
+            return None
+    if hasattr(os, "sysconf"):
+        try:
+            pages = os.sysconf("SC_PHYS_PAGES")
+            size = os.sysconf("SC_PAGE_SIZE")
+            if pages > 0 and size > 0:
+                return int(pages * size)
+        except (OSError, ValueError):
+            return None
+    return None
+
+
+def default_workers(memory_bytes: int | None = None, cpus: int | None = None) -> int:
+    """Choose a RAM-safe control worker count: up to 4 on 16 GiB machines, scaling on larger runners."""
+    env_override = os.environ.get("KIT_PROOF_WORKERS")
+    if env_override is not None:
+        try:
+            value = int(env_override)
+        except ValueError as exc:
+            raise VerificationError(f"Invalid KIT_PROOF_WORKERS={env_override!r}") from exc
+        if value < 1:
+            raise VerificationError("KIT_PROOF_WORKERS must be at least 1")
+        return value
+    cpu_count = max(1, cpus if cpus is not None else (os.cpu_count() or 1))
+    mem = physical_memory_bytes() if memory_bytes is None else memory_bytes
+    if mem is None:
+        return min(4, cpu_count)
+    mem_gib = mem // (1024 ** 3)
+    # Each parallel Lean compile of ~10k-line School.lean uses ~2.3 GiB RAM.
+    # Cap at 4 on 16 GiB laptops; scale to ~mem_gib // 3 (e.g. 8-12+) on larger 32-64 GiB runners.
+    cap = 4 if mem_gib < 24 else max(4, mem_gib // 3)
+    return max(1, min(cap, cpu_count))
+
+
+def parse_control_indices(spec: str, total: int = len(CONTROLS)) -> list[int]:
+    """Parse 0-based control indices and inclusive ranges such as '0-5' or '0,3,32-41'."""
+    selected: set[int] = set()
+    tokens = [part.strip() for part in spec.split(",") if part.strip()]
+    if not tokens:
+        raise VerificationError("Empty --controls selection")
+    for token in tokens:
+        if "-" in token:
+            parts = token.split("-")
+            if len(parts) != 2 or not parts[0].isdigit() or not parts[1].isdigit():
+                raise VerificationError(f"Invalid control range {token!r}")
+            start, end = int(parts[0]), int(parts[1])
+            if start > end or end >= total:
+                raise VerificationError(f"Control range {token!r} out of bounds (0..{total - 1})")
+            selected.update(range(start, end + 1))
+        else:
+            if not token.isdigit():
+                raise VerificationError(f"Invalid control index {token!r}")
+            idx = int(token)
+            if idx >= total:
+                raise VerificationError(f"Control index {idx} out of bounds (0..{total - 1})")
+            selected.add(idx)
+    return sorted(selected)
+
+
+def _rust_dependencies(filename: str) -> set[str]:
+    """Return `filename` plus transitive `super::*` sibling Rust sources inside `school/`."""
+    seen: set[str] = set()
+
+    def visit(name: str):
+        if name in seen or name not in SOURCES:
+            return
+        seen.add(name)
+        text = SOURCES[name].read_text(encoding="utf8")
+        for mod in re.findall(r"\buse\s+super::([a-z_][a-z0-9_]*)\b", text):
+            sibling = f"{mod}.rs"
+            if sibling in SOURCES:
+                visit(sibling)
+
+    visit(filename)
+    return seen
+
+
+def control_dependencies(spec) -> set[str]:
+    """Repo-relative fingerprinted files that can affect one mutation control."""
+    file, _, _, module, _ = spec
+    deps = {str(SOURCES[src].relative_to(ROOT)) for src in _rust_dependencies(file)}
+    deps.add(str((HERE / f"{module}.lean").relative_to(ROOT)))
+    for mod in (*BASE, *prerequisites(module)):
+        deps.add(str((HERE / f"{mod}.lean").relative_to(ROOT)))
+    return deps
+
+
+def changed_control_indices(record_path: Path, current_inputs: dict[str, str] | None = None) -> list[int]:
+    """Select controls whose Rust source or Lean proof dependencies changed since `record_path`."""
+    try:
+        record = json.loads(record_path.read_text(encoding="utf8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise VerificationError(f"Could not read previous proof record {record_path}: {exc}") from exc
+    prev_inputs = record.get("inputs")
+    if not isinstance(prev_inputs, dict):
+        raise VerificationError(f"Previous proof record {record_path} has no 'inputs' map")
+    now_inputs = fingerprints() if current_inputs is None else current_inputs
+    changed = {k for k, v in now_inputs.items() if prev_inputs.get(k) != v}
+    changed.update(k for k in prev_inputs if k not in now_inputs)
+    if not changed:
+        return []
+    return [i for i, spec in enumerate(CONTROLS) if control_dependencies(spec) & changed]
+
+
+def select_controls(
+    *,
+    controls_spec: str | None = None,
+    modules: list[str] | None = None,
+    changed_since: Path | None = None,
+    current_inputs: dict[str, str] | None = None,
+) -> tuple[tuple, bool]:
+    """Resolve optional subset filters to `(selected_controls, is_full_set)`."""
+    if controls_spec is None and not modules and changed_since is None:
+        return CONTROLS, True
+    indices: set[int] = set()
+    if controls_spec is not None:
+        indices.update(parse_control_indices(controls_spec))
+    if modules:
+        tokens = [part.strip() for item in modules for part in item.split(",") if part.strip()]
+        if not tokens:
+            raise VerificationError("Empty --module selection")
+        for token in tokens:
+            matched = [
+                i for i, (file, _, _, module, _) in enumerate(CONTROLS)
+                if token == module or token == file or token == file.removesuffix(".rs")
+            ]
+            if not matched:
+                raise VerificationError(f"No mutation control matches module or source {token!r}")
+            indices.update(matched)
+    if changed_since is not None:
+        indices.update(changed_control_indices(changed_since, current_inputs=current_inputs))
+    selected = tuple(CONTROLS[i] for i in sorted(indices))
+    return selected, False
+
+
+def is_record_fresh(record_path: Path) -> bool:
+    """Return True iff `record_path` exists and passes full `validate_record()` against live hashes."""
+    if not record_path.is_file():
+        return False
+    try:
+        record = json.loads(record_path.read_text(encoding="utf8"))
+        validate_record(record)
+        return True
+    except (VerificationError, OSError, json.JSONDecodeError, KeyError, TypeError, AttributeError):
+        return False
+
+
 def run(args, cwd, env, *, expect_case=None):
     result = subprocess.run(args, cwd=cwd, env=env, text=True, capture_output=True, timeout=240)
     log = result.stdout + result.stderr
@@ -369,9 +523,21 @@ def rests_on(work, env):
     return _claims.rests_on(work, env, ("School", *THEOREMS, *CLAIM_MODULES))
 
 
-def check(home: Path, work: Path, control: bool, definitions: Path | None = None):
+def check(
+    home: Path,
+    work: Path,
+    control: bool,
+    definitions: Path | None = None,
+    *,
+    selected_controls: tuple | None = None,
+    workers: int | None = None,
+):
     inputs = fingerprints()
     runtime = runtime_fingerprints()
+    active_controls = CONTROLS if selected_controls is None else tuple(selected_controls)
+    full_controls = control and (selected_controls is None)
+    if workers is not None and workers < 1:
+        raise VerificationError("--workers must be at least 1")
     charon, aeneas = home / "charon", home / "aeneas"
     backend = home / "backends/lean"
     env, version = prepare(backend, work=work)
@@ -464,13 +630,17 @@ def check(home: Path, work: Path, control: bool, definitions: Path | None = None
                 run(["lean", "-o", f"{module}.olean", f"{module}.lean"], subwork, subenv, expect_case=case)
             return f"Lean rejected the retranslated Rust mutation {after.decode()} in {module}, case {case}."
 
-        workers = max(1, min(3, os.cpu_count() or 1))
-        with ThreadPoolExecutor(max_workers=workers) as pool:
-            for message in pool.map(check_control, CONTROLS):
-                print(message, flush=True)
+        if active_controls:
+            worker_count = workers if workers is not None else default_workers()
+            worker_count = max(1, min(worker_count, len(active_controls)))
+            with ThreadPoolExecutor(max_workers=worker_count) as pool:
+                for message in pool.map(check_control, active_controls):
+                    print(message, flush=True)
+        else:
+            print("No mutation controls matched the active filter.", flush=True)
     if inputs != fingerprints() or runtime != runtime_fingerprints():
         raise VerificationError("Inputs changed during verification")
-    if control:
+    if full_controls:
         record = dict(inputs=inputs, runtime=runtime, axioms=inventory, claims=claims, rejected=controls(), lean=version,
                       mathlib=MATHLIB,
                       charon=CHARON, aeneas=sha(aeneas), backend_manifest=sha(backend/"lake-manifest.json"),
@@ -479,24 +649,73 @@ def check(home: Path, work: Path, control: bool, definitions: Path | None = None
         return record
 
 
-def main():
+DEFAULT_REPORT = ROOT / "dist/standard-audit/rust-proof.json"
+
+
+def parse_args(arguments=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--aeneas", type=Path, default=os.environ.get("AENEAS_HOME"),
                         help="directory containing charon, aeneas and backends/lean")
     parser.add_argument("--control", action="store_true",
                         help="retranslate incorrect copies and require the expected proof failures")
+    parser.add_argument("--controls", metavar="SPEC",
+                        help="local subset of 0-based control indices/ranges (e.g. '0-5' or '32-41'); implies --control, forbids --report")
+    parser.add_argument("--module", action="append", metavar="NAME",
+                        help="local subset of controls by Lean module or Rust file (repeatable/comma-separated, e.g. 'Order,Poly'); implies --control, forbids --report")
+    parser.add_argument("--changed-since", type=Path, metavar="RECORD",
+                        help="local subset: run only controls whose Rust or Lean dependencies changed since RECORD; implies --control, forbids --report")
+    parser.add_argument("--if-stale", nargs="?", const="", metavar="RECORD",
+                        help="validate RECORD first (defaults to --report or dist/standard-audit/rust-proof.json) and skip the rerun if all inputs and runtime hashes match")
+    parser.add_argument("--workers", type=int,
+                        help="parallel worker count for mutation controls (default: 4 on <=16 GiB RAM, scales on larger machines)")
     parser.add_argument("--report", type=Path, help="write the source hashes and verified inventory after all controls")
     parser.add_argument("--definitions", type=Path,
                         help="write the declarations the claims rest on, one to a line: file, kind and name")
-    args = parser.parse_args()
-    if not args.aeneas:
-        parser.error("Pass --aeneas or set AENEAS_HOME. See rust_proof/README.md.")
+    args = parser.parse_args(arguments)
+    filtered = args.controls is not None or bool(args.module) or args.changed_since is not None
+    if filtered:
+        args.control = True
+    if args.workers is not None and args.workers < 1:
+        parser.error("--workers must be at least 1")
     if args.report and not args.control:
         parser.error("--report requires --control")
+    if args.report and filtered:
+        parser.error("--report requires all controls (do not combine --report with --controls, --module, or --changed-since)")
+    return args
+
+
+def resolve_stale_target(if_stale: str | Path | None, report: Path | None) -> Path | None:
+    if if_stale is None:
+        return None
+    if if_stale == "":
+        return report if report is not None else DEFAULT_REPORT
+    return Path(if_stale)
+
+
+def main(arguments=None):
+    args = parse_args(arguments)
+    stale_target = resolve_stale_target(args.if_stale, args.report)
+    if stale_target is not None and is_record_fresh(stale_target):
+        print(f"Proof record {stale_target} is up to date; skipping rerun.")
+        return
+    if not args.aeneas:
+        raise SystemExit("Pass --aeneas or set AENEAS_HOME. See rust_proof/README.md.")
     try:
+        selected, is_full = select_controls(
+            controls_spec=args.controls,
+            modules=args.module,
+            changed_since=args.changed_since,
+        )
         with tempfile.TemporaryDirectory(prefix="kit-order-proof-") as tmp:
-            record = check(args.aeneas.resolve(), Path(tmp), args.control, args.definitions)
-        if args.report:
+            record = check(
+                args.aeneas.resolve(),
+                Path(tmp),
+                args.control,
+                args.definitions,
+                selected_controls=None if is_full else selected,
+                workers=args.workers,
+            )
+        if args.report and record is not None:
             args.report.parent.mkdir(exist_ok=True, parents=True)
             args.report.write_text(json.dumps(record, indent=2, ensure_ascii=False)+"\n", encoding="utf8")
     except (VerificationError, OSError, subprocess.TimeoutExpired) as exc:

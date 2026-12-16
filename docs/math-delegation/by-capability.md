@@ -112,7 +112,7 @@ The pinned Lean, Mathlib, Aeneas and Rust nightly take 6.3 GiB once installed. T
 | **One kept install** | Run [the setup](../../tools/standard_audit/rust_proof/README.md#prove-it-again) once with `--fetch --keep`. | A fast loop for whoever writes proofs. One download. `python3 tools/check.py --proof` then proves the Rust code and downloads nothing. |
 | **Temporary install each time** | Nothing new. | Downloads 6.3 GiB on every run. Slowest. |
 
-The first two fit together: the runner is the gate, the kept install is the workbench. The runner is not built. It cannot be tested without pushing, and adding it to a public repository is the owner’s decision.
+The first two fit together: the runner is the gate, the kept install is the workbench. The runner is not built. It cannot be tested without pushing, and adding it to a public repository is the owner’s decision. Because each parallel Lean compile of the ~10k-line `School.lean` uses ~2.3 GiB RAM, a 16 GiB laptop caps control workers at 4 (~18–24 minutes for all 42 controls); a larger 32–64 GiB machine or hosted Linux runner (8–12 workers) is the long-term fix to run the full 42-control gate in ~6–8 minutes. Locally, `--if-stale` skips no-change reruns in < 0.5 s, and `--module`, `--controls`, and `--changed-since` restrict iteration to touched controls while keeping the full 42-control `--report` gate explicit.
 
 On December 15, 2026 the owner chose a kept install on the development Mac. The first run took 12 minutes, download included. A run from the kept tools downloads nothing: it translated the Rust, checked 222 theorems under three standard axioms and rejected 20 mutations of the Rust. Keep 10 GiB free before starting one: a disk that fills during the download stops other work on the machine.
 
