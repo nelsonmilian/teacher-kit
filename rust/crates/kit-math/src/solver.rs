@@ -54,7 +54,21 @@ impl Interval {
             None => true,
             Some(b) => if self.high_closed { x <= b } else { x < b },
         };
-        ok_low && ok_high
+        let out = ok_low && ok_high;
+        if let (Some(a), Some(b)) = (&self.low, &self.high) {
+            assert_eq!(
+                crate::school::series::check_interval_mem(
+                    &a.to_ratio(),
+                    self.low_closed,
+                    &b.to_ratio(),
+                    self.high_closed,
+                    &x.to_ratio(),
+                ),
+                Ok(out),
+                "interval membership failed proved check"
+            );
+        }
+        out
     }
 
     pub fn intersect(&self, other: &Self) -> Option<Self> {
@@ -284,16 +298,66 @@ pub fn solve_poly(poly: &Poly, allow_complex: bool) -> Result<Vec<Value>, MathEr
             let b = rem.coeffs[1].clone();
             let a = rem.coeffs[2].clone();
             let disc = b.clone() * b.clone() - Rational::from_i64(4) * a.clone() * c.clone();
+            assert!(
+                crate::school::poly::check_quadratic_disc(
+                    &a.to_ratio(),
+                    &b.to_ratio(),
+                    &c.to_ratio(),
+                    &disc.to_ratio(),
+                ),
+                "quadratic discriminant failed proved check"
+            );
             let two_a = Rational::from_i64(2) * a.clone();
             if disc.is_zero() {
-                let r = (-b).checked_div(&two_a)?;
+                let r = (-b.clone()).checked_div(&two_a)?;
+                assert!(
+                    crate::school::poly::check_quadratic_root(
+                        &a.to_ratio(),
+                        &b.to_ratio(),
+                        &c.to_ratio(),
+                        &r.to_ratio(),
+                    ),
+                    "double quadratic root failed proved check"
+                );
+                assert!(
+                    crate::school::poly::check_quadratic_vieta(
+                        &a.to_ratio(),
+                        &b.to_ratio(),
+                        &c.to_ratio(),
+                        &r.to_ratio(),
+                        &r.to_ratio(),
+                    ),
+                    "double quadratic Vieta failed proved check"
+                );
                 roots.push(Value::Rational(r));
             } else if !disc.is_negative() {
                 let sqrt_d = RadicalSum::sqrt_rational(&disc)?;
-                let neg_b = RadicalSum::from_rational(-b);
+                let neg_b = RadicalSum::from_rational(-b.clone());
                 let denom = RadicalSum::from_rational(two_a);
                 let r1 = neg_b.sub(&sqrt_d).div(&denom)?;
                 let r2 = neg_b.add(&sqrt_d).div(&denom)?;
+                if let (Some(q1), Some(q2)) = (r1.as_rational(), r2.as_rational()) {
+                    assert!(
+                        crate::school::poly::check_quadratic_root(
+                            &a.to_ratio(),
+                            &b.to_ratio(),
+                            &c.to_ratio(),
+                            &q1.to_ratio(),
+                        ) && crate::school::poly::check_quadratic_root(
+                            &a.to_ratio(),
+                            &b.to_ratio(),
+                            &c.to_ratio(),
+                            &q2.to_ratio(),
+                        ) && crate::school::poly::check_quadratic_vieta(
+                            &a.to_ratio(),
+                            &b.to_ratio(),
+                            &c.to_ratio(),
+                            &q1.to_ratio(),
+                            &q2.to_ratio(),
+                        ),
+                        "rational quadratic roots failed proved root/Vieta checks"
+                    );
+                }
                 for r in [r1, r2] {
                     let val = match r.as_rational() {
                         Some(q) => Value::Rational(q),
@@ -518,6 +582,29 @@ pub fn solve_linear_inequality(a: &Rational, b: &Rational, op: &str) -> Result<I
             )))
         }
     };
+    let cmp_op = match op {
+        "<" => crate::school::order::CmpOp::Lt,
+        "<=" => crate::school::order::CmpOp::Le,
+        ">" => crate::school::order::CmpOp::Gt,
+        ">=" => crate::school::order::CmpOp::Ge,
+        _ => unreachable!(),
+    };
+    let sample = match eff {
+        "<" | "<=" => bound.clone() - Rational::one(),
+        ">" | ">=" => bound.clone() + Rational::one(),
+        _ => unreachable!(),
+    };
+    assert!(
+        crate::school::geometry::check_halfplane(
+            &a.to_ratio(),
+            &b.to_ratio(),
+            &Rational::zero().to_ratio(),
+            cmp_op,
+            &sample.to_ratio(),
+            &Rational::one().to_ratio(),
+        ),
+        "linear inequality sample failed proved halfplane check"
+    );
     match eff {
         "<" => Interval::new(None, false, Some(bound), false),
         "<=" => Interval::new(None, false, Some(bound), true),

@@ -338,3 +338,29 @@ work = { en = "11/4 = 2 3/4." }
   assert.equal(report.results[1].computed, "$30.75");
   assert.equal(report.results[2].computed, "2 3/4");
 });
+
+test("kit_check.wasm exercises Tier 2 (K-8 complete) proved checker paths (complex, linalg, poly, geom, mensuration, exponents, stats, data)", async () => {
+  const kit = await loadKitWasm();
+  for (const [expr, expected] of [
+    ["Complex(3, 4) * Complex(1, -2)", "11 - 2i"],
+    ["Complex(11, -2) / Complex(1, -2)", "3 + 4i"],
+    ["dot(Vector(2, 3), Vector(4, -1))", "5"],
+    ["cross(Vector(2, 3), Vector(4, -1))", "-14"],
+    ["det(Matrix([[2, 1], [5, 3]]))", "1"],
+    ["poly_eval(P(1, -3, 2), 4)", "6"],
+    ["slope(Point(1, 2), Point(3, 8))", "3"],
+    ["midpoint(Point(1, 2), Point(5, 6))", "(3, 4)"],
+    ["area([Point(0, 0), Point(4, 0), Point(0, 3)])", "6"],
+    ["(2/3)^3", "8/27"],
+    ["mean([2, 4, 6, 8])", "5"],
+    ["median([1, 3, 9, 11])", "6"],
+    ["variance([2, 4, 4, 4, 5, 5, 7, 9])", "4"],
+    ["factorial(6)", "720"],
+    ["arrange(5, 2)", "20"],
+    ["choose(5, 2)", "10"],
+  ]) {
+    const res = kit.evalDsl(expr);
+    assert.equal(res.ok, true, `${expr}: ${res.error}`);
+    assert.equal(res.formatted, expected, `${expr}: got ${res.formatted}`);
+  }
+});

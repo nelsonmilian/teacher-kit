@@ -6,16 +6,26 @@ use core::ops::Sub;
 pub mod arith;
 pub mod assignment;
 pub mod canonical;
+pub mod complex;
+pub mod data;
 mod decimal;
 pub mod divisibility;
+pub mod exponents;
 pub mod fraction;
+pub mod geometry;
 pub mod inverse;
 pub mod lesson;
+pub mod linalg;
 pub mod measure;
+pub mod mensuration;
 pub mod numeration;
 pub mod order;
+pub mod poly;
 pub mod proportion;
 pub mod replay;
+pub mod series;
+pub mod shapes;
+pub mod stats;
 pub mod subst;
 
 #[derive(Clone, Copy, Eq, PartialEq)]

@@ -15,21 +15,29 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 RUST = ROOT / "rust/crates/kit-math/src/school.rs"
 MODULES = (
-    "arith.rs", "assignment.rs", "canonical.rs", "decimal.rs", "divisibility.rs",
-    "fraction.rs", "inverse.rs", "lesson.rs", "measure.rs", "numeration.rs",
-    "order.rs", "proportion.rs", "replay.rs", "subst.rs",
+    "arith.rs", "assignment.rs", "canonical.rs", "complex.rs", "data.rs", "decimal.rs",
+    "divisibility.rs", "exponents.rs", "fraction.rs", "geometry.rs", "inverse.rs", "lesson.rs",
+    "linalg.rs", "measure.rs", "mensuration.rs", "numeration.rs", "order.rs", "poly.rs",
+    "proportion.rs", "replay.rs", "series.rs", "shapes.rs", "stats.rs", "subst.rs",
 )
 SOURCES = {RUST.name: RUST, **{name: RUST.with_suffix("") / name for name in MODULES}}
 # Capture the surrounding runtime separately. These files are not translated to Lean.
 RUNTIME = (
     "rust/crates/kit-math/src/approx.rs", "rust/crates/kit-math/src/clock.rs",
-    "rust/crates/kit-math/src/linear.rs", "rust/crates/kit-math/src/linear/numbers.rs",
-    "rust/crates/kit-math/src/rational.rs", "rust/crates/kit-math/src/unit.rs",
+    "rust/crates/kit-math/src/complex.rs", "rust/crates/kit-math/src/coordinates.rs",
+    "rust/crates/kit-math/src/geom.rs", "rust/crates/kit-math/src/linear.rs",
+    "rust/crates/kit-math/src/linear/numbers.rs", "rust/crates/kit-math/src/matrix.rs",
+    "rust/crates/kit-math/src/poly.rs", "rust/crates/kit-math/src/quotient.rs",
+    "rust/crates/kit-math/src/radical.rs", "rust/crates/kit-math/src/rational.rs",
+    "rust/crates/kit-math/src/region.rs", "rust/crates/kit-math/src/solver.rs",
+    "rust/crates/kit-math/src/stats.rs", "rust/crates/kit-math/src/unit.rs",
+    "rust/crates/kit-math/src/value.rs",
     "rust/crates/kit-dsl/src/eval.rs", "rust/crates/kit-dsl/src/lib.rs",
     "rust/crates/kit-schema/src/linear.rs", "rust/crates/kit-schema/src/verify.rs",
     "rust/crates/kit-wasm/src/lib.rs", "src/kit_wasm.mjs", "src/kit_check.mjs", "web/core.js",
@@ -151,6 +159,36 @@ THEOREMS = {
     "SubstEval": ("TeacherKit.SubstEval", ("eval_subst_ok", "check_relation_subst_ok", "check_missing_ok")),
     "Measure": ("TeacherKit.Measure", ("check_unit_convert_ok", "check_dim_op_ok", "check_clock_hm_ok",
                                        "check_elapsed_minutes_ok", "check_money_cents_ok")),
+    "Complex": ("TeacherKit.Complex", ("check_complex_add_ok", "check_complex_sub_ok", "check_complex_mul_ok",
+                                       "check_complex_div_ok", "check_complex_conj_ok", "check_complex_norm_sq_ok")),
+    "LinAlg": ("TeacherKit.LinAlg", ("check_vec2_op_ok", "check_vec2_scale_ok", "check_vec2_dot_ok",
+                                     "check_vec2_cross_ok", "check_mat2_det_ok", "check_mat2_inv_ok",
+                                     "check_dot_eq_ok", "check_system_2x2_ok")),
+    "Poly": ("TeacherKit.Poly", ("check_poly_eval_ok", "check_poly_eq_ok", "check_poly_div_rem_at_ok",
+                                 "check_quadratic_disc_ok", "check_quadratic_root_ok", "check_quadratic_vieta_ok",
+                                 "check_rational_expr_at_ok", "check_domain_excluded_ok")),
+    "Geometry": ("TeacherKit.Geometry", ("check_slope_ok", "check_point_on_line_ok", "check_line_rel_ok",
+                                         "check_halfplane_ok", "check_midpoint_ok", "check_dist_sq_ok",
+                                         "check_section_point_ok", "check_angle_pair_ok",
+                                         "check_polygon_angle_sum_ok")),
+    "Mensuration": ("TeacherKit.Mensuration", ("check_perimeter_ok", "check_rect_area_ok", "check_triangle_area_ok",
+                                               "check_trapezoid_area_ok", "check_shoelace_area_ok",
+                                               "check_prism_volume_ok", "check_box_surface_area_ok",
+                                               "check_pyramid_volume_ok")),
+    "Shapes": ("TeacherKit.Shapes", ("check_triangle_class_ok", "check_quad_class_ok", "check_point_on_circle_ok",
+                                     "check_circle_arc_sector_ok", "check_rigid_transform_ok", "check_translate_ok",
+                                     "check_dilation_ok", "check_similar_sss_ok")),
+    "Exponents": ("TeacherKit.Exponents", ("check_int_pow_ok", "check_radical_product_ok", "check_sqrt_bracket_ok",
+                                           "check_sqrt_order_ok", "check_scientific_ok", "check_pythagoras_ok")),
+    "Stats": ("TeacherKit.Stats", ("check_relative_freq_ok", "check_mean_ok", "check_variance_ok",
+                                   "check_sorted_median_ok", "check_prob_event_ok", "check_cond_prob_ok",
+                                   "check_factorial_ok", "check_perm_comb_ok")),
+    "Data": ("TeacherKit.Data", ("check_residual_ok", "check_lsrl_ok", "check_sample_inference_ok",
+                                 "check_plot_axis_ok", "check_bin_counts_ok")),
+    "Series": ("TeacherKit.Series", ("check_interval_mem_ok", "check_compound_op_ok", "check_arith_seq_ok",
+                                     "check_geom_seq_ok", "check_simple_interest_ok",
+                                     "check_compound_interest_ok", "check_function_table_ok",
+                                     "check_avg_rate_ok", "check_affine_model_ok")),
 }
 BRIDGES = tuple(m for m in THEOREMS if m not in BASE)
 
@@ -218,6 +256,27 @@ CONTROLS = (
      "SubstEval", "Ok.Ok.inr.inl.Le"),
     ("measure.rs", b"if minute >= 60 {\n        return false;\n    }",
      b"if minute >= 60 {\n        return true;\n    }", "Measure", "pos"),
+    # One mutation control per Tier 2 (K-8 Complete) checker module.
+    ("complex.rs", b"if is_zero(&b_re.top) && is_zero(&b_im.top) {\n        return false;\n    }",
+     b"if is_zero(&b_re.top) && is_zero(&b_im.top) {\n        return true;\n    }", "Complex", "⊢ False"),
+    ("linalg.rs", b"let one = from_u128_pair(1, 1);",
+     b"let one = from_u128_pair(2, 1);", "LinAlg", "⊢ False"),
+    ("poly.rs", b"let rhs = b.clone() * b.clone() - nat(4) * a.clone() * c.clone();",
+     b"let rhs = b.clone() * b.clone() - nat(2) * a.clone() * c.clone();", "Poly", "⊢ val a = 0 ∨ val c = 0"),
+    ("geometry.rs", b"AnglePairKind::Complementary => sum == from_u128_pair(90, 1),",
+     b"AnglePairKind::Complementary => sum == from_u128_pair(100, 1),", "Geometry", "⊢ False"),
+    ("mensuration.rs", b"if is_zero(&x.bottom) {\n        return false;\n    }",
+     b"if is_zero(&x.bottom) {\n        return true;\n    }", "Mensuration", "⊢ False"),
+    ("shapes.rs", b"let full = from_u128_pair(360, 1);",
+     b"let full = from_u128_pair(180, 1);", "Shapes", "⊢ False"),
+    ("exponents.rs", b"let ten = from_u128_pair(10, 1);",
+     b"let ten = from_u128_pair(100, 1);", "Exponents", "⊢ False"),
+    ("stats.rs", b"if total == 0 || count > total || is_zero(&rel_freq.bottom) {\n        return false;\n    }",
+     b"if total == 0 || count > total || is_zero(&rel_freq.bottom) {\n        return true;\n    }", "Stats", "pos"),
+    ("data.rs", b"if ticks == 0 {\n        return false;\n    }",
+     b"if ticks == 0 {\n        return true;\n    }", "Data", "pos"),
+    ("series.rs", b"SetOp::Diff => in_a && !in_b,",
+     b"SetOp::Diff => in_a && in_b,", "Series", "⊢ False"),
 )
 
 
@@ -373,6 +432,7 @@ def check(home: Path, work: Path, control: bool, definitions: Path | None = None
           flush=True)
     if control:
         lean_tail = env["LEAN_PATH"].split(os.pathsep)[1:]
+        aeneas_lock = threading.Lock()
 
         def check_control(spec):
             file, before, after, module, case = spec
@@ -390,8 +450,9 @@ def check(home: Path, work: Path, control: bool, definitions: Path | None = None
                     (subwork / name).write_bytes(data)
                 run([charon, "rustc", "--preset=aeneas", "--sysroot", "default", "--dest-file",
                      "school.llbc", "--", "--edition=2021", "--crate-type", "lib", RUST.name], subwork, subenv)
-                run([aeneas, "-backend", "lean", "-use-lean-modules", "false", "-dest", ".", "school.llbc"],
-                    subwork, subenv)
+                with aeneas_lock:
+                    run([aeneas, "-backend", "lean", "-use-lean-modules", "false", "-dest", ".", "school.llbc"],
+                        subwork, subenv)
                 generated = (subwork / "School.lean").read_text()
                 if re.search(r"(?m)^\s*(?:axiom|opaque|sorry|admit)\b", generated):
                     raise VerificationError("Review an opaque declaration in the Rust translation")
@@ -403,7 +464,7 @@ def check(home: Path, work: Path, control: bool, definitions: Path | None = None
                 run(["lean", "-o", f"{module}.olean", f"{module}.lean"], subwork, subenv, expect_case=case)
             return f"Lean rejected the retranslated Rust mutation {after.decode()} in {module}, case {case}."
 
-        workers = max(1, min(4, os.cpu_count() or 1))
+        workers = max(1, min(3, os.cpu_count() or 1))
         with ThreadPoolExecutor(max_workers=workers) as pool:
             for message in pool.map(check_control, CONTROLS):
                 print(message, flush=True)

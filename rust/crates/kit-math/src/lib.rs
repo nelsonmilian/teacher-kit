@@ -32,7 +32,7 @@ pub use structured::Structured;
 pub mod region;
 pub use region::Region;
 pub mod logic;
-mod school;
+pub mod school;
 pub mod linear;
 pub mod power;
 pub mod solver;

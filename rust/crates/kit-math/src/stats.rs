@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 
 use num_bigint::BigInt;
-use num_traits::One;
+use num_traits::{One, ToPrimitive};
 
 use crate::{MathError, Rational};
 
@@ -12,6 +12,13 @@ pub fn factorial(n: u64) -> Result<Rational, MathError> {
     let mut acc = BigInt::one();
     for k in 2..=n {
         acc *= k;
+    }
+    if n <= 34 {
+        let f: u128 = (&acc).try_into().expect("n <= 34 fits u128");
+        assert!(
+            crate::school::stats::check_factorial(n as u32, f),
+            "factorial failed proved check"
+        );
     }
     Rational::new(acc, BigInt::one())
 }
@@ -26,6 +33,18 @@ pub fn arrange(n: u64, k: u64) -> Result<Rational, MathError> {
     let mut acc = BigInt::one();
     for j in 0..k {
         acc *= n - j;
+    }
+    if n <= 34 {
+        let fact = |m: u64| -> u128 { (1..=m as u128).product() };
+        let fn_ = fact(n);
+        let fnk = fact(n - k);
+        let fk = fact(k);
+        let perm: u128 = (&acc).try_into().expect("perm fits u128");
+        let comb = perm / fk;
+        assert!(
+            crate::school::stats::check_perm_comb(n as u32, k as u32, fn_, fnk, fk, perm, comb),
+            "arrange failed proved perm/comb check"
+        );
     }
     Rational::new(acc, BigInt::one())
 }
@@ -42,6 +61,18 @@ pub fn choose(n: u64, k: u64) -> Result<Rational, MathError> {
     for j in 1..=r {
         acc = (acc * (n - r + j)) / j;
     }
+    if n <= 34 {
+        let fact = |m: u64| -> u128 { (1..=m as u128).product() };
+        let fn_ = fact(n);
+        let fnk = fact(n - k);
+        let fk = fact(k);
+        let comb: u128 = (&acc).try_into().expect("comb fits u128");
+        let perm = comb * fk;
+        assert!(
+            crate::school::stats::check_perm_comb(n as u32, k as u32, fn_, fnk, fk, perm, comb),
+            "choose failed proved perm/comb check"
+        );
+    }
     Rational::new(acc, BigInt::one())
 }
 
@@ -54,6 +85,7 @@ pub fn prime_factors(mut n: u64) -> Result<Vec<u64>, MathError> {
             "prime factorization requires an integer >= 2".into(),
         ));
     }
+    let orig = n;
     let mut out = Vec::new();
     let mut d = 2u64;
     while (d as u128) * (d as u128) * (d as u128) <= n as u128 {
@@ -81,6 +113,11 @@ pub fn prime_factors(mut n: u64) -> Result<Vec<u64>, MathError> {
             out.push(n / f);
         }
     }
+    let factors_u128: Vec<u128> = out.iter().map(|&f| f as u128).collect();
+    assert!(
+        crate::school::divisibility::check_factor_product(orig as u128, &factors_u128),
+        "prime_factors failed proved factor-product check"
+    );
     Ok(out)
 }
 
@@ -138,6 +175,10 @@ fn gcd_u64(mut a: u64, mut b: u64) -> u64 {
 
 /// Whether `n` is prime: a Miller-Rabin test with the bases that decide every 64-bit number exactly.
 pub fn is_prime(n: u64) -> bool {
+    assert!(
+        crate::school::divisibility::check_parity(n as u128, n % 2 == 0, (n / 2) as u128),
+        "is_prime parity failed proved check"
+    );
     if n < 2 {
         return false;
     }
@@ -192,6 +233,12 @@ pub fn binomial_pmf(n: u64, k: u64, p: &Rational) -> Result<Rational, MathError>
     }
     let c = choose(n, k)?;
     let q = Rational::one() - p.clone();
+    if let (Some(fav), Some(tot)) = (p.numer().to_u128(), p.denom().to_u128()) {
+        assert!(
+            crate::school::stats::check_prob_event(fav, tot, &p.to_ratio(), &q.to_ratio()),
+            "binomial_pmf probability event failed proved check"
+        );
+    }
     let pk = p.pow_i32(i32::try_from(k).map_err(|_| MathError::Overflow("k too large".into()))?)?;
     let qnk = q.pow_i32(i32::try_from(n - k).map_err(|_| MathError::Overflow("n-k too large".into()))?)?;
     Ok(c * pk * qnk)
@@ -214,7 +261,13 @@ pub fn mean(data: &[Rational]) -> Result<Rational, MathError> {
     for x in data {
         total = total + x.clone();
     }
-    total.checked_div(&Rational::from_i64(data.len() as i64))
+    let out = total.checked_div(&Rational::from_i64(data.len() as i64))?;
+    let ds: Vec<_> = data.iter().map(Rational::to_ratio).collect();
+    assert!(
+        crate::school::stats::check_mean(&ds, &out.to_ratio()),
+        "mean failed proved check"
+    );
+    Ok(out)
 }
 
 pub fn median(data: &[Rational]) -> Result<Rational, MathError> {
@@ -224,11 +277,17 @@ pub fn median(data: &[Rational]) -> Result<Rational, MathError> {
     let mut sorted = data.to_vec();
     sorted.sort();
     let n = sorted.len();
-    if n % 2 == 1 {
-        Ok(sorted[n / 2].clone())
+    let out = if n % 2 == 1 {
+        sorted[n / 2].clone()
     } else {
-        (sorted[n / 2 - 1].clone() + sorted[n / 2].clone()).checked_div(&Rational::from_i64(2))
-    }
+        (sorted[n / 2 - 1].clone() + sorted[n / 2].clone()).checked_div(&Rational::from_i64(2))?
+    };
+    let ss: Vec<_> = sorted.iter().map(Rational::to_ratio).collect();
+    assert!(
+        crate::school::stats::check_sorted_median(&ss, &out.to_ratio()),
+        "median failed proved check"
+    );
+    Ok(out)
 }
 
 /// All modes (values tied for highest frequency > 1, or empty if all values appear once).
@@ -291,7 +350,13 @@ pub fn variance(data: &[Rational], sample: bool) -> Result<Rational, MathError> 
         sq_sum = sq_sum + diff.clone() * diff;
     }
     let denom = if sample { data.len() - 1 } else { data.len() };
-    sq_sum.checked_div(&Rational::from_i64(denom as i64))
+    let out = sq_sum.checked_div(&Rational::from_i64(denom as i64))?;
+    let ds: Vec<_> = data.iter().map(Rational::to_ratio).collect();
+    assert!(
+        crate::school::stats::check_variance(&ds, &mu.to_ratio(), denom as u128, &out.to_ratio()),
+        "variance failed proved check"
+    );
+    Ok(out)
 }
 
 /// Exact ordinary least-squares linear regression `(slope, intercept)` over Q.
@@ -317,6 +382,21 @@ pub fn linear_regression(xs: &[Rational], ys: &[Rational]) -> Result<(Rational, 
         ));
     }
     let slope = num.checked_div(&den)?;
-    let intercept = my - slope.clone() * mx;
+    let intercept = my.clone() - slope.clone() * mx.clone();
+    let xr: Vec<_> = xs.iter().map(Rational::to_ratio).collect();
+    let yr: Vec<_> = ys.iter().map(Rational::to_ratio).collect();
+    let slr = slope.to_ratio();
+    let intr = intercept.to_ratio();
+    assert!(
+        crate::school::data::check_lsrl(&xr, &yr, &mx.to_ratio(), &my.to_ratio(), &slr, &intr),
+        "linear_regression failed proved LSRL check"
+    );
+    for (x, y) in xs.iter().zip(ys.iter()) {
+        let res = y.clone() - (slope.clone() * x.clone() + intercept.clone());
+        assert!(
+            crate::school::data::check_residual(&x.to_ratio(), &y.to_ratio(), &slr, &intr, &res.to_ratio()),
+            "linear_regression residual failed proved check"
+        );
+    }
     Ok((slope, intercept))
 }

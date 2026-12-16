@@ -155,13 +155,28 @@ impl Quotient {
         let p = top.div_rem(&g)?.0;
         let q = bottom.div_rem(&g)?.0;
         let scale = Q::one().checked_div(q.leading().ok_or_else(bad)?)?;
-        let top = p.scale(&scale);
-        let bottom = q.scale(&scale);
-        check(&top)?;
-        check(&bottom)?;
+        let reduced_top = p.scale(&scale);
+        let reduced_bottom = q.scale(&scale);
+        check(&reduced_top)?;
+        check(&reduced_bottom)?;
+        // Certify rational-expression cancellation at a non-excluded integer witness point.
+        for k in 0..=((bottom.coeffs.len() + reduced_bottom.coeffs.len()) as i64 + 1) {
+            let pt = Q::from_i64(k);
+            if !bottom.eval(&pt).is_zero() && !reduced_bottom.eval(&pt).is_zero() {
+                let n1: Vec<_> = top.coeffs.iter().map(Q::to_ratio).collect();
+                let d1: Vec<_> = bottom.coeffs.iter().map(Q::to_ratio).collect();
+                let n2: Vec<_> = reduced_top.coeffs.iter().map(Q::to_ratio).collect();
+                let d2: Vec<_> = reduced_bottom.coeffs.iter().map(Q::to_ratio).collect();
+                assert!(
+                    crate::school::poly::check_rational_expr_at(&n1, &d1, &n2, &d2, &pt.to_ratio()),
+                    "quotient reduction failed proved rational-expression check"
+                );
+                break;
+            }
+        }
         Ok(Self {
-            top,
-            bottom,
+            top: reduced_top,
+            bottom: reduced_bottom,
             excluded,
         })
     }

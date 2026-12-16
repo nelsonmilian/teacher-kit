@@ -84,7 +84,7 @@ def test_the_map_cites_the_claims_that_the_judge_accepts():
 
     assert standards.PROOFS == {name.replace("_", " "): pair for name, pair in verify.CLAIMS.items()}
     proofs = standards.build()["proofs"]
-    assert len(proofs) == 68
+    assert len(proofs) == 143
     for name, proof in proofs.items():
         assert proof["claim"] == "Kit." + name.replace(" ", "_")
         assert proof["stated"] == "tools/standard_audit/rust_proof/Claims.lean"

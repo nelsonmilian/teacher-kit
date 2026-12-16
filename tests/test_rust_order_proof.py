@@ -246,7 +246,7 @@ def test_each_claim_is_stated_once_left_unproved_in_the_challenge_and_proved_fro
     here = verify.HERE
     claims, challenge, proved = ((here / f"{m}.lean").read_text() for m in verify.CLAIM_MODULES)
     assert verify.CLAIM_MODULES == ("Claims", "Challenge", "Proved")
-    assert len(verify.CLAIMS) == 68
+    assert len(verify.CLAIMS) == 143
     # These claims hold for every exact implementation of numbers.
     assert verify.CLAIMS["each_step_any_number"] == ("AnyNumber", "checks_any")
     assert verify.CLAIMS["answer_any_number"] == ("AnyNumber", "eliminate_any")
@@ -434,4 +434,28 @@ def test_tier1_checkers_and_subst_evaluator_are_claimed_and_controlled():
     assert {"rust/crates/kit-math/src/approx.rs", "rust/crates/kit-math/src/clock.rs",
             "rust/crates/kit-math/src/unit.rs", "rust/crates/kit-dsl/src/eval.rs"} <= set(
         verify.runtime_fingerprints())
-    assert len(verify.CONTROLS) == 32
+    assert len(verify.CONTROLS) == 42
+
+
+def test_tier2_k8_checkers_are_claimed_and_controlled():
+    tier2_modules = {
+        "complex.rs": "Complex",
+        "linalg.rs": "LinAlg",
+        "poly.rs": "Poly",
+        "geometry.rs": "Geometry",
+        "mensuration.rs": "Mensuration",
+        "shapes.rs": "Shapes",
+        "exponents.rs": "Exponents",
+        "stats.rs": "Stats",
+        "data.rs": "Data",
+        "series.rs": "Series",
+    }
+    for src, mod in tier2_modules.items():
+        assert verify.SOURCES[src].name == src
+        assert mod in verify.THEOREMS
+        assert any(file == src and m == mod for file, _, _, m, _ in verify.CONTROLS)
+    assert {"rust/crates/kit-math/src/complex.rs", "rust/crates/kit-math/src/coordinates.rs",
+            "rust/crates/kit-math/src/geom.rs", "rust/crates/kit-math/src/matrix.rs",
+            "rust/crates/kit-math/src/poly.rs", "rust/crates/kit-math/src/radical.rs",
+            "rust/crates/kit-math/src/solver.rs", "rust/crates/kit-math/src/stats.rs"} <= set(
+        verify.runtime_fingerprints())
