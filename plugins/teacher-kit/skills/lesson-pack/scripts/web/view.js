@@ -211,7 +211,7 @@
           var note = kind === "key" && look.length ? '<p class="kit-sheet-note kit-look">' + Pages.esc(ui.lookKey + " " + look.join(", ") + ".") + "</p>" :
             '<p class="kit-sheet-note">' + ui[kind !== "worksheet" ? "keyNote" : forStudents && !young ? (onScreen ? "onScreenNote" : "studentNote") :
               book ? "bookNote" : young ? "youngSheetNote" : drill ? "drillSheetNote" : "sheetNote"] + "</p>";
-          if (kind === "worksheet" && onScreen && pack.problem.every(function (p) { return p.math && p.math.operation === "isolate"; })) {
+          if (kind === "worksheet" && onScreen && pack.problem.every(function (p) { return p.math && ["isolate","power_roots"].includes(p.math.operation); })) {
             note = "";
           }
           try {

@@ -14,7 +14,7 @@ pub fn builtin_arity(name: &str) -> Option<(usize, Option<usize>)> {
         "F" => (1, Some(2)),
         "keep" => (2, Some(3)),
         "known" => (1, Some(2)),
-        "isolate" | "extra" | "fits" => (1, Some(1)),
+        "isolate" | "power_roots" | "extra" | "fits" => (1, Some(1)),
         "qty" | "unit" => (2, Some(2)),
         "ln" | "exp" | "abs" | "floor" | "ceil" | "sqrt" | "sum" | "prod" | "len" | "poly_deriv" | "poly_anti"
         | "re" | "im" | "conj" | "deg" | "in_degrees" | "sin" | "cos" | "tan" | "sec" | "csc"

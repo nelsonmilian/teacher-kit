@@ -49,14 +49,14 @@ export async function instantiateKit(bytes) {
 
   // The caller supplies the assignment separately from the model's proposed
   // teaching options. Use exactly the worksheet checker and its language rules.
-  function linearLesson(statement, options = {}) {
+  function lesson(operation, statement, options = {}) {
     if (!options || typeof options !== "object" || Array.isArray(options) ||
         Object.hasOwn(options, "statement") || Object.hasOwn(options, "operation")) {
       return {ok: false, error: "Expected lesson options without a replacement assignment"};
     }
     const {lang = "en", ...fields} = options;
     if (lang !== "en" && lang !== "es") return {ok: false, error: "Choose en or es"};
-    const math = {...fields, operation: "isolate", statement};
+    const math = {...fields, operation, statement};
     const report = checkPackJson({checker: "dsl", langs: [lang],
       problem: [{id: "linear", level: "practice", form: "direct", math}]});
     if (!report.ok) {
@@ -72,7 +72,8 @@ export async function instantiateKit(bytes) {
     validatePackToml: (toml) => JSON.parse(callText(validate_pack_toml, toml)),
     checkPackToml: (toml) => JSON.parse(callText(check_pack_toml, toml)),
     checkPackJson,
-    linearLesson,
+    linearLesson: (statement, options) => lesson("isolate", statement, options),
+    powerLesson: (statement, options) => lesson("power_roots", statement, options),
     checkPlanToml: (toml) => JSON.parse(callText(check_plan_toml, toml)),
     evalDsl: (expr, opts = {}) => JSON.parse(callText(eval_dsl, JSON.stringify({ expr, ...opts }))),
     solveLinear: (statement) => JSON.parse(callText(linear_problem, JSON.stringify({ statement }))),
@@ -87,6 +88,7 @@ export async function instantiateKit(bytes) {
 export function lessonText(lesson, lang = "en") {
   function plain(line) {
     return line.replaceAll("{}", lesson.answer)
+      .replace(/\\sqrt\[3\]\{(-?\d+)\}/g, "∛($1)").replace(/\\sqrt\{(\d+)\}/g, "√($1)")
       .replaceAll("\\(", "").replaceAll("\\)", "").replaceAll("\\cdot ", "·")
       .replaceAll("\\le ", "≤").replaceAll("\\ge ", "≥");
   }

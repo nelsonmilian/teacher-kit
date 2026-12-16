@@ -8,6 +8,7 @@ use serde_json::Value as Json;
 #[serde(tag = "operation", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Statement {
     Isolate(crate::linear::Lesson),
+    PowerRoots(crate::power::Lesson),
     Evaluate {
         statement: Json,
     },
@@ -153,7 +154,7 @@ impl Statement {
             excluded: Vec::new(),
         };
         match self {
-            Self::Isolate(_) => Err(invalid("isolate is a complete lesson, use a top-level DSL problem")),
+            Self::Isolate(_) | Self::PowerRoots(_) => Err(invalid("use a top-level DSL problem for a generated lesson")),
             Self::Evaluate { statement } => {
                 let r = reader.read(statement, 0)?;
                 let n = r.n.coeffs.first().cloned().unwrap_or_else(Rational::zero);

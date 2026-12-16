@@ -7,8 +7,8 @@ import Core from "../../web/core.js";
 
 const kit = await loadKitWasm();
 
-function trial({original, correct, wrong, alternate, expected, shade, prompt, model, variable, code}) {
-  const statement = original.join(" ");
+function trial({original, correct, wrong, alternate, expected, shade, prompt, model, variable, code, compact=false}) {
+  const statement = original.join(compact ? "" : " ");
   const math = {operation:"isolate", statement, graph:!!shade, prompt, benchmark:code, variable, domain:"real"};
   const problem = {id:"test", form:"direct", level:"practice", math};
   const pack = {checker:"dsl", langs:["en","es"], benchmarks:[code], problem:[problem]};
@@ -41,6 +41,12 @@ function trial({original, correct, wrong, alternate, expected, shade, prompt, mo
   tests.alternate = grade(alternate)==="right";
   tests.wrong = grade(wrong)!=="right";
   tests.copied = grade(statement)!=="right";
+  if (expected.kind==="region") {
+    const all = expected.value.pieces.length!==0;
+    tests.words = grade(all ? "all real numbers" : "no solution")==="right";
+    tests.wrongVariable = grade(all ? "y<0 or y>=0" : "y<0 and y>=0")!=="right";
+    tests.point = grade(variable+" = 0")!=="right";
+  }
   if (prompt!=="symbols") {
     tests.noModel = grade(correct,{model:""})==="model";
     tests.wrongModel = grade(correct,{model:model+" + 1"})==="model";
@@ -49,6 +55,7 @@ function trial({original, correct, wrong, alternate, expected, shade, prompt, mo
   if (prompt==="tickets" || prompt==="temperature") tests.unit = grade(correct,{meaning:"tickets"})==="meaning";
   if (shade) {
     const [n,dir,edge] = shade;
+    tests.noGraph = grade(correct,{shade:null})==="graph";
     tests.flippedOrder = grade(correct.replace(/[<>]/, s => s==="<"?">":"<"))!=="right";
     for(const [kind,bad] of [["endpoint",["1234567",dir,edge]],["side",[n,dir==="left"?"right":"left",edge]],
         ["dot",[n,dir,edge==="closed"?"open":"closed"]]]){

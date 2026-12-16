@@ -508,7 +508,7 @@ check = "(E ^ P(given.e)).derivative()"
 
 ## Verified one-variable lessons
 
-For Florida MA.7.AR.2, keep the teacher's original statement. Use one letter, exact fractions or decimals, parentheses and one comparison. Write multiplication with `*` or use a classroom form like `3x`. Put a fractional divisor in parentheses. The four inequalities accept either the ASCII or the mathematical signs.
+For Florida MA.7.AR.2 and MA.8.AR.2, keep the teacher's original statement. Use one letter, exact fractions or decimals, parentheses and one comparison. Write multiplication with `*` or use a classroom form like `3x`. Put a fractional divisor in parentheses. The four inequalities accept either the ASCII or the mathematical signs.
 
 ```check
 isolate("3x+2=5")                  # gives x = 1
@@ -516,13 +516,17 @@ isolate("7/2=(-3/4)*(t-2/3)")      # gives t = -4
 isolate("5/6<=-2/3*x")             # gives x ≤ -5/4
 isolate("14>15-y")                 # gives y > 1
 isolate("3x+2=5").right            # gives 1
+isolate("3x+2=5x+6")               # gives x = -2
+isolate("2(x+1)=2x+3")             # gives ∅
+power_roots("x^2=225")             # gives -15, 15
+power_roots("-16=t^3")             # gives -2∛2
 isolate("0x+5=4")                  # gives ∅
 isolate("x/0<3")                   # refused: division by zero
 ```
 
-`isolate` returns a comparison for a point or ray and a region for all or no solutions. Use `.right` only for the number in an isolated comparison. The function covers up to two operations on a single unknown on one side. An already isolated input like `x=1` cannot stand in for the assigned problem.
+`isolate` returns a comparison for a point or ray and a region for all or no solutions. Use `.right` only for the number in an isolated comparison. The function also collects repeated terms and balances linear equations with the unknown on both sides. An already isolated input like `x=1` cannot stand in for the assigned problem.
 
-To teach a two-step equation or one-step inequality, give the original statement to `math`. The kit generates the prompt, answer, check, three hints, worked steps, response form and any requested number line. This replaces writing those fields by hand. Use a top-level `[[problem]]` in a pack or a standalone item as below.
+To teach a checked problem, give the original statement to `math`. The kit generates the prompt, answer, check, three hints, worked steps, response form and any requested number line. This replaces writing those fields by hand. Use a top-level `[[problem]]` in a pack or a standalone item as below.
 
 ```toml
 checker = "dsl"
@@ -549,10 +553,17 @@ Run the following in the skill's `scripts` directory. The last command checks a 
 ```sh
 node kit_check.mjs teach '3x+2=5'
 node kit_check.mjs teach '14>15-x' '{"lang":"es","prompt":"words","graph":true}'
+node kit_check.mjs teach '1/2>=-2/3(x-1)' '{"graph":true}'
+node kit_check.mjs teach 'x^2=12'
 node kit_check.mjs linear '3x+2=5' | node kit_check.mjs verify-linear '3x+2=5'
+node kit_check.mjs roots 'x^2=12' | node kit_check.mjs verify-roots 'x^2=12'
 ```
 
-In Node, `await loadKitWasm()` provides `solveLinear(statement)`, `verifyLinear(statement, derivation)` and `linearLesson(statement, options)`. Check `ok` before using the result. A model may propose an array of `steps` in the options. Rust checks each operand and resulting line, including any reversal of order. A valid solution must finish with the unknown alone on the left. The student may write it on either side. Read the generated steps and hints when teaching. Check any additional mathematical claims separately. A verified calculation by itself cannot establish that an arbitrary story was translated faithfully.
+In Node, `await loadKitWasm()` provides `solveLinear(statement)`, `verifyLinear(statement, derivation)` and `linearLesson(statement, options)` for linear work. Use `powerLesson(statement, options)` for squares and cubes. Check `ok` before using the result. A model may propose an array of `steps` in the options. Rust checks each operand and resulting line, including any reversal of order. An isolated solution finishes with the unknown alone on the left. If the variable cancels in a Grade 8 lesson, finish with a numerical equality. The student may write it on either side. Read the generated steps and hints when teaching. Check any additional mathematical claims separately. A verified calculation by itself cannot establish that an arbitrary story was translated faithfully.
+
+Use `isolate` for a Grade 8 multi-step equation with `prompt = "symbols"`. For a two-step inequality, include `graph = true` and use `symbols` or `words`. A proposed JSON step looks like `{"rule":"subtract_term","operand":"5","after":["-2x+2","=","6"]}`. Each `after` has three strings. Use `"operand": null` for `simplify` and `swap` in a full certificate. Keep the original statement under the caller's control.
+
+For `math = { operation = "power_roots", statement = "x^2=12" }`, the engine supplies all real roots, a sign argument and substitutions. Give a whole-number target for a square or an integer for a cube. The absolute value must fit 32 unsigned bits. Accept exact radicals and both signs when needed. Leave the prompt, graph and step fields out of this operation.
 
 ## From a JavaScript check
 

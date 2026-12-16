@@ -1856,3 +1856,52 @@ def test_linear_lesson_student_controls_and_teacher_key(tmp_path):
     assert "endpoint" in attempts[5][1] and "extremo" in attempts[-2][1] and "Correcto" in attempts[-1][1]
     assert data["drawn"] == 2
     assert data["paperOnly"]
+
+
+def test_grade_eight_lesson_accepts_exact_sets_and_requires_both_graph_parts(tmp_path):
+    if CHROME is None:
+        pytest.fail(get_chrome.MISSING, pytrace=False)
+    source = ROOT / "tests/fixtures/ma8_ar2.toml"
+    teacher = tmp_path / "ma8-key.html"
+    teacher.write_text(build_page.build(source), encoding="utf-8")
+    attrs, errors, dom = open_page(teacher.as_uri() + "#key")
+    assert not errors and attrs.get("checks") == "ok" and attrs.get("typeset") == "done", (errors, attrs)
+    shown = drawn_part(dom)
+    for text in ("every real number", "no solution", "distance from zero",
+                 "have the same square", "only one real cube root"):
+        assert text.lower() in shown.lower(), text
+    paper = build_page.build(source, students=True)
+    assert 'id="kit-pack"' not in paper and '"derivation"' not in paper and "distance from zero" not in paper
+    page = build_page.build(source, students=True, on_screen=True)
+    probe = """<script>
+    const results = [];
+    function grade(id, answer, graph = {}) {
+      const b = document.querySelector('.on-screen[data-item="' + id + '"]');
+      for (const [field,value] of Object.entries({answer, ...graph})) {
+        const c = b.querySelector('.typed-' + field);
+        c.value = value;
+        c.dispatchEvent(new Event('input',{bubbles:true}));
+      }
+      b.querySelector('.check-typed').click();
+      results.push([id, answer, b.dataset.right, !b.querySelector('details').hidden]);
+    }
+    grade("balance","3x+2=5x+6"); grade("balance","x=-2");
+    grade("every","x=1"); grade("every","all real numbers");
+    grade("none","no solution");
+    grade("ray","x>=1/4"); grade("ray","x>=1/4",{at:"0.25",direction:"right",dot:"closed"});
+    grade("square","15"); grade("square","±15");
+    grade("cube","±5"); grade("cube","-5");
+    grade("zero","0,0"); grade("zero","0");
+    grade("root","±3.464101615"); grade("root","±√12");
+    document.querySelector('button[data-lang="es"]').click();
+    grade("every","todos los números reales"); grade("none","sin solución"); grade("root","±2√3");
+    document.documentElement.dataset.probe = JSON.stringify(results);
+    </script>"""
+    page_file = tmp_path / "ma8-student.html"
+    page_file.write_text(page.replace("</body>", probe + "</body>"), encoding="utf-8")
+    attrs, errors, dom = open_page(page_file.as_uri() + "#worksheet")
+    assert not errors and attrs.get("checks") == "ok", (errors, attrs)
+    results = json.loads(html.unescape(re.search(r'data-probe="([^"]+)"', dom)[1]))
+    assert [r[2] for r in results] == ["no","yes","no","yes","yes","no","yes","no","yes",
+                                      "no","yes","no","yes","no","yes","yes","yes","yes"], results
+    assert all(revealed == (right == "yes") for _, _, right, revealed in results)

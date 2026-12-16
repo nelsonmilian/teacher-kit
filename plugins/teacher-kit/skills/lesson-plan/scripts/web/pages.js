@@ -669,7 +669,7 @@
   }
   // On a page for students to answer on screen (on_screen), a box for each answer a program can tell is right, a
   // button, and room for what it says and for a hint. The page's own controls name them. None of it prints.
-  function linearBox(pack, item, languages) {
+  function lessonBox(pack, item, languages) {
     var task = item.math, fields = [];
     function field(name, label, choices) {
       var control = choices ?
@@ -695,7 +695,7 @@
   }
   function typedBox(pack, item, languages) {
     if (!pack.on_screen || item.open || item.proof || item.varies || item.answer === undefined) { return ""; }
-    if (item.math && item.math.operation === "isolate") { return linearBox(pack, item, languages); }
+    if (item.math && ["isolate","power_roots"].includes(item.math.operation)) { return lessonBox(pack, item, languages); }
     return '<div class="on-screen" data-item="' + esc(item.id) + '"><input type="text" autocomplete="off" spellcheck="false">' +
       '<button type="button" class="check-typed"></button><span class="said" aria-live="polite"></span><div class="hints-shown"></div></div>';
   }
@@ -783,7 +783,7 @@
   }
   function sheetClasses(pack) {
     var cfg = layoutOf(pack), cls = [];
-    if (pack.on_screen && pack.problem.every(function (p) { return p.math && p.math.operation === "isolate"; })) {
+    if (pack.on_screen && pack.problem.every(function (p) { return p.math && ["isolate","power_roots"].includes(p.math.operation); })) {
       cls.push("linear-screen");
       if (!(pack.langs || []).some(function (l) { return ((pack.words || {})[l] || {}).directions; })) {
         cls.push("paper-directions");

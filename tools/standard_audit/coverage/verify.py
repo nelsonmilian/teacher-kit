@@ -3,9 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-import os
 from pathlib import Path
-import re
 import shutil
 import subprocess
 import sys
@@ -18,35 +16,29 @@ LINEAR = TOOLS / "Linear.lean"
 BUILD_FILES = ("Linear", "Families", "Verified", "Bounds")
 PROOF_FILES = (*BUILD_FILES, "Grid", "Compare", "Replay")
 
+sys.path.insert(0, str(TOOLS))
+try:
+    from lean_checks import (FAMILY_THEOREMS, LINEAR_THEOREMS, SIZE_THEOREMS, VerificationError,
+                             parse_axiom_report, prepare,
+                             validate_axioms, validate_theorem_inventory as check_inventory)
+finally:
+    sys.path.pop(0)
+
 NEEDED = {
-    "Linear": [
-        "rational_certificate_sound",
-        "rational_constant_sound",
-        "normalize_sound",
-        "certificate_sound",
-        "accepts_sound",
-        "solve_iff",
-        "constant_iff",
-        "left_complete",
-        "right_complete",
-    ],
+    "Linear": LINEAR_THEOREMS,
     "GradeSeven": [
-        "all_forms",
-        "zero_division",
+        *FAMILY_THEOREMS,
         "validated_exact",
         "verified_all",
         "verified_zero_division",
     ],
-    "TeacherKit.Size": ["counterexample_128", "difference", "one_step", "two_step"],
+    "TeacherKit.Size": SIZE_THEOREMS,
 }
 EXPECTED_THEOREMS = frozenset(
     f"{namespace}.{name}"
     for namespace, names in NEEDED.items()
     for name in names
 )
-AXIOMS = frozenset({"propext", "Classical.choice", "Quot.sound"})
-AXIOM_LINE = re.compile(r"'([\w.]+)' depends on axioms: \[(.*?)\]")
-
 CERTIFICATE_REPLAY = "Certificates 9648, rejected 0"
 REPLAY_LINES = (
     "Controls accepted 3 valid proposals and rejected 10 bad or unrelated ones",
@@ -56,46 +48,8 @@ REPLAY_LINES = (
 )
 
 
-class VerificationError(RuntimeError):
-    """A required verification condition failed."""
-
-
-def parse_axiom_report(log: str) -> list[tuple[str, str]]:
-    return AXIOM_LINE.findall(log)
-
-
-def validate_theorem_inventory(
-    found: list[tuple[str, str]],
-    expected: frozenset[str] = EXPECTED_THEOREMS,
-) -> None:
-    names = [name for name, _ in found]
-    if len(names) == len(expected) and set(names) == expected:
-        return
-
-    missing = sorted(expected - set(names))
-    extra = sorted(set(names) - expected)
-    details = []
-    if missing:
-        details.append("missing=" + ", ".join(missing))
-    if extra:
-        details.append("extra=" + ", ".join(extra))
-    if len(names) != len(set(names)):
-        details.append("duplicate theorem report")
-    suffix = ": " + "; ".join(details) if details else ""
-    raise VerificationError("Unexpected theorem inventory" + suffix)
-
-
-def validate_axioms(
-    found: list[tuple[str, str]],
-    allowed: frozenset[str] = AXIOMS,
-) -> None:
-    for name, dependencies in found:
-        used = {item.strip() for item in dependencies.split(",") if item.strip()}
-        unexpected = sorted(used - allowed)
-        if unexpected:
-            raise VerificationError(
-                f"Unexpected axiom for {name}: {', '.join(unexpected)}"
-            )
+def validate_theorem_inventory(found, expected=EXPECTED_THEOREMS):
+    check_inventory(found, expected)
 
 
 def validate_certificate_replay(output: str) -> None:
@@ -165,30 +119,18 @@ def copy_sources(work: Path) -> None:
         shutil.copyfile(HERE / f"{name}.lean", work / f"{name}.lean")
 
 
-def find_lean() -> str:
-    lean = shutil.which(os.environ.get("LEAN", "lean"))
-    if not lean:
-        raise VerificationError("Set LEAN to the path of Lean 4.26.0.")
-    return lean
-
-
 def verify(work: Path, *, proofs_only: bool = False) -> None:
     check_inputs()
-    lean = find_lean()
-    env = {**os.environ, "LEAN_PATH": str(work)}
+    env, version = prepare(work=work)
 
     def run(*args, data: str = "") -> str:
         return run_checked(args, cwd=work, env=env, input_text=data)
 
-    version = run(lean, "--version")
-    if "version 4.26.0," not in version:
-        raise VerificationError("Use Lean 4.26.0 for this snapshot.")
-    print(version.strip())
-
+    print(version)
     copy_sources(work)
     log = ""
     for name in BUILD_FILES:
-        log += run(lean, "-o", f"{name}.olean", f"{name}.lean")
+        log += run("lean", "-o", f"{name}.olean", f"{name}.lean")
 
     found = parse_axiom_report(log)
     validate_theorem_inventory(found)
@@ -205,8 +147,8 @@ def verify(work: Path, *, proofs_only: bool = False) -> None:
     finally:
         sys.path.pop(0)
 
-    run(lean, "-o", "Grid.olean", "Grid.lean")
-    grid = run(lean, "Compare.lean")
+    run("lean", "-o", "Grid.olean", "Grid.lean")
+    grid = run("lean", "Compare.lean")
     print("Grid SHA-256", hashlib.sha256(grid.encode()).hexdigest())
 
     traces = work / "results.jsonl"
@@ -226,11 +168,11 @@ def verify(work: Path, *, proofs_only: bool = False) -> None:
     certs = (work / "certs.txt").read_text()
     print("Rust transcript SHA-256", hashlib.sha256(certs.encode()).hexdigest())
 
-    replay = run(lean, "--run", "Linear.lean", data=certs)
+    replay = run("lean", "--run", "Linear.lean", data=certs)
     validate_certificate_replay(replay)
     print(replay.splitlines()[-1])
 
-    replay = run(lean, "Replay.lean")
+    replay = run("lean", "Replay.lean")
     validate_replay(replay)
     print(replay, end="")
 

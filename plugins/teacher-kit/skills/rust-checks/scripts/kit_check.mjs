@@ -8,8 +8,10 @@
 //   node src/kit_check.mjs pack-json          (reads pack JSON on stdin, prints KitChecks results JSON)
 //   node src/kit_check.mjs eval '2 * (5 * 4 + 5 * 3 + 4 * 3)'
 //   node src/kit_check.mjs teach '3x+2=5'
+//   node src/kit_check.mjs teach 'x^3=-125'
 //   node src/kit_check.mjs teach '14>15-x' '{"lang":"es","graph":true,"prompt":"words"}'
 //   node src/kit_check.mjs linear '3x+2=5' | node src/kit_check.mjs verify-linear '3x+2=5'
+//   node src/kit_check.mjs roots 'x^2=12' | node src/kit_check.mjs verify-roots 'x^2=12'
 //   node src/kit_check.mjs try 'given.top / 4' '{"given":{"top":3}}'
 //                                         (one check, said in a line or two: its kind, its value, what it kept)
 import { existsSync, readFileSync } from "node:fs";
@@ -17,6 +19,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { instantiateKit, lessonText } from "./kit_wasm.mjs";
 import { createRequire } from "node:module";
+import { isDeepStrictEqual } from "node:util";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const WEB = existsSync(join(HERE, "web")) ? join(HERE, "web") : join(HERE, "..", "web");
@@ -44,6 +47,24 @@ export function tried(res) {
   return `${res.value.kind}: ${res.formatted}${typeset}${kept.length ? `\nkeeps ${kept.join(", ")}` : ""}`;
 }
 
+// A saved power certificate contains exact terms. The assignment comes from
+// the caller. Recompute the entire result, including the signed target.
+function roots(kit, statement, source) {
+  const result = kit.powerLesson(statement);
+  if (!result.ok) return result;
+  const {ok, formatted, derivation} = result;
+  const checked = {ok, formatted, derivation};
+  if (source === undefined) return checked;
+  let input;
+  try {
+    input = JSON.parse(source);
+  } catch {
+    return {ok: false, error: "Expected a JSON root certificate on stdin"};
+  }
+  if (isDeepStrictEqual(input, derivation) || isDeepStrictEqual(input, checked)) return checked;
+  return {ok: false, error: "The root certificate differs from the checked assignment or solution set"};
+}
+
 function verifyInput(kit, statement, source) {
   let input;
   try {
@@ -67,13 +88,13 @@ function teach(kit, statement, rawOptions) {
   } catch {
     return {ok: false, error: "Expected lesson options as JSON"};
   }
-  const result = kit.linearLesson(statement, options);
+  const result = /[²³^]/.test(statement) ? kit.powerLesson(statement, options) : kit.linearLesson(statement, options);
   if (!result.ok) return result;
   const {prompt, steps} = lessonText(result.lesson, options.lang);
   return {ok: true, text: [prompt, ...steps].join("\n")};
 }
 
-const usage = "usage: node src/kit_check.mjs <validate|pack|plan|pack-json|linear-pack|eval|try|linear|verify-linear|teach> <args...>";
+const usage = "usage: node src/kit_check.mjs <validate|pack|plan|pack-json|lesson-pack|linear-pack|eval|try|linear|verify-linear|roots|verify-roots|teach> <args...>";
 
 async function runCli() {
   const [cmd, ...rest] = process.argv.slice(2);
@@ -82,7 +103,7 @@ async function runCli() {
     process.exit(2);
   }
   const kit = await loadKitWasm();
-  if (cmd === "linear-pack") {
+  if (cmd === "lesson-pack" || cmd === "linear-pack") {
     // The authoring loader needs the checked fields, before validating the
     // rest of a worksheet. No user-supplied program is evaluated here.
     const report = kit.checkPackJson(readFileSync(0, "utf8"));
@@ -103,6 +124,10 @@ async function runCli() {
     const result = teach(kit, rest[0], rest[1]);
     if (result.ok) console.log(result.text);
     else console.error(result.error);
+    process.exitCode = result.ok ? 0 : 1;
+  } else if (cmd === "roots" || cmd === "verify-roots") {
+    const result = roots(kit, rest[0], cmd === "verify-roots" ? readFileSync(0, "utf8") : undefined);
+    console.log(JSON.stringify(result, null, 2));
     process.exitCode = result.ok ? 0 : 1;
   } else if (cmd === "linear" || cmd === "verify-linear") {
     const result = cmd === "linear" ? kit.solveLinear(rest[0]) : verifyInput(kit, rest[0], readFileSync(0, "utf8"));

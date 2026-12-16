@@ -3,7 +3,7 @@ Exact size bounds for the rational formulas in MA.7.AR.2. The limits are on
 components of reduced fractions. This says nothing about arbitrary spellings,
 physical resource use, the parser or optional graph displays.
 -/
-import Init
+import Mathlib.Data.Rat.Lemmas
 
 namespace TeacherKit.Size
 
@@ -30,12 +30,9 @@ theorem Small.add (ha : Small m a) (hb : Small n b) :
 
 theorem Small.sub (ha : Small m a) (hb : Small n b) :
     Small (m * n + n * m) (a - b) := by
-  rw [Rat.sub_def]
-  apply reduced
-  · apply Nat.le_trans (Int.natAbs_sub_le _ _)
-    simp only [Int.natAbs_mul, Int.natAbs_natCast]
-    exact Nat.add_le_add (Nat.mul_le_mul ha.1 hb.2) (Nat.mul_le_mul hb.1 ha.2)
-  · exact Nat.le_trans (Nat.mul_le_mul ha.2 hb.2) (Nat.le_add_right _ _)
+  rw [sub_eq_add_neg]
+  apply ha.add
+  simpa [Small] using hb
 
 theorem Small.mul (ha : Small m a) (hb : Small n b) : Small (m * n) (a * b) := by
   rw [Rat.mul_def]
@@ -46,12 +43,11 @@ theorem Small.mul (ha : Small m a) (hb : Small n b) : Small (m * n) (a * b) := b
 
 theorem Small.div (ha : Small m a) (hb : Small n b) (nz : b ≠ 0) :
     Small (m * n) (a / b) := by
-  have z : b.num ≠ 0 := fun h => nz (Rat.num_eq_zero.mp h)
-  rw [Rat.div_def]
+  rw [div_eq_mul_inv]
   apply ha.mul
-  simp only [Small, Rat.num_inv, Rat.den_inv, Int.natAbs_mul, Int.natAbs_sign,
-    Int.natAbs_natCast, z, ↓reduceIte, Nat.one_mul]
-  exact ⟨hb.2,hb.1⟩
+  simp only [Small, Rat.num_inv, Rat.den_inv_of_ne_zero nz, Int.natAbs_mul, Int.natAbs_sign,
+    Int.natAbs_natCast, Rat.num_ne_zero.mpr nz, ↓reduceIte, Nat.one_mul]
+  exact ⟨hb.2, hb.1⟩
 
 def limit : Nat := 2^127 - 1
 

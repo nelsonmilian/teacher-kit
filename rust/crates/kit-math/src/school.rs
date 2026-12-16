@@ -1,7 +1,14 @@
-//! Exact affine elimination and order-sensitive operations. This module is also translated
-//! directly to Lean by tools/standard_audit/rust_proof.
+//! Arithmetic, parsing, and typed teaching operations shared by school math lessons.
+//! This module is translated directly to Lean by tools/standard_audit/rust_proof.
 use core::cmp::Ordering;
 use core::ops::Sub;
+
+pub mod assignment;
+pub mod canonical;
+mod decimal;
+pub mod inverse;
+pub mod lesson;
+pub mod replay;
 
 #[derive(Clone, Copy, Eq, PartialEq)]
 pub enum Sign {

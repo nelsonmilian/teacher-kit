@@ -1,7 +1,7 @@
 //! Turn one fixed linear assignment into a lesson. An optional proposed
 //! route can change the explanation, never the task or its solution set.
 use crate::verify::ItemCheckResult;
-use kit_math::linear::{derive, Derivation, Line, Rule, Step};
+use kit_math::linear::{derive, Derivation, Line, Outcome, Rule, Step};
 use kit_math::Rational;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value as Json};
@@ -77,7 +77,7 @@ fn words(d: &Derivation, es: bool) -> String {
             (Rule::Add, true) => format!("Resta {n} de {value}."),
             (Rule::SubtractFrom, false) => format!("Subtract {value} from {n}."),
             (Rule::SubtractFrom, true) => format!("Resta {value} de {n}."),
-            (Rule::Swap, _) => unreachable!(),
+            (Rule::Swap | Rule::Simplify | Rule::SubtractTerm, _) => unreachable!(),
         };
         sentences.push(sentence);
         value = say(es, "the result", "el resultado").into();
@@ -114,6 +114,11 @@ fn words(d: &Derivation, es: bool) -> String {
 }
 
 fn number(s: &str) -> Result<Rational, String> {
+    // A grouped input literal retains its parentheses in the original row.
+    let s = s
+        .strip_prefix('(')
+        .and_then(|t| t.strip_suffix(')'))
+        .unwrap_or(s);
     Rational::parse(s).map_err(|e| e.to_string())
 }
 
@@ -233,10 +238,30 @@ fn tickets(d: &Derivation, es: bool) -> Result<(String, String), String> {
     }
 }
 
-fn reason(step: &Step, es: bool) -> String {
+fn reason(step: &Step, variable: char, es: bool) -> String {
     let raw = step.operand.as_deref().unwrap_or("");
     let n = math(raw);
     let mut action = match (step.rule, es) {
+        (Rule::Simplify, _) => say(
+            es,
+            "Distribute if needed and combine like terms.",
+            "Distribuye si es necesario y combina términos semejantes.",
+        )
+        .to_owned(),
+        (Rule::SubtractTerm, _) => {
+            let term = match raw {
+                "1" => variable.to_string(),
+                "-1" => format!("-{variable}"),
+                _ if raw.contains('/') => format!("({raw}){variable}"),
+                _ => format!("{raw}{variable}"),
+            };
+            let term = math(&term);
+            if es {
+                format!("Resta {term} de ambos lados.")
+            } else {
+                format!("Subtract {term} from both sides.")
+            }
+        }
         (Rule::Swap, false) => "Exchange the two sides.".to_owned(),
         (Rule::Swap, true) => "Intercambia los dos lados.".to_owned(),
         (Rule::Add, false) => format!("Add {n} to both sides."),
@@ -254,6 +279,8 @@ fn reason(step: &Step, es: bool) -> String {
         match step.rule {
             Rule::Swap => say(es, " Equality works in either direction.", " La igualdad vale en ambos sentidos."),
             Rule::Add => say(es, " Adding the same amount keeps both sides equal.", " Sumar lo mismo mantiene la igualdad."),
+            Rule::Simplify => say(es, " Each expression keeps its value.", " Cada expresión conserva su valor."),
+            Rule::SubtractTerm => say(es, " For each value of the variable, we subtract the same amount on each side.", " Para cada valor de la variable, restamos la misma cantidad de ambos lados."),
             Rule::Subtract => say(es, " Subtracting the same amount keeps both sides equal.", " Restar lo mismo mantiene la igualdad."),
             Rule::SubtractFrom => say(es, " Taking equal amounts from the same number leaves equal differences.", " Restar cantidades iguales de un mismo número da diferencias iguales."),
             Rule::Multiply => say(es, " The same nonzero factor keeps both sides equal and lets us undo the step.", " Multiplicar por el mismo número distinto de cero conserva la igualdad y permite deshacer el paso."),
@@ -286,7 +313,8 @@ fn reason(step: &Step, es: bool) -> String {
                 " Adding the same amount keeps the order.",
                 " Sumar lo mismo conserva el orden.",
             ),
-            Rule::Subtract => say(
+            Rule::Simplify => "",
+            Rule::Subtract | Rule::SubtractTerm => say(
                 es,
                 " Subtracting the same amount keeps the order.",
                 " Restar lo mismo conserva el orden.",
@@ -332,7 +360,17 @@ fn teach(
     };
     let x = math(&d.variable.to_string());
     let model = line(&d.input);
+    let balance = original.benchmark == Some("MA.8.AR.2.1");
+    let constant = d.outcome != Outcome::Isolated;
     let (mut text, interpretation) = match task.prompt {
+        Prompt::Symbols if balance => (
+            if es {
+                format!("Resuelve {model}. Determina si hay una solución, ninguna o infinitas.")
+            } else {
+                format!("Solve {model}. Decide whether there is one solution, no solution or infinitely many.")
+            },
+            String::new(),
+        ),
         Prompt::Symbols => (
             if es {
                 format!("Resuelve {model}. Deja {x} sola.")
@@ -361,14 +399,33 @@ fn teach(
     }
     for (index, step) in d.steps.iter().enumerate() {
         let last = index + 1 == d.steps.len();
-        let value = if last { "{}".into() } else { line(&step.after) };
-        solution.push(format!("{} {value}.", reason(step, es)));
+        let value = if last && !constant {
+            "{}".into()
+        } else {
+            line(&step.after)
+        };
+        solution.push(format!("{} {value}.", reason(step, d.variable, es)));
     }
     if let Some(last) = solution.last_mut() {
         if !interpretation.is_empty() {
             last.push_str(&format!(" {interpretation}"));
         }
-        if let Some(shade) = &d.shade {
+        if constant {
+            let why = if d.outcome == Outcome::All {
+                say(
+                    es,
+                    "The numerical equality is true, so every real number is a solution.",
+                    "La igualdad numérica es verdadera, así que todo número real es solución.",
+                )
+            } else {
+                say(
+                    es,
+                    "The numerical equality is false, so there is no solution.",
+                    "La igualdad numérica es falsa. La ecuación queda sin solución.",
+                )
+            };
+            last.push_str(&format!(" {why} {{}}."));
+        } else if let Some(shade) = &d.shade {
             if task.graph {
                 last.push_str(&format!(" {}", ray(shade, es)));
             }
@@ -388,7 +445,13 @@ fn teach(
     if !(1..=8).contains(&solution.len()) {
         return Err("a lesson must fit in eight lines".into());
     }
-    let work = if d.shade.is_some() {
+    let work = if balance {
+        say(
+            es,
+            "Show each operation and explain how many solutions there are.",
+            "Muestra cada operación y explica cuántas soluciones hay.",
+        )
+    } else if d.shade.is_some() {
         say(
             es,
             "Show what you do to both sides and explain the sign.",
@@ -401,7 +464,13 @@ fn teach(
             "Muestra cada operación en ambos lados. Comprueba sustituyendo.",
         )
     };
-    let first = if task.prompt == Prompt::Symbols {
+    let first = if balance {
+        say(
+            es,
+            "What are the variable terms on each side?",
+            "¿Cuáles son los términos con la variable en cada lado?",
+        )
+    } else if task.prompt == Prompt::Symbols {
         say(
             es,
             "Which operation was applied last to the unknown?",
@@ -414,7 +483,9 @@ fn teach(
             "Escribe las operaciones en orden. ¿Qué se compara?",
         )
     };
-    let third = if d.shade.is_some() {
+    let third = if balance {
+        say(es, "If the variable cancels, is the remaining equality true? Otherwise check your answer by substitution.", "Si se cancela la variable, ¿es verdadera la igualdad que queda? Si no se cancela, comprueba sustituyendo tu respuesta.")
+    } else if d.shade.is_some() {
         say(
             es,
             "Does the boundary belong to the solution? Test a number on each side.",
@@ -433,7 +504,7 @@ fn teach(
         .find(|s| s.rule != Rule::Swap)
         .ok_or("the route must isolate the variable")?;
     f["text"][lang] = json!(text);
-    f["hints"][lang] = json!([first, reason(step, es), third]);
+    f["hints"][lang] = json!([first, reason(step, d.variable, es), third]);
     f["solution"][lang] = json!(solution);
     f["work"][lang] = json!(work);
     Ok(())
@@ -450,7 +521,16 @@ pub fn check(
     let original = derive(&task.statement, None).map_err(|e| e.to_string())?;
     let code = original
         .benchmark
-        .ok_or("use a one-step inequality or a two-step equation in MA.7.AR.2")?;
+        .ok_or("use a one- or two-step inequality or a multi-step linear equation")?;
+    if code == "MA.8.AR.2.1" && task.prompt != Prompt::Symbols {
+        return Err("use a symbolic statement for a multi-step equation".into());
+    }
+    if code == "MA.8.AR.2.2" && !task.graph {
+        return Err("MA.8.AR.2.2 requires the solution and a graph. Set graph = true".into());
+    }
+    if matches!(task.prompt, Prompt::Tickets | Prompt::Temperature) && original.shade.is_some() {
+        return Err("the tickets and temperature prompts require an equation".into());
+    }
     if task.benchmark.as_ref().is_some_and(|b| b != code)
         || benchmarks.is_some_and(|list| !list.iter().any(|b| b == code))
         || task.domain.as_deref().is_some_and(|s| s != "real")
@@ -476,8 +556,10 @@ pub fn check(
     if answer != d.answer {
         return Err("the solution disagrees with the original task".into());
     }
-    let mut f = json!({"check":dsl,"answer":answer.to_string(),"show_as":"math",
-        "response":{"kind":"isolated","variable":d.variable}});
+    let mut f = json!({"check":dsl,"answer":answer.to_string(),"show_as":"math"});
+    if d.outcome == Outcome::Isolated {
+        f["response"] = json!({"kind":"isolated","variable":d.variable});
+    }
     if task.graph {
         let shade = d.shade.as_ref().ok_or("a ray requires an inequality")?;
         let center = i32::try_from(number(&shade[0])?.floor())
@@ -491,25 +573,5 @@ pub fn check(
     for lang in langs {
         teach(&mut f, task, &original, d, lang)?;
     }
-    // Reading an already materialized problem is also a verification. Never
-    // overwrite a changed prompt, DSL call, key, hint, diagram or solution.
-    for (key, value) in raw.as_object().ok_or("expected a problem")? {
-        if matches!(key.as_str(), "id" | "level" | "form" | "math")
-            || (key == "text" && value == &json!({}))
-        {
-            continue;
-        }
-        if f.get(key) != Some(value) {
-            return Err(format!("{key} disagrees with the assigned linear lesson"));
-        }
-    }
-    Ok(ItemCheckResult {
-        id: id.to_string(),
-        ok: true,
-        computed: Some(answer.to_string()),
-        worked: Some(answer),
-        derivation: Some(json!(d)),
-        lesson: Some(f),
-        ..Default::default()
-    })
+    crate::generated::checked(id, raw, f, answer, json!(d))
 }

@@ -2,12 +2,12 @@
 A small executable checker, independent of the Rust implementation.
 The soundness proof is parametric in a linearly ordered field. The driver
 reads a postfix expression tree for each side of each serialized line.
-Run with Lean 4.26.0. No Mathlib or native_decide.
+Mathlib supplies ordered-field laws and the canonical rational cast.
 -/
-import Init
+import Mathlib.Algebra.Order.Field.Basic
+import Mathlib.Data.Rat.Cast.Order
 
 namespace Linear
-open Lean.Grind Field.IsOrdered
 
 inductive Rel where
   | eq | lt | le | gt | ge
@@ -33,6 +33,8 @@ structure Row (R : Type) where
 
 inductive Move (R : Type) where
   | swap
+  | simplify
+  | subtractTerm (n : R)
   | add (n : R)
   | subtract (n : R)
   | subtractFrom (n : R)
@@ -56,8 +58,10 @@ structure Answer (R : Type) where
   shade : Shade R
   deriving Repr
 
-variable {R : Type} [Field R] [LE R] [LT R] [Std.IsLinearOrder R] [Std.LawfulOrderLT R]
-  [OrderedRing R]
+variable {R : Type} [Field R]
+
+section Ordered
+variable [LinearOrder R] [IsStrictOrderedRing R]
 
 def Rel.test (l r : R) : Rel → Prop
   | .eq => l = r
@@ -75,55 +79,44 @@ def Aff.map (k d : R) (f : Aff R) : Aff R := ⟨f.a*k, f.b*k+d⟩
 
 def Row.swap (s : Row R) : Row R := ⟨s.rhs, s.op.rev, s.lhs⟩
 
-variable [DecidableLT R] [DecidableEq R]
-
 def Row.map (s : Row R) (k d : R) : Row R :=
   ⟨s.lhs.map k d, if k < 0 then s.op.rev else s.op, s.rhs.map k d⟩
 
-omit [DecidableEq R] [DecidableLT R] [Std.IsLinearOrder R] [Std.LawfulOrderLT R] [OrderedRing R] in
+omit [IsStrictOrderedRing R] in
 theorem swap_iff (s : Row R) (x : R) : s.swap.holds x ↔ s.holds x := by
   cases s with
   | mk a op b =>
     cases op <;> simp only [Row.holds, Row.swap, Rel.test, Rel.rev]
     exact eq_comm
 
-omit [DecidableEq R] [DecidableLT R] [LE R] [LT R] [Std.IsLinearOrder R] [Std.LawfulOrderLT R] [OrderedRing R] in
+omit [LinearOrder R] [IsStrictOrderedRing R] in
 theorem eval_map (f : Aff R) (k d x : R) : (f.map k d).eval x = f.eval x * k + d := by
-  simp only [Aff.map, Aff.eval]
-  grind
+  simp only [Aff.map, Aff.eval, add_mul, mul_right_comm, add_assoc]
 
-omit [DecidableEq R] [DecidableLT R] in
 theorem shift_iff (a b d : R) (op : Rel) :
     op.test (a+d) (b+d) ↔ op.test a b := by
-  cases op <;> simp only [Rel.test] <;> grind
+  cases op <;> simp [Rel.test]
 
-omit [DecidableEq R] in
 theorem scale_iff (a b k : R) (op : Rel) (nz : k ≠ 0) :
     (if k < 0 then op.rev else op).test (a*k) (b*k) ↔ op.test a b := by
-  split
-  next neg =>
-    cases op <;> simp only [Rel.rev, Rel.test]
-    · grind
-    · exact mul_lt_mul_iff_of_neg_right neg
-    · exact mul_le_mul_iff_of_neg_right neg
-    · exact mul_lt_mul_iff_of_neg_right neg
-    · exact mul_le_mul_iff_of_neg_right neg
-  next nonneg =>
-    have pos : 0 < k := by grind
-    cases op <;> simp only [Rel.test]
-    · grind
-    · exact mul_lt_mul_iff_of_pos_right pos
-    · exact mul_le_mul_iff_of_pos_right pos
-    · exact mul_lt_mul_iff_of_pos_right pos
-    · exact mul_le_mul_iff_of_pos_right pos
+  rcases lt_or_gt_of_ne nz with neg | pos
+  · cases op <;> simp only [ite_eq_left neg, Rel.rev, Rel.test, mul_left_inj' nz,
+      mul_lt_mul_right_of_neg neg, mul_le_mul_right_of_neg neg]
+  · cases op <;> simp only [ite_eq_right (not_lt.mpr pos.le), Rel.test, mul_left_inj' nz,
+      mul_lt_mul_iff_left₀ pos, mul_le_mul_iff_left₀ pos]
 
-omit [DecidableEq R] in
 theorem map_iff (s : Row R) (k d x : R) (nz : k ≠ 0) :
     (s.map k d).holds x ↔ s.holds x := by
   simp only [Row.holds, Row.map, eval_map, shift_iff, scale_iff _ _ _ _ nz]
 
+/-- Subtract n*x on both sides of a comparison, keeping the intercepts. -/
+def Row.removeTerm (s : Row R) (n : R) : Row R :=
+  ⟨⟨s.lhs.a - n,s.lhs.b⟩,s.op,⟨s.rhs.a - n,s.rhs.b⟩⟩
+
 def applyMove (s : Row R) : Move R → Option (Row R)
   | .swap => some s.swap
+  | .simplify => some s
+  | .subtractTerm n => some (s.removeTerm n)
   | .add n => some (s.map 1 n)
   | .subtract n => some (s.map 1 (-n))
   | .subtractFrom n => some (s.map (-1) n)
@@ -134,15 +127,23 @@ theorem move_sound {s t : Row R} {m : Move R} (h : applyMove s m = some t) (x : 
     s.holds x ↔ t.holds x := by
   cases m <;> simp only [applyMove] at h
   · cases h; exact (swap_iff s x).symm
-  · cases h; exact (map_iff s _ _ x (by grind)).symm
-  · cases h; exact (map_iff s _ _ x (by grind)).symm
-  · cases h; exact (map_iff s _ _ x (by grind)).symm
+  · cases h; exact Iff.rfl
+  · cases h
+    rename_i n
+    have expansion (a : Aff R) : (a.a-n)*x+a.b = a.eval x + (-(n*x)) := by
+      rw [Aff.eval, sub_mul, sub_eq_add_neg, add_right_comm]
+    simp only [Row.holds, Row.removeTerm]
+    change _ ↔ s.op.test ((s.lhs.a-n)*x+s.lhs.b) ((s.rhs.a-n)*x+s.rhs.b)
+    rw [expansion s.lhs, expansion s.rhs, shift_iff]
+  · cases h; exact (map_iff s _ _ x one_ne_zero).symm
+  · cases h; exact (map_iff s _ _ x one_ne_zero).symm
+  · cases h; exact (map_iff s _ _ x (neg_ne_zero.mpr one_ne_zero)).symm
   · split at h
     · contradiction
     · cases h; exact (map_iff s _ _ x (by assumption)).symm
   · split at h
     · contradiction
-    · cases h; exact (map_iff s _ _ x (by intro hz; have := Field.inv_eq_zero_iff.mp hz; contradiction)).symm
+    · cases h; exact (map_iff s _ _ x (inv_ne_zero (by assumption))).symm
 
 
 def Rel.diagram (b : R) : Rel → Shade R
@@ -178,10 +179,7 @@ theorem accepts_sound {s : Row R} {goal : Answer R} {steps : List (Step R)}
     simp only [accepts, Bool.and_eq_true, decide_eq_true_eq] at h
     rcases h with ⟨rfl,hd⟩
     have ending : goal.row.holds x ↔ goal.op.test x goal.bound := by
-      simp only [Answer.row, Row.holds, Aff.eval]
-      have hx : (1:R)*x+0 = x := by grind
-      have hb : (0:R)*x+goal.bound = goal.bound := by grind
-      rw [hx,hb]
+      simp [Answer.row, Row.holds, Aff.eval]
     refine ⟨ending, ending.trans ?_⟩
     unfold Answer.contains
     rw [hd]
@@ -197,30 +195,25 @@ theorem accepts_sound {s : Row R} {goal : Answer R} {steps : List (Step R)}
 def Row.slope (s : Row R) := s.lhs.a - s.rhs.a
 def Row.delta (s : Row R) := s.rhs.b - s.lhs.b
 
-omit [DecidableEq R] [DecidableLT R] in
 theorem gap (s : Row R) (x : R) :
     s.holds x ↔ s.op.test (x * s.slope) s.delta := by
   cases s with
   | mk a op b =>
     cases op <;> simp only [Row.holds, Row.slope, Row.delta, Aff.eval, Rel.test] <;> grind
 
-omit [DecidableEq R] [DecidableLT R] in
 theorem constant_iff (s : Row R) (h : s.slope = 0) (x : R) :
     s.holds x ↔ s.op.test 0 s.delta := by
-  rw [gap, h, show x * 0 = 0 by grind]
+  rw [gap, h, mul_zero]
 
 def Row.solve (s : Row R) : Answer R :=
   let op := if s.slope < 0 then s.op.rev else s.op
   let b := s.delta / s.slope
   ⟨op,b,op.diagram b⟩
 
-omit [DecidableEq R] in
 theorem solve_iff (s : Row R) (nz : s.slope ≠ 0) (x : R) :
     s.holds x ↔ s.solve.op.test x s.solve.bound := by
-  have ni : s.slope⁻¹ ≠ 0 := fun h => nz (Field.inv_eq_zero_iff.mp h)
-  have simplify : x * s.slope * s.slope⁻¹ = x := by grind
-  rw [gap, ← scale_iff _ _ _ _ ni, simplify]
-  simp only [Row.solve, Field.div_eq_mul_inv, inv_neg_iff]
+  rw [gap, ← scale_iff _ _ _ _ (inv_ne_zero nz), mul_inv_cancel_right₀ nz]
+  simp only [Row.solve, div_eq_mul_inv, inv_lt_zero]
 
 -- A normalized two-step construction suffices for any of the classroom
 -- forms with a nonzero coefficient and the unknown on only one side.
@@ -230,17 +223,16 @@ def leftRoute (s : Row R) : List (Step R) :=
 
 theorem left_complete (s : Row R) (nz : s.lhs.a ≠ 0) (c : s.rhs.a = 0) :
     accepts s.solve s (leftRoute s) = true := by
-  have slope : s.slope = s.lhs.a := by simp only [Row.slope, c]; grind
-  have one : ¬(1:R) < 0 := by grind
-  simp only [accepts, leftRoute, applyMove, if_neg nz, Bool.and_eq_true, decide_eq_true_eq,
-    Answer.row, Row.solve, Row.map, Aff.map, if_neg one, inv_neg_iff, slope, Row.delta, c,
-    Field.div_eq_mul_inv]
-  grind
+  have slope : s.slope = s.lhs.a := by simp [Row.slope, c]
+  simp [accepts, leftRoute, applyMove, nz, Answer.row, Row.solve, Row.map, Aff.map,
+    not_lt_of_ge zero_le_one, slope, Row.delta, c, div_eq_mul_inv, sub_eq_add_neg]
 
 theorem right_complete (s : Row R) (nz : s.rhs.a ≠ 0) (c : s.lhs.a = 0) :
     accepts s.swap.solve s (⟨.swap, s.swap⟩ :: leftRoute s.swap) = true := by
   simp only [accepts, applyMove, decide_true, Bool.true_and]
   exact left_complete s.swap nz c
+
+end Ordered
 
 -- Normalize syntax without taking the calculated coefficients on trust.
 -- A divisor has to be a nonzero constant. A product must have a constant
@@ -252,6 +244,9 @@ inductive Expr (R : Type) where
   | x
   | lit (n : R)
   | binary (op : Binary) (left right : Expr R)
+
+section Normalization
+variable [DecidableEq R]
 
 def Binary.eval (op : Binary) (a b : R) : Option R :=
   match op with
@@ -282,7 +277,6 @@ def Expr.normalize : Expr R → Option (Aff R)
   | .lit n => some ⟨0,n⟩
   | .binary op a b => a.normalize.bind fun l => b.normalize.bind (op.normalize l)
 
-omit [DecidableLT R] [LE R] [LT R] [Std.IsLinearOrder R] [Std.LawfulOrderLT R] [OrderedRing R] in
 theorem binary_sound {op : Binary} {l r t : Aff R} (h : op.normalize l r = some t) (x : R) :
     op.eval (l.eval x) (r.eval x) = some (t.eval x) := by
   cases op <;> simp only [Binary.normalize] at h
@@ -295,12 +289,10 @@ theorem binary_sound {op : Binary} {l r t : Aff R} (h : op.normalize l r = some 
       · contradiction
   · split at h
     · cases h
-      have nonzero : r.a*x + r.b ≠ 0 := by grind
-      simp only [Binary.eval, Aff.eval, if_neg nonzero]
+      simp only [Binary.eval, Aff.eval]
       grind
     · contradiction
 
-omit [DecidableLT R] [LE R] [LT R] [Std.IsLinearOrder R] [Std.LawfulOrderLT R] [OrderedRing R] in
 theorem normalize_sound {e : Expr R} {f : Aff R} (h : e.normalize = some f) (x : R) :
     e.eval x = some (f.eval x) := by
   induction e generalizing f with
@@ -311,6 +303,10 @@ theorem normalize_sound {e : Expr R} {f : Aff R} (h : e.normalize = some f) (x :
     rcases h with ⟨al,ha,bl,hb,hop⟩
     simp only [Expr.eval,l ha,r hb,Option.bind_some]
     exact binary_sound hop x
+
+end Normalization
+
+variable [LinearOrder R] [IsStrictOrderedRing R]
 
 structure Source (R : Type) where
   lhs : Expr R
@@ -323,7 +319,7 @@ def Source.row (s : Source R) : Option (Row R) :=
 def Source.holds (s : Source R) (x : R) : Prop :=
   ∃ a b, s.lhs.eval x = some a ∧ s.rhs.eval x = some b ∧ s.op.test a b
 
-omit [DecidableLT R] [Std.IsLinearOrder R] [Std.LawfulOrderLT R] [OrderedRing R] in
+omit [IsStrictOrderedRing R] in
 theorem source_iff {p : Source R} {s : Row R} (h : p.row = some s) (x : R) :
     p.holds x ↔ s.holds x := by
   simp only [Source.row, Option.bind_eq_some_iff] at h
@@ -339,137 +335,42 @@ theorem certificate_sound {p : Source R} {s : Row R} {goal : Answer R}
 
 -- Interpret the rational numbers in the executable trace in an arbitrary
 -- ordered field. Only coefficients are rational. The input x is unrestricted.
-attribute [local instance] Semiring.natCast Ring.intCast
-
-def embed (q : Rat) : R := (q.num : R) / (q.den : R)
-
-section Cast
-omit [DecidableLT R] [DecidableEq R]
-
-theorem den_pos (q : Rat) : (0:R) < (q.den : R) :=
-  OrderedRing.pos_natCast_of_pos _ (Nat.pos_of_ne_zero q.den_nz)
-
-theorem embed_mk (n : Int) (d : Nat) (h : d ≠ 0) :
-    embed (mkRat n d) = (n:R) / (d:R) := by
-  let q := mkRat n d
-  have hq : q.num * (d : Int) = n * (q.den : Int) :=
-    (Rat.mkRat_eq_iff q.den_nz h).mp (Rat.mkRat_self q)
-  have e := congrArg (fun v : Int => (v:R)) hq
-  simp only [Ring.intCast_mul, Ring.intCast_natCast] at e
-  have hd : (0:R) < (d:R) := OrderedRing.pos_natCast_of_pos _ (Nat.pos_of_ne_zero h)
-  have hn := den_pos (R := R) q
-  change (q.num : R) / (q.den : R) = _
-  simp only [Field.div_eq_mul_inv]
-  have equ := congrArg (fun v : R => v * (d:R)⁻¹ * (q.den:R)⁻¹) e
-  grind
-
-theorem embed_add (a b : Rat) : embed (a+b) = (embed a : R) + embed b := by
-  rw [Rat.add_def', embed_mk _ _ (Nat.mul_ne_zero a.den_nz b.den_nz)]
-  simp only [embed, Ring.intCast_add, Ring.intCast_mul, Ring.intCast_natCast,
-             Semiring.natCast_mul, Field.div_eq_mul_inv, Field.inv_mul]
-  have := den_pos (R := R) a
-  have := den_pos (R := R) b
-  grind
-
-theorem embed_mul (a b : Rat) : embed (a*b) = (embed a : R) * embed b := by
-  rw [Rat.mul_def', embed_mk _ _ (Nat.mul_ne_zero a.den_nz b.den_nz)]
-  simp only [embed, Ring.intCast_mul, Semiring.natCast_mul, Field.div_eq_mul_inv, Field.inv_mul]
-  grind
-
-omit [LE R] [LT R] [Std.IsLinearOrder R] [Std.LawfulOrderLT R] [OrderedRing R] in
-theorem embed_zero : embed 0 = (0:R) := by
-  change ((0:Int):R) / ((1:Nat):R) = 0
-  rw [Ring.intCast_zero, Field.div_eq_mul_inv, Semiring.zero_mul]
-
-omit [LE R] [LT R] [Std.IsLinearOrder R] [Std.LawfulOrderLT R] [OrderedRing R] in
-theorem embed_one : embed 1 = (1:R) := by
-  change ((1:Int):R) / ((1:Nat):R) = 1
-  rw [Ring.intCast_one, Semiring.natCast_one, Field.div_eq_mul_inv, Field.inv_one, Semiring.one_mul]
-
-theorem embed_neg (a : Rat) : embed (-a) = -(embed a : R) := by
-  have h : (embed (-a) : R) + embed a = 0 := by
-    rw [← embed_add, Rat.neg_add_cancel, embed_zero]
-  grind
-
-theorem embed_sub (a b : Rat) : embed (a-b) = (embed a : R) - embed b := by
-  rw [Rat.sub_eq_add_neg, embed_add, embed_neg, Ring.sub_eq_add_neg]
-
-theorem embed_inv (a : Rat) : embed a⁻¹ = (embed a : R)⁻¹ := by
-  by_cases z : a = 0
-  · rw [z, Rat.inv_zero, embed_zero, Field.inv_zero]
-  apply Field.eq_inv_of_mul_eq_one
-  rw [← embed_mul, Rat.mul_comm, Rat.mul_inv_cancel _ z, embed_one]
-
-theorem embed_div (a b : Rat) : embed (a/b) = (embed a : R) / embed b := by
-  rw [Rat.div_def, embed_mul, embed_inv, Field.div_eq_mul_inv]
-
-theorem embed_eq_zero (a : Rat) : (embed a : R) = 0 ↔ a = 0 := by
-  constructor
-  · intro h
-    apply Classical.byContradiction
-    intro nz
-    have hi : (embed a : R) * embed a⁻¹ = 1 := by rw [← embed_mul, Rat.mul_inv_cancel _ nz, embed_one]
-    rw [h, Semiring.zero_mul] at hi
-    exact Field.zero_ne_one hi
-  · intro h; rw [h, embed_zero]
-
-theorem embed_lt_zero (a : Rat) : (embed a : R) < 0 ↔ a < 0 := by
-  have ha := den_pos (R := R) a
-  rw [← mul_lt_mul_iff_of_pos_right ha, Semiring.zero_mul]
-  have cancel : embed a * (a.den : R) = (a.num : R) := by
-    simp only [embed, Field.div_eq_mul_inv]; grind
-  rw [cancel, Rat.lt_iff]
-  change (a.num : R) < 0 ↔ a.num * (1:Int) < (0:Int) * (a.den : Int)
-  rw [Int.mul_one,Int.zero_mul]
-  exact ⟨fun h => OrderedRing.lt_of_intCast_lt_intCast (R := R) _ _ (by rwa [Ring.intCast_zero]),
-         OrderedRing.neg_intCast_of_neg _⟩
-
-end Cast
-
-def Aff.over (f : Aff Rat) : Aff R := ⟨embed f.a, embed f.b⟩
+def Aff.over (f : Aff Rat) : Aff R := ⟨f.a, f.b⟩
 def Row.over (s : Row Rat) : Row R := ⟨s.lhs.over, s.op, s.rhs.over⟩
 def Expr.over : Expr Rat → Expr R
   | .x => .x
-  | .lit n => .lit (embed n)
+  | .lit n => .lit n
   | .binary op a b => .binary op a.over b.over
 
 def Source.over (p : Source Rat) : Source R := ⟨p.lhs.over, p.op, p.rhs.over⟩
 
 def Move.over : Move Rat → Move R
   | .swap => .swap
-  | .add n => .add (embed n)
-  | .subtract n => .subtract (embed n)
-  | .subtractFrom n => .subtractFrom (embed n)
-  | .multiply n => .multiply (embed n)
-  | .divide n => .divide (embed n)
+  | .simplify => .simplify
+  | .subtractTerm n => .subtractTerm n
+  | .add n => .add n
+  | .subtract n => .subtract n
+  | .subtractFrom n => .subtractFrom n
+  | .multiply n => .multiply n
+  | .divide n => .divide n
 
 def Step.over (s : Step Rat) : Step R := ⟨s.move.over, s.after.over⟩
 
 def Shade.over : Shade Rat → Shade R
   | .none => .none
-  | .ray n left closed => .ray (embed n) left closed
+  | .ray n left closed => .ray n left closed
 
-def Answer.over (g : Answer Rat) : Answer R := ⟨g.op, embed g.bound, g.shade.over⟩
+def Answer.over (g : Answer Rat) : Answer R := ⟨g.op, g.bound, g.shade.over⟩
 
-omit [DecidableLT R] in
 theorem normalize_over (e : Expr Rat) :
     (e.over : Expr R).normalize = e.normalize.map Aff.over := by
   induction e with
-  | x => simp only [Expr.over,Expr.normalize,Aff.over,Option.map_some,embed_one,embed_zero]
-  | lit n => simp only [Expr.over,Expr.normalize,Aff.over,Option.map_some,embed_zero]
+  | x | lit => simp [Expr.over, Expr.normalize, Aff.over]
   | binary op a b left right =>
     simp only [Expr.over, Expr.normalize, left, right]
-    cases a.normalize with
-    | none => rfl
-    | some l =>
-      cases b.normalize with
-      | none => rfl
-      | some r =>
-        cases op <;> simp only [Option.map_some,Option.bind_some,Binary.normalize,Aff.over,
-          ne_eq,embed_eq_zero,embed_add,embed_sub]
-        all_goals split <;> (try split) <;> first | rfl | simp only [Option.map_some,Aff.over,embed_mul,embed_div]
+    cases a.normalize <;> cases b.normalize <;> cases op <;>
+      simp [Binary.normalize, Aff.over, apply_ite (Option.map _)]
 
-omit [DecidableLT R] in
 theorem source_over {p : Source Rat} {s : Row Rat} (h : p.row = some s) :
     (p.over : Source R).row = some s.over := by
   simp only [Source.row,Option.bind_eq_some_iff] at h
@@ -477,31 +378,12 @@ theorem source_over {p : Source Rat} {s : Row Rat} (h : p.row = some s) :
   cases hs
   simp only [Source.over,Source.row,normalize_over,ha,hb,Option.map_some,Option.bind_some,Row.over]
 
-omit [DecidableEq R] in
-theorem map_over (s : Row Rat) (k d : Rat) :
-    (s.over : Row R).map (embed k) (embed d) = (s.map k d).over := by
-  simp only [Row.over, Aff.over, Row.map, Aff.map, embed_mul, embed_add, embed_lt_zero]
-
+-- Mathlib's cast simp lemmas preserve the zero guards as well as the sign
+-- that selects the reversed comparison. All eight operations use this proof.
 theorem move_over (s : Row Rat) (m : Move Rat) :
     applyMove (s.over : Row R) m.over = (applyMove s m).map Row.over := by
-  cases m with
-  | swap => rfl
-  | add n => simpa only [applyMove,Move.over,Option.map_some,embed_one] using
-               congrArg some (map_over (R := R) s 1 n)
-  | subtract n => simpa only [applyMove,Move.over,Option.map_some,embed_one,embed_neg] using
-                    congrArg some (map_over (R := R) s 1 (-n))
-  | subtractFrom n => simpa only [applyMove,Move.over,Option.map_some,embed_one,embed_neg] using
-                        congrArg some (map_over (R := R) s (-1) n)
-  | multiply n =>
-    simp only [Move.over,applyMove,embed_eq_zero]
-    split
-    · rfl
-    · simpa only [Option.map_some,embed_zero] using congrArg some (map_over (R := R) s n 0)
-  | divide n =>
-    simp only [Move.over,applyMove,embed_eq_zero]
-    split
-    · rfl
-    · simpa only [Option.map_some,embed_zero,embed_inv] using congrArg some (map_over (R := R) s n⁻¹ 0)
+  cases m <;> simp [Move.over, applyMove, Row.over, Row.removeTerm, Row.map, Aff.over,
+    Aff.map, Row.swap, apply_ite (Option.map _), not_lt_of_ge zero_le_one]
 
 theorem accepts_over {s : Row Rat} {g : Answer Rat} {steps : List (Step Rat)}
     (h : accepts g s steps = true) :
@@ -511,7 +393,7 @@ theorem accepts_over {s : Row Rat} {g : Answer Rat} {steps : List (Step Rat)}
     simp only [accepts,Bool.and_eq_true,decide_eq_true_eq] at h
     rcases h with ⟨rfl,diagram⟩
     simp only [List.map_nil,accepts,Bool.and_eq_true,decide_eq_true_eq,
-      Row.over,Aff.over,Answer.row,Answer.over,embed_one,embed_zero,diagram,true_and]
+      Row.over,Aff.over,Answer.row,Answer.over,Rat.cast_one,Rat.cast_zero,diagram,true_and]
     cases g.op <;> rfl
   | cons st rest ih =>
     simp only [accepts,Bool.and_eq_true,decide_eq_true_eq] at h
@@ -524,7 +406,7 @@ theorem accepts_over {s : Row Rat} {g : Answer Rat} {steps : List (Step Rat)}
     interpretation covers the original expressions and the complete ray. -/
 theorem rational_certificate_sound {p : Source Rat} {s : Row Rat} {g : Answer Rat}
     {steps : List (Step Rat)} (read : p.row = some s) (h : accepts g s steps = true) (x : R) :
-    (p.over.holds x ↔ g.op.test x (embed g.bound)) ∧ (p.over.holds x ↔ g.over.contains x) :=
+    (p.over.holds x ↔ g.op.test x g.bound) ∧ (p.over.holds x ↔ g.over.contains x) :=
   certificate_sound (source_over read) (accepts_over h) x
 
 
@@ -538,33 +420,43 @@ def constantAccepts (s : Row Rat) (all : Bool) : Bool :=
     | .gt => decide (s.delta < 0)
     | .ge => decide (s.delta ≤ 0))
 
-omit [DecidableLT R] [DecidableEq R] in
-theorem embed_pos (q : Rat) : 0 < (embed q : R) ↔ 0 < q := by
-  have a : 0 < (embed q : R) ↔ -(embed q : R) < 0 := by grind
-  have b : 0 < q ↔ -q < 0 := by grind
-  rw [a,← embed_neg,embed_lt_zero,← b]
-
-omit [DecidableLT R] in
-theorem rational_constant_sound {p : Source Rat} {s : Row Rat} {all : Bool}
-    (read : p.row = some s) (h : constantAccepts s all = true) (x : R) :
-    p.over.holds x ↔ all = true := by
+theorem row_constant_sound {s : Row Rat} {all : Bool}
+    (h : constantAccepts s all = true) (x : R) : s.over.holds x ↔ all = true := by
   simp only [constantAccepts,Bool.and_eq_true,decide_eq_true_eq] at h
   have slope : (s.over : Row R).slope = 0 := by
-    simp only [Row.slope,Row.over,Aff.over,← embed_sub,embed_eq_zero]
+    simp only [Row.slope,Row.over,Aff.over,← Rat.cast_sub,Rat.cast_eq_zero]
     exact h.1
-  have delta : (s.over : Row R).delta = embed s.delta := by
-    simp only [Row.delta,Row.over,Aff.over,embed_sub]
-  rw [source_iff (source_over read), constant_iff _ slope, delta, h.2]
-  change s.op.test 0 (embed s.delta : R) ↔ _
-  cases s.op <;> simp only [Rel.test,decide_eq_true_eq]
-  · rw [eq_comm,embed_eq_zero]
-  · exact embed_pos _
-  · have := embed_lt_zero (R := R) s.delta
-    grind
-  · exact embed_lt_zero _
-  · have := embed_pos (R := R) s.delta
-    grind
+  have delta : (s.over : Row R).delta = (s.delta : R) := by
+    simp only [Row.delta,Row.over,Aff.over,Rat.cast_sub]
+  rw [constant_iff _ slope, delta, h.2]
+  change s.op.test 0 (s.delta : R) ↔ _
+  cases s.op <;> simp [Rel.test, eq_comm (a := (0 : R))]
 
+theorem rational_constant_sound {p : Source Rat} {s : Row Rat} {all : Bool}
+    (read : p.row = some s) (h : constantAccepts s all = true) (x : R) :
+    p.over.holds x ↔ all = true :=
+  (source_iff (source_over read) x).trans (row_constant_sound h x)
+
+def constantTrace (all : Bool) (s : Row Rat) : List (Step Rat) → Bool
+  | [] => constantAccepts s all
+  | st :: rest => decide (applyMove s st.move = some st.after) && constantTrace all st.after rest
+
+/-- A certificate may also reduce a constant comparison to a numerical
+    equality. Check every supplied step before accepting all or none. -/
+theorem rational_constant_trace_sound {p : Source Rat} {s : Row Rat} {all : Bool}
+    {steps : List (Step Rat)} (read : p.row = some s) (h : constantTrace all s steps = true) (x : R) :
+    p.over.holds x ↔ all = true := by
+  rw [source_iff (source_over read)]
+  clear read
+  induction steps generalizing s with
+  | nil => exact row_constant_sound h x
+  | cons st rest ih =>
+    simp only [constantTrace,Bool.and_eq_true,decide_eq_true_eq] at h
+    have lifted : applyMove (s.over : Row R) st.move.over = some st.after.over := by
+      rw [move_over, h.1]; rfl
+    exact (move_sound lifted x).trans (ih h.2)
+
+#print axioms rational_constant_trace_sound
 #print axioms rational_certificate_sound
 #print axioms rational_constant_sound
 #print axioms normalize_sound
@@ -629,6 +521,8 @@ def row (ts : List String) : Option (Row Rat) := do
 def move (action n : String) : Option (Move Rat) := do
   match action with
   | "swap" => guard (n = "_"); return .swap
+  | "simplify" => guard (n = "_"); return .simplify
+  | "subtract_term" => return .subtractTerm (← number n)
   | "add" => return .add (← number n)
   | "subtract" => return .subtract (← number n)
   | "subtract_from" => return .subtractFrom (← number n)
@@ -652,11 +546,12 @@ def check (s : String) : Option Bool := do
   let start :: rest := s.splitOn " | " | none
   let last :: moves := rest.reverse | none
   let initial ← row (start.splitOn " ")
-  if last = "all" ∨ last = "empty" then
-    guard moves.isEmpty
-    return constantAccepts initial (last == "all")
-  let goal ← answer (last.splitOn " ")
   let steps ← moves.reverse.mapM step
+  if last = "all" ∨ last = "empty" then
+    if let some st := steps.getLast? then
+      guard (st.after.lhs.a = 0 ∧ st.after.rhs.a = 0)
+    return constantTrace (last == "all") initial steps
+  let goal ← answer (last.splitOn " ")
   return accepts goal initial steps
 
 end Decode
@@ -669,7 +564,7 @@ def main : IO Unit := do
     let text ← stdin.getLine
     if text.isEmpty then break
     count := count + 1
-    if Decode.check text.trim != some true then
+    if Decode.check text.trimAscii.toString != some true then
       rejected := rejected + 1
       if rejected ≤ 10 then IO.println s!"Rejected line {count}"
   IO.println s!"Certificates {count}, rejected {rejected}"

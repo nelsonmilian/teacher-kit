@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- [Grade 7 and 8 certificate checks](tools/standard_audit/README.md#prepare-mathlib-once) now use the same pinned Lean 4.36.0 and Mathlib environment as the Rust proofs. Mathlib supplies rational casts, order and root laws. The root checker also verifies the exact list of real values. Teaching and grading still use the shipped checker.
+- The [proof map](docs/math-capabilities.md) proposes reusable capabilities for all 635 benchmarks. Lean checks individual Rust DSL results with Mathlib. The map distinguishes these calculations, the translated Rust theorems and outstanding student work. Both specialized Rust readers now have proofs of acceptance and rejection on arbitrary bytes.
+
+- [Grade 8 algebra lessons](docs/ma8-ar2.md) now check multi-step equations, require both symbols and a graph for two-step inequalities, and grade exact real solutions to square and cube equations with `power_roots`. Use `roots` and `verify-roots` to recheck saved answers. [Lean](tools/standard_audit/Powers.lean) independently checks the signed integer and radical terms.
+- [Aeneas and Lean](tools/standard_audit/rust_proof/README.md) now check bounded Rust input grammars, typed teaching steps, the operation checker, and the power solver. The audit separates mathematical proofs, classroom examples and unresolved learner requirements.
+
 - Rust can generate and check English and Spanish lessons for MA.7.AR.2. Run `node src/kit_check.mjs teach '3x+2=5'` or use `math = { operation = "isolate", statement = "3x+2=5" }` with the DSL. On-screen practice checks the written model, isolated result, interpretation and number-line ray when requested.
 - The linear verifier binds each proposed move and its exact operand to the assigned problem. A separate Lean checker validates certificates. [Evidence and scope](docs/ma7-ar2.md).
 

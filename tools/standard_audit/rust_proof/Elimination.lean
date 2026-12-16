@@ -4,10 +4,10 @@ import Reflected
 namespace TeacherKit.Elimination
 open Linear GradeSeven
 open Aeneas.Std (Result)
-open order (Sign Solution)
+open school (Sign Solution)
 
 /-- Numeric contract for the Rust trait. Division by zero returns an error. -/
-def exact : order.Scalar ℚ Unit where
+def exact : school.Scalar ℚ Unit where
   coreopsarithSubInst := Reflected.exactSub
   cmp_zero q := .ok (if q < 0 then .lt else if q = 0 then .eq else .gt)
   quotient n d := .ok (if d = 0 then .Err () else .Ok (n / d))
@@ -128,7 +128,7 @@ theorem exact_real (f : Form) (r : ℚ) (right : Bool) (ok : f.valid) :
     | pointOrRay g steps =>
       obtain ⟨hs, hb, ray, hray, hd⟩ := agree
       refine ⟨ray, hray, fun x => ?_⟩
-      rw [hs, hd, hb, ← Reflected.as_real g.bound]
+      rw [hs, hd, hb]
       exact semantic ℝ x
 
 #print axioms isolated

@@ -3,8 +3,11 @@
 use crate::{Comparison, MathError, Rational as Q, Region, Sparse, Value};
 use serde::{Deserialize, Serialize};
 
-mod order;
-use order::{Sign, Solution};
+use crate::school;
+use school::assignment::{self, Plan, Work};
+use school::canonical::Op;
+use school::lesson::{History, Instruction, Instructions, Undo};
+use school::{Sign, Solution};
 
 type Result<T> = std::result::Result<T, MathError>;
 pub type Line = [String; 3];
@@ -51,6 +54,8 @@ impl Sign {
 #[serde(rename_all = "snake_case")]
 pub enum Rule {
     Swap,
+    Simplify,
+    SubtractTerm,
     Add,
     Subtract,
     Multiply,
@@ -82,7 +87,7 @@ pub struct Derivation {
     pub outcome: Outcome,
 }
 
-impl order::Scalar for Q {
+impl school::Scalar for Q {
     type Error = MathError;
 
     fn cmp_zero(&self) -> std::cmp::Ordering {
@@ -94,17 +99,29 @@ impl order::Scalar for Q {
     }
 }
 
-type Affine = order::Affine<Q>;
+impl school::lesson::Number for Q {
+    fn natural(n: u128) -> Self {
+        Self::from_u128(n)
+    }
+}
+
+impl From<Undo> for Rule {
+    fn from(op: Undo) -> Self {
+        match op {
+            Undo::Add => Self::Add,
+            Undo::Subtract => Self::Subtract,
+            Undo::Multiply => Self::Multiply,
+            Undo::Divide => Self::Divide,
+            Undo::SubtractFrom => Self::SubtractFrom,
+        }
+    }
+}
+
+type Affine = school::Affine<Q>;
 
 impl Affine {
     fn constant(n: Q) -> Self {
         Self { a: Q::zero(), b: n }
-    }
-    fn map(&self, scale: &Q, shift: &Q) -> Self {
-        Self {
-            a: self.a.clone() * scale.clone(),
-            b: self.b.clone() * scale.clone() + shift.clone(),
-        }
     }
     fn show(&self, x: char) -> String {
         if self.a.is_zero() {
@@ -133,14 +150,12 @@ impl Affine {
 
 // An inverse operation records what was inside it, so dividing a grouped
 // expression first and subtracting a shift first have different witnesses.
-struct Inverse {
-    rule: Rule,
-    operand: Q,
-    inside: Affine,
-}
+type Inverse = school::lesson::Inverse<Q>;
+
 struct Expression {
     value: Affine,
     variable: bool,
+    repeated: bool,
     inverses: Vec<Inverse>,
 }
 impl Expression {
@@ -148,73 +163,76 @@ impl Expression {
         Self {
             value: Affine::constant(n),
             variable: false,
+            repeated: false,
             inverses: vec![],
         }
-    }
-    fn attach(mut self, rule: Rule, n: Q, scale: Q, shift: Q) -> Result<Self> {
-        let value = self.value.map(&scale, &shift);
-        if value.a.bits() > 384 || value.b.bits() > 384 {
-            return Err(limit());
-        }
-        if self.variable {
-            // A rational coefficient is often written across a fraction bar,
-            // as in -x/5 or 2(x+1)/3. Fold just the adjacent scale and
-            // divisor (or outer negation), never a shift across a group.
-            let fraction = self.inverses.last().is_some_and(|previous| {
-                (rule == Rule::Multiply && previous.rule == Rule::Divide)
-                    || (rule == Rule::Divide
-                        && n == Q::from_i64(-1)
-                        && matches!(previous.rule, Rule::Multiply | Rule::Divide))
-            });
-            if fraction {
-                let previous = self.inverses.last_mut().unwrap();
-                let factor = if previous.rule == Rule::Multiply {
-                    Q::one().checked_div(&previous.operand)?
-                } else {
-                    previous.operand.clone()
-                };
-                previous.rule = Rule::Divide;
-                previous.operand = factor * scale;
-                if previous.operand.bits() > 384 {
-                    return Err(limit());
-                }
-            } else {
-                self.inverses.push(Inverse {
-                    rule,
-                    operand: n,
-                    inside: self.value,
-                });
-            }
-        }
-        self.value = value;
-        Ok(self)
     }
     fn combine(self, op: u8, other: Self) -> Result<Self> {
         if op == b'/' && other.variable {
             return Err(outside("a variable divisor is outside the linear language"));
         }
         if self.variable && other.variable {
-            return Err(outside("use one occurrence of the unknown on a side"));
+            let l = self.value;
+            let r = other.value;
+            let value = match op {
+                b'+' => Affine {
+                    a: l.a + r.a,
+                    b: l.b + r.b,
+                },
+                b'-' => Affine {
+                    a: l.a - r.a,
+                    b: l.b - r.b,
+                },
+                _ => return Err(outside("a product of variable expressions is not linear")),
+            };
+            if value.a.bits() > 384 || value.b.bits() > 384 {
+                return Err(limit());
+            }
+            return Ok(Self {
+                value,
+                variable: true,
+                repeated: true,
+                inverses: vec![],
+            });
         }
         let reverse = other.variable;
-        let (expr, n) = if reverse {
+        let (mut expr, n) = if reverse {
             (other, self.value.b)
         } else {
             (self, other.value.b)
         };
-        match op {
-            b'+' => expr.attach(Rule::Subtract, n.clone(), Q::one(), n),
-            b'-' if reverse => expr.attach(Rule::SubtractFrom, n.clone(), Q::from_i64(-1), n),
-            b'-' => expr.attach(Rule::Add, n.clone(), Q::one(), -n),
-            b'*' => expr.attach(Rule::Divide, n.clone(), n, Q::zero()),
-            b'/' => expr.attach(
-                Rule::Multiply,
-                n.clone(),
-                Q::one().checked_div(&n)?,
-                Q::zero(),
-            ),
-            _ => Err(invalid("unknown arithmetic operator")),
+        let operation = match op {
+            b'+' if reverse => Op::AddLeft,
+            b'+' => Op::Add,
+            b'-' if reverse => Op::SubLeft,
+            b'-' => Op::Sub,
+            b'*' if reverse => Op::MulLeft,
+            b'*' => Op::Mul,
+            b'/' => Op::Div,
+            _ => return Err(invalid("unknown arithmetic operator")),
+        };
+        let (value, inverse) = operation.apply(expr.value, n)?;
+        if value.a.bits() > 384 || value.b.bits() > 384 {
+            return Err(limit());
         }
+        if expr.variable && !expr.repeated {
+            if let Some(previous) = expr.inverses.pop() {
+                match History::Two(previous, inverse).compact()? {
+                    History::One(merged) => {
+                        if merged.operand.bits() > 384 {
+                            return Err(limit());
+                        }
+                        expr.inverses.push(merged);
+                    }
+                    History::Two(first, last) => expr.inverses.extend([first, last]),
+                    History::X => unreachable!(),
+                }
+            } else {
+                expr.inverses.push(inverse);
+            }
+        }
+        expr.value = value;
+        Ok(expr)
     }
 }
 
@@ -286,6 +304,7 @@ impl Reader<'_> {
                         b: Q::zero(),
                     },
                     variable: true,
+                    repeated: false,
                     inverses: vec![],
                 }
             }
@@ -336,10 +355,8 @@ fn read_side(text: &str, variable: &mut Option<char>) -> Result<Expression> {
 
 struct Task {
     input: Line,
-    left: Expression,
-    sign: Sign,
-    right: Expression,
     variable: char,
+    work: Work<Q>,
 }
 impl Task {
     fn parse(raw: &str) -> Result<Self> {
@@ -365,101 +382,128 @@ impl Task {
             text[at..at + len].into(),
             text[at + len..].trim().into(),
         ];
+        // Only a grammar miss can use the general reader. The typed solver
+        // distinguishes that from a recognized problem with undefined arithmetic.
+        if let Some(work) = assignment::solve(raw.as_bytes())? {
+            return Ok(Self {
+                input,
+                variable: 'x',
+                work,
+            });
+        }
         let sign = Sign::read(&input[1])?;
         let mut var = None;
         let left = read_side(&input[0], &mut var)?;
         let right = read_side(&input[2], &mut var)?;
         let variable = var.ok_or_else(|| outside("a linear lesson needs an unknown"))?;
+        let swap = right.variable;
+        let repeated = left.repeated || right.repeated;
+        let count = left.inverses.len() + right.inverses.len();
+        let plan = if repeated || (left.variable && right.variable) || count > 2 {
+            Plan::Balance {
+                multistep: repeated || count >= 2,
+            }
+        } else {
+            let ops = if swap { right.inverses } else { left.inverses };
+            let mut iter = ops.into_iter();
+            let history = match (iter.next(), iter.next()) {
+                (None, _) => History::X,
+                (Some(a), None) => History::One(a),
+                (Some(a), Some(b)) => History::Two(a, b),
+            };
+            Plan::Invert { swap, history }
+        };
+        let work = Work::new(left.value, sign, right.value, plan)?;
         Ok(Self {
             input,
-            left,
-            sign,
-            right,
             variable,
+            work,
         })
     }
 
     fn benchmark(&self) -> Option<&'static str> {
-        if self.left.variable == self.right.variable {
-            return None;
-        }
-        let steps = self
-            .left
-            .inverses
-            .iter()
-            .chain(&self.right.inverses)
-            .collect::<Vec<_>>();
-        let scale = |r: Rule| matches!(r, Rule::Divide | Rule::Multiply);
-        match (self.sign, steps.as_slice()) {
-            (Sign::Eq, [a, b]) if scale(a.rule) != scale(b.rule) => Some("MA.7.AR.2.2"),
+        let history = match &self.work.plan {
+            Plan::Balance { multistep } => {
+                return (*multistep && self.work.sign == Sign::Eq).then_some("MA.8.AR.2.1")
+            }
+            Plan::Invert { history, .. } => history,
+        };
+        let scale = |r: Undo| matches!(r, Undo::Divide | Undo::Multiply);
+        let shift = |r: Undo| matches!(r, Undo::Add | Undo::Subtract);
+        match (self.work.sign, history) {
+            (Sign::Eq, History::Two(a, b)) if scale(a.rule) != scale(b.rule) => Some("MA.7.AR.2.2"),
             (Sign::Eq, _) => None,
-            (_, [_]) => Some("MA.7.AR.2.1"),
+            (_, History::One(_)) => Some("MA.7.AR.2.1"),
+            (_, History::Two(a, b))
+                if scale(a.rule) && shift(b.rule) || shift(a.rule) && scale(b.rule) =>
+            {
+                Some("MA.8.AR.2.2")
+            }
             _ => None,
         }
     }
 
+    fn line(&self, left: &Affine, right: &Affine) -> Line {
+        [
+            left.show(self.variable),
+            self.work.sign.text().into(),
+            right.show(self.variable),
+        ]
+    }
+
     fn propose(&self) -> Result<Vec<Step>> {
-        let swap = self.right.variable;
-        let (mut sign, constant) = self
-            .sign
-            .orient(swap, &self.left.value.b, &self.right.value.b);
-        let mut bound = constant.clone();
-        let ops = if swap {
-            &self.right.inverses
-        } else {
-            &self.left.inverses
-        };
         let mut steps = vec![];
-        if swap {
+        let Some(route) = self.work.teach()? else {
+            return Ok(steps);
+        };
+        if let Some(balance) = route.balance {
+            let normalized = self.line(&self.work.left, &self.work.right);
+            let compact = |line: &Line| line.concat().replace(char::is_whitespace, "");
+            if compact(&normalized) != compact(&self.input) {
+                steps.push(Step {
+                    rule: Rule::Simplify,
+                    operand: None,
+                    after: normalized,
+                });
+            }
+            if !balance.term.is_zero() {
+                steps.push(Step {
+                    rule: Rule::SubtractTerm,
+                    operand: Some(balance.term.to_string()),
+                    after: self.line(&balance.left, &balance.right),
+                });
+            }
+        }
+        let tutorial = route.tutorial;
+        if tutorial.swap {
             steps.push(Step {
                 rule: Rule::Swap,
                 operand: None,
                 after: [
                     self.input[2].clone(),
-                    sign.text().into(),
+                    tutorial.facing.text().into(),
                     self.input[0].clone(),
                 ],
             });
         }
-        for inv in ops.iter().rev() {
-            let (mut rule, mut n) = (inv.rule, inv.operand.clone());
-            if n.is_negative() && matches!(rule, Rule::Add | Rule::Subtract) {
-                rule = if rule == Rule::Add {
-                    Rule::Subtract
-                } else {
-                    Rule::Add
-                };
-                n = -n;
-            }
-            bound = match rule {
-                Rule::Add => bound + n.clone(),
-                Rule::Subtract => bound - n.clone(),
-                Rule::SubtractFrom => {
-                    let (next_sign, next_bound) = sign.subtract_from(n.clone(), bound);
-                    sign = next_sign;
-                    next_bound
-                }
-                Rule::Multiply | Rule::Divide => {
-                    if n.is_negative() {
-                        sign = sign.flip();
-                    }
-                    if rule == Rule::Multiply {
-                        bound * n.clone()
-                    } else {
-                        bound.checked_div(&n)?
-                    }
-                }
-                Rule::Swap => unreachable!(),
-            };
+        let mut emit = |instruction: Instruction<Q>| {
             steps.push(Step {
-                rule,
-                operand: Some(n.to_string()),
+                rule: instruction.rule.into(),
+                operand: Some(instruction.operand.to_string()),
                 after: [
-                    inv.inside.show(self.variable),
-                    sign.text().into(),
-                    bound.to_string(),
+                    instruction.left.show(self.variable),
+                    instruction.sign.text().into(),
+                    instruction.right.to_string(),
                 ],
             });
+        };
+        match tutorial.steps {
+            Instructions::Done => {}
+            Instructions::One(op) => emit(op),
+            Instructions::Two(first, last) => {
+                emit(first);
+                emit(last);
+            }
         }
         Ok(steps)
     }
@@ -495,53 +539,87 @@ pub fn isolated(raw: &str, variable: char) -> bool {
             || (t.input[2] == variable.to_string() && operand(&t.input[0]).is_ok()))
 }
 
-fn replay(t: &Task, steps: &[Step], goal: Sign, bound: &Q) -> Result<()> {
-    let (mut left, mut sign, mut right) = (t.left.value.clone(), t.sign, t.right.value.clone());
-    let mut var = Some(t.variable);
+impl Step {
+    // Keep lesson-specific permissions and the shape of the written operand
+    // outside the arithmetic checker. Never infer a move from its claimed result.
+    fn action(&self, plan: &Plan<Q>) -> Result<school::replay::Action<Q>> {
+        use school::replay::Action;
+        let number = || {
+            operand(
+                self.operand
+                    .as_deref()
+                    .ok_or_else(|| invalid("missing operand"))?,
+            )
+        };
+        Ok(match self.rule {
+            Rule::Swap if self.operand.is_none() => Action::Swap,
+            Rule::Simplify if self.operand.is_none() && matches!(plan, Plan::Balance { .. }) => {
+                Action::Simplify
+            }
+            Rule::SubtractTerm if matches!(plan, Plan::Balance { .. }) => {
+                let n = number()?;
+                if n.is_zero() {
+                    return Err(invalid("choose a nonzero coefficient"));
+                }
+                Action::SubtractTerm(n)
+            }
+            Rule::Swap | Rule::Simplify | Rule::SubtractTerm => {
+                return Err(invalid("invalid rule or operand for this lesson"))
+            }
+            Rule::Add => Action::Both(Undo::Add, number()?),
+            Rule::Subtract => Action::Both(Undo::Subtract, number()?),
+            Rule::SubtractFrom => Action::Both(Undo::SubtractFrom, number()?),
+            Rule::Multiply => Action::Both(Undo::Multiply, number()?),
+            Rule::Divide => Action::Both(Undo::Divide, number()?),
+        })
+    }
+}
+
+fn replay_rows(t: &Task, steps: &[Step]) -> Result<(Affine, Sign, Affine)> {
     if steps.len() > 16 {
         return Err(limit());
     }
+    let mut var = Some(t.variable);
+    let mut row = school::replay::Line {
+        left: t.work.left.clone(),
+        sign: t.work.sign,
+        right: t.work.right.clone(),
+    };
     for (i, step) in steps.iter().enumerate() {
-        let (l, op, r) = if step.rule == Rule::Swap && step.operand.is_none() {
-            (right.clone(), sign.flip(), left.clone())
-        } else {
-            let arg = operand(
-                step.operand
-                    .as_deref()
-                    .ok_or_else(|| invalid("missing operand"))?,
-            )?;
-            // All supported non-swap moves are invertible maps y -> k*y + d.
-            let (k, d) = match step.rule {
-                Rule::Add => (Q::one(), arg),
-                Rule::Subtract => (Q::one(), -arg),
-                Rule::SubtractFrom => (Q::from_i64(-1), arg),
-                Rule::Multiply => (arg, Q::zero()),
-                Rule::Divide => (Q::one().checked_div(&arg)?, Q::zero()),
-                Rule::Swap => return Err(invalid("swap takes no operand")),
-            };
-            if k.is_zero() {
-                return Err(invalid("multiplication by zero is irreversible"));
-            }
-            (
-                left.map(&k, &d),
-                if k.is_negative() { sign.flip() } else { sign },
-                right.map(&k, &d),
-            )
+        let action = step.action(&t.work.plan)?;
+        let after = school::replay::Line {
+            left: read_side(&step.after[0], &mut var)?.value,
+            sign: Sign::read(&step.after[1])?,
+            right: read_side(&step.after[2], &mut var)?.value,
         };
-        left = read_side(&step.after[0], &mut var)?.value;
-        sign = Sign::read(&step.after[1])?;
-        right = read_side(&step.after[2], &mut var)?.value;
-        if (left.clone(), sign, right.clone()) != (l, op, r) {
+        if !row.checks(action, &after)? {
             return Err(invalid(&format!(
                 "step {} does not apply its stated operation to both sides",
                 i + 1
             )));
         }
+        row = after;
     }
+    Ok((row.left, row.sign, row.right))
+}
+
+fn replay(t: &Task, steps: &[Step], goal: Sign, bound: &Q) -> Result<()> {
+    let (_, sign, _) = replay_rows(t, steps)?;
     let final_line = steps.last().map(|s| &s.after).unwrap_or(&t.input);
+    // An already isolated assignment may arrive with a grouped literal.
+    // Only its original number can lose one pair of grouping parentheses.
+    // Proposed operands and answers that require calculation stay strict.
+    let mut last = final_line[2].as_str();
+    if (steps.is_empty() || matches!(steps, [s] if s.rule == Rule::Swap))
+        && (last == t.input[0] || last == t.input[2])
+    {
+        if let Some(group) = last.strip_prefix('(').and_then(|s| s.strip_suffix(')')) {
+            last = group;
+        }
+    }
     if final_line[0] != t.variable.to_string()
         || sign != goal
-        || operand(&final_line[2]).as_ref() != Ok(bound)
+        || operand(last).as_ref() != Ok(bound)
     {
         return Err(invalid(
             "finish with the variable alone and the exact bound",
@@ -555,15 +633,36 @@ fn replay(t: &Task, steps: &[Step], goal: Sign, bound: &Q) -> Result<()> {
 pub fn derive(statement: &str, proposed: Option<&[Step]>) -> Result<Derivation> {
     let t = Task::parse(statement)?;
     let variable = t.variable;
-    let (goal, bound) = match t
-        .sign
-        .eliminate(t.left.value.clone(), t.right.value.clone())?
-    {
-        Solution::Isolated(goal, bound) => (goal, bound),
+    let (goal, bound) = match &t.work.answer {
+        Solution::Isolated(goal, bound) => (*goal, bound),
         Solution::Constant(all) => {
-            if proposed.is_some_and(|s| !s.is_empty()) {
-                return Err(invalid("constant comparisons have no isolation steps"));
-            }
+            let all = *all;
+            let (benchmark, steps) = if t.benchmark() == Some("MA.8.AR.2.1") {
+                let steps = match proposed {
+                    Some(s) if s.len() <= 16 => s.to_vec(),
+                    Some(_) => return Err(limit()),
+                    None => t.propose()?,
+                };
+                let (l, sign, r) = replay_rows(&t, &steps)?;
+                let end = steps
+                    .last()
+                    .ok_or_else(|| invalid("show the resulting constant comparison"))?;
+                if !l.a.is_zero()
+                    || !r.a.is_zero()
+                    || sign != Sign::Eq
+                    || (l.b == r.b) != all
+                    || operand(&end.after[0]).as_ref() != Ok(&l.b)
+                    || operand(&end.after[2]).as_ref() != Ok(&r.b)
+                {
+                    return Err(invalid("finish with a true or false numerical equality"));
+                }
+                (t.benchmark(), steps)
+            } else {
+                if proposed.is_some_and(|s| !s.is_empty()) {
+                    return Err(invalid("constant comparisons have no isolation steps"));
+                }
+                (None, vec![])
+            };
             let answer = Value::Region(Region::signed(
                 variable,
                 vec![],
@@ -575,28 +674,20 @@ pub fn derive(statement: &str, proposed: Option<&[Step]>) -> Result<Derivation> 
             return Ok(Derivation {
                 input: t.input,
                 variable,
-                benchmark: None,
-                steps: vec![],
+                benchmark,
+                steps,
                 answer,
                 shade: None,
                 outcome: if all { Outcome::All } else { Outcome::Empty },
             });
         }
     };
-    if t.left.variable && t.right.variable {
-        return Err(outside(
-            "variables on both sides require a different lesson",
-        ));
-    }
-    if t.left.inverses.len() + t.right.inverses.len() > 2 {
-        return Err(outside("use at most two operations on the unknown"));
-    }
     let steps = match proposed {
         Some(s) if s.len() <= 16 => s.to_vec(),
         Some(_) => return Err(limit()),
         None => t.propose()?,
     };
-    replay(&t, &steps, goal, &bound)?;
+    replay(&t, &steps, goal, bound)?;
     let answer = Value::Comparison(Comparison::new(
         Sparse::variable(variable),
         goal.text(),
@@ -609,7 +700,7 @@ pub fn derive(statement: &str, proposed: Option<&[Step]>) -> Result<Derivation> 
         benchmark,
         steps,
         answer,
-        shade: goal.shade(&bound),
+        shade: goal.shade(bound),
         outcome: Outcome::Isolated,
     })
 }
@@ -649,3 +740,6 @@ mod tests {
         }
     }
 }
+
+#[cfg(test)]
+mod canonical_tests;

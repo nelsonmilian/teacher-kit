@@ -111,23 +111,20 @@ theorem zero_division (op : OrderSign) (r : Rat) (onRight : Bool) :
     solve (problem (.xOver op 0) r onRight) = none := by
   cases onRight <;> simp [solve, problem, Form.expression, Source.row, Expr.normalize, Binary.normalize]
 
-open Lean.Grind
-
 /-- The result has exactly the required members, including all boundary points.
     Only the coefficients are rational. The unknown ranges over a whole ordered field. -/
 def Exact (p : Source Rat) (c : Certificate) : Prop :=
-  ∀ (R : Type) [Field R] [LE R] [LT R] [Std.IsLinearOrder R]
-    [Std.LawfulOrderLT R] [OrderedRing R] [DecidableLT R] [DecidableEq R] (x : R),
+  ∀ (R : Type) [Field R] [LinearOrder R] [IsStrictOrderedRing R] (x : R),
     match c with
     | .constant all => (p.over.holds x ↔ all = true)
-    | .pointOrRay g _ => (p.over.holds x ↔ g.op.test x (embed g.bound)) ∧
+    | .pointOrRay g _ => (p.over.holds x ↔ g.op.test x g.bound) ∧
                          (p.over.holds x ↔ g.over.contains x)
 
 theorem exact_result {p : Source Rat} {s : Row Rat} {c : Certificate}
     (hr : p.row = some s) (accept : Certificate.checked s c = true) :
     Exact p c := by
   unfold Exact
-  intro R _ _ _ _ _ _ _ _ x
+  intro R _ _ _ x
   cases c with
   | constant all => exact rational_constant_sound hr accept x
   | pointOrRay g steps => exact rational_certificate_sound hr accept x

@@ -2,7 +2,9 @@
 
 pub mod stated;
 pub mod statement;
+mod generated;
 mod linear;
+mod power;
 pub mod proof;
 pub mod words;
 pub mod types;
