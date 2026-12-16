@@ -1,7 +1,7 @@
 //! Turn one fixed linear assignment into a lesson. An optional proposed
 //! route can change the explanation, never the task or its solution set.
 use crate::verify::ItemCheckResult;
-use kit_math::linear::{derive, Derivation, Line, Outcome, Rule, Step};
+use kit_math::linear::{derive, derive_with_reader, Derivation, Line, Outcome, Rule, Step};
 use kit_math::Rational;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value as Json};
@@ -518,7 +518,8 @@ pub fn check(
     benchmarks: Option<&[String]>,
     positive: &std::collections::BTreeSet<char>,
 ) -> Result<ItemCheckResult, String> {
-    let original = derive(&task.statement, None).map_err(|e| e.to_string())?;
+    let (original, linear_reader) =
+        derive_with_reader(&task.statement, None).map_err(|e| e.to_string())?;
     let code = original
         .benchmark
         .ok_or("use a one- or two-step inequality or a multi-step linear equation")?;
@@ -573,5 +574,7 @@ pub fn check(
     for lang in langs {
         teach(&mut f, task, &original, d, lang)?;
     }
-    crate::generated::checked(id, raw, f, answer, json!(d))
+    let mut result = crate::generated::checked(id, raw, f, answer, json!(d))?;
+    result.linear_reader = Some(linear_reader);
+    Ok(result)
 }

@@ -21,7 +21,7 @@ vector	Vector arithmetic	Components, lengths, directions, projections, dot and c
 matrix	Matrices	Matrix operations, dimensions, determinants and inverses with shape and rank guards.	-
 truth	Evaluate a relation	Check whether a statement is true, optionally after substitution of each supplied value, on the original domain.	expr
 missing	Find a missing value	Invert one operation with the unknown in any requested position and enforce the number domain.	-
-linear.solve	Solve a linear relation	At most one x on each side and two operations on each x, rational components up to 127 bits and real solutions. The numeric interface assumes exact arithmetic.	linear.read linear.row linear.step
+linear.solve	Solve a linear relation	At most one x on each side and two operations on each x, rational components up to 127 bits and real solutions. Runs on the kit's proved fraction arithmetic; general parsing, display reduction and size capping stay outside the proof.	linear.read linear.row linear.step
 linear.balance	Balance two variable sides	Clear the right variable term, including cancellation to all or no solutions.	linear.solve
 linear.ray	Describe a solution ray	Boundary, direction and endpoint membership for an isolated inequality over the reals. Drawing and scoring the display are separate.	-
 roots.solve	Invert a square or cube	An integer target of magnitude at most 4,294,967,295. Negative nonzero square targets are refused.	roots.read

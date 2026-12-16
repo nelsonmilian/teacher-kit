@@ -20,8 +20,9 @@ TAGS = {
 IMPLEMENTATION = {
     "linear.read": ["linear grammar", "linear rejection", "unique interpretation"],
     "linear.row": ["affine row"],
-    "linear.step": ["each step"],
-    "linear.solve": ["linear dispatch", "grammar miss", "arithmetic refusal", "exact lesson", "one unknown"],
+    "linear.step": ["each step", "each step any number", "each step own fractions", "own fractions exact"],
+    "linear.solve": ["linear dispatch", "grammar miss", "arithmetic refusal", "exact lesson", "one unknown",
+                     "answer any number", "answer own fractions", "own fractions exact", "lesson own fractions"],
     "linear.balance": ["both sides"],
     "linear.ray": ["exact ray"],
     "roots.read": ["power grammar", "power rejection"],
@@ -188,7 +189,7 @@ def export(data, folder):
     write_csv(folder/"capabilities.csv", [
         dict(id=key, name=c["name"], direct=len(c["targets"]), including_dependencies=len(c["uses"]),
              lesson_links=len(c["linked"]), dependencies=" ".join(c["dependencies"]),
-             rust_proofs=" ".join(data["proofs"][k]["theorem"] for k in c["proofs"]),
+             rust_proofs=" ".join(data["proofs"][k]["claim"] for k in c["proofs"]),
              scope=c["scope"])
         for key,c in data["capabilities"].items()
     ])

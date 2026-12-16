@@ -55,3 +55,9 @@ id = "root"
 level = "stretch"
 form = "backwards"
 math = { operation = "power_roots", statement = "12=y^2" }
+
+[[problem]]
+id = "ray-compact"
+level = "practice"
+form = "backwards"
+math = { operation = "isolate", statement = "1/2>=-2/3(x-1)", graph = true }

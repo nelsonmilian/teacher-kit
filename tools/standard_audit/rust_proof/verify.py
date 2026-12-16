@@ -1,4 +1,7 @@
-"""Verify the Rust grouped and compact parsers, affine lessons and square and cube root solver."""
+"""Verify the Rust grouped and compact parsers, affine lessons and square and cube root solver.
+
+Lean checks every proof about the translated Rust. Lean's comparator then judges the claims of Claims.lean:
+each is proved, as stated there, from the three standard axioms."""
 from __future__ import annotations
 
 import argparse
@@ -15,15 +18,24 @@ import tempfile
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 RUST = ROOT / "rust/crates/kit-math/src/school.rs"
-MODULES = ("assignment.rs", "canonical.rs", "decimal.rs", "inverse.rs", "lesson.rs", "replay.rs")
+MODULES = ("assignment.rs", "canonical.rs", "decimal.rs", "fraction.rs", "inverse.rs", "lesson.rs", "replay.rs")
 SOURCES = {RUST.name: RUST, **{name: RUST.with_suffix("") / name for name in MODULES}}
+# Capture the surrounding runtime separately. These files are not translated to Lean.
+RUNTIME = (
+    "rust/crates/kit-math/src/linear.rs", "rust/crates/kit-math/src/linear/numbers.rs",
+    "rust/crates/kit-math/src/rational.rs", "rust/crates/kit-schema/src/linear.rs",
+    "rust/crates/kit-schema/src/verify.rs", "rust/crates/kit-wasm/src/lib.rs",
+    "src/kit_wasm.mjs", "src/kit_check.mjs", "web/core.js", "web/wasm/kit_check.wasm",
+)
 BASE = ("Linear", "Bounds", "Families")
 
 sys.path.insert(0, str(HERE))
 try:
-    from lean_checks import (FAMILY_THEOREMS, LINEAR_THEOREMS, MATHLIB, SIZE_THEOREMS,
+    from lean_checks import (AXIOMS, FAMILY_THEOREMS, LINEAR_THEOREMS, MATHLIB, SIZE_THEOREMS,
                              VerificationError, check_log, matches_toolchain, prepare,
                              validate_axioms, validate_theorem_inventory)
+    from claims import CHECKERS, CLAIM_MODULES, CLAIMS, CONFIG, GROUPS, config, grouped, judge, judged
+    import claims as _claims
 finally:
     sys.path.pop(0)
 
@@ -54,6 +66,11 @@ THEOREMS = {
     "Transform": ("TeacherKit.Check", ("flip", "transform")),
     "CheckedSteps": ("TeacherKit.Check", ("checks", "approved_sound", "checked_trace", "checked_constant",
                                           "checked_real", "checked_all_none")),
+    "AnyNumber": ("TeacherKit.AnyNumber", ("model", "checks_sim", "checks_any", "checks_no_error",
+                                         "eliminate_sim", "eliminate_any", "eliminate_no_error")),
+    "Digits": ("TeacherKit.Digits", ("sum_ok", "difference_ok", "product_ok", "is_zero_ok", "whole_ok",
+                                     "signed_sum_ok")),
+    "Fractions": ("TeacherKit.Fractions", ("sound", "answer", "step")),
     "VerifiedInput": ("TeacherKit.Wire", ("exact_of_lesson", "row_exact", "checked_lesson", "verified_input")),
     "Resources": ("TeacherKit.Wire", ("script_bound", "coefficient_bound", "back_size", "two_lines",
                                       "output_bound", "verified_bounded")),
@@ -103,6 +120,15 @@ THEOREMS = {
     "SpellAssignment": ("TeacherKit.Accept", ("Assigned.length", "parse_iff", "reject_iff", "unique")),
     "AllAssigned": ("TeacherKit.Accept", ("fallback_iff", "refused_iff", "taught", "single_read",
                                           "pair_read", "parsed_solved", "solve_total")),
+    "FractionEntry": ("TeacherKit.Fractions", ("entry",)),
+    "PrepareNumber": ("TeacherKit.AnyNumber", ("literal_sim", "op_sim", "change_sim", "expand_sim",
+                                                "prepare_sim")),
+    "SolveNumber": ("TeacherKit.AnyNumber", ("multistep_sim", "compact_sim", "clone_affine_sim",
+                                              "new_sim", "solve_sim")),
+    "TeachNumber": ("TeacherKit.AnyNumber", ("zero_sim", "balance_sim", "orient_sim", "subtract_from_sim",
+                                              "perform_sim", "history_teach_sim", "teach_sim")),
+    "FractionLesson": ("TeacherKit.Fractions", ("approves_of_move", "follows_of_checked", "passed_of_checked",
+                                                "from_delivered", "lesson_exact")),
 }
 BRIDGES = tuple(m for m in THEOREMS if m not in BASE)
 
@@ -136,6 +162,11 @@ CONTROLS = (
      "PowerChoice", "Square.false.isTrue"),
     ("inverse.rs", b"Ok(((negative, n as u32), s))", b"Ok(((false, n as u32), s))",
      "PowerText", "⊢ neg = false"),
+    ("fraction.rs", b"scaled(a, b[j], j)", b"scaled(a, b[j], 0)", "Digits", "isTrue.refine_2"),
+    ("fraction.rs", b"one.push(1);", b"one.push(2);", "Fractions", "⊢ False"),
+    # Silently falling back on every input would bypass the concrete solver.
+    ("assignment.rs", b"solve::<Ratio>(input)", b"Ok(None)", "FractionEntry",
+     "⊢ Result.ok (core.result.Result.Ok none) = assignment.solve fraction.Ratio.Insts.SchoolLessonNumberZeroDivisor s"),
     # A trailing byte never occurs in the generated forward examples.
     # Check both reverse implications on the actual Rust readers.
     ("inverse.rs", b"if !rest.is_empty() {", b"if rest.len() > 1 {",
@@ -175,7 +206,7 @@ def run(args, cwd, env, *, expect_case=None):
 
 def copy_sources(work):
     # The specification and every proof about the translated Rust compile in one folder.
-    for module in THEOREMS:
+    for module in (*THEOREMS, *CLAIM_MODULES):
         shutil.copyfile(HERE / f"{module}.lean", work / f"{module}.lean")
 
 
@@ -190,8 +221,14 @@ def sha(path):
 
 
 def fingerprints():
-    paths = [*SOURCES.values(), HERE/"verify.py", HERE/"lean_checks.py", *(HERE/f"{m}.lean" for m in THEOREMS)]
+    paths = [*SOURCES.values(), HERE/"verify.py", HERE/"lean_checks.py", HERE/"claims.py", CONFIG,
+             *(HERE/f"{m}.lean" for m in (*THEOREMS, *CLAIM_MODULES))]
     return {str(p.relative_to(ROOT)): sha(p) for p in paths}
+
+
+def runtime_fingerprints():
+    """Identify the adapter and shipped binary beside the proof, without extending its scope."""
+    return {path: sha(ROOT / path) for path in RUNTIME}
 
 
 def controls():
@@ -203,10 +240,17 @@ def validate_record(record):
     """Detect stale or incomplete local evidence. The proof itself is rerun by check()."""
     if record.get("inputs") != fingerprints() or record.get("rejected") != controls():
         raise VerificationError("Stale sources or missing Rust mutations")
+    if record.get("runtime") != runtime_fingerprints():
+        raise VerificationError("The lesson adapter or shipped checker has changed since verification")
     if (not matches_toolchain(record) or record.get("charon") != CHARON
             or not all(re.fullmatch("[0-9a-f]{64}", record.get(k, ""))
                        for k in ("aeneas", "backend_manifest", "translation"))):
         raise VerificationError("Incomplete toolchain or translation record")
+    claims = record.get("claims") or {}
+    counts = claims.get("rests_on")
+    if (not isinstance(counts, dict) or tuple(counts) != GROUPS
+            or not all(isinstance(n, int) and n > 0 for n in counts.values()) or claims != judged(counts)):
+        raise VerificationError("Missing verdict of the judge on the claims")
     modules = record.get("axioms", {})
     if set(modules) != set(THEOREMS):
         raise VerificationError("Incomplete proof inventory")
@@ -216,8 +260,14 @@ def validate_record(record):
         validate_axioms(found)
 
 
-def check(home: Path, work: Path, control: bool):
+def rests_on(work, env):
+    """List the declarations of ours that a reader has to look up to know what the claims say."""
+    return _claims.rests_on(work, env, ("School", *THEOREMS, *CLAIM_MODULES))
+
+
+def check(home: Path, work: Path, control: bool, definitions: Path | None = None):
     inputs = fingerprints()
+    runtime = runtime_fingerprints()
     charon, aeneas = home / "charon", home / "aeneas"
     backend = home / "backends/lean"
     env, version = prepare(backend, work=work)
@@ -259,11 +309,23 @@ def check(home: Path, work: Path, control: bool):
     sources = {name: path.read_bytes() for name, path in SOURCES.items()}
     translated = translate(sources)
     proofs = "".join(compile_module(m) for m in BRIDGES)
+    # Judge the claims before any control changes the Rust the proofs are about.
+    for module in CLAIM_MODULES:
+        compile_module(module)
+    listed = rests_on(work, env)
+    claims = {**judge(work, env), "rests_on": grouped(listed)}
+    if definitions:
+        definitions.parent.mkdir(exist_ok=True, parents=True)
+        definitions.write_text("".join("\t".join(row) + "\n" for row in listed), encoding="utf8")
     print(version)
     for name, data in sources.items():
         print(f"Production {name} SHA-256", hashlib.sha256(data).hexdigest())
     print("Translated School.lean SHA-256", translated)
     print(proofs.strip(), flush=True)
+    print(f"Lean's comparator accepted {len(claims['theorems'])} claims with {len(claims['accepted'])} checkers.")
+    print("To know what the claims say, a reader looks up "
+          + ", ".join(f"{n} declarations in the {group}" for group, n in claims["rests_on"].items()) + ".",
+          flush=True)
     for file, before, after, module, case in CONTROLS if control else ():
         source = sources[file]
         if source.count(before) != 1:
@@ -275,10 +337,11 @@ def check(home: Path, work: Path, control: bool):
         compile_module(module, expect_case=case)
         print(f"Lean rejected the retranslated Rust mutation {after.decode()} in {module}, case {case}.",
               flush=True)
-    if inputs != fingerprints():
+    if inputs != fingerprints() or runtime != runtime_fingerprints():
         raise VerificationError("Inputs changed during verification")
     if control:
-        record = dict(inputs=inputs, axioms=inventory, rejected=controls(), lean=version, mathlib=MATHLIB,
+        record = dict(inputs=inputs, runtime=runtime, axioms=inventory, claims=claims, rejected=controls(), lean=version,
+                      mathlib=MATHLIB,
                       charon=CHARON, aeneas=sha(aeneas), backend_manifest=sha(backend/"lake-manifest.json"),
                       translation=translated)
         validate_record(record)
@@ -292,6 +355,8 @@ def main():
     parser.add_argument("--control", action="store_true",
                         help="retranslate incorrect copies and require the expected proof failures")
     parser.add_argument("--report", type=Path, help="write the source hashes and verified inventory after all controls")
+    parser.add_argument("--definitions", type=Path,
+                        help="write the declarations the claims rest on, one to a line: file, kind and name")
     args = parser.parse_args()
     if not args.aeneas:
         parser.error("Pass --aeneas or set AENEAS_HOME. See rust_proof/README.md.")
@@ -299,7 +364,7 @@ def main():
         parser.error("--report requires --control")
     try:
         with tempfile.TemporaryDirectory(prefix="kit-order-proof-") as tmp:
-            record = check(args.aeneas.resolve(), Path(tmp), args.control)
+            record = check(args.aeneas.resolve(), Path(tmp), args.control, args.definitions)
         if args.report:
             args.report.parent.mkdir(exist_ok=True, parents=True)
             args.report.write_text(json.dumps(record, indent=2, ensure_ascii=False)+"\n", encoding="utf8")

@@ -6,6 +6,7 @@ use core::ops::Sub;
 pub mod assignment;
 pub mod canonical;
 mod decimal;
+pub mod fraction;
 pub mod inverse;
 pub mod lesson;
 pub mod replay;

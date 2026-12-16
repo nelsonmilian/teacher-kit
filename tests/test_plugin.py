@@ -145,7 +145,7 @@ def test_the_rust_checks_skill_tries_a_line_and_checks_a_file_from_inside_the_sk
     lesson = ROOT / "tests/fixtures/ma7_linear.toml"
     answers = subprocess.check_output(["node", str(scripts / "check_answers.mjs"), str(lesson)],
                                       text=True, cwd=tmp_path)
-    assert "8 of 8 answers confirmed." in answers
+    assert "11 of 11 answers confirmed." in answers
     # The guide's own worked items, from the copy inside the skill.
     guide = (PLUGIN / "skills" / "rust-checks" / "reference" / "rust-checks.md").read_text(encoding="utf-8")
     items = tmp_path / "items.toml"

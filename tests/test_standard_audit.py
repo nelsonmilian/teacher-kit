@@ -77,3 +77,65 @@ def test_action_index_separates_checked_assignments_from_proof_records(tmp_path)
     report.write_text('{"inputs":{}}')
     with pytest.raises(RuntimeError, match="Stale sources"):
         standards.checked_index(report)
+
+
+def test_the_map_cites_the_claims_that_the_judge_accepts():
+    from tools.standard_audit.rust_proof import verify
+
+    assert standards.PROOFS == {name.replace("_", " "): pair for name, pair in verify.CLAIMS.items()}
+    proofs = standards.build()["proofs"]
+    assert len(proofs) == 31
+    for name, proof in proofs.items():
+        assert proof["claim"] == "Kit." + name.replace(" ", "_")
+        assert proof["stated"] == "tools/standard_audit/rust_proof/Claims.lean"
+        assert f"def _root_.Claims.{proof['claim'][4:]} : Prop :=" in (files.ROOT / proof["stated"]).read_text()
+    # The page names a claim of the statement list, never a theorem buried in a proof file.
+    page = (files.HERE / "capability_map.html").read_text()
+    assert ".theorem" not in page and page.count("].claim)") == 3
+
+
+def test_each_linked_linear_benchmark_exercises_the_canonical_reader():
+    rows = {r["code"]: r for r in standards.checked_index()["rows"]}
+    for row in rows.values():
+        if "linear grammar" in row.get("links", []):
+            assert row["readers"].keys() == row["assignments"].keys()
+            assert "canonical" in row["readers"].values()
+        else:
+            assert "readers" not in row
+    for code, general in [("MA.7.AR.2.1", "reverse"), ("MA.7.AR.2.1", "difference"),
+                          ("MA.7.AR.2.2", "noon"), ("MA.8.AR.2.2", "ray")]:
+        assert rows[code]["readers"][general] == "general"
+        assert rows[code]["readers"][general + "-compact"] == "canonical"
+
+
+def test_general_reader_alone_cannot_support_a_linear_grammar_link():
+    index = standards.build()
+    row = next(r for r in index["rows"] if r["code"] == "MA.8.AR.2.2")
+    row["examples"] = ["ray"]
+    with pytest.raises(ValueError, match="canonical"):
+        standards.check_examples(index)
+
+
+@pytest.mark.parametrize("label", [None, "unknown"])
+def test_a_missing_or_unrecognized_reader_invalidates_the_evidence(monkeypatch, label):
+    import json
+    import subprocess
+
+    run = subprocess.check_output
+
+    def corrupt_one_report(command, **kwargs):
+        text = run(command, **kwargs)
+        if command[-1] == "pack-json":
+            results = json.loads(text)
+            for result in results:
+                if result["id"] == "difference":
+                    if label is None:
+                        del result["linear_reader"]
+                    else:
+                        result["linear_reader"] = label
+            return json.dumps(results)
+        return text
+
+    monkeypatch.setattr(subprocess, "check_output", corrupt_one_report)
+    with pytest.raises(ValueError, match="linear reader in difference"):
+        standards.checked_index()

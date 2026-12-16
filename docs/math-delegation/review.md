@@ -13,7 +13,7 @@ For every valid typed problem `t` in the chosen family, require the following fo
 
 [The specification](../../tools/standard_audit/rust_proof/Linear.lean) says what an accepted step and a solution set mean. [Families.lean](../../tools/standard_audit/rust_proof/Families.lean) proves that each of the ten typed forms has an exact result. An accepted normalized row alone does not establish the meaning of the original prose.
 
-**Implementation results.** The [production module](../../rust/crates/kit-math/src/school.rs) and six children go through Charon and Aeneas. The [proof guide](../../tools/standard_audit/rust_proof/README.md) links the exact grammars, component bounds, affine rows, inverse steps, arbitrary typed proposals and power equations to Lean results. [The worked case](../../tools/standard_audit/rust_proof/Example.lean) begins with the bytes of `3x+2=5`. These discharge parts of obligations 1–3 for bounded input families. The complete path from arbitrary classroom text to an accepted rendered transcript remains open.
+**Implementation results.** The [production module](../../rust/crates/kit-math/src/school.rs) and seven children go through Charon and Aeneas. The [proof guide](../../tools/standard_audit/rust_proof/README.md) links the exact grammars, component bounds, affine rows, inverse steps, arbitrary typed proposals and power equations to Lean results. [The worked case](../../tools/standard_audit/rust_proof/Example.lean) begins with the bytes of `3x+2=5`. These discharge parts of obligations 1–3 for bounded input families. The complete path from arbitrary classroom text to an accepted rendered transcript remains open.
 
 ## 2. Start with a tractable Rust claim
 

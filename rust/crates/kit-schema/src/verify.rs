@@ -35,6 +35,9 @@ pub struct ItemCheckResult {
     /// A replayed, task-bound certificate and the classroom fields it generates.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub derivation: Option<JsonValue>,
+    /// Which reader accepted the original linear statement, independent of any proposed steps.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub linear_reader: Option<kit_math::linear::LinearReader>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lesson: Option<JsonValue>,
     /// The problem a part is of: what the parts keep goes under its id.
