@@ -391,42 +391,76 @@ pub fn solve_poly(poly: &Poly, allow_complex: bool) -> Result<Vec<Value>, MathEr
                         "rational quadratic roots failed proved root/Vieta checks"
                     );
                 } else {
-                    // Irrational conjugate pair p +/- q*sqrt(s): certify radical simplification,
-                    // exact substitution into a*x^2 + b*x + c == 0 (both rational and sqrt(s) parts),
-                    // and exact rational Vieta sum & product over Q.
-                    let p = r2.terms.get(&1).cloned().unwrap_or_else(Rational::zero);
-                    let (&s_rad, q_coeff) = r2
-                        .terms
-                        .iter()
-                        .find(|(&k, _)| k > 1)
-                        .expect("irrational quadratic root has square-free radical term");
-                    let s_rat = Rational::new(s_rad.into(), num_bigint::BigInt::from(1))
+                    // Irrational conjugate pair p +/- q*sqrt(s): inspect BOTH actual returned
+                    // `RadicalSum` values `r1` and `r2` directly (not just one), certifying their
+                    // exact conjugate structure, radical simplification, Vieta relations, and
+                    // exact substitution into `a*x^2 + b*x + c == 0` for both roots.
+                    let extract_quad_rad = |r: &RadicalSum| -> (Rational, u64, Rational) {
+                        assert!(
+                            r.terms.len() <= 2,
+                            "irrational quadratic root must have at most rational + one radical term"
+                        );
+                        let p = r.terms.get(&1).cloned().unwrap_or_else(Rational::zero);
+                        let mut rad_terms = r.terms.iter().filter(|(&k, _)| k > 1);
+                        let (&s_rad, q_coeff) = rad_terms
+                            .next()
+                            .expect("irrational quadratic root must have one square-free radical term");
+                        assert!(
+                            rad_terms.next().is_none(),
+                            "irrational quadratic root must have only one radical term"
+                        );
+                        (p, s_rad, q_coeff.clone())
+                    };
+                    let (p1, s1, q1) = extract_quad_rad(&r1);
+                    let (p2, s2, q2) = extract_quad_rad(&r2);
+                    assert_eq!(s1, s2, "conjugate irrational quadratic roots must share radicand");
+                    let s_rat = Rational::new(s1.into(), num_bigint::BigInt::from(1))
                         .expect("nonzero");
-                    let two_a_q = two_a.clone() * q_coeff.clone();
-                    let vieta_sum = p.clone() + p.clone();
-                    let vieta_prod = p.clone() * p.clone() - q_coeff.clone() * q_coeff.clone() * s_rat.clone();
-                    let subst_rat = a.clone() * (p.clone() * p.clone() + q_coeff.clone() * q_coeff.clone() * s_rat.clone())
-                        + b.clone() * p.clone()
-                        + c.clone();
-                    let subst_rad = two_a.clone() * p.clone() + b.clone();
                     let zero_r = Rational::zero().to_ratio();
+                    let neg_two_a_q1 = -(two_a.clone() * q1.clone());
+                    let two_a_q2 = two_a.clone() * q2.clone();
+                    let vieta_sum = p1.clone() + p2.clone();
+                    let vieta_prod = p1.clone() * p2.clone()
+                        + q1.clone() * q2.clone() * s_rat.clone();
+                    let subst_rat_1 = a.clone() * (p1.clone() * p1.clone() + q1.clone() * q1.clone() * s_rat.clone())
+                        + b.clone() * p1.clone()
+                        + c.clone();
+                    let subst_rad_1 = (two_a.clone() * p1.clone() + b.clone()) * q1.clone();
+                    let subst_rat_2 = a.clone() * (p2.clone() * p2.clone() + q2.clone() * q2.clone() * s_rat.clone())
+                        + b.clone() * p2.clone()
+                        + c.clone();
+                    let subst_rad_2 = (two_a.clone() * p2.clone() + b.clone()) * q2.clone();
                     assert!(
-                        crate::school::exponents::check_radical_product(
-                            &disc.to_ratio(),
-                            &Rational::one().to_ratio(),
-                            &two_a_q.to_ratio(),
-                            &s_rat.to_ratio(),
-                        ) && crate::school::fraction::check_quotient(
-                            &(-b.clone()).to_ratio(),
-                            &a.to_ratio(),
-                            &vieta_sum.to_ratio(),
-                        ) && crate::school::fraction::check_quotient(
-                            &c.to_ratio(),
-                            &a.to_ratio(),
-                            &vieta_prod.to_ratio(),
-                        ) && crate::school::fraction::check_same(&subst_rat.to_ratio(), &zero_r)
-                            && crate::school::fraction::check_same(&subst_rad.to_ratio(), &zero_r),
-                        "irrational quadratic roots failed proved substitution/Vieta checks"
+                        crate::school::fraction::check_same(&p1.to_ratio(), &p2.to_ratio())
+                            && crate::school::fraction::check_sum(&q1.to_ratio(), &q2.to_ratio(), &zero_r)
+                            && !crate::school::fraction::check_same(&q2.to_ratio(), &zero_r)
+                            && crate::school::exponents::check_radical_product(
+                                &disc.to_ratio(),
+                                &Rational::one().to_ratio(),
+                                &neg_two_a_q1.to_ratio(),
+                                &s_rat.to_ratio(),
+                            )
+                            && crate::school::exponents::check_radical_product(
+                                &disc.to_ratio(),
+                                &Rational::one().to_ratio(),
+                                &two_a_q2.to_ratio(),
+                                &s_rat.to_ratio(),
+                            )
+                            && crate::school::fraction::check_quotient(
+                                &(-b.clone()).to_ratio(),
+                                &a.to_ratio(),
+                                &vieta_sum.to_ratio(),
+                            )
+                            && crate::school::fraction::check_quotient(
+                                &c.to_ratio(),
+                                &a.to_ratio(),
+                                &vieta_prod.to_ratio(),
+                            )
+                            && crate::school::fraction::check_same(&subst_rat_1.to_ratio(), &zero_r)
+                            && crate::school::fraction::check_same(&subst_rad_1.to_ratio(), &zero_r)
+                            && crate::school::fraction::check_same(&subst_rat_2.to_ratio(), &zero_r)
+                            && crate::school::fraction::check_same(&subst_rad_2.to_ratio(), &zero_r),
+                        "irrational quadratic roots r1/r2 failed proved substitution/Vieta checks"
                     );
                 }
                 for r in [r1, r2] {
@@ -439,51 +473,132 @@ pub fn solve_poly(poly: &Poly, allow_complex: bool) -> Result<Vec<Value>, MathEr
             } else if allow_complex {
                 let re_q = (-b.clone()).checked_div(&two_a)?;
                 let neg_disc = -disc.clone();
-                let im_sq = neg_disc.checked_div(&(two_a.clone() * two_a.clone()))?;
-                let vieta_sum = re_q.clone() + re_q.clone();
-                let vieta_prod = re_q.clone() * re_q.clone() + im_sq.clone();
-                let subst_re = a.clone() * (re_q.clone() * re_q.clone() - im_sq.clone())
-                    + b.clone() * re_q.clone()
-                    + c.clone();
-                let subst_im = two_a.clone() * re_q.clone() + b.clone();
-                let zero_r = Rational::zero().to_ratio();
-                assert!(
-                    crate::school::fraction::check_quotient(
-                        &(-b.clone()).to_ratio(),
-                        &two_a.to_ratio(),
-                        &re_q.to_ratio(),
-                    ) && crate::school::fraction::check_quotient(
-                        &neg_disc.to_ratio(),
-                        &(two_a.clone() * two_a.clone()).to_ratio(),
-                        &im_sq.to_ratio(),
-                    ) && crate::school::fraction::check_quotient(
-                        &(-b.clone()).to_ratio(),
-                        &a.to_ratio(),
-                        &vieta_sum.to_ratio(),
-                    ) && crate::school::fraction::check_quotient(
-                        &c.to_ratio(),
-                        &a.to_ratio(),
-                        &vieta_prod.to_ratio(),
-                    ) && crate::school::fraction::check_same(&subst_re.to_ratio(), &zero_r)
-                        && crate::school::fraction::check_same(&subst_im.to_ratio(), &zero_r),
-                    "complex quadratic roots failed proved substitution/Vieta checks"
-                );
-                if let Some(im_q) = im_sq.exact_sqrt() {
-                    let z = crate::Complex::new(re_q.clone(), im_q);
-                    let az2 = crate::Complex::from_real(a.clone()).mul(&z.mul(&z));
-                    let bz = crate::Complex::from_real(b.clone()).mul(&z);
-                    let eval_z = az2.add(&bz).add(&crate::Complex::from_real(c.clone()));
-                    assert!(
-                        crate::school::fraction::check_same(&eval_z.re.to_ratio(), &zero_r)
-                            && crate::school::fraction::check_same(&eval_z.im.to_ratio(), &zero_r),
-                        "rational-imaginary complex quadratic root failed proved check"
-                    );
-                }
                 let real = Exact::rational(re_q);
                 let imag = Exact::from_value(&Exact::nth_root(&neg_disc, 2)?)?
                     .scale(&Rational::one().checked_div(&two_a.abs())?)?;
-                roots.push(Exact::complex(&real, &imag.neg())?.into_value());
-                roots.push(Exact::complex(&real, &imag)?.into_value());
+                let z_minus = Exact::complex(&real, &imag.neg())?;
+                let z_plus = Exact::complex(&real, &imag)?;
+                // Certify BOTH actual returned `Exact` complex roots `z_minus` and `z_plus`
+                // directly: inspect their actual real/imaginary parts, check conjugate opposite
+                // signs, square both imaginary parts, verify Vieta & rational substitution on
+                // `Ratio`, check rational/radical imaginary parts with `Complex` /
+                // `check_radical_product`, and verify direct `Exact` substitution `a*z^2+b*z+c==0`.
+                let Value::Rational(zm_re) = z_minus.part(false).into_value() else {
+                    panic!("complex quadratic root z_minus real part must be rational");
+                };
+                let Value::Rational(zp_re) = z_plus.part(false).into_value() else {
+                    panic!("complex quadratic root z_plus real part must be rational");
+                };
+                let zm_im = z_minus.part(true);
+                let zp_im = z_plus.part(true);
+                assert!(
+                    zm_im.add(&zp_im)?.is_zero()
+                        && zm_im.sign()? == std::cmp::Ordering::Less
+                        && zp_im.sign()? == std::cmp::Ordering::Greater,
+                    "complex quadratic roots must be distinct opposite-sign conjugates"
+                );
+                let Value::Rational(zm_im_sq) = zm_im.mul(&zm_im)?.into_value() else {
+                    panic!("complex quadratic root z_minus imaginary square must be rational");
+                };
+                let Value::Rational(zp_im_sq) = zp_im.mul(&zp_im)?.into_value() else {
+                    panic!("complex quadratic root z_plus imaginary square must be rational");
+                };
+                let vieta_sum = zm_re.clone() + zp_re.clone();
+                let vieta_prod = zm_re.clone() * zp_re.clone() + zp_im_sq.clone();
+                let subst_re_m = a.clone() * (zm_re.clone() * zm_re.clone() - zm_im_sq.clone())
+                    + b.clone() * zm_re.clone()
+                    + c.clone();
+                let subst_im_m = two_a.clone() * zm_re.clone() + b.clone();
+                let subst_re_p = a.clone() * (zp_re.clone() * zp_re.clone() - zp_im_sq.clone())
+                    + b.clone() * zp_re.clone()
+                    + c.clone();
+                let subst_im_p = two_a.clone() * zp_re.clone() + b.clone();
+                let zero_r = Rational::zero().to_ratio();
+                let four_a_sq = two_a.clone() * two_a.clone();
+                assert!(
+                    crate::school::fraction::check_same(&zm_re.to_ratio(), &zp_re.to_ratio())
+                        && crate::school::fraction::check_same(&zm_im_sq.to_ratio(), &zp_im_sq.to_ratio())
+                        && crate::school::fraction::check_quotient(
+                            &(-b.clone()).to_ratio(),
+                            &two_a.to_ratio(),
+                            &zp_re.to_ratio(),
+                        )
+                        && crate::school::fraction::check_quotient(
+                            &neg_disc.to_ratio(),
+                            &four_a_sq.to_ratio(),
+                            &zp_im_sq.to_ratio(),
+                        )
+                        && crate::school::fraction::check_quotient(
+                            &(-b.clone()).to_ratio(),
+                            &a.to_ratio(),
+                            &vieta_sum.to_ratio(),
+                        )
+                        && crate::school::fraction::check_quotient(
+                            &c.to_ratio(),
+                            &a.to_ratio(),
+                            &vieta_prod.to_ratio(),
+                        )
+                        && crate::school::fraction::check_same(&subst_re_m.to_ratio(), &zero_r)
+                        && crate::school::fraction::check_same(&subst_im_m.to_ratio(), &zero_r)
+                        && crate::school::fraction::check_same(&subst_re_p.to_ratio(), &zero_r)
+                        && crate::school::fraction::check_same(&subst_im_p.to_ratio(), &zero_r),
+                    "complex quadratic roots failed proved substitution/Vieta checks"
+                );
+                match zp_im.clone().into_value() {
+                    Value::Rational(im_q) => {
+                        assert!(
+                            crate::school::fraction::check_product(
+                                &im_q.to_ratio(),
+                                &im_q.to_ratio(),
+                                &zp_im_sq.to_ratio(),
+                            ),
+                            "rational-imaginary complex root square failed proved check"
+                        );
+                        for z in [
+                            crate::Complex::new(zm_re.clone(), -im_q.clone()),
+                            crate::Complex::new(zp_re.clone(), im_q),
+                        ] {
+                            let az2 = crate::Complex::from_real(a.clone()).mul(&z.mul(&z));
+                            let bz = crate::Complex::from_real(b.clone()).mul(&z);
+                            let eval_z = az2.add(&bz).add(&crate::Complex::from_real(c.clone()));
+                            assert!(
+                                crate::school::fraction::check_same(&eval_z.re.to_ratio(), &zero_r)
+                                    && crate::school::fraction::check_same(&eval_z.im.to_ratio(), &zero_r),
+                                "rational-imaginary complex quadratic root failed proved Complex substitution"
+                            );
+                        }
+                    }
+                    Value::Radical(im_rad) => {
+                        assert_eq!(im_rad.terms.len(), 1);
+                        let (&s_rad, k) = im_rad.terms.iter().next().expect("nonempty radical");
+                        let s_rat = Rational::new(s_rad.into(), num_bigint::BigInt::from(1))
+                            .expect("unit denominator");
+                        assert!(
+                            crate::school::exponents::check_radical_product(
+                                &zp_im_sq.to_ratio(),
+                                &Rational::one().to_ratio(),
+                                &k.to_ratio(),
+                                &s_rat.to_ratio(),
+                            ),
+                            "radical-imaginary complex quadratic root failed check_radical_product"
+                        );
+                    }
+                    _ => {}
+                }
+                let ea = Exact::rational(a.clone());
+                let eb = Exact::rational(b.clone());
+                let ec = Exact::rational(c.clone());
+                for z in [&z_minus, &z_plus] {
+                    let az2 = ea.mul(&z.mul(z)?)?;
+                    let bz = eb.mul(z)?;
+                    let eval_z = az2.add(&bz)?.add(&ec)?;
+                    assert!(
+                        eval_z.is_zero(),
+                        "actual Exact complex quadratic root failed direct substitution"
+                    );
+                }
+                roots.push(z_minus.into_value());
+                roots.push(z_plus.into_value());
             }
         }
         deg => {

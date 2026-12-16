@@ -11,6 +11,42 @@ pub struct Point {
     pub y: Rational,
 }
 
+/// Certify that `rad` is the exact nonnegative square root of `radicand >= 0`:
+/// rational results pass `check_order(0 <= cr)` and `check_product(cr * cr == radicand)`;
+/// irrational single-term radicals `k * sqrt(s)` pass `check_order(0 < k)` and
+/// `exponents::check_radical_product(radicand, 1, k, s)` (`k^2 * s == radicand`).
+fn certify_nonneg_sqrt(radicand: &Rational, rad: &RadicalSum) {
+    let zero_r = Rational::zero().to_ratio();
+    if let Some(cr) = rad.as_rational() {
+        let cr_r = cr.to_ratio();
+        assert!(
+            crate::school::order::check_order(&zero_r, &cr_r, crate::school::order::CmpOp::Le)
+                && crate::school::fraction::check_product(&cr_r, &cr_r, &radicand.to_ratio()),
+            "rational square root failed proved check"
+        );
+    } else {
+        assert_eq!(
+            rad.terms.len(),
+            1,
+            "single-radicand square root must have one square-free radical term"
+        );
+        let (&s_rad, k) = rad.terms.iter().next().expect("nonempty radical");
+        assert!(s_rad > 1, "irrational radical must have radicand > 1");
+        let s_rat = Rational::new(num_bigint::BigInt::from(s_rad), num_bigint::BigInt::from(1))
+            .expect("unit denominator");
+        assert!(
+            crate::school::order::check_order(&zero_r, &k.to_ratio(), crate::school::order::CmpOp::Lt)
+                && crate::school::exponents::check_radical_product(
+                    &radicand.to_ratio(),
+                    &Rational::one().to_ratio(),
+                    &k.to_ratio(),
+                    &s_rat.to_ratio(),
+                ),
+            "irrational square root failed proved check_radical_product check"
+        );
+    }
+}
+
 impl Point {
     pub fn new(x: Rational, y: Rational) -> Self {
         Self { x, y }
@@ -31,6 +67,7 @@ impl Point {
             "point dist_sq failed proved check"
         );
         let rad = RadicalSum::sqrt_rational(&d2)?;
+        certify_nonneg_sqrt(&d2, &rad);
         if !dx.is_zero() && !dy.is_zero() {
             if let Some(c) = rad.as_rational() {
                 assert!(
@@ -601,14 +638,26 @@ pub fn similar_sss(
 }
 
 /// Exact hypotenuse `sqrt(a^2 + b^2)` of a right triangle with positive legs `a` and `b`.
+/// Rational results pass `exponents::check_pythagoras`; irrational results pass
+/// `fraction::check_product`/`check_sum` (`a^2 + b^2 == c2`) and `exponents::check_radical_product`
+/// (`k^2 * s == a^2 + b^2`, `k > 0`) on the returned `RadicalSum`.
 pub fn hypotenuse(a: &Rational, b: &Rational) -> Result<RadicalSum, MathError> {
     if *a <= Rational::zero() || *b <= Rational::zero() {
         return Err(MathError::DomainError(
             "hypotenuse requires positive leg lengths".into(),
         ));
     }
-    let c2 = a.clone() * a.clone() + b.clone() * b.clone();
+    let a2 = a.clone() * a.clone();
+    let b2 = b.clone() * b.clone();
+    let c2 = a2.clone() + b2.clone();
+    assert!(
+        crate::school::fraction::check_product(&a.to_ratio(), &a.to_ratio(), &a2.to_ratio())
+            && crate::school::fraction::check_product(&b.to_ratio(), &b.to_ratio(), &b2.to_ratio())
+            && crate::school::fraction::check_sum(&a2.to_ratio(), &b2.to_ratio(), &c2.to_ratio()),
+        "hypotenuse squared-leg sum failed proved check"
+    );
     let c = RadicalSum::sqrt_rational(&c2)?;
+    certify_nonneg_sqrt(&c2, &c);
     if let Some(cr) = c.as_rational() {
         assert!(
             crate::school::exponents::check_pythagoras(

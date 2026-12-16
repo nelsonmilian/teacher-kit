@@ -136,6 +136,7 @@ theorem Kit.checked_lsrl : Claims.checked_lsrl := @TeacherKit.Data.check_lsrl_ok
 theorem Kit.checked_sample_inference : Claims.checked_sample_inference := @TeacherKit.Data.check_sample_inference_ok
 theorem Kit.checked_plot_axis : Claims.checked_plot_axis := @TeacherKit.Data.check_plot_axis_ok
 theorem Kit.checked_bin_counts : Claims.checked_bin_counts := @TeacherKit.Data.check_bin_counts_ok
+theorem Kit.checked_histogram : Claims.checked_histogram := @TeacherKit.Data.check_histogram_ok
 theorem Kit.checked_interval_mem : Claims.checked_interval_mem := @TeacherKit.Series.check_interval_mem_ok
 theorem Kit.checked_compound_op : Claims.checked_compound_op := @TeacherKit.Series.check_compound_op_ok
 theorem Kit.checked_arith_seq : Claims.checked_arith_seq := @TeacherKit.Series.check_arith_seq_ok

@@ -190,7 +190,7 @@ THEOREMS = {
                                    "check_sorted_median_ok", "check_prob_event_ok", "check_cond_prob_ok",
                                    "check_factorial_ok", "check_perm_comb_ok")),
     "Data": ("TeacherKit.Data", ("check_residual_ok", "check_lsrl_ok", "check_sample_inference_ok",
-                                 "check_plot_axis_ok", "check_bin_counts_ok")),
+                                 "check_plot_axis_ok", "check_bin_counts_ok", "check_histogram_ok")),
     "Series": ("TeacherKit.Series", ("check_interval_mem_ok", "check_compound_op_ok", "check_arith_seq_ok",
                                      "check_geom_seq_ok", "check_simple_interest_ok",
                                      "check_compound_interest_ok", "check_function_table_ok",
@@ -281,6 +281,8 @@ CONTROLS = (
      b"if total == 0 || count > total || is_zero(&rel_freq.bottom) {\n        return true;\n    }", "Stats", "pos"),
     ("data.rs", b"if ticks == 0 {\n        return false;\n    }",
      b"if ticks == 0 {\n        return true;\n    }", "Data", "pos"),
+    ("data.rs", b"    } else {\n        check_order(v, &hi, CmpOp::Lt)\n    }",
+     b"    } else {\n        check_order(v, &hi, CmpOp::Le)\n    }", "Data", "⊢ val v < val hi"),
     ("series.rs", b"SetOp::Diff => in_a && !in_b,",
      b"SetOp::Diff => in_a && in_b,", "Series", "⊢ False"),
 )

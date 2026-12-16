@@ -374,11 +374,14 @@ test("kit_check.wasm exercises Track A strict K-8 runtime-enforced paths (all 7 
     ["section_point(Point(0, 0), Point(6, 3), 1, 2)", "(2, 1)"],
     ["line_relation(2, -1/2)", "perpendicular"],
     ["cond_prob(1/6, 1/2)", "1/3"],
+    ["is_independent(1/3, 1/2, 1/6)", "true"],
+    ["is_independent(1/2, 1/2, 1/6)", "false"],
     ["unit_rate(150, 3)", "50"],
     ["proportion(2, 3, 8)", "12"],
     ["relative_freq(3, 12)", "1/4"],
     ["Data(1, 2, 2, 4).relativeFrequency(2)", "1/2"],
     ["histogram([1, 2, 6, 10], 0, 10, 5)", "2, 2"],
+    ["histogram([0, 5, 10], 0, 10, 5)", "1, 2"],
     ["triangle_class(3, 4, 5)", "scalene"],
     ["polygon_perimeter([3, 4, 5])", "12"],
     ["prism_volume(12, 5)", "60"],
@@ -388,6 +391,7 @@ test("kit_check.wasm exercises Track A strict K-8 runtime-enforced paths (all 7 
     ["polygon_angle_sum(5)", "540"],
     ["similar_sss([3, 4, 5], [6, 8, 10])", "2"],
     ["hypotenuse(3, 4)", "5"],
+    ["hypotenuse(2, 4)", "2√5"],
     ["point_on_circle(Point(0, 0), 5, Point(3, 4))", "true"],
     ["arc_sector(90, 36)", "9"],
     ["count_groups([4, 4, 4])", "12"],
@@ -401,6 +405,9 @@ test("kit_check.wasm exercises Track A strict K-8 runtime-enforced paths (all 7 
     ["image(Point(2, 3), \"rotate 90\")", "(-3, 2)"],
     ["Machine(\"+ 5\").in(12)", "7"],
     ["expanded(\"4025\").value()", "4025"],
+    ["expanded(\"40.25\").value()", "161/4"],
+    ["expanded(\"40.25\").places().value()", "161/4"],
+    ["expanded(\"1234567890123456789012345678901234567890\").value()", "1234567890123456789012345678901234567890"],
   ]) {
     const res = kit.evalDsl(expr);
     assert.equal(res.ok, true, `${expr}: ${res.error}`);

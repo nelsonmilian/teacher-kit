@@ -144,30 +144,107 @@ fn expanded(raw: &str, places: bool) -> Result<Expression> {
         return Err(bad("Use digits for a positive whole number or decimal."));
     }
     let s = s.replace(',', "");
-    if !s.contains('.') {
-        if let Ok(val) = s.parse::<u128>() {
-            let digits_lsb: Vec<u8> = s.bytes().rev().map(|b| b - b'0').collect();
-            assert!(
-                kit_math::school::numeration::check_place_value(&digits_lsb, val),
-                "expanded place value failed proved check"
-            );
-        }
-    }
+    let expected_q = Q::parse(&s)?;
+    let frac_digits = s.find('.').map(|dot| s.len() - dot - 1).unwrap_or(0);
     let units = s.find('.').unwrap_or(s.len()) as i32 - 1;
     let mut items = Vec::new();
+    let mut item_totals: Vec<Q> = Vec::new();
     for (i, b) in s.bytes().filter(u8::is_ascii_digit).enumerate() {
         if b == b'0' {
             continue;
         }
         let digit = Q::from_i64((b - b'0').into());
         let place = Q::from_i64(10).pow_i32(units - i as i32)?;
-        items.push(if places {
+        let item = if places {
             pair("Product", number(digit, false)?, number(place, true)?)?
         } else {
             number(digit * place, true)?
-        });
+        };
+        let Some(Value::Rational(term_q)) = item.total.clone() else {
+            panic!("expanded item missing rational total");
+        };
+        item_totals.push(term_q);
+        items.push(item);
     }
     let mut out = join("Sum", items)?;
+    // Certify the produced expansion itself: `out.total` must equal `expected_q`, and the
+    // base-10 digits reconstructed directly from the produced terms must recompose to `out.total`
+    // via `numeration::check_place_value` (plus `check_decimal_rep` for decimals) for every input
+    // fitting `u128`, or arbitrary-precision `Ratio` Horner reconstruction above `u128`.
+    let Some(Value::Rational(out_q)) = out.total.clone() else {
+        panic!("expanded expression missing rational total");
+    };
+    assert!(
+        kit_math::school::fraction::check_same(&out_q.to_ratio(), &expected_q.to_ratio()),
+        "expanded total disagrees with parsed input"
+    );
+    let ten_pow_frac = Q::from_i64(10).pow_i32(frac_digits as i32)?;
+    let ten_big = num_bigint::BigInt::from(10u8);
+    let mut produced_lsb: Vec<u8> = Vec::new();
+    for term_q in &item_totals {
+        let scaled_term = term_q.clone() * ten_pow_frac.clone();
+        assert!(
+            scaled_term.is_integer() && scaled_term > Q::zero(),
+            "expanded term is not a positive base-10 place term"
+        );
+        let mut n = scaled_term.numer().clone();
+        let mut p = 0usize;
+        while (&n % &ten_big) == num_bigint::BigInt::from(0u8) {
+            n /= &ten_big;
+            p += 1;
+        }
+        let d: u8 = (&n)
+            .try_into()
+            .ok()
+            .filter(|&d: &u8| (1..=9).contains(&d))
+            .expect("expanded term must be a single nonzero base-10 digit times a power of 10");
+        if produced_lsb.len() <= p {
+            produced_lsb.resize(p + 1, 0);
+        }
+        assert!(
+            produced_lsb[p] == 0,
+            "expanded produced duplicate base-10 place index"
+        );
+        produced_lsb[p] = d;
+    }
+    let scaled_out = out_q.clone() * ten_pow_frac.clone();
+    assert!(
+        scaled_out.is_integer() && scaled_out > Q::zero(),
+        "expanded scaled total must be a positive integer"
+    );
+    if let Ok(val_from_out) = u128::try_from(scaled_out.numer()) {
+        assert!(
+            kit_math::school::numeration::check_place_value(&produced_lsb, val_from_out),
+            "expanded produced digits/total failed proved place_value check"
+        );
+        if frac_digits > 0 && frac_digits <= 38 {
+            assert!(
+                kit_math::school::numeration::check_decimal_rep(
+                    false,
+                    val_from_out,
+                    frac_digits as u8,
+                    &out_q.to_ratio(),
+                ),
+                "expanded decimal total failed proved decimal_rep check"
+            );
+        }
+    } else {
+        // Above u128 (> 38 significant digits): certify arbitrary-precision base-10 Horner
+        // reconstruction from the produced digits directly on proved `Ratio`.
+        let ten_r = Q::from_i64(10).to_ratio();
+        let mut horner = Q::zero().to_ratio();
+        for &d in produced_lsb.iter().rev() {
+            horner = horner * ten_r.clone() + Q::from_i64(i64::from(d)).to_ratio();
+        }
+        assert!(
+            kit_math::school::fraction::check_quotient(
+                &horner,
+                &ten_pow_frac.to_ratio(),
+                &out_q.to_ratio(),
+            ),
+            "large expanded produced digits failed proved Ratio place-value check"
+        );
+    }
     if !places {
         out.digits = Some(s)
     }

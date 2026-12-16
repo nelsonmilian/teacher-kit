@@ -1,5 +1,6 @@
 use super::{
-    check_bin_counts, check_lsrl, check_plot_axis, check_residual, check_sample_inference,
+    check_bin_counts, check_histogram, check_lsrl, check_plot_axis, check_residual,
+    check_sample_inference,
 };
 use crate::school::fraction::{from_u128_pair, Ratio};
 
@@ -375,4 +376,32 @@ fn bin_counts_conserves_sum_and_rejects_overflow() {
     assert!(!check_bin_counts(&[3, 4, 5], 11));
     assert!(!check_bin_counts(&[u128::MAX, 1], 0));
     assert!(check_bin_counts(&[u128::MAX], u128::MAX));
+}
+
+#[test]
+fn histogram_certifies_per_value_bins_and_rejects_misbinning() {
+    let min = from_u128_pair(0, 1);
+    let max = from_u128_pair(10, 1);
+    let step = from_u128_pair(5, 1);
+    // [0, 5) has 0, 1, 2; [5, 10] has 5, 6, 10 (boundary 5 belongs to bin 1, 10 to last bin 1).
+    let vals = [
+        from_u128_pair(0, 1),
+        from_u128_pair(1, 1),
+        from_u128_pair(5, 1),
+        from_u128_pair(10, 1),
+    ];
+    assert!(check_histogram(&min, &max, &step, &vals, &[0, 0, 1, 1], &[2, 2]));
+    // Mis-assigning boundary value 5 to bin 0 fails (non-last bin is right-open).
+    assert!(!check_histogram(&min, &max, &step, &vals, &[0, 0, 0, 1], &[3, 1]));
+    // Swapping bin counts even when sum == 4 fails.
+    assert!(!check_histogram(&min, &max, &step, &vals, &[0, 0, 1, 1], &[3, 1]));
+    // Mis-assigning value 1 to bin 1 fails.
+    assert!(!check_histogram(&min, &max, &step, &vals, &[0, 1, 1, 1], &[1, 3]));
+    // Mismatched bin_of length fails.
+    assert!(!check_histogram(&min, &max, &step, &vals, &[0, 0, 1], &[2, 1]));
+    // Empty dataset on valid axis succeeds.
+    let empty: [Ratio; 0] = [];
+    assert!(check_histogram(&min, &max, &step, &empty, &[], &[0, 0]));
+    // Zero bins fails.
+    assert!(!check_histogram(&min, &min, &step, &empty, &[], &[]));
 }

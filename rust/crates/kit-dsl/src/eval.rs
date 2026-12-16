@@ -3,11 +3,12 @@ use std::collections::HashMap;
 use kit_math::approx;
 use kit_math::rational::{subst_literal, CmpOp, RelOp};
 use kit_math::{
-    affine_model, angle_pair, arc_sector, arith_seq, arrange, avg_rate, binomial_cdf, binomial_pmf,
-    box_surface_area, choose, cond_prob, count_groups, equal_share, trig, factorial, geom_seq,
-    histogram, hypotenuse, is_prime, line_relation, linear_regression, mean, median, modes,
-    point_on_circle, polygon_angle_sum, polygon_area, polygon_perimeter, prime_factors,
-    prism_volume, proportion, pyramid_volume, quartiles, rect_area, relative_freq,
+    affine_model, angle_pair, arc_sector, are_independent, arith_seq, arrange, avg_rate,
+    binomial_cdf, binomial_pmf, box_surface_area, choose, cond_prob, count_groups, equal_share,
+    factorial, geom_seq, histogram, hypotenuse, is_prime, line_relation, linear_regression, mean,
+    median, modes, point_on_circle, polygon_angle_sum, polygon_area, polygon_perimeter,
+    prime_factors, prism_volume, proportion, pyramid_volume, quartiles, rect_area, relative_freq,
+    trig,
     sample_inference, similar_sss, solve_linear_inequality, solve_poly, trapezoid_area,
     triangle_area, triangle_class, unit_rate, variance, Complex, Exact, Interval, MathError, Matrix,
     PiExpr, Point, Poly, RadicalSum, Rational, ShowAs, Unit, Value, Vector2,
@@ -1285,6 +1286,11 @@ impl Evaluator {
             "cond_prob" => Value::Rational(cond_prob(
                 &expect_rational(&vals[0])?,
                 &expect_rational(&vals[1])?,
+            )?),
+            "is_independent" => Value::Bool(are_independent(
+                &expect_rational(&vals[0])?,
+                &expect_rational(&vals[1])?,
+                &expect_rational(&vals[2])?,
             )?),
             "unit_rate" => Value::Rational(unit_rate(
                 &expect_rational(&vals[0])?,

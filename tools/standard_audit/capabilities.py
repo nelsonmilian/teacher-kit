@@ -75,7 +75,7 @@ IMPLEMENTATION = {
     "enumerate": ["checked factorial", "checked perm comb"],
     "association": ["own fractions exact", "checked residual", "checked lsrl"],
     "inference": ["own fractions exact", "checked sample inference"],
-    "plot.data": ["own fractions exact", "checked plot axis", "checked bin counts"],
+    "plot.data": ["own fractions exact", "checked plot axis", "checked bin counts", "checked histogram"],
     "compound": ["own fractions exact", "checked interval mem", "checked compound op"],
     "sequence": ["own fractions exact", "checked arith seq", "checked geom seq"],
     "finance": ["own fractions exact", "checked simple interest", "checked compound interest"],

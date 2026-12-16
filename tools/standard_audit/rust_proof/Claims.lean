@@ -1242,6 +1242,23 @@ def _root_.Claims.checked_bin_counts : Prop :=
   ∀ {bins : Slice U128} {total : U128} {ok : Bool} (_ : data.check_bin_counts bins total = .ok ok),
     ok = true → total.val = binSum bins.val
 
+/-- Complete equal-width histogram certificate: positive bin count, valid axis scale `min_val + bins.len * step = max_val` with `step > 0`, every `values[i]` uniquely placed in disjoint bin `bin_of[i]` (`[min + b*step, min + (b+1)*step)` with last bin closed), exact per-bin count `bins[k] = countBin k bin_of`, and `values.len = binSum bins`. From Data.lean. -/
+def _root_.Claims.checked_histogram : Prop :=
+  ∀ {min_val max_val step : fraction.Ratio} {values : Slice fraction.Ratio} {bin_of bins : Slice U128} {ok : Bool} (_ : data.check_histogram min_val max_val step values bin_of bins = .ok ok),
+    ok = true → 0 < bins.val.length ∧ valid min_val ∧ valid max_val ∧ valid step ∧ 0 < val step ∧
+    val min_val + (bins.val.length : ℚ) * val step = val max_val ∧
+    values.val.length = bin_of.val.length ∧
+    (∀ (i : Nat) (hi1 : i < values.val.length) (hi2 : i < bin_of.val.length),
+      (bin_of.val[i]'hi2).val < bins.val.length ∧ valid (values.val[i]'hi1) ∧
+      val min_val + ((bin_of.val[i]'hi2).val : ℚ) * val step ≤ val (values.val[i]'hi1) ∧
+      (if (bin_of.val[i]'hi2).val + 1 = bins.val.length then
+        val (values.val[i]'hi1) ≤ val min_val + (((bin_of.val[i]'hi2).val + 1 : Nat) : ℚ) * val step
+      else
+        val (values.val[i]'hi1) < val min_val + (((bin_of.val[i]'hi2).val + 1 : Nat) : ℚ) * val step)) ∧
+    (∀ (k : Nat) (hk : k < bins.val.length),
+      (bins.val[k]'hk).val = countBin k bin_of.val) ∧
+    values.val.length = binSum bins.val
+
 end TeacherKit.Data
 
 namespace TeacherKit.Series
