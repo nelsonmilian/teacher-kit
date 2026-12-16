@@ -18,10 +18,8 @@ RUST = ROOT / "rust/crates/kit-math/src/school.rs"
 MODULES = ("assignment.rs", "canonical.rs", "decimal.rs", "inverse.rs", "lesson.rs", "replay.rs")
 SOURCES = {RUST.name: RUST, **{name: RUST.with_suffix("") / name for name in MODULES}}
 BASE = ("Linear", "Bounds", "Families")
-LINEAR = HERE.parent / "Linear.lean"
-COVERAGE = HERE.parent / "coverage"
 
-sys.path.insert(0, str(HERE.parent))
+sys.path.insert(0, str(HERE))
 try:
     from lean_checks import (FAMILY_THEOREMS, LINEAR_THEOREMS, MATHLIB, SIZE_THEOREMS,
                              VerificationError, check_log, matches_toolchain, prepare,
@@ -176,11 +174,8 @@ def run(args, cwd, env, *, expect_case=None):
 
 
 def copy_sources(work):
-    # Both the certificate runner and the Rust translation use the complete module.
-    shutil.copyfile(LINEAR, work / "Linear.lean")
-    for module in ("Bounds", "Families"):
-        shutil.copyfile(COVERAGE / f"{module}.lean", work / f"{module}.lean")
-    for module in BRIDGES:
+    # The specification and every proof about the translated Rust compile in one folder.
+    for module in THEOREMS:
         shutil.copyfile(HERE / f"{module}.lean", work / f"{module}.lean")
 
 
@@ -195,8 +190,7 @@ def sha(path):
 
 
 def fingerprints():
-    paths = [*SOURCES.values(), LINEAR, HERE/"verify.py", HERE.parent/"lean_checks.py",
-             COVERAGE/"Bounds.lean", COVERAGE/"Families.lean", *(HERE/f"{m}.lean" for m in BRIDGES)]
+    paths = [*SOURCES.values(), HERE/"verify.py", HERE/"lean_checks.py", *(HERE/f"{m}.lean" for m in THEOREMS)]
     return {str(p.relative_to(ROOT)): sha(p) for p in paths}
 
 

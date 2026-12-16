@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {kit, exercise, runGrid} from "../../tools/standard_audit/roots.mjs";
+import {kit, exercise, runGrid} from "./power_roots_grid.mjs";
 
 test("every square target 0..225 and cube target -125..125, both orders, including nonperfect powers",()=>{
   runGrid();

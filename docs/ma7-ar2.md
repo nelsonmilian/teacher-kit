@@ -1,10 +1,6 @@
 # A checked lesson for Florida MA.7.AR.2
 
-**Status on December 15, 2026.** Teacher Kit generates and checks one-step inequalities and two-step equations over the reals with exact rational coefficients. It checks a solution against the separate, original assignment. Lean proves what accepted certificates mean and checks the translated Rust core on two precise input grammars. The course-level claim is limited to the language, lesson templates and representations below.
-
-[Try a problem](../dist/standard-audit/solve.html) · [Student practice](../dist/standard-audit/practice.html) · [Teacher key](../dist/standard-audit/teacher.html#key) · [Print worksheet](../dist/standard-audit/worksheet.html) · [Audit](../dist/standard-audit/index.html)
-
-Generated pages live in the ignored `dist` directory. In a fresh checkout, build the interactive solver with `python3 tools/standard_audit/playground.py`. The [reproduction guide](../tools/standard_audit/README.md) includes the other pages, public data, independent checks and portable archive.
+**Status on December 15, 2026.** Teacher Kit generates and checks one-step inequalities and two-step equations over the reals with exact rational coefficients. It checks a solution against the separate, original assignment. Lean proves the translated Rust core on two precise input grammars. The course-level claim is limited to the language, lesson templates and representations below.
 
 ## What the learner sees
 
@@ -68,7 +64,7 @@ The engineering target comes from [Florida B.E.S.T., printed page 80](https://cp
 
 **Student work.** The on-screen grader accepts reversed sides, equivalent fractions and a correctly distributed model. It compares each side of the model separately, with domain checks, so the solved value or a different equation with the same root cannot replace the model. Writing `3x+2=5` or `2x=2` in the solution box does not earn credit. For a non-generated item use `response = { kind = "isolated", variable = "x" }` with `show_as = "math"`. Existing equivalence tasks retain their original grading. Handwritten work, freehand drawings and free-text reasoning remain for teacher review. The on-screen pages include the key for local grading. Distribute the printable student sheet when the answers must stay private.
 
-**Input boundary.** Use a single ASCII letter, integers, terminating decimals or fractions, parentheses and arithmetic with exact constant operands. A letter may occur once on the variable side. Put fractional divisors in parentheses. Multiplication may be implicit before a letter or group. In this DSL the letter is a number, so `x(3)` means `x*3`. Use explicit multiplication when translating a problem. The public question classifier defers on a letter followed by parentheses because `f(3)` may refer to a function. The parser uses ordinary left-to-right multiplication and division at equal precedence. It recognizes the classroom symbols `× · ÷ − ≤ ≥`.
+**Input boundary.** Use a single ASCII letter, integers, terminating decimals or fractions, parentheses and arithmetic with exact constant operands. A letter may occur once on the variable side. Put fractional divisors in parentheses. Multiplication may be implicit before a letter or group. In this DSL the letter is a number, so `x(3)` means `x*3`. Use explicit multiplication when translating a problem. The parser uses ordinary left-to-right multiplication and division at equal precedence. It recognizes the classroom symbols `× · ÷ − ≤ ≥`.
 
 A lesson needs an invertible scale when an operation scales the unknown. A zero coefficient can instead give the whole real line or the empty set. The lower-level solver reports these separately. It refuses division by zero, unsupported forms such as nonlinear products, and inputs outside its limits. A refusal has no solution attached.
 
@@ -76,20 +72,18 @@ A lesson needs an invertible scale when an operation scales the unknown. A zero 
 
 ## What is proved
 
-[Linear.lean](../tools/standard_audit/Linear.lean) checks the following properties independently of Rust using [Lean 4.36.0 and Mathlib](../tools/standard_audit/README.md#prepare-mathlib-once).
+[Linear.lean](../tools/standard_audit/rust_proof/Linear.lean) is the specification. It defines what an expression, a move, a solution set and a ray mean, and proves the following about that meaning with Lean 4.36.0 and Mathlib. Every proof about the Rust code is stated against it.
 
 - A successfully normalized expression has the stated affine value for every input. Division requires an everywhere-defined nonzero constant denominator.
 - Each accepted move preserves the full solution set in both directions. Multiplying or dividing by zero cannot be a step. A negative scale reverses order. The final comparison and the returned ray describe the same set.
 - Direct elimination produces an equivalent predicate when the slope difference is nonzero. For equal slopes the truth value is constant. For a normalized variable on one side and a nonzero slope, the checker has a constructive accepted route from either placement.
-- The executable checker uses exact rationals. `rational_certificate_sound` and `rational_constant_sound` prove that its accepted certificates remain valid at **every** value of any linearly ordered field, including irrational real values. Mathlib’s `Rat.cast_*` lemmas preserve arithmetic, zero tests and signs when converting a rational coefficient into the field. One proof covers all eight moves. The project checks where the moves are defined and when a ray must reverse.
+- The specification’s checker uses exact rationals. `rational_certificate_sound` and `rational_constant_sound` prove that its accepted certificates remain valid at **every** value of any linearly ordered field, including irrational real values. Mathlib’s `Rat.cast_*` lemmas preserve arithmetic, zero tests and signs when converting a rational coefficient into the field. One proof covers all eight moves. The project checks where the moves are defined and when a ray must reverse.
 
-The [exporter](../tools/standard_audit/lessons.py) independently reads each original expression and each submitted line into postfix tokens. Lean redoes the normalization and checks the operations, signs, result and ray. [The proof runner](../tools/standard_audit/prove.py) checks each file hash and all theorem dependencies. It rejects proof holes and extra axioms beyond the standard `propext`, `Classical.choice` and `Quot.sound`. Lean runs separately for an audit or an individual certificate. Live browser and production checks use Rust. This leaves the text-to-tree conversion, the decoder, toolchain, application code and natural-language meaning outside the theorem. The proof does not establish that the Rust parser or solver accepts every intended wording or always terminates within the limits.
-
-With the [shared proof environment](../tools/standard_audit/README.md#prepare-mathlib-once) available, run `python3 tools/check.py --proof` to require fresh certificates from the shipped Rust/WASM build. This covers 9,504 locally generated lessons plus constant cases, invalid divisions and corruption tests. It also rebuilds a [reference solver for ten typed forms](../tools/standard_audit/coverage/README.md) and replays a separate, overlapping grid of 9,720 inputs. All 9,648 defined cases must pass without a reference fallback. The other 72 must refuse division by zero. These checks need no public datasets or language model. The larger [audit](../tools/standard_audit/README.md#check-the-selected-public-calculations) adds public calculations.
+Run `python3 tools/check.py --proof` to have Lean check every proof again, with [the pinned tools](../tools/standard_audit/rust_proof/README.md#prove-it-again). The runner rejects a proof hole and any axiom beyond the standard `propext`, `Classical.choice` and `Quot.sound`.
 
 ### What is proved about production Rust
 
-The [separate Rust proof](../tools/standard_audit/rust_proof/README.md) uses Aeneas, Lean 4.36.0 and Mathlib. It translates the [shared Rust core](../rust/crates/kit-math/src/school.rs). For the [ten supported forms](../tools/standard_audit/rust_proof/Taught.lean), the theorem starts from compact or fully grouped bytes and proves successful parsing and exact construction of the affine row. It covers either placement, every applicable sign and the component bounds below. It proves the typed moves pass [the translated checker](../tools/standard_audit/rust_proof/CheckedSteps.lean), including order reversal. It checks the solution set for every real value of the unknown. A zero slope produces a checked truth value.
+The [Rust proof](../tools/standard_audit/rust_proof/README.md) uses Aeneas, Lean 4.36.0 and Mathlib. It translates the [shared Rust core](../rust/crates/kit-math/src/school.rs). For the [ten supported forms](../tools/standard_audit/rust_proof/Taught.lean), the theorem starts from compact or fully grouped bytes and proves successful parsing and exact construction of the affine row. It covers either placement, every applicable sign and the component bounds below. It proves the typed moves pass [the translated checker](../tools/standard_audit/rust_proof/CheckedSteps.lean), including order reversal. It checks the solution set for every real value of the unknown. A zero slope produces a checked truth value.
 
 [The worked example](../tools/standard_audit/rust_proof/Example.lean) proves the six bytes of `3x+2=5` give exactly `x=1` and the two operations shown above. The family proof covers unboundedly many values of the real unknown. The allowed numerals in the input have a finite size. The [elimination theorem](../tools/standard_audit/rust_proof/Elimination.lean) alone permits all valid rational parameters after normalization.
 
@@ -99,21 +93,6 @@ The compact linear reader uses `x` and no spaces. The [grammar proof](../tools/s
 
 The general reader, including decimal notation and alternate letters, relies on tests. The proof assumes exact arithmetic. The external caller and general fallback, string formatting, re-reading a printed step, serialization, display and classroom language remain outside the formal result. [Grade 8](ma8-ar2.md) reuses the checked operations with a different assignment and output contract.
 
-## Evidence on the shipped build
+## What is tested and not proved
 
-| Run | Cases | Result |
-|---|---:|---|
-| Generated forms, both placements | 8,640 | 5,184 equations and 3,456 inequalities. Two algebra paths, exact inverse formulas, proposed steps and independently replayed Rust lessons agreed. |
-| Additional zero offsets | 288 | All four order signs, including `0−x`, on both sides. |
-| Real-world templates | 576 | 288 ticket and 288 temperature cases with price or rate interpretation. |
-| Previously selected public calculations | 991 | 866 Linear 1D, 97 MathCAMPS and 28 MathFish components, including four inequalities. |
-| Supplementary inequality components | 38 | Extracted from other MathFish groups, including choices and subproblems. Selected independently of whether the solver succeeded. |
-| **Total checked lessons** | **10,533** | Both languages, full pack round trip, typed grading, alternative answers, mutations, independent Python replay and Lean checking. |
-| Constant comparisons | 720 | 96 all-real and 624 empty, checked separately by Rust and Lean. |
-| Undefined division | 72 | Every case rejected. |
-
-The sets include repeated mathematical instances. All 9,504 generated written models, 3,786 requested rays and 576 interpretations received applicable tests. The separate graph run accepted 3,456 correct keys and rejected 10,368 changes to direction, inclusion or position. Lean accepted eight positive controls and rejected 26 corrupted records. The symbolic run checked 152 equivalences with Z3 and obtained counterexamples to seven incorrect ones.
-
-[Thirteen paired fixtures](../tests/verification/g7-linear.tsv) cover all 13 applicable task categories for this standard. The six earlier examples remain, including five with human-review components. The wider K–12 matrix has 1,955 paired passes, 83 review-only and 2,602 untested cells among 4,640 applicable cells. The 42.1% is a measure of tested example categories. It gives no estimate of the fraction of all mathematics the engine can prove.
-
-The [earlier classifier pilot](rust-standard-audit.md#can-a-decision-model-select-evaluation-questions) remains separate. Its model and rules use provisional labels. The additional MathFish expressions test calculation only. No alignment score, student learning effect or open-ended story comprehension is inferred from them. [Reproduction and source attribution](../tools/standard_audit/README.md).
+The general reader, the lesson text, the grader and the pages rest on ordinary tests: [lessons](../web/test/linear_lesson.test.mjs), [what a student may rewrite](../web/test/linear_assignment.test.mjs), [the size limits](../web/test/linear_limits.test.mjs), [large exact fractions](../tests/test_linear_large_fractions.py) and [the eight-problem pack](../tests/fixtures/ma7_linear.toml). A passing test says the engine was right on that input. It guarantees nothing about the next one.

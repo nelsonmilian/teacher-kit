@@ -1,4 +1,8 @@
-"""One-off, isolated reproduction on Apple silicon. Downloads require --fetch."""
+"""Have Lean prove the Rust engine on Apple silicon, with pinned tools. Downloads require --fetch.
+
+With --keep the tools stay in a folder, about 8 GiB. A later run with --keep and no --fetch
+downloads nothing. Without --keep they go to a temporary folder that is removed at the end.
+"""
 import argparse
 import hashlib
 import json
@@ -16,6 +20,23 @@ LEAN = "https://github.com/leanprover/lean4/releases/download/v4.36.0/lean-4.36.
 AENEAS = ("https://github.com/AeneasVerif/aeneas/releases/download/"
           "nightly-2026.12.15-b89ab1e/aeneas-macos-aarch64.tar.gz")
 NIGHTLY = "nightly-2026-11-25"
+PINS = dict(lean=LEAN, aeneas=AENEAS, rust=NIGHTLY)
+
+
+def kept(work):
+    """Whether work holds a finished installation of the pinned tools. Anything else in it is refused."""
+    if not work.exists() or not any(work.iterdir()):
+        return False
+    stamp = work / "kept.json"
+    if not stamp.is_file() or json.loads(stamp.read_text()) != PINS:
+        raise SystemExit(f"{work} is not a finished installation of the pinned tools. "
+                         "Remove it or choose another folder.")
+    return True
+
+
+def default():
+    """Where a kept installation lives unless KIT_PROOF_TOOLS names another folder."""
+    return Path(os.environ.get("KIT_PROOF_TOOLS") or Path.home() / ".local/share/teacher-kit/proof-tools")
 
 
 def archive(folder, url, digest, local):
@@ -31,27 +52,20 @@ def archive(folder, url, digest, local):
     return path
 
 
-def imports(backend, checks, *, calculations=False):
-    """Cache just the modules imported by the requested proof sources."""
-    sources = [HERE.parent / "Linear.lean", HERE.parent / "coverage/Bounds.lean",
-               HERE.parent / "coverage/Families.lean"]
-    if checks != "rust":
-        sources.append(HERE.parent / "Powers.lean")
-        sources.extend((HERE.parent / "coverage").glob("*.lean"))
-    if checks != "certificates":
-        sources.extend(HERE.glob("*.lean"))
-        for name in ("Aeneas", "AeneasMeta"):
-            sources.extend((backend / name).rglob("*.lean"))
-    if calculations:
-        sources.append(HERE.parent / "mathlib/Library.lean")
+def imports(backend):
+    """Cache just the modules imported by the proofs and by the library the translation uses."""
+    sources = [*HERE.glob("*.lean")]
+    for name in ("Aeneas", "AeneasMeta"):
+        sources.extend((backend / name).rglob("*.lean"))
     pattern = re.compile(r"(?m)^(?:(?:public|private|meta) )*import ((?:Mathlib|Batteries)\.[\w.]+)")
-    return {module for path in set(sources) for module in pattern.findall(path.read_text())}
+    return {module for path in sources for module in pattern.findall(path.read_text())}
 
 
-def reproduce(work, archives, report=None, mathlib_report=None, *, checks="rust"):
+def reproduce(work, archives, report=None, *, fetch=True):
     tools, lean = work / "tools", work / "lean"
-    tools.mkdir()
-    lean.mkdir()
+    ready = kept(work)
+    if not ready and not fetch:
+        raise SystemExit(f"{work} holds no installation. Run once with --fetch to download the pinned tools.")
     backend = tools / "backends/lean"
     env = {**os.environ, "CARGO_HOME": str(work / "cargo"), "RUSTUP_HOME": str(work / "rustup"),
            "RUSTUP_TOOLCHAIN": NIGHTLY, "MATHLIB_CACHE_DIR": str(work / "cache"),
@@ -64,6 +78,21 @@ def reproduce(work, archives, report=None, mathlib_report=None, *, checks="rust"
     def run(*args, cwd=work):
         subprocess.run(args, cwd=cwd, env=env, check=True)
 
+    if not ready:
+        work.mkdir(parents=True, exist_ok=True)
+        tools.mkdir()
+        lean.mkdir()
+        install(work, tools, lean, backend, archives, run)
+        (work / "kept.json").write_text(json.dumps(PINS))
+    if fetch:
+        run("rustup", "toolchain", "install", NIGHTLY, "--no-self-update", "--profile", "minimal",
+            "--component", "rustc-dev", "--component", "rust-src")
+        run("lake", "exe", "cache", "get", *sorted(imports(backend)), cwd=backend)
+    options = ["--report", report.resolve()] if report else []
+    run(sys.executable, HERE / "verify.py", "--aeneas", tools, "--control", *options)
+
+
+def install(work, tools, lean, backend, archives, run):
     print("Checking release archives and preparing the isolated toolchains", flush=True)
     package = archive(work, AENEAS, "6dca5f08278f72cf49bf8fe6802ae0399e9acc5c85e0bc25c5c1b5f348f896c6", archives)
     run("tar", "-xzf", package, "-C", tools)
@@ -77,9 +106,6 @@ def reproduce(work, archives, report=None, mathlib_report=None, *, checks="rust"
             raise SystemExit("Failed to decompress Lean")
     if not archives:
         package.unlink()
-    if checks != "certificates":
-        run("rustup", "toolchain", "install", NIGHTLY, "--no-self-update", "--profile", "minimal",
-            "--component", "rustc-dev", "--component", "rust-src")
 
     # A normal Lake update can clone histories for the entire dependency tree.
     # Keep only the exact commits in the checksummed release manifest.
@@ -92,40 +118,33 @@ def reproduce(work, archives, report=None, mathlib_report=None, *, checks="rust"
         run("git", "fetch", "--quiet", "--depth=1", "origin", pkg["rev"], cwd=checkout)
         run("git", "checkout", "--quiet", "--detach", pkg["rev"], cwd=checkout)
 
-    modules = imports(backend, checks, calculations=bool(mathlib_report))
-    run("lake", "exe", "cache", "get", *sorted(modules), cwd=backend)
-    if checks != "rust":
-        run(sys.executable, HERE.parent / "prove.py", "--fresh")
-        run(sys.executable, HERE.parent / "coverage/verify.py")
-        run(sys.executable, HERE.parent / "grade_eight.py", "--fresh")
-    if checks != "certificates":
-        options = ["--report", report.resolve()] if report else []
-        run(sys.executable, HERE / "verify.py", "--aeneas", tools, "--control", *options)
-    if mathlib_report:
-        run(sys.executable, HERE.parent/"mathlib_audit.py", "--backend", backend,
-            "--out", mathlib_report.resolve())
+
+def parse(arguments=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--fetch", action="store_true", help="download the pinned tools that are missing")
+    parser.add_argument("--keep", type=Path, metavar="DIR", nargs="?", const=default(),
+                        help="keep the tools in DIR and reuse them. Without DIR: the folder KIT_PROOF_TOOLS "
+                             "names, or ~/.local/share/teacher-kit/proof-tools")
+    parser.add_argument("--archives", type=Path, help="reuse local Lean/Aeneas release archives by filename")
+    parser.add_argument("--report", type=Path, help="save the validated source and theorem inventory")
+    options = parser.parse_args(arguments)
+    if not options.fetch and not options.keep:
+        parser.error("A temporary folder starts empty: pass --fetch. Or pass --keep to use a kept installation.")
+    return options
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--fetch", action="store_true", required=True, help="download tools in a temporary directory")
-    parser.add_argument("--archives", type=Path, help="reuse local Lean/Aeneas release archives by filename")
-    parser.add_argument("--checks", choices=("rust", "certificates", "all"), default="rust",
-                        help="translate Rust, replay fresh certificates, or do both in the same installation")
-    parser.add_argument("--report", type=Path, help="save the validated source and theorem inventory")
-    parser.add_argument("--mathlib-report", type=Path, help="also check the Rust DSL results with the same Mathlib")
-    options = parser.parse_args()
-    if options.checks == "certificates" and options.report:
-        parser.error("--report requires --checks rust or --checks all")
+    options = parse()
     if (platform.system(), platform.machine()) != ("Darwin", "arm64"):
-        parser.error("These release checksums are for Apple silicon macOS")
-    required = ["curl", "git", "tar", "zstd"]
-    if options.checks != "certificates":
-        required.append("rustup")
-    if options.checks != "rust" or options.mathlib_report:
-        required.append("node")
-    for name in required:
+        raise SystemExit("These release checksums are for Apple silicon macOS")
+    for name in ("git", "rustup", *(("curl", "tar", "zstd") if options.fetch else ())):
         if not shutil.which(name):
-            parser.error(f"Missing {name}")
-    with tempfile.TemporaryDirectory(prefix="kit-order-tools-") as tmp:
-        reproduce(Path(tmp), options.archives, options.report, options.mathlib_report, checks=options.checks)
+            raise SystemExit(f"Missing {name}")
+    if options.keep:
+        home = options.keep.expanduser().resolve()
+        reproduce(home, options.archives, options.report, fetch=options.fetch)
+        print(f"The tools stay in {home}. To prove again without downloading:\n"
+              f"  python3 tools/standard_audit/rust_proof/reproduce_macos.py --keep {home}")
+    else:
+        with tempfile.TemporaryDirectory(prefix="kit-order-tools-") as tmp:
+            reproduce(Path(tmp), options.archives, options.report)

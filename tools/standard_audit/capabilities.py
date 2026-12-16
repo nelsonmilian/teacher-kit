@@ -3,10 +3,8 @@ from __future__ import annotations
 
 import csv
 import re
-from collections import defaultdict
 
-from audit import HERE, digest
-import mathlib_audit
+from files import HERE, digest
 
 REGISTRY = HERE/"capabilities.tsv"
 ROUTES = HERE/"capability_routes.tsv"
@@ -18,8 +16,7 @@ TAGS = {
     "notation": "Use the requested notation", "units": "Check units and measurement",
 }
 
-# Only these bindings connect capabilities to the audited translation.
-# An import or a DSL example alone can never add a binding.
+# Only these bindings connect a capability to proofs of the translated Rust.
 IMPLEMENTATION = {
     "linear.read": ["linear grammar", "linear rejection", "unique interpretation"],
     "linear.row": ["affine row"],
@@ -84,14 +81,13 @@ def load(codes, proofs):
     routes = records(ROUTES, ["code","targets","review"])
     if set(routes) != set(codes):
         raise ValueError(f"Review benchmark catalog changes {set(codes) ^ set(routes)}")
-    facts = mathlib_audit.bindings()
-    if (set(facts) | set(IMPLEMENTATION)) - caps.keys():
+    if set(IMPLEMENTATION) - caps.keys():
         raise ValueError("Unknown capability in the proof index")
     for key, cap in caps.items():
         if not re.fullmatch(r"[a-z]+(?:\.[a-z]+)*", key):
             raise ValueError(f"Unknown ID format {key}")
         cap.update(dependencies=names(cap["dependencies"], caps, key), proofs=IMPLEMENTATION.get(key, []),
-                   imports=facts.get(key, []), targets=[], uses=[], linked=[])
+                   targets=[], uses=[], linked=[])
         if set(cap["proofs"]) - proofs.keys():
             raise ValueError(f"Unknown proof for {key}")
     closure(caps, caps)
@@ -126,38 +122,6 @@ def link(caps, row, bound, extra):
     row["links"] = list(dict.fromkeys([*proofs,*extra]))
 
 
-def attach_mathlib(data, report):
-    """Re-evaluate the shipped DSL and bind each checked result to its actual source rows."""
-    tasks, omitted = mathlib_audit.select()
-    mathlib_audit.validate_record(report, tasks, omitted)
-    rows = {row["code"]:row for row in data["rows"]}
-    for row in rows.values():
-        row.pop("calculations", None)
-        row.pop("omissions", None)
-    for skipped in omitted:
-        rows[skipped["code"]].setdefault("omissions", []).append(skipped)
-    refs, owners = {}, defaultdict(set)
-    for task in tasks:
-        name = task["name"]
-        refs[name] = {k:task[k] for k in ("dsl","result","actions","claim")}
-        for use in task["uses"]:
-            code = use["code"]
-            rows[code].setdefault("calculations", []).append(dict(use, name=name))
-            for k in task["actions"]:
-                owners[k].add(code)
-    matched = [r for r in rows.values() if r.get("calculations")]
-    examples = sum(len(r["calculations"]) for r in matched)
-    data["mathlib"] = dict(revision=mathlib_audit.MATHLIB, declarations=len(report["facts"]),
-                           statements=report["statements"],
-                           examples=examples, fixtures=examples+len(omitted),
-                           identities=sum(t["result"]["kind"]=="poly" for t in tasks),
-                           calculations=len(tasks), benchmarks=len(matched),
-                           standards=len({r["standard"] for r in matched}), tasks=refs,
-                           controls=len(report["controls"]), omitted=len(omitted), source=report["file"])
-    for key, cap in data["capabilities"].items():
-        cap["calculations"] = sorted(owners[key])
-
-
 def work_plan(data, selectors):
     """A union of work, with proposed dependencies distinct from reviewed proof links."""
     rows = data["rows"]
@@ -169,19 +133,16 @@ def work_plan(data, selectors):
     caps = data["capabilities"]
     needs = closure(caps, (k for r in rows for k in r["plan"]["targets"]))
     references = [p for row in rows for p in row.get("links", ())]
-    imports = list(dict.fromkeys(n for k in needs for n in caps[k]["imports"]))
-    calculations = [t["name"] for row in rows for t in row.get("calculations", ())]
     codes = {r["code"] for r in rows}
     bound = {k: [code for code in caps[k]["linked"] if code in codes] for k in needs}
-    return dict(benchmarks=[row["code"] for row in rows], capabilities=needs, imports=imports,
+    return dict(benchmarks=[row["code"] for row in rows], capabilities=needs,
                 proofs=list(dict.fromkeys(references)), references=len(references),
                 bound={key:v for key,v in bound.items() if v},
                 unproved=[k for k in needs if not caps[k]["proofs"]],
                 obligations={r["code"]:{k:r[k] for k in ("requires","scope","remaining")} for r in rows
                              if r["reviewed"]},
-                calculations=list(dict.fromkeys(calculations)), examples=len(calculations),
                 needs_review=[r["code"] for r in rows if not r["reviewed"]],
-                rust_record=bool(data.get("implementation")), mathlib_record=bool(data.get("mathlib")))
+                rust_record=bool(data.get("implementation")))
 
 
 def priorities(data):
@@ -191,13 +152,32 @@ def priorities(data):
         targets = cap["targets"]
         if targets and not cap["proofs"]:
             items.append(dict(id=key, targets=len(targets), standards=len({c.rsplit(".",1)[0] for c in targets}),
-                              uses=len(cap["uses"]), imports=len(cap["imports"])))
+                              uses=len(cap["uses"])))
     return sorted(items, key=lambda x: (-x["targets"],-x["standards"],x["id"]))
 
 
+def order(data):
+    """Rank the unproved capabilities by how many benchmarks each next proof would complete.
+    A benchmark is complete here when every capability it needs has a Rust proof. This plans
+    proof work from the proposed routes. It reviews no benchmark."""
+    caps = data["capabilities"]
+    needs = [set(row["plan"]["needs"]) for row in data["rows"]]
+    have = {key for key, cap in caps.items() if cap["proofs"]}
+    complete = lambda keys: sum(need <= keys for need in needs)
+    result = dict(proved=len(have), complete=complete(have), steps=[])
+    left, done = sorted(set(caps)-have), complete(have)
+    while left:
+        best = max(left, key=lambda key: (complete(have|{key}), sum(key in need for need in needs)))
+        left.remove(best)
+        have.add(best)
+        result["steps"].append(dict(id=best, name=caps[best]["name"], complete=complete(have),
+                                    added=complete(have)-done))
+        done = complete(have)
+    return result
+
+
 def fingerprints():
-    return {p.name:digest(p) for p in (REGISTRY, ROUTES, HERE/"standards.py", HERE/"capabilities.py",
-                                       mathlib_audit.LIBRARY)}
+    return {p.name:digest(p) for p in (REGISTRY, ROUTES, HERE/"standards.py", HERE/"capabilities.py")}
 
 
 def export(data, folder):
@@ -208,16 +188,14 @@ def export(data, folder):
     write_csv(folder/"capabilities.csv", [
         dict(id=key, name=c["name"], direct=len(c["targets"]), including_dependencies=len(c["uses"]),
              lesson_links=len(c["linked"]), dependencies=" ".join(c["dependencies"]),
-             calculated_benchmarks=len(c["calculations"]) if "calculations" in c else "",
-             library=" ".join(c["imports"]), rust_proofs=" ".join(data["proofs"][k]["theorem"] for k in c["proofs"]),
+             rust_proofs=" ".join(data["proofs"][k]["theorem"] for k in c["proofs"]),
              scope=c["scope"])
         for key,c in data["capabilities"].items()
     ])
     write_csv(folder/"benchmark-plan.csv", [
         dict(code=r["code"], standard=r["standard"], reviewed=r["reviewed"], targets=" ".join(r["plan"]["targets"]),
              needs=" ".join(r["plan"]["needs"]), review_flags=" ".join(r["plan"]["review"]),
-             links=" ".join(r["plan"]["linked"]), calculations=" ".join(t["name"] for t in r.get("calculations", [])),
-             unchecked_fixtures=len(r.get("omissions", [])) if data.get("mathlib") else "",
+             links=" ".join(r["plan"]["linked"]),
              required=" + ".join(" or ".join(options) for options in r.get("requires", [])),
              remaining=r.get("remaining","Review the benchmark and its clarifications."), source=r["source"])
         for r in data["rows"]
@@ -226,8 +204,6 @@ def export(data, folder):
     records = ""
     if data.get("implementation"):
         records += '<a href="rust-proof.json">Rust proof record</a>'
-    if data.get("mathlib"):
-        records += '<a href="mathlib.lean">Lean calculations</a><a href="mathlib.json">Mathlib record</a>'
     content = json.dumps(data, ensure_ascii=False, separators=(",",":")).replace("<", r"\u003c")
     (folder/"capabilities.html").write_text(template.replace("<!--RECORDS-->", records).replace("/*INDEX*/", content))
 

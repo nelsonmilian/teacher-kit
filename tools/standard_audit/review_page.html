@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Teacher Kit · Check the drafted requirements</title>
+<style>
+:root{color-scheme:light;--ink:#173533;--muted:#465e5c;--teal:#096053;--wash:#e4f3ed;--paper:#f6f5ee;--rule:#d7e1dc;--sand:#fff2d0;--white:#fff;--amber:#844411}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{width:min(1180px,94%);margin:auto;padding:24px 0 56px}
+header,.tools,.stats,summary,.chips{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+header{justify-content:space-between;padding-bottom:14px;border-bottom:1px solid #c0d1c8;font-size:.85rem}
+header b,h4{font-size:.76rem;text-transform:uppercase;letter-spacing:.1em;color:var(--teal)}
+h1,h2,h3,h4,p,ol{margin:0}h1{font:400 clamp(1.9rem,4.4vw,3rem)/1.1 Georgia,serif;letter-spacing:-.02em;margin:22px 0 10px}
+h2{font:400 1.45rem/1.2 Georgia,serif;margin:26px 0 8px}h3{font-size:1.05rem;display:flex;flex-wrap:wrap;gap:8px;align-items:center}h4{margin-bottom:5px}
+p{max-width:80ch}.lead,.note,small{color:var(--muted)}.lead{margin:6px 0 12px}.note,small{font-size:.88rem}
+a{color:var(--teal);text-underline-offset:3px}
+input,select,button{font:inherit;background:var(--white);color:var(--ink);border:1px solid #aebfb9;padding:9px 12px;border-radius:8px;max-width:100%;min-width:0}
+button{cursor:pointer;font-size:.9rem;font-weight:600}button:hover{border-color:var(--teal);background:var(--wash)}
+:focus-visible{outline:3px solid #d98032;outline-offset:3px}
+.tools{margin:18px 0 12px;align-items:end}.tools label{display:grid;gap:4px;font-size:.84rem;font-weight:600}.tools label:first-child{flex:1 1 320px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#103e39;color:#fff;margin:18px 0;border-radius:14px;padding:18px 0}
+.stat{padding:0 18px;font-size:.92rem;min-width:0}.stat+.stat{border-left:1px solid #47706b}.stat b{display:block;font:2rem/1.1 Georgia,serif}.stat small{display:block;color:#bcdcd3}
+details.parent{background:var(--white);border:1px solid var(--rule);border-radius:12px;margin:8px 0;overflow:hidden}
+summary{cursor:pointer;padding:13px 16px}summary::-webkit-details-marker{display:none}
+summary::before{content:'+';font-weight:700;color:var(--teal);width:1ch}details[open]>summary::before{content:'−'}
+details[open]>summary,summary:hover{background:#f0f8f5}summary .title{flex:1 1 220px;color:var(--muted)}
+.chip{background:#eef2ef;border-radius:5px;font:500 .8rem/1.45 system-ui;padding:3px 8px;white-space:nowrap}.review{color:var(--amber);background:var(--sand)}.live{color:#085447;background:var(--wash)}
+.bench{border-top:1px solid var(--rule);padding:16px}.bench.differs{box-shadow:inset 4px 0 0 #d9a441}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 22px;margin-top:10px}
+.cell{padding:9px 0;border-top:1px dashed var(--rule);min-width:0;overflow-wrap:anywhere}.cols>.cell:nth-child(-n+2){border-top:0}
+.cell p+p,.cell ol+p{margin-top:7px}.must{padding-left:1.3em}.must li{margin:2px 0}.must i{color:var(--muted)}
+.act{background:var(--wash);border-radius:5px;padding:1px 6px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.label{font-weight:600}.extra{margin-top:10px;padding:10px 12px;border-radius:9px;background:var(--sand)}.extra.done{background:var(--wash)}
+.paste{border-top:1px solid var(--rule);padding:16px;background:#fbfaf5}
+pre{margin:8px 0 0;padding:12px;background:#12302d;color:#e9f4f0;border-radius:9px;font:.8rem/1.5 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:320px;overflow:auto}
+.paste div{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+footer{margin-top:26px;border-top:1px solid #c0d1c8;padding-top:14px}footer ol{padding-left:1.3em;max-width:80ch}footer li{margin:4px 0}
+code{font:.86em ui-monospace,monospace;background:#eef2ef;border-radius:4px;padding:1px 5px}.empty{padding:18px;color:var(--muted)}
+@media(max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}.cols>.cell:nth-child(2){border-top:1px dashed var(--rule)}.stats{grid-template-columns:repeat(2,1fr);row-gap:16px}.stat:nth-child(3){border-left:0}}
+</style>
+<main>
+<header><b>Teacher Kit &nbsp;/&nbsp; Math engine</b><span>Florida B.E.S.T. mathematics, July 2025 edition</span></header>
+<h1>Does the draft say what Florida asks?</h1>
+<p class="lead">Pi read each benchmark and listed what the student must do. Every line on the right is a proposal. Read Florida’s text on the left, correct the draft, and only then move the standard into the index.</p>
+<div class="stats" role="status" aria-live="polite">
+<div class="stat"><b id="nParents"></b>Standards shown<small id="nBench"></small></div>
+<div class="stat"><b id="nDraft"></b>Benchmarks drafted<small id="nNone"></small></div>
+<div class="stat"><b id="nDiffer"></b>Two readings differ<small id="nTwice"></small></div>
+<div class="stat"><b id="nControl"></b>Control<small id="control"></small></div>
+</div>
+<div class="tools">
+<label>Benchmark, standard or words<input type="search" id="query" placeholder="Try MA.4.FR.2, graph or remainder"></label>
+<label>Show<select id="show"><option value="">Every standard</option><option value="differs">Two readings differ</option><option value="none">No draft yet</option><option value="reviewed">Already reviewed</option></select></label>
+<button id="open" type="button">Open all</button>
+</div>
+<div id="list"></div>
+<footer>
+<h2>Move a standard into the index</h2>
+<ol>
+<li>Copy the standard’s entries into <code>REVIEW</code> in <code>tools/standard_audit/standards.py</code> and add its code to <code>PARENTS</code>. Or print them with <code>python3 tools/standard_audit/dispatch.py --entries CODE</code>.</li>
+<li>Correct each entry against Florida’s text. Keep one group for each thing the student must produce. Put kinds of numbers, forms and limits in the scope.</li>
+<li>Rewrite the line that starts with <code id="marker"></code> as what still has to be checked or built. The index refuses an entry that still carries the mark.</li>
+<li>Run <code>python3 tools/check.py</code>. The count of reviewed benchmarks in the tests changes with each standard you add.</li>
+</ol>
+</footer>
+</main>
+<script>
+"use strict";
+const data=/*DATA*/;
+const $=id=>document.getElementById(id);
+const make=(tag,text,cls)=>{const el=document.createElement(tag);if(text!==undefined)el.textContent=text;if(cls)el.className=cls;return el};
+const split=text=>{const cut=text.split(/\bClarification \d+:/);return{statement:cut[0].replace(/Benchmark Clarifications?:\s*$/,"").trim(),notes:cut.slice(1).map(s=>s.trim())}};
+const cell=(title,...items)=>{const el=make("div",undefined,"cell");el.append(make("h4",title),...items);return el};
+const labelled=(name,text)=>{const p=make("p");p.append(make("span",name+" ","label"),text);return p};
+function actions(requires){
+  const list=make("ol",undefined,"must");
+  for(const group of requires){const li=make("li");group.forEach((a,i)=>{if(i)li.append(make("i"," or "));li.append(make("span",a,"act"))});list.append(li)}
+  return list;
+}
+function bench(b){
+  const el=make("section",undefined,"bench"+(b.differs?" differs":""));
+  const head=make("h3"),link=make("a",b.code);
+  link.href=b.source;link.target="_blank";link.rel="noopener";
+  head.append(link,make("small","PDF page "+b.page));
+  if(b.differs)head.append(make("span","Two readings differ","chip review"));
+  if(!b.draft)head.append(make("span","No draft yet","chip"));
+  el.append(head);
+  const text=split(b.text),grid=make("div",undefined,"cols"),d=b.draft;
+  grid.append(cell("Florida’s text",make("p",text.statement)),
+    d?cell("Draft: the student must",actions(d.requires),labelled("Within",d.scope),labelled("Risk",d.gap))
+     :cell("Draft",make("p","Nothing came back in the right form. Send this standard again with --run --retry.","note")));
+  text.notes.forEach((note,i)=>grid.append(cell("Clarification "+(i+1),make("p",note)),cell("Draft’s reading",make("p",d?d.clarifications[i]:"—"))));
+  el.append(grid);
+  if(b.differs){const box=make("div",undefined,"extra");box.append(make("h4","Another reading of the same text"),actions(b.other.requires));el.append(box)}
+  if(b.reviewed){const box=make("div",undefined,"extra done");box.append(make("h4","Reviewed requirement in the index"),actions(b.reviewed));el.append(box)}
+  if(b.needs.length){const chips=make("div",undefined,"chips");chips.style.marginTop="10px";chips.append(make("small","Proposed capabilities"));for(const k of b.needs)chips.append(make("span",k,"chip"));el.append(chips)}
+  return el;
+}
+function paste(p){
+  const el=make("div",undefined,"paste"),row=make("div"),pre=make("pre",p.entries),copy=make("button","Copy the entries");
+  copy.type="button";
+  copy.onclick=async()=>{
+    try{await navigator.clipboard.writeText(p.entries);copy.textContent="Copied"}
+    catch{const range=document.createRange();range.selectNodeContents(pre);const sel=getSelection();sel.removeAllRanges();sel.addRange(range);copy.textContent="Selected. Copy it now"}
+  };
+  row.append(make("h4","Entries for standards.py"),copy);
+  el.append(row,make("p","Correct them first. The index refuses an entry whose last line still starts with "+data.marker.trim()+".","note"),pre);
+  return el;
+}
+function parent(p,opened){
+  const el=make("details",undefined,"parent"),top=make("summary"),n=p.benchmarks.filter(b=>b.differs).length;
+  top.append(make("b",p.code),make("span",p.title,"title"),make("span",p.benchmarks.length+(p.benchmarks.length===1?" benchmark":" benchmarks"),"chip"));
+  if(n)top.append(make("span",n+(n===1?" differs":" differ"),"chip review"));
+  if(!p.entries)top.append(make("span","No draft yet","chip"));
+  if(p.benchmarks.some(b=>b.reviewed))top.append(make("span","Reviewed","chip live"));
+  el.append(top);
+  let filled=false;
+  const fill=()=>{if(filled)return;filled=true;for(const b of p.benchmarks)el.append(bench(b));if(p.entries)el.append(paste(p))};
+  el.addEventListener("toggle",()=>{if(el.open)fill()});
+  if(opened){fill();el.open=true}
+  return el;
+}
+const words=p=>[p.code,p.title,...p.benchmarks.flatMap(b=>[b.code,b.text,b.summary,...(b.draft?[b.draft.scope,b.draft.gap,...b.draft.requires.flat()]:[])])].join(" ").toLowerCase();
+const index=data.parents.map(p=>[p,words(p)]);
+let all=false;
+function draw(){
+  const query=$("query").value.trim().toLowerCase(),show=$("show").value,list=$("list");
+  const kept=index.filter(([p,text])=>(!query||text.includes(query))&&(!show
+    ||(show==="differs"&&p.benchmarks.some(b=>b.differs))||(show==="none"&&p.benchmarks.some(b=>!b.draft))||(show==="reviewed"&&p.benchmarks.some(b=>b.reviewed)))).map(([p])=>p);
+  list.replaceChildren(...kept.map(p=>parent(p,all||(query&&kept.length<=6))));
+  if(!kept.length)list.append(make("p","No standard matches. Clear the search or choose Every standard.","empty"));
+  const benches=kept.flatMap(p=>p.benchmarks),drafted=benches.filter(b=>b.draft).length;
+  $("nParents").textContent=kept.length;$("nBench").textContent=benches.length+" benchmarks";
+  $("nDraft").textContent=drafted;$("nNone").textContent=(benches.length-drafted)+" without a draft";
+  const twice=benches.filter(b=>b.other).length;
+  $("nDiffer").textContent=twice?benches.filter(b=>b.differs).length:"—";
+  $("nTwice").textContent=twice?"Of "+twice+" read twice. Start with these":"Ask Pi once more with --run --second";
+}
+$("nControl").textContent=data.count.control?data.count.same+" of "+data.count.control:"None";
+$("control").textContent=data.count.control?"Reviewed benchmarks where the draft has the reviewed structure":"Send a reviewed standard to measure the drafts";
+$("marker").textContent=data.marker.trim();
+$("query").oninput=draw;$("show").onchange=draw;
+$("open").onclick=()=>{all=!all;$("open").textContent=all?"Close all":"Open all";draw()};
+draw();
+</script>
+</html>

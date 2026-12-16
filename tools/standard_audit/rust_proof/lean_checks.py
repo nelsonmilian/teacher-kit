@@ -1,4 +1,4 @@
-"""Shared Lean and Mathlib checks for certificates, DSL results and translated Rust."""
+"""Prepare the pinned Lean and Mathlib, and hold every reported theorem to the allowed axioms."""
 from __future__ import annotations
 
 import os
@@ -41,7 +41,7 @@ def prepare(backend=None, *, work=None):
         backend = Path(env["AENEAS_HOME"]) / "backends/lean"
     if not backend:
         raise VerificationError("Set KIT_MATHLIB to the prepared Mathlib checkout or Lake project. "
-                                "See tools/standard_audit/README.md.")
+                                "See tools/standard_audit/rust_proof/README.md.")
     backend = Path(backend).resolve()
     checkout = backend if (backend/"Mathlib.lean").is_file() else backend/".lake/packages/mathlib"
     if not (checkout/"Mathlib.lean").is_file():
@@ -105,18 +105,6 @@ def validate_axioms(found):
         unexpected = sorted(used - AXIOMS)
         if unexpected:
             raise VerificationError(f"Unexpected axiom for {name}: {', '.join(unexpected)}")
-
-
-def matches_inventory(found, expected):
-    """Validate a saved theorem record with the same rules as the live compiler output."""
-    if not isinstance(found, dict):
-        return False
-    try:
-        validate_theorem_inventory(found.items(), expected)
-        validate_axioms(found.items())
-    except VerificationError:
-        return False
-    return True
 
 
 def check_log(log, expected):
