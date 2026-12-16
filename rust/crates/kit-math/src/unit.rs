@@ -38,8 +38,20 @@ impl Dim {
         }
     }
 
+    fn to_dim_vec(self) -> crate::school::measure::DimVec {
+        crate::school::measure::DimVec {
+            length: self.length,
+            time: self.time,
+            mass: self.mass,
+            degrees: self.degrees,
+            radians: self.radians,
+            currency: self.currency,
+            grid: self.grid,
+        }
+    }
+
     fn plus(self, o: Self) -> Self {
-        Self {
+        let out = Self {
             length: self.length + o.length,
             time: self.time + o.time,
             mass: self.mass + o.mass,
@@ -47,7 +59,17 @@ impl Dim {
             radians: self.radians + o.radians,
             currency: self.currency + o.currency,
             grid: self.grid + o.grid,
-        }
+        };
+        assert!(
+            crate::school::measure::check_dim_op(
+                self.to_dim_vec(),
+                o.to_dim_vec(),
+                crate::school::measure::DimOp::Mul,
+                out.to_dim_vec(),
+            ),
+            "dimension addition failed proved check"
+        );
+        out
     }
 
     pub fn kind_name(&self) -> &'static str {
@@ -270,6 +292,8 @@ impl Unit {
     /// multiplied by. A named unit of `other` that measures what one of self's measures is first turned into self's:
     /// ft times in is ft², the inches turned into feet; L times mL is L².
     pub fn combine(&self, other: &Self, sign: i32) -> (Self, Rational) {
+        let d1 = self.dim();
+        let d2 = other.dim();
         let mut parts = self.parts.clone();
         let mut scale = Rational::one();
         for (sym, p) in &other.parts {
@@ -309,7 +333,24 @@ impl Unit {
                 parts.retain(|sym, _| base(sym).dim.length == 0);
             }
         }
-        (Self { parts }, scale)
+        let out = Self { parts };
+        if sign == 1 || sign == -1 {
+            let op = if sign == 1 {
+                crate::school::measure::DimOp::Mul
+            } else {
+                crate::school::measure::DimOp::Div
+            };
+            assert!(
+                crate::school::measure::check_dim_op(
+                    d1.to_dim_vec(),
+                    d2.to_dim_vec(),
+                    op,
+                    out.dim().to_dim_vec(),
+                ),
+                "unit combine dimension check failed proved check"
+            );
+        }
+        (out, scale)
     }
 
     pub fn pow(&self, exp: i32) -> Result<Self, MathError> {
@@ -341,14 +382,37 @@ impl Unit {
     /// The number an amount in self is multiplied by to be in `target`: 12 for ft into in. Refused where the two do
     /// not measure the same thing.
     pub fn conversion_to(&self, target: &Self, op: &str) -> Result<Rational, MathError> {
-        if self.dim() != target.dim() {
+        let d1 = self.dim();
+        let d2 = target.dim();
+        if d1 != d2 {
             return Err(MathError::DimensionMismatch {
                 op: op.to_string(),
                 left: self.to_string(),
                 right: target.to_string(),
             });
         }
-        self.factor()?.checked_div(&target.factor()?)
+        assert!(
+            crate::school::measure::check_dim_op(
+                d1.to_dim_vec(),
+                d2.to_dim_vec(),
+                crate::school::measure::DimOp::Same,
+                d1.to_dim_vec(),
+            ),
+            "compatible dimension check failed proved check"
+        );
+        let from = self.factor()?;
+        let to = target.factor()?;
+        let factor = from.checked_div(&to)?;
+        assert!(
+            crate::school::measure::check_unit_convert(
+                &Rational::one().to_ratio(),
+                &from.to_ratio(),
+                &to.to_ratio(),
+                &factor.to_ratio(),
+            ),
+            "unit conversion factor failed proved check"
+        );
+        Ok(factor)
     }
 
     /// Kept for callers that only test: whether the two measure the same thing.

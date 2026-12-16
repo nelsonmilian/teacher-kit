@@ -59,12 +59,133 @@ pub enum DslError {
     Math(#[from] MathError),
 }
 
-/// Parse, statically check, and evaluate a DSL program against optional `figure` and `given` JSON.
-pub fn run(
+/// Which execution path evaluated a check expression.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ArithEngine {
+    Proved,
+    General,
+}
+
+fn given_subst_items(given: &serde_json::Value) -> Option<(Vec<String>, Vec<kit_math::Rational>)> {
+    let serde_json::Value::Object(map) = given else {
+        return None;
+    };
+    let mut names = Vec::new();
+    let mut env = Vec::new();
+    for (name, value) in map {
+        if let serde_json::Value::Number(n) = value {
+            if let Ok(r) = kit_math::Rational::parse_exponent_form(&n.to_string()) {
+                names.push(name.clone());
+                env.push(r);
+            }
+        }
+    }
+    Some((names, env))
+}
+
+fn subst_of_given(expr: &ast::Expr, names: &[String]) -> Option<kit_math::rational::SubstExpr> {
+    use ast::{BinOp, Expr, UnaryOp};
+    use kit_math::rational::{subst_literal, SubstExpr};
+    match expr {
+        Expr::Number(r) => subst_literal(r),
+        Expr::Field { target, name } => {
+            let Expr::Ident(root) = target.as_ref() else {
+                return None;
+            };
+            if root != "given" {
+                return None;
+            }
+            let pos = names.iter().position(|n| n == name)?;
+            Some(SubstExpr::Var(pos))
+        }
+        Expr::Unary { op: UnaryOp::Neg, expr } => {
+            Some(SubstExpr::Neg(Box::new(subst_of_given(expr, names)?)))
+        }
+        Expr::Binary { op, left, right } => {
+            let l = Box::new(subst_of_given(left, names)?);
+            let r = Box::new(subst_of_given(right, names)?);
+            match op {
+                BinOp::Add => Some(SubstExpr::Add(l, r)),
+                BinOp::Sub => Some(SubstExpr::Sub(l, r)),
+                BinOp::Mul => Some(SubstExpr::Mul(l, r)),
+                BinOp::Div => Some(SubstExpr::Div(l, r)),
+                _ => None,
+            }
+        }
+        _ => None,
+    }
+}
+
+fn eval_given_rational(
+    program: &ast::Program,
+    given: &serde_json::Value,
+) -> Option<Result<kit_math::Value, DslError>> {
+    use ast::{BinOp, Expr};
+    use kit_math::rational::RelOp;
+    if !program.statements.is_empty() {
+        return None;
+    }
+    let (names, env) = given_subst_items(given)?;
+    if let Expr::Binary { op, left, right } = &program.result {
+        let rel = match op {
+            BinOp::Eq => Some(RelOp::Eq),
+            BinOp::Ne => Some(RelOp::Ne),
+            BinOp::Lt => Some(RelOp::Lt),
+            BinOp::Le => Some(RelOp::Le),
+            BinOp::Gt => Some(RelOp::Gt),
+            BinOp::Ge => Some(RelOp::Ge),
+            _ => None,
+        };
+        if let Some(rel) = rel {
+            let lhs = subst_of_given(left, &names)?;
+            let rhs = subst_of_given(right, &names)?;
+            return Some(
+                kit_math::Rational::check_relation_subst(lhs, rel, rhs, &env)
+                    .map(kit_math::Value::Bool)
+                    .map_err(DslError::from),
+            );
+        }
+    }
+    let expr = subst_of_given(&program.result, &names)?;
+    Some(match kit_math::Rational::eval_subst(expr, &env) {
+        Ok(value) => {
+            if value.bits() > kit_math::MAX_BITS {
+                Err(DslError::Runtime(format!(
+                    "a value in this check grew past {} digits, which no school problem needs",
+                    kit_math::MAX_DIGITS
+                )))
+            } else {
+                Ok(kit_math::Value::Rational(value))
+            }
+        }
+        Err(e) => Err(DslError::from(e)),
+    })
+}
+
+/// Parse, statically check, and evaluate a DSL program against optional `figure` and `given` JSON,
+/// reporting whether the Lean-proved arithmetic evaluator handled the expression directly.
+pub fn run_with_engine(
     src: &str,
     figure: Option<&serde_json::Value>,
     given: Option<&serde_json::Value>,
-) -> Result<EvalOutcome, DslError> {
+) -> Result<(EvalOutcome, ArithEngine), DslError> {
+    if let Some(value) = kit_math::Rational::eval_proved(src)? {
+        if value.bits() > kit_math::MAX_BITS {
+            return Err(DslError::Runtime(format!(
+                "a value in this check grew past {} digits, which no school problem needs",
+                kit_math::MAX_DIGITS
+            )));
+        }
+        return Ok((
+            EvalOutcome {
+                value: kit_math::Value::Rational(value),
+                kept: Kept::default(),
+                known: Vec::new(),
+                steps_used: 1,
+            },
+            ArithEngine::Proved,
+        ));
+    }
     let program = parse(src)?;
     let mut roots = Vec::new();
     if figure.is_some() {
@@ -74,7 +195,33 @@ pub fn run(
         roots.push("given");
     }
     validate_static(&program, &roots)?;
-    Evaluator::new(figure, given).eval_program(&program)
+    if let Some(g) = given {
+        if let Some(result) = eval_given_rational(&program, g) {
+            let value = result?;
+            return Ok((
+                EvalOutcome {
+                    value,
+                    kept: Kept::default(),
+                    known: Vec::new(),
+                    steps_used: 1,
+                },
+                ArithEngine::Proved,
+            ));
+        }
+    }
+    Ok((
+        Evaluator::new(figure, given).eval_program(&program)?,
+        ArithEngine::General,
+    ))
+}
+
+/// Parse, statically check, and evaluate a DSL program against optional `figure` and `given` JSON.
+pub fn run(
+    src: &str,
+    figure: Option<&serde_json::Value>,
+    given: Option<&serde_json::Value>,
+) -> Result<EvalOutcome, DslError> {
+    run_with_engine(src, figure, given).map(|(out, _)| out)
 }
 
 /// Run a check that tests the answer it is handed, where answers vary: `answer` is that answer, and fits(value) says
@@ -168,5 +315,40 @@ mod tests {
         assert!(typed_wrong(r"Total: \(40 + 30 + 24 = 94\) sq ft.", None).is_empty());
         let doubts = typed_wrong(r"Add wrong: \(40 + 30 + 24 = 99\text{ sq ft}\).", None);
         assert_eq!(doubts, vec!["40 + 30 + 24 = 99 sq ft, where 40 + 30 + 24 is 94"]);
+    }
+
+    #[test]
+    fn pure_arithmetic_runs_through_proved_evaluator_and_matches_general() {
+        let proved_cases = [
+            "4+3",
+            "0.8/0.008",
+            "3.407-3-0.4",
+            "(-3/4)/(9/8)",
+            "-3.50-12.75",
+            "1+3/8",
+            "30*40*(1+15/100)+20*35*(1-10/100)+(2000-30*40-20*35)-12",
+            "(2.6-(20/50*0+15/50*2+5/50*10))/(10/50)",
+        ];
+        for src in proved_cases {
+            let (out, engine) = run_with_engine(src, None, None).expect(src);
+            assert_eq!(engine, ArithEngine::Proved, "{src}");
+            let program = parse(src).unwrap();
+            let general = Evaluator::new(None, None).eval_program(&program).unwrap();
+            assert_eq!(out.value, general.value, "{src}");
+        }
+
+        assert!(matches!(
+            run_with_engine("5/(3-3)", None, None),
+            Err(DslError::Math(MathError::DivisionByZero))
+        ));
+
+        let given = json!({ "a": "3/4", "b": "2/5" });
+        let (out, engine) = run_with_engine("given.a + given.b", None, Some(&given)).unwrap();
+        assert_eq!(engine, ArithEngine::General);
+        assert!(out.value.matches_answer("23/20", None, None).unwrap());
+
+        let (out, engine) = run_with_engine("2^3", None, None).unwrap();
+        assert_eq!(engine, ArithEngine::General);
+        assert!(out.value.matches_answer("8", None, None).unwrap());
     }
 }

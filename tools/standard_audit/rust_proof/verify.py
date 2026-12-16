@@ -5,6 +5,7 @@ each is proved, as stated there, from the three standard axioms."""
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 import os
@@ -18,14 +19,21 @@ import tempfile
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 RUST = ROOT / "rust/crates/kit-math/src/school.rs"
-MODULES = ("assignment.rs", "canonical.rs", "decimal.rs", "fraction.rs", "inverse.rs", "lesson.rs", "replay.rs")
+MODULES = (
+    "arith.rs", "assignment.rs", "canonical.rs", "decimal.rs", "divisibility.rs",
+    "fraction.rs", "inverse.rs", "lesson.rs", "measure.rs", "numeration.rs",
+    "order.rs", "proportion.rs", "replay.rs", "subst.rs",
+)
 SOURCES = {RUST.name: RUST, **{name: RUST.with_suffix("") / name for name in MODULES}}
 # Capture the surrounding runtime separately. These files are not translated to Lean.
 RUNTIME = (
+    "rust/crates/kit-math/src/approx.rs", "rust/crates/kit-math/src/clock.rs",
     "rust/crates/kit-math/src/linear.rs", "rust/crates/kit-math/src/linear/numbers.rs",
-    "rust/crates/kit-math/src/rational.rs", "rust/crates/kit-schema/src/linear.rs",
-    "rust/crates/kit-schema/src/verify.rs", "rust/crates/kit-wasm/src/lib.rs",
-    "src/kit_wasm.mjs", "src/kit_check.mjs", "web/core.js", "web/wasm/kit_check.wasm",
+    "rust/crates/kit-math/src/rational.rs", "rust/crates/kit-math/src/unit.rs",
+    "rust/crates/kit-dsl/src/eval.rs", "rust/crates/kit-dsl/src/lib.rs",
+    "rust/crates/kit-schema/src/linear.rs", "rust/crates/kit-schema/src/verify.rs",
+    "rust/crates/kit-wasm/src/lib.rs", "src/kit_wasm.mjs", "src/kit_check.mjs", "web/core.js",
+    "web/wasm/kit_check.wasm",
 )
 BASE = ("Linear", "Bounds", "Families")
 
@@ -129,6 +137,20 @@ THEOREMS = {
                                               "perform_sim", "history_teach_sim", "teach_sim")),
     "FractionLesson": ("TeacherKit.Fractions", ("approves_of_move", "follows_of_checked", "passed_of_checked",
                                                 "from_delivered", "lesson_exact")),
+    "Arithmetic": ("TeacherKit.Arithmetic", ("from_u128_pair_ok", "check_same_ok", "check_sum_ok",
+                                             "check_difference_ok", "check_product_ok", "check_quotient_ok",
+                                             "check_zero_divisor_ok")),
+    "ArithEval": ("TeacherKit.Arith", ("parse_ok", "eval_ok", "eval_fractions_ok", "parse_digit_add")),
+    "Order": ("TeacherKit.Order", ("check_ordering_ok", "check_order_ok", "check_equiv_ok", "check_abs_ok")),
+    "Divisibility": ("TeacherKit.Divisibility", ("check_div_rem_ok", "check_divides_ok", "check_gcd_ok",
+                                                 "check_lcm_ok", "check_factor_product_ok", "check_parity_ok")),
+    "Proportion": ("TeacherKit.Proportion", ("check_proportion_ok", "check_unit_rate_ok", "check_percent_ok",
+                                             "check_round_half_away_ok")),
+    "Numeration": ("TeacherKit.Numeration", ("check_place_value_ok", "check_mixed_number_ok",
+                                             "check_decimal_rep_ok", "check_count_sum_ok", "check_partition_ok")),
+    "SubstEval": ("TeacherKit.SubstEval", ("eval_subst_ok", "check_relation_subst_ok", "check_missing_ok")),
+    "Measure": ("TeacherKit.Measure", ("check_unit_convert_ok", "check_dim_op_ok", "check_clock_hm_ok",
+                                       "check_elapsed_minutes_ok", "check_money_cents_ok")),
 }
 BRIDGES = tuple(m for m in THEOREMS if m not in BASE)
 
@@ -173,6 +195,29 @@ CONTROLS = (
      "AllRead", "⊢ 1 < (↑c).length"),
     ("canonical.rs", b"if !s.is_empty() {", b"if s.len() > 1 {",
      "ReadAssignment", "⊢ (↑v).length ≤ 1 →"),
+    # Accepting a zero denominator or zero divisor in check_quotient breaks the quotient checker proof.
+    ("fraction.rs",
+     b"if is_zero(&a.bottom) || is_zero(&b.bottom) || is_zero(&out.bottom) || is_zero(&b.top) {\n        return false;",
+     b"if is_zero(&a.bottom) || is_zero(&b.bottom) || is_zero(&out.bottom) || is_zero(&b.top) {\n        return true;",
+     "Arithmetic", "false.false.false.true"),
+    # Trailing byte and silent-rejection controls for the proved arithmetic reader.
+    ("arith.rs", b"if !rest.is_empty() {", b"if rest.len() > 1 {",
+     "ArithEval", "neg"),
+    ("arith.rs", b"const MAX_LEN: usize = 256;", b"const MAX_LEN: usize = 2;",
+     "ArithEval", "⊢ False"),
+    # One mutation control per Tier 1 checker module.
+    ("order.rs", b"CmpOp::Le => matches!(ord, Ordering::Less | Ordering::Equal),",
+     b"CmpOp::Le => matches!(ord, Ordering::Less),", "Order", "false.false.inr.inl.Le"),
+    ("divisibility.rs", b"if b == 0 || r >= b {", b"if b == 0 || r > b {",
+     "Divisibility", "⊢ 0 < ↑b ∧ ↑r < ↑b ∧ ↑a = ↑b * ↑q + ↑r ∧ ↑q = ↑a / ↑b ∧ ↑r = ↑a % ↑b"),
+    ("proportion.rs", b"let hundred = from_u128_pair(100, 1);", b"let hundred = from_u128_pair(10, 1);",
+     "Proportion", "⊢ False"),
+    ("numeration.rs", b"if d > 9 {", b"if d > 10 {",
+     "Numeration", "⊢ (∀ d_1 ∈ d :: ds, ↑d_1 ≤ 9) ∧ ↑n = ↑acc + ↑place * base10Val (d :: ds)"),
+    ("subst.rs", b"(RelOp::Le, Ordering::Equal) => true,", b"(RelOp::Le, Ordering::Equal) => false,",
+     "SubstEval", "Ok.Ok.inr.inl.Le"),
+    ("measure.rs", b"if minute >= 60 {\n        return false;\n    }",
+     b"if minute >= 60 {\n        return true;\n    }", "Measure", "pos"),
 )
 
 
@@ -326,17 +371,42 @@ def check(home: Path, work: Path, control: bool, definitions: Path | None = None
     print("To know what the claims say, a reader looks up "
           + ", ".join(f"{n} declarations in the {group}" for group, n in claims["rests_on"].items()) + ".",
           flush=True)
-    for file, before, after, module, case in CONTROLS if control else ():
-        source = sources[file]
-        if source.count(before) != 1:
-            raise VerificationError(f"Review mutation site {file} {before!r}")
-        if translate({**sources, file: source.replace(before, after)}) == translated:
-            raise VerificationError("The Rust mutation was not translated")
-        for dep in prerequisites(module):
-            compile_module(dep)
-        compile_module(module, expect_case=case)
-        print(f"Lean rejected the retranslated Rust mutation {after.decode()} in {module}, case {case}.",
-              flush=True)
+    if control:
+        lean_tail = env["LEAN_PATH"].split(os.pathsep)[1:]
+
+        def check_control(spec):
+            file, before, after, module, case = spec
+            source = sources[file]
+            if source.count(before) != 1:
+                raise VerificationError(f"Review mutation site {file} {before!r}")
+            with tempfile.TemporaryDirectory(prefix="kit-ctrl-", dir=work) as sub:
+                subwork = Path(sub)
+                subenv = {**env, "LEAN_PATH": os.pathsep.join((str(subwork), *lean_tail))}
+                copy_sources(subwork)
+                for base in BASE:
+                    shutil.copyfile(work / f"{base}.olean", subwork / f"{base}.olean")
+                mutated = {**sources, file: source.replace(before, after)}
+                for name, data in mutated.items():
+                    (subwork / name).write_bytes(data)
+                run([charon, "rustc", "--preset=aeneas", "--sysroot", "default", "--dest-file",
+                     "school.llbc", "--", "--edition=2021", "--crate-type", "lib", RUST.name], subwork, subenv)
+                run([aeneas, "-backend", "lean", "-use-lean-modules", "false", "-dest", ".", "school.llbc"],
+                    subwork, subenv)
+                generated = (subwork / "School.lean").read_text()
+                if re.search(r"(?m)^\s*(?:axiom|opaque|sorry|admit)\b", generated):
+                    raise VerificationError("Review an opaque declaration in the Rust translation")
+                if hashlib.sha256(generated.encode()).hexdigest() == translated:
+                    raise VerificationError("The Rust mutation was not translated")
+                run(["lean", "-o", "School.olean", "School.lean"], subwork, subenv)
+                for dep in prerequisites(module):
+                    run(["lean", "-o", f"{dep}.olean", f"{dep}.lean"], subwork, subenv)
+                run(["lean", "-o", f"{module}.olean", f"{module}.lean"], subwork, subenv, expect_case=case)
+            return f"Lean rejected the retranslated Rust mutation {after.decode()} in {module}, case {case}."
+
+        workers = max(1, min(4, os.cpu_count() or 1))
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            for message in pool.map(check_control, CONTROLS):
+                print(message, flush=True)
     if inputs != fingerprints() or runtime != runtime_fingerprints():
         raise VerificationError("Inputs changed during verification")
     if control:

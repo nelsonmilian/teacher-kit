@@ -1,26 +1,26 @@
 id	name	scope	dependencies
-count	Count and match	Finite collections, cardinality, equal groups, ordinal positions and rearrangements.	-
-place	Place value	Base-ten digits, regrouping, expanded forms and powers of ten.	-
-represent	Convert number representations	Exact decimal and fraction spellings, mixed numbers and equivalent representations.	-
-order	Compare numbers	Compare two exact rational values, including equality, signs and reversed order.	-
-add	Add and subtract	Compute the sum or difference of two exact rational values.	-
-multiply	Multiply and divide	Compute the product or quotient of rational values, with a nonzero divisor.	-
-divide.remainder	Euclidean division	Integer quotient, remainder and divisibility with a positive divisor.	-
-factors	Factors and multiples	Prime powers, common factors, common multiples and parity.	-
-round	Approximate and round	Rounding intervals with explicit tie rules, error bounds and estimates.	-
-absolute	Absolute value	Signed distances from zero and between two real points.	-
-partition	Equal parts	Partition a specified whole or collection into equal shares and recombine them.	-
-ratio	Ratios and rates	Equivalent ratios, unit rates and proportions, with nonzero denominators and compatible quantities.	multiply
-percent	Percent calculations	Part, whole, rate and relative change, with an explicit reference quantity.	ratio
-expr	Evaluate expressions	Substitute exact values in a parsed expression, respecting grouping, precedence and undefined operations.	-
+count	Count and match	Finite collections, cardinality, equal groups, ordinal positions and rearrangements. Equal-group totals pass the proved `numeration::check_count_sum` checker; story modelling and ordinal interpretation remain outside the proof.	-
+place	Place value	Base-ten digits, regrouping, expanded forms and powers of ten. Digit-weight expansions pass the proved `numeration::check_place_value` checker; prose place-name interpretation remains outside the proof.	-
+represent	Convert number representations	Exact decimal and fraction spellings, mixed numbers and equivalent representations. Mixed-number and terminating-decimal parsing pass the proved `numeration::check_mixed_number` and `numeration::check_decimal_rep` checkers; repeating-decimal notation and display formatting stay outside the proof.	-
+order	Compare numbers	Compare two exact rational values, including equality, signs and reversed order. Rational comparisons in `rational.rs` and `kit-dsl` pass the proved `order::check_ordering` checker; boundary conversion and termination stay outside the proof.	-
+add	Add and subtract	Compute the sum or difference of two exact rational values. Pure single-line rational expressions run end-to-end on the kit's proved fractions; wider DSL sums and differences pass the proved fraction checkers before returning. Boundary conversion, display formatting and termination stay outside the proof.	-
+multiply	Multiply and divide	Compute the product or quotient of rational values, with a nonzero divisor. Pure single-line rational expressions run end-to-end on the kit's proved fractions; wider DSL products, quotients and zero-divisor refusals pass the proved fraction checkers before returning. Boundary conversion, display formatting and termination stay outside the proof.	-
+divide.remainder	Euclidean division	Integer quotient, remainder and divisibility with a positive divisor. Nonnegative integer remainders and divisibility checks pass the proved `divisibility::check_div_rem` and `divisibility::check_divides` checkers (128-bit unsigned); boundary conversion stays outside the proof.	-
+factors	Factors and multiples	Prime powers, common factors, common multiples and parity. `gcd_int` and `lcm_int` pass the proved Bézout-witnessed `divisibility::check_gcd` and `divisibility::check_lcm` checkers, alongside `check_factor_product` and `check_parity` (128-bit unsigned); primality and boundary conversion stay outside the proof.	-
+round	Approximate and round	Rounding intervals with explicit tie rules, error bounds and estimates. Rational half-away-from-zero rounding in `rational.rs` and `approx.rs` passes the proved `proportion::check_round_half_away` checker; non-rational approximations and boundary conversion stay outside the proof.	-
+absolute	Absolute value	Signed distances from zero and between two real points. Rational absolute values in `rational.rs` pass the proved `order::check_abs` checker (alongside `check_abs_diff`); non-rational distances and boundary conversion stay outside the proof.	-
+partition	Equal parts	Partition a specified whole or collection into equal shares and recombine them. Equal-share fractions pass the proved `numeration::check_partition` checker; geometric/visual partitioning remains outside the proof.	-
+ratio	Ratios and rates	Equivalent ratios, unit rates and proportions, with nonzero denominators and compatible quantities. Cross-product proportions and unit rates pass the proved `proportion::check_proportion` and `proportion::check_unit_rate` checkers on `Ratio`; unit compatibility and prose modelling stay outside the proof.	multiply
+percent	Percent calculations	Part, whole, rate and relative change, with an explicit reference quantity. Part/whole/rate relationships pass the proved `proportion::check_percent` checker on `Ratio`; reference-quantity selection and formatting stay outside the proof.	ratio
+expr	Evaluate expressions	Substitute exact values in a parsed expression, respecting grouping, precedence and undefined operations. Pure single-line rational expressions with numeric `given.*` bindings run end-to-end on the proved `subst::eval_subst` evaluator; general multi-line/non-rational DSL scripts stay outside the proof.	-
 rewrite	Equivalent expressions	Prove a rewrite by identity while preserving the original domain.	-
 power	Powers and radicals	Evaluate or simplify real powers and radicals under exponent and sign restrictions.	-
 log	Logarithms	Evaluate and transform real logarithms with positive arguments and a valid base.	-
 complex	Complex arithmetic	Complex operations, modulus, arguments, polar form and roots.	-
 vector	Vector arithmetic	Components, lengths, directions, projections, dot and cross products.	-
 matrix	Matrices	Matrix operations, dimensions, determinants and inverses with shape and rank guards.	-
-truth	Evaluate a relation	Check whether a statement is true, optionally after substitution of each supplied value, on the original domain.	expr
-missing	Find a missing value	Invert one operation with the unknown in any requested position and enforce the number domain.	-
+truth	Evaluate a relation	Check whether a statement is true, optionally after substitution of each supplied value, on the original domain. Pure rational comparisons with `given.*` bindings pass the proved `subst::check_relation_subst` checker; general non-rational relations stay outside the proof.	expr
+missing	Find a missing value	Invert one operation with the unknown in any requested position and enforce the number domain. Single-operation missing-operand checks pass the proved `subst::check_missing` checker on `Ratio`; domain parsing and multi-step inversion stay outside the proof.	-
 linear.solve	Solve a linear relation	At most one x on each side and two operations on each x, rational components up to 127 bits and real solutions. Runs on the kit's proved fraction arithmetic; general parsing, display reduction and size capping stay outside the proof.	linear.read linear.row linear.step
 linear.balance	Balance two variable sides	Clear the right variable term, including cancellation to all or no solutions.	linear.solve
 linear.ray	Describe a solution ray	Boundary, direction and endpoint membership for an isolated inequality over the reals. Drawing and scoring the display are separate.	-
@@ -36,9 +36,9 @@ sequence	Patterns, sequences and series	Rule, term, recurrence and sums, includi
 function	Function values and features	Domain, range, zeros, extrema, variation and values from a rule, graph or table.	-
 transform.function	Transform a function	Relate stretches, translations and reflections to a parent graph.	-
 compose	Compose or invert functions	Combine functions, compose them or recover inputs under explicit domain and injectivity conditions.	-
-units	Measure and convert	Dimensions, unit scales, conversion factors and instrument precision.	-
-time	Clock and elapsed time	Clock readings, durations and conversions across time units.	-
-money	Money amounts	Denominations, totals, change and rounding in minor units.	-
+units	Measure and convert	Dimensions, unit scales, conversion factors and instrument precision. Unit conversions and 7-component dimensional algebra in `unit.rs` pass the proved `measure::check_unit_convert` and `measure::check_dim_op` checkers; unit-table definitions and instrument precision stay outside the proof.	-
+time	Clock and elapsed time	Clock readings, durations and conversions across time units. Clock readings and modular elapsed durations in `clock.rs` pass the proved `measure::check_clock_hm` and `measure::check_elapsed_minutes` checkers; natural-language clock parsing stays outside the proof.	-
+money	Money amounts	Denominations, totals, change and rounding in minor units. Dollar-and-cent formatting in `rational.rs` passes the proved `measure::check_money_cents` checker; currency-symbol parsing and multi-denomination prose stay outside the proof.	-
 finance	Financial quantities	Budget, interest, cash flow, credit, investments and explicit financial assumptions.	money
 shape	Classify shapes	Geometric properties, attributes, inclusion and decomposition in two or three dimensions.	-
 angle	Angles and incidence	Angle measures, intersections, transversals and polygon angle sums.	-
@@ -72,7 +72,7 @@ differentiate	Differentiation	Derivative rules, differentiability, tangents and 
 integrate	Integration	Antiderivatives, definite integrals, bounds, accumulation and change of variable.	-
 diffeq	Differential equations	Check solutions, initial conditions, slope fields and approximations.	differentiate
 express	Interpret or build expressions	Identify quantities, operations, variables and constraints in a stated model or expression.	-
-equivalence	Equivalent fractions	Compare representations of a rational number, with nonzero denominators.	order
+equivalence	Equivalent fractions	Compare representations of a rational number, with nonzero denominators. Rational equality checks pass the proved `order::check_equiv` checker on `Ratio`; boundary conversion and lowest-terms formatting stay outside the proof.	order
 real.order	Real number classification and order	Identify irrational quantities, find rational bounds and compare real values.	-
 scientific	Scientific notation	Normalize the significand and exponent, track the scale and check rounding.	power
 radical	Radical expressions	Operate on exact radicals with principal-root and domain restrictions.	-

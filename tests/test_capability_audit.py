@@ -28,8 +28,8 @@ def test_proof_dependencies_are_shared_between_grades_without_promoting_proposal
     assert {c for c, r in rows.items() if r["plan"]["linked"]} == {
         "MA.7.AR.2.1","MA.7.AR.2.2","MA.8.AR.2.1","MA.8.AR.2.2","MA.8.AR.2.3"}
     # A list of library facts that no proof uses is not evidence, so the map carries none.
-    assert "imports" not in data["capabilities"]["order"]
-    assert not data["capabilities"]["order"]["proofs"]
+    assert "imports" not in data["capabilities"]["shape"]
+    assert not data["capabilities"]["shape"]["proofs"]
 
 
 def test_planner_unions_proof_work_instead_of_counting_each_benchmark():
@@ -96,7 +96,13 @@ def test_offline_planner_expands_coverage_without_conferring_credit(tmp_path):
     assert len(caps) == len(data["capabilities"])
     assert int(caps["linear.solve"]["lesson_links"]) == 4
     assert int(caps["linear.solve"]["direct"]) > 4
-    assert not caps["add"]["rust_proofs"] and "library" not in caps["add"]
+    assert caps["add"]["rust_proofs"].split() == [
+        "Kit.own_fractions_exact", "Kit.checked_sum", "Kit.checked_difference", "Kit.checked_same",
+        "Kit.arith_grammar", "Kit.arith_eval", "Kit.arith_eval_fractions", "Kit.arith_digit_add"]
+    assert caps["multiply"]["rust_proofs"].split() == [
+        "Kit.own_fractions_exact", "Kit.checked_product", "Kit.checked_quotient", "Kit.checked_zero_divisor",
+        "Kit.checked_same", "Kit.arith_grammar", "Kit.arith_eval", "Kit.arith_eval_fractions"]
+    assert not caps["shape"]["rust_proofs"] and "library" not in caps["shape"]
     assert caps["linear.solve"]["rust_proofs"].split()[-4:] == [
         "Kit.answer_any_number", "Kit.answer_own_fractions", "Kit.own_fractions_exact", "Kit.lesson_own_fractions"]
     assert caps["linear.step"]["rust_proofs"].split() == [
@@ -164,7 +170,8 @@ def test_plan_shows_outstanding_obligations_without_duplicating_implementation_w
     assert "candidate" in plan["obligations"]["MA.6.AR.2.1"]["remaining"]
     assert "MA.6.AR.2.1" not in plan["bound"]["linear.row"]
     assert len(plan["bound"]["linear.solve"]) == 4
-    assert "truth" in plan["unproved"]
+    assert "truth" not in plan["unproved"]
+    assert "linear.solve" in plan["capabilities"]
 
 
 def test_map_stands_alone_without_a_full_external_data_audit(tmp_path):
@@ -181,13 +188,13 @@ def test_the_order_of_proof_work_counts_benchmarks_whose_every_capability_is_pro
     proved = {key for key, cap in caps.items() if cap["proofs"]}
     needs = [set(row["plan"]["needs"]) for row in data["rows"]]
     order = standards.capabilities.order(data)
-    assert (order["proved"], order["complete"]) == (len(proved), sum(need <= proved for need in needs)) == (8, 6)
+    assert (order["proved"], order["complete"]) == (len(proved), sum(need <= proved for need in needs)) == (28, 170)
     steps = order["steps"]
-    assert len(steps) == len(caps)-8 and proved.isdisjoint(step["id"] for step in steps)
-    assert steps[-1]["complete"] == 635 and sum(step["added"] for step in steps) == 635-6
+    assert len(steps) == len(caps)-28 and proved.isdisjoint(step["id"] for step in steps)
+    assert steps[-1]["complete"] == 635 and sum(step["added"] for step in steps) == 635-170
     have = set(proved)
     for step in steps[:6]:
         best = max(sum(need <= have | {key} for need in needs) for key in caps if key not in have)
         have.add(step["id"])
         assert step["complete"] == best == sum(need <= have for need in needs)
-    assert [(step["id"], step["complete"]) for step in steps[:2]] == [("add", 29), ("multiply", 53)]
+    assert [(step["id"], step["complete"]) for step in steps[:2]] == [("finance", 191), ("shape", 207)]

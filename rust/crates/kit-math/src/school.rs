@@ -3,13 +3,20 @@
 use core::cmp::Ordering;
 use core::ops::Sub;
 
+pub mod arith;
 pub mod assignment;
 pub mod canonical;
 mod decimal;
+pub mod divisibility;
 pub mod fraction;
 pub mod inverse;
 pub mod lesson;
+pub mod measure;
+pub mod numeration;
+pub mod order;
+pub mod proportion;
 pub mod replay;
+pub mod subst;
 
 #[derive(Clone, Copy, Eq, PartialEq)]
 pub enum Sign {
