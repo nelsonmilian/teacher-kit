@@ -100,6 +100,24 @@ python3 tools/standard_audit/rust_proof/verify.py --aeneas /path/to/expanded-rel
 
 Use `--report dist/standard-audit/rust-proof.json` with either command to keep a local verification record. The short command also requires `--control` to produce a record. [standards.py](../standards.py) checks that the input hashes, theorem inventory, allowed axioms and negative controls still match. A saved record is for provenance. Rebuild it from trusted sources to verify the result.
 
+### Faster local iteration vs. full provenance gate
+
+The baseline translation, 86 Lean modules and 6-checker comparator take ~3.5 minutes; the 42 retranslated mutation controls dominate wall time (~2.3 GiB RAM per parallel Lean compile of `School.lean`). For local iteration:
+
+```sh
+# Skip the rerun (< 0.5 s) when the saved record already matches every live input and runtime hash:
+python3 tools/standard_audit/rust_proof/reproduce_macos.py --keep --report dist/standard-audit/rust-proof.json --if-stale
+
+# Run only controls matching a module, Rust source file, or 0-based index range:
+python3 tools/standard_audit/rust_proof/reproduce_macos.py --keep --module Order,Poly
+python3 tools/standard_audit/rust_proof/reproduce_macos.py --keep --controls 32-41
+
+# Run only controls whose Rust or Lean dependencies changed since the last passing record:
+python3 tools/standard_audit/rust_proof/reproduce_macos.py --keep --changed-since dist/standard-audit/rust-proof.json
+```
+
+Filtered runs (`--controls`, `--module`, `--changed-since`) refuse `--report` so a saved provenance record always reflects all 42 controls. Worker parallelism defaults to **4** on ≤16 GiB Macs (override with `--workers N` or `KIT_PROOF_WORKERS`; avoid exceeding 4 on 16 GiB RAM to prevent swap) and scales automatically (`mem_gib // 3`, e.g. 8–12 workers) on larger 32–64 GiB machines or a hosted Linux CI runner, which is the long-term fix for keeping the full 42-control commit gate around ~6–8 minutes.
+
 A full run audits 358 named results about the Rust code plus 16 results of the specification, in [Linear.lean](Linear.lean), [Families.lean](Families.lean) and [Bounds.lean](Bounds.lean). The allowed axioms are `propext`, `Classical.choice` and `Quot.sound`. It then has the judge accept the 143 claims, before any control changes the Rust. The [42 controls](verify.py) (run in parallel across isolated temporary directories with serialized Aeneas translation) each change one Rust line, retranslate and require an unsolved goal in the intended proof. They include reading digits in base nine, discarding a fraction or a minus sign, swapping the two sides, deleting an endpoint, changing the order of steps, ignoring a required swap, passing the wrong side to the tutor, ignoring half a submitted line, dropping the negative square root, breaking digit scaling, `one`, or zero-divisor rejection in `fraction.rs`, bypassing `solve::<Ratio>` with `Ok(None)`, allowing a trailing byte or shrinking `MAX_LEN` in `arith.rs`, dropping `<=` equality in `order.rs` or `subst.rs`, allowing `r == b` in `divisibility.rs`, scaling percents by `10` in `proportion.rs`, allowing digit `10` in `numeration.rs`, accepting `minute >= 60` in `measure.rs`, accepting a zero divisor in `complex.rs`, changing the identity diagonal `1 → 2` in `linalg.rs`, changing the discriminant `4ac → 2ac` in `poly.rs`, changing complementary angles `90 → 100` in `geometry.rs`, accepting a zero denominator in `mensuration.rs::pos`, changing full-circle degrees `360 → 180` in `shapes.rs`, changing scientific base `10 → 100` in `exponents.rs`, accepting an invalid frequency bound in `stats.rs`, accepting zero plot ticks in `data.rs`, and flipping set difference `!in_b → in_b` in `series.rs`. Three controls allow one extra trailing byte in the respective readers. Those break the reverse proofs even though generated valid inputs still pass. A translation error or missing import fails the run.
 
 Run the proof again whenever the Rust core, a Lean file or the toolchain changes.

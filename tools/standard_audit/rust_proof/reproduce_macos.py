@@ -61,7 +61,28 @@ def imports(backend):
     return {module for path in sources for module in pattern.findall(path.read_text())}
 
 
-def reproduce(work, archives, report=None, *, fetch=True):
+def reproduce(
+    work,
+    archives,
+    report=None,
+    *,
+    fetch=True,
+    controls=None,
+    modules=None,
+    changed_since=None,
+    workers=None,
+    if_stale=None,
+):
+    if if_stale is not None:
+        sys.path.insert(0, str(HERE))
+        try:
+            import verify as _verify
+        finally:
+            sys.path.pop(0)
+        stale_target = _verify.resolve_stale_target(if_stale, report)
+        if stale_target is not None and _verify.is_record_fresh(stale_target):
+            print(f"Proof record {stale_target} is up to date; skipping rerun.", flush=True)
+            return
     tools, lean = work / "tools", work / "lean"
     ready = kept(work)
     if not ready and not fetch:
@@ -88,7 +109,17 @@ def reproduce(work, archives, report=None, *, fetch=True):
         run("rustup", "toolchain", "install", NIGHTLY, "--no-self-update", "--profile", "minimal",
             "--component", "rustc-dev", "--component", "rust-src")
         run("lake", "exe", "cache", "get", *sorted(imports(backend)), cwd=backend)
-    options = ["--report", report.resolve()] if report else []
+    options = []
+    if controls is not None:
+        options.extend(["--controls", controls])
+    for mod in (modules or ()):
+        options.extend(["--module", mod])
+    if changed_since is not None:
+        options.extend(["--changed-since", changed_since.resolve()])
+    if workers is not None:
+        options.extend(["--workers", str(workers)])
+    if report:
+        options.extend(["--report", report.resolve()])
     run(sys.executable, HERE / "verify.py", "--aeneas", tools, "--control", *options)
 
 
@@ -127,7 +158,22 @@ def parse(arguments=None):
                              "names, or ~/.local/share/teacher-kit/proof-tools")
     parser.add_argument("--archives", type=Path, help="reuse local Lean/Aeneas release archives by filename")
     parser.add_argument("--report", type=Path, help="save the validated source and theorem inventory")
+    parser.add_argument("--controls", metavar="SPEC",
+                        help="local subset of 0-based control indices/ranges (e.g. '0-5' or '32-41'); forbids --report")
+    parser.add_argument("--module", action="append", metavar="NAME",
+                        help="local subset of controls by Lean module or Rust file (repeatable/comma-separated); forbids --report")
+    parser.add_argument("--changed-since", type=Path, metavar="RECORD",
+                        help="local subset: run only controls whose dependencies changed since RECORD; forbids --report")
+    parser.add_argument("--if-stale", nargs="?", const="", metavar="RECORD",
+                        help="validate RECORD first (defaults to --report or dist/standard-audit/rust-proof.json) and skip if up to date")
+    parser.add_argument("--workers", type=int,
+                        help="parallel worker count for mutation controls (default: 4 on <=16 GiB RAM, scales on larger machines)")
     options = parser.parse_args(arguments)
+    filtered = options.controls is not None or bool(options.module) or options.changed_since is not None
+    if options.workers is not None and options.workers < 1:
+        parser.error("--workers must be at least 1")
+    if options.report and filtered:
+        parser.error("--report requires all controls (do not combine --report with --controls, --module, or --changed-since)")
     if not options.fetch and not options.keep:
         parser.error("A temporary folder starts empty: pass --fetch. Or pass --keep to use a kept installation.")
     return options
@@ -140,11 +186,18 @@ if __name__ == "__main__":
     for name in ("git", "rustup", *(("curl", "tar", "zstd") if options.fetch else ())):
         if not shutil.which(name):
             raise SystemExit(f"Missing {name}")
+    extra = dict(
+        controls=options.controls,
+        modules=options.module,
+        changed_since=options.changed_since,
+        workers=options.workers,
+        if_stale=options.if_stale,
+    )
     if options.keep:
         home = options.keep.expanduser().resolve()
-        reproduce(home, options.archives, options.report, fetch=options.fetch)
+        reproduce(home, options.archives, options.report, fetch=options.fetch, **extra)
         print(f"The tools stay in {home}. To prove again without downloading:\n"
               f"  python3 tools/standard_audit/rust_proof/reproduce_macos.py --keep {home}")
     else:
         with tempfile.TemporaryDirectory(prefix="kit-order-tools-") as tmp:
-            reproduce(Path(tmp), options.archives, options.report)
+            reproduce(Path(tmp), options.archives, options.report, **extra)

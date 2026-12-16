@@ -459,3 +459,123 @@ def test_tier2_k8_checkers_are_claimed_and_controlled():
             "rust/crates/kit-math/src/poly.rs", "rust/crates/kit-math/src/radical.rs",
             "rust/crates/kit-math/src/solver.rs", "rust/crates/kit-math/src/stats.rs"} <= set(
         verify.runtime_fingerprints())
+
+
+def test_control_subset_selection_and_provenance_report_guard():
+    assert verify.parse_control_indices("0-5") == [0, 1, 2, 3, 4, 5]
+    assert verify.parse_control_indices("0,3,32-41") == [0, 3, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41]
+    for bad in ("", "5-2", "99", "0-99", "-1", "abc", "1-2-3"):
+        with pytest.raises(verify.VerificationError):
+            verify.parse_control_indices(bad)
+
+    all_controls, is_full = verify.select_controls()
+    assert is_full and all_controls == verify.CONTROLS
+
+    by_mod, is_full = verify.select_controls(modules=["Order", "Poly"])
+    assert not is_full
+    assert [m for _, _, _, m, _ in by_mod] == ["Order", "Poly"]
+
+    by_src, is_full = verify.select_controls(modules=["complex.rs,stats"])
+    assert not is_full
+    assert [m for _, _, _, m, _ in by_src] == ["Complex", "Stats"]
+
+    with pytest.raises(verify.VerificationError, match="No mutation control"):
+        verify.select_controls(modules=["NonExistentModule"])
+
+    # Provenance guard: filtered runs cannot write a --report record.
+    for argv in (
+        ["--aeneas", "/tmp", "--controls", "0-5", "--report", "/tmp/r.json"],
+        ["--aeneas", "/tmp", "--module", "Order", "--report", "/tmp/r.json"],
+        ["--aeneas", "/tmp", "--changed-since", "/tmp/prev.json", "--report", "/tmp/r.json"],
+        ["--aeneas", "/tmp", "--workers", "0"],
+    ):
+        with pytest.raises(SystemExit):
+            verify.parse_args(argv)
+    for argv in (
+        ["--keep", "--controls", "32-41", "--report", "/tmp/r.json"],
+        ["--keep", "--module", "Order", "--report", "/tmp/r.json"],
+        ["--keep", "--changed-since", "/tmp/prev.json", "--report", "/tmp/r.json"],
+        ["--keep", "--workers", "0"],
+    ):
+        with pytest.raises(SystemExit):
+            reproduce_macos.parse(argv)
+
+
+def test_changed_since_skips_tier1_when_only_tier2_changes(tmp_path):
+    base_inputs = verify.fingerprints()
+    prev = tmp_path / "prev-proof.json"
+    prev.write_text(json.dumps({"inputs": base_inputs}))
+
+    assert verify.changed_control_indices(prev, current_inputs=base_inputs) == []
+
+    # Mutate only Tier 2 Complex Rust + Poly Lean: only Complex and Poly controls should run.
+    tier2_only = {
+        **base_inputs,
+        "rust/crates/kit-math/src/school/complex.rs": "0" * 64,
+        "tools/standard_audit/rust_proof/Poly.lean": "1" * 64,
+    }
+    selected, is_full = verify.select_controls(changed_since=prev, current_inputs=tier2_only)
+    assert not is_full
+    assert [m for _, _, _, m, _ in selected] == ["Complex", "Poly"]
+
+    # Mutate only Order Rust: Order and modules importing order.rs (like Stats) run; unrelated modules skip.
+    order_only = {**base_inputs, "rust/crates/kit-math/src/school/order.rs": "2" * 64}
+    selected_order, _ = verify.select_controls(changed_since=prev, current_inputs=order_only)
+    mods = {m for _, _, _, m, _ in selected_order}
+    assert {"Order", "Stats"} <= mods
+    assert {"Complex", "Divisibility", "LinAlg", "Poly", "Measure"}.isdisjoint(mods)
+
+
+def test_if_stale_skips_fresh_record_and_forwards_speedup_flags(tmp_path, monkeypatch):
+    record = dict(
+        inputs=verify.fingerprints(), runtime=verify.runtime_fingerprints(),
+        rejected=verify.controls(), charon=verify.CHARON,
+        lean="Lean (version 4.36.0, test)", mathlib="fc4f59e577feb1a4956671bc04ac18aaaf8cd842",
+        aeneas="a" * 64, backend_manifest="b" * 64, translation="c" * 64,
+        axioms={m: {f"{ns}.{name}": "propext, Quot.sound" for name in names}
+                for m, (ns, names) in verify.THEOREMS.items()},
+        claims=dict(theorems=verify.config()["theorem_names"], accepted=list(verify.CHECKERS), sandbox=False,
+                    rests_on={"translated Rust": 382, "specification": 68, "proof files": 279}),
+    )
+    record_path = tmp_path / "rust-proof.json"
+    assert not verify.is_record_fresh(record_path)
+    record_path.write_text(json.dumps(record))
+    assert verify.is_record_fresh(record_path)
+
+    # --if-stale skips launching Lean/Aeneas completely when fresh.
+    calls = []
+    monkeypatch.setattr(reproduce_macos.subprocess, "run", lambda args, **opts: calls.append([str(a) for a in args]))
+    work = tmp_path / "tools"
+    (work / "tools/backends/lean").mkdir(parents=True)
+    (work / "kept.json").write_text(json.dumps(reproduce_macos.PINS))
+    reproduce_macos.reproduce(work, None, record_path, fetch=False, if_stale="")
+    assert calls == []
+
+    # Forwarding subset + workers flags when stale (or without --if-stale).
+    stale_record = {**record, "runtime": {**record["runtime"], "web/wasm/kit_check.wasm": "f" * 64}}
+    record_path.write_text(json.dumps(stale_record))
+    assert not verify.is_record_fresh(record_path)
+    reproduce_macos.reproduce(
+        work, None, fetch=False, controls="32-41", modules=["Poly"], changed_since=record_path,
+        workers=4, if_stale=record_path,
+    )
+    assert len(calls) == 1
+    assert calls[0][2:] == [
+        "--aeneas", str(work / "tools"), "--control",
+        "--controls", "32-41", "--module", "Poly",
+        "--changed-since", str(record_path.resolve()),
+        "--workers", "4",
+    ]
+
+
+def test_default_workers_caps_at_4_on_16gb_and_scales_on_larger_machines(monkeypatch):
+    monkeypatch.delenv("KIT_PROOF_WORKERS", raising=False)
+    assert verify.default_workers(memory_bytes=16 * 1024**3, cpus=10) == 4
+    assert verify.default_workers(memory_bytes=16 * 1024**3, cpus=2) == 2
+    assert verify.default_workers(memory_bytes=32 * 1024**3, cpus=12) == 10
+    assert verify.default_workers(memory_bytes=64 * 1024**3, cpus=12) == 12
+    monkeypatch.setenv("KIT_PROOF_WORKERS", "3")
+    assert verify.default_workers(memory_bytes=64 * 1024**3, cpus=12) == 3
+    monkeypatch.setenv("KIT_PROOF_WORKERS", "0")
+    with pytest.raises(verify.VerificationError):
+        verify.default_workers()
