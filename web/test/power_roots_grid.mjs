@@ -1,8 +1,7 @@
 // Compare the checked worksheet and student grader with the separate polynomial solver.
-import {pathToFileURL} from "node:url";
 import assert from "node:assert/strict";
 import {loadKitWasm, reportToKitResults} from "../../src/kit_check.mjs";
-import Core from "../../web/core.js";
+import Core from "../core.js";
 
 export const kit = await loadKitWasm();
 const benchmark = "MA.8.AR.2.3";
@@ -69,8 +68,4 @@ export function runGrid() {
   assert.equal(rows.length,954);
   assert.equal(rows.filter(r=>r.integer).length,54);
   return rows;
-}
-
-if (process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) {
-  process.stdout.write(JSON.stringify(runGrid())+"\n");
 }

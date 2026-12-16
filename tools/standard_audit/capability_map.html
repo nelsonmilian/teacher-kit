@@ -17,7 +17,7 @@ button[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:
 :focus-visible{outline:3px solid #d98032;outline-offset:3px}
 .tools{margin:18px 0 10px;align-items:end}.tools label{display:grid;gap:4px;font-size:.84rem;font-weight:600}.tools label:first-child{flex:1 0 35%}
 input,select{line-height:1.4;font-size:1rem;font-weight:400}
-.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;background:#103e39;color:white;margin:18px 0;border-radius:14px;padding:19px 0}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;background:#103e39;color:white;margin:18px 0;border-radius:14px;padding:19px 0}
 .stat{padding:0 19px;min-width:0;font-size:.93rem}.stat+.stat{border-left:1px solid #47706b}.stat b{display:block;font:2.1rem/1.1 Georgia;color:white}.stat small{display:block;color:#bcdcd3}
 .grid{display:grid;grid-template-columns:minmax(255px,31%) minmax(0,1fr);gap:18px;align-items:start}aside,article,.panel{border:1px solid var(--rule);border-radius:13px;background:white;min-width:0;padding:19px}
 aside{position:sticky;top:10px}#caps{max-height:58vh;overflow:auto;padding:4px;scrollbar-gutter:stable}
@@ -41,19 +41,18 @@ footer{margin-top:24px;border-top:1px solid #c0d1c8;padding:15px 0}.empty{paddin
 <main>
 <header><b>Teacher Kit &nbsp; / &nbsp; Math engine</b><nav><a href="standards.json">Evidence index</a><a href="benchmark-plan.csv">Benchmark CSV</a><a href="capabilities.csv">Capability CSV</a></nav></header>
 <h1>Which proofs can we reuse?</h1>
-<p>Find the math behind a group of benchmarks. A proposed match identifies work to review. A checked calculation establishes the result of a specific Rust expression. A lesson link identifies a formal result with a stated scope.</p>
+<p>Find the math behind a group of benchmarks. A proposed match identifies work to review. A lesson link names a theorem that Lean proved about the Rust code, with a stated scope.</p>
 <div class="tools">
 <label>Benchmark, standard or words<input type="search" id="query" placeholder="Try MA.7.AR.2, MA.8.AR.2 or fractions"></label>
 <label>Grade<select id="grade"><option value="">All grades</option></select></label>
-<label>Evidence<select id="evidence"><option value="">All benchmarks</option><option value="lesson">Lesson links</option><option value="sample">Mathlib calculations</option><option value="identity">Polynomial identities</option><option value="review">Awaiting review</option><option value="open">No examples in this map</option></select></label>
+<label>Evidence<select id="evidence"><option value="">All benchmarks</option><option value="lesson">Lesson links</option><option value="review">Awaiting review</option><option value="open">No proof yet</option></select></label>
 <button id="reset">Reset</button>
 </div>
-<div class="flex"><button id="algebra">Compare grades 7 and 8</button><button id="allAR">Compare reviewed AR.2 standards</button><span id="filter"></span></div>
+<div class="flex"><button id="algebra">Compare MA.7.AR.2 and MA.8.AR.2</button><button id="allAR">Compare reviewed AR.2 standards</button><span id="filter"></span></div>
 <div class="stats" role="status" aria-live="polite">
 <div class="stat"><b id="nBench"></b>Benchmarks<small id="nParents"></small></div>
 <div class="stat"><b id="nCaps"></b>Capabilities<small>Including dependencies</small></div>
 <div class="stat"><b id="nProof"></b>Rust theorem links<small id="nRefs"></small></div>
-<div class="stat"><b id="nCalc"></b>Distinct calculations<small id="nExamples"></small></div>
 </div>
 <div class="grid">
 <aside>
@@ -81,18 +80,14 @@ const shown=x=>x.toLocaleString("en-US");
 const button=(text,fn)=>{const el=make("button",text);el.onclick=fn;return el};
 const detail=(name,content)=>{const el=make("details");el.append(make("summary",name),content);return el};
 const codes=items=>{const block=make("div",undefined,"chips");for(const value of items)block.append(make("code",value));return block};
-const declarations=names=>codes(names.map(n=>data.mathlib?.statements[n]||n));
 const links=(keys)=>{const list=make("div",undefined,"chips");for(const k of keys)list.append(button(caps[k].name,()=>pick(k,true)));return list};
 let selected="";
 for(const g of own(data.rows.map(r=>r.grade)))$("grade").append(new Option(g===0?"K":g===912?"9–12":g,String(g)));
-set("boundary",(data.implementation?"The Rust record matches this checkout and its "+data.implementation.mutations+" mutation checks. ":"Rust theorem names are listed without a verification record. ")+(data.mathlib?"The Mathlib record checks the listed Rust results independently.":"The Mathlib record is absent. Library references identify possible tools."));
-if(!data.mathlib)for(const v of ["identity","sample"])$("evidence").querySelector("option[value="+v+"]").disabled=true;
-const identity=t=>data.mathlib.tasks[t.name].result.kind==="poly";
+set("boundary",data.implementation?"The Rust record matches this checkout and its "+data.implementation.mutations+" mutation checks.":"Rust theorem names are listed without a verification record.");
 function match(r,filters){
   const e=$("evidence").value, g=$("grade").value;
   if(g!==""&&String(r.grade)!==g)return false;
-  if(e==="identity"&&!r.calculations?.some(identity))return false;
-  if(e==="lesson"&&!r.links?.length||e==="sample"&&!r.calculations||e==="review"&&r.reviewed||e==="open"&&(r.calculations||r.links?.length))return false;
+  if(e==="lesson"&&!r.links?.length||e==="review"&&r.reviewed||e==="open"&&r.links?.length)return false;
   return !filters.length||filters.some(q=>/^ma[.]/.test(q)?[r.code,r.standard].some(x=>x.toLowerCase()===q):[r.code,r.summary,...r.plan.targets.map(k=>caps[k].name)].join(" ").toLowerCase().includes(q));
 }
 function pick(k,jump=false){
@@ -127,30 +122,19 @@ function showFocus(rows,summary){
     tags.append(chip(direct+" direct targets"),chip((rows.length-direct)+" through dependencies"),chip(bound+" lesson links",bound?"live":"review"));
     host.append(tags);
     if(c.dependencies.length)host.append(make("small","Uses these capabilities"),links(c.dependencies));
-    if(c.imports.length)host.append(detail(c.imports.length+" declarations in Lean and Mathlib",declarations(c.imports)));
     if(c.proofs.length)host.append(detail("Rust implementation theorems",codes(c.proofs.map(k=>data.proofs[k].theorem))));
     else host.append(make("p","This capability still needs an implementation proof for its stated scope.","note"));
   }else{
     host.append(make("b","Reuse across this selection","eyebrow"),make("h2",summary.references.length+" references to "+summary.proofs.length+" Rust theorems"));
     host.append(make("p","The reviewed lessons share "+(summary.references.length-summary.proofs.length)+" repeated theorem references. "+rows.filter(r=>!r.reviewed).length+" benchmarks still need an action review."));
-    if(data.mathlib){
-      const identities=own(rows.flatMap(r=>(r.calculations||[]).filter(identity).map(t=>t.name))).length;
-      const excluded=rows.reduce((n,r)=>n+(r.omissions||[]).length,0);
-      host.append(make("p",identities+" distinct polynomial identities hold for every real input. "+shown(excluded)+" fixture rows in this selection fall outside the Mathlib check. Expand a benchmark to see why.","note"));
-    }else host.append(make("p","For a new assignment, first check the mathematical inputs and domain. Then check the requested representation, method and interpretation.","note"));
+    host.append(make("p","For a new assignment, first check the mathematical inputs and domain. Then check the requested representation, method and interpretation.","note"));
   }
   if(summary.proofs.length)host.append(detail("All theorem links for these benchmarks",codes(summary.proofs.map(n=>data.proofs[n].theorem))));
-  if(summary.facts.length)host.append(detail(summary.facts.length+" available library declarations for this selection",declarations(summary.facts)));
-}
-function value(v){
-  if(v.kind==="poly")return "coefficients in "+v.value.var+" from constant up ["+v.value.coeffs.join(", ")+"]";
-  return v.kind==="list"?"["+v.value.map(value).join(", ")+"]":v.value;
 }
 function rowView(r){
   const d=make("details"), head=make("summary");
   head.append(make("b",r.code));
   if(r.links?.length)head.append(chip("Lesson link","live"));
-  if(r.calculations)head.append(chip(r.calculations.length+" calculated","live"));
   if(!r.reviewed)head.append(chip("Review open","review"));
   head.append(make("span",r.summary,"task"));d.append(head);
   d.ontoggle=()=>{
@@ -163,20 +147,6 @@ function rowView(r){
     }else if(r.plan.review.length)body.append(make("p","Check these possible requirements in the official text."),make("p",r.plan.review.map(k=>data.tags[k]).join(" · "),"note"));
     if(r.assignments)body.append(detail("Checked lesson inputs",codes(Object.values(r.assignments))));
     if(r.links?.length)body.append(detail("Linked Rust theorems",codes(r.links.map(k=>data.proofs[k].theorem))));
-    if(r.calculations){
-      const list=make("div");
-      for(const ref of r.calculations){
-        const t=data.mathlib.tasks[ref.name],block=make("div",undefined,"op");
-        block.append(make("code",t.dsl+"  →  "+value(t.result)),make("p",ref.source+" · "+ref.name,"note"),
-          detail(identity(ref)?"Identity for every real input":"Exact Lean statement",make("code",t.claim)));list.append(block);
-      }
-      body.append(detail("Exact Rust calculations checked in Lean",list));
-    }
-    if(r.omissions){
-      const list=make("div");
-      for(const ref of r.omissions)list.append(make("p",ref.source+" · "+ref.reason,"note"));
-      body.append(detail(r.omissions.length+" fixture rows outside this Mathlib check",list));
-    }
     const doc=make("a","View the benchmark and clarifications in the Florida B.E.S.T. PDF ↗");doc.href=r.source;doc.rel="noreferrer";doc.target="_blank";
     body.append(doc);d.append(body);
   };
@@ -188,12 +158,11 @@ function pool(){
 }
 function draw(){
   const base=pool(),rows=base.filter(r=>!selected||r.plan.needs.includes(selected));
-  const refs=rows.flatMap(r=>r.links||[]),calcs=rows.flatMap(r=>r.calculations||[]),needs=own(rows.flatMap(r=>r.plan.needs));
-  const summary={references:refs,proofs:own(refs),facts:own(needs.flatMap(k=>caps[k].imports))};
+  const refs=rows.flatMap(r=>r.links||[]),needs=own(rows.flatMap(r=>r.plan.needs));
+  const summary={references:refs,proofs:own(refs)};
   set("filter",selected?caps[selected].name+" selected":"");
   set("nBench",shown(rows.length));set("nParents",own(rows.map(r=>r.standard)).length+" standards");set("nCaps",needs.length);
   set("nProof",summary.proofs.length);set("nRefs",refs.length+" references in lessons");
-  set("nCalc",data.mathlib?own(calcs.map(c=>c.name)).length:"—");set("nExamples",data.mathlib?calcs.length+" fixture examples":"No record loaded");
   menu(base);showFocus(rows,summary);set("rowsInfo",rows.length+" of "+data.benchmarks);
   const host=$("rows");host.replaceChildren();
   if(!rows.length)host.append(make("p","No benchmarks match. Try resetting the filters.","empty"));

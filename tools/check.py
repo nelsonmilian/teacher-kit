@@ -2,7 +2,7 @@
 
     python3 tools/check.py             sync + vendored/WASM hashes + cargo test + parallel Python + Node tests
     python3 tools/check.py --browser   also run headless Chrome browser tests
-    python3 tools/check.py --proof     also check fresh Rust results with the pinned Lean and Mathlib environment
+    python3 tools/check.py --proof     also have Lean prove the Rust engine, with the tools a kept installation holds
 """
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ def run(command):
 def main(arguments):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--browser", action="store_true", help="include headless Chrome tests")
-    parser.add_argument("--proof", action="store_true", help="check fresh Grade 7 and 8 linear lessons and exact root sets with the pinned Lean and Mathlib environment")
+    parser.add_argument("--proof", action="store_true", help="have Lean prove the translated Rust engine. Install the pinned tools once: see tools/standard_audit/rust_proof/README.md")
     options = parser.parse_args(arguments)
     steps = [
         [sys.executable, "tools/sync_skills.py", "--check"],
@@ -40,9 +40,7 @@ def main(arguments):
     if options.browser:
         steps.append(["uv", "run", "python", "-m", "pytest", "-m", "browser"])
     if options.proof:
-        steps.append([sys.executable, "tools/standard_audit/prove.py", "--fresh"])
-        steps.append([sys.executable, "tools/standard_audit/coverage/verify.py"])
-        steps.append([sys.executable, "tools/standard_audit/grade_eight.py", "--fresh"])
+        steps.append([sys.executable, "tools/standard_audit/rust_proof/reproduce_macos.py", "--keep"])
     for step in steps:
         code = run(step)
         if code != 0:

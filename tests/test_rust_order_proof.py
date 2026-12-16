@@ -11,9 +11,16 @@ finally:
     sys.path.pop(0)
 
 
-def test_rust_translation_uses_the_entire_certificate_module_and_each_mutation_is_unique(tmp_path):
+def test_every_lean_file_is_part_of_the_one_proof_of_the_rust_engine():
+    audit = verify.HERE.parent
+    assert set(audit.rglob("*.lean")) == {verify.HERE / f"{module}.lean" for module in verify.THEOREMS}
+    assert [p.name for p in audit.rglob("lean_checks.py")] == ["lean_checks.py"]
+    assert (verify.HERE / "lean_checks.py").is_file()
+
+
+def test_rust_translation_uses_the_entire_specification_and_each_mutation_is_unique(tmp_path):
     verify.copy_sources(tmp_path)
-    assert (tmp_path / "Linear.lean").read_bytes() == verify.LINEAR.read_bytes()
+    assert (tmp_path / "Linear.lean").read_bytes() == (verify.HERE / "Linear.lean").read_bytes()
     assert "namespace Decode" in (tmp_path / "Linear.lean").read_text()
     assert sorted(p.stem for p in tmp_path.glob("*.lean")) == sorted(verify.THEOREMS)
     for file, before, after, module, _ in verify.CONTROLS:
@@ -21,20 +28,118 @@ def test_rust_translation_uses_the_entire_certificate_module_and_each_mutation_i
         assert before != after and module in verify.THEOREMS
 
 
-def test_isolated_setup_fetches_imports_for_the_selected_checks(tmp_path):
+def test_isolated_setup_fetches_the_imports_of_the_proofs_and_the_translation_library(tmp_path):
     backend = tmp_path / "Aeneas"
     backend.mkdir()
     (backend / "Test.lean").write_text("public import Batteries.Data.List.Basic\n")
-    modules = reproduce_macos.imports
-    classroom = modules(tmp_path, "certificates")
-    assert {"Mathlib.Data.Rat.Cast.Order", "Mathlib.Data.Rat.Lemmas",
-            "Mathlib.Topology.Instances.NNReal.Lemmas"} <= classroom
-    assert "Batteries.Data.List.Basic" not in classroom
-    translated = modules(tmp_path, "rust")
-    assert {"Mathlib.Data.Rat.Lemmas", "Batteries.Data.List.Basic"} <= translated
-    assert modules(tmp_path, "all") == classroom | translated
-    assert "Mathlib.Data.Nat.Choose.Basic" not in classroom
-    assert "Mathlib.Data.Nat.Choose.Basic" in modules(tmp_path, "certificates", calculations=True)
+    modules = reproduce_macos.imports(tmp_path)
+    assert {"Mathlib.Data.Rat.Cast.Order", "Mathlib.Data.Rat.Lemmas", "Batteries.Data.List.Basic"} <= modules
+    assert all(name.startswith(("Mathlib.", "Batteries.")) for name in modules)
+
+
+def test_a_kept_installation_is_reused_and_a_partial_or_older_one_is_refused(tmp_path, monkeypatch):
+    calls = []
+    monkeypatch.setattr(reproduce_macos.subprocess, "run", lambda args, **options: calls.append([str(a) for a in args]))
+    monkeypatch.setattr(reproduce_macos, "archive", lambda *args: pytest.fail("a kept installation downloads nothing"))
+    assert not reproduce_macos.kept(tmp_path/"absent")
+    (tmp_path/"empty").mkdir()
+    assert not reproduce_macos.kept(tmp_path/"empty")
+
+    work = tmp_path/"tools"
+    (work/"tools/backends/lean").mkdir(parents=True)
+    for stamp in (None, dict(reproduce_macos.PINS, lean="another release")):
+        if stamp:
+            (work/"kept.json").write_text(reproduce_macos.json.dumps(stamp))
+        with pytest.raises(SystemExit, match="not a finished installation"):
+            reproduce_macos.reproduce(work, None)
+    assert not calls
+
+    (work/"kept.json").write_text(reproduce_macos.json.dumps(reproduce_macos.PINS))
+    reproduce_macos.reproduce(work, None)
+    assert [" ".join(c[:3]) for c in calls[:2]] == ["rustup toolchain install", "lake exe cache"]
+    assert [Path(c[1]).name for c in calls[2:]] == ["verify.py"] and calls[2][-1] == "--control"
+    assert not any(c[0] in ("git", "tar", "curl") for c in calls)
+
+
+def test_without_fetch_a_kept_installation_proves_and_nothing_is_downloaded(tmp_path, monkeypatch):
+    calls = []
+    monkeypatch.setattr(reproduce_macos.subprocess, "run", lambda args, **options: calls.append([str(a) for a in args]))
+    monkeypatch.setattr(reproduce_macos, "archive", lambda *args: pytest.fail("nothing is downloaded without --fetch"))
+    with pytest.raises(SystemExit, match="--fetch"):
+        reproduce_macos.reproduce(tmp_path/"absent", None, fetch=False)
+    assert not calls and not (tmp_path/"absent").exists()
+
+    work = tmp_path/"tools"
+    (work/"tools/backends/lean").mkdir(parents=True)
+    (work/"kept.json").write_text(reproduce_macos.json.dumps(reproduce_macos.PINS))
+    reproduce_macos.reproduce(work, None, tmp_path/"record.json", fetch=False)
+    assert len(calls) == 1 and Path(calls[0][1]).name == "verify.py"
+    assert calls[0][2:] == ["--aeneas", str(work/"tools"), "--control", "--report",
+                            str((tmp_path/"record.json").resolve())]
+
+
+def test_keep_alone_names_the_default_folder_and_a_temporary_folder_needs_fetch(monkeypatch):
+    monkeypatch.delenv("KIT_PROOF_TOOLS", raising=False)
+    assert reproduce_macos.default() == Path.home()/".local/share/teacher-kit/proof-tools"
+    monkeypatch.setenv("KIT_PROOF_TOOLS", "/elsewhere/tools")
+    assert reproduce_macos.parse(["--keep"]).keep == Path("/elsewhere/tools")
+    options = reproduce_macos.parse(["--keep", "/chosen", "--fetch"])
+    assert options.keep == Path("/chosen") and options.fetch
+    assert reproduce_macos.parse(["--fetch"]).keep is None
+    with pytest.raises(SystemExit):
+        reproduce_macos.parse([])
+    with pytest.raises(SystemExit):
+        reproduce_macos.parse(["--keep", "--checks", "all"])
+
+
+def test_prepared_mathlib_is_pinned_and_isolated(tmp_path, monkeypatch):
+    import os
+
+    backend = tmp_path / "backend"
+    checkout = backend / ".lake/packages/mathlib"
+    modules = checkout / ".lake/build/lib/lean"
+    modules.mkdir(parents=True)
+    (checkout / "Mathlib.lean").touch()
+    work = tmp_path / "work"
+    work.mkdir()
+    version = "Lean (version 4.36.0, test)"
+    revision = "fc4f59e577feb1a4956671bc04ac18aaaf8cd842"
+    dirty = ""
+    paths = str(modules)
+    monkeypatch.setenv("KIT_MATHLIB", str(backend))
+    monkeypatch.setenv("LEAN_PATH", str(tmp_path / "untrusted"))
+    monkeypatch.delenv("LEAN", raising=False)
+
+    def output(args, *, cwd, env, **kwargs):
+        assert "LEAN_PATH" not in env
+        if args[0] == "lean":
+            return version
+        if args[0] == "git":
+            assert cwd == checkout
+            return revision if args[1] == "rev-parse" else dirty
+        assert args == ["lake", "env", "printenv", "LEAN_PATH"] and cwd in (backend, checkout)
+        return paths
+
+    monkeypatch.setattr(verify.subprocess, "check_output", output)
+    env, selected = verify.prepare(work=work)
+    assert selected == version
+    assert env["LEAN_PATH"].split(os.pathsep) == [str(work), str(modules)]
+    assert os.environ["LEAN_PATH"] == str(tmp_path / "untrusted")
+    assert verify.prepare(checkout, work=work)[1] == version
+    paths = str(tmp_path / "wrong-mathlib")
+    with pytest.raises(verify.VerificationError, match="LEAN_PATH"):
+        verify.prepare()
+    paths = str(modules)
+    dirty = " M Mathlib.lean"
+    with pytest.raises(verify.VerificationError, match="Mathlib"):
+        verify.prepare()
+    dirty = ""
+    revision = "a"*40
+    with pytest.raises(verify.VerificationError, match="Mathlib"):
+        verify.prepare()
+    version = "Lean (version 4.26.0, test)"
+    with pytest.raises(verify.VerificationError, match="4.36.0"):
+        verify.prepare()
 
 
 def test_missing_and_unproved_implementation_claims_fail():
@@ -45,6 +150,10 @@ def test_missing_and_unproved_implementation_claims_fail():
         verify.validate("\n".join(good.splitlines()[:-1]), "Elimination")
     with pytest.raises(verify.VerificationError, match="sorryAx"):
         verify.validate(good.replace("propext", "sorryAx"), "Elimination")
+    with pytest.raises(verify.VerificationError, match="Unexpected axiom"):
+        verify.validate(good.replace("[propext]", "[propext, Zorn]", 1), "Elimination")
+    with pytest.raises(verify.VerificationError, match="duplicate"):
+        verify.validate(good + good.splitlines()[0] + "\n", "Elimination")
 
 
 def test_control_requires_proof_failure_in_the_intended_case(tmp_path):
@@ -61,7 +170,7 @@ def test_control_requires_proof_failure_in_the_intended_case(tmp_path):
 
 
 def test_all_proof_modules_and_translated_submodules_are_audited():
-    assert {p.stem for p in verify.HERE.glob("*.lean")} == set(verify.BRIDGES)
+    assert {p.stem for p in verify.HERE.glob("*.lean")} == set(verify.BASE) | set(verify.BRIDGES)
     assert {verify.RUST, *verify.RUST.with_suffix("").glob("*.rs")} == set(verify.SOURCES.values())
     for module in verify.BRIDGES:
         prereqs = verify.prerequisites(module)
