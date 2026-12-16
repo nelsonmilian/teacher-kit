@@ -33,12 +33,18 @@ RUNTIME = (
     "rust/crates/kit-math/src/complex.rs", "rust/crates/kit-math/src/coordinates.rs",
     "rust/crates/kit-math/src/geom.rs", "rust/crates/kit-math/src/linear.rs",
     "rust/crates/kit-math/src/linear/numbers.rs", "rust/crates/kit-math/src/matrix.rs",
-    "rust/crates/kit-math/src/poly.rs", "rust/crates/kit-math/src/quotient.rs",
+    "rust/crates/kit-math/src/poly.rs", "rust/crates/kit-math/src/power.rs",
+    "rust/crates/kit-math/src/quotient.rs",
     "rust/crates/kit-math/src/radical.rs", "rust/crates/kit-math/src/rational.rs",
     "rust/crates/kit-math/src/region.rs", "rust/crates/kit-math/src/solver.rs",
     "rust/crates/kit-math/src/stats.rs", "rust/crates/kit-math/src/unit.rs",
-    "rust/crates/kit-math/src/value.rs",
+    "rust/crates/kit-math/src/value.rs", "rust/crates/kit-math/src/writing.rs",
+    "rust/crates/kit-dsl/src/classroom.rs", "rust/crates/kit-dsl/src/data.rs",
     "rust/crates/kit-dsl/src/eval.rs", "rust/crates/kit-dsl/src/lib.rs",
+    "rust/crates/kit-dsl/src/models.rs", "rust/crates/kit-dsl/src/notation.rs",
+    "rust/crates/kit-dsl/src/polynomial.rs", "rust/crates/kit-dsl/src/pyramid.rs",
+    "rust/crates/kit-dsl/src/shapes.rs", "rust/crates/kit-dsl/src/spatial.rs",
+    "rust/crates/kit-dsl/src/structure.rs",
     "rust/crates/kit-schema/src/linear.rs", "rust/crates/kit-schema/src/verify.rs",
     "rust/crates/kit-wasm/src/lib.rs", "src/kit_wasm.mjs", "src/kit_check.mjs", "web/core.js",
     "web/wasm/kit_check.wasm",
@@ -360,6 +366,40 @@ def parse_control_indices(spec: str, total: int = len(CONTROLS)) -> list[int]:
     return sorted(selected)
 
 
+def _extract_super_modules(text: str) -> set[str]:
+    """Extract sibling module names referenced via `use super::mod...` or grouped `use super::{...}`."""
+    mods: set[str] = set()
+    for m in re.finditer(r"\buse\s+super::", text):
+        pos = m.end()
+        if pos < len(text) and text[pos] == "{":
+            # Scan balanced braces for top-level entries inside `use super::{...}`.
+            depth = 1
+            pos += 1
+            buf = []
+            while pos < len(text) and depth > 0:
+                ch = text[pos]
+                if ch == "{":
+                    depth += 1
+                    buf.append(" ")
+                elif ch == "}":
+                    depth -= 1
+                    if depth == 0:
+                        break
+                    buf.append(" ")
+                elif depth == 1:
+                    buf.append(ch)
+                pos += 1
+            for entry in "".join(buf).split(","):
+                head = entry.strip().split("::", 1)[0].split()[0] if entry.strip() else ""
+                if re.fullmatch(r"[a-z_][a-z0-9_]*", head) and head != "self":
+                    mods.add(head)
+        else:
+            name_m = re.match(r"([a-z_][a-z0-9_]*)", text[pos:])
+            if name_m and name_m.group(1) != "self":
+                mods.add(name_m.group(1))
+    return mods
+
+
 def _rust_dependencies(filename: str) -> set[str]:
     """Return `filename` plus transitive `super::*` sibling Rust sources inside `school/`."""
     seen: set[str] = set()
@@ -369,7 +409,7 @@ def _rust_dependencies(filename: str) -> set[str]:
             return
         seen.add(name)
         text = SOURCES[name].read_text(encoding="utf8")
-        for mod in re.findall(r"\buse\s+super::([a-z_][a-z0-9_]*)\b", text):
+        for mod in _extract_super_modules(text):
             sibling = f"{mod}.rs"
             if sibling in SOURCES:
                 visit(sibling)
@@ -381,15 +421,27 @@ def _rust_dependencies(filename: str) -> set[str]:
 def control_dependencies(spec) -> set[str]:
     """Repo-relative fingerprinted files that can affect one mutation control."""
     file, _, _, module, _ = spec
-    deps = {str(SOURCES[src].relative_to(ROOT)) for src in _rust_dependencies(file)}
+    # Always include crate root `school.rs` because every control translates `school.rs`.
+    deps = {str(SOURCES["school.rs"].relative_to(ROOT))}
+    deps.update(str(SOURCES[src].relative_to(ROOT)) for src in _rust_dependencies(file))
     deps.add(str((HERE / f"{module}.lean").relative_to(ROOT)))
     for mod in (*BASE, *prerequisites(module)):
         deps.add(str((HERE / f"{mod}.lean").relative_to(ROOT)))
     return deps
 
 
+def _control_key(entry: dict) -> tuple[str, str, str, str, str]:
+    return (
+        entry.get("source", ""),
+        entry.get("original", ""),
+        entry.get("changed", ""),
+        entry.get("module", ""),
+        entry.get("case", ""),
+    )
+
+
 def changed_control_indices(record_path: Path, current_inputs: dict[str, str] | None = None) -> list[int]:
-    """Select controls whose Rust source or Lean proof dependencies changed since `record_path`."""
+    """Select controls whose Rust/Lean dependencies changed or whose control definition changed since `record_path`."""
     try:
         record = json.loads(record_path.read_text(encoding="utf8"))
     except (OSError, json.JSONDecodeError) as exc:
@@ -400,9 +452,20 @@ def changed_control_indices(record_path: Path, current_inputs: dict[str, str] | 
     now_inputs = fingerprints() if current_inputs is None else current_inputs
     changed = {k for k, v in now_inputs.items() if prev_inputs.get(k) != v}
     changed.update(k for k in prev_inputs if k not in now_inputs)
-    if not changed:
-        return []
-    return [i for i, spec in enumerate(CONTROLS) if control_dependencies(spec) & changed]
+    prev_rejected = record.get("rejected")
+    prev_controls = (
+        {_control_key(c) for c in prev_rejected if isinstance(c, dict)}
+        if isinstance(prev_rejected, list)
+        else None
+    )
+    live_controls = controls()
+    selected = []
+    for i, spec in enumerate(CONTROLS):
+        dep_changed = bool(changed and (control_dependencies(spec) & changed))
+        ctrl_changed = prev_controls is not None and _control_key(live_controls[i]) not in prev_controls
+        if dep_changed or ctrl_changed:
+            selected.append(i)
+    return selected
 
 
 def select_controls(

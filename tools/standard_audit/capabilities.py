@@ -92,14 +92,10 @@ IMPLEMENTATION = {
     "roots.solve": ["power dispatch", "integer extraction", "power solutions", "compact powers"],
 }
 
-# Capabilities whose distinctive proved checkers live in `kit_math::school::*` as standalone
-# library checkers (not yet invoked by a dedicated runtime caller; user DSL scripts using those
-# concepts still get runtime certification from the proved Rational arithmetic/order checkers).
+# Capabilities whose distinctive proved checkers are not yet called on live production paths.
+# All 19 K-8 standalone capabilities are now strictly runtime-enforced; only 9-12 `finance` stays here.
 STANDALONE_LIBRARY = frozenset({
-    "ratio", "place", "count", "partition", "missing",
-    "angle", "perimeter", "solid", "shape", "circle", "similar",
-    "pythagoras", "real.order", "frequency", "inference", "plot.data",
-    "sequence", "finance", "function", "express",
+    "finance",
 })
 RUNTIME_ENFORCED = frozenset(IMPLEMENTATION) - STANDALONE_LIBRARY
 

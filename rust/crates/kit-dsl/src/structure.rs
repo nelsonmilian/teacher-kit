@@ -45,6 +45,12 @@ pub fn groups(v: &Value) -> Result<Value> {
     if !(1..=64).contains(&groups.len()) {
         return Err(bad("Use 1 to 64 groups."));
     }
+    let sizes: Vec<u128> = groups.iter().map(|(_, items)| items.len() as u128).collect();
+    let total: u128 = sizes.iter().copied().sum();
+    assert!(
+        kit_math::school::numeration::check_count_sum(&sizes, total),
+        "Groups count total failed proved check"
+    );
     Ok(Structured::Groups { groups }.value())
 }
 

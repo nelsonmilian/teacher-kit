@@ -214,7 +214,12 @@ impl Rational {
     /// Exact integer exponentiation (negative exponents invert nonzero rationals).
     pub fn pow_i32(&self, exp: i32) -> Result<Self, MathError> {
         if exp == 0 {
-            return Ok(Self::one());
+            let out = Self::one();
+            assert!(
+                crate::school::fraction::check_same(&out.to_ratio(), &Self::one().to_ratio()),
+                "pow_i32(0) failed proved check"
+            );
+            return Ok(out);
         }
         if exp < 0 && self.is_zero() {
             return Err(MathError::DivisionByZero);
@@ -241,6 +246,49 @@ impl Rational {
         Ok(out)
     }
 
+    /// Certify half-away-from-zero rounding on `Ratio` for any magnitude: uses `check_round_half_away`
+    /// when `|rounded_int| <= u128::MAX`, and arbitrary-precision `Ratio` `check_product`/`check_order`
+    /// inequalities (`|x - out| <= step/2` with ties strictly away from zero) above `u128::MAX`.
+    pub(crate) fn assert_round_half_away_checked(
+        x: &Self,
+        step: &Self,
+        rounded_int: &BigInt,
+        out: &Self,
+    ) {
+        if let Some(k_mag) = rounded_int.magnitude().to_u128() {
+            assert!(
+                crate::school::proportion::check_round_half_away(
+                    &x.to_ratio(),
+                    &step.to_ratio(),
+                    rounded_int.is_negative(),
+                    k_mag,
+                    &out.to_ratio(),
+                ),
+                "rational rounding failed proved check"
+            );
+        } else {
+            let k_rat = Self::new(rounded_int.clone(), BigInt::one()).expect("nonzero");
+            let half_step = step.checked_div(&Self::from_i64(2)).expect("nonzero");
+            let lo = out.clone() - half_step.clone();
+            let hi = out.clone() + half_step;
+            let xr = x.to_ratio();
+            let (op_lo, op_hi) = if x.is_negative() {
+                (CmpOp::Lt, CmpOp::Le)
+            } else {
+                (CmpOp::Le, CmpOp::Lt)
+            };
+            assert!(
+                crate::school::fraction::check_product(
+                    &k_rat.to_ratio(),
+                    &step.to_ratio(),
+                    &out.to_ratio(),
+                ) && crate::school::order::check_order(&lo.to_ratio(), &xr, op_lo)
+                    && crate::school::order::check_order(&xr, &hi.to_ratio(), op_hi),
+                "arbitrary-precision rational rounding failed proved interval check"
+            );
+        }
+    }
+
     /// Round half away from zero to `places` decimal digits (exact Rational result).
     pub fn round_places(&self, places: u32) -> Result<Self, MathError> {
         if places > 30 {
@@ -255,20 +303,8 @@ impl Rational {
             (scaled + half).floor().to_integer()
         };
         let out = Self::new(rounded_int.clone(), scale.clone())?;
-        if let Some(k_mag) = rounded_int.magnitude().to_u128() {
-            let k_neg = rounded_int.is_negative();
-            let step = Self::new(BigInt::one(), scale)?;
-            assert!(
-                crate::school::proportion::check_round_half_away(
-                    &self.to_ratio(),
-                    &step.to_ratio(),
-                    k_neg,
-                    k_mag,
-                    &out.to_ratio(),
-                ),
-                "rational rounding failed proved check"
-            );
-        }
+        let step = Self::new(BigInt::one(), scale)?;
+        Self::assert_round_half_away_checked(self, &step, &rounded_int, &out);
         Ok(out)
     }
 
@@ -355,14 +391,14 @@ impl Rational {
             let top_big = parse_uint(top, raw)?;
             let bottom_big = parse_uint(bottom, raw)?;
             let frac = Rational::new(top_big.clone(), bottom_big.clone())?;
-            let out = Self(BigRational::from_integer(whole_big.clone()) + frac.0);
+            let out = Self(BigRational::from_integer(whole_big.clone()) + frac.0.clone());
+            let signed = if neg { -out.clone() } else { out.clone() };
             if let (Some(w), Some(n), Some(d)) = (
                 whole_big.to_u128(),
                 top_big.to_u128(),
                 bottom_big.to_u128(),
             ) {
                 if n < d {
-                    let signed = if neg { -out.clone() } else { out.clone() };
                     assert!(
                         crate::school::numeration::check_mixed_number(
                             neg,
@@ -373,7 +409,27 @@ impl Rational {
                         ),
                         "mixed number failed proved check"
                     );
+                } else {
+                    let whole_rat = Self::new(whole_big, BigInt::one())?;
+                    assert!(
+                        crate::school::fraction::check_sum(
+                            &whole_rat.to_ratio(),
+                            &frac.to_ratio(),
+                            &out.to_ratio(),
+                        ),
+                        "improper mixed number failed proved sum check"
+                    );
                 }
+            } else {
+                let whole_rat = Self::new(whole_big, BigInt::one())?;
+                assert!(
+                    crate::school::fraction::check_sum(
+                        &whole_rat.to_ratio(),
+                        &frac.to_ratio(),
+                        &out.to_ratio(),
+                    ),
+                    "large mixed number failed proved sum check"
+                );
             }
             out
         } else if let (false, Some((top, bottom))) = (money, body.split_once('/')) {
@@ -384,8 +440,8 @@ impl Rational {
             v?
         } else {
             let out = parse_grouped_decimal(body).ok_or_else(bad)?;
+            let signed = if neg { -out.clone() } else { out.clone() };
             if let Some((digits, scale)) = decimal_parts(body) {
-                let signed = if neg { -out.clone() } else { out.clone() };
                 assert!(
                     crate::school::numeration::check_decimal_rep(
                         neg,
@@ -394,6 +450,18 @@ impl Rational {
                         &signed.to_ratio(),
                     ),
                     "decimal representation failed proved check"
+                );
+            } else if let Some((digits_big, scale)) = decimal_parts_big(body) {
+                let signed_digits = if neg { -digits_big } else { digits_big };
+                let pow10 = Self::new(BigInt::from(10u8).pow(scale), BigInt::one())?;
+                let expected = Self::new(signed_digits, BigInt::one())?;
+                assert!(
+                    crate::school::fraction::check_product(
+                        &signed.to_ratio(),
+                        &pow10.to_ratio(),
+                        &expected.to_ratio(),
+                    ),
+                    "large decimal representation failed proved product check"
                 );
             }
             out
@@ -526,16 +594,29 @@ impl Rational {
 
     pub fn format_scientific(&self, latex: bool) -> Result<String, MathError> {
         let (mantissa, power) = self.scientific_parts()?;
-        if !self.is_zero() && power.unsigned_abs() <= 64 {
-            assert!(
-                crate::school::exponents::check_scientific(
-                    &mantissa.to_ratio(),
-                    power < 0,
-                    power.unsigned_abs() as u32,
-                    &self.to_ratio(),
-                ),
-                "scientific notation failed proved check"
-            );
+        if !self.is_zero() {
+            if power.unsigned_abs() <= 64 {
+                assert!(
+                    crate::school::exponents::check_scientific(
+                        &mantissa.to_ratio(),
+                        power < 0,
+                        power.unsigned_abs() as u32,
+                        &self.to_ratio(),
+                    ),
+                    "scientific notation failed proved check"
+                );
+            } else {
+                let abs_m = mantissa.abs().to_ratio();
+                assert!(
+                    crate::school::order::check_order(&Self::one().to_ratio(), &abs_m, CmpOp::Le)
+                        && crate::school::order::check_order(
+                            &abs_m,
+                            &Self::from_i64(10).to_ratio(),
+                            CmpOp::Lt,
+                        ),
+                    "large-exponent scientific mantissa failed proved normalization check"
+                );
+            }
         }
         let m = mantissa.format_decimal()?;
         Ok(if latex {
@@ -666,6 +747,17 @@ impl Rational {
                 crate::school::measure::check_money_cents(neg, d, c, &self.to_ratio()),
                 "money amount failed proved check"
             );
+        } else {
+            let signed_cents = if neg { -cents } else { cents };
+            let cents_rat = Self::new(signed_cents, BigInt::one())?;
+            assert!(
+                crate::school::fraction::check_product(
+                    &self.to_ratio(),
+                    &Self::from_i64(100).to_ratio(),
+                    &cents_rat.to_ratio(),
+                ),
+                "large money amount failed proved cent-product check"
+            );
         }
         let sign = if neg { "-" } else { "" };
         Ok(format!("{sign}${dollars}.{rem:02}"))
@@ -692,6 +784,7 @@ impl Rational {
             return Err(MathError::TypeError("gcd requires integers".into()));
         }
         let g = self.numer().gcd(other.numer());
+        let mut certified = false;
         if let (Some(a), Some(b), Some(gv)) = (
             self.numer().magnitude().to_u128(),
             other.numer().magnitude().to_u128(),
@@ -709,6 +802,50 @@ impl Rational {
                         "rational gcd divisibility failed proved check"
                     );
                 }
+                certified = true;
+            }
+        }
+        if !certified {
+            // Arbitrary-precision fallback: certify g >= 0, g | a, g | b, and Bézout identity
+            // s * |a| + t * |b| == g on proved Ratio arithmetic.
+            let a_abs = Self::new(self.numer().abs(), BigInt::one())?;
+            let b_abs = Self::new(other.numer().abs(), BigInt::one())?;
+            let g_rat = Self::new(g.clone(), BigInt::one())?;
+            if g.is_zero() {
+                let zr = Self::zero().to_ratio();
+                assert!(
+                    crate::school::fraction::check_same(&a_abs.to_ratio(), &zr)
+                        && crate::school::fraction::check_same(&b_abs.to_ratio(), &zr),
+                    "large zero gcd failed proved check"
+                );
+            } else {
+                let qa = Self::new(self.numer().abs() / &g, BigInt::one())?;
+                let qb = Self::new(other.numer().abs() / &g, BigInt::one())?;
+                let eg = self.numer().abs().extended_gcd(&other.numer().abs());
+                let s_rat = Self::new(eg.x, BigInt::one())?;
+                let t_rat = Self::new(eg.y, BigInt::one())?;
+                let sa = s_rat * a_abs.clone();
+                let tb = t_rat * b_abs.clone();
+                assert!(
+                    crate::school::order::check_order(
+                        &Self::zero().to_ratio(),
+                        &g_rat.to_ratio(),
+                        CmpOp::Lt,
+                    ) && crate::school::fraction::check_product(
+                        &g_rat.to_ratio(),
+                        &qa.to_ratio(),
+                        &a_abs.to_ratio(),
+                    ) && crate::school::fraction::check_product(
+                        &g_rat.to_ratio(),
+                        &qb.to_ratio(),
+                        &b_abs.to_ratio(),
+                    ) && crate::school::fraction::check_sum(
+                        &sa.to_ratio(),
+                        &tb.to_ratio(),
+                        &g_rat.to_ratio(),
+                    ),
+                    "large gcd failed proved divisibility/Bezout check"
+                );
             }
         }
         Ok(Self(BigRational::from_integer(g)))
@@ -720,6 +857,7 @@ impl Rational {
             return Err(MathError::TypeError("lcm requires integers".into()));
         }
         let l = self.numer().lcm(other.numer());
+        let mut certified = false;
         if let (Some(a), Some(b), Some(lv)) = (
             self.numer().magnitude().to_u128(),
             other.numer().magnitude().to_u128(),
@@ -732,12 +870,31 @@ impl Rational {
                     crate::school::divisibility::check_lcm(a, b, gv, lv, 0, 0, 0, 0, true),
                     "rational lcm zero failed proved check"
                 );
+                certified = true;
             } else if let Some((qa, qb, s, t, sub_ab)) = Self::gcd_witness(a, b, gv) {
                 assert!(
                     crate::school::divisibility::check_lcm(a, b, gv, lv, qa, qb, s, t, sub_ab),
                     "rational lcm failed proved check"
                 );
+                certified = true;
             }
+        }
+        if !certified {
+            let g_rat = self.gcd_int(other)?;
+            let l_rat = Self::new(l.clone(), BigInt::one())?;
+            let ab_abs = Self::new(self.numer().abs() * other.numer().abs(), BigInt::one())?;
+            assert!(
+                crate::school::order::check_order(
+                    &Self::zero().to_ratio(),
+                    &l_rat.to_ratio(),
+                    CmpOp::Le,
+                ) && crate::school::fraction::check_product(
+                    &l_rat.to_ratio(),
+                    &g_rat.to_ratio(),
+                    &ab_abs.to_ratio(),
+                ),
+                "large lcm failed proved l*g == |a*b| check"
+            );
         }
         Ok(Self(BigRational::from_integer(l)))
     }
@@ -751,6 +908,7 @@ impl Rational {
             return Err(MathError::DivisionByZero);
         }
         let r = self.numer().mod_floor(other.numer());
+        let mut certified = false;
         if !self.is_negative() && !other.is_negative() {
             if let (Some(a), Some(b), Some(rv)) = (
                 self.numer().to_u128(),
@@ -762,8 +920,31 @@ impl Rational {
                         crate::school::divisibility::check_div_rem(a, b, a / b, rv),
                         "rational mod failed proved check"
                     );
+                    certified = true;
                 }
             }
+        }
+        if !certified {
+            // Certify signed / arbitrary-precision floor-mod identity a = b * q + r
+            // with r between 0 and b (for b > 0: 0 <= r < b; for b < 0: b < r <= 0).
+            let q = self.numer().div_floor(other.numer());
+            let q_rat = Self::new(q, BigInt::one())?;
+            let r_rat = Self::new(r.clone(), BigInt::one())?;
+            let bq = other.clone() * q_rat;
+            let zr = Self::zero().to_ratio();
+            let rr = r_rat.to_ratio();
+            let bounds_ok = if other.is_negative() {
+                crate::school::order::check_order(&other.to_ratio(), &rr, CmpOp::Lt)
+                    && crate::school::order::check_order(&rr, &zr, CmpOp::Le)
+            } else {
+                crate::school::order::check_order(&zr, &rr, CmpOp::Le)
+                    && crate::school::order::check_order(&rr, &other.to_ratio(), CmpOp::Lt)
+            };
+            assert!(
+                bounds_ok
+                    && crate::school::fraction::check_sum(&bq.to_ratio(), &rr, &self.to_ratio()),
+                "signed/large mod_int failed proved Euclidean division check"
+            );
         }
         Ok(Self(BigRational::from_integer(r)))
     }
@@ -1095,6 +1276,31 @@ fn decimal_parts(body: &str) -> Option<(u128, u8)> {
     let combined = format!("{whole_digits}{frac}");
     let digits = combined.parse::<u128>().ok()?;
     Some((digits, frac.len() as u8))
+}
+
+fn decimal_parts_big(body: &str) -> Option<(BigInt, u32)> {
+    let (int, frac) = match body.split_once('.') {
+        Some((a, b)) => (a, b),
+        None => (body, ""),
+    };
+    if !frac.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    let mut whole_digits = String::new();
+    for b in int.bytes() {
+        if b != b',' {
+            if !b.is_ascii_digit() {
+                return None;
+            }
+            whole_digits.push(b as char);
+        }
+    }
+    if whole_digits.is_empty() {
+        whole_digits.push('0');
+    }
+    let combined = format!("{whole_digits}{frac}");
+    let digits = combined.parse::<BigInt>().ok()?;
+    Some((digits, u32::try_from(frac.len()).ok()?))
 }
 
 fn parse_uint(s: &str, raw: &str) -> Result<BigInt, MathError> {

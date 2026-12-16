@@ -334,6 +334,18 @@ fn shape_from_corners(p: Vec<Pt>) -> Result<ShapeData, MathError> {
         if kind > 0 {
             acute += 1;
         } else if kind == 0 {
+            if !before.x.is_zero() && !after.x.is_zero() {
+                let m1 = before.y.checked_div(&before.x)?;
+                let m2 = after.y.checked_div(&after.x)?;
+                assert!(
+                    kit_math::school::geometry::check_line_rel(
+                        kit_math::school::geometry::LineRel::Perpendicular,
+                        &m1.to_ratio(),
+                        &m2.to_ratio(),
+                    ),
+                    "shape right angle failed proved perpendicular check"
+                );
+            }
             right += 1;
         } else {
             obtuse += 1;
@@ -363,13 +375,25 @@ fn shape_from_corners(p: Vec<Pt>) -> Result<ShapeData, MathError> {
     for i in 0..n {
         for k in (i + 1)..n {
             if cross(&edges[i], &edges[k]).is_zero() {
+                if !edges[i].x.is_zero() && !edges[k].x.is_zero() {
+                    let m1 = edges[i].y.checked_div(&edges[i].x)?;
+                    let m2 = edges[k].y.checked_div(&edges[k].x)?;
+                    assert!(
+                        kit_math::school::geometry::check_line_rel(
+                            kit_math::school::geometry::LineRel::Parallel,
+                            &m1.to_ratio(),
+                            &m2.to_ratio(),
+                        ),
+                        "shape parallel sides failed proved parallel check"
+                    );
+                }
                 parallel += 1;
             }
         }
     }
     let symmetry = mirrors_count(&p)?;
     let turns = turn_order(&p)?;
-    Ok(ShapeData {
+    let data = ShapeData {
         sides: n,
         regular,
         convex: reflex == 0,
@@ -383,7 +407,57 @@ fn shape_from_corners(p: Vec<Pt>) -> Result<ShapeData, MathError> {
         named: false,
         lengths,
         edges,
-    })
+    };
+    if n == 3 {
+        if let (Some(a), Some(b), Some(c)) = (
+            data.lengths[0].exact_sqrt(),
+            data.lengths[1].exact_sqrt(),
+            data.lengths[2].exact_sqrt(),
+        ) {
+            let kind = if a == b && b == c {
+                kit_math::school::shapes::TriangleKind::Equilateral
+            } else if a == b || b == c || a == c {
+                kit_math::school::shapes::TriangleKind::Isosceles
+            } else {
+                kit_math::school::shapes::TriangleKind::Scalene
+            };
+            assert!(
+                kit_math::school::shapes::check_triangle_class(
+                    &a.to_ratio(),
+                    &b.to_ratio(),
+                    &c.to_ratio(),
+                    kind,
+                ),
+                "shape triangle classification failed proved check"
+            );
+        }
+    } else if n == 4 {
+        let q = quad_of(&data);
+        if q.pairs == 2 {
+            let kind = if q.equal && q.right > 0 {
+                kit_math::school::shapes::QuadKind::Square
+            } else if q.right > 0 {
+                kit_math::school::shapes::QuadKind::Rectangle
+            } else {
+                kit_math::school::shapes::QuadKind::Parallelogram
+            };
+            assert!(
+                kit_math::school::shapes::check_quad_class(
+                    &p[0].x.to_ratio(),
+                    &p[0].y.to_ratio(),
+                    &p[1].x.to_ratio(),
+                    &p[1].y.to_ratio(),
+                    &p[2].x.to_ratio(),
+                    &p[2].y.to_ratio(),
+                    &p[3].x.to_ratio(),
+                    &p[3].y.to_ratio(),
+                    kind,
+                ),
+                "shape quad classification failed proved check"
+            );
+        }
+    }
+    Ok(data)
 }
 
 fn shape_regular(n: usize) -> ShapeData {

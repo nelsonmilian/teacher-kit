@@ -125,7 +125,30 @@ pub fn machine(
             &rules[if inverse { rules.len() - 1 - i } else { i }],
             inverse,
         )?;
-        result = eval_binary(op, result, Value::Rational(n))?;
+        let before = result.clone();
+        result = eval_binary(op, result, Value::Rational(n.clone()))?;
+        if inverse {
+            if let (Value::Rational(ref out_val), Value::Rational(ref in_val)) = (&before, &result) {
+                let fwd = match op {
+                    BinOp::Sub => Some(kit_math::school::subst::ArithOp::Add),
+                    BinOp::Add => Some(kit_math::school::subst::ArithOp::Sub),
+                    BinOp::Div => Some(kit_math::school::subst::ArithOp::Mul),
+                    BinOp::Mul => Some(kit_math::school::subst::ArithOp::Div),
+                    _ => None,
+                };
+                if let Some(arith_op) = fwd {
+                    assert!(
+                        kit_math::school::subst::check_missing(
+                            arith_op,
+                            &in_val.to_ratio(),
+                            &n.to_ratio(),
+                            &out_val.to_ratio(),
+                        ),
+                        "machine inverse failed proved missing-operand check"
+                    );
+                }
+            }
+        }
         if result.size_bits() > kit_math::MAX_BITS {
             return Err(error("Machine output too large.").into());
         }
@@ -174,7 +197,22 @@ fn visit(
         } else {
             known = false;
         }
-        let chance = prob.zip(weight.clone()).map(|(p, w)| p * w);
+        let chance = prob.zip(weight.clone()).map(|(p, w)| {
+            let prod = p.clone() * w.clone();
+            if !w.is_zero() {
+                assert!(
+                    kit_math::school::stats::check_cond_prob(
+                        &p.to_ratio(),
+                        &w.to_ratio(),
+                        &prod.to_ratio(),
+                        &p.to_ratio(),
+                        true,
+                    ),
+                    "tree branch conditional probability failed proved check"
+                );
+            }
+            prod
+        });
         if chance
             .as_ref()
             .is_some_and(|q| q.bits() > kit_math::MAX_BITS)

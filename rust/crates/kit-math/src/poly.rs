@@ -183,20 +183,35 @@ impl Poly {
             }
         }
         let quot_poly = Self::new(var, quot);
-        // Find an integer witness point where divisor(x) != 0 and certify p(x) = q(x)*d(x) + r(x).
-        for k in 0..=(divisor.coeffs.len() as i64) {
+        assert!(
+            rem.is_zero() || rem.degree() < divisor.degree(),
+            "poly div_rem remainder degree must be strictly less than divisor degree"
+        );
+        // Certify polynomial identity p = q*d + r by evaluating at D + 1 distinct non-root points,
+        // where D = max(deg(p), deg(q) + deg(d), deg(r)). Agreement at D + 1 points determines
+        // polynomial identity over Q.
+        let deg_bound = self
+            .degree()
+            .unwrap_or(0)
+            .max(quot_poly.degree().unwrap_or(0) + divisor.degree().unwrap_or(0))
+            .max(rem.degree().unwrap_or(0));
+        let needed = deg_bound + 1;
+        let pr: Vec<_> = self.coeffs.iter().map(Rational::to_ratio).collect();
+        let dr: Vec<_> = divisor.coeffs.iter().map(Rational::to_ratio).collect();
+        let qr: Vec<_> = quot_poly.coeffs.iter().map(Rational::to_ratio).collect();
+        let rr: Vec<_> = rem.coeffs.iter().map(Rational::to_ratio).collect();
+        let mut checked = 0usize;
+        let mut k = 0i64;
+        while checked < needed {
             let pt = Rational::from_i64(k);
             if !divisor.eval(&pt).is_zero() {
-                let pr: Vec<_> = self.coeffs.iter().map(Rational::to_ratio).collect();
-                let dr: Vec<_> = divisor.coeffs.iter().map(Rational::to_ratio).collect();
-                let qr: Vec<_> = quot_poly.coeffs.iter().map(Rational::to_ratio).collect();
-                let rr: Vec<_> = rem.coeffs.iter().map(Rational::to_ratio).collect();
                 assert!(
                     crate::school::poly::check_poly_div_rem_at(&pr, &dr, &qr, &rr, &pt.to_ratio()),
-                    "poly div_rem failed proved pointwise check"
+                    "poly div_rem failed proved pointwise identity check"
                 );
-                break;
+                checked += 1;
             }
+            k += 1;
         }
         Ok((quot_poly, rem))
     }

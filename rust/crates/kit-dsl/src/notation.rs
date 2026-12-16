@@ -144,6 +144,15 @@ fn expanded(raw: &str, places: bool) -> Result<Expression> {
         return Err(bad("Use digits for a positive whole number or decimal."));
     }
     let s = s.replace(',', "");
+    if !s.contains('.') {
+        if let Ok(val) = s.parse::<u128>() {
+            let digits_lsb: Vec<u8> = s.bytes().rev().map(|b| b - b'0').collect();
+            assert!(
+                kit_math::school::numeration::check_place_value(&digits_lsb, val),
+                "expanded place value failed proved check"
+            );
+        }
+    }
     let units = s.find('.').unwrap_or(s.len()) as i32 - 1;
     let mut items = Vec::new();
     for (i, b) in s.bytes().filter(u8::is_ascii_digit).enumerate() {

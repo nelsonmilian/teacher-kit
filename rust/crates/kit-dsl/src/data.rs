@@ -57,6 +57,11 @@ pub fn data(method: &str, source: &[Value], args: &[Value]) -> Result<Value> {
             let q = rational(v)?;
             number(xs.iter().filter(|&x| x == &q).count() as i64)
         }
+        ("relativeFrequency", [v]) => {
+            let q = rational(v)?;
+            let count = xs.iter().filter(|&x| x == &q).count() as u64;
+            V(kit_math::relative_freq(count, n as u64)?)
+        }
         ("mode", []) => {
             let mut counts = BTreeMap::new();
             for x in xs {
@@ -186,7 +191,34 @@ pub fn relation(raw: &Value, method: &str, args: &[Value]) -> Result<Value> {
         ("outputs", [] | [_]) => Value::List(outputs),
         ("domain", []) => Value::Set(inputs),
         ("range", []) => Value::Set(outputs),
-        ("function", []) => Value::Bool(inputs.len() == pairs.len()),
+        ("function", []) => {
+            let is_fn = inputs.len() == pairs.len();
+            if pairs
+                .iter()
+                .all(|(x, y)| matches!((x, y), (V(_), V(_))))
+            {
+                let xs: Vec<_> = pairs
+                    .iter()
+                    .map(|(x, _)| match x {
+                        V(q) => q.to_ratio(),
+                        _ => unreachable!(),
+                    })
+                    .collect();
+                let ys: Vec<_> = pairs
+                    .iter()
+                    .map(|(_, y)| match y {
+                        V(q) => q.to_ratio(),
+                        _ => unreachable!(),
+                    })
+                    .collect();
+                assert_eq!(
+                    kit_math::school::series::check_function_table(&xs, &ys),
+                    is_fn,
+                    "Relation.function() failed proved function-table check"
+                );
+            }
+            Value::Bool(is_fn)
+        }
         ("oneToOne", []) => {
             Value::Bool(inputs.len() == pairs.len() && outputs.len() == pairs.len())
         }

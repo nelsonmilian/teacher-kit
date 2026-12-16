@@ -364,3 +364,46 @@ test("kit_check.wasm exercises Tier 2 (K-8 complete) proved checker paths (compl
     assert.equal(res.formatted, expected, `${expr}: got ${res.formatted}`);
   }
 });
+
+test("kit_check.wasm exercises Track A strict K-8 runtime-enforced paths (all 7 partials + 19 K-8 capabilities)", async () => {
+  const kit = await loadKitWasm();
+  for (const [expr, expected] of [
+    ["rect_area(4, 7)", "28"],
+    ["triangle_area(6, 5)", "15"],
+    ["trapezoid_area(3, 5, 4)", "16"],
+    ["section_point(Point(0, 0), Point(6, 3), 1, 2)", "(2, 1)"],
+    ["line_relation(2, -1/2)", "perpendicular"],
+    ["cond_prob(1/6, 1/2)", "1/3"],
+    ["unit_rate(150, 3)", "50"],
+    ["proportion(2, 3, 8)", "12"],
+    ["relative_freq(3, 12)", "1/4"],
+    ["Data(1, 2, 2, 4).relativeFrequency(2)", "1/2"],
+    ["histogram([1, 2, 6, 10], 0, 10, 5)", "2, 2"],
+    ["triangle_class(3, 4, 5)", "scalene"],
+    ["polygon_perimeter([3, 4, 5])", "12"],
+    ["prism_volume(12, 5)", "60"],
+    ["box_surface_area(2, 3, 4)", "52"],
+    ["pyramid_volume(12, 5)", "20"],
+    ["angle_pair(\"complementary\", 35)", "55"],
+    ["polygon_angle_sum(5)", "540"],
+    ["similar_sss([3, 4, 5], [6, 8, 10])", "2"],
+    ["hypotenuse(3, 4)", "5"],
+    ["point_on_circle(Point(0, 0), 5, Point(3, 4))", "true"],
+    ["arc_sector(90, 36)", "9"],
+    ["count_groups([4, 4, 4])", "12"],
+    ["equal_share(15, 4)", "15/4"],
+    ["avg_rate(1, 3, 4, 15)", "4"],
+    ["affine_model(3, 4, 2)", "14"],
+    ["arith_seq(2, 3, 4).sum", "40"],
+    ["geom_seq(2, 3, 3).term", "54"],
+    ["sample_inference(15, 50, 400, 1/20).pop_est", "120"],
+    ["Relation([[1, 2], [2, 4], [3, 6]]).function()", "true"],
+    ["image(Point(2, 3), \"rotate 90\")", "(-3, 2)"],
+    ["Machine(\"+ 5\").in(12)", "7"],
+    ["expanded(\"4025\").value()", "4025"],
+  ]) {
+    const res = kit.evalDsl(expr);
+    assert.equal(res.ok, true, `${expr}: ${res.error}`);
+    assert.equal(res.formatted, expected, `${expr}: got ${res.formatted}`);
+  }
+});

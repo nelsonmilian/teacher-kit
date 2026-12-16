@@ -957,15 +957,86 @@ fn move_of(step: &Value) -> Result<PlaneMove, MathError> {
 }
 
 fn apply_move(p: Pt, mv: &PlaneMove) -> Result<Pt, MathError> {
+    use kit_math::school::shapes::{check_dilation, check_rigid_transform, check_translate, RigidKind};
     match mv {
-        PlaneMove::Translate(a, b) => Ok((
-            add_checked(p.0, a.clone(), "image")?,
-            add_checked(p.1, b.clone(), "image")?,
-        )),
-        PlaneMove::ReflectXAxis => Ok((p.0, -p.1)),
-        PlaneMove::ReflectYAxis => Ok((-p.0, p.1)),
-        PlaneMove::ReflectYX => Ok((p.1, p.0)),
-        PlaneMove::ReflectYNegX => Ok((-p.1, -p.0)),
+        PlaneMove::Translate(a, b) => {
+            let ox = add_checked(p.0.clone(), a.clone(), "image")?;
+            let oy = add_checked(p.1.clone(), b.clone(), "image")?;
+            assert!(
+                check_translate(
+                    &p.0.to_ratio(),
+                    &p.1.to_ratio(),
+                    &a.to_ratio(),
+                    &b.to_ratio(),
+                    &ox.to_ratio(),
+                    &oy.to_ratio(),
+                ),
+                "image translate failed proved check"
+            );
+            Ok((ox, oy))
+        }
+        PlaneMove::ReflectXAxis => {
+            let (ox, oy) = (p.0.clone(), -p.1.clone());
+            assert!(
+                check_rigid_transform(
+                    RigidKind::ReflectX,
+                    &p.0.to_ratio(),
+                    &p.1.to_ratio(),
+                    &ox.to_ratio(),
+                    &oy.to_ratio(),
+                ),
+                "image reflect x-axis failed proved rigid check"
+            );
+            Ok((ox, oy))
+        }
+        PlaneMove::ReflectYAxis => {
+            let (ox, oy) = (-p.0.clone(), p.1.clone());
+            assert!(
+                check_rigid_transform(
+                    RigidKind::ReflectY,
+                    &p.0.to_ratio(),
+                    &p.1.to_ratio(),
+                    &ox.to_ratio(),
+                    &oy.to_ratio(),
+                ),
+                "image reflect y-axis failed proved rigid check"
+            );
+            Ok((ox, oy))
+        }
+        PlaneMove::ReflectYX => {
+            let (ox, oy) = (p.1.clone(), p.0.clone());
+            assert!(
+                check_rigid_transform(
+                    RigidKind::ReflectYX,
+                    &p.0.to_ratio(),
+                    &p.1.to_ratio(),
+                    &ox.to_ratio(),
+                    &oy.to_ratio(),
+                ),
+                "image reflect y=x failed proved rigid check"
+            );
+            Ok((ox, oy))
+        }
+        PlaneMove::ReflectYNegX => {
+            let (ox, oy) = (-p.1.clone(), -p.0.clone());
+            assert!(
+                check_rigid_transform(
+                    RigidKind::ReflectYX,
+                    &p.0.to_ratio(),
+                    &p.1.to_ratio(),
+                    &p.1.to_ratio(),
+                    &p.0.to_ratio(),
+                ) && check_rigid_transform(
+                    RigidKind::Rot180,
+                    &p.1.to_ratio(),
+                    &p.0.to_ratio(),
+                    &ox.to_ratio(),
+                    &oy.to_ratio(),
+                ),
+                "image reflect y=-x failed proved rigid check"
+            );
+            Ok((ox, oy))
+        }
         PlaneMove::ReflectVertical(c) => {
             let two_c = mul_checked(c.clone(), Rational::from_i64(2), "image")?;
             Ok((sub_checked(two_c, p.0, "image")?, p.1))
@@ -981,25 +1052,55 @@ fn apply_move(p: Pt, mv: &PlaneMove) -> Result<Pt, MathError> {
             let dx = sub_checked(p.0, center.0.clone(), "image")?;
             let dy = sub_checked(p.1, center.1.clone(), "image")?;
             let (rx, ry) = match quarter_turns {
-                1 => (-dy, dx),
-                2 => (-dx, -dy),
-                3 => (dy, -dx),
-                _ => (dx, dy),
+                1 => (-dy.clone(), dx.clone()),
+                2 => (-dx.clone(), -dy.clone()),
+                3 => (dy.clone(), -dx.clone()),
+                _ => (dx.clone(), dy.clone()),
             };
+            if let Some(kind) = match quarter_turns {
+                1 => Some(RigidKind::Rot90),
+                2 => Some(RigidKind::Rot180),
+                3 => Some(RigidKind::Rot270),
+                _ => None,
+            } {
+                assert!(
+                    check_rigid_transform(
+                        kind,
+                        &dx.to_ratio(),
+                        &dy.to_ratio(),
+                        &rx.to_ratio(),
+                        &ry.to_ratio(),
+                    ),
+                    "image rotation failed proved rigid check"
+                );
+            }
             Ok((
                 add_checked(rx, center.0.clone(), "image")?,
                 add_checked(ry, center.1.clone(), "image")?,
             ))
         }
         PlaneMove::Dilate { factor, center } => {
-            let dx = sub_checked(p.0, center.0.clone(), "image")?;
-            let dy = sub_checked(p.1, center.1.clone(), "image")?;
+            let dx = sub_checked(p.0.clone(), center.0.clone(), "image")?;
+            let dy = sub_checked(p.1.clone(), center.1.clone(), "image")?;
             let sx = mul_checked(dx, factor.clone(), "image")?;
             let sy = mul_checked(dy, factor.clone(), "image")?;
-            Ok((
-                add_checked(sx, center.0.clone(), "image")?,
-                add_checked(sy, center.1.clone(), "image")?,
-            ))
+            let ox = add_checked(sx, center.0.clone(), "image")?;
+            let oy = add_checked(sy, center.1.clone(), "image")?;
+            if !factor.is_zero() {
+                assert!(
+                    check_dilation(
+                        &center.0.to_ratio(),
+                        &center.1.to_ratio(),
+                        &factor.to_ratio(),
+                        &p.0.to_ratio(),
+                        &p.1.to_ratio(),
+                        &ox.to_ratio(),
+                        &oy.to_ratio(),
+                    ),
+                    "image dilation failed proved check"
+                );
+            }
+            Ok((ox, oy))
         }
     }
 }

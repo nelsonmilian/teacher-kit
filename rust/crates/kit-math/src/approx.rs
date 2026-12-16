@@ -48,6 +48,15 @@ fn radical_bounds(r: &RadicalSum, k: u32) -> (Rational, Rational) {
         let s = (BigInt::from(*n) * &d * &d).sqrt();
         let a = Rational::new(s.clone(), d.clone()).expect("nonzero");
         let b = Rational::new(s + BigInt::one(), d).expect("nonzero");
+        let rad = Rational::new(BigInt::from(*n), BigInt::one()).expect("nonzero");
+        assert!(
+            crate::school::exponents::check_sqrt_bracket(
+                &rad.to_ratio(),
+                &a.to_ratio(),
+                &b.to_ratio(),
+            ),
+            "radical_bounds failed proved sqrt bracket check"
+        );
         let (x, y) = scale(c, a, b);
         lo = lo + x;
         hi = hi + y;
@@ -82,12 +91,47 @@ fn undecided(what: &str) -> MathError {
     MathError::DomainError(format!("could not decide {what} from 200 places of each number"))
 }
 
+/// If `v` is a nonnegative rational `q` or a nonnegative single-term square root `c * sqrt(n)`,
+/// return its exact squared radicand `q^2` or `c^2 * n` so `sqrt(radicand) == v`.
+fn nonneg_sqrt_radicand(v: &Value) -> Option<Rational> {
+    match v {
+        Value::Rational(q) if !q.is_negative() => Some(q.clone() * q.clone()),
+        Value::Radical(r) => {
+            if r.terms.is_empty() {
+                return Some(Rational::zero());
+            }
+            if r.terms.len() == 1 {
+                let (&n, c) = r.terms.iter().next().unwrap();
+                if !c.is_negative() {
+                    let n_rat = Rational::new(BigInt::from(n), BigInt::one()).ok()?;
+                    return Some(c.clone() * c.clone() * n_rat);
+                }
+            }
+            None
+        }
+        _ => None,
+    }
+}
+
 /// Order two real numbers. An equality requires an exact proof. Overlapping
 /// bounds at the precision limit leave the comparison undecided.
 pub fn compare(a: &Value, b: &Value) -> Result<std::cmp::Ordering, MathError> {
     use std::cmp::Ordering;
     if let (Value::Rational(x), Value::Rational(y)) = (a, b) {
         return Ok(x.cmp(y));
+    }
+    if let (Some(ra), Some(rb)) = (nonneg_sqrt_radicand(a), nonneg_sqrt_radicand(b)) {
+        let ord = ra.cmp(&rb);
+        let op = match ord {
+            Ordering::Less => crate::school::order::CmpOp::Lt,
+            Ordering::Equal => crate::school::order::CmpOp::Eq,
+            Ordering::Greater => crate::school::order::CmpOp::Gt,
+        };
+        assert!(
+            crate::school::exponents::check_sqrt_order(&ra.to_ratio(), op, &rb.to_ratio()),
+            "sqrt order comparison failed proved check"
+        );
+        return Ok(ord);
     }
     if matches!(a, Value::Exact(_)) || matches!(b, Value::Exact(_)) {
         if !a.is_real_number() || !b.is_real_number() {
@@ -145,7 +189,6 @@ pub fn compare(a: &Value, b: &Value) -> Result<std::cmp::Ordering, MathError> {
 /// x to the nearest 10^-places (places may be below zero: −2 rounds to the nearest hundred), halves away from zero,
 /// as the page engine rounds.
 pub fn round_rational(x: &Rational, places: i32) -> Result<Rational, MathError> {
-    use num_traits::{Signed, ToPrimitive};
     let unit = Rational::from_i64(10).pow_i32(-places)?;
     let scaled = x.checked_div(&unit)?;
     let half = Rational::from_ratio(1, 2)?;
@@ -155,18 +198,7 @@ pub fn round_rational(x: &Rational, places: i32) -> Result<Rational, MathError> 
         (scaled + half).floor()
     };
     let out = Rational::new(n.clone(), BigInt::one())? * unit.clone();
-    if let Some(k_mag) = n.magnitude().to_u128() {
-        assert!(
-            crate::school::proportion::check_round_half_away(
-                &x.to_ratio(),
-                &unit.to_ratio(),
-                n.is_negative(),
-                k_mag,
-                &out.to_ratio(),
-            ),
-            "approx round_rational failed proved check"
-        );
-    }
+    Rational::assert_round_half_away_checked(x, &unit, &n, &out);
     Ok(out)
 }
 

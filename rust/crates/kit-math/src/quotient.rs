@@ -159,20 +159,27 @@ impl Quotient {
         let reduced_bottom = q.scale(&scale);
         check(&reduced_top)?;
         check(&reduced_bottom)?;
-        // Certify rational-expression cancellation at a non-excluded integer witness point.
-        for k in 0..=((bottom.coeffs.len() + reduced_bottom.coeffs.len()) as i64 + 1) {
+        // Certify rational-expression identity top * reduced_bottom == reduced_top * bottom
+        // at D + 1 distinct non-pole points (where D bounds the cross-product polynomial degree).
+        let deg_bound = (top.degree().unwrap_or(0) + reduced_bottom.degree().unwrap_or(0))
+            .max(reduced_top.degree().unwrap_or(0) + bottom.degree().unwrap_or(0));
+        let needed = deg_bound + 1;
+        let n1: Vec<_> = top.coeffs.iter().map(Q::to_ratio).collect();
+        let d1: Vec<_> = bottom.coeffs.iter().map(Q::to_ratio).collect();
+        let n2: Vec<_> = reduced_top.coeffs.iter().map(Q::to_ratio).collect();
+        let d2: Vec<_> = reduced_bottom.coeffs.iter().map(Q::to_ratio).collect();
+        let mut checked = 0usize;
+        let mut k = 0i64;
+        while checked < needed {
             let pt = Q::from_i64(k);
             if !bottom.eval(&pt).is_zero() && !reduced_bottom.eval(&pt).is_zero() {
-                let n1: Vec<_> = top.coeffs.iter().map(Q::to_ratio).collect();
-                let d1: Vec<_> = bottom.coeffs.iter().map(Q::to_ratio).collect();
-                let n2: Vec<_> = reduced_top.coeffs.iter().map(Q::to_ratio).collect();
-                let d2: Vec<_> = reduced_bottom.coeffs.iter().map(Q::to_ratio).collect();
                 assert!(
                     crate::school::poly::check_rational_expr_at(&n1, &d1, &n2, &d2, &pt.to_ratio()),
-                    "quotient reduction failed proved rational-expression check"
+                    "quotient reduction failed proved rational-expression identity check"
                 );
-                break;
+                checked += 1;
             }
+            k += 1;
         }
         Ok(Self {
             top: reduced_top,

@@ -67,6 +67,13 @@ pub fn solve(f: &Value) -> Result<Value> {
     'candidate: for x in solve_poly(&q.top, false)? {
         for excluded in &q.excluded {
             if zero_at(excluded, &x)? {
+                if let Value::Rational(ref r) = x {
+                    let den: Vec<_> = excluded.coeffs.iter().map(Q::to_ratio).collect();
+                    assert!(
+                        kit_math::school::poly::check_domain_excluded(&den, &r.to_ratio()),
+                        "excluded root failed proved domain exclusion check"
+                    );
+                }
                 continue 'candidate;
             }
         }
@@ -132,10 +139,17 @@ pub fn holes(a: &Value, b: &Value) -> Result<Value> {
     let q =
         Quotient::polynomial(a, letter)?.combine("/", Quotient::polynomial(b.clone(), letter)?)?;
     let shared = b.div_rem(&q.bottom)?.0;
+    let b_ratios: Vec<_> = b.coeffs.iter().map(Q::to_ratio).collect();
     let mut out = Vec::new();
     for x in solve_poly(&shared, false)? {
         if zero_at(&q.bottom, &x)? {
             continue;
+        }
+        if let Value::Rational(ref r) = x {
+            assert!(
+                kit_math::school::poly::check_domain_excluded(&b_ratios, &r.to_ratio()),
+                "rational hole failed proved domain exclusion check"
+            );
         }
         let y = crate::eval::eval_binary(
             crate::ast::BinOp::Div,
@@ -153,7 +167,14 @@ pub fn asymptotes(v: &Value) -> Result<Value> {
     }
     let mut out = Vec::new();
     let var = q.bottom.var;
+    let den_ratios: Vec<_> = q.bottom.coeffs.iter().map(Q::to_ratio).collect();
     for x in solve_poly(&q.bottom, false)? {
+        if let Value::Rational(ref r) = x {
+            assert!(
+                kit_math::school::poly::check_domain_excluded(&den_ratios, &r.to_ratio()),
+                "vertical asymptote failed proved domain exclusion check"
+            );
+        }
         out.push(kit_math::equation::make(
             &Value::Poly(Poly::variable(var)),
             &x,

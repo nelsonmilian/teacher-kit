@@ -224,16 +224,34 @@ impl Writing {
                 let total = parts.iter().cloned().fold(Rational::zero(), |a, b| a + b);
                 let list =
                     |xs: Vec<Rational>| Value::List(xs.into_iter().map(Value::Rational).collect());
-                let parts = match (method, args) {
+                let new_parts: Vec<Rational> = match (method, args) {
                     ("total", []) => return Ok(Value::Rational(total)),
                     ("list", []) => return Ok(list(parts.clone())),
                     ("times" | "share", [v]) => {
                         let factor = rat(v)?;
                         if method == "share" {
                             let each = factor.checked_div(&total)?;
-                            return Ok(list(
-                                parts.iter().map(|p| p.clone() * each.clone()).collect(),
-                            ));
+                            assert!(
+                                crate::school::proportion::check_unit_rate(
+                                    &factor.to_ratio(),
+                                    &total.to_ratio(),
+                                    &each.to_ratio(),
+                                ),
+                                "ratio share unit rate failed proved check"
+                            );
+                            let shares: Vec<Rational> =
+                                parts.iter().map(|p| p.clone() * each.clone()).collect();
+                            if parts.iter().all(|p| p == &parts[0]) {
+                                assert!(
+                                    crate::school::numeration::check_partition(
+                                        &factor.to_ratio(),
+                                        parts.len() as u128,
+                                        &shares[0].to_ratio(),
+                                    ),
+                                    "equal ratio share failed proved partition check"
+                                );
+                            }
+                            return Ok(list(shares));
                         }
                         if factor <= Rational::zero() {
                             return Err(invalid("Multiply a ratio by a positive number."));
@@ -263,7 +281,20 @@ impl Writing {
                     }
                     _ => return Err(bad()),
                 };
-                Ok(Value::Written(Self::Ratio { parts }))
+                if let ([a, b], [c, d]) = (parts.as_slice(), new_parts.as_slice()) {
+                    if !b.is_zero() && !d.is_zero() {
+                        assert!(
+                            crate::school::proportion::check_proportion(
+                                &a.to_ratio(),
+                                &b.to_ratio(),
+                                &c.to_ratio(),
+                                &d.to_ratio(),
+                            ),
+                            "ratio equivalence failed proved proportion check"
+                        );
+                    }
+                }
+                Ok(Value::Written(Self::Ratio { parts: new_parts }))
             }
             Self::Amount { parts } => {
                 let (family, mut total) = measure(parts)?;
