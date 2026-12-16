@@ -60,9 +60,10 @@ pub use radical::{simplify_radicand, RadicalSum};
 pub use rational::{from_local, NumberMarks, Rational, MAX_BITS, MAX_DIGITS};
 pub use solver::{solve_linear_inequality, solve_poly, Interval};
 pub use stats::{
-    arith_seq, arrange, binomial_cdf, binomial_pmf, choose, cond_prob, count_groups, equal_share,
-    factorial, geom_seq, histogram, is_prime, linear_regression, mean, median, modes,
-    prime_factors, proportion, quartiles, relative_freq, sample_inference, unit_rate, variance,
+    are_independent, arith_seq, arrange, binomial_cdf, binomial_pmf, choose, cond_prob,
+    count_groups, equal_share, factorial, geom_seq, histogram, is_prime, linear_regression, mean,
+    median, modes, prime_factors, proportion, quartiles, relative_freq, sample_inference,
+    unit_rate, variance,
 };
 pub use trig::{
     exact_acos_rad, exact_asin_rad, exact_atan_rad, exact_cos_deg, exact_cot_deg, exact_csc_deg,
@@ -352,6 +353,22 @@ mod tests {
         );
         assert_eq!(line_relation(&Rational::from_i64(2), &Rational::from_ratio(-1, 2).unwrap()), "perpendicular");
         assert_eq!(cond_prob(&Rational::from_ratio(1, 6).unwrap(), &Rational::from_ratio(1, 2).unwrap()).unwrap(), Rational::from_ratio(1, 3).unwrap());
+        assert_eq!(
+            are_independent(
+                &Rational::from_ratio(1, 3).unwrap(),
+                &Rational::from_ratio(1, 2).unwrap(),
+                &Rational::from_ratio(1, 6).unwrap(),
+            ).unwrap(),
+            true
+        );
+        assert_eq!(
+            are_independent(
+                &Rational::from_ratio(1, 2).unwrap(),
+                &Rational::from_ratio(1, 2).unwrap(),
+                &Rational::from_ratio(1, 6).unwrap(),
+            ).unwrap(),
+            false
+        );
         assert_eq!(unit_rate(&Rational::from_i64(150), &Rational::from_i64(3)).unwrap(), Rational::from_i64(50));
         assert_eq!(proportion(&Rational::from_i64(2), &Rational::from_i64(3), &Rational::from_i64(8)).unwrap(), Rational::from_i64(12));
         assert_eq!(relative_freq(3, 12).unwrap(), Rational::from_ratio(1, 4).unwrap());
@@ -379,6 +396,32 @@ mod tests {
             Some(Rational::from_i64(2))
         );
         assert_eq!(hypotenuse(&Rational::from_i64(3), &Rational::from_i64(4)).unwrap().as_rational(), Some(Rational::from_i64(5)));
+        // Irrational hypotenuse & distance certified via check_radical_product
+        let hyp_irr = hypotenuse(&Rational::from_i64(2), &Rational::from_i64(4)).unwrap();
+        assert_eq!(hyp_irr.terms.get(&5), Some(&Rational::from_i64(2)));
+        let dist_irr = Point::new(Rational::zero(), Rational::zero())
+            .dist(&Point::new(Rational::from_i64(1), Rational::from_i64(2)))
+            .unwrap();
+        assert_eq!(dist_irr.terms.get(&5), Some(&Rational::one()));
+        // Complex quadratic with radical imaginary part (x^2 + 3 = 0) and rational imaginary part (x^2 + 4 = 0)
+        assert_eq!(
+            solve_poly(&Poly::new('x', vec![Rational::from_i64(3), Rational::zero(), Rational::one()]), true).unwrap().len(),
+            2
+        );
+        assert_eq!(
+            solve_poly(&Poly::new('x', vec![Rational::from_i64(4), Rational::zero(), Rational::one()]), true).unwrap().len(),
+            2
+        );
+        // Histogram boundary placement: 5 belongs to bin 1 ([5, 10]), not bin 0 ([0, 5))
+        assert_eq!(
+            histogram(
+                &[Rational::zero(), Rational::from_i64(5), Rational::from_i64(10)],
+                &Rational::zero(),
+                &Rational::from_i64(10),
+                &Rational::from_i64(5),
+            ).unwrap(),
+            vec![1, 2]
+        );
         assert!(point_on_circle(&Point::new(Rational::zero(), Rational::zero()), &Rational::from_i64(5), &Point::new(Rational::from_i64(3), Rational::from_i64(4))).unwrap());
         assert_eq!(arc_sector(&Rational::from_i64(90), &Rational::from_i64(36)).unwrap(), Rational::from_i64(9));
         assert_eq!(count_groups(&[4, 4, 4]).unwrap(), 12);

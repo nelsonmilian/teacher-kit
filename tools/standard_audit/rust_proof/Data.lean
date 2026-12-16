@@ -27,6 +27,11 @@ def sxyQ (xm ym : ℚ) : List fraction.Ratio → List fraction.Ratio → ℚ
 def binSum (xs : List U128) : Nat :=
   xs.foldl (fun acc x => acc + x.val) 0
 
+/-- Number of entries in `bin_of` whose value equals `target`. -/
+def countBin (target : Nat) : List U128 → Nat
+  | [] => 0
+  | b :: bs => (if b.val = target then 1 else 0) + countBin target bs
+
 private theorem foldl_add (xs : List U128) (k : Nat) :
     xs.foldl (fun acc x => acc + x.val) k = k + xs.foldl (fun acc x => acc + x.val) 0 := by
   induction xs generalizing k with
@@ -868,9 +873,407 @@ theorem check_bin_counts_ok {bins : Slice U128} {total : U128} {ok : Bool}
     rw [hval]
     simp
 
+private theorem in_bin_ok {v min_val step : fraction.Ratio} {ticks b : U128}
+    (hmin : valid min_val) (hstep : valid step)
+    (h : data.in_bin v min_val step ticks b = .ok true) :
+    b.val < ticks.val ∧ valid v ∧
+      val min_val + (b.val : ℚ) * val step ≤ val v ∧
+      (if b.val + 1 = ticks.val then
+        val v ≤ val min_val + ((b.val + 1 : Nat) : ℚ) * val step
+      else
+        val v < val min_val + ((b.val + 1 : Nat) : ℚ) * val step) := by
+  unfold data.in_bin at h
+  simp only at h
+  by_cases hge : b ≥ ticks
+  · simp [hge] at h
+  · simp only [hge, ite_false] at h
+    have hlt : b.val < ticks.val := by scalar_tac
+    obtain ⟨z, hz, h⟩ := bind_ok h
+    cases z with
+    | true => simp at h
+    | false =>
+      simp only [Bool.false_eq_true, ite_false] at h
+      have hv : valid v := valid_of_is_zero_false hz rfl
+      obtain ⟨o, ho, h⟩ := bind_ok h
+      obtain rfl := lift_ok ho
+      have hadd_spec := U128.checked_add_bv_spec b 1#u128
+      cases hadd : U128.checked_add b 1#u128 with
+      | none => rw [hadd] at h; simp at h
+      | some b1 =>
+        rw [hadd] at h hadd_spec
+        simp only at h
+        have hb1_val : b1.val = b.val + 1 := by simpa using hadd_spec.2.1
+        obtain ⟨rm1, hrm1, h⟩ := bind_ok h
+        obtain ⟨vm1, em1⟩ := clone_ok hmin hrm1
+        obtain ⟨fb, hfb, h⟩ := bind_ok h
+        obtain ⟨vfb, efb⟩ := from_u128_pair_ok (by decide) hfb
+        have efb_val : val fb = (b.val : ℚ) := by rw [efb]; norm_num
+        obtain ⟨rs1, hrs1, h⟩ := bind_ok h
+        obtain ⟨vs1, es1⟩ := clone_ok hstep hrs1
+        obtain ⟨p1, hp1, h⟩ := bind_ok h
+        obtain ⟨vp1, ep1⟩ := mul_ok vfb vs1 hp1
+        obtain ⟨lo, hlo, h⟩ := bind_ok h
+        obtain ⟨vlo, elo⟩ := add_ok vm1 vp1 hlo
+        have elo_val : val lo = val min_val + (b.val : ℚ) * val step := by
+          rw [elo, em1, ep1, efb_val, es1]
+        obtain ⟨fb1, hfb1, h⟩ := bind_ok h
+        obtain ⟨vfb1, efb1⟩ := from_u128_pair_ok (by decide) hfb1
+        have efb1_val : val fb1 = ((b.val + 1 : Nat) : ℚ) := by rw [efb1, hb1_val]; norm_num
+        obtain ⟨p2, hp2, h⟩ := bind_ok h
+        obtain ⟨vp2, ep2⟩ := mul_ok vfb1 vs1 hp2
+        obtain ⟨hi, hhi, h⟩ := bind_ok h
+        obtain ⟨vhi, ehi⟩ := add_ok vm1 vp2 hhi
+        have ehi_val : val hi = val min_val + ((b.val + 1 : Nat) : ℚ) * val step := by
+          rw [ehi, em1, ep2, efb1_val, es1]
+        obtain ⟨ble, hble, h⟩ := bind_ok h
+        cases ble with
+        | false => simp at h
+        | true =>
+          simp only [ite_true] at h
+          have hlo_le : val min_val + (b.val : ℚ) * val step ≤ val v := by
+            have := (check_order_ok hble).mp rfl
+            rw [← elo_val]
+            simpa [cmpHolds] using this.2.2
+          by_cases hlast : b1 = ticks
+          · simp only [hlast, ite_true] at h
+            have hlast_nat : b.val + 1 = ticks.val := by rw [← hb1_val, hlast]
+            have hhi_le : val v ≤ val min_val + ((b.val + 1 : Nat) : ℚ) * val step := by
+              have := (check_order_ok h).mp rfl
+              rw [← ehi_val]
+              simpa [cmpHolds] using this.2.2
+            exact ⟨hlt, hv, hlo_le, by split_ifs; exact hhi_le⟩
+          · simp only [hlast, ite_false] at h
+            have hnotlast_nat : b.val + 1 ≠ ticks.val := by
+              intro heq
+              apply hlast
+              exact UScalar.eq_of_val_eq (by rw [hb1_val, heq])
+            have hhi_lt : val v < val min_val + ((b.val + 1 : Nat) : ℚ) * val step := by
+              have hord := (check_order_ok h).mp rfl
+              simp only [cmpHolds] at hord
+              rw [← ehi_val]
+              change cmpHolds .Lt (val v) (val hi)
+              simp [cmpHolds, hord.2.2]
+            refine ⟨hlt, hv, hlo_le, ?_⟩
+            split_ifs with h_eq
+            · exact absurd h_eq hnotlast_nat
+            · exact hhi_lt
+
+private theorem all_in_bins_ok (vs : List fraction.Ratio) (bs : List U128)
+    (values : Slice fraction.Ratio) (bin_of : Slice U128)
+    {min_val step : fraction.Ratio} {ticks : U128}
+    (hvs : values.val = vs) (hbs : bin_of.val = bs)
+    (hmin : valid min_val) (hstep : valid step)
+    (h : data.all_in_bins values bin_of min_val step ticks = .ok true) :
+    vs.length = bs.length ∧
+      ∀ (i : Nat) (hi1 : i < vs.length) (hi2 : i < bs.length),
+        (bs[i]'hi2).val < ticks.val ∧ valid (vs[i]'hi1) ∧
+          val min_val + ((bs[i]'hi2).val : ℚ) * val step ≤ val (vs[i]'hi1) ∧
+          (if (bs[i]'hi2).val + 1 = ticks.val then
+            val (vs[i]'hi1) ≤ val min_val + (((bs[i]'hi2).val + 1 : Nat) : ℚ) * val step
+          else
+            val (vs[i]'hi1) < val min_val + (((bs[i]'hi2).val + 1 : Nat) : ℚ) * val step) := by
+  induction vs generalizing bs values bin_of with
+  | nil =>
+    rw [data.all_in_bins.eq_def] at h
+    obtain ⟨be, hbe, h⟩ := bind_ok h
+    have hbe1 : be = true := by
+      have : core.slice.Slice.is_empty values = .ok true := by
+        simp [core.slice.Slice.is_empty, hvs]
+      rw [this, Result.ok.injEq] at hbe
+      exact hbe.symm
+    subst hbe1
+    simp only [ite_true] at h
+    have hbs_empty : bs = [] := by
+      cases bs with
+      | nil => rfl
+      | cons b tl =>
+        have : core.slice.Slice.is_empty bin_of = .ok false := by
+          simp [core.slice.Slice.is_empty, hbs]
+        rw [this] at h
+        simp at h
+    subst hbs_empty
+    exact ⟨rfl, fun i hi1 => by simp at hi1⟩
+  | cons a tl ih =>
+    rw [data.all_in_bins.eq_def] at h
+    obtain ⟨be, hbe, h⟩ := bind_ok h
+    have hbe0 : be = false := by
+      have : core.slice.Slice.is_empty values = .ok false := by
+        simp [core.slice.Slice.is_empty, hvs]
+      rw [this, Result.ok.injEq] at hbe
+      exact hbe.symm
+    subst hbe0
+    simp only [Bool.false_eq_true, ite_false] at h
+    cases bs with
+    | nil =>
+      obtain ⟨bb, hbb, h⟩ := bind_ok h
+      have hbb1 : bb = true := by
+        have : core.slice.Slice.is_empty bin_of = .ok true := by
+          simp [core.slice.Slice.is_empty, hbs]
+        rw [this, Result.ok.injEq] at hbb
+        exact hbb.symm
+      subst hbb1
+      simp at h
+    | cons b btl =>
+      obtain ⟨bb, hbb, h⟩ := bind_ok h
+      have hbb0 : bb = false := by
+        have : core.slice.Slice.is_empty bin_of = .ok false := by
+          simp [core.slice.Slice.is_empty, hbs]
+        rw [this, Result.ok.injEq] at hbb
+        exact hbb.symm
+      subst hbb0
+      simp only [Bool.false_eq_true, ite_false] at h
+      obtain ⟨v0, hv0, h⟩ := bind_ok h
+      have hfv : values.index_usize 0#usize = .ok a := by simp [Slice.index_usize, hvs]
+      rw [hfv, Result.ok.injEq] at hv0
+      subst hv0
+      obtain ⟨b0, hb0, h⟩ := bind_ok h
+      have hfb : bin_of.index_usize 0#usize = .ok b := by simp [Slice.index_usize, hbs]
+      rw [hfb, Result.ok.injEq] at hb0
+      subst hb0
+      obtain ⟨ok0, hok0, h⟩ := bind_ok h
+      cases ok0 with
+      | false => simp at h
+      | true =>
+        simp only [ite_true] at h
+        have hhead := in_bin_ok hmin hstep hok0
+        obtain ⟨tv, htv, h⟩ := bind_ok h
+        have hdv : core.slice.index.Slice.index
+            (core.slice.index.SliceIndexRangeFromUsizeSlice fraction.Ratio)
+            values { start := 1#usize } = .ok (values.drop 1#usize) := by
+          simp [core.slice.index.Slice.index,
+            core.slice.index.SliceIndexRangeFromUsizeSlice.index, hvs]
+        rw [hdv, Result.ok.injEq] at htv
+        subst htv
+        obtain ⟨tb, htb, h⟩ := bind_ok h
+        have hdb : core.slice.index.Slice.index
+            (core.slice.index.SliceIndexRangeFromUsizeSlice U128)
+            bin_of { start := 1#usize } = .ok (bin_of.drop 1#usize) := by
+          simp [core.slice.index.Slice.index,
+            core.slice.index.SliceIndexRangeFromUsizeSlice.index, hbs]
+        rw [hdb, Result.ok.injEq] at htb
+        subst htb
+        have hvs' : (values.drop 1#usize).val = tl := by simp [hvs]
+        have hbs' : (bin_of.drop 1#usize).val = btl := by simp [hbs]
+        obtain ⟨hlen_tl, htl⟩ := ih btl (values.drop 1#usize) (bin_of.drop 1#usize) hvs' hbs' h
+        refine ⟨by simp [hlen_tl], ?_⟩
+        intro i hi1 hi2
+        cases i with
+        | zero => exact hhead
+        | succ j => exact htl j (by simpa using hi1) (by simpa using hi2)
+
+private theorem count_bin_ok (bs : List U128) (bin_of : Slice U128) (target acc n : U128)
+    (hbs : bin_of.val = bs) (h : data.count_bin bin_of target acc = .ok (some n)) :
+    n.val = acc.val + countBin target.val bs := by
+  induction bs generalizing bin_of acc with
+  | nil =>
+    rw [data.count_bin.eq_def] at h
+    simp [hbs] at h
+    subst h
+    simp [countBin]
+  | cons b tl ih =>
+    rw [data.count_bin.eq_def] at h
+    obtain ⟨be, hbe, h⟩ := bind_ok h
+    have hbe0 : be = false := by
+      have : core.slice.Slice.is_empty bin_of = .ok false := by
+        simp [core.slice.Slice.is_empty, hbs]
+      rw [this, Result.ok.injEq] at hbe
+      exact hbe.symm
+    subst hbe0
+    simp only [Bool.false_eq_true, ite_false] at h
+    obtain ⟨b0, hb0, h⟩ := bind_ok h
+    have hfb : bin_of.index_usize 0#usize = .ok b := by simp [Slice.index_usize, hbs]
+    rw [hfb, Result.ok.injEq] at hb0
+    subst hb0
+    by_cases heq : b = target
+    · simp only [heq, ite_true] at h
+      obtain ⟨o, ho, h⟩ := bind_ok h
+      obtain rfl := lift_ok ho
+      have hadd_spec := U128.checked_add_bv_spec acc 1#u128
+      cases hadd : U128.checked_add acc 1#u128 with
+      | none => rw [hadd] at h; simp at h
+      | some next =>
+        rw [hadd] at h hadd_spec
+        simp only at h
+        obtain ⟨tail, htail, h⟩ := bind_ok h
+        have hdrop : core.slice.index.Slice.index
+            (core.slice.index.SliceIndexRangeFromUsizeSlice U128)
+            bin_of { start := 1#usize } = .ok (bin_of.drop 1#usize) := by
+          simp [core.slice.index.Slice.index,
+            core.slice.index.SliceIndexRangeFromUsizeSlice.index, hbs]
+        rw [hdrop, Result.ok.injEq] at htail
+        subst htail
+        have hbs' : (bin_of.drop 1#usize).val = tl := by simp [hbs]
+        have hn := ih (bin_of.drop 1#usize) next hbs' h
+        have hnext_val : next.val = acc.val + 1 := by simpa using hadd_spec.2.1
+        rw [hn, hnext_val]
+        simp [countBin, heq]
+        omega
+    · simp only [heq, ite_false] at h
+      obtain ⟨tail, htail, h⟩ := bind_ok h
+      have hdrop : core.slice.index.Slice.index
+          (core.slice.index.SliceIndexRangeFromUsizeSlice U128)
+          bin_of { start := 1#usize } = .ok (bin_of.drop 1#usize) := by
+        simp [core.slice.index.Slice.index,
+          core.slice.index.SliceIndexRangeFromUsizeSlice.index, hbs]
+      rw [hdrop, Result.ok.injEq] at htail
+      subst htail
+      have hbs' : (bin_of.drop 1#usize).val = tl := by simp [hbs]
+      have hn := ih (bin_of.drop 1#usize) acc hbs' h
+      have hne_val : b.val ≠ target.val := fun hv => heq (UScalar.eq_of_val_eq hv)
+      rw [hn]
+      simp [countBin, hne_val]
+
+private theorem bins_match_counts_ok (bs : List U128) (bins bin_of : Slice U128) (idx : U128)
+    (hbs : bins.val = bs) (h : data.bins_match_counts bins bin_of idx = .ok true) :
+    ∀ (k : Nat) (hk : k < bs.length), (bs[k]'hk).val = countBin (idx.val + k) bin_of.val := by
+  induction bs generalizing bins idx with
+  | nil =>
+    intro k hk
+    simp at hk
+  | cons b tl ih =>
+    rw [data.bins_match_counts.eq_def] at h
+    obtain ⟨be, hbe, h⟩ := bind_ok h
+    have hbe0 : be = false := by
+      have : core.slice.Slice.is_empty bins = .ok false := by
+        simp [core.slice.Slice.is_empty, hbs]
+      rw [this, Result.ok.injEq] at hbe
+      exact hbe.symm
+    subst hbe0
+    simp only [Bool.false_eq_true, ite_false] at h
+    obtain ⟨res, hres, h⟩ := bind_ok h
+    cases res with
+    | none => simp at h
+    | some c =>
+      obtain ⟨b0, hb0, h⟩ := bind_ok h
+      have hfb : bins.index_usize 0#usize = .ok b := by simp [Slice.index_usize, hbs]
+      rw [hfb, Result.ok.injEq] at hb0
+      subst hb0
+      by_cases hcb : c = b
+      · subst hcb
+        simp only [bne_self_eq_false, Bool.false_eq_true, ite_false] at h
+        have hc_eq : c.val = countBin idx.val bin_of.val := by
+          have := count_bin_ok bin_of.val bin_of idx 0#u128 c rfl hres
+          simpa using this
+        obtain ⟨o, ho, h⟩ := bind_ok h
+        obtain rfl := lift_ok ho
+        have hadd_spec := U128.checked_add_bv_spec idx 1#u128
+        cases hadd : U128.checked_add idx 1#u128 with
+        | none =>
+          rw [hadd] at h
+          simp only at h
+          have htl_nil : tl = [] := by
+            cases tl with
+            | nil => rfl
+            | cons x xs =>
+              have hlen : (Slice.len bins).val = xs.length + 2 := by simp [Slice.len, hbs]
+              have hne1 : Slice.len bins ≠ 1#usize := by
+                intro heq
+                have h1 : (Slice.len bins).val = (1#usize).val := congrArg UScalar.val heq
+                rw [hlen] at h1
+                have h1v : (1#usize).val = 1 := rfl
+                omega
+              simp [hne1] at h
+          subst htl_nil
+          intro k hk
+          cases k with
+          | zero => simpa using hc_eq
+          | succ j => simp at hk
+        | some next_idx =>
+          rw [hadd] at h hadd_spec
+          simp only at h
+          obtain ⟨tail, htail, h⟩ := bind_ok h
+          have hdrop : core.slice.index.Slice.index
+              (core.slice.index.SliceIndexRangeFromUsizeSlice U128)
+              bins { start := 1#usize } = .ok (bins.drop 1#usize) := by
+            simp [core.slice.index.Slice.index,
+              core.slice.index.SliceIndexRangeFromUsizeSlice.index, hbs]
+          rw [hdrop, Result.ok.injEq] at htail
+          subst htail
+          have hbs' : (bins.drop 1#usize).val = tl := by simp [hbs]
+          have htl := ih (bins.drop 1#usize) next_idx hbs' h
+          have hnext_val : next_idx.val = idx.val + 1 := by simpa using hadd_spec.2.1
+          intro k hk
+          cases k with
+          | zero => simpa using hc_eq
+          | succ j =>
+            have hj := htl j (by simpa using hk)
+            rw [hnext_val] at hj
+            have hidx_eq : idx.val + 1 + j = idx.val + (j + 1) := by omega
+            simpa [hidx_eq] using hj
+      · have hbne : (c != b) = true := bne_iff_ne.mpr hcb
+        simp [hbne] at h
+
+/-- Complete equal-width histogram certificate: positive bin count, valid axis scale
+`min_val + bins.len * step = max_val` with `step > 0`, every `values[i]` uniquely placed in
+disjoint bin `bin_of[i]` (`[min + b*step, min + (b+1)*step)` with last bin closed), exact
+per-bin count `bins[k] = countBin k bin_of`, and `values.len = binSum bins`. -/
+theorem check_histogram_ok {min_val max_val step : fraction.Ratio}
+    {values : Slice fraction.Ratio} {bin_of bins : Slice U128} {ok : Bool}
+    (h : data.check_histogram min_val max_val step values bin_of bins = .ok ok) :
+    ok = true → 0 < bins.val.length ∧ valid min_val ∧ valid max_val ∧ valid step ∧ 0 < val step ∧
+      val min_val + (bins.val.length : ℚ) * val step = val max_val ∧
+      values.val.length = bin_of.val.length ∧
+      (∀ (i : Nat) (hi1 : i < values.val.length) (hi2 : i < bin_of.val.length),
+        (bin_of.val[i]'hi2).val < bins.val.length ∧ valid (values.val[i]'hi1) ∧
+          val min_val + ((bin_of.val[i]'hi2).val : ℚ) * val step ≤ val (values.val[i]'hi1) ∧
+          (if (bin_of.val[i]'hi2).val + 1 = bins.val.length then
+            val (values.val[i]'hi1) ≤
+              val min_val + (((bin_of.val[i]'hi2).val + 1 : Nat) : ℚ) * val step
+          else
+            val (values.val[i]'hi1) <
+              val min_val + (((bin_of.val[i]'hi2).val + 1 : Nat) : ℚ) * val step)) ∧
+      (∀ (k : Nat) (hk : k < bins.val.length),
+        (bins.val[k]'hk).val = countBin k bin_of.val) ∧
+      values.val.length = binSum bins.val := by
+  intro hok
+  subst hok
+  unfold data.check_histogram at h
+  simp only at h
+  obtain ⟨ticks, hticks, h⟩ := bind_ok h
+  obtain rfl := lift_ok hticks
+  have hticks_val : (UScalar.cast .U128 (Slice.len bins)).val = bins.val.length := by
+    have hc : (UScalar.cast .U128 (Slice.len bins)).val = (Slice.len bins).val := by
+      apply UScalar.cast_val_mod_pow_greater_numBits_eq
+      cases System.Platform.numBits_eq <;> simp [UScalarTy.numBits, *]
+    simpa [Slice.len] using hc
+  obtain ⟨b_ax, hb_ax, h⟩ := bind_ok h
+  cases b_ax with
+  | false => simp at h
+  | true =>
+    simp only [ite_true] at h
+    obtain ⟨ht_pos, hmin, hmax, hstep, hsgt, haxis, _⟩ := check_plot_axis_ok hb_ax rfl
+    rw [hticks_val] at ht_pos haxis
+    obtain ⟨b_mem, hb_mem, h⟩ := bind_ok h
+    cases b_mem with
+    | false => simp at h
+    | true =>
+      simp only [ite_true] at h
+      obtain ⟨hlen, hmem⟩ := all_in_bins_ok values.val bin_of.val values bin_of rfl rfl hmin hstep hb_mem
+      obtain ⟨b_cnt, hb_cnt, h⟩ := bind_ok h
+      cases b_cnt with
+      | false => simp at h
+      | true =>
+        simp only [ite_true] at h
+        have hcounts := bins_match_counts_ok bins.val bins bin_of 0#u128 rfl hb_cnt
+        obtain ⟨vlen, hvlen, h⟩ := bind_ok h
+        obtain rfl := lift_ok hvlen
+        have hvlen_val : (UScalar.cast .U128 (Slice.len values)).val = values.val.length := by
+          have hc : (UScalar.cast .U128 (Slice.len values)).val = (Slice.len values).val := by
+            apply UScalar.cast_val_mod_pow_greater_numBits_eq
+            cases System.Platform.numBits_eq <;> simp [UScalarTy.numBits, *]
+          simpa [Slice.len] using hc
+        have hsum := check_bin_counts_ok h rfl
+        rw [hvlen_val] at hsum
+        refine ⟨ht_pos, hmin, hmax, hstep, hsgt, haxis, hlen, ?_, ?_, hsum⟩
+        · intro i hi1 hi2
+          simpa [hticks_val] using hmem i hi1 hi2
+        · intro k hk
+          simpa using hcounts k hk
+
 #print axioms check_residual_ok
 #print axioms check_lsrl_ok
 #print axioms check_sample_inference_ok
 #print axioms check_plot_axis_ok
 #print axioms check_bin_counts_ok
+#print axioms check_histogram_ok
 end TeacherKit.Data

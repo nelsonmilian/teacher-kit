@@ -150,6 +150,7 @@ CLAIMS = {
     "checked_sample_inference": ("Data", "check_sample_inference_ok"),
     "checked_plot_axis": ("Data", "check_plot_axis_ok"),
     "checked_bin_counts": ("Data", "check_bin_counts_ok"),
+    "checked_histogram": ("Data", "check_histogram_ok"),
     "checked_interval_mem": ("Series", "check_interval_mem_ok"),
     "checked_compound_op": ("Series", "check_compound_op_ok"),
     "checked_arith_seq": ("Series", "check_arith_seq_ok"),

@@ -289,7 +289,9 @@ pub fn binomial_cdf(n: u64, k: u64, p: &Rational) -> Result<Rational, MathError>
     Ok(total)
 }
 
-/// Exact conditional probability `P(A | B) = P(A ∩ B) / P(B)` for `0 < P(B) <= 1` and `0 <= P(A ∩ B) <= P(B)`.
+/// Exact conditional probability `P(A | B) = P(A ∩ B) / P(B)` for `0 < P(B) <= 1` and
+/// `0 <= P(A ∩ B) <= P(B)`, certified by `stats::check_cond_prob` (conditional-probability
+/// relation only; use `are_independent` to certify independence against `P(A)`).
 pub fn cond_prob(p_ab: &Rational, p_b: &Rational) -> Result<Rational, MathError> {
     if *p_b <= Rational::zero() || *p_b > Rational::one() {
         return Err(MathError::DomainError(
@@ -302,6 +304,8 @@ pub fn cond_prob(p_ab: &Rational, p_b: &Rational) -> Result<Rational, MathError>
         ));
     }
     let out = p_ab.checked_div(p_b)?;
+    // Pass `out` for `p_a` only to verify `out * p_b == p_ab` under valid probability bounds;
+    // independence is NOT checked by 2-argument `cond_prob`.
     assert!(
         crate::school::stats::check_cond_prob(
             &out.to_ratio(),
@@ -313,6 +317,44 @@ pub fn cond_prob(p_ab: &Rational, p_b: &Rational) -> Result<Rational, MathError>
         "cond_prob failed proved check"
     );
     Ok(out)
+}
+
+/// Decide whether events `A` and `B` are independent (`P(A ∩ B) == P(A) * P(B)`) for
+/// `P(A) ∈ [0, 1]`, `P(B) ∈ (0, 1]`, and `0 <= P(A ∩ B) <= min(P(A), P(B))`,
+/// certifying both `P(A | B)` and non-tautological independence via `stats::check_cond_prob`.
+pub fn are_independent(
+    p_a: &Rational,
+    p_b: &Rational,
+    p_ab: &Rational,
+) -> Result<bool, MathError> {
+    if p_a.is_negative() || *p_a > Rational::one() {
+        return Err(MathError::DomainError(
+            "probability P(A) must be in [0, 1]".into(),
+        ));
+    }
+    if *p_b <= Rational::zero() || *p_b > Rational::one() {
+        return Err(MathError::DomainError(
+            "probability P(B) must be in (0, 1]".into(),
+        ));
+    }
+    if p_ab.is_negative() || p_ab > p_a || p_ab > p_b {
+        return Err(MathError::DomainError(
+            "joint probability P(A ∩ B) must lie in [0, min(P(A), P(B))]".into(),
+        ));
+    }
+    let p_a_given_b = p_ab.checked_div(p_b)?;
+    let indep = *p_ab == p_a.clone() * p_b.clone();
+    assert!(
+        crate::school::stats::check_cond_prob(
+            &p_a.to_ratio(),
+            &p_b.to_ratio(),
+            &p_ab.to_ratio(),
+            &p_a_given_b.to_ratio(),
+            indep,
+        ),
+        "are_independent failed proved check_cond_prob check"
+    );
+    Ok(indep)
 }
 
 /// Exact unit rate `num / den` for nonzero `den`, certified by `proportion::check_unit_rate`.
@@ -371,7 +413,9 @@ pub fn relative_freq(count: u64, total: u64) -> Result<Rational, MathError> {
 
 /// Equal-width histogram bin counts on `[min_val, max_val]` with positive bin width `step`.
 /// Every value must lie in `[min_val, max_val]`, and `(max_val - min_val) / step` must be a
-/// positive integer `ticks <= 1024`. Certified by `data::check_plot_axis` and `data::check_bin_counts`.
+/// positive integer `ticks <= 1024`. Certified by `data::check_histogram` (per-value disjoint
+/// bin membership + exact per-bin counts + axis scale & conservation), alongside `check_plot_axis`
+/// and `check_bin_counts`.
 pub fn histogram(
     data: &[Rational],
     min_val: &Rational,
@@ -397,6 +441,7 @@ pub fn histogram(
         ));
     };
     let mut bins = vec![0u128; ticks];
+    let mut bin_of = Vec::with_capacity(data.len());
     for x in data {
         if x < min_val || x > max_val {
             return Err(MathError::DomainError(
@@ -406,21 +451,23 @@ pub fn histogram(
         let offset = (x.clone() - min_val.clone()).checked_div(step)?;
         let idx = offset.floor().to_usize().unwrap_or(0).min(ticks - 1);
         bins[idx] += 1;
+        bin_of.push(idx as u128);
     }
     let vals_r: Vec<_> = data.iter().map(Rational::to_ratio).collect();
+    let min_r = min_val.to_ratio();
+    let max_r = max_val.to_ratio();
+    let step_r = step.to_ratio();
     assert!(
-        crate::school::data::check_plot_axis(
-            &min_val.to_ratio(),
-            &max_val.to_ratio(),
-            &step.to_ratio(),
-            ticks as u128,
-            &vals_r,
-        ),
+        crate::school::data::check_plot_axis(&min_r, &max_r, &step_r, ticks as u128, &vals_r),
         "histogram axis failed proved plot_axis check"
     );
     assert!(
         crate::school::data::check_bin_counts(&bins, data.len() as u128),
         "histogram bin counts failed proved check"
+    );
+    assert!(
+        crate::school::data::check_histogram(&min_r, &max_r, &step_r, &vals_r, &bin_of, &bins),
+        "histogram failed proved per-value bin membership & count check"
     );
     Ok(bins)
 }

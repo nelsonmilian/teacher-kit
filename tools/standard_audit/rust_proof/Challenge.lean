@@ -136,6 +136,7 @@ theorem Kit.checked_lsrl : Claims.checked_lsrl := by sorry
 theorem Kit.checked_sample_inference : Claims.checked_sample_inference := by sorry
 theorem Kit.checked_plot_axis : Claims.checked_plot_axis := by sorry
 theorem Kit.checked_bin_counts : Claims.checked_bin_counts := by sorry
+theorem Kit.checked_histogram : Claims.checked_histogram := by sorry
 theorem Kit.checked_interval_mem : Claims.checked_interval_mem := by sorry
 theorem Kit.checked_compound_op : Claims.checked_compound_op := by sorry
 theorem Kit.checked_arith_seq : Claims.checked_arith_seq := by sorry

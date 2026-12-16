@@ -35,7 +35,7 @@ pub fn builtin_arity(name: &str) -> Option<(usize, Option<usize>)> {
         }
         "poly_int" | "solve_ineq" | "binomial_pmf" | "binomial_cdf" | "trapezoid_area"
         | "proportion" | "triangle_class" | "box_surface_area" | "point_on_circle"
-        | "arith_seq" | "geom_seq" | "affine_model" => (3, Some(3)),
+        | "arith_seq" | "geom_seq" | "affine_model" | "is_independent" => (3, Some(3)),
         "section_point" | "histogram" | "avg_rate" | "sample_inference" => (4, Some(4)),
         "Interval" => (2, Some(4)),
         "P" => (1, None),

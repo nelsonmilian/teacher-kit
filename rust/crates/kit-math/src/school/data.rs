@@ -196,5 +196,105 @@ pub fn check_bin_counts(bins: &[u128], total: u128) -> bool {
     }
 }
 
+/// True when `v` has a nonzero denominator and lies in bin `b` of `ticks` equal-width bins
+/// starting at `min_val` with width `step`: `[min + b*step, min + (b+1)*step)` for `b + 1 < ticks`,
+/// and `[min + b*step, min + (b+1)*step]` for the final bin `b + 1 == ticks`.
+fn in_bin(v: &Ratio, min_val: &Ratio, step: &Ratio, ticks: u128, b: u128) -> bool {
+    if b >= ticks || is_zero(&v.bottom) {
+        return false;
+    }
+    let Some(b1) = b.checked_add(1) else {
+        return false;
+    };
+    let lo = min_val.clone() + from_u128_pair(b, 1) * step.clone();
+    let hi = min_val.clone() + from_u128_pair(b1, 1) * step.clone();
+    if !check_order(&lo, v, CmpOp::Le) {
+        return false;
+    }
+    if b1 == ticks {
+        check_order(v, &hi, CmpOp::Le)
+    } else {
+        check_order(v, &hi, CmpOp::Lt)
+    }
+}
+
+/// True when `values.len() == bin_of.len()` and every `values[i]` lies in bin `bin_of[i]`.
+fn all_in_bins(
+    values: &[Ratio],
+    bin_of: &[u128],
+    min_val: &Ratio,
+    step: &Ratio,
+    ticks: u128,
+) -> bool {
+    if values.is_empty() {
+        return bin_of.is_empty();
+    }
+    if bin_of.is_empty() {
+        return false;
+    }
+    in_bin(&values[0], min_val, step, ticks, bin_of[0])
+        && all_in_bins(&values[1..], &bin_of[1..], min_val, step, ticks)
+}
+
+/// Count how many entries in `bin_of` equal `target` with checked addition.
+fn count_bin(bin_of: &[u128], target: u128, acc: u128) -> Option<u128> {
+    if bin_of.is_empty() {
+        return Some(acc);
+    }
+    let next = if bin_of[0] == target {
+        match acc.checked_add(1) {
+            Some(v) => v,
+            None => return None,
+        }
+    } else {
+        acc
+    };
+    count_bin(&bin_of[1..], target, next)
+}
+
+/// True when `bins[k]` equals the number of entries in `bin_of` equal to `idx + k`.
+fn bins_match_counts(bins: &[u128], bin_of: &[u128], idx: u128) -> bool {
+    if bins.is_empty() {
+        return true;
+    }
+    match count_bin(bin_of, idx, 0) {
+        Some(c) => {
+            if c != bins[0] {
+                return false;
+            }
+        }
+        None => return false,
+    }
+    match idx.checked_add(1) {
+        Some(next_idx) => bins_match_counts(&bins[1..], bin_of, next_idx),
+        None => bins.len() == 1,
+    }
+}
+
+/// Complete equal-width histogram certificate:
+/// checks axis scale (`min + bins.len() * step == max`, `step > 0`, `bins.len() > 0`),
+/// per-value disjoint bin membership (`values[i]` in bin `bin_of[i]`),
+/// exact per-bin counts (`bins[k] == count(bin_of == k)`), and total conservation.
+pub fn check_histogram(
+    min_val: &Ratio,
+    max_val: &Ratio,
+    step: &Ratio,
+    values: &[Ratio],
+    bin_of: &[u128],
+    bins: &[u128],
+) -> bool {
+    let ticks = bins.len() as u128;
+    if !check_plot_axis(min_val, max_val, step, ticks, values) {
+        return false;
+    }
+    if !all_in_bins(values, bin_of, min_val, step, ticks) {
+        return false;
+    }
+    if !bins_match_counts(bins, bin_of, 0) {
+        return false;
+    }
+    check_bin_counts(bins, values.len() as u128)
+}
+
 #[cfg(test)]
 mod tests;

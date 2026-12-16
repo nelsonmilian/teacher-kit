@@ -136,6 +136,7 @@
     "Kit.checked_sample_inference",
     "Kit.checked_plot_axis",
     "Kit.checked_bin_counts",
+    "Kit.checked_histogram",
     "Kit.checked_interval_mem",
     "Kit.checked_compound_op",
     "Kit.checked_arith_seq",
