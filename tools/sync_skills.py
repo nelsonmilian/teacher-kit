@@ -25,12 +25,13 @@ NEEDS = {
     "create-enrichment": (ITEMS, ["pack-format.md"]),
     "create-lesson": (ITEMS, ["pack-format.md"]),
     "spot-the-thinking": (ITEMS, ["topics", "best-math.json", "best-access.json", "early-learning-math.json", "NOTICE.md", "pack-format.md"]),
+    # A lesson and a story declare their math in the Rust engine's language too, so their skills carry its guide.
     "lesson-pack": (PAGE, ["topics", "best-math.json", "best-access.json", "early-learning-math.json", "NOTICE.md", "pack-format.md", "animation-guide.md",
-                           "worksheet-types.md", "from-a-standard.md"]),
+                           "worksheet-types.md", "from-a-standard.md", "rust-checks.md"]),
     "challenge-set": (PAGE, ["best-math.json", "best-access.json", "early-learning-math.json", "NOTICE.md", "pack-format.md"]),
     # The guide to the Rust engine's language, with what checks a pack or items written in it.
     "rust-checks": (ITEMS, ["pack-format.md", "rust-checks.md"]),
-    "story-lesson": (PAGE, ["topics", "best-math.json", "best-access.json", "early-learning-math.json", "NOTICE.md", "pack-format.md"]),
+    "story-lesson": (PAGE, ["topics", "best-math.json", "best-access.json", "early-learning-math.json", "NOTICE.md", "pack-format.md", "rust-checks.md"]),
     "learner-plan": (["learner_plan.py", "lookup.py"], ["topics", "graph.json", "best-math.json", "best-access.json", "early-learning-math.json", "NOTICE.md"]),
     "lesson-plan": (["lesson_plan.py", "pack_file.py", "privacy_scan.py", "lookup.py", "learner_plan.py", "check_answers.mjs", "kit_check.mjs", "kit_wasm.mjs", "web", "web/wasm/kit_check.wasm"],
                     ["topics", "graph.json", "best-math.json", "best-access.json", "early-learning-math.json", "best-alignment.json", "NOTICE.md", "from-a-standard.md",

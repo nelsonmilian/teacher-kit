@@ -19,7 +19,7 @@ A teacher talks to the agent and gets artifacts: a page with a worksheet and its
 
 **Tier 1, the build, which the agent runs:** [pack_file.py](../src/pack_file.py) reads a pack. [check_answers.mjs](../src/check_answers.mjs) checks it with the Rust engine and draws each tab with [view.js](../web/view.js), [pages.js](../web/pages.js), [figures.js](../web/figures.js) and [themes.js](../web/themes.js). [build_page.py](../src/build_page.py), [lesson_plan.py](../src/lesson_plan.py) and `tools/render_*_pdf.py` put the result into the artifact.
 
-**Tier 1, the artifact as it opens:** [app.js](../web/app.js) switches its tabs and its language, and [typeset.js](../web/typeset.js) typesets its math. A lesson plays in [lesson.js](../web/lesson.js) and a story in [stage.js](../web/stage.js).
+**Tier 1, the artifact as it opens:** [app.js](../web/app.js) switches its tabs and its language, and [typeset.js](../web/typeset.js) typesets its math. A lesson plays in [lesson.js](../web/lesson.js) and a story in [stage.js](../web/stage.js), each with the values its build worked out and only the texts its build read.
 
 **Tier 2:** in `build_page.py`, the `on_screen` flag, the whole pack it puts in the page (`kit-pack`) and the engine it adds for it. In `app.js`, the answering block (`labelTyped`, `entered`, `previewRay`, `answerTyped`, lines ~108–200). In `pages.js`, the box it draws (`typedBox`, ~670–790 and 1072) and its styles (~1683). In `view.js`, its flag (line 142). Then the tests and audits that ask the box, all behind [the switch](#the-answer-box-switch):
 - in [test_pilot_in_browser.py](../tests/test_pilot_in_browser.py), the 293 tests that build each reviewed pack to answer on screen and type answers into it (its other 203, on the teacher's key, stay on);
@@ -36,39 +36,31 @@ A teacher talks to the agent and gets artifacts: a page with a worksheet and its
 - the JavaScript checker, with its interpreter;
 - the library the build draws and writes math with (`show`, `tex`, `plot`, `geometry`, `diagram`, `choicesOf`, `chosenLetters`, `acceptedRange`);
 - the grader of a typed answer (`gradeTyped`, `gradeTypedIn`, `structuredFits`, `typedFits`);
-- the engine the lesson and story players work math out with as they play.
+- the reader of what a lesson or a story shows (`typedWrong`, `texWrong`), which the build runs on every text a lesson or a story would show. Until step 2 the players ran it as they played; now no page carries it but one to answer on screen.
 
 At build time it is tier 1, and stays until the Rust engine takes over checking. The grader is tier 2. It is not split: no work is done on the JavaScript engine before the cutover, and the proof record fingerprints the file. Instead, `tests/test_tiers.py` lists who may call the grader.
 
 ## What is not yet so
 
-1. **A lesson or a story carries the engine.** `build_page.py` adds `core.js` for a lesson, a story or answering on screen. As a lesson plays, it works with `k.F`, writes values with `k.value` (`core.tex`), and reads every string it shows with `core.typedWrong` and `core.texWrong`. A story gets `S.F` from `makeKit(core)`, and on every play reads its math and captions again with `storyNotes`, which the build has already done. Step 2 ends this.
-2. **Every page drawn by `app.js` carries the answering block, inert.** With no pack in the page and no engine, it never runs. This covers a teacher page, a printable sheet, a book, a lesson and a story. Step 3 ends this.
-3. **The gates no longer ask the box unless it is switched on** (below). Done: see the switch.
+1. **Every page drawn by `app.js` carries the answering block, inert.** With no pack in the page and no engine, it never runs. This covers a teacher page, a printable sheet, a book, a lesson and a story. Step 3 ends this.
+
+Steps 2 and 4 are done: a lesson and a story get their math when they are built, and the gates ask the answer box only when it is switched on.
 
 ## The plan
 
 **Step 1 (done):** this map, `tests/test_tiers.py`, and skills that do not offer answering on screen ([the lesson-pack skill](../components/math/skills/lesson-pack/SKILL.md); [the format guide](../reference/pack-format.md), A page for students, says it is built only when asked).
 
-**Step 2: lessons and stories get their math when they are built.**
+**Step 2 (done, 2026-12-17): lessons and stories get their math when they are built.** The owner confirmed the line for drawing first: arithmetic in pixels, easing, the camera and random motion is drawing, and stays in a player's code; exact arithmetic, writing a math value and claiming something true are math, and happen at build. What was built:
 
-1. **What changes in the code:**
-   - **The lesson or story declares its math as data**, which the build works out with the Rust engine through the existing `evalDsl`: `export const checked = { values: { three: ["3/10", "decimal"] }, facts: [["3/6 == 1/2", "3 of 6 bones is 1/2"]] }`. A fact that is false stops the build. The values reach the page as text, LaTeX and number, and the code reads `k.values.three` or `S.values.three`. The Rust engine already gives `3/6 == 1/2` as true, `3/10` shown as a decimal as 0.3, and `7/5` shown as a mixed number as 1 2/5.
-   - **`check_answers.mjs`** reads `checked`. A story it already runs whole at build. A lesson it runs in a dry run against a stand-in for manim-web, to collect every string `k.tex`, `k.say` and `k.label` are handed and read them as the player reads them now. None of the sample lessons reads a measured size, which a dry run could not give. A lesson that cannot be run dry is refused.
-   - **`lesson.js`** loses `opts.core`, `k.F`, `k.value`, `k.confirm` and its run-time check (`shows`), and gains `k.values` and the dry run.
-   - **`stage.js`** builds `makeKit(values)` with no `F` or `confirm`, and no longer calls `storyNotes` as it plays. The build keeps calling it.
-   - **`app.js`** hands a player `page.values` instead of `core`.
-   - **`build_page.py`** adds `core.js` only for answering on screen. `check_lesson_source` and `check_story_source` refuse `F(`, `k.F`, `k.value`, `k.confirm`, `S.F` and `S.confirm`, and point to `checked`.
-2. **What moves over:**
-   - the 12 sample lessons and stories and `tests/fixtures/example_story.js`, about 85 lines that use `F`, most of them a fact asserted; then rebuild the sample site;
-   - the tests: `tests/test_build_page.py`, `web/test/lesson.test.mjs`, `web/test/stage.test.mjs`, and the browser tests that play a lesson or a story;
-   - the guides that teach `F` and `confirm`: `reference/animation-guide.md` and the story-lesson skill;
-   - in `tests/test_tiers.py`, the step 2 lines of `NOT_YET` come out.
-3. **What to watch:**
-   - The rule is that nothing exact is worked out or asserted as an artifact plays. Arithmetic in pixels, easing and the camera is drawing, not math.
-   - A lesson loses its check at run time, so a string built from the state of the animation would pass unread.
-   - The agent learns from the samples and the guide, so they move together.
-   - If a lesson needs what the Rust language lacks (it refuses `==` between written fractions, and arithmetic on them), that is a change to Rust and needs a full `check.py --release`.
+- A lesson or a story declares `export const checked = { values, facts }`. `check_answers.mjs` works each out with the Rust engine (`evalDsl`); a fact that is not true, or a value that cannot be worked out, stops the build.
+- A story is run at build as before, and its math and captions read (`storyNotes`). A lesson is played through once with nothing drawn (`KitLesson.dryRun`, against a stand-in for manim-web), in each language the page shows, and each text it hands `k.tex`, `k.say` and `k.label` is read. A text made from where a shape landed comes out NaN in the dry run, and is refused.
+- The page carries `values`, `facts` and `read`, every text the build read. As it plays, a lesson or a story shows only those texts: one made as it plays was never read, and stops it. The page carries no engine: `build_page.py` adds `core.js` only for answering on screen.
+- `lesson.js` has no `k.F`, `k.value`, `k.confirm` or run-time check; `stage.js` builds `makeKit(values)` with no `S.F` or `S.confirm`. `check_lesson_source` and `check_story_source` refuse them, and any `F(` call, and point to `checked`.
+- The 12 sample lessons and stories, `tests/fixtures/example_story.js`, the tests, the animation guide and the story-lesson skill moved over. The lesson-pack and story-lesson skills now carry `rust-checks.md`.
+
+What the build does not read, and the guides ask of the author: a lesson's dry run hands manim-web a stand-in that never calls a function back, so a text shown from inside a function handed to a manim-web object is missed; as the page plays, that text was never read, and the lesson stops. A number a story draws in words in its picture (`S.words`) is not read, as before. The stage's header and the story-lesson skill ask that it be written in the story or come from `S.values`, and the samples do so.
+
+A lesson or a story that needs what the Rust language lacks needs the language to grow, and that is a change to Rust: a full `check.py --release`.
 
 **Step 3: answering on screen in its own files.** The answering block of `app.js` moves to `web/onscreen.js`, and the box `pages.js` draws, with its styles, to a hook only an on-screen page loads. `build_page.py` adds them only with `--on-screen`. Taking answering on screen away then means deleting those files, the flag, the tests that ask the box, and the paragraph in the format guide. The step 3 lines of `NOT_YET` come out.
 
@@ -86,11 +78,11 @@ The answer box is off by default. `KIT_ANSWER_BOX=1` turns it on, and `python3 t
 
 What the switch changes, said plainly: with the box off, a benchmark's link no longer says anything about what a student would see typing on screen. It still says everything about the key: the answer is worked out by proved Rust code, two ways, with a trap. `responses.tsv` stays in the repository and is held to the packs again the moment the box is turned on. A pack added while the box is off may need its lines then.
 
-## Open questions for the owner
+## The owner's decisions
 
-- **Offline.** Decided: not needed. A page may load manim-web, roughjs and MathJax from jsDelivr and the Lexend font from Google as it opens.
-- **The line for drawing.** Confirm that plain arithmetic in a player, in pixels, easing and the camera, is drawing and allowed, before step 2 starts.
+- **Offline** (2026-12-17): not needed. A page may load manim-web, roughjs and MathJax from jsDelivr and the Lexend font from Google as it opens.
+- **The line for drawing** (2026-12-17): confirmed as above. Plain arithmetic in a player, in pixels, easing, the camera and random motion, is drawing and allowed; every number or claim a lesson or a story shows comes from what its build worked out and read.
 
 ## The proof record
 
-The record fingerprints `rust/crates`, `web/core.js`, `src/kit_check.mjs`, `src/kit_wasm.mjs` and `web/wasm/kit_check.wasm`. Steps 1, 2 and 3 touch none of them, unless step 2 needs the Rust language to grow.
+The record fingerprints `rust/crates`, `web/core.js`, `src/kit_check.mjs`, `src/kit_wasm.mjs` and `web/wasm/kit_check.wasm`. Steps 1, 2 and 3 touch none of them: step 2 used the Rust language as it is.

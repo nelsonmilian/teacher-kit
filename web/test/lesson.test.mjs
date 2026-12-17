@@ -3,7 +3,6 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
-import { createRequire } from "node:module";
 
 function kitWithFakeManim(langs = ["en", "es"], lang = "en") {
   const context = { window: {}, console };
@@ -11,8 +10,9 @@ function kitWithFakeManim(langs = ["en", "es"], lang = "en") {
   vm.runInContext(readFileSync(new URL("../lesson.js", import.meta.url), "utf8"), context);
   const made = [];
   class Text { constructor(options) { this.options = options; this.text = options.text; made.push(options); } }
+  // A page whose build read every text these tests hand over.
   const player = Object.assign(Object.create(context.window.KitLesson.Player.prototype),
-    { M: { Text }, opts: { core: {}, colors: { ink: "#000" } }, langs, lang, token: 1, scene: {} });
+    { M: { Text }, opts: { colors: { ink: "#000" } }, langs, lang, token: 1, scene: {}, read: { has: () => true } });
   return { kit: context.window.KitLesson.Player.prototype.kit.call(player, 1), made, player };
 }
 
@@ -66,9 +66,71 @@ test("a caption is needed in each of the pack's languages", async () => {
   await assert.rejects(async () => kit.say("Only English"), /en, ht/);
 });
 
-/* ---------- shader pictures ---------- */
+/* ---------- the math, worked out when the page is built ---------- */
 
-const Core = createRequire(import.meta.url)("../core.js");
+test("the kit works no math out: it has no F, no value and no confirm, only the values the build worked out", () => {
+  const values = { mixed: { text: "1 2/5", latex: "1\\frac{2}{5}", number: 1.4 } };
+  const player = new (lessonModule().Player)({ colors: {}, caption: {}, lesson: async () => {}, values, read: [] });
+  const kit = Object.assign(player, { M: {}, token: 1, scene: {} }).kit(1);
+  for (const name of ["F", "value", "confirm"]) assert.equal(kit[name], undefined, name);
+  assert.equal(kit.values.mixed.text, "1 2/5");
+  assert.equal(kit.values.mixed.number, 1.4);
+  assert.throws(() => kit.values.mixd, /k.values has no mixd: declare it in checked.values/);
+});
+
+test("as it plays, a lesson shows only the texts its build read", async () => {
+  const Lesson = lessonModule();
+  const player = new Lesson.Player({ colors: {}, caption: {}, lesson: async () => {}, langs: ["en"], read: ["4 \\times 3 = 12", "One layer."] });
+  const k = Object.assign(player, { M: { MathTex: class {}, Text: class {} }, token: 1, scene: { mobjects: [] } }).kit(1);
+  await k.tex("4 \\times 3 = 12");
+  await assert.rejects(async () => k.tex("4 \\times 3 = 13"), /k.tex was handed a text the page's build did not read: "4 \\\\times 3 = 13"/);
+  await assert.rejects(async () => k.label("Two layers."), /k.label was handed a text the page's build did not read/);
+});
+
+test("a dry run plays a lesson to its end with nothing drawn and hands over every text it would show", async () => {
+  const Lesson = lessonModule();
+  async function lesson(k, M) {
+    const row = new M.VGroup();
+    for (let i = 0; i < 3; i++) row.add(new M.Square({ sideLength: 1 }).setFill(k.colors.accent, 1));
+    row.arrange(M.RIGHT, 0).moveTo([0, 1, 0]);
+    const [first] = row.submobjects;
+    await k.play(new M.Create(row), new M.Indicate(first));
+    const sum = (await k.tex("1 + 2 = " + k.values.three.text, { size: 1.5 })).nextTo(row, M.DOWN, 0.4);
+    await k.show(sum);
+    await k.tex("1 + 1 = 3", { mistake: true });
+    await k.zoom(2, [0, 1]);
+    await k.say("Three squares.", "Tres cuadrados.");
+    await k.label("three", "tres");
+    await k.say("Done.", "Listo.");
+  }
+  const run = await Lesson.dryRun(lesson, { values: { three: { text: "3", latex: "3", number: 3 } }, langs: ["en", "es"], lang: "both" });
+  assert.equal(run.error, null);
+  assert.equal(run.steps, 2);
+  assert.deepEqual(JSON.parse(JSON.stringify(run.shown)), [
+    { what: "k.tex", text: "1 + 2 = 3", latex: true, mistake: false },
+    { what: "k.tex", text: "1 + 1 = 3", latex: true, mistake: true },
+    { what: "k.say", text: "Three squares.", latex: false, mistake: false },
+    { what: "k.say", text: "Tres cuadrados.", latex: false, mistake: false },
+    { what: "k.label", text: "three", latex: false, mistake: false },
+    { what: "k.label", text: "tres", latex: false, mistake: false },
+    { what: "k.say", text: "Done.", latex: false, mistake: false },
+    { what: "k.say", text: "Listo.", latex: false, mistake: false },
+  ]);
+});
+
+test("a dry run cannot know where a shape landed, so a text made from it comes out NaN, and a lesson that fails says why", async () => {
+  const Lesson = lessonModule();
+  const measured = await Lesson.dryRun(async (k, M) => {
+    const box = new M.Square({ sideLength: 2 });
+    await k.say("It is " + box.width + " wide.");
+  }, { langs: ["en"] });
+  assert.equal(measured.shown[0].text, "It is NaN wide.");
+  const failed = await Lesson.dryRun(async (k) => { await k.say("One."); k.values.missing.text; }, { langs: ["en"] });
+  assert.match(failed.error, /k.values has no missing/);
+  assert.equal(failed.steps, 1);
+});
+
+/* ---------- shader pictures ---------- */
 
 // The kit with a stand-in for manim-web's ShaderMobject. A played animation is stepped at the start, middle and end,
 // and the shader's inputs are noted each time. `compiler` stands in for the browser's shader compiler.
@@ -103,7 +165,7 @@ function kitForShaders({ fast = false, steps = [0, 0.5, 1], compiler } = {}) {
       }
     },
   };
-  const player = Object.assign(new KitLesson.Player({ core: Core, colors: {}, caption: {}, lesson: async () => {} }),
+  const player = Object.assign(new KitLesson.Player({ colors: {}, caption: {}, lesson: async () => {} }),
     { M: { ShaderMobject, UpdateFromAlphaFunc, Lighting }, token: 1, scene, fast });
   return { kit: player.kit(1), player, seen, durations, made };
 }
@@ -129,10 +191,10 @@ test("a shader picture stays under every shape on the stage, whatever order they
   assert.equal(picture.getThreeObject().renderOrder, -1);
 });
 
-test("a shader's inputs take numbers, checked fractions, colours and points, each declared with its type", () => {
+test("a shader's inputs take numbers, colours and points, each declared with its type", () => {
   const { kit } = kitForShaders();
   const picture = kit.shader({ width: 6, height: 4, code: CODE,
-    inputs: { uLevel: Core.F(3, 4), uCount: 2, uColor: "#FF8000", uCorner: [1, 2] } });
+    inputs: { uLevel: 0.75, uCount: 2, uColor: "#FF8000", uCorner: [1, 2] } });
   assert.deepEqual(plain(picture.inputs), { uLevel: 0.75, uCount: 2, uColor: [1, 128 / 255, 0], uCorner: [1, 2], kitSize: [6, 4] });
   const source = picture.options.fragmentShader;
   for (const line of ["uniform float uLevel;", "uniform float uCount;", "uniform vec3 uColor;", "uniform vec2 uCorner;", "uniform vec2 kitSize;"]) {
@@ -163,7 +225,7 @@ test("a shader picture with no size is refused, since it would draw nothing and 
 test("tween moves a shader's inputs from where they are to the new values and ends exactly there", async () => {
   const { kit, seen, durations } = kitForShaders();
   const picture = kit.shader({ width: 1, height: 1, code: CODE, inputs: { uCount: 0, uColor: "#000000" } });
-  await kit.tween(picture, { uCount: Core.F(12), uColor: "#FFFFFF" }, { duration: 2 });
+  await kit.tween(picture, { uCount: 12, uColor: "#FFFFFF" }, { duration: 2 });
   assert.deepEqual(durations, [2]);
   assert.deepEqual(seen.map((inputs) => inputs.uCount), [0, 6, 12]);
   assert.deepEqual(seen[1].uColor, [0.5, 0.5, 0.5]);
@@ -242,7 +304,7 @@ function kitWithCamera({ fast = false, lesson = async () => {} } = {}) {
     camera, threeScene, clear,
     async play(...moves) { moves.forEach((move) => { durations.push(move.duration); move.steps.forEach((step) => step()); }); },
   };
-  const player = Object.assign(new (lessonModule().Player)({ core: Core, colors: {}, caption: {}, lesson }),
+  const player = Object.assign(new (lessonModule().Player)({ colors: {}, caption: {}, lesson }),
     { M: { Lighting }, token: 1, scene, fast });
   return { kit: player.kit(1), player, camera, scene, durations };
 }

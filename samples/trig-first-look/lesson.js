@@ -2,18 +2,23 @@
 // One idea, built from nothing: name the sides of a right triangle from an angle; compare two sides; the comparison is
 // the same for every size of triangle with that angle, so it gets a name: sine, cosine, tangent.
 // Colours: hypotenuse gold, opposite green, adjacent blue, the angle purple. Equations use the letters O, A and H.
+// Every claim the lesson makes is a fact the Rust engine confirms when the page is built.
+export const checked = {
+  facts: [
+    ["3^2 + 4^2 == 5^2", "3² + 4² = 5²: a right triangle"],
+    ["6/10 == 3/5", "6/10 = 3/5"],
+    ["6^2 + 8^2 == 10^2", "6² + 8² = 10²"],
+    ["4/5 == 8/10 && 3/4 == 6/8", "cos and tan are the same for both sizes too"],
+    ["8 * 3/4 == 6", "8 × 3/4 = 6"],
+    ["4/5 != 3/5 && 3/5 != 4/5 && 4/3 != 3/4", "the steeper triangle: sin 4/5, cos 3/5, tan 4/3, each different from the first angle's"],
+  ],
+};
+
 export default async function lesson(k, M) {
-  const { F, colors } = k;
+  const { colors } = k;
   const GOLD = "#E0A030", GREEN = "#4CB86A", BLUE = "#5B9BE0", PURPLE = "#B07CE8", INK = colors.ink;
   const A = [-6.3, -3.2, 0];                                     // the corner with the angle θ
   const theta = Math.atan2(3, 4);
-
-  // Every number the lesson shows, checked first.
-  k.confirm(F(3).mul(3).add(F(4).mul(4)).eq(F(5).mul(5)), "3² + 4² = 5²: a right triangle");
-  k.confirm(F(6, 10).eq(F(3, 5)), "6/10 = 3/5");
-  k.confirm(F(6).mul(6).add(F(8).mul(8)).eq(F(10).mul(10)), "6² + 8² = 10²");
-  k.confirm(F(4, 5).eq(F(8, 10)) && F(3, 4).eq(F(6, 8)), "cos and tan are the same for both sizes too");
-  k.confirm(F(8).mul(F(3, 4)).eq(F(6)), "8 × 3/4 = 6");
 
   // A right triangle with its square corner at B: `run` along the ground, `rise` up the far side.
   function triangle(run, rise, u, colours) {
@@ -97,7 +102,6 @@ export default async function lesson(k, M) {
   await k.say("Two more comparisons get names too. Cosine is adjacent over hypotenuse, 4/5. Tangent is opposite over adjacent, 3/4.");
 
   // 10. A different angle gives different ratios.
-  k.confirm(F(4, 5).eq(F(4).div(5)) && F(3, 5).eq(F(3).div(5)) && F(4, 3).eq(F(4).div(3)), "the steeper triangle: sin 4/5, cos 3/5, tan 4/3");
   await k.play(new M.FadeOut(big.g), new M.FadeOut(bigArc), new M.FadeOut(b10), new M.FadeOut(b6), new M.FadeOut(b8), new M.FadeOut(th2), new M.FadeOut(smallArc),
     new M.FadeOut(s5a), new M.FadeOut(s3a), new M.FadeOut(s4a));
   k.remove(big.g, bigArc, b10, b6, b8, th2, smallArc, s5a, s3a, s4a);

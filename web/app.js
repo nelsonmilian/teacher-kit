@@ -4,7 +4,9 @@
 // reads an answer typed on screen. It carries none of the engine that drew it.
 // Data comes from the page itself: what was drawn in the kit-page script element, with its pictures in kit-images;
 // for a box to answer on screen, the pack in kit-pack; the lesson (if any) in window.KIT_LESSON, or a story lesson in
-// window.KIT_STORY, played on the story stage (web/stage.js), which has the same interface.
+// window.KIT_STORY, played on the story stage (web/stage.js), which has the same interface. A lesson's or a story's
+// math was worked out when the page was built: the player gets the values that came out, and the texts the build read,
+// which are all it shows.
 (function () {
   "use strict";
 
@@ -191,7 +193,8 @@
       var s = player.lastState || {};
       parts.push("<h3>Lesson</h3>");
       if (s.error) { parts.push('<p class="kit-bad">Stopped: ' + esc(s.error) + "</p>"); }
-      parts.push('<p>Confirmed by code before it was shown: ' + ((s.confirmed || []).length ? esc(s.confirmed.join("; ")) : "nothing yet") + ".</p>");
+      parts.push("<p>Confirmed by the Rust engine when the page was built: " + ((page.facts || []).length ? esc(page.facts.map(function (fact) { return fact.replace(/\.$/, ""); }).join("; ")) : "no facts declared") +
+        ". Every text the lesson shows was read then too.</p>");
       var problems = s.problems || [];
       parts.push(problems.length
         ? '<p class="kit-bad">Layout check found:</p><ul class="kit-list">' + problems.map(function (p) {
@@ -218,7 +221,7 @@
   function startLesson() {
     if (!lessonFn) { return; }
     player = new (isStory ? window.KitStage : Lesson).Player({
-      stage: $("kit-stage"), caption: $("kit-caption"), lesson: lessonFn, core: Core, lang: state.lang, langs: langs, order: page.order,
+      stage: $("kit-stage"), caption: $("kit-caption"), lesson: lessonFn, values: page.values, read: page.read, lang: state.lang, langs: langs, order: page.order,
       colors: page.theme.lesson,
       onState: function (s) { player.lastState = s; controls(s); if (state.tab === "checks") { checkReport(); } }
     });

@@ -3,16 +3,20 @@
 // The board does the teaching: an estimate shows 812 is far too big, then an area model splits 23 into 20 and 3,
 // and the two parts are added. One colour per part: tens blue, ones yellow, the mistake pink.
 // The teacher is drawn in ink (line-art figures, after line-art-animation); the board is chalk (after anidoodle).
-export default function story(S) {
-  const { F, span, clamp, lerp, ease } = S;
+/* ---------- every claim, a fact the Rust engine confirms when the page is built ---------- */
+export const checked = {
+  facts: [
+    ["2 * 4 == 8 && 3 * 4 == 12", "2 × 4 = 8 and 3 × 4 = 12"],
+    ["20 * 4 == 80 && 25 * 4 == 100", "20 × 4 = 80 and 25 × 4 = 100"],
+    ["812 > 100", "812 is more than 100, far too big for 23 × 4"],
+    ["20 + 3 == 23", "23 = 20 + 3"],
+    ["80 + 12 == 92", "80 + 12 = 92"],
+    ["23 * 4 == 92", "23 × 4 = 92"],
+  ],
+};
 
-  /* ---------- every number, checked before it is shown ---------- */
-  S.confirm(F(2).mul(4).eq(F(8)) && F(3).mul(4).eq(F(12)), "2 × 4 = 8 and 3 × 4 = 12");
-  S.confirm(F(20).mul(4).eq(F(80)) && F(25).mul(4).eq(F(100)), "20 × 4 = 80 and 25 × 4 = 100");
-  S.confirm(F(812).gt(F(100)), "812 is more than 100, far too big for 23 × 4");
-  S.confirm(F(20).add(3).eq(F(23)), "23 = 20 + 3");
-  S.confirm(F(80).add(12).eq(F(92)), "80 + 12 = 92");
-  S.confirm(F(23).mul(4).eq(F(92)), "23 × 4 = 92");
+export default function story(S) {
+  const { span, clamp, lerp, ease } = S;
 
   /* ---------- colour = concept, in chalk ---------- */
   const C = { chalk: "#F4F0E6", tens: "#A9D3E8", ones: "#F6E6A4", wrong: "#F3A6B8", wall: ["#EFE2C8", "#E2CDA6"], floor: "#B98654" };

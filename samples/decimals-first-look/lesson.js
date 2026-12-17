@@ -1,5 +1,23 @@
+// The decimals the lesson writes are worked out by the Rust engine when the page is built, and each claim it makes is a
+// fact the engine confirms. Each fraction it shows counts the strips it shaded, so a picture that disagrees with its
+// decimal would put a false equation on the stage, and the build would stop there.
+export const checked = {
+  values: {
+    three: ["3/10", "decimal"],
+    six: ["6/10", "decimal"],
+    eight: ["8/10", "decimal"],
+  },
+  facts: [
+    ["10 * (1/10) == 1", "Ten equal tenths make one whole."],
+    ["1/10 + 2/10 == 3/10", "One shaded tenth and two more shaded tenths make three tenths."],
+    ["3/10 == 0.3", "Three tenths is written 0.3."],
+    ["6/10 == 0.6", "Six shaded strips out of ten equal strips cover 0.6 of the square."],
+    ["8/10 == 0.8", "Eight tenths is written 0.8."],
+  ],
+};
+
 export default async function lesson(k, M) {
-  const { F, colors } = k;
+  const { colors, values } = k;
   const parts = 10;
   const side = 5;
   const left = -5.5;
@@ -30,12 +48,10 @@ export default async function lesson(k, M) {
     cuts.add(new M.Line({ start: [x, -side / 2, 0], end: [x, side / 2, 0], color: colors.ink, strokeWidth: 2 }));
   }
   k.decorate(cuts);
-  k.confirm(F(1, parts).mul(parts).eq(1), "Ten equal tenths make one whole.");
   await k.show(cuts, "create");
   await k.say("Run your finger across the square and count the spaces between the lines. There are ten strips. Each is the same size, and together they still make one whole.");
 
   const first = shade([0]);
-  k.confirm(F(first.length, parts).eq(F(1).div(10)), "One shaded strip covers one tenth of the square.");
   await k.play(new M.FadeOut(title), new M.FadeOut(value), new M.FadeIn(first[0]));
   title = await heading("One tenth");
   value = await math(fraction(first.length));
@@ -43,18 +59,16 @@ export default async function lesson(k, M) {
   await k.say("One of the ten equal strips is shaded. We call that one tenth. In the fraction, the bottom 10 counts all the equal strips. The top 1 counts the shaded strip.");
 
   const twoMore = shade([1, 2]);
-  const three = F(first.length + twoMore.length, parts);
-  k.confirm(three.eq(F(3, 10)), "One shaded tenth and two more shaded tenths make three tenths.");
+  const shaded = first.length + twoMore.length;
   for (const strip of twoMore) { await k.show(strip, "fade", { duration: 0.35 }); }
   await k.play(new M.FadeOut(title));
   title = await heading("Three tenths");
   await k.show(title, "fade");
-  value = await k.morph(value, await math(fraction(3)));
+  value = await k.morph(value, await math(fraction(shaded)));
   await k.say("Count the shaded strips now. One, two, three. The top number becomes 3. The bottom stays 10 because the whole still has ten equal parts. We read this fraction as three tenths.");
 
-  const decimal = k.value(three, "decimal");
-  k.confirm(decimal === "0.3", "Three tenths is written 0.3.");
-  value = await k.morph(value, await math(fraction(3) + " = " + decimal));
+  const decimal = values.three.text;
+  value = await k.morph(value, await math(fraction(shaded) + " = " + decimal));
   await k.say("There is another way to write three tenths. It uses a decimal point, the little dot in 0.3. Look at the square. The shaded amount stayed exactly the same.");
 
   value = await k.morph(value, await math(decimal));
@@ -68,22 +82,18 @@ export default async function lesson(k, M) {
   await k.play(new M.FadeIn(title), ...fresh.map((strip) => new M.FadeIn(strip)));
   await k.say("Your turn. The shaded strips are spread out. Count them. How many tenths are shaded? Say the fraction and write the decimal before you look at the next step.");
 
-  const freshValue = F(fresh.length, parts);
-  k.confirm(k.value(freshValue, "decimal") === "0.6", "Six shaded strips out of ten equal strips cover 0.6 of the square.");
-  value = await math(fraction(fresh.length) + " = " + k.value(freshValue, "decimal"));
+  value = await math(fraction(fresh.length) + " = " + values.six.text);
   await k.show(value);
   await k.say("Six strips are shaded. Each is one tenth, wherever it sits in the square. Six tenths is 6 over 10, which we can write as 0.6.");
 
   await k.play(...[title, value, ...fresh].map((item) => new M.FadeOut(item)));
   title = await heading("Draw the decimal");
-  const target = k.value(F(8, parts), "decimal");
-  k.confirm(target === "0.8", "Eight tenths is written 0.8.");
+  const target = values.eight.text;
   value = await math(target);
   await k.play(new M.FadeIn(title), new M.FadeIn(value));
   await k.say("Now go the other way. Draw a square for one whole and split it into ten equal strips. Shade enough to show 0.8. How did the digit after the point guide you?");
 
   const drawing = shade([0, 1, 2, 3, 4, 5, 6, 7]);
-  k.confirm(k.value(F(drawing.length, parts), "decimal") === "0.8", "Shading eight of ten equal strips represents 0.8.");
   await k.play(...drawing.map((strip) => new M.FadeIn(strip)));
   await k.morph(value, await math(target + " = " + fraction(drawing.length)));
   await k.say("The 8 tells you to shade eight tenths. Check your drawing. Are there ten equal strips in all and eight shaded? You can shade any eight. They cover the same amount.");

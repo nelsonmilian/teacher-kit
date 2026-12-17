@@ -1,7 +1,7 @@
 // What a pack's page shows, drawn when the page is built: its header, its guide, each of its tabs in each language
 // the page shows, and the report of its checks. The page itself (web/app.js) puts these in place and carries none of
-// the engine that drew them: only a page that plays a lesson or a story, or has a box to answer on screen, carries the
-// engine, for what it works out as it runs.
+// the engine that drew them: only a page with a box to answer on screen carries the engine, to read what is typed. A
+// lesson or a story it plays had its math worked out and its texts read when the page was built.
 //
 //   KitView.page(pack, results, { lesson: true, layout: fn })   the page, from the pack and the results of its checks
 //   KitView.plan(data, results)                                 a lesson plan's quick check, pictures and answer

@@ -128,12 +128,11 @@ test("the words outside the problems are read: a focus names its mistake, an act
   assert.deepEqual(plan[1].doubts, ["Step 2 (do) writes 3/6 + 2/6 = 5/12, where 3/6 + 2/6 is 5/6. Put the line right; where it shows a mistake on purpose, put the equation in quotation marks, as someone's words."]);
 });
 
-test("a story's kit takes only true or false, and its math and captions are read before it plays", () => {
-  const S = Stage.makeKit(K);
-  assert.equal(S.confirm(true, "a"), true);
-  assert.equal(S.confirm(K.F(1, 2), "a fraction"), false);
-  assert.equal(S.confirm(5, "five"), false);
-  assert.match(S.failed.join(" "), /a fraction \(S.confirm was handed an object, not true or false: compare with .eq/);
+test("a story's kit works no math out, and the build reads its math and captions before the page is made", () => {
+  const S = Stage.makeKit({ half: { text: "1/2", latex: "\\frac{1}{2}", number: 0.5 } });
+  for (const name of ["F", "confirm"]) assert.equal(S[name], undefined, name);
+  assert.equal(S.values.half.number, 0.5);
+  assert.throws(() => S.values.third, /S.values has no third: declare it in checked.values/);
   const spec = { beats: [{ dur: 2, en: "So 2/3 + 1/3 = 3/6." }], math: { sum: ["\\frac{2}{3} + \\frac{1}{3} = 1", "#000"], wrong: ["23 \\times 4 = 812", "#f00", { mistake: true }],
     bad: ["23 \\times 4 = 812", "#f00"], broken: ["\\frac{1}{2", "#000"] } };
   const said = Stage.storyNotes(spec, ["en"], K);
@@ -141,6 +140,15 @@ test("a story's kit takes only true or false, and its math and captions are read
   assert.match(said[0], /^math bad shows 23 × 4 = 812, where 23 × 4 is 92/);
   assert.match(said[1], /^math broken has LaTeX that will not typeset/);
   assert.match(said[2], /^step 1 \(en\) says 2\/3 \+ 1\/3 = 3\/6/);
+  // What the build reads is what the page may show: each piece of math, and each caption in each language shown.
+  assert.deepEqual(Stage.storyTexts(spec, ["en"]), ["\\frac{2}{3} + \\frac{1}{3} = 1", "23 \\times 4 = 812", "23 \\times 4 = 812", "\\frac{1}{2", "So 2/3 + 1/3 = 3/6."]);
+});
+
+test("as it plays, a story shows only the math and the captions its build read", () => {
+  const story = () => ({ beats: [{ dur: 2, en: "Half the tail." }], camera: [[0, 640, 360, 1]], math: { half: ["\\frac{1}{2}", "#000"] }, draw() {} });
+  const stopped = new Stage.Player({ lesson: story, langs: ["en"], read: ["\\frac{1}{2}"], stage: {} });
+  assert.throws(() => stopped.start(), /The story was about to show a text the page's build did not read: "Half the tail."/);
+  assert.equal(stopped.state, "stopped");
 });
 
 test("a line the key adds on a plane is a graph the words print, on an open problem and a checked one", () => {

@@ -5412,22 +5412,31 @@ check = 'answer > 1/3 && answer < 1/2'
 
 
 def test_a_lesson_or_a_story_is_read_for_the_math_it_shows(tmp_path):
+    # A lesson is played through once with nothing drawn, and every text it shows is read; its checked values and facts
+    # are worked out by the Rust engine. A mistake shown on purpose is still printed, and not held to being true.
     lesson = tmp_path / "lesson.js"
-    lesson.write_text('async function lesson(k, M) {\n  await k.say("Two thirds and one third.");\n'
+    lesson.write_text('export const checked = { values: { whole: "2/3 + 1/3" }, facts: [["2/3 + 1/3 == 1", "2/3 + 1/3 = 1"]] };\n'
+                      'export default async function lesson(k, M) {\n  await k.say("Two thirds and one third.", "Dos tercios y un tercio.");\n'
                       '  const sum = await k.tex("\\\\frac{2}{3} + \\\\frac{1}{3} = \\\\frac{3}{6}");\n'
-                      '  const idea = await k.tex("\\\\frac{2 + 1}{3 + 3} = \\\\frac{3}{5}", { mistake: true });\n}\n', encoding="utf-8")
+                      '  const idea = await k.tex("\\\\frac{2 + 1}{3 + 3} = \\\\frac{3}{5}", { mistake: true });\n'
+                      '  await k.say("So it is " + k.values.whole.text + ".", "Es " + k.values.whole.text + ".");\n}\n', encoding="utf-8")
     pack = write(tmp_path, GOOD)
     done = node_checks(pack, "--lesson", lesson)
     assert done.returncode == 1 and "shows 2/3 + 1/3 = 3/6, where 2/3 + 1/3 is 1" in done.stdout and "3/5" not in done.stdout, done.stdout
     lesson.write_text(lesson.read_text(encoding="utf-8").replace("\\\\frac{3}{6}", "1"), encoding="utf-8")
     done = node_checks(pack, "--lesson", lesson)
-    assert done.returncode == 0 and "Every equation of numbers the lesson writes holds" in done.stdout, done.stdout
+    assert done.returncode == 0 and "ok    2/3 + 1/3 = 1" in done.stdout, done.stdout
+    assert "The Rust engine confirms its 1 fact and works out its 1 value. Every equation of numbers the lesson shows holds" in done.stdout
     story = tmp_path / "story.js"
-    story.write_text('export default function story(S) {\n  S.confirm(S.F(1, 2), "a half");\n'
+    story.write_text('export const checked = { facts: [["1/2 == 2/4", "a half is two quarters"], ["1/2 + 1/3 == 2/5", "the wrong sum"]] };\n'
+                     'export default function story(S) {\n'
                      '  return { beats: [{ dur: 2, en: "So 2/5 + 1/5 = 3/10.", es: "Así." }], camera: [[0, 640, 360, 1]],\n'
                      '    math: { sum: ["\\\\frac{2}{5} + \\\\frac{1}{5} = \\\\frac{3}{5}", "#000"] }, draw: function () {} };\n}\n', encoding="utf-8")
     done = node_checks(pack, "--story", story)
-    assert done.returncode == 1 and "S.confirm: a half (S.confirm was handed an object" in done.stdout and "step 1 (en) says 2/5 + 1/5 = 3/10" in done.stdout, done.stdout
+    assert done.returncode == 1 and 'the fact "the wrong sum" is not true: 1/2 + 1/3 == 2/5 is false' in done.stdout, done.stdout
+    story.write_text(story.read_text(encoding="utf-8").replace(', ["1/2 + 1/3 == 2/5", "the wrong sum"]', ""), encoding="utf-8")
+    done = node_checks(pack, "--story", story)
+    assert done.returncode == 1 and "step 1 (en) says 2/5 + 1/5 = 3/10" in done.stdout and "math sum" not in done.stdout, done.stdout
 
 
 def test_a_pack_cites_floridas_thinking_and_reasoning_practices_and_access_points(tmp_path):

@@ -1,7 +1,7 @@
 // Filling a box: a lesson on the volume of a right rectangular prism (grade 5, MA.5.GR.3.1 and MA.5.GR.3.2).
 // The gap: the student adds the three edge lengths, so a 4 by 3 by 2 box comes out as 9 cubic units.
 // The picture does the teaching: 9 unit cubes do not even cover the floor. The cubes are painted by a shader
-// (k.shader), and every count it draws is one the code has worked out and confirmed.
+// (k.shader), and every count it draws is one the Rust engine worked out when the page was built.
 
 // Unit cubes in a box, seen from the front, a little above and to the right. uSize is length, width, height.
 // The box fills one layer at a time, back row first, so each cube is painted over those behind and below it.
@@ -73,8 +73,27 @@ vec4 paint(vec2 at) {
 }
 `;
 
+// The two boxes the lesson draws, as length, width and height, and the counts the Rust engine works out from them when
+// the page is built. The cubes the lesson pours in, and the numbers it writes, come from those counts.
+const BIG = [4, 3, 2], NEXT = [3, 2, 3];
+export const checked = {
+  values: {
+    added: BIG.join(" + "),
+    layer: BIG.slice(0, 2).join(" * "),
+    volume: BIG.join(" * "),
+    tower: NEXT.join(" * "),
+  },
+  facts: [
+    ["4 + 3 + 2 == 9", "4 + 3 + 2 = 9"],
+    ["4 * 3 - 9 == 3", "9 cubes leave 3 of the 12 floor squares empty."],
+    ["4 * 3 == 12", "4 x 3 = 12 cubes in one layer"],
+    ["12 * 2 == 24", "2 layers of 12 cubes = 24 cubes"],
+    ["3 * 2 * 3 == 18", "3 x 2 x 3 = 18"],
+  ],
+};
+
 export default async function lesson(k, M) {
-  const { F, colors } = k;
+  const { colors, values } = k;
   const unit = 1.05;
   const right = 3.6;
 
@@ -109,7 +128,7 @@ export default async function lesson(k, M) {
   const heading = async (...texts) => (await k.label(...texts, { size: 32 })).moveTo([right, 2.4, 0]);
   const math = async (tex, y = 0.5) => (await k.tex(tex, { size: 1.75 })).moveTo([right, y, 0]);
 
-  const big = [4, 3, 2];
+  const big = BIG;
   const crate = box(big, [-6.0, -2.0], unit);
   const bigEdges = await edges(crate, big);
   let title = await heading("Space inside");
@@ -125,44 +144,37 @@ export default async function lesson(k, M) {
 
   k.remove(one.picture);
   await k.play(new M.FadeOut(oneName), new M.FadeOut(title));
-  const added = F(big[0]).add(big[1]).add(big[2]);
-  k.confirm(added.eq(9), "4 + 3 + 2 = 9");
   title = await heading("One idea: add");
-  let sum = await math("4 + 3 + 2 = " + k.value(added));
+  let sum = await math("4 + 3 + 2 = " + values.added.text);
   await k.play(new M.FadeIn(title), new M.Write(sum));
   await k.say("One idea is to add the three edge lengths: 4 plus 3 plus 2 makes 9. Let us put 9 unit cubes in the box and look.");
 
-  await k.tween(crate.picture, { uCount: added }, { duration: 3 });
-  const floorCubes = F(big[0]).mul(big[1]);
-  k.confirm(floorCubes.sub(added).eq(3), "9 cubes leave 3 of the 12 floor squares empty.");
+  await k.tween(crate.picture, { uCount: values.added.number }, { duration: 3 });
   await k.say("The 9 cubes do not even cover the floor. Three floor squares are still empty, and so is everything above. Adding measures lengths along the edges, not the space inside.");
 
   await k.play(new M.FadeOut(sum), new M.FadeOut(title));
   title = await heading("Fill one layer");
   await k.play(new M.FadeIn(title));
-  await k.tween(crate.picture, { uCount: floorCubes }, { duration: 1.5 });
-  k.confirm(floorCubes.eq(12), "4 x 3 = 12 cubes in one layer");
-  let product = await math("4 \\times 3 = " + k.value(floorCubes));
+  await k.tween(crate.picture, { uCount: values.layer.number }, { duration: 1.5 });
+  let product = await math("4 \\times 3 = " + values.layer.text);
   await k.show(product);
   await k.say("Now fill the floor: 3 rows with 4 cubes in each row. That is 4 times 3, so one layer holds 12 cubes.");
 
   await k.play(new M.FadeOut(title));
   title = await heading("Stack the layers");
   await k.show(title, "fade");
-  const volume = floorCubes.mul(big[2]);
-  await k.tween(crate.picture, { uCount: volume }, { duration: 3 });
-  k.confirm(volume.eq(24), "2 layers of 12 cubes = 24 cubes");
-  product = await k.morph(product, await math("12 \\times 2 = " + k.value(volume)));
+  await k.tween(crate.picture, { uCount: values.volume.number }, { duration: 3 });
+  product = await k.morph(product, await math("12 \\times 2 = " + values.volume.text));
   await k.say("The box is 2 units tall, so a second layer fits exactly on the first. 2 layers of 12 cubes make 24 cubes.");
 
-  product = await k.morph(product, await math("4 \\times 3 \\times 2 = " + k.value(volume)));
+  product = await k.morph(product, await math("4 \\times 3 \\times 2 = " + values.volume.text));
   const rule = (await k.label("length × width × height", { size: 30 })).moveTo([right, -0.9, 0]);
   await k.show(rule, "fade");
   await k.say("Length times width counts one layer. Times height counts all the layers. So the volume is 24 cubic units.");
 
   await k.play(...[title, product, rule, ...bigEdges].map((item) => new M.FadeOut(item)));
   k.remove(crate.picture);
-  const next = [3, 2, 3];
+  const next = NEXT;
   const tower = box(next, [-5.2, -2.4], unit);
   const towerEdges = await edges(tower, next);
   title = await heading("Your turn");
@@ -170,9 +182,7 @@ export default async function lesson(k, M) {
   await k.play(...towerEdges.map((number) => new M.FadeIn(number)), new M.FadeIn(title));
   await k.say("Your turn. This box is 3 units long, 2 wide and 3 tall. How many cubes are in one layer? How many layers are there? Say the volume before the next step.");
 
-  const towerVolume = F(next[0]).mul(next[1]).mul(next[2]);
-  k.confirm(towerVolume.eq(18), "3 x 2 x 3 = 18");
-  await k.tween(tower.picture, { uCount: towerVolume }, { duration: 3 });
-  await k.show(await math("3 \\times 2 \\times 3 = " + k.value(towerVolume)));
+  await k.tween(tower.picture, { uCount: values.tower.number }, { duration: 3 });
+  await k.show(await math("3 \\times 2 \\times 3 = " + values.tower.text));
   await k.say("One layer holds 3 times 2, which is 6 cubes. There are 3 layers, so the volume is 18 cubic units.");
 }

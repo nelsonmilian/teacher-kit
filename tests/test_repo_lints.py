@@ -116,15 +116,16 @@ def test_build_page_catches_invalid_story_patterns(snippet, match):
         build_page.check_story_source(snippet)
 
 
-def test_all_sample_lessons_and_stories_pass_static_checks_and_confirm_math():
+def test_all_sample_lessons_and_stories_pass_static_checks_and_declare_their_math():
+    # The agent learns from the samples: each declares its math for the build to work out, and works none out as it plays.
     for path in sorted((ROOT / "samples").glob("*/lesson.js")):
         source = path.read_text(encoding="utf-8")
         build_page.check_lesson_source(source)
-        assert "k.confirm(" in source, f"{path.relative_to(ROOT)} must confirm its math with k.confirm()"
+        assert "export const checked = {" in source, f"{path.relative_to(ROOT)} must declare its math in checked"
     for path in sorted((ROOT / "samples").glob("*/story.js")):
         source = path.read_text(encoding="utf-8")
         build_page.check_story_source(source)
-        assert "S.confirm(" in source, f"{path.relative_to(ROOT)} must confirm its math with S.confirm()"
+        assert "export const checked = {" in source, f"{path.relative_to(ROOT)} must declare its math in checked"
 
 
 def test_build_page_catches_single_language_say_in_bilingual_pack():
