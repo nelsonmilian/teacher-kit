@@ -25,12 +25,12 @@ NEEDS = {
     "create-enrichment": (ITEMS, ["pack-format.md"]),
     "create-lesson": (ITEMS, ["pack-format.md"]),
     "spot-the-thinking": (ITEMS, ["topics", "best-math.json", "best-access.json", "early-learning-math.json", "NOTICE.md", "pack-format.md"]),
-    # A lesson and a story declare their math in the Rust engine's language too, so their skills carry its guide.
+    # A lesson and a story declare their math in the math engine's language too, so their skills carry its guide.
     "lesson-pack": (PAGE, ["topics", "best-math.json", "best-access.json", "early-learning-math.json", "NOTICE.md", "pack-format.md", "animation-guide.md",
                            "worksheet-types.md", "from-a-standard.md", "math-engine.md"]),
     "challenge-set": (PAGE, ["best-math.json", "best-access.json", "early-learning-math.json", "NOTICE.md", "pack-format.md"]),
-    # The guide to the Rust engine's language, with what checks a pack or items written in it.
-    "rust-checks": (ITEMS, ["pack-format.md", "math-engine.md"]),
+    # The guide to the math engine's language, with what checks a pack or items written in it.
+    "math-engine": (ITEMS, ["pack-format.md", "math-engine.md"]),
     "story-lesson": (PAGE, ["topics", "best-math.json", "best-access.json", "early-learning-math.json", "NOTICE.md", "pack-format.md", "math-engine.md"]),
     "learner-plan": (["learner_plan.py", "lookup.py"], ["topics", "graph.json", "best-math.json", "best-access.json", "early-learning-math.json", "NOTICE.md"]),
     "lesson-plan": (["lesson_plan.py", "pack_file.py", "privacy_scan.py", "lookup.py", "learner_plan.py", "check_answers.mjs", "math_engine.mjs", "math_engine_wasm.mjs", "web", "web/wasm/math_engine.wasm"],
@@ -42,7 +42,7 @@ NEEDS = {
 
 def pairs():
     """Every (source file, copy) there should be."""
-    owners = {"kit-check": SKILLS / "kit-check"}
+    owners = {}
     for source in sorted((ROOT / "components").glob("*/skills/*/SKILL.md")):
         skill = source.parent.name
         if skill in owners:

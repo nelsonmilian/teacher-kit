@@ -8,10 +8,13 @@ Teachers, curriculum specialists, and developers can all contribute. Math is the
 
 ## Choose where to make a change
 
+The skills are grouped by what they are for, and [the skills map](docs/skills.md) shows each group and which skill hands a teacher to which.
+
 | Contribution | Where to start |
 | --- | --- |
 | Improve a teaching interview across subjects | Edit [the shared skills](components/shared/skills). Keep subject-specific examples and builders in their subject component when they need their own resources. |
 | Improve a math workflow | Edit its source instructions in [components/math/skills](components/math/skills). Put a runnable example in [samples](samples). |
+| Improve how checks are written in the math engine's language | Edit [the math-engine skill](components/math-engine/skills/math-engine/SKILL.md) and [its guide](reference/math-engine.md). The engine itself is in [rust](rust). |
 | Add a subject or standards framework | Describe one teacher request and the result it should produce. For a framework, include its subject, jurisdiction, edition, and official source. Math currently ships Florida B.E.S.T. |
 | Fix a tool or generated page | Edit Python tools in [src](src) or browser code in [web](web). Keep to [the tiers](docs/architecture-tiers.md): what the agent hands a teacher works its math out when it is built and carries no engine or grader. For data and attribution, see [reference](reference) and its [notices](reference/NOTICE.md). |
 

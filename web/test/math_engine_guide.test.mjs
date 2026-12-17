@@ -43,7 +43,7 @@ test("the guide's worked items are confirmed whole by the checker, with nothing 
   const blocks = fenced("toml").filter((block) => block.includes("[[item]]"));
   assert.equal(blocks.length, 4);
   assert.match(blocks[3], /operation = "isolate"/);
-  const folder = mkdtempSync(join(tmpdir(), "rust-checks-"));
+  const folder = mkdtempSync(join(tmpdir(), "math-engine-"));
   let items = 0;
   for (const [at, block] of blocks.entries()) {
     assert.ok(block.startsWith('checker = "dsl"'), "a worked block names its engine");
@@ -66,7 +66,7 @@ test("the guide's worked items are confirmed whole by the checker, with nothing 
 test("a file's run prints what a trap gives, what a check keeps and what it takes as known, as the guide says of moving a file", () => {
   assert.match(guide, /the same `the gap gives`, the same `keeps` and the same `takes as known`/);
   const [first, , third] = fenced("toml").filter((block) => block.includes("[[item]]"));
-  const folder = mkdtempSync(join(tmpdir(), "rust-checks-lines-"));
+  const folder = mkdtempSync(join(tmpdir(), "math-engine-lines-"));
   const run = (block) => {
     const file = join(folder, "items.toml");
     writeFileSync(file, block);
