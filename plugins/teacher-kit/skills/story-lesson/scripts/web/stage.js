@@ -653,7 +653,12 @@
     }
   };
   Player.prototype.fail = function (message) { this.error = message; this.state = "stopped"; this.emit(); throw new Error(message); };
+  // A story that cannot start says why and stops: what is wrong comes back as a refusal, which the page catches and
+  // shows, and is never thrown at the page, which would stop the rest of it from starting.
   Player.prototype.start = function () {
+    try { return this.begin(); } catch (error) { return Promise.reject(error); }
+  };
+  Player.prototype.begin = function () {
     var self = this, stage = this.opts.stage;
     var S = this.S = makeKit(this.opts.values);
     var spec;

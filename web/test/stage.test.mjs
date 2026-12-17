@@ -150,3 +150,22 @@ test("story captions split inline LaTeX \\(...\\) segments and render them as in
   assert.match(rendered, /^Volume: <span class="kit-cap-tex"><svg /);
   assert.match(rendered, /<\/svg><\/span> cu ft$/);
 });
+
+test("a story that cannot start is refused, not thrown at the page, which goes on and says why", async () => {
+  // app.js starts the story and catches a refusal; a throw would stop the rest of the page from starting.
+  const stories = {
+    "could not be read": () => { throw new Error("no story here"); },
+    "must return beats": () => ({}),
+    "a length and a caption": () => ({ beats: [{ dur: 0, en: "Hi." }], camera: [], math: {}, draw() {} }),
+    "did not read": () => ({ beats: [{ dur: 1, en: "Hi." }], camera: [], math: {}, draw() {} }),
+  };
+  for (const [said, lesson] of Object.entries(stories)) {
+    const states = [];
+    const player = new Stage.Player({ lesson, read: [], langs: ["en"], onState: (s) => states.push(s) });
+    let started;
+    assert.doesNotThrow(() => { started = player.start(); }, said);
+    await assert.rejects(started, (error) => error.message.includes(said), said);
+    assert.equal(states.at(-1).state, "stopped", said);
+    assert.ok(states.at(-1).error.includes(said), said);
+  }
+});
