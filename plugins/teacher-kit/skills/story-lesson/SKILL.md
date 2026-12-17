@@ -1,6 +1,6 @@
 ---
 name: story-lesson
-description: Make a story lesson for one gap in a student's math, told in the world the student loves (a dinosaur dig, a kitchen, a stadium) as a living animated scene with a moving camera, whose every number is worked out and checked by code when the page is built; it plays in the Lesson tab of a page with the worksheet and the answer key, in whatever language the students read. Use when a teacher asks for a story, a more engaging or cinematic animation, a lesson set in the student's interest, or a story version of an existing lesson pack, for content from grade 3 through high school.
+description: Make a story lesson for one gap in a student's math, told in the world the student loves (a dinosaur dig, a kitchen, a stadium) as a living animated scene with a moving camera, whose every number is worked out and checked by code when the page is built; it plays in the Lesson tab of a page with the worksheet and the answer key, in whatever language the students read. Use when a teacher asks for a story, a more engaging or cinematic animation, a lesson set in the student's interest, or a story version of an existing lesson pack, for content from grade 3 through high school. A short step-by-step animation beside a worksheet is lesson-pack.
 license: MIT; the reference data has its own licences, see reference/NOTICE.md
 ---
 

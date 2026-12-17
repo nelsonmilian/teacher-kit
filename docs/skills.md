@@ -20,7 +20,7 @@ Each line is a hand-off a skill's instructions name.
 
 ```text
 create-lesson ──────► lesson-plan       a printable plan
-              ├─────► lesson-pack       a worksheet and key, activities, an animation if wanted
+              ├─────► lesson-pack       a worksheet and key, activities, a step-by-step animation if wanted
               └─────► story-lesson      an animated story
 
 create-enrichment ──► spot-the-thinking a closer look at one piece of student work
