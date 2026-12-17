@@ -1,3 +1,4 @@
+checker = "dsl"
 grade = 912
 benchmarks = ["MA.912.T.1.1", "MA.912.T.1.2"]
 
@@ -27,7 +28,7 @@ en = "Recites SOH CAH TOA but does not see that each ratio is fixed by the angle
 [example]
 answer = "12"
 show_as = "integer"
-check = 'return F(9).mul(F(2).div(F("1.5")));'
+check = '9 * (2 / F("1.5"))'
 [example.unit]
 en = "m"
 [example.text]
@@ -39,10 +40,10 @@ en = ["The sun's rays meet the ground at the same angle \\(\\theta\\) for both, 
 id = "p1"
 level = "practice"
 form = "direct"
-trap = 'return F(12).div(13);'   # names the sides from the right angle
+trap = '12 / 13'   # names the sides from the right angle
 answer = "5/13"
 show_as = "fraction"
-check = 'return F(5).div(13);'
+check = '5 / 13'
 [problem.text]
 en = "In a right triangle, the side opposite angle \\(\\theta\\) is 5, the side adjacent to it is 12, and the hypotenuse is 13. What is \\(\\sin\\theta\\)?"
 [problem.hints]
@@ -59,10 +60,10 @@ en = "Draw the triangle, mark \\(\\theta\\), and label the opposite side, the ad
 id = "p2"
 level = "practice"
 form = "direct"
-trap = 'return F(5).div(12);'   # keeps naming the sides from the first angle
+trap = '5 / 12'   # keeps naming the sides from the first angle
 answer = "12/5"
 show_as = "fraction"
-check = 'return F(12).div(5);'
+check = '12 / 5'
 [problem.text]
 en = "Use the same triangle, with legs 5 and 12 and hypotenuse 13, but now look from the other acute angle, \\(\\alpha\\). What is \\(\\tan\\alpha\\)?"
 [problem.hints]
@@ -81,7 +82,7 @@ level = "practice"
 form = "missing"
 answer = "15"
 show_as = "integer"
-check = 'return F(20).mul(F(3, 4));'
+check = '20 * (3 / 4)'
 [problem.unit]
 en = "m"
 [problem.text]
@@ -102,7 +103,7 @@ level = "stretch"
 form = "missing"
 answer = "6"
 show_as = "integer"
-check = 'return F(10).mul(F(3, 5));'
+check = '10 * (3 / 5)'
 [problem.unit]
 en = "m"
 [problem.text]
@@ -122,13 +123,13 @@ en = "Sketch the wall, the ground and the ladder, mark \\(\\theta\\), and write 
 id = "p5"
 level = "stretch"
 form = "mistake"
-trap = 'return F(30).gt(F(3)) ? "Yes" : "No";'   # thinks a bigger triangle has a bigger sine
+trap = 'if 30 > 3 { "Yes" } else { "No" }'   # thinks a bigger triangle has a bigger sine
 answer = "No"
 show_as = "text"
 check = '''
-// Two right triangles with the same angle are similar: their sines are equal.
-// Small: opposite 3, hypotenuse 5. Big: opposite 30, hypotenuse 50. Is the big sine bigger?
-return F(30, 50).gt(F(3, 5)) ? "Yes" : "No";
+# Two right triangles with the same angle are similar: their sines are equal.
+# Small: opposite 3, hypotenuse 5. Big: opposite 30, hypotenuse 50. Is the big sine bigger?
+if 30 / 50 > 3 / 5 { "Yes" } else { "No" }
 '''
 [problem.text]
 en = "Sam says: a right triangle with sides 30, 40 and 50 has a bigger \\(\\sin\\theta\\) than one with sides 3, 4 and 5, because it is ten times bigger. (In both, \\(\\theta\\) is opposite the shortest side.) Is Sam right? Answer Yes or No, and explain."
@@ -150,17 +151,22 @@ form = "backwards"
 answer = "8/15"
 show_as = "fraction"
 check = '''
-// sin = 8/17: opposite 8 and hypotenuse 17. The adjacent side comes from the Pythagorean Theorem.
-// Each value kept here is printed in the hints and the solution, so those cannot say a different number.
-var hypotenuse = keep("hyp_squared", 17 * 17), opposite = keep("opp_squared", 8 * 8);
-var adjacent = keep("adjacent", root(keep("difference", hypotenuse - opposite)));
-return F(8).div(adjacent);
+# sin = 8/17: opposite 8 and hypotenuse 17. The adjacent side comes from the Pythagorean Theorem.
+# Each value kept here is printed in the hints and the solution, so those cannot say a different number.
+let hypSquared = 17 * 17
+keep("hyp_squared", hypSquared)
+let oppSquared = 8 * 8
+keep("opp_squared", oppSquared)
+let difference = hypSquared - oppSquared
+keep("difference", difference)
+let adjacent = root(difference)
+keep("adjacent", adjacent)
+8 / adjacent
 '''
 cross_check = '''
-// Search for the whole-number adjacent side that makes a right triangle with 8 and 17.
-var adj = 1;
-while (adj * adj + 8 * 8 !== 17 * 17) { adj += 1; }
-return F(8, adj);
+# Search for the whole-number adjacent side that makes a right triangle with 8 and 17.
+let adj = max(solve(P("a") * P("a") + 8 * 8 - 17 * 17))   # the side is the positive root
+8 / adj
 '''
 [problem.text]
 en = "An acute angle \\(\\theta\\) has \\(\\sin\\theta = \\frac{8}{17}\\). What is \\(\\tan\\theta\\)?"

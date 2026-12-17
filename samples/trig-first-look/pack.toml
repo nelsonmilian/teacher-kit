@@ -1,3 +1,4 @@
+checker = "dsl"
 grade = 912
 benchmarks = ["MA.912.T.1.1", "MA.912.T.1.2"]
 
@@ -10,7 +11,7 @@ en = "Starting trigonometry: naming the sides of a right triangle from an angle,
 [example]
 answer = "3/5"
 show_as = "fraction"
-check = 'return F(3).div(5);'
+check = '3 / 5'
 [example.text]
 en = "A right triangle has sides 3, 4 and 5. The angle \\(\\theta\\) is across from the side of length 3. What is \\(\\sin\\theta\\)?"
 [example.steps]
@@ -22,7 +23,7 @@ level = "practice"
 form = "direct"
 answer = "10"
 show_as = "integer"
-check = 'return Math.max(6, 8, 10);'
+check = 'max(6, 8, 10)'
 [problem.text]
 en = "A right triangle has sides 6, 8 and 10. How long is its hypotenuse?"
 [problem.hints]
@@ -39,11 +40,11 @@ en = "Draw the triangle, mark the square corner, and label the hypotenuse H."
 id = "p2"
 level = "practice"
 form = "direct"
-trap = 'return F(8).div(10);'   # takes the side next to the angle for the opposite
+trap = '8 / 10'   # takes the side next to the angle for the opposite
 answer = "3/5"
 show_as = "fraction"
 response = { kind = "fraction", simplified = true }
-check = 'return F(6).div(10);'
+check = '6 / 10'
 [problem.text]
 en = "In the same triangle, with sides 6, 8 and 10, \\(\\theta\\) is across from the side of length 6. What is \\(\\sin\\theta\\)? Simplify it."
 [problem.hints]
@@ -61,11 +62,11 @@ en = "Label O, A and H on your drawing, then write the fraction and simplify."
 id = "p3"
 level = "practice"
 form = "direct"
-trap = 'return F(6).div(10);'   # takes the side across from the angle for the adjacent
+trap = '6 / 10'   # takes the side across from the angle for the adjacent
 answer = "4/5"
 show_as = "fraction"
 response = { kind = "fraction", simplified = true }
-check = 'return F(8).div(10);'
+check = '8 / 10'
 [problem.text]
 en = "In the same triangle, with sides 6, 8 and 10, what is \\(\\cos\\theta\\)? Simplify it."
 [problem.hints]
@@ -83,10 +84,10 @@ en = "Write the fraction from your labels and simplify."
 id = "p4"
 level = "stretch"
 form = "direct"
-trap = 'return F(12).div(5);'   # swaps opposite and adjacent
+trap = '12 / 5'   # swaps opposite and adjacent
 answer = "5/12"
 show_as = "fraction"
-check = 'return F(5).div(12);'
+check = '5 / 12'
 [problem.text]
 en = "A right triangle has sides 5, 12 and 13. The angle \\(\\theta\\) is across from the side of length 5. What is \\(\\tan\\theta\\)?"
 [problem.hints]
@@ -104,10 +105,10 @@ en = "Draw the triangle, label O, A and H, then write \\(\\tan\\theta\\)."
 id = "p5"
 level = "stretch"
 form = "missing"
-trap = 'return F(20).div(F(1, 4));'   # divides by the tangent instead of multiplying
+trap = '20 / (1 / 4)'   # divides by the tangent instead of multiplying
 answer = "5"
 show_as = "integer"
-check = 'return F(20).mul(F(1, 4));'
+check = '20 * (1 / 4)'
 [problem.unit]
 en = "m"
 [problem.text]
@@ -130,17 +131,22 @@ form = "backwards"
 answer = "12"
 show_as = "integer"
 check = '''
-// sin = 3/5 with hypotenuse 15 gives the opposite side, and the Pythagorean Theorem then gives the adjacent side.
-// Each value kept here is printed in the hints and the solution, so those cannot say a different number.
-var opposite = keep("opposite", F(15).mul(F(3, 5)));
-var hypotenuse = keep("hyp_squared", 15 * 15), across = keep("opp_squared", opposite.mul(opposite));
-return root(keep("difference", F(hypotenuse).sub(across)));
+# sin = 3/5 with hypotenuse 15 gives the opposite side, and the Pythagorean Theorem then gives the adjacent side.
+# Each value kept here is printed in the hints and the solution, so those cannot say a different number.
+let opposite = 15 * (3 / 5)
+keep("opposite", opposite)
+let hypSquared = 15 * 15
+keep("hyp_squared", hypSquared)
+let across = opposite * opposite
+keep("opp_squared", across)
+let difference = hypSquared - across
+keep("difference", difference)
+root(difference)
 '''
 cross_check = '''
-// A second way: this is a 3-?-5 triangle made larger. Find the missing side of the small one, then scale it up.
-var small = 1;
-while (small * small + 3 * 3 !== 5 * 5) { small += 1; }
-return F(15, 5).mul(small);
+# A second way: this is a 3-?-5 triangle made larger. Find the missing side of the small one, then scale it up.
+let small = max(solve(P("s") * P("s") + 3 * 3 - 5 * 5))   # the side is the positive root
+15 / 5 * small
 '''
 [problem.unit]
 en = "cm"

@@ -1,3 +1,4 @@
+checker = "dsl"
 grade = 5
 benchmarks = ["MA.5.FR.2.1"]
 practices = ["MA.K12.MTR.2.1", "MA.K12.MTR.6.1"]
@@ -72,7 +73,7 @@ en = "Add three fractions with different denominators, and find a smaller common
 text.en = 'What is \(\frac{2}{3} + \frac{1}{4}\)?'
 answer = "11/12"
 show_as = "fraction"
-check = 'return F(2, 3).add(F(1, 4));'
+check = 'F(2, 3).add(F(1, 4))'
 
 [next]
 en = "Subtracting fractions with different denominators, and mixed numbers."

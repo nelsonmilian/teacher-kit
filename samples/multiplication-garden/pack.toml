@@ -1,3 +1,4 @@
+checker = "dsl"
 grade = 3
 benchmarks = ["MA.3.NSO.2.2", "MA.3.AR.1.1"]
 
@@ -27,7 +28,7 @@ en = "Adds the number of rows and the number in each row (4 rows of 6 becomes 4 
 [example]
 answer = "15"
 show_as = "integer"
-check = 'return F(3).mul(5);'
+check = '3 * 5'
 [example.unit]
 en = "tomato plants"
 [example.text]
@@ -39,10 +40,10 @@ en = ["Draw 3 rows, with 5 plants in each row.", "Count by fives, one row at a t
 id = "p1"
 level = "practice"
 form = "direct"
-trap = 'return 2 + 7;'   # adds the rows and the number in each row
+trap = '2 + 7'   # adds the rows and the number in each row
 answer = "14"
 show_as = "integer"
-check = 'return F(2).mul(7);'
+check = '2 * 7'
 [problem.unit]
 en = "carrot plants"
 [problem.text]
@@ -61,10 +62,10 @@ en = "Draw the rows of plants and write the multiplication."
 id = "p2"
 level = "practice"
 form = "direct"
-trap = 'return 5 + 3;'   # adds the rows and the number in each row
+trap = '5 + 3'   # adds the rows and the number in each row
 answer = "15"
 show_as = "integer"
-check = 'return F(5).mul(3);'
+check = '5 * 3'
 [problem.unit]
 en = "pepper plants"
 [problem.text]
@@ -83,10 +84,10 @@ en = "Count by threes and write each number you say."
 id = "p3"
 level = "practice"
 form = "direct"
-trap = 'return 4 + 8;'   # adds the rows and the number in each row
+trap = '4 + 8'   # adds the rows and the number in each row
 answer = "32"
 show_as = "integer"
-check = 'return F(4).mul(8);'
+check = '4 * 8'
 [problem.unit]
 en = "seeds"
 [problem.text]
@@ -108,8 +109,9 @@ form = "compare"
 answer = "Same"
 show_as = "text"
 check = '''
-var marco = F(6).mul(4), ana = F(4).mul(6);
-return marco.gt(ana) ? "Marco" : ana.gt(marco) ? "Ana" : "Same";
+let marco = 6 * 4
+let ana = 4 * 6
+if marco > ana { "Marco" } else if ana > marco { "Ana" } else { "Same" }
 '''
 [problem.text]
 en = "Marco plants 6 rows of sunflowers with 4 in each row. Ana plants 4 rows with 6 in each row. Who plants more sunflowers? Answer Marco, Ana or Same."
@@ -128,10 +130,10 @@ en = "Draw both gardens and write a multiplication for each."
 id = "p5"
 level = "stretch"
 form = "direct"
-trap = 'return 3 + 2 + 5;'   # adds the beds, the rows and the number in each row
+trap = '3 + 2 + 5'   # adds the beds, the rows and the number in each row
 answer = "30"
 show_as = "integer"
-check = 'return F(3).mul(F(2).mul(5));'
+check = '3 * (2 * 5)'
 [problem.unit]
 en = "lettuces"
 [problem.text]
@@ -150,15 +152,13 @@ en = "Find the lettuces in one bed first, then in all 3 beds."
 id = "p6"
 level = "challenge"
 form = "missing"
-trap = 'return 36 - 9;'   # thinks rows + 9 = 36
+trap = '36 - 9'   # thinks rows + 9 = 36
 answer = "4"
 show_as = "integer"
-check = 'return F(36).div(9);'
+check = '36 / 9'
 cross_check = '''
-// Plant rows of 9 until the 36 bulbs are used up, counting the rows.
-var left = 36, rows = 0;
-while (left > 0) { left -= 9; rows += 1; }
-return rows;
+# Plant rows of 9 until the 36 bulbs are used up, counting the rows: one row for each count of bulbs still left.
+len(range(36, 0, -9))
 '''
 [problem.unit]
 en = "rows"

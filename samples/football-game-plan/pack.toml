@@ -1,6 +1,7 @@
 # Sample pack in the football theme: keeping a ratio the same (grade 6 content).
 # Made for a student who loves football. The math is the same gap as the paint lesson: adding
 # the same amount to both parts of a ratio. The problems are original. Teams and players are invented.
+checker = "dsl"
 grade = 6
 benchmarks = ["MA.6.AR.3.2", "MA.6.AR.3.3", "MA.6.AR.3.5"]
 theme = "football"
@@ -13,7 +14,7 @@ en = "Adds the same amount to both quantities when a ratio has to stay the same:
 
 [example]
 answer = "10"
-check = 'return F(15, 3).mul(2);'
+check = '15 / 3 * 2'
 
 [example.unit]
 en = "passing plays"
@@ -32,14 +33,13 @@ en = [
 id = "p1"
 level = "practice"
 form = "direct"
-trap = 'return 3 + (20 - 4);'   # adds the same 16 to both
+trap = '3 + (20 - 4)'   # adds the same 16 to both
 answer = "15"
-check = 'return F(20, 4).mul(3);'
+check = '20 / 4 * 3'
 cross_check = '''
-// A second way: build the game plan up 4 running plays at a time.
-var passing = 0, running = 0;
-while (running < 20) { passing += 3; running += 4; }
-return passing;
+# A second way: build the game plan up 4 running plays at a time, with 3 passing plays each time.
+let batches = len(range(4, 20 + 1, 4))
+sigma(3, "k", 1, batches)
 '''
 
 [problem.unit]
@@ -67,13 +67,13 @@ en = "Write the ratio as a fraction with n for the unknown, then find the multip
 id = "p2"
 level = "practice"
 form = "direct"
-trap = 'return 2 + (18 - 3);'   # adds the same 15 to both
+trap = '2 + (18 - 3)'   # adds the same 15 to both
 answer = "12"
-check = 'return F(18, 3).mul(2);'
+check = '18 / 3 * 2'
 cross_check = '''
-var sprints = 0, drills = 0;
-while (drills < 18) { sprints += 2; drills += 3; }
-return sprints;
+# Build practice up 3 catching drills at a time until 18, with 2 sprints each time.
+let batches = len(range(3, 18 + 1, 3))
+sigma(2, "k", 1, batches)
 '''
 
 [problem.unit]
@@ -102,8 +102,8 @@ id = "p3"
 level = "practice"
 form = "direct"
 answer = "3"
-check = 'return F(12).div(F(16, 4));'
-cross_check = 'for (var made = 0; made < 5; made++) { if (F(made, 4).eq(F(12, 16))) { return made; } }'
+check = '12 / (16 / 4)'
+cross_check = 'solve(P("m") / 4 - 12 / 16)'
 
 [problem.unit]
 en = "field goals"
@@ -130,14 +130,13 @@ en = "Write the division you used to scale the tries down."
 id = "p4"
 level = "stretch"
 form = "direct"
-trap = 'return 42 + (10 - 6);'   # 4 more carries, so 4 more yards
+trap = '42 + (10 - 6)'   # 4 more carries, so 4 more yards
 answer = "70"
-check = 'return F(42, 6).mul(10);'
+check = '42 / 6 * 10'
 cross_check = '''
-// A second way: find the yards for one carry, then add up ten carries.
-var each = F(42, 6), total = F(0);
-for (var carry = 0; carry < 10; carry++) { total = total.add(each); }
-return total;
+# A second way: find the yards for one carry, then add up ten carries.
+let each = 42 / 6
+sigma(each, "c", 1, 10)
 '''
 
 [problem.unit]
@@ -166,13 +165,13 @@ id = "p5"
 level = "stretch"
 form = "compare"
 answer = "Lila"
-check = 'return F(18, 30).gt(F(20, 35)) ? "Lila" : "Omar";'
+check = 'if 18 / 30 > 20 / 35 { "Lila" } else { "Omar" }'
 cross_check = '''
-// A second way: imagine both throwing the same number of passes, the first number both 30 and 35 go into, 210.
-var both = 30;
-while (both % 35) { both += 30; }
-var lila = 18 * (both / 30), omar = 20 * (both / 35);
-return lila > omar ? "Lila" : "Omar";
+# A second way: imagine both throwing the same number of passes, the first number both 30 and 35 go into, 210.
+let both = lcm(30, 35)
+let lila = 18 * (both / 30)
+let omar = 20 * (both / 35)
+if lila > omar { "Lila" } else { "Omar" }
 '''
 
 [problem.text]
@@ -201,13 +200,14 @@ level = "challenge"
 form = "backwards"
 answer = "96"
 check = '''
-// Running and passing differ by 5 - 3 = 2 parts, and those 2 parts are 24 plays.
-var part = F(24, 5 - 3);
-return part.mul(5 + 3);
+# Running and passing differ by 5 - 3 = 2 parts, and those 2 parts are 24 plays.
+let part = 24 / (5 - 3)
+part * (5 + 3)
 '''
 cross_check = '''
-// A second way: try every size of season until running plays beat passing plays by exactly 24.
-for (var k = 1; k < 100; k++) { if (5 * k - 3 * k === 24) { return 5 * k + 3 * k; } }
+# A second way: find the size of season k where running plays beat passing plays by exactly 24.
+let k = Equation(5 * P("k") - 3 * P("k"), 24).solvedFor("k").right
+5 * k + 3 * k
 '''
 
 [problem.unit]

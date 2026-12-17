@@ -1,3 +1,4 @@
+checker = "dsl"
 grade = 912
 benchmarks = ["MA.912.AR.1.1"]
 langs = ["en"]
@@ -5,7 +6,7 @@ title = { en = "When is the square root of x squared just x?" }
 
 [example]
 answer = "5"
-check = "return F(2).add(F(3));"
+check = 'F(2).add(F(3))'
 text = { en = 'Find \(2 + 3\).' }
 steps = { en = ["Start at 2 and count on 3.", "The sum is {}."] }
 
@@ -17,7 +18,7 @@ form = "direct"
 letters = { x = "positive" }
 answer = "x"
 show_as = "math"
-check = 'return root(P("x").pow(2));'
+check = 'root(P("x").pow(2))'
 text = { en = 'Take \(x\) to be above zero. Simplify \(\sqrt{x^2}\).' }
 hints = { en = ["What number squared gives x squared?", "Both x and -x do.", "Which of them is above zero?"] }
 solution = { en = ['Both \(x\) and \(-x\) square to \(x^2\).', 'With x above zero the root is {}.'] }
@@ -30,7 +31,7 @@ level = "practice"
 form = "cases"
 answer = "|x|"
 show_as = "math"
-check = 'return root(P("x").pow(2));'
+check = 'root(P("x").pow(2))'
 text = { en = 'Simplify \(\sqrt{x^2}\) for any real number \(x\).' }
 hints = { en = ["Try x = 3.", "Now try x = -3.", "Is the root ever below zero?"] }
 solution = { en = ['At \(x = -3\) the root is 3, not -3.', 'So the root is {}.'] }

@@ -1,3 +1,4 @@
+checker = "dsl"
 grade = 912
 benchmarks = ["MA.912.AR.1.9"]
 
@@ -12,7 +13,7 @@ en = "Cancels terms that are added, adds fractions by adding the tops and the bo
 [example]
 answer = '\frac{x + 4}{x + 3}'
 show_as = "math"
-check = 'return P(1, 0, -given.square).div(P(1, -given.middle, -given.last));'
+check = 'P(1, 0, -given.square).div(P(1, -given.middle, -given.last))'
 [example.given]
 square = 16
 middle = 1
@@ -26,10 +27,10 @@ en = ['Factor the top and the bottom: \(\dfrac{(x - 4)(x + 4)}{(x - 4)(x + 3)}\)
 id = "simplify"
 level = "practice"
 form = "direct"
-trap = 'return P(-given.square).div(P(given.middle, given.last));'   # crosses out the two x^2 terms
+trap = 'P(-given.square).div(P(given.middle, given.last))'   # crosses out the two x^2 terms
 answer = '\frac{x - 3}{x + 2}'
 show_as = "math"
-check = 'return P(1, 0, -given.square).div(P(1, given.middle, given.last));'
+check = 'P(1, 0, -given.square).div(P(1, given.middle, given.last))'
 [problem.given]
 square = 9
 middle = 5
@@ -48,14 +49,14 @@ id = "add"
 level = "practice"
 form = "mistake"
 trap = '''
-var x = P("x");
-return F(given.a + given.b).div(x.add(given.p).add(x.sub(given.q)));   // adds the tops and adds the bottoms
+let x = P("x")
+F(given.a + given.b).div(x.add(given.p).add(x.sub(given.q)))   # adds the tops and adds the bottoms
 '''
 answer = '\frac{7x - 7}{(x + 2)(x - 5)}'
 show_as = "math"
 check = '''
-var x = P("x");
-return F(given.a).div(x.add(given.p)).add(F(given.b).div(x.sub(given.q)));
+let x = P("x")
+F(given.a).div(x.add(given.p)).add(F(given.b).div(x.sub(given.q)))
 '''
 [problem.given]
 a = 3
@@ -78,8 +79,8 @@ form = "direct"
 answer = '2x^2 - 4x'
 show_as = "math"
 check = '''
-var x = P("x");
-return x.pow(2).sub(given.square).div(x.mul(given.under)).mul(x.pow(2).mul(given.over).div(x.add(given.root)));
+let x = P("x")
+x.pow(2).sub(given.square).div(x.mul(given.under)).mul(x.pow(2).mul(given.over).div(x.add(given.root)))
 '''
 [problem.given]
 square = 4
@@ -102,8 +103,8 @@ form = "direct"
 answer = '\frac{x(x - 1)}{2}'
 show_as = "math"
 check = '''
-var x = P("x");
-return x.pow(2).sub(given.one).div(x.mul(given.four)).div(x.add(given.one).div(x.pow(2).mul(given.two)));
+let x = P("x")
+x.pow(2).sub(given.one).div(x.mul(given.four)).div(x.add(given.one).div(x.pow(2).mul(given.two)))
 '''
 [problem.given]
 one = 1
@@ -125,8 +126,8 @@ form = "direct"
 answer = '\frac{x}{x - 2}'
 show_as = "math"
 check = '''
-var x = P("x");
-return F(given.one).add(F(given.two).div(x)).div(F(given.one).sub(F(given.four).div(x.pow(2))));
+let x = P("x")
+F(given.one).add(F(given.two).div(x)).div(F(given.one).sub(F(given.four).div(x.pow(2))))
 '''
 [problem.given]
 one = 1
@@ -148,9 +149,10 @@ form = "direct"
 answer = '\frac{3ab}{2a + 3b}'
 show_as = "math"
 check = '''
-var a = P("a"), b = P("b");
-var top = a.pow(2).mul(b).mul(given.six).sub(a.mul(b.pow(2)).mul(given.nine));
-return top.div(a.pow(2).mul(given.four).sub(b.pow(2).mul(given.nine)));
+let a = P("a")
+let b = P("b")
+let top = a.pow(2).mul(b).mul(given.six).sub(a.mul(b.pow(2)).mul(given.nine))
+top.div(a.pow(2).mul(given.four).sub(b.pow(2).mul(given.nine)))
 '''
 [problem.given]
 six = 6
@@ -171,8 +173,8 @@ level = "practice"
 form = "direct"
 answer = "3/5"
 check = '''
-var x = P("x");
-return x.add(given.five).div(x.pow(2).sub(given.one)).at(given.at);
+let x = P("x")
+x.add(given.five).div(x.pow(2).sub(given.one)).at(given.at)
 '''
 [problem.given]
 five = 5
@@ -194,9 +196,10 @@ form = "backwards"
 answer = 'f^{-1}(x) = \frac{4x + 2}{3 - x}'
 show_as = "math"
 check = '''
-// Swap the letters in y = (3x - 2)/(x + 4), and solve for y.
-var x = P("x"), y = P("y");
-return Equation(x, y.mul(given.a).sub(given.b).div(y.add(given.c))).solvedFor("y", "f^{-1}(x)");
+# Swap the letters in y = (3x - 2)/(x + 4), and solve for y.
+let x = P("x")
+let y = P("y")
+Equation(x, y.mul(given.a).sub(given.b).div(y.add(given.c))).solvedFor("y", "f^{-1}(x)")
 '''
 [problem.given]
 a = 3
@@ -218,13 +221,16 @@ form = "backwards"
 answer = 'q = \frac{fp}{p - f}'
 show_as = "math"
 check = '''
-var p = P("p"), q = P("q"), f = P("f");
-return Equation(F(given.one).div(p).add(F(given.one).div(q)), F(given.one).div(f)).solvedFor("q");
+let p = P("p")
+let q = P("q")
+let f = P("f")
+Equation(F(given.one).div(p).add(F(given.one).div(q)), F(given.one).div(f)).solvedFor("q")
 '''
 cross_check = '''
-// 1/q is 1/f - 1/p, and q is one over that.
-var p = P("p"), f = P("f");
-return Equation("q", F(given.one).div(F(given.one).div(f).sub(F(given.one).div(p))));
+# 1/q is 1/f - 1/p, and q is one over that.
+let p = P("p")
+let f = P("f")
+Equation("q", F(given.one).div(F(given.one).div(f).sub(F(given.one).div(p))))
 '''
 [problem.given]
 one = 1
@@ -244,14 +250,16 @@ form = "direct"
 answer = '\frac{-2x^2 - 2x + 6}{(x^2 + 3)^2}'
 show_as = "math"
 check = '''
-var x = P("x");
-return x.mul(given.a).add(given.b).div(x.pow(2).add(given.c)).derivative();
+let x = P("x")
+x.mul(given.a).add(given.b).div(x.pow(2).add(given.c)).derivative()
 '''
 cross_check = '''
-// From the definition: the change over a step h, with what cancels taken out, and then h = 0.
-var x = P("x"), h = P("h");
-var f = x.mul(given.a).add(given.b).div(x.pow(2).add(given.c));
-return f.at({ x: x.add(h) }).sub(f).div(h).at({ x: x, h: 0 });
+# From the definition: the change over a step h, with what cancels taken out, and then h = 0.
+let x = P("x")
+let h = P("h")
+let f = x.mul(given.a).add(given.b).div(x.pow(2).add(given.c))
+let change = f.at(record("x", x.add(h))).sub(f).div(h)   # h cancels from its top and its bottom
+change.top().at(record("x", x, "h", 0)).div(change.bottom().at(record("x", x, "h", 0)))
 '''
 [problem.given]
 a = 2

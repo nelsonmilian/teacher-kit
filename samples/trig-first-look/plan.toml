@@ -1,3 +1,4 @@
+checker = "dsl"
 grade = 912
 benchmarks = ["MA.912.T.1.1", "MA.912.T.1.2"]
 practices = ["MA.K12.MTR.4.1", "MA.K12.MTR.5.1"]
@@ -112,12 +113,11 @@ en = 'Ask why \(\sin\theta\) can never be more than 1, and what happens to \(\ta
 text.en = 'A right triangle has sides 8, 15 and 17. The angle \(\theta\) is across from the side of length 8. What is \(\sin\theta\)?'
 answer = "8/17"
 show_as = "fraction"
-check = 'return F(8).div(17);'
+check = '8 / 17'
 cross_check = '''
-// The hypotenuse is the longest side; check the triangle is right, then take opposite over hypotenuse.
-var sides = [8, 15, 17];
-if (sides[0] * sides[0] + sides[1] * sides[1] !== sides[2] * sides[2]) { return "not a right triangle"; }
-return F(sides[0], sides[2]);
+# The hypotenuse is the longest side; check the triangle is right, then take opposite over hypotenuse.
+let edges = [8, 15, 17]
+if edges[0] * edges[0] + edges[1] * edges[1] != edges[2] * edges[2] { "not a right triangle" } else { edges[0] / edges[2] }
 '''
 
 [next]
