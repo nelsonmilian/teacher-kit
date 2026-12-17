@@ -653,6 +653,16 @@ def _root_.Claims.checked_partition : Prop :=
     ok = true ↔ parts.val ≠ 0 ∧ valid total ∧ valid share ∧
       val share = val total / (parts.val : ℚ)
 
+/-- The fraction word-form checker approves `text` exactly when its bytes are Florida's word form of `top/bottom`,
+as `four-thirds`, or with `numeral` its numeral-word form, as `4 thirds`: the count from `countWords`, a hyphen or a
+space, and the name of the parts from `partNames`, singular for one part. Tops from 1 to 20 and bottoms from 2 to 12;
+it approves no text for any other fraction. From Numeration.lean. -/
+def _root_.Claims.checked_fraction_words : Prop :=
+  ∀ {top bottom : U128} {numeral : Bool} {text : Slice U8} {ok : Bool}
+    (_ : numeration.check_fraction_words top bottom numeral text = .ok ok),
+    ok = true ↔ ∃ w, fractionWords top.val bottom.val numeral = some w ∧
+      text.val.map (·.val) = w.toList.map Char.toNat
+
 end TeacherKit.Numeration
 
 namespace TeacherKit.SubstEval

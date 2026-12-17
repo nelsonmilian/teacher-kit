@@ -62,6 +62,7 @@
     "Kit.checked_decimal_rep",
     "Kit.checked_count_sum",
     "Kit.checked_partition",
+    "Kit.checked_fraction_words",
     "Kit.subst_eval",
     "Kit.checked_relation_subst",
     "Kit.checked_missing",

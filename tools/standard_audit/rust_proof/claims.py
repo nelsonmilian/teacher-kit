@@ -76,6 +76,7 @@ CLAIMS = {
     "checked_decimal_rep": ("Numeration", "check_decimal_rep_ok"),
     "checked_count_sum": ("Numeration", "check_count_sum_ok"),
     "checked_partition": ("Numeration", "check_partition_ok"),
+    "checked_fraction_words": ("Numeration", "check_fraction_words_ok"),
     "subst_eval": ("SubstEval", "eval_subst_ok"),
     "checked_relation_subst": ("SubstEval", "check_relation_subst_ok"),
     "checked_missing": ("SubstEval", "check_missing_ok"),

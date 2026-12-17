@@ -12,36 +12,78 @@ en = "Reading and writing fractions in three forms"
 id = "standard-from-numeral-word"
 level = "practice"
 form = "direct"
-open = true
-given = { top = 4 }
-text = { en = "Write {given.top} thirds as a fraction in standard form. Then write the same fraction in word form." }
+answer = "4/3"
+given = { form = "4 thirds" }
+check = 'Fraction(given.form)'
+cross_check = 'Fraction(Fraction(given.form).words())'
+trap = 'Fraction(Fraction(given.form).bottom, Fraction(given.form).top)'
+text = { en = "Write {given.form} as a fraction in standard form." }
 work = { en = "The number says how many parts. The word says the size of each part." }
 hints = { en = ["The number in front is how many parts you have.", "Thirds means the whole is cut into 3 equal parts.", "Write the number of parts over the number of equal parts in one whole."] }
-look_for = { en = ["Writes the fraction as 4 over 3, with the number of parts on top and 3 on the bottom.", "Writes the word form as four-thirds, with a hyphen and the plural.", "Does not turn the fraction upside down or write it as 3/4."] }
+solution = { en = ["4 thirds is 4 parts, each a third of a whole.", "The number of parts goes on top and the 3 equal parts of a whole on the bottom, so the answer is \\({}\\)."] }
 
-# Another denominator, greater than one.
+# Word form from numeral-word form, greater than one.
 [[problem]]
 id = "eighths"
 level = "practice"
 form = "direct"
-open = true
-given = { top = 9 }
-text = { en = "Write {given.top} eighths as a fraction in standard form. Then write the same fraction in word form." }
-work = { en = "Say how many parts, and then the size of each part." }
-hints = { en = ["The number in front is how many parts you have.", "Eighths means the whole is cut into 8 equal parts.", "Write the number of parts over the number of equal parts in one whole."] }
-look_for = { en = ["Writes the fraction as 9 over 8, with the number of parts on top and 8 on the bottom.", "Writes the word form as nine-eighths, with a hyphen, the plural and the spelling of eighths.", "Does not turn the fraction upside down or write it as 8/9."] }
+answer = "nine-eighths"
+show_as = "text"
+given = { form = "9 eighths" }
+check = 'Fraction(given.form).words()'
+cross_check = 'Fraction(Fraction(given.form).value()).words()'
+trap = 'Fraction(Fraction(given.form).bottom, Fraction(given.form).top).words()'
+text = { en = "Write {given.form} in word form." }
+work = { en = "Write the number as a word, then the name of the parts." }
+hints = { en = ["Write 9 as a word.", "Put a hyphen between the number word and the name of the parts.", "Check the spelling of eighths."] }
+solution = { en = ["9 is nine, and the parts are eighths.", "With a hyphen between them, the answer is {}."] }
 
 # Halves is the word that does not follow the other denominators.
 [[problem]]
 id = "halves"
 level = "stretch"
 form = "mistake"
-open = true
-given = { top = 3 }
-text = { en = "Kim writes {given.top} halves as 3/3 because half sounds like the same as a third. Write {given.top} halves as a fraction in standard form, and tell Kim what halves means." }
+answer = "3/2"
+given = { form = "3 halves" }
+check = 'Fraction(given.form)'
+cross_check = 'Fraction(Fraction(given.form).words())'
+trap = 'Fraction(Fraction(given.form).top, Fraction(given.form).top)'
+text = { en = "Kim reads {given.form} and writes 3/3. Write {given.form} as a fraction in standard form." }
 work = { en = "Halves means the whole is cut into 2 equal parts." }
 hints = { en = ["Half is one of 2 equal parts.", "The denominator is the number of equal parts in one whole.", "The number in front is how many halves there are."] }
-look_for = { en = ["Writes 3 over 2, with 2 on the bottom for the 2 equal parts of a whole.", "Tells Kim that halves is the name for parts of a whole cut into 2 equal parts, not 3.", "Writes the word form three-halves, and does not write three-seconds."] }
+solution = { en = ["Halves are the parts of a whole cut into 2 equal parts, so the bottom is 2, not 3.", "There are 3 of them, so the answer is \\({}\\)."] }
+
+# Numeral-word form from standard form, less than one.
+[[problem]]
+id = "to-numeral-word"
+level = "practice"
+form = "direct"
+answer = "5 sixths"
+show_as = "text"
+given = { top = 5, bottom = 6 }
+check = 'Fraction(given.top, given.bottom).words("numeral")'
+cross_check = 'Fraction(Fraction(given.top, given.bottom).words()).words("numeral")'
+trap = 'Fraction(given.bottom, given.top).words("numeral")'
+text = { en = 'Write \(\frac{{given.top}}{{given.bottom}}\) in numeral-word form.' }
+work = { en = "Keep the top number as a numeral, then write the name of the parts." }
+hints = { en = ["The top number is how many parts.", "The bottom number 6 tells the name of the parts.", "A whole cut into 6 equal parts is cut into sixths."] }
+solution = { en = ["There are 5 parts, and each is a sixth of the whole.", "So the answer is {}."] }
+
+# Read: standard form from word form, greater than one.
+[[problem]]
+id = "from-word-form"
+level = "stretch"
+form = "backwards"
+answer = "5/4"
+given = { form = "five-fourths" }
+check = 'Fraction(given.form)'
+cross_check = 'Fraction(Fraction(given.form).words("numeral"))'
+trap = 'Fraction(Fraction(given.form).bottom, Fraction(given.form).top)'
+text = { en = "A recipe calls for {given.form} cups of flour. Write {given.form} as a fraction in standard form." }
+unit = { en = "cups" }
+work = { en = "Read the number word first, then the name of the parts." }
+hints = { en = ["Five is how many parts.", "Fourths means the whole is cut into 4 equal parts.", "Is five-fourths more or less than one whole?"] }
+solution = { en = ["five-fourths is 5 parts, each a fourth of a cup, which is more than 1 whole cup.", "So the answer is \\({}\\)."] }
 
 # Word forms are read and spelled by a person.
 [[problem]]

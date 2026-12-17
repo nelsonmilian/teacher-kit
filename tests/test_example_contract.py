@@ -102,6 +102,7 @@ PACKS = {
     "MA.3.NSO.2.4": ["multiply"],
     "MA.3.FR.1.1": ["partition"],
     "MA.3.FR.1.2": ["partition"],
+    "MA.3.FR.1.3": ["represent"],
     "MA.3.FR.2.1": ["order"],
     "MA.3.FR.2.2": ["equivalence"],
     "MA.3.AR.1.1": ["multiply"],
@@ -308,7 +309,6 @@ RUBRIC_PACKS = {
     "MA.1.GR.1.2",
     "MA.2.DP.1.1",
     # Grades 3–5
-    "MA.3.FR.1.3",
     "MA.3.GR.1.3",
     "MA.4.NSO.1.1",
     "MA.5.AR.2.1",
@@ -700,7 +700,7 @@ def test_sympy_agrees_with_every_pilot_answer_and_trap():
             assert wrong != answer, where
             assert [read(text) for text in said[problem["id"]]["grades"]["traps"]] == [wrong], where
             seen += 1
-    assert (len(found), seen) == (272, 1054)
+    assert (len(found), seen) == (273, 1059)
 
 
 # Temporary, until the Rust engine is the default: the page's JS engine on the same problems. Each DSL check is
@@ -710,8 +710,9 @@ def test_sympy_agrees_with_every_pilot_answer_and_trap():
 # has no JS twin. SymPy above still works every one of them. A relation's domain and range are there, but as several
 # answers, which the page cannot hold a trap to. The page multiplies an amount only by a number (mul), and will not
 # turn pounds, a weight, into kilograms, a mass, or gallons into liters (to). A fraction written as a decimal, and
-# whether two fractions are equivalent, are only in the Rust engine (decimal, equivalent).
-JS_LACKS = {"mul", "to", "decimal", "equivalent", "histogram", "mean", "median", "relativeFrequency", "proportion", "similar_sss", "sample_inference",
+# whether two fractions are equivalent, are only in the Rust engine (decimal, equivalent), and so is a fraction
+# in words, four-thirds, written or read (words).
+JS_LACKS = {"mul", "to", "decimal", "equivalent", "words", "histogram", "mean", "median", "relativeFrequency", "proportion", "similar_sss", "sample_inference",
             "avg_rate", "arc_sector", "box_surface_area", "affine_model", "lcm", "primePowers", "record", "domain",
             "range"}
 JS_ENGINE = """
@@ -732,7 +733,7 @@ def test_the_page_js_engine_agrees_with_the_rust_engine_on_every_pilot_problem()
     def lacking(problem):
         try:
             for key in ("check", "cross_check", "trap"):
-                as_js(problem[key])
+                as_js(problem[key], problem.get("given"))
         except ValueError as why:
             if missing := re.fullmatch(r"the page's JS engine has no (?:usable \.)?(\w+)\(\)", str(why)):
                 # Only a difference recorded above excuses a problem: any other is a gap in as_js to close.
@@ -753,7 +754,7 @@ def test_the_page_js_engine_agrees_with_the_rust_engine_on_every_pilot_problem()
                     # so it refuses Florida's own 11x(9 - x^2). The answer box, which stays, grades it in the contract.
                     problem.pop("response", None)
                 for key in ("check", "cross_check", "trap"):
-                    problem[key] = as_js(problem[key])
+                    problem[key] = as_js(problem[key], problem.get("given"))
                 if wrong:
                     # The trap as Rust writes it may lack the answer's sign (8 for 8¢). Without the form asked for,
                     # the JS engine compares the value itself, which is what this half of the test is about.

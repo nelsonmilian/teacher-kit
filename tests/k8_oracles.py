@@ -206,6 +206,9 @@ def oracle():
             return text.lower() == "true"
         if re.fullmatch("[A-Za-z][A-Za-z -]*", text):
             return text
+        if re.fullmatch(r"\d+ [a-z]+", text) and text.split()[1] in Fraction.PARTS[0] + Fraction.PARTS[1]:
+            # A fraction in numeral-word form, 5 sixths, is read as it is written.
+            return text
         if "=" in text:
             left, right = text.split("=")
             try:
@@ -444,7 +447,20 @@ def oracle():
         """A fraction as it is written: its wholes (if any), top and bottom. Its form is checked by the engine and the
         page; here it is worked out on its own and compared by the amount it names, or as a mixed number."""
 
+        COUNTS = ("one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen "
+                  "seventeen eighteen nineteen twenty").split()
+        PARTS = ("half third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth".split(),
+                 "halves thirds fourths fifths sixths sevenths eighths ninths tenths elevenths twelfths".split())
+
         def __init__(self, top, bottom=None, whole=None):
+            if bottom is None and isinstance(top, str) and any(c.isalpha() for c in top):
+                # Florida's word form, four-thirds, or numeral-word form, 4 thirds: the count, then the part's name.
+                text = top.strip()
+                count, part = re.fullmatch(r"(\w+)[- ](\w+)", text).groups()
+                numeral = count.isdigit()
+                top = int(count) if numeral else Fraction.COUNTS.index(count) + 1
+                bottom = Fraction.PARTS[top != 1].index(part) + 2
+                assert Fraction(top, bottom).words("numeral" if numeral else None) == text, text
             if bottom is None:
                 amount = R(top)
                 top, bottom = amount.p, amount.q
@@ -483,6 +499,15 @@ def oracle():
 
         def equivalent(self, other):
             return self.value() == (other.value() if isinstance(other, Fraction) else other)
+
+        def words(self, form=None):
+            # Tops from 1 to 20 and bottoms from 2 to 12, as Florida writes them: four-thirds, or 4 thirds.
+            assert self.whole is None and 1 <= self.top <= 20 and 2 <= self.bottom <= 12, (self.top, self.bottom)
+            part = Fraction.PARTS[self.top != 1][int(self.bottom) - 2]
+            if form == "numeral":
+                return f"{self.top} {part}"
+            assert form is None, form
+            return f"{Fraction.COUNTS[int(self.top) - 1]}-{part}"
 
         def plain(self):
             return mixed(self.whole, self.top, self.bottom) if self.whole is not None else self.value()
@@ -746,6 +771,9 @@ def oracle():
                 return list(map(given, value))
             if isinstance(value, str) and not re.fullmatch(r"[-−$€\d., /¢%]+(?:\s+[a-z]+)?", value.strip()):
                 return value
+            if isinstance(value, str) and value.split()[-1] in Fraction.PARTS[0] + Fraction.PARTS[1]:
+                # A fraction in numeral-word form, 4 thirds, is text the DSL reads with Fraction, not an amount.
+                return value
             return number(value)
 
         env = {"given": {k: given(v) for k, v in problem.get("given", {}).items()},
@@ -770,7 +798,7 @@ def oracle():
     return read, work
 
 
-def as_js(source):
+def as_js(source, given=None):
     methods = {ast.Add: "add", ast.Sub: "sub", ast.Mult: "mul", ast.Div: "div", ast.Pow: "pow"}
 
     def js(node):
@@ -861,6 +889,12 @@ def as_js(source):
                 raise ValueError("the page's JS engine has no usable .mul()")
             case ast.BinOp(left=left, op=op, right=right):
                 return f"({js(left)}).{methods[type(op)]}({js(right)})"
+            case ast.Call(func=ast.Name(id="Fraction"), args=[arg]) if any(c.isalpha() for c in str(
+                    arg.value if isinstance(arg, ast.Constant)
+                    else (given or {}).get(arg.attr, "") if isinstance(arg, ast.Attribute) and getattr(arg.value, "id", "") == "given"
+                    else "")):
+                # The page reads no fraction in words, as it writes none: four-thirds is only in the Rust engine.
+                raise ValueError("the page's JS engine has no usable .words()")
             case ast.Call(func=ast.Name(id=name), args=args):
                 a = [js(arg) for arg in args]
                 match name:

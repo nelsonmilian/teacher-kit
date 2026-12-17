@@ -8,7 +8,7 @@
 |---|---|---|
 | The map | [standards.py](standards.py), [reviewed.py](reviewed.py), [capabilities.py](capabilities.py), [capabilities.tsv](capabilities.tsv), [capability_routes.tsv](capability_routes.tsv) | Says what each of the 635 benchmarks requires, which of 84 capabilities it needs, and which theorems about the Rust code it rests on |
 | The evidence | [examples.py](examples.py), [example_report.mjs](example_report.mjs), [the packs](../../tests/fixtures/k8) | Holds a benchmark’s worksheet pack to the contract below before a review may bind a proved capability to it |
-| The proofs | [rust_proof](rust_proof/README.md) | Translates the Rust source into Lean on every run, checks 375 theorems about it, and has Lean’s judge accept [the 144 claims](rust_proof/Claims.lean) the map cites |
+| The proofs | [rust_proof](rust_proof/README.md) | Translates the Rust source into Lean on every run, checks 376 theorems about it, and has Lean’s judge accept [the 145 claims](rust_proof/Claims.lean) the map cites |
 | The drafts | [dispatch.py](dispatch.py) | Has Pi draft what a standard requires, for a reviewer to correct |
 
 Run from the repository root with Python 3.11+ and Node 20+. Generated files go under the ignored `dist/` folder.
@@ -94,7 +94,7 @@ python3 tools/check.py --proof
 python3 tools/check.py --release
 ```
 
-`--release` is the gate before a release. It runs every check with the browser tests, then the full proof with its 43 controls, written to `dist/standard-audit/rust-proof.json`, then builds the maps from that record. The record names every file it was proved from, the runtime that calls the checkers included, so a record that is still fresh is not proved again and takes under a second. A changed file makes it stale, and the gate proves again, about half an hour on a 16 GiB Mac. The maps refuse a record that does not match the checkout. Edit no proved or runtime file while a proof runs.
+`--release` is the gate before a release. It runs every check with the browser tests, then the full proof with its 44 controls, written to `dist/standard-audit/rust-proof.json`, then builds the maps from that record. The record names every file it was proved from, the runtime that calls the checkers included, so a record that is still fresh is not proved again and takes under a second. A changed file makes it stale, and the gate proves again, about half an hour on a 16 GiB Mac. The maps refuse a record that does not match the checkout. Edit no proved or runtime file while a proof runs.
 
 To save a record of a run and show it in the map:
 

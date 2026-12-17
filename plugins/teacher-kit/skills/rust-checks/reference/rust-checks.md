@@ -228,12 +228,18 @@ Mixed(2, 6, 10).improper()       # gives 26/10
 Fraction(7, 100).decimal()       # gives 7/100
 Fraction(2, 4).equivalent(Fraction(3, 6))   # gives true
 Fraction(1, 3).decimal()         # refused: no factor but 2 and 5 has a decimal that ends
+Fraction(4, 3).words()           # gives four-thirds
+Fraction(4, 3).words("numeral")  # gives 4 thirds
+Fraction("four-thirds")          # gives 4/3
+Fraction("4 eighths")            # gives 4/8
 Ratio(6, 4).simplest()           # gives 3:2
 divide(17, 5)                    # gives 3 R 2
 expanded(325)                    # gives 300 + 20 + 5
 ```
 
 Each rewriting of a fraction passes the proved check of what it writes, and the check names it: `.over` and `.simplest` the equivalence check (`check_equiv`), `.mixed` and `.improper` the mixed-number check (`check_mixed_number`), and `.decimal` the decimal check (`check_decimal_rep`). `.equivalent` says whether two fractions name the same amount, held to the equivalence check, for a problem that asks a student to identify equivalent fractions rather than make one. A rewriting that leaves the writing as it was names no check either: writing a fraction down, as `Fraction(7, 10)`, writing 7/100 over 100 (`Fraction("0.07")` already reads as 7/100), putting 3/4 in lowest terms or writing it as a mixed number. `.decimal` gives the number itself, 7/100 above, so the problem shows it with `show_as = "decimal"`, which prints 0.07.
+
+A fraction in words is written as Florida writes it: `.words()` gives word form, four-thirds, with a hyphen, and `.words("numeral")` numeral-word form, 4 thirds, with a space. The part is singular for a top of 1 (one-half), and the plural of half is halves; fourths is the word, not quarters. `Fraction` reads either form back, keeping the top and bottom as written, so four-eighths is 4/8. Both pass the proved word-form check (`check_fraction_words`), which holds the text byte by byte to the count, the hyphen or space, and the name of the parts. They take a top from 1 to 20 and a bottom from 2 to 12, Florida's denominators and more, and refuse any other: a word form like "four thirds" or "one-halves" is refused, not corrected. A problem that asks for words states the answer as the check gives it, with `show_as = "text"`. The page's JavaScript engine writes and reads neither: the check runs when the page is built, and the answer box compares what a student types with the key's words, as it does any text answer, ignoring capitals and extra spaces, so nine eighths without its hyphen is not yet right.
 
 ### Every helper
 
