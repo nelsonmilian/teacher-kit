@@ -6,7 +6,7 @@ Try `node src/kit_check.mjs teach '3x+2=5'`. [The example theorem](Example.lean)
 
 ## Read what is claimed
 
-[Claims.lean](Claims.lean) is the list: 144 statements about the Rust code, each with its meaning in plain words above it. The standards map cites these and nothing else. [Proved.lean](Proved.lean) proves each claim from one theorem of the files below, and [Challenge.lean](Challenge.lean) repeats the claims with no proofs.
+[Claims.lean](Claims.lean) is the list: 145 statements about the Rust code, each with its meaning in plain words above it. The standards map cites these and nothing else. [Proved.lean](Proved.lean) proves each claim from one theorem of the files below, and [Challenge.lean](Challenge.lean) repeats the claims with no proofs.
 
 Every run hands the two to Lean’s own judge, `lake comparator`, with [this configuration](comparator.json). It accepts only when each proof is a proof of exactly the statement in the list, uses no axiom but `propext`, `Quot.sound` and `Classical.choice`, and is replayed by Lean’s kernel and by the five other checkers that ship with Lean, four of them written independently. A changed statement, a changed definition under a statement or one more axiom makes it refuse.
 
@@ -101,7 +101,7 @@ Use `--report dist/standard-audit/rust-proof.json` with either command to keep a
 
 ### Faster local iteration vs. full provenance gate
 
-The baseline translation, 86 Lean modules and 6-checker comparator take ~3.5 minutes; the 43 retranslated mutation controls dominate wall time (~2.3 GiB RAM per parallel Lean compile of `School.lean`). For local iteration:
+The baseline translation, 86 Lean modules and 6-checker comparator take ~3.5 minutes; the 44 retranslated mutation controls dominate wall time (~2.3 GiB RAM per parallel Lean compile of `School.lean`). For local iteration:
 
 ```sh
 # Skip the rerun (< 0.5 s) when the saved record already matches every live input and runtime hash:
@@ -115,7 +115,7 @@ python3 tools/standard_audit/rust_proof/reproduce_macos.py --keep --controls 32-
 python3 tools/standard_audit/rust_proof/reproduce_macos.py --keep --changed-since dist/standard-audit/rust-proof.json
 ```
 
-Filtered runs (`--controls`, `--module`, `--changed-since`) refuse `--report` so a saved provenance record always reflects all 44 controls. Worker parallelism defaults to **4** on ≤16 GiB Macs (override with `--workers N` or `KIT_PROOF_WORKERS`; avoid exceeding 4 on 16 GiB RAM to prevent swap) and scales automatically (`mem_gib // 3`, e.g. 8–12 workers) on larger 32–64 GiB machines or a hosted Linux CI runner, which is the long-term fix for keeping the full 43-control commit gate around ~6–8 minutes.
+Filtered runs (`--controls`, `--module`, `--changed-since`) refuse `--report` so a saved provenance record always reflects all 44 controls. Worker parallelism defaults to **4** on ≤16 GiB Macs (override with `--workers N` or `KIT_PROOF_WORKERS`; avoid exceeding 4 on 16 GiB RAM to prevent swap) and scales automatically (`mem_gib // 3`, e.g. 8–12 workers) on larger 32–64 GiB machines or a hosted Linux CI runner, which is the long-term fix for keeping the full 44-control commit gate around ~6–8 minutes.
 
 A full run audits 360 named results about the Rust code plus 16 results of the specification, in [Linear.lean](Linear.lean), [Families.lean](Families.lean) and [Bounds.lean](Bounds.lean). The allowed axioms are `propext`, `Classical.choice` and `Quot.sound`. It then has the judge accept the 145 claims, before any control changes the Rust. The [44 controls](verify.py) (run in parallel across isolated temporary directories with serialized Aeneas translation) each change one Rust line, retranslate and require an unsolved goal in the intended proof. They include reading digits in base nine, discarding a fraction or a minus sign, swapping the two sides, deleting an endpoint, changing the order of steps, ignoring a required swap, passing the wrong side to the tutor, ignoring half a submitted line, dropping the negative square root, breaking digit scaling, `one`, or zero-divisor rejection in `fraction.rs`, bypassing `solve::<Ratio>` with `Ok(None)`, allowing a trailing byte or shrinking `MAX_LEN` in `arith.rs`, dropping `<=` equality in `order.rs` or `subst.rs`, allowing `r == b` in `divisibility.rs`, scaling percents by `10` in `proportion.rs`, allowing digit `10` or text after a fraction's words in `numeration.rs`, accepting `minute >= 60` in `measure.rs`, accepting a zero divisor in `complex.rs`, changing the identity diagonal `1 → 2` in `linalg.rs`, changing the discriminant `4ac → 2ac` in `poly.rs`, changing complementary angles `90 → 100` in `geometry.rs`, accepting a zero denominator in `mensuration.rs::pos`, changing full-circle degrees `360 → 180` in `shapes.rs`, changing scientific base `10 → 100` in `exponents.rs`, accepting an invalid frequency bound in `stats.rs`, accepting zero plot ticks or relaxing non-last histogram bin upper bounds `Lt → Le` in `data.rs`, and flipping set difference `!in_b → in_b` in `series.rs`. Three controls allow one extra trailing byte in the respective readers. Those break the reverse proofs even though generated valid inputs still pass. A translation error or missing import fails the run.
 

@@ -4,7 +4,7 @@
     python3 tools/check.py --browser   also run headless Chrome browser tests
     python3 tools/check.py --proof     also have Lean prove the Rust engine, with the tools a kept installation holds
     python3 tools/check.py --release   the gate before a release: every check above with the browser tests, the full
-                                       proof and its 43 controls where the record is stale, and the maps rebuilt from
+                                       proof and its 44 controls where the record is stale, and the maps rebuilt from
                                        the fresh record
 """
 from __future__ import annotations
