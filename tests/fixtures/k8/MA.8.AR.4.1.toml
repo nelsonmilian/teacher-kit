@@ -1,0 +1,80 @@
+checker = "dsl"
+example = false
+grade = 8
+benchmarks = ["MA.8.AR.4.1"]
+langs = ["en"]
+
+[title]
+en = 'Testing ordered pairs in a system'
+
+# Standard system: one pair satisfies only eq 1, one satisfies both, one satisfies only eq 2.
+[[problem]]
+id = 'both-equations'
+level = 'practice'
+form = 'direct'
+answer = 'false, true, false'
+given = { t = 7, d = 3, x1 = 4, y1 = 3, x2 = 5, y2 = 2, x3 = 6, y3 = 3 }
+check = '''
+let sol = solve_linear(Matrix([[1, 1], [1, -1]]), [given.t, given.d])
+[sol[0] == given.x1 && sol[1] == given.y1, sol[0] == given.x2 && sol[1] == given.y2, sol[0] == given.x3 && sol[1] == given.y3]
+'''
+cross_check = '[given.x1 + given.y1 == given.t && given.x1 - given.y1 == given.d, given.x2 + given.y2 == given.t && given.x2 - given.y2 == given.d, given.x3 + given.y3 == given.t && given.x3 - given.y3 == given.d]'
+trap = '[given.x1 + given.y1 == given.t, given.x2 + given.y2 == given.t, given.x3 + given.y3 == given.t]'
+text = { en = 'Determine whether each ordered pair satisfies the system \(x + y = {given.t}\) and \(x - y = {given.d}\): \(({given.x1}, {given.y1})\), \(({given.x2}, {given.y2})\), \(({given.x3}, {given.y3})\). Answer true or false for each pair, in order.' }
+work = { en = 'Check every ordered pair in both equations.' }
+hints = { en = ['Test (4, 3) in both equations: 4 + 3 = 7, but 4 - 3 is 1, not 3.', 'Test (5, 2): 5 + 2 = 7 and 5 - 2 = 3.', 'Test (6, 3): 6 - 3 = 3, but 6 + 3 is 9, not 7.'] }
+solution = { en = ['Only (5, 2) satisfies both equations simultaneously.', 'In order, the results are {}.'] }
+
+# None of the supplied pairs satisfy both equations (mistake checks only the first equation).
+[[problem]]
+id = 'none-satisfy'
+level = 'practice'
+form = 'mistake'
+answer = 'false, false, false'
+given = { c1 = 10, c2 = 2, x1 = 3, y1 = 4, x2 = 5, y2 = 3, x3 = 2, y3 = 4 }
+check = '''
+let sol = solve_linear(Matrix([[2, 1], [1, -1]]), [given.c1, given.c2])
+[sol[0] == given.x1 && sol[1] == given.y1, sol[0] == given.x2 && sol[1] == given.y2, sol[0] == given.x3 && sol[1] == given.y3]
+'''
+cross_check = '[2 * given.x1 + given.y1 == given.c1 && given.x1 - given.y1 == given.c2, 2 * given.x2 + given.y2 == given.c1 && given.x2 - given.y2 == given.c2, 2 * given.x3 + given.y3 == given.c1 && given.x3 - given.y3 == given.c2]'
+trap = '[2 * given.x1 + given.y1 == given.c1, 2 * given.x2 + given.y2 == given.c1, 2 * given.x3 + given.y3 == given.c1]'
+text = { en = 'Noah says \(({given.x1}, {given.y1})\) solves the system \(2x + y = {given.c1}\) and \(x - y = {given.c2}\) because \(2({given.x1}) + {given.y1} = {given.c1}\). Classify each pair as true or false for the system: \(({given.x1}, {given.y1})\), \(({given.x2}, {given.y2})\), \(({given.x3}, {given.y3})\).' }
+work = { en = 'Substitute each pair into both equations.' }
+hints = { en = ['(3, 4) fails x - y = 2 because 3 - 4 = -1.', '(5, 3) works in x - y = 2, but 2(5) + 3 = 13, not 10.', '(2, 4) fails both equations.'] }
+solution = { en = ['None of the three pairs satisfies both equations at the same time.', 'In order, the results are {}.'] }
+
+# Slope-intercept system with negative coordinates/differences.
+[[problem]]
+id = 'slope-intercept'
+level = 'practice'
+form = 'compare'
+answer = 'true, false, false'
+given = { b1 = -1, b2 = 5, x1 = 2, y1 = 3, x2 = 1, y2 = 1, x3 = 4, y3 = 1 }
+check = '''
+let sol = solve_linear(Matrix([[2, -1], [1, 1]]), [-given.b1, given.b2])
+[sol[0] == given.x1 && sol[1] == given.y1, sol[0] == given.x2 && sol[1] == given.y2, sol[0] == given.x3 && sol[1] == given.y3]
+'''
+cross_check = '[given.y1 == 2 * given.x1 + given.b1 && given.y1 == -given.x1 + given.b2, given.y2 == 2 * given.x2 + given.b1 && given.y2 == -given.x2 + given.b2, given.y3 == 2 * given.x3 + given.b1 && given.y3 == -given.x3 + given.b2]'
+trap = '[given.y1 == 2 * given.x1 + given.b1, given.y2 == 2 * given.x2 + given.b1, given.y3 == 2 * given.x3 + given.b1]'
+text = { en = 'Compare the candidate pairs \(({given.x1}, {given.y1})\), \(({given.x2}, {given.y2})\), and \(({given.x3}, {given.y3})\) against the system \(y = 2x {given.b1}\) and \(y = -x + {given.b2}\). Answer true or false for each pair, in order.' }
+work = { en = 'Verify whether both equations hold for each (x, y).' }
+hints = { en = ['For (2, 3), 2(2) - 1 = 3 and -2 + 5 = 3.', 'For (1, 1), y = 2(1) - 1 holds, but -1 + 5 = 4, not 1.', 'For (4, 1), y = -4 + 5 holds, but 2(4) - 1 = 7, not 1.'] }
+solution = { en = ['Only (2, 3) makes both equations true.', 'In order, the results are {}.'] }
+
+# Rational coefficient system.
+[[problem]]
+id = 'rational-coeff'
+level = 'stretch'
+form = 'backwards'
+answer = 'false, true, false'
+given = { a = '1/2', c1 = 5, c2 = 2, x1 = 4, y1 = 3, x2 = 6, y2 = 2, x3 = 8, y3 = 3 }
+check = '''
+let sol = solve_linear(Matrix([[given.a, 1], [1, -2]]), [given.c1, given.c2])
+[sol[0] == given.x1 && sol[1] == given.y1, sol[0] == given.x2 && sol[1] == given.y2, sol[0] == given.x3 && sol[1] == given.y3]
+'''
+cross_check = '[given.a * given.x1 + given.y1 == given.c1 && given.x1 - 2 * given.y1 == given.c2, given.a * given.x2 + given.y2 == given.c1 && given.x2 - 2 * given.y2 == given.c2, given.a * given.x3 + given.y3 == given.c1 && given.x3 - 2 * given.y3 == given.c2]'
+trap = '[given.a * given.x1 + given.y1 == given.c1, given.a * given.x2 + given.y2 == given.c1, given.a * given.x3 + given.y3 == given.c1]'
+text = { en = 'Working backwards from candidate points, determine whether each ordered pair satisfies \({given.a}x + y = {given.c1}\) and \(x - 2y = {given.c2}\): \(({given.x1}, {given.y1})\), \(({given.x2}, {given.y2})\), \(({given.x3}, {given.y3})\). Answer true or false for each pair, in order.' }
+work = { en = 'Substitute each candidate into both equations.' }
+hints = { en = ['Test (4, 3): (1/2)(4) + 3 = 5, while 4 - 2(3) = -2.', 'Test (6, 2): (1/2)(6) + 2 = 5 and 6 - 2(2) = 2.', 'Test (8, 3): 8 - 2(3) = 2, while (1/2)(8) + 3 = 7.'] }
+solution = { en = ['Only (6, 2) satisfies both equations.', 'In order, the results are {}.'] }

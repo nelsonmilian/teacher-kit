@@ -1,0 +1,86 @@
+checker = "dsl"
+example = false
+grade = 8
+benchmarks = ["MA.8.GR.1.5"]
+langs = ["en"]
+
+[title]
+en = 'Interior and exterior angles of a triangle'
+
+# Missing third interior angle using the Triangle Sum Theorem.
+[[problem]]
+id = 'interior'
+level = 'practice'
+form = 'direct'
+answer = '65'
+given = { a = 48, b = 67 }
+check = 'polygon_angle_sum(3) - given.a - given.b'
+cross_check = 'angle_pair("supplementary", given.a + given.b)'
+trap = 'known(360) - given.a - given.b'
+text = { en = 'Two interior angles of a triangle measure {given.a} degrees and {given.b} degrees. Find the measure of the third interior angle, in degrees.' }
+work = { en = 'Write the angle-sum equation for a triangle.' }
+hints = { en = ['The three interior angles of a triangle sum to 180 degrees.', 'Add the two given angles: 48 + 67 = 115.', 'Subtract 115 from 180.'] }
+solution = { en = ['The interior angles sum to 180 degrees, and 48 + 67 = 115.', 'The third angle measures {} degrees.'] }
+
+# Exterior angle equals the sum of the two remote interior angles, not the adjacent one.
+[[problem]]
+id = 'exterior'
+level = 'practice'
+form = 'mistake'
+answer = '125'
+given = { a = 52, b = 73 }
+check = '''
+let third = polygon_angle_sum(3) - given.a - given.b
+angle_pair("supplementary", third)
+'''
+cross_check = 'given.a + given.b'
+trap = 'polygon_angle_sum(3) - given.a - given.b'
+text = { en = 'In a triangle, two interior angles measure {given.a} degrees and {given.b} degrees. Sam finds 55 degrees for the third interior angle and says the exterior angle next to it is also 55 degrees. Find the measure of that exterior angle, in degrees.' }
+work = { en = 'Relate the exterior angle to the adjacent interior angle or to the two remote interior angles.' }
+hints = { en = ['55 degrees is the interior angle inside the triangle, not the exterior angle outside.', 'An exterior angle and its adjacent interior angle form a straight line of 180 degrees.', 'Subtract 55 from 180, or add 52 and 73.'] }
+solution = { en = ['The exterior angle is supplementary to the 55-degree interior angle and equals 52 + 73.', 'The exterior angle measures {} degrees.'] }
+
+# Remote interior angle given an exterior angle and the other remote interior angle.
+[[problem]]
+id = 'remote-interior'
+level = 'practice'
+form = 'backwards'
+answer = '74'
+given = { ext = 132, rem = 58 }
+check = '''
+let adj = angle_pair("supplementary", given.ext)
+polygon_angle_sum(3) - adj - given.rem
+'''
+cross_check = 'given.ext - given.rem'
+trap = 'angle_pair("supplementary", given.ext)'
+text = { en = 'An exterior angle of a triangle measures {given.ext} degrees. One of the two non-adjacent interior angles measures {given.rem} degrees. Find the measure of the other non-adjacent interior angle, in degrees.' }
+work = { en = 'Use the exterior angle relationship or find the adjacent interior angle first.' }
+hints = { en = ['An exterior angle equals the sum of the two non-adjacent interior angles.', 'Subtract 58 from 132.', 'Check by finding the adjacent angle (180 - 132 = 48) and verifying 48 + 58 + 74 = 180.'] }
+solution = { en = ['The adjacent interior angle is 48 degrees, so the remaining interior angle is 180 - 48 - 58.', 'The other non-adjacent interior angle measures {} degrees.'] }
+
+# Algebraic expressions for interior angles; verify all angles are positive and sum to 180.
+[[problem]]
+id = 'algebraic'
+level = 'stretch'
+form = 'compare'
+answer = '80'
+given = { a1 = 2, b1 = 10, a2 = 3, b2 = 5, a3 = 4, b3 = 4 }
+check = '''
+let x = (polygon_angle_sum(3) - given.b1 + given.b2 - given.b3) / (given.a1 + given.a2 + given.a3)
+let m1 = given.a1 * x + given.b1
+let m2 = given.a2 * x - given.b2
+let m3 = given.a3 * x + given.b3
+if m1 > 0 && m2 > 0 && m3 > 0 { max(m1, max(m2, m3)) } else { 0 }
+'''
+cross_check = '''
+let x = (known(180) - given.b1 + given.b2 - given.b3) / (given.a1 + given.a2 + given.a3)
+let m1 = given.a1 * x + given.b1
+let m2 = given.a2 * x - given.b2
+let m3 = angle_pair("supplementary", m1 + m2)
+max(m1, max(m2, m3))
+'''
+trap = '(known(180) - given.b1 + given.b2 - given.b3) / (given.a1 + given.a2 + given.a3)'
+text = { en = 'The three interior angles of a triangle measure \(({given.a1}x + {given.b1})\) degrees, \(({given.a2}x - {given.b2})\) degrees, and \(({given.a3}x + {given.b3})\) degrees. Find the measure of the largest angle, in degrees.' }
+work = { en = 'Write the equation for x, solve it, and evaluate all three angle expressions.' }
+hints = { en = ['Add the three angle expressions and set the sum equal to 180.', 'Combine like terms to get 9x + 9 = 180, so x = 19.', 'Substitute x = 19 into each expression, confirm all three angles are positive, and take the largest.'] }
+solution = { en = ['Solving 9x + 9 = 180 gives x = 19, making the angles 48, 52, and 80 degrees (all positive and summing to 180).', 'The largest angle measures {} degrees.'] }

@@ -1,0 +1,89 @@
+checker = "dsl"
+example = false
+grade = 7
+benchmarks = ["MA.7.AR.1.1"]
+langs = ["en"]
+
+[title]
+en = 'Add and subtract linear expressions'
+
+# Add linear expressions with decimal coefficients in ax ± b and b ± ax order.
+[[problem]]
+id = 'add-decimals'
+level = 'practice'
+form = 'direct'
+answer = '0.75x + 1.8'
+show_as = 'math'
+response = { kind = 'expanded' }
+given = { a = '1.5', b = '2.4', c = '4.2', d = '0.75' }
+check = '''
+let r = (given.a * P("x") - given.b) + (given.c - given.d * P("x"))
+let b0 = poly_eval(r, 0)
+let a1 = poly_eval(r, 1) - b0
+a1 * P("x") + b0
+'''
+cross_check = '(given.a - given.d) * P("x") + (given.c - given.b)'
+trap = '(given.a + given.d) * P("x") + (given.c - given.b)'
+text = { en = 'Add \(({given.a}x - {given.b}) + ({given.c} - {given.d}x)\). Write your answer in expanded form.' }
+work = { en = 'Group the x-terms together and the constant terms together.' }
+hints = { en = ['Keep the minus sign in front of 0.75x and in front of 2.4.', 'Combine 1.5x and negative 0.75x.', 'Combine negative 2.4 and 4.2.'] }
+solution = { en = ['\((1.5 - 0.75)x = 0.75x\) and \(-2.4 + 4.2 = 1.8\).', 'The simplified sum is {}.'] }
+
+# Add linear expressions whose variable terms cancel to zero.
+[[problem]]
+id = 'add-cancel'
+level = 'practice'
+form = 'missing'
+answer = '3'
+given = { a = '3/4', b = 5, c = 2 }
+check = '(given.b - given.a * P("x")) + (given.a * P("x") - given.c)'
+cross_check = '(given.a - given.a) * P("x") + (given.b - given.c)'
+trap = 'given.a * P("x") + given.b + given.a * P("x") - given.c'
+text = { en = 'Find the expression that fills the blank: \(({given.b} - {given.a}x) + ({given.a}x - {given.c}) = \square\).' }
+work = { en = 'Combine like terms, watching the signs on the x-terms.' }
+hints = { en = ['The first x-term is negative three fourths x.', 'Negative three fourths x plus three fourths x is zero.', 'Combine 5 and negative 2.'] }
+solution = { en = ['The opposite x-terms add to zero, leaving \(5 - 2\).', 'The expression is {}.'] }
+
+# Subtract linear expressions with rational coefficients (Florida example).
+[[problem]]
+id = 'subtract-example'
+level = 'practice'
+form = 'mistake'
+answer = '15/2 x - 6'
+show_as = 'math'
+response = { kind = 'expanded' }
+given = { a = 7, b = 4, c = 2, d = '1/2' }
+check = '''
+let r = (given.a * P("x") - given.b) - (given.c - given.d * P("x"))
+let b0 = poly_eval(r, 0)
+let a1 = poly_eval(r, 1) - b0
+a1 * P("x") + b0
+'''
+cross_check = 'given.a * P("x") - given.b - given.c + given.d * P("x")'
+trap = 'given.a * P("x") - given.b - given.c - given.d * P("x")'
+text = { en = 'Eli simplifies \(({given.a}x - {given.b}) - ({given.c} - {given.d}x)\) to \(\frac{13}{2}x - 6\) by subtracting \(\frac{1}{2}x\) instead of adding it. Write the correct simplified expression in expanded form.' }
+work = { en = 'Distribute the minus sign to every term inside the second parentheses.' }
+hints = { en = ['Subtracting a negative term adds its opposite.', 'So \(- (2 - \frac{1}{2}x)\) becomes \(- 2 + \frac{1}{2}x\).', 'Combine \(7x + \frac{1}{2}x\) and \(-4 - 2\).'] }
+solution = { en = ['Distributing the subtraction gives \(7x - 4 - 2 + \frac{1}{2}x\).', 'The simplified difference is {}.'] }
+
+# Subtract to find the missing addend between two linear expressions.
+[[problem]]
+id = 'subtract-backwards'
+level = 'stretch'
+form = 'backwards'
+answer = '1/2 x + 7'
+show_as = 'math'
+response = { kind = 'expanded' }
+given = { a = '5/6', b = 4, c = '1/3', d = 3 }
+check = '''
+let r = (given.a * P("x") + given.b) - (given.c * P("x") - given.d)
+let b0 = poly_eval(r, 0)
+let a1 = poly_eval(r, 1) - b0
+a1 * P("x") + b0
+'''
+cross_check = '(given.a - given.c) * P("x") + (given.b + given.d)'
+trap = '(given.a - given.c) * P("x") + (given.b - given.d)'
+text = { en = 'What expression added to \(({given.c}x - {given.d})\) gives \(({given.a}x + {given.b})\)? Write your answer in expanded form.' }
+work = { en = 'Subtract the known addend from the sum, carrying the sign to both terms.' }
+hints = { en = ['Subtract \((\frac{1}{3}x - 3)\) from \((\frac{5}{6}x + 4)\).', 'Rewrite \(\frac{5}{6} - \frac{1}{3}\) using sixths.', 'Subtracting negative 3 adds 3 to 4.'] }
+solution = { en = ['\((\frac{5}{6} - \frac{2}{6})x + (4 + 3) = \frac{3}{6}x + 7\).', 'The missing expression is {}.'] }

@@ -57,10 +57,12 @@ def test_standards_keep_action_requirements_and_untested_work_separate(monkeypat
     assert ["symbols","graph"] in rows["MA.912.AR.2.6"]["requires"]
     eight = rows["MA.8.AR.2.2"]["requires"]
     assert ["symbols"] in eight and ["graph"] in eight
-    assert rows["MA.6.AR.2.4"]["candidate"] and not rows["MA.6.AR.2.4"]["links"]
+    assert rows["MA.6.AR.2.3"]["candidate"] and not rows["MA.6.AR.2.3"]["links"]
+    assert rows["MA.6.AR.2.4"]["plan"]["linked"] == ["missing", "add", "multiply"]
+    assert not rows["MA.6.AR.2.4"]["candidate"] and "linear.solve" not in rows["MA.6.AR.2.4"]["plan"]["linked"]
     # Five benchmarks are linked through lessons the engine generates. The rest each have their own pack.
-    assert len([r for r in rows.values() if r.get("links")]) == 72
-    assert len([r for r in rows.values() if isinstance(r.get("examples"), dict) and r["examples"]]) == 67
+    assert len([r for r in rows.values() if r.get("links")]) == 92
+    assert len([r for r in rows.values() if isinstance(r.get("examples"), dict) and r["examples"]]) == 87
     # Every benchmark says what the student hands in, within what limits, and what a check must still establish.
     for code, r in rows.items():
         actions = [a for group in r["requires"] for a in group]
@@ -74,6 +76,23 @@ def test_standards_keep_action_requirements_and_untested_work_separate(monkeypat
     rows["MA.8.AR.2.2"]["examples"] = ["square"]
     with pytest.raises(ValueError, match="misclassified"):
         standards.check_examples(index)
+    # Preserve the original candidate-only negative control on MA.6.AR.2.4, and refuse mixing candidate with bound.
+    bound_entry = standards.REVIEW["MA.6.AR.2.4"]
+    original = standards.entry(
+        77, ["find missing positive rational"],
+        "Any missing position, all four operations, fractions and decimals.",
+        "Handle a variable divisor separately with a domain guard. Check positivity and requested notation.",
+        candidate=["linear.solve"],
+    )
+    with monkeypatch.context() as patch:
+        review = dict(standards.REVIEW)
+        review["MA.6.AR.2.4"] = original
+        patch.setattr(standards, "REVIEW", review)
+        cand_rows = {r["code"]: r for r in standards.build()["rows"]}
+        assert cand_rows["MA.6.AR.2.4"]["candidate"] == ["linear.solve"] and not cand_rows["MA.6.AR.2.4"]["links"]
+        review["MA.6.AR.2.4"] = dict(bound_entry, candidate=["linear.solve"])
+        with pytest.raises(ValueError, match="Review the evidence for MA.6.AR.2.4"):
+            standards.build()
     monkeypatch.setitem(standards.PROOFS, "one unknown", ("VerifiedInput", "not_a_theorem"))
     with pytest.raises(ValueError, match="Missing audited theorem"):
         standards.build()
@@ -85,7 +104,11 @@ def test_action_index_separates_checked_assignments_from_proof_records(tmp_path)
     assert index["runtime"]["wasm"] == files.digest(files.WASM)
     rows = {r["code"]: r for r in index["rows"]}
     assert rows["MA.8.AR.2.3"]["assignments"]["square"] == "x^2=225"
-    assert "assignments" not in rows["MA.6.AR.2.4"]
+    assert "assignments" not in rows["MA.6.AR.2.3"]
+    assert set(rows["MA.6.AR.2.4"]["assignments"]) == {
+        "minuend-fraction", "addend-decimal", "subtrahend-decimal",
+        "factor-fraction", "dividend-decimal", "divisor-fraction",
+    }
     report = tmp_path/"partial.json"
     report.write_text('{"inputs":{}}')
     with pytest.raises(RuntimeError, match="Stale sources"):

@@ -1,0 +1,68 @@
+checker = "dsl"
+example = false
+grade = 8
+benchmarks = ["MA.8.DP.2.2"]
+langs = ["en"]
+
+[title]
+en = 'Theoretical probability of repeated experiments'
+
+# Two coin tosses: ordered outcomes (HT and TH are distinct), rejecting 1/3.
+[[problem]]
+id = 'two-coins'
+level = 'practice'
+form = 'mistake'
+answer = '1/2'
+given = { tosses = 2, heads = 1 }
+check = 'binomial_pmf(given.tosses, given.heads, known(1/2))'
+cross_check = 'given.tosses * known(1/2) * (1 - known(1/2))'
+trap = '1 / (given.tosses + 1)'
+text = { en = 'A fair coin is tossed {given.tosses} times. Lea lists 0 heads, 1 head, or 2 heads and says the probability of getting {given.heads} head is 1/3. Find the theoretical probability of getting exactly {given.heads} head.' }
+work = { en = 'List all ordered outcomes and count how many have one head.' }
+hints = { en = ['Order matters when tossing a coin twice: HT and TH are different outcomes.', 'List all four equally likely outcomes: HH, HT, TH, TT.', 'Two of the four outcomes have exactly one head.'] }
+solution = { en = ['Among the 4 equally likely ordered outcomes (HH, HT, TH, TT), 2 have exactly one head.', 'The theoretical probability is {}.'] }
+
+# Three coin tosses: exactly two heads.
+[[problem]]
+id = 'three-coins'
+level = 'stretch'
+form = 'direct'
+answer = '3/8'
+given = { tosses = 3, heads = 2 }
+check = 'binomial_pmf(given.tosses, given.heads, known(1/2))'
+cross_check = 'choose(given.tosses, given.heads) / (known(2) ^ given.tosses)'
+trap = '1 / (given.tosses + 1)'
+text = { en = 'A fair coin is tossed {given.tosses} times. Find the theoretical probability of getting exactly {given.heads} heads.' }
+work = { en = 'Count all equally likely ordered sequences of three tosses.' }
+hints = { en = ['There are 2 × 2 × 2 = 8 equally likely ordered outcomes for three tosses.', 'List the outcomes with exactly two heads: HHT, HTH, THH.', 'Divide 3 favorable outcomes by 8 total outcomes.'] }
+solution = { en = ['Out of 8 equally likely ordered sequences, 3 have exactly two heads (HHT, HTH, THH).', 'The theoretical probability is {}.'] }
+
+# Fair die rolled twice: two 6s.
+[[problem]]
+id = 'two-dice'
+level = 'practice'
+form = 'compare'
+answer = '1/36'
+given = { rolls = 2, hits = 2, sides = 6 }
+check = 'binomial_pmf(given.rolls, given.hits, 1 / given.sides)'
+cross_check = '(1 / given.sides) * (1 / given.sides)'
+trap = '1 / given.sides + 1 / given.sides'
+text = { en = 'A fair {given.sides}-sided die is rolled {given.rolls} times. Find the theoretical probability of rolling a 6 on all {given.hits} rolls.' }
+work = { en = 'Find the number of ordered pairs of rolls or multiply the stage probabilities.' }
+hints = { en = ['Each roll has 6 equally likely outcomes, so two rolls have 6 × 6 = 36 ordered pairs.', 'Do not add 1/6 + 1/6; multiply the probabilities of independent rolls.', 'Only one pair, (6, 6), gives a 6 on both rolls.'] }
+solution = { en = ['There are 36 equally likely ordered pairs and only (6, 6) has two 6s.', 'The theoretical probability is {}.'] }
+
+# Picking marbles with replacement twice.
+[[problem]]
+id = 'marbles-replacement'
+level = 'practice'
+form = 'backwards'
+answer = '12/25'
+given = { picks = 2, red = 2, blue = 3, want = 1 }
+check = 'binomial_pmf(given.picks, given.want, given.red / (given.red + given.blue))'
+cross_check = 'given.picks * (given.red / (given.red + given.blue)) * (given.blue / (given.red + given.blue))'
+trap = 'given.picks * (given.red / (given.red + given.blue)) * (given.blue / (given.red + given.blue - 1))'
+text = { en = 'A bag holds {given.red} red marbles and {given.blue} blue marbles. A marble is picked at random, put back in the bag, and a second marble is picked. After {given.picks} picks with replacement, find the theoretical probability of getting {given.want} red marble and 1 blue marble in either order.' }
+work = { en = 'Use the same total of 5 marbles for both picks and count both orders (RB and BR).' }
+hints = { en = ['Because the first marble is replaced, there are still 5 marbles in the bag on the second pick.', 'The probability of red then blue is (2/5) × (3/5) = 6/25.', 'Blue then red also has probability (3/5) × (2/5) = 6/25, so add both orders.'] }
+solution = { en = ['Each order (RB and BR) has probability 6/25 with replacement, giving 6/25 + 6/25.', 'The theoretical probability is {}.'] }

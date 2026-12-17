@@ -1,0 +1,78 @@
+checker = "dsl"
+example = false
+grade = 6
+benchmarks = ["MA.6.NSO.4.2"]
+langs = ["en"]
+
+[title]
+en = 'Signed products and quotients'
+
+[[problem]]
+id = 'below'
+level = 'practice'
+form = 'direct'
+answer = '-42'
+given = { a = -7, b = 6 }
+check = 'given.a * given.b'
+cross_check = 'given.a * (given.b - 1) + given.a'
+trap = 'abs(given.a) * given.b'
+text = { en = 'A submersible changes its depth reading by {given.a} meters each minute. What is its signed change after {given.b} minutes?' }
+work = { en = 'Show the repeated moves on a vertical number line.' }
+hints = { en = ['Start at zero.', 'Make six equal moves toward negative readings.', 'Find the product and keep its sign.'] }
+solution = { en = ['The magnitude is 6 times 7. The reading goes down.', 'The signed change is {} meters.'] }
+
+[[problem]]
+id = 'double'
+level = 'practice'
+form = 'mistake'
+answer = '72'
+given = { a = -8, b = -9 }
+check = 'given.a * given.b'
+cross_check = 'abs(given.a) * abs(given.b)'
+trap = '-(abs(given.a) * abs(given.b))'
+text = { en = 'Pat put a minus sign on the product. Correct \(({given.a})({given.b})\).' }
+work = { en = 'Divide the proposed product by one factor to check the other.' }
+hints = { en = ['Look at the signs of both factors.', 'Two negative factors give a positive product.', 'Multiply the magnitudes.'] }
+solution = { en = ['A positive number divided by negative eight must give negative nine.', 'The product is {}.'] }
+
+[[problem]]
+id = 'rate'
+level = 'practice'
+form = 'backwards'
+answer = '-7/4'
+given = { a = -21, b = 12 }
+check = 'given.a / given.b'
+cross_check = '(given.a / (given.b / 2)) / 2'
+trap = 'abs(given.a) / given.b'
+text = { en = 'A score changed by {given.a} points in {given.b} equal turns. What was the signed change per turn?' }
+work = { en = 'Use multiplication to recover the total change.' }
+hints = { en = ['Divide the total by the turn count.', 'The signs differ.', 'Reduce the fraction by a common factor.'] }
+solution = { en = ['Negative twenty-one twelfths reduces to negative seven fourths.', 'The signed change per turn was {} points.'] }
+
+[[problem]]
+id = 'divisor'
+level = 'practice'
+form = 'missing'
+answer = '-5/3'
+given = { a = 15, b = -9 }
+check = 'given.a / given.b'
+cross_check = '-(given.a / abs(given.b))'
+trap = 'given.a / abs(given.b)'
+text = { en = 'What quotient fills the blank in \({given.a} \div ({given.b}) = \square\)?' }
+work = { en = 'Express the quotient as an exact number.' }
+hints = { en = ['A negative divisor is allowed.', 'Put one minus sign on the quotient.', 'Cancel the common factor of 3.'] }
+solution = { en = ['Fifteen divided by negative nine is negative fifteen ninths.', 'The quotient is {}.'] }
+
+[[problem]]
+id = 'same-sign'
+level = 'practice'
+form = 'compare'
+answer = '3/2'
+given = { a = -15, b = -10 }
+check = 'given.a / given.b'
+cross_check = 'abs(given.a) / abs(given.b)'
+trap = '-abs(given.a) / abs(given.b)'
+text = { en = 'Compare the signs first, then compute \(({given.a}) \div ({given.b})\).' }
+work = { en = 'Check whether the quotient is above or below zero.' }
+hints = { en = ['The divisor is nonzero.', 'Like signs make a positive quotient.', 'Simplify fifteen tenths.'] }
+solution = { en = ['Divide the numerator and denominator by negative five.', 'The quotient is {}.'] }

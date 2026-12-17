@@ -1,0 +1,99 @@
+checker = "dsl"
+example = false
+grade = 8
+benchmarks = ["MA.8.AR.3.1"]
+langs = ["en"]
+
+[title]
+en = 'Linear versus proportional relationships'
+
+# Table omitting x = 0 that is proportional.
+[[problem]]
+id = 'table-proportional'
+level = 'practice'
+form = 'direct'
+answer = 'yes'
+given = { x1 = 2, y1 = 7, x2 = 4, y2 = 14, x3 = 6, y3 = 21 }
+check = 'if unit_rate(given.y1, given.x1) == unit_rate(given.y2, given.x2) && unit_rate(given.y2, given.x2) == unit_rate(given.y3, given.x3) { "yes" } else { "no" }'
+cross_check = 'if slope(Point(0, 0), Point(given.x1, given.y1)) == slope(Point(given.x1, given.y1), Point(given.x2, given.y2)) && slope(Point(given.x1, given.y1), Point(given.x2, given.y2)) == slope(Point(given.x2, given.y2), Point(given.x3, given.y3)) { "yes" } else { "no" }'
+trap = 'if given.x1 == 0 { "yes" } else { "no" }'
+text = { en = 'A linear relationship contains the pairs \(({given.x1}, {given.y1})\), \(({given.x2}, {given.y2})\), and \(({given.x3}, {given.y3})\) in a table that does not list \(x = 0\). Is it also a proportional relationship? Answer yes or no.' }
+work = { en = 'Check whether the ratio y/x stays constant and whether the line passes through (0, 0).' }
+hints = { en = ['Compute y divided by x for each pair.', 'Compare 7/2, 14/4, and 21/6.', 'A constant ratio y/x means the line passes through the origin.'] }
+solution = { en = ['Every pair has y/x = 7/2, so the line passes through (0, 0).', 'The answer is {}.'] }
+
+# Table omitting x = 0 with a nonzero y-intercept (constant slope, not proportional).
+[[problem]]
+id = 'table-offset'
+level = 'practice'
+form = 'mistake'
+answer = 'no'
+given = { x1 = 2, y1 = 7, x2 = 4, y2 = 11, x3 = 6, y3 = 15 }
+check = 'if unit_rate(given.y1, given.x1) == unit_rate(given.y2, given.x2) && unit_rate(given.y2, given.x2) == unit_rate(given.y3, given.x3) { "yes" } else { "no" }'
+cross_check = 'if slope(Point(0, 0), Point(given.x1, given.y1)) == slope(Point(given.x1, given.y1), Point(given.x2, given.y2)) && slope(Point(given.x1, given.y1), Point(given.x2, given.y2)) == slope(Point(given.x2, given.y2), Point(given.x3, given.y3)) { "yes" } else { "no" }'
+trap = 'if slope(Point(given.x1, given.y1), Point(given.x2, given.y2)) == slope(Point(given.x2, given.y2), Point(given.x3, given.y3)) { "yes" } else { "no" }'
+text = { en = 'A table lists \(({given.x1}, {given.y1})\), \(({given.x2}, {given.y2})\), and \(({given.x3}, {given.y3})\). Mia says it is proportional because \(y\) increases by 4 whenever \(x\) increases by 2. Is this relationship proportional? Answer yes or no.' }
+work = { en = 'Check both the slope and whether the line reaches (0, 0).' }
+hints = { en = ['Find the ratio y/x for the first two pairs: 7/2 and 11/4.', 'Follow the slope of 2 backward from (2, 7) to x = 0.', 'At x = 0, y is 3 rather than 0.'] }
+solution = { en = ['The slope is 2, so at x = 0 we get y = 3, not 0, and the ratios 7/2 and 11/4 differ.', 'The answer is {}.'] }
+
+# Graph of a line on a coordinate plane not passing through the origin.
+[[problem]]
+id = 'graph-line'
+level = 'practice'
+form = 'compare'
+answer = 'no'
+given = { x1 = 1, y1 = 6, x2 = 3, y2 = 10 }
+figure = { plane = [[-1, 5], [-2, 12]], step = [1, 2], points = [[1, 6], [3, 10]], lines = [[1, 6, 3, 10]] }
+check = 'if slope(Point(0, 0), Point(given.x2, given.y2)) == slope(Point(given.x1, given.y1), Point(given.x2, given.y2)) { "yes" } else { "no" }'
+cross_check = '''
+let m = slope(Point(given.x1, given.y1), Point(given.x2, given.y2))
+if given.y1 - m * given.x1 == 0 { "yes" } else { "no" }
+'''
+trap = 'if slope(Point(given.x1, given.y1), Point(given.x2, given.y2)) > 0 { "yes" } else { "no" }'
+text = { en = 'The graph shows a line through \(({given.x1}, {given.y1})\) and \(({given.x2}, {given.y2})\). Compare it with a line through \((0, 0)\) of the same steepness. Does the graphed line represent a proportional relationship? Answer yes or no.' }
+work = { en = 'Check where the graphed line crosses the y-axis.' }
+hints = { en = ['Find the slope between (1, 6) and (3, 10).', 'Step left 1 unit from (1, 6) using the slope.', 'The line crosses the y-axis at (0, 4), not (0, 0).'] }
+solution = { en = ['The line has slope 2 and crosses the y-axis at (0, 4), missing the origin.', 'The answer is {}.'] }
+
+# Equation in slope-intercept form with b != 0.
+[[problem]]
+id = 'equation-offset'
+level = 'practice'
+form = 'direct'
+answer = 'no'
+given = { m = 3, b = -5 }
+check = '''
+let x1 = known(1)
+let x2 = known(2)
+let y1 = given.m * x1 + given.b
+let y2 = given.m * x2 + given.b
+if slope(Point(0, 0), Point(x1, y1)) == slope(Point(x1, y1), Point(x2, y2)) { "yes" } else { "no" }
+'''
+cross_check = 'if given.m * 0 + given.b == 0 { "yes" } else { "no" }'
+trap = 'if given.m > 0 { "yes" } else { "no" }'
+text = { en = 'Consider the linear equation \(y = {given.m}x {given.b}\). Is this relationship proportional? Answer yes or no.' }
+work = { en = 'Substitute x = 0 into the equation.' }
+hints = { en = ['A proportional linear equation has the form y = kx with no nonzero constant term.', 'When x = 0, y = -5.', 'Because the graph misses (0, 0), it is not proportional.'] }
+solution = { en = ['At x = 0, y = -5, so the line does not pass through the origin.', 'The answer is {}.'] }
+
+# Written description of a proportional relationship.
+[[problem]]
+id = 'written-description'
+level = 'practice'
+form = 'cases'
+answer = 'yes'
+given = { m = 9, b = 0 }
+check = '''
+let x1 = known(2)
+let x2 = known(5)
+let y1 = given.m * x1 + given.b
+let y2 = given.m * x2 + given.b
+if unit_rate(y1, x1) == unit_rate(y2, x2) && slope(Point(0, 0), Point(x1, y1)) == given.m { "yes" } else { "no" }
+'''
+cross_check = 'if given.m * 0 + given.b == 0 { "yes" } else { "no" }'
+trap = 'if given.b == 0 { "no" } else { "yes" }'
+text = { en = 'A streaming plan charges a sign-up fee of \({given.b}\) dollars plus \({given.m}\) dollars per month. Does the total cost after \(x\) months represent a proportional relationship? Answer yes or no.' }
+work = { en = 'Write the cost for 0 months, 2 months, and 5 months.' }
+hints = { en = ['At 0 months, the cost is $0.', 'At 2 months it is $18, and at 5 months it is $45.', 'The cost per month is constant at $9 and starts at (0, 0).'] }
+solution = { en = ['With a $0 sign-up fee, the cost is 9x, which passes through (0, 0) with constant rate $9 per month.', 'The answer is {}.'] }

@@ -1,0 +1,64 @@
+checker = "dsl"
+example = false
+grade = 6
+benchmarks = ["MA.6.NSO.2.2"]
+langs = ["en"]
+
+[title]
+en = 'Multiply and divide positive fractions'
+
+[[problem]]
+id = 'area'
+level = 'practice'
+form = 'direct'
+answer = '5/8'
+given = { a = '3/4', b = '5/6' }
+check = 'given.a * given.b'
+cross_check = 'given.a / (1 / given.b)'
+trap = 'given.a / given.b'
+text = { en = 'A rectangular patch measures {given.a} yard by {given.b} yard. What is its area in square yards?' }
+work = { en = 'Divide a unit square in both directions and show the overlap.' }
+hints = { en = ['One side is three fourths of a yard.', 'Take five sixths of that strip.', 'Multiply the two numerators and the two denominators.'] }
+solution = { en = ['The overlap covers 15 of 24 equal parts of a square yard.', 'The area is {} square yard.'] }
+
+[[problem]]
+id = 'batches'
+level = 'practice'
+form = 'missing'
+answer = '3 3/8'
+given = { a = '2 1/4', b = '1 1/2' }
+check = 'given.a * given.b'
+cross_check = 'given.a + given.a * (given.b - 1)'
+trap = '2 * 1 + (given.a - 2) * (given.b - 1)'
+text = { en = 'A batch uses {given.a} cups of oats. The amount for {given.b} batches is missing. How many cups are needed?' }
+work = { en = 'Show the oats for a full batch and for the extra half.' }
+hints = { en = ['Keep the whole batch.', 'Find half of two and one fourth cups.', 'Add the amounts.'] }
+solution = { en = ['One batch takes 18 eighths of a cup. Half a batch takes 9 eighths.', 'The total is 27 eighths, or {} cups.'] }
+
+[[problem]]
+id = 'portion'
+level = 'practice'
+form = 'backwards'
+answer = '2/3'
+given = { a = '5/6', b = '1 1/4' }
+check = 'given.a / given.b'
+cross_check = 'given.a * (1 / given.b)'
+trap = 'given.a * given.b'
+text = { en = 'A full recipe needs {given.b} cups of juice. You have {given.a} cup. What fraction of a recipe can you make?' }
+work = { en = 'Draw a strip for the full recipe and compare the amount you have.' }
+hints = { en = ['The full amount is five fourths.', 'Divide the amount you have by five fourths.', 'Multiply by four fifths.'] }
+solution = { en = ['Five sixths times four fifths is twenty thirtieths.', 'You can make {} of a recipe.'] }
+
+[[problem]]
+id = 'ribbon'
+level = 'practice'
+form = 'mistake'
+answer = '1 2/5'
+given = { a = '1 3/4', b = '1 1/4' }
+check = 'given.a / given.b'
+cross_check = '(given.a * 2 * 2) / (given.b * 2 * 2)'
+trap = 'given.b / given.a'
+text = { en = 'One length is {given.a} meters. Another is {given.b} meters. Lee divided the shorter by the longer. How many times as long is the first as the second?' }
+work = { en = 'Label which length is being used as one unit.' }
+hints = { en = ['Write each length in fourths.', 'The first is seven fourths and the second five fourths.', 'Compare the counts of fourths in the requested order.'] }
+solution = { en = ['Seven fourths divided by five fourths gives seven fifths.', 'The first is {} times as long.'] }

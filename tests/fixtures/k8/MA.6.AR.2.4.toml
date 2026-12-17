@@ -1,0 +1,99 @@
+checker = "dsl"
+example = false
+grade = 6
+benchmarks = ["MA.6.AR.2.4"]
+langs = ["en"]
+
+[title]
+en = 'Find the missing positive rational'
+
+# Unknown minuend with fractions, variable on the right.
+[[problem]]
+id = 'minuend-fraction'
+level = 'practice'
+form = 'backwards'
+answer = '1 1/4'
+given = { total = '9/8', part = '1/8' }
+check = 'Machine("- 1/8").in(given.total)'
+cross_check = 'given.total + given.part'
+trap = 'given.total - given.part'
+text = { en = 'Determine the positive value of \(x\) in \({given.total} = x - {given.part}\).' }
+work = { en = 'Show what happens when you add 1/8 back to both sides.' }
+hints = { en = ['What number has 1/8 subtracted to leave 9/8?', 'Add 1/8 to 9/8.', 'Rewrite 10/8 as a mixed number or simplified fraction.'] }
+solution = { en = ['Adding 1/8 to 9/8 gives 10/8.', 'The missing number is {}.'] }
+
+# Unknown addend with decimals, requesting decimal notation.
+[[problem]]
+id = 'addend-decimal'
+level = 'practice'
+form = 'missing'
+answer = '2.15'
+response = { kind = 'decimal' }
+given = { total = '3.4', part = '1.25' }
+check = 'Machine("+ 1.25").in(given.total)'
+cross_check = 'given.total - given.part'
+trap = 'given.total + given.part'
+text = { en = 'Find the missing positive number \(n\) in \({given.part} + n = {given.total}\). Give your answer as a decimal.' }
+work = { en = 'Subtract the known addend from the sum.' }
+hints = { en = ['Line up the decimal places of 3.40 and 1.25.', 'Subtract 1.25 from 3.40.', 'Check by adding back to 1.25.'] }
+solution = { en = ['Taking 1.25 from 3.40 leaves 2.15.', 'The missing decimal is {}.'] }
+
+# Unknown subtrahend with decimals.
+[[problem]]
+id = 'subtrahend-decimal'
+level = 'practice'
+form = 'compare'
+answer = '1.75'
+given = { start = '2.5', left = '0.75' }
+check = 'Machine("+ 0.75").in(given.start)'
+cross_check = 'given.start - given.left'
+trap = 'given.start + given.left'
+text = { en = 'Compare both sides of \({given.start} - y = {given.left}\). Find the positive number \(y\).' }
+work = { en = 'Relate the subtraction to an addition equation with the same three numbers.' }
+hints = { en = ['If 2.5 take away y leaves 0.75, then y + 0.75 = 2.5.', 'Subtract 0.75 from 2.50.', 'Check that 2.5 minus your value equals 0.75.'] }
+solution = { en = ['Taking 0.75 from 2.50 leaves 1.75.', 'The missing number is {}.'] }
+
+# Unknown factor with fractions.
+[[problem]]
+id = 'factor-fraction'
+level = 'practice'
+form = 'direct'
+answer = '3/4'
+given = { total = '3/8', factor = '1/2' }
+check = 'Machine("× 1/2").in(given.total)'
+cross_check = 'given.total / given.factor'
+trap = 'given.total * given.factor'
+text = { en = 'Find the positive fraction \(p\) in \(p \times {given.factor} = {given.total}\).' }
+work = { en = 'Divide the product by the known factor.' }
+hints = { en = ['Half of p equals 3/8.', 'Divide 3/8 by 1/2, or multiply 3/8 by 2.', 'Simplify 6/8.'] }
+solution = { en = ['Multiplying 3/8 by 2 gives 6/8.', 'In simplest form, \(p = {}\).'] }
+
+# Unknown dividend with decimals.
+[[problem]]
+id = 'dividend-decimal'
+level = 'practice'
+form = 'direct'
+answer = '0.6'
+given = { q = '1.5', d = '0.4' }
+check = 'Machine("÷ 0.4").in(given.q)'
+cross_check = 'given.q * given.d'
+trap = 'given.q / given.d'
+text = { en = 'Solve for the positive number \(m\) in \(m \div {given.d} = {given.q}\).' }
+work = { en = 'Multiply the quotient by the divisor to recover the dividend.' }
+hints = { en = ['Think of m divided into groups of 0.4 making 1.5 groups.', 'Multiply 1.5 by 0.4.', 'Check by dividing the result by 0.4.'] }
+solution = { en = ['Four tenths of 1.5 is 0.6.', 'The missing dividend is {}.'] }
+
+# Unknown nonzero divisor on the right side of the equation.
+[[problem]]
+id = 'divisor-fraction'
+level = 'practice'
+form = 'mistake'
+answer = '1 1/2'
+given = { total = '9/8', q = '3/4' }
+check = 'if given.q > 0 && given.total > 0 { Machine("× 3/4").in(given.total) } else { 0 }'
+cross_check = 'if given.q > 0 && given.total > 0 { given.total / given.q } else { 0 }'
+trap = 'given.total * given.q'
+text = { en = 'Ana said \(d = 27/32\) in \({given.q} = {given.total} \div d\). Find the positive number \(d\).' }
+work = { en = 'Check that the divisor is nonzero and rewrite using multiplication.' }
+hints = { en = ['Since d is a positive divisor, 3/4 times d equals 9/8.', 'Divide 9/8 by 3/4.', 'Multiply 9/8 by 4/3 and simplify.'] }
+solution = { en = ['Dividing 9/8 by 3/4 gives 36/24, which simplifies to 3/2.', 'The positive divisor is {}.'] }

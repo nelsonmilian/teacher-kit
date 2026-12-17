@@ -1,0 +1,104 @@
+checker = "dsl"
+example = false
+grade = 6
+benchmarks = ["MA.6.NSO.3.2"]
+langs = ["en"]
+
+[title]
+en = 'Pull out a common factor'
+
+[[problem]]
+id = 'tiles'
+level = 'practice'
+form = 'direct'
+answer = '2 × (7 + 8)'
+show_as = 'math'
+given = { a = 14, b = 16 }
+check = '''
+let shared = gcd(given.a, given.b)
+Product(shared, Sum(given.a / shared, given.b / shared))
+'''
+cross_check = '''
+let part = given.b - given.a
+Product(Sum(given.b / part, given.a / part), part)
+'''
+trap = '''
+let shared = gcd(given.a, given.b)
+Product(shared, Sum(given.a / shared, given.b))
+'''
+text = { en = 'Rewrite the sum {given.a} + {given.b}. Write the total as a common whole-number factor greater than 1 times a sum. Show one term for each group.' }
+work = { en = 'List the factors the two numbers share.' }
+hints = { en = ['Both numbers are even.', 'Divide each addend by the same factor.', 'Put both quotients inside the parentheses.'] }
+solution = { en = ['Dividing 14 and 16 by 2 gives 7 and 8.', 'The product is {}.'] }
+
+[[problem]]
+id = 'trays'
+level = 'practice'
+form = 'missing'
+answer = '3 × (7 + 8)'
+show_as = 'math'
+given = { a = 21, b = 24 }
+check = '''
+let shared = gcd(given.a, given.b)
+Product(shared, Sum(given.a / shared, given.b / shared))
+'''
+cross_check = '''
+let part = given.b - given.a
+Product(Sum(given.b / part, given.a / part), part)
+'''
+trap = '''
+let shared = gcd(given.a, given.b)
+Product(shared, Sum(given.a / shared, given.b))
+'''
+text = { en = 'Fill in the grouping for {given.a} red and {given.b} blue tiles. Use equal trays with the same count of each color on every tray. Write the total as a common whole-number factor greater than 1 times a sum. Show one term for each group.' }
+work = { en = 'Draw the trays or use division.' }
+hints = { en = ['A shared factor also divides the difference of 3.', 'Divide each addend by the same factor.', 'Put both quotients inside the parentheses.'] }
+solution = { en = ['Dividing 21 and 24 by 3 gives 7 and 8.', 'The product is {}.'] }
+
+[[problem]]
+id = 'repair'
+level = 'practice'
+form = 'mistake'
+answer = '5 × (5 + 7)'
+show_as = 'math'
+given = { a = 25, b = 35 }
+check = '''
+let shared = gcd(given.a, given.b)
+Product(shared, Sum(given.a / shared, given.b / shared))
+'''
+cross_check = '''
+let part = (given.b - given.a) / 2
+Product(Sum(given.b / part, given.a / part), part)
+'''
+trap = '''
+let shared = gcd(given.a, given.b)
+Product(shared, Sum(given.a / shared, given.b))
+'''
+text = { en = 'A student factored only the first term of {given.a} + {given.b}. Repair the whole expression. Write the total as a common whole-number factor greater than 1 times a sum. Show one term for each group.' }
+work = { en = 'Distribute back to check both terms.' }
+hints = { en = ['Look for a common factor that ends in 5.', 'Divide each addend by the same factor.', 'Put both quotients inside the parentheses.'] }
+solution = { en = ['Dividing 25 and 35 by 5 gives 5 and 7.', 'The product is {}.'] }
+
+[[problem]]
+id = 'reverse'
+level = 'practice'
+form = 'backwards'
+answer = '7 × (7 + 4)'
+show_as = 'math'
+given = { a = 49, b = 28 }
+check = '''
+let shared = gcd(given.a, given.b)
+Product(shared, Sum(given.a / shared, given.b / shared))
+'''
+cross_check = '''
+let part = given.a / (given.b / (2 * 2))
+Product(Sum(given.b / part, given.a / part), part)
+'''
+trap = '''
+let shared = gcd(given.a, given.b)
+Product(shared, Sum(given.a / shared, given.b))
+'''
+text = { en = 'Undo the distributive step that gave {given.a} + {given.b}. Write the total as a common whole-number factor greater than 1 times a sum. Show one term for each group.' }
+work = { en = 'Use a factor pair for each addend.' }
+hints = { en = ['The smaller addend is four sevens.', 'Divide each addend by the same factor.', 'Put both quotients inside the parentheses.'] }
+solution = { en = ['Dividing 49 and 28 by 7 gives 7 and 4.', 'The product is {}.'] }
