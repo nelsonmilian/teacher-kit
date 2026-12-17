@@ -1,0 +1,85 @@
+checker = "dsl"
+example = false
+grade = 4
+benchmarks = ["MA.4.DP.1.3"]
+langs = ["en"]
+
+[title]
+en = "Problems about data: rain, ribbon and scores"
+
+# Decimals to hundredths: the mean of five measurements.
+[[problem]]
+id = "rain-mean"
+level = "practice"
+form = "direct"
+answer = "1.3"
+unit = { en = "inches" }
+given = { rain = ["1.25", "0.75", "2.5", "1.5", "0.5"] }
+check = "mean(given.rain)"
+cross_check = "sum(given.rain) / len(given.rain)"
+trap = "Data(given.rain).median()"
+text = { en = 'It rained {given.rain} inches on five days. If the rain had been the same amount each day, how many inches would have fallen each day?' }
+work = { en = "Add the five amounts, then share the total equally among the five days." }
+hints = { en = ["Equal amounts means the same amount each day.", "Add all five amounts first.", "Divide the total by the number of days."] }
+solution = { en = ["The total is 6.5 inches over five days.", "Equal amounts would be {} inches a day."] }
+
+# Fractions with like denominators, one of them greater than one.
+[[problem]]
+id = "ribbon-mean"
+level = "practice"
+form = "missing"
+answer = "3/4"
+unit = { en = "yards" }
+given = { len = ["1/4", "3/4", "5/4", "3/4"] }
+check = "mean(given.len)"
+cross_check = "sum(given.len) / len(given.len)"
+trap = "Data(given.len).max()"
+text = { en = 'Four pieces of ribbon are {given.len} yards long. If all four were cut to the same length from the same total, how long would each piece be?' }
+work = { en = "Add the fourths, then share the total equally among the four pieces." }
+hints = { en = ["Add the four lengths. They all have the same denominator.", "5/4 is more than one whole yard.", "Divide the total by the number of pieces."] }
+solution = { en = ["The four pieces add to 3 yards.", "Each equal piece would be {} yard."] }
+
+# Difference between the longest and the middle length.
+[[problem]]
+id = "longest-vs-median"
+level = "stretch"
+form = "compare"
+answer = "0.9"
+unit = { en = "meters" }
+given = { jumps = ["2.4", "3.1", "2.8", "4.0", "3.5"] }
+check = "max(given.jumps) - median(given.jumps)"
+cross_check = "Data(given.jumps).sorted()[4] - Data(given.jumps).sorted()[2]"
+trap = "Data(given.jumps).max() - Data(given.jumps).min()"
+text = { en = 'Five students jumped {given.jumps} meters. How many meters farther was the longest jump than the median jump?' }
+work = { en = "Put the jumps in order, find the median, then subtract it from the longest jump." }
+hints = { en = ["Order the five jumps.", "The median is the middle jump.", "Subtract the median from the longest jump."] }
+solution = { en = ["In order the median is the middle jump of the five.", "The longest jump is {} meters farther."] }
+
+# Adding the scores without sharing the total.
+[[problem]]
+id = "score-mean"
+level = "stretch"
+form = "mistake"
+answer = "8.75"
+given = { scores = ["8.5", "9.25", "7.75", "9.5"] }
+check = "mean(given.scores)"
+cross_check = "sum(given.scores) / len(given.scores)"
+trap = "Data(given.scores).sum()"
+text = { en = 'A gymnast scored {given.scores} on four events. Eli says her mean score is 35 because he added them. What is her mean score?' }
+work = { en = "Say what mean means, then find it." }
+hints = { en = ["The mean is an equal share, not the total.", "35 is the total of the four scores.", "Divide the total by the number of events."] }
+solution = { en = ["The four scores add to 35, which is the total, not the mean.", "The mean score is {}."] }
+
+# A reader judges the model; Florida's own question.
+[[problem]]
+id = "team-fraction"
+level = "practice"
+form = "direct"
+open = true
+given = { cut = 20 }
+check = 'keep("share", Data(figure.line_plot).relativeFrequency(F("19 1/2")), "fraction")'
+figure = { line_plot = ["19 1/2", 20, "20 1/2", 20, "20 1/2", 21, "20 1/2", 20], scale = [19, 22], step = "1/2", title = "Hat sizes (in)" }
+text = { en = 'The line plot shows the hat sizes of a softball team. What fraction of the team has a head size smaller than {given.cut} inches? Write a number sentence that shows how you found it.' }
+work = { en = "Count the players smaller than the size, then count all the players, and write the fraction." }
+hints = { en = ["Which Xs are for sizes smaller than 20?", "Count those Xs, then count all the Xs.", "Write the first count over the second."] }
+look_for = { en = ["Counts only the Xs above sizes smaller than {given.cut} inches, and counts every X for the whole team.", "Writes the fraction {kept.share}, with the count of the smaller sizes over the count of all players.", "Writes a number sentence or a model that matches the plot, such as a fraction with the team as the whole."] }

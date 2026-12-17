@@ -1,0 +1,84 @@
+checker = "dsl"
+example = false
+grade = 4
+benchmarks = ["MA.4.M.1.1"]
+langs = ["en"]
+
+[title]
+en = "Choose a tool, measure, and record the unit"
+
+# Fractions of an inch on a ruler, the object not starting at 0.
+[[problem]]
+id = "crayon"
+level = "practice"
+form = "direct"
+answer = "3 3/4"
+unit = { en = "in" }
+check = 'unit(qty(figure.measure[1] - figure.measure[0], figure.unit), "in")'
+cross_check = '''
+let up = ceil(figure.measure[0]) - figure.measure[0]
+up + (figure.measure[1] - ceil(figure.measure[0]))
+'''
+trap = "figure.measure[1]"
+figure = { ruler = 6, unit = "in", marks = "1/4", measure = [1, "4 3/4"], as = "crayon" }
+text = { en = 'The crayon lies along the ruler. How long is the crayon in inches? Write the number with its unit.' }
+work = { en = "Read where the crayon starts and where it ends." }
+hints = { en = ["The crayon does not start at 0.", "Read the start and the end of the crayon.", "Subtract the start from the end."] }
+solution = { en = ['The crayon runs from 1 to 4 and three fourths.', 'It is {} inches long.'] }
+
+# Decimals on a centimeter ruler with millimeter marks.
+[[problem]]
+id = "leaf"
+level = "practice"
+form = "missing"
+answer = "7.3"
+unit = { en = "cm" }
+check = 'unit(qty(figure.measure[1] - figure.measure[0], figure.unit), "cm")'
+cross_check = 'figure.measure[1] - figure.measure[0]'
+trap = "figure.measure[1]"
+figure = { ruler = 15, unit = "cm", marks = "1/10", measure = [2, "9.3"], as = "green leaf" }
+text = { en = 'The leaf lies along a centimeter ruler with marks for tenths of a centimeter. How long is the leaf? Write the number with its unit.' }
+work = { en = "Read the start and end of the leaf." }
+hints = { en = ["The leaf starts at 2.", "Read the end to the tenth of a centimeter.", "Subtract the start from the end."] }
+solution = { en = ['The leaf runs from 2 to 9 and 3 tenths.', 'It is {} cm long.'] }
+
+# Which is longer, and by how much.
+[[problem]]
+id = "compare"
+level = "stretch"
+form = "compare"
+answer = "1 1/2"
+unit = { en = "in" }
+check = 'unit(qty(figure.measure[1][1] - figure.measure[0][1], figure.unit), "in")'
+cross_check = '''
+let up = ceil(figure.measure[0][1]) - figure.measure[0][1]
+up + (figure.measure[1][1] - ceil(figure.measure[0][1]))
+'''
+trap = "figure.measure[1][1]"
+figure = { ruler = 6, unit = "in", marks = "1/2", measure = [[0, "3 1/2"], [0, 5]], as = ["crayon", "paperclip"] }
+text = { en = 'The paperclip is longer than the crayon. How many inches longer is the paperclip?' }
+work = { en = "Read the end of each one on the ruler." }
+hints = { en = ["Both start at 0.", "Read where each one ends.", "Subtract the shorter length from the longer."] }
+solution = { en = ['The crayon is 3 and one half inches and the paperclip is 5 inches.', 'The paperclip is {} inches longer.'] }
+
+# Choosing a tool is a reader's judgment.
+[[problem]]
+id = "pick-tool"
+level = "practice"
+form = "cases"
+open = true
+text = { en = 'For each job, name the tool you would use and the unit you would record: the length of a desk, the juice in a pitcher, the weight of an apple, the temperature of the water in a pool.' }
+work = { en = "Write one tool and one unit for each job." }
+hints = { en = ["What is being measured: length, volume, weight or temperature?", "Which tool measures that attribute?", "Which unit fits the size of the thing?"] }
+look_for = { en = ["Names a tool that measures the right attribute for each job, such as a ruler or tape measure, a measuring cup, a scale and a thermometer.", "Records a unit that fits each attribute, such as feet or inches, cups or liters, ounces or pounds, and degrees.", "Accepts any appropriate tool, including a digital one, and a unit that fits the size of the object."] }
+
+# Using a tool is physical, so a reader judges it.
+[[problem]]
+id = "measure-it"
+level = "stretch"
+form = "always"
+open = true
+text = { en = 'Measure the length of your desk or book with a ruler or tape measure. Write the measurement as a fraction or decimal with its unit, and tell how you read the scale.' }
+work = { en = "Record the number and the unit together." }
+hints = { en = ["Line up the zero mark with one end.", "Read the mark at the other end.", "Write the number and the unit."] }
+look_for = { en = ["Records a number together with a unit, such as inches or centimeters.", "Gives the reading as a fraction or decimal when the end falls between whole marks.", "Lines up the object with the zero mark or counts the units between the ends, which the reader sees as the child measures."] }

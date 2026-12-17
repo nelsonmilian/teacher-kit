@@ -1,0 +1,87 @@
+checker = "dsl"
+example = false
+grade = 5
+benchmarks = ["MA.5.NSO.1.4"]
+langs = ["en"]
+
+[title]
+en = "Plot, order and compare decimals"
+
+# Florida's own list of three numbers, smallest to largest.
+[[problem]]
+id = "ascending"
+level = "practice"
+form = "direct"
+answer = "4.198, 4.891, 4.918"
+show_as = "decimal"
+given = { a = "4.891", b = "4.918", c = "4.198" }
+check = 'Data([given.a, given.b, given.c]).sorted()'
+cross_check = '[min(given.a, given.b, given.c), given.a + given.b + given.c - min(given.a, given.b, given.c) - max(given.a, given.b, given.c), max(given.a, given.b, given.c)]'
+trap = '[given.a, given.b, given.c]'
+text = { en = 'Write these numbers in order from least to greatest: \({given.a}\), \({given.b}\), \({given.c}\).' }
+work = { en = "Compare the ones, then the tenths, then the hundredths, then the thousandths." }
+hints = { en = ["All three numbers have 4 ones. Look at the tenths next.", "The tenths digits are 8, 9 and 1. Which is smallest?", "4.198 has the fewest tenths. Compare 4.891 and 4.918 next."] }
+solution = { en = ["All three have 4 ones. The tenths are 1, 8 and 9, so 4.198 is the least and 4.918 is the greatest.", "From least to greatest: {}."] }
+
+# Decimals of different lengths: the longer one is not the greater one.
+[[problem]]
+id = "different-lengths"
+level = "stretch"
+form = "mistake"
+answer = "0.305, 0.3, 0.29"
+show_as = "decimal"
+given = { a = "0.29", b = "0.3", c = "0.305" }
+check = '''
+let s = Data([given.a, given.b, given.c]).sorted()
+[s[2], s[1], s[0]]
+'''
+cross_check = '[max(given.a, given.b, given.c), given.a + given.b + given.c - min(given.a, given.b, given.c) - max(given.a, given.b, given.c), min(given.a, given.b, given.c)]'
+trap = '[given.c, given.a, given.b]'
+text = { en = 'Zoe says \(0.29\) is greater than \(0.3\) because 29 is greater than 3. Write \({given.a}\), \({given.b}\) and \({given.c}\) in order from greatest to least.' }
+work = { en = "Write each number in thousandths before you compare." }
+hints = { en = ["Write each number in thousandths: 0.290, 0.300, 0.305.", "Compare 290, 300 and 305 thousandths.", "0.305 has the most thousandths."] }
+solution = { en = ["In thousandths the numbers are 0.290, 0.300 and 0.305, so 0.305 is the greatest and 0.29 the least.", "From greatest to least: {}."] }
+
+# Florida's own comparison, 0.15 < 0.2, among symbol statements to judge.
+[[problem]]
+id = "symbol"
+level = "practice"
+form = "compare"
+answer = "true, false, true"
+show_as = "text"
+given = { a = "0.15", b = "0.2", c = "0.50", d = "0.5", e = "0.305", f = "0.31" }
+check = '[max(given.a, given.b) == given.b && given.a != given.b, max(given.c, given.d) == given.c && given.c != given.d, max(given.e, given.f) == given.f && given.e != given.f]'
+cross_check = '[given.b - given.a > 0, given.c - given.d != 0 && given.c < given.d, given.f - given.e > 0]'
+trap = '[given.a * known(100) < given.b * 10, given.c * known(100) > given.d * 10, given.e * known(1000) < given.f * 100]'
+text = { en = 'Is each statement true or false? Write true or false for each, in order: "\({given.a} < {given.b}\)", "\({given.c} > {given.d}\)", "\({given.e} < {given.f}\)".' }
+work = { en = "Write both numbers in thousandths, then compare." }
+hints = { en = ["0.2 is two tenths. How many hundredths is that?", "0.5 is the same as 0.50.", "Compare 305 thousandths and 310 thousandths."] }
+solution = { en = ["0.15 is fifteen hundredths and 0.2 is twenty hundredths, so the first statement is true. 0.50 and 0.5 are the same amount, so the second is false. 305 thousandths is less than 310 thousandths, so the third is true.", "In order: {}."] }
+
+[[problem]]
+id = "equal"
+level = "stretch"
+form = "compare"
+answer = "true, true, false"
+show_as = "text"
+given = { a = "0.50", b = "0.5", c = "1.40", d = "1.04", e = "2.9", f = "2.90" }
+check = '[given.a == given.b, max(given.c, given.d) == given.c && given.c != given.d, max(given.e, given.f) == given.f && given.e != given.f]'
+cross_check = '[given.a - given.b == 0, given.c - given.d > 0, given.f - given.e > 0]'
+trap = '[given.a * known(100) == given.b * 10, given.c * known(100) > given.d * known(100) && given.c * known(100) < given.d * 10, given.e * 10 < given.f * 10]'
+text = { en = 'Is each statement true or false? Write true or false for each, in order: "\({given.a} = {given.b}\)", "\({given.c} > {given.d}\)", "\({given.e} < {given.f}\)".' }
+work = { en = "Think about how many hundredths each number is." }
+hints = { en = ["0.5 is five tenths, the same as fifty hundredths.", "1.40 has 4 tenths and 1.04 has 0 tenths.", "2.9 and 2.90 name the same amount."] }
+solution = { en = ["0.50 and 0.5 are the same amount, so the first is true. 1.40 has 4 tenths and 1.04 has none, so the second is true. 2.9 and 2.90 are equal, so the third is false.", "In order: {}."] }
+
+# Plotting on a scaled line: a reader judges where the points are marked.
+[[problem]]
+id = "plot"
+level = "practice"
+form = "direct"
+open = true
+given = { a = "4.198", b = "4.891", c = "4.918" }
+figure = { line = [4, 5], step = "0.1", labels = [4, "4.5", 5] }
+text = { en = 'Mark and label \({given.a}\), \({given.b}\) and \({given.c}\) on the number line. Each small mark is one tenth.' }
+work = { en = "Find the tenth each number is past, then decide how far between two marks it sits." }
+hints = { en = ["Which two tenths marks is 4.198 between?", "4.198 is just under 4.2.", "4.891 is a little less than 4.9 and 4.918 is a little more."] }
+look_for = { en = ["Marks {given.a} just left of the second tenth mark after 4, within a small part of one tenth of that mark.", "Marks {given.b} just left of the ninth tenth mark and {given.c} just right of it, so that {given.b} is left of {given.c}.", "Labels each point and puts the three in order from left to right: {given.a}, {given.b}, {given.c}."] }

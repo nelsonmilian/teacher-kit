@@ -1,0 +1,95 @@
+checker = "dsl"
+example = false
+grade = 4
+benchmarks = ["MA.4.NSO.2.4"]
+langs = ["en"]
+
+[title]
+en = "Dividing and writing the remainder as a fraction"
+
+# Divide: the remainder of a four-digit number.
+[[problem]]
+id = "remainder"
+level = "practice"
+form = "direct"
+answer = "1"
+given = { a = 937, b = 4 }
+check = 'mod(given.a, given.b)'
+cross_check = 'given.a - floor(given.a / given.b) * given.b'
+trap = 'floor(given.a / given.b)'
+text = { en = 'What is the remainder when \({given.a}\) is divided by \({given.b}\)?' }
+work = { en = "Find how many groups of 4 fit, then what is left." }
+hints = { en = ["Find the quotient first.", "4 times 234 is 936.", "How far is 936 from 937?"] }
+solution = { en = ['\(4 \times 234 = 936\), and \(937 - 936 = 1\).', 'The remainder is {}.'] }
+
+# Write the remainder as a fraction of the divisor.
+[[problem]]
+id = "fraction"
+level = "practice"
+form = "backwards"
+answer = "850 4/9"
+given = { a = 7654, b = 9 }
+check = 'floor(given.a / given.b) + mod(given.a, given.b) / given.b'
+cross_check = 'given.a / given.b'
+trap = 'floor(given.a / given.b) + mod(given.a, given.b) / floor(given.a / given.b)'
+text = { en = 'A shop packs {given.a} pencils equally into {given.b} boxes. Each box gets the same whole number of pencils, and the pencils left over are shared out as fractions of a box. How many pencils is that for each box? Write a mixed number.' }
+unit = { en = "pencils" }
+work = { en = "Divide, then write the remainder over the divisor." }
+hints = { en = ["Find how many whole pencils fit in each box.", "How many pencils are left over?", "The remainder is a fraction of the divisor 9."] }
+solution = { en = ['\(9 \times 850 = 7{,}650\) and \(7{,}654 - 7{,}650 = 4\) are left over.', 'Each box gets {} pencils.'] }
+
+# Mistake: the fraction has the quotient, not the divisor, below.
+[[problem]]
+id = "mistake"
+level = "stretch"
+form = "mistake"
+answer = "234 1/4"
+given = { a = 937, b = 4 }
+check = 'floor(given.a / given.b) + mod(given.a, given.b) / given.b'
+cross_check = 'given.a / given.b'
+trap = 'floor(given.a / given.b) + mod(given.a, given.b) / floor(given.a / given.b)'
+text = { en = 'Pia writes \({given.a} \div {given.b} = 234\frac{1}{234}\). Write the correct quotient as a mixed number.' }
+work = { en = "Say what the denominator of the fraction must be." }
+hints = { en = ["The remainder is part of one group of 4.", "The fraction is the remainder out of the divisor.", "The remainder is 1 and the divisor is 4."] }
+solution = { en = ['The quotient is 234 with remainder 1. The remainder is shared among 4 groups, so it is one fourth.', 'The correct quotient is {}.'] }
+
+# No remainder: no fraction is added.
+[[problem]]
+id = "zero-remainder"
+level = "practice"
+form = "missing"
+answer = "342"
+given = { a = 2736, b = 8 }
+check = 'floor(given.a / given.b) + mod(given.a, given.b) / given.b'
+cross_check = 'given.a / given.b'
+trap = 'floor(given.a / given.b) + given.b'
+text = { en = 'What number belongs in \({given.a} \div {given.b} = \square\)? Write a whole number if nothing is left over.' }
+work = { en = "Divide and check if anything is left." }
+hints = { en = ["Find how many groups of 8 fit in 2,736.", "Multiply your answer by 8 to check.", "If it comes back to 2,736, nothing is left."] }
+solution = { en = ['\(8 \times 342 = 2{,}736\), so nothing is left over and no fraction is added.', 'The quotient is {}.'] }
+
+# Method: a reader judges that a reliable method and a model are shown.
+[[problem]]
+id = "method"
+level = "practice"
+form = "always"
+open = true
+given = { a = 2736, b = 6 }
+check = 'keep("q", floor(given.a / given.b))'
+text = { en = 'Divide \({given.a}\) by \({given.b}\). Choose the method that works best for you (place-value blocks, partial quotients, the relationship between multiplication and division, or the standard algorithm). Show your work and say why you chose it.' }
+work = { en = "Show the method and check it with multiplication." }
+hints = { en = ["Break 2,736 into parts that are easy to divide by 6.", "How many groups of 6 fit in 2,400?", "Check by multiplying the quotient by 6."] }
+look_for = { en = ['Shows a method that is carried out correctly and reaches a quotient of {kept.q}.', 'Checks the result by multiplying the quotient by \({given.b}\) or by another way.', 'Says in their own words why that method is reliable. Accepts blocks, partial quotients, an area model or the standard algorithm.'] }
+
+# Notation: a reader judges why the divisor is the denominator.
+[[problem]]
+id = "why-divisor"
+level = "challenge"
+form = "cases"
+open = true
+given = { a = 47, b = 6 }
+check = 'keep("r", mod(given.a, given.b))'
+text = { en = 'Share {given.a} apples equally among {given.b} people, and cut the apples that are left over. Write the share of each person as a mixed number. Explain why the fraction part has {given.b} on the bottom.' }
+work = { en = "Write the mixed number and explain the denominator." }
+hints = { en = ["Give each person as many whole apples as you can.", "How many apples are left over?", "Each person gets the same share of the apples left over."] }
+look_for = { en = ['Writes the mixed number for the share, with the whole apples first and the leftover {kept.r} apples cut among the people.', 'Explains that the denominator {given.b} is the number of people sharing, so each person gets \(\frac{{kept.r}}{{given.b}}\) of an apple.', 'Accepts a drawing or objects that cut each leftover apple into equal parts.'] }

@@ -1,0 +1,63 @@
+checker = "dsl"
+example = false
+grade = 4
+benchmarks = ["MA.4.NSO.1.1"]
+langs = ["en"]
+
+[title]
+en = "How the value of a digit changes when it moves one place"
+
+# A digit one place to the left.
+[[problem]]
+id = "left"
+level = "practice"
+form = "direct"
+open = true
+given = { v = 6000 }
+check = 'keep("new", given.v * 10)'
+figure = { table = [["ten thousands", "thousands", "hundreds", "tens", "ones"], [3, 6, 4, 2, 0]], headers = "top" }
+text = { en = "In 36,420 the 6 is worth {given.v}. If the 6 moves one place to the left, how does its value change? Say what the 6 is worth after it moves and how you know." }
+work = { en = "Say the place the 6 is in now and the place it moves to, then tell the new value in words." }
+hints = { en = ["Say the name of the place the 6 is in now.", "The next place to the left is worth ten times as much.", "Write the new value and say how it compares with {given.v}."] }
+look_for = { en = ["Says that the value becomes 10 times as great, or that it is multiplied by ten.", "Gives the new value as {kept.new} and names the new place, ten thousands.", "Explains that each place is worth ten times the place to its right, in words or with a chart."] }
+
+# A digit one place to the right.
+[[problem]]
+id = "right"
+level = "practice"
+form = "missing"
+open = true
+given = { v = 400 }
+check = 'keep("new", given.v / 10)'
+figure = { table = [["ten thousands", "thousands", "hundreds", "tens", "ones"], [3, 6, 4, 2, 0]], headers = "top" }
+text = { en = "In 36,420 the 4 is worth {given.v}. If the 4 moves one place to the right, how does its value change? Say what the 4 is worth after it moves." }
+work = { en = "Say the place the 4 moves to, then tell the new value in words." }
+hints = { en = ["Say the name of the place the 4 is in now.", "Each place is worth one tenth of the place to its left.", "Write the new value and say how it compares with {given.v}."] }
+look_for = { en = ["Says that the value becomes one tenth of what it was, or is divided by ten.", "Gives the new value as {kept.new} and names the new place, tens.", "Explains the change with place value, in words or with a chart."] }
+
+# A mistake: the two 5s in one number.
+[[problem]]
+id = "two-fives"
+level = "stretch"
+form = "mistake"
+open = true
+given = { big = 5000, small = 500 }
+check = 'keep("times", given.big / given.small)'
+figure = { table = [["thousands", "hundreds", "tens", "ones"], [5, 5, 0, 0]], headers = "top" }
+text = { en = "In 5,500 the left 5 is worth {given.big} and the right 5 is worth {given.small}. Jo says the left 5 is worth 10 more than the right 5. Is Jo right? Say how the value of a 5 changes when it moves one place to the left." }
+work = { en = "Compare the two values and say what happens to the value each time the digit moves one place." }
+hints = { en = ["Find how much more the left 5 is worth.", "Is the left 5 worth 10 more, or 10 times as much?", "Check by dividing {given.big} by {given.small}."] }
+look_for = { en = ["Says that Jo is not right, because the left 5 is worth {kept.times} times as much as the right 5, not 10 more.", "Says that moving one place to the left makes a digit worth ten times as much.", "Uses the values {given.big} and {given.small}, or place value language, to support the answer."] }
+
+# Working back from the values: which way did the digit move?
+[[problem]]
+id = "which-way"
+level = "challenge"
+form = "backwards"
+open = true
+given = { before = 800, after = 80000 }
+check = 'keep("times", given.after / given.before)'
+text = { en = "A digit 8 is worth {given.before} in one number. In another number the same digit is worth {given.after}. Which way did it move, left or right, and how many places? Say how the value changed each place." }
+work = { en = "Tell what the value is multiplied or divided by each time the digit moves one place." }
+hints = { en = ["Is the new value greater or less?", "Each move of one place changes the value by a factor of ten.", "How many times would you multiply 800 by 10 to get the new value?"] }
+look_for = { en = ["Says that the 8 moved to the left, because its value got greater.", "Says that it moved two places, since {given.after} is {kept.times} times {given.before} and each place is a factor of ten.", "Explains that each place to the left makes the value ten times as great."] }

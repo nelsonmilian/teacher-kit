@@ -1,0 +1,80 @@
+checker = "dsl"
+example = false
+grade = 5
+benchmarks = ["MA.5.NSO.2.3"]
+langs = ["en"]
+
+[title]
+en = "Add and subtract decimals to the thousandths"
+
+[[problem]]
+id = "add-places"
+level = "practice"
+form = "direct"
+answer = "16.15"
+show_as = "decimal"
+given = { a = "12.4", b = "3.75" }
+check = 'given.a + given.b'
+cross_check = '(given.a * 100 + given.b * 100) / 100'
+trap = '(given.a * 10 + given.b * 100) / 100'
+text = { en = 'Add: \({given.a} + {given.b}\).' }
+work = { en = "Line up the decimal points before you add." }
+hints = { en = ["12.4 has one decimal place and 3.75 has two.", "Write 12.4 as 12.40 so both have hundredths.", "Add the hundredths, then the tenths, then the ones."] }
+solution = { en = ['Aligned by the decimal point, \(12.40 + 3.75\) gives the sum.', "The sum is {}."] }
+
+[[problem]]
+id = "add-thousandths"
+level = "stretch"
+form = "mistake"
+answer = "54.978"
+show_as = "decimal"
+given = { a = "45.608", b = "9.37" }
+check = 'given.a + given.b'
+cross_check = '(given.a * 1000 + given.b * 1000) / 1000'
+trap = '(given.a * 1000 + given.b * 100) / 1000'
+text = { en = 'Eli adds \({given.a} + {given.b}\) by lining up the last digits of each number and gets \(46.545\). Find the correct sum.' }
+work = { en = "Line up the decimal points, not the last digits. Write 9.37 as 9.370." }
+hints = { en = ["Where should the decimal points be?", "Write 9.37 as 9.370 so both have thousandths.", "Add the thousandths first and regroup when a place is more than 9."] }
+solution = { en = ['Aligned by the decimal point, \(45.608 + 9.370\) is the sum.', "The correct sum is {}."] }
+
+# Regrouping across the decimal point and across zeros.
+[[problem]]
+id = "regroup"
+level = "stretch"
+form = "direct"
+answer = "2.622"
+show_as = "decimal"
+given = { a = 5, b = "2.378" }
+check = 'given.a - given.b'
+cross_check = '(given.a * 1000 - given.b * 1000) / 1000'
+trap = 'given.a - floor(given.b) + (given.b - floor(given.b))'
+text = { en = 'Subtract: \({given.a} - {given.b}\).' }
+work = { en = "Write 5 as 5.000 and regroup from the ones, through the zeros, to the thousandths." }
+hints = { en = ["Write 5 with a decimal point and three zeros.", "Regroup 1 one as 10 tenths, then a tenth as 10 hundredths, and so on.", "Subtract the thousandths first."] }
+solution = { en = ['\(5.000 - 2.378\), regrouping through the zeros.', "The difference is {}."] }
+
+[[problem]]
+id = "missing-part"
+level = "challenge"
+form = "missing"
+answer = "4.625"
+show_as = "decimal"
+given = { a = "3.5", b = "8.125" }
+check = 'given.b - given.a'
+cross_check = '(given.b * 1000 - given.a * 1000) / 1000'
+trap = '(given.b * 1000 - given.a * 100) / 1000'
+text = { en = 'A board is \({given.b}\) feet long. After a piece is cut, \({given.a}\) feet are left. How long is the piece that was cut off, in feet?' }
+work = { en = "Subtract the part that is left from the whole." }
+hints = { en = ["The whole minus the part left gives the part cut off.", "Write 3.5 as 3.500.", "Regroup from the ones when a place is too small."] }
+solution = { en = ['\(8.125 - 3.500\), lined up by the decimal point.', "The piece is {} feet long."] }
+
+[[problem]]
+id = "show-algorithm"
+level = "practice"
+form = "direct"
+open = true
+given = { a = "20.05", b = "7.368" }
+text = { en = 'Use the standard algorithm to subtract \({given.a} - {given.b}\). Write the numbers in columns and show every regrouping.' }
+work = { en = "Line up the decimal points and write a zero so both numbers end in the thousandths." }
+hints = { en = ["Write 20.05 as 20.050.", "Regroup from the next place left when the digit on top is smaller.", "Put the decimal point in the answer straight under the others."] }
+look_for = { en = ["Lines the decimal points up in columns and writes a placeholder zero so {given.a} and {given.b} both have thousandths.", "Regroups across places, including from the tenths and the ones, and shows the regrouping.", "Puts the decimal point in the difference directly under the points above it."] }

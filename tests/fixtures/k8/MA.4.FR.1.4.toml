@@ -1,0 +1,120 @@
+checker = "dsl"
+example = false
+grade = 4
+benchmarks = ["MA.4.FR.1.4"]
+langs = ["en"]
+
+[title]
+en = "Comparing and ordering fractions"
+
+# Compare: Florida's own pair, mixed numbers with the same whole part.
+[[problem]]
+id = "florida-pair"
+level = "practice"
+form = "compare"
+answer = "1 2/3"
+given = { a = "1 2/3", b = "1 1/4" }
+check = 'max(given.a, given.b)'
+cross_check = 'given.b + max(given.a - given.b, 0)'
+trap = 'min(given.a, given.b)'
+text = { en = 'Which is greater, \({given.a}\) or \({given.b}\)? Compare the whole parts first, then the fractions.' }
+work = { en = "Write the greater number." }
+hints = { en = ["The whole parts are the same, so look at the fractions.", "Is 2/3 more or less than 1/2? Is 1/4 more or less than 1/2?", "2/3 is more than 1/2 and 1/4 is less than 1/2."] }
+solution = { en = ['The whole parts are equal. \(\frac{2}{3}\) is greater than \(\frac{1}{2}\) and \(\frac{1}{2}\) is greater than \(\frac{1}{4}\).', 'The greater number is {}.'] }
+
+# Compare: the larger denominator belongs to the smaller fraction.
+[[problem]]
+id = "bigger-denominator"
+level = "stretch"
+form = "mistake"
+answer = "5/6"
+given = { a = "5/8", b = "5/6" }
+check = 'max(given.a, given.b)'
+cross_check = 'given.a + max(given.b - given.a, 0)'
+trap = 'min(given.a, given.b)'
+text = { en = 'Sam says \({given.a}\) is greater than \({given.b}\) because 8 is greater than 6. Which fraction is really greater?' }
+work = { en = "Think about the size of one part in each fraction." }
+hints = { en = ["Both fractions have 5 parts.", "Are eighths or sixths bigger parts?", "Five bigger parts make more than five smaller parts."] }
+solution = { en = ['Sixths are bigger parts than eighths, and both fractions have 5 parts.', 'The greater fraction is {}.'] }
+
+# Order: the least of four fractions with different denominators.
+[[problem]]
+id = "least"
+level = "practice"
+form = "most"
+answer = "1/2"
+given = { a = "3/4", b = "1/2", c = "5/8", d = "2/3" }
+check = 'min(given.a, given.b, given.c, given.d)'
+cross_check = 'min(min(given.a, given.c), min(given.b, given.d))'
+trap = 'min(given.a, given.c)'
+text = { en = 'Which fraction is the least: \({given.a}\), \({given.b}\), \({given.c}\) or \({given.d}\)?' }
+work = { en = "Compare each fraction with 1/2." }
+hints = { en = ["Which fractions are close to 1/2?", "A bigger denominator does not always mean a bigger fraction.", "Is there a fraction that is less than half of its whole?"] }
+solution = { en = ['1/2 is the least. 5/8 is a little more than 1/2, 2/3 is more than 5/8 and 3/4 is the greatest.', 'The least fraction is {}.'] }
+
+# Order: the middle number of three when one of them is greater than one.
+[[problem]]
+id = "middle"
+level = "stretch"
+form = "direct"
+answer = "3/2"
+given = { a = "7/4", b = "5/4", c = "3/2" }
+check = '(given.a + given.b + given.c - max(given.a, given.b, given.c) - min(given.a, given.b, given.c))'
+cross_check = 'max(min(given.a, given.b), min(max(given.a, given.b), given.c))'
+trap = 'max(given.a, given.b, given.c)'
+text = { en = 'Put \({given.a}\), \({given.b}\) and \({given.c}\) in order from least to greatest. Which number is in the middle?' }
+work = { en = "Compare the numbers by counting fourths." }
+hints = { en = ["Which numbers are between 1 and 2?", "Write each as fourths if it helps.", "The middle number is greater than one number and less than the other."] }
+solution = { en = ['Counting fourths, 3/2 is 6 fourths, so the numbers in order are 5/4, 3/2 and 7/4.', 'The middle number is {}.'] }
+
+# Plot: a reader judges where the fractions sit on a scaled number line.
+[[problem]]
+id = "plot"
+level = "practice"
+form = "backwards"
+open = true
+given = { a = "3/4", b = "1 1/4", c = "3/2" }
+figure = { line = [0, 2], step = "1/4", labels = [0, 1, 2] }
+text = { en = 'Plot and label \({given.a}\), \({given.b}\) and \({given.c}\) on the number line.' }
+work = { en = "Mark a dot for each fraction and write its name above it." }
+hints = { en = ["Each small step is one fourth.", "How many fourths make 1 whole?", "3/2 is the same as 6 fourths."] }
+look_for = { en = ['Places each dot at the tick that matches its fraction: \({given.a}\) before the whole, \({given.b}\) just past it and \({given.c}\) farther along.', 'Labels each dot with its fraction, so a reader can tell which dot is which.', 'Shows the dots in order from left to right, so the dot farthest right is the greatest fraction.'] }
+
+# Compare: benchmark reasoning, judged by a reader.
+[[problem]]
+id = "benchmark"
+level = "challenge"
+form = "always"
+open = true
+given = { a = "3/8", b = "5/6" }
+figure = { fraction_wall = [1, 2, 4, 8] }
+text = { en = 'Compare \({given.a}\) and \({given.b}\) without finding a common denominator. Use the benchmark \(\frac{1}{2}\), the fraction wall or a number line. Write <, > or = and say why.' }
+work = { en = "Say which fraction is less than 1/2 and which is more." }
+hints = { en = ["Is 3/8 more or less than half of 8/8?", "Is 5/6 more or less than half of 6/6?", "A number below half is less than a number above half."] }
+look_for = { en = ['Writes \({given.a} < {given.b}\) with the sign opening toward the greater fraction.', 'Says that \({given.a}\) is less than \(\frac{1}{2}\) and \({given.b}\) is greater than \(\frac{1}{2}\), or shows it on the wall or the line.', 'Accepts any sound reason by benchmark, picture or number line, and does not require a common denominator.'] }
+
+# Compare with symbols: a reader judges the symbol and the reason, including an equal pair.
+[[problem]]
+id = "symbols"
+level = "practice"
+form = "cases"
+open = true
+given = { a = "3/5", b = "6/10" }
+figure = { shaded = ["3/5", "6/10"] }
+text = { en = 'Write <, > or = between \({given.a}\) and \({given.b}\), and say why. Use the bars or a number line to show it.' }
+work = { en = "Write the symbol and a reason." }
+hints = { en = ["Look at how much of each bar is shaded.", "Do the shaded parts reach the same place?", "Fifths are bigger parts than tenths."] }
+look_for = { en = ['Writes \({given.a} = {given.b}\), with the equal sign, because both bars show the same amount.', 'Gives a reason that the two fractions name the same amount, such as cutting each fifth into two tenths, and not only that 3 is less than 6.', 'Accepts a reason from the bars or from a number line where both fractions land at the same point.'] }
+
+# Order: a reader judges the whole ordered list.
+[[problem]]
+id = "order-list"
+level = "stretch"
+form = "pattern"
+open = true
+given = { a = "3/4", b = "1 1/2", c = "5/8", d = "1/100" }
+figure = { line = [0, 2], step = "1/4", labels = [0, 1, 2] }
+text = { en = 'Write \({given.a}\), \({given.b}\), \({given.c}\) and \({given.d}\) in order from least to greatest. You can plot them on the number line to check.' }
+work = { en = "Write the four numbers in order, then check them on the line." }
+hints = { en = ["Which numbers are less than 1/2?", "Which numbers are more than 1?", "Compare the two numbers that are left."] }
+look_for = { en = ['Writes the four numbers in order from least to greatest: \({given.d}\), \({given.c}\), \({given.a}\), \({given.b}\).', 'Explains with a benchmark such as \(\frac{1}{2}\) or 1, or with the number line, why \({given.d}\) is the least and \({given.b}\) is the greatest.', 'Accepts the symbols < written between the numbers in place of a list.'] }

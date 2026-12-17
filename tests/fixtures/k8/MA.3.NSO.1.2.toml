@@ -1,0 +1,123 @@
+checker = "dsl"
+example = false
+grade = 3
+benchmarks = ["MA.3.NSO.1.2"]
+langs = ["en"]
+
+[title]
+en = "Building 5,783 in more than one way"
+
+# Florida's first way: thousands, hundreds, tens and ones.
+[[problem]]
+id = "build"
+level = "practice"
+form = "direct"
+answer = "5783"
+given = { th = 5, h = 7, t = 8, o = 3 }
+check = """
+let n = given.th * 1000 + given.h * 100 + given.t * 10 + given.o
+keep("sum", expanded(n), "math")
+n
+"""
+cross_check = "((given.th * 10 + given.h) * 10 + given.t) * 10 + given.o"
+trap = "given.th + given.h + given.t + given.o"
+text = { en = "Mina builds a number with {given.th} thousands, {given.h} hundreds, {given.t} tens and {given.o} ones. What number does she build?" }
+work = { en = "Find the value of each group, then put them together." }
+hints = { en = ["Each thousand is worth 1000.", "Find the value of the thousands, then the hundreds.", "Add the tens and the ones last."] }
+solution = { en = ["{given.th} thousands, {given.h} hundreds, {given.t} tens and {given.o} ones make {kept.sum}.", "Mina builds {}."] }
+
+# Florida's second way: more than 9 hundreds.
+[[problem]]
+id = "hundreds"
+level = "practice"
+form = "missing"
+answer = "5783"
+given = { h = 56, o = 183 }
+check = """
+let n = given.h * 100 + given.o
+keep("sum", expanded(n), "math")
+n
+"""
+cross_check = "given.h * 1000 / 10 + given.o"
+trap = "given.h + given.o"
+text = { en = "Mina trades her thousands for hundreds and her tens for ones. Now she has {given.h} hundreds and {given.o} ones. What number is that?" }
+work = { en = "Find the value of the hundreds, then add the ones." }
+hints = { en = ["Ten hundreds make one thousand.", "Count the hundreds by hundreds.", "Add the ones on the end."] }
+solution = { en = ["{given.h} hundreds is 5600, and {given.o} ones is 183.", "Together they make {kept.sum}, which is {}."] }
+
+# Decompose as a missing part.
+[[problem]]
+id = "split"
+level = "practice"
+form = "backwards"
+answer = "183"
+given = { n = 5783, h = 56 }
+check = """
+keep("sum", expanded(given.n), "math")
+given.n - given.h * 100
+"""
+cross_check = "given.n - given.h * 1000 / 10"
+trap = "given.n - given.h"
+text = { en = "The number {given.n} is {given.h} hundreds and some ones. How many ones?" }
+work = { en = "Take the value of the hundreds away from the whole number." }
+hints = { en = ["Find the value of {given.h} hundreds.", "Take that away from the number.", "What is left is the ones."] }
+solution = { en = ["{given.h} hundreds is 5600, and {given.n} is {kept.sum}.", "{given.n} - 5600 leaves {} ones."] }
+
+# An expression for the same number.
+[[problem]]
+id = "expression"
+level = "practice"
+form = "direct"
+answer = "5000 + 700 + 80 + 3"
+show_as = "math"
+given = { n = 5783 }
+check = "expanded(given.n)"
+cross_check = "Sum(floor(given.n / 1000) * 1000, floor(given.n / 100) * 100 - floor(given.n / 1000) * 1000, floor(given.n / 10) * 10 - floor(given.n / 100) * 100, given.n - floor(given.n / 10) * 10)"
+trap = "Sum(floor(given.n / 1000), floor(given.n / 100) - floor(given.n / 1000) * 10, floor(given.n / 10) - floor(given.n / 100) * 10, given.n - floor(given.n / 10) * 10)"
+text = { en = "Write {given.n} as a sum of its thousands, its hundreds, its tens and its ones." }
+work = { en = "Say the value of each digit, not just the digit." }
+hints = { en = ["Each digit has a place.", "The 5 is in the thousands place, so it is worth more than 5.", "Write each value and join them with plus signs."] }
+solution = { en = ["The 5 is 5000, the 7 is 700, the 8 is 80 and the 3 is 3.", "So {given.n} is {}."] }
+
+# A way with more than 9 of one unit: a reader would expect a mistake.
+[[problem]]
+id = "twelve-hundreds"
+level = "stretch"
+form = "mistake"
+answer = "yes"
+show_as = "text"
+given = { th = 4, h = 12, t = 3, o = 6, n = 5236 }
+check = """
+keep("standard", expanded(given.n), "math")
+if given.th * 1000 + given.h * 100 + given.t * 10 + given.o == given.n { "yes" } else { "no" }
+"""
+cross_check = 'if ((given.th * 10 + given.h) * 10 + given.t) * 10 + given.o == given.n { "yes" } else { "no" }'
+trap = 'if given.h < 10 { "yes" } else { "no" }'
+text = { en = "Ravi says {given.n} cannot be {given.th} thousands, {given.h} hundreds, {given.t} tens and {given.o} ones, because there are more than 9 hundreds. Is {given.th} thousands, {given.h} hundreds, {given.t} tens and {given.o} ones the number {given.n}? Write yes or no." }
+work = { en = "Find the value of each part, then add them." }
+hints = { en = ["Find the value of the hundreds by themselves.", "12 hundreds is 1200.", "Add 4000, 1200, 30 and 6."] }
+solution = { en = ["{given.th} thousands is 4000, {given.h} hundreds is 1200, {given.t} tens is 30 and {given.o} ones is 6, and together they make 5236.", "In the usual way {given.n} is {kept.standard}, so the answer is {}."] }
+
+# Show with objects.
+[[problem]]
+id = "objects"
+level = "practice"
+form = "direct"
+open = true
+given = { n = 5783 }
+text = { en = "Use base-ten blocks, bundles of sticks or play money to show {given.n} in two different ways. Tell a partner how many thousands, hundreds, tens and ones you used each time." }
+work = { en = "Build both ways, then say how many of each you used." }
+hints = { en = ["Start with the most thousands you can use.", "Trade one thousand for ten hundreds.", "Count the value of each of your piles."] }
+look_for = { en = ["Builds {given.n} with a model that counts thousands, hundreds, tens and ones.", "Builds a second, different way that still makes {given.n}, for example by trading a thousand for ten hundreds.", "States how many of each unit each model uses and that both models are worth {given.n}."] }
+
+# Draw.
+[[problem]]
+id = "draw"
+level = "stretch"
+form = "compare"
+open = true
+given = { n = 5783 }
+text = { en = "Draw {given.n} with squares for thousands, flats for hundreds, lines for tens and dots for ones. Then draw it a different way that uses more than 9 hundreds." }
+work = { en = "Draw a small symbol for each unit and label what it is worth." }
+hints = { en = ["Ten hundreds make one thousand.", "Trade some of the thousands for hundreds.", "Count the total again to see that it is the same number."] }
+look_for = { en = ["Draws thousands, hundreds, tens and ones that are worth {given.n}.", "Draws a second way with more than 9 hundreds that is still worth {given.n}, and shows the trade or says how it was made.", "Labels the drawing or says the value of each part so the total can be seen as {given.n}."] }

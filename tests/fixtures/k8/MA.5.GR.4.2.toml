@@ -1,0 +1,56 @@
+checker = "dsl"
+example = false
+grade = 5
+benchmarks = ["MA.5.GR.4.2"]
+langs = ["en"]
+
+[title]
+en = "Plotting and reading points in a situation"
+
+# Plot a table from a real situation.
+[[problem]]
+id = "plot-table"
+level = "practice"
+form = "direct"
+open = true
+figure = { table = [["Week", 1, 2, 3, 4], ["Plant height (in)", 2, 3, 5, 6]], headers = "left" }
+text = { en = "Kevin measured a plant each week. The table shows its height. Plot each week and height as a point on a coordinate plane, with the week on the horizontal axis and the height on the vertical axis. Label both axes." }
+work = { en = "Plot four points: week across, height up." }
+hints = { en = ["Each column of the table is one point.", "The week is the first number and goes across.", "The height is the second number and goes up."] }
+look_for = { en = ["Plots the points (1, 2), (2, 3), (3, 5) and (4, 6) in the first quadrant with the week as the first coordinate.", "Puts the weeks on the horizontal axis and the heights on the vertical axis, each labeled with its quantity.", "Scales both axes by whole numbers and places each point at the right grid lines."] }
+
+# Interpret a point: Florida's own example.
+[[problem]]
+id = "meaning"
+level = "practice"
+form = "always"
+open = true
+figure = { plane = [[0, 10], [0, 10]], points = [[5, 7, "P"]], axes = ["Week", "Height (in)"] }
+text = { en = "For a science fair project, Kevin plotted the point (5, 7) for one of his plants. The horizontal axis shows the week and the vertical axis shows the height in inches. Tell what the 5 and the 7 mean for the plant." }
+work = { en = "Say what each number tells about the plant, with its unit." }
+hints = { en = ["Which axis is the week on?", "The first number is read along the horizontal axis.", "The second number is read along the vertical axis."] }
+look_for = { en = ["Says the 5 is the week, so the point is at the end of week 5.", "Says the 7 is the height of the plant in inches.", "Puts it together: the plant was 7 inches tall at the end of week 5, using units in words."] }
+
+# Compare two plants and catch swapped axes.
+[[problem]]
+id = "two-plants"
+level = "stretch"
+form = "compare"
+open = true
+figure = { plane = [[0, 10], [0, 10]], points = [[4, 3, "A"], [4, 6, "B"]], axes = ["Week", "Height (in)"] }
+text = { en = "Points A and B show two plants. The horizontal axis shows the week and the vertical axis shows the height in inches. Write the ordered pair for each point and tell which plant was taller at week 4, and by how much." }
+work = { en = "Write each pair, then say what the pairs tell about the two plants." }
+hints = { en = ["Both points are the same distance across.", "What does the across number tell?", "Compare the up numbers."] }
+look_for = { en = ["Writes (4, 3) for A and (4, 6) for B, the week first and the height second.", "Says both plants were measured at week 4, and plant B was taller.", "Says B was 3 inches taller than A, with the unit in words."] }
+
+# A swapped reading.
+[[problem]]
+id = "swapped-axes"
+level = "challenge"
+form = "mistake"
+open = true
+figure = { plane = [[0, 10], [0, 10]], points = [[2, 6, "C"]], axes = ["Week", "Height (in)"] }
+text = { en = "Lena looks at point C and says the plant was 2 inches tall at the end of week 6. Is she right? Explain what the pair tells about the plant." }
+work = { en = "Read the pair against the axes." }
+hints = { en = ["Which axis shows the week?", "Which number goes with the week?", "Which number is the height?"] }
+look_for = { en = ["Says Lena is not right: she swapped the two numbers.", "Says the pair (2, 6) means the plant was 6 inches tall at the end of week 2.", "Names the unit, inches for the height and weeks for the time."] }

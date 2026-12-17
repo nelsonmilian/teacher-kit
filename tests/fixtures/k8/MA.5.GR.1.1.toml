@@ -1,0 +1,113 @@
+checker = "dsl"
+example = false
+grade = 5
+benchmarks = ["MA.5.GR.1.1"]
+langs = ["en"]
+
+[title]
+en = "Sorting triangles and quadrilaterals"
+
+# A triangle named by its sides.
+[[problem]]
+id = "by-sides"
+level = "practice"
+form = "direct"
+answer = "isosceles"
+show_as = "text"
+given = { a = 7, b = 7, c = 10 }
+check = "triangle_class(given.a, given.b, given.c)"
+cross_check = "if given.a == given.b && given.b == given.c { \"equilateral\" } else { if given.a == given.b || given.b == given.c || given.a == given.c { \"isosceles\" } else { \"scalene\" } }"
+trap = "if given.a == given.b && given.b == given.c { \"equilateral\" } else { \"scalene\" }"
+text = { en = "A triangle has sides of {given.a} cm, {given.b} cm and {given.c} cm. Classify it by its sides as scalene, isosceles or equilateral." }
+work = { en = "Compare the three side lengths." }
+hints = { en = ["Which sides have the same length?", "Count how many sides match.", "Two matching sides and one different side make one of the three names."] }
+solution = { en = ["Two sides are {given.a} cm and the third is {given.c} cm, so exactly two sides match.", "The triangle is {}."] }
+
+# A triangle named by its angles, read from the drawing.
+[[problem]]
+id = "by-angles"
+level = "practice"
+form = "mistake"
+answer = "obtuse"
+show_as = "text"
+check = '''
+let s = Shape(figure.shape)
+if s.is("obtuse") { "obtuse" } else { if s.is("right") { "right" } else { "acute" } }
+'''
+cross_check = '''
+let top = figure.shape[2]
+let right = figure.shape[1]
+let turn = (0 - top[0]) * (right[0] - top[0]) + (0 - top[1]) * (0 - top[1])
+if turn < 0 { "obtuse" } else { "acute or right" }
+'''
+trap = "if Shape(figure.shape).acute >= known(2) { \"acute\" } else { \"obtuse\" }"
+figure = { shape = [[0, 0], [8, 0], [4, 3]], grid = true }
+text = { en = "Dana says this triangle is acute because two of its angles are small. Classify the triangle by its angles as acute, right or obtuse." }
+work = { en = "Compare each angle with a square corner." }
+hints = { en = ["Compare each corner with the corner of a sheet of paper.", "A triangle can have only one angle this wide.", "One angle is wider than a square corner."] }
+solution = { en = ["The angle at the top left corner is wider than a square corner, so one angle is obtuse.", "The triangle is {}."] }
+
+# A square is in more than one category.
+[[problem]]
+id = "square-rectangle"
+level = "practice"
+form = "compare"
+answer = "yes"
+show_as = "text"
+check = "if Shape(figure.shape).is(\"rectangle\") { \"yes\" } else { \"no\" }"
+cross_check = "if Shape(figure.shape).right == known(4) { \"yes\" } else { \"no\" }"
+trap = "if Shape(figure.shape).is(\"rhombus\") { \"no\" } else { \"yes\" }"
+figure = { shape = [[0, 0], [4, 0], [4, 4], [0, 4]], grid = true }
+text = { en = "This quadrilateral has four equal sides and four square corners. Does it belong to the category of rectangles? Write yes or no." }
+work = { en = "Check the defining attribute of a rectangle: four square corners." }
+hints = { en = ["What do all rectangles have in common?", "Count the square corners.", "Does the figure have what every rectangle has?"] }
+solution = { en = ["A rectangle is a quadrilateral with four square corners, and this figure has four.", "Does it belong to the rectangles? {}."] }
+
+# A rectangle's memberships, one category at a time.
+[[problem]]
+id = "rectangle-members"
+level = "stretch"
+form = "cases"
+answer = "true, true, false, false"
+show_as = "text"
+check = '''
+let s = Shape(figure.shape)
+[s.is("parallelogram"), s.is("rectangle"), s.is("rhombus"), s.is("square")]
+'''
+cross_check = '''
+let s = Shape(figure.shape)
+[s.parallel == known(2), s.right == known(4), s.name == "rhombus", s.name == "square"]
+'''
+trap = '''
+let s = Shape(figure.shape)
+[s.is("parallelogram"), s.is("rectangle"), s.is("rhombus"), s.is("rectangle")]
+'''
+figure = { shape = [[0, 0], [6, 0], [6, 3], [0, 3]], grid = true }
+text = { en = "This quadrilateral is 6 units long and 3 units wide with four square corners. For each category write true or false, in this order: parallelogram, rectangle, rhombus, square." }
+work = { en = "Check each category's defining attributes against the figure." }
+hints = { en = ["A parallelogram has two pairs of parallel sides.", "A rhombus has four equal sides.", "A square needs four equal sides and four square corners."] }
+solution = { en = ["Both pairs of opposite sides are parallel and all four corners are square, but the sides are 6 and 3 units, not all equal.", "In order: {}."] }
+
+# Explain why a figure belongs.
+[[problem]]
+id = "why-square"
+level = "stretch"
+form = "always"
+open = true
+figure = { shape = [[0, 0], [3, 0], [3, 3], [0, 3]], grid = true }
+text = { en = "Explain why every square is also a rectangle." }
+work = { en = "Say or write what a rectangle needs and show that a square has it." }
+hints = { en = ["What must a quadrilateral have to be a rectangle?", "Does a square have four square corners?", "Does being a square take anything away from that?"] }
+look_for = { en = ["Names the defining attribute of a rectangle, such as four square corners or four right angles.", "Shows that a square has that attribute, so it belongs to the category.", "Accepts an explanation in the child's own words or with a drawing."] }
+
+# Explain why a figure does not belong.
+[[problem]]
+id = "why-not"
+level = "challenge"
+form = "always"
+open = true
+figure = { shape = [[0, 0], [6, 0], [4, 3], [1, 3]], grid = true }
+text = { en = "Explain why this quadrilateral is not a parallelogram." }
+work = { en = "Compare its pairs of opposite sides." }
+hints = { en = ["What do both pairs of opposite sides of a parallelogram do?", "Look at the top and the bottom of this figure.", "Look at the left side and the right side."] }
+look_for = { en = ["States that a parallelogram needs both pairs of opposite sides parallel.", "Points out that the top and bottom are parallel but the left and right sides are not.", "Accepts a correct reason from the child's own words, a drawing or a check with a ruler."] }

@@ -1,0 +1,80 @@
+checker = "dsl"
+example = false
+grade = 5
+benchmarks = ["MA.5.NSO.2.4"]
+langs = ["en"]
+
+[title]
+en = "Estimate products and quotients with decimals"
+
+# Estimating by rounding each factor to the nearest whole number.
+[[problem]]
+id = "round-whole"
+level = "practice"
+form = "direct"
+answer = "30"
+show_as = "integer"
+given = { a = "6.1", b = "4.8" }
+check = 'rounded(given.a, 1) * rounded(given.b, 1)'
+cross_check = 'rounded(given.a, 1) * (rounded(given.b, 1) - 1) + rounded(given.a, 1)'
+trap = 'floor(given.a) * floor(given.b)'
+text = { en = 'Estimate \({given.a} \times {given.b}\) by rounding each factor to the nearest whole number first. What is the estimate?' }
+work = { en = "Round 6.1 and 4.8, then multiply the rounded numbers." }
+hints = { en = ["Look at the tenths digit of each number to round.", "6.1 is closer to 6 than to 7. 4.8 is closer to 5 than to 4.", "Multiply the two rounded numbers."] }
+solution = { en = ['\(6.1\) rounds to 6 and \(4.8\) rounds to 5, so \(6 \times 5\).', "The estimate is {}."] }
+
+# Rounding to a place that fits each number, so the estimate is near the real product.
+[[problem]]
+id = "round-place"
+level = "stretch"
+form = "mistake"
+answer = "15"
+show_as = "integer"
+given = { a = "0.48", b = 31 }
+check = 'rounded(given.a, 0.1) * rounded(given.b, 10)'
+cross_check = 'rounded(given.b, 10) / 2'
+trap = 'floor(given.a * 10) / 10 * rounded(given.b, 10)'
+text = { en = 'Sam estimates \({given.a} \times {given.b}\) by rounding \({given.a}\) down to 0.4 and \({given.b}\) to 30. Round \({given.a}\) to the nearest tenth and \({given.b}\) to the nearest ten, then multiply, to get a closer estimate.' }
+work = { en = "Round 0.48 to the nearest tenth, not down. Then multiply by 30." }
+hints = { en = ["0.48 is between 0.4 and 0.5. Which is it closer to?", "0.48 rounds up to 0.5.", "Half of 30 is 15."] }
+solution = { en = ['\(0.48\) rounds to 0.5 and \(31\) rounds to 30.', '\(0.5 \times 30\) gives the estimate, {}.'] }
+
+# Florida's own example: dividing by a number less than one makes a quotient larger than the dividend.
+[[problem]]
+id = "divide-by-small"
+level = "stretch"
+form = "compare"
+answer = "greater"
+show_as = "text"
+given = { a = 23, b = "0.42", c = 46 }
+check = 'if given.a / given.b > given.c { "greater" } else { "less" }'
+cross_check = 'if given.a > given.c * given.b { "greater" } else { "less" }'
+trap = 'if given.a * given.b > given.c { "greater" } else { "less" }'
+text = { en = 'Is \({given.a} \div {given.b}\) greater than or less than \({given.c}\)? Write greater or less. (Hint: \({given.c}\) is \({given.a} \times 2\), and \({given.b}\) is less than one-half.)' }
+work = { en = "Dividing by 0.42 asks how many 0.42s are in 23. Compare 0.42 with one-half." }
+hints = { en = ["How many halves are in 23?", "A half is bigger than 0.42, so 0.42 fits into 23 more times than a half does.", "So the quotient is more than 46."] }
+solution = { en = ['There are \(23 \times 2 = 46\) halves in 23, and 0.42 is less than a half, so more of them fit.', "The quotient is {} than 46."] }
+
+# The reasoning behind an estimate is judged by a reader.
+[[problem]]
+id = "explain-estimate"
+level = "stretch"
+form = "direct"
+open = true
+given = { a = 23, b = "0.42" }
+check = 'keep("estimate", given.a * 2)'
+text = { en = 'Estimate \({given.a} \div {given.b}\) without a calculator. Say whether your estimate is a little more or a little less than the real quotient, and explain how rounding and place value helped you.' }
+work = { en = "Think about how many 0.5s are in 23, and compare 0.42 with 0.5." }
+hints = { en = ["Which easy number is close to 0.42?", "How many halves are in 23?", "Is 0.42 more or less than a half? What does that do to the quotient?"] }
+look_for = { en = ["Replaces {given.b} with a friendlier number such as one-half and gets {kept.estimate} for an estimate (23 doubled).", "Says the real quotient is a little bigger than the estimate, because {given.b} is less than one-half and more of them fit in {given.a}.", "Uses place value or a model (for example 42 hundredths) to explain the rounding, and accepts any reasonable estimate with sound reasons."] }
+
+[[problem]]
+id = "explain-product"
+level = "practice"
+form = "direct"
+open = true
+given = { a = "6.1", b = "4.8" }
+text = { en = 'Without multiplying exactly, tell whether \({given.a} \times {given.b}\) is closer to 24, 30 or 36. Explain how rounding led you to your choice.' }
+work = { en = "Round each factor and say what you multiplied." }
+hints = { en = ["Round each factor to a whole number.", "Multiply the two rounded numbers.", "Compare your estimate with the three choices."] }
+look_for = { en = ["Rounds {given.a} and {given.b} to whole numbers and multiplies them to get an estimate.", "Chooses 30 and says why: both factors are close to whole numbers, one a little over and one a little under.", "Accepts any reasonable rounding (for example to the nearest half) if the reasoning is clear and the choice matches it."] }

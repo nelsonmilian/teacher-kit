@@ -1,6 +1,7 @@
 """A worksheet pack is evidence for a benchmark's proof link only when it passes every rule of the contract."""
 import copy
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -91,34 +92,104 @@ PACKS = {
     "MA.2.GR.2.2": ["perimeter"],
     "MA.2.DP.1.2": ["add"],
     # Grades 3–5
+    "MA.3.NSO.1.1": ["place"],
+    "MA.3.NSO.1.2": ["place"],
+    "MA.3.NSO.1.3": ["order"],
     "MA.3.NSO.1.4": ["round"],
+    "MA.3.NSO.2.1": ["add"],
     "MA.3.NSO.2.2": ["multiply"],
     "MA.3.NSO.2.3": ["multiply"],
     "MA.3.NSO.2.4": ["multiply"],
+    "MA.3.FR.1.1": ["partition"],
+    "MA.3.FR.1.2": ["partition"],
+    "MA.3.FR.2.1": ["order"],
+    "MA.3.AR.1.1": ["multiply"],
+    "MA.3.AR.1.2": ["add", "multiply"],
     "MA.3.AR.2.1": ["multiply"],
+    "MA.3.AR.2.2": ["truth", "multiply"],
     "MA.3.AR.2.3": ["missing", "multiply"],
+    "MA.3.AR.3.1": ["factors"],
     "MA.3.AR.3.2": ["factors"],
     "MA.3.AR.3.3": ["sequence"],
+    "MA.3.M.1.1": ["units"],
+    "MA.3.M.1.2": ["add", "multiply", "units"],
     "MA.3.M.2.1": ["time"],
+    "MA.3.M.2.2": ["time"],
+    "MA.3.GR.1.1": ["shape"],
+    "MA.3.GR.1.2": ["shape"],
     "MA.3.GR.2.1": ["area"],
+    "MA.3.GR.2.2": ["area", "multiply"],
+    "MA.3.GR.2.3": ["perimeter", "area"],
+    "MA.3.GR.2.4": ["area", "perimeter"],
+    "MA.3.DP.1.1": ["plot.data"],
+    "MA.3.DP.1.2": ["plot.data"],
+    "MA.4.NSO.1.2": ["place"],
+    "MA.4.NSO.1.3": ["order"],
     "MA.4.NSO.1.4": ["round"],
+    "MA.4.NSO.1.5": ["order"],
     "MA.4.NSO.2.1": ["multiply"],
     "MA.4.NSO.2.2": ["multiply"],
+    "MA.4.NSO.2.3": ["multiply"],
+    "MA.4.NSO.2.4": ["divide.remainder"],
+    "MA.4.NSO.2.5": ["multiply", "round"],
     "MA.4.NSO.2.6": ["add", "place"],
     "MA.4.NSO.2.7": ["add"],
+    "MA.4.FR.1.4": ["order"],
+    "MA.4.FR.2.1": ["partition", "add"],
     "MA.4.FR.2.2": ["add"],
+    "MA.4.FR.2.3": ["add"],
     "MA.4.FR.2.4": ["multiply"],
+    "MA.4.AR.1.1": ["multiply", "divide.remainder"],
+    "MA.4.AR.1.2": ["add"],
+    "MA.4.AR.1.3": ["multiply"],
+    "MA.4.AR.2.1": ["truth", "add", "multiply"],
+    "MA.4.AR.2.2": ["multiply"],
     "MA.4.AR.3.1": ["factors"],
     "MA.4.AR.3.2": ["sequence"],
+    "MA.4.M.1.1": ["units"],
     "MA.4.M.1.2": ["units"],
+    "MA.4.M.2.1": ["add", "multiply", "time"],
+    "MA.4.M.2.2": ["add", "money"],
     "MA.4.GR.1.1": ["angle"],
+    "MA.4.GR.1.2": ["add"],
+    "MA.4.GR.1.3": ["angle"],
+    "MA.4.GR.2.1": ["perimeter", "area", "missing"],
     "MA.4.GR.2.2": ["perimeter", "area"],
+    "MA.4.DP.1.1": ["frequency"],
+    "MA.4.DP.1.2": ["summary"],
+    "MA.4.DP.1.3": ["summary"],
+    "MA.5.NSO.1.1": ["place"],
+    "MA.5.NSO.1.2": ["place"],
+    "MA.5.NSO.1.3": ["place"],
+    "MA.5.NSO.1.4": ["order"],
     "MA.5.NSO.1.5": ["round"],
+    "MA.5.NSO.2.1": ["multiply"],
+    "MA.5.NSO.2.2": ["divide.remainder"],
+    "MA.5.NSO.2.3": ["add"],
+    "MA.5.NSO.2.4": ["round", "multiply"],
     "MA.5.NSO.2.5": ["multiply", "place"],
     "MA.5.FR.2.1": ["add"],
     "MA.5.FR.2.2": ["multiply"],
+    "MA.5.FR.2.3": ["multiply"],
     "MA.5.FR.2.4": ["multiply"],
+    "MA.5.AR.1.1": ["add", "multiply", "divide.remainder"],
+    "MA.5.AR.1.2": ["add", "multiply"],
+    "MA.5.AR.1.3": ["multiply"],
+    "MA.5.AR.2.2": ["expr"],
+    "MA.5.AR.2.3": ["truth", "add", "multiply"],
+    "MA.5.AR.2.4": ["missing"],
+    "MA.5.AR.3.1": ["sequence"],
+    "MA.5.AR.3.2": ["function"],
+    "MA.5.M.1.1": ["units"],
+    "MA.5.M.2.1": ["money"],
+    "MA.5.GR.1.1": ["shape"],
+    "MA.5.GR.1.2": ["shape"],
+    "MA.5.GR.2.1": ["perimeter", "area"],
     "MA.5.GR.3.1": ["solid"],
+    "MA.5.GR.3.2": ["solid"],
+    "MA.5.GR.3.3": ["solid"],
+    "MA.5.DP.1.1": ["frequency"],
+    "MA.5.DP.1.2": ["summary"],
     # Grades 6–8
     "MA.6.NSO.2.2": ["multiply"],
     "MA.6.NSO.3.2": ["factors"],
@@ -159,6 +230,18 @@ RUBRIC_PACKS = {
     "MA.K.GR.1.5",
     "MA.1.GR.1.2",
     "MA.2.DP.1.1",
+    # Grades 3–5
+    "MA.3.FR.1.3",
+    "MA.3.FR.2.2",
+    "MA.3.GR.1.3",
+    "MA.4.NSO.1.1",
+    "MA.4.FR.1.1",
+    "MA.4.FR.1.2",
+    "MA.4.FR.1.3",
+    "MA.5.FR.1.1",
+    "MA.5.AR.2.1",
+    "MA.5.GR.4.1",
+    "MA.5.GR.4.2",
 }
 
 
@@ -535,15 +618,18 @@ def test_sympy_agrees_with_every_pilot_answer_and_trap():
             assert wrong != answer, where
             assert [read(text) for text in said[problem["id"]]["grades"]["traps"]] == [wrong], where
             seen += 1
-    assert (len(found), seen) == (125, 511)
+    assert (len(found), seen) == (195, 767)
 
 
 # Temporary, until the Rust engine is the default: the page's JS engine on the same problems. Each DSL check is
 # rewritten as the JS check a pack without checker = "dsl" would carry, using that engine's own fractions, amounts
 # and points. Remove this test and as_js with the JS checker. The SymPy test above stays.
-# Differences recorded, not fixed: the page's JS engine has no histogram, so a problem whose checks count bins
-# with it has no JS twin. SymPy above still works every one of them.
-JS_LACKS = ("histogram(",)
+# Differences recorded, not fixed: operations the page's JS engine does not have, so a problem whose checks use one
+# has no JS twin. SymPy above still works every one of them. A relation's domain and range are there, but as several
+# answers, which the page cannot hold a trap to.
+JS_LACKS = {"histogram", "mean", "median", "relativeFrequency", "proportion", "similar_sss", "sample_inference",
+            "avg_rate", "arc_sector", "box_surface_area", "affine_model", "lcm", "primePowers", "record", "domain",
+            "range"}
 JS_ENGINE = """
 const K = require(process.argv[1]);
 let text = "";
@@ -560,7 +646,16 @@ def test_the_page_js_engine_agrees_with_the_rust_engine_on_every_pilot_problem()
     found = examples.reports(PACKS)
 
     def lacking(problem):
-        return any(op in problem[key] for op in JS_LACKS for key in ("check", "cross_check", "trap"))
+        try:
+            for key in ("check", "cross_check", "trap"):
+                as_js(problem[key])
+        except ValueError as why:
+            if missing := re.fullmatch(r"the page's JS engine has no (?:usable \.)?(\w+)\(\)", str(why)):
+                # Only a difference recorded above excuses a problem: any other is a gap in as_js to close.
+                assert missing.group(1) in JS_LACKS, why
+                return True
+            raise
+        return False
 
     def twins(wrong):
         packs = {}
@@ -597,7 +692,7 @@ def test_the_page_js_engine_agrees_with_the_rust_engine_on_every_pilot_problem()
             # Both follow the known mistake to the same wrong answer.
             assert [read(result["trap"])] == [read(t) for t in rust[result["id"]]["grades"]["traps"]], where
             seen += 1
-    assert seen == 508
+    assert seen == 750
     # With the mistake's answer stated in place of the right one, the JS engine refuses every problem, as Rust would.
     for code, results in twins(wrong=True).items():
         assert all(not r["ok"] and any("check gives" in note for note in r["notes"]) for r in results), (code, results)

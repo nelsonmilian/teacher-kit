@@ -1,0 +1,100 @@
+checker = "dsl"
+example = false
+grade = 4
+benchmarks = ["MA.4.DP.1.1"]
+langs = ["en"]
+
+[title]
+en = "Collecting and showing hat sizes"
+
+# Florida's own context: hat sizes to the nearest half inch, counted for a line plot.
+[[problem]]
+id = "count-xs"
+level = "practice"
+form = "direct"
+answer = "3/7"
+given = { sizes = [20, "20 1/2", 21, "20 1/2", 20, "20 1/2", "21 1/2"], x = "20 1/2" }
+check = "Data(given.sizes).relativeFrequency(given.x)"
+cross_check = "Data(given.sizes).frequency(given.x) / Data(given.sizes).count"
+trap = "Data(given.sizes).frequency(given.x)"
+text = { en = 'A softball team measured the distance around each head to the nearest half inch: {given.sizes} inches. A line plot puts one X above each measurement. What fraction of the X marks go above \({given.x}\)?' }
+work = { en = "Go through the list and count every measurement equal to {given.x}." }
+hints = { en = ["Each player gets one X.", "Players with the same size get their Xs stacked.", "Count every {given.x} in the list, not only the first one, then write it over the number of players."] }
+solution = { en = ["Reading the list, the size {given.x} appears again and again.", "The fraction of the Xs above it is {}."] }
+
+# A plot that left out a repeated value.
+[[problem]]
+id = "missed-repeat"
+level = "practice"
+form = "mistake"
+answer = "1/3"
+given = { sizes = ["20 1/2", 21, "20 3/4", 21, "20 1/2", 22], x = 21 }
+check = "Data(given.sizes).relativeFrequency(given.x)"
+cross_check = "Data(given.sizes).frequency(given.x) / Data(given.sizes).count"
+trap = "1 / len(given.sizes)"
+text = { en = 'The measurements are {given.sizes} inches. Kim put one X above {given.x} on her line plot. What fraction of all the Xs should be above {given.x}?' }
+work = { en = "Count the measurements equal to {given.x}." }
+hints = { en = ["Kim counted each size once.", "Look for the size 21 more than once.", "Count them all."] }
+solution = { en = ["The size {given.x} is in the list more than once, and a repeat gets its own X.", "The fraction of the Xs above it should be {}."] }
+
+# Which value gets the taller stack.
+[[problem]]
+id = "taller-stack"
+level = "stretch"
+form = "compare"
+answer = "21"
+given = { sizes = ["20 1/2", 21, "20 3/4", 21, "20 1/2", 21, 22], a = "20 1/2", b = 21 }
+check = "if Data(given.sizes).relativeFrequency(given.b) > Data(given.sizes).relativeFrequency(given.a) { given.b } else { given.a }"
+cross_check = "Data(given.sizes).mode()[0]"
+trap = "given.a"
+text = { en = 'The measurements are {given.sizes} inches. On a line plot, which gets the taller stack of Xs, {given.a} or {given.b}? Write that measurement.' }
+work = { en = "Count the Xs for each of the two measurements, then compare them." }
+hints = { en = ["Count the measurements equal to 20 1/2.", "Count the measurements equal to 21.", "Which count is larger?"] }
+solution = { en = ["Counting each measurement in the list gives the heights of the two stacks.", "The taller stack is above {}."] }
+
+# A reader judges the line plot.
+[[problem]]
+id = "make-line-plot"
+level = "practice"
+form = "direct"
+open = true
+given = { sizes = [20, "20 1/2", 21, "20 1/2", 20, "20 1/2", "21 1/2"] }
+check = 'keep("n", len(given.sizes))'
+text = { en = 'Make a line plot of the hat sizes {given.sizes} inches. Number the line in half inches and put one X above each measurement.' }
+work = { en = "Draw a line, mark the half inches, then add the Xs." }
+hints = { en = ["The line has to include the smallest and the largest size.", "Mark each half inch, even if no size is there.", "Stack the Xs where a size repeats."] }
+look_for = { en = ["Numbers the line at equal steps of half an inch from the smallest size to the largest, with fractions placed correctly.", "Puts one X for every measurement, repeats stacked, so {kept.n} Xs in all.", "Labels the line with the unit inches."] }
+
+[[problem]]
+id = "make-stem-leaf"
+level = "stretch"
+form = "direct"
+open = true
+given = { scores = [34, 41, 45, 38, 41, 52] }
+check = 'keep("n", len(given.scores))'
+text = { en = 'Make a stem-and-leaf plot of the scores {given.scores}. Write a key that says what a stem and a leaf mean.' }
+work = { en = "Put the tens in the stem and the ones in the leaves, in order." }
+hints = { en = ["The stems are the tens digits.", "Each score gets its own leaf, even when two scores are the same.", "Write a key such as 3 | 4 means 34."] }
+look_for = { en = ["Lists each tens digit once as a stem and every ones digit as a leaf, in order, so there are {kept.n} leaves in all.", "Repeated scores appear as repeated leaves.", "Includes a key that shows how to read a leaf."] }
+
+[[problem]]
+id = "make-table"
+level = "practice"
+form = "direct"
+open = true
+given = { sizes = [20, "20 1/2", 21, "20 1/2", 20, "20 1/2", "21 1/2"] }
+check = 'keep("n", len(given.sizes))'
+text = { en = 'Make a table of the hat sizes {given.sizes} inches. Show each measurement and how many players have it.' }
+work = { en = "Write each different measurement once, then its count." }
+hints = { en = ["List each different size once.", "Count how many times each size is in the list.", "Check that the counts add up to the number of players."] }
+look_for = { en = ["Lists every different measurement once, including fractions, with its count beside it.", "The counts add up to {kept.n}, the number of measurements, so no repeat is lost.", "Has a title or headings that say what each column shows."] }
+
+[[problem]]
+id = "collect"
+level = "challenge"
+form = "direct"
+open = true
+text = { en = 'Measure the distance around the head of at least five classmates to the nearest half inch. Record each measurement, then show your data in a table or on a line plot.' }
+work = { en = "Write each measurement as you take it before you make the display." }
+hints = { en = ["Use a tape measure or string and a ruler.", "Round each measurement to the nearest half inch.", "Make the display from your record."] }
+look_for = { en = ["Records a measurement for every classmate in a list or table before displaying them.", "Measurements are rounded to the nearest half inch and written with fractions or halves.", "The display holds every measurement recorded, repeats included."] }

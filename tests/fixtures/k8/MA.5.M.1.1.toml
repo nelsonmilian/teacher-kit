@@ -1,0 +1,83 @@
+checker = "dsl"
+example = false
+grade = 5
+benchmarks = ["MA.5.M.1.1"]
+langs = ["en"]
+
+[title]
+en = "Changing units in more than one step"
+
+# Florida's own example: minutes in a week, with every fact given.
+[[problem]]
+id = "week"
+level = "practice"
+form = "direct"
+answer = "10080"
+given = { weeks = 1, days = 7, hours = 24, minutes = 60 }
+check = 'unit(qty(given.weeks * given.days * given.hours, "h"), "min")'
+cross_check = "given.weeks * given.days * given.hours * given.minutes"
+trap = "given.days * given.hours"
+text = { en = "There are {given.minutes} minutes in 1 hour, {given.hours} hours in 1 day and {given.days} days in {given.weeks} week. How many minutes are in {given.weeks} week?" }
+unit = { en = "minutes" }
+work = { en = "Change weeks to days, days to hours and hours to minutes. Write each step." }
+hints = { en = ["Start with how many days are in the week.", "Then change the days to hours, using the fact the problem gives.", "Then change the hours to minutes."] }
+solution = { en = ["Change one unit at a time: weeks to days, days to hours, hours to minutes.", "There are {} minutes in one week."] }
+
+# Length with a decimal: yards, feet, inches, and a piece taken off.
+[[problem]]
+id = "rope"
+level = "practice"
+form = "missing"
+answer = "54"
+given = { yards = "2.5", feet = 3, ft_in_yd = 3, in_in_ft = 12 }
+check = 'unit(qty(given.yards, "yd") - qty(given.feet, "ft"), "in")'
+cross_check = "(given.yards * given.ft_in_yd - given.feet) * given.in_in_ft"
+trap = "given.yards * given.in_in_ft - given.feet"
+text = { en = "There are {given.ft_in_yd} feet in 1 yard and {given.in_in_ft} inches in 1 foot. A rope is {given.yards} yards long. Ed cuts off {given.feet} feet. How many inches long is the rope that is left?" }
+unit = { en = "inches" }
+work = { en = "Write the rope's length in feet first, take away the piece, then change to inches." }
+hints = { en = ["The rope and the piece are in different units. Which unit is easier to use for both?", "Change the yards to feet and take away the piece.", "Then change the feet that are left to inches."] }
+solution = { en = ["The rope is {given.yards} yards, which is 7.5 feet, and after the cut it is 4.5 feet.", "The rope left is {} inches long."] }
+
+# Capacity: quarts change to gallons, and the answer is a fraction.
+[[problem]]
+id = "juice"
+level = "stretch"
+form = "backwards"
+answer = "15/2"
+given = { quarts = 6, days = 5, qt_in_gal = 4 }
+check = 'unit(qty(given.quarts * given.days, "qt"), "gal")'
+cross_check = "given.quarts * given.days / given.qt_in_gal"
+trap = "given.quarts * given.days * given.qt_in_gal"
+text = { en = "There are {given.qt_in_gal} quarts in 1 gallon. A class drinks {given.quarts} quarts of juice each day for {given.days} days. How many gallons of juice is that? Write the answer as a fraction." }
+unit = { en = "gallons" }
+work = { en = "Find the number of quarts first, then change quarts to gallons." }
+hints = { en = ["How many quarts are drunk in all?", "Is a gallon a bigger or a smaller amount than a quart?", "Divide the quarts by the number of quarts in a gallon."] }
+solution = { en = ["The class drinks 30 quarts in all.", "A gallon is 4 quarts, so that is {} gallons."] }
+
+# Metric length with a decimal, and a piece to take away.
+[[problem]]
+id = "wall"
+level = "challenge"
+form = "compare"
+answer = "310"
+given = { wall = "6.5", posters = 4, wide = 85, cm_in_m = 100 }
+check = 'unit(qty(given.wall, "m") - qty(given.posters * given.wide, "cm"), "cm")'
+cross_check = "given.wall * given.cm_in_m - given.posters * given.wide"
+trap = "given.wall * given.cm_in_m - given.wide"
+text = { en = "There are {given.cm_in_m} centimeters in 1 meter. A wall is {given.wall} meters long. Pat hangs {given.posters} posters side by side, and each poster is {given.wide} centimeters wide. How many centimeters of the wall are left?" }
+unit = { en = "cm" }
+work = { en = "Write the wall in centimeters, then take away the width of all the posters." }
+hints = { en = ["The wall and the posters are in different units. Choose one unit for both.", "Change the wall to centimeters.", "Take away the total width of all the posters."] }
+solution = { en = ["The wall is 650 centimeters long, and the posters take 340 centimeters.", "The wall has {} centimeters left."] }
+
+# The reader judges how the steps are organised.
+[[problem]]
+id = "explain-steps"
+level = "stretch"
+form = "always"
+open = true
+text = { en = "There are 3 feet in 1 yard and 12 inches in 1 foot. Mia says there are 3 + 12 = 15 inches in a yard. Say what is wrong and write the conversion steps for inches in 1 yard." }
+work = { en = "Write the steps in order, with the unit of each number." }
+hints = { en = ["Is it more likely to add or to multiply when you change to a smaller unit?", "How many inches are in each of the 3 feet?", "Write the steps as one multiplication and name the unit of each factor."] }
+look_for = { en = ["The student says that the facts must be multiplied, because each of the 3 feet holds 12 inches, and not added.", "The steps change yards to feet and feet to inches, with the unit named at each step, for example 3 feet in a yard and 12 inches in a foot.", "Accept a table, a picture or a chain of conversions, so long as every number has its unit."] }

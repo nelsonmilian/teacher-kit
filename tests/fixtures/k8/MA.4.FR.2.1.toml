@@ -1,0 +1,82 @@
+checker = "dsl"
+example = false
+grade = 4
+benchmarks = ["MA.4.FR.2.1"]
+langs = ["en"]
+
+[title]
+en = "Breaking a fraction into parts of the same size"
+
+# Decompose: Florida's own fraction as equal parts.
+[[problem]]
+id = "equal-parts"
+level = "practice"
+form = "direct"
+answer = "3/8"
+given = { n = 9, d = 8, k = 3 }
+check = 'equal_share(given.n / given.d, given.k)'
+cross_check = '(given.n / given.k) / given.d'
+trap = '(given.n / given.k) / (given.d * given.k)'
+text = { en = 'Write \(\frac{{given.n}}{{given.d}}\) as the sum of {given.k} equal fractions with denominator {given.d}. What is each fraction?' }
+work = { en = "Share the eighths into the equal parts." }
+hints = { en = ["The denominator stays 8 in every part.", "How many eighths are there in all?", "Share 9 eighths equally among 3 parts."] }
+solution = { en = ['9 eighths shared equally among 3 parts gives 3 eighths in each part.', 'Each fraction is {}, so \(\frac{3}{8} + \frac{3}{8} + \frac{3}{8} = \frac{9}{8}\).'] }
+
+# Equation: the missing part of a sum.
+[[problem]]
+id = "missing-part"
+level = "practice"
+form = "missing"
+answer = "5/8"
+given = { n = 11, d = 8, a = 6 }
+check = 'given.n / given.d - given.a / given.d'
+cross_check = '(given.n - given.a) / given.d'
+trap = 'given.n / given.d + given.a / given.d'
+text = { en = 'What fraction makes \(\frac{{given.n}}{{given.d}} = \frac{{given.a}}{{given.d}} + \square\) true?' }
+work = { en = "Take the eighths you know away from all the eighths." }
+hints = { en = ["Both fractions count eighths.", "How many eighths are left after 6 eighths?", "11 eighths take away 6 eighths."] }
+solution = { en = ['11 eighths take away 6 eighths leaves 5 eighths.', "The missing fraction is {}."] }
+
+# Equation: which of several sums really equal the fraction.
+[[problem]]
+id = "which-sums"
+level = "stretch"
+form = "mistake"
+answer = "true, false, true"
+show_as = "text"
+given = { n = 7, d = 6, a = 4, b = 3, c = 5, e = 1 }
+check = '[given.a / given.d + given.b / given.d == given.n / given.d, given.c / given.d + given.e / given.d == given.n / given.d, given.c / given.d + given.e / given.d + given.e / given.d == given.n / given.d]'
+cross_check = '[given.a + given.b == given.n, given.c + given.e == given.n, given.c + given.e + given.e == given.n]'
+trap = '[given.a / given.d + given.b / given.d == given.n / given.d, given.c / given.d + given.e / given.d == given.n / given.d, given.c / given.d + given.e / given.d == given.n / given.d]'
+text = { en = 'Three students broke \(\frac{{given.n}}{{given.d}}\) into parts. Is each sum equal to \(\frac{{given.n}}{{given.d}}\)? Write true or false for each, in order: "\(\frac{{given.a}}{{given.d}} + \frac{{given.b}}{{given.d}}\)", "\(\frac{{given.c}}{{given.d}} + \frac{{given.e}}{{given.d}}\)", "\(\frac{{given.c}}{{given.d}} + \frac{{given.e}}{{given.d}} + \frac{{given.e}}{{given.d}}\)".' }
+work = { en = "Add the parts in each sum and compare with the whole." }
+hints = { en = ["Each sum counts sixths.", "Add the numerators of each sum.", "Does each sum come to 7 sixths?"] }
+solution = { en = ['The first sum is 4 + 3 = 7 sixths and the third is 5 + 1 + 1 = 7 sixths. The second is only 5 + 1 = 6 sixths.', "In order: {}."] }
+
+# Objects: a reader judges that the objects show the same decomposition as the equation.
+[[problem]]
+id = "objects"
+level = "practice"
+form = "always"
+open = true
+given = { n = 9, d = 8, k = 3 }
+check = 'keep("each", equal_share(given.n, given.k))'
+figure = { shaded = "9/8" }
+text = { en = 'The bars show \(\frac{{given.n}}{{given.d}}\). Use fraction pieces, paper strips or counters to show \(\frac{{given.n}}{{given.d}}\) as {given.k} equal parts. Then write the equation your pieces show.' }
+work = { en = "Build it with objects, then write the equation." }
+hints = { en = ["What fraction is each piece?", "How many pieces make 9 eighths?", "Put the same number of eighths in each part."] }
+look_for = { en = ['Builds {given.k} equal parts of {kept.each} eighths each from pieces that are all eighths.', 'Writes an equation such as \(\frac{{kept.each}}{{given.d}} + \frac{{kept.each}}{{given.d}} + \frac{{kept.each}}{{given.d}} = \frac{{given.n}}{{given.d}}\) that matches the pieces on the table.', 'Accepts a different split into eighths, such as one big part and one small part, if the equation matches the objects.'] }
+
+# Draw and equation: several ways, judged by a reader.
+[[problem]]
+id = "two-ways"
+level = "challenge"
+form = "cases"
+open = true
+given = { n = 5, d = 6 }
+check = 'keep("whole", given.n / given.d)'
+figure = { shaded = "5/6" }
+text = { en = 'Write \(\frac{{given.n}}{{given.d}}\) as a sum of fractions with denominator {given.d} in two different ways. For each way, draw the parts on a bar and write the equation.' }
+work = { en = "Draw a bar for each way and write each equation." }
+hints = { en = ["Every part is a number of sixths.", "Which numbers of sixths make 5 sixths in all?", "Try one big part and a small part, then try more parts."] }
+look_for = { en = ['Gives two different sums of fractions with denominator {given.d}, each of which adds to \(\frac{{given.n}}{{given.d}}\).', 'Draws each sum as parts of one bar cut into {given.d} equal parts, and the drawing matches the equation.', 'Accepts any correct split into parts of the same size, with two parts or with more, and counts the same parts written in another order as one way.'] }

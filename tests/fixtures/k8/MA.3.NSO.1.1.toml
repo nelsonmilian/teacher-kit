@@ -1,0 +1,86 @@
+checker = "dsl"
+example = false
+grade = 3
+benchmarks = ["MA.3.NSO.1.1"]
+langs = ["en"]
+
+[title]
+en = "Writing numbers to 10,000 in three forms"
+
+# Florida's own number, in expanded form.
+[[problem]]
+id = "expanded"
+level = "practice"
+form = "direct"
+answer = "2000 + 500 + 30"
+show_as = "math"
+given = { n = 2530 }
+check = "expanded(given.n)"
+cross_check = "Sum(floor(given.n / 1000) * 1000, floor(given.n / 100) * 100 - floor(given.n / 1000) * 1000, floor(given.n / 10) * 10 - floor(given.n / 100) * 100)"
+trap = "Sum(floor(given.n / 1000), floor(given.n / 100) - floor(given.n / 1000) * 10, floor(given.n / 10) - floor(given.n / 100) * 10)"
+text = { en = "Write {given.n} in expanded form. Leave out any place that has a zero." }
+work = { en = "Say the value of each digit, not just the digit." }
+hints = { en = ["Each digit has a place.", "The 2 is in the thousands place, so it is worth more than 2.", "Write the value of the thousands, then the hundreds, then the tens."] }
+solution = { en = ["The 2 is 2 thousands, which is 2000. The 5 is 5 hundreds, which is 500. The 3 is 3 tens, which is 30. The ones digit is 0, so it adds nothing.", "In expanded form, {given.n} is {}."] }
+
+# A zero in the hundreds and tens places.
+[[problem]]
+id = "standard"
+level = "practice"
+form = "backwards"
+answer = "4007"
+given = { th = 4000, o = 7 }
+check = """
+let n = given.th + given.o
+keep("expanded", expanded(n), "math")
+n
+"""
+cross_check = "given.o + given.th"
+trap = "given.th / known(10) + given.o"
+text = { en = "Write {given.th} + {given.o} in standard form." }
+work = { en = "Decide what goes in the hundreds and the tens places." }
+hints = { en = ["There are 4 thousands.", "There are no hundreds and no tens, so those places need a zero.", "Put the 7 in the ones place."] }
+solution = { en = ["{kept.expanded} has 4 thousands, no hundreds, no tens and 7 ones.", "The number in standard form is {}."] }
+
+# A zero in the tens place: a student writes the 7 as seventy.
+[[problem]]
+id = "expanded-seven"
+level = "stretch"
+form = "mistake"
+answer = "4000 + 7"
+show_as = "math"
+given = { n = 4007, wrong = 70 }
+check = """
+extra(given.wrong)
+expanded(given.n)
+"""
+cross_check = "Sum(floor(given.n / 1000) * 1000, given.n - floor(given.n / 1000) * 1000)"
+trap = "Sum(floor(given.n / 1000) * 1000, given.wrong, given.n - floor(given.n / 1000) * 1000)"
+text = { en = "Dev writes {given.n} in expanded form as \"4000 + {given.wrong} + 7\". Write {given.n} correctly in expanded form." }
+work = { en = "Say the value of the digit in each place." }
+hints = { en = ["Check which place the 7 is in.", "The tens place has a zero.", "Leave out any place that has a zero."] }
+solution = { en = ["The 7 is in the ones place and the tens place and the hundreds place have a zero, so there is no 70 to add.", "In expanded form {given.n} is {}."] }
+
+# Reading is spoken, so a reader hears it.
+[[problem]]
+id = "read"
+level = "practice"
+form = "direct"
+open = true
+given = { a = 2530, b = 4007, c = 10000 }
+text = { en = "Read each number out loud to a partner: {given.a}; {given.b}; {given.c}. Then write each of them in word form." }
+work = { en = "Say the thousands first, then the hundreds, tens and ones." }
+hints = { en = ["Look at the comma. It comes after the thousands.", "Say nothing for a place with a zero.", "Your partner should be able to write the number from what you say."] }
+look_for = { en = ["Reads each number in the right order, thousands first, and does not say a place that has a zero, so 4,007 is not read as four thousand seventy.", "Reads 10,000 as ten thousand.", "Writes each word form with the right spelling, such as two thousand five hundred thirty."] }
+
+# Word form: spelling is judged by a reader.
+[[problem]]
+id = "word-form"
+level = "stretch"
+form = "direct"
+open = true
+given = { a = 2530, b = 4007 }
+text = { en = "Write {given.a} and {given.b} in word form." }
+work = { en = "Say each number out loud, then write each word." }
+hints = { en = ["Start with the thousands.", "Say nothing for a place with a zero.", "Check the spelling of every word."] }
+look_for = { en = ["Writes {given.a} as two thousand five hundred thirty, with every word spelled correctly.", "Writes {given.b} as four thousand seven and does not write seventy.", "Writes each word form in the same order as the digits, from the thousands down."] }

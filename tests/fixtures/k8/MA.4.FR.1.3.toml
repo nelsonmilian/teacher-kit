@@ -1,0 +1,51 @@
+checker = "dsl"
+example = false
+grade = 4
+benchmarks = ["MA.4.FR.1.3"]
+langs = ["en"]
+
+[title]
+en = "Equivalent fractions"
+
+# Identify: pairs that look alike, with a non-example made by adding.
+[[problem]]
+id = "identify"
+level = "practice"
+form = "compare"
+open = true
+given = { a = 2, b = 3, c = 4, d = 6, e = 5 }
+check = 'keep("diff", given.c - given.a)'
+figure = { shaded = ["2/3", "4/6", "4/5"] }
+text = { en = 'Look at the bars. Which pairs name the same amount: \(\frac{{given.a}}{{given.b}}\) and \(\frac{{given.c}}{{given.d}}\), or \(\frac{{given.a}}{{given.b}}\) and \(\frac{{given.c}}{{given.e}}\)? Explain how you know.' }
+work = { en = "Compare the shaded parts of the bars and say which pair is equivalent." }
+hints = { en = ["Look at how much of each bar is shaded.", "Do the shaded parts of two bars reach the same place?", "Fifths are bigger parts than sixths."] }
+look_for = { en = ['Says that \(\frac{{given.a}}{{given.b}}\) and \(\frac{{given.c}}{{given.d}}\) are equivalent and that \(\frac{{given.a}}{{given.b}}\) and \(\frac{{given.c}}{{given.e}}\) are not.', 'Gives a reason from the bars, a number line or the factor 2 applied to both the top and the bottom, and does not say only that the numerators grew.', 'Notices that adding {kept.diff} to the top and bottom of \(\frac{{given.a}}{{given.b}}\) does not give an equivalent fraction.'] }
+
+# Generate: equivalent fractions, including a fraction greater than one.
+[[problem]]
+id = "generate"
+level = "practice"
+form = "direct"
+open = true
+given = { n = 5, d = 3, e = 12 }
+check = '''
+keep("k", given.e / given.d)
+keep("top", given.n * given.e / given.d)
+'''
+text = { en = 'Write a fraction equivalent to \(\frac{{given.n}}{{given.d}}\) with denominator {given.e}. Then write one more equivalent fraction of your own, and show how you made each.' }
+work = { en = "Show the number you used on the top and the bottom." }
+hints = { en = ["How many times does 3 go into 12?", "Do the same to the top as you did to the bottom.", "Pick another number to multiply both parts by."] }
+look_for = { en = ['Writes \(\frac{{kept.top}}{{given.e}}\) for the fraction with denominator {given.e}, by multiplying the top and the bottom by {kept.k}.', 'Writes a second fraction that is equivalent to \(\frac{{given.n}}{{given.d}}\), made by multiplying the top and the bottom by the same number.', 'Accepts a model or a number line instead of the multiplication, if both fractions name the same amount.'] }
+
+# Describe: how both parts change, and a change by adding.
+[[problem]]
+id = "describe"
+level = "stretch"
+form = "mistake"
+open = true
+given = { a = 2, b = 3, c = 8, d = 12, e = 4, f = 5 }
+check = 'keep("k", given.d / given.b)'
+text = { en = 'Maya turns \(\frac{{given.a}}{{given.b}}\) into \(\frac{{given.c}}{{given.d}}\). Leo turns \(\frac{{given.a}}{{given.b}}\) into \(\frac{{given.e}}{{given.f}}\) by adding {given.a} to the top and to the bottom. Describe what happened to the top and the bottom in each. Whose new fraction is equivalent to \(\frac{{given.a}}{{given.b}}\)?' }
+work = { en = "Say how the top changed and how the bottom changed for each student." }
+hints = { en = ["What do you multiply 2 by to get 8?", "What do you multiply 3 by to get 12?", "Is it the same number? What did Leo do instead?"] }
+look_for = { en = ['Says that Maya multiplied the top and the bottom both by {kept.k}, the same factor, so her fraction is equivalent.', 'Says that Leo added the same amount to the top and the bottom, which does not keep the amount the same, so his fraction is not equivalent.', 'Uses a model, a number line or an equation to show why, and accepts the description in their own words.'] }

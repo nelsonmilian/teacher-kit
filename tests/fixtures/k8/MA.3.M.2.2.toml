@@ -1,0 +1,84 @@
+checker = "dsl"
+example = false
+grade = 3
+benchmarks = ["MA.3.M.2.2"]
+langs = ["en"]
+
+[title]
+en = "How long? Elapsed time stories"
+
+# Florida's own example: 6:45 a.m. to 8:15 a.m.
+[[problem]]
+id = "bus"
+level = "practice"
+form = "direct"
+answer = "90"
+unit = { en = "minutes" }
+given = { sh = 6, sm = 45, eh = 8, em = 15 }
+check = 'Time(given.sh, given.sm, "a.m.").until(Time(given.eh, given.em, "a.m."))'
+cross_check = '(given.eh - given.sh) * known(60) + given.em - given.sm'
+trap = '(given.eh * known(100) + given.em) - (given.sh * known(100) + given.sm)'
+text = { en = "A bus picks up Kimberly at {given.sh}:{given.sm} a.m. and arrives at school at {given.eh}:{given.em} a.m. How many minutes was her bus ride?" }
+work = { en = "Count the time from the pick-up to the arrival. Minutes go up to 60 in an hour." }
+hints = { en = ["Count from 6:45 to 7:00 first.", "Then count from 7:00 to 8:00, and from 8:00 to 8:15.", "Add the three parts."] }
+solution = { en = ["From 6:45 to 7:00 is 15 minutes, from 7:00 to 8:00 is 60 minutes, and from 8:00 to 8:15 is 15 minutes. That is 15 + 60 + 15.", "Her bus ride was {} minutes, or 1 hour 30 minutes."] }
+look_for = { en = ["Shows the jumps on a number line or clock, such as to the next hour, a whole hour and the minutes after, and adds them.", "Treats an hour as 60 minutes, so 6:45 to 7:00 is 15 minutes and not 55.", "Writes the answer with its unit, minutes, or as 1 hour and 30 minutes."] }
+
+# Minutes do not regroup at 100.
+[[problem]]
+id = "short"
+level = "practice"
+form = "mistake"
+answer = "45"
+unit = { en = "minutes" }
+given = { sh = 10, sm = 50, eh = 11, em = 35 }
+check = 'Time(given.sh, given.sm, "a.m.").until(Time(given.eh, given.em, "a.m."))'
+cross_check = '(given.eh - given.sh) * known(60) + given.em - given.sm'
+trap = 'given.sm - given.em'
+text = { en = "Jo's art class starts at {given.sh}:{given.sm} a.m. and ends at {given.eh}:{given.em} a.m. Jo says it lasts 15 minutes because 50 − 35 = 15. How many minutes does the class last?" }
+work = { en = "Count up from the start to the end, using 60 minutes in an hour." }
+hints = { en = ["The class goes past the next hour.", "How many minutes from 10:50 to 11:00?", "Then count the minutes after 11:00."] }
+solution = { en = ["From 10:50 to 11:00 is 10 minutes, and from 11:00 to 11:35 is 35 minutes.", "The class lasts {} minutes."] }
+
+# Two steps: find the end time after two durations.
+[[problem]]
+id = "movie"
+level = "stretch"
+form = "cases"
+answer = "3:05 p.m."
+show_as = "text"
+given = { h = 1, m = 10, film = 95, treat = 20 }
+check = 'Time(given.h, given.m, "p.m.").add(given.film).add(given.treat)'
+cross_check = 'Time(given.h, given.m, "p.m.").add(given.film + given.treat)'
+trap = 'Time(given.h, given.m, "p.m.").add(given.film)'
+text = { en = "A movie starts at {given.h}:{given.m} p.m. and lasts {given.film} minutes. After the movie the class has a {given.treat}-minute snack. What time does the snack end?" }
+work = { en = "Add the movie time to the start, then add the snack time." }
+hints = { en = ["First find when the movie ends.", "95 minutes is 1 hour and 35 minutes.", "Then add 20 more minutes."] }
+solution = { en = ["The movie ends at 2:45 p.m., and 20 minutes after that is the end of the snack.", "The snack ends at {}."] }
+
+# Work backwards to the start.
+[[problem]]
+id = "start"
+level = "stretch"
+form = "backwards"
+answer = "9:55 a.m."
+show_as = "text"
+given = { h = 11, m = 10, ran = 75 }
+check = 'Time(given.h, given.m, "a.m.").sub(given.ran)'
+cross_check = 'Time(given.h - 1, given.m, "a.m.").sub(given.ran - known(60))'
+trap = 'Time(given.h, given.m, "a.m.").add(given.ran)'
+text = { en = "A soccer game ends at {given.h}:{given.m} a.m. It lasted {given.ran} minutes. What time did the game start?" }
+work = { en = "Count back from the end time." }
+hints = { en = ["Counting back takes the time earlier.", "75 minutes is 1 hour and 15 minutes.", "Go back one hour, then 15 more minutes."] }
+solution = { en = ["One hour before 11:10 is 10:10, and 15 minutes before that is 9:55.", "The game started at {}."] }
+
+# The model: the reader judges the number line or the steps.
+[[problem]]
+id = "show-jumps"
+level = "challenge"
+form = "direct"
+open = true
+text = { en = "Lena starts reading at 3:20 p.m. and stops at 4:05 p.m. Draw a number line or a clock to show how you found how long she read. Write the answer with its unit." }
+work = { en = "Show each jump and what it adds." }
+hints = { en = ["Jump from 3:20 to the next hour.", "Then jump to 4:05.", "Add the two jumps."] }
+look_for = { en = ["Draws a number line or clock with a jump from the start to the next hour and a jump from the hour to the end.", "Adds the minutes of the two jumps and gets the total.", "Writes the answer with its unit, minutes."] }

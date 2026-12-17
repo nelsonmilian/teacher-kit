@@ -1,0 +1,107 @@
+checker = "dsl"
+example = false
+grade = 3
+benchmarks = ["MA.3.M.1.1"]
+langs = ["en"]
+
+[title]
+en = "Reading rulers, thermometers and measuring cups"
+
+# Length to the nearest centimeter, for an object that does not start at 0.
+[[problem]]
+id = "crayon-cm"
+level = "practice"
+form = "direct"
+answer = "11"
+unit = { en = "cm" }
+check = 'unit(qty(figure.measure[1] - figure.measure[0], figure.unit), "cm")'
+cross_check = "figure.measure[1] - 3"
+trap = "figure.measure[1]"
+figure = { ruler = 15, unit = "cm", measure = [3, 14], as = "crayon" }
+text = { en = "How long is the crayon, to the nearest centimeter? Use the ruler." }
+work = { en = "Find where the crayon starts and where it ends on the ruler." }
+hints = { en = ["Find the mark where the crayon starts.", "Find the mark where it ends.", "Count the centimeters between the two marks."] }
+solution = { en = ["The crayon starts at the 3 mark and ends at the 14 mark, so it covers 11 centimeters.", "The crayon is {} centimeters long."] }
+
+# Length in quarter inches, an object that does not start at 0.
+[[problem]]
+id = "clip-quarter"
+level = "stretch"
+form = "mistake"
+answer = "3 1/4"
+unit = { en = "in" }
+check = 'unit(qty(figure.measure[1] - figure.measure[0], figure.unit), "in")'
+cross_check = "figure.measure[1] - 1"
+trap = "figure.measure[1]"
+figure = { ruler = 6, unit = "in", marks = "1/4", measure = [1, "4 1/4"], as = "paperclip" }
+text = { en = "Jo says the paperclip is 4 1/4 inches long because that is where it ends. How long is the paperclip, to the nearest quarter inch?" }
+work = { en = "Find where the paperclip starts as well as where it ends." }
+hints = { en = ["Where does the paperclip start?", "Count the length from the start, not from 0.", "Each small mark is a quarter inch."] }
+solution = { en = ["The paperclip starts at 1 inch and ends at 4 1/4 inches, so it is 3 1/4 inches long.", "The paperclip is {} inches long."] }
+
+# Liquid volume to the nearest milliliter, then more poured in.
+[[problem]]
+id = "beaker-ml"
+level = "practice"
+form = "missing"
+answer = "425"
+unit = { en = "mL" }
+given = { more = 75 }
+check = 'unit(qty(figure.beaker, "mL") + qty(given.more, "mL"), "mL")'
+cross_check = "given.more + 350"
+trap = "given.more"
+figure = { beaker = 350, scale = [0, 500], step = 100, marks = 4, unit = "mL" }
+text = { en = "The beaker holds some water. Mia pours in {given.more} more milliliters. How many milliliters are in the beaker now?" }
+work = { en = "Read the beaker first, then add the water poured in." }
+hints = { en = ["Find the top of the water.", "The big numbers go up by 100, and each small mark is 25 mL.", "Add the 75 mL that was poured in."] }
+solution = { en = ["The beaker reads 350 mL. Adding 75 mL gives 350 + 75.", "The beaker now holds {} milliliters."] }
+
+# Volume in quarter cups, then some used.
+[[problem]]
+id = "cup-quarter"
+level = "stretch"
+form = "compare"
+answer = "1 1/4"
+unit = { en = "cups" }
+given = { used = "1/2" }
+check = 'unit(qty(figure.beaker, "cups") - qty(given.used, "cups"), "cups")'
+cross_check = 'F("1 3/4") - given.used'
+trap = 'F("1 3/4") + given.used'
+figure = { beaker = "1 3/4", scale = [0, 2], step = 1, marks = 4, unit = "cups" }
+text = { en = "The measuring cup holds some milk, to the nearest quarter cup. A baker uses {given.used} cup of it. How many cups of milk are left?" }
+work = { en = "Read the measuring cup in quarter cups, then take away what was used." }
+hints = { en = ["The milk is past the 1 cup line.", "Each small mark is a quarter cup.", "Take 1/2 cup away from what you read."] }
+solution = { en = ["The measuring cup reads 1 3/4 cups. Taking away 1/2 cup leaves 1 3/4 − 1/2.", "There are {} cups of milk left."] }
+
+# Choosing the tool is a judgment.
+[[problem]]
+id = "pick-tool"
+level = "practice"
+form = "cases"
+open = true
+figure = { pick = [{ label = "ruler" }, { label = "thermometer" }, { label = "measuring cup" }], mark = "cross", alt = { en = "Three tools: a ruler, a thermometer and a measuring cup. Cross out the tool that fits." } }
+text = { en = "You want to know how much water is in a pitcher. Cross out the tool you would use. Then tell what you would measure with each of the other two tools." }
+work = { en = "Say why the tool you chose fits." }
+hints = { en = ["What do you want to know: how long, how warm or how much liquid?", "Which tool measures liquid?", "Which tool measures how hot or cold something is?"] }
+look_for = { en = ["Crosses out the measuring cup for the amount of liquid in the pitcher.", "Says the ruler is for length and the thermometer is for temperature.", "Gives a reason that matches the tool to the attribute, in any words."] }
+
+[[problem]]
+id = "measure-own"
+level = "challenge"
+form = "direct"
+open = true
+text = { en = "Pick a small object from your desk. Use a ruler to measure its length to the nearest centimeter. Tell which mark you lined up with the start of the object and which mark the end reached." }
+work = { en = "Write the length with its unit and draw how you lined up the ruler." }
+hints = { en = ["Line up one end of the object with the 0 mark.", "Look straight down at the other end.", "Read the nearest centimeter mark."] }
+look_for = { en = ["Lines up one end of the object with a known mark and reads the mark at the other end.", "Gives a length in whole centimeters with its unit.", "Explains the length as the distance between the two marks, if the object does not begin at zero."] }
+
+[[problem]]
+id = "read-thermometer"
+level = "practice"
+form = "direct"
+open = true
+figure = { thermometer = 33, scale = [0, 50], marks = 5, unit = "°C" }
+text = { en = "Read the thermometer. What temperature does it show, to the nearest degree? Write the number and the unit." }
+work = { en = "Find the top of the liquid, then read the nearest mark." }
+hints = { en = ["The liquid stops at a mark.", "A number is written every 5 degrees.", "Count the small marks from the nearest number."] }
+look_for = { en = ["Reads the top of the liquid on the scale, counting the small marks from the nearest numbered mark.", "Writes the temperature as a whole number of degrees with the unit, degrees Celsius.", "Accepts a reading that is one mark off only if the child explains where the liquid stops."] }

@@ -1,0 +1,56 @@
+checker = "dsl"
+example = false
+grade = 3
+benchmarks = ["MA.3.FR.2.2"]
+langs = ["en"]
+
+[title]
+en = "Which fractions name the same amount?"
+
+# Florida's own pair: 1/1 and 3/3 on number lines.
+[[problem]]
+id = "whole"
+level = "practice"
+form = "direct"
+open = true
+figure = { line = [0, 1], step = "1/3", labels = [0, 1] }
+text = { en = "A number line from 0 to 1 is marked in thirds. Are 1/1 and 3/3 equivalent fractions? Use the number line to say yes or no, and explain how you know." }
+work = { en = "Mark 1/1 and 3/3 on the number line and see where each lands." }
+hints = { en = ["1/1 means 1 part out of 1 part.", "Count 3 marks from 0 to find 3/3.", "Compare the two points you marked."] }
+look_for = { en = ["Marks 3/3 at the end of the number line, at the 1 mark, and 1/1 at the same point.", "Says yes, the fractions are equivalent.", "Explains that both name the whole, or the same point on the number line."] }
+
+# Florida's own pair that is not equivalent: 2/4 and 2/6 on bars.
+[[problem]]
+id = "not-equivalent"
+level = "practice"
+form = "compare"
+open = true
+figure = { shaded = ["2/4", "2/6"] }
+text = { en = "Two bars of the same size are shaded. Are 2/4 and 2/6 equivalent fractions? Use the picture to say yes or no, and explain how you know." }
+work = { en = "Compare how much of each bar is shaded." }
+hints = { en = ["The two bars are the same size.", "Compare the shaded part of each bar.", "Say what this tells you about the two fractions."] }
+look_for = { en = ["Says no, the fractions are not equivalent, because the shaded parts of the two bars are not the same length.", "Points to the picture to show that the parts of one bar are bigger than the parts of the other.", "Does not say they match because the numerators are the same."] }
+
+# Equivalent fractions on a number line scaled in sixths.
+[[problem]]
+id = "half"
+level = "practice"
+form = "direct"
+open = true
+figure = { line = [0, 1], step = "1/6", labels = [0, 1] }
+text = { en = "Use the number line, which is marked in sixths, to show that 3/6 and 1/2 are equivalent. Explain why they are." }
+work = { en = "Mark both fractions on the number line and look at where they land." }
+hints = { en = ["Count 3 marks from 0 to find 3/6.", "Half of the number line is the middle.", "Compare the two points you marked."] }
+look_for = { en = ["Marks 3/6 at the 3rd mark from 0, in the middle of the line.", "Marks 1/2 at the middle of the line, at the same point as 3/6.", "Explains that both fractions name the same point or the same amount of the whole, so they are equivalent."] }
+
+# A student matches the missing parts, not the amounts.
+[[problem]]
+id = "one-short"
+level = "stretch"
+form = "mistake"
+open = true
+figure = { shaded = ["2/3", "3/4"] }
+text = { en = "Pam says 2/3 and 3/4 are equivalent because each is 1 part short of a whole. Use the two bars to decide whether Pam is right, and explain how you know." }
+work = { en = "Compare the size of the missing part of each bar." }
+hints = { en = ["The two bars are the same size.", "Look at the part of each bar that is not shaded.", "Are the two unshaded parts the same size?"] }
+look_for = { en = ["Says Pam is not right, because 2/3 and 3/4 shade different amounts of the bars.", "Points out that the missing part is a third in one bar and a fourth in the other, and the parts are not the same size.", "Uses the picture, not only the numbers, to support the answer."] }

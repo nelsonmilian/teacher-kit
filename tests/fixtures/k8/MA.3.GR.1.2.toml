@@ -1,0 +1,114 @@
+checker = "dsl"
+example = false
+grade = 3
+benchmarks = ["MA.3.GR.1.2"]
+langs = ["en"]
+
+[title]
+en = "Naming and drawing quadrilaterals"
+
+# A rhombus standing on a corner.
+[[problem]]
+id = "diamond"
+level = "practice"
+form = "mistake"
+answer = "rhombus"
+show_as = "text"
+figure = { shape = [[2, 0], [4, 1], [2, 2], [0, 1]] }
+check = "Shape(figure.shape).name"
+cross_check = 'if dist(Point(figure.shape[0]), Point(figure.shape[1])) == dist(Point(figure.shape[1]), Point(figure.shape[2])) { "rhombus" } else { "parallelogram" }'
+trap = 'if Shape(figure.shape).right == 0 { "parallelogram" } else { "rhombus" }'
+text = { en = "Pat says this figure is only a parallelogram. All four sides are the same length and there are no square corners. What is its most exact name? Say parallelogram, rhombus, rectangle or square." }
+work = { en = "Compare the four sides, then look at the corners." }
+hints = { en = ["Count the sides first.", "Are all four sides the same length?", "Does any corner fit the corner of a sheet of paper?"] }
+solution = { en = ["The figure has 4 equal sides and no square corners.", "Its most exact name is {}."] }
+
+# A rectangle that is not a square.
+[[problem]]
+id = "rectangle"
+level = "practice"
+form = "direct"
+answer = "rectangle"
+show_as = "text"
+figure = { shape = [[0, 0], [6, 0], [6, 3], [0, 3]] }
+check = "Shape(figure.shape).name"
+cross_check = 'if dist(Point(figure.shape[0]), Point(figure.shape[1])) == dist(Point(figure.shape[1]), Point(figure.shape[2])) { "square" } else { "rectangle" }'
+trap = 'if Shape(figure.shape).sides == known(4) { "square" } else { "rectangle" }'
+text = { en = "What is the most exact name of this figure? Say parallelogram, rhombus, rectangle or square." }
+work = { en = "Look at the corners and compare the sides that meet." }
+hints = { en = ["Count the sides and the square corners.", "Compare a long side with a short side.", "Are all four sides the same length?"] }
+solution = { en = ["The figure has 4 square corners, and two sides that meet are not the same length.", "Its most exact name is {}."] }
+
+# A square has more than one name.
+[[problem]]
+id = "square-is"
+level = "stretch"
+form = "cases"
+answer = "true, true, true"
+show_as = "text"
+figure = { shape = [[0, 0], [3, 0], [3, 3], [0, 3]] }
+check = '[Shape(figure.shape).is("rectangle"), Shape(figure.shape).is("rhombus"), Shape(figure.shape).is("parallelogram")]'
+cross_check = '[Shape(figure.shape).right == Shape(figure.shape).sides, dist(Point(figure.shape[0]), Point(figure.shape[1])) == dist(Point(figure.shape[1]), Point(figure.shape[2])), Shape(figure.shape).parallel == known(2)]'
+trap = '[Shape(figure.shape).name == "rectangle", Shape(figure.shape).name == "rhombus", Shape(figure.shape).name == "parallelogram"]'
+text = { en = "A square has four equal sides and four square corners. Is this figure a rectangle? A rhombus? A parallelogram? Write true or false for each, in that order." }
+work = { en = "Check each name against what the figure has." }
+hints = { en = ["A rectangle has four square corners.", "A rhombus has four equal sides.", "A parallelogram has two pairs of parallel sides."] }
+solution = { en = ["The square has four square corners, four equal sides and two pairs of parallel sides.", "In order: {}."] }
+
+# A non-example of two names: a leaning figure is not a rectangle or a rhombus.
+[[problem]]
+id = "leaning"
+level = "practice"
+form = "compare"
+answer = "false, false, true"
+show_as = "text"
+figure = { shape = [[0, 0], [4, 0], [5, 2], [1, 2]] }
+check = '[Shape(figure.shape).is("rectangle"), Shape(figure.shape).is("rhombus"), Shape(figure.shape).is("parallelogram")]'
+cross_check = '[Shape(figure.shape).right == known(4), dist(Point(figure.shape[0]), Point(figure.shape[1])) == dist(Point(figure.shape[1]), Point(figure.shape[2])), Shape(figure.shape).parallel == known(2)]'
+trap = '[Shape(figure.shape).sides == known(4), Shape(figure.shape).sides == known(4), Shape(figure.shape).sides == known(4)]'
+text = { en = "This figure has four sides. Is it a rectangle? A rhombus? A parallelogram? Write true or false for each, in that order." }
+work = { en = "Check each name against the corners, the sides and the parallel sides." }
+hints = { en = ["A rectangle needs four square corners.", "A rhombus needs four sides that are the same length.", "A parallelogram needs two pairs of parallel sides."] }
+solution = { en = ["The figure has no square corner, its sides are not all the same length, and both pairs of opposite sides are parallel.", "In order: {}."] }
+
+# Three figures named in order.
+[[problem]]
+id = "three-cards"
+level = "stretch"
+form = "direct"
+answer = "parallelogram, rectangle, rhombus"
+show_as = "text"
+figure = { scene = [{ polygon = [[0, 0], [3, 0], [4, 2], [1, 2]] }, { polygon = [[5, 0], [8, 0], [8, 2], [5, 2]] }, { polygon = [[10, 1], [12, 0], [14, 1], [12, 2]] }] }
+check = "[Shape(figure.scene[0].polygon).name, Shape(figure.scene[1].polygon).name, Shape(figure.scene[2].polygon).name]"
+cross_check = '''
+let first = if Shape(figure.scene[0].polygon).right == 0 && dist(Point(figure.scene[0].polygon[0]), Point(figure.scene[0].polygon[1])) != dist(Point(figure.scene[0].polygon[1]), Point(figure.scene[0].polygon[2])) { "parallelogram" } else { "other" }
+let second = if Shape(figure.scene[1].polygon).right == known(4) { "rectangle" } else { "other" }
+let third = if Shape(figure.scene[2].polygon).right == 0 && dist(Point(figure.scene[2].polygon[0]), Point(figure.scene[2].polygon[1])) == dist(Point(figure.scene[2].polygon[1]), Point(figure.scene[2].polygon[2])) { "rhombus" } else { "other" }
+[first, second, third]
+'''
+trap = "[Shape(figure.scene[2].polygon).name, Shape(figure.scene[1].polygon).name, Shape(figure.scene[0].polygon).name]"
+text = { en = "Name each figure from left to right. Use the words parallelogram, rectangle, rhombus or square, with commas between them." }
+work = { en = "Look at the sides and the corners of each figure." }
+hints = { en = ["Take one figure at a time.", "Does it have square corners?", "Are all four sides the same length?"] }
+solution = { en = ["The first has two pairs of parallel sides, no square corners and sides of two lengths. The second has four square corners. The third has four equal sides and no square corners.", "From left to right: {}."] }
+
+# Draw: a reader judges the drawing and its attributes.
+[[problem]]
+id = "draw-rhombus"
+level = "practice"
+form = "direct"
+open = true
+text = { en = "Use a ruler to draw a quadrilateral with four sides that are all the same length but with no square corners. What is its name?" }
+work = { en = "Draw it carefully, then write its name." }
+hints = { en = ["A quadrilateral has four straight sides.", "Make every side the same length.", "Make the corners slanted, not like the corner of a paper."] }
+look_for = { en = ["Draws a closed figure with four straight sides that look equal in length when measured with the ruler.", "No corner of the figure is a square corner.", "Names the figure a rhombus."] }
+
+[[problem]]
+id = "draw-trapezoid"
+level = "stretch"
+form = "compare"
+open = true
+text = { en = "Draw a quadrilateral that has a pair of parallel sides but is not a parallelogram. Then draw a quadrilateral that has no parallel sides at all. Tell how the two are different." }
+work = { en = "Mark the parallel sides, and write what is missing from the second figure." }
+hints = { en = ["Parallel sides stay the same distance apart.", "In a parallelogram, both pairs of opposite sides are parallel.", "For the second, make sure no two sides are parallel."] }
+look_for = { en = ["The first drawing is a closed figure with four straight sides, a pair of sides that are parallel and a second pair that are not.", "The second drawing is a closed figure with four straight sides and no pair of parallel sides.", "Explains the difference by naming the attribute, parallel sides, that one has and the other lacks, in reasonably accurate drawings."] }

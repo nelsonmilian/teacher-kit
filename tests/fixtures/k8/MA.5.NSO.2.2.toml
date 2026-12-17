@@ -1,0 +1,93 @@
+checker = "dsl"
+example = false
+grade = 5
+benchmarks = ["MA.5.NSO.2.2"]
+langs = ["en"]
+
+[title]
+en = "Divide and write the remainder as a fraction"
+
+# Florida's own example: 27 divided by 7.
+[[problem]]
+id = "florida"
+level = "practice"
+form = "direct"
+answer = "3 6/7"
+show_as = "mixed"
+given = { a = 27, b = 7 }
+check = '''
+Mixed(floor(given.a / given.b), mod(given.a, given.b), given.b)
+'''
+cross_check = 'Fraction(given.a, given.b).mixed()'
+trap = '''
+Mixed(floor(given.a / given.b), mod(given.a, given.b), floor(given.a / given.b))
+'''
+text = { en = 'Divide \({given.a} \div {given.b}\). Write the quotient as a whole number and a fraction.' }
+work = { en = "Find the whole number of sevens in 27 and what is left over. Write the leftover over the divisor." }
+hints = { en = ["How many full 7s are in 27?", "3 sevens make 21. What is left from 27?", "The leftover 6 is shared among 7, so it is 6 sevenths."] }
+solution = { en = ['\(27 = 3 \times 7 + 6\), so 3 whole sevens and 6 left over.', "The remainder is a fraction of the divisor: the quotient is {}."] }
+
+# Five digits by two digits, with a remainder that is not in simplest form.
+[[problem]]
+id = "five-by-two"
+level = "challenge"
+form = "direct"
+answer = "1342 5/36"
+show_as = "mixed"
+given = { a = 48317, b = 36 }
+check = '''
+Mixed(floor(given.a / given.b), mod(given.a, given.b), given.b)
+'''
+cross_check = 'Fraction(given.a, given.b).mixed()'
+trap = '''
+Mixed(floor(given.a / given.b), mod(given.a, given.b), floor(given.a / given.b))
+'''
+text = { en = 'Divide \({given.a} \div {given.b}\). Write the quotient as a whole number and a fraction.' }
+work = { en = "Use the standard algorithm. Write what is left over as a fraction of the divisor." }
+hints = { en = ["Estimate: 36 goes into 48 once, so start in the thousands place.", "Work place by place. The last remainder is less than 36.", "Write the remainder over 36."] }
+solution = { en = ['\(36 \times 1342 = 48312\), and \(48317 - 48312 = 5\).', "The quotient is {}."] }
+
+[[problem]]
+id = "not-simplest"
+level = "stretch"
+form = "mistake"
+answer = "83 5/15"
+show_as = "mixed"
+given = { a = 1250, b = 15 }
+check = '''
+Mixed(floor(given.a / given.b), mod(given.a, given.b), given.b)
+'''
+cross_check = 'Fraction(given.a, given.b).mixed()'
+trap = '''
+Mixed(floor(given.a / given.b), mod(given.a, given.b), floor(given.a / given.b))
+'''
+text = { en = 'Ana divides \({given.a} \div {given.b}\) and writes \(83\) remainder \(5\) as \(83\tfrac{5}{83}\). Write the quotient as a whole number and a fraction correctly. Do not simplify the fraction.' }
+work = { en = "Check what the bottom number of the fraction should be." }
+hints = { en = ["The remainder 5 is a part of what group size?", "The bottom number is the number you divided by.", "Write the remainder over the divisor."] }
+solution = { en = ['\(15 \times 83 = 1245\), and \(1250 - 1245 = 5\).', "The quotient is {}."] }
+
+[[problem]]
+id = "remainders"
+level = "stretch"
+form = "compare"
+answer = "Ben"
+show_as = "text"
+given = { a = 1250, b = 15, c = 16 }
+check = 'if mod(given.a, given.b) > mod(given.a, given.c) { "Ben" } else { "Cara" }'
+cross_check = 'if given.a - floor(given.a / given.b) * given.b > given.a - floor(given.a / given.c) * given.c { "Ben" } else { "Cara" }'
+trap = 'if given.b > given.c { "Ben" } else { "Cara" }'
+text = { en = 'Ben divides \({given.a} \div {given.b}\) and Cara divides \({given.a} \div {given.c}\). Whose division leaves the greater remainder, and so the greater fraction after the whole number?' }
+work = { en = "Divide each way and find what is left over." }
+hints = { en = ["Find how many whole groups each division makes.", "Multiply the whole number by the divisor and subtract from 1250.", "Compare the two remainders."] }
+solution = { en = ['\(15 \times 83 = 1245\), so Ben has 5 left over. \(16 \times 78 = 1248\), so Cara has 2 left over.', "The greater remainder is {}'s."] }
+
+[[problem]]
+id = "show-algorithm"
+level = "practice"
+form = "direct"
+open = true
+given = { a = 4836, b = 24 }
+text = { en = 'Use the standard algorithm to divide \({given.a} \div {given.b}\). Show each step of the long division.' }
+work = { en = "Divide place by place from the left. Write what is left over after each step." }
+hints = { en = ["Does 24 go into the first digit? Into the first two digits?", "Multiply, subtract and bring down the next digit.", "If something is left at the end, write it over 24."] }
+look_for = { en = ["Divides place by place from the left, with the multiply, subtract and bring-down steps in the right columns.", "Keeps each remainder smaller than the divisor {given.b} before bringing down the next digit.", "Writes any final remainder as a fraction with the divisor {given.b} as its denominator, and does not need to simplify it."] }

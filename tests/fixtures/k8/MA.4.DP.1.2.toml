@@ -1,0 +1,102 @@
+checker = "dsl"
+example = false
+grade = 4
+benchmarks = ["MA.4.DP.1.2"]
+langs = ["en"]
+
+[title]
+en = "Mode, median and range of hat sizes"
+
+# The median of an odd number of scores in a stem-and-leaf plot.
+[[problem]]
+id = "median-stem"
+level = "stretch"
+form = "direct"
+answer = "45"
+figure = { stem_leaf = [34, 41, 45, 52, 58], title = "Scores" }
+check = "Data(figure.stem_leaf).median()"
+cross_check = "Data(figure.stem_leaf).sorted()[2]"
+trap = "Data(figure.stem_leaf).mean()"
+text = { en = 'The stem-and-leaf plot shows the scores of five students. What is the median score?' }
+work = { en = "List the scores in order and find the middle one." }
+hints = { en = ["Read each stem with each of its leaves.", "The scores are already in order.", "The median is the middle score when there is an odd number."] }
+solution = { en = ["The five scores in order have one in the middle.", "The median is {}."] }
+
+# The median of the hat sizes on the line plot, with a fraction.
+[[problem]]
+id = "median-line"
+level = "practice"
+form = "missing"
+answer = "20 1/2"
+unit = { en = "inches" }
+figure = { line_plot = [20, "20 1/2", 21, "20 1/2", 20, "20 1/2", "21 1/2"], scale = [20, 22], step = "1/2", title = "Hat sizes (in)" }
+check = "Data(figure.line_plot).median()"
+cross_check = "Data(figure.line_plot).sorted()[3]"
+trap = "Data(figure.line_plot).mean()"
+text = { en = 'The line plot shows the hat sizes of seven players. What is the median hat size?' }
+work = { en = "Think of the Xs in order from left to right and find the middle X." }
+hints = { en = ["Count all the Xs.", "The middle X has the same number of Xs on each side.", "Read the size under the middle X."] }
+solution = { en = ["There are seven Xs, so the middle one is the fourth when they are in order.", "The median is {} inches."] }
+
+# A list that is not in order.
+[[problem]]
+id = "median-unsorted"
+level = "stretch"
+form = "mistake"
+answer = "21"
+unit = { en = "inches" }
+given = { sizes = [22, 20, "20 1/2", "21 1/2", 21] }
+check = "Data(given.sizes).median()"
+cross_check = "Data(given.sizes).sorted()[2]"
+trap = "given.sizes[2]"
+text = { en = 'Five players have hat sizes {given.sizes} inches. Bo says the median is 20 1/2 because it is the middle of the list as it is written. Find the median.' }
+work = { en = "Put the sizes in order before you pick the middle one." }
+hints = { en = ["The median is the middle when the sizes are in order.", "Order the sizes from smallest to largest.", "Which size is third in order?"] }
+solution = { en = ["In order the sizes are 20, 20 1/2, 21, 21 1/2 and 22.", "The median is {} inches."] }
+
+# A reader judges the mode, the range, no mode, two modes and the meaning.
+[[problem]]
+id = "most-common"
+level = "practice"
+form = "compare"
+open = true
+figure = { line_plot = [20, "20 1/2", 21, "20 1/2", 20, "20 1/2", "21 1/2"], scale = [20, 22], step = "1/2", title = "Hat sizes (in)" }
+check = 'keep("mode", Data(figure.line_plot).mode()[0], "mixed")'
+text = { en = 'The line plot shows the hat sizes of a softball team. What is the most common size, and how do you know from the plot?' }
+work = { en = "Find the tallest stack of Xs and read the size under it." }
+hints = { en = ["The most common size has the most Xs.", "Look for the tallest stack.", "Read the size under that stack."] }
+look_for = { en = ["Names {kept.mode} inches as the most common size, the mode.", "Says why: that size has the tallest stack of Xs, so the most players wear it."] }
+
+[[problem]]
+id = "range-size"
+level = "practice"
+form = "backwards"
+open = true
+figure = { line_plot = [20, "20 1/2", 21, "20 1/2", 20, "20 1/2", "21 1/2"], scale = [20, 22], step = "1/2", title = "Hat sizes (in)" }
+check = 'keep("r", Data(figure.line_plot).range(), "mixed")'
+text = { en = 'The line plot shows the hat sizes of a softball team. What is the difference between the largest size and the smallest size?' }
+work = { en = "Find the largest size and the smallest size, then subtract." }
+hints = { en = ["Find the Xs farthest to the right and farthest to the left.", "Read the size under each.", "Subtract the smaller size from the larger."] }
+look_for = { en = ["Finds the range to be {kept.r} inches by subtracting the smallest size from the largest.", "Reads the two sizes from the ends of the plot, not from the tallest stack."] }
+
+[[problem]]
+id = "modes-count"
+level = "challenge"
+form = "cases"
+open = true
+text = { en = 'Make up a list of five hat sizes with no mode. Then make up a list of six hat sizes with two modes. Tell how you know each one.' }
+work = { en = "Write each list, then count how many times each size appears." }
+hints = { en = ["No mode means no size appears more often than another.", "Two modes means two sizes tie for the most.", "Check your lists by counting each size."] }
+look_for = { en = ["The first list has five sizes that are all different, or every size appearing the same number of times.", "The second list has exactly two sizes that each appear more often than any other.", "Explains each claim by counting how many times each size appears."] }
+
+[[problem]]
+id = "in-context"
+level = "stretch"
+form = "direct"
+open = true
+figure = { line_plot = [20, "20 1/2", 21, "20 1/2", 20, "20 1/2", "21 1/2"], scale = [20, 22], step = "1/2", title = "Hat sizes (in)" }
+check = 'keep("mid", Data(figure.line_plot).median(), "mixed")'
+text = { en = 'The coach must order hats in the size most players wear. Use the line plot to say which size to order the most of, and what the median size tells the coach.' }
+work = { en = "Write a sentence about the mode and a sentence about the median, using hat sizes and players." }
+hints = { en = ["Which measure tells the most common size?", "The median is the middle size when the sizes are in order.", "Say what each number means for the team, not only what it is."] }
+look_for = { en = ["Names the mode as the size to order the most of, and says it is the size most players have.", "Says the median is {kept.mid} inches, the middle size, with as many players at or below it as at or above it.", "Ties each measure to the hats and the team, not only to the numbers."] }

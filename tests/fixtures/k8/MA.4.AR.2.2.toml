@@ -1,0 +1,95 @@
+checker = "dsl"
+example = false
+grade = 4
+benchmarks = ["MA.4.AR.2.2"]
+langs = ["en"]
+
+[title]
+en = "Equations with an unknown letter"
+
+# Florida's own equation: the total on the left.
+[[problem]]
+id = "tickets"
+level = "practice"
+form = "backwards"
+answer = "12"
+unit = { en = "dollars" }
+given = { total = 96, n = 8 }
+check = "given.total / given.n"
+cross_check = "(given.total / 2) / (given.n / 2)"
+trap = "given.total - given.n"
+text = { en = 'The equation \({given.total} = {given.n} \times t\) gives the cost of each movie ticket when {given.n} equally priced tickets cost ${given.total}. What is \(t\)?' }
+work = { en = "Think what number times 8 makes 96." }
+hints = { en = ["The 8 tickets cost the same.", "Use a related division fact.", "96 divided by 8."] }
+solution = { en = ['\(t = 96 \div 8\).', 'Each ticket costs ${}, so \(t = {}\).'] }
+
+# The unknown is the dividend.
+[[problem]]
+id = "dividend"
+level = "practice"
+form = "missing"
+answer = "42"
+given = { q = 7, d = 6 }
+check = "given.q * given.d"
+cross_check = "given.q + given.q + given.q + given.q + given.q + given.q"
+trap = "given.q + given.d"
+text = { en = 'Find the number: \(t \div {given.d} = {given.q}\).' }
+work = { en = "Think what number shared into 6 equal groups gives 7 in each." }
+hints = { en = ["Six equal groups of 7.", "Use multiplication to undo division.", "6 times 7."] }
+solution = { en = ['\(t = 7 \times 6\).', 'The number is {}.'] }
+
+# The unknown is the divisor.
+[[problem]]
+id = "divisor"
+level = "practice"
+form = "missing"
+answer = "8"
+given = { a = 72, q = 9 }
+check = "given.a / given.q"
+cross_check = "(given.a / 2) / (given.q / 2)"
+trap = "given.a - given.q"
+text = { en = 'Find the number: \({given.a} \div n = {given.q}\).' }
+work = { en = "Think what number of equal groups gives 9 in each." }
+hints = { en = ["72 shared into some equal groups gives 9 in each.", "9 times what number is 72?", "Use a related division fact."] }
+solution = { en = ['\(n = 72 \div 9\).', 'The number is {}.'] }
+
+# A story, with the product on the right and a letter.
+[[problem]]
+id = "boxes"
+level = "stretch"
+form = "mistake"
+answer = "9"
+unit = { en = "boxes" }
+given = { total = 54, each = 6 }
+check = "given.total / given.each"
+cross_check = "(given.total / 2) / (given.each / 2)"
+trap = "given.total - given.each"
+text = { en = 'Ana packs {given.total} pencils into boxes of {given.each}. She writes \({given.total} = {given.each} \times b\) and says \(b = 48\). Find \(b\), the number of boxes.' }
+work = { en = "Check her answer by multiplying it back." }
+hints = { en = ["Check 6 times 48.", "Ana subtracted. The pencils are in equal groups.", "54 divided by 6."] }
+solution = { en = ['\(b = 54 \div 6\).', 'There are {} boxes.'] }
+
+# Write an equation: a reader judges the model.
+[[problem]]
+id = "write"
+level = "practice"
+form = "always"
+open = true
+given = { total = 72, n = 9 }
+check = 'keep("each", given.total / given.n)'
+text = { en = '{given.n} friends share the cost of a gift equally. The gift costs ${given.total}. Write an equation with a letter for what each friend pays. Do not solve it yet.' }
+work = { en = "Pick a letter for the unknown and write the equation." }
+hints = { en = ["What do we not know?", "Nine equal payments make the total.", "Write it with multiplication or with division."] }
+look_for = { en = ["Uses a letter for the cost of one share.", "Writes an equation that matches the story, such as \\({given.total} = {given.n} \\times c\\) or \\({given.total} \\div {given.n} = c\\).", "Accepts either side first and either operation that matches the story, and gets {kept.each} dollars when solved."] }
+
+# Write an equation with the unknown in another position.
+[[problem]]
+id = "write-start"
+level = "stretch"
+form = "always"
+open = true
+given = { rows = 4, row = 9 }
+text = { en = 'Jo has some stickers and puts them into {given.rows} equal rows. Each row has {given.row} stickers. Write an equation with a letter for the number of stickers Jo has.' }
+work = { en = "Pick a letter for the number Jo started with." }
+hints = { en = ["What number is not known?", "The stickers were split into equal rows.", "Division of the unknown total gives the size of a row."] }
+look_for = { en = ["Uses a letter for the total number of stickers.", "Writes an equation with the unknown first, such as \\(s \\div {given.rows} = {given.row}\\).", "Accepts an equation that matches the story in another form, such as \\({given.rows} \\times {given.row} = s\\)."] }

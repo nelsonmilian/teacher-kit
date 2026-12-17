@@ -1,0 +1,87 @@
+checker = "dsl"
+example = false
+grade = 5
+benchmarks = ["MA.5.DP.1.2"]
+langs = ["en"]
+
+[title]
+en = "Mean, mode, median and range"
+
+# Florida's rain example: the mean as a fraction.
+[[problem]]
+id = "rain-mean"
+level = "practice"
+form = "direct"
+answer = "6/7"
+unit = { en = "inch" }
+given = { a = 1, b = 0, c = 3, d = 1, e = 0, f = 0, g = 1 }
+check = "Data([given.a, given.b, given.c, given.d, given.e, given.f, given.g]).mean()"
+cross_check = "(given.a + given.b + given.c + given.d + given.e + given.f + given.g) / len([given.a, given.b, given.c, given.d, given.e, given.f, given.g])"
+trap = "(given.a + given.b + given.c + given.d + given.e + given.f + given.g) / given.c"
+text = { en = "Rain was measured each day for a week, to the nearest inch: {given.a}, {given.b}, {given.c}, {given.d}, {given.e}, {given.f} and {given.g}. Find the mean amount of rain for the week. Write it as a fraction of an inch." }
+work = { en = "Add the seven amounts and share the total equally among the seven days." }
+hints = { en = ["The mean is what each day would get if the rain were shared equally.", "Add all seven amounts.", "Divide the total by the number of days."] }
+solution = { en = ["The seven amounts add to 6 inches, shared among 7 days.", "The mean is {} inch."] }
+
+# The median of an odd number of values, in the order measured.
+[[problem]]
+id = "rain-median"
+level = "practice"
+form = "cases"
+answer = "1"
+unit = { en = "inch" }
+given = { a = 0, b = 0, c = 1, d = 3, e = 1, f = 0, g = 1 }
+check = "Data([given.a, given.b, given.c, given.d, given.e, given.f, given.g]).median()"
+cross_check = "[given.a, given.b, given.f, given.c, given.e, given.g, given.d][3]"
+trap = "given.d"
+text = { en = "Rain was measured on seven days, in inches: {given.a}, {given.b}, {given.c}, {given.d}, {given.e}, {given.f} and {given.g}. Find the median amount of rain. Write the answer in inches." }
+work = { en = "Put the amounts in order from least to greatest, then find the middle." }
+hints = { en = ["Write the seven amounts in order.", "With seven numbers, one number is exactly in the middle.", "Count three from each end."] }
+solution = { en = ["In order the amounts are 0, 0, 0, 1, 1, 1 and 3, and the fourth is in the middle.", "The median is {} inch."] }
+
+# An even number of values, in the order measured.
+[[problem]]
+id = "median-even"
+level = "stretch"
+form = "mistake"
+answer = "5"
+given = { a = 6, b = 2, c = 9, d = 4 }
+check = "Data([given.a, given.b, given.c, given.d]).median()"
+cross_check = "([given.b, given.d, given.a, given.c][1] + [given.b, given.d, given.a, given.c][2]) / 2"
+trap = "(given.b + given.c) / 2"
+text = { en = "Four plants grew {given.a}, {given.b}, {given.c} and {given.d} inches. Lia took the middle two numbers as written, {given.b} and {given.c}, and averaged them. Find the median height in inches." }
+work = { en = "Put the heights in order first, then find the middle." }
+hints = { en = ["Write the heights from least to greatest.", "With four numbers, the median is between the two middle ones.", "Find the number halfway between them."] }
+solution = { en = ["In order the heights are 2, 4, 6 and 9, so the middle two are 4 and 6.", "The median is {} inches."] }
+
+# A line plot: the mean as an equal share.
+[[problem]]
+id = "plot-mean"
+level = "stretch"
+form = "missing"
+answer = "3"
+unit = { en = "pets" }
+check = "Data(figure.line_plot).mean()"
+cross_check = "Data(figure.line_plot).sum() / len(figure.line_plot)"
+trap = "Data(figure.line_plot).median() + 1"
+figure = { line_plot = [1, 2, 2, 2, 4, 4, 4, 5], scale = [0, 6], title = "Pets in each family" }
+text = { en = "The line plot shows the number of pets in each of 8 families. If the pets were shared equally, so each family had the same number, how many pets would each family have?" }
+work = { en = "Count all the Xs for the total, then share equally." }
+hints = { en = ["Each X is one family.", "Add up the pets in all the families.", "Share the total equally among 8 families."] }
+solution = { en = ["The pets add to 24, and 24 pets shared equally among 8 families is 3 each.", "Each family would have {} pets."] }
+
+# The mean as a leveling out.
+[[problem]]
+id = "level"
+level = "challenge"
+form = "always"
+open = true
+given = { a = 5, b = 3, c = 1 }
+check = """
+keep("mean", (given.a + given.b + given.c) / 3, "integer")
+"""
+figure = { objects = [5, 3, 1], as = ["red cube", "red cube", "red cube"] }
+text = { en = "Three towers have {given.a}, {given.b} and {given.c} cubes. Move cubes from one tower to another until all the towers are the same height. How tall is each tower, and how does that number relate to the mean?" }
+work = { en = "Use cubes or draw the towers, then move cubes." }
+hints = { en = ["Take cubes from the tallest tower.", "Give them to the shortest tower.", "Stop when all three towers are the same."] }
+look_for = { en = ["Moves cubes so all three towers have {kept.mean} cubes, with none added or taken away.", "Says the mean is {kept.mean}, the height the towers level out to.", "Explains that the mean is an equal share: the total number of cubes divided among the three towers."] }

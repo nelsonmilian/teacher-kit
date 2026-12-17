@@ -98,7 +98,8 @@ def test_the_key_shows_what_to_look_for_on_each_problem_a_reader_judges(tmp_path
     assert text.count("What to look for") >= len(opened), code
     for problem in opened:
         for line in problem["look_for"]["en"]:
-            # Math is typeset and {given.a} or {kept.x} prints its value, so only the words around them read back as written.
-            for words in re.split(r"\\\(.*?\\\)|\{[^{}]*\}", line):
+            # Math, including a plain fraction such as 1/6, is typeset and {given.a} or {kept.x} prints its value, so only
+            # the words around them read back as written.
+            for words in re.split(r"\\\(.*?\\\)|\{[^{}]*\}|\d+/\d+", line):
                 words = re.sub(r"\s+", " ", words).strip(" ,.;:")
                 assert len(words) < 4 or words in text, (code, problem["id"], words)

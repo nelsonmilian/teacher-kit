@@ -1,0 +1,97 @@
+checker = "dsl"
+example = false
+grade = 4
+benchmarks = ["MA.4.AR.1.3"]
+langs = ["en"]
+
+[title]
+en = "Multiplying a fraction by a whole number in stories"
+
+# Florida's own example.
+[[problem]]
+id = "soil"
+level = "practice"
+form = "direct"
+answer = "16/5"
+unit = { en = "pounds" }
+given = { n = 8, a = 2, b = 5 }
+check = "given.n * (given.a / given.b)"
+cross_check = "given.a * given.n / given.b"
+trap = "given.n * given.a / (given.n * given.b)"
+text = { en = 'Ken fills his garden containers with a cup that holds \(\frac{{given.a}}{{given.b}}\) pound of soil. He uses {given.n} cups. How many pounds of soil does Ken use?' }
+work = { en = "Write a multiplication equation, then solve it." }
+hints = { en = ["Eight cups, each with the same amount.", "Each cup is 2 fifths of a pound.", "8 groups of 2 fifths is how many fifths?"] }
+solution = { en = ['\(8 \times \frac{2}{5} = \frac{8 \times 2}{5} = \frac{16}{5}\).', 'Ken uses {} pounds of soil.'] }
+
+# A fraction times a whole number, with the fraction first.
+[[problem]]
+id = "milk"
+level = "practice"
+form = "missing"
+answer = "15/4"
+unit = { en = "cups" }
+given = { a = 3, b = 4, days = 5 }
+check = "given.a / given.b * given.days"
+cross_check = "given.days * given.a / given.b"
+trap = "given.a / (given.b * given.days)"
+text = { en = 'Mia drinks \(\frac{{given.a}}{{given.b}}\) cup of milk each day. How many cups does she drink in {given.days} days?' }
+work = { en = "Write a multiplication equation, then solve it." }
+hints = { en = ["Five days, the same amount each day.", "Each day is 3 fourths of a cup.", "5 groups of 3 fourths is how many fourths?"] }
+solution = { en = ['\(\frac{3}{4} \times 5 = \frac{15}{4}\).', 'Mia drinks {} cups of milk.'] }
+
+# Hundredths.
+[[problem]]
+id = "coins"
+level = "stretch"
+form = "compare"
+answer = "63/100"
+unit = { en = "ounce" }
+given = { n = 9, a = 7, b = 100 }
+check = "given.n * (given.a / given.b)"
+cross_check = "given.a * given.n / given.b"
+trap = "given.n * given.a / (given.n * given.b)"
+text = { en = 'One token weighs \(\frac{{given.a}}{{given.b}}\) ounce. How much do {given.n} tokens weigh?' }
+work = { en = "Count the hundredths in all the tokens." }
+hints = { en = ["Each token is 7 hundredths of an ounce.", "Nine tokens is nine groups of 7 hundredths.", "How many hundredths is that?"] }
+solution = { en = ['\(9 \times \frac{7}{100} = \frac{63}{100}\).', 'The tokens weigh {} ounce.'] }
+
+# A mistake: the size of the parts changes.
+[[problem]]
+id = "keep-eighths"
+level = "stretch"
+form = "mistake"
+answer = "15/8"
+given = { n = 3, a = 5, b = 8 }
+check = "given.n * (given.a / given.b)"
+cross_check = "(given.n - 1) * given.a / given.b + given.a / given.b"
+trap = "given.n * given.a / (given.n * given.b)"
+text = { en = 'Max says \({given.n} \times \frac{{given.a}}{{given.b}} = \frac{15}{24}\). Find the correct product.' }
+work = { en = "Label the size of the parts in your model." }
+hints = { en = ["Each part is an eighth.", "Three groups each have 5 eighths.", "Combining groups does not change the size of the parts."] }
+solution = { en = ['3 groups of 5 eighths make 15 eighths.', 'The product is {}.'] }
+
+# Florida's clarification: create a situation for an equation.
+[[problem]]
+id = "story"
+level = "practice"
+form = "always"
+open = true
+given = { n = 6, a = 3, b = 4 }
+check = 'keep("prod", given.n * given.a / given.b)'
+text = { en = 'Write a story problem that the equation \({given.n} \times \frac{{given.a}}{{given.b}} = x\) can solve. Then solve it.' }
+work = { en = "Say what each number in your story is." }
+hints = { en = ["Think of equal groups of the same size.", "Each group is a fraction of one whole.", "How many groups are there?"] }
+look_for = { en = ["Tells a story with {given.n} equal groups, each holding \\(\\frac{{given.a}}{{given.b}}\\) of one whole.", "Asks for the total amount, which is the product {kept.prod}.", "Names the unit of the answer, such as cups or pounds."] }
+
+# Draw a model or write an equation for the problem.
+[[problem]]
+id = "model"
+level = "stretch"
+form = "always"
+open = true
+given = { n = 4, a = 3, b = 8 }
+figure = { shaded = "3/8" }
+text = { en = 'A strip of ribbon is \(\frac{{given.a}}{{given.b}}\) yard. Dee needs {given.n} strips. Draw a model, or write an equation, that shows the length of ribbon she needs.' }
+work = { en = "Draw {given.n} copies of the shaded part, or write an equation with a letter for the length." }
+hints = { en = ["Picture 4 strips, each 3 eighths of a yard.", "How many eighths are shaded in all?", "Does your equation use a letter for the total length?"] }
+look_for = { en = ["A model with {given.n} equal parts, each showing \\(\\frac{{given.a}}{{given.b}}\\) of the same whole.", "An equation such as \\({given.n} \\times \\frac{{given.a}}{{given.b}} = x\\) with a letter for the unknown.", "The total is shown in eighths, with the size of the parts unchanged."] }

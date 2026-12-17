@@ -1,0 +1,97 @@
+checker = "dsl"
+example = false
+grade = 3
+benchmarks = ["MA.3.NSO.1.3"]
+langs = ["en"]
+
+[title]
+en = "Ordering and comparing numbers to 10,000"
+
+# Florida's own three numbers.
+[[problem]]
+id = "order"
+level = "practice"
+form = "direct"
+answer = "3475, 4743, 4753"
+show_as = "text"
+given = { a = 4753, b = 3475, c = 4743 }
+check = "[min(given.a, given.b, given.c), given.a + given.b + given.c - min(given.a, given.b, given.c) - max(given.a, given.b, given.c), max(given.a, given.b, given.c)]"
+cross_check = "[given.b, given.c, given.a]"
+trap = "[given.b, given.a, given.c]"
+text = { en = "Write {given.a}, {given.b} and {given.c} in order from least to greatest. Put a comma between the numbers." }
+work = { en = "Look at the thousands digits first." }
+hints = { en = ["Compare the thousands digit of each number.", "Which number has the fewest thousands?", "Two numbers have 4 thousands and 7 hundreds. Compare their tens and ones."] }
+solution = { en = ["{given.b} has 3 thousands. {given.a} and {given.c} both have 4 thousands, 7 hundreds and 4 or 5 tens.", "From least to greatest: {}."] }
+
+# Numbers that differ only in the tens place.
+[[problem]]
+id = "symbol"
+level = "practice"
+form = "compare"
+answer = "true, false, false"
+show_as = "text"
+given = { a = 4743, b = 4753 }
+check = "[min(given.a, given.b) == given.a && given.a != given.b, max(given.a, given.b) == given.a && given.a != given.b, given.a == given.b]"
+cross_check = "[given.b - given.a > 0, given.a - given.b > 0, given.a - given.b == 0]"
+trap = "[given.a > given.b, given.a < given.b, given.a == given.b]"
+text = { en = 'Is each statement true or false? Write true or false for each, in order: "\({given.a} < {given.b}\)", "\({given.a} > {given.b}\)", "\({given.a} = {given.b}\)".' }
+work = { en = "Find the first place where the two numbers are different." }
+hints = { en = ["Both numbers have 4 thousands and 7 hundreds.", "Compare the tens.", "4 tens is less than 5 tens."] }
+solution = { en = ["The thousands and the hundreds are the same, so the tens decide: 4 tens is less than 5 tens.", "In order: {}."] }
+
+# A student looks at the ones digit first.
+[[problem]]
+id = "ones-first"
+level = "stretch"
+form = "mistake"
+answer = "9030"
+given = { a = 9003, b = 9030 }
+check = "max(given.a, given.b)"
+cross_check = "given.a + given.b - min(given.a, given.b)"
+trap = "min(given.a, given.b)"
+text = { en = "Ben says {given.a} is greater than {given.b} because 3 ones is more than 0 ones. Which number is greater, {given.a} or {given.b}?" }
+work = { en = "Compare the thousands, then the hundreds, then the tens, then the ones." }
+hints = { en = ["Start with the biggest place, not the ones.", "Both numbers have 9 thousands and 0 hundreds. Look at the tens.", "Compare 0 tens with 3 tens."] }
+solution = { en = ["Both have 9 thousands and 0 hundreds. {given.a} has 0 tens and {given.b} has 3 tens.", "The greater number is {}."] }
+
+# The largest number in range, and a zero in the hundreds place.
+[[problem]]
+id = "ten-thousand"
+level = "stretch"
+form = "direct"
+answer = "9099, 9909, 10000"
+show_as = "text"
+given = { a = 9909, b = 10000, c = 9099 }
+check = "[min(given.a, given.b, given.c), given.a + given.b + given.c - min(given.a, given.b, given.c) - max(given.a, given.b, given.c), max(given.a, given.b, given.c)]"
+cross_check = "[given.c, given.a, given.b]"
+trap = "[given.b, given.c, given.a]"
+text = { en = "Write {given.a}, {given.b} and {given.c} in order from least to greatest. Put a comma between the numbers." }
+work = { en = "Count the digits first, then compare the thousands, hundreds and tens." }
+hints = { en = ["One number has more digits than the others.", "Two numbers have 9 thousands. Compare their hundreds.", "Compare 0 hundreds with 9 hundreds."] }
+solution = { en = ["{given.b} has five digits, so it is the greatest. The others both have 9 thousands, and their hundreds are 0 and 9.", "From least to greatest: {}."] }
+
+# Plot on a number line scaled by 50s.
+[[problem]]
+id = "plot"
+level = "practice"
+form = "direct"
+open = true
+given = { a = 4743, b = 4753 }
+figure = { line = [4500, 5000], step = 50, labels = [4500, 4750, 5000] }
+text = { en = "Plot and label {given.a} and {given.b} on this number line. Then write < or > between them." }
+work = { en = "Find where the labelled numbers are, then place each point between the marks." }
+hints = { en = ["Each mark is 50 more than the one before it.", "Both numbers are just either side of the 4750 mark.", "The number that is further right is greater."] }
+look_for = { en = ["Places {given.a} just before 4750 and {given.b} just after 4750, in the right order.", "Labels each point with its number.", "Writes the symbol so that it points at the number that is less."] }
+
+# Plot with a different scale.
+[[problem]]
+id = "plot-thousands"
+level = "stretch"
+form = "compare"
+open = true
+given = { a = 3475, b = 4743 }
+figure = { line = [3000, 5000], step = 1000, labels = "all" }
+text = { en = "On this number line, mark where {given.a} and {given.b} belong. Explain how you know which of the two is to the right." }
+work = { en = "Find the two thousands each number lies between." }
+hints = { en = ["Which two thousand marks is {given.a} between?", "Which two thousand marks is {given.b} between?", "A number that is further right is greater."] }
+look_for = { en = ["Marks {given.a} and {given.b} each between the correct pair of thousand marks.", "Marks {given.b} further to the right than {given.a}.", "Says that the number further to the right is greater, or compares the thousands digits."] }

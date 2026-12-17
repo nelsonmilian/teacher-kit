@@ -1,0 +1,99 @@
+checker = "dsl"
+example = false
+grade = 4
+benchmarks = ["MA.4.NSO.1.3"]
+langs = ["en"]
+
+[title]
+en = "Plot, order and compare numbers up to 1,000,000"
+
+# Florida's own example: numbers that differ in the middle digits.
+[[problem]]
+id = "ascending"
+level = "practice"
+form = "direct"
+answer = "74241, 74521, 75421"
+show_as = "text"
+given = { a = 75421, b = 74241, c = 74521 }
+check = 'Data([given.a, given.b, given.c]).sorted()'
+cross_check = '[min(given.a, given.b, given.c), given.a + given.b + given.c - min(given.a, given.b, given.c) - max(given.a, given.b, given.c), max(given.a, given.b, given.c)]'
+trap = '[max(given.a, given.b, given.c), given.a + given.b + given.c - min(given.a, given.b, given.c) - max(given.a, given.b, given.c), min(given.a, given.b, given.c)]'
+text = { en = "Write {given.a}; {given.b} and {given.c} in order from least to greatest." }
+work = { en = "Compare the digits from the left, one place at a time." }
+hints = { en = ["All three numbers have the same number of digits. Start at the left.", "The first digit is 7 in all three, so look at the next place.", "When two numbers match so far, look at the next place to the right."] }
+solution = { en = ["Compare the ten thousands, then the thousands, then the hundreds. {given.b} has the fewest thousands, and {given.a} has the most.", "In order from least to greatest: {}."] }
+
+# Greatest to least, with the largest number the standard allows.
+[[problem]]
+id = "descending"
+level = "stretch"
+form = "backwards"
+answer = "1000000, 999999, 99999"
+show_as = "text"
+given = { a = 99999, b = 1000000, c = 999999 }
+check = '''
+let s = Data([given.a, given.b, given.c]).sorted()
+[s[2], s[1], s[0]]
+'''
+cross_check = '[max(given.a, given.b, given.c), given.a + given.b + given.c - min(given.a, given.b, given.c) - max(given.a, given.b, given.c), min(given.a, given.b, given.c)]'
+trap = '[given.a, given.c, given.b]'
+text = { en = "Write {given.a}; {given.b} and {given.c} in order from greatest to least." }
+work = { en = "Count the digits of each number first, then compare." }
+hints = { en = ["Count the digits in each number.", "A number with more digits is greater when none begins with zero.", "Two of the numbers have six digits or fewer. Compare them place by place."] }
+solution = { en = ["{given.b} has 7 digits, {given.c} has 6 digits and {given.a} has 5 digits.", "From greatest to least: {}."] }
+
+# Compare with a symbol: one middle digit differs.
+[[problem]]
+id = "symbol"
+level = "practice"
+form = "compare"
+answer = "<"
+show_as = "text"
+given = { a = 603254, b = 630254 }
+check = 'if given.a == given.b { "=" } else if min(given.a, given.b) == given.a { "<" } else { ">" }'
+cross_check = 'if given.a - given.b < 0 { "<" } else if given.a - given.b > 0 { ">" } else { "=" }'
+trap = 'if given.a < given.b { ">" } else if given.a > given.b { "<" } else { "=" }'
+text = { en = "Write <, > or = to make the statement true: {given.a} ___ {given.b}." }
+work = { en = "Find the first place from the left where the digits differ." }
+hints = { en = ["Both numbers have six digits.", "The first digit is the same. Look at the second digit.", "Which number has the greater digit in the ten thousands place?"] }
+solution = { en = ["The numbers first differ in the ten thousands place: 0 in {given.a} and 3 in {given.b}.", "{given.a} {} {given.b}."] }
+
+# A common mistake: comparing the first digits of numbers with different lengths.
+[[problem]]
+id = "digits"
+level = "stretch"
+form = "mistake"
+answer = "false"
+show_as = "text"
+given = { a = 98765, b = 102345 }
+check = 'max(given.a, given.b) == given.a && given.a != given.b'
+cross_check = 'given.a - given.b > 0'
+trap = 'given.a < given.b'
+text = { en = "Nia says \"{given.a} > {given.b} because 9 is greater than 1\". Is her statement true or false?" }
+work = { en = "Count the digits of each number before you compare them." }
+hints = { en = ["How many digits does each number have?", "Compare the digits in the same place, not the first digits you see.", "Which number has a digit in the hundred thousands place?"] }
+solution = { en = ["98,765 has 5 digits and 102,345 has 6 digits, so 102,345 is greater.", "The statement is {}."] }
+
+# Plot on a provided scaled number line: a reader sees where the points go.
+[[problem]]
+id = "plot"
+level = "practice"
+form = "direct"
+open = true
+figure = { line = [74000, 76000], step = 500, labels = [74000, 75000, 76000] }
+key_figure = { line = [74000, 76000], step = 500, labels = [74000, 75000, 76000], points = [[74241, "74,241"], [74521, "74,521"], [75421, "75,421"]] }
+text = { en = "The number line counts by 500s from 74,000 to 76,000. Plot 74,241; 74,521 and 75,421 on it." }
+work = { en = "Mark each point and write its number above it." }
+hints = { en = ["Each small step on the line is 500.", "74,241 is between 74,000 and 74,500, closer to 74,000.", "75,421 is just below the halfway mark between 75,000 and 76,000."] }
+look_for = { en = ["Puts 74,241 between the 74,000 mark and the next mark, closer to the 74,000 mark.", "Puts 74,521 just past the second mark after 74,000 and 75,421 between the 75,000 mark and the next mark.", "Marks the three points in the same order as the numbers, with each labeled."] }
+
+# Explain with place value: a reader judges the reasoning.
+[[problem]]
+id = "why"
+level = "challenge"
+form = "cases"
+open = true
+text = { en = "Explain how you know that 74,521 is less than 75,421. Use place value in your explanation, or use the number line." }
+work = { en = "Tell which places you compared and what you found." }
+hints = { en = ["Which places are the same in both numbers?", "Where is the first place where the digits differ?", "The number line puts the lesser number to the left."] }
+look_for = { en = ["Compares the numbers place by place from the left and names the thousands place as the first place where they differ.", "States that the thousands digit of 74,521 is less than the thousands digit of 75,421, so 74,521 is less.", "Accepts a number line explanation that places 74,521 to the left of 75,421."] }

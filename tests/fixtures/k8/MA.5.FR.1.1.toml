@@ -1,0 +1,56 @@
+checker = "dsl"
+example = false
+grade = 5
+benchmarks = ["MA.5.FR.1.1"]
+langs = ["en"]
+
+[title]
+en = "Division as a fraction"
+
+# A fraction greater than one.
+[[problem]]
+id = "pizzas"
+level = "practice"
+form = "cases"
+open = true
+given = { a = 7, b = 4 }
+text = { en = '\({given.a}\) pizzas are shared equally among \({given.b}\) children. Write the amount of pizza each child gets as a fraction. Do not simplify.' }
+work = { en = "Write pizzas divided by children as a fraction." }
+hints = { en = ["There are more pizzas than children, so each child gets more than one pizza.", "The pizzas go on top and the children go on the bottom.", "A fraction can be greater than 1."] }
+look_for = { en = ["Writes the fraction with {given.a} on top and {given.b} on the bottom, because the number of pizzas is the dividend and the number of children the divisor.", "Accepts a fraction greater than one, and accepts the same amount as a mixed number only when the fraction is also shown.", "Does not write the fraction upside down, with the children on top."] }
+
+[[problem]]
+id = "reversed"
+level = "stretch"
+form = "mistake"
+open = true
+given = { a = 11, b = 4 }
+text = { en = 'Mei shares \({given.a}\) meters of ribbon equally among \({given.b}\) friends and writes that each friend gets \(\frac{4}{11}\) of a meter. Her fraction is upside down. Write the correct fraction and tell how you know.' }
+work = { en = "Which number is being shared, and which number tells how many shares?" }
+hints = { en = ["There are more meters than friends, so each friend gets more than 1 meter.", "The amount shared goes on top.", "A fraction bar means divide."] }
+look_for = { en = ["Writes the fraction with {given.a} on top and {given.b} on the bottom.", "Says that the amount being shared is the numerator and the number of shares is the denominator, or that each friend gets more than one meter so the fraction must be greater than one.", "Accepts any clear reason that connects the fraction bar to division."] }
+
+# Florida's own example: the answer stays 2/20, not simplified, and a reader judges it with the model.
+[[problem]]
+id = "lemonade"
+level = "practice"
+form = "direct"
+open = true
+given = { a = 2, b = 20 }
+text = { en = 'A \({given.a}\)-gallon container of lemonade is shared equally among \({given.b}\) friends. Write the amount each friend gets as a division and as a fraction of a gallon. Do not simplify the fraction.' }
+work = { en = "The amount shared goes on top and the number of friends goes on the bottom." }
+hints = { en = ["Write the division first: gallons divided by friends.", "A fraction bar means divide.", "The amount being shared goes on top."] }
+look_for = { en = ["Writes the division \\({given.a} \\div {given.b}\\) and the fraction with {given.a} on top and {given.b} on the bottom.", "Leaves the fraction as it is and does not need to simplify it, though a student who also notes it equals one-tenth of a gallon is right.", "Does not write the fraction upside down, with the number of friends on top."] }
+
+# The model is judged by a reader.
+[[problem]]
+id = "model"
+level = "practice"
+form = "direct"
+open = true
+given = { a = 3, b = 4 }
+figure = { objects = 3, as = "cookie" }
+text = { en = 'Show how \({given.a}\) cookies can be shared equally among \({given.b}\) children. Draw a model, then write the amount each child gets as a fraction and as a division.' }
+work = { en = "Cut each cookie into equal parts so every child gets the same amount." }
+hints = { en = ["How many children need a share of each cookie?", "Cut every cookie into the same number of equal pieces.", "How many pieces does each child get?"] }
+look_for = { en = ["Draws {given.a} wholes split into equal parts so that each of {given.b} children gets the same amount.", "Writes the amount as a fraction with {given.a} on top and {given.b} on the bottom, and as the division \\({given.a} \\div {given.b}\\).", "Connects the picture to the fraction: each child gets three of the equal pieces."] }

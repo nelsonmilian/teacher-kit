@@ -510,3 +510,259 @@ MA.2.M.2.1	after-school	3:35 PM¦3:35 pm	3:35 a.m.¦3:35¦7:15 p.m.
 MA.2.M.2.1	quarter-til	7:45 AM	8:45 a.m.¦7:45¦7:15 a.m.
 MA.2.M.2.1	half-hour	4:30 PM	4:15 p.m.¦4:30 a.m.¦4:30
 MA.2.M.2.1	quarter-after	9:15 PM	9:30 p.m.¦9:15 a.m.¦9:45 p.m.
+MA.3.NSO.1.1	expanded	2000+500+30¦30 + 500 + 2000	2 + 5 + 3¦2530
+MA.3.NSO.1.1	standard	4,007	4700¦470
+MA.3.NSO.1.1	expanded-seven	4000+7¦7 + 4000	4000 + 70 + 7¦4007
+MA.3.NSO.1.2	build	5,783	23¦5873
+MA.3.NSO.1.2	hundreds	5,783	239¦5600
+MA.3.NSO.1.2	split	-	5727¦5600
+MA.3.NSO.1.2	expression	5000+700+80+3¦3 + 80 + 700 + 5000	5 + 7 + 8 + 3¦5783
+MA.3.NSO.1.2	twelve-hundreds	Yes¦YES	no¦true
+MA.3.NSO.1.3	order	-	4753, 4743, 3475¦3475, 4753, 4743
+MA.3.NSO.1.3	symbol	True, False, False	false, true, false¦true, true, false
+MA.3.NSO.1.3	ones-first	9,030	9003¦9033
+MA.3.NSO.1.3	ten-thousand	-	10000, 9099, 9909¦9909, 9099, 10000
+MA.3.NSO.2.1	add-regroup	6,442	6432¦5412
+MA.3.NSO.2.1	across-zeros	2,325	3675¦2335
+MA.3.NSO.2.1	add-five	76,204	76104¦66204
+MA.3.NSO.2.1	regroup-error	2,643	3357¦3643
+MA.3.FR.1.1	pie	-	8¦1/7
+MA.3.FR.1.1	trees	-	8¦4
+MA.3.FR.1.1	cuts	-	1/4¦5
+MA.3.FR.1.2	copies	-	6¦18
+MA.3.FR.1.2	add-copies	-	5/6¦7
+MA.3.FR.1.2	miscount	-	4¦48
+MA.3.FR.1.2	more-than-whole	-	24¦3
+MA.3.FR.2.1	same-numerator	-	3/3¦1
+MA.3.FR.2.1	same-denominator	-	9/8, 5/8, 3/8¦3/8, 9/8, 5/8
+MA.3.FR.2.1	order-numerators	-	5/6, 5/8, 5/12¦5/8, 5/6, 5/12
+MA.3.FR.2.1	mixed	Yes	no¦true
+MA.3.AR.1.1	florida	-	282¦280
+MA.3.AR.1.1	one-part	-	306¦300
+MA.3.AR.1.1	regroup	-	14¦35
+MA.3.AR.1.1	reorder	-	28¦90
+MA.3.AR.1.2	teams	-	17¦44
+MA.3.AR.1.2	share	-	45¦9
+MA.3.AR.1.2	bakery	-	6¦36
+MA.3.AR.1.2	balls	-	6¦4
+MA.3.AR.1.2	cards	-	98¦48
+MA.3.AR.2.2	florida	True¦TRUE	false¦no
+MA.3.AR.2.2	both-sides	False	true¦yes
+MA.3.AR.2.2	product-right	True, False, True¦true,false,true	true, true, true¦false, true, false
+MA.3.AR.2.2	wrong-reason	False	true
+MA.3.AR.3.1	three-fifty	Even	odd
+MA.3.AR.3.1	thousand	Even	odd
+MA.3.AR.3.1	three-numbers	False, True, False¦false,true,false	true, false, true¦false, false, false
+MA.3.AR.3.1	odd-one	-	128¦even
+MA.3.M.1.1	crayon-cm	11 cm	12¦10
+MA.3.M.1.1	clip-quarter	3 1/4 in¦3.25	4 1/4¦3
+MA.3.M.1.1	beaker-ml	425 mL	350¦75
+MA.3.M.1.1	cup-quarter	1.25¦1 1/4 cups	1 3/4¦2 1/4
+MA.3.M.1.2	soda	16 liters¦16 L	10¦6
+MA.3.M.1.2	ribbon	23 feet¦23 ft	5¦9
+MA.3.M.1.2	flour	27 pounds¦27 lb	33¦30
+MA.3.M.1.2	tall	7 inches¦7 in	101¦54
+MA.3.M.2.2	bus	90 minutes	170
+MA.3.M.2.2	short	45 minutes	15¦85
+MA.3.M.2.2	movie	3:05 PM¦3:05 pm	2:45 p.m.¦3:50 p.m.
+MA.3.M.2.2	start	9:55 AM¦9:55 am	12:25 p.m.¦9:25 a.m.
+MA.3.GR.1.1	corners	-	2¦3
+MA.3.GR.1.1	slanted-pairs	-	0¦1
+MA.3.GR.1.1	triangle-corner	Left	right¦both
+MA.3.GR.1.2	diamond	Rhombus	parallelogram¦square
+MA.3.GR.1.2	rectangle	Rectangle	square¦parallelogram
+MA.3.GR.1.2	square-is	True, True, True¦true,true,true	true, false, true¦false, false, false
+MA.3.GR.1.2	three-cards	Parallelogram, Rectangle, Rhombus¦parallelogram,rectangle,rhombus	rhombus, rectangle, parallelogram¦parallelogram, square, rhombus
+MA.3.GR.1.2	leaning	False, False, True¦false,false,true	true, true, true¦false, false, false
+MA.3.GR.2.2	grid	-	16¦8
+MA.3.GR.2.2	rug	-	32¦16
+MA.3.GR.2.2	mistake	-	16¦32
+MA.3.GR.2.2	compare	-	2¦84
+MA.3.GR.2.3	fence	-	40¦13
+MA.3.GR.2.3	carpet	-	30¦15
+MA.3.GR.2.3	binding	-	28¦11
+MA.3.GR.2.3	same-area	-	0¦8
+MA.3.GR.2.4	pool-cover	-	30¦24
+MA.3.GR.2.4	border	-	46¦60
+MA.3.GR.2.4	other-split	-	45¦21
+MA.3.DP.1.1	dots	2,4,1,1	1, 1, 1, 1¦4, 2, 1, 1
+MA.3.DP.1.1	pets	-	4¦6
+MA.3.DP.1.2	three-or-more	-	4¦10
+MA.3.DP.1.2	two-classes	-	1¦6
+MA.3.DP.1.2	tallest	-	4¦9
+MA.4.NSO.1.2	florida	200,000 + 70,000 + 5,000 + 800 + 2	200000 + 70000 + 5000 + 800 + 20¦275802
+MA.4.NSO.1.2	products	(2 × 100,000) + (7 × 10,000) + (5 × 1,000) + (8 × 100) + (2 × 1)	200000 + 70000 + 5000 + 800 + 2¦2 × 10000 + 7 × 1000 + 5 × 100 + 8 × 10 + 2 × 1
+MA.4.NSO.1.2	zeros	400,000 + 7,000 + 30	400000 + 70000 + 30¦407030
+MA.4.NSO.1.3	ascending	74241,74521,75421	75421, 74521, 74241¦74241, 75421, 74521
+MA.4.NSO.1.3	descending	1000000,999999,99999	99999, 999999, 1000000¦999999, 1000000, 99999
+MA.4.NSO.1.3	symbol	-	>¦=
+MA.4.NSO.1.3	digits	False¦FALSE	true¦yes
+MA.4.NSO.1.5	least	3.12	3.2¦3.24
+MA.4.NSO.1.5	middle	3.20	3.12¦3.24
+MA.4.NSO.1.5	longer	3.20	3.12¦3.1
+MA.4.NSO.1.5	zero-tenths	0.30	0.09¦0.9
+MA.4.NSO.2.3	regroup	1,692	423¦282
+MA.4.NSO.2.3	forgot-zero	2,726	638¦406
+MA.4.NSO.2.3	pencils	-	60¦144
+MA.4.NSO.2.3	largest	9,801	891¦8910
+MA.4.NSO.2.4	remainder	-	234¦4
+MA.4.NSO.2.4	fraction	7654/9	850 4/850¦850 R 4
+MA.4.NSO.2.4	mistake	937/4	234 1/234¦234 R 1
+MA.4.NSO.2.4	zero-remainder	-	2736¦342 R 0
+MA.4.NSO.2.5	product	90000¦110000	700¦50000
+MA.4.NSO.2.5	quotient	47¦52	500¦5
+MA.4.NSO.2.5	reasonable	95¦105	1000¦10
+MA.4.NSO.2.5	tens	4100¦3900	130¦400
+MA.4.FR.1.4	florida-pair	-	1 1/4¦5/4
+MA.4.FR.1.4	bigger-denominator	10/12	5/8¦1/6
+MA.4.FR.1.4	least	0.5	3/4¦5/8
+MA.4.FR.1.4	middle	1 1/2¦1.5	5/4¦7/4
+MA.4.FR.2.1	equal-parts	-	1/8¦9/8¦3
+MA.4.FR.2.1	missing-part	-	17/8¦6/8¦5
+MA.4.FR.2.1	which-sums	True, False, True	true, true, false¦true, true, true
+MA.4.FR.2.3	florida	39 /100	12/110¦39/10¦0.39
+MA.4.FR.2.3	rename	-	36¦39¦90
+MA.4.FR.2.3	fix	-	7/20¦17/110¦35/10
+MA.4.FR.2.3	walk	-	3/4¦48/110¦75/10
+MA.4.AR.1.1	vans	-	30¦30 R 3¦3
+MA.4.AR.1.1	left-over	-	208¦209¦1
+MA.4.AR.1.1	full-trays	-	164¦163 R 8¦8
+MA.4.AR.1.1	times-as-long	432 m	48¦42¦4320
+MA.4.AR.1.2	race	-	4 1/5¦3 1/5¦3 3/5
+MA.4.AR.1.2	pie-flour	-	3 3/10¦4 13/10¦4 1/10
+MA.4.AR.1.2	pitcher	5/5	5¦9/5
+MA.4.AR.1.2	swap	-	4 3/5¦3 3/5¦3 4/5
+MA.4.AR.1.3	soil	3 1/5	2/5¦16/40¦3 2/5
+MA.4.AR.1.3	milk	3 3/4	3/20¦15/20¦3 1/4
+MA.4.AR.1.3	coins	-	7/100¦63¦63/900
+MA.4.AR.1.3	keep-eighths	1 7/8	15/24¦5/8¦1 5/8
+MA.4.AR.2.1	florida	False¦FALSE	true¦no
+MA.4.AR.2.1	list	True, False, True¦true,false,true	true, true, true¦false, false, true
+MA.4.AR.2.1	both-products	True	false¦yes
+MA.4.AR.2.1	answer-first	True	false¦no
+MA.4.AR.2.2	tickets	-	88¦8¦104
+MA.4.AR.2.2	dividend	-	13¦7¦36
+MA.4.AR.2.2	divisor	-	63¦81¦9
+MA.4.AR.2.2	boxes	-	48¦60¦6
+MA.4.M.1.1	crayon	3.75¦3 3/4 in	4 3/4¦3 1/4¦4
+MA.4.M.1.1	leaf	7.3 cm	9.3¦73¦6.7
+MA.4.M.1.1	compare	1.5	5¦3 1/2¦2
+MA.4.M.2.1	homework	5:30 PM¦5:30 p.m	4:50 p.m.¦5:30 a.m.¦5:15 p.m.
+MA.4.M.2.1	practice-songs	4:45 PM	3:58 p.m.¦4:45 a.m.¦4:30 p.m.
+MA.4.M.2.1	walk	7/4	1¦6/4 + 1/4¦3/4
+MA.4.M.2.1	track	2,650	2.65¦4648¦3000
+MA.4.M.2.2	change	$.16	$1.84¦$0.84¦$1.16¦0.16
+MA.4.M.2.2	two-steps	-	$6.24¦$3.75¦$3.26¦3.76
+MA.4.M.2.2	regroup	-	$8.15¦$9¦$10.15¦9.15
+MA.4.GR.1.2	parts-add	75°	15¦30
+MA.4.GR.1.2	straight-part	125°	35¦55
+MA.4.GR.1.3	square-corner	-	127°¦37°
+MA.4.GR.1.3	straight	-	35°¦235°
+MA.4.GR.1.3	triangle	-	130°¦120°
+MA.4.GR.2.1	pen-fence	46 meters	126¦23
+MA.4.GR.2.1	floor-area	3,000¦3000 square centimeters	298¦149
+MA.4.GR.2.1	unknown-length	12 feet	31¦19
+MA.4.GR.2.1	unknown-width	189 feet	1504¦1512
+MA.4.GR.2.1	mix-up	36 square meters	26¦13
+MA.4.DP.1.1	count-xs	-	3¦1/7
+MA.4.DP.1.1	missed-repeat	-	2¦1/6
+MA.4.DP.1.1	taller-stack	-	20 1/2¦20.5
+MA.4.DP.1.2	median-stem	-	46¦58
+MA.4.DP.1.2	median-line	20.5¦20 1/2 inches	21 1/2¦20
+MA.4.DP.1.2	median-unsorted	21 inches	20 1/2¦21 1/2
+MA.4.DP.1.3	rain-mean	1.30¦13/10	6.5¦1.25
+MA.4.DP.1.3	ribbon-mean	0.75	5/4¦3
+MA.4.DP.1.3	longest-vs-median	.9¦9/10	1.6¦3.1
+MA.4.DP.1.3	score-mean	8.75	35¦9.5
+MA.5.NSO.1.1	left-across	1,000 + 400 + 20 + 0.5¦1000+400+20+.5	1420.5¦100 + 40 + 2 + 0.05
+MA.5.NSO.1.1	right-mistake	0.4+0.08+0.002	0.482¦0.04 + 0.008 + 0.0002
+MA.5.NSO.1.1	before-move	4,000 + 200 + 5	4205¦40 + 2 + 0.005
+MA.5.NSO.1.2	expanded-zero	400+5+0.06+0.002	405.062¦400 + 5 + 0.6 + 0.02
+MA.5.NSO.1.2	expanded-times	(6 \times 10) + (7 \times 1) + (3 \times 0.01)	60 + 7 + 0.03¦6 \times 10 + 7 \times 1 + 3 \times 0.1
+MA.5.NSO.1.2	expanded-mistake	20+0.1+0.008	20 + 0.18¦20.108
+MA.5.NSO.1.3	compose-places	20.107	10.107¦2.107
+MA.5.NSO.1.3	ones-thousandths	-	0.107¦1.07
+MA.5.NSO.1.3	decompose-sum	300+4+0.05+0.006	304.056¦300 + 4 + 0.5 + 0.06
+MA.5.NSO.1.3	two-ways	Yes¦YES	no¦true
+MA.5.NSO.1.4	ascending	-	4.918, 4.891, 4.198¦4.891, 4.918, 4.198
+MA.5.NSO.1.4	different-lengths	-	0.3, 0.29, 0.305¦0.29, 0.3, 0.305
+MA.5.NSO.1.4	symbol	-	true, true, true¦false, false, true
+MA.5.NSO.1.4	equal	-	false, true, false¦true, false, false
+MA.5.NSO.2.1	three-by-two	9,342	3,422¦9332
+MA.5.NSO.2.1	four-by-two	147,348	28651¦24558
+MA.5.NSO.2.1	partial-shift	21,624	3264¦21,264
+MA.5.NSO.2.1	three-by-three	99,902	4731¦95600
+MA.5.NSO.2.1	stickers	-	29376¦30000
+MA.5.NSO.2.2	florida	-	3 6/3
+MA.5.NSO.2.2	five-by-two	-	1342 5/1342¦1342 R 5
+MA.5.NSO.2.2	not-simplest	-	83 5/83
+MA.5.NSO.2.2	remainders	-	Cara
+MA.5.NSO.2.3	add-places	16.150	4.99¦15.15
+MA.5.NSO.2.3	add-thousandths	-	46.545¦54.0978
+MA.5.NSO.2.3	regroup	-	3.378¦3.622
+MA.5.NSO.2.3	missing-part	-	7.775¦5.125
+MA.5.NSO.2.4	round-whole	-	24¦29.28
+MA.5.NSO.2.4	round-place	-	12¦14.88
+MA.5.NSO.2.4	divide-by-small	-	less
+MA.5.FR.2.3	less-than-one	-	greater
+MA.5.FR.2.3	more-than-one	-	less
+MA.5.FR.2.3	mistake	-	greater
+MA.5.FR.2.3	mixed-factor	-	less
+MA.5.AR.1.1	full-boxes	-	12¦6
+MA.5.AR.1.1	buses	-	3¦12
+MA.5.AR.1.1	left-over	-	33¦795
+MA.5.AR.1.1	cartons	-	42¦3
+MA.5.AR.1.2	bread	-	1 1/4¦5/4
+MA.5.AR.1.2	trail	31/6	4 1/6¦7 1/6
+MA.5.AR.1.2	half-of-cup	9/8	2 1/4¦3/8
+MA.5.AR.1.2	ribbon-pieces	-	1 1/8¦3 7/8
+MA.5.AR.1.3	acre	-	3/2¦6¦1/3
+MA.5.AR.1.3	candy	-	5/2¦2 1/2¦4
+MA.5.AR.1.3	swap	-	5/3¦15¦1/8
+MA.5.AR.2.2	left-right	-	2¦1/2¦17
+MA.5.AR.2.2	fractions	1 1/4¦1.25	7/8¦1/2¦3/4
+MA.5.AR.2.2	multi	-	9¦7¦18
+MA.5.AR.2.2	parens	10.0	30¦90
+MA.5.AR.2.3	florida	True¦TRUE	false¦yes
+MA.5.AR.2.3	list	True, False, False, True¦true,false,false,true	true, false, true, true¦true, true, true, true¦true, false, false, false
+MA.5.AR.2.3	mistake	False	true¦4
+MA.5.AR.2.4	paper	-	35¦265¦46
+MA.5.AR.2.4	stickers	-	8¦14¦42
+MA.5.AR.2.4	cards	-	9¦13¦36
+MA.5.AR.2.4	pens	-	14¦10¦44
+MA.5.AR.3.1	start-one	-	46¦40¦42
+MA.5.AR.3.1	start-zero	-	62¦60¦68
+MA.5.AR.3.1	start-three	-	46¦44¦34
+MA.5.AR.3.1	down	-	20¦26¦-7
+MA.5.AR.3.2	repeat-input	Yes	no¦true
+MA.5.AR.3.2	two-outputs	No	yes¦false
+MA.5.AR.3.2	same-output	Yes	no¦true
+MA.5.M.1.1	week	10,080	168¦1440¦10 08
+MA.5.M.1.1	rope	54.0	27¦4.5¦90
+MA.5.M.1.1	juice	7 1/2¦7.5	120¦30¦15/4
+MA.5.M.1.1	wall	310 cm	565¦3.1¦30
+MA.5.M.2.1	soda	Two small cans¦two small cans	one large can¦$1.38
+MA.5.M.2.1	change	$11.75	11.75¦$12.95¦$8.25
+MA.5.M.2.1	stickers	$4.5	4.50¦450¦$450
+MA.5.M.2.1	apples	-	0.45¦$16.20¦$0.54
+MA.5.GR.1.1	by-sides	Isosceles	scalene¦equilateral
+MA.5.GR.1.1	by-angles	Obtuse	acute¦right
+MA.5.GR.1.1	square-rectangle	Yes	no
+MA.5.GR.1.1	rectangle-members	true,true,false,false¦True, True, False, False	true, true, true, false¦true, true, false, true
+MA.5.GR.1.2	prism-faces	-	4¦8
+MA.5.GR.1.2	pyramid-faces	-	4¦6
+MA.5.GR.1.2	pyramid-face	Isosceles	scalene¦equilateral
+MA.5.GR.2.1	area-decimal	4.80¦24/5	4.7¦9.4
+MA.5.GR.2.1	perimeter-fraction	4.0	15/16¦2
+MA.5.GR.2.1	area-fraction	0.375	5/4¦3/6
+MA.5.GR.3.2	formula	600 cubic centimeters	27¦50
+MA.5.GR.3.2	three-edges	144 cubic inches	24¦17
+MA.5.GR.3.2	two-boxes	-	120¦90¦3
+MA.5.GR.3.3	florida	2 feet	4¦72
+MA.5.GR.3.3	composite	42 cubic feet	24¦54
+MA.5.DP.1.1	fraction-table	1/2,1/3,1/6	3, 2, 1¦1/3, 1/3, 1/3
+MA.5.DP.1.1	decimal-table	3/5,2/5	1/2, 1/2¦3, 2
+MA.5.DP.1.2	rain-mean	6/7 inch	6¦2
+MA.5.DP.1.2	median-even	5.0	11/2¦6
+MA.5.DP.1.2	plot-mean	-	24¦4
+MA.5.DP.1.2	rain-median	1 inch	0¦3

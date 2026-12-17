@@ -1,0 +1,104 @@
+checker = "dsl"
+example = false
+grade = 3
+benchmarks = ["MA.3.DP.1.1"]
+langs = ["en"]
+
+[title]
+en = "Collect data and show it: tables, pictographs, bar graphs and line plots"
+
+# A frequency table from raw data: how many students for each number, as the Xs of a line plot would show.
+[[problem]]
+id = "dots"
+level = "practice"
+form = "direct"
+answer = "2, 4, 1, 1"
+show_as = "text"
+given = { a = 2, b = 3, c = 3, d = 4, e = 3, f = 2, g = 5, h = 3, lo = 2, hi = 6, step = 1 }
+check = 'histogram([given.a, given.b, given.c, given.d, given.e, given.f, given.g, given.h], given.lo, given.hi, given.step)'
+cross_check = '[Data([given.a, given.b, given.c, given.d, given.e, given.f, given.g, given.h]).frequency(given.a), Data([given.a, given.b, given.c, given.d, given.e, given.f, given.g, given.h]).frequency(given.b), Data([given.a, given.b, given.c, given.d, given.e, given.f, given.g, given.h]).frequency(given.d), Data([given.a, given.b, given.c, given.d, given.e, given.f, given.g, given.h]).frequency(given.g)]'
+trap = 'histogram([given.a, given.b, given.d, given.g], given.lo, given.hi, given.step)'
+text = { en = "Eight students said how many books they read this week: {given.a}, {given.b}, {given.c}, {given.d}, {given.e}, {given.f}, {given.g} and {given.h}. A line plot for the data would have a number line from {given.lo} to {given.hi}, counting by {given.step}. How many Xs would go above 2, above 3, above 4 and above 5? Write the four numbers in that order." }
+work = { en = "Count the students for each number, one number at a time." }
+hints = { en = ["Each student gets one X, stacked above their number.", "Look through the list for all the 2s first, then the 3s.", "Check that your four numbers add up to the 8 students."] }
+solution = { en = ["Counting each number in the list gives the number of Xs above it.", "The Xs above 2, 3, 4 and 5 are {}."] }
+
+# Compare two counts from a frequency table of raw data.
+[[problem]]
+id = "pets"
+level = "stretch"
+form = "compare"
+answer = "2"
+unit = { en = "students" }
+given = { a = 1, b = 0, c = 2, d = 1, e = 1, f = 3, g = 0, h = 1, i = 2, lo = 0, hi = 4, step = 1 }
+check = 'histogram([given.a, given.b, given.c, given.d, given.e, given.f, given.g, given.h, given.i], given.lo, given.hi, given.step)[1] - histogram([given.a, given.b, given.c, given.d, given.e, given.f, given.g, given.h, given.i], given.lo, given.hi, given.step)[0]'
+cross_check = 'Data([given.a, given.b, given.c, given.d, given.e, given.f, given.g, given.h, given.i]).frequency(given.a) - Data([given.a, given.b, given.c, given.d, given.e, given.f, given.g, given.h, given.i]).frequency(given.b)'
+trap = 'histogram([given.a, given.b, given.c, given.d, given.e, given.f, given.g, given.h, given.i], given.lo, given.hi, given.step)[1]'
+text = { en = "Nine students said how many pets they have: {given.a}, {given.b}, {given.c}, {given.d}, {given.e}, {given.f}, {given.g}, {given.h} and {given.i}. A line plot for the data has a number line from {given.lo} to {given.hi}, counting by {given.step}. How many more students have 1 pet than have no pets?" }
+work = { en = "Count the students for 0 pets and for 1 pet, then compare." }
+hints = { en = ["Make a table that tells how many students have each number of pets.", "Count the students with no pets, then the students with 1 pet.", "Subtract the smaller count from the larger."] }
+solution = { en = ["Four students have 1 pet and 2 students have no pets.", "{} more students have 1 pet than have no pets."] }
+
+# Collect data: a reader sees the survey.
+[[problem]]
+id = "survey"
+level = "practice"
+form = "cases"
+open = true
+text = { en = "Choose a question that has a few answers, such as favorite fruit or number of pets. Ask at least 10 classmates and record each answer. Tell the question you asked, and how you kept track." }
+work = { en = "Write the question, then record each answer with a tally mark." }
+hints = { en = ["Pick a question where people can answer with a word or a number.", "Make a tally mark each time someone answers.", "Count the marks to check that you asked everyone."] }
+look_for = { en = ["Asks one clear question that can be answered with a category or a whole number.", "Records an answer from each person, such as with tally marks or a list, so none is missed or counted twice.", "Tells how many answers were collected and what the question was."] }
+
+# Make a table.
+[[problem]]
+id = "table"
+level = "practice"
+form = "direct"
+open = true
+figure = { tally = [["dogs", 12], ["cats", 8], ["fish", 4], ["birds", 16]], title = "Our class pets" }
+text = { en = "The tally chart shows the pets in a class. Make a table of the data with a title, a name for each column, and a row for each kind of pet." }
+work = { en = "Write the title, then fill in each row." }
+hints = { en = ["Each row of the table is one kind of pet.", "Count the tally marks for each kind.", "Give each column a name, such as Pet and Number."] }
+look_for = { en = ["Gives the table a title and a name for each column.", "Lists each kind of pet once with the number from the tally chart, written as a whole number.", "Every row matches the tally chart exactly."] }
+
+# Make a scaled pictograph.
+[[problem]]
+id = "pictograph"
+level = "stretch"
+form = "direct"
+open = true
+given = { d = 12, c = 8, f = 4, b = 16, each = 4 }
+check = 'keep("d", given.d / given.each); keep("c", given.c / given.each); keep("f", given.f / given.each); keep("b", given.b / given.each)'
+figure = { table = [["Pet", "dogs", "cats", "fish", "birds"], ["Number", "{given.d}", "{given.c}", "{given.f}", "{given.b}"]], headers = "both" }
+key_figure = { pictograph = [["dogs", "{given.d}"], ["cats", "{given.c}"], ["fish", "{given.f}"], ["birds", "{given.b}"]], each = "{given.each}", as = "star", title = "Our class pets" }
+text = { en = "Make a pictograph of this data. Let each picture stand for {given.each} pets. Give your graph a title, label each row and write the key that says what a picture stands for." }
+work = { en = "Decide how many pictures each row needs, then draw them." }
+hints = { en = ["One picture stands for 4 pets.", "How many 4s are in 12?", "Write a key that says one picture is 4 pets."] }
+look_for = { en = ["Draws {kept.d} pictures for dogs, {kept.c} for cats, {kept.f} for fish and {kept.b} for birds, each the same size.", "Gives the graph a title, a label for each row and a key that says one picture stands for {given.each} pets.", "Shows the graph either across or up and down, with the pictures lined up."] }
+
+# Make a scaled bar graph.
+[[problem]]
+id = "bar-graph"
+level = "stretch"
+form = "direct"
+open = true
+figure = { table = [["Pet", "dogs", "cats", "fish", "birds"], ["Number", 12, 8, 4, 16]], headers = "both" }
+key_figure = { bar_graph = [["dogs", 12], ["cats", 8], ["fish", 4], ["birds", 16]], step = 4, top = 16, title = "Our class pets", axes = ["Pet", "Number of pets"] }
+text = { en = "Make a bar graph of this data. Count the scale by 4s. Give your graph a title and label both sides." }
+work = { en = "Mark the scale 0, 4, 8, 12 and 16, then draw a bar for each pet." }
+hints = { en = ["Each mark on the scale is 4 more than the last.", "The bar for dogs goes up to 12.", "Label what the bars show and what the numbers count."] }
+look_for = { en = ["Draws bars of equal width that end at 12, 8, 4 and 16 on a scale that counts by 4s.", "Gives the graph a title and labels for the pets and for the numbers.", "Shows the graph either up and down or on its side, with a bar for every pet."] }
+
+# Make a line plot.
+[[problem]]
+id = "line-plot"
+level = "challenge"
+form = "most"
+open = true
+figure = { table = [["Student", "A", "B", "C", "D", "E", "F"], ["Books", 2, 3, 3, 4, 3, 5]], headers = "both" }
+key_figure = { line_plot = [2, 3, 3, 4, 3, 5], scale = [0, 6], title = "Books read" }
+text = { en = "Make a line plot of the number of books each student read. Draw a number line, put an X above the number for each student, and give your plot a title." }
+work = { en = "Draw a number line that goes from 0 to 6, then mark one X for each student." }
+hints = { en = ["Draw a number line with equal spaces.", "Each student gets one X.", "Stack the Xs when two students read the same number of books."] }
+look_for = { en = ["Draws a number line with equal spaces that covers the data, such as from 0 up past the largest number.", "Shows one X for each student, stacked above the matching number.", "Gives the plot a title and says what the numbers count."] }

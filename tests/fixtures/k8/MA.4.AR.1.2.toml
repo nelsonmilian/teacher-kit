@@ -1,0 +1,107 @@
+checker = "dsl"
+example = false
+grade = 4
+benchmarks = ["MA.4.AR.1.2"]
+langs = ["en"]
+
+[title]
+en = "Adding and subtracting fractions in stories"
+
+# Florida's own race example.
+[[problem]]
+id = "race"
+level = "practice"
+form = "direct"
+answer = "3 4/5"
+unit = { en = "km" }
+given = { total = 10, run = "6 1/5" }
+check = "given.total - given.run"
+cross_check = '''
+let to_next_whole = ceil(given.run) - given.run
+given.total - ceil(given.run) + to_next_whole
+'''
+trap = "given.total - floor(given.run)"
+text = { en = 'Clay is running a {given.total}K race. So far he has run \({given.run}\) kilometers. How many kilometers does he have left?' }
+work = { en = "Write a subtraction equation, then solve it." }
+hints = { en = ["The whole race is 10 kilometers.", "Take away the part already run.", "Trade one whole for fifths to subtract."] }
+solution = { en = ['Write \(10 - 6\frac{1}{5} = x\). Trade one whole for \(\frac{5}{5}\): \(9\frac{5}{5} - 6\frac{1}{5}\).', 'Clay has {} kilometers left.'] }
+
+# Mixed numbers added with regrouping.
+[[problem]]
+id = "pie-flour"
+level = "practice"
+form = "compare"
+answer = "4 3/10"
+unit = { en = "cups" }
+given = { a = "2 7/10", b = "1 6/10" }
+check = "given.a + given.b"
+cross_check = '''
+let wholes = floor(given.a) + floor(given.b)
+wholes + (given.a - floor(given.a)) + (given.b - floor(given.b))
+'''
+trap = "floor(given.a) + floor(given.b) + (given.a - floor(given.a)) + (given.b - floor(given.b)) - 1"
+text = { en = 'Tia uses \({given.a}\) cups of flour for a pie crust and \({given.b}\) cups for the topping. How many cups of flour is that in all?' }
+work = { en = "Add the wholes and the tenths, then regroup." }
+hints = { en = ["Add the wholes. Then add the tenths.", "7 tenths and 6 tenths make 13 tenths.", "13 tenths is one whole and 3 tenths."] }
+solution = { en = ['\(2 + 1 = 3\) wholes and \(\frac{7}{10} + \frac{6}{10} = \frac{13}{10}\).', '\(\frac{13}{10}\) is \(1\frac{3}{10}\), so Tia uses {} cups.'] }
+
+# A fraction greater than one, subtracted.
+[[problem]]
+id = "pitcher"
+level = "practice"
+form = "missing"
+answer = "1"
+unit = { en = "cup" }
+given = { a = 9, b = 4, d = 5 }
+check = "given.a / given.d - given.b / given.d"
+cross_check = "(given.a - given.b) / given.d"
+trap = "given.a - given.b"
+text = { en = 'A pitcher holds \(\frac{{given.a}}{{given.d}}\) cups of juice. Sam pours out \(\frac{{given.b}}{{given.d}}\) cup. How much juice is left?' }
+work = { en = "Write a subtraction equation, then solve it." }
+hints = { en = ["Both amounts are counted in fifths.", "9 fifths take away 4 fifths.", "5 fifths make one whole."] }
+solution = { en = ['\(\frac{9}{5} - \frac{4}{5} = \frac{5}{5}\).', 'Sam has {} cup left.'] }
+
+# A mistake in subtracting mixed numbers.
+[[problem]]
+id = "swap"
+level = "stretch"
+form = "mistake"
+answer = "3 2/5"
+unit = { en = "m" }
+given = { a = "6 1/5", b = "2 4/5" }
+check = "given.a - given.b"
+cross_check = '''
+let up = ceil(given.b) - given.b
+up + (given.a - ceil(given.b))
+'''
+trap = "floor(given.a) - floor(given.b) + ((given.b - floor(given.b)) - (given.a - floor(given.a)))"
+text = { en = 'A board is \({given.a}\) meters long. Ravi cuts off \({given.b}\) meters. He says \({given.a} - {given.b} = 4\frac{3}{5}\). Find how long the board is now.' }
+work = { en = "Check his answer by adding it to the piece he cut off." }
+hints = { en = ["Ravi took the smaller number of fifths from the larger.", "1 fifth is not enough to take away 4 fifths.", "Trade one whole for 5 fifths first."] }
+solution = { en = ['Trade a whole: \(5\frac{6}{5} - 2\frac{4}{5}\).', 'The board is now {} meters long.'] }
+
+# Florida's own: describe a situation for an equation.
+[[problem]]
+id = "megan"
+level = "practice"
+form = "always"
+open = true
+given = { a = "1 3/4", b = "3 1/4" }
+check = 'keep("total", given.a + given.b)'
+text = { en = 'Megan is making pies and uses the equation \({given.a} + {given.b} = x\). Describe a situation that can represent this equation. Then solve it.' }
+work = { en = "Write your situation in a sentence or two, and solve for x." }
+hints = { en = ["Think of two amounts of the same thing.", "What could be added in a kitchen?", "Both amounts must be parts of the same whole."] }
+look_for = { en = ["Tells a situation that puts {given.a} of something together with {given.b} of the same kind of thing.", "Keeps one whole in the story, with both amounts measured in the same unit.", "Solves for x and gets {kept.total}, with the unit named."] }
+
+# Draw a model or write an equation for a stated problem.
+[[problem]]
+id = "model"
+level = "stretch"
+form = "always"
+open = true
+given = { total = 10, run = "6 1/5" }
+figure = { line = [0, 10], labels = "all", points = [["6 1/5", "so far"]] }
+text = { en = 'Clay has run \({given.run}\) kilometers of a {given.total}K race. Draw a model, or write an equation, that shows how far he still has to run.' }
+work = { en = "Use the number line, a bar or an equation with a letter for the unknown." }
+hints = { en = ["What is the whole distance?", "What part has been run, and what part is unknown?", "Does your model or equation show the three numbers together?"] }
+look_for = { en = ["A model or an equation that shows the whole {given.total} as the part run, {given.run}, plus an unknown part.", "An equation such as \\(6\\frac{1}{5} + x = 10\\) or \\(10 - 6\\frac{1}{5} = x\\) with a letter for the unknown.", "Does not treat the fifths as a separate whole from the kilometers."] }

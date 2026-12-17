@@ -1,0 +1,79 @@
+checker = "dsl"
+example = false
+grade = 5
+benchmarks = ["MA.5.AR.2.2"]
+langs = ["en"]
+
+[title]
+en = "Order of operations"
+
+# Florida's own example: multiplication and division go left to right.
+[[problem]]
+id = "left-right"
+level = "practice"
+form = "mistake"
+answer = "18"
+given = { a = 12, b = 2, c = 3 }
+check = "given.a / given.b * given.c"
+cross_check = "given.a * given.c / given.b"
+trap = "given.a / (given.b * given.c)"
+text = { en = "Gladys works \\({given.a} \\div {given.b} \\times {given.c}\\) by multiplying \\({given.b} \\times {given.c}\\) first and then dividing {given.a} by 6, and gets 2. Patti works it from left to right. What is the value of the expression?" }
+work = { en = "Work the division and the multiplication from left to right, one step at a time." }
+hints = { en = ["Multiplication and division have the same rank, so work them in the order they are written.", "Do 12 ÷ 2 first.", "Then multiply that result by 3."] }
+solution = { en = ["Multiplication and division are worked from left to right: \\(12 \\div 2 = 6\\).", "Then \\(6 \\times 3\\) gives {}."] }
+
+# A fraction result stays an exact fraction.
+[[problem]]
+id = "fractions"
+level = "stretch"
+form = "compare"
+answer = "5/4"
+given = { a = 1, b = 2, c = 3, d = 1, e = 4 }
+check = "given.a / given.b + given.c * given.d / given.e"
+cross_check = "given.c * given.d / given.e + given.a / given.b"
+trap = "(given.a / given.b + given.c) * given.d / given.e"
+text = { en = "Evaluate \\(\\frac{ {given.a} }{ {given.b} } + {given.c} \\times \\frac{ {given.d} }{ {given.e} }\\). Write the answer as a fraction." }
+work = { en = "Multiply before you add, and keep the result as a fraction." }
+hints = { en = ["Which operation goes first when there are no parentheses?", "3 times one fourth is three fourths.", "Add one half to three fourths using fourths."] }
+solution = { en = ["Multiplication goes before addition: \\(3 \\times \\frac{1}{4} = \\frac{3}{4}\\).", "Then \\(\\frac{1}{2} + \\frac{3}{4} = {}\\)."] }
+
+# Parentheses change the order.
+[[problem]]
+id = "parens"
+level = "practice"
+form = "direct"
+answer = "10"
+given = { a = 40, b = 6, c = 4, d = 3 }
+check = "given.a - (given.b + given.c) * given.d"
+cross_check = "given.a - given.d * given.b - given.d * given.c"
+trap = "(given.a - (given.b + given.c)) * given.d"
+text = { en = "Evaluate \\({given.a} - ({given.b} + {given.c}) \\times {given.d}\\)." }
+work = { en = "Work the parentheses first, then the multiplication, then the subtraction." }
+hints = { en = ["What is inside the parentheses?", "Multiply that amount by 3 before you subtract.", "Subtract the product from 40."] }
+solution = { en = ["The parentheses give \\(6 + 4 = 10\\), and \\(10 \\times 3 = 30\\).", "Then \\(40 - 30 = {}\\)."] }
+
+# A division in the middle of a longer expression.
+[[problem]]
+id = "multi"
+level = "challenge"
+form = "cases"
+answer = "13"
+given = { a = 6, b = 24, c = 4, d = 5 }
+check = "given.a + given.b / given.c * 2 - given.d"
+cross_check = "given.a - given.d + given.b * 2 / given.c"
+trap = "(given.a + given.b) / given.c * 2 - given.d"
+text = { en = "Evaluate \\({given.a} + {given.b} \\div {given.c} \\times 2 - {given.d}\\)." }
+work = { en = "Write each step. Divide and multiply from left to right, then add and subtract from left to right." }
+hints = { en = ["Find the division and the multiplication first.", "24 ÷ 4 comes before the multiplication by 2.", "After the product, add and subtract from left to right."] }
+solution = { en = ["First \\(24 \\div 4 = 6\\), and then \\(6 \\times 2 = 12\\).", "Then \\(6 + 12 - 5 = {}\\)."] }
+
+# The reader judges the method: where parentheses would show the order.
+[[problem]]
+id = "parentheses"
+level = "stretch"
+form = "always"
+open = true
+text = { en = "David says parentheses would make \\(12 \\div 2 \\times 3\\) clearer. Put parentheses into the expression to show the order of operations you use, then show each step with its result." }
+work = { en = "Write the expression with parentheses, then each step on its own line." }
+hints = { en = ["Which two numbers do you work first?", "Put parentheses around the part you work first.", "Do the parts in the order of operations."] }
+look_for = { en = ["The parentheses are around \\(12 \\div 2\\), written \\((12 \\div 2) \\times 3\\), which keeps the left-to-right order.", "The steps show 12 divided by 2 first and then the product with 3, with the result of each step.", "Accept a student who also shows what the other grouping, \\(12 \\div (2 \\times 3)\\), would give and says that it is a different expression."] }

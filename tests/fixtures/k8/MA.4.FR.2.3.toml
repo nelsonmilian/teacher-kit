@@ -1,0 +1,86 @@
+checker = "dsl"
+example = false
+grade = 4
+benchmarks = ["MA.4.FR.2.3"]
+langs = ["en"]
+
+[title]
+en = "Tenths plus hundredths"
+
+# Florida's own example: 9/100 + 3/10.
+[[problem]]
+id = "florida"
+level = "practice"
+form = "direct"
+answer = "39/100"
+response = { kind = "fraction", denominator = 100 }
+given = { a = 9, b = 3, h = 100, t = 10 }
+check = "given.a / given.h + given.b / given.t"
+cross_check = "(given.a + given.b * 10) / given.h"
+trap = "(given.a + given.b) / (given.h + given.t)"
+text = { en = 'Find \(\frac{{given.a}}{{given.h}} + \frac{{given.b}}{{given.t}}\). Write the sum as hundredths.' }
+work = { en = "Write the tenths as hundredths first, then add." }
+hints = { en = ["The two fractions have different sized parts.", "How many hundredths is the same amount as 3 tenths?", "One tenth is the same as 10 hundredths."] }
+solution = { en = ['3 tenths is the same amount as 30 hundredths, so \(\frac{9}{100} + \frac{30}{100}\).', 'The sum is {}.'] }
+
+# The missing part of a sum: the tenths are renamed as hundredths to find it.
+[[problem]]
+id = "rename"
+level = "practice"
+form = "missing"
+answer = "9"
+given = { a = 3, total = 39, t = 10, h = 100 }
+check = "(given.total / given.h - given.a / given.t) * given.h"
+cross_check = "given.total - given.a * 10"
+trap = "given.total - given.a"
+text = { en = 'Fill in the missing number: \(\frac{{given.a}}{{given.t}} + \frac{?}{{given.h}} = \frac{{given.total}}{{given.h}}\).' }
+work = { en = "Write the tenths as hundredths, then think what is left." }
+hints = { en = ["Both sides need parts of the same size.", "3 tenths is 30 hundredths.", "30 hundredths and how many hundredths make 39 hundredths?"] }
+solution = { en = ['3 tenths is 30 hundredths, and \(39 - 30\) hundredths are left.', 'The missing number is {}.'] }
+
+# A sum written as hundredths, not simplified.
+[[problem]]
+id = "fix"
+level = "stretch"
+form = "mistake"
+answer = "35/100"
+response = { kind = "fraction", denominator = 100 }
+given = { a = 2, b = 15, t = 10, h = 100 }
+check = "given.a / given.t + given.b / given.h"
+cross_check = "(given.a * 10 + given.b) / given.h"
+trap = "(given.a + given.b) / (given.t + given.h)"
+text = { en = 'Ben adds \(\frac{{given.a}}{{given.t}} + \frac{{given.b}}{{given.h}}\) and gets \(\frac{17}{110}\). Find the correct sum, written as hundredths.' }
+work = { en = "Change the tenths to hundredths before you add." }
+hints = { en = ["Ben added the tops and added the bottoms.", "Parts of different sizes cannot be added until they match.", "2 tenths is 20 hundredths."] }
+solution = { en = ['2 tenths is 20 hundredths, so \(\frac{20}{100} + \frac{15}{100}\).', 'The sum is {}.'] }
+
+# In a story.
+[[problem]]
+id = "walk"
+level = "practice"
+form = "compare"
+answer = "75/100"
+response = { kind = "fraction", denominator = 100 }
+unit = { en = "mile" }
+given = { a = 3, b = 45, t = 10, h = 100 }
+check = "given.a / given.t + given.b / given.h"
+cross_check = "(given.a * 10 + given.b) / given.h"
+trap = "(given.a + given.b) / (given.t + given.h)"
+text = { en = 'Jo walks \(\frac{{given.a}}{{given.t}}\) mile to the park and \(\frac{{given.b}}{{given.h}}\) mile to the library. How far does Jo walk in all? Write the answer as hundredths.' }
+work = { en = "Write both distances as hundredths, then add." }
+hints = { en = ["Make the parts the same size first.", "3 tenths is 30 hundredths.", "Add 30 hundredths and 45 hundredths."] }
+solution = { en = ['3 tenths is 30 hundredths, so \(\frac{30}{100} + \frac{45}{100}\).', 'Jo walks {} mile.'] }
+
+# Visual model (Clarification 1): a reader judges the drawing.
+[[problem]]
+id = "model"
+level = "stretch"
+form = "always"
+open = true
+given = { a = 3, b = 9, t = 10, h = 100 }
+check = 'keep("sum", given.a * 10 + given.b)'
+figure = { shaded = "3/10" }
+text = { en = 'The bar shows \(\frac{{given.a}}{{given.t}}\). Draw a model of \(\frac{{given.a}}{{given.t}} + \frac{{given.b}}{{given.h}}\) on a 10 by 10 grid of {given.h} squares. Show how the tenths become hundredths.' }
+work = { en = "Draw a 10 by 10 grid, shade it, then write each part of the sum under your drawing." }
+hints = { en = ["How many small squares are in one column of the grid?", "Count the small squares in 3 columns.", "Shade 9 more small squares and count all the shaded ones."] }
+look_for = { en = ["Shows {given.a} tenths as {given.a} whole columns of {given.t} small squares, so the tenths are renamed as hundredths.", "Shades {given.b} more small squares for {given.b} hundredths.", "Counts {kept.sum} shaded squares out of {given.h} and writes {kept.sum} hundredths as the sum."] }

@@ -1,0 +1,80 @@
+checker = "dsl"
+example = false
+grade = 5
+benchmarks = ["MA.5.AR.1.2"]
+langs = ["en"]
+
+[title]
+en = "Fraction stories: add, subtract and multiply"
+
+# Florida's own example: regrouping in a mixed-number subtraction.
+[[problem]]
+id = "bread"
+level = "practice"
+form = "direct"
+answer = "3/4"
+show_as = "fraction"
+given = { a = "2 1/4", b = "1 1/2" }
+check = 'given.a - given.b'
+cross_check = '(given.a * 4 - given.b * 4) / 4'
+trap = '(floor(given.a) - floor(given.b)) + (given.b - floor(given.b)) - (given.a - floor(given.a))'
+text = { en = 'A family has \({given.a}\) loaves of bread and uses \({given.b}\) loaves for French toast. How much bread is left?' }
+work = { en = "Subtract the loaves used from the loaves she had. Regroup a whole into fourths if you need to." }
+hints = { en = ["Which operation matches 'used' and 'left'?", "Write 1 1/2 as 1 2/4 so both have fourths.", "2 1/4 is the same as 1 5/4."] }
+solution = { en = ['\(2\tfrac{1}{4} - 1\tfrac{2}{4}\): regroup \(2\tfrac{1}{4}\) as \(1\tfrac{5}{4}\) and subtract.', "She has {} of a loaf left."] }
+
+[[problem]]
+id = "trail"
+level = "practice"
+form = "direct"
+answer = "5 1/6"
+show_as = "mixed"
+given = { a = "2 1/3", b = "2 5/6" }
+check = 'given.a + given.b'
+cross_check = 'given.b + given.a'
+trap = 'given.a + given.b - 1'
+text = { en = 'On Saturday a hiking club walks \({given.a}\) miles. On Sunday it walks \({given.b}\) miles. How many miles does it walk in all?' }
+work = { en = "Add the two distances. Give both fractions the same bottom number first." }
+hints = { en = ["Walking more on a second day means adding.", "Write 2 1/3 as 2 2/6.", "Add the wholes and the sixths. Watch for sixths that make another whole."] }
+solution = { en = ['\(2\tfrac{2}{6} + 2\tfrac{5}{6}\): the wholes make 4 and the sixths make \(\tfrac{7}{6}\), which is another whole and a sixth.', "The club walks {} miles."] }
+
+[[problem]]
+id = "half-of-cup"
+level = "stretch"
+form = "mistake"
+answer = "1 1/8"
+show_as = "mixed"
+given = { a = "3/4", b = "1 1/2" }
+check = 'given.a * given.b'
+cross_check = 'given.b * given.a'
+trap = 'given.a + given.b'
+text = { en = 'A recipe uses \({given.b}\) cups of flour. Dev wants to make \({given.a}\) of the recipe and adds \({given.a} + {given.b}\). Which operation fits the story? Find how many cups of flour Dev needs.' }
+work = { en = "Taking a fraction of an amount is multiplying. Change the mixed number to a fraction greater than 1 first." }
+hints = { en = ["'Three-fourths of the recipe' means three-fourths of 1 1/2 cups.", "Write 1 1/2 as 3/2.", "Multiply the tops, then the bottoms."] }
+solution = { en = ['\(\tfrac{3}{4} \times \tfrac{3}{2} = \tfrac{9}{8}\).', "Dev needs {} cups of flour."] }
+
+[[problem]]
+id = "ribbon-pieces"
+level = "challenge"
+form = "missing"
+answer = "7/8"
+show_as = "fraction"
+given = { a = "2 3/8", b = "1 1/2" }
+check = 'given.a - given.b'
+cross_check = '(given.a * 8 - given.b * 8) / 8'
+trap = '(floor(given.a) - floor(given.b)) + (given.b - floor(given.b)) - (given.a - floor(given.a))'
+text = { en = 'A ribbon is \({given.a}\) feet long. Pia cuts off a piece and the part left is \({given.b}\) feet. How long is the piece she cut off?' }
+work = { en = "Find the part cut off: the whole length minus the part left." }
+hints = { en = ["The whole minus the part left is the part cut off.", "Write 1 1/2 as 1 4/8.", "Regroup a whole into eighths: 2 3/8 is 1 11/8."] }
+solution = { en = ['\(2\tfrac{3}{8} - 1\tfrac{4}{8}\): regroup \(2\tfrac{3}{8}\) as \(1\tfrac{11}{8}\) and subtract.', "The piece is {} feet long."] }
+
+[[problem]]
+id = "model"
+level = "practice"
+form = "direct"
+open = true
+given = { a = "2 1/4", b = "1 1/2" }
+text = { en = 'Draw a model of the bread problem (\({given.a}\) loaves, and \({given.b}\) loaves are used). Write the equation that goes with the model and say how many loaves are left.' }
+work = { en = "Draw the loaves as bars cut into fourths and cross out the ones used." }
+hints = { en = ["Draw 2 whole bars and one more fourth.", "Cross out 1 and a half bars.", "Count what is not crossed out, in fourths."] }
+look_for = { en = ["Draws the {given.a} loaves as bars cut into equal parts and shows the {given.b} loaves used.", "Writes an equation that matches the story, such as {given.a} minus {given.b}, and not an addition.", "Shows how the fourths and halves are made the same size, and gets the amount left by counting what is not crossed out."] }

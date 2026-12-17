@@ -1,0 +1,102 @@
+checker = "dsl"
+example = false
+grade = 5
+benchmarks = ["MA.5.AR.1.1"]
+langs = ["en"]
+
+[title]
+en = "What does the remainder mean?"
+
+# The whole number part of the quotient.
+[[problem]]
+id = "full-boxes"
+level = "practice"
+form = "direct"
+answer = "11"
+show_as = "integer"
+given = { t = 8, m = 18, e = 6, k = 12 }
+check = '''
+let total = given.t * given.m - given.e
+(total - mod(total, given.k)) / given.k
+'''
+cross_check = 'floor((given.t * given.m - given.e) / given.k)'
+trap = '''
+let total = given.t * given.m - given.e
+(total - mod(total, given.k)) / given.k + 1
+'''
+text = { en = 'A bakery bakes \({given.t}\) trays of \({given.m}\) muffins. \({given.e}\) muffins are eaten before they are packed. The rest are packed \({given.k}\) to a box, and only full boxes are sold. How many full boxes are there?' }
+work = { en = "Find how many muffins are left to pack, then divide by 12." }
+hints = { en = ["First find all the muffins, then take away the ones eaten.", "Divide what is left by the number in a box.", "A box that is not full cannot be sold."] }
+solution = { en = ['\(8 \times 18 = 144\) muffins, and \(144 - 6 = 138\) are left to pack.', '\(138 \div 12\) is 11 with a remainder of 6, and the 6 extra muffins do not fill a box, so there are {} full boxes.'] }
+
+# The whole number part plus one: everyone needs a seat.
+[[problem]]
+id = "buses"
+level = "stretch"
+form = "cases"
+answer = "4"
+show_as = "integer"
+given = { c = 5, s = 28, a = 7, k = 45 }
+check = '''
+let people = given.c * given.s + given.a
+if mod(people, given.k) == 0 { people / given.k } else { (people - mod(people, given.k)) / given.k + 1 }
+'''
+cross_check = 'floor((given.c * given.s + given.a + given.k - 1) / given.k)'
+trap = '''
+let people = given.c * given.s + given.a
+(people - mod(people, given.k)) / given.k
+'''
+text = { en = '\({given.c}\) classes of \({given.s}\) students and \({given.a}\) adults go on a field trip. Each bus holds \({given.k}\) people. How many buses are needed so that everyone has a seat?' }
+work = { en = "Find how many people are going, divide by 45, and decide what to do with the people left over." }
+hints = { en = ["Find the number of students and add the adults.", "Divide the people by the number a bus holds.", "The people who are left over still need a bus."] }
+solution = { en = ['\(5 \times 28 + 7 = 147\) people, and \(147 \div 45\) is 3 with a remainder of 12.', 'The 12 people left over need another bus, so {} buses are needed.'] }
+
+# The remainder is the answer.
+[[problem]]
+id = "left-over"
+level = "stretch"
+form = "mistake"
+answer = "3"
+show_as = "integer"
+given = { b = 3, n = 215, x = 150, k = 24 }
+check = 'mod(given.b * given.n + given.x, given.k)'
+cross_check = '(given.b * given.n + given.x) - floor((given.b * given.n + given.x) / given.k) * given.k'
+trap = '(given.b * given.n + given.x - mod(given.b * given.n + given.x, given.k)) / given.k'
+text = { en = 'A school has \({given.b}\) boxes of \({given.n}\) pencils and \({given.x}\) more loose pencils. Mr. Diaz puts them in bags of \({given.k}\). Zoe says the answer to "how many pencils are left over?" is 33. How many pencils are left over after all the full bags are made?' }
+work = { en = "33 is how many bags. Find the pencils that do not fill a bag." }
+hints = { en = ["First find the total number of pencils.", "Divide the total by 24 and look at what is left over.", "The question asks for the pencils, not the bags."] }
+solution = { en = ['\(3 \times 215 + 150 = 795\) pencils, and \(795 \div 24\) is 33 with a remainder of 3.', 'The 33 is the number of full bags. The pencils left over are {}.'] }
+
+[[problem]]
+id = "cartons"
+level = "challenge"
+form = "direct"
+answer = "39"
+show_as = "integer"
+given = { c = 7, e = 26, s = 15, k = 12, price = 3 }
+check = '''
+let eggs = given.c * given.e - given.s
+let cartons = (eggs - mod(eggs, given.k)) / given.k
+cartons * given.price
+'''
+cross_check = 'floor((given.c * given.e - given.s) / given.k) * given.price'
+trap = '''
+let eggs = given.c * given.e - given.s
+(eggs - mod(eggs, given.k) + given.k) / given.k * given.price
+'''
+text = { en = 'A farm has \({given.c}\) crates with \({given.e}\) eggs in each. It sells \({given.s}\) eggs loose, then packs the rest into cartons of \({given.k}\). Only full cartons are sold, for \({given.price}\) dollars each. How many dollars do the cartons bring in?' }
+work = { en = "Find the eggs left, then the full cartons, then the money." }
+hints = { en = ["Find all the eggs, then take away the loose eggs sold.", "How many full cartons of 12 can be made? What happens to the eggs left over?", "Multiply the full cartons by the price of one."] }
+solution = { en = ['\(7 \times 26 = 182\) eggs, and \(182 - 15 = 167\) are left. \(167 \div 12\) is 13 with a remainder of 11, so there are 13 full cartons.', "The cartons bring in {} dollars."] }
+
+# The choice and the model are judged by a reader.
+[[problem]]
+id = "decide"
+level = "practice"
+form = "direct"
+open = true
+given = { p = 100, k = 8 }
+text = { en = 'A teacher has \({given.p}\) pencils and puts \({given.k}\) in each box. Write an equation or draw a bar model for the problem. Then say what to do with the remainder when you ask (a) how many full boxes there are, (b) how many boxes are needed to hold all the pencils, and (c) how many pencils are left over.' }
+work = { en = "Divide first, then decide what the quotient and the remainder mean in each question." }
+hints = { en = ["How many 8s fit in 100?", "What is left after the full boxes?", "Does the question want the full boxes, one more box, or the extra pencils?"] }
+look_for = { en = ["Writes a division equation or draws a bar model that matches the story: {given.p} split into groups of {given.k}.", "For (a) uses the whole number part of the quotient, for (b) uses the whole number part plus one, and for (c) uses the remainder.", "Explains each choice from the story, for example that pencils left over cannot fill a box but still need one."] }

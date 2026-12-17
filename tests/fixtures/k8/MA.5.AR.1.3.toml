@@ -1,0 +1,69 @@
+checker = "dsl"
+example = false
+grade = 5
+benchmarks = ["MA.5.AR.1.3"]
+langs = ["en"]
+
+[title]
+en = "Sharing a fraction, and cutting a whole into fractions"
+
+# Florida's first example: a unit fraction divided by a whole number.
+[[problem]]
+id = "acre"
+level = "practice"
+form = "direct"
+answer = "1/6"
+given = { land = "1/2", sisters = 3 }
+check = "given.land / given.sisters"
+cross_check = "given.land * (1 / given.sisters)"
+trap = "given.land * given.sisters"
+figure = { shaded = "1/2" }
+text = { en = "A property is {given.land} acre. It is divided equally among {given.sisters} sisters. What fraction of an acre does each sister get?" }
+unit = { en = "acre" }
+work = { en = "Draw the half acre, cut it into equal parts, then write the division equation." }
+hints = { en = ["Is the half acre being shared, or are there half as many sisters?", "Cut the half into 3 equal parts. How many of those parts make a whole acre?", "Two halves make a whole, and each half is cut into 3 parts."] }
+solution = { en = ["Sharing {given.land} equally among {given.sisters} is the division {given.land} ÷ {given.sisters}.", "Each sister gets {} of an acre."] }
+
+# Florida's second example: a whole number divided by a unit fraction.
+[[problem]]
+id = "candy"
+level = "practice"
+form = "missing"
+answer = "40"
+given = { bars = 10, piece = "1/4" }
+check = "given.bars / given.piece"
+cross_check = "given.bars * (1 / given.piece)"
+trap = "given.bars * given.piece"
+text = { en = "Kiki has {given.bars} candy bars. She gives each classmate {given.piece} of a candy bar. How many classmates get a piece?" }
+unit = { en = "classmates" }
+work = { en = "Think how many pieces one candy bar makes, then how many pieces {given.bars} bars make." }
+hints = { en = ["How many pieces of one fourth fit in one candy bar?", "One bar makes 4 pieces. How many pieces do 2 bars make?", "Count the pieces from all 10 bars."] }
+solution = { en = ["Each bar is cut into fourths, so the question is {given.bars} ÷ {given.piece}.", "{} classmates get a piece."] }
+
+# The same two numbers in the other order tell a different story.
+[[problem]]
+id = "swap"
+level = "stretch"
+form = "mistake"
+answer = "1/15"
+given = { rope = "1/3", people = 5 }
+check = "given.rope / given.people"
+cross_check = "given.rope * (1 / given.people)"
+trap = "given.people / given.rope"
+text = { en = "Jo has a ribbon {given.rope} of a yard long. She cuts it into {given.people} equal pieces. Sam writes \\(5 \\div \\frac{1}{3} = 15\\) for this. That reads the division the wrong way round. What fraction of a yard is each piece?" }
+unit = { en = "yard" }
+work = { en = "Say which number is being shared and which number tells how many equal parts." }
+hints = { en = ["Is the ribbon cut into 5 parts, or are 5 ribbons cut into thirds?", "A third of a yard is split into 5 equal parts.", "Five of those smaller parts fill the third."] }
+solution = { en = ["The ribbon is the amount being shared, so the equation is {given.rope} ÷ {given.people}.", "Each piece is {} of a yard."] }
+
+# The reader judges the model and the equation.
+[[problem]]
+id = "model"
+level = "stretch"
+form = "always"
+open = true
+figure = { shaded = "1/3" }
+text = { en = "Maya has \\(\\frac{1}{3}\\) of a pizza left. She shares it equally with 1 friend, so 2 people eat it. Draw a model of the pizza that shows how much each person gets, then write the division equation and the answer." }
+work = { en = "Draw the model, write the equation, and write what each person gets." }
+hints = { en = ["Start from the one third that is left.", "Cut that third into 2 equal parts.", "How many of the small parts would make the whole pizza?"] }
+look_for = { en = ["The model shows one third of the pizza cut into 2 equal parts, with one part marked as each person's share.", "The equation is \\(\\frac{1}{3} \\div 2 = \\frac{1}{6}\\), with the unit fraction divided by the whole number, and the answer says each person gets one sixth of the pizza.", "Accept a bar, a circle or a number line, so long as the parts are equal and the whole pizza can be seen."] }

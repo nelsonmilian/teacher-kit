@@ -1,0 +1,63 @@
+checker = "dsl"
+example = false
+grade = 5
+benchmarks = ["MA.5.GR.3.3"]
+langs = ["en"]
+
+[title]
+en = "Volume problems: unknown edges and composite figures"
+
+# Florida's own box, with the unknown depth found by testing depths.
+[[problem]]
+id = "florida"
+level = "practice"
+form = "backwards"
+answer = "2"
+unit = { en = "feet" }
+given = { l = 3, w = 2, v = 12, d1 = 1, d2 = 2, d3 = 3 }
+check = '''
+let fits1 = prism_volume(rect_area(given.l, given.w), given.d1) == given.v
+let fits2 = prism_volume(rect_area(given.l, given.w), given.d2) == given.v
+if fits1 { given.d1 } else { if fits2 { given.d2 } else { given.d3 } }
+'''
+cross_check = "given.v / given.l / given.w"
+trap = "given.v / given.l"
+figure = { box = ["{given.l}", "{given.w}", "?"], unit = "ft" }
+text = { en = "A hydroponic box is a right rectangular prism used to grow plants in water. It has a base of {given.l} feet by {given.w} feet. Its volume is {given.v} cubic feet. The depth is {given.d1}, {given.d2} or {given.d3} feet. Which depth gives the volume? Write the answer in feet." }
+work = { en = "Try each depth: base area times depth should equal the volume." }
+hints = { en = ["Volume is the base area times the depth.", "Find the area of the base.", "Try each depth and see which one makes the volume."] }
+solution = { en = ["The base area is {given.l} times {given.w} square feet, and a depth of {given.d1} foot gives only 6 cubic feet.", "The depth is {} feet."] }
+
+# Two boxes joined: volume is additive.
+[[problem]]
+id = "composite"
+level = "stretch"
+form = "direct"
+answer = "42"
+unit = { en = "cubic feet" }
+given = { a = 4, b = 3, c = 2, d = 6, e = 3, f = 1 }
+check = "prism_volume(rect_area(given.a, given.b), given.c) + prism_volume(rect_area(given.d, given.e), given.f)"
+cross_check = "given.c * (given.a * given.b) + given.f * (given.d * given.e)"
+figure = { box = [["{given.a}", "{given.b}", "{given.c}"], ["{given.d}", "{given.e}", "{given.f}"]], unit = "ft" }
+trap = "prism_volume(rect_area(given.a, given.b), given.c)"
+text = { en = "A planter is made of two right rectangular boxes that do not overlap. The first box is {given.a} feet by {given.b} feet by {given.c} feet. The second box is {given.d} feet by {given.e} feet by {given.f} foot. Find the volume of the whole planter. Write the answer in cubic feet." }
+work = { en = "Find the volume of each box, then add." }
+hints = { en = ["Find the volume of one box at a time.", "Base area times height for each box.", "The boxes do not overlap, so the volumes add."] }
+solution = { en = ["The first box holds 24 cubic feet and the second holds 18 cubic feet.", "The planter holds {} cubic feet."] }
+
+# Write an equation with a letter for the unknown.
+[[problem]]
+id = "equation"
+level = "stretch"
+form = "always"
+open = true
+given = { l = 5, w = 4, v = 60 }
+check = """
+keep("base", rect_area(given.l, given.w), "integer")
+keep("height", given.v / rect_area(given.l, given.w), "integer")
+"""
+figure = { box = ["{given.l}", "{given.w}", "h"], unit = "m" }
+text = { en = "A water tank is a right rectangular prism with a base of {given.l} meters by {given.w} meters. It holds {given.v} cubic meters. Write an equation with the letter h for the height, and solve it. Give the height in meters." }
+work = { en = "Write the equation first, then solve it." }
+hints = { en = ["Volume equals length times width times height.", "Put the letter h where the height goes.", "What number times the base area is the volume?"] }
+look_for = { en = ["Writes an equation with a letter for the unknown height, such as {given.l} times {given.w} times h equals {given.v}.", "The equation matches the story: base area times height is the volume.", "Solves it to h = {kept.height} and gives the unit in words, meters."] }

@@ -1,0 +1,75 @@
+checker = "dsl"
+example = false
+grade = 5
+benchmarks = ["MA.5.GR.3.2"]
+langs = ["en"]
+
+[title]
+en = "Volume of a rectangular prism"
+
+# The formula with two-digit edges.
+[[problem]]
+id = "formula"
+level = "practice"
+form = "direct"
+answer = "600"
+unit = { en = "cubic centimeters" }
+given = { l = 12, w = 5, h = 10 }
+check = "prism_volume(rect_area(given.l, given.w), given.h)"
+cross_check = "given.l * (given.w * given.h)"
+trap = "given.l + given.w + given.h"
+figure = { box = ["{given.l}", "{given.w}", "{given.h}"], unit = "cm" }
+text = { en = "A box is a right rectangular prism. Its edges are {given.l} cm, {given.w} cm and {given.h} cm. Find its volume. Write the answer in cubic centimeters." }
+work = { en = "Find the area of the base, then multiply by the height." }
+hints = { en = ["Volume counts unit cubes that fill the box.", "The base is a rectangle: find its area first.", "Multiply the base area by the height."] }
+solution = { en = ["The base holds {given.l} times {given.w} cubes in one layer, and there are {given.h} layers.", "The volume is {} cubic centimeters."] }
+
+# A student uses only two of the three edges.
+[[problem]]
+id = "three-edges"
+level = "practice"
+form = "mistake"
+answer = "144"
+unit = { en = "cubic inches" }
+given = { l = 8, w = 6, h = 3 }
+check = "prism_volume(rect_area(given.l, given.w), given.h)"
+cross_check = "given.h * (given.w * given.l)"
+trap = "rect_area(given.l, given.h)"
+figure = { box = ["{given.l}", "{given.w}", "{given.h}"], unit = "in" }
+text = { en = "Tomás finds the volume of this box using only the length and the height. The box is {given.l} inches long, {given.w} inches wide and {given.h} inches tall. Find its volume. Write the answer in cubic inches." }
+work = { en = "Use all three edges: length, width and height." }
+hints = { en = ["Volume needs all three measures of the box.", "How many cubes are in one layer on the bottom?", "How many layers are there?"] }
+solution = { en = ["One layer holds {given.l} times {given.w} cubes and the box is {given.h} layers tall.", "The volume is {} cubic inches."] }
+
+# Which holds more, and by how much.
+[[problem]]
+id = "two-boxes"
+level = "stretch"
+form = "compare"
+answer = "30"
+unit = { en = "cubic feet" }
+given = { a = 10, b = 4, c = 3, d = 6, e = 5, f = 3 }
+check = "prism_volume(rect_area(given.a, given.b), given.c) - prism_volume(rect_area(given.d, given.e), given.f)"
+cross_check = "given.c * (given.a * given.b) - given.f * (given.d * given.e)"
+trap = "(given.a + given.b + given.c) - (given.d + given.e + given.f)"
+text = { en = "Box A is {given.a} feet by {given.b} feet by {given.c} feet. Box B is {given.d} feet by {given.e} feet by {given.f} feet. How many more cubic feet does box A hold than box B? Write the answer in cubic feet." }
+work = { en = "Find the volume of each box, then subtract." }
+hints = { en = ["Find one volume at a time.", "Base area times height gives each volume.", "Subtract the smaller volume from the larger."] }
+solution = { en = ["Box A holds 120 cubic feet and box B holds 90 cubic feet.", "Box A holds {} more cubic feet."] }
+
+# A visual model and a formula for the same prism.
+[[problem]]
+id = "layers-and-formula"
+level = "stretch"
+form = "always"
+open = true
+given = { l = 4, w = 3, h = 2 }
+check = """
+keep("layer", rect_area(given.l, given.w), "integer")
+keep("volume", prism_volume(rect_area(given.l, given.w), given.h), "integer")
+"""
+figure = { box = ["{given.l}", "{given.w}", "{given.h}"], fill = "layer" }
+text = { en = "This prism is {given.l} cubes long, {given.w} cubes wide and {given.h} cubes tall, and only its bottom layer is shown. Draw all the layers of unit cubes, then write a multiplication that gives the volume. Write the volume in cubic units." }
+work = { en = "Draw the layers, then write the formula." }
+hints = { en = ["How many cubes are in the bottom layer?", "Draw the layer again for each level of height.", "Multiply the cubes in a layer by the number of layers."] }
+look_for = { en = ["Draws {given.h} layers, each with {given.w} rows of {given.l} unit cubes, so the model shows all {kept.volume} cubes.", "Writes a formula such as {given.l} times {given.w} times {given.h}, or {kept.layer} times {given.h}, equal to {kept.volume}.", "Gives the volume in cubic units, and the count in the drawing matches the formula."] }

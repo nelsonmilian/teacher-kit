@@ -1,0 +1,99 @@
+checker = "dsl"
+example = false
+grade = 3
+benchmarks = ["MA.3.AR.1.1"]
+langs = ["en"]
+
+[title]
+en = "Multiplying with properties"
+
+# Florida's own example: 4 × 72 as 4 × (70 + 2).
+[[problem]]
+id = "florida"
+level = "practice"
+form = "direct"
+answer = "288"
+given = { a = 4, tens = 70, ones = 2 }
+check = "given.a * (given.tens + given.ones)"
+cross_check = "given.a * given.tens + given.a * given.ones"
+trap = "given.a * given.tens + given.ones"
+text = { en = 'Rewrite \(4 \times 72\) as \({given.a} \times ({given.tens} + {given.ones})\). Use the distributive property to multiply each part by \({given.a}\), then add. What is the product?' }
+work = { en = "Multiply the tens part, multiply the ones part, then add the two products." }
+hints = { en = ["Break 72 into 70 and 2.", "Find 4 × 70 and then 4 × 2.", "Add the two products together."] }
+solution = { en = ["\\(4 \\times 70 = 280\\) and \\(4 \\times 2 = 8\\), so \\(4 \\times 72 = 280 + 8\\).", "The product is {}."] }
+
+# A student multiplied only one part by the one-digit number.
+[[problem]]
+id = "one-part"
+level = "practice"
+form = "mistake"
+answer = "336"
+given = { a = 6, tens = 50, ones = 6 }
+check = "given.a * (given.tens + given.ones)"
+cross_check = "given.a * given.tens + given.a * given.ones"
+trap = "given.a * given.tens + given.ones"
+text = { en = 'Nia wrote \(6 \times 56 = (6 \times 50) + 6 = 306\). She forgot to multiply one part by \({given.a}\). Rewrite \(6 \times 56\) as \({given.a} \times ({given.tens} + {given.ones})\) and find the correct product.' }
+work = { en = "Multiply both parts by 6 before adding." }
+hints = { en = ["Both the 50 and the 6 are multiplied by 6.", "Find 6 × 50 and 6 × 6.", "Add the two products."] }
+solution = { en = ["\\(6 \\times 50 = 300\\) and \\(6 \\times 6 = 36\\), so \\(6 \\times 56 = 300 + 36\\).", "The correct product is {}."] }
+
+# Associative property: the grouping changes, the product does not.
+[[problem]]
+id = "regroup"
+level = "practice"
+form = "compare"
+answer = "70"
+given = { a = 2, b = 5, c = 7 }
+check = "(given.a * given.b) * given.c"
+cross_check = "given.a * (given.b * given.c)"
+trap = "given.a + given.b + given.c"
+text = { en = 'Mia finds \(({given.a} \times {given.b}) \times {given.c}\). Leo finds \({given.a} \times ({given.b} \times {given.c})\). They get the same product. What is it?' }
+work = { en = "Work out the parentheses first, then multiply." }
+hints = { en = ["Start with what is inside the parentheses.", "2 × 5 is a ten. Then multiply by 7.", "Check Leo's way: 5 × 7 first, then multiply by 2."] }
+solution = { en = ["Mia: \\(2 \\times 5 = 10\\), then \\(10 \\times 7\\). Leo: \\(5 \\times 7 = 35\\), then \\(2 \\times 35\\).", "Both get {}."] }
+
+# Commutative property to make an easy product first; factors within 12.
+[[problem]]
+id = "reorder"
+level = "stretch"
+form = "direct"
+answer = "180"
+given = { a = 5, b = 9, c = 2, d = 2 }
+check = "(given.a * given.c) * (given.b * given.d)"
+cross_check = "given.a * given.b * given.c * given.d"
+trap = "given.a * given.b + given.c * given.d"
+text = { en = 'Find \({given.a} \times {given.b} \times {given.c} \times {given.d}\). You may change the order and the grouping, for example \(({given.a} \times {given.c}) \times ({given.b} \times {given.d})\).' }
+work = { en = "Pair factors that make a ten first." }
+hints = { en = ["The order of factors does not change the product.", "5 × 2 makes a ten.", "Then multiply 9 × 2 and combine."] }
+solution = { en = ["\\(5 \\times 2 = 10\\) and \\(9 \\times 2 = 18\\), and \\(10 \\times 18 = 180\\).", "The product is {}."] }
+
+# Name the property: a reader judges the name against the step it labels.
+[[problem]]
+id = "prop-dist"
+level = "practice"
+form = "direct"
+open = true
+text = { en = 'Look at \(4 \times 72 = 4 \times (70 + 2) = (4 \times 70) + (4 \times 2)\). Name the property of multiplication that lets us write the second step. Say what was multiplied by 4.' }
+work = { en = "Write the name of the property and what it did." }
+hints = { en = ["Which number is split into two parts?", "Both parts are multiplied by the same number.", "The property is named for how the 4 is shared out."] }
+look_for = { en = ["Names the distributive property for the step from 4 × (70 + 2) to (4 × 70) + (4 × 2).", "Says that the 4 multiplies each part, 70 and 2, and the two products are then added.", "Accepts the property named in the child's own words as long as it is the right one."] }
+
+[[problem]]
+id = "prop-assoc-comm"
+level = "stretch"
+form = "cases"
+open = true
+text = { en = 'Two students rewrote products. Ana wrote \(3 \times 4 \times 5 = 3 \times (4 \times 5)\). Ben wrote \(3 \times 4 \times 5 = 5 \times 4 \times 3\). Name the property each student used, and tell how you know.' }
+work = { en = "Write one property for Ana and one for Ben, with a reason." }
+hints = { en = ["Look at what changed in Ana's rewrite: the order or the parentheses?", "Look at what changed in Ben's rewrite.", "One property is about grouping and one is about order."] }
+look_for = { en = ["Names the associative property for Ana, because only the grouping with parentheses changed.", "Names the commutative property for Ben, because only the order of the factors changed.", "Gives a reason that points to what changed, not only the property names."] }
+
+[[problem]]
+id = "own-rewrite"
+level = "challenge"
+form = "cases"
+open = true
+text = { en = 'Choose a one-digit number and a two-digit number. Rewrite their product with parentheses using the distributive property, find the product, and name the property you used.' }
+work = { en = "Write the rewritten product with parentheses, the two parts and the final product." }
+hints = { en = ["Break the two-digit number into tens and ones.", "Put the parts in parentheses with a plus sign.", "Multiply each part by the one-digit number, then add."] }
+look_for = { en = ["Writes the two-digit number as a sum of tens and ones in parentheses, with a plus sign between the parts.", "Multiplies each part by the one-digit number and adds, with a correct product.", "Names the distributive property for the step."] }

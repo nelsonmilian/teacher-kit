@@ -1,0 +1,102 @@
+checker = "dsl"
+example = false
+grade = 4
+benchmarks = ["MA.4.GR.2.1"]
+langs = ["en"]
+
+[title]
+en = "Fences and floors: perimeter, area and unknown sides"
+
+# A real-world perimeter.
+[[problem]]
+id = "pen-fence"
+level = "practice"
+form = "direct"
+answer = "46"
+unit = { en = "meters" }
+given = { l = 14, w = 9 }
+figure = { shape = [[0, 0], [14, 0], [14, 9], [0, 9]], sides = ["{given.l} m", "{given.w} m", "", ""] }
+check = "polygon_perimeter([given.l, given.w, given.l, given.w])"
+cross_check = "2 * (given.l + given.w)"
+trap = "rect_area(given.l, given.w)"
+text = { en = 'A rectangular pen is {given.l} meters long and {given.w} meters wide. How many meters of fence go all the way around it?' }
+work = { en = "Add the four sides and write the answer with its unit word." }
+hints = { en = ["The fence goes around the pen.", "A rectangle has two long sides and two short sides.", "Add the four sides."] }
+solution = { en = ["Two sides are {given.l} meters and two are {given.w} meters.", "The fence is {} meters."] }
+
+# Area with a 3-digit by 2-digit product.
+[[problem]]
+id = "floor-area"
+level = "practice"
+form = "direct"
+answer = "3000"
+unit = { en = "square centimeters" }
+given = { l = 125, w = 24 }
+check = "rect_area(given.l, given.w)"
+cross_check = "given.w * given.l"
+trap = "polygon_perimeter([given.l, given.w, given.l, given.w])"
+text = { en = 'A tile is {given.l} centimeters long and {given.w} centimeters wide. How many square centimeters does it cover?' }
+work = { en = "Multiply the length by the width and write the answer with its unit words." }
+hints = { en = ["Area counts the squares inside.", "Multiply length times width.", "Say the unit as square centimeters."] }
+solution = { en = ["The tile covers \\({given.l} \\times {given.w}\\) square centimeters.", "The area is {} square centimeters."] }
+
+# Unknown length when the perimeter is known, with a letter.
+[[problem]]
+id = "unknown-length"
+level = "stretch"
+form = "missing"
+answer = "12"
+unit = { en = "feet" }
+given = { p = 38, w = 7 }
+check = 'Machine("+ 7").in(given.p / 2)'
+cross_check = "(given.p - 2 * given.w) / 2"
+trap = "given.p - given.w"
+text = { en = 'A rectangle is {given.w} feet wide and has a perimeter of {given.p} feet. Its length is \(n\) feet. Find \(n\).' }
+work = { en = "Find half the perimeter first, then take away the width." }
+hints = { en = ["The length and width together are half the perimeter.", "Half of 38 is 19.", "What number added to 7 makes 19?"] }
+solution = { en = ["Half the perimeter is length plus width, so \\(n + {given.w} = 19\\).", "The length is {} feet."] }
+
+# Unknown side when the area is known: a 4-digit by 1-digit division.
+[[problem]]
+id = "unknown-width"
+level = "stretch"
+form = "backwards"
+answer = "189"
+unit = { en = "feet" }
+given = { a = 1512, w = 8 }
+check = 'Machine("× 8").in(given.a)'
+cross_check = "given.a / given.w"
+trap = "given.a - given.w"
+text = { en = 'A field has an area of {given.a} square feet and is {given.w} feet wide. Its length is \(n\) feet. Find \(n\).' }
+work = { en = "Divide the area by the width and write the answer with its unit word." }
+hints = { en = ["Area is length times width.", "What times 8 makes 1,512?", "Divide 1,512 by 8."] }
+solution = { en = ["Length times width is the area, so \\(n \\times {given.w} = {given.a}\\).", "The length is {} feet."] }
+
+# Perimeter and area mixed up.
+[[problem]]
+id = "mix-up"
+level = "stretch"
+form = "mistake"
+answer = "36"
+unit = { en = "square meters" }
+given = { l = 9, w = 4 }
+check = "rect_area(given.l, given.w)"
+cross_check = "given.w * given.l"
+trap = "polygon_perimeter([given.l, given.w, given.l, given.w])"
+text = { en = 'Ana says a garden {given.l} meters long and {given.w} meters wide has an area of 26 meters, because she added all four sides. Find the area of the garden.' }
+work = { en = "Say what area measures, then find it with its unit words." }
+hints = { en = ["Adding the sides gives the distance around.", "Area is the space inside.", "Multiply length times width."] }
+solution = { en = ["Ana found the perimeter. The area is length times width.", "The garden covers {} square meters."] }
+
+# A reader judges the model.
+[[problem]]
+id = "model-equation"
+level = "practice"
+form = "direct"
+open = true
+given = { l = 12, a = 96 }
+check = 'keep("w", given.a / given.l)'
+text = { en = 'A rug is {given.l} feet long and covers {given.a} square feet. Draw the rug and write an equation with a letter for its width. Then find the width.' }
+work = { en = "Draw a rectangle and label the length and the unknown width." }
+hints = { en = ["Label one side {given.l} feet and the other side with a letter.", "Area is length times width.", "What number times 12 makes 96?"] }
+look_for = { en = ["Draws a rectangle with the length labeled {given.l} feet and the other side labeled with a letter.", "Writes an equation such as {given.l} × w = {given.a}, using the letter for the width.", "Finds the width to be {kept.w} feet and writes the unit word."] }
