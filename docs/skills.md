@@ -1,9 +1,12 @@
 # The skills, and where each one hands a teacher next
 
 Teacher Kit's skills are grouped by what they are for. Each skill's source is a `SKILL.md` under
-`components/<group>/skills/<skill>/`. `python3 tools/sync_skills.py` copies it, with the scripts and reference files
-it needs, into the plugin, where `plugins/teacher-kit/skills/` is one flat folder of skills. Edit the source, never
-the copy.
+`components/<group>/skills/<skill>/`. `python3 tools/sync_skills.py` copies it into the plugin, where
+`plugins/teacher-kit/skills/` is one flat folder of skills. Beside it, `scripts/` and `reference/` hold one copy of what
+the skills run and read, which each skill reaches as `<kit>`. `NEEDS` in the sync tool is that copy's manifest: what each
+skill runs and reads. Edit the source, never the copy. [components/shared](../components/shared/README.md),
+[components/math](../components/math/README.md) and [components/math-engine](../components/math-engine/README.md)
+say what each group is for.
 
 ## The groups
 
