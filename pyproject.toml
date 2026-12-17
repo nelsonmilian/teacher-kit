@@ -17,4 +17,5 @@ tmp_path_retention_count = 1
 markers = [
     "browser: runs a built page in chrome-headless-shell (tools/get_chrome.py)",
     "answer_box: tests the answer box, kept as it is and off by default; runs only with KIT_ANSWER_BOX=1 (tools/check.py --answer-box)",
+    "sweep: the full browser sweep, pack by pack and page by page, beyond the browser gate's smoke test; runs with tools/check.py --sweep and --release",
 ]

@@ -59,7 +59,7 @@ To try a local checkout, use one of these commands from the repository root.
 - **Sample pages.** Run `python3 tools/build_site.py --out _site` and open `_site/index.html` to browse the samples and Standards Map.
 - **Sample pictures.** Each sample keeps its pictures in its own folder: `worksheet.png`, its lesson or story as `lesson.gif` or `story.gif`, and `plan.png` for a plan. After changing a sample, run `python3 tools/build_sample_pictures.py <sample>` to draw them again.
 
-Run `python3 tools/check.py --browser` before committing. The first command sets up the pinned browser once. The answer box, the page students answer on screen, is off by default; add `--answer-box` to test it too ([the tiers](docs/architecture-tiers.md)).
+Run `python3 tools/check.py --browser` before committing. The first command sets up the pinned browser once. The browser gate is a smoke test: one built page of each artifact and of each family of drawing, the tier boundary, a page with no network and the layout checks. `--sweep` adds the full sweep, every sample, fixture and reviewed pack one test each, and `--release` runs it. The answer box, the page students answer on screen, is off by default; add `--answer-box` to test it too ([the tiers](docs/architecture-tiers.md)).
 
 ```sh
 python3 tools/get_chrome.py

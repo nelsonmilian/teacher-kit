@@ -22,10 +22,10 @@ A teacher talks to the agent and gets artifacts: a page with a worksheet and its
 **Tier 1, the artifact as it opens:** [app.js](../web/app.js) switches its tabs and its language, and [typeset.js](../web/typeset.js) typesets its math. A lesson plays in [lesson.js](../web/lesson.js) and a story in [stage.js](../web/stage.js), each with the values its build worked out and only the texts its build read.
 
 **Tier 2:** in `build_page.py`, the `on_screen` flag and what it puts in the page alone: the whole pack (`kit-pack`), the engine and [onscreen.js](../web/onscreen.js), which reads the box as the page runs (`labelTyped`, `entered`, `previewRay`, `answerTyped`). [onscreen_draw.js](../web/onscreen_draw.js), which `check_answers.mjs` loads only for a pack built to answer on screen, draws the box (`box`, `lessonBox`), its styles, the steps and note of such a page, the words it says of a typed answer and the hints a wrong try shows. It plugs into `pages.js` through one hook (`answerOnScreen`), and `pages.js` and `view.js` ask that hook for a pack that wants a box (`Pages.onScreen(pack)`). Then the tests and audits that ask the box, all behind [the switch](#the-answer-box-switch):
-- in [test_pilot_in_browser.py](../tests/test_pilot_in_browser.py), the 293 tests that build each reviewed pack to answer on screen and type answers into it (its other 203, on the teacher's key, stay on);
+- in [test_pilot_in_browser.py](../tests/test_pilot_in_browser.py), the 293 tests that build each reviewed pack to answer on screen and type answers into it: two in the browser gate, the rest in the browser sweep (its other 203, on the teacher's key, run with the box off: one in the gate, the rest in the sweep);
 - in [examples.py](../tools/standard_audit/examples.py), the grades from [example_report.mjs](../tools/standard_audit/example_report.mjs): the key graded right, each trap not yet, and the answers in [responses.tsv](../tests/fixtures/k8/responses.tsv);
 - in [verify_cases.mjs](../tools/verify_cases.mjs), the 9–12 matrix's grades: the key taken, the wrong answer refused, and the other answers each case lists;
-- the on-screen tests in `tests/test_pages_in_browser.py`, `tests/test_build_page.py`, `tests/test_example_contract.py` and `tests/test_verification_matrix.py`;
+- the on-screen tests in `tests/test_pages_in_browser.py` (the check button on one pack in the browser gate, the rest in the sweep), `tests/test_build_page.py`, `tests/test_example_contract.py` and `tests/test_verification_matrix.py`;
 - the grading tests in [web/test](../web/test), which stay on: they are quick, and they test `core.js`, which no one changes before the cutover.
 
 **`response` is both.** The Rust checker holds the key to the form a problem asks for, which is tier 1. The box grading a typed answer by that form is tier 2.
@@ -69,7 +69,7 @@ A lesson or a story that needs what the Rust language lacks needs the language t
 
 Taking answering on screen away now means deleting `onscreen.js` and `onscreen_draw.js`, the `on_screen` flag and what it adds in `build_page.py`, the line that loads the draw file in `check_answers.mjs`, the hook in `pages.js` and the places `view.js` asks it, the tests that ask the box, and the paragraph in the format guide.
 
-**Step 4 (done): the gates.** The answer box is off unless switched on.
+**Step 4 (done): the gates.** The answer box is off unless switched on. On 2026-12-17 the owner cut the browser gate to a smoke test, since the Rust engine, Python and Node already check what each page shows: one built page of each artifact and of each family of drawing, a lesson and a story played through, the tier boundary as each page runs, a lesson and a story that stop at a text their build did not read, a page with no network and the layout checks; and, with the box on, the box on two reviewed packs and the check button on one. Every other page and pack, one test each, is the browser sweep (`pytest.mark.sweep`), which `check.py --sweep` and `--release` run.
 
 ## The answer box switch
 

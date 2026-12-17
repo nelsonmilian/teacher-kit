@@ -40,6 +40,6 @@ For a new coding task give the worker one file to own, the relevant API excerpt,
 
 ## Keep repeated checks local
 
-- `python3 tools/check.py` runs the regular checks. Add `--browser` for the classroom pages.
+- `python3 tools/check.py` runs the regular checks. Add `--browser` for a smoke test of the classroom pages in a browser, and `--sweep` for every page and reviewed pack.
 - `python3 tools/check.py --proof` also has Lean prove the Rust code again, with [the pinned tools](../../tools/standard_audit/rust_proof/README.md#prove-it-again). Run it after changing the proved Rust, a Lean file or the specification. No LLM takes part in the proof.
 - `python3 tools/verification_matrix.py --out dist/math-delegation/matrix` refreshes the K–12 inventory. For F, give the worker only the selected standard, matching benchmark rows and official source pages. Track sample passes, proofs, manual review and untested work separately.

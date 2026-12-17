@@ -1,4 +1,11 @@
-"""Every sample page runs in a real browser, under the same limits an artifact has.
+"""Built pages run in a real browser, under the same limits an artifact has.
+
+The browser gate is a smoke test: one built page of each artifact (a lesson, a story, a teacher page, a printable sheet,
+a drill, a book, an activity card, a plan and the standards map), one page of each family of drawing (fractions,
+algebra, graphs, shapes and solids, data, the early years, money and time), the tier boundary, the check that a lesson
+or a story shows only what its build read, a page with no network and the layout checks. The rest, page by page and
+variant by variant, is the sweep (marked sweep): python3 tools/check.py --sweep runs it, and --release does. The math
+on each page was checked when it was built, by the Rust engine, Python and Node, whose own tests run on every gate.
 
 The page reports on itself in attributes on <html>: data-kit-checks, data-kit-typeset, data-kit-lesson, data-kit-layout.
 These tests need the network (the page loads manim-web from jsdelivr) and a browser: the pinned
@@ -45,6 +52,12 @@ STUCK = ("var inOrder = given.times.slice().sort(function (a, b) { return a - b;
 
 pytestmark = [pytest.mark.browser]
 
+
+def smoke(cases, kept):
+    """The cases the smoke gate runs, those kept; each other one is marked for the sweep (pytest.mark.sweep)."""
+    return [case if kept(case) else pytest.param(*(case if isinstance(case, tuple) else (case,)), marks=pytest.mark.sweep)
+            for case in cases]
+
 def printed(html):
     """The words a piece of the page prints: its markup taken away. (Math that ends "= {}" keeps an empty group in
     its source, inside a tag, for the space after the equals sign.)"""
@@ -56,48 +69,68 @@ def server(tmp_path_factory):
     if CHROME is None:
         pytest.fail(get_chrome.MISSING, pytrace=False)
     folder = tmp_path_factory.mktemp("pages")
+    # Each page is built the first time a test opens it, and kept: a run builds only the pages its tests open.
+    pages, made, lock = {}, {}, threading.RLock()
+
+    def lazy(name, build):
+        pages[name] = build
+
+    def built(name):
+        with lock:
+            if name not in made:
+                made[name] = pages[name]()
+                target = folder / name
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text(made[name], encoding="utf-8")
+            return made[name]
+
     for sample in SAMPLES:
         lesson, story = sample / "lesson.js", sample / "story.js"
-        page = build_page.build(sample / "pack.toml", lesson if lesson.exists() else None,
-                                story_path=story if story.exists() else None)
-        (folder / f"{sample.name}.html").write_text(page, encoding="utf-8")
+        lazy(f"{sample.name}.html", lambda sample=sample, lesson=lesson, story=story: build_page.build(
+            sample / "pack.toml", lesson if lesson.exists() else None, story_path=story if story.exists() else None))
     # The examples in the two guides, put together: what Claude copies from must itself play cleanly.
     guide = folder / "guide"
     guide.mkdir()
     (guide / "pack.toml").write_text(fenced("pack-format.md", "toml"), encoding="utf-8")
     (guide / "lesson.js").write_text(fenced("animation-guide.md", "js"), encoding="utf-8")
-    (folder / "guide-example.html").write_text(build_page.build(guide / "pack.toml", guide / "lesson.js"), encoding="utf-8")
+    lazy("guide-example.html", lambda: build_page.build(guide / "pack.toml", guide / "lesson.js"))
     # The default pack: a worksheet and a key, with no lesson. The kit is a toolkit; a lesson is made only when wanted.
-    (folder / "guide-plain.html").write_text(build_page.build(guide / "pack.toml"), encoding="utf-8")
+    lazy("guide-plain.html", lambda: build_page.build(guide / "pack.toml"))
     # The guide's pack that draws things of its own: a candle, a pencil and a cupcake.
     (guide / "own.toml").write_text(fenced("pack-format.md", "toml", after="## A thing of your own"), encoding="utf-8")
-    (folder / "guide-own.html").write_text(build_page.build(guide / "own.toml"), encoding="utf-8")
+    lazy("guide-own.html", lambda: build_page.build(guide / "own.toml"))
     # The guide's pack with no worksheet: an activity card, a board and a spinner, and cards to cut out.
     (guide / "hands.toml").write_text(fenced("pack-format.md", "toml", after="## Things to do and things to print"), encoding="utf-8")
-    (folder / "guide-hands.html").write_text(build_page.build(guide / "hands.toml"), encoding="utf-8")
+    lazy("guide-hands.html", lambda: build_page.build(guide / "hands.toml"))
     (guide / "story.js").write_text((ROOT / "tests" / "fixtures" / "example_story.js").read_text(encoding="utf-8"), encoding="utf-8")
-    (folder / "guide-story.html").write_text(build_page.build(guide / "pack.toml", story_path=guide / "story.js"), encoding="utf-8")
+    lazy("guide-story.html", lambda: build_page.build(guide / "pack.toml", story_path=guide / "story.js"))
     # A story with chalk math cut by the edge of the picture: the layout check must see it.
     (guide / "cut.js").write_text(CUT_STORY, encoding="utf-8")
-    (folder / "cut-story.html").write_text(build_page.build(guide / "pack.toml", story_path=guide / "cut.js"), encoding="utf-8")
+    lazy("cut-story.html", lambda: build_page.build(guide / "pack.toml", story_path=guide / "cut.js"))
     # Shader pictures: the guide's example, and one with a slip in its shader code.
     (guide / "shader.js").write_text(fenced("animation-guide.md", "js", after="## Shader pictures"), encoding="utf-8")
-    (folder / "guide-shader.html").write_text(build_page.build(guide / "pack.toml", guide / "shader.js"), encoding="utf-8")
+    lazy("guide-shader.html", lambda: build_page.build(guide / "pack.toml", guide / "shader.js"))
     (guide / "broken.js").write_text(BROKEN_SHADER, encoding="utf-8")
-    (folder / "broken-shader.html").write_text(build_page.build(guide / "pack.toml", guide / "broken.js"), encoding="utf-8")
+    lazy("broken-shader.html", lambda: build_page.build(guide / "pack.toml", guide / "broken.js"))
     # The guide's menu of pictures and motions: its second lesson, and every line of its tables as one lesson.
     (guide / "second.js").write_text(fenced("animation-guide.md", "js", after="### A lesson that looks different"), encoding="utf-8")
-    (folder / "guide-second.html").write_text(build_page.build(guide / "pack.toml", guide / "second.js"), encoding="utf-8")
+    lazy("guide-second.html", lambda: build_page.build(guide / "pack.toml", guide / "second.js"))
     (guide / "menu.js").write_text(build_menu.lesson(build_menu.options()), encoding="utf-8")
-    (folder / "guide-menu.html").write_text(build_page.build(guide / "pack.toml", guide / "menu.js"), encoding="utf-8")
+    lazy("guide-menu.html", lambda: build_page.build(guide / "pack.toml", guide / "menu.js"))
     import build_map
-    (folder / "standards-map.html").write_text(build_map.build(), encoding="utf-8")
+    lazy("standards-map.html", lambda: build_map.build())
     # Pages for students: the worksheet drawn when the page was built, with no answers on the page, and the whole
     # pack with a box to answer each problem on screen. And a drill sheet, its key the answers at a glance.
     versions = ROOT / "tests" / "fixtures" / "versions_pack.toml"
-    (folder / "students.html").write_text(build_page.build(versions, students=True), encoding="utf-8")
-    (folder / "students-on-screen.html").write_text(build_page.build(versions, students=True, on_screen=True), encoding="utf-8")
-    (folder / "drill.html").write_text(build_page.build(ROOT / "tests" / "fixtures" / "drill_pack.toml"), encoding="utf-8")
+    lazy("students.html", lambda: build_page.build(versions, students=True))
+    lazy("students-on-screen.html", lambda: build_page.build(versions, students=True, on_screen=True))
+    lazy("drill.html", lambda: build_page.build(ROOT / "tests" / "fixtures" / "drill_pack.toml"))
+    # The same pages, and a lesson and a story, with a probe of what each loaded as it ran; and the lesson and the story
+    # with none of the texts their build read, which they may then not show.
+    for name in (*TEACHER_ARTIFACTS, "students-on-screen"):
+        lazy(f"tier/{name}.html", lambda name=name: built(f"{name}.html").replace("</body>", TIER + "</body>"))
+    for name in ("fractions-same-denominator", "fractions-dino-dig"):
+        lazy(f"unread/{name}.html", lambda name=name: nothing_read(built(f"{name}.html")))
     # Customizable book layouts: landscape orientation + CSS override, and a completely custom layout.js script.
     princess_pack = ROOT / "samples" / "princess-drawing-book" / "pack.toml"
     custom_css = guide / "book_custom.css"
@@ -116,63 +149,59 @@ def server(tmp_path_factory):
         '}\n',
         encoding="utf-8",
     )
-    (folder / "book-landscape.html").write_text(
-        build_page.build(princess_pack, lang="en", orientation="landscape", css_path=custom_css), encoding="utf-8"
-    )
-    (folder / "book-custom-layout.html").write_text(
-        build_page.build(princess_pack, lang="en", orientation="landscape", layout_path=custom_layout), encoding="utf-8"
-    )
+    lazy("book-landscape.html", lambda: build_page.build(princess_pack, lang="en", orientation="landscape", css_path=custom_css))
+    lazy("book-custom-layout.html", lambda: build_page.build(princess_pack, lang="en", orientation="landscape", layout_path=custom_layout))
     # A pack in a language the kit does not ship its own words in (the text is the pack tests', not a classroom's).
     from test_pack_file import HAITIAN
     (guide / "haitian.toml").write_text(HAITIAN, encoding="utf-8")
-    (folder / "haitian.html").write_text(build_page.build(guide / "haitian.toml"), encoding="utf-8")
+    lazy("haitian.html", lambda: build_page.build(guide / "haitian.toml"))
     # Algebra: answers with a letter or a root in them, numbers the problems give by name, and every solution of an
     # equation. And the same pack with one check that uses numbers its problem does not state.
     algebra = (ROOT / "tests" / "fixtures" / "algebra_pack.toml").read_text(encoding="utf-8")
     (guide / "algebra.toml").write_text(algebra, encoding="utf-8")
-    (folder / "algebra.html").write_text(build_page.build(guide / "algebra.toml"), encoding="utf-8")
+    lazy("algebra.html", lambda: build_page.build(guide / "algebra.toml"))
     assert DOUBTED[0] in algebra
     (guide / "doubted.toml").write_text(algebra.replace(*DOUBTED), encoding="utf-8")
-    (folder / "doubted.html").write_text(build_page.build(guide / "doubted.toml"), encoding="utf-8")
+    lazy("doubted.html", lambda: build_page.build(guide / "doubted.toml"))
     # Logarithms: powers found exactly, and a decimal rounded as its problem asks.
     (guide / "logs.toml").write_text((ROOT / "tests" / "fixtures" / "logs_pack.toml").read_text(encoding="utf-8"), encoding="utf-8")
-    (folder / "logs.html").write_text(build_page.build(guide / "logs.toml"), encoding="utf-8")
+    lazy("logs.html", lambda: build_page.build(guide / "logs.toml"))
     # Pictures whose labels carry the problem's given numbers and what its check kept; and checks that make a
     # function on each turn of a loop, which the interpreter runs wrongly unless the page rewrites the loop first.
     for name in ("labels", "loops"):
         (guide / f"{name}.toml").write_text((ROOT / "tests" / "fixtures" / f"{name}_pack.toml").read_text(encoding="utf-8"), encoding="utf-8")
-        (folder / f"{name}.html").write_text(build_page.build(guide / f"{name}.toml"), encoding="utf-8")
+        lazy(f"{name}.html", lambda name=name: build_page.build(guide / f"{name}.toml"))
     # The loops again, with a check that names things of its own after helpers.
     loops = (ROOT / "tests" / "fixtures" / "loops_pack.toml").read_text(encoding="utf-8")
     assert SHADOWED[0] in loops
     (guide / "shadowed.toml").write_text(loops.replace(*SHADOWED), encoding="utf-8")
-    (folder / "shadowed.html").write_text(build_page.build(guide / "shadowed.toml"), encoding="utf-8")
+    lazy("shadowed.html", lambda: build_page.build(guide / "shadowed.toml"))
     # Answers that are more than a number (a point, a set, an interval, a time, a matrix) and standard methods.
     (guide / "answers.toml").write_text((ROOT / "tests" / "fixtures" / "answers_pack.toml").read_text(encoding="utf-8"), encoding="utf-8")
-    (folder / "answers.html").write_text(build_page.build(guide / "answers.toml"), encoding="utf-8")
+    lazy("answers.html", lambda: build_page.build(guide / "answers.toml"))
     # One polynomial over another, in lowest terms.
     (guide / "rational.toml").write_text((ROOT / "tests" / "fixtures" / "rational_pack.toml").read_text(encoding="utf-8"), encoding="utf-8")
-    (folder / "rational.html").write_text(build_page.build(guide / "rational.toml"), encoding="utf-8")
+    lazy("rational.html", lambda: build_page.build(guide / "rational.toml"))
     # Exact answers with several roots, roots of any kind and π anywhere.
     (guide / "roots.toml").write_text((ROOT / "tests" / "fixtures" / "roots_pack.toml").read_text(encoding="utf-8"), encoding="utf-8")
-    (folder / "roots.html").write_text(build_page.build(guide / "roots.toml"), encoding="utf-8")
+    lazy("roots.html", lambda: build_page.build(guide / "roots.toml"))
     # Complex numbers, exact sines and cosines, and every solution of a trigonometric equation.
     (guide / "complex.toml").write_text((ROOT / "tests" / "fixtures" / "complex_trig_pack.toml").read_text(encoding="utf-8"), encoding="utf-8")
-    (folder / "complex.html").write_text(build_page.build(guide / "complex.toml"), encoding="utf-8")
+    lazy("complex.html", lambda: build_page.build(guide / "complex.toml"))
     # Polynomials divided, their repeated zeros, turning points, limits and forms.
     (guide / "polynomial.toml").write_text((ROOT / "tests" / "fixtures" / "polynomial_pack.toml").read_text(encoding="utf-8"), encoding="utf-8")
-    (folder / "polynomial.html").write_text(build_page.build(guide / "polynomial.toml"), encoding="utf-8")
+    lazy("polynomial.html", lambda: build_page.build(guide / "polynomial.toml"))
     # Factoring in any degree and in several letters, and the roots it gives.
     (guide / "factoring.toml").write_text((ROOT / "tests" / "fixtures" / "factoring_pack.toml").read_text(encoding="utf-8"), encoding="utf-8")
-    (folder / "factoring.html").write_text(build_page.build(guide / "factoring.toml"), encoding="utf-8")
+    lazy("factoring.html", lambda: build_page.build(guide / "factoring.toml"))
     # π or a root beside a letter, Greek letters and letters with a number below, and givens written inside
     # expressions.
     (guide / "letters.toml").write_text((ROOT / "tests" / "fixtures" / "letters_pack.toml").read_text(encoding="utf-8"), encoding="utf-8")
-    (folder / "letters.html").write_text(build_page.build(guide / "letters.toml"), encoding="utf-8")
+    lazy("letters.html", lambda: build_page.build(guide / "letters.toml"))
     # Answers that are not polynomials: a sine, a log, a power with the letter in it, a root of a letter, |x|, and
     # their derivatives, areas and limits.
     (guide / "functions.toml").write_text((ROOT / "tests" / "fixtures" / "functions_pack.toml").read_text(encoding="utf-8"), encoding="utf-8")
-    (folder / "functions.html").write_text(build_page.build(guide / "functions.toml"), encoding="utf-8")
+    lazy("functions.html", lambda: build_page.build(guide / "functions.toml"))
     # Checks written the plain way, which were once refused or doubted: a percent as its decimal, a number in words or
     # set in type, work inside a template, facts the kit looks up and the rest. And a pack
     # in another language whose problem writes its numbers as words, with its number words and without them.
@@ -181,41 +210,41 @@ def server(tmp_path_factory):
     (guide / "mangoes.toml").write_text(MANGOES + NUMBER_WORDS, encoding="utf-8")
     (guide / "unsaid.toml").write_text(MANGOES, encoding="utf-8")
     for name in ("stated", "mangoes", "unsaid"):
-        (folder / f"{name}.html").write_text(build_page.build(guide / f"{name}.toml"), encoding="utf-8")
+        lazy(f"{name}.html", lambda name=name: build_page.build(guide / f"{name}.toml"))
     # Answers printed the way their pack states them, and two packs whose language writes its numbers another way:
     # a decimal comma, and digits of its own in a language written from right to left.
     for name in ("forms", "numbers_es", "numbers_ar"):
         (guide / f"{name}.toml").write_text((ROOT / "tests" / "fixtures" / f"{name}_pack.toml").read_text(encoding="utf-8"), encoding="utf-8")
-        (folder / f"{name}.html").write_text(build_page.build(guide / f"{name}.toml"), encoding="utf-8")
+        lazy(f"{name}.html", lambda name=name: build_page.build(guide / f"{name}.toml"))
     # Problems whose words, picture and check are tied to one another: an expression given once, the key's picture
     # set beside the answer, a number given to be left out.
     (guide / "ties.toml").write_text((ROOT / "tests" / "fixtures" / "ties_pack.toml").read_text(encoding="utf-8"), encoding="utf-8")
-    (folder / "ties.html").write_text(build_page.build(guide / "ties.toml"), encoding="utf-8")
+    lazy("ties.html", lambda: build_page.build(guide / "ties.toml"))
     # Graphs drawn from the math: a function, a circle, a unit circle, a normal curve, a sign chart, a line graph,
     # rectangles under a graph, graphs to pick from, axes in space and a slope field.
     (guide / "graphs.toml").write_text((ROOT / "tests" / "fixtures" / "graphs_pack.toml").read_text(encoding="utf-8"), encoding="utf-8")
-    (folder / "graphs.html").write_text(build_page.build(guide / "graphs.toml"), encoding="utf-8")
+    lazy("graphs.html", lambda: build_page.build(guide / "graphs.toml"))
     # Diagrams and solids drawn from their measures: a triangle, a tangent, a box with water, solids one on another
     # and side by side, a cut, unit cubes, nets, tiles, cells and a region turned about an axis.
     (guide / "shapes.toml").write_text((ROOT / "tests" / "fixtures" / "shapes_pack.toml").read_text(encoding="utf-8"), encoding="utf-8")
-    (folder / "shapes.html").write_text(build_page.build(guide / "shapes.toml"), encoding="utf-8")
+    lazy("shapes.html", lambda: build_page.build(guide / "shapes.toml"))
     # Data displays drawn from their data: a two-way table, bars stacked and below 0, histograms, box plots with their
     # outliers, line plots, a stem-and-leaf plot, charts of jobs, a pictograph, spinners and a circle graph.
     (guide / "data.toml").write_text((ROOT / "tests" / "fixtures" / "data_pack.toml").read_text(encoding="utf-8"), encoding="utf-8")
-    (folder / "data.html").write_text(build_page.build(guide / "data.toml"), encoding="utf-8")
+    lazy("data.html", lambda: build_page.build(guide / "data.toml"))
     # Diagrams of structure set out from what a check reads: trees, Venn diagrams, networks of places and of jobs,
     # chips, algebra tiles, two columns to match, a factor tree, a mapping, a machine, a circuit, a number pyramid
     # and Pascal's triangle.
     (guide / "structure.toml").write_text((ROOT / "tests" / "fixtures" / "structure_pack.toml").read_text(encoding="utf-8"), encoding="utf-8")
-    (folder / "structure.html").write_text(build_page.build(guide / "structure.toml"), encoding="utf-8")
+    lazy("structure.html", lambda: build_page.build(guide / "structure.toml"))
     # Reasons: proofs read line by line, shapes by name with their lines of symmetry, claims, arguments; and patterns
     # to ring on a young sheet.
     for name in ("reasoning", "rings"):
         (guide / f"{name}.toml").write_text((ROOT / "tests" / "fixtures" / f"{name}_pack.toml").read_text(encoding="utf-8"), encoding="utf-8")
-        (folder / f"{name}.html").write_text(build_page.build(guide / f"{name}.toml"), encoding="utf-8")
+        lazy(f"{name}.html", lambda name=name: build_page.build(guide / f"{name}.toml"))
     # Tools that are read, money, time and parts of a whole, set out from what a check reads.
     (guide / "tools.toml").write_text((ROOT / "tests" / "fixtures" / "tools_pack.toml").read_text(encoding="utf-8"), encoding="utf-8")
-    (folder / "tools.html").write_text(build_page.build(guide / "tools.toml"), encoding="utf-8")
+    lazy("tools.html", lambda: build_page.build(guide / "tools.toml"))
     # One answer everywhere: logarithms and sines, random numbers from a seed, dates, a sorted list and a long count.
     # Served also from /shut/, where the page may load nothing from the network, and with no worker. Then the same
     # pack with a check that never ends.
@@ -223,31 +252,29 @@ def server(tmp_path_factory):
     assert everywhere.count(STUCK[0]) == 1
     (guide / "everywhere.toml").write_text(everywhere, encoding="utf-8")
     (guide / "stuck.toml").write_text(everywhere.replace(*STUCK), encoding="utf-8")
-    (folder / "shut").mkdir()
-    page, stuck = build_page.build(guide / "everywhere.toml"), build_page.build(guide / "stuck.toml")
-    for where in (folder, folder / "shut"):
-        (where / "everywhere.html").write_text(page, encoding="utf-8")
-    (folder / "stuck.html").write_text(stuck, encoding="utf-8")
-    (folder / "no-worker.html").write_text(page.replace("<script", NO_WORKER + "<script", 1), encoding="utf-8")
+    lazy("everywhere.html", lambda: build_page.build(guide / "everywhere.toml"))
+    lazy("shut/everywhere.html", lambda: built("everywhere.html"))
+    lazy("stuck.html", lambda: build_page.build(guide / "stuck.toml"))
+    lazy("no-worker.html", lambda: built("everywhere.html").replace("<script", NO_WORKER + "<script", 1))
     # A pack with math to draw, where the typesetter cannot be loaded.
-    (folder / "shut" / "ties.html").write_text(build_page.build(guide / "ties.toml"), encoding="utf-8")
+    lazy("shut/ties.html", lambda: built("ties.html"))
     # Problems with more than one answer to them: choices, parts, several known mistakes, answers that vary or are
     # about right, two worked examples, and a pack whose answers are words in each of its two languages.
     for name in ("several", "several_es"):
         (guide / f"{name}.toml").write_text((ROOT / "tests" / "fixtures" / f"{name}_pack.toml").read_text(encoding="utf-8"), encoding="utf-8")
-        (folder / f"{name}.html").write_text(build_page.build(guide / f"{name}.toml"), encoding="utf-8")
+        lazy(f"{name}.html", lambda name=name: build_page.build(guide / f"{name}.toml"))
     # Every picture a worksheet can draw, with a script added that measures them once they are drawn.
     (guide / "pictures.toml").write_text(picture_pack(), encoding="utf-8")
-    (folder / "pictures.html").write_text(build_page.build(guide / "pictures.toml").replace("</body>", MEASURE + "</body>"), encoding="utf-8")
+    lazy("pictures.html", lambda: build_page.build(guide / "pictures.toml").replace("</body>", MEASURE + "</body>"))
     # Lesson plans: every sample's, and the format guide's example.
     import lesson_plan
     for plan in sorted((ROOT / "samples").glob("*/plan.toml")):
-        (folder / f"plan-{plan.parent.name}.html").write_text(lesson_plan.build(plan), encoding="utf-8")
+        lazy(f"plan-{plan.parent.name}.html", lambda plan=plan: lesson_plan.build(plan))
     aq_plan = ROOT / "samples" / "aquarium-surface-and-volume" / "plan.toml"
     for alt_layout in ("guide", "edition"):
-        (folder / f"plan-aq-{alt_layout}.html").write_text(lesson_plan.build(aq_plan, layout=alt_layout), encoding="utf-8")
+        lazy(f"plan-aq-{alt_layout}.html", lambda alt_layout=alt_layout: lesson_plan.build(aq_plan, layout=alt_layout))
     (guide / "plan.toml").write_text((ROOT / "tests" / "fixtures" / "example_plan.toml").read_text(encoding="utf-8"), encoding="utf-8")
-    (folder / "plan-guide.html").write_text(lesson_plan.build(guide / "plan.toml"), encoding="utf-8")
+    lazy("plan-guide.html", lambda: lesson_plan.build(guide / "plan.toml"))
     # The same plan with a quick check whose answer is math, which the page typesets once it is confirmed.
     (guide / "plan-root.toml").write_text(
         (ROOT / "tests" / "fixtures" / "example_plan.toml").read_text(encoding="utf-8")
@@ -255,7 +282,7 @@ def server(tmp_path_factory):
         .replace('answer = "11/12"\nshow_as = "fraction"\ncheck = \'return F(2, 3).add(F(1, 4));\'', 'answer = "2\\\\sqrt{3}"\nshow_as = "math"\ncheck = \'return root(12);\''),
         encoding="utf-8")
     assert "root(12)" in (guide / "plan-root.toml").read_text(encoding="utf-8")
-    (folder / "plan-root.html").write_text(lesson_plan.build(guide / "plan-root.toml"), encoding="utf-8")
+    lazy("plan-root.html", lambda: lesson_plan.build(guide / "plan-root.toml"))
     # The same plan with a quick check that has given numbers, a picture and a unit.
     (guide / "plan-rope.toml").write_text(
         (ROOT / "tests" / "fixtures" / "example_plan.toml").read_text(encoding="utf-8")
@@ -265,14 +292,25 @@ def server(tmp_path_factory):
                  'figure = { strip = [{ parts = [[1, "?"], [1, ""], [1, ""], [1, ""]], total = "{given.long} m" }] }'),
         encoding="utf-8")
     assert "given.parts" in (guide / "plan-rope.toml").read_text(encoding="utf-8") and "strip" in (guide / "plan-rope.toml").read_text(encoding="utf-8")
-    (folder / "plan-rope.html").write_text(lesson_plan.build(guide / "plan-rope.toml"), encoding="utf-8")
+    lazy("plan-rope.html", lambda: lesson_plan.build(guide / "plan-rope.toml"))
     # An open problem whose check keeps what its key shows, a number written into the key's picture.
     (guide / "open-kept.toml").write_text(OPEN_KEPT, encoding="utf-8")
-    (folder / "open-kept.html").write_text(build_page.build(guide / "open-kept.toml"), encoding="utf-8")
+    lazy("open-kept.html", lambda: build_page.build(guide / "open-kept.toml"))
     # The guide's plan with no network.
-    (folder / "shut" / "plan-guide.html").write_text(lesson_plan.build(guide / "plan.toml"), encoding="utf-8")
+    lazy("shut/plan-guide.html", lambda: built("plan-guide.html"))
 
     class Handler(http.server.SimpleHTTPRequestHandler):
+        def do_GET(self):
+            name = self.path.split("?", 1)[0].split("#", 1)[0].lstrip("/")
+            if name in pages:
+                try:
+                    built(name)
+                except Exception as error:
+                    BUILD_FAILURES.append(f"{name} could not be built: {type(error).__name__}: {error}")
+                    self.send_error(500)
+                    return
+            super().do_GET()
+
         def end_headers(self):
             self.send_header("Content-Security-Policy", SHUT if self.path.startswith("/shut/") else CSP)
             super().end_headers()
@@ -484,17 +522,43 @@ def fenced(name, language, after=""):
     return text.split(f"```{language}\n", 1)[1].split("```", 1)[0]
 
 
+# What each artifact the agent makes for a teacher loaded as it ran: the engine, the code that reads a box to answer
+# on screen, the pack for it, and the boxes. A page built to answer on screen loads all of it (docs/architecture-tiers.md).
+TEACHER_ARTIFACTS = ("guide-plain", "students", "drill", "princess-drawing-book", "plan-guide", "fractions-same-denominator",
+                     "fractions-dino-dig")
+TIER = """<script>
+document.documentElement.dataset.kitTier = JSON.stringify({ engine: typeof window.KitCore, box: typeof window.KitOnScreen,
+  pack: !!document.getElementById("kit-pack"), boxes: document.querySelectorAll(".on-screen").length });
+</script>"""
+
+
+def nothing_read(page):
+    """The page with none of the texts its build read: a lesson or a story may then show nothing it writes."""
+    found = re.search(r'<script type="application/json" id="kit-page">(.*?)</script>', page, re.S)
+    data = json.loads(found.group(1))
+    assert data["read"], "the build read the texts the page plays"
+    data["read"] = []
+    return page[:found.start(1)] + build_page._json_safe(json.dumps(data, ensure_ascii=False)) + page[found.end(1):]
+
+
+# A page the server could not build, said by the open_page that asked for it.
+BUILD_FAILURES = []
+
+
 def open_page(url):
     # --no-sandbox: on CI's Linux machines Chrome cannot start its own sandbox and would draw nothing.
     done = subprocess.run([str(CHROME), "--headless=new", "--no-sandbox", "--disable-dev-shm-usage", "--enable-logging=stderr", "--v=0",
                            "--virtual-time-budget=240000",
                            "--dump-dom", url], capture_output=True, text=True, timeout=600)
+    if BUILD_FAILURES:
+        raise AssertionError(BUILD_FAILURES.pop(0))
     attributes = dict(re.findall(r'data-kit-([\w-]+)="([^"]*)"', re.search(r"<html[^>]*>", done.stdout).group(0)))
     errors = [line for line in done.stderr.splitlines() if "CONSOLE" in line and re.search(r"Uncaught|Refused|Error", line)]
     return attributes, errors, done.stdout
 
 
-@pytest.mark.parametrize("sample", SAMPLES, ids=lambda sample: sample.name)
+@pytest.mark.parametrize("sample", smoke(SAMPLES, lambda sample: sample.name in ("fractions-same-denominator", "princess-drawing-book")),
+                         ids=lambda sample: sample.name)
 def test_the_page_confirms_every_answer_typesets_its_math_and_runs_its_lesson(server, sample):
     pack = pack_file.load(sample / "pack.toml")
     attributes, errors, dom = open_page(f"{server}/{sample.name}.html#checks")
@@ -532,7 +596,8 @@ def test_the_page_confirms_every_answer_typesets_its_math_and_runs_its_lesson(se
         assert attributes.get("layout") == "ok", re.findall(r'<li class="bad">(Step \d+[^<]*)', dom)
 
 
-@pytest.mark.parametrize("sample", [s for s in SAMPLES if (s / "story.js").exists()], ids=lambda sample: sample.name)
+@pytest.mark.parametrize("sample", smoke([s for s in SAMPLES if (s / "story.js").exists()], lambda sample: sample.name == "fractions-dino-dig"),
+                         ids=lambda sample: sample.name)
 def test_a_story_plays_to_the_end_with_clean_words_and_never_stands_still(server, sample):
     attributes, errors, dom = open_page(f"{server}/{sample.name}.html#checks")
     assert errors == [], errors
@@ -542,6 +607,7 @@ def test_a_story_plays_to_the_end_with_clean_words_and_never_stands_still(server
     assert min(motion) >= 0.3, motion
 
 
+@pytest.mark.sweep
 @pytest.mark.parametrize("look", ["flat", "sketch", "paper"])
 def test_a_story_plays_cleanly_in_every_look(server, look):
     attributes, errors, dom = open_page(f"{server}/multiplication-garden.html?look={look}#checks")
@@ -557,6 +623,7 @@ def test_the_layout_check_sees_chalk_math_cut_by_the_edge(server):
     assert "cut by the edge · cut" in dom.replace("&middot;", "·")
 
 
+@pytest.mark.sweep
 def test_the_story_guides_example_plays_cleanly(server):
     attributes, errors, dom = open_page(f"{server}/guide-story.html#checks")
     assert errors == [], errors
@@ -572,6 +639,7 @@ def test_the_guides_example_pack_and_lesson_play_cleanly(server):
     assert attributes.get("layout") == "ok", re.findall(r'<li class="bad">(Step \d+[^<]*)', dom)
 
 
+@pytest.mark.sweep
 def test_the_guides_shader_example_plays_cleanly(server):
     attributes, errors, dom = open_page(f"{server}/guide-shader.html#checks")
     assert errors == [], errors
@@ -579,6 +647,7 @@ def test_the_guides_shader_example_plays_cleanly(server):
     assert attributes.get("layout") == "ok", re.findall(r'<li class="bad">(Step \d+[^<]*)', dom)
 
 
+@pytest.mark.sweep
 def test_the_guides_second_lesson_plays_cleanly(server):
     attributes, errors, dom = open_page(f"{server}/guide-second.html#checks")
     assert errors == [], errors
@@ -586,6 +655,7 @@ def test_the_guides_second_lesson_plays_cleanly(server):
     assert attributes.get("layout") == "ok", re.findall(r'<li class="bad">(Step \d+[^<]*)', dom)
 
 
+@pytest.mark.sweep
 def test_every_line_in_the_guides_menu_of_pictures_and_motions_plays(server):
     rows = len(build_menu.options())
     assert rows >= 60, rows
@@ -595,6 +665,7 @@ def test_every_line_in_the_guides_menu_of_pictures_and_motions_plays(server):
     assert attributes.get("menu-row", "").startswith(f"{rows}. "), attributes.get("menu-row")
 
 
+@pytest.mark.sweep
 def test_a_shader_that_does_not_compile_stops_its_lesson_and_says_why(server):
     attributes, errors, dom = open_page(f"{server}/broken-shader.html#checks")
     assert errors == [], errors
@@ -613,6 +684,7 @@ def test_the_standards_map_draws_every_standard_and_opens_one_from_its_address(s
     assert "Ratios and unit rates" in dom.split('id="map-detail"')[1][:4000]
 
 
+@pytest.mark.sweep
 def test_an_open_standard_draws_how_it_connects(server):
     _, errors, dom = open_page(f"{server}/standards-map.html#MA-4-FR-2")
     assert errors == [], errors
@@ -622,6 +694,7 @@ def test_an_open_standard_draws_how_it_connects(server):
     assert "Two steps on" in panel
 
 
+@pytest.mark.sweep
 def test_a_crowded_standard_keeps_its_diagram_to_one_step_each_way(server):
     _, errors, dom = open_page(f"{server}/standards-map.html#MA-6-AR-3")
     assert errors == [], errors
@@ -634,6 +707,7 @@ def graph_of(dom):
     return dom.split('id="map-graph"')[1].split('id="map-foot"')[0]
 
 
+@pytest.mark.sweep
 def test_the_connections_view_draws_every_standard_and_every_link(server):
     import json
     import sys
@@ -648,6 +722,7 @@ def test_the_connections_view_draws_every_standard_and_every_link(server):
     assert graph.count('class="ge ') == len(build_map.data(build_map.mapping_on_disk())["links"])
 
 
+@pytest.mark.sweep
 def test_the_connections_view_gives_kindergarten_and_each_grade_to_8_a_column(server):
     _, errors, dom = open_page(f"{server}/standards-map.html#connections")
     assert errors == [], errors
@@ -658,6 +733,7 @@ def test_the_connections_view_gives_kindergarten_and_each_grade_to_8_a_column(se
     assert chips[:3] == [("all", "All grades"), ("0", "Kindergarten"), ("1", "Grade 1")], chips[:3]
 
 
+@pytest.mark.sweep
 def test_a_kindergarten_standard_opens_from_its_address_and_is_called_kindergarten(server):
     _, errors, dom = open_page(f"{server}/standards-map.html#MA-K-NSO-1")
     assert errors == [], errors
@@ -666,6 +742,7 @@ def test_a_kindergarten_standard_opens_from_its_address_and_is_called_kindergart
     assert "MA.K.NSO.1.1" in panel and "Count up to 20 objects" in panel and "Grade" not in panel.split("</header>")[0]
 
 
+@pytest.mark.sweep
 def test_choosing_a_standard_lights_its_whole_chain_back_and_forward(server):
     _, errors, dom = open_page(f"{server}/standards-map.html#connections-MA-6-AR-3")
     assert errors == [], errors
@@ -697,6 +774,7 @@ work = { en = "Write the story under the bond." }
 """
 
 
+@pytest.mark.sweep
 def test_a_plan_page_draws_its_quick_checks_picture_with_the_numbers_it_states(server):
     attributes, errors, dom = open_page(f"{server}/plan-rope.html")
     assert errors == [] and attributes.get("checks") == "ok" and attributes.get("typeset") == "done", (errors, attributes)
@@ -707,6 +785,7 @@ def test_a_plan_page_draws_its_quick_checks_picture_with_the_numbers_it_states(s
     assert " m" in printed(answer), answer
 
 
+@pytest.mark.sweep
 def test_an_open_problems_key_shows_what_its_check_kept(server):
     attributes, errors, dom = open_page(f"{server}/open-kept.html#key")
     assert errors == [] and attributes.get("checks") == "ok", (errors, attributes)
@@ -720,7 +799,7 @@ def test_an_open_problems_key_shows_what_its_check_kept(server):
 PLANS = ["plan-guide"] + [f"plan-{plan.parent.name}" for plan in sorted((ROOT / "samples").glob("*/plan.toml"))]
 
 
-@pytest.mark.parametrize("name", PLANS)
+@pytest.mark.parametrize("name", smoke(PLANS, lambda name: name == "plan-guide"))
 def test_a_plan_page_works_out_its_quick_check_and_typesets_its_math(server, name):
     attributes, errors, dom = open_page(f"{server}/{name}.html")
     assert attributes.get("checks") == "ok", attributes
@@ -730,6 +809,7 @@ def test_a_plan_page_works_out_its_quick_check_and_typesets_its_math(server, nam
     assert answer and "hidden" not in re.search(r'<p id="kit-plan-answer"[^>]*>', dom).group(0)
 
 
+@pytest.mark.sweep
 @pytest.mark.parametrize("page_name,layout_class", [
     ("plan-aquarium-surface-and-volume", "plan-layout-editorial"),
     ("plan-aq-guide", "plan-layout-guide"),
@@ -743,6 +823,7 @@ def test_plan_layouts_render_visual_figures_and_pass_checks(server, page_name, l
     assert 'data-kit-visual="1"><svg' in dom or 'data-kit-visual="0"><svg' in dom, page_name
 
 
+@pytest.mark.sweep
 def test_a_plan_page_typesets_the_answer_of_its_quick_check(server):
     # The answer is put on the page once it is confirmed, and the page says its math is done only after it is set.
     for name, source, plain in (("plan-root", r"2\sqrt{3}", "2√3"), ("plan-guide", r"\frac{11}{12}", "11/12")):
@@ -754,6 +835,7 @@ def test_a_plan_page_typesets_the_answer_of_its_quick_check(server):
         assert f'aria-label="{plain}"' in found.group(2) and "\\" not in printed(answer) and "merror" not in answer, (name, answer[:300])
 
 
+@pytest.mark.sweep
 def test_answers_are_printed_the_way_their_pack_states_them(server):
     for path, how in (("forms.html", "build"),):
         attributes, errors, dom = open_page(f"{server}/{path}#key")
@@ -784,6 +866,7 @@ def test_answers_are_printed_the_way_their_pack_states_them(server):
         assert r"\frac{6}{8}" in [html.unescape(source) for source in re.findall(r'data-tex="([^"]*)"', sheet)] and "{}" not in printed(sheet), path
 
 
+@pytest.mark.sweep
 def test_a_problem_with_more_than_one_answer_is_confirmed_and_printed(server):
     for path, how in (("several.html", "build"),):
         attributes, errors, dom = open_page(f"{server}/{path}#key")
@@ -831,6 +914,7 @@ def test_a_problem_with_more_than_one_answer_is_confirmed_and_printed(server):
         assert "{}" not in words and "{answer." not in words, path
 
 
+@pytest.mark.sweep
 def test_answers_that_are_words_are_confirmed_and_printed_in_each_language(server):
     for folder, how in (("", "build"),):
         attributes, errors, dom = open_page(f"{server}/{folder}several_es.html#key")
@@ -857,6 +941,7 @@ def test_answers_that_are_words_are_confirmed_and_printed_in_each_language(serve
         assert "{given." not in words and "{given." not in text and "[object" not in words + text, folder
 
 
+@pytest.mark.sweep
 def test_a_language_that_writes_its_numbers_another_way_is_read_and_printed_that_way(server):
     for folder, how in (("", "build"),):
         attributes, errors, dom = open_page(f"{server}/{folder}numbers_es.html#key")
@@ -896,6 +981,7 @@ def test_a_pack_with_no_lesson_opens_on_its_worksheet_with_every_answer_confirme
     assert 'data-tab="lesson"' not in re.search(r'<div class="kit-seg" role="tablist" id="kit-tabs">(.*?)</div>', dom, re.S).group(1)
 
 
+@pytest.mark.sweep
 def test_a_pack_in_a_language_the_kit_does_not_ship_prints_its_own_words(server):
     attributes, errors, dom = open_page(f"{server}/haitian.html")
     assert attributes.get("checks") == "ok" and attributes.get("typeset") == "done", attributes
@@ -909,6 +995,7 @@ def test_a_pack_in_a_language_the_kit_does_not_ship_prints_its_own_words(server)
     assert re.search(r'id="kit-langs"[^>]*hidden', dom)      # one language: no language buttons
 
 
+@pytest.mark.sweep
 def test_the_key_says_what_answer_the_gap_gives_and_the_checks_name_each_form(server):
     # The guide's example has traps on p1 and p2. Under the artifact-like rules the checks run in sval.
     attributes, errors, dom = open_page(f"{server}/guide-plain.html")
@@ -921,6 +1008,7 @@ def test_the_key_says_what_answer_the_gap_gives_and_the_checks_name_each_form(se
     assert "<b>p3</b> · compare confirmed<" in checks
 
 
+@pytest.mark.sweep
 def test_the_key_prints_the_values_a_check_kept_in_the_steps_of_its_solution(server):
     # The trigonometry sample's last problem works out the adjacent side on the way, and its solution prints it.
     attributes, errors, dom = open_page(f"{server}/trig-tree-shadow.html#key")
@@ -951,6 +1039,7 @@ def test_answers_with_a_letter_or_a_root_are_checked_and_typeset_and_no_solution
     assert "Look again" not in checks
 
 
+@pytest.mark.sweep
 def test_logarithms_and_a_rounded_decimal_are_checked(server):
     attributes, errors, dom = open_page(f"{server}/logs.html#key")
     assert errors == [], errors
@@ -965,6 +1054,7 @@ def test_logarithms_and_a_rounded_decimal_are_checked(server):
     assert "Look again" not in checks
 
 
+@pytest.mark.sweep
 def test_a_check_that_uses_a_number_its_problem_does_not_state_is_listed_to_look_at_and_the_sheets_still_show(server):
     attributes, errors, dom = open_page(f"{server}/doubted.html#checks")
     assert errors == [], errors
@@ -985,6 +1075,7 @@ def test_a_check_that_uses_a_number_its_problem_does_not_state_is_listed_to_look
     assert attributes.get("checks") == "ok" and "Every answer here was worked out by code and matched" in key and "kit-look" not in key
 
 
+@pytest.mark.sweep
 def test_a_pictures_labels_print_the_given_numbers_and_the_keys_print_what_the_check_kept(server):
     attributes, errors, dom = open_page(f"{server}/labels.html#key")
     assert errors == [], errors
@@ -1001,6 +1092,7 @@ def test_a_pictures_labels_print_the_given_numbers_and_the_keys_print_what_the_c
     assert "The distance around, 30 cm, is another thing." in printed(key)
 
 
+@pytest.mark.sweep
 def test_a_function_made_on_each_turn_of_a_loop_keeps_its_own_turn(server):
     # The interpreter gave every such function the loop's last turn, so the key printed other values than the
     # command line had: 16 seats by the end of the first row, and a gap answer of 8.
@@ -1014,6 +1106,7 @@ def test_a_function_made_on_each_turn_of_a_loop_keeps_its_own_turn(server):
     assert "<b>p1</b> · direct confirmed; the gap gives 7<" in checks, checks[:800]
 
 
+@pytest.mark.sweep
 def test_a_check_may_name_its_own_things_after_helpers(server):
     # "const P = ..." in a check was an error only where the page runs code itself: there the helpers were the
     # arguments of the very function the check's own names were declared in.
@@ -1027,6 +1120,7 @@ def test_a_check_may_name_its_own_things_after_helpers(server):
         assert re.search(r'<li class="ok"><b>example</b>[^<]*confirmed', checks), (path, checks[:300])      # the check with the names
 
 
+@pytest.mark.sweep
 def test_one_polynomial_over_another_is_confirmed_in_lowest_terms(server):
     # The engine takes out what a top and a bottom share, in one letter or two, and the same answers come out when the page is built, as each check is run both ways.
     for path, how in (("rational.html", "build"),):
@@ -1046,6 +1140,7 @@ def test_one_polynomial_over_another_is_confirmed_in_lowest_terms(server):
         assert re.search(r'<li class="ok"><b>example</b>[^<]*confirmed', checks), (path, checks[:300])      # the worked example at the top
 
 
+@pytest.mark.sweep
 def test_exact_answers_with_roots_and_pi_are_confirmed(server):
     # Two different roots at once, a cube root, a root inside a root and π under a fraction: the engine holds each
     # exactly, and the same answers come out when the page is built, as each check is run both ways.
@@ -1067,6 +1162,7 @@ def test_exact_answers_with_roots_and_pi_are_confirmed(server):
         assert re.search(r'<li class="ok"><b>example</b>[^<]*confirmed', checks), (path, checks[:300])      # the worked example at the top
 
 
+@pytest.mark.sweep
 def test_complex_numbers_and_exact_trigonometry_are_confirmed(server):
     # A complex quotient, complex roots stated with ±, exact sines and cosines, solutions in a stretch and every
     # solution with a whole number k: the same answers come out when the page is built, as each check is run both ways.
@@ -1090,6 +1186,7 @@ def test_complex_numbers_and_exact_trigonometry_are_confirmed(server):
         assert re.search(r'<li class="ok"><b>example</b>[^<]*confirmed', checks), (path, checks[:300])      # the worked example at the top
 
 
+@pytest.mark.sweep
 def test_polynomials_divided_turned_and_taken_to_a_limit_are_confirmed(server):
     # A division written out, a factor that repeats, every antiderivative, limits, vertex form, the rule of a sequence,
     # turning points, asymptotes and a hole: the same answers come out when the page is built, as each check is run both ways.
@@ -1114,6 +1211,7 @@ def test_polynomials_divided_turned_and_taken_to_a_limit_are_confirmed(server):
         assert re.search(r'<li class="ok"><b>example</b>[^<]*confirmed', checks), (path, checks[:300])      # the worked example at the top
 
 
+@pytest.mark.sweep
 def test_factoring_in_any_degree_and_in_several_letters_is_confirmed(server):
     # What the terms share, squares, cubes and grouping in several letters, a quartic and a sixth power factored all the
     # way, factoring over the reals and the complex numbers, and the roots it gives: the factoring modulo a prime and the
@@ -1140,6 +1238,7 @@ def test_factoring_in_any_degree_and_in_several_letters_is_confirmed(server):
         assert re.search(r'<li class="ok"><b>example</b>[^<]*confirmed', checks), (path, checks[:300])      # the worked example at the top
 
 
+@pytest.mark.sweep
 def test_formulas_with_pi_a_root_or_a_greek_letter_are_confirmed_and_printed(server):
     # π and a root as the number in front of a letter, a Greek letter, a letter with a number below it, and x^4 + 9
     # over the reals: the same answers when the page is built, as each check is run both ways. And each
@@ -1174,6 +1273,7 @@ def test_formulas_with_pi_a_root_or_a_greek_letter_are_confirmed_and_printed(ser
         assert "merror" not in sheet and "data-mjx-error" not in sheet, path
 
 
+@pytest.mark.sweep
 def test_answers_that_are_not_polynomials_are_confirmed_and_printed(server):
     # A trigonometric expression, a sine model, derivatives, a limit, an exact area, an antiderivative, a root of
     # letters, a formula solved for a squared letter, growth and the time to double, a geometric sequence and its sum,
@@ -1208,6 +1308,7 @@ def test_answers_that_are_not_polynomials_are_confirmed_and_printed(server):
         assert "merror" not in sheet and "data-mjx-error" not in sheet, path
 
 
+@pytest.mark.sweep
 def test_checks_written_the_plain_way_are_confirmed_with_nothing_to_look_at(server):
     for path, how in (("stated.html", "build"),):
         attributes, errors, dom = open_page(f"{server}/{path}#key")
@@ -1235,6 +1336,7 @@ def test_checks_written_the_plain_way_are_confirmed_with_nothing_to_look_at(serv
         assert "check uses 3, 5, which the problem does not state" in dom.split('id="kit-checks"')[1].split("</ul>")[0], folder
 
 
+@pytest.mark.sweep
 def test_problems_tied_to_their_picture_and_their_givens_are_confirmed(server):
     for path, how in (("ties.html", "build"),):
         attributes, errors, dom = open_page(f"{server}/{path}#key")
@@ -1373,6 +1475,7 @@ def test_data_displays_are_drawn_from_their_data(server):
     assert "3 | 4 = 34" in re.sub(r"\s+", " ", printed(sheet)) and "Answer: 12" not in re.sub(r"\s+", " ", printed(sheet))
 
 
+@pytest.mark.sweep
 def test_diagrams_of_structure_are_set_out_from_what_a_check_reads(server):
     def drawn(page, kind):
         # A picture can carry a class besides its kind: textured, where its colours carry textures too.
@@ -1438,6 +1541,7 @@ def test_diagrams_of_structure_are_set_out_from_what_a_check_reads(server):
     assert 'class="checked"' not in sheet and "Answer: 17" not in re.sub(r"\s+", " ", printed(sheet))
 
 
+@pytest.mark.sweep
 def test_what_a_device_once_did_its_own_way_comes_out_the_same_wherever_the_page_is_opened(server):
     # Logarithms, a sine, random numbers from a seed, dates, a sorted list, a long count and a function that calls
     # itself 100 deep, worked out when the page was built: the page shows them the same in a viewer with no workers.
@@ -1458,6 +1562,7 @@ def test_what_a_device_once_did_its_own_way_comes_out_the_same_wherever_the_page
     assert len(set(said.values())) == 1, "one key and one list of checks, wherever the page is opened"
 
 
+@pytest.mark.sweep
 def test_a_check_that_never_ends_is_stopped_and_named_and_the_problems_around_it_are_still_checked(server):
     # The build gives each check 2 seconds as the computer runs it, and counts its turns in the interpreter: either
     # stops it, and the other problems are still checked.
@@ -1503,6 +1608,7 @@ def test_a_page_with_no_network_still_shows_its_checked_answers_and_says_its_mat
     assert len(re.findall(r'<p class="[^"]*kit-no-math">', re.sub(r"<script.*?</script>", "", dom, flags=re.S))) == 1 and "could not be drawn" in printed(dom)
 
 
+@pytest.mark.sweep
 def test_answers_with_a_structure_are_confirmed_and_printed(server):
     # A point, a set, an inequality, an equation, a time, a matrix and the rest: each check builds the answer as what
     # it is, and the same answers come out when the page is built, as each check is run both ways.
@@ -1550,6 +1656,7 @@ def test_every_picture_the_guide_shows_is_drawn_whole_with_no_word_cut_by_its_ed
     assert int(kinds) >= 12, kinds
 
 
+@pytest.mark.sweep
 def test_an_open_problem_passes_the_checks_as_open_and_the_key_says_what_to_look_for(server):
     attributes, errors, dom = open_page(f"{server}/pictures.html#checks")
     assert errors == [], errors
@@ -1561,6 +1668,7 @@ def test_an_open_problem_passes_the_checks_as_open_and_the_key_says_what_to_look
     assert dom.count('<span class="fill"></span>.</li>') == 8   # two blanks, in two languages, on the worksheet and on the key
 
 
+@pytest.mark.sweep
 def test_the_key_draws_its_finished_pictures_whole_with_the_checked_answer_in_them(server):
     attributes, errors, dom = open_page(f"{server}/pictures.html#key")
     assert errors == [], errors
@@ -1581,6 +1689,7 @@ def test_the_key_draws_its_finished_pictures_whole_with_the_checked_answer_in_th
     assert key.count('class="strike"') == 2 * 6 and 'class="strike"' not in sheet
 
 
+@pytest.mark.sweep
 def test_a_pack_that_draws_things_of_its_own_shows_them_and_the_key_colors_the_answer(server):
     # The guide's example: "Color the tallest candle", where the kit has no candle.
     attributes, errors, dom = open_page(f"{server}/guide-own.html#key")
@@ -1653,6 +1762,7 @@ def test_tools_money_time_and_parts_of_a_whole_are_set_out_from_what_a_check_rea
     assert ">200<" not in drawn(sheet, "area_model")[0] and ">17<" not in drawn(sheet, "path")[0]
 
 
+@pytest.mark.sweep
 def test_a_proof_a_shape_by_name_and_a_ringed_pattern_are_confirmed_and_drawn(server):
     for path, how in (("reasoning.html", "build"),):
         attributes, errors, dom = open_page(f"{server}/{path}#key")
@@ -1692,6 +1802,32 @@ def test_a_page_for_students_shows_its_worksheet_drawn_with_no_answers_and_types
     assert "Answer: 84" not in shown and ">84<" not in shown
 
 
+def test_what_the_agent_hands_a_teacher_loads_no_engine_and_no_box_as_it_runs(server):
+    # The tier boundary as the page runs (docs/architecture-tiers.md): a teacher page, a printable sheet, a drill, a
+    # book, a plan, a lesson and a story load no engine, no code that reads a box and no pack, and draw no box. The
+    # page built to answer on screen, and only it, loads them.
+    for name in (*TEACHER_ARTIFACTS, "students-on-screen"):
+        attributes, errors, dom = open_page(f"{server}/tier/{name}.html")
+        assert errors == [], (name, errors)
+        loaded = json.loads(html.unescape(attributes["tier"]))
+        if name == "students-on-screen":
+            assert loaded["engine"] == "object" and loaded["box"] == "function" and loaded["pack"] and loaded["boxes"] == 2, loaded
+        else:
+            assert loaded == {"engine": "undefined", "box": "undefined", "pack": False, "boxes": 0}, (name, loaded)
+
+
+def test_a_lesson_or_a_story_stops_at_a_text_its_build_did_not_read(server):
+    # As it plays, a lesson or a story shows only the texts its build read (step 2 of docs/architecture-tiers.md). Given
+    # none, a lesson stops at the first thing it says, and a story does not start.
+    for name, state in (("fractions-same-denominator", "stopped"), ("fractions-dino-dig", "failed")):
+        attributes, errors, dom = open_page(f"{server}/unread/{name}.html#checks")
+        assert errors == [], (name, errors)
+        assert attributes.get("lesson") == state, (name, attributes)
+        status = html.unescape(re.search(r'id="kit-lesson-status"[^>]*>([^<]*)', dom).group(1))
+        assert "a text the page's build did not read" in status, (name, status)
+
+
+@pytest.mark.sweep
 @pytest.mark.answer_box
 def test_a_page_to_answer_on_screen_confirms_its_answers_and_gives_each_problem_a_box(server):
     attributes, errors, dom = open_page(f"{server}/students-on-screen.html")
@@ -1703,7 +1839,7 @@ def test_a_page_to_answer_on_screen_confirms_its_answers_and_gives_each_problem_
 
 
 @pytest.mark.answer_box
-@pytest.mark.parametrize(("source", "attempts"), [
+@pytest.mark.parametrize(("source", "attempts"), smoke([
     ("tests/fixtures/forms_pack.toml", [
         ("twelfths", "9/12", "yes"), ("twelfths", "3/4", "no", "12"),
         ("coins", "47¢", "yes"), ("coins", "$47", "no"), ("angle", "$72", "no")]),
@@ -1735,7 +1871,7 @@ def test_a_page_to_answer_on_screen_confirms_its_answers_and_gives_each_problem_
         ("p1", "0.4", "yes"), ("p1", "2/5", "no", "decimal"), ("p1", "40%", "no", "decimal")]),
     ("samples/trig-first-look/pack.toml", [
         ("p2", "3/5", "yes"), ("p2", "6/10", "no", "Simplify"), ("p2", "0.6", "no", "fraction")]),
-])
+], lambda case: case[0] == "tests/fixtures/forms_pack.toml"))
 def test_check_button_uses_the_verified_answer_and_the_requested_form(tmp_path, source, attempts):
     if CHROME is None:
         pytest.fail(get_chrome.MISSING, pytrace=False)
@@ -1778,6 +1914,7 @@ def test_a_drill_sheet_confirms_its_facts_and_its_key_is_the_answers_at_a_glance
     assert drill.count("<li>") == 16 and 'class="glance"' in shown and 'class="problems key"' not in shown
 
 
+@pytest.mark.sweep
 def test_customizable_landscape_and_layout_script_books_render_cleanly_in_chrome(server):
     attributes, errors, dom = open_page(f"{server}/book-landscape.html#worksheet")
     assert errors == [], errors
@@ -1797,6 +1934,7 @@ def test_customizable_landscape_and_layout_script_books_render_cleanly_in_chrome
     assert 'data-problem="crowns"' in shown and 'data-problem="trace_three"' in shown
 
 
+@pytest.mark.sweep
 def test_linear_lesson_teacher_key_and_printable_sheet(tmp_path):
     if CHROME is None:
         pytest.fail(get_chrome.MISSING, pytrace=False)
@@ -1811,6 +1949,7 @@ def test_linear_lesson_teacher_key_and_printable_sheet(tmp_path):
     assert "Check by substitution" in shown and "reverse the inequality" in shown and "before the adjustment" in shown
 
 
+@pytest.mark.sweep
 @pytest.mark.answer_box
 def test_linear_lesson_on_screen_reads_each_step_a_student_types(tmp_path):
     if CHROME is None:
@@ -1865,6 +2004,7 @@ def test_linear_lesson_on_screen_reads_each_step_a_student_types(tmp_path):
     assert data["paperOnly"]
 
 
+@pytest.mark.sweep
 def test_grade_eight_lesson_teacher_key_and_printable_sheet(tmp_path):
     if CHROME is None:
         pytest.fail(get_chrome.MISSING, pytrace=False)
@@ -1881,6 +2021,7 @@ def test_grade_eight_lesson_teacher_key_and_printable_sheet(tmp_path):
     assert 'id="kit-pack"' not in paper and '"derivation"' not in paper and "distance from zero" not in paper
 
 
+@pytest.mark.sweep
 @pytest.mark.answer_box
 def test_grade_eight_lesson_on_screen_accepts_exact_sets_and_requires_both_graph_parts(tmp_path):
     if CHROME is None:
