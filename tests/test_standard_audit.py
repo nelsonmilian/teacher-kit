@@ -58,9 +58,9 @@ def test_standards_keep_action_requirements_and_untested_work_separate(monkeypat
     eight = rows["MA.8.AR.2.2"]["requires"]
     assert ["symbols"] in eight and ["graph"] in eight
     assert rows["MA.6.AR.2.4"]["candidate"] and not rows["MA.6.AR.2.4"]["links"]
-    # Five benchmarks are linked through lessons the engine generates and fourteen through a pack of their own.
-    assert len([r for r in rows.values() if r.get("links")]) == 19
-    assert len([r for r in rows.values() if isinstance(r.get("examples"), dict) and r["examples"]]) == 14
+    # Five benchmarks are linked through lessons the engine generates. The rest each have their own pack.
+    assert len([r for r in rows.values() if r.get("links")]) == 42
+    assert len([r for r in rows.values() if isinstance(r.get("examples"), dict) and r["examples"]]) == 37
     # Every benchmark says what the student hands in, within what limits, and what a check must still establish.
     for code, r in rows.items():
         actions = [a for group in r["requires"] for a in group]

@@ -1,0 +1,66 @@
+checker = "dsl"
+example = false
+grade = 3
+benchmarks = ["MA.3.AR.3.3"]
+langs = ["en"]
+
+[title]
+en = 'Find the rule and build a pattern'
+
+[[problem]]
+id = 'identify'
+level = 'practice'
+form = 'compare'
+answer = '4, 8, 12'
+show_as = 'math'
+given = { a = 4, d = 4 }
+check = '[given.a, arith_seq(given.a, given.d, 1).term, arith_seq(given.a, given.d, 2).term]'
+cross_check = '[given.a, given.a + given.d, given.a + given.d + given.d]'
+trap = '[given.a, given.a * 2, given.a * 2 * 2]'
+text = { en = 'Both patterns start at {given.a}. One adds {given.d} each time, the other doubles. Identify the one that adds. Is it 4, 8, 12 or 4, 8, 16? Write its first three terms, separated by commas.' }
+work = { en = 'Compare the jumps from the second to the third term.' }
+hints = { en = ['Start at 4 in both lists.', 'Both have 8 in the second position.', 'Add 4 to 8 for the third position.'] }
+solution = { en = ['The pattern has two equal jumps of 4.', 'Its first three terms are {}.'] }
+
+[[problem]]
+id = 'create'
+level = 'practice'
+form = 'pattern'
+answer = '3, 9, 27'
+show_as = 'math'
+given = { a = 3, r = 3 }
+check = '[given.a, geom_seq(given.a, given.r, 1).term, geom_seq(given.a, given.r, 2).term]'
+cross_check = '[given.a, given.a * given.r, given.a * given.r * given.r]'
+trap = '[given.a, given.a + given.r, given.a + 2 * given.r]'
+text = { en = 'Create a pattern with {given.a} as the first term. Multiply by {given.r} each time. Write the first, second and third terms, separated by commas.' }
+work = { en = 'Show the step from each term to the next.' }
+hints = { en = ['Put 3 in the first position.', 'Multiply 3 by 3 for the second term.', 'Multiply the second term by 3 for the third.'] }
+solution = { en = ['The second term is 9 and the third is three nines.', 'The pattern starts {}.'] }
+
+[[problem]]
+id = 'extend'
+level = 'practice'
+form = 'missing'
+answer = '17'
+given = { a = 37, d = 5, pos = 5 }
+check = 'arith_seq(given.a, -given.d, given.pos - 1).term'
+cross_check = 'given.a - given.d * (given.pos - 1)'
+trap = 'given.a - given.d * given.pos'
+text = { en = 'A pattern starts at {given.a} and subtracts {given.d} at each step. It begins 37, 32, 27. Extend it to position {given.pos}. What is the fifth term?' }
+work = { en = 'Number the positions, starting with first.' }
+hints = { en = ['The first term uses no jumps.', 'From the third to the fifth term takes two jumps.', 'Subtract 5 twice from 27.'] }
+solution = { en = ['The fourth term is 22.', 'The fifth term is {}.'] }
+
+[[problem]]
+id = 'halve'
+level = 'practice'
+form = 'mistake'
+answer = '6'
+given = { a = 48, r = 2, pos = 4 }
+check = 'geom_seq(given.a, 1 / given.r, given.pos - 1).term'
+cross_check = 'given.a / (given.r * given.r * given.r)'
+trap = 'geom_seq(given.a, 1 / given.r, given.pos).term'
+text = { en = 'The first term is {given.a}. Divide by {given.r} each time. Will divides {given.pos} times to find the fourth term. What is the actual fourth term?' }
+work = { en = 'Label each term as you go.' }
+hints = { en = ['48 already fills the first spot.', 'The second term is 24 and the third is 12.', 'Halve 12 for the fourth.'] }
+solution = { en = ['From the first to the fourth term takes three divisions.', 'The fourth term is {}.'] }

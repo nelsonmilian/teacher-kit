@@ -1,0 +1,134 @@
+checker = "dsl"
+example = false
+grade = 4
+benchmarks = ["MA.4.GR.1.1"]
+langs = ["en"]
+
+[title]
+en = 'Angles on a straight path'
+
+[[problem]]
+id = 'which-wide'
+level = 'practice'
+form = 'compare'
+answer = 'AOB'
+show_as = 'text'
+check = '''
+let left = angle_pair("supplementary", figure.geometry[2].turn)
+if left > known(90) { "AOB" } else { "BOC" }
+'''
+cross_check = '''
+let right = figure.geometry[2].turn
+if right < known(90) { "AOB" } else { "BOC" }
+'''
+trap = '''
+let right = figure.geometry[2].turn
+if right > known(90) { "AOB" } else { "BOC" }
+'''
+text = { en = 'One angle is obtuse. Identify it by writing AOB or BOC.' }
+figure = { geometry = [{ point = 'A', at = [-5, 0] }, { point = 'O', at = [0, 0] }, { point = 'B', from = 'O', turn = 55, far = 4 }, { point = 'C', at = [5, 0] }, { segment = 'AC' }, { segment = 'OB' }, { angle = 'AOB', arcs = 1 }] }
+work = { en = 'Trace the two rays that form the angle.' }
+hints = { en = ['Find the common vertex O.', 'Compare each opening to a square corner.', 'Choose the opening wider than a right angle.'] }
+solution = { en = ['The opening from OA to OB is wider than a square corner.', 'The obtuse angle is {}.'] }
+
+[[problem]]
+id = 'which-narrow'
+level = 'practice'
+form = 'direct'
+answer = 'BOC'
+show_as = 'text'
+check = '''
+let left = angle_pair("supplementary", figure.geometry[2].turn)
+if left < known(90) { "AOB" } else { "BOC" }
+'''
+cross_check = '''
+let right = figure.geometry[2].turn
+if right > known(90) { "AOB" } else { "BOC" }
+'''
+trap = '''
+let right = figure.geometry[2].turn
+if right < known(90) { "AOB" } else { "BOC" }
+'''
+text = { en = 'Identify the acute angle. Write AOB or BOC.' }
+figure = { geometry = [{ point = 'A', at = [-5, 0] }, { point = 'O', at = [0, 0] }, { point = 'B', from = 'O', turn = 42, far = 4 }, { point = 'C', at = [5, 0] }, { segment = 'AC' }, { segment = 'OB' }, { angle = 'AOB', arcs = 1 }] }
+work = { en = 'Trace the two rays that form the angle.' }
+hints = { en = ['Look at the rays from O.', 'An acute angle is smaller than a right angle.', 'The smaller opening is next to OC.'] }
+solution = { en = ['OB and OC form the smaller opening.', 'The acute angle is {}.'] }
+
+[[problem]]
+id = 'right'
+level = 'practice'
+form = 'mistake'
+answer = 'right'
+show_as = 'text'
+check = '''
+let left = angle_pair("supplementary", figure.geometry[2].turn)
+let other = if left > known(90) { "obtuse" } else { "acute" }
+if left == known(90) { "right" } else { other }
+'''
+cross_check = '''
+let right = figure.geometry[2].turn
+let other = if right < known(90) { "obtuse" } else { "acute" }
+if right == known(90) { "right" } else { other }
+'''
+trap = '''
+let right = figure.geometry[2].turn
+if right > 0 { "straight" } else { "acute" }
+'''
+text = { en = 'Ari calls angle AOB straight because A, O and C lie on a line. Classify AOB as acute, right or obtuse.' }
+figure = { geometry = [{ point = 'A', at = [-5, 0] }, { point = 'O', at = [0, 0] }, { point = 'B', from = 'O', turn = 90, far = 4 }, { point = 'C', at = [5, 0] }, { segment = 'AC' }, { segment = 'OB' }, { angle = 'AOB', arcs = 1 }] }
+work = { en = 'Trace the two rays that form the angle.' }
+hints = { en = ['Follow OA and OB.', 'Use a square corner as a guide.', 'OB points straight up from the line.'] }
+solution = { en = ['The two rays OA and OB make a square corner.', 'Angle AOB is {}.'] }
+
+[[problem]]
+id = 'small'
+level = 'practice'
+form = 'direct'
+answer = 'acute'
+show_as = 'text'
+check = '''
+let left = angle_pair("supplementary", figure.geometry[2].turn)
+let other = if left > known(90) { "obtuse" } else { "acute" }
+if left == known(90) { "right" } else { other }
+'''
+cross_check = '''
+let right = figure.geometry[2].turn
+let other = if right < known(90) { "obtuse" } else { "acute" }
+if right == known(90) { "right" } else { other }
+'''
+trap = '''
+let right = figure.geometry[2].turn
+if right > known(90) { "obtuse" } else { "acute" }
+'''
+text = { en = 'Classify angle AOB as acute, right or obtuse.' }
+figure = { geometry = [{ point = 'A', at = [-5, 0] }, { point = 'O', at = [0, 0] }, { point = 'B', from = 'O', turn = 140, far = 4 }, { point = 'C', at = [5, 0] }, { segment = 'AC' }, { segment = 'OB' }, { angle = 'AOB', arcs = 1 }] }
+work = { en = 'Trace the two rays that form the angle.' }
+hints = { en = ['Use O as the vertex.', 'Find the opening between OA and OB.', 'Compare it with a right angle.'] }
+solution = { en = ['The opening is smaller than a right angle.', 'Angle AOB is {}.'] }
+
+[[problem]]
+id = 'large'
+level = 'practice'
+form = 'compare'
+answer = 'obtuse'
+show_as = 'text'
+check = '''
+let left = angle_pair("supplementary", figure.geometry[2].turn)
+let other = if left > known(90) { "obtuse" } else { "acute" }
+if left == known(90) { "right" } else { other }
+'''
+cross_check = '''
+let right = figure.geometry[2].turn
+let other = if right < known(90) { "obtuse" } else { "acute" }
+if right == known(90) { "right" } else { other }
+'''
+trap = '''
+let right = figure.geometry[2].turn
+if right > known(90) { "obtuse" } else { "acute" }
+'''
+text = { en = 'Compare angle AOB with a right angle. Classify AOB as acute, right or obtuse.' }
+figure = { geometry = [{ point = 'A', at = [-5, 0] }, { point = 'O', at = [0, 0] }, { point = 'B', from = 'O', turn = 38, far = 4 }, { point = 'C', at = [5, 0] }, { segment = 'AC' }, { segment = 'OB' }, { angle = 'AOB', arcs = 1 }] }
+work = { en = 'Trace the two rays that form the angle.' }
+hints = { en = ['Follow the ray toward A.', 'Find the opening from that ray to OB.', 'It is wider than a square corner but less than a straight angle.'] }
+solution = { en = ['Angle AOB lies between a right angle and a straight angle.', 'It is {}.'] }

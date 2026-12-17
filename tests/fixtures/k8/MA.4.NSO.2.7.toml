@@ -1,0 +1,65 @@
+checker = "dsl"
+example = false
+grade = 4
+benchmarks = ["MA.4.NSO.2.7"]
+langs = ["en"]
+
+[title]
+en = 'Combine and compare decimal amounts'
+
+[[problem]]
+id = 'tenths'
+level = 'practice'
+form = 'direct'
+answer = '16.05'
+given = { a = '12.7', b = '3.35' }
+check = 'given.a + given.b'
+cross_check = '(given.a * 100 + given.b * 100) / 100'
+trap = 'given.a / 10 + given.b'
+text = { en = 'Find \({given.a} + {given.b}\).' }
+work = { en = 'Show tenths and hundredths in separate columns.' }
+hints = { en = ['Rewrite 12.7 as 12.70.', 'Combine 70 hundredths and 35 hundredths.', 'Trade 100 hundredths for a whole.'] }
+solution = { en = ['The decimal parts make 1 whole and 5 hundredths.', 'Adding the whole parts gives a total of {}.'] }
+
+[[problem]]
+id = 'money'
+level = 'practice'
+form = 'missing'
+answer = '10.02'
+given = { a = '6.84', b = '3.18' }
+check = 'given.a + given.b'
+cross_check = 'given.a + 10 - (10 - given.b)'
+trap = 'given.a + floor(given.b)'
+text = { en = 'A book costs {given.a} dollars and a pen costs {given.b} dollars. Fill in the missing total in dollars.' }
+work = { en = 'Group the cents into dollars and cents.' }
+hints = { en = ['Add the cents first.', '84 cents and 18 cents make 102 cents.', 'Trade 100 cents for a dollar.'] }
+solution = { en = ['There are 9 whole dollars before the trade.', 'The total with the extra dollar and 2 cents is {} dollars.'] }
+
+[[problem]]
+id = 'regroup'
+level = 'practice'
+form = 'mistake'
+answer = '7.64'
+given = { a = '13.20', b = '5.56' }
+check = 'given.a - given.b'
+cross_check = '(given.a * 100 - given.b * 100) / 100'
+trap = 'floor(given.a) - floor(given.b) + (given.b - floor(given.b)) - (given.a - floor(given.a))'
+text = { en = 'Eli writes 8.36 for \({given.a} - {given.b}\). What is the difference?' }
+work = { en = 'Show how to trade a whole for hundredths.' }
+hints = { en = ['You need to take away 56 hundredths.', 'Trade 1 whole to get 120 hundredths.', 'Subtract 56 hundredths and then the 5 wholes.'] }
+solution = { en = ['Twelve wholes and 120 hundredths lose 5 wholes and 56 hundredths.', 'The difference is {}.'] }
+
+[[problem]]
+id = 'compare'
+level = 'practice'
+form = 'compare'
+answer = '2.75'
+unit = { en = 'm' }
+given = { a = '8.5', b = '5.75' }
+check = 'given.a - given.b'
+cross_check = '(given.a + 1) - (given.b + 1)'
+trap = 'given.a + given.b'
+text = { en = 'One ribbon is {given.a} meters long. Another is {given.b} meters long. How much longer is the first ribbon, in meters?' }
+work = { en = 'Count up from the shorter length.' }
+hints = { en = ['Go from 5.75 to 6.', 'That takes 0.25 meter.', 'Go another 2.5 meters to reach 8.5.'] }
+solution = { en = ['The two jumps are 0.25 meter and 2.5 meters.', 'The difference is {} meters.'] }

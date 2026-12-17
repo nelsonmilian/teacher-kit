@@ -1,0 +1,69 @@
+checker = "dsl"
+example = false
+grade = 4
+benchmarks = ["MA.4.AR.3.2"]
+langs = ["en"]
+
+[title]
+en = 'Patterns from a rule'
+
+[[problem]]
+id = 'generate'
+level = 'practice'
+form = 'pattern'
+answer = '5, 19, 33, 47'
+show_as = 'math'
+given = { a = 5, d = 14 }
+check = '[given.a, arith_seq(given.a, given.d, 1).term, arith_seq(given.a, given.d, 2).term, arith_seq(given.a, given.d, 3).term]'
+cross_check = '''
+let second = given.a + given.d
+let third = second + given.d
+[given.a, second, third, third + given.d]
+'''
+trap = '[given.a + given.d, given.a + 2 * given.d, given.a + 3 * given.d, given.a + 4 * given.d]'
+text = { en = 'Start at {given.a} and add {given.d} each time. Write terms 1, 2, 3 and 4 in order, separated by commas. The start counts as term 1.' }
+work = { en = 'Draw the jumps between the positions.' }
+hints = { en = ['Start the list with 5.', 'Add 14 to get the second number.', 'Two more jumps of 14 complete the list.'] }
+solution = { en = ['Four positions require three jumps from 5.', 'The numbers are {}.'] }
+
+[[problem]]
+id = 'describe'
+level = 'practice'
+form = 'missing'
+answer = '12'
+given = { a = 3, d = 6 }
+check = 'arith_seq(given.a, given.d, 2).term - given.a'
+cross_check = 'given.d + given.d'
+trap = 'given.d'
+text = { en = 'The rule starts at {given.a} and adds {given.d}. Describe the pattern by completing this sentence. Each number is ___ more than the number two places before it.' }
+work = { en = 'Show two jumps and label their combined size.' }
+hints = { en = ['Two places means two steps.', 'Each step adds 6.', 'Compare the third number to the first.'] }
+solution = { en = ['The first three numbers are 3, 9 and 15.', 'Each number is {} more than the one two places earlier.'] }
+
+[[problem]]
+id = 'describe-growth'
+level = 'practice'
+form = 'compare'
+answer = '4'
+given = { a = 5, r = 2 }
+check = 'geom_seq(given.a, given.r, 2).term / given.a'
+cross_check = 'given.r * given.r'
+trap = 'given.r'
+text = { en = 'Start at {given.a} and multiply by {given.r} each time. Describe how the first and third numbers compare. The third number is ___ times the first.' }
+work = { en = 'Write the first three terms and compare the first and third.' }
+hints = { en = ['Double the first term.', 'Double the second term.', 'How many fives fit into 20?'] }
+solution = { en = ['The terms are 5, 10 and 20.', 'The third number is {} times the first.'] }
+
+[[problem]]
+id = 'extend'
+level = 'practice'
+form = 'mistake'
+answer = '55'
+given = { a = 15, d = 8, pos = 6 }
+check = 'arith_seq(given.a, given.d, given.pos - 1).term'
+cross_check = 'given.a + (given.pos - 1) * given.d'
+trap = 'given.a + given.pos * given.d'
+text = { en = 'A display has {given.a} cards on day 1. Add {given.d} cards each day after that. The counts begin 15, 23, 31. Kai says day {given.pos} has 63 cards. Extend the pattern. How many are there on day 6?' }
+work = { en = 'Write the day beside each count.' }
+hints = { en = ['Day 1 already has 15 cards.', 'From day 1 to day 6 there are five changes.', 'Count five jumps of 8.'] }
+solution = { en = ['Days 4 and 5 have 39 and 47 cards.', 'Day 6 has {} cards.'] }

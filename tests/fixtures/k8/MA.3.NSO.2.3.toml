@@ -1,0 +1,64 @@
+checker = "dsl"
+example = false
+grade = 3
+benchmarks = ["MA.3.NSO.2.3"]
+langs = ["en"]
+
+[title]
+en = 'Multiply by tens and hundreds'
+
+[[problem]]
+id = 'tens'
+level = 'practice'
+form = 'direct'
+answer = '420'
+given = { a = 6, b = 70 }
+check = 'given.a * given.b'
+cross_check = 'given.a * (given.b / 10) * 10'
+trap = 'given.a * (given.b / 10)'
+text = { en = 'Find \({given.a} \times {given.b}\).' }
+work = { en = 'Show how many tens you get.' }
+hints = { en = ['Think of 70 as tens.', 'There are 7 tens in each group.', 'Six groups of 7 tens make 42 tens.'] }
+solution = { en = ['Six times 7 tens makes 42 tens.', 'That is {} ones.'] }
+
+[[problem]]
+id = 'hundreds'
+level = 'practice'
+form = 'missing'
+answer = '2700'
+given = { a = 3, b = 900 }
+check = 'given.a * given.b'
+cross_check = 'given.a * (given.b / 100) * 100'
+trap = 'given.a * given.b / 10'
+text = { en = 'Fill the box in \(\square = {given.a} \times {given.b}\).' }
+work = { en = 'Write the basic fact and then count hundreds.' }
+hints = { en = ['Each group has 9 hundreds.', 'Three groups make 27 hundreds.', 'Ten hundreds make a thousand.'] }
+solution = { en = ['Three groups of 9 hundreds make 27 hundreds.', 'Regroup them as 2 thousands and 7 hundreds to get {}.'] }
+
+[[problem]]
+id = 'extra-zero'
+level = 'practice'
+form = 'mistake'
+answer = '400'
+given = { a = 5, b = 80 }
+check = 'given.a * given.b'
+cross_check = 'given.a * (given.b / 2) * 2'
+trap = 'given.a * given.b / 10'
+text = { en = 'Pia says \({given.a} \times {given.b}\) is 40. Find the product.' }
+work = { en = 'Label the place that the 4 belongs in.' }
+hints = { en = ['Eighty is 8 tens.', 'Five groups of 8 tens make 40 tens.', 'Trade each ten tens for one hundred.'] }
+solution = { en = ['Forty tens make 4 hundreds.', 'The product is {}.'] }
+
+[[problem]]
+id = 'nine-tens'
+level = 'practice'
+form = 'compare'
+answer = '630'
+given = { a = 7, b = 90 }
+check = 'given.a * given.b'
+cross_check = 'given.a * 100 - given.a * (100 - given.b)'
+trap = 'given.a * 100'
+text = { en = 'Which is the value of \({given.a} \times {given.b}\), 630 or 700?' }
+work = { en = 'Show how far the product is from seven hundreds.' }
+hints = { en = ['Start with 7 groups of 100.', 'Each group is 10 too large.', 'Take away 7 tens.'] }
+solution = { en = ['Seven hundreds less 7 tens leaves 63 tens.', 'The value is {}.'] }

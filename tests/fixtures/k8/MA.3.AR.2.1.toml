@@ -1,0 +1,53 @@
+checker = "dsl"
+example = false
+grade = 3
+benchmarks = ["MA.3.AR.2.1"]
+langs = ["en"]
+
+[title]
+en = 'Turn division into a missing factor'
+
+[[problem]]
+id = 'rows'
+level = 'practice'
+form = 'direct'
+answer = '6n = 24'
+show_as = 'math'
+given = { rows = 2, each = 12, d = 6 }
+check = 'Equation(P("n") * given.d, given.rows * given.each)'
+cross_check = 'Equation(P("n") * given.d, given.each + (given.rows - 1) * given.each)'
+trap = 'Equation(P("n") + given.d, given.rows * given.each)'
+text = { en = 'Restate \(({given.rows} \times {given.each}) \div {given.d} = n\) as a missing-factor equation. Use n and write the total as one number.' }
+work = { en = 'Circle the total in each equation.' }
+hints = { en = ['Find the number being divided.', 'The divisor becomes a factor.', 'Multiply that factor by n to get the total.'] }
+solution = { en = ['Two twelves make 24. Dividing by 6 asks what goes with 6 to make 24.', 'Write {}.'] }
+
+[[problem]]
+id = 'boxes'
+level = 'practice'
+form = 'backwards'
+answer = '5n = 30'
+show_as = 'math'
+given = { rows = 3, each = 10, d = 5 }
+check = 'Equation(P("n") * given.d, given.rows * given.each)'
+cross_check = 'Equation(P("n") * given.d, given.each + (given.rows - 1) * given.each)'
+trap = 'Equation(P("n") * (given.rows * given.each), given.d)'
+text = { en = 'Three boxes of counters are shared. Write \(n = ({given.rows} \times {given.each}) \div {given.d}\) as a missing-factor equation with the product on the left. Use n and a single number for the total.' }
+work = { en = 'Circle the total in each equation.' }
+hints = { en = ['Find the total before sharing.', 'There are 5 equal shares.', 'The number in each share times 5 makes the total.'] }
+solution = { en = ['Three groups of 10 make 30 counters.', 'Five equal shares give {}.'] }
+
+[[problem]]
+id = 'bags'
+level = 'practice'
+form = 'mistake'
+answer = '12n = 36'
+show_as = 'math'
+given = { rows = 4, each = 9, d = 12 }
+check = 'Equation(P("n") * given.d, given.rows * given.each)'
+cross_check = 'Equation(P("n") * given.d, given.each + (given.rows - 1) * given.each)'
+trap = 'Equation(P("n") * (given.rows * given.each), given.d)'
+text = { en = 'Mia turns \(({given.rows} \times {given.each}) \div {given.d} = n\) into \(36n = 12\). Write the correct missing-factor equation using n and one number for the total.' }
+work = { en = 'Circle the total in each equation.' }
+hints = { en = ['The number being shared is the product of 4 and 9.', 'The 12 is the number of groups.', 'The groups together make 36.'] }
+solution = { en = ['The factor 12 times the unknown group size gives 36.', 'The equation is {}.'] }

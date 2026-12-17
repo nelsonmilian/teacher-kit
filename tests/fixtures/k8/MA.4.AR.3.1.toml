@@ -1,0 +1,74 @@
+checker = "dsl"
+example = false
+grade = 4
+benchmarks = ["MA.4.AR.3.1"]
+langs = ["en"]
+
+[title]
+en = 'Factor pairs and number types'
+
+[[problem]]
+id = 'pairs'
+level = 'practice'
+form = 'direct'
+answer = '1, 14, 2, 7'
+show_as = 'math'
+given = { n = 14 }
+check = '''
+let factors = primes(given.n)
+[1, given.n, factors[0], factors[1]]
+'''
+cross_check = '[1, given.n, 2, given.n / 2]'
+trap = '[1, given.n, 2, given.n - 2]'
+text = { en = 'Find all factor pairs of {given.n}. Write the smaller factor first in each pair. Start with the pair containing 1, then give the next pair. Use commas between all four numbers.' }
+work = { en = 'List each pair once.' }
+hints = { en = ['Start with 1 and the number.', 'The number is even, so try 2.', 'After 2, try 3 and stop when the factors would repeat.'] }
+solution = { en = ['One times 14 and two times 7 are the two products.', 'In pair order the factors are {}.'] }
+
+[[problem]]
+id = 'square'
+level = 'practice'
+form = 'mistake'
+answer = '1, 25, 5, 5'
+show_as = 'math'
+given = { n = 25 }
+check = '''
+let factors = primes(given.n)
+[1, given.n, factors[0], factors[1]]
+'''
+cross_check = '[1, given.n, floor(sqrt(given.n)), floor(sqrt(given.n))]'
+trap = '[1, given.n]'
+text = { en = 'Sal says {given.n} has just one factor pair because a pair cannot use a number twice. Find all its factor pairs. Write the smaller factor first in each pair. Start with the pair containing 1, then give the next pair. Use commas between all four numbers.' }
+work = { en = 'List each pair once.' }
+hints = { en = ['Try 1 first.', 'Try each whole number through 5.', 'Two factors can be the same number.'] }
+solution = { en = ['One times 25 and five times 5 both work.', 'In pair order the factors are {}.'] }
+
+[[problem]]
+id = 'prime'
+level = 'practice'
+form = 'compare'
+answer = 'prime'
+show_as = 'text'
+given = { n = 7 }
+check = 'if len(primes(given.n)) == 1 { "prime" } else { "composite" }'
+cross_check = 'if is_prime(given.n) { "prime" } else { "composite" }'
+trap = 'if given.n > 2 { "composite" } else { "prime" }'
+text = { en = 'Which describes {given.n} best, prime, composite or neither?' }
+work = { en = 'Write the factors before deciding.' }
+hints = { en = ['Try 1 and 7.', 'Can 2 or 3 divide 7 exactly?', 'A prime has just two different factors.'] }
+solution = { en = ['Only 1 and 7 divide 7 exactly.', 'It is {}.'] }
+
+[[problem]]
+id = 'composite'
+level = 'practice'
+form = 'direct'
+answer = 'composite'
+show_as = 'text'
+given = { n = 8 }
+check = 'if len(primes(given.n)) == 1 { "prime" } else { "composite" }'
+cross_check = 'if is_prime(given.n) { "prime" } else { "composite" }'
+trap = 'if given.n > 1 { "prime" } else { "neither" }'
+text = { en = 'Classify {given.n} as prime, composite or neither.' }
+work = { en = 'Write the factors before deciding.' }
+hints = { en = ['Try dividing by 2.', 'Two groups of 4 make 8.', 'Count the different factors.'] }
+solution = { en = ['The factors include 1, 2, 4 and 8.', 'It is {}.'] }

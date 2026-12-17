@@ -1,0 +1,64 @@
+checker = "dsl"
+example = false
+grade = 5
+benchmarks = ["MA.5.NSO.2.5"]
+langs = ["en"]
+
+[title]
+en = 'Multiply and divide by a tenth and a hundredth'
+
+[[problem]]
+id = 'tenth-of'
+level = 'practice'
+form = 'direct'
+answer = '1.42'
+given = { a = '14.2', b = '0.1' }
+check = 'expanded(given.a).value() * given.b'
+cross_check = 'given.a / (1 / given.b)'
+trap = 'given.a / given.b'
+text = { en = 'Find \({given.a} \times {given.b}\).' }
+work = { en = 'Show how the value of each digit changes.' }
+hints = { en = ['A tenth of a number is smaller.', 'The 1 ten becomes 1 one.', 'The 4 ones become tenths and the 2 tenths become hundredths.'] }
+solution = { en = ['Multiplying by a tenth divides the value by ten.', 'The product is {}.'] }
+
+[[problem]]
+id = 'hundredth-of'
+level = 'practice'
+form = 'mistake'
+answer = '0.306'
+given = { a = '30.6', b = '0.01' }
+check = 'expanded(given.a).value() * given.b'
+cross_check = 'given.a / (1 / given.b)'
+trap = 'given.a / 10'
+text = { en = 'Maya says \({given.a} \times {given.b}\) is 3.06. Find the product.' }
+work = { en = 'Show how the value of each digit changes.' }
+hints = { en = ['A hundredth is a tenth of a tenth.', 'First find one tenth of 30.6.', 'Take one tenth of 3.06.'] }
+solution = { en = ['Each digit is worth one hundredth as much.', 'Keep the zero in the hundredths place to get {}.'] }
+
+[[problem]]
+id = 'count-tenths'
+level = 'practice'
+form = 'missing'
+answer = '204'
+given = { a = '20.4', b = '0.1' }
+check = 'expanded(given.a).value() / given.b'
+cross_check = 'given.a * (1 / given.b)'
+trap = 'given.a * given.b'
+text = { en = 'What quotient fills \({given.a} \div {given.b} = \square\)?' }
+work = { en = 'Show how the value of each digit changes.' }
+hints = { en = ['Count tenths in 20.4.', 'Each whole contains 10 tenths.', 'Combine 200 tenths and 4 tenths.'] }
+solution = { en = ['There are 200 tenths in 20 wholes and 4 more in 0.4.', 'That gives {} tenths.'] }
+
+[[problem]]
+id = 'count-hundredths'
+level = 'practice'
+form = 'compare'
+answer = '1230'
+given = { a = '12.3', b = '0.01' }
+check = 'expanded(given.a).value() / given.b'
+cross_check = 'given.a * (1 / given.b)'
+trap = 'given.a * 10'
+text = { en = 'Which is \({given.a} \div {given.b}\), 123 or 1,230?' }
+work = { en = 'Show how the value of each digit changes.' }
+hints = { en = ['Count hundredths in 12.3.', 'Twelve wholes contain 1,200 hundredths.', 'Three tenths contain 30 hundredths.'] }
+solution = { en = ['Count 1,200 hundredths and 30 more.', 'There are {} hundredths.'] }

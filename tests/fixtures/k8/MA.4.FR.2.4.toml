@@ -1,0 +1,65 @@
+checker = "dsl"
+example = false
+grade = 4
+benchmarks = ["MA.4.FR.2.4"]
+langs = ["en"]
+
+[title]
+en = 'A fraction of a group and groups of a fraction'
+
+[[problem]]
+id = 'part-of-set'
+level = 'practice'
+form = 'direct'
+answer = '6'
+given = { a = 3, b = 4, n = 8 }
+check = 'given.a / given.b * given.n'
+cross_check = 'given.n / given.b * given.a'
+trap = 'given.n / given.b'
+text = { en = 'What is \(\frac{{given.a}}{{given.b}}\) of {given.n} marbles?' }
+work = { en = 'Sketch equal groups and circle the groups you take.' }
+hints = { en = ['Share 8 marbles equally among 4 groups.', 'Each group has 2 marbles.', 'Take 3 of the groups.'] }
+solution = { en = ['A fourth of 8 marbles is 2 marbles.', 'Three fourths gives {} marbles.'] }
+
+[[problem]]
+id = 'copies'
+level = 'practice'
+form = 'missing'
+answer = '6'
+unit = { en = 'm' }
+given = { n = 8, a = 3, b = 4 }
+check = 'given.n * (given.a / given.b)'
+cross_check = '(given.n * given.a) / given.b'
+trap = 'given.n * given.a / (given.n * given.b)'
+text = { en = 'Each strip is \(\frac{{given.a}}{{given.b}}\) meter long. Lay {given.n} strips end to end. What total length in meters goes in the box?' }
+work = { en = 'Draw equal jumps on a number line.' }
+hints = { en = ['Each jump covers 3 fourths.', 'Eight jumps cover 24 fourths.', 'Every 4 fourths make a meter.'] }
+solution = { en = ['Eight copies of three fourths cover 24 fourths.', 'This is {} meters, the same product as three fourths of eight.'] }
+
+[[problem]]
+id = 'keep-eighths'
+level = 'practice'
+form = 'mistake'
+answer = '15/8'
+given = { n = 3, a = 5, b = 8 }
+check = 'given.n * (given.a / given.b)'
+cross_check = '(given.n - 1) * given.a / given.b + given.a / given.b'
+trap = 'given.n * given.a / (given.n * given.b)'
+text = { en = 'Max says \({given.n} \times \frac{{given.a}}{{given.b}}\) is 15 twenty-fourths. What is the product?' }
+work = { en = 'Label the sizes of the parts in your model.' }
+hints = { en = ['Each part is an eighth.', 'Three groups each have 5 eighths.', 'The parts stay eighths as you combine groups.'] }
+solution = { en = ['Together the groups have 15 eighths.', 'The product is {}.'] }
+
+[[problem]]
+id = 'hundredths'
+level = 'practice'
+form = 'compare'
+answer = '9/25'
+given = { a = 12, b = 100, n = 3 }
+check = 'given.a / given.b * given.n'
+cross_check = 'given.a * given.n / given.b'
+trap = 'given.a / (given.b * given.n)'
+text = { en = 'Which is \(\frac{{given.a}}{{given.b}} \times {given.n}\), 36 hundredths or 36 tenths?' }
+work = { en = 'Mark the product on a hundredths grid.' }
+hints = { en = ['Start with 12 hundredths.', 'Make 3 equal groups.', 'Count the shaded hundredths.'] }
+solution = { en = ['Three groups of 12 hundredths make 36 hundredths.', 'The same amount can be written as {}.'] }

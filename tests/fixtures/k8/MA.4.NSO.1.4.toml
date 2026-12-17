@@ -1,0 +1,78 @@
+checker = "dsl"
+example = false
+grade = 4
+benchmarks = ["MA.4.NSO.1.4"]
+langs = ["en"]
+
+[title]
+en = 'Rounding to tens, hundreds and thousands'
+
+[[problem]]
+id = 'tens'
+level = 'practice'
+form = 'direct'
+answer = '6330'
+given = { n = 6326 }
+check = 'rounded(given.n, 10)'
+cross_check = 'floor(given.n / (10) + 1 / 2) * (10)'
+trap = 'floor(given.n / (10)) * (10)'
+text = { en = 'Round {given.n} to the nearest ten.' }
+work = { en = 'Show the two neighboring multiples of one ten.' }
+hints = { en = ['Find the nearest ten on each side.', '6,326 is between 6,320 and 6,330.', 'It is 4 below the upper ten and 6 above the lower ten.'] }
+solution = { en = ['6,326 is between 6,320 and 6,330.', 'It is 4 below the upper ten and 6 above the lower ten. The rounded number is {}.'] }
+
+[[problem]]
+id = 'hundreds'
+level = 'practice'
+form = 'compare'
+answer = '6300'
+given = { n = 6326 }
+check = 'rounded(given.n, 100)'
+cross_check = 'floor(given.n / (100) + 1 / 2) * (100)'
+trap = 'ceil(given.n / (100)) * (100)'
+text = { en = 'Which hundred is nearer to {given.n}, 6,300 or 6,400?' }
+work = { en = 'Show the two neighboring multiples of one hundred.' }
+hints = { en = ['Find the nearest hundred on each side.', '6,326 is 26 past 6,300.', 'It takes 74 more to reach 6,400.'] }
+solution = { en = ['6,326 is 26 past 6,300.', 'It takes 74 more to reach 6,400. The rounded number is {}.'] }
+
+[[problem]]
+id = 'half-thousand'
+level = 'practice'
+form = 'mistake'
+answer = '9000'
+given = { n = 8500 }
+check = 'rounded(given.n, 1000)'
+cross_check = 'floor(given.n / (1000) + 1 / 2) * (1000)'
+trap = 'floor(given.n / (1000)) * (1000)'
+text = { en = 'Leo rounds {given.n} to the nearest thousand and gets 8,000. What is the correct result?' }
+work = { en = 'Show the two neighboring multiples of one thousand.' }
+hints = { en = ['Find the nearest thousand on each side.', '8,500 is halfway between 8,000 and 9,000.', 'Take the higher thousand at a tie.'] }
+solution = { en = ['8,500 is halfway between 8,000 and 9,000.', 'Take the higher thousand at a tie. The rounded number is {}.'] }
+
+[[problem]]
+id = 'carry'
+level = 'practice'
+form = 'direct'
+answer = '10000'
+given = { n = 9951 }
+check = 'rounded(given.n, 100)'
+cross_check = 'floor(given.n / (100) + 1 / 2) * (100)'
+trap = 'floor(given.n / (100)) * (100)'
+text = { en = 'Round {given.n} to the nearest hundred.' }
+work = { en = 'Show the two neighboring multiples of one hundred.' }
+hints = { en = ['Find the nearest hundred on each side.', 'The two hundreds are 9,900 and 10,000.', '9,951 is one above their midpoint.'] }
+solution = { en = ['The two hundreds are 9,900 and 10,000.', '9,951 is one above their midpoint. The rounded number is {}.'] }
+
+[[problem]]
+id = 'small'
+level = 'practice'
+form = 'direct'
+answer = '0'
+given = { n = 407 }
+check = 'rounded(given.n, 1000)'
+cross_check = 'floor(given.n / (1000) + 1 / 2) * (1000)'
+trap = 'ceil(given.n / (1000)) * (1000)'
+text = { en = 'Round {given.n} to the nearest thousand.' }
+work = { en = 'Show the two neighboring multiples of one thousand.' }
+hints = { en = ['Find the nearest thousand on each side.', 'The two thousands are 0 and 1,000.', '407 is below the midpoint of 500.'] }
+solution = { en = ['The two thousands are 0 and 1,000.', '407 is below the midpoint of 500. The rounded number is {}.'] }

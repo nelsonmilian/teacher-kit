@@ -1,0 +1,64 @@
+checker = "dsl"
+example = false
+grade = 5
+benchmarks = ["MA.5.NSO.1.5"]
+langs = ["en"]
+
+[title]
+en = 'Round decimals on a number line'
+
+[[problem]]
+id = 'tenths'
+level = 'practice'
+form = 'direct'
+answer = '18.5'
+given = { n = '18.507' }
+check = 'rounded(given.n, 1 / 10)'
+cross_check = 'floor(given.n / (1 / 10) + 1 / 2) * (1 / 10)'
+trap = 'ceil(given.n / (1 / 10)) * (1 / 10)'
+text = { en = 'Round {given.n} to the nearest tenth.' }
+work = { en = 'Show the two neighboring multiples of one tenth.' }
+hints = { en = ['Find the nearest tenth on each side.', 'The neighboring tenths are 18.5 and 18.6.', '18.507 is below the midpoint of 18.55.'] }
+solution = { en = ['The neighboring tenths are 18.5 and 18.6.', '18.507 is below the midpoint of 18.55. The rounded number is {}.'] }
+
+[[problem]]
+id = 'hundredths'
+level = 'practice'
+form = 'compare'
+answer = '18.51'
+given = { n = '18.507' }
+check = 'rounded(given.n, 1 / 100)'
+cross_check = 'floor(given.n / (1 / 100) + 1 / 2) * (1 / 100)'
+trap = 'floor(given.n / (1 / 100)) * (1 / 100)'
+text = { en = 'Which hundredth is closer to {given.n}, 18.50 or 18.51?' }
+work = { en = 'Show the two neighboring multiples of one hundredth.' }
+hints = { en = ['Find the nearest hundredth on each side.', 'The midpoint of 18.50 and 18.51 is 18.505.', '18.507 lies above it.'] }
+solution = { en = ['The midpoint of 18.50 and 18.51 is 18.505.', '18.507 lies above it. The rounded number is {}.'] }
+
+[[problem]]
+id = 'carry'
+level = 'practice'
+form = 'mistake'
+answer = '10.00'
+given = { n = '9.996' }
+check = 'rounded(given.n, 1 / 100)'
+cross_check = 'floor(given.n / (1 / 100) + 1 / 2) * (1 / 100)'
+trap = 'floor(given.n / (1 / 100)) * (1 / 100)'
+text = { en = 'Kai rounds {given.n} to the nearest hundredth and writes 9.99. What should Kai write?' }
+work = { en = 'Show the two neighboring multiples of one hundredth.' }
+hints = { en = ['Find the nearest hundredth on each side.', '9.996 lies between 9.99 and 10.00.', 'It is only four thousandths below the higher hundredth.'] }
+solution = { en = ['9.996 lies between 9.99 and 10.00.', 'It is only four thousandths below the higher hundredth. The rounded number is {}.'] }
+
+[[problem]]
+id = 'half'
+level = 'practice'
+form = 'direct'
+answer = '27'
+given = { n = '26.5' }
+check = 'rounded(given.n, 1)'
+cross_check = 'floor(given.n + 1 / 2)'
+trap = 'floor(given.n)'
+text = { en = 'Round {given.n} to the nearest whole number.' }
+work = { en = 'Show the two whole numbers on a number line.' }
+hints = { en = ['Find the nearest whole number on each side.', '26.5 is halfway between 26 and 27.', 'Take the higher whole number at a tie.'] }
+solution = { en = ['26.5 is halfway between 26 and 27.', 'Take the higher whole number at a tie. The rounded number is {}.'] }

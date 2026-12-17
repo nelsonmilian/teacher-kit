@@ -1,0 +1,104 @@
+checker = "dsl"
+example = false
+grade = 3
+benchmarks = ["MA.3.M.2.1"]
+langs = ["en"]
+
+[title]
+en = 'Read the clock to the minute'
+
+[[problem]]
+id = 'almost'
+level = 'practice'
+form = 'mistake'
+answer = '8:57 a.m.'
+show_as = 'text'
+check = '''
+let face = Time(figure.clock)
+Time(face.hour, face.minute, "a.m.")
+'''
+cross_check = '''
+let face = Time(figure.clock)
+Time(face.hour, 0, "a.m.").add(face.minute)
+'''
+trap = '''
+let face = Time(figure.clock)
+Time(face.hour, face.minute, "p.m.")
+'''
+text = { en = 'It is morning. Sam thinks the short hand has reached 9. Tell the time aloud, then enter it with a.m. or p.m.' }
+figure = { clock = '8:57' }
+work = { en = 'Show how you chose the hour and minute.' }
+hints = { en = ['The long hand has passed 11.', 'Count two minute marks after 55.', 'The short hand is still before 9.'] }
+solution = { en = ['The hour is still 8 and the minute hand shows 57.', 'The morning time is {}.'] }
+
+[[problem]]
+id = 'after-lunch'
+level = 'practice'
+form = 'direct'
+answer = '1:06 p.m.'
+show_as = 'text'
+check = '''
+let face = Time(figure.clock)
+Time(face.hour, face.minute, "p.m.")
+'''
+cross_check = '''
+let face = Time(figure.clock)
+Time(face.hour, 0, "p.m.").add(face.minute)
+'''
+trap = '''
+let face = Time(figure.clock)
+Time(face.hour, face.minute, "a.m.")
+'''
+text = { en = 'It is just after lunch. Tell the time aloud and enter it with a.m. or p.m.' }
+figure = { clock = '1:06' }
+work = { en = 'Show how you chose the hour and minute.' }
+hints = { en = ['The short hand is just past 1.', 'Count one mark beyond 5 minutes.', 'Lunch was at noon.'] }
+solution = { en = ['The clock shows 6 minutes past 1 in the afternoon.', 'The time is {}.'] }
+
+[[problem]]
+id = 'noon'
+level = 'practice'
+form = 'missing'
+answer = '12:04 p.m.'
+show_as = 'text'
+check = '''
+let face = Time(figure.clock)
+Time(face.hour, face.minute, "p.m.")
+'''
+cross_check = '''
+let face = Time(figure.clock)
+Time(face.hour, 0, "p.m.").add(face.minute)
+'''
+trap = '''
+let face = Time(figure.clock)
+Time(face.hour, face.minute, "a.m.")
+'''
+text = { en = 'This display is missing the part that tells which half of the day it is. It is just after noon. Write the full time with a.m. or p.m.' }
+figure = { clock = '12:04', as = 'digital' }
+work = { en = 'Show how you chose the hour and minute.' }
+hints = { en = ['Read the hour before the colon.', 'The two digits after the colon give the minutes.', 'Noon begins the p.m. hours.'] }
+solution = { en = ['This is four minutes after noon.', 'Write {}.'] }
+
+[[problem]]
+id = 'midnight'
+level = 'practice'
+form = 'compare'
+answer = '12:14 a.m.'
+show_as = 'text'
+check = '''
+let face = Time(figure.clock)
+Time(face.hour, face.minute, "a.m.")
+'''
+cross_check = '''
+let face = Time(figure.clock)
+Time(face.hour, 0, "a.m.").add(face.minute)
+'''
+trap = '''
+let face = Time(figure.clock)
+Time(face.hour, face.minute, "p.m.")
+'''
+text = { en = 'It is just after midnight. Decide between a.m. and p.m. and write the full time on the display with that ending.' }
+figure = { clock = '12:14', as = 'digital' }
+work = { en = 'Show how you chose the hour and minute.' }
+hints = { en = ['Read the hour and the minutes.', 'Midnight starts a new day.', 'The morning hours begin at midnight.'] }
+solution = { en = ['The display reads fourteen minutes after midnight.', 'Write {}.'] }

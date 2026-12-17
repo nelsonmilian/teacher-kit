@@ -1,0 +1,64 @@
+checker = "dsl"
+example = false
+grade = 3
+benchmarks = ["MA.3.NSO.1.4"]
+langs = ["en"]
+
+[title]
+en = 'Which ten or hundred is closer?'
+
+[[problem]]
+id = 'tie'
+level = 'practice'
+form = 'direct'
+answer = '780'
+given = { n = 775 }
+check = 'rounded(given.n, 10)'
+cross_check = 'floor(given.n / (10) + 1 / 2) * (10)'
+trap = 'floor(given.n / (10)) * (10)'
+text = { en = 'Round {given.n} to the nearest ten.' }
+work = { en = 'Show the two neighboring multiples of one ten.' }
+hints = { en = ['Find the nearest ten on each side.', '775 is between 770 and 780.', 'It is exactly halfway, so take the higher ten.'] }
+solution = { en = ['775 is between 770 and 780.', 'It is exactly halfway, so take the higher ten. The rounded number is {}.'] }
+
+[[problem]]
+id = 'same-number'
+level = 'practice'
+form = 'compare'
+answer = '800'
+given = { n = 775 }
+check = 'rounded(given.n, 100)'
+cross_check = 'floor(given.n / (100) + 1 / 2) * (100)'
+trap = 'floor(given.n / (100)) * (100)'
+text = { en = 'Which hundred is closer to {given.n}, 700 or 800?' }
+work = { en = 'Show the two neighboring multiples of one hundred.' }
+hints = { en = ['Find the nearest hundred on each side.', '775 is 75 above 700 and 25 below 800.', 'The shorter distance is 25.'] }
+solution = { en = ['775 is 75 above 700 and 25 below 800.', 'The shorter distance is 25. The rounded number is {}.'] }
+
+[[problem]]
+id = 'carry'
+level = 'practice'
+form = 'mistake'
+answer = '1000'
+given = { n = 996 }
+check = 'rounded(given.n, 10)'
+cross_check = 'floor(given.n / (10) + 1 / 2) * (10)'
+trap = 'floor(given.n / (10)) * (10)'
+text = { en = 'Ari rounds {given.n} to the nearest ten and gets 990. What should Ari get?' }
+work = { en = 'Show the two neighboring multiples of one ten.' }
+hints = { en = ['Find the nearest ten on each side.', '996 is between 990 and 1,000.', 'It is 6 above the lower ten and 4 below the higher ten.'] }
+solution = { en = ['996 is between 990 and 1,000.', 'It is 6 above the lower ten and 4 below the higher ten. The rounded number is {}.'] }
+
+[[problem]]
+id = 'near-zero'
+level = 'practice'
+form = 'direct'
+answer = '0'
+given = { n = 49 }
+check = 'rounded(given.n, 100)'
+cross_check = 'floor(given.n / (100) + 1 / 2) * (100)'
+trap = 'ceil(given.n / (100)) * (100)'
+text = { en = 'Round {given.n} to the nearest hundred.' }
+work = { en = 'Show the two neighboring multiples of one hundred.' }
+hints = { en = ['Find the nearest hundred on each side.', '49 lies between 0 and 100.', 'It falls just below the midpoint of 50.'] }
+solution = { en = ['49 lies between 0 and 100.', 'It falls just below the midpoint of 50. The rounded number is {}.'] }
