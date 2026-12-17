@@ -1,0 +1,68 @@
+checker = "dsl"
+example = false
+grade = 'K'
+benchmarks = ["MA.K.M.1.2"]
+langs = ["en"]
+
+[title]
+en = 'Line up the ends'
+
+[[problem]]
+id = 'long'
+level = 'practice'
+form = 'direct'
+answer = 'leaf'
+show_as = 'text'
+check = 'if qty(figure.measure[0][1], figure.unit) > qty(figure.measure[1][1], figure.unit) { "leaf" } else { "crayon" }'
+cross_check = 'if figure.measure[0][1] - figure.measure[1][1] > 0 { "leaf" } else { "crayon" }'
+trap = 'if figure.measure[0][1] > figure.measure[1][1] { "crayon" } else { "leaf" }'
+text = { en = 'Look at the two objects. Their left ends line up. Which is longer, the leaf or the crayon?' }
+figure = { ruler = 8, measure = [[0, 5], [0, 3]], unit = 'in', as = ['leaf', 'crayon'] }
+work = { en = 'Trace from the starting ends to the other ends.' }
+hints = { en = ['Find the two ends that line up.', 'Point to the ends on the right.', 'Find the end that sticks out farther.'] }
+solution = { en = ['The leaf reaches farther to the right.', 'Choose the {}.'] }
+
+[[problem]]
+id = 'short'
+level = 'practice'
+form = 'compare'
+answer = 'fish'
+show_as = 'text'
+check = 'if qty(figure.measure[0][1], figure.unit) < qty(figure.measure[1][1], figure.unit) { "fish" } else { "leaf" }'
+cross_check = 'if figure.measure[0][1] - figure.measure[1][1] < 0 { "fish" } else { "leaf" }'
+trap = 'if figure.measure[0][1] < figure.measure[1][1] { "leaf" } else { "fish" }'
+text = { en = 'Look at the two objects. Their left ends line up. Which is shorter, the fish or the leaf?' }
+figure = { ruler = 8, measure = [[0, 4], [0, 7]], unit = 'in', as = ['fish', 'leaf'] }
+work = { en = 'Trace from the starting ends to the other ends.' }
+hints = { en = ['Find the two ends that line up.', 'Point to the ends on the right.', 'Look for the end closer to the start.'] }
+solution = { en = ['The leaf reaches farther to the right.', 'Choose the {}.'] }
+
+[[problem]]
+id = 'word'
+level = 'practice'
+form = 'missing'
+answer = 'longer'
+show_as = 'text'
+check = 'if qty(figure.measure[0][1], figure.unit) > qty(figure.measure[1][1], figure.unit) { "longer" } else { "shorter" }'
+cross_check = 'if figure.measure[0][1] - figure.measure[1][1] > 0 { "longer" } else { "shorter" }'
+trap = 'if figure.measure[0][1] > figure.measure[1][1] { "shorter" } else { "longer" }'
+text = { en = 'Look at the two objects. Their left ends line up. Finish the sentence. The crayon is ___ than the leaf. Say longer or shorter.' }
+figure = { ruler = 8, measure = [[0, 5], [0, 3]], unit = 'in', as = ['crayon', 'leaf'] }
+work = { en = 'Trace from the starting ends to the other ends.' }
+hints = { en = ['Find the two ends that line up.', 'Point to the ends on the right.', 'Choose the word for an end that goes farther.'] }
+solution = { en = ['The crayon reaches farther to the right.', 'The crayon is {} than the leaf.'] }
+
+[[problem]]
+id = 'fix'
+level = 'practice'
+form = 'mistake'
+answer = 'shorter'
+show_as = 'text'
+check = 'if qty(figure.measure[0][1], figure.unit) > qty(figure.measure[1][1], figure.unit) { "longer" } else { "shorter" }'
+cross_check = 'if figure.measure[0][1] - figure.measure[1][1] > 0 { "longer" } else { "shorter" }'
+trap = 'if figure.measure[0][1] > figure.measure[1][1] { "shorter" } else { "longer" }'
+text = { en = 'Look at the two objects. Their left ends line up. Val says the leaf is longer. The leaf is ___ than the crayon. Say the correct word.' }
+figure = { ruler = 8, measure = [[0, 2], [0, 4]], unit = 'in', as = ['leaf', 'crayon'] }
+work = { en = 'Trace from the starting ends to the other ends.' }
+hints = { en = ['Find the two ends that line up.', 'Point to the ends on the right.', 'Check the end of the leaf first.'] }
+solution = { en = ['The crayon reaches farther to the right.', 'The leaf is {} than the crayon.'] }

@@ -1,0 +1,64 @@
+checker = "dsl"
+example = false
+grade = 2
+benchmarks = ["MA.2.NSO.2.3"]
+langs = ["en"]
+
+[title]
+en = 'Jumps to a hundred'
+
+[[problem]]
+id = 'shells'
+level = 'practice'
+form = 'direct'
+answer = '64'
+given = { a = 41, b = 23 }
+check = 'given.a + given.b'
+cross_check = '(given.a + 2 * 10) + (given.b - 2 * 10)'
+trap = 'given.a - given.b'
+text = { en = 'Add {given.a} white shells and {given.b} brown shells. How many shells are there altogether?' }
+work = { en = 'Show a method you can use again.' }
+hints = { en = ['Start at 41.', 'Jump by two tens.', 'Add the remaining 3 ones.'] }
+solution = { en = ['The two tens reach 61. Add 3 more ones.', 'The total is {} shells.'] }
+
+[[problem]]
+id = 'ticket'
+level = 'practice'
+form = 'mistake'
+answer = '85'
+given = { a = 48, b = 37 }
+check = 'given.a + given.b'
+cross_check = 'given.a + 2 + (given.b - 2)'
+trap = 'given.a + given.b - 10'
+text = { en = 'May left out the new ten in \({given.a} + {given.b}\). What total belongs on her ticket?' }
+work = { en = 'Choose a way to show the new ten.' }
+hints = { en = ['Add 8 and 7.', 'Trade 10 of the ones for a ten.', 'Combine that ten with the other tens.'] }
+solution = { en = ['Four tens and three tens make 7 tens. The 15 ones add a ten and 5 ones.', 'The total is {}.'] }
+
+[[problem]]
+id = 'race'
+level = 'practice'
+form = 'compare'
+answer = '35'
+given = { a = 72, b = 37 }
+check = 'given.a - given.b'
+cross_check = 'given.a - (given.b + 1) + 1'
+trap = 'given.a - given.b + 10'
+text = { en = 'A runner went {given.a} steps. A partner went {given.b} steps. How many more steps did the runner take?' }
+work = { en = 'Line up the distances or subtract in a way that works for you.' }
+hints = { en = ['Start at 37.', 'Count up to 40, then 70, then 72.', 'Combine the three jumps.'] }
+solution = { en = ['The jumps have sizes 3, 30 and 2.', 'The runner took {} more steps.'] }
+
+[[problem]]
+id = 'roll'
+level = 'practice'
+form = 'backwards'
+answer = '58'
+given = { a = 100, b = 42 }
+check = 'given.a - given.b'
+cross_check = '(given.a - 2) - (given.b - 2)'
+trap = 'given.a - given.b - 10'
+text = { en = 'A roll started with {given.a} stickers. After {given.b} were taken off, how many stayed on the roll?' }
+work = { en = 'Check by adding back the stickers that were used.' }
+hints = { en = ['Break 42 into tens and ones.', 'Go back 40 from 100.', 'Take away 2 more.'] }
+solution = { en = ['After the four tens are removed, 60 remain.', 'Take away 2 to leave {} stickers.'] }

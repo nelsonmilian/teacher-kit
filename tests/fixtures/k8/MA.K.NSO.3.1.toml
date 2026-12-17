@@ -1,0 +1,68 @@
+checker = "dsl"
+example = false
+grade = 'K'
+benchmarks = ["MA.K.NSO.3.1"]
+langs = ["en"]
+
+[title]
+en = 'One pond, two ways to count'
+
+[[problem]]
+id = 'arrive'
+level = 'practice'
+form = 'direct'
+answer = '8'
+check = 'figure.objects[0] + figure.objects[1]'
+cross_check = '2 * figure.objects[0] + (figure.objects[1] - figure.objects[0])'
+trap = 'figure.objects[1] - figure.objects[0]'
+text = { en = 'Green frogs and blue frogs jump into a pond. How many frogs are there in all?' }
+figure = { objects = [3, 5], as = ['green frog', 'blue frog'] }
+work = { en = 'Draw the frogs in one big group.' }
+hints = { en = ['Count the top row.', 'Keep counting in the next row.', 'Say the last number you counted.'] }
+solution = { en = ['There are 3 green frogs and 5 blue frogs.', 'Count them together to get {} frogs.'] }
+
+[[problem]]
+id = 'leave'
+level = 'practice'
+form = 'backwards'
+answer = '5'
+given = { total = 8 }
+check = 'given.total - figure.crossed'
+cross_check = 'Machine("+ 3").in(figure.objects)'
+trap = 'given.total + figure.crossed'
+text = { en = 'Here are the same {given.total} frogs. All 3 green frogs jump out. How many frogs stay in the pond?' }
+figure = { objects = 8, crossed = 3, as = 'frog' }
+work = { en = 'Check the marks on the frogs that leave.' }
+hints = { en = ['Start with all 8 frogs.', 'Touch each frog that is crossed out.', 'Count the frogs you can still see.'] }
+solution = { en = ['Take 3 green frogs away from 8.', 'The {} blue frogs stay.'] }
+
+[[problem]]
+id = 'join'
+level = 'practice'
+form = 'compare'
+answer = '3 + 5'
+show_as = 'math'
+check = 'Sum(figure.objects[0], figure.objects[1])'
+cross_check = 'Sum(figure.objects[1], figure.objects[0])'
+trap = 'Difference(figure.objects[1], figure.objects[0])'
+text = { en = 'Show the pond before any frogs leave. Look at the two rows. Which two numbers do you put together? Write them with a plus sign.' }
+figure = { objects = [3, 5], as = ['green frog', 'blue frog'] }
+work = { en = 'Draw a ring around each group.' }
+hints = { en = ['Count the green frogs.', 'Count the blue frogs.', 'Put a plus sign between your two numbers.'] }
+solution = { en = ['One row has 3 frogs. The other has 5.', 'A way to write the two groups together is {}.'] }
+
+[[problem]]
+id = 'undo'
+level = 'practice'
+form = 'mistake'
+answer = '8 - 3'
+show_as = 'math'
+given = { total = 8 }
+check = 'Difference(given.total, figure.objects[0])'
+cross_check = 'Difference(figure.objects[1] + figure.objects[0], figure.objects[0])'
+trap = 'Sum(figure.objects[0], figure.objects[1])'
+text = { en = 'Lee used a plus sign for the frogs that left. Show all {given.total} frogs first, then take away the green ones. Write the two numbers with a minus sign.' }
+figure = { objects = [3, 5], as = ['green frog', 'blue frog'] }
+work = { en = 'Show on the same drawing what the minus sign means.' }
+hints = { en = ['Count all the frogs first.', 'Find the group that goes away.', 'Write the total, a minus sign and the size of that group.'] }
+solution = { en = ['All 8 are there at the start. Then 3 leave.', 'Write the very same story as {}.'] }

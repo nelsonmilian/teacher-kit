@@ -1,0 +1,53 @@
+checker = "dsl"
+example = false
+grade = 'K'
+benchmarks = ["MA.K.GR.1.4"]
+langs = ["en"]
+
+[title]
+en = 'Match a shape to a real object'
+
+[[problem]]
+id = 'flag'
+level = 'practice'
+form = 'direct'
+answer = 'pennant'
+show_as = 'text'
+check = 'if Shape(figure.scene[0].polygon).name == "triangle" { "pennant" } else { "book" }'
+cross_check = 'if Shape(figure.scene[1].polygon).name == "triangle" { "book" } else { "pennant" }'
+trap = 'if Shape(figure.scene[0].polygon).name == "triangle" { "book" } else { "pennant" }'
+text = { en = 'Here are tracings of a pennant on the left and the cover of a book on the right. Find the object with a triangular face. Say pennant or book.' }
+figure = { scene = [{ polygon = [[0, 0], [3, 4], [6, 0]] }, { polygon = [[8, 0], [14, 0], [14, 3], [8, 3]] }] }
+work = { en = 'Say the object’s name and trace its outline.' }
+hints = { en = ['Look for a triangle.', 'Touch the sides of each tracing.', 'Which object has the matching outline?'] }
+solution = { en = ['The pennant has three straight sides. The book cover has four.', 'Choose the {}.'] }
+
+[[problem]]
+id = 'tile'
+level = 'practice'
+form = 'mistake'
+answer = 'tile'
+show_as = 'text'
+check = 'if Shape(figure.scene[0].polygon).name == "square" { "door" } else { "tile" }'
+cross_check = 'if Shape(figure.scene[1].polygon).name == "square" { "tile" } else { "door" }'
+trap = 'if Shape(figure.scene[0].polygon).name == "square" { "tile" } else { "door" }'
+text = { en = 'Here are tracings of a door on the left and a floor tile on the right. Jo says a square must stand on a side. Find the object with a square face, even if it is turned. Say door or tile.' }
+figure = { scene = [{ polygon = [[0, 0], [0, 7], [3, 7], [3, 0]] }, { polygon = [[5, 2], [7, 0], [9, 2], [7, 4]] }] }
+work = { en = 'Say the object’s name and trace its outline.' }
+hints = { en = ['Look for a square.', 'Touch the sides of each tracing.', 'Which object has the matching outline?'] }
+solution = { en = ['The tile has four equal sides and four square corners. The door has two longer sides.', 'Choose the {}.'] }
+
+[[problem]]
+id = 'match'
+level = 'practice'
+form = 'compare'
+answer = 'card'
+show_as = 'text'
+check = 'if Shape(figure.scene[0].polygon).name == "rectangle" { "toast" } else { "card" }'
+cross_check = 'if Shape(figure.scene[1].polygon).name == "rectangle" { "card" } else { "toast" }'
+trap = 'if Shape(figure.scene[0].polygon).name == "rectangle" { "card" } else { "toast" }'
+text = { en = 'Here are tracings of a slice of toast on the left and a playing card on the right. Which object has a flat face that matches a rectangle? Say toast or card.' }
+figure = { scene = [{ polygon = [[0, 0], [0, 3], [4, 0]] }, { polygon = [[6, 0], [6, 7], [9, 7], [9, 0]] }] }
+work = { en = 'Say the object’s name and trace its outline.' }
+hints = { en = ['Look for a rectangle.', 'Touch the sides of each tracing.', 'Which object has the matching outline?'] }
+solution = { en = ['The card has four square corners. The toast was cut into a triangle.', 'Choose the {}.'] }

@@ -1,0 +1,83 @@
+checker = "dsl"
+example = false
+grade = 'K'
+benchmarks = ["MA.K.NSO.1.3"]
+langs = ["en"]
+
+[title]
+en = 'Places in a parade'
+
+[[problem]]
+id = 'boat'
+level = 'practice'
+form = 'direct'
+answer = 'third'
+show_as = 'text'
+given = { n = 2 }
+check = 'ordinal(count_groups([given.n, 1]))'
+cross_check = 'ordinal(1 + given.n)'
+trap = 'ordinal(given.n)'
+text = { en = 'The line has 5 toys. There are {given.n} cars in front of a boat. Count from the front. What place is the boat in? Say the word.' }
+work = { en = 'Draw the line up to the boat.' }
+hints = { en = ['Point to the front.', 'Count the toys ahead of the boat.', 'Count the boat too, then say its place.'] }
+solution = { en = ['Two cars go first. Count the boat next.', 'The boat is {}.'] }
+
+[[problem]]
+id = 'move'
+level = 'practice'
+form = 'compare'
+answer = 'fourth'
+show_as = 'text'
+given = { n = 3 }
+check = 'ordinal(count_groups([given.n, 1]))'
+cross_check = 'ordinal(1 + given.n)'
+trap = 'ordinal(given.n)'
+text = { en = 'Move one more car ahead of the boat in that same line of 5 toys. Now {given.n} cars are in front of the boat. Count from the front. What place is the boat in? Say the word.' }
+work = { en = 'Draw the line up to the boat.' }
+hints = { en = ['Point to the front.', 'Count the toys ahead of the boat.', 'Count the boat too, then say its place.'] }
+solution = { en = ['The line still has 5 toys. The boat now follows three cars.', 'The boat is {}.'] }
+
+[[problem]]
+id = 'end'
+level = 'practice'
+form = 'mistake'
+answer = 'fifth'
+show_as = 'text'
+given = { n = 4 }
+check = 'ordinal(count_groups([given.n, 1]))'
+cross_check = 'ordinal(1 + given.n)'
+trap = 'ordinal(given.n)'
+text = { en = 'Ben calls the truck fourth. There are {given.n} buses in front of it. Count from the front. What place is the truck in? Say the word.' }
+work = { en = 'Draw the line up to the truck.' }
+hints = { en = ['Point to the front.', 'Count the toys ahead of the truck.', 'Count the truck too, then say its place.'] }
+solution = { en = ['The last bus is fourth. Count the truck too.', 'The truck is {}.'] }
+
+[[problem]]
+id = 'follow'
+level = 'practice'
+form = 'missing'
+answer = 'second'
+show_as = 'text'
+given = { n = 1 }
+check = 'ordinal(count_groups([given.n, 1]))'
+cross_check = 'ordinal(1 + given.n)'
+trap = 'ordinal(given.n)'
+text = { en = 'The place label fell off the duck. Just {given.n} frog comes before it. Count from the front. What place is the duck in? Say the word.' }
+work = { en = 'Draw the line up to the duck.' }
+hints = { en = ['Point to the front.', 'Count the toys ahead of the duck.', 'Count the duck too, then say its place.'] }
+solution = { en = ['The frog is first. The duck comes right after it.', 'The duck is {}.'] }
+
+[[problem]]
+id = 'front'
+level = 'practice'
+form = 'backwards'
+answer = 'first'
+show_as = 'text'
+given = { n = 0 }
+check = 'ordinal(count_groups([given.n, 1]))'
+cross_check = 'ordinal(1 + given.n)'
+trap = 'ordinal(given.n + 2)'
+text = { en = 'The line is ready to start. There are {given.n} toys in front of the train. Count from the front. What place is the train in? Say the word.' }
+work = { en = 'Draw the line up to the train.' }
+hints = { en = ['Point to the front.', 'Count the toys ahead of the train.', 'Count the train too, then say its place.'] }
+solution = { en = ['Nothing comes before the train. Start counting with it.', 'The train is {}.'] }

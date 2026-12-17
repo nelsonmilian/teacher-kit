@@ -6,12 +6,21 @@ The 100 K–8 rows with an empty review column in [the routes](../../tools/stand
 
 | Band | In pool | Packs | Generated lessons | Unlinked | Pack problems |
 |---|---:|---:|---:|---:|---:|
-| K–2 | 37 | 3 | 0 | 34 | 12 |
+| K–2 | 37 | 33 | 0 | 4 | 132 |
 | 3–5 | 31 | 28 | 0 | 3 | 115 |
 | 6–8 | 32 | 6 | 2 | 24 | 26 |
-| **Total** | **100** | **37** | **2** | **61** | **153** |
+| **Total** | **100** | **67** | **2** | **31** | **273** |
 
 The tables below list all unlinked codes in the bands reviewed so far. Other bands still have the initial pilot packs.
+
+## Kindergarten through grade 2
+
+| Benchmark | Evidence still needed |
+|---|---|
+| MA.K.M.1.1 | Identify a measurable attribute of one object without having to measure it. A units calculation works on an attribute already selected. It cannot judge whether length, weight or capacity is a reasonable choice for that object. |
+| MA.K.GR.1.3 | Compare and sort spheres, cubes, cones and cylinders by their properties and positions. The proved triangle and quadrilateral classifiers cannot check this sort of solids. |
+| MA.1.M.2.2 | Recognize both sides of the four coins, write each value with ¢ and state the count for a dollar. The money checker runs during formatting. A coin lookup cannot certify recognition and the grader accepts a missing symbol. |
+| MA.1.M.2.3 | Sum separate combinations of coins and bills and use ¢ and $ correctly without decimals. The sum checker runs, but the money checker is outside the calculation. The answer box took bare 16 for both 16¢ and $16. |
 
 ## Grades 3–5
 

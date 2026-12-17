@@ -1,0 +1,76 @@
+checker = "dsl"
+example = false
+grade = 1
+benchmarks = ["MA.1.NSO.1.1"]
+langs = ["en"]
+
+[title]
+en = 'Three stops on a number chart'
+
+[[problem]]
+id = 'hop'
+level = 'practice'
+form = 'direct'
+answer = '99, 100, 101'
+given = { start = 99 }
+check = '[given.start, count_groups([given.start, 1]), count_groups([given.start, 1, 1])]'
+cross_check = '''
+let next = given.start + 1
+[given.start, next, next + 1]
+'''
+trap = '[given.start, given.start - 1, given.start - 2 * 1]'
+text = { en = 'Start at {given.start}. Count forward by ones. Write the starting number and the next two numbers, with commas.' }
+work = { en = 'Trace the jumps on a number chart.' }
+hints = { en = ['Write the starting number first.', 'Look at the size and direction of the jump.', 'Take two jumps of that size.'] }
+solution = { en = ['Move from 99 to 100, then take one more step.', 'The list is {}.'] }
+
+[[problem]]
+id = 'turn'
+level = 'practice'
+form = 'backwards'
+answer = '101, 100, 99'
+given = { start = 101 }
+check = '[given.start, given.start - 1, given.start - count_groups([1, 1])]'
+cross_check = '''
+let next = given.start - 1
+[given.start, next, next - 1]
+'''
+trap = '[given.start, given.start + 1, given.start + 2 * 1]'
+text = { en = 'Start at {given.start}. Count back by ones. Write the starting number and the next two numbers, with commas.' }
+work = { en = 'Trace the jumps on a number chart.' }
+hints = { en = ['Write the starting number first.', 'Look at the size and direction of the jump.', 'Take two jumps of that size.'] }
+solution = { en = ['Move back to 100. The number just before it is 99.', 'The list is {}.'] }
+
+[[problem]]
+id = 'pairs'
+level = 'practice'
+form = 'pattern'
+answer = '16, 18, 20'
+given = { start = 16 }
+check = '[given.start, count_groups([given.start, 2]), count_groups([given.start, 2, 2])]'
+cross_check = '''
+let next = given.start + 2
+[given.start, next, next + 2]
+'''
+trap = '[given.start, given.start + 1, given.start + 2]'
+text = { en = 'Start at {given.start}. Skip count by 2s. Write the starting number and the next two numbers, with commas.' }
+work = { en = 'Trace the jumps on a number chart.' }
+hints = { en = ['Write the starting number first.', 'Look at the size and direction of the jump.', 'Take two jumps of that size.'] }
+solution = { en = ['Two more gives 18, then 2 more gives 20.', 'The list is {}.'] }
+
+[[problem]]
+id = 'fives'
+level = 'practice'
+form = 'mistake'
+answer = '90, 95, 100'
+given = { start = 90, jump = 5 }
+check = '[given.start, count_groups([given.start, given.jump]), count_groups([given.start, given.jump, given.jump])]'
+cross_check = '''
+let next = given.start + given.jump
+[given.start, next, next + given.jump]
+'''
+trap = '[given.start, given.start + 1, given.start + 2]'
+text = { en = 'Start at {given.start}. Jae jumped by ones. Fix the list by skip counting by {given.jump}s. Write the starting number and the next two numbers, with commas.' }
+work = { en = 'Trace the jumps on a number chart.' }
+hints = { en = ['Write the starting number first.', 'Look at the size and direction of the jump.', 'Take two jumps of that size.'] }
+solution = { en = ['Count one group of 5 to 95 and another to 100.', 'The list is {}.'] }

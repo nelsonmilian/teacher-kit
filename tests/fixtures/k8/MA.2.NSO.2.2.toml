@@ -1,0 +1,64 @@
+checker = "dsl"
+example = false
+grade = 2
+benchmarks = ["MA.2.NSO.2.2"]
+langs = ["en"]
+
+[title]
+en = 'Tens and hundreds on the move'
+
+[[problem]]
+id = 'new-hundred'
+level = 'practice'
+form = 'direct'
+answer = '205'
+given = { n = 195 }
+check = 'expanded(given.n).value() + 10'
+cross_check = 'given.n + 10 / 2 + 10 / 2'
+trap = 'given.n + 100'
+text = { en = 'What is ten more than {given.n}?' }
+work = { en = 'Show the change with place-value blocks or a number line.' }
+hints = { en = ['Find the starting number.', 'Add one ten.', 'Check whether you need to trade any blocks.'] }
+solution = { en = ['Nine tens and one more ten make a new hundred. The 5 ones stay.', 'The number is {}.'] }
+
+[[problem]]
+id = 'take-ten'
+level = 'practice'
+form = 'backwards'
+answer = '292'
+given = { n = 302 }
+check = 'expanded(given.n).value() - 10'
+cross_check = 'given.n - 10 / 2 - 10 / 2'
+trap = 'given.n - 100'
+text = { en = 'Count back ten from {given.n}. Where do you land?' }
+work = { en = 'Show the change with place-value blocks or a number line.' }
+hints = { en = ['Find the starting number.', 'Take away one ten.', 'Check whether you need to trade any blocks.'] }
+solution = { en = ['Trade a hundred for 10 tens. Remove one ten and keep 2 ones.', 'The number is {}.'] }
+
+[[problem]]
+id = 'past-thousand'
+level = 'practice'
+form = 'mistake'
+answer = '1050'
+given = { n = 950 }
+check = 'expanded(given.n).value() + 100'
+cross_check = 'given.n + 100 / 2 + 100 / 2'
+trap = 'given.n + 10'
+text = { en = 'Mia added ten. Correct her answer to one hundred more than {given.n}.' }
+work = { en = 'Show the change with place-value blocks or a number line.' }
+hints = { en = ['Find the starting number.', 'Add one hundred.', 'Check whether you need to trade any blocks.'] }
+solution = { en = ['A new hundred turns the 9 hundreds into a thousand. Keep the 5 tens.', 'The number is {}.'] }
+
+[[problem]]
+id = 'two-digits'
+level = 'practice'
+form = 'missing'
+answer = '50'
+given = { n = 150 }
+check = 'expanded(given.n).value() - 100'
+cross_check = 'given.n - 100 / 2 - 100 / 2'
+trap = 'given.n - 10'
+text = { en = 'The next number is missing. It is one hundred less than {given.n}. What is it?' }
+work = { en = 'Show the change with place-value blocks or a number line.' }
+hints = { en = ['Find the starting number.', 'Take away one hundred.', 'Check whether you need to trade any blocks.'] }
+solution = { en = ['Take away the only hundred. Five tens are left.', 'The number is {}.'] }

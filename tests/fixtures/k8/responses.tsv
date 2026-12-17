@@ -152,3 +152,123 @@ MA.5.GR.3.1	layers	24.0	12¦9¦14
 MA.5.GR.3.1	hidden	27.0	19¦9¦18
 MA.5.GR.3.1	fill	40.0	30¦10¦11
 MA.5.GR.3.1	one-high	18.0	9¦10¦36
+MA.K.NSO.1.2	garden	2.0	6¦9¦3
+MA.K.NSO.1.2	pond	3.0	4¦6¦12
+MA.K.NSO.1.2	bus	4.0	5¦8¦20
+MA.K.NSO.1.3	boat	Third	second¦3
+MA.K.NSO.1.3	move	Fourth	third¦4
+MA.K.NSO.1.3	end	Fifth	fourth¦5
+MA.K.NSO.1.3	follow	Second	first¦2
+MA.K.NSO.1.3	front	First	second¦1
+MA.K.NSO.1.4	pond	Greater than	less than¦equal to
+MA.K.NSO.1.4	orchard	Less than	equal to¦greater than
+MA.K.NSO.1.4	match	Equal to	less than¦greater than
+MA.K.NSO.2.1	ones	Eight, nine, ten	ten, nine, eight¦eight, nine
+MA.K.NSO.2.1	tens	Eighty, ninety, one hundred	one hundred, ninety, eighty¦eighty, ninety
+MA.K.NSO.2.1	forward	Ninety-eight, ninety-nine, one hundred	one hundred, ninety-nine, ninety-eight¦ninety-eight, ninety-nine
+MA.K.NSO.2.1	back	Twenty, nineteen, eighteen	eighteen, nineteen, twenty¦twenty, nineteen
+MA.K.NSO.3.1	arrive	8.0	3¦5¦2
+MA.K.NSO.3.1	leave	5.0	3¦11¦8
+MA.K.NSO.3.1	join	5+3¦3+5	8¦5-3¦4+4
+MA.K.NSO.3.1	undo	8-3	5¦3+5¦8-5
+MA.K.AR.1.1	button	9.0	10¦1¦10
+MA.K.AR.1.1	stars	4.0	5¦6¦10
+MA.K.AR.1.1	tower	1.0	2¦9¦10
+MA.K.AR.1.1	steps	7.0	8¦3¦10
+MA.K.M.1.2	long	Leaf	crayon¦heavier
+MA.K.M.1.2	short	Fish	leaf¦heavier
+MA.K.M.1.2	word	Longer	shorter¦heavier
+MA.K.M.1.2	fix	Shorter	longer¦heavier
+MA.K.GR.1.1	three	Triangle	rectangle¦square
+MA.K.GR.1.1	turn	Square	triangle¦rectangle
+MA.K.GR.1.1	label	Rectangle	triangle¦square
+MA.K.GR.1.2	more	Left	right¦same
+MA.K.GR.1.2	fewer	Right	left¦same
+MA.K.GR.1.2	boxes	Three, four, four	four, four, three¦three, four
+MA.K.GR.1.4	flag	Pennant	book¦triangle
+MA.K.GR.1.4	tile	Tile	door¦square
+MA.K.GR.1.4	match	Card	toast¦rectangle
+MA.1.NSO.1.1	hop	99.0, 100, 101	101, 100, 99¦99, 100
+MA.1.NSO.1.1	turn	101.0, 100, 99	99, 100, 101¦101, 100
+MA.1.NSO.1.1	pairs	16.0, 18, 20	20, 18, 16¦16, 18
+MA.1.NSO.1.1	fives	90.0, 95, 100	100, 95, 90¦90, 95
+MA.1.NSO.2.1	sum	10.0	2¦9¦11
+MA.1.NSO.2.1	reverse	4.0	16¦6¦5
+MA.1.NSO.2.1	blank	8.0	7¦9¦2
+MA.1.NSO.2.1	check	3.0	4¦5¦13
+MA.1.NSO.2.2	arrivals	15.0	14¦1¦16
+MA.1.NSO.2.2	fly	8.0	22¦7¦9
+MA.1.NSO.2.2	beads	13.0	5¦12¦14
+MA.1.NSO.2.2	extra	4.0	22¦3¦5
+MA.1.NSO.2.3	next	100.0	98¦109¦99
+MA.1.NSO.2.3	before	39.0	41¦30¦40
+MA.1.NSO.2.3	new-ten	105.0	85¦96¦95
+MA.1.NSO.2.3	take-ten	5.0	25¦14¦15
+MA.1.NSO.2.4	bundles	47.0	83¦46¦48
+MA.1.NSO.2.4	bridge	65.0	55¦64¦66
+MA.1.NSO.2.4	trade	72.0	62¦73¦54
+MA.1.NSO.2.4	full	100.0	88¦90¦99
+MA.1.NSO.2.5	straight	31.0	43¦30¦32
+MA.1.NSO.2.5	partner	24.0	38¦26¦23
+MA.1.NSO.2.5	trade	36.0	44¦46¦48
+MA.1.NSO.2.5	from-fifty	41.0	40¦49¦59
+MA.1.FR.1.1	middle	5.0	8¦10¦4
+MA.1.FR.1.1	strips	2,4,6	4, 8, 12¦6, 4, 2¦2
+MA.1.FR.1.1	say-halves	Halves	fourths¦2
+MA.1.FR.1.1	say-fourths	Fourths	halves¦4
+MA.1.AR.2.3	change	5.0	23¦6¦4
+MA.1.AR.2.3	start	17.0	5¦6¦16
+MA.1.AR.2.3	take	8.0	32¦12¦7
+MA.1.AR.2.3	result	16.0	2¦15¦17
+MA.1.M.1.1	estimate	5 in¦5.0	2¦5 cm¦6
+MA.1.M.1.1	too-long	1 in¦1.0	4¦1 cm¦2
+MA.1.M.1.1	inches	4 in¦4.0	3¦5¦4 cm
+MA.1.M.1.1	metric	8 cm¦8.0	9¦7¦8 in
+MA.1.GR.1.1	card	Rectangle	triangle¦square
+MA.1.GR.1.1	vertices	Right	left¦same
+MA.1.GR.1.1	sides	Four, four, three	three, four, four¦four, four
+MA.1.GR.1.4	house	Roof	wall¦house
+MA.1.GR.1.4	pencil	Body	tip¦pencil
+MA.1.GR.1.4	banner	Panel	tail¦banner
+MA.2.NSO.2.1	sum	16.0	2¦15¦17
+MA.2.NSO.2.1	reverse	7.0	25¦9¦8
+MA.2.NSO.2.1	blank	13.0	12¦14¦3
+MA.2.NSO.2.1	check	8.0	9¦5¦18
+MA.2.NSO.2.2	new-hundred	205.0	185¦295¦195
+MA.2.NSO.2.2	take-ten	292.0	312¦202¦302
+MA.2.NSO.2.2	past-thousand	1,050	850¦960¦950
+MA.2.NSO.2.2	two-digits	50.0	250¦140¦150
+MA.2.NSO.2.3	shells	64.0	18¦54¦63
+MA.2.NSO.2.3	ticket	85.0	75¦86¦11
+MA.2.NSO.2.3	race	35.0	45¦34¦109
+MA.2.NSO.2.3	roll	58.0	48¦62¦142
+MA.2.NSO.2.4	trade-twice	732.0	632¦722¦622
+MA.2.NSO.2.4	finish	1000.0	990¦900¦250
+MA.2.NSO.2.4	bridge	595.0	615¦605¦629
+MA.2.NSO.2.4	full-box	983.0	990¦993¦987
+MA.2.FR.1.1	middle	6.0	10¦12¦5
+MA.2.FR.1.1	thirds	4,8	3, 6¦4, 4¦8, 4
+MA.2.FR.1.1	strips	3,6,9	4, 8, 12¦9, 6, 3¦3
+MA.2.FR.1.1	say-halves	Halves	thirds¦fourths¦2
+MA.2.FR.1.1	whole-halves	Two halves	halves¦three thirds¦four fourths
+MA.2.FR.1.1	say-thirds	Thirds	halves¦fourths¦3
+MA.2.FR.1.1	whole-thirds	Three thirds	thirds¦two halves¦four fourths
+MA.2.FR.1.1	say-fourths	Fourths	halves¦thirds¦4
+MA.2.FR.1.1	whole-fourths	Four fourths	fourths¦two halves¦three thirds
+MA.2.AR.2.2	change	24.0	69¦23¦46
+MA.2.AR.2.2	undo	74.0	38¦56¦64
+MA.2.AR.2.2	wrong-side	27.0	46¦73¦37
+MA.2.AR.2.2	sum	91.0	37¦81¦90
+MA.2.M.1.2	desk	5 in,2 in	2 in, 5 in¦5 in, 3 in
+MA.2.M.1.2	gap-desk	3 in¦3.0	7¦2¦3 cm
+MA.2.M.1.2	pond	10 cm,6 cm	6 cm, 10 cm¦10 cm, 7 cm
+MA.2.M.1.2	gap-pond	4 cm¦4.0	16¦6¦4 in
+MA.2.GR.1.2	group	Three, three, four	four, three, three¦three, three
+MA.2.GR.1.2	equal	Equal	unequal¦different
+MA.2.GR.1.2	vertices	Three	four¦two
+MA.2.GR.1.2	unequal	Unequal	equal¦square
+MA.2.GR.1.3	tent	Vertical	horizontal¦diagonal
+MA.2.GR.1.3	point	Horizontal	vertical¦diagonal
+MA.2.GR.1.3	off-center	No	yes¦maybe
+MA.2.GR.1.3	square	Yes	no¦maybe
+MA.2.GR.1.3	rectangle	No	yes¦maybe

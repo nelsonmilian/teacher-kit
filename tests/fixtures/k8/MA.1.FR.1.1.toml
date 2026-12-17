@@ -1,0 +1,76 @@
+checker = "dsl"
+example = false
+grade = 1
+benchmarks = ["MA.1.FR.1.1"]
+langs = ["en"]
+
+[title]
+en = 'Make equal shares'
+
+[[problem]]
+id = 'middle'
+level = 'practice'
+form = 'direct'
+answer = '5'
+given = { width = 10, parts = 2 }
+check = 'equal_share(figure.shape[1][0], given.parts)'
+cross_check = 'given.width - given.width / 2'
+trap = 'given.width - given.parts'
+text = { en = 'The rectangle has {given.width} columns. Make {given.parts} equal parts. Draw one line from top to bottom. How many columns are to its left?' }
+figure = { shape = [[0, 0], [10, 0], [10, 3], [0, 3]], grid = true }
+work = { en = 'Check each part by counting squares.' }
+hints = { en = ['Count in from both ends.', 'Stop at the middle line.', 'See if the same number of columns lies on each side.'] }
+solution = { en = ['Each side needs 5 of the 10 columns.', 'Draw the line after column {}.'] }
+
+[[problem]]
+id = 'strips'
+level = 'practice'
+form = 'pattern'
+answer = '2, 4, 6'
+given = { width = 8, parts = 4 }
+check = '''
+let gap = equal_share(figure.shape[1][0], given.parts)
+[gap, gap + gap, figure.shape[1][0] - gap]
+'''
+cross_check = '''
+let half = given.width / 2
+[half / 2, half, half + half / 2]
+'''
+trap = '[given.parts, 2 * given.parts, given.parts + 2 * given.parts]'
+text = { en = 'The paper strip has {given.width} columns. Make {given.parts} equal parts. Draw the lines from top to bottom, the same distance apart. After which columns from the left? List the three numbers in order, with commas.' }
+figure = { shape = [[0, 0], [8, 0], [8, 3], [0, 3]], grid = true }
+work = { en = 'Check each part by counting squares.' }
+hints = { en = ['Draw a line halfway across.', 'Split each half down the middle too.', 'Count from the left edge to each inside line.'] }
+solution = { en = ['Each strip is 2 columns wide. Count in steps of 2 from the left.', 'Draw the lines after columns {}.'] }
+
+[[problem]]
+id = 'say-halves'
+level = 'practice'
+form = 'direct'
+answer = 'halves'
+show_as = 'text'
+given = { n = 2 }
+check = 'if equal_share(1, given.n) == 1 / 2 { "halves" } else { "fourths" }'
+cross_check = 'if given.n > 2 { "fourths" } else { "halves" }'
+trap = 'if given.n == 2 { "fourths" } else { "halves" }'
+text = { en = 'A round pie is split into {given.n} equal parts. What do we call the parts? Say halves or fourths.' }
+figure = { shaded = '0/2', as = 'circle' }
+work = { en = 'Point to the parts one by one.' }
+hints = { en = ['Look at the whole.', 'Check that each part is the same size.', 'Use the number of equal parts to choose the name.'] }
+solution = { en = ['One whole is made of two halves.', 'The parts are called {}.'] }
+
+[[problem]]
+id = 'say-fourths'
+level = 'practice'
+form = 'mistake'
+answer = 'fourths'
+show_as = 'text'
+given = { n = 4 }
+check = 'if equal_share(1, given.n) == 1 / 2 { "halves" } else { "fourths" }'
+cross_check = 'if given.n > 2 { "fourths" } else { "halves" }'
+trap = 'if given.n == 2 { "fourths" } else { "halves" }'
+text = { en = 'A friend calls these halves. Check the picture. A rectangle is split into {given.n} equal parts. What do we call the parts? Say halves or fourths.' }
+figure = { shaded = '0/4', as = 'bar' }
+work = { en = 'Point to the parts one by one.' }
+hints = { en = ['Look at the whole.', 'Check that each part is the same size.', 'Use the number of equal parts to choose the name.'] }
+solution = { en = ['One whole is made of four fourths.', 'The parts are called {}.'] }

@@ -1,0 +1,80 @@
+checker = "dsl"
+example = false
+grade = 'K'
+benchmarks = ["MA.K.NSO.1.4"]
+langs = ["en"]
+
+[title]
+en = 'Compare two groups'
+
+[[problem]]
+id = 'pond'
+level = 'practice'
+form = 'direct'
+answer = 'greater than'
+show_as = 'text'
+check = '''
+let top = count_groups([figure.objects[0], figure.objects[1]])
+let bottom = figure.objects[2]
+let direction = if max(top, bottom) == top { "greater than" } else { "less than" }
+if top == bottom { "equal to" } else { direction }
+'''
+cross_check = '''
+let left = figure.objects[2] - figure.objects[0]
+let direction = if left > figure.objects[1] { "less than" } else { "greater than" }
+if left == figure.objects[1] { "equal to" } else { direction }
+'''
+trap = 'if figure.objects[0] < figure.objects[2] { "less than" } else { "greater than" }'
+text = { en = 'The little fish are in two rows. The number of fish is ___ the number of ducks. Say less than, equal to or greater than.' }
+figure = { objects = [3, 4, 5], as = ['small blue fish', 'small blue fish', 'big yellow duck'] }
+work = { en = 'Touch each fish once. Then count the ducks.' }
+hints = { en = ['Find both rows of fish.', 'Count them together.', 'Match each one with a duck. Which group has any left?'] }
+solution = { en = ['Counting the fish gives 7. There are 5 ducks.', 'The number of fish is {} the number of ducks.'] }
+
+[[problem]]
+id = 'orchard'
+level = 'practice'
+form = 'mistake'
+answer = 'less than'
+show_as = 'text'
+check = '''
+let top = count_groups([figure.objects[0], figure.objects[1]])
+let bottom = figure.objects[2]
+let direction = if max(top, bottom) == top { "greater than" } else { "less than" }
+if top == bottom { "equal to" } else { direction }
+'''
+cross_check = '''
+let left = figure.objects[2] - figure.objects[0]
+let direction = if left > figure.objects[1] { "less than" } else { "greater than" }
+if left == figure.objects[1] { "equal to" } else { direction }
+'''
+trap = 'if figure.objects[0] < figure.objects[2] { "greater than" } else { "less than" }'
+text = { en = 'Sam says the bigger things must be the bigger group. Count to check. The number of apples is ___ the number of stars. Say less than, equal to or greater than.' }
+figure = { objects = [2, 3, 7], as = ['big apple', 'big apple', 'small star'] }
+work = { en = 'Touch each apple once. Then count the stars.' }
+hints = { en = ['Find both rows of apples.', 'Count them together.', 'Match each one with a star. Which group has any left?'] }
+solution = { en = ['The 5 apples are big, but there are 7 stars.', 'The number of apples is {} the number of stars.'] }
+
+[[problem]]
+id = 'match'
+level = 'practice'
+form = 'compare'
+answer = 'equal to'
+show_as = 'text'
+check = '''
+let top = count_groups([figure.objects[0], figure.objects[1]])
+let bottom = figure.objects[2]
+let direction = if max(top, bottom) == top { "greater than" } else { "less than" }
+if top == bottom { "equal to" } else { direction }
+'''
+cross_check = '''
+let left = figure.objects[2] - figure.objects[0]
+let direction = if left > figure.objects[1] { "less than" } else { "greater than" }
+if left == figure.objects[1] { "equal to" } else { direction }
+'''
+trap = 'if figure.objects[0] < figure.objects[2] { "less than" } else { "greater than" }'
+text = { en = 'Could each frog ride in a car of its own with no cars left over? The number of frogs is ___ the number of cars. Say less than, equal to or greater than.' }
+figure = { objects = [4, 2, 6], as = ['frog', 'frog', 'car'] }
+work = { en = 'Touch each frog once. Then count the cars.' }
+hints = { en = ['Find both rows of frogs.', 'Count them together.', 'Match each one with a car. Which group has any left?'] }
+solution = { en = ['There are 6 frogs and 6 cars. Each frog gets one car.', 'The number of frogs is {} the number of cars.'] }

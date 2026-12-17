@@ -1,0 +1,68 @@
+checker = "dsl"
+example = false
+grade = 2
+benchmarks = ["MA.2.GR.1.2"]
+langs = ["en"]
+
+[title]
+en = 'Choose a group by its rule'
+
+[[problem]]
+id = 'group'
+level = 'practice'
+form = 'cases'
+answer = 'three, three, four'
+show_as = 'text'
+check = '[words(Shape(figure.scene[0].polygon).sides), words(Shape(figure.scene[1].polygon).sides), words(Shape(figure.scene[2].polygon).sides)]'
+cross_check = '[words(len(figure.scene[0].polygon)), words(len(figure.scene[1].polygon)), words(len(figure.scene[2].polygon))]'
+trap = '[words(len(figure.scene[2].polygon)), words(len(figure.scene[1].polygon)), words(len(figure.scene[0].polygon))]'
+text = { en = 'Sort all three cards into two groups. One is for three sides, one for four. From left to right, say the group for each card. Use the words three and four with commas.' }
+figure = { scene = [{ polygon = [[0, 0], [3, 4], [6, 0]] }, { polygon = [[7, 0], [10, 0], [7, 4]] }, { polygon = [[11, 0], [11, 7], [14, 7], [14, 0]] }] }
+work = { en = 'Point to the cards in each group.' }
+hints = { en = ['Touch every side on the first card.', 'Choose its group.', 'Use the same rule on the next two cards.'] }
+solution = { en = ['The side counts from left to right are 3, 3, 4.', 'The groups in order are {}.'] }
+
+[[problem]]
+id = 'equal'
+level = 'practice'
+form = 'compare'
+answer = 'equal'
+show_as = 'text'
+check = 'if Shape(figure.shape).name == "square" { "equal" } else { "unequal" }'
+cross_check = 'if dist(Point(figure.shape[0]), Point(figure.shape[1])) == dist(Point(figure.shape[1]), Point(figure.shape[2])) { "equal" } else { "unequal" }'
+trap = 'if len(figure.shape) == known(4) { "unequal" } else { "equal" }'
+text = { en = 'All the corners are square corners. Sort this card by side length. Say equal if all sides are equal and unequal otherwise.' }
+figure = { shape = [[0, 2], [2, 0], [4, 2], [2, 4]] }
+work = { en = 'Rotate the page to rest the shape on one side.' }
+hints = { en = ['Look at the first side.', 'Compare it with the side that meets it.', 'Check the other two sides too.'] }
+solution = { en = ['Turning this square does not change its side lengths.', 'Its group is {}.'] }
+
+[[problem]]
+id = 'vertices'
+level = 'practice'
+form = 'mistake'
+answer = 'three'
+show_as = 'text'
+check = 'words(Shape(figure.shape).sides)'
+cross_check = 'words(len(figure.shape))'
+trap = 'words(len(figure.shape) + 1)'
+text = { en = 'Ava counted the first corner twice. Choose the correct vertex group for this card. Say three or four.' }
+figure = { shape = [[0, 0], [3, 4], [6, 0]] }
+work = { en = 'Start at the top and mark each vertex once.' }
+hints = { en = ['A vertex is a corner.', 'Move around the shape in one direction.', 'Stop before recounting the top.'] }
+solution = { en = ['The top and the two bottom corners are all the vertices.', 'The group is {}.'] }
+
+[[problem]]
+id = 'unequal'
+level = 'practice'
+form = 'direct'
+answer = 'unequal'
+show_as = 'text'
+check = 'if Shape(figure.shape).name == "square" { "equal" } else { "unequal" }'
+cross_check = 'if dist(Point(figure.shape[0]), Point(figure.shape[1])) == dist(Point(figure.shape[1]), Point(figure.shape[2])) { "equal" } else { "unequal" }'
+trap = 'if len(figure.shape) == known(4) { "equal" } else { "unequal" }'
+text = { en = 'Put this rectangle in a group. Say equal if all four sides have equal length and unequal otherwise.' }
+figure = { shape = [[0, 0], [0, 7], [3, 7], [3, 0]] }
+work = { en = 'Touch a long side and a short side.' }
+hints = { en = ['Start at one corner.', 'Trace both sides that meet there.', 'Compare how far each side reaches.'] }
+solution = { en = ['Two sides are longer than the other two.', 'This rectangle belongs in the {} group.'] }

@@ -1,0 +1,70 @@
+checker = "dsl"
+example = false
+grade = 1
+benchmarks = ["MA.1.M.1.1"]
+langs = ["en"]
+
+[title]
+en = 'Estimate first, then measure'
+
+[[problem]]
+id = 'estimate'
+level = 'practice'
+form = 'compare'
+answer = '5'
+unit = { en = 'in' }
+given = { small = 2, big = 5 }
+check = 'if qty(figure.measure[1], figure.unit) < qty((given.small + given.big) / 2, "in") { given.small } else { given.big }'
+cross_check = 'rounded(figure.measure[1] - figure.measure[0], 1)'
+trap = 'if figure.measure[1] < (given.small + given.big) / 2 { given.big } else { given.small }'
+text = { en = 'Use the first inch as a guide. Cover the rest of the ruler. Estimate the length of the crayon. Which is within half an inch, {given.small} inches or {given.big} inches?' }
+figure = { ruler = 6, measure = [0, '4 3/4'], unit = 'in', as = 'crayon', marks = '1/4' }
+work = { en = 'Make your choice before you uncover the ruler.' }
+hints = { en = ['Look at the distance from 0 to 1.', 'Imagine that distance repeated along the object.', 'Which estimate is closer?'] }
+solution = { en = ['The tip lies just before the 5-inch mark.', 'The closer estimate is {} inches.'] }
+
+[[problem]]
+id = 'too-long'
+level = 'practice'
+form = 'mistake'
+answer = '1'
+unit = { en = 'in' }
+given = { small = 1, big = 4 }
+check = 'if qty(figure.measure[1], figure.unit) < qty((given.small + given.big) / 2, "in") { given.small } else { given.big }'
+cross_check = 'rounded(figure.measure[1] - figure.measure[0], 1)'
+trap = 'if figure.measure[1] < (given.small + given.big) / 2 { given.big } else { given.small }'
+text = { en = 'Use the first inch as a guide. Cover the rest of the ruler. One estimate is much too long. Estimate the length of the paperclip. Which is within half an inch, {given.small} inch or {given.big} inches?' }
+figure = { ruler = 6, measure = [0, '1 1/4'], unit = 'in', as = 'paperclip', marks = '1/4' }
+work = { en = 'Make your choice before you uncover the ruler.' }
+hints = { en = ['Look at the distance from 0 to 1.', 'Imagine that distance repeated along the object.', 'Which estimate is closer?'] }
+solution = { en = ['The end lies just past the 1-inch mark.', 'The closer estimate is {} inch.'] }
+
+[[problem]]
+id = 'inches'
+level = 'practice'
+form = 'direct'
+answer = '4'
+unit = { en = 'in' }
+check = 'unit(qty(rounded(figure.measure[1] - figure.measure[0], 1), figure.unit), "in")'
+cross_check = 'floor(figure.measure[1] + 1 / 2)'
+trap = 'floor(figure.measure[1])'
+text = { en = 'Use the ruler in the picture. How long is the leaf to the nearest inch?' }
+figure = { ruler = 6, measure = [0, '3 3/4'], unit = 'in', as = 'leaf', marks = '1/4' }
+work = { en = 'Point to zero and to the nearest whole mark at the other end.' }
+hints = { en = ['Check that the object starts at 0.', 'Find the two whole marks around its end.', 'Choose the closer mark.'] }
+solution = { en = ['The tip is between 3 and 4 and closer to 4.', 'The length is about {} inches.'] }
+
+[[problem]]
+id = 'metric'
+level = 'practice'
+form = 'missing'
+answer = '8'
+unit = { en = 'cm' }
+check = 'unit(qty(rounded(figure.measure[1] - figure.measure[0], 1), figure.unit), "cm")'
+cross_check = 'floor(figure.measure[1] + 1 / 2)'
+trap = 'ceil(figure.measure[1])'
+text = { en = 'The length tag fell off. Use the ruler in the picture. How long is the crayon to the nearest centimeter?' }
+figure = { ruler = 10, measure = [0, '8 1/4'], unit = 'cm', as = 'crayon', marks = '1/4' }
+work = { en = 'Point to zero and to the nearest whole mark at the other end.' }
+hints = { en = ['Check that the object starts at 0.', 'Find the two whole marks around its end.', 'Choose the closer mark.'] }
+solution = { en = ['The tip is just past 8 and closer to 8 than 9.', 'The length is about {} centimeters.'] }

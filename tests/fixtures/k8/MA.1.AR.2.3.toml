@@ -1,0 +1,64 @@
+checker = "dsl"
+example = false
+grade = 1
+benchmarks = ["MA.1.AR.2.3"]
+langs = ["en"]
+
+[title]
+en = 'Where does the box go?'
+
+[[problem]]
+id = 'change'
+level = 'practice'
+form = 'missing'
+answer = '5'
+given = { total = 14 }
+check = 'Machine("+ 9").in(given.total)'
+cross_check = 'given.total - 9'
+trap = 'given.total + 9'
+text = { en = 'What number goes in the box? \(9 + \square = {given.total}\).' }
+work = { en = 'Draw the jumps from 9 to 14.' }
+hints = { en = ['Start at 9.', 'Jump once to 10.', 'Count how many more jumps reach 14.'] }
+solution = { en = ['One jump takes you to 10 and four more to 14.', 'The box holds {}.'] }
+
+[[problem]]
+id = 'start'
+level = 'practice'
+form = 'backwards'
+answer = '17'
+given = { left = 11 }
+check = 'Machine("- 6").in(given.left)'
+cross_check = '6 + given.left'
+trap = 'given.left - 6'
+text = { en = 'Find the starting number in \({given.left} = \square - 6\).' }
+work = { en = 'Put back what was taken away.' }
+hints = { en = ['You have 11 at the end.', 'Six were taken away.', 'Count on 6 to go back to the start.'] }
+solution = { en = ['Put back the 6 to recover the start.', 'The starting number was {}.'] }
+
+[[problem]]
+id = 'take'
+level = 'practice'
+form = 'mistake'
+answer = '8'
+given = { all = 20, left = 12 }
+check = 'given.all - given.left'
+cross_check = 'Machine("+ 12").in(given.all)'
+trap = 'given.left + given.all'
+text = { en = 'Sam added the numbers. Fix the box in \({given.all} - \square = {given.left}\).' }
+work = { en = 'Show which part went away.' }
+hints = { en = ['Begin with 20.', 'Keep 12.', 'How many did you take away?'] }
+solution = { en = ['Counting up from 12 to 20 takes eight steps.', 'The missing part is {}.'] }
+
+[[problem]]
+id = 'result'
+level = 'practice'
+form = 'direct'
+answer = '16'
+given = { a = 9, b = 7 }
+check = 'given.a + given.b'
+cross_check = '10 + (given.b - (10 - given.a))'
+trap = 'given.a - given.b'
+text = { en = 'Fill the box in \(\square = {given.a} + {given.b}\).' }
+work = { en = 'Make a ten first if it helps.' }
+hints = { en = ['The box is the total.', 'Move 1 from 7 to 9.', 'Combine the ten and the ones left over.'] }
+solution = { en = ['One more makes 10. That leaves 6 to add.', 'The total is {}.'] }

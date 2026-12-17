@@ -1,0 +1,68 @@
+checker = "dsl"
+example = false
+grade = 2
+benchmarks = ["MA.2.M.1.2"]
+langs = ["en"]
+
+[title]
+en = 'Two lengths on one scale'
+
+[[problem]]
+id = 'desk'
+level = 'practice'
+form = 'direct'
+answer = '5 in, 2 in'
+show_as = 'text'
+check = '[qty(figure.measure[0][1] - figure.measure[0][0], figure.unit), qty(figure.measure[1][1] - figure.measure[1][0], figure.unit)]'
+cross_check = '[qty(figure.measure[0][1] - 0, "in"), qty(figure.measure[1][1] - 0, "in")]'
+trap = '[qty(figure.measure[1][1] - figure.measure[1][0], figure.unit), qty(figure.measure[0][1] - figure.measure[0][0], figure.unit)]'
+text = { en = 'Measure the crayon and the paperclip on the same ruler. Give their lengths in inches in that order. Write in after each and put a comma between them.' }
+figure = { ruler = 6, measure = [[0, 5], [0, 2]], unit = 'in', as = ['crayon', 'paperclip'] }
+work = { en = 'Mark where each object begins and ends.' }
+hints = { en = ['Find the common start.', 'Count the spaces along the crayon.', 'Now measure the paperclip from the same start.'] }
+solution = { en = ['Both start at 0. The ends line up with 5 and 2.', 'The lengths in order are {}.'] }
+
+[[problem]]
+id = 'gap-desk'
+level = 'practice'
+form = 'compare'
+answer = '3'
+unit = { en = 'in' }
+check = 'unit(qty(figure.measure[0][1] - figure.measure[0][0], figure.unit) - qty(figure.measure[1][1] - figure.measure[1][0], figure.unit), "in")'
+cross_check = 'figure.measure[0][1] - figure.measure[1][1]'
+trap = '(figure.measure[0][1] - figure.measure[0][0]) + (figure.measure[1][1] - figure.measure[1][0])'
+text = { en = 'How many inches longer is the crayon than the paperclip?' }
+figure = { ruler = 6, measure = [[0, 5], [0, 2]], unit = 'in', as = ['crayon', 'paperclip'] }
+work = { en = 'Measure both objects, then mark the gap between their ends.' }
+hints = { en = ['Use the same unit twice.', 'Find the longer length.', 'Remove the length that both share.'] }
+solution = { en = ['The lengths are 5 and 2 inches. Subtract 2 from 5.', 'The difference is {} inches.'] }
+
+[[problem]]
+id = 'pond'
+level = 'practice'
+form = 'missing'
+answer = '10 cm, 6 cm'
+show_as = 'text'
+check = '[qty(figure.measure[0][1] - figure.measure[0][0], figure.unit), qty(figure.measure[1][1] - figure.measure[1][0], figure.unit)]'
+cross_check = '[qty(figure.measure[0][1] - 1, "cm"), qty(figure.measure[1][1] - 1, "cm")]'
+trap = '[qty(figure.measure[1][1] - figure.measure[1][0], figure.unit), qty(figure.measure[0][1] - figure.measure[0][0], figure.unit)]'
+text = { en = 'Both length labels are missing. Measure the fish and the leaf on the same ruler. Give their lengths in centimeters in that order. Write cm after each and put a comma between them.' }
+figure = { ruler = 12, measure = [[1, 11], [1, 7]], unit = 'cm', as = ['fish', 'leaf'] }
+work = { en = 'Mark where each object begins and ends.' }
+hints = { en = ['Find the common start.', 'Count the spaces along the fish.', 'Now measure the leaf from the same start.'] }
+solution = { en = ['Both start at 1. Subtract 1 from each end mark, 11 and 7.', 'The lengths in order are {}.'] }
+
+[[problem]]
+id = 'gap-pond'
+level = 'practice'
+form = 'mistake'
+answer = '4'
+unit = { en = 'cm' }
+check = 'unit(qty(figure.measure[0][1] - figure.measure[0][0], figure.unit) - qty(figure.measure[1][1] - figure.measure[1][0], figure.unit), "cm")'
+cross_check = 'figure.measure[0][1] - figure.measure[1][1]'
+trap = '(figure.measure[0][1] - figure.measure[0][0]) + (figure.measure[1][1] - figure.measure[1][0])'
+text = { en = 'Pat added the lengths. Find the difference instead. How many centimeters longer is the fish than the leaf?' }
+figure = { ruler = 12, measure = [[1, 11], [1, 7]], unit = 'cm', as = ['fish', 'leaf'] }
+work = { en = 'Measure both objects, then mark the gap between their ends.' }
+hints = { en = ['Use the same unit twice.', 'Find the longer length.', 'Remove the length that both share.'] }
+solution = { en = ['The lengths are 10 and 6 centimeters. Subtract 6 from 10.', 'The difference is {} centimeters.'] }

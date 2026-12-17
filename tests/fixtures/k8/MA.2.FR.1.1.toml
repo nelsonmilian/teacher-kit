@@ -1,0 +1,197 @@
+checker = "dsl"
+example = false
+grade = 2
+benchmarks = ["MA.2.FR.1.1"]
+langs = ["en"]
+
+[title]
+en = 'Make equal shares'
+
+[[problem]]
+id = 'middle'
+level = 'practice'
+form = 'direct'
+answer = '6'
+given = { width = 12, parts = 2 }
+check = 'equal_share(figure.shape[1][0], given.parts)'
+cross_check = 'given.width - given.width / 2'
+trap = 'given.width - given.parts'
+text = { en = 'The garden bed has {given.width} columns. Make {given.parts} equal parts. Draw one line from top to bottom. How many columns are to its left?' }
+figure = { shape = [[0, 0], [12, 0], [12, 3], [0, 3]], grid = true }
+work = { en = 'Check each part by counting squares.' }
+hints = { en = ['Count in from both ends.', 'Stop at the middle line.', 'See if the same number of columns lies on each side.'] }
+solution = { en = ['Each side needs 6 of the 12 columns.', 'Draw the line after column {}.'] }
+
+[[problem]]
+id = 'thirds'
+level = 'practice'
+form = 'missing'
+answer = '4, 8'
+given = { width = 12, parts = 3 }
+check = '''
+let gap = equal_share(figure.shape[1][0], given.parts)
+[gap, figure.shape[1][0] - gap]
+'''
+cross_check = '[given.width / given.parts, 2 * given.width / given.parts]'
+trap = '[given.parts, given.parts * 2]'
+text = { en = 'The rectangle has {given.width} columns. Make {given.parts} equal parts. Draw the two missing lines from top to bottom. After which columns from the left? List both numbers in order, with a comma.' }
+figure = { shape = [[0, 0], [12, 0], [12, 2], [0, 2]], grid = true }
+work = { en = 'Check each part by counting squares.' }
+hints = { en = ['Try equal groups of columns.', 'Check that the middle group matches both ends.', 'Count columns from the left edge each time.'] }
+solution = { en = ['Four columns in each group fill all 12 columns.', 'The lines come after columns {}.'] }
+
+[[problem]]
+id = 'strips'
+level = 'practice'
+form = 'pattern'
+answer = '3, 6, 9'
+given = { width = 12, parts = 4 }
+check = '''
+let gap = equal_share(figure.shape[1][0], given.parts)
+[gap, gap + gap, figure.shape[1][0] - gap]
+'''
+cross_check = '''
+let half = given.width / 2
+[half / 2, half, half + half / 2]
+'''
+trap = '[given.parts, 2 * given.parts, given.parts + 2 * given.parts]'
+text = { en = 'The pan of bars has {given.width} columns. Make {given.parts} equal parts. Draw the lines from top to bottom, the same distance apart. After which columns from the left? List the three numbers in order, with commas.' }
+figure = { shape = [[0, 0], [12, 0], [12, 5], [0, 5]], grid = true }
+work = { en = 'Check each part by counting squares.' }
+hints = { en = ['Draw a line halfway across.', 'Split each half down the middle too.', 'Count from the left edge to each inside line.'] }
+solution = { en = ['Each strip is 3 columns wide. Count in steps of 3 from the left.', 'Draw the lines after columns {}.'] }
+
+[[problem]]
+id = 'say-halves'
+level = 'practice'
+form = 'direct'
+answer = 'halves'
+show_as = 'text'
+given = { n = 2 }
+check = '''
+let share = equal_share(1, given.n)
+let smaller = if share == 1 / known(3) { "thirds" } else { "fourths" }
+if share == 1 / 2 { "halves" } else { smaller }
+'''
+cross_check = '''
+let small = if given.n > known(3) { "fourths" } else { "thirds" }
+if given.n == 2 { "halves" } else { small }
+'''
+trap = 'if given.n == 2 { "fourths" } else { "halves" }'
+text = { en = 'A round cookie is split into {given.n} equal parts. What do we call the parts? Say halves, thirds or fourths.' }
+figure = { shaded = '0/2', as = 'circle' }
+work = { en = 'Point to the parts one by one.' }
+hints = { en = ['Look at the whole.', 'Check that each part is the same size.', 'Use the number of equal parts to choose the name.'] }
+solution = { en = ['One whole is made of two halves.', 'The parts are called {}.'] }
+
+[[problem]]
+id = 'whole-halves'
+level = 'practice'
+form = 'backwards'
+answer = 'two halves'
+show_as = 'text'
+given = { n = 2 }
+check = '''
+let share = equal_share(1, given.n)
+let small = if share == 1 / known(3) { "three thirds" } else { "four fourths" }
+if share == 1 / 2 { "two halves" } else { small }
+'''
+cross_check = '''
+let many = if given.n > known(3) { "four fourths" } else { "three thirds" }
+if given.n == 2 { "two halves" } else { many }
+'''
+trap = 'if given.n == 2 { "four fourths" } else { "two halves" }'
+text = { en = 'All {given.n} equal pieces of a round cookie go back together. Describe the whole in two words. Say how many and what kind of parts.' }
+work = { en = 'Draw the whole and touch each part once.' }
+hints = { en = ['Use every piece.', 'Name the parts by their equal sizes.', 'Say the number word before the name of the parts.'] }
+solution = { en = ['It takes all 2 parts to fill the whole.', 'The whole is {}.'] }
+
+[[problem]]
+id = 'say-thirds'
+level = 'practice'
+form = 'direct'
+answer = 'thirds'
+show_as = 'text'
+given = { n = 3 }
+check = '''
+let share = equal_share(1, given.n)
+let smaller = if share == 1 / known(3) { "thirds" } else { "fourths" }
+if share == 1 / 2 { "halves" } else { smaller }
+'''
+cross_check = '''
+let small = if given.n > known(3) { "fourths" } else { "thirds" }
+if given.n == 2 { "halves" } else { small }
+'''
+trap = 'if given.n == 2 { "fourths" } else { "halves" }'
+text = { en = 'A round pie is split into {given.n} equal parts. What do we call the parts? Say halves, thirds or fourths.' }
+figure = { shaded = '0/3', as = 'circle' }
+work = { en = 'Point to the parts one by one.' }
+hints = { en = ['Look at the whole.', 'Check that each part is the same size.', 'Use the number of equal parts to choose the name.'] }
+solution = { en = ['One whole is made of three thirds.', 'The parts are called {}.'] }
+
+[[problem]]
+id = 'whole-thirds'
+level = 'practice'
+form = 'backwards'
+answer = 'three thirds'
+show_as = 'text'
+given = { n = 3 }
+check = '''
+let share = equal_share(1, given.n)
+let small = if share == 1 / known(3) { "three thirds" } else { "four fourths" }
+if share == 1 / 2 { "two halves" } else { small }
+'''
+cross_check = '''
+let many = if given.n > known(3) { "four fourths" } else { "three thirds" }
+if given.n == 2 { "two halves" } else { many }
+'''
+trap = 'if given.n == 2 { "four fourths" } else { "two halves" }'
+text = { en = 'All {given.n} equal pieces of a round pie go back together. Describe the whole in two words. Say how many and what kind of parts.' }
+work = { en = 'Draw the whole and touch each part once.' }
+hints = { en = ['Use every piece.', 'Name the parts by their equal sizes.', 'Say the number word before the name of the parts.'] }
+solution = { en = ['It takes all 3 parts to fill the whole.', 'The whole is {}.'] }
+
+[[problem]]
+id = 'say-fourths'
+level = 'practice'
+form = 'mistake'
+answer = 'fourths'
+show_as = 'text'
+given = { n = 4 }
+check = '''
+let share = equal_share(1, given.n)
+let smaller = if share == 1 / known(3) { "thirds" } else { "fourths" }
+if share == 1 / 2 { "halves" } else { smaller }
+'''
+cross_check = '''
+let small = if given.n > known(3) { "fourths" } else { "thirds" }
+if given.n == 2 { "halves" } else { small }
+'''
+trap = 'if given.n == 2 { "fourths" } else { "halves" }'
+text = { en = 'A friend calls these halves. Check the picture. A square tile is split into {given.n} equal parts. What do we call the parts? Say halves, thirds or fourths.' }
+figure = { shaded = '0/4', as = 'grid' }
+work = { en = 'Point to the parts one by one.' }
+hints = { en = ['Look at the whole.', 'Check that each part is the same size.', 'Use the number of equal parts to choose the name.'] }
+solution = { en = ['One whole is made of four fourths.', 'The parts are called {}.'] }
+
+[[problem]]
+id = 'whole-fourths'
+level = 'practice'
+form = 'backwards'
+answer = 'four fourths'
+show_as = 'text'
+given = { n = 4 }
+check = '''
+let share = equal_share(1, given.n)
+let small = if share == 1 / known(3) { "three thirds" } else { "four fourths" }
+if share == 1 / 2 { "two halves" } else { small }
+'''
+cross_check = '''
+let many = if given.n > known(3) { "four fourths" } else { "three thirds" }
+if given.n == 2 { "two halves" } else { many }
+'''
+trap = 'if given.n == 2 { "four fourths" } else { "two halves" }'
+text = { en = 'All {given.n} equal pieces of a square tile go back together. Describe the whole in two words. Say how many and what kind of parts.' }
+work = { en = 'Draw the whole and touch each part once.' }
+hints = { en = ['Use every piece.', 'Name the parts by their equal sizes.', 'Say the number word before the name of the parts.'] }
+solution = { en = ['It takes all 4 parts to fill the whole.', 'The whole is {}.'] }
