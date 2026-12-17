@@ -299,7 +299,7 @@ def test_runtime_enforced_capabilities_have_live_callers_and_no_dead_wrappers():
         non_school_prod[rel] = _strip_rust_comments_and_tests(p.read_text(encoding="utf8"))
 
     all_runtime = "\n".join(non_school_prod.values())
-    rat_key = "rust/crates/kit-math/src/rational.rs"
+    rat_key = "rust/crates/math-engine-core/src/rational.rs"
     rat_src = non_school_prod[rat_key]
     other_runtime = "\n".join(v for k, v in non_school_prod.items() if k != rat_key)
 

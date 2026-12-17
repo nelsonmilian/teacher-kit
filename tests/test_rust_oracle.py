@@ -17,12 +17,12 @@ import oracle_sympy
 import pack_file
 
 
-def test_prebuilt_kit_check_wasm_matches_sha256_stamp():
+def test_prebuilt_math_engine_wasm_matches_sha256_stamp():
     assert build_wasm.check_wasm() == 0
 
 
 def test_freshness_compares_the_isolated_build_in_the_active_cargo_target(tmp_path, monkeypatch):
-    path = tmp_path / "target/wasm32-unknown-unknown/release/kit_wasm.wasm"
+    path = tmp_path / "target/wasm32-unknown-unknown/release/math_engine_wasm.wasm"
     path.parent.mkdir(parents=True)
     path.write_bytes(b"different from the shipped checker")
     monkeypatch.setenv("CARGO_TARGET_DIR", str(tmp_path/"target"))
@@ -34,7 +34,7 @@ def test_freshness_compares_the_isolated_build_in_the_active_cargo_target(tmp_pa
     assert build_wasm.check_fresh() == 0
 
 
-def test_kit_check_wasm_agrees_symbolically_with_sympy_oracle():
+def test_math_engine_wasm_agrees_symbolically_with_sympy_oracle():
     total, failures = oracle_sympy.verify_against_sympy(seed=42, rounds=25)
     assert total >= 700
     assert failures == [], "\n".join(failures[:10])
@@ -71,11 +71,11 @@ def test_dsl_pack_and_plan_build_embed_wasm_and_reject_dimensional_mismatch(tmp_
 
     # The Rust engine checks the pack and its plan when their pages are built: neither page carries it.
     page_html = build_page.build(sample / "pack.toml")
-    assert 'id="kit-wasm"' not in page_html and 'id="kit-interpreter"' not in page_html
+    assert 'id="math-engine-wasm"' not in page_html and 'id="kit-interpreter"' not in page_html
     assert '"status": "ok"' in page_html
 
     plan_html = lesson_plan.build(sample / "plan.toml")
-    assert 'id="kit-wasm"' not in plan_html and 'id="kit-interpreter"' not in plan_html
+    assert 'id="math-engine-wasm"' not in plan_html and 'id="kit-interpreter"' not in plan_html
 
     bad_pack = pack_file.load(sample / "pack.toml")
     bad_pack["problem"][0]["check"] = (

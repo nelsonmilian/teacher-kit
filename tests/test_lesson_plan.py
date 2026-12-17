@@ -301,7 +301,7 @@ def test_node_works_out_the_quick_check_the_same_way_the_page_does(tmp_path):
 def test_a_plan_page_carries_its_quick_check_checked_and_none_of_the_engine(tmp_path):
     # The quick check is checked, and its answer drawn, when the page is built: the page needs no engine to show it.
     page = page_of(plan(), tmp_path)
-    for part in ('id="kit-core"', 'id="kit-interpreter"', 'id="kit-wasm"', "root.KitPages = api", "KitChecks"):
+    for part in ('id="kit-core"', 'id="kit-interpreter"', 'id="math-engine-wasm"', "root.KitPages = api", "KitChecks"):
         assert part not in page
     data = json.loads(re.search(r'<script type="application/json" id="kit-plan">(.*?)</script>', page, re.S).group(1).replace("<\\/", "</"))
     assert data["drawn"]["results"][0]["ok"] is True and data["drawn"]["answer"]

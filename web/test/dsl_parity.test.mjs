@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-import { loadKitWasm, reportToKitResults } from "../../src/kit_check.mjs";
+import { loadMathEngineWasm, reportToKitResults } from "../../src/math_engine.mjs";
 const require = createRequire(import.meta.url);
 const K = require("../core.js");
 
@@ -108,7 +108,7 @@ function alike(text) {
 }
 
 test("what checker = \"dsl\" once refused is checked as the page engine checks it", async () => {
-  const wasm = await loadKitWasm();
+  const wasm = await loadMathEngineWasm();
   for (const [name, shared, js, dsl] of FIXTURES) {
     const langs = typeof shared.text === "object" && !Array.isArray(shared.text) ? Object.keys(shared.text) : ["en"];
     const jsPack = { langs, problem: [problemOf(shared, js)] };

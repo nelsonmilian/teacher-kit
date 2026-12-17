@@ -22,7 +22,7 @@ def test_linear_pack_builds_from_a_statement():
         assert p["check"].startswith("isolate(")
     result = subprocess.run(["node", "src/check_answers.mjs", str(SAMPLE)], cwd=ROOT, text=True, capture_output=True)
     assert result.returncode == 0, result.stdout + result.stderr
-    checked = json.loads(subprocess.check_output(["node", "src/kit_check.mjs", "pack-json"], input=json.dumps(pack), cwd=ROOT, text=True))
+    checked = json.loads(subprocess.check_output(["node", "src/math_engine.mjs", "pack-json"], input=json.dumps(pack), cwd=ROOT, text=True))
     assert len([r for r in checked if r.get("derivation")]) == 11
     assert [r["linear_reader"] for r in checked] == [
         "canonical", "general", "general", "canonical", "general", "general", "general", "general",

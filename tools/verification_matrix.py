@@ -268,10 +268,10 @@ def cell(cases, na_reason=None):
 
 def fingerprints():
     files = {
-        "wasm": ROOT / "web/wasm/kit_check.wasm",
+        "wasm": ROOT / "web/wasm/math_engine.wasm",
         "core": ROOT / "web/core.js",
-        "bridge": ROOT / "src/kit_check.mjs",
-        "loader": ROOT / "src/kit_wasm.mjs",
+        "bridge": ROOT / "src/math_engine.mjs",
+        "loader": ROOT / "src/math_engine_wasm.mjs",
         "runner": ROOT / "tools/verify_cases.mjs",
         "matrix": Path(__file__),
         "template": Path(__file__).with_suffix(".html"),

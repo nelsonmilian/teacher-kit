@@ -24,7 +24,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
-import { loadKitWasm, reportToKitResults } from "./kit_check.mjs";
+import { loadMathEngineWasm, reportToKitResults } from "./math_engine.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const web = existsSync(join(here, "web")) ? join(here, "web") : join(here, "..", "web");
@@ -36,7 +36,7 @@ const CHECKED_HEAD = /^([ \t]*)export\s+(const\s+checked\s*=)/m;
 // A pack whose answers the Rust engine checks (checker = "dsl"): what its page draws and typesets is still checked
 // by the engine that draws it, and said beside the answers.
 async function checkWithWasm(text) {
-  wasmKitPromise = wasmKitPromise || loadKitWasm();
+  wasmKitPromise = wasmKitPromise || loadMathEngineWasm();
   const wasm = await wasmKitPromise;
   const results = reportToKitResults(wasm.checkPackJson(text), JSON.parse(text));
   return JSON.parse(kit.drawn(text, JSON.stringify(results)));
@@ -198,7 +198,7 @@ for (const path of named) {
 }
 
 // A lesson's or a story's own math, worked out by the Rust engine as the page is built: the values and the facts it
-// declares in checked. A value is an expression of the kit's checks, or [expression, form]; it comes out as text written
+// declares in checked. A value is an expression in the math engine's language, or [expression, form]; it comes out as text written
 // in its form, LaTeX, and a number to draw with. A fact is [expression, words], and must be true.
 async function workedOut(checked) {
   const values = {}, facts = [], notes = [];
@@ -209,7 +209,7 @@ async function workedOut(checked) {
   if (checked.values !== undefined && (!checked.values || typeof checked.values !== "object" || Array.isArray(checked.values))) notes.push("checked.values is { name: expression, ... }.");
   if (checked.facts !== undefined && !Array.isArray(checked.facts)) notes.push("checked.facts is a list: [[expression, words], ...].");
   if (notes.length) return { values, facts, notes };
-  wasmKitPromise = wasmKitPromise || loadKitWasm();
+  wasmKitPromise = wasmKitPromise || loadMathEngineWasm();
   const wasm = await wasmKitPromise;
   for (const [name, entry] of Object.entries(checked.values || {})) {
     const pair = typeof entry === "string" ? [entry] : entry;

@@ -8,7 +8,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 OUT = ROOT / "dist" / "standard-audit"
-WASM = ROOT / "web/wasm/kit_check.wasm"
+WASM = ROOT / "web/wasm/math_engine.wasm"
 
 
 def digest(path):

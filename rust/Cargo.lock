@@ -39,31 +39,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4"
 
 [[package]]
-name = "kit-cli"
+name = "math-engine-cli"
 version = "0.1.0"
 dependencies = [
- "kit-dsl",
- "kit-schema",
+ "math-engine-dsl",
+ "math-engine-schema",
  "serde_json",
  "toml",
 ]
 
 [[package]]
-name = "kit-dsl"
-version = "0.1.0"
-dependencies = [
- "indexmap",
- "kit-math",
- "num-bigint",
- "num-integer",
- "num-traits",
- "serde",
- "serde_json",
- "thiserror",
-]
-
-[[package]]
-name = "kit-math"
+name = "math-engine-core"
 version = "0.1.0"
 dependencies = [
  "num-bigint",
@@ -75,12 +61,26 @@ dependencies = [
 ]
 
 [[package]]
-name = "kit-schema"
+name = "math-engine-dsl"
 version = "0.1.0"
 dependencies = [
  "indexmap",
- "kit-dsl",
- "kit-math",
+ "math-engine-core",
+ "num-bigint",
+ "num-integer",
+ "num-traits",
+ "serde",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
+name = "math-engine-schema"
+version = "0.1.0"
+dependencies = [
+ "indexmap",
+ "math-engine-core",
+ "math-engine-dsl",
  "regex-lite",
  "serde",
  "serde_json",
@@ -89,12 +89,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "kit-wasm"
+name = "math-engine-wasm"
 version = "0.1.0"
 dependencies = [
- "kit-dsl",
- "kit-math",
- "kit-schema",
+ "math-engine-core",
+ "math-engine-dsl",
+ "math-engine-schema",
  "serde",
  "serde_json",
  "toml",

@@ -6,14 +6,14 @@ license: MIT
 
 # Rust checks
 
-Replace `<skill-dir>` with this `SKILL.md`'s directory. Run commands from the teacher's working folder. Read `reference/rust-checks.md` first: it teaches the language, with worked items, the way from a JavaScript check and what each message means. `reference/pack-format.md` says what else a file holds. Of that long guide, read "Math and checks" for the rules on numbers and the helpers, "Checks in the DSL" for the full list of helpers, and "Items without a page" for an items file.
+Replace `<skill-dir>` with this `SKILL.md`'s directory. Run commands from the teacher's working folder. Read `reference/math-engine.md` first: it teaches the language, with worked items, the way from a JavaScript check and what each message means. `reference/pack-format.md` says what else a file holds. Of that long guide, read "Math and checks" for the rules on numbers and the helpers, "Checks in the DSL" for the full list of helpers, and "Items without a page" for an items file.
 
 1. **See that the file fits.** One file uses one engine. The language has no loop, no function of your own and no text put together from pieces. Where a check needs one and no helper does the work, leave the whole file in JavaScript and say why.
 2. **Write.** Put `checker = "dsl"` at the top of the file. Write every `check`, `cross_check` and trap as `let name = value` lines with the answer on the last line. State each number of the problem in `given` and read it there; never type an answer or a number the problem does not state. Try a line before it goes in the file:
    ```sh
-   node "<skill-dir>/scripts/kit_check.mjs" try 'given.top / 4' '{"given":{"top":3}}'
+   node "<skill-dir>/scripts/math_engine.mjs" try 'given.top / 4' '{"given":{"top":3}}'
    ```
-   For a one-step inequality or two-step equation in MA.7.AR.2, keep the original assignment and use `math = { operation = "isolate", statement = "3x+2=5" }` in a problem or item. The checker generates the lesson fields. Preview with `node "<skill-dir>/scripts/kit_check.mjs" teach '3x+2=5'`. Use the guide's verified moves when explaining the answer. Review any translation of a separate story. For MA.8.AR.2 use `isolate` for multi-step equations and two-step inequalities. Require `graph = true` for those inequalities. Use `power_roots` for square and cube equations.
+   For a one-step inequality or two-step equation in MA.7.AR.2, keep the original assignment and use `math = { operation = "isolate", statement = "3x+2=5" }` in a problem or item. The checker generates the lesson fields. Preview with `node "<skill-dir>/scripts/math_engine.mjs" teach '3x+2=5'`. Use the guide's verified moves when explaining the answer. Review any translation of a separate story. For MA.8.AR.2 use `isolate` for multi-step equations and two-step inequalities. Require `graph = true` for those inequalities. Use `power_roots` for square and cube equations.
 3. **Move a file from JavaScript.** Copy the file and keep the copy until the two runs agree. Run the checker on it and keep what it prints. Change `checker` and rewrite each check by the guide's table, leaving every `answer`, every `given` and every word of the problems as it was. Keep the two ways each problem is worked: a `cross_check` stays another way than its `check`. Run it again: both runs have to print the same lines, problem for problem, with the same `the gap gives`, `keeps` and `takes as known`. A line that differs, or a check that comes to another answer, is a finding to report, not an answer to change.
 4. **Check.**
    ```sh

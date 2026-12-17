@@ -142,7 +142,7 @@ def test_a_page_with_nothing_to_work_out_as_it_runs_carries_none_of_the_engine(f
     # Its answers were checked, and its tabs drawn, when it was built: it needs no engine, no interpreter and no
     # Rust engine to show them.
     html = build_page.build(files / "pack.toml")
-    for part in ('id="kit-core"', "root.KitCore", 'id="kit-interpreter"', 'id="kit-wasm"', "root.KitPages = api", "KitChecks"):
+    for part in ('id="kit-core"', "root.KitCore", 'id="kit-interpreter"', 'id="math-engine-wasm"', "root.KitPages = api", "KitChecks"):
         assert part not in html
     assert page_of(html)["status"] in ("ok", "look")
     assert len(html.encode("utf-8")) < 200_000, "a page with no lesson stays small"

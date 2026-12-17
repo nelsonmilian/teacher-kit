@@ -1,11 +1,11 @@
 [workspace]
 resolver = "2"
 members = [
-    "crates/kit-math",
-    "crates/kit-dsl",
-    "crates/kit-schema",
-    "crates/kit-wasm",
-    "crates/kit-cli",
+    "crates/math-engine-core",
+    "crates/math-engine-dsl",
+    "crates/math-engine-schema",
+    "crates/math-engine-wasm",
+    "crates/math-engine-cli",
 ]
 
 [workspace.package]

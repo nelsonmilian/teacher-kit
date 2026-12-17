@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { loadKitWasm, reportToKitResults } from "../../src/kit_check.mjs";
+import { loadMathEngineWasm, reportToKitResults } from "../../src/math_engine.mjs";
 import Core from "../core.js";
 
-const kit = await loadKitWasm();
+const kit = await loadMathEngineWasm();
 const benchmark = "MA.8.AR.2.2";
 const reverse = {"<": ">", "<=": ">=", ">": "<", ">=": "<="};
 

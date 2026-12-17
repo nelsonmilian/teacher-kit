@@ -129,9 +129,9 @@ def test_the_plan_skill_checks_and_builds_a_plan_from_inside_the_skill(tmp_path)
 def test_the_rust_checks_skill_tries_a_line_and_checks_a_file_from_inside_the_skill(tmp_path):
     # The skill is read alone, so what it tells an assistant to run has to run with nothing but its own folder.
     scripts = PLUGIN / "skills" / "rust-checks" / "scripts"
-    done = subprocess.run(["node", str(scripts / "kit_check.mjs"), "try", "given.top / 4", '{"given":{"top":3}}'], capture_output=True, text=True)
+    done = subprocess.run(["node", str(scripts / "math_engine.mjs"), "try", "given.top / 4", '{"given":{"top":3}}'], capture_output=True, text=True)
     assert done.returncode == 0 and done.stdout.strip() == "rational: 3/4   (LaTeX: \\frac{3}{4})", done.stdout + done.stderr
-    refused = subprocess.run(["node", str(scripts / "kit_check.mjs"), "try", "return 4 * 6;"], capture_output=True, text=True)
+    refused = subprocess.run(["node", str(scripts / "math_engine.mjs"), "try", "return 4 * 6;"], capture_output=True, text=True)
     assert refused.returncode == 1 and "this reads as JavaScript" in refused.stdout, refused.stdout + refused.stderr
     pack = ROOT / "samples" / "aquarium-surface-and-volume" / "pack.toml"
     assert 'checker = "dsl"' in pack.read_text(encoding="utf-8")
@@ -139,7 +139,7 @@ def test_the_rust_checks_skill_tries_a_line_and_checks_a_file_from_inside_the_sk
     assert done.returncode == 0, done.stdout + done.stderr
     done = subprocess.run(["node", str(scripts / "check_answers.mjs"), str(pack)], capture_output=True, text=True)
     assert done.returncode == 0 and "8 of 8 answers confirmed." in done.stdout, done.stdout + done.stderr
-    explanation = subprocess.check_output(["node", str(scripts / "kit_check.mjs"), "teach", "3x+2=5"],
+    explanation = subprocess.check_output(["node", str(scripts / "math_engine.mjs"), "teach", "3x+2=5"],
                                           text=True, cwd=tmp_path)
     assert "3x = 3" in explanation and "x = 1" in explanation and "3(1)+2 = 5" in explanation
     lesson = ROOT / "tests/fixtures/ma7_linear.toml"
@@ -147,7 +147,7 @@ def test_the_rust_checks_skill_tries_a_line_and_checks_a_file_from_inside_the_sk
                                       text=True, cwd=tmp_path)
     assert "11 of 11 answers confirmed." in answers
     # The guide's own worked items, from the copy inside the skill.
-    guide = (PLUGIN / "skills" / "rust-checks" / "reference" / "rust-checks.md").read_text(encoding="utf-8")
+    guide = (PLUGIN / "skills" / "rust-checks" / "reference" / "math-engine.md").read_text(encoding="utf-8")
     items = tmp_path / "items.toml"
     worked = [block.split("```")[0] for block in guide.split("```toml\n")[1:] if "[[item]]" in block.split("```")[0]]
     items.write_text(worked[0], encoding="utf-8")

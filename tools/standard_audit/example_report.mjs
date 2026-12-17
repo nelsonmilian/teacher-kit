@@ -3,9 +3,9 @@
 // by default (docs/architecture-tiers.md), and then no grade is asked. Nothing is judged here: examples.py reads it.
 import {readFileSync} from "node:fs";
 import {createRequire} from "node:module";
-import {loadKitWasm, reportToKitResults} from "../../src/kit_check.mjs";
+import {loadMathEngineWasm, reportToKitResults} from "../../src/math_engine.mjs";
 const Core = createRequire(import.meta.url)("../../web/core.js");
-const wasm = await loadKitWasm();
+const wasm = await loadMathEngineWasm();
 const answerBox = process.env.KIT_ANSWER_BOX === "1";
 
 // {code: {pack, responses: {problem: {also: [...], avoid: [...]}}}}

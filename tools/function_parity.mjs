@@ -5,7 +5,7 @@ import {createHash} from "node:crypto";
 import {mkdirSync, readFileSync, writeFileSync} from "node:fs";
 import {createRequire} from "node:module";
 import {join} from "node:path";
-import {loadKitWasm, reportToKitResults} from "../src/kit_check.mjs";
+import {loadMathEngineWasm, reportToKitResults} from "../src/math_engine.mjs";
 
 import {witnesses} from "./function_domains.mjs";
 
@@ -13,7 +13,7 @@ const require = createRequire(import.meta.url);
 const K = require("../web/core.js");
 const Sval = require("../web/sval.min.js");
 const parser = new Sval({sourceType:"module"});
-const wasm = await loadKitWasm();
+const wasm = await loadMathEngineWasm();
 const source = readFileSync(new URL("../web/test/functions.test.mjs", import.meta.url), "utf8");
 const suite = parser.parse(source);
 const preamble = suite.body.flatMap(s => s.declarations || []).find(d => d.id.name === "PRE").init.value;
@@ -170,7 +170,7 @@ if (args.length) {
   const out = args[1];
   mkdirSync(out, {recursive:true});
   const hashes = {};
-  for (const file of ["web/core.js", "web/wasm/kit_check.wasm", "web/test/functions.test.mjs", "src/kit_check.mjs", "tools/function_parity.mjs", "tools/function_domains.mjs"]) {
+  for (const file of ["web/core.js", "web/wasm/math_engine.wasm", "web/test/functions.test.mjs", "src/math_engine.mjs", "tools/function_parity.mjs", "tools/function_domains.mjs"]) {
     hashes[file] = createHash("sha256").update(readFileSync(new URL("../" + file, import.meta.url))).digest("hex");
   }
   writeFileSync(join(out,"functions.json"), JSON.stringify({hashes, counts, cases},null,2) + "\n");

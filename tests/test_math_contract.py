@@ -116,8 +116,8 @@ def test_both_engines_check_against_the_original_domain_with_sympy_as_oracle():
     runner = """
     import fs from 'node:fs';
     import K from './web/core.js';
-    import {loadKitWasm, reportToKitResults} from './src/kit_check.mjs';
-    const wasm = await loadKitWasm();
+    import {loadMathEngineWasm, reportToKitResults} from './src/math_engine.mjs';
+    const wasm = await loadMathEngineWasm();
     const results = JSON.parse(fs.readFileSync(0, 'utf8')).map(([item, js, dsl]) => {
       function verify(check, math) {
         const pack = {langs: ['en'], problem: [{...item, check, math}]};

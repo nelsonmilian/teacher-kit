@@ -8,14 +8,14 @@ A teacher talks to the agent and gets artifacts: a page with a worksheet and its
 
 | Tier | What it is | The rule |
 |---|---|---|
-| 0. The proved core | [school.rs](../rust/crates/kit-math/src/school.rs) and its 24 modules, which Lean proves ([the proofs](../tools/standard_audit/rust_proof/README.md)). | Nothing outside changes what is proved. |
+| 0. The proved core | [school.rs](../rust/crates/math-engine-core/src/school.rs) and its 24 modules, which Lean proves ([the proofs](../tools/standard_audit/rust_proof/README.md)). | Nothing outside changes what is proved. |
 | 1. What the agent makes for a teacher | The engine that checks a pack, the build that draws a page from it, and the artifacts: a teacher page, a printable student sheet, a book for young children, a lesson plan and its PDF, a worksheet PDF, a lesson, a story, and a simulation when there is one. | Every answer and every piece of math is worked out and checked when the artifact is built. The artifact carries no engine to work math out as it runs, and nothing that grades a typed answer. |
 | 2. Kept as it is, offered to no one | Answering on screen: a box for each problem that reads what a student types and says right or not yet. | No skill offers it. The agent builds it only when asked. Nothing in tier 1 carries it or loads it. Its tests and the evidence it grades are off unless switched on (below). |
 | 3. Not built | A typed-answer grader in Rust, WebAssembly in the pages students use, a grader-only binary, the artifact-viewer spike, and moving the players to Rust. | Waits for the owner. |
 
 ## Where each piece lives
 
-**Tier 1, the engine:** `kit-math`, `kit-dsl`, `kit-schema` and `kit-wasm` in [rust/crates](../rust/crates), built into [kit_check.wasm](../web/wasm), and its loaders [kit_check.mjs](../src/kit_check.mjs) and [kit_wasm.mjs](../src/kit_wasm.mjs).
+**Tier 1, the engine:** `math-engine-core`, `math-engine-dsl`, `math-engine-schema` and `math-engine-wasm` in [rust/crates](../rust/crates), built into [math_engine.wasm](../web/wasm), and its loaders [math_engine.mjs](../src/math_engine.mjs) and [math_engine_wasm.mjs](../src/math_engine_wasm.mjs).
 
 **Tier 1, the build, which the agent runs:** [pack_file.py](../src/pack_file.py) reads a pack. [check_answers.mjs](../src/check_answers.mjs) checks it with the Rust engine and draws each tab with [view.js](../web/view.js), [pages.js](../web/pages.js), [figures.js](../web/figures.js) and [themes.js](../web/themes.js). [build_page.py](../src/build_page.py), [lesson_plan.py](../src/lesson_plan.py) and `tools/render_*_pdf.py` put the result into the artifact.
 
@@ -56,7 +56,7 @@ Steps 2 and 4 are done: a lesson and a story get their math when they are built,
 - A story is run at build as before, and its math and captions read (`storyNotes`). A lesson is played through once with nothing drawn (`KitLesson.dryRun`, against a stand-in for manim-web), in each language the page shows, and each text it hands `k.tex`, `k.say` and `k.label` is read. A text made from where a shape landed comes out NaN in the dry run, and is refused.
 - The page carries `values`, `facts` and `read`, every text the build read. As it plays, a lesson or a story shows only those texts: one made as it plays was never read, and stops it. The page carries no engine: `build_page.py` adds `core.js` only for answering on screen.
 - `lesson.js` has no `k.F`, `k.value`, `k.confirm` or run-time check; `stage.js` builds `makeKit(values)` with no `S.F` or `S.confirm`. `check_lesson_source` and `check_story_source` refuse them, and any `F(` call, and point to `checked`.
-- The 12 sample lessons and stories, `tests/fixtures/example_story.js`, the tests, the animation guide and the story-lesson skill moved over. The lesson-pack and story-lesson skills now carry `rust-checks.md`.
+- The 12 sample lessons and stories, `tests/fixtures/example_story.js`, the tests, the animation guide and the story-lesson skill moved over. The lesson-pack and story-lesson skills now carry `math-engine.md`.
 
 What the build does not read, and the guides ask of the author: a lesson's dry run hands manim-web a stand-in that never calls a function back, so a text shown from inside a function handed to a manim-web object is missed; as the page plays, that text was never read, and the lesson stops. A number a story draws in words in its picture (`S.words`) is not read, as before. The stage's header and the story-lesson skill ask that it be written in the story or come from `S.values`, and the samples do so.
 
@@ -85,4 +85,4 @@ What the switch changes, said plainly: with the box off, a benchmark's link no l
 
 ## The proof record
 
-The record fingerprints `rust/crates`, `web/core.js`, `src/kit_check.mjs`, `src/kit_wasm.mjs` and `web/wasm/kit_check.wasm`. Steps 1, 2 and 3 touch none of them: step 2 used the Rust language as it is.
+The record fingerprints `rust/crates`, `web/core.js`, `src/math_engine.mjs`, `src/math_engine_wasm.mjs` and `web/wasm/math_engine.wasm`. Steps 1, 2 and 3 touch none of them: step 2 used the Rust language as it is.

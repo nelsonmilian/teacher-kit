@@ -98,7 +98,7 @@ def reports(codes):
         if not pack_path(code).is_file():
             raise ValueError(f"No pack at {PACKS.name}/{pack_path(code).name} for {code}")
     box = answer_box()
-    sources = [WASM, ROOT/"web/core.js", ROOT/"src/kit_check.mjs", ROOT/"src/kit_wasm.mjs", ROOT/"src/pack_file.py",
+    sources = [WASM, ROOT/"web/core.js", ROOT/"src/math_engine.mjs", ROOT/"src/math_engine_wasm.mjs", ROOT/"src/pack_file.py",
                REPORTER, *([RESPONSES] if box else []), *map(pack_path, codes)]
     key = (box, *(digest(path) for path in sources))
     if key not in _reports:

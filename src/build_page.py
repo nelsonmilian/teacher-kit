@@ -388,7 +388,7 @@ def build(pack_path, lesson_path=None, fragment=False, lang=None, story_path=Non
     data = [f'<script type="application/json" id="kit-page">{_json_safe(text)}</script>',
             f'<script type="application/json" id="kit-images">{_json_safe(json.dumps(images))}</script>']
     if on_screen:
-        # A box to answer on screen reads each answer against the pack, as the kit reads a stated answer.
+        # A box to answer on screen reads each answer against the pack, as the math engine reads a stated answer.
         data.append(f'<script type="application/json" id="kit-pack">{_json_safe(json.dumps(pack, ensure_ascii=False))}</script>')
     body = "\n".join([BODY, *data, *scripts])
     if fragment:

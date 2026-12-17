@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { loadKitWasm, reportToKitResults } from "../../src/kit_check.mjs";
+import { loadMathEngineWasm, reportToKitResults } from "../../src/math_engine.mjs";
 import Core from "../core.js";
 
-const kit = await loadKitWasm();
+const kit = await loadMathEngineWasm();
 
 test("a single DSL call isolates a variable, preserving the original relation", () => {
   for (const [problem, answer] of [["3x+2=5","x = 1"],["7/2=(-3/4)*(u-2/3)","u = -4"],["-2/3*x>=5/6","x ≤ -5/4"],["14 > 15-y","y > 1"]]) {
@@ -321,7 +321,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const cli = (args, input) => spawnSync(process.execPath, [
-  fileURLToPath(new URL("../../src/kit_check.mjs", import.meta.url)), ...args,
+  fileURLToPath(new URL("../../src/math_engine.mjs", import.meta.url)), ...args,
 ], {encoding:"utf8", input});
 
 test("a lesson request keeps the caller's assignment and checked work together",()=>{
@@ -388,8 +388,8 @@ test("explanations state the equality and order properties behind a move",()=>{
 
 test("the browser and CLI use the same standalone WASM interface and lesson text",async()=>{
   const {readFileSync} = await import("node:fs");
-  const {instantiateKit, lessonText} = await import("../../src/kit_wasm.mjs");
-  const browser = await instantiateKit(readFileSync(new URL("../wasm/kit_check.wasm",import.meta.url)));
+  const {instantiateMathEngine, lessonText} = await import("../../src/math_engine_wasm.mjs");
+  const browser = await instantiateMathEngine(readFileSync(new URL("../wasm/math_engine.wasm",import.meta.url)));
   for (const statement of ["3x+2=5","5/6<=-2/3*x"]) {
     const options={lang:"es",prompt:"words",graph:statement.includes("<")};
     const expected=kit.linearLesson(statement,options);

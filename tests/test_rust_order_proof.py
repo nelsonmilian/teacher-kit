@@ -210,12 +210,12 @@ def test_saved_rust_evidence_must_match_sources_inventory_and_every_control():
     )
     verify.validate_record(record)
     assert record["inputs"].keys().isdisjoint(record["runtime"])
-    assert {"rust/crates/kit-math/src/linear.rs", "rust/crates/kit-math/src/linear/numbers.rs",
-            "rust/crates/kit-schema/src/linear.rs", "web/wasm/kit_check.wasm"} <= record["runtime"].keys()
+    assert {"rust/crates/math-engine-core/src/linear.rs", "rust/crates/math-engine-core/src/linear/numbers.rs",
+            "rust/crates/math-engine-schema/src/linear.rs", "web/wasm/math_engine.wasm"} <= record["runtime"].keys()
     for edit in [
         lambda r: r.pop("runtime"),
-        lambda r: r["runtime"].update({"web/wasm/kit_check.wasm": "d"*64}),
-        lambda r: r["runtime"].pop("rust/crates/kit-math/src/linear.rs"),
+        lambda r: r["runtime"].update({"web/wasm/math_engine.wasm": "d"*64}),
+        lambda r: r["runtime"].pop("rust/crates/math-engine-core/src/linear.rs"),
         lambda r: r["inputs"].pop(str(verify.RUST.relative_to(verify.ROOT))),
         lambda r: r["inputs"].update({"extra": "abc"}),
         lambda r: r["rejected"].pop(),
@@ -413,7 +413,7 @@ def test_arithmetic_checkers_and_byte_level_evaluator_are_claimed_and_controlled
     assert {"Fractions"} <= set(verify.prerequisites("Arithmetic"))
     assert {"Arithmetic", "ReadBack"} <= set(verify.prerequisites("ArithEval"))
     assert verify.SOURCES["arith.rs"].name == "arith.rs"
-    assert "rust/crates/kit-dsl/src/lib.rs" in verify.runtime_fingerprints()
+    assert "rust/crates/math-engine-dsl/src/lib.rs" in verify.runtime_fingerprints()
     assert {(module, case) for file, _, _, module, case in verify.CONTROLS if file == "arith.rs"} == {
         ("ArithEval", "neg"), ("ArithEval", "⊢ False")}
 
@@ -431,8 +431,8 @@ def test_tier1_checkers_and_subst_evaluator_are_claimed_and_controlled():
         assert verify.SOURCES[src].name == src
         assert mod in verify.THEOREMS
         assert any(file == src and m == mod for file, _, _, m, _ in verify.CONTROLS)
-    assert {"rust/crates/kit-math/src/approx.rs", "rust/crates/kit-math/src/clock.rs",
-            "rust/crates/kit-math/src/unit.rs", "rust/crates/kit-dsl/src/eval.rs"} <= set(
+    assert {"rust/crates/math-engine-core/src/approx.rs", "rust/crates/math-engine-core/src/clock.rs",
+            "rust/crates/math-engine-core/src/unit.rs", "rust/crates/math-engine-dsl/src/eval.rs"} <= set(
         verify.runtime_fingerprints())
     assert len(verify.CONTROLS) == 44
 
@@ -454,10 +454,10 @@ def test_tier2_k8_checkers_are_claimed_and_controlled():
         assert verify.SOURCES[src].name == src
         assert mod in verify.THEOREMS
         assert any(file == src and m == mod for file, _, _, m, _ in verify.CONTROLS)
-    assert {"rust/crates/kit-math/src/complex.rs", "rust/crates/kit-math/src/coordinates.rs",
-            "rust/crates/kit-math/src/geom.rs", "rust/crates/kit-math/src/matrix.rs",
-            "rust/crates/kit-math/src/poly.rs", "rust/crates/kit-math/src/radical.rs",
-            "rust/crates/kit-math/src/solver.rs", "rust/crates/kit-math/src/stats.rs"} <= set(
+    assert {"rust/crates/math-engine-core/src/complex.rs", "rust/crates/math-engine-core/src/coordinates.rs",
+            "rust/crates/math-engine-core/src/geom.rs", "rust/crates/math-engine-core/src/matrix.rs",
+            "rust/crates/math-engine-core/src/poly.rs", "rust/crates/math-engine-core/src/radical.rs",
+            "rust/crates/math-engine-core/src/solver.rs", "rust/crates/math-engine-core/src/stats.rs"} <= set(
         verify.runtime_fingerprints())
 
 
@@ -511,7 +511,7 @@ def test_changed_since_skips_tier1_when_only_tier2_changes(tmp_path):
     # Mutate only Tier 2 Complex Rust + Poly Lean: only Complex and Poly controls should run.
     tier2_only = {
         **base_inputs,
-        "rust/crates/kit-math/src/school/complex.rs": "0" * 64,
+        "rust/crates/math-engine-core/src/school/complex.rs": "0" * 64,
         "tools/standard_audit/rust_proof/Poly.lean": "1" * 64,
     }
     selected, is_full = verify.select_controls(changed_since=prev, current_inputs=tier2_only)
@@ -519,14 +519,14 @@ def test_changed_since_skips_tier1_when_only_tier2_changes(tmp_path):
     assert [m for _, _, _, m, _ in selected] == ["Complex", "Poly"]
 
     # Mutate only Order Rust: Order and modules importing order.rs (like Stats) run; unrelated modules skip.
-    order_only = {**base_inputs, "rust/crates/kit-math/src/school/order.rs": "2" * 64}
+    order_only = {**base_inputs, "rust/crates/math-engine-core/src/school/order.rs": "2" * 64}
     selected_order, _ = verify.select_controls(changed_since=prev, current_inputs=order_only)
     mods = {m for _, _, _, m, _ in selected_order}
     assert {"Order", "Stats"} <= mods
     assert {"Complex", "Divisibility", "LinAlg", "Poly", "Measure"}.isdisjoint(mods)
 
     # Mutating crate root school.rs affects every control.
-    school_root = {**base_inputs, "rust/crates/kit-math/src/school.rs": "3" * 64}
+    school_root = {**base_inputs, "rust/crates/math-engine-core/src/school.rs": "3" * 64}
     assert len(verify.changed_control_indices(prev, current_inputs=school_root)) == len(verify.CONTROLS)
 
     # Grouped `use super::{...}` imports are parsed cleanly (including nested braces).
@@ -567,7 +567,7 @@ def test_if_stale_skips_fresh_record_and_forwards_speedup_flags(tmp_path, monkey
     assert calls == []
 
     # Forwarding subset + workers flags when stale (or without --if-stale).
-    stale_record = {**record, "runtime": {**record["runtime"], "web/wasm/kit_check.wasm": "f" * 64}}
+    stale_record = {**record, "runtime": {**record["runtime"], "web/wasm/math_engine.wasm": "f" * 64}}
     record_path.write_text(json.dumps(stale_record))
     assert not verify.is_record_fresh(record_path)
     reproduce_macos.reproduce(

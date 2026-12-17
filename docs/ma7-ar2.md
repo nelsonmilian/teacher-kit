@@ -5,7 +5,7 @@
 ## What the learner sees
 
 ```sh
-node src/kit_check.mjs teach '3x+2=5'
+node src/math_engine.mjs teach '3x+2=5'
 ```
 
 1. Subtract 2 from both sides. Removing the same amount keeps both sides equal. Now `3x = 3`.
@@ -34,9 +34,9 @@ Run `node src/check_answers.mjs --items items.toml`. The [eleven-problem pack](.
 Keep the source assignment under the caller’s control. An LLM may choose a prompt format, select a supported real context or propose a sequence of typed moves. Rust derives the result, checks each step, generates the question, three hints, answer, reasoning and any ray, and checks those fields when the expanded pack is loaded. A replacement answer and a matching replacement check cannot override a retained statement. If an LLM can replace the entire assignment before verification, a correct calculation can still answer the wrong question.
 
 ```js
-import {loadKitWasm} from "./src/kit_check.mjs";
+import {loadMathEngineWasm} from "./src/math_engine.mjs";
 
-const kit = await loadKitWasm();
+const kit = await loadMathEngineWasm();
 const original = "3x+2=5";
 const steps = [
   {rule: "divide", operand: "3", after: ["x+2/3", "=", "5/3"]},
@@ -49,7 +49,7 @@ if (!checked.ok) throw new Error(checked.error);
 console.log(checked.formatted, r.lesson.solution.en);
 ```
 
-The example divides first. The generated wording follows the submitted method. The last solution line uses the pack’s `{}` answer slot. Use `lessonText(r.lesson, "en")` from `src/kit_wasm.mjs` for plain text. With a separate certificate, pipe JSON to `node src/kit_check.mjs verify-linear '3x+2=5'`. A wrong operation, operand, intermediate result, order sign, final form, endpoint or changed assignment fails. The CLI returns a nonzero exit status.
+The example divides first. The generated wording follows the submitted method. The last solution line uses the pack’s `{}` answer slot. Use `lessonText(r.lesson, "en")` from `src/math_engine_wasm.mjs` for plain text. With a separate certificate, pipe JSON to `node src/math_engine.mjs verify-linear '3x+2=5'`. A wrong operation, operand, intermediate result, order sign, final form, endpoint or changed assignment fails. The CLI returns a nonzero exit status.
 
 The LLM can build dialogue around these checked facts. A claim in unrestricted prose needs its own verification or review. An upstream story needs an independently established translation into the assigned math. A correct derivation alone cannot certify that translation.
 
@@ -83,7 +83,7 @@ Run `python3 tools/check.py --proof` to have Lean check every proof again, with 
 
 ### What is proved about production Rust
 
-The [Rust proof](../tools/standard_audit/rust_proof/README.md) uses Aeneas, Lean 4.36.0 and Mathlib. It translates the [shared Rust core](../rust/crates/kit-math/src/school.rs). For the [ten supported forms](../tools/standard_audit/rust_proof/Taught.lean), the theorem starts from compact or fully grouped bytes and proves successful parsing and exact construction of the affine row. It covers either placement, every applicable sign and the component bounds below. It proves the typed moves pass [the translated checker](../tools/standard_audit/rust_proof/CheckedSteps.lean), including order reversal. It checks the solution set for every real value of the unknown. A zero slope produces a checked truth value.
+The [Rust proof](../tools/standard_audit/rust_proof/README.md) uses Aeneas, Lean 4.36.0 and Mathlib. It translates the [shared Rust core](../rust/crates/math-engine-core/src/school.rs). For the [ten supported forms](../tools/standard_audit/rust_proof/Taught.lean), the theorem starts from compact or fully grouped bytes and proves successful parsing and exact construction of the affine row. It covers either placement, every applicable sign and the component bounds below. It proves the typed moves pass [the translated checker](../tools/standard_audit/rust_proof/CheckedSteps.lean), including order reversal. It checks the solution set for every real value of the unknown. A zero slope produces a checked truth value.
 
 [The worked example](../tools/standard_audit/rust_proof/Example.lean) proves the six bytes of `3x+2=5` give exactly `x=1` and the two operations shown above. The family proof covers unboundedly many values of the real unknown. The allowed numerals in the input have a finite size. The [elimination theorem](../tools/standard_audit/rust_proof/Elimination.lean) alone permits all valid rational parameters after normalization.
 
@@ -91,7 +91,7 @@ With reduced input numerators in magnitude and denominators at most 2^127−1, e
 
 The compact linear reader uses `x` and no spaces. The [grammar proof](../tools/standard_audit/rust_proof/SpellAssignment.lean) also covers unreduced fractions and signed zero. For any byte slice the [dispatch proof](../tools/standard_audit/rust_proof/AllAssigned.lean) distinguishes a grammar miss, undefined arithmetic and a checked solution. The [capability map](math-capabilities.md) shows which other benchmarks share these results.
 
-The general reader, including decimal notation and alternate letters, relies on tests. The linear core now computes with [the kit’s own fractions](../rust/crates/kit-math/src/school/fraction.rs), proved exact in [Fractions.lean](../tools/standard_audit/rust_proof/Fractions.lean) and wired from raw input bytes through solving, teaching and step checking in [FractionLesson.lean](../tools/standard_audit/rust_proof/FractionLesson.lean), conditional on the Rust calls returning. The external caller and general fallback, display reduction and size capping, string formatting, re-reading a printed step, serialization, display and classroom language remain outside the formal result. [Grade 8](ma8-ar2.md) reuses the checked operations with a different assignment and output contract.
+The general reader, including decimal notation and alternate letters, relies on tests. The linear core now computes with [the math engine’s own fractions](../rust/crates/math-engine-core/src/school/fraction.rs), proved exact in [Fractions.lean](../tools/standard_audit/rust_proof/Fractions.lean) and wired from raw input bytes through solving, teaching and step checking in [FractionLesson.lean](../tools/standard_audit/rust_proof/FractionLesson.lean), conditional on the Rust calls returning. The external caller and general fallback, display reduction and size capping, string formatting, re-reading a printed step, serialization, display and classroom language remain outside the formal result. [Grade 8](ma8-ar2.md) reuses the checked operations with a different assignment and output contract.
 
 ## What is tested and not proved
 

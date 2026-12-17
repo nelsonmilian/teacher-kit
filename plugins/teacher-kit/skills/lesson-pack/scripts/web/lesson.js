@@ -18,7 +18,7 @@
 //
 // The math is worked out when the page is built, never as it plays. Beside its function, a lesson declares it as data:
 //   export const checked = {
-//     values: { mixed: ["7/5", "mixed"], layer: "4 * 3" },     // an expression of the kit's checks (reference/rust-checks.md),
+//     values: { mixed: ["7/5", "mixed"], layer: "4 * 3" },     // an expression in the math engine's language (reference/math-engine.md),
 //                                                              // and the form to write it in if it has one
 //     facts: [["7/10 < 4/5", "7/10 is less than 4/5"]],       // each must be true, with the words that say it
 //   };
