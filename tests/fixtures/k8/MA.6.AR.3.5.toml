@@ -1,0 +1,89 @@
+checker = "dsl"
+example = false
+grade = 6
+benchmarks = ["MA.6.AR.3.5"]
+langs = ["en"]
+
+[title]
+en = "Solving ratio and rate problems"
+
+[[problem]]
+id = "better-buy"
+level = "practice"
+form = "compare"
+answer = "Store B"
+show_as = "text"
+given = { na = 12, ca = 3, nb = 20, cb = 4 }
+check = '''
+let rate_a = unit_rate(given.ca, given.na)
+let rate_b = unit_rate(given.cb, given.nb)
+keep("rate_a", rate_a, "money")
+keep("rate_b", rate_b, "money")
+if rate_b < rate_a { "Store B" } else { "Store A" }
+'''
+cross_check = 'if given.nb / given.cb > given.na / given.ca { "Store B" } else { "Store A" }'
+trap = 'if given.cb > given.ca { "Store A" } else { "Store B" }'
+text = { en = 'Store A sells {given.na} pencils for ${given.ca}. Store B sells {given.nb} pencils for ${given.cb}. Which store has the lower price for one pencil? Write Store A or Store B.' }
+work = { en = "Find the price of one pencil at each store, then compare." }
+hints = { en = ["Divide the cost by the number of pencils at each store.", "Store A: 3 divided by 12.", "Compare the two prices for one pencil."] }
+solution = { en = ['Store A charges {kept.rate_a} a pencil and Store B charges {kept.rate_b} a pencil.', "The lower price is at {}."] }
+
+[[problem]]
+id = "mixture"
+level = "practice"
+form = "missing"
+answer = "10"
+unit = { en = "liters of yellow" }
+given = { blue = 3, yellow = 2, tank = 15 }
+check = 'unit_rate(given.yellow, given.blue) * given.tank'
+cross_check = 'given.tank / given.blue * given.yellow'
+trap = 'given.tank - given.blue + given.yellow'
+text = { en = 'A green paint mixes {given.blue} parts blue with {given.yellow} parts yellow. A painter uses {given.tank} liters of blue. How many liters of yellow keep the same mixture?' }
+work = { en = "Find how much yellow goes with one liter of blue, then scale to the amount of blue." }
+hints = { en = ["Yellow per liter of blue is 2 thirds.", "The mixture scales by multiplying, not adding.", "Multiply 2 thirds by 15."] }
+solution = { en = ['Yellow for one liter of blue is \(\frac{2}{3}\), and \(\frac{2}{3} \times 15 = 10\).', "The painter needs {} liters of yellow."] }
+
+[[problem]]
+id = "convert"
+level = "stretch"
+form = "direct"
+answer = "72"
+unit = { en = "in" }
+given = { d = 3, t = 2 }
+check = 'unit(qty(given.d, "ft"), "in") * given.t'
+cross_check = 'given.d * known(12) * given.t'
+trap = 'given.d * given.t'
+text = { en = 'A snail crawls {given.d} feet every minute. How many inches does it crawl in {given.t} minutes?' }
+work = { en = "Find the distance in feet first, then change it to inches." }
+hints = { en = ["The rate is 3 feet per minute.", "In 2 minutes the snail crawls 6 feet.", "Each foot is 12 inches."] }
+solution = { en = ['\(3 \times 2 = 6\) feet, and \(6 \text{ feet} = 72 \text{ inches}\).', "The snail crawls {} inches."] }
+
+[[problem]]
+id = "lengths"
+level = "stretch"
+form = "backwards"
+open = true
+text = { en = 'A model boat is 6 inches long. The real boat is 12 feet long. Write the ratio of the length of the real boat to the length of the model in simplest form, and explain why you changed one length before writing the ratio.' }
+work = { en = "Write both lengths in the same unit, then write the ratio." }
+hints = { en = ["A ratio of lengths needs the same unit.", "Change the feet to inches, or the inches to feet.", "Divide both numbers by their greatest common factor."] }
+look_for = { en = ["Writes both lengths in one unit, either inches or feet, before forming the ratio, and uses the right number of inches in a foot.", "Writes the ratio of real to model in that order and in simplest form, with no units left in it.", "Explains that a ratio of lengths in different units would compare unlike things, so one length was converted."] }
+
+[[problem]]
+id = "show"
+level = "challenge"
+form = "pattern"
+open = true
+text = { en = 'A recipe uses 3 cups of rice for every 2 cups of beans. Make a ratio table and a tape diagram to find how many cups of beans go with 12 cups of rice, and explain how the table and the tape diagram show the same ratio.' }
+work = { en = "Draw the table and the tape diagram, then say how each one shows the ratio." }
+hints = { en = ["Draw 3 equal boxes for the rice and 2 for the beans.", "How many groups of 3 cups make 12 cups?", "Each group of 3 rice goes with 2 beans."] }
+look_for = { en = ["Makes a ratio table with equivalent rows that scale both amounts by the same number, reaching 12 cups of rice.", "Draws a tape diagram with parts in the ratio of rice to beans and shows the 12 cups cut into equal parts.", "Explains that the table and the diagram both show groups of 3 cups of rice with 2 of beans, and states the answer with its unit."] }
+
+[[problem]]
+id = "decide"
+level = "challenge"
+form = "most"
+open = true
+text = { en = 'Runner A runs 6 miles in 48 minutes. Runner B runs 5 miles in 45 minutes. Who is faster? Show the unit rate for each runner, with its units, and explain how the rates tell you who is faster.' }
+work = { en = "Find the minutes per mile, or the miles per minute, for each runner and compare." }
+hints = { en = ["Use the same unit rate for both runners.", "Minutes per mile: divide minutes by miles.", "A smaller time for one mile is faster."] }
+look_for = { en = ["Finds the same kind of unit rate for both runners, such as minutes per mile or miles per minute, with the units written.", "Names the faster runner and ties the decision to the rates, not to the distances or times alone.", "Explains the comparison in a sentence, saying that fewer minutes per mile means faster."] }

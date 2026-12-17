@@ -362,13 +362,6 @@ MA.8.DP.2.2	two-coins	0.5¦50%	1/3¦1/4¦2/3
 MA.8.DP.2.2	three-coins	0.375¦37.5%	1/4¦2/3¦1/8
 MA.8.DP.2.2	two-dice	2/72	1/3¦1/12¦1/6
 MA.8.DP.2.2	marbles-replacement	0.48¦48%	3/5¦6/25¦2/5
-MA.6.AR.1.4	distribute	5 + 15x	15x + 1¦5(3x + 1)
-MA.6.AR.1.4	combine	5 x	6x¦2x + 3x
-MA.6.AR.1.4	negative	8 - 12x	-12x - 8¦-4(3x - 2)
-MA.8.AR.1.3	florida	-11x(-9 + x^2)¦x(99 - 11x^2)¦11(9x - x^3)¦11x(-x^2 + 9)	99x - 11x^3¦11x(99 - x^2)¦11x(9 + x^2)
-MA.8.AR.1.3	both-terms	2x(4x + 6)¦4x(3 + 2x)¦x(8x + 12)	4x(2x + 12)¦8x^2 + 12x
-MA.8.AR.1.3	rectangle	5(x^2 + 3x)¦x(5x + 15)¦5x(3 + x)	5x(x + 15)¦5x^2 + 15x
-MA.8.AR.1.3	negative	-6x(-2x + 3)¦3x(4x - 6)¦2x(6x - 9)	6x(2x + 3)¦12x^2 - 18x
 MA.K.NSO.2.2	ones-left	-	13¦10
 MA.K.NSO.2.2	make	-	6¦106
 MA.K.NSO.2.2	twenty	-	0¦20
@@ -766,3 +759,278 @@ MA.5.DP.1.2	rain-mean	6/7 inch	6¦2
 MA.5.DP.1.2	median-even	5.0	11/2¦6
 MA.5.DP.1.2	plot-mean	-	24¦4
 MA.5.DP.1.2	rain-median	1 inch	0¦3
+MA.6.NSO.1.1	kai	-	-4
+MA.6.NSO.1.1	percent	70%	3/4¦75%
+MA.6.NSO.1.1	greatest	0.75¦75%	0.7¦72%
+MA.6.NSO.1.1	coldest	-2.50	-2.05¦-2.15
+MA.6.NSO.1.2	dive	-	8¦10
+MA.6.NSO.1.2	warmer	-	-9¦4
+MA.6.NSO.1.2	debt	-	-35¦50
+MA.6.NSO.1.3	fraction	0.75	-3/4¦4/3
+MA.6.NSO.1.3	submarine	-	-150¦15
+MA.6.NSO.1.3	mirror	-	true, true¦false, false
+MA.6.NSO.1.3	temperature	-	-2.5¦25
+MA.6.NSO.1.4	lemonade	-	5¦-10
+MA.6.NSO.1.4	gap	-	-23¦23
+MA.6.NSO.1.4	walk	-	-2¦2
+MA.6.NSO.2.1	product	6.80	0.68¦68
+MA.6.NSO.2.1	mistake	.24	2.4¦0.024
+MA.6.NSO.2.1	quotient	42.0	4.2¦420
+MA.6.NSO.2.1	area	3.60	36¦0.36
+MA.6.NSO.2.3	shirts	-	$11.75¦3.35
+MA.6.NSO.2.3	run	9/4¦2.25	3 3/4¦4 1/4
+MA.6.NSO.2.3	rope	-	9¦7
+MA.6.NSO.2.3	ribbon	-	10.125¦11.75
+MA.6.NSO.3.1	workout	-	96¦4
+MA.6.NSO.3.1	groups	-	72¦6
+MA.6.NSO.3.1	multiple	-	54¦3
+MA.6.NSO.3.1	simplify	-	3¦12
+MA.6.NSO.3.4	direct	-	360¦2^2 \times 3^2 \times 5
+MA.6.NSO.3.4	unfinished	-	2 \times 18¦2^3 \times 3^2
+MA.6.NSO.3.4	prime-power	-	2^4¦32
+MA.6.NSO.3.4	multiply-back	-	126¦56
+MA.6.NSO.3.5	to-percent	162.50%	16.25%
+MA.6.NSO.3.5	eighths	37.50%	3.75%
+MA.6.NSO.3.5	ten-times	-	4%
+MA.6.AR.1.1	profit	88.0	292.8¦128
+MA.6.AR.1.1	less-than	-	-7¦12
+MA.6.AR.1.1	notebooks	-	-8¦12
+MA.6.AR.1.3	florida	-	1¦-4
+MA.6.AR.1.3	square-mistake	-	-28¦-4
+MA.6.AR.1.3	divide	-	17¦5.5
+MA.6.AR.1.3	compare-squares	-	0¦42
+MA.6.AR.1.4	distribute	5 + 15x	15x + 1¦5(3x + 1)
+MA.6.AR.1.4	combine	5 x	6x¦2x + 3x
+MA.6.AR.1.4	negative	8 - 12x	-12x - 8¦-4(3x - 2)
+MA.6.AR.2.2	florida	-	-18¦-52
+MA.6.AR.2.2	variable-right	-	9¦15
+MA.6.AR.2.2	subtract-variable	-	-52¦-18
+MA.6.AR.2.2	temperature	-	-3¦-13
+MA.6.AR.3.1	part-part	2 to 3¦2/3	3:2¦12:18
+MA.6.AR.3.1	part-whole	2 to 5¦2/5	2:3¦12:30
+MA.6.AR.3.1	order	3 to 4¦3/4	4:3¦6:8
+MA.6.AR.3.2	reading	500/3	167¦166.67¦3/500
+MA.6.AR.3.2	per-word	-	500/3¦3/5
+MA.6.AR.3.2	price	-	1.50¦12¦8
+MA.6.AR.3.2	speed	-	540¦1/15
+MA.6.AR.3.2	rate	3 to 2¦3/2	2:3¦12:8
+MA.6.AR.3.3	blue	-	9.5¦10
+MA.6.AR.3.3	whole	-	11¦10.5
+MA.6.AR.3.3	yellow	-	17¦12
+MA.6.AR.3.3	add-mistake	-	12¦16
+MA.6.AR.3.4	protein	-	9.41¦0.094¦9
+MA.6.AR.3.4	non-protein	-	77/8¦32/340
+MA.6.AR.3.4	part	-	35¦171
+MA.6.AR.3.4	whole	-	4.32¦43.2
+MA.6.AR.3.5	better-buy	-	Store A¦A
+MA.6.AR.3.5	mixture	-	22¦13
+MA.6.AR.3.5	convert	-	6¦36
+MA.6.GR.1.1	across-x	-	y-axis¦neither
+MA.6.GR.1.1	fractions	-	x-axis¦neither
+MA.6.GR.1.1	on-axis	-	y-axis¦neither
+MA.6.GR.1.1	mistake	-	x-axis¦neither
+MA.6.GR.1.3	perimeter	-	21¦7
+MA.6.GR.1.3	area-fractions	10.0	13¦4
+MA.6.GR.1.3	fourth-vertex	-	4¦-2
+MA.6.GR.1.3	garden	-	48¦24
+MA.6.GR.1.3	mix-up	-	21 square units¦21
+MA.6.GR.2.1	right	-	48¦14
+MA.6.GR.2.1	slant-side	-	91¦168
+MA.6.GR.2.1	obtuse	-	48¦12
+MA.6.GR.2.1	compare	-	A
+MA.6.GR.2.2	house	-	72¦48
+MA.6.GR.2.2	l-shape	-	34¦16
+MA.6.GR.2.2	trapezoid-height	-	14¦3.5
+MA.6.GR.2.3	fractional-edges	15/2¦7.5	6¦3 3/4
+MA.6.GR.2.3	missing-height	-	12¦9
+MA.6.GR.2.3	tank	30,000	1030¦1,030
+MA.6.GR.2.3	compare-boxes	-	B
+MA.6.GR.2.4	box-net	-	27¦108
+MA.6.GR.2.4	box-mistake	-	48¦44
+MA.6.GR.2.4	compare-boxes	-	A
+MA.6.DP.1.2	median-even	10.0	12.5¦11
+MA.6.DP.1.2	mean	13/4¦3 1/4	13¦3
+MA.6.DP.1.2	mean-or-median	-	median
+MA.6.DP.1.4	bar-height	-	3¦12
+MA.6.DP.1.4	mean-or-median	-	median
+MA.6.DP.1.4	plot-median	3.0	5¦4
+MA.6.DP.1.5	five-numbers	-	0, 0, 27.33, 30.5, 120
+MA.6.DP.1.5	bar-count	3,5,1	4, 5, 0¦3, 6, 0
+MA.6.DP.1.5	whisker	-	120
+MA.6.DP.1.6	mean-moves	-	18¦11
+MA.6.DP.1.6	new-extreme	38,2	46, 6¦38, 38
+MA.6.DP.1.6	which-center	Mean	median
+MA.7.NSO.1.2	fraction-percent	37 1/2%	0.375%
+MA.7.NSO.1.2	repeat-percent	-	45%¦45.45%
+MA.7.NSO.1.2	win-percent	-	58%¦58.3%
+MA.7.NSO.1.2	not-walking	37 1/2%	62.5%¦9
+MA.7.NSO.2.1	sign-and-power	-5	13¦5
+MA.7.NSO.2.1	abs-group	-	22
+MA.7.NSO.2.1	fraction-power	5/2¦2 1/2	-5.5
+MA.7.NSO.2.1	six-steps	-	-1
+MA.7.NSO.2.3	temperature	-2 3/4	2.75¦-4.75
+MA.7.NSO.2.3	ribbon	-	10 2/3¦11
+MA.7.NSO.2.3	change	-	$9.35
+MA.7.NSO.2.3	flour	5/2¦2.5	4 3/4
+MA.7.AR.3.1	art-ratio	23 : 77	23:100¦77:23
+MA.7.AR.3.1	boys-percent	-	3/2
+MA.7.AR.3.1	markup-discount	-	100%¦93%
+MA.7.AR.3.1	percent-error	-	8.7%
+MA.7.AR.3.1	tax-tip	-	$29
+MA.7.AR.3.2	lawns	32 13/16	37.3333
+MA.7.AR.3.2	half-marathon	-	8.1
+MA.7.AR.3.2	typing	-	40
+MA.7.AR.3.2	muffins	-	19
+MA.7.AR.3.3	poster-area	-	1524
+MA.7.AR.3.3	weight	-	330.69
+MA.7.AR.3.3	volume	-	3.17
+MA.7.AR.3.3	exchange	-	271.74
+MA.7.AR.4.1	table-ratio	Proportional	not proportional
+MA.7.AR.4.1	table-difference	-	proportional
+MA.7.AR.4.1	taxi	-	proportional
+MA.7.AR.4.2	point	0.4	5/2
+MA.7.AR.4.2	table	-	1/4
+MA.7.AR.4.2	babysitter	-	1/9
+MA.7.AR.4.2	gallons	-	30
+MA.7.AR.4.4	table-equation	y=7x¦y = 7 x	y = 12x¦y = x/7¦7x
+MA.7.AR.4.4	swap-roles	h = e/8¦h=\frac{e}{8}¦h = 1/8 e	h = 8e¦h = e
+MA.7.AR.4.4	equation-table	21,35,56	10, 12, 15¦21 35 56
+MA.7.AR.4.4	printer	p=12m¦p = 12 m	p = m/12¦p = \frac{1}{12}m
+MA.7.AR.4.5	road-trip	-	4¦3.5
+MA.7.AR.4.5	apples	$20.00	20¦$15.50
+MA.7.AR.4.5	cyclist	-	12¦20.5
+MA.7.AR.4.5	paint	-	5¦5.14
+MA.7.AR.4.5	conveyor	-	5¦315
+MA.7.GR.1.2	l-shape	36 sq m	56¦20
+MA.7.GR.1.2	house	120 sq ft	96¦132
+MA.7.GR.1.2	lot	390 sq m	480¦300
+MA.7.GR.1.2	cut-corner	54 sq cm	66¦60
+MA.7.GR.1.3	pizza-crust	43.96 inches	21.98¦44
+MA.7.GR.1.3	measured-ratio	3.14	0.32¦3.1375
+MA.7.GR.1.3	wheel-diameter	20 inches	10¦197.192
+MA.7.GR.1.3	bike-wheel	88 inches	44¦176
+MA.7.GR.1.3	rug-radius	37.68 ft	18.84¦12
+MA.7.GR.1.4	pizza	12 \pi¦12pi¦12π	48\pi¦36\pi¦144\pi
+MA.7.GR.1.4	rectangle-link	314 sq cm	628¦31.4
+MA.7.GR.1.4	quarter-garden	16 \pi¦16pi¦16π	32\pi¦64\pi¦8\pi
+MA.7.GR.1.4	sprinkler	188.4 sq ft	94.2¦452.16
+MA.7.GR.1.4	dish	78.5 sq cm	314¦31.4
+MA.7.GR.1.5	photo	150 sq in	60¦24¦24
+MA.7.GR.1.5	area-scale	-	4¦60
+MA.7.GR.1.5	triangles	1.5¦1 1/2	3¦2/3
+MA.7.GR.1.5	rug-plan	96 sq in	24¦384
+MA.7.GR.1.5	sail	-	195¦0.025
+MA.7.GR.2.3	exact	90 \pi¦90pi¦90π	30\pi¦300\pi¦282.6
+MA.7.GR.2.3	diameter	175 \pi¦175pi¦175π	700\pi¦70\pi¦350\pi
+MA.7.GR.2.3	approximate	942 cu cm	314¦1884
+MA.7.GR.2.3	water-tank	37,680	37.68¦37680000
+MA.7.DP.1.1	street	-	150¦245¦390
+MA.7.DP.1.1	relay	-	6¦18¦2
+MA.7.DP.1.1	quiz	-	136¦81¦64
+MA.7.DP.1.2	medians	-	49¦45¦3
+MA.7.DP.1.2	spread	-	Class A¦A
+MA.7.DP.1.2	plots	-	44¦46¦-2
+MA.7.DP.1.3	pillows	-	0.01¦4300¦6
+MA.7.DP.1.3	poll	0.7¦7/10	30%¦280¦0.3
+MA.7.DP.1.3	lunch	-	9/50¦47¦11250
+MA.7.DP.1.3	bags	-	1.2¦45¦135
+MA.7.DP.1.4	angle	-	30¦0.3¦18
+MA.7.DP.1.4	mix	-	30¦150¦50
+MA.7.DP.1.4	bus	-	30¦7200¦30%
+MA.7.DP.1.4	sector	-	72¦5¦1/5
+MA.7.DP.1.5	class-count	-	3¦5¦12
+MA.7.DP.1.5	tallest	-	5¦4¦12
+MA.7.DP.2.1	ordered	-	6¦4¦8
+MA.7.DP.2.1	together	-	20¦5¦25
+MA.7.DP.2.1	cards	-	27¦3¦9
+MA.7.DP.2.2	forms	-	rain¦hail¦0.4
+MA.7.DP.2.2	bag-spin	-	bag¦0.45
+MA.7.DP.2.2	die	-	B
+MA.7.DP.2.4	coin	0.027¦27/1000	0.527¦0.5¦0.27
+MA.7.DP.2.4	die-trials	-	theoretical
+MA.7.DP.2.4	more-trials	-	first
+MA.8.NSO.1.1	florida	6.5	6¦7¦5.5
+MA.8.NSO.1.1	tenths	-	5.5¦5¦5.48
+MA.8.NSO.1.1	pi	-	5.14¦5¦5.2
+MA.8.NSO.1.1	classify	True, False, True, False	false, true, false, true¦true, true, true, true
+MA.8.NSO.1.2	symbol	-	=¦<
+MA.8.NSO.1.2	cube	-	>¦=
+MA.8.NSO.1.2	ties	=,<,=	=, >, =¦=, =, =
+MA.8.NSO.1.2	order	-	B, C¦A, B
+MA.8.NSO.1.4	florida	6.4 x 10^31	64000000000000000000000000000000¦6.4 × 10^-31¦0.64 × 10^32
+MA.8.NSO.1.4	earth-moon	-	0.8¦8100¦80
+MA.8.NSO.1.4	ant-virus	25,000¦2.5 × 10^4	2500¦250000¦2.5
+MA.8.NSO.1.6	total-distance	3.65 x 10^5	365000¦7.7 × 10^5¦3.65 × 10^4
+MA.8.NSO.1.6	mass-left	5.86 x 10^-3	3.7 × 10^-3¦0.00586¦5.86 × 10^3
+MA.8.NSO.1.6	light-travel	1.56 x 10^11	15.6 × 10^10¦1.56 × 10^10¦1.56 × 10^16
+MA.8.NSO.1.6	light-time	5 x 10^2	0.5 × 10^3¦500¦5 × 10^19
+MA.8.NSO.1.7	florida	4.25¦4 1/4	15/4¦9/4¦-17/4
+MA.8.NSO.1.7	sign	-	27¦-27¦-9
+MA.8.NSO.1.7	cube-root	-	23¦-23¦-17
+MA.8.NSO.1.7	rug	-	225¦169¦17
+MA.8.F.1.1	mapping	No	yes
+MA.8.F.1.1	repeat	Yes	no
+MA.8.F.1.1	table	No	yes
+MA.8.F.1.1	range	3,5,7¦{3, 5, 7}	3, 5, 7, 5¦0, 1, 2, 3¦5, 7
+MA.8.F.1.1	domain	Not a function	2, 4¦2, 2, 4¦yes
+MA.8.F.1.2	uneven-yes	Yes	no
+MA.8.F.1.2	even-no	No	yes
+MA.8.F.1.2	pat	No	yes
+MA.8.F.1.2	equation-linear	Yes	no
+MA.8.F.1.2	equation-square	No	yes
+MA.8.F.1.3	temperature	increasing,constant,decreasing¦Increasing, constant, decreasing	increasing, increasing, decreasing¦increasing, decreasing, decreasing¦decreasing, constant, increasing
+MA.8.F.1.3	pool	No	yes
+MA.8.F.1.3	count	-	1¦3¦0
+MA.8.AR.1.3	florida	-11x(-9 + x^2)¦x(99 - 11x^2)¦11(9x - x^3)¦11x(-x^2 + 9)	99x - 11x^3¦11x(99 - x^2)¦11x(9 + x^2)
+MA.8.AR.1.3	both-terms	2x(4x + 6)¦4x(3 + 2x)¦x(8x + 12)	4x(2x + 12)¦8x^2 + 12x
+MA.8.AR.1.3	rectangle	5(x^2 + 3x)¦x(5x + 15)¦5x(3 + x)	5x(x + 15)¦5x^2 + 15x
+MA.8.AR.1.3	negative	-6x(-2x + 3)¦3x(4x - 6)¦2x(6x - 9)	6x(2x + 3)¦12x^2 - 18x
+MA.8.AR.3.2	two-points	-2/1	2¦-1/2¦1/2
+MA.8.AR.3.2	table	2/1	3¦-2¦1/2
+MA.8.AR.3.2	candle	-2/1	2¦-1/2¦-6
+MA.8.AR.3.2	horizontal	-	4¦undefined¦1
+MA.8.AR.3.3	table	y=2x+3¦y = 3 + 2x	y = 3x + 2¦y = 2x - 3
+MA.8.AR.3.3	gym	y=15x+20	y = 20x + 15¦y = 25x
+MA.8.AR.3.3	swap	y=-3x+4	y = 4x - 3¦y = 3x + 4
+MA.8.AR.3.3	negative	y=3x-2	y = 3x + 2¦y = 3x + 1
+MA.8.AR.3.5	palm-slope	21/100¦0.210	4.76¦4.9
+MA.8.AR.3.5	palm-intercept	49/10¦4.90	7¦2.1
+MA.8.AR.3.5	temperature	1.8¦18/10¦36/20	5/9¦32
+MA.8.AR.3.5	line-of-fit	9.0	15¦3
+MA.8.AR.4.2	cross	2,5	5, 2¦0, 1
+MA.8.AR.4.2	off-page	-20,-6	-6, -20¦none
+MA.8.AR.4.2	negative	-1,2	1, 2¦2, -1
+MA.8.AR.4.3	cross	2,4	4, 2¦-2, 6
+MA.8.AR.4.3	gym	6,80	80, 6¦20, 50
+MA.8.AR.4.3	approximate	0.70	1¦2/3¦0.67
+MA.8.AR.4.3	intercepts	-1,2	3, 0¦2, -1
+MA.8.GR.1.1	ladder	15.0	21¦3
+MA.8.GR.1.1	model-tv	20.0	28¦4
+MA.8.GR.1.1	added-legs	17.0	23¦7
+MA.8.GR.1.2	first-quadrant	5.0	7¦25
+MA.8.GR.1.2	negative	10.0	14¦100
+MA.8.GR.1.2	map	15.0	21¦225
+MA.8.GR.1.6	one-angle	135.0	1080¦180
+MA.8.GR.1.6	sides	10.0	8¦12
+MA.8.GR.1.6	expressions	36.0	72¦18
+MA.8.GR.1.6	times-180	-	1080¦540
+MA.8.GR.2.3	reflect-y	-1,2,-4,2,-3,5	1, -2, 4, -2, 3, -5¦1, 2, 4, 2, 3, 5
+MA.8.GR.2.3	translate	2,2	-6, 8¦2, 8
+MA.8.GR.2.3	rotate-ccw	-1,3	1, -3¦3, -1
+MA.8.GR.2.3	dilate	3,-2	12, -8¦6, -4
+MA.8.GR.2.3	direction	Clockwise	counterclockwise¦anticlockwise
+MA.8.GR.2.4	puck	4.0	7¦9
+MA.8.GR.2.4	shadow	27.0	20¦6
+MA.8.GR.2.4	match-sides	15.0	5.4¦11
+MA.8.GR.2.4	scale	3.0	10¦1/3
+MA.8.DP.1.2	study	Positive	negative¦none
+MA.8.DP.1.2	cocoa	Negative	positive¦none
+MA.8.DP.1.2	reversed	Positive	negative¦none
+MA.8.DP.2.1	three-coins	-	8¦1
+MA.8.DP.2.1	four-coins	-	16¦4
+MA.8.DP.2.1	two-dice	-	15¦36
+MA.8.DP.2.1	order-matters	-	1¦4
+MA.8.DP.2.3	die-300	-	294¦1/6
+MA.8.DP.2.3	three-flips	-	56¦3/8
+MA.8.DP.2.3	spinner-twice	-	40¦20
+MA.8.DP.2.3	marbles-twice	-	80¦40

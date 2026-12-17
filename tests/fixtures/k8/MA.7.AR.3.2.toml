@@ -1,0 +1,88 @@
+checker = "dsl"
+example = false
+grade = 7
+benchmarks = ["MA.7.AR.3.2"]
+langs = ["en"]
+
+[title]
+en = "Real-world proportions"
+
+# Florida's first example: a constant rate, with hours and minutes in one time.
+[[problem]]
+id = "lawns"
+level = "stretch"
+form = "direct"
+answer = "32.8125"
+given = { lawns = 4, hours = 3, minutes = 45, total = 35 }
+check = 'proportion(given.lawns, given.hours + given.minutes / known(60), given.total)'
+cross_check = 'unit_rate(given.hours + given.minutes / known(60), given.lawns) * given.total'
+trap = 'given.lawns * given.total / (given.hours + given.minutes / known(60))'
+text = { en = 'Scott needs to mow {given.total} lawns. He can mow {given.lawns} lawns in {given.hours} hours and {given.minutes} minutes. Assume that he mows each lawn in the same amount of time. How many hours will it take him to mow {given.total} lawns? Give the answer as a decimal.' }
+work = { en = "Write 3 hours 45 minutes in hours, then set up the proportion with lawns over hours on both sides." }
+hints = { en = ["45 minutes is part of an hour. Write the time in hours.", "Put lawns over hours the same way on both sides of the proportion.", "Find the time for one lawn, then multiply by 35."] }
+solution = { en = ["3 hours 45 minutes is 3.75 hours. One lawn takes 3.75 ÷ 4 = 0.9375 hours, and 35 lawns take 35 · 0.9375.", "It will take him {} hours."] }
+
+# Florida's second example, with the answer rounded to a tenth.
+[[problem]]
+id = "half-marathon"
+level = "practice"
+form = "missing"
+answer = "21.1"
+given = { km = 10, miles = "6.2", half = "13.1" }
+check = 'rounded(proportion(given.miles, given.km, given.half), 0.1)'
+cross_check = 'rounded(given.half * (given.km / given.miles), 0.1)'
+trap = 'rounded(proportion(given.km, given.miles, given.half), 0.1)'
+text = { en = 'A {given.km}-kilometer race is about {given.miles} miles. A half-marathon is {given.half} miles. About how many kilometers is a half-marathon? Round to the nearest tenth.' }
+work = { en = "Put kilometers over miles on both sides of the proportion." }
+hints = { en = ["Both ratios must compare kilometers with miles in the same order.", "How many kilometers are in 1 mile?", "Multiply that by 13.1."] }
+solution = { en = ["There are about 10 ÷ 6.2 kilometers in a mile, and 13.1 miles is about 21.13 kilometers.", "A half-marathon is about {} kilometers."] }
+
+# Hours and minutes in one unit.
+[[problem]]
+id = "typing"
+level = "practice"
+form = "compare"
+answer = "2400"
+given = { words = 120, minutes = 3, hours = 1 }
+check = 'proportion(given.minutes, given.words, given.hours * known(60))'
+cross_check = 'unit_rate(given.words, given.minutes) * given.hours * known(60)'
+trap = 'proportion(given.minutes, given.words, given.hours)'
+text = { en = 'Pam types {given.words} words in {given.minutes} minutes and keeps the same speed. How many words does she type in {given.hours} hour?' }
+work = { en = "Change the hour to minutes so both ratios use the same unit." }
+hints = { en = ["The 3 is in minutes. What is 1 hour in minutes?", "Words per minute is the same all the time.", "Multiply the words per minute by the number of minutes."] }
+solution = { en = ["1 hour is 60 minutes. Pam types 40 words each minute, and 60 · 40 = 2400.", "She types {} words."] }
+
+# Multiplying, not adding, keeps the ratio.
+[[problem]]
+id = "muffins"
+level = "practice"
+form = "mistake"
+answer = "5"
+given = { cups = 3, muffins = 24, want = 40 }
+check = 'proportion(given.muffins, given.cups, given.want)'
+cross_check = 'given.want / (given.muffins / given.cups)'
+trap = 'given.cups + given.want - given.muffins'
+text = { en = '{given.cups} cups of flour make {given.muffins} muffins. Kai wants {given.want} muffins and says he needs 19 cups, because he needs 16 more muffins and 3 + 16 = 19. How many cups of flour does he need?' }
+work = { en = "Find the cups of flour for one muffin, then for 40." }
+hints = { en = ["Adding the same amount to both parts does not keep the ratio.", "How many muffins does one cup make?", "Divide 40 by that number."] }
+solution = { en = ["One cup makes 8 muffins, so 40 muffins need 40 ÷ 8 cups.", "Kai needs {} cups of flour."] }
+
+[[problem]]
+id = "compare-10k"
+level = "stretch"
+form = "always"
+open = true
+text = { en = 'Ashley normally runs 10-kilometer races, which is about 6.2 miles. A half-marathon is 13.1 miles, or about 21.1 kilometers. How does the half-marathon compare with her normal 10K race? Say it with a ratio or a comparison of the two distances in the same unit.' }
+work = { en = "Put both distances in the same unit, then compare them." }
+hints = { en = ["Use kilometers for both distances.", "Divide 21.1 by 10.", "Say it in words."] }
+look_for = { en = ["Compares the two distances in the same unit, with a ratio or a difference.", "Says the half-marathon is a little more than twice as long as the 10K, or says how much longer it is.", "Does not compare kilometers to miles directly."] }
+
+[[problem]]
+id = "set-up"
+level = "challenge"
+form = "cases"
+open = true
+text = { en = 'A faucet fills 5 liters in 2 minutes. Write a proportion that tells how many liters it fills in 7 minutes, label each quantity with its unit, and say what has to be true about the rate for the proportion to work.' }
+work = { en = "Write the proportion with units, solve it, and state the assumption." }
+hints = { en = ["Put liters over minutes on both sides.", "Write the unknown as a letter.", "Does the faucet fill at the same speed all the time?"] }
+look_for = { en = ["Writes two equal ratios in the same order, such as liters over minutes on both sides, with units labelled.", "States the assumption that the faucet fills at a constant rate.", "Solves to the correct amount for 7 minutes."] }

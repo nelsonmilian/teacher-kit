@@ -1,0 +1,92 @@
+checker = "dsl"
+example = false
+grade = 6
+benchmarks = ["MA.6.NSO.1.1"]
+langs = ["en"]
+
+[title]
+en = "Plot, order and compare rational numbers"
+
+[[problem]]
+id = "kai"
+level = "practice"
+form = "mistake"
+answer = "-9"
+given = { a = -9, b = -4 }
+check = 'min(given.a, given.b)'
+cross_check = 'if given.a - given.b < 0 { given.a } else { given.b }'
+trap = 'if abs(given.a) < abs(given.b) { given.a } else { given.b }'
+text = { en = 'Kai says "\({given.a} > {given.b}\)" because 9 is greater than 4, so \({given.b}\) is the lesser number. Which of \({given.a}\) and \({given.b}\) is really the lesser number?' }
+work = { en = "Place both numbers on a number line and see which is farther left." }
+hints = { en = ["Both numbers are on the same side of zero.", "Which of the two is farther from zero, and which way is that?", "The number farther left on the line is the lesser number."] }
+solution = { en = ['\(-9\) is 9 units left of zero and \(-4\) is 4 units left, so \(-9\) is farther left.', 'The lesser number is {}.'] }
+
+[[problem]]
+id = "percent"
+level = "practice"
+form = "compare"
+answer = "0.7"
+given = { a = "3/4", p = 70 }
+check = 'min(given.a * 100, given.p) / 100'
+cross_check = 'if given.p < given.a * 100 { given.p / 100 } else { given.a }'
+trap = 'if given.p < given.a { given.p / 100 } else { given.a }'
+text = { en = 'One tank is {given.a} full. A second tank is {given.p}% full. Which tank holds less? Give its amount as a decimal.' }
+work = { en = "Write both amounts as hundredths before you compare." }
+hints = { en = ["The two amounts are written in different forms.", "A percent is a number of hundredths.", "Write 3/4 as a number of hundredths."] }
+solution = { en = ['\(\frac{3}{4} = 75\%\), and 70% is less than 75%.', 'The tank with less holds {}.'] }
+
+[[problem]]
+id = "greatest"
+level = "stretch"
+form = "most"
+answer = "3/4"
+given = { a = "0.7", b = "3/4", c = 72 }
+check = 'max(given.a * 100, given.b * 100, given.c) / 100'
+cross_check = '''
+let first = if given.a > given.b { given.a } else { given.b }
+if first > given.c / 100 { first } else { given.c / 100 }
+'''
+trap = 'given.c / 100'
+text = { en = 'Three students report how much of a pizza they ate: {given.a}, {given.b} and {given.c}%. Who ate the greatest amount? Give that number as the student wrote it.' }
+work = { en = "Write all three amounts in the same form, then compare." }
+hints = { en = ["The amounts are in three different forms.", "Hundredths work for all three.", "Which amount has the most hundredths?"] }
+solution = { en = ['In hundredths the amounts are 70, 75 and 72.', 'The greatest amount is {}.'] }
+
+[[problem]]
+id = "coldest"
+level = "stretch"
+form = "direct"
+answer = "-2.5"
+unit = { en = "°C" }
+given = { a = "-2.5", b = "-2.05", c = "-2.15" }
+check = 'min(given.a, given.b, given.c)'
+cross_check = '''
+let first = if given.a < given.b { given.a } else { given.b }
+if first < given.c { first } else { given.c }
+'''
+trap = '0 - min(abs(given.a), abs(given.b), abs(given.c))'
+text = { en = 'Three mornings were {given.a}, {given.b} and {given.c} degrees Celsius. What was the lowest temperature?' }
+work = { en = "Line the decimals up by place value and decide which is farthest below zero." }
+hints = { en = ["All three are below zero.", "The lowest is the one farthest below zero.", "Write each as hundredths of a degree."] }
+solution = { en = ['In hundredths the temperatures are -250, -205 and -215.', 'The lowest temperature is {} degrees.'] }
+
+[[problem]]
+id = "define"
+level = "practice"
+form = "direct"
+open = true
+text = { en = 'Maya says that \(-\frac{3}{4}\), 0.2 and 5 are all rational numbers. Is she right? Explain what makes a number rational, and write each of the three as a fraction of two integers.' }
+work = { en = "Write each number as one integer over another." }
+hints = { en = ["Think of a fraction with an integer on top and an integer on the bottom.", "Can 0.2 be written as tenths?", "Can a whole number be written over 1?"] }
+look_for = { en = ["States that a rational number can be written as a fraction of two integers with a nonzero denominator.", "Writes the three numbers as fractions, such as -3/4, 2/10 or 1/5, and 5/1.", "Concludes that Maya is right and says the set includes whole numbers, fractions, decimals that end and negatives."] }
+
+[[problem]]
+id = "plot"
+level = "practice"
+form = "direct"
+open = true
+figure = { line = [-3, 3], labels = "all" }
+text = { en = 'Plot and label \(-2\frac{1}{2}\), \(-\frac{3}{4}\) and \(1\frac{1}{4}\) on the number line. Then write the three numbers in order from least to greatest.' }
+work = { en = "Mark each point between the two whole numbers it falls between." }
+hints = { en = ["Negative numbers sit left of zero.", "-2 1/2 is halfway between -3 and -2.", "-3/4 is between -1 and 0, closer to -1."] }
+look_for = { en = ["Places -2 1/2 halfway between -3 and -2, -3/4 between -1 and 0 nearer -1, and 1 1/4 a quarter past 1.", "Labels each point with its number.", "Lists the numbers as -2 1/2, -3/4, 1 1/4, reading left to right."] }

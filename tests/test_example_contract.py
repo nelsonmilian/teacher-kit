@@ -191,34 +191,105 @@ PACKS = {
     "MA.5.DP.1.1": ["frequency"],
     "MA.5.DP.1.2": ["summary"],
     # Grades 6–8
+    "MA.6.NSO.1.1": ["order"],
+    "MA.6.NSO.1.2": ["order"],
+    "MA.6.NSO.1.3": ["absolute"],
+    "MA.6.NSO.1.4": ["absolute", "order"],
+    "MA.6.NSO.2.1": ["multiply"],
     "MA.6.NSO.2.2": ["multiply"],
+    "MA.6.NSO.2.3": ["add", "multiply"],
+    "MA.6.NSO.3.1": ["factors"],
     "MA.6.NSO.3.2": ["factors"],
     "MA.6.NSO.3.3": ["power"],
+    "MA.6.NSO.3.4": ["factors", "power"],
+    "MA.6.NSO.3.5": ["percent"],
     "MA.6.NSO.4.1": ["add"],
     "MA.6.NSO.4.2": ["multiply"],
+    "MA.6.AR.1.1": ["express"],
+    "MA.6.AR.1.3": ["expr"],
     "MA.6.AR.1.4": ["rewrite"],
     "MA.6.AR.2.1": ["truth"],
+    "MA.6.AR.2.2": ["add"],
     "MA.6.AR.2.4": ["missing", "add", "multiply"],
+    "MA.6.AR.3.1": ["ratio"],
+    "MA.6.AR.3.2": ["ratio"],
+    "MA.6.AR.3.3": ["ratio"],
+    "MA.6.AR.3.4": ["ratio"],
+    "MA.6.AR.3.5": ["ratio", "units"],
+    "MA.6.GR.1.1": ["transform"],
     "MA.6.GR.1.2": ["plane"],
+    "MA.6.GR.1.3": ["plane", "perimeter", "area"],
+    "MA.6.GR.2.1": ["area"],
+    "MA.6.GR.2.2": ["area"],
+    "MA.6.GR.2.3": ["solid"],
+    "MA.6.GR.2.4": ["solid"],
+    "MA.6.DP.1.2": ["summary"],
+    "MA.6.DP.1.4": ["plot.data", "summary"],
+    "MA.6.DP.1.5": ["summary", "plot.data"],
+    "MA.6.DP.1.6": ["summary"],
     "MA.7.NSO.1.1": ["power"],
+    "MA.7.NSO.1.2": ["percent"],
+    "MA.7.NSO.2.1": ["power", "absolute"],
     "MA.7.NSO.2.2": ["add", "multiply"],
+    "MA.7.NSO.2.3": ["add", "multiply"],
     "MA.7.AR.1.1": ["polynomial", "rewrite"],
     "MA.7.AR.1.2": ["rewrite"],
+    "MA.7.AR.3.1": ["percent", "ratio"],
+    "MA.7.AR.3.2": ["ratio"],
+    "MA.7.AR.3.3": ["units", "ratio"],
+    "MA.7.AR.4.1": ["ratio"],
+    "MA.7.AR.4.2": ["ratio"],
+    "MA.7.AR.4.4": ["ratio"],
+    "MA.7.AR.4.5": ["ratio"],
     "MA.7.GR.1.1": ["area"],
+    "MA.7.GR.1.2": ["area"],
+    "MA.7.GR.1.3": ["ratio"],
+    "MA.7.GR.1.4": ["circle", "area"],
+    "MA.7.GR.1.5": ["area", "similar"],
+    "MA.7.GR.2.3": ["solid"],
+    "MA.7.DP.1.1": ["summary"],
+    "MA.7.DP.1.2": ["summary"],
+    "MA.7.DP.1.3": ["ratio", "inference"],
+    "MA.7.DP.1.4": ["ratio"],
+    "MA.7.DP.1.5": ["plot.data"],
+    "MA.7.DP.2.1": ["enumerate"],
+    "MA.7.DP.2.2": ["probability", "order"],
     "MA.7.DP.2.3": ["probability"],
+    "MA.7.DP.2.4": ["probability", "order"],
+    "MA.8.NSO.1.1": ["real.order", "round"],
+    "MA.8.NSO.1.2": ["real.order"],
     "MA.8.NSO.1.3": ["power"],
+    "MA.8.NSO.1.4": ["round", "ratio"],
     "MA.8.NSO.1.5": ["add", "multiply"],
+    "MA.8.NSO.1.6": ["add", "multiply"],
+    "MA.8.NSO.1.7": ["power"],
+    "MA.8.F.1.1": ["function"],
+    "MA.8.F.1.2": ["function", "line"],
+    "MA.8.F.1.3": ["function"],
     "MA.8.AR.1.1": ["power"],
     "MA.8.AR.1.2": ["polynomial"],
     "MA.8.AR.1.3": ["rewrite", "polynomial"],
     "MA.8.AR.3.1": ["ratio", "line"],
+    "MA.8.AR.3.2": ["line"],
+    "MA.8.AR.3.3": ["line"],
+    "MA.8.AR.3.5": ["line"],
     "MA.8.AR.4.1": ["truth", "system"],
+    "MA.8.AR.4.2": ["system"],
+    "MA.8.AR.4.3": ["system"],
+    "MA.8.GR.1.1": ["pythagoras"],
+    "MA.8.GR.1.2": ["pythagoras"],
     "MA.8.GR.1.3": ["shape", "pythagoras"],
     "MA.8.GR.1.4": ["angle"],
     "MA.8.GR.1.5": ["angle"],
+    "MA.8.GR.1.6": ["angle"],
     "MA.8.GR.2.1": ["transform"],
     "MA.8.GR.2.2": ["transform"],
+    "MA.8.GR.2.3": ["transform"],
+    "MA.8.GR.2.4": ["similar", "ratio"],
+    "MA.8.DP.1.2": ["association"],
+    "MA.8.DP.2.1": ["enumerate"],
     "MA.8.DP.2.2": ["probability"],
+    "MA.8.DP.2.3": ["probability"],
 }
 # Reviewed through a pack a reader judges in full: no checked problem, so no capability is bound and no claim
 # is linked. Each problem is open, with what to look for.
@@ -242,6 +313,17 @@ RUBRIC_PACKS = {
     "MA.5.AR.2.1",
     "MA.5.GR.4.1",
     "MA.5.GR.4.2",
+    # Grades 6–8
+    "MA.6.AR.1.2",
+    "MA.6.AR.2.3",
+    "MA.6.DP.1.1",
+    "MA.6.DP.1.3",
+    "MA.7.AR.4.3",
+    "MA.7.GR.2.1",
+    "MA.7.GR.2.2",
+    "MA.8.AR.3.4",
+    "MA.8.DP.1.1",
+    "MA.8.DP.1.3",
 }
 
 
@@ -618,7 +700,7 @@ def test_sympy_agrees_with_every_pilot_answer_and_trap():
             assert wrong != answer, where
             assert [read(text) for text in said[problem["id"]]["grades"]["traps"]] == [wrong], where
             seen += 1
-    assert (len(found), seen) == (195, 767)
+    assert (len(found), seen) == (266, 1035)
 
 
 # Temporary, until the Rust engine is the default: the page's JS engine on the same problems. Each DSL check is
@@ -626,8 +708,9 @@ def test_sympy_agrees_with_every_pilot_answer_and_trap():
 # and points. Remove this test and as_js with the JS checker. The SymPy test above stays.
 # Differences recorded, not fixed: operations the page's JS engine does not have, so a problem whose checks use one
 # has no JS twin. SymPy above still works every one of them. A relation's domain and range are there, but as several
-# answers, which the page cannot hold a trap to.
-JS_LACKS = {"histogram", "mean", "median", "relativeFrequency", "proportion", "similar_sss", "sample_inference",
+# answers, which the page cannot hold a trap to. The page multiplies an amount only by a number (mul), and will not
+# turn pounds, a weight, into kilograms, a mass, or gallons into liters (to).
+JS_LACKS = {"mul", "to", "histogram", "mean", "median", "relativeFrequency", "proportion", "similar_sss", "sample_inference",
             "avg_rate", "arc_sector", "box_surface_area", "affine_model", "lcm", "primePowers", "record", "domain",
             "range"}
 JS_ENGINE = """
@@ -692,7 +775,7 @@ def test_the_page_js_engine_agrees_with_the_rust_engine_on_every_pilot_problem()
             # Both follow the known mistake to the same wrong answer.
             assert [read(result["trap"])] == [read(t) for t in rust[result["id"]]["grades"]["traps"]], where
             seen += 1
-    assert seen == 750
+    assert seen == 956
     # With the mistake's answer stated in place of the right one, the JS engine refuses every problem, as Rust would.
     for code, results in twins(wrong=True).items():
         assert all(not r["ok"] and any("check gives" in note for note in r["notes"]) for r in results), (code, results)

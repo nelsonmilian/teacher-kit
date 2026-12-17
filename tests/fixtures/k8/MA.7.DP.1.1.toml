@@ -1,0 +1,81 @@
+checker = "dsl"
+example = false
+grade = 7
+benchmarks = ["MA.7.DP.1.1"]
+langs = ["en"]
+
+[title]
+en = "Which measure fits the data?"
+
+# An outlier pulls the mean away from the median.
+[[problem]]
+id = "street"
+level = "practice"
+form = "compare"
+answer = "145"
+given = { p = [210, 225, 230, 240, 250, 255, 260, 1450] }
+check = "Data(given.p).mean() - Data(given.p).median()"
+cross_check = "sum(given.p) / len(given.p) - (given.p[3] + given.p[4]) / 2"
+trap = "Data(given.p).mean() - given.p[3]"
+unit = { en = "thousand dollars" }
+text = { en = "Eight homes on one street sold for these prices, in thousands of dollars: {given.p}. One sale was a mansion. How much larger is the mean price than the median price?" }
+work = { en = "Find the mean and the median, then subtract." }
+hints = { en = ["The prices are already in order, so the median sits between the two middle prices.", "Add all eight prices and divide by eight for the mean.", "Subtract the median from the mean."] }
+solution = { en = ["The mean is 3120 ÷ 8 = 390 and the median is (240 + 250) ÷ 2 = 245.", "The mean is larger by {} thousand dollars, so the mansion pulls the mean far above a typical sale."] }
+
+# Range grows with one slow runner, the IQR does not.
+[[problem]]
+id = "relay"
+level = "practice"
+form = "direct"
+answer = "9"
+given = { t = [12, 13, 13, 14, 14, 15, 15, 30] }
+check = "(max(given.t) - min(given.t)) / Data(given.t).iqr()"
+cross_check = '''
+let f = Data(given.t).five()
+(f[4] - f[0]) / (f[3] - f[1])
+'''
+trap = "(max(given.t) - min(given.t)) / (given.t[6] - given.t[0])"
+text = { en = "Eight runners finished a race in these times, in seconds: {given.t}. One runner stumbled. How many times as large as the interquartile range is the range?" }
+work = { en = "Find the range and the interquartile range, then divide." }
+hints = { en = ["The range is the greatest time minus the least time.", "Find the median of each half of the list for the quartiles.", "Divide the range by the interquartile range."] }
+solution = { en = ["The range is 30 − 12 = 18. The quartiles are 13 and 15, so the interquartile range is 2.", "The range is {} times the interquartile range, so one stumble moves the range but hardly moves the middle half."] }
+
+# Taking out an outlier changes the mean a lot and the median a little.
+[[problem]]
+id = "quiz"
+level = "stretch"
+form = "mistake"
+answer = "17"
+given = { s = [58, 60, 62, 64, 66, 68, 70, 200] }
+check = "Data(given.s).mean() - (sum(given.s) - given.s[7]) / (len(given.s) - 1)"
+cross_check = "(given.s[7] - (sum(given.s) - given.s[7]) / (len(given.s) - 1)) / len(given.s)"
+trap = "given.s[7] - (sum(given.s) - given.s[7]) / (len(given.s) - 1)"
+text = { en = "Scores on a quiz were {given.s}. The 200 was a typing mistake. Dee says the mean changes by 136 when the 200 is removed. By how much does the mean really change?" }
+work = { en = "Find the mean with the 200 and the mean without it, then subtract." }
+hints = { en = ["Add all eight scores and divide by eight.", "Add the seven scores that are left and divide by seven.", "Subtract the smaller mean from the larger."] }
+solution = { en = ["With the 200 the mean is 648 ÷ 8 = 81. Without it the mean is 448 ÷ 7 = 64.", "The mean changes by {}. The 136 is the gap between the 200 and the other mean, not the change in the mean."] }
+
+# Choose a measure of center from a histogram.
+[[problem]]
+id = "center"
+level = "practice"
+form = "cases"
+open = true
+figure = { histogram = [2, 6, 7, 3, 1, 0, 1], edges = [0, 20, 40, 60, 80, 100, 120, 140], step = 1, axes = ["Dollars saved", "Students"] }
+text = { en = "The histogram shows how many dollars 20 students saved in one week. Would the mean or the median better describe a typical student? Explain your choice, and say what the one student far to the right does to each measure." }
+work = { en = "Name a measure, then give a reason that uses the shape of the histogram." }
+hints = { en = ["Look for a bar far from the others.", "Think about which measure moves when one value is very large.", "Does a typical student save as much as the far bar?"] }
+look_for = { en = ["Chooses the median as the better description of a typical student, or chooses the mean and gives a reason that is consistent with the data.", "Points to the bar far to the right as an outlier that pulls the mean up.", "Says the median stays near the main group of bars, because it depends on position and not on size."] }
+
+# Choose a measure of variation from a box plot with outliers.
+[[problem]]
+id = "spread"
+level = "stretch"
+form = "most"
+open = true
+figure = { box_plot = [20, 30, 35, 42, 55], outliers = [90, 95], scale = [0, 100], step = 10, title = "Minutes spent on homework" }
+text = { en = "The box plot shows minutes of homework last night for a class. Two students spent far longer than the rest. Would the range or the interquartile range better describe how spread out the class is? Explain your choice." }
+work = { en = "Say which measure you choose and why the two dots matter." }
+hints = { en = ["Find the dots beside the whiskers.", "Which measure uses the least and greatest values?", "Which measure uses only the middle half?"] }
+look_for = { en = ["Chooses the interquartile range, or chooses the range and says plainly that it includes the two outliers.", "Says the range would be stretched by the two far dots while the box shows the spread of most students.", "Gives a reason in words about the data, not only the name of a measure."] }

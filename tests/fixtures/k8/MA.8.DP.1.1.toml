@@ -1,0 +1,55 @@
+checker = "dsl"
+example = false
+grade = 8
+benchmarks = ["MA.8.DP.1.1"]
+langs = ["en"]
+
+[title]
+en = "Scatter plot or line graph?"
+
+# Florida's English and mathematics grades: no variable is the independent one.
+[[problem]]
+id = "grades"
+level = "practice"
+form = "direct"
+open = true
+figure = { table = [["English", 78, 85, 90, 72, 95, 66, 88], ["Mathematics", 74, 88, 92, 70, 97, 60, 85]] }
+text = { en = "Jaylyn records the English grade and the mathematics grade of seven students. She wants to know whether the two grades are associated. Say which graph fits, a scatter plot or a line graph, and why. Then plot the seven points with English on the horizontal axis." }
+work = { en = "Choose the graph, give a reason, then plot the points on a plane with scaled and labelled axes." }
+hints = { en = ["Is either grade something you choose, or something that depends on time?", "What does each student give you: one number or two?", "Mark each student as one point: English across, mathematics up."] }
+look_for = { en = ["Chooses a scatter plot and says the aim is to see whether the two variables are associated, with neither one treated as the independent variable.", "Labels both axes with the quantity and picks a scale that fits all seven pairs.", "Plots seven points, one for each student, at the right English and mathematics values, and does not join them with a line."] }
+
+# Florida's weekly quiz grades: time is the independent variable.
+[[problem]]
+id = "quiz"
+level = "practice"
+form = "direct"
+open = true
+figure = { table = [["Week", 1, 2, 3, 4, 5, 6], ["Quiz grade", 70, 75, 72, 80, 84, 90]] }
+text = { en = "Samantha records her social studies quiz grade each week for six weeks. Say which graph fits, a scatter plot or a line graph, and why. Then draw it, with the weeks on the horizontal axis." }
+work = { en = "Choose the graph, give a reason, then draw it with scaled and labelled axes." }
+hints = { en = ["Which variable is time?", "Time goes on the horizontal axis. What changes as time goes on?", "Plot the six points, then decide whether to join them."] }
+look_for = { en = ["Chooses a line graph and says time is the independent variable, so the change from week to week is the story.", "Puts weeks on the horizontal axis and grades on the vertical axis, each labelled, with a scale that fits all six grades.", "Plots all six points in the right places and joins them in order from week to week."] }
+
+# Choosing the graph for three situations.
+[[problem]]
+id = "which-graph"
+level = "stretch"
+form = "cases"
+open = true
+text = { en = "For each situation, say whether a scatter plot or a line graph is the better choice, and give a reason: (a) the height of a plant measured each day for ten days; (b) the number of hours students sleep and their reaction time; (c) the temperature of a pot of water each minute while it heats." }
+work = { en = "Write the better graph for (a), (b) and (c), each with a reason." }
+hints = { en = ["Ask whether one of the two variables is time.", "Does one variable depend on the other, or are they just compared?", "Would joining the points tell you something about the values between measurements?"] }
+look_for = { en = ["Chooses a line graph for the plant and for the water, because each is measured over time and the change is the story.", "Chooses a scatter plot for sleep and reaction time, because the aim is to look for an association with neither variable being time.", "Gives a reason for each choice that names time or association, not only the look of the graph."] }
+
+# Construct from a table of at most twenty points and say what is different.
+[[problem]]
+id = "construct"
+level = "challenge"
+form = "backwards"
+open = true
+figure = { table = [["Height (cm)", 150, 155, 158, 162, 165, 170, 172, 178], ["Arm span (cm)", 148, 156, 157, 164, 166, 168, 175, 177]] }
+text = { en = "A table shows the height and the arm span of eight students. Decide whether a scatter plot or a line graph is appropriate, then construct it, choosing a scale for each axis. Say one way a scatter plot and a line graph are alike and one way they differ." }
+work = { en = "Decide, draw, and write two sentences comparing the two kinds of graph." }
+hints = { en = ["Is height or arm span a time?", "Both numbers are between 140 and 180, so the axes need not start at zero. Mark a break if you do not start at zero.", "Both kinds of graph put points on a plane."] }
+look_for = { en = ["Chooses a scatter plot, because the question is whether height and arm span go together, and neither variable is time.", "Plots eight points with labelled axes and a scale that fits the data, and does not join the points.", "Says both graphs show pairs of numbers as points on a plane, and a line graph joins the points in order because one variable is time, which a scatter plot does not."] }

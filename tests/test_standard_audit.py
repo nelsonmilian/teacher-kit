@@ -61,8 +61,8 @@ def test_standards_keep_action_requirements_and_untested_work_separate(monkeypat
     assert rows["MA.6.AR.2.4"]["plan"]["linked"] == ["missing", "add", "multiply"]
     assert not rows["MA.6.AR.2.4"]["candidate"] and "linear.solve" not in rows["MA.6.AR.2.4"]["plan"]["linked"]
     # Five benchmarks are linked through lessons the engine generates. The rest each have their own pack.
-    assert len([r for r in rows.values() if r.get("links")]) == 200
-    assert len([r for r in rows.values() if isinstance(r.get("examples"), dict) and r["examples"]]) == 195
+    assert len([r for r in rows.values() if r.get("links")]) == 271
+    assert len([r for r in rows.values() if isinstance(r.get("examples"), dict) and r["examples"]]) == 266
     # Every benchmark says what the student hands in, within what limits, and what a check must still establish.
     for code, r in rows.items():
         actions = [a for group in r["requires"] for a in group]

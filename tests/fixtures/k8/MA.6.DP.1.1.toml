@@ -1,0 +1,52 @@
+checker = "dsl"
+example = false
+grade = 6
+benchmarks = ["MA.6.DP.1.1"]
+langs = ["en"]
+
+[title]
+en = "Statistical questions"
+
+# Florida's own example.
+[[problem]]
+id = "homework"
+level = "practice"
+form = "direct"
+open = true
+text = { en = 'Mr. Cruz asks the class, "How many minutes did you spend on mathematics homework last night?" Explain why this is a statistical question, and say whether the data it gives is numerical or categorical.' }
+work = { en = "Say what kinds of answers the class would give, and whether they would all be the same." }
+hints = { en = ["Would every student give the same answer?", "Are the answers numbers, or are they names of groups?", "A statistical question expects different answers, and you can count or measure to answer it."] }
+look_for = { en = ["Says that the answers are expected to vary from student to student, which is what makes the question statistical.", "Says that the data is numerical because each answer is a number of minutes.", "Accepts a short explanation in the child's own words that names both the variation and the kind of data."] }
+
+# Sorting a list of questions.
+[[problem]]
+id = "sort-questions"
+level = "practice"
+form = "cases"
+open = true
+text = { en = "Read these four questions. (a) How many pets does each student in our class have? (b) How tall is the tallest student in our class? (c) What is each student's favorite color? (d) How many minutes does each student take to get to school? Which questions are statistical questions that would give numerical data? Give a reason for each one." }
+work = { en = "Write which letters are statistical questions with numerical data, and why each one is or is not." }
+hints = { en = ["Ask whether the answers should differ from one student to the next.", "Ask whether each answer is a number or a category.", "A question with one answer is not statistical."] }
+look_for = { en = ["Chooses (a) and (d) as statistical questions with numerical data, because the answers vary and are numbers.", "Says that (b) has a single answer, so it is not a statistical question, and that (c) is statistical but gives categories, not numbers.", "Gives a reason for each question, not only a list of letters."] }
+
+# A mistaken claim.
+[[problem]]
+id = "mistake"
+level = "stretch"
+form = "mistake"
+open = true
+text = { en = 'Lena says that "How many sides does a hexagon have?" is a statistical question because its answer is a number. Do you agree? Explain, and change the question so that it becomes a statistical question.' }
+work = { en = "Say what is wrong with Lena's reason and write a new question." }
+hints = { en = ["Would the answer be different for different people or things?", "A number as an answer is not enough on its own.", "Try asking about a group, such as the number of sides on the shapes in a box."] }
+look_for = { en = ["Disagrees, saying that the question has one answer, six, so the answers do not vary and it is not a statistical question.", "Says that a number as an answer is not what makes a question statistical.", "Writes a new question whose answers would vary and be numbers, such as asking how many sides each shape in a set has, or how many sides each student draws."] }
+
+# Writing a question.
+[[problem]]
+id = "write-one"
+level = "stretch"
+form = "backwards"
+open = true
+text = { en = 'Write a statistical question about the students in your class that would give numerical data. Then say what you would collect, and why you expect the answers to differ.' }
+work = { en = "Write your question, the kind of data you would collect, and a sentence about why the answers differ." }
+hints = { en = ["Think of something you can count or measure for each student.", "Start with how many, how long or how far.", "Ask yourself whether all of your classmates would give the same answer."] }
+look_for = { en = ["The question asks about a group, expects the answers to vary, and can be answered by collecting data.", "The data to collect is a number for each member of the group, such as a count, a time or a measurement.", "Gives a sensible reason why the answers differ, and rejects a question with one fixed answer or with answers in categories."] }

@@ -1,0 +1,119 @@
+checker = "dsl"
+example = false
+grade = 8
+benchmarks = ["MA.8.AR.4.3"]
+langs = ["en"]
+
+[title]
+en = "Solving a system by graphing"
+
+# Two lines in slope-intercept form that cross at a point with whole-number coordinates.
+[[problem]]
+id = "cross"
+level = "practice"
+form = "direct"
+answer = "2, 4"
+show_as = "text"
+given = { m1 = 3, b1 = -2, m2 = -1, b2 = 6 }
+check = '''
+let (x, y) = solve_linear(Matrix([[-given.m1, 1], [-given.m2, 1]]), [given.b1, given.b2])
+[x, y]
+'''
+cross_check = '''
+let x = (given.b2 - given.b1) / (given.m1 - given.m2)
+[x, given.m1 * x + given.b1]
+'''
+trap = "[given.b1, given.b2]"
+text = { en = "Graph the lines \\(y = {given.m1}x {given.b1}\\) and \\(y = {given.m2}x + {given.b2}\\) on the same plane. They cross at one point, which is the solution of the system. Write the solution as \\(x\\), then \\(y\\), with a comma between." }
+work = { en = "Graph both lines, then read the point where they cross." }
+hints = { en = ["Start each line at its \\(y\\)-intercept, then use the slope to find more points.", "Plot at least two points for each line.", "Where the two lines meet, check that both equations are true."] }
+look_for = { en = ["Graphs both lines on one plane, each from its y-intercept and its slope.", "Marks the point where the lines cross and reads it as an ordered pair.", "Checks the point in both equations."] }
+solution = { en = ["Line one starts at \\(-2\\) on the \\(y\\)-axis and climbs 3 for each step right. Line two starts at 6 and falls 1 for each step right. They cross where \\(x = 2\\) and \\(y = 4\\).", "The solution is \\(x, y\\) = {}."] }
+
+# A real-world pair of rules: when do two gym plans cost the same?
+[[problem]]
+id = "gym"
+level = "practice"
+form = "compare"
+answer = "6, 80"
+show_as = "text"
+given = { fee1 = 20, rate1 = 10, fee2 = 50, rate2 = 5 }
+check = '''
+let (x, y) = solve_linear(Matrix([[-given.rate1, 1], [-given.rate2, 1]]), [given.fee1, given.fee2])
+[x, y]
+'''
+cross_check = '''
+let months = (given.fee2 - given.fee1) / (given.rate1 - given.rate2)
+[months, given.fee1 + given.rate1 * months]
+'''
+trap = "[given.fee1, given.fee2]"
+text = { en = "Gym A charges a \\(\\${given.fee1}\\) sign-up fee and \\(\\${given.rate1}\\) a month, so its cost is \\(y = {given.rate1}x + {given.fee1}\\) for \\(x\\) months. Gym B charges a \\(\\${given.fee2}\\) sign-up fee and \\(\\${given.rate2}\\) a month, so its cost is \\(y = {given.rate2}x + {given.fee2}\\). Graph both lines. After how many months, and at what cost, do the two gyms cost the same? Write the months, then the cost in dollars." }
+work = { en = "Graph both cost lines and read where they meet." }
+hints = { en = ["Put months on the horizontal axis and dollars on the vertical axis.", "Gym A starts at 20 and Gym B starts at 50. Which line is steeper?", "The point where the lines cross is when the costs are equal."] }
+look_for = { en = ["Graphs both cost lines on one plane, with months across and dollars up.", "Reads the crossing point and says what it means: the month and the dollar amount where the two plans cost the same.", "Writes the solution with its meaning, not only the numbers."] }
+solution = { en = ["Gym A starts lower and climbs faster, so the lines cross when the costs are equal, at 6 months and \\(\\$80\\).", "The two gyms cost the same after {} (months, dollars)."] }
+
+# A crossing point that is not a whole number: read it to the nearest tenth.
+[[problem]]
+id = "approximate"
+level = "stretch"
+form = "backwards"
+answer = "0.7"
+show_as = "decimal"
+given = { m1 = 2, b1 = 1, m2 = -1, b2 = 3 }
+check = '''
+let (x, y) = solve_linear(Matrix([[-given.m1, 1], [-given.m2, 1]]), [given.b1, given.b2])
+rounded(x, 0.1)
+'''
+cross_check = "rounded((given.b2 - given.b1) / (given.m1 - given.m2), 0.1)"
+trap = "given.b1"
+text = { en = "Graph \\(y = {given.m1}x + {given.b1}\\) and \\(y = {given.m2}x + {given.b2}\\). The lines do not cross on a grid corner. Read the \\(x\\)-coordinate of the solution to the nearest tenth." }
+work = { en = "Graph both lines, read the crossing, and round \\(x\\) to the nearest tenth." }
+hints = { en = ["The lines cross between the grid lines.", "Between which two whole numbers is \\(x\\)?", "To check, put your \\(x\\) into both equations: the two \\(y\\)-values should almost match."] }
+look_for = { en = ["Graphs both lines accurately enough to see that the crossing is between grid lines.", "Reads an approximate x near the true crossing and says it is approximate.", "Checks the approximate point in both equations and sees that the two y-values nearly match."] }
+solution = { en = ["The lines cross where \\(2x + 1 = -x + 3\\), so \\(x = 2/3\\). To the nearest tenth that is 0.7.", "The \\(x\\)-coordinate, to the nearest tenth, is {}."] }
+
+# A student reads the y-intercepts as the solution.
+[[problem]]
+id = "intercepts"
+level = "stretch"
+form = "mistake"
+answer = "-1, 2"
+show_as = "text"
+given = { b1 = 3, m2 = -2, b2 = 0 }
+check = '''
+let (x, y) = solve_linear(Matrix([[-1, 1], [-given.m2, 1]]), [given.b1, given.b2])
+[x, y]
+'''
+cross_check = '''
+let x = (given.b2 - given.b1) / (1 - given.m2)
+[x, x + given.b1]
+'''
+trap = "[given.b1, given.b2]"
+text = { en = "Kai graphs \\(y = x + {given.b1}\\) and \\(y = {given.m2}x\\). He says the solution is \\(({given.b1}, {given.b2})\\) because those are the numbers where the lines start. Find the solution from the graph. Write \\(x\\), then \\(y\\), with a comma between." }
+work = { en = "Graph both lines and find the point that lies on both." }
+hints = { en = ["The \\(y\\)-intercepts are where each line meets the \\(y\\)-axis, not where the two lines meet each other.", "Line two passes through the origin.", "Find the point that makes both equations true."] }
+look_for = { en = ["Graphs both lines and finds the single point they share, not the y-intercepts.", "Explains that the y-intercepts are where each line meets the vertical axis, so they are not the solution of the system.", "Checks the point in both equations."] }
+solution = { en = ["The lines meet where \\(x + 3 = -2x\\), so \\(x = -1\\) and \\(y = 2\\).", "The solution is \\(x, y\\) = {}."] }
+
+# Parallel lines: no solution; a reader judges the graph and the reason.
+[[problem]]
+id = "parallel"
+level = "challenge"
+form = "cases"
+open = true
+text = { en = "Graph \\(y = 2x + 1\\) and \\(y = 2x - 3\\). Does the system have a solution? Explain what the graph shows and how the slopes tell you." }
+work = { en = "Graph both lines on one plane, then write your answer and your reason." }
+hints = { en = ["Find the slope of each line.", "Plot each line from its y-intercept.", "Do the lines ever meet?"] }
+look_for = { en = ["Graphs two lines with the same slope that never meet, each from its own y-intercept.", "Says the system has no solution because the lines never meet.", "Says that parallel lines have the same slope and different y-intercepts."] }
+
+# Write the lines from a story, then graph them.
+[[problem]]
+id = "story"
+level = "challenge"
+form = "missing"
+open = true
+text = { en = "Ben has \\(\\$10\\) and saves \\(\\$4\\) a week. Lia has \\(\\$34\\) and saves \\(\\$1\\) a week. Write an equation for each person's savings after \\(x\\) weeks. Graph both lines and say in which week they have the same amount, and how much that is." }
+work = { en = "Write two equations in slope-intercept form, graph them, and give the crossing point with its meaning." }
+hints = { en = ["What number do they start with, and what do they add each week?", "Write each rule as \\(y = mx + b\\).", "Where do the lines cross?"] }
+look_for = { en = ["Writes the two equations in slope-intercept form, with the start as the intercept and the weekly savings as the slope.", "Graphs both lines on one plane with weeks across and dollars up.", "Reads the crossing point and says what it means: the week and the amount when they have the same savings."] }

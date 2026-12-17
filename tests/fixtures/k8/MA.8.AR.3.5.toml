@@ -1,0 +1,105 @@
+checker = "dsl"
+example = false
+grade = 8
+benchmarks = ["MA.8.AR.3.5"]
+langs = ["en"]
+
+[title]
+en = "Slope and y-intercept in real situations"
+
+# Florida's palm tree, given as a table of two measurements instead of the equation.
+[[problem]]
+id = "palm-slope"
+level = "practice"
+form = "direct"
+answer = "0.21"
+show_as = "decimal"
+given = { m1 = 10, h1 = "7", m2 = 30, h2 = "11.2" }
+check = "slope(Point(given.m1, given.h1), Point(given.m2, given.h2))"
+cross_check = "(given.h2 - given.h1) / (given.m2 - given.m1)"
+trap = "(given.m2 - given.m1) / (given.h2 - given.h1)"
+text = { en = "Raul measures his palm tree. After {given.m1} months it is {given.h1} feet tall, and after {given.m2} months it is {given.h2} feet tall. The height grows at a steady rate. Find the slope of the line that relates height \\(h\\) to months \\(m\\), in feet per month." }
+work = { en = "Divide the change in height by the change in months." }
+hints = { en = ["Slope is the change in height over the change in months.", "How many feet did the tree grow between the two measurements?", "Divide that growth by the 20 months it took."] }
+solution = { en = ["The tree grew 4.2 feet in 20 months, so the slope is 4.2 / 20.", "The slope is {} feet per month."] }
+
+# The same table, asking for the height when the tree was planted (m = 0).
+[[problem]]
+id = "palm-intercept"
+level = "practice"
+form = "backwards"
+answer = "4.9"
+show_as = "decimal"
+given = { m1 = 10, h1 = "7", m2 = 30, h2 = "11.2" }
+check = "given.h1 - slope(Point(given.m1, given.h1), Point(given.m2, given.h2)) * given.m1"
+cross_check = "given.h2 - (given.h2 - given.h1) / (given.m2 - given.m1) * given.m2"
+trap = "given.h1"
+text = { en = "Raul's palm tree is {given.h1} feet tall after {given.m1} months and {given.h2} feet tall after {given.m2} months, growing at a steady rate. Find the \\(y\\)-intercept of the line for height \\(h\\) against months \\(m\\): the height at \\(m = 0\\), in feet." }
+work = { en = "Find the slope, then go back from the first measurement to month 0." }
+hints = { en = ["The slope is 0.21 feet per month.", "How much did the tree grow in the first 10 months?", "Subtract that growth from 7 feet."] }
+solution = { en = ["Going back 10 months at 0.21 feet per month takes off 2.1 feet from 7 feet.", "The \\(y\\)-intercept is {} feet."] }
+
+# Temperature conversion from two matching readings.
+[[problem]]
+id = "temperature"
+level = "stretch"
+form = "compare"
+answer = "9/5"
+show_as = "fraction"
+given = { c1 = 10, f1 = 50, c2 = 30, f2 = 86 }
+check = "slope(Point(given.c1, given.f1), Point(given.c2, given.f2))"
+cross_check = "(given.f2 - given.f1) / (given.c2 - given.c1)"
+trap = "(given.c2 - given.c1) / (given.f2 - given.f1)"
+text = { en = "A thermometer shows {given.c1}°C and {given.f1}°F at one time, and {given.c2}°C and {given.f2}°F at another. The conversion from Celsius \\(C\\) to Fahrenheit \\(F\\) is a line. What is its slope, in °F for each °C?" }
+work = { en = "Divide the change in °F by the change in °C." }
+hints = { en = ["Put Celsius on the horizontal axis and Fahrenheit on the vertical axis.", "Find how far each reading went up.", "Divide the rise in °F by the rise in °C and write it as a fraction."] }
+solution = { en = ["Fahrenheit rose 36 while Celsius rose 20, so the slope is 36 / 20.", "The slope is {} °F for each °C."] }
+
+# A line of fit through two points of a scatter plot.
+[[problem]]
+id = "line-of-fit"
+level = "stretch"
+form = "mistake"
+answer = "9"
+given = { x1 = 2, y1 = 15, x2 = 8, y2 = 33 }
+check = "given.y1 - slope(Point(given.x1, given.y1), Point(given.x2, given.y2)) * given.x1"
+cross_check = "given.y2 - (given.y2 - given.y1) / (given.x2 - given.x1) * given.x2"
+trap = "given.y1"
+text = { en = "A line of fit for a scatter plot passes through \\(({given.x1}, {given.y1})\\) and \\(({given.x2}, {given.y2})\\). Dev says the \\(y\\)-intercept is {given.y1} because that is the first \\(y\\)-value. Find the true \\(y\\)-intercept of the line." }
+work = { en = "Find the slope, then find \\(y\\) when \\(x = 0\\)." }
+hints = { en = ["The \\(y\\)-intercept is the height of the line where \\(x = 0\\), not where \\(x = 2\\).", "The slope is 3.", "Go back 2 units in \\(x\\) from the first point."] }
+solution = { en = ["The slope is 18 / 6 = 3. Going back 2 units in \\(x\\) lowers \\(y\\) by 6.", "The \\(y\\)-intercept is {}."] }
+
+# Interpretation: Florida's own example.
+[[problem]]
+id = "interpret-palm"
+level = "practice"
+form = "direct"
+open = true
+text = { en = "Raul records the growth of his palm tree and writes \\(h = 0.21m + 4.9\\), where \\(h\\) is the height in feet and \\(m\\) is the number of months. Say what the slope 0.21 and the \\(y\\)-intercept 4.9 each mean for the tree." }
+work = { en = "Write one sentence about the slope and one about the intercept. Include the units." }
+hints = { en = ["What changes by 0.21 when \\(m\\) goes up by 1?", "What is \\(h\\) when \\(m = 0\\)?", "Put units on both numbers."] }
+look_for = { en = ["Says the slope is the growth in height each month: the tree grows 0.21 feet for every month that passes.", "Says the y-intercept is the height at the start, when m = 0: the tree was 4.9 feet tall when Raul began recording.", "Names feet per month for the slope and feet for the intercept."] }
+
+# Interpretation in a second context, with an intercept outside the meaningful domain.
+[[problem]]
+id = "interpret-fahrenheit"
+level = "stretch"
+form = "cases"
+open = true
+text = { en = "The conversion \\(F = \\frac{9}{5}C + 32\\) changes Celsius to Fahrenheit. Say what the slope and the \\(y\\)-intercept mean. Then say what the intercept tells you about water that freezes at 0°C." }
+work = { en = "Explain the slope and the intercept in words, with units." }
+hints = { en = ["How many °F does the reading rise when it rises 1°C?", "What is \\(F\\) when \\(C = 0\\)?", "What is special about 0°C for water?"] }
+look_for = { en = ["Says the slope 9/5 means Fahrenheit rises 9/5 of a degree for each 1°C rise, or 9 °F for every 5 °C.", "Says the intercept 32 is the Fahrenheit reading when Celsius is 0, which is where water freezes.", "Uses units, °F per °C for the slope and °F for the intercept."] }
+
+# Reading slope and intercept from a graph.
+[[problem]]
+id = "read-graph"
+level = "practice"
+form = "missing"
+open = true
+figure = { plane = [[0, 8], [0, 12]], step = [1, 2], axes = ["Hours", "Dollars"], lines = [[0, 4, 6, 10]] }
+text = { en = "The graph shows what a bike rental costs after some hours. Read the slope and the \\(y\\)-intercept from the graph, then say what each means for the rental." }
+work = { en = "Give the slope and the intercept, and a sentence for each." }
+hints = { en = ["Where does the line meet the vertical axis?", "How many dollars does the line rise for each hour to the right?", "What does a cost at 0 hours stand for?"] }
+look_for = { en = ["Reads the y-intercept as 4 dollars and the slope as 1 dollar for each hour from two clear points on the line.", "Says the 4 dollars is a charge paid before any hours, such as a fee to start the rental.", "Says the slope is the cost of each hour, in dollars per hour."] }

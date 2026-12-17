@@ -1,0 +1,106 @@
+checker = "dsl"
+example = false
+grade = 7
+benchmarks = ["MA.7.GR.1.5"]
+langs = ["en"]
+
+[title]
+en = "Scale drawings and scale factors"
+
+# Finding the scale factor from two matching sets of lengths.
+[[problem]]
+id = "sail"
+level = "practice"
+form = "direct"
+answer = "40"
+given = { a = 5, b = 12, c = 13, p = 200, q = 480, r = 520 }
+check = 'similar_sss([given.a, given.b, given.c], [given.p, given.q, given.r])'
+cross_check = 'given.p / given.a'
+trap = 'given.p - given.a'
+text = { en = "A model boat has a triangular sail with sides of {given.a} cm, {given.b} cm and {given.c} cm. The real boat's sail is the same shape, with matching sides of {given.p} cm, {given.q} cm and {given.r} cm. What is the scale factor from the model's sail to the real sail?" }
+work = { en = "Divide a side of the real sail by the matching side of the model's sail." }
+hints = { en = ["Match the sides in order: shortest with shortest.", "A scale factor multiplies. What do you multiply 5 by to get 200?", "Check that the other two pairs of sides give the same factor."] }
+solution = { en = ['\\(200 \\div 5\\), \\(480 \\div 12\\) and \\(520 \\div 13\\) all give the same number.', "The scale factor is {}."] }
+
+# Dimensions from a scale factor, then the area.
+[[problem]]
+id = "photo"
+level = "practice"
+form = "missing"
+answer = "150"
+given = { w = 6, h = 4, k = "5/2" }
+check = 'rect_area(given.k * given.w, given.k * given.h)'
+cross_check = 'rect_area(given.w, given.h) * given.k ^ 2'
+trap = 'rect_area(given.w, given.h) * given.k'
+text = { en = "A photo is {given.w} in by {given.h} in. It is enlarged with a scale factor of {given.k}. What is the area of the enlarged photo?" }
+unit = { en = "sq in" }
+work = { en = "Find the new width and the new height first, then the area." }
+hints = { en = ["A scale factor multiplies every length.", "Multiply the width and the height by the scale factor.", "Find the area from the new width and height."] }
+solution = { en = ['The new photo is \\(6 \\times \\frac{5}{2} = 15\\) in by \\(4 \\times \\frac{5}{2} = 10\\) in.', "Its area is {} square inches."] }
+
+# Areas scale by k squared.
+[[problem]]
+id = "area-scale"
+level = "stretch"
+form = "compare"
+answer = "16"
+given = { w = 5, h = 3, k = 4 }
+check = 'rect_area(given.k * given.w, given.k * given.h) / rect_area(given.w, given.h)'
+cross_check = 'given.k ^ 2'
+trap = 'given.k'
+text = { en = "A rectangle is {given.w} cm by {given.h} cm. A similar rectangle is made with a scale factor of {given.k}. How many times as large is the area of the new rectangle as the area of the old one?" }
+unit = { en = "times" }
+work = { en = "Find both areas and divide the new one by the old one. Compare the result with the scale factor." }
+hints = { en = ["Multiply both the length and the width by the scale factor.", "Find the new area from the new sides, and the old area from the old sides.", "Divide the new area by the old area."] }
+solution = { en = ['The new rectangle is \\(4 \\times 5 = 20\\) cm by \\(4 \\times 3 = 12\\) cm, so its area is 240 square centimeters and the old area is 15 square centimeters.', "The area of the new rectangle is {} times the old area."] }
+
+# Scale factor from the sides of two similar triangles.
+[[problem]]
+id = "triangles"
+level = "stretch"
+form = "backwards"
+answer = "3/2"
+show_as = "fraction"
+given = { a = 6, b = 8, c = 10, p = 9, q = 12, r = 15 }
+figure = { geometry = [{ triangle = "ABC", sides = [6, 8, 10] }, { segment = "AB", label = "6" }, { segment = "BC", label = "8" }, { segment = "CA", label = "10" }] }
+check = 'similar_sss([given.a, given.b, given.c], [given.p, given.q, given.r])'
+cross_check = 'given.p / given.a'
+trap = 'given.p - given.a'
+text = { en = "Triangle ABC has sides {given.a}, {given.b} and {given.c}. A scale drawing of it has sides {given.p}, {given.q} and {given.r}, in matching order. What is the scale factor from triangle ABC to the drawing?" }
+work = { en = "Divide each side of the drawing by the matching side of ABC." }
+hints = { en = ["Match the sides in order: smallest with smallest.", "Divide the drawing's side by the matching side of ABC.", "Check that the other two pairs give the same number."] }
+solution = { en = ['\(9 \div 6\), \(12 \div 8\) and \(15 \div 10\) all give the same number.', "The scale factor is {}."] }
+
+# Which way the factor runs: the drawing is smaller, and the area scales by 1/k squared.
+[[problem]]
+id = "rug-plan"
+level = "challenge"
+form = "mistake"
+answer = "96"
+given = { k = "1/4", w = 3, h = 2, ruth = 24 }
+check = '''
+extra(given.ruth)
+rect_area(given.w / given.k, given.h / given.k)
+'''
+cross_check = '''
+extra(given.ruth)
+rect_area(given.w, given.h) / given.k ^ 2
+'''
+trap = 'rect_area(given.w, given.h) / given.k'
+text = { en = "A plan of a rug is drawn with a scale factor of {given.k} from the real rug to the drawing. The drawing is a rectangle {given.w} in by {given.h} in. Ruth says the real rug has an area of {given.ruth} square inches. Find the real rug's area correctly." }
+unit = { en = "sq in" }
+work = { en = "Turn the scale factor around to go from the drawing to the rug, and remember what happens to areas." }
+hints = { en = ["Lengths on the rug are how many times the lengths on the drawing?", "Areas change by the square of the factor for lengths.", "Find the rug's real length and width, then its area."] }
+solution = { en = ['Lengths on the rug are 4 times the lengths on the drawing, so the rug is 12 in by 8 in.', "The real rug has an area of {} square inches."] }
+
+# Make a scale drawing: a reader judges the drawing.
+[[problem]]
+id = "draw-room"
+level = "challenge"
+form = "cases"
+open = true
+figure = { plane = [[0, 12], [0, 9]], step = [1, 1] }
+text = { en = "A room is 24 ft long and 18 ft wide. Make a scale drawing of the floor on the grid using 1 grid square for every 2 feet. Label the scale and the sides, and give the area of the real room and of your drawing." }
+work = { en = "Find the length of each side in grid squares, then draw and label the rectangle." }
+hints = { en = ["How many 2-foot lengths are in 24 feet?", "Do the same for 18 feet.", "Compare the two areas: how many times as large is the real room?"] }
+look_for = { en = ["Draws a rectangle whose sides, counted in grid squares, are half of the room's sides in feet, and labels the sides.", "States the scale factor between the drawing and the room, with the units.", "Gives the room's area and the drawing's area, and sees the room's area is the square of the length scale times the drawing's."] }

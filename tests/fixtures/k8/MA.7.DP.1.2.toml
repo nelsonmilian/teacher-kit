@@ -1,0 +1,80 @@
+checker = "dsl"
+example = false
+grade = 7
+benchmarks = ["MA.7.DP.1.2"]
+langs = ["en"]
+
+[title]
+en = "Comparing two groups"
+
+[[problem]]
+id = "medians"
+level = "practice"
+form = "compare"
+answer = "4"
+given = { a = [41, 44, 46, 48, 50, 52, 55, 60], b = [38, 40, 42, 44, 46, 48, 50, 52] }
+check = "Data(given.a).median() - Data(given.b).median()"
+cross_check = "(given.a[3] + given.a[4]) / 2 - (given.b[3] + given.b[4]) / 2"
+trap = "given.a[4] - given.b[3]"
+unit = { en = "points" }
+text = { en = "Two teams played eight games each. Team A scored {given.a} points. Team B scored {given.b} points. How many more points is the median score of Team A than the median score of Team B?" }
+work = { en = "Find the median of each list, then subtract." }
+hints = { en = ["Each list is in order and has eight scores.", "The median is halfway between the 4th and 5th scores.", "Subtract Team B's median from Team A's."] }
+solution = { en = ["Team A's median is (48 + 50) ÷ 2 = 49. Team B's median is (44 + 46) ÷ 2 = 45.", "Team A's median is {} points higher."] }
+
+[[problem]]
+id = "spread"
+level = "stretch"
+form = "most"
+answer = "Class B"
+show_as = "text"
+given = { a = [12, 13, 14, 15, 16, 17, 18, 19], b = [8, 12, 13, 15, 16, 17, 19, 22] }
+check = 'if Data(given.b).iqr() > Data(given.a).iqr() { "Class B" } else { "Class A" }'
+cross_check = '''
+let fa = Data(given.a).five()
+let fb = Data(given.b).five()
+if fb[3] - fb[1] > fa[3] - fa[1] { "Class B" } else { "Class A" }
+'''
+trap = 'if Data(given.a).mean() > Data(given.b).mean() { "Class A" } else { "Class B" }'
+text = { en = "Minutes of reading one evening. Class A: {given.a}. Class B: {given.b}. Which class has the greater interquartile range, so its middle half of students is more spread out? Write Class A or Class B." }
+work = { en = "Find both quartiles for each class and subtract." }
+hints = { en = ["Split each list of eight into a lower half and an upper half.", "The first quartile is the median of the lower half, the third quartile is the median of the upper half.", "Subtract the first quartile from the third quartile for each class."] }
+solution = { en = ["Class A: quartiles 13.5 and 17.5, so the interquartile range is 4. Class B: quartiles 12.5 and 18, so it is 5.5.", "The class with the greater interquartile range is {}."] }
+
+[[problem]]
+id = "plots"
+level = "practice"
+form = "direct"
+answer = "2"
+given = { n = 8 }
+figure = { stem_leaf = [[31, 34, 38, 42, 45, 47, 52, 63], [40, 41, 43, 45, 46, 48, 50, 55]], names = ["Group A", "Group B"], title = "Minutes to finish a puzzle" }
+check = "Data(figure.stem_leaf[1]).mean() - Data(figure.stem_leaf[0]).mean()"
+cross_check = "sum(figure.stem_leaf[1]) / given.n - sum(figure.stem_leaf[0]) / given.n"
+trap = "Data(figure.stem_leaf[0]).median() - Data(figure.stem_leaf[1]).median()"
+unit = { en = "minutes" }
+text = { en = "The stem-and-leaf plot shows how long {given.n} students in each group took to finish a puzzle. How many minutes greater is the mean time of Group B than of Group A?" }
+work = { en = "Read every value from the plot, find each mean, then subtract." }
+hints = { en = ["Read each stem with its leaves to get the times.", "Add the eight times in a group and divide by eight.", "Subtract Group A's mean from Group B's mean."] }
+solution = { en = ["Group A's times add to 352, a mean of 44. Group B's times add to 368, a mean of 46.", "Group B's mean is {} minutes greater."] }
+
+[[problem]]
+id = "interpret"
+level = "practice"
+form = "cases"
+open = true
+figure = { box_plot = [[20, 30, 36, 42, 50], [26, 32, 35, 38, 44]], names = ["Bus riders", "Walkers"], scale = [0, 60], step = 10, title = "Minutes to get to school" }
+text = { en = "The box plots show how many minutes students take to get to school. Compare the two groups using a measure of center and a measure of variability. What does each comparison tell you about the trip?" }
+work = { en = "Write the medians, the interquartile ranges and one sentence about what they mean for the trip." }
+hints = { en = ["Find the line inside each box.", "How wide is each box?", "A wider box means the middle half of the trips vary more."] }
+look_for = { en = ["Reads the median of each box correctly and says the typical trip is about the same for the two groups.", "Reads the width of each box as the interquartile range and says bus trips vary more than walking trips.", "Interprets the numbers about trips, for example that a bus trip is less predictable, and does not only list numbers."] }
+
+[[problem]]
+id = "conclude"
+level = "challenge"
+form = "mistake"
+open = true
+figure = { line_plot = [[3, 4, 4, 5, 5, 5, 6, 7], [1, 2, 4, 5, 5, 6, 8, 9]], names = ["Store A", "Store B"], scale = [0, 10], title = "Days to deliver" }
+text = { en = "Jo says Store B delivers faster because it has the fastest delivery, 1 day. Use a measure of center and a measure of variability from both line plots to say whether Jo's conclusion about the two stores is fair." }
+work = { en = "Give the numbers you use, then your conclusion in a sentence." }
+hints = { en = ["Find the median or mean of each plot.", "Find the range or interquartile range of each plot.", "Does one fast delivery tell you about a typical order?"] }
+look_for = { en = ["Finds that the centers of the two stores are about the same, using the median or the mean.", "Finds that Store B varies much more, using the range, so its deliveries are less predictable.", "Concludes that Jo's claim is not supported, because one fast delivery says little about a typical order, and gives the reason."] }

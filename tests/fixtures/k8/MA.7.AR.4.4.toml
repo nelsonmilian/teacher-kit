@@ -1,0 +1,95 @@
+checker = "dsl"
+example = false
+grade = 7
+benchmarks = ["MA.7.AR.4.4"]
+langs = ["en"]
+
+[title]
+en = "Translating a proportional relationship"
+
+# A table to an equation y = px.
+[[problem]]
+id = "table-equation"
+level = "practice"
+form = "direct"
+answer = "y = 7x"
+show_as = "math"
+given = { x1 = 2, y1 = 14, x2 = 5, y2 = 35 }
+check = 'Equation(P("y"), unit_rate(given.y1, given.x1) * P("x"))'
+cross_check = 'Equation("y", unit_rate(given.y2, given.x2) * P("x"))'
+trap = 'Equation("y", (given.y1 - given.x1) * P("x"))'
+text = { en = 'A proportional relationship pairs \(x = {given.x1}\) with \(y = {given.y1}\) and \(x = {given.x2}\) with \(y = {given.y2}\). Write an equation of the form \(y = px\) for it.' }
+work = { en = "Divide y by x for each pair and compare the results." }
+hints = { en = ["In a proportional relationship, y divided by x is the same for every pair.", "Find y divided by x for the first pair, then check the second pair.", "That quotient is the number that multiplies x."] }
+solution = { en = ['\(14 \div 2 = 7\) and \(35 \div 5 = 7\), so every y is 7 times x.', "The equation is {}."] }
+
+# A written description to an equation, with the quantities swapped: the constant inverts.
+[[problem]]
+id = "swap-roles"
+level = "stretch"
+form = "backwards"
+answer = "h = \\frac{1}{8}e"
+show_as = "math"
+given = { rate = 8, hours = 1 }
+check = 'Equation("h", unit_rate(given.hours, given.rate) * P("e"))'
+cross_check = 'Equation("h", P("e") / given.rate)'
+trap = 'Equation("h", given.rate * P("e"))'
+text = { en = 'Rosa earns ${given.rate} for every {given.hours} hour she babysits. She wants to know how many hours \(h\) she must work to earn \(e\) dollars. Write an equation of the form \(h = pe\).' }
+work = { en = "Decide how many hours each dollar takes, not how many dollars each hour pays." }
+hints = { en = ['The equation \(e = 8h\) gives dollars from hours. This question goes the other way.', "How many hours does one dollar take?", "That fraction of an hour is the number that multiplies e."] }
+solution = { en = ['She earns 8 dollars in 1 hour, so 1 dollar takes \(\frac{1}{8}\) of an hour.', "The equation is {}."] }
+
+# An equation to a table.
+[[problem]]
+id = "equation-table"
+level = "practice"
+form = "missing"
+answer = "21, 35, 56"
+show_as = "text"
+given = { p = 7, x1 = 3, x2 = 5, x3 = 8 }
+check = '[proportion(1, given.p, given.x1), proportion(1, given.p, given.x2), proportion(1, given.p, given.x3)]'
+cross_check = '[given.p * given.x1, given.p * given.x2, given.p * given.x3]'
+trap = '[given.p + given.x1, given.p + given.x2, given.p + given.x3]'
+text = { en = 'A proportional relationship is \(y = {given.p}x\). Fill in y for \(x = {given.x1}\), \(x = {given.x2}\) and \(x = {given.x3}\) in a table. Give the three y-values in order.' }
+work = { en = "Replace x in the equation with each value." }
+hints = { en = ["Each y is the same number of times as x.", "Multiply the first x-value by the constant.", "Do the same for the other two."] }
+solution = { en = ['Each y is {given.p} times its x.', "The three y-values are {}."] }
+
+# A written description to an equation with a decimal constant.
+[[problem]]
+id = "printer"
+level = "practice"
+form = "direct"
+answer = "p = 12m"
+show_as = "math"
+given = { pages = 36, minutes = 3 }
+check = 'Equation("p", unit_rate(given.pages, given.minutes) * P("m"))'
+cross_check = 'Equation("p", given.pages / given.minutes * P("m"))'
+trap = 'Equation("p", given.minutes / given.pages * P("m"))'
+text = { en = 'A printer prints {given.pages} pages in {given.minutes} minutes at a steady rate. Write an equation of the form \(p = km\) for the number of pages \(p\) after \(m\) minutes.' }
+work = { en = "Find the pages printed in one minute." }
+hints = { en = ["Find how many pages come out in 1 minute.", "Pages divided by minutes gives that number.", "Write that number in front of m."] }
+solution = { en = ['\(36 \div 3 = 12\) pages each minute.', "The equation is {}."] }
+
+# A graph translated to an equation, a table and a sentence: a reader judges each.
+[[problem]]
+id = "graph-to-forms"
+level = "stretch"
+form = "compare"
+open = true
+figure = { plane = [[0, 6], [0, 18]], step = [1, 3], axes = ["hours", "dollars"], lines = [[0, 0, 2, 6]] }
+text = { en = "The graph shows the dollars y earned for x hours of work, and it is a proportional relationship. Write it as an equation of the form \\(y = px\\), as a table of three pairs, and as one sentence that says what p means." }
+work = { en = "Read one point other than the origin, then find the constant." }
+hints = { en = ["Choose a point where the graph crosses a grid corner.", "The constant is the y-value divided by the x-value.", "p tells how many dollars come with each hour."] }
+look_for = { en = ["Writes an equation \\(y = 3x\\) that matches the line, with p read from a point on the graph.", "Gives a table of three pairs on the line, whose y-values are in the same ratio as the equation.", "States in a sentence that p means 3 dollars earned for each hour worked."] }
+
+# An equation to a written description.
+[[problem]]
+id = "equation-words"
+level = "stretch"
+form = "cases"
+open = true
+text = { en = "The equation \\(m = 60h\\) is a proportional relationship. Write a sentence in words that describes it, then give the same relationship as a table of three pairs. Then write the equation that gives h from m." }
+work = { en = "Say what m and h stand for." }
+hints = { en = ["What could m and h count?", "Pick three values of h and find m for each.", "Divide both sides of the equation by 60."] }
+look_for = { en = ["Names both quantities, for example m is minutes and h is hours, and says each hour has 60 minutes.", "Gives a table of three pairs whose m-values are 60 times the h-values.", "Writes the swapped equation \\(h = \\frac{1}{60}m\\), with the constant inverted."] }

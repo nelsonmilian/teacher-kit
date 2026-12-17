@@ -1,0 +1,89 @@
+checker = "dsl"
+example = false
+grade = 6
+benchmarks = ["MA.6.NSO.2.1"]
+langs = ["en"]
+
+[title]
+en = "Multiply and divide decimals"
+
+[[problem]]
+id = "product"
+level = "practice"
+form = "direct"
+answer = "6.8"
+given = { a = "4.25", b = "1.6" }
+check = 'given.a * given.b'
+cross_check = '(given.a * 100) * (given.b * 10) / 1000'
+trap = 'given.a * given.b / 10'
+text = { en = 'Find {given.a} \(\times\) {given.b}.' }
+work = { en = "Multiply the numbers without their decimal points, then place the decimal point." }
+hints = { en = ["Ignore the decimal points for the first step.", "Multiply 425 by 16.", "Count the digits to the right of the decimal points in both numbers."] }
+solution = { en = ['\(425 \times 16 = 6800\), and the factors have 3 decimal places in all.', 'The product is {}.'] }
+
+[[problem]]
+id = "mistake"
+level = "practice"
+form = "mistake"
+answer = "0.24"
+given = { a = "0.6", b = "0.4" }
+check = 'given.a * given.b'
+cross_check = '(given.a * 10) * (given.b * 10) / 100'
+trap = 'given.a * given.b * 10'
+text = { en = 'Lee says {given.a} \(\times\) {given.b} = "2.4" because 6 times 4 is 24. Find the correct product.' }
+work = { en = "Count the decimal places in both factors." }
+hints = { en = ["Six tenths times four tenths is not a number of tenths.", "Each factor has one decimal place.", "The product has two decimal places."] }
+solution = { en = ['\(6 \times 4 = 24\), and two decimal places in all put the point two places from the right.', 'The product is {}.'] }
+
+[[problem]]
+id = "quotient"
+level = "practice"
+form = "missing"
+answer = "42"
+given = { a = "7.56", b = "0.18" }
+check = 'given.a / given.b'
+cross_check = '(given.a * 100) / (given.b * 100)'
+trap = 'given.a / given.b / 10'
+text = { en = 'Find {given.a} \(\div\) {given.b}.' }
+work = { en = "Make the divisor a whole number by multiplying both numbers by the same power of 10." }
+hints = { en = ["Move the decimal point in the divisor to make it a whole number.", "Move the point in the dividend the same number of places.", "Divide 756 by 18."] }
+solution = { en = ['Multiplying both numbers by 100 gives \(756 \div 18\).', 'The quotient is {}.'] }
+
+[[problem]]
+id = "area"
+level = "stretch"
+form = "backwards"
+answer = "3.6"
+unit = { en = "m" }
+given = { area = "8.28", width = "2.3" }
+check = 'given.area / given.width'
+cross_check = '(given.area * 100) / (given.width * 100)'
+trap = 'given.area / given.width * 10'
+text = { en = 'A rectangle has an area of {given.area} square meters and a width of {given.width} meters. How many meters long is it?' }
+work = { en = "Think of the missing factor in length times width equals area." }
+hints = { en = ["Area is length times width.", "Divide the area by the width.", "Make the divisor a whole number first."] }
+solution = { en = ['\(828 \div 230\) is the same division as \(8.28 \div 2.3\) after multiplying both by 100.', 'The length is {} meters.'] }
+
+[[problem]]
+id = "algorithm-multiply"
+level = "practice"
+form = "direct"
+open = true
+given = { a = "12.5", b = "0.34" }
+check = 'keep("product", given.a * given.b)'
+text = { en = 'Show how to find {given.a} \(\times\) {given.b} with the standard algorithm, writing every partial product. Explain where the decimal point goes in the product and why.' }
+work = { en = "Write the multiplication in columns." }
+hints = { en = ["Line up the digits and ignore the decimal points at first.", "Multiply 125 by 34 in columns.", "Count the decimal places in both factors."] }
+look_for = { en = ["Writes the partial products of the digits in aligned columns, ignoring the decimal points, and adds them.", "Places the decimal point by adding the decimal places of the two factors, one in the first and two in the second.", "States the product, {kept.product}, and says why the decimal places of the factors are added."] }
+
+[[problem]]
+id = "algorithm-divide"
+level = "practice"
+form = "direct"
+open = true
+given = { a = "9.18", b = "0.54" }
+check = 'keep("quotient", given.a / given.b)'
+text = { en = 'Show how to find {given.a} \(\div\) {given.b} with the standard algorithm. Explain what you do to the divisor and the dividend first, and why the quotient stays the same.' }
+work = { en = "Make the divisor a whole number, then divide in the usual way." }
+hints = { en = ["What do you multiply 0.54 by to make a whole number?", "Multiply the dividend by the same number.", "Divide 918 by 54."] }
+look_for = { en = ["Multiplies the divisor and the dividend by the same power of 10 so that the divisor is a whole number.", "Carries out the long division of the two whole numbers correctly with each step written.", "States the quotient, {kept.quotient}, and explains that equal changes to both numbers keep the quotient the same."] }

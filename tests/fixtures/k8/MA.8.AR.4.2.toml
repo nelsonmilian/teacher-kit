@@ -1,0 +1,166 @@
+checker = "dsl"
+example = false
+grade = 8
+benchmarks = ["MA.8.AR.4.2"]
+langs = ["en"]
+
+[title]
+en = "How many solutions does the graph show?"
+
+# Two lines with different slopes cross at exactly one point; find it.
+
+[[problem]]
+id = "cross"
+level = "practice"
+form = "direct"
+answer = "2, 5"
+show_as = "text"
+given = { ax1 = 0, ay1 = 1, ax2 = 2, ay2 = 5, bx1 = 0, by1 = 7, bx2 = 7, by2 = 0 }
+figure = { plane = [[-1, 8], [-1, 8]], step = [1, 1], lines = [[0, 1, 2, 5, "A"], [0, 7, 7, 0, "dashed", "B"]] }
+check = '''
+let ma = slope(Point(given.ax1, given.ay1), Point(given.ax2, given.ay2))
+let mb = slope(Point(given.bx1, given.by1), Point(given.bx2, given.by2))
+let ia = given.ay1 - ma * given.ax1
+let ib = given.by1 - mb * given.bx1
+let (x, y) = solve_linear(Matrix([[-ma, 1], [-mb, 1]]), [ia, ib])
+[x, y]
+'''
+cross_check = '''
+let da = given.ay2 - given.ay1
+let ca = given.ax2 - given.ax1
+let db = given.by2 - given.by1
+let cb = given.bx2 - given.bx1
+let x = (given.by1 * ca * cb - given.ay1 * ca * cb + da * given.ax1 * cb - db * given.bx1 * ca) / (da * cb - db * ca)
+let y = given.ay1 + da * (x - given.ax1) / ca
+[x, y]
+'''
+trap = '''
+let ma = slope(Point(given.ax1, given.ay1), Point(given.ax2, given.ay2))
+let ia = given.ay1 - ma * given.ax1
+[given.bx1, ia]
+'''
+text = { en = "The graph shows two lines on the same coordinate plane. Line A passes through \\(({given.ax1}, {given.ay1})\\) and \\(({given.ax2}, {given.ay2})\\). Line B passes through \\(({given.bx1}, {given.by1})\\) and \\(({given.bx2}, {given.by2})\\). The system has exactly one solution. Find it: write \\(x\\), then \\(y\\), with a comma between." }
+work = { en = "Find where the two lines cross." }
+hints = { en = ["Find the slope of each line. Do they differ?", "Write each line as y = mx + b.", "Set the two expressions for y equal and solve for x."] }
+solution = { en = ["Line A is \\(y = 2x + 1\\) and line B is \\(y = -x + 7\\). They are equal where \\(2x + 1 = -x + 7\\), so \\(x = 2\\) and \\(y = 5\\).", "The solution is \\(x, y\\) = {}."] }
+
+# The two lines look parallel in the window but their slopes differ, so they meet off the page.
+
+[[problem]]
+id = "off-page"
+level = "challenge"
+form = "mistake"
+answer = "-20, -6"
+show_as = "text"
+given = { ax1 = -4, ay1 = 2, ax2 = 4, ay2 = 6, bx1 = -4, by1 = 0, bx2 = 4, by2 = 3 }
+figure = { plane = [[-5, 5], [-1, 7]], step = [1, 1], lines = [[-4, 2, 4, 6, "A"], [-4, 0, 4, 3, "dashed", "B"]] }
+check = '''
+let ma = slope(Point(given.ax1, given.ay1), Point(given.ax2, given.ay2))
+let mb = slope(Point(given.bx1, given.by1), Point(given.bx2, given.by2))
+let ia = given.ay1 - ma * given.ax1
+let ib = given.by1 - mb * given.bx1
+let (x, y) = solve_linear(Matrix([[-ma, 1], [-mb, 1]]), [ia, ib])
+[x, y]
+'''
+cross_check = '''
+let da = given.ay2 - given.ay1
+let ca = given.ax2 - given.ax1
+let db = given.by2 - given.by1
+let cb = given.bx2 - given.bx1
+let x = (given.by1 * ca * cb - given.ay1 * ca * cb + da * given.ax1 * cb - db * given.bx1 * ca) / (da * cb - db * ca)
+let y = given.ay1 + da * (x - given.ax1) / ca
+[x, y]
+'''
+trap = '''
+let mb = slope(Point(given.bx1, given.by1), Point(given.bx2, given.by2))
+let ib = given.by1 - mb * given.bx1
+[given.ax1, ib]
+'''
+text = { en = "Mia looks at the graph and says there is no solution because the lines do not cross on the page. Line A passes through \\(({given.ax1}, {given.ay1})\\) and \\(({given.ax2}, {given.ay2})\\). Line B passes through \\(({given.bx1}, {given.by1})\\) and \\(({given.bx2}, {given.by2})\\). Is Mia right? The system has exactly one solution: find it: write \\(x\\), then \\(y\\), with a comma between." }
+work = { en = "Find the slope of each line exactly, then solve." }
+hints = { en = ["Find each slope as a fraction.", "The slopes are 1/2 and 3/8. Are they equal?", "Write both lines as y = mx + b and set them equal."] }
+solution = { en = ["Line A is \\(y = \\frac{1}{2}x + 4\\) and line B is \\(y = \\frac{3}{8}x + \\frac{3}{2}\\). Their slopes differ, so the lines meet, far to the left of the page.", "The solution is \\(x, y\\) = {}."] }
+
+# Lines through negative coordinates.
+
+[[problem]]
+id = "negative"
+level = "stretch"
+form = "cases"
+answer = "-1, 2"
+show_as = "text"
+given = { ax1 = -3, ay1 = 0, ax2 = 0, ay2 = 3, bx1 = -3, by1 = 6, bx2 = 0, by2 = 0 }
+figure = { plane = [[-4, 3], [-1, 7]], step = [1, 1], lines = [[-3, 0, 0, 3, "A"], [-3, 6, 0, 0, "dashed", "B"]] }
+check = '''
+let ma = slope(Point(given.ax1, given.ay1), Point(given.ax2, given.ay2))
+let mb = slope(Point(given.bx1, given.by1), Point(given.bx2, given.by2))
+let ia = given.ay1 - ma * given.ax1
+let ib = given.by1 - mb * given.bx1
+let (x, y) = solve_linear(Matrix([[-ma, 1], [-mb, 1]]), [ia, ib])
+[x, y]
+'''
+cross_check = '''
+let da = given.ay2 - given.ay1
+let ca = given.ax2 - given.ax1
+let db = given.by2 - given.by1
+let cb = given.bx2 - given.bx1
+let x = (given.by1 * ca * cb - given.ay1 * ca * cb + da * given.ax1 * cb - db * given.bx1 * ca) / (da * cb - db * ca)
+let y = given.ay1 + da * (x - given.ax1) / ca
+[x, y]
+'''
+trap = '''
+let ma = slope(Point(given.ax1, given.ay1), Point(given.ax2, given.ay2))
+let ia = given.ay1 - ma * given.ax1
+[given.ax1, ia]
+'''
+text = { en = "The graph shows two lines on the same coordinate plane. Line A passes through \\(({given.ax1}, {given.ay1})\\) and \\(({given.ax2}, {given.ay2})\\). Line B passes through \\(({given.bx1}, {given.by1})\\) and \\(({given.bx2}, {given.by2})\\). The lines have different slopes, so the system has exactly one solution. Find it: write \\(x\\), then \\(y\\), with a comma between." }
+work = { en = "Find the slope and the y-intercept of each line, then solve." }
+hints = { en = ["Line A rises 3 as it goes 3 across.", "Line B falls 6 as it goes 3 across.", "Write each line as y = mx + b and set them equal."] }
+solution = { en = ["Line A is \\(y = x + 3\\) and line B is \\(y = -2x\\). They are equal where \\(x + 3 = -2x\\), so \\(x = -1\\) and \\(y = 2\\).", "The solution is \\(x, y\\) = {}."] }
+
+# No solution: parallel lines. A reader judges the reason, since the proved system check refuses a pair with no solution.
+[[problem]]
+id = "parallel"
+level = "practice"
+form = "compare"
+open = true
+figure = { plane = [[-1, 6], [-3, 6]], step = [1, 1], lines = [[0, 1, 2, 4, "A"], [0, -2, 2, 1, "dashed", "B"]] }
+text = { en = "Line A passes through \\((0, 1)\\) and \\((2, 4)\\). Line B passes through \\((0, -2)\\) and \\((2, 1)\\). Does the system have one solution, no solution or infinitely many solutions? Use the slopes and the y-intercepts to explain." }
+work = { en = "Write one, none or infinitely many, then give your reason." }
+hints = { en = ["Find the slope of each line.", "Both slopes are the same. Does that make them the same line?", "Where does each line cross the vertical axis?"] }
+look_for = { en = ["Answers no solution.", "Finds that the two slopes are equal and says equal slopes mean the lines never cross unless they are the same line.", "Says the y-intercepts 1 and -2 differ, so the lines are different parallel lines."] }
+
+# Infinitely many: the same line drawn through different points.
+[[problem]]
+id = "same-line"
+level = "stretch"
+form = "cases"
+open = true
+figure = { plane = [[-1, 5], [-3, 6]], step = [1, 1], lines = [[0, -1, 2, 3, "A"], [1, 1, 3, 5, "dashed", "B"]] }
+text = { en = "Line A passes through \\((0, -1)\\) and \\((2, 3)\\). Line B passes through \\((1, 1)\\) and \\((3, 5)\\). Does the system have one solution, no solution or infinitely many solutions? Explain how you can tell the two lines apart from one line." }
+work = { en = "Write one, none or infinitely many, then give your reason." }
+hints = { en = ["Both lines have the same slope.", "Does the point (1, 1) lie on line A?", "Two lines with the same slope and one point in common are one line."] }
+look_for = { en = ["Answers infinitely many solutions.", "Finds that the two slopes are equal and that a point of B, such as (1, 1), lies on A, so the lines are the same line.", "Says every point of the line is a solution, and that the graph shows one line because the second lies on the first."] }
+
+# Draw a system with a given number of solutions.
+[[problem]]
+id = "draw-system"
+level = "stretch"
+form = "backwards"
+open = true
+figure = { plane = [[-1, 6], [-1, 8]], step = [1, 1], lines = [[0, 1, 3, 7, "A"]] }
+text = { en = "Line A is graphed. Draw a second line so that the system has no solution. Then draw a different second line so that it has infinitely many solutions, and one more so that it has exactly one solution." }
+work = { en = "Draw three second lines on three copies of the graph and label each with how many solutions the system has." }
+hints = { en = ["What must be true about the slope of a line that never meets line A?", "Which line gives every point of line A as a solution?", "Any line with a different slope crosses line A once."] }
+look_for = { en = ["Draws a line with the same slope as A that does not pass through the same points, for no solution.", "Draws a line that lies on top of A, for infinitely many solutions, and says it is the same line.", "Draws a line with a slope different from A for exactly one solution, and marks where it crosses A."] }
+
+# Explain without the graph.
+[[problem]]
+id = "explain-parallel"
+level = "stretch"
+form = "always"
+open = true
+text = { en = "Two lines have the same slope. Is it always, sometimes or never true that the system has no solution? Explain with examples." }
+work = { en = "Write your answer and give one example of each case you find." }
+hints = { en = ["Try two lines with the same slope that start at different heights.", "Try two lines with the same slope that start at the same height.", "What does each case look like on a graph?"] }
+look_for = { en = ["Answers sometimes: same slope with different y-intercepts gives no solution.", "Gives the other case: same slope and the same y-intercept is one line, so infinitely many solutions.", "Gives an example for each case and says why equal slopes can never give exactly one solution."] }

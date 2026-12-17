@@ -1,0 +1,106 @@
+checker = "dsl"
+example = false
+grade = 8
+benchmarks = ["MA.8.F.1.1"]
+langs = ["en"]
+
+[title]
+en = "Is it a function? Domain and range"
+
+# A mapping diagram: one input has two outputs.
+[[problem]]
+id = "mapping"
+level = "practice"
+form = "direct"
+answer = "no"
+figure = { mapping = [[1, 4], [2, 5], [1, 6]], names = ["Input", "Output"] }
+check = 'if Relation(figure.mapping).function() { "yes" } else { "no" }'
+cross_check = '''
+let r = Relation(figure.mapping)
+if len(r.inputs()) == len(figure.mapping) { "yes" } else { "no" }
+'''
+trap = 'if len(Relation(figure.mapping).outputs()) == len(figure.mapping) { "yes" } else { "no" }'
+text = { en = 'The mapping diagram sends each input to an output. Is the relation a function? Answer yes or no.' }
+work = { en = "Look at each input and count the arrows leaving it." }
+hints = { en = ["A function gives each input exactly one output.", "Follow the arrows from each input.", "Does any input have more than one arrow?"] }
+solution = { en = ['Input 1 goes to two outputs, so the answer is {}.'] }
+
+# A repeated output does not break a function.
+[[problem]]
+id = "repeat"
+level = "practice"
+form = "compare"
+answer = "yes"
+given = { x1 = 1, y1 = 4, x2 = 2, y2 = 4, x3 = 3, y3 = 5 }
+check = 'if Relation([[given.x1, given.y1], [given.x2, given.y2], [given.x3, given.y3]]).function() { "yes" } else { "no" }'
+cross_check = 'if given.x1 != given.x2 && given.x1 != given.x3 && given.x2 != given.x3 { "yes" } else { "no" }'
+trap = 'if given.y1 != given.y2 && given.y1 != given.y3 && given.y2 != given.y3 { "yes" } else { "no" }'
+text = { en = 'The relation has the ordered pairs \(({given.x1}, {given.y1})\), \(({given.x2}, {given.y2})\) and \(({given.x3}, {given.y3})\). Two inputs share the same output. Is the relation a function? Answer yes or no.' }
+work = { en = "Check whether any input is used twice with different outputs." }
+hints = { en = ["List the inputs, the first number of each pair.", "Does any input appear twice?", "Does it matter that two different inputs have the same output?"] }
+solution = { en = ['Each input appears once, so each has one output, and the answer is {}.'] }
+
+# A table with an input used twice.
+[[problem]]
+id = "table"
+level = "practice"
+form = "mistake"
+answer = "no"
+given = { x1 = 3, y1 = 7, x2 = 5, y2 = 9, x3 = 3, y3 = 8, x4 = 6, y4 = 2 }
+figure = { table = [["x", "{given.x1}", "{given.x2}", "{given.x3}", "{given.x4}"], ["y", "{given.y1}", "{given.y2}", "{given.y3}", "{given.y4}"]], headers = "left" }
+check = 'if Relation([[given.x1, given.y1], [given.x2, given.y2], [given.x3, given.y3], [given.x4, given.y4]]).function() { "yes" } else { "no" }'
+cross_check = 'if given.x1 == given.x3 && given.y1 != given.y3 { "no" } else { "yes" }'
+trap = 'if given.y1 != given.y2 && given.y2 != given.y3 && given.y3 != given.y4 { "yes" } else { "no" }'
+text = { en = 'Dee says the table shows a function because every output is different. Is the relation in the table a function? Answer yes or no.' }
+work = { en = "Look at the inputs, not the outputs." }
+hints = { en = ["The inputs are in the x row.", "Which input appears more than once?", "Do its two outputs match?"] }
+solution = { en = ['The input {given.x1} has two outputs, so the answer is {}.'] }
+
+# The range of a function.
+[[problem]]
+id = "range"
+level = "stretch"
+form = "missing"
+answer = "3, 5, 7"
+given = { x1 = 0, y1 = 3, x2 = 1, y2 = 5, x3 = 2, y3 = 7, x4 = 3, y4 = 5 }
+check = '''
+let r = Relation([[given.x1, given.y1], [given.x2, given.y2], [given.x3, given.y3], [given.x4, given.y4]])
+if r.function() { r.range() } else { "not a function" }
+'''
+cross_check = 'Relation([[given.x1, given.y1], [given.x2, given.y2], [given.x3, given.y3], [given.x4, given.y4]]).outputs()'
+trap = '[given.y1, given.y2, given.y3, given.y4]'
+text = { en = 'The relation has the ordered pairs \(({given.x1}, {given.y1})\), \(({given.x2}, {given.y2})\), \(({given.x3}, {given.y3})\) and \(({given.x4}, {given.y4})\). If it is a function, list its range from least to greatest, with no number repeated. If it is not, write "not a function".' }
+work = { en = "Decide whether it is a function, then list the different outputs." }
+hints = { en = ["Check that each input is used once.", "The range is the set of outputs.", "List a repeated output only once."] }
+solution = { en = ['It is a function, and its range is {}.'] }
+
+# A relation that is not a function has no domain to report here.
+[[problem]]
+id = "domain"
+level = "stretch"
+form = "backwards"
+answer = "not a function"
+show_as = "text"
+given = { x1 = 2, y1 = 1, x2 = 2, y2 = 3, x3 = 4, y3 = 5 }
+check = '''
+let r = Relation([[given.x1, given.y1], [given.x2, given.y2], [given.x3, given.y3]])
+if r.function() { r.domain() } else { "not a function" }
+'''
+cross_check = 'if given.x1 == given.x2 { "not a function" } else { Relation([[given.x1, given.y1], [given.x2, given.y2], [given.x3, given.y3]]).domain() }'
+trap = 'Relation([[given.x1, given.y1], [given.x2, given.y2], [given.x3, given.y3]]).domain()'
+text = { en = 'The relation has the ordered pairs \(({given.x1}, {given.y1})\), \(({given.x2}, {given.y2})\) and \(({given.x3}, {given.y3})\). If it is a function, list its domain from least to greatest. If it is not, write "not a function".' }
+work = { en = "Decide first whether it is a function." }
+hints = { en = ["Which input is used more than once?", "Do the pairs with that input have the same output?", "Then decide which of the two answers is asked for."] }
+solution = { en = ['Input {given.x1} has two outputs, so the answer is: {}.'] }
+
+# A reader judges a graph with an open endpoint.
+[[problem]]
+id = "graph"
+level = "stretch"
+form = "cases"
+open = true
+figure = { plane = [[-4, 5], [-1, 6]], segments = [[-2, 1, 3, 4, "closed", "open"]], step = [1, 1] }
+text = { en = 'The graph shows a relation: a segment with a filled dot at one end and a hollow dot at the other. Say whether it is a function, and write its domain and its range as inequalities. Name the independent and the dependent variable.' }
+work = { en = "Read the x-values and the y-values the segment covers, and check each end." }
+hints = { en = ["Does any vertical line cross the segment twice?", "Which end has the hollow dot, and is that value included?", "The input is the x-value and the output is the y-value."] }
+look_for = { en = ["Says the graph is a function because no vertical line meets it twice.", "Writes the domain and the range as inequalities that include the filled end and leave out the hollow end.", "Names x as the independent variable and y as the dependent variable."] }

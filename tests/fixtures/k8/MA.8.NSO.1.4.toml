@@ -1,0 +1,87 @@
+checker = "dsl"
+example = false
+grade = 8
+benchmarks = ["MA.8.NSO.1.4"]
+langs = ["en"]
+
+[title]
+en = "Scientific notation and how many times larger"
+
+# Florida's own example: 2.3147E27 compared with 3.5982E-5.
+[[problem]]
+id = "florida"
+level = "practice"
+form = "direct"
+answer = "6.4 × 10^31"
+show_as = "scientific"
+response = { kind = "scientific" }
+given = { a = "2.3147", n = 27, b = "3.5982", m = -5, p = 30 }
+check = 'rounded(unit_rate(given.a * 10 ^ given.n, given.b * 10 ^ given.m), 10 ^ given.p)'
+cross_check = 'rounded((given.a / given.b) * 10 ^ (given.n - given.m), 10 ^ given.p)'
+trap = 'rounded((given.a / given.b) * 10 ^ (given.n + given.m), 10 ^ given.p)'
+text = { en = 'Roderick’s calculator shows \({given.a} \times 10^{{given.n}}\) and \({given.b} \times 10^{{given.m}}\). How many times as large is the first number as the second? Divide, round the quotient to the nearest \(10^{{given.p}}\) and write it in scientific notation.' }
+work = { en = "Divide the coefficients, subtract the exponents, then fix the coefficient." }
+hints = { en = ["Divide 2.3147 by 3.5982 first.", "The exponents are 27 and negative 5. What is 27 minus negative 5?", "A coefficient below 1 must be moved into scientific form."] }
+solution = { en = ['The quotient is about 0.64 times ten to the 32nd power, so the first number is {} times the second, which is about \(10^{32}\) times.'] }
+
+# Calculator E notation: a reader judges the notation.
+[[problem]]
+id = "calculator"
+level = "practice"
+form = "backwards"
+open = true
+text = { en = 'A calculator shows the width of a dust grain as \(3.2E{-5}\). Explain what E-5 means and write the width in scientific notation, in meters.' }
+work = { en = "Say what E stands for, then write the number in scientific notation." }
+hints = { en = ["The letter E stands for times 10 to a power.", "The number after E is the exponent, with its sign.", "Is 3.2 at least 1 and less than 10?"] }
+look_for = { en = ["Says E-5 means times ten to the negative fifth power, and writes 3.2 × 10^-5 with the sign of the exponent kept.", "Shows the coefficient 3.2 is at least 1 and less than 10.", "Accepts a different clear way of saying what E stands for, such as the decimal point is 5 places left."] }
+
+# A coefficient that is not between 1 and 10: a reader judges the notation.
+[[problem]]
+id = "normalize"
+level = "practice"
+form = "mistake"
+open = true
+text = { en = 'Kai writes \(0.0052 \times 10^8\) as \(5.2 \times 10^8\). Find the mistake and write the number correctly in scientific notation. Then say whether \(52 \times 10^4\) is in scientific notation.' }
+work = { en = "Each move of the decimal point must be paid back in the exponent." }
+hints = { en = ["Moving the point three places right makes the coefficient 1000 times larger.", "So the power of ten must be 1000 times smaller.", "Take 3 away from the exponent."] }
+look_for = { en = ["Finds that the decimal point moved but the exponent was not changed to match, and writes the number correctly.", "Says the second number is not in scientific notation, because its coefficient is not less than 10.", "Accepts a correct reason in the student's own words."] }
+
+# A large ratio rounded to a whole number.
+[[problem]]
+id = "earth-moon"
+level = "stretch"
+form = "compare"
+answer = "81"
+given = { a = "5.97", n = 24, b = "7.35", m = 22 }
+check = 'rounded(unit_rate(given.a * 10 ^ given.n, given.b * 10 ^ given.m), 1)'
+cross_check = 'rounded((given.a / given.b) * 10 ^ (given.n - given.m), 1)'
+trap = 'rounded(given.a / given.b, 0.1)'
+text = { en = 'Earth’s mass is \({given.a} \times 10^{given.n}\) kg and the Moon’s is \({given.b} \times 10^{given.m}\) kg. About how many times as massive as the Moon is Earth? Round to the nearest whole number.' }
+work = { en = "Divide the larger mass by the smaller one." }
+hints = { en = ["Divide the coefficients.", "Subtract the exponents: 24 minus 22.", "Multiply the two results and round."] }
+solution = { en = ['About 0.81 times 100, so Earth is about {} times as massive as the Moon.'] }
+
+# A very small quantity against a larger one.
+[[problem]]
+id = "ant-virus"
+level = "stretch"
+form = "missing"
+answer = "25000"
+given = { a = 3, n = -3, b = "1.2", m = -7 }
+check = 'unit_rate(given.a * 10 ^ given.n, given.b * 10 ^ given.m)'
+cross_check = '(given.a / given.b) * 10 ^ (given.n - given.m)'
+trap = '(given.a / given.b) * 10 ^ (given.n + given.m)'
+text = { en = 'An ant is \({given.a} \times 10^{{given.n}}\) m long and a virus is \({given.b} \times 10^{{given.m}}\) m across. The ant is how many times as long as the virus is wide?' }
+work = { en = "Divide the ant’s length by the virus’s width." }
+hints = { en = ["Divide 3 by 1.2.", "Subtract the exponents: negative 3 minus negative 7.", "Multiply 2.5 by the power of ten."] }
+solution = { en = ['The ant is {} times as long.'] }
+
+[[problem]]
+id = "about"
+level = "challenge"
+form = "cases"
+open = true
+text = { en = 'Roderick says the first number in the first problem is "about \(10^{32}\) times bigger" than the second. Explain how a quotient of about \(6.4 \times 10^{31}\) can be called about \(10^{32}\), and say when this rounding would be too rough.' }
+work = { en = "Say which power of ten the quotient is nearest to, and what the rounding hides." }
+hints = { en = ["Is 6.4 × 10^31 closer to 10^31 or to 10^32?", "How many times larger is 10^32 than 6.4 × 10^31?", "Would the same rounding be fine if the quotient were 1.2 × 10^31?"] }
+look_for = { en = ["Says the quotient is within a factor of two of 10^32, so one power of ten describes its size.", "Gives a fair limit on the rounding, such as the answer being right only to the nearest power of ten.", "Accepts a clear reason in the student's own words even if a different rounding rule is named."] }

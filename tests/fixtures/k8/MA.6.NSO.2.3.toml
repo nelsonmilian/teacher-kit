@@ -1,0 +1,80 @@
+checker = "dsl"
+example = false
+grade = 6
+benchmarks = ["MA.6.NSO.2.3"]
+langs = ["en"]
+
+[title]
+en = "Multi-step problems with decimals and fractions"
+
+[[problem]]
+id = "shirts"
+level = "practice"
+form = "direct"
+answer = "$3.35"
+show_as = "money"
+response = { kind = "money" }
+given = { n = 3, price = "12.75", hat = "8.40", paid = 50 }
+check = 'money(given.paid - (given.n * given.price + given.hat))'
+cross_check = 'money(given.paid - given.hat - given.price - given.price - given.price)'
+trap = 'money(given.paid - (given.price + given.hat))'
+text = { en = 'Ana buys {given.n} shirts that cost ${given.price} each and a hat that costs ${given.hat}. She pays with ${given.paid}. How much change should she get?' }
+work = { en = "Find the total cost first, then take it from the amount she paid." }
+hints = { en = ["There are two kinds of things bought.", "Find the cost of all the shirts before adding the hat.", "Subtract the total from the money she paid."] }
+solution = { en = ['The shirts cost \(3 \times 12.75 = 38.25\) dollars and the total is 46.65 dollars.', 'Her change is {}.'] }
+
+[[problem]]
+id = "run"
+level = "practice"
+form = "missing"
+answer = "2 1/4"
+unit = { en = "miles" }
+given = { mon = "2 1/4", tue = "1 1/2", goal = 6 }
+check = 'given.goal - (given.mon + given.tue)'
+cross_check = '(given.goal - given.mon) - given.tue'
+trap = 'given.goal - given.mon'
+text = { en = 'Jo wants to run {given.goal} miles this week. She ran {given.mon} miles on Monday and {given.tue} miles on Tuesday. How many more miles does she need to run?' }
+work = { en = "Find how far she has run, then how much of the goal is left." }
+hints = { en = ["Use both days she has already run.", "Add the two distances first.", "Subtract the total from the goal."] }
+solution = { en = ['She has run \(2\frac{1}{4} + 1\frac{1}{2} = 3\frac{3}{4}\) miles.', 'She needs {} more miles.'] }
+
+[[problem]]
+id = "rope"
+level = "stretch"
+form = "backwards"
+answer = "8"
+given = { total = "7 1/2", used = "1 1/2", piece = "3/4" }
+check = '(given.total - given.used) / given.piece'
+cross_check = 'given.total / given.piece - given.used / given.piece'
+trap = 'given.total / given.piece - given.used'
+text = { en = 'A rope is {given.total} meters long. {given.used} meters are used for a swing. The rest is cut into pieces that are {given.piece} meter long. How many pieces are there?' }
+work = { en = "Find the length that is left, then see how many pieces fit in it." }
+hints = { en = ["Take away the length that is used.", "The rest is cut into equal pieces.", "Divide the rest by the length of one piece."] }
+solution = { en = ['\(7\frac{1}{2} - 1\frac{1}{2} = 6\) meters are left, and \(6 \div \frac{3}{4} = 8\).', 'There are {} pieces.'] }
+
+[[problem]]
+id = "ribbon"
+level = "stretch"
+form = "mistake"
+answer = "5.875"
+unit = { en = "m" }
+given = { total = "24.5", cuts = 3, piece = "4.25" }
+check = '(given.total - given.cuts * given.piece) / 2'
+cross_check = 'given.total / 2 - given.cuts * given.piece / 2'
+trap = '(given.total - given.piece) / 2'
+text = { en = 'A ribbon is {given.total} meters long. Dee cuts off {given.cuts} pieces that are {given.piece} meters each, then splits what is left into 2 equal parts. Dee says each part is "10.125" meters. Find the correct length of each part.' }
+work = { en = "Find the length that is left after all the cuts, then split it." }
+hints = { en = ["Count how many pieces were cut off.", "Find the total length of those pieces.", "Subtract that total from the ribbon, then divide by 2."] }
+solution = { en = ['The pieces cut off are \(3 \times 4.25 = 12.75\) meters, and 11.75 meters are left.', 'Each part is {} meters.'] }
+
+[[problem]]
+id = "model"
+level = "practice"
+form = "direct"
+open = true
+given = { n = 48, sell = "2.25", make = "0.85" }
+check = 'keep("profit", given.n * (given.sell - given.make))'
+text = { en = 'A bakery makes {given.n} muffins a day. Each muffin sells for ${given.sell} and each costs ${given.make} to make. Write an expression that gives the profit for one day, explain what each part of it means, and find the profit.' }
+work = { en = "Say what each number is about before you write the expression." }
+hints = { en = ["What does one muffin earn after its cost?", "How many muffins are made?", "Write each step as an operation on the numbers."] }
+look_for = { en = ["Writes an expression such as the count times the price less the cost, or the sales less the total cost, that matches the story.", "Explains what each part means, such as the money from sales and the cost of making the muffins.", "Finds the profit, {kept.profit} dollars, and gives it with the dollar unit."] }

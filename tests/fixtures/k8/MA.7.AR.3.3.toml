@@ -1,0 +1,90 @@
+checker = "dsl"
+example = false
+grade = 7
+benchmarks = ["MA.7.AR.3.3"]
+langs = ["en"]
+
+[title]
+en = "Converting between measurement systems"
+
+# Area: the length factor is squared.
+[[problem]]
+id = "poster-area"
+level = "stretch"
+form = "mistake"
+answer = "3870.96"
+unit = { en = "sq cm" }
+given = { wide = 20, tall = 30, factor = "2.54" }
+check = '''
+extra(given.factor)
+unit(qty(given.wide, "in") * qty(given.tall, "in"), "sq cm")
+'''
+cross_check = 'given.wide * given.factor * (given.tall * given.factor)'
+trap = 'given.wide * given.tall * given.factor'
+text = { en = 'A poster is {given.wide} inches wide and {given.tall} inches tall. Use 1 inch = {given.factor} centimeters. Rosa multiplies the area in square inches by {given.factor} and says the area is 1524 square centimeters. Find the area of the poster in square centimeters.' }
+work = { en = "Change each length to centimeters first, then find the area." }
+hints = { en = ["Square inches are inches times inches.", "Both lengths change to centimeters, so the factor is used twice.", "Multiply the two lengths in centimeters."] }
+solution = { en = ["The poster is 50.8 cm by 76.2 cm. The area is 50.8 · 76.2.", "The area is {} square centimeters."] }
+
+# Weight: the factor is approximate, so it is fixed and the answer is rounded.
+[[problem]]
+id = "weight"
+level = "practice"
+form = "direct"
+answer = "68.04"
+unit = { en = "kg" }
+given = { pounds = 150, factor = "0.4536" }
+check = '''
+extra(given.factor)
+rounded(unit(qty(given.pounds, "lb"), "kg") / qty(1, "kg"), 0.01)
+'''
+cross_check = 'given.pounds * given.factor'
+trap = 'given.pounds / given.factor'
+text = { en = 'A dog weighs {given.pounds} pounds. Use 1 pound = {given.factor} kilograms. What is the mass of the dog in kilograms, to the nearest hundredth?' }
+work = { en = "Each pound is 0.4536 kilograms, so multiply." }
+hints = { en = ["A kilogram is bigger than a pound, so the number of kilograms is smaller than the number of pounds.", "Multiply the pounds by the kilograms in one pound.", "Round to the hundredths place."] }
+solution = { en = ["150 · 0.4536 = 68.04.", "The dog weighs {} kilograms."] }
+
+# Volume.
+[[problem]]
+id = "volume"
+level = "practice"
+form = "missing"
+answer = "45.42"
+unit = { en = "L" }
+given = { gallons = 12, factor = "3.785" }
+check = '''
+extra(given.factor)
+rounded(unit(qty(given.gallons, "gal"), "L") / qty(1, "L"), 0.01)
+'''
+cross_check = 'given.gallons * given.factor'
+trap = 'given.gallons / given.factor'
+text = { en = 'A tank holds {given.gallons} gallons. Use 1 gallon = {given.factor} liters. How many liters does the tank hold, to the nearest hundredth?' }
+work = { en = "Multiply the gallons by the liters in one gallon." }
+hints = { en = ["A gallon is bigger than a liter.", "Multiply 12 by 3.785.", "Round to the hundredths place."] }
+solution = { en = ["12 · 3.785 = 45.42.", "The tank holds {} liters."] }
+
+# Money: an exchange rate is a conversion factor.
+[[problem]]
+id = "exchange"
+level = "practice"
+form = "compare"
+answer = "€230"
+given = { dollars = 250, rate = "0.92" }
+check = 'proportion(1, given.rate, given.dollars)'
+cross_check = 'given.dollars * given.rate'
+trap = 'given.dollars / given.rate'
+text = { en = 'The exchange rate is 1 dollar = {given.rate} euros. How many euros do you get for ${given.dollars}?' }
+work = { en = "Each dollar is worth 0.92 euros." }
+hints = { en = ["Is one euro worth more or less than one dollar here?", "Multiply the dollars by the euros in one dollar.", "250 times 0.92."] }
+solution = { en = ["250 · 0.92 = 230.", "You get {}."] }
+
+[[problem]]
+id = "why-squared"
+level = "challenge"
+form = "always"
+open = true
+text = { en = 'One inch is 2.54 centimeters. Explain, with a drawing or numbers, why 1 square inch is not 2.54 square centimeters. Then say how many square centimeters are in 1 square inch, and why a conversion between systems is only approximate when the factor is rounded.' }
+work = { en = "Draw a square 1 inch on a side and mark its sides in centimeters." }
+hints = { en = ["What are the side lengths of a square inch, in centimeters?", "Area is length times width.", "Is 2.54 the exact value for every unit, or a rounded one?"] }
+look_for = { en = ["Shows a square inch with both sides 2.54 centimeters, so its area is 2.54 times 2.54 square centimeters.", "States the area of a square inch in square centimeters as 2.54 times 2.54, or as that product worked out.", "Says a factor that is rounded gives an approximate answer, and that the rounding place must be stated."] }

@@ -1,0 +1,97 @@
+checker = "dsl"
+example = false
+grade = 6
+benchmarks = ["MA.6.GR.2.1"]
+langs = ["en"]
+
+[title]
+en = "Area of a triangle"
+
+# A right triangle is half of the rectangle on its two legs.
+[[problem]]
+id = "right"
+level = "practice"
+form = "direct"
+answer = "24"
+unit = { en = "sq cm" }
+figure = { shape = [[0, 0], [8, 0], [0, 6]], sides = ["{given.base} cm", "", "{given.height} cm"] }
+given = { base = 8, height = 6 }
+check = 'triangle_area(given.base, given.height)'
+cross_check = 'rect_area(given.base, given.height) / 2'
+trap = 'rect_area(given.base, given.height)'
+text = { en = 'A right triangle has legs of {given.base} cm and {given.height} cm. Find its area.' }
+work = { en = "Think of the rectangle with the same two sides." }
+hints = { en = ["Picture a rectangle {given.base} cm by {given.height} cm.", "The triangle is what is left when the rectangle is cut along a diagonal and one half is taken.", "Find the area of the rectangle, then take half."] }
+solution = { en = ["The rectangle has an area of 48 square centimeters, and the triangle is half of it.", "The area is {} square centimeters."] }
+
+# An acute triangle: the height is perpendicular to the base, not a slanted side.
+[[problem]]
+id = "slant-side"
+level = "practice"
+form = "mistake"
+answer = "84"
+unit = { en = "sq cm" }
+figure = { shape = [[0, 0], [14, 0], [5, 12]], sides = ["{given.base} cm", "", "{given.slant} cm"], dashed = [[5, 0, 5, 12, "{given.height} cm"]] }
+given = { base = 14, height = 12, slant = 13, foot = 5 }
+check = '''
+extra(given.slant)
+extra(given.foot)
+triangle_area(given.base, given.height)
+'''
+cross_check = '''
+extra(given.slant)
+extra(given.foot)
+given.base * given.height / 2
+'''
+trap = 'triangle_area(given.base, given.slant)'
+text = { en = 'Abe multiplies the base {given.base} cm by the slanted side {given.slant} cm and halves it. The height of the triangle, measured straight up from the base, is {given.height} cm, and it meets the base {given.foot} cm from the left corner. Find the area of the triangle.' }
+work = { en = "Use the height that makes a square corner with the base." }
+hints = { en = ["The height is measured at a right angle to the base.", "The slanted side is longer than the height, so it is not the height.", "Half of the base times the height."] }
+solution = { en = ["The base is {given.base} cm and the height at a right angle to it is {given.height} cm.", "The area is {} square centimeters."] }
+
+# An obtuse triangle: the height falls outside the base.
+[[problem]]
+id = "obtuse"
+level = "stretch"
+form = "cases"
+answer = "24"
+unit = { en = "sq cm" }
+figure = { shape = [[0, 0], [6, 0], [8, 8]], sides = ["{given.base} cm", "", ""], dashed = [[6, 0, 8, 0], [8, 0, 8, 8, "{given.height} cm"]] }
+given = { base = 6, height = 8 }
+check = 'triangle_area(given.base, given.height)'
+cross_check = 'given.base * given.height / 2'
+trap = 'given.base * given.height'
+text = { en = 'The triangle has a base of {given.base} cm. The dashed line, drawn from the top corner straight down to the line of the base, is {given.height} cm long. It meets the base line outside the triangle. Find the area of the triangle.' }
+work = { en = "The height does not have to land on the base itself." }
+hints = { en = ["The dashed line makes a right angle with the base line.", "The dashed line is the height, even though it falls beside the triangle.", "Half of the base times the height."] }
+solution = { en = ["The height is {given.height} cm, measured to the line that holds the base.", "The area is {} square centimeters."] }
+
+# Compare two triangles with different shapes.
+[[problem]]
+id = "compare"
+level = "stretch"
+form = "compare"
+answer = "B"
+show_as = "text"
+given = { b1 = "7.5", h1 = 4, b2 = 6, h2 = 6 }
+check = 'if max(triangle_area(given.b1, given.h1), triangle_area(given.b2, given.h2)) == triangle_area(given.b1, given.h1) { "A" } else { "B" }'
+cross_check = 'if given.b1 * given.h1 > given.b2 * given.h2 { "A" } else { "B" }'
+trap = 'if given.b1 > given.b2 { "A" } else { "B" }'
+text = { en = 'Triangle A has a base of {given.b1} cm and a height of {given.h1} cm. Triangle B has a base of {given.b2} cm and a height of {given.h2} cm. Which triangle has the greater area? Say A or B.' }
+work = { en = "Find the area of each triangle." }
+hints = { en = ["The longer base does not decide it on its own.", "Triangle A is 7.5 times 4, halved.", "Triangle B is 6 times 6, halved. Compare the two."] }
+solution = { en = ["A has an area of 15 square centimeters and B has an area of 18 square centimeters.", "Triangle {} has the greater area."] }
+
+# Derive the formula from a rectangle.
+[[problem]]
+id = "derive"
+level = "practice"
+form = "always"
+open = true
+figure = { shape = [[0, 0], [6, 0], [6, 4], [0, 4]], sides = ["6 cm", "4 cm", "", ""], dashed = [[0, 0, 6, 4]] }
+text = { en = 'A rectangle is {given.base} cm by {given.height} cm. It is cut along its diagonal into two right triangles. Use the rectangle to explain why the area of each triangle is half of the base times the height.' }
+given = { base = 6, height = 4 }
+check = 'keep("rectangle", rect_area(given.base, given.height))'
+work = { en = "Say what the two triangles are and how their areas compare with the rectangle." }
+hints = { en = ["Look at the two pieces made by the diagonal.", "Could one piece be turned to fit exactly on top of the other?", "If the two pieces are the same size, how much of the rectangle is each one?"] }
+look_for = { en = ["States that the diagonal cuts the rectangle into two right triangles that match exactly, and that the rectangle has an area of {kept.rectangle} square centimeters.", "Concludes that each triangle has half the area of the rectangle, so the area is half of the base times the height.", "Accepts a drawing, cutting and turning one piece, or a sentence, as long as it shows why the two triangles are equal."] }

@@ -1,0 +1,83 @@
+checker = "dsl"
+example = false
+grade = 7
+benchmarks = ["MA.7.DP.1.5"]
+langs = ["en"]
+
+[title]
+en = "Choosing and making a graph"
+
+# The counts behind a histogram.
+[[problem]]
+id = "class-count"
+level = "practice"
+form = "direct"
+answer = "4"
+given = { t = [3, 7, 12, 14, 15, 18, 22, 23, 25, 31, 34, 38] }
+check = "histogram(given.t, 0, known(40), known(10))[1]"
+cross_check = "len(given.t) - histogram(given.t, 0, known(40), known(10))[0] - histogram(given.t, 0, known(40), known(10))[2] - histogram(given.t, 0, known(40), known(10))[3]"
+trap = "histogram(given.t, 0, known(40), known(10))[2]"
+text = { en = "Twelve students recorded how many minutes they practiced: {given.t}. You will draw a histogram with classes 0 to 9, 10 to 19, 20 to 29 and 30 to 39. How many students go in the class 10 to 19?" }
+work = { en = "Go through the list and count the times that are 10 or more and less than 20." }
+hints = { en = ["The class 10 to 19 starts at 10 and ends just before 20.", "Cross out each time as you count it.", "Check that the four classes together hold all twelve students."] }
+solution = { en = ["The times 12, 14, 15 and 18 are in the class 10 to 19.", "{} students go in that class, so that bar is 4 tall."] }
+
+# The tallest bar of a histogram.
+[[problem]]
+id = "tallest"
+level = "stretch"
+form = "most"
+answer = "6"
+given = { h = [141, 143, 146, 147, 148, 149, 152, 153, 154, 158, 163, 166] }
+check = "max(histogram(given.h, known(140), known(170), known(10)))"
+cross_check = "max(histogram(given.h, known(140), known(170), known(5))[0] + histogram(given.h, known(140), known(170), known(5))[1], histogram(given.h, known(140), known(170), known(5))[2] + histogram(given.h, known(140), known(170), known(5))[3], histogram(given.h, known(140), known(170), known(5))[4] + histogram(given.h, known(140), known(170), known(5))[5])"
+trap = "max(histogram(given.h, known(140), known(170), known(5)))"
+text = { en = "Heights of twelve students in cm: {given.h}. A histogram uses classes 140 to 149, 150 to 159 and 160 to 169. How tall is the tallest bar, in students?" }
+work = { en = "Count the heights in each class, then find the greatest count." }
+hints = { en = ["Sort the heights into three classes.", "Count each class.", "Which class has the most students?"] }
+solution = { en = ["The class 140 to 149 holds 141, 143, 146, 147, 148 and 149. The class 150 to 159 holds 4 heights and the class 160 to 169 holds 2.", "The tallest bar is {} students tall."] }
+
+# Choose a graph for numerical data.
+[[problem]]
+id = "choose-num"
+level = "practice"
+form = "cases"
+open = true
+text = { en = "A class timed how long 25 students take to get to school, in whole minutes from 5 to 55. Name two graphs from this list that would show the data well, and one that would not: histogram, line plot, box plot, stem-and-leaf plot, circle graph. Explain each choice." }
+work = { en = "Name the graphs and give a reason for each." }
+hints = { en = ["Are the times numbers that can be put in order?", "Which graphs show how the numbers spread out?", "Which graph shows parts of a whole made of categories?"] }
+look_for = { en = ["Names two graphs for numerical data, such as a histogram and a box plot, and gives a reason for each.", "Says the circle graph does not fit, because the times are numbers in order and not parts of one whole.", "Accepts any defensible choice, such as a line plot or stem-and-leaf plot, when the reason fits the data."] }
+
+# Choose a graph for categorical data.
+[[problem]]
+id = "choose-cat"
+level = "practice"
+form = "mistake"
+open = true
+text = { en = "Kai surveyed 40 students about their favorite sport and made a histogram with the sports along the bottom. Explain whether a histogram suits this data, and say which graph you would use instead and why." }
+work = { en = "Say what kind of data it is and name a better graph." }
+hints = { en = ["Is a sport a number or a category?", "A histogram groups numbers into classes.", "Which graph shows how many students chose each category?"] }
+look_for = { en = ["Says favorite sport is categorical data, so classes of numbers do not apply.", "Chooses a bar chart, or a circle graph to show parts of the whole group.", "Gives a reason tied to the data, not only the name of the graph."] }
+
+# Create a histogram.
+[[problem]]
+id = "make-hist"
+level = "stretch"
+form = "direct"
+open = true
+figure = { table = [["Minutes", "Students"], ["0-9", "?"], ["10-19", "?"], ["20-29", "?"], ["30-39", "?"]] }
+text = { en = "Use the practice times 3, 7, 12, 14, 15, 18, 22, 23, 25, 31, 34, 38 to fill in the table and draw a histogram on graph paper. Label both axes and give the graph a title." }
+work = { en = "Fill in the table first, then draw the bars with no gaps." }
+hints = { en = ["Count how many times fall in each class.", "Make the bars touch.", "Choose a scale on the vertical axis that fits the tallest bar."] }
+look_for = { en = ["Draws one bar for each class, touching, with heights that match the counts of the data.", "Labels both axes and gives a title, with an even scale on the vertical axis.", "The counts of all bars add up to the number of values in the data."] }
+
+# Create a graph of the student's own choice.
+[[problem]]
+id = "make-stem"
+level = "challenge"
+form = "pattern"
+open = true
+text = { en = "Here are the scores on a quiz: 62, 75, 81, 68, 90, 77, 84, 73, 79, 88. Choose a stem-and-leaf plot or a box plot, make it, and say why you chose it." }
+work = { en = "Make your graph, then write one sentence about why it suits the scores." }
+hints = { en = ["For a stem-and-leaf plot, the tens digits are the stems.", "Put the leaves in order.", "For a box plot, find the least, the greatest and the quartiles first."] }
+look_for = { en = ["Makes a correct plot of all of the scores, with leaves in order or with the five numbers placed on a scale.", "Includes a key or a labeled scale so the plot can be read.", "Gives a reason that fits the choice, such as a stem-and-leaf plot keeping every score or a box plot showing the spread."] }

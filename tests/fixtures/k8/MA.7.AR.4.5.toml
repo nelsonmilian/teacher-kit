@@ -1,0 +1,100 @@
+checker = "dsl"
+example = false
+grade = 7
+benchmarks = ["MA.7.AR.4.5"]
+langs = ["en"]
+
+[title]
+en = "Real-world proportional relationships"
+
+# Florida's kind of trip problem: the first tank is full, and the answer is a whole number of fill-ups.
+[[problem]]
+id = "road-trip"
+level = "stretch"
+form = "direct"
+answer = "3"
+given = { miles = 1260, mpg = 24, gallons = 15 }
+check = 'ceil(unit_rate(given.miles, given.mpg) / given.gallons) - 1'
+cross_check = 'ceil((given.miles / given.mpg - given.gallons) / given.gallons)'
+trap = 'ceil(given.miles / (given.mpg * given.gallons))'
+text = { en = "Ben drives {given.miles} miles. His truck goes {given.mpg} miles on each gallon, and its tank holds {given.gallons} gallons. He starts with a full tank. How many times must he stop to fill the tank?" }
+unit = { en = "fill-ups" }
+work = { en = "Find how far one full tank goes, then decide what to do with a part of a tank." }
+hints = { en = ["How many miles does one full tank take him?", "Divide the whole trip by that distance. Does it come out even?", "He cannot buy part of a fill-up, and the first tank is already full."] }
+solution = { en = ['One full tank goes \({given.mpg} \times {given.gallons} = 360\) miles, and \(1260 \div 360 = 3.5\), so he needs 4 tanks of gas.', "The first tank is full when he leaves, so he fills up {} times on the way."] }
+
+# A price for one unit scales to another amount.
+[[problem]]
+id = "apples"
+level = "practice"
+form = "direct"
+answer = "$20"
+show_as = "money"
+response = { kind = "money" }
+given = { lb1 = 5, cost = "$12.50", lb2 = 8 }
+check = 'money(proportion(given.lb1, given.cost, given.lb2))'
+cross_check = 'unit_rate(given.cost, given.lb1) * given.lb2'
+trap = 'given.cost + given.lb2 - given.lb1'
+text = { en = "{given.lb1} pounds of apples cost {given.cost}. At the same price for each pound, how much do {given.lb2} pounds cost?" }
+work = { en = "Find the cost of one pound first." }
+hints = { en = ["How much does 1 pound cost?", "Divide the cost by the number of pounds.", "Multiply that price for one pound by the new number of pounds."] }
+solution = { en = ['One pound costs \(12.50 \div 5 = 2.50\) dollars.', "{given.lb2} pounds cost {}."] }
+
+# A speed over a fractional time.
+[[problem]]
+id = "cyclist"
+level = "practice"
+form = "missing"
+answer = "48"
+given = { d = 18, t1 = "1 1/2", t2 = 4 }
+check = 'proportion(given.t1, given.d, given.t2)'
+cross_check = 'unit_rate(given.d, given.t1) * given.t2'
+trap = 'given.d + given.t2 - given.t1'
+text = { en = "A cyclist rides {given.d} miles in {given.t1} hours at a steady speed. At the same speed, how many miles does the cyclist ride in {given.t2} hours?" }
+unit = { en = "miles" }
+work = { en = "Find the miles in one hour." }
+hints = { en = ["How many miles does the cyclist ride in 1 hour?", "Divide the miles by the hours.", "Multiply by the new number of hours."] }
+solution = { en = ['The speed is \(18 \div 1\frac{1}{2} = 12\) miles per hour.', "In {given.t2} hours the cyclist rides {} miles."] }
+
+# The context decides the form of the answer: round up to whole cans.
+[[problem]]
+id = "paint"
+level = "challenge"
+form = "cases"
+answer = "6"
+given = { area1 = 350, gal1 = 2, area2 = 900 }
+check = 'ceil(proportion(given.area1, given.gal1, given.area2))'
+cross_check = 'ceil(given.area2 / unit_rate(given.area1, given.gal1))'
+trap = 'round(proportion(given.area1, given.gal1, given.area2))'
+text = { en = "{given.gal1} gallons of paint cover {given.area1} square feet. A fence has {given.area2} square feet to paint. Paint is sold only in whole gallons. How many gallons must be bought to cover it all?" }
+unit = { en = "gallons" }
+work = { en = "Find how much one gallon covers, then think about whole gallons." }
+hints = { en = ["How many square feet does 1 gallon cover?", "Divide the fence area by that number.", "If the answer has a part left over, can that part be bought?"] }
+solution = { en = ['One gallon covers \(350 \div 2 = 175\) square feet, and \(900 \div 175\) is about 5.14.', "Five gallons fall short, so the paint to buy is {} gallons."] }
+
+# A rate in one unit, a time in another.
+[[problem]]
+id = "conveyor"
+level = "stretch"
+form = "backwards"
+answer = "300"
+given = { boxes = 45, minutes = 9 }
+check = 'proportion(given.minutes, given.boxes, known(60))'
+cross_check = 'unit_rate(given.boxes, given.minutes) * known(60)'
+trap = 'given.boxes * known(60) / given.minutes - given.minutes'
+text = { en = "A conveyor belt moves {given.boxes} boxes in {given.minutes} minutes at a steady rate. How many boxes does it move in 1 hour?" }
+unit = { en = "boxes" }
+work = { en = "Change the hour to minutes, or find the boxes in one minute." }
+hints = { en = ["How many minutes are in 1 hour?", "How many boxes move in 1 minute?", "Multiply the boxes in 1 minute by the number of minutes in the hour."] }
+solution = { en = ['The belt moves \(45 \div 9 = 5\) boxes each minute, and an hour has 60 minutes.', "In 1 hour it moves {} boxes."] }
+
+# Is a story proportional at all? The model is a reader's judgment.
+[[problem]]
+id = "is-it-proportional"
+level = "challenge"
+form = "always"
+open = true
+text = { en = "Hector says: \"A 4-year-old tree is 6 feet tall, so a 12-year-old tree must be 18 feet tall.\" Is height proportional to age? Explain, and then write a story of your own about a proportional relationship and solve it." }
+work = { en = "Think about whether twice the age always means twice the height." }
+hints = { en = ["What would the height be at age 0 if height were proportional to age?", "Do trees keep growing at the same rate for their whole lives?", "In a proportional story, doubling one quantity doubles the other."] }
+look_for = { en = ["Says whether the two quantities keep a constant ratio, and gives a reason: a tree does not grow at a steady rate for its whole life.", "Writes a story in which one quantity is a constant multiple of the other, such as a price per pound or a speed.", "Solves the story with units attached to each step and an answer that makes sense for the story."] }

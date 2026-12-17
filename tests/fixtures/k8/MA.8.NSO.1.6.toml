@@ -1,0 +1,97 @@
+checker = "dsl"
+example = false
+grade = 8
+benchmarks = ["MA.8.NSO.1.6"]
+langs = ["en"]
+
+[title]
+en = "Real-world problems in scientific notation"
+
+# Addition with exponents one apart.
+[[problem]]
+id = "total-distance"
+level = "practice"
+form = "direct"
+answer = "3.65 × 10^5"
+show_as = "scientific"
+response = { kind = "scientific" }
+given = { a = "3.2", n = 5, b = "4.5", m = 4 }
+check = 'given.a * 10 ^ given.n + given.b * 10 ^ given.m'
+cross_check = '(given.a * 10 + given.b) * 10 ^ given.m'
+trap = '(given.a + given.b) * 10 ^ given.n'
+text = { en = 'A ship sails \({given.a} \times 10^{given.n}\) meters on Monday and \({given.b} \times 10^{given.m}\) meters on Tuesday. How far does it sail in all? Write the total in scientific notation.' }
+work = { en = "Write both distances with the same power of ten, then add." }
+hints = { en = ["The powers of ten are different, so the coefficients cannot be added yet.", "Write the second distance as a number times ten to the fifth.", "Add the coefficients, then check that the result is between 1 and 10."] }
+solution = { en = ['Tuesday’s distance is 0.45 times ten to the fifth, so the total is {} meters.'] }
+
+# Subtraction with small numbers.
+[[problem]]
+id = "mass-left"
+level = "practice"
+form = "mistake"
+answer = "5.86 × 10^-3"
+show_as = "scientific"
+response = { kind = "scientific" }
+given = { a = "6.1", n = -3, b = "2.4", m = -4 }
+check = 'given.a * 10 ^ given.n - given.b * 10 ^ given.m'
+cross_check = '(given.a * 10 - given.b) * 10 ^ given.m'
+trap = '(given.a - given.b) * 10 ^ given.n'
+text = { en = 'A sample has a mass of \({given.a} \times 10^{{given.n}}\) kg. Lena removes \({given.b} \times 10^{{given.m}}\) kg and says the mass left is \(3.7 \times 10^{-3}\) kg because \(6.1 - 2.4 = 3.7\). Find the mass left, in scientific notation.' }
+work = { en = "Match the powers of ten before subtracting." }
+hints = { en = ["Lena subtracted the coefficients of numbers with different powers of ten.", "Write 2.4 × 10^-4 as a number times 10^-3.", "Subtract and check the coefficient."] }
+solution = { en = ['The removed mass is 0.24 times ten to the negative third, so {} kg are left.'] }
+
+# Multiplication.
+[[problem]]
+id = "light-travel"
+level = "practice"
+form = "direct"
+answer = "1.56 × 10^11"
+show_as = "scientific"
+response = { kind = "scientific" }
+given = { a = 3, n = 8, b = "5.2", m = 2 }
+check = '(given.a * 10 ^ given.n) * (given.b * 10 ^ given.m)'
+cross_check = '(given.a * given.b) * 10 ^ (given.n + given.m)'
+trap = '(given.a * given.b) * 10 ^ (given.n * given.m)'
+text = { en = 'Light travels \({given.a} \times 10^{given.n}\) meters in one second. How far does it travel in \({given.b} \times 10^{given.m}\) seconds? Write the distance in scientific notation.' }
+work = { en = "Multiply the coefficients and add the exponents." }
+hints = { en = ["Distance is speed times time.", "Multiply 3 by 5.2.", "Add the exponents and check that the coefficient is between 1 and 10."] }
+solution = { en = ['The distance is {} meters.'] }
+
+# Division.
+[[problem]]
+id = "light-time"
+level = "stretch"
+form = "backwards"
+answer = "5 × 10^2"
+show_as = "scientific"
+response = { kind = "scientific" }
+given = { d = "1.5", n = 11, v = 3, m = 8 }
+check = '(given.d * 10 ^ given.n) / (given.v * 10 ^ given.m)'
+cross_check = '(given.d / given.v) * 10 ^ (given.n - given.m)'
+trap = '(given.d / given.v) * 10 ^ (given.n + given.m)'
+text = { en = 'The Sun is about \({given.d} \times 10^{given.n}\) meters from Earth, and light travels \({given.v} \times 10^{given.m}\) meters each second. How many seconds does sunlight take to reach Earth? Write the time in scientific notation.' }
+work = { en = "Time is distance divided by speed." }
+hints = { en = ["Divide 1.5 by 3.", "Subtract the exponents.", "Is 0.5 × 10^3 in scientific notation?"] }
+solution = { en = ['Sunlight takes {} seconds.'] }
+
+# Rubric: a reader judges the model and the digits kept.
+[[problem]]
+id = "which-operation"
+level = "stretch"
+form = "cases"
+open = true
+text = { en = 'A school bus uses \(2.5 \times 10^{1}\) liters of fuel a day. A student writes \(2.5 \times 10^{1} + 180\) to find the fuel used in 180 days. Explain which operation the story needs and why, then write the correct expression.' }
+work = { en = "Say what the 180 counts and what is being found." }
+hints = { en = ["What does 180 count?", "Is fuel for 180 days a sum or a product?", "What are the units of the answer?"] }
+look_for = { en = ["Says the fuel for many days is the daily amount times the number of days, so the operation is multiplication.", "Writes an expression such as 2.5 × 10^1 × 180, with the units of liters kept.", "Accepts a correct reason in the student's own words, such as repeated addition of the daily amount."] }
+
+[[problem]]
+id = "digits"
+level = "challenge"
+form = "most"
+open = true
+text = { en = 'A rope is measured as \(3.2 \times 10^{2}\) meters, to two significant digits. Maya multiplies by \(1.5\) and writes \(4.800000 \times 10^{2}\) meters. Explain what is wrong with the digits she kept, and say how many digits the answer should have.' }
+work = { en = "Say how precise the measurement is and what the answer can claim." }
+hints = { en = ["How many significant digits does 3.2 × 10^2 have?", "Can a product be more precise than the measurement it came from?", "How would you round 4.8?"] }
+look_for = { en = ["Says the answer cannot be more precise than the measurement, so extra zeros claim more precision than the data supports.", "Gives a number of significant digits that matches the rounding rule the student states, such as two digits for a two-digit measurement.", "Accepts a different clear rounding rule if the student states it and uses it."] }

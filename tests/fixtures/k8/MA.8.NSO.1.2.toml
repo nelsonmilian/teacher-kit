@@ -1,0 +1,95 @@
+checker = "dsl"
+example = false
+grade = 8
+benchmarks = ["MA.8.NSO.1.2"]
+langs = ["en"]
+
+[title]
+en = "Ordering and comparing square roots and cube roots"
+
+# A square root against a decimal: rounding makes them look equal.
+[[problem]]
+id = "symbol"
+level = "practice"
+form = "compare"
+answer = ">"
+show_as = "text"
+given = { n = 7, d = "2.6" }
+check = 'if sqrt(given.n) > given.d { ">" } else if sqrt(given.n) == given.d { "=" } else { "<" }'
+cross_check = 'if given.n > given.d ^ 2 { ">" } else if given.n == given.d ^ 2 { "=" } else { "<" }'
+trap = 'if rounded(sqrt(given.n), 0.1) > given.d { ">" } else if rounded(sqrt(given.n), 0.1) == given.d { "=" } else { "<" }'
+text = { en = "Write <, > or = to make the statement true: \\(\\sqrt{{given.n}}\\) ___ {given.d}." }
+work = { en = "Square both numbers and compare the squares." }
+hints = { en = ["Both numbers are positive, so the bigger number has the bigger square.", "Square 2.6.", "Compare the square of 2.6 with 7."] }
+solution = { en = ["\\(2.6^2 = 6.76\\), which is less than 7, so \\(\\sqrt{7}\\) is greater than 2.6.", "The symbol is {}."] }
+
+# A cube root against a square root.
+[[problem]]
+id = "cube"
+level = "stretch"
+form = "mistake"
+answer = "<"
+show_as = "text"
+given = { a = 27, b = 10 }
+check = 'if root(given.a, known(3)) > sqrt(given.b) { ">" } else if root(given.a, known(3)) == sqrt(given.b) { "=" } else { "<" }'
+cross_check = 'if given.a ^ 2 > given.b ^ known(3) { ">" } else if given.a ^ 2 == given.b ^ known(3) { "=" } else { "<" }'
+trap = 'if given.a > given.b { ">" } else if given.a == given.b { "=" } else { "<" }'
+text = { en = "Tia says \\(\\sqrt[3]{{given.a}} > \\sqrt{{given.b}}\\) because {given.a} is greater than {given.b}. Write <, > or = to make the statement true: \\(\\sqrt[3]{{given.a}}\\) ___ \\(\\sqrt{{given.b}}\\)." }
+work = { en = "Find the cube root of 27, then compare it with the square root of 10." }
+hints = { en = ["Taking a cube root and taking a square root are different operations.", "What whole number cubed is 27?", "Is 10 more or less than 3 squared?"] }
+solution = { en = ["The cube root of 27 is 3, and 3 squared is 9, which is less than 10, so the square root of 10 is more than 3.", "The symbol is {}."] }
+
+# Equal numbers hidden in different forms, and one that is not.
+[[problem]]
+id = "ties"
+level = "practice"
+form = "cases"
+answer = "=, <, ="
+show_as = "text"
+given = { a = 16, b = 4, c = 2, d = "1.5", e = -27, f = -3 }
+check = '[if sqrt(given.a) == given.b { "=" } else if sqrt(given.a) > given.b { ">" } else { "<" }, if sqrt(given.c) > given.d { ">" } else if sqrt(given.c) == given.d { "=" } else { "<" }, if root(given.e, known(3)) == given.f { "=" } else if root(given.e, known(3)) > given.f { ">" } else { "<" }]'
+cross_check = '[if given.b ^ 2 == given.a { "=" } else { "x" }, if given.c > given.d ^ 2 { ">" } else if given.c == given.d ^ 2 { "=" } else { "<" }, if given.f ^ known(3) == given.e { "=" } else { "x" }]'
+trap = '[if given.a > given.b { ">" } else { "=" }, if given.c > given.d { ">" } else { "<" }, if given.e > given.f { ">" } else { "<" }]'
+text = { en = "Write <, > or = for each pair, in order: \\(\\sqrt{{given.a}}\\) and {given.b}; \\(\\sqrt{{given.c}}\\) and {given.d}; \\(\\sqrt[3]{{given.e}}\\) and {given.f}." }
+work = { en = "Square or cube each side of each pair, and compare." }
+hints = { en = ["Is 16 the square of 4?", "Is 2 greater than the square of 1.5?", "Cube negative 3."] }
+solution = { en = ["\\(4^2 = 16\\); \\(1.5^2 = 2.25\\), which is more than 2; \\((-3)^3 = -27\\).", "In order: {}."] }
+
+# Order four numbers: least and greatest.
+[[problem]]
+id = "order"
+level = "stretch"
+form = "most"
+answer = "B, A"
+show_as = "text"
+given = { a = 10, b = "3.1", c = 30, d = "22/7" }
+check = '[least(record("A", sqrt(given.a), "B", given.b, "C", root(given.c, known(3)), "D", given.d)), greatest(record("A", sqrt(given.a), "B", given.b, "C", root(given.c, known(3)), "D", given.d))]'
+cross_check = '[if given.b < given.d && given.b < root(given.c, known(3)) && given.b < sqrt(given.a) { "B" } else { "x" }, if sqrt(given.a) > given.d && sqrt(given.a) > root(given.c, known(3)) && sqrt(given.a) > given.b { "A" } else { "x" }]'
+trap = '[least(record("A", given.a, "B", given.b, "C", given.c, "D", given.d)), greatest(record("A", given.a, "B", given.b, "C", given.c, "D", given.d))]'
+text = { en = "Here are four numbers: A = \\(\\sqrt{{given.a}}\\), B = {given.b}, C = \\(\\sqrt[3]{{given.c}}\\), D = \\({given.d}\\). Write the letter of the least number, then the letter of the greatest number, separated by a comma." }
+work = { en = "Find each value to the hundredths, or compare by raising to a power." }
+hints = { en = ["The square root of 10 is a little more than 3.16.", "The cube root of 30 is a little more than 3.1.", "22/7 is about 3.14."] }
+solution = { en = ["A is about 3.162, B is 3.1, C is about 3.107 and D is about 3.143.", "The least and then the greatest are {}."] }
+
+# Plot numbers.
+[[problem]]
+id = "plot"
+level = "stretch"
+form = "direct"
+open = true
+figure = { line = [2, 3], step = "1/10", labels = [2, "2.5", 3] }
+text = { en = "Plot and label these three numbers on the number line: \\(\\sqrt{5}\\), \\(\\sqrt[3]{10}\\) and 2.3. Show how you decided where \\(\\sqrt{5}\\) and \\(\\sqrt[3]{10}\\) go." }
+work = { en = "Find each value to the nearest tenth first, then mark the points." }
+hints = { en = ["Square 2.2 and 2.3 to place the square root of 5.", "Cube 2.1 and 2.2 to place the cube root of 10.", "Label each dot with its number."] }
+look_for = { en = ["Places each dot within a tenth of its true value, with the cube root of 10 to the left of the square root of 5, and 2.3 to the right of both.", "Shows how each was found, by squaring or cubing tenths, and not only by pressing a calculator.", "Labels every dot clearly with the number it stands for."] }
+
+# Why rounding is not enough.
+[[problem]]
+id = "why"
+level = "challenge"
+form = "always"
+open = true
+text = { en = "Mia rounds \\(\\sqrt{10}\\) to 3.2 and 3.2 stays 3.2, so she writes \"\\(\\sqrt{10} = 3.2\\)\". Explain what is wrong, and show a way to compare \\(\\sqrt{10}\\) and 3.2 exactly." }
+work = { en = "Say why a rounded value can hide a difference, then compare exactly." }
+hints = { en = ["Is the rounded value the same number as the square root?", "Square both numbers.", "Compare the squares exactly."] }
+look_for = { en = ["Says a rounded decimal is only an estimate, so two numbers that round alike may still differ.", "Compares exactly by squaring both numbers, and finds that the square of 3.2 is greater than the radicand.", "Concludes with the correct symbol, that the square root is less than 3.2."] }

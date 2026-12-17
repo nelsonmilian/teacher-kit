@@ -1,0 +1,119 @@
+checker = "dsl"
+example = false
+grade = 8
+benchmarks = ["MA.8.AR.3.3"]
+langs = ["en"]
+
+[title]
+en = "Writing y = mx + b"
+
+# A table that does not show the y-intercept.
+[[problem]]
+id = "table"
+level = "practice"
+form = "direct"
+answer = "y = 2x + 3"
+show_as = "math"
+given = { x1 = 1, y1 = 5, x2 = 2, y2 = 7, x3 = 3, y3 = 9 }
+figure = { table = [["x", "{given.x1}", "{given.x2}", "{given.x3}"], ["y", "{given.y1}", "{given.y2}", "{given.y3}"]], headers = "left" }
+check = '''
+let m = slope(Point(given.x1, given.y1), Point(given.x3, given.y3))
+Equation("y", m * P("x") + (given.y1 - m * given.x1))
+'''
+cross_check = '''
+let m = (given.y2 - given.y1) / (given.x2 - given.x1)
+Equation("y", m * P("x") + (given.y2 - m * given.x2))
+'''
+trap = 'Equation("y", given.y1 * P("x") + (given.y2 - given.y1))'
+text = { en = 'The table shows a linear relationship. Write an equation for it in slope-intercept form, \(y = mx + b\).' }
+work = { en = "Find the slope, then use one point to find b." }
+hints = { en = ["Find the change in y divided by the change in x.", "Put one pair from the table into y = mx + b.", "Solve for b."] }
+solution = { en = ['The slope is 2, and the line passes through (1, 5), so b is 3. The equation is {}.'] }
+
+# A written description.
+[[problem]]
+id = "gym"
+level = "practice"
+form = "backwards"
+answer = "y = 15x + 20"
+show_as = "math"
+given = { m1 = 2, c1 = 50, m2 = 5, c2 = 95 }
+check = '''
+let m = slope(Point(given.m1, given.c1), Point(given.m2, given.c2))
+Equation("y", m * P("x") + (given.c1 - m * given.m1))
+'''
+cross_check = '''
+let m = (given.c2 - given.c1) / (given.m2 - given.m1)
+Equation("y", m * P("x") + (given.c2 - m * given.m2))
+'''
+trap = 'Equation("y", given.c1 / given.m1 * P("x"))'
+text = { en = 'A gym charges the same amount every month plus a one-time sign-up fee. After {given.m1} months a member has paid ${given.c1} in all, and after {given.m2} months ${given.c2}. Write an equation for the total cost y after x months in slope-intercept form.' }
+work = { en = "The two payments give two points: (months, total cost)." }
+hints = { en = ["Write the two situations as ordered pairs.", "The slope is the cost for each month.", "The y-intercept is the fee paid before any month."] }
+solution = { en = ['The cost is $15 more each month, and the sign-up fee is $20, so the equation is {}.'] }
+
+# A student swaps m and b.
+[[problem]]
+id = "swap"
+level = "practice"
+form = "mistake"
+answer = "y = -3x + 4"
+show_as = "math"
+given = { x1 = 0, y1 = 4, x2 = 2, y2 = -2 }
+check = '''
+let m = slope(Point(given.x1, given.y1), Point(given.x2, given.y2))
+Equation("y", m * P("x") + (given.y1 - m * given.x1))
+'''
+cross_check = '''
+let m = (given.y1 - given.y2) / (given.x1 - given.x2)
+Equation("y", m * P("x") + given.y1)
+'''
+trap = 'Equation("y", given.y1 * P("x") + (given.y2 - given.y1) / (given.x2 - given.x1))'
+text = { en = 'A line passes through \(({given.x1}, {given.y1})\) and \(({given.x2}, {given.y2})\). Jo writes \(y = 4x - 3\), using the numbers in the wrong places. Write the correct equation in slope-intercept form.' }
+work = { en = "Say which number is the slope and which is the y-intercept." }
+hints = { en = ["The y-intercept is the y-value where x is 0.", "Find the slope from the two points.", "Is the slope positive or negative?"] }
+solution = { en = ['The slope is -3 and the y-intercept is 4, so the equation is {}.'] }
+
+# A negative intercept.
+[[problem]]
+id = "negative"
+level = "stretch"
+form = "missing"
+answer = "y = 3x - 2"
+show_as = "math"
+given = { x1 = 1, y1 = 1, x2 = 3, y2 = 7 }
+check = '''
+let m = slope(Point(given.x1, given.y1), Point(given.x2, given.y2))
+Equation("y", m * P("x") + (given.y1 - m * given.x1))
+'''
+cross_check = '''
+let m = (given.y2 - given.y1) / (given.x2 - given.x1)
+Equation("y", m * P("x") + (given.y2 - m * given.x2))
+'''
+trap = 'Equation("y", (given.y2 - given.y1) / (given.x2 - given.x1) * P("x") + given.y1)'
+text = { en = 'A line passes through \(({given.x1}, {given.y1})\) and \(({given.x2}, {given.y2})\). Write its equation as \(y = \square\) in slope-intercept form.' }
+work = { en = "Find the slope, then find the value of b." }
+hints = { en = ["Find the slope first.", "Put one of the points into y = mx + b.", "The y-intercept is below zero."] }
+solution = { en = ['The slope is 3, and 1 = 3(1) + b gives b = -2. The equation is {}.'] }
+
+# A reader judges the graph and the form.
+[[problem]]
+id = "graph"
+level = "stretch"
+form = "compare"
+open = true
+figure = { plane = [[-3, 5], [-3, 5]], lines = [[0, -1, 3, 5]], points = [[0, -1], [3, 5]], step = [1, 1] }
+text = { en = 'The graph shows a line through two marked points. Write its equation in slope-intercept form and say how you found m and b from the graph.' }
+work = { en = "Read the y-intercept and the rise over the run." }
+hints = { en = ["Where does the line cross the y-axis?", "Count the rise and the run between the two points.", "Write m and b into y = mx + b."] }
+look_for = { en = ["Reads the y-intercept from the graph and the slope as rise over run between the marked points.", "Writes the equation in the form y = mx + b, not another form.", "Checks by putting a marked point into the equation."] }
+
+[[problem]]
+id = "form"
+level = "challenge"
+form = "always"
+open = true
+text = { en = 'Mia writes \(2x - y = 1\) for the line \(y = 2x - 1\) and says it is the same equation, so it is slope-intercept form. Is she right about the equation, and about the form? Explain.' }
+work = { en = "Check whether the two equations describe the same line, then check what form was asked." }
+hints = { en = ["Solve Mia's equation for y.", "Do the two equations have the same slope and intercept?", "In slope-intercept form, y is alone on one side."] }
+look_for = { en = ["Solves 2x - y = 1 for y to show it is the same line as y = 2x - 1.", "Says that it is not in slope-intercept form, because y is not alone and m and b cannot be read off.", "Accepts a clear explanation in the student's own words."] }

@@ -1,0 +1,81 @@
+checker = "dsl"
+example = false
+grade = 7
+benchmarks = ["MA.7.DP.1.3"]
+langs = ["en"]
+
+[title]
+en = "Predicting from a random sample"
+
+# Florida's own pillow example.
+[[problem]]
+id = "pillows"
+level = "practice"
+form = "direct"
+answer = "43"
+given = { sample = 600, defective = 6, total = 4300 }
+check = "proportion(given.sample, given.defective, given.total)"
+cross_check = "given.defective / given.sample * given.total"
+trap = "given.defective * given.sample / given.total"
+unit = { en = "pillows" }
+text = { en = "O'Neill's Pillow Store made {given.sample} pillows yesterday and found that {given.defective} were defective. They plan to make {given.total} pillows this week. Predict how many pillows will be defective." }
+work = { en = "Set the defective pillows in the sample against the pillows made, and scale up." }
+hints = { en = ["What fraction of the sample was defective?", "Write 6 out of 600 as a simpler fraction.", "Use the same fraction on 4,300 pillows."] }
+solution = { en = ["6 out of 600 is 1 out of 100, so about 1 pillow in every 100 is defective.", "About {} pillows will be defective."] }
+
+# Florida's poll example: the percentage that think it is a good idea.
+[[problem]]
+id = "poll"
+level = "practice"
+form = "backwards"
+answer = "70%"
+show_as = "percent"
+given = { polled = 400, against = 120, people = 6228 }
+check = "sample_inference(given.polled - given.against, given.polled, given.people, 0).p_hat"
+cross_check = "1 - given.against / given.polled"
+trap = "given.against / given.polled"
+text = { en = "A school district polled {given.polled} people at random about having no school on Fridays. {given.against} of them said it was not a good idea. Predict the percentage of a population of {given.people} people who think it would be a good idea." }
+work = { en = "Find the share in the sample who think it is a good idea, then use that share for the population." }
+hints = { en = ["How many of the 400 did not say it was a bad idea?", "Write that number out of 400 as a fraction.", "Change the fraction to a percent."] }
+solution = { en = ["400 − 120 = 280 people liked the idea, and 280 out of 400 is 7 out of 10.", "The prediction is {} for the whole population."] }
+
+# Predicted count from a poll, an inference carrier.
+[[problem]]
+id = "lunch"
+level = "stretch"
+form = "missing"
+answer = "216"
+given = { k = 45, n = 250, pop = 1200 }
+check = "sample_inference(given.k, given.n, given.pop, 0).pop_est"
+cross_check = "given.k * given.pop / given.n"
+trap = "given.k * given.n / given.pop"
+unit = { en = "students" }
+text = { en = "A random sample of {given.n} students in a school of {given.pop} was asked about lunch. {given.k} chose the salad bar. Predict how many students in the whole school would choose the salad bar." }
+work = { en = "Use the share of the sample that chose the salad bar." }
+hints = { en = ["Write the sample share as a fraction.", "45 out of 250 is the same as 9 out of 50.", "Find 9 out of 50 of 1,200 students."] }
+solution = { en = ["The share is 45 ÷ 250 = 9/50 of the sample.", "9/50 of 1,200 students is {} students."] }
+
+# Reverse: how large a shipment gives a number of torn bags.
+[[problem]]
+id = "bags"
+level = "stretch"
+form = "backwards"
+answer = "1200"
+given = { sample = 80, torn = 3, goal = 45 }
+check = "proportion(given.torn, given.sample, given.goal)"
+cross_check = "given.goal / given.torn * given.sample"
+trap = "given.goal * given.torn / given.sample"
+text = { en = "In a random sample of {given.sample} bags from a factory, {given.torn} were torn. About how many bags would the factory have to make to expect {given.goal} torn bags?" }
+work = { en = "Set up the proportion of torn bags to all bags." }
+hints = { en = ["3 torn bags go with 80 bags.", "How many groups of 3 are in 45?", "Multiply that number of groups by 80."] }
+solution = { en = ["45 torn bags is 15 groups of 3, and each group goes with 80 bags.", "The factory would make about {} bags."] }
+
+[[problem]]
+id = "random"
+level = "challenge"
+form = "mistake"
+open = true
+text = { en = "Ana wants to predict how many of the 900 students in her school walk to school. She asks the first 30 students she meets at the school's bike rack, and 24 walk. She predicts that 720 of the 900 students walk. Explain what is wrong with her method, and describe a better way to choose the 30 students." }
+work = { en = "Say why the sample is not random and how you would fix it." }
+hints = { en = ["Who is standing at the bike rack?", "Would every student in the school have the same chance of being asked?", "How could you pick 30 names by chance?"] }
+look_for = { en = ["Says the sample is not random, because students at the bike rack are more likely to walk or bike than the rest of the school.", "Says a prediction from a proportion only carries over to the population when the sample is random.", "Describes a fair way to choose, such as drawing names from a hat or using random numbers on a class list of all students."] }

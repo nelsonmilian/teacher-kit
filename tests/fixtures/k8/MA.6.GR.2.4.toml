@@ -1,0 +1,96 @@
+checker = "dsl"
+example = false
+grade = 6
+benchmarks = ["MA.6.GR.2.4"]
+langs = ["en"]
+
+[title]
+en = "Surface area from a net"
+
+# A prism from its net, with a fractional edge.
+[[problem]]
+id = "box-net"
+level = "practice"
+form = "direct"
+answer = "54"
+unit = { en = "sq cm" }
+figure = { net = "box", edges = ["{given.l}", "{given.w}", "{given.h}"], unit = "cm" }
+given = { l = 5, w = 3, h = "1 1/2" }
+check = 'box_surface_area(given.l, given.w, given.h)'
+cross_check = '2 * (rect_area(given.l, given.w) + rect_area(given.l, given.h) + rect_area(given.w, given.h))'
+trap = 'rect_area(given.l, given.w) + rect_area(given.l, given.h) + rect_area(given.w, given.h)'
+text = { en = 'This net folds into a box that is {given.l} cm long, {given.w} cm wide and {given.h} cm high. Find the surface area of the box.' }
+work = { en = "Find the area of each face on the net and add all six." }
+hints = { en = ["The net has six rectangles. Find which faces are the same size.", "The top and bottom each have an area of 5 times 3.", "Pairs of faces match, so double the sum of the three different faces."] }
+solution = { en = ["The three different faces have areas of 15, 7 1/2 and 4 1/2 square centimeters, and each appears twice.", "The surface area is {} square centimeters."] }
+
+# A mistake: volume is not surface area.
+[[problem]]
+id = "box-mistake"
+level = "practice"
+form = "mistake"
+answer = "88"
+unit = { en = "sq in" }
+figure = { net = "box", edges = ["{given.l}", "{given.w}", "{given.h}"], unit = "in" }
+given = { l = 6, w = 4, h = 2 }
+check = 'box_surface_area(given.l, given.w, given.h)'
+cross_check = '2 * rect_area(given.l, given.w) + 2 * rect_area(given.l, given.h) + 2 * rect_area(given.w, given.h)'
+trap = 'prism_volume(rect_area(given.l, given.w), given.h)'
+text = { en = 'A gift box folds from this net: {given.l} in. long, {given.w} in. wide and {given.h} in. high. Bo multiplies the three edges and says the paper needed is 48 square inches. Find the surface area of the box.' }
+work = { en = "Find the area of all six faces and add them." }
+hints = { en = ["Multiplying all three edges counts the cubes inside, not the paper outside.", "The top and bottom are 6 by 4 each.", "Find the other two pairs of faces, then add all six."] }
+solution = { en = ["The top and bottom are 24 square inches each, the front and back 12 each, and the ends 8 each.", "The surface area is {} square inches."] }
+
+# Which box needs more wrapping: not the one that holds more.
+[[problem]]
+id = "compare-boxes"
+level = "stretch"
+form = "compare"
+answer = "B"
+show_as = "text"
+given = { l1 = 2, w1 = 2, h1 = 2, l2 = 6, w2 = 1, h2 = 1 }
+check = 'if max(box_surface_area(given.l1, given.w1, given.h1), box_surface_area(given.l2, given.w2, given.h2)) == box_surface_area(given.l1, given.w1, given.h1) { "A" } else { "B" }'
+cross_check = 'if 2 * (given.l1 * given.w1 + given.l1 * given.h1 + given.w1 * given.h1) > 2 * (given.l2 * given.w2 + given.l2 * given.h2 + given.w2 * given.h2) { "A" } else { "B" }'
+trap = 'if given.l1 * given.w1 * given.h1 > given.l2 * given.w2 * given.h2 { "A" } else { "B" }'
+text = { en = 'Box A is {given.l1} ft by {given.w1} ft by {given.h1} ft. Box B is {given.l2} ft by {given.w2} ft by {given.h2} ft. Which box needs more cloth to cover all of its faces? Say A or B.' }
+work = { en = "Find the surface area of each box." }
+hints = { en = ["Cloth covers the outside of the box, so find each surface area.", "Box A has six faces of 2 by 2.", "Box B has two faces of 6 by 1, two of 6 by 1 and two of 1 by 1."] }
+solution = { en = ["Box A has a surface area of 24 square feet and box B has a surface area of 26 square feet.", "Box {} needs more cloth."] }
+
+# A pyramid: the reader judges, because a pyramid's triangles are not a proved surface-area check.
+[[problem]]
+id = "pyramid-net"
+level = "practice"
+form = "mistake"
+open = true
+figure = { net = "pyramid", base = "{given.base}", slant = "{given.slant}", unit = "cm" }
+given = { base = 6, slant = 5, height = 4 }
+check = '''
+extra(given.height)
+keep("tri", triangle_area(given.base, given.slant))
+keep("square", rect_area(given.base, given.base))
+keep("total", rect_area(given.base, given.base) + known(4) * triangle_area(given.base, given.slant))
+'''
+text = { en = 'A square pyramid has a base {given.base} cm on each side. Each triangle on its sides is {given.slant} cm high, measured along the face. The pyramid itself is {given.height} cm tall. Ana uses {given.height} cm as the height of the triangles. Explain her mistake and find the surface area of the pyramid from its net.' }
+work = { en = "Use the height of each triangle face, not the height of the whole pyramid." }
+hints = { en = ["The surface area is the base plus the four triangle faces.", "Each triangle has a base of {given.base} cm and a height measured along the face.", "Add the area of the square base to four triangles."] }
+look_for = { en = ["Says that the {given.height} cm height of the pyramid runs through the inside, and the triangle faces use their own height of {given.slant} cm.", "Finds a base area of {kept.square} square centimeters, four triangles of {kept.tri} square centimeters each, and a surface area of {kept.total} square centimeters.", "Counts the square base once and each of the four triangle faces once."] }
+
+# Draw the net: the reader judges the drawing.
+[[problem]]
+id = "draw-net"
+level = "stretch"
+form = "always"
+open = true
+figure = { box = ["{given.l}", "{given.w}", "{given.h}"], unit = "cm" }
+given = { l = 4, w = 3, h = 2 }
+check = '''
+keep("area", box_surface_area(given.l, given.w, given.h))
+keep("top", rect_area(given.l, given.w))
+keep("front", rect_area(given.l, given.h))
+keep("side", rect_area(given.w, given.h))
+'''
+text = { en = 'Draw a net for this box, {given.l} cm by {given.w} cm by {given.h} cm, and write the length and width on every face. Use the net to find the surface area, and explain how you know that no face is counted twice or left out.' }
+work = { en = "Draw the six faces joined in one piece, label each, then add their areas." }
+hints = { en = ["The box has six faces. Which ones are the same size?", "Label every face with its two lengths, then find each area.", "Count the faces on your net and check that you have six."] }
+look_for = { en = ["The net has six rectangles that are joined along edges and would fold into the box, with each face's dimensions labeled.", "The face areas are {kept.top}, {kept.front} and {kept.side} square centimeters, each used twice, for a surface area of {kept.area} square centimeters.", "Says that the net has exactly six faces, one for each face of the box, so every face is counted once."] }

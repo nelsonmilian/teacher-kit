@@ -1,0 +1,78 @@
+checker = "dsl"
+example = false
+grade = 7
+benchmarks = ["MA.7.GR.2.2"]
+langs = ["en"]
+
+[title]
+en = "Surface area of cylinders in real situations"
+
+# A can with no lid: the context decides which faces count.
+[[problem]]
+id = "open-can"
+level = "practice"
+form = "cases"
+open = true
+given = { r = 4, h = 11 }
+figure = { solid = "cylinder", radius = 4, height = 11, unit = "cm" }
+check = '''
+keep("base", PI * given.r ^ 2, "math")
+keep("side", 2 * PI * given.r * given.h, "math")
+keep("total", PI * given.r ^ 2 + 2 * PI * given.r * given.h, "math")
+'''
+text = { en = "A pencil cup is a cylinder with a radius of {given.r} cm and a height of {given.h} cm. It has a bottom but no top. How much cardboard covers the outside of the cup, in terms of \\(\\pi\\)?" }
+work = { en = "List which faces the cup has before you add any areas." }
+hints = { en = ["Which faces of a cylinder does this cup have?", "The side, unrolled, is a rectangle. What are its sides?", "Add the areas of only the faces the cup really has."] }
+look_for = { en = ["Counts one circle and the curved side only, since the cup has no top, and says why.", "Finds the area of the base as \\({kept.base}\\) and of the side as \\({kept.side}\\) square centimeters.", "Gives a total of \\({kept.total}\\) square centimeters, with square units."] }
+
+# A label covers only the side.
+[[problem]]
+id = "label"
+level = "practice"
+form = "direct"
+open = true
+given = { d = 7, h = 10 }
+figure = { solid = "cylinder", diameter = 7, height = 10, unit = "cm" }
+check = '''
+keep("around", PI * given.d, "math")
+keep("label", PI * given.d * given.h, "math")
+keep("approx", rounded(PI * given.d * given.h, 0.1))
+'''
+text = { en = "A paper label wraps once around the side of a can, with no overlap and no paper on the top or bottom. The can has a diameter of {given.d} cm and a height of {given.h} cm. How much paper is the label? Give the answer in terms of \\(\\pi\\) and as a decimal to the nearest tenth." }
+work = { en = "Unroll the label in your mind. What shape is it, and what are its sides?" }
+hints = { en = ["When a label is unrolled it is a rectangle.", "One side of the rectangle is the can's height. What is the other side?", "The other side is the distance around the can."] }
+look_for = { en = ["Says the label is a rectangle as tall as the can and as long as the circumference, \\({kept.around}\\) cm.", "Does not add the top or bottom circles, because the label covers only the side.", "Gives the area of the label as \\({kept.label}\\) square centimeters, or about {kept.approx}, with square units."] }
+
+# Comparing two closed cans.
+[[problem]]
+id = "two-cans"
+level = "stretch"
+form = "compare"
+open = true
+given = { r1 = 3, h1 = 10, r2 = 5, h2 = 4 }
+figure = { solid = "row", row = [{ solid = "cylinder", radius = 3, height = 10 }, { solid = "cylinder", radius = 5, height = 4 }], unit = "cm" }
+check = '''
+keep("a", 2 * PI * given.r1 ^ 2 + 2 * PI * given.r1 * given.h1, "math")
+keep("b", 2 * PI * given.r2 ^ 2 + 2 * PI * given.r2 * given.h2, "math")
+'''
+text = { en = "Can A has a radius of {given.r1} cm and a height of {given.h1} cm. Can B has a radius of {given.r2} cm and a height of {given.h2} cm. Both are closed. Which can needs more metal to make, and by how much? Answer in terms of \\(\\pi\\)." }
+work = { en = "Find the whole surface area of each can." }
+hints = { en = ["Both cans have two circles and a side.", "Find the surface area of can A and of can B separately.", "Subtract the smaller from the larger."] }
+look_for = { en = ["Finds the surface area of can A as \\({kept.a}\\) and of can B as \\({kept.b}\\) square centimeters, counting both circles for each.", "Names the can with more surface area and subtracts to find the difference, in square centimeters.", "Does not assume the taller can needs more metal."] }
+
+# A tank painted all over: an approximation.
+[[problem]]
+id = "tank"
+level = "challenge"
+form = "missing"
+open = true
+given = { r = 2, h = 5, pi = "3.14", cover = 4 }
+figure = { solid = "cylinder", radius = 2, height = 5, unit = "m" }
+check = '''
+keep("area", 2 * given.pi * given.r ^ 2 + 2 * given.pi * given.r * given.h)
+keep("liters", ceil((2 * given.pi * given.r ^ 2 + 2 * given.pi * given.r * given.h) / given.cover))
+'''
+text = { en = "A closed water tank is a cylinder with a radius of {given.r} m and a height of {given.h} m. All of its outside is painted. One liter of paint covers {given.cover} square meters. Use {given.pi} for \\(\\pi\\). How many whole liters of paint are needed?" }
+work = { en = "Find the whole surface area first, then decide what to do with a part of a liter." }
+hints = { en = ["Which faces get painted?", "Add the two circles and the rectangle that wraps around.", "Divide the area by what one liter covers. Can a part of a liter be bought?"] }
+look_for = { en = ["Finds the surface area of about {kept.area} square meters, counting both ends.", "Divides by the area one liter covers and rounds up to a whole number of liters, {kept.liters}, since paint is bought in whole liters.", "Does not round down, which would leave part of the tank unpainted."] }

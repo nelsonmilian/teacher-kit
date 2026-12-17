@@ -1,0 +1,106 @@
+checker = "dsl"
+example = false
+grade = 7
+benchmarks = ["MA.7.GR.2.3"]
+langs = ["en"]
+
+[title]
+en = "Volume of a cylinder"
+
+# Exact in pi: the area of the base times the height.
+[[problem]]
+id = "exact"
+level = "practice"
+form = "direct"
+answer = "90\\pi"
+show_as = "math"
+given = { r = 3, h = 10 }
+figure = { solid = "cylinder", radius = 3, height = 10, unit = "cm" }
+check = 'prism_volume(given.r ^ 2, given.h) * PI'
+cross_check = 'PI * given.r ^ 2 * given.h'
+trap = 'prism_volume(given.r, given.h) * PI'
+text = { en = 'A cylinder has a radius of {given.r} cm and a height of {given.h} cm. Find its volume in terms of \(\pi\).' }
+unit = { en = "cu cm" }
+work = { en = "The volume is the area of the base times the height." }
+hints = { en = ["The base of a cylinder is a circle.", "Find the area of the circle first, using the radius.", "Multiply the area of the base by the height."] }
+solution = { en = ['The base has an area of \(\pi \times 3^2 = 9\pi\) square centimeters.', "The volume is \\(9\\pi \\times 10\\), which is {} cubic centimeters."] }
+
+# The diameter is given: the radius has to be found.
+[[problem]]
+id = "diameter"
+level = "practice"
+form = "mistake"
+answer = "175\\pi"
+show_as = "math"
+given = { d = 10, h = 7 }
+figure = { solid = "cylinder", diameter = 10, height = 7, unit = "in" }
+check = 'prism_volume((given.d / 2) ^ 2, given.h) * PI'
+cross_check = 'PI * (given.d / 2) ^ 2 * given.h'
+trap = 'prism_volume(given.d ^ 2, given.h) * PI'
+text = { en = 'A can has a diameter of {given.d} in and a height of {given.h} in. Lee uses {given.d} as the radius and gets \(700\pi\). Find the volume in terms of \(\pi\) the correct way.' }
+unit = { en = "cu in" }
+work = { en = "Find the radius from the diameter before you find the area of the base." }
+hints = { en = ["Is {given.d} in the radius or the distance across?", "Halve the diameter to get the radius.", "Find the area of the base with that radius, then multiply by the height."] }
+solution = { en = ['The radius is 5 in, so the base has an area of \(25\pi\) square inches.', "The volume is \\(25\\pi \\times 7\\), which is {} cubic inches."] }
+
+# Approximate answer.
+[[problem]]
+id = "approximate"
+level = "practice"
+form = "backwards"
+answer = "942"
+given = { r = 5, h = 12, pi = "3.14" }
+figure = { solid = "cylinder", radius = 5, height = 12, unit = "cm" }
+check = 'prism_volume(given.pi * given.r ^ 2, given.h)'
+cross_check = 'given.pi * given.r * given.r * given.h'
+trap = 'prism_volume(given.pi * given.r, given.h)'
+text = { en = "A cylinder has a radius of {given.r} cm and a height of {given.h} cm. Use {given.pi} for \\(\\pi\\). Find its volume." }
+unit = { en = "cu cm" }
+work = { en = "Find the area of the base with the constant you were given, then multiply by the height." }
+hints = { en = ["The volume is the area of the base times the height.", "The base is a circle. Square the radius first.", "Multiply by the constant, then by the height."] }
+solution = { en = ['The base has an area of \(3.14 \times 25 = 78.5\) square centimeters.', "The volume is \\(78.5 \\times 12\\), which is {} cubic centimeters."] }
+
+# A real-world problem with a change of unit.
+[[problem]]
+id = "water-tank"
+level = "stretch"
+form = "cases"
+answer = "37680"
+given = { r = 2, h = 3, pi = "3.14" }
+figure = { solid = "cylinder", radius = 2, height = 3, unit = "m" }
+check = 'prism_volume(given.pi * given.r ^ 2, given.h) * known(1000)'
+cross_check = 'given.pi * given.r ^ 2 * given.h * known(1000)'
+trap = 'prism_volume(given.pi * given.r ^ 2, given.h)'
+text = { en = "A water tank is a cylinder with a radius of {given.r} m and a height of {given.h} m. Use {given.pi} for \\(\\pi\\). One cubic meter holds 1000 liters. How many liters does the tank hold when it is full?" }
+unit = { en = "liters" }
+work = { en = "Find the volume in cubic meters first, then change to liters." }
+hints = { en = ["Find the area of the base, then multiply by the height.", "That volume is in cubic meters.", "Each cubic meter is 1000 liters."] }
+solution = { en = ['The base has an area of \(3.14 \times 2^2 = 12.56\) square meters, so the volume is \(12.56 \times 3 = 37.68\) cubic meters.', "At 1000 liters for each cubic meter, the tank holds {} liters."] }
+
+# A missing height is allowed; a reader judges the working.
+[[problem]]
+id = "missing-height"
+level = "challenge"
+form = "missing"
+open = true
+given = { r = 5, v = 200 }
+figure = { solid = "cylinder", radius = 5, height = "?", unit = "cm" }
+check = '''
+keep("base", given.r ^ 2, "math")
+keep("h", given.v / given.r ^ 2)
+'''
+text = { en = 'A cylinder has a radius of {given.r} cm and a volume of \({given.v}\pi\) cubic centimeters. Find its height, and show how you know by multiplying back.' }
+work = { en = "Use volume = area of the base times height and find the missing factor." }
+hints = { en = ["The base has an area of \\(\\pi\\) times the radius squared.", "Volume equals base area times height, so height is volume divided by base area.", "Multiply your height by the base area to see whether you get the volume."] }
+look_for = { en = ["Finds the area of the base as \\({kept.base}\\pi\\) square centimeters and divides the volume by it.", "Gets a height of {kept.h} centimeters and checks it by multiplying the base area by the height.", "Gives the height in centimeters, not cubic centimeters."] }
+
+# Predicting how volume changes.
+[[problem]]
+id = "double-radius"
+level = "challenge"
+form = "always"
+open = true
+text = { en = "Cylinder A and cylinder B have the same height, but B's radius is twice A's radius. Without finding any volumes, predict how many times as large B's volume is as A's. Then test your prediction with a radius of 2 and a height of 5 for A." }
+work = { en = "Test your prediction with numbers and explain what you find." }
+hints = { en = ["Which measure is squared in the volume of a cylinder?", "What happens to a squared number when you double the number?", "Find both volumes with the test numbers and compare."] }
+look_for = { en = ["Predicts or finds that doubling the radius makes the volume four times as large, and gives a reason: the radius is squared.", "Tests the prediction by finding the volumes of the two cylinders and comparing them, with cubic units.", "Does not claim the volume only doubles."] }

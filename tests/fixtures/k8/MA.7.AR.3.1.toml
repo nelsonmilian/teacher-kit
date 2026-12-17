@@ -1,0 +1,102 @@
+checker = "dsl"
+example = false
+grade = 7
+benchmarks = ["MA.7.AR.3.1"]
+langs = ["en"]
+
+[title]
+en = "Percent problems with more than one step"
+
+# Florida's first example: a percent becomes a part-to-part ratio.
+[[problem]]
+id = "art-ratio"
+level = "practice"
+form = "direct"
+answer = "23:77"
+given = { art = "23%" }
+check = 'Ratio(given.art * 100, (1 - given.art) * 100).simplest()'
+cross_check = 'Ratio(given.art, 1 - given.art).simplest()'
+trap = 'Ratio(given.art * 100, 100).simplest()'
+text = { en = '{given.art} of the junior population are taking an art class this year. What is the ratio of juniors taking an art class to juniors not taking an art class?' }
+work = { en = "Find the percent who are not in art, then write the two as a ratio." }
+hints = { en = ["The percents of juniors in art and not in art add to 100%.", "What percent are not taking art?", "Write the two percents as a ratio, part to part."] }
+solution = { en = ["23% take art, so 77% do not.", "The ratio of juniors taking art to juniors not taking art is {}."] }
+
+# Florida's second example: a ratio becomes a percent of the whole.
+[[problem]]
+id = "boys-percent"
+level = "practice"
+form = "backwards"
+answer = "60%"
+given = { boys = 3, girls = 2 }
+check = '''
+keep("share", given.boys / (given.boys + given.girls), "percent")
+given.boys / (given.boys + given.girls)
+'''
+cross_check = '1 - given.girls / (given.boys + given.girls)'
+trap = 'given.boys / given.girls'
+text = { en = 'The ratio of boys to girls in a class is {given.boys}:{given.girls}. What percentage of the students are boys?' }
+work = { en = "The whole is the boys and the girls together." }
+hints = { en = ["The ratio compares boys with girls, not boys with all students.", "In every 5 students, how many are boys?", "Write that part over the whole as a percent."] }
+solution = { en = ["Each group of 5 students has 3 boys, so the boys are 3 of every 5, which is {kept.share}.", "The percentage of boys is {}."] }
+
+# A markup and then an equal discount use different bases.
+[[problem]]
+id = "markup-discount"
+level = "stretch"
+form = "mistake"
+answer = "93.75%"
+given = { up = "25%", down = "25%" }
+check = '''
+keep("final", (1 + given.up) * (1 - given.down), "percent")
+(1 + given.up) * (1 - given.down)
+'''
+cross_check = '1 + given.up - given.down - given.up * given.down'
+trap = '1 + given.up - given.down'
+text = { en = 'A store marks a jacket up by {given.up}, then takes {given.down} off the new price. Dev says the jacket is back to its first price. What percent of the first price is the final price?' }
+work = { en = "Use 100% for the first price. Find the new price after the markup, then take the discount of that price." }
+hints = { en = ["Start with a first price of 100%.", "After the markup the price is 125% of the first price.", "The discount is 25% of 125%, not of 100%."] }
+solution = { en = ["After the markup the price is 125% of the first price, and 25% of that is 31.25%.", "The final price is {kept.final}, so it is {} of the first price."] }
+
+# Percent error uses the accepted value as its base.
+[[problem]]
+id = "percent-error"
+level = "practice"
+form = "compare"
+answer = "8%"
+given = { accepted = 50, measured = 46 }
+check = '''
+keep("error", abs(given.measured - given.accepted) / given.accepted, "percent")
+abs(given.measured - given.accepted) / given.accepted
+'''
+cross_check = '(given.accepted - given.measured) / given.accepted'
+trap = 'abs(given.measured - given.accepted) / given.measured'
+text = { en = 'A lab measures a mass as {given.measured} g, and the accepted mass is {given.accepted} g. What is the percent error?' }
+work = { en = "Find the size of the error, then compare it with the accepted value." }
+hints = { en = ["The error is how far the measurement is from the accepted value.", "Percent error compares the error with the accepted value.", "Divide the error by the accepted value and write it as a percent."] }
+solution = { en = ["The error is 4 g. Compared with the accepted value of 50 g, that is {kept.error}.", "The percent error is {}."] }
+
+# Tax and tip, each a number per 100 dollars of the bill.
+[[problem]]
+id = "tax-tip"
+level = "stretch"
+form = "direct"
+answer = "$29.04"
+given = { bill = 24, tax = 6, tip = 15 }
+check = 'money(given.bill + proportion(100, given.tax, given.bill) + proportion(100, given.tip, given.bill))'
+cross_check = 'given.bill * (1 + given.tax / 100 + given.tip / 100)'
+trap = 'given.bill * (1 + given.tax / 100) * (1 + given.tip / 100)'
+text = { en = 'A meal costs ${given.bill}. The tax is ${given.tax} for every $100 of the bill, and Pat leaves a tip of ${given.tip} for every $100 of the bill before tax. How much does Pat pay in all?' }
+work = { en = "Find the tax and the tip on the bill, then add both to the bill." }
+hints = { en = ["The tax and the tip are both found from the $24 bill.", "Find 6 out of every 100 dollars, and 15 out of every 100 dollars.", "Add the bill, the tax and the tip."] }
+solution = { en = ["The tax is $1.44 and the tip is $3.60.", "Pat pays {} in all."] }
+
+[[problem]]
+id = "why-base"
+level = "challenge"
+form = "always"
+open = true
+text = { en = 'A price rises by 20%, and then the new price falls by 20%. Is the final price the same as the first price? Explain which amount each percent is taken of, and write a similar story where the final price is the same as the first.' }
+work = { en = "Say which amount each percent is a part of, and compare the final price with the first." }
+hints = { en = ["Try a first price of 100.", "What is 20% of the new price?", "What would have to be different for the two changes to cancel?"] }
+look_for = { en = ["Says the final price is lower, because the 20% decrease is taken of a larger amount than the 20% increase.", "Shows a worked case, with the amount after each change, that agrees with the explanation.", "Gives a second story where the changes cancel, such as a decrease taken of the first price or a different percent, and explains why."] }

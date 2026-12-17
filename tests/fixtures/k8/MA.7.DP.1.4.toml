@@ -1,0 +1,97 @@
+checker = "dsl"
+example = false
+grade = 7
+benchmarks = ["MA.7.DP.1.4"]
+langs = ["en"]
+
+[title]
+en = "Circle graphs and proportional reasoning"
+
+# The angle of a sector, the step before drawing.
+[[problem]]
+id = "angle"
+level = "practice"
+form = "direct"
+answer = "108"
+given = { dogs = 24, cats = 18, fish = 12, birds = 6 }
+check = "proportion(given.dogs + given.cats + given.fish + given.birds, given.cats, known(360))"
+cross_check = "given.cats / (given.dogs + given.cats + given.fish + given.birds) * known(360)"
+trap = "given.cats / (given.dogs + given.cats + given.fish + given.birds) * known(100)"
+unit = { en = "degrees" }
+text = { en = "A class of students was asked about pets. {given.dogs} have dogs, {given.cats} have cats, {given.fish} have fish and {given.birds} have birds. You will draw a circle graph. What angle should the cat sector have?" }
+work = { en = "Find the share of the circle for cats, then change it to degrees." }
+hints = { en = ["First find how many students there are in all.", "Cats are 18 out of that total. Simplify the fraction.", "A full circle is 360 degrees."] }
+solution = { en = ["There are 60 students, and 18 out of 60 is 3/10.", "3/10 of 360 degrees is {} degrees."] }
+
+# A student mixes up percent and degrees.
+[[problem]]
+id = "mix"
+level = "practice"
+form = "mistake"
+answer = "108"
+given = { part = 15, total = 50 }
+check = "proportion(given.total, given.part, known(360))"
+cross_check = "given.part * known(360) / given.total"
+trap = "proportion(given.total, given.part, known(100))"
+unit = { en = "degrees" }
+text = { en = "Sam wants a sector for {given.part} out of {given.total} votes. He writes 15 ÷ 50 × 100 = 30 and draws a 30° sector. What angle should the sector have?" }
+work = { en = "Use the share of the whole circle, which is 360 degrees." }
+hints = { en = ["30 is the percent of votes. What does a full circle measure?", "The share of votes is 3/10.", "Take 3/10 of 360."] }
+solution = { en = ["Sam found a percent, 30%, and drew it as degrees. The share 3/10 of the circle is needed.", "3/10 of 360 degrees is {} degrees."] }
+
+# Reading a circle graph.
+[[problem]]
+id = "bus"
+level = "practice"
+form = "backwards"
+answer = "72"
+given = { total = 240 }
+figure = { circle_graph = [["walk", 50], ["bus", 30], ["car", 20]], unit = "%", title = "How students get to school" }
+check = "proportion(known(100), figure.circle_graph[1][1], given.total)"
+cross_check = "figure.circle_graph[1][1] / known(100) * given.total"
+trap = "figure.circle_graph[1][1] * given.total / known(360)"
+unit = { en = "students" }
+text = { en = "The circle graph shows how {given.total} students get to school. How many students ride the bus?" }
+work = { en = "Find the bus share of the circle, then take that share of the students." }
+hints = { en = ["Read the percent on the bus sector.", "Write that percent as a fraction of the whole.", "Take that fraction of 240."] }
+solution = { en = ["The bus sector is 30% of the circle, and 30% of 240 is 72.", "{} students ride the bus."] }
+
+# From an angle back to a count.
+[[problem]]
+id = "sector"
+level = "stretch"
+form = "missing"
+answer = "30"
+given = { angle = 72, total = 150 }
+check = "proportion(known(360), given.angle, given.total)"
+cross_check = "given.angle / known(360) * given.total"
+trap = "proportion(known(100), given.angle, given.total)"
+unit = { en = "votes" }
+text = { en = "A circle graph shows {given.total} votes. The sector for the winning movie has an angle of {given.angle}°. How many votes did that movie get?" }
+work = { en = "Write the sector as a fraction of the full circle, then of the votes." }
+hints = { en = ["A full circle is 360 degrees.", "72 out of 360 simplifies to 1 out of 5.", "Take that share of 150 votes."] }
+solution = { en = ["72° out of 360° is 1/5 of the circle.", "1/5 of 150 votes is {} votes."] }
+
+# Construct a circle graph.
+[[problem]]
+id = "draw"
+level = "practice"
+form = "direct"
+open = true
+figure = { table = [["Fruit", "Votes"], ["apple", 20], ["banana", 10], ["grape", 5], ["pear", 5]] }
+text = { en = "Draw a circle graph for the table, with a protractor. Write the angle of each sector and label each sector." }
+work = { en = "Find each angle first and check that the angles add to a full circle." }
+hints = { en = ["Find the total number of votes.", "Each sector is its votes out of the total, times 360 degrees.", "Draw the first angle from a line to the center, then turn from there."] }
+look_for = { en = ["Finds the sector angles in proportion to the votes and shows how, and the angles add up to a full circle.", "Draws each sector with a protractor to the angle that was found, within a few degrees.", "Labels every sector with its category, or gives a key."] }
+
+# Interpret a circle graph.
+[[problem]]
+id = "read"
+level = "stretch"
+form = "cases"
+open = true
+figure = { circle_graph = [["rent", 40], ["food", 25], ["savings", 20], ["fun", 15]], unit = "%", title = "A monthly budget" }
+text = { en = "The circle graph shows how a family spends its money. Write two true statements that compare sectors, and tell whether more than a quarter of the money goes to food." }
+work = { en = "Write your statements in full sentences and use the percents." }
+hints = { en = ["Read the percent of each sector.", "Compare two sectors with words like twice or more than.", "A quarter is 25 out of 100."] }
+look_for = { en = ["Gives two true comparisons that use the percents on the graph, such as rent is more than food.", "Says that food is exactly a quarter, so it is not more than a quarter.", "Treats the whole circle as the whole budget and does not read a sector as a count."] }

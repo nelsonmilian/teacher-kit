@@ -1,0 +1,102 @@
+checker = "dsl"
+example = false
+grade = 6
+benchmarks = ["MA.6.NSO.3.5"]
+langs = ["en"]
+
+[title]
+en = "Fractions, decimals and percentages"
+
+[[problem]]
+id = "to-percent"
+level = "practice"
+form = "backwards"
+answer = "162.5%"
+show_as = "percent"
+given = { a = "1 5/8" }
+check = '''
+keep("percent", given.a, "percent")
+given.a
+'''
+cross_check = '(given.a * 8) / 8'
+trap = 'given.a / 10'
+text = { en = 'A plant is {given.a} feet tall. Write its height as a percent of 1 foot.' }
+work = { en = "Write the number as a decimal, then as hundredths." }
+hints = { en = ["A percent is a number of hundredths.", "First write the number as a decimal.", "1.625 is 162.5 hundredths."] }
+solution = { en = ['\(1\frac{5}{8} = 1.625\), which is {kept.percent}.', 'The percent is {}.'] }
+
+[[problem]]
+id = "eighths"
+level = "practice"
+form = "direct"
+answer = "37.5%"
+show_as = "percent"
+given = { n = 3, d = 8 }
+check = '''
+let share = given.n / given.d
+keep("percent", share, "percent")
+share
+'''
+cross_check = 'given.n * (100 / given.d) / 100'
+trap = 'given.n / given.d / 10'
+text = { en = 'A bar is divided into {given.d} equal parts and {given.n} of them are shaded. Write the shaded part as a percent.' }
+work = { en = "Divide the shaded parts by all the parts, then write the result in hundredths." }
+hints = { en = ["The shaded part is the fraction 3/8.", "Divide 3 by 8 to get a decimal.", "A percent is a decimal in hundredths."] }
+solution = { en = ['\(3 \div 8 = 0.375\), which is {kept.percent}.', 'The shaded part is {}.'] }
+
+[[problem]]
+id = "ten-times"
+level = "stretch"
+form = "mistake"
+answer = "40%"
+show_as = "percent"
+given = { a = "0.4" }
+check = '''
+keep("percent", given.a, "percent")
+given.a
+'''
+cross_check = '(given.a * 10) / 10'
+trap = 'given.a / 10'
+text = { en = 'Lee says {given.a} equals "4%". Write {given.a} as a correct percent.' }
+work = { en = "Write the decimal in hundredths." }
+hints = { en = ["4 tenths is more than 4 hundredths.", "0.4 is the same as 0.40.", "How many hundredths is that?"] }
+solution = { en = ['\(0.4 = 0.40 = \frac{40}{100}\), which is {kept.percent}.', 'The percent is {}.'] }
+
+[[problem]]
+id = "to-fraction"
+level = "practice"
+form = "missing"
+open = true
+given = { p = "62.5" }
+check = 'keep("fraction", given.p / 100, "fraction")'
+text = { en = 'A scale shows {given.p}% of a bar filled. Write {given.p}% as a fraction in lowest terms, and show how you simplified it.' }
+work = { en = "Write the percent as hundredths and simplify." }
+hints = { en = ["A percent means out of 100.", "62.5 per 100 can be scaled to whole numbers.", "Divide the top and bottom by their greatest common factor."] }
+look_for = { en = ["Writes the percent as hundredths and scales it to whole numbers, such as 625 over 1000.", "Divides the top and bottom by a common factor to reach the fraction {kept.fraction}.", "Gives the fraction in lowest terms and says it is the same amount as the percent."] }
+
+[[problem]]
+id = "mixed-form"
+level = "practice"
+form = "direct"
+open = true
+given = { a = "1.625" }
+check = 'keep("mixed", given.a, "mixed")'
+text = { en = 'A board is {given.a} inches thick. Write {given.a} as a mixed number with the fraction in lowest terms, and explain how you know the two forms name the same number.' }
+work = { en = "Write the decimal as thousandths, then simplify." }
+hints = { en = ["The decimal has three places, so it is thousandths.", "Write 1.625 as one whole and 625 thousandths.", "Divide the top and bottom of the fraction by their greatest common factor."] }
+look_for = { en = ["Writes the whole number part and the decimal part as thousandths, then simplifies the fraction.", "Reaches the mixed number {kept.mixed} with the fraction in lowest terms.", "Explains that both forms mark the same point on a number line or name the same amount."] }
+
+[[problem]]
+id = "limit"
+level = "stretch"
+form = "direct"
+open = true
+given = { a = "1/8", b = "3/20", c = "1/3" }
+check = '''
+keep("eighth", given.a, "decimal")
+keep("twentieth", given.b, "decimal")
+'''
+text = { en = 'Maya says every fraction can be written as a decimal that ends within the thousandths place. Test her idea with {given.a}, {given.b} and {given.c}. Say which ones end within the thousandths and which do not, and explain how you can tell from the denominator.' }
+work = { en = "Divide each fraction and look at the decimal." }
+hints = { en = ["Divide the top by the bottom for each fraction.", "Does the decimal stop?", "Which denominators divide into 10, 100 or 1000?"] }
+look_for = { en = ["Finds that 1/8 is {kept.eighth} and 3/20 is {kept.twentieth}, which end within the thousandths.", "Finds that 1/3 gives a decimal that goes on forever, so it does not end and is outside the limit.", "Explains that a fraction ends when its denominator divides a power of 10, as 8 and 20 do and 3 does not."] }

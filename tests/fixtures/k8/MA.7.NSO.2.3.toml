@@ -1,0 +1,78 @@
+checker = "dsl"
+example = false
+grade = 7
+benchmarks = ["MA.7.NSO.2.3"]
+langs = ["en"]
+
+[title]
+en = "Real-world problems with rational numbers"
+
+# Several operations, and a negative answer that has a meaning.
+[[problem]]
+id = "temperature"
+level = "practice"
+form = "direct"
+answer = "-2.75"
+given = { start = "-4.5", rise = "2.25", hours = 3, drop = 5 }
+check = 'given.start + given.rise * given.hours - given.drop'
+cross_check = '(given.start - given.drop) + given.hours * given.rise'
+trap = 'given.start + given.rise + given.hours - given.drop'
+text = { en = 'At 6 a.m. the temperature was {given.start}°F. It rose {given.rise}°F each hour for {given.hours} hours, and then fell {given.drop}°F. What is the temperature now, in °F?' }
+work = { en = "Find the total rise first, then change the starting temperature." }
+hints = { en = ["The rise happens in each of 3 hours.", "Multiply the hourly rise by the number of hours.", "Start from −4.5, add the rise, and take away the fall."] }
+solution = { en = ["The rise is 3 · 2.25 = 6.75 degrees. Then −4.5 + 6.75 − 5.", "The temperature is {} °F, below zero."] }
+
+# Division by a fraction in a story: only whole pieces count.
+[[problem]]
+id = "ribbon"
+level = "practice"
+form = "mistake"
+answer = "10"
+given = { whole = 8, piece = "3/4" }
+check = 'floor(given.whole / given.piece)'
+cross_check = 'floor(given.whole * (1 / given.piece))'
+trap = 'given.whole / given.piece'
+text = { en = 'A ribbon is {given.whole} meters long. Each bow needs {given.piece} of a meter. Sam says he can make 10 2/3 bows. How many whole bows can he make?' }
+work = { en = "Divide the length by the length of one bow, then decide what to do with what is left." }
+hints = { en = ["How many pieces of length 3/4 fit in 8?", "Divide 8 by 3/4, which is the same as 8 times 4/3.", "A part of a bow is not a bow."] }
+solution = { en = ["8 ÷ 3/4 = 32/3 = 10 2/3. Only whole bows count.", "Sam can make {} whole bows."] }
+
+# Decimals and money: multiply, add and subtract.
+[[problem]]
+id = "change"
+level = "practice"
+form = "missing"
+answer = "$0.65"
+given = { notebooks = 3, notebook_price = "$2.35", pens = 2, pen_price = "$1.15", paid = "$10" }
+check = 'money(given.paid - (given.notebooks * given.notebook_price + given.pens * given.pen_price))'
+cross_check = 'given.paid - given.notebooks * given.notebook_price - given.pens * given.pen_price'
+trap = 'given.paid - (given.notebook_price + given.pen_price)'
+text = { en = 'Maya buys {given.notebooks} notebooks at {given.notebook_price} each and {given.pens} pens at {given.pen_price} each. She pays with {given.paid}. How much change does she get?' }
+work = { en = "Find the cost of each kind of item, add the costs, then subtract from what she paid." }
+hints = { en = ["Multiply the number of notebooks by the price of one.", "Do the same for the pens, and add the two costs.", "Subtract the total from $10."] }
+solution = { en = ["Notebooks cost 3 · 2.35 = 7.05 and pens cost 2 · 1.15 = 2.30, so the total is 9.35.", "Her change is {}."] }
+
+# Fractions: a multiplication and a subtraction.
+[[problem]]
+id = "flour"
+level = "stretch"
+form = "backwards"
+answer = "2 1/2"
+given = { flour = "5 1/2", per = "3/4", loaves = 4 }
+check = 'given.flour - given.per * given.loaves'
+cross_check = 'given.flour - given.loaves / (1 / given.per)'
+trap = 'given.flour - given.per'
+text = { en = 'Ana has {given.flour} cups of flour. Each loaf uses {given.per} of a cup. She bakes {given.loaves} loaves. How many cups of flour are left?' }
+work = { en = "Find the flour used first, then subtract it." }
+hints = { en = ["Each loaf uses 3/4 of a cup and she bakes 4 loaves.", "Multiply 3/4 by 4 to find the flour used.", "Subtract that from 5 1/2."] }
+solution = { en = ["The flour used is 4 · 3/4 = 3 cups. Then 5 1/2 − 3.", "Ana has {} cups left."] }
+
+[[problem]]
+id = "write-story"
+level = "challenge"
+form = "always"
+open = true
+text = { en = 'Write a real-world problem that needs division and subtraction with rational numbers, such as fractions or decimals. Solve it, and explain why each operation fits the story and why your answer makes sense, for example a sign or a whole number of items.' }
+work = { en = "Write the story, the operations, the answer and a sentence saying it makes sense." }
+hints = { en = ["What is being shared, cut or compared?", "Which operation matches each part of the story?", "Does your answer make sense for the things in the story?"] }
+look_for = { en = ["The story needs division and subtraction, and the numbers are fractions or decimals, with a correct answer.", "Explains why each operation matches what happens in the story.", "Says whether the answer makes sense in context, such as a whole number of items or a sign that has meaning."] }

@@ -1,0 +1,99 @@
+checker = "dsl"
+example = false
+grade = 7
+benchmarks = ["MA.7.GR.1.2"]
+langs = ["en"]
+
+[title]
+en = "Area of composite figures"
+
+# An L-shaped figure cut into two rectangles.
+[[problem]]
+id = "l-shape"
+level = "practice"
+form = "direct"
+answer = "36"
+given = { w = 8, h = 7, nw = 5, nh = 4 }
+figure = { shape = [[0, 0], [8, 0], [8, 3], [3, 3], [3, 7], [0, 7]], sides = ["8 m", "3 m", "5 m", "4 m", "3 m", "7 m"] }
+check = 'rect_area(given.w, given.h - given.nh) + rect_area(given.w - given.nw, given.nh)'
+cross_check = 'rect_area(given.w, given.h) - rect_area(given.nw, given.nh)'
+trap = 'rect_area(given.w, given.h)'
+text = { en = "The L-shaped patio in the picture is {given.w} m across the bottom and {given.h} m tall on the left. The notch cut out of the top right corner is {given.nw} m wide and {given.nh} m tall. Cut the patio into two rectangles and find its area." }
+unit = { en = "sq m" }
+work = { en = "Draw a line to split the figure into two rectangles, find each area and add." }
+hints = { en = ["Draw a line across the figure so that both pieces are rectangles.", "Find the length and width of each piece from the numbers on the picture.", "Find each rectangle's area, then add the two."] }
+solution = { en = ['The bottom rectangle is 8 m by 3 m, which is 24 square meters, and the upper rectangle is 3 m by 4 m, which is 12 square meters.', "Together the patio has an area of {} square meters."] }
+look_for = { en = ["Shows a split of the patio into two rectangles whose sides come from the given lengths and that do not overlap.", "Adds the two areas, or subtracts the notch from the whole rectangle, and gets the same total."] }
+
+# A rectangle with a triangle on top: the slant side is not the height.
+[[problem]]
+id = "house"
+level = "practice"
+form = "mistake"
+answer = "120"
+given = { w = 12, h = 6, roof = 8, slant = 10, peak = 14 }
+figure = { shape = [[0, 0], [12, 0], [12, 6], [6, 14], [0, 6]], sides = ["{given.w} ft", "{given.h} ft", "{given.slant} ft", "{given.slant} ft", "{given.h} ft"], dashed = [[6, 6, 6, 14, "{given.roof} ft"]] }
+check = '''
+extra(given.slant)
+extra(given.peak)
+rect_area(given.w, given.h) + triangle_area(given.w, given.roof)
+'''
+cross_check = '''
+extra(given.slant)
+rect_area(given.w, given.peak - given.roof) + rect_area(given.w, given.roof) / 2
+'''
+trap = 'rect_area(given.w, given.h) + triangle_area(given.w, given.slant)'
+text = { en = "The front wall of a shed is a rectangle {given.w} ft wide and {given.h} ft tall, with a triangular top whose base is the rectangle's top. The triangle is {given.roof} ft high, and each slanted side is {given.slant} ft long, so the wall is {given.peak} ft tall at its peak. Dev finds the area of the triangle with the slanted side as its height. Find the area of the whole wall the correct way." }
+unit = { en = "sq ft" }
+work = { en = "Split the wall into a rectangle and a triangle, and use the height of the triangle." }
+hints = { en = ["The height of a triangle is measured straight up from its base.", "Which length on the picture is the height of the triangle?", "Find the rectangle, find the triangle, then add."] }
+solution = { en = ['The rectangle is \(12 \times 6 = 72\) square feet and the triangle is \(\frac{1}{2} \times 12 \times 8 = 48\) square feet.', "The wall has an area of {} square feet."] }
+look_for = { en = ["Shows the wall split into a rectangle and a triangle, using the height of 8 ft and not the slanted side for the triangle.", "Adds the two parts and gives the total in square feet."] }
+
+# A trapezoid-shaped lot cut into a rectangle and two right triangles.
+[[problem]]
+id = "lot"
+level = "stretch"
+form = "compare"
+answer = "390"
+given = { top = 20, bottom = 32, h = 15 }
+figure = { shape = [[0, 0], [16, 0], [13, 8], [3, 8]], sides = ["32 m", "", "20 m", ""], dashed = [[3, 0, 3, 8, "15 m"], [13, 0, 13, 8]] }
+check = 'trapezoid_area(given.top, given.bottom, given.h)'
+cross_check = 'rect_area(given.top, given.h) + 2 * triangle_area((given.bottom - given.top) / 2, given.h)'
+trap = 'rect_area(given.bottom, given.h)'
+text = { en = "A lot is a trapezoid with parallel sides of {given.bottom} m and {given.top} m, and the sides are {given.h} m apart. The two dashed lines cut it into a rectangle and two matching right triangles. Find the area of the lot." }
+unit = { en = "sq m" }
+work = { en = "Find the area of the rectangle and of each triangle, then add them." }
+hints = { en = ["The rectangle's length is the short parallel side.", "Subtract the short parallel side from the long one and share the rest between the two ends.", "Each triangle has that leftover as its base and the lot's height as its height."] }
+solution = { en = ['The rectangle is \(20 \times 15 = 300\) square meters. Each triangle has a base of 6 m and a height of 15 m, so each is 45 square meters.', "The lot has an area of {} square meters."] }
+look_for = { en = ["Shows the cut into one rectangle and two triangles that fit with no overlap and no gap.", "Finds the triangle base as half of the difference of the parallel sides."] }
+
+# A triangular corner removed from a rectangle.
+[[problem]]
+id = "cut-corner"
+level = "stretch"
+form = "backwards"
+answer = "54"
+given = { w = 10, h = 6, a = 3, b = 4 }
+figure = { shape = [[0, 0], [10, 0], [10, 3], [6, 6], [0, 6]], sides = ["10 cm", "3 cm", "", "6 cm", "6 cm"], dashed = [[6, 6, 10, 6, "4 cm"], [10, 3, 10, 6, "3 cm"]] }
+check = 'rect_area(given.w, given.h) - triangle_area(given.a, given.b)'
+cross_check = 'rect_area(given.w, given.h - given.a) + rect_area(given.w - given.b, given.a) + triangle_area(given.b, given.a)'
+trap = 'rect_area(given.w, given.h) + triangle_area(given.a, given.b)'
+text = { en = "A tile is a {given.w} cm by {given.h} cm rectangle with one corner cut off. The cut-off corner is a right triangle with legs of {given.a} cm and {given.b} cm, shown by the dashed lines. Find the area of the tile that is left." }
+unit = { en = "sq cm" }
+work = { en = "Find the whole rectangle, then take away the piece that was cut off." }
+hints = { en = ["Imagine the tile before the corner was cut.", "Find the area of the cut-off triangle from its two legs.", "Subtract that area from the whole rectangle's area."] }
+solution = { en = ['The full rectangle is \(10 \times 6 = 60\) square centimeters and the cut-off triangle is 6 square centimeters.', "The tile left has an area of {} square centimeters."] }
+look_for = { en = ["Shows the tile as a rectangle minus a triangle, or as a rectangle plus a triangle and a rectangle, and gets the same total either way.", "Uses the two legs of the cut triangle as its base and height."] }
+
+# A figure to decompose in two different ways, which a reader judges.
+[[problem]]
+id = "two-ways"
+level = "challenge"
+form = "cases"
+open = true
+figure = { shape = [[0, 0], [9, 0], [9, 3], [5, 3], [5, 6], [0, 6]], sides = ["9 in", "3 in", "4 in", "3 in", "5 in", "6 in"] }
+text = { en = "Copy the figure. Cut it into rectangles and triangles in two different ways, and find the area each way. Do the two totals match?" }
+work = { en = "Draw each cut as a line on your copy and write the area of each piece." }
+hints = { en = ["A line across the notch makes two rectangles.", "Try a vertical line instead.", "Both ways must cover the whole figure with no overlap."] }
+look_for = { en = ["Draws two different cuts, each splitting the figure into rectangles or triangles that cover it with no overlap and no gap.", "Uses only lengths that the picture gives, or finds a length by subtracting two given lengths.", "Finds the same total area each way and says that the two totals should match."] }

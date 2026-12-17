@@ -1,0 +1,85 @@
+checker = "dsl"
+example = false
+grade = 6
+benchmarks = ["MA.6.DP.1.5"]
+langs = ["en"]
+
+[title]
+en = "Numbers behind a box plot and a histogram"
+
+# Florida's own data: the five numbers a box plot is drawn from.
+[[problem]]
+id = "five-numbers"
+level = "practice"
+form = "direct"
+answer = "0, 0, 18.5, 30.5, 120"
+given = { times = [15, 0, 32, 24, 0, 17, 42, 0, 29, 120, 0, 20] }
+check = 'Data(given.times).five()'
+cross_check = '[Data(given.times).min(), Data(given.times).q1(), Data(given.times).median(), Data(given.times).q3(), Data(given.times).max()]'
+trap = '[Data(given.times).min(), Data(given.times).q1(), Data(given.times).mean(), Data(given.times).q3(), Data(given.times).max()]'
+text = { en = 'Twelve students wrote down the minutes they spent on homework: {given.times}. A box plot of these data needs five numbers: the least, the first quartile, the median, the third quartile and the greatest. Find them, in that order. Put the data in order first, and cut the ordered list into a lower half and an upper half to find the quartiles.' }
+work = { en = "Write the data in order, then find the middle of the whole list and the middle of each half." }
+hints = { en = ["Write the twelve numbers from least to greatest.", "With twelve numbers the median is halfway between the sixth and seventh. Each half has six numbers.", "The first quartile is the median of the lower half, and the third quartile is the median of the upper half."] }
+solution = { en = ["In order the data are 0, 0, 0, 0, 15, 17, 20, 24, 29, 32, 42, 120. The median is halfway between 17 and 20, the lower half has median 0 and the upper half has median 30.5.", "The five numbers are {}."] }
+
+# The boundary rule: a value on the edge of a bar goes in the bar that starts there.
+[[problem]]
+id = "bar-count"
+level = "practice"
+form = "mistake"
+answer = "3, 5, 1"
+given = { mins = [12, 15, 20, 24, 29, 40, 18, 33, 39], start = 0, end = 60, width = 20 }
+check = 'histogram(given.mins, given.start, given.end, given.width)'
+cross_check = '[Data(given.mins).frequency(12) + Data(given.mins).frequency(15) + Data(given.mins).frequency(18), Data(given.mins).frequency(20) + Data(given.mins).frequency(24) + Data(given.mins).frequency(29) + Data(given.mins).frequency(33) + Data(given.mins).frequency(39), Data(given.mins).frequency(40)]'
+trap = '[Data(given.mins).frequency(12) + Data(given.mins).frequency(15) + Data(given.mins).frequency(18) + Data(given.mins).frequency(20), Data(given.mins).frequency(24) + Data(given.mins).frequency(29) + Data(given.mins).frequency(33) + Data(given.mins).frequency(39) + Data(given.mins).frequency(40), 0]'
+text = { en = 'Nine students timed how many minutes they spent reading: {given.mins}. A histogram has three bars of width {given.width}, from {given.start} to {given.end} minutes. Sam put the 20 in the first bar and the 40 in the second bar. A value on the edge of a bar belongs in the bar that starts there. How many values belong in each bar, from the first bar to the last?' }
+work = { en = "Mark each value with the bar it belongs in, then count the marks for each bar." }
+hints = { en = ["The first bar covers 0 up to but not including 20. The second covers 20 up to but not including 40.", "A value exactly at the end of a bar goes in the next bar.", "Check that your three counts add up to nine."] }
+solution = { en = ["The first bar holds 12, 15 and 18. The second holds 20, 24, 29, 33 and 39. The third holds 40.", "The counts for the three bars are {}."] }
+
+# Where a whisker ends: the 1.5 rule fixes the fence, and the whisker stops at the last value inside it.
+[[problem]]
+id = "whisker"
+level = "stretch"
+form = "compare"
+answer = "42"
+given = { times = [15, 0, 32, 24, 0, 17, 42, 0, 29, 120, 0, 20], k = "1.5" }
+check = 'Data(given.times).whiskers()[1]'
+cross_check = 'let s = Data(given.times).sorted(); let fence = Data(given.times).q3() + given.k * Data(given.times).iqr(); if Data(given.times).max() > fence { s[len(s) - 2] } else { Data(given.times).max() }'
+trap = 'Data(given.times).max()'
+text = { en = 'For the homework minutes {given.times}, a value more than {given.k} times the interquartile range above the third quartile is drawn as a separate dot, and the upper whisker stops at the greatest value that is not one. At which value does the upper whisker of the box plot end?' }
+work = { en = "Find the interquartile range, then the fence, then the greatest value not above it." }
+hints = { en = ["The interquartile range is the third quartile minus the first quartile.", "Add 1.5 times that range to the third quartile to get the fence.", "Is 120 above the fence? Look for the next greatest value."] }
+solution = { en = ["The quartiles are 0 and 30.5, so the range is 30.5 and the fence is 30.5 + 1.5 × 30.5 = 76.25. 120 is above the fence and 42 is not.", "The upper whisker ends at {}."] }
+
+# Reader judged: the drawing itself, with its title, labels, scale and units.
+[[problem]]
+id = "draw-box"
+level = "practice"
+form = "direct"
+open = true
+text = { en = 'Use the five numbers 0, 0, 18.5, 30.5 and 120 from the homework data to draw a box plot on a number line from 0 to 130. Give it a title, name what the number line shows and write its unit.' }
+work = { en = "Mark the five numbers, draw the box and the median line, then the whiskers." }
+hints = { en = ["Start by marking each of the five numbers above a number line.", "The box runs from the first quartile to the third quartile, with a line at the median.", "Draw each whisker from the box to the least and greatest values you decide to include."] }
+look_for = { en = ["The box runs from the first quartile to the third quartile with a line at the median 18.5, and the scale is even.", "The title, the label for the number line and the unit (minutes) are all written.", "The greatest value 120 is either at the end of a long whisker or drawn as a separate dot, and the student can say why."] }
+
+[[problem]]
+id = "draw-hist"
+level = "practice"
+form = "direct"
+open = true
+figure = { histogram = ["", "", ""], edges = [0, 20, 40, 60], axes = ["Minutes", "Students"], top = 8 }
+text = { en = 'Use the nine reading times 12, 15, 20, 24, 29, 40, 18, 33 and 39 to draw a histogram with bars of width 20 that start at 0. Give it a title and label both axes with their units.' }
+work = { en = "Count the values for each bar first, then draw bars that touch." }
+hints = { en = ["Decide where each bar starts and stops before you count.", "A value on the edge of a bar goes in the bar that starts there.", "Check that your bar counts add up to nine."] }
+look_for = { en = ["The bars have equal width 20, start at 0 and touch, with the value 40 counted in the bar that starts at 40.", "The height of each bar matches its count and the counts add up to nine.", "The title, both axis labels and the units of minutes and of students are written."] }
+
+[[problem]]
+id = "collect"
+level = "stretch"
+form = "direct"
+open = true
+text = { en = 'You want to make a histogram of how many minutes students in your school spend on homework. Describe how you would collect the data so that it is truthful, and what you would write on the histogram so a reader knows what the bars count.' }
+work = { en = "Say who you would ask, how, and what you would do to get honest answers." }
+hints = { en = ["Who should be asked so the answers stand for the whole group?", "How could the way you ask change what people say?", "What would the title and axis labels need to say?"] }
+look_for = { en = ["Names a way to ask a fair group, such as every student or a random sample, and says why.", "Gives a way to keep answers honest, such as the same question for everyone or answers kept private.", "Says what the title and labels would show, including the unit of minutes."] }

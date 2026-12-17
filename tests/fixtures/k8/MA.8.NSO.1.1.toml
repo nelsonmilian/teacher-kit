@@ -1,0 +1,95 @@
+checker = "dsl"
+example = false
+grade = 8
+benchmarks = ["MA.8.NSO.1.1"]
+langs = ["en"]
+
+[title]
+en = "Irrational numbers and where they sit on the number line"
+
+# Florida's own example: 1 + the square root of 30.
+[[problem]]
+id = "florida"
+level = "practice"
+form = "direct"
+answer = "6.5"
+show_as = "decimal"
+given = { a = 1, n = 30 }
+check = "rounded(given.a + sqrt(given.n), 0.1)"
+cross_check = "given.a + floor(10 * sqrt(given.n) + 1 / 2) / 10"
+trap = "given.a + floor(sqrt(given.n))"
+text = { en = "Estimate the value of \\({given.a} + \\sqrt{{given.n}}\\) to the nearest tenth." }
+work = { en = "Find the square root of 30 between two whole numbers, then between two tenths." }
+hints = { en = ["30 is between the square numbers 25 and 36.", "Try 5.4 and 5.5 squared.", "Add 1 to your estimate of the square root."] }
+solution = { en = ["\\(5^2 = 25\\) and \\(6^2 = 36\\), so \\(\\sqrt{30}\\) is between 5 and 6, and 5.5 is the closer tenth.", "So \\(1 + \\sqrt{30}\\) is about {}."] }
+
+# Which two tenths lie around a square root.
+[[problem]]
+id = "tenths"
+level = "practice"
+form = "missing"
+answer = "5.4"
+show_as = "decimal"
+given = { n = 30 }
+check = "floor(10 * sqrt(given.n)) / 10"
+cross_check = "ceil(10 * sqrt(given.n)) / 10 - 1 / 10"
+trap = "ceil(sqrt(given.n)) - 1 / 2"
+text = { en = "The number \\(\\sqrt{{given.n}}\\) lies between two tenths that are 0.1 apart. What is the smaller of the two tenths?" }
+work = { en = "Square tenths such as 5.3, 5.4 and 5.5 and compare the squares with 30." }
+hints = { en = ["Start with the whole numbers 5 and 6.", "Square 5.4 and 5.5.", "Which tenth squared is still below 30?"] }
+solution = { en = ["\\(5.4^2 = 29.16\\) is below 30 and \\(5.5^2 = 30.25\\) is above 30.", "So \\(\\sqrt{30}\\) lies between {} and 5.5."] }
+
+# An expression with pi.
+[[problem]]
+id = "pi"
+level = "practice"
+form = "backwards"
+answer = "5.1"
+show_as = "decimal"
+given = { a = 2 }
+check = "rounded(PI + given.a, 0.1)"
+cross_check = "given.a + rounded(PI, 0.1)"
+trap = "given.a + floor(PI)"
+text = { en = "Estimate the value of \\(\\pi + {given.a}\\) to the nearest tenth, so it can be placed on a number line." }
+work = { en = "Use a rational estimate of pi, then add." }
+hints = { en = ["Pi is a little more than 3.1.", "Pi is about 3.14.", "Add 2 to your estimate and round to a tenth."] }
+solution = { en = ["Pi is about 3.14, and 3.14 + 2 = 5.14.", "To the nearest tenth, \\(\\pi + 2\\) is about {}."] }
+
+# Rational or irrational: a square root is rational only when the radicand is a perfect square.
+[[problem]]
+id = "classify"
+level = "stretch"
+form = "cases"
+answer = "true, false, true, false"
+show_as = "text"
+given = { a = 36, b = 40, c = 49, d = 50 }
+check = "[sqrt(given.a) == floor(sqrt(given.a)), sqrt(given.b) == floor(sqrt(given.b)), sqrt(given.c) == floor(sqrt(given.c)), sqrt(given.d) == floor(sqrt(given.d))]"
+cross_check = "[floor(sqrt(given.a)) ^ 2 == given.a, floor(sqrt(given.b)) ^ 2 == given.b, floor(sqrt(given.c)) ^ 2 == given.c, floor(sqrt(given.d)) ^ 2 == given.d]"
+trap = "[given.a > given.b, given.b > given.c, given.c > given.d, given.d > given.a]"
+text = { en = "Is each number rational? Write true or false for each, in order: \\(\\sqrt{{given.a}}\\), \\(\\sqrt{{given.b}}\\), \\(\\sqrt{{given.c}}\\), \\(\\sqrt{{given.d}}\\)." }
+work = { en = "Decide whether each number under the root is a perfect square." }
+hints = { en = ["A rational number can be written as a fraction of whole numbers.", "Which of 36, 40, 49 and 50 are squares of whole numbers?", "A square root that is not a whole number cannot be written as a fraction."] }
+solution = { en = ["36 = 6², 40 is not a square, 49 = 7², and 50 is not a square.", "In order: {}."] }
+
+# Define irrational numbers.
+[[problem]]
+id = "define"
+level = "practice"
+form = "cases"
+open = true
+text = { en = "Explain in your own words how an irrational number differs from a rational number. Give one example of each, and say why \\(\\pi\\) is irrational but 3.14 is rational." }
+work = { en = "Write a short explanation with two examples." }
+hints = { en = ["What can a rational number be written as?", "Does a decimal for an irrational number stop or repeat?", "Is 3.14 the same as 314/100?"] }
+look_for = { en = ["Says a rational number can be written as a fraction of two integers, with a decimal that stops or repeats, and an irrational number cannot.", "Gives a correct example of each, such as a fraction as rational and the square root of a non-square number as irrational.", "Says 3.14 is only an estimate of pi: it ends, so it can be written as a fraction of whole numbers and is rational, while pi itself cannot be written as a fraction."] }
+
+# Locate on a number line.
+[[problem]]
+id = "locate"
+level = "stretch"
+form = "direct"
+open = true
+figure = { line = [5, 8], step = "1/2", labels = "all" }
+text = { en = "Place a dot for \\(1 + \\sqrt{30}\\) on the number line, and label it. Show how you found where it goes." }
+work = { en = "Estimate the square root first, then add 1 and mark the point." }
+hints = { en = ["Find the whole numbers on either side of the square root of 30.", "Use a tenth as an estimate of the square root.", "The dot goes between two whole numbers, about halfway."] }
+look_for = { en = ["Places the dot near the value of the expression, between the two whole numbers it lies between and about halfway across.", "Shows an estimate of the square root, such as that the square root lies between two whole numbers because the radicand lies between two square numbers.", "Labels the dot with the expression or its approximate value."] }

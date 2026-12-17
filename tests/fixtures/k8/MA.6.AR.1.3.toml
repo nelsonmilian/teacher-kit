@@ -1,0 +1,74 @@
+checker = "dsl"
+example = false
+grade = 6
+benchmarks = ["MA.6.AR.1.3"]
+langs = ["en"]
+
+[title]
+en = "Evaluating expressions"
+
+[[problem]]
+id = "florida"
+level = "practice"
+form = "direct"
+answer = "-1"
+given = { a = -1, b = 15, c = 5 }
+check = '2 * given.a * given.a - given.b / given.c'
+cross_check = '2 * given.a ^ 2 - given.b / given.c'
+trap = '(2 * given.a) ^ 2 - given.b / given.c'
+text = { en = 'Evaluate \(2a^2 - \frac{b}{ {given.c} }\) when \(a = {given.a}\) and \(b = {given.b}\).' }
+work = { en = "Write the expression with the numbers in place of the letters, then follow the order of operations." }
+hints = { en = ["Put the value of a in parentheses so its sign stays with it.", "Do the exponent first, then multiply by 2, then divide.", "Subtract the quotient from the product."] }
+solution = { en = ['\(2(-1)^2 - \frac{15}{5} = 2(1) - 3\).', "The value is {}."] }
+
+[[problem]]
+id = "square-mistake"
+level = "practice"
+form = "mistake"
+answer = "4"
+given = { x = -4, k = 3 }
+check = 'given.x * given.x + given.k * given.x'
+cross_check = 'given.x ^ 2 + given.k * given.x'
+trap = '-(given.x ^ 2) + given.k * given.x'
+text = { en = 'Sam evaluates \(x^2 + {given.k}x\) when \(x = {given.x}\) and gets \(-28\). Find the correct value.' }
+work = { en = "Substitute the value in parentheses, square it, then add the product." }
+hints = { en = ["The exponent 2 belongs to the whole number in parentheses, sign included.", "A negative number times itself is positive.", "Add 3 times negative 4 to the square."] }
+solution = { en = ['\((-4)^2 + 3(-4) = 16 - 12\).', "The value is {}."] }
+
+[[problem]]
+id = "divide"
+level = "stretch"
+form = "direct"
+answer = "5"
+given = { m = 3, n = -2, p = 6, k = 4 }
+check = '(given.p * given.m - given.n) / given.k'
+cross_check = '(given.p * given.m) / given.k - given.n / given.k'
+trap = 'given.p * given.m - given.n / given.k'
+text = { en = 'Evaluate \(\frac{ {given.p}m - n }{ {given.k} }\) when \(m = {given.m}\) and \(n = {given.n}\).' }
+work = { en = "Work out the top of the fraction first, then divide by 4." }
+hints = { en = ["The fraction bar groups the whole top.", "Subtracting negative 2 is the same as adding 2.", "Divide the top by 4."] }
+solution = { en = ['\(\frac{6(3) - (-2)}{4} = \frac{18 + 2}{4} = \frac{20}{4}\).', "The value is {}."] }
+
+[[problem]]
+id = "compare-squares"
+level = "stretch"
+form = "compare"
+answer = "18"
+given = { a = -3 }
+check = '(2 * given.a) * (2 * given.a) - 2 * given.a * given.a'
+cross_check = '(2 * given.a) ^ 2 - 2 * given.a ^ 2'
+trap = '(2 * given.a) * (2 * given.a) - 2 * given.a'
+text = { en = 'Find how much greater \((2a)^2\) is than \(2a^2\) when \(a = {given.a}\).' }
+work = { en = "Evaluate both expressions with the same value of a, then subtract." }
+hints = { en = ["In 2a² only the a is squared.", "In (2a)² the product 2a is squared.", "Find both values, then subtract the smaller from the larger."] }
+solution = { en = ['\(2(-3)^2 = 18\) and \((2 \cdot (-3))^2 = 36\).', "The difference is {}."] }
+
+[[problem]]
+id = "explain"
+level = "challenge"
+form = "mistake"
+open = true
+text = { en = 'Mia says that \(2a^2\) is \(-2\) when \(a = -1\), because "the square of a negative is negative." Explain what she did, show the correct work, and say where she went wrong.' }
+work = { en = "Write the substitution step by step and say which operation comes first." }
+hints = { en = ["Write the expression with -1 in parentheses.", "Do the exponent before the multiplication.", "What is (-1) times (-1)?"] }
+look_for = { en = ["Substitutes the value in parentheses, as 2(-1)^2, and does the exponent before the multiplication by 2.", "Finds the correct value 2 and identifies that Mia treated the minus sign as outside the square.", "Explains in a sentence why a negative number squared is positive, not by guessing."] }

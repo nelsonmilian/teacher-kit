@@ -1,0 +1,98 @@
+checker = "dsl"
+example = false
+grade = 6
+benchmarks = ["MA.6.GR.2.3"]
+langs = ["en"]
+
+[title]
+en = "Volume of a rectangular prism"
+
+# Fractional edge lengths.
+[[problem]]
+id = "fractional-edges"
+level = "practice"
+form = "direct"
+answer = "7 1/2"
+show_as = "mixed"
+unit = { en = "cu in" }
+figure = { box = ["{given.l}", "{given.w}", "{given.h}"], unit = "in" }
+given = { l = "2 1/2", w = "1 1/2", h = 2 }
+check = 'prism_volume(rect_area(given.l, given.w), given.h)'
+cross_check = 'rect_area(given.w, given.h) * given.l'
+trap = 'given.l + given.w + given.h'
+text = { en = 'A box is {given.l} inches long, {given.w} inches wide and {given.h} inches high. What is its volume?' }
+work = { en = "Find the area of the bottom, then multiply by the height." }
+hints = { en = ["The volume is the area of the base times the height.", "The base is {given.l} inches by {given.w} inches.", "Multiply the area of the base by {given.h}."] }
+solution = { en = ["The base has an area of 3 3/4 square inches, and the height is {given.h} inches.", "The volume is {} cubic inches."] }
+
+# A missing dimension, found by division.
+[[problem]]
+id = "missing-height"
+level = "stretch"
+form = "backwards"
+answer = "3"
+unit = { en = "in" }
+figure = { box = ["{given.l}", "{given.w}", "?"], unit = "in" }
+given = { l = 4, w = 3, v = 36 }
+check = 'given.v / prism_volume(rect_area(given.l, given.w), 1)'
+cross_check = 'given.v / (given.l * given.w)'
+trap = 'given.v - given.l - given.w'
+text = { en = 'A box is {given.l} inches long and {given.w} inches wide. Its volume is {given.v} cubic inches. How high is the box?' }
+work = { en = "Use the formula for volume and work backward." }
+hints = { en = ["Volume is the area of the base times the height.", "The base has an area of 12 square inches.", "What times 12 gives 36?"] }
+solution = { en = ["The base has an area of 12 square inches, and 12 times the height is {given.v} cubic inches.", "The box is {} inches high."] }
+
+# A mistake: adding edges is not multiplying them.
+[[problem]]
+id = "tank"
+level = "practice"
+form = "mistake"
+answer = "30000"
+unit = { en = "cu cm" }
+figure = { box = ["{given.l}", "{given.w}", "{given.h}"], unit = "cm" }
+given = { l = 40, w = 25, h = 30 }
+check = 'prism_volume(rect_area(given.l, given.w), given.h)'
+cross_check = 'given.h * given.w * given.l'
+trap = 'rect_area(given.l, given.w) + given.h'
+text = { en = 'A fish tank is {given.l} cm long, {given.w} cm wide and {given.h} cm high. Ravi says the tank holds 1,030 cubic centimeters. Find the volume of the tank.' }
+work = { en = "Multiply the base area by the height, not add." }
+hints = { en = ["The volume is not found by adding.", "The area of the base is 40 times 25.", "Multiply the area of the base by the height."] }
+solution = { en = ["The base has an area of 1,000 square centimeters, and the height is {given.h} cm.", "The volume is {} cubic centimeters."] }
+
+# Which holds more: boxes of different shapes.
+[[problem]]
+id = "compare-boxes"
+level = "stretch"
+form = "compare"
+answer = "A"
+show_as = "text"
+given = { l1 = "3/2", w1 = 4, h1 = 5, l2 = "1/2", w2 = 8, h2 = 7 }
+check = 'if max(prism_volume(rect_area(given.l1, given.w1), given.h1), prism_volume(rect_area(given.l2, given.w2), given.h2)) == prism_volume(rect_area(given.l1, given.w1), given.h1) { "A" } else { "B" }'
+cross_check = 'if given.l1 * given.w1 * given.h1 > given.l2 * given.w2 * given.h2 { "A" } else { "B" }'
+trap = 'if given.l1 + given.w1 + given.h1 > given.l2 + given.w2 + given.h2 { "A" } else { "B" }'
+text = { en = 'Box A is {given.l1} ft by {given.w1} ft by {given.h1} ft. Box B is {given.l2} ft by {given.w2} ft by {given.h2} ft. Which box holds more? Say A or B.' }
+work = { en = "Find the volume of each box." }
+hints = { en = ["The box with the longest edge does not always hold the most.", "Box A has a volume of 3/2 times 4 times 5.", "Box B has a volume of 1/2 times 8 times 7. Compare the two."] }
+solution = { en = ["Box A holds 30 cubic feet and box B holds 28 cubic feet.", "Box {} holds more."] }
+
+# Model with cubes: the reader judges the model.
+[[problem]]
+id = "half-cubes"
+level = "stretch"
+form = "always"
+open = true
+figure = { box = ["{given.l}", "{given.w}", "{given.h}"], cube = "1/2", unit = "in" }
+given = { l = "2 1/2", w = "1 1/2", h = 2, edge = "1/2" }
+check = '''
+let each = given.edge * given.edge * given.edge
+keep("along_l", given.l / given.edge)
+keep("along_w", given.w / given.edge)
+keep("along_h", given.h / given.edge)
+keep("volume", prism_volume(rect_area(given.l, given.w), given.h))
+keep("each", each)
+keep("cubes", prism_volume(rect_area(given.l, given.w), given.h) / each)
+'''
+text = { en = 'The box is packed with cubes that are {given.edge} inch on each edge. Explain how many cubes fit along the length, the width and the height. Use that to find how many cubes fill the box, and show that this agrees with the volume you get by multiplying the three edges.' }
+work = { en = "Draw or describe the layers of cubes, then connect them to the formula." }
+hints = { en = ["How many half-inch cubes make one inch?", "Count the cubes along each edge, then multiply the three counts.", "How much volume does one half-inch cube have?"] }
+look_for = { en = ["Finds that the box holds {kept.along_l} cubes along the length, {kept.along_w} across and {kept.along_h} up, which is {kept.cubes} cubes in all.", "States that each small cube has a volume of {kept.each} cubic inch, so the box has a volume of {kept.volume} cubic inches.", "Shows that the count of cubes times the volume of one cube equals the product of the three edges, in a drawing, a table or sentences."] }

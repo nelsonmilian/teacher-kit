@@ -1,0 +1,79 @@
+checker = "dsl"
+example = false
+grade = 6
+benchmarks = ["MA.6.GR.2.2"]
+langs = ["en"]
+
+[title]
+en = "Area of composite figures and quadrilaterals"
+
+# A house shape: a rectangle with a triangle on top.
+[[problem]]
+id = "house"
+level = "practice"
+form = "direct"
+answer = "60"
+unit = { en = "sq cm" }
+figure = { shape = [[0, 0], [8, 0], [8, 6], [4, 9], [0, 6]], sides = ["{given.w} cm", "{given.wall} cm", "", "", ""], dashed = [[4, 0, 4, 9, "{given.total} cm"]] }
+given = { w = 8, half = 4, wall = 6, total = 9 }
+check = '''
+extra(given.half)
+rect_area(given.w, given.wall) + triangle_area(given.w, given.total - given.wall)
+'''
+cross_check = '''
+extra(given.half)
+given.w * given.wall + given.w * (given.total - given.wall) / 2
+'''
+trap = 'rect_area(given.w, given.total)'
+text = { en = 'A shed wall is a rectangle {given.w} cm wide and {given.wall} cm high, with a triangular roof on top. The peak is {given.half} cm from each side, and the whole shape is {given.total} cm tall. Find the area of the shape.' }
+work = { en = "Split the shape into a rectangle and a triangle and find the height of the triangle." }
+hints = { en = ["Draw a line where the rectangle ends and the roof begins.", "The roof is {given.total} cm minus {given.wall} cm tall.", "Add the area of the rectangle and the area of the triangle."] }
+solution = { en = ["The rectangle has an area of 48 square centimeters, and the roof triangle has a base of {given.w} cm and a height of 3 cm.", "The area is {} square centimeters."] }
+
+# An L-shape: do not count the overlap twice.
+[[problem]]
+id = "l-shape"
+level = "practice"
+form = "mistake"
+answer = "28"
+unit = { en = "sq m" }
+figure = { shape = [[0, 0], [8, 0], [8, 2], [3, 2], [3, 6], [0, 6]], sides = ["{given.w} m", "{given.t} m", "", "", "{given.s} m", "{given.h} m"] }
+given = { w = 8, h = 6, t = 2, s = 3 }
+check = 'rect_area(given.w, given.t) + rect_area(given.s, given.h - given.t)'
+cross_check = 'rect_area(given.w, given.h) - rect_area(given.w - given.s, given.h - given.t)'
+trap = 'rect_area(given.w, given.t) + rect_area(given.s, given.h)'
+text = { en = 'An L-shaped patio is made of a bottom strip {given.w} m long and {given.t} m wide and an upright strip {given.s} m wide that reaches {given.h} m high on the left. Kim finds {given.w} times {given.t} plus {given.s} times {given.h} and gets 34. Find the area of the patio.' }
+work = { en = "Find the part of the upright strip that is not already in the bottom strip." }
+hints = { en = ["The bottom strip and the upright strip share a corner.", "The part of the upright strip above the bottom strip is {given.h} minus {given.t} tall.", "Add the bottom strip and the part above it."] }
+solution = { en = ["The bottom strip is 16 square meters, and the part above it is {given.s} m by 4 m, 12 square meters.", "The area is {} square meters."] }
+
+# A trapezoid with its area given: find the missing height.
+[[problem]]
+id = "trapezoid-height"
+level = "stretch"
+form = "backwards"
+answer = "7"
+unit = { en = "cm" }
+figure = { shape = [[0, 0], [10, 0], [6, 7], [0, 7]], sides = ["{given.b} cm", "", "{given.a} cm", "?"] }
+given = { a = 6, b = 10, area = 56 }
+check = 'given.area / trapezoid_area(given.a, given.b, 1)'
+cross_check = '2 * given.area / (given.a + given.b)'
+trap = 'given.area / (given.a + given.b)'
+text = { en = 'A trapezoid has parallel sides of {given.a} cm and {given.b} cm, and its area is {given.area} square centimeters. How far apart are the parallel sides?' }
+work = { en = "Use the area formula for a trapezoid and work backward." }
+hints = { en = ["The area of a trapezoid is half the sum of the parallel sides times the height.", "Half the sum of 6 and 10 is 8.", "What times 8 gives 56?"] }
+solution = { en = ["Half the sum of the parallel sides is 8 cm, and 8 times the height is {given.area}.", "The parallel sides are {} cm apart."] }
+
+# Decompose a figure: the reader judges the cuts.
+[[problem]]
+id = "cut-it"
+level = "stretch"
+form = "always"
+open = true
+figure = { shape = [[0, 0], [10, 0], [10, 4], [6, 4], [6, 8], [0, 8]], sides = ["{given.a} cm", "{given.b} cm", "", "", "{given.c} cm", "{given.d} cm"] }
+given = { a = 10, b = 4, c = 6, d = 8 }
+check = 'keep("total", rect_area(given.a, given.b) + rect_area(given.c, given.d - given.b))'
+text = { en = 'Draw one line that cuts this figure into rectangles, and find its area. Then draw a different line that cuts it another way, and show that you get the same area.' }
+work = { en = "Draw the cuts on the figure and write each rectangle's area." }
+hints = { en = ["Extend one side of the figure across it to make two rectangles.", "Find the missing side of each rectangle by subtracting from the sides you know.", "Add the areas of the rectangles. Does the other cut give the same total?"] }
+look_for = { en = ["Draws a line that splits the figure into rectangles with no overlap and no gap, and finds each missing side from the given sides.", "Finds a total area of {kept.total} square centimeters.", "Draws a second, different cut and gets the same total, or says clearly why the two totals match.", "Accepts a cut into two or three rectangles, or a large rectangle with a corner taken away."] }

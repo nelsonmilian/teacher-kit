@@ -1,0 +1,79 @@
+checker = "dsl"
+example = false
+grade = 7
+benchmarks = ["MA.7.DP.2.1"]
+langs = ["en"]
+
+[title]
+en = "The sample space of an experiment"
+
+# Draw one marble, keep it out, draw another: an ordered list of two.
+[[problem]]
+id = "ordered"
+level = "practice"
+form = "direct"
+answer = "12"
+given = { n = 4, k = 2 }
+check = "arrange(given.n, given.k)"
+cross_check = "given.n * (given.n - 1)"
+trap = "choose(given.n, given.k)"
+unit = { en = "outcomes" }
+text = { en = "A bag holds {given.n} marbles of different colors: red, blue, green and yellow. {given.k} marbles are picked at random one after the other and kept out. An outcome is the colors in the order they were picked. How many outcomes are in the sample space?" }
+work = { en = "Count the choices for the first marble, then for the second." }
+hints = { en = ["There are 4 choices for the first marble.", "After the first is kept out, how many are left?", "Multiply the choices for each pick."] }
+solution = { en = ["The first pick has 4 choices and the second has 3, so each of the 4 first picks goes with 3 second picks.", "The sample space has {} outcomes."] }
+
+# Two marbles picked together: order does not matter.
+[[problem]]
+id = "together"
+level = "practice"
+form = "compare"
+answer = "10"
+given = { n = 5, k = 2 }
+check = "choose(given.n, given.k)"
+cross_check = "arrange(given.n, given.k) / factorial(given.k)"
+trap = "arrange(given.n, given.k)"
+unit = { en = "outcomes" }
+text = { en = "A bag holds {given.n} marbles of different colors. {given.k} marbles are picked at the same time. An outcome is the pair of colors, and red with blue is the same outcome as blue with red. How many outcomes are in the sample space?" }
+work = { en = "Count the pairs, and count each pair once." }
+hints = { en = ["First count the pairs with order, 5 choices then 4.", "Each pair has been counted twice.", "Divide the ordered count by 2."] }
+solution = { en = ["With order there are 5 · 4 = 20 outcomes, and each pair is counted twice, once in each order.", "The sample space has {} outcomes."] }
+
+# All the orders of three cards.
+[[problem]]
+id = "cards"
+level = "stretch"
+form = "backwards"
+answer = "6"
+given = { n = 3 }
+check = "factorial(given.n)"
+cross_check = "given.n * (given.n - 1) * 1"
+trap = "given.n ^ given.n"
+unit = { en = "outcomes" }
+text = { en = "{given.n} cards numbered 1, 2 and 3 are turned face down and picked one at a time until none are left. An outcome is the order of the numbers. How many outcomes are in the sample space?" }
+work = { en = "Count the choices for each pick as the cards run out." }
+hints = { en = ["The first pick has 3 choices.", "The second pick has one fewer.", "The last card has only one choice."] }
+solution = { en = ["The picks have 3, then 2, then 1 choices.", "The sample space has {} outcomes."] }
+
+# List a sample space, with alike items.
+[[problem]]
+id = "list"
+level = "practice"
+form = "cases"
+open = true
+figure = { scene = [{ thing = "red ball", at = [1.5, 1.2], size = 1.6 }, { thing = "red ball", at = [3.2, 1.2], size = 1.6 }, { thing = "red ball", at = [4.9, 1.2], size = 1.6 }, { thing = "blue ball", at = [6.6, 1.2], size = 1.6 }], room = [8, 2.4], alt = { en = "A bag holds three red marbles and one blue marble." } }
+text = { en = "A bag holds three red marbles and one blue marble. One marble is picked at random. List the sample space. Say how you handle the three red marbles that look alike, and tell whether the outcomes are equally likely." }
+work = { en = "Write every outcome once, then say how you counted the red marbles." }
+hints = { en = ["What colors can you get?", "You can list the colors, or you can list each marble.", "Is blue as likely as red?"] }
+look_for = { en = ["Lists the outcomes with none missing and none repeated, either as the two colors or as the four marbles.", "States the convention used for the red marbles, and does not mix the two ways of listing.", "Says that the two colors are not equally likely, while the four marbles are, or lists the four marbles as equally likely outcomes."] }
+
+# A coin and a die.
+[[problem]]
+id = "coin-die"
+level = "stretch"
+form = "mistake"
+open = true
+text = { en = "Lia lists the outcomes of tossing a fair coin and rolling a fair die as: heads, tails, 1, 2, 3, 4, 5, 6. Explain what is wrong with her list and write the whole sample space." }
+work = { en = "Write each outcome as a pair of a coin side and a die number." }
+hints = { en = ["One outcome has both a coin result and a die result.", "Write heads with 1, heads with 2, and go on.", "Write tails with each number too."] }
+look_for = { en = ["Says each outcome should include both the coin and the die, so Lia's list mixes the two experiments.", "Writes pairs such as H1, H2 and T1 so that every combination appears once.", "Has no missing and no repeated pair, and the list can be checked against the count of coin results times die results."] }

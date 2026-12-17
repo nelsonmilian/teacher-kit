@@ -91,7 +91,9 @@ def test_offline_planner_expands_coverage_without_conferring_credit(tmp_path):
     assert len(rows) == data["benchmarks"]
     from test_example_contract import LESSONS, PACKS
     assert {r["code"] for r in rows.values() if r["links"]} == set(standards.REVIEW).intersection(LESSONS | set(PACKS))
-    assert "linear.solve" in rows["MA.6.AR.2.2"]["targets"] and not rows["MA.6.AR.2.2"]["links"]
+    # A pack links MA.6.AR.2.2 through add; linear.solve, a whole lesson, stays unlinked for it and for MA.6.AR.2.3.
+    assert "linear.solve" in rows["MA.6.AR.2.2"]["targets"] and "linear.solve" not in rows["MA.6.AR.2.2"]["links"]
+    assert "linear.solve" in rows["MA.6.AR.2.3"]["targets"] and not rows["MA.6.AR.2.3"]["links"]
     assert "calculations" not in rows["MA.6.AR.2.2"]
     with (tmp_path/"capabilities.csv").open() as f:
         caps = {r["id"]:r for r in csv.DictReader(f)}

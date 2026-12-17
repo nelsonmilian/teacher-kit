@@ -1,0 +1,136 @@
+checker = "dsl"
+example = false
+grade = 6
+benchmarks = ["MA.6.GR.1.1"]
+langs = ["en"]
+
+[title]
+en = "Reflections across an axis"
+
+# Opposite y-coordinates: the points mirror across the x-axis.
+[[problem]]
+id = "across-x"
+level = "practice"
+form = "direct"
+answer = "x-axis"
+show_as = "text"
+given = { x1 = 3, y1 = -2, x2 = 3, y2 = 2 }
+check = '''
+let a = Point(given.x1, given.y1)
+let b = Point(given.x2, given.y2)
+let over_x = if image(a, "reflect over the x-axis") == b { 1 } else { 0 }
+let over_y = if image(a, "reflect over the y-axis") == b { 1 } else { 0 }
+["neither", "x-axis", "y-axis", "both"][over_x + over_y + over_y]
+'''
+cross_check = '''
+let flips_y = if given.x1 == given.x2 && given.y1 == -given.y2 { 1 } else { 0 }
+let flips_x = if given.y1 == given.y2 && given.x1 == -given.x2 { 1 } else { 0 }
+["neither", "x-axis", "y-axis", "both"][flips_y + flips_x + flips_x]
+'''
+trap = 'if given.x1 == given.x2 { "y-axis" } else { "x-axis" }'
+text = { en = 'The points \(({given.x1}, {given.y1})\) and \(({given.x2}, {given.y2})\) are reflections of each other. Is the line of reflection the x-axis or the y-axis?' }
+work = { en = "Compare the two coordinates of each point." }
+hints = { en = ["Which coordinate is the same in both points, and which one has changed sign?", "The x-coordinates are both 3. The y-coordinates are -2 and 2.", "A point and its mirror image are the same distance from the line of reflection, on opposite sides of it."] }
+solution = { en = ["The x-coordinates match and the y-coordinates are opposites, so the point moved straight across the x-axis.", "The line of reflection is the {}."] }
+
+# Rational coordinates: opposite x-coordinates, same y.
+[[problem]]
+id = "fractions"
+level = "stretch"
+form = "compare"
+answer = "y-axis"
+show_as = "text"
+given = { x1 = "-3/2", y1 = "5/2", x2 = "3/2", y2 = "5/2" }
+check = '''
+let a = Point(given.x1, given.y1)
+let b = Point(given.x2, given.y2)
+let over_x = if image(a, "reflect over the x-axis") == b { 1 } else { 0 }
+let over_y = if image(a, "reflect over the y-axis") == b { 1 } else { 0 }
+["neither", "x-axis", "y-axis", "both"][over_x + over_y + over_y]
+'''
+cross_check = '''
+let flips_y = if given.x1 == given.x2 && given.y1 == -given.y2 { 1 } else { 0 }
+let flips_x = if given.y1 == given.y2 && given.x1 == -given.x2 { 1 } else { 0 }
+["neither", "x-axis", "y-axis", "both"][flips_y + flips_x + flips_x]
+'''
+trap = 'if given.x1 == given.x2 { "y-axis" } else { "x-axis" }'
+text = { en = 'A kite flies at \(({given.x1}, {given.y1})\) and its shadow image is at \(({given.x2}, {given.y2})\). The two points are reflections of each other. Which axis is the line of reflection: the x-axis or the y-axis?' }
+work = { en = "Look at which coordinate changes sign." }
+hints = { en = ["Compare the y-coordinates of the two points.", "Both y-coordinates are the same. The x-coordinates are opposite numbers.", "The point crossed from the left side of the y-axis to the right side."] }
+solution = { en = ["The y-coordinates match and the x-coordinates are opposites, so the point moved straight across the y-axis.", "The line of reflection is the {}."] }
+
+# A point on an axis: the other point has the opposite coordinate.
+[[problem]]
+id = "on-axis"
+level = "practice"
+form = "cases"
+answer = "x-axis"
+show_as = "text"
+given = { x1 = 0, y1 = -4, x2 = 0, y2 = 4 }
+check = '''
+let a = Point(given.x1, given.y1)
+let b = Point(given.x2, given.y2)
+let over_x = if image(a, "reflect over the x-axis") == b { 1 } else { 0 }
+let over_y = if image(a, "reflect over the y-axis") == b { 1 } else { 0 }
+["neither", "x-axis", "y-axis", "both"][over_x + over_y + over_y]
+'''
+cross_check = '''
+let flips_y = if given.x1 == given.x2 && given.y1 == -given.y2 { 1 } else { 0 }
+let flips_x = if given.y1 == given.y2 && given.x1 == -given.x2 { 1 } else { 0 }
+["neither", "x-axis", "y-axis", "both"][flips_y + flips_x + flips_x]
+'''
+trap = 'if given.x1 == given.x2 { "y-axis" } else { "x-axis" }'
+text = { en = 'Both points \(({given.x1}, {given.y1})\) and \(({given.x2}, {given.y2})\) lie on the y-axis, and they are reflections of each other. Is the line of reflection the x-axis or the y-axis?' }
+work = { en = "Say which coordinate changes sign." }
+hints = { en = ["The y-axis is the line through every point whose x-coordinate is 0.", "A point on the line of reflection does not move, so these two points are not reflected across the y-axis.", "The y-coordinates are opposites."] }
+solution = { en = ["The x-coordinates are both 0 and the y-coordinates are -4 and 4, opposites.", "The line of reflection is the {}."] }
+
+# A mistaken claim about which coordinate matters.
+[[problem]]
+id = "mistake"
+level = "stretch"
+form = "mistake"
+answer = "y-axis"
+show_as = "text"
+given = { x1 = -5, y1 = 1, x2 = 5, y2 = 1 }
+check = '''
+let a = Point(given.x1, given.y1)
+let b = Point(given.x2, given.y2)
+let over_x = if image(a, "reflect over the x-axis") == b { 1 } else { 0 }
+let over_y = if image(a, "reflect over the y-axis") == b { 1 } else { 0 }
+["neither", "x-axis", "y-axis", "both"][over_x + over_y + over_y]
+'''
+cross_check = '''
+let flips_y = if given.x1 == given.x2 && given.y1 == -given.y2 { 1 } else { 0 }
+let flips_x = if given.y1 == given.y2 && given.x1 == -given.x2 { 1 } else { 0 }
+["neither", "x-axis", "y-axis", "both"][flips_y + flips_x + flips_x]
+'''
+trap = 'if given.x1 == given.x2 { "y-axis" } else { "x-axis" }'
+text = { en = 'Mia says that \(({given.x1}, {given.y1})\) and \(({given.x2}, {given.y2})\) are reflections across the x-axis, because the x-axis is the horizontal line they sit on. Which axis is really the line of reflection?' }
+work = { en = "Check which coordinate has the opposite sign, not where the points sit." }
+hints = { en = ["Reflecting across the x-axis flips a point up or down.", "These two points are at the same height, so they did not move up or down.", "They are on opposite sides of the y-axis."] }
+solution = { en = ["Both points have y = 1, and the x-coordinates -5 and 5 are opposites, so the points are on opposite sides of the y-axis.", "The line of reflection is the {}."] }
+
+# Plot rational ordered pairs in all four quadrants and on both axes.
+[[problem]]
+id = "plot-four"
+level = "practice"
+form = "direct"
+open = true
+figure = { plane = [[-5, 5], [-5, 5]] }
+text = { en = 'Plot these points on the grid and label each with its letter: A \((-2.5, 3)\), B \((\frac{3}{2}, -4)\), C \((0, -2)\), D \((-4, 0)\), E \((3.5, 2)\).' }
+work = { en = "Mark each point and write its letter beside it." }
+hints = { en = ["Start at the origin. The first number says how far to move left or right.", "A negative first number moves left, and a negative second number moves down.", "A point with a 0 in it sits on an axis. Halves fall halfway between grid lines."] }
+look_for = { en = ["A is plotted halfway between -3 and -2 on the x-axis and 3 up, in the second quadrant.", "B is plotted one and a half to the right and 4 down, in the fourth quadrant, and E is plotted three and a half right and 2 up, in the first quadrant.", "C is plotted on the y-axis and D on the x-axis, not off the axis.", "Each point is labeled with its letter and is accurate to within about a quarter of a grid square."] }
+
+# Plot a point and its reflection, then name the axis.
+[[problem]]
+id = "plot-mirror"
+level = "stretch"
+form = "backwards"
+open = true
+figure = { plane = [[-6, 6], [-6, 6]], points = [[4, 2, "P"]] }
+text = { en = 'Point P is at \((4, 2)\). Plot the point Q that is the reflection of P across the y-axis, and write the coordinates of Q. Then plot R, the reflection of P across the x-axis. How do the coordinates of each reflection compare with those of P?' }
+work = { en = "Plot Q and R, then write each pair of coordinates." }
+hints = { en = ["The reflection is the same distance from the axis as P, on the other side.", "P is 4 to the right of the y-axis, so Q is 4 to the left of it.", "P is 2 above the x-axis, so R is 2 below it."] }
+look_for = { en = ["Q is plotted at (-4, 2) and R at (4, -2), each the same distance from the axis as P.", "Says that reflecting across the y-axis changes the sign of the x-coordinate only, and across the x-axis changes the sign of the y-coordinate only.", "Accepts a drawing, a table or a sentence that makes the same comparison."] }

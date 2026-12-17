@@ -1,0 +1,104 @@
+checker = "dsl"
+example = false
+grade = 6
+benchmarks = ["MA.6.DP.1.2"]
+langs = ["en"]
+
+[title]
+en = "Mean, median, mode and range"
+
+# Even number of values: average the two middle values after ordering.
+[[problem]]
+id = "median-even"
+level = "practice"
+form = "mistake"
+answer = "10"
+given = { t = [12, 7, 9, 16, 6, 11] }
+check = 'median(given.t)'
+cross_check = 'Data(given.t).median()'
+trap = '(given.t[2] + given.t[3]) / 2'
+text = { en = 'Six students ran laps: {given.t}. Max says the median is 12.5, because he took the average of the two middle numbers in the list as written. Find the median.' }
+work = { en = "Put the numbers in order first, then find the middle." }
+hints = { en = ["The middle must be found after the values are in order.", "In order the list is 6, 7, 9, 11, 12, 16.", "With six values, average the third and fourth."] }
+solution = { en = ["In order, the two middle values are 9 and 11.", "The median is {}."] }
+
+# A mean that is not one of the values.
+[[problem]]
+id = "mean"
+level = "practice"
+form = "direct"
+answer = "3.25"
+show_as = "decimal"
+given = { t = [2, 3, 3, 5] }
+check = 'mean(given.t)'
+cross_check = 'sum(given.t) / len(given.t)'
+trap = 'sum(given.t)'
+text = { en = 'Four students read for {given.t} hours this week. What is the mean number of hours?' }
+work = { en = "Add the values, then share the total equally." }
+hints = { en = ["The mean is the total shared equally among all the values.", "Add all four values, then divide by how many there are.", "The total is 13."] }
+solution = { en = ["The total is 13 hours shared among 4 students.", "The mean is {} hours."] }
+
+# Mean against median when one value is far from the rest.
+[[problem]]
+id = "mean-or-median"
+level = "stretch"
+form = "compare"
+answer = "mean"
+show_as = "text"
+given = { t = [2, 3, 3, 4, 18] }
+check = 'if mean(given.t) > median(given.t) { "mean" } else { "median" }'
+cross_check = 'if sum(given.t) / len(given.t) > Data(given.t).median() { "mean" } else { "median" }'
+trap = 'if mean(given.t) < median(given.t) { "mean" } else { "median" }'
+text = { en = 'Five dogs weigh {given.t} kilograms. Which is greater for this data set, the mean or the median? Say mean or median.' }
+work = { en = "Find both and compare them." }
+hints = { en = ["Find the median first: put the values in order.", "Add the values and divide by five to find the mean.", "Compare the two numbers."] }
+solution = { en = ["The median is 3 and the mean is 6, pulled up by the value 18.", "The {} is greater."] }
+
+# Florida's own set: the mode is 0, and the reader judges the interpretation.
+[[problem]]
+id = "homework"
+level = "practice"
+form = "cases"
+open = true
+given = { t = [15, 0, 32, 24, 0, 17, 42, 0, 29, 120, 0, 20] }
+check = '''
+keep("mode", Data(given.t).mode()[0])
+keep("times", Data(given.t).frequency(0))
+keep("mean", rounded(Data(given.t).mean(), 0.1))
+keep("median", Data(given.t).median())
+keep("range", Data(given.t).range())
+'''
+text = { en = 'The minutes of homework are {given.t}. Find the mean, median, mode and range. Say what a mode of 0 tells you about the class, and which measure best describes a typical student, and why.' }
+work = { en = "Find the four measures, then say what each one tells you." }
+hints = { en = ["The mode is the value that appears the most times.", "Put the values in order for the median, and subtract the least from the greatest for the range.", "One value, 120, is far from the rest. Which measure does it pull most?"] }
+look_for = { en = ["Finds a mode of {kept.mode}, which appears {kept.times} times, a median of {kept.median} minutes, a mean of about {kept.mean} minutes and a range of {kept.range} minutes.", "Says that a mode of 0 means that more students spent no time on homework than any other single time.", "Chooses a measure for a typical student and gives a reason, for example that the median is closer to most students because 120 pulls the mean up."] }
+
+# Several modes or none.
+[[problem]]
+id = "how-many-modes"
+level = "stretch"
+form = "always"
+open = true
+given = { a = [3, 6, 9, 12, 15], b = [2, 5, 5, 9, 9, 11], c = [4, 4, 7, 8] }
+check = '''
+keep("modes_a", len(Data(given.a).mode()))
+keep("modes_b", len(Data(given.b).mode()))
+keep("modes_c", len(Data(given.c).mode()))
+'''
+text = { en = 'How many modes does each set have? Set A: {given.a}. Set B: {given.b}. Set C: {given.c}. Explain what it means when a set has no mode or more than one mode.' }
+work = { en = "Count how many times each value appears, then compare." }
+hints = { en = ["A mode is a value that appears more often than the others.", "A set can have no mode, one mode or more than one.", "In which set does every value appear the same number of times?"] }
+look_for = { en = ["Says that set A has {kept.modes_a} modes, set B has {kept.modes_b} and set C has {kept.modes_c}.", "Explains that a set has no mode when every value appears equally often, and more than one mode when several values tie for the most.", "Names the modes of B and C, not only how many there are."] }
+
+# Range of rational data.
+[[problem]]
+id = "range"
+level = "stretch"
+form = "missing"
+open = true
+given = { t = ["4.5", "6.25", 5, 7, "4.75"] }
+check = 'keep("range", Data(given.t).range())'
+text = { en = 'Five seedlings are {given.t} feet tall. Find the range of their heights, and say what the range tells you about the seedlings.' }
+work = { en = "Find the greatest and the least height, then subtract." }
+hints = { en = ["The range is how far apart the greatest and least values are.", "Find the greatest height and the least height.", "Subtract the least from the greatest."] }
+look_for = { en = ["Finds a range of {kept.range} feet by subtracting the least height from the greatest.", "Says that the range tells how spread out the heights are, not how tall a typical seedling is.", "Accepts the answer written as a decimal or a fraction."] }
