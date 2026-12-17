@@ -1,11 +1,12 @@
 """Run all repository checks: skill sync, vendored hashes, Rust/WASM checks, parallel Python tests, Node tests, and optionally browser tests.
 
     python3 tools/check.py             sync + vendored/WASM hashes + cargo test + parallel Python + Node tests
-    python3 tools/check.py --browser   also run headless Chrome browser tests
+    python3 tools/check.py --browser   also run the browser gate: a smoke test of built pages in headless Chrome
+    python3 tools/check.py --sweep     also run the full browser sweep, pack by pack and page by page
     python3 tools/check.py --proof     also have Lean prove the Rust engine, with the tools a kept installation holds
-    python3 tools/check.py --release   the gate before a release: every check above with the browser tests, the full
-                                       proof and its 44 controls where the record is stale, and the maps rebuilt from
-                                       the fresh record
+    python3 tools/check.py --release   the gate before a release: every check above with the browser gate and the
+                                       sweep, the full proof and its 44 controls where the record is stale, and the
+                                       maps rebuilt from the fresh record
     python3 tools/check.py --answer-box   with any of the above: also hold the answer box, kept as it is and off by
                                        default (docs/architecture-tiers.md), to its tests and to the evidence it
                                        grades (KIT_ANSWER_BOX=1)
@@ -30,9 +31,10 @@ def run(command, env=None):
 
 def main(arguments):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    parser.add_argument("--browser", action="store_true", help="include headless Chrome tests")
+    parser.add_argument("--browser", action="store_true", help="include the browser gate, a smoke test in headless Chrome")
+    parser.add_argument("--sweep", action="store_true", help="include the full browser sweep, pack by pack and page by page")
     parser.add_argument("--proof", action="store_true", help="have Lean prove the translated Rust engine. Install the pinned tools once: see tools/standard_audit/rust_proof/README.md")
-    parser.add_argument("--release", action="store_true", help="the gate before a release: every check, the browser tests, a fresh proof record and the maps built from it")
+    parser.add_argument("--release", action="store_true", help="the gate before a release: every check, the browser gate and sweep, a fresh proof record and the maps built from it")
     parser.add_argument("--answer-box", action="store_true", help="also test the answer box, off by default, and hold the evidence to what it grades")
     options = parser.parse_args(arguments)
     # The answer box is off unless asked for: its tests are skipped, and the evidence asks it for no grade.
@@ -50,8 +52,12 @@ def main(arguments):
         ["uv", "run", "python", "-m", "pytest", "-m", "not browser", "-n", "auto", "--dist", "worksteal"],
         ["node", "--test", *[str(path.relative_to(ROOT)) for path in sorted((ROOT / "web" / "test").glob("*.test.mjs"))]],
     ]
+    # The browser gate is a smoke test: a page of each kind, the tier boundary, a page with no network and the layout
+    # checks. The sweep is every other page and pack, one test each.
     if options.browser or options.release:
-        steps.append(["uv", "run", "python", "-m", "pytest", "-m", "browser"])
+        steps.append(["uv", "run", "python", "-m", "pytest", "-m", "browser and not sweep"])
+    if options.sweep or options.release:
+        steps.append(["uv", "run", "python", "-m", "pytest", "-m", "browser and sweep"])
     if options.proof:
         steps.append([sys.executable, "tools/standard_audit/rust_proof/reproduce_macos.py", "--keep"])
     if options.release:

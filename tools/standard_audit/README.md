@@ -56,7 +56,7 @@ The last rule reads what the engine reports. As a check runs, the engine records
 
 What a check passed is where a binding starts and never where it ends. A helper passes the checks of the sums it works with inside, so `rounded(65, 10)` names `check_sum` too. The names show the proved code ran. The reviewer still says what the problem is about, and binds nothing the problem is not about.
 
-Three more tests stand beside the contract, in [test_example_contract.py](../../tests/test_example_contract.py) and [test_pilot_in_browser.py](../../tests/test_pilot_in_browser.py). A `cross_check` is a second way to the answer in the same engine, so SymPy works every check, cross-check and trap again with its own numbers, units and geometry. Until the Rust engine is the default, the page’s JS engine checks a JS twin of every problem and must reach the same answers and the same wrong answers. And, with the box on, each pack is built into the page students use, where a browser types the right answers, the trap answers and the answers to refuse into the answer box. Beside them, for every pack, a browser opens the teacher's key and finds what to look for under each problem a reader judges.
+Three more tests stand beside the contract, in [test_example_contract.py](../../tests/test_example_contract.py) and [test_pilot_in_browser.py](../../tests/test_pilot_in_browser.py). A `cross_check` is a second way to the answer in the same engine, so SymPy works every check, cross-check and trap again with its own numbers, units and geometry. Until the Rust engine is the default, the page’s JS engine checks a JS twin of every problem and must reach the same answers and the same wrong answers. And, with the box on, each pack is built into the page students use, where a browser types the right answers, the trap answers and the answers to refuse into the answer box. Beside them, for every pack, a browser opens the teacher's key and finds what to look for under each problem a reader judges. The browser gate runs these two for two packs; the rest, one test a pack, is the browser sweep, which `python3 tools/check.py --sweep` and `--release` run.
 
 ### A reader judges what code cannot
 
@@ -96,7 +96,7 @@ python3 tools/check.py --proof
 python3 tools/check.py --release
 ```
 
-`--release` is the gate before a release. It runs every check with the browser tests, then the full proof with its 44 controls, written to `dist/standard-audit/rust-proof.json`, then builds the maps from that record. The record names every file it was proved from, the runtime that calls the checkers included, so a record that is still fresh is not proved again and takes under a second. A changed file makes it stale, and the gate proves again, about half an hour on a 16 GiB Mac. The maps refuse a record that does not match the checkout. Edit no proved or runtime file while a proof runs.
+`--release` is the gate before a release. It runs every check with the browser gate and the full browser sweep, then the full proof with its 44 controls, written to `dist/standard-audit/rust-proof.json`, then builds the maps from that record. The record names every file it was proved from, the runtime that calls the checkers included, so a record that is still fresh is not proved again and takes under a second. A changed file makes it stale, and the gate proves again, about half an hour on a 16 GiB Mac. The maps refuse a record that does not match the checkout. Edit no proved or runtime file while a proof runs.
 
 To save a record of a run and show it in the map:
 

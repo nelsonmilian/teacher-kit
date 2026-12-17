@@ -4,7 +4,13 @@ what a student types as the review expects.
 The answer box is kept as it is and off by default (docs/architecture-tiers.md): its test runs only with
 KIT_ANSWER_BOX=1 (tools/check.py --answer-box). For it, each pack is built into the page students use on screen. For every problem the page is given the stated answer, the
 wrong answer its known mistake leads to, each other right way to write the answer and each answer to refuse, all from
-the pack and tests/fixtures/k8/responses.tsv. Nothing here reads the engine: the page grades with what it was built with.
+the pack and tests/fixtures/k8/responses.tsv. A problem a reader judges gets no box. Nothing here reads the engine: the
+page grades with what it was built with.
+
+The browser gate runs two packs: GRADED, whose every problem is checked, with known mistakes, other ways to write an
+answer and answers to refuse, some for their form; and RUBRIC, with a problem a reader judges beside its checked ones.
+Every other reviewed pack, one test each, is the sweep (marked sweep): python3 tools/check.py --sweep runs it, and
+--release does. tests/test_example_contract.py holds every reviewed pack to its review on every gate.
 """
 import html
 import json
@@ -27,6 +33,12 @@ sys.path.pop(0)
 
 pytestmark = [pytest.mark.browser]
 REVIEWED = sorted(set(PACKS) | RUBRIC_PACKS)
+GRADED, RUBRIC = "MA.7.AR.1.1", "MA.5.NSO.1.1"
+
+
+def smoke(codes):
+    """The packs the browser gate runs; each other one is marked for the sweep."""
+    return [code if code in (GRADED, RUBRIC) else pytest.param(code, marks=pytest.mark.sweep) for code in codes]
 
 PROBE = """<script>
 const typed = %s;
@@ -44,11 +56,12 @@ for (const [id, answers] of Object.entries(typed)) {
   });
 }
 document.documentElement.dataset.probe = JSON.stringify(results);
+document.documentElement.dataset.boxes = JSON.stringify(Array.from(document.querySelectorAll('.on-screen'), box => box.dataset.item));
 </script>"""
 
 
 @pytest.mark.answer_box
-@pytest.mark.parametrize("code", REVIEWED)
+@pytest.mark.parametrize("code", smoke(REVIEWED))
 def test_the_page_grades_right_wrong_and_misconception_answers(tmp_path, code):
     if CHROME is None:
         pytest.fail(get_chrome.MISSING, pytrace=False)
@@ -82,10 +95,13 @@ def test_the_page_grades_right_wrong_and_misconception_answers(tmp_path, code):
             if grade in examples.FORMS:
                 assert ("alone" if grade == "isolated" else "right value") in said, (problem, text, grade, said)
     assert results.keys() == typed.keys()
+    # A problem a reader judges has no answer to type: the page draws it no box.
+    boxes = json.loads(html.unescape(re.search(r'data-boxes="([^"]+)"', dom)[1]))
+    assert not opened & set(boxes), (opened, boxes)
 
 
-@pytest.mark.parametrize("code", [code for code in REVIEWED if any(
-    p.get("open") for p in examples.reports(REVIEWED)[code]["pack"]["problem"])])
+@pytest.mark.parametrize("code", smoke([code for code in REVIEWED if any(
+    p.get("open") for p in examples.reports(REVIEWED)[code]["pack"]["problem"])]))
 def test_the_key_shows_what_to_look_for_on_each_problem_a_reader_judges(tmp_path, code):
     """A problem a reader judges has no answer to type: the teacher's key gives the criteria the review names."""
     if CHROME is None:

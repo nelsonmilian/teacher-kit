@@ -47,11 +47,17 @@ def test_repository_proof_check_is_explicit_and_propagates_failure(monkeypatch):
     assert [c for c in commands if any("standard_audit" in part for part in c)] == [proof, proof]
     with pytest.raises(SystemExit):
         checks.main(["--prooof"])
-    # The release gate ends with the browser tests, a proof record that is fresh, and the maps built from it.
+    # The browser gate is a smoke test; the sweep, every other page and pack, runs on demand and before a release.
+    browser = [["-m", "browser and not sweep"], ["-m", "browser and sweep"]]
+    for flags, ran in (([], []), (["--browser"], browser[:1]), (["--sweep"], browser[1:]), (["--browser", "--sweep"], browser)):
+        commands.clear()
+        assert checks.main(flags) == 0
+        assert [c[-2:] for c in commands if "-m" in c and "browser" in c[-1] and c[-1] != "not browser"] == ran, flags
+    # The release gate ends with the browser gate, the sweep, a proof record that is fresh, and the maps built from it.
     commands.clear()
     assert checks.main(["--release"]) == 0
     record = "dist/standard-audit/rust-proof.json"
-    assert commands[-3][-2:] == ["-m", "browser"]
+    assert [commands[-4][-2:], commands[-3][-2:]] == browser
     assert commands[-2] == [*proof, "--workers", "4", "--report", record, "--if-stale"]
     assert commands[-1] == [sys.executable, "tools/standard_audit/standards.py", "--export", "dist/standard-audit",
                             "--rust-report", record]
