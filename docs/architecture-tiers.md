@@ -38,7 +38,7 @@ A teacher talks to the agent and gets artifacts: a page with a worksheet and its
 - the grader of a typed answer (`gradeTyped`, `gradeTypedIn`, `structuredFits`, `typedFits`);
 - the reader of what a lesson or a story shows (`typedWrong`, `texWrong`), which the build runs on every text a lesson or a story would show. Until step 2 the players ran it as they played; now no page carries it but one to answer on screen.
 
-At build time it is tier 1, and stays until the Rust engine takes over checking. The grader is tier 2. It is not split: no work is done on the JavaScript engine before the cutover, and the proof record fingerprints the file. Instead, `tests/test_tiers.py` lists who may call the grader.
+At build time it is tier 1, and stays until the Rust engine takes over checking: [what that waits on](cutover-parity.md). The grader is tier 2. It is not split: no work is done on the JavaScript engine before the cutover, and the proof record fingerprints the file. Instead, `tests/test_tiers.py` lists who may call the grader.
 
 ## What is not yet so
 

@@ -606,7 +606,7 @@ Take away `return`, each `;` and `var`. Name each value with `let`, once. Take e
 | `var t = F(0); for (var w = 1; w <= 9; w++) { t = t.add(F(4, 6)); } return t;` | `sigma(4 / 6, "w", 1, 9)` |
 | `var b = 1; while (b * 20 !== 8 * 5) { b++; } return b;` | `solve(P("b") * 20 - 8 * 5)` |
 
-A loop becomes the helper that says what it was for. One that adds up is `sum` or `sigma`, one that counts is `len` of a `range` with its step, and one that searches for the number that fits is `solve`. A formula may stand in for a loop in `check`, but `cross_check` still has to reach the answer another way, and a moved file keeps the two ways it had.
+A loop becomes the helper that says what it was for. One that adds up is `sum` or `sigma`, one that counts is `len` of a `range` with its step, and one that searches for the number that fits is `solve`. `solve` gives a set, which can be the answer but takes no arithmetic: to work on with the number, write the equation and solve it for its letter, `Equation(P("b") * 20, 8 * 5).solvedFor("b").right / 2`. A formula may stand in for a loop in `check`, but `cross_check` still has to reach the answer another way, and a moved file keeps the two ways it had.
 
 Some of JavaScript's writing is read here as it stands: `F(3, 4).add(F(1, 6))` and the other methods on a number, a `;` at the end of a line, a `//` comment and `list.length`. A check moved with these left in still runs. Write them the plain way where you touch the line.
 

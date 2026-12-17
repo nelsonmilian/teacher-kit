@@ -3,6 +3,7 @@
 #
 # Each problem states its answer and carries a check: a few lines of Python that work the
 # answer out. The kit refuses to hand out a pack until every check agrees with its answer.
+checker = "dsl"
 grade = 4
 benchmarks = ["MA.4.FR.2.2"]
 
@@ -14,7 +15,7 @@ en = "Adds the denominators as well as the numerators: 3/5 + 4/5 = 7/10."
 
 [example]
 answer = "1"
-check = 'return F(2, 5).add(F(3, 5));'
+check = '2 / 5 + 3 / 5'
 figure = { shaded = ["2/5", "3/5"] }   # both distances on bars of fifths: the work the problems ask for
 
 [example.unit]
@@ -34,10 +35,10 @@ en = [
 id = "p1"
 level = "practice"
 form = "direct"
-trap = 'return F(3 + 4, 5 + 5);'   # adds the denominators too
+trap = '(3 + 4) / (5 + 5)'   # adds the denominators too
 answer = "1 2/5"
 show_as = "mixed"
-check = 'return F(3, 5).add(F(4, 5));'
+check = '3 / 5 + 4 / 5'
 figure = { shaded = ["0/5", "0/5"] }   # two empty bars of fifths, for the student to shade
 key_figure = { shaded = ["3/5", "4/5"] }   # on the key: the bars as they should be shaded
 
@@ -67,16 +68,16 @@ en = "Shade both distances on the bars of fifths, then count the fifths."
 id = "p2"
 level = "stretch"
 form = "backwards"
-trap = 'return F(1).add(F(5 + 7, 8 + 8));'   # adds the denominators too
+trap = '1 + (5 + 7) / (8 + 8)'   # adds the denominators too
 answer = "2 1/2"
 show_as = "mixed"
-check = 'return F(1).add(F(5, 8)).add(F(7, 8));'
+check = '1 + 5 / 8 + 7 / 8'
 figure = { line = [0, 3], step = "1/8", labels = [0, 1, 2, 3] }   # a line of eighths to mark; nothing on it yet
 key_figure = { line = [0, 3], step = "1/8", labels = [0, 1, 2, 3], hops = [[0, "1 5/8", "1 5/8"], ["1 5/8", "2 1/2", "7/8"]], points = [["2 1/2", "{}"]] }
 cross_check = '''
-// A second way: turn everything into eighths and count them.
-var eighths = 1 * 8 + 5 + 7;
-return F(eighths, 8);
+# A second way: turn everything into eighths and count them.
+let eighths = 1 * 8 + 5 + 7
+eighths / 8
 '''
 
 [problem.unit]
@@ -108,15 +109,17 @@ level = "challenge"
 form = "cases"
 answer = "4"
 check = '''
-// First way: try every pair of numerators and keep the pairs that work.
-var target = F(1).add(F(1, 9)), count = 0;
-for (var a = 1; a < 9; a++) { for (var b = a; b < 9; b++) { if (F(a, 9).add(F(b, 9)).eq(target)) { count++; } } }
-return count;
+# First way: try every first numerator from 1 to 8, and keep it when the numerator that makes the sum is from it up to 8.
+let target = 1 + 1 / 9
+let ninths = target * 9                                                # the two numerators add to this many ninths
+let partner_fits = select(range(1, 9), ninths - P("a"), "<=", 8)       # the other numerator is at most 8
+len(select(partner_fits, ninths - P("a") - P("a"), ">=", 0))           # and not smaller than the first, so no pair counts twice
 '''
 cross_check = '''
-// Second way: the numerators must add to 10, so the smaller one runs from 10 - 8 up to 10 / 2.
-var smallest = 10 - 8, largest = Math.floor(10 / 2);
-return largest - smallest + 1;
+# Second way: the numerators must add to 10, so the smaller one runs from 10 - 8 up to 10 / 2.
+let smallest = 10 - 8
+let largest = floor(10 / 2)
+largest - smallest + 1
 '''
 
 [problem.text]

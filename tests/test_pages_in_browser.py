@@ -279,19 +279,19 @@ def server(tmp_path_factory):
     (guide / "plan-root.toml").write_text(
         (ROOT / "tests" / "fixtures" / "example_plan.toml").read_text(encoding="utf-8")
         .replace("text.en = 'What is \\(\\frac{2}{3} + \\frac{1}{4}\\)?'", "text.en = 'Simplify \\(\\sqrt{12}\\).'")
-        .replace('answer = "11/12"\nshow_as = "fraction"\ncheck = \'return F(2, 3).add(F(1, 4));\'', 'answer = "2\\\\sqrt{3}"\nshow_as = "math"\ncheck = \'return root(12);\''),
+        .replace('answer = "11/12"\nshow_as = "fraction"\ncheck = \'F(2, 3).add(F(1, 4))\'', 'answer = "2\\\\sqrt{3}"\nshow_as = "math"\ncheck = \'root(12)\''),
         encoding="utf-8")
-    assert "root(12)" in (guide / "plan-root.toml").read_text(encoding="utf-8")
+    assert "check = 'root(12)'" in (guide / "plan-root.toml").read_text(encoding="utf-8")
     lazy("plan-root.html", lambda: lesson_plan.build(guide / "plan-root.toml"))
     # The same plan with a quick check that has given numbers, a picture and a unit.
     (guide / "plan-rope.toml").write_text(
         (ROOT / "tests" / "fixtures" / "example_plan.toml").read_text(encoding="utf-8")
         .replace("text.en = 'What is \\(\\frac{2}{3} + \\frac{1}{4}\\)?'", "text.en = 'A rope is {given.long} m long. Cut it into {given.parts} equal pieces. How long is each piece?'")
-        .replace('answer = "11/12"\nshow_as = "fraction"\ncheck = \'return F(2, 3).add(F(1, 4));\'',
-                 'answer = "3/4"\nshow_as = "fraction"\nunit = { en = "m" }\ncheck = \'return F(given.long, given.parts);\'\ngiven = { long = 3, parts = 4 }\n'
+        .replace('answer = "11/12"\nshow_as = "fraction"\ncheck = \'F(2, 3).add(F(1, 4))\'',
+                 'answer = "3/4"\nshow_as = "fraction"\nunit = { en = "m" }\ncheck = \'given.long / given.parts\'\ngiven = { long = 3, parts = 4 }\n'
                  'figure = { strip = [{ parts = [[1, "?"], [1, ""], [1, ""], [1, ""]], total = "{given.long} m" }] }'),
         encoding="utf-8")
-    assert "given.parts" in (guide / "plan-rope.toml").read_text(encoding="utf-8") and "strip" in (guide / "plan-rope.toml").read_text(encoding="utf-8")
+    assert "check = 'given.long / given.parts'" in (guide / "plan-rope.toml").read_text(encoding="utf-8") and "strip" in (guide / "plan-rope.toml").read_text(encoding="utf-8")
     lazy("plan-rope.html", lambda: lesson_plan.build(guide / "plan-rope.toml"))
     # An open problem whose check keeps what its key shows, a number written into the key's picture.
     (guide / "open-kept.toml").write_text(OPEN_KEPT, encoding="utf-8")

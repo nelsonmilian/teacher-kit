@@ -3,6 +3,7 @@
 # Its shapes sit on grids to count, and one problem is open: it asks for a reason, so the key says what to
 # look for and the teacher reads the response.
 # The problems are original.
+checker = "dsl"
 grade = 6
 benchmarks = ["MA.6.GR.2.1"]
 example = false
@@ -16,8 +17,8 @@ level = "practice"
 form = "direct"
 answer = "12"
 check = '''
-// The triangle is half of the 6 by 4 rectangle drawn on its two straight sides.
-return F(6 * 4, 2);
+# The triangle is half of the 6 by 4 rectangle drawn on its two straight sides.
+6 * 4 / 2
 '''
 figure = { shape = [[0, 0], [6, 0], [0, 4]], grid = true }
 # On the key: the rectangle drawn round the triangle, which is one way to find it.
@@ -50,9 +51,11 @@ level = "stretch"
 form = "compare"
 answer = "same"
 check = '''
-// The dashed line makes two right triangles, each half of its own rectangle.
-var left = F(2 * 4, 2), right = F(4 * 4, 2), whole = left.add(right);
-return whole.gt(12) ? "more" : whole.lt(12) ? "less" : "same";
+# The dashed line makes two right triangles, each half of its own rectangle.
+let left = 2 * 4 / 2
+let right = 4 * 4 / 2
+let whole = left + right
+if whole > 12 { "more" } else if whole < 12 { "less" } else { "same" }
 '''
 figure = { shape = [[0, 0], [6, 0], [2, 4]], grid = true, dashed = [[2, 0, 2, 4]] }
 
@@ -107,14 +110,12 @@ level = "challenge"
 form = "backwards"
 answer = "5"
 check = '''
-// The rectangle with the same bottom side and height covers twice as much as the triangle.
-return F(15 * 2, 6);
+# The rectangle with the same bottom side and height covers twice as much as the triangle.
+15 * 2 / 6
 '''
 cross_check = '''
-// A second way: try each whole height until half of the rectangle covers 15.
-for (var height = 1; height <= 15; height++) {
-  if (F(6 * height, 2).eq(15)) { return height; }
-}
+# A second way: find the height at which half of the rectangle covers 15.
+Equation(6 * P("h") / 2, 15).solvedFor("h").right
 '''
 
 [problem.unit]

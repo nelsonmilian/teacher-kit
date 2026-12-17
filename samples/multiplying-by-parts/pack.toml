@@ -1,3 +1,4 @@
+checker = "dsl"
 grade = 4
 benchmarks = ["MA.4.NSO.2.2", "MA.4.NSO.2.5"]
 
@@ -27,7 +28,7 @@ en = "Multiplies each digit by the one-digit number and writes the answers side 
 [example]
 answer = "84"
 show_as = "integer"
-check = 'return F(20).mul(3).add(F(8).mul(3));'
+check = '20 * 3 + 8 * 3'
 [example.text]
 en = "Find \\(28 \\times 3\\)."
 [example.steps]
@@ -37,10 +38,10 @@ en = ["Split 28 into its tens and ones: 20 and 8.", "Multiply each part by 3: \\
 id = "p1"
 level = "practice"
 form = "direct"
-trap = 'return Number(String(1 * 5) + String(7 * 5));'   # writes 5 and 35 side by side
+trap = '1 * 5 * 100 + 7 * 5'   # writes 5 and 35 side by side
 answer = "85"
 show_as = "integer"
-check = 'return F(10).mul(5).add(F(7).mul(5));'
+check = '10 * 5 + 7 * 5'
 [problem.text]
 en = "Find \\(17 \\times 5\\)."
 [problem.hints]
@@ -58,10 +59,10 @@ en = "Draw an area model with a part for the tens and a part for the ones."
 id = "p2"
 level = "practice"
 form = "direct"
-trap = 'return Number(String(4 * 3) + String(6 * 3));'   # writes 12 and 18 side by side
+trap = '4 * 3 * 100 + 6 * 3'   # writes 12 and 18 side by side
 answer = "138"
 show_as = "integer"
-check = 'return F(40).mul(3).add(F(6).mul(3));'
+check = '40 * 3 + 6 * 3'
 [problem.text]
 en = "Find \\(46 \\times 3\\)."
 [problem.hints]
@@ -79,10 +80,10 @@ en = "Write the two partial products, then their sum."
 id = "p3"
 level = "practice"
 form = "direct"
-trap = 'return Number(String(3 * 6) + String(4 * 6));'   # writes 18 and 24 side by side
+trap = '3 * 6 * 100 + 4 * 6'   # writes 18 and 24 side by side
 answer = "204"
 show_as = "integer"
-check = 'return F(30).mul(6).add(F(4).mul(6));'
+check = '30 * 6 + 4 * 6'
 [problem.text]
 en = "Find \\(34 \\times 6\\)."
 [problem.hints]
@@ -100,12 +101,12 @@ en = "Write an estimate, then draw the area model and add the parts."
 id = "p4"
 level = "stretch"
 form = "mistake"
-trap = 'return String(2 * 4) + String(3 * 4) === "812" ? "Yes" : "No";'   # does what Diego did, so agrees
+trap = 'if 2 * 4 * 100 + 3 * 4 == 812 { "Yes" } else { "No" }'   # does what Diego did, so agrees
 answer = "No"
 show_as = "text"
 check = '''
-// Is 812 the product of 23 and 4? Work out 23 x 4 by parts and compare.
-return F(20).mul(4).add(F(3).mul(4)).eq(F(812)) ? "Yes" : "No";
+# Is 812 the product of 23 and 4? Work out 23 x 4 by parts and compare.
+if 20 * 4 + 3 * 4 == 812 { "Yes" } else { "No" }
 '''
 [problem.text]
 en = "Diego says \\(23 \\times 4 = 812\\), because \\(2 \\times 4 = 8\\) and \\(3 \\times 4 = 12\\). Is he right? Answer Yes or No, and explain with an estimate."
@@ -124,12 +125,12 @@ en = "Write an estimate, then find the real product."
 id = "p5"
 level = "stretch"
 form = "compare"
-trap = 'return Number(String(4 * 8) + String(7 * 8)) >= 400 ? "Yes" : "No";'   # gets 3256 chairs
+trap = 'if 4 * 8 * 100 + 7 * 8 >= 400 { "Yes" } else { "No" }'   # gets 3256 chairs
 answer = "No"
 show_as = "text"
 check = '''
-var chairs = F(40).mul(8).add(F(7).mul(8));
-return chairs.ge(400) ? "Yes" : "No";
+let chairs = 40 * 8 + 7 * 8
+if chairs >= 400 { "Yes" } else { "No" }
 '''
 [problem.text]
 en = "A school hall has 8 rows of chairs with 47 chairs in each row. 400 people are coming to the school play. Are there enough chairs? Answer Yes or No."
@@ -148,15 +149,13 @@ en = "Draw the area model, label each part, then compare the total with 400."
 id = "p6"
 level = "challenge"
 form = "direct"
-trap = 'return Number(String(2 * 6) + String(6 * 6) + String(8 * 6));'   # writes 12, 36 and 48 side by side
+trap = '2 * 6 * 10000 + 6 * 6 * 100 + 8 * 6'   # writes 12, 36 and 48 side by side
 answer = "1608"
 show_as = "integer"
-check = 'return F(200).mul(6).add(F(60).mul(6)).add(F(8).mul(6));'
+check = '200 * 6 + 60 * 6 + 8 * 6'
 cross_check = '''
-// Add 268 six times.
-var total = 0;
-for (var k = 0; k < 6; k++) { total += 268; }
-return total;
+# Add 268 six times.
+sigma(268, "k", 1, 6)
 '''
 [problem.text]
 en = "Find \\(268 \\times 6\\). Split 268 into hundreds, tens and ones."

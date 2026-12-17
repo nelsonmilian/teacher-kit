@@ -1,3 +1,4 @@
+checker = "dsl"
 grade = 5
 benchmarks = ["MA.5.FR.2.1", "MA.5.AR.1.2"]
 
@@ -26,7 +27,7 @@ en = "Adds the tops and adds the bottoms when the denominators are different (wr
 
 [example]
 answer = "3/4"
-check = 'return F(1, 2).add(F(1, 4));'
+check = '1 / 2 + 1 / 4'
 [example.unit]
 en = "of the bone"
 [example.text]
@@ -38,16 +39,14 @@ en = ['Halves and fourths are different-sized pieces. Pick a size both fit into:
 id = "p1"
 level = "practice"
 form = "direct"
-trap = 'return F(1 + 1, 3 + 6);'   # adds the tops and the bottoms
+trap = '(1 + 1) / (3 + 6)'   # adds the tops and the bottoms
 answer = "1/2"
 show_as = "fraction"
-check = 'return F(1, 3).add(F(1, 6));'
+check = '1 / 3 + 1 / 6'
 cross_check = '''
-// Count sixths: 1/3 is 2 sixths, then 1 more sixth.
-var sixths = 0;
-for (var i = 0; i < 2; i++) { sixths += 1; }
-sixths += 1;
-return F(sixths, 6);
+# Count sixths: 1/3 is 2 sixths, then 1 more sixth.
+let sixths = sigma(1, "i", 1, 2) + 1
+sixths / 6
 '''
 [problem.unit]
 en = "of the tray"
@@ -68,13 +67,13 @@ en = "Draw a tray cut into sixths, rename 1/3 as sixths, then add."
 id = "p2"
 level = "practice"
 form = "direct"
-trap = 'return F(2 + 1, 5 + 2);'   # adds the tops and the bottoms
+trap = '(2 + 1) / (5 + 2)'   # adds the tops and the bottoms
 answer = "9/10"
 show_as = "fraction"
-check = 'return F(2, 5).add(F(1, 2));'
+check = '2 / 5 + 1 / 2'
 cross_check = '''
-// Count tenths: 2/5 is 4 tenths and 1/2 is 5 tenths.
-return F(2 * 2 + 1 * 5, 10);
+# Count tenths: 2/5 is 4 tenths and 1/2 is 5 tenths.
+(2 * 2 + 1 * 5) / 10
 '''
 [problem.unit]
 en = "meter"
@@ -94,10 +93,10 @@ en = "Rename both fractions as tenths, show the multiplying, then add."
 id = "p3"
 level = "practice"
 form = "missing"
-trap = 'return F(5 - 1, 8 - 4);'   # takes tops from tops and bottoms from bottoms
+trap = '(5 - 1) / (8 - 4)'   # takes tops from tops and bottoms from bottoms
 answer = "3/8"
 show_as = "fraction"
-check = 'return F(5, 8).sub(F(1, 4));'
+check = '5 / 8 - 1 / 4'
 [problem.unit]
 en = "of the model"
 [problem.text]
@@ -116,15 +115,14 @@ en = "Rename 1/4 as eighths, find the missing part, then add it back to check."
 id = "p4"
 level = "stretch"
 form = "direct"
-trap = 'return F(1).add(F(3 + 2, 4 + 3));'   # adds the tops and the bottoms of the fraction parts
+trap = '1 + (3 + 2) / (4 + 3)'   # adds the tops and the bottoms of the fraction parts
 answer = "2 5/12"
 show_as = "mixed"
-check = 'return F("1 3/4").add(F(2, 3));'
+check = 'F("1 3/4") + 2 / 3'
 cross_check = '''
-// Whole meters and parts separately: 1 + (3/4 + 2/3), with both parts renamed in the first size 4 and 3 go into.
-var size = 4;
-while (size % 3) { size += 4; }
-return F(1).add(F(3 * (size / 4), size)).add(F(2 * (size / 3), size));
+# Whole meters and parts separately: 1 + (3/4 + 2/3), with both parts renamed in the first size 4 and 3 go into.
+let size = lcm(4, 3)
+1 + 3 * (size / 4) / size + 2 * (size / 3) / size
 '''
 [problem.unit]
 en = "meters"
@@ -145,16 +143,15 @@ en = "Rename both fractions as twelfths, add, then write the answer as a mixed n
 id = "p5"
 level = "stretch"
 form = "direct"
-trap = 'return F(1 + 1 + 1, 2 + 3 + 4);'   # adds all the tops and all the bottoms
+trap = '(1 + 1 + 1) / (2 + 3 + 4)'   # adds all the tops and all the bottoms
 answer = "1 1/12"
 show_as = "mixed"
-check = 'return F(1, 2).add(F(1, 3)).add(F(1, 4));'
+check = '1 / 2 + 1 / 3 + 1 / 4'
 cross_check = '''
-// Count pieces of the first size 2, 3 and 4 all go into, twelfths: 6 + 4 + 3.
-var size = 2;
-while (size % 3 || size % 4) { size += 2; }
-var pieces = size / 2 + size / 3 + size / 4;
-return F(pieces, size);
+# Count pieces of the first size 2, 3 and 4 all go into, twelfths: 6 + 4 + 3.
+let size = lcm(lcm(2, 3), 4)
+let pieces = size / 2 + size / 3 + size / 4
+pieces / size
 '''
 [problem.unit]
 en = "bags"
@@ -175,18 +172,16 @@ en = "Rename all three fractions as twelfths, add, then write the answer as a mi
 id = "p6"
 level = "challenge"
 form = "mistake"
-trap = 'return F(1).sub(F(1 + 1, 2 + 5));'   # agrees with Ana that 2/7 was brushed
+trap = '1 - (1 + 1) / (2 + 5)'   # agrees with Ana that 2/7 was brushed
 answer = "3/10"
 show_as = "fraction"
-check = 'return F(1).sub(F(1, 2).add(F(1, 5)));'
+check = '1 - (1 / 2 + 1 / 5)'
 cross_check = '''
-// Cut the wall into 10 equal strips and count the strips nobody brushed.
-var strips = 10, ana = 0, kwame = 0;
-for (var s = 0; s < strips; s++) {
-  if (s < strips / 2) { ana += 1; }
-  else if (s < strips / 2 + strips / 5) { kwame += 1; }
-}
-return F(strips - ana - kwame, strips);
+# Cut the wall into 10 equal strips and count the strips nobody brushed.
+let strips = 10
+let ana = len(range(0, strips / 2))                            # the first half of the strips
+let kwame = len(range(strips / 2, strips / 2 + strips / 5))    # the next fifth of them
+(strips - ana - kwame) / strips
 '''
 [problem.unit]
 en = "of the wall"

@@ -1,3 +1,4 @@
+checker = "dsl"
 grade = 6
 benchmarks = ["MA.6.GR.2.1"]
 
@@ -10,7 +11,7 @@ en = "Adds the sides of a rectangle in place of multiplying them."
 # Each problem's numbers are written once, in its given. The text, the picture and the check all read them from there.
 [example]
 answer = "6"
-check = 'return given.long * given.wide;'
+check = 'given.long * given.wide'
 figure = { shape = [[0, 0], ["{given.long}", 0], ["{given.long}", "{given.wide}"], [0, "{given.wide}"]], sides = ["{given.long} cm", "{given.wide} cm", "", ""] }
 [example.unit]
 en = "square centimeters"
@@ -26,11 +27,11 @@ en = ["Area counts the squares inside: rows of them.", "Multiply the two sides: 
 id = "p1"
 level = "practice"
 form = "direct"
-trap = 'return given.long + given.wide;'   # adds the two sides
+trap = 'given.long + given.wide'   # adds the two sides
 answer = "56"
 check = '''
-keep("around", 2 * (given.long + given.wide));
-return given.long * given.wide;
+keep("around", 2 * (given.long + given.wide))
+given.long * given.wide
 '''
 figure = { shape = [[0, 0], ["{given.long}", 0], ["{given.long}", "{given.wide}"], [0, "{given.wide}"]], sides = ["{given.long} cm", "{given.wide} cm", "", ""] }
 key_figure = { shape = [[0, 0], ["{given.long}", 0], ["{given.long}", "{given.wide}"], [0, "{given.wide}"]], sides = ["{given.long} cm", "{given.wide} cm", "{kept.around} around", ""] }
@@ -52,9 +53,9 @@ en = "Write the multiplication."
 id = "p2"
 level = "stretch"
 form = "missing"
-trap = 'return given.area - given.wide;'   # takes the side away from the area
+trap = 'given.area - given.wide'   # takes the side away from the area
 answer = "9"
-check = 'return F(given.area, given.wide);'
+check = 'given.area / given.wide'
 figure = { shape = [[0, 0], [9, 0], [9, 6], [0, 6]], sides = ["?", "{given.wide} m", "", ""] }
 key_figure = { shape = [[0, 0], [9, 0], [9, 6], [0, 6]], sides = ["{} m", "{given.wide} m", "", ""] }
 [problem.unit]
@@ -77,14 +78,12 @@ level = "challenge"
 form = "backwards"
 answer = "81"
 check = '''
-keep("around", known(4) * given.side);   // a square has four sides
-return given.side * given.side;
+keep("around", known(4) * given.side)   # a square has four sides
+given.side * given.side
 '''
 cross_check = '''
-// Add one row of squares for each unit of the side.
-var area = 0;
-range(1, given.side + 1).forEach(function () { area += given.side; });
-return area;
+# Add one row of squares for each unit of the side.
+sigma(given.side, "k", 1, given.side)
 '''
 figure = { table = [["side", "{given.side}"], ["around", "?"], ["area", "?"]] }
 key_figure = { table = [["side", "{given.side}"], ["around", "{kept.around}"], ["area", "{}"]] }

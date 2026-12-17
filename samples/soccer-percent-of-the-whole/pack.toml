@@ -1,5 +1,6 @@
 # Sample pack in the soccer theme: percents of a whole (grade 6 content).
 # Made for a student who loves soccer (fútbol). The problems are original. Teams and players are invented.
+checker = "dsl"
 grade = 6
 benchmarks = ["MA.6.AR.3.4", "MA.6.NSO.3.5"]
 theme = "soccer"
@@ -12,7 +13,7 @@ en = "Reads a percent as a count instead of a part of a whole: says 25% of 40 sh
 
 [example]
 answer = "6"
-check = 'return F(20, 100).mul(30);'
+check = '20 / 100 * 30'
 
 [example.unit]
 en = "goals"
@@ -31,13 +32,17 @@ en = [
 id = "p1"
 level = "practice"
 form = "direct"
-trap = 'var percent = 25, shots = 40; return F(percent);'   # reads 25% as 25 goals
+trap = '''
+let percent = 25
+let shots = 40
+percent
+'''   # reads 25% as 25 goals
 answer = "10"
-check = 'return F(25, 100).mul(40);'
+check = '25 / 100 * 40'
 cross_check = '''
-// A second way: 25% is 25 out of every 100, which is 1 out of every 4, so count the groups of 4 shots.
-var every = 100 / 25;
-return range(1, 41).filter(function (shot) { return shot % every === 0; }).length;
+# A second way: 25% is 25 out of every 100, which is 1 out of every 4, so count the groups of 4 shots.
+let every = 100 / 25
+len(range(every, 40 + 1, every))
 '''
 
 [problem.unit]
@@ -65,16 +70,20 @@ en = "Write the percent as a fraction first, then find that part of 40."
 id = "p2"
 level = "practice"
 form = "direct"
-trap = 'var saves = 15, shots = 20; return F(saves, 100);'   # reads 15 saves as 15%
+trap = '''
+let saves = 15
+let shots = 20
+saves / 100
+'''   # reads 15 saves as 15%
 answer = "75%"
 check = '''
-// Saves divided by shots.
-return F(15).div(20);
+# Saves divided by shots.
+15 / 20
 '''
 cross_check = '''
-// A second way: scale 20 shots up to 100 shots and count the saves.
-var times = 100 / 20;
-return F(15 * times, 100);
+# A second way: scale 20 shots up to 100 shots and count the saves.
+let times = 100 / 20
+15 * times / 100
 '''
 
 [problem.text]
@@ -100,12 +109,16 @@ en = "Write the saves as a fraction of the shots, then make the bottom 100."
 id = "p3"
 level = "practice"
 form = "direct"
-trap = 'var percent = 60, minutes = 90; return F(percent);'   # reads 60% as 60 minutes
+trap = '''
+let percent = 60
+let minutes = 90
+percent
+'''   # reads 60% as 60 minutes
 answer = "54"
-check = 'return F(60, 100).mul(90);'
+check = '60 / 100 * 90'
 cross_check = '''
-var tenPercent = F(90, 10);
-return tenPercent.mul(60 / 10);
+let tenPercent = 90 / 10
+tenPercent * (60 / 10)
 '''
 
 [problem.unit]
@@ -133,15 +146,15 @@ en = "Find 10% of 90 first, then build up to 60%."
 id = "p4"
 level = "stretch"
 form = "compare"
-trap = 'return 10 > 7 ? "Leo" : "Ana";'   # compares the counts, not the percents
+trap = 'if 10 > 7 { "Leo" } else { "Ana" }'   # compares the counts, not the percents
 answer = "Ana"
-check = 'return F(7, 10).gt(F(10, 15)) ? "Ana" : "Leo";'
+check = 'if 7 / 10 > 10 / 15 { "Ana" } else { "Leo" }'
 cross_check = '''
-// A second way: compare them out of 30 kicks, the first number both 10 and 15 go into.
-var both = 10;
-while (both % 15) { both += 10; }
-var ana = 7 * (both / 10), leo = 10 * (both / 15);
-return ana > leo ? "Ana" : "Leo";
+# A second way: compare them out of 30 kicks, the first number both 10 and 15 go into.
+let both = lcm(10, 15)
+let ana = 7 * (both / 10)
+let leo = 10 * (both / 15)
+if ana > leo { "Ana" } else { "Leo" }
 '''
 
 [problem.text]
@@ -169,10 +182,10 @@ id = "p5"
 level = "stretch"
 form = "backwards"
 answer = "20"
-check = 'return F(12).div(F(60, 100));'
+check = '12 / (60 / 100)'
 cross_check = '''
-// A second way: try each number of games until 60% of it is 12.
-for (var games = 1; games < 100; games++) { if (F(60, 100).mul(games).eq(12)) { return games; } }
+# A second way: find the number of games g that 60% of is 12.
+solve(60 / 100 * P("g") - 12)
 '''
 
 [problem.unit]
@@ -203,19 +216,18 @@ level = "challenge"
 form = "direct"
 answer = "29"
 check = '''
-// A league gives 3 points for a win, 1 for a draw and 0 for a loss.
-var wins = F(40, 100).mul(20), draws = F(25, 100).mul(20);
-return wins.mul(3).add(draws.mul(1));
+# A league gives 3 points for a win, 1 for a draw and 0 for a loss.
+let wins = 40 / 100 * 20
+let draws = 25 / 100 * 20
+wins * 3 + draws * 1
 '''
 cross_check = '''
-// A second way: write out all 20 results one by one and add up the points.
-var results = [], i;
-var wins = 20 * 40 / 100, draws = 20 * 25 / 100;
-for (i = 0; i < wins; i++) { results.push("win"); }
-for (i = 0; i < draws; i++) { results.push("draw"); }
-while (results.length < 20) { results.push("loss"); }
-var points = { win: 3, draw: 1, loss: 0 };
-return sum(results.map(function (r) { return points[r]; }));
+# A second way: go through all 20 results one by one and add up the points.
+let wins = 20 * 40 / 100
+let draws = 20 * 25 / 100
+let losses = 20 - wins - draws                  # the rest of the 20 games
+let points = record("win", 3, "draw", 1, "loss", 0)
+sigma(points.win, "g", 1, wins) + sigma(points.draw, "g", 1, draws) + sigma(points.loss, "g", 1, losses)
 '''
 
 [problem.unit]

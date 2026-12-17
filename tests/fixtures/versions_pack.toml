@@ -1,6 +1,7 @@
 # Two versions of one quiz, for a retake: version B is the same problems with other numbers. Each problem's words,
 # hints and steps are written with {given.NAME}, so they follow its numbers; each version states its own answer,
 # and check_answers.mjs works out the answer of every version.
+checker = "dsl"
 grade = 4
 benchmarks = ["MA.4.NSO.2.2"]
 langs = ["en", "es"]
@@ -11,7 +12,7 @@ es = "Filas de asientos"
 
 [example]
 answer = "24"
-check = "return 4 * 6;"
+check = '4 * 6'
 [example.text]
 en = "A van has 4 rows of 6 seats. How many seats does it have?"
 es = "Una camioneta tiene 4 filas de 6 asientos. ¿Cuántos asientos tiene?"
@@ -24,7 +25,7 @@ id = "hall"
 level = "practice"
 form = "direct"
 answer = "84"
-check = "return given.rows * given.seats;"
+check = 'given.rows * given.seats'
 [problem.given]
 rows = 12
 seats = 7
@@ -49,7 +50,7 @@ id = "rows"
 level = "stretch"
 form = "backwards"
 answer = "9"
-check = "return given.total / given.seats;"
+check = 'given.total / given.seats'
 [problem.given]
 total = 135
 seats = 15

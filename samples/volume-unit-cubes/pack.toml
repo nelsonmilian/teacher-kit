@@ -1,3 +1,4 @@
+checker = "dsl"
 grade = 5
 langs = ["en"]
 benchmarks = ["MA.5.GR.3.1", "MA.5.GR.3.2"]
@@ -10,7 +11,7 @@ en = "Adds the three edge lengths of a box instead of counting the unit cubes th
 
 [example]
 answer = "12"
-check = 'return F(3).mul(2).mul(2);'
+check = '3 * 2 * 2'
 figure = { box = [3, 2, 2], fill = "full" }
 [example.unit]
 en = "cubic units"
@@ -29,12 +30,11 @@ figure = { box = [5, 2, 3], fill = "full" }
 level = "practice"
 form = "direct"
 answer = "30"
-check = 'return F(5).mul(2).mul(3);'
-trap = 'return 5 + 2 + 3;'
+check = '5 * 2 * 3'
+trap = '5 + 2 + 3'
 cross_check = '''
-var cubes = 0;
-for (var layer = 0; layer < 3; layer++) { for (var row = 0; row < 2; row++) { cubes += 5; } }
-return cubes;
+# Count the cubes row by row: 5 in each of the 2 rows of a layer, in each of the 3 layers.
+sigma(sigma(5, "r", 1, 2), "l", 1, 3)
 '''
 [problem.unit]
 en = "cubic units"
@@ -56,8 +56,8 @@ figure = { box = [6, 4, 2] }
 level = "practice"
 form = "direct"
 answer = "48"
-check = 'return F(6).mul(4).mul(2);'
-trap = 'return 6 + 4 + 2;'
+check = '6 * 4 * 2'
+trap = '6 + 4 + 2'
 [problem.unit]
 en = "cubic units"
 [problem.text]
@@ -78,9 +78,9 @@ figure = { box = [5, 3, 4], fill = "layer" }
 level = "practice"
 form = "direct"
 answer = "60"
-check = 'return F(15).mul(4);'
-cross_check = 'return figure.box[0] * figure.box[1] * figure.box[2];   // every cube the picture draws: long, wide and tall'
-trap = 'return 15 + 4;'
+check = '15 * 4'
+cross_check = 'figure.box[0] * figure.box[1] * figure.box[2]   # every cube the picture draws: long, wide and tall'
+trap = '15 + 4'
 [problem.unit]
 en = "cubic units"
 [problem.text]
@@ -101,8 +101,8 @@ figure = { box = [4, 3, "?"], fill = "layer" }
 level = "stretch"
 form = "missing"
 answer = "3"
-check = 'return F(36).div(F(4).mul(3));'
-trap = 'return 36 - 4 - 3;'
+check = '36 / (4 * 3)'
+trap = '36 - 4 - 3'
 [problem.unit]
 en = "layers"
 [problem.text]
@@ -123,8 +123,8 @@ figure = { box = [3, 3, 3] }
 level = "stretch"
 form = "mistake"
 answer = "27"
-check = 'return F(3).mul(3).mul(3);'
-trap = 'return 3 + 3 + 3;'
+check = '3 * 3 * 3'
+trap = '3 + 3 + 3'
 [problem.unit]
 en = "cubic units"
 [problem.text]
@@ -145,25 +145,23 @@ level = "challenge"
 form = "cases"
 answer = "4"
 check = '''
-var boxes = 0;
-for (var a = 1; a <= 12; a++) {
-  for (var b = a; b <= 12; b++) {
-    for (var c = b; c <= 12; c++) { if (a * b * c === 12) { boxes++; } }
-  }
-}
-return boxes;
+# List each box from its shortest edge up, so no box is counted twice.
+# A shortest edge s has s × s × s at most 12, as the other two edges are no shorter.
+let shortest = select(divisors(12), P("s") * P("s") * P("s"), "<=", 12)
+# With that shortest edge, the other two edges are a pair that multiplies to the cubes left, the smaller one no shorter than s.
+let with_first = select(divisors(12 / shortest[0], "small"), P("b"), ">=", shortest[0])
+let with_second = select(divisors(12 / shortest[1], "small"), P("b"), ">=", shortest[1])
+len(with_first) + len(with_second)
 '''
 cross_check = '''
-// A second way: take every first and second edge, work out the third, and drop repeats that are only turned.
-var seen = [];
-for (var a = 1; a <= 12; a++) {
-  for (var b = 1; b <= 12; b++) {
-    if (12 % (a * b) !== 0) { continue; }
-    var edges = [a, b, 12 / (a * b)].sort(function (x, y) { return x - y; }).join(" ");
-    if (seen.indexOf(edges) < 0) { seen.push(edges); }
-  }
-}
-return seen.length;
+# A second way: start from the longest edge. A longest edge c divides 12 and has c × c × c at least 12.
+# The other two edges are a pair that multiplies to 12 / c, and the larger of them is no longer than c.
+let longest = select(divisors(12), P("c") * P("c") * P("c"), ">=", 12)
+let under_first = select(divisors(12 / longest[0], "small"), P("a") * longest[0] * longest[0], ">=", 12)
+let under_second = select(divisors(12 / longest[1], "small"), P("a") * longest[1] * longest[1], ">=", 12)
+let under_third = select(divisors(12 / longest[2], "small"), P("a") * longest[2] * longest[2], ">=", 12)
+let under_fourth = select(divisors(12 / longest[3], "small"), P("a") * longest[3] * longest[3], ">=", 12)
+len(under_first) + len(under_second) + len(under_third) + len(under_fourth)
 '''
 [problem.unit]
 en = "boxes"
