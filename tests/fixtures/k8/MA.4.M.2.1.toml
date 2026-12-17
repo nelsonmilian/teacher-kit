@@ -1,0 +1,84 @@
+checker = "dsl"
+example = false
+grade = 4
+benchmarks = ["MA.4.M.2.1"]
+langs = ["en"]
+
+[title]
+en = "Two-step problems with time and distance"
+
+# Two intervals of time that carry past an hour.
+[[problem]]
+id = "homework"
+level = "practice"
+form = "direct"
+answer = "5:30 p.m."
+show_as = "text"
+given = { h = 4, m = 15, a = 35, b = 40 }
+check = 'Time(given.h, given.m, "p.m.").add(given.a + given.b)'
+cross_check = 'Time(given.h, given.m, "p.m.").add(given.a).add(given.b)'
+trap = 'Time(given.h, given.m, "p.m.").add(given.a)'
+text = { en = 'Lena starts her homework at {given.h}:{given.m} p.m. Math takes {given.a} minutes and then reading takes {given.b} minutes. What time does she finish?' }
+work = { en = "Find how many minutes in all, then add them to the start time." }
+hints = { en = ["Two intervals of time follow the start.", "Add the two intervals first.", "Count on from 4:15 p.m. past the hour."] }
+solution = { en = ['35 + 40 is 75 minutes, which is 1 hour and 15 minutes.', 'Lena finishes at {}.'] }
+
+# Multiplication, then the clock.
+[[problem]]
+id = "practice-songs"
+level = "stretch"
+form = "missing"
+answer = "4:45 p.m."
+show_as = "text"
+given = { h = 3, m = 30, n = 3, each = 25 }
+check = 'Time(given.h, given.m, "p.m.").add(given.n * given.each)'
+cross_check = 'Time(given.h, given.m, "p.m.").add(given.each).add(given.each).add(given.each)'
+trap = 'Time(given.h, given.m, "p.m.").add(given.n + given.each)'
+text = { en = 'Ana practices {given.n} songs. Each song takes {given.each} minutes. She starts at {given.h}:{given.m} p.m. What time does she finish?' }
+work = { en = "Find the minutes of all the songs, then add them to the start time." }
+hints = { en = ["The songs take equal amounts of time.", "How many minutes do 3 songs take?", "75 minutes is 1 hour and 15 minutes."] }
+solution = { en = ['3 × 25 is 75 minutes, which is 1 hour and 15 minutes.', 'Ana finishes at {}.'] }
+
+# Fractions of a mile: multiplication, then addition.
+[[problem]]
+id = "walk"
+level = "practice"
+form = "backwards"
+answer = "1 3/4"
+unit = { en = "miles" }
+given = { n = 2, a = 3, c = 1, b = 4 }
+check = "given.n * (given.a / given.b) + given.c / given.b"
+cross_check = "(given.n * given.a + given.c) / given.b"
+trap = "given.a / given.b + given.c / given.b"
+text = { en = 'Dev makes {given.n} one-way walks between home and school, and each walk is \(\frac{{given.a}}{{given.b}}\) mile. Then he walks \(\frac{{given.c}}{{given.b}}\) mile to the park. How many miles does he walk in all?' }
+work = { en = "Find the distance of the trips, then add the walk to the park." }
+hints = { en = ["Each trip is the same distance.", "Two trips of 3 fourths of a mile.", "Then add one more fourth."] }
+solution = { en = ['\(2 \times \frac{3}{4} = \frac{6}{4}\), and \(\frac{6}{4} + \frac{1}{4} = \frac{7}{4}\).', 'Dev walks {} miles.'] }
+
+# Two units in one problem.
+[[problem]]
+id = "track"
+level = "stretch"
+form = "compare"
+answer = "2650"
+unit = { en = "meters" }
+given = { total = 5, a = 2, b = 350 }
+check = 'unit(qty(given.total, "km") - qty(given.a, "km") - qty(given.b, "m"), "m")'
+cross_check = "given.total * 1000 - given.a * 1000 - given.b"
+trap = "given.total * 1000 - given.a - given.b"
+text = { en = 'A race is {given.total} kilometers long. Zoe has run {given.a} kilometers and then {given.b} meters more. How many meters does she have left?' }
+work = { en = "Write every distance in meters before you subtract." }
+hints = { en = ["Kilometers and meters are different units.", "1 kilometer is 1,000 meters.", "Take both distances away from the race."] }
+solution = { en = ['The race is 5,000 meters and Zoe has run 2,000 + 350 = 2,350 meters.', '5,000 − 2,350 leaves {} meters.'] }
+
+# The two steps are a reader's judgment.
+[[problem]]
+id = "two-steps"
+level = "stretch"
+form = "always"
+open = true
+given = { n = 3, each = 25, h = 3, m = 30 }
+text = { en = 'Ana practices {given.n} songs of {given.each} minutes each, starting at {given.h}:{given.m} p.m. Write the two steps you use to find when she finishes, and say which operation each step uses and why.' }
+work = { en = "Write each step as a number sentence or a short sentence." }
+hints = { en = ["What do you work out first?", "What does that number tell you about the story?", "What do you do with it next?"] }
+look_for = { en = ["Names a first step that multiplies {given.n} by {given.each} to find the minutes in all.", "Names a second step that adds those minutes to the start time {given.h}:{given.m} p.m.", "Gives a reason for each operation from the story, not only a list of numbers."] }

@@ -1,0 +1,79 @@
+checker = "dsl"
+example = false
+grade = 5
+benchmarks = ["MA.5.FR.2.3"]
+langs = ["en"]
+
+[title]
+en = "Is the product bigger or smaller?"
+
+[[problem]]
+id = "less-than-one"
+level = "practice"
+form = "compare"
+answer = "less"
+show_as = "text"
+given = { n = 48, f = "3/4" }
+check = 'if given.n * given.f < given.n { "less" } else { "greater" }'
+cross_check = 'if given.f < 1 { "less" } else { "greater" }'
+trap = 'if given.n + given.f > given.n { "greater" } else { "less" }'
+text = { en = 'Without calculating, will \({given.n} \times {given.f}\) be greater than or less than \({given.n}\)? Write greater or less.' }
+work = { en = "Ask whether you are taking all of 48, more than all of it, or only part of it." }
+hints = { en = ["3/4 is a fraction of one whole. Is it more or less than 1?", "Multiplying by 3/4 takes three-fourths of 48.", "Three-fourths of a number is less than the whole number."] }
+solution = { en = ['\(\tfrac{3}{4}\) is less than 1, so the product takes only part of {given.n}.', "The product is {} than 48."] }
+
+[[problem]]
+id = "more-than-one"
+level = "practice"
+form = "compare"
+answer = "greater"
+show_as = "text"
+given = { n = 25, f = "5/4" }
+check = 'if given.n * given.f < given.n { "less" } else { "greater" }'
+cross_check = 'if given.f < 1 { "less" } else { "greater" }'
+trap = 'if given.f > 1 { "less" } else { "greater" }'
+text = { en = 'Without calculating, will \({given.n} \times {given.f}\) be greater than or less than \({given.n}\)? Write greater or less.' }
+work = { en = "Is 5/4 more or less than 1?" }
+hints = { en = ["5/4 is five fourths. How many fourths make one whole?", "5/4 is more than 1.", "Multiplying by a number more than 1 makes it bigger."] }
+solution = { en = ['\(\tfrac{5}{4}\) is greater than 1, so the product is more than {given.n}.', "The product is {} than 25."] }
+
+[[problem]]
+id = "mistake"
+level = "stretch"
+form = "mistake"
+answer = "less"
+show_as = "text"
+given = { n = 60, f = "1/3" }
+check = 'if given.n * given.f < given.n { "less" } else { "greater" }'
+cross_check = 'if given.f < 1 { "less" } else { "greater" }'
+trap = 'if given.n + given.f > given.n { "greater" } else { "less" }'
+text = { en = 'Ravi says that multiplying always makes a number bigger, so \({given.n} \times {given.f}\) is greater than \({given.n}\). Is the product greater than or less than \({given.n}\)? Write greater or less.' }
+work = { en = "Compare the fraction with 1 to decide." }
+hints = { en = ["Is 1/3 more or less than 1?", "A third of 60 is a part of 60.", "A part of 60 is less than 60."] }
+solution = { en = ['\(\tfrac{1}{3}\) is less than 1, so the product is a part of {given.n}.', "The product is {} than 60."] }
+
+[[problem]]
+id = "mixed-factor"
+level = "challenge"
+form = "cases"
+answer = "greater"
+show_as = "text"
+given = { n = 36, f = "1 1/6" }
+check = 'if given.n * given.f < given.n { "less" } else { "greater" }'
+cross_check = 'if given.f < 1 { "less" } else { "greater" }'
+trap = 'if given.f > 1 { "less" } else { "greater" }'
+text = { en = 'Without calculating, will \({given.n} \times {given.f}\) be greater than or less than \({given.n}\)? Write greater or less.' }
+work = { en = "Is the mixed number more or less than 1?" }
+hints = { en = ["1 1/6 is 1 whole and one more sixth.", "Is it more than 1 or less than 1?", "Multiplying by a number more than 1 makes it bigger."] }
+solution = { en = ['\(1\tfrac{1}{6}\) is more than 1, so the product is more than {given.n}.', "The product is {} than 36."] }
+
+[[problem]]
+id = "explain"
+level = "stretch"
+form = "direct"
+open = true
+given = { n = 48, f = "3/4", g = "5/4" }
+text = { en = 'Without calculating, explain why \({given.n} \times {given.f}\) is less than \({given.n}\), and why \({given.n} \times {given.g}\) is greater than \({given.n}\). Use a picture or words.' }
+work = { en = "Think about what the size of the fraction does to 48." }
+hints = { en = ["Is 3/4 more or less than 1 whole?", "Is 5/4 more or less than 1 whole?", "What happens to a number when you take only part of it? When you take more than all of it?"] }
+look_for = { en = ["Reasons from the size of the fraction: {given.f} is less than 1, so taking that part of {given.n} leaves less than {given.n}.", "Says that {given.g} is more than 1 whole, so the product is more than {given.n}, and does not just calculate the product.", "Accepts a picture, such as a bar cut into fourths, or any clear reason; a stated rule alone (\"fractions make it smaller\") without the comparison with 1 is not enough."] }

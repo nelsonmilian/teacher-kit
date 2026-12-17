@@ -1,0 +1,68 @@
+checker = "dsl"
+example = false
+grade = 5
+benchmarks = ["MA.5.NSO.1.1"]
+langs = ["en"]
+
+[title]
+en = "When the digits move, the values change"
+
+# Every digit of a number with thousandths moves left across the decimal point.
+[[problem]]
+id = "left-across"
+level = "practice"
+form = "direct"
+answer = "1000 + 400 + 20 + 0.5"
+show_as = "math"
+given = { n = "14.205", k = 2 }
+check = "expanded(given.n * 10 ^ given.k)"
+cross_check = "expanded(given.n * (10 * 10))"
+trap = "expanded(given.n * 10)"
+text = { en = 'Every digit of \({given.n}\) moves {given.k} places to the left. Write the new number in expanded form.' }
+work = { en = "Say what each digit is worth now." }
+hints = { en = ["The 1 is in the tens place now. Where do the other digits go?", "Each digit is worth ten times as much for every place it moves left.", "The 5 in the thousandths place moves to the tenths place."] }
+solution = { en = ["Each digit is worth 10 × 10 = 100 times as much, so the number is 1420.5.", "In expanded form it is {}."] }
+
+# A student moves the digits too far.
+[[problem]]
+id = "right-mistake"
+level = "practice"
+form = "mistake"
+answer = "0.4 + 0.08 + 0.002"
+show_as = "math"
+given = { n = "4.82", k = 1 }
+check = "expanded(given.n / 10 ^ given.k)"
+cross_check = "expanded(given.n * (1 / 10))"
+trap = "expanded(given.n / 10 ^ 2)"
+text = { en = 'Dee moves every digit of \({given.n}\) {given.k} place to the right and gets \(0.0482\). Write the number you get when each digit moves just {given.k} place to the right, in expanded form.' }
+work = { en = "Say what each digit is worth now, and what Dee did instead." }
+hints = { en = ["Each digit is worth one tenth as much for every place it moves right.", "The 4 was worth 4 ones. What is it worth one place to the right?", "Compare Dee's number with 0.482."] }
+solution = { en = ["Each digit is worth one tenth as much, so the number is 0.482. Dee moved the digits two places.", "In expanded form it is {}."] }
+
+# Work backwards: where the digits were before they moved right.
+[[problem]]
+id = "before-move"
+level = "stretch"
+form = "backwards"
+answer = "4000 + 200 + 5"
+show_as = "math"
+given = { n = "4.205", k = 3 }
+check = "expanded(given.n * 10 ^ given.k)"
+cross_check = "expanded(given.n / (1 / 10 ^ given.k))"
+trap = "expanded(given.n * 10)"
+text = { en = 'Every digit of a number moved {given.k} places to the right and the new number is \({given.n}\). Write the first number in expanded form.' }
+work = { en = "Move each digit back the way it came." }
+hints = { en = ["Moving back means moving each digit to the left.", "Move each digit left by the same number of places.", "The 4 moves from the ones place to the thousands place."] }
+solution = { en = ["Each digit moves {given.k} places back to the left, so the first number is 4205.", "In expanded form it is {}."] }
+
+# A reader judges the words.
+[[problem]]
+id = "say-why"
+level = "stretch"
+form = "always"
+open = true
+figure = { table = [["tens", "ones", "tenths", "hundredths", "thousandths"], ["", "2", "4", "5", "6"]], headers = "top" }
+text = { en = 'In \(2.456\) the digit 5 is in the hundredths place. Say how its value changes if it moves two places to the left, and how it changes if it moves one place to the right.' }
+work = { en = "Write a sentence for each move. Use the words times as much." }
+hints = { en = ["What is the 5 worth now?", "What is it worth in the tenths place? In the ones place?", "Each place to the left is worth how many times as much as the place beside it?"] }
+look_for = { en = ["Says the 5 goes from 5 hundredths to 5 tenths and then to 5 ones, so it is worth 100 times as much after two places left.", "Says one place to the right makes the value one tenth as much, from 5 hundredths to 5 thousandths.", "Accepts any wording that gives the right amount of change, such as ten times for each place."] }

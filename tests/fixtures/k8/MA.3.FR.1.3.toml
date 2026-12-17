@@ -1,0 +1,68 @@
+checker = "dsl"
+example = false
+grade = 3
+benchmarks = ["MA.3.FR.1.3"]
+langs = ["en"]
+
+[title]
+en = "Reading and writing fractions in three forms"
+
+# Standard form from numeral-word form: Florida's 4 thirds.
+[[problem]]
+id = "standard-from-numeral-word"
+level = "practice"
+form = "direct"
+open = true
+given = { top = 4 }
+text = { en = "Write {given.top} thirds as a fraction in standard form. Then write the same fraction in word form." }
+work = { en = "The number says how many parts. The word says the size of each part." }
+hints = { en = ["The number in front is how many parts you have.", "Thirds means the whole is cut into 3 equal parts.", "Write the number of parts over the number of equal parts in one whole."] }
+look_for = { en = ["Writes the fraction as 4 over 3, with the number of parts on top and 3 on the bottom.", "Writes the word form as four-thirds, with a hyphen and the plural.", "Does not turn the fraction upside down or write it as 3/4."] }
+
+# Another denominator, greater than one.
+[[problem]]
+id = "eighths"
+level = "practice"
+form = "direct"
+open = true
+given = { top = 9 }
+text = { en = "Write {given.top} eighths as a fraction in standard form. Then write the same fraction in word form." }
+work = { en = "Say how many parts, and then the size of each part." }
+hints = { en = ["The number in front is how many parts you have.", "Eighths means the whole is cut into 8 equal parts.", "Write the number of parts over the number of equal parts in one whole."] }
+look_for = { en = ["Writes the fraction as 9 over 8, with the number of parts on top and 8 on the bottom.", "Writes the word form as nine-eighths, with a hyphen, the plural and the spelling of eighths.", "Does not turn the fraction upside down or write it as 8/9."] }
+
+# Halves is the word that does not follow the other denominators.
+[[problem]]
+id = "halves"
+level = "stretch"
+form = "mistake"
+open = true
+given = { top = 3 }
+text = { en = "Kim writes {given.top} halves as 3/3 because half sounds like the same as a third. Write {given.top} halves as a fraction in standard form, and tell Kim what halves means." }
+work = { en = "Halves means the whole is cut into 2 equal parts." }
+hints = { en = ["Half is one of 2 equal parts.", "The denominator is the number of equal parts in one whole.", "The number in front is how many halves there are."] }
+look_for = { en = ["Writes 3 over 2, with 2 on the bottom for the 2 equal parts of a whole.", "Tells Kim that halves is the name for parts of a whole cut into 2 equal parts, not 3.", "Writes the word form three-halves, and does not write three-seconds."] }
+
+# Word forms are read and spelled by a person.
+[[problem]]
+id = "read-and-spell"
+level = "practice"
+form = "direct"
+open = true
+given = { a = "4/3", b = "1/2", c = "7/8" }
+text = { en = 'Read each fraction out loud to a partner: \({given.a}\), \({given.b}\), \({given.c}\). Then write each one in word form and in numeral-word form.' }
+work = { en = "Say the number of parts, and then the name of each part." }
+hints = { en = ["Say the top number first.", "The bottom number becomes the name of the part: thirds, halves, eighths.", "Use a hyphen in word form: four-thirds."] }
+look_for = { en = ["Reads each fraction with the top number first and the name of the part second, as in four-thirds.", "Writes word form with a hyphen, such as four-thirds, and numeral-word form with a space, such as 4 thirds.", "Spells halves, thirds and eighths correctly and uses the plural when the top number is more than 1."] }
+
+# Read: a fraction greater than one.
+[[problem]]
+id = "read-greater"
+level = "stretch"
+form = "compare"
+open = true
+given = { a = "5/4", b = "5/6" }
+text = { en = 'Write \({given.a}\) and \({given.b}\) in word form. Then tell a partner how the two words are alike and how they are different.' }
+work = { en = "Say the top number first, then the name of each part." }
+hints = { en = ["Both fractions have the same top number.", "The bottom numbers are different, so the part names are different.", "Check the spelling of fourths and sixths."] }
+look_for = { en = ["Writes five-fourths and five-sixths, each with a hyphen and the right spelling.", "Says that both start with five because they have the same top number.", "Says that the part names differ because the whole is cut into a different number of equal parts."] }

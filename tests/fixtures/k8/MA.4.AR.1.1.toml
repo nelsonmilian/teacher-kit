@@ -1,0 +1,100 @@
+checker = "dsl"
+example = false
+grade = 4
+benchmarks = ["MA.4.AR.1.1"]
+langs = ["en"]
+
+[title]
+en = "What does the remainder mean?"
+
+# Florida's own example: the remainder means one more van.
+[[problem]]
+id = "vans"
+level = "practice"
+form = "direct"
+answer = "31"
+unit = { en = "vans" }
+given = { n = 243, k = 8 }
+check = '''
+let q = floor(given.n / given.k)
+let r = mod(given.n, given.k)
+if r == 0 { q } else { q + 1 }
+'''
+cross_check = "floor((given.n + given.k - 1) / given.k)"
+trap = "floor(given.n / given.k)"
+text = { en = '{given.n} students go on a field trip. Each van holds {given.k} students. How many vans does the group need?' }
+work = { en = "Divide, then decide what to do with the remainder." }
+hints = { en = ["Divide the number of students by what one van holds.", "The division leaves some students over.", "Those students still need a van to ride in."] }
+solution = { en = ['\(243 \div 8\) is 30 with a remainder of 3, so 30 full vans leave 3 students.', 'Those 3 students need one more van, so the group needs {} vans.'] }
+
+# The remainder is the answer.
+[[problem]]
+id = "left-over"
+level = "practice"
+form = "missing"
+answer = "2"
+unit = { en = "cookies" }
+given = { n = 1250, k = 6 }
+check = "mod(given.n, given.k)"
+cross_check = "given.n - given.k * floor(given.n / given.k)"
+trap = "floor(given.n / given.k)"
+text = { en = 'A bakery packs {given.n} cookies into boxes of {given.k}. Every box is full. How many cookies are left over?' }
+work = { en = "Divide, then look at what is left." }
+hints = { en = ["Divide the cookies by the number in a box.", "The boxes are filled with whole groups of 6.", "What does the division leave that cannot fill a box?"] }
+solution = { en = ['\(1250 \div 6\) is 208 with a remainder of 2.', 'The bakery has {} cookies left over.'] }
+
+# The whole part of the quotient is the answer.
+[[problem]]
+id = "full-trays"
+level = "stretch"
+form = "cases"
+answer = "163"
+unit = { en = "trays" }
+given = { n = 1475, k = 9 }
+check = "(given.n - mod(given.n, given.k)) / given.k"
+cross_check = "floor(given.n / given.k)"
+trap = "floor(given.n / given.k) + 1"
+text = { en = 'A baker has {given.n} muffins. A tray holds {given.k} muffins. How many trays can be completely filled?' }
+work = { en = "Divide and decide whether the remainder is another full tray." }
+hints = { en = ["Divide the muffins by what one tray holds.", "There are muffins left after the full trays.", "Can the muffins left over fill one more tray?"] }
+solution = { en = ['\(1475 \div 9\) is 163 with a remainder of 8, and 8 muffins cannot fill a tray.', 'The baker can fill {} trays.'] }
+
+# A multiplicative comparison (Clarification 1).
+[[problem]]
+id = "times-as-long"
+level = "practice"
+form = "compare"
+answer = "432"
+unit = { en = "meters" }
+given = { a = 36, b = 12 }
+check = "given.a * given.b"
+cross_check = "given.a * 10 + given.a * 2"
+trap = "given.a + given.b"
+text = { en = 'The blue rope is {given.a} meters long. The red rope is {given.b} times as long as the blue rope. How long is the red rope?' }
+work = { en = "Think of {given.b} copies of the blue rope." }
+hints = { en = ["\"Times as long\" means equal groups.", "Twelve copies of 36 meters.", "Try 10 copies of 36 and 2 copies of 36."] }
+solution = { en = ['\(36 \times 12 = 360 + 72\).', 'The red rope is {} meters long.'] }
+
+# The reader judges the explanation of the choice.
+[[problem]]
+id = "why-more"
+level = "stretch"
+form = "mistake"
+open = true
+given = { n = 243, k = 8, q = 30 }
+text = { en = 'Mia says \({given.n} \div {given.k}\) is {given.q} with a remainder of 3, so the group needs only {given.q} vans. Explain what is wrong with her answer.' }
+work = { en = "Say what happens to the 3 students left over." }
+hints = { en = ["Picture the vans filling up.", "What about the students who do not fit in the full vans?", "Can they walk instead?"] }
+look_for = { en = ["Says the 3 students left over still need a ride, so one more van is needed.", "Gives the number of vans as {given.q} full vans plus one more, and the reason in the context rather than a rule about rounding.", "Accepts a drawing, a sentence or a number sentence that shows the same reasoning."] }
+
+# The reader judges a made-up story whose answer is the remainder.
+[[problem]]
+id = "own-story"
+level = "challenge"
+form = "always"
+open = true
+given = { n = 100, k = 7 }
+text = { en = 'Write a story problem for \({given.n} \div {given.k}\) whose answer is the remainder, and solve it.' }
+work = { en = "Decide what is being asked about: the full groups or what is left." }
+hints = { en = ["Divide first and find the remainder.", "What in your story is the leftover?", "Ask a question about the leftover amount."] }
+look_for = { en = ["Tells a story that shares {given.n} things into groups of {given.k}.", "Asks a question that the remainder answers, such as how many are left over.", "Solves it with the quotient and remainder and gives the remainder with its unit."] }

@@ -1,0 +1,117 @@
+checker = "dsl"
+example = false
+grade = 5
+benchmarks = ["MA.5.NSO.1.3"]
+langs = ["en"]
+
+[title]
+en = "Putting decimals together and taking them apart"
+
+# Florida's first way: tens, tenths and thousandths.
+[[problem]]
+id = "compose-places"
+level = "practice"
+form = "direct"
+answer = "20.107"
+given = { t = 2, h = 1, k = 7 }
+check = """
+let n = given.t * 10 + given.h / 10 + given.k / 1000
+keep("sum", expanded(n), "math")
+n
+"""
+cross_check = "(given.t * 10000 + given.h * 100 + given.k) / 1000"
+trap = "given.t * 10 + given.h + given.k"
+text = { en = 'A number is {given.t} tens, {given.h} tenth and {given.k} thousandths. What is the number?' }
+work = { en = "Write the value of each part, then put the parts together." }
+hints = { en = ["How much is 2 tens?", "A tenth is 0.1 and a thousandth is 0.001.", "There are no ones and no hundredths."] }
+solution = { en = ["{given.t} tens is 20, {given.h} tenth is 0.1 and {given.k} thousandths is 0.007, so the parts are {kept.sum}.", "The number is {}."] }
+
+# Florida's second way: ones and thousandths together.
+[[problem]]
+id = "ones-thousandths"
+level = "practice"
+form = "missing"
+answer = "107"
+given = { n = "20.107", o = 20 }
+check = """
+keep("sum", expanded(given.n), "math")
+(given.n - given.o) * 1000
+"""
+cross_check = "given.n * 1000 - given.o * 1000"
+trap = "given.n - given.o"
+text = { en = '{given.o} ones and how many thousandths make \({given.n}\)?' }
+work = { en = "Take the ones away from the number, then count what is left in thousandths." }
+hints = { en = ["What is left after taking 20 from 20.107?", "That is a decimal less than 1.", "How many thousandths are in 0.107?"] }
+solution = { en = ["The number is {kept.sum}. After the {given.o} ones, 0.107 is left.", "That is {} thousandths."] }
+
+# Decompose into an expression, a zero kept out.
+[[problem]]
+id = "decompose-sum"
+level = "stretch"
+form = "backwards"
+answer = "300 + 4 + 0.05 + 0.006"
+show_as = "math"
+given = { n = "304.056" }
+check = "expanded(given.n)"
+cross_check = "Sum(floor(given.n / 100) * 100, floor(given.n) - floor(given.n / 100) * 100, floor(given.n * 100) / 100 - floor(given.n), given.n - floor(given.n * 100) / 100)"
+trap = "expanded(floor(given.n) + (given.n - floor(given.n)) * 10)"
+text = { en = 'Write \({given.n}\) as a sum of the values of its digits.' }
+work = { en = "Skip the places that hold a zero." }
+hints = { en = ["Which places hold a 0?", "Which place holds the 5?", "Which place holds the 6?"] }
+solution = { en = ["The 3 is in the hundreds, the 4 in the ones, the 5 in the hundredths and the 6 in the thousandths.", "The sum is {}."] }
+
+# Two ways to make one number, checked together.
+[[problem]]
+id = "two-ways"
+level = "challenge"
+form = "compare"
+answer = "yes"
+show_as = "text"
+given = { n = "3.45", a = 3, b = 45, c = 4, d = 5 }
+check = """
+keep("sum", expanded(given.n), "math")
+if given.a + given.b / 100 == given.n && given.a + given.c / 10 + given.d / 100 == given.n { "yes" } else { "no" }
+"""
+cross_check = "if (given.a * 100 + given.b) / 100 == given.n && (given.a * 100 + given.c * 10 + given.d) / 100 == given.n { \"yes\" } else { \"no\" }"
+trap = "if given.a + given.b == given.n { \"yes\" } else { \"no\" }"
+text = { en = 'Mina writes \({given.n}\) as {given.a} ones and {given.b} hundredths. Jo writes it as {given.a} ones, {given.c} tenths and {given.d} hundredths. Are both ways right? Answer yes or no.' }
+work = { en = "Work out each way and compare it with the number." }
+hints = { en = ["How much is 45 hundredths?", "How much are 4 tenths and 5 hundredths together?", "Compare each total with 3.45."] }
+solution = { en = ["The number is {kept.sum}. Both ways add to it: 3 + 0.45 and 3 + 0.4 + 0.05.", "Are both ways right? {}."] }
+
+# A reader judges the other ways, the objects, the drawing and the notation.
+[[problem]]
+id = "more-ways"
+level = "stretch"
+form = "most"
+open = true
+given = { n = "20.107" }
+check = 'keep("sum", expanded(given.n), "math")'
+text = { en = 'Florida shows \({given.n}\) as 2 tens + 1 tenth + 7 thousandths and as 20 ones + 107 thousandths. Find two more ways to make \({given.n}\) from the values of its places.' }
+work = { en = "Write each way and show that its parts add up to the number." }
+hints = { en = ["Break a place into smaller places, like 1 tenth into 10 hundredths.", "Try putting all the tenths and hundredths together as thousandths.", "Add your parts to check they make 20.107."] }
+look_for = { en = ["Gives two ways that differ from both of Florida's, for example by trading a tenth for hundredths or by putting the tenths and thousandths together.", "Each way has parts that add to the number, and every part names a place value.", "Accepts a way with more than nine of one unit when the total is right."] }
+
+[[problem]]
+id = "build-blocks"
+level = "practice"
+form = "direct"
+open = true
+given = { n = "2.34" }
+check = 'keep("sum", expanded(given.n), "math")'
+text = { en = 'Show \({given.n}\) with base-ten blocks, where the large cube is 1, the flat is a tenth, the rod is a hundredth and the small cube is a thousandth. Then say how many of each you used.' }
+work = { en = "Place the blocks, then count each kind." }
+hints = { en = ["How many ones are in the number?", "Which block is a tenth?", "What block makes the hundredths?"] }
+look_for = { en = ["Shows the blocks for the ones, tenths and hundredths of the number, with no block for a place that holds zero.", "Says how many of each block: the counts agree with {kept.sum}.", "Accepts a way that trades one block for ten smaller ones if the total is the same."] }
+
+[[problem]]
+id = "draw-and-write"
+level = "stretch"
+form = "direct"
+open = true
+given = { n = "1.25" }
+check = 'keep("sum", expanded(given.n), "math")'
+text = { en = 'Draw \({given.n}\) on a hundredths grid, where one whole grid is 1. Then write an equation that shows your drawing.' }
+work = { en = "Shade the grids, then write what you shaded as an equation." }
+hints = { en = ["How many whole grids are shaded?", "How many hundredths squares make the rest?", "Write the sum of the whole and the hundredths."] }
+look_for = { en = ["Draws one whole grid shaded and the hundredths of the number on a second grid, or an equal drawing.", "Writes an equation that adds the whole and the hundredths to {given.n}, matching the drawing, such as {kept.sum} = {given.n}."] }

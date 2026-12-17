@@ -1,0 +1,98 @@
+checker = "dsl"
+example = false
+grade = 4
+benchmarks = ["MA.4.NSO.1.5"]
+langs = ["en"]
+
+[title]
+en = "Decimals to the hundredths"
+
+# Order: Florida's own three decimals, the least one.
+[[problem]]
+id = "least"
+level = "practice"
+form = "most"
+answer = "3.12"
+show_as = "decimal"
+given = { a = "3.2", b = "3.24", c = "3.12" }
+check = 'min(given.a, given.b, given.c)'
+cross_check = 'min(min(given.a, given.c), given.b)'
+trap = 'min(given.a, given.b)'
+text = { en = 'Which is the least: \({given.a}\), \({given.b}\) or \({given.c}\)?' }
+work = { en = "Compare the ones, then the tenths, then the hundredths." }
+hints = { en = ["The ones digits are all the same.", "Compare the tenths digits.", "Which number has the fewest tenths?"] }
+solution = { en = ['All three have 3 ones. 3.12 has 1 tenth, 3.2 has 2 tenths and 3.24 has 2 tenths, so 3.12 is the least.', 'The least is {}.'] }
+
+# Order: the number in the middle when the longer decimal is not the larger.
+[[problem]]
+id = "middle"
+level = "practice"
+form = "direct"
+answer = "3.2"
+show_as = "decimal"
+given = { a = "3.2", b = "3.24", c = "3.12" }
+check = '(given.a + given.b + given.c - max(given.a, given.b, given.c) - min(given.a, given.b, given.c))'
+cross_check = 'max(min(given.a, given.b), min(max(given.a, given.b), given.c))'
+trap = 'given.c'
+text = { en = 'Put \({given.a}\), \({given.b}\) and \({given.c}\) in order from least to greatest. Which number is in the middle?' }
+work = { en = "Compare the tenths, then the hundredths." }
+hints = { en = ["Write each number with hundredths: 3.20, 3.24 and 3.12.", "Which has the fewest hundredths in all?", "Which has the most?"] }
+solution = { en = ['Written in hundredths, the numbers are 3.12, 3.20 and 3.24. The one between the other two is 3.2.', 'The middle number is {}.'] }
+
+# Compare: the longer decimal is not the greater.
+[[problem]]
+id = "longer"
+level = "practice"
+form = "mistake"
+answer = "3.2"
+show_as = "decimal"
+given = { a = "3.2", b = "3.12" }
+check = 'max(given.a, given.b)'
+cross_check = 'given.b + max(given.a - given.b, 0)'
+trap = 'min(given.a, given.b)'
+text = { en = 'Lena says \({given.b}\) is greater than \({given.a}\) because 12 is greater than 2. Which number is really greater?' }
+work = { en = "Compare the tenths first." }
+hints = { en = ["Compare the digits in the same place.", "3.2 has 2 tenths and 3.12 has 1 tenth.", "The tenths place is worth more than the hundredths place."] }
+solution = { en = ['3.2 has 2 tenths and 3.12 has only 1 tenth, so the tenths decide.', 'The greater number is {}.'] }
+
+# Compare: zeros in the tenths place.
+[[problem]]
+id = "zero-tenths"
+level = "stretch"
+form = "compare"
+answer = "0.3"
+show_as = "decimal"
+given = { a = "0.3", b = "0.09" }
+check = 'max(given.a, given.b)'
+cross_check = 'given.b + max(given.a - given.b, 0)'
+trap = 'min(given.a, given.b)'
+text = { en = 'Which is greater, \({given.a}\) or \({given.b}\)?' }
+work = { en = "Write both numbers in hundredths." }
+hints = { en = ["0.3 is 3 tenths. 0.09 has no tenths.", "3 tenths is how many hundredths?", "Compare 30 hundredths and 9 hundredths."] }
+solution = { en = ['0.3 is 30 hundredths and 0.09 is 9 hundredths.', 'The greater number is {}.'] }
+
+# Plot: a reader judges where the decimals sit on a scaled number line.
+[[problem]]
+id = "plot"
+level = "practice"
+form = "backwards"
+open = true
+given = { a = "3.2", b = "3.24", c = "3.12" }
+figure = { line = ["3.1", "3.3"], step = "0.01", labels = ["3.1", "3.2", "3.3"] }
+text = { en = 'Plot \({given.a}\), \({given.b}\) and \({given.c}\) on the number line and label each dot.' }
+work = { en = "Mark a dot for each number and write its name above it." }
+hints = { en = ["Each small step is one hundredth.", "3.2 is the same as 3.20.", "Count the steps from 3.1."] }
+look_for = { en = ['Places each dot at the right tick: \({given.c}\) two steps after 3.1, \({given.a}\) at the labeled tick 3.2, and \({given.b}\) four steps after it.', 'Labels each dot with its number, so a reader can tell which dot is which.', 'Shows the dots in order from left to right, so the dot farthest right is the greatest number.'] }
+
+# Compare and explain: a reader judges the symbol and the place-value reason.
+[[problem]]
+id = "explain"
+level = "stretch"
+form = "always"
+open = true
+given = { a = "0.5", b = "0.50" }
+figure = { shaded = "0.5" }
+text = { en = 'Write <, > or = between \({given.a}\) and \({given.b}\), and explain your choice using the tenths and hundredths places.' }
+work = { en = "Write the symbol and a sentence about place value." }
+hints = { en = ["Look at the shaded part of the strips.", "How many hundredths is 5 tenths?", "Does a zero at the end change the amount?"] }
+look_for = { en = ['Writes \({given.a} = {given.b}\), using the equal sign, because both numbers name the same amount.', 'Explains with place value, such as 5 tenths being the same as 50 hundredths, and not only by saying the digits look alike.', 'Accepts an explanation from the shaded squares or a number line, as long as it talks about tenths and hundredths.'] }

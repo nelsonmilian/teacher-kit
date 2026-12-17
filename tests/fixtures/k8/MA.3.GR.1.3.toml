@@ -1,0 +1,59 @@
+checker = "dsl"
+example = false
+grade = 3
+benchmarks = ["MA.3.GR.1.3"]
+langs = ["en"]
+
+[title]
+en = "Lines of symmetry: none, one or more than one"
+
+# Draw the lines of a figure with more than one.
+[[problem]]
+id = "rectangle"
+level = "practice"
+form = "direct"
+open = true
+figure = { shape = [[0, 0], [6, 0], [6, 3], [0, 3]], grid = true }
+key_figure = { shape = [[0, 0], [6, 0], [6, 3], [0, 3]], grid = true, symmetry = true }
+text = { en = "Draw every line of symmetry you can find in the rectangle. Fold a paper rectangle to check each line." }
+work = { en = "Draw each line with a ruler, then say how many lines you drew." }
+hints = { en = ["A line of symmetry cuts the figure into two halves that match exactly.", "Fold a paper rectangle so the halves match, then open it up.", "Try folding the other way too."] }
+look_for = { en = ["Draws both lines that join the middles of opposite sides, and no line along a diagonal.", "Each line drawn splits the rectangle into two halves that match when folded.", "Tells that the rectangle has more than one line of symmetry."] }
+
+# A figure with exactly one line.
+[[problem]]
+id = "triangle"
+level = "practice"
+form = "compare"
+open = true
+figure = { shape = [[0, 0], [6, 0], [3, 5]], grid = true }
+key_figure = { shape = [[0, 0], [6, 0], [3, 5]], grid = true, symmetry = true }
+text = { en = "Draw the line of symmetry in this triangle. Is there one line, or more than one?" }
+work = { en = "Draw the line, then fold a paper copy to check that the halves match." }
+hints = { en = ["Find the corner that sits in the middle above the bottom side.", "A line of symmetry can start at a corner.", "Fold a paper copy so the two bottom corners land on each other."] }
+look_for = { en = ["Draws the line from the top corner straight down to the middle of the bottom side.", "Says that this triangle has exactly one line of symmetry.", "Explains that the two halves match when the paper is folded along the line."] }
+
+# A figure with none: reasoning from folding.
+[[problem]]
+id = "parallelogram"
+level = "stretch"
+form = "always"
+open = true
+figure = { shape = [[0, 0], [6, 0], [8, 3], [2, 3]], grid = true }
+text = { en = "Maya says she can fold this slanted figure so that both halves match. Cut out a copy and try to fold it. Is Maya right? Tell how you know." }
+work = { en = "Try folding along the middle, the corners and across the figure. Say what you saw." }
+hints = { en = ["Fold a paper copy straight down the middle. Do the halves match?", "Try a fold from corner to corner.", "What happens to the slanted sides when you fold?"] }
+look_for = { en = ["Says that Maya is not right because no fold makes the two halves match exactly.", "Tells that this figure has no line of symmetry.", "Gives a reason from trying folds, such as the slanted corners not landing on each other."] }
+
+# A mistake about the number of lines.
+[[problem]]
+id = "square"
+level = "stretch"
+form = "mistake"
+open = true
+figure = { shape = [[0, 0], [4, 0], [4, 4], [0, 4]], grid = true }
+key_figure = { shape = [[0, 0], [4, 0], [4, 4], [0, 4]], grid = true, symmetry = true }
+text = { en = "Ben says a square has only 2 lines of symmetry, because a rectangle has 2. Draw every line of symmetry you can find in the square. Is Ben right?" }
+work = { en = "Draw each line and count them." }
+hints = { en = ["Fold a paper square straight across, and then fold it the other way.", "Try folding from one corner to the opposite corner.", "Count every fold that makes the halves match."] }
+look_for = { en = ["Draws the two lines that join the middles of opposite sides and the two diagonals, four lines in all.", "Says that Ben is not right, since a square has more than 2 lines of symmetry.", "Checks each line by folding so that the halves match exactly."] }

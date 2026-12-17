@@ -1,0 +1,97 @@
+checker = "dsl"
+example = false
+grade = 5
+benchmarks = ["MA.5.DP.1.1"]
+langs = ["en"]
+
+[title]
+en = "Collecting and showing fraction and decimal data"
+
+# Tally fraction data into a table and give each length's share of the leaves.
+[[problem]]
+id = "fraction-table"
+level = "practice"
+form = "direct"
+answer = "1/2, 1/3, 1/6"
+show_as = "text"
+given = { a = "1/2", b = "3/4", c = "1", d = "1/2", e = "3/4", f = "1/2" }
+check = """
+let data = Data([given.a, given.b, given.c, given.d, given.e, given.f])
+[data.relativeFrequency(given.a), data.relativeFrequency(given.b), data.relativeFrequency(given.c)]
+"""
+cross_check = """
+let all = len([given.a, given.b, given.c, given.d, given.e, given.f])
+[Data([given.a, given.d, given.f]).frequency(given.a) / all, Data([given.b, given.e]).frequency(given.b) / all, Data([given.c]).frequency(given.c) / all]
+"""
+trap = """
+let data = Data([given.a, given.b, given.c])
+[data.relativeFrequency(given.a), data.relativeFrequency(given.b), data.relativeFrequency(given.c)]
+"""
+figure = { table = [["Length (in)", "1/2", "3/4", "1"], ["Fraction of the leaves", "?", "?", "?"]], headers = "top" }
+text = { en = "Ana measured six leaves to the nearest quarter inch: {given.a}, {given.b}, {given.c}, {given.d}, {given.e} and {given.f} inch. Tally the lengths, then fill the second row of the table with the fraction of the six leaves that have each length, in lowest terms: {given.a} inch, {given.b} inch and {given.c} inch, in that order." }
+work = { en = "Tally each length, then write the count over 6 in lowest terms." }
+hints = { en = ["Go through the list and make a tally mark for each length.", "Some lengths are in the list more than once.", "Write each count over the six leaves and simplify."] }
+solution = { en = ["The length {given.a} inch appears three times, {given.b} inch twice and {given.c} inch once, out of six leaves.", "The fractions are {}."] }
+
+# Tally decimal data, with a student who counts each value once.
+[[problem]]
+id = "decimal-table"
+level = "practice"
+form = "mistake"
+answer = "3/5, 2/5"
+show_as = "text"
+given = { a = "6.25", b = "6.5", c = "6.25", d = "6.5", e = "6.25" }
+check = """
+let data = Data([given.a, given.b, given.c, given.d, given.e])
+[data.relativeFrequency(given.a), data.relativeFrequency(given.b)]
+"""
+cross_check = """
+let all = len([given.a, given.b, given.c, given.d, given.e])
+[Data([given.a, given.c, given.e]).frequency(given.a) / all, Data([given.b, given.d]).frequency(given.b) / all]
+"""
+trap = """
+let data = Data([given.a, given.b])
+[data.relativeFrequency(given.a), data.relativeFrequency(given.b)]
+"""
+figure = { table = [["Length (in)", "6.25", "6.5"], ["Fraction of the pencils", "?", "?"]], headers = "top" }
+text = { en = "Ben measured five pencils in inches: {given.a}, {given.b}, {given.c}, {given.d} and {given.e}. He counted each length only once, so he wrote one half for each. Tally every pencil, then write the fraction of the five pencils for {given.a} inches and {given.b} inches, in that order." }
+work = { en = "Count every pencil, including repeats, and write each count over 5." }
+hints = { en = ["Look at the list again for repeated lengths.", "Count how many pencils measure 6.25 inches.", "The two fractions must add up to a whole."] }
+solution = { en = ["The length {given.a} inches appears three times and {given.b} inches twice, out of five pencils.", "The fractions are {}."] }
+
+# Make a line plot.
+[[problem]]
+id = "line-plot"
+level = "stretch"
+form = "always"
+open = true
+given = { a = "1/2", b = "3/4", c = "1" }
+figure = { line_plot = [], scale = [0, 2], step = "1/4", title = "Leaf lengths (in)" }
+text = { en = "Ana's six leaves measure {given.a}, {given.b}, {given.c}, {given.a}, {given.b} and {given.a} inch. Show the lengths on this line plot with one X for each leaf." }
+work = { en = "Put an X above each length. Stack the repeats." }
+hints = { en = ["Find 1/2 on the number line.", "Each leaf gets its own X.", "Lengths that repeat stack up."] }
+look_for = { en = ["Puts three Xs above {given.a}, two above {given.b} and one above {given.c}, six marks in all.", "Stacks the repeated lengths above the same mark and places each X on its fraction of the scale.", "Does not leave out a repeat or mark a length that is not in the list."] }
+
+# Make a line graph of money over time: Florida's own example.
+[[problem]]
+id = "line-graph"
+level = "stretch"
+form = "always"
+open = true
+figure = { table = [["Week", 0, 1, 2, 3], ["Money ($)", "10.00", "7.50", "12.00", "6.25"]], headers = "left" }
+text = { en = "Gloria keeps track of her money each week. The table shows how much she has at the start and after each week. Make a line graph of the amounts: choose a scale for the dollars, plot each point and join them in order." }
+work = { en = "Choose the scales, plot the four points and join them." }
+hints = { en = ["Which numbers go along the bottom?", "The dollars run from about 6 to 12: what scale reaches them?", "Estimate where 7.50 and 6.25 fall between the marks."] }
+look_for = { en = ["Puts the weeks 0 to 3 on the horizontal axis and the dollars on the vertical axis, each axis labeled.", "Chooses a vertical scale that reaches $12.00 and fits the amounts, counting by equal steps.", "Plots 10.00, 7.50, 12.00 and 6.25 at weeks 0, 1, 2 and 3, estimating the heights between marks, and joins the points in order."] }
+
+# Collect data.
+[[problem]]
+id = "collect"
+level = "challenge"
+form = "cases"
+open = true
+figure = { table = [["Pencil", 1, 2, 3, 4, 5, 6], ["Length (in)", "", "", "", "", "", ""]], headers = "left" }
+text = { en = "Measure six pencils or crayons to the nearest quarter inch. Record each length in the table. Then say what you would do to show the data on a line plot." }
+work = { en = "Measure each object and write its length in the table." }
+hints = { en = ["Line up the end of the ruler with the end of the object.", "Read to the nearest quarter inch.", "Write every length, even if two are the same."] }
+look_for = { en = ["Records six lengths in the table, each in inches and to the nearest quarter inch.", "Keeps repeated lengths as separate entries.", "Says the lengths would go above a number line, one X for each object."] }

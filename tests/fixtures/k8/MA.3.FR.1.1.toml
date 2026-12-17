@@ -1,0 +1,79 @@
+checker = "dsl"
+example = false
+grade = 3
+benchmarks = ["MA.3.FR.1.1"]
+langs = ["en"]
+
+[title]
+en = "One part of a whole, one part of a set"
+
+# One slice of a pie cut into equal slices.
+[[problem]]
+id = "pie"
+level = "practice"
+form = "direct"
+answer = "1/8"
+given = { parts = 8 }
+check = "equal_share(1, given.parts)"
+cross_check = "1 - (given.parts - 1) / given.parts"
+trap = "given.parts"
+text = { en = "A pie is cut into {given.parts} equal slices. Mia eats 1 slice. What fraction of the pie does Mia eat?" }
+work = { en = "Write 1 over the number of equal slices." }
+hints = { en = ["The whole pie is cut into equal parts.", "How many equal parts are there in all?", "The fraction is 1 part out of all the equal parts."] }
+solution = { en = ["The pie has {given.parts} equal slices and Mia eats 1 of them.", "Mia eats {} of the pie."] }
+
+# Part of a set: Florida's trees.
+[[problem]]
+id = "trees"
+level = "practice"
+form = "missing"
+answer = "3"
+given = { trees = 12, groups = 4 }
+check = "equal_share(given.trees, given.groups)"
+cross_check = "given.trees * (1 / given.groups)"
+trap = "given.trees - given.groups"
+text = { en = "A park has {given.trees} trees. 1/{given.groups} of the trees are pine trees. How many trees are pine trees?" }
+work = { en = "Share the trees into equal groups." }
+hints = { en = ["1/4 means 1 of 4 equal groups.", "Share all the trees equally into 4 groups.", "How many trees are in one group?"] }
+solution = { en = ["Share {given.trees} trees into {given.groups} equal groups.", "One group is {} trees."] }
+
+# A student counts the cuts, not the parts.
+[[problem]]
+id = "cuts"
+level = "stretch"
+form = "mistake"
+answer = "1/5"
+given = { parts = 5, cuts = 4 }
+check = """
+extra(given.cuts)
+equal_share(1, given.parts)
+"""
+cross_check = "1 - (given.parts - 1) / given.parts"
+trap = "1 / given.cuts"
+text = { en = "Leo cuts a ribbon into {given.parts} equal pieces with {given.cuts} cuts. He says each piece is 1/{given.cuts} of the ribbon. What fraction of the ribbon is each piece?" }
+work = { en = "Count the equal pieces, not the cuts." }
+hints = { en = ["A unit fraction names one of the equal parts.", "Count the pieces, not the cuts.", "The denominator is the number of equal pieces."] }
+solution = { en = ["The cuts make {given.parts} equal pieces. The number of pieces, not of cuts, names the fraction.", "Each piece is {} of the ribbon."] }
+
+# Represent.
+[[problem]]
+id = "represent"
+level = "practice"
+form = "direct"
+open = true
+text = { en = "Show 1/4 three ways: as a part of a shape, as 1 part of a set of objects, and as a point on a number line from 0 to 1. Tell how you know the parts are equal." }
+work = { en = "Draw the whole first, then cut it into equal parts." }
+hints = { en = ["Cut the whole into 4 equal parts.", "For a set, make 4 equal groups of objects.", "On the number line, cut the space from 0 to 1 into 4 equal steps."] }
+look_for = { en = ["Draws a shape cut into 4 parts of equal size and marks one of them.", "Shows 4 equal groups of objects and marks one group, and says the part of a set counts objects.", "Marks 1/4 on a number line from 0 to 1 cut into 4 equal steps.", "Says why the parts are equal, for example that they are the same size or fit on top of each other."] }
+
+# Interpret.
+[[problem]]
+id = "interpret"
+level = "stretch"
+form = "compare"
+open = true
+figure = { shaded = "1/6", as = "circle" }
+text = { en = "A circle is cut into slices and one slice is shaded. What fraction of the circle is shaded? Explain how you know that your fraction is right." }
+work = { en = "Count all the equal slices, and then the shaded slices." }
+hints = { en = ["Count all the slices.", "Are the slices equal in size?", "Name the shaded part with 1 on top of the number of slices."] }
+look_for = { en = ["Reads the fraction as 1/6, with 1 shaded slice over 6 equal slices.", "Says that the slices are equal in size, so the shaded slice is a unit fraction.", "Says what the 6 and the 1 stand for."] }

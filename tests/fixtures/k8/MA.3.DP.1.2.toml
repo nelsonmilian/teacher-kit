@@ -1,0 +1,116 @@
+checker = "dsl"
+example = false
+grade = 3
+benchmarks = ["MA.3.DP.1.2"]
+langs = ["en"]
+
+[title]
+en = "Solve one- and two-step problems from data displays"
+
+# Two steps on a line plot: count each stack, then add the stacks.
+[[problem]]
+id = "three-or-more"
+level = "practice"
+form = "direct"
+answer = "7"
+unit = { en = "students" }
+given = { hi = 6, k = 3 }
+check = '''
+let h = histogram(figure.line_plot, 0, given.hi, 1)
+h[given.k] + h[given.k + 1] + h[given.k + 2]
+'''
+cross_check = 'len(figure.line_plot) - Data(figure.line_plot).frequency(1) - Data(figure.line_plot).frequency(2)'
+trap = 'histogram(figure.line_plot, 0, given.hi, 1)[given.k]'
+figure = { line_plot = [1, 2, 2, 3, 3, 3, 3, 4, 4, 5], scale = [0, "{given.hi}"], title = "Books read this week" }
+text = { en = "Each X on the line plot is one student. How many students read {given.k} or more books?" }
+work = { en = "Count the Xs above each number from {given.k} up, then add." }
+hints = { en = ["Find the number 3 on the line.", "Count the Xs above 3, then above 4, then above 5.", "Add the three counts."] }
+solution = { en = ["The stacks above {given.k} and above the larger numbers hold 4, 2 and 1 Xs.", "{} students read {given.k} or more books."] }
+
+# Two data sets in the same unit: a difference of two counts.
+[[problem]]
+id = "two-classes"
+level = "stretch"
+form = "compare"
+answer = "2"
+unit = { en = "students" }
+given = { hi = 6, k = 3 }
+check = 'histogram(figure.line_plot[0], 0, given.hi, 1)[given.k] - histogram(figure.line_plot[1], 0, given.hi, 1)[given.k]'
+cross_check = 'Data(figure.line_plot[0]).frequency(given.k) - Data(figure.line_plot[1]).frequency(given.k)'
+trap = 'len(figure.line_plot[0]) - len(figure.line_plot[1])'
+figure = { line_plot = [[1, 2, 2, 3, 3, 3, 3, 4, 4, 5], [1, 2, 3, 3, 4, 4, 4, 5, 5]], names = ["Class A", "Class B"], scale = [0, "{given.hi}"], title = "Books read this week" }
+text = { en = "Each X is one student. How many more students in Class A than in Class B read exactly {given.k} books?" }
+work = { en = "Count the Xs above {given.k} in each class, then subtract." }
+hints = { en = ["Look at the number 3 on each line plot.", "Count the Xs above 3 in Class A, then in Class B.", "Subtract the smaller count from the larger one."] }
+solution = { en = ["Class A has 4 Xs above {given.k} and Class B has 2.", "{} more students in Class A read exactly {given.k} books."] }
+
+# The tallest stack.
+[[problem]]
+id = "tallest"
+level = "practice"
+form = "most"
+answer = "3"
+unit = { en = "students" }
+given = { hi = 6 }
+check = 'max(histogram(figure.line_plot, 0, given.hi, 1))'
+cross_check = 'Data(figure.line_plot).frequency(Data(figure.line_plot).mode()[0])'
+trap = 'Data(figure.line_plot).mode()[0]'
+figure = { line_plot = [1, 2, 3, 3, 4, 4, 4, 5, 5], scale = [0, "{given.hi}"], title = "Class B: books read" }
+text = { en = "Each X is one student in Class B. How many students are in the tallest stack of Xs?" }
+work = { en = "Count the Xs in each stack and pick the largest count." }
+hints = { en = ["A stack is all the Xs above one number.", "Count each stack.", "Which stack has the most Xs?"] }
+solution = { en = ["The stacks above 1, 2, 3, 4 and 5 hold 1, 1, 2, 3 and 2 Xs.", "The tallest stack has {} students."] }
+
+# A scaled pictograph: the key says what a picture stands for.
+[[problem]]
+id = "pictograph"
+level = "practice"
+form = "missing"
+open = true
+given = { mon = 24, tue = 42, each = 6 }
+check = 'keep("diff", given.tue - given.mon); keep("tuepics", given.tue / given.each); keep("monpics", given.mon / given.each)'
+figure = { pictograph = [["Mon", "{given.mon}"], ["Tue", "{given.tue}"]], each = "{given.each}", as = "star", title = "Books borrowed" }
+text = { en = "Each star stands for {given.each} books. How many more books were borrowed on Tuesday than on Monday? Tell how you used the key." }
+work = { en = "Use the key to find how many books each row stands for." }
+hints = { en = ["Look at the key. What is one star worth?", "Count the stars in each row, then use the key.", "Subtract Monday's books from Tuesday's books."] }
+look_for = { en = ["Reads the key and counts {kept.monpics} stars for Monday and {kept.tuepics} stars for Tuesday.", "Multiplies the stars by {given.each} to find the books and subtracts, getting {kept.diff} more books.", "Writes the answer as a number of books, not a number of stars."] }
+
+# A scaled bar graph: values between the lines.
+[[problem]]
+id = "bar-graph"
+level = "stretch"
+form = "direct"
+open = true
+given = { mon = 20, tue = 35, wed = 15, step = 5 }
+check = 'keep("total", given.mon + given.tue + given.wed); keep("least", given.wed)'
+figure = { bar_graph = [["Mon", "{given.mon}"], ["Tue", "{given.tue}"], ["Wed", "{given.wed}"]], step = "{given.step}", top = 40, title = "Books read", axes = ["Day", "Books"] }
+text = { en = "The scale on the bar graph counts by {given.step}s. How many books were read on the three days in all? Tell how you read the bars that end between the labeled numbers." }
+work = { en = "Read each bar at the scale, then add the three amounts." }
+hints = { en = ["Find where each bar ends and read the scale at that height.", "Each line is 5 more than the line below it.", "Add the three amounts."] }
+look_for = { en = ["Reads each bar at the scale, including the one that ends between labeled numbers.", "Adds the three amounts to get {kept.total} books.", "Explains that each line counts by {given.step}, so a bar halfway between two labels is {given.step} more than the lower label."] }
+
+# A circle graph shows only the total of each category.
+[[problem]]
+id = "circle-graph"
+level = "stretch"
+form = "cases"
+open = true
+given = { dogs = 8, cats = 6, fish = 4 }
+check = 'keep("all", given.dogs + given.cats + given.fish); keep("diff", given.dogs - given.fish)'
+figure = { circle_graph = [["dogs", "{given.dogs}"], ["cats", "{given.cats}"], ["fish", "{given.fish}"]], title = "Pets in our class" }
+text = { en = "How many pets are there in all? How many more dogs are there than fish? Tell how you found each answer." }
+work = { en = "Read the number on each part of the circle, then add or subtract." }
+hints = { en = ["Each part of the circle is labeled with its total.", "To find all the pets, put the three parts together.", "To compare dogs and fish, take the smaller part from the larger."] }
+look_for = { en = ["Adds the three parts to find {kept.all} pets in all.", "Subtracts the fish from the dogs to find {kept.diff} more dogs.", "Reads the totals from the labels on the parts and does not measure the sizes of the slices."] }
+
+# An informal comparison of two data sets, in words.
+[[problem]]
+id = "compare-words"
+level = "challenge"
+form = "compare"
+open = true
+figure = { line_plot = [[1, 2, 2, 3, 3, 3, 3, 4, 4, 5], [1, 2, 3, 3, 4, 4, 4, 5, 5]], names = ["Class A", "Class B"], scale = [0, 6], title = "Books read this week" }
+text = { en = "Look at the line plots for Class A and Class B. Write two sentences that compare how many books the classes read, and tell which numbers on the plots you used." }
+work = { en = "Look at where the Xs bunch up in each class." }
+hints = { en = ["Where is the tallest stack in each class?", "Do the Xs of one class sit farther to the right?", "Use words like more, fewer, most and about the same."] }
+look_for = { en = ["Writes a comparison that is true for the plots, such as the Class B Xs sit farther to the right.", "Names the numbers or stacks on the plots that support each sentence.", "Compares both classes in the same unit, books, and not one class alone."] }

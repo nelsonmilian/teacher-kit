@@ -1,0 +1,87 @@
+checker = "dsl"
+example = false
+grade = 3
+benchmarks = ["MA.3.GR.2.3"]
+langs = ["en"]
+
+[title]
+en = "Perimeter or area? Real-world rectangles"
+
+# Perimeter in a real-world setting: the distance around.
+[[problem]]
+id = "fence"
+level = "practice"
+form = "direct"
+answer = "26"
+unit = { en = "feet" }
+given = { l = 8, w = 5 }
+check = 'polygon_perimeter([given.l, given.w, given.l, given.w])'
+cross_check = '2 * (given.l + given.w)'
+trap = 'rect_area(given.l, given.w)'
+figure = { shape = [[0, 0], ['{given.l}', 0], ['{given.l}', '{given.w}'], [0, '{given.w}']], sides = ['{given.l} ft', '{given.w} ft', '', ''] }
+text = { en = "Mia puts a fence around a rectangular garden that is {given.l} feet long and {given.w} feet wide. How many feet of fence does she need to go all the way around?" }
+work = { en = "Say whether the fence goes around the garden or covers it, then solve." }
+hints = { en = ["The fence goes around the edge of the garden.", "A rectangle has two sides of each length.", "Add the length of all four sides."] }
+solution = { en = ["The fence goes around all four sides: {given.l}, {given.w}, {given.l} and {given.w}.", "Mia needs {} feet of fence."] }
+
+# Area in a real-world setting: the space covered.
+[[problem]]
+id = "carpet"
+level = "practice"
+form = "missing"
+answer = "54"
+unit = { en = "square feet" }
+given = { l = 9, w = 6 }
+check = 'rect_area(given.l, given.w)'
+cross_check = 'given.l * (given.w - 1) + given.l'
+trap = 'polygon_perimeter([given.l, given.w, given.l, given.w])'
+text = { en = "A carpet covers the floor of a room that is {given.l} feet long and {given.w} feet wide. How many square feet of carpet does it take to cover the floor?" }
+work = { en = "Say whether the carpet goes around the room or covers it, then solve." }
+hints = { en = ["The carpet covers the whole floor, not just the edge.", "Picture rows of squares one foot on a side.", "Multiply the length by the width."] }
+solution = { en = ["The carpet covers the floor, so we find the area: {given.l} × {given.w}.", "It takes {} square feet of carpet."] }
+
+# A mistake: the area was found when the edge was asked for.
+[[problem]]
+id = "binding"
+level = "stretch"
+form = "mistake"
+answer = "22"
+unit = { en = "feet" }
+given = { l = 7, w = 4 }
+check = 'polygon_perimeter([given.l, given.w, given.l, given.w])'
+cross_check = 'given.l + given.w + given.l + given.w'
+trap = 'rect_area(given.l, given.w)'
+text = { en = "A rug is {given.l} feet long and {given.w} feet wide. Binding tape goes around the edge of the rug. Leo says he needs 28 feet of tape because {given.l} × {given.w} = 28. How many feet of tape does the rug need?" }
+work = { en = "Decide whether the tape covers the rug or goes around it." }
+hints = { en = ["Leo found the number of squares that cover the rug.", "Tape goes around the edge, like a fence.", "Add all four sides."] }
+solution = { en = ["The tape goes around the edge, so we add the four sides, not multiply two of them.", "The rug needs {} feet of tape."] }
+
+# Same area, different perimeters.
+[[problem]]
+id = "same-area"
+level = "challenge"
+form = "compare"
+answer = "12"
+unit = { en = "feet" }
+given = { a = 12, b = 1, c = 4, d = 3 }
+check = 'polygon_perimeter([given.a, given.b, given.a, given.b]) - polygon_perimeter([given.c, given.d, given.c, given.d])'
+cross_check = '2 * ((given.a - given.c) + (given.b - given.d))'
+trap = 'given.a - given.c'
+text = { en = "Two mats each cover 12 square feet. The first mat is {given.a} feet by {given.b} foot. The second is {given.c} feet by {given.d} feet. How many more feet of edging does the first mat need than the second?" }
+work = { en = "Edging goes around a mat. Find each perimeter, then subtract." }
+hints = { en = ["Both mats cover the same amount of floor, so the area will not help.", "Edging goes around the outside.", "Find the distance around each mat, then subtract."] }
+solution = { en = ["The first mat has a perimeter of 26 feet and the second has 14 feet.", "The first mat needs {} more feet of edging."] }
+
+# A reader judges the model and the choice of perimeter or area.
+[[problem]]
+id = "model"
+level = "practice"
+form = "cases"
+open = true
+given = { l = 6, w = 3 }
+figure = { shape = [[0, 0], ['{given.l}', 0], ['{given.l}', '{given.w}'], [0, '{given.w}']], grid = true }
+check = 'keep("area", rect_area(given.l, given.w)); keep("perimeter", polygon_perimeter([given.l, given.w, given.l, given.w]))'
+text = { en = "A rectangular pool is {given.l} squares long and {given.w} squares wide on the grid. Sara wants to cover the pool with a cover. Max wants to put a rope around the pool. Tell which one needs area and which needs perimeter, and find both with their units in words." }
+work = { en = "Show each answer on the grid, write the formula, and name the unit." }
+hints = { en = ["One of them covers the inside and one goes around the edge.", "Count squares for the cover, and sides for the rope.", "A cover is measured in square units and a rope in units of length."] }
+look_for = { en = ["Says that the cover needs the area and the rope needs the perimeter.", "Finds the area as {kept.area} square units from the squares or by multiplying, and the perimeter as {kept.perimeter} units by adding the four sides.", "Writes each answer with its unit in words, square units for area and units for perimeter."] }

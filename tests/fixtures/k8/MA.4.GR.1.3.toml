@@ -1,0 +1,84 @@
+checker = "dsl"
+example = false
+grade = 4
+benchmarks = ["MA.4.GR.1.3"]
+langs = ["en"]
+
+[title]
+en = "Finding an unknown angle"
+
+# Florida's own example: a 60° angle cut into two angles, one of them 25°.
+[[problem]]
+id = "florida"
+level = "practice"
+form = "missing"
+open = true
+given = { w = 60, a = 25 }
+check = 'keep("other", given.w - given.a)'
+figure = { geometry = [{ point = "O", at = [0, 0] }, { point = "A", at = [5, 0] }, { point = "C", from = "O", turn = 25, far = 4 }, { point = "B", from = "O", turn = 60, far = 5 }, { segment = "OA" }, { segment = "OC" }, { segment = "OB" }, { angle = "AOC", label = "25°", arcs = 1 }, { angle = "COB", label = "?", arcs = 2 }] }
+text = { en = 'A \({given.w}^\circ\) angle is cut into two angles. One of them is \({given.a}^\circ\). Write an equation with a letter for the other angle, then find its measure.' }
+work = { en = "Write the equation, then solve it, and say what the answer means for the picture." }
+hints = { en = ["The two small angles together make the whole angle.", "Write the small angle you know plus the unknown angle equal to the whole angle.", "What number added to 25 makes 60?"] }
+look_for = { en = ["Writes an equation with a letter that shows the parts adding to the whole, such as {given.a} + x = {given.w}.", "Finds the other angle to be {kept.other} degrees, a whole number, and checks that it fits the picture.", "Accepts an equivalent equation, such as {given.w} - {given.a} = x."] }
+
+# A right angle cut in two.
+[[problem]]
+id = "square-corner"
+level = "practice"
+form = "direct"
+answer = "53"
+unit = { en = "degrees" }
+given = { a = 37 }
+check = 'angle_pair("complementary", given.a)'
+cross_check = 'known(90) - given.a'
+trap = 'angle_pair("supplementary", given.a)'
+text = { en = 'A square corner is a right angle. A line cuts it into two angles. One is \({given.a}^\circ\). What is the other?' }
+work = { en = "Write an equation with a letter for the unknown angle, then solve it." }
+hints = { en = ["A right angle measures 90°.", "The two parts add to the right angle.", "What number added to 37 makes 90?"] }
+solution = { en = ['The parts make a right angle: \({given.a} + x = 90\).', "The other angle is {} degrees."] }
+
+# Two angles on a straight line.
+[[problem]]
+id = "straight"
+level = "stretch"
+form = "mistake"
+answer = "125"
+unit = { en = "degrees" }
+given = { a = 55 }
+check = 'angle_pair("supplementary", given.a)'
+cross_check = 'known(180) - given.a'
+trap = 'angle_pair("complementary", given.a)'
+text = { en = 'Two angles make a straight line. One is \({given.a}^\circ\). Rae says the other is smaller than 90° because she used 90 instead of 180. What is the other angle?' }
+work = { en = "Write an equation with a letter for the unknown angle, then solve it." }
+hints = { en = ["A straight line is 180°.", "The two angles are parts of the straight angle.", "What number added to 55 makes 180?"] }
+solution = { en = ['The parts make a straight angle: \({given.a} + x = 180\).', "The other angle is {} degrees."] }
+
+# A triangle's three angles.
+[[problem]]
+id = "triangle"
+level = "stretch"
+form = "backwards"
+answer = "50"
+unit = { en = "degrees" }
+given = { a = 60, b = 70 }
+check = 'polygon_angle_sum(3) - given.a - given.b'
+cross_check = 'known(180) - (given.a + given.b)'
+trap = 'given.a + given.b'
+text = { en = 'A triangle has angles of \({given.a}^\circ\) and \({given.b}^\circ\). What is the third angle?' }
+work = { en = "Write an equation with a letter for the unknown angle, then solve it." }
+hints = { en = ["The three angles of a triangle are parts of 180°.", "Add the two angles you know.", "What number added to that sum makes 180?"] }
+solution = { en = ['The three parts make 180: \({given.a} + {given.b} + x = 180\).', "The third angle is {} degrees."] }
+
+# A reader judges the equation.
+[[problem]]
+id = "write-equation"
+level = "practice"
+form = "direct"
+open = true
+given = { w = 90, a = 40 }
+check = 'keep("rest", given.w - given.a)'
+figure = { geometry = [{ point = "O", at = [0, 0] }, { point = "A", at = [5, 0] }, { point = "C", from = "O", turn = 40, far = 4 }, { point = "B", from = "O", turn = 90, far = 5 }, { segment = "OA" }, { segment = "OC" }, { segment = "OB" }, { right = "AOB" }, { angle = "AOC", label = "40°", arcs = 1 }, { angle = "COB", label = "x", arcs = 2 }] }
+text = { en = 'A \({given.w}^\circ\) angle is cut into two angles. One is \({given.a}^\circ\) and the other is called \(x\). Write an equation that shows how the angles fit together. You do not need to solve it.' }
+work = { en = "Write the equation with x for the unknown angle." }
+hints = { en = ["What do the two small angles make together?", "The whole angle is the one named in the problem.", "Write the known angle plus x on one side."] }
+look_for = { en = ["Writes an equation such as {given.a} + x = {given.w} that shows the two angles as parts that add to the whole angle.", "Uses a letter for the unknown angle, and {given.w} for the whole.", "Accepts an equivalent equation, such as {given.w} - {given.a} = x, which gives {kept.rest}, if it matches the picture."] }

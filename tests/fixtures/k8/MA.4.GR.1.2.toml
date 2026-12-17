@@ -1,0 +1,78 @@
+checker = "dsl"
+example = false
+grade = 4
+benchmarks = ["MA.4.GR.1.2"]
+langs = ["en"]
+
+[title]
+en = "Measuring, drawing and adding angles"
+
+# The reader judges the measuring: the child reads a protractor.
+[[problem]]
+id = "read-protractor"
+level = "practice"
+form = "direct"
+open = true
+figure = { protractor = 65 }
+check = 'keep("deg", figure.protractor)'
+text = { en = 'The protractor shows an angle. Read its measure in degrees, and say which scale you used.' }
+work = { en = "Start at the 0 on the side that lies along the baseline." }
+hints = { en = ["Which side of the angle lies along the baseline?", "Read the scale that starts at 0 on that side.", "Is the angle less than a right angle?"] }
+look_for = { en = ["Reads {kept.deg} degrees, within about 2 degrees of it.", "Uses the scale that starts at 0 on the side along the baseline, and does not read the other scale.", "Says whether the angle is less or more than a right angle as a check."] }
+
+# Additive: two parts of a larger angle.
+[[problem]]
+id = "parts-add"
+level = "practice"
+form = "backwards"
+answer = "75"
+unit = { en = "degrees" }
+given = { a = 30, b = 45 }
+check = "given.a + given.b"
+cross_check = "given.b + given.a"
+trap = "given.b - given.a"
+text = { en = 'An angle is cut into two angles that do not overlap. One measures \({given.a}^\circ\) and the other \({given.b}^\circ\). What does the whole angle measure?' }
+work = { en = "Add the measures of the two parts." }
+hints = { en = ["The whole angle is made of the two parts.", "Do the parts overlap?", "Add 30 and 45."] }
+solution = { en = ['The measures of the parts add: \({given.a} + {given.b} = {}\).', "The whole angle measures {} degrees."] }
+
+# Additive the other way: a part of a straight line.
+[[problem]]
+id = "straight-part"
+level = "stretch"
+form = "missing"
+answer = "125"
+unit = { en = "degrees" }
+given = { a = 55 }
+check = 'angle_pair("supplementary", given.a)'
+cross_check = "known(180) - given.a"
+trap = "known(90) - given.a"
+text = { en = 'A straight angle is cut into two angles. One measures \({given.a}^\circ\). What does the other measure?' }
+work = { en = "Say what a straight angle measures, then take away the part you know." }
+hints = { en = ["A straight angle is a flat line.", "The two parts make the whole straight angle.", "What number added to 55 makes the whole?"] }
+solution = { en = ["A straight angle measures 180 degrees, so the other part is 180 minus 55.", "It measures {} degrees."] }
+
+# The reader judges the estimate.
+[[problem]]
+id = "estimate"
+level = "practice"
+form = "direct"
+open = true
+text = { en = 'Look at a corner of a sheet of paper, a corner of a book and the point of a pencil. For each angle, say if it is closer to 30°, 45°, 60°, 90° or 180° and why. Do not use a protractor.' }
+work = { en = "Compare each angle to a square corner or half of one." }
+hints = { en = ["A square corner is 90°.", "Fold a square corner in half to get 45°.", "Is the angle wider or narrower than the fold?"] }
+look_for = { en = ["Names a benchmark angle for each angle and gives a reason such as 'less than a square corner but more than half of one'.", "Names a benchmark close to the real angle, with a difference that a child could not tell by eye.", "Does not give an exact measure for something that was only estimated."] }
+
+# The reader judges the drawing.
+[[problem]]
+id = "draw-angle"
+level = "stretch"
+form = "direct"
+open = true
+given = { a = 70 }
+figure = { protractor = "" }
+text = { en = 'Use a protractor to draw an angle of \({given.a}^\circ\). Label the angle with its measure.' }
+work = { en = "Draw a ray, line up the protractor, and mark the point." }
+hints = { en = ["Put the center of the protractor on the end of the ray.", "Line up the ray with 0.", "Mark where the scale shows the measure and draw the second ray."] }
+look_for = { en = ["Draws two rays from one point that open to {given.a} degrees, within about 2 degrees.", "Uses the scale that starts at 0 on the ray that lies along the baseline.", "Labels the angle with its measure."] }
+check = 'keep("shown", given.a)'

@@ -1,0 +1,80 @@
+checker = "dsl"
+example = false
+grade = 4
+benchmarks = ["MA.4.NSO.1.2"]
+langs = ["en"]
+
+[title]
+en = "Read and write whole numbers: standard, expanded and word form"
+
+# Florida's own number: the sum of the value of each digit.
+[[problem]]
+id = "florida"
+level = "practice"
+form = "direct"
+answer = "200000 + 70000 + 5000 + 800 + 2"
+show_as = "math"
+given = { n = 275802 }
+check = "expanded(given.n)"
+cross_check = "Sum(given.n - mod(given.n, 100000), mod(given.n, 100000) - mod(given.n, 10000), mod(given.n, 10000) - mod(given.n, 1000), mod(given.n, 1000) - mod(given.n, 100), mod(given.n, 10))"
+trap = "Sum(given.n - mod(given.n, 100000), mod(given.n, 100000) - mod(given.n, 10000), mod(given.n, 10000) - mod(given.n, 1000), mod(given.n, 1000) - mod(given.n, 100), mod(given.n, 100) * 10)"
+text = { en = "Write {given.n} in expanded form, as the sum of the value of each digit." }
+work = { en = "Say the value of each digit, not just the digit." }
+hints = { en = ["The 2 on the left is in the hundred thousands place.", "Write the value of each digit and join the values with plus signs.", "A digit that is zero adds nothing, so leave it out."] }
+solution = { en = ["The digits are worth 200,000, 70,000, 5,000, 800 and 2. The tens digit is 0.", "In expanded form {given.n} is {}."] }
+
+# Florida's second way: each digit times its place.
+[[problem]]
+id = "products"
+level = "practice"
+form = "missing"
+answer = "2 × 100000 + 7 × 10000 + 5 × 1000 + 8 × 100 + 2 × 1"
+show_as = "math"
+given = { n = 275802 }
+check = "expanded(given.n).places()"
+cross_check = "Sum(Product(floor(given.n / 100000), 100000), Product(floor(mod(given.n, 100000) / 10000), 10000), Product(floor(mod(given.n, 10000) / 1000), 1000), Product(floor(mod(given.n, 1000) / 100), 100), Product(mod(given.n, 10), 1))"
+trap = "Sum(Product(floor(given.n / 100000), 10000), Product(floor(mod(given.n, 100000) / 10000), 1000), Product(floor(mod(given.n, 10000) / 1000), 100), Product(floor(mod(given.n, 1000) / 100), 10), Product(mod(given.n, 10), 1))"
+text = { en = "Write {given.n} as the sum of each digit times its place value." }
+work = { en = "Write each nonzero digit, a times sign, and its place value." }
+hints = { en = ["Each digit is multiplied by the value of its place.", "The 2 on the left is 2 times 100,000.", "Skip the digit that is 0."] }
+solution = { en = ["The nonzero digits are 2, 7, 5, 8 and 2, in the 100,000s, 10,000s, 1,000s, 100s and 1s places.", "{given.n} = {}."] }
+
+# A zero inside the number.
+[[problem]]
+id = "zeros"
+level = "stretch"
+form = "mistake"
+answer = "400000 + 7000 + 30"
+show_as = "math"
+given = { n = 407030 }
+check = "expanded(given.n)"
+cross_check = "Sum(given.n - mod(given.n, 100000), mod(given.n, 100000) - mod(given.n, 1000), mod(given.n, 1000))"
+trap = "Sum(given.n - mod(given.n, 100000), (mod(given.n, 100000) - mod(given.n, 1000)) * 10, mod(given.n, 1000))"
+text = { en = "Lin writes {given.n} in expanded form as \"400,000 + 70,000 + 30\". She skipped the zero in the ten thousands place and shifted a digit. Write {given.n} in expanded form correctly." }
+work = { en = "Say the place of each nonzero digit, then write its value." }
+hints = { en = ["Say the number's digits one at a time, in order, with the zeros.", "The 7 is in the thousands place, not the ten thousands.", "The 3 is in the tens place."] }
+solution = { en = ["{given.n} has 4 hundred thousands, 0 ten thousands, 7 thousands, 0 hundreds, 3 tens and 0 ones.", "In expanded form it is {}."] }
+
+# Reading aloud is observed.
+[[problem]]
+id = "read-aloud"
+level = "practice"
+form = "direct"
+open = true
+given = { n = 407030 }
+text = { en = "Read {given.n} aloud to a partner, as you say it in words. Then read 90,806 too." }
+work = { en = "Say the thousands first, then the rest of the number." }
+hints = { en = ["Say the part before the comma, and then the word thousand.", "Say the part after the comma.", "Do not say a zero place, just skip it."] }
+look_for = { en = ["Reads 407,030 as four hundred seven thousand thirty, saying thousand after the first three digits.", "Skips the zero places without adding words such as zero or oh.", "Reads 90,806 as ninety thousand eight hundred six."] }
+
+# Writing all three forms together: a reader judges the whole.
+[[problem]]
+id = "write-words"
+level = "stretch"
+form = "cases"
+open = true
+given = { n = 275802 }
+text = { en = "Write {given.n} in word form. Then write it in standard form with a comma, and in expanded form." }
+work = { en = "Write all three forms, one under the other." }
+hints = { en = ["Say the number out loud, then write what you say.", "Use a hyphen between the tens and the ones when both are used, as in twenty-five.", "Check that the three forms name the same number."] }
+look_for = { en = ["Writes two hundred seventy-five thousand eight hundred two, with each word spelled correctly and a hyphen in seventy-five.", "Writes the standard form 275,802 with the comma in the right place.", "Writes an expanded form that adds up to 275,802, as a sum of the values or of each digit times its place."] }

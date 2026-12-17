@@ -1,0 +1,73 @@
+checker = "dsl"
+example = false
+grade = 3
+benchmarks = ["MA.3.GR.2.4"]
+langs = ["en"]
+
+[title]
+en = "L-shaped figures: area and perimeter"
+
+# Florida's own example: an L-shaped pool made of two rectangles; the cover is the area.
+[[problem]]
+id = "pool-cover"
+level = "practice"
+form = "direct"
+answer = "36"
+unit = { en = "square meters" }
+given = { a = 8, b = 3, c = 3, d = 7, e = 5, f = 4 }
+check = 'rect_area(given.a, given.b) + rect_area(given.c, given.f)'
+cross_check = 'rect_area(given.a, given.d) - rect_area(given.e, given.f)'
+trap = 'polygon_perimeter([given.a, given.b, given.e, given.f, given.c, given.d])'
+figure = { shape = [[0, 0], ['{given.a}', 0], ['{given.a}', '{given.b}'], ['{given.c}', '{given.b}'], ['{given.c}', '{given.d}'], [0, '{given.d}']], sides = ['{given.a} m', '{given.b} m', '{given.e} m', '{given.f} m', '{given.c} m', '{given.d} m'] }
+text = { en = "A pool is shaped like an L, made of two rectangles that do not overlap. A cover for the pool is to be cut. The sides are labeled in meters. How many square meters is the pool cover?" }
+work = { en = "Split the L into two rectangles, find each area, then add." }
+hints = { en = ["Draw a line that splits the L into two rectangles.", "The bottom rectangle is 8 meters by 3 meters. How long and how wide is the other one?", "Find the area of each rectangle and add them."] }
+solution = { en = ["The bottom rectangle is {given.a} by {given.b} and the upright rectangle is {given.c} by {given.f}: 24 and 12 square meters.", "The cover is {} square meters."] }
+
+# Perimeter follows the outside edge only.
+[[problem]]
+id = "border"
+level = "practice"
+form = "missing"
+answer = "38"
+unit = { en = "meters" }
+given = { a = 10, b = 4, c = 4, d = 9, e = 6, f = 5 }
+check = 'polygon_perimeter([given.a, given.b, given.e, given.f, given.c, given.d])'
+cross_check = '2 * (given.a + given.d)'
+trap = 'polygon_perimeter([given.a, given.b, given.a, given.b]) + polygon_perimeter([given.c, given.f, given.c, given.f])'
+figure = { shape = [[0, 0], ['{given.a}', 0], ['{given.a}', '{given.b}'], ['{given.c}', '{given.b}'], ['{given.c}', '{given.d}'], [0, '{given.d}']], sides = ['{given.a} m', '{given.b} m', '{given.e} m', '{given.f} m', '{given.c} m', '{given.d} m'] }
+text = { en = "A patio is shaped like an L. A strip of edging goes once around the outside of the patio. The sides are labeled in meters. How many meters of edging does it take?" }
+work = { en = "Add the lengths of the sides along the outside edge only." }
+hints = { en = ["Edging goes along the outside edge of the whole patio.", "Walk around the edge and add each side once.", "A line where two rectangles meet is inside the patio, so it gets no edging."] }
+solution = { en = ["The six outside sides are {given.a}, {given.b}, {given.e}, {given.f}, {given.c} and {given.d} meters.", "The edging is {} meters."] }
+
+# A different split of the same L gives the same area.
+[[problem]]
+id = "other-split"
+level = "stretch"
+form = "mistake"
+answer = "36"
+unit = { en = "square meters" }
+given = { a = 8, b = 3, c = 3, d = 7, e = 5 }
+check = 'rect_area(given.c, given.d) + rect_area(given.e, given.b)'
+cross_check = 'rect_area(given.a, given.d) - rect_area(given.e, given.d - given.b)'
+trap = 'rect_area(given.c, given.d) + rect_area(given.a, given.b)'
+figure = { shape = [[0, 0], ['{given.a}', 0], ['{given.a}', '{given.b}'], ['{given.c}', '{given.b}'], ['{given.c}', '{given.d}'], [0, '{given.d}']], sides = ['{given.a} m', '{given.b} m', '{given.e} m', '', '{given.c} m', '{given.d} m'] }
+text = { en = "Ana split an L-shaped garden into a bottom rectangle {given.a} m by {given.b} m and an upright rectangle {given.c} m by 4 m, and found its area. Ben split the same garden the other way, into a tall rectangle {given.c} m by {given.d} m and a rectangle {given.e} m by {given.b} m. Ben added the tall rectangle and the bottom {given.a} m by {given.b} m rectangle, and says the garden is bigger than Ana found. What is the area of the garden?" }
+work = { en = "Use Ben's two non-overlapping rectangles, find each area, then add." }
+hints = { en = ["Ben's two rectangles must not overlap.", "The tall rectangle takes the whole left side.", "What is left of the bottom part after the tall rectangle?"] }
+solution = { en = ["The tall rectangle is {given.c} by {given.d} and the rest of the bottom is {given.e} by {given.b}: 21 and 15 square meters.", "The garden is {} square meters, the same as Ana found."] }
+
+# A reader judges the model: splitting the figure in more than one way.
+[[problem]]
+id = "split"
+level = "challenge"
+form = "cases"
+open = true
+given = { a = 8, b = 3, c = 3, d = 7 }
+figure = { shape = [[0, 0], ['{given.a}', 0], ['{given.a}', '{given.b}'], ['{given.c}', '{given.b}'], ['{given.c}', '{given.d}'], [0, '{given.d}']], grid = true }
+check = 'keep("area", rect_area(given.a, given.b) + rect_area(given.c, given.d - given.b))'
+text = { en = "Draw this L in two different ways as two rectangles that do not overlap. Write the dimensions of each rectangle, and find the area of the L each way." }
+work = { en = "Draw one line each time, label both rectangles, and write the area with its unit in words." }
+hints = { en = ["A line can go across the L or down it.", "Write the length and width of each piece on your drawing.", "Do both ways give the same area?"] }
+look_for = { en = ["Splits the L into two non-overlapping rectangles in two different ways, one with a horizontal line and one with a vertical line.", "Labels each rectangle with its whole-number length and width.", "Finds the same area, {kept.area} square units, each way and writes the unit in words."] }

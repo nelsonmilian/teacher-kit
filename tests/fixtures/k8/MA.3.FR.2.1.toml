@@ -1,0 +1,84 @@
+checker = "dsl"
+example = false
+grade = 3
+benchmarks = ["MA.3.FR.2.1"]
+langs = ["en"]
+
+[title]
+en = "Comparing and ordering fractions with the same numerator or denominator"
+
+# Florida's own pair: the same numerator.
+[[problem]]
+id = "same-numerator"
+level = "practice"
+form = "compare"
+answer = "3/2"
+show_as = "text"
+given = { t = 3, h = 2, k = 3 }
+check = "given.t / min(given.h, given.k)"
+cross_check = "given.t / (given.h + given.k - max(given.h, given.k))"
+trap = "given.t / max(given.h, given.k)"
+text = { en = 'Which fraction is greater, \(\frac{{given.t}}{{given.h}}\) or \(\frac{{given.t}}{{given.k}}\)? Write the greater fraction.' }
+work = { en = "Both fractions have 3 parts. Compare the size of the parts." }
+hints = { en = ["Both fractions count 3 parts.", "Is a half bigger or smaller than a third?", "3 halves are 3 big parts, 3 thirds are 3 smaller parts."] }
+solution = { en = ["Both fractions have 3 parts, but a half is bigger than a third.", "So the greater fraction is {}."] }
+
+# The same denominator, in order.
+[[problem]]
+id = "same-denominator"
+level = "practice"
+form = "direct"
+answer = "3/8, 5/8, 9/8"
+show_as = "text"
+given = { a = 5, b = 9, c = 3, n = 8 }
+check = "[min(given.a, given.b, given.c) / given.n, (given.a + given.b + given.c - min(given.a, given.b, given.c) - max(given.a, given.b, given.c)) / given.n, max(given.a, given.b, given.c) / given.n]"
+cross_check = "[given.c / given.n, given.a / given.n, given.b / given.n]"
+trap = "[given.b / given.n, given.a / given.n, given.c / given.n]"
+text = { en = 'Write \(\frac{{given.a}}{{given.n}}\), \(\frac{{given.b}}{{given.n}}\) and \(\frac{{given.c}}{{given.n}}\) in order from least to greatest. Put a comma between the fractions.' }
+work = { en = "The parts are the same size, so compare how many parts." }
+hints = { en = ["All three fractions are counted in eighths.", "Compare the top numbers.", "More eighths is a greater fraction."] }
+solution = { en = ["All three count eighths, so the one with the fewest eighths is least.", "From least to greatest: {}."] }
+
+# The same numerator, in order: the denominators are reversed.
+[[problem]]
+id = "order-numerators"
+level = "stretch"
+form = "direct"
+answer = "5/12, 5/8, 5/6"
+show_as = "text"
+given = { t = 5, a = 8, b = 6, c = 12 }
+check = "[given.t / max(given.a, given.b, given.c), given.t / (given.a + given.b + given.c - min(given.a, given.b, given.c) - max(given.a, given.b, given.c)), given.t / min(given.a, given.b, given.c)]"
+cross_check = "[given.t / given.c, given.t / given.a, given.t / given.b]"
+trap = "[given.t / given.b, given.t / given.a, given.t / given.c]"
+text = { en = 'Write \(\frac{{given.t}}{{given.a}}\), \(\frac{{given.t}}{{given.b}}\) and \(\frac{{given.t}}{{given.c}}\) in order from least to greatest. Put a comma between the fractions.' }
+work = { en = "All three have 5 parts. Compare the size of the parts." }
+hints = { en = ["All three fractions have 5 parts.", "The more parts a whole is cut into, the smaller each part is.", "Twelfths are the smallest parts of the three."] }
+solution = { en = ["Each fraction has 5 parts, but twelfths are smaller than eighths, and eighths are smaller than sixths.", "From least to greatest: {}."] }
+
+# A mixed number against a fraction greater than one.
+[[problem]]
+id = "mixed"
+level = "stretch"
+form = "mistake"
+answer = "yes"
+show_as = "text"
+given = { w = 1, p = 3, d = 4, b = 5 }
+check = 'if max(given.w * given.d + given.p, given.b) == given.w * given.d + given.p { "yes" } else { "no" }'
+cross_check = 'if given.w + given.p / given.d > given.b / given.d { "yes" } else { "no" }'
+trap = 'if given.p > given.b { "yes" } else { "no" }'
+text = { en = "Lia says {given.b}/{given.d} is greater than {given.w} {given.p}/{given.d} because {given.b} is greater than {given.p}. Is {given.w} {given.p}/{given.d} greater than {given.b}/{given.d}? Write yes or no." }
+work = { en = "Write {given.w} {given.p}/{given.d} as a number of fourths." }
+hints = { en = ["Both numbers count fourths.", "1 whole is 4 fourths.", "How many fourths is 1 3/4?"] }
+solution = { en = ["{given.w} {given.p}/{given.d} is 4 fourths and {given.p} fourths, or 7 fourths. {given.b}/{given.d} is 5 fourths.", "So the answer is {}."] }
+
+# Plot on a number line.
+[[problem]]
+id = "plot"
+level = "practice"
+form = "direct"
+open = true
+figure = { line = [0, 2], step = "1/4", labels = [0, 1, 2] }
+text = { en = "Plot 3/2 and 3/3 on this number line. Which one is to the right? Write < or > between them." }
+work = { en = "Count the marks: each one is a fourth, so count the steps to each fraction." }
+hints = { en = ["Each mark is 1/4. 3/3 is the same as one whole.", "3/2 is more than one whole.", "The number that is further right is greater."] }
+look_for = { en = ["Plots 3/3 at the mark for 1 and 3/2 halfway between 1 and 2.", "Labels each point and puts 3/2 to the right of 3/3.", "Writes a symbol that says 3/2 is greater than 3/3."] }

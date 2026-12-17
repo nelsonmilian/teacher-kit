@@ -1,0 +1,99 @@
+checker = "dsl"
+example = false
+grade = 3
+benchmarks = ["MA.3.AR.1.2"]
+langs = ["en"]
+
+[title]
+en = "One- and two-step stories"
+
+# Florida's own example: four teams of eleven and two referees.
+[[problem]]
+id = "teams"
+level = "practice"
+form = "direct"
+answer = "46"
+given = { teams = 4, players = 11, refs = 2 }
+check = "given.teams * given.players + given.refs"
+cross_check = "given.players + given.players + given.players + given.players + given.refs"
+trap = "given.teams + given.players + given.refs"
+text = { en = 'A group of students are playing soccer during lunch. How many students are needed to form {given.teams} teams with {given.players} players each and to have {given.refs} referees?' }
+work = { en = "Find the number of players first, then add the referees." }
+hints = { en = ["First find how many players are on all the teams.", "Four teams of 11 players is a multiplication.", "Then add the 2 referees."] }
+solution = { en = ["\\(4 \\times 11 = 44\\) players, and 2 referees more.", "The group needs {} students."] }
+look_for = { en = ["Shows the two steps in order: equal teams multiplied, then the referees added.", "Writes or draws a model that matches the story, such as four groups of eleven and two more.", "Gives the answer with its label, students."] }
+
+# One step: a related division fact, no remainder.
+[[problem]]
+id = "share"
+level = "practice"
+form = "missing"
+answer = "6"
+unit = { en = "stickers" }
+given = { total = 54, kids = 9 }
+check = "given.total / given.kids"
+cross_check = "(given.total / 2) / (given.kids / 2)"
+trap = "given.total - given.kids"
+text = { en = 'Ms. Ruiz has {given.total} stickers to share equally among {given.kids} students. How many stickers does each student get?' }
+work = { en = "Think of the multiplication fact that goes with the division." }
+hints = { en = ["The stickers are shared into equal groups.", "What number times 9 is 54?", "Use the nines facts."] }
+solution = { en = ["\\(54 \\div 9 = 6\\) because \\(6 \\times 9 = 54\\).", "Each student gets {} stickers."] }
+
+# Two steps: multiply, then take away. A student added instead.
+[[problem]]
+id = "bakery"
+level = "practice"
+form = "mistake"
+answer = "27"
+unit = { en = "muffins" }
+given = { trays = 3, each = 12, sold = 9 }
+check = "given.trays * given.each - given.sold"
+cross_check = "given.each + given.each + given.each - given.sold"
+trap = "given.trays + given.each - given.sold"
+text = { en = 'A baker bakes {given.trays} trays of {given.each} muffins and sells {given.sold} of them. Sam says the answer is \(3 + 12 - 9 = 6\). How many muffins are left?' }
+work = { en = "Find all the muffins first, then take away the ones sold." }
+hints = { en = ["Is this a story about adding three numbers?", "Each tray has 12 muffins, and there are 3 trays.", "Find the total first, then subtract."] }
+solution = { en = ["\\(3 \\times 12 = 36\\) muffins baked, and \\(36 - 9\\) are left.", "There are {} muffins left."] }
+
+# Two steps: divide into equal groups, then multiply.
+[[problem]]
+id = "balls"
+level = "stretch"
+form = "cases"
+answer = "8"
+unit = { en = "balls" }
+given = { kids = 36, team = 9, balls = 2 }
+check = "given.kids / given.team * given.balls"
+cross_check = "(given.kids / given.team) + (given.kids / given.team)"
+trap = "given.kids / given.team + given.balls"
+text = { en = 'There are {given.kids} students in the gym. They make teams of {given.team}. Each team needs {given.balls} balls. How many balls are needed?' }
+work = { en = "Find how many teams there are, then how many balls." }
+hints = { en = ["How many teams can be made?", "36 students in teams of 9 is a division.", "Each of those teams gets 2 balls."] }
+solution = { en = ["\\(36 \\div 9 = 4\\) teams, and \\(4 \\times 2\\) balls.", "They need {} balls."] }
+
+# Compare two products, then find how far apart they are.
+[[problem]]
+id = "cards"
+level = "stretch"
+form = "compare"
+answer = "2"
+unit = { en = "cards" }
+given = { packs = 4, in_pack = 12, boxes = 5, in_box = 10 }
+check = "max(given.packs * given.in_pack, given.boxes * given.in_box) - min(given.packs * given.in_pack, given.boxes * given.in_box)"
+cross_check = "abs(given.packs * given.in_pack - given.boxes * given.in_box)"
+trap = "given.packs * given.in_pack + given.boxes * given.in_box"
+text = { en = 'Ben has {given.packs} packs of {given.in_pack} cards. Ana has {given.boxes} boxes of {given.in_box} cards. How many more cards does the one with more have?' }
+work = { en = "Find each total, then find the difference." }
+hints = { en = ["Find Ben's cards and Ana's cards separately.", "Which total is greater?", "Subtract the smaller total from the greater."] }
+solution = { en = ["Ben has 48 cards and Ana has 50 cards.", "The one with more has {} more cards."] }
+
+# The model behind the story is judged by a reader.
+[[problem]]
+id = "own-story"
+level = "challenge"
+form = "backwards"
+open = true
+text = { en = 'Write a two-step story problem that fits \(5 \times 6 - 4\). Then draw a picture or bar model that shows both steps, and write the answer.' }
+work = { en = "Write your story, draw the model, and give the answer with a label." }
+hints = { en = ["What could 5 groups of 6 be?", "What could 4 be taken away?", "Draw 5 boxes with 6 in each, then cross out 4."] }
+look_for = { en = ["The story has groups of equal size that are put together first, and then a part that is taken away.", "The picture or model shows both steps, the equal groups and the part taken away.", "The answer comes from 5 × 6 = 30 and 30 − 4 = 26, and is written with a label that fits the story."] }

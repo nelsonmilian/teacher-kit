@@ -1,0 +1,88 @@
+checker = "dsl"
+example = false
+grade = 4
+benchmarks = ["MA.4.AR.2.1"]
+langs = ["en"]
+
+[title]
+en = "True or false equations"
+
+# Florida's own example, and equations with an operation on each side.
+[[problem]]
+id = "florida"
+level = "practice"
+form = "direct"
+answer = "false"
+show_as = "text"
+given = { a = 32, b = 8 }
+check = 'given.a / given.b == given.a - given.b - given.b - given.b - given.b'
+cross_check = 'given.a / given.b - (given.a - given.b - given.b - given.b - given.b) == 0'
+trap = 'given.a / given.b == given.a / given.b'
+text = { en = 'Is "\({given.a} \div {given.b} = {given.a} - {given.b} - {given.b} - {given.b} - {given.b}\)" true or false?' }
+work = { en = "Work out the left side and the right side." }
+hints = { en = ["Find 32 ÷ 8.", "Subtract 8 four times from 32.", "Is 4 the same as 0?"] }
+solution = { en = ['The left side is 4 and the right side is 0.', 'The equation is {}.'] }
+
+# A list: a product, a quotient, and a total on the left.
+[[problem]]
+id = "list"
+level = "practice"
+form = "cases"
+answer = "true, false, true"
+show_as = "text"
+given = { a = 7, b = 8, c = 56, d = 54, e = 9, f = 6 }
+check = '[given.a * given.b == given.c, given.d / given.e == given.f + given.e, given.c / given.b == given.a]'
+cross_check = '[given.c / given.b == given.a, given.d == given.e * (given.f + given.e), given.c == given.a * given.b]'
+trap = '[given.a * given.b == given.c, given.d / given.e == given.f, given.c / given.b == given.b]'
+text = { en = 'Is each equation true or false? Write true or false for each, in order: "\({given.a} \times {given.b} = {given.c}\)", "\({given.d} \div {given.e} = {given.f} + {given.e}\)", "\({given.c} \div {given.b} = {given.a}\)".' }
+work = { en = "Work out each side, then check if both sides are the same amount." }
+hints = { en = ["Find each side of the equal sign first.", "Is 54 ÷ 9 the same as 6 + 9?", "56 ÷ 8 is related to 7 × 8."] }
+solution = { en = ['7 × 8 is 56. 54 ÷ 9 is 6, and 6 + 9 is 15. 56 ÷ 8 is 7.', 'In order: {}.'] }
+
+# A multiplication on each side, within 12.
+[[problem]]
+id = "both-products"
+level = "practice"
+form = "compare"
+answer = "true"
+show_as = "text"
+given = { a = 4, b = 9, c = 6, d = 6 }
+check = 'given.a * given.b == given.c * given.d'
+cross_check = 'given.a * given.b - given.c * given.d == 0'
+trap = 'given.a + given.b == given.c + given.d'
+text = { en = 'Is "\({given.a} \times {given.b} = {given.c} \times {given.d}\)" true or false?' }
+work = { en = "Find the product on each side." }
+hints = { en = ["Find 4 × 9.", "Find 6 × 6.", "Are the two amounts the same?"] }
+solution = { en = ['Both products are 36.', 'The equation is {}.'] }
+
+# A student's mistake about the equal sign.
+[[problem]]
+id = "answer-first"
+level = "stretch"
+form = "mistake"
+answer = "true"
+show_as = "text"
+given = { a = 12, b = 4, c = 3 }
+check = 'given.a / given.b == given.c'
+cross_check = 'given.b * given.c == given.a'
+trap = 'given.a == given.b * given.c + given.b'
+text = { en = 'Kai says "\({given.c} = {given.a} \div {given.b}\)" is false because the answer must come after the equal sign. Is the equation true or false?' }
+work = { en = "Find the amount on each side of the equal sign." }
+hints = { en = ["What is 12 ÷ 4?", "12 ÷ 4 is 3.", "Both sides are 3."] }
+solution = { en = ['12 ÷ 4 is 3, and the other side is 3.', 'The equation is {}.'] }
+
+# Explain: a reader judges the comparison of the two sides.
+[[problem]]
+id = "explain"
+level = "stretch"
+form = "always"
+open = true
+given = { a = 32, b = 8 }
+check = '''
+keep("left", given.a / given.b)
+keep("right", given.a - given.b - given.b - given.b - given.b)
+'''
+text = { en = 'Explain why "\({given.a} \div {given.b} = {given.a} - {given.b} - {given.b} - {given.b} - {given.b}\)" is false.' }
+work = { en = "Write what each side equals and compare them." }
+hints = { en = ["What does the left side equal?", "What does the right side equal?", "What does the equal sign say about the two sides?"] }
+look_for = { en = ["Says the left side is {kept.left} and the right side is {kept.right}.", "Says the equation is false because the two sides are not the same amount.", "Accepts a correct reason in the child's own words, with the two values compared."] }

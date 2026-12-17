@@ -1,0 +1,82 @@
+checker = "dsl"
+example = false
+grade = 4
+benchmarks = ["MA.4.M.2.2"]
+langs = ["en"]
+
+[title]
+en = "Adding and subtracting money"
+
+# Florida's own change example.
+[[problem]]
+id = "change"
+level = "practice"
+form = "direct"
+answer = "$0.16"
+response = { kind = "money" }
+given = { paid = "$2.00", cost = "$1.84" }
+check = "money(given.paid - given.cost)"
+cross_check = "(given.paid * 100 - given.cost * 100) / 100"
+trap = "given.cost - given.paid + 1"
+text = { en = 'An item costs {given.cost}. You give the cashier {given.paid}. How much change should you get?' }
+work = { en = "Subtract the cost from the money you give." }
+hints = { en = ["Change is the money you give minus the cost.", "Line up the dollars and the cents.", "Count up from $1.84 to $2.00."] }
+solution = { en = ['\(2.00 - 1.84 = 0.16\).', 'The change is {}.'] }
+
+# Two steps: add the prices, then subtract from the money given.
+[[problem]]
+id = "two-steps"
+level = "stretch"
+form = "compare"
+answer = "$3.76"
+response = { kind = "money" }
+given = { a = "$3.75", b = "$2.49", paid = "$10.00" }
+check = "money(given.paid - (given.a + given.b))"
+cross_check = "(given.paid * 100 - given.a * 100 - given.b * 100) / 100"
+trap = "given.paid - given.a - given.b - 1"
+text = { en = 'Leo buys a sandwich for {given.a} and a juice for {given.b}. He pays with {given.paid}. How much change does he get?' }
+work = { en = "Add the two prices first, then subtract from what he pays." }
+hints = { en = ["Find the total cost first.", "Line up the decimal points to add.", "Subtract the total from $10.00."] }
+solution = { en = ['\(3.75 + 2.49 = 6.24\), and \(10.00 - 6.24 = 3.76\).', 'Leo gets {} in change.'] }
+
+# A sum with a mistake in regrouping the cents.
+[[problem]]
+id = "regroup"
+level = "stretch"
+form = "mistake"
+answer = "$9.15"
+response = { kind = "money" }
+given = { a = "$6.40", b = "$2.75" }
+check = "money(given.a + given.b)"
+cross_check = "(given.a * 100 + given.b * 100) / 100"
+trap = "given.a + given.b - 1"
+text = { en = 'Dana adds {given.a} and {given.b} and gets $8.15. Find the correct total.' }
+work = { en = "Line up the cents and regroup 100 cents as a dollar." }
+hints = { en = ["Add the cents first.", "40 cents and 75 cents make 115 cents.", "115 cents is 1 dollar and 15 cents."] }
+solution = { en = ['The cents make 115, which is $1.15, and the dollars make $8.', 'The total is {}.'] }
+
+# More than one right answer: Florida's no-pennies question, judged by a reader.
+[[problem]]
+id = "no-pennies"
+level = "stretch"
+form = "cases"
+open = true
+given = { cost = "$14.56" }
+check = 'keep("five", given.cost + 1 / 20)'
+text = { en = 'You spend {given.cost} at the grocery store. You do not want any pennies in your change. Name an amount of money you could give the cashier, and tell what change you would get.' }
+work = { en = "Find an amount more than the cost whose change can be made without pennies." }
+hints = { en = ["Change without pennies is made of nickels, dimes, quarters and bills.", "The change has to be a multiple of 5 cents.", "If you give 5 cents more than the cost, how much change is that?"] }
+look_for = { en = ["Names an amount of money more than {given.cost}, such as {kept.five}, and says the change.", "Shows the change is made only of nickels, dimes, quarters or bills, so it can be made with no pennies.", "Accepts any amount more than the cost whose difference from the cost can be made with no pennies."] }
+
+# The coins that make change: a reader judges the choice.
+[[problem]]
+id = "coins"
+level = "practice"
+form = "always"
+open = true
+given = { paid = "$2.00", cost = "$1.84" }
+check = 'keep("change", money(given.paid - given.cost))'
+text = { en = 'An item costs {given.cost}. You give the cashier {given.paid}. Show two different groups of coins the cashier could give you as change.' }
+work = { en = "Write the coins in each group and the value they make." }
+hints = { en = ["First find how much change you need.", "Use dimes, nickels and pennies.", "Do both groups make the same amount?"] }
+look_for = { en = ["Gives a first group of coins that makes {kept.change}, such as a dime, a nickel and a penny.", "Gives a second, different group of coins that also makes {kept.change}.", "Counts the value of each group correctly, with a cent sign or a decimal amount."] }

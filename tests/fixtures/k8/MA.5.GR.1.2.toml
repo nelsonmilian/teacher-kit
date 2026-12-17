@@ -1,0 +1,77 @@
+checker = "dsl"
+example = false
+grade = 5
+benchmarks = ["MA.5.GR.1.2"]
+langs = ["en"]
+
+[title]
+en = "Faces, edges and bases of solid figures"
+
+# Count faces from the base of a prism.
+[[problem]]
+id = "prism-faces"
+level = "practice"
+form = "direct"
+answer = "6"
+given = { l = 4, w = 3 }
+check = "Shape([[0, 0], [given.l, 0], [given.l, given.w], [0, given.w]]).sides + 2"
+cross_check = 'solid("cube").faces'
+trap = "Shape([[0, 0], [given.l, 0], [given.l, given.w], [0, given.w]]).sides"
+figure = { box = [4, 3, 2] }
+text = { en = "A right prism has two bases. Each base is a quadrilateral with corners at (0, 0), ({given.l}, 0), ({given.l}, {given.w}) and (0, {given.w}). How many faces does the prism have in all, counting the two bases?" }
+work = { en = "Count the side faces, then add the bases." }
+hints = { en = ["Each side of a base has one side face above it.", "How many sides does a base have?", "Add the two bases."] }
+solution = { en = ["The base has 4 sides, so there are 4 rectangular side faces and 2 bases.", "The prism has {} faces."] }
+
+# A pyramid has one base.
+[[problem]]
+id = "pyramid-faces"
+level = "practice"
+form = "mistake"
+answer = "5"
+given = { s = 10, t = 4, h = 12, k = 13 }
+check = '''
+extra(given.h)
+extra(given.k)
+extra(given.t)
+Shape([[0, 0], [given.s, 0], [given.s, given.s], [0, given.s]]).sides + 1
+'''
+cross_check = 'solid("square pyramid").faces'
+trap = "given.t"
+figure = { solid = "pyramid", base = "{given.s}", height = "{given.h}", slant = "{given.k}", unit = "cm" }
+text = { en = "Ravi says this right pyramid has {given.t} faces because it has {given.t} slanted faces. Its base is a square with sides of {given.s} cm, its height is {given.h} cm and its slanted height is {given.k} cm. How many faces does the pyramid have in all, counting the base?" }
+work = { en = "Count the slanted faces and the base." }
+hints = { en = ["Each side of the base has a slanted face above it.", "Does Ravi's count include the base?", "How many bases does a pyramid have?"] }
+solution = { en = ["The square base has 4 sides, so there are 4 triangular faces and 1 base.", "The pyramid has {} faces."] }
+
+# The faces of a pyramid are triangles: name them.
+[[problem]]
+id = "pyramid-face"
+level = "practice"
+form = "compare"
+answer = "isosceles"
+show_as = "text"
+given = { a = 13, b = 13, c = 10, h = 12 }
+figure = { solid = "pyramid", base = "{given.c}", height = "{given.h}", slant = "{given.a}", unit = "cm" }
+check = '''
+extra(given.h)
+triangle_class(given.a, given.b, given.c)
+'''
+cross_check = "if given.a == given.b && given.b == given.c { \"equilateral\" } else { if given.a == given.b || given.b == given.c || given.a == given.c { \"isosceles\" } else { \"scalene\" } }"
+trap = "if given.a == given.b && given.b == given.c { \"equilateral\" } else { \"scalene\" }"
+text = { en = "Each slanted face of a right pyramid with a square base is a triangle. The pyramid is {given.h} cm tall. The sides of one slanted face are {given.a} cm, {given.b} cm and {given.c} cm. Classify that face by its sides as scalene, isosceles or equilateral." }
+work = { en = "Compare the three sides of one slanted face." }
+hints = { en = ["The slanted faces of this pyramid are triangles.", "Which of the three sides are equal?", "Two equal sides and one different side."] }
+solution = { en = ["Two sides are {given.a} cm and the third is {given.c} cm.", "Each slanted face is {}."] }
+
+# Identify a figure shown turned.
+[[problem]]
+id = "turned"
+level = "stretch"
+form = "always"
+open = true
+figure = { solid = "cone", radius = 3, height = 4, slant = 5, unit = "cm", flip = true }
+text = { en = "Name this solid. Then tell its faces: how many are flat, how many are curved, and whether it has an apex." }
+work = { en = "Write the name, then list its attributes." }
+hints = { en = ["Turn the picture in your mind so the pointed end is up.", "How many faces are flat circles?", "Is there a point where the surface comes together?"] }
+look_for = { en = ["Names the solid a right circular cone, even though it is shown upside down.", "Says it has one flat face, one curved surface and an apex.", "Accepts everyday words for flat, curved and the point."] }

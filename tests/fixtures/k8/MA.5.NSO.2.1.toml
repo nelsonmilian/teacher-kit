@@ -1,0 +1,96 @@
+checker = "dsl"
+example = false
+grade = 5
+benchmarks = ["MA.5.NSO.2.1"]
+langs = ["en"]
+
+[title]
+en = "Multiply multi-digit whole numbers"
+
+[[problem]]
+id = "three-by-two"
+level = "practice"
+form = "direct"
+answer = "9342"
+show_as = "integer"
+given = { a = 346, b = 27 }
+check = 'given.a * given.b'
+cross_check = 'given.a * (given.b - 10) + given.a * 10'
+trap = 'given.a * floor(given.b / 10) + given.a * (given.b - floor(given.b / 10) * 10)'
+text = { en = 'Multiply: \({given.a} \times {given.b}\).' }
+work = { en = "Multiply by the ones digit, then by the tens digit, and add the two partial products." }
+hints = { en = ["Multiply 346 by 7 first.", "The 2 in 27 is 2 tens, so the second partial product is 346 times 20.", "Add the two partial products."] }
+solution = { en = ['\(346 \times 7 = 2422\) and \(346 \times 20 = 6920\).', '\(2422 + 6920\) gives the product, {}.'] }
+
+[[problem]]
+id = "four-by-two"
+level = "stretch"
+form = "direct"
+answer = "147348"
+show_as = "integer"
+given = { a = 4093, b = 36 }
+check = 'given.a * given.b'
+cross_check = 'given.a * (given.b - 10) + given.a * 10'
+trap = 'given.a * floor(given.b / 10) + given.a * (given.b - floor(given.b / 10) * 10)'
+text = { en = 'A warehouse ships \({given.a}\) boxes each week. How many boxes does it ship in \({given.b}\) weeks?' }
+work = { en = "Multiply the boxes in one week by the number of weeks." }
+hints = { en = ["Which two numbers are multiplied?", "Multiply 4093 by 6, then by 30.", "Add the two partial products."] }
+solution = { en = ['\(4093 \times 6 = 24558\) and \(4093 \times 30 = 122790\).', "The warehouse ships {} boxes."] }
+
+# The second partial product must be shifted: 408 x 5 tens is 20400, not 2040.
+[[problem]]
+id = "partial-shift"
+level = "stretch"
+form = "mistake"
+answer = "21624"
+show_as = "integer"
+given = { a = 408, b = 53 }
+check = 'given.a * given.b'
+cross_check = 'given.a * (given.b - 10) + given.a * 10'
+trap = 'given.a * floor(given.b / 10) + given.a * (given.b - floor(given.b / 10) * 10)'
+text = { en = 'Mia works out \({given.a} \times {given.b}\) and gets \(1224 + 2040 = 3264\). Her product is too small. Find the correct product.' }
+work = { en = "Check what the 5 in 53 stands for before you multiply by it." }
+hints = { en = ["The 5 in 53 is 5 tens, or 50.", "408 times 50 is 20400.", "Add 408 times 3 and 408 times 50."] }
+solution = { en = ['\(408 \times 3 = 1224\) and \(408 \times 50 = 20400\).', "The correct product is {}."] }
+
+[[problem]]
+id = "three-by-three"
+level = "challenge"
+form = "direct"
+answer = "99902"
+show_as = "integer"
+given = { a = 478, b = 209 }
+check = 'given.a * given.b'
+cross_check = 'given.b * given.a'
+trap = 'given.a * (given.b - floor(given.b / 10) * 10) + given.a * floor(given.b / 10)'
+text = { en = 'Multiply: \({given.a} \times {given.b}\).' }
+work = { en = "There is a zero in the tens place of 209, so there is no tens partial product to add, but the hundreds partial product still has two zeros." }
+hints = { en = ["Multiply 478 by 9.", "Multiply 478 by 200, which is 478 times 2 with two zeros.", "Add the two partial products."] }
+solution = { en = ['\(478 \times 9 = 4302\) and \(478 \times 200 = 95600\).', '\(4302 + 95600\) gives {}.'] }
+
+[[problem]]
+id = "stickers"
+level = "challenge"
+form = "compare"
+answer = "624"
+show_as = "integer"
+given = { a = 612, b = 48, c = 600, d = 50 }
+check = 'given.c * given.d - given.a * given.b'
+cross_check = 'given.c * given.d - (given.a * (given.b - 10) + given.a * 10)'
+trap = 'given.c * given.d - (given.a * floor(given.b / 10) + given.a * (given.b - floor(given.b / 10) * 10))'
+text = { en = 'Ana has \({given.a}\) stickers on each of \({given.b}\) pages. Ben has \({given.c}\) stickers on each of \({given.d}\) pages. How many more stickers does Ben have than Ana?' }
+work = { en = "Find how many stickers each child has, then subtract." }
+hints = { en = ["Find Ana's total first.", "Ana: 612 times 48. Ben: 600 times 50.", "Subtract the smaller total from the larger."] }
+solution = { en = ['Ana has \(612 \times 48 = 29376\) and Ben has \(600 \times 50 = 30000\).', "Ben has {} more stickers."] }
+
+# The method is judged by a reader: the product alone does not show it.
+[[problem]]
+id = "show-algorithm"
+level = "practice"
+form = "direct"
+open = true
+given = { a = 346, b = 27 }
+text = { en = 'Use the standard algorithm to multiply \({given.a} \times {given.b}\). Write each partial product on its own line under the problem.' }
+work = { en = "Line the numbers up by place value and write a zero in the ones place of the second partial product." }
+hints = { en = ["Start with the ones digit of the bottom number.", "Write a place-holder zero on the next line before multiplying by the tens digit.", "Add the partial products."] }
+look_for = { en = ["Lines the digits up by place value and writes the partial product for the ones digit first.", "Shifts the second partial product one place left (a zero in the ones place) because the digit being multiplied by is in the tens place.", "Adds the partial products and gets the same product the checked problem gets.", "Regroups (carries) correctly in each partial product."] }

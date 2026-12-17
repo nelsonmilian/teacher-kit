@@ -1,0 +1,85 @@
+checker = "dsl"
+example = false
+grade = 4
+benchmarks = ["MA.4.NSO.2.3"]
+langs = ["en"]
+
+[title]
+en = "Multiplying two-digit numbers"
+
+# Multiply: regrouping in the ones and the tens.
+[[problem]]
+id = "regroup"
+level = "practice"
+form = "direct"
+answer = "1692"
+given = { a = 47, b = 36 }
+check = 'given.a * given.b'
+cross_check = 'given.a * mod(given.b, known(10)) + given.a * floor(given.b / known(10)) * known(10)'
+trap = 'given.a * floor(given.b / known(10)) * known(10)'
+text = { en = 'Find \({given.a} \times {given.b}\).' }
+work = { en = "Multiply by the ones, then by the tens, then add." }
+hints = { en = ["Multiply 47 by the 6 ones.", "Multiply 47 by the 3 tens, which is 30.", "Add the two products."] }
+solution = { en = ['\(47 \times 6 = 282\) and \(47 \times 30 = 1{,}410\).', 'The product is {}.'] }
+
+# Multiply: a student leaves out the place value of the tens digit.
+[[problem]]
+id = "forgot-zero"
+level = "practice"
+form = "mistake"
+answer = "2726"
+given = { a = 58, b = 47 }
+check = 'given.a * given.b'
+cross_check = 'given.a * mod(given.b, known(10)) + given.a * floor(given.b / known(10)) * known(10)'
+trap = 'given.a * mod(given.b, known(10)) + given.a * floor(given.b / known(10))'
+text = { en = 'Omar finds \({given.a} \times {given.b}\) by adding \({given.a} \times 7\) and \({given.a} \times 4\). What is the correct product?' }
+work = { en = "Show what the 4 in 47 is worth." }
+hints = { en = ["The 4 in 47 stands for 4 tens.", "So multiply 58 by 40, not by 4.", "Add 58 × 7 and 58 × 40."] }
+solution = { en = ['\(58 \times 7 = 406\) and \(58 \times 40 = 2{,}320\).', 'The correct product is {}.'] }
+
+# Multiply: a missing product in a word problem.
+[[problem]]
+id = "pencils"
+level = "practice"
+form = "backwards"
+answer = "864"
+given = { a = 24, b = 36 }
+check = 'given.a * given.b'
+cross_check = 'given.a * mod(given.b, known(10)) + given.a * floor(given.b / known(10)) * known(10)'
+trap = 'given.a + given.b'
+text = { en = 'A box holds {given.a} pencils. A school buys {given.b} boxes. How many pencils is that?' }
+work = { en = "Write the multiplication and find the product." }
+hints = { en = ["Each box has the same number of pencils.", "Multiply the pencils in one box by the number of boxes.", "24 × 6 and 24 × 30."] }
+solution = { en = ['\(24 \times 6 = 144\) and \(24 \times 30 = 720\).', 'The school buys {} pencils.'] }
+
+# Multiply: the largest two-digit factors.
+[[problem]]
+id = "largest"
+level = "stretch"
+form = "missing"
+answer = "9801"
+given = { a = 99, b = 99 }
+check = 'given.a * given.b'
+cross_check = 'given.a * mod(given.b, known(10)) + given.a * floor(given.b / known(10)) * known(10)'
+trap = 'given.a * mod(given.b, known(10)) + given.a * floor(given.b / known(10))'
+text = { en = 'What number belongs in \(\square = {given.a} \times {given.b}\)?' }
+work = { en = "Regroup every time a place has ten or more." }
+hints = { en = ["99 times 9 ones is 891.", "99 times 9 tens is 8,910.", "Add 891 and 8,910."] }
+solution = { en = ['\(99 \times 9 = 891\) and \(99 \times 90 = 8{,}910\).', 'The product is {}.'] }
+
+# Method: a reader judges that a standard algorithm is shown with regrouping.
+[[problem]]
+id = "algorithm"
+level = "practice"
+form = "always"
+open = true
+given = { a = 68, b = 54 }
+check = '''
+keep("ones", given.a * mod(given.b, known(10)))
+keep("tens", given.a * floor(given.b / known(10)) * known(10))
+keep("total", given.a * given.b)
+'''
+text = { en = 'Multiply \({given.a} \times {given.b}\) with the standard algorithm. Write the regrouped numbers above the digits and show each partial product.' }
+work = { en = "Show the algorithm in a column." }
+hints = { en = ["Start with the ones digit of 54.", "Write a zero in the ones place before you multiply by the tens digit.", "Add the two partial products."] }
+look_for = { en = ['Writes the first partial product {kept.ones} from the ones digit, with the regrouped numbers shown above the digits.', 'Writes the second partial product {kept.tens}, with the place-value zero, from the tens digit.', 'Adds the partial products to get {kept.total}. Accepts the regrouped numbers written in any clear place.'] }

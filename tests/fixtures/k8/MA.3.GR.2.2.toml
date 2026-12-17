@@ -1,0 +1,87 @@
+checker = "dsl"
+example = false
+grade = 3
+benchmarks = ["MA.3.GR.2.2"]
+langs = ["en"]
+
+[title]
+en = "Area of a rectangle: unit squares and length times width"
+
+# Count unit squares in a rectangle drawn on a grid.
+[[problem]]
+id = "grid"
+level = "practice"
+form = "direct"
+answer = "15"
+unit = { en = "square units" }
+given = { w = 5, h = 3 }
+check = 'rect_area(given.w, given.h)'
+cross_check = 'given.w + (given.h - 1) * given.w'
+trap = 'polygon_perimeter([given.w, given.h, given.w, given.h])'
+figure = { shape = [[0, 0], ['{given.w}', 0], ['{given.w}', '{given.h}'], [0, '{given.h}']], grid = true }
+text = { en = "Each small square on the grid is one square unit. The rectangle is {given.w} squares long and {given.h} squares wide. What is its area?" }
+work = { en = "Count the squares in one row, then use the rows to find all of them." }
+hints = { en = ["Area is the number of unit squares that cover the inside.", "Each row has the same number of squares.", "Count the squares in one row and multiply by the number of rows."] }
+solution = { en = ["There are {given.h} rows with {given.w} squares in each row.", "The area is {} square units."] }
+
+# A real object, length times width.
+[[problem]]
+id = "rug"
+level = "practice"
+form = "missing"
+answer = "63"
+unit = { en = "square feet" }
+given = { l = 9, w = 7 }
+check = 'rect_area(given.l, given.w)'
+cross_check = 'given.l * (given.w - 1) + given.l'
+trap = '2 * (given.l + given.w)'
+text = { en = "A rug is {given.l} feet long and {given.w} feet wide. How many square feet of floor does the rug cover?" }
+work = { en = "Write the length times the width, then give the unit in words." }
+hints = { en = ["Picture the rug covered with squares one foot on each side.", "There are 7 rows of squares with 9 squares in each row.", "Multiply the length by the width."] }
+solution = { en = ["The area is the length times the width: {given.l} × {given.w}.", "The rug covers {} square feet."] }
+
+# The largest rectangle Florida allows.
+[[problem]]
+id = "mistake"
+level = "stretch"
+form = "mistake"
+answer = "48"
+unit = { en = "square meters" }
+given = { l = 12, w = 4 }
+check = 'rect_area(given.l, given.w)'
+cross_check = 'given.w * (given.l - 2) + 2 * given.w'
+trap = 'given.l + given.w'
+text = { en = "A garden is {given.l} meters long and {given.w} meters wide. Sam says its area is {given.l} + {given.w} = 16 square meters. What is the area of the garden?" }
+work = { en = "Find how many squares are in one row and how many rows there are." }
+hints = { en = ["Sam added the two sides. What does adding the sides measure?", "Picture rows of one-meter squares: 4 rows of 12.", "Multiply, then write the unit in words."] }
+solution = { en = ["The garden has {given.w} rows of {given.l} squares, not {given.l} + {given.w} squares.", "The area is {} square meters."] }
+
+# Compare two rectangles by area.
+[[problem]]
+id = "compare"
+level = "stretch"
+form = "compare"
+answer = "4"
+unit = { en = "square meters" }
+given = { a = 11, b = 4, c = 8, d = 5 }
+check = 'rect_area(given.a, given.b) - rect_area(given.c, given.d)'
+cross_check = 'given.b * (given.a - given.c) + given.c * (given.b - given.d)'
+trap = '(given.a + given.b) - (given.c + given.d)'
+text = { en = "Garden A is {given.a} meters by {given.b} meters. Garden B is {given.c} meters by {given.d} meters. How many more square meters does Garden A cover than Garden B?" }
+work = { en = "Find the area of each garden, then compare." }
+hints = { en = ["Find the area of Garden A first.", "Then find the area of Garden B.", "Subtract the smaller area from the larger one."] }
+solution = { en = ["Garden A covers 44 square meters and Garden B covers 40 square meters.", "Garden A covers {} more square meters."] }
+
+# Visual model and formula together: reader judges.
+[[problem]]
+id = "model"
+level = "practice"
+form = "direct"
+open = true
+given = { l = 6, w = 4 }
+figure = { shape = [[0, 0], ['{given.l}', 0], ['{given.l}', '{given.w}'], [0, '{given.w}']] }
+text = { en = "This rectangle is {given.l} units long and {given.w} units wide. Cover it with unit squares, or draw them as a rectangular array. Then write a multiplication equation for the area and say the area with its unit in words." }
+work = { en = "Show the squares or rows, then write the equation and the unit." }
+hints = { en = ["Make rows of 6 squares that fill the rectangle with no gaps.", "How many rows do you need?", "Write the length times the width, and say the unit as square units."] }
+check = 'keep("area", rect_area(given.l, given.w))'
+look_for = { en = ["Covers the rectangle with unit squares or draws an array of {given.w} rows of {given.l}, with no gaps or overlaps.", "Writes a multiplication equation, such as {given.l} × {given.w} = {kept.area}, and it matches the squares shown.", "States the area as {kept.area} square units, with the unit in words and not just a number."] }

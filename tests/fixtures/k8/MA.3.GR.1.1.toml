@@ -1,0 +1,90 @@
+checker = "dsl"
+example = false
+grade = 3
+benchmarks = ["MA.3.GR.1.1"]
+langs = ["en"]
+
+[title]
+en = "Lines, rays, segments and square corners"
+
+# Square corners (right angles) in a figure.
+[[problem]]
+id = "corners"
+level = "practice"
+form = "direct"
+answer = "4"
+show_as = "integer"
+figure = { shape = [[0, 0], [5, 0], [5, 3], [0, 3]] }
+check = "Shape(figure.shape).right"
+cross_check = "Shape(figure.shape).sides - Shape(figure.shape).acute - Shape(figure.shape).obtuse"
+trap = "Shape(figure.shape).parallel"
+text = { en = "A square corner is a right angle: the two sides that meet are perpendicular. How many square corners does this figure have?" }
+work = { en = "Check each corner against the corner of a sheet of paper." }
+hints = { en = ["Look at one corner at a time.", "Hold the corner of a sheet of paper against each corner.", "Count the corners that fit exactly."] }
+solution = { en = ["Every corner of the rectangle fits the corner of a sheet of paper.", "The figure has {} square corners."] }
+
+# Two pairs of parallel sides, with a student who counted one.
+[[problem]]
+id = "slanted-pairs"
+level = "stretch"
+form = "mistake"
+answer = "2"
+show_as = "integer"
+figure = { shape = [[0, 0], [4, 0], [5, 2], [1, 2]] }
+check = "Shape(figure.shape).parallel"
+cross_check = "(if slope(Point(figure.shape[0]), Point(figure.shape[1])) == slope(Point(figure.shape[3]), Point(figure.shape[2])) { 1 } else { 0 }) + (if slope(Point(figure.shape[1]), Point(figure.shape[2])) == slope(Point(figure.shape[0]), Point(figure.shape[3])) { 1 } else { 0 })"
+trap = "Shape(figure.shape).right"
+text = { en = "Ben says this figure has no square corners, so it has no parallel sides. How many pairs of parallel sides does it have?" }
+work = { en = "Look at the two long sides, then at the two slanted sides." }
+hints = { en = ["Parallel sides do not need square corners.", "Do the top and bottom run the same way?", "Do the two slanted sides run the same way?"] }
+solution = { en = ["The top and bottom are parallel, and the two slanted sides are parallel too.", "The figure has {} pairs of parallel sides."] }
+
+# A triangle with a square corner.
+[[problem]]
+id = "triangle-corner"
+level = "practice"
+form = "compare"
+answer = "left"
+show_as = "text"
+figure = { scene = [{ polygon = [[0, 0], [4, 0], [0, 3]] }, { polygon = [[7, 0], [10, 0], [9, 3]] }] }
+check = 'if Shape(figure.scene[0].polygon).right > Shape(figure.scene[1].polygon).right { "left" } else { "right" }'
+cross_check = 'if Shape(figure.scene[1].polygon).acute > Shape(figure.scene[0].polygon).acute { "left" } else { "right" }'
+trap = 'if Shape(figure.scene[0].polygon).right > Shape(figure.scene[1].polygon).right { "right" } else { "left" }'
+text = { en = "Which triangle has a square corner, the one on the left or the one on the right? Say left or right." }
+work = { en = "Check each corner against the corner of a sheet of paper." }
+hints = { en = ["Look at the corners of the left triangle.", "Look at the corners of the right triangle.", "Which one has a corner like the corner of a sheet of paper?"] }
+solution = { en = ["The triangle on the left has two sides that meet at a square corner. The one on the right has no square corner.", "The triangle on the {} has a square corner."] }
+
+# Naming a line, a ray and a segment in a picture is judged by a reader.
+[[problem]]
+id = "tell-apart"
+level = "practice"
+form = "cases"
+open = true
+figure = { geometry = [{ point = "A", at = [0, 0] }, { point = "B", at = [5, 0] }, { line = "AB" }, { point = "C", at = [0, 2] }, { point = "D", at = [5, 2] }, { ray = "CD" }, { point = "E", at = [0, 4] }, { point = "F", at = [5, 4] }, { segment = "EF" }] }
+text = { en = "Look at the picture. Tell which one is a line, which one is a ray and which one is a line segment. Say how you know each one." }
+work = { en = "Look at the ends of each one." }
+hints = { en = ["Which one goes on forever in both directions?", "Which one has one end point and goes on in one direction?", "Which one has two end points?"] }
+look_for = { en = ["Names the first one as a line, because it goes on in both directions with arrowheads at both ends.", "Names the second one as a ray, because it has one end point and goes on in one direction.", "Names the third one as a line segment, because it has two end points and stops at both."] }
+
+# Describe in words.
+[[problem]]
+id = "describe-pair"
+level = "stretch"
+form = "compare"
+open = true
+text = { en = "Tell what perpendicular lines are and what parallel lines are. Give one real-world example of each from your classroom." }
+work = { en = "Say it in your own words, with an example for each." }
+hints = { en = ["Perpendicular lines meet at a square corner.", "Parallel lines never meet and stay the same distance apart.", "Look at a door, a window or a table."] }
+look_for = { en = ["Says perpendicular lines meet at a right angle, or a square corner.", "Says parallel lines never meet and stay the same distance apart.", "Gives a real example for each, such as the corner of a table for perpendicular and the opposite edges of a window for parallel."] }
+
+# Draw.
+[[problem]]
+id = "draw-lines"
+level = "challenge"
+form = "direct"
+open = true
+text = { en = "Use a ruler or straight edge to draw a line segment, a ray and a line. Then draw two parallel lines and two perpendicular lines. Label each one." }
+work = { en = "Draw them, then label each with its name." }
+hints = { en = ["A line segment has two end points.", "A ray has one end point and an arrowhead.", "Use the corner of a paper to make a square corner."] }
+look_for = { en = ["The segment has two end points, the ray has one end point and an arrowhead, and the line has arrowheads at both ends.", "The two parallel lines are straight and run the same way without meeting.", "The two perpendicular lines meet at a square corner, which the child may mark with a small square."] }

@@ -1,0 +1,93 @@
+checker = "dsl"
+example = false
+grade = 3
+benchmarks = ["MA.3.AR.3.1"]
+langs = ["en"]
+
+[title]
+en = "Even or odd?"
+
+# A leading digit that is odd and a ones digit that is even.
+[[problem]]
+id = "three-fifty"
+level = "practice"
+form = "mistake"
+answer = "even"
+show_as = "text"
+given = { n = 350 }
+check = 'if gcd(given.n, 2) == 2 { "even" } else { "odd" }'
+cross_check = 'if floor(given.n / 2) * 2 == given.n { "even" } else { "odd" }'
+trap = 'if gcd(floor(given.n / 100), 2) == 2 { "even" } else { "odd" }'
+text = { en = 'Lena looks at the first digit of {given.n}. It is 3, so she says {given.n} is odd. Is {given.n} even or odd?' }
+work = { en = "Look at the ones digit, or think about pairing." }
+hints = { en = ["Which digit tells you the most about even and odd?", "Count by twos: does the count land on 350?", "Look at the ones place."] }
+solution = { en = ["The ones digit is 0, and 0 is even, so the number can be split into pairs with none left over.", "The number is {}."] }
+
+# The edge of the range.
+[[problem]]
+id = "thousand"
+level = "practice"
+form = "direct"
+answer = "even"
+show_as = "text"
+given = { n = 1000 }
+check = 'if gcd(given.n, 2) == 2 { "even" } else { "odd" }'
+cross_check = 'if floor(given.n / 2) * 2 == given.n { "even" } else { "odd" }'
+trap = 'if given.n == 1 { "even" } else { "odd" }'
+text = { en = 'Is {given.n} even or odd?' }
+work = { en = "Look at the ones digit." }
+hints = { en = ["Even numbers can be split into pairs.", "Look at the digit in the ones place.", "Is 0 even or odd?"] }
+solution = { en = ["The ones digit is 0, so the number is even.", "{given.n} is {}."] }
+
+# Three numbers in order.
+[[problem]]
+id = "three-numbers"
+level = "practice"
+form = "cases"
+answer = "false, true, false"
+show_as = "text"
+given = { a = 673, b = 418, c = 95 }
+check = '[gcd(given.a, 2) == 2, gcd(given.b, 2) == 2, gcd(given.c, 2) == 2]'
+cross_check = '[floor(given.a / 2) * 2 == given.a, floor(given.b / 2) * 2 == given.b, floor(given.c / 2) * 2 == given.c]'
+trap = '[gcd(given.a + 1, 2) == 2, gcd(given.b + 1, 2) == 2, gcd(given.c + 1, 2) == 2]'
+text = { en = 'Is each number even? Write true or false for {given.a}, {given.b} and {given.c}, in order.' }
+work = { en = "Check the ones digit of each number." }
+hints = { en = ["Take one number at a time.", "Look at the ones place of each.", "Even ones digits are 0, 2, 4, 6 and 8."] }
+solution = { en = ["The ones digits are 3, 8 and 5.", "In order: {}."] }
+
+# Which number is the odd one out.
+[[problem]]
+id = "odd-one"
+level = "stretch"
+form = "compare"
+answer = "275"
+given = { a = 128, b = 275 }
+check = 'if gcd(given.a, 2) == 2 { given.b } else { given.a }'
+cross_check = 'if floor(given.a / 2) * 2 == given.a { given.b } else { given.a }'
+trap = 'if gcd(given.a, 2) == 2 { given.a } else { given.b }'
+text = { en = 'One of the numbers {given.a} and {given.b} is even and the other is odd. Which one is odd?' }
+work = { en = "Look at the ones digit of each." }
+hints = { en = ["Even numbers end in 0, 2, 4, 6 or 8.", "Check each number's ones digit.", "Find the one that does not end in an even digit."] }
+solution = { en = ["Only one of the ones digits is odd.", "The odd number is {}."] }
+
+# Explain with the ones digit or pairing: judged by a reader.
+[[problem]]
+id = "explain-digit"
+level = "practice"
+form = "direct"
+open = true
+text = { en = 'Explain how you know that 350 is even and that 673 is odd. Use the ones digit, place value or pairing.' }
+work = { en = "Write or say how you know, in your own words." }
+hints = { en = ["Which place tells you if a number is even?", "Think about making pairs with nothing left over.", "Which digits can an even number end in?"] }
+look_for = { en = ["Rests the explanation on the ones digit, saying that an even number has an even ones digit and an odd number has an odd ones digit.", "Says the tens, hundreds or first digit do not decide, because those places hold groups of ten that split into pairs.", "Accepts an explanation with pairs or counting by twos if it shows nothing is left over for an even number and one left over for an odd number."] }
+
+[[problem]]
+id = "explain-pairs"
+level = "stretch"
+form = "always"
+open = true
+figure = { objects = 7, as = "star" }
+text = { en = 'Look at the seven stars. Draw a ring around pairs. Is seven even or odd? Explain how the pairs show it.' }
+work = { en = "Ring the pairs, then say what is left." }
+hints = { en = ["Pair the stars two at a time.", "Is there a star left without a partner?", "What does a leftover star tell you?"] }
+look_for = { en = ["Rings pairs of stars and shows one star without a partner.", "Says seven is odd because one star is left over when the stars are paired.", "Connects the leftover star to the idea that an even number has no star left over."] }

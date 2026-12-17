@@ -1,0 +1,77 @@
+checker = "dsl"
+example = false
+grade = 5
+benchmarks = ["MA.5.GR.2.1"]
+langs = ["en"]
+
+[title]
+en = "Perimeter and area with fractions and decimals"
+
+# Area with decimal sides.
+[[problem]]
+id = "area-decimal"
+level = "practice"
+form = "direct"
+answer = "4.8"
+unit = { en = "square meters" }
+given = { l = "3.2", w = "1.5" }
+check = "rect_area(given.l, given.w)"
+cross_check = "(given.l * known(10)) * (given.w * known(10)) / known(100)"
+trap = "given.l + given.w"
+figure = { shape = [[0, 0], [6, 0], [6, 3], [0, 3]], sides = ["{given.l} m", "{given.w} m", "", ""] }
+text = { en = "A rug is a rectangle {given.l} meters long and {given.w} meters wide. Find its area. Write the answer in square meters." }
+work = { en = "Multiply the length by the width and write the unit in words." }
+hints = { en = ["Area is length times width.", "Think of 3.2 as 32 tenths and 1.5 as 15 tenths.", "Tenths times tenths are hundredths."] }
+solution = { en = ["The length times the width is the area: {given.l} times {given.w}.", "The area is {} square meters."] }
+
+# Perimeter with fraction sides.
+[[problem]]
+id = "perimeter-fraction"
+level = "practice"
+form = "missing"
+answer = "4"
+unit = { en = "feet" }
+given = { l = "5/4", w = "3/4" }
+check = "polygon_perimeter([given.l, given.w, given.l, given.w])"
+cross_check = "given.l + given.w + given.l + given.w"
+trap = "rect_area(given.l, given.w)"
+figure = { shape = [[0, 0], [5, 0], [5, 3], [0, 3]], sides = ["{given.l} ft", "{given.w} ft", "", ""] }
+text = { en = "A picture frame is a rectangle {given.l} feet long and {given.w} foot wide. How many feet of ribbon go once around the edge? Write the answer in feet." }
+work = { en = "Add the lengths of all four sides and write the unit in words." }
+hints = { en = ["The ribbon goes around all four sides.", "Opposite sides are equal.", "Add fourths: 5 fourths and 3 fourths, twice."] }
+solution = { en = ["The four sides are {given.l}, {given.w}, {given.l} and {given.w} feet.", "The ribbon is {} feet long."] }
+
+# Area with fraction sides: a student adds instead of multiplies.
+[[problem]]
+id = "area-fraction"
+level = "stretch"
+form = "mistake"
+answer = "3/8"
+unit = { en = "square feet" }
+given = { l = "3/4", w = "1/2" }
+check = "rect_area(given.l, given.w)"
+cross_check = "given.l / (1 / given.w)"
+trap = "given.l + given.w"
+figure = { shape = [[0, 0], [6, 0], [6, 4], [0, 4]], sides = ["{given.l} ft", "{given.w} ft", "", ""] }
+text = { en = "A garden bed is {given.l} foot long and {given.w} foot wide. Pia adds the two sides to find the area. Find the area of the bed. Write the answer in square feet." }
+work = { en = "Multiply the two side lengths and write the unit in words." }
+hints = { en = ["Adding the sides gives a length around, not an area.", "Area is length times width.", "Multiply the numerators and multiply the denominators."] }
+solution = { en = ["Area is length times width: {given.l} times {given.w}.", "The area is {} square feet."] }
+
+# Tile with unit-fraction squares.
+[[problem]]
+id = "tile"
+level = "challenge"
+form = "always"
+open = true
+given = { l = "3/4", w = "1/2", u = "1/4" }
+check = """
+keep("squares", (given.l / given.u) * (given.w / given.u), "integer")
+keep("each", given.u * given.u, "fraction")
+keep("area", given.l * given.w, "fraction")
+"""
+figure = { shape = [[0, 0], [6, 0], [6, 4], [0, 4]], sides = ["{given.l} ft", "{given.w} ft", "", ""] }
+text = { en = "A rectangle is {given.l} foot long and {given.w} foot wide. Tile it with squares that are {given.u} foot on a side. Count the squares, find what part of a square foot each one covers, and show that the area is the same as {given.l} times {given.w}." }
+work = { en = "Draw the rectangle, mark the squares, and write the area in square feet." }
+hints = { en = ["How many squares of this size fit along the length?", "How many fit along the width?", "Each square is a fourth of a foot on each side."] }
+look_for = { en = ["Draws a rectangle tiled with squares {given.u} foot on a side, with no gaps or overlaps.", "Counts {kept.squares} squares and says each one is {kept.each} of a square foot.", "Connects the count to the product {given.l} times {given.w} and gets the same area, {kept.area} square foot, with the unit in words."] }

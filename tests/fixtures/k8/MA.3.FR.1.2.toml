@@ -1,0 +1,93 @@
+checker = "dsl"
+example = false
+grade = 3
+benchmarks = ["MA.3.FR.1.2"]
+langs = ["en"]
+
+[title]
+en = "Fractions as copies of a unit fraction"
+
+# Copies of a unit fraction group into wholes.
+[[problem]]
+id = "copies"
+level = "practice"
+form = "direct"
+answer = "3"
+given = { m = 18, n = 6 }
+check = "equal_share(given.m, given.n)"
+cross_check = "given.m * (1 / given.n)"
+trap = "given.n"
+text = { en = "Ben adds 1/{given.n} to itself {given.m} times. How many wholes does he make?" }
+work = { en = "Group the sixths into wholes: how many sixths make one whole?" }
+hints = { en = ["Each copy is one sixth.", "6 sixths make one whole.", "How many groups of 6 sixths can you make from 18 sixths?"] }
+solution = { en = ["{given.m} copies of 1/{given.n} are {given.m} sixths, and every {given.n} sixths make a whole.", "Ben makes {} wholes."] }
+
+# 5/6 of a ribbon is five copies of 1/6 of it.
+[[problem]]
+id = "add-copies"
+level = "practice"
+form = "backwards"
+answer = "10"
+given = { len = 12, n = 6, copies = 5 }
+check = "given.copies * equal_share(given.len, given.n)"
+cross_check = "given.len - (given.n - given.copies) * equal_share(given.len, given.n)"
+trap = "given.copies + equal_share(given.len, given.n)"
+unit = { en = "inches" }
+text = { en = "A ribbon is {given.len} inches long. It is cut into {given.n} equal pieces, and each piece is 1/{given.n} of the ribbon. Ana uses {given.copies} pieces. How many inches of ribbon does she use?" }
+work = { en = "Find the length of one piece, then count {given.copies} copies of it." }
+hints = { en = ["Each piece is 1/6 of the ribbon.", "Share 12 inches equally into 6 pieces.", "Ana uses 5 pieces of that length."] }
+solution = { en = ["Each piece is 12 inches shared into {given.n} equal pieces, which is 2 inches.", "Five pieces, 5/6 of the ribbon, are {} inches."] }
+
+# A fraction greater than one: more than the whole.
+[[problem]]
+id = "more-than-whole"
+level = "stretch"
+form = "direct"
+answer = "27"
+given = { len = 24, n = 8, m = 9 }
+check = "given.m * equal_share(given.len, given.n)"
+cross_check = "given.len + equal_share(given.len, given.n)"
+trap = "equal_share(given.len, given.n)"
+unit = { en = "centimeters" }
+text = { en = "A rope is {given.len} centimeters long. Sam cuts a new rope that is {given.m}/{given.n} as long, which is {given.m} copies of 1/{given.n} of the first rope. How long is the new rope?" }
+work = { en = "Find the length of 1/8 of the rope, then count 9 copies of it." }
+hints = { en = ["First find 1/8 of the rope.", "Share 24 centimeters equally into 8 parts.", "Then take 9 copies of one part. Is that more than the whole rope?"] }
+solution = { en = ["One eighth of the rope is 24 shared into {given.n} equal parts, which is 3 centimeters.", "Nine copies, {given.m}/{given.n} of the rope, are {} centimeters."] }
+
+# A student takes the denominator for the number of wholes.
+[[problem]]
+id = "miscount"
+level = "stretch"
+form = "mistake"
+answer = "3"
+given = { m = 12, n = 4 }
+check = "equal_share(given.m, given.n)"
+cross_check = "given.m * (1 / given.n)"
+trap = "given.n"
+text = { en = "Jo adds 1/{given.n} to itself {given.m} times and says the sum is {given.n} wholes because the denominator is {given.n}. How many wholes is the sum?" }
+work = { en = "Group the fourths into wholes." }
+hints = { en = ["Each copy is one fourth.", "4 fourths make one whole.", "How many groups of 4 fourths are in 12 fourths?"] }
+solution = { en = ["{given.m} copies of 1/{given.n} are {given.m} fourths, and every {given.n} fourths make a whole.", "The sum is {} wholes."] }
+
+# Represent.
+[[problem]]
+id = "represent"
+level = "practice"
+form = "direct"
+open = true
+text = { en = "Show 9/8 with a model: use circles cut into 8 equal slices, or fraction strips. Colour or shade 9 of the 1/8 pieces, then write 9/8 as the sum of unit fractions." }
+work = { en = "You need more than one whole circle. Shade one 1/8 piece at a time." }
+hints = { en = ["One whole circle has 8 slices.", "9 slices needs a second circle.", "Write 1/8 once for every slice you shaded."] }
+look_for = { en = ["Draws or builds more than one whole, cut into 8 equal parts, and shades exactly 9 of the 1/8 parts.", "Writes 1/8 + 1/8 + 1/8 + 1/8 + 1/8 + 1/8 + 1/8 + 1/8 + 1/8, with nine copies.", "Shows that the 9 shaded parts are 1 whole and 1 more part."] }
+
+# Interpret.
+[[problem]]
+id = "interpret"
+level = "stretch"
+form = "compare"
+open = true
+figure = { shaded = "7/4" }
+text = { en = "Look at the shaded model. Write the fraction it shows as a sum of unit fractions, and tell how many wholes you can see." }
+work = { en = "Count the equal parts in one whole, and then all the shaded parts." }
+hints = { en = ["How many equal parts is one whole bar cut into?", "Count every shaded part, across both bars.", "Write one unit fraction for each shaded part."] }
+look_for = { en = ["Counts the shaded parts across both bars and names the fraction with that number on top.", "Writes the same number of unit fractions as there are shaded parts and adds them.", "Says that the shaded part is more than one whole and shows where one whole ends."] }

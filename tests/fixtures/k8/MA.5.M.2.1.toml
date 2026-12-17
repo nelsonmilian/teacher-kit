@@ -1,0 +1,93 @@
+checker = "dsl"
+example = false
+grade = 5
+benchmarks = ["MA.5.M.2.1"]
+langs = ["en"]
+
+[title]
+en = "Money problems with dollars and cents"
+
+# Florida's own example: cents against dollars, and the decision.
+[[problem]]
+id = "soda"
+level = "practice"
+form = "compare"
+answer = "two small cans"
+show_as = "text"
+given = { big = "$1.39", cans = 2, small = "69¢" }
+check = '''
+let one = given.big
+let two = money(given.cans * given.small / 100)
+if two < one { "two small cans" } else { "one large can" }
+'''
+cross_check = '''
+let one_cents = given.big * 100
+let two_cents = given.cans * given.small
+if two_cents < one_cents { "two small cans" } else { "one large can" }
+'''
+trap = 'if given.small < given.big { "two small cans" } else { "one large can" }'
+text = { en = "Don wants soda. Which is cheaper: one large can for {given.big}, or {given.cans} 12-ounce cans for {given.small} each? The 24-ounce can is the large can and each 12-ounce can is a small can. Write one large can or two small cans." }
+work = { en = "Write both prices with dollars and cents, then compare the total cost of each choice." }
+hints = { en = ["The prices use different units, dollars and cents.", "Find the cost of two small cans in cents, then in dollars.", "Compare the cost of the two small cans with the price of the large can."] }
+solution = { en = ["Two small cans cost 138¢, which is $1.38, and the large can costs {given.big}.", "The cheaper choice is {}."] }
+
+# Change from a bill, two prices with cents.
+[[problem]]
+id = "change"
+level = "practice"
+form = "missing"
+answer = "$11.75"
+response = { kind = "money" }
+given = { pay = "$20.00", notebooks = 3, price = "$2.35", pen = "$1.20" }
+check = "money(given.pay - (given.notebooks * given.price + given.pen))"
+cross_check = "given.pay - given.notebooks * given.price - given.pen"
+trap = "given.pay - given.notebooks * given.price"
+text = { en = "Mia buys {given.notebooks} notebooks at {given.price} each and a pen for {given.pen}. She pays with {given.pay}. How much change does she get?" }
+work = { en = "Find the total cost first, then take it from the amount she pays." }
+hints = { en = ["What do the notebooks cost all together?", "Add the cost of the pen to find the total.", "Take the total from $20.00."] }
+solution = { en = ["The notebooks cost $7.05 and the pen costs {given.pen}, so Mia spends $8.25.", "Her change is {}."] }
+
+# Cents in the data, dollars in the answer.
+[[problem]]
+id = "stickers"
+level = "stretch"
+form = "direct"
+answer = "$4.50"
+response = { kind = "money" }
+given = { packs = 6, each = "75¢" }
+check = "money(given.packs * given.each / 100)"
+cross_check = "given.packs * given.each / 100"
+trap = "given.packs * given.each"
+text = { en = "A pack of stickers costs {given.each}. How much do {given.packs} packs cost? Write the answer in dollars and cents." }
+work = { en = "Find the cost in cents, then change it to dollars and cents." }
+hints = { en = ["How many cents do the packs cost altogether?", "100 cents make 1 dollar.", "Write the cents as dollars with two decimal places."] }
+solution = { en = ["{given.packs} packs of {given.each} cost 450¢.", "In dollars that is {}."] }
+
+# A rate to compare: a better buy by the cost of one.
+[[problem]]
+id = "apples"
+level = "challenge"
+form = "cases"
+answer = "$0.45"
+response = { kind = "money" }
+given = { bag = "$2.70", count = 6 }
+check = "money(given.bag / given.count)"
+cross_check = "given.bag * 100 / given.count / 100"
+trap = "given.bag * given.count"
+text = { en = "A bag of {given.count} apples costs {given.bag}. How much does one apple cost?" }
+work = { en = "Share the price of the bag equally among the apples." }
+hints = { en = ["The price of the bag is shared equally.", "Divide the dollars and cents by the number of apples.", "Write the answer with two decimal places."] }
+solution = { en = ["The bag costs {given.bag} for {given.count} apples, and the cost is shared equally.", "One apple costs {}."] }
+
+# The reader judges the explanation of the comparison.
+[[problem]]
+id = "explain-compare"
+level = "stretch"
+form = "mistake"
+open = true
+given = { pack = "$1.60", n = 4, single = "45¢" }
+check = 'keep("singles", money(given.n * given.single / 100));'
+text = { en = "A pack of {given.n} pencils costs {given.pack}. Single pencils cost {given.single} each. Ben says the singles are cheaper because {given.single} is less than {given.pack}. Rewrite his comparison so both costs are for {given.n} pencils in dollars and cents, and say which choice costs less." }
+work = { en = "Write the cost of {given.n} single pencils in dollars and cents, then compare it with the pack." }
+hints = { en = ["Ben compared one pencil with a whole pack.", "What do {given.n} single pencils cost?", "Write that cost as dollars and cents and compare it with the price of the pack."] }
+look_for = { en = ["The student finds the cost of {given.n} single pencils, {kept.singles}, and writes it next to the price of the pack, {given.pack}, so both are for {given.n} pencils.", "The student says the pack costs less, because the amounts are in the same unit and the comparison is of totals and not of one pencil with a pack.", "The costs are written with dollars and cents, and the student may also say how much is saved."] }

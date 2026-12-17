@@ -1,0 +1,89 @@
+checker = "dsl"
+example = false
+grade = 4
+benchmarks = ["MA.4.NSO.2.5"]
+langs = ["en"]
+
+[title]
+en = "Estimating products and quotients"
+
+# Estimate: Florida's own product, by rounding both factors to the hundreds.
+[[problem]]
+id = "product"
+level = "practice"
+form = "direct"
+answer = "100000"
+within = "20000"
+given = { a = 215, b = 460, p = 100 }
+check = 'rounded(given.a, given.p) * rounded(given.b, given.p)'
+cross_check = '(rounded(given.a, given.p) / given.p) * (rounded(given.b, given.p) / given.p) * given.p * given.p'
+trap = 'rounded(given.a, given.p) + rounded(given.b, given.p)'
+text = { en = 'Estimate \({given.a} \times {given.b}\) by rounding each number to the nearest {given.p}.' }
+work = { en = "Round each number, then multiply the rounded numbers." }
+hints = { en = ["Round 215 to the nearest hundred.", "Round 460 to the nearest hundred.", "Multiply the two rounded numbers."] }
+solution = { en = ['215 rounds to 200 and 460 rounds to 500.', 'The estimate is about {}.'] }
+
+# Estimate: Florida's own quotient, with numbers that are easy to divide.
+[[problem]]
+id = "quotient"
+level = "practice"
+form = "backwards"
+answer = "50"
+within = "5"
+given = { a = 1380, b = 27, p = 500, q = 10 }
+check = 'rounded(given.a, given.p) / rounded(given.b, given.q)'
+cross_check = '(rounded(given.a, given.p) / given.q) / (rounded(given.b, given.q) / given.q)'
+trap = 'rounded(given.a, given.p) / (rounded(given.b, given.q) / given.q)'
+text = { en = 'A school buys {given.a} markers and puts about {given.b} in each box. About how many boxes is that? Round the number of markers to the nearest {given.p} and the number in a box to the nearest {given.q}.' }
+unit = { en = "boxes" }
+work = { en = "Round both numbers, then divide the rounded numbers." }
+hints = { en = ["Round 1,380 to the nearest 500.", "Round 27 to the nearest ten.", "Think of 150 tens divided by 3 tens."] }
+solution = { en = ['1,380 rounds to 1,500 and 27 rounds to 30. 150 tens divided by 3 tens is 50.', 'The estimate is about {} boxes.'] }
+
+# Estimate: a student puts the quotient in the wrong place.
+[[problem]]
+id = "reasonable"
+level = "stretch"
+form = "mistake"
+answer = "100"
+within = "10"
+given = { a = 4856, b = 52, p = 500, q = 10 }
+check = 'rounded(given.a, given.p) / rounded(given.b, given.q)'
+cross_check = '(rounded(given.a, given.p) / given.q) / (rounded(given.b, given.q) / given.q)'
+trap = 'rounded(given.a, given.p) / (rounded(given.b, given.q) / given.q)'
+text = { en = 'Ana says the quotient of \({given.a}\) and \({given.b}\) is about 1,000. Estimate it by rounding \({given.a}\) to the nearest {given.p} and \({given.b}\) to the nearest {given.q}.' }
+work = { en = "Round both numbers, then divide the rounded numbers." }
+hints = { en = ["Round 4,856 to the nearest 500.", "Round 52 to the nearest ten.", "500 tens divided by 5 tens."] }
+solution = { en = ['4,856 rounds to 5,000 and 52 rounds to 50. 500 tens divided by 5 tens is 100.', 'The estimate is about {}.'] }
+
+# Estimate: two two-digit factors, rounded to tens.
+[[problem]]
+id = "tens"
+level = "practice"
+form = "missing"
+answer = "4000"
+within = "400"
+given = { a = 52, b = 79, q = 10 }
+check = 'rounded(given.a, given.q) * rounded(given.b, given.q)'
+cross_check = '(rounded(given.a, given.q) / given.q) * (rounded(given.b, given.q) / given.q) * given.q * given.q'
+trap = 'rounded(given.a, given.q) + rounded(given.b, given.q)'
+text = { en = 'Estimate \({given.a} \times {given.b}\) by rounding each number to the nearest {given.q}. What number belongs in \(\square\)?' }
+work = { en = "Round each number to the nearest ten, then multiply." }
+hints = { en = ["Round 52 to the nearest ten.", "Round 79 to the nearest ten.", "5 tens times 8 tens is 40 hundreds."] }
+solution = { en = ['52 rounds to 50 and 79 rounds to 80. 5 tens times 8 tens is 40 hundreds.', 'The estimate is about {}.'] }
+
+# Method: a reader judges the reason for a range and the rounding behind it.
+[[problem]]
+id = "range"
+level = "challenge"
+form = "cases"
+open = true
+given = { a = 215, b = 460, c = 200, d = 400, e = 250, f = 500, lo = 80000, hi = 125000 }
+check = '''
+keep("low", given.c * given.d)
+keep("high", given.e * given.f)
+'''
+text = { en = 'Explain why the product of \({given.a}\) and \({given.b}\) is between {given.lo} and {given.hi}. Use the easy numbers {given.c}, {given.d}, {given.e} and {given.f}.' }
+work = { en = "Find an easy product below and an easy product above." }
+hints = { en = ["Is 215 more or less than 200?", "Is 460 more or less than 400? Than 500?", "Multiply the easy numbers below and the easy numbers above."] }
+look_for = { en = ['Says the product is greater than \({given.c} \times {given.d} = {kept.low}\) because each factor is greater than its easy number.', 'Says the product is less than \({given.e} \times {given.f} = {kept.high}\) because each factor is less than its easy number.', 'Accepts other easy numbers that bracket the product, as long as the reasoning with rounding or place value is clear.'] }

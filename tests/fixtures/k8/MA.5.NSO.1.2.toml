@@ -1,0 +1,116 @@
+checker = "dsl"
+example = false
+grade = 5
+benchmarks = ["MA.5.NSO.1.2"]
+langs = ["en"]
+
+[title]
+en = "Decimals in words, standard form and expanded form"
+
+# Florida's own number: a zero in the tenths place.
+[[problem]]
+id = "expanded-zero"
+level = "practice"
+form = "direct"
+answer = "400 + 5 + 0.06 + 0.002"
+show_as = "math"
+given = { n = "405.062" }
+check = "expanded(given.n)"
+cross_check = "Sum(floor(given.n / 100) * 100, floor(given.n) - floor(given.n / 100) * 100, floor(given.n * 100) / 100 - floor(given.n), given.n - floor(given.n * 100) / 100)"
+trap = "expanded(floor(given.n) + (given.n - floor(given.n)) * 10)"
+text = { en = 'Write \({given.n}\) in expanded form.' }
+work = { en = "Write the value of each digit that is not 0." }
+hints = { en = ["Which digits are not 0?", "The 6 is in the hundredths place.", "The 2 is in the thousandths place."] }
+solution = { en = ["The tenths place holds 0, so it adds nothing. The 6 is 0.06 and the 2 is 0.002.", "The expanded form is {}."] }
+
+
+[[problem]]
+id = "expanded-times"
+level = "stretch"
+form = "direct"
+answer = '6 \times 10 + 7 \times 1 + 3 \times 0.01'
+show_as = "math"
+given = { n = "67.03" }
+check = "expanded(given.n).places()"
+cross_check = "Sum(Product(floor(given.n / 10), 10), Product(floor(given.n) - floor(given.n / 10) * 10, 1), Product(floor(given.n * 100) - floor(given.n) * 100, 0.01))"
+trap = "Sum(Product(floor(given.n / 10), 10), Product(floor(given.n) - floor(given.n / 10) * 10, 1), Product(floor(given.n * 100) - floor(given.n) * 100, 0.1))"
+text = { en = 'Write \({given.n}\) as the sum of each digit times its place value.' }
+work = { en = "Write each digit, then times, then what its place is worth." }
+hints = { en = ["The 6 is in the tens place.", "The 3 is in the hundredths place, which is worth 0.01.", "Write one digit times its place value for each of the three digits."] }
+solution = { en = ["The 6 is in the tens place, the 7 in the ones place and the 3 in the hundredths place.", "The sum is {}."] }
+
+
+[[problem]]
+id = "expanded-mistake"
+level = "practice"
+form = "mistake"
+answer = "20 + 0.1 + 0.008"
+show_as = "math"
+given = { n = "20.108" }
+check = "expanded(given.n)"
+cross_check = "Sum(floor(given.n / 10) * 10, floor(given.n * 10) / 10 - floor(given.n), given.n - floor(given.n * 10) / 10)"
+trap = "expanded(floor(given.n) + (given.n - floor(given.n)) * 10)"
+text = { en = 'Ty writes \({given.n}\) as \(20 + 0.18\). Write \({given.n}\) in expanded form correctly.' }
+work = { en = "Write the value of each digit that is not 0, with its own place." }
+hints = { en = ["Which places hold a 0?", "The 1 is in the tenths place and the 8 is in the thousandths place.", "Does 0.18 have an 8 in the thousandths place?"] }
+solution = { en = ["The 8 is in the thousandths place, so it is worth 0.008, not 0.08.", "The expanded form is {}."] }
+
+[[problem]]
+id = "florida-words"
+level = "practice"
+form = "direct"
+open = true
+given = { n = "67.03" }
+check = 'keep("sum", expanded(given.n), "math")'
+text = { en = 'Write \({given.n}\) in words.' }
+work = { en = "Say the whole number part, then the word and, then the decimal part with its place." }
+hints = { en = ["What is the whole number part?", "The 3 is two places after the decimal point.", "Name the last place the decimal reaches."] }
+look_for = { en = ["Writes sixty-seven and three hundredths, with the word and where the decimal point is.", "Names hundredths, the last place, and does not write tenths."] }
+
+[[problem]]
+id = "zero-tenths"
+level = "practice"
+form = "mistake"
+open = true
+given = { n = "2.05" }
+check = 'keep("sum", expanded(given.n), "math")'
+text = { en = 'Lin reads \({given.n}\) as "two and five tenths". Write \({given.n}\) in words correctly.' }
+work = { en = "Look at which place the 5 is in." }
+hints = { en = ["Is the 5 in the first place after the decimal point?", "There is a 0 in the tenths place.", "The last digit is in the hundredths place."] }
+look_for = { en = ["Writes two and five hundredths, naming hundredths because the tenths place holds a 0.", "Explains that tenths is wrong because the 5 is the second digit after the decimal point."] }
+
+[[problem]]
+id = "pieces-words"
+level = "stretch"
+form = "backwards"
+open = true
+given = { a = 300, b = 5, c = "0.04", d = "0.007" }
+check = 'keep("n", given.a + given.b + given.c + given.d, "decimal")'
+text = { en = 'A number is \({given.a} + {given.b} + {given.c} + {given.d}\). Write it in standard form and in words.' }
+work = { en = "Put the pieces together as a number first." }
+hints = { en = ["Which place is each piece in?", "The 4 is in the hundredths place and the 7 in the thousandths place.", "Say the decimal part as one number with the name of its last place."] }
+look_for = { en = ["Writes {kept.n} in standard form, with the 0 in the tenths place.", "Writes three hundred five and forty-seven thousandths, and does not read the decimal digits one at a time."] }
+
+[[problem]]
+id = "say-it"
+level = "practice"
+form = "cases"
+open = true
+given = { n = "304.007" }
+check = 'keep("sum", expanded(given.n), "math")'
+text = { en = 'Read \({given.n}\) aloud to a partner. Your partner writes what they hear as a number with digits. Do the numbers match?' }
+work = { en = "Say the whole part, and, then the decimal part with the name of its last place." }
+hints = { en = ["How many digits are after the decimal point?", "The last place is the thousandths place.", "The decimal part is seven thousandths, not seven tenths."] }
+look_for = { en = ["Reads three hundred four and seven thousandths, naming thousandths for the last place.", "The partner writes {given.n} with both zeros in the tenths and hundredths places."] }
+
+[[problem]]
+id = "write-digits"
+level = "stretch"
+form = "direct"
+open = true
+given = { n = "902.04" }
+check = 'keep("sum", expanded(given.n), "math")'
+text = { en = 'Write \({given.n}\) in expanded form, with a fraction for the hundredths, like \(4 \times \frac{1}{100}\).' }
+work = { en = "Write each digit times its place value, and leave out the place that holds 0." }
+hints = { en = ["Which place is the 4 in?", "The tenths place holds 0, so nothing is written for it.", "One hundredth is written as one over one hundred."] }
+look_for = { en = ["Writes {kept.sum}, or the same with each digit times its place value, with every term equal to the number.", "Writes the hundredths as a fraction, 4 times one hundredth, and does not write a term for the empty tenths place."] }

@@ -1,0 +1,62 @@
+checker = "dsl"
+example = false
+grade = 4
+benchmarks = ["MA.4.FR.1.1"]
+langs = ["en"]
+
+[title]
+en = "Tenths and hundredths"
+
+# Model: a hundred-square shaded to match a bar of tenths.
+[[problem]]
+id = "model-grid"
+level = "practice"
+form = "always"
+open = true
+given = { n = 3, d = 10 }
+check = 'keep("h", given.n * known(10))'
+figure = { shaded = "3/10" }
+text = { en = 'The bar shows \(\frac{{given.n}}{{given.d}}\) shaded. Draw a square of 100 small squares and shade the same amount. Then write the fraction of the square that you shaded.' }
+work = { en = "Shade the squares and write the fraction." }
+hints = { en = ["Cut the square into 10 equal strips first.", "How many small squares are in one strip?", "Shade as many strips as the bar has shaded parts."] }
+look_for = { en = ['Shades {given.n} of {given.d} equal strips, which is {kept.h} of the 100 small squares, so the shaded part matches the bar.', 'Writes \(\frac{{kept.h}}{100}\) for the shaded part and says it is the same amount as \(\frac{{given.n}}{{given.d}}\).', 'Accepts a model made with a tenths strip cut into hundredths, a number line or a grid, if both fractions show the same amount.'] }
+
+# Model: a number line cut into tenths and then hundredths.
+[[problem]]
+id = "model-line"
+level = "stretch"
+form = "backwards"
+open = true
+given = { n = 7, d = 10 }
+check = 'keep("h", given.n * known(10))'
+figure = { line = [0, 1], step = "1/10", labels = [0, 1] }
+text = { en = 'The number line is cut into tenths. Mark \(\frac{{given.n}}{{given.d}}\). Then draw each tenth cut into 10 equal parts and write the same point as a fraction of hundredths.' }
+work = { en = "Mark the point, cut each tenth, and write the fraction." }
+hints = { en = ["Count the tenths from 0.", "Each tenth is cut into 10 parts, so there are 100 parts in all.", "How many small parts do you pass to reach the point?"] }
+look_for = { en = ['Marks \(\frac{{given.n}}{{given.d}}\) at the {given.n}th tenth mark from 0.', 'Cuts each tenth into 10 equal parts and writes \(\frac{{kept.h}}{100}\) for the same point.', 'Says that the two fractions name the same point on the line, so they are equal.'] }
+
+# Write: a mixed number in tenths as a mixed number in hundredths.
+[[problem]]
+id = "write-mixed"
+level = "practice"
+form = "direct"
+open = true
+given = { w = 2, n = 4, d = 10 }
+check = 'keep("h", given.n * known(10))'
+text = { en = 'Write \({given.w}\frac{{given.n}}{{given.d}}\) as a mixed number whose fraction has denominator 100.' }
+work = { en = "Keep the whole part and change the fraction." }
+hints = { en = ["The 2 wholes stay as they are.", "Change four tenths into hundredths.", "Each tenth is 10 hundredths."] }
+look_for = { en = ['Keeps the whole part {given.w} and writes \({given.w}\frac{{kept.h}}{100}\).', 'Shows that \(\frac{{given.n}}{{given.d}}\) and \(\frac{{kept.h}}{100}\) are the same amount, by multiplying the top and the bottom by the same number, a model or a number line.', 'Accepts the answer written as one fraction greater than one, if it names the same amount.'] }
+
+# Write: a fraction greater than one.
+[[problem]]
+id = "write-improper"
+level = "stretch"
+form = "missing"
+open = true
+given = { n = 13, d = 10 }
+check = 'keep("h", given.n * known(10))'
+text = { en = 'Fill in the blank: \(\frac{{given.n}}{{given.d}} = \frac{\square}{100}\). Show how you know.' }
+work = { en = "Find the number of hundredths and show how you know." }
+hints = { en = ["13 tenths is more than one whole.", "Each tenth is 10 hundredths.", "13 groups of 10 hundredths."] }
+look_for = { en = ['Writes {kept.h} in the blank, so the fraction is \(\frac{{kept.h}}{100}\).', 'Shows how, by multiplying the top and the bottom of \(\frac{{given.n}}{{given.d}}\) by the same number, or by a model.', 'Accepts any clear way to show it, such as 13 tenths with each tenth cut into 10 parts.'] }

@@ -1,0 +1,68 @@
+checker = "dsl"
+example = false
+grade = 4
+benchmarks = ["MA.4.FR.1.2"]
+langs = ["en"]
+
+[title]
+en = "Fractions and decimals"
+
+# Write as a decimal: hundredths with a zero in the tenths place.
+[[problem]]
+id = "to-decimal"
+level = "practice"
+form = "direct"
+open = true
+given = { n = 7, d = 100 }
+check = '''
+keep("x", given.n / given.d)
+keep("wrong", given.n / (given.d / known(10)))
+'''
+figure = { shaded = "7/100" }
+text = { en = 'Write \(\frac{{given.n}}{{given.d}}\) as a decimal. The bar shows the fraction.' }
+work = { en = "Write the decimal and say which places the digits are in." }
+hints = { en = ["The bar has 100 small squares.", "How many tenths are shaded? How many hundredths?", "Write a zero in a place that has none."] }
+look_for = { en = ['Writes {kept.x} with a zero in the tenths place, and not {kept.wrong}.', 'Says that the 7 is in the hundredths place, or that 7 hundredths is the same as {kept.x}.', 'Accepts the decimal read aloud as seven hundredths.'] }
+
+# Write as a decimal: a mixed number and a fraction greater than one.
+[[problem]]
+id = "mixed-to-decimal"
+level = "practice"
+form = "backwards"
+open = true
+given = { w = 3, n = 4, d = 10, m = 12 }
+check = '''
+keep("x", given.w + given.n / given.d)
+keep("y", given.m / given.d)
+'''
+text = { en = 'Write \({given.w}\frac{{given.n}}{{given.d}}\) as a decimal and write \(\frac{{given.m}}{{given.d}}\) as a decimal.' }
+work = { en = "Write each as a decimal and say how the whole part shows." }
+hints = { en = ["The whole part comes before the decimal point.", "How many tenths are in 3 and 4 tenths? What about 12 tenths?", "12 tenths is one whole and some tenths."] }
+look_for = { en = ['Writes {kept.x} for the mixed number, with the whole part before the decimal point and the tenths digit after it.', 'Writes {kept.y} for the fraction greater than one, showing that 12 tenths is 1 whole and 2 tenths.', 'Accepts a number line or a model to show the same amount.'] }
+
+# Write as a fraction: decimals to denominators 10 and 100.
+[[problem]]
+id = "to-fraction"
+level = "practice"
+form = "mistake"
+open = true
+given = { x = "0.07", d = 100 }
+check = 'keep("n", given.x * given.d)'
+text = { en = 'Ben writes \({given.x} = \frac{7}{10}\). Write \({given.x}\) as a fraction with denominator {given.d}, and say what Ben should change.' }
+work = { en = "Write the fraction and explain the change." }
+hints = { en = ["Read 0.07 aloud.", "Which place is the 7 in?", "That place tells the denominator."] }
+look_for = { en = ['Writes \(\frac{{kept.n}}{{given.d}}\), using denominator {given.d} because the 7 is in the hundredths place.', 'Tells Ben that the zero in the tenths place means no tenths, so \(\frac{7}{10}\) is a different number.', 'Accepts the fraction read aloud as seven hundredths.'] }
+
+# Same point on the number line.
+[[problem]]
+id = "same-point"
+level = "stretch"
+form = "compare"
+open = true
+given = { x = "0.5", n = 50, d = 100 }
+figure = { line = [0, 1], step = "0.1", labels = [0, 1] }
+check = 'keep("t", given.n / given.d)'
+text = { en = 'Mark {given.x} and \(\frac{{given.n}}{{given.d}}\) on the number line. What do you notice about the two points? Write the same amount as a fraction with denominator 10.' }
+work = { en = "Mark both numbers and write what you notice." }
+hints = { en = ["Count the tenths from 0.", "How many hundredths make one tenth?", "50 hundredths is how many tenths?"] }
+look_for = { en = ['Marks {given.x} and \(\frac{{given.n}}{{given.d}}\) at the same point on the line.', 'Says that an equivalent decimal and fraction name the same point, so {given.x} and \(\frac{{given.n}}{{given.d}}\) are equal.', 'Writes \(\frac{5}{10}\) for the same amount, and says tenths and hundredths can name one point.'] }

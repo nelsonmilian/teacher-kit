@@ -1,0 +1,84 @@
+checker = "dsl"
+example = false
+grade = 3
+benchmarks = ["MA.3.M.1.2"]
+langs = ["en"]
+
+[title]
+en = "Measurement stories with units"
+
+# Florida's own example: eight 2-liter bottles.
+[[problem]]
+id = "soda"
+level = "practice"
+form = "direct"
+answer = "16"
+unit = { en = "liters" }
+given = { bottles = 8, size = 2 }
+check = 'unit(qty(given.bottles * given.size, "L"), "L")'
+cross_check = "given.size + given.size + given.size + given.size + given.size + given.size + given.size + given.size"
+trap = "given.bottles + given.size"
+text = { en = "Ms. Johnson's class is having a party. {given.bottles} students each brought in a {given.size}-liter bottle of soda for the party. How many liters of soda did the class have for the party?" }
+work = { en = "Write the number sentence and the answer with its unit." }
+hints = { en = ["Each bottle holds the same amount.", "Eight groups of 2 liters is a multiplication.", "Write liters after your number."] }
+solution = { en = ["\\(8 \\times 2 = 16\\) liters.", "The class had {} liters of soda."] }
+look_for = { en = ["Writes a multiplication sentence for eight equal bottles, such as 8 × 2, and not an addition of the two numbers.", "Writes the answer with its unit, liters.", "Accepts a drawing of eight bottles or repeated addition as a model of the same story."] }
+
+# Lengths added, with units kept.
+[[problem]]
+id = "ribbon"
+level = "practice"
+form = "missing"
+answer = "23"
+unit = { en = "feet" }
+given = { a = 14, b = 9 }
+check = 'unit(qty(given.a, "ft") + qty(given.b, "ft"), "ft")'
+cross_check = "given.b + given.a"
+trap = "given.a - given.b"
+text = { en = "Pat has a ribbon {given.a} feet long and a second ribbon {given.b} feet long. They are tied end to end. How many feet long is the new ribbon?" }
+work = { en = "Write the number sentence and the answer with its unit." }
+hints = { en = ["Joining the ribbons puts the lengths together.", "Add the two lengths.", "Write feet after your number."] }
+solution = { en = ["\\(14 + 9 = 23\\) feet.", "The new ribbon is {} feet long."] }
+
+# Two steps: multiply masses, then take some away.
+[[problem]]
+id = "flour"
+level = "practice"
+form = "mistake"
+answer = "27"
+unit = { en = "pounds" }
+given = { bags = 6, each = 5, used = 3 }
+check = 'unit(qty(given.bags * given.each, "lb") - qty(given.used, "lb"), "lb")'
+cross_check = "given.each + given.each + given.each + given.each + given.each + given.each - given.used"
+trap = "given.bags * given.each + given.used"
+text = { en = "A baker buys {given.bags} bags of flour. Each bag weighs {given.each} pounds. Then the baker uses {given.used} pounds. Sam adds the {given.used} pounds instead of taking them away. How many pounds of flour are left?" }
+work = { en = "Find all the flour first, then take away what was used. Write the unit." }
+hints = { en = ["Find the weight of all the bags together.", "Using flour makes the amount smaller.", "Write pounds after your number."] }
+solution = { en = ["\\(6 \\times 5 = 30\\) pounds, and \\(30 - 3 = 27\\) pounds.", "There are {} pounds of flour left."] }
+
+# Comparing lengths in the same unit.
+[[problem]]
+id = "tall"
+level = "stretch"
+form = "compare"
+answer = "7"
+unit = { en = "inches" }
+given = { tree = 54, fence = 47 }
+check = 'unit(qty(given.tree, "in") - qty(given.fence, "in"), "in")'
+cross_check = "given.tree - given.fence"
+trap = "given.tree + given.fence"
+text = { en = "A bean plant is {given.tree} inches tall. A pole is {given.fence} inches tall. How many inches taller is the bean plant than the pole?" }
+work = { en = "Both heights are in inches. Find how much more one is than the other." }
+hints = { en = ["Both lengths use the same unit.", "Comparing how much more is a subtraction.", "Write inches after your number."] }
+solution = { en = ["\\(54 - 47 = 7\\) inches.", "The bean plant is {} inches taller."] }
+
+# The model and the unit are judged by a reader.
+[[problem]]
+id = "own-measure"
+level = "challenge"
+form = "backwards"
+open = true
+text = { en = "Write a story problem about cups or quarts that needs two steps and no change of units. Write the number sentences, solve it, and write the answer with its unit." }
+work = { en = "Give your story, the number sentences and the answer with a unit." }
+hints = { en = ["Pick one unit and keep it the whole way.", "What could be put together first, and what taken away or shared next?", "Write cups or quarts after the answer."] }
+look_for = { en = ["The story uses one unit of liquid volume, cups or quarts, throughout, with no change of units.", "The number sentences match the two steps of the story and give a correct result.", "The answer is written with its unit, such as cups or quarts."] }

@@ -1,0 +1,101 @@
+checker = "dsl"
+example = false
+grade = 3
+benchmarks = ["MA.3.NSO.2.1"]
+langs = ["en"]
+
+[title]
+en = "Adding and subtracting multi-digit numbers"
+
+# Regrouping in every place.
+[[problem]]
+id = "add-regroup"
+level = "practice"
+form = "direct"
+answer = "6442"
+given = { a = 3478, b = 2964 }
+check = "given.a + given.b"
+cross_check = "given.a + floor(given.b / 1000) * 1000 + (given.b - floor(given.b / 1000) * 1000)"
+trap = "given.a + given.b - known(10)"
+text = { en = "A school library has {given.a} fiction books and {given.b} nonfiction books. How many books is that in all?" }
+work = { en = "Line up the ones, tens, hundreds and thousands, and regroup when a place has 10 or more." }
+hints = { en = ["Start with the ones place.", "8 ones and 4 ones make 12 ones. Regroup 10 of them as a ten.", "Keep regrouping in the tens, the hundreds and the thousands."] }
+solution = { en = ["The ones make 12, so write 2 and carry a ten. The tens, hundreds and thousands also regroup in turn.", "There are {} books in all."] }
+
+# Subtraction across zeros.
+[[problem]]
+id = "across-zeros"
+level = "practice"
+form = "missing"
+answer = "2325"
+given = { a = 5003, b = 2678 }
+check = "given.a - given.b"
+cross_check = "(given.a - 1) - (given.b - 1)"
+trap = """
+let ones = abs((given.a - floor(given.a / 10) * 10) - (given.b - floor(given.b / 10) * 10))
+let tens = abs((floor(given.a / 10) - floor(given.a / 100) * 10) - (floor(given.b / 10) - floor(given.b / 100) * 10))
+let hundreds = abs((floor(given.a / 100) - floor(given.a / 1000) * 10) - (floor(given.b / 100) - floor(given.b / 1000) * 10))
+let thousands = abs(floor(given.a / 1000) - floor(given.b / 1000))
+thousands * 1000 + hundreds * 100 + tens * 10 + ones
+"""
+text = { en = "A stadium has {given.a} seats. {given.b} are taken. How many seats are empty?" }
+work = { en = "Regroup from the thousands, because the hundreds and the tens are zeros." }
+hints = { en = ["The ones place cannot take away 8 from 3.", "The tens and the hundreds have zeros, so regroup from the thousands.", "Check by adding your answer to the number taken."] }
+solution = { en = ["Regroup 1 thousand as 10 hundreds, then 1 hundred as 10 tens, then 1 ten as 10 ones, and subtract each place.", "There are {} empty seats."] }
+
+# More digits: no upper limit.
+[[problem]]
+id = "add-five"
+level = "stretch"
+form = "direct"
+answer = "76204"
+given = { a = 48305, b = 27899 }
+check = "given.a + given.b"
+cross_check = "given.a + floor(given.b / 1000) * 1000 + (given.b - floor(given.b / 1000) * 1000)"
+trap = "given.a + given.b - known(100)"
+text = { en = "A city sold {given.a} tickets on Saturday and {given.b} tickets on Sunday. How many tickets did it sell in all?" }
+work = { en = "Add one place at a time, from the ones up to the ten thousands." }
+hints = { en = ["Start with the ones place.", "Regroup whenever a place has 10 or more.", "Write the regrouped ten, hundred or thousand above the next place."] }
+solution = { en = ["The ones make 14, the tens 10, the hundreds 11 and the thousands 15, so each place regroups into the next.", "The city sold {} tickets."] }
+
+# A student forgets to regroup.
+[[problem]]
+id = "regroup-error"
+level = "stretch"
+form = "mistake"
+answer = "2643"
+given = { a = 4000, b = 1357, wrong = 3357 }
+check = """
+extra(given.wrong)
+given.a - given.b
+"""
+cross_check = "(given.a - 1) - (given.b - 1)"
+trap = "given.wrong"
+text = { en = "Tia subtracts {given.a} - {given.b} and gets {given.wrong}. Find the correct difference." }
+work = { en = "Subtract place by place and regroup from the thousands." }
+hints = { en = ["Check the ones place: can 7 be taken from 0?", "Regroup from the thousands, one place at a time.", "Check by adding your answer to {given.b}."] }
+solution = { en = ["The ones, tens and hundreds are zeros, so regroup from the thousands. Tia took the smaller digit from the larger one in each place.", "The correct difference is {}."] }
+
+# Standard algorithm for addition.
+[[problem]]
+id = "algorithm-add"
+level = "practice"
+form = "direct"
+open = true
+given = { a = 3478, b = 2964 }
+text = { en = "Use the standard algorithm to add {given.a} + {given.b}. Write the numbers one under the other and show each regrouped ten, hundred or thousand." }
+work = { en = "Line up the places, add from the ones, and write each regrouped amount." }
+hints = { en = ["Line up the digits by place.", "Add the ones first and regroup if there are 10 or more.", "Write the regrouped amount above the next place."] }
+look_for = { en = ["Lines up the digits by place value and adds from the ones to the thousands.", "Writes each regrouped ten, hundred or thousand above the next place and adds it in.", "Ends with a sum that matches the answer to the checked problem on this page."] }
+
+# Standard algorithm for subtraction across zeros.
+[[problem]]
+id = "algorithm-subtract"
+level = "stretch"
+form = "direct"
+open = true
+given = { a = 5003, b = 2678 }
+text = { en = "Use the standard algorithm to subtract {given.a} - {given.b}. Show each regrouping, and check your answer by adding." }
+work = { en = "Line up the places, regroup from the thousands, and subtract from the ones." }
+hints = { en = ["Line up the digits by place.", "The tens and the hundreds are zeros, so they cannot give a ten or a hundred yet.", "Add your answer to {given.b} to check."] }
+look_for = { en = ["Lines up the digits by place value and subtracts from the ones to the thousands.", "Regroups across the zeros, showing the changed digit in every place.", "Checks the difference by adding it to {given.b} and getting {given.a}."] }

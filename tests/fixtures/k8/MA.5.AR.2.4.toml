@@ -1,0 +1,91 @@
+checker = "dsl"
+example = false
+grade = 5
+benchmarks = ["MA.5.AR.2.4"]
+langs = ["en"]
+
+[title]
+en = "Writing and solving equations with an unknown"
+
+# Florida's example: the unknown is inside parentheses, with the total on the left.
+[[problem]]
+id = "paper"
+level = "practice"
+form = "missing"
+answer = "47"
+given = { pack = 250, left = 15 }
+check = 'Machine("× 5").in(given.pack - given.left)'
+cross_check = "(given.pack - given.left) / 5"
+trap = "given.pack / 5 - given.left"
+text = { en = "A pack has {given.pack} sheets of paper. Mr. Cole gives 5 sheets to each of s students, and {given.left} sheets are left over. The equation \\({given.pack} - (5 \\times s) = {given.left}\\) fits the story. What number is s?" }
+work = { en = "Find the number that makes the equation true." }
+hints = { en = ["How many sheets were given out in all?", "250 minus the leftover sheets is the amount given out.", "How many groups of 5 make that amount?"] }
+solution = { en = ["The sheets given out are {given.pack} minus {given.left}, which is 235, and they are shared in groups of 5.", "So \\(s = {}\\)."] }
+
+# The unknown is the number being shared.
+[[problem]]
+id = "stickers"
+level = "practice"
+form = "backwards"
+answer = "48"
+given = { each = 8 }
+check = 'Machine("÷ 6").in(given.each)'
+cross_check = "given.each * 6"
+trap = "given.each / 6"
+text = { en = "Rae shares her stickers equally among 6 friends. Each friend gets {given.each} stickers, so \\(n \\div 6 = {given.each}\\). What number is n?" }
+work = { en = "Think what number, shared into 6 equal groups, gives 8 in each group." }
+hints = { en = ["Is n bigger or smaller than 8?", "n is the whole amount that was shared.", "How many stickers are in 6 groups of 8?"] }
+solution = { en = ["The stickers are shared into 6 groups of {given.each}, so the unknown is the total of the groups.", "So \\(n = {}\\)."] }
+
+# Two operations on the unknown: undo them in the opposite order.
+[[problem]]
+id = "cards"
+level = "stretch"
+form = "mistake"
+answer = "12"
+given = { total = 40 }
+check = 'Machine("× 3").in(Machine("+ 4").in(given.total))'
+cross_check = "(given.total - 4) / 3"
+trap = "given.total / 3 - 4"
+text = { en = "Sam buys 3 packs of c cards and 4 loose cards, and has {given.total} cards, so \\(3 \\times c + 4 = {given.total}\\). Lee works it as \\({given.total} \\div 3 - 4\\). Find the number that c stands for." }
+work = { en = "Undo the last operation first, then the one before it." }
+hints = { en = ["Which operation was done last to the 3 packs?", "Take the 4 loose cards away first.", "Then share what is left among the 3 packs."] }
+solution = { en = ["Take the 4 loose cards from {given.total}, and 3 equal packs hold what is left.", "So \\(c = {}\\)."] }
+
+# Different operations on either side of the equal sign.
+[[problem]]
+id = "pens"
+level = "stretch"
+form = "compare"
+answer = "11"
+given = { packs = 5, per = 10 }
+check = 'Machine("× 4").in(Machine("+ 6").in(given.packs * given.per))'
+cross_check = "(given.packs * given.per - 6) / 4"
+trap = "given.packs * given.per / 4 - 6"
+text = { en = "Ana has 4 boxes of b pens and 6 loose pens. Ben has {given.packs} packs of {given.per} pens. They have the same number of pens, so \\(4 \\times b + 6 = {given.packs} \\times {given.per}\\). What number is b?" }
+work = { en = "Work out the right side first, then undo the operations on the left." }
+hints = { en = ["How many pens does Ben have?", "Take Ana's 6 loose pens away from that number.", "Share what is left among her 4 boxes."] }
+solution = { en = ["Ben has {given.packs} packs of {given.per} pens, which is 50 pens, and Ana's 6 loose pens come off it.", "So \\(b = {}\\)."] }
+
+# Writing the equation is the reader's to judge.
+[[problem]]
+id = "write-trip"
+level = "practice"
+form = "direct"
+open = true
+given = { boxes = 6, extra = 8, total = 56 }
+check = 'keep("each", (given.total - given.extra) / given.boxes);'
+text = { en = "A school orders {given.boxes} boxes of markers. Each box has m markers. It also gets {given.extra} loose markers, and it has {given.total} markers in all. Write an equation that uses m and shows the story. Do not solve it." }
+work = { en = "Say in words what each part of your equation stands for." }
+hints = { en = ["What do the boxes add to the loose markers?", "How many markers are in all the boxes together?", "Make the total of all the markers equal {given.total}."] }
+look_for = { en = ["The equation is a correct model of the story, with a letter for the unknown, for example \\({given.boxes} \\times m + {given.extra} = {given.total}\\) or an equivalent such as \\({given.total} = {given.extra} + {given.boxes} \\times m\\).", "The equal groups are written as a product of the number of boxes and m, and the loose markers are added.", "The unknown may be in any position, and the student says that m stands for the number of markers in a box, which is {kept.each}."] }
+
+[[problem]]
+id = "write-florida"
+level = "stretch"
+form = "mistake"
+open = true
+text = { en = "Tia needs an equation for this story: a pack of 250 sheets, 5 sheets given to each of s students, and 15 sheets left over. She writes \"\\(250 - 5 + s = 15\\)\". Say whether her equation fits, and write one that does." }
+work = { en = "Say how the 5 and the s belong together, then write the equation." }
+hints = { en = ["Is s added to the 5, or does each of s students get 5?", "How many sheets are given out in all?", "Show that amount in parentheses and take it from 250."] }
+look_for = { en = ["The student says Tia's equation does not fit, because the 5 sheets go to each student and so the product of 5 and s is taken from 250.", "The corrected equation is \\(250 - (5 \\times s) = 15\\) or an equivalent form, such as \\(5 \\times s + 15 = 250\\).", "The equation uses a letter for the unknown and shows the total, the equal groups and the amount left over."] }

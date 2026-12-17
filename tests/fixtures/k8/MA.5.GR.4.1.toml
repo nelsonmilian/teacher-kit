@@ -1,0 +1,57 @@
+checker = "dsl"
+example = false
+grade = 5
+benchmarks = ["MA.5.GR.4.1"]
+langs = ["en"]
+
+[title]
+en = "The coordinate plane: origin, axes and ordered pairs"
+
+# Identify the origin and the axes on a grid.
+[[problem]]
+id = "origin"
+level = "practice"
+form = "direct"
+open = true
+figure = { plane = [[0, 6], [0, 6]], axes = ["", ""] }
+text = { en = "Look at the grid. Put a dot on the origin and write 0 beside it. Then label the horizontal axis and the vertical axis, and say which one the first number of an ordered pair counts along." }
+work = { en = "Mark the origin, then name the two axes." }
+hints = { en = ["The origin is where the two number lines cross.", "One axis runs across the page and the other runs up.", "The first number of an ordered pair tells how far across to go."] }
+look_for = { en = ["Marks the origin at the corner where the two axes meet, with the pair (0, 0) or the number 0 written beside it.", "Labels the horizontal axis the x-axis and the vertical axis the y-axis.", "States that the first number of a pair counts along the horizontal axis and the second along the vertical axis."] }
+
+# Plot ordered pairs.
+[[problem]]
+id = "plot"
+level = "practice"
+form = "direct"
+open = true
+given = { a = 2, b = 3, c = 4, d = 1 }
+figure = { plane = [[0, 6], [0, 6]], axes = ["", ""] }
+text = { en = "Plot the points ({given.a}, {given.b}) and ({given.c}, {given.d}) on the grid, and label them P and Q. Then plot (0, {given.b}) and say where it lies." }
+work = { en = "Start at the origin each time: across first, then up." }
+hints = { en = ["Start each point at the origin.", "Go across by the first number, then up by the second.", "A first number of 0 means you do not move across."] }
+look_for = { en = ["Plots P at {given.a} across and {given.b} up, and Q at {given.c} across and {given.d} up, labeled P and Q.", "Plots (0, {given.b}) on the vertical axis, {given.b} units above the origin, and says it lies on the axis.", "Does not swap the numbers, so P is not plotted at {given.b} across and {given.a} up."] }
+
+# Label a plotted point with its ordered pair.
+[[problem]]
+id = "read"
+level = "practice"
+form = "mistake"
+open = true
+figure = { plane = [[0, 8], [0, 8]], points = [[3, 5, "A"]], axes = ["x", "y"] }
+text = { en = "Point A is plotted on the grid. Write the ordered pair for point A, the number across first and then the number up, and tell how you counted." }
+work = { en = "Count across from the origin, then up." }
+hints = { en = ["Start at the origin.", "Count how far across to the line under A.", "Then count how far up to A."] }
+look_for = { en = ["Writes the ordered pair (3, 5) with the across number first and the up number second.", "Describes counting 3 across from the origin and then 5 up.", "Accepts (3, 5) written with or without the comma spacing, but not (5, 3)."] }
+
+# A swapped pair.
+[[problem]]
+id = "swapped"
+level = "stretch"
+form = "compare"
+open = true
+figure = { plane = [[0, 8], [0, 8]], points = [[5, 2, "B"]], axes = ["x", "y"] }
+text = { en = "Mei wanted to plot (2, 5) but she went 5 across and 2 up. The point she plotted is B. Write the ordered pair for B, and tell Mei what went wrong." }
+work = { en = "Remember which number tells how far across." }
+hints = { en = ["The first number of a pair tells how far across.", "Count how far across and up B really is.", "Compare B with the point (2, 5)."] }
+look_for = { en = ["Writes (5, 2) as the pair for B, 5 across and 2 up.", "Says Mei used the second number for the move across, so the numbers were swapped.", "Says (2, 5) is 2 across and 5 up, a different point."] }
