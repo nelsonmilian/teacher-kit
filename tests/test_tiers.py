@@ -2,8 +2,9 @@
 
 Every artifact the agent makes for a teacher has its math worked out and checked when it is built, and carries no
 engine to work math out as it runs and nothing that grades a typed answer. Answering on screen is kept as it is and
-offered to no one. Where an artifact does not keep to its tier yet, NOT_YET names it with the step of the plan that
-ends it, and the test holds that list to exactly what is true: a step done takes its lines out, and nothing new joins.
+offered to no one, in files of its own that only its own page loads. Where an artifact does not keep to its tier yet,
+NOT_YET names it with the step of the plan that ends it, and the test holds that list to exactly what is true: a step
+done takes its lines out, and nothing new joins.
 """
 import re
 from pathlib import Path
@@ -18,12 +19,13 @@ FIXTURES = ROOT / "tests" / "fixtures"
 SAMPLES = ROOT / "samples"
 
 # What answering on screen puts in a page: the engine that works an answer out as the page runs, the whole pack to
-# read a typed answer against, a box to type in (drawn inside the page's data, so its quotes are escaped), and the
-# code that reads the box.
+# read a typed answer against, a box to type in (drawn inside the page's data, so its quotes are escaped), what the
+# page says of a typed answer, and the code that reads the box.
 CARRIES = {
     "the engine": 'id="kit-core"',
     "the pack": 'id="kit-pack"',
     "a box to answer": 'class=\\"on-screen\\"',
+    "the words of a box": '"checkTyped":',
     "the code that reads a box": "function answerTyped",
 }
 
@@ -39,14 +41,8 @@ ARTIFACTS = {
                                         story_path=SAMPLES / "fractions-dino-dig" / "story.js"),
 }
 
-STEP_3 = "step 3: answering on screen moves out of web/app.js into a file only its own page loads"
-NOT_YET = {
-    ("a teacher page", "the code that reads a box"): STEP_3,
-    ("a printable student sheet", "the code that reads a box"): STEP_3,
-    ("a book for young children", "the code that reads a box"): STEP_3,
-    ("a lesson", "the code that reads a box"): STEP_3,
-    ("a story", "the code that reads a box"): STEP_3,
-}
+# Steps 2 and 3 are done (docs/architecture-tiers.md): every artifact keeps to its tier.
+NOT_YET = {}
 
 
 def carried(html):
@@ -68,10 +64,10 @@ def test_the_frozen_page_to_answer_on_screen_carries_all_of_it():
 
 
 GRADER = re.compile(r"\b(gradeTyped|gradeTypedIn|typedFits|structuredFits)\b")
-# Who reads a typed answer: the engine that defines the reading, the frozen box in web/app.js, and two audits that
-# ask the box only when it is on (KIT_ANSWER_BOX=1, docs/architecture-tiers.md). The box's own tests in web/test are
-# the rest. The skills' copies of web/ are kept equal to it by tools/sync_skills.py.
-GRADER_CALLERS = {"web/core.js", "web/app.js", "tools/standard_audit/example_report.mjs", "tools/verify_cases.mjs"}
+# Who reads a typed answer: the engine that defines the reading, the frozen box in web/onscreen.js, and two audits
+# that ask the box only when it is on (KIT_ANSWER_BOX=1, docs/architecture-tiers.md). The box's own tests in web/test
+# are the rest. The skills' copies of web/ are kept equal to it by tools/sync_skills.py.
+GRADER_CALLERS = {"web/core.js", "web/onscreen.js", "tools/standard_audit/example_report.mjs", "tools/verify_cases.mjs"}
 
 
 def test_only_the_frozen_box_its_audits_and_its_tests_read_a_typed_answer():
@@ -82,6 +78,30 @@ def test_only_the_frozen_box_its_audits_and_its_tests_read_a_typed_answer():
                 if GRADER.search(path.read_text(encoding="utf-8", errors="replace")):
                     found.add(path.relative_to(ROOT).as_posix())
     assert {name for name in found if not name.startswith("web/test/")} == GRADER_CALLERS
+
+
+# Answering on screen in its own files (step 3): the box, its styles and its words are drawn only in
+# web/onscreen_draw.js, which the build loads only for a pack built to answer on screen, and only web/onscreen.js,
+# which only that page carries, reads the box and the pack in the page. Taking it away is deleting the two.
+OWN_FILES = {
+    "web/onscreen_draw.js": ['class="on-screen', ".kit-sheet .on-screen", "onScreenNote", "checkTyped:", "linear-screen"],
+    "web/onscreen.js": ['"kit-pack"', "function answerTyped", "function labelTyped", "function previewRay"],
+}
+
+
+def test_answering_on_screen_is_in_files_of_its_own():
+    for path in sorted((ROOT / "web").glob("*.js")):
+        name, text = path.relative_to(ROOT).as_posix(), path.read_text(encoding="utf-8")
+        for owner, marks in OWN_FILES.items():
+            for mark in marks:
+                assert (mark in text) == (name == owner), f"{name} {'lacks' if name == owner else 'has'} {mark!r}"
+    # Each is loaded once, and only for a page built to answer on screen.
+    build = (ROOT / "src" / "build_page.py").read_text(encoding="utf-8")
+    assert build.count("'onscreen.js'") == 1 and "onscreen_draw" not in build
+    assert re.search(r"    if on_screen:\n        scripts\.append\(f\"<script>\{_code_safe\(\(WEB / 'onscreen\.js'\)", build)
+    draw = (ROOT / "src" / "check_answers.mjs").read_text(encoding="utf-8")
+    assert draw.count('"onscreen_draw.js"') == 2
+    assert 'if (parsed.on_screen) vm.runInContext(readFileSync(join(web, "onscreen_draw.js"), "utf8")' in draw
 
 
 def test_no_skill_offers_answering_on_screen():

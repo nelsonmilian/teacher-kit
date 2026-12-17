@@ -1060,10 +1060,16 @@ test("an answer typed on screen is read as the kit reads a stated answer: the sa
 test("a page for students has its worksheet alone, and on screen a box for each answer a program can check", () => {
   assert.deepEqual(P.tabsOf({ ...PACK, for: "students" }, true), ["lesson", "worksheet"]);
   assert.deepEqual(P.tabsOf({ title: PACK.title, for: "students", sheets: { en: "" } }, false), ["worksheet"]);
+  // The box is drawn by web/onscreen_draw.js, which the build loads only for a page to answer on screen: without it,
+  // such a sheet is not drawn, and no other sheet has a box or its styles.
+  assert.throws(() => sheet("en", { ...ENGLISH, on_screen: true }), /web\/onscreen_draw\.js/);
+  const O = require("../onscreen_draw.js");
   const onScreen = sheet("en", { ...ENGLISH, on_screen: true });
   assert.equal((onScreen.match(/<div class="on-screen" data-item="p\d">/g) || []).length, 2);
   assert.ok(!sheet("en", ENGLISH).includes("on-screen"));
-  assert.deepEqual(P.hintsOf(ENGLISH.problem[0], "en").length, 3);
+  assert.ok(P.sheetCss(P.themeOf(ENGLISH), undefined, undefined, { ...ENGLISH, on_screen: true }).includes(".kit-sheet .on-screen {"));
+  assert.ok(!P.sheetCss(P.themeOf(ENGLISH), undefined, undefined, ENGLISH).includes("on-screen"));
+  assert.deepEqual(O.hintsOf(ENGLISH.problem[0], "en").length, 3);
 });
 
 test("orientation, book styles, frames, chapter opener pages, custom CSS and custom layout.js customize layout cleanly", () => {

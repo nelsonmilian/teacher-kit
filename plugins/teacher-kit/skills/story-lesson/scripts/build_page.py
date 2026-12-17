@@ -6,8 +6,10 @@
 The page needs nothing installed. Its answers are checked, and its tabs drawn, here, by check_answers.mjs (so this
 needs Node, as the checks do): the page carries what was drawn and none of the engine that drew it. A lesson's or a
 story's math is worked out here too, and every text it shows read, so the page that plays it works nothing out. Only a
-page with a box to answer each problem on screen carries the engine (web/core.js), to read what is typed. The page loads manim-web, its typesetter and fonts from the web when it opens. It works as a
-file opened in any browser (which can print it), and, with --fragment, as an artifact in claude.ai or Claude Code.
+page with a box to answer each problem on screen (--on-screen, kept as it is and offered to no one: tier 2 of
+docs/architecture-tiers.md) carries the engine (web/core.js) and the code that reads what is typed (web/onscreen.js).
+The page loads manim-web, its typesetter and fonts from the web when it opens. It works as a file opened in any browser
+(which can print it), and, with --fragment, as an artifact in claude.ai or Claude Code.
 """
 from __future__ import annotations
 
@@ -362,8 +364,9 @@ def build(pack_path, lesson_path=None, fragment=False, lang=None, story_path=Non
     opens = pack.get("default_lang") if pack.get("default_lang") in pack["langs"] else pack["langs"][0]
     titles = pack.get("title") or {}
     title = titles.get(opens) or titles.get("en") or Path(pack_path).parent.name.replace("-", " ").capitalize()
-    # The engine goes only where something reads math as the page runs: an answer typed on screen. A lesson's or a
-    # story's math was worked out above, and the page carries what came out.
+    # The engine goes only where something reads math as the page runs: an answer typed on screen, read by
+    # web/onscreen.js, which no other page carries. A lesson's or a story's math was worked out above, and the page
+    # carries what came out.
     scripts = []
     if on_screen:
         scripts.append(f'<script id="kit-core">{_code_safe((WEB / "core.js").read_text(encoding="utf-8"))}</script>')
@@ -374,6 +377,8 @@ def build(pack_path, lesson_path=None, fragment=False, lang=None, story_path=Non
     if story:
         scripts.append(f"<script>{_code_safe((WEB / 'stage.js').read_text(encoding='utf-8'))}</script>")
         scripts.append(f"<script>{_code_safe(story)}</script>")
+    if on_screen:
+        scripts.append(f"<script>{_code_safe((WEB / 'onscreen.js').read_text(encoding='utf-8'))}</script>")
     scripts.append(f"<script>{_code_safe((WEB / 'app.js').read_text(encoding='utf-8'))}</script>")
     head = "\n".join([
         f"<title>{html.escape(title)}</title>",

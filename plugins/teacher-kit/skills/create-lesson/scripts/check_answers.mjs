@@ -96,7 +96,8 @@ const plans = process.argv[2] === "--plan", items = process.argv[2] === "--items
 // page is drawn, each of its tabs in each language it shows, with what the checks found (web/view.js), and printed as
 // JSON: results, page, and ok, which says whether every answer is confirmed with nothing to look at again, with said
 // saying why where it is not. The page carries what is drawn here, and of the engine only what answers typed on screen
-// read as they are typed.
+// read as they are typed. A pack built to answer on screen (on_screen) is drawn with web/onscreen_draw.js too, loaded
+// for it alone.
 // --lesson LESSON.js or --story STORY.js: the page plays it. Its math is worked out and its texts read here (readPlay,
 // below), and the page carries what came out: values, facts and read; plays says what is wrong with it, if anything.
 // --layout LAYOUT.js: a book's own layout.
@@ -115,6 +116,7 @@ if (process.argv[2] === "--page" || process.argv[2] === "--plan-page") {
   }
   const text = readFileSync(0, "utf8");
   const parsed = JSON.parse(text);
+  if (parsed.on_screen) vm.runInContext(readFileSync(join(web, "onscreen_draw.js"), "utf8"), context, { filename: "onscreen_draw.js" });
   const results = parsed.checker === "dsl" ? await checkWithWasm(text) : kit.check(text, bothWays);
   const said = results.filter((r) => !r.ok || (r.doubts || []).length).map((r) => `${r.id}: ${(r.ok ? r.doubts : r.notes).join(" ")}`);
   let out;
