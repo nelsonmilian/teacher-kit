@@ -13,7 +13,7 @@ Teachers, curriculum specialists, and developers can all contribute. Math is the
 | Improve a teaching interview across subjects | Edit [the shared skills](components/shared/skills). Keep subject-specific examples and builders in their subject component when they need their own resources. |
 | Improve a math workflow | Edit its source instructions in [components/math/skills](components/math/skills). Put a runnable example in [samples](samples). |
 | Add a subject or standards framework | Describe one teacher request and the result it should produce. For a framework, include its subject, jurisdiction, edition, and official source. Math currently ships Florida B.E.S.T. |
-| Fix a tool or generated page | Edit Python tools in [src](src) or browser code in [web](web). For data and attribution, see [reference](reference) and its [notices](reference/NOTICE.md). |
+| Fix a tool or generated page | Edit Python tools in [src](src) or browser code in [web](web). Keep to [the tiers](docs/architecture-tiers.md): what the agent hands a teacher works its math out when it is built and carries no engine or grader. For data and attribution, see [reference](reference) and its [notices](reference/NOTICE.md). |
 
 ## Install from a terminal
 
