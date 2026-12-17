@@ -1,6 +1,6 @@
 ---
 name: create-lesson
-description: Guide a teacher through introducing a new idea and make the explanation or material they choose. Use when a teacher asks to design a first lesson, wants help deciding how to introduce a concept, or invokes create-lesson with a topic or requested format.
+description: Guide a teacher, in any subject, through introducing a new idea and make the explanation or material they choose; for math it hands the settled lesson to lesson-plan, lesson-pack or story-lesson. Use when a teacher asks to design a first lesson, wants help deciding how to introduce a concept, or invokes create-lesson with a topic or requested format. A teacher who already asks for a printable math lesson plan goes to lesson-plan.
 license: MIT
 ---
 
