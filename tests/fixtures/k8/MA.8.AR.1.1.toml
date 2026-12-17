@@ -1,0 +1,88 @@
+checker = "dsl"
+example = false
+grade = 8
+benchmarks = ["MA.8.AR.1.1"]
+langs = ["en"]
+
+[title]
+en = 'Integer exponents on monomial bases'
+
+# Power of a product with positive exponents: raise the coefficient as well as the variable.
+[[problem]]
+id = 'power-product'
+level = 'practice'
+form = 'direct'
+answer = '27x^6'
+show_as = 'math'
+given = { a = 3, m = 2, k = 3 }
+check = '(given.a ^ given.k) * (P("x") ^ (given.m * given.k))'
+cross_check = '(given.a * (P("x") ^ given.m)) ^ given.k'
+trap = 'given.a * (P("x") ^ (given.m * given.k))'
+text = { en = 'Write an equivalent expression for \(({given.a}x^{given.m})^{given.k}\).' }
+work = { en = 'Raise both the coefficient and the variable factor to the outer power.' }
+hints = { en = ['Apply the power-of-a-product law to both factors inside the parentheses.', 'Raise 3 to the third power.', 'Multiply the exponents on x: 2 times 3.'] }
+solution = { en = ['Raise 3 to the third power to get 27, and multiply the exponents on x to get 6.', 'An equivalent expression is {}.'] }
+
+# Power of a multivariable product with a negative exponent, assuming nonzero variables.
+[[problem]]
+id = 'multivariable-negative'
+level = 'practice'
+form = 'missing'
+answer = '27x^9/y^6'
+show_as = 'math'
+given = { a = 3, m = 3, n = -2, k = 3 }
+check = '(given.a ^ given.k) * (P("x") ^ (given.m * given.k)) * (P("y") ^ (given.n * given.k))'
+cross_check = '(given.a * (P("x") ^ given.m) * (P("y") ^ given.n)) ^ given.k'
+trap = '(given.a * given.k) * (P("x") ^ (given.m * given.k)) * (P("y") ^ (given.n * given.k))'
+text = { en = 'Assume \(x \neq 0\) and \(y \neq 0\). Fill the blank with an equivalent expression: \(({given.a}x^{given.m}y^{{given.n}})^{given.k} = \square\).' }
+work = { en = 'Keep the nonzero condition in mind for the negative exponent on y.' }
+hints = { en = ['Raise the coefficient 3 to the 3rd power.', 'Multiply each exponent inside by 3.', 'Keep the negative sign on y^(-6), or rewrite y^(-6) in the denominator.'] }
+solution = { en = ['Raising 3 to the 3rd power gives 27, and multiplying exponents gives 9 on x and -6 on y.', 'An equivalent expression is {}.'] }
+
+# Negative coefficient and negative outer exponent.
+[[problem]]
+id = 'negative-base-power'
+level = 'stretch'
+form = 'backwards'
+answer = '-x^6/8'
+show_as = 'math'
+given = { a = -2, m = -2, k = -3 }
+check = '(given.a ^ given.k) * (P("x") ^ (given.m * given.k))'
+cross_check = '(given.a * (P("x") ^ given.m)) ^ given.k'
+trap = '((-(given.a)) ^ given.k) * (P("x") ^ (given.m * given.k))'
+text = { en = 'For \(x \neq 0\), write an equivalent expression for \(({given.a}x^{{given.m}})^{{given.k}}\).' }
+work = { en = 'Track the sign of the coefficient as well as the signs of the exponents.' }
+hints = { en = ['Raise the base -2 to the power -3.', 'An odd power of a negative number stays negative.', 'Multiply the exponents -2 and -3 on x.'] }
+solution = { en = ['(-2)^(-3) is -1/8, and (-2)(-3) is 6.', 'An equivalent expression is {}.'] }
+
+# Quotient of powers yielding negative exponents on both base and variable.
+[[problem]]
+id = 'quotient-negative'
+level = 'practice'
+form = 'mistake'
+answer = '1/(4x^3)'
+show_as = 'math'
+given = { b = 2, p = 3, q = 5, m = 2, n = 5 }
+check = '(given.b ^ (given.p - given.q)) * (P("x") ^ (given.m - given.n))'
+cross_check = 'rational((given.b ^ given.p) * (P("x") ^ given.m), (given.b ^ given.q) * (P("x") ^ given.n))'
+trap = '(given.b ^ (given.q - given.p)) * (P("x") ^ (given.n - given.m))'
+text = { en = 'For \(x \neq 0\), Devon simplified \(\dfrac{{given.b}^{given.p} x^{given.m}}{{given.b}^{given.q} x^{given.n}}\) as \(4x^3\) by subtracting top exponents from bottom exponents. Write an equivalent expression.' }
+work = { en = 'Subtract each denominator exponent from the matching numerator exponent.' }
+hints = { en = ['Use the quotient-of-powers law for base 2 and for base x separately.', '3 minus 5 is -2, and 2 minus 5 is -3.', 'A negative exponent places the positive power in the denominator.'] }
+solution = { en = ['2^(3 - 5) is 2^(-2) = 1/4, and x^(2 - 5) is x^(-3) = 1/x^3.', 'An equivalent expression is {}.'] }
+
+# Zero exponent with a power of a product.
+[[problem]]
+id = 'zero-exponent'
+level = 'practice'
+form = 'compare'
+answer = '8x^6'
+show_as = 'math'
+given = { c = 5, p = -3, a = 2, m = 2, k = 3 }
+check = '((given.c * (P("x") ^ given.p)) ^ 0) * (given.a ^ given.k) * (P("x") ^ (given.m * given.k))'
+cross_check = '((given.c * (P("x") ^ given.p)) ^ 0) * ((given.a * (P("x") ^ given.m)) ^ given.k)'
+trap = '((given.c * (P("x") ^ given.p)) ^ 1) * ((given.a * (P("x") ^ given.m)) ^ given.k)'
+text = { en = 'For \(x \neq 0\), compare the two factors in \(({given.c}x^{{given.p}})^0 \cdot ({given.a}x^{given.m})^{given.k}\) and write an equivalent expression.' }
+work = { en = 'Evaluate the zero-exponent factor first.' }
+hints = { en = ['Any nonzero monomial raised to the power 0 equals 1.', 'Raise both 2 and x^2 to the third power.', 'Multiply 1 by 8x^6.'] }
+solution = { en = ['Because x is nonzero, (5x^(-3))^0 equals 1, and (2x^2)^3 equals 8x^6.', 'An equivalent expression is {}.'] }

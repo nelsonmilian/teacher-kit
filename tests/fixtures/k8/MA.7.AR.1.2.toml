@@ -1,0 +1,116 @@
+checker = "dsl"
+example = false
+grade = 7
+benchmarks = ["MA.7.AR.1.2"]
+langs = ["en"]
+
+[title]
+en = 'Equivalent linear expressions'
+
+# Distribute a rational coefficient and combine like terms to test equivalence.
+[[problem]]
+id = 'distribute-combine'
+level = 'practice'
+form = 'direct'
+answer = 'yes'
+given = { a = '4/3', b = 6, c = 3, d = 8, e = '13/3' }
+check = '''
+let L = given.a * (given.b - P("x")) - given.c * P("x")
+let R = given.d - given.e * P("x")
+if L - R == 0 { "yes" } else { "no" }
+'''
+cross_check = '''
+let L = given.a * (given.b - P("x")) - given.c * P("x")
+let R = given.d - given.e * P("x")
+if poly_eval(L, 0) == poly_eval(R, 0) && poly_eval(L, 1) == poly_eval(R, 1) { "yes" } else { "no" }
+'''
+trap = '''
+let L_bad = given.a * given.b - given.a * P("x") + given.c * P("x")
+let R = given.d - given.e * P("x")
+if L_bad - R == 0 { "yes" } else { "no" }
+'''
+text = { en = 'Are \({given.a}({given.b} - x) - {given.c}x\) and \({given.d} - {given.e}x\) equivalent? Answer yes or no.' }
+work = { en = 'Distribute and combine like terms, then compare both coefficients.' }
+hints = { en = ['Multiply both 6 and negative x by four thirds.', 'Four thirds times 6 is 8, leaving negative four thirds x.', 'Combine negative four thirds x and negative 3x using thirds.'] }
+solution = { en = ['\(\frac{4}{3}(6 - x) - 3x = 8 - \frac{4}{3}x - \frac{9}{3}x = 8 - \frac{13}{3}x\).', 'So the answer is {}.'] }
+
+# Non-equivalent pair from failing to distribute to the second term (same slope, different constant).
+[[problem]]
+id = 'sign-trap'
+level = 'practice'
+form = 'mistake'
+answer = 'no'
+given = { a = '2/5', b = 10, c = 5, d = 4 }
+check = '''
+let L = given.a * (given.b * P("x") - given.c)
+let R = given.d * P("x") - given.c
+if L - R == 0 { "yes" } else { "no" }
+'''
+cross_check = '''
+let L = given.a * (given.b * P("x") - given.c)
+let R = given.d * P("x") - given.c
+if poly_eval(L, 0) == poly_eval(R, 0) && poly_eval(L, 1) == poly_eval(R, 1) { "yes" } else { "no" }
+'''
+trap = '''
+let L_bad = given.a * given.b * P("x") - given.c
+let R = given.d * P("x") - given.c
+if L_bad - R == 0 { "yes" } else { "no" }
+'''
+text = { en = 'Mei says \({given.a}({given.b}x - {given.c})\) is equivalent to \({given.d}x - {given.c}\) because \({given.a} \cdot {given.b} = {given.d}\). Are the two expressions equivalent? Answer yes or no.' }
+work = { en = 'Distribute the outside factor to every term inside the parentheses.' }
+hints = { en = ['Multiply both 10x and negative 5 by two fifths.', 'Two fifths times negative 5 is negative 2, not negative 5.', 'Compare the constant terms of both expressions.'] }
+solution = { en = ['\(\frac{2}{5}(10x - 5) = 4x - 2\), which has a different constant from \(4x - 5\).', 'So the answer is {}.'] }
+
+# Non-equivalent pair with differing slopes that agree at x = 0; left side genuinely cancels x.
+[[problem]]
+id = 'one-point-trap'
+level = 'stretch'
+form = 'compare'
+answer = 'no'
+given = { a = '3/2', b = 4, c = 1, d = 3 }
+check = '''
+let L = (given.a * P("x") + given.b) - (given.a * P("x") + given.c)
+let R = P("x") + given.d
+if L - R == 0 { "yes" } else { "no" }
+'''
+cross_check = '''
+let L = (given.a * P("x") + given.b) - (given.a * P("x") + given.c)
+let R = P("x") + given.d
+if poly_eval(L, 0) == poly_eval(R, 0) && poly_eval(L, 1) == poly_eval(R, 1) { "yes" } else { "no" }
+'''
+trap = '''
+let L = (given.a * P("x") + given.b) - (given.a * P("x") + given.c)
+let R = P("x") + given.d
+if poly_eval(L, 0) == poly_eval(R, 0) { "yes" } else { "no" }
+'''
+text = { en = 'Compare \(({given.a}x + {given.b}) - ({given.a}x + {given.c})\) and \(x + {given.d}\). Both expressions equal 3 when \(x = 0\). Are they equivalent? Answer yes or no.' }
+work = { en = 'Simplify the first expression completely and compare both the x-term and the constant.' }
+hints = { en = ['Equal values at one test point do not prove two expressions are equivalent.', 'Subtract three halves x plus 1 from three halves x plus 4.', 'Compare the x-coefficient of 3 with the x-coefficient of x + 3.'] }
+solution = { en = ['The first expression simplifies to \(3\), which does not have the same x-coefficient as \(x + 3\).', 'So the answer is {}.'] }
+
+# Equivalent decimal expressions with reordering of terms.
+[[problem]]
+id = 'decimal-reorder'
+level = 'stretch'
+form = 'always'
+answer = 'yes'
+given = { a = '1.5', b = 2, c = 4, d = '2.5', e = '3.5', f = 3 }
+check = '''
+let L = given.a * (given.b - given.c * P("x")) + given.d * P("x")
+let R = -given.e * P("x") + given.f
+if L - R == 0 { "yes" } else { "no" }
+'''
+cross_check = '''
+let L = given.a * (given.b - given.c * P("x")) + given.d * P("x")
+let R = -given.e * P("x") + given.f
+if poly_eval(L, 0) == poly_eval(R, 0) && poly_eval(L, 1) == poly_eval(R, 1) { "yes" } else { "no" }
+'''
+trap = '''
+let L_bad = given.a * given.b - given.c * P("x") + given.d * P("x")
+let R = -given.e * P("x") + given.f
+if L_bad - R == 0 { "yes" } else { "no" }
+'''
+text = { en = 'Is \({given.a}({given.b} - {given.c}x) + {given.d}x\) equal to \(-{given.e}x + {given.f}\) for every rational value of \(x\)? Answer yes or no.' }
+work = { en = 'Distribute and combine like terms, then compare both expressions.' }
+hints = { en = ['Multiply both 2 and negative 4x by 1.5.', '1.5 times negative 4x is negative 6x.', 'Combine negative 6x and 2.5x, then compare terms in order.'] }
+solution = { en = ['\(1.5(2 - 4x) + 2.5x = 3 - 6x + 2.5x = -3.5x + 3\).', 'So the answer is {}.'] }

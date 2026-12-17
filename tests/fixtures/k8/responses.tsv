@@ -272,3 +272,93 @@ MA.2.GR.1.3	point	Horizontal	vertical¦diagonal
 MA.2.GR.1.3	off-center	No	yes¦maybe
 MA.2.GR.1.3	square	Yes	no¦maybe
 MA.2.GR.1.3	rectangle	No	yes¦maybe
+MA.6.NSO.2.2	area	15/24¦0.625	9/10¦8/5¦8/10
+MA.6.NSO.2.2	batches	27/8¦3.375	2 1/8¦1 1/2¦3 1/8
+MA.6.NSO.2.2	portion	20/30¦4/6	25/24¦3/2¦1/2
+MA.6.NSO.2.2	ribbon	7/5¦1.4	5/7¦35/16¦1/2
+MA.6.NSO.3.2	tiles	2(7+8)¦2*(8+7)¦(7+8)*2	30¦14+16¦2*15¦2*(7+16)¦2*(6+9)
+MA.6.NSO.3.2	trays	3(7+8)¦3*(8+7)¦(7+8)*3	45¦21+24¦3*15¦3*(7+24)¦3*(6+9)
+MA.6.NSO.3.2	repair	5(5+7)¦5*(7+5)¦(5+7)*5	60¦25+35¦5*12¦5*(5+35)¦5*(4+8)
+MA.6.NSO.3.2	reverse	7(7+4)¦7*(4+7)¦(7+4)*7	77¦49+28¦7*11¦7*(7+28)¦7*(6+5)
+MA.6.NSO.4.2	below	−42¦-42.0	42¦-13¦-1
+MA.6.NSO.4.2	double	72.0	-72¦-17¦17
+MA.6.NSO.4.2	rate	-1 3/4¦-1.75¦-21/12	7/4¦-4/7¦-9
+MA.6.NSO.4.2	divisor	-15/9¦-1 2/3	5/3¦-3/5¦-1.67
+MA.6.NSO.4.2	same-sign	1.5¦1 1/2¦15/10	-3/2¦2/3¦5
+MA.7.NSO.1.1	odd	−27¦-27.0	27¦-9¦9
+MA.7.NSO.1.1	even	0.5625¦18/32	-9/16¦3/4¦9/8
+MA.7.NSO.1.1	zero-exponent	1.0	0¦7
+MA.7.NSO.1.1	zero-base	0.0	1¦5
+MA.7.NSO.1.1	combine	3^{7}¦3^(7)	3^10¦2187¦3^3
+MA.7.NSO.1.1	cancel	5^{3}¦5^(3)	5^11¦125¦5^4
+MA.8.NSO.1.3	reciprocal	2.25¦2 1/4	4/9¦-4/9¦-9/4
+MA.8.NSO.1.3	odd-sign	-0.125¦-2/16	1/8¦-8¦8
+MA.8.NSO.1.3	unit	1.0	0¦1/5¦25¦625
+MA.8.NSO.1.3	quotient	2^-3¦2^(-3)	2^3¦1/8¦2^-11
+MA.8.NSO.1.3	chain	3^-6¦3^(-6)	3^-1¦3^6¦1/729
+MA.8.NSO.1.5	add	1.05*10^5¦1.050 × 10^5	105000¦10.5*10^4¦1.68*10^5
+MA.8.NSO.1.5	subtract	3.94*10^-2¦3.940 × 10^-2	0.0394¦39.4*10^-3¦-2*10^-2
+MA.8.NSO.1.5	multiply	1.2*10^3¦1.20 × 10^3	1200¦12*10^2¦1.2*10^9
+MA.8.NSO.1.5	divide	4*10^-4¦4.0 × 10^-4	0.0004¦0.4*10^-3¦4*10^0
+MA.6.AR.2.1	inequality-left	True, True, True, False	true, true, true, true¦-4, -2, 0¦false, false, false, true
+MA.6.AR.2.1	repeated-equation	False, False, True, False	3¦false, false, false, true¦true, true, false, true
+MA.6.AR.2.1	right-side-le	False, False, True, True	3, 5¦true, true, true, false¦false, false, false, true
+MA.6.AR.2.1	both-sides-gt	True, True, False, False	-2, 1¦true, true, true, false¦false, false, true, true
+MA.6.AR.2.1	negative-solution	True, False, False, False	-4¦false, false, false, true¦true, true, false, false
+MA.6.AR.2.1	both-sides-ge	False, False, True, True	3, 5¦false, false, false, true¦true, true, true, false
+MA.6.AR.2.4	minuend-fraction	10/8¦5/4¦1.25	1¦7/8¦9/8
+MA.6.AR.2.4	addend-decimal	2.150	43/20¦2 3/20¦4.65¦2.25
+MA.6.AR.2.4	subtrahend-decimal	7/4¦1 3/4	3.25¦1.25¦0.75
+MA.6.AR.2.4	factor-fraction	6/8¦0.75	3/16¦4/3¦1/4
+MA.6.AR.2.4	dividend-decimal	3/5¦0.60	3.75¦1.1¦1.9
+MA.6.AR.2.4	divisor-fraction	3/2¦1.5	27/32¦2/3¦3/8
+MA.7.AR.1.1	add-decimals	3/4 x + 9/5¦1.8 + 0.75x¦9/5 + 3/4 x	(1.5x - 2.4) + (4.2 - 0.75x)¦1.5x - 2.4 + 4.2 - 0.75x¦2.25x + 1.8
+MA.7.AR.1.1	add-cancel	3.0¦3/1	(5 - 3/4 x) + (3/4 x - 2)¦3/2 x + 3¦0x + 3
+MA.7.AR.1.1	subtract-example	-6 + 15/2 x¦7.5x - 6¦-6 + 7.5x	(7x - 4) - (2 - 1/2 x)¦7x - 4 - 2 + 1/2 x¦13/2 x - 6
+MA.7.AR.1.1	subtract-backwards	7 + 1/2 x¦0.5x + 7	(5/6 x + 4) - (1/3 x - 3)¦1/2 x + 1¦1/2(x + 14)
+MA.7.AR.1.2	distribute-combine	Yes	no¦No¦maybe
+MA.7.AR.1.2	sign-trap	No	yes¦Yes¦maybe
+MA.7.AR.1.2	one-point-trap	No	yes¦Yes¦maybe
+MA.7.AR.1.2	decimal-reorder	Yes	no¦No¦maybe
+MA.7.DP.2.3	marbles	0.25¦25%¦3/12	1/3¦3/4¦0.75¦75%
+MA.7.DP.2.3	die	2/6	1/2¦0.33¦33%¦2/3
+MA.7.DP.2.3	spinner	0.375¦37.5%¦135/360	1/3¦5/8¦0.625¦62.5%
+MA.7.DP.2.3	cards	12/52	3/10¦10/13¦0.23
+MA.8.AR.1.1	power-product	27 * x^6¦27x^{6}	3x^6¦9x^6¦27x^5
+MA.8.AR.1.1	multivariable-negative	27x^9 y^-6¦27x^9 y^{-6}¦27 * x^9 / y^6	3x^9/y^6¦9x^9/y^6¦27x^6/y
+MA.8.AR.1.1	negative-base-power	-1/8 x^6¦-0.125x^6¦-(1/8)x^6	x^6/8¦-8x^6¦-1/(8x^6)
+MA.8.AR.1.1	quotient-negative	2^{-2}x^{-3}¦1/4 x^-3¦0.25x^{-3}	4x^3¦4/x^3¦1/(4x^{-3})
+MA.8.AR.1.1	zero-exponent	8 * x^6¦8x^{6}	0¦40x^3¦6x^6
+MA.8.AR.1.2	decimal-monomial	-2.3x^2 - 2.53x¦-23/10 x^2 - 253/100 x	(1.1 + x)(-2.3x)¦-2.3x^2 + 1.1¦2.53x - 2.3x^2
+MA.8.AR.1.2	fraction-negative	5/4 x - 1/6 x^2¦-1/6 x^2 + 1.25x	(-1/2 x)(1/3 x - 5/2)¦-1/6 x^2 - 5/4 x¦-1/6 x^2 - 5/2
+MA.8.AR.1.2	constant-monomial	2.4 - 6x¦-6x + 12/5	-0.6(10x - 4)¦-6x - 2.4¦-6x - 4
+MA.8.AR.1.2	reversed-binomial	3/4 x - 5/8¦0.75x - 0.625	(5/4 - 3/2 x)(-1/2)¦-5/8 - 3/4 x¦-5/8 - 3/2 x
+MA.8.AR.3.1	table-proportional	Yes	no¦maybe
+MA.8.AR.3.1	table-offset	No	yes¦maybe
+MA.8.AR.3.1	graph-line	No	yes¦maybe
+MA.8.AR.3.1	equation-offset	No	yes¦maybe
+MA.8.AR.3.1	written-description	Yes	no¦maybe
+MA.8.AR.4.1	both-equations	False, True, False	true, true, false¦false, true, true¦true, false, false
+MA.8.AR.4.1	none-satisfy	False, False, False	true, false, false¦false, true, false
+MA.8.AR.4.1	slope-intercept	True, False, False	true, true, false¦true, false, true
+MA.8.AR.4.1	rational-coeff	False, True, False	true, true, false¦false, true, true
+MA.8.GR.1.3	valid-triangle	Yes	no¦scalene
+MA.8.GR.1.3	degenerate-compare	-	A¦both¦neither
+MA.8.GR.1.3	right-unordered	Yes	no
+MA.8.GR.1.3	not-right	No	yes
+MA.8.GR.1.5	interior	65.0	245¦115¦132
+MA.8.GR.1.5	exterior	125.0	55¦128¦107
+MA.8.GR.1.5	remote-interior	74.0	48¦122¦190
+MA.8.GR.1.5	algebraic	80.0	19¦48¦52¦160
+MA.8.GR.2.1	translation	Translation	reflection¦rotation¦dilation
+MA.8.GR.2.1	reflection	Reflection	translation¦rotation¦dilation
+MA.8.GR.2.1	rotation-90	Rotation	reflection¦translation¦dilation
+MA.8.GR.2.1	rotation-180	Rotation	reflection¦translation¦dilation
+MA.8.GR.2.2	enlarge	3.0	1/3¦2¦6
+MA.8.GR.2.2	reduce	0.5¦2/4	2¦4¦1
+MA.8.GR.2.2	congruent	1.0	0¦2¦4
+MA.8.GR.2.2	fractional-enlarge	1.5¦1 1/2	2/3¦1¦3
+MA.8.DP.2.2	two-coins	0.5¦50%	1/3¦1/4¦2/3
+MA.8.DP.2.2	three-coins	0.375¦37.5%	1/4¦2/3¦1/8
+MA.8.DP.2.2	two-dice	2/72	1/3¦1/12¦1/6
+MA.8.DP.2.2	marbles-replacement	0.48¦48%	3/5¦6/25¦2/5

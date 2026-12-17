@@ -1,0 +1,94 @@
+checker = "dsl"
+example = false
+grade = 7
+benchmarks = ["MA.7.NSO.1.1"]
+langs = ["en"]
+
+[title]
+en = 'Same base, one power'
+
+[[problem]]
+id = 'odd'
+level = 'practice'
+form = 'direct'
+answer = '-27'
+given = { b = -3, n = 3 }
+check = 'given.b ^ given.n'
+cross_check = 'given.b * given.b * given.b'
+trap = '-(given.b ^ given.n)'
+text = { en = 'Evaluate \(({given.b})^{given.n}\).' }
+work = { en = 'Show every factor, including its sign.' }
+hints = { en = ['The minus sign is inside the parentheses.', 'An odd number of negative factors has a negative product.', 'Multiply the three copies.'] }
+solution = { en = ['The first two factors give 9. One more negative factor changes the sign.', 'The value is {}.'] }
+
+[[problem]]
+id = 'even'
+level = 'practice'
+form = 'mistake'
+answer = '9/16'
+given = { b = '-3/4' }
+check = 'given.b ^ 2'
+cross_check = 'given.b * given.b'
+trap = '-(given.b ^ 2)'
+text = { en = 'A classmate kept the negative sign. Correct the value of \(({given.b})^2\).' }
+work = { en = 'Check what the parentheses include.' }
+hints = { en = ['Square the entire fraction.', 'Two negative factors give a positive product.', 'Square the numerator and denominator.'] }
+solution = { en = ['Negative three fourths times itself is positive.', 'The value is {}.'] }
+
+[[problem]]
+id = 'zero-exponent'
+level = 'practice'
+form = 'compare'
+answer = '1'
+given = { b = 7 }
+check = 'given.b ^ 0'
+cross_check = '(given.b ^ 2) / (given.b ^ 2)'
+trap = 'given.b * 0'
+text = { en = 'Compare \({given.b}^2\) with itself as a quotient. What value does that give for \({given.b}^0\)?' }
+work = { en = 'Write the quotient as a single power.' }
+hints = { en = ['The base is nonzero.', 'Subtract the exponents of equal powers.', 'Divide the equal values.'] }
+solution = { en = ['A nonzero number divided by itself is one. The exponents subtract to zero.', 'The value is {}.'] }
+
+[[problem]]
+id = 'zero-base'
+level = 'practice'
+form = 'direct'
+answer = '0'
+given = { b = 0, n = 5 }
+check = 'given.b ^ given.n'
+cross_check = '(given.b ^ 2) * (given.b ^ (given.n - 2))'
+trap = 'given.n ^ 0'
+text = { en = 'Evaluate \({given.b}^{given.n}\).' }
+work = { en = 'Write the factors before multiplying.' }
+hints = { en = ['The base is zero.', 'There are five zero factors.', 'A product with a zero factor is zero.'] }
+solution = { en = ['The exponent is positive, so the product includes a zero.', 'Its value is {}.'] }
+
+[[problem]]
+id = 'combine'
+level = 'practice'
+form = 'missing'
+answer = '3^7'
+show_as = 'math'
+given = { b = 3, n = 5, m = 2 }
+check = 'Power(given.b, given.n + given.m)'
+cross_check = 'Power(given.b, given.n + 1 + (given.m - 1))'
+trap = 'Power(given.b, given.n * given.m)'
+text = { en = 'Replace the blank in \({given.b}^{given.n} \cdot {given.b}^{given.m} = \square\) with one power of {given.b}. Keep the exponent visible.' }
+work = { en = 'Count copies of the common base.' }
+hints = { en = ['Keep the 3 as base.', 'The first power contributes five factors.', 'The second contributes two more.'] }
+solution = { en = ['The product has seven copies of 3.', 'Its single-power form is {}.'] }
+
+[[problem]]
+id = 'cancel'
+level = 'practice'
+form = 'backwards'
+answer = '5^3'
+show_as = 'math'
+given = { b = 5, n = 7, m = 4 }
+check = 'Power(given.b, given.n - given.m)'
+cross_check = 'Power(given.b, (given.n - 2) - (given.m - 2))'
+trap = 'Power(given.b, given.n + given.m)'
+text = { en = 'Undo common factors in \({given.b}^{given.n} \div {given.b}^{given.m}\). Write one power of {given.b} with its exponent visible.' }
+work = { en = 'Cross out one factor above and below at a time.' }
+hints = { en = ['Both powers have the same nonzero base.', 'Cancel four factors from each side of the fraction bar.', 'How many factors are left above?'] }
+solution = { en = ['Seven copies of 5 lose four copies in the division.', 'The quotient is {}.'] }

@@ -1,0 +1,104 @@
+checker = "dsl"
+example = false
+grade = 6
+benchmarks = ["MA.6.AR.2.1"]
+langs = ["en"]
+
+[title]
+en = 'Which integers make it true?'
+
+# Inequality with a negative candidate set and strict boundary.
+[[problem]]
+id = 'inequality-left'
+level = 'practice'
+form = 'direct'
+answer = 'true, true, true, false'
+show_as = 'text'
+given = { a = -4, b = -2, c = 0, d = 1, k = 1, m = 2 }
+check = '[given.a + given.k < given.m, given.b + given.k < given.m, given.c + given.k < given.m, given.d + given.k < given.m]'
+cross_check = '[given.a < given.m - given.k, given.b < given.m - given.k, given.c < given.m - given.k, given.d < given.m - given.k]'
+trap = '[given.a + given.k <= given.m, given.b + given.k <= given.m, given.c + given.k <= given.m, given.d + given.k <= given.m]'
+text = { en = 'Determine whether each integer in {given.a}, {given.b}, {given.c}, {given.d} makes \(x + {given.k} < {given.m}\) true or false. Write true or false for each value, in order.' }
+work = { en = 'Substitute each value in turn and compare both sides.' }
+hints = { en = ['Put each integer in place of x.', 'Add 1 to each candidate value.', 'Compare each sum strictly to 2; equal values are false.'] }
+solution = { en = ['Adding 1 gives -3, -1, 1, and 2. Only the first three are strictly less than 2.', 'In order, the truth values are {}.'] }
+
+# Equation with the variable in multiple terms.
+[[problem]]
+id = 'repeated-equation'
+level = 'practice'
+form = 'missing'
+answer = 'false, false, true, false'
+show_as = 'text'
+given = { a = -3, b = 0, c = 3, d = 4, rhs = 9 }
+check = '[2 * given.a + given.a == given.rhs, 2 * given.b + given.b == given.rhs, 2 * given.c + given.c == given.rhs, 2 * given.d + given.d == given.rhs]'
+cross_check = '[known(3) * given.a == given.rhs, known(3) * given.b == given.rhs, known(3) * given.c == given.rhs, known(3) * given.d == given.rhs]'
+trap = '[2 * given.a + 1 == given.rhs, 2 * given.b + 1 == given.rhs, 2 * given.c + 1 == given.rhs, 2 * given.d + 1 == given.rhs]'
+text = { en = 'For each integer in {given.a}, {given.b}, {given.c}, {given.d}, test which values fill \(x\) to make \(2x + x = {given.rhs}\) true. Write true or false for each value, in order.' }
+work = { en = 'Substitute the same integer into both x terms.' }
+hints = { en = ['Replace both x terms with the same candidate.', 'Evaluate 2x + x for each value.', 'Only a value giving 9 makes the equation true.'] }
+solution = { en = ['Substituting gives -9, 0, 9, and 12; only 3 gives 9.', 'In order, the truth values are {}.'] }
+
+# Inequality with the variable in multiple terms on the right side.
+[[problem]]
+id = 'right-side-le'
+level = 'practice'
+form = 'backwards'
+answer = 'false, false, true, true'
+show_as = 'text'
+given = { a = -1, b = 2, c = 3, d = 5, lhs = 7 }
+check = '[given.lhs <= known(3) * given.a - given.a + 1, given.lhs <= known(3) * given.b - given.b + 1, given.lhs <= known(3) * given.c - given.c + 1, given.lhs <= known(3) * given.d - given.d + 1]'
+cross_check = '[given.lhs - 1 <= 2 * given.a, given.lhs - 1 <= 2 * given.b, given.lhs - 1 <= 2 * given.c, given.lhs - 1 <= 2 * given.d]'
+trap = '[given.lhs >= known(3) * given.a - given.a + 1, given.lhs >= known(3) * given.b - given.b + 1, given.lhs >= known(3) * given.c - given.c + 1, given.lhs >= known(3) * given.d - given.d + 1]'
+text = { en = 'Test each integer in {given.a}, {given.b}, {given.c}, {given.d} in \({given.lhs} \le 3x - x + 1\). Write true or false for each value, in order.' }
+work = { en = 'Evaluate the right side for each integer before comparing with 7.' }
+hints = { en = ['Compute 3x - x + 1 for each candidate.', 'The symbol means 7 is less than or equal to the right side.', 'An equal result of 7 is true.'] }
+solution = { en = ['The right side equals -1, 5, 7, and 11; 7 is less than or equal to 7 and 11.', 'In order, the truth values are {}.'] }
+
+# Inequality with the variable on both sides.
+[[problem]]
+id = 'both-sides-gt'
+level = 'practice'
+form = 'compare'
+answer = 'true, true, false, false'
+show_as = 'text'
+given = { a = -2, b = 1, c = 3, d = 5, p = 4, q = 1 }
+check = '[given.a + given.p > 2 * given.a + given.q, given.b + given.p > 2 * given.b + given.q, given.c + given.p > 2 * given.c + given.q, given.d + given.p > 2 * given.d + given.q]'
+cross_check = '[given.p - given.q > given.a, given.p - given.q > given.b, given.p - given.q > given.c, given.p - given.q > given.d]'
+trap = '[given.a + given.p >= 2 * given.a + given.q, given.b + given.p >= 2 * given.b + given.q, given.c + given.p >= 2 * given.c + given.q, given.d + given.p >= 2 * given.d + given.q]'
+text = { en = 'Compare both sides of \(x + {given.p} > 2x + {given.q}\) for {given.a}, {given.b}, {given.c}, {given.d}. Write true or false for each value, in order.' }
+work = { en = 'Evaluate the left side and the right side separately for each integer.' }
+hints = { en = ['Substitute each integer on both sides.', 'Check whether the left side is strictly greater than the right side.', 'At x = 3, both sides equal 7, so strict greater than is false.'] }
+solution = { en = ['The pairs (left, right) are (2, -3), (5, 3), (7, 7), and (9, 11).', 'In order, the truth values are {}.'] }
+
+# Equation with the variable on the right side and a negative solution.
+[[problem]]
+id = 'negative-solution'
+level = 'practice'
+form = 'mistake'
+answer = 'true, false, false, false'
+show_as = 'text'
+given = { a = -4, b = -3, c = 0, d = 4, lhs = -12 }
+check = '[given.lhs == 2 * given.a + given.a, given.lhs == 2 * given.b + given.b, given.lhs == 2 * given.c + given.c, given.lhs == 2 * given.d + given.d]'
+cross_check = '[given.lhs == known(3) * given.a, given.lhs == known(3) * given.b, given.lhs == known(3) * given.c, given.lhs == known(3) * given.d]'
+trap = '[abs(given.lhs) == 2 * given.a + given.a, abs(given.lhs) == 2 * given.b + given.b, abs(given.lhs) == 2 * given.c + given.c, abs(given.lhs) == 2 * given.d + given.d]'
+text = { en = 'Kai said 4 makes \({given.lhs} = 2x + x\) true because \(2(4) + 4 = 12\). Test {given.a}, {given.b}, {given.c}, {given.d} and write true or false for each value, in order.' }
+work = { en = 'Substitute each candidate on the right side and check its sign.' }
+hints = { en = ['Keep the negative sign on -12.', 'Compute 2x + x for each candidate.', 'Only negative 4 gives negative 12.'] }
+solution = { en = ['The right side gives -12, -9, 0, and 12; only -4 matches -12.', 'In order, the truth values are {}.'] }
+
+# Inequality (>=) with repeated variable on both sides.
+[[problem]]
+id = 'both-sides-ge'
+level = 'practice'
+form = 'always'
+answer = 'false, false, true, true'
+show_as = 'text'
+given = { a = -2, b = 2, c = 3, d = 5, k = 6 }
+check = '[known(4) * given.a - given.a >= given.a + given.k, known(4) * given.b - given.b >= given.b + given.k, known(4) * given.c - given.c >= given.c + given.k, known(4) * given.d - given.d >= given.d + given.k]'
+cross_check = '[2 * given.a >= given.k, 2 * given.b >= given.k, 2 * given.c >= given.k, 2 * given.d >= given.k]'
+trap = '[known(4) * given.a - given.a > given.a + given.k, known(4) * given.b - given.b > given.b + given.k, known(4) * given.c - given.c > given.c + given.k, known(4) * given.d - given.d > given.d + given.k]'
+text = { en = 'Determine whether each integer in {given.a}, {given.b}, {given.c}, {given.d} makes \(4x - x \ge x + {given.k}\) true or false. Write true or false for each value, in order.' }
+work = { en = 'Evaluate both sides for each integer and check equality as well.' }
+hints = { en = ['Substitute each integer on both sides.', 'Compare 4x - x with x + 6.', 'At x = 3, both sides equal 9, which satisfies greater than or equal to.'] }
+solution = { en = ['The pairs (left, right) are (-6, 4), (6, 8), (9, 9), and (15, 11).', 'In order, the truth values are {}.'] }

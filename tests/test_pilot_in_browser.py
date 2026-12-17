@@ -49,12 +49,18 @@ def test_the_page_grades_right_wrong_and_misconception_answers(tmp_path, code):
     if CHROME is None:
         pytest.fail(get_chrome.MISSING, pytrace=False)
     found = examples.reports(PACKS)[code]
-    typed, expected = {}, {}
+    typed, expected, grades = {}, {}, {}
     for problem, said in found["report"]["problems"].items():
         right = [said["answer"], *found["responses"][problem]["also"]]
         wrong = [*said["grades"]["traps"], *found["responses"][problem]["avoid"]]
         typed[problem] = wrong + right
         expected[problem] = ["no"] * len(wrong) + ["yes"] * len(right)
+        grades[problem] = [
+            *said["grades"]["traps"].values(),
+            *(said["grades"]["avoid"][text] for text in found["responses"][problem]["avoid"]),
+            "right",
+            *("right" for _ in found["responses"][problem]["also"]),
+        ]
     page = build_page.build(examples.pack_path(code), students=True, on_screen=True)
     target = tmp_path / f"{code}.html"
     target.write_text(page.replace("</body>", PROBE % json.dumps(typed) + "</body>"), encoding="utf-8")
@@ -63,7 +69,9 @@ def test_the_page_grades_right_wrong_and_misconception_answers(tmp_path, code):
     results = json.loads(html.unescape(re.search(r'data-probe="([^"]+)"', dom)[1]))
     for problem, rows in results.items():
         assert [row[0] for row in rows] == expected[problem], (problem, typed[problem], rows)
-        for (right, said, hint), text in zip(rows, typed[problem]):
-            # The page says what it made of each answer, and gives a hint only after one that is not right.
-            assert said and hint == (right == "no"), (problem, text, said)
+        for (right, said, hint), text, grade in zip(rows, typed[problem], grades[problem], strict=True):
+            # Wrong values show a hint; form prompts ask for the requested form without showing a hint; right answers clear hints.
+            assert said and hint == (grade == "notYet"), (problem, text, grade, said)
+            if grade in examples.FORMS:
+                assert ("alone" if grade == "isolated" else "right value") in said, (problem, text, grade, said)
     assert results.keys() == typed.keys()

@@ -24,7 +24,9 @@ def test_proof_dependencies_are_shared_between_grades_without_promoting_proposal
     assert "linear.ray" not in rows["MA.7.AR.2.2"]["plan"]["linked"]
     assert rows["MA.8.AR.2.3"]["plan"]["linked"] == ["roots.solve"]
     assert not rows["MA.912.AR.2.1"]["plan"]["linked"]
-    assert not rows["MA.6.AR.2.4"]["plan"]["linked"]
+    assert not rows["MA.6.AR.2.3"]["plan"]["linked"]
+    assert rows["MA.6.AR.2.4"]["plan"]["linked"] == ["missing", "add", "multiply"]
+    assert "linear.solve" not in rows["MA.6.AR.2.4"]["plan"]["linked"]
     from test_example_contract import LESSONS, PACKS
     assert {c for c, r in rows.items() if r["plan"]["linked"]} == LESSONS | set(PACKS)
     # A list of library facts that no proof uses is not evidence, so the map carries none.

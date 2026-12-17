@@ -50,6 +50,41 @@ def oracle():
         # Commuting children preserves a written form. Folding the operation to its total would lose it.
         return name, tuple(sorted(items, key=str))
 
+    def written(node):
+        match node:
+            case ast.BinOp(left=a, op=ast.Add(), right=b):
+                return operation("sum", written(a), written(b))
+            case ast.BinOp(left=a, op=ast.Mult(), right=b):
+                return operation("product", written(a), written(b))
+            case ast.BinOp(left=a, op=ast.Sub(), right=b):
+                return "difference", written(a), written(b)
+            case ast.BinOp(left=a, op=ast.Pow(), right=b):
+                return "power", written(a), written(b)
+            case ast.UnaryOp(op=ast.USub(), operand=a):
+                return -written(a)
+            case ast.Constant(value=v):
+                return R(str(v))
+            case ast.BinOp(left=a, op=ast.Div(), right=b):
+                return written(a) / written(b)
+        raise ValueError(ast.dump(node))
+
+    def algebra(text):
+        """Parse a polynomial or rational monomial expression in x, y using exact rationals."""
+        s = text.replace("−", "-").replace("·", "*").replace("×", "*")
+        s = s.replace(r"\dfrac", r"\frac").replace(r"\left", "").replace(r"\right", "")
+        while r"\frac" in s:
+            nxt = re.sub(r"\\frac\{([^{}]+)\}\{([^{}]+)\}", r"((\1)/(\2))", s)
+            if nxt == s:
+                raise ValueError(f"Unparsed fraction in {text}")
+            s = nxt
+        s = re.sub(r"\^\{([^{}]+)\}", r"^(\1)", s)
+        s = re.sub(r"(\d(?:\.\d+)?)\s*([xy(])", r"\1*\2", s)
+        s = re.sub(r"([xy)])\s*([xy(])", r"\1*\2", s)
+        s = re.sub(r"\)\s*(\d)", r")*\1", s)
+        val = evaluate(ast.parse(s.replace("^", "**"), mode="eval").body,
+                       {"x": sp.Symbol("x"), "y": sp.Symbol("y")})
+        return sp.simplify(sp.together(val))
+
     def read(text):
         """Read the key, computed result or trap independently of the program that produced it."""
         text = str(text).strip().replace("−", "-").replace(r"\times", "×")
@@ -68,12 +103,15 @@ def oracle():
             left, right = text.split("=")
             lhs = re.sub(r"(\d)n", r"\1*n", left.strip())
             return (evaluate(ast.parse(lhs, mode="eval").body, {"n": sp.Symbol("n")}), number(right))
-        if " - " in text:
-            return ("difference", *map(read, text.split(" - ")))
-        if "×" in text or "+" in text or "*" in text:
-            if "+" in text:
-                return operation("sum", *map(read, text.split("+")))
-            return operation("product", *map(read, re.split("[×*]", text)))
+        if re.search(r"\b[xy]\b|(?:\d|\))[xy]|[xy]\^", text):
+            return algebra(text)
+        text = re.sub(r"\^\{(-?\d+)\}", r"^\1", text)
+        if scientific := re.fullmatch(r"(-?\d+(?:\.\d+)?)\s*×\s*10\^(-?\d+)", text):
+            coefficient, exponent = map(R, scientific.groups())
+            assert 1 <= abs(coefficient) < 10, f"Unnormalized scientific notation {text}"
+            return coefficient * 10 ** exponent
+        if " - " in text or any(op in text for op in "×+*^"):
+            return written(ast.parse(text.replace("×", "*").replace("^", "**"), mode="eval").body)
         return number(text)
 
     def unit(amount, name):
@@ -106,10 +144,33 @@ def oracle():
         point = sp.Point(point)
         for move in moves:
             if move.startswith("translate "):
-                point = point.translate(*map(int, move.removeprefix("translate ").split(",")))
+                point = point.translate(*map(number, move.removeprefix("translate ").split(",")))
+            elif rot := re.fullmatch(r"rotate\s+(90|180|270)(?:\s+about\s+\(([^,]+),\s*([^)]+)\))?", move):
+                deg, cx, cy = rot.groups()
+                center = sp.Point(number(cx), number(cy)) if cx is not None else sp.Point(0, 0)
+                dx, dy = point.x - center.x, point.y - center.y
+                rx, ry = {"90": (-dy, dx), "180": (-dx, -dy), "270": (dy, -dx)}[deg]
+                point = sp.Point(center.x + rx, center.y + ry)
+            elif dil := re.fullmatch(r"dilate\s+([^\s]+)(?:\s+about\s+\(([^,]+),\s*([^)]+)\))?", move):
+                factor, cx, cy = dil.groups()
+                k = number(factor)
+                center = sp.Point(number(cx), number(cy)) if cx is not None else sp.Point(0, 0)
+                point = sp.Point(center.x + k * (point.x - center.x), center.y + k * (point.y - center.y))
             else:
                 point = point.reflect(sp.Line((0, 0), axes[move]))
         return point
+
+    def triangle_class(a, b, c):
+        assert a > 0 and b > 0 and c > 0 and a + b > c and a + c > b and b + c > a, (a, b, c)
+        if a == b == c:
+            return "equilateral"
+        return "isosceles" if len({a, b, c}) == 2 else "scalene"
+
+    def make_poly(*args):
+        if len(args) == 1 and isinstance(args[0], str):
+            return sp.Symbol(args[0])
+        x = sp.Symbol("x")
+        return sum(c * x**i for i, c in enumerate(reversed(args)))
 
     def inverse(rule, result):
         op, amount = rule.split()
@@ -146,7 +207,7 @@ def oracle():
         abs=sp.Abs, floor=sp.floor, ceil=sp.ceiling, rounded=rounded, Point=sp.Point,
         count_groups=sum, max=max, min=min, equal_share=operator.truediv, words=words,
         ordinal=lambda n: dict(enumerate("first second third fourth fifth".split(), 1))[n], Shape=shape, image=image,
-        Difference=lambda a, b: ("difference", a, b),
+        Difference=lambda a, b: ("difference", a, b), Power=lambda a, b: ("power", a, b),
         dist=lambda p, q: p.distance(q), polygon_perimeter=lambda sides: sp.Add(*sides),
         qty=lambda count, name: count * sizes[name], unit=unit,
         rect_area=lambda a, b: area((0, 0), (a, 0), (a, b), (0, b)),
@@ -154,12 +215,21 @@ def oracle():
         trapezoid_area=lambda a, b, h: area((0, 0), (a, 0), (b, h), (0, h)),
         prism_volume=operator.mul,
         angle_pair=lambda kind, a: {"complementary": 90, "supplementary": 180}[kind] - a,
+        polygon_angle_sum=lambda n: R(int(n) - 2) * 180,
+        triangle_class=triangle_class, hypotenuse=lambda a, b: sp.sqrt(a**2 + b**2),
+        poly_eval=lambda p, x: sp.expand(p).subs(sp.Symbol("x"), x),
+        rational=operator.truediv, unit_rate=lambda n, d: n / d,
+        slope=lambda p, q: (q.y - p.y) / (q.x - p.x),
+        Matrix=sp.Matrix, solve_linear=lambda A, b: list(A.LUsolve(sp.Matrix(b))),
+        choose=sp.binomial,
+        binomial_pmf=lambda n, k, p: R(0) if k > n else sp.binomial(n, k) * (p ** k) * ((1 - p) ** (n - k)),
         known=lambda x: x, extra=lambda x: None, sqrt=sp.sqrt, gcd=sp.gcd,
         primes=lambda n: sp.factorint(n, multiple=True), is_prime=sp.isprime, len=lambda x: R(len(x)), range=lambda *a: list(range(*a)),
-        arith_seq=term, geom_seq=lambda *args: term(*args, geometric=True), Time=clock, P=sp.Symbol,
+        arith_seq=term, geom_seq=lambda *args: term(*args, geometric=True), Time=clock, P=make_poly,
         Product=lambda *a: operation("product", *a), Sum=lambda *a: operation("sum", *a), Equation=lambda a, b: (a, b))
     ops = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv,
-           ast.Pow: operator.pow, ast.Eq: operator.eq, ast.Lt: operator.lt, ast.Gt: operator.gt, ast.LtE: operator.le}
+           ast.Pow: operator.pow, ast.Eq: operator.eq, ast.NotEq: operator.ne,
+           ast.Lt: operator.lt, ast.Gt: operator.gt, ast.LtE: operator.le, ast.GtE: operator.ge}
 
     def evaluate(node, env):
         def get(item):
@@ -180,6 +250,8 @@ def oracle():
                 value = get(obj)
                 if isinstance(value, datetime) and field in ("hour", "minute"):
                     return R(value.hour % 12 or 12) if field == "hour" else R(value.minute)
+                if isinstance(value, sp.Point) and field in ("x", "y"):
+                    return value.x if field == "x" else value.y
                 return value[field]
             case ast.UnaryOp(op=ast.USub(), operand=inner):
                 return -get(inner)
@@ -209,8 +281,11 @@ def oracle():
             if name:
                 env[name] = value
         if isinstance(value, sp.Expr):
-            value = sp.simplify(value)
-            assert value.is_Rational, f"{source} gives {value}"
+            value = sp.simplify(sp.together(value))
+            if value.free_symbols:
+                assert value.free_symbols <= {sp.Symbol("x"), sp.Symbol("y")}, f"{source} gives {value}"
+            else:
+                assert value.is_Rational, f"{source} gives {value}"
         return value
 
     return read, work
@@ -229,7 +304,7 @@ def as_js(source):
                 return f"F(given.{name})"
             case ast.Attribute(value=ast.Name(id="figure"), attr=name):
                 return f"figure.{name}"
-            case ast.Attribute(value=obj, attr=("polygon" | "name") as field):
+            case ast.Attribute(value=obj, attr=("polygon" | "name" | "x" | "y") as field):
                 return f"{js(obj)}.{field}"
             case ast.Attribute(value=ast.Call(func=ast.Name(id=kind), args=[a, d, i]), attr="term"):
                 if kind == "arith_seq":
@@ -263,8 +338,10 @@ def as_js(source):
             case ast.Compare(left=ast.Call(func=ast.Name(id="qty")) as a, ops=[op], comparators=[b]):
                 symbol = {ast.Lt: "<", ast.Gt: ">", ast.Eq: "==="}[type(op)]
                 return f"({js(a)}.cmp({js(b)}) {symbol} 0)"
+            case ast.Compare(left=a, ops=[ast.NotEq()], comparators=[b]):
+                return f"(!({js(a)}).eq({js(b)}))"
             case ast.Compare(left=a, ops=[op], comparators=[b]):
-                method = {ast.Eq: "eq", ast.Lt: "lt", ast.Gt: "gt", ast.LtE: "le"}[type(op)]
+                method = {ast.Eq: "eq", ast.Lt: "lt", ast.Gt: "gt", ast.LtE: "le", ast.GtE: "ge"}[type(op)]
                 return f"({js(a)}).{method}({js(b)})"
             case ast.Name(id=name):
                 return name
@@ -272,6 +349,9 @@ def as_js(source):
                 return "[" + ", ".join(map(js, items)) + "]"
             case ast.UnaryOp(op=ast.USub(), operand=inner):
                 return f"({js(inner)}).neg()"
+            case ast.BinOp(left=left, op=ast.Pow(), right=right):
+                return (f"(function(a, b) {{ return a.pow(typeof a.at === 'function' || a.above !== undefined"
+                        f" ? Number(b) : b); }})({js(left)}, {js(right)})")
             case ast.BinOp(left=left, op=op, right=right):
                 return f"({js(left)}).{methods[type(op)]}({js(right)})"
             case ast.Call(func=ast.Name(id=name), args=args):
@@ -281,7 +361,7 @@ def as_js(source):
                         return f"F(Math.{name}({', '.join('Number(' + v + ')' for v in a)}))"
                     case "count_groups":
                         return f"F(sum({a[0]}))"
-                    case "ordinal" | "words" | "Difference" | "Shape" | "image":
+                    case "ordinal" | "words" | "Difference" | "Power" | "Shape" | "image":
                         return f"{name}({', '.join(a)})"
                     case "equal_share":
                         return f"({a[0]}).div({a[1]})"
@@ -298,8 +378,30 @@ def as_js(source):
                     case "gcd":
                         return ("(function(a, b) { while (!b.eq(0)) { const r = mod(a, b); a = b; b = r; }"
                                 f" return a; }})({a[0]}, {a[1]})")
-                    case "abs" | "known" | "Point" | "P" | "Product" | "Sum" | "Equation" | "Time" | "Machine" | "expanded":
+                    case "abs" | "known" | "Point" | "P" | "Product" | "Sum" | "Equation" | "Time" | "Machine" | "expanded" | "Matrix":
                         return f"{name}({', '.join(a)})"
+                    case "poly_eval":
+                        return f"(function(p, x) {{ return typeof p.at === 'function' ? p.at(x) : p; }})({a[0]}, {a[1]})"
+                    case "rational" | "unit_rate":
+                        return f"({a[0]}).div({a[1]})"
+                    case "slope":
+                        return f"({a[0]}).slope({a[1]})"
+                    case "solve_linear":
+                        return (f"(function(A, b) {{ return solve(A.rows.map(function(r, i) {{ return r.concat([b[i]]); }})); }})"
+                                f"({a[0]}, {a[1]})")
+                    case "triangle_class":
+                        return (f"(function(a, b, c) {{ if (!(a.gt(0) && b.gt(0) && c.gt(0) && a.add(b).gt(c) &&"
+                                f" a.add(c).gt(b) && b.add(c).gt(a))) throw new Error('not a triangle');"
+                                f" return a.eq(b) && b.eq(c) ? 'equilateral' : (a.eq(b) || b.eq(c) || a.eq(c)"
+                                f" ? 'isosceles' : 'scalene'); }})({a[0]}, {a[1]}, {a[2]})")
+                    case "hypotenuse":
+                        return f"root(({a[0]}).mul({a[0]}).add(({a[1]}).mul({a[1]})))"
+                    case "polygon_angle_sum":
+                        return f"({a[0]}).sub(F('2')).mul(F(known(180)))"
+                    case "choose":
+                        return f"choose(Number({a[0]}), Number({a[1]}))"
+                    case "binomial_pmf":
+                        return f"binomial(Number({a[0]}), {a[2]}).exactly(Number({a[1]}))"
                     case "floor" | "ceil" | "rounded":
                         return f"F({name}({', '.join(a)}))"
                     case "extra":
@@ -328,7 +430,11 @@ def as_js(source):
     for at, (name, node) in enumerate(lines):
         code = js(node)
         # The page checker asks for a written verdict where the DSL accepts a boolean.
-        if isinstance(node, ast.Compare) and at == len(lines) - 1:
-            code = f"String({code})"
+        if at == len(lines) - 1:
+            if isinstance(node, ast.Compare):
+                code = f"String({code})"
+            elif isinstance(node, ast.List) and node.elts and all(
+                    isinstance(e, (ast.Compare, ast.BoolOp)) for e in node.elts):
+                code = f"({code}).map(String)"
         out.append(f"const {name} = {code};" if name else f"return {code};" if at == len(lines) - 1 else f"{code};")
     return " ".join(out)

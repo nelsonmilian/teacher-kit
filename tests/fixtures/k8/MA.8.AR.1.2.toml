@@ -1,0 +1,96 @@
+checker = "dsl"
+example = false
+grade = 8
+benchmarks = ["MA.8.AR.1.2"]
+langs = ["en"]
+
+[title]
+en = 'Multiplying linear expressions'
+
+# Decimal monomial times binomial in b + x order (reconstruct via poly_eval).
+[[problem]]
+id = 'decimal-monomial'
+level = 'practice'
+form = 'direct'
+answer = '-2.53x - 2.3x^2'
+show_as = 'math'
+response = { kind = 'expanded' }
+given = { a = '1.1', k = '-2.3' }
+check = '''
+let r = (given.a + P(1, 0)) * (given.k * P(1, 0))
+let up = poly_eval(r, 1)
+let down = poly_eval(r, -1)
+((up + down) / 2) * (P(1, 0) ^ 2) + ((up - down) / 2) * P(1, 0)
+'''
+cross_check = '(given.a * given.k) * P("x") + given.k * (P("x") ^ 2)'
+trap = 'given.k * (P("x") ^ 2) + given.a'
+text = { en = 'Multiply \(({given.a} + x)({given.k}x)\). Write the product in expanded form.' }
+work = { en = 'Distribute the monomial to both terms of the binomial.' }
+hints = { en = ['Multiply 1.1 by -2.3x.', 'Multiply x by -2.3x.', 'Write the sum of both terms in either order.'] }
+solution = { en = ['1.1 times -2.3x is -2.53x, and x times -2.3x is -2.3x^2.', 'The product is {}.'] }
+
+# Rational fraction coefficients with a double negative.
+[[problem]]
+id = 'fraction-negative'
+level = 'practice'
+form = 'mistake'
+answer = '-1/6 x^2 + 5/4 x'
+show_as = 'math'
+response = { kind = 'expanded' }
+given = { k = '-1/2', a = '1/3', b = '-5/2' }
+check = '''
+let r = (given.k * P(1, 0)) * (given.a * P(1, 0) + given.b)
+let up = poly_eval(r, 1)
+let down = poly_eval(r, -1)
+((up + down) / 2) * (P(1, 0) ^ 2) + ((up - down) / 2) * P(1, 0)
+'''
+cross_check = '(given.k * given.a) * (P("x") ^ 2) + (given.k * given.b) * P("x")'
+trap = '(given.k * given.a) * (P("x") ^ 2) - (given.k * given.b) * P("x")'
+text = { en = 'Elena multiplied \(({given.k}x)({given.a}x {given.b})\) and got \(-\frac{1}{6}x^2 - \frac{5}{4}x\). Multiply the expressions correctly and write the result in expanded form.' }
+work = { en = 'Watch the signs when multiplying two negative terms.' }
+hints = { en = ['Multiply -1/2 x by 1/3 x.', 'Multiply -1/2 x by -5/2.', 'The product of two negatives is positive.'] }
+solution = { en = ['(-1/2)x times (1/3)x is -1/6 x^2, and (-1/2)x times (-5/2) is +5/4 x.', 'The product is {}.'] }
+
+# Constant rational monomial times a linear binomial.
+[[problem]]
+id = 'constant-monomial'
+level = 'practice'
+form = 'missing'
+answer = '-6x + 2.4'
+show_as = 'math'
+response = { kind = 'expanded' }
+given = { k = '-0.6', a = 10, b = -4 }
+check = '''
+let r = given.k * (given.a * P(1, 0) + given.b)
+let c0 = poly_eval(r, 0)
+let c1 = poly_eval(r, 1) - c0
+c1 * P(1, 0) + c0
+'''
+cross_check = '(given.k * given.a) * P("x") + (given.k * given.b)'
+trap = '(given.k * given.a) * P("x") + given.b'
+text = { en = 'Complete the multiplication in expanded form: \({given.k}({given.a}x {given.b}) = \square\).' }
+work = { en = 'Multiply both terms inside the parentheses by -0.6.' }
+hints = { en = ['Multiply -0.6 by 10x.', 'Multiply -0.6 by -4.', 'Keep track of the decimal point and the sign.'] }
+solution = { en = ['-0.6 times 10x is -6x, and -0.6 times -4 is +2.4.', 'The product is {}.'] }
+
+# Binomial in b - ax order multiplied on the right by a negative fraction constant.
+[[problem]]
+id = 'reversed-binomial'
+level = 'stretch'
+form = 'compare'
+answer = '-5/8 + 3/4 x'
+show_as = 'math'
+response = { kind = 'expanded' }
+given = { b = '5/4', a = '-3/2', k = '-1/2' }
+check = '''
+let r = (given.b + given.a * P(1, 0)) * given.k
+let c0 = poly_eval(r, 0)
+let c1 = poly_eval(r, 1) - c0
+c1 * P(1, 0) + c0
+'''
+cross_check = '(given.b * given.k) + (given.a * given.k) * P("x")'
+trap = '(given.b * given.k) + given.a * P("x")'
+text = { en = 'Write the product \(({given.b} {given.a}x)({given.k})\) in expanded form, then compare your coefficient on \(x\) with the original binomial.' }
+work = { en = 'Distribute -1/2 across both terms of the binomial.' }
+hints = { en = ['Multiply 5/4 by -1/2.', 'Multiply -3/2 x by -1/2.', 'You can write the terms in either order.'] }
+solution = { en = ['(5/4)(-1/2) is -5/8, and (-3/2 x)(-1/2) is +3/4 x.', 'The expanded product is {}.'] }

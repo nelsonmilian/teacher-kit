@@ -1,0 +1,68 @@
+checker = "dsl"
+example = false
+grade = 7
+benchmarks = ["MA.7.DP.2.3"]
+langs = ["en"]
+
+[title]
+en = 'Theoretical probability of a simple event'
+
+# Bag of marbles: favorable count over total count.
+[[problem]]
+id = 'marbles'
+level = 'practice'
+form = 'direct'
+answer = '1/4'
+given = { red = 3, blue = 4, green = 5 }
+check = 'binomial_pmf(1, 1, given.red / (given.red + given.blue + given.green))'
+cross_check = 'given.red / (given.red + given.blue + given.green)'
+trap = 'given.red / (given.blue + given.green)'
+text = { en = 'A bag holds {given.red} red marbles, {given.blue} blue marbles, and {given.green} green marbles. One marble is picked at random. Find the theoretical probability of picking a red marble.' }
+work = { en = 'Find the total number of equally likely marbles first.' }
+hints = { en = ['Add all three marble counts for the total.', 'There are 12 marbles in all, and 3 are red.', 'Write 3 out of 12 as a fraction, decimal, or percent.'] }
+solution = { en = ['Three of the 12 equally likely marbles are red, giving \(\frac{3}{12}\).', 'The probability is {}.'] }
+
+# Fair die: comparing favorable to unfavorable outcomes (odds trap).
+[[problem]]
+id = 'die'
+level = 'practice'
+form = 'mistake'
+answer = '1/3'
+given = { sides = 6, cutoff = 4 }
+check = 'binomial_pmf(1, 1, (given.sides - given.cutoff) / given.sides)'
+cross_check = '(given.sides - given.cutoff) / given.sides'
+trap = '(given.sides - given.cutoff) / given.cutoff'
+text = { en = 'A fair {given.sides}-sided die labeled 1 through {given.sides} is rolled once. Noah compares the winning rolls to the {given.cutoff} losing rolls and says the probability of rolling a number greater than {given.cutoff} is 2/4. Find the correct theoretical probability.' }
+work = { en = 'Divide the count of favorable outcomes by all possible outcomes.' }
+hints = { en = ['List the numbers greater than 4 on a 6-sided die: 5 and 6.', 'Probability divides by all 6 possible rolls, not the 4 losing rolls.', 'Write 2 out of 6 in simplest form.'] }
+solution = { en = ['Two of the 6 equally likely rolls are greater than 4, giving \(\frac{2}{6}\).', 'The probability is {}.'] }
+
+# Fair spinner with unequal sector angles: must use sector sizes, not sector count.
+[[problem]]
+id = 'spinner'
+level = 'stretch'
+form = 'missing'
+answer = '3/8'
+given = { blue = 90, yellow = 135 }
+check = 'binomial_pmf(1, 1, (known(360) - given.blue - given.yellow) / known(360))'
+cross_check = '(known(360) - given.blue - given.yellow) / known(360)'
+trap = '1 / known(3)'
+text = { en = 'A fair spinner has three sectors: a {given.blue}-degree blue sector, a {given.yellow}-degree yellow sector, and a green sector that fills the rest of the 360-degree circle. Find the theoretical probability that the spinner lands on green.' }
+work = { en = 'Find the green sector angle before dividing by 360 degrees.' }
+hints = { en = ['The three sectors are unequal in size, so 1/3 is wrong.', 'Subtract 90 and 135 from 360 to find the green sector angle.', 'Divide 135 degrees by 360 degrees.'] }
+solution = { en = ['The green sector measures \(360 - 90 - 135 = 135\) degrees out of 360.', 'The probability is {}.'] }
+
+# Standard deck of cards: compare face cards to the whole deck.
+[[problem]]
+id = 'cards'
+level = 'practice'
+form = 'compare'
+answer = '3/13'
+given = { total = 52, face = 12 }
+check = 'binomial_pmf(1, 1, given.face / given.total)'
+cross_check = 'given.face / given.total'
+trap = 'given.face / (given.total - given.face)'
+text = { en = 'A card is drawn at random from a standard {given.total}-card deck, which includes {given.face} face cards. Compare the number of face cards to the whole deck to find the theoretical probability of drawing a face card.' }
+work = { en = 'Use the full deck size as the denominator.' }
+hints = { en = ['All 52 cards are equally likely.', 'Put the 12 face cards over all 52 cards.', 'Divide numerator and denominator by 4.'] }
+solution = { en = ['Twelve of the 52 equally likely cards are face cards.', 'The probability is {}.'] }

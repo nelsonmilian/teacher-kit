@@ -25,7 +25,7 @@ python3 tools/standard_audit/standards.py --export dist/proof-map
 
 The first command checks the index and writes `dist/standard-audit/standards.json`. `--plan` gives the union of the work for the codes named. `--impact` lists every benchmark that uses one capability. `--order` ranks the unproved capabilities by how many benchmarks each next proof would complete. `--export` writes `capabilities.html`, `standards.json`, `benchmark-plan.csv` and `capabilities.csv`, a map that opens without the repository.
 
-A benchmark has a proof link only when [reviewed.py](reviewed.py) binds it to a capability and [capabilities.py](capabilities.py) binds that capability to named theorems. Of 635 benchmarks, **72 have links**. Five use lessons the engine generates and 67 use their own worksheet packs. The [K–8 review](../../docs/math-delegation/k8-pack-gaps.md) lists the open cases by grade band. A proposed route in [capability_routes.tsv](capability_routes.tsv) earns no credit on its own.
+A benchmark has a proof link only when [reviewed.py](reviewed.py) binds it to a capability and [capabilities.py](capabilities.py) binds that capability to named theorems. Of 635 benchmarks, **92 have links**. Five use lessons the engine generates and 87 use their own worksheet packs. The [K–8 review](../../docs/math-delegation/k8-pack-gaps.md) lists the open cases by grade band. A proposed route in [capability_routes.tsv](capability_routes.tsv) earns no credit on its own.
 
 ## Bind a benchmark through a worksheet pack
 

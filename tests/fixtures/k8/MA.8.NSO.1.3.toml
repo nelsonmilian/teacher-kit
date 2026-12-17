@@ -1,0 +1,80 @@
+checker = "dsl"
+example = false
+grade = 8
+benchmarks = ["MA.8.NSO.1.3"]
+langs = ["en"]
+
+[title]
+en = 'When the exponent changes sign'
+
+[[problem]]
+id = 'reciprocal'
+level = 'practice'
+form = 'direct'
+answer = '9/4'
+given = { b = '2/3', n = -2 }
+check = 'given.b ^ given.n'
+cross_check = '(1 / given.b) * (1 / given.b)'
+trap = 'given.b ^ (-given.n)'
+text = { en = 'Evaluate \(({given.b})^{{given.n}}\).' }
+work = { en = 'Show how you deal with the sign of the exponent.' }
+hints = { en = ['Invert the nonzero base.', 'The exponent becomes positive two.', 'Square the new fraction.'] }
+solution = { en = ['The reciprocal of two thirds is three halves.', 'Its square is {}.'] }
+
+[[problem]]
+id = 'odd-sign'
+level = 'practice'
+form = 'mistake'
+answer = '-1/8'
+given = { b = -2, n = -3 }
+check = 'given.b ^ given.n'
+cross_check = '1 / (given.b * given.b * given.b)'
+trap = '1 / (abs(given.b) ^ (-given.n))'
+text = { en = 'Lin says a negative exponent always gives a positive result. Evaluate \(({given.b})^{{given.n}}\).' }
+work = { en = 'Keep track of both minus signs.' }
+hints = { en = ['The negative exponent asks for a reciprocal.', 'The base itself is negative.', 'Cube that negative number before taking its reciprocal.'] }
+solution = { en = ['The cube of negative two is negative eight.', 'The reciprocal is {}.'] }
+
+[[problem]]
+id = 'unit'
+level = 'practice'
+form = 'compare'
+answer = '1'
+given = { b = '1/5', n = -2 }
+check = 'given.b ^ (given.n - given.n)'
+cross_check = '(given.b ^ given.n) / (given.b ^ given.n)'
+trap = 'given.b ^ (given.n + given.n)'
+text = { en = 'Compare the two identical powers in \(({given.b})^{{given.n}} \div ({given.b})^{{given.n}}\). Evaluate the quotient after combining exponents.' }
+work = { en = 'Use the difference of the exponents.' }
+hints = { en = ['Subtract the same integer from itself.', 'The new exponent is zero.', 'The original base is nonzero.'] }
+solution = { en = ['Identical nonzero powers divide to one.', 'The quotient is {}.'] }
+
+[[problem]]
+id = 'quotient'
+level = 'practice'
+form = 'backwards'
+answer = '2^{-3}'
+show_as = 'math'
+given = { b = 2, a = 4, c = 7 }
+check = 'Power(given.b, given.a - given.c)'
+cross_check = 'Power(given.b, -(given.c - given.a))'
+trap = 'Power(given.b, given.c - given.a)'
+text = { en = 'Cancel common factors of \({given.b}^{given.a} \div {given.b}^{given.c}\). Write the result as one power of {given.b}, with the exponent visible.' }
+work = { en = 'Mark the factors that stay below the fraction bar.' }
+hints = { en = ['Both powers have the same base.', 'Subtract the denominator exponent from the numerator exponent.', 'Keep the sign of the difference.'] }
+solution = { en = ['Four factors cancel. Three factors stay in the denominator.', 'The single power is {}.'] }
+
+[[problem]]
+id = 'chain'
+level = 'practice'
+form = 'missing'
+answer = '3^{-6}'
+show_as = 'math'
+given = { b = 3, a = 2, c = -3 }
+check = 'Power(given.b, given.a * given.c)'
+cross_check = 'Power(given.b, given.c + given.c)'
+trap = 'Power(given.b, given.a + given.c)'
+text = { en = 'Fill the blank with one power of {given.b}. \(({given.b}^{given.a})^{{given.c}} = \square\). Keep its exponent visible.' }
+work = { en = 'Apply the power-of-a-power rule.' }
+hints = { en = ['Start with the inside exponent.', 'Multiply by the outside exponent.', 'A positive times a negative is negative.'] }
+solution = { en = ['The new exponent is two times negative three.', 'This gives {}.'] }

@@ -84,12 +84,32 @@ PACKS = {
     "MA.5.FR.2.4": ["multiply"],
     "MA.5.GR.3.1": ["solid"],
     # Grades 6–8
+    "MA.6.NSO.2.2": ["multiply"],
+    "MA.6.NSO.3.2": ["factors"],
     "MA.6.NSO.3.3": ["power"],
     "MA.6.NSO.4.1": ["add"],
+    "MA.6.NSO.4.2": ["multiply"],
+    "MA.6.AR.2.1": ["truth"],
+    "MA.6.AR.2.4": ["missing", "add", "multiply"],
     "MA.6.GR.1.2": ["plane"],
+    "MA.7.NSO.1.1": ["power"],
     "MA.7.NSO.2.2": ["add", "multiply"],
+    "MA.7.AR.1.1": ["polynomial", "rewrite"],
+    "MA.7.AR.1.2": ["rewrite"],
     "MA.7.GR.1.1": ["area"],
+    "MA.7.DP.2.3": ["probability"],
+    "MA.8.NSO.1.3": ["power"],
+    "MA.8.NSO.1.5": ["add", "multiply"],
+    "MA.8.AR.1.1": ["power"],
+    "MA.8.AR.1.2": ["polynomial"],
+    "MA.8.AR.3.1": ["ratio", "line"],
+    "MA.8.AR.4.1": ["truth", "system"],
+    "MA.8.GR.1.3": ["shape", "pythagoras"],
     "MA.8.GR.1.4": ["angle"],
+    "MA.8.GR.1.5": ["angle"],
+    "MA.8.GR.2.1": ["transform"],
+    "MA.8.GR.2.2": ["transform"],
+    "MA.8.DP.2.2": ["probability"],
 }
 
 
@@ -339,7 +359,7 @@ def test_sympy_agrees_with_every_pilot_answer_and_trap():
             assert wrong != answer, where
             assert [read(text) for text in said[problem["id"]]["grades"]["traps"]] == [wrong], where
             seen += 1
-    assert (len(found), seen) == (67, 273)
+    assert (len(found), seen) == (87, 363)
 
 
 # Temporary, until the Rust engine is the default: the page's JS engine on the same problems. Each DSL check is
@@ -386,7 +406,7 @@ def test_the_page_js_engine_agrees_with_the_rust_engine_on_every_pilot_problem()
             # Both follow the known mistake to the same wrong answer.
             assert [read(result["trap"])] == [read(t) for t in rust[result["id"]]["grades"]["traps"]], where
             seen += 1
-    assert seen == 273
+    assert seen == 363
     # With the mistake's answer stated in place of the right one, the JS engine refuses every problem, as Rust would.
     for code, results in twins(wrong=True).items():
         assert all(not r["ok"] and any("check gives" in note for note in r["notes"]) for r in results), (code, results)

@@ -1,0 +1,116 @@
+checker = "dsl"
+example = false
+grade = 8
+benchmarks = ["MA.8.GR.1.3"]
+langs = ["en"]
+
+[title]
+en = 'Triangle inequality and Pythagorean converse'
+
+# Valid triangle tested with triangle_class and the Triangle Inequality Theorem.
+[[problem]]
+id = 'valid-triangle'
+level = 'practice'
+form = 'direct'
+answer = 'yes'
+show_as = 'text'
+given = { a = 5, b = 8, c = 11 }
+check = 'if triangle_class(given.a, given.b, given.c) == "scalene" { "yes" } else { "no" }'
+cross_check = 'if given.a + given.b > given.c && given.a + given.c > given.b && given.b + given.c > given.a { "yes" } else { "no" }'
+trap = 'if given.a^2 + given.b^2 == given.c^2 { "yes" } else { "no" }'
+text = { en = 'Can segments of lengths {given.a} cm, {given.b} cm, and {given.c} cm form a triangle? Say yes or no.' }
+work = { en = 'Compare the sum of each pair of sides to the third side.' }
+hints = { en = ['By the Triangle Inequality Theorem, any two sides must add up to more than the third.', 'Add the two shorter sides: 5 + 8.', 'Compare 13 with the longest side, 11.'] }
+solution = { en = ['The two shorter sides add to 13 cm, which is strictly greater than 11 cm.', 'The answer is {}.'] }
+
+# Degenerate case (4 + 5 = 9) contrasted with a valid triangle (4, 5, 7).
+[[problem]]
+id = 'degenerate-compare'
+level = 'stretch'
+form = 'compare'
+answer = 'B'
+show_as = 'text'
+given = { a1 = 4, b1 = 5, c1 = 9, a2 = 4, b2 = 5, c2 = 7 }
+check = '''
+let a_ok = given.a1 + given.b1 > given.c1 && given.a1 + given.c1 > given.b1 && given.b1 + given.c1 > given.a1
+let b_ok = triangle_class(given.a2, given.b2, given.c2) == "scalene"
+let a_n = if a_ok { 1 } else { 0 }
+let b_n = if b_ok { 1 } else { 0 }
+["neither", "A", "B", "both"][a_n + b_n + b_n]
+'''
+cross_check = '''
+let long1 = max(given.a1, max(given.b1, given.c1))
+let sum1 = given.a1 + given.b1 + given.c1
+let a_ok = sum1 - long1 > long1
+let long2 = max(given.a2, max(given.b2, given.c2))
+let sum2 = given.a2 + given.b2 + given.c2
+let b_ok = sum2 - long2 > long2
+let a_n = if a_ok { 1 } else { 0 }
+let b_n = if b_ok { 1 } else { 0 }
+["neither", "A", "B", "both"][a_n + b_n + b_n]
+'''
+trap = '''
+let long1 = max(given.a1, max(given.b1, given.c1))
+let sum1 = given.a1 + given.b1 + given.c1
+let a_ok = long1 <= sum1 - long1
+let long2 = max(given.a2, max(given.b2, given.c2))
+let sum2 = given.a2 + given.b2 + given.c2
+let b_ok = long2 <= sum2 - long2
+let a_n = if a_ok { 1 } else { 0 }
+let b_n = if b_ok { 1 } else { 0 }
+["neither", "A", "B", "both"][a_n + b_n + b_n]
+'''
+text = { en = 'Set A has side lengths {given.a1} cm, {given.b1} cm, and {given.c1} cm. Set B has side lengths {given.a2} cm, {given.b2} cm, and {given.c2} cm. Which sets can form a triangle? Say A, B, both, or neither.' }
+work = { en = 'Compare the sum of the two shorter sides to the longest side in each set.' }
+hints = { en = ['In Set A, add the two shorter sides: 4 + 5.', 'When two sides only equal the third, they lie flat and form no triangle.', 'In Set B, 4 + 5 = 9 is strictly greater than 7.'] }
+solution = { en = ['In Set A, 4 + 5 = 9, so the segments lie flat and form no triangle. In Set B, 4 + 5 > 7.', 'Only set {} can form a triangle.'] }
+
+# Right triangle with sides given out of ascending order.
+[[problem]]
+id = 'right-unordered'
+level = 'practice'
+form = 'backwards'
+answer = 'yes'
+show_as = 'text'
+given = { a = 13, b = 5, c = 12 }
+check = '''
+let hyp = max(given.a, max(given.b, given.c))
+let leg1 = min(given.a, min(given.b, given.c))
+let leg2 = given.a + given.b + given.c - hyp - leg1
+if hypotenuse(leg1, leg2) == hyp { "yes" } else { "no" }
+'''
+cross_check = '''
+let hyp = max(given.a, max(given.b, given.c))
+let sum_sq = given.a^2 + given.b^2 + given.c^2
+if sum_sq - hyp^2 == hyp^2 { "yes" } else { "no" }
+'''
+trap = 'if given.a^2 + given.b^2 == given.c^2 { "yes" } else { "no" }'
+text = { en = 'A set of segments has lengths {given.a} cm, {given.b} cm, and {given.c} cm. Can these side lengths form a right triangle? Say yes or no.' }
+work = { en = 'Pick the longest side as the hypotenuse, then test the converse of the Pythagorean Theorem.' }
+hints = { en = ['The hypotenuse is always the longest side, even when it is listed first.', 'Take 13 cm as the hypotenuse and 5 cm and 12 cm as the legs.', 'Check whether 5^2 + 12^2 equals 13^2.'] }
+solution = { en = ['The longest side is 13 cm, and 5^2 + 12^2 = 25 + 144 = 169 = 13^2.', 'The answer is {}.'] }
+
+# Valid triangle that is not a right triangle (catches linear triangle-inequality mistake).
+[[problem]]
+id = 'not-right'
+level = 'practice'
+form = 'mistake'
+answer = 'no'
+show_as = 'text'
+given = { a = 6, b = 8, c = 11 }
+check = '''
+let hyp = max(given.a, max(given.b, given.c))
+let leg1 = min(given.a, min(given.b, given.c))
+let leg2 = given.a + given.b + given.c - hyp - leg1
+if hypotenuse(leg1, leg2) == hyp { "yes" } else { "no" }
+'''
+cross_check = '''
+let hyp = max(given.a, max(given.b, given.c))
+let sum_sq = given.a^2 + given.b^2 + given.c^2
+if sum_sq - hyp^2 == hyp^2 { "yes" } else { "no" }
+'''
+trap = 'if given.a + given.b > given.c && given.a + given.c > given.b && given.b + given.c > given.a { "yes" } else { "no" }'
+text = { en = 'Nia says side lengths of {given.a} in., {given.b} in., and {given.c} in. form a right triangle because {given.a} + {given.b} > {given.c}. Can those sides form a right triangle? Say yes or no.' }
+work = { en = 'Square the two shorter sides and compare their sum to the square of the longest side.' }
+hints = { en = ['Checking 6 + 8 > 11 only tells you the sides make a triangle, not a right triangle.', 'Square the two shorter sides: 6^2 + 8^2 = 36 + 64 = 100.', 'Compare 100 with 11^2 = 121.'] }
+solution = { en = ['The sides form a triangle, but 6^2 + 8^2 = 100 is not equal to 11^2 = 121.', 'The answer is {}.'] }

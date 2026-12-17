@@ -1,0 +1,72 @@
+checker = "dsl"
+example = false
+grade = 8
+benchmarks = ["MA.8.NSO.1.5"]
+langs = ["en"]
+
+[title]
+en = 'Move the decimal, keep the value'
+
+[[problem]]
+id = 'add'
+level = 'practice'
+form = 'direct'
+answer = '1.05 × 10^5'
+show_as = 'scientific'
+response = { kind = 'scientific' }
+given = { a = '9.8', b = 7, n = 4, m = 3 }
+check = 'given.a * 10 ^ given.n + given.b * 10 ^ given.m'
+cross_check = '(given.a * 10 + given.b) * 10 ^ given.m'
+trap = '(given.a + given.b) * 10 ^ given.n'
+text = { en = 'Add \(({given.a} \times 10^{given.n}) + ({given.b} \times 10^{given.m})\). Give the sum in scientific notation.' }
+work = { en = 'Match the powers of ten before adding.' }
+hints = { en = ['Rewrite the second term in ten-thousands.', 'Add 9.8 and 0.7.', 'Move the decimal until the coefficient is less than ten.'] }
+solution = { en = ['The sum is 10.5 times ten to the fourth power.', 'The normalized sum is {}.'] }
+
+[[problem]]
+id = 'subtract'
+level = 'practice'
+form = 'mistake'
+answer = '3.94 × 10^-2'
+show_as = 'scientific'
+response = { kind = 'scientific' }
+given = { a = 4, b = 6, n = -2, m = -4 }
+check = 'given.a * 10 ^ given.n - given.b * 10 ^ given.m'
+cross_check = '(given.a * 100 - given.b) * 10 ^ given.m'
+trap = '(given.a - given.b) * 10 ^ given.n'
+text = { en = 'A student ignored the gap between the exponents. Subtract \(({given.a} \times 10^{{given.n}}) - ({given.b} \times 10^{{given.m}})\). Use scientific notation.' }
+work = { en = 'Express both numbers as counts of ten-thousandths.' }
+hints = { en = ['The powers differ by two.', 'The first quantity is 400 ten-thousandths.', 'Subtract 6 ten-thousandths and normalize.'] }
+solution = { en = ['There are 394 ten-thousandths left.', 'In scientific notation this is {}.'] }
+
+[[problem]]
+id = 'multiply'
+level = 'practice'
+form = 'missing'
+answer = '1.2 × 10^3'
+show_as = 'scientific'
+response = { kind = 'scientific' }
+given = { a = 3, b = 4, n = 5, m = -3 }
+check = '(given.a * 10 ^ given.n) * (given.b * 10 ^ given.m)'
+cross_check = '(given.a * given.b) * 10 ^ (given.n + given.m)'
+trap = '(given.a * given.b) * 10 ^ (given.n - given.m)'
+text = { en = 'Find the missing product. \(({given.a} \times 10^{given.n})({given.b} \times 10^{{given.m}}) = \square\). Write it in scientific notation.' }
+work = { en = 'Multiply the coefficients and combine the powers.' }
+hints = { en = ['Multiply 3 by 4.', 'Add 5 and negative 3.', 'Adjust for the two-digit coefficient.'] }
+solution = { en = ['The product is 12 times ten squared.', 'Normalize to get {}.'] }
+
+[[problem]]
+id = 'divide'
+level = 'practice'
+form = 'backwards'
+answer = '4 × 10^-4'
+show_as = 'scientific'
+response = { kind = 'scientific' }
+given = { a = 2, b = 5, n = -1, m = 2 }
+check = '(given.a * 10 ^ given.n) / (given.b * 10 ^ given.m)'
+cross_check = '(given.a / given.b) * 10 ^ (given.n - given.m)'
+trap = '(given.a / given.b) * 10 ^ (given.n + given.m)'
+text = { en = 'What factor times \({given.b} \times 10^{given.m}\) gives \({given.a} \times 10^{{given.n}}\)? Divide and write the quotient in scientific notation.' }
+work = { en = 'Use the nonzero factor as the divisor.' }
+hints = { en = ['Divide 2 by 5.', 'Subtract 2 from negative 1.', 'Rewrite the coefficient 0.4 with a matching change to the exponent.'] }
+solution = { en = ['The quotient is 0.4 times ten to the negative third power.', 'Normalized, it is {}.'] }
