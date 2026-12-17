@@ -47,8 +47,13 @@ es = ["20 son 5 grupos de 4.", "5 grupos de 3 son {}."]
 en = "Make a ratio table."
 es = "Haz una tabla de razones."
 '''
-LESSON = '''export default async function lesson(k, M) {
-  const eq = await k.tex("\\\\frac{3}{4}");
+LESSON = '''export const checked = {
+  values: { three: "3/4" },
+  facts: [["3/4 == 15/20", "3/4 = 15/20"]],
+};
+
+export default async function lesson(k, M) {
+  const eq = await k.tex(k.values.three.latex);
   await k.show(eq);
   await k.say("Three quarters.", "Tres cuartos.");
 }
@@ -77,19 +82,60 @@ def files(tmp_path):
     return tmp_path
 
 
-def test_the_page_carries_its_tabs_drawn_and_the_engine_only_for_its_lesson(files):
+def test_a_lesson_page_carries_what_its_build_worked_out_and_none_of_the_engine(files):
     # The build checks every answer and draws each tab in each language: the key holds the checked answer.
     html = build_page.build(files / "pack.toml", files / "lesson.js")
     page = page_of(html)
     assert page["status"] in ("ok", "look") and sorted(page["modes"]) == ["en"]
     assert page["tabs"] == ["lesson", "worksheet", "key", "checks"]
     assert '<span class="checked">15</span>' in page["modes"]["en"]["key"] or ">15<" in page["modes"]["en"]["key"]
-    # A lesson works math out as it plays, so its page carries the engine; it carries nothing that draws a sheet.
-    for part in ("KitCore", "KitLesson", "window.KIT_LESSON = async function lesson(k, M)"):
+    # The lesson's math was worked out by the Rust engine as the page was built, and every text it shows was read: the
+    # page carries what came out, and plays the lesson with no engine.
+    assert page["values"] == {"three": {"text": "3/4", "latex": "\\frac{3}{4}", "number": 0.75}}
+    assert page["facts"] == ["3/4 = 15/20"]
+    # The page is in English: the build reads the texts it shows, and the lesson's Spanish is never shown.
+    assert sorted(page["read"]) == ["Three quarters.", "\\frac{3}{4}"]
+    for part in ("KitLesson", "window.KIT_LESSON = async function lesson(k, M)", "const checked = {"):
         assert part in html
-    for part in ("root.KitPages = api", "root.KitFigures = api", "root.KitThemes = api", "root.KitView = api", "KitChecks.run", 'id="kit-interpreter"'):
+    assert not re.search(r"^\s*export\b", html, re.M), "a page is plain scripts: the lesson exports nothing"
+    for part in ('id="kit-core"', "root.KitCore", "root.KitPages = api", "root.KitFigures = api", "root.KitThemes = api",
+                 "root.KitView = api", "KitChecks.run", 'id="kit-interpreter"'):
         assert part not in html
     assert pack_in(html) is None, "the pack stays with the build"
+
+
+@pytest.mark.parametrize(("change", "refused"), [
+    # Something untrue on the stage, in LaTeX or in words.
+    (lambda lesson: lesson.replace("k.values.three.latex", '"\\\\frac{3}{4} = \\\\frac{4}{3}"'), r'k.tex "\\frac\{3\}\{4\} = \\frac\{4\}\{3\}" shows 3/4 = 4/3, and 3/4 is not 4/3'),
+    (lambda lesson: lesson.replace('"Three quarters."', '"Three quarters: 3/4 = 0.7."'), r"k.say \"Three quarters: 3/4 = 0.7.\" shows 3/4 = 0.7"),
+    # A fact that is not true, a value that cannot be worked out, a value that is a fact, a name not declared.
+    (lambda lesson: lesson.replace('"3/4 == 15/20"', '"3/4 == 16/20"'), r'the fact "3/4 = 15/20" is not true: 3/4 == 16/20 is false'),
+    (lambda lesson: lesson.replace('three: "3/4"', 'three: "3/0"'), r"checked.values.three: 3/0 could not be worked out"),
+    (lambda lesson: lesson.replace('three: "3/4"', 'three: "3/4 == 3/4"'), r"is true or false. Put it in checked.facts"),
+    (lambda lesson: lesson.replace("k.values.three.latex", "k.values.four.latex"), r"k.values has no four: declare it in checked.values"),
+    # A text made from where a shape landed, which the build cannot know.
+    (lambda lesson: lesson.replace('"Three quarters."', '"It is " + eq.width + " wide."'), r"made from the picture as it plays"),
+])
+def test_a_lesson_whose_math_is_wrong_or_unread_makes_no_page(files, change, refused):
+    (files / "lesson.js").write_text(change(LESSON), encoding="utf-8")
+    with pytest.raises(pack_file.PackError, match=r"(?s)The lesson would show something untrue.*" + refused):
+        build_page.build(files / "pack.toml", files / "lesson.js")
+
+
+@pytest.mark.parametrize("use", ['k.confirm(true, "yes");', "const half = k.F(1, 2);", "const { F } = k;", "const half = F(1, 2);",
+                                 'k.value(3, "decimal");', "export const other = 1;"])
+def test_a_lesson_that_would_work_math_out_as_it_plays_is_refused(files, use):
+    (files / "lesson.js").write_text(LESSON.replace("  const eq =", f"  {use}\n  const eq =") if "export" not in use else use + "\n" + LESSON,
+                                     encoding="utf-8")
+    refused = "exports its function and its checked" if "export" in use else "works math out as it plays.*export const checked"
+    with pytest.raises(pack_file.PackError, match=refused):
+        build_page.build(files / "pack.toml", files / "lesson.js")
+
+
+def test_a_lesson_may_name_f_in_its_words(files):
+    # F( in a string is a word, not a call: a lesson about functions can write F(x).
+    (files / "lesson.js").write_text(LESSON.replace('"Three quarters.", "Tres cuartos."', '"Call it F(x).", `Llámala ${"F"}(x).`'), encoding="utf-8")
+    assert "Call it F(x)." in page_of(build_page.build(files / "pack.toml", files / "lesson.js"))["read"]
 
 
 def test_a_page_with_nothing_to_work_out_as_it_runs_carries_none_of_the_engine(files):
@@ -176,13 +222,18 @@ def test_command_line_exits_1_and_writes_nothing_for_a_broken_pack(files):
     assert not out.exists()
 
 
-STORY = '''export default function story(S) {
-  S.confirm(S.F(1, 2).add(S.F(1, 3)).eq(S.F(5, 6)), "1/2 + 1/3 = 5/6");
+STORY = '''export const checked = {
+  values: { half: "1/2" },
+  facts: [["1/2 + 1/3 == 5/6", "1/2 + 1/3 = 5/6"]],
+};
+
+export default function story(S) {
+  const width = 400 * S.values.half.number;
   return {
     beats: [{ dur: 3, en: "Half and a third.", es: "Un medio y un tercio." }],
     camera: [[0, 640, 360, 1]],
     math: { half: ["\\\\frac{1}{2}", "#1F8A7A"] },
-    draw(g, t, a) { g.fillStyle = "#FBE3B6"; g.fillRect(0, 0, 1280, 720); S.math(g, "half", 600, 360, 80); },
+    draw(g, t, a) { g.fillStyle = "#FBE3B6"; g.fillRect(0, 0, width, 720); S.math(g, "half", 600, 360, 80); },
   };
 }
 '''
@@ -193,6 +244,29 @@ def test_a_story_lesson_plays_on_the_story_stage(files):
     html = build_page.build(files / "pack.toml", story_path=files / "story.js")
     assert "window.KIT_STORY = function story(S)" in html and "KitStage" in html
     assert "window.KIT_LESSON = async function" not in html
+    # Its math was worked out and read as the page was built, and the page plays it with none of the engine.
+    page = page_of(html)
+    assert page["values"]["half"]["number"] == 0.5 and page["facts"] == ["1/2 + 1/3 = 5/6"]
+    assert sorted(page["read"]) == ["Half and a third.", "\\frac{1}{2}"]
+    assert 'id="kit-core"' not in html and "root.KitCore" not in html
+
+
+@pytest.mark.parametrize(("change", "refused"), [
+    (lambda story: story.replace('"1/2 + 1/3 == 5/6"', '"1/2 + 1/3 == 2/5"'), r'the fact "1/2 \+ 1/3 = 5/6" is not true'),
+    (lambda story: story.replace('en: "Half and a third."', 'en: "Half and a third: 1/2 + 1/3 = 2/5."'), r"step 1 \(en\) says 1/2 \+ 1/3 = 2/5"),
+    (lambda story: story.replace('"\\\\frac{1}{2}"', '"\\\\frac{1}{2} = 0.6"'), r"math half shows 1/2 = 0.6"),
+    (lambda story: story.replace("S.values.half.number", "S.values.third.number"), r"S.values has no third"),
+])
+def test_a_story_whose_math_is_wrong_makes_no_page(files, change, refused):
+    (files / "story.js").write_text(change(STORY), encoding="utf-8")
+    with pytest.raises(pack_file.PackError, match=r"(?s)The story would show something untrue.*" + refused):
+        build_page.build(files / "pack.toml", story_path=files / "story.js")
+
+
+def test_a_story_that_would_work_math_out_as_it_plays_is_refused(files):
+    (files / "story.js").write_text(STORY.replace("  const width =", '  S.confirm(S.F(1, 2).eq(S.F(2, 4)), "1/2 = 2/4");\n  const width ='), encoding="utf-8")
+    with pytest.raises(pack_file.PackError, match=r"story.js works math out as it plays \(S.F, S.confirm\)"):
+        build_page.build(files / "pack.toml", story_path=files / "story.js")
 
 
 def test_a_story_must_be_one_default_function(files):

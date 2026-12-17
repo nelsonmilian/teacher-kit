@@ -2,20 +2,25 @@
 // The gap: the student adds the tops and the bottoms, so 1/2 + 1/3 comes out as 2/5.
 // The world does the teaching: a tail of 6 equal bones makes sixths the natural piece, so "count the bones"
 // is the common denominator. One colour per idea: Monday teal, Tuesday orange, the wrong idea red.
-export default function story(S) {
-  const { F, ease, span, clamp, lerp } = S;
-  const smooth = ease.smooth, expoOut = ease.expoOut, backOut = ease.backOut;
-  const value = (f) => Number(f.n) / Number(f.d);
+/* ---------- every number, worked out by the Rust engine when the page is built ---------- */
+// The two tapes measure Monday's half and the notebook's wrong sum, so how long each is drawn comes from these values.
+export const checked = {
+  values: { half: "3/6", wrong: "(1 + 1)/(2 + 3)" },
+  facts: [
+    ["3/6 == 1/2", "3 of 6 bones is 1/2"],
+    ["2/6 == 1/3", "2 of 6 bones is 1/3"],
+    ["(1 + 1)/(2 + 3) == 2/5", "(1+1)/(2+3) = 2/5"],
+    ["2/5 < 1/2", "2/5 < 1/2"],
+    ["1/2 + 1/3 == 5/6", "1/2 + 1/3 = 5/6"],
+    ["3/6 + 2/6 == 5/6", "3/6 + 2/6 = 5/6"],
+    ["1 - 5/6 == 1/6", "1 - 5/6 = 1/6"],
+  ],
+};
 
-  /* ---------- every number, checked before it is shown ---------- */
-  const BONES = 6, half = F(1, 2), third = F(1, 3), sixth = F(1, 6), wrong = F(1 + 1, 2 + 3);
-  S.confirm(F(3, BONES).eq(half), "3 of 6 bones is 1/2");
-  S.confirm(F(2, BONES).eq(third), "2 of 6 bones is 1/3");
-  S.confirm(wrong.eq(F(2, 5)), "(1+1)/(2+3) = 2/5");
-  S.confirm(wrong.lt(half), "2/5 < 1/2");
-  S.confirm(half.add(third).eq(F(5, 6)), "1/2 + 1/3 = 5/6");
-  S.confirm(F(3, 6).add(F(2, 6)).eq(F(5, 6)), "3/6 + 2/6 = 5/6");
-  S.confirm(F(1).sub(F(5, 6)).eq(sixth), "1 - 5/6 = 1/6");
+export default function story(S) {
+  const { ease, span, clamp, lerp } = S;
+  const smooth = ease.smooth, expoOut = ease.expoOut, backOut = ease.backOut;
+  const BONES = 6, half = S.values.half.number, wrong = S.values.wrong.number;
 
   /* ---------- colour = concept ---------- */
   const C = {
@@ -251,11 +256,11 @@ export default function story(S) {
         flag(g, t, 58.6, boneX(5) - 22, "#6A5A4C", "left", "white-1/6", a, true);
         // Step 5: Monday's half on one tape, the notebook's 2/5 on another, and the stretch 2/5 falls short.
         const TOP = SURFACE + 100, LOW = BONE_Y + 62;
-        tape(g, t, 34.4, value(half), TOP, C.monday, "white-1/2", mon, 43.0, false);
-        tape(g, t, 36.0, value(wrong), LOW, C.wrong, "white-2/5", null, 43.0, true);
+        tape(g, t, 34.4, half, TOP, C.monday, "white-1/2", mon, 43.0, false);
+        tape(g, t, 36.0, wrong, LOW, C.wrong, "white-2/5", null, 43.0, true);
         const gap = span(t, 38.2, 0.5) * (1 - expoOut(span(t, 43.0, 0.3)));
         if (gap > 0) {
-          const x0 = TAIL_L + TAIL_LEN * value(wrong), x1 = TAIL_L + TAIL_LEN * value(half);
+          const x0 = TAIL_L + TAIL_LEN * wrong, x1 = TAIL_L + TAIL_LEN * half;
           g.save(); g.globalAlpha = gap; g.strokeStyle = C.monday; g.lineWidth = 3; g.setLineDash([6, 8]);
           g.beginPath(); g.moveTo(x1, TOP + 14); g.lineTo(x1, LOW - 12); g.stroke();
           g.globalAlpha = gap * (0.7 + 0.3 * Math.sin(a * 5)); g.strokeStyle = C.wrong; g.lineWidth = 4; g.setLineDash([10, 7]);

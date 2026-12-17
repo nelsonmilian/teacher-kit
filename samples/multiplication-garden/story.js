@@ -2,19 +2,29 @@
 // The gap: the student adds the number of rows and the number in each row, so 4 rows of 6 comes out as 10.
 // The world does the teaching: a garden bed seen from above is an array. Watering row by row counts by sixes,
 // and two rows already pass 10. One colour per number: 4 (the rows) is blue, 6 (in each row) is green.
-export default function story(S) {
-  const { F, span, clamp, lerp, ease } = S;
-  const ROWS = 4, PER = 6;
+const ROWS = 4, PER = 6;
 
-  /* ---------- every number, checked before it is shown ---------- */
-  const total = F(ROWS).mul(PER);
-  S.confirm(F(ROWS + PER).eq(F(10)), "the sign's sum: 4 + 6 = 10");
-  S.confirm(F(PER).add(PER).gt(F(10)), "two rows already make 12, more than 10");
-  S.confirm([1, 2, 3, 4].every((r) => F(PER).mul(r).eq(F([6, 12, 18, 24][r - 1]))), "counting by sixes: 6, 12, 18, 24");
-  S.confirm(F(PER).add(PER).add(PER).add(PER).eq(total), "6 + 6 + 6 + 6 = 24");
-  S.confirm(total.eq(F(24)), "4 × 6 = 24");
-  S.confirm(F(PER).mul(ROWS).eq(total), "6 × 4 = 24: the same garden counted by columns");
-  S.confirm([1, 2, 3, 4, 5, 6].every((c) => F(ROWS).mul(c).eq(F(4 * c))), "counting by fours: 4, 8, 12, 16, 20, 24");
+/* ---------- every number, worked out by the Rust engine when the page is built ---------- */
+// The running totals the garden shows, row by row and column by column, are values the build works out: sixes1 is
+// 6 × 1, fours2 is 4 × 2, and so on. Each claim the story makes is a fact the engine confirms.
+export const checked = {
+  values: Object.fromEntries([
+    ...[1, 2, 3, 4].map((r) => ["sixes" + r, `${PER} * ${r}`]),
+    ...[1, 2, 3, 4, 5, 6].map((c) => ["fours" + c, `${ROWS} * ${c}`]),
+  ]),
+  facts: [
+    ["4 + 6 == 10", "the sign's sum: 4 + 6 = 10"],
+    ["6 + 6 > 10", "two rows already make 12, more than 10"],
+    ["6 * 1 == 6 && 6 * 2 == 12 && 6 * 3 == 18 && 6 * 4 == 24", "counting by sixes: 6, 12, 18, 24"],
+    ["6 + 6 + 6 + 6 == 24", "6 + 6 + 6 + 6 = 24"],
+    ["4 * 6 == 24", "4 × 6 = 24"],
+    ["6 * 4 == 24", "6 × 4 = 24: the same garden counted by columns"],
+    ["4 * 1 == 4 && 4 * 2 == 8 && 4 * 3 == 12 && 4 * 4 == 16 && 4 * 5 == 20 && 4 * 6 == 24", "counting by fours: 4, 8, 12, 16, 20, 24"],
+  ],
+};
+
+export default function story(S) {
+  const { span, clamp, lerp, ease } = S;
 
   /* ---------- colour = concept ---------- */
   const C = {
@@ -97,7 +107,7 @@ export default function story(S) {
       const tag = ease.backOut(span(t, tallyAt(r), 0.45)) * (1 - span(t, 45.0, 0.3));
       if (tag > 0) {
         g.save(); g.translate(932, rowY(r)); g.scale(tag, tag); g.fillStyle = "#FFF8E6"; S.rrect(g, -24, -20, 48, 40, 9); g.restore();
-        if (tag > 0.98) { S.words(g, String(PER * (r + 1)), 932, rowY(r), 24, C.per, "center", 700); }
+        if (tag > 0.98) { S.words(g, S.values["sixes" + (r + 1)].text, 932, rowY(r), 24, C.per, "center", 700); }
       }
     }
     const brace = ease.smooth(span(t, 7.0, 0.6)) * (1 - span(t, 17.0, 0.3));   // "6 in each row" over the first row
@@ -115,7 +125,7 @@ export default function story(S) {
       if (on <= 0) { continue; }
       g.save(); g.globalAlpha = 0.32 * on; g.fillStyle = "#DCEBFF"; S.rrect(g, colX(c) - 38, 200, 76, 360, 12); g.restore();
       const tag = ease.backOut(span(t, 47.8 + c * 0.55, 0.4)) * (1 - span(t, 61.0, 0.4));
-      if (tag > 0.98) { S.words(g, String(ROWS * (c + 1)), colX(c), 602, 24, C.rows, "center", 700); }
+      if (tag > 0.98) { S.words(g, S.values["fours" + (c + 1)].text, colX(c), 602, 24, C.rows, "center", 700); }
     }
   }
   // The garden sign: where the arithmetic is written.

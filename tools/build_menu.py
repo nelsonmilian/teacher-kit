@@ -67,7 +67,7 @@ def options(text=None):
 
 HEAD = """// Made by tools/build_menu.py from the tables in reference/animation-guide.md: every option, played as it is written.
 export default async function lesson(k, M) {
-  const { F, colors } = k;
+  const { colors } = k;
   const RECORD = __RECORD__;
   const things = async () => {
     const shape = new M.Rectangle({ width: 2.4, height: 1.4, color: colors.ink });
@@ -145,9 +145,12 @@ export default async function lesson(k, M) {
     const width = Math.min(1.5 * WHOLE, Math.max(5, (box[2] - box[0]) * 1.25, (box[3] - box[1]) * 1.25 * 16 / 9));
     view(width, (box[0] + box[2]) / 2, (box[1] + box[3]) / 2);
   };
-  // Hand the recorder a job and wait until it has done it.
+  // Hand the recorder a job and wait until it has done it. The page's build plays the lesson through once with no page
+  // and no recorder, to read what it shows: there it asks nothing.
+  const onPage = typeof document !== "undefined";
   let asked = 0;
   const ask = async (want) => {
+    if (!onPage) { return; }
     asked += 1;
     window.kitMenuWant = Object.assign({ id: asked }, want);
     while (window.kitMenuDone !== asked) { await new Promise((ok) => setTimeout(ok, 20)); }
@@ -198,7 +201,7 @@ export default async function lesson(k, M) {
   const row = async (option, body) => {
     played += 1;
     // If a line throws, the lesson stops and the page still says which option it was on.
-    document.documentElement.dataset.kitMenuRow = played + ". " + option.name;
+    if (onPage) { document.documentElement.dataset.kitMenuRow = played + ". " + option.name; }
     if (RECORD) { return record(option, body); }
     show(await body(await set(option)), option);
   };
@@ -219,7 +222,7 @@ def lesson(found, record=False):
                    + "".join(f"    {line}\n" for line in lines) + "  });\n")
     out.append(f"  await k.say({json.dumps(section)});\n")
     if record:
-        out.append("  window.kitMenuWant = { id: asked + 1, finished: true };\n")
+        out.append("  if (onPage) { window.kitMenuWant = { id: asked + 1, finished: true }; }\n")
     return "".join(out) + "}\n"
 
 

@@ -12,12 +12,22 @@
 //     await k.tween(shader, {name: value}, {duration})   move a shader's inputs to new values
 //     await k.zoom(times, [x, y], {duration})   show one place that many times bigger; k.zoom(1) is the whole stage
 //     await k.say(text, [text2])             the caption for this step, one per pack language; every say() is one step
-//     k.confirm(trueOrFalse, "words")        stop the lesson before it shows something untrue
-//   Every equation of numbers k.tex, k.say and k.label are handed is worked out before it is shown, and the lesson
-//   stops on one that does not hold, as it does on LaTeX that will not typeset. A mistake shown on purpose says so:
-//   k.tex(latex, { mistake: true }), or in words, in quotation marks as someone's: Sam wrote "3 × 6 = 15".
-//     k.value(F(7, 5), "mixed")              a checked value written as LaTeX
-//     k.F, k.colors, k.scene, k.decorate(mobject)   (decorate: allowed to overlap what it marks)
+//     k.values.name                          a value the build worked out (below): .text, written in its form; .latex;
+//                                            and .number, to draw with
+//     k.colors, k.scene, k.lang, k.langs, k.decorate(mobject)   (decorate: allowed to overlap what it marks)
+//
+// The math is worked out when the page is built, never as it plays. Beside its function, a lesson declares it as data:
+//   export const checked = {
+//     values: { mixed: ["7/5", "mixed"], layer: "4 * 3" },     // an expression of the kit's checks (reference/rust-checks.md),
+//                                                              // and the form to write it in if it has one
+//     facts: [["7/10 < 4/5", "7/10 is less than 4/5"]],       // each must be true, with the words that say it
+//   };
+// The Rust engine works out each value and each fact as the page is built, and a fact that is not true stops the build.
+// The build then plays the lesson through once with nothing drawn (dryRun, below) and reads every text k.tex, k.say and
+// k.label are handed: an equation of numbers that does not hold, or LaTeX that will not typeset, stops it too. A
+// mistake shown on purpose says so: k.tex(latex, { mistake: true }), or in words, in quotation marks as someone's: Sam
+// wrote "3 × 6 = 15". As it plays, the lesson shows only the texts the build read. Arithmetic in stage units, easing
+// and the camera is drawing, and stays in the lesson's code.
 //
 // Nothing here downloads anything except manim-web itself, from jsdelivr.
 (function () {
@@ -72,14 +82,13 @@
 
   /* ---------- shader pictures ---------- */
 
-  // A shader input as WebGL takes it: a number (or a checked fraction), a "#RRGGBB" colour, or a list of 2 to 4 numbers.
+  // A shader input as WebGL takes it: a number, a "#RRGGBB" colour, or a list of 2 to 4 numbers.
   function shaderInput(name, value) {
     function number(v) { return typeof v === "number" && isFinite(v); }
-    if (value && typeof value.toNumber === "function") { return value.toNumber(); }
     if (number(value)) { return value; }
     if (/^#[0-9a-f]{6}$/i.test(value)) { return [1, 3, 5].map(function (at) { return parseInt(value.slice(at, at + 2), 16) / 255; }); }
     if (Array.isArray(value) && value.length >= 2 && value.length <= 4 && value.every(number)) { return value.slice(); }
-    throw new Error("The shader input " + name + " must be a number, a fraction, a #RRGGBB colour or a list of 2 to 4 numbers.");
+    throw new Error("The shader input " + name + " must be a number, a #RRGGBB colour or a list of 2 to 4 numbers.");
   }
 
   // A lesson writes one function, vec4 paint(vec2 p), with p in stage units from the plane's bottom left corner; the kit
@@ -118,18 +127,67 @@
     return Array.isArray(a) ? a.map(function (v, i) { return v + (b[i] - v) * p; }) : a + (b - a) * p;
   }
 
-  // opts: { stage, caption, lesson, colors, core, lang, langs, onState(state) }
-  // langs: the pack's one or two languages. lang: the one being shown, or "both".
+  // The values the build worked out, as a lesson reads them: a name it did not declare stops it, saying so.
+  function valuesOf(values) {
+    var known = Object.freeze(Object.assign({}, values || {}));
+    if (typeof Proxy !== "function") { return known; }
+    return new Proxy(known, { get: function (all, name) {
+      if (typeof name !== "string" || name in all || name === "then" || name === "toJSON") { return all[name]; }
+      throw new Error("k.values has no " + name + ": declare it in checked.values, beside the lesson.");
+    } });
+  }
+
+  // A stand-in for manim-web and for everything it makes, for a dry run. It takes any call, makes anything asked for,
+  // and draws nothing. A method returns what it was called on, so calls chain as they do on a shape. It is not a
+  // promise (it has no then), it counts as NaN, and taken apart or spread it gives sixteen more stand-ins.
+  function standIn() {
+    var kept = Object.create(null), parts = Object.create(null), proxy;
+    function some() {
+      var n = 0;
+      return { next: function () { n += 1; return n > 16 ? { done: true, value: undefined } : { done: false, value: standIn() }; } };
+    }
+    proxy = new Proxy(function () {}, {
+      get: function (target, key) {
+        if (key === "then") { return undefined; }
+        if (key === Symbol.toPrimitive) { return function () { return NaN; }; }
+        if (key === Symbol.iterator) { return some; }
+        if (typeof key !== "string") { return undefined; }
+        if (key in kept) { return kept[key]; }
+        return parts[key] || (parts[key] = standIn());
+      },
+      set: function (target, key, value) { kept[key] = value; return true; },
+      apply: function (target, self) { return self && self.__kitStandIn === true ? self : standIn(); },
+      construct: function () { return standIn(); }
+    });
+    kept.__kitStandIn = true;
+    return proxy;
+  }
+  function standInScene() {
+    var scene = { mobjects: [], camera: { frameWidth: 2 * FRAME.x, frame: standIn() }, threeScene: { children: [] } };
+    scene.clear = function () { scene.mobjects = []; };
+    scene.add = function () { Array.prototype.forEach.call(arguments, function (m) { if (scene.mobjects.indexOf(m) < 0) { scene.mobjects.push(m); } }); };
+    scene.remove = function () { var gone = Array.prototype.slice.call(arguments); scene.mobjects = scene.mobjects.filter(function (m) { return gone.indexOf(m) < 0; }); };
+    scene.play = function () { return Promise.resolve(); };
+    scene.render = function () {};
+    scene.wait = function () { return Promise.resolve(); };
+    return scene;
+  }
+
+  // opts: { stage, caption, lesson, colors, values, read, lang, langs, order, onState(state) }
+  // langs: the pack's one or two languages. lang: the one being shown, or "both". values: what the build worked out
+  // from the lesson's checked values. read: every text the build read as it ran the lesson dry.
   function Player(opts) {
     this.opts = opts;
     this.langs = opts.langs || ["en"];
     this.lang = opts.lang || this.langs[0];
+    this.values = valuesOf(opts.values);
+    this.read = new Set(opts.read || []);
+    this.dry = null;
     this.token = 0;
     this.step = 0;
     this.total = null;
     this.state = "loading";
     this.problems = [];
-    this.confirmed = [];
     this.paused = false;
     this.target = 0;
     this.fast = false;
@@ -141,7 +199,7 @@
   Player.prototype.emit = function () {
     if (this.opts.onState) {
       this.opts.onState({ state: this.state, step: this.step, total: this.total, problems: this.problems.slice(),
-        confirmed: this.confirmed.slice(), error: this.error, paused: this.paused });
+        error: this.error, paused: this.paused });
     }
   };
 
@@ -199,7 +257,6 @@
     this.fast = target > 0;
     this.paused = paused;
     this.problems = [];
-    this.confirmed = [];
     this.error = null;
     this.state = "playing";
     this.setCaption("", "");
@@ -231,15 +288,16 @@
     this.langs.forEach(function (l) { var text = given[order.indexOf(l)]; out[l] = text; self.shows(String(text), what); });
     return out;
   };
-  // What a lesson is about to show, read first: an equation of numbers that does not hold, and LaTeX that will not
-  // typeset, stop it. latex: the text is LaTeX whole, as k.tex takes it, and not words with math in \( \).
+  // What a lesson is about to show. In a dry run it is kept, for the build to read: latex says the text is LaTeX whole,
+  // as k.tex takes it, and not words with math in \( \), and mistake that it is a mistake shown on purpose. As the lesson
+  // plays, it is shown only if the build read it. A text made as it plays, from where a shape landed, say, was never
+  // read, and stops the lesson.
   Player.prototype.shows = function (text, what, latex, mistake) {
-    var core = this.opts.core;
-    if (!core || !core.typedWrong) { return; }
-    var read = latex ? "\\(" + text + "\\)" : text;
-    var untrue = mistake ? [] : core.typedWrong(read), unprinted = core.texWrong(read);
-    if (untrue.length) { throw new Error("The lesson was about to show something untrue in " + what + ": " + untrue.join("; ")); }
-    if (unprinted.length) { throw new Error(what + " has LaTeX that will not typeset: " + unprinted.join("; ")); }
+    if (this.dry) { this.dry.push({ what: what, text: text, latex: !!latex, mistake: !!mistake }); return; }
+    if (!this.read.has(text)) {
+      throw new Error(what + " was handed a text the page's build did not read: " + JSON.stringify(text) +
+        ". A lesson shows what its code writes the same way each time it plays, with its math from checked.");
+    }
   };
   Player.prototype.setCaption = function (texts) {
     var box = this.opts.caption;
@@ -286,7 +344,7 @@
   };
 
   Player.prototype.kit = function (token) {
-    var self = this, M = this.M, core = this.opts.core;
+    var self = this, M = this.M;
     function live() { if (token !== self.token) { throw new Abort(); } }
     function speed(animations) {
       if (!self.fast) { return animations; }
@@ -297,15 +355,9 @@
       return animations;
     }
     var k = {
-      M: M, F: core.F, scene: self.scene, colors: self.opts.colors,
+      M: M, scene: self.scene, colors: self.opts.colors, values: self.values,
       get lang() { return self.lang; },
       get langs() { return self.langs.slice(); },
-      value: function (value, form) { return core.tex(value, form); },
-      confirm: function (statement, words) {
-        live();
-        if (statement !== true) { throw new Error("The lesson was about to show something untrue: " + words); }
-        self.confirmed.push(words);
-      },
       tex: function (latex, o) {
         o = o || {};
         self.shows(String(latex), "k.tex", true, o.mistake === true);
@@ -322,7 +374,7 @@
         function draw(lineHeight) {
           return new M.Text({ text: words, fontSize: o.size || 30, color: o.color || self.opts.colors.ink, fontFamily: "Lexend", fontWeight: "600", lineHeight: lineHeight });
         }
-        var m = draw(1.2), ink = inkOf(m), taller = ink && roomBelow(ink);
+        var m = draw(1.2), ink = self.dry ? null : inkOf(m), taller = ink && roomBelow(ink);
         if (taller) { m = draw(taller); }
         m.__kitName = words;
         return Promise.resolve(m.waitForRender && m.waitForRender()).then(function () { live(); return m; });
@@ -366,7 +418,7 @@
         var inputs = {};
         Object.keys(o.inputs || {}).forEach(function (name) { inputs[name] = shaderInput(name, o.inputs[name]); });
         inputs.kitSize = [o.width, o.height];
-        var source = shaderSource(o.code, inputs), error = compileError(source);
+        var source = shaderSource(o.code, inputs), error = self.dry ? null : compileError(source);
         if (error) { throw new Error("The shader did not compile: " + error); }
         var m = new M.ShaderMobject({ width: o.width, height: o.height, fragmentShader: source, uniforms: inputs, transparent: false });
         var at = o.at || [0, 0];
@@ -410,7 +462,7 @@
         var texts = self.texts(Array.prototype.slice.call(arguments), "k.say");
         self.step += 1;
         self.setCaption(texts);
-        self.layoutCheck();
+        if (!self.dry) { self.layoutCheck(); }
         if (self.fast) {
           if (self.step < self.target) { return Promise.resolve(); }
           self.fast = false;
@@ -445,5 +497,22 @@
     if (this.scene && this.step > 0) { return this.run(this.step, this.paused || this.state === "paused" || this.state === "done"); }
   };
 
-  window.KitLesson = { Player: Player, loadManim: loadManim, MANIM_WEB: MANIM_WEB, roomBelow: roomBelow };
+  // The lesson played through once with nothing drawn, as the page's build plays it: manim-web is a stand-in, so the
+  // lesson runs from its first step to its last at once and hands over every text it would show. opts: { values, langs,
+  // order, lang, colors }. Gives { shown: [{ what, text, latex, mistake }], steps, error }. What a lesson works out
+  // from where a shape landed or how big it is comes out NaN here, so a text made from it cannot pass. With no colours
+  // given (no page's theme), every colour the lesson asks for is grey.
+  function dryRun(lesson, opts) {
+    var grey = typeof Proxy === "function" ? new Proxy({}, { get: function (all, name) { return typeof name === "string" ? "#808080" : undefined; } }) : {};
+    var player = new Player({ lesson: lesson, values: opts.values, langs: opts.langs, order: opts.order, lang: opts.lang,
+      colors: opts.colors || grey, caption: {} });
+    player.dry = [];
+    player.M = standIn();
+    player.scene = standInScene();
+    return player.run(Infinity, false).then(function () {
+      return { shown: player.dry, steps: player.step, error: player.state === "stopped" ? player.error : null };
+    });
+  }
+
+  window.KitLesson = { Player: Player, dryRun: dryRun, loadManim: loadManim, MANIM_WEB: MANIM_WEB, roomBelow: roomBelow };
 })();

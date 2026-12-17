@@ -12,11 +12,22 @@
 //   draw(g, t, a, lang, cam)             draws one frame: lang is the language words in the picture are in (the
 //                                        first of the two when both are shown); t is story time, a is ambient time (it keeps going when
 //                                        paused, so the world stays alive), cam is the camera at t
-//   S is the kit: S.F (exact fractions) and S.confirm(true, "words") to check every number before it is shown (it
-//   takes true or false, so a fraction compares with .eq, never by being there); every piece of math and every
-//   caption is read too, and an equation of numbers in them that does not hold stops the story before it plays;
-//   S.lang (the language words in the picture are in, as in draw); S.ease, S.span, S.clamp, S.lerp, S.rng; S.layer for parallax; S.poly, S.rrect, S.circle; S.words and S.math
-//   (both measured by the layout check); S.mathWidth.
+//   S is the kit: S.values, what the build worked out (below), each with .text, written in its form, .latex, and
+//   .number to draw with; S.lang (the language words in the picture are in, as in draw); S.ease, S.span, S.clamp,
+//   S.lerp, S.rng; S.layer for parallax; S.poly, S.rrect, S.circle; S.words and S.math (both measured by the layout
+//   check); S.mathWidth.
+//
+// The math is worked out when the page is built, never as it plays. Beside its function, a story declares it as data:
+//   export const checked = {
+//     values: { half: "3/6", total: "4 * 6" },                 // an expression of the kit's checks (reference/rust-checks.md),
+//                                                              // or [expression, form], as ["7/5", "mixed"]
+//     facts: [["3/6 == 1/2", "3 of 6 bones is 1/2"]],          // each must be true, with the words that say it
+//   };
+// The Rust engine works out each value and each fact as the page is built, and a fact that is not true stops the build.
+// The build then runs the story and reads every piece of its math and every caption: an equation of numbers that does
+// not hold, or LaTeX that will not typeset, stops it too. As it plays, the story shows only the math and the captions
+// the build read. A number drawn in words (S.words) is one written in the story or one of S.values. Arithmetic in
+// pixels, time, easing and the camera is drawing, and stays in the story's code.
 //
 // Same interface as the manim-web lesson player (window.KitLesson), so the page treats both alike.
 // Ideas from huashu-art-motion (MIT, github.com/alchaincyf/huashu-art-motion): time decides every frame, zoom is
@@ -355,18 +366,14 @@
   }
 
   /* ---------- the kit a story draws with ---------- */
-  function makeKit(core) {
-    var S = { F: core && core.F, ease: ease, clamp: clamp, lerp: lerp, span: span, rng: rng, W: W, H: H,
-      confirmed: [], failed: [], boxes: null, maths: {} };
-    S.confirm = function (ok, words) {
-      if (ok !== true && ok !== false) {
-        S.failed.push(String(words) + " (S.confirm was handed " + (ok === null || ok === undefined ? String(ok) : typeof ok === "object" ? "an object" : JSON.stringify(ok)) +
-          ", not true or false: compare with .eq, .lt or .gt)");
-        return false;
-      }
-      (ok ? S.confirmed : S.failed).push(String(words));
-      return ok;
-    };
+  // values: what the build worked out from the story's checked values. A name the story did not declare stops it.
+  function makeKit(values) {
+    var known = Object.freeze(Object.assign({}, values || {}));
+    var S = { ease: ease, clamp: clamp, lerp: lerp, span: span, rng: rng, W: W, H: H, boxes: null, maths: {},
+      values: typeof Proxy !== "function" ? known : new Proxy(known, { get: function (all, name) {
+        if (typeof name !== "string" || name in all || name === "then" || name === "toJSON") { return all[name]; }
+        throw new Error("S.values has no " + name + ": declare it in checked.values, beside the story.");
+      } }) };
     // A layer `depth` deep moves that fraction of the camera's move: 0 is the far sky, 1 is the ground the story is on.
     S.layer = function (g, cam, depth, fn) {
       g.save();
@@ -599,7 +606,7 @@
 
   // What a story shows that is not true or will not print: each piece of its math (spec.math, LaTeX whole) and each
   // caption of each step, in each language, read for an equation of numbers that does not hold and for LaTeX that
-  // will not typeset. core: the kit's core (web/core.js).
+  // will not typeset. core: the kit's core (web/core.js), which the page's build reads with; the page has none.
   function storyNotes(spec, langs, core) {
     var out = [];
     if (!core || !core.typedWrong || !spec) { return out; }
@@ -618,24 +625,37 @@
     });
     return out;
   }
+  // The texts a story shows: each piece of its math, LaTeX whole, and each caption in each of langs. The build reads
+  // them, and the page plays only these.
+  function storyTexts(spec, langs) {
+    var out = [];
+    Object.keys((spec && spec.math) || {}).forEach(function (key) {
+      var entry = spec.math[key];
+      out.push(String(Array.isArray(entry) ? entry[0] : entry));
+    });
+    ((spec && spec.beats) || []).forEach(function (beat) {
+      (langs || []).forEach(function (l) { if (beat && typeof beat[l] === "string") { out.push(beat[l]); } });
+    });
+    return out;
+  }
 
   /* ---------- the player ---------- */
   function Player(opts) {
     this.opts = opts; this.langs = opts.langs || ["en"]; this.lang = opts.lang || this.langs[0];
     this.state = "loading"; this.paused = false; this.step = 0; this.total = null;
-    this.problems = []; this.confirmed = []; this.error = null;
+    this.problems = []; this.error = null;
     this.t = 0; this.last = 0; this.motion = []; this.captions = [];
   }
   Player.prototype.emit = function () {
     if (this.opts.onState) {
       this.opts.onState({ state: this.state, step: this.step, total: this.total, problems: this.problems.slice(),
-        confirmed: this.confirmed.slice(), error: this.error, paused: this.paused });
+        error: this.error, paused: this.paused });
     }
   };
   Player.prototype.fail = function (message) { this.error = message; this.state = "stopped"; this.emit(); throw new Error(message); };
   Player.prototype.start = function () {
     var self = this, stage = this.opts.stage;
-    var S = this.S = makeKit(this.opts.core);
+    var S = this.S = makeKit(this.opts.values);
     var spec;
     try { spec = this.opts.lesson(S); } catch (e) { return Promise.reject(this.fail("The story could not be read: " + e.message)); }
     if (!spec || !Array.isArray(spec.beats) || !spec.beats.length || typeof spec.draw !== "function") {
@@ -647,10 +667,13 @@
         self.fail("Step " + (i + 1) + " needs a length and a caption in each of the pack's languages" + (missing.length ? " (missing " + missing.join(", ") + ")" : "") + ".");
       }
     });
-    this.confirmed = S.confirmed.slice();
-    if (S.failed.length) { return Promise.reject(this.fail("A number in this story is not true: " + S.failed.join("; "))); }
-    var shown = storyNotes(spec, this.langs, this.opts.core);
-    if (shown.length) { return Promise.reject(this.fail("The story was about to show something untrue: " + shown.join("; "))); }
+    // The build read each piece of math and each caption. One made as the story plays was never read.
+    var read = new Set(this.opts.read || []);
+    var unread = storyTexts(spec, this.langs).filter(function (text) { return !read.has(text); });
+    if (unread.length) {
+      return Promise.reject(this.fail("The story was about to show a text the page's build did not read: " + unread.map(function (text) { return JSON.stringify(text); }).join("; ") +
+        ". A story shows what its code writes the same way each time it plays, with its math from checked."));
+    }
     this.spec = spec; this.list = starts(spec.beats); this.total = spec.beats.length;
     this.length = this.list[this.list.length - 1] + spec.beats[spec.beats.length - 1].dur;
     var canvas = this.canvas = document.createElement("canvas");
@@ -832,6 +855,6 @@
   // The languages on screen now: one, or the pack's two side by side.
   Player.prototype.shown = function () { return this.lang === "both" ? this.langs : [this.lang]; };
 
-  return { Player: Player, makeKit: makeKit, storyNotes: storyNotes, captionSegments: captionSegments, typesetCaption: typesetCaption, cameraAt: cameraAt, starts: starts, beatAt: beatAt, layoutProblems: layoutProblems, resting: resting, ease: ease,
+  return { Player: Player, makeKit: makeKit, storyNotes: storyNotes, storyTexts: storyTexts, captionSegments: captionSegments, typesetCaption: typesetCaption, cameraAt: cameraAt, starts: starts, beatAt: beatAt, layoutProblems: layoutProblems, resting: resting, ease: ease,
     outline: outline, cutEdge: cutEdge, lookOf: lookOf, LOOKS: LOOKS, gait: gait, scumbleRuns: scumbleRuns, runsDrawn: runsDrawn };
 });

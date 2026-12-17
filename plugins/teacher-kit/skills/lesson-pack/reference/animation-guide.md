@@ -1,9 +1,15 @@
 # How to write a teaching animation
 
-A lesson is one JavaScript file, `lesson.js`, with one function. It runs in the page, in the
-viewer's browser, with [manim-web](https://github.com/maloyan/manim-web): the Manim API in
+A lesson is one JavaScript file, `lesson.js`, with one function and the math it shows. It plays in the
+page, in the viewer's browser, with [manim-web](https://github.com/maloyan/manim-web): the Manim API in
 JavaScript. Nothing is installed and no video is rendered. `scripts/build_page.py` puts the lesson
 into the page with the worksheet and the key.
+
+The math is worked out when the page is built, never as it plays. Beside the function, `export const checked`
+declares it: the **values** the lesson writes or draws with, and the **facts** it claims, each an expression of
+the kit's checks ([rust-checks.md](rust-checks.md)). The Rust engine works out every value and every fact as the
+page is built, and a fact that is not true stops the build. The build then plays the lesson through once with
+nothing drawn, reads every text it would show, and the page shows only those texts.
 
 ## Shape of a lesson
 
@@ -18,8 +24,16 @@ Keep it to one idea and 6 to 12 steps. A good shape for a misconception:
 ## A complete small lesson
 
 ```js
+// Each claim the lesson makes, as a fact the Rust engine confirms when the page is built.
+export const checked = {
+  facts: [
+    ["3 * 3 == 9", "3 x 3 = 9"],
+    ["2/3 == 6/9", "2/3 = 6/9"],
+  ],
+};
+
 export default async function lesson(k, M) {
-  const { F, colors } = k;
+  const { colors } = k;
 
   // A picture: 2 cups of flour for every 3 eggs.
   const row = new M.VGroup();
@@ -38,12 +52,10 @@ export default async function lesson(k, M) {
   await k.show(eq);
   await k.say("How many cups go with 9 eggs?");
 
-  // Each step is confirmed by code, then the equation morphs into the next one.
-  k.confirm(F(3).mul(3).eq(9), "3 x 3 = 9");
+  // Each step morphs into the next one. Its equation is read as the page is built, and its claim is a fact above.
   eq = await k.morph(eq, (await k.tex("\\frac{2 \\times 3}{3 \\times 3} = \\frac{c}{9}", { size: 1.5 })).moveTo([0, -0.6, 0]));
   await k.say("9 eggs is 3 times 3 eggs, so multiply the top by 3 too.");
 
-  k.confirm(F(2, 3).eq(F(6, 9)), "2/3 = 6/9");
   eq = await k.morph(eq, (await k.tex("c = 6", { size: 1.5 })).moveTo([0, -0.6, 0]));
   await k.say("6 cups of flour.");
 }
@@ -51,14 +63,26 @@ export default async function lesson(k, M) {
 
 ## What the kit gives you
 
-`M` is manim-web; `k` is the kit helper (see `web/lesson.js` header for the exact `k.*` signatures). Only use pictures and motions listed below; `build_page.py` rejects broken/unsupported manim-web APIs, direct `M.Text`/`M.MathTex`, `k.scene.camera`, and italic `p` in `k.tex`.
+`M` is manim-web; `k` is the kit helper (see `web/lesson.js` header for the exact `k.*` signatures). Only use pictures and motions listed below; `build_page.py` rejects broken/unsupported manim-web APIs, direct `M.Text`/`M.MathTex`, `k.scene.camera`, italic `p` in `k.tex`, and math worked out as the lesson plays (`F(`, `k.F`, `k.value`, `k.confirm`).
+
+A value is an expression, or `[expression, form]` with a form from `show_as` (`decimal`, `fraction`, `mixed`, `percent`):
+
+```js
+export const checked = {
+  values: { tenths: ["3/10", "decimal"], layer: "4 * 3" },
+  facts: [["4 * 3 == 12", "4 x 3 = 12 in a layer"]],
+};
+```
+
+The lesson reads `k.values.tenths.text` (`0.3`, written in its form), `.latex` (LaTeX for `k.tex`: a fraction as `\frac{3}{10}`, a mixed number as `1\frac{2}{5}`; for a decimal or a percent, use `.text`) and `.number` (`0.3`, to draw with). A name it did not declare stops the build. `checked` is ordinary code run as the page is built, so values can be made in a loop: `Object.fromEntries([1, 2, 3].map((n) => ["times" + n, `6 * ${n}`]))`.
 
 ## Rules
 
-- **Confirm every result** with `k.confirm` before showing it; use `k.morph` for algebra steps at a fixed position.
+- **Declare every result** in `checked`: a value the lesson writes comes from `k.values`, and each claim it makes is a fact. Use `k.morph` for algebra steps at a fixed position.
+- **Drawing is the lesson's own:** arithmetic in stage units, easing and the camera stays in its code. A number the lesson writes is one written in its code, a count of what it drew, or one of `k.values`. A text made from where a shape landed or how big it is cannot be read when the page is built, so the build refuses it. The build plays the lesson with a stand-in for manim-web that never calls back into the lesson, so show text from the lesson's own loops (`for`, or `forEach` on its own lists), not from a function handed to a manim-web object: a text shown there is not read, and stops the lesson as it plays.
 - **Stage is 14×8** (x ∈ [-7, 7], y ∈ [-4, 4]); captions sit below. Keep text ≥ `size` 0.8 via `k.label` (one text per pack language in `langs` order), `FadeOut` finished items, and never rely on colour alone.
 - **Be kind about the mistake:** show it as a reasonable idea and why it breaks.
-- **What it shows is read:** every equation of numbers in a `k.tex`, a `k.label` or a `k.say` is worked out, and its LaTeX read, before it is shown; a lesson that would show something untrue, or math that will not typeset, stops there. Show the wrong idea with `k.tex(latex, { mistake: true })`, or in words in quotation marks. `check_answers.mjs pack.toml --lesson lesson.js` says it before the page is built.
+- **What it shows is read:** every equation of numbers in a `k.tex`, a `k.label` or a `k.say` is worked out, and its LaTeX read, as the page is built; a lesson that would show something untrue, or math that will not typeset, is not built. As it plays, the page shows only the texts the build read. Show the wrong idea with `k.tex(latex, { mistake: true })`, or in words in quotation marks. `check_answers.mjs pack.toml --lesson lesson.js` says it all before the page is built.
 - **Consistent motion per lesson:** pick the picture/motion that matches the math; wrap overlays in `k.decorate` (dots on lines, graphs on axes, boxes around equations). Do not use `.animate` on a solid (leaves a copy behind) or move a single cube inside a rotated group.
 
 ## Pictures and motions to choose from
@@ -203,8 +227,13 @@ camera (`k.scene.camera`), and go back to the whole stage before the picture cha
 A number line, a hop that is the subtraction, and the answer carried from the picture into the equation:
 
 ```js
+export const checked = {
+  values: { answer: "3 - 5" },
+  facts: [["3 - 5 == -2", "3 - 5 = -2"]],
+};
+
 export default async function lesson(k, M) {
-  const { F, colors } = k;
+  const { colors, values } = k;
 
   // The picture a teacher would draw: a number line that runs below zero.
   const line = new M.NumberLine({ xRange: [-5, 5, 1], length: 10, color: colors.ink, includeNumbers: true }).moveTo([0, -2, 0]);
@@ -218,18 +247,16 @@ export default async function lesson(k, M) {
   await k.show(question);
   await k.say("What is 3 take away 5? Taking away is a move to the left.");
 
-  // The hop is the subtraction: the dot travels the 5 steps as the arc is drawn.
-  const answer = F(3).sub(5);
-  k.confirm(answer.eq(-2), "3 - 5 = -2");
-  const [from, to] = [place(3), place(answer.toNumber())];
+  // The hop is the subtraction: the dot travels the 5 steps as the arc is drawn, to where the build's answer lies.
+  const [from, to] = [place(3), place(values.answer.number)];
   const hop = k.decorate(new M.Arc({ radius: (from[0] - to[0]) / 2, startAngle: 0, angle: Math.PI, center: [(from[0] + to[0]) / 2, from[1], 0], color: colors.accent2 }));
   await k.play(new M.Create(hop), new M.MoveAlongPath(dot, { path: hop }));
-  const landed = (await k.tex(k.value(answer), { size: 1.2, color: colors.accent2 })).moveTo([to[0] - 0.7, to[1] + 0.7, 0]);
+  const landed = (await k.tex(values.answer.latex, { size: 1.2, color: colors.accent2 })).moveTo([to[0] - 0.7, to[1] + 0.7, 0]);
   await k.show(landed, "fade");
   await k.say("Five steps to the left pass zero and land on negative 2.");
 
   // The answer is carried from where the dot landed into the equation.
-  const result = (await k.tex(k.value(answer), { size: 1.5, color: colors.accent2 })).nextTo(question, M.RIGHT, 0.3);
+  const result = (await k.tex(values.answer.latex, { size: 1.5, color: colors.accent2 })).nextTo(question, M.RIGHT, 0.3);
   await k.play(new M.TransformFromCopy(landed, result));
   await k.say("So 3 take away 5 is negative 2.");
 }
@@ -243,11 +270,11 @@ for decoration. For most lessons, shapes are enough.
 
 - **`code` defines `vec4 paint(vec2 p)`.** `p` is in stage units from the rectangle's bottom left corner. Return
   `vec4(colour, 1.0)` to paint a pixel, or `vec4(0.0)` to leave it empty. There is no half-transparency.
-- **`inputs` are the values the code reads,** each declared for you under its name: a number, a checked fraction,
-  a `"#RRGGBB"` colour or a list of 2 to 4 numbers. `kitSize` (the rectangle's width and height) and `iTime`
+- **`inputs` are the values the code reads,** each declared for you under its name: a number, a `"#RRGGBB"`
+  colour or a list of 2 to 4 numbers. `kitSize` (the rectangle's width and height) and `iTime`
   (seconds) are there already.
-- **Set inputs from the same checked values as the equations,** so the picture cannot disagree with them. Change
-  them with `k.tween`.
+- **Set inputs from the same values as the equations,** `k.values.name.number`, so the picture cannot disagree with
+  them. Change them with `k.tween`.
 - **Put it on the stage with `k.add`** and take it off with `k.remove`. `FadeIn` and `FadeOut` do not fade it.
 - **It lies under the shapes and words,** whatever order they are added in. The layout check does not look at it,
   so look at it yourself.
@@ -258,8 +285,13 @@ for decoration. For most lessons, shapes are enough.
 A box filling up, to explain volume:
 
 ```js
+export const checked = {
+  values: { layer: "4 * 3", volume: "4 * 3 * 2", height: "2" },
+  facts: [["4 * 3 == 12", "4 x 3 = 12 cubic units in a layer 1 unit tall"], ["12 * 2 == 24", "2 layers of 12 = 24 cubic units"]],
+};
+
 export default async function lesson(k, M) {
-  const { F, colors } = k;
+  const { colors, values } = k;
 
   // A box 4 long, 3 wide and 2 tall, seen a little from above and the right: 1 unit back is 0.5 right and 0.35 up.
   const corner = (x, h, d) => [-5.5 + x + 0.5 * d, -1.5 + h + 0.35 * d, 0];
@@ -302,19 +334,15 @@ export default async function lesson(k, M) {
   await k.play(new M.Create(box), ...sizes.map((size) => new M.FadeIn(size)));
   await k.say("This box is 4 units long, 3 units wide and 2 units tall. How much space is inside?");
 
-  // The height of the fill comes from the same numbers the equation confirms.
-  const layer = F(4).mul(3);
-  k.confirm(layer.eq(12), "4 x 3 = 12 cubic units in a layer 1 unit tall");
-  await k.tween(filled, { uHeight: F(1) }, { duration: 1.5 });
-  let equation = (await k.tex("4 \\times 3 = " + k.value(layer), { size: 1.6 })).moveTo([3.5, 0, 0]);
+  // The fill rises one layer, and the equation writes the layer the build worked out.
+  await k.tween(filled, { uHeight: 1 }, { duration: 1.5 });
+  let equation = (await k.tex("4 \\times 3 = " + values.layer.latex, { size: 1.6 })).moveTo([3.5, 0, 0]);
   await k.show(equation);
   await k.say("A layer 1 unit tall holds 4 times 3 unit cubes, so it takes up 12 cubic units.");
 
-  const volume = layer.mul(2);
-  k.confirm(volume.eq(24), "2 layers of 12 = 24 cubic units");
-  await k.tween(filled, { uHeight: F(2) }, { duration: 1.5 });
+  await k.tween(filled, { uHeight: values.height.number }, { duration: 1.5 });
   await k.show(lines([[[0, 1, 0], [4, 1, 0]], [[4, 1, 0], [4, 1, 3]]], colors.ink), "create");
-  const whole = (await k.tex("4 \\times 3 \\times 2 = " + k.value(volume), { size: 1.6 })).moveTo([3.5, 0, 0]);
+  const whole = (await k.tex("4 \\times 3 \\times 2 = " + values.volume.latex, { size: 1.6 })).moveTo([3.5, 0, 0]);
   equation = await k.morph(equation, whole);
   await k.say("The box is 2 units tall, so 2 layers fit. Its volume is 24 cubic units.");
 }
@@ -322,7 +350,7 @@ export default async function lesson(k, M) {
 
 ## Check it, then look
 
-The page checks the lesson as it plays. Its Checks tab lists every statement confirmed by code and
-anything the layout check found after each step: text on top of text, text too small to read, or
-anything off the stage. Where you can open the page in a browser (Claude Code can), play it through
+The build checks the lesson before there is a page: its facts, its values and every text it shows. The page's
+Checks tab lists the facts the Rust engine confirmed, and, as the lesson plays, anything the layout check found
+after each step: text on top of text, text too small to read, or anything off the stage. Where you can open the page in a browser (Claude Code can), play it through
 and look at each step. The layout check cannot tell whether a picture teaches the idea.

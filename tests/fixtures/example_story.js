@@ -1,10 +1,15 @@
+// Every claim, a fact the Rust engine confirms when the page is built.
+export const checked = {
+  facts: [
+    ["15 / 3 == 5", "15 eggs are 5 batches of 3"],
+    ["5 * 2 == 10", "5 batches of 2 cups are 10 cups"],
+    ["2/3 == 10/15", "2/3 = 10/15"],
+    ["(2 + 12)/(3 + 12) != 2/3", "adding 12 to both changes the recipe: 14/15 is not 2/3"],
+  ],
+};
+
 export default function story(S) {
-  const { F, span, clamp, lerp, ease } = S;
-  // Every number, checked first.
-  S.confirm(F(15, 3).eq(F(5)), "15 eggs are 5 batches of 3");
-  S.confirm(F(5).mul(F(2)).eq(F(10)), "5 batches of 2 cups are 10 cups");
-  S.confirm(F(2, 3).eq(F(10, 15)), "2/3 = 10/15");
-  S.confirm(!F(2 + 12, 3 + 12).eq(F(2, 3)), "adding 12 to both changes the recipe: 14/15 is not 2/3");
+  const { span, clamp, lerp, ease } = S;
 
   const EGG = "#D9622B", CUP = "#2C64A8", WRONG = "#C23B2E", INK = "#2A2420";
   const SAY = { en: { batch: "batch" } };   // every word drawn in the picture, one entry per pack language

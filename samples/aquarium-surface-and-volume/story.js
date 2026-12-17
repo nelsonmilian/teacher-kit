@@ -3,33 +3,31 @@
 // Story frame: you've been hired to build a custom reef aquarium for the Harbor Science Center
 // and must place two separate supply orders—flat glass panels (surface area) and saltwater (volume).
 // One colour per face pair: teal top/bottom, coral front/back, gold ends.
+/* ---------- every number, worked out by the Rust engine when the page is built ---------- */
+// The area written on each face of the net is a value the build works out. Each claim the story makes is a fact the
+// engine confirms, with the units it is in.
+export const checked = {
+  values: { faceTB: "3 * 2", faceFB: ["3 * 3/2", "decimal"], faceLR: "2 * 3/2" },
+  facts: [
+    ['qty(3, "ft") * qty(2, "ft") == qty(6, "sq ft")', "bottom or top face is 3 x 2 = 6 sq ft"],
+    ['qty(3, "ft") * qty(3/2, "ft") == qty(9/2, "sq ft")', "front or back face is 3 x 3/2 = 9/2 sq ft"],
+    ['qty(2, "ft") * qty(3/2, "ft") == qty(3, "sq ft")', "left or right face is 2 x 3/2 = 3 sq ft"],
+    ["2 * 6 == 12", "top and bottom pair is 2 x 6 = 12 sq ft"],
+    ["2 * 9/2 == 9", "front and back pair is 2 x 9/2 = 9 sq ft"],
+    ["2 * 3 == 6", "left and right pair is 2 x 3 = 6 sq ft"],
+    ["12 + 9 + 6 == 27", "total surface area is 12 + 9 + 6 = 27 sq ft"],
+    ['qty(3, "ft") * qty(2, "ft") * qty(3/2, "ft") == qty(9, "cu ft")', "volume is 3 x 2 x 3/2 = 9 cu ft"],
+    ["9 < 27", "9 sq ft of glass is far short of 27 sq ft"],
+    ["3 / (1/2) == 6 && 2 / (1/2) == 4 && (3/2) / (1/2) == 3", "6 by 4 by 3 half-foot cubes fit inside"],
+    ["6 * 4 * 3 == 72", "6 x 4 x 3 = 72 half-foot cubes"],
+    ["1 / (1/2)^3 == 8", "8 half-foot cubes make 1 cu ft"],
+    ["72 / 8 == 3 * 2 * 3/2", "72 / 8 = 9 cu ft matches l x w x h"],
+  ],
+};
+
 export default function story(S) {
-  const { F, ease, span, clamp, lerp } = S;
+  const { ease, span, clamp, lerp } = S;
   const smooth = ease.smooth, expoOut = ease.expoOut, backOut = ease.backOut;
-
-  /* ---------- every number, checked before it is shown ---------- */
-  const L = F(3), W_ = F(2), H_ = F(3, 2), CUBE = F(1, 2);
-  const oneTB = L.mul(W_), oneFB = L.mul(H_), oneLR = W_.mul(H_);
-  const pairTB = oneTB.mul(2), pairFB = oneFB.mul(2), pairLR = oneLR.mul(2);
-  const SA = pairTB.add(pairFB).add(pairLR);
-  const VOL = L.mul(W_).mul(H_);
-  const nL = L.div(CUBE), nW = W_.div(CUBE), nH = H_.div(CUBE);
-  const totalCubes = nL.mul(nW).mul(nH);
-  const cubesPerCuFt = F(1).div(CUBE.mul(CUBE).mul(CUBE));
-
-  S.confirm(oneTB.eq(F(6)), "bottom or top face is 3 x 2 = 6 sq ft");
-  S.confirm(oneFB.eq(F(9, 2)), "front or back face is 3 x 3/2 = 9/2 sq ft");
-  S.confirm(oneLR.eq(F(3)), "left or right face is 2 x 3/2 = 3 sq ft");
-  S.confirm(pairTB.eq(F(12)), "top and bottom pair is 2 x 6 = 12 sq ft");
-  S.confirm(pairFB.eq(F(9)), "front and back pair is 2 x 9/2 = 9 sq ft");
-  S.confirm(pairLR.eq(F(6)), "left and right pair is 2 x 3 = 6 sq ft");
-  S.confirm(SA.eq(F(27)), "total surface area is 12 + 9 + 6 = 27 sq ft");
-  S.confirm(VOL.eq(F(9)), "volume is 3 x 2 x 3/2 = 9 cu ft");
-  S.confirm(VOL.lt(SA), "9 sq ft of glass is far short of 27 sq ft");
-  S.confirm(nL.eq(F(6)) && nW.eq(F(4)) && nH.eq(F(3)), "6 by 4 by 3 half-foot cubes fit inside");
-  S.confirm(totalCubes.eq(F(72)), "6 x 4 x 3 = 72 half-foot cubes");
-  S.confirm(cubesPerCuFt.eq(F(8)), "8 half-foot cubes make 1 cu ft");
-  S.confirm(totalCubes.div(cubesPerCuFt).eq(VOL), "72 / 8 = 9 cu ft matches l x w x h");
 
   /* ---------- colour = concept ---------- */
   const C = {
@@ -618,12 +616,12 @@ export default function story(S) {
     g.strokeStyle = C.cardBorder; g.lineWidth = 2; g.beginPath(); g.roundRect(36, 120, 694, 465, 20); g.stroke();
 
     const panels = [
-      { id: "bottom", pair: "tb", x: bx, y: by, w: Lpx, h: Wpx, color: C.tb, name: "Bottom", area: "6", cols: 3, rows: 2, p: backOut(span(t, 29.55, 0.55)), hinge: "center" },
-      { id: "back", pair: "fb", x: bx, y: by - Hpx, w: Lpx, h: Hpx, color: C.fb, name: "Back", area: "4.5", cols: 3, rows: 1.5, p: backOut(span(t, 29.95, 0.7)), hinge: "bottom" },
-      { id: "front", pair: "fb", x: bx, y: by + Wpx, w: Lpx, h: Hpx, color: C.fb, name: "Front", area: "4.5", cols: 3, rows: 1.5, p: backOut(span(t, 30.35, 0.7)), hinge: "top" },
-      { id: "left", pair: "lr", x: bx - Hpx, y: by, w: Hpx, h: Wpx, color: C.lr, name: "Left", area: "3", cols: 1.5, rows: 2, p: backOut(span(t, 30.75, 0.7)), hinge: "right" },
-      { id: "right", pair: "lr", x: bx + Lpx, y: by, w: Hpx, h: Wpx, color: C.lr, name: "Right", area: "3", cols: 1.5, rows: 2, p: backOut(span(t, 30.95, 0.7)), hinge: "left" },
-      { id: "top", pair: "tb", x: bx + Lpx + Hpx, y: by, w: Lpx, h: Wpx, color: C.tb, name: "Top", area: "6", cols: 3, rows: 2, p: backOut(span(t, 31.35, 0.75)), hinge: "left" },
+      { id: "bottom", pair: "tb", x: bx, y: by, w: Lpx, h: Wpx, color: C.tb, name: "Bottom", area: S.values.faceTB.text, cols: 3, rows: 2, p: backOut(span(t, 29.55, 0.55)), hinge: "center" },
+      { id: "back", pair: "fb", x: bx, y: by - Hpx, w: Lpx, h: Hpx, color: C.fb, name: "Back", area: S.values.faceFB.text, cols: 3, rows: 1.5, p: backOut(span(t, 29.95, 0.7)), hinge: "bottom" },
+      { id: "front", pair: "fb", x: bx, y: by + Wpx, w: Lpx, h: Hpx, color: C.fb, name: "Front", area: S.values.faceFB.text, cols: 3, rows: 1.5, p: backOut(span(t, 30.35, 0.7)), hinge: "top" },
+      { id: "left", pair: "lr", x: bx - Hpx, y: by, w: Hpx, h: Wpx, color: C.lr, name: "Left", area: S.values.faceLR.text, cols: 1.5, rows: 2, p: backOut(span(t, 30.75, 0.7)), hinge: "right" },
+      { id: "right", pair: "lr", x: bx + Lpx, y: by, w: Hpx, h: Wpx, color: C.lr, name: "Right", area: S.values.faceLR.text, cols: 1.5, rows: 2, p: backOut(span(t, 30.95, 0.7)), hinge: "left" },
+      { id: "top", pair: "tb", x: bx + Lpx + Hpx, y: by, w: Lpx, h: Wpx, color: C.tb, name: "Top", area: S.values.faceTB.text, cols: 3, rows: 2, p: backOut(span(t, 31.35, 0.75)), hinge: "left" },
     ];
 
     for (const f of panels) {

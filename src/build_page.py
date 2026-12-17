@@ -4,9 +4,9 @@
                           [--paper letter|a4]
 
 The page needs nothing installed. Its answers are checked, and its tabs drawn, here, by check_answers.mjs (so this
-needs Node, as the checks do): the page carries what was drawn and none of the engine that drew it. Only a page that
-plays a lesson or a story, or has a box to answer each problem on screen, carries the engine (web/core.js), for what it
-works out as it runs. The page loads manim-web, its typesetter and fonts from the web when it opens. It works as a
+needs Node, as the checks do): the page carries what was drawn and none of the engine that drew it. A lesson's or a
+story's math is worked out here too, and every text it shows read, so the page that plays it works nothing out. Only a
+page with a box to answer each problem on screen carries the engine (web/core.js), to read what is typed. The page loads manim-web, its typesetter and fonts from the web when it opens. It works as a
 file opened in any browser (which can print it), and, with --fragment, as an artifact in claude.ai or Claude Code.
 """
 from __future__ import annotations
@@ -42,6 +42,10 @@ BANNED_MANIM = (
 )
 _BANNED_MANIM_RE = re.compile(r"\b(" + "|".join(BANNED_MANIM) + r")\b")
 _DIRECT_TEXT_RE = re.compile(r"\bM\.(Text|MathTex)\b")
+# The math a lesson or a story used to work out as it played. It is declared in checked now, and the build works it out.
+_ENGINE_RE = re.compile(r"\b(?:k|S)\.(?:F|value|confirm)\b|(?<![.\w$])F\s*\(|\{[^{}]*\bF\b[^{}]*\}\s*=\s*(?:k|S)\b")
+_CHECKED = re.compile(r"^([ \t]*)export\s+(const\s+checked\s*=)", re.M)
+_OTHER_EXPORT = re.compile(r"\bexport\b(?!\s+default\s+(?:async\s+)?function\s+(?:lesson|story)\b)(?!\s+const\s+checked\b)")
 _TEX_CALL_RE = re.compile(r"\bk\.tex\(\s*([\"'])((?:\\.|(?!\1).)*)\1")
 STORY_LOOKS = ("flat", "sketch", "paper", "chalk")
 STORY_EASES = ("sineInOut", "smooth", "expoOut", "backOut", "longTail", "linear")
@@ -113,6 +117,55 @@ def _strip_js_comments(source):
     return re.sub(r"//[^\n]*|/\*.*?\*/", "", source, flags=re.S)
 
 
+def _code_only(source):
+    """A lesson's or a story's code with its comments and the text of its strings taken out, for a rule about what the
+    code calls: F( in a string is a word, not a call. What a template string works out in ${ } stays."""
+    out, at, n = [], 0, len(source)
+    while at < n:
+        if source.startswith("//", at):
+            at = source.find("\n", at)
+            at = n if at < 0 else at
+            continue
+        if source.startswith("/*", at):
+            end = source.find("*/", at + 2)
+            at = n if end < 0 else end + 2
+            continue
+        quote = source[at]
+        if quote not in "'\"`":
+            out.append(quote)
+            at += 1
+            continue
+        end = at + 1
+        while end < n and source[end] != quote:
+            if source[end] == "\\":
+                end += 2
+            elif quote == "`" and source.startswith("${", end):
+                depth, start = 1, end + 2
+                end = start
+                while end < n and depth:
+                    depth += {"{": 1, "}": -1}.get(source[end], 0)
+                    end += 1
+                out.append(" " + _code_only(source[start:end - 1]) + " ")
+            else:
+                end += 1
+        out.append(quote * 2)
+        at = end + 1
+    return "".join(out)
+
+
+def _check_engine_free(source, name):
+    """A lesson or a story works no math out as it plays: what it shows is declared in checked and worked out at build."""
+    code = _code_only(source)
+    used = sorted({match.group(0).strip() for match in _ENGINE_RE.finditer(code)})
+    if used:
+        raise PackError(f"{name} works math out as it plays ({', '.join(used)}). Declare it beside the function instead, and "
+                        "the page's build works it out with the Rust engine: export const checked = { values: { name: "
+                        "expression or [expression, form] }, facts: [[expression, words]] }. Read a value as k.values.name "
+                        "or S.values.name: .text, .latex and .number (reference/animation-guide.md).")
+    if _OTHER_EXPORT.search(code):
+        raise PackError(f"{name} exports its function and its checked, and nothing else.")
+
+
 _SAY_SINGLE_RE = re.compile(r"\bk\.say\(\s*([\"'])(?:\\.|(?!\1).)*\1\s*\)")
 
 
@@ -137,6 +190,7 @@ def check_lesson_source(source, lang_count=1):
             raise PackError("lesson.js uses variable p in k.tex(). manim-web 0.42.0 renders italic p wrongly; use another letter.")
     if lang_count > 1 and _SAY_SINGLE_RE.search(code):
         raise PackError(f"lesson.js calls k.say() with one string literal, but this pack has {lang_count} languages.")
+    _check_engine_free(source, "lesson.js")
 
 
 def check_story_source(source):
@@ -153,12 +207,13 @@ def check_story_source(source):
     for match in _CAMERA_EASE_RE.finditer(code):
         if match.group(1) not in STORY_EASES:
             raise PackError(f"story.js uses unknown camera ease {match.group(1)!r}. Use one of: {', '.join(STORY_EASES)}.")
+    _check_engine_free(source, "story.js")
 
 
 def _lesson_script(path, lang_count=1):
     source = Path(path).read_text(encoding="utf-8")
     check_lesson_source(source, lang_count=lang_count)
-    return _LESSON.sub("window.KIT_LESSON = async function lesson(k, M)", source, count=1)
+    return _CHECKED.sub(r"\1\2", _LESSON.sub("window.KIT_LESSON = async function lesson(k, M)", source, count=1), count=1)
 
 
 _STORY_IMAGES_BLOCK = re.compile(r"(\bimages\s*:\s*\{)([^{}]*)(\})", re.S)
@@ -186,7 +241,7 @@ def _story_script(path):
     source = Path(path).read_text(encoding="utf-8")
     check_story_source(source)
     source = _inline_story_images(source, path)
-    return _STORY.sub("window.KIT_STORY = function story(S)", source, count=1)
+    return _CHECKED.sub(r"\1\2", _STORY.sub("window.KIT_STORY = function story(S)", source, count=1), count=1)
 
 
 def _layout_script(path):
@@ -294,7 +349,12 @@ def build(pack_path, lesson_path=None, fragment=False, lang=None, story_path=Non
     # Read and checked before anything is run: a lesson or a story the page plays.
     lesson = _lesson_script(lesson_path, len(written)) if lesson_path else None
     story = _story_script(story_path) if story_path else None
-    found = drawn(pack, extra=(["--plays"] if lesson or story else []) + (["--layout", str(chosen_layout)] if compiled_layout else []))
+    plays = ["--lesson", str(Path(lesson_path).resolve())] if lesson else ["--story", str(Path(story_path).resolve())] if story else []
+    found = drawn(pack, extra=plays + (["--layout", str(chosen_layout)] if compiled_layout else []))
+    if found.get("plays"):
+        kind = "lesson" if lesson else "story"
+        raise PackError(f"The {kind} would show something untrue or that will not print, or its math could not be worked "
+                        f"out, so the page is not built: " + " ".join(found["plays"]))
     if students and not found["ok"]:
         raise PackError("A page for students is built from a pack whose every answer is confirmed, with nothing to look at "
                         "again. Run check_answers.mjs and put these right: " + " ".join(found.get("said", [])))
@@ -302,10 +362,10 @@ def build(pack_path, lesson_path=None, fragment=False, lang=None, story_path=Non
     opens = pack.get("default_lang") if pack.get("default_lang") in pack["langs"] else pack["langs"][0]
     titles = pack.get("title") or {}
     title = titles.get(opens) or titles.get("en") or Path(pack_path).parent.name.replace("-", " ").capitalize()
-    # The engine goes only where something works math out as the page runs: a lesson or a story it plays, and an
-    # answer typed on screen.
+    # The engine goes only where something reads math as the page runs: an answer typed on screen. A lesson's or a
+    # story's math was worked out above, and the page carries what came out.
     scripts = []
-    if lesson or story or on_screen:
+    if on_screen:
         scripts.append(f'<script id="kit-core">{_code_safe((WEB / "core.js").read_text(encoding="utf-8"))}</script>')
     scripts.append(f"<script>{_code_safe((WEB / 'typeset.js').read_text(encoding='utf-8'))}</script>")
     if lesson:

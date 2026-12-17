@@ -4,24 +4,24 @@
 // The world does the teaching: at one moment the sun's rays meet the ground at the same angle everywhere, so a short
 // stick and a tall oak make right triangles of the same shape. A 3-4-5 triangle keeps every ratio exact.
 // One colour per idea: opposite green, adjacent blue, hypotenuse gold, the angle purple, the wrong idea red.
-export default function story(S) {
-  const { F, span, clamp, lerp, ease } = S;
-  const M = 20;                                                   // 20 world units to the metre
+/* ---------- every claim, a fact the Rust engine confirms when the page is built ---------- */
+// The sun's angle is drawn from tan = 4/3 and then 3/4 (Math.atan, below): that is drawing, and the story names no
+// angle in degrees.
+export const checked = {
+  facts: [
+    ["1.2 / 0.9 == 4/3", "1.2 / 0.9 = 4/3"],
+    ["18 * 4/3 == 24", "18 × 4/3 = 24"],
+    ["24^2 + 18^2 == 30^2", "24² + 18² = 30²: the sunbeam is 30 m"],
+    ["1.2^2 + 0.9^2 == 1.5^2", "1.2² + 0.9² = 1.5²"],
+    ["24/30 == 4/5 && 1.2/1.5 == 4/5", "sin θ = 24/30 = 1.2/1.5 = 4/5"],
+    ["18/30 == 3/5 && 0.9/1.5 == 3/5", "cos θ = 18/30 = 0.9/1.5 = 3/5"],
+    ["1.2 / 1.6 == 3/4", "later: 1.2 / 1.6 = 3/4"],
+  ],
+};
 
-  /* ---------- every number, checked before it is shown ---------- */
-  const stickH = F(12, 10), stickShadow = F(9, 10), treeShadow = F(18);
-  const ratio = stickH.div(stickShadow);
-  S.confirm(ratio.eq(F(4, 3)), "1.2 / 0.9 = 4/3");
-  const treeH = treeShadow.mul(ratio);
-  S.confirm(treeH.eq(F(24)), "18 × 4/3 = 24");
-  S.confirm(treeH.mul(treeH).add(treeShadow.mul(treeShadow)).eq(F(900)), "24² + 18² = 30²: the sunbeam is 30 m");
-  S.confirm(stickH.mul(stickH).add(stickShadow.mul(stickShadow)).eq(F(225, 100)), "1.2² + 0.9² = 1.5²");
-  S.confirm(F(24, 30).eq(F(4, 5)) && F(12, 15).eq(F(4, 5)), "sin θ = 24/30 = 1.2/1.5 = 4/5");
-  S.confirm(F(18, 30).eq(F(3, 5)) && F(9, 15).eq(F(3, 5)), "cos θ = 18/30 = 0.9/1.5 = 3/5");
-  const lowShadow = F(16, 10);
-  S.confirm(stickH.div(lowShadow).eq(F(3, 4)), "later: 1.2 / 1.6 = 3/4");
-  S.confirm(Math.abs(Math.atan(4 / 3) * 180 / Math.PI - 53.13) < 0.01 && Math.abs(Math.atan(3 / 4) * 180 / Math.PI - 36.87) < 0.01,
-    "the sun's angle: about 53° at first, about 37° later");
+export default function story(S) {
+  const { span, clamp, lerp, ease } = S;
+  const M = 20;                                                   // 20 world units to the metre
 
   /* ---------- colour = concept ---------- */
   const C = { opp: "#2F8F46", adj: "#2C64A8", hyp: "#D99A1E", ang: "#7A3DB0", wrong: "#C23B2E", ink: "#26221E",

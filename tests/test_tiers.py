@@ -39,15 +39,12 @@ ARTIFACTS = {
                                         story_path=SAMPLES / "fractions-dino-dig" / "story.js"),
 }
 
-STEP_2 = "step 2: a lesson or a story gets its math when it is built, and its page carries no engine"
 STEP_3 = "step 3: answering on screen moves out of web/app.js into a file only its own page loads"
 NOT_YET = {
     ("a teacher page", "the code that reads a box"): STEP_3,
     ("a printable student sheet", "the code that reads a box"): STEP_3,
     ("a book for young children", "the code that reads a box"): STEP_3,
-    ("a lesson", "the engine"): STEP_2,
     ("a lesson", "the code that reads a box"): STEP_3,
-    ("a story", "the engine"): STEP_2,
     ("a story", "the code that reads a box"): STEP_3,
 }
 
