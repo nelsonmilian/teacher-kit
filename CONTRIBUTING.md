@@ -26,6 +26,8 @@ The [math capability map](docs/math-capabilities.md) groups the 635 Florida benc
 
 ## Install from a terminal
 
+The whole plugin is what installs: its skills share one copy of the scripts and the reference data, so a skill folder uploaded on its own is not supported. Claude Code, Codex, claude.ai and chatgpt.com are tested this way; the Claude and Codex desktop apps and Cowork are not yet.
+
 Run the two commands for your app.
 
 **Codex**
