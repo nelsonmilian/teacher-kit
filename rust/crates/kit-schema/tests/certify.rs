@@ -219,3 +219,48 @@ fn the_arithmetic_a_check_writes_passes_a_proved_check() {
         assert!(names(&found, name), "{source}: {found:?}");
     }
 }
+
+// Rewriting a fraction, when the rewriting is the work a problem asks for, passes the proved check of the form it
+// writes: a new bottom or lowest terms the equivalence check, the wholes taken out or put back the mixed-number
+// check, decimal notation the decimal check, and whether two fractions name the same amount the equivalence check.
+#[test]
+fn rewriting_a_fraction_names_the_proved_check_of_its_form() {
+    for (source, name, shown) in [
+        ("Fraction(7, 10).over(100)", "check_equiv", "70/100"),
+        ("Fraction(9, 12).simplest()", "check_equiv", "3/4"),
+        ("Fraction(17, 5).mixed()", "check_mixed_number", "3 2/5"),
+        ("Fraction(-17, 5).mixed()", "check_mixed_number", "-3 2/5"),
+        ("Mixed(2, 3, 4).improper()", "check_mixed_number", "11/4"),
+        ("Mixed(2, 3, 10).over(100).mixed()", "check_mixed_number", "2 30/100"),
+        ("Fraction(7, 100).decimal()", "check_decimal_rep", "7/100"),
+        ("Mixed(3, 5, 10).decimal()", "check_decimal_rep", "7/2"),
+        ("Fraction(3, 8).decimal()", "check_decimal_rep", "3/8"),
+        ("Fraction(2, 4).equivalent(Fraction(3, 6))", "check_equiv", "true"),
+        ("Fraction(2, 4).equivalent(Fraction(2, 6))", "check_equiv", "false"),
+    ] {
+        let mut value = None;
+        let found = passes(|| value = Some(kit_dsl::run(source, None, None).unwrap().value));
+        assert!(names(&found, name), "{source}: {found:?}");
+        assert_eq!(value.unwrap().to_string(), shown, "{source}");
+    }
+    // A mixed number with more than a whole on top is held to the proved sum of its parts instead.
+    let found = passes(|| kit_dsl::run("Mixed(3, 7, 5).improper()", None, None).unwrap());
+    assert!(names(&found, "check_sum") && !names(&found, "check_mixed_number"), "{found:?}");
+    // A rewriting that leaves the writing as it was names nothing: writing a fraction down, putting back wholes it
+    // never had, a bottom it already has, lowest terms it is already in, or wholes a fraction below one does not have.
+    for source in [
+        "Fraction(7, 10)",
+        "Fraction(7, 10).improper()",
+        "Mixed(0, 3, 4).improper()",
+        "Fraction(7, 100).over(100)",
+        "Fraction(\"0.07\").over(100)",
+        "Fraction(3, 4).simplest()",
+        "Fraction(3, 4).mixed()",
+        "Mixed(2, 3, 4).mixed()",
+    ] {
+        let found = passes(|| kit_dsl::run(source, None, None).unwrap());
+        assert!(!["check_equiv", "check_mixed_number", "check_decimal_rep"].iter().any(|n| names(&found, n)), "{source}: {found:?}");
+    }
+    // A third has no decimal that ends, so it has no decimal notation to check.
+    assert!(kit_dsl::run("Fraction(1, 3).decimal()", None, None).is_err());
+}

@@ -224,10 +224,16 @@ Fraction(3, 4).over(12)          # gives 9/12
 Fraction(7, 4).mixed()           # gives 1 3/4
 Fraction(6, 8).simplest()        # gives 3/4
 Mixed(2, 6, 10)                  # gives 2 6/10
+Mixed(2, 6, 10).improper()       # gives 26/10
+Fraction(7, 100).decimal()       # gives 7/100
+Fraction(2, 4).equivalent(Fraction(3, 6))   # gives true
+Fraction(1, 3).decimal()         # refused: no factor but 2 and 5 has a decimal that ends
 Ratio(6, 4).simplest()           # gives 3:2
 divide(17, 5)                    # gives 3 R 2
 expanded(325)                    # gives 300 + 20 + 5
 ```
+
+Each rewriting of a fraction passes the proved check of what it writes, and the check names it: `.over` and `.simplest` the equivalence check (`check_equiv`), `.mixed` and `.improper` the mixed-number check (`check_mixed_number`), and `.decimal` the decimal check (`check_decimal_rep`). `.equivalent` says whether two fractions name the same amount, held to the equivalence check, for a problem that asks a student to identify equivalent fractions rather than make one. A rewriting that leaves the writing as it was names no check either: writing a fraction down, as `Fraction(7, 10)`, writing 7/100 over 100 (`Fraction("0.07")` already reads as 7/100), putting 3/4 in lowest terms or writing it as a mixed number. `.decimal` gives the number itself, 7/100 above, so the problem shows it with `show_as = "decimal"`, which prints 0.07.
 
 ### Every helper
 

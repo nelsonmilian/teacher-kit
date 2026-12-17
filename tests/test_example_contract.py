@@ -103,6 +103,7 @@ PACKS = {
     "MA.3.FR.1.1": ["partition"],
     "MA.3.FR.1.2": ["partition"],
     "MA.3.FR.2.1": ["order"],
+    "MA.3.FR.2.2": ["equivalence"],
     "MA.3.AR.1.1": ["multiply"],
     "MA.3.AR.1.2": ["add", "multiply"],
     "MA.3.AR.2.1": ["multiply"],
@@ -134,6 +135,9 @@ PACKS = {
     "MA.4.NSO.2.5": ["multiply", "round"],
     "MA.4.NSO.2.6": ["add", "place"],
     "MA.4.NSO.2.7": ["add"],
+    "MA.4.FR.1.1": ["equivalence", "represent"],
+    "MA.4.FR.1.2": ["represent", "equivalence"],
+    "MA.4.FR.1.3": ["equivalence"],
     "MA.4.FR.1.4": ["order"],
     "MA.4.FR.2.1": ["partition", "add"],
     "MA.4.FR.2.2": ["add"],
@@ -168,6 +172,7 @@ PACKS = {
     "MA.5.NSO.2.3": ["add"],
     "MA.5.NSO.2.4": ["round", "multiply"],
     "MA.5.NSO.2.5": ["multiply", "place"],
+    "MA.5.FR.1.1": ["represent"],
     "MA.5.FR.2.1": ["add"],
     "MA.5.FR.2.2": ["multiply"],
     "MA.5.FR.2.3": ["multiply"],
@@ -304,13 +309,8 @@ RUBRIC_PACKS = {
     "MA.2.DP.1.1",
     # Grades 3–5
     "MA.3.FR.1.3",
-    "MA.3.FR.2.2",
     "MA.3.GR.1.3",
     "MA.4.NSO.1.1",
-    "MA.4.FR.1.1",
-    "MA.4.FR.1.2",
-    "MA.4.FR.1.3",
-    "MA.5.FR.1.1",
     "MA.5.AR.2.1",
     "MA.5.GR.4.1",
     "MA.5.GR.4.2",
@@ -700,7 +700,7 @@ def test_sympy_agrees_with_every_pilot_answer_and_trap():
             assert wrong != answer, where
             assert [read(text) for text in said[problem["id"]]["grades"]["traps"]] == [wrong], where
             seen += 1
-    assert (len(found), seen) == (267, 1039)
+    assert (len(found), seen) == (272, 1054)
 
 
 # Temporary, until the Rust engine is the default: the page's JS engine on the same problems. Each DSL check is
@@ -709,8 +709,9 @@ def test_sympy_agrees_with_every_pilot_answer_and_trap():
 # Differences recorded, not fixed: operations the page's JS engine does not have, so a problem whose checks use one
 # has no JS twin. SymPy above still works every one of them. A relation's domain and range are there, but as several
 # answers, which the page cannot hold a trap to. The page multiplies an amount only by a number (mul), and will not
-# turn pounds, a weight, into kilograms, a mass, or gallons into liters (to).
-JS_LACKS = {"mul", "to", "histogram", "mean", "median", "relativeFrequency", "proportion", "similar_sss", "sample_inference",
+# turn pounds, a weight, into kilograms, a mass, or gallons into liters (to). A fraction written as a decimal, and
+# whether two fractions are equivalent, are only in the Rust engine (decimal, equivalent).
+JS_LACKS = {"mul", "to", "decimal", "equivalent", "histogram", "mean", "median", "relativeFrequency", "proportion", "similar_sss", "sample_inference",
             "avg_rate", "arc_sector", "box_surface_area", "affine_model", "lcm", "primePowers", "record", "domain",
             "range"}
 JS_ENGINE = """
@@ -775,7 +776,7 @@ def test_the_page_js_engine_agrees_with_the_rust_engine_on_every_pilot_problem()
             # Both follow the known mistake to the same wrong answer.
             assert [read(result["trap"])] == [read(t) for t in rust[result["id"]]["grades"]["traps"]], where
             seen += 1
-    assert seen == 960
+    assert seen == 968
     # With the mistake's answer stated in place of the right one, the JS engine refuses every problem, as Rust would.
     for code, results in twins(wrong=True).items():
         assert all(not r["ok"] and any("check gives" in note for note in r["notes"]) for r in results), (code, results)

@@ -99,7 +99,7 @@ pub(crate) fn arity(name: &str) -> Option<(usize, Option<usize>)> {
         "divide" | "nearest" => 2,
         "Ratio" => return Some((1, None)),
         "Amount" => return Some((2, None)),
-        ".mixed" | ".improper" | ".simplest" | ".list" => 1,
+        ".mixed" | ".improper" | ".simplest" | ".decimal" | ".list" => 1,
         ".as" => return Some((2, None)),
         ".over" | ".times" | ".share" | ".to" | ".cmp" => 2,
         "image" => return Some((2, None)),

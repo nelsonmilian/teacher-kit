@@ -7,51 +7,87 @@ langs = ["en"]
 [title]
 en = "Fractions and decimals"
 
-# Write as a decimal: hundredths with a zero in the tenths place.
+# Write as a decimal: hundredths.
 [[problem]]
 id = "to-decimal"
 level = "practice"
 form = "direct"
-open = true
+answer = "0.07"
+show_as = "decimal"
+response = { kind = "decimal" }
 given = { n = 7, d = 100 }
-check = '''
-keep("x", given.n / given.d)
-keep("wrong", given.n / (given.d / known(10)))
-'''
 figure = { shaded = "7/100" }
+check = 'Fraction(given.n, given.d).decimal()'
+cross_check = 'given.n / given.d'
+trap = 'given.n / (given.d / known(10))'
 text = { en = 'Write \(\frac{{given.n}}{{given.d}}\) as a decimal. The bar shows the fraction.' }
-work = { en = "Write the decimal and say which places the digits are in." }
-hints = { en = ["The bar has 100 small squares.", "How many tenths are shaded? How many hundredths?", "Write a zero in a place that has none."] }
-look_for = { en = ['Writes {kept.x} with a zero in the tenths place, and not {kept.wrong}.', 'Says that the 7 is in the hundredths place, or that 7 hundredths is the same as {kept.x}.', 'Accepts the decimal read aloud as seven hundredths.'] }
+work = { en = "Say the fraction aloud, then write it in place value." }
+hints = { en = ["7 hundredths: which place is the hundredths place?", "The tenths place comes first after the decimal point.", "There are no tenths, so the tenths place holds a 0."] }
+solution = { en = ["7/100 is 7 hundredths and no tenths.", "So the answer is {}."] }
 
-# Write as a decimal: a mixed number and a fraction greater than one.
+# Write as a decimal: a mixed number in tenths.
 [[problem]]
 id = "mixed-to-decimal"
 level = "practice"
 form = "backwards"
-open = true
-given = { w = 3, n = 4, d = 10, m = 12 }
-check = '''
-keep("x", given.w + given.n / given.d)
-keep("y", given.m / given.d)
-'''
-text = { en = 'Write \({given.w}\frac{{given.n}}{{given.d}}\) as a decimal and write \(\frac{{given.m}}{{given.d}}\) as a decimal.' }
-work = { en = "Write each as a decimal and say how the whole part shows." }
-hints = { en = ["The whole part comes before the decimal point.", "How many tenths are in 3 and 4 tenths? What about 12 tenths?", "12 tenths is one whole and some tenths."] }
-look_for = { en = ['Writes {kept.x} for the mixed number, with the whole part before the decimal point and the tenths digit after it.', 'Writes {kept.y} for the fraction greater than one, showing that 12 tenths is 1 whole and 2 tenths.', 'Accepts a number line or a model to show the same amount.'] }
+answer = "3.4"
+show_as = "decimal"
+response = { kind = "decimal" }
+given = { w = 3, n = 4, d = 10 }
+check = 'Mixed(given.w, given.n, given.d).decimal()'
+cross_check = 'given.w + given.n / given.d'
+trap = 'given.w + given.n / (given.d * known(10))'
+text = { en = 'Write \({given.w}\frac{{given.n}}{{given.d}}\) as a decimal.' }
+work = { en = "The whole number goes before the decimal point." }
+hints = { en = ["The whole part is 3.", "4/10 is 4 tenths.", "Tenths go in the first place after the decimal point."] }
+solution = { en = ["The whole part is 3, and 4/10 is 4 tenths.", "So the answer is {}."] }
 
-# Write as a fraction: decimals to denominators 10 and 100.
+# Write as a decimal: a fraction greater than one.
+[[problem]]
+id = "greater-than-one"
+level = "stretch"
+form = "cases"
+answer = "1.2"
+show_as = "decimal"
+response = { kind = "decimal" }
+given = { m = 12, d = 10 }
+check = 'Fraction(given.m, given.d).decimal()'
+cross_check = 'given.m / given.d'
+trap = 'given.m / (given.d * known(10))'
+text = { en = 'Write \(\frac{{given.m}}{{given.d}}\) as a decimal.' }
+work = { en = "Find how many wholes are in 12 tenths first." }
+hints = { en = ["10 tenths make 1 whole.", "12 tenths is 1 whole and 2 tenths.", "Write the whole before the decimal point."] }
+solution = { en = ["12 tenths is 10 tenths and 2 more, so 1 whole and 2 tenths.", "So the answer is {}."] }
+
+# Write as a fraction: tenths as hundredths, with a mistake to fix.
 [[problem]]
 id = "to-fraction"
 level = "practice"
 form = "mistake"
-open = true
-given = { x = "0.07", d = 100 }
-check = 'keep("n", given.x * given.d)'
-text = { en = 'Ben writes \({given.x} = \frac{7}{10}\). Write \({given.x}\) as a fraction with denominator {given.d}, and say what Ben should change.' }
-work = { en = "Write the fraction and explain the change." }
-hints = { en = ["Read 0.07 aloud.", "Which place is the 7 in?", "That place tells the denominator."] }
-look_for = { en = ['Writes \(\frac{{kept.n}}{{given.d}}\), using denominator {given.d} because the 7 is in the hundredths place.', 'Tells Ben that the zero in the tenths place means no tenths, so \(\frac{7}{10}\) is a different number.', 'Accepts the fraction read aloud as seven hundredths.'] }
+answer = "70/100"
+given = { x = "0.7", d = 100 }
+check = 'Fraction(given.x).over(given.d)'
+cross_check = 'Fraction(given.x * given.d, given.d)'
+trap = 'Fraction(given.x * known(10), given.d)'
+text = { en = 'Ben writes \({given.x} = \frac{7}{100}\). Write {given.x} as a fraction with denominator {given.d}.' }
+work = { en = "Read the decimal aloud, place by place." }
+hints = { en = ["Which place is the 7 in?", "The first place after the decimal point is the tenths place.", "Each tenth is 10 hundredths."] }
+solution = { en = ["0.7 is 7 tenths, and each tenth is 10 hundredths, so it is 70 hundredths.", "Ben wrote 7 hundredths. The answer is \\({}\\)."] }
+
+# Write as a fraction: a decimal greater than one.
+[[problem]]
+id = "greater-fraction"
+level = "stretch"
+form = "missing"
+answer = "235/100"
+given = { x = "2.35", d = 100 }
+check = 'Fraction(given.x).over(given.d)'
+cross_check = 'Fraction(given.x * given.d, given.d)'
+trap = 'Fraction(given.x * given.d, given.d / known(10))'
+text = { en = 'Write {given.x} as a fraction greater than one with denominator {given.d}.' }
+work = { en = "Count the hundredths in the whole number and in the decimal part." }
+hints = { en = ["1 whole is 100 hundredths.", "2 wholes are 200 hundredths.", "0.35 is 35 hundredths more."] }
+solution = { en = ["2 wholes are 200 hundredths, and 0.35 is 35 hundredths.", "So 2.35 is 235 hundredths, and the answer is \\({}\\)."] }
 
 # Same point on the number line.
 [[problem]]
