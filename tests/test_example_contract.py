@@ -18,11 +18,46 @@ sys.path.pop(0)
 LESSONS = {"MA.7.AR.2.1", "MA.7.AR.2.2", "MA.8.AR.2.1", "MA.8.AR.2.2", "MA.8.AR.2.3"}
 # Linked through a pack of its own: the capabilities bound, each one a proposed target of the benchmark.
 PACKS = {
-    "MA.K.NSO.3.2": ["add"], "MA.2.NSO.1.4": ["round"], "MA.2.GR.2.2": ["perimeter"],
-    "MA.3.NSO.2.4": ["multiply"], "MA.4.FR.2.2": ["add"], "MA.4.M.1.2": ["units"], "MA.5.FR.2.1": ["add"],
+    # Kindergarten through grade 2
+    "MA.K.NSO.3.2": ["add"],
+    "MA.2.NSO.1.4": ["round"],
+    "MA.2.GR.2.2": ["perimeter"],
+    # Grades 3–5
+    "MA.3.NSO.1.4": ["round"],
+    "MA.3.NSO.2.2": ["multiply"],
+    "MA.3.NSO.2.3": ["multiply"],
+    "MA.3.NSO.2.4": ["multiply"],
+    "MA.3.AR.2.1": ["multiply"],
+    "MA.3.AR.2.3": ["missing", "multiply"],
+    "MA.3.AR.3.2": ["factors"],
+    "MA.3.AR.3.3": ["sequence"],
+    "MA.3.M.2.1": ["time"],
+    "MA.3.GR.2.1": ["area"],
+    "MA.4.NSO.1.4": ["round"],
+    "MA.4.NSO.2.1": ["multiply"],
+    "MA.4.NSO.2.2": ["multiply"],
+    "MA.4.NSO.2.6": ["add", "place"],
+    "MA.4.NSO.2.7": ["add"],
+    "MA.4.FR.2.2": ["add"],
+    "MA.4.FR.2.4": ["multiply"],
+    "MA.4.AR.3.1": ["factors"],
+    "MA.4.AR.3.2": ["sequence"],
+    "MA.4.M.1.2": ["units"],
+    "MA.4.GR.1.1": ["angle"],
+    "MA.4.GR.2.2": ["perimeter", "area"],
+    "MA.5.NSO.1.5": ["round"],
+    "MA.5.NSO.2.5": ["multiply", "place"],
+    "MA.5.FR.2.1": ["add"],
     "MA.5.FR.2.2": ["multiply"],
-    "MA.6.NSO.3.3": ["power"], "MA.6.NSO.4.1": ["add"], "MA.6.GR.1.2": ["plane"], "MA.7.NSO.2.2": ["add", "multiply"],
-    "MA.7.GR.1.1": ["area"], "MA.8.GR.1.4": ["angle"],
+    "MA.5.FR.2.4": ["multiply"],
+    "MA.5.GR.3.1": ["solid"],
+    # Grades 6–8
+    "MA.6.NSO.3.3": ["power"],
+    "MA.6.NSO.4.1": ["add"],
+    "MA.6.GR.1.2": ["plane"],
+    "MA.7.NSO.2.2": ["add", "multiply"],
+    "MA.7.GR.1.1": ["area"],
+    "MA.8.GR.1.4": ["angle"],
 }
 
 
@@ -47,12 +82,16 @@ def refused(row, bound, found, why):
 def test_the_pilot_binds_each_benchmark_to_what_its_pack_ran(index):
     rows = {r["code"]: r for r in index["rows"]}
     assert {c for c, r in rows.items() if r.get("links")} == LESSONS | set(PACKS)
+    reports = examples.reports(PACKS)
     for code, bound in PACKS.items():
         row = rows[code]
         assert row["plan"]["linked"] == bound and set(bound) <= set(row["plan"]["targets"]), code
         assert row["fixture"] == f"tests/fixtures/k8/{code}.toml" and (examples.ROOT/row["fixture"]).is_file()
         named = [problem for ids in row["examples"].values() for problem in ids]
         assert sorted(row["assignments"]) == sorted(named) and len(named) >= 3, code
+        fixture = reports[code]
+        assert len({p["form"] for p in fixture["pack"]["problem"]}) >= 3, code
+        assert set(fixture["responses"]) == set(named), code
         # Every bound capability shows a proved checker of its own that a check passed, and no other name.
         assert row["exercised"].keys() == set(bound), code
         for capability, names in row["exercised"].items():
@@ -253,11 +292,29 @@ def test_the_review_table_cannot_bind_without_examples_or_past_its_targets(monke
         standards.build()
 
 
-# A second opinion on the pilot's arithmetic from outside the kit: SymPy works the same checks with its own rational
-# numbers, its own unit tables and its own geometry. A cross_check is a second way to the answer in the same engine.
-# This shares no code with either engine.
-def _oracle():
+def _expressions(source):
+    """Read the small DSL subset used by the reviewed packs. Both test oracles refuse unfamiliar syntax."""
+    import ast
     import re
+
+    for line in source.strip().splitlines():
+        if not line.strip():
+            continue
+        name, body = re.fullmatch(r"(?:let\s+(\w+)\s*=\s*)?(.*)", line.strip()).groups()
+        if choice := re.fullmatch(r"if (.+) \{ (.+) \} else \{ (.+) \}", body):
+            condition, yes, no = choice.groups()
+            body = f"({yes} if {condition} else {no})"
+        # Python reserves 'in' and spells exponentiation with two stars.
+        yield name, ast.parse(body.replace(".in(", ".inverse(").replace("^", "**"), mode="eval").body
+
+
+# A second opinion from outside the kit. SymPy works the checks with its own rationals, units and geometry.
+# Lists keep their order, clocks keep the half of the day, and an unevaluated sum or product keeps its operations.
+def _oracle():
+    import ast
+    import operator
+    import re
+    from datetime import datetime, timedelta
 
     import sympy as sp
     from sympy.physics import units as u
@@ -269,9 +326,39 @@ def _oracle():
 
     def number(text):
         """A written number as a rational: 5/4, 4 2/5, -2 1/2, 3.75, 35 ft."""
-        text = re.sub(r"\s*[A-Za-z°].*$", "", str(text).replace("−", "-").replace(",", "").strip())
+        text = re.sub(r"\s+(?:yd|ft|qt|gal|h|min|kg|g)$", "", str(text).replace("−", "-").replace(",", "").strip())
         whole, _, part = text.lstrip("-").strip().rpartition(" ")
         return (-1 if text.startswith("-") else 1) * ((R(whole) if whole else 0) + R(part))
+
+    def clock(hour, minute=None, half=None):
+        if minute is None:
+            return datetime.strptime(hour, "%I:%M")
+        return datetime.strptime(f"{hour}:{int(minute):02} {half.replace('.', '')}", "%I:%M %p")
+
+    def operation(name, *items):
+        # Commuting children preserves a written form. Folding the operation to its total would lose it.
+        return name, tuple(sorted(items, key=str))
+
+    def read(text):
+        """Read the key, computed result or trap independently of the program that produced it."""
+        text = str(text).strip().replace("−", "-").replace(r"\times", "×")
+        if ":" in text:
+            return datetime.strptime(text.replace(".", ""), "%I:%M %p")
+        if "," in text and not re.fullmatch(r"-?\d{1,3}(,\d{3})+", text):
+            return [read(v) for v in text.split(",")]
+        if text.lower() in ("true", "false"):
+            return text.lower() == "true"
+        if re.fullmatch("[A-Za-z ]+", text):
+            return text
+        if "=" in text:
+            left, right = text.split("=")
+            lhs = re.sub(r"(\d)n", r"\1*n", left.strip())
+            return (evaluate(ast.parse(lhs, mode="eval").body, {"n": sp.Symbol("n")}), number(right))
+        if "×" in text or "+" in text or "*" in text:
+            if "+" in text:
+                return operation("sum", *map(read, text.split("+")))
+            return operation("product", *map(read, re.split("[×*]", text)))
+        return number(text)
 
     def unit(amount, name):
         count = sp.simplify(u.convert_to(amount / sizes[name], [u.meter, u.kilogram, u.second]))
@@ -285,45 +372,101 @@ def _oracle():
     def area(*corners):
         return sp.Abs(sp.Polygon(*corners).area)
 
+    def inverse(rule, result):
+        op, amount = rule.split()
+        operand = number(amount)
+        return {"+": operator.sub, "-": operator.add, "×": operator.truediv, "÷": operator.mul}[op](result, operand)
+
+    def term(first, step, index, *, geometric=False):
+        # Walk from the first term rather than using the engine's closed form.
+        for _ in range(index):
+            first = first * step if geometric else first + step
+        return {"term": first}
+
     helpers = dict(
-        R=R, abs=sp.Abs, floor=sp.floor, ceil=sp.ceiling, rounded=rounded, Point=sp.Point,
+        abs=sp.Abs, floor=sp.floor, ceil=sp.ceiling, rounded=rounded, Point=sp.Point,
         dist=lambda p, q: p.distance(q), polygon_perimeter=lambda sides: sp.Add(*sides),
         qty=lambda count, name: count * sizes[name], unit=unit,
         rect_area=lambda a, b: area((0, 0), (a, 0), (a, b), (0, b)),
         triangle_area=lambda b, h: area((0, 0), (b, 0), (0, h)),
         trapezoid_area=lambda a, b, h: area((0, 0), (a, 0), (b, h), (0, h)),
+        prism_volume=operator.mul,
         angle_pair=lambda kind, a: {"complementary": 90, "supplementary": 180}[kind] - a,
-        known=lambda x: x, extra=lambda x: None)
+        known=lambda x: x, extra=lambda x: None, sqrt=sp.sqrt, gcd=sp.gcd,
+        primes=lambda n: sp.factorint(n, multiple=True), is_prime=sp.isprime, len=len, range=lambda *a: list(range(*a)),
+        arith_seq=term, geom_seq=lambda *args: term(*args, geometric=True), Time=clock, P=sp.Symbol,
+        Product=lambda *a: operation("product", *a), Sum=lambda *a: operation("sum", *a), Equation=lambda a, b: (a, b))
+    ops = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv,
+           ast.Pow: operator.pow, ast.Eq: operator.eq, ast.Lt: operator.lt, ast.Gt: operator.gt, ast.LtE: operator.le}
 
-    def work(source, given):
-        names = dict(helpers, G={k: number(v) for k, v in given.items()})
-        source = re.sub(r"(?<![\w.])\d+(?:\.\d+)?", lambda m: f'R("{m.group()}")', source)
-        source = re.sub(r"\bgiven\.(\w+)", r'G["\1"]', source).replace("^", "**")
-        lines = [re.sub(r"^let\s+", "", line.strip()) for line in source.strip().splitlines() if line.strip()]
-        exec("\n".join(lines[:-1]), names)
-        value = sp.nsimplify(eval(lines[-1], names))
-        assert value.is_Rational, f"{source} gives {value}"
+    def evaluate(node, env):
+        def get(item):
+            return evaluate(item, env)
+
+        match node:
+            case ast.Constant(value=str() as s):
+                return s
+            case ast.Constant(value=v):
+                return R(str(v))
+            case ast.Name(id=name):
+                return env[name]
+            case ast.List(elts=items):
+                return list(map(get, items))
+            case ast.Subscript(value=items, slice=index):
+                return get(items)[get(index)]
+            case ast.Attribute(value=obj, attr=field):
+                value = get(obj)
+                if isinstance(value, datetime) and field in ("hour", "minute"):
+                    return R(value.hour % 12 or 12) if field == "hour" else R(value.minute)
+                return value[field]
+            case ast.UnaryOp(op=ast.USub(), operand=inner):
+                return -get(inner)
+            case ast.BinOp(left=a, op=op, right=b) | ast.Compare(left=a, ops=[op], comparators=[b]):
+                return ops[type(op)](get(a), get(b))
+            case ast.IfExp(test=condition, body=yes, orelse=no):
+                return get(yes) if get(condition) else get(no)
+            case ast.Call(func=ast.Name(id=name), args=args):
+                return helpers[name](*map(get, args))
+            case ast.Call(func=ast.Attribute(value=ast.Call(func=ast.Name(id="Machine"), args=[rule]),
+                                             attr="inverse"), args=[output]):
+                return inverse(get(rule), get(output))
+            case ast.Call(func=ast.Attribute(value=ast.Call(func=ast.Name(id="expanded"), args=[v]),
+                                             attr="value"), args=[]):
+                return get(v)
+            case ast.Call(func=ast.Attribute(value=obj, attr="add"), args=[minutes]):
+                return get(obj) + timedelta(minutes=int(get(minutes)))
+        raise ValueError(ast.dump(node))
+
+    def work(source, problem):
+        env = {"given": {k: number(v) for k, v in problem.get("given", {}).items()}, "figure": problem.get("figure")}
+        for name, node in _expressions(source):
+            value = evaluate(node, env)
+            if name:
+                env[name] = value
+        if isinstance(value, sp.Expr):
+            value = sp.simplify(value)
+            assert value.is_Rational, f"{source} gives {value}"
         return value
 
-    return number, work
+    return read, work
 
 
 def test_sympy_agrees_with_every_pilot_answer_and_trap():
-    number, work = _oracle()
+    read, work = _oracle()
     found, seen = examples.reports(PACKS), 0
     for code in PACKS:
         said = found[code]["report"]["problems"]
         for problem in found[code]["pack"]["problem"]:
-            where, given = f"{code} {problem['id']}", problem["given"]
-            answer = number(problem["answer"])
-            assert work(problem["check"], given) == answer, where
-            assert work(problem["cross_check"], given) == answer, where
-            assert number(said[problem["id"]]["computed"]) == answer, where
-            wrong = work(problem["trap"], given)
+            where = f"{code} {problem['id']}"
+            answer = read(problem["answer"])
+            assert work(problem["check"], problem) == answer, where
+            assert work(problem["cross_check"], problem) == answer, where
+            assert read(said[problem["id"]]["computed"]) == answer, where
+            wrong = work(problem["trap"], problem)
             assert wrong != answer, where
-            assert [number(text) for text in said[problem["id"]]["grades"]["traps"]] == [wrong], where
+            assert [read(text) for text in said[problem["id"]]["grades"]["traps"]] == [wrong], where
             seen += 1
-    assert (len(found), seen) == (14, 58)
+    assert (len(found), seen) == (37, 153)
 
 
 # Temporary, until the Rust engine is the default: the page's JS engine on the same problems. Each DSL check is
@@ -331,7 +474,6 @@ def test_sympy_agrees_with_every_pilot_answer_and_trap():
 # and points. Remove this test and _as_js with the JS checker. The SymPy test above stays.
 def _as_js(source):
     import ast
-    import re
 
     methods = {ast.Add: "add", ast.Sub: "sub", ast.Mult: "mul", ast.Div: "div", ast.Pow: "pow"}
 
@@ -343,6 +485,26 @@ def _as_js(source):
                 return f'F("{number}")'
             case ast.Attribute(value=ast.Name(id="given"), attr=name):
                 return f"F(given.{name})"
+            case ast.Attribute(value=ast.Name(id="figure"), attr=name):
+                return f"figure.{name}"
+            case ast.Attribute(value=ast.Call(func=ast.Name(id=kind), args=[a, d, i]), attr="term"):
+                if kind == "arith_seq":
+                    return f"({js(a)}).add(({js(d)}).mul({js(i)}))"
+                if kind == "geom_seq":
+                    return f"({js(a)}).mul(({js(d)}).pow({js(i)}))"
+                raise ValueError(kind)
+            case ast.Attribute(value=obj, attr=("turn" | "hour" | "minute") as field):
+                return f"F({js(obj)}.{field})"
+            case ast.Subscript(value=obj, slice=ast.Constant(value=i)):
+                return f"{js(obj)}[{i}]"
+            case ast.Call(func=ast.Attribute(value=obj, attr=method), args=args):
+                name = {"inverse": "in", "value": "value", "add": "add"}[method]
+                return f"{js(obj)}.{name}({', '.join(map(js, args))})"
+            case ast.IfExp(test=condition, body=yes, orelse=no):
+                return f"({js(condition)} ? {js(yes)} : {js(no)})"
+            case ast.Compare(left=a, ops=[op], comparators=[b]):
+                method = {ast.Eq: "eq", ast.Lt: "lt", ast.Gt: "gt", ast.LtE: "le"}[type(op)]
+                return f"({js(a)}).{method}({js(b)})"
             case ast.Name(id=name):
                 return name
             case ast.List(elts=items):
@@ -354,7 +516,20 @@ def _as_js(source):
             case ast.Call(func=ast.Name(id=name), args=args):
                 a = [js(arg) for arg in args]
                 match name:
-                    case "abs" | "known" | "Point":
+                    case "range":
+                        return f"range({', '.join('Number(' + value + ')' for value in a)})"
+                    case "len":
+                        return f"F({a[0]}.length)"
+                    case "sqrt":
+                        return f"root({a[0]})"
+                    case "primes":
+                        return f"primes({a[0]}).list().map(x => F(x))"
+                    case "is_prime":
+                        return f"(primes({a[0]}).list().length === 1)"
+                    case "gcd":
+                        return ("(function(a, b) { while (!b.eq(0)) { const r = mod(a, b); a = b; b = r; }"
+                                f" return a; }})({a[0]}, {a[1]})")
+                    case "abs" | "known" | "Point" | "P" | "Product" | "Sum" | "Equation" | "Time" | "Machine" | "expanded":
                         return f"{name}({', '.join(a)})"
                     case "floor" | "ceil" | "rounded":
                         return f"F({name}({', '.join(a)}))"
@@ -368,7 +543,7 @@ def _as_js(source):
                         return f"F(({a[0]}).to({a[1]}))"
                     case "dist":
                         return f"({a[0]}).distance({a[1]})"
-                    case "rect_area":
+                    case "rect_area" | "prism_volume":
                         return f"({a[0]}).mul({a[1]})"
                     case "triangle_area":
                         return f'({a[0]}).mul({a[1]}).div(F("2"))'
@@ -379,11 +554,13 @@ def _as_js(source):
                         return f"F(known({whole})).sub({a[1]})"
         raise ValueError(ast.dump(node))
 
-    lines = [line.strip() for line in source.strip().splitlines() if line.strip()]
+    lines = list(_expressions(source))
     out = []
-    for at, line in enumerate(lines):
-        name, body = re.fullmatch(r"(?:let\s+(\w+)\s*=\s*)?(.*)", line).groups()
-        code = js(ast.parse(body.replace("^", "**"), mode="eval").body)
+    for at, (name, node) in enumerate(lines):
+        code = js(node)
+        # The page checker asks for a written verdict where the DSL accepts a boolean.
+        if isinstance(node, ast.Compare) and at == len(lines) - 1:
+            code = f"String({code})"
         out.append(f"const {name} = {code};" if name else f"return {code};" if at == len(lines) - 1 else f"{code};")
     return " ".join(out)
 
@@ -400,7 +577,7 @@ process.stdin.on("data", chunk => text += chunk).on("end", () => {
 
 
 def test_the_page_js_engine_agrees_with_the_rust_engine_on_every_pilot_problem():
-    number, _ = _oracle()
+    read, _ = _oracle()
     found = examples.reports(PACKS)
 
     def twins(wrong):
@@ -427,9 +604,9 @@ def test_the_page_js_engine_agrees_with_the_rust_engine_on_every_pilot_problem()
             # Both engines confirm the stated answer two ways, with nothing left to look at.
             assert result["ok"] and not result["notes"] and not result["doubts"], (where, result)
             # Both follow the known mistake to the same wrong answer.
-            assert [number(result["trap"])] == [number(t) for t in rust[result["id"]]["grades"]["traps"]], where
+            assert [read(result["trap"])] == [read(t) for t in rust[result["id"]]["grades"]["traps"]], where
             seen += 1
-    assert seen == 58
+    assert seen == 153
     # With the mistake's answer stated in place of the right one, the JS engine refuses every problem, as Rust would.
     for code, results in twins(wrong=True).items():
         assert all(not r["ok"] and any("check gives" in note for note in r["notes"]) for r in results), (code, results)

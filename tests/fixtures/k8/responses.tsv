@@ -57,3 +57,98 @@ MA.8.GR.1.4	supplementary	-	25¦65¦295
 MA.8.GR.1.4	complementary	-	155¦25¦115
 MA.8.GR.1.4	vertical	-	40¦50¦320
 MA.8.GR.1.4	algebraic	-	70¦56¦30
+MA.3.NSO.1.4	tie	780.0	775¦800¦770
+MA.3.NSO.1.4	same-number	800.0	780¦700¦770
+MA.3.NSO.1.4	carry	1,000	990¦100¦996
+MA.3.NSO.1.4	near-zero	0.0	50¦100¦49
+MA.3.NSO.2.2	total	24.0	10¦20¦28
+MA.3.NSO.2.2	groups	4.0	18¦6¦3
+MA.3.NSO.2.2	one-array	6*4¦4 × 6	24¦6+4¦3*8
+MA.3.NSO.2.2	split-array	6*2+6*2¦2*6+2*6	6*4¦24¦6*2+2¦6*4+6*2
+MA.3.NSO.2.3	tens	420.0	42¦76¦4200
+MA.3.NSO.2.3	hundreds	2,700	27¦270¦27000
+MA.3.NSO.2.3	extra-zero	400.0	40¦85¦4000
+MA.3.NSO.2.3	nine-tens	630.0	63¦700¦6300
+MA.3.AR.2.1	rows	6*n=24¦n*6=24	6+n=24¦24n=6¦4
+MA.3.AR.2.1	boxes	5*n=30¦n*5=30	30n=5¦5n=10¦6
+MA.3.AR.2.1	bags	12*n=36¦n*12=36	36n=12¦12+n=36¦3
+MA.3.AR.2.3	factor	8.0	49¦7¦9
+MA.3.AR.2.3	other-factor	6.0	7¦5¦55
+MA.3.AR.2.3	dividend	108.0	3¦21¦96
+MA.3.AR.2.3	divisor	5.0	36¦9¦54
+MA.3.AR.2.3	quotient	7.0	6¦12¦72
+MA.3.AR.3.2	beyond	True	false¦91
+MA.3.AR.3.2	remainder	False	true¦55
+MA.3.AR.3.2	one	True	false¦37
+MA.3.AR.3.2	upper	True	false¦144
+MA.3.AR.3.3	identify	4,8,12	4,8,16¦4,12,16¦12
+MA.3.AR.3.3	create	3,9,27	3,6,9¦9,27,81¦3,9
+MA.3.AR.3.3	extend	17.0	12¦22¦27
+MA.3.AR.3.3	halve	6.0	3¦12¦24
+MA.3.M.2.1	almost	8:57am¦08:57 AM	9:57 a.m.¦8:57 p.m.¦8:57
+MA.3.M.2.1	after-lunch	1:06pm¦01:06 PM	1:06 a.m.¦1:30 p.m.¦1:6 p.m.
+MA.3.M.2.1	noon	12:04pm¦12:04 PM	12:04 a.m.¦12:40 p.m.¦12:04
+MA.3.M.2.1	midnight	12:14am¦12:14 AM	12:14 p.m.¦12:41 a.m.¦12:14
+MA.3.GR.2.1	cover	1,2,3,4,5,6	1,2,3,4,5¦1,2,3,4,4,6¦1,2,3,4,5,7¦6
+MA.3.GR.2.1	gap	5,6,7,8	5,6,6,8¦5,6,8¦1,2,3,4¦4
+MA.3.GR.2.1	count	15 square centimeters¦15 sq cm	8¦16¦5¦15 cm
+MA.3.GR.2.1	edge	8 square centimeters¦8 sq cm	12¦6¦4¦8 cm
+MA.4.NSO.1.4	tens	6,330	6320¦6300¦6326
+MA.4.NSO.1.4	hundreds	6,300	6400¦6330¦6000
+MA.4.NSO.1.4	half-thousand	9,000	8000¦8500
+MA.4.NSO.1.4	carry	10,000	9900¦9950¦1000
+MA.4.NSO.1.4	small	0.0	1000¦400¦410
+MA.4.NSO.2.1	twelves	144.0	24¦124
+MA.4.NSO.2.1	reverse	12.0	11¦13¦132
+MA.4.NSO.2.1	nines	63.0	56¦16¦72
+MA.4.NSO.2.1	sevens	9.0	7¦8¦56
+MA.4.NSO.2.1	zero	0.0	1¦11
+MA.4.NSO.2.2	two-by-two	864.0	144¦720¦216
+MA.4.NSO.2.2	inside-zero	3,672	1836¦1632¦36720
+MA.4.NSO.2.2	near-hundred	12,375	12500¦1235¦1125
+MA.4.NSO.2.2	tens	20,160	2016¦6720¦201600
+MA.4.NSO.2.6	tenth-more	2.410¦241/100	2.32¦3.31¦2.21
+MA.4.NSO.2.6	tenth-less	4.960¦124/25	5.05¦4.06¦5.16
+MA.4.NSO.2.6	hundredth-more	3.910¦391/100	4¦3.99¦3.89
+MA.4.NSO.2.6	hundredth-less	1.090¦109/100	1¦1.11¦0.10
+MA.4.NSO.2.7	tenths	16.050¦321/20	4.62¦15.42¦15.05
+MA.4.NSO.2.7	money	10.020¦501/50	9.84¦9.02¦10.20
+MA.4.NSO.2.7	regroup	7.640¦191/25	8.36¦8.64¦18.76
+MA.4.NSO.2.7	compare	2.750¦2 3/4¦2.75 m	14.25¦3.25¦2.75 cm
+MA.4.FR.2.4	part-of-set	24/4¦12/2	2¦3/32¦24
+MA.4.FR.2.4	copies	24/4¦6 m	3/4¦24¦6 cm
+MA.4.FR.2.4	keep-eighths	1 7/8¦30/16	15/24¦8/8¦15
+MA.4.FR.2.4	hundredths	36/100¦0.36¦18/50	3.6¦12/300¦15/100
+MA.4.AR.3.1	pairs	1,14,2,7	1,14¦1,14,2,12¦1,14,7,2
+MA.4.AR.3.1	square	1,25,5,5	1,25¦5,5¦1,25,5,5,5,5
+MA.4.AR.3.1	prime	Prime	composite¦neither
+MA.4.AR.3.1	composite	Composite	prime¦neither
+MA.4.AR.3.2	generate	5,19,33,47	19,33,47,61¦5,19,33¦47
+MA.4.AR.3.2	describe	12.0	6¦15¦9
+MA.4.AR.3.2	describe-growth	4.0	2¦15¦20
+MA.4.AR.3.2	extend	55.0	63¦47¦48
+MA.4.GR.1.1	which-wide	aob	BOC¦AOC¦obtuse
+MA.4.GR.1.1	which-narrow	boc	AOB¦AOC¦acute
+MA.4.GR.1.1	right	Right	straight¦acute¦obtuse
+MA.4.GR.1.1	small	Acute	obtuse¦right¦straight
+MA.4.GR.1.1	large	Obtuse	acute¦right¦reflex
+MA.4.GR.2.2	same-fence	3 square meters¦3 m²	8¦0¦27¦3 m
+MA.4.GR.2.2	same-floor	2 feet¦2 ft	1¦0¦42¦2 sq ft
+MA.4.GR.2.2	new-width	24 square centimeters¦24 cm²	21¦20¦10¦24 cm
+MA.4.GR.2.2	new-edge	26 feet¦26 ft	24¦36¦13¦26 sq ft
+MA.5.NSO.1.5	tenths	18.50¦37/2	18.6¦18.51¦19
+MA.5.NSO.1.5	hundredths	18.510	18.5¦18.6¦18.507
+MA.5.NSO.1.5	carry	10¦10.0	9.99¦10.01¦9.996
+MA.5.NSO.1.5	half	27.0	26¦26.5
+MA.5.NSO.2.5	tenth-of	1.420¦71/50	142¦14.02¦0.142
+MA.5.NSO.2.5	hundredth-of	0.3060¦306/1000	3.06¦3060¦0.36
+MA.5.NSO.2.5	count-tenths	204.0	2.04¦24¦2040
+MA.5.NSO.2.5	count-hundredths	1,230¦1230.0	123¦0.123¦1203
+MA.5.FR.2.4	share	2/24¦3/36	4/3¦1/7¦3/4
+MA.5.FR.2.4	groups	12.0¦36/3	4/3¦1/12¦7
+MA.5.FR.2.4	share-eighth	2/32¦0.0625	1/4¦16¦1/10
+MA.5.FR.2.4	scoops	20.0¦40/2	5/4¦1/20¦9
+MA.5.GR.3.1	layers	24.0	12¦9¦14
+MA.5.GR.3.1	hidden	27.0	19¦9¦18
+MA.5.GR.3.1	fill	40.0	30¦10¦11
+MA.5.GR.3.1	one-high	18.0	9¦10¦36

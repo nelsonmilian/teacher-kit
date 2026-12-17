@@ -1,0 +1,64 @@
+checker = "dsl"
+example = false
+grade = 4
+benchmarks = ["MA.4.NSO.2.6"]
+langs = ["en"]
+
+[title]
+en = 'A tenth or a hundredth away'
+
+[[problem]]
+id = 'tenth-more'
+level = 'practice'
+form = 'direct'
+answer = '2.41'
+given = { n = '2.31' }
+check = 'expanded(given.n).value() + 1 / 10'
+cross_check = '(given.n * 10 + 1) / 10'
+trap = 'given.n + 1 / 100'
+text = { en = 'What number is one tenth more than {given.n}?' }
+work = { en = 'Show the change on a place-value chart.' }
+hints = { en = ['A tenth is 0.1.', 'Look at the 3 in the tenths place.', 'Add one tenth and keep the hundredths.'] }
+solution = { en = ['There were 3 tenths and now there are 4.', 'The number is {}.'] }
+
+[[problem]]
+id = 'tenth-less'
+level = 'practice'
+form = 'missing'
+answer = '4.96'
+given = { n = '5.06' }
+check = 'expanded(given.n).value() - 1 / 10'
+cross_check = '(given.n * 10 - 1) / 10'
+trap = 'given.n - 1 / 100'
+text = { en = 'A number is one tenth less than {given.n}. What is the missing number?' }
+work = { en = 'Show the change on a place-value chart.' }
+hints = { en = ['There are no tenths showing.', 'Trade 1 whole for 10 tenths.', 'Take 1 tenth and leave the 6 hundredths.'] }
+solution = { en = ['Trade a whole and subtract a tenth to leave 4 wholes and 9 tenths.', 'Keep the 6 hundredths to get {}.'] }
+
+[[problem]]
+id = 'hundredth-more'
+level = 'practice'
+form = 'compare'
+answer = '3.91'
+given = { n = '3.9' }
+check = 'expanded(given.n).value() + 1 / 100'
+cross_check = '(given.n * 100 + 1) / 100'
+trap = 'given.n + 1 / 10'
+text = { en = 'Which number is one hundredth more than {given.n}, 3.91 or 4?' }
+work = { en = 'Show the change on a place-value chart.' }
+hints = { en = ['Write 3.9 as 3.90.', 'A hundredth is 0.01.', 'Change the hundredths digit.'] }
+solution = { en = ['There are 90 hundredths after the 3 wholes.', 'One more hundredth gives {}.'] }
+
+[[problem]]
+id = 'hundredth-less'
+level = 'practice'
+form = 'mistake'
+answer = '1.09'
+given = { n = '1.10' }
+check = 'expanded(given.n).value() - 1 / 100'
+cross_check = '(given.n * 100 - 1) / 100'
+trap = 'given.n - 1 / 10'
+text = { en = 'Nia writes 1.00 for one hundredth less than {given.n}. What number should she write?' }
+work = { en = 'Show the change on a place-value chart.' }
+hints = { en = ['One tenth is 10 hundredths.', 'Trade the tenth for hundredths.', 'Remove just 1 hundredth.'] }
+solution = { en = ['From 10 hundredths take 1 hundredth, leaving 9.', 'Together with 1 whole this makes {}.'] }

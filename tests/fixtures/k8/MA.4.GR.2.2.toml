@@ -1,0 +1,74 @@
+checker = "dsl"
+example = false
+grade = 4
+benchmarks = ["MA.4.GR.2.2"]
+langs = ["en"]
+
+[title]
+en = 'Same fence, same floor?'
+
+[[problem]]
+id = 'same-fence'
+level = 'practice'
+form = 'compare'
+answer = '3'
+unit = { en = 'square meters' }
+given = { a = 6, b = 2, c = 5, d = 3 }
+check = 'rect_area(given.c, given.d) - rect_area(given.a, given.b)'
+cross_check = 'given.c * (given.d - given.b) - (given.a - given.c) * given.b'
+trap = 'given.c + given.d'
+text = { en = 'Two gardens each use 16 meters of fence. One is {given.a} by {given.b} meters, the other {given.c} by {given.d} meters. How many more square meters does the second cover?' }
+work = { en = 'Check the fences and write both areas with unit words.' }
+hints = { en = ['Each pair of side lengths adds to 8.', 'Count the squares in each garden.', 'Subtract the first area from the second.'] }
+solution = { en = ['The fences are both 16 meters. The areas are 12 and 15 square meters.', 'The second covers {} more square meters.'] }
+
+[[problem]]
+id = 'same-floor'
+level = 'practice'
+form = 'direct'
+answer = '2'
+unit = { en = 'feet' }
+given = { a = 8, b = 3, c = 6, d = 4 }
+check = 'polygon_perimeter([given.a, given.b, given.a, given.b]) - polygon_perimeter([given.c, given.d, given.c, given.d])'
+cross_check = '2 * ((given.a - given.c) + (given.b - given.d))'
+trap = 'given.a + given.b - given.c - given.d'
+text = { en = 'Two mats each cover 24 square feet. The first is {given.a} feet by {given.b} feet and the second is {given.c} feet by {given.d} feet. How many more feet of edging does the first need?' }
+work = { en = 'Check the areas and write both perimeters with unit words.' }
+hints = { en = ['Edging goes all the way around.', 'The first mat has two 8-foot and two 3-foot sides.', 'The second has two 6-foot and two 4-foot sides.'] }
+solution = { en = ['Each mat covers 24 square feet. Their perimeters are 22 feet and 20 feet.', 'The first needs {} more feet of edging.'] }
+
+[[problem]]
+id = 'new-width'
+level = 'practice'
+form = 'missing'
+answer = '24'
+unit = { en = 'square centimeters' }
+given = { a = 7, b = 3, c = 4 }
+check = '''
+let half = polygon_perimeter([given.a, given.b, given.a, given.b]) / 2
+rect_area(given.c, half - given.c)
+'''
+cross_check = 'given.c * (given.a + given.b - given.c)'
+trap = 'given.a * given.b'
+text = { en = 'A {given.a} centimeter by {given.b} centimeter rectangle and a rectangle {given.c} centimeters wide have the same perimeter. Find the area of the second rectangle in square centimeters.' }
+work = { en = 'Find the missing side first, then label the area.' }
+hints = { en = ['Both perimeters are 20 centimeters.', 'The length and width together make 10 centimeters.', 'Take 4 from 10 to get the length.'] }
+solution = { en = ['The second rectangle measures 4 centimeters by 6 centimeters.', 'It covers {} square centimeters.'] }
+
+[[problem]]
+id = 'new-edge'
+level = 'practice'
+form = 'mistake'
+answer = '26'
+unit = { en = 'feet' }
+given = { a = 6, b = 6, c = 4 }
+check = '''
+let side = rect_area(given.a, given.b) / given.c
+polygon_perimeter([side, given.c, side, given.c])
+'''
+cross_check = '2 * (given.c + given.a * given.b / given.c)'
+trap = '2 * (given.a + given.b)'
+text = { en = 'A {given.a} foot by {given.b} foot rug is cut and rearranged into a rectangle {given.c} feet wide with the same area. Jan thinks the perimeter stays the same. Find the new perimeter in feet.' }
+work = { en = 'Show how the length changes and label each side.' }
+hints = { en = ['The rug covers 36 square feet.', 'Divide the area by the new width.', 'Add the four new sides.'] }
+solution = { en = ['The rearranged rug is 4 feet by 9 feet.', 'Its edges total {} feet.'] }

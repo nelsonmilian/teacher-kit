@@ -1,0 +1,72 @@
+checker = "dsl"
+example = false
+grade = 3
+benchmarks = ["MA.3.GR.2.1"]
+langs = ["en"]
+
+[title]
+en = 'Cover a board with unit squares'
+
+[[problem]]
+id = 'cover'
+level = 'practice'
+form = 'direct'
+answer = '1, 2, 3, 4, 5, 6'
+show_as = 'math'
+given = { cols = 3, rows = 2 }
+check = 'range(1, rect_area(given.cols, given.rows) + 1)'
+cross_check = '[1, 2, given.cols, given.cols + 1, given.cols + 2, given.cols + given.cols * (given.rows - 1)]'
+trap = 'range(1, given.cols + given.rows + 1)'
+text = { en = 'A board has 3 rows of {given.cols} square cells, numbered from 1 across each row, starting at the top left. Cover the top {given.rows} rows with one unit square per cell. List the cells you cover in order, separated by commas.' }
+figure = { shape = [[0, 0], ['{given.cols}', 0], ['{given.cols}', 3], [0, 3]], grid = true }
+work = { en = 'Use the grid to place a square in each needed cell. Leave no gaps or overlaps.' }
+hints = { en = ['Start in the top left cell.', 'Cover each of the three cells across the top.', 'Cover the next full row too.'] }
+solution = { en = ['Cover cells 1 through 3 in the first row, then 4 through 6 in the next.', 'The covered cells are {}.'] }
+
+[[problem]]
+id = 'gap'
+level = 'practice'
+form = 'mistake'
+answer = '5, 6, 7, 8'
+show_as = 'math'
+given = { cols = 4, rows = 2 }
+check = 'range(given.cols + 1, rect_area(given.cols, given.rows) + 1)'
+cross_check = '[given.cols + 1, given.cols + 2, given.cols * given.rows - 1, given.cols * given.rows]'
+trap = '[given.cols + 1, given.cols + 2, given.cols + 2, given.cols * given.rows]'
+text = { en = 'A board has {given.rows} rows of {given.cols} square cells. Number them from 1 across each row, starting at the top left. Ben covered cells 5, 6, 6, 8. Cover just the bottom row without a gap or an overlap. List the cells from left to right, separated by commas.' }
+figure = { shape = [[0, 0], ['{given.cols}', 0], ['{given.cols}', '{given.rows}'], [0, '{given.rows}']], grid = true }
+work = { en = 'Cross out the extra tile and put it in the gap.' }
+hints = { en = ['Look below the top row.', 'Use one square per cell.', 'Cell 6 has two tiles and cell 7 has none.'] }
+solution = { en = ['Move one of the two tiles on 6 to 7.', 'The tiles now cover {}.'] }
+
+[[problem]]
+id = 'count'
+level = 'practice'
+form = 'direct'
+answer = '15'
+unit = { en = 'square centimeters' }
+given = { w = 5, h = 3 }
+check = 'rect_area(given.w, given.h)'
+cross_check = 'given.w + (given.h - 1) * given.w'
+trap = '2 * (given.w + given.h)'
+text = { en = 'Count the square centimeters in the rectangle. Each of the {given.h} rows is {given.w} squares long. Write the area in square centimeters.' }
+figure = { shape = [[0, 0], ['{given.w}', 0], ['{given.w}', '{given.h}'], [0, '{given.h}']], grid = true }
+work = { en = 'Mark each unit square as you count it.' }
+hints = { en = ['Each small square covers one square centimeter.', 'Count the 5 squares in the top row.', 'Count by fives for the 3 rows.'] }
+solution = { en = ['There are 5 squares in each of 3 rows.', 'The area is {} square centimeters.'] }
+
+[[problem]]
+id = 'edge'
+level = 'practice'
+form = 'compare'
+answer = '8'
+unit = { en = 'square centimeters' }
+given = { w = 4, h = 2 }
+check = 'rect_area(given.w, given.h)'
+cross_check = 'given.w + (given.h - 1) * given.w'
+trap = '2 * (given.w + given.h)'
+text = { en = 'Which is the area of this rectangle, 8 or 12 square centimeters? Each of the {given.h} rows is {given.w} squares long. Write the area in square centimeters.' }
+figure = { shape = [[0, 0], ['{given.w}', 0], ['{given.w}', '{given.h}'], [0, '{given.h}']], grid = true }
+work = { en = 'Mark each unit square as you count it.' }
+hints = { en = ['Count the squares inside the rectangle.', 'Each row contains 4 squares.', 'Combine the two rows.'] }
+solution = { en = ['The two rows each have 4 unit squares.', 'The area is {} square centimeters.'] }

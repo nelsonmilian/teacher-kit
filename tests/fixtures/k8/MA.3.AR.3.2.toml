@@ -1,0 +1,68 @@
+checker = "dsl"
+example = false
+grade = 3
+benchmarks = ["MA.3.AR.3.2"]
+langs = ["en"]
+
+[title]
+en = 'Is it a multiple?'
+
+[[problem]]
+id = 'beyond'
+level = 'practice'
+form = 'direct'
+answer = 'true'
+show_as = 'text'
+given = { n = 91, d = 7 }
+check = 'gcd(given.n, given.d) == given.d'
+cross_check = 'floor(given.n / given.d) * given.d == given.n'
+trap = 'given.n <= 12 * given.d'
+text = { en = 'True or false? {given.n} is a multiple of {given.d}. Consider groups beyond 12 as well.' }
+work = { en = 'Show a product or a division that supports your decision.' }
+hints = { en = ['Start with 12 groups of 7.', 'That makes 84.', 'One more 7 makes 91.'] }
+solution = { en = ['Thirteen groups of 7 make 91 exactly.', 'The statement is {}.'] }
+
+[[problem]]
+id = 'remainder'
+level = 'practice'
+form = 'mistake'
+answer = 'false'
+show_as = 'text'
+given = { n = 55, d = 6 }
+check = 'gcd(given.n, given.d) == given.d'
+cross_check = 'floor(given.n / given.d) * given.d == given.n'
+trap = 'given.n > given.d'
+text = { en = 'Ari says {given.n} is a multiple of {given.d} because it is close to 54. Is the claim true or false?' }
+work = { en = 'Show a product or a division that supports your decision.' }
+hints = { en = ['Look for two neighboring multiples.', 'Nine sixes make 54.', 'Ten sixes make 60.'] }
+solution = { en = ['55 lies between consecutive multiples of 6.', 'The claim is {}.'] }
+
+[[problem]]
+id = 'one'
+level = 'practice'
+form = 'compare'
+answer = 'true'
+show_as = 'text'
+given = { n = 37, d = 1 }
+check = 'gcd(given.n, given.d) == given.d'
+cross_check = 'floor(given.n / given.d) * given.d == given.n'
+trap = 'given.n == given.d'
+text = { en = 'Compare {given.n} with groups of {given.d}. Is it true or false that {given.n} is a multiple of {given.d}?' }
+work = { en = 'Show a product or a division that supports your decision.' }
+hints = { en = ['Each group has 1.', 'There can be as many groups as objects.', 'Nothing is left over.'] }
+solution = { en = ['Thirty-seven groups of 1 make 37.', 'The statement is {}.'] }
+
+[[problem]]
+id = 'upper'
+level = 'practice'
+form = 'direct'
+answer = 'true'
+show_as = 'text'
+given = { n = 144, d = 9 }
+check = 'gcd(given.n, given.d) == given.d'
+cross_check = 'floor(given.n / given.d) * given.d == given.n'
+trap = 'given.n / given.d == given.d'
+text = { en = 'True or false? {given.n} is a multiple of {given.d}.' }
+work = { en = 'Show a product or a division that supports your decision.' }
+hints = { en = ['Ten nines make 90.', 'There are 54 left to group.', 'Six more nines make 54.'] }
+solution = { en = ['Sixteen nines make 144 with none left.', 'The statement is {}.'] }

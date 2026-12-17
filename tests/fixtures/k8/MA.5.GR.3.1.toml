@@ -1,0 +1,68 @@
+checker = "dsl"
+example = false
+grade = 5
+benchmarks = ["MA.5.GR.3.1"]
+langs = ["en"]
+
+[title]
+en = 'How many unit cubes fill the prism?'
+
+[[problem]]
+id = 'layers'
+level = 'practice'
+form = 'direct'
+answer = '24'
+given = { l = 4, w = 3, h = 2 }
+check = 'prism_volume(rect_area(given.l, given.w), given.h)'
+cross_check = 'given.l * (given.w * given.h)'
+trap = 'given.l * given.w'
+text = { en = 'Count the unit cubes that fill this right rectangular prism. Give the volume in cubic units. The edges measure {given.l}, {given.w} and {given.h} units.' }
+figure = { box = ['{given.l}', '{given.w}', '{given.h}'], fill = 'full' }
+work = { en = 'Show a count for each layer.' }
+hints = { en = ['Count the cubes in a row.', 'Each layer has 3 rows of 4.', 'There are two full layers.'] }
+solution = { en = ['Each layer holds 12 cubes.', 'Both layers together fill {} cubic units.'] }
+
+[[problem]]
+id = 'hidden'
+level = 'practice'
+form = 'mistake'
+answer = '27'
+given = { l = 3, w = 3, h = 3 }
+check = 'prism_volume(rect_area(given.l, given.w), given.h)'
+cross_check = 'given.l * (given.w * given.h)'
+trap = 'given.l * given.w * given.h - (given.l - 1) * (given.w - 1) * (given.h - 1)'
+text = { en = 'Luz counts 19 cubes she can see in this solid cube. Count all the unit cubes, including the hidden ones. Give the volume in cubic units. The edges measure {given.l}, {given.w} and {given.h} units.' }
+figure = { box = ['{given.l}', '{given.w}', '{given.h}'], fill = 'full' }
+work = { en = 'Show a count for each layer.' }
+hints = { en = ['Look at the rows on top.', 'Each layer has 9 cubes.', 'Count the same number in all three layers.'] }
+solution = { en = ['Three layers each hold 9 cubes.', 'The full cube has a volume of {} cubic units.'] }
+
+[[problem]]
+id = 'fill'
+level = 'practice'
+form = 'missing'
+answer = '40'
+given = { l = 5, w = 2, h = 4 }
+check = 'prism_volume(rect_area(given.l, given.w), given.h)'
+cross_check = 'given.l * (given.w * given.h)'
+trap = 'given.l * given.w * (given.h - 1)'
+text = { en = 'Only the bottom layer is in place. How many unit cubes will the completed prism contain in all? Give its volume in cubic units. The edges measure {given.l}, {given.w} and {given.h} units.' }
+figure = { box = ['{given.l}', '{given.w}', '{given.h}'], fill = 'layer' }
+work = { en = 'Show a count for each layer.' }
+hints = { en = ['Each layer has two rows.', 'Each row holds 5 cubes.', 'The prism is 4 cubes high.'] }
+solution = { en = ['The first layer holds 10 cubes and each new layer holds 10 more.', 'Four full layers fill {} cubic units.'] }
+
+[[problem]]
+id = 'one-high'
+level = 'practice'
+form = 'compare'
+answer = '18'
+given = { l = 6, w = 3, h = 1 }
+check = 'prism_volume(rect_area(given.l, given.w), given.h)'
+cross_check = 'given.l * (given.w * given.h)'
+trap = 'given.l + given.w'
+text = { en = 'Does this single layer fill 9 or 18 cubic units? Count the cubes and give the volume in cubic units. The edges measure {given.l}, {given.w} and {given.h} units.' }
+figure = { box = ['{given.l}', '{given.w}', '{given.h}'], fill = 'full' }
+work = { en = 'Show a count for each layer.' }
+hints = { en = ['Look at the one layer.', 'There are 3 rows.', 'Count 6 cubes in each row.'] }
+solution = { en = ['Three rows of 6 fill the only layer.', 'The volume is {} cubic units.'] }

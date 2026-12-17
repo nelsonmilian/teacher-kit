@@ -1,0 +1,78 @@
+checker = "dsl"
+example = false
+grade = 4
+benchmarks = ["MA.4.NSO.2.1"]
+langs = ["en"]
+
+[title]
+en = 'Related facts through twelve'
+
+[[problem]]
+id = 'twelves'
+level = 'practice'
+form = 'direct'
+answer = '144'
+given = { a = 12, b = 12 }
+check = 'given.a * given.b'
+cross_check = 'given.a * 10 + given.a * (given.b - 10)'
+trap = 'given.a + given.b'
+text = { en = 'Find \({given.a} \times {given.b}\).' }
+work = { en = 'Write the fact.' }
+hints = { en = ['Think of ten twelves.', 'Two more twelves make 24.', 'Add 24 to 120.'] }
+solution = { en = ['Ten twelves and two twelves make twelve twelves.', 'The product is {}.'] }
+
+[[problem]]
+id = 'reverse'
+level = 'practice'
+form = 'missing'
+answer = '12'
+given = { a = 144, b = 12 }
+check = 'given.a / given.b'
+cross_check = 'given.a / (given.b / 2) / 2'
+trap = 'given.a / given.b - 1'
+text = { en = 'Fill the box in \({given.a} \div {given.b} = \square\).' }
+work = { en = 'Check with the related product.' }
+hints = { en = ['Think of a multiplication fact.', 'The product is 144.', 'The two factors are the same.'] }
+solution = { en = ['Twelve groups of 12 make 144.', 'The quotient is {}.'] }
+
+[[problem]]
+id = 'nines'
+level = 'practice'
+form = 'mistake'
+answer = '63'
+given = { a = 7, b = 9 }
+check = 'given.a * given.b'
+cross_check = 'given.a * 10 - given.a * (10 - given.b)'
+trap = 'given.a * (given.b - 1)'
+text = { en = 'Omar says \({given.a} \times {given.b}\) is 56. What is the correct product?' }
+work = { en = 'Write the next fact after seven eights.' }
+hints = { en = ['Eight sevens make 56.', 'One more seven makes nine sevens.', 'Add 7 to 56.'] }
+solution = { en = ['Nine sevens make one more seven than eight sevens.', 'The product is {}.'] }
+
+[[problem]]
+id = 'sevens'
+level = 'practice'
+form = 'direct'
+answer = '9'
+given = { a = 63, b = 7 }
+check = 'given.a / given.b'
+cross_check = '10 - (10 * given.b - given.a) / given.b'
+trap = 'given.b'
+text = { en = 'Find \({given.a} \div {given.b}\).' }
+work = { en = 'Write the related multiplication fact.' }
+hints = { en = ['How many sevens are in 63?', 'Ten sevens make 70.', '63 is one seven less.'] }
+solution = { en = ['Nine groups of 7 make 63.', 'The quotient is {}.'] }
+
+[[problem]]
+id = 'zero'
+level = 'practice'
+form = 'direct'
+answer = '0'
+given = { a = 0, b = 11 }
+check = 'given.a / given.b'
+cross_check = '(given.a + given.b) / given.b - 1'
+trap = 'given.b'
+text = { en = 'Find \({given.a} \div {given.b}\).' }
+work = { en = 'Write the related multiplication fact.' }
+hints = { en = ['The total is zero.', 'Share it equally among 11 groups.', 'Each group gets the same amount.'] }
+solution = { en = ['Eleven groups of zero make zero.', 'The quotient is {}.'] }

@@ -1,0 +1,64 @@
+checker = "dsl"
+example = false
+grade = 4
+benchmarks = ["MA.4.NSO.2.2"]
+langs = ["en"]
+
+[title]
+en = 'Products in parts'
+
+[[problem]]
+id = 'two-by-two'
+level = 'practice'
+form = 'direct'
+answer = '864'
+given = { a = 36, b = 24 }
+check = 'given.a * given.b'
+cross_check = 'given.a * 20 + given.a * (given.b - 20)'
+trap = 'given.a * (given.b - 20)'
+text = { en = 'Find \({given.a} \times {given.b}\). Use 20 as part of 24 if it helps.' }
+work = { en = 'Show the partial products you used.' }
+hints = { en = ['Break 24 into tens and ones.', 'Twenty groups of 36 make 720.', 'Four groups of 36 make 144.'] }
+solution = { en = ['The partial products are 720 and 144.', 'Their sum is {}.'] }
+
+[[problem]]
+id = 'inside-zero'
+level = 'practice'
+form = 'mistake'
+answer = '3672'
+given = { a = 204, b = 18 }
+check = 'given.a * given.b'
+cross_check = 'given.a * 10 + given.a * (given.b - 10)'
+trap = 'given.a * (1 + given.b - 10)'
+text = { en = 'For \({given.a} \times {given.b}\), Jo adds 204 and 1,632. What is the correct product?' }
+work = { en = 'Show the value of the 1 in 18.' }
+hints = { en = ['The 1 in 18 stands for one ten.', 'Ten groups of 204 make 2,040.', 'Eight groups of 204 make 1,632.'] }
+solution = { en = ['The tens contribute 2,040 and the ones contribute 1,632.', 'Adding gives {}.'] }
+
+[[problem]]
+id = 'near-hundred'
+level = 'practice'
+form = 'compare'
+answer = '12375'
+given = { a = 125, b = 99 }
+check = 'given.a * given.b'
+cross_check = 'given.a * 100 - given.a * (100 - given.b)'
+trap = 'given.a * 100'
+text = { en = 'Which is \({given.a} \times {given.b}\), 12,375 or 12,500?' }
+work = { en = 'Compare the product to a hundred groups.' }
+hints = { en = ['One hundred groups make 12,500.', 'You need one fewer group.', 'Subtract 125.'] }
+solution = { en = ['The product is 125 less than 12,500.', 'That gives {}.'] }
+
+[[problem]]
+id = 'tens'
+level = 'practice'
+form = 'missing'
+answer = '20160'
+given = { a = 672, b = 30 }
+check = 'given.a * given.b'
+cross_check = 'given.a * (given.b / 10) * 10'
+trap = 'given.a * given.b / 10'
+text = { en = 'What number belongs in \(\square = {given.a} \times {given.b}\)?' }
+work = { en = 'Show the groups of ten.' }
+hints = { en = ['Think of 30 as 3 tens.', 'Three groups of 672 make 2,016.', 'Count that many tens.'] }
+solution = { en = ['There are 2,016 tens in the product.', 'That is {} ones.'] }

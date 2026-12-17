@@ -1,0 +1,64 @@
+checker = "dsl"
+example = false
+grade = 5
+benchmarks = ["MA.5.FR.2.4"]
+langs = ["en"]
+
+[title]
+en = 'Share a fraction or count fractional groups'
+
+[[problem]]
+id = 'share'
+level = 'practice'
+form = 'direct'
+answer = '1/12'
+given = { d = 3, n = 4 }
+check = '(1 / given.d) / given.n'
+cross_check = '1 / (given.d * given.n)'
+trap = 'given.n / given.d'
+text = { en = 'Share \(\frac{1}{{given.d}}\) of a loaf equally among {given.n} people. What fraction of the whole loaf does each get?' }
+work = { en = 'Divide a drawing of one third into equal shares.' }
+hints = { en = ['Draw the loaf in thirds.', 'Cut each third into 4 equal parts.', 'Count the small parts in the whole loaf.'] }
+solution = { en = ['The whole loaf would have 12 of these shares.', 'One person gets {} of the loaf.'] }
+
+[[problem]]
+id = 'groups'
+level = 'practice'
+form = 'compare'
+answer = '12'
+given = { n = 4, d = 3 }
+check = 'given.n / (1 / given.d)'
+cross_check = 'given.n * given.d'
+trap = 'given.n / given.d'
+text = { en = 'Cut {given.n} loaves into pieces each \(\frac{1}{{given.d}}\) of a loaf. Are there 12 pieces or just over 1 piece? Give the number of pieces.' }
+work = { en = 'Show the pieces in each loaf.' }
+hints = { en = ['One loaf has 3 thirds.', 'There are 4 whole loaves.', 'Count 4 groups of 3 thirds.'] }
+solution = { en = ['You get 3 pieces from each of 4 loaves.', 'There are {} pieces.'] }
+
+[[problem]]
+id = 'share-eighth'
+level = 'practice'
+form = 'mistake'
+answer = '1/16'
+given = { d = 8, n = 2 }
+check = '(1 / given.d) / given.n'
+cross_check = '1 / (given.d * given.n)'
+trap = 'given.n / given.d'
+text = { en = 'Bo says \(\frac{1}{{given.d}} \div {given.n}\) is one fourth. What is the quotient?' }
+work = { en = 'Draw a bar and split each eighth in half.' }
+hints = { en = ['Splitting an eighth makes smaller parts.', 'Make two equal parts from each eighth.', 'There are twice as many parts in the whole.'] }
+solution = { en = ['Each eighth becomes two sixteenths.', 'One of the two shares is {}.'] }
+
+[[problem]]
+id = 'scoops'
+level = 'practice'
+form = 'missing'
+answer = '20'
+given = { n = 5, d = 4 }
+check = 'given.n / (1 / given.d)'
+cross_check = 'given.d * given.n'
+trap = 'given.n / given.d'
+text = { en = 'A jar holds {given.n} cups. Each scoop holds \(\frac{1}{{given.d}}\) cup. Fill in the missing number of full scoops that empty the jar.' }
+work = { en = 'Mark off quarter cups on a number line.' }
+hints = { en = ['Four scoops make a cup.', 'You need that many scoops for each cup.', 'Count by 4 for 5 cups.'] }
+solution = { en = ['Five groups of four quarter cups fill the jar.', 'It takes {} scoops.'] }

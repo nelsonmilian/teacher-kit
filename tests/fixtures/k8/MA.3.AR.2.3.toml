@@ -1,0 +1,78 @@
+checker = "dsl"
+example = false
+grade = 3
+benchmarks = ["MA.3.AR.2.3"]
+langs = ["en"]
+
+[title]
+en = 'Find the unknown in a fact family'
+
+[[problem]]
+id = 'factor'
+level = 'practice'
+form = 'missing'
+answer = '8'
+given = { total = 56 }
+check = 'Machine("× 7").in(given.total)'
+cross_check = 'given.total / 7'
+trap = 'given.total - 7'
+text = { en = 'What whole number makes \(n \times 7 = {given.total}\) true?' }
+work = { en = 'Check by multiplying.' }
+hints = { en = ['Think of equal groups of 7.', 'There are 56 objects altogether.', 'How many sevens make 56?'] }
+solution = { en = ['Eight sevens make 56.', 'The missing factor is {}.'] }
+
+[[problem]]
+id = 'other-factor'
+level = 'practice'
+form = 'backwards'
+answer = '6'
+given = { total = 66 }
+check = 'Machine("× 11").in(given.total)'
+cross_check = 'given.total / 11'
+trap = 'given.total / 11 + 1'
+text = { en = 'Find the missing number in \({given.total} = 11 \times \square\).' }
+work = { en = 'Write a division fact with the same total.' }
+hints = { en = ['Keep 66 as the total.', 'Think of the elevens facts.', 'Eleven fives are 55. Count one more eleven.'] }
+solution = { en = ['Eleven groups of 6 make 66.', 'The missing number is {}.'] }
+
+[[problem]]
+id = 'dividend'
+level = 'practice'
+form = 'direct'
+answer = '108'
+given = { q = 9 }
+check = 'Machine("÷ 12").in(given.q)'
+cross_check = 'given.q * 12'
+trap = '12 - given.q'
+text = { en = 'Find \(a\) in \(a \div 12 = {given.q}\).' }
+work = { en = 'Check your total by sharing it.' }
+hints = { en = ['The unknown is the total.', 'Twelve groups each have 9.', 'Combine ten nines and two nines.'] }
+solution = { en = ['Ninety and 18 make 108.', 'The dividend is {}.'] }
+
+[[problem]]
+id = 'divisor'
+level = 'practice'
+form = 'mistake'
+answer = '5'
+given = { total = 45 }
+check = 'Machine("× 9").in(given.total)'
+cross_check = 'given.total / 9'
+trap = 'given.total - 9'
+text = { en = 'Teo puts 36 in the box in \(9 = {given.total} \div \square\). What belongs there?' }
+work = { en = 'Write a multiplication equation to check the divisor.' }
+hints = { en = ['Each group has 9.', 'The number of groups times 9 must be 45.', 'Count by nines to 45.'] }
+solution = { en = ['Five groups of 9 make 45.', 'The missing divisor is {}.'] }
+
+[[problem]]
+id = 'quotient'
+level = 'practice'
+form = 'direct'
+answer = '7'
+given = { total = 84, d = 12 }
+check = 'given.total / given.d'
+cross_check = '(given.total / 2) / (given.d / 2)'
+trap = 'given.total / given.d - 1'
+text = { en = 'Find \(b\) in \({given.total} \div {given.d} = b\).' }
+work = { en = 'Write the product that checks the quotient.' }
+hints = { en = ['Share 84 among 12 groups.', 'Six twelves make 72.', 'One more twelve makes 84.'] }
+solution = { en = ['Twelve groups of 7 make 84.', 'The quotient is {}.'] }

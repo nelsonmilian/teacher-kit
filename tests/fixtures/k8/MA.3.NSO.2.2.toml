@@ -1,0 +1,71 @@
+checker = "dsl"
+example = false
+grade = 3
+benchmarks = ["MA.3.NSO.2.2"]
+langs = ["en"]
+
+[title]
+en = 'One array, two expressions'
+
+[[problem]]
+id = 'total'
+level = 'practice'
+form = 'direct'
+answer = '24'
+given = { rows = 6, each = 4 }
+check = 'given.rows * given.each'
+cross_check = 'given.rows * 2 + given.rows * (given.each - 2)'
+trap = 'given.rows + given.each'
+text = { en = 'A tray has {given.rows} rows with {given.each} seeds in each row. How many seeds are on the tray?' }
+work = { en = 'Sketch a dot for each seed.' }
+hints = { en = ['Draw a row of 4 dots.', 'Make 6 rows the same size.', 'Count the dots by fours.'] }
+solution = { en = ['Six groups of 4 fill the tray.', 'There are {} seeds.'] }
+
+[[problem]]
+id = 'groups'
+level = 'practice'
+form = 'missing'
+answer = '4'
+given = { total = 24, rows = 6 }
+check = 'given.total / given.rows'
+cross_check = '(given.total / 2) / (given.rows / 2)'
+trap = 'given.total - given.rows'
+text = { en = 'Place {given.total} seeds in {given.rows} equal rows. How many seeds belong in each row?' }
+work = { en = 'Mark equal groups on a sketch of the tray.' }
+hints = { en = ['Make 6 rows.', 'Put one seed in each row on every turn.', 'Count the turns until all 24 seeds are used.'] }
+solution = { en = ['Six equal rows share all 24 seeds.', 'Each row has {} seeds.'] }
+
+[[problem]]
+id = 'one-array'
+level = 'practice'
+form = 'direct'
+answer = '6 × 4'
+show_as = 'math'
+given = { rows = 6, cols = 4 }
+check = 'Product(given.rows, given.cols)'
+cross_check = 'Product(given.cols, given.rows)'
+trap = 'Sum(given.rows, given.cols)'
+text = { en = 'Represent the tray of {given.rows} rows of {given.cols} seeds with one multiplication expression. Leave the factors visible.' }
+figure = { shape = [[0, 0], ['{given.cols}', 0], ['{given.cols}', '{given.rows}'], [0, '{given.rows}']], grid = true }
+work = { en = 'Draw the rows and match each factor to the array.' }
+hints = { en = ['One factor counts the rows.', 'The other counts the seeds in a row.', 'Use a multiplication sign between the factors.'] }
+solution = { en = ['The array shows 6 equal groups with 4 in each.', 'One product for this array is {}.'] }
+
+[[problem]]
+id = 'split-array'
+level = 'practice'
+form = 'compare'
+answer = '6 × 2 + 6 × 2'
+show_as = 'math'
+given = { rows = 6, cols = 4 }
+check = 'Sum(Product(given.rows, 2), Product(given.rows, given.cols - 2))'
+cross_check = '''
+let half = given.cols / 2
+Sum(Product(half, given.rows), Product(half, given.rows))
+'''
+trap = 'Sum(Product(given.rows, given.cols), Product(given.rows, 2))'
+text = { en = 'Use the same tray of {given.rows} rows and {given.cols} columns. Split it into two equal parts after column 2. Write the sum of the two products for those parts.' }
+figure = { shape = [[0, 0], ['{given.cols}', 0], ['{given.cols}', '{given.rows}'], [0, '{given.rows}']], grid = true }
+work = { en = 'Draw the split and show how the two parts make one array.' }
+hints = { en = ['Both parts still have 6 rows.', 'Each row has 2 seeds on either side of the split.', 'Write a product for each part and add the products.'] }
+solution = { en = ['Two smaller arrays each have 6 rows of 2.', 'The same tray is represented by {}.'] }
