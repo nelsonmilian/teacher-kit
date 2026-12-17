@@ -1,0 +1,74 @@
+checker = "dsl"
+example = false
+grade = 6
+benchmarks = ["MA.6.DP.1.6"]
+langs = ["en"]
+
+[title]
+en = "What happens to the mean, median, range and IQR when data change"
+
+# One value changes: the mean moves by the change shared among all the values.
+[[problem]]
+id = "mean-moves"
+level = "practice"
+form = "direct"
+answer = "3"
+given = { before = [4, 6, 7, 9, 10, 12], after = [4, 6, 7, 9, 10, 30] }
+check = 'Data(given.after).mean() - Data(given.before).mean()'
+cross_check = '(given.after[5] - given.before[5]) / len(given.before)'
+trap = 'given.after[5] - given.before[5]'
+text = { en = 'Six friends saved this many dollars last week: {given.before}. The friend who saved $12 finds that they really saved $30, so the data become {given.after}. By how many dollars does the mean change?' }
+work = { en = "Find the mean before and the mean after, then subtract." }
+hints = { en = ["Add the values before the change and divide by 6.", "Do the same for the values after the change.", "The mean is a share of the total, so the change is shared among all six friends."] }
+solution = { en = ["The mean was 8 dollars and is now 11 dollars. The total went up by 18, shared among 6 friends.", "The mean changes by {} dollars."] }
+
+# A new extreme value: both the range and the IQR are recomputed, and they do not react alike.
+[[problem]]
+id = "new-extreme"
+level = "practice"
+form = "missing"
+answer = "38, 2"
+given = { old = [4, 6, 7, 9, 10, 12], new = [4, 6, 7, 9, 10, 12, 50] }
+check = '[Data(given.new).range() - Data(given.old).range(), Data(given.new).iqr() - Data(given.old).iqr()]'
+cross_check = '[Data(given.new).max() - Data(given.new).min() - (Data(given.old).max() - Data(given.old).min()), Data(given.new).q3() - Data(given.new).q1() - (Data(given.old).q3() - Data(given.old).q1())]'
+trap = '[Data(given.new).range() - Data(given.old).range(), Data(given.new).range() - Data(given.old).iqr()]'
+text = { en = 'A seventh friend joins and saved $50, so the data {given.old} become {given.new}. By how much does the range increase, and by how much does the interquartile range increase? Give the two increases in that order. Take the quartiles as the medians of the lower half and the upper half, leaving out the median when the count is odd.' }
+work = { en = "Put the data in order, find the median, then the quartiles, then subtract." }
+hints = { en = ["With seven values the median is the fourth value. Leave it out of both halves.", "Each half has three values; the quartile is the middle one of its half.", "The range uses only the least and greatest values. The IQR uses the quartiles."] }
+solution = { en = ["The range grows from 8 to 46. The quartiles of the new data are 6 and 12, so the IQR grows from 4 to 6.", "The two increases are {}."] }
+
+# Which measure of center reacts to a very large value?
+[[problem]]
+id = "which-center"
+level = "stretch"
+form = "compare"
+answer = "mean"
+show_as = "text"
+given = { before = [32, 35, 38, 40, 41], after = [32, 35, 38, 40, 200] }
+check = 'if abs(Data(given.after).mean() - Data(given.before).mean()) > abs(Data(given.after).median() - Data(given.before).median()) { "mean" } else { "median" }'
+cross_check = 'if Data(given.after).sum() - Data(given.before).sum() > 0 && Data(given.after).median() == Data(given.before).median() { "mean" } else { "median" }'
+trap = 'if Data(given.before).mean() > Data(given.before).median() { "mean" } else { "median" }'
+text = { en = 'Five workers earn this many thousand dollars: {given.before}. The worker earning 41 gets a new job that pays 200, so the data become {given.after}. Which measure of center changes more, the mean or the median? Write mean or median.' }
+work = { en = "Find both measures before and after the change, then compare how far each moved." }
+hints = { en = ["Find the median before and after. It is the middle of five ordered values.", "Find the mean before and after.", "Which one stayed put and which one moved?"] }
+solution = { en = ["The median stays 38. The mean rises from 37.2 to 69.", "The measure that changes more is the {}."] }
+
+[[problem]]
+id = "describe"
+level = "stretch"
+form = "always"
+open = true
+text = { en = 'The data 4, 6, 7, 9, 10 and 12 become 4, 6, 7, 9, 10 and 30. Describe, in your own words, how the mean, the median, the range and the interquartile range change and why each does or does not.' }
+work = { en = "Find each measure before and after, then say what moved and why." }
+hints = { en = ["Which values does the median depend on?", "Which values does the range depend on?", "Does the interquartile range use the greatest value?"] }
+look_for = { en = ["Says the mean and the range increase because they use the changed value, and gives the new values.", "Says the median and the interquartile range stay the same here because the changed value is the greatest and stays above the quartiles.", "Gives a reason in words about what each measure depends on, not only the numbers."] }
+
+[[problem]]
+id = "choose-measure"
+level = "challenge"
+form = "most"
+open = true
+text = { en = 'The prices of homes on a street are 210, 220, 225, 230 and 235 thousand dollars. A new home sells for 900 thousand dollars and joins the data. A buyer wants to know the typical price on the street. Choose the mean or the median as the measure of center, and explain what the new sale does to each.' }
+work = { en = "Say which measure you choose and why, using the effect of the new sale." }
+hints = { en = ["Find both measures with and without the new sale.", "Which measure moved a lot?", "Which one still looks like a typical home on this street?"] }
+look_for = { en = ["Chooses a measure and gives a reason based on how the very high price affects it.", "Says the mean rises a lot and the median moves only slightly, or computes both.", "Accepts either choice if the reason fits the situation and the numbers are right."] }

@@ -1,0 +1,95 @@
+checker = "dsl"
+example = false
+grade = 8
+benchmarks = ["MA.8.DP.1.2"]
+langs = ["en"]
+
+[title]
+en = "Describing the pattern in a scatter plot"
+
+# Positive association from the line of best fit.
+[[problem]]
+id = "study"
+level = "practice"
+form = "direct"
+answer = "positive"
+show_as = "text"
+given = { xs = [1, 2, 3, 4, 5, 6], ys = [52, 58, 61, 70, 74, 83] }
+figure = { plane = [[0, 7], [40, 100]], step = [1, 10], axes = ["Hours studied", "Test score"], points = [[1, 52], [2, 58], [3, 61], [4, 70], [5, 74], [6, 83]] }
+check = 'if Data(given.xs).line(given.ys).slope > 0 { "positive" } else { "negative" }'
+cross_check = 'if Data(given.xs).r(given.ys) > 0 { "positive" } else { "negative" }'
+trap = 'if given.ys[0] > given.ys[5] { "positive" } else { "negative" }'
+text = { en = "The scatter plot shows the hours six students studied: {given.xs}, and their test scores: {given.ys}. Does the plot show a positive association or a negative association? Write positive or negative." }
+work = { en = "Look at what happens to the scores as the hours go up." }
+hints = { en = ["Read the points from left to right.", "As the hours go up, do the scores go up or down?", "A line of best fit through the points would slope up or down."] }
+solution = { en = ["As the hours go up, the scores go up, so the line of best fit slopes up.", "The association is {}."] }
+
+# Negative association: the first quantity goes up while the second goes down.
+[[problem]]
+id = "cocoa"
+level = "practice"
+form = "compare"
+answer = "negative"
+show_as = "text"
+given = { xs = [5, 10, 15, 20, 25, 30], ys = [48, 41, 33, 26, 18, 9] }
+figure = { plane = [[0, 35], [0, 60]], step = [5, 10], axes = ["Temperature (°C)", "Cups of cocoa sold"], points = [[5, 48], [10, 41], [15, 33], [20, 26], [25, 18], [30, 9]] }
+check = 'if Data(given.xs).line(given.ys).slope > 0 { "positive" } else { "negative" }'
+cross_check = 'if Data(given.xs).r(given.ys) > 0 { "positive" } else { "negative" }'
+trap = 'if given.ys[0] > given.ys[5] { "positive" } else { "negative" }'
+text = { en = "A cafe records the outside temperature in °C: {given.xs}, and the cups of hot cocoa sold: {given.ys}. Does the scatter plot show a positive or a negative association? Write positive or negative." }
+work = { en = "Look at what happens to the cocoa sales as the temperature goes up." }
+hints = { en = ["Read the points from left to right.", "As the temperature goes up, do the sales go up or down?", "Would a line of best fit slope up or down?"] }
+solution = { en = ["As the temperature goes up, the sales go down.", "The association is {}."] }
+
+# A table written from the largest x down: the mistake reads the order of the rows.
+[[problem]]
+id = "reversed"
+level = "stretch"
+form = "mistake"
+answer = "positive"
+show_as = "text"
+given = { xs = [8, 6, 4, 2, 1], ys = [90, 80, 64, 50, 41] }
+figure = { plane = [[0, 9], [30, 100]], step = [1, 10], axes = ["Weekly practice (hours)", "Free throws made (of 100)"], points = [[8, 90], [6, 80], [4, 64], [2, 50], [1, 41]] }
+check = 'if Data(given.xs).line(given.ys).slope > 0 { "positive" } else { "negative" }'
+cross_check = 'if Data(given.xs).r(given.ys) > 0 { "positive" } else { "negative" }'
+trap = 'if given.ys[0] < given.ys[4] { "positive" } else { "negative" }'
+text = { en = "A table lists weekly practice hours: {given.xs}, and free throws made: {given.ys}. Tara says the association is negative because the numbers get smaller down the table. Is the association positive or negative? Write positive or negative." }
+work = { en = "Compare the practice hours with the free throws made, point by point, not the order of the rows." }
+hints = { en = ["The rows are listed from the most practice down to the least.", "Take one student with a lot of practice and one with a little.", "Who made more free throws?"] }
+solution = { en = ["Students who practice more make more free throws, so the points rise to the right.", "The association is {}."] }
+
+# Describing all four features: a reader judges the description.
+[[problem]]
+id = "describe-all"
+level = "practice"
+form = "pattern"
+open = true
+figure = { plane = [[0, 10], [0, 100]], step = [1, 10], axes = ["Hours of sleep", "Reaction time (ms)"], points = [[4, 90], [5, 80], [5, 72], [6, 66], [6, 58], [7, 50], [7, 44], [8, 38], [9, 30], [8, 85]] }
+text = { en = "The scatter plot shows hours of sleep and reaction time for ten students. Describe the pattern of association: say whether it is positive or negative, linear or nonlinear, and strong or weak, and point out any outlier." }
+work = { en = "Write one sentence about each of the four features, and point to the points you mean." }
+hints = { en = ["Read the points from left to right: do they rise or fall?", "Could one straight line fit most of the points?", "Is any point far from the rest?"] }
+look_for = { en = ["Says the association is negative: more sleep goes with a shorter reaction time.", "Says the points follow a straight line fairly closely, so the association is linear and fairly strong.", "Names the point that lies far from the pattern as an outlier, and says what it is about that point that makes it odd."] }
+
+# A curved pattern: nonlinear.
+[[problem]]
+id = "nonlinear"
+level = "stretch"
+form = "cases"
+open = true
+figure = { plane = [[0, 10], [0, 40]], step = [1, 5], axes = ["Seconds", "Height (m)"], points = [[0, 2], [1, 18], [2, 30], [3, 36], [4, 38], [5, 36], [6, 30], [7, 20], [8, 6]] }
+text = { en = "A ball is thrown up and the scatter plot shows its height each second. Describe the association. Say whether it is positive, negative or neither, and whether it is linear or nonlinear, and explain why one straight line is a poor fit." }
+work = { en = "Describe how the pattern changes from left to right." }
+hints = { en = ["Do the heights keep rising all the way?", "What happens after the highest point?", "Would a straight line follow this shape?"] }
+look_for = { en = ["Says the association is nonlinear because the points rise and then fall, in a curve.", "Says it is positive at first and negative later, so there is no single positive or negative association.", "Explains that one straight line would miss the curve, since the line would go up or down all the way."] }
+
+# Weak association.
+[[problem]]
+id = "weak"
+level = "challenge"
+form = "compare"
+open = true
+figure = { plane = [[0, 10], [0, 10]], step = [1, 1], axes = ["Shoe size", "Number of pets"], points = [[2, 3], [3, 7], [4, 2], [5, 5], [6, 8], [7, 1], [8, 4], [9, 6]] }
+text = { en = "The scatter plot shows shoe size and the number of pets for eight students. Describe the association and compare it with the study-time plot, where the points follow a line closely." }
+work = { en = "Say whether the points follow a pattern, and how well." }
+hints = { en = ["Do the points rise or fall as you read from left to right?", "How close are the points to any one line?", "Does shoe size help predict the number of pets?"] }
+look_for = { en = ["Says there is little or no association, because the points show no clear rise or fall.", "Says the points are scattered, far from any line, so the association is weak.", "Compares it with the study-time plot, where the points follow a line closely, and says shoe size does not help predict the number of pets."] }

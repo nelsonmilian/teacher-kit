@@ -1,0 +1,139 @@
+checker = "dsl"
+example = false
+grade = 8
+benchmarks = ["MA.8.GR.2.3"]
+langs = ["en"]
+
+[title]
+en = "Transformations on the coordinate plane"
+
+# A reflection of a whole triangle over the y-axis.
+[[problem]]
+id = "reflect-y"
+level = "practice"
+form = "direct"
+answer = "-1, 2, -4, 2, -3, 5"
+show_as = "text"
+given = { x1 = 1, y1 = 2, x2 = 4, y2 = 2, x3 = 3, y3 = 5 }
+figure = { plane = [[-6, 6], [0, 6]], step = [1, 1], points = [[1, 2, "A"], [4, 2, "B"], [3, 5, "C"]] }
+check = '''
+let a = image(Point(given.x1, given.y1), known("reflect over the y-axis"))
+let b = image(Point(given.x2, given.y2), known("reflect over the y-axis"))
+let c = image(Point(given.x3, given.y3), known("reflect over the y-axis"))
+[a.x, a.y, b.x, b.y, c.x, c.y]
+'''
+cross_check = "[-given.x1, given.y1, -given.x2, given.y2, -given.x3, given.y3]"
+trap = "[given.x1, -given.y1, given.x2, -given.y2, given.x3, -given.y3]"
+text = { en = "Triangle ABC has vertices A\\(({given.x1}, {given.y1})\\), B\\(({given.x2}, {given.y2})\\) and C\\(({given.x3}, {given.y3})\\). It is reflected over the \\(y\\)-axis. Write the image vertices A', B' and C' as six numbers: the \\(x\\) then \\(y\\) of A', then of B', then of C', with commas between." }
+work = { en = "Reflect each vertex over the \\(y\\)-axis and write its new coordinates." }
+hints = { en = ["A reflection over the \\(y\\)-axis keeps each point the same distance from the axis, on the other side.", "Which coordinate changes sign?", "Do this for each of the three vertices."] }
+solution = { en = ["Reflecting over the \\(y\\)-axis changes the sign of every \\(x\\)-coordinate and keeps \\(y\\).", "The image vertices are {}."] }
+
+# A translation.
+[[problem]]
+id = "translate"
+level = "practice"
+form = "missing"
+answer = "2, 2"
+show_as = "text"
+given = { x = -2, y = 5 }
+check = '''
+let q = image(Point(given.x, given.y), known("translate 4, -3"))
+[q.x, q.y]
+'''
+cross_check = "[given.x + known(4), given.y - known(3)]"
+trap = "[given.x - known(4), given.y + known(3)]"
+text = { en = "Point P is at \\(({given.x}, {given.y})\\). It is translated 4 units right and 3 units down. Write the coordinates of the image P' as \\(x\\), then \\(y\\), with a comma between." }
+work = { en = "Add the horizontal move to \\(x\\) and the vertical move to \\(y\\)." }
+hints = { en = ["Right means \\(x\\) gets larger.", "Down means \\(y\\) gets smaller.", "Start at \\(-2\\) and move 4 to the right."] }
+solution = { en = ["Right 4 changes \\(x\\) from \\(-2\\) to 2, and down 3 changes \\(y\\) from 5 to 2.", "The image is {}."] }
+
+# A rotation with its direction stated: the mistake turns the other way.
+[[problem]]
+id = "rotate-ccw"
+level = "stretch"
+form = "mistake"
+answer = "-1, 3"
+show_as = "text"
+given = { x = 3, y = 1 }
+check = '''
+let q = image(Point(given.x, given.y), known("rotate 90"))
+[q.x, q.y]
+'''
+cross_check = "[-given.y, given.x]"
+trap = "[given.y, -given.x]"
+text = { en = "Point P is at \\(({given.x}, {given.y})\\). It is rotated 90° counterclockwise about the origin. Rosa says the image is \\((1, -3)\\). Find the image P', and write \\(x\\), then \\(y\\), with a comma between." }
+work = { en = "Turn the point a quarter turn counterclockwise about the origin." }
+hints = { en = ["Counterclockwise is the way opposite to the hands of a clock.", "P is to the right of the origin. After a quarter turn counterclockwise it is above the origin.", "The new \\(x\\) is the opposite of the old \\(y\\)."] }
+solution = { en = ["A 90° counterclockwise turn sends \\((x, y)\\) to \\((-y, x)\\), so \\((3, 1)\\) goes to \\((-1, 3)\\).", "The image is {}."] }
+
+# A dilation centered at the origin with a scale factor below 1.
+[[problem]]
+id = "dilate"
+level = "stretch"
+form = "backwards"
+answer = "3, -2"
+show_as = "text"
+given = { x = 6, y = -4 }
+check = '''
+let q = image(Point(given.x, given.y), known("dilate 1/2"))
+[q.x, q.y]
+'''
+cross_check = "[given.x / 2, given.y / 2]"
+trap = "[given.x * 2, given.y * 2]"
+text = { en = "Point P is at \\(({given.x}, {given.y})\\). It is dilated with its center at the origin and a scale factor of \\(\\frac{1}{2}\\). Write the coordinates of the image P' as \\(x\\), then \\(y\\), with a comma between." }
+work = { en = "Multiply each coordinate by the scale factor." }
+hints = { en = ["A dilation centered at the origin multiplies both coordinates by the scale factor.", "A scale factor less than 1 makes the figure smaller.", "Half of \\(-4\\) is \\(-2\\)."] }
+solution = { en = ["Multiplying both coordinates by \\(\\frac{1}{2}\\) gives 3 and \\(-2\\).", "The image is {}."] }
+
+# A reflection over a line parallel to the axis.
+[[problem]]
+id = "reflect-line"
+level = "stretch"
+form = "cases"
+open = true
+figure = { plane = [[-3, 7], [0, 6]], step = [1, 1], points = [[5, 3, "P"]], lines = [[2, 0, 2, 6, "dashed", "x = 2"]] }
+text = { en = "Point P is at \\((5, 3)\\). It is reflected over the vertical line \\(x = 2\\). Find and plot the image P', and say how you know where it is." }
+work = { en = "Find how far P is from the line, then go the same distance on the other side." }
+hints = { en = ["How far is P from the line \\(x = 2\\)?", "The image is the same distance on the other side of the line.", "The \\(y\\)-coordinate does not change."] }
+look_for = { en = ["Finds the distance from P to the line and places the image the same distance on the other side of the line.", "Keeps the y-coordinate of P, because the mirror line is vertical, and gives the image as an ordered pair.", "Checks that the line is halfway between P and the image."] }
+
+# Describing the effect: the direction of the turn must be named.
+[[problem]]
+id = "direction"
+level = "stretch"
+form = "compare"
+answer = "clockwise"
+show_as = "text"
+given = { x1 = 2, y1 = 4, x2 = 4, y2 = -2 }
+check = 'if image(Point(given.x1, given.y1), known("rotate 270")) == Point(given.x2, given.y2) { "clockwise" } else { "counterclockwise" }'
+cross_check = 'if image(Point(given.x1, given.y1), known("rotate 90")) == Point(given.x2, given.y2) { "counterclockwise" } else { "clockwise" }'
+trap = 'if image(Point(given.x1, given.y1), known("rotate 90")) == Point(given.x2, given.y2) { "clockwise" } else { "counterclockwise" }'
+text = { en = "A point at \\(({given.x1}, {given.y1})\\) is rotated 90° about the origin and lands at \\(({given.x2}, {given.y2})\\). Was the turn clockwise or counterclockwise? Write clockwise or counterclockwise." }
+work = { en = "Check which quarter turn takes the first point to the second." }
+hints = { en = ["A quarter turn clockwise sends \\((x, y)\\) to \\((y, -x)\\).", "A quarter turn counterclockwise sends \\((x, y)\\) to \\((-y, x)\\).", "Which rule fits both points?"] }
+solution = { en = ["The rule \\((x, y) \\to (y, -x)\\) takes \\((2, 4)\\) to \\((4, -2)\\), which is a clockwise quarter turn.", "The turn was {}."] }
+
+# Describe the effect in words and by a rule: a reader judges it.
+[[problem]]
+id = "describe-rule"
+level = "practice"
+form = "pattern"
+open = true
+figure = { plane = [[-6, 6], [-1, 6]], step = [1, 1], points = [[2, 1, "A"], [5, 1, "B"], [4, 4, "C"], [-2, 1, "A'"], [-5, 1, "B'"], [-4, 4, "C'"]] }
+text = { en = "Triangle ABC and its image A'B'C' are shown. Name the single transformation that moves ABC onto A'B'C', say how you know, and write a rule for what happens to each \\((x, y)\\)." }
+work = { en = "Compare the coordinates of each vertex and its image, then write your rule." }
+hints = { en = ["Compare A and A'.", "Which coordinate changed? Which stayed the same?", "Does the rule work for B and C too?"] }
+look_for = { en = ["Names a reflection over the y-axis and says each point and its image are the same distance from the axis.", "Writes the rule that \\((x, y)\\) goes to \\((-x, y)\\), checked on all three vertices.", "Says the size and shape stay the same, and only the position changes."] }
+
+# Draw an image: a reader judges the drawing.
+[[problem]]
+id = "draw-image"
+level = "practice"
+form = "direct"
+open = true
+figure = { plane = [[-6, 6], [-6, 6]], step = [1, 1], points = [[1, 1, "A"], [4, 1, "B"], [1, 3, "C"]] }
+text = { en = "Triangle ABC has vertices A\\((1, 1)\\), B\\((4, 1)\\) and C\\((1, 3)\\). Draw its image after a rotation of 180° about the origin, and write the image vertices." }
+work = { en = "Rotate each vertex, plot the three image points, and join them." }
+hints = { en = ["A 180° turn about the origin sends \\((x, y)\\) to the opposite point through the origin.", "Change the sign of both coordinates.", "Plot the new points and join them."] }
+look_for = { en = ["Plots all three image vertices at the opposite sign of both coordinates.", "Joins them into a triangle with the same size and shape as ABC.", "Writes the image vertices as the points with the opposite coordinates of A, B and C."] }

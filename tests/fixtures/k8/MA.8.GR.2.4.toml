@@ -1,0 +1,84 @@
+checker = "dsl"
+example = false
+grade = 8
+benchmarks = ["MA.8.GR.2.4"]
+langs = ["en"]
+
+[title]
+en = "Similar triangles and proportions"
+
+# Florida's own example: the puck bounced off the wall of the rink.
+[[problem]]
+id = "puck"
+level = "practice"
+form = "direct"
+answer = "4"
+show_as = "integer"
+given = { j = 12, s = 3, d = 16 }
+figure = { scene = [{ polygon = [[1.2, 0.8], [1.2, 3.6], [5.0, 0.8]] }, { polygon = [[5.0, 0.8], [6.0, 0.8], [6.0, 1.5]], fill = "blue" }, { label = "Johnson", at = [1.2, 4.0] }, { label = "Stamkos", at = [6.1, 1.95] }, { label = "12 ft", at = [0.5, 2.2] }, { label = "3 ft", at = [6.6, 1.15] }, { label = "16 ft", at = [3.4, 2.5] }, { label = "?", at = [5.35, 1.45] }, { label = "wall", at = [3.5, 0.4] }], room = [7.2, 4.4], alt = { en = "A puck path bounces off the wall between two players. Johnson is 12 feet from the wall and his path to the wall is 16 feet. Stamkos is 3 feet from the wall. The two right triangles are similar; the figure is a sketch." } }
+check = "given.d / unit_rate(given.j, given.s)"
+cross_check = "given.s * given.d / given.j"
+trap = "given.d - given.j + given.s"
+text = { en = "Johnson passes the puck to Stamkos by bouncing it off the wall of the rink. The two paths form the hypotenuses of two similar right triangles. Johnson is {given.j} feet from the wall and Stamkos is {given.s} feet from the wall. The puck travels {given.d} feet from Johnson to the wall. How far does it travel from the wall to Stamkos, in feet?" }
+work = { en = "Match each distance from the wall with its hypotenuse, then write a proportion." }
+hints = { en = ["The distance from each player to the wall is a leg of a right triangle.", "Johnson's triangle is bigger. How many times as big?", "Divide Johnson's path by that number."] }
+solution = { en = ["The triangles are similar, so \\(12 : 3 = 16 : x\\). The first triangle is 4 times as big.", "The puck travels {} feet from the wall to Stamkos."] }
+
+# A shadow problem: two similar right triangles of sun and shade.
+[[problem]]
+id = "shadow"
+level = "practice"
+form = "missing"
+answer = "27"
+show_as = "integer"
+given = { p = 6, ps = 4, ts = 18 }
+check = "given.p * unit_rate(given.ts, given.ps)"
+cross_check = "given.p * given.ts / given.ps"
+trap = "given.p + given.ts - given.ps"
+text = { en = "At the same moment, a {given.p}-foot person casts a shadow {given.ps} feet long, and a tree casts a shadow {given.ts} feet long. The person and shadow and the tree and shadow form similar right triangles. How tall is the tree, in feet?" }
+work = { en = "Write a proportion with height over shadow for each." }
+hints = { en = ["The sun's rays make the same angle for both, so the triangles are similar.", "Height over shadow is the same for the person and the tree.", "Scale the person's height by the same factor as the shadow."] }
+solution = { en = ["\\(\\frac{6}{4} = \\frac{h}{18}\\), so the shadow is 4.5 times as long and the tree is 4.5 times as tall.", "The tree is {} feet tall."] }
+
+# Matching corresponding sides: the mistake pairs shortest with longest.
+[[problem]]
+id = "match-sides"
+level = "stretch"
+form = "mistake"
+answer = "15"
+show_as = "integer"
+given = { a = 6, c = 10, s = 9 }
+check = "given.c * unit_rate(given.s, given.a)"
+cross_check = "given.c * given.s / given.a"
+trap = "given.a * unit_rate(given.s, given.c)"
+text = { en = "Triangle ABC has a shortest side of {given.a} cm and a longest side of {given.c} cm. Triangle DEF is similar to it, and its shortest side is {given.s} cm. Nia matches the {given.s} cm side with the {given.c} cm side and gets 5.4 cm for the longest side of DEF. Match the sides correctly and find the longest side of DEF, in cm." }
+work = { en = "Match shortest to shortest and longest to longest, then write the proportion." }
+hints = { en = ["Corresponding sides are in the same place in each triangle.", "Which side of DEF matches the 6 cm side?", "Scale the longest side by the same factor."] }
+solution = { en = ["The shortest sides match: \\(6 : 9 = 10 : x\\). DEF is 1.5 times as large.", "The longest side of DEF is {} cm."] }
+
+# Three sides given: the scale factor between similar triangles.
+[[problem]]
+id = "scale"
+level = "stretch"
+form = "compare"
+answer = "3"
+show_as = "integer"
+given = { a1 = 3, b1 = 4, c1 = 5, a2 = 9, b2 = 12, c2 = 15 }
+check = "similar_sss([given.a1, given.b1, given.c1], [given.a2, given.b2, given.c2])"
+cross_check = "given.c2 / given.c1"
+trap = "given.c2 - given.c1"
+text = { en = "One triangle has sides {given.a1} cm, {given.b1} cm and {given.c1} cm. A second triangle has sides {given.a2} cm, {given.b2} cm and {given.c2} cm, and is similar to the first. By what factor are the sides of the second triangle larger than those of the first?" }
+work = { en = "Divide a side of the second triangle by the matching side of the first." }
+hints = { en = ["Match the shortest sides, then the middle, then the longest.", "Divide 9 by 3.", "Check that the other two pairs give the same factor."] }
+solution = { en = ["Each side of the second triangle is 3 times the matching side: \\(9 \\div 3 = 3\\), \\(12 \\div 4 = 3\\) and \\(15 \\div 5 = 3\\).", "The scale factor is {}."] }
+
+# Setting up the figure: a reader judges the model.
+[[problem]]
+id = "flagpole"
+level = "challenge"
+form = "backwards"
+open = true
+text = { en = "A flagpole casts a shadow 20 feet long. A 5-foot post next to it casts a shadow 4 feet long at the same moment. Draw the two triangles, label the sides that correspond, write the proportion, and find the height of the flagpole." }
+work = { en = "Draw a picture with the two right triangles, mark the corresponding sides, then solve." }
+hints = { en = ["Draw the pole and its shadow, and the post and its shadow, as right triangles.", "Which sides correspond: the heights and the shadows?", "Write height over shadow for each triangle and set them equal."] }
+look_for = { en = ["Draws two right triangles, one for the pole and one for the post, with the heights as legs and the shadows as the other legs.", "Writes a proportion that pairs corresponding sides, height over shadow or shadow over height in the same order for both.", "Solves the proportion and states the height of the flagpole with its unit."] }

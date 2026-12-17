@@ -1,0 +1,88 @@
+checker = "dsl"
+example = false
+grade = 7
+benchmarks = ["MA.7.AR.4.1"]
+langs = ["en"]
+
+[title]
+en = "Is the relationship proportional?"
+
+# A table with one ratio in every row.
+[[problem]]
+id = "table-ratio"
+level = "practice"
+form = "direct"
+answer = "proportional"
+show_as = "text"
+given = { x1 = 1, x2 = 2, x3 = 4, x4 = 5, y1 = 3, y2 = 6, y3 = 12, y4 = 15 }
+check = '''
+let k = unit_rate(given.y1, given.x1)
+if unit_rate(given.y2, given.x2) == k && unit_rate(given.y3, given.x3) == k && unit_rate(given.y4, given.x4) == k { "proportional" } else { "not proportional" }
+'''
+cross_check = 'if given.y2 * given.x1 == given.y1 * given.x2 && given.y3 * given.x1 == given.y1 * given.x3 && given.y4 * given.x1 == given.y1 * given.x4 { "proportional" } else { "not proportional" }'
+trap = 'if given.y2 - given.y1 == given.y3 - given.y2 { "proportional" } else { "not proportional" }'
+text = { en = 'A table gives the number of hours x and the distance y in kilometers. The hours are {given.x1}, {given.x2}, {given.x3} and {given.x4}, and the distances are {given.y1}, {given.y2}, {given.y3} and {given.y4}. Are the two quantities proportional? Write proportional or not proportional.' }
+work = { en = "Divide each y by its x and compare." }
+hints = { en = ["Find y divided by x for the first pair.", "Do the same for the other pairs.", "Is it the same number every time?"] }
+solution = { en = ["Every y divided by its x is 3, even though y does not go up by the same amount each time.", "The two quantities are {}."] }
+
+# A constant difference is not a constant ratio.
+[[problem]]
+id = "table-difference"
+level = "practice"
+form = "mistake"
+answer = "not proportional"
+show_as = "text"
+given = { x1 = 1, x2 = 2, x3 = 3, x4 = 4, y1 = 4, y2 = 7, y3 = 10, y4 = 13 }
+check = '''
+let k = unit_rate(given.y1, given.x1)
+if unit_rate(given.y2, given.x2) == k && unit_rate(given.y3, given.x3) == k && unit_rate(given.y4, given.x4) == k { "proportional" } else { "not proportional" }
+'''
+cross_check = 'if given.y2 * given.x1 == given.y1 * given.x2 && given.y3 * given.x1 == given.y1 * given.x3 && given.y4 * given.x1 == given.y1 * given.x4 { "proportional" } else { "not proportional" }'
+trap = 'if given.y2 - given.y1 == given.y3 - given.y2 { "proportional" } else { "not proportional" }'
+text = { en = 'In a table, x is {given.x1}, {given.x2}, {given.x3} and {given.x4}, and y is {given.y1}, {given.y2}, {given.y3} and {given.y4}. Eli says the quantities are proportional because y goes up by the same amount each time. Are they proportional? Write proportional or not proportional.' }
+work = { en = "Check whether y divided by x is the same every time." }
+hints = { en = ["Going up by the same amount is a constant difference.", "Divide y by x for the first row and for the second.", "Are the quotients equal?"] }
+solution = { en = ["The first quotient is 4 and the second is 3.5, so y divided by x is not constant.", "The two quantities are {}."] }
+
+# A description: a fee on top of a rate.
+[[problem]]
+id = "taxi"
+level = "stretch"
+form = "compare"
+answer = "not proportional"
+show_as = "text"
+given = { fee = 3, rate = 2 }
+check = '''
+let one = unit_rate(given.fee + given.rate * 1, 1)
+let two = unit_rate(given.fee + given.rate * 2, 2)
+if one == two { "proportional" } else { "not proportional" }
+'''
+cross_check = 'if given.fee == 0 { "proportional" } else { "not proportional" }'
+trap = 'if (given.fee + given.rate * 2) - (given.fee + given.rate) == given.rate { "proportional" } else { "not proportional" }'
+text = { en = 'A taxi charges ${given.fee} to start and ${given.rate} for each mile. Is the cost proportional to the number of miles? Write proportional or not proportional.' }
+work = { en = "Find the cost per mile for 1 mile and for 2 miles." }
+hints = { en = ["Find the cost of 1 mile and the cost of 2 miles.", "Divide each cost by its number of miles.", "Are the two quotients equal?"] }
+solution = { en = ["1 mile costs $5, which is $5 per mile. 2 miles cost $7, which is $3.50 per mile.", "The cost is {} to the number of miles."] }
+
+[[problem]]
+id = "graph-through-origin"
+level = "practice"
+form = "direct"
+open = true
+figure = { plane = [[0, 6], [0, 10]], step = [1, 1], axes = ["x", "y"], lines = [[0, 0, 4, 6]], points = [[0, 0], [4, 6]] }
+text = { en = 'The graph shows a straight line through the points (0, 0) and (4, 6). Do the two quantities x and y have a proportional relationship? Explain how the graph shows it.' }
+work = { en = "Look at where the line meets the axes and whether it is straight." }
+hints = { en = ["What point does a proportional graph pass through?", "Is the graph a straight line?", "What is y divided by x at the point (4, 6)?"] }
+look_for = { en = ["Says the relationship is proportional because the graph is a straight line that passes through the origin.", "Supports it with a ratio such as y divided by x at a point, which is the same everywhere on the line.", "Does not rely only on the line going up."] }
+
+[[problem]]
+id = "graph-misses-origin"
+level = "stretch"
+form = "mistake"
+open = true
+figure = { plane = [[0, 6], [0, 10]], step = [1, 1], axes = ["x", "y"], lines = [[0, 2, 4, 10]], points = [[0, 2], [4, 10]] }
+text = { en = 'Mei says this graph is proportional because it is a straight line. The line passes through (0, 2) and (4, 10). Is she right? Explain.' }
+work = { en = "Look for where the line crosses the y-axis, and compare y divided by x at two points." }
+hints = { en = ["What must be true about the point where x is 0?", "Does the line pass through the origin?", "Compare y divided by x at the two points."] }
+look_for = { en = ["Says Mei is not right, because a proportional graph must be a straight line through the origin and this line crosses the y-axis above 0.", "Supports it with the ratios at the two points, which are not equal.", "Says that a straight line is not enough by itself."] }

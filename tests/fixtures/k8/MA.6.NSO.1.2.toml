@@ -1,0 +1,75 @@
+checker = "dsl"
+example = false
+grade = 6
+benchmarks = ["MA.6.NSO.1.2"]
+langs = ["en"]
+
+[title]
+en = "Opposite directions: elevations, temperatures and balances"
+
+[[problem]]
+id = "dive"
+level = "practice"
+form = "direct"
+answer = "-8"
+unit = { en = "ft" }
+given = { up = 10, down = 8 }
+check = 'min(given.up, 0 - given.down)'
+cross_check = 'if given.up < 0 - given.down { given.up } else { 0 - given.down }'
+trap = 'min(given.up, given.down)'
+text = { en = 'Jasmine is on a cruise. One elevation is {given.up} feet above sea level and another is {given.down} feet below sea level. Write each elevation as a signed number, with sea level as 0. Which one is lower? Give that elevation as a signed number.' }
+work = { en = "Write each elevation as a signed number, then decide which is farther down." }
+hints = { en = ["Above sea level is positive and below is negative.", "The first elevation is 10. What sign does the second one need?", "The lower elevation is the number farther down the number line."] }
+solution = { en = ['Above sea level is \(+10\) and below sea level is \(-8\).', 'The lower elevation is {} feet.'] }
+
+[[problem]]
+id = "warmer"
+level = "practice"
+form = "compare"
+answer = "-4"
+unit = { en = "°C" }
+figure = { line = [-10, 10], labels = "all", upright = true }
+given = { a = 9, b = 4 }
+check = 'max(0 - given.a, 0 - given.b)'
+cross_check = '0 - min(given.a, given.b)'
+trap = 'max(given.a, given.b) * (0 - 1)'
+text = { en = 'On the thermometer scale, Monday morning was {given.a} degrees below zero and Tuesday morning was {given.b} degrees below zero. Write each as a signed number. Which morning was warmer? Give its temperature as a signed number.' }
+work = { en = "Mark both temperatures on the scale and see which is higher up." }
+hints = { en = ["Below zero means negative.", "Warmer means higher up the thermometer.", "Which negative number is closer to zero?"] }
+solution = { en = ['The temperatures are \(-9\) and \(-4\); \(-4\) is higher on the scale.', 'The warmer morning was {} degrees.'] }
+
+[[problem]]
+id = "debt"
+level = "stretch"
+form = "most"
+answer = "-50"
+unit = { en = "dollars" }
+given = { a = 35, b = 20, c = 50 }
+check = 'min(0 - given.a, given.b, 0 - given.c)'
+cross_check = '0 - max(given.a, 0 - given.b, given.c)'
+trap = 'min(given.a, given.b, given.c)'
+text = { en = 'Three friends check their accounts. Rosa owes {given.a} dollars, Ty has {given.b} dollars, and Uma owes {given.c} dollars. Write each balance as a signed number. Whose balance is the lowest? Give that balance.' }
+work = { en = "A debt is a negative balance. Compare the three signed numbers." }
+hints = { en = ["Owing money gives a negative balance.", "The lowest balance is farthest down the number line.", "Compare the two negative balances to each other first."] }
+solution = { en = ['The balances are \(-35\), \(20\) and \(-50\).', 'The lowest balance is {} dollars.'] }
+
+[[problem]]
+id = "mark"
+level = "practice"
+form = "direct"
+open = true
+figure = { line = [-10, 10], labels = "all", upright = true }
+text = { en = "A diver is 6 meters below sea level and a bird is 4 meters above sea level. On the vertical number line, mark sea level, the diver and the bird, and write a signed number beside each. Then use the words higher or lower to compare the diver and the bird." }
+work = { en = "Mark zero at sea level first." }
+hints = { en = ["Sea level is zero.", "Below sea level goes down the line.", "Higher is farther up the line."] }
+look_for = { en = ["Marks sea level at 0, the bird at +4 above it and the diver at -6 below it.", "Writes the signed numbers 4 and -6 beside the right points.", "Says the diver is lower than the bird, or the bird is higher than the diver."] }
+
+[[problem]]
+id = "zero"
+level = "practice"
+form = "direct"
+open = true
+text = { en = "In each situation, say what 0 means: a temperature of 0 degrees Celsius, an elevation of 0 feet, and a bank balance of 0 dollars. Then give a number for 5 degrees colder than 0 and a number for 5 dollars owed." }
+work = { en = "Write one sentence about what zero means in each situation." }
+hints = { en = ["Zero is the starting point from which you measure up or down.", "What is just above 0 and just below 0 in each situation?", "A number below zero is negative."] }
+look_for = { en = ["Says 0 degrees Celsius is the point where water freezes, with warmer temperatures above it and colder below.", "Says 0 feet elevation is sea level and 0 dollars means no money and no debt.", "Gives -5 for 5 degrees colder than 0 and -5 for 5 dollars owed."] }

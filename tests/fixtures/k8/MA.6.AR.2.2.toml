@@ -1,0 +1,86 @@
+checker = "dsl"
+example = false
+grade = 6
+benchmarks = ["MA.6.AR.2.2"]
+langs = ["en"]
+
+[title]
+en = "One-step equations with addition and subtraction"
+
+[[problem]]
+id = "florida"
+level = "practice"
+form = "direct"
+answer = "52"
+given = { p = -35, q = 17 }
+check = 'given.q - given.p'
+cross_check = '-(given.p - given.q)'
+trap = 'given.q + given.p'
+text = { en = 'Solve \({given.p} + x = {given.q}\).' }
+work = { en = "Undo the addition on both sides, then check by substituting." }
+hints = { en = ["Subtract the same number from both sides.", "Subtracting -35 is the same as adding 35.", "Put your answer back in for x to check."] }
+solution = { en = ['\(-35 + x = 17\), so \(x = 17 - (-35)\).', "The solution is \\(x = {}\\)."] }
+
+[[problem]]
+id = "variable-right"
+level = "practice"
+form = "backwards"
+answer = "-9"
+given = { p = 12, q = 3 }
+check = 'given.q - given.p'
+cross_check = '-(given.p - given.q)'
+trap = 'given.p - given.q'
+text = { en = 'Solve \({given.q} = {given.p} + x\).' }
+work = { en = "The unknown is on the right side. Undo the addition on both sides." }
+hints = { en = ["The equation reads the same from either side.", "Subtract 12 from both sides.", "3 minus 12 is a negative number."] }
+solution = { en = ['\(3 = 12 + x\), so \(x = 3 - 12\).', "The solution is \\(x = {}\\)."] }
+
+[[problem]]
+id = "subtract-variable"
+level = "stretch"
+form = "mistake"
+answer = "52"
+given = { p = 17, q = -35 }
+check = 'given.p - given.q'
+cross_check = '-(given.q - given.p)'
+trap = 'given.q - given.p'
+text = { en = 'Ana solves \({given.p} - x = {given.q}\) and gets \(x = -52\). Find the correct solution.' }
+work = { en = "Ask what number you take away from 17 to get -35, or move x to the other side." }
+hints = { en = ["Add x to both sides to get 17 = -35 + x.", "Then add 35 to both sides.", "Check: 17 - 52 is -35."] }
+solution = { en = ['\(17 - x = -35\) gives \(17 + 35 = x\).', "The solution is \\(x = {}\\)."] }
+
+[[problem]]
+id = "temperature"
+level = "practice"
+form = "missing"
+answer = "13"
+given = { start = -8, end = 5 }
+unit = { en = "degrees" }
+check = 'given.end - given.start'
+cross_check = '-(given.start - given.end)'
+trap = 'given.end + given.start'
+text = { en = 'At 6 a.m. the temperature was \({given.start}\) degrees. By noon it was \({given.end}\) degrees. Let \(x\) be the number of degrees it rose. The equation is \({given.start} + x = {given.end}\). How many degrees did it rise?' }
+work = { en = "Solve the equation and say what the answer means in the story." }
+hints = { en = ["How far is it from -8 to 5 on a number line?", "Subtract -8 from both sides.", "Go from -8 up to 0, then up to 5."] }
+solution = { en = ['\(-8 + x = 5\), so \(x = 5 - (-8)\).', "The temperature rose {} degrees."] }
+
+[[problem]]
+id = "write"
+level = "practice"
+form = "direct"
+open = true
+figure = { line = [-40, 20], step = 10, labels = "all" }
+text = { en = 'A diver is at \(-35\) meters. She swims up some meters and is then at \(-12\) meters. Write an equation with \(x\) for how many meters she swam up, show the jump on the number line, and solve it.' }
+work = { en = "Write the equation, draw the jump from the start to the end, and solve." }
+hints = { en = ["Where does she start and where does she end?", "Start + change = end.", "Count the distance between the two points on the line."] }
+look_for = { en = ["Writes an equation that matches the story, such as -35 + x = -12 (or -12 = -35 + x), with x as the distance swum up.", "Draws or describes a jump from -35 to -12 on the number line and finds how far it is.", "Checks the answer by substituting it back into the equation or by adding on the number line."] }
+
+[[problem]]
+id = "write-sub"
+level = "stretch"
+form = "compare"
+open = true
+text = { en = 'The equations \(-35 + x = 17\), \(17 = -35 + x\) and \(17 - x = -35\) all describe the question "How many units to the right is 17 from -35 on the number line?" Explain in your own words why all three are right, and draw one picture that shows them.' }
+work = { en = "Draw a number line or a bar model, and say what x stands for in each equation." }
+hints = { en = ["What does x stand for in each one?", "Is 17 = -35 + x the same statement as -35 + x = 17?", "In 17 - x = -35, what is being taken away from 17?"] }
+look_for = { en = ["Says that x is the distance from -35 to 17, the same quantity in all three equations.", "Explains that an equation can be read from either side, so -35 + x = 17 and 17 = -35 + x say the same thing.", "Explains that 17 - x = -35 means that moving back x units from 17 lands at -35, and draws a number line or bar model to show it."] }

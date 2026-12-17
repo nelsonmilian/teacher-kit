@@ -1,0 +1,80 @@
+checker = "dsl"
+example = false
+grade = 6
+benchmarks = ["MA.6.AR.3.4"]
+langs = ["en"]
+
+[title]
+en = "Percent problems"
+
+[[problem]]
+id = "protein"
+level = "practice"
+form = "direct"
+answer = "9.4"
+show_as = "decimal"
+unit = { en = "percent" }
+given = { part = 32, whole = 340 }
+check = 'rounded(unit_rate(given.part, given.whole) * 100, 0.1)'
+cross_check = 'rounded(given.part * 100 / given.whole, 0.1)'
+trap = 'rounded(given.whole / given.part, 0.1)'
+text = { en = 'Gerald drinks a protein shake that has {given.part} grams of protein. The whole shake is {given.whole} grams. What percent of the shake is protein? Round to the nearest tenth of a percent.' }
+work = { en = "Write part over whole, change it to a percent, and round to one decimal place." }
+hints = { en = ["Percent means out of 100: part over whole equals percent over 100.", "Divide 32 by 340, then multiply by 100.", "Round to the nearest tenth."] }
+solution = { en = ['\(32 \div 340 \times 100 \approx 9.41\).', "About {} percent of the shake is protein."] }
+
+[[problem]]
+id = "non-protein"
+level = "practice"
+form = "compare"
+answer = "8/77"
+show_as = "fraction"
+given = { part = 32, whole = 340 }
+check = 'unit_rate(given.part, given.whole - given.part)'
+cross_check = '1 / (given.whole / given.part - 1)'
+trap = 'unit_rate(given.part, given.whole)'
+text = { en = 'The shake is {given.whole} grams and {given.part} grams of it are protein. What is the ratio of grams of protein to grams of non-protein? Write it as a fraction in simplest form.' }
+work = { en = "Find the grams that are not protein first." }
+hints = { en = ["Non-protein is the whole minus the protein.", "Protein goes on top, non-protein on the bottom.", "Divide the top and the bottom by 4."] }
+solution = { en = ['The shake has \(340 - 32 = 308\) grams of non-protein, so the ratio is \(\frac{32}{308}\).', "In simplest form it is {}."] }
+
+[[problem]]
+id = "part"
+level = "practice"
+form = "missing"
+answer = "21"
+unit = { en = "students" }
+given = { rate = 35, whole = 60 }
+check = 'unit_rate(given.rate * given.whole, 100)'
+cross_check = 'given.whole * given.rate / 100'
+trap = 'given.whole / given.rate'
+text = { en = 'In a class of {given.whole} students, {given.rate}% walk to school. How many students walk?' }
+work = { en = "Find 35% of the whole class." }
+hints = { en = ["35% means 35 out of every 100.", "Write 35% as a decimal or a fraction.", "Multiply by 60."] }
+solution = { en = ['\(0.35 \times 60 = 21\).', "{} students walk to school."] }
+
+[[problem]]
+id = "whole"
+level = "stretch"
+form = "backwards"
+answer = "75"
+unit = { en = "students" }
+given = { part = 18, rate = 24 }
+check = 'unit_rate(given.part * 100, given.rate)'
+cross_check = 'given.part / (given.rate / 100)'
+trap = 'given.part * given.rate / 100'
+text = { en = 'The {given.part} students on the chess team are {given.rate}% of the students in a club. How many students are in the club?' }
+work = { en = "The part and the percent are known. Find the whole." }
+hints = { en = ["18 is 24 out of every 100.", "Part equals percent times whole, so the whole is part divided by the percent.", "Divide 18 by 0.24."] }
+solution = { en = ['\(18 \div 0.24 = 75\).', "There are {} students in the club."] }
+
+[[problem]]
+id = "draw"
+level = "practice"
+form = "direct"
+open = true
+figure = { line = [0, 100], step = 10, labels = "all", unit = "%", double = [0, 60], double_labels = [0, 60], names = ["percent", "students"] }
+text = { en = 'In a class of 60 students, 35% walk to school. Use a double number line or a tape diagram marked in tenths of 100% to show how the 60 students and the 100% go together, and use it to find how many students are 10%.' }
+work = { en = "Mark the whole as 100% and 60 students, then cut it into equal parts." }
+hints = { en = ["What fraction of the whole is 10%?", "Cut the bar in ten equal parts.", "Half of a 10% part is a 5% part."] }
+look_for = { en = ["Draws a bar or double number line with 100% matched to the whole of 60 students and equal parts below it.", "Finds that each 10% part is one tenth of the whole, then builds 35% from 10% parts and half of one more part.", "Labels both the percent scale and the count scale so a reader can see how the two match."] }

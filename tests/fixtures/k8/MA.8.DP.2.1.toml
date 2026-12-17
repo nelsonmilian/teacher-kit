@@ -1,0 +1,79 @@
+checker = "dsl"
+example = false
+grade = 8
+benchmarks = ["MA.8.DP.2.1"]
+langs = ["en"]
+
+[title]
+en = "The sample space of a repeated experiment"
+
+# Three tosses: the outcomes with exactly one head, found by choosing which toss is heads.
+[[problem]]
+id = "three-coins"
+level = "practice"
+form = "direct"
+answer = "3"
+given = { tosses = 3, heads = 1 }
+check = "choose(given.tosses, given.heads)"
+cross_check = "given.tosses"
+trap = "given.tosses * given.tosses"
+text = { en = "A fair coin is tossed {given.tosses} times and the results are recorded in order. The sample space has 8 outcomes. How many of them have exactly {given.heads} head?" }
+work = { en = "List the outcomes in order, or choose which toss is the head." }
+hints = { en = ["HTT and THT are different outcomes.", "The one head can be on the first, second or third toss.", "Count the places the head can go."] }
+solution = { en = ["The head can be on any one of the {given.tosses} tosses: HTT, THT, TTH.", "{} of the outcomes have exactly one head."] }
+
+# Four tosses, exactly two heads.
+[[problem]]
+id = "four-coins"
+level = "stretch"
+form = "direct"
+answer = "6"
+given = { tosses = 4, heads = 2 }
+check = "choose(given.tosses, given.heads)"
+cross_check = "given.tosses * (given.tosses - 1) / given.heads"
+trap = "given.tosses"
+text = { en = "A fair coin is tossed {given.tosses} times and the results are recorded in order. The sample space has 16 outcomes. How many of them have exactly {given.heads} heads?" }
+work = { en = "List them in an organized way, such as HHTT, HTHT and so on, or choose which tosses are heads." }
+hints = { en = ["HHTT and TTHH are different outcomes.", "Choose which 2 of the 4 tosses are heads.", "Start the list with heads on toss 1 and see where the second head can go."] }
+solution = { en = ["Choose which 2 of the 4 tosses are heads: HHTT, HTHT, HTTH, THHT, THTH, TTHH.", "{} outcomes have exactly two heads."] }
+
+# A die rolled twice, the two rolls different: order matters.
+[[problem]]
+id = "two-dice"
+level = "practice"
+form = "direct"
+answer = "30"
+given = { sides = 6, rolls = 2 }
+check = "choose(given.sides, given.rolls) * 2"
+cross_check = "given.sides * (given.sides - 1)"
+trap = "choose(given.sides, given.rolls)"
+text = { en = "A fair die with {given.sides} faces is rolled {given.rolls} times. Each outcome is an ordered pair, such as (2, 5). The sample space has 36 ordered pairs. How many of them have two different numbers?" }
+work = { en = "Make a table with the first roll down the side and the second roll across the top, and cross out the matching pairs." }
+hints = { en = ["(2, 5) and (5, 2) are different outcomes.", "There are 6 choices for the first roll, and then 5 numbers different from it.", "The 6 pairs with matching numbers are not counted."] }
+solution = { en = ["There are 15 pairs of different numbers, and each can come in 2 orders, or \\(6 \\times 5\\).", "{} ordered pairs have two different numbers."] }
+
+# A student forgets that order matters.
+[[problem]]
+id = "order-matters"
+level = "practice"
+form = "mistake"
+answer = "2"
+given = { tosses = 2, heads = 1 }
+check = "choose(given.tosses, given.heads)"
+cross_check = "given.tosses"
+trap = "given.heads"
+text = { en = "Ana tosses a fair coin {given.tosses} times and says only one outcome has exactly {given.heads} head, because heads and tails is one result. How many outcomes in the sample space have exactly {given.heads} head?" }
+work = { en = "Write the two tosses in order and see which outcomes have one head." }
+hints = { en = ["Ana wrote HT. Is TH a different outcome?", "Heads then tails is not the same as tails then heads.", "Choose which toss is heads."] }
+solution = { en = ["The outcomes with one head are HT and TH.", "{} outcomes have exactly one head."] }
+
+# Reader-judged: writing the sample space itself.
+[[problem]]
+id = "list-space"
+level = "stretch"
+form = "cases"
+open = true
+text = { en = "A fair coin is tossed and then a fair die with faces 1 to 6 is rolled. Write the sample space as an organized list, a table or a tree diagram. Write each outcome as a coin result followed by a number, such as H3." }
+work = { en = "Start with the two coin results, and for each draw the six die results." }
+hints = { en = ["Start with H and T.", "Next to each coin result, write the numbers 1 through 6.", "Count your outcomes: does your list have the same number as 2 times 6?"] }
+look_for = { en = ["Lists every outcome from H1 to H6 and from T1 to T6, pairing each coin result with each die result, with none repeated and none missing.", "Writes each outcome in order, coin result first and die result second, and does not combine different outcomes.", "Uses an organized list, a table or a tree diagram, and accepts any of the three if it is complete and clear."] }

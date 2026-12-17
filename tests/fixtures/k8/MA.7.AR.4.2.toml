@@ -1,0 +1,94 @@
+checker = "dsl"
+example = false
+grade = 7
+benchmarks = ["MA.7.AR.4.2"]
+langs = ["en"]
+
+[title]
+en = "The constant of proportionality"
+
+# Florida's first example: a point of a line through the origin.
+[[problem]]
+id = "point"
+level = "practice"
+form = "direct"
+answer = "2/5"
+given = { x = 5, y = 2 }
+check = 'unit_rate(given.y, given.x)'
+cross_check = 'given.y * (1 / given.x)'
+trap = 'unit_rate(given.x, given.y)'
+text = { en = 'A line through the origin and the point ({given.x}, {given.y}) represents a proportional relationship between x and y. What is the constant of proportionality, y divided by x?' }
+work = { en = "Divide the y-value of the point by its x-value." }
+hints = { en = ["The constant of proportionality is y divided by x.", "Which number is the y-value of the point?", "Write y over x as a fraction."] }
+solution = { en = ["y divided by x at the point is 2 over 5.", "The constant of proportionality is {}."] }
+
+# A table: one ratio in every row.
+[[problem]]
+id = "table"
+level = "practice"
+form = "missing"
+answer = "4"
+given = { x1 = 3, x2 = 6, x3 = 9, y1 = 12, y2 = 24, y3 = 36 }
+check = '''
+let k = unit_rate(given.y1, given.x1)
+if unit_rate(given.y2, given.x2) == k && unit_rate(given.y3, given.x3) == k { k } else { "not proportional" }
+'''
+cross_check = 'given.y3 / given.x3'
+trap = 'given.x1 / given.y1'
+text = { en = 'A table shows x = {given.x1}, {given.x2}, {given.x3} and y = {given.y1}, {given.y2}, {given.y3}. The relationship is proportional. What is the constant of proportionality?' }
+work = { en = "Divide y by x in one row, then check another row." }
+hints = { en = ["Divide the first y by the first x.", "Check that another row gives the same number.", "That number is the constant, y per x."] }
+solution = { en = ["Every row gives the same quotient, y divided by x.", "The constant of proportionality is {}."] }
+
+# A real-world description: the order of the two quantities and the unit.
+[[problem]]
+id = "babysitter"
+level = "practice"
+form = "mistake"
+answer = "9"
+unit = { en = "dollars per hour" }
+given = { earned = 54, hours = 6 }
+check = 'unit_rate(given.earned, given.hours)'
+cross_check = 'given.earned * (1 / given.hours)'
+trap = 'unit_rate(given.hours, given.earned)'
+text = { en = 'Gina earns the same amount for each hour she babysits. In {given.hours} hours she earns ${given.earned}. Her earnings e and hours h satisfy e = kh. Mo says k = 1/9. Find k, the constant of proportionality, in dollars per hour.' }
+work = { en = "k is the earnings for one hour: earnings divided by hours." }
+hints = { en = ["e = kh, so k is e divided by h.", "Which quantity is divided by which?", "Dollars per hour means dollars divided by hours."] }
+solution = { en = ["k = e ÷ h = 54 ÷ 6. Mo divided hours by dollars, which is hours per dollar.", "The constant of proportionality is {} dollars per hour."] }
+
+# The same relationship the other way round gives the reciprocal.
+[[problem]]
+id = "gallons"
+level = "stretch"
+form = "backwards"
+answer = "1/30"
+unit = { en = "gallons per mile" }
+given = { miles = 150, gallons = 5 }
+check = 'unit_rate(given.gallons, given.miles)'
+cross_check = '1 / (given.miles / given.gallons)'
+trap = 'unit_rate(given.miles, given.gallons)'
+text = { en = 'A car uses {given.gallons} gallons of gas to drive {given.miles} miles, and the gas used is proportional to the miles driven. Let x be the miles and y the gallons used. What is the constant of proportionality in y = kx, in gallons per mile?' }
+work = { en = "k is y divided by x, so put gallons over miles." }
+hints = { en = ["y is the gallons and x is the miles.", "k = y divided by x.", "Write 5 over 150 in lowest terms."] }
+solution = { en = ["k = 5 ÷ 150, which is 1 thirtieth gallon for each mile.", "The constant of proportionality is {} gallons per mile."] }
+
+[[problem]]
+id = "read-graph"
+level = "practice"
+form = "direct"
+open = true
+figure = { plane = [[0, 6], [0, 10]], step = [1, 1], axes = ["x", "y"], lines = [[0, 0, 4, 6]], points = [[0, 0], [4, 6]] }
+text = { en = 'The graph shows a proportional relationship. It is a line through the origin and the point (4, 6). Find the constant of proportionality from the graph, and write an equation for y in terms of x.' }
+work = { en = "Pick a point of the line, then divide its y-value by its x-value." }
+hints = { en = ["Use the point (4, 6).", "The constant is y divided by x.", "Write y equals the constant times x."] }
+look_for = { en = ["Reads a point on the line and divides its y-value by its x-value, 6 divided by 4, to get the constant.", "Writes the equation y = kx with the constant filled in, in the same order as the ratio.", "Gets the same constant from any other point on the line, if the student tries one."] }
+
+[[problem]]
+id = "equation-unit"
+level = "stretch"
+form = "always"
+open = true
+text = { en = 'Gina earns $9 per hour as a babysitter, and e = 9h gives her earnings e for h hours. Say what the 9 means and what its unit is, and explain what the constant would be if you compared hours with earnings instead.' }
+work = { en = "Say what one hour of work earns, with the unit, then turn the ratio around." }
+hints = { en = ["What does 9 tell you about one hour?", "Say it with dollars and hours.", "What is the ratio of hours to dollars?"] }
+look_for = { en = ["Says 9 is the earnings for one hour, with the unit dollars per hour.", "Says the constant of proportionality is the number of dollars for each hour, the same in every row.", "Says that hours compared with earnings gives the reciprocal, one ninth hour per dollar, and that the order depends on which quantity is taken per which."] }

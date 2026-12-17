@@ -1,0 +1,95 @@
+checker = "dsl"
+example = false
+grade = 8
+benchmarks = ["MA.8.GR.1.2"]
+langs = ["en"]
+
+[title]
+en = "Distance between two points on a coordinate plane"
+
+# Two points in the first quadrant: the legs are the differences of the coordinates.
+[[problem]]
+id = "first-quadrant"
+level = "practice"
+form = "direct"
+answer = "5"
+show_as = "integer"
+given = { x1 = 1, y1 = 2, x2 = 4, y2 = 6 }
+figure = { plane = [[0, 7], [0, 7]], step = [1, 1], points = [[1, 2, "A"], [4, 6, "B"]] }
+check = "hypotenuse(abs(given.x2 - given.x1), abs(given.y2 - given.y1))"
+cross_check = '''
+let dx = given.x2 - given.x1
+let dy = given.y2 - given.y1
+sqrt(dx^2 + dy^2)
+'''
+trap = "given.x2 - given.x1 + given.y2 - given.y1"
+text = { en = "Point A is at \\(({given.x1}, {given.y1})\\) and point B is at \\(({given.x2}, {given.y2})\\). Draw a right triangle with AB as its hypotenuse. How far apart are A and B, in units?" }
+work = { en = "Find the two legs from the coordinates, then use the Pythagorean Theorem." }
+hints = { en = ["Draw a horizontal segment from A and a vertical segment from B. They meet at a right angle.", "The horizontal leg is the difference of the \\(x\\)-coordinates.", "The vertical leg is the difference of the \\(y\\)-coordinates."] }
+solution = { en = ["The legs are \\(4 - 1 = 3\\) and \\(6 - 2 = 4\\), and \\(3^2 + 4^2 = 25\\).", "The distance is {} units."] }
+
+# Negative coordinates: a difference is found across zero.
+[[problem]]
+id = "negative"
+level = "stretch"
+form = "mistake"
+answer = "10"
+show_as = "integer"
+given = { x1 = -3, y1 = -1, x2 = 5, y2 = 5 }
+figure = { plane = [[-4, 6], [-2, 6]], step = [1, 1], points = [[-3, -1, "A"], [5, 5, "B"]] }
+check = "hypotenuse(abs(given.x2 - given.x1), abs(given.y2 - given.y1))"
+cross_check = '''
+let dx = given.x2 - given.x1
+let dy = given.y2 - given.y1
+sqrt(dx^2 + dy^2)
+'''
+trap = "given.x2 - given.x1 + given.y2 - given.y1"
+text = { en = "Point A is at \\(({given.x1}, {given.y1})\\) and point B is at \\(({given.x2}, {given.y2})\\). Mei says the distance is 14 units because she added the two legs. Find the distance AB, in units." }
+work = { en = "Find the legs across zero, then use the Pythagorean Theorem, not the sum of the legs." }
+hints = { en = ["The horizontal leg goes from \\(-3\\) to 5. How many units is that?", "The vertical leg goes from \\(-1\\) to 5.", "The distance is the hypotenuse, not the sum of the legs."] }
+solution = { en = ["The legs are \\(5 - (-3) = 8\\) and \\(5 - (-1) = 6\\), and \\(8^2 + 6^2 = 100\\).", "The distance is {} units."] }
+
+# Two points on one horizontal line: no triangle, the distance is the difference.
+[[problem]]
+id = "horizontal"
+level = "practice"
+form = "cases"
+open = true
+figure = { plane = [[-5, 6], [0, 5]], step = [1, 1], points = [[-4, 3, "A"], [5, 3, "B"]] }
+text = { en = "Point A is at \\((-4, 3)\\) and point B is at \\((5, 3)\\). How far apart are A and B? Explain why you do not need a right triangle." }
+work = { en = "Look at the two \\(y\\)-coordinates before you draw a triangle." }
+hints = { en = ["Compare the two \\(y\\)-coordinates.", "When they are equal, the points lie on one horizontal line.", "Count the units from \\(-4\\) to 5."] }
+look_for = { en = ["Notices that the two y-coordinates are equal, so the points lie on one horizontal line and form no triangle.", "Finds the distance as the difference of the x-coordinates, counting across zero.", "Does not subtract the coordinates without regard to the negative sign."] }
+
+# Real-world: a map grid where one unit is one kilometre.
+[[problem]]
+id = "map"
+level = "challenge"
+form = "backwards"
+answer = "15"
+show_as = "integer"
+given = { x1 = 0, y1 = 0, x2 = -9, y2 = 12 }
+figure = { plane = [[-10, 2], [-1, 13]], step = [1, 1], points = [[0, 0, "Port"], [-9, 12, "Island"]] }
+check = "hypotenuse(abs(given.x2 - given.x1), abs(given.y2 - given.y1))"
+cross_check = '''
+let dx = given.x1 - given.x2
+let dy = given.y2 - given.y1
+sqrt(dx^2 + dy^2)
+'''
+trap = "given.y2"
+text = { en = "On a map, each grid unit is 1 kilometre. A port is at \\(({given.x1}, {given.y1})\\) and an island is at \\(({given.x2}, {given.y2})\\). A boat sails straight from the port to the island. How far does it sail, in kilometres?" }
+work = { en = "Find the horizontal and vertical legs, then the straight-line distance." }
+hints = { en = ["The island is west of the port, so one coordinate is negative.", "The legs are the changes in \\(x\\) and in \\(y\\).", "Use the Pythagorean Theorem."] }
+solution = { en = ["The legs are 9 and 12, and \\(9^2 + 12^2 = 225\\).", "The boat sails {} kilometres."] }
+
+# Florida's own example: the distance is a square root, found with a right triangle.
+[[problem]]
+id = "florida"
+level = "stretch"
+form = "direct"
+open = true
+figure = { plane = [[-3, 2], [4, 9]], step = [1, 1], points = [[-2, 7, "A"], [0, 6, "B"]] }
+text = { en = "Point A is at \\((-2, 7)\\) and point B is at \\((0, 6)\\). Draw a right triangle that has AB as its hypotenuse, name its right-angle vertex, and use the Pythagorean Theorem to find the distance between A and B. Leave the answer as a square root." }
+work = { en = "Write the vertex, the two legs and the equation." }
+hints = { en = ["Which point shares an \\(x\\)-coordinate with A and a \\(y\\)-coordinate with B?", "Count the legs on the grid.", "Add the squares of the legs and leave the root."] }
+look_for = { en = ["Draws a right triangle with the right angle at the point that has A's x-coordinate and B's y-coordinate, or the other corner.", "Finds the two legs from the coordinates and writes the Pythagorean equation with the hypotenuse alone on one side.", "Leaves the distance as the square root of the sum of the squares, which is not a whole number."] }

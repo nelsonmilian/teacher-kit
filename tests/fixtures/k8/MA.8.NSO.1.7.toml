@@ -1,0 +1,89 @@
+checker = "dsl"
+example = false
+grade = 8
+benchmarks = ["MA.8.NSO.1.7"]
+langs = ["en"]
+
+[title]
+en = "Order of operations with exponents and roots"
+
+# Florida's own example.
+[[problem]]
+id = "florida"
+level = "practice"
+form = "direct"
+answer = "17/4"
+given = { b = "-1/2", p = 2, c = 2, q = 3, k = 8 }
+check = 'given.b ^ given.p + sqrt(given.c ^ given.q + given.k)'
+cross_check = '(given.b * given.b) + sqrt((given.c * given.c * given.c) + given.k)'
+trap = '(0 - (given.b * given.b)) + sqrt((given.c * given.c * given.c) + given.k)'
+text = { en = 'Evaluate \(\left({given.b}\right)^{given.p} + \sqrt{{given.c}^{given.q} + {given.k}}\). Give the answer as a fraction.' }
+work = { en = "Work the power and the radicand first, then the root, then add." }
+hints = { en = ["Square the fraction, keeping its sign inside the parentheses.", "Work out what is under the root sign before taking the root.", "Add the two results."] }
+solution = { en = ['The square is 1/4 and the radicand is 16, so the root is 4. The sum is {}.'] }
+
+# A negated power against a power of a negative number.
+[[problem]]
+id = "sign"
+level = "practice"
+form = "mistake"
+answer = "9"
+given = { b = 3, p = 2, k = 2 }
+check = '0 - given.b ^ given.p + given.k * (0 - given.b) ^ given.p'
+cross_check = '(0 - given.b * given.b) + given.k * (given.b * given.b)'
+trap = '(0 - given.b) ^ given.p + given.k * (0 - given.b) ^ given.p'
+text = { en = 'Ty evaluates \(-{given.b}^{given.p} + {given.k}(-{given.b})^{given.p}\) and gets 27. Find the value that is correct.' }
+work = { en = "Decide what the exponent applies to in each part." }
+hints = { en = ["In the first part the exponent applies to 3 only, and the minus sign comes after the power.", "In the second part the parentheses put the minus sign under the exponent.", "Multiply the second part by 2 before adding."] }
+solution = { en = ['The first part is negative 9 and the second is 18, so the value is {}.'] }
+
+# A cube root of a negative number.
+[[problem]]
+id = "cube-root"
+level = "practice"
+form = "missing"
+answer = "17"
+given = { r = -27, k = 5, p = 2 }
+check = 'root(given.r, 3) + given.k * 2 ^ given.p'
+cross_check = '(0 - 3) + given.k * (2 * 2)'
+trap = '(0 - root(given.r, 3)) + given.k * 2 ^ given.p'
+text = { en = 'Find \(\sqrt[3]{{given.r}} + {given.k} \cdot 2^{given.p}\).' }
+work = { en = "Find the cube root first, then the power, then multiply and add." }
+hints = { en = ["What number multiplied by itself three times is negative 27?", "Evaluate the power of 2.", "Multiply by 5 before adding."] }
+solution = { en = ['The cube root is negative 3 and the product is 20, so the value is {}.'] }
+
+# A real-world problem with a square root and a power.
+[[problem]]
+id = "rug"
+level = "stretch"
+form = "backwards"
+answer = "289"
+given = { area = 169, b = 2 }
+check = '(sqrt(given.area) + 2 * given.b) ^ 2'
+cross_check = '(sqrt(given.area) + given.b + given.b) * (sqrt(given.area) + given.b + given.b)'
+trap = '(sqrt(given.area) + given.b) ^ 2'
+text = { en = 'A square rug has an area of {given.area} square feet. A border {given.b} feet wide is added on every side of the rug, and the whole thing is still a square. What is the area of the rug with its border, in square feet?' }
+work = { en = "Find the side of the rug, add the border on both sides, then find the area." }
+hints = { en = ["The side of the rug is the number that multiplied by itself gives its area.", "The border is added on two opposite sides of each length.", "Square the new side."] }
+solution = { en = ['The rug is 13 feet on a side, the bordered square is 17 feet on a side, so its area is {} square feet.'] }
+
+# A reader judges the method and the model.
+[[problem]]
+id = "steps"
+level = "stretch"
+form = "cases"
+open = true
+text = { en = 'Show every step in evaluating \(\left(-\frac{1}{2}\right)^{2} + \sqrt{2^{3} + 8}\), naming the operation done at each step. Say how many steps you used and how you counted them.' }
+work = { en = "Write one line for each operation, in the order you do them." }
+hints = { en = ["Which parts have exponents?", "What is under the square root sign?", "When does the addition happen?"] }
+look_for = { en = ["Shows the power, the radicand, the root and the final sum in a sensible order, with the result of each step.", "States how steps were counted and keeps the expression within six steps.", "Reaches the correct value and accepts a different order of steps if the order is still valid."] }
+
+[[problem]]
+id = "story"
+level = "challenge"
+form = "pattern"
+open = true
+text = { en = 'Write a short real-world story that the expression \(4\sqrt{225} \cdot 3\) fits, and say what each part of the expression stands for.' }
+work = { en = "Say what the 4, the square root and the 3 each mean in your story." }
+hints = { en = ["What shape has four equal sides?", "What does the square root of an area give?", "What could 3 be a price or a rate of?"] }
+look_for = { en = ["Gives a story where a square root of an area is a side length, 4 counts sides and 3 is a price or rate.", "Explains what each part of the expression means in the story, with units.", "Accepts a different story if every part of the expression is matched to something in it."] }

@@ -1,0 +1,88 @@
+checker = "dsl"
+example = false
+grade = 6
+benchmarks = ["MA.6.NSO.1.3"]
+langs = ["en"]
+
+[title]
+en = "Absolute value as distance from zero"
+
+[[problem]]
+id = "fraction"
+level = "practice"
+form = "direct"
+answer = "3/4"
+given = { a = "-3/4" }
+check = 'abs(given.a)'
+cross_check = 'if given.a < 0 { 0 - given.a } else { given.a }'
+trap = 'given.a'
+text = { en = 'Find the absolute value of \({given.a}\).' }
+work = { en = "Say how far the number is from zero on a number line." }
+hints = { en = ["Absolute value is a distance.", "Distance is never negative.", "The distance does not depend on which side of zero the number is."] }
+solution = { en = ['\(-\frac{3}{4}\) is \(\frac{3}{4}\) of a unit left of zero.', 'The absolute value is {}.'] }
+
+[[problem]]
+id = "submarine"
+level = "practice"
+form = "backwards"
+answer = "150"
+unit = { en = "ft" }
+given = { d = -150 }
+check = 'abs(given.d)'
+cross_check = 'if given.d < 0 { 0 - given.d } else { given.d }'
+trap = 'given.d'
+text = { en = 'A submarine is at an elevation of {given.d} feet, where sea level is 0. How many feet is it from sea level?' }
+work = { en = "Picture a vertical number line with sea level at zero." }
+hints = { en = ["The question asks how far, not which direction.", "Distance is never negative.", "Count the units from the submarine up to zero."] }
+solution = { en = ['The submarine is 150 units from 0 on the vertical number line.', 'It is {} feet from sea level.'] }
+
+[[problem]]
+id = "mirror"
+level = "practice"
+form = "compare"
+answer = "true, false"
+show_as = "text"
+given = { a = -7, b = 7 }
+check = '[abs(given.a) == abs(given.b), given.a == given.b]'
+cross_check = '[abs(given.a - 0) == abs(given.b - 0), given.a - given.b == 0]'
+trap = '[given.a == given.b, given.a == given.b]'
+text = { en = 'The numbers {given.a} and {given.b} are mirror images about zero. Say whether each statement is true or false, in this order: they are the same distance from zero; they are the same number.' }
+work = { en = "Mark both numbers on a number line and measure each from zero." }
+hints = { en = ["Draw a number line with 0 in the middle.", "Count the steps from 0 to each number.", "Same distance does not mean same number."] }
+solution = { en = ['Each number is 7 units from 0, on opposite sides of 0.', 'The statements are {}.'] }
+
+[[problem]]
+id = "temperature"
+level = "stretch"
+form = "mistake"
+answer = "2.5"
+unit = { en = "°C" }
+given = { t = "-2.5" }
+check = 'abs(given.t)'
+cross_check = '0 - given.t'
+trap = 'given.t'
+text = { en = 'Leo says the absolute value of {given.t} degrees is {given.t} because the temperature is below zero. How many degrees from zero is this temperature? Give the correct absolute value.' }
+work = { en = "Ask how far the temperature is from 0, not which side it is on." }
+hints = { en = ["Absolute value tells how far, not which way.", "Can a distance be below zero?", "The distance from -2.5 to 0 is the same as from 0 to 2.5."] }
+solution = { en = ['The temperature is 2.5 degrees below zero, which is 2.5 degrees from zero.', 'The absolute value is {}.'] }
+
+[[problem]]
+id = "meaning"
+level = "practice"
+form = "direct"
+open = true
+text = { en = 'Mia has a debt of 10 dollars, which is written \(-10\). Explain what \(-10\) tells you and what \(|-10|\) tells you about her debt. Why is \(|-10| = |10|\) even though \(-10\) and \(10\) are different numbers?' }
+work = { en = "Write one or two sentences, and use a number line if it helps." }
+hints = { en = ["Which part of -10 tells the direction?", "Which part tells the amount?", "Where are -10 and 10 on a number line?"] }
+look_for = { en = ["Says -10 means owing 10 dollars, where the negative sign shows the direction, below zero.", "Says |-10| is 10 and tells the size of the debt, or the distance from zero.", "Explains that -10 and 10 are opposites, mirror images about zero, and the same distance from zero."] }
+
+[[problem]]
+id = "line"
+level = "practice"
+form = "direct"
+open = true
+figure = { line = [-6, 6], labels = "all" }
+text = { en = 'Plot \(-4\) and \(4\) on the number line. Draw a bracket from each point to zero and write its length. What do you notice about the two lengths?' }
+work = { en = "Mark both points and show each distance from zero." }
+hints = { en = ["Zero is in the middle of the line.", "Count the steps from zero to each point.", "Compare the two counts."] }
+look_for = { en = ["Plots -4 four units left of zero and 4 four units right of zero.", "Writes a length of 4 for each bracket drawn from the point to zero.", "Notes that the two lengths are equal, since the numbers are mirror images about zero."] }

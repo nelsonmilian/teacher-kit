@@ -1,0 +1,86 @@
+checker = "dsl"
+example = false
+grade = 6
+benchmarks = ["MA.6.NSO.3.1"]
+langs = ["en"]
+
+[title]
+en = "Greatest common factor and least common multiple"
+
+[[problem]]
+id = "workout"
+level = "practice"
+form = "direct"
+answer = "24"
+given = { a = 8, b = 12 }
+check = 'lcm(given.a, given.b)'
+cross_check = 'given.a * given.b / gcd(given.a, given.b)'
+trap = 'given.a * given.b'
+text = { en = 'Adam works out every {given.a} days and Susan works out every {given.b} days. If both work out today, in how many days will they next work out on the same day?' }
+work = { en = "List the days each one works out until a day is on both lists." }
+hints = { en = ["The answer is a day that is on both lists.", "Look for the first shared multiple.", "List the multiples of 8 and of 12."] }
+solution = { en = ['The multiples of 8 are 8, 16, 24 and of 12 are 12, 24.', 'They next work out together in {} days.'] }
+
+[[problem]]
+id = "groups"
+level = "practice"
+form = "missing"
+answer = "12"
+given = { flutes = 24, clarinets = 36 }
+check = 'gcd(given.flutes, given.clarinets)'
+cross_check = 'gcd(given.clarinets, given.flutes)'
+trap = 'lcm(given.flutes, given.clarinets)'
+text = { en = 'A band has {given.flutes} flute players and {given.clarinets} clarinet players. The leader makes the greatest number of equal groups, with the same number of flutes and the same number of clarinets in every group, and nobody left out. How many groups can be made?' }
+work = { en = "List the factors of both numbers and find the greatest one they share." }
+hints = { en = ["The number of groups must divide both counts.", "You want the greatest number that does.", "List the factors of 24 and of 36."] }
+solution = { en = ['The factors shared by 24 and 36 are 1, 2, 3, 4, 6 and 12.', 'The greatest number of groups is {}.'] }
+
+[[problem]]
+id = "multiple"
+level = "practice"
+form = "mistake"
+answer = "18"
+given = { a = 6, b = 9 }
+check = 'lcm(given.a, given.b)'
+cross_check = 'given.a * given.b / gcd(given.a, given.b)'
+trap = 'given.a * given.b'
+text = { en = 'Mia says the least common multiple of {given.a} and {given.b} is "54" because 6 times 9 is 54. Find the least common multiple.' }
+work = { en = "List multiples of each number until one repeats." }
+hints = { en = ["54 is a common multiple, but is it the least?", "List the multiples of 6 and of 9.", "Look for a smaller shared multiple."] }
+solution = { en = ['The multiples of 6 are 6, 12, 18 and of 9 are 9, 18.', 'The least common multiple is {}.'] }
+
+[[problem]]
+id = "simplify"
+level = "stretch"
+form = "backwards"
+answer = "6"
+given = { n = 18, d = 30 }
+check = 'gcd(given.n, given.d)'
+cross_check = 'given.n / (given.n / gcd(given.n, given.d))'
+trap = 'given.d - given.n'
+text = { en = 'To simplify \(\frac{ {given.n} }{ {given.d} }\) in one step, divide the top and the bottom by their greatest common factor. What is the greatest common factor of {given.n} and {given.d}?' }
+work = { en = "List the factors of both numbers." }
+hints = { en = ["The factor must divide both 18 and 30.", "List the factors of each.", "Pick the greatest factor on both lists."] }
+solution = { en = ['The common factors of 18 and 30 are 1, 2, 3 and 6.', 'The greatest common factor is {}.'] }
+
+[[problem]]
+id = "which"
+level = "practice"
+form = "direct"
+open = true
+text = { en = 'Write one story that needs the greatest common factor of two numbers and another story that needs the least common multiple of two numbers. For each, say which one it needs and how you can tell from the question.' }
+work = { en = "Use numbers below 30 and give the answer to each story." }
+hints = { en = ["Splitting into equal groups with nothing left over points to one of them.", "Two things happening again on the same day point to the other.", "Check your answer in the story."] }
+look_for = { en = ["Writes a story about sharing or splitting two amounts into equal groups and says it needs the greatest common factor.", "Writes a story about two repeating events that meet again and says it needs the least common multiple.", "Gives a correct answer to each story and says which words in the question tell which one it needs."] }
+
+[[problem]]
+id = "three"
+level = "stretch"
+form = "direct"
+open = true
+given = { flute = 15, clarinet = 27, violin = 12 }
+check = 'keep("groups", gcd(gcd(given.flute, given.clarinet), given.violin))'
+text = { en = 'A band has {given.flute} flute players, {given.clarinet} clarinet players and {given.violin} violin players. The leader forms concert groups with the same number of each instrument in every group and nobody left out. Find the greatest number of groups and explain how you found it for three numbers.' }
+work = { en = "Find a factor that all three numbers share." }
+hints = { en = ["The number of groups must divide all three counts.", "Find the factors of the smallest count.", "Test which of them divide the other two."] }
+look_for = { en = ["Finds that the greatest number of groups is {kept.groups}.", "Shows that the number of groups divides all three counts, such as by listing common factors or a factor tree.", "Says how many of each instrument are in every group."] }

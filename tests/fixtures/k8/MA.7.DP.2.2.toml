@@ -1,0 +1,78 @@
+checker = "dsl"
+example = false
+grade = 7
+benchmarks = ["MA.7.DP.2.2"]
+langs = ["en"]
+
+[title]
+en = "How likely is it? Comparing probabilities"
+
+# Probabilities in three forms.
+[[problem]]
+id = "forms"
+level = "practice"
+form = "compare"
+answer = "snow"
+show_as = "text"
+given = { rain = "3/8", snow = "0.4", hail = "35%" }
+check = 'greatest(record("rain", given.rain, "snow", given.snow, "hail", given.hail))'
+cross_check = 'if given.snow > given.rain && given.snow > given.hail { "snow" } else if given.rain > given.hail { "rain" } else { "hail" }'
+trap = 'greatest(record("rain", 3, "snow", 4, "hail", 35))'
+text = { en = "A forecast gives the chance of rain as {given.rain}, the chance of snow as {given.snow} and the chance of hail as {given.hail}. Which event is the most likely? Write rain, snow or hail." }
+work = { en = "Write all three chances in the same form, then compare." }
+hints = { en = ["Change each chance to a decimal.", "3/8 as a decimal is 0.375.", "35% is 0.35."] }
+solution = { en = ["The chances as decimals are 0.375, 0.4 and 0.35.", "The most likely event is {}."] }
+
+# A bag against a spinner.
+[[problem]]
+id = "bag-spin"
+level = "practice"
+form = "mistake"
+answer = "spinner"
+show_as = "text"
+given = { red = 5, blue = 7, spin = "0.45" }
+check = 'if binomial_pmf(1, 1, given.red / (given.red + given.blue)) > given.spin { "bag" } else { "spinner" }'
+cross_check = 'if given.red / (given.red + given.blue) > given.spin { "bag" } else { "spinner" }'
+trap = 'if given.red / given.blue > given.spin { "bag" } else { "spinner" }'
+text = { en = "A bag holds {given.red} red marbles and {given.blue} blue marbles. A fair spinner has the chance {given.spin} of landing on red. Eli says the bag is more likely to give red because 5 out of 7 is more than 0.45. Which is really more likely to give red, the bag or the spinner? Write bag or spinner." }
+work = { en = "Find the chance of red from the bag using all the marbles." }
+hints = { en = ["The chance uses all the marbles in the bag.", "How many marbles are there in all?", "Write 5 out of 12 as a decimal."] }
+solution = { en = ["The chance of red from the bag is 5 out of 12, which is about 0.417, and Eli compared 5 to 7 instead of 5 to 12.", "The more likely event to give red is the {}."] }
+
+# Two events on one die.
+[[problem]]
+id = "die"
+level = "stretch"
+form = "most"
+answer = "A"
+show_as = "text"
+given = { sides = 6, above = 2, odd = 3 }
+check = 'if binomial_pmf(1, 1, (given.sides - given.above) / given.sides) > binomial_pmf(1, 1, given.odd / given.sides) { "A" } else { "B" }'
+cross_check = 'if given.sides - given.above > given.odd { "A" } else { "B" }'
+trap = 'if given.above > given.odd { "A" } else { "B" }'
+text = { en = "A fair die with {given.sides} faces is rolled. Event A is P(a number greater than {given.above}). Event B is P(an odd number), which has {given.odd} favorable outcomes. Which event is more likely? Write A or B." }
+work = { en = "Count the favorable outcomes of A, then compare the two chances." }
+hints = { en = ["List the numbers greater than 2.", "Both events use the same 6 outcomes in all.", "Compare the number of favorable outcomes."] }
+solution = { en = ["Numbers greater than 2 are 3, 4, 5 and 6, so P(A) = 4/6, and P(B) = 3/6.", "The more likely event is {}."] }
+
+# Interpret likelihood in words.
+[[problem]]
+id = "words"
+level = "practice"
+form = "cases"
+open = true
+text = { en = "For each chance, say in words how likely the event is: impossible, unlikely, about as likely as not, likely or certain. Give a reason that uses the number. (a) P(snow in Miami in July) = 0. (b) P(a coin lands heads) = 1/2. (c) P(a student has a locker) = 0.95. (d) P(rolling a 6 on a die) = 1/6." }
+work = { en = "Write a word and a reason for each of the four." }
+hints = { en = ["A chance near 0 is unlikely and 0 is impossible.", "A chance near 1 is likely.", "A chance in the middle is about as likely as not."] }
+look_for = { en = ["Calls (a) impossible and (b) about as likely as not, with a reason that uses the number.", "Calls (c) likely, because the chance is close to certain, and (d) unlikely, because the chance is close to zero.", "Gives a reason in each case that uses how close the number is to zero, to a half or to one, and accepts a neighboring word for a number near the middle."] }
+
+# A misreading of a probability.
+[[problem]]
+id = "meaning"
+level = "challenge"
+form = "always"
+open = true
+text = { en = "The weather report says P(rain) = 0.8. Ravi says it will rain for 80 percent of the day, and Zoe says it must rain tomorrow. Tell whether each is right, and explain what P(rain) = 0.8 does tell you." }
+work = { en = "Say what is right or wrong in each claim, then write your own sentence." }
+hints = { en = ["A chance of 1 means certain. Is 0.8 equal to 1?", "Is the probability about time, or about whether it happens?", "Think of many days that look the same."] }
+look_for = { en = ["Says Zoe is wrong because a chance below one does not make the event certain.", "Says Ravi is wrong because the chance is about whether it rains and not about how long.", "Explains that rain is likely, and that on many days with this forecast it would rain on most of them."] }

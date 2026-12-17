@@ -1,0 +1,89 @@
+checker = "dsl"
+example = false
+grade = 6
+benchmarks = ["MA.6.NSO.3.4"]
+langs = ["en"]
+
+[title]
+en = "Prime factorization with exponents"
+
+[[problem]]
+id = "direct"
+level = "practice"
+form = "direct"
+answer = '2^{3} \times 3^{2} \times 5'
+show_as = "math"
+given = { n = 360, a = 40, b = 9 }
+check = 'primePowers(given.n)'
+cross_check = 'primePowers(given.a * given.b)'
+trap = 'primePowers(given.n / 2)'
+text = { en = 'A factor tree for {given.n} starts with {given.n} = {given.a} \(\times\) {given.b}. Write {given.n} as a product of prime factors. Use exponents for repeated factors.' }
+work = { en = "Divide by prime numbers until every factor is prime, then group the equal factors." }
+hints = { en = ["Start with the smallest prime that divides the number.", "Keep dividing until what is left is prime.", "Count how many times each prime appears."] }
+solution = { en = ['\(360 = 2 \times 2 \times 2 \times 3 \times 3 \times 5\).', 'With exponents it is \({}\).'] }
+
+[[problem]]
+id = "unfinished"
+level = "practice"
+form = "mistake"
+answer = '2^{2} \times 3^{2}'
+show_as = "math"
+given = { n = 36, k = 2, m = 18 }
+check = 'primePowers(given.n)'
+cross_check = 'primePowers(given.k * given.m)'
+trap = 'primePowers(given.n / 2)'
+text = { en = 'Ravi writes {given.n} = {given.k} \(\times\) {given.m} and says that this is the prime factorization. Finish the job: write {given.n} as a product of prime factors with exponents.' }
+work = { en = "Check whether each factor in Ravi’s product is prime." }
+hints = { en = ["Is 18 a prime number?", "Break 18 into a prime times another number.", "Group the equal primes with an exponent."] }
+solution = { en = ['\(18 = 2 \times 3 \times 3\), so \(36 = 2 \times 2 \times 3 \times 3\).', 'The prime factorization is \({}\).'] }
+
+[[problem]]
+id = "prime-power"
+level = "practice"
+form = "missing"
+answer = '2^{5}'
+show_as = "math"
+given = { n = 32 }
+check = 'primePowers(given.n)'
+cross_check = 'Power(2, len(primes(given.n)))'
+trap = 'primePowers(given.n / 2)'
+text = { en = 'The number {given.n} has only one prime factor. Write {given.n} as a power of that prime.' }
+work = { en = "Divide by the prime again and again, and count the divisions." }
+hints = { en = ["Which prime divides 32?", "How many times can you divide by it before you reach 1?", "That count is the exponent."] }
+solution = { en = ['\(32 = 2 \times 2 \times 2 \times 2 \times 2\).', 'It is \({}\).'] }
+
+[[problem]]
+id = "multiply-back"
+level = "stretch"
+form = "backwards"
+answer = "168"
+given = { a = 2, p = 3, b = 3, c = 7 }
+check = 'given.a ^ given.p * given.b * given.c'
+cross_check = 'given.a * given.a * given.a * given.b * given.c'
+trap = 'given.a * given.p * given.b * given.c'
+text = { en = 'The prime factorization of a number is \({given.a}^{ {given.p} } \times {given.b} \times {given.c}\). What is the number?' }
+work = { en = "Multiply the factors back together." }
+hints = { en = ["The exponent tells how many times the base is a factor.", "Write 2 three times.", "Multiply all the factors."] }
+solution = { en = ['\(2^3 = 8\), and \(8 \times 3 \times 7 = 168\).', 'The number is {}.'] }
+
+[[problem]]
+id = "tree"
+level = "practice"
+form = "direct"
+open = true
+given = { n = 90 }
+check = 'keep("factors", primePowers(given.n), "math")'
+text = { en = 'Make a factor tree for {given.n} and write the prime factorization with exponents. Show how you know that each factor at the bottom of the tree is prime, and say whether a different first split changes the factorization.' }
+work = { en = "Split the number into two factors, and keep splitting until all the end factors are prime." }
+hints = { en = ["Choose any two factors of 90 to start.", "Stop splitting a factor when it is prime.", "Compare your tree with a classmate who split differently."] }
+look_for = { en = ["Draws a factor tree whose branches multiply correctly at each split and ends in prime numbers.", "Writes the factorization with exponents, {kept.factors}, with the factors in any order.", "Explains why each end factor is prime and says that any starting split gives the same primes."] }
+
+[[problem]]
+id = "notation"
+level = "stretch"
+form = "mistake"
+open = true
+text = { en = 'Two students write 72 as a product of primes. Mina writes \(2 \times 2 \times 2 \times 3 \times 3\) and Noel writes \(2^{3} \times 3^{2}\). Are both right? Explain what an exponent means in Noel’s answer, and which form uses natural number exponents as Florida asks.' }
+work = { en = "Multiply each form out and compare." }
+hints = { en = ["Multiply both forms and compare the results.", "What does the small raised number tell you?", "Count how many times each prime is written in Mina’s form."] }
+look_for = { en = ["Says both equal 72, and that they list the same prime factors.", "Explains that an exponent tells how many times a prime is used as a factor, 2 three times and 3 twice.", "Says Noel’s form uses exponents, and that Mina's repeated form is the same number written without them."] }

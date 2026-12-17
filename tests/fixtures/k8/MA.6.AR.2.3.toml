@@ -1,0 +1,48 @@
+checker = "dsl"
+example = false
+grade = 6
+benchmarks = ["MA.6.AR.2.3"]
+langs = ["en"]
+
+[title]
+en = "One-step equations with multiplication and division"
+
+[[problem]]
+id = "write-mult"
+level = "practice"
+form = "direct"
+open = true
+text = { en = 'Four friends share the cost of a gift equally. Each friend pays $7. Let \(c\) be the total cost. Write an equation for the story, solve it, and tell what the solution means.' }
+work = { en = "Write the equation, solve it with an inverse operation, and check by substituting." }
+hints = { en = ["What is divided among the four friends?", "Division by 4 is undone by multiplying by 4.", "Put your answer back into the equation to check."] }
+look_for = { en = ["Writes an equation that matches the story, such as c/4 = 7 (or 7 = c/4), with c the total cost.", "Solves by the inverse operation, multiplying both sides by 4, and finds a total that is four times one share.", "Checks that the solution works in the equation and says the answer is the cost of the whole gift, not one share."] }
+
+[[problem]]
+id = "write-div"
+level = "practice"
+form = "missing"
+open = true
+text = { en = 'A pack of 6 markers costs $18. Let \(p\) be the price of one marker, so \(6p = 18\). Solve the equation and draw a bar model or a table that shows why dividing by 6 gives the price of one marker.' }
+work = { en = "Solve the equation and draw the picture." }
+hints = { en = ["How many equal parts does the bar need?", "What is each part worth if the whole bar is 18?", "Dividing both sides by 6 undoes the multiplication."] }
+look_for = { en = ["Solves 6p = 18 by dividing both sides by 6 and writes the answer as the price of one marker.", "Draws a bar divided into 6 equal parts for a total of 18, or a table with 6 rows, so each part is one marker's price.", "Connects the picture to the inverse operation, saying that the same division finds the value of one part."] }
+
+[[problem]]
+id = "variable-right"
+level = "practice"
+form = "backwards"
+open = true
+text = { en = 'Solve each equation and check the answer. (a) \(-3x = 24\) (b) \(20 = \frac{n}{-4}\) (c) \(\frac{y}{5} = -6\)' }
+work = { en = "Say which inverse operation you use for each, and check by substituting." }
+hints = { en = ["Undo multiplication with division and division with multiplication.", "In part (b) the variable is on the right side.", "Watch the signs: a positive divided by a negative is negative."] }
+look_for = { en = ["Solves (a) by dividing both sides by -3, with the sign of the answer correct.", "Solves (b) by multiplying both sides by -4, and handles the variable on the right side.", "Solves (c) by multiplying by 5, and substitutes each answer to check it."] }
+
+[[problem]]
+id = "division-zero"
+level = "stretch"
+form = "mistake"
+open = true
+text = { en = 'Jo says that the equation \(\frac{x}{0} = 5\) has the solution \(x = 0\). Explain why this equation has no meaning, and write one equation of the form \(\frac{x}{p} = q\) with \(p \ne 0\) that has an integer solution.' }
+work = { en = "Think about what division by 0 would mean, then write your own equation and solve it." }
+hints = { en = ["Can you share something among 0 groups?", "If x divided by p equals q, what do you get by multiplying q by p?", "Pick p and q first, then find x."] }
+look_for = { en = ["Explains that dividing by 0 is not defined, so x/0 = 5 cannot be solved.", "Writes a valid equation x/p = q with p not 0 and solves it by multiplying both sides by p.", "Checks that the integer solution works in the equation."] }

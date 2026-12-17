@@ -1,0 +1,79 @@
+checker = "dsl"
+example = false
+grade = 8
+benchmarks = ["MA.8.DP.2.3"]
+langs = ["en"]
+
+[title]
+en = "Predicting from theoretical probability"
+
+# Florida's own example: a fair die rolled 300 times, how many 3s.
+[[problem]]
+id = "die-300"
+level = "practice"
+form = "direct"
+answer = "50"
+given = { rolls = 300, sides = 6 }
+check = "given.rolls * binomial_pmf(1, 1, 1 / given.sides)"
+cross_check = "given.rolls / given.sides"
+trap = "given.rolls - given.sides"
+text = { en = "Gabriella rolls a fair die with {given.sides} faces {given.rolls} times. About how many times can she predict she will roll a 3?" }
+work = { en = "Find the theoretical probability of a 3 on one roll, then multiply by the number of rolls." }
+hints = { en = ["One roll has 6 equally likely results and one of them is a 3.", "The probability of a 3 is one out of six.", "Multiply that probability by 300."] }
+solution = { en = ["The probability of a 3 on one roll is \\(\\frac{1}{6}\\), and \\(300 \\times \\frac{1}{6} = 50\\).", "She can predict about {} threes."] }
+
+# Florida's own example: three flips, count whole repetitions of the experiment, not flips.
+[[problem]]
+id = "three-flips"
+level = "stretch"
+form = "direct"
+answer = "19"
+given = { flips = 3, heads = 1, runs = 50 }
+check = "rounded(given.runs * binomial_pmf(given.flips, given.heads, known(1/2)), 1)"
+cross_check = "rounded(given.runs * choose(given.flips, given.heads) / (known(2) ^ given.flips), 1)"
+trap = "rounded(given.runs * given.flips * binomial_pmf(given.flips, given.heads, known(1/2)), 1)"
+text = { en = "Sandra flips a fair coin {given.flips} times and finds the theoretical probability of landing on exactly {given.heads} head. She performs this experiment {given.runs} times, which is 150 flips in all. Predict the number of repetitions of the experiment that will result in exactly {given.heads} head. Round to the nearest whole number." }
+work = { en = "Count repetitions of the whole experiment, not single flips." }
+hints = { en = ["The probability that three flips show exactly one head is 3 out of 8.", "The 50 is the number of repetitions, so multiply the probability by 50.", "The answer is a prediction, so round it to a whole number of repetitions."] }
+solution = { en = ["The probability of exactly one head in three flips is \\(\\frac{3}{8}\\), and \\(50 \\times \\frac{3}{8} = 18.75\\).", "About {} repetitions will have exactly one head."] }
+
+# Two spins of a fair spinner: both land on the same stated color.
+[[problem]]
+id = "spinner-twice"
+level = "practice"
+form = "missing"
+answer = "10"
+given = { sectors = 4, spins = 2, runs = 160 }
+check = "given.runs * binomial_pmf(given.spins, given.spins, 1 / given.sectors)"
+cross_check = "given.runs * (1 / given.sectors) * (1 / given.sectors)"
+trap = "given.runs * (1 / given.sectors)"
+text = { en = "A fair spinner has {given.sectors} equal sectors, one of them red. A game spins it {given.spins} times in a row and counts a win when both spins land on red. The game is played {given.runs} times. How many wins can be predicted?" }
+work = { en = "Find the probability of a win in one game, then multiply by the number of games." }
+hints = { en = ["The two spins are independent, so multiply the probabilities of the two spins.", "The chance of red on one spin is one out of four.", "The chance of a win is \\(\\frac{1}{4} \\times \\frac{1}{4}\\); multiply it by the number of games."] }
+solution = { en = ["The probability of two reds is \\(\\frac{1}{16}\\), and \\(160 \\times \\frac{1}{16} = 10\\).", "About {} wins can be predicted."] }
+
+# Marbles with replacement, drawn twice.
+[[problem]]
+id = "marbles-twice"
+level = "practice"
+form = "compare"
+answer = "32"
+given = { red = 2, total = 5, draws = 2, runs = 200 }
+check = "given.runs * binomial_pmf(given.draws, given.draws, given.red / given.total)"
+cross_check = "given.runs * (given.red / given.total) * (given.red / given.total)"
+trap = "given.runs * given.red / given.total"
+text = { en = "A bag holds {given.total} marbles, {given.red} of them red. Kai picks a marble, puts it back, and picks again, so he makes {given.draws} picks in all. He repeats this pair of picks {given.runs} times. Predict how many of the pairs will have a red marble both times." }
+work = { en = "Find the probability that one pair of picks is red both times, then multiply by the number of pairs." }
+hints = { en = ["The marble is put back, so each pick has the same probability.", "The chance of red on one pick is 2 out of 5.", "Multiply \\(\\frac{2}{5} \\times \\frac{2}{5}\\), then multiply by the number of pairs."] }
+solution = { en = ["Red twice has probability \\(\\frac{2}{5} \\times \\frac{2}{5} = \\frac{4}{25}\\), and \\(200 \\times \\frac{4}{25} = 32\\).", "About {} pairs will have two reds."] }
+
+# Reader-judged: building the model for a real-world situation.
+[[problem]]
+id = "model-prediction"
+level = "stretch"
+form = "cases"
+open = true
+text = { en = "A school fair game asks a player to flip a fair coin 3 times and wins when all 3 flips are heads. The game will be played 400 times today. Write a plan to predict how many winners to expect: say what one repetition is, what the theoretical probability of a win is, how you found it, and what you multiply by. Explain why 400 is a number of games, not a number of flips." }
+work = { en = "Say what is counted in 400, find the probability of a win, then make the prediction." }
+hints = { en = ["One repetition is one player's three flips.", "List the 8 equally likely ordered results of three flips.", "Multiply the probability of a win by the number of games."] }
+look_for = { en = ["Names one game, which is three flips of the coin, as one repetition, and says the 400 counts games and not single flips.", "Finds the theoretical probability of three heads by listing the equally likely outcomes or multiplying the three flips, and writes it as a fraction, decimal or percent.", "Multiplies the probability of a win by the number of games to predict the number of winners, and says that it is a prediction, not an exact count."] }

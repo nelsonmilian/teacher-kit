@@ -1,0 +1,108 @@
+checker = "dsl"
+example = false
+grade = 8
+benchmarks = ["MA.8.GR.1.1"]
+langs = ["en"]
+
+[title]
+en = "Finding a missing side of a right triangle"
+
+# The hypotenuse is unknown: a ladder against a wall.
+[[problem]]
+id = "ladder"
+level = "practice"
+form = "direct"
+answer = "15"
+show_as = "integer"
+given = { a = 9, b = 12 }
+figure = { scene = [{ polygon = [[1.2, 0.8], [3.45, 0.8], [1.2, 3.8]] }, { label = "9 ft", at = [2.3, 0.4] }, { label = "12 ft", at = [0.5, 2.3] }, { label = "?", at = [2.6, 2.5] }], room = [5, 4.4], alt = { en = "A right triangle: the wall is 12 feet, the ground is 9 feet, and the ladder is the unknown slanted side." } }
+check = "hypotenuse(given.a, given.b)"
+cross_check = '''
+let c2 = given.a^2 + given.b^2
+sqrt(c2)
+'''
+trap = "given.a + given.b"
+text = { en = "A ladder leans against a wall. Its foot is {given.a} feet from the wall and it reaches {given.b} feet up the wall, so the wall, the ground and the ladder make a right triangle. How long is the ladder, in feet?" }
+work = { en = "Decide which side is the ladder, then use the Pythagorean Theorem." }
+hints = { en = ["The ladder is the longest side, across from the right angle.", "Square the two legs and add them.", "Take the square root of the sum."] }
+solution = { en = ["\\(9^2 + 12^2 = 81 + 144 = 225\\), so the ladder is \\(\\sqrt{225}\\).", "The ladder is {} feet long."] }
+
+# A student adds the legs instead of squaring them.
+[[problem]]
+id = "added-legs"
+level = "stretch"
+form = "mistake"
+answer = "17"
+show_as = "integer"
+given = { a = 15, b = 8 }
+check = "hypotenuse(given.a, given.b)"
+cross_check = '''
+let s = given.a^2 + given.b^2
+sqrt(s)
+'''
+trap = "given.a + given.b"
+text = { en = "The legs of a right triangle are {given.a} cm and {given.b} cm. Leo says the hypotenuse is {given.a} + {given.b} = 23 cm. Find the true length of the hypotenuse, in cm." }
+work = { en = "Square each leg, add the squares, then take the square root." }
+hints = { en = ["The hypotenuse is shorter than the sum of the two legs.", "Square each leg first.", "What number times itself is the sum of the squares?"] }
+solution = { en = ["\\(15^2 + 8^2 = 225 + 64 = 289\\), and \\(17 \\cdot 17 = 289\\).", "The hypotenuse is {} cm."] }
+
+# A root that is not a whole number: a reader judges how it is written.
+[[problem]]
+id = "radical"
+level = "stretch"
+form = "compare"
+open = true
+text = { en = "The two legs of a right triangle are 5 cm and 7 cm. Find the length of the hypotenuse. Explain why you can leave it as a square root, and say whether it is a whole number." }
+work = { en = "Add the squares of the legs. Say whether the sum is a perfect square." }
+hints = { en = ["Square each leg and add.", "Is the sum a perfect square?", "Write the hypotenuse as a square root."] }
+look_for = { en = ["Adds the squares of the legs correctly and writes the hypotenuse as the square root of the sum.", "Says the sum is not a perfect square, so the hypotenuse is not a whole number.", "Leaves the length as a square root, or gives an estimate and says it is an estimate."] }
+
+# A real situation: the diagonal of a screen. A reader also judges the model.
+[[problem]]
+id = "model-tv"
+level = "challenge"
+form = "direct"
+answer = "20"
+show_as = "integer"
+given = { w = 16, h = 12 }
+check = "hypotenuse(given.w, given.h)"
+cross_check = "sqrt(given.w^2 + given.h^2)"
+trap = "given.w + given.h"
+text = { en = "A television screen is {given.w} inches wide and {given.h} inches tall. Draw the screen and its diagonal. Name the right triangle you use, say which side is the hypotenuse, and find the length of the diagonal, in inches." }
+work = { en = "Draw a picture, mark the right angle, and write the Pythagorean equation." }
+hints = { en = ["Where is the right angle?", "Is the diagonal a leg or the hypotenuse?", "Square both sides, add, then take a square root."] }
+look_for = { en = ["Draws a rectangle with its diagonal and marks the right angle where the width meets the height.", "Says the diagonal is the hypotenuse and the width and the height are the legs.", "Writes the equation from the theorem, with the hypotenuse alone on one side."] }
+solution = { en = ["\\(16^2 + 12^2 = 256 + 144 = 400\\).", "The diagonal is {} inches."] }
+
+# A leg is unknown: the answer is a number, but no proved checker carries a missing leg, so a reader judges it.
+[[problem]]
+id = "leg"
+level = "practice"
+form = "backwards"
+open = true
+text = { en = "A 13-foot ladder leans against a wall with its foot 5 feet from the wall. The wall, the ground and the ladder make a right triangle. How high up the wall does the ladder reach, in feet?" }
+work = { en = "The ladder is the hypotenuse. Find the missing leg." }
+hints = { en = ["Which side is the longest, across from the right angle?", "Write \\(a^2 + b^2 = c^2\\) with the 13 in the right place.", "Subtract the square of the known leg from 169."] }
+look_for = { en = ["Names the ladder as the hypotenuse and the wall and the ground as the legs.", "Puts the ladder length alone on one side of the equation and finds the missing leg by subtracting the square of the known leg.", "Finds a whole-number height and checks that the two legs squared add to the square of the ladder."] }
+
+# A student adds the squares when the hypotenuse is given.
+[[problem]]
+id = "wrong-side"
+level = "stretch"
+form = "mistake"
+open = true
+text = { en = "A right triangle has a hypotenuse of 17 inches and one leg of 8 inches. Ana adds the squares and says the other leg is \\(\\sqrt{17^2 + 8^2}\\) inches. Say what she did wrong and find the other leg, in inches." }
+work = { en = "Decide which side is the hypotenuse, then find the missing leg." }
+hints = { en = ["The hypotenuse is already given. Which side is it?", "The two legs squared add to the hypotenuse squared.", "Subtract 64 from 289."] }
+look_for = { en = ["Sees that the hypotenuse is already given, so Ana added the squares when she should have subtracted the known leg's square from it.", "Finds the other leg by subtracting the square of the known leg from the square of the hypotenuse.", "Finds a whole number for the other leg and checks it in the theorem."] }
+
+# Choosing which side is unknown: a reader judges it.
+[[problem]]
+id = "which-side"
+level = "practice"
+form = "cases"
+open = true
+text = { en = "A right triangle has two known sides, 6 and 10. Write the equation \\(a^2 + b^2 = c^2\\) for the case where 10 is the hypotenuse and for the case where the unknown side is the hypotenuse, and say which number is \\(c\\) each time." }
+work = { en = "Write two equations and say which side is the longest in each." }
+hints = { en = ["The hypotenuse is always the longest side.", "If 10 is the longest side, which numbers are the legs?", "If the unknown is the longest side, which numbers are the legs?"] }
+look_for = { en = ["Writes one equation with 10 as c, so that 6 and the unknown are the legs.", "Writes one equation with the unknown as c, so that 6 and 10 are the legs.", "Says the hypotenuse is the longest side, across from the right angle."] }

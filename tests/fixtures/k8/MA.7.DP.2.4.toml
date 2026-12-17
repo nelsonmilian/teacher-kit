@@ -1,0 +1,78 @@
+checker = "dsl"
+example = false
+grade = 7
+benchmarks = ["MA.7.DP.2.4"]
+langs = ["en"]
+
+[title]
+en = "Experimental and theoretical probability"
+
+# Florida's coin: experimental against theoretical.
+[[problem]]
+id = "coin"
+level = "practice"
+form = "direct"
+answer = "0.027"
+show_as = "decimal"
+given = { n = 1000, heads = 527 }
+check = "given.heads / given.n - binomial_pmf(1, 1, 1 / 2)"
+cross_check = "(given.heads - given.n / 2) / given.n"
+trap = "given.heads / given.n"
+text = { en = "A coin was tossed {given.n} times and landed heads {given.heads} times. The experimental probability of heads is {given.heads} out of {given.n}. How much greater is it than the theoretical probability of heads for a fair coin?" }
+work = { en = "Write the experimental probability as a decimal, then subtract the theoretical probability." }
+hints = { en = ["Divide the number of heads by the number of tosses.", "The theoretical probability for a fair coin is one half, or 0.5.", "Subtract 0.5 from the experimental probability."] }
+solution = { en = ["The experimental probability is 527 ÷ 1000 = 0.527, and the theoretical probability is 0.5.", "The difference is {}."] }
+
+# Die: is the experimental result above or below the theoretical one?
+[[problem]]
+id = "die-trials"
+level = "practice"
+form = "compare"
+answer = "experimental"
+show_as = "text"
+given = { n = 60, sixes = 13, sides = 6 }
+check = 'if given.sixes / given.n > binomial_pmf(1, 1, 1 / given.sides) { "experimental" } else { "theoretical" }'
+cross_check = 'if given.sixes * given.sides > given.n { "experimental" } else { "theoretical" }'
+trap = 'if 1 / given.sixes > 1 / given.sides { "experimental" } else { "theoretical" }'
+text = { en = "A fair die with {given.sides} sides was rolled {given.n} times and showed a 6 on {given.sixes} rolls. Which probability of rolling a 6 is greater, the experimental probability or the theoretical probability? Write experimental or theoretical." }
+work = { en = "Find both probabilities and compare them." }
+hints = { en = ["The experimental probability is 13 out of 60.", "The theoretical probability of a 6 is 1 out of 6.", "Compare the two as decimals or with a common denominator."] }
+solution = { en = ["The experimental probability is 13/60, about 0.217, and the theoretical probability is 1/6, about 0.167.", "The greater one is the {} probability."] }
+
+# More trials come closer.
+[[problem]]
+id = "more-trials"
+level = "stretch"
+form = "pattern"
+answer = "second"
+show_as = "text"
+given = { n1 = 20, r1 = 9, n2 = 400, r2 = 104, parts = 4 }
+check = 'if abs(given.r1 / given.n1 - binomial_pmf(1, 1, 1 / given.parts)) < abs(given.r2 / given.n2 - binomial_pmf(1, 1, 1 / given.parts)) { "first" } else { "second" }'
+cross_check = 'if abs(given.r1 * given.parts - given.n1) / given.n1 < abs(given.r2 * given.parts - given.n2) / given.n2 { "first" } else { "second" }'
+trap = 'if given.r1 / given.n1 > given.r2 / given.n2 { "first" } else { "second" }'
+text = { en = "A spinner has {given.parts} equal sectors and one is red. In a first set of {given.n1} spins it landed on red {given.r1} times. In a second set of {given.n2} spins it landed on red {given.r2} times. Which set has the experimental probability closer to the theoretical probability of red? Write first or second." }
+work = { en = "Find the theoretical probability, then the distance of each experimental probability from it." }
+hints = { en = ["The theoretical probability of red is 1 out of 4.", "Write 9 out of 20 and 104 out of 400 as decimals.", "Find how far each decimal is from 0.25."] }
+solution = { en = ["The theoretical probability is 0.25. The first set gives 0.45, which is 0.2 away. The second set gives 0.26, which is 0.01 away.", "The closer set is the {} set."] }
+
+# Run a simulation.
+[[problem]]
+id = "simulate"
+level = "practice"
+form = "cases"
+open = true
+text = { en = "Toss a coin 50 times, or simulate 50 tosses with a spinner or a random number list. Record the results in a table. Write the experimental probability of heads as a fraction, a decimal and a percent, and compare it with the theoretical probability." }
+work = { en = "Make a table of your results, then write your three forms and your comparison." }
+hints = { en = ["Make a tally of heads and tails.", "Divide the number of heads by the number of tosses.", "The theoretical probability of heads is one half."] }
+look_for = { en = ["Records the 50 trials in a table or tally and counts them correctly.", "Writes the experimental probability of heads as a fraction, a decimal and a percent that all agree.", "Compares it with one half and says how far apart they are, using the recorded data and not a fixed expected result."] }
+
+# Explain variation.
+[[problem]]
+id = "vary"
+level = "challenge"
+form = "mistake"
+open = true
+text = { en = "Ben tossed a fair coin 10 times and got 7 heads. He says the coin must be unfair, because the experimental probability 7/10 is not 1/2. Explain whether Ben is right, and say what he could do to find out more." }
+work = { en = "Say why the result can differ from one half, and what to do next." }
+hints = { en = ["Would you expect exactly 5 heads every time?", "Results change from one set of tosses to another.", "What happens to the results when you toss many more times?"] }
+look_for = { en = ["Says experimental probability can differ from theoretical probability because of random variation, so one result of 10 tosses does not show the coin is unfair.", "Suggests many more tosses, and says that more repetitions usually bring the experimental probability closer to the theoretical one.", "Does not claim that the result will be exactly one half, or that results must even out in a few tosses."] }

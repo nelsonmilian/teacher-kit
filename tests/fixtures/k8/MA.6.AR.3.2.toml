@@ -1,0 +1,98 @@
+checker = "dsl"
+example = false
+grade = 6
+benchmarks = ["MA.6.AR.3.2"]
+langs = ["en"]
+
+[title]
+en = "Rates and unit rates"
+
+[[problem]]
+id = "reading"
+level = "practice"
+form = "direct"
+answer = "166 2/3"
+show_as = "mixed"
+unit = { en = "words per minute" }
+given = { w = 500, m = 3 }
+check = 'unit_rate(given.w, given.m)'
+cross_check = 'given.w / given.m'
+trap = 'given.m / given.w'
+text = { en = 'Tamika can read {given.w} words in {given.m} minutes. How many words does she read in one minute? Write the unit rate as a mixed number.' }
+work = { en = "Divide the number of words by the number of minutes." }
+hints = { en = ["The unit rate is words for one minute.", "Divide 500 by 3.", "The remainder 2 is two thirds of a minute's reading."] }
+solution = { en = ['\(500 \div 3 = 166\frac{2}{3}\).', "She reads {} words per minute."] }
+
+[[problem]]
+id = "per-word"
+level = "stretch"
+form = "compare"
+answer = "3/500"
+show_as = "fraction"
+unit = { en = "minutes per word" }
+given = { w = 500, m = 3 }
+check = 'unit_rate(given.m, given.w)'
+cross_check = 'given.m / given.w'
+trap = 'given.w / given.m'
+text = { en = 'Tamika reads {given.w} words in {given.m} minutes. How many minutes does she take for one word? Write the unit rate as a fraction.' }
+work = { en = "This time the minutes are the quantity that is divided, and the words are the one." }
+hints = { en = ["The unit rate is per one word this time.", "Put minutes on top and words on the bottom.", "The fraction is already in lowest terms."] }
+solution = { en = ['\(3 \div 500 = \frac{3}{500}\).', "She takes {} minute for each word."] }
+
+[[problem]]
+id = "price"
+level = "practice"
+form = "missing"
+answer = "$1.50"
+show_as = "money"
+response = { kind = "money" }
+unit = { en = "per pound" }
+given = { cost = "$12", lb = 8 }
+check = 'unit_rate(given.cost, given.lb)'
+cross_check = 'given.cost / given.lb'
+trap = 'given.lb / given.cost'
+text = { en = '{given.lb} pounds of apples cost {given.cost}. What is the price of one pound?' }
+work = { en = "Divide the total cost by the number of pounds." }
+hints = { en = ["Price for one pound means dollars per pound.", "Divide 12 by 8.", "12 divided by 8 is one and a half."] }
+solution = { en = ['\(12 \div 8 = 1.5\).', "One pound costs {}."] }
+
+[[problem]]
+id = "speed"
+level = "practice"
+form = "direct"
+answer = "15"
+unit = { en = "feet per minute" }
+given = { d = 90, t = 6 }
+check = 'unit_rate(given.d, given.t)'
+cross_check = 'given.d / given.t'
+trap = 'given.t / given.d'
+text = { en = 'A conveyor belt carries a box {given.d} feet in {given.t} minutes. What is the belt speed in feet per minute?' }
+work = { en = "Divide the distance by the time and keep the units with the number." }
+hints = { en = ["The unit rate is the distance for one minute.", "Divide 90 feet by 6 minutes.", "The unit is feet per minute."] }
+solution = { en = ['\(90 \text{ feet} \div 6 \text{ minutes} = 15\) feet per minute.', "The belt moves {} feet per minute."] }
+
+[[problem]]
+id = "rate"
+level = "practice"
+form = "direct"
+answer = "3:2"
+show_as = "text"
+unit = { en = "miles to hours" }
+given = { d = 12, t = 8 }
+check = 'Ratio(given.d, given.t).simplest()'
+cross_check = 'Ratio(given.d / gcd(given.d, given.t), given.t / gcd(given.d, given.t))'
+trap = 'Ratio(given.t, given.d).simplest()'
+text = { en = 'Dara walks {given.d} miles in {given.t} hours. Write her walking rate, miles to hours, in simplest form.' }
+work = { en = "Write miles first, then hours, and divide both by their greatest common factor." }
+hints = { en = ["The rate compares two different units.", "Miles come first, hours second.", "Divide both numbers by 4."] }
+solution = { en = ['\(12 : 8\), and both numbers divide by 4.', "The rate is {} miles to hours."] }
+
+[[problem]]
+id = "interpret"
+level = "practice"
+form = "mistake"
+open = true
+text = { en = 'Tamika reads at a rate of 500 words in 3 minutes, a unit rate of about 167 words per minute. Her friend Eli says, "That means she reads exactly 167 words each minute." Explain what the unit rate tells you and what Eli got wrong. Then tell how many words Tamika reads in 6 minutes at this rate.' }
+work = { en = "Say what the unit rate compares in a sentence, then use the rate to answer." }
+hints = { en = ["The unit rate is the number of words for one minute.", "Is 500 divided by 3 a whole number?", "Six minutes is two times three minutes."] }
+look_for = { en = ["Says the unit rate tells how many words she reads in one minute, written with its units, words per minute.", "Notices that 500 divided by 3 is not a whole number, so about 167 is a rounded value, not an exact reading each minute.", "Uses the rate or doubles the 3 minutes to find the words in 6 minutes, with a correct unit."] }

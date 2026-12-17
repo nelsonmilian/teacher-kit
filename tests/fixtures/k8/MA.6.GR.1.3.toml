@@ -1,0 +1,123 @@
+checker = "dsl"
+example = false
+grade = 6
+benchmarks = ["MA.6.GR.1.3"]
+langs = ["en"]
+
+[title]
+en = "Rectangles on the coordinate plane"
+
+# Perimeter from the four corners: each side is a distance along a grid line.
+[[problem]]
+id = "perimeter"
+level = "practice"
+form = "direct"
+answer = "20"
+unit = { en = "units" }
+figure = { plane = [[-5, 5], [-1, 5]], points = [[-4, 1, "A"], [3, 1, "B"], [3, 4, "C"], [-4, 4, "D"]], segments = [[-4, 1, 3, 1], [3, 1, 3, 4], [3, 4, -4, 4], [-4, 4, -4, 1]] }
+given = { ax = -4, ay = 1, bx = 3, by = 1, cx = 3, cy = 4, dx = -4, dy = 4 }
+check = '''
+let a = Point(given.ax, given.ay)
+let b = Point(given.bx, given.by)
+let c = Point(given.cx, given.cy)
+let d = Point(given.dx, given.dy)
+polygon_perimeter([dist(a, b), dist(b, c), dist(c, d), dist(d, a)])
+'''
+cross_check = '2 * (abs(given.bx - given.ax) + abs(given.cy - given.by))'
+trap = 'rect_area(abs(given.bx - given.ax), abs(given.cy - given.by))'
+text = { en = 'Rectangle ABCD has corners A \(({given.ax}, {given.ay})\), B \(({given.bx}, {given.by})\), C \(({given.cx}, {given.cy})\) and D \(({given.dx}, {given.dy})\). Find its perimeter.' }
+work = { en = "Find the length of each side along the grid, then add them." }
+hints = { en = ["Sides AB and CD run along horizontal lines, and sides BC and DA along vertical lines.", "To go from x = -4 to x = 3 you cross the y-axis: add the two distances.", "Add all four side lengths."] }
+solution = { en = ["AB and CD are 7 units long and BC and DA are 3 units long.", "The perimeter is {} units."] }
+
+# Area from corners with fractional coordinates.
+[[problem]]
+id = "area-fractions"
+level = "stretch"
+form = "compare"
+answer = "10"
+unit = { en = "square units" }
+given = { x1 = "-3/2", x2 = "5/2", y1 = -1, y2 = "3/2" }
+check = 'rect_area(dist(Point(given.x1, given.y1), Point(given.x2, given.y1)), dist(Point(given.x2, given.y1), Point(given.x2, given.y2)))'
+cross_check = 'abs(given.x2 - given.x1) * abs(given.y2 - given.y1)'
+trap = 'polygon_perimeter([abs(given.x2 - given.x1), abs(given.y2 - given.y1), abs(given.x2 - given.x1), abs(given.y2 - given.y1)])'
+text = { en = 'A rectangle with sides parallel to the axes has opposite corners at \(({given.x1}, {given.y1})\) and \(({given.x2}, {given.y2})\). Find its area.' }
+work = { en = "Plot the two corners and find the width and the height." }
+hints = { en = ["Plot both corners and sketch the rectangle between them.", "The width goes from -3/2 to 5/2. The height goes from -1 to 3/2.", "Multiply the width by the height."] }
+solution = { en = ["The width is 4 units and the height is 5/2 units.", "The area is {} square units."] }
+
+# Fourth vertex from three: its x-coordinate.
+[[problem]]
+id = "fourth-vertex"
+level = "practice"
+form = "missing"
+answer = "-3"
+given = { ax = -3, ay = 1, bx = 4, by = 1, cx = 4, cy = -2 }
+check = '''
+let m = midpoint(Point(given.ax, given.ay), Point(given.cx, given.cy))
+let d = Point(2 * m.x - given.bx, 2 * m.y - given.by)
+d.x
+'''
+cross_check = 'given.ax'
+trap = 'given.cx'
+text = { en = 'Three corners of a rectangle with sides parallel to the axes are A \(({given.ax}, {given.ay})\), B \(({given.bx}, {given.by})\) and C \(({given.cx}, {given.cy})\). The fourth corner D is opposite B. What is the x-coordinate of D?' }
+work = { en = "Plot the three corners, sketch the rectangle and find where D must be." }
+hints = { en = ["Plot A, B and C. A and B are on one horizontal line, and B and C are on one vertical line.", "D is on the same vertical line as A and on the same horizontal line as C.", "D has the same x-coordinate as A."] }
+solution = { en = ["D is straight below A and straight left of C, so its x-coordinate is A's, and its y-coordinate is C's.", "The x-coordinate of D is {}."] }
+
+# Real-world: a grid map with a scale; opposite corners and units.
+[[problem]]
+id = "garden"
+level = "stretch"
+form = "backwards"
+answer = "96"
+unit = { en = "square meters" }
+given = { x1 = 1, y1 = 1, x2 = 7, y2 = 5, scale = 2 }
+check = '''
+let width = dist(Point(given.x1, given.y1), Point(given.x2, given.y1)) * given.scale
+let height = dist(Point(given.x2, given.y1), Point(given.x2, given.y2)) * given.scale
+rect_area(width, height)
+'''
+cross_check = 'abs(given.x2 - given.x1) * abs(given.y2 - given.y1) * given.scale * given.scale'
+trap = 'abs(given.x2 - given.x1) * abs(given.y2 - given.y1) * given.scale'
+text = { en = 'On a town map, each grid unit stands for {given.scale} meters. A rectangular garden has opposite corners at \(({given.x1}, {given.y1})\) and \(({given.x2}, {given.y2})\), and its sides are parallel to the axes. How many square meters does the garden cover?' }
+work = { en = "Find the width and height in grid units, change each to meters, then find the area." }
+hints = { en = ["Sketch the garden on a grid and find its width and height in grid units.", "The width is 6 grid units and the height is 4 grid units. Change each to meters.", "Multiply the width in meters by the height in meters."] }
+solution = { en = ["The garden is 12 meters wide and 8 meters high.", "The area is {} square meters."] }
+
+# A mistake: the perimeter is not the area.
+[[problem]]
+id = "mix-up"
+level = "practice"
+form = "mistake"
+answer = "20"
+unit = { en = "units" }
+given = { x1 = -2, y1 = -1, x2 = 5, y2 = 2 }
+check = 'polygon_perimeter([dist(Point(given.x1, given.y1), Point(given.x2, given.y1)), dist(Point(given.x2, given.y1), Point(given.x2, given.y2)), dist(Point(given.x2, given.y2), Point(given.x1, given.y2)), dist(Point(given.x1, given.y2), Point(given.x1, given.y1))])'
+cross_check = '2 * (abs(given.x2 - given.x1) + abs(given.y2 - given.y1))'
+trap = 'rect_area(abs(given.x2 - given.x1), abs(given.y2 - given.y1))'
+text = { en = 'Jo is asked for the perimeter of the rectangle with opposite corners \(({given.x1}, {given.y1})\) and \(({given.x2}, {given.y2})\), sides parallel to the axes. She finds 7 times 3 and says 21 square units. Find the perimeter.' }
+work = { en = "Find the length and width, then add around the whole rectangle." }
+hints = { en = ["Perimeter is the distance around the rectangle, not the space inside it.", "The length is 7 units and the width is 3 units.", "Add the four sides."] }
+solution = { en = ["The sides are 7, 3, 7 and 3 units long.", "The perimeter is {} units."] }
+
+# Plot, then solve: the reader sees the plotted points.
+[[problem]]
+id = "plot-rect"
+level = "stretch"
+form = "direct"
+open = true
+figure = { plane = [[-5, 5], [-5, 5]] }
+given = { ax = -3, ay = 2, bx = 2, by = 2, cx = 2, cy = -2 }
+check = '''
+let across = dist(Point(given.ax, given.ay), Point(given.bx, given.by))
+let down = dist(Point(given.bx, given.by), Point(given.cx, given.cy))
+keep("across", across)
+keep("down", down)
+keep("perimeter", 2 * (across + down))
+keep("area", across * down)
+'''
+text = { en = 'Plot A \(({given.ax}, {given.ay})\), B \(({given.bx}, {given.by})\) and C \(({given.cx}, {given.cy})\). Plot the fourth corner D so that ABCD is a rectangle, and draw it. Then find its perimeter and its area, and say which one is measured in square units.' }
+work = { en = "Draw the rectangle on the grid and show how you found each side length." }
+hints = { en = ["Plot the three corners and use the grid lines to find where D must be.", "Count the units along each side, or find the distance between the x-values and the y-values.", "Perimeter is a length around the rectangle. Area counts squares inside it."] }
+look_for = { en = ['A, B and C are plotted correctly and D is plotted at \(({given.ax}, {given.cy})\), with the four sides drawn as a rectangle.', "The side lengths are shown as distances along the grid, {kept.across} units across and {kept.down} units down.", "The perimeter is {kept.perimeter} units and the area is {kept.area} square units, with the area said to be in square units.", "Any correct way of finding the lengths is accepted: counting grid units or subtracting coordinates."] }

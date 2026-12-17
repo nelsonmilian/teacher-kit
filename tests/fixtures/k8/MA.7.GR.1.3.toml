@@ -1,0 +1,111 @@
+checker = "dsl"
+example = false
+grade = 7
+benchmarks = ["MA.7.GR.1.3"]
+langs = ["en"]
+
+[title]
+en = "Circumference and diameter"
+
+# Circumference as a proportional relationship C = pi d with pi approximated.
+[[problem]]
+id = "pizza-crust"
+level = "practice"
+form = "direct"
+answer = "43.96"
+given = { d = 14, pi = "3.14" }
+check = 'proportion(1, given.pi, given.d)'
+cross_check = 'given.pi * given.d'
+trap = 'proportion(1, given.pi, given.d / 2)'
+text = { en = "A pizza has a diameter of {given.d} inches. Use {given.pi} for \\(\\pi\\). About how long is the crust, which goes all the way around the pizza?" }
+unit = { en = "inches" }
+work = { en = "The circumference is the same number of diameters each time." }
+hints = { en = ["The distance around a circle is a little more than 3 times its diameter.", "Which number, the radius or the diameter, did the problem give?", "Multiply the diameter by the constant you were given."] }
+solution = { en = ['The circumference is \(\pi\) times the diameter: \(3.14 \times 14\).', "The crust is about {} inches long."] }
+
+# Radius given: the diameter has to be found first.
+[[problem]]
+id = "rug-radius"
+level = "practice"
+form = "mistake"
+answer = "37.68"
+given = { r = 6, pi = "3.14" }
+check = 'proportion(1, given.pi, 2 * given.r)'
+cross_check = '2 * given.pi * given.r'
+trap = 'proportion(1, given.pi, given.r)'
+text = { en = 'A circular rug has a radius of {given.r} ft. Kai multiplies {given.pi} by the radius and says the distance around the rug is 18.84 ft. Use {given.pi} for \\(\\pi\\) and find the circumference the correct way.' }
+unit = { en = "ft" }
+work = { en = "Find the diameter first, then use the circumference formula." }
+hints = { en = ["The circumference formula uses the diameter, which is across the whole circle.", "How is the diameter related to the radius?", "Multiply the diameter by the constant you were given."] }
+solution = { en = ['The diameter is twice the radius, 12 ft, and the circumference is \\(\\pi\\) times the diameter.', "The circumference is {} ft."] }
+
+# Finding the constant of proportionality from measurements.
+[[problem]]
+id = "measured-ratio"
+level = "stretch"
+form = "compare"
+answer = "3.14"
+given = { c = "25.1", d = 8 }
+check = 'rounded(unit_rate(given.c, given.d), 0.01)'
+cross_check = 'rounded(given.c / given.d, 0.01)'
+trap = 'rounded(unit_rate(given.d, given.c), 0.01)'
+text = { en = "Ana measures a round lid. It is {given.d} cm across, and a string wrapped once around its edge is {given.c} cm long. Find the circumference divided by the diameter, to the nearest hundredth." }
+work = { en = "Divide the distance around by the distance across." }
+look_for = { en = ["Divides the circumference by the diameter, and not the other way round, and rounds to two decimal places.", "Says the quotient is close to \\(\\pi\\) and that the circumference is about 3 times the diameter."] }
+hints = { en = ["The distance around the lid is the circumference. The distance across is the diameter.", "Which one goes on top of the fraction?", "Divide and round to two decimal places."] }
+solution = { en = ['\(25.1 \div 8 = 3.1375\), which rounds to the nearest hundredth.', 'The ratio of circumference to diameter is about {}, close to \(\pi\).'] }
+
+# Working backwards from a circumference to the diameter.
+[[problem]]
+id = "wheel-diameter"
+level = "stretch"
+form = "backwards"
+answer = "20"
+given = { c = "62.8", pi = "3.14" }
+check = 'unit_rate(given.c, given.pi)'
+cross_check = 'given.c / given.pi'
+trap = 'unit_rate(given.c, given.pi) / 2'
+text = { en = "A wheel rolls {given.c} inches in one full turn. Use {given.pi} for \\(\\pi\\). What is the diameter of the wheel?" }
+unit = { en = "inches" }
+work = { en = "One turn of the wheel is one circumference." }
+hints = { en = ["One full turn covers a distance equal to the circumference.", "The circumference is \\(\\pi\\) times the diameter.", "Divide the circumference by the constant to undo the multiplication."] }
+solution = { en = ['The circumference is \(\pi\) times the diameter, so the diameter is \(62.8 \div 3.14\).', "The diameter is {} inches."] }
+
+# A bike wheel with the fraction 22/7 for pi.
+[[problem]]
+id = "bike-wheel"
+level = "challenge"
+form = "missing"
+answer = "88"
+given = { d = 28, pi = "22/7" }
+check = 'proportion(1, given.pi, given.d)'
+cross_check = 'given.pi * given.d'
+trap = 'proportion(1, given.pi, given.d / 2)'
+text = { en = 'A bicycle wheel has a diameter of {given.d} inches. Use {given.pi} for \\(\\pi\\). How far does the bicycle move in one full turn of the wheel?' }
+unit = { en = "inches" }
+work = { en = "One full turn rolls out one circumference." }
+hints = { en = ["The bike moves one circumference for each turn.", "Is the {given.d} a radius or a diameter?", "Multiply the diameter by the constant you were given."] }
+solution = { en = ['One turn rolls out one circumference, \\(\\pi\\) times the diameter.', "The bicycle moves {} inches in one turn."] }
+
+# Exploration: measure and compare, which a reader judges.
+[[problem]]
+id = "explore"
+level = "practice"
+form = "pattern"
+open = true
+figure = { table = [["object", "circumference (C)", "diameter (d)", "C divided by d"], ["can", "", "", ""], ["plate", "", "", ""], ["cup", "", "", ""]], headers = "top" }
+text = { en = "Find three round objects. Use a string and a ruler to measure each one's circumference and diameter, and fill in the table. What do you notice about the last column? Use it to guess a rule for finding the circumference from the diameter." }
+work = { en = "Measure in the same unit each time and divide C by d." }
+hints = { en = ["Wrap the string once around the object, then lay it along the ruler.", "Measure straight across the middle of the circle for the diameter.", "Compare the three answers in the last column."] }
+look_for = { en = ["Records a circumference and a diameter for each object in one unit, with the circumference a little more than 3 times the diameter.", "Notices that the quotients in the last column are close to each other and near \\(\\pi\\), because the circumference is proportional to the diameter.", "Gives a rule such as \\(C = \\pi d\\) or \"about 3 times the diameter\" and says the constant is the same for every circle."] }
+
+# Explaining why the constant does not depend on size.
+[[problem]]
+id = "why-same"
+level = "challenge"
+form = "always"
+open = true
+text = { en = "A small circle and a big circle are both measured. Explain whether the ratio of circumference to diameter is larger for the big circle, smaller, or the same, and how a formula for the circumference shows it." }
+work = { en = "Use a small and a large circle as examples." }
+hints = { en = ["Think about doubling the diameter of a circle.", "What happens to the string around the edge?", "A formula \\(C = \\pi d\\) has the same \\(\\pi\\) for every circle."] }
+look_for = { en = ["States that the ratio is the same for every circle, and that it is \\(\\pi\\).", "Explains that if the diameter doubles then the circumference doubles, which is what a proportional relationship does.", "Connects the explanation to the formula \\(C = \\pi d\\) or \\(C = 2\\pi r\\)."] }

@@ -1,0 +1,89 @@
+checker = "dsl"
+example = false
+grade = 6
+benchmarks = ["MA.6.DP.1.4"]
+langs = ["en"]
+
+[title]
+en = "Describing a line plot or a histogram"
+
+# How tall is a bar of the histogram made from the line plot's values?
+[[problem]]
+id = "bar-height"
+level = "practice"
+form = "direct"
+answer = "7"
+figure = { line_plot = [1, 2, 2, 2, 3, 3, 3, 3, 4, 4, 5, 9], scale = [0, 10], title = "Pets each student has" }
+given = { start = 0, end = 10, width = 2 }
+check = 'histogram(figure.line_plot, given.start, given.end, given.width)[1]'
+cross_check = 'len(figure.line_plot) - histogram(figure.line_plot, given.start, given.end, given.width)[0] - histogram(figure.line_plot, given.start, given.end, given.width)[2] - histogram(figure.line_plot, given.start, given.end, given.width)[3] - histogram(figure.line_plot, given.start, given.end, given.width)[4]'
+trap = 'histogram(figure.line_plot, given.start, given.end, given.width)[2]'
+text = { en = 'The line plot shows how many pets each student has. A histogram of the same data uses bars, each {given.width} wide, from {given.start} to {given.end}: 0 up to but not including 2, then 2 up to but not including 4, and so on. How tall is the bar for 2 up to but not including 4?' }
+work = { en = "Count the marks above each value from 2 up to, but not including, 4." }
+hints = { en = ["The bar counts the students whose number of pets is in the interval.", "A student with 4 pets belongs to the next bar, not this one.", "Count the marks above 2 and above 3."] }
+solution = { en = ["Three students have 2 pets and four students have 3 pets.", "The bar is {} students tall."] }
+
+# The mean is pulled toward the one value far from the rest.
+[[problem]]
+id = "mean-or-median"
+level = "stretch"
+form = "compare"
+answer = "mean"
+show_as = "text"
+figure = { line_plot = [1, 2, 2, 2, 3, 3, 3, 3, 4, 4, 5, 9], scale = [0, 10], title = "Pets each student has" }
+check = 'if mean(figure.line_plot) > median(figure.line_plot) { "mean" } else { "median" }'
+cross_check = 'if sum(figure.line_plot) / len(figure.line_plot) > Data(figure.line_plot).median() { "mean" } else { "median" }'
+trap = 'if mean(figure.line_plot) < median(figure.line_plot) { "mean" } else { "median" }'
+text = { en = 'The line plot shows how many pets each student has. Which is greater for this data, the mean or the median? Say mean or median.' }
+work = { en = "Find the median from the marks in order, and the mean from their total." }
+hints = { en = ["The median is the middle value when the marks are in order.", "There are 12 marks, so average the sixth and the seventh.", "Add all 12 values and divide by 12 for the mean."] }
+solution = { en = ["The median is 3 pets and the mean is a little more than 3.4 pets, pulled up by the student with 9.", "The {} is greater."] }
+
+# Median read from a line plot.
+[[problem]]
+id = "plot-median"
+level = "practice"
+form = "mistake"
+answer = "3"
+figure = { line_plot = [1, 2, 2, 2, 3, 3, 3, 3, 4, 4, 5, 9], scale = [0, 10], title = "Pets each student has" }
+check = 'median(figure.line_plot)'
+cross_check = 'Data(figure.line_plot).median()'
+trap = '(min(figure.line_plot) + max(figure.line_plot)) / 2'
+text = { en = 'The line plot shows how many pets each student has. Ira says the center of the data is 5, halfway between the least and the greatest value. Find the median number of pets.' }
+work = { en = "Count the marks, then find the middle one." }
+hints = { en = ["The median is the middle value, not the middle of the scale.", "Count the marks from the left to find the middle of the marks.", "There are 12 marks: average the sixth and the seventh."] }
+solution = { en = ["In order, the sixth and the seventh values are both 3.", "The median is {} pets."] }
+
+# Describe the shape of a histogram.
+[[problem]]
+id = "describe-histogram"
+level = "stretch"
+form = "always"
+open = true
+figure = { histogram = [3, 7, 12, 9, 4], edges = [140, 145, 150, 155, 160, 165], step = 2, axes = ["Height (cm)", "Students"], title = "Heights of students" }
+check = '''
+keep("low", figure.edges[0])
+keep("high", figure.edges[5])
+keep("span", figure.edges[5] - figure.edges[0])
+'''
+text = { en = 'The histogram shows the heights of the students in a class. Describe the distribution: where it is highest, whether it is symmetric or skewed, and whether there are gaps, clusters or outliers. What is the greatest the range could be, and why can you not give it exactly?' }
+work = { en = "Write a few sentences about the shape, the center and the spread, using the heights." }
+hints = { en = ["Look for the tallest bar and compare the bars on its left and its right.", "Is there any interval with no students between two others?", "The bars show intervals, not exact heights."] }
+look_for = { en = ["Says that the data peak in the middle interval, 150 to 155 cm, and the bars fall away on both sides in a roughly symmetric way.", "Says that there are no gaps and no outliers, and that most students are in one cluster in the middle intervals.", "Gives the greatest possible range as {kept.span} cm, from {kept.low} to {kept.high}, and says that the exact range cannot be known because a histogram hides the individual heights."] }
+
+# Describe a line plot with an outlier and a gap, and interpret it.
+[[problem]]
+id = "describe-line-plot"
+level = "stretch"
+form = "cases"
+open = true
+figure = { line_plot = [1, 2, 2, 2, 3, 3, 3, 3, 4, 4, 5, 9], scale = [0, 10], title = "Pets each student has" }
+check = '''
+keep("range", Data(figure.line_plot).range())
+keep("most", Data(figure.line_plot).max())
+keep("count", len(figure.line_plot))
+'''
+text = { en = 'The line plot shows how many pets each student has. Describe the distribution: the cluster, any gap, any outlier, whether it is symmetric or skewed, and the range. Then say what this tells you about the number of pets that students in this class have.' }
+work = { en = "Describe the shape and the spread of the marks, and explain in terms of pets and students." }
+hints = { en = ["Where do most of the marks bunch together?", "Is there a value far from the others, with empty spaces before it?", "Say what the shape means for the number of pets, not only what it looks like."] }
+look_for = { en = ["Says that most of the {kept.count} students have 2, 3 or 4 pets, which is the cluster, and that the plot is skewed toward the greater values.", "Names the value {kept.most} as an outlier, with a gap between it and the next value.", "Gives a range of {kept.range} pets.", "Ties the description to pets and students, for example that most students have about 3 pets and one student has many more."] }

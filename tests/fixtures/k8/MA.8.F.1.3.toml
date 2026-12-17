@@ -1,0 +1,96 @@
+checker = "dsl"
+example = false
+grade = 8
+benchmarks = ["MA.8.F.1.3"]
+langs = ["en"]
+
+[title]
+en = "Where a function increases, decreases or stays constant"
+
+# Classify each interval of a real-world table.
+[[problem]]
+id = "temperature"
+level = "practice"
+form = "direct"
+answer = "increasing, constant, decreasing"
+show_as = "text"
+given = { h1 = 0, t1 = 12, h2 = 3, t2 = 18, h3 = 6, t3 = 18, h4 = 9, t4 = 10 }
+figure = { table = [["Hour", "{given.h1}", "{given.h2}", "{given.h3}", "{given.h4}"], ["Temperature (°F)", "{given.t1}", "{given.t2}", "{given.t3}", "{given.t4}"]], headers = "left" }
+check = '''
+let a = avg_rate(given.h1, given.t1, given.h2, given.t2)
+let b = avg_rate(given.h2, given.t2, given.h3, given.t3)
+let c = avg_rate(given.h3, given.t3, given.h4, given.t4)
+[if a > 0 { "increasing" } else { if a == 0 { "constant" } else { "decreasing" } }, if b > 0 { "increasing" } else { if b == 0 { "constant" } else { "decreasing" } }, if c > 0 { "increasing" } else { if c == 0 { "constant" } else { "decreasing" } }]
+'''
+cross_check = '''
+let a = slope(Point(given.h1, given.t1), Point(given.h2, given.t2))
+let b = slope(Point(given.h2, given.t2), Point(given.h3, given.t3))
+let c = slope(Point(given.h3, given.t3), Point(given.h4, given.t4))
+[if a > 0 { "increasing" } else { if a == 0 { "constant" } else { "decreasing" } }, if b > 0 { "increasing" } else { if b == 0 { "constant" } else { "decreasing" } }, if c > 0 { "increasing" } else { if c == 0 { "constant" } else { "decreasing" } }]
+'''
+trap = '''
+let a = given.t2 - given.t1
+let b = given.t3 - given.t2
+let c = given.t4 - given.t3
+[if a > 0 { "increasing" } else { "decreasing" }, if b > 0 { "increasing" } else { "decreasing" }, if c > 0 { "increasing" } else { "decreasing" }]
+'''
+text = { en = 'The temperature at a weather station was recorded at four times, and it changed steadily between readings. For each of the three time intervals in order, say whether the temperature was increasing, constant or decreasing. Write the three words in order, separated by commas.' }
+work = { en = "Compare the temperatures at the two ends of each interval." }
+hints = { en = ["Take the intervals one at a time: first reading to second, second to third, third to fourth.", "Is the temperature at the end of the interval higher, lower or the same?", "A constant interval has the same temperature at both ends."] }
+solution = { en = ['The intervals in order are: {}.'] }
+
+# A student judges the whole interval from its end values.
+[[problem]]
+id = "pool"
+level = "practice"
+form = "mistake"
+answer = "no"
+given = { m1 = 0, d1 = 30, m2 = 5, d2 = 24, m3 = 10, d3 = 20, m4 = 15, d4 = 28 }
+figure = { table = [["Minutes", "{given.m1}", "{given.m2}", "{given.m3}", "{given.m4}"], ["Depth (in.)", "{given.d1}", "{given.d2}", "{given.d3}", "{given.d4}"]], headers = "left" }
+check = 'if avg_rate(given.m1, given.d1, given.m2, given.d2) < 0 && avg_rate(given.m2, given.d2, given.m3, given.d3) < 0 && avg_rate(given.m3, given.d3, given.m4, given.d4) < 0 { "yes" } else { "no" }'
+cross_check = 'if slope(Point(given.m1, given.d1), Point(given.m4, given.d4)) < 0 && given.d3 < given.d2 && given.d4 < given.d3 { "yes" } else { "no" }'
+trap = 'if given.d4 < given.d1 { "yes" } else { "no" }'
+text = { en = 'The table gives the depth of water in a pool at four times, and the depth changed steadily between readings. Zoe says the depth was decreasing for the whole 15 minutes because the last depth is lower than the first. Is the depth decreasing over the whole 15 minutes? Answer yes or no.' }
+work = { en = "Check each interval, not just the two ends." }
+hints = { en = ["Check the first interval, then the second, then the third.", "Is the depth always lower than at the reading before?", "What happens in the last interval?"] }
+solution = { en = ['The depth drops, drops again, then rises, so the answer is {}.'] }
+
+# Count the constant intervals.
+[[problem]]
+id = "count"
+level = "stretch"
+form = "compare"
+answer = "2"
+given = { s1 = 0, v1 = 20, s2 = 2, v2 = 20, s3 = 5, v3 = 35, s4 = 8, v4 = 35 }
+figure = { table = [["Second", "{given.s1}", "{given.s2}", "{given.s3}", "{given.s4}"], ["Speed (mph)", "{given.v1}", "{given.v2}", "{given.v3}", "{given.v4}"]], headers = "left" }
+check = '(if avg_rate(given.s1, given.v1, given.s2, given.v2) == 0 { 1 } else { 0 }) + (if avg_rate(given.s2, given.v2, given.s3, given.v3) == 0 { 1 } else { 0 }) + (if avg_rate(given.s3, given.v3, given.s4, given.v4) == 0 { 1 } else { 0 })'
+cross_check = '(if given.v1 == given.v2 { 1 } else { 0 }) + (if given.v2 == given.v3 { 1 } else { 0 }) + (if given.v3 == given.v4 { 1 } else { 0 })'
+trap = '(if given.v1 < given.v2 { 1 } else { 0 }) + (if given.v2 < given.v3 { 1 } else { 0 }) + (if given.v3 < given.v4 { 1 } else { 0 })'
+text = { en = 'A car’s speed was read at four times, and it changed steadily between readings. In how many of the three time intervals was the speed constant?' }
+work = { en = "Look for intervals where the speed at the two ends is the same." }
+hints = { en = ["Compare the speeds at the ends of the first interval.", "Do the same for the second and the third.", "Count the intervals where the speed did not change."] }
+solution = { en = ['The speed was constant in {} intervals.'] }
+
+# A reader judges a description of a graph.
+[[problem]]
+id = "describe"
+level = "stretch"
+form = "backwards"
+open = true
+figure = { plane = [[0, 10], [0, 6]], segments = [[0, 1, 3, 5], [3, 5, 6, 5], [6, 5, 10, 2]], step = [1, 1], axes = ["Hours", "Height (ft)"] }
+text = { en = 'The graph shows the height of a water tank over 10 hours. Write a description of what happens to the height, saying when it is increasing, constant and decreasing.' }
+work = { en = "Describe the story of the graph from left to right." }
+hints = { en = ["Follow the graph from left to right.", "Where does it go up, stay level, or go down?", "Use the hours on the horizontal axis to say when."] }
+look_for = { en = ["Says the height increases at first, then stays constant, then decreases at the end.", "Gives the times where each change happens, read correctly from the horizontal axis.", "Accepts a description in everyday words if it names each part in order and uses the right quantities."] }
+
+# A reader judges a sketch.
+[[problem]]
+id = "sketch"
+level = "challenge"
+form = "cases"
+open = true
+figure = { plane = [[0, 10], [0, 10]], step = [1, 1], axes = ["Minutes", "Distance from home (blocks)"] }
+text = { en = 'Sketch a graph for this story: Ana walks away from home for 3 minutes, stops to chat for 2 minutes, then walks back home more slowly. Label the three parts as increasing, constant or decreasing.' }
+work = { en = "Draw one piece of the graph for each part of the story." }
+hints = { en = ["What does the graph do while Ana walks away?", "What does it do while she chats?", "Is the walk home steeper or flatter than the walk away?"] }
+look_for = { en = ["Draws a graph that rises, then is level, then falls, in that order.", "Makes the falling part less steep than the rising part to match walking back more slowly.", "Labels each part increasing, constant or decreasing correctly."] }

@@ -1,0 +1,73 @@
+checker = "dsl"
+example = false
+grade = 6
+benchmarks = ["MA.6.NSO.1.4"]
+langs = ["en"]
+
+[title]
+en = "Problems with absolute value"
+
+[[problem]]
+id = "lemonade"
+level = "practice"
+form = "compare"
+answer = "10"
+unit = { en = "dollars" }
+given = { cost = 10, made = 5 }
+check = 'max(abs(0 - given.cost), abs(given.made))'
+cross_check = 'if abs(given.made) < abs(0 - given.cost) { abs(0 - given.cost) } else { abs(given.made) }'
+trap = 'max(0 - given.cost, given.made)'
+text = { en = 'Michael has a lemonade stand. It cost ${given.cost} to start, which is a change of \(-{given.cost}\) dollars. On the first day he made ${given.made}, a change of \(+{given.made}\) dollars. Compare \(|-{given.cost}|\) and \(|{given.made}|\). What is the greater absolute value?' }
+work = { en = "Find each absolute value first, then compare them." }
+hints = { en = ["Absolute value is the size of each amount, without its sign.", "Find |-10| and |5| separately.", "Compare the two sizes."] }
+solution = { en = ['\(|-10| = 10\) and \(|5| = 5\).', 'The greater absolute value is {} dollars.'] }
+
+[[problem]]
+id = "gap"
+level = "practice"
+form = "direct"
+answer = "7"
+unit = { en = "m" }
+given = { diver = -15, bird = 8 }
+check = 'abs(given.diver) - abs(given.bird)'
+cross_check = '(0 - given.diver) - given.bird'
+trap = 'given.diver - given.bird'
+text = { en = 'A diver is at an elevation of {given.diver} meters and a bird is at {given.bird} meters, where sea level is 0. How many meters farther from sea level is the diver than the bird?' }
+work = { en = "Find each distance from sea level, then compare them." }
+hints = { en = ["Find how far each one is from sea level.", "Distances are never negative.", "Subtract the smaller distance from the greater."] }
+solution = { en = ['The diver is 15 meters from sea level and the bird is 8 meters from it.', 'The diver is {} meters farther.'] }
+
+[[problem]]
+id = "walk"
+level = "stretch"
+form = "mistake"
+answer = "10"
+unit = { en = "m" }
+given = { west = -6, east = 4 }
+check = 'abs(given.west) + abs(given.east)'
+cross_check = 'abs(given.east) - given.west'
+trap = 'given.west + given.east'
+text = { en = 'Sam walks along a path. He moves {given.west} meters, which is 6 meters west, and then {given.east} meters, which is 4 meters east. He says he walked \(-2\) meters in all. How many meters did he actually walk?' }
+work = { en = "Find the length of each move and add the lengths." }
+hints = { en = ["Walking uses up distance in both directions.", "Each move is a distance, so it is not negative.", "Add the two distances."] }
+solution = { en = ['The two moves are 6 meters and 4 meters long.', 'Sam walked {} meters.'] }
+
+[[problem]]
+id = "profit"
+level = "practice"
+form = "direct"
+open = true
+text = { en = 'A lemonade stand cost $10 to start (\(-10\)) and made $5 on the first day (\(+5\)). Michael compares \(|-10|\) and \(|5|\). Does this show whether he has made a profit so far? Explain what the comparison tells you and what it does not, and say what he should do to find out.' }
+work = { en = "Write two or three sentences that use the numbers." }
+hints = { en = ["What does |-10| measure about the cost?", "Which is larger, the money spent or the money made?", "Is he ahead or behind?"] }
+look_for = { en = ["Says |-10| = 10 is greater than |5| = 5, so the money spent is more than the money made so far.", "Concludes that he has not made a profit yet because he is still behind by 5 dollars.", "Explains that the comparison of sizes alone does not say which is spent or earned, so the signs are used to decide."] }
+
+[[problem]]
+id = "temps"
+level = "stretch"
+form = "direct"
+open = true
+text = { en = 'On Monday the temperature at 6 a.m. was \(-12\) degrees and at noon it was \(8\) degrees. Write a problem about these temperatures that needs absolute value, solve it, and say what each absolute value means in the story.' }
+work = { en = "Decide what you want to know, such as how far each temperature is from zero." }
+hints = { en = ["Absolute value tells how far from zero.", "You could compare the two distances.", "Use two or fewer operations."] }
+look_for = { en = ["Writes a question that needs absolute value, such as which temperature is farther from zero.", "Finds |-12| = 12 and |8| = 8 and uses them correctly in the solution.", "Says what each absolute value means, such as 12 degrees below zero in the story, and gives the answer in degrees."] }

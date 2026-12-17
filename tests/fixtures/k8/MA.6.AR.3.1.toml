@@ -1,0 +1,74 @@
+checker = "dsl"
+example = false
+grade = 6
+benchmarks = ["MA.6.AR.3.1"]
+langs = ["en"]
+
+[title]
+en = "Writing and interpreting ratios"
+
+[[problem]]
+id = "part-part"
+level = "practice"
+form = "direct"
+answer = "2:3"
+show_as = "text"
+given = { g = 12, b = 18 }
+check = 'Ratio(given.g, given.b).simplest()'
+cross_check = 'Ratio(given.g / gcd(given.g, given.b), given.b / gcd(given.g, given.b))'
+trap = 'Ratio(given.b, given.g).simplest()'
+text = { en = 'A class has {given.g} girls and {given.b} boys. Write the ratio of girls to boys in simplest form.' }
+work = { en = "Write girls first, then boys, and divide both numbers by their greatest common factor." }
+hints = { en = ["The order of the words is the order of the numbers.", "Find a number that divides both 12 and 18.", "Divide both by 6."] }
+solution = { en = ['Girls to boys is \(12 : 18\), and both numbers divide by 6.', "The ratio is {}."] }
+
+[[problem]]
+id = "part-whole"
+level = "practice"
+form = "compare"
+answer = "2:5"
+show_as = "text"
+given = { g = 12, b = 18 }
+check = 'Ratio(given.g, given.g + given.b).simplest()'
+cross_check = 'Ratio(given.g / gcd(given.g, given.g + given.b), (given.g + given.b) / gcd(given.g, given.g + given.b))'
+trap = 'Ratio(given.g, given.b).simplest()'
+text = { en = 'A class has {given.g} girls and {given.b} boys. Write the ratio of girls to all the students in the class, in simplest form.' }
+work = { en = "Find the number of students in all first. The whole goes second." }
+hints = { en = ["How many students are in the class?", "Girls first, all students second.", "Divide both numbers by their greatest common factor."] }
+solution = { en = ['There are 30 students, so girls to all students is \(12 : 30\).', "The ratio is {}."] }
+
+[[problem]]
+id = "order"
+level = "practice"
+form = "mistake"
+answer = "3:4"
+show_as = "text"
+given = { s = 6, f = 8 }
+check = 'Ratio(given.s, given.f).simplest()'
+cross_check = 'Ratio(given.s / gcd(given.s, given.f), given.f / gcd(given.s, given.f))'
+trap = 'Ratio(given.f, given.s).simplest()'
+text = { en = 'A recipe uses {given.f} cups of flour and {given.s} cups of sugar. Sofia writes the ratio of sugar to flour as \(4 : 3\). Write the correct ratio of sugar to flour in simplest form.' }
+work = { en = "Check which quantity is named first and write its number first." }
+hints = { en = ["Which quantity comes first in sugar to flour?", "Sugar is 6 cups and flour is 8 cups.", "Divide both numbers by 2."] }
+solution = { en = ['Sugar to flour is \(6 : 8\), and both numbers divide by 2.', "The ratio is {}."] }
+
+[[problem]]
+id = "interpret"
+level = "practice"
+form = "direct"
+open = true
+figure = { objects = [5, 3], as = ["red ball", "blue ball"] }
+text = { en = 'A bag has 5 red balls and 3 blue balls. Write the ratio of red to blue balls in three ways. Then write the ratio of red balls to all the balls, and tell in words how it differs from the first.' }
+work = { en = "Use the three forms a to b, a : b and a/b, and say in a sentence what each ratio compares." }
+hints = { en = ["Red first, blue second.", "How many balls are in the bag?", "One ratio compares a part to a part, the other a part to the whole."] }
+look_for = { en = ["Writes the red-to-blue ratio in all three notations: 5 to 3, 5 : 3 and 5/3, with red first.", "Writes red to all the balls with the total of both colors as the second number, in any of the three notations, and keeps red first.", "Says in words that the first compares a part to a part and the second compares a part to the whole, and keeps the order of the quantities."] }
+
+[[problem]]
+id = "meaning"
+level = "stretch"
+form = "most"
+open = true
+text = { en = 'At a game, the ratio of home fans to visiting fans is \(7 : 2\). Tell what this ratio means in a sentence. Then say whether each statement is true and why: (a) For every 2 visiting fans there are 7 home fans. (b) There are 9 fans in all. (c) Home fans are more than three times as many as visiting fans.' }
+work = { en = "Use a drawing or a table of equal groups to explain your answer." }
+hints = { en = ["Picture 7 home fans for every group of 2 visitors.", "The ratio does not tell you how many fans there are.", "Compare 7 with 3 times 2."] }
+look_for = { en = ["Says the ratio compares home fans to visiting fans, 7 of one for every 2 of the other, in that order.", "Judges (a) true, and (b) not necessarily true because the ratio gives the comparison and not the count of fans.", "Judges (c) true because 7 is more than 3 times 2, and shows it with a drawing, table or words."] }

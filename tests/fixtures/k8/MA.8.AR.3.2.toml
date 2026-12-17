@@ -1,0 +1,92 @@
+checker = "dsl"
+example = false
+grade = 8
+benchmarks = ["MA.8.AR.3.2"]
+langs = ["en"]
+
+[title]
+en = "Finding the slope"
+
+# Two points, taken in order.
+[[problem]]
+id = "two-points"
+level = "practice"
+form = "mistake"
+answer = "-2"
+given = { x1 = 2, y1 = 7, x2 = 5, y2 = 1 }
+check = 'slope(Point(given.x1, given.y1), Point(given.x2, given.y2))'
+cross_check = '(given.y1 - given.y2) / (given.x1 - given.x2)'
+trap = '(given.y1 - given.y2) / (given.x2 - given.x1)'
+text = { en = 'A line goes through \(({given.x1}, {given.y1})\) and \(({given.x2}, {given.y2})\). Ben says its slope is 2 because he subtracted the y-values one way and the x-values the other way. Find the slope.' }
+work = { en = "Subtract the y-values and the x-values in the same order, then divide." }
+hints = { en = ["The slope is the change in y divided by the change in x.", "If you start with the first point's y, start with the first point's x too.", "Does the line go up or down as x increases?"] }
+solution = { en = ['The change in y is -6 and the change in x is 3, so the slope is {}.'] }
+
+# A table.
+[[problem]]
+id = "table"
+level = "practice"
+form = "direct"
+answer = "2"
+given = { x1 = 1, y1 = 5, x2 = 3, y2 = 9, x3 = 6, y3 = 15 }
+figure = { table = [["x", "{given.x1}", "{given.x2}", "{given.x3}"], ["y", "{given.y1}", "{given.y2}", "{given.y3}"]], headers = "left" }
+check = 'slope(Point(given.x1, given.y1), Point(given.x3, given.y3))'
+cross_check = 'slope(Point(given.x1, given.y1), Point(given.x2, given.y2))'
+trap = '(given.y3 - given.y1) / given.x3'
+text = { en = 'The table shows a linear relationship. What is the slope of the line?' }
+work = { en = "Pick two columns and divide the change in y by the change in x." }
+hints = { en = ["Choose any two columns of the table.", "Find how much y changes and how much x changes between them.", "Check with a different pair of columns."] }
+solution = { en = ['Between the first and last columns y changes by 10 and x changes by 5, so the slope is {}.'] }
+
+# A written description with a negative slope.
+[[problem]]
+id = "candle"
+level = "practice"
+form = "backwards"
+answer = "-2"
+given = { t1 = 0, h1 = 20, t2 = 3, h2 = 14 }
+check = 'slope(Point(given.t1, given.h1), Point(given.t2, given.h2))'
+cross_check = '(given.h1 - given.h2) / (given.t1 - given.t2)'
+trap = '(given.h2 - given.h1) / (given.t1 - given.t2)'
+text = { en = 'A candle is {given.h1} cm tall when it is lit at hour {given.t1}. At hour {given.t2} it is {given.h2} cm tall. If it burns at a steady rate, what is the slope of the height in centimeters per hour?' }
+work = { en = "The two situations are two points: (hours, height)." }
+hints = { en = ["Write the two situations as ordered pairs (hour, height).", "The height goes down, so what does that say about the sign?", "Divide the change in height by the change in hours."] }
+solution = { en = ['The height changes by -6 cm in 3 hours, so the slope is {} cm per hour.'] }
+
+# A horizontal line.
+[[problem]]
+id = "horizontal"
+level = "stretch"
+form = "compare"
+answer = "0"
+given = { x1 = 1, y1 = 4, x2 = 5, y2 = 4 }
+check = 'slope(Point(given.x1, given.y1), Point(given.x2, given.y2))'
+cross_check = '(given.y2 - given.y1) / (given.x2 - given.x1)'
+trap = '(given.x2 - given.x1) / (given.y2 - given.y1 + 1)'
+text = { en = 'A line goes through \(({given.x1}, {given.y1})\) and \(({given.x2}, {given.y2})\). What is its slope?' }
+work = { en = "Find the change in y first." }
+hints = { en = ["What is the change in y between these points?", "What do you get when you divide zero by a nonzero number?", "What does a line with this slope look like?"] }
+solution = { en = ['The change in y is 0, so the slope is {}.'] }
+
+# A vertical line: a reader judges the explanation.
+[[problem]]
+id = "vertical"
+level = "stretch"
+form = "cases"
+open = true
+text = { en = 'A line goes through \((3, 1)\) and \((3, 6)\). Explain what happens when you try to find its slope, and say what the line looks like.' }
+work = { en = "Find the change in x first." }
+hints = { en = ["What is the change in x between these points?", "Can you divide by that?", "What does the line look like?"] }
+look_for = { en = ["Says the change in x is zero, so the division is impossible and the slope is undefined.", "Says the line is vertical and does not have a slope that is a number.", "Does not give zero as the slope, and may contrast it with a horizontal line."] }
+
+# A reader judges a graph and the link to similar triangles.
+[[problem]]
+id = "graph"
+level = "stretch"
+form = "always"
+open = true
+figure = { plane = [[-1, 7], [-1, 7]], lines = [[0, 1, 4, 5]], points = [[0, 1], [4, 5], [2, 3]], step = [1, 1] }
+text = { en = 'The graph shows a line. Find its slope from the graph by choosing two points on it. Then choose two different points and show that you get the same slope, and say why the rise and run triangles are similar.' }
+work = { en = "Mark the rise and the run between each pair of points." }
+hints = { en = ["Pick two points where the line crosses grid corners.", "Count how far up and how far across between them.", "What happens to the ratio of rise to run for a different pair?"] }
+look_for = { en = ["Reads two points that lie on the line and divides the rise by the run to get the slope.", "Gets the same slope from a second pair and says the two right triangles are similar, so their ratios match.", "Accepts a correct slope with its sign, reading the grid correctly."] }

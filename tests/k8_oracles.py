@@ -778,7 +778,7 @@ def as_js(source):
                     raise ValueError(f"the page's JS engine has no usable .{method}()")
                 name = {"inverse": "in", "is_": "is"}.get(method, method)
                 call = f"{js(obj)}.{name}({', '.join(map(js, args))})"
-                if method in ("frequency", "until"):
+                if method in ("frequency", "until", "degree"):
                     return f"F({call})"
                 if method == "r":
                     # The engine gives r as a plain number where it is not exact: only its order against 0 is asked.
@@ -812,6 +812,9 @@ def as_js(source):
             case ast.BinOp(left=left, op=ast.Pow(), right=right):
                 return (f"(function(a, b) {{ return a.pow(typeof a.at === 'function' || a.above !== undefined"
                         f" ? Number(b) : b); }})({js(left)}, {js(right)})")
+            case ast.BinOp(left=ast.Call(func=ast.Name(id="qty")), op=ast.Mult(), right=ast.Call(func=ast.Name(id="qty"))):
+                # The page multiplies an amount by a number, never by another amount, as an area from two lengths.
+                raise ValueError("the page's JS engine has no usable .mul()")
             case ast.BinOp(left=left, op=op, right=right):
                 return f"({js(left)}).{methods[type(op)]}({js(right)})"
             case ast.Call(func=ast.Name(id=name), args=args):
@@ -898,6 +901,12 @@ def as_js(source):
                     case "qty":
                         return f"Amount({a[0]}, {a[1]})"
                     case "unit":
+                        inner = args[0]
+                        if (isinstance(inner, ast.Call) and getattr(inner.func, "id", None) == "qty"
+                                and (inner.args[1].value, args[1].value) in (("lb", "kg"), ("gal", "L"))):
+                            # The page holds a pound as weight and a kilogram as mass, and a liter as no capacity it
+                            # knows, so it turns neither customary amount into the metric one.
+                            raise ValueError("the page's JS engine has no usable .to()")
                         return f"F(({a[0]}).to({a[1]}))"
                     case "dist":
                         return f"({a[0]}).distance({a[1]})"

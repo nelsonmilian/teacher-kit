@@ -1,0 +1,95 @@
+checker = "dsl"
+example = false
+grade = 8
+benchmarks = ["MA.8.GR.1.6"]
+langs = ["en"]
+
+[title]
+en = "Interior angles of regular polygons"
+
+# One interior angle of a regular octagon: the sum shared among equal angles.
+[[problem]]
+id = "one-angle"
+level = "practice"
+form = "direct"
+answer = "135"
+show_as = "integer"
+given = { n = 8 }
+check = "polygon_angle_sum(given.n) / given.n"
+cross_check = "(given.n - 2) * known(180) / given.n"
+trap = "(given.n - 2) * known(180)"
+text = { en = "A stop sign is a regular polygon with {given.n} sides. All its interior angles are equal. How many degrees is each interior angle?" }
+work = { en = "Find the sum of the interior angles, then share it equally." }
+hints = { en = ["First find the sum of all the interior angles.", "A polygon with n sides splits into n - 2 triangles.", "Divide the sum by the number of angles."] }
+solution = { en = ["The sum is \\(6 \\cdot 180 = 1080\\) degrees, shared among 8 equal angles.", "Each interior angle is {} degrees."] }
+
+# The number of sides from the angle sum.
+[[problem]]
+id = "sides"
+level = "stretch"
+form = "backwards"
+answer = "10"
+show_as = "integer"
+given = { s = 1440 }
+check = "given.s / polygon_angle_sum(known(3)) + 2"
+cross_check = "given.s / known(180) + 2"
+trap = "given.s / known(180)"
+text = { en = "The interior angles of a polygon add up to {given.s} degrees. How many sides does the polygon have?" }
+work = { en = "Find how many triangles the polygon splits into, then add 2." }
+hints = { en = ["Each triangle contributes 180 degrees.", "Divide the sum by 180 to count the triangles.", "A polygon has 2 more sides than triangles."] }
+solution = { en = ["\\(1440 \\div 180 = 8\\) triangles, and the polygon has 2 more sides than triangles.", "The polygon has {} sides."] }
+
+# Angle measures given as expressions in x.
+[[problem]]
+id = "expressions"
+level = "stretch"
+form = "missing"
+answer = "36"
+show_as = "integer"
+given = { b = 2, c = 3, d = 4 }
+check = "polygon_angle_sum(4) / (1 + given.b + given.c + given.d)"
+cross_check = "known(360) / 10"
+trap = "known(180) / (1 + given.b + given.c + given.d)"
+text = { en = "The four interior angles of a quadrilateral measure \\(x\\), \\({given.b}x\\), \\({given.c}x\\) and \\({given.d}x\\) degrees. Find \\(x\\), in degrees." }
+work = { en = "Write the sum of the four angles as an expression, and set it equal to the angle sum of a quadrilateral." }
+hints = { en = ["A quadrilateral splits into two triangles.", "Add the four expressions: how many x's is that?", "Divide the angle sum by that number."] }
+solution = { en = ["The angles sum to \\(10x\\) and a quadrilateral's angles sum to 360, so \\(10x = 360\\).", "Then \\(x = {}\\) degrees."] }
+
+# A student multiplies the number of sides by 180.
+[[problem]]
+id = "times-180"
+level = "practice"
+form = "mistake"
+answer = "720"
+show_as = "integer"
+given = { n = 6 }
+check = "polygon_angle_sum(given.n)"
+cross_check = "(given.n - 2) * known(180)"
+trap = "given.n * known(180)"
+text = { en = "Ben says the interior angles of a hexagon, a polygon with {given.n} sides, add up to {given.n} \\(\\times\\) 180 = 1080 degrees. Find the true sum, in degrees." }
+work = { en = "Split the hexagon into triangles from one corner and count them." }
+hints = { en = ["Draw the diagonals from one corner of the hexagon.", "How many triangles are there? Is it the same as the number of sides?", "Multiply the number of triangles by 180."] }
+solution = { en = ["From one corner a hexagon splits into 4 triangles, not 6, and \\(4 \\cdot 180 = 720\\).", "The interior angles add up to {} degrees."] }
+
+# Develop the formula: reader judged.
+[[problem]]
+id = "develop"
+level = "practice"
+form = "pattern"
+open = true
+figure = { geometry = [{ regular = "ABCDEF", side = 2 }, { segment = "AC", as = "dashed" }, { segment = "AD", as = "dashed" }, { segment = "AE", as = "dashed" }] }
+text = { en = "The hexagon is split into triangles by diagonals from one corner. The angles of each triangle add up to 180 degrees. Count the triangles, then do the same for a quadrilateral, a pentagon and an octagon. Use the pattern to write a rule for the sum of the interior angles of a polygon with \\(n\\) sides, and say why it works." }
+work = { en = "Make a table with the number of sides, the number of triangles and the angle sum, then write the rule." }
+hints = { en = ["How many triangles does a quadrilateral split into?", "Each triangle has angles that add up to 180 degrees.", "How does the number of triangles compare with the number of sides?"] }
+look_for = { en = ["Splits each polygon into triangles from one corner and counts them, getting two fewer triangles than sides.", "Writes the rule as the number of sides minus 2, times 180 degrees.", "Says why: the angles of the triangles together make up the angles of the polygon, and each triangle adds 180 degrees."] }
+
+# Explain a different splitting: reader judged.
+[[problem]]
+id = "interior-point"
+level = "challenge"
+form = "compare"
+open = true
+text = { en = "Jo splits a pentagon into triangles by choosing a point inside it and joining that point to every corner. She gets 5 triangles and says the angle sum is 5 \\(\\times\\) 180 = 900 degrees. The angles around one point add up to 360 degrees. Say what is wrong and how to fix it." }
+work = { en = "Describe which angles of the triangles are angles of the pentagon and which are not." }
+hints = { en = ["Look at the angles around the point inside the pentagon.", "How many degrees do all the angles around one point make?", "Subtract them from Jo's total."] }
+look_for = { en = ["Sees that the angles around the inside point are not angles of the pentagon.", "Says the angles around a point add up to 360 degrees and takes them away from 900 degrees.", "Gets the same sum as splitting from one corner and says the two ways must agree."] }

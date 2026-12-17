@@ -1,0 +1,82 @@
+checker = "dsl"
+example = false
+grade = 6
+benchmarks = ["MA.6.AR.3.3"]
+langs = ["en"]
+
+[title]
+en = "Ratio tables"
+
+[[problem]]
+id = "blue"
+level = "practice"
+form = "missing"
+answer = "12"
+unit = { en = "ounces of blue" }
+given = { y1 = "1.5", b1 = 2, y3 = 9 }
+check = 'unit_rate(given.b1, given.y1) * given.y3'
+cross_check = 'given.y3 * given.b1 / given.y1'
+trap = 'given.y3 - given.y1 + given.b1'
+figure = { table = [["Yellow (part)", "{given.y1}", "{given.y3}"], ["Blue (part)", "{given.b1}", "?"]] }
+text = { en = 'The table shows the ounces of yellow and blue paint that make a new color. Yellow {given.y1} ounces goes with blue {given.b1} ounces. How many ounces of blue go with {given.y3} ounces of yellow?' }
+work = { en = "Find what the yellow column is multiplied by to get from the first column to the last." }
+hints = { en = ["Every column keeps the same ratio of yellow to blue.", "How many times as large is 9 as 1.5?", "Multiply 2 by that number."] }
+solution = { en = ['\(9 \div 1.5 = 6\), so blue is \(2 \times 6\).', "{} ounces of blue go with 9 ounces of yellow."] }
+
+[[problem]]
+id = "whole"
+level = "practice"
+form = "missing"
+answer = "21"
+unit = { en = "ounces of new color" }
+given = { y1 = "1.5", b1 = 2, y3 = 9 }
+check = 'unit_rate(given.y1 + given.b1, given.y1) * given.y3'
+cross_check = 'given.y3 * (given.y1 + given.b1) / given.y1'
+trap = 'given.y3 + given.b1'
+figure = { table = [["Yellow (part)", "{given.y1}", "{given.y3}"], ["Blue (part)", "{given.b1}", ""], ["New color (whole)", "", "?"]] }
+text = { en = 'In the paint table, {given.y1} ounces of yellow and {given.b1} ounces of blue make one batch. A bigger batch uses {given.y3} ounces of yellow and keeps the same ratio. How many ounces of new color does the bigger batch make? The whole is the yellow and the blue together.' }
+work = { en = "Find the whole for the first batch, then scale it up by the same number as the yellow." }
+hints = { en = ["The whole is the parts added together.", "The first batch makes 3.5 ounces.", "The yellow grew from 1.5 to 9; scale the whole the same way."] }
+solution = { en = ['The first batch makes \(1.5 + 2 = 3.5\) ounces, and \(9 \div 1.5 = 6\).', "The bigger batch makes {} ounces."] }
+
+[[problem]]
+id = "yellow"
+level = "stretch"
+form = "backwards"
+answer = "9"
+unit = { en = "ounces of yellow" }
+given = { y = 3, b = 4, w = 21 }
+check = 'unit_rate(given.y, given.y + given.b) * given.w'
+cross_check = 'given.w * given.y / (given.y + given.b)'
+trap = 'given.w - given.b'
+figure = { table = [["Yellow (part)", "{given.y}", "?"], ["Blue (part)", "{given.b}", ""], ["New color (whole)", "", "{given.w}"]] }
+text = { en = 'A batch of paint has {given.y} ounces of yellow for every {given.b} ounces of blue. A large tank holds {given.w} ounces of the new color in the same ratio. How many ounces of yellow are in the tank?' }
+work = { en = "Find how many times the whole of one batch fits in the tank, then scale the yellow." }
+hints = { en = ["One batch of 3 yellow and 4 blue makes 7 ounces.", "How many batches of 7 make 21?", "Multiply the yellow in one batch by that number."] }
+solution = { en = ['One batch makes \(3 + 4 = 7\) ounces, and \(21 \div 7 = 3\) batches.', "The tank has {} ounces of yellow."] }
+
+[[problem]]
+id = "add-mistake"
+level = "stretch"
+form = "mistake"
+answer = "15"
+unit = { en = "cups of sugar" }
+given = { f1 = 4, s1 = 6, f2 = 10 }
+check = 'unit_rate(given.s1, given.f1) * given.f2'
+cross_check = 'given.f2 * given.s1 / given.f1'
+trap = 'given.f2 + given.s1 - given.f1'
+figure = { table = [["Flour (cups)", "{given.f1}", "{given.f2}"], ["Sugar (cups)", "{given.s1}", "?"]] }
+text = { en = 'A recipe uses {given.f1} cups of flour with {given.s1} cups of sugar. Ben says that {given.f2} cups of flour needs 12 cups of sugar, because 10 is 6 more than 4. Find how many cups of sugar keep the same ratio.' }
+work = { en = "Use multiplication, not addition, to move along the table." }
+hints = { en = ["A ratio table scales both rows by the same factor.", "10 is 2 and a half times 4.", "Multiply 6 by that factor."] }
+solution = { en = ['\(10 \div 4 = 2.5\) and \(6 \times 2.5 = 15\).', "{} cups of sugar keep the ratio."] }
+
+[[problem]]
+id = "make-table"
+level = "challenge"
+form = "pattern"
+open = true
+text = { en = 'Orange paint is made from 2 parts red and 3 parts yellow. Make a three-column table with columns for red, yellow and the new orange color, and fill in at least four different rows that all keep the same ratio. Then tell how you know every row works.' }
+work = { en = "Fill in the table row by row, and test each row against the first." }
+hints = { en = ["Start with the row 2 red, 3 yellow, and add them for the whole.", "Doubling both parts gives a new row.", "Check that the parts add to the whole in every row."] }
+look_for = { en = ["Builds a table whose every row keeps red to yellow at 2 to 3, such as multiples of the first row, with any correct rows accepted.", "In every row the whole equals the red plus the yellow.", "Explains why the rows are equivalent by multiplying both parts by the same number, not by adding the same number."] }

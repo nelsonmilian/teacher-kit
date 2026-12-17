@@ -1,0 +1,75 @@
+checker = "dsl"
+example = false
+grade = 6
+benchmarks = ["MA.6.AR.1.1"]
+langs = ["en"]
+
+[title]
+en = "Words and algebraic expressions"
+
+[[problem]]
+id = "profit"
+level = "practice"
+form = "direct"
+answer = "88"
+unit = { en = "dollars" }
+given = { rate = "7.2", fixed = 20, sold = 15 }
+check = 'affine_model(given.rate, given.sold, 0 - given.fixed)'
+cross_check = 'given.rate * given.sold - given.fixed'
+trap = 'affine_model(given.fixed, given.sold, 0 - given.rate)'
+text = { en = 'A company makes {given.rate} dollars for each product it sells and has daily expenses of {given.fixed} dollars. Let \(x\) be the number of products sold in a day. Write an expression for the daily profit in dollars, then use it to find the profit on a day when {given.sold} products are sold.' }
+work = { en = "Write the expression first, and say what each part of it stands for. Then put in the number sold." }
+hints = { en = ["The money made depends on the number of products sold.", "Multiply the price of one product by x.", "The expenses are taken away once, not for each product."] }
+solution = { en = ['The expression is \(7.2x - 20\). With \(x = 15\) the sales are 108 dollars and the expenses are 20 dollars.', 'The profit is {} dollars.'] }
+look_for = { en = ["Writes the expression 7.2x - 20, with 7.2 times x for the sales and 20 taken away for the expenses.", "Says that x is the number of products sold in a day.", "Uses the expression with x as 15 to find the profit."] }
+
+[[problem]]
+id = "less-than"
+level = "practice"
+form = "mistake"
+answer = "7"
+given = { a = 5, b = 3, x = 4 }
+check = 'affine_model(given.b, given.x, 0 - given.a)'
+cross_check = 'given.b * given.x - given.a'
+trap = 'affine_model(0 - given.b, given.x, given.a)'
+text = { en = 'Mia writes "{given.a} less than {given.b} times a number \(x\)" as \({given.a} - {given.b}x\). Write the correct expression, then find its value when \(x = {given.x}\).' }
+work = { en = "Decide which quantity is the one being made smaller. Then put in the number." }
+hints = { en = ["Which quantity do you start with?", "5 less than something takes 5 away from that something.", "Start with 3 times x and take away 5."] }
+solution = { en = ['"5 less than" takes 5 away from \(3x\), so the expression is \(3x - 5\). With \(x = 4\) it is 12 - 5.', 'The value is {}.'] }
+look_for = { en = ["Writes the expression 3x - 5, not 5 - 3x, so that 5 is taken away from 3 times x.", "Explains that Mia reversed the order of the subtraction.", "Finds the value of the correct expression when x is 4."] }
+
+[[problem]]
+id = "notebooks"
+level = "practice"
+form = "missing"
+answer = "8"
+unit = { en = "dollars" }
+given = { budget = 20, price = 3, x = 4 }
+check = 'affine_model(0 - given.price, given.x, given.budget)'
+cross_check = 'given.budget - given.price * given.x'
+trap = 'affine_model(given.price, given.x, 0 - given.budget)'
+text = { en = 'Sam has {given.budget} dollars and buys \(x\) notebooks that cost {given.price} dollars each. Write an expression for the number of dollars Sam has left, then find how much is left when Sam buys {given.x} notebooks.' }
+work = { en = "Find the money spent, then take it from what Sam started with." }
+hints = { en = ["Money left is what he had minus what he spent.", "The spending depends on x.", "Each notebook costs 3 dollars."] }
+solution = { en = ['The expression is \(20 - 3x\). With \(x = 4\) the spending is 12 dollars.', 'Sam has {} dollars left.'] }
+look_for = { en = ["Writes the expression 20 - 3x, with the spending 3x taken from the 20 dollars Sam started with.", "Says x is the number of notebooks bought.", "Uses the expression with x as 4 to find the money left."] }
+
+[[problem]]
+id = "describe"
+level = "practice"
+form = "direct"
+open = true
+text = { en = 'The expression \(4x + 9\) describes a real situation. Write a short story or description for it, say what \(x\) stands for, and say what each part, \(4x\) and \(9\), means in your story.' }
+work = { en = "Write one or two sentences, and name the variable." }
+hints = { en = ["Choose something that costs a certain amount each.", "What could 9 be in your story?", "Say what x counts."] }
+look_for = { en = ["Says what x stands for, a count of something such as tickets, hours or items.", "Uses 4 as an amount per item and 9 as a fixed amount that is added once.", "Writes a context in which the total is 4 times x plus 9, with the order of the operations matching the expression."] }
+
+[[problem]]
+id = "words"
+level = "stretch"
+form = "mistake"
+open = true
+text = { en = 'Leo reads \(\frac{x}{6} - 2\) as "2 less than x divided by 6." Ana reads it as "x divided by 6 less than 2." Who is right? Write a different description of the same expression in words.' }
+work = { en = "Say which quantity is divided and which is subtracted." }
+hints = { en = ["Which operation is done to x first?", "Which quantity is taken away from which?", "The number taken away comes after the minus sign."] }
+look_for = { en = ["Says Leo is right, since 2 is taken away from x divided by 6.", "Explains that Ana's phrase would be written 2 minus x over 6, with the order of the subtraction reversed.", "Writes another correct description, such as the quotient of x and 6, decreased by 2."] }

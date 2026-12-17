@@ -1,0 +1,78 @@
+checker = "dsl"
+example = false
+grade = 7
+benchmarks = ["MA.7.NSO.2.1"]
+langs = ["en"]
+
+[title]
+en = "Order of operations with exponents and absolute value"
+
+# A sign outside the power is not under the exponent.
+[[problem]]
+id = "sign-and-power"
+level = "practice"
+form = "mistake"
+answer = "-5"
+given = { base = 3, power = 2, plus = 4 }
+check = '-(given.base ^ given.power) + given.plus'
+cross_check = '0 - given.base * given.base + given.plus'
+trap = '(-given.base) ^ given.power + given.plus'
+text = { en = 'Tia finds \(-{given.base}^{given.power} + {given.plus}\) and gets 13. Find its value. The exponent {given.power} belongs to the {given.base} alone.' }
+work = { en = "Do the power first, then apply the minus sign, then add." }
+hints = { en = ["The exponent applies only to the number it touches.", "Find 3 squared first.", "Then take its opposite and add 4."] }
+solution = { en = ["3 squared is 9. The minus sign makes it −9, and −9 + 4 is −5.", "The value is {}."] }
+
+# Absolute value acts as a grouping symbol.
+[[problem]]
+id = "abs-group"
+level = "practice"
+form = "direct"
+answer = "2"
+given = { start = 12, a = 3, b = 8, times = 2 }
+check = 'given.start - given.times * abs(given.a - given.b)'
+cross_check = 'given.start - given.times * (given.b - given.a)'
+trap = 'given.start - given.times * (given.a - given.b)'
+text = { en = 'Evaluate \({given.start} - {given.times}\,|{given.a} - {given.b}|\).' }
+work = { en = "Work out what is inside the absolute value bars first." }
+hints = { en = ["The bars group like parentheses.", "3 − 8 is negative 5. Its absolute value is the distance from zero.", "Multiply by 2, then subtract from 12."] }
+solution = { en = ["Inside the bars 3 − 8 = −5, and |−5| = 5. Then 2 · 5 = 10 and 12 − 10 = 2.", "The value is {}."] }
+
+# A negative fraction squared, a decimal under absolute value.
+[[problem]]
+id = "fraction-power"
+level = "stretch"
+form = "compare"
+answer = "2.5"
+given = { n = 2, d = 3, m = 9, g = "-1.5" }
+check = '(given.n / given.d) ^ 2 * given.m - abs(given.g)'
+cross_check = '(-given.n / given.d) * (-given.n / given.d) * given.m + given.g'
+trap = '-(given.n / given.d) ^ 2 * given.m - abs(given.g)'
+text = { en = 'Evaluate \(\left(-\frac{{given.n}}{{given.d}}\right)^2 \cdot {given.m} - |{given.g}|\).' }
+work = { en = "Square the whole fraction, including its sign, before you multiply." }
+hints = { en = ["A negative number squared is positive.", "Square 2 and square 3.", "Then multiply by 9 and take away the absolute value of −1.5."] }
+solution = { en = ["The square is 4/9, and 4/9 · 9 = 4. The absolute value of −1.5 is 1.5, and 4 − 1.5 = 2.5.", "The value is {}."] }
+
+# Six steps: grouping, power, product, quotient, sum and absolute value.
+[[problem]]
+id = "six-steps"
+level = "challenge"
+form = "missing"
+answer = "7"
+given = { start = 8, mult = 3, x = 2, y = 5, div = 9, outer = -4 }
+check = 'given.start + given.mult * (given.x - given.y) ^ 2 / given.div - abs(given.outer)'
+cross_check = 'given.start + (given.y - given.x) * (given.y - given.x) * given.mult / given.div + given.outer'
+trap = 'given.start + given.mult * (given.x - given.y ^ 2) / given.div - abs(given.outer)'
+text = { en = 'Evaluate \({given.start} + {given.mult}({given.x} - {given.y})^2 \div {given.div} - |{given.outer}|\). Count one step for each of the six operations: the parentheses, the power, the product, the quotient, the sum and the absolute value taken away.' }
+work = { en = "Write the value after each step." }
+hints = { en = ["Parentheses and absolute value bars come first, then the power.", "Multiply and divide from left to right.", "Then add and subtract."] }
+solution = { en = ["2 − 5 = −3, and (−3)² = 9. Then 3 · 9 = 27, 27 ÷ 9 = 3, |−4| = 4, so 8 + 3 − 4.", "The value is {}."] }
+
+[[problem]]
+id = "explain-order"
+level = "stretch"
+form = "always"
+open = true
+text = { en = 'Evaluate \(10 - 2 \cdot |3 - 7|^2 \div 8\) in at most six steps. Write the expression after each step and say which operation you did.' }
+work = { en = "Write one line per step and name the operation." }
+hints = { en = ["What do you do inside the bars first?", "Then the power, then multiply and divide from left to right.", "Subtract last."] }
+look_for = { en = ["Works inside the absolute value first and takes the absolute value before squaring.", "Squares before multiplying and dividing, and multiplies and divides from left to right, with the subtraction last.", "Names the operation at every step, uses six steps or fewer, and ends with the value."] }
