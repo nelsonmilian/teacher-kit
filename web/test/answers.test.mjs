@@ -826,7 +826,7 @@ test("a polynomial is factored completely, whatever its degree and with no root 
     [["(x - 2)(x + 2)(x^2 + 2x + 4)(x^2 - 2x + 4)", "math"]], [["(x^3 - 8)(x^3 + 8)", "math"], ["(x - 2)(x^2 + 2x + 4)(x^3 + 8)", "math"], ["(x^2 - 4)(x^4 + 4x^2 + 16)", "math"]]);
   assert.match(value('var x = P("x"), y = P("y"), z = P("z"); return x.pow(6).add(y.pow(6)).add(z.pow(6)).add(x.pow(5).mul(y)).add(1).factored();').error, /too large to factor here/);
   assert.match(value("return P(0).mul(0).factored();").error, /Cannot factor 0/);
-  assert.match(value('return P(1, 0, -5).factored("all");').error, /factored takes nothing.*"gcf", "reals" and "complex"/);
+  assert.match(value('return P(1, 0, -5).factored("all");').error, /factored takes nothing.*"gcf", "common", "reals" and "complex"/);
 });
 test("a polynomial in several letters is factored: what the terms share, squares, trinomials, cubes and grouping", () => {
   const xy = 'var x = P("x"), y = P("y"), z = P("z"), a = P("a"), b = P("b"), c = P("c"); return ';

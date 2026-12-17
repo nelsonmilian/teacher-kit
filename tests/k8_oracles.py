@@ -223,7 +223,7 @@ def oracle():
         Matrix=sp.Matrix, solve_linear=lambda A, b: list(A.LUsolve(sp.Matrix(b))),
         choose=sp.binomial,
         binomial_pmf=lambda n, k, p: R(0) if k > n else sp.binomial(n, k) * (p ** k) * ((1 - p) ** (n - k)),
-        known=lambda x: x, extra=lambda x: None, sqrt=sp.sqrt, gcd=sp.gcd,
+        known=lambda x: x, extra=lambda x: None, money=lambda x: x, sqrt=sp.sqrt, gcd=sp.gcd,
         primes=lambda n: sp.factorint(n, multiple=True), is_prime=sp.isprime, len=lambda x: R(len(x)), range=lambda *a: list(range(*a)),
         arith_seq=term, geom_seq=lambda *args: term(*args, geometric=True), Time=clock, P=make_poly,
         Product=lambda *a: operation("product", *a), Sum=lambda *a: operation("sum", *a), Equation=lambda a, b: (a, b))
@@ -378,7 +378,7 @@ def as_js(source):
                     case "gcd":
                         return ("(function(a, b) { while (!b.eq(0)) { const r = mod(a, b); a = b; b = r; }"
                                 f" return a; }})({a[0]}, {a[1]})")
-                    case "abs" | "known" | "Point" | "P" | "Product" | "Sum" | "Equation" | "Time" | "Machine" | "expanded" | "Matrix":
+                    case "abs" | "known" | "money" | "Point" | "P" | "Product" | "Sum" | "Equation" | "Time" | "Machine" | "expanded" | "Matrix":
                         return f"{name}({', '.join(a)})"
                     case "poly_eval":
                         return f"(function(p, x) {{ return typeof p.at === 'function' ? p.at(x) : p; }})({a[0]}, {a[1]})"

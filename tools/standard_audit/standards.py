@@ -57,13 +57,15 @@ def build():
         if code in REVIEW:
             record = REVIEW[code].copy()
             bound, extra = record.pop("bound"), record.pop("extra")
+            rubric = record.pop("rubric", {})
             if (b["page"] != record["page"] or not record["requires"] or not record["remaining"]
                     or record["remaining"].startswith(DRAFT)
-                    or set(extra) - proofs.keys() or set(record["candidate"]) - caps.keys()):
+                    or set(extra) - proofs.keys() or set(record["candidate"]) - caps.keys()
+                    or not isinstance(rubric, dict)):
                 raise ValueError(f"Review required for {code}")
-            row.update(record, printed_page=b["page"]-5)
+            row.update(record, printed_page=b["page"]-5, rubric=rubric)
             capabilities.link(caps, row, bound, extra)
-            if generic(row) and record["examples"]:
+            if generic(row) and (record["examples"] or rubric):
                 row["fixture"] = str(packs.pack_path(code).relative_to(ROOT))
             elif record["examples"]:
                 row["fixture"] = "tests/fixtures/"+FIXTURES[b["standard"]]
@@ -87,10 +89,14 @@ def check_examples(index):
         for r in results:
             if r.get("ok") and r.get("derivation"):
                 examples[parent, r["id"]] = r
-    bound = [row for row in index["rows"] if generic(row) and row["examples"]]
+    bound = [row for row in index["rows"] if generic(row) and (row["examples"] or row.get("rubric"))]
     found = packs.reports(row["code"] for row in bound) if bound else {}
     for row in bound:
-        row["assignments"], row["exercised"] = packs.check(row, row["plan"]["linked"], found[row["code"]])
+        assignments, exercised = packs.check(row, row["plan"]["linked"], found[row["code"]])
+        if assignments:
+            row["assignments"] = assignments
+        if exercised:
+            row["exercised"] = exercised
     for row in index["rows"]:
         if generic(row):
             continue
@@ -122,7 +128,7 @@ def checked_index(rust_report=None):
     check_examples(data)
     fixtures = {name: digest(ROOT/"tests/fixtures"/name) for name in FIXTURES.values()}
     for row in data["rows"]:
-        if generic(row) and row["examples"]:
+        if generic(row) and (row["examples"] or row.get("rubric")):
             fixtures[row["fixture"].removeprefix("tests/fixtures/")] = digest(ROOT/row["fixture"])
     if len(fixtures) > len(FIXTURES):
         fixtures[str(packs.RESPONSES.relative_to(ROOT/"tests/fixtures"))] = digest(packs.RESPONSES)

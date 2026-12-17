@@ -1698,12 +1698,13 @@
   // A polynomial factored completely over the whole numbers, in one letter or several, written one way only: a
   // number in front, each letter that every term holds, then each factor. P(2, 0, -8).factored() is
   // 2(x + 2)(x - 2), so an answer left as 2(x^2 - 4) does not match, and 12x^2y + 18xy^2 is 6xy(2x + 3y).
-  // factored("gcf") takes out only what every term shares, 2(x^2 - 4). factored("reals") goes on to factors with a
+  // factored("gcf") takes out only what every term shares, 2(x^2 - 4). factored("common") takes a common
+  // monomial factor, which need not be the greatest. factored("reals") goes on to factors with a
   // root in them, (x + √2)(x - √2), and factored("complex") to the letter less a number every time, (x + 2i)(x - 2i).
   function Factored(front, factors) { this.front = front; this.factors = factors; }   // factors: [[a polynomial, or { letter, root } for the letter less a number, its power]]
   Poly.prototype.factored = function (how) {
-    if (how !== undefined && ["gcf", "reals", "complex"].indexOf(how) < 0) {
-      throw new Error('factored takes nothing, to factor completely over the whole numbers, or one of "gcf", "reals" and "complex": p.factored("gcf").');
+    if (how !== undefined && ["gcf", "common", "reals", "complex"].indexOf(how) < 0) {
+      throw new Error('factored takes nothing, to factor completely over the whole numbers, or one of "gcf", "common", "reals" and "complex": p.factored("gcf").');
     }
     if (!termsOf(this).length) { throw new Error("Cannot factor 0."); }
     var letters = this.letters(), factors = [], shared = {};
@@ -1727,7 +1728,7 @@
       if (plainNumbers(over)) { rest = over.mul(wholeScale(over)); } else if (low.gt(0)) { rest = scaledBy(rest, powerOf(PI, low.neg())); }
     }
     if (leadsBelow(rest)) { rest = rest.neg(); }
-    if (how === "gcf") {
+    if (how === "gcf" || how === "common") {
       if (rest.letters().length) { factors.push([rest, 1]); }
     } else if (rest.letters().length && !plainNumbers(rest)) {
       // What is left has a root or π beside a letter. With a letter that is never squared, and nothing its two
@@ -1746,7 +1747,7 @@
     var front = termsInOrder(this)[0][0].div(termsInOrder(product)[0][0]);
     if (!product.mul(front).eq(this)) { throw new Error("Could not factor this."); }
     var factored = new Factored(front, factors);
-    if (how === "gcf") { factored.mode = how; }
+    if (how === "gcf" || how === "common") { factored.mode = how; }
     return factored;
   };
   // The letter less a number, as it is written: x - \sqrt{2}, x + 1 - 2i.
@@ -17256,12 +17257,12 @@
   function responseError(problem) {
     var r = problem.response;
     if (r === undefined) { return ""; }
-    if (!r || !["set", "list", "decimal", "fraction", "mixed", "scientific", "expanded", "factored", "isolated"].includes(r.kind) ||
+    if (!r || !["set", "list", "decimal", "money", "fraction", "mixed", "scientific", "expanded", "factored", "isolated"].includes(r.kind) ||
         Object.keys(r).some(function (k) { return k !== "kind" && !(r.kind === "isolated" && k === "variable") && !(r.kind === "fraction" && (k === "denominator" || k === "simplified")) && !(r.kind === "scientific" && k === "figures"); }) ||
         (r.figures !== undefined && (!Number.isInteger(r.figures) || r.figures < 1 || r.figures > 20)) ||
         (r.denominator !== undefined && (!Number.isSafeInteger(r.denominator) || r.denominator < 1 || r.simplified)) ||
         (r.simplified !== undefined && typeof r.simplified !== "boolean")) {
-      return "Use decimal, fraction, mixed, scientific, list, set, expanded, factored or isolated. Scientific notation can require 1 to 20 figures. A fraction can require a positive denominator or simplified = true.";
+      return "Use decimal, money, fraction, mixed, scientific, list, set, expanded, factored or isolated. Scientific notation can require 1 to 20 figures. A fraction can require a positive denominator or simplified = true.";
     }
     if (problem.varies || problem.choices || problem.open || problem.proof ||
         (r.kind === "set" && problem.within !== undefined) || problem.show_as === "text") {
@@ -18034,6 +18035,32 @@
     letters.delete("i");
     return Object.assign({},key,{letters:letters,n:row[0]});
   }
+  function commonProductFits(text) {
+    var tree;
+    try { tree = readMath(writtenPowers(text)); } catch (error) { return false; }
+    while (tree.t === "neg") { tree = tree.a; }
+    var factors = [];
+    (function split(node) {
+      if (node.t === "*") { split(node.a); split(node.b); }
+      else if (node.t === "neg") { split(node.a); }
+      else { factors.push(node); }
+    })(tree);
+    if (factors.length < 2) { return false; }
+    var sum = false, monomial = false;
+    for (var i = 0; i < factors.length; i++) {
+      var node = factors[i], parsed;
+      try { parsed = algebraAnswer("", true, node); } catch (error) { return false; }
+      if (!parsed || parsed.op || parsed.angle || parsed.holes.length || parsed.d.degree()) { return false; }
+      var terms = termsOf(parsed.n);
+      if (terms.length >= 2) { sum = true; continue; }
+      if (terms.length !== 1) { return false; }
+      var t = terms[0], coef = t[0];
+      var lettered = Object.keys(t[1]).length > 0;
+      var unit = coef instanceof F ? absolute(coef.n) === 1n && coef.d === 1n : false;
+      if (lettered || !unit) { monomial = true; }
+    }
+    return sum && monomial;
+  }
   function algebraForm(text, key, kind, mode, student) {
     if (!key || key.op || key.angle || key.holes.length || key.d.degree()) { return false; }
     if (kind === "expanded") { return samePoly(text, key.n.div(key.d.constant())); }
@@ -18054,6 +18081,12 @@
           return c instanceof F ? absolute(c.n) <= 1000000n && c.d <= 1000000n :
             (c instanceof Surd || c instanceof Exact) && c.tex().length <= 80;
         })) { return false; }
+        if (how === "common") {
+          if (!commonProductFits(text)) { return false; }
+          var tree = readMath(writtenPowers(text));
+          var stated = ratioOf(tree);
+          return !stated.d.letters().length && !stated.d.degree() && stated.n.eq(poly.mul(stated.d));
+        }
         return sameFactored(text, poly.factored(how), student);
       } catch (error) { return false; }
     });
@@ -18248,8 +18281,8 @@
         case "matrix": out.matrix = value.data; break;
         case "factored":
           out.response = { kind: "factored" };
-          if (value.only_common) { out.factorMode = "gcf"; }
-          else if (value.mode) { out.factorMode = value.mode; }
+          if (value.mode) { out.factorMode = value.mode; }
+          else if (value.only_common) { out.factorMode = "gcf"; }
           break;
         case "written":
           if (value.form === "time") {

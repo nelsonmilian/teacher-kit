@@ -1526,6 +1526,12 @@ fn response_matches(item: &Item, answer: &str) -> bool {
                 && text.split_once('.').is_some_and(|(_, digits)| !digits.is_empty() && digits.bytes().all(|c| c.is_ascii_digit()))
                 && kit_math::rational::written_unit(answer).is_none()
         }
+        Response::Money {} => {
+            matches!(item.show_as, None | Some(ShowAs::Money))
+                && item.within.is_none()
+                && Rational::parse(answer).is_ok()
+                && written_unit(answer).is_some_and(|mark| mark != "°")
+        }
         Response::Fraction { denominator, simplified } => {
             let Some((top, bottom)) = text.split_once('/') else { return false };
             let Ok(value) = Rational::parse(answer) else { return false };

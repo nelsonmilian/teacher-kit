@@ -30,7 +30,7 @@ EVERYWHERE = frozenset({"check_same"})
 # operation is carried only by that operation. Any expression carries the others.
 OPERATIONS = {"add": {"add", "sub"}, "multiply": {"mul", "div"}}
 # What the answer box says when the value is right and the form asked for is not.
-FORMS = {"fraction", "mixed", "decimal", "scientific", "simplify", "denominator", "expanded", "factored", "isolated"}
+FORMS = {"fraction", "mixed", "decimal", "money", "scientific", "simplify", "denominator", "expanded", "factored", "isolated"}
 
 _reports = {}
 
@@ -103,24 +103,61 @@ def reports(codes):
     return _reports[key]
 
 
+def _texts(value, language):
+    """The plain text a pack field gives in one language, as a list."""
+    if isinstance(value, str):
+        return [value]
+    if isinstance(value, dict):
+        value = value.get(language, next(iter(value.values()), []))
+    if isinstance(value, str):
+        return [value]
+    if isinstance(value, list):
+        return [line for line in value if isinstance(line, str)]
+    return []
+
+
+def _rubric_lines(problem, language):
+    """Refuse why a problem does not have the reader criteria a rubric link needs, if it does not."""
+    work = [line.strip() for line in _texts(problem.get("work"), language) if line.strip()]
+    hints = [line.strip() for line in _texts(problem.get("hints"), language) if line.strip()]
+    look = [line.strip() for line in _texts(problem.get("look_for"), language) if line.strip()]
+    if not work:
+        return "needs a work line in the pack's first language"
+    if not hints:
+        return "needs hints in the pack's first language"
+    if not look or any(len(line) < 15 or line[-1] not in ".?!" for line in look):
+        return "needs substantive look_for criteria in the pack's first language"
+    return None
+
+
 def check(row, bound, found):
     """Refuse the binding unless the pack is the evidence it needs. Return what the map shows of it."""
     code, examples = row["code"], row["examples"]
+    rubric = row.get("rubric") or {}
     pack, typed, report = found["pack"], found["responses"], found["report"]
+    language = (pack.get("langs") or ["en"])[0]
 
     def refuse(why):
         raise ValueError(f"{code}: {why}")
 
     # Each action Florida requires has a problem, and each problem is there for an action Florida requires.
     actions = {action for group in row["requires"] for action in group}
-    if stray := set(examples) - actions:
+    if not isinstance(rubric, dict):
+        refuse("rubric needs a table of actions and problem ids")
+    if stray := (set(examples) | set(rubric)) - actions:
         refuse(f"examples name {sorted(stray)}, which the review does not require")
     for group in row["requires"]:
-        if not any(examples.get(action) for action in group):
+        if not any(examples.get(action) or rubric.get(action) for action in group):
             refuse(f"no example for the required action {' or '.join(group)}")
-    if ["graph"] in row["requires"]:
+    if ["graph"] in row["requires"] and "graph" in examples:
         refuse("a required graph needs a derivation, which a pack of free checks does not give")
-    named = {problem for ids in examples.values() for problem in ids}
+    if bool(bound) != bool(examples):
+        refuse("bound capabilities need checked examples")
+    if (row.get("plan") or {}).get("review") and not rubric:
+        refuse("a review-tagged benchmark needs rubric evidence")
+    checked_named = {problem for ids in examples.values() for problem in ids}
+    rubric_named = {problem for ids in rubric.values() for problem in ids}
+    named = checked_named | rubric_named
     for capability in bound:
         if not carriers(capability):
             refuse(f"{capability} has no proved checker a check could pass, so a pack cannot bind it")
@@ -133,8 +170,30 @@ def check(row, bound, found):
     problems = {p["id"]: p for p in pack.get("problem", [])}
     if any(p.get("part") for p in problems.values()):
         refuse("a problem in parts has no single checked answer to bind")
+    if len(problems) < 3:
+        refuse("a pack needs at least three problems")
+    if len({p.get("form") for p in problems.values()}) < 3:
+        refuse("a pack needs at least three different forms")
     if named != set(problems):
         refuse(f"the review names {sorted(named)} and the pack holds {sorted(problems)}")
+    open_ids = {pid for pid, p in problems.items() if p.get("open") is True}
+    if open_ids & checked_named:
+        refuse(f"open problems {sorted(open_ids & checked_named)} belong in rubric, not examples")
+    if missing_open := open_ids - rubric_named:
+        refuse(f"open problems {sorted(missing_open)} need rubric evidence")
+    for pid, item in problems.items():
+        if pid in rubric_named:
+            why = _rubric_lines(item, language)
+            if why:
+                refuse(f"{pid} {why}")
+        if pid in open_ids and pid in typed:
+            refuse(f"open problem {pid} has no line in {RESPONSES.name}")
+    if checked_named:
+        for problem in sorted(checked_named):
+            if problem not in problems:
+                continue
+            if problem in open_ids:
+                refuse(f"open problem {problem} cannot be a checked example")
 
     # The shipped checker confirms the whole pack and leaves no doubt.
     if report["schema"] or set(report["problems"]) != set(problems):
@@ -146,15 +205,19 @@ def check(row, bound, found):
         refuse("the shipped checker refuses the pack")
 
     assignments, shown = {}, {capability: set() for capability in bound}
-    for problem, item in problems.items():
+    for problem in problems:
+        if problem not in checked_named:
+            continue
+        item, why = problems[problem], None
+        if item.get("cross_check") is None:
+            why = f"{problem} needs a cross_check, a second way to the answer"
+        elif not report["problems"][problem]["grades"]["traps"]:
+            why = f"{problem} needs a trap, a wrong answer a known mistake leads to"
+        elif problem not in typed:
+            why = f"{problem} has no line in {RESPONSES.name}"
+        if why:
+            refuse(why)
         said, grades = report["problems"][problem], report["problems"][problem]["grades"]
-        # Two ways of working reach the answer, and a known mistake leads somewhere else.
-        if not item.get("cross_check"):
-            refuse(f"{problem} needs a cross_check, a second way to the answer")
-        if not grades["traps"]:
-            refuse(f"{problem} needs a trap, a wrong answer a known mistake leads to")
-        if problem not in typed:
-            refuse(f"{problem} has no line in {RESPONSES.name}")
         # The answer box takes the answer and each other right way to write it, and refuses the rest.
         if grades["answer"] != "right":
             refuse(f"the answer box does not take the stated answer of {problem}")

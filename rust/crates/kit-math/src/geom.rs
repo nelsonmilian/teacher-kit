@@ -623,16 +623,18 @@ pub fn similar_sss(
     }
     let k = a2.checked_div(a1)?;
     let same = k.clone() * b1.clone() == *b2 && k.clone() * c1.clone() == *c2;
-    let ok = crate::school::shapes::check_similar_sss(
-        &a1.to_ratio(),
-        &b1.to_ratio(),
-        &c1.to_ratio(),
-        &a2.to_ratio(),
-        &b2.to_ratio(),
-        &c2.to_ratio(),
-        &k.to_ratio(),
+    crate::certified!(
+        crate::school::shapes::check_similar_sss(
+            &a1.to_ratio(),
+            &b1.to_ratio(),
+            &c1.to_ratio(),
+            &a2.to_ratio(),
+            &b2.to_ratio(),
+            &c2.to_ratio(),
+            &k.to_ratio(),
+        ) == same,
+        "similar_sss failed proved check"
     );
-    crate::certified!((ok) == (same), "similar_sss failed proved check");
     Ok(if same { Some(k) } else { None })
 }
 

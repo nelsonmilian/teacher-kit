@@ -791,6 +791,38 @@ impl Rational {
         Ok(format!("{body}%"))
     }
 
+    /// Refuse an amount that is not exact to the cent; otherwise certify it through a proved money check.
+    pub fn check_money_amount(&self) -> Result<(), MathError> {
+        let neg = self.is_negative();
+        let abs = self.abs();
+        let (cents, remainder) = (abs.numer() * BigInt::from(100u8)).div_rem(abs.denom());
+        if !remainder.is_zero() {
+            return Err(MathError::FormatError(format!(
+                "{} is not an exact cent amount",
+                self.format_fraction()
+            )));
+        }
+        let (dollars, rem) = cents.div_rem(&BigInt::from(100u8));
+        if let (Some(d), Some(c)) = (dollars.to_u128(), rem.to_u8()) {
+            crate::certified!(
+                crate::school::measure::check_money_cents(neg, d, c, &self.to_ratio()),
+                "money amount failed proved check"
+            );
+        } else {
+            let signed_cents = if neg { -cents } else { cents };
+            let cents_rat = Self::new(signed_cents, BigInt::one())?;
+            crate::certified!(
+                crate::school::fraction::check_product(
+                    &self.to_ratio(),
+                    &Self::from_i64(100).to_ratio(),
+                    &cents_rat.to_ratio(),
+                ),
+                "large money amount failed proved cent-product check"
+            );
+        }
+        Ok(())
+    }
+
     pub fn format_money(&self) -> Result<String, MathError> {
         let rounded = self.round_places(2)?;
         if rounded != *self {

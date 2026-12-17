@@ -275,6 +275,7 @@ pub enum Response {
     Factored {},
     Isolated { variable: char },
     Decimal {},
+    Money {},
     Fraction { denominator: Option<u64>, simplified: Option<bool> },
     List {},
     Set {},
