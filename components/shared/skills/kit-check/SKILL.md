@@ -6,7 +6,7 @@ license: MIT
 
 # Kit check
 
-Replace `<skill-dir>` with this `SKILL.md`'s directory.
+Replace `<kit>` with the plugin folder, `../..` from this `SKILL.md`'s directory: it holds the `scripts/` and `reference/` every skill uses.
 
-1. Run `python3 "<skill-dir>/scripts/env_check.py"` (read-only; installs nothing; only pings jsdelivr).
+1. Run `python3 "<kit>/scripts/env_check.py"` (read-only; installs nothing; only pings jsdelivr).
 2. Summarize Python 3.11+ and Node (both needed: Node checks every answer and draws the page as it is built) and jsdelivr reachability, then show `RESULT-START`..`RESULT-END` verbatim.

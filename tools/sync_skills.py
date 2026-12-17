@@ -1,11 +1,18 @@
-"""Copy the tested scripts and the reference data into each skill that uses them.
+"""Copy the tested scripts and the reference data into the plugin: one copy, which every skill in it reaches.
 
     python3 tools/sync_skills.py           copy
     python3 tools/sync_skills.py --check   change nothing; exit 1 if any copy differs from its source
 
-Why copies: claude.ai puts one skill folder at a time into its sandbox, so a skill can only count
-on files inside its own folder. The source of truth stays in src/ and reference/, where the tests
-run. The test suite runs --check, so a copy can never drift from what was tested.
+The plugin is plugins/teacher-kit. Its skills/ holds each skill's SKILL.md, and beside skills/ are scripts/ and
+reference/, the copies every skill uses. A SKILL.md reaches them at <skill-dir>/../.., the plugin folder, which it
+calls <kit>. That holds wherever the plugin is used whole: Claude Code and Codex install the whole folder, and
+claude.ai and chatgpt.com put all of it in the sandbox, where one skill ran a file that another carried (tried on
+2026-12-17). Until then each skill carried copies of its own, eight of them of the checker.
+
+NEEDS is the packaging manifest: for each skill, the scripts it runs and the reference files it reads. The plugin
+carries what some skill needs and nothing else, and the tests hold each SKILL.md to its own entry. The sources stay
+in src/, web/ and reference/, where the tests run them. The test suite runs --check, so a copy can never drift from
+what was tested.
 """
 import filecmp
 import shutil
@@ -13,10 +20,12 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SKILLS = ROOT / "plugins" / "teacher-kit" / "skills"
+KIT = ROOT / "plugins" / "teacher-kit"
+SKILLS = KIT / "skills"
 
 # skill: (scripts from src/, files and folders from reference/)
-# "web" means the page kit in web/ (its tests stay behind); it lands in the skill's scripts/web/.
+# "web" means the page kit in web/, which lands in scripts/web/. Its tests stay behind, and so does the algebra
+# library (web/vendor, loaded by algebra.mjs): a second opinion for the tests only, which never ships.
 PAGE = ["pack_file.py", "build_page.py", "check_answers.mjs", "math_engine.mjs", "math_engine_wasm.mjs", "lookup.py", "privacy_scan.py", "web", "web/wasm/math_engine.wasm"]
 # What checks a few items given in a chat, with no page: check_answers.mjs --items, which reads them with pack_file.py.
 ITEMS = ["check_answers.mjs", "math_engine.mjs", "math_engine_wasm.mjs", "pack_file.py", "lookup.py", "privacy_scan.py", "web/core.js", "web/sval.min.js", "web/sval.LICENSE", "web/wasm/math_engine.wasm"]
@@ -25,7 +34,7 @@ NEEDS = {
     "create-enrichment": (ITEMS, ["pack-format.md"]),
     "create-lesson": (ITEMS, ["pack-format.md"]),
     "spot-the-thinking": (ITEMS, ["topics", "best-math.json", "best-access.json", "early-learning-math.json", "NOTICE.md", "pack-format.md"]),
-    # A lesson and a story declare their math in the math engine's language too, so their skills carry its guide.
+    # A lesson and a story declare their math in the math engine's language too, so their skills read its guide.
     "lesson-pack": (PAGE, ["topics", "best-math.json", "best-access.json", "early-learning-math.json", "NOTICE.md", "pack-format.md", "animation-guide.md",
                            "worksheet-types.md", "from-a-standard.md", "math-engine.md"]),
     "challenge-set": (PAGE, ["best-math.json", "best-access.json", "early-learning-math.json", "NOTICE.md", "pack-format.md"]),
@@ -40,48 +49,60 @@ NEEDS = {
 }
 
 
+def script_files(name):
+    """The (source, copy) pairs one entry of a skill's scripts stands for."""
+    if name.startswith("web/"):
+        yield ROOT / name, KIT / "scripts" / name
+    elif name == "web":
+        for file in sorted((ROOT / "web").rglob("*")):
+            # The map's own script and styles come in by name, for the standards-map skill; web/wasm, by name too.
+            inside = file.relative_to(ROOT / "web").parts
+            if file.is_file() and "test" not in inside and "vendor" not in inside and "wasm" not in inside and file.name != "algebra.mjs" and not file.name.startswith("map."):
+                yield file, KIT / "scripts" / "web" / file.relative_to(ROOT / "web")
+    else:
+        yield ROOT / "src" / name, KIT / "scripts" / name
+
+
+def reference_files(name):
+    """The (source, copy) pairs one entry of a skill's reference stands for."""
+    source = ROOT / "reference" / name
+    for file in ([source] if source.is_file() else sorted(source.rglob("*"))):
+        if file.is_file():
+            yield file, KIT / "reference" / file.relative_to(ROOT / "reference")
+
+
 def pairs():
-    """Every (source file, copy) there should be."""
-    owners = {}
+    """Every (source file, copy) there should be, each once."""
+    owners, found = {}, {}
     for source in sorted((ROOT / "components").glob("*/skills/*/SKILL.md")):
         skill = source.parent.name
         if skill in owners:
             raise ValueError(f"Skill name {skill} is shared by {owners[skill]} and {source}")
         owners[skill] = source
-        yield source, SKILLS / skill / "SKILL.md"
+        found[SKILLS / skill / "SKILL.md"] = source
     for skill, (scripts, reference) in NEEDS.items():
+        if skill not in owners:
+            raise ValueError(f"NEEDS names {skill}, which has no SKILL.md under components/")
         for name in scripts:
-            if name.startswith("web/"):
-                yield ROOT / name, SKILLS / skill / "scripts" / name
-            elif name == "web":
-                for file in sorted((ROOT / "web").rglob("*")):
-                    # The map's own script and styles go only to the standards-map skill. The algebra library
-                    # (web/vendor, loaded by algebra.mjs) is a second opinion for tests only and never ships.
-                    inside = file.relative_to(ROOT / "web").parts
-                    if file.is_file() and "test" not in inside and "vendor" not in inside and "wasm" not in inside and file.name != "algebra.mjs" and not file.name.startswith("map."):
-                        yield file, SKILLS / skill / "scripts" / "web" / file.relative_to(ROOT / "web")
-            else:
-                yield ROOT / "src" / name, SKILLS / skill / "scripts" / name
+            found.update((copy, source) for source, copy in script_files(name))
         for name in reference:
-            source = ROOT / "reference" / name
-            if not source.exists():
-                continue
-            for file in ([source] if source.is_file() else sorted(source.rglob("*"))):
-                if file.is_file():
-                    yield file, SKILLS / skill / "reference" / file.relative_to(ROOT / "reference")
+            if not (ROOT / "reference" / name).exists():
+                raise ValueError(f"NEEDS gives {skill} reference/{name}, which does not exist")
+            found.update((copy, source) for source, copy in reference_files(name))
+    return [(source, copy) for copy, source in found.items()]
 
 
 def strays(expected):
-    """Files in a skill's scripts or reference folder that have no source."""
-    for skill in NEEDS:
-        for folder in ("scripts", "reference"):
-            for file in sorted((SKILLS / skill / folder).rglob("*")) if (SKILLS / skill / folder).exists() else []:
-                if file.is_file() and "__pycache__" not in file.parts and file not in expected:
-                    yield file
+    """Files in the plugin's copies that have no source, and anything in a skill's folder but its SKILL.md."""
+    places = [KIT / "scripts", KIT / "reference"] + [path for path in sorted(SKILLS.iterdir()) if path.is_dir()]
+    for place in places:
+        for file in sorted(place.rglob("*")) if place.exists() else []:
+            if file.is_file() and "__pycache__" not in file.parts and file not in expected:
+                yield file
 
 
 def main(check):
-    wanted = list(pairs())
+    wanted = pairs()
     wrong = [copy for source, copy in wanted if not (copy.exists() and filecmp.cmp(source, copy, shallow=False))]
     extra = list(strays({copy for _, copy in wanted}))
     if check:
@@ -95,6 +116,12 @@ def main(check):
         shutil.copyfile(source, copy)
     for file in extra:
         file.unlink()
+    # Python's caches, and the folders a removed copy leaves empty, go too: the plugin is what a teacher installs.
+    for cache in sorted(KIT.rglob("__pycache__"), reverse=True):
+        shutil.rmtree(cache)
+    for folder in sorted((path for path in KIT.rglob("*") if path.is_dir()), key=lambda path: len(path.parts), reverse=True):
+        if not any(folder.iterdir()):
+            folder.rmdir()
     print(f"{len(wanted)} files in place, {len(wrong)} of them changed, {len(extra)} removed")
     return 0
 

@@ -41,8 +41,7 @@ def test_math_engine_wasm_agrees_symbolically_with_sympy_oracle():
 
 
 def test_packaged_plugin_skills_verify_dsl_pack_and_plan_zero_install():
-    pack_script = ROOT / "plugins" / "teacher-kit" / "skills" / "lesson-pack" / "scripts" / "check_answers.mjs"
-    plan_script = ROOT / "plugins" / "teacher-kit" / "skills" / "lesson-plan" / "scripts" / "check_answers.mjs"
+    pack_script = plan_script = ROOT / "plugins" / "teacher-kit" / "scripts" / "check_answers.mjs"
     sample = ROOT / "samples" / "aquarium-surface-and-volume"
 
     pack_run = subprocess.run(

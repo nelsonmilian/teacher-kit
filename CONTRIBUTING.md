@@ -51,12 +51,12 @@ Start a new session after installation. The two guided interviews are `$teacher-
 From the repository root, run this command to package the committed plugin. Give the resulting ZIP to the teacher for upload in **Customize → Plugins → Add**.
 
 ```sh
-git archive --format=zip --output=teacher-kit-claude.zip HEAD:plugins/teacher-kit .claude-plugin skills LICENSE
+git archive --format=zip --output=teacher-kit-claude.zip HEAD:plugins/teacher-kit .claude-plugin skills scripts reference LICENSE
 ```
 
 ## Build and test
 
-Work from the repository root with Python 3.11 or newer, uv, and Node.js. After editing packaged skill instructions, scripts, or references, run `python3 tools/sync_skills.py` and include the updated copies in your change. If a skill needs a new script or data file, add it to that skill’s entry in [the sync tool](tools/sync_skills.py).
+Work from the repository root with Python 3.11 or newer, uv, and Node.js. After editing packaged skill instructions, scripts, or references, run `python3 tools/sync_skills.py` and include the updated copies in your change. The plugin carries one copy of the scripts and the reference data, in `plugins/teacher-kit/scripts` and `plugins/teacher-kit/reference`, beside its `skills/`, and a skill reaches them as `<kit>`, `../..` from its `SKILL.md`. `NEEDS` in [the sync tool](tools/sync_skills.py) is the packaging manifest: what each skill runs and reads. The plugin carries what some skill needs and nothing else, and the tests hold each `SKILL.md` to its own entry, so a skill that needs a new script or data file gets it in its entry.
 
 To try a local checkout, use one of these commands from the repository root.
 
