@@ -29,9 +29,9 @@ A benchmark has a proof link only when [reviewed.py](reviewed.py) binds it to a 
 
 ## Bind a benchmark through a worksheet pack
 
-A link says this much and no more: for the problems the review names, the answer the key prints was worked out by Rust code that passed a Lean-proved checker of the bound capability, and the page’s answer box graded the listed responses as the review expects. It does not say the benchmark is covered. Each entry’s `remaining` says what the examples leave open.
+A link says this much and no more: for the problems the review names, the answer the key prints was worked out by Rust code that passed a Lean-proved checker of the bound capability. With the answer box on, it also says the page students answer on screen graded the listed responses as the review expects. It does not say the benchmark is covered. Each entry’s `remaining` says what the examples leave open.
 
-The evidence is one pack for one benchmark, `tests/fixtures/k8/<code>.toml`, with `checker = "dsl"`, and a line for each problem in [responses.tsv](../../tests/fixtures/k8/responses.tsv). In `reviewed.py` the entry names the pack’s problems under each action Florida requires:
+The evidence is one pack for one benchmark, `tests/fixtures/k8/<code>.toml`, with `checker = "dsl"`, and a line for each problem in [responses.tsv](../../tests/fixtures/k8/responses.tsv) for the answer box. In `reviewed.py` the entry names the pack’s problems under each action Florida requires:
 
 ```python
 bound=["add"], examples={"add": ["sum", "mixed-sum"], "subtract": ["difference", "regroup"]}
@@ -39,22 +39,24 @@ bound=["add"], examples={"add": ["sum", "mixed-sum"], "subtract": ["difference",
 
 `standards.py` refuses the binding unless every rule holds.
 
+The answer box, the page students answer on screen, is kept as it is and off by default ([the tiers](../../docs/architecture-tiers.md)). The rules marked *with the box on* hold only with `KIT_ANSWER_BOX=1`, which `python3 tools/check.py --answer-box` sets. Off, no grade is asked, `responses.tsv` is not read, and its tests are skipped with a reason. The Rust checker still refuses a trap the key would take as right.
+
 | Rule | What refuses it |
 |---|---|
 | The pack is the benchmark’s own | It cites another benchmark, or holds a problem the review does not name |
 | Every required action has a problem | A group under `requires` with no example, or an example under an action Florida does not require |
 | The shipped checker confirms all of it | Any problem with an error or a doubt, in the WebAssembly binary the page ships |
 | Two ways reach the answer | A problem with no `cross_check` |
-| A known mistake leads elsewhere | A problem with no `trap`, or a trap value the answer box takes |
-| The answer box grades as reviewed | A stated answer or an `also` response it does not take, or an `avoid` response it takes |
-| A form that is asked for is enforced | A problem with `response` and no right value in another form among its `avoid` responses |
+| A known mistake leads elsewhere | A problem with no `trap`; with the box on, a trap value the answer box takes |
+| With the box on: the answer box grades as reviewed | No line in `responses.tsv`, a stated answer or an `also` response it does not take, or an `avoid` response it takes |
+| With the box on: a form that is asked for is enforced | A problem with `response` and no right value in another form among its `avoid` responses |
 | The check ran the capability | No proved checker of a bound capability among those the problem’s `check` passed |
 
 The last rule reads what the engine reports. As a check runs, the engine records each proved checker its work passes, by the name the Rust source calls it, and the report gives them for each problem under `certified`. A proved evaluator that works a whole expression names each operation it carried, as `eval_subst:add`. Reading a written number names nothing. A capability counts as exercised when one of its own checkers is there: the Rust function each of its claims is about, `check_same` left out because every value passes it on leaving the proved code.
 
 What a check passed is where a binding starts and never where it ends. A helper passes the checks of the sums it works with inside, so `rounded(65, 10)` names `check_sum` too. The names show the proved code ran. The reviewer still says what the problem is about, and binds nothing the problem is not about.
 
-Three more tests stand beside the contract, in [test_example_contract.py](../../tests/test_example_contract.py) and [test_pilot_in_browser.py](../../tests/test_pilot_in_browser.py). A `cross_check` is a second way to the answer in the same engine, so SymPy works every check, cross-check and trap again with its own numbers, units and geometry. Until the Rust engine is the default, the page’s JS engine checks a JS twin of every problem and must reach the same answers and the same wrong answers. And each pack is built into the page students use, where a browser types the right answers, the trap answers and the answers to refuse into the answer box.
+Three more tests stand beside the contract, in [test_example_contract.py](../../tests/test_example_contract.py) and [test_pilot_in_browser.py](../../tests/test_pilot_in_browser.py). A `cross_check` is a second way to the answer in the same engine, so SymPy works every check, cross-check and trap again with its own numbers, units and geometry. Until the Rust engine is the default, the page’s JS engine checks a JS twin of every problem and must reach the same answers and the same wrong answers. And, with the box on, each pack is built into the page students use, where a browser types the right answers, the trap answers and the answers to refuse into the answer box. Beside them, for every pack, a browser opens the teacher's key and finds what to look for under each problem a reader judges.
 
 ### A reader judges what code cannot
 

@@ -72,8 +72,8 @@ def test_the_frozen_page_to_answer_on_screen_carries_all_of_it():
 
 GRADER = re.compile(r"\b(gradeTyped|gradeTypedIn|typedFits|structuredFits)\b")
 # Who reads a typed answer: the engine that defines the reading, the frozen box in web/app.js, and two audits that
-# still ask the box (whether they should is the owner's call, docs/architecture-tiers.md). The box's own tests in
-# web/test are the rest. The skills' copies of web/ are kept equal to it by tools/sync_skills.py.
+# ask the box only when it is on (KIT_ANSWER_BOX=1, docs/architecture-tiers.md). The box's own tests in web/test are
+# the rest. The skills' copies of web/ are kept equal to it by tools/sync_skills.py.
 GRADER_CALLERS = {"web/core.js", "web/app.js", "tools/standard_audit/example_report.mjs", "tools/verify_cases.mjs"}
 
 

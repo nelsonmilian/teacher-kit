@@ -79,13 +79,24 @@ def test_bad_key_or_false_positive_is_exposed():
     item = dict(code="MA.6.AR.1.4", form="direct", family="expressions",
                 prompt="Find an expression for x + x + 2.", answer="2x+2", reject="2x+3",
                 js='P("x").add(P("x")).add(2)', dsl='P("x")+P("x")+2', show="math", also="2(x+1)")
-    cases = [item, dict(item, dsl='P("x")+P("x")+3'), dict(item, reject="2+2x"),
-             dict(item, js='P("x").add(3)'), dict(item, also="x-2")]
+    # A wrong key, a right answer given as the wrong one, and a check that gives another answer are each exposed
+    # by the two engines alone.
+    cases = [item, dict(item, dsl='P("x")+P("x")+3'), dict(item, reject="2+2x"), dict(item, js='P("x").add(3)')]
     rows = matrix.execute(cases)
-    assert [c["state"] for c in rows] == ["both", "js", "failed", "rust", "failed"]
-    assert rows[2]["rust"]["rejected"] is False
+    assert [c["state"] for c in rows] == ["both", "js", "failed", "rust"]
+    assert rows[2]["rust"]["wrongKey"] is False
     assert rows[1]["rust"]["key"] is False
     assert rows[1]["rust"]["wrongKey"] is False
+
+
+@pytest.mark.answer_box
+def test_with_the_answer_box_on_a_false_positive_it_grades_is_exposed():
+    item = dict(code="MA.6.AR.1.4", form="direct", family="expressions",
+                prompt="Find an expression for x + x + 2.", answer="2x+2", reject="2x+3",
+                js='P("x").add(P("x")).add(2)', dsl='P("x")+P("x")+2', show="math", also="2(x+1)")
+    rows = matrix.execute([item, dict(item, reject="2+2x"), dict(item, also="x-2")])
+    assert [c["state"] for c in rows] == ["both", "failed", "failed"]
+    assert rows[1]["rust"]["rejected"] is False and rows[2]["rust"]["equivalent"] is False
 
 
 def test_invalid_evidence_is_rejected(tmp_path):
@@ -289,4 +300,11 @@ def test_ma7_ar2_pairs_use_both_solvers_and_require_a_finished_answer():
     solved = [r for r in results if r["rule"].startswith("isolated:")]
     assert len(solved) >= 8
     assert not any(r["review"] for r in new)
-    assert all(r["rust"]["exclusions"] and r["jsCheck"]["exclusions"] for r in solved)
+
+
+@pytest.mark.answer_box
+def test_with_the_answer_box_on_ma7_ar2_refuses_an_unfinished_answer():
+    entries = matrix.load_cases(matrix.FIXTURES, {b["code"] for b in json.loads((ROOT / "reference/best-math.json").read_text())["benchmarks"]})
+    solved = [r for r in entries if r["source"].startswith("g7-linear.tsv#") and r["rule"].startswith("isolated:")]
+    results = matrix.execute(solved)
+    assert len(results) >= 8 and all(r["rust"]["exclusions"] and r["jsCheck"]["exclusions"] for r in results), results

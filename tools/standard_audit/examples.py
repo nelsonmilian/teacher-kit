@@ -1,9 +1,14 @@
 """Hold a worksheet pack to the evidence a benchmark's proof link needs.
 
 A reviewed benchmark may bind a proved capability through a pack of its own in tests/fixtures/k8. The pack is
-evidence only when the shipped checker confirms every answer two ways with no doubt left, the answer box grades each
-response as the review expects, each action Florida requires has a problem, and each bound capability is carried by
-a proved checker that a problem's check passed as it ran.
+evidence only when the shipped checker confirms every answer two ways with no doubt left and each checked problem has
+a trap, each action Florida requires has a problem, and each bound capability is carried by a proved checker that a
+problem's check passed as it ran.
+
+The answer box, the page students answer on screen, is kept as it is and off by default (docs/architecture-tiers.md).
+With it on, KIT_ANSWER_BOX=1 (tools/check.py --answer-box), a pack is evidence only when the box also grades each
+response as the review expects: the stated answer right, each trap not yet, and each answer in responses.tsv as that
+file says. With it off, no grade is asked and responses.tsv is not read.
 
 What a check passed is where a binding starts and never where it ends. A helper passes the checks of the sums it
 works with inside, so a passed check shows the proved code ran and a reviewer still says what the problem is about.
@@ -12,6 +17,7 @@ from __future__ import annotations
 
 import csv
 import json
+import os
 import subprocess
 import sys
 
@@ -63,6 +69,11 @@ def exercised(capability, passed):
     return found
 
 
+def answer_box():
+    """Whether the answer box is on: then the evidence holds each pack to what the box grades too."""
+    return os.environ.get("KIT_ANSWER_BOX") == "1"
+
+
 def responses():
     """What a student might type for each problem: other right ways to write the answer, and answers to refuse."""
     table = {}
@@ -81,16 +92,17 @@ def responses():
 
 
 def reports(codes):
-    """Load each benchmark's pack and ask the shipped checker and the answer box about it."""
+    """Load each benchmark's pack and ask the shipped checker about it, and the answer box too when it is on."""
     codes = sorted(codes)
     for code in codes:
         if not pack_path(code).is_file():
             raise ValueError(f"No pack at {PACKS.name}/{pack_path(code).name} for {code}")
+    box = answer_box()
     sources = [WASM, ROOT/"web/core.js", ROOT/"src/kit_check.mjs", ROOT/"src/kit_wasm.mjs", ROOT/"src/pack_file.py",
-               REPORTER, RESPONSES, *map(pack_path, codes)]
-    key = tuple(digest(path) for path in sources)
+               REPORTER, *([RESPONSES] if box else []), *map(pack_path, codes)]
+    key = (box, *(digest(path) for path in sources))
     if key not in _reports:
-        typed, request = responses(), {}
+        typed, request = responses() if box else {}, {}
         for code in codes:
             loaded = subprocess.run([sys.executable, ROOT/"src/pack_file.py", "--json", pack_path(code)],
                                     text=True, capture_output=True)
@@ -99,7 +111,7 @@ def reports(codes):
             request[code] = dict(pack=json.loads(loaded.stdout), responses=typed.get(code, {}))
         said = json.loads(subprocess.check_output(["node", REPORTER], input=json.dumps(request), text=True))
         _reports.clear()
-        _reports[key] = {code: dict(request[code], report=said[code]) for code in codes}
+        _reports[key] = {code: dict(request[code], report=said[code], answer_box=box) for code in codes}
     return _reports[key]
 
 
@@ -144,7 +156,7 @@ def check(row, bound, found):
     """Refuse the binding unless the pack is the evidence it needs. Return what the map shows of it."""
     code, examples = row["code"], row["examples"]
     rubric = row.get("rubric") or {}
-    pack, typed, report = found["pack"], found["responses"], found["report"]
+    pack, typed, report, box = found["pack"], found["responses"], found["report"], found["answer_box"]
     language = (pack.get("langs") or ["en"])[0]
 
     def refuse(why):
@@ -197,7 +209,7 @@ def check(row, bound, found):
     for pid, item in problems.items():
         if pid in rubric_named and (why := _rubric_lines(item, language)):
             refuse(f"{pid} {why}")
-        if pid in open_ids and pid in typed:
+        if box and pid in open_ids and pid in typed:
             refuse(f"open problem {pid} has no answer to type, so it takes no line in {RESPONSES.name}")
 
     # The shipped checker confirms the whole pack and leaves no doubt.
@@ -216,24 +228,25 @@ def check(row, bound, found):
         item, why = problems[problem], None
         if item.get("cross_check") is None:
             why = f"{problem} needs a cross_check, a second way to the answer"
-        elif not report["problems"][problem]["grades"]["traps"]:
+        elif not report["problems"][problem]["traps"]:
             why = f"{problem} needs a trap, a wrong answer a known mistake leads to"
-        elif problem not in typed:
+        elif box and problem not in typed:
             why = f"{problem} has no line in {RESPONSES.name}"
         if why:
             refuse(why)
         said, grades = report["problems"][problem], report["problems"][problem]["grades"]
-        # The answer box takes the answer and each other right way to write it, and refuses the rest.
-        if grades["answer"] != "right":
-            refuse(f"the answer box does not take the stated answer of {problem}")
-        if wrong := [text for text, grade in grades["traps"].items() if grade != "notYet"]:
-            refuse(f"the answer box does not refuse what the trap of {problem} gives: {wrong}")
-        if wrong := [text for text, grade in grades["also"].items() if grade != "right"]:
-            refuse(f"the answer box does not take {wrong} for {problem}")
-        if wrong := [text for text, grade in grades["avoid"].items() if grade == "right"]:
-            refuse(f"the answer box takes {wrong} for {problem}")
-        if said["response"] and not FORMS.intersection(grades["avoid"].values()):
-            refuse(f"{problem} asks for a form, so it needs a right value in another form among its answers to avoid")
+        # With the answer box on, it takes the answer and each other right way to write it, and refuses the rest.
+        if box:
+            if grades["answer"] != "right":
+                refuse(f"the answer box does not take the stated answer of {problem}")
+            if wrong := [text for text, grade in grades["traps"].items() if grade != "notYet"]:
+                refuse(f"the answer box does not refuse what the trap of {problem} gives: {wrong}")
+            if wrong := [text for text, grade in grades["also"].items() if grade != "right"]:
+                refuse(f"the answer box does not take {wrong} for {problem}")
+            if wrong := [text for text, grade in grades["avoid"].items() if grade == "right"]:
+                refuse(f"the answer box takes {wrong} for {problem}")
+            if said["response"] and not FORMS.intersection(grades["avoid"].values()):
+                refuse(f"{problem} asks for a form, so it needs a right value in another form among its answers to avoid")
         # The check ran on the proved code of a capability the benchmark binds.
         carried = {capability: exercised(capability, said["certified"]) for capability in bound}
         if not any(carried.values()):

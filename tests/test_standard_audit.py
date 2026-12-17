@@ -19,13 +19,24 @@ def test_repository_proof_check_is_explicit_and_propagates_failure(monkeypatch):
     commands = []
     # One step: Lean proves the translated Rust, with the tools a kept installation holds.
     proof = [sys.executable, "tools/standard_audit/rust_proof/reproduce_macos.py", "--keep"]
-    failures = {}
+    failures, boxes = {}, set()
 
-    def run(command):
+    def run(command, env=None):
         commands.append(command)
+        boxes.add(env["KIT_ANSWER_BOX"])
         return failures.get(command[1], 0)
 
     monkeypatch.setattr(checks, "run", run)
+    # The answer box is off unless asked for, whatever runs: --answer-box (or KIT_ANSWER_BOX=1) turns it on.
+    monkeypatch.delenv("KIT_ANSWER_BOX", raising=False)
+    assert checks.main([]) == 0 and boxes == {"0"}
+    assert checks.main(["--release"]) == 0 and boxes == {"0"}
+    assert checks.main(["--answer-box"]) == 0 and boxes == {"0", "1"}
+    boxes.clear()
+    monkeypatch.setenv("KIT_ANSWER_BOX", "1")
+    assert checks.main([]) == 0 and boxes == {"1"}
+    monkeypatch.delenv("KIT_ANSWER_BOX")
+    commands.clear()
     assert checks.main([]) == 0
     assert not any("standard_audit" in part for command in commands for part in command)
     failures[proof[1]] = 9
