@@ -1,0 +1,64 @@
+checker = "dsl"
+example = false
+grade = 1
+benchmarks = ["MA.1.NSO.2.5"]
+langs = ["en"]
+
+[title]
+en = 'Count back or count on'
+
+[[problem]]
+id = 'straight'
+level = 'practice'
+form = 'direct'
+answer = '31'
+given = { a = 37, b = 6 }
+check = 'given.a - given.b'
+cross_check = '(given.a - 10 - given.b) + 10'
+trap = 'given.a + given.b'
+text = { en = 'Find \({given.a} - {given.b}\).' }
+work = { en = 'Draw the steps back from 37.' }
+hints = { en = ['Start at 37.', 'Move back 6 ones.', 'Keep track of the 3 tens.'] }
+solution = { en = ['Take 6 of the 7 ones away and keep the 3 tens.', 'That leaves {}.'] }
+
+[[problem]]
+id = 'partner'
+level = 'practice'
+form = 'missing'
+answer = '24'
+given = { a = 31, b = 7 }
+check = 'given.a - given.b'
+cross_check = 'Machine("+ 7").in(given.a)'
+trap = 'given.a + given.b'
+text = { en = 'Find \({given.a} - {given.b}\) by filling in \({given.b} + \square = {given.a}\).' }
+work = { en = 'Count on from the smaller number. Record the sizes of your jumps.' }
+hints = { en = ['From 7 jump to 10.', 'Jump from 10 to 30, then to 31.', 'Put all three jump sizes together.'] }
+solution = { en = ['The jumps are 3, 20 and 1. Add them to find the distance.', 'The missing part is {}.'] }
+
+[[problem]]
+id = 'trade'
+level = 'practice'
+form = 'mistake'
+answer = '36'
+given = { a = 42, b = 6 }
+check = 'given.a - given.b'
+cross_check = 'given.a - 2 - (given.b - 2)'
+trap = 'given.a + given.b - 2 - 2'
+text = { en = 'Oli took 2 ones from 6 instead of trading. What is {given.a} take away {given.b}?' }
+work = { en = 'Draw tens and ones. Trade a ten if you need to.' }
+hints = { en = ['Begin with 4 tens and 2 ones.', 'Trade to get 3 tens and 12 ones.', 'Take 6 ones away.'] }
+solution = { en = ['Taking 6 ones from 12 leaves 6 ones. Keep the 3 tens.', 'The difference is {}.'] }
+
+[[problem]]
+id = 'from-fifty'
+level = 'practice'
+form = 'backwards'
+answer = '41'
+given = { a = 50, b = 9 }
+check = 'given.a - given.b'
+cross_check = 'given.a - 10 + (10 - given.b)'
+trap = 'given.a - 10'
+text = { en = 'Walk back {given.b} spaces from {given.a}. Where do you stop?' }
+work = { en = 'Draw a line and mark the tens.' }
+hints = { en = ['Start on 50.', 'Go back to 40 to see a jump of 10.', 'Move one step forward so the jump back is only 9.'] }
+solution = { en = ['Back 10 takes you to 40. Give back one step.', 'You land on {}.'] }

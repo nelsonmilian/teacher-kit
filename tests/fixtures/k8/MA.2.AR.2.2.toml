@@ -1,0 +1,64 @@
+checker = "dsl"
+example = false
+grade = 2
+benchmarks = ["MA.2.AR.2.2"]
+langs = ["en"]
+
+[title]
+en = 'Balance the two sides'
+
+[[problem]]
+id = 'change'
+level = 'practice'
+form = 'missing'
+answer = '24'
+given = { a = 23, b = 46 }
+check = 'Machine("+ 45").in(given.a + given.b)'
+cross_check = 'given.a + (given.b - 45)'
+trap = 'given.a + given.b'
+text = { en = 'Find the box in \(45 + \square = {given.a} + {given.b}\).' }
+work = { en = 'Show how you balance the two sides.' }
+hints = { en = ['Find the total on the right.', 'The left already has 45.', 'How much is still needed?'] }
+solution = { en = ['The right side totals 69. Take 45 from 69.', 'The box is {}.'] }
+
+[[problem]]
+id = 'undo'
+level = 'practice'
+form = 'backwards'
+answer = '74'
+given = { a = 91, b = 35 }
+check = 'Machine("- 18").in(given.a - given.b)'
+cross_check = 'given.a - (given.b - 18)'
+trap = 'given.a - given.b - 18'
+text = { en = 'Work backward to fill the box. \({given.a} - {given.b} = \square - 18\).' }
+work = { en = 'Put the missing start back together.' }
+hints = { en = ['Subtract on the left.', 'That is what remains on the right.', 'Add back the 18.'] }
+solution = { en = ['The difference on the left is 56. Put 18 back.', 'The box holds {}.'] }
+
+[[problem]]
+id = 'wrong-side'
+level = 'practice'
+form = 'mistake'
+answer = '27'
+given = { total = 100, left = 73 }
+check = 'given.total - given.left'
+cross_check = 'Machine("+ 73").in(given.total)'
+trap = 'given.left - (given.total - given.left)'
+text = { en = 'Mika wrote 73 in the box. Repair the equation \({given.left} = {given.total} - \square\).' }
+work = { en = 'Show what to take from 100 to leave 73.' }
+hints = { en = ['Start at 73.', 'Count up to 80 and then to 100.', 'Combine the two jumps.'] }
+solution = { en = ['The jumps are 7 and 20.', 'Take away {} to leave 73.'] }
+
+[[problem]]
+id = 'sum'
+level = 'practice'
+form = 'direct'
+answer = '91'
+given = { a = 64, b = 27 }
+check = 'given.a + given.b'
+cross_check = '(given.a + 10) + (given.b - 10)'
+trap = 'given.a - given.b'
+text = { en = 'What is the value of the box in \({given.a} + {given.b} = \square\)?' }
+work = { en = 'Check your answer by taking away one addend.' }
+hints = { en = ['Join the ones.', 'Trade 10 ones for a ten.', 'Count all the tens and the ones left over.'] }
+solution = { en = ['The 11 ones make another ten and 1 one.', 'Nine tens and 1 one give {}.'] }

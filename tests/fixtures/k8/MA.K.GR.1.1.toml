@@ -1,0 +1,53 @@
+checker = "dsl"
+example = false
+grade = 'K'
+benchmarks = ["MA.K.GR.1.1"]
+langs = ["en"]
+
+[title]
+en = 'Turn the shape card'
+
+[[problem]]
+id = 'three'
+level = 'practice'
+form = 'direct'
+answer = 'triangle'
+show_as = 'text'
+check = 'Shape(figure.shape).name'
+cross_check = 'if len(figure.shape) == known(3) { "triangle" } else { "rectangle" }'
+trap = 'if len(figure.shape) == known(3) { "rectangle" } else { "triangle" }'
+text = { en = 'Which shape is on this card, a triangle or a rectangle?' }
+figure = { shape = [[0, 0], [0, 3], [4, 0]] }
+work = { en = 'Trace the edges with your finger.' }
+hints = { en = ['Begin at a corner.', 'Count each straight side.', 'Which choice has three sides?'] }
+solution = { en = ['This shape closes after three straight sides.', 'It is a {}.'] }
+
+[[problem]]
+id = 'turn'
+level = 'practice'
+form = 'mistake'
+answer = 'square'
+show_as = 'text'
+check = 'Shape(figure.shape).name'
+cross_check = 'if dist(Point(figure.shape[0]), Point(figure.shape[1])) == dist(Point(figure.shape[1]), Point(figure.shape[2])) { "square" } else { "rectangle" }'
+trap = 'if dist(Point(figure.shape[0]), Point(figure.shape[1])) == dist(Point(figure.shape[1]), Point(figure.shape[2])) { "rectangle" } else { "square" }'
+text = { en = 'Em says turning a card changes its shape. Is this a square or a triangle? Use the name from those two choices.' }
+figure = { shape = [[0, 2], [2, 0], [4, 2], [2, 4]] }
+work = { en = 'Turn the page and look again.' }
+hints = { en = ['Find four corners.', 'Look at the four sides.', 'Try standing it on one side.'] }
+solution = { en = ['Turning the card leaves four equal sides and four square corners.', 'The shape is a {}.'] }
+
+[[problem]]
+id = 'label'
+level = 'practice'
+form = 'missing'
+answer = 'rectangle'
+show_as = 'text'
+check = 'Shape(figure.shape).name'
+cross_check = 'if dist(Point(figure.shape[0]), Point(figure.shape[1])) == dist(Point(figure.shape[1]), Point(figure.shape[2])) { "square" } else { "rectangle" }'
+trap = 'if dist(Point(figure.shape[0]), Point(figure.shape[1])) == dist(Point(figure.shape[1]), Point(figure.shape[2])) { "rectangle" } else { "square" }'
+text = { en = 'A label fell off. Should it say square or rectangle? Use square when all four sides are the same length.' }
+figure = { shape = [[0, 0], [0, 7], [3, 7], [3, 0]] }
+work = { en = 'Trace a short side and a long side.' }
+hints = { en = ['Count the corners.', 'Look for two long and two short sides.', 'Check which label fits.'] }
+solution = { en = ['It has four square corners and the long sides are longer than the short ones.', 'The label is {}.'] }

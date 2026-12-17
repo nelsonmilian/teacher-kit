@@ -1,0 +1,64 @@
+checker = "dsl"
+example = false
+grade = 2
+benchmarks = ["MA.2.NSO.2.4"]
+langs = ["en"]
+
+[title]
+en = 'Cross a hundred'
+
+[[problem]]
+id = 'trade-twice'
+level = 'practice'
+form = 'direct'
+answer = '732'
+given = { a = 458, b = 274 }
+check = 'given.a + given.b'
+cross_check = 'given.a + 2 + (given.b - 2)'
+trap = 'given.a + given.b - 100'
+text = { en = 'Find \({given.a} + {given.b}\).' }
+work = { en = 'Build both numbers or draw place-value blocks. Show your trades.' }
+hints = { en = ['Add 8 ones and 4 ones.', 'Trade 10 of them and add all the tens.', 'Trade 10 tens for a hundred.'] }
+solution = { en = ['Twelve ones give a ten and 2 ones. Thirteen tens give a hundred and 3 tens.', 'With 7 hundreds the sum is {}.'] }
+
+[[problem]]
+id = 'finish'
+level = 'practice'
+form = 'missing'
+answer = '1000'
+given = { a = 625, b = 375 }
+check = 'given.a + given.b'
+cross_check = '(given.a - 100) + (given.b + 100)'
+trap = 'given.a + given.b - 10'
+text = { en = 'A library counts {given.a} books on one floor and {given.b} on the other. What total is missing from the report?' }
+work = { en = 'Look for a way to make a whole hundred first.' }
+hints = { en = ['Start with 625.', 'Add 75 of the books to reach 700.', 'How many of the 375 are left to add?'] }
+solution = { en = ['After adding 75, there are 300 books left to count.', 'Seven hundreds and three hundreds make {} books.'] }
+
+[[problem]]
+id = 'bridge'
+level = 'practice'
+form = 'mistake'
+answer = '595'
+given = { a = 612, b = 17 }
+check = 'given.a - given.b'
+cross_check = 'given.a - (given.b - 10) - 10'
+trap = 'given.a - (given.b - 10) + 10'
+text = { en = 'Jo says \({given.a} - {given.b}\) stays above 600. Find the correct difference.' }
+work = { en = 'Use a number line or draw the trades.' }
+hints = { en = ['Take away 12 first.', 'That brings you to 600.', 'How much of the 17 is left to take away?'] }
+solution = { en = ['Break 17 into 12 and 5. From 600 go back 5.', 'The difference is {}.'] }
+
+[[problem]]
+id = 'full-box'
+level = 'practice'
+form = 'backwards'
+answer = '983'
+given = { a = 1000, b = 17 }
+check = 'given.a - given.b'
+cross_check = 'given.a - 2 * 10 + (2 * 10 - given.b)'
+trap = 'given.a - 10'
+text = { en = 'A full box holds {given.a} cards. {given.b} are given away. How many remain?' }
+work = { en = 'Start at the full box and show a jump for each part you remove.' }
+hints = { en = ['Start at 1,000.', 'Jump back one ten.', 'Jump back 7 more ones.'] }
+solution = { en = ['The first jump goes to 990. Seven more steps go below 990.', 'The box has {} cards left.'] }

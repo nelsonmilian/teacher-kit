@@ -1,0 +1,53 @@
+checker = "dsl"
+example = false
+grade = 1
+benchmarks = ["MA.1.GR.1.4"]
+langs = ["en"]
+
+[title]
+en = 'Which part of the object?'
+
+[[problem]]
+id = 'house'
+level = 'practice'
+form = 'direct'
+answer = 'roof'
+show_as = 'text'
+check = 'if Shape([figure.shape[0], figure.shape[1], figure.shape[2]]).name == "triangle" { "roof" } else { "wall" }'
+cross_check = 'if Shape([figure.shape[0], figure.shape[2], figure.shape[len(figure.shape) - 2], figure.shape[len(figure.shape) - 1]]).name == "triangle" { "wall" } else { "roof" }'
+trap = 'if Shape([figure.shape[0], figure.shape[1], figure.shape[2]]).sides < Shape([figure.shape[0], figure.shape[2], figure.shape[len(figure.shape) - 2], figure.shape[len(figure.shape) - 1]]).sides { "wall" } else { "roof" }'
+text = { en = 'Look at this drawing of a house. The roof is above the dashed line and the wall is below it. Which part has the outline of a triangle? Say roof or wall.' }
+figure = { shape = [[0, 4], [3, 8], [6, 4], [6, 0], [0, 0]], dashed = [[0, 4, 6, 4]] }
+work = { en = 'Trace the part. Use the dashed line as one of its sides.' }
+hints = { en = ['Point to the two parts.', 'Count the sides around each part.', 'Check the lengths and the corners.'] }
+solution = { en = ['The roof meets at a point and has three sides including the seam.', 'Choose the {}.'] }
+
+[[problem]]
+id = 'pencil'
+level = 'practice'
+form = 'compare'
+answer = 'body'
+show_as = 'text'
+check = 'if Shape([figure.shape[0], figure.shape[2], figure.shape[len(figure.shape) - 2], figure.shape[len(figure.shape) - 1]]).name == "rectangle" { "body" } else { "tip" }'
+cross_check = 'if Shape([figure.shape[0], figure.shape[1], figure.shape[2]]).name == "rectangle" { "tip" } else { "body" }'
+trap = 'if Shape([figure.shape[0], figure.shape[1], figure.shape[2]]).sides < Shape([figure.shape[0], figure.shape[2], figure.shape[len(figure.shape) - 2], figure.shape[len(figure.shape) - 1]]).sides { "tip" } else { "body" }'
+text = { en = 'Look at this drawing of a pencil. The tip is on the right and the body is on the left. Compare the two parts. Which part is modeled by a rectangle? Say tip or body.' }
+figure = { shape = [[8, 0], [12, 3], [8, 6], [0, 6], [0, 0]], dashed = [[8, 0, 8, 6]] }
+work = { en = 'Trace the part. Use the dashed line as one of its sides.' }
+hints = { en = ['Point to the two parts.', 'Count the sides around each part.', 'Check the lengths and the corners.'] }
+solution = { en = ['The body has two long sides and two short sides with four square corners.', 'Choose the {}.'] }
+
+[[problem]]
+id = 'banner'
+level = 'practice'
+form = 'mistake'
+answer = 'panel'
+show_as = 'text'
+check = 'if Shape([figure.shape[0], figure.shape[2], figure.shape[len(figure.shape) - 2], figure.shape[len(figure.shape) - 1]]).name == "square" { "panel" } else { "tail" }'
+cross_check = 'if Shape([figure.shape[0], figure.shape[1], figure.shape[2]]).name == "square" { "tail" } else { "panel" }'
+trap = 'if Shape([figure.shape[0], figure.shape[1], figure.shape[2]]).sides < Shape([figure.shape[0], figure.shape[2], figure.shape[len(figure.shape) - 2], figure.shape[len(figure.shape) - 1]]).sides { "tail" } else { "panel" }'
+text = { en = 'Look at this drawing of a banner. The tail hangs below the dashed seam. The panel is above it. A friend chose the pointed part. Which part is actually a square? Say tail or panel.' }
+figure = { shape = [[6, 4], [3, 0], [0, 4], [0, 10], [6, 10]], dashed = [[6, 4, 0, 4]] }
+work = { en = 'Trace the part. Use the dashed line as one of its sides.' }
+hints = { en = ['Point to the two parts.', 'Count the sides around each part.', 'Check the lengths and the corners.'] }
+solution = { en = ['The panel has four equal sides and four square corners. The tail has three sides.', 'Choose the {}.'] }

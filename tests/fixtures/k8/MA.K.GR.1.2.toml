@@ -1,0 +1,53 @@
+checker = "dsl"
+example = false
+grade = 'K'
+benchmarks = ["MA.K.GR.1.2"]
+langs = ["en"]
+
+[title]
+en = 'Sort cards by their corners'
+
+[[problem]]
+id = 'more'
+level = 'practice'
+form = 'compare'
+answer = 'left'
+show_as = 'text'
+check = 'if Shape(figure.scene[0].polygon).sides > Shape(figure.scene[1].polygon).sides { "left" } else { "right" }'
+cross_check = 'if len(figure.scene[1].polygon) < len(figure.scene[0].polygon) { "left" } else { "right" }'
+trap = 'if Shape(figure.scene[0].polygon).sides > Shape(figure.scene[1].polygon).sides { "right" } else { "left" }'
+text = { en = 'Which card shows a shape with more corners? Say left or right.' }
+figure = { scene = [{ polygon = [[0, 0], [6, 0], [6, 3], [0, 3]] }, { polygon = [[8, 0], [8, 3], [12, 0]] }] }
+work = { en = 'Touch each corner once on each card.' }
+hints = { en = ['Start with the left card.', 'Count the corners of the other figure too.', 'Look for the one with more corners.'] }
+solution = { en = ['The rectangle on the left has four corners. The triangle on the right has three.', 'Choose the card on the {}.'] }
+
+[[problem]]
+id = 'fewer'
+level = 'practice'
+form = 'mistake'
+answer = 'right'
+show_as = 'text'
+check = 'if Shape(figure.scene[0].polygon).sides < Shape(figure.scene[1].polygon).sides { "left" } else { "right" }'
+cross_check = 'if len(figure.scene[1].polygon) > len(figure.scene[0].polygon) { "left" } else { "right" }'
+trap = 'if Shape(figure.scene[0].polygon).sides < Shape(figure.scene[1].polygon).sides { "right" } else { "left" }'
+text = { en = 'Lei looked only at which shape points up. Which card has fewer corners? Say left or right.' }
+figure = { scene = [{ polygon = [[0, 2], [2, 0], [4, 2], [2, 4]] }, { polygon = [[6, 0], [9, 4], [12, 0]] }] }
+work = { en = 'Touch each corner once on each card.' }
+hints = { en = ['Start with the left card.', 'Count the corners of the other figure too.', 'Look for the one with fewer corners.'] }
+solution = { en = ['Both shapes have a point at the top. The square has four corners and the triangle has three.', 'Choose the card on the {}.'] }
+
+[[problem]]
+id = 'boxes'
+level = 'practice'
+form = 'cases'
+answer = 'three, four, four'
+show_as = 'text'
+check = '[words(Shape(figure.scene[0].polygon).sides), words(Shape(figure.scene[1].polygon).sides), words(Shape(figure.scene[2].polygon).sides)]'
+cross_check = '[words(len(figure.scene[0].polygon)), words(len(figure.scene[1].polygon)), words(len(figure.scene[2].polygon))]'
+trap = '[words(len(figure.scene[2].polygon)), words(len(figure.scene[1].polygon)), words(len(figure.scene[0].polygon))]'
+text = { en = 'Sort all three cards into two groups. One is for three corners, one for four. From left to right, say the group for each card. Use the words three and four with commas.' }
+figure = { scene = [{ polygon = [[0, 0], [3, 0], [0, 4]] }, { polygon = [[4, 2], [6, 0], [8, 2], [6, 4]] }, { polygon = [[9, 0], [13, 0], [13, 2], [9, 2]] }] }
+work = { en = 'Point to the cards in each group.' }
+hints = { en = ['Touch every corner on the first card.', 'Choose its group.', 'Use the same rule on the next two cards.'] }
+solution = { en = ['The corner counts from left to right are 3, 4, 4.', 'The groups in order are {}.'] }

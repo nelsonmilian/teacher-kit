@@ -1,0 +1,53 @@
+checker = "dsl"
+example = false
+grade = 1
+benchmarks = ["MA.1.GR.1.1"]
+langs = ["en"]
+
+[title]
+en = 'How many straight sides?'
+
+[[problem]]
+id = 'card'
+level = 'practice'
+form = 'direct'
+answer = 'rectangle'
+show_as = 'text'
+check = 'Shape(figure.shape).name'
+cross_check = 'if dist(Point(figure.shape[0]), Point(figure.shape[1])) == dist(Point(figure.shape[1]), Point(figure.shape[2])) { "square" } else { "rectangle" }'
+trap = 'if dist(Point(figure.shape[0]), Point(figure.shape[1])) == dist(Point(figure.shape[1]), Point(figure.shape[2])) { "rectangle" } else { "square" }'
+text = { en = 'Is the figure a square or a rectangle with unequal neighboring sides? Say square or rectangle.' }
+figure = { shape = [[0, 0], [6, 0], [6, 3], [0, 3]] }
+work = { en = 'Trace two sides that meet.' }
+hints = { en = ['The figure has four square corners.', 'Compare the lengths of two sides that meet.', 'Check whether all four lengths match.'] }
+solution = { en = ['Two long sides and two short ones meet at square corners.', 'The figure is a {}.'] }
+
+[[problem]]
+id = 'vertices'
+level = 'practice'
+form = 'compare'
+answer = 'right'
+show_as = 'text'
+check = 'if Shape(figure.scene[0].polygon).sides > Shape(figure.scene[1].polygon).sides { "left" } else { "right" }'
+cross_check = 'if len(figure.scene[1].polygon) < len(figure.scene[0].polygon) { "left" } else { "right" }'
+trap = 'if Shape(figure.scene[0].polygon).sides > Shape(figure.scene[1].polygon).sides { "right" } else { "left" }'
+text = { en = 'A vertex is a corner. Which closed figure has more vertices? Say left or right.' }
+figure = { scene = [{ polygon = [[0, 0], [0, 3], [4, 0]] }, { polygon = [[6, 0], [9, 0], [9, 3], [6, 3]] }] }
+work = { en = 'Touch each corner once on each card.' }
+hints = { en = ['Start with the left card.', 'Count the corners of the other figure too.', 'Look for the one with more corners.'] }
+solution = { en = ['The triangle has three vertices. The square has four.', 'Choose the card on the {}.'] }
+
+[[problem]]
+id = 'sides'
+level = 'practice'
+form = 'cases'
+answer = 'four, four, three'
+show_as = 'text'
+check = '[words(Shape(figure.scene[0].polygon).sides), words(Shape(figure.scene[1].polygon).sides), words(Shape(figure.scene[2].polygon).sides)]'
+cross_check = '[words(len(figure.scene[0].polygon)), words(len(figure.scene[1].polygon)), words(len(figure.scene[2].polygon))]'
+trap = '[words(len(figure.scene[2].polygon)), words(len(figure.scene[1].polygon)), words(len(figure.scene[0].polygon))]'
+text = { en = 'Sort all three cards into two groups. One is for three sides, one for four. From left to right, say the group for each card. Use the words three and four with commas.' }
+figure = { scene = [{ polygon = [[0, 0], [0, 7], [3, 7], [3, 0]] }, { polygon = [[4, 2], [6, 0], [8, 2], [6, 4]] }, { polygon = [[9, 0], [12, 0], [9, 4]] }] }
+work = { en = 'Point to the cards in each group.' }
+hints = { en = ['Touch every side on the first card.', 'Choose its group.', 'Use the same rule on the next two cards.'] }
+solution = { en = ['The side counts from left to right are 4, 4, 3.', 'The groups in order are {}.'] }

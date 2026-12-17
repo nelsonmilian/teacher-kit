@@ -1,0 +1,64 @@
+checker = "dsl"
+example = false
+grade = 1
+benchmarks = ["MA.1.NSO.2.2"]
+langs = ["en"]
+
+[title]
+en = 'Two parts and a whole'
+
+[[problem]]
+id = 'arrivals'
+level = 'practice'
+form = 'direct'
+answer = '15'
+given = { a = 8, b = 7 }
+check = 'given.a + given.b'
+cross_check = '10 + (given.b - (10 - given.a))'
+trap = 'given.a + given.b - 1'
+text = { en = 'There are {given.a} birds on a wire. Then {given.b} more land. How many birds are there now?' }
+work = { en = 'Show a way to keep track of the new birds.' }
+hints = { en = ['Start with 8.', 'Two more birds make 10.', 'Add the 5 that are left.'] }
+solution = { en = ['Break the 7 arrivals into 2 and 5. Join 8 and 2 first.', 'Ten and 5 make {} birds.'] }
+
+[[problem]]
+id = 'fly'
+level = 'practice'
+form = 'backwards'
+answer = '8'
+given = { a = 15, b = 7 }
+check = 'given.a - given.b'
+cross_check = 'Machine("+ 7").in(given.a)'
+trap = 'given.a + given.b'
+text = { en = 'The wire has {given.a} birds. Now {given.b} fly away. How many are left?' }
+work = { en = 'Check by putting the birds back.' }
+hints = { en = ['Start at 15.', 'Count back 5 to get to 10.', 'Take away 2 more.'] }
+solution = { en = ['Seven flew away. Count back 5, then 2.', 'That leaves {} birds.'] }
+
+[[problem]]
+id = 'beads'
+level = 'practice'
+form = 'missing'
+answer = '13'
+given = { a = 9, b = 4 }
+check = 'given.a + given.b'
+cross_check = '(given.a + 1) + (given.b - 1)'
+trap = 'given.a - given.b'
+text = { en = 'A necklace has {given.a} red beads and {given.b} gold beads. The tag with the total is missing. What number belongs on the tag?' }
+work = { en = 'Draw beads or write an equation.' }
+hints = { en = ['Both colors go in the total.', 'Move one gold bead next to the 9 red beads.', 'Add the other gold beads.'] }
+solution = { en = ['Use 1 of the 4 beads to make 10.', 'The other 3 make {} beads in all.'] }
+
+[[problem]]
+id = 'extra'
+level = 'practice'
+form = 'compare'
+answer = '4'
+given = { a = 13, b = 9 }
+check = 'given.a - given.b'
+cross_check = 'Machine("+ 9").in(given.a)'
+trap = 'given.a + given.b'
+text = { en = 'Ava has {given.a} beads. Sol has {given.b}. How many more beads does Ava have?' }
+work = { en = 'Line up two rows of beads or use another method.' }
+hints = { en = ['Match one bead to each of Sol’s beads.', 'Count on from 9 to 13.', 'How many beads had no partner?'] }
+solution = { en = ['Nine beads pair up in each row. Count 10, 11, 12 and 13.', 'Ava has {} more beads.'] }

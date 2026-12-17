@@ -1,0 +1,60 @@
+checker = "dsl"
+example = false
+grade = 'K'
+benchmarks = ["MA.K.AR.1.1"]
+langs = ["en"]
+
+[title]
+en = 'Make a ten'
+
+[[problem]]
+id = 'button'
+level = 'practice'
+form = 'direct'
+answer = '9'
+check = 'Machine("+ 1").in(10)'
+cross_check = '10 - 1'
+trap = '10 - 1 + 1'
+text = { en = 'There is 1 button in a tray for 10. How many more buttons fit?' }
+work = { en = 'Make a dot for each empty space.' }
+hints = { en = ['Start with 1 button.', 'Count on to 10.', 'Count just the new buttons.'] }
+solution = { en = ['One place is full. The rest are empty.', 'The missing number is {}.'] }
+
+[[problem]]
+id = 'stars'
+level = 'practice'
+form = 'missing'
+answer = '4'
+check = 'Machine("+ 6").in(10)'
+cross_check = '10 - 6'
+trap = '10 - 6 + 1'
+text = { en = 'Which number fills the box in \(6 + \square = 10\)?' }
+work = { en = 'Show 6 stars and draw more to make 10.' }
+hints = { en = ['Start at 6.', 'Say 7, 8, 9, 10.', 'Count the new stars you drew.'] }
+solution = { en = ['Four counts bring you from 6 to 10.', 'The missing number is {}.'] }
+
+[[problem]]
+id = 'tower'
+level = 'practice'
+form = 'mistake'
+answer = '1'
+check = 'Machine("+ 9").in(10)'
+cross_check = '10 - 9'
+trap = '10 - 9 + 1'
+text = { en = 'A tower has 9 blocks. Jay added 2 and went past 10. How many blocks should Jay add to reach exactly 10?' }
+work = { en = 'Draw the tower and the new block or blocks.' }
+hints = { en = ['Keep the 9 blocks.', 'Say the next number.', 'Stop when you reach 10.'] }
+solution = { en = ['The very next number after 9 is 10.', 'The missing number is {}.'] }
+
+[[problem]]
+id = 'steps'
+level = 'practice'
+form = 'backwards'
+answer = '7'
+check = 'Machine("+ 3").in(10)'
+cross_check = '10 - 3'
+trap = '10 - 3 + 1'
+text = { en = 'There are 10 steps to the gate. The last 3 are blue. How many steps come before the blue steps?' }
+work = { en = 'Draw the steps. Mark the last 3 blue.' }
+hints = { en = ['Show all 10 steps.', 'Count 3 back from the end.', 'Count the steps you did not mark.'] }
+solution = { en = ['The steps before the blue ones and the 3 blue steps make 10.', 'The missing number is {}.'] }

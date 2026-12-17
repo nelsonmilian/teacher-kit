@@ -1,0 +1,80 @@
+checker = "dsl"
+example = false
+grade = 'K'
+benchmarks = ["MA.K.NSO.2.1"]
+langs = ["en"]
+
+[title]
+en = 'Listen to the next number'
+
+[[problem]]
+id = 'ones'
+level = 'practice'
+form = 'direct'
+answer = 'eight, nine, ten'
+show_as = 'text'
+given = { start = 8 }
+check = '[words(given.start), words(count_groups([given.start, 1])), words(count_groups([given.start, 1, 1]))]'
+cross_check = '''
+let next = given.start + 1
+[words(given.start), words(next), words(next + 1)]
+'''
+trap = '[words(given.start), words(given.start - 1), words(given.start - 2 * 1)]'
+text = { en = 'Start at {given.start}. Say three number names by ones. Say the starting name too. Have a helper write all three names in order, with commas.' }
+work = { en = 'Point to a new spot for each number name.' }
+hints = { en = ['Say the starting number.', 'Hold up one more finger at a time.', 'Check that you said three names in all.'] }
+solution = { en = ['One more than eight is nine. One more gives ten.', 'The three names are {}.'] }
+
+[[problem]]
+id = 'tens'
+level = 'practice'
+form = 'pattern'
+answer = 'eighty, ninety, one hundred'
+show_as = 'text'
+given = { start = 80 }
+check = '[words(given.start), words(count_groups([given.start, 10])), words(count_groups([given.start, 10, 10]))]'
+cross_check = '''
+let next = given.start + 10
+[words(given.start), words(next), words(next + 10)]
+'''
+trap = '[words(given.start), words(given.start - 10), words(given.start - 2 * 10)]'
+text = { en = 'Start at {given.start}. Say three number names by tens. Say the starting name too. Have a helper write all three names in order, with commas.' }
+work = { en = 'Point to a new spot for each number name.' }
+hints = { en = ['Say the starting number.', 'Add a whole group of ten at each step.', 'Check that you said three names in all.'] }
+solution = { en = ['Add ten twice to reach ninety and then one hundred.', 'The three names are {}.'] }
+
+[[problem]]
+id = 'forward'
+level = 'practice'
+form = 'missing'
+answer = 'ninety-eight, ninety-nine, one hundred'
+show_as = 'text'
+given = { start = 98 }
+check = '[words(given.start), words(count_groups([given.start, 1])), words(count_groups([given.start, 1, 1]))]'
+cross_check = '''
+let next = given.start + 1
+[words(given.start), words(next), words(next + 1)]
+'''
+trap = '[words(given.start), words(given.start - 1), words(given.start - 2 * 1)]'
+text = { en = 'Start at {given.start}. Fill the two empty spaces after it by counting forward by ones. Say the starting name too. Have a helper write all three names in order, with commas.' }
+work = { en = 'Point to a new spot for each number name.' }
+hints = { en = ['Say the starting number.', 'The next number is just below one hundred.', 'Check that you said three names in all.'] }
+solution = { en = ['Count up once to ninety-nine and once more to one hundred.', 'The three names are {}.'] }
+
+[[problem]]
+id = 'back'
+level = 'practice'
+form = 'backwards'
+answer = 'twenty, nineteen, eighteen'
+show_as = 'text'
+given = { start = 20 }
+check = '[words(given.start), words(given.start - 1), words(given.start - count_groups([1, 1]))]'
+cross_check = '''
+let next = given.start - 1
+[words(given.start), words(next), words(next - 1)]
+'''
+trap = '[words(given.start), words(given.start + 1), words(given.start + 2 * 1)]'
+text = { en = 'Start at {given.start}. Count backward by ones for two steps. Say the starting name too. Have a helper write all three names in order, with commas.' }
+work = { en = 'Point to a new spot for each number name.' }
+hints = { en = ['Say the starting number.', 'Take one away at each step.', 'Check that you said three names in all.'] }
+solution = { en = ['One less than twenty is nineteen. One less again is eighteen.', 'The three names are {}.'] }

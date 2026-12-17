@@ -1,0 +1,53 @@
+checker = "dsl"
+example = false
+grade = 'K'
+benchmarks = ["MA.K.NSO.1.2"]
+langs = ["en"]
+
+[title]
+en = 'Count out a set and stop'
+
+[[problem]]
+id = 'garden'
+level = 'practice'
+form = 'direct'
+answer = '2'
+given = { n = 9 }
+check = 'given.n - count_groups([figure.objects[0], figure.objects[1]])'
+cross_check = 'given.n - figure.objects[0] - figure.objects[1]'
+trap = 'given.n - figure.objects[0]'
+text = { en = 'Count out {given.n} flowers. Circle them from left to right, starting in the top row. Finish each row before moving down. How many did you circle in the bottom row?' }
+figure = { objects = [3, 4, 6], as = 'flower' }
+work = { en = 'Touch each flower as you count. Stop at 9.' }
+hints = { en = ['Circle the flowers in the top row.', 'Keep counting in the middle row.', 'In the last row, count only the circles you drew.'] }
+solution = { en = ['The first two rows use 3 and 4 of the flowers. That makes 7.', 'Count 8, 9 and stop. The bottom row has {} circled flowers.'] }
+
+[[problem]]
+id = 'pond'
+level = 'practice'
+form = 'backwards'
+answer = '3'
+given = { n = 12 }
+check = 'given.n - count_groups([figure.objects[2], figure.objects[1]])'
+cross_check = 'given.n - figure.objects[2] - figure.objects[1]'
+trap = 'given.n - figure.objects[2] - figure.objects[1] + 1'
+text = { en = 'Start at the bottom left. Count out {given.n} frogs. Go right along each row, then start at the left of the row above. How many frogs did you pick in the top row?' }
+figure = { objects = [6, 4, 5], as = 'frog' }
+work = { en = 'Put a dot on each frog you pick.' }
+hints = { en = ['Begin at the bottom.', 'Say the next number as you move up a row.', 'Stop after you say 12. Count the dots in the top row.'] }
+solution = { en = ['There are 5 frogs below and 4 in the middle. That brings the count to 9.', 'The frogs for 10, 11 and 12 are on top. That is {} frogs.'] }
+
+[[problem]]
+id = 'bus'
+level = 'practice'
+form = 'mistake'
+answer = '4'
+given = { n = 20 }
+check = 'given.n - count_groups([figure.objects[0], figure.objects[1]])'
+cross_check = 'given.n - figure.objects[1] - figure.objects[0]'
+trap = 'given.n - figure.objects[0] - figure.objects[1] + 1'
+text = { en = 'Bo counted one car twice. Start again at the top left. Count out {given.n} cars, going right along each row and then down. How many cars should have a mark in the last row?' }
+figure = { objects = [8, 8, 8], as = 'car' }
+work = { en = 'Make one mark on each car you count.' }
+hints = { en = ['Start at 1.', 'Keep going after you finish the first 8.', 'Stop on 20 and count just the marks in the last row.'] }
+solution = { en = ['Two full rows of 8 take you to 16.', 'Mark 17, 18, 19 and 20. That makes {} in the last row.'] }

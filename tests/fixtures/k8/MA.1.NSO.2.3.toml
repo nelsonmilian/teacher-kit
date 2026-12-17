@@ -1,0 +1,64 @@
+checker = "dsl"
+example = false
+grade = 1
+benchmarks = ["MA.1.NSO.2.3"]
+langs = ["en"]
+
+[title]
+en = 'One step or one ten?'
+
+[[problem]]
+id = 'next'
+level = 'practice'
+form = 'direct'
+answer = '100'
+given = { n = 99 }
+check = 'given.n + 1'
+cross_check = '(given.n + 2) - 1'
+trap = 'given.n + 10'
+text = { en = 'What is one more than {given.n}?' }
+work = { en = 'Show the change with place-value blocks or a number line.' }
+hints = { en = ['Find the starting number.', 'Add one unit.', 'Check whether you need to trade any blocks.'] }
+solution = { en = ['All 9 ones become a new ten and all 10 tens make a hundred.', 'The number is {}.'] }
+
+[[problem]]
+id = 'before'
+level = 'practice'
+form = 'backwards'
+answer = '39'
+given = { n = 40 }
+check = 'given.n - 1'
+cross_check = '(given.n - 2) + 1'
+trap = 'given.n - 10'
+text = { en = 'Count back one from {given.n}. Where do you land?' }
+work = { en = 'Show the change with place-value blocks or a number line.' }
+hints = { en = ['Find the starting number.', 'Take away one unit.', 'Check whether you need to trade any blocks.'] }
+solution = { en = ['Trade one ten for 10 ones. Take one away and keep the other 9.', 'The number is {}.'] }
+
+[[problem]]
+id = 'new-ten'
+level = 'practice'
+form = 'mistake'
+answer = '105'
+given = { n = 95 }
+check = 'given.n + 10'
+cross_check = 'given.n + 10 / 2 + 10 / 2'
+trap = 'given.n + 1'
+text = { en = 'Jo added one. Fix the answer to ten more than {given.n}.' }
+work = { en = 'Show the change with place-value blocks or a number line.' }
+hints = { en = ['Find the starting number.', 'Add one ten.', 'Check whether you need to trade any blocks.'] }
+solution = { en = ['Keep the 5 ones. Adding a ten makes 10 tens.', 'The number is {}.'] }
+
+[[problem]]
+id = 'take-ten'
+level = 'practice'
+form = 'missing'
+answer = '5'
+given = { n = 15 }
+check = 'given.n - 10'
+cross_check = 'given.n - 10 / 2 - 10 / 2'
+trap = 'given.n - 1'
+text = { en = 'A chart card is missing. It shows ten less than {given.n}. What number is on it?' }
+work = { en = 'Show the change with place-value blocks or a number line.' }
+hints = { en = ['Find the starting number.', 'Take away one ten.', 'Check whether you need to trade any blocks.'] }
+solution = { en = ['Take away the one ten. Only the ones are left.', 'The number is {}.'] }

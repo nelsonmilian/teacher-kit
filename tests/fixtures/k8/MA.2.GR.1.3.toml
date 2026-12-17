@@ -1,0 +1,83 @@
+checker = "dsl"
+example = false
+grade = 2
+benchmarks = ["MA.2.GR.1.3"]
+langs = ["en"]
+
+[title]
+en = 'Test a fold'
+
+[[problem]]
+id = 'tent'
+level = 'practice'
+form = 'direct'
+answer = 'vertical'
+show_as = 'text'
+check = 'if image(figure.shape[0], "translate -2, 0", "reflect over the y-axis", "translate 2, 0") == Point(figure.shape[2]) && image(figure.shape[1], "translate -2, 0", "reflect over the y-axis", "translate 2, 0") == Point(figure.shape[1]) { "vertical" } else { "horizontal" }'
+cross_check = 'if figure.shape[0][1] == figure.shape[2][1] { "vertical" } else { "horizontal" }'
+trap = 'if figure.shape[0][1] == figure.shape[2][1] { "horizontal" } else { "vertical" }'
+text = { en = 'Find the only line of symmetry. Does it run up and down (vertical) or from left to right (horizontal)? Draw it and give the direction word.' }
+figure = { shape = [[0, 0], [2, 4], [4, 0]] }
+work = { en = 'Check that both sides would match when folded.' }
+hints = { en = ['Find the two sides of equal length.', 'Start at the corner where they meet.', 'Fold toward the middle of the opposite side.'] }
+solution = { en = ['The two bottom corners must meet. The top corner stays still.', 'The line is {}.'] }
+
+[[problem]]
+id = 'point'
+level = 'practice'
+form = 'compare'
+answer = 'horizontal'
+show_as = 'text'
+check = 'if image(figure.shape[0], "translate 0, -2", "reflect over the x-axis", "translate 0, 2") == Point(figure.shape[2]) && image(figure.shape[1], "translate 0, -2", "reflect over the x-axis", "translate 0, 2") == Point(figure.shape[1]) { "horizontal" } else { "vertical" }'
+cross_check = 'if figure.shape[0][1] == figure.shape[2][1] { "vertical" } else { "horizontal" }'
+trap = 'if figure.shape[0][1] == figure.shape[2][1] { "horizontal" } else { "vertical" }'
+text = { en = 'Find the only line of symmetry. Does it run up and down (vertical) or from left to right (horizontal)? Draw it and give the direction word.' }
+figure = { shape = [[0, 4], [4, 2], [0, 0]] }
+work = { en = 'Check that both sides would match when folded.' }
+hints = { en = ['Find the two sides of equal length.', 'Start at the corner where they meet.', 'Fold toward the middle of the opposite side.'] }
+solution = { en = ['The two corners on the left must meet. The right point stays still.', 'The line is {}.'] }
+
+[[problem]]
+id = 'off-center'
+level = 'practice'
+form = 'mistake'
+answer = 'no'
+show_as = 'text'
+check = 'if image(figure.shape[0], "translate -2, 0", "reflect over the y-axis", "translate 2, 0") == Point(figure.shape[2]) && image(figure.shape[1], "translate -2, 0", "reflect over the y-axis", "translate 2, 0") == Point(figure.shape[1]) { "yes" } else { "no" }'
+cross_check = 'if dist(Point(figure.shape[0]), Point(figure.shape[1])) == dist(Point(figure.shape[1]), Point(figure.shape[2])) { "yes" } else { "no" }'
+trap = 'if figure.shape[1][0] == figure.dashed[0][0] { "yes" } else { "no" }'
+text = { en = 'Sam thinks any fold through the top corner works. Is the dashed line a line of symmetry? Say yes or no.' }
+figure = { shape = [[0, 0], [2, 4], [5, 0]], dashed = [[2, 0, 2, 4]] }
+work = { en = 'Mark two corners that would have to meet.' }
+hints = { en = ['Hold the fold still.', 'Imagine flipping one side over the fold.', 'Would the corners and all the edges match?'] }
+solution = { en = ['The bottom corners are different distances from the fold.', 'The answer is {}.'] }
+
+[[problem]]
+id = 'square'
+level = 'practice'
+form = 'direct'
+answer = 'yes'
+show_as = 'text'
+check = 'if image(figure.shape[1], "reflect over y = x") == Point(figure.shape[len(figure.shape) - 1]) && image(figure.shape[0], "reflect over y = x") == Point(figure.shape[0]) && image(figure.shape[2], "reflect over y = x") == Point(figure.shape[2]) { "yes" } else { "no" }'
+cross_check = 'if dist(Point(figure.shape[0]), Point(figure.shape[1])) == dist(Point(figure.shape[1]), Point(figure.shape[2])) { "yes" } else { "no" }'
+trap = 'if figure.shape[0][0] == figure.shape[2][0] { "yes" } else { "no" }'
+text = { en = 'Fold this square on the dashed diagonal. Is the dashed line a line of symmetry? Say yes or no.' }
+figure = { shape = [[0, 0], [3, 0], [3, 3], [0, 3]], dashed = [[0, 0, 3, 3]] }
+work = { en = 'Mark two corners that would have to meet.' }
+hints = { en = ['Hold the fold still.', 'Imagine flipping one side over the fold.', 'Would the corners and all the edges match?'] }
+solution = { en = ['The other two corners meet, and both corners on the fold stay still.', 'The answer is {}.'] }
+
+[[problem]]
+id = 'rectangle'
+level = 'practice'
+form = 'compare'
+answer = 'no'
+show_as = 'text'
+check = 'if image(figure.shape[1], "reflect over y = x") == Point(figure.shape[len(figure.shape) - 1]) && image(figure.shape[0], "reflect over y = x") == Point(figure.shape[0]) && image(figure.shape[2], "reflect over y = x") == Point(figure.shape[2]) { "yes" } else { "no" }'
+cross_check = 'if dist(Point(figure.shape[0]), Point(figure.shape[1])) == dist(Point(figure.shape[1]), Point(figure.shape[2])) { "yes" } else { "no" }'
+trap = 'if figure.shape[0][0] == figure.shape[0][1] { "yes" } else { "no" }'
+text = { en = 'Try the dashed diagonal on this long rectangle. Is the dashed line a line of symmetry? Say yes or no.' }
+figure = { shape = [[2, 2], [8, 14], [12, 12], [6, 0]], dashed = [[2, 2, 12, 12]] }
+work = { en = 'Mark two corners that would have to meet.' }
+hints = { en = ['Hold the fold still.', 'Imagine flipping one side over the fold.', 'Would the corners and all the edges match?'] }
+solution = { en = ['The two triangles fit after a turn, but the short and long edges miss each other when folded.', 'The answer is {}.'] }

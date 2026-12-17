@@ -1,0 +1,64 @@
+checker = "dsl"
+example = false
+grade = 1
+benchmarks = ["MA.1.NSO.2.4"]
+langs = ["en"]
+
+[title]
+en = 'Build a new ten'
+
+[[problem]]
+id = 'bundles'
+level = 'practice'
+form = 'direct'
+answer = '47'
+given = { a = 43, b = 4 }
+check = 'given.a + given.b'
+cross_check = '(given.a - 10) + (10 + given.b)'
+trap = 'given.a + 10 * given.b'
+text = { en = 'You have {given.a} sticks. Pick up {given.b} more. How many sticks are there now?' }
+work = { en = 'Draw bundles of ten and loose sticks.' }
+hints = { en = ['Show 4 bundles and 3 loose sticks.', 'Add 4 loose sticks.', 'Keep the bundles and count the ones.'] }
+solution = { en = ['The four bundles stay together. The loose sticks make 7.', 'There are {} sticks.'] }
+
+[[problem]]
+id = 'bridge'
+level = 'practice'
+form = 'missing'
+answer = '65'
+given = { a = 58, b = 7 }
+check = 'given.a + given.b'
+cross_check = '(given.a + 2) + (given.b - 2)'
+trap = 'given.a + given.b - 10'
+text = { en = 'A frog starts on {given.a}. It hops forward {given.b} spaces. Which number is missing from its landing spot?' }
+work = { en = 'Draw a number line and show the hops.' }
+hints = { en = ['Hop 2 spaces first.', 'The frog is now on 60.', 'How many of the 7 hops are left?'] }
+solution = { en = ['Two hops reach 60. The frog has 5 more hops.', 'It lands on {}.'] }
+
+[[problem]]
+id = 'trade'
+level = 'practice'
+form = 'mistake'
+answer = '72'
+given = { a = 63, b = 9 }
+check = 'given.a + given.b'
+cross_check = 'given.a + 10 - (10 - given.b)'
+trap = 'given.a + given.b - 10'
+text = { en = 'Ted joined {given.a} cubes and {given.b} cubes but forgot the new ten. What is the correct total?' }
+work = { en = 'Circle a group of 10 ones in your drawing.' }
+hints = { en = ['Start with 6 tens and 3 ones.', 'Add 9 ones.', 'Trade 10 of the ones for one ten.'] }
+solution = { en = ['The 12 ones become 1 ten and 2 ones. There are 7 tens now.', 'The total is {}.'] }
+
+[[problem]]
+id = 'full'
+level = 'practice'
+form = 'direct'
+answer = '100'
+given = { a = 94, b = 6 }
+check = 'given.a + given.b'
+cross_check = '100 - (100 - given.a - given.b)'
+trap = 'given.a - given.b'
+text = { en = 'One jar holds {given.a} beads. Another holds {given.b}. Put the beads together. How many beads are there in all?' }
+work = { en = 'Make groups of ten to find the total.' }
+hints = { en = ['The first jar has 9 tens and 4 ones.', 'Find the ones in the other jar.', 'Combine the ones and trade.'] }
+solution = { en = ['Four and six make a ten. There are 10 tens altogether.', 'Together the jars hold {} beads.'] }

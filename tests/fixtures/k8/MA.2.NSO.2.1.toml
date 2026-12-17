@@ -1,0 +1,64 @@
+checker = "dsl"
+example = false
+grade = 2
+benchmarks = ["MA.2.NSO.2.1"]
+langs = ["en"]
+
+[title]
+en = 'Fact partners to 20'
+
+[[problem]]
+id = 'sum'
+level = 'practice'
+form = 'direct'
+answer = '16'
+given = { a = 9, b = 7 }
+check = 'given.a + given.b'
+cross_check = '2 * given.b + (given.a - given.b)'
+trap = 'given.a - given.b'
+text = { en = 'Say the sum. \({given.a} + {given.b}\).' }
+work = { en = 'Write the fact you remember.' }
+hints = { en = ['Think of the two parts, 9 and 7.', 'Start with the larger part.', 'Count on if you need to check.'] }
+solution = { en = ['Put 9 and 7 together.', 'The sum is {}.'] }
+
+[[problem]]
+id = 'reverse'
+level = 'practice'
+form = 'backwards'
+answer = '7'
+given = { total = 16, a = 9 }
+check = 'given.total - given.a'
+cross_check = '(given.total - 1) - (given.a - 1)'
+trap = 'given.total + given.a'
+text = { en = 'Use the same numbers in reverse. What is \({given.total} - {given.a}\)?' }
+work = { en = 'Name the addition fact that helps.' }
+hints = { en = ['Start with the total.', 'Think of the part you know.', 'Recall the partner that makes the total.'] }
+solution = { en = ['9 plus its partner makes 16.', 'Take away 9 to leave {}.'] }
+
+[[problem]]
+id = 'blank'
+level = 'practice'
+form = 'missing'
+answer = '13'
+given = { a = 8, b = 5 }
+check = 'given.a + given.b'
+cross_check = 'given.b + given.a'
+trap = 'given.a + given.b - 1'
+text = { en = 'Fill the blank. \(\square = {given.a} + {given.b}\).' }
+work = { en = 'Put the sum on the left.' }
+hints = { en = ['Look on the right for both parts.', 'Say the fact to yourself.', 'The blank is the whole.'] }
+solution = { en = ['Join 8 and 5.', 'The missing total is {}.'] }
+
+[[problem]]
+id = 'check'
+level = 'practice'
+form = 'mistake'
+answer = '8'
+given = { total = 13, b = 5 }
+check = 'given.total - given.b'
+cross_check = 'given.total - 2 - (given.b - 2)'
+trap = 'given.total - given.b + 1'
+text = { en = 'A friend counted one too many. Give the correct answer to \({given.total} - {given.b}\).' }
+work = { en = 'Add your answer back to check.' }
+hints = { en = ['Think of the fact you just used.', 'Keep the total the same.', 'Take away the second part.'] }
+solution = { en = ['The parts of 13 are 8 and 5.', 'Removing 5 leaves {}.'] }
