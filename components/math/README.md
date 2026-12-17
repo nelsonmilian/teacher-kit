@@ -21,3 +21,7 @@ Read the questions as your students would and decide whether the wording, exampl
 ## Get help opening a math page
 
 Open the page in a browser with internet access so it can display equations and play animations. If a page fails to build or an animation fails to load, ask “Run the Teacher Kit check.” This optional setup check reports whether your session has the tools to build pages and can reach the animation service.
+
+## How the skills fit together
+
+The [skills map](../../docs/skills.md) shows what each skill makes and which one leads to which: an interview about a lesson leads to a plan, a worksheet or a story, and a look at student work leads to a follow-up.

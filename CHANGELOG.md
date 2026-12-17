@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **The skills are grouped by what they are for.** Each skill's source is under `components/<group>/skills/`: the interviews and the setup check every subject shares in `components/shared/skills` (`create-lesson`, `create-enrichment`, and now `kit-check`, whose source was the plugin's copy), the math workflows in `components/math/skills`, and the skill that teaches the math engine's language in `components/math-engine/skills`. That skill is now `math-engine` (it was `rust-checks`), and every skill that writes checks names it. The plugin's `skills/` stays one flat folder, copied by `tools/sync_skills.py`, which no longer treats `kit-check` apart. [docs/skills.md](docs/skills.md) maps the groups and which skill hands a teacher to which, and `tests/test_plugin.py` holds the groups to it.
+
 - **The Rust block is the math engine.** Teacher Kit stays the product: the repository, the plugin, its marketplace entry, its skills' namespace, the `KIT_*` variables, the Lean namespace `TeacherKit` and the page's own code (`KitCore`, `KitPages`, `KitLesson`, `KitStage`, `data-kit-*` and the rest) keep their names. Renamed:
   - the crates: `kit-math` is `math-engine-core`, `kit-dsl` is `math-engine-dsl`, `kit-schema` is `math-engine-schema`, `kit-wasm` is `math-engine-wasm` and `kit-cli` is `math-engine-cli`, whose binary `kit-check` is `math-engine`; in Rust, `kit_math::` is `math_engine_core::`, and so on;
   - the build and its loaders: `web/wasm/kit_check.wasm` is `web/wasm/math_engine.wasm`, `src/kit_check.mjs` is `src/math_engine.mjs` (`node src/math_engine.mjs teach '3x+2=5'`), `src/kit_wasm.mjs` is `src/math_engine_wasm.mjs`, `loadKitWasm` is `loadMathEngineWasm` and `instantiateKit` is `instantiateMathEngine`;

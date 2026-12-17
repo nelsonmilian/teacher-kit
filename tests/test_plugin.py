@@ -17,21 +17,27 @@ def fields(skill):
     return dict(line.split(":", 1) for line in top.strip().splitlines())
 
 
-def test_packaged_math_skills_match_the_component():
-    sources = ROOT / "components" / "math" / "skills"
-    math_skills = {"challenge-set", "learner-plan", "lesson-pack", "lesson-plan", "rust-checks", "spot-the-thinking",
-                   "standards-map", "story-lesson"}
-    assert math_skills <= {path.parent.name for path in sources.glob("*/SKILL.md")}
-    for name in math_skills:
-        assert (sources / name / "SKILL.md").read_bytes() == (PLUGIN / "skills" / name / "SKILL.md").read_bytes()
+# Each skill's source, grouped by what it is for (docs/skills.md): the interviews and the setup check every subject
+# shares, the math workflows, and the skill that teaches the math engine's language. The plugin's skills/ is flat.
+GROUPS = {
+    "shared": {"create-lesson", "create-enrichment", "kit-check"},
+    "math": {"challenge-set", "learner-plan", "lesson-pack", "lesson-plan", "spot-the-thinking", "standards-map", "story-lesson"},
+    "math-engine": {"math-engine"},
+}
 
 
-def test_plugin_contains_shared_and_component_skills():
-    sources = (ROOT / "components").glob("*/skills/*/SKILL.md")
-    assert {skill.name for skill in SKILLS} == {"kit-check", *(path.parent.name for path in sources)}
-    shared = ROOT / "components" / "shared" / "skills"
-    for name in ("create-lesson", "create-enrichment"):
-        assert (shared / name / "SKILL.md").read_bytes() == (PLUGIN / "skills" / name / "SKILL.md").read_bytes()
+def test_each_skill_has_one_source_in_its_group_and_the_plugin_copies_it():
+    found = {group.parent.name: {path.parent.name for path in group.glob("*/SKILL.md")}
+             for group in (ROOT / "components").glob("*/skills")}
+    assert found == GROUPS
+    for group, names in GROUPS.items():
+        for name in names:
+            source = ROOT / "components" / group / "skills" / name / "SKILL.md"
+            assert source.read_bytes() == (PLUGIN / "skills" / name / "SKILL.md").read_bytes(), name
+
+
+def test_the_plugin_holds_every_skill_and_nothing_else():
+    assert {skill.name for skill in SKILLS} == set().union(*GROUPS.values())
 
 
 def test_each_skill_is_named_after_its_folder_and_says_when_to_use_it():
@@ -126,9 +132,9 @@ def test_the_plan_skill_checks_and_builds_a_plan_from_inside_the_skill(tmp_path)
     assert 'id="kit-plan"' in page and '"drawn"' in page and "MA.912.T.1.1" in page and "Skill map" in page
 
 
-def test_the_rust_checks_skill_tries_a_line_and_checks_a_file_from_inside_the_skill(tmp_path):
+def test_the_math_engine_skill_tries_a_line_and_checks_a_file_from_inside_the_skill(tmp_path):
     # The skill is read alone, so what it tells an assistant to run has to run with nothing but its own folder.
-    scripts = PLUGIN / "skills" / "rust-checks" / "scripts"
+    scripts = PLUGIN / "skills" / "math-engine" / "scripts"
     done = subprocess.run(["node", str(scripts / "math_engine.mjs"), "try", "given.top / 4", '{"given":{"top":3}}'], capture_output=True, text=True)
     assert done.returncode == 0 and done.stdout.strip() == "rational: 3/4   (LaTeX: \\frac{3}{4})", done.stdout + done.stderr
     refused = subprocess.run(["node", str(scripts / "math_engine.mjs"), "try", "return 4 * 6;"], capture_output=True, text=True)
@@ -147,7 +153,7 @@ def test_the_rust_checks_skill_tries_a_line_and_checks_a_file_from_inside_the_sk
                                       text=True, cwd=tmp_path)
     assert "11 of 11 answers confirmed." in answers
     # The guide's own worked items, from the copy inside the skill.
-    guide = (PLUGIN / "skills" / "rust-checks" / "reference" / "math-engine.md").read_text(encoding="utf-8")
+    guide = (PLUGIN / "skills" / "math-engine" / "reference" / "math-engine.md").read_text(encoding="utf-8")
     items = tmp_path / "items.toml"
     worked = [block.split("```")[0] for block in guide.split("```toml\n")[1:] if "[[item]]" in block.split("```")[0]]
     items.write_text(worked[0], encoding="utf-8")
@@ -155,13 +161,13 @@ def test_the_rust_checks_skill_tries_a_line_and_checks_a_file_from_inside_the_sk
     assert done.returncode == 0 and "9 of 9 answers confirmed." in done.stdout, done.stdout + done.stderr
 
 
-def test_every_skill_that_writes_checks_names_the_skill_that_teaches_the_rust_engines_language():
+def test_every_skill_that_writes_checks_names_the_skill_that_teaches_the_math_engines_language():
     told = [skill.name for skill in SKILLS if 'checker = "dsl"' in (skill / "SKILL.md").read_text(encoding="utf-8")]
-    assert len(told) == 8 and "rust-checks" in told
+    assert len(told) == 8 and "math-engine" in told
     for name in told:
-        if name != "rust-checks":
-            assert "The `rust-checks` skill teaches that language in full." in (PLUGIN / "skills" / name / "SKILL.md").read_text(encoding="utf-8"), name
-    assert "The `rust-checks` skill teaches this language in full" in (ROOT / "reference" / "pack-format.md").read_text(encoding="utf-8")
+        if name != "math-engine":
+            assert "The `math-engine` skill teaches that language in full." in (PLUGIN / "skills" / name / "SKILL.md").read_text(encoding="utf-8"), name
+    assert "The `math-engine` skill teaches this language in full" in (ROOT / "reference" / "pack-format.md").read_text(encoding="utf-8")
 
 
 def test_the_map_skill_builds_its_page_from_inside_the_skill(tmp_path):
