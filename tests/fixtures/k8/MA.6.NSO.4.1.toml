@@ -1,0 +1,69 @@
+checker = "dsl"
+example = false
+grade = 6
+benchmarks = ["MA.6.NSO.4.1"]
+langs = ["en"]
+
+[title]
+en = 'Adding and subtracting integers'
+
+# Add: a sum that crosses zero.
+[[problem]]
+id = 'cross-zero'
+level = 'practice'
+form = 'direct'
+answer = '-3'
+given = { a = -7, b = 4 }
+check = 'given.a + given.b'
+cross_check = 'given.b - abs(given.a)'
+trap = '-(abs(given.a) + abs(given.b))'
+text = { en = 'Find \({given.a} + {given.b}\).' }
+work = { en = 'Show the sum on a number line.' }
+hints = { en = ['Start at negative 7.', 'Move 4 to the right.', 'You stop 3 short of zero.'] }
+solution = { en = ['Start at {given.a} and move {given.b} to the right.', 'You land on {}.'] }
+
+# Add: two negative numbers.
+[[problem]]
+id = 'sum-negatives'
+level = 'practice'
+form = 'direct'
+answer = '-13'
+given = { a = -8, b = -5 }
+check = 'given.a + given.b'
+cross_check = '-(abs(given.a) + abs(given.b))'
+trap = 'abs(given.a) + abs(given.b)'
+text = { en = 'Find \({given.a} + ({given.b})\).' }
+work = { en = 'Show the sum on a number line.' }
+hints = { en = ['Start at negative 8.', 'Adding a negative moves left.', 'Move 5 more to the left.'] }
+solution = { en = ['Start at {given.a} and move 5 to the left.', 'You land on {}.'] }
+
+# Subtract: taking away a negative adds its opposite.
+[[problem]]
+id = 'subtract-negative'
+level = 'practice'
+form = 'mistake'
+answer = '13'
+given = { a = 5, b = -8 }
+check = 'given.a - given.b'
+cross_check = 'given.a + (-given.b)'
+trap = 'given.a + given.b'
+text = { en = 'Jo says \({given.a} - ({given.b})\) is negative 3. Find \({given.a} - ({given.b})\).' }
+work = { en = 'Rewrite the subtraction as adding the opposite.' }
+hints = { en = ['Subtracting a number is adding its opposite.', 'The opposite of negative 8 is 8.', 'Find 5 plus 8.'] }
+solution = { en = ['\({given.a} - ({given.b}) = {given.a} + 8\).', 'The difference is {}.'] }
+
+# Subtract: a positive taken from a negative.
+[[problem]]
+id = 'below-zero'
+level = 'practice'
+form = 'backwards'
+answer = '-15'
+given = { a = -6, b = 9 }
+check = 'given.a - given.b'
+cross_check = 'given.a + (-given.b)'
+trap = 'given.b + given.a'
+text = { en = 'The temperature was {given.a} °C and fell {given.b} degrees. What was the temperature then?' }
+unit = { en = '°C' }
+work = { en = 'Rewrite the subtraction as adding the opposite.' }
+hints = { en = ['Falling means subtracting.', 'Start at negative 6.', 'Move 9 to the left.'] }
+solution = { en = ['\({given.a} - {given.b} = {given.a} + (-{given.b})\).', 'The temperature was {} °C.'] }

@@ -60,7 +60,7 @@ impl Dim {
             currency: self.currency + o.currency,
             grid: self.grid + o.grid,
         };
-        assert!(
+        crate::certified!(
             crate::school::measure::check_dim_op(
                 self.to_dim_vec(),
                 o.to_dim_vec(),
@@ -340,7 +340,7 @@ impl Unit {
             } else {
                 crate::school::measure::DimOp::Div
             };
-            assert!(
+            crate::certified!(
                 crate::school::measure::check_dim_op(
                     d1.to_dim_vec(),
                     d2.to_dim_vec(),
@@ -391,7 +391,7 @@ impl Unit {
                 right: target.to_string(),
             });
         }
-        assert!(
+        crate::certified!(
             crate::school::measure::check_dim_op(
                 d1.to_dim_vec(),
                 d2.to_dim_vec(),
@@ -403,7 +403,7 @@ impl Unit {
         let from = self.factor()?;
         let to = target.factor()?;
         let factor = from.checked_div(&to)?;
-        assert!(
+        crate::certified!(
             crate::school::measure::check_unit_convert(
                 &Rational::one().to_ratio(),
                 &from.to_ratio(),

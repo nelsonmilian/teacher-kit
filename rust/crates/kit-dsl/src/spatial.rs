@@ -962,7 +962,7 @@ fn apply_move(p: Pt, mv: &PlaneMove) -> Result<Pt, MathError> {
         PlaneMove::Translate(a, b) => {
             let ox = add_checked(p.0.clone(), a.clone(), "image")?;
             let oy = add_checked(p.1.clone(), b.clone(), "image")?;
-            assert!(
+            kit_math::certified!(
                 check_translate(
                     &p.0.to_ratio(),
                     &p.1.to_ratio(),
@@ -977,7 +977,7 @@ fn apply_move(p: Pt, mv: &PlaneMove) -> Result<Pt, MathError> {
         }
         PlaneMove::ReflectXAxis => {
             let (ox, oy) = (p.0.clone(), -p.1.clone());
-            assert!(
+            kit_math::certified!(
                 check_rigid_transform(
                     RigidKind::ReflectX,
                     &p.0.to_ratio(),
@@ -991,7 +991,7 @@ fn apply_move(p: Pt, mv: &PlaneMove) -> Result<Pt, MathError> {
         }
         PlaneMove::ReflectYAxis => {
             let (ox, oy) = (-p.0.clone(), p.1.clone());
-            assert!(
+            kit_math::certified!(
                 check_rigid_transform(
                     RigidKind::ReflectY,
                     &p.0.to_ratio(),
@@ -1005,7 +1005,7 @@ fn apply_move(p: Pt, mv: &PlaneMove) -> Result<Pt, MathError> {
         }
         PlaneMove::ReflectYX => {
             let (ox, oy) = (p.1.clone(), p.0.clone());
-            assert!(
+            kit_math::certified!(
                 check_rigid_transform(
                     RigidKind::ReflectYX,
                     &p.0.to_ratio(),
@@ -1019,7 +1019,7 @@ fn apply_move(p: Pt, mv: &PlaneMove) -> Result<Pt, MathError> {
         }
         PlaneMove::ReflectYNegX => {
             let (ox, oy) = (-p.1.clone(), -p.0.clone());
-            assert!(
+            kit_math::certified!(
                 check_rigid_transform(
                     RigidKind::ReflectYX,
                     &p.0.to_ratio(),
@@ -1063,7 +1063,7 @@ fn apply_move(p: Pt, mv: &PlaneMove) -> Result<Pt, MathError> {
                 3 => Some(RigidKind::Rot270),
                 _ => None,
             } {
-                assert!(
+                kit_math::certified!(
                     check_rigid_transform(
                         kind,
                         &dx.to_ratio(),
@@ -1087,7 +1087,7 @@ fn apply_move(p: Pt, mv: &PlaneMove) -> Result<Pt, MathError> {
             let ox = add_checked(sx, center.0.clone(), "image")?;
             let oy = add_checked(sy, center.1.clone(), "image")?;
             if !factor.is_zero() {
-                assert!(
+                kit_math::certified!(
                     check_dilation(
                         &center.0.to_ratio(),
                         &center.1.to_ratio(),

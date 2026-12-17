@@ -26,7 +26,7 @@ impl Poly {
         }
         if had_trailing {
             let trimmed: Vec<_> = coeffs.iter().map(Rational::to_ratio).collect();
-            assert!(
+            crate::certified!(
                 crate::school::poly::check_poly_eq(&raw_ratios, &trimmed),
                 "poly normalization failed proved equality check"
             );
@@ -183,7 +183,7 @@ impl Poly {
             }
         }
         let quot_poly = Self::new(var, quot);
-        assert!(
+        crate::certified!(
             rem.is_zero() || rem.degree() < divisor.degree(),
             "poly div_rem remainder degree must be strictly less than divisor degree"
         );
@@ -205,7 +205,7 @@ impl Poly {
         while checked < needed {
             let pt = Rational::from_i64(k);
             if !divisor.eval(&pt).is_zero() {
-                assert!(
+                crate::certified!(
                     crate::school::poly::check_poly_div_rem_at(&pr, &dr, &qr, &rr, &pt.to_ratio()),
                     "poly div_rem failed proved pointwise identity check"
                 );
@@ -276,7 +276,7 @@ impl Poly {
             acc = acc * x.clone() + c.clone();
         }
         let cs: Vec<_> = self.coeffs.iter().map(Rational::to_ratio).collect();
-        assert!(
+        crate::certified!(
             crate::school::poly::check_poly_eval(&cs, &x.to_ratio(), &acc.to_ratio()),
             "poly eval failed proved check"
         );

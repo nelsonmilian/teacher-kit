@@ -32,6 +32,9 @@ pub struct ItemCheckResult {
     /// What check worked out, for the drawing engine to set the key's picture beside.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub worked: Option<Value>,
+    /// The proved checkers that check passed on its way to the answer, as the Rust source names them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub certified: Vec<String>,
     /// A replayed, task-bound certificate and the classroom fields it generates.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub derivation: Option<JsonValue>,
@@ -373,20 +376,25 @@ fn check_one(pack: &Pack, lines: Option<&JsonValue>) -> PackCheckReport {
 
     for prob in &pack.problem {
         let raw = raw_of(prob);
-        let generated = match &prob.math {
-            Some(Statement::Isolate(task)) => Some(crate::linear::check(
-                &prob.id, task, &raw, &ctx.langs, pack.benchmarks.as_deref(), &ctx.letters)),
-            Some(Statement::PowerRoots(task)) => Some(crate::power::check(
-                &prob.id, task, &raw, &ctx.langs, pack.benchmarks.as_deref(), &ctx.letters)),
-            _ => None,
-        };
-        if let Some(result) = generated {
-            results.push(result.unwrap_or_else(|why| failed(&prob.id, &why)));
-            continue;
-        }
-        match &prob.part {
-            Some(parts) if prob.open != Some(true) && !parts.is_empty() => results.extend(check_parts(prob, &raw, parts, &ctx)),
-            _ => results.push(check_problem(prob, &raw, &ctx, false, &[])),
+        let worked = kit_math::certify::scope(|| {
+            let generated = match &prob.math {
+                Some(Statement::Isolate(task)) => Some(crate::linear::check(
+                    &prob.id, task, &raw, &ctx.langs, pack.benchmarks.as_deref(), &ctx.letters)),
+                Some(Statement::PowerRoots(task)) => Some(crate::power::check(
+                    &prob.id, task, &raw, &ctx.langs, pack.benchmarks.as_deref(), &ctx.letters)),
+                _ => None,
+            };
+            if let Some(result) = generated {
+                return vec![result.unwrap_or_else(|why| failed(&prob.id, &why))];
+            }
+            match &prob.part {
+                Some(parts) if prob.open != Some(true) && !parts.is_empty() => check_parts(prob, &raw, parts, &ctx),
+                _ => vec![check_problem(prob, &raw, &ctx, false, &[])],
+            }
+        });
+        match worked {
+            Ok((found, _)) => results.extend(found),
+            Err(refused) => results.push(failed(&prob.id, &refused.to_string())),
         }
     }
 
@@ -1538,7 +1546,11 @@ fn response_matches(item: &Item, answer: &str) -> bool {
 fn check_item(item: &Item, ctx: &Ctx) -> ItemCheckResult {
     let mut letters = ctx.letters.clone();
     letters.extend(positive_letters(item.letters));
-    kit_math::assume::with_positive(letters, || check_item_in(item, ctx))
+    // A proved check that fails anywhere in the item refuses the item: nothing it worked out is reported.
+    match kit_math::certify::scope(|| kit_math::assume::with_positive(letters, || check_item_in(item, ctx))) {
+        Ok((result, _)) => result,
+        Err(refused) => failed(&item.id, &refused.to_string()),
+    }
 }
 
 /// A checked number line for a single real half-line. The diagram's
@@ -1655,11 +1667,21 @@ fn check_item_in(item: &Item, ctx: &Ctx) -> ItemCheckResult {
 
     // Where answers vary, each check tests the answer it is handed: it is run on the stated answer and on each wrong
     // one, and not compared with anything.
-    let check = if item.varies {
-        let (kept, known) = vary("check", item.check, item, answer, &mut errors).unwrap_or_default();
-        parse(item.check).ok().map(|program| Ran { program, value: None, kept, known })
-    } else {
-        run_code("check", item.check, item, false, &told, &mut errors)
+    // The checkers named are the ones check itself passed: a second way, a trap and the key's writing run outside.
+    let ran = kit_math::certify::scope(|| {
+        if item.varies {
+            let (kept, known) = vary("check", item.check, item, answer, &mut errors).unwrap_or_default();
+            parse(item.check).ok().map(|program| Ran { program, value: None, kept, known })
+        } else {
+            run_code("check", item.check, item, false, &told, &mut errors)
+        }
+    });
+    let (check, certified) = match ran {
+        Ok(found) => found,
+        Err(refused) => {
+            errors.push(format!("check {refused}"));
+            (None, Vec::new())
+        }
     };
     let mut computed = None;
     let mut known: Vec<String> = check.as_ref().map(|c| c.known.clone()).unwrap_or_default();
@@ -1903,6 +1925,7 @@ fn check_item_in(item: &Item, ctx: &Ctx) -> ItemCheckResult {
         doubts,
         errors,
         worked: worked.cloned(),
+        certified,
         ..Default::default()
     }
 }

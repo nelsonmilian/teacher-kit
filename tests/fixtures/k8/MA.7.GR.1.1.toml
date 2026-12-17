@@ -1,0 +1,84 @@
+checker = "dsl"
+example = false
+grade = 7
+benchmarks = ["MA.7.GR.1.1"]
+langs = ["en"]
+
+[title]
+en = 'Area of a trapezoid, a parallelogram and a rhombus'
+
+# A trapezoid: the slant side is not the height.
+[[problem]]
+id = 'trapezoid'
+level = 'practice'
+form = 'direct'
+answer = '32'
+given = { a = 6, b = 10, h = 4, slant = 5 }
+check = '''
+extra(given.slant)
+trapezoid_area(given.a, given.b, given.h)
+'''
+cross_check = '''
+extra(given.slant)
+(given.a + given.b) * given.h / 2
+'''
+trap = '(given.a + given.b) * given.slant / 2'
+text = { en = 'A trapezoid has parallel sides of {given.a} cm and {given.b} cm. They are {given.h} cm apart, and each slant side is {given.slant} cm long. Find its area.' }
+unit = { en = 'sq cm' }
+work = { en = 'Mark the height on a sketch.' }
+hints = { en = ['The height is the distance between the parallel sides.', 'Add the two parallel sides.', 'Multiply by the height and take half.'] }
+solution = { en = ['The parallel sides add to 16 cm and the height is {given.h} cm.', 'Half of 16 times {given.h} is {} square centimeters.'] }
+
+# A parallelogram: base times height, not base times side.
+[[problem]]
+id = 'parallelogram'
+level = 'practice'
+form = 'mistake'
+answer = '36'
+given = { base = 9, h = 4, slant = 5 }
+check = '''
+extra(given.slant)
+rect_area(given.base, given.h)
+'''
+cross_check = '''
+extra(given.slant)
+2 * triangle_area(given.base, given.h)
+'''
+trap = 'given.base * given.slant'
+text = { en = 'Dee multiplies the two sides of a parallelogram and gets 45 square centimeters. Its base is {given.base} cm, its other side is {given.slant} cm and its height is {given.h} cm. Find its area.' }
+unit = { en = 'sq cm' }
+work = { en = 'Mark the height on a sketch.' }
+hints = { en = ['Cut a triangle off one end and move it to the other.', 'That makes a rectangle 9 cm long.', 'The rectangle is as tall as the height, 4 cm.'] }
+solution = { en = ['The parallelogram has the area of a rectangle {given.base} cm by {given.h} cm.', 'Its area is {} square centimeters.'] }
+
+# A rhombus given by its diagonals.
+[[problem]]
+id = 'rhombus-diagonals'
+level = 'stretch'
+form = 'backwards'
+answer = '120'
+given = { d1 = 10, d2 = 24 }
+check = '2 * 2 * triangle_area(given.d1 / 2, given.d2 / 2)'
+cross_check = 'given.d1 * given.d2 / 2'
+trap = 'given.d1 * given.d2'
+text = { en = 'The diagonals of a rhombus are {given.d1} cm and {given.d2} cm long. They cross at right angles and cut each other in half. Find the area of the rhombus.' }
+unit = { en = 'sq cm' }
+work = { en = 'Sketch the rhombus and its diagonals.' }
+hints = { en = ['The diagonals cut the rhombus into four right triangles.', 'Each triangle has legs of 5 cm and 12 cm.', 'Each triangle has an area of 30 square centimeters.'] }
+solution = { en = ['The diagonals make four right triangles with legs of 5 cm and 12 cm, each 30 square centimeters.', 'Four of them make {} square centimeters.'] }
+
+# A rhombus given by a side and its height.
+[[problem]]
+id = 'rhombus-height'
+level = 'practice'
+form = 'direct'
+answer = '20'
+given = { side = 5, h = 4 }
+check = 'rect_area(given.side, given.h)'
+cross_check = '2 * triangle_area(given.side, given.h)'
+trap = 'given.side * given.side'
+text = { en = 'A rhombus has sides of {given.side} cm and a height of {given.h} cm. Find its area.' }
+unit = { en = 'sq cm' }
+work = { en = 'Mark the height on a sketch.' }
+hints = { en = ['A rhombus is a parallelogram.', 'Use a side as the base.', 'Multiply the base by the height.'] }
+solution = { en = ['A rhombus is a parallelogram with a base of {given.side} cm and a height of {given.h} cm.', 'Its area is {} square centimeters.'] }

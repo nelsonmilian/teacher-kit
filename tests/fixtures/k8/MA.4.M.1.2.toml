@@ -1,0 +1,72 @@
+checker = "dsl"
+example = false
+grade = 4
+benchmarks = ["MA.4.M.1.2"]
+langs = ["en"]
+
+[title]
+en = 'Changing units inside one system'
+
+# An amount in two units, changed to the smaller one.
+[[problem]]
+id = 'feet'
+level = 'practice'
+form = 'direct'
+answer = '35'
+given = { yards = 11, feet = 2 }
+check = 'unit(qty(given.yards, "yd") + qty(given.feet, "ft"), "ft")'
+cross_check = 'given.yards * known(3) + given.feet'
+trap = 'unit(qty(given.yards, "yd"), "ft")'
+text = { en = 'A rope is {given.yards} yards {given.feet} feet long. How many feet long is it?' }
+unit = { en = 'ft' }
+work = { en = 'Write how many feet are in one yard.' }
+hints = { en = ['One yard is 3 feet.', '11 yards are 33 feet.', 'Add the 2 feet that were left over.'] }
+solution = { en = ['One yard is 3 feet, so {given.yards} yards are 33 feet.', 'With {given.feet} more feet the rope is {} feet long.'] }
+
+# A change to a larger unit that leaves a fraction.
+[[problem]]
+id = 'gallons'
+level = 'stretch'
+form = 'backwards'
+answer = '3/4'
+given = { quarts = 3 }
+check = 'unit(qty(given.quarts, "qt"), "gal")'
+cross_check = 'given.quarts / known(4)'
+trap = 'given.quarts * known(4)'
+text = { en = 'A jug holds {given.quarts} quarts. What fraction of a gallon is that?' }
+unit = { en = 'gal' }
+work = { en = 'Write how many quarts are in one gallon.' }
+hints = { en = ['One gallon is 4 quarts.', 'One quart is one fourth of a gallon.', 'Count 3 of those fourths.'] }
+solution = { en = ['One gallon is 4 quarts, so one quart is one fourth of a gallon.', '{given.quarts} quarts are {} of a gallon.'] }
+
+# Time: an hour is 60 minutes, not 100.
+[[problem]]
+id = 'minutes'
+level = 'practice'
+form = 'mistake'
+answer = '135'
+given = { hours = 2, minutes = 15 }
+check = 'unit(qty(given.hours, "h") + qty(given.minutes, "min"), "min")'
+cross_check = 'given.hours * known(60) + given.minutes'
+trap = 'given.hours * known(100) + given.minutes'
+text = { en = 'Ana says {given.hours} hours {given.minutes} minutes is 215 minutes. How many minutes is it?' }
+unit = { en = 'min' }
+work = { en = 'Write how many minutes are in one hour.' }
+hints = { en = ['One hour is 60 minutes.', '2 hours are 120 minutes.', 'Add the 15 minutes.'] }
+solution = { en = ['One hour is 60 minutes, so {given.hours} hours are 120 minutes.', 'With {given.minutes} more minutes that is {} minutes.'] }
+
+# Metric mass: kilograms to grams, the direction Florida asks for.
+[[problem]]
+id = 'grams'
+level = 'practice'
+form = 'direct'
+answer = '3250'
+given = { kilos = 3, grams = 250 }
+check = 'unit(qty(given.kilos, "kg") + qty(given.grams, "g"), "g")'
+cross_check = 'given.kilos * 1000 + given.grams'
+trap = 'given.kilos * known(100) + given.grams'
+text = { en = 'A melon has a mass of {given.kilos} kilograms {given.grams} grams. What is its mass in grams?' }
+unit = { en = 'g' }
+work = { en = 'Write how many grams are in one kilogram.' }
+hints = { en = ['One kilogram is 1,000 grams.', '3 kilograms are 3,000 grams.', 'Add the 250 grams.'] }
+solution = { en = ['One kilogram is 1,000 grams, so {given.kilos} kilograms are 3,000 grams.', 'With {given.grams} more grams the mass is {} grams.'] }

@@ -152,6 +152,7 @@ function rowView(r){
       }
       body.append(make("p","The grammar proof applies to the canonical reader. Both readers use the same arithmetic and step checker.","note"));
     }else if(r.assignments)body.append(detail("Checked lesson inputs",codes(Object.values(r.assignments))));
+    if(r.exercised)body.append(detail("Proved checkers its checks passed",codes(Object.entries(r.exercised).map(([cap,names])=>cap+": "+names.join(", ")))));
     if(r.links?.length)body.append(detail("Linked claims about the Rust code",codes(r.links.map(k=>data.proofs[k].claim))));
     const doc=make("a","View the benchmark and clarifications in the Florida B.E.S.T. PDF ↗");doc.href=r.source;doc.rel="noreferrer";doc.target="_blank";
     body.append(doc);d.append(body);

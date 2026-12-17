@@ -19,9 +19,9 @@ TAGS = {
 # Only these bindings connect a capability to proofs of the translated Rust.
 IMPLEMENTATION = {
     "add": ["own fractions exact", "checked sum", "checked difference", "checked same",
-            "arith grammar", "arith eval", "arith eval fractions", "arith digit add"],
+            "arith grammar", "arith eval", "arith eval fractions", "arith digit add", "subst eval"],
     "multiply": ["own fractions exact", "checked product", "checked quotient", "checked zero divisor",
-                 "checked same", "arith grammar", "arith eval", "arith eval fractions"],
+                 "checked same", "arith grammar", "arith eval", "arith eval fractions", "subst eval"],
     "order": ["own fractions exact", "checked ordering", "checked order"],
     "equivalence": ["own fractions exact", "checked equiv", "checked same"],
     "absolute": ["own fractions exact", "checked abs"],

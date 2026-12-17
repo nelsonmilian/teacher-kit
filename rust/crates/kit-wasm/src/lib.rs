@@ -23,6 +23,12 @@ struct EvalResponse {
     error: Option<String>,
 }
 
+impl EvalResponse {
+    fn refused(error: String) -> Self {
+        Self { ok: false, value: None, formatted: None, latex: None, kept: Default::default(), error: Some(error) }
+    }
+}
+
 #[derive(Serialize)]
 struct SchemaResponse {
     ok: bool,
@@ -62,6 +68,19 @@ unsafe fn read_utf8(ptr: *const u8, len: usize) -> Result<String, String> {
     String::from_utf8(slice.to_vec()).map_err(|e| format!("invalid UTF-8: {e}"))
 }
 
+/// Work that answers for itself where a proved check fails inside it: the caller gets a refusal to print, where a
+/// trap would have ended the instance and taken the page's checker with it.
+fn guarded<T>(work: impl FnOnce() -> T, refuse: impl FnOnce(String) -> T) -> T {
+    match kit_math::certify::scope(work) {
+        Ok((value, _)) => value,
+        Err(refused) => refuse(format!("The answer {refused}")),
+    }
+}
+
+fn refused_report(why: String) -> kit_schema::PackCheckReport {
+    kit_schema::PackCheckReport { ok: false, schema_errors: vec![why], results: Vec::new() }
+}
+
 #[no_mangle]
 pub extern "C" fn kit_version() -> u64 {
     write_output(env!("CARGO_PKG_VERSION").as_bytes().to_vec())
@@ -96,7 +115,7 @@ pub unsafe extern "C" fn validate_pack_toml(ptr: *const u8, len: usize) -> u64 {
 #[no_mangle]
 pub unsafe extern "C" fn check_pack_toml(ptr: *const u8, len: usize) -> u64 {
     let report = match read_utf8(ptr, len) {
-        Ok(src) => kit_schema::check_pack_toml(&src),
+        Ok(src) => guarded(|| kit_schema::check_pack_toml(&src), refused_report),
         Err(e) => kit_schema::PackCheckReport {
             ok: false,
             schema_errors: vec![e],
@@ -138,7 +157,7 @@ pub unsafe extern "C" fn check_pack_json(ptr: *const u8, len: usize) -> u64 {
                 }
             }
             match serde_json::from_value::<kit_schema::Pack>(val) {
-                Ok(pack) => kit_schema::check_pack_with(&pack, lines.as_ref()),
+                Ok(pack) => guarded(|| kit_schema::check_pack_with(&pack, lines.as_ref()), refused_report),
                 Err(e) => kit_schema::PackCheckReport {
                     ok: false,
                     schema_errors: vec![format!("Pack JSON schema error: {e}")],
@@ -159,7 +178,7 @@ pub unsafe extern "C" fn check_pack_json(ptr: *const u8, len: usize) -> u64 {
 #[no_mangle]
 pub unsafe extern "C" fn check_plan_toml(ptr: *const u8, len: usize) -> u64 {
     let report = match read_utf8(ptr, len) {
-        Ok(src) => kit_schema::check_plan_toml(&src),
+        Ok(src) => guarded(|| kit_schema::check_plan_toml(&src), refused_report),
         Err(e) => kit_schema::PackCheckReport {
             ok: false,
             schema_errors: vec![e],
@@ -175,47 +194,36 @@ pub unsafe extern "C" fn eval_dsl(ptr: *const u8, len: usize) -> u64 {
     let resp = match read_utf8(ptr, len)
         .and_then(|s| serde_json::from_str::<EvalRequest>(&s).map_err(|e| format!("JSON error: {e}")))
     {
-        Ok(req) => match kit_math::assume::with_positive(
-            req.letters
-                .iter()
-                .flatten()
-                .filter(|(_, kind)| kind.as_str() == "positive")
-                .filter_map(|(name, _)| name.chars().next().filter(|_| name.chars().count() == 1))
-                .collect(),
-            || kit_dsl::run(&req.expr, req.figure.as_ref(), req.given.as_ref()),
-        ) {
-            Ok(out) => {
-                let formatted = out
-                    .value
-                    .format_as(req.show_as)
-                    .unwrap_or_else(|_| out.value.to_string());
-                let latex = out.value.to_latex(req.show_as);
-                EvalResponse {
-                    ok: true,
-                    value: Some(out.value),
-                    formatted: Some(formatted),
-                    latex,
-                    kept: out.kept,
-                    error: None,
+        Ok(req) => guarded(
+            || match kit_math::assume::with_positive(
+                req.letters
+                    .iter()
+                    .flatten()
+                    .filter(|(_, kind)| kind.as_str() == "positive")
+                    .filter_map(|(name, _)| name.chars().next().filter(|_| name.chars().count() == 1))
+                    .collect(),
+                || kit_dsl::run(&req.expr, req.figure.as_ref(), req.given.as_ref()),
+            ) {
+                Ok(out) => {
+                    let formatted = out
+                        .value
+                        .format_as(req.show_as)
+                        .unwrap_or_else(|_| out.value.to_string());
+                    let latex = out.value.to_latex(req.show_as);
+                    EvalResponse {
+                        ok: true,
+                        value: Some(out.value),
+                        formatted: Some(formatted),
+                        latex,
+                        kept: out.kept,
+                        error: None,
+                    }
                 }
-            }
-            Err(e) => EvalResponse {
-                ok: false,
-                value: None,
-                formatted: None,
-                latex: None,
-                kept: Default::default(),
-                error: Some(e.to_string()),
+                Err(e) => EvalResponse::refused(e.to_string()),
             },
-        },
-        Err(e) => EvalResponse {
-            ok: false,
-            value: None,
-            formatted: None,
-            latex: None,
-            kept: Default::default(),
-            error: Some(e),
-        },
+            EvalResponse::refused,
+        ),
+        Err(e) => EvalResponse::refused(e),
     };
     write_output(serde_json::to_vec(&resp).unwrap_or_default())
 }
@@ -232,7 +240,10 @@ pub unsafe extern "C" fn verify_proof(ptr: *const u8, len: usize) -> u64 {
     let report = match read_utf8(ptr, len)
         .and_then(|s| serde_json::from_str::<ProofRequest>(&s).map_err(|e| format!("JSON error: {e}")))
     {
-        Ok(req) => kit_math::verify_algebraic_proof(&req.steps, req.var.unwrap_or('x')),
+        Ok(req) => guarded(
+            || kit_math::verify_algebraic_proof(&req.steps, req.var.unwrap_or('x')),
+            |why| kit_math::ProofReport { ok: false, errors: vec![why] },
+        ),
         Err(e) => kit_math::ProofReport {
             ok: false,
             errors: vec![e],
@@ -269,7 +280,7 @@ fn linear_report(text: &str) -> Result<JsonValue, kit_math::MathError> {
 pub unsafe extern "C" fn linear_problem(ptr: *const u8, len: usize) -> u64 {
     use kit_math::MathError;
     let report = read_utf8(ptr, len).map_err(MathError::ParseError)
-        .and_then(|text| linear_report(&text)).unwrap_or_else(|error| {
+        .and_then(|text| guarded(|| linear_report(&text), |why| Err(MathError::DomainError(why)))).unwrap_or_else(|error| {
             let status = match error {
                 MathError::Overflow(_) => "limit",
                 MathError::TypeError(_) => "unsupported",

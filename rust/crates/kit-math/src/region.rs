@@ -616,7 +616,7 @@ impl Region {
             let in_a = self.contains(pt)?;
             let in_b = other.contains(pt)?;
             let in_out = out.contains(pt)?;
-            assert!(
+            crate::certified!(
                 crate::school::series::check_compound_op(set_op, in_a, in_b, in_out),
                 "region combine failed proved cell-decomposition compound set op check"
             );

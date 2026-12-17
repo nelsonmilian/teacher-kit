@@ -1,0 +1,98 @@
+checker = "dsl"
+example = false
+grade = 6
+benchmarks = ["MA.6.NSO.3.3"]
+langs = ["en"]
+
+[title]
+en = 'Powers with natural-number exponents'
+
+# A whole-number base.
+[[problem]]
+id = 'cube'
+level = 'practice'
+form = 'direct'
+answer = '125'
+given = { base = 5, exp = 3 }
+check = 'given.base ^ given.exp'
+cross_check = 'given.base * given.base * given.base'
+trap = 'given.base * given.exp'
+text = { en = 'Find \({given.base}^{given.exp}\).' }
+work = { en = 'Write the power as a product.' }
+hints = { en = ['The exponent says how many times 5 is a factor.', '5 times 5 is 25.', 'Multiply 25 by 5 once more.'] }
+solution = { en = ['\({given.base} \times {given.base} \times {given.base}\).', 'The value is {}.'] }
+
+# A negative base in parentheses, raised to an even power.
+[[problem]]
+id = 'negative-even'
+level = 'practice'
+form = 'direct'
+answer = '16'
+given = { base = -2, exp = 4 }
+check = 'given.base ^ given.exp'
+cross_check = 'given.base * given.base * given.base * given.base'
+trap = '-(abs(given.base) ^ given.exp)'
+text = { en = 'Find \(({given.base})^{given.exp}\).' }
+work = { en = 'Write the power as a product.' }
+hints = { en = ['The base is everything inside the parentheses.', 'Negative 2 is a factor four times.', 'Each pair of negatives makes a positive.'] }
+solution = { en = ['\(({given.base})({given.base})({given.base})({given.base})\).', 'Two pairs of negatives make {}.'] }
+
+# No parentheses: the exponent belongs to the 2 alone.
+[[problem]]
+id = 'opposite'
+level = 'practice'
+form = 'mistake'
+answer = '-16'
+given = { base = 2, exp = 4 }
+check = '-(given.base ^ given.exp)'
+cross_check = '0 - given.base * given.base * given.base * given.base'
+trap = '(-given.base) ^ given.exp'
+text = { en = 'Ira says \(-{given.base}^{given.exp}\) is 16. Find \(-{given.base}^{given.exp}\).' }
+work = { en = 'Circle the base.' }
+hints = { en = ['There are no parentheses.', 'The exponent belongs to the 2 alone.', 'Find 2 to the fourth power, then take its opposite.'] }
+solution = { en = ['\({given.base}^{given.exp} = 16\).', 'Its opposite is {}.'] }
+
+# A fraction base: both parts are raised.
+[[problem]]
+id = 'fraction'
+level = 'stretch'
+form = 'direct'
+answer = '8/27'
+given = { top = 2, bottom = 3, exp = 3 }
+check = '(given.top / given.bottom) ^ given.exp'
+cross_check = 'given.top ^ given.exp / given.bottom ^ given.exp'
+trap = 'given.top ^ given.exp / given.bottom'
+text = { en = 'Find \(\left(\frac{{given.top}}{{given.bottom}}\right)^{given.exp}\).' }
+work = { en = 'Write the power as a product of fractions.' }
+hints = { en = ['Two thirds is a factor three times.', 'Multiply the numerators: 2 times 2 times 2.', 'Multiply the denominators: 3 times 3 times 3.'] }
+solution = { en = ['The numerators make 8 and the denominators make 27.', 'The value is {}.'] }
+
+# A base of zero, with the largest exponent Florida allows.
+[[problem]]
+id = 'zero-base'
+level = 'practice'
+form = 'direct'
+answer = '0'
+given = { base = 0, exp = 5 }
+check = 'given.base ^ given.exp'
+cross_check = 'given.base * given.base * given.base * given.base * given.base'
+trap = 'given.base + given.exp'
+text = { en = 'Find \({given.base}^{given.exp}\).' }
+work = { en = 'Write the power as a product.' }
+hints = { en = ['Zero is a factor five times.', 'Zero times any number is zero.', 'Every product along the way is zero.'] }
+solution = { en = ['\({given.base} \times {given.base} \times {given.base} \times {given.base} \times {given.base}\).', 'The value is {}.'] }
+
+# A negative base raised to an odd power stays negative.
+[[problem]]
+id = 'negative-odd'
+level = 'practice'
+form = 'compare'
+answer = '-27'
+given = { base = -3, exp = 3 }
+check = 'given.base ^ given.exp'
+cross_check = 'given.base * given.base * given.base'
+trap = 'abs(given.base) ^ given.exp'
+text = { en = 'Is \(({given.base})^{given.exp}\) positive or negative? Find its value.' }
+work = { en = 'Write the power as a product.' }
+hints = { en = ['Negative 3 is a factor three times.', 'Two of the negatives make a positive.', 'One negative factor is left over.'] }
+solution = { en = ['\(({given.base})({given.base}) = 9\), and \(9 \times ({given.base})\) is negative.', 'The value is {}.'] }

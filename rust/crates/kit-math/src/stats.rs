@@ -15,7 +15,7 @@ pub fn factorial(n: u64) -> Result<Rational, MathError> {
             acc *= k;
         }
         let f: u128 = (&acc).try_into().expect("n <= 34 fits u128");
-        assert!(
+        crate::certified!(
             crate::school::stats::check_factorial(n as u32, f),
             "factorial failed proved check"
         );
@@ -48,7 +48,7 @@ pub fn arrange(n: u64, k: u64) -> Result<Rational, MathError> {
         let fk = fact(k);
         let perm: u128 = (&acc).try_into().expect("perm fits u128");
         let comb = perm / fk;
-        assert!(
+        crate::certified!(
             crate::school::stats::check_perm_comb(n as u32, k as u32, fn_, fnk, fk, perm, comb),
             "arrange failed proved perm/comb check"
         );
@@ -80,7 +80,7 @@ pub fn choose(n: u64, k: u64) -> Result<Rational, MathError> {
         let fk = fact(k);
         let comb: u128 = (&acc).try_into().expect("comb fits u128");
         let perm = comb * fk;
-        assert!(
+        crate::certified!(
             crate::school::stats::check_perm_comb(n as u32, k as u32, fn_, fnk, fk, perm, comb),
             "choose failed proved perm/comb check"
         );
@@ -132,7 +132,7 @@ pub fn prime_factors(mut n: u64) -> Result<Vec<u64>, MathError> {
         }
     }
     let factors_u128: Vec<u128> = out.iter().map(|&f| f as u128).collect();
-    assert!(
+    crate::certified!(
         crate::school::divisibility::check_factor_product(orig as u128, &factors_u128),
         "prime_factors failed proved factor-product check"
     );
@@ -193,7 +193,7 @@ fn gcd_u64(mut a: u64, mut b: u64) -> u64 {
 
 /// Whether `n` is prime: a Miller-Rabin test with the bases that decide every 64-bit number exactly.
 pub fn is_prime(n: u64) -> bool {
-    assert!(
+    crate::certified!(
         crate::school::divisibility::check_parity(n as u128, n % 2 == 0, (n / 2) as u128),
         "is_prime parity failed proved check"
     );
@@ -252,13 +252,13 @@ pub fn binomial_pmf(n: u64, k: u64, p: &Rational) -> Result<Rational, MathError>
     let c = choose(n, k)?;
     let q = Rational::one() - p.clone();
     if let (Some(fav), Some(tot)) = (p.numer().to_u128(), p.denom().to_u128()) {
-        assert!(
+        crate::certified!(
             crate::school::stats::check_prob_event(fav, tot, &p.to_ratio(), &q.to_ratio()),
             "binomial_pmf probability event failed proved check"
         );
     } else {
         let pr = p.to_ratio();
-        assert!(
+        crate::certified!(
             crate::school::order::check_order(
                 &Rational::zero().to_ratio(),
                 &pr,
@@ -306,7 +306,7 @@ pub fn cond_prob(p_ab: &Rational, p_b: &Rational) -> Result<Rational, MathError>
     let out = p_ab.checked_div(p_b)?;
     // Pass `out` for `p_a` only to verify `out * p_b == p_ab` under valid probability bounds;
     // independence is NOT checked by 2-argument `cond_prob`.
-    assert!(
+    crate::certified!(
         crate::school::stats::check_cond_prob(
             &out.to_ratio(),
             &p_b.to_ratio(),
@@ -344,7 +344,7 @@ pub fn are_independent(
     }
     let p_a_given_b = p_ab.checked_div(p_b)?;
     let indep = *p_ab == p_a.clone() * p_b.clone();
-    assert!(
+    crate::certified!(
         crate::school::stats::check_cond_prob(
             &p_a.to_ratio(),
             &p_b.to_ratio(),
@@ -363,7 +363,7 @@ pub fn unit_rate(num: &Rational, den: &Rational) -> Result<Rational, MathError> 
         return Err(MathError::DivisionByZero);
     }
     let out = num.checked_div(den)?;
-    assert!(
+    crate::certified!(
         crate::school::proportion::check_unit_rate(
             &num.to_ratio(),
             &den.to_ratio(),
@@ -383,7 +383,7 @@ pub fn proportion(a: &Rational, b: &Rational, c: &Rational) -> Result<Rational, 
         ));
     }
     let d = (b.clone() * c.clone()).checked_div(a)?;
-    assert!(
+    crate::certified!(
         crate::school::proportion::check_proportion(
             &a.to_ratio(),
             &b.to_ratio(),
@@ -404,7 +404,7 @@ pub fn relative_freq(count: u64, total: u64) -> Result<Rational, MathError> {
         ));
     }
     let out = Rational::new(BigInt::from(count), BigInt::from(total))?;
-    assert!(
+    crate::certified!(
         crate::school::stats::check_relative_freq(count as u128, total as u128, &out.to_ratio()),
         "relative_freq failed proved check"
     );
@@ -457,15 +457,15 @@ pub fn histogram(
     let min_r = min_val.to_ratio();
     let max_r = max_val.to_ratio();
     let step_r = step.to_ratio();
-    assert!(
+    crate::certified!(
         crate::school::data::check_plot_axis(&min_r, &max_r, &step_r, ticks as u128, &vals_r),
         "histogram axis failed proved plot_axis check"
     );
-    assert!(
+    crate::certified!(
         crate::school::data::check_bin_counts(&bins, data.len() as u128),
         "histogram bin counts failed proved check"
     );
-    assert!(
+    crate::certified!(
         crate::school::data::check_histogram(&min_r, &max_r, &step_r, &vals_r, &bin_of, &bins),
         "histogram failed proved per-value bin membership & count check"
     );
@@ -480,7 +480,7 @@ pub fn count_groups(groups: &[u128]) -> Result<u128, MathError> {
             .checked_add(g)
             .ok_or_else(|| MathError::Overflow("count_groups overflow".into()))?;
     }
-    assert!(
+    crate::certified!(
         crate::school::numeration::check_count_sum(groups, total),
         "count_groups failed proved check"
     );
@@ -493,7 +493,7 @@ pub fn equal_share(total: &Rational, parts: u128) -> Result<Rational, MathError>
         return Err(MathError::DivisionByZero);
     }
     let share = total.checked_div(&Rational::new(BigInt::from(parts), BigInt::one())?)?;
-    assert!(
+    crate::certified!(
         crate::school::numeration::check_partition(&total.to_ratio(), parts, &share.to_ratio()),
         "equal_share failed proved partition check"
     );
@@ -506,7 +506,7 @@ pub fn arith_seq(a0: &Rational, d: &Rational, n: u32) -> Result<(Rational, Ratio
     let term = a0.clone() + n_rat.clone() * d.clone();
     let n_plus_one = Rational::from_i64(i64::from(n) + 1);
     let sum = (n_plus_one * (a0.clone() + term.clone())).checked_div(&Rational::from_i64(2))?;
-    assert!(
+    crate::certified!(
         crate::school::series::check_arith_seq(
             &a0.to_ratio(),
             &d.to_ratio(),
@@ -533,7 +533,7 @@ pub fn geom_seq(a0: &Rational, r: &Rational, n: u32) -> Result<(Rational, Ration
         let rn1 = rn * r.clone();
         (a0.clone() * (Rational::one() - rn1)).checked_div(&(Rational::one() - r.clone()))?
     };
-    assert!(
+    crate::certified!(
         crate::school::series::check_geom_seq(
             &a0.to_ratio(),
             &r.to_ratio(),
@@ -568,7 +568,7 @@ pub fn sample_inference(
     let lo = p_hat.clone() - margin.clone();
     let hi = p_hat.clone() + margin.clone();
     let pop_est = p_hat.clone() * Rational::new(BigInt::from(pop_size), BigInt::one())?;
-    assert!(
+    crate::certified!(
         crate::school::data::check_sample_inference(
             sample_k,
             sample_n,
@@ -594,7 +594,7 @@ pub fn mean(data: &[Rational]) -> Result<Rational, MathError> {
     }
     let out = total.checked_div(&Rational::from_i64(data.len() as i64))?;
     let ds: Vec<_> = data.iter().map(Rational::to_ratio).collect();
-    assert!(
+    crate::certified!(
         crate::school::stats::check_mean(&ds, &out.to_ratio()),
         "mean failed proved check"
     );
@@ -614,7 +614,7 @@ pub fn median(data: &[Rational]) -> Result<Rational, MathError> {
         (sorted[n / 2 - 1].clone() + sorted[n / 2].clone()).checked_div(&Rational::from_i64(2))?
     };
     let ss: Vec<_> = sorted.iter().map(Rational::to_ratio).collect();
-    assert!(
+    crate::certified!(
         crate::school::stats::check_sorted_median(&ss, &out.to_ratio()),
         "median failed proved check"
     );
@@ -683,7 +683,7 @@ pub fn variance(data: &[Rational], sample: bool) -> Result<Rational, MathError> 
     let denom = if sample { data.len() - 1 } else { data.len() };
     let out = sq_sum.checked_div(&Rational::from_i64(denom as i64))?;
     let ds: Vec<_> = data.iter().map(Rational::to_ratio).collect();
-    assert!(
+    crate::certified!(
         crate::school::stats::check_variance(&ds, &mu.to_ratio(), denom as u128, &out.to_ratio()),
         "variance failed proved check"
     );
@@ -718,13 +718,13 @@ pub fn linear_regression(xs: &[Rational], ys: &[Rational]) -> Result<(Rational, 
     let yr: Vec<_> = ys.iter().map(Rational::to_ratio).collect();
     let slr = slope.to_ratio();
     let intr = intercept.to_ratio();
-    assert!(
+    crate::certified!(
         crate::school::data::check_lsrl(&xr, &yr, &mx.to_ratio(), &my.to_ratio(), &slr, &intr),
         "linear_regression failed proved LSRL check"
     );
     for (x, y) in xs.iter().zip(ys.iter()) {
         let res = y.clone() - (slope.clone() * x.clone() + intercept.clone());
-        assert!(
+        crate::certified!(
             crate::school::data::check_residual(&x.to_ratio(), &y.to_ratio(), &slr, &intr, &res.to_ratio()),
             "linear_regression residual failed proved check"
         );

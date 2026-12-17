@@ -69,7 +69,7 @@ impl Clock {
             (hour % 12, Style::Face)
         };
         let total = 60 * hr + minute;
-        assert!(
+        crate::certified!(
             crate::school::measure::check_clock_hm(
                 hr as u32,
                 minute as u32,
@@ -147,7 +147,7 @@ impl Clock {
                     return Err(bad());
                 }
                 let elapsed = (end.minutes - self.minutes).rem_euclid(cycle);
-                assert!(
+                crate::certified!(
                     crate::school::measure::check_elapsed_minutes(
                         self.minutes as u32,
                         end.minutes as u32,

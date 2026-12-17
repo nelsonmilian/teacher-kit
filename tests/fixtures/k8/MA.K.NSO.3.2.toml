@@ -1,0 +1,68 @@
+checker = "dsl"
+example = false
+grade = 'K'
+benchmarks = ["MA.K.NSO.3.2"]
+langs = ["en"]
+
+[title]
+en = 'Adding and taking away within 10'
+
+# Add: two one-digit numbers.
+[[problem]]
+id = 'sum'
+level = 'practice'
+form = 'direct'
+answer = '9'
+given = { a = 4, b = 5 }
+check = 'given.a + given.b'
+cross_check = '10 - (10 - given.a - given.b)'
+trap = 'given.a + given.b - 1'
+text = { en = 'Find \({given.a} + {given.b}\).' }
+work = { en = 'Show how you counted.' }
+hints = { en = ['Start at 4.', 'Count on 5 more.', 'Say 5, 6, 7, 8, 9.'] }
+solution = { en = ['Start at {given.a} and count on {given.b} more.', 'That makes {}.'] }
+
+# Add: zero leaves the number as it is.
+[[problem]]
+id = 'zero'
+level = 'practice'
+form = 'direct'
+answer = '7'
+given = { a = 0, b = 7 }
+check = 'given.a + given.b'
+cross_check = '10 - (10 - given.a - given.b)'
+trap = 'given.b + 1'
+text = { en = 'Find \({given.a} + {given.b}\).' }
+work = { en = 'Show how you know.' }
+hints = { en = ['Zero means none.', 'None and 7 more.', 'Nothing was added to the 7.'] }
+solution = { en = ['Zero adds nothing.', 'So the sum is {}.'] }
+
+# Subtract: the difference comes from the related addition fact.
+[[problem]]
+id = 'take-away'
+level = 'practice'
+form = 'missing'
+answer = '5'
+given = { total = 9, part = 4 }
+check = 'given.total - given.part'
+cross_check = '10 - given.part - (10 - given.total)'
+trap = 'given.total - given.part + 1'
+text = { en = 'Find \({given.total} - {given.part}\). Use \({given.part} + \square = {given.total}\).' }
+work = { en = 'Write the addition fact you used.' }
+hints = { en = ['What goes with 4 to make 9?', 'Count on from 4 up to 9.', 'You counted 5, 6, 7, 8, 9.'] }
+solution = { en = ['\({given.part} + 5 = {given.total}\).', 'So \({given.total} - {given.part}\) is {}.'] }
+
+# Subtract: taking away all of them leaves zero.
+[[problem]]
+id = 'all-gone'
+level = 'practice'
+form = 'mistake'
+answer = '0'
+given = { total = 6, part = 6 }
+check = 'given.total - given.part'
+cross_check = '10 - given.part - (10 - given.total)'
+trap = 'given.total - given.part + 1'
+text = { en = 'Mia says \({given.total} - {given.part}\) leaves 1. Find \({given.total} - {given.part}\).' }
+work = { en = 'Show what is left.' }
+hints = { en = ['Start with 6.', 'Take all 6 away.', 'None are left.'] }
+solution = { en = ['\({given.part} + 0 = {given.total}\).', 'Taking all of them away leaves {}.'] }

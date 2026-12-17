@@ -42,7 +42,7 @@ impl Coordinates {
         };
         if self.parts.len() == 2 && !k.is_zero() {
             let zero = Rational::zero().to_ratio();
-            assert!(
+            crate::certified!(
                 crate::school::shapes::check_dilation(
                     &zero,
                     &zero,
@@ -94,7 +94,7 @@ impl Coordinates {
             "add" => {
                 let parts: Vec<Rational> = pairs.map(|(x, y)| x + y).collect();
                 if self.parts.len() == 2 {
-                    assert!(
+                    crate::certified!(
                         crate::school::shapes::check_translate(
                             &self.parts[0].to_ratio(),
                             &self.parts[1].to_ratio(),

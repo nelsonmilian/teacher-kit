@@ -25,8 +25,8 @@ def test_proof_dependencies_are_shared_between_grades_without_promoting_proposal
     assert rows["MA.8.AR.2.3"]["plan"]["linked"] == ["roots.solve"]
     assert not rows["MA.912.AR.2.1"]["plan"]["linked"]
     assert not rows["MA.6.AR.2.4"]["plan"]["linked"]
-    assert {c for c, r in rows.items() if r["plan"]["linked"]} == {
-        "MA.7.AR.2.1","MA.7.AR.2.2","MA.8.AR.2.1","MA.8.AR.2.2","MA.8.AR.2.3"}
+    from test_example_contract import LESSONS, PACKS
+    assert {c for c, r in rows.items() if r["plan"]["linked"]} == LESSONS | set(PACKS)
     # A list of library facts that no proof uses is not evidence, so the map carries none.
     assert "imports" not in data["capabilities"]["trig"]
     assert not data["capabilities"]["trig"]["proofs"]
@@ -87,8 +87,8 @@ def test_offline_planner_expands_coverage_without_conferring_credit(tmp_path):
     with (tmp_path/"benchmark-plan.csv").open() as f:
         rows = {r["code"]:r for r in csv.DictReader(f)}
     assert len(rows) == data["benchmarks"]
-    assert {r["code"] for r in rows.values() if r["links"]} == set(standards.REVIEW).intersection(
-        {"MA.7.AR.2.1","MA.7.AR.2.2","MA.8.AR.2.1","MA.8.AR.2.2","MA.8.AR.2.3"})
+    from test_example_contract import LESSONS, PACKS
+    assert {r["code"] for r in rows.values() if r["links"]} == set(standards.REVIEW).intersection(LESSONS | set(PACKS))
     assert "linear.solve" in rows["MA.6.AR.2.2"]["targets"] and not rows["MA.6.AR.2.2"]["links"]
     assert "calculations" not in rows["MA.6.AR.2.2"]
     with (tmp_path/"capabilities.csv").open() as f:
@@ -98,10 +98,10 @@ def test_offline_planner_expands_coverage_without_conferring_credit(tmp_path):
     assert int(caps["linear.solve"]["direct"]) > 4
     assert caps["add"]["rust_proofs"].split() == [
         "Kit.own_fractions_exact", "Kit.checked_sum", "Kit.checked_difference", "Kit.checked_same",
-        "Kit.arith_grammar", "Kit.arith_eval", "Kit.arith_eval_fractions", "Kit.arith_digit_add"]
+        "Kit.arith_grammar", "Kit.arith_eval", "Kit.arith_eval_fractions", "Kit.arith_digit_add", "Kit.subst_eval"]
     assert caps["multiply"]["rust_proofs"].split() == [
         "Kit.own_fractions_exact", "Kit.checked_product", "Kit.checked_quotient", "Kit.checked_zero_divisor",
-        "Kit.checked_same", "Kit.arith_grammar", "Kit.arith_eval", "Kit.arith_eval_fractions"]
+        "Kit.checked_same", "Kit.arith_grammar", "Kit.arith_eval", "Kit.arith_eval_fractions", "Kit.subst_eval"]
     assert not caps["trig"]["rust_proofs"] and "library" not in caps["trig"]
     assert caps["linear.solve"]["rust_proofs"].split()[-4:] == [
         "Kit.answer_any_number", "Kit.answer_own_fractions", "Kit.own_fractions_exact", "Kit.lesson_own_fractions"]

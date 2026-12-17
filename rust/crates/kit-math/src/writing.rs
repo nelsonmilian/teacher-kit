@@ -231,7 +231,7 @@ impl Writing {
                         let factor = rat(v)?;
                         if method == "share" {
                             let each = factor.checked_div(&total)?;
-                            assert!(
+                            crate::certified!(
                                 crate::school::proportion::check_unit_rate(
                                     &factor.to_ratio(),
                                     &total.to_ratio(),
@@ -242,7 +242,7 @@ impl Writing {
                             let shares: Vec<Rational> =
                                 parts.iter().map(|p| p.clone() * each.clone()).collect();
                             if parts.iter().all(|p| p == &parts[0]) {
-                                assert!(
+                                crate::certified!(
                                     crate::school::numeration::check_partition(
                                         &factor.to_ratio(),
                                         parts.len() as u128,
@@ -283,7 +283,7 @@ impl Writing {
                 };
                 if let ([a, b], [c, d]) = (parts.as_slice(), new_parts.as_slice()) {
                     if !b.is_zero() && !d.is_zero() {
-                        assert!(
+                        crate::certified!(
                             crate::school::proportion::check_proportion(
                                 &a.to_ratio(),
                                 &b.to_ratio(),

@@ -1,0 +1,80 @@
+checker = "dsl"
+example = false
+grade = 4
+benchmarks = ["MA.4.FR.2.2"]
+langs = ["en"]
+
+[title]
+en = "Adding and subtracting parts of the same size"
+
+# Add: two fractions that pass one whole.
+[[problem]]
+id = "sum"
+level = "practice"
+form = "direct"
+answer = "5/4"
+given = { a = 3, b = 7, parts = 8 }
+check = "given.a / given.parts + given.b / given.parts"
+cross_check = "(given.a + given.b) / given.parts"
+trap = "(given.a + given.b) / (given.parts + given.parts)"
+text = { en = 'Find \(\frac{{given.a}}{{given.parts}} + \frac{{given.b}}{{given.parts}}\).' }
+work = { en = "Write how many eighths there are in all." }
+hints = { en = ["Both fractions count eighths.", "How many eighths are there in all?", "Ten eighths is more than one whole."] }
+solution = { en = ['The parts are the same size, so add the counts: \({given.a} + {given.b} = 10\) eighths.', 'Ten eighths is {}.'] }
+
+# Add: mixed numbers whose parts pass a whole.
+[[problem]]
+id = "mixed-sum"
+level = "stretch"
+form = "backwards"
+answer = "4 2/5"
+given = { a = "2 3/5", b = "1 4/5" }
+check = "given.a + given.b"
+cross_check = '''
+let wholes = floor(given.a) + floor(given.b)
+let parts = (given.a - floor(given.a)) + (given.b - floor(given.b))
+wholes + parts
+'''
+trap = "floor(given.a) + floor(given.b) + (given.a + given.b - floor(given.a + given.b))"
+text = { en = 'A rope was cut. One piece is \({given.a}\) m long and the other is \({given.b}\) m. How long was the rope?' }
+unit = { en = "m" }
+work = { en = "Add the wholes and the fifths apart, then regroup." }
+hints = { en = ["Add the wholes, then add the fifths.", "Three fifths and four fifths make seven fifths.", "Seven fifths is one whole and two fifths."] }
+solution = { en = ["The wholes make 3 and the fifths make seven fifths.", "Seven fifths is one more whole and two fifths, so the rope was {} m long."] }
+
+# Subtract: fractions greater than one whose difference is a whole.
+[[problem]]
+id = "difference"
+level = "practice"
+form = "direct"
+answer = "1"
+given = { a = 9, b = 4, parts = 5 }
+check = "given.a / given.parts - given.b / given.parts"
+cross_check = "(given.a - given.b) / given.parts"
+trap = "given.a - given.b"
+text = { en = 'Find \(\frac{{given.a}}{{given.parts}} - \frac{{given.b}}{{given.parts}}\).' }
+work = { en = "Write how many fifths are left." }
+hints = { en = ["Both fractions count fifths.", "Nine fifths take away four fifths leaves how many fifths?", "Five fifths make one whole."] }
+solution = { en = ['Nine fifths minus four fifths is \({given.a} - {given.b} = 5\) fifths.', 'Five fifths is {}.'] }
+
+# Subtract: a mixed number that has to give up a whole.
+[[problem]]
+id = "regroup"
+level = "stretch"
+form = "mistake"
+answer = "2 1/2"
+given = { a = "4 1/8", b = "1 5/8" }
+check = "given.a - given.b"
+cross_check = '''
+let up = ceil(given.b) - given.b
+up + (given.a - ceil(given.b))
+'''
+trap = '''
+let wholes = floor(given.a) - floor(given.b)
+let parts = abs((given.a - floor(given.a)) - (given.b - floor(given.b)))
+wholes + parts
+'''
+text = { en = 'Devon says \({given.a} - {given.b}\) is 3 and four eighths. Find the difference.' }
+work = { en = "Show the whole you traded for eighths." }
+hints = { en = ["One eighth is too few to take five eighths from.", "Trade one whole of the 4 for eight eighths.", "Now take 1 and five eighths from 3 and nine eighths."] }
+solution = { en = ["Trade one whole: 4 and one eighth is 3 and nine eighths.", "Take away 1 and five eighths. That leaves 2 and four eighths, which is {}."] }

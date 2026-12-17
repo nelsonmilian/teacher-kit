@@ -126,7 +126,7 @@ pub fn bricks(raw: &Value) -> Result<Value, MathError> {
         let mut above = Vec::with_capacity(under.len() - 1);
         for pair in under.windows(2) {
             let sum = check_bits(pair[0].clone() + pair[1].clone())?;
-            assert!(
+            kit_math::certified!(
                 kit_math::school::subst::check_missing(
                     kit_math::school::subst::ArithOp::Add,
                     &pair[0].to_ratio(),

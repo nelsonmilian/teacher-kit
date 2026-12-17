@@ -69,7 +69,7 @@ pub fn solve(f: &Value) -> Result<Value> {
             if zero_at(excluded, &x)? {
                 if let Value::Rational(ref r) = x {
                     let den: Vec<_> = excluded.coeffs.iter().map(Q::to_ratio).collect();
-                    assert!(
+                    kit_math::certified!(
                         kit_math::school::poly::check_domain_excluded(&den, &r.to_ratio()),
                         "excluded root failed proved domain exclusion check"
                     );
@@ -146,7 +146,7 @@ pub fn holes(a: &Value, b: &Value) -> Result<Value> {
             continue;
         }
         if let Value::Rational(ref r) = x {
-            assert!(
+            kit_math::certified!(
                 kit_math::school::poly::check_domain_excluded(&b_ratios, &r.to_ratio()),
                 "rational hole failed proved domain exclusion check"
             );
@@ -170,7 +170,7 @@ pub fn asymptotes(v: &Value) -> Result<Value> {
     let den_ratios: Vec<_> = q.bottom.coeffs.iter().map(Q::to_ratio).collect();
     for x in solve_poly(&q.bottom, false)? {
         if let Value::Rational(ref r) = x {
-            assert!(
+            kit_math::certified!(
                 kit_math::school::poly::check_domain_excluded(&den_ratios, &r.to_ratio()),
                 "vertical asymptote failed proved domain exclusion check"
             );

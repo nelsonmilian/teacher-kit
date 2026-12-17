@@ -36,6 +36,17 @@ def test_repository_proof_check_is_explicit_and_propagates_failure(monkeypatch):
     assert [c for c in commands if any("standard_audit" in part for part in c)] == [proof, proof]
     with pytest.raises(SystemExit):
         checks.main(["--prooof"])
+    # The release gate ends with the browser tests, a proof record that is fresh, and the maps built from it.
+    commands.clear()
+    assert checks.main(["--release"]) == 0
+    record = "dist/standard-audit/rust-proof.json"
+    assert commands[-3][-2:] == ["-m", "browser"]
+    assert commands[-2] == [*proof, "--workers", "4", "--report", record, "--if-stale"]
+    assert commands[-1] == [sys.executable, "tools/standard_audit/standards.py", "--export", "dist/standard-audit",
+                            "--rust-report", record]
+    # A proof that fails stops the gate before any map is built.
+    failures[proof[1]] = 9
+    assert checks.main(["--release"]) == 9 and commands[-1][1] == proof[1]
 
 
 def test_standards_keep_action_requirements_and_untested_work_separate(monkeypatch):
@@ -47,7 +58,9 @@ def test_standards_keep_action_requirements_and_untested_work_separate(monkeypat
     eight = rows["MA.8.AR.2.2"]["requires"]
     assert ["symbols"] in eight and ["graph"] in eight
     assert rows["MA.6.AR.2.4"]["candidate"] and not rows["MA.6.AR.2.4"]["links"]
-    assert len([r for r in rows.values() if r.get("links")]) == 5
+    # Five benchmarks are linked through lessons the engine generates and fourteen through a pack of their own.
+    assert len([r for r in rows.values() if r.get("links")]) == 19
+    assert len([r for r in rows.values() if isinstance(r.get("examples"), dict) and r["examples"]]) == 14
     # Every benchmark says what the student hands in, within what limits, and what a check must still establish.
     for code, r in rows.items():
         actions = [a for group in r["requires"] for a in group]

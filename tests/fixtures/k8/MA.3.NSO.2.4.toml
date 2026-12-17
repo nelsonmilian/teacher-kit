@@ -1,0 +1,83 @@
+checker = "dsl"
+example = false
+grade = 3
+benchmarks = ["MA.3.NSO.2.4"]
+langs = ["en"]
+
+[title]
+en = 'Multiplication and division facts to 12'
+
+# Multiply: a fact inside the ten times table.
+[[problem]]
+id = 'product'
+level = 'practice'
+form = 'direct'
+answer = '56'
+given = { a = 7, b = 8 }
+check = 'given.a * given.b'
+cross_check = 'given.a * 10 - given.a * (10 - given.b)'
+trap = 'given.a + given.b'
+text = { en = 'Find \({given.a} \times {given.b}\).' }
+work = { en = 'Show a fact you already know that helps.' }
+hints = { en = ['Seven tens are 70.', '8 is 2 fewer than 10.', 'Take two sevens from 70.'] }
+solution = { en = ['\({given.a} \times 10 = 70\), and two sevens are 14.', '\(70 - 14\) is {}.'] }
+
+# Multiply: a factor of zero.
+[[problem]]
+id = 'zero'
+level = 'practice'
+form = 'mistake'
+answer = '0'
+given = { a = 0, b = 9 }
+check = 'given.a * given.b'
+cross_check = 'given.a * 10 - given.a * (10 - given.b)'
+trap = 'given.a + given.b'
+text = { en = 'Lee says \({given.a} \times {given.b}\) is 9. Find \({given.a} \times {given.b}\).' }
+work = { en = 'Say what zero groups of 9 means.' }
+hints = { en = ['Zero groups of 9.', 'No groups at all.', 'There is nothing to count.'] }
+solution = { en = ['Zero groups of {given.b} hold nothing.', 'The product is {}.'] }
+
+# Multiply: both factors past ten.
+[[problem]]
+id = 'twelve'
+level = 'stretch'
+form = 'direct'
+answer = '132'
+given = { a = 12, b = 11 }
+check = 'given.a * given.b'
+cross_check = 'given.a * 10 - given.a * (10 - given.b)'
+trap = 'given.a * 10 + given.b'
+text = { en = 'Find \({given.a} \times {given.b}\).' }
+work = { en = 'Break one factor into a ten and some ones.' }
+hints = { en = ['11 is 10 and 1.', 'Twelve tens are 120.', 'Add one more twelve.'] }
+solution = { en = ['\({given.a} \times 10 = 120\), and one more {given.a} is 12.', '\(120 + 12\) is {}.'] }
+
+# Divide: the quotient comes from the related multiplication fact.
+[[problem]]
+id = 'quotient'
+level = 'practice'
+form = 'missing'
+answer = '9'
+given = { total = 72, by = 8 }
+check = 'given.total / given.by'
+cross_check = '(given.total - given.by) / given.by + 1'
+trap = 'given.total - given.by'
+text = { en = 'Find \({given.total} \div {given.by}\). Use \({given.by} \times \square = {given.total}\).' }
+work = { en = 'Write the multiplication fact you used.' }
+hints = { en = ['How many eights make 72?', 'Eight tens are 80, which is one eight too many.', 'So it is one fewer than 10.'] }
+solution = { en = ['\({given.by} \times 9 = {given.total}\).', 'So \({given.total} \div {given.by}\) is {}.'] }
+
+# Divide: zero shared out is zero each.
+[[problem]]
+id = 'zero-shared'
+level = 'practice'
+form = 'backwards'
+answer = '0'
+given = { total = 0, by = 6 }
+check = 'given.total / given.by'
+cross_check = '(given.total - given.by) / given.by + 1'
+trap = 'given.total + given.by'
+text = { en = 'There are {given.total} stickers to share equally among {given.by} children. How many stickers does each child get?' }
+work = { en = 'Write the multiplication fact that checks it.' }
+hints = { en = ['There are no stickers.', 'Each child gets the same number.', '6 times what number is 0?'] }
+solution = { en = ['\({given.by} \times 0 = {given.total}\).', 'Each child gets {} stickers.'] }

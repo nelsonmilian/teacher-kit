@@ -47,7 +47,7 @@ pub fn groups(v: &Value) -> Result<Value> {
     }
     let sizes: Vec<u128> = groups.iter().map(|(_, items)| items.len() as u128).collect();
     let total: u128 = sizes.iter().copied().sum();
-    assert!(
+    kit_math::certified!(
         kit_math::school::numeration::check_count_sum(&sizes, total),
         "Groups count total failed proved check"
     );

@@ -816,8 +816,13 @@ impl Evaluator {
             "lcm" => Value::Rational(expect_rational(&vals[0])?.lcm_int(&expect_rational(&vals[1])?)?),
             "mod" => {
                 let (a,b)=(expect_rational(&vals[0])?,expect_rational(&vals[1])?);
-                let count=Rational::new(a.checked_div(&b)?.floor(),1.into())?;
-                Value::Rational(a-b*count)
+                // Whole numbers leave the remainder the proved division check confirms.
+                if a.is_integer() && b.is_integer() {
+                    Value::Rational(a.mod_int(&b)?)
+                } else {
+                    let count=a.checked_div(&b)?.floor_checked();
+                    Value::Rational(a-b*count)
+                }
             }
             "min" | "max" => {
                 let items: Vec<Value> = match vals.as_slice() {
@@ -1855,7 +1860,11 @@ pub(crate) fn eval_binary(op: BinOp, left: Value, right: Value) -> Result<Value,
                 b.type_name()
             ))),
         },
-        Sub => eval_binary(Add, left, eval_unary(UnaryOp::Neg, right)?),
+        // Two numbers are taken apart under the proved difference check itself.
+        Sub => match (left, right) {
+            (Value::Rational(a), Value::Rational(b)) => Ok(Value::Rational(a - b)),
+            (left, right) => eval_binary(Add, left, eval_unary(UnaryOp::Neg, right)?),
+        },
         Mul => match (left, right) {
             (Value::Rational(a), Value::Rational(b)) => Ok(Value::Rational(a * b)),
             (
@@ -2009,6 +2018,10 @@ pub(crate) fn eval_binary(op: BinOp, left: Value, right: Value) -> Result<Value,
                 if values_equal(&left, &Value::Rational(Rational::zero()))? {
                     return Err(MathError::DomainError(ZERO_TO_ZERO.into()).into());
                 }
+                // A number to the power zero is the empty product, which the proved power check confirms.
+                if let Value::Rational(a) = &left {
+                    return Ok(Value::Rational(a.pow_i32(0)?));
+                }
                 return Ok(Value::Rational(Rational::one()));
             }
             // Prove a short period before reducing a large exponent. This
@@ -2045,7 +2058,9 @@ pub(crate) fn eval_binary(op: BinOp, left: Value, right: Value) -> Result<Value,
                 )));
             }
             match left {
-                Value::Rational(a) if unit_size => {
+                // 0, 1 and -1 stay that size whatever the power, so a power past the 32 the proved check reaches is
+                // read off the sign. Up to 32 they pass the proved check like any other base.
+                Value::Rational(a) if unit_size && exp.unsigned_abs() > 32 => {
                     if a.is_zero() && exp < 0 {
                         return Err(DslError::Math(kit_math::MathError::DivisionByZero));
                     }

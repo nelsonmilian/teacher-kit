@@ -1,0 +1,182 @@
+"""Hold a worksheet pack to the evidence a benchmark's proof link needs.
+
+A reviewed benchmark may bind a proved capability through a pack of its own in tests/fixtures/k8. The pack is
+evidence only when the shipped checker confirms every answer two ways with no doubt left, the answer box grades each
+response as the review expects, each action Florida requires has a problem, and each bound capability is carried by
+a proved checker that a problem's check passed as it ran.
+
+What a check passed is where a binding starts and never where it ends. A helper passes the checks of the sums it
+works with inside, so a passed check shows the proved code ran and a reviewer still says what the problem is about.
+"""
+from __future__ import annotations
+
+import csv
+import json
+import subprocess
+import sys
+
+import capabilities
+from files import HERE, ROOT, WASM, digest
+from rust_proof.verify import CLAIMS
+
+PACKS = ROOT/"tests/fixtures/k8"
+RESPONSES = PACKS/"responses.tsv"
+REPORTER = HERE/"example_report.mjs"
+COLUMNS = ["code", "problem", "also", "avoid"]
+
+# check_same passes wherever a value leaves the proved code, whatever was worked out, so it shows nothing.
+EVERYWHERE = frozenset({"check_same"})
+# A proved evaluator works a whole expression and names each operation it carried. A capability named for an
+# operation is carried only by that operation. Any expression carries the others.
+OPERATIONS = {"add": {"add", "sub"}, "multiply": {"mul", "div"}}
+# What the answer box says when the value is right and the form asked for is not.
+FORMS = {"fraction", "mixed", "decimal", "scientific", "simplify", "denominator", "expanded", "factored", "isolated"}
+
+_reports = {}
+
+
+def pack_path(code):
+    return PACKS/f"{code}.toml"
+
+
+def carriers(capability):
+    """The proved Rust functions that carry a capability: the checker each theorem claimed for it is about."""
+    names = set()
+    for label in capabilities.IMPLEMENTATION.get(capability, ()):
+        theorem = CLAIMS[label.replace(" ", "_")][1]
+        if theorem.endswith("_ok"):
+            names.add(theorem.removesuffix("_ok"))
+    return names - EVERYWHERE
+
+
+def exercised(capability, passed):
+    """The names among those a check passed that show the capability's own proved code ran."""
+    own, wanted = carriers(capability), OPERATIONS.get(capability)
+    found = []
+    for name in passed:
+        base, _, operation = name.partition(":")
+        if base not in own:
+            continue
+        if base.startswith("eval_") and (operation not in wanted if wanted else operation):
+            continue
+        found.append(name)
+    return found
+
+
+def responses():
+    """What a student might type for each problem: other right ways to write the answer, and answers to refuse."""
+    table = {}
+    with RESPONSES.open(encoding="utf8") as f:
+        rows = csv.DictReader(f, delimiter="\t", quoting=csv.QUOTE_NONE)
+        if rows.fieldnames != COLUMNS:
+            raise ValueError(f"Expected {COLUMNS} in {RESPONSES.name}")
+        for row in rows:
+            if None in row.values() or not all(row.values()):
+                raise ValueError(f"Missing or extra field at {RESPONSES.name} line {rows.line_num}")
+            problems = table.setdefault(row["code"], {})
+            if row["problem"] in problems:
+                raise ValueError(f"Duplicate responses for {row['code']} {row['problem']}")
+            problems[row["problem"]] = {k: [] if row[k] == "-" else row[k].split("¦") for k in ("also", "avoid")}
+    return table
+
+
+def reports(codes):
+    """Load each benchmark's pack and ask the shipped checker and the answer box about it."""
+    codes = sorted(codes)
+    for code in codes:
+        if not pack_path(code).is_file():
+            raise ValueError(f"No pack at {PACKS.name}/{pack_path(code).name} for {code}")
+    sources = [WASM, ROOT/"web/core.js", ROOT/"src/kit_check.mjs", ROOT/"src/kit_wasm.mjs", ROOT/"src/pack_file.py",
+               REPORTER, RESPONSES, *map(pack_path, codes)]
+    key = tuple(digest(path) for path in sources)
+    if key not in _reports:
+        typed, request = responses(), {}
+        for code in codes:
+            loaded = subprocess.run([sys.executable, ROOT/"src/pack_file.py", "--json", pack_path(code)],
+                                    text=True, capture_output=True)
+            if loaded.returncode:
+                raise ValueError(f"The pack for {code} is not ready. {loaded.stdout.strip() or loaded.stderr.strip()}")
+            request[code] = dict(pack=json.loads(loaded.stdout), responses=typed.get(code, {}))
+        said = json.loads(subprocess.check_output(["node", REPORTER], input=json.dumps(request), text=True))
+        _reports.clear()
+        _reports[key] = {code: dict(request[code], report=said[code]) for code in codes}
+    return _reports[key]
+
+
+def check(row, bound, found):
+    """Refuse the binding unless the pack is the evidence it needs. Return what the map shows of it."""
+    code, examples = row["code"], row["examples"]
+    pack, typed, report = found["pack"], found["responses"], found["report"]
+
+    def refuse(why):
+        raise ValueError(f"{code}: {why}")
+
+    # Each action Florida requires has a problem, and each problem is there for an action Florida requires.
+    actions = {action for group in row["requires"] for action in group}
+    if stray := set(examples) - actions:
+        refuse(f"examples name {sorted(stray)}, which the review does not require")
+    for group in row["requires"]:
+        if not any(examples.get(action) for action in group):
+            refuse(f"no example for the required action {' or '.join(group)}")
+    if ["graph"] in row["requires"]:
+        refuse("a required graph needs a derivation, which a pack of free checks does not give")
+    named = {problem for ids in examples.values() for problem in ids}
+    for capability in bound:
+        if not carriers(capability):
+            refuse(f"{capability} has no proved checker a check could pass, so a pack cannot bind it")
+
+    # The pack is this benchmark's own, and the review has read every problem in it.
+    if pack.get("checker") != "dsl":
+        refuse('the pack needs checker = "dsl", so the proved engine works its answers out')
+    if pack.get("benchmarks") != [code]:
+        refuse(f"the pack cites {pack.get('benchmarks')}. It has to cite this benchmark alone")
+    problems = {p["id"]: p for p in pack.get("problem", [])}
+    if any(p.get("part") for p in problems.values()):
+        refuse("a problem in parts has no single checked answer to bind")
+    if named != set(problems):
+        refuse(f"the review names {sorted(named)} and the pack holds {sorted(problems)}")
+
+    # The shipped checker confirms the whole pack and leaves no doubt.
+    if report["schema"] or set(report["problems"]) != set(problems):
+        refuse(f"the shipped checker refuses the pack. {' '.join(report['schema'])}".strip())
+    for problem, said in report["problems"].items():
+        if not said["ok"] or said["errors"] or said["doubts"]:
+            refuse(f"{problem} is not confirmed. {' '.join(said['errors'] + said['doubts'])}".strip())
+    if not report["ok"]:
+        refuse("the shipped checker refuses the pack")
+
+    assignments, shown = {}, {capability: set() for capability in bound}
+    for problem, item in problems.items():
+        said, grades = report["problems"][problem], report["problems"][problem]["grades"]
+        # Two ways of working reach the answer, and a known mistake leads somewhere else.
+        if not item.get("cross_check"):
+            refuse(f"{problem} needs a cross_check, a second way to the answer")
+        if not grades["traps"]:
+            refuse(f"{problem} needs a trap, a wrong answer a known mistake leads to")
+        if problem not in typed:
+            refuse(f"{problem} has no line in {RESPONSES.name}")
+        # The answer box takes the answer and each other right way to write it, and refuses the rest.
+        if grades["answer"] != "right":
+            refuse(f"the answer box does not take the stated answer of {problem}")
+        if wrong := [text for text, grade in grades["traps"].items() if grade != "notYet"]:
+            refuse(f"the answer box does not refuse what the trap of {problem} gives: {wrong}")
+        if wrong := [text for text, grade in grades["also"].items() if grade != "right"]:
+            refuse(f"the answer box does not take {wrong} for {problem}")
+        if wrong := [text for text, grade in grades["avoid"].items() if grade == "right"]:
+            refuse(f"the answer box takes {wrong} for {problem}")
+        if said["response"] and not FORMS.intersection(grades["avoid"].values()):
+            refuse(f"{problem} asks for a form, so it needs a right value in another form among its answers to avoid")
+        # The check ran on the proved code of a capability the benchmark binds.
+        carried = {capability: exercised(capability, said["certified"]) for capability in bound}
+        if not any(carried.values()):
+            refuse(f"the check of {problem} passes no proved checker of {' or '.join(bound)}. "
+                   f"It passed {said['certified'] or 'none'}")
+        for capability, names in carried.items():
+            shown[capability].update(names)
+        given = ", ".join(f"{k} = {json.dumps(v, ensure_ascii=False)}" for k, v in (item.get("given") or {}).items())
+        source = " ; ".join(line.strip() for line in item["check"].strip().splitlines() if line.strip())
+        assignments[problem] = f"{source}{' with ' + given if given else ''} gives {said['answer']}"
+    for capability, names in shown.items():
+        if not names:
+            refuse(f"no example exercises {capability}. Never bind a capability the examples do not run")
+    return assignments, {capability: sorted(names) for capability, names in shown.items()}

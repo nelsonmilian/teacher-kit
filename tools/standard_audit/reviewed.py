@@ -11,9 +11,12 @@ DRAFT = "DRAFT "
 
 # Required products are separate from instruction notes and examples.
 # "candidate" deliberately cannot carry a test or proof credit for this grade.
+# "examples" is a list of the lessons the engine generates for the benchmark, or, for a benchmark bound through a
+# worksheet pack of its own in tests/fixtures/k8, the pack's problems under each required action they show.
 def entry(page, requires, scope, remaining, *, bound=(), extra=(), candidate=(), examples=()):
+    kept = {action: list(ids) for action, ids in examples.items()} if isinstance(examples, dict) else list(examples)
     return dict(page=page, requires=[x.split("|") for x in requires], scope=scope, remaining=remaining,
-                bound=list(bound), extra=list(extra), candidate=list(candidate), examples=list(examples))
+                bound=list(bound), extra=list(extra), candidate=list(candidate), examples=kept)
 
 
 REVIEW = {
@@ -46,7 +49,8 @@ REVIEW = {
         "Check that the several representations show the same problem. How they relate is an understanding Florida names without a product, so a reader judges it."),
     "MA.K.NSO.3.2": entry(20, ["add", "subtract"],
         "Two one-digit whole numbers with sums from 0 to 10, and subtraction using related facts. Procedural reliability.",
-        "Check each difference against its related addition fact. Florida asks for reliability, so a lesson lets the student choose a method such as counting on, fingers or jumps on a number line."),
+        "Four facts do not show reliability across every pair of one-digit numbers. Florida asks for reliability, so a lesson lets the student choose a method such as counting on, fingers or jumps on a number line, which a typed answer does not show.",
+        bound=["add"], examples={"add": ["sum", "zero"], "subtract": ["take-away", "all-gone"]}),
     # MA.K.AR.1
     "MA.K.AR.1.1": entry(20, ["find the missing addend"],
         "Given any number from 1 to 9. The total is 10.",
@@ -190,7 +194,8 @@ REVIEW = {
         "Florida expects both terms and symbols, so check a comparison in each. Check numbers that share the hundreds and tens digits, and that plotting is on a number line."),
     "MA.2.NSO.1.4": entry(31, ["round"],
         "Whole numbers from 0 to 100, to the nearest 10.",
-        "Check the halfway cases such as 65, numbers below 5 that round to 0 and numbers from 95 that round to 100. Florida also expects the understanding that a rounded number is less precise but easier to use, which a rounded answer does not show."),
+        "Florida also expects the understanding that a rounded number is less precise but easier to use, which a rounded answer does not show.",
+        bound=["round"], examples={"round": ["half", "to-zero", "to-hundred", "down"]}),
     # MA.2.NSO.2
     "MA.2.NSO.2.1": entry(32, ["recall each fact"],
         "Addition facts with sums to 20 and related subtraction facts. Automaticity.",
@@ -262,7 +267,8 @@ REVIEW = {
         "Placing segments is a physical act a reader observes. Check that the count goes once around the whole boundary, without skipping a side or counting a corner twice."),
     "MA.2.GR.2.2": entry(37, ["find the perimeter"],
         "Triangles, rectangles, squares and pentagons with whole-number side lengths, given or measured to the nearest unit. Perimeter of 100 units or less, with the units in the response. No formula is expected.",
-        "Check that the response carries the unit and that every side is added once, including the unlabeled sides of a rectangle or square. Measured sides need a tolerance."),
+        "Sides the student measures to the nearest unit need a tolerance and a reader. The answer box takes the number with or without its unit, so naming the unit is not required of the student.",
+        bound=["perimeter"], examples={"find the perimeter": ["triangle", "rectangle", "square", "pentagon"]}),
     # MA.2.DP.1
     "MA.2.DP.1.1": entry(37, ["collect data", "categorize", "make tally marks|make a table|make a pictograph|make a bar graph"],
         "Displays drawn horizontally or vertically, with appropriate titles, labels and units. Graph scales of ones, fives or tens.",
@@ -295,7 +301,8 @@ REVIEW = {
         "Check products whose basic fact ends in zero, such as 5 × 80, where counting zeros misleads. A lesson must rest on place value, not on a rule about appending zeros."),
     "MA.3.NSO.2.4": entry(40, ["multiply", "divide"],
         "Two whole numbers from 0 to 12, and division using related facts. Procedural reliability.",
-        "Check facts with 0 and keep division by 0 out of the related facts. Florida asks for reliability, so a lesson lets the student choose a method."),
+        "Five facts do not show reliability across every pair of numbers from 0 to 12. Florida asks for reliability, so a lesson lets the student choose a method. Division by 0 is kept out and is not asked.",
+        bound=["multiply"], examples={"multiply": ["product", "zero", "twelve"], "divide": ["quotient", "zero-shared"]}),
     # MA.3.FR.1
     "MA.3.FR.1.1": entry(41, ["represent", "interpret"],
         "Unit fractions 1/n as the quantity formed by one part when a whole is partitioned into n equal parts. Denominators 2, 3, 4, 5, 6, 8, 10 and 12. Part of a whole, part of a set, a point on a number line, a visual model or fractional notation.",
@@ -441,7 +448,8 @@ REVIEW = {
         "Check that each sum equals the fraction and that at least two different sums are given. The objects and the drawing must show the same decomposition as the equation, which a reader judges."),
     "MA.4.FR.2.2": entry(53, ["add", "subtract"],
         "Fractions with like denominators, including mixed numbers and fractions greater than one. Denominators 2, 3, 4, 5, 6, 8, 10, 12, 16 and 100. Simplifying is not expected. Procedural reliability.",
-        "Check regrouping across a whole in mixed numbers and accept answers that are not in lowest terms. Florida asks for reliability, so a lesson lets the student choose a method."),
+        "Florida asks for reliability, so a lesson lets the student choose a method, which a typed answer does not show. The examples use denominators 5 and 8 of the ten Florida lists.",
+        bound=["add"], examples={"add": ["sum", "mixed-sum"], "subtract": ["difference", "regroup"]}),
     "MA.4.FR.2.3": entry(53, ["add"],
         "A fraction with denominator 10 added to a fraction with denominator 100, by equivalent fractions, at the level of exploration. Simplifying is not expected.",
         "The sum alone does not show the equivalent fraction with denominator 100, so a lesson must show that step with a visual model. Accept sums that are not in lowest terms."),
@@ -478,7 +486,8 @@ REVIEW = {
         "Measuring is a physical act, so a check reads a pictured tool and needs a tolerance. Check that the tool fits the attribute and that the unit is recorded with the number."),
     "MA.4.M.1.2": entry(56, ["convert"],
         "Within one system of measurement: yards, feet, inches; kilometers, meters, centimeters, millimeters; pounds, ounces; kilograms, grams; gallons, quarts, pints, cups; liter, milliliter; hours, minutes, seconds. Not from grams to kilograms, meters to kilometers or milliliters to liters. Fractions with denominators 2, 3, 4, 5, 6, 8, 10, 12, 16 and 100.",
-        "Check amounts in two units, such as 11 yards 2 feet, and conversions to a larger unit that leave a fraction. The three metric conversions Florida excludes must not be asked."),
+        "The examples cover length, liquid volume, time and mass. Weight in pounds and ounces and the other unit pairs Florida lists are not exercised, and the three metric conversions Florida excludes are not asked.",
+        bound=["units"], examples={"convert": ["feet", "gallons", "minutes", "grams"]}),
     # MA.4.M.2
     "MA.4.M.2.1": entry(56, ["solve"],
         "Two-step real-world problems about distances and intervals of time, with any combination of the four operations. Fractions with like denominators are added or subtracted, or multiplied by a whole number. Denominators 2, 3, 4, 5, 6, 8, 10, 12, 16 and 100. No decimals.",
@@ -552,10 +561,12 @@ REVIEW = {
     # MA.5.FR.2
     "MA.5.FR.2.1": entry(63, ["add", "subtract"],
         "Fractions with unlike denominators, including mixed numbers and fractions greater than 1. Procedural reliability.",
-        "Accept any equivalent form of the answer, since Florida's example lists 1/8, 3/24 and 6/48 for one sum. Check regrouping in mixed numbers. Florida sets no denominator limit here."),
+        "Florida asks for reliability, so a lesson lets the student choose a method, which a typed answer does not show. Florida sets no denominator limit, and the examples go no higher than 24.",
+        bound=["add"], examples={"add": ["sum", "mixed-sum"], "subtract": ["difference", "mixed-difference"]}),
     "MA.5.FR.2.2": entry(63, ["multiply"],
         "A fraction by a fraction, including mixed numbers and fractions greater than 1. Denominators are whole numbers up to 20. Procedural reliability.",
-        "Check mixed numbers, which must not be multiplied part by part, and accept equivalent forms of the product. A lesson shows manipulatives, drawings or the properties of operations."),
+        "A lesson shows manipulatives, drawings or the properties of operations, which a typed answer does not show. The examples use denominators up to 5, and Florida allows them up to 20.",
+        bound=["multiply"], examples={"multiply": ["product", "mixed", "above-one"]}),
     "MA.5.FR.2.3": entry(63, ["predict the relative size", "explain"],
         "A given number multiplied by a fraction less than 1 or by a fraction greater than 1. No calculating.",
         "The prediction is larger or smaller than the given number, and a computed product can confirm it. The explanation must reason from the size of the fraction, and a reader judges it. Florida does not address a fraction equal to 1 or a given number of 0."),
@@ -667,7 +678,8 @@ REVIEW = {
         "Florida says a common factor, not the greatest, so a check must accept each common factor and verify the rewritten form by the distributive property. A check must fix whether a factor of 1 counts."),
     "MA.6.NSO.3.3": entry(74, ["evaluate"],
         "Positive rational numbers and integers as bases, with natural number exponents up to 5.",
-        "Check a negative base with and without parentheses, as (−2)^4 against −2^4, and a fraction base where both parts are raised. Integer bases include 0 and negatives."),
+        "Florida's base may be any positive rational number, and the examples raise one fraction. Exponents 1 and 2 are not exercised.",
+        bound=["power"], examples={"evaluate": ["cube", "negative-even", "opposite", "fraction", "zero-base", "negative-odd"]}),
     "MA.6.NSO.3.4": entry(74, ["write the prime factorization"],
         "Composite whole numbers, as a product of prime factors with natural number exponents.",
         "Check that every factor is prime and that the product equals the number. A check must fix whether a repeated factor written out, as 2 × 2 × 3, is accepted in place of 2^2 × 3. The order of the factors must not matter."),
@@ -677,7 +689,8 @@ REVIEW = {
     # MA.6.NSO.4
     "MA.6.NSO.4.1": entry(75, ["add", "subtract"],
         "Integers. Procedural fluency.",
-        "Check subtracting a negative and sums that cross zero, using p − q = p + (−q). A lesson begins with manipulatives, models and number lines."),
+        "A lesson begins with manipulatives, models and number lines, which a typed answer does not show.",
+        bound=["add"], examples={"add": ["cross-zero", "sum-negatives"], "subtract": ["subtract-negative", "below-zero"]}),
     "MA.6.NSO.4.2": entry(75, ["multiply", "divide"],
         "Integers, with a divisor that is not zero. Procedural fluency.",
         "Refuse a zero divisor. A quotient of integers can be a rational number that is not an integer, so a check must keep it exact. The sign may sit on the numerator, the denominator or the whole fraction."),
@@ -733,7 +746,8 @@ REVIEW = {
         "Check the axis against the coordinate that changes sign: opposite y-coordinates reflect across the x-axis. Check points on an axis and the plotting of fractions and decimals within a tolerance that fits the scale."),
     "MA.6.GR.1.2": entry(79, ["find the distance"],
         "Two ordered pairs on the coordinate plane with the same x-coordinate or the same y-coordinate.",
-        "Check points on opposite sides of an axis, where the distance is a sum of absolute values, and that a distance is never negative. Florida names no kind of number here, so check rational coordinates."),
+        "The page does not plot the points, so whether the student uses the grid is not shown.",
+        bound=["plane"], examples={"find the distance": ["across-axis", "rational", "same-side", "reversed"]}),
     "MA.6.GR.1.3": entry(79, ["solve"],
         "Mathematical and real-world problems solved by plotting points on a coordinate plane, including the perimeter or area of a rectangle. Rectangles have sides parallel to the axes.",
         "The answer alone does not show the plotted points, so a lesson must show them. Check a fourth vertex found from three, side lengths found as distances across an axis, and the unit of perimeter against the unit of area."),
@@ -782,7 +796,8 @@ REVIEW = {
         "Check a sign under an exponent, such as −3² against (−3)², and absolute value used as a grouping symbol. Florida does not define how steps are counted to the limit of 6, so a check must fix a convention."),
     "MA.7.NSO.2.2": entry(84, ["add", "subtract", "multiply", "divide"],
         "Rational numbers. Procedural fluency.",
-        "Guard division by zero and check the sign in each operation. Fluency means an efficient and accurate method, which a single answer does not show."),
+        "Fluency means an efficient and accurate method, which a single answer does not show. Division by zero is refused by the engine and is not asked.",
+        bound=["add", "multiply"], examples={"add": ["add"], "subtract": ["subtract"], "multiply": ["multiply"], "divide": ["divide"]}),
     "MA.7.NSO.2.3": entry(84, ["solve"],
         "Real-world problems with rational numbers and any of the four operations, one or more in a problem.",
         "The model behind the story decides the operations, and a computed answer does not check it. Check that the answer fits the context, such as a whole number of items or a sign that has a meaning."),
@@ -832,7 +847,8 @@ REVIEW = {
     # MA.7.GR.1
     "MA.7.GR.1.1": entry(87, ["find the area"],
         "Trapezoids, parallelograms and rhombi. Formulas are applied, not memorized.",
-        "Check which lengths are given: a slant side is not a height, and a rhombus may come with its diagonals or with a base and height. A lesson must connect each formula to the area of a rectangle or triangle."),
+        "A lesson must connect each formula to the area of a rectangle or triangle, which a typed answer does not show. The page gives the lengths in words, with no drawn figure to read them from.",
+        bound=["area"], examples={"find the area": ["trapezoid", "parallelogram", "rhombus-diagonals", "rhombus-height"]}),
     "MA.7.GR.1.2": entry(87, ["solve"],
         "Mathematical or real-world problems on the area of polygons or composite figures, decomposed into triangles or quadrilaterals. No figures on the coordinate plane and no missing dimensions.",
         "Florida names the method, so a check must see the decomposition and not only the total. Check that the parts cover the figure with no overlap and that every needed length is given."),
@@ -979,7 +995,8 @@ REVIEW = {
         "Check the degenerate case where two sides sum exactly to the third, which forms no triangle. The right-triangle test must take the longest side as the hypotenuse."),
     "MA.8.GR.1.4": entry(98, ["solve"],
         "Mathematical problems on the relationships between supplementary, complementary, vertical or adjacent angles.",
-        "The figure or description must fix which angles are related, since adjacent angles alone give no equation. Check that each angle measure comes out positive and fits the relationship used."),
+        "The relationships are fixed in words, with no drawn figure. Adjacent angles that give no equation are not asked.",
+        bound=["angle"], examples={"solve": ["supplementary", "complementary", "vertical", "algebraic"]}),
     "MA.8.GR.1.5": entry(98, ["solve"],
         "Problems on the interior and exterior angles of a triangle, using the Triangle Sum Theorem. Angle measures may be algebraic expressions.",
         "After solving for the variable, check that every angle is positive and that the interior angles sum to 180 degrees. An exterior angle equals the sum of the two remote interior angles, not the adjacent one."),

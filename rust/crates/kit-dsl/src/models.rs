@@ -137,7 +137,7 @@ pub fn machine(
                     _ => None,
                 };
                 if let Some(arith_op) = fwd {
-                    assert!(
+                    kit_math::certified!(
                         kit_math::school::subst::check_missing(
                             arith_op,
                             &in_val.to_ratio(),
@@ -200,7 +200,7 @@ fn visit(
         let chance = prob.zip(weight.clone()).map(|(p, w)| {
             let prod = p.clone() * w.clone();
             if !w.is_zero() {
-                assert!(
+                kit_math::certified!(
                     kit_math::school::stats::check_cond_prob(
                         &p.to_ratio(),
                         &w.to_ratio(),

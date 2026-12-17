@@ -43,7 +43,7 @@ impl Complex {
             re: self.re.clone(),
             im: -self.im.clone(),
         };
-        assert!(
+        crate::certified!(
             crate::school::complex::check_complex_conj(
                 &self.re.to_ratio(),
                 &self.im.to_ratio(),
@@ -57,7 +57,7 @@ impl Complex {
 
     pub fn norm_sq(&self) -> Rational {
         let out = self.re.clone() * self.re.clone() + self.im.clone() * self.im.clone();
-        assert!(
+        crate::certified!(
             crate::school::complex::check_complex_norm_sq(
                 &self.re.to_ratio(),
                 &self.im.to_ratio(),
@@ -77,7 +77,7 @@ impl Complex {
             re: self.re.clone() + rhs.re.clone(),
             im: self.im.clone() + rhs.im.clone(),
         };
-        assert!(
+        crate::certified!(
             crate::school::complex::check_complex_add(
                 &self.re.to_ratio(),
                 &self.im.to_ratio(),
@@ -100,7 +100,7 @@ impl Complex {
 
     pub fn sub(&self, rhs: &Self) -> Self {
         let out = self.add(&rhs.neg());
-        assert!(
+        crate::certified!(
             crate::school::complex::check_complex_sub(
                 &self.re.to_ratio(),
                 &self.im.to_ratio(),
@@ -119,7 +119,7 @@ impl Complex {
             re: self.re.clone() * rhs.re.clone() - self.im.clone() * rhs.im.clone(),
             im: self.re.clone() * rhs.im.clone() + self.im.clone() * rhs.re.clone(),
         };
-        assert!(
+        crate::certified!(
             crate::school::complex::check_complex_mul(
                 &self.re.to_ratio(),
                 &self.im.to_ratio(),
@@ -143,7 +143,7 @@ impl Complex {
             re: num.re.checked_div(&denom)?,
             im: num.im.checked_div(&denom)?,
         };
-        assert!(
+        crate::certified!(
             crate::school::complex::check_complex_div(
                 &self.re.to_ratio(),
                 &self.im.to_ratio(),
