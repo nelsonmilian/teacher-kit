@@ -18,9 +18,15 @@ The skills are grouped by what they are for, and [the skills map](docs/skills.md
 | Add a subject or standards framework | Describe one teacher request and the result it should produce. For a framework, include its subject, jurisdiction, edition, and official source. Math currently ships Florida B.E.S.T. |
 | Fix a tool or generated page | Edit Python tools in [src](src) or browser code in [web](web). Keep to [the tiers](docs/architecture-tiers.md): what the agent hands a teacher works its math out when it is built and carries no engine or grader. For data and attribution, see [reference](reference) and its [notices](reference/NOTICE.md). |
 
+## The math engine
+
+The kit works out the answers of a worksheet, a lesson plan or a story in its math engine, written in Rust and run as WebAssembly when a page is built. Lean proves the Rust code. Try `node src/math_engine.mjs teach '3x+2=5'` or `node src/math_engine.mjs teach 'x^2=12'`: Rust writes an English or Spanish lesson and checks proposed linear steps against the original assignment. [Grade 7](docs/ma7-ar2.md) covers one-step inequalities and two-step equations. [Grade 8](docs/ma8-ar2.md) adds variables on both sides, all or no solutions, inequalities with graphs and exact square and cube roots. Read [what Lean proves about the Rust code](tools/standard_audit/rust_proof/README.md) for the supported input forms and remaining assumptions.
+
+The [math capability map](docs/math-capabilities.md) groups the 635 Florida benchmarks by shared work. See which theorems about the Rust code a benchmark rests on and what each benchmark still requires. [The tiers](docs/architecture-tiers.md) say what runs where: the engine works a page's math out when it is built, and the page a teacher gets carries no engine.
+
 ## Install from a terminal
 
-While the repository is private, use a GitHub account with repository access and working Git credentials. Run the two commands for your app.
+Run the two commands for your app.
 
 **Codex**
 
