@@ -2,7 +2,7 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "teacher-kit",
   "version": "0.25.0",
-  "description": "Teacher Kit helps teachers plan lessons and create classroom materials. Its math component covers pre-K through high school with checked worksheets and answer keys, hands-on activities with cards and boards to print, optional animated lessons, and a map of Florida B.E.S.T. standards. Materials can work to any standard a teacher brings.",
+  "description": "Teacher Kit helps teachers make lessons to teach and printable worksheets with worked-out answers. Its math component covers pre-K through high school: worksheets whose answer keys are worked out by code, lesson plans, hands-on activities with cards and boards to print, optional animated lessons and stories, challenge sets, and a map of Florida B.E.S.T. standards. Materials can work to any standard a teacher brings.",
   "author": {
     "name": "Nelson Milian"
   },
@@ -21,9 +21,16 @@
     "com.openai": {
       "interface": {
         "displayName": "Teacher Kit",
-        "shortDescription": "Plan math lessons and build checked worksheets and answer keys.",
-        "category": "Education",
+        "shortDescription": "Make lessons to teach and printable worksheets with worked-out answers.",
+        "longDescription": "Teacher Kit helps teachers make lessons to teach and printable worksheets with worked-out answers. Two teaching interviews work in any subject. For math, from pre-K through high school, it makes worksheets whose answer keys are worked out by code, printable lesson plans, hands-on activities with cards and boards to print, animated lessons and stories, and challenge sets, and it maps Florida's B.E.S.T. standards. Materials can work to any standard a teacher brings.",
+        "developerName": "Nelson Milian",
+        "category": "Education & Research",
+        "capabilities": [
+          "Interactive",
+          "Write"
+        ],
         "defaultPrompt": [
+          "Make a worksheet with worked-out answers on adding fractions with the same denominator.",
           "Help me plan a grade 6 math lesson on ratios."
         ]
       }
