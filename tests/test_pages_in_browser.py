@@ -1692,6 +1692,7 @@ def test_a_page_for_students_shows_its_worksheet_drawn_with_no_answers_and_types
     assert "Answer: 84" not in shown and ">84<" not in shown
 
 
+@pytest.mark.answer_box
 def test_a_page_to_answer_on_screen_confirms_its_answers_and_gives_each_problem_a_box(server):
     attributes, errors, dom = open_page(f"{server}/students-on-screen.html")
     assert errors == [], errors
@@ -1701,6 +1702,7 @@ def test_a_page_to_answer_on_screen_confirms_its_answers_and_gives_each_problem_
     assert 'aria-label="Your answer to problem 2"' in shown
 
 
+@pytest.mark.answer_box
 @pytest.mark.parametrize(("source", "attempts"), [
     ("tests/fixtures/forms_pack.toml", [
         ("twelfths", "9/12", "yes"), ("twelfths", "3/4", "no", "12"),
@@ -1795,7 +1797,7 @@ def test_customizable_landscape_and_layout_script_books_render_cleanly_in_chrome
     assert 'data-problem="crowns"' in shown and 'data-problem="trace_three"' in shown
 
 
-def test_linear_lesson_student_controls_and_teacher_key(tmp_path):
+def test_linear_lesson_teacher_key_and_printable_sheet(tmp_path):
     if CHROME is None:
         pytest.fail(get_chrome.MISSING, pytrace=False)
     source = ROOT / "tests/fixtures/ma7_linear.toml"
@@ -1808,7 +1810,12 @@ def test_linear_lesson_student_controls_and_teacher_key(tmp_path):
     shown = drawn_part(dom)
     assert "Check by substitution" in shown and "reverse the inequality" in shown and "before the adjustment" in shown
 
-    page = build_page.build(source, students=True, on_screen=True)
+
+@pytest.mark.answer_box
+def test_linear_lesson_on_screen_reads_each_step_a_student_types(tmp_path):
+    if CHROME is None:
+        pytest.fail(get_chrome.MISSING, pytrace=False)
+    page = build_page.build(ROOT / "tests/fixtures/ma7_linear.toml", students=True, on_screen=True)
     probe = """<script>
     const root = document.documentElement;
     const box = id => document.querySelector('.on-screen[data-item="' + id + '"]');
@@ -1858,7 +1865,7 @@ def test_linear_lesson_student_controls_and_teacher_key(tmp_path):
     assert data["paperOnly"]
 
 
-def test_grade_eight_lesson_accepts_exact_sets_and_requires_both_graph_parts(tmp_path):
+def test_grade_eight_lesson_teacher_key_and_printable_sheet(tmp_path):
     if CHROME is None:
         pytest.fail(get_chrome.MISSING, pytrace=False)
     source = ROOT / "tests/fixtures/ma8_ar2.toml"
@@ -1872,7 +1879,13 @@ def test_grade_eight_lesson_accepts_exact_sets_and_requires_both_graph_parts(tmp
         assert text.lower() in shown.lower(), text
     paper = build_page.build(source, students=True)
     assert 'id="kit-pack"' not in paper and '"derivation"' not in paper and "distance from zero" not in paper
-    page = build_page.build(source, students=True, on_screen=True)
+
+
+@pytest.mark.answer_box
+def test_grade_eight_lesson_on_screen_accepts_exact_sets_and_requires_both_graph_parts(tmp_path):
+    if CHROME is None:
+        pytest.fail(get_chrome.MISSING, pytrace=False)
+    page = build_page.build(ROOT / "tests/fixtures/ma8_ar2.toml", students=True, on_screen=True)
     probe = """<script>
     const results = [];
     function grade(id, answer, graph = {}) {

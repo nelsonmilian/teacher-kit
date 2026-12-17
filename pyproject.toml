@@ -14,4 +14,7 @@ pythonpath = ["src"]
 testpaths = ["tests"]
 tmp_path_retention_policy = "failed"
 tmp_path_retention_count = 1
-markers = ["browser: runs a built page in chrome-headless-shell (tools/get_chrome.py)"]
+markers = [
+    "browser: runs a built page in chrome-headless-shell (tools/get_chrome.py)",
+    "answer_box: tests the answer box, kept as it is and off by default; runs only with KIT_ANSWER_BOX=1 (tools/check.py --answer-box)",
+]

@@ -1,6 +1,8 @@
-"""The pilot packs on a real page: the answer box, in a browser, grades what a student types as the review expects.
+"""The pilot packs on a real page: the teacher's key shows what to look for, and the answer box, in a browser, grades
+what a student types as the review expects.
 
-Each pack is built into the page students use on screen. For every problem the page is given the stated answer, the
+The answer box is kept as it is and off by default (docs/architecture-tiers.md): its test runs only with
+KIT_ANSWER_BOX=1 (tools/check.py --answer-box). For it, each pack is built into the page students use on screen. For every problem the page is given the stated answer, the
 wrong answer its known mistake leads to, each other right way to write the answer and each answer to refuse, all from
 the pack and tests/fixtures/k8/responses.tsv. Nothing here reads the engine: the page grades with what it was built with.
 """
@@ -45,6 +47,7 @@ document.documentElement.dataset.probe = JSON.stringify(results);
 </script>"""
 
 
+@pytest.mark.answer_box
 @pytest.mark.parametrize("code", REVIEWED)
 def test_the_page_grades_right_wrong_and_misconception_answers(tmp_path, code):
     if CHROME is None:

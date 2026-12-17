@@ -12,6 +12,7 @@ import argparse
 import csv
 import hashlib
 import json
+import os
 import re
 import subprocess
 import sys
@@ -347,6 +348,8 @@ def build():
                            **{key: counts[key] for key in LABELS}))
     return dict(source=best["source"], strands=best["strands"], forms=list(FORMS), labels=LABELS,
                 fingerprints=fingerprints(), totals=totals, rows=rows, cases=cases,
+                # Whether the answer box graded each case too: it is off unless KIT_ANSWER_BOX=1.
+                answerBox=os.environ.get("KIT_ANSWER_BOX") == "1",
                 notApplicable=na_entries,
                 standards=list(summaries(rows, cases, "standard", best["standards"])),
                 grades=list(summaries(rows, cases, "grade")),

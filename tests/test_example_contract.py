@@ -361,7 +361,6 @@ def test_the_pilot_binds_each_benchmark_to_what_its_pack_ran(index):
         assert len(problems) >= 3 and len({p["form"] for p in problems.values()}) >= 3, code
         # Code checks every problem but the open ones, which a reader judges through the rubric and never types.
         assert set(named) == {pid for pid, p in problems.items() if not p.get("open")}, code
-        assert set(fixture["responses"]) == set(named), code
         rubric = {pid for ids in row["rubric"].values() for pid in ids}
         assert {pid for pid, p in problems.items() if p.get("open")} <= rubric, code
         assert rubric or not row["plan"]["review"], code
@@ -388,7 +387,32 @@ def test_the_pilot_binds_each_benchmark_to_what_its_pack_ran(index):
     assert rows["MA.8.AR.2.3"]["assignments"]["square"] == "x^2=225" and "exercised" not in rows["MA.8.AR.2.3"]
     # A pack in the folder is evidence only when a review names it.
     assert {p.stem for p in examples.PACKS.glob("*.toml")} == set(PACKS) | RUBRIC_PACKS
+
+
+@pytest.mark.answer_box
+def test_with_the_answer_box_on_each_checked_problem_has_what_a_student_might_type(index):
+    # responses.tsv holds, for each problem code checks, the other right ways to write its answer and the answers to
+    # refuse. Only the answer box reads it, so it is held to the packs only with the box on.
+    rows = {r["code"]: r for r in index["rows"]}
+    reports = examples.reports(set(PACKS) | RUBRIC_PACKS)
+    for code in PACKS:
+        named = [problem for ids in rows[code]["examples"].values() for problem in ids]
+        assert set(reports[code]["responses"]) == set(named), code
+    assert not any(reports[code]["responses"] for code in RUBRIC_PACKS)
     assert set(examples.responses()) == set(PACKS)
+
+
+def test_with_the_answer_box_off_the_evidence_asks_it_nothing(fraction):
+    row, bound, found = fraction
+    # The report asks the box for grades only when it is on.
+    assert (found["report"]["problems"]["sum"]["grades"] is None) == (not examples.answer_box()) == (not found["answer_box"])
+    off = copy.deepcopy(found)
+    off.update(answer_box=False, responses={})
+    off["report"]["problems"]["sum"]["grades"] = None
+    examples.check(row, bound, off)
+    # What the Rust engine says still holds: each checked problem needs a trap, which its report lists.
+    off["report"]["problems"]["sum"].update(traps=[])
+    refused(row, bound, off, "sum needs a trap")
 
 
 def test_a_capability_is_exercised_only_by_its_own_proved_checkers():
@@ -453,16 +477,19 @@ def test_the_pack_is_the_benchmarks_own_and_the_shipped_checker_confirms_all_of_
          "sum is not confirmed. The pack states 5/4 but check gives 5/8."),
         (lambda f: f["report"]["problems"]["sum"].update(doubts=["A number nothing checked."]), "sum is not confirmed"),
         (lambda f: f["pack"]["problem"][0].pop("cross_check"), "sum needs a cross_check"),
-        (lambda f: f["report"]["problems"]["sum"]["grades"].update(traps={}), "sum needs a trap"),
-        (lambda f: f["responses"].pop("sum"), "sum has no line in responses.tsv"),
+        (lambda f: f["report"]["problems"]["sum"].update(traps=[]), "sum needs a trap"),
     ]:
         broken = copy.deepcopy(found)
         change(broken)
         refused(row, bound, broken, why)
 
 
+@pytest.mark.answer_box
 def test_the_answer_box_has_to_grade_each_response_as_the_review_expects(fraction):
     row, bound, found = fraction
+    missing = copy.deepcopy(found)
+    missing["responses"].pop("sum")
+    refused(row, bound, missing, "sum has no line in responses.tsv")
     grades = found["report"]["problems"]["sum"]["grades"]
     assert grades["answer"] == "right" and grades["traps"] == {"5/8": "notYet"}
     assert set(grades["also"].values()) == {"right"} and set(grades["avoid"].values()) == {"notYet"}
@@ -491,6 +518,14 @@ def explained(index):
     row = copy.deepcopy(next(r for r in index["rows"] if r["code"] == "MA.1.AR.2.2"))
     found = copy.deepcopy(examples.reports(PACKS)["MA.1.AR.2.2"])
     return row, ["truth", "add"], found
+
+
+@pytest.mark.answer_box
+def test_with_the_answer_box_on_an_open_problem_takes_no_typed_answers(explained):
+    row, bound, found = explained
+    typed = copy.deepcopy(found)
+    typed["responses"]["why"] = {"also": ["true"], "avoid": []}
+    refused(row, bound, typed, "open problem why has no answer to type")
 
 
 def test_a_reader_judges_the_open_problem_and_code_checks_the_rest(explained):
@@ -544,9 +579,6 @@ def test_an_open_problem_needs_what_to_look_for_and_takes_no_typed_answer(explai
         broken = copy.deepcopy(found)
         change(next(p for p in broken["pack"]["problem"] if p["id"] == "why"))
         refused(row, bound, broken, reason)
-    typed = copy.deepcopy(found)
-    typed["responses"]["why"] = {"also": ["true"], "avoid": []}
-    refused(row, bound, typed, "open problem why has no answer to type")
     # The shipped checker still reads the open problem's words and picture, and a doubt about them refuses the pack.
     assert found["report"]["problems"]["why"]["ok"] and why["open"]
     doubted = copy.deepcopy(found)
@@ -698,7 +730,7 @@ def test_sympy_agrees_with_every_pilot_answer_and_trap():
             assert read(said[problem["id"]]["computed"]) == answer, where
             wrong = work(problem["trap"], problem)
             assert wrong != answer, where
-            assert [read(text) for text in said[problem["id"]]["grades"]["traps"]] == [wrong], where
+            assert [read(text) for text in said[problem["id"]]["traps"]] == [wrong], where
             seen += 1
     assert (len(found), seen) == (273, 1059)
 
@@ -751,7 +783,7 @@ def test_the_page_js_engine_agrees_with_the_rust_engine_on_every_pilot_problem()
             for problem in pack["problem"]:
                 if 'factored("common")' in problem["check"]:
                     # A difference recorded, not fixed: the JS checker holds a stated factoring to the complete one,
-                    # so it refuses Florida's own 11x(9 - x^2). The answer box, which stays, grades it in the contract.
+                    # so it refuses Florida's own 11x(9 - x^2). The answer box grades it in the contract when it is on.
                     problem.pop("response", None)
                 for key in ("check", "cross_check", "trap"):
                     problem[key] = as_js(problem[key], problem.get("given"))
@@ -759,7 +791,7 @@ def test_the_page_js_engine_agrees_with_the_rust_engine_on_every_pilot_problem()
                     # The trap as Rust writes it may lack the answer's sign (8 for 8¢). Without the form asked for,
                     # the JS engine compares the value itself, which is what this half of the test is about.
                     problem.pop("response", None)
-                    problem["answer"] = next(iter(found[code]["report"]["problems"][problem["id"]]["grades"]["traps"]))
+                    problem["answer"] = next(iter(found[code]["report"]["problems"][problem["id"]]["traps"]))
             packs[code] = pack
         ran = subprocess.run(["node", "-e", JS_ENGINE, str(ROOT/"web/core.js")], input=json.dumps(packs),
                              text=True, capture_output=True, check=True)
@@ -775,7 +807,7 @@ def test_the_page_js_engine_agrees_with_the_rust_engine_on_every_pilot_problem()
             # Both engines confirm the stated answer two ways, with nothing left to look at.
             assert result["ok"] and not result["notes"] and not result["doubts"], (where, result)
             # Both follow the known mistake to the same wrong answer.
-            assert [read(result["trap"])] == [read(t) for t in rust[result["id"]]["grades"]["traps"]], where
+            assert [read(result["trap"])] == [read(t) for t in rust[result["id"]]["traps"]], where
             seen += 1
     assert seen == 968
     # With the mistake's answer stated in place of the right one, the JS engine refuses every problem, as Rust would.

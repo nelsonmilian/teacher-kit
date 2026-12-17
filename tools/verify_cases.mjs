@@ -1,10 +1,12 @@
-// Compare the two real problem checkers, then feed serialized results to the
-// same grader the answer box calls. No trusted answer is taken from an engine.
+// Compare the two real problem checkers, then, with the answer box on (KIT_ANSWER_BOX=1), feed serialized results to
+// the same grader the box calls. The box is off by default (docs/architecture-tiers.md), and then no grade is asked.
+// No trusted answer is taken from an engine.
 import {readFileSync} from "node:fs";
 import {createRequire} from "node:module";
 import {loadKitWasm, reportToKitResults} from "../src/kit_check.mjs";
 const Core = createRequire(import.meta.url)("../web/core.js");
 const wasm = await loadKitWasm();
+const answerBox = process.env.KIT_ANSWER_BOX === "1";
 
 function verify(c, checker) {
   const js = checker === "js";
@@ -34,9 +36,11 @@ function verify(c, checker) {
     key: result.ok === true,
     clean: !result.doubts?.length && !result.notes?.length,
     wrongKey: check(c.reject).ok === false,
-    accepted: grade(c.answer) === "right",
-    rejected: grade(c.reject) === "notYet",
   };
+  if (answerBox) {
+    tests.accepted = grade(c.answer) === "right";
+    tests.rejected = grade(c.reject) === "notYet";
+  }
   const notes = [...(result.notes || []), ...(result.doubts || [])];
   function responses(inputs, accepts) {
     const failures = inputs.split("¦").filter(s => {
@@ -47,8 +51,8 @@ function verify(c, checker) {
     if (failures.length) notes.push("Unexpected grade for " + failures.join(" / "));
     return !failures.length;
   }
-  if (c.also) tests.equivalent = responses(c.also, true);
-  if (c.avoid) tests.exclusions = responses(c.avoid, false);
+  if (answerBox && c.also) tests.equivalent = responses(c.also, true);
+  if (answerBox && c.avoid) tests.exclusions = responses(c.avoid, false);
   const broken = Object.keys(tests).filter(k => !tests[k]);
   if (broken.length) notes.unshift("Failed " + broken.join(", "));
   return {...tests, pass: broken.length === 0, notes};

@@ -335,17 +335,22 @@ def test_a_page_for_students_carries_its_worksheet_drawn_and_none_of_its_answers
     assert "A hall has 12 rows of 7 seats" in drawn["modes"]["en"]["worksheet"] and "Una sala tiene 12 filas" in drawn["modes"]["both"]["worksheet"]
     assert ">84<" not in json.dumps(drawn), "no answer on the page"
     assert "13 rows of 8 seats" in page_of(build_page.build(fixture, students=True, version="B"))["modes"]["en"]["worksheet"]
+    # A pack with an answer not confirmed makes no page for students.
+    (tmp_path / "wrong.toml").write_text(fixture.read_text(encoding="utf-8").replace('answer = "84"', 'answer = "85"'), encoding="utf-8")
+    with pytest.raises(build_page.PackError, match=r"A page for students is built from a pack whose every answer is confirmed.*hall: The pack states 85"):
+        build_page.build(tmp_path / "wrong.toml", students=True)
+
+
+@pytest.mark.answer_box
+def test_a_page_to_answer_on_screen_carries_the_pack_and_the_engine_that_reads_it():
     # On screen, the whole pack, to read each typed answer against, and the engine that reads it.
+    fixture = Path(__file__).parent / "fixtures" / "versions_pack.toml"
     html = build_page.build(fixture, students=True, on_screen=True)
     typed = pack_in(html)
     assert typed["on_screen"] is True and typed["problem"][0]["answer"] == "84" and 'id="kit-core"' in html
     assert page_of(html)["hints"]["es"]["hall"][0] == "Cada fila tiene el mismo número de asientos."
     with pytest.raises(build_page.PackError, match=r"--on-screen is for a page for students"):
         build_page.build(fixture, on_screen=True)
-    # A pack with an answer not confirmed makes no page for students.
-    (tmp_path / "wrong.toml").write_text(fixture.read_text(encoding="utf-8").replace('answer = "84"', 'answer = "85"'), encoding="utf-8")
-    with pytest.raises(build_page.PackError, match=r"A page for students is built from a pack whose every answer is confirmed.*hall: The pack states 85"):
-        build_page.build(tmp_path / "wrong.toml", students=True)
     young = Path(__file__).parent.parent / "samples" / "counting-to-five" / "pack.toml"
     with pytest.raises(build_page.PackError, match=r"A young sheet is answered on paper"):
         build_page.build(young, students=True, on_screen=True)

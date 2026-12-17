@@ -6,10 +6,14 @@
     python3 tools/check.py --release   the gate before a release: every check above with the browser tests, the full
                                        proof and its 44 controls where the record is stale, and the maps rebuilt from
                                        the fresh record
+    python3 tools/check.py --answer-box   with any of the above: also hold the answer box, kept as it is and off by
+                                       default (docs/architecture-tiers.md), to its tests and to the evidence it
+                                       grades (KIT_ANSWER_BOX=1)
 """
 from __future__ import annotations
 
 import argparse
+import os
 import shutil
 import subprocess
 import sys
@@ -19,9 +23,9 @@ ROOT = Path(__file__).resolve().parent.parent
 RECORD = "dist/standard-audit/rust-proof.json"
 
 
-def run(command):
+def run(command, env=None):
     print(f"$ {' '.join(command)}", flush=True)
-    return subprocess.run(command, cwd=ROOT).returncode
+    return subprocess.run(command, cwd=ROOT, env=env).returncode
 
 
 def main(arguments):
@@ -29,7 +33,11 @@ def main(arguments):
     parser.add_argument("--browser", action="store_true", help="include headless Chrome tests")
     parser.add_argument("--proof", action="store_true", help="have Lean prove the translated Rust engine. Install the pinned tools once: see tools/standard_audit/rust_proof/README.md")
     parser.add_argument("--release", action="store_true", help="the gate before a release: every check, the browser tests, a fresh proof record and the maps built from it")
+    parser.add_argument("--answer-box", action="store_true", help="also test the answer box, off by default, and hold the evidence to what it grades")
     options = parser.parse_args(arguments)
+    # The answer box is off unless asked for: its tests are skipped, and the evidence asks it for no grade.
+    on = options.answer_box or os.environ.get("KIT_ANSWER_BOX") == "1"
+    env = dict(os.environ, KIT_ANSWER_BOX="1" if on else "0")
     steps = [
         [sys.executable, "tools/sync_skills.py", "--check"],
         [sys.executable, "tools/get_algebra.py", "--check"],
@@ -56,7 +64,7 @@ def main(arguments):
              "--rust-report", RECORD],
         ]
     for step in steps:
-        code = run(step)
+        code = run(step, env)
         if code != 0:
             return code
     return 0
