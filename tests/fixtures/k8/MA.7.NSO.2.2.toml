@@ -1,0 +1,68 @@
+checker = "dsl"
+example = false
+grade = 7
+benchmarks = ["MA.7.NSO.2.2"]
+langs = ["en"]
+
+[title]
+en = 'The four operations on rational numbers'
+
+# Add: unlike denominators and unlike signs.
+[[problem]]
+id = 'add'
+level = 'practice'
+form = 'direct'
+answer = '1/12'
+given = { an = -3, ad = 4, bn = 5, bd = 6 }
+check = 'given.an / given.ad + given.bn / given.bd'
+cross_check = '(given.an * given.bd + given.bn * given.ad) / (given.ad * given.bd)'
+trap = '(given.an + given.bn) / (given.ad + given.bd)'
+text = { en = 'Find \(\frac{{given.an}}{{given.ad}} + \frac{{given.bn}}{{given.bd}}\).' }
+work = { en = 'Write both fractions with one denominator.' }
+hints = { en = ['Use twelfths.', 'Negative three fourths is negative 9 twelfths.', 'Five sixths is 10 twelfths.'] }
+solution = { en = ['Negative 9 twelfths plus 10 twelfths.', 'The sum is {}.'] }
+
+# Subtract: a negative decimal taken away.
+[[problem]]
+id = 'subtract'
+level = 'practice'
+form = 'mistake'
+answer = '3.75'
+given = { a = '1.5', b = '-2.25' }
+check = 'given.a - given.b'
+cross_check = 'given.a + abs(given.b)'
+trap = 'given.a + given.b'
+text = { en = 'Kim says \({given.a} - ({given.b})\) is negative 0.75. Find \({given.a} - ({given.b})\).' }
+work = { en = 'Rewrite the subtraction as adding the opposite.' }
+hints = { en = ['Subtracting a number is adding its opposite.', 'The opposite of negative 2.25 is 2.25.', 'Find 1.5 plus 2.25.'] }
+solution = { en = ['\({given.a} - ({given.b}) = {given.a} + 2.25\).', 'The difference is {}.'] }
+
+# Multiply: two negative factors.
+[[problem]]
+id = 'multiply'
+level = 'practice'
+form = 'direct'
+answer = '1 1/2'
+given = { an = -2, ad = 3, bn = -9, bd = 4 }
+check = 'given.an / given.ad * (given.bn / given.bd)'
+cross_check = '(given.an * given.bn) / (given.ad * given.bd)'
+trap = 'given.an * abs(given.bn) / (given.ad * given.bd)'
+text = { en = 'Find \(\frac{{given.an}}{{given.ad}} \times \frac{{given.bn}}{{given.bd}}\).' }
+work = { en = 'Decide the sign before you multiply.' }
+hints = { en = ['A negative times a negative is positive.', '2 times 9 is 18 and 3 times 4 is 12.', '18 twelfths is 1 whole and 6 twelfths.'] }
+solution = { en = ['Two negative factors make a positive product: 18 twelfths.', '18 twelfths is {}.'] }
+
+# Divide: a negative fraction by a fraction.
+[[problem]]
+id = 'divide'
+level = 'stretch'
+form = 'backwards'
+answer = '-2 1/2'
+given = { an = -5, ad = 8, bn = 1, bd = 4 }
+check = 'given.an / given.ad / (given.bn / given.bd)'
+cross_check = 'given.an / given.ad * (given.bd / given.bn)'
+trap = 'given.an / given.ad * (given.bn / given.bd)'
+text = { en = 'What number times \(\frac{{given.bn}}{{given.bd}}\) gives \(\frac{{given.an}}{{given.ad}}\)?' }
+work = { en = 'Write the division, then multiply by the reciprocal.' }
+hints = { en = ['Divide negative five eighths by one fourth.', 'Dividing by one fourth is multiplying by 4.', 'Negative 20 eighths is negative 2 and 4 eighths.'] }
+solution = { en = ['\(\frac{{given.an}}{{given.ad}} \div \frac{{given.bn}}{{given.bd}}\) is negative five eighths times 4.', 'That is negative 20 eighths, which is {}.'] }

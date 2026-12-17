@@ -337,7 +337,7 @@ fn shape_from_corners(p: Vec<Pt>) -> Result<ShapeData, MathError> {
             if !before.x.is_zero() && !after.x.is_zero() {
                 let m1 = before.y.checked_div(&before.x)?;
                 let m2 = after.y.checked_div(&after.x)?;
-                assert!(
+                kit_math::certified!(
                     kit_math::school::geometry::check_line_rel(
                         kit_math::school::geometry::LineRel::Perpendicular,
                         &m1.to_ratio(),
@@ -378,7 +378,7 @@ fn shape_from_corners(p: Vec<Pt>) -> Result<ShapeData, MathError> {
                 if !edges[i].x.is_zero() && !edges[k].x.is_zero() {
                     let m1 = edges[i].y.checked_div(&edges[i].x)?;
                     let m2 = edges[k].y.checked_div(&edges[k].x)?;
-                    assert!(
+                    kit_math::certified!(
                         kit_math::school::geometry::check_line_rel(
                             kit_math::school::geometry::LineRel::Parallel,
                             &m1.to_ratio(),
@@ -421,7 +421,7 @@ fn shape_from_corners(p: Vec<Pt>) -> Result<ShapeData, MathError> {
             } else {
                 kit_math::school::shapes::TriangleKind::Scalene
             };
-            assert!(
+            kit_math::certified!(
                 kit_math::school::shapes::check_triangle_class(
                     &a.to_ratio(),
                     &b.to_ratio(),
@@ -441,7 +441,7 @@ fn shape_from_corners(p: Vec<Pt>) -> Result<ShapeData, MathError> {
             } else {
                 kit_math::school::shapes::QuadKind::Parallelogram
             };
-            assert!(
+            kit_math::certified!(
                 kit_math::school::shapes::check_quad_class(
                     &p[0].x.to_ratio(),
                     &p[0].y.to_ratio(),

@@ -11,6 +11,7 @@ import shutil
 from pathlib import Path
 
 import capabilities
+import examples as packs
 from capabilities import work_plan
 from files import HERE, OUT, ROOT, WASM, digest, write_json
 from reviewed import DRAFT, REVIEW, entry
@@ -23,7 +24,13 @@ PDF = "https://cpalmsmediaprod.blob.core.windows.net/uploads/docs/standards/best
 # The claims of the statement list, as the map names them. The runner has Lean's comparator judge each one.
 PROOFS = {name.replace("_", " "): pair for name, pair in CLAIMS.items()}
 
+# A lesson the engine generates is checked in its standard's pack: the derivation says which benchmark it is for.
+# A benchmark bound through a worksheet pack names its problems by required action, and has a pack of its own.
 FIXTURES = {"MA.7.AR.2": "ma7_linear.toml", "MA.8.AR.2": "ma8_ar2.toml"}
+
+
+def generic(row):
+    return isinstance(row.get("examples"), dict)
 
 
 def build():
@@ -56,7 +63,9 @@ def build():
                 raise ValueError(f"Review required for {code}")
             row.update(record, printed_page=b["page"]-5)
             capabilities.link(caps, row, bound, extra)
-            if record["examples"]:
+            if generic(row) and record["examples"]:
+                row["fixture"] = str(packs.pack_path(code).relative_to(ROOT))
+            elif record["examples"]:
                 row["fixture"] = "tests/fixtures/"+FIXTURES[b["standard"]]
         rows.append(row)
     return dict(catalog=digest(SOURCE), capabilities=caps, mapping=capabilities.fingerprints(),
@@ -78,7 +87,13 @@ def check_examples(index):
         for r in results:
             if r.get("ok") and r.get("derivation"):
                 examples[parent, r["id"]] = r
+    bound = [row for row in index["rows"] if generic(row) and row["examples"]]
+    found = packs.reports(row["code"] for row in bound) if bound else {}
+    for row in bound:
+        row["assignments"], row["exercised"] = packs.check(row, row["plan"]["linked"], found[row["code"]])
     for row in index["rows"]:
+        if generic(row):
+            continue
         linear = "linear grammar" in row.get("links", [])
         assignments, readers = {}, {}
         for problem in row.get("examples", []):
@@ -105,8 +120,13 @@ def check_examples(index):
 def checked_index(rust_report=None):
     data = build()
     check_examples(data)
-    data["runtime"] = dict(wasm=digest(WASM), fixtures={
-        name: digest(ROOT/"tests/fixtures"/name) for name in FIXTURES.values()})
+    fixtures = {name: digest(ROOT/"tests/fixtures"/name) for name in FIXTURES.values()}
+    for row in data["rows"]:
+        if generic(row) and row["examples"]:
+            fixtures[row["fixture"].removeprefix("tests/fixtures/")] = digest(ROOT/row["fixture"])
+    if len(fixtures) > len(FIXTURES):
+        fixtures[str(packs.RESPONSES.relative_to(ROOT/"tests/fixtures"))] = digest(packs.RESPONSES)
+    data["runtime"] = dict(wasm=digest(WASM), fixtures=fixtures)
     data["implementation"] = None
     if rust_report:
         record = json.loads(rust_report.read_text())

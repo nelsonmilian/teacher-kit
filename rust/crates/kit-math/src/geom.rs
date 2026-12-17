@@ -19,22 +19,21 @@ fn certify_nonneg_sqrt(radicand: &Rational, rad: &RadicalSum) {
     let zero_r = Rational::zero().to_ratio();
     if let Some(cr) = rad.as_rational() {
         let cr_r = cr.to_ratio();
-        assert!(
+        crate::certified!(
             crate::school::order::check_order(&zero_r, &cr_r, crate::school::order::CmpOp::Le)
                 && crate::school::fraction::check_product(&cr_r, &cr_r, &radicand.to_ratio()),
             "rational square root failed proved check"
         );
     } else {
-        assert_eq!(
-            rad.terms.len(),
-            1,
-            "single-radicand square root must have one square-free radical term"
+        crate::certified!(
+            (rad.terms.len()) == (1),
+            "single-radicand square root must have one square-free radical term",
         );
         let (&s_rad, k) = rad.terms.iter().next().expect("nonempty radical");
-        assert!(s_rad > 1, "irrational radical must have radicand > 1");
+        crate::certified!(s_rad > 1, "irrational radical must have radicand > 1");
         let s_rat = Rational::new(num_bigint::BigInt::from(s_rad), num_bigint::BigInt::from(1))
             .expect("unit denominator");
-        assert!(
+        crate::certified!(
             crate::school::order::check_order(&zero_r, &k.to_ratio(), crate::school::order::CmpOp::Lt)
                 && crate::school::exponents::check_radical_product(
                     &radicand.to_ratio(),
@@ -56,7 +55,7 @@ impl Point {
         let dx = other.x.clone() - self.x.clone();
         let dy = other.y.clone() - self.y.clone();
         let d2 = dx.clone() * dx.clone() + dy.clone() * dy.clone();
-        assert!(
+        crate::certified!(
             crate::school::geometry::check_dist_sq(
                 &self.x.to_ratio(),
                 &self.y.to_ratio(),
@@ -70,7 +69,7 @@ impl Point {
         certify_nonneg_sqrt(&d2, &rad);
         if !dx.is_zero() && !dy.is_zero() {
             if let Some(c) = rad.as_rational() {
-                assert!(
+                crate::certified!(
                     crate::school::exponents::check_pythagoras(
                         &dx.abs().to_ratio(),
                         &dy.abs().to_ratio(),
@@ -89,7 +88,7 @@ impl Point {
             x: (self.x.clone() + other.x.clone()).checked_div(&two)?,
             y: (self.y.clone() + other.y.clone()).checked_div(&two)?,
         };
-        assert!(
+        crate::certified!(
             crate::school::geometry::check_midpoint(
                 &self.x.to_ratio(),
                 &self.y.to_ratio(),
@@ -121,7 +120,7 @@ impl Point {
             x: (q.clone() * self.x.clone() + p.clone() * other.x.clone()).checked_div(&denom)?,
             y: (q.clone() * self.y.clone() + p.clone() * other.y.clone()).checked_div(&denom)?,
         };
-        assert!(
+        crate::certified!(
             crate::school::geometry::check_section_point(
                 &self.x.to_ratio(),
                 &self.y.to_ratio(),
@@ -146,7 +145,7 @@ impl Point {
         }
         let dy = other.y.clone() - self.y.clone();
         let m = dy.checked_div(&dx)?;
-        assert!(
+        crate::certified!(
             crate::school::geometry::check_slope(
                 &self.x.to_ratio(),
                 &self.y.to_ratio(),
@@ -166,7 +165,7 @@ impl Point {
         let neg_one = Rational::from_i64(-1).to_ratio();
         let neg_b = (-b.clone()).to_ratio();
         let mr = m.to_ratio();
-        assert!(
+        crate::certified!(
             crate::school::geometry::check_point_on_line(
                 &mr, &neg_one, &neg_b, &self.x.to_ratio(), &self.y.to_ratio(),
             ) && crate::school::geometry::check_point_on_line(
@@ -205,7 +204,7 @@ impl Vector2 {
             dx: self.dx.clone() + rhs.dx.clone(),
             dy: self.dy.clone() + rhs.dy.clone(),
         };
-        assert!(
+        crate::certified!(
             crate::school::linalg::check_vec2_op(
                 crate::school::linalg::Vec2Op::Add,
                 &self.dx.to_ratio(),
@@ -225,7 +224,7 @@ impl Vector2 {
             dx: self.dx.clone() - rhs.dx.clone(),
             dy: self.dy.clone() - rhs.dy.clone(),
         };
-        assert!(
+        crate::certified!(
             crate::school::linalg::check_vec2_op(
                 crate::school::linalg::Vec2Op::Sub,
                 &self.dx.to_ratio(),
@@ -245,7 +244,7 @@ impl Vector2 {
             dx: self.dx.clone() * k.clone(),
             dy: self.dy.clone() * k.clone(),
         };
-        assert!(
+        crate::certified!(
             crate::school::linalg::check_vec2_scale(
                 &k.to_ratio(),
                 &self.dx.to_ratio(),
@@ -260,7 +259,7 @@ impl Vector2 {
 
     pub fn dot(&self, rhs: &Self) -> Rational {
         let out = self.dx.clone() * rhs.dx.clone() + self.dy.clone() * rhs.dy.clone();
-        assert!(
+        crate::certified!(
             crate::school::linalg::check_vec2_dot(
                 &self.dx.to_ratio(),
                 &self.dy.to_ratio(),
@@ -275,7 +274,7 @@ impl Vector2 {
 
     pub fn cross(&self, rhs: &Self) -> Rational {
         let out = self.dx.clone() * rhs.dy.clone() - self.dy.clone() * rhs.dx.clone();
-        assert!(
+        crate::certified!(
             crate::school::linalg::check_vec2_cross(
                 &self.dx.to_ratio(),
                 &self.dy.to_ratio(),
@@ -323,7 +322,7 @@ pub fn polygon_area(points: &[Point]) -> Result<Rational, MathError> {
     let area = sum.abs().checked_div(&Rational::from_i64(2))?;
     let xs: Vec<_> = points.iter().map(|p| p.x.to_ratio()).collect();
     let ys: Vec<_> = points.iter().map(|p| p.y.to_ratio()).collect();
-    assert!(
+    crate::certified!(
         crate::school::mensuration::check_shoelace_area(&xs, &ys, &area.to_ratio()),
         "polygon_area failed proved shoelace check"
     );
@@ -335,7 +334,7 @@ pub fn line_relation(m1: &Rational, m2: &Rational) -> &'static str {
     let r1 = m1.to_ratio();
     let r2 = m2.to_ratio();
     if *m1 == *m2 {
-        assert!(
+        crate::certified!(
             crate::school::geometry::check_line_rel(
                 crate::school::geometry::LineRel::Parallel,
                 &r1,
@@ -345,7 +344,7 @@ pub fn line_relation(m1: &Rational, m2: &Rational) -> &'static str {
         );
         "parallel"
     } else if m1.clone() * m2.clone() == Rational::from_i64(-1) {
-        assert!(
+        crate::certified!(
             crate::school::geometry::check_line_rel(
                 crate::school::geometry::LineRel::Perpendicular,
                 &r1,
@@ -355,7 +354,7 @@ pub fn line_relation(m1: &Rational, m2: &Rational) -> &'static str {
         );
         "perpendicular"
     } else {
-        assert!(
+        crate::certified!(
             !crate::school::geometry::check_line_rel(
                 crate::school::geometry::LineRel::Parallel,
                 &r1,
@@ -379,7 +378,7 @@ pub fn rect_area(length: &Rational, width: &Rational) -> Result<Rational, MathEr
         ));
     }
     let area = length.clone() * width.clone();
-    assert!(
+    crate::certified!(
         crate::school::mensuration::check_rect_area(
             &length.to_ratio(),
             &width.to_ratio(),
@@ -398,7 +397,7 @@ pub fn triangle_area(base: &Rational, height: &Rational) -> Result<Rational, Mat
         ));
     }
     let area = (base.clone() * height.clone()).checked_div(&Rational::from_i64(2))?;
-    assert!(
+    crate::certified!(
         crate::school::mensuration::check_triangle_area(
             &base.to_ratio(),
             &height.to_ratio(),
@@ -421,7 +420,7 @@ pub fn trapezoid_area(
         ));
     }
     let area = ((b1.clone() + b2.clone()) * height.clone()).checked_div(&Rational::from_i64(2))?;
-    assert!(
+    crate::certified!(
         crate::school::mensuration::check_trapezoid_area(
             &b1.to_ratio(),
             &b2.to_ratio(),
@@ -459,7 +458,7 @@ pub fn triangle_class(
     } else {
         (crate::school::shapes::TriangleKind::Scalene, "scalene")
     };
-    assert!(
+    crate::certified!(
         crate::school::shapes::check_triangle_class(
             &a.to_ratio(),
             &b.to_ratio(),
@@ -488,7 +487,7 @@ pub fn polygon_perimeter(sides: &[Rational]) -> Result<Rational, MathError> {
         total = total + s.clone();
     }
     let sr: Vec<_> = sides.iter().map(Rational::to_ratio).collect();
-    assert!(
+    crate::certified!(
         crate::school::mensuration::check_perimeter(&sr, &total.to_ratio()),
         "polygon_perimeter failed proved check"
     );
@@ -503,7 +502,7 @@ pub fn prism_volume(base_area: &Rational, height: &Rational) -> Result<Rational,
         ));
     }
     let vol = base_area.clone() * height.clone();
-    assert!(
+    crate::certified!(
         crate::school::mensuration::check_prism_volume(
             &base_area.to_ratio(),
             &height.to_ratio(),
@@ -527,7 +526,7 @@ pub fn box_surface_area(
     }
     let sa = Rational::from_i64(2)
         * (l.clone() * w.clone() + l.clone() * h.clone() + w.clone() * h.clone());
-    assert!(
+    crate::certified!(
         crate::school::mensuration::check_box_surface_area(
             &l.to_ratio(),
             &w.to_ratio(),
@@ -547,7 +546,7 @@ pub fn pyramid_volume(base_area: &Rational, height: &Rational) -> Result<Rationa
         ));
     }
     let vol = (base_area.clone() * height.clone()).checked_div(&Rational::from_i64(3))?;
-    assert!(
+    crate::certified!(
         crate::school::mensuration::check_pyramid_volume(
             &base_area.to_ratio(),
             &height.to_ratio(),
@@ -581,7 +580,7 @@ pub fn angle_pair(kind: &str, alpha: &Rational) -> Result<Rational, MathError> {
         ));
     }
     let beta = target - alpha.clone();
-    assert!(
+    crate::certified!(
         crate::school::geometry::check_angle_pair(pair_kind, &alpha.to_ratio(), &beta.to_ratio()),
         "angle_pair failed proved check"
     );
@@ -598,7 +597,7 @@ pub fn polygon_angle_sum(n: u32) -> Result<u64, MathError> {
     let total = u64::from(n - 2)
         .checked_mul(180)
         .ok_or_else(|| MathError::Overflow("polygon_angle_sum overflow".into()))?;
-    assert!(
+    crate::certified!(
         crate::school::geometry::check_polygon_angle_sum(n, total),
         "polygon_angle_sum failed proved check"
     );
@@ -633,7 +632,7 @@ pub fn similar_sss(
         &c2.to_ratio(),
         &k.to_ratio(),
     );
-    assert_eq!(ok, same, "similar_sss failed proved check");
+    crate::certified!((ok) == (same), "similar_sss failed proved check");
     Ok(if same { Some(k) } else { None })
 }
 
@@ -650,7 +649,7 @@ pub fn hypotenuse(a: &Rational, b: &Rational) -> Result<RadicalSum, MathError> {
     let a2 = a.clone() * a.clone();
     let b2 = b.clone() * b.clone();
     let c2 = a2.clone() + b2.clone();
-    assert!(
+    crate::certified!(
         crate::school::fraction::check_product(&a.to_ratio(), &a.to_ratio(), &a2.to_ratio())
             && crate::school::fraction::check_product(&b.to_ratio(), &b.to_ratio(), &b2.to_ratio())
             && crate::school::fraction::check_sum(&a2.to_ratio(), &b2.to_ratio(), &c2.to_ratio()),
@@ -659,7 +658,7 @@ pub fn hypotenuse(a: &Rational, b: &Rational) -> Result<RadicalSum, MathError> {
     let c = RadicalSum::sqrt_rational(&c2)?;
     certify_nonneg_sqrt(&c2, &c);
     if let Some(cr) = c.as_rational() {
-        assert!(
+        crate::certified!(
             crate::school::exponents::check_pythagoras(
                 &a.to_ratio(),
                 &b.to_ratio(),
@@ -681,16 +680,15 @@ pub fn point_on_circle(center: &Point, r: &Rational, pt: &Point) -> Result<bool,
     let dx = pt.x.clone() - center.x.clone();
     let dy = pt.y.clone() - center.y.clone();
     let on = dx.clone() * dx + dy.clone() * dy == r.clone() * r.clone();
-    assert_eq!(
-        crate::school::shapes::check_point_on_circle(
+    crate::certified!(
+        (crate::school::shapes::check_point_on_circle(
             &center.x.to_ratio(),
             &center.y.to_ratio(),
             &r.to_ratio(),
             &pt.x.to_ratio(),
             &pt.y.to_ratio(),
-        ),
-        on,
-        "point_on_circle failed proved check"
+        )) == (on),
+        "point_on_circle failed proved check",
     );
     Ok(on)
 }
@@ -708,7 +706,7 @@ pub fn arc_sector(angle_deg: &Rational, total: &Rational) -> Result<Rational, Ma
         ));
     }
     let part = (angle_deg.clone() * total.clone()).checked_div(&Rational::from_i64(360))?;
-    assert!(
+    crate::certified!(
         crate::school::shapes::check_circle_arc_sector(
             &angle_deg.to_ratio(),
             &total.to_ratio(),
@@ -732,7 +730,7 @@ pub fn avg_rate(
         ));
     }
     let rate = (y2.clone() - y1.clone()).checked_div(&(x2.clone() - x1.clone()))?;
-    assert!(
+    crate::certified!(
         crate::school::series::check_avg_rate(
             &x1.to_ratio(),
             &y1.to_ratio(),
@@ -748,7 +746,7 @@ pub fn avg_rate(
 /// Evaluate exact affine model `rate * x + base`, certified by `series::check_affine_model`.
 pub fn affine_model(rate: &Rational, x: &Rational, base: &Rational) -> Rational {
     let total = rate.clone() * x.clone() + base.clone();
-    assert!(
+    crate::certified!(
         crate::school::series::check_affine_model(
             &rate.to_ratio(),
             &x.to_ratio(),

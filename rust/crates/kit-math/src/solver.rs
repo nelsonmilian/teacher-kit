@@ -58,16 +58,15 @@ impl Interval {
         let rx = x.to_ratio();
         match (&self.low, &self.high) {
             (Some(a), Some(b)) => {
-                assert_eq!(
-                    crate::school::series::check_interval_mem(
+                crate::certified!(
+                    (crate::school::series::check_interval_mem(
                         &a.to_ratio(),
                         self.low_closed,
                         &b.to_ratio(),
                         self.high_closed,
                         &rx,
-                    ),
-                    Ok(out),
-                    "bounded interval membership failed proved check"
+                    )) == (Ok(out)),
+                    "bounded interval membership failed proved check",
                 );
             }
             (Some(a), None) => {
@@ -76,10 +75,9 @@ impl Interval {
                 } else {
                     crate::school::order::CmpOp::Gt
                 };
-                assert_eq!(
-                    crate::school::order::check_order(&rx, &a.to_ratio(), op),
-                    out,
-                    "lower-bounded ray membership failed proved order check"
+                crate::certified!(
+                    (crate::school::order::check_order(&rx, &a.to_ratio(), op)) == (out),
+                    "lower-bounded ray membership failed proved order check",
                 );
             }
             (None, Some(b)) => {
@@ -88,14 +86,13 @@ impl Interval {
                 } else {
                     crate::school::order::CmpOp::Lt
                 };
-                assert_eq!(
-                    crate::school::order::check_order(&rx, &b.to_ratio(), op),
-                    out,
-                    "upper-bounded ray membership failed proved order check"
+                crate::certified!(
+                    (crate::school::order::check_order(&rx, &b.to_ratio(), op)) == (out),
+                    "upper-bounded ray membership failed proved order check",
                 );
             }
             (None, None) => {
-                assert!(
+                crate::certified!(
                     out && crate::school::fraction::check_same(&rx, &rx),
                     "unbounded interval membership failed proved check"
                 );
@@ -331,7 +328,7 @@ pub fn solve_poly(poly: &Poly, allow_complex: bool) -> Result<Vec<Value>, MathEr
             let b = rem.coeffs[1].clone();
             let a = rem.coeffs[2].clone();
             let disc = b.clone() * b.clone() - Rational::from_i64(4) * a.clone() * c.clone();
-            assert!(
+            crate::certified!(
                 crate::school::poly::check_quadratic_disc(
                     &a.to_ratio(),
                     &b.to_ratio(),
@@ -343,7 +340,7 @@ pub fn solve_poly(poly: &Poly, allow_complex: bool) -> Result<Vec<Value>, MathEr
             let two_a = Rational::from_i64(2) * a.clone();
             if disc.is_zero() {
                 let r = (-b.clone()).checked_div(&two_a)?;
-                assert!(
+                crate::certified!(
                     crate::school::poly::check_quadratic_root(
                         &a.to_ratio(),
                         &b.to_ratio(),
@@ -352,7 +349,7 @@ pub fn solve_poly(poly: &Poly, allow_complex: bool) -> Result<Vec<Value>, MathEr
                     ),
                     "double quadratic root failed proved check"
                 );
-                assert!(
+                crate::certified!(
                     crate::school::poly::check_quadratic_vieta(
                         &a.to_ratio(),
                         &b.to_ratio(),
@@ -370,7 +367,7 @@ pub fn solve_poly(poly: &Poly, allow_complex: bool) -> Result<Vec<Value>, MathEr
                 let r1 = neg_b.sub(&sqrt_d).div(&denom)?;
                 let r2 = neg_b.add(&sqrt_d).div(&denom)?;
                 if let (Some(q1), Some(q2)) = (r1.as_rational(), r2.as_rational()) {
-                    assert!(
+                    crate::certified!(
                         crate::school::poly::check_quadratic_root(
                             &a.to_ratio(),
                             &b.to_ratio(),
@@ -396,7 +393,7 @@ pub fn solve_poly(poly: &Poly, allow_complex: bool) -> Result<Vec<Value>, MathEr
                     // exact conjugate structure, radical simplification, Vieta relations, and
                     // exact substitution into `a*x^2 + b*x + c == 0` for both roots.
                     let extract_quad_rad = |r: &RadicalSum| -> (Rational, u64, Rational) {
-                        assert!(
+                        crate::certified!(
                             r.terms.len() <= 2,
                             "irrational quadratic root must have at most rational + one radical term"
                         );
@@ -405,7 +402,7 @@ pub fn solve_poly(poly: &Poly, allow_complex: bool) -> Result<Vec<Value>, MathEr
                         let (&s_rad, q_coeff) = rad_terms
                             .next()
                             .expect("irrational quadratic root must have one square-free radical term");
-                        assert!(
+                        crate::certified!(
                             rad_terms.next().is_none(),
                             "irrational quadratic root must have only one radical term"
                         );
@@ -413,7 +410,7 @@ pub fn solve_poly(poly: &Poly, allow_complex: bool) -> Result<Vec<Value>, MathEr
                     };
                     let (p1, s1, q1) = extract_quad_rad(&r1);
                     let (p2, s2, q2) = extract_quad_rad(&r2);
-                    assert_eq!(s1, s2, "conjugate irrational quadratic roots must share radicand");
+                    crate::certified!((s1) == (s2), "conjugate irrational quadratic roots must share radicand");
                     let s_rat = Rational::new(s1.into(), num_bigint::BigInt::from(1))
                         .expect("nonzero");
                     let zero_r = Rational::zero().to_ratio();
@@ -430,7 +427,7 @@ pub fn solve_poly(poly: &Poly, allow_complex: bool) -> Result<Vec<Value>, MathEr
                         + b.clone() * p2.clone()
                         + c.clone();
                     let subst_rad_2 = (two_a.clone() * p2.clone() + b.clone()) * q2.clone();
-                    assert!(
+                    crate::certified!(
                         crate::school::fraction::check_same(&p1.to_ratio(), &p2.to_ratio())
                             && crate::school::fraction::check_sum(&q1.to_ratio(), &q2.to_ratio(), &zero_r)
                             && !crate::school::fraction::check_same(&q2.to_ratio(), &zero_r)
@@ -491,7 +488,7 @@ pub fn solve_poly(poly: &Poly, allow_complex: bool) -> Result<Vec<Value>, MathEr
                 };
                 let zm_im = z_minus.part(true);
                 let zp_im = z_plus.part(true);
-                assert!(
+                crate::certified!(
                     zm_im.add(&zp_im)?.is_zero()
                         && zm_im.sign()? == std::cmp::Ordering::Less
                         && zp_im.sign()? == std::cmp::Ordering::Greater,
@@ -515,7 +512,7 @@ pub fn solve_poly(poly: &Poly, allow_complex: bool) -> Result<Vec<Value>, MathEr
                 let subst_im_p = two_a.clone() * zp_re.clone() + b.clone();
                 let zero_r = Rational::zero().to_ratio();
                 let four_a_sq = two_a.clone() * two_a.clone();
-                assert!(
+                crate::certified!(
                     crate::school::fraction::check_same(&zm_re.to_ratio(), &zp_re.to_ratio())
                         && crate::school::fraction::check_same(&zm_im_sq.to_ratio(), &zp_im_sq.to_ratio())
                         && crate::school::fraction::check_quotient(
@@ -546,7 +543,7 @@ pub fn solve_poly(poly: &Poly, allow_complex: bool) -> Result<Vec<Value>, MathEr
                 );
                 match zp_im.clone().into_value() {
                     Value::Rational(im_q) => {
-                        assert!(
+                        crate::certified!(
                             crate::school::fraction::check_product(
                                 &im_q.to_ratio(),
                                 &im_q.to_ratio(),
@@ -561,7 +558,7 @@ pub fn solve_poly(poly: &Poly, allow_complex: bool) -> Result<Vec<Value>, MathEr
                             let az2 = crate::Complex::from_real(a.clone()).mul(&z.mul(&z));
                             let bz = crate::Complex::from_real(b.clone()).mul(&z);
                             let eval_z = az2.add(&bz).add(&crate::Complex::from_real(c.clone()));
-                            assert!(
+                            crate::certified!(
                                 crate::school::fraction::check_same(&eval_z.re.to_ratio(), &zero_r)
                                     && crate::school::fraction::check_same(&eval_z.im.to_ratio(), &zero_r),
                                 "rational-imaginary complex quadratic root failed proved Complex substitution"
@@ -569,11 +566,11 @@ pub fn solve_poly(poly: &Poly, allow_complex: bool) -> Result<Vec<Value>, MathEr
                         }
                     }
                     Value::Radical(im_rad) => {
-                        assert_eq!(im_rad.terms.len(), 1);
+                        crate::certified!((im_rad.terms.len()) == (1));
                         let (&s_rad, k) = im_rad.terms.iter().next().expect("nonempty radical");
                         let s_rat = Rational::new(s_rad.into(), num_bigint::BigInt::from(1))
                             .expect("unit denominator");
-                        assert!(
+                        crate::certified!(
                             crate::school::exponents::check_radical_product(
                                 &zp_im_sq.to_ratio(),
                                 &Rational::one().to_ratio(),
@@ -592,7 +589,7 @@ pub fn solve_poly(poly: &Poly, allow_complex: bool) -> Result<Vec<Value>, MathEr
                     let az2 = ea.mul(&z.mul(z)?)?;
                     let bz = eb.mul(z)?;
                     let eval_z = az2.add(&bz)?.add(&ec)?;
-                    assert!(
+                    crate::certified!(
                         eval_z.is_zero(),
                         "actual Exact complex quadratic root failed direct substitution"
                     );
@@ -831,7 +828,7 @@ pub fn solve_linear_inequality(a: &Rational, b: &Rational, op: &str) -> Result<I
     let bound_r = bound.to_ratio();
     // Certify complete affine half-line: exact zero boundary, interior accepted,
     // exterior rejected, and endpoint strictness matching < / <= / > / >=.
-    assert!(
+    crate::certified!(
         crate::school::geometry::check_point_on_line(&ar, &br, &zr, &bound_r, &one_r)
             && crate::school::geometry::check_halfplane(
                 &ar, &br, &zr, cmp_op, &interior.to_ratio(), &one_r,

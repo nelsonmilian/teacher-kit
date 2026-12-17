@@ -173,7 +173,7 @@ impl Quotient {
         while checked < needed {
             let pt = Q::from_i64(k);
             if !bottom.eval(&pt).is_zero() && !reduced_bottom.eval(&pt).is_zero() {
-                assert!(
+                crate::certified!(
                     crate::school::poly::check_rational_expr_at(&n1, &d1, &n2, &d2, &pt.to_ratio()),
                     "quotient reduction failed proved rational-expression identity check"
                 );

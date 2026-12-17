@@ -1,0 +1,68 @@
+checker = "dsl"
+example = false
+grade = 6
+benchmarks = ["MA.6.GR.1.2"]
+langs = ["en"]
+
+[title]
+en = 'Distance between points on one grid line'
+
+# Points on opposite sides of an axis: the distances from the axis add.
+[[problem]]
+id = 'across-axis'
+level = 'practice'
+form = 'direct'
+answer = '7'
+given = { x1 = -3, x2 = 4, y = 2 }
+check = 'dist(Point(given.x1, given.y), Point(given.x2, given.y))'
+cross_check = 'abs(given.x1) + abs(given.x2)'
+trap = 'abs(given.x2) - abs(given.x1)'
+text = { en = 'Find the distance between \(({given.x1}, {given.y})\) and \(({given.x2}, {given.y})\).' }
+work = { en = 'Plot both points.' }
+hints = { en = ['The points share a y-coordinate, so they sit on one horizontal line.', 'One point is 3 left of the y-axis.', 'The other is 4 right of it.'] }
+solution = { en = ['One point is 3 units left of the y-axis and the other is 4 units right of it.', 'The distance is {} units.'] }
+
+# Coordinates that are fractions, on a vertical line.
+[[problem]]
+id = 'rational'
+level = 'stretch'
+form = 'direct'
+answer = '2'
+given = { x = '1/2', y1 = '-3/4', y2 = '5/4' }
+check = 'dist(Point(given.x, given.y1), Point(given.x, given.y2))'
+cross_check = 'abs(given.y1) + abs(given.y2)'
+trap = 'given.y1 + given.y2'
+text = { en = 'Find the distance between \(({given.x}, {given.y1})\) and \(({given.x}, {given.y2})\).' }
+work = { en = 'Plot both points.' }
+hints = { en = ['The points share an x-coordinate, so they sit on one vertical line.', 'One point is three fourths below the x-axis.', 'The other is five fourths above it.'] }
+solution = { en = ['Three fourths below the x-axis and five fourths above it make eight fourths.', 'The distance is {} units.'] }
+
+# Points on the same side of the axis: the distances from the axis do not add.
+[[problem]]
+id = 'same-side'
+level = 'practice'
+form = 'mistake'
+answer = '5'
+given = { x = -2, y1 = -9, y2 = -4 }
+check = 'dist(Point(given.x, given.y1), Point(given.x, given.y2))'
+cross_check = 'abs(given.y1 - given.y2)'
+trap = 'abs(given.y1) + abs(given.y2)'
+text = { en = 'Lin says the distance between \(({given.x}, {given.y1})\) and \(({given.x}, {given.y2})\) is 13. Find the distance.' }
+work = { en = 'Plot both points.' }
+hints = { en = ['Both points are below the x-axis.', 'One is 9 below it and the other is 4 below it.', 'The gap between them is 9 take away 4.'] }
+solution = { en = ['Both points are below the x-axis, 9 units and 4 units from it.', 'The distance is {} units.'] }
+
+# A distance is never negative, whichever point comes first.
+[[problem]]
+id = 'reversed'
+level = 'practice'
+form = 'compare'
+answer = '7.5'
+given = { x1 = 6, x2 = '-1.5', y = 1 }
+check = 'dist(Point(given.x1, given.y), Point(given.x2, given.y))'
+cross_check = 'abs(given.x2 - given.x1)'
+trap = 'given.x2 - given.x1'
+text = { en = 'Find the distance between \(({given.x1}, {given.y})\) and \(({given.x2}, {given.y})\). Can a distance be negative?' }
+work = { en = 'Plot both points.' }
+hints = { en = ['The points share a y-coordinate.', 'One point is 6 right of the y-axis.', 'The other is 1.5 left of it.'] }
+solution = { en = ['One point is 6 units right of the y-axis and the other is 1.5 units left of it.', 'The distance is {} units, and a distance is never negative.'] }

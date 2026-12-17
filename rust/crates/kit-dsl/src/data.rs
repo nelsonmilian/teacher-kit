@@ -211,10 +211,9 @@ pub fn relation(raw: &Value, method: &str, args: &[Value]) -> Result<Value> {
                         _ => unreachable!(),
                     })
                     .collect();
-                assert_eq!(
-                    kit_math::school::series::check_function_table(&xs, &ys),
-                    is_fn,
-                    "Relation.function() failed proved function-table check"
+                kit_math::certified!(
+                    (kit_math::school::series::check_function_table(&xs, &ys)) == (is_fn),
+                    "Relation.function() failed proved function-table check",
                 );
             }
             Value::Bool(is_fn)

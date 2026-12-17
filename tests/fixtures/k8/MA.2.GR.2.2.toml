@@ -1,0 +1,72 @@
+checker = "dsl"
+example = false
+grade = 2
+benchmarks = ["MA.2.GR.2.2"]
+langs = ["en"]
+
+[title]
+en = 'Perimeter: the distance around'
+
+# A triangle: every side is added once.
+[[problem]]
+id = 'triangle'
+level = 'practice'
+form = 'direct'
+answer = '25'
+given = { a = 8, b = 6, c = 11 }
+check = 'polygon_perimeter([given.a, given.b, given.c])'
+cross_check = 'given.a + given.b + given.c'
+trap = 'given.a + given.b'
+text = { en = 'A triangle has sides of {given.a} cm, {given.b} cm and {given.c} cm. Find its perimeter.' }
+unit = { en = 'cm' }
+work = { en = 'Write the sides you added.' }
+hints = { en = ['Perimeter is the distance all the way around.', 'Add all three sides.', '8 and 6 make 14. Add 11 more.'] }
+solution = { en = ['\({given.a} + {given.b} + {given.c}\).', 'The perimeter is {} cm.'] }
+
+# A rectangle: the two sides with no label count too.
+[[problem]]
+id = 'rectangle'
+level = 'practice'
+form = 'missing'
+answer = '26'
+given = { long = 9, short = 4 }
+check = 'polygon_perimeter([given.long, given.short, given.long, given.short])'
+cross_check = '2 * given.long + 2 * given.short'
+trap = 'given.long + given.short'
+text = { en = 'A rectangle is {given.long} cm long and {given.short} cm wide. Only two of its sides are labeled. Find its perimeter.' }
+unit = { en = 'cm' }
+work = { en = 'Label the other two sides first.' }
+hints = { en = ['A rectangle has four sides.', 'Opposite sides are the same length.', 'Add 9, 4, 9 and 4.'] }
+solution = { en = ['The sides are {given.long}, {given.short}, {given.long} and {given.short}.', 'The perimeter is {} cm.'] }
+
+# A square: one label stands for four sides.
+[[problem]]
+id = 'square'
+level = 'practice'
+form = 'mistake'
+answer = '28'
+given = { side = 7 }
+check = 'polygon_perimeter([given.side, given.side, given.side, given.side])'
+cross_check = '2 * (given.side + given.side)'
+trap = 'given.side + given.side'
+text = { en = 'Ty says a square with sides of {given.side} cm has a perimeter of 14 cm. Find the perimeter.' }
+unit = { en = 'cm' }
+work = { en = 'Write a side length on each side.' }
+hints = { en = ['A square has four sides.', 'All four are the same length.', 'Add 7 four times.'] }
+solution = { en = ['\({given.side} + {given.side} + {given.side} + {given.side}\).', 'The perimeter is {} cm.'] }
+
+# A pentagon: five sides, two pairs alike.
+[[problem]]
+id = 'pentagon'
+level = 'practice'
+form = 'direct'
+answer = '30'
+given = { roof = 6, wall = 5, floor = 8 }
+check = 'polygon_perimeter([given.roof, given.roof, given.wall, given.floor, given.wall])'
+cross_check = '2 * given.roof + 2 * given.wall + given.floor'
+trap = 'given.roof + given.wall + given.floor'
+text = { en = 'A pentagon shaped like a house has two roof sides of {given.roof} cm, two walls of {given.wall} cm and a floor of {given.floor} cm. Find its perimeter.' }
+unit = { en = 'cm' }
+work = { en = 'Write a length on each of the five sides.' }
+hints = { en = ['A pentagon has five sides.', 'There are two roof sides and two walls.', 'Add 6, 6, 5, 5 and 8.'] }
+solution = { en = ['\({given.roof} + {given.roof} + {given.wall} + {given.wall} + {given.floor}\).', 'The perimeter is {} cm.'] }

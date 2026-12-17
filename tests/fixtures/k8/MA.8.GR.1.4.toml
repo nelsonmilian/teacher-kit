@@ -1,0 +1,77 @@
+checker = "dsl"
+example = false
+grade = 8
+benchmarks = ["MA.8.GR.1.4"]
+langs = ["en"]
+
+[title]
+en = 'Angle relationships'
+
+# Supplementary angles make a straight angle.
+[[problem]]
+id = 'supplementary'
+level = 'practice'
+form = 'direct'
+answer = '115'
+given = { angle = 65 }
+check = 'angle_pair("supplementary", given.angle)'
+cross_check = 'known(180) - given.angle'
+trap = 'known(90) - given.angle'
+text = { en = 'Two angles are supplementary. One measures {given.angle} degrees. Find the measure of the other, in degrees.' }
+work = { en = 'Write the equation you solved.' }
+hints = { en = ['Supplementary angles add to 180 degrees.', 'Take 65 from 180.', '180 take away 60 is 120. Take away 5 more.'] }
+solution = { en = ['Supplementary angles add to 180 degrees.', 'The other angle measures {} degrees.'] }
+
+# Complementary angles make a right angle.
+[[problem]]
+id = 'complementary'
+level = 'practice'
+form = 'mistake'
+answer = '65'
+given = { angle = 25 }
+check = 'angle_pair("complementary", given.angle)'
+cross_check = 'known(90) - given.angle'
+trap = 'known(180) - given.angle'
+text = { en = 'Two angles are complementary. One measures {given.angle} degrees. Raj says the other measures 155 degrees. Find its measure, in degrees.' }
+work = { en = 'Write the equation you solved.' }
+hints = { en = ['Complementary angles add to 90 degrees.', 'Take 25 from 90.', '90 take away 20 is 70. Take away 5 more.'] }
+solution = { en = ['Complementary angles add to 90 degrees.', 'The other angle measures {} degrees.'] }
+
+# Vertical angles: the figure fixes which angles are related.
+[[problem]]
+id = 'vertical'
+level = 'practice'
+form = 'backwards'
+answer = '140'
+given = { angle = 40 }
+check = 'angle_pair("supplementary", given.angle)'
+cross_check = '(known(360) - 2 * given.angle) / 2'
+trap = 'known(180) - angle_pair("supplementary", given.angle)'
+text = { en = 'Two lines cross. Angle 1 measures {given.angle} degrees. Angle 2 is next to angle 1 on a straight line, and angle 3 is vertical to angle 2. Find the measure of angle 3, in degrees.' }
+work = { en = 'Sketch the two lines and number the angles.' }
+hints = { en = ['Angle 1 and angle 2 make a straight line.', 'So angle 2 measures 180 take away 40 degrees.', 'Vertical angles have the same measure.'] }
+solution = { en = ['Angle 2 is supplementary to angle 1, so it measures 140 degrees.', 'Angle 3 is vertical to angle 2, so it measures {} degrees.'] }
+
+# Angle measures written as expressions.
+[[problem]]
+id = 'algebraic'
+level = 'stretch'
+form = 'direct'
+answer = '110'
+given = { a = 2, p = 10, b = 3, q = 20 }
+check = '''
+let x = (known(180) - given.p - given.q) / (given.a + given.b)
+angle_pair("supplementary", given.a * x + given.p)
+'''
+cross_check = '''
+let x = (known(180) - given.p - given.q) / (given.a + given.b)
+given.b * x + given.q
+'''
+trap = '''
+let x = (known(90) - given.p - given.q) / (given.a + given.b)
+given.b * x + given.q
+'''
+text = { en = 'Two supplementary angles measure \(({given.a}x + {given.p})\) degrees and \(({given.b}x + {given.q})\) degrees. Find the measure of the larger angle, in degrees.' }
+work = { en = 'Write the equation you solved for x.' }
+hints = { en = ['The two measures add to 180 degrees.', 'That gives 5x + 30 = 180, so x is 30.', 'Put 30 in place of x in each expression.'] }
+solution = { en = ['The measures add to 180 degrees, so 5x + 30 = 180 and x is 30.', 'The angles measure 70 and {} degrees, and both are positive.'] }

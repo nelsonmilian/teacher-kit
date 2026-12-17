@@ -1,0 +1,80 @@
+checker = "dsl"
+example = false
+grade = 5
+benchmarks = ["MA.5.FR.2.1"]
+langs = ["en"]
+
+[title]
+en = 'Adding and subtracting fractions with different denominators'
+
+# Add: two fractions with unlike denominators.
+[[problem]]
+id = 'sum'
+level = 'practice'
+form = 'direct'
+answer = '11/12'
+given = { an = 2, ad = 3, bn = 1, bd = 4 }
+check = 'given.an / given.ad + given.bn / given.bd'
+cross_check = '(given.an * given.bd + given.bn * given.ad) / (given.ad * given.bd)'
+trap = '(given.an + given.bn) / (given.ad + given.bd)'
+text = { en = 'Find \(\frac{{given.an}}{{given.ad}} + \frac{{given.bn}}{{given.bd}}\).' }
+work = { en = 'Write both fractions with one denominator.' }
+hints = { en = ['Thirds and fourths are different sizes.', 'Both can be written as twelfths.', 'Two thirds is 8 twelfths and one fourth is 3 twelfths.'] }
+solution = { en = ['Two thirds is 8 twelfths and one fourth is 3 twelfths.', 'Together they make {}.'] }
+
+# Subtract: both numerators have to be renamed.
+[[problem]]
+id = 'difference'
+level = 'practice'
+form = 'direct'
+answer = '11/24'
+given = { an = 5, ad = 6, bn = 3, bd = 8 }
+check = 'given.an / given.ad - given.bn / given.bd'
+cross_check = '(given.an * given.bd - given.bn * given.ad) / (given.ad * given.bd)'
+trap = '(given.an - given.bn) / (given.ad * given.bd)'
+text = { en = 'Find \(\frac{{given.an}}{{given.ad}} - \frac{{given.bn}}{{given.bd}}\).' }
+work = { en = 'Write both fractions with one denominator.' }
+hints = { en = ['Sixths and eighths are different sizes.', 'Both can be written as twenty-fourths.', 'Five sixths is 20 twenty-fourths and three eighths is 9 twenty-fourths.'] }
+solution = { en = ['Five sixths is 20 twenty-fourths and three eighths is 9 twenty-fourths.', 'The difference is {}.'] }
+
+# Add: mixed numbers whose parts pass a whole.
+[[problem]]
+id = 'mixed-sum'
+level = 'stretch'
+form = 'backwards'
+answer = '4 5/12'
+given = { a = '1 3/4', b = '2 2/3' }
+check = 'given.a + given.b'
+cross_check = '''
+let wholes = floor(given.a) + floor(given.b)
+let parts = (given.a - floor(given.a)) + (given.b - floor(given.b))
+wholes + parts
+'''
+trap = 'floor(given.a) + floor(given.b) + (given.a + given.b - floor(given.a + given.b))'
+text = { en = 'Nia practiced for \({given.a}\) hours on Saturday and \({given.b}\) hours on Sunday. How long did she practice in all?' }
+unit = { en = 'h' }
+work = { en = 'Add the wholes and the parts apart, then regroup.' }
+hints = { en = ['Add the wholes, then the fractions.', 'Three fourths is 9 twelfths and two thirds is 8 twelfths.', '17 twelfths is one whole and 5 twelfths.'] }
+solution = { en = ['The wholes make 3 and the parts make 17 twelfths.', '17 twelfths is one more whole and 5 twelfths, so she practiced {} hours.'] }
+
+# Subtract: a mixed number that has to give up a whole.
+[[problem]]
+id = 'mixed-difference'
+level = 'stretch'
+form = 'mistake'
+answer = '1 5/12'
+given = { a = '3 1/6', b = '1 3/4' }
+check = 'given.a - given.b'
+cross_check = '''
+let up = ceil(given.b) - given.b
+up + (given.a - ceil(given.b))
+'''
+trap = '''
+let wholes = floor(given.a) - floor(given.b)
+let parts = abs((given.a - floor(given.a)) - (given.b - floor(given.b)))
+wholes + parts
+'''
+text = { en = 'Omar says \({given.a} - {given.b}\) is 2 and seven twelfths. Find the difference.' }
+work = { en = 'Show the whole you traded for twelfths.' }
+hints = { en = ['One sixth is 2 twelfths and three fourths is 9 twelfths.', '2 twelfths is too few to take 9 twelfths from.', 'Trade one whole of the 3 for 12 twelfths.'] }
+solution = { en = ['3 and 2 twelfths is 2 and 14 twelfths.', 'Take away 1 and 9 twelfths. That leaves {}.'] }

@@ -1,6 +1,7 @@
 #![forbid(unsafe_code)]
 
 pub mod approx;
+pub mod certify;
 pub mod assume;
 pub mod algebra;
 pub mod symbols;

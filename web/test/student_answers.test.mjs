@@ -187,3 +187,23 @@ test("an inherited unit cannot hide a repeated key in a set", () => {
     assert.deepEqual(grades(q, ["47, 47", "47¢, 47"]), [false, false]);
   }
 });
+
+test("a number typed with the unit the page prints is that number, and another unit is not", () => {
+  const options = { language: "en", sourceLanguage: "en", result: { ok: true } };
+  const asks = (answer, unit, more) => ({ answer, unit: { en: unit }, ...more });
+  assert.deepEqual(grades(asks("25", "cm"), ["25", "25 cm", "25cm", "25 centimeters", "25 CM", "24 cm", "25 m", "25 sq cm", "25 in"], options),
+    [true, true, true, true, true, false, false, false, false]);
+  assert.deepEqual(grades(asks("32", "sq cm"), ["32 sq cm", "32 cm²", "32 cm^2", "32 square centimeters", "32 cm", "32 cu cm"], options),
+    [true, true, true, true, false, false]);
+  assert.deepEqual(grades(asks("3/4", "gal"), ["3/4 gal", "0.75 gallons", "6/8 gal", "3/4 qt", "3 qt"], options),
+    [true, true, true, false, false]);
+  // The unit asked for is the one taken: an equal amount in another unit is not the answer to "how many grams".
+  assert.deepEqual(grades(asks("3250", "g"), ["3,250 g", "3250 grams", "3.25 kg"], options), [true, true, false]);
+  assert.deepEqual(grades(asks("4 2/5", "m"), ["4 2/5 m", "22/5 meters", "4 2/5 cm"], options), [true, true, false]);
+  assert.deepEqual(grades(asks("5\\pi", "cm", { show_as: "math" }), ["5π", "5π cm", "5π m"], options), [true, true, false]);
+  // In Spanish the unit is read by its Spanish name.
+  assert.deepEqual(grades({ answer: "25", unit: { es: "cm" } }, ["25 cm", "25 centímetros", "25 metros"],
+    { language: "es", sourceLanguage: "es", result: { ok: true } }), [true, true, false]);
+  // A problem with no unit takes no unit.
+  assert.deepEqual(grades({ answer: "25" }, ["25 cm"], options), [false]);
+});

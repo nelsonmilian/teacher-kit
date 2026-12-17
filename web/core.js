@@ -8745,7 +8745,12 @@
     function add(step) { if (step && out.indexOf(step) < 0) { out.push(step); } }
     Object.keys(problem.text && typeof problem.text === "object" ? problem.text : {}).forEach(function (language) {
       var text = " " + bare([].concat(problem.text[language]).join(" ")).replace(/[^a-z0-9.,]+/g, " ") + " ";
-      text.replace(/ (?:nearest|closest) (\d+(?:\.\d+)?|[a-z]+)/g, function (all, word) { add(/^\d/.test(word) ? plain(word.replace(/\.$/, "")) : PLACE_WORDS[word]); return all; });
+      // "Which ten is 3 nearest: 0 or 10?" offers two answers and names no place, and nothing is rounded to 0.
+      text.replace(/ (?:nearest|closest) (\d+(?:\.\d+)?|[a-z]+)/g, function (all, word, at) {
+        if (!/^\d/.test(word)) { add(PLACE_WORDS[word]); }
+        else if (/[1-9]/.test(word) && !/^ or \d/.test(text.slice(at + all.length))) { add(plain(word.replace(/\.$/, ""))); }
+        return all;
+      });
       text.replace(/ ([a-z]+) mas (?:cercan[oa]|proxim[oa]) /g, function (all, word) { add(PLACE_WORDS[word]); return all; });
       text.replace(/ (\d|[a-z]+) (?:decimal places?|decimals|decimales|cifras decimales|lugares decimales) /g, function (all, count) { add(PLACES_COUNTED[count]); return all; });
     });
@@ -18398,6 +18403,12 @@
         key = plainPack({ langs: [source], numbers: options.numbers, problem: [problem] }).problem[0];
         text = toPlain(text, marksIn(options.numbers, lang));
       }
+      // A number typed with the unit the page prints beside the box is that number: "25 cm" where centimeters are
+      // asked for. Another unit, or square where plain is asked for, is left in and is not yet right.
+      var asked = measured(unitIn(key, lang));
+      var tail = asked && /^(.*[\d)}π])\s*(\p{L}[\p{L}\s.]*(?:\^\{?[23]\}?|[²³])?)$/u.exec(text);
+      var typedUnit = tail && measured(tail[2]);
+      if (typedUnit && typedUnit.unit === asked.unit && typedUnit.power === asked.power) { text = tail[1]; }
       if (response && response.kind === "isolated") {
         var required = isolatedRelation(key.answer, response.variable), submitted = isolatedRelation(text, response.variable);
         if (!required) { return "notYet"; }

@@ -174,7 +174,7 @@ fn expanded(raw: &str, places: bool) -> Result<Expression> {
     let Some(Value::Rational(out_q)) = out.total.clone() else {
         panic!("expanded expression missing rational total");
     };
-    assert!(
+    kit_math::certified!(
         kit_math::school::fraction::check_same(&out_q.to_ratio(), &expected_q.to_ratio()),
         "expanded total disagrees with parsed input"
     );
@@ -183,7 +183,7 @@ fn expanded(raw: &str, places: bool) -> Result<Expression> {
     let mut produced_lsb: Vec<u8> = Vec::new();
     for term_q in &item_totals {
         let scaled_term = term_q.clone() * ten_pow_frac.clone();
-        assert!(
+        kit_math::certified!(
             scaled_term.is_integer() && scaled_term > Q::zero(),
             "expanded term is not a positive base-10 place term"
         );
@@ -201,24 +201,24 @@ fn expanded(raw: &str, places: bool) -> Result<Expression> {
         if produced_lsb.len() <= p {
             produced_lsb.resize(p + 1, 0);
         }
-        assert!(
+        kit_math::certified!(
             produced_lsb[p] == 0,
             "expanded produced duplicate base-10 place index"
         );
         produced_lsb[p] = d;
     }
     let scaled_out = out_q.clone() * ten_pow_frac.clone();
-    assert!(
+    kit_math::certified!(
         scaled_out.is_integer() && scaled_out > Q::zero(),
         "expanded scaled total must be a positive integer"
     );
     if let Ok(val_from_out) = u128::try_from(scaled_out.numer()) {
-        assert!(
+        kit_math::certified!(
             kit_math::school::numeration::check_place_value(&produced_lsb, val_from_out),
             "expanded produced digits/total failed proved place_value check"
         );
         if frac_digits > 0 && frac_digits <= 38 {
-            assert!(
+            kit_math::certified!(
                 kit_math::school::numeration::check_decimal_rep(
                     false,
                     val_from_out,
@@ -236,7 +236,7 @@ fn expanded(raw: &str, places: bool) -> Result<Expression> {
         for &d in produced_lsb.iter().rev() {
             horner = horner * ten_r.clone() + Q::from_i64(i64::from(d)).to_ratio();
         }
-        assert!(
+        kit_math::certified!(
             kit_math::school::fraction::check_quotient(
                 &horner,
                 &ten_pow_frac.to_ratio(),

@@ -414,3 +414,32 @@ test("kit_check.wasm exercises Track A strict K-8 runtime-enforced paths (all 7 
     assert.equal(res.formatted, expected, `${expr}: got ${res.formatted}`);
   }
 });
+
+test("kit_check.wasm names the proved checkers each check passed, and answers a failed operation without a trap", async () => {
+  const kit = await loadKitWasm();
+  const problem = (id, answer, given, check) => ({ id, level: "practice", form: "direct", answer, given, check,
+    text: { en: "Work it out from " + Object.keys(given).map(k => `{given.${k}}`).join(" and ") + "." } });
+  const report = kit.checkPackJson({ checker: "dsl", langs: ["en"], problem: [
+    problem("sum", "5/4", { a: 3, b: 7, parts: 8 }, "given.a / given.parts + given.b / given.parts"),
+    problem("steps", "-2", { a: 3, b: 5 }, "let d = given.a - given.b\nd"),
+    problem("power", "0", { base: 0, exp: 5 }, "given.base ^ given.exp"),
+    problem("around", "12", { a: 3, b: 4, c: 5 }, "polygon_perimeter([given.a, given.b, given.c])"),
+    problem("by-hand", "12", { a: 3, b: 4, c: 5 }, "given.a + given.b + given.c"),
+  ] });
+  const passed = Object.fromEntries(report.results.map(r => [r.id, r.certified || []]));
+  assert.ok(report.results.every(r => r.ok), JSON.stringify(report.results.map(r => r.errors)));
+  assert.deepEqual(passed.sum, ["check_same", "eval_subst", "eval_subst:add", "eval_subst:div"]);
+  assert.deepEqual(passed.steps, ["check_difference"]);
+  assert.ok(passed.power.includes("check_int_pow"), passed.power);
+  assert.ok(passed.around.includes("check_perimeter"), passed.around);
+  // The same perimeter added by hand is right and passes no perimeter checker.
+  assert.ok(!passed["by-hand"].includes("check_perimeter") && passed["by-hand"].includes("eval_subst:add"));
+  // Operations with no value are answered in words. The instance goes on working after each.
+  for (const expr of ["1 / 0", "0 ^ 0", "0 ^ (-1)", "mod(7, 0)", "floor(1 / 0)"]) {
+    const out = kit.evalDsl(expr);
+    assert.equal(out.ok, false, expr);
+    assert.ok(out.error && out.value === null, expr);
+  }
+  assert.equal(kit.evalDsl("floor(7 / 2) + ceil(7 / 2) + mod(7, 2)").formatted, "8");
+  assert.equal(kit.evalDsl("-(3 / 4) - 1 / 4").formatted, "-1");
+});

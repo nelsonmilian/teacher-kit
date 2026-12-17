@@ -49,7 +49,7 @@ fn radical_bounds(r: &RadicalSum, k: u32) -> (Rational, Rational) {
         let a = Rational::new(s.clone(), d.clone()).expect("nonzero");
         let b = Rational::new(s + BigInt::one(), d).expect("nonzero");
         let rad = Rational::new(BigInt::from(*n), BigInt::one()).expect("nonzero");
-        assert!(
+        crate::certified!(
             crate::school::exponents::check_sqrt_bracket(
                 &rad.to_ratio(),
                 &a.to_ratio(),
@@ -127,7 +127,7 @@ pub fn compare(a: &Value, b: &Value) -> Result<std::cmp::Ordering, MathError> {
             Ordering::Equal => crate::school::order::CmpOp::Eq,
             Ordering::Greater => crate::school::order::CmpOp::Gt,
         };
-        assert!(
+        crate::certified!(
             crate::school::exponents::check_sqrt_order(&ra.to_ratio(), op, &rb.to_ratio()),
             "sqrt order comparison failed proved check"
         );
@@ -227,11 +227,11 @@ pub fn round_value(v: &Value, places: i32) -> Result<Rational, MathError> {
 }
 
 pub fn floor_value(v: &Value) -> Result<Rational, MathError> {
-    settle(v, "the floor", |r| Rational::new(r.floor(), BigInt::one()))
+    settle(v, "the floor", |r| Ok(r.floor_checked()))
 }
 
 pub fn ceil_value(v: &Value) -> Result<Rational, MathError> {
-    settle(v, "the ceiling", |r| Rational::new(r.ceil(), BigInt::one()))
+    settle(v, "the ceiling", |r| Ok(r.ceil_checked()))
 }
 
 #[cfg(test)]

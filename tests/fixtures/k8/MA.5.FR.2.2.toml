@@ -1,0 +1,54 @@
+checker = "dsl"
+example = false
+grade = 5
+benchmarks = ["MA.5.FR.2.2"]
+langs = ["en"]
+
+[title]
+en = 'Multiplying fractions'
+
+# A fraction times a fraction.
+[[problem]]
+id = 'product'
+level = 'practice'
+form = 'direct'
+answer = '3/10'
+given = { an = 3, ad = 4, bn = 2, bd = 5 }
+check = 'given.an / given.ad * (given.bn / given.bd)'
+cross_check = '(given.an * given.bn) / (given.ad * given.bd)'
+trap = '(given.an * given.bd) * (given.bn * given.ad) / (given.ad * given.bd)'
+text = { en = 'Find \(\frac{{given.an}}{{given.ad}} \times \frac{{given.bn}}{{given.bd}}\).' }
+work = { en = 'Show the numerators and the denominators you multiplied.' }
+hints = { en = ['Multiply the numerators.', 'Multiply the denominators.', '6 twentieths can be written with smaller numbers.'] }
+solution = { en = ['\({given.an} \times {given.bn} = 6\) and \({given.ad} \times {given.bd} = 20\).', '6 twentieths is {}.'] }
+
+# Mixed numbers are not multiplied part by part.
+[[problem]]
+id = 'mixed'
+level = 'stretch'
+form = 'mistake'
+answer = '3 1/3'
+given = { a = '2 1/2', b = '1 1/3' }
+check = 'given.a * given.b'
+cross_check = 'floor(given.a) * given.b + (given.a - floor(given.a)) * given.b'
+trap = 'floor(given.a) * floor(given.b) + (given.a - floor(given.a)) * (given.b - floor(given.b))'
+text = { en = 'Rosa multiplies the wholes, then the parts, and says \({given.a} \times {given.b}\) is 2 and one sixth. Find the product.' }
+work = { en = 'Write each mixed number as a fraction above one.' }
+hints = { en = ['2 and a half is 5 halves.', '1 and a third is 4 thirds.', '5 halves times 4 thirds is 20 sixths.'] }
+solution = { en = ['5 halves times 4 thirds is 20 sixths.', '20 sixths is {}.'] }
+
+# Two fractions above one, as the area of a rectangle.
+[[problem]]
+id = 'above-one'
+level = 'practice'
+form = 'backwards'
+answer = '4 2/3'
+given = { an = 7, ad = 4, bn = 8, bd = 3 }
+check = 'given.an / given.ad * (given.bn / given.bd)'
+cross_check = '(given.an * given.bn) / (given.ad * given.bd)'
+trap = 'given.an / given.ad + given.bn / given.bd'
+text = { en = 'A rug is \(\frac{{given.an}}{{given.ad}}\) m long and \(\frac{{given.bn}}{{given.bd}}\) m wide. Find its area.' }
+unit = { en = 'sq m' }
+work = { en = 'Show the numerators and the denominators you multiplied.' }
+hints = { en = ['Area is length times width.', '7 times 8 is 56 and 4 times 3 is 12.', '56 twelfths is 4 wholes and 8 twelfths.'] }
+solution = { en = ['\({given.an} \times {given.bn} = 56\) and \({given.ad} \times {given.bd} = 12\).', '56 twelfths is {} square meters.'] }

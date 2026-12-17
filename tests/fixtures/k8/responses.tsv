@@ -1,0 +1,59 @@
+code	problem	also	avoid
+MA.4.FR.2.2	sum	1 1/4¦10/8¦1 2/8¦1.25	10/16¦1 1/8
+MA.4.FR.2.2	mixed-sum	22/5¦3 7/5¦4 4/10	3 7/10¦4 2/10
+MA.4.FR.2.2	difference	5/5	5/0¦0
+MA.4.FR.2.2	regroup	2 4/8¦5/2¦20/8	3 4/8¦2 1/8
+MA.K.NSO.3.2	sum	9.0	10¦45
+MA.K.NSO.3.2	zero	-	0¦70
+MA.K.NSO.3.2	take-away	-	13¦4
+MA.K.NSO.3.2	all-gone	-	6¦12
+MA.2.NSO.1.4	half	-	60¦65¦100
+MA.2.NSO.1.4	to-zero	-	10¦3
+MA.2.NSO.1.4	to-hundred	-	90¦97¦10
+MA.2.NSO.1.4	down	-	50¦42
+MA.2.GR.2.2	triangle	25 cm¦25 centimeters	14¦528¦25 m¦25 sq cm
+MA.2.GR.2.2	rectangle	-	13¦36
+MA.2.GR.2.2	square	-	14¦49
+MA.2.GR.2.2	pentagon	-	19¦240
+MA.3.NSO.2.4	product	-	15¦54
+MA.3.NSO.2.4	zero	-	9¦90
+MA.3.NSO.2.4	twelve	-	131¦23
+MA.3.NSO.2.4	quotient	-	64¦8
+MA.3.NSO.2.4	zero-shared	-	6¦1
+MA.4.M.1.2	feet	35 ft¦35 feet	33¦13¦134¦35 yd
+MA.4.M.1.2	gallons	0.75¦6/8¦3/4 gal	12¦4/3¦3/4 qt
+MA.4.M.1.2	minutes	-	215¦17¦75
+MA.4.M.1.2	grams	3,250¦3250 g	550¦253¦3.25¦3250 kg
+MA.5.FR.2.1	sum	22/24¦44/48	3/7¦3/12¦11/7
+MA.5.FR.2.1	difference	22/48	1/24¦2/2¦1
+MA.5.FR.2.1	mixed-sum	53/12¦3 17/12	3 5/12¦3 5/7
+MA.5.FR.2.1	mixed-difference	17/12¦1 10/24	2 7/12¦2 5/12
+MA.5.FR.2.2	product	6/20¦0.3	6¦23/20¦5/9
+MA.5.FR.2.2	mixed	10/3¦20/6¦3 2/6	2 1/6¦3 5/6
+MA.5.FR.2.2	above-one	14/3¦56/12¦4 8/12	4 5/12¦56/7
+MA.6.NSO.3.3	cube	-	15¦243¦25
+MA.6.NSO.3.3	negative-even	-	-16¦-8¦8
+MA.6.NSO.3.3	opposite	−16	16¦-8
+MA.6.NSO.3.3	fraction	-	8/3¦6/9¦2/27
+MA.6.NSO.3.3	zero-base	-	5¦1
+MA.6.NSO.3.3	negative-odd	−27	27¦-9
+MA.6.NSO.4.1	cross-zero	−3	3¦-11¦11
+MA.6.NSO.4.1	sum-negatives	−13	13¦-3¦3
+MA.6.NSO.4.1	subtract-negative	-	-3¦3¦-13
+MA.6.NSO.4.1	below-zero	−15	3¦15¦-3
+MA.6.GR.1.2	across-axis	-	1¦-7¦5
+MA.6.GR.1.2	rational	8/4	1/2¦-2
+MA.6.GR.1.2	same-side	-	13¦-5
+MA.6.GR.1.2	reversed	7 1/2¦15/2	-7.5¦4.5
+MA.7.NSO.2.2	add	2/24	1/5¦-1/12¦19/12
+MA.7.NSO.2.2	subtract	3 3/4¦15/4	-0.75¦0.75¦-3.75
+MA.7.NSO.2.2	multiply	3/2¦1.5¦18/12	-1 1/2¦-3/2¦2/3
+MA.7.NSO.2.2	divide	-5/2¦-2.5¦−2 1/2	-5/32¦2 1/2¦-2/5
+MA.7.GR.1.1	trapezoid	32 sq cm¦32 cm²¦32 cm^2	40¦64¦120¦32 cm
+MA.7.GR.1.1	parallelogram	-	45¦18¦20
+MA.7.GR.1.1	rhombus-diagonals	-	240¦34¦60
+MA.7.GR.1.1	rhombus-height	-	25¦10¦9
+MA.8.GR.1.4	supplementary	-	25¦65¦295
+MA.8.GR.1.4	complementary	-	155¦25¦115
+MA.8.GR.1.4	vertical	-	40¦50¦320
+MA.8.GR.1.4	algebraic	-	70¦56¦30

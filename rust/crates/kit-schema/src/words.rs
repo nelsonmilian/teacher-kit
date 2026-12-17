@@ -1482,7 +1482,13 @@ fn places_named(problem: &JsonValue) -> Vec<String> {
         let text = format!(" {} ", regex!(r"[^a-z0-9.,]+").replace_all(&bare(&text_in(problem, &language).join(" ")), " "));
         for c in regex!(r" (?:nearest|closest) (\d+(?:\.\d+)?|[a-z]+)").captures_iter(&text) {
             let w = &c[1];
-            let step = if w.starts_with(|c: char| c.is_ascii_digit()) { Some(plain(w.trim_end_matches('.'))) } else { place_word(w).map(str::to_string) };
+            // "Which ten is 3 nearest: 0 or 10?" offers two answers and names no place, and nothing is rounded to 0.
+            let choice = text[c.get(0).unwrap().end()..].strip_prefix(" or ").is_some_and(|rest| rest.starts_with(|c: char| c.is_ascii_digit()));
+            let step = if w.starts_with(|c: char| c.is_ascii_digit()) {
+                Some(plain(w.trim_end_matches('.'))).filter(|step| !choice && step.chars().any(|c| ('1'..='9').contains(&c)))
+            } else {
+                place_word(w).map(str::to_string)
+            };
             if let Some(s) = step {
                 push_once(&mut out, s);
             }
@@ -1515,18 +1521,21 @@ fn step_of(places: i64) -> String {
 }
 
 fn places_of(step: &str) -> Option<i64> {
+    let zeros = |digits: &str| digits.bytes().all(|b| b == b'0');
     if let Some(rest) = step.strip_prefix("0.") {
-        return rest.ends_with('1').then(|| rest.len() as i64);
+        return rest.strip_suffix('1').filter(|before| zeros(before)).map(|_| rest.len() as i64);
     }
-    step.starts_with('1').then(|| -((step.len() - 1) as i64))
+    step.strip_prefix('1').filter(|after| zeros(after)).map(|after| -(after.len() as i64))
 }
 
-/// The place each round( ) in a check rounds to, where it is written out. None where any of them is worked out.
+/// The place each round( ) and rounded( ) in a check rounds to, where it is written out: round(x, 2) and
+/// rounded(x, 0.01) both round to 0.01. None where any of them is worked out.
 fn steps_rounded(code: &str) -> Option<Vec<String>> {
     let all = pieces(code);
     let mut out = Vec::new();
     for (i, piece) in all.iter().enumerate() {
-        if piece.word() != Some("round") || all.get(i + 1).and_then(Piece::mark) != Some("(") || (i > 0 && all[i - 1].mark() == Some(".")) {
+        let by_step = piece.word() == Some("rounded");
+        if !(by_step || piece.word() == Some("round")) || all.get(i + 1).and_then(Piece::mark) != Some("(") || (i > 0 && all[i - 1].mark() == Some(".")) {
             continue;
         }
         let mut depth = 0;
@@ -1555,6 +1564,8 @@ fn steps_rounded(code: &str) -> Option<Vec<String>> {
         }
         match parts.get(1).map(|s| s.as_slice()) {
             None => out.push("1".to_string()),
+            Some([Piece::Number(n)]) if by_step => out.push(plain(n)),
+            Some(_) if by_step => return None,
             Some([Piece::Number(n)]) => out.push(step_of(n.parse().ok()?)),
             Some([Piece::Mark("-"), Piece::Number(n)]) => out.push(step_of(-n.parse::<i64>().ok()?)),
             _ => return None,
@@ -1578,11 +1589,15 @@ fn place_doubt(problem: &JsonValue, name: &str, code: &str) -> Option<String> {
             }
         }
     }
+    let by_step = regex!(r"\brounded\s*\(").is_match(code);
+    let how = match places_of(&asked[0]) {
+        Some(places) if !by_step => format!("round(value, {places})"),
+        _ => format!("rounded(value, {})", asked[0]),
+    };
     Some(format!(
-        "The problem asks to round to {}, and {name} rounds to {}. Round to the place the problem names: round(value, {}).",
+        "The problem asks to round to {}, and {name} rounds to {}. Round to the place the problem names: {how}.",
         asked[0],
-        steps.join(" and to "),
-        places_of(&asked[0]).unwrap_or(0)
+        steps.join(" and to ")
     ))
 }
 
@@ -2216,5 +2231,28 @@ mod tests {
         assert_eq!(steps_rounded("round(x * 3, 2)"), Some(vec!["0.01".to_string()]));
         assert_eq!(steps_rounded("round(x)"), Some(vec!["1".to_string()]));
         assert_eq!(steps_rounded("round(x, given.p)"), None);
+        assert_eq!(steps_rounded("rounded(given.n, 10) + rounded(x, 0.01) + rounded(y)"), Some(vec!["10".to_string(), "0.01".to_string(), "1".to_string()]));
+        assert_eq!(steps_rounded("rounded(x, given.step)"), None);
+        assert_eq!((places_of("100"), places_of("1"), places_of("0.01"), places_of("15"), places_of("200"), places_of("0.11")), (Some(-2), Some(0), Some(2), None, None, None));
+    }
+
+    #[test]
+    fn a_place_is_read_from_the_problem_and_a_choice_of_answers_is_not() {
+        let named = |text: &str| places_named(&serde_json::json!({"text": {"en": text}}));
+        assert_eq!(named("Round 38 to the nearest ten."), ["10"]);
+        assert_eq!(named("Round 38 to the nearest 5."), ["5"]);
+        assert_eq!(named("Round 3.14159 to two decimal places."), ["0.01"]);
+        assert_eq!(named("Which ten is 3 nearest: 0 or 10?"), [] as [&str; 0]);
+        assert_eq!(named("Which hundred is 260 nearest: 200 or 300?"), [] as [&str; 0]);
+        assert_eq!(named("Is 0.4 nearest 0?"), [] as [&str; 0]);
+        let doubt = |text: &str, check: &str| place_doubt(&serde_json::json!({"text": {"en": text}}), "check", check);
+        assert_eq!(doubt("Round 38 to the nearest hundred.", "rounded(given.n, 10)").as_deref(),
+            Some("The problem asks to round to 100, and check rounds to 10. Round to the place the problem names: rounded(value, 100)."));
+        assert_eq!(doubt("Round 38 to the nearest hundred.", "round(given.n, -1)").as_deref(),
+            Some("The problem asks to round to 100, and check rounds to 10. Round to the place the problem names: round(value, -2)."));
+        assert_eq!(doubt("Round 38 to the nearest 5.", "round(given.n, -1)").as_deref(),
+            Some("The problem asks to round to 5, and check rounds to 10. Round to the place the problem names: rounded(value, 5)."));
+        assert_eq!(doubt("Round 38 to the nearest ten.", "rounded(given.n, 10)"), None);
+        assert_eq!(doubt("Which ten is 3 nearest: 0 or 10?", "rounded(given.n, 10)"), None);
     }
 }

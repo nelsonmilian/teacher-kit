@@ -29,7 +29,8 @@ MODULES = (
 SOURCES = {RUST.name: RUST, **{name: RUST.with_suffix("") / name for name in MODULES}}
 # Capture the surrounding runtime separately. These files are not translated to Lean.
 RUNTIME = (
-    "rust/crates/kit-math/src/approx.rs", "rust/crates/kit-math/src/clock.rs",
+    "rust/crates/kit-math/src/approx.rs", "rust/crates/kit-math/src/certify.rs",
+    "rust/crates/kit-math/src/clock.rs",
     "rust/crates/kit-math/src/complex.rs", "rust/crates/kit-math/src/coordinates.rs",
     "rust/crates/kit-math/src/geom.rs", "rust/crates/kit-math/src/linear.rs",
     "rust/crates/kit-math/src/linear/numbers.rs", "rust/crates/kit-math/src/matrix.rs",

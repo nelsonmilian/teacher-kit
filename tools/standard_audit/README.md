@@ -7,7 +7,8 @@
 | Part | Files | What it does |
 |---|---|---|
 | The map | [standards.py](standards.py), [reviewed.py](reviewed.py), [capabilities.py](capabilities.py), [capabilities.tsv](capabilities.tsv), [capability_routes.tsv](capability_routes.tsv) | Says what each of the 635 benchmarks requires, which of 84 capabilities it needs, and which theorems about the Rust code it rests on |
-| The proofs | [rust_proof](rust_proof/README.md) | Translates the Rust source into Lean on every run, checks 374 theorems about it, and has Lean’s judge accept [the 143 claims](rust_proof/Claims.lean) the map cites |
+| The evidence | [examples.py](examples.py), [example_report.mjs](example_report.mjs), [the packs](../../tests/fixtures/k8) | Holds a benchmark’s worksheet pack to the contract below before a review may bind a proved capability to it |
+| The proofs | [rust_proof](rust_proof/README.md) | Translates the Rust source into Lean on every run, checks 375 theorems about it, and has Lean’s judge accept [the 144 claims](rust_proof/Claims.lean) the map cites |
 | The drafts | [dispatch.py](dispatch.py) | Has Pi draft what a standard requires, for a reviewer to correct |
 
 Run from the repository root with Python 3.11+ and Node 20+. Generated files go under the ignored `dist/` folder.
@@ -24,7 +25,38 @@ python3 tools/standard_audit/standards.py --export dist/proof-map
 
 The first command checks the index and writes `dist/standard-audit/standards.json`. `--plan` gives the union of the work for the codes named. `--impact` lists every benchmark that uses one capability. `--order` ranks the unproved capabilities by how many benchmarks each next proof would complete. `--export` writes `capabilities.html`, `standards.json`, `benchmark-plan.csv` and `capabilities.csv`, a map that opens without the repository.
 
-A benchmark has a proof link only when [reviewed.py](reviewed.py) binds it to a capability and [capabilities.py](capabilities.py) binds that capability to named theorems. Five benchmarks have one today. A proposed route in `capability_routes.tsv` names work still to do and earns nothing.
+A benchmark has a proof link only when [reviewed.py](reviewed.py) binds it to a capability and [capabilities.py](capabilities.py) binds that capability to named theorems. Nineteen benchmarks have one today: five through lessons the engine generates and fourteen through a worksheet pack of their own. A proposed route in `capability_routes.tsv` names work still to do and earns nothing.
+
+## Bind a benchmark through a worksheet pack
+
+A link says this much and no more: for the problems the review names, the answer the key prints was worked out by Rust code that passed a Lean-proved checker of the bound capability, and the page’s answer box graded the listed responses as the review expects. It does not say the benchmark is covered. Each entry’s `remaining` says what the examples leave open.
+
+The evidence is one pack for one benchmark, `tests/fixtures/k8/<code>.toml`, with `checker = "dsl"`, and a line for each problem in [responses.tsv](../../tests/fixtures/k8/responses.tsv). In `reviewed.py` the entry names the pack’s problems under each action Florida requires:
+
+```python
+bound=["add"], examples={"add": ["sum", "mixed-sum"], "subtract": ["difference", "regroup"]}
+```
+
+`standards.py` refuses the binding unless every rule holds.
+
+| Rule | What refuses it |
+|---|---|
+| The pack is the benchmark’s own | It cites another benchmark, or holds a problem the review does not name |
+| Every required action has a problem | A group under `requires` with no example, or an example under an action Florida does not require |
+| The shipped checker confirms all of it | Any problem with an error or a doubt, in the WebAssembly binary the page ships |
+| Two ways reach the answer | A problem with no `cross_check` |
+| A known mistake leads elsewhere | A problem with no `trap`, or a trap value the answer box takes |
+| The answer box grades as reviewed | A stated answer or an `also` response it does not take, or an `avoid` response it takes |
+| A form that is asked for is enforced | A problem with `response` and no right value in another form among its `avoid` responses |
+| The check ran the capability | No proved checker of a bound capability among those the problem’s `check` passed |
+
+The last rule reads what the engine reports. As a check runs, the engine records each proved checker its work passes, by the name the Rust source calls it, and the report gives them for each problem under `certified`. A proved evaluator that works a whole expression names each operation it carried, as `eval_subst:add`. Reading a written number names nothing. A capability counts as exercised when one of its own checkers is there: the Rust function each of its claims is about, `check_same` left out because every value passes it on leaving the proved code.
+
+What a check passed is where a binding starts and never where it ends. A helper passes the checks of the sums it works with inside, so `rounded(65, 10)` names `check_sum` too. The names show the proved code ran. The reviewer still says what the problem is about, and binds nothing the problem is not about.
+
+Three more tests stand beside the contract, in [test_example_contract.py](../../tests/test_example_contract.py) and [test_pilot_in_browser.py](../../tests/test_pilot_in_browser.py). A `cross_check` is a second way to the answer in the same engine, so SymPy works every check, cross-check and trap again with its own numbers, units and geometry. Until the Rust engine is the default, the page’s JS engine checks a JS twin of every problem and must reach the same answers and the same wrong answers. And each pack is built into the page students use, where a browser types the right answers, the trap answers and the answers to refuse into the answer box.
+
+A capability whose proved code is a whole lesson, such as `linear.solve`, has no checker a free check could pass. A pack cannot bind it. Those five benchmarks keep their own contract: the derivation names the benchmark, and `standards.py` checks the graph and the reader.
 
 ## Prove the Rust engine
 
@@ -38,7 +70,10 @@ After that, this runs the regular checks and then the proof, and downloads nothi
 
 ```sh
 python3 tools/check.py --proof
+python3 tools/check.py --release
 ```
+
+`--release` is the gate before a release. It runs every check with the browser tests, then the full proof with its 43 controls, written to `dist/standard-audit/rust-proof.json`, then builds the maps from that record. The record names every file it was proved from, the runtime that calls the checkers included, so a record that is still fresh is not proved again and takes under a second. A changed file makes it stale, and the gate proves again, about half an hour on a 16 GiB Mac. The maps refuse a record that does not match the checkout. Edit no proved or runtime file while a proof runs.
 
 To save a record of a run and show it in the map:
 

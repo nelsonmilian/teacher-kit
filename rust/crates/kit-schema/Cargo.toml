@@ -13,3 +13,7 @@ serde_json.workspace = true
 thiserror.workspace = true
 toml.workspace = true
 regex-lite = "0.1"
+
+[dev-dependencies]
+# The tests make one proved check fail, to see the failure refused and never returned.
+kit-math = { path = "../kit-math", features = ["fault"] }

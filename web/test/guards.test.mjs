@@ -322,6 +322,10 @@ test("a check that rounds to another place than its problem names is asked about
   assert.match(run({ text: "Divide 22 by 7. Give two decimal places.", answer: "3.1", check: "return rounded(F(22, 7), 0.1);" }), /asks to round to 0\.01, and check rounds to 0\.1/);
   assert.match(run({ text: { es: "Redondea 2 345 a la centena más cercana." }, answer: "2350", check: "return rounded(F(2345), 10);" }), /asks to round to 100, and check rounds to 10/);
   assert.match(run({ text: "Round 37 to the nearest 5.", answer: "40", check: "return rounded(F(37), 10);" }), /asks to round to 5, and check rounds to 10/);
+  // Two answers to choose between name no place, and nothing is rounded to 0.
+  assert.equal(run({ text: "Which ten is 3 nearest: 0 or 10?", answer: "0", check: "return rounded(F(3), 10);" }), "ok");
+  assert.equal(run({ text: "Which hundred is 260 nearest: 200 or 300?", answer: "300", check: "return rounded(F(260), 100);" }), "ok");
+  assert.match(run({ text: "Round 260 to the nearest 10. Is it 200 or 300?", answer: "300", check: "return rounded(F(260), 100);" }), /asks to round to 10, and check rounds to 100/);
   assert.equal(run({ text: "Round 7/2 to the nearest whole number.", answer: "4", check: "return rounded(F(7, 2));" }), "ok");
   // A percent is held as a fraction of the whole, and a place worked out in the check is not second-guessed.
   assert.equal(run({ text: "8 of 30 shots are goals. What percent, to the nearest tenth of a percent?", answer: "26.7%", check: "return rounded(F(8, 30), 0.001);" }), "ok");
